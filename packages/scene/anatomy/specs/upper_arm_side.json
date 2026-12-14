@@ -1,0 +1,42 @@
+{
+  "title": "The upper arm's bone (humerus), from the outer side",
+  "view": "lateral",
+  "sides": true,
+  "height": 1600,
+  "clip": {
+    "concepts": ["{side} humerus"],
+    "margin": 15
+  },
+  "parts": [
+    {
+      "key": "humerus",
+      "name": "Upper arm bone (humerus)",
+      "system": "bone",
+      "concepts": ["{side} humerus"]
+    },
+    {
+      "key": "scapula",
+      "name": "Shoulder blade (scapula)",
+      "system": "bone",
+      "concepts": ["{side} scapula"]
+    },
+    {
+      "key": "ulna",
+      "name": "Ulna (forearm bone, little-finger side)",
+      "system": "bone",
+      "concepts": ["{side} ulna"]
+    },
+    {
+      "key": "radius",
+      "name": "Radius (forearm bone, thumb side)",
+      "system": "bone",
+      "concepts": ["{side} radius"]
+    },
+    {
+      "key": "clavicle",
+      "name": "Collarbone (clavicle)",
+      "system": "bone",
+      "concepts": ["{side} clavicle"]
+    }
+  ]
+}

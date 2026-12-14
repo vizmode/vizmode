@@ -1,0 +1,128 @@
+{
+  "title": "The skull, from above",
+  "view": "top",
+  "width": 1000,
+  "clip": {
+    "concepts": [
+      "left inferior nasal concha",
+      "right inferior nasal concha",
+      "hyoid bone",
+      "mandible",
+      "left zygomatic bone",
+      "right zygomatic bone",
+      "left palatine bone",
+      "right palatine bone",
+      "left lacrimal bone",
+      "right lacrimal bone",
+      "vomer",
+      "ethmoid",
+      "left temporal bone",
+      "right temporal bone",
+      "sphenoid bone",
+      "left maxilla",
+      "right maxilla",
+      "left nasal bone",
+      "right nasal bone",
+      "occipital bone",
+      "frontal bone",
+      "left parietal bone",
+      "right parietal bone"
+    ],
+    "margin": 6
+  },
+  "parts": [
+    {
+      "key": "left_zygomatic_bone",
+      "name": "Left cheekbone (zygomatic bone)",
+      "system": "bone",
+      "concepts": ["left zygomatic bone"]
+    },
+    {
+      "key": "right_zygomatic_bone",
+      "name": "Right cheekbone (zygomatic bone)",
+      "system": "bone",
+      "concepts": ["right zygomatic bone"]
+    },
+    {
+      "key": "left_temporal_bone",
+      "name": "Left temporal bone (around the ear)",
+      "system": "bone",
+      "concepts": ["left temporal bone"]
+    },
+    {
+      "key": "right_temporal_bone",
+      "name": "Right temporal bone (around the ear)",
+      "system": "bone",
+      "concepts": ["right temporal bone"]
+    },
+    {
+      "key": "left_maxilla",
+      "name": "Left upper jaw (maxilla)",
+      "system": "bone",
+      "concepts": ["left maxilla"]
+    },
+    {
+      "key": "right_maxilla",
+      "name": "Right upper jaw (maxilla)",
+      "system": "bone",
+      "concepts": ["right maxilla"]
+    },
+    {
+      "key": "left_nasal_bone",
+      "name": "Left nasal bone",
+      "system": "bone",
+      "concepts": ["left nasal bone"]
+    },
+    {
+      "key": "right_nasal_bone",
+      "name": "Right nasal bone",
+      "system": "bone",
+      "concepts": ["right nasal bone"]
+    },
+    {
+      "key": "occipital_bone",
+      "name": "Back of the skull (occipital bone)",
+      "system": "bone",
+      "concepts": ["occipital bone"]
+    },
+    {
+      "key": "frontal_bone",
+      "name": "Forehead bone (frontal bone)",
+      "system": "bone",
+      "concepts": ["frontal bone"]
+    },
+    {
+      "key": "left_parietal_bone",
+      "name": "Left parietal bone (side and top of the skull)",
+      "system": "bone",
+      "concepts": ["left parietal bone"]
+    },
+    {
+      "key": "right_parietal_bone",
+      "name": "Right parietal bone (side and top of the skull)",
+      "system": "bone",
+      "concepts": ["right parietal bone"]
+    },
+    {
+      "key": "upper_teeth",
+      "name": "Upper teeth",
+      "system": "tooth",
+      "concepts": [
+        "left upper second secondary molar tooth",
+        "right upper second secondary molar tooth",
+        "left upper first secondary molar tooth",
+        "right upper first secondary molar tooth",
+        "left upper second secondary premolar tooth",
+        "right upper second secondary premolar tooth",
+        "left upper first secondary premolar tooth",
+        "right upper first secondary premolar tooth",
+        "left upper secondary canine tooth",
+        "right upper secondary canine tooth",
+        "left upper lateral secondary incisor tooth",
+        "right upper lateral secondary incisor tooth",
+        "left upper central secondary incisor tooth",
+        "right upper central secondary incisor tooth"
+      ]
+    }
+  ]
+}

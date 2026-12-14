@@ -1,0 +1,96 @@
+{
+  "title": "The lumbar spine (L1 to L5), from the left side",
+  "view": "left",
+  "height": 1400,
+  "clip": {
+    "concepts": [
+      "fifth lumbar vertebra",
+      "fourth lumbar vertebra",
+      "third lumbar vertebra",
+      "second lumbar vertebra",
+      "first lumbar vertebra"
+    ],
+    "margin": 8
+  },
+  "parts": [
+    {
+      "key": "l5",
+      "name": "Fifth lumbar vertebra (L5)",
+      "system": "bone",
+      "concepts": ["fifth lumbar vertebra"]
+    },
+    {
+      "key": "l4",
+      "name": "Fourth lumbar vertebra (L4)",
+      "system": "bone",
+      "concepts": ["fourth lumbar vertebra"]
+    },
+    {
+      "key": "l3",
+      "name": "Third lumbar vertebra (L3)",
+      "system": "bone",
+      "concepts": ["third lumbar vertebra"]
+    },
+    {
+      "key": "l2",
+      "name": "Second lumbar vertebra (L2)",
+      "system": "bone",
+      "concepts": ["second lumbar vertebra"]
+    },
+    {
+      "key": "l1",
+      "name": "First lumbar vertebra (L1)",
+      "system": "bone",
+      "concepts": ["first lumbar vertebra"]
+    },
+    {
+      "key": "t12",
+      "name": "Twelfth thoracic vertebra (T12)",
+      "system": "bone",
+      "concepts": ["twelfth thoracic vertebra"]
+    },
+    {
+      "key": "sacrum",
+      "name": "Sacrum",
+      "system": "bone",
+      "concepts": ["sacrum"]
+    },
+    {
+      "key": "disk_l5_s1",
+      "name": "Disk between L5 and S1",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of fifth lumbar vertebra"]
+    },
+    {
+      "key": "disk_l4_l5",
+      "name": "Disk between L4 and L5",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of fourth lumbar vertebra"]
+    },
+    {
+      "key": "disk_l3_l4",
+      "name": "Disk between L3 and L4",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of third lumbar vertebra"]
+    },
+    {
+      "key": "disk_l2_l3",
+      "name": "Disk between L2 and L3",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of second lumbar vertebra"]
+    },
+    {
+      "key": "disk_l1_l2",
+      "name": "Disk between L1 and L2",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of first lumbar vertebra"]
+    },
+    {
+      "key": "disk_t12_l1",
+      "name": "Disk between T12 and L1",
+      "system": "cartilage",
+      "elements": ["FJ3211"],
+      "fma": ["FMA13509"]
+    }
+  ]
+}

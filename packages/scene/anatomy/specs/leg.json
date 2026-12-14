@@ -1,6 +1,7 @@
 {
-  "title": "The right leg's bones, from the front",
+  "title": "The leg's bones, from the front",
   "view": "front",
+  "sides": true,
   "width": 600,
   "clip": {
     "parts": ["hip_bone", "femur", "tibia", "fibula", "talus", "calcaneus"],
@@ -9,45 +10,45 @@
   "parts": [
     {
       "key": "hip_bone",
-      "name": "Hip bone",
+      "name": "Hip bone (one half of the pelvis)",
       "system": "bone",
-      "concepts": ["right hip bone"]
+      "concepts": ["{side} hip bone"]
     },
     {
       "key": "femur",
       "name": "Thigh bone (femur)",
       "system": "bone",
-      "concepts": ["right femur"]
+      "concepts": ["{side} femur"]
     },
     {
       "key": "patella",
       "name": "Kneecap (patella)",
       "system": "bone",
-      "concepts": ["right patella"]
+      "concepts": ["{side} patella"]
     },
     {
       "key": "tibia",
       "name": "Shin bone (tibia)",
       "system": "bone",
-      "concepts": ["right tibia"]
+      "concepts": ["{side} tibia"]
     },
     {
       "key": "fibula",
       "name": "Fibula",
       "system": "bone",
-      "concepts": ["right fibula"]
+      "concepts": ["{side} fibula"]
     },
     {
       "key": "talus",
-      "name": "Talus",
+      "name": "Talus (the foot's top bone, in the ankle joint)",
       "system": "bone",
-      "concepts": ["right talus"]
+      "concepts": ["{side} talus"]
     },
     {
       "key": "calcaneus",
       "name": "Heel bone (calcaneus)",
       "system": "bone",
-      "concepts": ["right calcaneus"]
+      "concepts": ["{side} calcaneus"]
     }
   ]
 }

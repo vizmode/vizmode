@@ -1,0 +1,116 @@
+{
+  "title": "The wrist's bones, from the outer side",
+  "view": "lateral",
+  "sides": true,
+  "width": 1000,
+  "clip": {
+    "concepts": [
+      "{side} hamate",
+      "{side} capitate",
+      "{side} trapezoid",
+      "{side} trapezium",
+      "{side} pisiform",
+      "{side} triquetral",
+      "{side} lunate",
+      "{side} scaphoid"
+    ],
+    "margin": 12
+  },
+  "parts": [
+    {
+      "key": "hamate",
+      "name": "Hamate",
+      "system": "bone",
+      "concepts": ["{side} hamate"]
+    },
+    {
+      "key": "capitate",
+      "name": "Capitate",
+      "system": "bone",
+      "concepts": ["{side} capitate"]
+    },
+    {
+      "key": "trapezoid",
+      "name": "Trapezoid",
+      "system": "bone",
+      "concepts": ["{side} trapezoid"]
+    },
+    {
+      "key": "trapezium",
+      "name": "Trapezium",
+      "system": "bone",
+      "concepts": ["{side} trapezium"]
+    },
+    {
+      "key": "pisiform",
+      "name": "Pisiform",
+      "system": "bone",
+      "concepts": ["{side} pisiform"]
+    },
+    {
+      "key": "lunate",
+      "name": "Lunate",
+      "system": "bone",
+      "concepts": ["{side} lunate"]
+    },
+    {
+      "key": "scaphoid",
+      "name": "Scaphoid",
+      "system": "bone",
+      "concepts": ["{side} scaphoid"]
+    },
+    {
+      "key": "ulna",
+      "name": "Ulna (forearm bone, little-finger side)",
+      "system": "bone",
+      "concepts": ["{side} ulna"]
+    },
+    {
+      "key": "radius",
+      "name": "Radius (forearm bone, thumb side)",
+      "system": "bone",
+      "concepts": ["{side} radius"]
+    },
+    {
+      "key": "metacarpal_5",
+      "name": "Little finger's hand bone (fifth metacarpal)",
+      "system": "bone",
+      "concepts": ["{side} fifth metacarpal bone"]
+    },
+    {
+      "key": "metacarpal_3",
+      "name": "Middle finger's hand bone (third metacarpal)",
+      "system": "bone",
+      "concepts": ["{side} third metacarpal bone"]
+    },
+    {
+      "key": "metacarpal_2",
+      "name": "Index finger's hand bone (second metacarpal)",
+      "system": "bone",
+      "concepts": ["{side} second metacarpal bone"]
+    },
+    {
+      "key": "metacarpal_1",
+      "name": "Thumb's hand bone (first metacarpal)",
+      "system": "bone",
+      "concepts": ["{side} first metacarpal bone"]
+    },
+    {
+      "key": "joint",
+      "name": "Wrist joint",
+      "system": "cartilage",
+      "fma": {
+        "right": ["FMA35298"],
+        "left": ["FMA35299"]
+      },
+      "meet": {
+        "parts": ["radius", "scaphoid", "lunate"],
+        "within": 6,
+        "pairs": [
+          ["radius", "scaphoid"],
+          ["radius", "lunate"]
+        ]
+      }
+    }
+  ]
+}

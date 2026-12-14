@@ -1,0 +1,78 @@
+{
+  "title": "The forearm's bones, from the outer side",
+  "view": "lateral",
+  "sides": true,
+  "height": 1600,
+  "clip": {
+    "concepts": ["{side} ulna", "{side} radius"],
+    "margin": 15
+  },
+  "parts": [
+    {
+      "key": "ulna",
+      "name": "Ulna (forearm bone, little-finger side)",
+      "system": "bone",
+      "concepts": ["{side} ulna"]
+    },
+    {
+      "key": "radius",
+      "name": "Radius (forearm bone, thumb side)",
+      "system": "bone",
+      "concepts": ["{side} radius"]
+    },
+    {
+      "key": "hamate",
+      "name": "Hamate",
+      "system": "bone",
+      "concepts": ["{side} hamate"]
+    },
+    {
+      "key": "capitate",
+      "name": "Capitate",
+      "system": "bone",
+      "concepts": ["{side} capitate"]
+    },
+    {
+      "key": "trapezoid",
+      "name": "Trapezoid",
+      "system": "bone",
+      "concepts": ["{side} trapezoid"]
+    },
+    {
+      "key": "trapezium",
+      "name": "Trapezium",
+      "system": "bone",
+      "concepts": ["{side} trapezium"]
+    },
+    {
+      "key": "pisiform",
+      "name": "Pisiform",
+      "system": "bone",
+      "concepts": ["{side} pisiform"]
+    },
+    {
+      "key": "lunate",
+      "name": "Lunate",
+      "system": "bone",
+      "concepts": ["{side} lunate"]
+    },
+    {
+      "key": "scaphoid",
+      "name": "Scaphoid",
+      "system": "bone",
+      "concepts": ["{side} scaphoid"]
+    },
+    {
+      "key": "humerus",
+      "name": "Upper arm bone (humerus)",
+      "system": "bone",
+      "concepts": ["{side} humerus"]
+    },
+    {
+      "key": "metacarpal_1",
+      "name": "Thumb's hand bone (first metacarpal)",
+      "system": "bone",
+      "concepts": ["{side} first metacarpal bone"]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "title": "A lumbar vertebra (L5) and the disk on it, from above",
+  "view": "top",
+  "width": 1000,
+  "clip": {
+    "concepts": ["fifth lumbar vertebra"],
+    "margin": 6
+  },
+  "parts": [
+    {
+      "key": "l5",
+      "name": "Fifth lumbar vertebra (L5)",
+      "system": "bone",
+      "concepts": ["fifth lumbar vertebra"]
+    },
+    {
+      "key": "disk_l4_l5",
+      "name": "Disk between L4 and L5",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of fourth lumbar vertebra"]
+    }
+  ]
+}

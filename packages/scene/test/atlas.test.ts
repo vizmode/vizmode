@@ -131,6 +131,23 @@ void suite("anatomy figures", () => {
     assert.match(e!, /its parts are ventricles, /);
   });
 
+  void test("a part a figure of many parts lacks is answered with the parts like it", () => {
+    setFigureLoader(read);
+    let [e] = errors(draw({ figure: "skeleton", hide: ["right_femr"] }));
+    assert.match(e!, /skeleton has no part "right_femr"/);
+    assert.match(e!, /did you mean "right_femur"/);
+    assert.match(
+      e!,
+      /its 220 parts are too many to list here; the anatomy guide says how they are keyed$/,
+    );
+    [e] = errors(draw({ figure: "skeleton", hide: ["rib_13"] }));
+    assert.match(
+      e!,
+      /those like it are left_rib_1, left_rib_2, .*, and 8 more$/,
+    );
+    assert.ok(e!.length < 600, `${e!.length}`);
+  });
+
   void test("a figure there is none of is refused with the figures there are", () => {
     setFigureLoader(read);
     const [e] = errors(draw({ figure: "hart" }));
@@ -348,6 +365,15 @@ void suite("anatomy figures", () => {
     assert.deepEqual(left.parts[1]!.fma, ["FMA35177"]);
     assert.equal(sideOf(spec, "right").view, "right");
     assert.equal(sideOf({ ...spec, view: "front" }, "left").view, "front");
+    // The inner side is seen from the other side of the body.
+    assert.equal(sideOf({ ...spec, view: "medial" }, "right").view, "left");
+    assert.equal(sideOf({ ...spec, view: "medial" }, "left").view, "right");
+    // A frame by meshes names the side's own.
+    const framed = sideOf(
+      { ...spec, clip: { concepts: ["{side} talus"], margin: 5 } },
+      "left",
+    );
+    assert.deepEqual(framed.clip, { concepts: ["left talus"], margin: 5 });
   });
 
   void test("a point's distance to a triangle is to its face, edge or corner", () => {

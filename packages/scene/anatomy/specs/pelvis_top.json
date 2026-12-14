@@ -1,0 +1,29 @@
+{
+  "title": "The pelvis, from above",
+  "view": "top",
+  "width": 1000,
+  "clip": {
+    "concepts": ["sacrum", "left hip bone", "right hip bone"],
+    "margin": 8
+  },
+  "parts": [
+    {
+      "key": "sacrum",
+      "name": "Sacrum",
+      "system": "bone",
+      "concepts": ["sacrum"]
+    },
+    {
+      "key": "left_hip_bone",
+      "name": "Left hip bone (one half of the pelvis)",
+      "system": "bone",
+      "concepts": ["left hip bone"]
+    },
+    {
+      "key": "right_hip_bone",
+      "name": "Right hip bone (one half of the pelvis)",
+      "system": "bone",
+      "concepts": ["right hip bone"]
+    }
+  ]
+}

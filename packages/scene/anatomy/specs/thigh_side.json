@@ -1,0 +1,42 @@
+{
+  "title": "The thigh's bone (femur), from the outer side",
+  "view": "lateral",
+  "sides": true,
+  "height": 1600,
+  "clip": {
+    "concepts": ["{side} femur"],
+    "margin": 15
+  },
+  "parts": [
+    {
+      "key": "femur",
+      "name": "Thigh bone (femur)",
+      "system": "bone",
+      "concepts": ["{side} femur"]
+    },
+    {
+      "key": "hip_bone",
+      "name": "Hip bone (one half of the pelvis)",
+      "system": "bone",
+      "concepts": ["{side} hip bone"]
+    },
+    {
+      "key": "patella",
+      "name": "Kneecap (patella)",
+      "system": "bone",
+      "concepts": ["{side} patella"]
+    },
+    {
+      "key": "fibula",
+      "name": "Fibula",
+      "system": "bone",
+      "concepts": ["{side} fibula"]
+    },
+    {
+      "key": "tibia",
+      "name": "Shin bone (tibia)",
+      "system": "bone",
+      "concepts": ["{side} tibia"]
+    }
+  ]
+}
