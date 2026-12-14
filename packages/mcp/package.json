@@ -20,29 +20,29 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
-    "@cloudflare/workers-oauth-provider": "^1.4.0",
-    "@modelcontextprotocol/ext-apps": "^2.0.4",
-    "@modelcontextprotocol/server": "^2.4.0",
+    "@cloudflare/workers-oauth-provider": "catalog:",
+    "@modelcontextprotocol/ext-apps": "catalog:",
+    "@modelcontextprotocol/server": "catalog:",
     "@resvg/resvg-wasm": "^2.6.2",
     "@vizmode/core": "workspace:*",
     "@vizmode/scene": "workspace:*",
     "@vizmode/site": "workspace:*",
-    "fontkit": "^3.0.0",
+    "fontkit": "catalog:",
     "harfbuzzjs": "^1.6.1",
     "sucrase": "^3.35.1",
-    "zod": "^4.6.7"
+    "zod": "catalog:"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261203.1",
-    "@modelcontextprotocol/client": "^2.4.0",
-    "@resvg/resvg-js": "^2.6.2",
-    "@types/node": "^26.6.11",
+    "@cloudflare/workers-types": "catalog:",
+    "@modelcontextprotocol/client": "catalog:",
+    "@resvg/resvg-js": "catalog:",
+    "@types/node": "catalog:",
     "@vizmode/auth": "workspace:*",
     "@vizmode/host-local": "workspace:*",
     "@vizmode/viewer": "workspace:*",
-    "axe-core": "^4.14.1",
-    "esbuild": "^0.28.2",
-    "playwright-core": "^1.65.2",
-    "wrangler": "^4.171.0"
+    "axe-core": "catalog:",
+    "esbuild": "catalog:",
+    "playwright-core": "catalog:",
+    "wrangler": "catalog:"
   }
 }

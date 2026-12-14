@@ -15,20 +15,20 @@
     "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p e2e/tsconfig.json"
   },
   "dependencies": {
-    "@modelcontextprotocol/ext-apps": "^2.0.4",
-    "@modelcontextprotocol/server": "^2.4.0",
-    "@resvg/resvg-js": "^2.6.2",
+    "@modelcontextprotocol/ext-apps": "catalog:",
+    "@modelcontextprotocol/server": "catalog:",
+    "@resvg/resvg-js": "catalog:",
     "@vizmode/core": "workspace:*",
     "@vizmode/scene": "workspace:*",
-    "esbuild": "^0.28.2",
-    "subset-font": "^2.10.0",
+    "esbuild": "catalog:",
+    "subset-font": "catalog:",
     "ws": "^8.23.1"
   },
   "devDependencies": {
-    "@modelcontextprotocol/client": "^2.4.0",
-    "@types/node": "^26.6.11",
+    "@modelcontextprotocol/client": "catalog:",
+    "@types/node": "catalog:",
     "@types/ws": "^8.18.2",
     "@vizmode/viewer": "workspace:*",
-    "playwright-core": "^1.65.2"
+    "playwright-core": "catalog:"
   }
 }

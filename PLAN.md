@@ -82,7 +82,7 @@ The brief's layout gains one package, `scene`, because the evaluator is shared b
   - the `vizmode` CLI, with `serve` (a stdio MCP server plus local HTTP and WebSocket) and offline `beat` and `frame` commands for development;
   - file persistence under `~/.vizmode/sessions/<id>/`;
   - a browser opener.
-- **`host-cf`** wraps the same core. It uses a Durable Object per session, built in the workspace's aspect-decomposition pattern (the `backend` skills): DO SQL for the log, R2 for audio and library bundles, WebSocket hibernation for viewers, a Worker Loader for evaluation, and the remote MCP endpoint.
+- **The hosted service, `packages/mcp`,** wraps the same core. It uses a Durable Object per session, built in the workspace's aspect-decomposition pattern (the `backend` skills): DO SQL for the log, R2 for audio and library bundles, WebSocket hibernation for viewers, a Worker Loader for evaluation, and the remote MCP endpoint.
 
 Tooling:
 
