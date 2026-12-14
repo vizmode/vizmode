@@ -323,3 +323,8 @@ The bones keep their ivory in both themes, and the joint its pearl. The labels l
 - the paired skull bones, as "Left upper jaw (maxilla)", where the side names the half.
 
 121 names changed across the specs, figures and index; the drawings are untouched.
+
+**Vetted again after merging main** (a fix that keeps two Callouts sets' labels apart, and #224's Callouts changes): the six frames where one side's labels had overlapped the other's were redrawn with the new names, in both themes, with the vetting script no longer forcing each set to a side.
+- **Clean now:** the jaw, the foot from above and the foot from its inner side. The two sets keep apart.
+- **The whole arm from the side:** its sets keep apart. One warning remains, from the vetting layout: a label 0.9 from the bottom, where captions go.
+- **The hand, front and side:** two hands side by side, with six labels each, did not fit a 16-unit frame. The labels ran off the edge and through the other hand, numbered or not, as a legend needs the room the other hand takes. That is the vetting layout's limit, not the figure's: a story about a hand shows one hand. Each side drawn alone reads cleanly, labels and all.
