@@ -74,121 +74,121 @@
     },
     {
       "key": "talus",
-      "name": "Ankle bone (talus)",
+      "name": "Talus (the foot's top bone, in the ankle joint)",
       "system": "bone",
       "concepts": ["{side} talus"]
     },
     {
       "key": "middle_phalanx_of_little_toe",
-      "name": "Middle bone of the little toe (middle phalanx)",
+      "name": "Little toe's middle bone (middle phalanx)",
       "system": "bone",
       "concepts": ["middle phalanx of {side} little toe"]
     },
     {
       "key": "distal_phalanx_of_little_toe",
-      "name": "Tip bone of the little toe (distal phalanx)",
+      "name": "Little toe's tip bone (distal phalanx)",
       "system": "bone",
       "concepts": ["distal phalanx of {side} little toe"]
     },
     {
       "key": "proximal_phalanx_of_little_toe",
-      "name": "Base bone of the little toe (proximal phalanx)",
+      "name": "Little toe's bone nearest the foot (proximal phalanx)",
       "system": "bone",
       "concepts": ["proximal phalanx of {side} little toe"]
     },
     {
       "key": "distal_phalanx_of_fourth_toe",
-      "name": "Tip bone of the fourth toe (distal phalanx)",
+      "name": "Fourth toe's tip bone (distal phalanx)",
       "system": "bone",
       "concepts": ["distal phalanx of {side} fourth toe"]
     },
     {
       "key": "middle_phalanx_of_fourth_toe",
-      "name": "Middle bone of the fourth toe (middle phalanx)",
+      "name": "Fourth toe's middle bone (middle phalanx)",
       "system": "bone",
       "concepts": ["middle phalanx of {side} fourth toe"]
     },
     {
       "key": "proximal_phalanx_of_fourth_toe",
-      "name": "Base bone of the fourth toe (proximal phalanx)",
+      "name": "Fourth toe's bone nearest the foot (proximal phalanx)",
       "system": "bone",
       "concepts": ["proximal phalanx of {side} fourth toe"]
     },
     {
       "key": "distal_phalanx_of_third_toe",
-      "name": "Tip bone of the third toe (distal phalanx)",
+      "name": "Third toe's tip bone (distal phalanx)",
       "system": "bone",
       "concepts": ["distal phalanx of {side} third toe"]
     },
     {
       "key": "middle_phalanx_of_third_toe",
-      "name": "Middle bone of the third toe (middle phalanx)",
+      "name": "Third toe's middle bone (middle phalanx)",
       "system": "bone",
       "concepts": ["middle phalanx of {side} third toe"]
     },
     {
       "key": "proximal_phalanx_of_third_toe",
-      "name": "Base bone of the third toe (proximal phalanx)",
+      "name": "Third toe's bone nearest the foot (proximal phalanx)",
       "system": "bone",
       "concepts": ["proximal phalanx of {side} third toe"]
     },
     {
       "key": "distal_phalanx_of_second_toe",
-      "name": "Tip bone of the second toe (distal phalanx)",
+      "name": "Second toe's tip bone (distal phalanx)",
       "system": "bone",
       "concepts": ["distal phalanx of {side} second toe"]
     },
     {
       "key": "middle_phalanx_of_second_toe",
-      "name": "Middle bone of the second toe (middle phalanx)",
+      "name": "Second toe's middle bone (middle phalanx)",
       "system": "bone",
       "concepts": ["middle phalanx of {side} second toe"]
     },
     {
       "key": "proximal_phalanx_of_second_toe",
-      "name": "Base bone of the second toe (proximal phalanx)",
+      "name": "Second toe's bone nearest the foot (proximal phalanx)",
       "system": "bone",
       "concepts": ["proximal phalanx of {side} second toe"]
     },
     {
       "key": "proximal_phalanx_of_big_toe",
-      "name": "Base bone of the big toe (proximal phalanx)",
+      "name": "Big toe's bone nearest the foot (proximal phalanx)",
       "system": "bone",
       "concepts": ["proximal phalanx of {side} big toe"]
     },
     {
       "key": "distal_phalanx_of_big_toe",
-      "name": "Tip bone of the big toe (distal phalanx)",
+      "name": "Big toe's tip bone (distal phalanx)",
       "system": "bone",
       "concepts": ["distal phalanx of {side} big toe"]
     },
     {
       "key": "metatarsal_5",
-      "name": "Fifth metatarsal (little toe)",
+      "name": "Little toe's foot bone (fifth metatarsal)",
       "system": "bone",
       "concepts": ["{side} fifth metatarsal bone"]
     },
     {
       "key": "metatarsal_4",
-      "name": "Fourth metatarsal (fourth toe)",
+      "name": "Fourth toe's foot bone (fourth metatarsal)",
       "system": "bone",
       "concepts": ["{side} fourth metatarsal bone"]
     },
     {
       "key": "metatarsal_3",
-      "name": "Third metatarsal (third toe)",
+      "name": "Third toe's foot bone (third metatarsal)",
       "system": "bone",
       "concepts": ["{side} third metatarsal bone"]
     },
     {
       "key": "metatarsal_2",
-      "name": "Second metatarsal (second toe)",
+      "name": "Second toe's foot bone (second metatarsal)",
       "system": "bone",
       "concepts": ["{side} second metatarsal bone"]
     },
     {
       "key": "metatarsal_1",
-      "name": "First metatarsal (big toe)",
+      "name": "Big toe's foot bone (first metatarsal)",
       "system": "bone",
       "concepts": ["{side} first metatarsal bone"]
     },

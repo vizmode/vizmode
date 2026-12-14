@@ -15,13 +15,13 @@
     },
     {
       "key": "left_hip_bone",
-      "name": "Left hip bone",
+      "name": "Left hip bone (one half of the pelvis)",
       "system": "bone",
       "concepts": ["left hip bone"]
     },
     {
       "key": "right_hip_bone",
-      "name": "Right hip bone",
+      "name": "Right hip bone (one half of the pelvis)",
       "system": "bone",
       "concepts": ["right hip bone"]
     }

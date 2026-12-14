@@ -329,7 +329,7 @@ const LAY: Readonly<Record<string, string>> = {
   patella: "Kneecap (patella)",
   tibia: "Shin bone (tibia)",
   fibula: "Fibula",
-  "hip bone": "Hip bone",
+  "hip bone": "Hip bone (one half of the pelvis)",
   sacrum: "Sacrum",
   humerus: "Upper arm bone (humerus)",
   radius: "Radius (forearm bone, thumb side)",
@@ -337,7 +337,7 @@ const LAY: Readonly<Record<string, string>> = {
   clavicle: "Collarbone (clavicle)",
   scapula: "Shoulder blade (scapula)",
   manubrium: "Top of the breastbone (manubrium)",
-  "body of sternum": "Breastbone (body of the sternum)",
+  "body of sternum": "Main part of the breastbone (body of the sternum)",
   "xiphoid process": "Tip of the breastbone (xiphoid process)",
   "frontal bone": "Forehead bone (frontal bone)",
   "parietal bone": "Parietal bone (side and top of the skull)",
@@ -362,7 +362,9 @@ const LAY: Readonly<Record<string, string>> = {
   trapezoid: "Trapezoid",
   capitate: "Capitate",
   hamate: "Hamate",
-  talus: "Ankle bone (talus)",
+  // Not "ankle bone", which a patient may take for the bumps either
+  // side of the ankle, the ends of the tibia and fibula.
+  talus: "Talus (the foot's top bone, in the ankle joint)",
   calcaneus: "Heel bone (calcaneus)",
   "navicular bone of foot": "Navicular",
   "cuboid bone": "Cuboid",
@@ -447,20 +449,26 @@ export function naming(kind: string): { key: string; name: string } {
   m = /^(\w+) (metacarpal|metatarsal) bone$/.exec(kind);
   if (m !== null) {
     const n = ORDINALS.indexOf(m[1]!);
-    const digit = (m[2] === "metacarpal" ? FINGERS : TOES)[n]!;
+    const hand = m[2] === "metacarpal";
+    const digit = (hand ? FINGERS : TOES)[n]!;
     return {
       key: `${m[2]}_${n + 1}`,
-      name: `${capital(m[1]!)} ${m[2]} (${digit})`,
+      name: `${capital(digit)}'s ${hand ? "hand" : "foot"} bone (${m[1]} ${m[2]})`,
     };
   }
   m = /^(proximal|middle|distal) phalanx of (.+)$/.exec(kind);
   if (m !== null) {
-    const which = { proximal: "Base", middle: "Middle", distal: "Tip" }[
-      m[1] as "proximal"
-    ];
+    // By where it sits: "base bone of the thumb" would read as the
+    // thumb's base, its joint at the wrist.
+    const toe = m[2]!.endsWith("toe");
+    const which = {
+      proximal: `bone nearest the ${toe ? "foot" : "hand"}`,
+      middle: "middle bone",
+      distal: "tip bone",
+    }[m[1] as "proximal"];
     return {
       key: snake(kind),
-      name: `${which} bone of the ${m[2]} (${m[1]} phalanx)`,
+      name: `${capital(m[2]!)}'s ${which} (${m[1]} phalanx)`,
     };
   }
   const name = LAY[kind];

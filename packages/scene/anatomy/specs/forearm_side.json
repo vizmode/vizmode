@@ -70,7 +70,7 @@
     },
     {
       "key": "metacarpal_1",
-      "name": "First metacarpal (thumb)",
+      "name": "Thumb's hand bone (first metacarpal)",
       "system": "bone",
       "concepts": ["{side} first metacarpal bone"]
     }

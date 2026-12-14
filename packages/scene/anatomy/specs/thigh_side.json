@@ -16,7 +16,7 @@
     },
     {
       "key": "hip_bone",
-      "name": "Hip bone",
+      "name": "Hip bone (one half of the pelvis)",
       "system": "bone",
       "concepts": ["{side} hip bone"]
     },

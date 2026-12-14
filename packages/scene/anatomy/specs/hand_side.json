@@ -80,115 +80,115 @@
     },
     {
       "key": "distal_phalanx_of_little_finger",
-      "name": "Tip bone of the little finger (distal phalanx)",
+      "name": "Little finger's tip bone (distal phalanx)",
       "system": "bone",
       "concepts": ["distal phalanx of {side} little finger"]
     },
     {
       "key": "middle_phalanx_of_little_finger",
-      "name": "Middle bone of the little finger (middle phalanx)",
+      "name": "Little finger's middle bone (middle phalanx)",
       "system": "bone",
       "concepts": ["middle phalanx of {side} little finger"]
     },
     {
       "key": "proximal_phalanx_of_little_finger",
-      "name": "Base bone of the little finger (proximal phalanx)",
+      "name": "Little finger's bone nearest the hand (proximal phalanx)",
       "system": "bone",
       "concepts": ["proximal phalanx of {side} little finger"]
     },
     {
       "key": "distal_phalanx_of_ring_finger",
-      "name": "Tip bone of the ring finger (distal phalanx)",
+      "name": "Ring finger's tip bone (distal phalanx)",
       "system": "bone",
       "concepts": ["distal phalanx of {side} ring finger"]
     },
     {
       "key": "middle_phalanx_of_ring_finger",
-      "name": "Middle bone of the ring finger (middle phalanx)",
+      "name": "Ring finger's middle bone (middle phalanx)",
       "system": "bone",
       "concepts": ["middle phalanx of {side} ring finger"]
     },
     {
       "key": "proximal_phalanx_of_ring_finger",
-      "name": "Base bone of the ring finger (proximal phalanx)",
+      "name": "Ring finger's bone nearest the hand (proximal phalanx)",
       "system": "bone",
       "concepts": ["proximal phalanx of {side} ring finger"]
     },
     {
       "key": "distal_phalanx_of_middle_finger",
-      "name": "Tip bone of the middle finger (distal phalanx)",
+      "name": "Middle finger's tip bone (distal phalanx)",
       "system": "bone",
       "concepts": ["distal phalanx of {side} middle finger"]
     },
     {
       "key": "middle_phalanx_of_middle_finger",
-      "name": "Middle bone of the middle finger (middle phalanx)",
+      "name": "Middle finger's middle bone (middle phalanx)",
       "system": "bone",
       "concepts": ["middle phalanx of {side} middle finger"]
     },
     {
       "key": "proximal_phalanx_of_middle_finger",
-      "name": "Base bone of the middle finger (proximal phalanx)",
+      "name": "Middle finger's bone nearest the hand (proximal phalanx)",
       "system": "bone",
       "concepts": ["proximal phalanx of {side} middle finger"]
     },
     {
       "key": "distal_phalanx_of_index_finger",
-      "name": "Tip bone of the index finger (distal phalanx)",
+      "name": "Index finger's tip bone (distal phalanx)",
       "system": "bone",
       "concepts": ["distal phalanx of {side} index finger"]
     },
     {
       "key": "middle_phalanx_of_index_finger",
-      "name": "Middle bone of the index finger (middle phalanx)",
+      "name": "Index finger's middle bone (middle phalanx)",
       "system": "bone",
       "concepts": ["middle phalanx of {side} index finger"]
     },
     {
       "key": "proximal_phalanx_of_index_finger",
-      "name": "Base bone of the index finger (proximal phalanx)",
+      "name": "Index finger's bone nearest the hand (proximal phalanx)",
       "system": "bone",
       "concepts": ["proximal phalanx of {side} index finger"]
     },
     {
       "key": "distal_phalanx_of_thumb",
-      "name": "Tip bone of the thumb (distal phalanx)",
+      "name": "Thumb's tip bone (distal phalanx)",
       "system": "bone",
       "concepts": ["distal phalanx of {side} thumb"]
     },
     {
       "key": "proximal_phalanx_of_thumb",
-      "name": "Base bone of the thumb (proximal phalanx)",
+      "name": "Thumb's bone nearest the hand (proximal phalanx)",
       "system": "bone",
       "concepts": ["proximal phalanx of {side} thumb"]
     },
     {
       "key": "metacarpal_5",
-      "name": "Fifth metacarpal (little finger)",
+      "name": "Little finger's hand bone (fifth metacarpal)",
       "system": "bone",
       "concepts": ["{side} fifth metacarpal bone"]
     },
     {
       "key": "metacarpal_4",
-      "name": "Fourth metacarpal (ring finger)",
+      "name": "Ring finger's hand bone (fourth metacarpal)",
       "system": "bone",
       "concepts": ["{side} fourth metacarpal bone"]
     },
     {
       "key": "metacarpal_3",
-      "name": "Third metacarpal (middle finger)",
+      "name": "Middle finger's hand bone (third metacarpal)",
       "system": "bone",
       "concepts": ["{side} third metacarpal bone"]
     },
     {
       "key": "metacarpal_2",
-      "name": "Second metacarpal (index finger)",
+      "name": "Index finger's hand bone (second metacarpal)",
       "system": "bone",
       "concepts": ["{side} second metacarpal bone"]
     },
     {
       "key": "metacarpal_1",
-      "name": "First metacarpal (thumb)",
+      "name": "Thumb's hand bone (first metacarpal)",
       "system": "bone",
       "concepts": ["{side} first metacarpal bone"]
     },

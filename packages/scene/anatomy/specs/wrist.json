@@ -79,31 +79,31 @@
     },
     {
       "key": "metacarpal_5",
-      "name": "Fifth metacarpal (little finger)",
+      "name": "Little finger's hand bone (fifth metacarpal)",
       "system": "bone",
       "concepts": ["{side} fifth metacarpal bone"]
     },
     {
       "key": "metacarpal_4",
-      "name": "Fourth metacarpal (ring finger)",
+      "name": "Ring finger's hand bone (fourth metacarpal)",
       "system": "bone",
       "concepts": ["{side} fourth metacarpal bone"]
     },
     {
       "key": "metacarpal_3",
-      "name": "Third metacarpal (middle finger)",
+      "name": "Middle finger's hand bone (third metacarpal)",
       "system": "bone",
       "concepts": ["{side} third metacarpal bone"]
     },
     {
       "key": "metacarpal_2",
-      "name": "Second metacarpal (index finger)",
+      "name": "Index finger's hand bone (second metacarpal)",
       "system": "bone",
       "concepts": ["{side} second metacarpal bone"]
     },
     {
       "key": "metacarpal_1",
-      "name": "First metacarpal (thumb)",
+      "name": "Thumb's hand bone (first metacarpal)",
       "system": "bone",
       "concepts": ["{side} first metacarpal bone"]
     },

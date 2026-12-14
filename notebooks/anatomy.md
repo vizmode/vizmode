@@ -309,3 +309,17 @@ The bones keep their ivory in both themes, and the joint its pearl. The labels l
 - **The hip bone's ilium, ischium and pubis:** the model has one mesh per hip bone.
 - **Individual teeth** are not keyed (above).
 - **An orbit figure:** dropped. The skull from the front shows the orbit's bones, and a figure for each side cannot key the other side's bones the orbit shares.
+
+**Names, reread as a patient reads them (2026-12-14, after review):** the review found the phalanges' names misleading. "Base bone of the thumb" reads as the thumb's base, which in lay and clinical speech means its joint at the wrist, on the first metacarpal. Reading every name again for anything that could point at the wrong thing, I renamed these; keys are unchanged.
+- **Phalanges, by where they sit,** with the term in parentheses as other parts have it: "Thumb's bone nearest the hand (proximal phalanx)", "Ring finger's middle bone (middle phalanx)", "Ring finger's tip bone (distal phalanx)". Toes are named the same way: "Big toe's bone nearest the foot (proximal phalanx)". These were "Base / Middle / Tip bone of the …".
+- **Metacarpals and metatarsals,** whose names read as the digit itself: "First metacarpal (thumb)" is now "Thumb's hand bone (first metacarpal)", and "First metatarsal (big toe)" is now "Big toe's foot bone (first metatarsal)".
+- **The talus:** "Ankle bone (talus)" is now "Talus (the foot's top bone, in the ankle joint)". To a patient, the ankle bone is the bump either side of the ankle, which is the end of the tibia or fibula.
+- **The hip bone:** "Hip bone" is now "Hip bone (one half of the pelvis)". Said alone, it may be taken for the top of the femur.
+- **The sternum's body:** "Breastbone (body of the sternum)" is now "Main part of the breastbone (body of the sternum)", as "breastbone" alone names the whole sternum, while this is one of its three parts.
+
+**Left as they were:**
+- the carpals and tarsals' own names (scaphoid, trapezium, navicular, the cuneiforms), which are what a clinician says and point at nothing else;
+- the vertebrae, disks, ribs and cartilages, numbered as clinicians number them;
+- the paired skull bones, as "Left upper jaw (maxilla)", where the side names the half.
+
+121 names changed across the specs, figures and index; the drawings are untouched.

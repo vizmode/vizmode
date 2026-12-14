@@ -262,13 +262,31 @@ void suite("the skeleton's specs, from BodyParts3D's trees", () => {
     assert.equal(key("first metatarsal bone"), "metatarsal_1");
     assert.equal(
       naming("fifth metacarpal bone").name,
-      "Fifth metacarpal (little finger)",
+      "Little finger's hand bone (fifth metacarpal)",
     );
     assert.equal(
       naming("intervertebral disk of fourth lumbar vertebra").name,
       "Disk between L4 and L5",
     );
     assert.equal(naming("femur").name, "Thigh bone (femur)");
+    // A phalanx by where it sits: "base bone of the thumb" would read as
+    // the thumb's base, its joint at the wrist.
+    assert.equal(
+      naming("proximal phalanx of thumb").name,
+      "Thumb's bone nearest the hand (proximal phalanx)",
+    );
+    assert.equal(
+      naming("middle phalanx of ring finger").name,
+      "Ring finger's middle bone (middle phalanx)",
+    );
+    assert.equal(
+      naming("distal phalanx of ring finger").name,
+      "Ring finger's tip bone (distal phalanx)",
+    );
+    assert.equal(
+      naming("proximal phalanx of big toe").name,
+      "Big toe's bone nearest the foot (proximal phalanx)",
+    );
     assert.throws(
       () => naming("unheard-of bone"),
       /no lay name for "unheard-of bone"/,

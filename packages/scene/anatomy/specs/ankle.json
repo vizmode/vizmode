@@ -22,7 +22,7 @@
     },
     {
       "key": "talus",
-      "name": "Ankle bone (talus)",
+      "name": "Talus (the foot's top bone, in the ankle joint)",
       "system": "bone",
       "concepts": ["{side} talus"]
     },

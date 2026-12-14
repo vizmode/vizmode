@@ -64,25 +64,25 @@
     },
     {
       "key": "talus",
-      "name": "Ankle bone (talus)",
+      "name": "Talus (the foot's top bone, in the ankle joint)",
       "system": "bone",
       "concepts": ["{side} talus"]
     },
     {
       "key": "metatarsal_4",
-      "name": "Fourth metatarsal (fourth toe)",
+      "name": "Fourth toe's foot bone (fourth metatarsal)",
       "system": "bone",
       "concepts": ["{side} fourth metatarsal bone"]
     },
     {
       "key": "metatarsal_3",
-      "name": "Third metatarsal (third toe)",
+      "name": "Third toe's foot bone (third metatarsal)",
       "system": "bone",
       "concepts": ["{side} third metatarsal bone"]
     },
     {
       "key": "metatarsal_2",
-      "name": "Second metatarsal (second toe)",
+      "name": "Second toe's foot bone (second metatarsal)",
       "system": "bone",
       "concepts": ["{side} second metatarsal bone"]
     },

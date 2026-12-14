@@ -421,13 +421,13 @@
     },
     {
       "key": "left_hip_bone",
-      "name": "Left hip bone",
+      "name": "Left hip bone (one half of the pelvis)",
       "system": "bone",
       "concepts": ["left hip bone"]
     },
     {
       "key": "right_hip_bone",
-      "name": "Right hip bone",
+      "name": "Right hip bone (one half of the pelvis)",
       "system": "bone",
       "concepts": ["right hip bone"]
     },
@@ -529,13 +529,13 @@
     },
     {
       "key": "left_talus",
-      "name": "Left ankle bone (talus)",
+      "name": "Left talus (the foot's top bone, in the ankle joint)",
       "system": "bone",
       "concepts": ["left talus"]
     },
     {
       "key": "right_talus",
-      "name": "Right ankle bone (talus)",
+      "name": "Right talus (the foot's top bone, in the ankle joint)",
       "system": "bone",
       "concepts": ["right talus"]
     },
@@ -625,109 +625,109 @@
     },
     {
       "key": "left_proximal_phalanx_of_little_toe",
-      "name": "Left base bone of the little toe (proximal phalanx)",
+      "name": "Left little toe's bone nearest the foot (proximal phalanx)",
       "system": "bone",
       "concepts": ["proximal phalanx of left little toe"]
     },
     {
       "key": "right_proximal_phalanx_of_little_toe",
-      "name": "Right base bone of the little toe (proximal phalanx)",
+      "name": "Right little toe's bone nearest the foot (proximal phalanx)",
       "system": "bone",
       "concepts": ["proximal phalanx of right little toe"]
     },
     {
       "key": "left_distal_phalanx_of_second_toe",
-      "name": "Left tip bone of the second toe (distal phalanx)",
+      "name": "Left second toe's tip bone (distal phalanx)",
       "system": "bone",
       "concepts": ["distal phalanx of left second toe"]
     },
     {
       "key": "right_distal_phalanx_of_second_toe",
-      "name": "Right tip bone of the second toe (distal phalanx)",
+      "name": "Right second toe's tip bone (distal phalanx)",
       "system": "bone",
       "concepts": ["distal phalanx of right second toe"]
     },
     {
       "key": "left_proximal_phalanx_of_big_toe",
-      "name": "Left base bone of the big toe (proximal phalanx)",
+      "name": "Left big toe's bone nearest the foot (proximal phalanx)",
       "system": "bone",
       "concepts": ["proximal phalanx of left big toe"]
     },
     {
       "key": "right_proximal_phalanx_of_big_toe",
-      "name": "Right base bone of the big toe (proximal phalanx)",
+      "name": "Right big toe's bone nearest the foot (proximal phalanx)",
       "system": "bone",
       "concepts": ["proximal phalanx of right big toe"]
     },
     {
       "key": "left_distal_phalanx_of_big_toe",
-      "name": "Left tip bone of the big toe (distal phalanx)",
+      "name": "Left big toe's tip bone (distal phalanx)",
       "system": "bone",
       "concepts": ["distal phalanx of left big toe"]
     },
     {
       "key": "right_distal_phalanx_of_big_toe",
-      "name": "Right tip bone of the big toe (distal phalanx)",
+      "name": "Right big toe's tip bone (distal phalanx)",
       "system": "bone",
       "concepts": ["distal phalanx of right big toe"]
     },
     {
       "key": "left_metatarsal_5",
-      "name": "Left fifth metatarsal (little toe)",
+      "name": "Left little toe's foot bone (fifth metatarsal)",
       "system": "bone",
       "concepts": ["left fifth metatarsal bone"]
     },
     {
       "key": "right_metatarsal_5",
-      "name": "Right fifth metatarsal (little toe)",
+      "name": "Right little toe's foot bone (fifth metatarsal)",
       "system": "bone",
       "concepts": ["right fifth metatarsal bone"]
     },
     {
       "key": "left_metatarsal_4",
-      "name": "Left fourth metatarsal (fourth toe)",
+      "name": "Left fourth toe's foot bone (fourth metatarsal)",
       "system": "bone",
       "concepts": ["left fourth metatarsal bone"]
     },
     {
       "key": "right_metatarsal_4",
-      "name": "Right fourth metatarsal (fourth toe)",
+      "name": "Right fourth toe's foot bone (fourth metatarsal)",
       "system": "bone",
       "concepts": ["right fourth metatarsal bone"]
     },
     {
       "key": "left_metatarsal_3",
-      "name": "Left third metatarsal (third toe)",
+      "name": "Left third toe's foot bone (third metatarsal)",
       "system": "bone",
       "concepts": ["left third metatarsal bone"]
     },
     {
       "key": "right_metatarsal_3",
-      "name": "Right third metatarsal (third toe)",
+      "name": "Right third toe's foot bone (third metatarsal)",
       "system": "bone",
       "concepts": ["right third metatarsal bone"]
     },
     {
       "key": "left_metatarsal_2",
-      "name": "Left second metatarsal (second toe)",
+      "name": "Left second toe's foot bone (second metatarsal)",
       "system": "bone",
       "concepts": ["left second metatarsal bone"]
     },
     {
       "key": "right_metatarsal_2",
-      "name": "Right second metatarsal (second toe)",
+      "name": "Right second toe's foot bone (second metatarsal)",
       "system": "bone",
       "concepts": ["right second metatarsal bone"]
     },
     {
       "key": "left_metatarsal_1",
-      "name": "Left first metatarsal (big toe)",
+      "name": "Left big toe's foot bone (first metatarsal)",
       "system": "bone",
       "concepts": ["left first metatarsal bone"]
     },
     {
       "key": "right_metatarsal_1",
-      "name": "Right first metatarsal (big toe)",
+      "name": "Right big toe's foot bone (first metatarsal)",
       "system": "bone",
       "concepts": ["right first metatarsal bone"]
     },
@@ -757,169 +757,169 @@
     },
     {
       "key": "right_distal_phalanx_of_little_finger",
-      "name": "Right tip bone of the little finger (distal phalanx)",
+      "name": "Right little finger's tip bone (distal phalanx)",
       "system": "bone",
       "concepts": ["distal phalanx of right little finger"]
     },
     {
       "key": "left_distal_phalanx_of_little_finger",
-      "name": "Left tip bone of the little finger (distal phalanx)",
+      "name": "Left little finger's tip bone (distal phalanx)",
       "system": "bone",
       "concepts": ["distal phalanx of left little finger"]
     },
     {
       "key": "right_middle_phalanx_of_little_finger",
-      "name": "Right middle bone of the little finger (middle phalanx)",
+      "name": "Right little finger's middle bone (middle phalanx)",
       "system": "bone",
       "concepts": ["middle phalanx of right little finger"]
     },
     {
       "key": "left_middle_phalanx_of_little_finger",
-      "name": "Left middle bone of the little finger (middle phalanx)",
+      "name": "Left little finger's middle bone (middle phalanx)",
       "system": "bone",
       "concepts": ["middle phalanx of left little finger"]
     },
     {
       "key": "left_proximal_phalanx_of_little_finger",
-      "name": "Left base bone of the little finger (proximal phalanx)",
+      "name": "Left little finger's bone nearest the hand (proximal phalanx)",
       "system": "bone",
       "concepts": ["proximal phalanx of left little finger"]
     },
     {
       "key": "right_proximal_phalanx_of_little_finger",
-      "name": "Right base bone of the little finger (proximal phalanx)",
+      "name": "Right little finger's bone nearest the hand (proximal phalanx)",
       "system": "bone",
       "concepts": ["proximal phalanx of right little finger"]
     },
     {
       "key": "right_distal_phalanx_of_ring_finger",
-      "name": "Right tip bone of the ring finger (distal phalanx)",
+      "name": "Right ring finger's tip bone (distal phalanx)",
       "system": "bone",
       "concepts": ["distal phalanx of right ring finger"]
     },
     {
       "key": "left_distal_phalanx_of_ring_finger",
-      "name": "Left tip bone of the ring finger (distal phalanx)",
+      "name": "Left ring finger's tip bone (distal phalanx)",
       "system": "bone",
       "concepts": ["distal phalanx of left ring finger"]
     },
     {
       "key": "right_middle_phalanx_of_ring_finger",
-      "name": "Right middle bone of the ring finger (middle phalanx)",
+      "name": "Right ring finger's middle bone (middle phalanx)",
       "system": "bone",
       "concepts": ["middle phalanx of right ring finger"]
     },
     {
       "key": "left_middle_phalanx_of_ring_finger",
-      "name": "Left middle bone of the ring finger (middle phalanx)",
+      "name": "Left ring finger's middle bone (middle phalanx)",
       "system": "bone",
       "concepts": ["middle phalanx of left ring finger"]
     },
     {
       "key": "left_proximal_phalanx_of_ring_finger",
-      "name": "Left base bone of the ring finger (proximal phalanx)",
+      "name": "Left ring finger's bone nearest the hand (proximal phalanx)",
       "system": "bone",
       "concepts": ["proximal phalanx of left ring finger"]
     },
     {
       "key": "right_proximal_phalanx_of_ring_finger",
-      "name": "Right base bone of the ring finger (proximal phalanx)",
+      "name": "Right ring finger's bone nearest the hand (proximal phalanx)",
       "system": "bone",
       "concepts": ["proximal phalanx of right ring finger"]
     },
     {
       "key": "right_distal_phalanx_of_middle_finger",
-      "name": "Right tip bone of the middle finger (distal phalanx)",
+      "name": "Right middle finger's tip bone (distal phalanx)",
       "system": "bone",
       "concepts": ["distal phalanx of right middle finger"]
     },
     {
       "key": "left_distal_phalanx_of_middle_finger",
-      "name": "Left tip bone of the middle finger (distal phalanx)",
+      "name": "Left middle finger's tip bone (distal phalanx)",
       "system": "bone",
       "concepts": ["distal phalanx of left middle finger"]
     },
     {
       "key": "right_middle_phalanx_of_middle_finger",
-      "name": "Right middle bone of the middle finger (middle phalanx)",
+      "name": "Right middle finger's middle bone (middle phalanx)",
       "system": "bone",
       "concepts": ["middle phalanx of right middle finger"]
     },
     {
       "key": "left_middle_phalanx_of_middle_finger",
-      "name": "Left middle bone of the middle finger (middle phalanx)",
+      "name": "Left middle finger's middle bone (middle phalanx)",
       "system": "bone",
       "concepts": ["middle phalanx of left middle finger"]
     },
     {
       "key": "left_proximal_phalanx_of_middle_finger",
-      "name": "Left base bone of the middle finger (proximal phalanx)",
+      "name": "Left middle finger's bone nearest the hand (proximal phalanx)",
       "system": "bone",
       "concepts": ["proximal phalanx of left middle finger"]
     },
     {
       "key": "right_proximal_phalanx_of_middle_finger",
-      "name": "Right base bone of the middle finger (proximal phalanx)",
+      "name": "Right middle finger's bone nearest the hand (proximal phalanx)",
       "system": "bone",
       "concepts": ["proximal phalanx of right middle finger"]
     },
     {
       "key": "right_distal_phalanx_of_index_finger",
-      "name": "Right tip bone of the index finger (distal phalanx)",
+      "name": "Right index finger's tip bone (distal phalanx)",
       "system": "bone",
       "concepts": ["distal phalanx of right index finger"]
     },
     {
       "key": "left_distal_phalanx_of_index_finger",
-      "name": "Left tip bone of the index finger (distal phalanx)",
+      "name": "Left index finger's tip bone (distal phalanx)",
       "system": "bone",
       "concepts": ["distal phalanx of left index finger"]
     },
     {
       "key": "right_middle_phalanx_of_index_finger",
-      "name": "Right middle bone of the index finger (middle phalanx)",
+      "name": "Right index finger's middle bone (middle phalanx)",
       "system": "bone",
       "concepts": ["middle phalanx of right index finger"]
     },
     {
       "key": "left_middle_phalanx_of_index_finger",
-      "name": "Left middle bone of the index finger (middle phalanx)",
+      "name": "Left index finger's middle bone (middle phalanx)",
       "system": "bone",
       "concepts": ["middle phalanx of left index finger"]
     },
     {
       "key": "left_proximal_phalanx_of_index_finger",
-      "name": "Left base bone of the index finger (proximal phalanx)",
+      "name": "Left index finger's bone nearest the hand (proximal phalanx)",
       "system": "bone",
       "concepts": ["proximal phalanx of left index finger"]
     },
     {
       "key": "right_proximal_phalanx_of_index_finger",
-      "name": "Right base bone of the index finger (proximal phalanx)",
+      "name": "Right index finger's bone nearest the hand (proximal phalanx)",
       "system": "bone",
       "concepts": ["proximal phalanx of right index finger"]
     },
     {
       "key": "right_distal_phalanx_of_thumb",
-      "name": "Right tip bone of the thumb (distal phalanx)",
+      "name": "Right thumb's tip bone (distal phalanx)",
       "system": "bone",
       "concepts": ["distal phalanx of right thumb"]
     },
     {
       "key": "left_distal_phalanx_of_thumb",
-      "name": "Left tip bone of the thumb (distal phalanx)",
+      "name": "Left thumb's tip bone (distal phalanx)",
       "system": "bone",
       "concepts": ["distal phalanx of left thumb"]
     },
     {
       "key": "left_proximal_phalanx_of_thumb",
-      "name": "Left base bone of the thumb (proximal phalanx)",
+      "name": "Left thumb's bone nearest the hand (proximal phalanx)",
       "system": "bone",
       "concepts": ["proximal phalanx of left thumb"]
     },
     {
       "key": "right_proximal_phalanx_of_thumb",
-      "name": "Right base bone of the thumb (proximal phalanx)",
+      "name": "Right thumb's bone nearest the hand (proximal phalanx)",
       "system": "bone",
       "concepts": ["proximal phalanx of right thumb"]
     },
@@ -973,61 +973,61 @@
     },
     {
       "key": "left_metacarpal_5",
-      "name": "Left fifth metacarpal (little finger)",
+      "name": "Left little finger's hand bone (fifth metacarpal)",
       "system": "bone",
       "concepts": ["left fifth metacarpal bone"]
     },
     {
       "key": "right_metacarpal_5",
-      "name": "Right fifth metacarpal (little finger)",
+      "name": "Right little finger's hand bone (fifth metacarpal)",
       "system": "bone",
       "concepts": ["right fifth metacarpal bone"]
     },
     {
       "key": "left_metacarpal_4",
-      "name": "Left fourth metacarpal (ring finger)",
+      "name": "Left ring finger's hand bone (fourth metacarpal)",
       "system": "bone",
       "concepts": ["left fourth metacarpal bone"]
     },
     {
       "key": "right_metacarpal_4",
-      "name": "Right fourth metacarpal (ring finger)",
+      "name": "Right ring finger's hand bone (fourth metacarpal)",
       "system": "bone",
       "concepts": ["right fourth metacarpal bone"]
     },
     {
       "key": "left_metacarpal_3",
-      "name": "Left third metacarpal (middle finger)",
+      "name": "Left middle finger's hand bone (third metacarpal)",
       "system": "bone",
       "concepts": ["left third metacarpal bone"]
     },
     {
       "key": "right_metacarpal_3",
-      "name": "Right third metacarpal (middle finger)",
+      "name": "Right middle finger's hand bone (third metacarpal)",
       "system": "bone",
       "concepts": ["right third metacarpal bone"]
     },
     {
       "key": "left_metacarpal_2",
-      "name": "Left second metacarpal (index finger)",
+      "name": "Left index finger's hand bone (second metacarpal)",
       "system": "bone",
       "concepts": ["left second metacarpal bone"]
     },
     {
       "key": "right_metacarpal_2",
-      "name": "Right second metacarpal (index finger)",
+      "name": "Right index finger's hand bone (second metacarpal)",
       "system": "bone",
       "concepts": ["right second metacarpal bone"]
     },
     {
       "key": "left_metacarpal_1",
-      "name": "Left first metacarpal (thumb)",
+      "name": "Left thumb's hand bone (first metacarpal)",
       "system": "bone",
       "concepts": ["left first metacarpal bone"]
     },
     {
       "key": "right_metacarpal_1",
-      "name": "Right first metacarpal (thumb)",
+      "name": "Right thumb's hand bone (first metacarpal)",
       "system": "bone",
       "concepts": ["right first metacarpal bone"]
     },
@@ -1189,7 +1189,7 @@
     },
     {
       "key": "body_of_sternum",
-      "name": "Breastbone (body of the sternum)",
+      "name": "Main part of the breastbone (body of the sternum)",
       "system": "bone",
       "concepts": ["body of sternum"]
     },

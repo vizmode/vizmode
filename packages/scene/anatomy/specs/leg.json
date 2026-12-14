@@ -10,7 +10,7 @@
   "parts": [
     {
       "key": "hip_bone",
-      "name": "Hip bone",
+      "name": "Hip bone (one half of the pelvis)",
       "system": "bone",
       "concepts": ["{side} hip bone"]
     },
@@ -40,7 +40,7 @@
     },
     {
       "key": "talus",
-      "name": "Talus",
+      "name": "Talus (the foot's top bone, in the ankle joint)",
       "system": "bone",
       "concepts": ["{side} talus"]
     },
