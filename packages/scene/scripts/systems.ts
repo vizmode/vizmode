@@ -32,10 +32,17 @@ import type { Context, Figure, System } from "./systems/common.ts";
 import { MIRRORED, censusOf, mirrorStat } from "./systems/common.ts";
 import { SYSTEM as EAR } from "./systems/ear.ts";
 import { SYSTEM as EYE } from "./systems/eye.ts";
+import { SYSTEM as MUSCLES } from "./systems/muscles.ts";
 import { SYSTEM as NERVOUS } from "./systems/nervous.ts";
 import { SYSTEM as REPRODUCTIVE } from "./systems/reproductive.ts";
 
-export const SYSTEMS: readonly System[] = [NERVOUS, EYE, EAR, REPRODUCTIVE];
+export const SYSTEMS: readonly System[] = [
+  NERVOUS,
+  EYE,
+  EAR,
+  REPRODUCTIVE,
+  MUSCLES,
+];
 
 export const ROOT = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -102,6 +109,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
           spec = {
             ...spec,
             parts: spec.parts.filter((p) => !hidden.includes(p.key)),
+            hidden: spec.parts
+              .filter((p) => hidden.includes(p.key))
+              .flatMap((p) => [...(p.elements ?? []), ...(p.nodes ?? [])]),
           };
         }
         const { text, version } = writeFigure(fig.name, figure, spec);
@@ -111,7 +121,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       } else if (had !== undefined) {
         // Undrawn, the spec on disk keeps the parts drawing found hidden.
         const keys = new Set(had.parts.map((p) => p.key));
-        spec = { ...spec, parts: spec.parts.filter((p) => keys.has(p.key)) };
+        spec = {
+          ...spec,
+          parts: spec.parts.filter((p) => keys.has(p.key)),
+          ...(had.hidden === undefined ? {} : { hidden: had.hidden }),
+        };
       }
       fs.writeFileSync(specFile, `${JSON.stringify(spec, null, 2)}\n`);
       // Formatted as the repository's check wants it.

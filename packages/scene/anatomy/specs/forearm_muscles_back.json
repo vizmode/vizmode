@@ -1,0 +1,384 @@
+{
+  "title": "The right forearm's muscles, from behind",
+  "view": "back",
+  "width": 1000,
+  "midline": -0.6556,
+  "clip": {
+    "parts": [
+      "extensor_carpi_ulnaris",
+      "flexor_carpi_ulnaris",
+      "pronator_teres",
+      "flexor_digitorum_superficialis",
+      "abductor_pollicis_longus",
+      "brachioradialis",
+      "extensor_carpi_radialis_brevis",
+      "extensor_carpi_radialis_longus",
+      "extensor_digiti_minimi",
+      "extensor_digitorum",
+      "extensor_indicis",
+      "extensor_pollicis_brevis",
+      "extensor_pollicis_longus",
+      "flexor_carpi_radialis",
+      "flexor_digitorum_profundus",
+      "flexor_pollicis_longus",
+      "palmaris_longus",
+      "pronator_quadratus",
+      "supinator"
+    ],
+    "margin": 8
+  },
+  "parts": [
+    {
+      "key": "extensor_carpi_ulnaris",
+      "name": "Extensor carpi ulnaris",
+      "system": "muscle",
+      "elements": ["FJ1472", "FJ1517"],
+      "fma": ["FMA38507"]
+    },
+    {
+      "key": "flexor_carpi_ulnaris",
+      "name": "Flexor carpi ulnaris",
+      "system": "muscle",
+      "elements": ["FJ1473", "FJ1518"],
+      "fma": ["FMA38466"]
+    },
+    {
+      "key": "pronator_teres",
+      "name": "Pronator teres",
+      "system": "muscle",
+      "elements": ["FJ1474", "FJ1516"],
+      "fma": ["FMA38451"]
+    },
+    {
+      "key": "flexor_digitorum_superficialis",
+      "name": "Flexor digitorum superficialis",
+      "system": "muscle",
+      "elements": ["FJ1475", "FJ1499"],
+      "fma": ["FMA38470"]
+    },
+    {
+      "key": "abductor_pollicis_longus",
+      "name": "Abductor pollicis longus",
+      "system": "muscle",
+      "elements": ["FJ1484"],
+      "fma": ["FMA38516"]
+    },
+    {
+      "key": "brachioradialis",
+      "name": "Brachioradialis",
+      "system": "muscle",
+      "elements": ["FJ1487"],
+      "fma": ["FMA38486"]
+    },
+    {
+      "key": "extensor_carpi_radialis_brevis",
+      "name": "Extensor carpi radialis brevis",
+      "system": "muscle",
+      "elements": ["FJ1489"],
+      "fma": ["FMA38498"]
+    },
+    {
+      "key": "extensor_carpi_radialis_longus",
+      "name": "Extensor carpi radialis longus",
+      "system": "muscle",
+      "elements": ["FJ1490"],
+      "fma": ["FMA38495"]
+    },
+    {
+      "key": "extensor_digiti_minimi",
+      "name": "Extensor digiti minimi",
+      "system": "muscle",
+      "elements": ["FJ1491"],
+      "fma": ["FMA38504"]
+    },
+    {
+      "key": "extensor_digitorum",
+      "name": "Extensor digitorum",
+      "system": "muscle",
+      "elements": ["FJ1492"],
+      "fma": ["FMA38501"]
+    },
+    {
+      "key": "extensor_indicis",
+      "name": "Extensor indicis",
+      "system": "muscle",
+      "elements": ["FJ1493"],
+      "fma": ["FMA38525"]
+    },
+    {
+      "key": "extensor_pollicis_brevis",
+      "name": "Extensor pollicis brevis",
+      "system": "muscle",
+      "elements": ["FJ1494"],
+      "fma": ["FMA38519"]
+    },
+    {
+      "key": "extensor_pollicis_longus",
+      "name": "Extensor pollicis longus",
+      "system": "muscle",
+      "elements": ["FJ1495"],
+      "fma": ["FMA38522"]
+    },
+    {
+      "key": "flexor_carpi_radialis",
+      "name": "Flexor carpi radialis",
+      "system": "muscle",
+      "elements": ["FJ1496"],
+      "fma": ["FMA38460"]
+    },
+    {
+      "key": "flexor_digitorum_profundus",
+      "name": "Flexor digitorum profundus",
+      "system": "muscle",
+      "elements": ["FJ1497"],
+      "fma": ["FMA38479"]
+    },
+    {
+      "key": "flexor_pollicis_longus",
+      "name": "Flexor pollicis longus",
+      "system": "muscle",
+      "elements": ["FJ1498"],
+      "fma": ["FMA38482"]
+    },
+    {
+      "key": "palmaris_longus",
+      "name": "Palmaris longus",
+      "system": "muscle",
+      "elements": ["FJ1502"],
+      "fma": ["FMA38463"]
+    },
+    {
+      "key": "pronator_quadratus",
+      "name": "Pronator quadratus",
+      "system": "muscle",
+      "elements": ["FJ1503"],
+      "fma": ["FMA38454"]
+    },
+    {
+      "key": "supinator",
+      "name": "Supinator",
+      "system": "muscle",
+      "elements": ["FJ1505"],
+      "fma": ["FMA38513"]
+    },
+    {
+      "key": "hamate",
+      "name": "Hamate",
+      "system": "bone",
+      "elements": ["FJ3367"],
+      "fma": ["FMA24448"]
+    },
+    {
+      "key": "capitate",
+      "name": "Capitate",
+      "system": "bone",
+      "elements": ["FJ3361"],
+      "fma": ["FMA24446"]
+    },
+    {
+      "key": "trapezoid",
+      "name": "Trapezoid",
+      "system": "bone",
+      "elements": ["FJ3389"],
+      "fma": ["FMA23725"]
+    },
+    {
+      "key": "trapezium",
+      "name": "Trapezium",
+      "system": "bone",
+      "elements": ["FJ3388"],
+      "fma": ["FMA24443"]
+    },
+    {
+      "key": "pisiform",
+      "name": "Pisiform",
+      "system": "bone",
+      "elements": ["FJ3382"],
+      "fma": ["FMA24441"]
+    },
+    {
+      "key": "triquetral",
+      "name": "Triquetrum (triquetral bone)",
+      "system": "bone",
+      "elements": ["FJ3390"],
+      "fma": ["FMA24439"]
+    },
+    {
+      "key": "lunate",
+      "name": "Lunate",
+      "system": "bone",
+      "elements": ["FJ3374"],
+      "fma": ["FMA24437"]
+    },
+    {
+      "key": "scaphoid",
+      "name": "Scaphoid",
+      "system": "bone",
+      "elements": ["FJ3383"],
+      "fma": ["FMA24435"]
+    },
+    {
+      "key": "distal_phalanx_of_little_finger",
+      "name": "Little finger's tip bone (distal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3194"],
+      "fma": ["FMA24463"]
+    },
+    {
+      "key": "middle_phalanx_of_little_finger",
+      "name": "Little finger's middle bone (middle phalanx)",
+      "system": "bone",
+      "elements": ["FJ3304"],
+      "fma": ["FMA24458"]
+    },
+    {
+      "key": "proximal_phalanx_of_little_finger",
+      "name": "Little finger's bone nearest the hand (proximal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3323"],
+      "fma": ["FMA24454"]
+    },
+    {
+      "key": "distal_phalanx_of_ring_finger",
+      "name": "Ring finger's tip bone (distal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3197"],
+      "fma": ["FMA24462"]
+    },
+    {
+      "key": "middle_phalanx_of_ring_finger",
+      "name": "Ring finger's middle bone (middle phalanx)",
+      "system": "bone",
+      "elements": ["FJ3292"],
+      "fma": ["FMA24457"]
+    },
+    {
+      "key": "proximal_phalanx_of_ring_finger",
+      "name": "Ring finger's bone nearest the hand (proximal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3326"],
+      "fma": ["FMA24453"]
+    },
+    {
+      "key": "distal_phalanx_of_middle_finger",
+      "name": "Middle finger's tip bone (distal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3196"],
+      "fma": ["FMA24461"]
+    },
+    {
+      "key": "middle_phalanx_of_middle_finger",
+      "name": "Middle finger's middle bone (middle phalanx)",
+      "system": "bone",
+      "elements": ["FJ3306"],
+      "fma": ["FMA24456"]
+    },
+    {
+      "key": "proximal_phalanx_of_middle_finger",
+      "name": "Middle finger's bone nearest the hand (proximal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3325"],
+      "fma": ["FMA24452"]
+    },
+    {
+      "key": "distal_phalanx_of_index_finger",
+      "name": "Index finger's tip bone (distal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3193"],
+      "fma": ["FMA24460"]
+    },
+    {
+      "key": "middle_phalanx_of_index_finger",
+      "name": "Index finger's middle bone (middle phalanx)",
+      "system": "bone",
+      "elements": ["FJ3303"],
+      "fma": ["FMA24455"]
+    },
+    {
+      "key": "proximal_phalanx_of_index_finger",
+      "name": "Index finger's bone nearest the hand (proximal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3322"],
+      "fma": ["FMA24451"]
+    },
+    {
+      "key": "distal_phalanx_of_thumb",
+      "name": "Thumb's tip bone (distal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3198"],
+      "fma": ["FMA24459"]
+    },
+    {
+      "key": "proximal_phalanx_of_thumb",
+      "name": "Thumb's bone nearest the hand (proximal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3327"],
+      "fma": ["FMA24450"]
+    },
+    {
+      "key": "ulna",
+      "name": "Ulna (forearm bone, little-finger side)",
+      "system": "bone",
+      "elements": ["FJ3391"],
+      "fma": ["FMA23467"]
+    },
+    {
+      "key": "radius",
+      "name": "Radius (forearm bone, thumb side)",
+      "system": "bone",
+      "elements": ["FJ3349"],
+      "fma": ["FMA23464"]
+    },
+    {
+      "key": "humerus",
+      "name": "Upper arm bone (humerus)",
+      "system": "bone",
+      "elements": ["FJ3368"],
+      "fma": ["FMA23130"]
+    },
+    {
+      "key": "metacarpal_5",
+      "name": "Little finger's hand bone (fifth metacarpal)",
+      "system": "bone",
+      "elements": ["FJ3358"],
+      "fma": ["FMA24472"]
+    },
+    {
+      "key": "metacarpal_4",
+      "name": "Ring finger's hand bone (fourth metacarpal)",
+      "system": "bone",
+      "elements": ["FJ3356"],
+      "fma": ["FMA24470"]
+    },
+    {
+      "key": "metacarpal_3",
+      "name": "Middle finger's hand bone (third metacarpal)",
+      "system": "bone",
+      "elements": ["FJ3354"],
+      "fma": ["FMA24468"]
+    },
+    {
+      "key": "metacarpal_2",
+      "name": "Index finger's hand bone (second metacarpal)",
+      "system": "bone",
+      "elements": ["FJ3352"],
+      "fma": ["FMA24466"]
+    },
+    {
+      "key": "metacarpal_1",
+      "name": "Thumb's hand bone (first metacarpal)",
+      "system": "bone",
+      "elements": ["FJ3350"],
+      "fma": ["FMA24464"]
+    }
+  ],
+  "regions": ["upper limb"],
+  "systems": ["muscular"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

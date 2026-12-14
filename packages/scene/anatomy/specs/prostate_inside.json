@@ -117,5 +117,10 @@
       "at": "2026-12-14",
       "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
     }
+  ],
+  "hidden": [
+    "VH_M_seminal_vesicle",
+    "VH_M_vas_deferens_L",
+    "VH_M_vas_deferens_R"
   ]
 }

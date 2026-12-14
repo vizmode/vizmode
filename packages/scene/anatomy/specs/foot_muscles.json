@@ -1,0 +1,340 @@
+{
+  "title": "The right foot's muscles, from the sole",
+  "view": "bottom",
+  "width": 1000,
+  "midline": -0.6556,
+  "clip": {
+    "parts": [
+      "first_lumbrical_of_foot",
+      "first_plantar_interosseous_of_foot",
+      "second_lumbrical_of_foot",
+      "second_plantar_interosseous_of_foot",
+      "third_lumbrical_of_foot",
+      "third_plantar_interosseous_of_foot",
+      "fourth_lumbrical_of_foot",
+      "abductor_digiti_minimi_of_foot",
+      "flexor_digiti_minimi_brevis_of_foot",
+      "flexor_hallucis_brevis",
+      "adductor_hallucis",
+      "opponens_digiti_minimi_of_foot",
+      "abductor_hallucis",
+      "extensor_hallucis_brevis",
+      "flexor_accessorius",
+      "flexor_digitorum_brevis"
+    ],
+    "margin": 8
+  },
+  "parts": [
+    {
+      "key": "first_lumbrical_of_foot",
+      "name": "First lumbrical of foot",
+      "system": "muscle",
+      "elements": ["FJ1383"],
+      "fma": ["FMA37717"]
+    },
+    {
+      "key": "first_plantar_interosseous_of_foot",
+      "name": "First plantar interosseous of foot",
+      "system": "muscle",
+      "elements": ["FJ1384"],
+      "fma": ["FMA37745"]
+    },
+    {
+      "key": "second_lumbrical_of_foot",
+      "name": "Second lumbrical of foot",
+      "system": "muscle",
+      "elements": ["FJ1385"],
+      "fma": ["FMA37719"]
+    },
+    {
+      "key": "second_plantar_interosseous_of_foot",
+      "name": "Second plantar interosseous of foot",
+      "system": "muscle",
+      "elements": ["FJ1386"],
+      "fma": ["FMA37743"]
+    },
+    {
+      "key": "third_lumbrical_of_foot",
+      "name": "Third lumbrical of foot",
+      "system": "muscle",
+      "elements": ["FJ1387"],
+      "fma": ["FMA37485"]
+    },
+    {
+      "key": "third_plantar_interosseous_of_foot",
+      "name": "Third plantar interosseous of foot",
+      "system": "muscle",
+      "elements": ["FJ1388"],
+      "fma": ["FMA37741"]
+    },
+    {
+      "key": "fourth_lumbrical_of_foot",
+      "name": "Fourth lumbrical of foot",
+      "system": "muscle",
+      "elements": ["FJ1389"],
+      "fma": ["FMA37483"]
+    },
+    {
+      "key": "abductor_digiti_minimi_of_foot",
+      "name": "Abductor digiti minimi of foot",
+      "system": "muscle",
+      "elements": ["FJ1390"],
+      "fma": ["FMA37463"]
+    },
+    {
+      "key": "flexor_digiti_minimi_brevis_of_foot",
+      "name": "Flexor digiti minimi brevis of foot",
+      "system": "muscle",
+      "elements": ["FJ1391"],
+      "fma": ["FMA37471"]
+    },
+    {
+      "key": "flexor_hallucis_brevis",
+      "name": "Flexor hallucis brevis",
+      "system": "muscle",
+      "elements": ["FJ1393", "FJ1396"],
+      "fma": ["FMA37467"]
+    },
+    {
+      "key": "adductor_hallucis",
+      "name": "Adductor hallucis",
+      "system": "muscle",
+      "elements": ["FJ1398", "FJ1445"],
+      "fma": ["FMA37469"]
+    },
+    {
+      "key": "opponens_digiti_minimi_of_foot",
+      "name": "Opponens digiti minimi of foot",
+      "system": "muscle",
+      "elements": ["FJ1399"],
+      "fma": ["FMA86034"]
+    },
+    {
+      "key": "abductor_hallucis",
+      "name": "Abductor hallucis",
+      "system": "muscle",
+      "elements": ["FJ1400"],
+      "fma": ["FMA37459"]
+    },
+    {
+      "key": "extensor_hallucis_brevis",
+      "name": "Extensor hallucis brevis",
+      "system": "muscle",
+      "elements": ["FJ1407"],
+      "fma": ["FMA51144"]
+    },
+    {
+      "key": "flexor_accessorius",
+      "name": "Flexor accessorius",
+      "system": "muscle",
+      "elements": ["FJ1412"],
+      "fma": ["FMA37465"]
+    },
+    {
+      "key": "flexor_digitorum_brevis",
+      "name": "Flexor digitorum brevis",
+      "system": "muscle",
+      "elements": ["FJ1413"],
+      "fma": ["FMA37461"]
+    },
+    {
+      "key": "sesamoid_bone_of_foot",
+      "name": "Sesamoid bones of the big toe",
+      "system": "bone",
+      "elements": ["FJ3372", "FJ3376"],
+      "fma": ["FMA45097"]
+    },
+    {
+      "key": "cuboid_bone",
+      "name": "Cuboid",
+      "system": "bone",
+      "elements": ["FJ3364"],
+      "fma": ["FMA24528"]
+    },
+    {
+      "key": "medial_cuneiform_bone",
+      "name": "Medial cuneiform",
+      "system": "bone",
+      "elements": ["FJ3377"],
+      "fma": ["FMA24521"]
+    },
+    {
+      "key": "navicular_bone_of_foot",
+      "name": "Navicular",
+      "system": "bone",
+      "elements": ["FJ3308"],
+      "fma": ["FMA24500"]
+    },
+    {
+      "key": "calcaneus",
+      "name": "Heel bone (calcaneus)",
+      "system": "bone",
+      "elements": ["FJ3360"],
+      "fma": ["FMA24497"]
+    },
+    {
+      "key": "talus",
+      "name": "Talus (the foot's top bone, in the ankle joint)",
+      "system": "bone",
+      "elements": ["FJ3385"],
+      "fma": ["FMA24482"]
+    },
+    {
+      "key": "middle_phalanx_of_little_toe",
+      "name": "Little toe's middle bone (middle phalanx)",
+      "system": "bone",
+      "elements": ["FJ3305"],
+      "fma": ["FMA230986"]
+    },
+    {
+      "key": "distal_phalanx_of_little_toe",
+      "name": "Little toe's tip bone (distal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3195"],
+      "fma": ["FMA32658"]
+    },
+    {
+      "key": "proximal_phalanx_of_little_toe",
+      "name": "Little toe's bone nearest the foot (proximal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3324"],
+      "fma": ["FMA32640"]
+    },
+    {
+      "key": "distal_phalanx_of_fourth_toe",
+      "name": "Fourth toe's tip bone (distal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3191"],
+      "fma": ["FMA32656"]
+    },
+    {
+      "key": "middle_phalanx_of_fourth_toe",
+      "name": "Fourth toe's middle bone (middle phalanx)",
+      "system": "bone",
+      "elements": ["FJ3302"],
+      "fma": ["FMA32646"]
+    },
+    {
+      "key": "proximal_phalanx_of_fourth_toe",
+      "name": "Fourth toe's bone nearest the foot (proximal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3321"],
+      "fma": ["FMA32638"]
+    },
+    {
+      "key": "distal_phalanx_of_third_toe",
+      "name": "Third toe's tip bone (distal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3190"],
+      "fma": ["FMA32654"]
+    },
+    {
+      "key": "middle_phalanx_of_third_toe",
+      "name": "Third toe's middle bone (middle phalanx)",
+      "system": "bone",
+      "elements": ["FJ3301"],
+      "fma": ["FMA32644"]
+    },
+    {
+      "key": "proximal_phalanx_of_third_toe",
+      "name": "Third toe's bone nearest the foot (proximal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3320"],
+      "fma": ["FMA32636"]
+    },
+    {
+      "key": "distal_phalanx_of_second_toe",
+      "name": "Second toe's tip bone (distal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3189"],
+      "fma": ["FMA32652"]
+    },
+    {
+      "key": "middle_phalanx_of_second_toe",
+      "name": "Second toe's middle bone (middle phalanx)",
+      "system": "bone",
+      "elements": ["FJ3300"],
+      "fma": ["FMA32642"]
+    },
+    {
+      "key": "proximal_phalanx_of_second_toe",
+      "name": "Second toe's bone nearest the foot (proximal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3319"],
+      "fma": ["FMA32634"]
+    },
+    {
+      "key": "proximal_phalanx_of_big_toe",
+      "name": "Big toe's bone nearest the foot (proximal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3310"],
+      "fma": ["FMA43253"]
+    },
+    {
+      "key": "distal_phalanx_of_big_toe",
+      "name": "Big toe's tip bone (distal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3192"],
+      "fma": ["FMA32650"]
+    },
+    {
+      "key": "metatarsal_5",
+      "name": "Little toe's foot bone (fifth metatarsal)",
+      "system": "bone",
+      "elements": ["FJ3359"],
+      "fma": ["FMA24515"]
+    },
+    {
+      "key": "metatarsal_4",
+      "name": "Fourth toe's foot bone (fourth metatarsal)",
+      "system": "bone",
+      "elements": ["FJ3357"],
+      "fma": ["FMA24513"]
+    },
+    {
+      "key": "metatarsal_3",
+      "name": "Third toe's foot bone (third metatarsal)",
+      "system": "bone",
+      "elements": ["FJ3355"],
+      "fma": ["FMA24511"]
+    },
+    {
+      "key": "metatarsal_2",
+      "name": "Second toe's foot bone (second metatarsal)",
+      "system": "bone",
+      "elements": ["FJ3353"],
+      "fma": ["FMA24509"]
+    },
+    {
+      "key": "metatarsal_1",
+      "name": "Big toe's foot bone (first metatarsal)",
+      "system": "bone",
+      "elements": ["FJ3351"],
+      "fma": ["FMA24507"]
+    },
+    {
+      "key": "fibula",
+      "name": "Fibula",
+      "system": "bone",
+      "elements": ["FJ3366"],
+      "fma": ["FMA24480"]
+    },
+    {
+      "key": "tibia",
+      "name": "Shin bone (tibia)",
+      "system": "bone",
+      "elements": ["FJ3387"],
+      "fma": ["FMA24477"]
+    }
+  ],
+  "regions": ["lower limb"],
+  "systems": ["muscular"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ],
+  "hidden": ["FJ3373", "FJ3370"]
+}

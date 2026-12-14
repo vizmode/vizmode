@@ -210,7 +210,7 @@
       "key": "midbrain",
       "name": "Midbrain",
       "system": "brainstem",
-      "elements": ["FJ1736", "FJ1809", "FJ1810", "FJ1817", "FJ1821", "FJ1826"],
+      "elements": ["FJ1735", "FJ1809", "FJ1810", "FJ1817", "FJ1821", "FJ1826"],
       "fma": [
         "FMA73461",
         "FMA73463",

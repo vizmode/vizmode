@@ -1,0 +1,495 @@
+/**
+ * The muscles (scripts/systems.ts).
+ *
+ * BodyParts3D's muscles are its is-a tree's "muscle organ", with the
+ * zones and heads it files apart ("zone of muscle organ", "head of
+ * muscle organ"). Its left muscles are its right's mirrors: each left
+ * mesh is a right one's file with an M, mirrored about x = 0, so the
+ * muscles are drawn from the right alone, on the right's bones, and the
+ * figures say so. A muscle the source has only as heads or parts (the
+ * biceps, the deltoid, the gastrocnemius …) is one part, as a patient
+ * names it; the named muscles of a group (the quadriceps' four, the
+ * levator ani's three) stay their own.
+ *
+ * A muscle's region is the one FMA's is-a tree files it under ("muscle
+ * of forearm"); the source files a head or a zone under no region, so
+ * those few take theirs from a table (UNFILED).
+ */
+
+import type { PartSpec, View } from "../anatomy.ts";
+import type { Bone } from "../skeleton.ts";
+import { census as skeletonCensus, naming } from "../skeleton.ts";
+import type { Context, Figure, Structure, System } from "./common.ts";
+import {
+  MIDLINE,
+  classesOf,
+  fmaByLabel,
+  partOf,
+  structuresUnder,
+} from "./common.ts";
+
+/** The roots of the source's muscles: organs, and the zones and heads it files apart. */
+const ROOTS = [
+  "muscle organ",
+  "zone of muscle organ",
+  "head of muscle organ",
+  // Filed as organ zones only.
+  "ascending part of trapezius",
+  "descending part of trapezius",
+];
+
+/** A part of a muscle, by its term: "long head of biceps brachii". */
+const PIECE =
+  /^(?:(?:long|short|lateral|medial|oblique|transverse|humeral|ulnar|superficial|deep) head|(?:acromial|clavicular|spinal|sternocostal|abdominal|transverse|ascending|descending|oblique|straight) part) of (.+)$/;
+
+/** The muscle a piece is part of, or the muscle itself. */
+export function wholeOf(kind: string): string {
+  return PIECE.exec(kind)?.[1] ?? kind;
+}
+
+/** Names a patient reads correctly, where the anatomical name alone is opaque. */
+const LAY: Readonly<Record<string, string>> = {
+  "biceps brachii": "Biceps",
+  "triceps brachii": "Triceps",
+  deltoid: "Deltoid (the shoulder's cap)",
+  trapezius: "Trapezius",
+  "pectoralis major": "Pectoralis major (the chest muscle)",
+  gastrocnemius: "Gastrocnemius (calf muscle)",
+  soleus: "Soleus (deep calf muscle)",
+  "biceps femoris": "Biceps femoris (outer hamstring)",
+  semitendinosus: "Semitendinosus (inner hamstring)",
+  semimembranosus: "Semimembranosus (inner hamstring)",
+  "rectus femoris": "Rectus femoris (quadriceps)",
+  "vastus lateralis": "Vastus lateralis (quadriceps)",
+  "vastus medialis": "Vastus medialis (quadriceps)",
+  "vastus intermedius": "Vastus intermedius (quadriceps)",
+  "gluteus maximus": "Gluteus maximus (buttock)",
+  "gluteus medius": "Gluteus medius",
+  "gluteus minimus": "Gluteus minimus",
+  "tensor fasciae latae": "Tensor fasciae latae",
+  supraspinatus: "Supraspinatus (rotator cuff)",
+  infraspinatus: "Infraspinatus (rotator cuff)",
+  "infraspinatus muscle": "Infraspinatus (rotator cuff)",
+  "teres minor": "Teres minor (rotator cuff)",
+  subscapularis: "Subscapularis (rotator cuff)",
+  sternocleidomastoid: "Sternocleidomastoid",
+  "external oblique": "External oblique (side of the belly)",
+  diaphragm: "Diaphragm (the breathing muscle)",
+  "tibialis anterior": "Tibialis anterior (shin muscle)",
+  "psoas major": "Psoas major (hip flexor)",
+  iliacus: "Iliacus (hip flexor)",
+  "adductor longus": "Adductor longus (groin muscle)",
+  "adductor magnus": "Adductor magnus (inner thigh)",
+  "adductor brevis": "Adductor brevis (inner thigh)",
+  "external anal sphincter": "External anal sphincter",
+  "external intercostal muscle":
+    "External intercostal muscles (between the ribs)",
+  "internal intercostal muscle":
+    "Internal intercostal muscles (between the ribs)",
+  "innermost intercostal muscle":
+    "Innermost intercostal muscles (between the ribs)",
+  "levator scapulae": "Levator scapulae",
+  "serratus anterior": "Serratus anterior",
+  brachioradialis: "Brachioradialis",
+  "perineal muscle": "Perineal muscles",
+};
+
+const capital = (s: string) => `${s[0]!.toUpperCase()}${s.slice(1)}`;
+
+function layName(whole: string): string {
+  return LAY[whole] ?? capital(whole.replace(/ muscle$/, ""));
+}
+
+function keyOf(whole: string): string {
+  return whole
+    .replace(/ muscle$/, "")
+    .replaceAll(/[^a-z0-9]+/g, "_")
+    .replace(/^_|_$/g, "");
+}
+
+/** The body's regions, each by FMA's is-a classes or the bones a muscle lies along. */
+type Region =
+  | "shoulder"
+  | "arm"
+  | "forearm"
+  | "hand"
+  | "hip"
+  | "thigh"
+  | "leg"
+  | "foot"
+  | "neck"
+  | "back"
+  | "trunk"
+  | "pelvic floor"
+  | "head";
+
+const BY_CLASS: readonly (readonly [RegExp, Region])[] = [
+  [/^muscle of (shoulder|pectoral girdle)$/, "shoulder"],
+  [/^muscle of (anterior |posterior )?(compartment of )?arm$/, "arm"],
+  [/forearm$/, "forearm"],
+  [/^muscle of hand$/, "hand"],
+  [/^muscle of pelvic girdle$/, "hip"],
+  [/thigh$/, "thigh"],
+  [/^muscle of (.* )?leg$/, "leg"],
+  [/^muscle of foot$/, "foot"],
+  [/^muscle of neck$/, "neck"],
+  [/^muscle of vertebral column$/, "back"],
+  [/^muscle of pelvis$/, "pelvic floor"],
+  [/^muscle of (thorax|abdomen|anterior abdominal wall|trunk)$/, "trunk"],
+  [/^muscle of (head|face|pharynx|larynx|palate|tongue)$/, "head"],
+];
+
+/**
+ * The muscles the source has only as heads or zones, and the named zones
+ * of a group, which its is-a tree files under no region: each one's
+ * region, as any atlas places it.
+ */
+const UNFILED: Readonly<Record<string, Region>> = {
+  deltoid: "shoulder",
+  "biceps brachii": "arm",
+  "triceps brachii": "arm",
+  trapezius: "back",
+  "pectoralis major": "trunk",
+  "pronator teres": "forearm",
+  "flexor carpi ulnaris": "forearm",
+  "adductor pollicis": "hand",
+  "flexor pollicis brevis": "hand",
+  "rectus femoris": "thigh",
+  "vastus lateralis": "thigh",
+  "vastus medialis": "thigh",
+  "vastus intermedius": "thigh",
+  "biceps femoris": "thigh",
+  gastrocnemius: "leg",
+  "adductor hallucis": "foot",
+  "flexor hallucis brevis": "foot",
+  iliococcygeus: "pelvic floor",
+  pubococcygeus: "pelvic floor",
+  puborectalis: "pelvic floor",
+  cricothyroid: "head",
+  "oblique arytenoid": "head",
+  aryepiglotticus: "head",
+};
+
+interface Muscle {
+  readonly whole: string;
+  readonly region: Region;
+  readonly pieces: readonly Structure[];
+}
+
+/** The right's muscles, each a whole with its region. */
+function musclesOf(ctx: Context, right: readonly Structure[]): Muscle[] {
+  const groups = new Map<string, Structure[]>();
+  for (const s of right) {
+    const w = wholeOf(s.kind);
+    groups.set(w, [...(groups.get(w) ?? []), s]);
+  }
+  return [...groups].map(([whole, pieces]) => {
+    const classes = pieces.flatMap((p) => classesOf(ctx.lists, p.fma!));
+    const byClass = BY_CLASS.find(([re]) => classes.some((c) => re.test(c)));
+    const region = byClass?.[1] ?? UNFILED[whole];
+    if (region === undefined) {
+      throw new Error(
+        `${whole}: FMA's is-a tree files it under no region, and UNFILED has none`,
+      );
+    }
+    return { whole, region, pieces };
+  });
+}
+
+/** The skeleton's bones by where they are, by kind, for a region's context. */
+const SKULL =
+  /^(inferior nasal concha|hyoid bone|mandible|zygomatic bone|palatine bone|lacrimal bone|vomer|ethmoid|temporal bone|sphenoid bone|maxilla|nasal bone|occipital bone|frontal bone|parietal bone)$/;
+const CERVICAL = /(cervical vertebra|^axis$|^atlas$|disk of axis)/;
+const THORACIC = /thoracic vertebra/;
+const LUMBAR = /lumbar vertebra/;
+const CHEST = /( rib|costal cartilage|sternum|manubrium|xiphoid process)$/;
+const GIRDLE = /^(scapula|clavicle)$/;
+const ARM = /^humerus$/;
+const FOREARM = /^(radius|ulna)$/;
+const HAND =
+  /^(hamate|capitate|trapezoid|trapezium|pisiform|triquetral|lunate|scaphoid|.* metacarpal bone|.* phalanx of (thumb|.* finger))$/;
+const PELVIS = /^(hip bone|sacrum)$/;
+const THIGH = /^(femur|patella)$/;
+const LEG = /^(tibia|fibula)$/;
+const FOOT =
+  /^(sesamoid bone of foot|cuboid bone|.* cuneiform bone|navicular bone of foot|calcaneus|talus|.* metatarsal bone|.* phalanx of (big toe|.* toe))$/;
+
+/** Which regions each figure draws. */
+const REGIONS: readonly {
+  readonly name: string;
+  readonly title: string;
+  readonly views: readonly (readonly [string, View, string])[];
+  readonly draws: readonly Region[];
+  readonly filed: readonly string[];
+  /** The bones it draws its muscles on; any other would stand in front of them. */
+  readonly on: readonly RegExp[];
+}[] = [
+  {
+    name: "shoulder_muscles",
+    title: "The right shoulder's muscles",
+    views: [
+      ["", "front", "from the front"],
+      ["_back", "back", "from behind"],
+    ],
+    draws: ["shoulder"],
+    on: [GIRDLE, ARM, CHEST, CERVICAL, THORACIC],
+    filed: ["upper limb", "thorax"],
+  },
+  {
+    name: "arm_muscles",
+    title: "The right upper arm's muscles",
+    views: [
+      ["", "front", "from the front"],
+      ["_back", "back", "from behind"],
+    ],
+    draws: ["arm"],
+    on: [GIRDLE, ARM, FOREARM],
+    filed: ["upper limb"],
+  },
+  {
+    name: "forearm_muscles",
+    title: "The right forearm's muscles",
+    views: [
+      ["", "front", "from the front, palm forward"],
+      ["_back", "back", "from behind"],
+    ],
+    draws: ["forearm"],
+    on: [ARM, FOREARM, HAND],
+    filed: ["upper limb"],
+  },
+  {
+    name: "hand_muscles",
+    title: "The right hand's muscles",
+    views: [["", "front", "from the palm"]],
+    draws: ["hand"],
+    on: [FOREARM, HAND],
+    filed: ["upper limb"],
+  },
+  {
+    name: "hip_muscles",
+    title: "The right hip's and buttock's muscles",
+    views: [
+      ["", "back", "from behind"],
+      ["_side", "right", "from the right side"],
+    ],
+    draws: ["hip"],
+    on: [PELVIS, THIGH, LUMBAR],
+    filed: ["pelvis", "lower limb"],
+  },
+  {
+    name: "thigh_muscles",
+    title: "The right thigh's muscles",
+    views: [
+      ["", "front", "from the front"],
+      ["_back", "back", "from behind"],
+    ],
+    draws: ["thigh"],
+    on: [PELVIS, THIGH, LEG],
+    filed: ["lower limb"],
+  },
+  {
+    name: "leg_muscles",
+    title: "The right lower leg's muscles",
+    views: [
+      ["", "front", "from the front"],
+      ["_back", "back", "from behind"],
+    ],
+    draws: ["leg"],
+    on: [THIGH, LEG, FOOT],
+    filed: ["lower limb"],
+  },
+  {
+    name: "foot_muscles",
+    title: "The right foot's muscles",
+    views: [["", "bottom", "from the sole"]],
+    draws: ["foot"],
+    on: [LEG, FOOT],
+    filed: ["lower limb"],
+  },
+  {
+    name: "neck_muscles",
+    title: "The neck's muscles, its right side",
+    views: [["", "right", "from the right"]],
+    draws: ["neck"],
+    on: [SKULL, CERVICAL, THORACIC, GIRDLE, CHEST],
+    filed: ["neck"],
+  },
+  {
+    name: "back_muscles",
+    title: "The back's muscles, its right side",
+    views: [["", "back", "from behind"]],
+    draws: ["back"],
+    on: [SKULL, CERVICAL, THORACIC, LUMBAR, CHEST, GIRDLE, PELVIS],
+    filed: ["back"],
+  },
+  {
+    name: "trunk_muscles",
+    title: "The chest's and belly's muscles, the right side",
+    views: [["", "front", "from the front"]],
+    draws: ["trunk"],
+    on: [CHEST, GIRDLE, CERVICAL, THORACIC, LUMBAR, PELVIS],
+    filed: ["thorax", "abdomen"],
+  },
+  {
+    name: "pelvic_floor_muscles",
+    title: "The pelvic floor's muscles, the right side",
+    // From below, the sling reads as one; from above, the sacrum covers
+    // its back half and the right half alone reads as a scrap.
+    views: [["", "bottom", "from below"]],
+    draws: ["pelvic floor"],
+    on: [PELVIS],
+    filed: ["pelvis"],
+  },
+];
+
+/** The right's bones and the midline's right half, keyed as the skeleton keys them. */
+function boneParts(bones: readonly Bone[]): PartSpec[] {
+  const seen = new Set<string>();
+  const out: PartSpec[] = [];
+  // A bone drawn as its zones (the sternum) is its zones, as the
+  // skeleton's figures draw it.
+  for (const b of bones.flatMap((x) => x.zones ?? [x])) {
+    if (b.side === "left" || b.tissue === "tooth" || b.els.length === 0) {
+      continue;
+    }
+    const { key, name } = naming(b.kind);
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    out.push({
+      key,
+      name,
+      system: b.tissue === "cartilage" ? "cartilage" : "bone",
+      elements: [...b.els],
+      fma: [b.fma],
+      ...(b.side === null ? { half: "right" as const } : {}),
+    });
+  }
+  return out;
+}
+
+export const SYSTEM: System = {
+  name: "muscles",
+  title: "The muscles",
+  regions: [],
+  systems: ["muscular"],
+  census(ctx) {
+    return structuresUnder(ctx, ROOTS);
+  },
+  async figures(ctx, all) {
+    // The right's, and the unpaired muscles' right halves.
+    const right = all.filter((s) => s.side !== "left");
+    const bones = skeletonCensus(ctx.lists, ctx.data);
+    const muscles = musclesOf(ctx, right);
+    const wholes = muscles.filter(
+      (m) => m.pieces.length > 1 || PIECE.test(m.pieces[0]!.kind),
+    );
+    const ids = await fmaByLabel(
+      ctx.data,
+      wholes.map((m) => `Right ${m.whole}`),
+    );
+    const partsOf = (ms: readonly Muscle[]): PartSpec[] =>
+      ms.map((m) => {
+        const merged = m.pieces.length > 1 || PIECE.test(m.pieces[0]!.kind);
+        const id = ids.get(`Right ${m.whole}`);
+        const unpaired = m.pieces.every((p) => p.side === null);
+        return partOf(keyOf(m.whole), layName(m.whole), "muscle", m.pieces, {
+          ...(merged && typeof id === "string" ? { fma: [id] } : {}),
+          ...(unpaired ? { half: "right" as const } : {}),
+        });
+      });
+    const skeleton = boneParts(bones);
+    const kindOf = new Map(
+      bones
+        .flatMap((b) => b.zones ?? [b])
+        .filter((b) => b.tissue !== "tooth")
+        .map((b) => [naming(b.kind).key, b.kind] as const),
+    );
+    const figures: Figure[] = [];
+    // The whole body's right half.
+    const body = muscles.filter((m) => m.region !== "head");
+    for (const [suffix, view, how] of [
+      ["", "front", "from the front"],
+      ["_back", "back", "from behind"],
+      ["_side", "right", "from the right side"],
+    ] as const) {
+      const parts = partsOf(body);
+      figures.push({
+        name: `muscles${suffix}`,
+        spec: {
+          title: `The body's muscles, its right side, ${how}`,
+          view,
+          height: 2000,
+          midline: MIDLINE,
+          clip: {
+            parts: [...parts, ...skeleton].map((p) => p.key),
+            margin: 10,
+          },
+          parts: [...parts, ...skeleton],
+          regions: [
+            "head",
+            "neck",
+            "thorax",
+            "abdomen",
+            "back",
+            "pelvis",
+            "upper limb",
+            "lower limb",
+          ],
+        },
+      });
+    }
+    for (const r of REGIONS) {
+      const ms = muscles.filter((m) => r.draws.includes(m.region));
+      if (ms.length === 0) {
+        continue;
+      }
+      const parts = partsOf(ms);
+      for (const [suffix, view, how] of r.views) {
+        figures.push({
+          name: `${r.name}${suffix}`,
+          spec: {
+            title: `${r.title}, ${how}`,
+            view,
+            width: 1000,
+            midline: MIDLINE,
+            // The pelvic floor lies within the pelvis: framed on the
+            // pelvis's half, as a box round the floor cuts it square.
+            clip: {
+              parts: [
+                ...parts.map((p) => p.key),
+                ...(r.draws.includes("pelvic floor")
+                  ? ["hip_bone", "sacrum"]
+                  : []),
+              ],
+              margin: 8,
+            },
+            parts: [
+              ...parts,
+              ...skeleton.filter((b) =>
+                r.on.some((re) => re.test(kindOf.get(b.key)!)),
+              ),
+            ],
+            regions: r.filed,
+          },
+        });
+      }
+    }
+    return figures;
+  },
+  leftOut: [
+    [
+      /(^|of )left |\(left\)$/,
+      "the source's left muscles are its right's mirrors (each a right file with an M, mirrored about x = 0); the muscles are drawn from the right",
+    ],
+    [
+      /aryepiglotticus|arytenoid|cricothyroid|crico-arytenoid|vocalis|pharyngeal|pharyngeus|glossus|uvular|palatini|levator veli|tensor veli/,
+      "the larynx's, pharynx's, tongue's and palate's muscles, inside the throat and mouth",
+    ],
+    [
+      /rectus$|oblique$|levator palpebrae/,
+      "the eye's muscles, drawn with the eye",
+    ],
+  ],
+};

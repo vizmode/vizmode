@@ -96,14 +96,14 @@
       "key": "right_vas_deferens",
       "name": "Right vas deferens (sperm duct)",
       "system": "duct",
-      "nodes": ["VH_M_vas_deferens_R"],
+      "nodes": ["VH_M_vas_deferens_L"],
       "fma": ["FMA19235"]
     },
     {
       "key": "left_vas_deferens",
       "name": "Left vas deferens (sperm duct)",
       "system": "duct",
-      "nodes": ["VH_M_vas_deferens_L"],
+      "nodes": ["VH_M_vas_deferens_R"],
       "fma": ["FMA19236"]
     }
   ],
@@ -115,5 +115,6 @@
       "at": "2026-12-14",
       "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
     }
-  ]
+  ],
+  "hidden": ["VH_M_prostatic_utricle", "VH_M_seminal_colliculus"]
 }

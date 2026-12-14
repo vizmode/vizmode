@@ -1,0 +1,440 @@
+{
+  "title": "The chest's and belly's muscles, the right side, from the front",
+  "view": "front",
+  "width": 1000,
+  "midline": -0.6556,
+  "clip": {
+    "parts": [
+      "pectoralis_major",
+      "perineal",
+      "external_intercostal",
+      "external_oblique",
+      "innermost_intercostal",
+      "internal_intercostal",
+      "transversus_thoracis",
+      "external_anal_sphincter",
+      "diaphragm"
+    ],
+    "margin": 8
+  },
+  "parts": [
+    {
+      "key": "pectoralis_major",
+      "name": "Pectoralis major (the chest muscle)",
+      "system": "muscle",
+      "elements": ["FJ1446", "FJ1447", "FJ1464"],
+      "fma": ["FMA13373"]
+    },
+    {
+      "key": "perineal",
+      "name": "Perineal muscles",
+      "system": "muscle",
+      "elements": ["FJ1450"],
+      "fma": ["FMA9623"]
+    },
+    {
+      "key": "external_intercostal",
+      "name": "External intercostal muscles (between the ribs)",
+      "system": "muscle",
+      "elements": ["FJ1451"],
+      "fma": ["FMA9756"]
+    },
+    {
+      "key": "external_oblique",
+      "name": "External oblique (side of the belly)",
+      "system": "muscle",
+      "elements": ["FJ1452"],
+      "fma": ["FMA13336"]
+    },
+    {
+      "key": "transversus_thoracis",
+      "name": "Transversus thoracis",
+      "system": "muscle",
+      "elements": ["FJ1461"],
+      "fma": ["FMA9761"]
+    },
+    {
+      "key": "external_anal_sphincter",
+      "name": "External anal sphincter",
+      "system": "muscle",
+      "elements": ["FJ2548"],
+      "fma": ["FMA21930"]
+    },
+    {
+      "key": "diaphragm",
+      "name": "Diaphragm (the breathing muscle)",
+      "system": "muscle",
+      "elements": ["FJ3131"],
+      "fma": ["FMA13295"],
+      "half": "right"
+    },
+    {
+      "key": "sacrum",
+      "name": "Sacrum",
+      "system": "bone",
+      "elements": ["FJ3393"],
+      "fma": ["FMA16202"],
+      "half": "right"
+    },
+    {
+      "key": "l5",
+      "name": "Fifth lumbar vertebra (L5)",
+      "system": "bone",
+      "elements": ["FJ3168"],
+      "fma": ["FMA13076"],
+      "half": "right"
+    },
+    {
+      "key": "l4",
+      "name": "Fourth lumbar vertebra (L4)",
+      "system": "bone",
+      "elements": ["FJ3165"],
+      "fma": ["FMA13075"],
+      "half": "right"
+    },
+    {
+      "key": "l3",
+      "name": "Third lumbar vertebra (L3)",
+      "system": "bone",
+      "elements": ["FJ3162"],
+      "fma": ["FMA13074"],
+      "half": "right"
+    },
+    {
+      "key": "l2",
+      "name": "Second lumbar vertebra (L2)",
+      "system": "bone",
+      "elements": ["FJ3159"],
+      "fma": ["FMA13073"],
+      "half": "right"
+    },
+    {
+      "key": "l1",
+      "name": "First lumbar vertebra (L1)",
+      "system": "bone",
+      "elements": ["FJ3157"],
+      "fma": ["FMA13072"],
+      "half": "right"
+    },
+    {
+      "key": "c7",
+      "name": "Seventh cervical vertebra (C7)",
+      "system": "bone",
+      "elements": ["FJ3172"],
+      "fma": ["FMA12525"],
+      "half": "right"
+    },
+    {
+      "key": "t12",
+      "name": "Twelfth thoracic vertebra (T12)",
+      "system": "bone",
+      "elements": ["FJ3156"],
+      "fma": ["FMA10081"],
+      "half": "right"
+    },
+    {
+      "key": "t11",
+      "name": "Eleventh thoracic vertebra (T11)",
+      "system": "bone",
+      "elements": ["FJ3155"],
+      "fma": ["FMA10059"],
+      "half": "right"
+    },
+    {
+      "key": "t10",
+      "name": "Tenth thoracic vertebra (T10)",
+      "system": "bone",
+      "elements": ["FJ3154"],
+      "fma": ["FMA10037"],
+      "half": "right"
+    },
+    {
+      "key": "t9",
+      "name": "Ninth thoracic vertebra (T9)",
+      "system": "bone",
+      "elements": ["FJ3175"],
+      "fma": ["FMA10014"],
+      "half": "right"
+    },
+    {
+      "key": "t8",
+      "name": "Eighth thoracic vertebra (T8)",
+      "system": "bone",
+      "elements": ["FJ3174"],
+      "fma": ["FMA9991"],
+      "half": "right"
+    },
+    {
+      "key": "t7",
+      "name": "Seventh thoracic vertebra (T7)",
+      "system": "bone",
+      "elements": ["FJ3173"],
+      "fma": ["FMA9968"],
+      "half": "right"
+    },
+    {
+      "key": "t5",
+      "name": "Fifth thoracic vertebra (T5)",
+      "system": "bone",
+      "elements": ["FJ3169"],
+      "fma": ["FMA9922"],
+      "half": "right"
+    },
+    {
+      "key": "t4",
+      "name": "Fourth thoracic vertebra (T4)",
+      "system": "bone",
+      "elements": ["FJ3166"],
+      "fma": ["FMA9248"],
+      "half": "right"
+    },
+    {
+      "key": "t3",
+      "name": "Third thoracic vertebra (T3)",
+      "system": "bone",
+      "elements": ["FJ3163"],
+      "fma": ["FMA9209"],
+      "half": "right"
+    },
+    {
+      "key": "t2",
+      "name": "Second thoracic vertebra (T2)",
+      "system": "bone",
+      "elements": ["FJ3160"],
+      "fma": ["FMA9187"],
+      "half": "right"
+    },
+    {
+      "key": "t1",
+      "name": "First thoracic vertebra (T1)",
+      "system": "bone",
+      "elements": ["FJ3158"],
+      "fma": ["FMA9165"],
+      "half": "right"
+    },
+    {
+      "key": "hip_bone",
+      "name": "Hip bone (one half of the pelvis)",
+      "system": "bone",
+      "elements": ["FJ3152"],
+      "fma": ["FMA16586"]
+    },
+    {
+      "key": "scapula",
+      "name": "Shoulder blade (scapula)",
+      "system": "bone",
+      "elements": ["FJ3384"],
+      "fma": ["FMA13395"]
+    },
+    {
+      "key": "clavicle",
+      "name": "Collarbone (clavicle)",
+      "system": "bone",
+      "elements": ["FJ3362"],
+      "fma": ["FMA13322"]
+    },
+    {
+      "key": "rib_2",
+      "name": "Second rib",
+      "system": "bone",
+      "elements": ["FJ3336"],
+      "fma": ["FMA7882"]
+    },
+    {
+      "key": "rib_1",
+      "name": "First rib",
+      "system": "bone",
+      "elements": ["FJ3334"],
+      "fma": ["FMA7857"]
+    },
+    {
+      "key": "rib_6",
+      "name": "Sixth rib",
+      "system": "bone",
+      "elements": ["FJ3344"],
+      "fma": ["FMA8175"]
+    },
+    {
+      "key": "rib_7",
+      "name": "Seventh rib",
+      "system": "bone",
+      "elements": ["FJ3346"],
+      "fma": ["FMA8229"]
+    },
+    {
+      "key": "rib_4",
+      "name": "Fourth rib",
+      "system": "bone",
+      "elements": ["FJ3340"],
+      "fma": ["FMA7957"]
+    },
+    {
+      "key": "rib_3",
+      "name": "Third rib",
+      "system": "bone",
+      "elements": ["FJ3338"],
+      "fma": ["FMA7909"]
+    },
+    {
+      "key": "body_of_sternum",
+      "name": "Main part of the breastbone (body of the sternum)",
+      "system": "bone",
+      "elements": ["FJ3178"],
+      "fma": ["FMA7487"],
+      "half": "right"
+    },
+    {
+      "key": "manubrium",
+      "name": "Top of the breastbone (manubrium)",
+      "system": "bone",
+      "elements": ["FJ3290"],
+      "fma": ["FMA7486"],
+      "half": "right"
+    },
+    {
+      "key": "xiphoid_process",
+      "name": "Tip of the breastbone (xiphoid process)",
+      "system": "bone",
+      "elements": ["FJ3153"],
+      "fma": ["FMA7488"],
+      "half": "right"
+    },
+    {
+      "key": "disk_c7_t1",
+      "name": "Disk between C7 and T1",
+      "system": "cartilage",
+      "elements": ["FJ3221"],
+      "fma": ["FMA13900"],
+      "half": "right"
+    },
+    {
+      "key": "disk_l5_s1",
+      "name": "Disk between L5 and S1",
+      "system": "cartilage",
+      "elements": ["FJ3217"],
+      "fma": ["FMA16037"],
+      "half": "right"
+    },
+    {
+      "key": "disk_l4_l5",
+      "name": "Disk between L4 and L5",
+      "system": "cartilage",
+      "elements": ["FJ3216"],
+      "fma": ["FMA16036"],
+      "half": "right"
+    },
+    {
+      "key": "disk_l3_l4",
+      "name": "Disk between L3 and L4",
+      "system": "cartilage",
+      "elements": ["FJ3215"],
+      "fma": ["FMA16035"],
+      "half": "right"
+    },
+    {
+      "key": "disk_l2_l3",
+      "name": "Disk between L2 and L3",
+      "system": "cartilage",
+      "elements": ["FJ3214"],
+      "fma": ["FMA16034"],
+      "half": "right"
+    },
+    {
+      "key": "disk_l1_l2",
+      "name": "Disk between L1 and L2",
+      "system": "cartilage",
+      "elements": ["FJ3212"],
+      "fma": ["FMA16033"],
+      "half": "right"
+    },
+    {
+      "key": "disk_t2_t3",
+      "name": "Disk between T2 and T3",
+      "system": "cartilage",
+      "elements": ["FJ3223"],
+      "fma": ["FMA13495"],
+      "half": "right"
+    },
+    {
+      "key": "disk_t1_t2",
+      "name": "Disk between T1 and T2",
+      "system": "cartilage",
+      "elements": ["FJ3222"],
+      "fma": ["FMA10458"],
+      "half": "right"
+    },
+    {
+      "key": "costal_cartilage_7",
+      "name": "Cartilage of the seventh rib",
+      "system": "cartilage",
+      "elements": ["FJ3345"],
+      "fma": ["FMA8248"]
+    },
+    {
+      "key": "costal_cartilage_6",
+      "name": "Cartilage of the sixth rib",
+      "system": "cartilage",
+      "elements": ["FJ3343"],
+      "fma": ["FMA8194"]
+    },
+    {
+      "key": "costal_cartilage_1",
+      "name": "Cartilage of the first rib",
+      "system": "cartilage",
+      "elements": ["FJ3333"],
+      "fma": ["FMA7875"]
+    },
+    {
+      "key": "disk_t12_l1",
+      "name": "Disk between T12 and L1",
+      "system": "cartilage",
+      "elements": ["FJ3211"],
+      "fma": ["FMA13509"],
+      "half": "right"
+    }
+  ],
+  "regions": ["thorax", "abdomen"],
+  "systems": ["muscular"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ],
+  "hidden": [
+    "FJ1454",
+    "FJ1455",
+    "FJ3170",
+    "FJ3167",
+    "FJ3164",
+    "FJ3161",
+    "FJ3177",
+    "FJ3176",
+    "FJ3171",
+    "FJ3330",
+    "FJ3348",
+    "FJ3347",
+    "FJ3332",
+    "FJ3331",
+    "FJ3342",
+    "FJ3202",
+    "FJ3220",
+    "FJ3219",
+    "FJ3218",
+    "FJ3213",
+    "FJ3210",
+    "FJ3209",
+    "FJ3208",
+    "FJ3207",
+    "FJ3206",
+    "FJ3205",
+    "FJ3204",
+    "FJ3203",
+    "FJ3224",
+    "FJ3341",
+    "FJ3339",
+    "FJ3337",
+    "FJ3335"
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "title": "The pelvic floor's muscles, the right side, from below",
+  "view": "bottom",
+  "width": 1000,
+  "midline": -0.6556,
+  "clip": {
+    "parts": [
+      "coccygeus",
+      "iliococcygeus",
+      "pubococcygeus",
+      "puborectalis",
+      "hip_bone",
+      "sacrum"
+    ],
+    "margin": 8
+  },
+  "parts": [
+    {
+      "key": "coccygeus",
+      "name": "Coccygeus",
+      "system": "muscle",
+      "elements": ["FJ2547"],
+      "fma": ["FMA46443"]
+    },
+    {
+      "key": "iliococcygeus",
+      "name": "Iliococcygeus",
+      "system": "muscle",
+      "elements": ["FJ2549"],
+      "fma": ["FMA45858"]
+    },
+    {
+      "key": "pubococcygeus",
+      "name": "Pubococcygeus",
+      "system": "muscle",
+      "elements": ["FJ2550"],
+      "fma": ["FMA45854"]
+    },
+    {
+      "key": "puborectalis",
+      "name": "Puborectalis",
+      "system": "muscle",
+      "elements": ["FJ2551"],
+      "fma": ["FMA45856"]
+    },
+    {
+      "key": "sacrum",
+      "name": "Sacrum",
+      "system": "bone",
+      "elements": ["FJ3393"],
+      "fma": ["FMA16202"],
+      "half": "right"
+    },
+    {
+      "key": "hip_bone",
+      "name": "Hip bone (one half of the pelvis)",
+      "system": "bone",
+      "elements": ["FJ3152"],
+      "fma": ["FMA16586"]
+    }
+  ],
+  "regions": ["pelvis"],
+  "systems": ["muscular"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

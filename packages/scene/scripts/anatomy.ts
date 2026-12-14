@@ -142,6 +142,12 @@ export interface FigureSpec {
   readonly sides?: boolean;
   readonly parts: readonly PartSpec[];
   /**
+   * The meshes of the parts a generator asked for and the drawing found
+   * hidden behind others, which it left out: the census's reason
+   * (scripts/systems.ts). Drawing ignores it.
+   */
+  readonly hidden?: readonly string[];
+  /**
    * Cut the figure to the box round these parts, widened by margin (mm).
    * A joint's part (`meet`) frames where its parts meet; `concepts`
    * frame the box by meshes the figure doesn't draw, as the eye frames
@@ -389,7 +395,7 @@ interface Gltf {
   }[];
 }
 
-function readGlb(file: string): Map<string, Mesh[]> {
+export function readGlb(file: string): Map<string, Mesh[]> {
   const buf = fs.readFileSync(file);
   if (buf.readUInt32LE(0) !== 0x46546c67) {
     throw new Error(`${file} is not a glTF binary`);

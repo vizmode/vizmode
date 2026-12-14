@@ -423,10 +423,10 @@ The ear's two halves are one mesh, so they can't be measured as a pair, and the 
 
 ### The reproductive organs
 
-**The census:** 76 structures; 54 drawn in 10 figures, 22 left out.
+**The census:** 75 structures; 54 drawn in 10 figures, 21 left out.
 - **The male organs are BodyParts3D's,** whose trees file them under no reproductive system, so the census starts from their own kinds: testis, epididymis, deferent duct, seminal vesicle, prostate, the corpora, the glans, and the penis's and testicles' vessels.
 - **The female organs are the Human Reference Atlas's female body** (the Visible Human female). Its uterus, uterine tubes, ovaries, pelvis and mammary glands share one frame: drawn together, the uterus sits behind the pubis and the ovaries by the pelvis's side walls, as they should. BodyParts3D is a man's body and has none.
-- **The prostate by zone is the Atlas's male body's,** with transforms on its vas deferens (the reader now applies them).
+- **The prostate by zone is the Atlas's male body's,** with transforms on its vas deferens (the reader now applies them). Its `vas_deferens_L` lies on the body's right and `_R` on the left; the generator now sides an Atlas node by where its middle lies when its name says otherwise, as it does a BodyParts3D mesh (below), and the skeleton's test of both-sided figures caught the swap.
 
 **The sides, measured:** the testes, epididymides and seminal vesicles are near mirrors but not quite (90% within 0.6 to 1.4 mm); the deferent ducts and testicular vessels take paths of their own; the dorsal arteries of the penis are mirrors (0.32 mm). The front figures draw both sides from their own meshes, keyed `right_`/`left_`.
 
@@ -455,3 +455,42 @@ The ear's two halves are one mesh, so they can't be measured as a pair, and the 
 - the female side view had drawn two parts, the hip bone hiding the rest.
 
 The placenta (the Atlas's full-term placenta) is not drawn: it is a pregnancy's organ, not the reproductive system's, and has no body frame to put it in.
+
+### The muscles
+
+**The census:** 392 structures under the is-a tree's "muscle organ", "zone of muscle organ" and "head of muscle organ" (and the trapezius's two parts, filed as organ zones only); 154 drawn in 21 figures, 238 left out.
+- **The left muscles are mirrors.** Each left mesh is a right file with an M, its vertices the right's mirrored about x = 0, so the muscles are drawn from the right alone, on the right's bones and the midline bones' right halves. Every title says "right".
+- **A muscle the source has only as heads or parts is one part,** keyed and named as a patient names it: the biceps and triceps, deltoid, trapezius, pectoralis major, gastrocnemius, biceps femoris, pronator teres, flexor carpi ulnaris, adductor pollicis and hallucis, flexor pollicis and hallucis brevis. Their FMA ids are the wholes' ("Right biceps brachii", FMA37671). The named muscles of a group stay their own: the quadriceps' rectus femoris and three vasti, the levator ani's three.
+- **Regions come from FMA's is-a tree** ("muscle of forearm", "muscle of pelvic girdle"). The source files a head or zone under none, so those 22 take theirs from a table (`UNFILED`), as any atlas places them.
+- **Two source errors, fixed at the cause in the generator:**
+  - some headers name the wrong side: FJ1469M, a left mirror file, says "Right flexor pollicis brevis", and the middle pharyngeal constrictors' two are swapped. A mesh is now sided by where it lies and given the other side's concept when its header disagrees. It changed no figure of the other systems.
+  - one header names nothing (FJ1450); its mesh is named by its most particular concept.
+
+**Figures,** each on the bones of its own region only. A first draw put every bone in every figure: the foot from below showed the arm, ribs and shoulder blade above it, and the pelvic floor from above showed the skull.
+- **The whole body's right half:** `muscles` (front), `muscles_back` and `muscles_side`, 126 to 160 parts.
+- **By region:**
+  - `shoulder_muscles` and `_back`;
+  - `arm_muscles` and `_back`;
+  - `forearm_muscles` and `_back`;
+  - `hand_muscles` (the palm);
+  - `hip_muscles` (behind) and `_side`;
+  - `thigh_muscles` and `_back`;
+  - `leg_muscles` and `_back`;
+  - `foot_muscles` (the sole);
+  - `neck_muscles` (the right side);
+  - `back_muscles`;
+  - `trunk_muscles`;
+  - `pelvic_floor_muscles`. From above, the sacrum covers the floor's back half and one side alone reads as a scrap, so it is drawn from below, framed on the pelvis's half.
+
+**Left out:**
+- the 195 left muscles;
+- 16 muscles of the larynx, pharynx, tongue and palate, inside the throat and mouth;
+- the eye's 7, drawn with the eye;
+- 20 deep muscles hidden behind others in every figure that draws their region (the rotatores, intertransversarii, semispinalis cervicis, gemelli, obturators …). The generator now records the parts a drawing found hidden (a spec's `hidden`), and the census gives that as the reason, naming the figures.
+- **Missing from BodyParts3D 4.0 altogether:** the rectus abdominis, latissimus dorsi, internal oblique, transversus abdominis, quadratus lumborum, multifidus, the chewing muscles, and the face's but the platysma. The guide says so.
+
+**Vetted:** every figure drawn through the component in both themes with eight labels and looked at on sheets (`systems-b/muscles_{dark,light}.png`); the lint was clean on each.
+
+### Skin
+
+**No figure.** BodyParts3D holds the skin as one surface (FJ2810, "skin"), with the head's hair (FJ2813) and the pubic hair (FJ2815). The Atlas's skin (male and female) is likewise one surface mesh each. Neither has layers (epidermis, dermis, fat) or glands, so there is nothing to part or to point at; a body's outline is all it would draw.

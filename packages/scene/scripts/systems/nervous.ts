@@ -704,7 +704,7 @@ export const SYSTEM: System = {
     ],
     [/nerve|ganglion|ciliary|trochlea/, "the eye's nerves, drawn with the eye"],
     [
-      /^((right|left) )?(habenula|lamina terminalis|tuber cinereum|interpeduncular fossa|stria terminalis|stria medullaris of thalamus|medial geniculate body)$/,
+      /^((right|left) )?(habenula|lamina terminalis|tuber cinereum|interpeduncular fossa|stria terminalis|stria medullaris of thalamus|medial geniculate body)( \((right|left)\))?$/,
       "too small to point at in a figure of the whole brain",
     ],
     [

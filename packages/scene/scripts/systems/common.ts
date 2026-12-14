@@ -30,7 +30,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { FigureSpec, PartSpec, Source } from "../anatomy.ts";
-import { toTriangle } from "../anatomy.ts";
+import { readGlb, toTriangle } from "../anatomy.ts";
 import type { Lists } from "../skeleton.ts";
 import { sided } from "../skeleton.ts";
 
@@ -103,10 +103,12 @@ function header(
   fs.readSync(fd, head, 0, 1024, 0);
   fs.closeSync(fd);
   const text = head.toString();
-  const name = /^# English name : (.+)$/m.exec(text)?.[1]?.trim();
+  // Some meshes' headers leave the name empty (FJ1450, a muscle of the
+  // hand): the mesh is then named by its most specific concept.
+  const name = /^# English name :(.*)$/m.exec(text)?.[1]?.trim() ?? "";
   const m = /^# Bounds\(mm\): \(([^)]+)\)-\(([^)]+)\)/m.exec(text);
-  if (name === undefined || m === null) {
-    throw new Error(`${el} has no name or bounds in its header`);
+  if (m === null) {
+    throw new Error(`${el} has no bounds in its header`);
   }
   return {
     name,
@@ -147,25 +149,37 @@ export function structuresUnder(
     const named = own.find(
       (c) => lists.name.get(c)!.toLowerCase() === h.name.toLowerCase(),
     );
-    const fma =
+    const given =
       named ??
       own.sort(
         (a, b) =>
           (lists.isa.get(a)?.size ?? Infinity) -
           (lists.isa.get(b)?.size ?? Infinity),
       )[0];
-    if (fma === undefined) {
+    if (given === undefined) {
       throw new Error(`${el} is in no concept`);
     }
-    const term = lists.name.get(fma)!;
-    const s = sided(term);
-    const side =
-      s.side ??
-      (h.hi[0]! < MIDLINE + 0.5
+    const s = sided(lists.name.get(given)!);
+    const lies: Side | null =
+      h.hi[0]! < MIDLINE + 0.5
         ? "right"
         : h.lo[0]! > MIDLINE - 0.5
           ? "left"
-          : null);
+          : null;
+    // A mesh lies where it lies, whatever its header says: FJ1469M, a
+    // left mirror file, names the right flexor pollicis brevis. It is
+    // then the other side's concept.
+    const side = lies !== null && s.side !== lies ? lies : s.side;
+    const other =
+      s.side !== null && side !== s.side
+        ? lists.id.get(
+            lists.name
+              .get(given)!
+              .replace(new RegExp(`\\b${s.side}\\b`), side!),
+          )
+        : undefined;
+    const fma = other ?? given;
+    const term = lists.name.get(fma)!;
     const key = `${term}|${side}`;
     const g = groups.get(key);
     if (g === undefined) {
@@ -176,11 +190,13 @@ export function structuresUnder(
         side,
         source: "bodyparts3d",
         found:
-          s.side === null && side !== null
-            ? `${named === undefined ? "most specific concept" : "header"}; its ${side} half by where its mesh lies`
-            : named === undefined
-              ? "most specific concept"
-              : "header",
+          s.side !== null && side !== s.side
+            ? `header, which says ${s.side}; its mesh lies on the ${side}`
+            : s.side === null && side !== null
+              ? `${named === undefined ? "most specific concept" : "header"}; its ${side} half by where its mesh lies`
+              : named === undefined
+                ? "most specific concept"
+                : "header",
         els: [el],
       });
     } else {
@@ -353,17 +369,33 @@ export function nodeTerm(name: string): { kind: string; side: Side | null } {
 
 /** Every node of a model that has a mesh, as a structure. */
 export function modelStructures(data: string, model: string): Structure[] {
+  const meshes = readGlb(path.join(data, model));
   return modelNodes(data, model)
     .filter((n) => n.mesh)
     .map((n) => {
-      const { kind, side } = nodeTerm(n.name);
+      const { kind, side: named } = nodeTerm(n.name);
+      // A node lies where it lies, whatever its name says: the prostate
+      // model's vas_deferens_L lies on the body's right. The Atlas's
+      // body has its midline at x = 0, the body's left toward +x.
+      let lo = Infinity;
+      let hi = -Infinity;
+      for (const m of meshes.get(n.name) ?? []) {
+        for (let i = 0; i < m.pos.length; i += 3) {
+          lo = Math.min(lo, m.pos[i]!);
+          hi = Math.max(hi, m.pos[i]!);
+        }
+      }
+      // By its middle: a duct may run to the midline from its side.
+      const mid = (lo + hi) / 2;
+      const lies: Side | null = mid < -2 ? "right" : mid > 2 ? "left" : null;
+      const side = named !== null && lies !== null ? lies : named;
       return {
         term: side === null ? kind : `${kind} (${side})`,
         kind,
         fma: null,
         side,
         source: "hra" as const,
-        found: `node ${n.name}${n.parent === null ? "" : `, under ${n.parent}`}`,
+        found: `node ${n.name}${n.parent === null ? "" : `, under ${n.parent}`}${side !== named ? `, which lies on the body's ${side}` : ""}`,
         model,
         node: n.name,
       };
@@ -532,6 +564,17 @@ export interface CensusRow {
  * Each structure with the figures that draw it, or why none does. A
  * node is drawn where a part names it or a node above it.
  */
+/**
+ * What a reason's pattern is tested against: the term, with the side
+ * where the term does not say it ("external intercostal muscle (left)",
+ * the left of a mesh pair the source names once).
+ */
+function subjectOf(s: Structure): string {
+  return s.side !== null && !s.term.includes(s.side)
+    ? `${s.term} (${s.side})`
+    : s.term;
+}
+
 export function censusOf(
   system: System,
   structures: readonly Structure[],
@@ -562,10 +605,19 @@ export function censusOf(
           : (s.els ?? []).some((el) => d.els.has(el)),
       )
       .map((d) => d.name);
+    // Drawn in a figure, but hidden there behind other parts.
+    const behind = figures
+      .filter((f) =>
+        (s.els ?? []).some((el) => (f.spec.hidden ?? []).includes(el)),
+      )
+      .map((f) => f.name);
     const why =
       fs_.length > 0
         ? null
-        : (system.leftOut.find(([re]) => re.test(s.term))?.[1] ?? null);
+        : (system.leftOut.find(([re]) => re.test(subjectOf(s)))?.[1] ??
+          (behind.length > 0
+            ? `hidden behind other parts in ${behind.join(", ")}`
+            : null));
     return { structure: s, figures: fs_, why };
   });
 }

@@ -1,0 +1,164 @@
+{
+  "title": "The right thigh's muscles, from the front",
+  "view": "front",
+  "width": 1000,
+  "midline": -0.6556,
+  "clip": {
+    "parts": [
+      "biceps_femoris",
+      "adductor_brevis",
+      "adductor_longus",
+      "adductor_magnus",
+      "adductor_minimus",
+      "gracilis",
+      "pectineus",
+      "rectus_femoris",
+      "sartorius",
+      "semimembranosus",
+      "semitendinosus",
+      "vastus_intermedius",
+      "vastus_lateralis",
+      "vastus_medialis"
+    ],
+    "margin": 8
+  },
+  "parts": [
+    {
+      "key": "biceps_femoris",
+      "name": "Biceps femoris (outer hamstring)",
+      "system": "muscle",
+      "elements": ["FJ1395", "FJ1444"],
+      "fma": ["FMA22360"]
+    },
+    {
+      "key": "adductor_brevis",
+      "name": "Adductor brevis (inner thigh)",
+      "system": "muscle",
+      "elements": ["FJ1401"],
+      "fma": ["FMA22452"]
+    },
+    {
+      "key": "adductor_longus",
+      "name": "Adductor longus (groin muscle)",
+      "system": "muscle",
+      "elements": ["FJ1402"],
+      "fma": ["FMA22456"]
+    },
+    {
+      "key": "adductor_magnus",
+      "name": "Adductor magnus (inner thigh)",
+      "system": "muscle",
+      "elements": ["FJ1403"],
+      "fma": ["FMA22459"]
+    },
+    {
+      "key": "gracilis",
+      "name": "Gracilis",
+      "system": "muscle",
+      "elements": ["FJ1421"],
+      "fma": ["FMA43883"]
+    },
+    {
+      "key": "pectineus",
+      "name": "Pectineus",
+      "system": "muscle",
+      "elements": ["FJ1427"],
+      "fma": ["FMA22450"]
+    },
+    {
+      "key": "rectus_femoris",
+      "name": "Rectus femoris (quadriceps)",
+      "system": "muscle",
+      "elements": ["FJ1433"],
+      "fma": ["FMA38928"]
+    },
+    {
+      "key": "sartorius",
+      "name": "Sartorius",
+      "system": "muscle",
+      "elements": ["FJ1434"],
+      "fma": ["FMA22354"]
+    },
+    {
+      "key": "semimembranosus",
+      "name": "Semimembranosus (inner hamstring)",
+      "system": "muscle",
+      "elements": ["FJ1435"],
+      "fma": ["FMA22448"]
+    },
+    {
+      "key": "vastus_intermedius",
+      "name": "Vastus intermedius (quadriceps)",
+      "system": "muscle",
+      "elements": ["FJ1441"],
+      "fma": ["FMA38934"]
+    },
+    {
+      "key": "vastus_lateralis",
+      "name": "Vastus lateralis (quadriceps)",
+      "system": "muscle",
+      "elements": ["FJ1442"],
+      "fma": ["FMA38930"]
+    },
+    {
+      "key": "vastus_medialis",
+      "name": "Vastus medialis (quadriceps)",
+      "system": "muscle",
+      "elements": ["FJ1443"],
+      "fma": ["FMA38932"]
+    },
+    {
+      "key": "sacrum",
+      "name": "Sacrum",
+      "system": "bone",
+      "elements": ["FJ3393"],
+      "fma": ["FMA16202"],
+      "half": "right"
+    },
+    {
+      "key": "hip_bone",
+      "name": "Hip bone (one half of the pelvis)",
+      "system": "bone",
+      "elements": ["FJ3152"],
+      "fma": ["FMA16586"]
+    },
+    {
+      "key": "patella",
+      "name": "Kneecap (patella)",
+      "system": "bone",
+      "elements": ["FJ3381"],
+      "fma": ["FMA24486"]
+    },
+    {
+      "key": "fibula",
+      "name": "Fibula",
+      "system": "bone",
+      "elements": ["FJ3366"],
+      "fma": ["FMA24480"]
+    },
+    {
+      "key": "tibia",
+      "name": "Shin bone (tibia)",
+      "system": "bone",
+      "elements": ["FJ3387"],
+      "fma": ["FMA24477"]
+    },
+    {
+      "key": "femur",
+      "name": "Thigh bone (femur)",
+      "system": "bone",
+      "elements": ["FJ3365"],
+      "fma": ["FMA24474"]
+    }
+  ],
+  "regions": ["lower limb"],
+  "systems": ["muscular"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ],
+  "hidden": ["FJ1404", "FJ1436"]
+}

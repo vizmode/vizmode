@@ -6,6 +6,7 @@ import { tempDirSync } from "../../host-local/test/temp.ts";
 import { halfOf, transformOf } from "../scripts/anatomy.ts";
 import type { Lists } from "../scripts/skeleton.ts";
 import { nodeTerm, structuresUnder } from "../scripts/systems/common.ts";
+import { wholeOf } from "../scripts/systems/muscles.ts";
 import { cordLevel } from "../scripts/systems/nervous.ts";
 import type { Figure, FigureDrawing } from "../src/atlas.ts";
 import { decodeLoop } from "../src/atlas.ts";
@@ -62,6 +63,29 @@ const FIGURES = {
     "uterus_inside",
     "breast",
     "breast_inside",
+  ],
+  muscles: [
+    "muscles",
+    "muscles_back",
+    "muscles_side",
+    "shoulder_muscles",
+    "shoulder_muscles_back",
+    "arm_muscles",
+    "arm_muscles_back",
+    "forearm_muscles",
+    "forearm_muscles_back",
+    "hand_muscles",
+    "hip_muscles",
+    "hip_muscles_side",
+    "thigh_muscles",
+    "thigh_muscles_back",
+    "leg_muscles",
+    "leg_muscles_back",
+    "foot_muscles",
+    "neck_muscles",
+    "back_muscles",
+    "trunk_muscles",
+    "pelvic_floor_muscles",
   ],
 };
 
@@ -154,6 +178,29 @@ void suite("the systems' figures", () => {
     );
   });
 
+  void test("the muscles are the right's, each muscle one part, on the bones it lies on", () => {
+    for (const name of FIGURES.muscles) {
+      const a = asset(name);
+      assert.ok(a.title.includes("right"), `${name}: says it is the right`);
+      assert.ok(a.systems?.includes("muscular") === true, name);
+      assert.ok(
+        a.parts.every((p) => !/^(left|right)_/.test(p.key)),
+        `${name}: one side, unkeyed by side`,
+      );
+    }
+    const arm = asset("arm_muscles");
+    const keys = arm.parts.map((p) => p.key);
+    assert.ok(keys.includes("biceps_brachii"));
+    assert.ok(!keys.some((k) => /head_of_biceps/.test(k)));
+    // From the front, the right arm is on the viewer's left of its chest;
+    // the biceps lies in front of the arm bone, above the forearm's.
+    const front = read("arm_muscles");
+    assert.ok(middle(front, "biceps_brachii")[1] < middle(front, "radius")[1]);
+    // A region's figure draws no bone of a region it does not show.
+    const foot = asset("foot_muscles").parts.map((p) => p.key);
+    assert.ok(!foot.includes("humerus") && !foot.includes("scapula"));
+  });
+
   void test("the systems' figures each name their source, and an Atlas figure its parts' FMA concepts where FMA has them", () => {
     for (const name of [
       "spinal_cord",
@@ -181,6 +228,7 @@ void suite("the systems' figures", () => {
       "eye_muscles",
       "tear_system",
       "male_reproductive",
+      "muscles",
     ]) {
       assert.equal(asset(name).sources[0]!.id, "bodyparts3d");
     }
@@ -221,6 +269,15 @@ void suite("the systems' generator", () => {
     });
   });
 
+  void test("a muscle's heads and parts are the muscle; its named zones stay their own", () => {
+    assert.equal(wholeOf("long head of biceps brachii"), "biceps brachii");
+    assert.equal(wholeOf("acromial part of deltoid"), "deltoid");
+    assert.equal(wholeOf("ascending part of trapezius"), "trapezius");
+    assert.equal(wholeOf("lateral head of gastrocnemius"), "gastrocnemius");
+    assert.equal(wholeOf("vastus lateralis"), "vastus lateralis");
+    assert.equal(wholeOf("puborectalis"), "puborectalis");
+  });
+
   void test("a cord segment's level is said as clinicians say it", () => {
     assert.equal(cordLevel("C5 segment of cervical spinal cord"), "C5");
     assert.equal(cordLevel("twelfth thoracic spinal cord segment"), "T12");
@@ -258,7 +315,7 @@ void suite("the systems' generator", () => {
     assert.deepEqual([...halfOf(mesh, "left", 0).idx], [3, 4, 5]);
   });
 
-  void test("a system's structures are its meshes, each named by its header and sided by its half", () => {
+  void test("a system's structures are its meshes, each named by its header and sided by where it lies", () => {
     const data = tempDirSync("systems-");
     const dir = path.join(data, "bp3d-isa", "isa_BP3D_4.0_obj_99");
     fs.mkdirSync(dir, { recursive: true });
@@ -271,25 +328,29 @@ void suite("the systems' generator", () => {
     obj("E2", "Cerebellum", -50, -0.66);
     obj("E3", "Pons", -20, -0.66);
     obj("E4", "Left putamen", 10, 30);
+    // Its header says left; it lies on the right.
+    obj("E5", "Left putamen", -30, -10);
     const names: [string, string][] = [
       ["F1", "segment of neuraxis"],
       ["F2", "cerebellum"],
       ["F3", "pons"],
       ["F4", "segment of metencephalon"],
       ["F5", "left putamen"],
+      ["F6", "right putamen"],
     ];
     const lists: Lists = {
       name: new Map(names),
       id: new Map(names.map(([a, b]) => [b, a])),
-      kids: new Map([["F1", ["F2", "F4", "F5"]]]),
+      kids: new Map([["F1", ["F2", "F4", "F5", "F6"]]]),
       wholes: new Map(),
       isa: new Map([
-        ["F1", new Set(["E1", "E2", "E3", "E4"])],
+        ["F1", new Set(["E1", "E2", "E3", "E4", "E5"])],
         ["F2", new Set(["E1", "E2"])],
         // A tie on "most specific": the header names the pons.
         ["F4", new Set(["E3"])],
         ["F3", new Set(["E3"])],
-        ["F5", new Set(["E4"])],
+        ["F5", new Set(["E4", "E5"])],
+        ["F6", new Set()],
       ]),
       partof: new Map(),
     };
@@ -301,6 +362,7 @@ void suite("the systems' generator", () => {
         ["cerebellum", "right", "F2", ["E2"]],
         ["pons", "right", "F3", ["E3"]],
         ["left putamen", "left", "F5", ["E4"]],
+        ["right putamen", "right", "F6", ["E5"]],
       ],
     );
   });

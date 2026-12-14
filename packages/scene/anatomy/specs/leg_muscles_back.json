@@ -1,0 +1,261 @@
+{
+  "title": "The right lower leg's muscles, from behind",
+  "view": "back",
+  "width": 1000,
+  "midline": -0.6556,
+  "clip": {
+    "parts": [
+      "gastrocnemius",
+      "extensor_digitorum_longus",
+      "extensor_hallucis_longus",
+      "fibularis_brevis",
+      "fibularis_longus",
+      "fibularis_tertius",
+      "flexor_digitorum_longus",
+      "flexor_hallucis_longus",
+      "plantaris",
+      "popliteus",
+      "soleus",
+      "tibialis_anterior",
+      "tibialis_posterior"
+    ],
+    "margin": 8
+  },
+  "parts": [
+    {
+      "key": "gastrocnemius",
+      "name": "Gastrocnemius (calf muscle)",
+      "system": "muscle",
+      "elements": ["FJ1394", "FJ1397"],
+      "fma": ["FMA22556"]
+    },
+    {
+      "key": "extensor_digitorum_longus",
+      "name": "Extensor digitorum longus",
+      "system": "muscle",
+      "elements": ["FJ1406"],
+      "fma": ["FMA22548"]
+    },
+    {
+      "key": "extensor_hallucis_longus",
+      "name": "Extensor hallucis longus",
+      "system": "muscle",
+      "elements": ["FJ1408"],
+      "fma": ["FMA22546"]
+    },
+    {
+      "key": "fibularis_brevis",
+      "name": "Fibularis brevis",
+      "system": "muscle",
+      "elements": ["FJ1409"],
+      "fma": ["FMA22554"]
+    },
+    {
+      "key": "fibularis_longus",
+      "name": "Fibularis longus",
+      "system": "muscle",
+      "elements": ["FJ1410"],
+      "fma": ["FMA22552"]
+    },
+    {
+      "key": "fibularis_tertius",
+      "name": "Fibularis tertius",
+      "system": "muscle",
+      "elements": ["FJ1411"],
+      "fma": ["FMA22550"]
+    },
+    {
+      "key": "flexor_digitorum_longus",
+      "name": "Flexor digitorum longus",
+      "system": "muscle",
+      "elements": ["FJ1414"],
+      "fma": ["FMA65016"]
+    },
+    {
+      "key": "flexor_hallucis_longus",
+      "name": "Flexor hallucis longus",
+      "system": "muscle",
+      "elements": ["FJ1415"],
+      "fma": ["FMA65014"]
+    },
+    {
+      "key": "plantaris",
+      "name": "Plantaris",
+      "system": "muscle",
+      "elements": ["FJ1429"],
+      "fma": ["FMA22560"]
+    },
+    {
+      "key": "soleus",
+      "name": "Soleus (deep calf muscle)",
+      "system": "muscle",
+      "elements": ["FJ1437"],
+      "fma": ["FMA22558"]
+    },
+    {
+      "key": "tibialis_posterior",
+      "name": "Tibialis posterior",
+      "system": "muscle",
+      "elements": ["FJ1440"],
+      "fma": ["FMA65018"]
+    },
+    {
+      "key": "sesamoid_bone_of_foot",
+      "name": "Sesamoid bones of the big toe",
+      "system": "bone",
+      "elements": ["FJ3372", "FJ3376"],
+      "fma": ["FMA45097"]
+    },
+    {
+      "key": "cuboid_bone",
+      "name": "Cuboid",
+      "system": "bone",
+      "elements": ["FJ3364"],
+      "fma": ["FMA24528"]
+    },
+    {
+      "key": "lateral_cuneiform_bone",
+      "name": "Lateral cuneiform",
+      "system": "bone",
+      "elements": ["FJ3373"],
+      "fma": ["FMA24525"]
+    },
+    {
+      "key": "navicular_bone_of_foot",
+      "name": "Navicular",
+      "system": "bone",
+      "elements": ["FJ3308"],
+      "fma": ["FMA24500"]
+    },
+    {
+      "key": "calcaneus",
+      "name": "Heel bone (calcaneus)",
+      "system": "bone",
+      "elements": ["FJ3360"],
+      "fma": ["FMA24497"]
+    },
+    {
+      "key": "talus",
+      "name": "Talus (the foot's top bone, in the ankle joint)",
+      "system": "bone",
+      "elements": ["FJ3385"],
+      "fma": ["FMA24482"]
+    },
+    {
+      "key": "middle_phalanx_of_little_toe",
+      "name": "Little toe's middle bone (middle phalanx)",
+      "system": "bone",
+      "elements": ["FJ3305"],
+      "fma": ["FMA230986"]
+    },
+    {
+      "key": "distal_phalanx_of_little_toe",
+      "name": "Little toe's tip bone (distal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3195"],
+      "fma": ["FMA32658"]
+    },
+    {
+      "key": "proximal_phalanx_of_little_toe",
+      "name": "Little toe's bone nearest the foot (proximal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3324"],
+      "fma": ["FMA32640"]
+    },
+    {
+      "key": "proximal_phalanx_of_big_toe",
+      "name": "Big toe's bone nearest the foot (proximal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3310"],
+      "fma": ["FMA43253"]
+    },
+    {
+      "key": "distal_phalanx_of_big_toe",
+      "name": "Big toe's tip bone (distal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3192"],
+      "fma": ["FMA32650"]
+    },
+    {
+      "key": "metatarsal_5",
+      "name": "Little toe's foot bone (fifth metatarsal)",
+      "system": "bone",
+      "elements": ["FJ3359"],
+      "fma": ["FMA24515"]
+    },
+    {
+      "key": "metatarsal_4",
+      "name": "Fourth toe's foot bone (fourth metatarsal)",
+      "system": "bone",
+      "elements": ["FJ3357"],
+      "fma": ["FMA24513"]
+    },
+    {
+      "key": "metatarsal_3",
+      "name": "Third toe's foot bone (third metatarsal)",
+      "system": "bone",
+      "elements": ["FJ3355"],
+      "fma": ["FMA24511"]
+    },
+    {
+      "key": "metatarsal_2",
+      "name": "Second toe's foot bone (second metatarsal)",
+      "system": "bone",
+      "elements": ["FJ3353"],
+      "fma": ["FMA24509"]
+    },
+    {
+      "key": "metatarsal_1",
+      "name": "Big toe's foot bone (first metatarsal)",
+      "system": "bone",
+      "elements": ["FJ3351"],
+      "fma": ["FMA24507"]
+    },
+    {
+      "key": "fibula",
+      "name": "Fibula",
+      "system": "bone",
+      "elements": ["FJ3366"],
+      "fma": ["FMA24480"]
+    },
+    {
+      "key": "tibia",
+      "name": "Shin bone (tibia)",
+      "system": "bone",
+      "elements": ["FJ3387"],
+      "fma": ["FMA24477"]
+    },
+    {
+      "key": "femur",
+      "name": "Thigh bone (femur)",
+      "system": "bone",
+      "elements": ["FJ3365"],
+      "fma": ["FMA24474"]
+    }
+  ],
+  "regions": ["lower limb"],
+  "systems": ["muscular"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ],
+  "hidden": [
+    "FJ1430",
+    "FJ1439",
+    "FJ3381",
+    "FJ3370",
+    "FJ3377",
+    "FJ3191",
+    "FJ3302",
+    "FJ3321",
+    "FJ3190",
+    "FJ3301",
+    "FJ3320",
+    "FJ3189",
+    "FJ3300",
+    "FJ3319"
+  ]
+}

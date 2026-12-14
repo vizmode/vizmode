@@ -1,0 +1,125 @@
+{
+  "title": "The right hip's and buttock's muscles, from behind",
+  "view": "back",
+  "width": 1000,
+  "midline": -0.6556,
+  "clip": {
+    "parts": [
+      "gemellus_inferior",
+      "gemellus_superior",
+      "gluteus_maximus",
+      "gluteus_medius",
+      "gluteus_minimus",
+      "iliacus",
+      "obturator_externus",
+      "obturator_internus",
+      "piriformis",
+      "quadratus_femoris",
+      "tensor_fasciae_latae"
+    ],
+    "margin": 8
+  },
+  "parts": [
+    {
+      "key": "gluteus_maximus",
+      "name": "Gluteus maximus (buttock)",
+      "system": "muscle",
+      "elements": ["FJ1418"],
+      "fma": ["FMA22328"]
+    },
+    {
+      "key": "gluteus_medius",
+      "name": "Gluteus medius",
+      "system": "muscle",
+      "elements": ["FJ1419"],
+      "fma": ["FMA22330"]
+    },
+    {
+      "key": "tensor_fasciae_latae",
+      "name": "Tensor fasciae latae",
+      "system": "muscle",
+      "elements": ["FJ1438"],
+      "fma": ["FMA22425"]
+    },
+    {
+      "key": "sacrum",
+      "name": "Sacrum",
+      "system": "bone",
+      "elements": ["FJ3393"],
+      "fma": ["FMA16202"],
+      "half": "right"
+    },
+    {
+      "key": "l5",
+      "name": "Fifth lumbar vertebra (L5)",
+      "system": "bone",
+      "elements": ["FJ3168"],
+      "fma": ["FMA13076"],
+      "half": "right"
+    },
+    {
+      "key": "l4",
+      "name": "Fourth lumbar vertebra (L4)",
+      "system": "bone",
+      "elements": ["FJ3165"],
+      "fma": ["FMA13075"],
+      "half": "right"
+    },
+    {
+      "key": "hip_bone",
+      "name": "Hip bone (one half of the pelvis)",
+      "system": "bone",
+      "elements": ["FJ3152"],
+      "fma": ["FMA16586"]
+    },
+    {
+      "key": "femur",
+      "name": "Thigh bone (femur)",
+      "system": "bone",
+      "elements": ["FJ3365"],
+      "fma": ["FMA24474"]
+    },
+    {
+      "key": "disk_l5_s1",
+      "name": "Disk between L5 and S1",
+      "system": "cartilage",
+      "elements": ["FJ3217"],
+      "fma": ["FMA16037"],
+      "half": "right"
+    },
+    {
+      "key": "disk_l4_l5",
+      "name": "Disk between L4 and L5",
+      "system": "cartilage",
+      "elements": ["FJ3216"],
+      "fma": ["FMA16036"],
+      "half": "right"
+    }
+  ],
+  "regions": ["pelvis", "lower limb"],
+  "systems": ["muscular"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ],
+  "hidden": [
+    "FJ1416",
+    "FJ1417",
+    "FJ1420",
+    "FJ1422",
+    "FJ1425",
+    "FJ1426",
+    "FJ1428",
+    "FJ1432",
+    "FJ3162",
+    "FJ3159",
+    "FJ3157",
+    "FJ3381",
+    "FJ3215",
+    "FJ3214",
+    "FJ3212"
+  ]
+}
