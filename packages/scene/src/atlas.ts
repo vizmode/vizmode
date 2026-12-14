@@ -202,19 +202,19 @@ export function decodeLoop(s: string): Vec[] {
  * parts', by key, so a search can tell the figure a part is the subject
  * of from one it is only in. The skeleton drawn faintly behind an organ
  * figure (system "context") is no part of what the figure shows, and
- * counts for none. Undefined for a body that is not a figure's.
+ * counts for none. Undefined for an asset that is not an anatomy figure.
  */
 export function partShares(asset: Asset): Record<string, number> | undefined {
-  const body = asset.body as Partial<FigureDrawing> | undefined;
-  if (body === undefined || !Array.isArray(body.parts)) {
+  if (asset.family !== "anatomy" || asset.kind !== "figure") {
     return undefined;
   }
+  const body = asset.body as FigureDrawing;
   const context = new Set(
     asset.parts.filter((p) => p.system === "context").map((p) => p.key),
   );
   const areas = new Map<string, number>();
   for (const part of body.parts) {
-    if (context.has(part.key) || !Array.isArray(part.d)) {
+    if (context.has(part.key)) {
       continue;
     }
     // Holes are wound the other way, so the signed areas' sum is the
