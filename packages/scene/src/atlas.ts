@@ -30,7 +30,7 @@ import { PALETTE } from "./color.ts";
 import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element } from "./draw.ts";
-import { edgeOf, group, mix, path } from "./draw.ts";
+import { edgeOf, group, path } from "./draw.ts";
 import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import * as P from "./path.ts";
@@ -122,6 +122,11 @@ export const SYSTEMS: Readonly<Record<string, string>> = {
   coronary: PALETTE.orange!,
   vein: PALETTE["blue-dark"]!,
   bone: PALETTE["gold-light"]!,
+  // The skeleton behind an organ system, to place it by, drawn faint
+  // (CONTEXT): a neutral gray, never bone's cream, which at low opacity
+  // over a dark page reads olive. A neutral shows the page through it in
+  // either theme.
+  context: PALETTE["gray-light"]!,
   // Enamel, whiter than bone.
   tooth: TOOTH,
   cartilage: CARTILAGE,
@@ -309,8 +314,20 @@ const props = z.object({
 
 type Props = z.infer<typeof props>;
 
-/** How far a part that isn't highlighted fades toward the background. */
-const FADE = 0.62;
+/**
+ * How far a part that isn't highlighted fades: it is drawn at this
+ * opacity, so the page shows through it in either theme. Mixed toward
+ * the dark background, as it once was, a faded part went darker on a
+ * light page, not paler.
+ */
+const FADED = 0.38;
+
+/**
+ * How faint a figure's context is, the skeleton behind an organ system:
+ * there to place the organs by, never to be read for itself, unless
+ * highlighted.
+ */
+const CONTEXT = 0.22;
 
 /**
  * The side of a figure a node draws: the left's own drawing, or the
@@ -387,7 +404,6 @@ function draw(p: Props, ctx: RenderContext): Element[] {
     shapes.set(loops, { size: p.size, at: [ax, ay], path });
     return path;
   };
-  const bg = PALETTE.background!;
   const hidden = new Set(p.hide ?? []);
   const lit = p.highlight === undefined ? null : new Set(p.highlight);
   const width = Math.max(0.012, p.size * 0.0028);
@@ -403,14 +419,20 @@ function draw(p: Props, ctx: RenderContext): Element[] {
         ? (PALETTE[asked] ?? asked)
         : (SYSTEMS[system] ?? PALETTE.red!);
     const faded = lit !== null && !lit.has(part.key);
-    const tones = tonesOf(faded ? mix(base, bg, FADE) : base);
+    const opacity =
+      system === "context" && lit?.has(part.key) !== true
+        ? CONTEXT
+        : faded
+          ? FADED
+          : 1;
+    const tones = tonesOf(base);
     const outline = shape(part.d);
     // A body's colors are its own, as skin's are: every part keeps them
     // in every theme, its dark outline holding its edge on a light page.
     // Restated, pale tissue turns dark (bone olive, a valve black).
     const own = { trueColor: true };
     out.push(
-      group({ key: part.key }, [
+      group({ key: part.key, ...(opacity < 1 ? { opacity } : {}) }, [
         path(outline, { key: "fill", ...own, fill: tones.base, stroke: null }),
         ...(part.shadow.length === 0
           ? []
@@ -438,9 +460,7 @@ function draw(p: Props, ctx: RenderContext): Element[] {
               path(shape(part.section), {
                 key: "section",
                 ...own,
-                fill: faded
-                  ? mix(SECTIONS[system] ?? tones.lit, bg, FADE)
-                  : (SECTIONS[system] ?? tones.lit),
+                fill: SECTIONS[system] ?? tones.lit,
                 stroke: edgeOf(tones.base),
                 width: width * 0.6,
               }),

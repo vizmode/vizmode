@@ -101,9 +101,12 @@ void suite("the catalog", () => {
     assert.equal((await names("knee"))[0], "knee");
     assert.equal((await names("knee from the side"))[0], "knee_side");
     assert.equal((await names("kneecap"))[0], "knee");
-    assert.equal((await names("bronchi"))[0], "airways");
+    // The figures whose subject is the thing asked for come first: the
+    // bronchial tree before the airways, the bile ducts before the gut.
+    assert.equal((await names("bronchi"))[0], "bronchial_tree");
+    assert.ok((await names("bronchi")).includes("airways"));
     assert.equal((await names("lungs inside"))[0], "lungs_inside");
-    assert.equal((await names("gallbladder"))[0], "digestive");
+    assert.equal((await names("gallbladder"))[0], "bile_ducts");
     assert.equal((await names("liver lobes"))[0], "liver");
     assert.deepEqual(await names("frontal lobe", 1), ["brain"]);
     assert.equal((await names("retina"))[0], "eye_inside");

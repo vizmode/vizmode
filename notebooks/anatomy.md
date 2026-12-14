@@ -7,18 +7,21 @@ Anatomy for patient explainers: where it can come from, how VizMode draws it, an
 **Why now:** doctors, through the owner's sister in clinical trials, want to make patient explainers in Microsoft 365 Copilot and share them by private link. The owner asked for first-class medical visualization: every body part, from open high-quality sources, easy for agents.
 
 **The survey** (a research agent, from the sources' own license pages and samples it opened):
+
 - **Servier Medical Art:** CC BY 4.0, commercial use allowed, over 3,000 images in one polished style. Its downloads are PPTX and PNG. The PPTX is true vector, but its shapes are named "Freeform 12", so nothing names a structure. Its FAQ asks that the art not be "marketed as a standalone image library"; a tool's component isn't that, but it would be worth their word.
 - **BodyParts3D (DBCLS):** CC BY 4.0 since 2025-02-27, formerly BY-SA 2.1 JP. A whole adult male as about 2,200 per-structure OBJ meshes, each with its FMA concept. Required credit: "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International". Release 4.0 is from 2013 and hasn't been updated since.
 - **Human Reference Atlas (HuBMAP):** CC BY 4.0. Tissue units as SVGs whose groups are named by structure, and 3D organs with named parts, but the 3D organs are reference geometry, not art (below).
 - **Z-Anatomy:** ShareAlike, and some of its parts are NonCommercial. **NIH BioArt:** public domain, but pathogens and cells more than anatomy. **Wikimedia:** a patchwork. **Gray's:** engravings. **SPL atlases:** research use only.
-- **Patient-education evidence** favors simple, stylized drawings tied to the text (Houts et al. 2006; ODPHP, *Health Literacy Online*), though not unanimously.
+- **Patient-education evidence** favors simple, stylized drawings tied to the text (Houts et al. 2006; ODPHP, _Health Literacy Online_), though not unanimously.
 
 **Downloads,** with the owner's leave, into `~/.vizmode/data/anatomy/`, outside the repo:
+
 - BodyParts3D's is-a and part-of OBJ archives (143 MB and 65 MB);
 - its concept-to-element list (1.1 MB);
 - the atlas's male heart, as a GLB (4 MB).
 
 **The prototype** (scratchpad `anatomy/project-obj.ts`):
+
 - **How it works:** each named part's triangles go into one depth-tested label image, front view, about 1,000 px wide. The image is cut to a box around the heart, so the vessels end square. Each part's visible region is traced into loops, then simplified (Douglas–Peucker, 1.2 px) and smoothed (Chaikin, twice). Shading comes from the depth image's slope, lit from the upper left and front. It is smoothed within each part (a box blur of about 6 px, twice) and banded at 0.45 and 0.88 into shadow, mid and light. Each band is traced into its own path inside its part.
 - **The heart's parts:**
   - the ventricles' wall (one mesh), and the atria's walls;
@@ -28,6 +31,7 @@ Anatomy for patient explainers: where it can come from, how VizMode draws it, an
 - **The result:** an accurate heart, the coronary arteries in their grooves, the great vessels where they belong, shaded like a solid. It reads as a medical illustration in both themes.
 
 **What went wrong on the way:**
+
 - **The atlas's heart was blobs.** It models the chambers' blood volumes, not the heart's outer form, and it has no great vessels.
 - **The ventricles came out as a wedge.** BodyParts3D files can list their faces before their vertices, and a triangle tested before its vertices were read was dropped. Vertices are now read first.
 - **Regions came out with holes.** The first tracer kept one edge for each corner. Where pixels touch only at a corner, two edges leave the same point, and the second overwrote the first: the ventricle's region broke into holes under the coronary vessels. The tracer now keeps every edge and takes the left turn first.
@@ -36,6 +40,7 @@ Anatomy for patient explainers: where it can come from, how VizMode draws it, an
 **Naming:** a mesh's own name is its most specific concept, the concept with the fewest meshes in the is-a list. Kept in `element-names.json`.
 
 **Not yet:**
+
 - other views;
 - a cutaway: chambers and valves have meshes (cavity of each chamber, every cusp and leaflet), and need a plane cut;
 - part keys and lay names;
@@ -47,11 +52,13 @@ Anatomy for patient explainers: where it can come from, how VizMode draws it, an
 **What the record said:** the prototype heart was accepted ("These look absolutely amazing"); the component and loading were next.
 
 **The pipeline in the repo** (`packages/scene/scripts/anatomy.ts`): `node packages/scene/scripts/anatomy.ts <figure>` reads `anatomy/specs/<figure>.json` (its parts, each a lay name, a system and FMA concepts) and BodyParts3D from `~/.vizmode/data/anatomy/`. It writes `anatomy/figures/<figure>.json` and regenerates `src/atlas-index.ts`, every figure's name, size and parts.
+
 - **Encoding:** loops are written as Google polylines, in half pixels, and smoothed at draw time. Douglas–Peucker on a closed loop whose ends coincide collapsed it to nothing, so simplification splits the loop at its farthest point first.
 - **Size:** the heart is 11 parts, 1000×939, 12 KB (162 KB as raw point arrays).
 - **License:** `anatomy/NOTICE` says the figures are CC BY 4.0, not MIT.
 
 **The component** is `Anatomy` (`src/atlas.ts`; `anatomy.ts` already holds the figure rigs).
+
 - **Props:** `figure`, `size`, `highlight`, `hide`, `colors`.
 - **Drawing:** each part is a keyed group (fill, shadow, light, outline), in its system's palette color, toned by `tonesOf` like the house's figures. A part not highlighted is mixed 62% toward the background.
 - **Errors:** an unknown figure or part key is refused with a suggestion and the full list.
@@ -59,19 +66,21 @@ Anatomy for patient explainers: where it can come from, how VizMode draws it, an
 
 **Loading** is per host, as a script's fonts are: `setFigureLoader`. A figure not yet arrived throws `PendingError` ("waiting for the figure "heart" to load"). A failed figure stays failed, said in words, until the shaper's `retryFailed` (new turn, Play, back online). A new `onRetryFailed` hook in shape.ts lets parts loaded outside the shaper join that retry.
 
-| Host | How it gets a figure |
-|---|---|
-| Local engine | read from disk (`host-local/src/figures.ts`, set wherever a shaper is made) |
-| Players | a chunk per figure, `atlas<n>-<digest>.bin`, named `atlas/<figure>` in the manifest (a chunk's family is letters and digits, core's CHUNK_FILE) |
-| Worker engine | the same chunk, through the FONTS binding that serves the player's chunks |
-| Exported page | carried in the page's data, `figures` (core's `storyFigures` finds the names in the bundle); both exporters fill it |
+| Host          | How it gets a figure                                                                                                                            |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Local engine  | read from disk (`host-local/src/figures.ts`, set wherever a shaper is made)                                                                     |
+| Players       | a chunk per figure, `atlas<n>-<digest>.bin`, named `atlas/<figure>` in the manifest (a chunk's family is letters and digits, core's CHUNK_FILE) |
+| Worker engine | the same chunk, through the FONTS binding that serves the player's chunks                                                                       |
+| Exported page | carried in the page's data, `figures` (core's `storyFigures` finds the names in the bundle); both exporters fill it                             |
 
 **The credit:** the player's sources list adds BodyParts3D, by id `bodyparts3d`, to any story that uses Anatomy, cited or not, unless the story declares that id itself. That covers live, hosted, in-chat and exported players.
+
 - **A gap:** a downloaded video with no sources card carries no credit. Its card lists cited sources only.
 
 **The guide:** `diagrams/anatomy`, with the figure list generated from the index.
 
 **Seen as a real scene** (CLI `beat` and `frame`, a scratch VIZMODE_HOME):
+
 - the heart with six Callouts, in both themes;
 - the exported page, opened in Playwright's Chromium: 131 paths, no errors;
 - a film of `highlight` set left coronary, then right: the parts cross-fade.
@@ -83,12 +92,14 @@ The left/right coronary split is right. The right coronary runs down the right a
 **The cutaway, a first try** (scratch copy of the pipeline, `scratchpad/anatomy/cut/`): a spec's `cut` names parts and a plane square to the view, `at` of the way into them. A cut part's fragments in front of the plane are dropped. Where an odd number of its surfaces lie in front of the plane, the pixel is inside the solid, and the cut face shows as `section` loops, drawn paler. The interior meshes are named and real: every cusp of the aortic and pulmonary valves, the mitral and tricuspid leaflets, the papillary muscles.
 
 The result is not yet an illustration, for two reasons:
+
 - **BodyParts3D's vessels are solid volumes, not walls.** A cut vena cava or aorta is a flat pale slab. Only the chamber walls have an inside to show, so only they should be cut.
 - **A coronal cut is the wrong section.** The heart's long axis is oblique to the body. A plane square to the body's front meets the tricuspid valve face-on, so it fills the middle as a cream sheet. The textbook "inside the heart" is the four-chamber view: the plane through the apex and both atrioventricular valves, seen square-on, with the valves edge-on and the septum between the ventricles.
 
 So the cutaway needs a view of its own: a rotation that sets the projection, derived from the meshes (the apex, and the centers of the mitral and tricuspid valves), not a body-axis view.
 
 **The cutaway, in the repo:** `heart_inside`, "Inside the heart: the four chambers".
+
 - **The pipeline gains `section`:** the plane through the centers of the mitral and tricuspid valves and the ventricle wall's farthest point from them (the apex). The view is square to that plane, front toward the body's front, up from the apex toward the valves.
 - **In a section, nothing in front of the plane is drawn.** The parts in `cut` (walls, valves, papillary muscles) show their cut faces there.
 - **The frame** now fits the clip parts' projected outline, which a rotated view needs. The front heart came out byte-identical.
@@ -101,6 +112,7 @@ Seen in both themes with six labels.
 ## 2026-12-13: the leg and the knee; no lungs in BodyParts3D (coordinator)
 
 **What BodyParts3D covers,** counted by the English names in both archives' mesh headers (1,659 names):
+
 - **Covered:** kidneys, ureters and bladder; stomach, the small and large intestines, liver, gallbladder, pancreas and spleen; 46 meshes of the brain; the spinal cord and 47 vertebrae; every leg bone and leg muscle; the eye and the ear.
 - **Missing:**
   - **lung tissue.** There is only the airway tree, down to segmental bronchi, and the pulmonary vessels.
@@ -109,18 +121,21 @@ Seen in both themes with six labels.
 **The lungs need another source.** The Human Reference Atlas has a male lung, `3d-vh-m-lung.glb` v1.4, 10.9 MB, on its CDN, under the same CC BY 4.0 as the heart we already have. It waits on the owner's leave to download.
 
 **Drawn** (scratch, then the repo):
+
 - `leg`: the right hip bone, femur, kneecap, tibia, fibula, talus and heel bone, from the front, hip to heel. It is the frame for alignment: the load line runs from the femoral head to the ankle.
 - `knee` and `knee_side`: the right knee's four bones from the front and from the side, framed 75 mm round the kneecap. In front the fibula sits to the viewer's left (lateral); from the side the kneecap is in front, the fibula behind and lateral.
 
 Lay names say both ("Thigh bone (femur)"), for patients and clinicians alike. Bones take the bone system's color. Landmarks, real units and laterality are #228.
 
 **Seen as a scene** (the leg beside the knee from the front and the side, labeled):
+
 - **Placing figures:** Anatomy had no `at`, so three figures stacked in the middle. It now takes `at`, its middle, as its peers do, and its cached paths key on it.
 - **The light theme turned bone olive-brown.** Pale tissue restates darker on a white page. Bone joins valves among the `TRUE_SYSTEMS`, ivory in both themes, its dark outline holding its edge on the page.
 
 **The lungs:** the Human Reference Atlas's `3d-vh-m-lung.glb` (v1.4, 10,942,332 bytes, CC BY 4.0) is downloaded to `~/.vizmode/data/anatomy/hra-lung/`, with the owner's leave. It is better structured than BodyParts3D for this organ: lungs, then lobes, then every named bronchopulmonary segment, and the bronchial tree with its cartilage. The pipeline reads only BodyParts3D's OBJ files, so it needs a glTF reader next, and credit per source (BodyParts3D or the Atlas).
 
 **The lungs, from the Human Reference Atlas** (same session):
+
 - **Reading glTF:** the pipeline now reads glTF binaries (`readGlb`): a spec names `glb`, and its parts name model `nodes`, each with every mesh beneath it.
 - **The frame:** the Atlas's models are in meters, y up, the body facing +z and its left at +x. Checked against the data: the left lung's center at +x, and the Atlas heart in front of the lungs at +z. Mapped into BodyParts3D's frame and millimeters.
 - **Figures:**
@@ -135,6 +150,7 @@ Lay names say both ("Thigh bone (femur)"), for patients and clinicians alike. Bo
 Seen as a scene in both themes: the lungs labeled by lobe, the cutaway and the airways side by side.
 
 **The kidneys** (`kidneys`, BodyParts3D, from the front):
+
 - **Parts:** both kidneys, the adrenal glands, ureters, bladder and urethra; the abdominal aorta and renal arteries with their segmental branches; the inferior vena cava and renal veins.
 - **No cutaway:** BodyParts3D has nothing inside a kidney (no pelvis, calyces or pyramids), so a cut would show only a solid face.
 - **Colors:** kidney dark red. The urinary tract is pale and keeps its color in both themes. The adrenal glands are gold and keep it too, since the light theme turned them olive.
@@ -142,12 +158,14 @@ Seen as a scene in both themes: the lungs labeled by lobe, the cutaway and the a
 Seen in both themes with seven labels.
 
 **The digestive tract, and one rule for color** (same session):
+
 - **`digestive`:** from BodyParts3D, from the front: the esophagus, stomach, duodenum, small intestine, colon, appendix, rectum, gallbladder, pancreas and spleen.
 - **Without the liver:** BodyParts3D has only the liver's caudate lobe, and no cecum or sigmoid colon. The title says so. The Atlas has a liver (`3d-vh-m-liver.glb` v1.2, 1.1 MB), waiting on the owner's leave to download. The two sources are two people's bodies, so they are never mixed in one figure: an organ from one would sit wrong in the other.
 - **One rule for color:** the light theme kept turning pale tissue the wrong color. Bone went olive, a valve black, then lung, the urinary tract, glands, gut and colon in turn. That was a growing list of exceptions. Now every anatomy part keeps its own colors in every theme, as skin does, its dark outline holding its edge on a light page.
 - **The heart in the light theme** is brighter than it was, and closer to a textbook plate. Checked in both themes, the heart and its cutaway, the kidneys and the gut.
 
 **The brain** (`brain`, BodyParts3D, from the left side):
+
 - **Lobes from gyri:** BodyParts3D splits the cortex by gyrus, which group into lobes.
   - frontal: the superior, middle and inferior frontal gyri, the precentral and orbital gyri;
   - parietal: the postcentral, supramarginal and angular gyri;
@@ -160,6 +178,7 @@ Seen in both themes with seven labels.
 Seen in both themes with the lobes labeled.
 
 **The liver** (`liver`, the Human Reference Atlas's `3d-vh-m-liver.glb` v1.2, downloaded under the owner's standing leave to download what the anatomy needs):
+
 - **The model:** lobes down to the Couinaud segments, plus the caudate and quadrate lobes and the ligaments.
 - **Two ways to divide it:** its "left lobe" is the functional one, segments II to IV, which reaches right of the falciform ligament to Cantlie's line. Patients learn the anatomical division, at the falciform ligament. So `right_lobe` is the model's right lobe with its left medial lobe, `left_lobe` its left lateral lobe, and the ligament lies between them.
 - **Next:** a segments figure for surgical explainers, from the same model.
@@ -168,6 +187,7 @@ Seen in both themes with the lobes labeled.
 Seen in both themes, labeled.
 
 **The eye** (`eye_inside`, BodyParts3D, the left eye from the side, cut through its middle):
+
 - **Parts:** the cornea, anterior chamber, iris, lens, vitreous, retina, choroid and sclera, cut; the optic nerve leaving behind; the superior and inferior rectus muscles, cut.
 - **Finding meshes by name:** the choroid and the optic nerve are part-of meshes only. The pipeline now finds a concept, when the is-a list lacks it, by the English name in each mesh's header in either archive.
 - **Cuts gain `drop`.** The optic nerve's mesh is open, since the model ends the nerve short, so counting crossings painted a cut face across the front of the eye, and the cornea, iris and lens vanished. Cutting the muscles alone, then the nerve alone, found it. A part in `drop` loses its half in front of the plane with no cut face.
@@ -180,12 +200,14 @@ Seen in both themes with seven labels.
 **The issue, as triaged:** the knee and the hip, from the front and from the side, right and left from BodyParts3D's own meshes, each part labelable by key. Out for now: real units and scale, landmarks as anchors, the axial view, pathology and implants.
 
 **What BodyParts3D has round these joints** (every mesh header in both archives, read again):
+
 - **Bones, each side its own:** the femur, patella, tibia, fibula and hip bone have separate left and right meshes, with different vertex counts (the right femur 1,574, the left 1,623). Not one of the left bones' vertices is a right one's with x negated. They were modeled apart, not mirrored.
 - **Muscles are mirrored:** 241 is-a meshes end in `M` ("Left calcaneal tendon", `FJ1405M`). Each is its right twin with x negated: 95 to 99% of their vertices match, the rest lost to simplification. That includes every thigh muscle and the iliotibial tract. A figure that has to keep the sides apart can't use them.
 - **No joint tissue:** no articular cartilage, menisci, cruciate or collateral ligaments, patellar ligament, hip labrum or joint capsule, in either archive.
 - **The gap is there.** The bones keep the space their cartilage fills: the right femoral head lies 1 to 6 mm from its socket, and the femur 1 to 8 mm from the tibia.
 
 **The Human Reference Atlas, looked at for the soft parts** (its API's list of reference organs, and each model's node names from the first bytes of its file):
+
 - **Its male knees, left and right** (`3d-vh-m-knee-r.glb` v1.2, 440 KB, and `-l`) have the four bones, the knee's articular cartilage and a meniscus, plus landmark nodes (condyles, the cruciates' and epicondyles' entheses).
 - **No cruciate or collateral ligaments,** only where they attach.
 - **Its pelvis** splits the hip bone into ilium, ischium and pubis, with no femur.
@@ -193,6 +215,7 @@ Seen in both themes with seven labels.
 The two sources are two bodies and are never mixed in one figure, so a knee with cartilage and menisci would be a knee drawn wholly from the Atlas. It isn't downloaded, and is left for a story that needs it.
 
 **Decided, the parts:**
+
 - **Knee:** `femur`, `patella`, `tibia`, `fibula`, `joint`.
 - **Hip:** `hip_bone`, `femur`, `joint`.
 - **Lay names:** "Thigh bone (femur)", "Kneecap (patella)", "Shin bone (tibia)", "Fibula", "Hip bone", "Knee joint" and "Hip joint".
@@ -203,10 +226,12 @@ The two sources are two bodies and are never mixed in one figure, so a knee with
 That is where the bones face each other across the cartilage, which makes it the joint as a patient means it. It is not the whole cartilage: a condyle's cartilage also covers what the tibia doesn't touch with the knee straight. So the part is called the joint, never cartilage. Its FMA concepts are the joints' own, given in the spec because no mesh has them: right knee joint FMA35176, left FMA35177, right hip joint FMA35179, left FMA35180, from the EBI's FMA. It is drawn pearl, `#c9dfe6`. The palette's teal-light was tried first and read as a foreign ring.
 
 **What shows:**
+
 - **From the front:** the knee's joint rims the kneecap (the trochlea beside it) and runs along the joint line. The hip's is a crescent where the socket's rim meets the head.
 - **From the side:** the hip shows the ball capped in its socket, the best view of the joint, and the knee's lies along the joint line and behind the kneecap. A small dark gap shows at the knee's front, between femur, tibia and kneecap, where the menisci and fat pad would be. It is true to the bones, and left as it is.
 
 **Sides in the pipeline and the component:**
+
 - **The spec:** `"sides": true` draws a spec twice. `{side}` in a concept's name ("{side} femur") becomes "right" or "left", and the view `lateral` becomes that side's own outer view.
 - **The file:** the right is the figure's own drawing, and the left goes in its `left`, in one file. The two sides must draw the same parts. One file keeps one name per figure: chunks, exports (`storyFigures`) and the index needed no change, and a figure carries both sides for a few KB.
 - **The right drawings are unchanged.** The knee's existing right sides (`knee`, `knee_side`) came out byte-identical before the joint was added, and their keys and names stay.
@@ -217,6 +242,7 @@ That is where the bones face each other across the cartilage, which makes it the
 **Size:** `knee` 5.3 KB, `knee_side` 5.7 KB, `hip` 5.9 KB, `hip_side` 5.9 KB, each with both sides; 22.7 KB in all, against the heart's 12 KB.
 
 **Seen as scenes** (CLI `beat`, `frame`, a scratch VIZMODE_HOME, both themes):
+
 - all eight drawings side by side;
 - the right knee at size 6 from the front and the side, labeled femur, kneecap, joint, tibia and fibula;
 - the left hip at size 4.6 from the front and the side, labeled hip bone, joint and femur;
@@ -233,12 +259,14 @@ The bones keep their ivory in both themes, and the joint its pearl. The labels l
 **The trees, downloaded:** only the is-a element list was on disk. BodyParts3D's download page also has the part-of element list and both inclusion lists (each concept's children), 0.95 MB in all, now in `~/.vizmode/data/anatomy/bp3d-lists/` under the owner's standing leave for anatomy data. The is-a element list there is byte-identical to the one on disk.
 
 **What the trees hold:**
+
 - **Is-a:** "bone organ" has 320 concepts beneath it. Its 200 leaves are single bones, each a mesh of its own, each side its own concept ("right femur"). The rest are classes ("long bone", "rib", "phalanx of finger").
 - **Part-of:** the regions a figure needs, each with every mesh in it: skull (neurocranium, viscerocranium), vertebral column (cervical, thoracic and lumbar), rib cage, bony pelvis, each side's pectoral girdle, upper limb, forearm, wrist, hand, lower limb, thigh, leg and foot. Its skeletal-system subtree stops at the axial skeleton and the skull, but the regions above name the limbs' bones.
 - **The sternum** has no mesh of its own and no is-a place under bone organ. Its manubrium (a "zone of bone organ"), body and xiphoid process are meshes, and the part-of tree makes them its parts.
 - **One disk** is named only "intervertebral disk" (FJ3211). It lies between T12 and L1, where the lists name no disk, so it is that disk, FMA13509 in FMA.
 
 **The census:**
+
 - **The source names 201 bones:** the 200 is-a leaves under bone organ, and the sternum, found as the part-of whole of a bone's zones. Against a textbook's 206: no coccyx, and none of the six ear bones (malleus, incus, stapes), in either archive; and two sesamoid bones under each big toe beyond the 206, one concept a side with two meshes.
 - **Beside the bones:** 23 intervertebral disks (C2–C3 to L5–S1), 14 costal cartilages (ribs 1 to 7 each side; the 8th to 10th ribs' are not modeled), and 28 permanent teeth (no wisdom teeth).
 - **The hyoid's two meshes,** FJ2772 and FJ3201, are the same file twice; both are drawn, to the same pixels.
@@ -246,21 +274,22 @@ The bones keep their ivory in both themes, and the joint its pearl. The labels l
 
 **The figures, 58 in all (57 new, and the leg made sided),** by region. "Sided" figures hold each side's own drawing; the others are drawn once, both sides' paired bones keyed `right_…` and `left_…`. Parts are what shows in the view: a bone hidden behind others is left out of that view's parts.
 
-| Region | Figures | Parts |
-| --- | --- | --- |
-| Whole skeleton | `skeleton` (front), `skeleton_side` (from the left), `skeleton_back` | 220, 140, 190 |
-| Skull | `skull`, `skull_side`, `skull_top` (from above), `skull_base` (from below, without the lower jaw) | 24, 18, 13, 19 |
-| Jaw | `jaw`, sided, from the outer side, with the jaw joint | 16 |
-| Spine | `spine`, `spine_side`, `spine_back`; `cervical_spine`, `thoracic_spine`, `lumbar_spine`, each with `_side` | 48, 48, 37; 14, 29, 13 |
-| A vertebra | `cervical_vertebra` (C5), `thoracic_vertebra` (T7), `lumbar_vertebra` (L5): from above with the disk on it, and `_side` with the one above; `atlas_axis` (C1, C2) and `_side` | 2–3 each |
-| Chest | `thorax`, `thorax_side`, `thorax_back`: ribs, their cartilage, sternum, thoracic spine | 59, 47, 59 |
-| Pelvis | `pelvis`, `pelvis_side`, `pelvis_top` | 3 each |
-| Arm, sided | `upper_limb`, `shoulder` (and `_side`, `_back`), `upper_arm`, `elbow`, `forearm`, `wrist`, `hand`, each with `_side` | 32, 4, 5, 4, 12, 16, 29 |
-| Leg, sided | `lower_limb`, `leg`, `hip`, `thigh`, `knee`, `lower_leg`, `ankle`, each with `_side`, but `leg`; `foot` (from above), `foot_side`, `foot_inner` | 31, 7, 3, 5, 5, 14, 5, 26 |
+| Region         | Figures                                                                                                                                                                       | Parts                     |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| Whole skeleton | `skeleton` (front), `skeleton_side` (from the left), `skeleton_back`                                                                                                          | 220, 140, 190             |
+| Skull          | `skull`, `skull_side`, `skull_top` (from above), `skull_base` (from below, without the lower jaw)                                                                             | 24, 18, 13, 19            |
+| Jaw            | `jaw`, sided, from the outer side, with the jaw joint                                                                                                                         | 16                        |
+| Spine          | `spine`, `spine_side`, `spine_back`; `cervical_spine`, `thoracic_spine`, `lumbar_spine`, each with `_side`                                                                    | 48, 48, 37; 14, 29, 13    |
+| A vertebra     | `cervical_vertebra` (C5), `thoracic_vertebra` (T7), `lumbar_vertebra` (L5): from above with the disk on it, and `_side` with the one above; `atlas_axis` (C1, C2) and `_side` | 2–3 each                  |
+| Chest          | `thorax`, `thorax_side`, `thorax_back`: ribs, their cartilage, sternum, thoracic spine                                                                                        | 59, 47, 59                |
+| Pelvis         | `pelvis`, `pelvis_side`, `pelvis_top`                                                                                                                                         | 3 each                    |
+| Arm, sided     | `upper_limb`, `shoulder` (and `_side`, `_back`), `upper_arm`, `elbow`, `forearm`, `wrist`, `hand`, each with `_side`                                                          | 32, 4, 5, 4, 12, 16, 29   |
+| Leg, sided     | `lower_limb`, `leg`, `hip`, `thigh`, `knee`, `lower_leg`, `ankle`, each with `_side`, but `leg`; `foot` (from above), `foot_side`, `foot_inner`                               | 31, 7, 3, 5, 5, 14, 5, 26 |
 
 **Every bone is drawn:** `--check` finds each of the 201 bones (the sternum's three parts), the 37 cartilages and the 28 teeth among some figure's parts. A whole skeleton hides some (the hyoid behind the jaw, C2 and C3 behind the face, the palatine bones), and the region figures show them; the foot's sesamoid bones show only from its inner side.
 
 **Keys and names:**
+
 - **A key is the FMA term in snake case,** without its side: `femur`, `hip_bone`, `navicular_bone_of_foot`, `proximal_phalanx_of_index_finger`.
 - **Numbered series take clinical keys:** vertebrae `c1`–`c7`, `t1`–`t12`, `l1`–`l5`; disks by the vertebrae on either side, `disk_c2_c3` … `disk_l5_s1`; `rib_1`–`rib_12`, `costal_cartilage_1`–`costal_cartilage_7`, `metacarpal_1`–`metacarpal_5`, `metatarsal_1`–`metatarsal_5`.
 - **The sternum** is `manubrium`, `body_of_sternum`, `xiphoid_process`.
@@ -269,11 +298,13 @@ The bones keep their ivory in both themes, and the joint its pearl. The labels l
 - **A key is stable across a region's figures and views,** so a story moves from `hand` to `wrist_side` and keeps pointing at `scaphoid`.
 
 **The views added to the pipeline:**
+
 - `top` (front up the image, the patient's right on the viewer's right, as a surgeon standing at the head sees it);
 - `bottom` (front up, the patient's right on the viewer's left);
 - `medial`, a sided figure's inner side, which is the other side's view (the foot's inner arch).
 
 **Pipeline changes, at their cause:**
+
 - **A part's concept** is now looked up by any concept the lists name, with that concept's own FMA id. The sternum's zones tie on "most specific" in the is-a list, so they fell to the slow header scan (94 s), which matched nothing.
 - **Each part is traced** inside its own label's bounding box. Tracing had scanned the whole image once per part, which dominated a 220-part skeleton.
 - **Meshes are cached** across a figure's parts.
@@ -283,6 +314,7 @@ The bones keep their ivory in both themes, and the joint its pearl. The labels l
 - **Redrawn, the 15 earlier figures are byte-identical** to the ones checked in.
 
 **Checked:**
+
 - **Names:** every bone's, cartilage's and joint's FMA id was looked up in FMA 5.1 (EBI's OLS, cached in `~/.vizmode/data/anatomy/fma-labels.json`). Each term matches its label, case aside, but for the 28 teeth: FMA has since reworded them ("right upper first secondary premolar tooth" for BodyParts3D's "right upper first premolar tooth"), same ids. The joints' ids came from OLS: glenohumeral 25927/25929, elbow 35294/35295, wrist 35298/35299, ankle 35196/35197, temporomandibular 54833/54834.
 - **Sides:** 105 pairs (84 bones, 7 costal cartilages, 14 teeth). Every left concept's mesh lies on the body's left (+x). None mirrors its right: at most 0.0% of a left's vertices lie on its right's mirrored vertices. In the figures, a test checks every `right_`/`left_` pair lies on the side its view puts it, and each sided limb figure's outer bone (radius, fibula, little toe's metatarsal) on its outer side, right and left.
 - **Joints meet where the meshes do:** the nearest vertices of the bones either side lie 0.2–0.3 mm apart at the jaw, 0.6–1.0 mm at the shoulder, 0.5–1.1 mm humerus to ulna and 4.5 mm humerus to radius, 1.2 mm radius to scaphoid and 4.8–5.2 mm radius to lunate, 0.8 mm tibia to talus and 3.2 mm fibula to talus. Each joint's `within` was set from these.
@@ -292,6 +324,7 @@ The bones keep their ivory in both themes, and the joint its pearl. The labels l
 **The guide lists figures by subject, not bone by bone:** a subject's views on one line, with their part keys where they are a dozen or fewer, and a count otherwise ("skeleton", "skeleton_back", "skeleton_side": the skeleton: 220 parts, keyed as bones are). The anatomy section says how a bone is keyed, so a key can be written without a list: the FMA term in snake case, the numbered series, `right_`/`left_` in figures of both sides. Listing all 3,000-odd part keys would put the anatomy guide far past its budget. Search (step 2 of #240) is what will make every part findable by name; until then, a wrong key is answered by the lint with the figure's own keys. The anatomy guide's answer is 10.4 K characters of its 25 K budget.
 
 **Vetted, each figure:**
+
 - **How:** each figure was drawn through the real component, as a story draws it. Sided figures went right and left side by side, the rest alone, with five or six labels to their largest parts and a few small ones. The frames were taken in both themes and looked at, and the lint was read. Contact sheets, a region to a sheet, are outside the repo (the scratchpad's `skeleton/sheets/`).
 - **The lint:** the only warnings were from the vetting's own label placement (a label asked onto one side where its leader would cross), none from the figures.
 - **Changed for reading well:**
@@ -304,6 +337,7 @@ The bones keep their ivory in both themes, and the joint its pearl. The labels l
 - **A figure of many parts answers a wrong key with keys like it.** The lint had listed a figure's every part on a wrong key: 220 for the skeleton. It now lists them all where there are 30 or fewer, and otherwise the parts sharing a word with the key asked for, naturally sorted, up to 16 ("rib_13": those like it are left_rib_1, left_rib_2, …).
 
 **Left out, and why:**
+
 - **The coccyx and the six ear ossicles:** not in BodyParts3D 4.0, either tree.
 - **The 8th to 10th ribs' costal cartilage:** not modeled.
 - **The hip bone's ilium, ischium and pubis:** the model has one mesh per hip bone.
@@ -311,6 +345,7 @@ The bones keep their ivory in both themes, and the joint its pearl. The labels l
 - **An orbit figure:** dropped. The skull from the front shows the orbit's bones, and a figure for each side cannot key the other side's bones the orbit shares.
 
 **Names, reread as a patient reads them (2026-12-14, after review):** the review found the phalanges' names misleading. "Base bone of the thumb" reads as the thumb's base, which in lay and clinical speech means its joint at the wrist, on the first metacarpal. Reading every name again for anything that could point at the wrong thing, I renamed these; keys are unchanged.
+
 - **Phalanges, by where they sit,** with the term in parentheses as other parts have it: "Thumb's bone nearest the hand (proximal phalanx)", "Ring finger's middle bone (middle phalanx)", "Ring finger's tip bone (distal phalanx)". Toes are named the same way: "Big toe's bone nearest the foot (proximal phalanx)". These were "Base / Middle / Tip bone of the …".
 - **Metacarpals and metatarsals,** whose names read as the digit itself: "First metacarpal (thumb)" is now "Thumb's hand bone (first metacarpal)", and "First metatarsal (big toe)" is now "Big toe's foot bone (first metatarsal)".
 - **The talus:** "Ankle bone (talus)" is now "Talus (the foot's top bone, in the ankle joint)". To a patient, the ankle bone is the bump either side of the ankle, which is the end of the tibia or fibula.
@@ -318,6 +353,7 @@ The bones keep their ivory in both themes, and the joint its pearl. The labels l
 - **The sternum's body:** "Breastbone (body of the sternum)" is now "Main part of the breastbone (body of the sternum)", as "breastbone" alone names the whole sternum, while this is one of its three parts.
 
 **Left as they were:**
+
 - the carpals and tarsals' own names (scaphoid, trapezium, navicular, the cuneiforms), which are what a clinician says and point at nothing else;
 - the vertebrae, disks, ribs and cartilages, numbered as clinicians number them;
 - the paired skull bones, as "Left upper jaw (maxilla)", where the side names the half.
@@ -325,6 +361,192 @@ The bones keep their ivory in both themes, and the joint its pearl. The labels l
 121 names changed across the specs, figures and index; the drawings are untouched.
 
 **Vetted again after merging main** (a fix that keeps two Callouts sets' labels apart, and #224's Callouts changes): the six frames where one side's labels had overlapped the other's were redrawn with the new names, in both themes, with the vetting script no longer forcing each set to a side.
+
 - **Clean now:** the jaw, the foot from above and the foot from its inner side. The two sets keep apart.
 - **The whole arm from the side:** its sets keep apart. One warning remains, from the vetting layout: a label 0.9 from the bottom, where captions go.
 - **The hand, front and side:** two hands side by side, with six labels each, did not fit a 16-unit frame. The labels ran off the edge and through the other hand, numbered or not, as a legend needs the room the other hand takes. That is the vetting layout's limit, not the figure's: a story about a hand shows one hand. Each side drawn alone reads cleanly, labels and all.
+
+## 2026-12-14: four organ systems, from BodyParts3D's trees (#240, step 4)
+
+The heart and vessels, the lungs and airways, the kidneys and urinary tract, and the digestive tract and liver: 33 figures, 581 parts. `packages/scene/scripts/systems.ts` makes 32 of them, the skeleton's generator made general; `kidney_inside` is the Human Reference Atlas's.
+
+**How a system is found.** A system is the union of part-of regions and is-a classes, with neighbors:
+
+| system                    | part-of regions                                   | is-a classes                                                                                          | neighbors     |
+| ------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------- |
+| heart and vessels         | heart, cardiovascular system, vasculature of body | artery, vein, segment of artery, arterial trunk, venous trunk, vascular tree, wall of cardiac chamber |               |
+| lungs and airways         | respiratory system                                | laryngeal cartilage, epiglottis, diaphragm                                                            |               |
+| kidneys and urinary tract | urinary system                                    |                                                                                                       | adrenal gland |
+| digestive tract and liver | gastrointestinal tract                            |                                                                                                       | spleen        |
+
+- **Structures.** Each mesh's structure is the concept it is its own, the most specific; on a tie the longer term wins ("parenchyma of pancreas" over "pancreas").
+- **Tissue and color** are read from the term, in order: a gallbladder is bile, not bladder, and a mesentery is not gut. The lungs' own circulation is judged by mesh membership, not by name, and takes the other color, so the pulmonary arteries are blue and the pulmonary veins red.
+- **The ventricles' wall** is one mesh that no part-of whole of the heart holds. It comes in by the is-a class "wall of cardiac chamber".
+- **A concept named once for both sides,** with meshes wholly on each side ("lumbar artery", "artery of central sulcus"), is a structure per side. One whose meshes lie on one side only, as the splenic artery, is one structure, unpaired.
+- **A side that names part of one organ is not the body's side.** This covers the left coronary artery, whose branches reach the heart's right, the liver's right portal vein, and the stomach's right gastric artery. It is read as part of the name, never checked against where the meshes lie.
+
+**Census,** `node packages/scene/scripts/systems.ts --census`:
+
+| system                    | concepts its part-of regions name | structures | meshes | tops (no whole of their tissue) | untyped                                       |
+| ------------------------- | --------------------------------: | ---------: | -----: | ------------------------------: | --------------------------------------------- |
+| heart and vessels         |                               379 |        635 |    997 |                             104 | the four chambers' cavities, spaces not drawn |
+| lungs and airways         |                                92 |         86 |    291 |                              24 | subdivision of laryngopharynx                 |
+| kidneys and urinary tract |                                10 |          8 |      8 |                               8 |                                               |
+| digestive tract and liver |                               121 |         78 |    137 |                              24 |                                               |
+
+**What BodyParts3D has, and lacks:**
+
+- **The liver:** it does have one, as hepatovenous segments II to VIII and the caudate lobe, with its hepatic arteries, portal and hepatic veins and bile ducts. The entry of 2026-12-13 had it as only the caudate lobe, which was wrong.
+- **The lungs:** no lung surface and no pleura. They have bronchial trees and vessels for each segment, and the Human Reference Atlas has lobes but no pleura either. So no figure draws the pleura.
+- **Missing from the digestive tract:** no cecum of its own (its one mesh is the ileocecal junction's), no sigmoid colon and no common bile duct. The bile ducts end at the common hepatic duct and the cystic duct.
+- **The larynx:** the thyroid, cricoid, arytenoid, corniculate and cuneiform cartilages, but no epiglottis mesh. The diaphragm is one mesh.
+- **The kidneys** are one mesh each: no cortex, medulla or pelvis. So the kidney cut open comes from the Human Reference Atlas.
+
+**Wholes.** A structure's whole is its nearest part-of ancestor of the same tissue. Failing that, it is the whole its is-a class names, on its side: "tributary of popliteal vein" makes the right popliteal vein the right genicular vein's whole. A whole is never a class with is-a children ("femoral artery"), nor a tree or system every vessel is part of. Veins are mostly is-a only, so the class names carry their drainage.
+
+**Keying.** Each figure draws every structure as its own part once, to measure what shows. A structure is keyed if it shows large enough to point at: an area of `keyed` times what the figure shows, or a reach along the figure of that share's square root, which keeps a long thin vessel. Otherwise it folds into its whole.
+
+- A whole with no mesh of its own is keyed only as all of itself. Where any of its parts is keyed, the rest are too, so the aorta's arch stands beside its descending part and never inside a part named "Aorta".
+- A top too small, with nothing keyed beneath it, is left out of that figure: the whole body has no room for a genicular artery, which the leg's figures key.
+- A figure of both sides keys a pair's twin whenever one side is keyed.
+- **Folds** key a concept as one part, as the liver in the whole digestive system, a lung lobe's bronchi, or a lobe's arteries and its veins apart. Where BodyParts3D parts no whole, a fold keys a pattern over terms: the brain's arteries by the territory each feeds (the internal carotid, and the anterior, middle and posterior cerebral arteries), as a patient's stroke is told. BodyParts3D has no left middle cerebral artery concept, only its branches.
+
+**Names.** A part is named by its whole FMA term, which for a vessel or an airway is what a doctor says too. `LAY` replaces only what a patient would misread or a doctor would not say:
+
+- "Ventricles" for the wall of ventricle;
+- "Aortic arch", "Pulmonary trunk", "Celiac trunk", "Portal vein", "Bladder", "Circle of Willis";
+- "Liver segment IV";
+- "Right apical segmental bronchus", for the source's "bronchial tree";
+- the coronary arteries as a cardiologist names them: "Left main coronary artery", "Left anterior descending artery", "Circumflex artery", "Posterior descending artery", "Diagonal arteries";
+- "Main artery of the thumb" for "arteria princeps pollicis".
+
+A key is the name in snake case, at most 64 characters (the asset contract): "lad_right_ventricular_branches" is given where the name runs longer.
+
+**The skeleton behind.** A whole body's, a limb's, the neck's, the abdomen's and the urinary tract's figures carry the skeleton as one part, "skeleton", with system "context". It is drawn faint (opacity 0.22) beneath every other part (`behind`), and in full when highlighted.
+
+**Fading, fixed at its cause.** A part highlight leaves out was mixed toward the dark background. With true colors on a light page it went darker and muddy. It is now drawn at opacity 0.38 in its own colors, as a layer, so the page shows through in either theme.
+
+**Checks,** `--check`:
+
+- **Names against FMA** (EBI's OLS, cached): every term matches but three.
+  - FMA3807's "right conus artery" is "Conus branch of right coronary artery" in FMA today. The id is the same, and the lay name follows FMA.
+  - FMA50532 and FMA50533, the right and left anterior spinal artery, are not in FMA as OLS has it. They are drawn inside the vertebral arteries' parts.
+- **Sides against the meshes:** every part a name puts on a side lies there. Three concepts were found whose meshes lie where the concept is not. They are left out of the census (`MISPLACED`):
+  - the right anterior segmental pulmonary artery, whose two meshes lie beside the right kidney, 20 cm below the lung;
+  - the right and left ascending lumbar veins, each on the other's side.
+- **Laterality:** each sided figure (the arm's and leg's vessels) is drawn from each side's own meshes, never mirrored. The skeleton test that every right_/left_ pair lies where its view puts it passes over all of them.
+- **What no figure draws:**
+  - 52 of the vessels' 635 structures: small tops such as the suprarenal and pudendal tributaries, the lumbar veins and the liver's segmental hepatic vein tributaries. They are too small for the whole body and in no region drawn;
+  - the mesenteries and the colon's taeniae, left out of the digestive figures on purpose.
+
+**The figures**, each drawn through the component with Callouts, in both themes, at story sizes, and looked at. The sheets are `systems-a/sheets/<system>_{dark,light}.png` in the session's scratch.
+
+| system                    | figures                                                                                                                                                                                                                                                                                                                                 |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| heart and vessels         | heart_back, coronary_arteries, coronary_arteries_back, cardiac_veins, great_vessels, arteries and veins (the whole body over a faint skeleton), neck_arteries (from the right), brain_arteries (from below), arm_arteries, arm_veins, leg_arteries, leg_arteries_back, leg_veins (each right and left), abdominal_arteries, portal_vein |
+| lungs and airways         | bronchial_tree (by lobe), segmental_bronchi, pulmonary_vessels (by lobe, arteries and veins apart), larynx, larynx_back, diaphragm (with what passes through it)                                                                                                                                                                        |
+| kidneys and urinary tract | urinary_tract_side, kidneys_back (under the lowest ribs), kidney_vessels, kidney_inside (the Human Reference Atlas's left kidney cut open: cortex, pyramids, papillae, sinus)                                                                                                                                                           |
+| digestive tract and liver | digestive_system (the liver, pancreas, jejunum and ileum each one part), intestines, liver_segments (front and back, Couinaud's II to VIII and the caudate lobe), liver_vessels, bile_ducts, pancreas (with the duodenum and spleen)                                                                                                    |
+
+- **kidney_inside:** the capsule is dropped from the cut, since its section would cover the inside. The pyramids take the liver's darker red, so they stand out from the cortex.
+- **Weight:** the 33 figures are 564 KB raw and 277 KB gzipped, with 256 KB of specs, so they are checked in.
+- **Search:** every figure is filed by region and system, and checked. A search finds each by plain words: "coronary arteries", "circle of willis", "voice box", "kidneys from behind" and "liver segments" each answer with the figure first.
+
+**Left, and why:**
+
+- **The functional tissue units** (nephron, alveolus, liver lobule) are in the Human Reference Atlas only as 2D illustrations (SVG). They need an importer of their own, written up below (the review round, 2026-12-14).
+- **FMA ids on the Human Reference Atlas's parts**: done in the review round, below.
+- **The pleura:** in neither source.
+
+## 2026-12-14: the review of step 4's figures (#240)
+
+The coordinator's review of the organ systems' sheets found six faults. Each is fixed at its cause. The new sheets are `systems-a/sheets-2/` in the session's scratch.
+
+**A misplaced mesh in pulmonary_vessels.** A blue piece lay below the lungs, labeled "Arteries of the right upper lobe". It was FJ2041 and FJ2044, the right anterior segmental (pulmonary) artery's two meshes, which lie beside the right kidney. The census already left that concept out (`MISPLACED`, by concept). But the right upper lobe's part was a fold of its lobe's arteries by pattern, and the fold reached the meshes through the lobe's other concepts. So the census was the wrong place for the exclusion.
+
+- **`MISPLACED` moved into the pipeline** (`scripts/anatomy.ts`), by mesh, not by concept. Every lookup leaves those meshes out: a concept's meshes, the lists, the headers and the census. A spec can't draw one by any route.
+- **Two more found by the check below:**
+  - FJ2190, one of the right fibular vein's three meshes, lies in the left thigh, 30 cm from the other two;
+  - FJ2186 and FJ2199, named "tributary of deep palmar venous arch" (the hand), lie in the soles of the feet. leg_veins drew them as a part named for the hand. The check can't find a mesh that lies with the rest under a wrong name; it was seen in a trace.
+- **The ascending lumbar veins** (FJ3589, FJ3493), each on the other's side, stay excluded, now by mesh.
+
+**The stray check**, `node scripts/systems.ts --strays` (also run by `--check`). It covers every BodyParts3D spec, this system's and the skeleton's, 100 of the 105 specs, each side of a sided one. It links boxes that come within 75 mm of each other (`STRAY`), and reports every set apart from the largest:
+
+- a part whose meshes fall into more than one set;
+- a figure whose parts fall into more than one set.
+
+75 mm is wider than any true gap in one structure: the carotid's and the internal iliac's pieces are 61 mm apart. Before the fixes, it found:
+
+- in great_vessels and heart_back, the left brachiocephalic vein's FJ3530, 300 to 363 mm away. That mesh is the left superior epigastric vein, a branch reached through the left internal thoracic vein, which BodyParts3D lacks;
+- in veins, the right fibular vein's FJ2190, 295 mm away;
+- with the right anterior segmental artery added back as a probe, its meshes, 211 mm from the rest of the right upper lobe's arteries.
+
+Now it finds none.
+
+- **A part keeps only what lies with its own** (`attached` in `scripts/systems.ts`): a part's structures linked the same way, keeping the set that holds the part's own concept. The superior epigastric vein drawn as a piece of the brachiocephalic, 30 cm down the chest wall, is gone that way. It is not misplaced, only unattached.
+
+**The limb figures' labels.** Each was drawn alone, each side, in both themes, with the labels the review named. Alone, nothing collides or clips:
+
+- "Pectoral branch of thoraco-acromial artery" and "Axillary artery" stand apart;
+- "Descending genicular artery" is printed once;
+- "Anterior interosseous artery" is whole.
+
+The faults were the vetting layout's, two sides side by side at half width each, not the figures'.
+
+**The context skeleton** was bone's cream at 0.22 opacity, which over the dark page reads olive. It is now the palette's `gray-light`, a neutral, judged in both themes on the organ figures: gray over near-black, pale gray over white.
+
+**urinary_tract_side:**
+
+- **It drew both sides from the right,** so the far side's adrenal gland was labeled beside the near kidney. A figure of both sides seen from one side now draws only that side's paired structures and the middle's. Its title says "A man's right kidney and urinary tract, from the right".
+- **The long line from the bladder** is the urethra (FJ3148, FMA19667). BodyParts3D's body is a man's, and the urethra runs on through the penis, which no figure draws. It belongs, so it stays, named "Urethra, through the penis" so it reads as what it is.
+
+**A label's dot on its own part** (`src/callouts.ts`, `startOn`). A leader leaves its part where the line from the part's middle toward the label meets the part's outline, then moves 15% of the way in toward the middle of the shape it met. For a branching shape, a tree of vessels, the middle of its box lies off it, and 15% in can leave the shape, landing on whatever is drawn across it. The dot now stays on its own shape: where 15% in leaves it, the dot sits in the middle of the line's first stretch inside the shape. A test draws a thin fork with a bar across it; without the fix the dot lands on the bar. In pulmonary_vessels, each dot now sits on its own lobe's vessels. (The pulmonary arteries are blue there and the veins red, by the oxygen they carry.)
+
+**FMA ids on the Human Reference Atlas's parts.** The atlas's crosswalks map each model node to UBERON. Each was downloaded to `~/.vizmode/data/anatomy/hra-crosswalk-<organ>/`, with the UBERON terms from OLS in `uberon-xrefs/`. Each part takes its UBERON term's FMA cross-reference, checked against FMA's label in `--check`. Where UBERON gives none, or the part is more or less than its node, it takes FMA's concept for what the part's name says. The table, with the reasons, is `ATLAS_TERMS` in `scripts/systems.ts`:
+
+- the lungs' lobes: UBERON's cross-references, FMA7333, 7383, 7337, 7370, 7371; the tracheobronchial tree, FMA7393;
+- airways:
+  - VH_M_bronchus (UBERON "bronchus") draws the windpipe and the main bronchi, so FMA7394 Trachea and FMA7405 Main bronchus;
+  - the lobar bronchi have no cross-reference, so FMA7406 Lobar bronchus;
+  - the segmental bronchi, FMA7407;
+- kidney_inside:
+  - capsule, FMA66610 "Fibrous capsule of kidney";
+  - cortex, FMA74285 and FMA17633 (renal column);
+  - pyramids, FMA258874 "Renal pyramid of left kidney" (the figure is the left kidney);
+  - papillae, FMA15622;
+  - the hilum node, which fills the sinus, FMA15610 and FMA284412, and is now named "Renal hilum and sinus, where vessels and the ureter enter";
+- liver:
+  - the right lobe, FMA13362 "Right lobe of liver (classical)" and FMA14500, the medial segment it holds;
+  - the left lobe, left of the falciform ligament, FMA14501 "Lateral segment of left lobe of liver";
+  - quadrate, FMA13364; caudate, FMA13365; falciform ligament, FMA15823; round ligament, FMA14079 "Ligamentum teres of liver".
+
+**Checks:**
+
+- `--check`: names, sides, strays and the atlas's terms are clean. The exception, as before, is FMA50532 and FMA50533, the anterior spinal arteries, which are not in OLS's FMA.
+- Coverage: 54 of the vessels' 635 structures are in no figure, up from 52. The two added are the plantar venous arch's tributaries, right and left. They now fall just below leg_veins' keying threshold, where the dorsal venous arch, which the misnamed "palmar" foot meshes had hidden, is keyed again.
+- leg_veins gains the fibular vein, keyed now that its mesh in the other thigh is gone.
+
+### The tissue units: what their importer needs (to start cold)
+
+The Human Reference Atlas draws its functional tissue units as 2D illustrations, not 3D models. So they need an importer of their own, beside `scripts/anatomy.ts`'s mesh path. Everything below was looked at on this computer.
+
+- **The data** (downloaded, CC BY 4.0), in `~/.vizmode/data/anatomy/hra-ftu/`:
+  - `2d-ftu-kidney-nephron.svg` (1.9 MB, 9,016 paths, 901 groups);
+  - `2d-ftu-kidney-renal-corpuscle.svg` (4.5 MB, one embedded `<image>`, which must be dropped or the corpuscle redrawn);
+  - `2d-ftu-liver-liver-lobule.svg` (1.7 MB, two insets);
+  - `2d-ftu-lung-pulmonary-alveolus.svg` (0.5 MB);
+  - `2d-ftu-small-intestine-villus.svg` (2.0 MB);
+  - `ftu-illustrations.json`, the catalog of 27 units. Each unit's `mapping` lists its nodes, each with `svg_group_id`, `svg_id`, `representation_of` (a Cell Ontology or UBERON IRI) and `label`. The other 22 units' SVGs are at the catalog's `illustration_files` URLs.
+- **The structure:** each SVG has a `Crosswalk` group, then one top-level `<g id>` per structure or cell type: `Distal_Convoluted_Tubule`, `Thick_Ascending_Limb_Of_Loop_Of_Henle` or `Renal_Corpuscle` in the nephron, `Hepatocyte` or `Kupffer_Cell` in the lobule, `Type_I_Pneumocyte` in the alveolus. Numbered repeats are `Renal_Corpuscle_1` and so on. Illustrator escapes appear in ids (`_x5F_` is `_`). The alveolus also has unnamed `g101`-style groups, which are art, not parts.
+- **The method:** the same as the 3D path after projection. Make a label image, trace it into loops (`contours`, `simplify`, `smooth`, `encode` in `scripts/anatomy.ts`), and write the figure with `writeFigure`.
+  - Rasterize each named group alone, in a flat label color, its fills and strokes forced to that color and every other group hidden, at about 1000 px on the long side.
+  - Composite the groups in document order, so a later group covers an earlier one, as the illustration does.
+  - The rasterizer: neither resvg nor rsvg-convert is installed. ImageMagick (`magick`) and Inkscape are. Inkscape's `--export-id=<id> --export-id-only` renders one group, which suits this. Or install resvg (`brew install resvg`), which is faster and deterministic. Keep the downloads untrusted: write the recolored SVG to scratch, and run the rasterizer on it from another directory.
+  - The illustrations' own shading is not wanted. The house style shades from the label image, as for meshes, with `light` from the region's distance to its edge, there being no depth.
+- **Names and terms:** each part's key comes from its `svg_group_id` (lowercased, `_x5F_` unescaped); its name is the catalog's `label`, put in plain words (FMA's or a textbook's, as LAY does). Its terms:
+  - for a structure, UBERON's FMA cross-reference, found as done for the 3D organs above (OLS's UBERON record, then the FMA label checked by `checkTerms`);
+  - for a cell type, a Cell Ontology id, which has no FMA equivalent for most cells. The asset contract's `terms` would need a `cl` field, a change to `src/catalog.ts` and its test.
+- **Fold to what a story points at:** the nephron's ~150 mapped nodes are too many to label. Fold them by segment (corpuscle, proximal tubule, loop of Henle's limbs, distal tubule, collecting duct), as the vessel figures fold by territory. Fold the lobule by cell type: hepatocytes, sinusoids, Kupffer and stellate cells, and the portal triad's vessels and duct.
+- **Scale and view:** an illustration has no millimeters. The figure's `views` is `["illustration"]` and its `regions` are the organ's. Add a `scale` note to the asset if the contract gains one.
+- **Vetting:** as for every figure, through the real component with Callouts, both themes, at story sizes, from the local CLI.
+

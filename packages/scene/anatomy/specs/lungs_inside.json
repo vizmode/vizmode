@@ -27,37 +27,43 @@
       "key": "right_upper_lobe",
       "name": "Right upper lobe",
       "system": "lung",
-      "nodes": ["VH_M_lungs_R_upper_lobe"]
+      "nodes": ["VH_M_lungs_R_upper_lobe"],
+      "fma": ["FMA7333"]
     },
     {
       "key": "right_middle_lobe",
       "name": "Right middle lobe",
       "system": "lung",
-      "nodes": ["VH_M_lungs_R_middle_lobe"]
+      "nodes": ["VH_M_lungs_R_middle_lobe"],
+      "fma": ["FMA7383"]
     },
     {
       "key": "right_lower_lobe",
       "name": "Right lower lobe",
       "system": "lung",
-      "nodes": ["VH_M_lungs_R_lower_lobe"]
+      "nodes": ["VH_M_lungs_R_lower_lobe"],
+      "fma": ["FMA7337"]
     },
     {
       "key": "left_upper_lobe",
       "name": "Left upper lobe",
       "system": "lung",
-      "nodes": ["VH_M_lungs_L_upper_lobe"]
+      "nodes": ["VH_M_lungs_L_upper_lobe"],
+      "fma": ["FMA7370"]
     },
     {
       "key": "left_lower_lobe",
       "name": "Left lower lobe",
       "system": "lung",
-      "nodes": ["VH_M_lungs_L_lower_lobe"]
+      "nodes": ["VH_M_lungs_L_lower_lobe"],
+      "fma": ["FMA7371"]
     },
     {
       "key": "airways",
       "name": "Windpipe and bronchi",
       "system": "airway",
-      "nodes": ["VH_M_tracheobronchial_tree"]
+      "nodes": ["VH_M_tracheobronchial_tree"],
+      "fma": ["FMA7393"]
     }
   ],
   "cut": {

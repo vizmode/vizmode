@@ -180,7 +180,7 @@ function idOf(lists: Lists, term: string): string {
 }
 
 /** A mesh's box, from its header: BodyParts3D writes each file's bounds. */
-function bounds(data: string, el: string): [number[], number[]] {
+export function bounds(data: string, el: string): [number[], number[]] {
   const file = path.join(data, "bp3d-isa", "isa_BP3D_4.0_obj_99", `${el}.obj`);
   const fd = fs.openSync(file, "r");
   const head = Buffer.alloc(1024);
@@ -1168,6 +1168,18 @@ export async function checkNames(
   for (const [term, fma] of Object.entries(FMA_GIVEN)) {
     terms.set(fma, term);
   }
+  return checkTerms(data, terms);
+}
+
+/**
+ * Concepts checked against FMA, by id with the term given for each:
+ * the term is FMA's label for the id, letter case aside. Returns the
+ * ones that differ, in words.
+ */
+export async function checkTerms(
+  data: string,
+  terms: ReadonlyMap<string, string>,
+): Promise<string[]> {
   const labels = await fmaLabels(data, [...terms.keys()]);
   const out: string[] = [];
   for (const [fma, term] of terms) {
@@ -1202,7 +1214,7 @@ function relabeled(label: string, term: string): boolean {
 }
 
 /** A mesh's vertices, from its OBJ file. */
-function vertices(data: string, el: string): number[][] {
+export function vertices(data: string, el: string): number[][] {
   return fs
     .readFileSync(
       path.join(data, "bp3d-isa", "isa_BP3D_4.0_obj_99", `${el}.obj`),

@@ -1,0 +1,61 @@
+{
+  "title": "The heart's own veins, from behind",
+  "view": "back",
+  "regions": ["thorax"],
+  "systems": ["cardiovascular"],
+  "clip": {
+    "elements": ["FJ2428", "FJ2438", "FJ2439"],
+    "margin": 12
+  },
+  "parts": [
+    {
+      "key": "coronary_sinus",
+      "name": "Coronary sinus",
+      "system": "vein",
+      "elements": ["FJ2655"],
+      "fma": ["FMA4706"]
+    },
+    {
+      "key": "great_cardiac_vein",
+      "name": "Great cardiac vein",
+      "system": "vein",
+      "elements": ["FJ2656"],
+      "fma": ["FMA4707"]
+    },
+    {
+      "key": "left_atrium",
+      "name": "Left atrium",
+      "system": "muscle",
+      "elements": ["FJ2438"],
+      "fma": ["FMA9531"]
+    },
+    {
+      "key": "right_atrium",
+      "name": "Right atrium",
+      "system": "muscle",
+      "elements": ["FJ2439"],
+      "fma": ["FMA9457"]
+    },
+    {
+      "key": "small_cardiac_vein",
+      "name": "Small cardiac vein",
+      "system": "vein",
+      "elements": ["FJ2724", "FJ2731"],
+      "fma": ["FMA4714"]
+    },
+    {
+      "key": "ventricles",
+      "name": "Ventricles",
+      "system": "muscle",
+      "elements": ["FJ2428"],
+      "fma": ["FMA13884"]
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
+    }
+  ]
+}
