@@ -158,6 +158,18 @@ const SITE = WORKERS.find((w) => w.astro === true)!;
 /** The site's own `cf`, which deploys it (packages/site's devDependency). */
 const CF = path.join(SITE.dir, "node_modules", ".bin", "cf");
 
+/**
+ * The `cf` profile VizMode's deploys sign in with: a login kept apart
+ * from any other Cloudflare account on this computer, named in every
+ * call, since the deploy runs `cf` in a folder outside the checkout,
+ * where a profile bound to the checkout (`cf auth activate`) does not
+ * reach. CLOUDFLARE_AUTH_PROFILE names another.
+ */
+const CF_PROFILE = process.env["CLOUDFLARE_AUTH_PROFILE"] ?? "vizmode";
+
+/** How to sign that profile in, for a blocker to say. */
+const CF_SIGN_IN = `\`pnpm --filter @vizmode/site exec cf auth create ${CF_PROFILE}\``;
+
 /** Runs wrangler in a Worker's directory, its output captured. */
 function wrangler(
   w: Worker,
@@ -357,7 +369,9 @@ function lookAtAccount(configs: Record<string, Pair>): Account | undefined {
         ? accounts[0]!
         : null;
   // `cf` keeps its own login, which may be another account's, or none.
-  const signedIn = cf(["accounts", "list"]);
+  const signedIn = cf(["accounts", "list"], {
+    CLOUDFLARE_AUTH_PROFILE: CF_PROFILE,
+  });
   let cfAccounts: string[] | null = null;
   try {
     cfAccounts = signedIn.ok
@@ -612,11 +626,11 @@ async function planOf(
         );
       } else if (account.cf === null) {
         blockers.push(
-          `cf, which deploys the site, is not signed in (it keeps a login of its own, apart from wrangler's): run \`pnpm --filter @vizmode/site exec cf auth login\``,
+          `cf's profile "${CF_PROFILE}", which deploys the site, is not signed in (cf keeps logins of its own, apart from wrangler's): run ${CF_SIGN_IN}`,
         );
       } else if (!account.cf.includes(account.id)) {
         blockers.push(
-          "cf's login does not reach the account wrangler deploys to: sign cf in to that account (`pnpm --filter @vizmode/site exec cf auth login --force`)",
+          `cf's profile "${CF_PROFILE}" does not reach the account wrangler deploys to: sign it in to that account, with ${CF_SIGN_IN}`,
         );
       }
     }
@@ -913,6 +927,7 @@ for (const w of WORKERS) {
       ["deploy", "--prebuilt", "--mode", ENV, "--no-provision"],
       {
         CLOUDFLARE_ACCOUNT_ID: account.id!,
+        CLOUDFLARE_AUTH_PROFILE: CF_PROFILE,
       },
     );
   } else {

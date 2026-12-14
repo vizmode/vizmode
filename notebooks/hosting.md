@@ -2372,6 +2372,12 @@ The site moved from `@astrojs/cloudflare` 14.4.11 to 15.0.0, which runs `@cloudf
 
 **Not verified.**
 - A real `cf deploy`. The first one should be watched. It may ask about remote changes, since the Worker was last deployed by wrangler.
-- `cf auth login` on the owner's machine.
+- `cf`'s sign-in on the owner's machine.
 - That `cf` drops a var set by hand in the dashboard, as wrangler without `--keep-vars` did. I read that in its code; no deploy has shown it.
 - The e2e suites, which run on GitHub.
+
+## 2026-12-14: cf's login, a profile of its own
+
+`cf auth login` signs in `cf`'s default profile, which every folder on the computer uses; the owner has several Cloudflare accounts. The deploy now names a profile, `vizmode` (or `CLOUDFLARE_AUTH_PROFILE`'s), in every `cf` call that signs in: the account check and the real deploy. A profile bound to the checkout with `cf auth activate` would not do alone, since the deploy runs `cf` in a build folder outside the checkout. The account is still the one wrangler deploys to (`CLOUDFLARE_ACCOUNT_ID`), and a Build Output recorded for another fails before any request. `cf auth create vizmode` creates the profile or signs it in again (cf 1.1.0's own help). The dry run (`cf deploy --prebuilt --dry-run`) needs no login and names no profile, so CI's dry run is unchanged.
+
+Held until now because `cf` is in beta and needs a login of its own; the owner chose to sign it in, so the move lands.
