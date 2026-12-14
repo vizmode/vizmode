@@ -56,10 +56,19 @@ export interface PartSpec {
   readonly concepts?: readonly string[];
   /**
    * BodyParts3D meshes by their file ids ("FJ3211"), for a mesh its
-   * lists name only by its class ("intervertebral disk"): its FMA
-   * concept is then given (`fma`).
+   * lists name only by its class ("intervertebral disk"), or a part
+   * made of chosen meshes: its FMA concepts are then given (`fma`). By
+   * side, `{"right": […], "left": […]}`, in a figure drawn for each.
    */
-  readonly elements?: readonly string[];
+  readonly elements?:
+    | readonly string[]
+    | { readonly right: readonly string[]; readonly left: readonly string[] };
+  /**
+   * Drawn only where no other part is, behind them all: the skeleton,
+   * faint, behind an organ system, to place its organs by, never in
+   * front of them as the ribs would be.
+   */
+  readonly behind?: boolean;
   /**
    * For a figure drawn from a glTF model (FigureSpec's `glb`), the
    * model's nodes this part is, each with every mesh beneath it.
@@ -158,6 +167,10 @@ export interface FigureSpec {
   readonly clip?: {
     readonly parts?: readonly string[];
     readonly concepts?: readonly string[];
+    /** Meshes that frame it, by file id; by side in a figure drawn for each. */
+    readonly elements?:
+      | readonly string[]
+      | { readonly right: readonly string[]; readonly left: readonly string[] };
     readonly margin: number;
     readonly window?: readonly [number, number, number, number];
   };
@@ -295,6 +308,29 @@ export interface Mesh {
  */
 let concepts: Map<string, { fma: string; els: string[] }> | null = null;
 
+/**
+ * BodyParts3D's meshes that lie where their concept is not, by file id:
+ * drawn, each would be named for a place it isn't. No figure draws them.
+ * Found by systems.ts's `strays`, each checked by where its box lies.
+ */
+export const MISPLACED: Readonly<Record<string, string>> = {
+  // The right anterior segmental (pulmonary) artery's two meshes lie
+  // beside the right kidney, 20 cm below the lung.
+  FJ2041: "right anterior segmental artery",
+  FJ2044: "right anterior segmental artery",
+  // One of the right fibular vein's three meshes lies in the left thigh,
+  // 30 cm from the others, which run down the right calf.
+  FJ2190: "right fibular vein",
+  // Named for the hand's deep palmar venous arch, these two lie in the
+  // soles of the feet, one in each.
+  FJ2186: "tributary of deep palmar venous arch",
+  FJ2199: "tributary of deep palmar venous arch",
+  // The right ascending lumbar vein's mesh lies on the body's left and
+  // the left's on its right.
+  FJ3589: "right ascending lumbar vein",
+  FJ3493: "left ascending lumbar vein",
+};
+
 function listed(data: string): Map<string, { fma: string; els: string[] }> {
   if (concepts !== null) {
     return concepts;
@@ -311,6 +347,9 @@ function listed(data: string): Map<string, { fma: string; els: string[] }> {
       .split("\n")
       .slice(1)) {
       const [fma, name, el] = line.split("\t") as [string, string, string];
+      if (el in MISPLACED) {
+        continue;
+      }
       const c = concepts.get(name) ?? { fma, els: [] };
       if (!c.els.includes(el)) {
         c.els.push(el);
@@ -832,14 +871,26 @@ export function sideOf(spec: FigureSpec, side: "right" | "left"): FigureSpec {
         : spec.view === "medial"
           ? other
           : spec.view,
-    ...(spec.clip?.concepts === undefined
+    ...(spec.clip === undefined
       ? {}
       : {
           clip: {
             ...spec.clip,
-            concepts: spec.clip.concepts.map((c) =>
-              c.replaceAll("{side}", side),
-            ),
+            ...(spec.clip.concepts === undefined
+              ? {}
+              : {
+                  concepts: spec.clip.concepts.map((c) =>
+                    c.replaceAll("{side}", side),
+                  ),
+                }),
+            ...(spec.clip.elements === undefined ||
+            Array.isArray(spec.clip.elements)
+              ? {}
+              : {
+                  elements: (
+                    spec.clip.elements as { right: string[]; left: string[] }
+                  )[side],
+                }),
           },
         }),
     parts: spec.parts.map((p) => ({
@@ -847,6 +898,11 @@ export function sideOf(spec: FigureSpec, side: "right" | "left"): FigureSpec {
       ...(p.fma === undefined || Array.isArray(p.fma)
         ? {}
         : { fma: (p.fma as { right: string[]; left: string[] })[side] }),
+      ...(p.elements === undefined || Array.isArray(p.elements)
+        ? {}
+        : {
+            elements: (p.elements as { right: string[]; left: string[] })[side],
+          }),
       ...(p.concepts === undefined
         ? {}
         : { concepts: p.concepts.map((c) => c.replaceAll("{side}", side)) }),
@@ -1016,7 +1072,14 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
   // sternum"); or else, by the English name in its header, among
   // either archive's (the optic nerve and the choroid are part-of
   // meshes).
-  const find = (c: string, what: string): { file: string; fma: string }[] => {
+  const find = (c: string, what: string): { file: string; fma: string }[] =>
+    anywhere(c, what).filter(
+      (m) => !(path.basename(m.file, ".obj") in MISPLACED),
+    );
+  const anywhere = (
+    c: string,
+    what: string,
+  ): { file: string; fma: string }[] => {
     const els = byConcept.get(c);
     if (els !== undefined) {
       return els.map((f) => ({
@@ -1063,18 +1126,21 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
   const parts = spec.parts.map((p, i) => {
     if (model !== null) {
       const meshes = held[i]!.filter((m) => claim.get(m) === i);
+      // The atlas names its nodes by UBERON: their FMA concepts are
+      // given, each UBERON term's FMA cross-reference checked against
+      // FMA's label (systems.ts --check).
       return {
         spec: p,
         meshes:
           p.half === undefined
             ? meshes
             : meshes.map((m) => halfOf(m, p.half!, spec.midline ?? 0)),
-        fma: (p.fma ?? []) as string[],
+        fma: [...((p.fma ?? []) as string[])],
       };
     }
     const found = [
       ...(p.concepts ?? []).flatMap((c) => find(c, p.key)),
-      ...(p.elements ?? []).map((el) => {
+      ...((p.elements ?? []) as readonly string[]).map((el) => {
         const file = path.join(dir, `${el}.obj`);
         if (!fs.existsSync(file)) {
           throw new Error(`${name}: ${p.key}: no mesh is ${el}`);
@@ -1088,13 +1154,18 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
       .map((m) =>
         p.half === undefined ? m : halfOf(m, p.half, spec.midline ?? 0),
       );
-    if (p.fma !== undefined && !Array.isArray(p.fma)) {
+    if (
+      (p.fma !== undefined && !Array.isArray(p.fma)) ||
+      (p.elements !== undefined && !Array.isArray(p.elements))
+    ) {
       throw new Error(
-        `${name}: ${p.key} gives an FMA concept by side, and needs "sides"`,
+        `${name}: ${p.key} gives its concepts or meshes by side, and needs "sides"`,
       );
     }
+    // The concepts the spec gives first: a part's own concept, then
+    // those of the meshes that make it.
     const fma = [
-      ...new Set([...found.map((f) => f.fma), ...((p.fma ?? []) as string[])]),
+      ...new Set([...((p.fma ?? []) as string[]), ...found.map((f) => f.fma)]),
     ].filter((f) => f !== "");
     return { spec: p, meshes, fma };
   });
@@ -1230,7 +1301,9 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
   };
   const boxOf =
     spec.clip?.parts ??
-    (spec.clip?.concepts === undefined ? spec.parts.map((p) => p.key) : []);
+    (spec.clip?.concepts === undefined && spec.clip?.elements === undefined
+      ? spec.parts.map((p) => p.key)
+      : []);
   for (const part of parts) {
     if (!boxOf.includes(part.spec.key)) {
       continue;
@@ -1257,12 +1330,18 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
       }
     }
   }
-  for (const c of spec.clip?.concepts ?? []) {
-    for (const f of find(c, "clip")) {
-      const m = readObj(f.file);
-      for (let i = 0; i < m.pos.length; i += 3) {
-        widen(m.pos[i]!, m.pos[i + 1]!, m.pos[i + 2]!);
-      }
+  const framing = [
+    ...(spec.clip?.concepts ?? []).flatMap((c) =>
+      find(c, "clip").map((f) => f.file),
+    ),
+    ...((spec.clip?.elements ?? []) as readonly string[]).map((el) =>
+      path.join(dir, `${el}.obj`),
+    ),
+  ];
+  for (const file of framing) {
+    const m = readObj(file);
+    for (let i = 0; i < m.pos.length; i += 3) {
+      widen(m.pos[i]!, m.pos[i + 1]!, m.pos[i + 2]!);
     }
   }
   if (minX === Infinity) {
@@ -1330,7 +1409,14 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
   const depth = new Float64Array(W * H).fill(-Infinity);
   const label = new Int16Array(W * H).fill(-1);
   const face = new Uint8Array(W * H);
+  // Parts drawn behind the rest are depth-tested among themselves, then
+  // laid where nothing else is.
+  const backDepth = new Float64Array(W * H).fill(-Infinity);
+  const backLabel = new Int16Array(W * H).fill(-1);
   parts.forEach((part, id) => {
+    const back = part.spec.behind === true;
+    const depth_ = back ? backDepth : depth;
+    const label_ = back ? backLabel : label;
     const cut = cutKeys.has(part.spec.key);
     const dropped = dropKeys.has(part.spec.key);
     // Inside is asked of each mesh alone: a part made of several
@@ -1383,10 +1469,12 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
               }
               continue;
             }
-            if (dz > depth[k]!) {
-              depth[k] = dz;
-              label[k] = id;
-              face[k] = 0;
+            if (dz > depth_[k]!) {
+              depth_[k] = dz;
+              label_[k] = id;
+              if (!back) {
+                face[k] = 0;
+              }
             }
           }
         }
@@ -1396,6 +1484,11 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
           inside[k] = inside[k]! | parity[k]!;
         }
       }
+    }
+    if (inside !== null && back) {
+      throw new Error(
+        `${name}: ${part.spec.key} is drawn behind, and can't be cut`,
+      );
     }
     if (inside !== null) {
       for (let k = 0; k < W * H; k++) {
@@ -1407,6 +1500,13 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
       }
     }
   });
+
+  for (let k = 0; k < W * H; k++) {
+    if (label[k] === -1 && backLabel[k] !== -1) {
+      label[k] = backLabel[k]!;
+      depth[k] = backDepth[k]!;
+    }
+  }
 
   // A joint: where a part it names faces another across the gap the
   // cartilage fills, each pixel of the one whose surface there lies

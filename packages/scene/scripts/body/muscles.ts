@@ -1,5 +1,5 @@
 /**
- * The muscles (scripts/systems.ts).
+ * The muscles (scripts/body.ts).
  *
  * BodyParts3D's muscles are its is-a tree's "muscle organ", with the
  * zones and heads it files apart ("zone of muscle organ", "head of

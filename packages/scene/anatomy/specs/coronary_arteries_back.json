@@ -1,0 +1,113 @@
+{
+  "title": "The heart's own arteries, from behind",
+  "view": "back",
+  "regions": ["thorax"],
+  "systems": ["cardiovascular"],
+  "clip": {
+    "elements": ["FJ2428", "FJ2438", "FJ2439"],
+    "margin": 12
+  },
+  "parts": [
+    {
+      "key": "ascending_aorta",
+      "name": "Ascending aorta",
+      "system": "oxygenated",
+      "elements": ["FJ3413"],
+      "fma": ["FMA3736"]
+    },
+    {
+      "key": "circumflex_artery",
+      "name": "Circumflex artery",
+      "system": "coronary",
+      "elements": ["FJ2649", "FJ2650", "FJ2651", "FJ2652", "FJ2653", "FJ2654"],
+      "fma": ["FMA3895"]
+    },
+    {
+      "key": "diagonal_arteries",
+      "name": "Diagonal arteries",
+      "system": "coronary",
+      "elements": [
+        "FJ2633",
+        "FJ2634",
+        "FJ2635",
+        "FJ2636",
+        "FJ2637",
+        "FJ2638",
+        "FJ2639",
+        "FJ2640",
+        "FJ2642",
+        "FJ2648"
+      ],
+      "fma": ["FMA3860"]
+    },
+    {
+      "key": "left_atrium",
+      "name": "Left atrium",
+      "system": "muscle",
+      "elements": ["FJ2438"],
+      "fma": ["FMA9531"]
+    },
+    {
+      "key": "posterior_descending_artery",
+      "name": "Posterior descending artery",
+      "system": "coronary",
+      "elements": [
+        "FJ2692",
+        "FJ2693",
+        "FJ2694",
+        "FJ2695",
+        "FJ2696",
+        "FJ2697",
+        "FJ2698",
+        "FJ2699",
+        "FJ2700"
+      ],
+      "fma": ["FMA3840"]
+    },
+    {
+      "key": "posterior_ventricular_branch_of_the_right_coronary_artery",
+      "name": "Posterior ventricular branch of the right coronary artery",
+      "system": "coronary",
+      "elements": [
+        "FJ2714",
+        "FJ2715",
+        "FJ2716",
+        "FJ2717",
+        "FJ2718",
+        "FJ2719",
+        "FJ2720",
+        "FJ2721",
+        "FJ2722"
+      ],
+      "fma": ["FMA3837"]
+    },
+    {
+      "key": "right_atrium",
+      "name": "Right atrium",
+      "system": "muscle",
+      "elements": ["FJ2439"],
+      "fma": ["FMA9457"]
+    },
+    {
+      "key": "right_coronary_artery",
+      "name": "Right coronary artery",
+      "system": "coronary",
+      "elements": ["FJ2723"],
+      "fma": ["FMA3802"]
+    },
+    {
+      "key": "ventricles",
+      "name": "Ventricles",
+      "system": "muscle",
+      "elements": ["FJ2428"],
+      "fma": ["FMA13884"]
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
+    }
+  ]
+}

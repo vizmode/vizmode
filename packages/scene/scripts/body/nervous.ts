@@ -1,5 +1,5 @@
 /**
- * The brain, the spinal cord and the nerves (scripts/systems.ts).
+ * The brain, the spinal cord and the nerves (scripts/body.ts).
  *
  * BodyParts3D models the brain as two halves that meet at its midline,
  * each gyrus, nucleus and ventricle its own mesh, and the midline's

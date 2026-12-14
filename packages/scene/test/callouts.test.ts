@@ -1247,6 +1247,40 @@ void suite("Callouts clear what shows, and meet what is meant", () => {
     }
     assert.ok(nearest < 0.08, `${nearest} from the band`);
   });
+
+  /**
+   * A fork, its two thin tines one shape whose box's middle lies between
+   * them, and a bar drawn across it there, as one lobe's vessels cross
+   * another's in a figure of the lungs.
+   */
+  const Fork = component({
+    props: z.object({}),
+    render: () => [
+      {
+        kind: "path",
+        key: "fork",
+        d: "M -1 1 L -0.95 1 L -0.95 -0.95 L 0.95 -0.95 L 0.95 1 L 1 1 L 1 -1 L -1 -1 Z",
+        fill: "#66c",
+        stroke: null,
+      },
+      rect(1.8, 0.3, { key: "bar", fill: "#c66", stroke: null }),
+    ],
+  });
+
+  void test("a leader's dot sits on its own part, not on another drawn across the way in to its middle", () => {
+    const f = evaluateScene(
+      scene([
+        { id: "f", use: "Fork" },
+        callouts([{ to: "f.fork", text: "fork", side: "right" }]),
+      ]),
+      new Map<string, Component>([...LIBRARY, ["Fork", Fork]]),
+      shaper,
+    );
+    assert.deepEqual(errors(f), []);
+    const [x, y] = leader(f, "fork")[0]!;
+    // On the right tine, 0.05 wide, not 0.15 in from its edge on the bar.
+    assert.ok(x >= 0.95 && x <= 1 && y > -1 && y < 1, `${x}, ${y}`);
+  });
 });
 
 /** The points a mark's path passes through, in scene space. */

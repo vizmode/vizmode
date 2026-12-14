@@ -1,5 +1,5 @@
 /**
- * The eye (scripts/systems.ts).
+ * The eye (scripts/body.ts).
  *
  * BodyParts3D's two eyes, with their muscles, eyelids' plates, tear
  * glands and ducts and the orbit's nerves, are each other's mirror,

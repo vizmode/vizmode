@@ -1,369 +1,209 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import path from "node:path";
 import { suite, test } from "node:test";
-import { tempDirSync } from "../../host-local/test/temp.ts";
-import { halfOf, transformOf } from "../scripts/anatomy.ts";
 import type { Lists } from "../scripts/skeleton.ts";
-import { nodeTerm, structuresUnder } from "../scripts/systems/common.ts";
-import { wholeOf } from "../scripts/systems/muscles.ts";
-import { cordLevel } from "../scripts/systems/nervous.ts";
-import type { Figure, FigureDrawing } from "../src/atlas.ts";
-import { decodeLoop } from "../src/atlas.ts";
+import { MISPLACED } from "../scripts/anatomy.ts";
+import {
+  ATLAS_TERMS,
+  FIGURES as DEFS,
+  colorOf,
+  naming,
+  sided,
+  tissueOf,
+  together,
+  wholeOf,
+} from "../scripts/systems.ts";
+import type { Figure } from "../src/atlas.ts";
 
 const DIR = new URL("../anatomy/figures/", import.meta.url);
 
-/** A figure's asset. */
-function asset(name: string): Figure {
+function read(name: string): Figure {
   return JSON.parse(
     fs.readFileSync(new URL(`${name}.json`, DIR), "utf8"),
   ) as Figure;
 }
 
-/** A figure's drawing. */
-function read(name: string): FigureDrawing {
-  return asset(name).body;
+/** Lists of a few concepts, by name: is-a children and part-of wholes. */
+function listsOf(
+  isa: Record<string, string[]>,
+  partof: Record<string, string[]>,
+): Lists {
+  const names = new Set([
+    ...Object.keys(isa),
+    ...Object.values(isa).flat(),
+    ...Object.keys(partof),
+    ...Object.values(partof).flat(),
+  ]);
+  const id = new Map([...names].map((n, i) => [n, `FMA${i + 1}`]));
+  const of = (n: string) => id.get(n)!;
+  return {
+    name: new Map([...id].map(([n, i]) => [i, n])),
+    id,
+    kids: new Map(Object.entries(isa).map(([p, cs]) => [of(p), cs.map(of)])),
+    wholes: new Map(
+      Object.entries(partof).map(([c, ws]) => [of(c), ws.map(of)]),
+    ),
+    isa: new Map(),
+    partof: new Map(),
+  };
 }
 
-/** The figures scripts/systems.ts makes. */
-const FIGURES = {
-  nervous: [
-    "brain_lobes",
-    "brain_top",
-    "brain_base",
-    "brain_inside",
-    "brain_deep",
-    "brain_deep_top",
-    "ventricles",
-    "ventricles_top",
-    "ventricles_front",
-    "visual_pathway",
-    "spinal_cord",
-    "spinal_cord_side",
-  ],
-  eye: [
-    "eye_inside",
-    "eye_muscles",
-    "eye_muscles_side",
-    "eye_nerves",
-    "tear_system",
-    "eye_front_inside",
-    "eye_angle",
-    "retina",
-  ],
-  ear: ["ear"],
-  reproductive: [
-    "male_reproductive",
-    "male_reproductive_side",
-    "prostate",
-    "prostate_side",
-    "prostate_inside",
-    "female_reproductive",
-    "female_reproductive_side",
-    "uterus_inside",
-    "breast",
-    "breast_inside",
-  ],
-  muscles: [
-    "muscles",
-    "muscles_back",
-    "muscles_side",
-    "shoulder_muscles",
-    "shoulder_muscles_back",
-    "arm_muscles",
-    "arm_muscles_back",
-    "forearm_muscles",
-    "forearm_muscles_back",
-    "hand_muscles",
-    "hip_muscles",
-    "hip_muscles_side",
-    "thigh_muscles",
-    "thigh_muscles_back",
-    "leg_muscles",
-    "leg_muscles_back",
-    "foot_muscles",
-    "neck_muscles",
-    "back_muscles",
-    "trunk_muscles",
-    "pelvic_floor_muscles",
-  ],
-};
-
-/** A part's middle, in its figure's pixels: x to the viewer's right, y down. */
-function middle(side: FigureDrawing, key: string): [number, number] {
-  const part = side.parts.find((p) => p.key === key);
-  assert.ok(part !== undefined, `no part ${key}`);
-  const pts = part.d.flatMap((l) => decodeLoop(l));
-  const xs = pts.map(([x]) => x);
-  const ys = pts.map(([, y]) => y);
-  return [
-    (Math.min(...xs) + Math.max(...xs)) / 2,
-    (Math.min(...ys) + Math.max(...ys)) / 2,
-  ];
-}
-
-void suite("the systems' figures", () => {
-  void test("a brain seen from the left has its front on the viewer's left", () => {
-    for (const name of ["brain_lobes", "brain_inside"]) {
-      const f = read(name);
-      assert.ok(
-        middle(f, "frontal_lobe")[0] < middle(f, "occipital_lobe")[0],
-        name,
-      );
-      assert.ok(
-        middle(f, "frontal_lobe")[1] < middle(f, "cerebellum")[1],
-        `${name}: the cerebellum lies below`,
-      );
-    }
-    const deep = read("brain_deep");
-    assert.ok(middle(deep, "amygdala")[0] < middle(deep, "thalamus")[0]);
+void suite("the organ systems' figures", () => {
+  void test("a term's tissue reads the whole term, not a word in it", () => {
+    assert.equal(tissueOf("gallbladder"), "bile");
+    assert.equal(tissueOf("urinary bladder"), "urinary");
+    assert.equal(tissueOf("mesentery of small intestine"), "mesentery");
+    assert.equal(tissueOf("hepatovenous segment iv"), "liver");
+    assert.equal(tissueOf("right hepatic vein"), "vein");
+    assert.equal(tissueOf("arteria princeps pollicis"), "artery");
+    assert.equal(tissueOf("great cardiac vein"), "cardiac_vein");
+    assert.equal(tissueOf("cavity of left ventricle"), undefined);
   });
 
-  void test("the spinal cord runs top to bottom, C1 to S5, behind its disks", () => {
-    for (const name of ["spinal_cord", "spinal_cord_side"]) {
-      const f = read(name);
-      const ys = ["c1", "c8", "t1", "t12", "l1", "s5"].map(
-        (l) => middle(f, `${l}_segment`)[1],
-      );
-      assert.deepEqual(
-        ys,
-        [...ys].sort((a, b) => a - b),
-        name,
-      );
-    }
-    // From the left side, the disks lie in front: toward the viewer's left.
-    const side = read("spinal_cord_side");
-    assert.ok(middle(side, "disk_t6_t7")[0] < middle(side, "t8_segment")[0]);
+  void test("blood's color is what it carries: the lungs' vessels the other way", () => {
+    assert.equal(colorOf("artery", false), "oxygenated");
+    assert.equal(colorOf("artery", true), "deoxygenated");
+    assert.equal(colorOf("vein", false), "deoxygenated");
+    assert.equal(colorOf("vein", true), "oxygenated");
   });
 
-  void test("the left eye from the front has its tear gland outward and its optic disc toward the nose", () => {
-    // From the front, the body's left is the viewer's right: the left
-    // eye's outer side is on the right, its nose side on the left.
-    const tears = read("tear_system");
-    assert.ok(middle(tears, "lacrimal_gland")[0] > middle(tears, "cornea")[0]);
-    assert.ok(middle(tears, "lacrimal_sac")[0] < middle(tears, "cornea")[0]);
-    const retina = read("retina");
-    assert.ok(middle(retina, "optic_disc")[0] < middle(retina, "macula")[0]);
-    // A node beneath another, drawn as its own part, leaves the other's:
-    // the macula is not also the retina's.
-    assert.ok(retina.parts.some((p) => p.key === "macula"));
-    assert.ok(retina.parts.some((p) => p.key === "fovea"));
-  });
-
-  void test("the left ear seen from the left sits behind the cheekbone", () => {
-    const ear = read("ear");
-    assert.ok(middle(ear, "auricle")[0] > middle(ear, "zygomatic_bone")[0]);
-    assert.ok(middle(ear, "auricle")[1] < middle(ear, "mandible")[1]);
-  });
-
-  void test("the reproductive organs lie on the sides their views put them", () => {
-    // From the front, the body's right is on the viewer's left.
-    const male = read("male_reproductive");
-    assert.ok(middle(male, "right_testis")[0] < middle(male, "left_testis")[0]);
-    assert.ok(middle(male, "prostate")[1] < middle(male, "glans")[1]);
-    const female = read("female_reproductive");
-    assert.ok(middle(female, "right_ovary")[0] < middle(female, "uterus")[0]);
-    assert.ok(middle(female, "left_ovary")[0] > middle(female, "uterus")[0]);
-    assert.ok(middle(female, "uterus")[1] < middle(female, "cervix")[1]);
-    // From above, front up and the right on the viewer's right: the
-    // stroma lies in front, the peripheral zone behind it.
-    const zones = read("prostate_inside");
-    assert.ok(
-      middle(zones, "right_anterior_stroma")[1] <
-        middle(zones, "right_central_zone")[1],
-    );
-    assert.ok(
-      middle(zones, "right_peripheral_zone")[0] >
-        middle(zones, "left_peripheral_zone")[0],
-    );
-  });
-
-  void test("the muscles are the right's, each muscle one part, on the bones it lies on", () => {
-    for (const name of FIGURES.muscles) {
-      const a = asset(name);
-      assert.ok(a.title.includes("right"), `${name}: says it is the right`);
-      assert.ok(a.systems?.includes("muscular") === true, name);
-      assert.ok(
-        a.parts.every((p) => !/^(left|right)_/.test(p.key)),
-        `${name}: one side, unkeyed by side`,
-      );
-    }
-    const arm = asset("arm_muscles");
-    const keys = arm.parts.map((p) => p.key);
-    assert.ok(keys.includes("biceps_brachii"));
-    assert.ok(!keys.some((k) => /head_of_biceps/.test(k)));
-    // From the front, the right arm is on the viewer's left of its chest;
-    // the biceps lies in front of the arm bone, above the forearm's.
-    const front = read("arm_muscles");
-    assert.ok(middle(front, "biceps_brachii")[1] < middle(front, "radius")[1]);
-    // A region's figure draws no bone of a region it does not show.
-    const foot = asset("foot_muscles").parts.map((p) => p.key);
-    assert.ok(!foot.includes("humerus") && !foot.includes("scapula"));
-  });
-
-  void test("the systems' figures each name their source, and an Atlas figure its parts' FMA concepts where FMA has them", () => {
-    for (const name of [
-      "spinal_cord",
-      "spinal_cord_side",
-      "eye_front_inside",
-      "eye_angle",
-      "retina",
-      "prostate",
-      "female_reproductive",
-      "uterus_inside",
-      "breast_inside",
-    ]) {
-      assert.equal(asset(name).sources[0]!.id, "hra");
-      const f = read(name);
-      assert.ok(f.parts.every((p) => p.fma.every((id) => /^FMA\d+$/.test(id))));
-      assert.ok(
-        f.parts.filter((p) => p.fma.length > 0).length >= f.parts.length * 0.8,
-        name,
-      );
-    }
-    for (const name of [
-      "brain_lobes",
-      "brain_inside",
-      "visual_pathway",
-      "eye_muscles",
-      "tear_system",
-      "male_reproductive",
-      "muscles",
-    ]) {
-      assert.equal(asset(name).sources[0]!.id, "bodyparts3d");
-    }
-  });
-
-  void test("each is filed by its region and system for search, and was checked", () => {
-    for (const name of Object.values(FIGURES).flat()) {
-      const a = asset(name);
-      assert.ok(a.regions !== undefined && a.regions.length > 0, name);
-      assert.ok(a.systems !== undefined && a.systems.length > 0, name);
-      assert.equal(a.standing, "checked", name);
-    }
-    for (const name of FIGURES.nervous) {
-      assert.ok(asset(name).systems?.includes("nervous") === true, name);
-    }
-    for (const name of [...FIGURES.eye, ...FIGURES.ear]) {
-      assert.ok(asset(name).systems?.includes("sensory") === true, name);
-    }
-    for (const name of FIGURES.reproductive) {
-      assert.ok(asset(name).systems?.includes("reproductive") === true, name);
-    }
-  });
-});
-
-void suite("the systems' generator", () => {
-  void test("an Atlas node's term and side come from its name", () => {
-    assert.deepEqual(nodeTerm("VH_M_peripheral_zone_of_prostate_R"), {
-      kind: "peripheral zone of prostate",
+  void test("a side that names part of one organ is not the body's side", () => {
+    assert.deepEqual(sided("right femoral artery"), {
       side: "right",
+      kind: "femoral artery",
     });
-    assert.deepEqual(nodeTerm("VH_F_left_ovary"), {
-      kind: "left ovary",
-      side: null,
-    });
-    assert.deepEqual(nodeTerm("Allen_putamen_L"), {
-      kind: "putamen",
-      side: "left",
-    });
-  });
-
-  void test("a muscle's heads and parts are the muscle; its named zones stay their own", () => {
-    assert.equal(wholeOf("long head of biceps brachii"), "biceps brachii");
-    assert.equal(wholeOf("acromial part of deltoid"), "deltoid");
-    assert.equal(wholeOf("ascending part of trapezius"), "trapezius");
-    assert.equal(wholeOf("lateral head of gastrocnemius"), "gastrocnemius");
-    assert.equal(wholeOf("vastus lateralis"), "vastus lateralis");
-    assert.equal(wholeOf("puborectalis"), "puborectalis");
-  });
-
-  void test("a cord segment's level is said as clinicians say it", () => {
-    assert.equal(cordLevel("C5 segment of cervical spinal cord"), "C5");
-    assert.equal(cordLevel("twelfth thoracic spinal cord segment"), "T12");
-    assert.equal(cordLevel("first sacral spinal cord segment"), "S1");
-    assert.throws(() => cordLevel("cervical spinal cord"), /not a segment/);
-  });
-
-  void test("a node's translation, rotation and scale place its mesh", () => {
-    // A quarter turn about x, then ×100: y goes to z.
-    const m = transformOf({
-      rotation: [Math.SQRT1_2, 0, 0, Math.SQRT1_2],
-      scale: [100, 100, 100],
-      translation: [1, 2, 3],
-    })!;
-    const apply = (p: number[]) =>
-      [0, 1, 2].map(
-        (r) =>
-          m[r]! * p[0]! + m[4 + r]! * p[1]! + m[8 + r]! * p[2]! + m[12 + r]!,
-      );
-    const out = apply([0, 0.01, 0]);
     assert.deepEqual(
-      out.map((v) => Math.round(v * 1000) / 1000),
-      [1, 2, 4],
+      sided("lateral branch of right superior cerebellar artery").side,
+      "right",
     );
-    assert.equal(transformOf({}), null);
+    assert.equal(sided("left coronary artery").side, null);
+    assert.equal(sided("circumflex branch of left coronary artery").side, null);
+    assert.equal(sided("right portal vein").side, null);
+    assert.equal(sided("wall of right atrium").side, null);
   });
 
-  void test("half a mesh keeps the triangles on its side of the midline", () => {
-    // The body's right is −x.
-    const pos = Float64Array.from([
-      -5, 0, 0, -4, 1, 0, -4, 0, 1, 4, 0, 0, 5, 1, 0, 5, 0, 1,
-    ]);
-    const mesh = { pos, idx: Uint32Array.from([0, 1, 2, 3, 4, 5]) };
-    assert.deepEqual([...halfOf(mesh, "right", 0).idx], [0, 1, 2]);
-    assert.deepEqual([...halfOf(mesh, "left", 0).idx], [3, 4, 5]);
+  void test("a lay name replaces a term a patient would misread", () => {
+    assert.deepEqual(naming("hepatovenous segment vii"), {
+      key: "liver_segment_vii",
+      name: "Liver segment VII",
+    });
+    assert.equal(
+      naming("right apical segmental bronchial tree").name,
+      "Right apical segmental bronchus",
+    );
+    assert.equal(naming("urinary bladder").name, "Bladder");
+    assert.equal(naming("right ureter").key, "right_ureter");
   });
 
-  void test("a system's structures are its meshes, each named by its header and sided by where it lies", () => {
-    const data = tempDirSync("systems-");
-    const dir = path.join(data, "bp3d-isa", "isa_BP3D_4.0_obj_99");
-    fs.mkdirSync(dir, { recursive: true });
-    const obj = (el: string, name: string, lo: number, hi: number) =>
-      fs.writeFileSync(
-        path.join(dir, `${el}.obj`),
-        `# English name : ${name}\n# Bounds(mm): (${lo},0,0)-(${hi},1,1)\n`,
-      );
-    obj("E1", "Cerebellum", -0.65, 50);
-    obj("E2", "Cerebellum", -50, -0.66);
-    obj("E3", "Pons", -20, -0.66);
-    obj("E4", "Left putamen", 10, 30);
-    // Its header says left; it lies on the right.
-    obj("E5", "Left putamen", -30, -10);
-    const names: [string, string][] = [
-      ["F1", "segment of neuraxis"],
-      ["F2", "cerebellum"],
-      ["F3", "pons"],
-      ["F4", "segment of metencephalon"],
-      ["F5", "left putamen"],
-      ["F6", "right putamen"],
+  void test("a whole is the nearest of the same tissue, by part-of, else by the class that names it, on its side", () => {
+    const lists = listsOf(
+      {
+        "tributary of popliteal vein": ["genicular vein"],
+        "genicular vein": ["right genicular vein", "left genicular vein"],
+        vein: ["popliteal vein"],
+        "popliteal vein": ["right popliteal vein", "left popliteal vein"],
+      },
+      {
+        "trunk of right coronary artery": ["right coronary artery"],
+        "right coronary artery": ["coronary arterial tree"],
+      },
+    );
+    const id = (n: string) => lists.id.get(n)!;
+    assert.equal(
+      wholeOf(lists, id("trunk of right coronary artery"), null),
+      id("right coronary artery"),
+    );
+    // A tree every vessel is part of is no whole.
+    assert.equal(wholeOf(lists, id("right coronary artery"), null), null);
+    assert.equal(
+      wholeOf(lists, id("right genicular vein"), "right"),
+      id("right popliteal vein"),
+    );
+    assert.equal(
+      wholeOf(lists, id("left genicular vein"), "left"),
+      id("left popliteal vein"),
+    );
+  });
+
+  void test("every figure is an asset filed for search, its parts keyed and named, each with its FMA concepts", () => {
+    for (const def of DEFS) {
+      const f = read(def.name);
+      assert.equal(f.name, def.name);
+      assert.equal(f.sources[0]!.id, "bodyparts3d");
+      assert.ok((f.regions ?? []).length > 0, `${def.name} has no region`);
+      assert.ok((f.systems ?? []).length > 0, `${def.name} has no system`);
+      const keys = f.parts.map((p) => p.key);
+      assert.equal(new Set(keys).size, keys.length, `${def.name}: a key twice`);
+      for (const p of f.parts) {
+        assert.match(p.key, /^[a-z0-9_]+$/, `${def.name}.${p.key}`);
+        assert.match(p.name, /^[A-Z]/, `${def.name}.${p.key}`);
+        assert.ok(
+          (p.terms?.fma ?? []).length > 0,
+          `${def.name}.${p.key} has no concept`,
+        );
+      }
+      for (const d of f.body.left === undefined
+        ? [f.body]
+        : [f.body, f.body.left]) {
+        assert.deepEqual(
+          d.parts.map((p) => p.key).sort(),
+          [...keys].sort(),
+          `${def.name}: a drawing's keys differ from its head's`,
+        );
+      }
+    }
+  });
+
+  void test("the Human Reference Atlas's parts each have FMA concepts, every one checked", () => {
+    for (const name of [
+      "lungs",
+      "lungs_inside",
+      "liver",
+      "airways",
+      "kidney_inside",
+    ]) {
+      const f = read(name);
+      assert.equal(f.sources[0]!.id, "hra", name);
+      for (const p of f.parts) {
+        const fma = p.terms?.fma ?? [];
+        assert.ok(fma.length > 0, `${name}.${p.key} has no concept`);
+        for (const id of fma) {
+          assert.ok(id in ATLAS_TERMS, `${name}.${p.key}: ${id} unchecked`);
+        }
+      }
+    }
+  });
+
+  void test("boxes lie together within STRAY, the largest set first, each other set with its distance", () => {
+    const at = (x: number, z: number): [number[], number[]] => [
+      [x, 0, z],
+      [x + 10, 10, z + 50],
     ];
-    const lists: Lists = {
-      name: new Map(names),
-      id: new Map(names.map(([a, b]) => [b, a])),
-      kids: new Map([["F1", ["F2", "F4", "F5", "F6"]]]),
-      wholes: new Map(),
-      isa: new Map([
-        ["F1", new Set(["E1", "E2", "E3", "E4", "E5"])],
-        ["F2", new Set(["E1", "E2"])],
-        // A tie on "most specific": the header names the pons.
-        ["F4", new Set(["E3"])],
-        ["F3", new Set(["E3"])],
-        ["F5", new Set(["E4", "E5"])],
-        ["F6", new Set()],
-      ]),
-      partof: new Map(),
-    };
-    const got = structuresUnder({ lists, data }, ["segment of neuraxis"]);
+    // A vessel down the calf in three pieces, and one in the other thigh.
+    const sets = together([at(0, 0), at(0, 60), at(0, 120), at(200, 400)]);
     assert.deepEqual(
-      got.map((s) => [s.term, s.side, s.fma, s.els]),
-      [
-        ["cerebellum", "left", "F2", ["E1"]],
-        ["cerebellum", "right", "F2", ["E2"]],
-        ["pons", "right", "F3", ["E3"]],
-        ["left putamen", "left", "F5", ["E4"]],
-        ["right putamen", "right", "F6", ["E5"]],
-      ],
+      sets.map((s) => [...s]),
+      [[0, 1, 2], [3]],
     );
+    assert.equal(sets[0]!.distance, 0);
+    assert.ok(Math.abs(sets[1]!.distance - Math.hypot(190, 230)) < 1e-9);
+  });
+
+  void test("no figure draws a mesh that lies where its concept is not", () => {
+    const specs = new URL("../anatomy/specs/", import.meta.url);
+    for (const file of fs.readdirSync(specs)) {
+      const text = fs.readFileSync(new URL(file, specs), "utf8");
+      for (const el of Object.keys(MISPLACED)) {
+        assert.ok(!text.includes(`"${el}"`), `${file} draws ${el}`);
+      }
+    }
+  });
+
+  void test("a figure with the skeleton behind it draws it as one faint context part", () => {
+    for (const def of DEFS.filter((d) => d.context !== undefined)) {
+      const ctx = read(def.name).parts.filter((p) => p.system === "context");
+      assert.equal(ctx.length, 1, def.name);
+      assert.equal(ctx[0]!.key, "skeleton");
+    }
   });
 });

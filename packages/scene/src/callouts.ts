@@ -51,6 +51,7 @@ import {
   edgeHit,
   encloses,
   inside,
+  insideAny,
   isSolid,
   isSpeck,
   outlineMarks,
@@ -3163,6 +3164,36 @@ function unit(v: Vec): Vec | undefined {
   return l < 1e-9 ? undefined : [v[0] / l, v[1] / l];
 }
 
+/**
+ * A point of a filled shape near where a line from `edge` toward `to`
+ * enters it: the middle of the first stretch of the line inside it, no
+ * further in than the inset would go. Undefined if the line never
+ * enters it.
+ */
+function withinFrom(mark: InkMark, edge: Vec, to: Vec): Vec | undefined {
+  const STEPS = 48;
+  const at = (t: number): Vec => [
+    edge[0] + (to[0] - edge[0]) * t,
+    edge[1] + (to[1] - edge[1]) * t,
+  ];
+  let first = -1;
+  let last = -1;
+  for (let i = 1; i <= STEPS; i++) {
+    const t = (i / STEPS) * (1 - INSET);
+    if (insideAny([mark], at(t))) {
+      if (first < 0) {
+        first = i;
+      }
+      last = i;
+    } else if (first >= 0) {
+      break;
+    }
+  }
+  return first < 0
+    ? undefined
+    : at((((first + last) / 2) * (1 - INSET)) / STEPS);
+}
+
 /** How far out toward a filled part's edge its leader's dot sits. */
 const INSET = 0.85;
 
@@ -3195,10 +3226,17 @@ function startOn(end: End, toward: Vec): Vec {
       // In from the edge toward the middle of the shape it lies on,
       // which for a part of several shapes is not the part's middle.
       const [sx, sy] = middle(hit.mark.box);
-      return [
+      const inset: Vec = [
         hit.point[0] + (sx - hit.point[0]) * (1 - INSET),
         hit.point[1] + (sy - hit.point[1]) * (1 - INSET),
       ];
+      // A branching shape, a tree of vessels, has its box's middle off
+      // it, and the way in toward it can leave the shape for whatever is
+      // drawn across it: the dot then sits on the shape itself, just in
+      // from where the line meets it.
+      return insideAny([hit.mark], inset)
+        ? inset
+        : (withinFrom(hit.mark, hit.point, [sx, sy]) ?? hit.point);
     }
     const lines = end.ink.marks.filter(
       (m) => !m.text && !m.area && m.width > 0,

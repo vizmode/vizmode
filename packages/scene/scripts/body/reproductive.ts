@@ -1,5 +1,5 @@
 /**
- * The reproductive organs (scripts/systems.ts).
+ * The reproductive organs (scripts/body.ts).
  *
  * BodyParts3D is one man's body: it holds the male organs, and its
  * trees file them under no reproductive system, so the census starts

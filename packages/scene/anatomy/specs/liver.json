@@ -20,37 +20,43 @@
       "key": "right_lobe",
       "name": "Right lobe",
       "system": "liver",
-      "nodes": ["VH_M_right_lobe_of_liver", "VH_M_left_medial_lobe"]
+      "nodes": ["VH_M_right_lobe_of_liver", "VH_M_left_medial_lobe"],
+      "fma": ["FMA13362", "FMA14500"]
     },
     {
       "key": "left_lobe",
       "name": "Left lobe",
       "system": "liver",
-      "nodes": ["VH_M_left_lateral_lobe"]
+      "nodes": ["VH_M_left_lateral_lobe"],
+      "fma": ["FMA14501"]
     },
     {
       "key": "quadrate_lobe",
       "name": "Quadrate lobe",
       "system": "liver",
-      "nodes": ["VH_M_quadrate_lobe_of_liver"]
+      "nodes": ["VH_M_quadrate_lobe_of_liver"],
+      "fma": ["FMA13364"]
     },
     {
       "key": "caudate_lobe",
       "name": "Caudate lobe",
       "system": "liver",
-      "nodes": ["VH_M_caudate_lobe_of_liver"]
+      "nodes": ["VH_M_caudate_lobe_of_liver"],
+      "fma": ["FMA13365"]
     },
     {
       "key": "falciform_ligament",
       "name": "Falciform ligament",
       "system": "ligament",
-      "nodes": ["VH_M_falciform_ligament"]
+      "nodes": ["VH_M_falciform_ligament"],
+      "fma": ["FMA15823"]
     },
     {
       "key": "round_ligament",
       "name": "Round ligament",
       "system": "ligament",
-      "nodes": ["VH_M_round_ligament_of_liver"]
+      "nodes": ["VH_M_round_ligament_of_liver"],
+      "fma": ["FMA14079"]
     }
   ]
 }

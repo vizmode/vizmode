@@ -1,5 +1,5 @@
 /**
- * The ear (scripts/systems.ts).
+ * The ear (scripts/body.ts).
  *
  * BodyParts3D holds the ear as one concept, "external ear" (FJ2811), a
  * single mesh of both auricles; it has no ear canal, eardrum, ossicles

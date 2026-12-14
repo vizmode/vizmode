@@ -1,5 +1,5 @@
 /**
- * What the body's systems share (scripts/systems.ts): their census
+ * What the body's systems share (scripts/body.ts): their census
  * from the sources' trees, their parts, and the checks.
  *
  * writes anatomy/specs/<figure>.json for every figure of the systems
@@ -21,7 +21,7 @@
  *   side.
  * - The Human Reference Atlas's are every node of a model that has a
  *   mesh, named by the node.
- * Each system (scripts/systems/) groups its structures into a figure's
+ * Each system (scripts/body/) groups its structures into a figure's
  * parts by the trees where they say how (a lobe is its gyri, by the
  * part-of tree), names them for patients, and says why any structure is
  * left out.
@@ -546,10 +546,16 @@ export const MIRRORED = 0.5;
 
 // ----- The census -------------------------------------------------------------------
 
+/** A part's meshes, both sides' where it gives them by side. */
+export function elementsOf(p: PartSpec): readonly string[] {
+  const e = p.elements;
+  return e === undefined ? [] : "right" in e ? [...e.right, ...e.left] : e;
+}
+
 /** What a figure's part draws, as the census's structures: by mesh and by node. */
 function drawsOf(spec: FigureSpec): { els: Set<string>; nodes: Set<string> } {
   return {
-    els: new Set(spec.parts.flatMap((p) => p.elements ?? [])),
+    els: new Set(spec.parts.flatMap(elementsOf)),
     nodes: new Set(spec.parts.flatMap((p) => p.nodes ?? [])),
   };
 }
