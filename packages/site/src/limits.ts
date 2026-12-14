@@ -11,7 +11,7 @@
  * classroom shares one address.
  */
 
-/** The binding, as the site calls it (wrangler.jsonc's PAGE_LIMIT). */
+/** The binding, as the site calls it (cloudflare.config.ts's PAGE_LIMIT). */
 export interface RateLimiter {
   limit(options: { key: string }): Promise<{ success: boolean }>;
 }

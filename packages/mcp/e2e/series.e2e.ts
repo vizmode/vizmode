@@ -51,21 +51,17 @@ import {
   LICENSED,
   MCP,
   authConfig,
-  built,
+  builtSiteWorker,
   mcpConfig,
   person,
   siteFixture,
   viewPage,
+  webBuilt,
 } from "../test/stack.ts";
 import { launchChromium } from "../../host-local/e2e/launch.ts";
 import { settled } from "../../host-local/e2e/settled.ts";
 import { tempDir } from "../../host-local/test/temp.ts";
 
-const siteConfig = new URL(
-  "../../site/dist/server/wrangler.json",
-  import.meta.url,
-);
-const siteBuilt = built && fs.existsSync(siteConfig);
 const shots = process.env["VIZMODE_SHOTS"];
 
 const TOKEN = "review-token-for-the-series-e2e-0123456789";
@@ -243,7 +239,7 @@ async function postersLoaded(page: Page): Promise<void> {
 
 void suite(
   "series through the local stack",
-  { skip: !siteBuilt && "run pnpm build first" },
+  { skip: !webBuilt && "run pnpm build first" },
   () => {
     let harness: TestHarness;
     let s: Stack;
@@ -364,10 +360,7 @@ void suite(
               GITHUB_CLIENT_SECRET: "",
             },
           },
-          {
-            configPath: siteConfig,
-            vars: { VIZMODE_STORIES: "service", VIZMODE_ORIGIN: SITE },
-          },
+          builtSiteWorker({ VIZMODE_STORIES: "service", VIZMODE_ORIGIN: SITE }),
           {
             // The story service once more, as the site binds it, for a
             // person's own operations, which the site's pages for them

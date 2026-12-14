@@ -10,6 +10,7 @@ import {
   changedBuilds,
   digestBuilds,
   keepFile,
+  keepFolder,
 } from "../scripts/checkout-builds.ts";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
@@ -19,7 +20,7 @@ void suite(
   () => {
     void test("are the folders the site's local build writes, and the viewer's and vizmode-mcp's", () => {
       const dev = siteBuildDirs({});
-      for (const dir of [dev.public, dev.out]) {
+      for (const dir of [dev.public, dev.out, dev.output]) {
         assert.ok(
           CHECKOUT_BUILDS.includes(path.relative(root, dir)),
           `${path.relative(root, dir)} is digested`,
@@ -35,7 +36,7 @@ void suite(
         fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
         fs.writeFileSync(path.join(dir, rel), text);
       };
-      file("site/dist/server/wrangler.json", `{"vars":{"A":"local"}}`);
+      file("site/dist/server/entry.mjs", `export const A = "local";`);
       file("site/dist/client/index.html", "home");
       file("site/public/old.txt", "old");
       file("elsewhere/x.txt", "not a build");
@@ -45,18 +46,18 @@ void suite(
         [...before.keys()],
         [
           "site/dist/client/index.html",
-          "site/dist/server/wrangler.json",
+          "site/dist/server/entry.mjs",
           "site/public/old.txt",
         ],
       );
       assert.deepEqual(changedBuilds(before, digestBuilds(dir, paths)), []);
 
-      file("site/dist/server/wrangler.json", `{"vars":{"A":"production"}}`);
+      file("site/dist/server/entry.mjs", `export const A = "production";`);
       file("site/public/new.txt", "new");
       fs.rmSync(path.join(dir, "site/public/old.txt"));
       file("elsewhere/x.txt", "changed, but not a build");
       assert.deepEqual(changedBuilds(before, digestBuilds(dir, paths)), [
-        "site/dist/server/wrangler.json",
+        "site/dist/server/entry.mjs",
         "site/public/new.txt",
         "site/public/old.txt",
       ]);
@@ -82,6 +83,46 @@ void suite(
       const remove = keepFile(none);
       fs.mkdirSync(path.dirname(none), { recursive: true });
       fs.writeFileSync(none, "made by a build");
+      remove();
+      assert.equal(fs.existsSync(none), false);
+    });
+
+    void test("a folder kept is out of a build's way, and put back as it was, once", async () => {
+      const dir = await tempDir("vizmode-builds-");
+      const output = path.join(dir, "site/.cloudflare/output");
+      const aside = path.join(dir, "deploy/checkout-output");
+      const config = path.join(output, "v1/config.json");
+      fs.mkdirSync(path.dirname(config), { recursive: true });
+      fs.writeFileSync(config, `{"buildContext":{"mode":"development"}}`);
+      const restore = keepFolder(output, aside);
+      assert.equal(fs.existsSync(output), false, "out of the build's way");
+      fs.mkdirSync(path.dirname(config), { recursive: true });
+      fs.writeFileSync(config, `{"buildContext":{"mode":"production"}}`);
+      fs.writeFileSync(path.join(output, "v1/extra.json"), "{}");
+      restore();
+      assert.equal(
+        fs.readFileSync(config, "utf8"),
+        `{"buildContext":{"mode":"development"}}`,
+      );
+      assert.equal(fs.existsSync(path.join(output, "v1/extra.json")), false);
+      assert.equal(fs.existsSync(aside), false);
+      restore();
+      assert.equal(fs.existsSync(config), true, "put back only once");
+
+      // A run that ended before it put the folder back: the next puts
+      // it back first, and keeps it.
+      keepFolder(output, aside);
+      fs.mkdirSync(path.dirname(config), { recursive: true });
+      fs.writeFileSync(config, `{"buildContext":{"mode":"production"}}`);
+      keepFolder(output, aside)();
+      assert.equal(
+        fs.readFileSync(config, "utf8"),
+        `{"buildContext":{"mode":"development"}}`,
+      );
+
+      const none = path.join(dir, "absent/output");
+      const remove = keepFolder(none, path.join(dir, "deploy/none"));
+      fs.mkdirSync(none, { recursive: true });
       remove();
       assert.equal(fs.existsSync(none), false);
     });

@@ -1,5 +1,5 @@
 /**
- * The Worker's bindings and vars (wrangler.jsonc), typed by hand.
+ * The Worker's bindings and vars (cloudflare.config.ts), typed by hand.
  *
  * The bindings are typed as the narrow shapes the site calls, rather
  * than through @cloudflare/workers-types, whose globals clash with the

@@ -25,7 +25,6 @@
 
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import fs from "node:fs";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, before, suite, test } from "node:test";
@@ -45,12 +44,13 @@ import {
   BEAT,
   MCP,
   authConfig,
-  built,
+  builtSiteWorker,
   call,
   mcpConfig,
   person,
   refused,
   sessionOf,
+  webBuilt,
 } from "../test/stack.ts";
 import {
   deliverPayment,
@@ -59,12 +59,6 @@ import {
   signedNotification,
   standinPerson,
 } from "../test/stripe-fixtures.ts";
-
-const siteConfig = new URL(
-  "../../site/dist/server/wrangler.json",
-  import.meta.url,
-);
-const siteBuilt = built && fs.existsSync(siteConfig);
 
 const WEBHOOK_SECRET = "whsec_test0000000000000000000000000000";
 const SECRET_KEY = "sk_test_0000000000000000000000000000";
@@ -178,7 +172,7 @@ function signed(
 
 void suite(
   "the site and billing, as an attacker meets them",
-  { skip: !siteBuilt && "run pnpm build first" },
+  { skip: !webBuilt && "run pnpm build first" },
   () => {
     let harness: TestHarness;
     let s: Stack;
@@ -247,10 +241,7 @@ void suite(
               GITHUB_CLIENT_SECRET: "",
             },
           },
-          {
-            configPath: siteConfig,
-            vars: { VIZMODE_STORIES: "service", VIZMODE_ORIGIN: SITE },
-          },
+          builtSiteWorker({ VIZMODE_STORIES: "service", VIZMODE_ORIGIN: SITE }),
         ],
       });
       const { url } = await harness.listen();

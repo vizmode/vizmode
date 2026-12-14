@@ -135,9 +135,10 @@ jobs:
       - *install
 
       # Builds everything for production, checks each Worker's config
-      # against scripts/production.ts and bundles each as wrangler would
-      # upload it. With no Cloudflare login it reads no account and
-      # uploads nothing. It builds the site for production in a folder
+      # against scripts/production.ts and bundles each as it would be
+      # uploaded: wrangler's dry run for vizmode-auth and vizmode-mcp,
+      # cf's for the site's Build Output. With no Cloudflare login it
+      # reads no account and uploads nothing. It builds the site for production in a folder
       # of its own, and fails if that build changed any of the
       # checkout's own builds (#212, scripts/checkout-builds.ts).
       - run: pnpm --filter @vizmode/mcp deploy:production --dry-run

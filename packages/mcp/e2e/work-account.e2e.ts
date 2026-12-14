@@ -52,17 +52,13 @@ import {
   BEAT,
   MCP,
   authConfig,
-  built,
+  builtSiteWorker,
   call,
   mcpConfig,
   sessionOf,
+  webBuilt,
 } from "../test/stack.ts";
 
-const siteConfig = new URL(
-  "../../site/dist/server/wrangler.json",
-  import.meta.url,
-);
-const siteBuilt = built && fs.existsSync(siteConfig);
 const shots = process.env["VIZMODE_SHOTS"];
 
 const ISSUER = "https://identity.anthropic.com/issuers/iss_e2e";
@@ -142,7 +138,7 @@ function proxy(
 
 void suite(
   "a work account on the site, in Chromium",
-  { skip: !siteBuilt && "run pnpm build first" },
+  { skip: !webBuilt && "run pnpm build first" },
   () => {
     let harness: TestHarness;
     let SITE: string;
@@ -188,14 +184,11 @@ void suite(
               GITHUB_CLIENT_SECRET: "",
             },
           },
-          {
-            configPath: siteConfig,
-            vars: {
-              VIZMODE_STORIES: "service",
-              VIZMODE_ORIGIN: SITE,
-              VIZMODE_ISSUER: AUTH,
-            },
-          },
+          builtSiteWorker({
+            VIZMODE_STORIES: "service",
+            VIZMODE_ORIGIN: SITE,
+            VIZMODE_ISSUER: AUTH,
+          }),
         ],
       });
       await harness.listen();

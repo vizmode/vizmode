@@ -64,20 +64,16 @@ import {
   LICENSED,
   MCP,
   authConfig,
-  built,
+  builtSiteWorker,
   mcpConfig,
   person,
   siteFixture,
   viewPage,
+  webBuilt,
 } from "../test/stack.ts";
 import { awake } from "./island.ts";
 import { tempDir } from "../../host-local/test/temp.ts";
 
-const siteConfig = new URL(
-  "../../site/dist/server/wrangler.json",
-  import.meta.url,
-);
-const siteBuilt = built && fs.existsSync(siteConfig);
 const shots = process.env["VIZMODE_SHOTS"];
 
 const TOKEN = "review-token-for-the-series-owner-e2e-0123456789";
@@ -198,7 +194,7 @@ async function rowTitles(page: Page): Promise<string[]> {
 
 void suite(
   "a person's own series on the site",
-  { skip: !siteBuilt && "run pnpm build first" },
+  { skip: !webBuilt && "run pnpm build first" },
   () => {
     let harness: TestHarness;
     let s: Stack;
@@ -304,10 +300,7 @@ void suite(
               GITHUB_CLIENT_SECRET: "",
             },
           },
-          {
-            configPath: siteConfig,
-            vars: { VIZMODE_STORIES: "service", VIZMODE_ORIGIN: SITE },
-          },
+          builtSiteWorker({ VIZMODE_STORIES: "service", VIZMODE_ORIGIN: SITE }),
           {
             // The story service once more, as the site binds it, to set
             // the stories up and to read what the pages did.

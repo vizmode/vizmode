@@ -31,16 +31,17 @@ import type { TestHarness } from "wrangler";
 import { sessionsDir } from "../../host-local/src/store.ts";
 import { runReview } from "../scripts/review.ts";
 import { recordSession } from "../test/narration.ts";
-import { AUTH, MCP, authConfig, built, mcpConfig } from "../test/stack.ts";
+import {
+  AUTH,
+  MCP,
+  authConfig,
+  builtSiteWorker,
+  mcpConfig,
+  webBuilt,
+} from "../test/stack.ts";
 import { launchChromium } from "../../host-local/e2e/launch.ts";
 import { awake } from "./island.ts";
 import { tempDir } from "../../host-local/test/temp.ts";
-
-const siteConfig = new URL(
-  "../../site/dist/server/wrangler.json",
-  import.meta.url,
-);
-const siteBuilt = built && fs.existsSync(siteConfig);
 
 const TOKEN = "review-token-for-the-import-e2e-0123456789";
 
@@ -81,7 +82,7 @@ const HUNT: readonly Record<string, unknown>[] = [
 
 void suite(
   "seeding the gallery from this computer",
-  { skip: !siteBuilt && "run pnpm build first" },
+  { skip: !webBuilt && "run pnpm build first" },
   () => {
     let harness: TestHarness;
     let SITE: string;
@@ -129,10 +130,7 @@ void suite(
               GITHUB_CLIENT_SECRET: "",
             },
           },
-          {
-            configPath: siteConfig,
-            vars: { VIZMODE_STORIES: "service", VIZMODE_ORIGIN: SITE },
-          },
+          builtSiteWorker({ VIZMODE_STORIES: "service", VIZMODE_ORIGIN: SITE }),
         ],
       });
       await harness.listen();

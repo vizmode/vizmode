@@ -26,7 +26,6 @@
  */
 
 import { randomBytes } from "node:crypto";
-import fs from "node:fs";
 import { parseArgs } from "node:util";
 import { createTestHarness } from "wrangler";
 import type { Fetch } from "../../auth/test/browser.ts";
@@ -40,11 +39,13 @@ import {
   LICENSED,
   MCP,
   authConfig,
+  builtSiteWorker,
   call,
   mcpConfig,
   person,
   siteFixture,
   viewPage,
+  webBuilt,
 } from "../test/stack.ts";
 
 const { values } = parseArgs({
@@ -58,11 +59,7 @@ const { values } = parseArgs({
 const VIEWS = Number(values.views);
 const CONCURRENT = Number(values.concurrent);
 
-const siteConfig = new URL(
-  "../../site/dist/server/wrangler.json",
-  import.meta.url,
-);
-if (!fs.existsSync(siteConfig)) {
+if (!webBuilt) {
   console.error("read-bench: run pnpm build first");
   process.exit(2);
 }
@@ -118,14 +115,11 @@ const harness = createTestHarness({
         GITHUB_CLIENT_SECRET: "",
       },
     },
-    {
-      configPath: siteConfig,
-      vars: {
-        VIZMODE_STORIES: "service",
-        VIZMODE_ORIGIN: SITE,
-        VIZMODE_EDGE_CACHE: values.edge ? "on" : "off",
-      },
-    },
+    builtSiteWorker({
+      VIZMODE_STORIES: "service",
+      VIZMODE_ORIGIN: SITE,
+      VIZMODE_EDGE_CACHE: values.edge ? "on" : "off",
+    }),
     {
       // The story service as the tests call it, and its count of calls
       // into Durable Objects (test/fixtures/site.ts).

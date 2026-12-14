@@ -357,6 +357,8 @@ What was on disk from before is left alone: about 5,300 entries in this Mac's te
 
 **Kept:** the tests' stack still refuses a site build that is production's, in case a checkout was left so by a deploy before this change. `packages/site/.gitignore` still ignores `kept-chunks/` for the same reason; nothing makes it now.
 
+**Since 2026-12-14** the site builds with `@astrojs/cloudflare` 15 (hosting.md). Its Build Output, which the plugin always writes under the package, takes the place of `dist/server/wrangler.json` and the pointer. The deploy keeps the checkout's aside while it builds, and `cf deploy --prebuilt` deploys its own from the deploy's folder. The digest covers `packages/site/.cloudflare/output`.
+
 ## 2026-12-11: tests that wait on states, and the races load found in the viewer (#210, session `03a8833d`)
 
 On a loaded Mac (load 50–200, from other sessions' suites), the live e2e failed a different test each run, and some unit tests failed too. Each passed alone.

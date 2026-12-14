@@ -9,3 +9,5 @@ fixtures/play/
 # Where deploys before #212 kept the live site's chunks; a deploy now
 # keeps them in its own folder (scripts/build-dir.ts).
 kept-chunks/
+# The Cloudflare Vite plugin's Build Output and generated types.
+.cloudflare/

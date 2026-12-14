@@ -1,6 +1,6 @@
 # vizmode.ai
 
-The site and web app at `https://vizmode.ai`, the `vizmode` Worker: what VizMode is and how to add it to AI, the gallery, stories shared by link, a person's own stories and the viewer that plays them, and the privacy and terms pages. Astro 7 with server rendering, on Cloudflare Workers through `@astrojs/cloudflare` 14.
+The site and web app at `https://vizmode.ai`, the `vizmode` Worker: what VizMode is and how to add it to AI, the gallery, stories shared by link, a person's own stories and the viewer that plays them, and the privacy and terms pages. Astro 7 with server rendering, on Cloudflare Workers through `@astrojs/cloudflare` 15, configured in `cloudflare.config.ts`.
 
 ## Pages
 
@@ -61,6 +61,8 @@ Below the conversation, "More stories" is a row of gallery stories chosen by han
 pnpm build                              # at the root: the viewer, vizmode-mcp, and this
 pnpm --filter @vizmode/site dev         # http://localhost:4321
 ```
+
+`cloudflare.config.ts` is the Worker's config, in two modes. `development` is local development's: `astro dev`, and `pnpm build`, which builds in it (`astro build --mode development`) for the tests and `astro preview`. `production` is vizmode.ai's, and Vite's default for a build, so a build that names no mode gets production's config, never local development's under production's name; such a build refuses to write into the checkout, and goes to a folder of its own (`scripts/build-dir.ts`), as the deploy builds it. Any other mode is refused. The build's output is the Cloudflare plugin's Build Output, `.cloudflare/output/` (ignored by git): the Worker's config, its bundle and its static assets. The Worker's bindings and vars are typed by hand in `src/env.ts`, never generated.
 
 By default the gallery and "Your stories" come from fixtures (`VIZMODE_STORIES=fixtures`, below), so the pages work with nothing else running. Signing in needs vizmode-auth, and the viewer at `/s/<id>` needs vizmode-mcp:
 
@@ -194,7 +196,7 @@ Deploy the site and vizmode-mcp from one build: a viewer reloads itself when its
 
 ## Production
 
-`env.production` in `wrangler.jsonc`: the custom domain `vizmode.ai`, beneath vizmode-auth's path routes (`/authorize*`, `/oauth/*`, `/signin*`, `/signout*`, `/.well-known/oauth-authorization-server*`), which outrank it; every other path of the apex is this Worker's. www stays a vizmode-auth route that redirects to the apex. No resources, no Worker secrets, `workers.dev` and previews off. Its build takes one secret, `ASTRO_KEY`, the server islands' key, the same for every deploy so that a page from one deploy can still load its islands after the next; the deploy script reads it from `<private folder>` or the environment and refuses to deploy without one. It is deployed with the others by vizmode-mcp's `scripts/deploy.ts`, last, after `CLOUDFLARE_ENV=production pnpm run build` here; `scripts/production.ts` checks it with them ([vizmode-mcp's README](../mcp/README.md#deploy-to-production)).
+`production` in `cloudflare.config.ts`: the custom domain `vizmode.ai`, beneath vizmode-auth's path routes (`/authorize*`, `/oauth/*`, `/signin*`, `/signout*`, `/.well-known/oauth-authorization-server*`), which outrank it; every other path of the apex is this Worker's. www stays a vizmode-auth route that redirects to the apex. No resources, no Worker secrets, `workers.dev` and previews off. Its build takes one secret, `ASTRO_KEY`, the server islands' key, the same for every deploy so that a page from one deploy can still load its islands after the next; the deploy script reads it from `<private folder>` or the environment and refuses to deploy without one. It is deployed with the others by vizmode-mcp's `scripts/deploy.ts`, last: built here with `pnpm run build:production` in a folder of the deploy's own, then deployed from that Build Output by `cf deploy --prebuilt`, Cloudflare's CLI, which the adapter's Build Output needs (wrangler refuses one). `scripts/production.ts` checks it with them, and the Build Output against `cloudflare.config.ts` ([vizmode-mcp's README](../mcp/README.md#deploy-to-production)).
 
 ## Privacy and terms
 

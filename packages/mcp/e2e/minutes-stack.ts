@@ -19,15 +19,18 @@ import type { TestHarness } from "wrangler";
 import type { Fetch } from "../../auth/test/browser.ts";
 import { audit } from "../test/axe.ts";
 import type { Stack } from "../test/stack.ts";
-import { AUTH, MCP, authConfig, built, mcpConfig } from "../test/stack.ts";
+import {
+  AUTH,
+  MCP,
+  authConfig,
+  builtSiteWorker,
+  mcpConfig,
+  webBuilt,
+} from "../test/stack.ts";
 import { deliverThin } from "../test/stripe-fixtures.ts";
 
-const siteConfig = new URL(
-  "../../site/dist/server/wrangler.json",
-  import.meta.url,
-);
 /** Whether the site is built, as the suites need it. */
-export const siteBuilt = built && fs.existsSync(siteConfig);
+export const siteBuilt = webBuilt;
 /** Where screenshots go, if anywhere (VIZMODE_SHOTS). */
 export const shots = process.env["VIZMODE_SHOTS"];
 
@@ -184,10 +187,7 @@ export async function running(
           GITHUB_CLIENT_SECRET: "",
         },
       },
-      {
-        configPath: siteConfig,
-        vars: { VIZMODE_STORIES: "service", VIZMODE_ORIGIN: site },
-      },
+      builtSiteWorker({ VIZMODE_STORIES: "service", VIZMODE_ORIGIN: site }),
     ],
   });
   const { url } = await harness.listen();
