@@ -39,7 +39,7 @@
 import type { Ink, InkMark, RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element, PathElement, TextElement } from "./element.ts";
-import { CAPTION_ROOM, EDGE_ROOM, isOpen, liningOf } from "./lint.ts";
+import { CAPTION_ROOM, EDGE_ROOM, STACKED, isOpen, liningOf } from "./lint.ts";
 import { RenderError } from "./flatten.ts";
 import type { Box, Vec } from "./geometry.ts";
 import { EMPTY_BOX, FRAME, intersects, isEmpty, union } from "./geometry.ts";
@@ -244,6 +244,7 @@ export const Callouts = component({
   }),
   nodeProps: ["labels.*.to", "around"],
   neighbors: true,
+  ownKind: true,
   steady: true,
   arrivals: (props) => {
     const labels = (props as { labels?: unknown } | undefined)?.labels;
@@ -321,7 +322,8 @@ export const Callouts = component({
     // laid out where the param sets out and where it lands, and travels
     // between them as the param does. Only each leader's end follows its
     // part, frame by frame (RenderContext.steady).
-    const lay = () => layOut(items, p, new Drawing(ctx, p.width, open, true));
+    const lay = () =>
+      layOut(items, p, new Drawing(ctx, p.width, open, true, p.size));
     let layout = ctx.steady("layout", lay, travelLayout);
     if (items.some((it) => !layout.has(it.key))) {
       // A label the drawing at rest did not have, as one whose part was
@@ -988,7 +990,9 @@ function refusal(
     .obstacles(it.figure)
     .find((o) => overlaps(b, o.box, PAD));
   if (covered !== undefined) {
-    return `${head} it would lie over "${covered.node}"; move "${covered.node}" away, ${drop}`;
+    return covered.words === true
+      ? `${head} it would lie over a label of "${covered.node}"; give that label another side, ${drop}`
+      : `${head} it would lie over "${covered.node}"; move "${covered.node}" away, ${drop}`;
   }
   const trial = arrange(
     items,
@@ -999,7 +1003,7 @@ function refusal(
   const mine = trial.paths[i]!;
   const blocked = new Map<string, Blocker["how"]>();
   for (const [k, path] of mine.entries()) {
-    for (const b of drawing.blockers(path, it.ends[k]!).values()) {
+    for (const b of [...drawing.blockers(path, it.ends[k]!).values()].flat()) {
       if (!blocked.has(b.name)) {
         blocked.set(b.name, b.how);
       }
@@ -3258,6 +3262,8 @@ interface Obstacle {
   readonly box: Box;
   readonly point: Vec;
   readonly node?: string;
+  /** Whether it is another labeler's words, one of its labels. */
+  readonly words?: boolean;
 }
 
 /**
@@ -3268,6 +3274,14 @@ interface Blocker {
   readonly how: "through" | "along";
   readonly name: string;
 }
+
+/**
+ * The parts a leader misleads at, by part as the layout counts them,
+ * each with every piece of it a message names: a group of webs counts
+ * once, and names each web the leader crosses, "truss.webs.d10" and
+ * "truss.webs.d11".
+ */
+type Blockers = ReadonlyMap<string, readonly Blocker[]>;
 
 /**
  * The nodes around the labels, as the labels must keep clear of them:
@@ -3284,20 +3298,25 @@ class Drawing {
    * What each leader tried misleads at, by its part and its points: a
    * search for a clear layout tries the same leader in many layouts.
    */
-  readonly #blocked = new Map<string, Map<string, Blocker>>();
+  readonly #blocked = new Map<string, Blockers>();
 
   /** What the leaders may cross; see the "open" prop. */
   readonly #open: readonly string[];
   /** Whether it leaves out what a clock moves; see `RenderContext.steady`. */
   readonly #still: boolean;
 
+  /** The labels' size, which sets how far another labeler's words are kept. */
+  readonly #size: number;
+
   constructor(
     ctx: RenderContext,
     width: number,
     open: readonly string[],
     still = false,
+    size = 0.3,
   ) {
     this.#ctx = ctx;
+    this.#size = size;
     this.#width = width;
     this.#open = open;
     this.#still = still;
@@ -3349,10 +3368,21 @@ class Drawing {
         const labels = labelsOf(marks);
         const whole = marks.reduce<Box>((b, m) => union(b, m.box), EMPTY_BOX);
         if (labels.length > 0) {
-          for (const box of labels) {
-            if (!intersects(box, figure)) {
-              out.push({ box, point: middle(box), node });
+          for (const { box, words } of labels) {
+            if (intersects(box, figure)) {
+              continue;
             }
+            // Another labeler's words are kept further off up and down,
+            // as far as the check holds texts of two nodes apart, so a
+            // label stacked against them does not read as one with them.
+            const kept = words
+              ? {
+                  ...box,
+                  y0: box.y0 - STACKED * this.#size,
+                  y1: box.y1 + STACKED * this.#size,
+                }
+              : box;
+            out.push({ box: kept, point: middle(box), node, words });
           }
         } else if (!intersects(whole, figure)) {
           out.push({ box: whole, point: middle(whole), node });
@@ -3372,7 +3402,7 @@ class Drawing {
    * for a label on what a magnifier shows, the rest of what it shows:
    * the lens's background, which its leader must cross to get out.
    */
-  blockers(points: readonly Vec[], end: End): ReadonlyMap<string, Blocker> {
+  blockers(points: readonly Vec[], end: End): Blockers {
     const key = `${end.node}.${end.part ?? ""} ${end.edge === true} ${points.join(" ")}`;
     let out = this.#blocked.get(key);
     if (out === undefined) {
@@ -3415,8 +3445,8 @@ class Drawing {
     return `${node}.${keys.slice(0, shared + 1).join(".")}`;
   }
 
-  #blockersOf(points: readonly Vec[], end: End): Map<string, Blocker> {
-    const out = new Map<string, Blocker>();
+  #blockersOf(points: readonly Vec[], end: End): Blockers {
+    const out = new Map<string, Blocker[]>();
     const [start] = points;
     let box = EMPTY_BOX;
     for (const [x, y] of points) {
@@ -3456,7 +3486,6 @@ class Drawing {
     };
     for (const { node, mark, part, index } of this.pieces) {
       if (
-        out.has(part) ||
         owns(end, node, mark.key) ||
         (mark.enlarged === true && node === end.node) ||
         mark.opening === true ||
@@ -3468,6 +3497,20 @@ class Drawing {
       ) {
         continue;
       }
+      // A part found already is looked at again only for a piece of it
+      // a message names apart.
+      const name = this.#nameOf(node, mark.key, end);
+      const found = out.get(part);
+      if (found?.some((b) => b.name === name) === true) {
+        continue;
+      }
+      const add = (how: Blocker["how"]) => {
+        if (found === undefined) {
+          out.set(part, [{ how, name }]);
+        } else {
+          found.push({ how, name });
+        }
+      };
       const holds = mark.area && encloses(mark, start![0], start![1]);
       if (isSolid(mark) && !holds) {
         let through = false;
@@ -3475,18 +3518,12 @@ class Drawing {
           through = crossings([mark], points[i - 1]!, points[i]!).length > 0;
         }
         if (through) {
-          out.set(part, {
-            how: "through",
-            name: this.#nameOf(node, mark.key, end),
-          });
+          add("through");
           continue;
         }
       }
       if (!mark.text && runAlong(points, this.#width, mark) >= SKIM_RUN) {
-        out.set(part, {
-          how: "along",
-          name: this.#nameOf(node, mark.key, end),
-        });
+        add("along");
       }
     }
     return out;
@@ -3502,7 +3539,9 @@ class Drawing {
  * were pushed far from their parts, across other nodes. None for a
  * node with no leaders, which is kept off whole.
  */
-function labelsOf(marks: readonly InkMark[]): Box[] {
+function labelsOf(
+  marks: readonly InkMark[],
+): { readonly box: Box; readonly words: boolean }[] {
   const led = new Set(
     marks
       .filter((m) => m.key.split("/").at(-1) === "leader")
@@ -3529,7 +3568,7 @@ function labelsOf(marks: readonly InkMark[]): Box[] {
           : `${first}/rest`;
     pieces.set(k, union(pieces.get(k) ?? EMPTY_BOX, m.box));
   }
-  return [...pieces.values()];
+  return [...pieces].map(([k, box]) => ({ box, words: k.endsWith("/words") }));
 }
 
 /**

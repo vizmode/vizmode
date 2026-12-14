@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
+import type { Beat } from "../src/beat.ts";
 import { foldBeat } from "../src/beat.ts";
 import { EMPTY_SCENE } from "../src/scene.ts";
 import {
   DEFAULT_DURATION,
   LINE_GAP,
+  REST,
   STAGGER,
+  TAIL,
   estimateDuration,
   schedule,
   timingFromAlignment,
@@ -242,5 +245,74 @@ void suite("an audience's pace", () => {
       schedule(two, new Map()),
     );
     assert.equal(estimateDuration("x".repeat(31)), 2);
+  });
+});
+
+void suite("a rest after a line (#219)", () => {
+  /** A slider brought in on a line that invites a drag, rested after or not. */
+  const beat = (rest: boolean): Beat => ({
+    params: { k: { value: 1, min: 0, max: 4 } },
+    script: [
+      { say: "Drag the size, and watch the dot grow.", rest },
+      { add: { id: "s", use: "Slider", props: { param: "k" } }, at: "Drag" },
+      { add: { id: "ring", use: "Dot" }, at: "end" },
+      { pulse: "s", at: "after" },
+      { say: "It grows as the square of the size." },
+      { add: { id: "d", use: "Dot" }, at: "grows" },
+    ],
+  });
+  const rested = foldBeat(EMPTY_SCENE, beat(true));
+  const plain = foldBeat(EMPTY_SCENE, beat(false));
+
+  void test("the line marked rest is followed by REST of quiet, the next line and what is timed to it moving with it", () => {
+    const a = schedule(rested, new Map());
+    const b = schedule(plain, new Map());
+    near(a.lines[1]!.start - a.lines[0]!.end, REST);
+    near(b.lines[1]!.start - b.lines[0]!.end, LINE_GAP);
+    assert.equal(a.lines[0]!.rest, true);
+    assert.equal(a.lines[1]!.rest, undefined);
+    // The line itself, and what is timed within it, stay where they were.
+    near(a.lines[0]!.end, b.lines[0]!.end);
+    near(a.changes[0]!.start, b.changes[0]!.start);
+    // What comes at its end and after starts in the rest, as before.
+    near(a.changes[1]!.start, a.lines[0]!.end);
+    near(a.changes[2]!.start, b.changes[2]!.start);
+    // What is timed to the next line moves with it.
+    near(a.changes[3]!.start - b.changes[3]!.start, REST - LINE_GAP);
+    near(a.duration - b.duration, REST - LINE_GAP);
+  });
+
+  void test("it follows the line's real audio, as every timing does", () => {
+    const timing = new Map([["l1", { starts: [], duration: 7 }]]);
+    const a = schedule(rested, timing);
+    near(a.lines[0]!.end - a.lines[0]!.start, 7);
+    near(a.lines[1]!.start, a.lines[0]!.end + REST);
+  });
+
+  void test("one length for every audience: a child's rest is no longer", () => {
+    const a = schedule(rested, new Map(), "child");
+    near(a.lines[1]!.start - a.lines[0]!.end, REST);
+  });
+
+  void test("on a beat's last line, the beat ends once it has rested", () => {
+    const last = foldBeat(EMPTY_SCENE, {
+      script: [{ say: "Now you try it.", rest: true }],
+    });
+    const a = schedule(last, new Map());
+    near(a.duration, a.lines[0]!.end + REST);
+    const without = schedule(
+      foldBeat(EMPTY_SCENE, { script: [{ say: "Now you try it." }] }),
+      new Map(),
+    );
+    near(without.duration, without.lines[0]!.end + TAIL);
+  });
+
+  void test("false is no rest", () => {
+    const off = foldBeat(EMPTY_SCENE, {
+      script: [{ say: "A line.", rest: false }, { say: "Another." }],
+    });
+    assert.equal(off.lines[0]!.rest, undefined);
+    const a = schedule(off, new Map());
+    near(a.lines[1]!.start - a.lines[0]!.end, LINE_GAP);
   });
 });

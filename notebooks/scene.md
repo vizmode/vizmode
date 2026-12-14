@@ -1292,3 +1292,29 @@ Without `rows`, nothing is promised, and the diagram is laid out from its words 
 - with `rows`, the lifelines' x and length unchanged over 2 to 5 rows, a long label wrapped between its lifelines, and the first row unmoved.
 
 **Left:** a reserved diagram whose rows outgrow the frame's height still closes all its rows up together, which moves the rows already drawn. Only a diagram past about ten rows reaches it.
+
+## Two sets of Callouts beside each other keep apart (#228's frames, 2026-12-14)
+
+The anatomy frames for #228 had two figures side by side, a knee from the front and from the side, each labeled by its own Callouts. The two sets laid their labels on each other: "Knee joint" from each set overlapped in the gap between the figures.
+
+**Reproduced.** In a scratch home, the knee and knee_side drew with a set of Callouts each, and "Knee joint" twice overlapped in the middle. The check did warn ("its label "joint" overlaps the label "joint" of "sl""), so the lint already catches text of two nodes' labels overlapping, and crowding too ("so the two read as one"). The unit test pairs two Organs, the left one's label to its right and the right one's to its left, so both stand level in the gap. It failed: the boxes overlapped by 0.39.
+
+**Cause.** By design, the evaluator ordered a node that keeps clear of its neighbors (Callouts, Bubble, Magnifier) after every node that does not, and two such nodes after neither. The comment said so: "two sets of Callouts cannot each come after the other, so neither sees the other; the lint holds them apart instead". Each set was laid out as if the other were not there.
+
+**Fix, decided (the owner): each set's labels and leaders are obstacles to the others.** A node of a component that declares `ownKind` now also comes after the nodes of its own component that come before it in the scene, unless they depend on it. A later set then sees an earlier one among its neighbors, and its layout keeps off the earlier labels' words and leaders as it keeps off any node beside the figure (`labelsOf`). This is the rule a set already applies inside itself: a label gives way to those listed before it. Which set gives way depends on the scene's order alone, never on the order nodes happened to be drawn in, so it cannot flip between frames. The cycle check that already drops a wait closing a loop covers these waits too.
+
+It applies only to a component that declares `ownKind` (ComponentSpec), and only Callouts declares it. Two Bubbles keep clear of each other only through "avoid", by design, and a test says so. A Magnifier ordered after a Callouts set would have that set's leaders to enlarge, which is another question. Callouts beside a Bubble still do not see each other.
+
+**Crowding.** Kept off with the layout's usual PAD, the later label stood 0.09 above the earlier one, and the check called that one paragraph: two nodes' texts stacked must keep `STACKED` (0.4 of the text's size). Another labeler's words are now kept off further up and down by that much (`STACKED`, exported from lint.ts), so the layout and the check agree.
+
+**A label moved to make way.** A label given a side keeps it and slides along it, as it does for its own set's labels, so it says nothing. Where a side is refused for lying over another set's label, the refusal from #224 says "it would lie over a label of "fl"; give that label another side".
+
+**Seen** (frames `k224-knee-{dark,light}.png` and `k224-hip-{dark,light}.png` in the session's scratchpad). The knee (front and side, five labels each) and the left hip (hip and hip_side, three each), framed in both themes. No label overlaps or crowds another. On the knee, the side view's "Knee joint" moved below its "Kneecap" on the right, clear of the front view's label. The front knee's "Kneecap" still warns that its leader runs through the femur; that comes from the figure itself, as before. With the old ordering, my hip layout happened not to overlap; the knee's did, as in the report.
+
+**Tests:** in `scene/test/callouts.test.ts`, "two sets of Callouts beside each other keep apart":
+
+- the later set gives way, with no overlap or crowding warning, and the earlier set stands where it would alone (this failed before the fix);
+- a label given a side keeps it, slid clear, with no warning;
+- the layout is the same drawn twice.
+
+**A defect of #224 found on the way.** `host-local/test/causes.test.ts`'s truss test, which the #224 runs did not include, failed. A label on a web keyed in a group ("truss.webs.d9", side right) used to stand on the right with its leader through d10 and d11, and a warning said so. #224's `hasKey` fix matches a dotted part key by key, so d9's own marks now count as its own. The layout then finds the clear spot beside the web and refuses the right side, as designed. The refusal, though, named only "truss.webs.d10": the layout counts blockers by part, the group "webs" once, and the message took one name per part. `blockers` now keeps every named piece of a part (`Blockers`, part to pieces) while the layout still counts parts, so no layout moves. The refusal names "truss.webs.d10" and "truss.webs.d11", and with both in "open" the label stands on the right and says nothing. The test now asserts that.

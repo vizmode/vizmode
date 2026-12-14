@@ -31,6 +31,7 @@ import { VOICES } from "@vizmode/core";
 import type { Beat } from "@vizmode/scene";
 import {
   EMPTY_SCENE,
+  REST,
   foldBeat,
   notesOf,
   schedule,
@@ -2361,6 +2362,292 @@ export default component({
     } finally {
       await browser.close();
       await stop(live.client);
+    }
+  });
+
+  void test("a line that rests leaves a quiet before the next, its caption up, and a slider held holds the story until let go (#219)", async () => {
+    // Voiced in Chromium, captions only in WebKit: a rest and a hold
+    // behave the same either way.
+    const engines: {
+      name: string;
+      kind: Kind;
+      speech: boolean;
+      optional: boolean;
+    }[] = [
+      {
+        name: "rest-chromium",
+        kind: "autoplay",
+        speech: true,
+        optional: false,
+      },
+      { name: "rest-webkit", kind: "webkit", speech: false, optional: true },
+    ];
+    const first = "Drag the size, and watch the dot grow.";
+    const second = "The dot grows with the size, as far as you drag it.";
+    const third =
+      "And the story goes on from wherever you let go, a while longer.";
+    const beat: Beat = {
+      params: { k: { value: 1, min: 0, max: 4, label: "size" } },
+      script: [
+        { say: first, rest: true },
+        {
+          add: {
+            id: "k",
+            use: "Slider",
+            props: { param: "k" },
+            place: { at: "bottom", margin: 1.3 },
+          },
+          at: "Drag",
+        },
+        {
+          add: {
+            id: "c",
+            use: "Dot",
+            props: { at: [0, 1.5], r: { $: "0.1 * k" }, color: "teal" },
+          },
+        },
+        { say: second },
+        { say: third },
+      ],
+    };
+    for (const engine of engines) {
+      const browser = await borrow(engine.kind).catch((e: unknown) => {
+        if (engine.optional) {
+          return null;
+        }
+        throw e;
+      });
+      if (browser === null) {
+        continue;
+      }
+      const live = await liveSession(engine.name, engine.speech).catch(
+        async (e: unknown) => {
+          await browser.close();
+          throw e;
+        },
+      );
+      try {
+        const page = await browser.newPage({
+          viewport: { width: 1280, height: 720 },
+        });
+        const errors: string[] = [];
+        page.on("pageerror", (e) => errors.push(e.message));
+        // Every change of caption and of the playhead, as the page draws
+        // them, and every narration source started and stopped.
+        await page.addInitScript(() => {
+          const w = window as unknown as {
+            captions: { at: number; text: string }[];
+            heads: { at: number; t: number }[];
+            sources: { started: number; stopped: number };
+          };
+          w.captions = [];
+          w.heads = [];
+          w.sources = { started: 0, stopped: 0 };
+          // oxlint-disable-next-line typescript/unbound-method
+          const start = AudioBufferSourceNode.prototype.start;
+          AudioBufferSourceNode.prototype.start = function (
+            this: AudioBufferSourceNode,
+            ...args: Parameters<AudioBufferSourceNode["start"]>
+          ) {
+            w.sources.started++;
+            start.apply(this, args);
+          };
+          // oxlint-disable-next-line typescript/unbound-method
+          const stop = AudioBufferSourceNode.prototype.stop;
+          AudioBufferSourceNode.prototype.stop = function (
+            this: AudioBufferSourceNode,
+            ...args: Parameters<AudioBufferSourceNode["stop"]>
+          ) {
+            w.sources.stopped++;
+            stop.apply(this, args);
+          };
+          let caption: string | null = null;
+          let head: number | null = null;
+          const look = () => {
+            const at = performance.now();
+            const text = document.querySelector(".caption")?.textContent ?? "";
+            if (text !== caption) {
+              caption = text;
+              w.captions.push({ at, text });
+            }
+            const t = Number(
+              document
+                .querySelector('[aria-label="Position in the story"]')
+                ?.getAttribute("aria-valuenow") ?? Number.NaN,
+            );
+            if (t !== head && !Number.isNaN(t)) {
+              head = t;
+              w.heads.push({ at, t });
+            }
+            requestAnimationFrame(look);
+          };
+          requestAnimationFrame(look);
+        });
+        await page.goto(live.url);
+        await live.beat(beat as unknown as Record<string, unknown>);
+        // WebKit keeps sound for a click, and may ask for one.
+        await page.waitForSelector(
+          '.start, .transport button[aria-label^="Pause"]',
+          { timeout: STATE_MS },
+        );
+        if ((await page.$(".start")) !== null) {
+          await press(page, ".start");
+        }
+        const captions = () =>
+          page.evaluate(
+            () =>
+              (
+                window as unknown as {
+                  captions: { at: number; text: string }[];
+                }
+              ).captions,
+          );
+        const shown = await eventually(captions, (c) =>
+          c.some((x) => x.text === second),
+        );
+        // The first line's caption stays up through its rest, straight
+        // into the second's.
+        const said = shown.filter((x) => x.text !== "");
+        const one = said.findIndex((x) => x.text === first);
+        assert.ok(one >= 0, `${engine.name}: ${JSON.stringify(shown)}`);
+        assert.equal(said[one + 1]?.text, second, JSON.stringify(shown));
+        assert.equal(
+          shown[shown.indexOf(said[one + 1]!) - 1]?.text,
+          first,
+          `${engine.name}: no blank between them: ${JSON.stringify(shown)}`,
+        );
+        // The second line starts a rest after the first's end, timed by
+        // the first's real audio where it has one.
+        const record = JSON.parse(
+          await fs.readFile(
+            path.join(live.home, "sessions", engine.name, "session.json"),
+            "utf8",
+          ),
+        ) as {
+          beats: {
+            lines: {
+              id: string;
+              text: string;
+              alignment?: Parameters<typeof timingFromAlignment>[1];
+            }[];
+          }[];
+        };
+        const lines = record.beats[0]!.lines;
+        assert.equal(
+          lines.every((l) => l.alignment !== undefined),
+          engine.speech,
+          `${engine.name}: voiced only where there is a voice`,
+        );
+        const timed = schedule(
+          foldBeat(EMPTY_SCENE, beat),
+          new Map(
+            lines.flatMap((l) =>
+              l.alignment === undefined
+                ? []
+                : [[l.id, timingFromAlignment(l.text, l.alignment)] as const],
+            ),
+          ),
+        );
+        const [l1, l2] = timed.lines;
+        assert.ok(l2!.start - l1!.end >= REST - 1e-9);
+        const between = (said[one + 1]!.at - said[one]!.at) / 1000;
+        const expected = l2!.start - l1!.start;
+        assert.ok(
+          between >= expected - 0.15 && between < expected + 2,
+          `${engine.name}: the second line came ${between.toFixed(2)} s after the first, against ${expected.toFixed(2)} s, a ${REST} s rest included`,
+        );
+
+        // A slider held, with the second line playing: the story holds.
+        const slider = await page.waitForSelector(
+          '.scene-control[role="slider"]',
+          { timeout: STATE_MS },
+        );
+        const heads = () =>
+          page.evaluate(
+            () =>
+              (window as unknown as { heads: { at: number; t: number }[] })
+                .heads,
+          );
+        const sources = () =>
+          page.evaluate(
+            () =>
+              (
+                window as unknown as {
+                  sources: { started: number; stopped: number };
+                }
+              ).sources,
+          );
+        const box = (await slider.boundingBox())!;
+        const unheld = await sources();
+        await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(box.x + box.width * 0.7, box.y + box.height / 2, {
+          steps: 4,
+        });
+        const took = await page.evaluate(() => performance.now());
+        const before = await sources();
+        // Held for a second and a half: time is the point here.
+        await page.waitForTimeout(1500);
+        const during = (await heads()).filter((h) => h.at > took + 100);
+        assert.deepEqual(
+          during,
+          [],
+          `${engine.name}: the playhead moved while held: ${JSON.stringify(during)}`,
+        );
+        const now = await captions();
+        assert.equal(now.at(-1)?.text, second, "the line on screen stays");
+        // It is no pause: the button still offers Pause.
+        assert.ok(
+          (await page.$('.transport button[aria-label^="Pause"]')) !== null,
+          `${engine.name}: still playing while held`,
+        );
+        assert.notEqual(await slider.getAttribute("aria-valuenow"), "1");
+        const letGo = await page.evaluate(() => performance.now());
+        await page.mouse.up();
+        // Let go, the story goes on from that moment.
+        const on = await eventually(heads, (h) => h.some((x) => x.at > letGo));
+        const held = (await heads()).filter((h) => h.at <= took + 100).at(-1)!;
+        const next = on.find((x) => x.at > letGo)!;
+        assert.ok(
+          next.t > held.t && next.t < held.t + 1,
+          `${engine.name}: on from ${held.t} s, not from elsewhere: ${next.t} s`,
+        );
+        if (engine.speech) {
+          // The voice stopped as the hand took hold, and started again
+          // where it was once let go.
+          const after = await eventually(
+            sources,
+            (s) => s.started > before.started,
+          );
+          assert.ok(
+            before.stopped > unheld.stopped,
+            `${engine.name}: narration stopped: ${JSON.stringify([unheld, before])}`,
+          );
+          assert.ok(
+            after.started > before.started,
+            `${engine.name}: narration went on: ${JSON.stringify(after)}`,
+          );
+        }
+        const log = await live.until(`${engine.name}: b1 never ended`, (l) =>
+          l.some((e) => e.kind === "ended" && e.beat === "b1"),
+        );
+        // Claude heard of no pause.
+        assert.deepEqual(
+          log
+            .filter((e) => ["play", "pause", "ended"].includes(e.kind))
+            .map((e) => `${e.kind} ${e.beat}`),
+          ["play b1", "ended b1"],
+        );
+        assert.equal(
+          (await captions()).filter((c) => c.text === third).length,
+          1,
+          "the third line played once",
+        );
+        assert.deepEqual(errors, []);
+      } finally {
+        await browser.close();
+        await stop(live.client);
+      }
     }
   });
 

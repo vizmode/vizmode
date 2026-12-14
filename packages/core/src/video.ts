@@ -22,6 +22,7 @@ import type {
 import {
   FRAME_HEIGHT,
   FRAME_WIDTH,
+  REST,
   ToneRenderer,
   bidiLevels,
   visualOrder,
@@ -122,7 +123,10 @@ export interface StoryNote {
   readonly end: number;
 }
 
-/** A caption: a line's words, on screen while the line is spoken. */
+/**
+ * A caption: a line's words, on screen while the line is spoken, and
+ * through its rest when it has one, as the viewer shows it.
+ */
 export interface CaptionCue {
   readonly beat: string;
   readonly line: string;
@@ -245,7 +249,10 @@ export function planVideo(
         text: line.text,
         ...(marks.length === 0 ? {} : { marks }),
         start: zero + line.start,
-        end: Math.min(zero + line.end, span.end),
+        end: Math.min(
+          zero + line.end + (line.rest === true ? REST : 0),
+          span.end,
+        ),
       });
     }
   });

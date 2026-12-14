@@ -84,6 +84,11 @@ class Element {
   click(): void {
     this.#fire("click", {});
   }
+  setPointerCapture(): void {}
+  /** A pointer event on it, the primary button's unless said. */
+  pointer(type: string, x = 0, button = 0): void {
+    this.#fire(type, { pointerId: 1, button, clientX: x, clientY: 270 });
+  }
   #fire(type: string, fields: object): void {
     const e = {
       ...fields,
@@ -169,6 +174,8 @@ void suite("a control's keys and clicks", () => {
   let flipped: boolean[];
   let thrown: { value: number; glide: Glide | undefined }[];
   let held: Map<string, number | boolean>;
+  /** What the controls told the playback of a hand, in order. */
+  let hands: boolean[];
   let controls: SceneControls;
   let slider: Element;
   let toggle: Element;
@@ -180,6 +187,7 @@ void suite("a control's keys and clicks", () => {
     flipped = [];
     thrown = [];
     held = new Map();
+    hands = [];
     const actions = {
       set: (
         name: string,
@@ -203,6 +211,9 @@ void suite("a control's keys and clicks", () => {
         }
       },
       held: (name: string) => held.get(name),
+      hold: (inHand: boolean) => {
+        hands.push(inHand);
+      },
       press: () => undefined,
       strike: () => () => undefined,
       played: () => undefined,
@@ -302,5 +313,50 @@ void suite("a control's keys and clicks", () => {
     assert.deepEqual(thrown.at(-1), { value: 0, glide });
     // The true/false toggle beside it flips as it always has.
     assert.deepEqual(flipped, []);
+  });
+
+  void test("a pointer down on a control holds the story until it lifts; a tap holds only for the press; keys hold nothing (#219)", () => {
+    // A slider dragged: one hold for the whole drag, let go once.
+    slider.pointer("pointerdown", 300);
+    slider.pointer("pointermove", 400);
+    slider.pointer("pointermove", 500);
+    assert.deepEqual(hands, [true]);
+    slider.pointer("pointerup", 500);
+    assert.deepEqual(hands, [true, false]);
+    assert.ok(set.length > 0, "the drag moved it");
+    // Its capture lost after the lift lets go of nothing more.
+    slider.pointer("lostpointercapture", 500);
+    assert.deepEqual(hands, [true, false]);
+    // A switch tapped: held for the press, thrown by the click after.
+    toggle.pointer("pointerdown");
+    assert.deepEqual(hands.slice(2), [true]);
+    toggle.pointer("pointerup");
+    toggle.click();
+    assert.deepEqual(hands.slice(2), [true, false]);
+    assert.deepEqual(flipped, [true]);
+    // A hand that goes without a pointerup, as when the element goes,
+    // still lets go.
+    toggle.pointer("pointerdown");
+    toggle.pointer("lostpointercapture");
+    assert.deepEqual(hands.slice(4), [true, false]);
+    // Another button than the primary's takes no switch in hand.
+    toggle.pointer("pointerdown", 0, 2);
+    toggle.pointer("pointerup", 0, 2);
+    assert.deepEqual(hands.length, 6);
+    // The keyboard moves a control without holding anything.
+    slider.press("ArrowRight");
+    toggle.press(" ");
+    assert.equal(hands.length, 6);
+  });
+
+  void test("a control in hand left out of a frame still lets go when the hand lifts (#219)", () => {
+    lever.pointer("pointerdown");
+    const without = frame(1.5);
+    (without.nodes as Map<string, unknown>).delete("lever");
+    controls.update(without, 960);
+    lever.pointer("pointerup");
+    lever.click();
+    assert.deepEqual(hands, [true, false]);
+    assert.equal(thrown.length, 1, "the click still throws it");
   });
 });

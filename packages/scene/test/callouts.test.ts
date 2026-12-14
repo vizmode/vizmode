@@ -1746,3 +1746,66 @@ void suite("Callouts say why a side given was refused (#224)", () => {
     }
   });
 });
+
+void suite(
+  "two sets of Callouts beside each other keep apart (#228's frames)",
+  () => {
+    // Two organs a little apart, each labeled by its own set, the left
+    // one's label to the right of it and the right one's to the left, so
+    // both would stand in the gap between them, level with each other.
+    const pair = (side: string) =>
+      scene([
+        { id: "a", use: "Organ", place: { origin: [-3, 0] } },
+        { id: "b", use: "Organ", place: { origin: [3, 0] } },
+        callouts([{ to: "a.tip", text: "the left organ's tip" }], {}, "la"),
+        callouts([{ to: "b.body", text: "the right body", side }], {}, "lb"),
+      ]);
+    const words = (f: Frame, id: string, key: string) =>
+      boxOf(
+        marksOf(f, `${id}/${key}/text`).filter((m) => m.glyph !== undefined),
+      );
+
+    void test("the later set gives way to the earlier one's labels, and no text overlaps", () => {
+      const f = run(pair("left"));
+      assert.deepEqual(errors(f), []);
+      assert.equal(
+        overlapArea(words(f, "la", "tip"), words(f, "lb", "body")),
+        0,
+        "the two labels clear each other",
+      );
+      // Nor do they crowd, as the check holds texts of two nodes apart.
+      assert.deepEqual(
+        f.issues.filter((i) =>
+          /overlaps the label|read as one/.test(i.message),
+        ),
+        [],
+      );
+      // The earlier set stands where it would alone.
+      const alone = run(
+        scene([
+          { id: "a", use: "Organ", place: { origin: [-3, 0] } },
+          { id: "b", use: "Organ", place: { origin: [3, 0] } },
+          callouts([{ to: "a.tip", text: "the left organ's tip" }], {}, "la"),
+        ]),
+      );
+      assert.deepEqual(words(f, "la", "tip"), words(alone, "la", "tip"));
+    });
+
+    void test("a label given a side keeps it, slid along it clear of the other set's label, with no word", () => {
+      const f = run(pair("left"));
+      assert.equal(labelSides(f).get("lb.body"), "left");
+      assert.deepEqual(warnings(f, "la"), []);
+      assert.deepEqual(warnings(f, "lb"), []);
+    });
+
+    void test("the layout is the same however often it is drawn", () => {
+      const a = run(pair("auto"));
+      const b = run(pair("auto"));
+      assert.deepEqual(words(a, "lb", "body"), words(b, "lb", "body"));
+      assert.equal(
+        overlapArea(words(a, "la", "tip"), words(a, "lb", "body")),
+        0,
+      );
+    });
+  },
+);
