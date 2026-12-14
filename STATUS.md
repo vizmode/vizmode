@@ -218,7 +218,13 @@ The deployed commit is not recorded in the repo. Deploys go through the gate fro
 - **Work accounts' privacy and terms texts:** "If your organization connects you" in both, for the user's review.
 - **ElevenLabs:** the resale terms.
 
-**Anatomy, 2026-12-13** (PLAN.md, "Anatomy for patient explainers"; notebooks/anatomy.md): the `Anatomy` component draws the heart from the front, traced from BodyParts3D (CC BY 4.0), with 11 keyed parts in their systems' colors and `highlight`, `hide` and `colors`. It loads per host: from disk locally, as a player chunk in browsers and the Worker engine, and carried in exported pages. The player's sources list credits BodyParts3D for any story that uses it. Guide `diagrams/anatomy`. `heart_inside` is the four-chamber cutaway, valves and all. Since: the leg's bones and the knee from the front and the side (BodyParts3D), the lungs by lobe, cut open, and the airways (the Human Reference Atlas, read from glTF). The credit is per source, and figures take `at`. Next: kidneys, digestive organs, brain; landmarks and real units (#228). A downloaded video without a sources card doesn't carry the credit yet.
+**Anatomy, 2026-12-13, live since e072b2f7** (PLAN.md, "Anatomy for patient explainers"; notebooks/anatomy.md): the `Anatomy` component draws 13 figures from two open sources, BodyParts3D and the Human Reference Atlas (CC BY 4.0, credited per source in a story's sources).
+- **The figures:** the heart and its four-chamber cutaway; the lungs, cut open, and the airways; the kidneys and urinary tract; the digestive tract; the liver; the brain by lobe; the eye in section; the leg's bones; the knee from the front and the side.
+- **Parts are keyed** for labels, highlight, hide and colors. Figures take `at`. Every part keeps its own colors in both themes.
+- **Loading:** from disk locally, as player chunks in browsers and the Worker engine, and carried in exported pages.
+- **Guide:** `diagrams/anatomy`.
+- **Next:** liver segments, the skeleton and joints with landmarks and real units (#228), reproductive organs, skin.
+- **Known gaps:** BodyParts3D has no lung tissue, liver, menisci or cruciate ligaments (the Atlas fills the first two). A downloaded video without a sources card doesn't carry the credit yet.
 
 **Up next, 2026-12-13** (notebooks/viewer.md): a story's end in a series offers the next story and up to two after it, beside its sources card rather than instead of it; one Play next on a phone; on the story's page and in its embed, never in chat or an export; only stories the viewer may see.
 
