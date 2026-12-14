@@ -62,6 +62,11 @@ void suite("the catalog", () => {
     assert.equal(q.view, "lateral");
     assert.deepEqual(q.words, [["femur"]]);
     assert.deepEqual(parseQuery("heart inside").view, "section");
+    // A limb's inner side, and the views from above and below.
+    assert.equal(parseQuery("foot from the inner side").view, "medial");
+    assert.equal(parseQuery("pelvis from above").view, "top");
+    assert.equal(parseQuery("skull base").view, "bottom");
+    assert.deepEqual(parseQuery("skull base").words, [["skull"]]);
     // "side" alone is a word to find, not a view.
     assert.equal(parseQuery("side").view, undefined);
     assert.deepEqual(parseQuery("leg bones").words, [
