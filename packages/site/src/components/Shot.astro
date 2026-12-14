@@ -1,0 +1,79 @@
+---
+// A screenshot of VizMode's interface in the docs (shots.ts), in the
+// reader's theme: the browser picks the light picture or the dark one
+// as the system is set, and picks again if it changes. Shown at the
+// size the site draws what it shows, never stretched to the column.
+import { LIGHT_MEDIA } from "../poster.ts";
+import { shotFiles } from "../shots.ts";
+
+interface Props {
+  /** The shot's name, as docs-shots draws it. */
+  readonly name: string;
+  /** What it shows, for a reader who can't see it. */
+  readonly alt: string;
+  /** A line under it, where the text around it doesn't say what it shows. */
+  readonly caption?: string;
+  /**
+   * A shot of the top of something that goes on, a list, say: its
+   * bottom fades into the page, where a hard edge would look cut off.
+   */
+  readonly fade?: boolean;
+  /**
+   * A shot of something with its own edge, as the player, a sheet or a
+   * card: no frame, its margin of page ground the page's own, and set
+   * in the middle of the column. Without it, the shot is framed, as a
+   * shot of part of a page must be, so its headings don't read as the
+   * docs'.
+   */
+  readonly bare?: boolean;
+}
+
+const { name, alt, caption, fade = false, bare = false } = Astro.props;
+const shot = shotFiles(name);
+---
+
+<figure class:list={["shot", { fade, bare }]}>
+  <picture>
+    <source srcset={shot.light} media={LIGHT_MEDIA} width={shot.width} height={shot.height} />
+    <img src={shot.dark} alt={alt} width={shot.width} height={shot.height} loading="lazy" decoding="async" />
+  </picture>
+  {caption !== undefined && <figcaption class="dim small">{caption}</figcaption>}
+</figure>
+
+<style>
+  .shot {
+    margin: var(--vm-space-5) 0 var(--vm-space-6);
+  }
+  .shot img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--vm-radius-lg);
+    /* Inside the picture, so a fade takes the frame with it. */
+    outline: 1px solid var(--vm-line);
+    outline-offset: -1px;
+  }
+  /* Its own ground is space enough about it: 16 px, more where a
+     sheet's shadow reaches. */
+  .bare {
+    margin-block: var(--vm-space-2) var(--vm-space-3);
+  }
+  .bare img {
+    margin-inline: auto;
+    border-radius: 0;
+    outline: none;
+  }
+  .bare figcaption {
+    text-align: center;
+  }
+  .fade img {
+    mask-image: linear-gradient(
+      to bottom,
+      currentColor calc(100% - 5rem),
+      transparent
+    );
+  }
+  .shot figcaption {
+    margin-top: var(--vm-space-2);
+  }
+</style>

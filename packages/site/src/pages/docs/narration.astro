@@ -2,6 +2,7 @@
 // The narration: the voice, captions, pronunciation, and voice minutes
 // (auth's credits/ and mcp's usage-text.ts), with narrating a story on
 // request from the player's captions button (scene_view_narrate).
+import Shot from "../../components/Shot.astro";
 import DocsLayout from "../../layouts/DocsLayout.astro";
 
 export const prerender = true;
@@ -34,6 +35,10 @@ export const prerender = true;
     left and when they refill. Narration already voiced plays again at no
     cost.
   </p>
+  <Shot
+    name="voice-minutes"
+    alt="Usage on the Account page: 1200 of 1200 free minutes left this month, refilling on January 1, with a switch for Narrate new beats, turned on, and Enter a code."
+  />
   <p>
     Past your minutes, the story keeps going: new lines play with captions
     and no voice. Once the minutes refill, new beats are narrated again.

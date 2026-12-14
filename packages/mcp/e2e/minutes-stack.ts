@@ -150,6 +150,8 @@ export async function running(
           VIZMODE_NO_NETWORK: "1",
           VIZMODE_TTS: "",
           VIZMODE_REVIEW_TOKEN: REVIEW_TOKEN,
+          // The site's pages, where an owner's player opens its live socket.
+          VIZMODE_APP_ORIGIN: site,
           ...o.mcp,
         },
         secrets: {

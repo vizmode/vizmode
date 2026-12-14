@@ -22,7 +22,6 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { suite, test } from "node:test";
-import { fileURLToPath } from "node:url";
 import axe from "axe-core";
 import type { Browser, Page } from "playwright-core";
 import { launchChromium, launchWebkit } from "../../host-local/e2e/launch.ts";
@@ -32,34 +31,9 @@ import {
   STATES,
   VIEWER_ORIGIN,
 } from "../test/pages.ts";
+import { pageFile } from "./page-files.ts";
 
-const repo = path.join(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "../../..",
-);
 const shots = process.env["VIZMODE_AUTH_SHOTS"];
-
-/** The Worker's /signin/assets/ (src/page/page-assets.ts), from disk. */
-const ASSETS: Readonly<Record<string, readonly [string, string]>> = {
-  "inter-400.woff2": [
-    "packages/auth/assets/fonts/inter-400.woff2",
-    "font/woff2",
-  ],
-  "inter-600.woff2": [
-    "packages/auth/assets/fonts/inter-600.woff2",
-    "font/woff2",
-  ],
-  "inter-display-600.woff2": [
-    "brand/fonts/InterDisplay-SemiBold.woff2",
-    "font/woff2",
-  ],
-  "google-sans-500.woff2": [
-    "packages/auth/assets/fonts/google-sans-500.woff2",
-    "font/woff2",
-  ],
-  "google-g.svg": ["packages/auth/assets/google-g.svg", "image/svg+xml"],
-  "favicon.svg": ["brand/kit/favicon/favicon.svg", "image/svg+xml"],
-};
 
 /** Where a consent page's form is answered with, for the one last shown. */
 let consentTarget = LOOPBACK_REDIRECT;
@@ -82,13 +56,13 @@ async function serve(): Promise<{ origin: string; close: () => void }> {
     void (async () => {
       const url = new URL(req.url ?? "/", "http://localhost");
       const asset = /^\/signin\/assets\/(.+)$/.exec(url.pathname)?.[1];
-      if (asset !== undefined && ASSETS[asset] !== undefined) {
-        const [file, type] = ASSETS[asset];
+      const file = asset === undefined ? undefined : await pageFile(asset);
+      if (file !== undefined) {
         res.writeHead(200, {
-          "content-type": type,
+          "content-type": file.type,
           "x-content-type-options": "nosniff",
         });
-        res.end(await fs.readFile(path.join(repo, file)));
+        res.end(file.body);
         return;
       }
       if (url.pathname === "/control/consent-loopback") {

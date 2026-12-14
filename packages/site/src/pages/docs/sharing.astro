@@ -3,6 +3,7 @@
 // person's own choice, never the AI's, made in Share (the player's
 // SharePopover, the site's ShareSheet and SeriesShareSheet). Licenses
 // and credit as publishing asks for them (site-ops.ts's submitStory).
+import Shot from "../../components/Shot.astro";
 import DocsLayout from "../../layouts/DocsLayout.astro";
 
 export const prerender = true;
@@ -20,13 +21,24 @@ export const prerender = true;
     vizmode.ai, which has every choice below. A series has its own Share, on
     its page.
   </p>
+  <Shot
+    name="share"
+    bare
+    alt="Share, open from the player on a story's page: only you can watch the story, Create link, and Embed, Download and Publish to the gallery."
+  />
 
   <h2 id="link">Sharing by link</h2>
   <p>
-    Turn on Anyone with the link, and anyone who has it can watch the story
-    and make a copy of their own to build on. The link isn't listed anywhere.
-    Turning it off stops the link, and every embed, at once.
+    Create link in Share (in the chat's player, turn on Anyone with the
+    link), and anyone who has the link can watch the story and make a copy
+    of their own to build on. The link isn't listed anywhere. Stop sharing
+    turns it off, and every embed of it, at once.
   </p>
+  <Shot
+    name="share-link"
+    bare
+    alt="Share once a link is made: the story's link with Copy link, Anyone with the link can watch, and Stop sharing."
+  />
 
   <h2 id="embed">Embedding</h2>
   <p>
@@ -41,6 +53,11 @@ export const prerender = true;
     server, and as a video (MP4), made in your browser. Your AI can also
     export the web page: “Export this story.”
   </p>
+  <Shot
+    name="share-download"
+    bare
+    alt="Share's Download: the story as a web page that plays offline, or as a video (MP4), each with its narration and captions."
+  />
 
   <h2 id="publish">Publishing to the gallery</h2>
   <p>
@@ -61,6 +78,11 @@ export const prerender = true;
       change.
     </li>
   </ul>
+  <Shot
+    name="publish"
+    bare
+    alt="Publish to the gallery: the story's category, its license, CC BY 4.0, and what it allows, the name it credits you by, and Submit under CC BY 4.0."
+  />
   <p>
     Each story is reviewed against the <a href="/standards"
       >gallery standards</a

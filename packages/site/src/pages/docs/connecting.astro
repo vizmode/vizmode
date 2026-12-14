@@ -2,6 +2,7 @@
 // Connecting VizMode to an AI, and what signing in grants: drawn from
 // packages/auth (oauth/oauth.ts, authorize/consent.ts) and auto-connect
 // for work accounts.
+import Shot from "../../components/Shot.astro";
 import DocsLayout from "../../layouts/DocsLayout.astro";
 import { MCP_ENDPOINT } from "../../install/clients.ts";
 
@@ -43,6 +44,11 @@ export const prerender = true;
       until the connection goes 30 days unused, and for a year at most.
     </li>
   </ul>
+  <Shot
+    name="consent"
+    bare
+    alt="VizMode's approval page asking whether to allow Claude to use your VizMode account, published by claude.ai: the Google account signed in, the two things Claude will be able to do, a note that it won't get your Google password, and Deny and Allow."
+  />
   <p>
     Access tokens last an hour and are tied to {MCP_ENDPOINT} alone.
     Refresh tokens change on every use. Clients identify themselves by a

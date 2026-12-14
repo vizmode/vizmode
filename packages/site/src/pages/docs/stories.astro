@@ -4,6 +4,7 @@
 // reopening (scene_open), deleting (StoryMore's Delete story), and a
 // series' page (SeriesOwner: drag or Move up and down; the details
 // dialog: name, description, cover), with Up next at a story's end.
+import Shot from "../../components/Shot.astro";
 import DocsLayout from "../../layouts/DocsLayout.astro";
 
 export const prerender = true;
@@ -23,6 +24,11 @@ export const prerender = true;
     adds beats to the same story, so the picture grows as the conversation
     does.
   </p>
+  <Shot
+    name="player"
+    bare
+    alt="The player, paused partway through a story about the heart: a labeled diagram of its four chambers, a dial of the heartbeat's phases, the line being said as a caption, and the controls for play, sound, the scrubber marked in turns, captions, chapters, share and fullscreen."
+  />
   <p>
     The player lets you pause, scrub to any moment, jump between chapters,
     mute the voice, and turn captions on or off. Controls the story adds,
@@ -35,6 +41,11 @@ export const prerender = true;
     newest first, whichever conversation or AI made it. Each has its own page,
     where it plays in full.
   </p>
+  <Shot
+    name="my-stories"
+    fade
+    alt="My stories, newest first: each story with its picture, title, description, number of beats and the day it was made, marked Private, with a menu."
+  />
   <p>
     To keep working on one, ask your AI in any conversation, by what it's
     about or by its link: “Open my story about the heart.”
@@ -43,6 +54,10 @@ export const prerender = true;
     To delete a story, open its page and choose Delete story from its menu.
     It is deleted at once and for good, and every link to it stops working.
   </p>
+  <Shot
+    name="story-menu"
+    alt="A story's page with its menu open: Edit details, Add to series and Delete story."
+  />
 
   <h2 id="series">Series</h2>
   <p>
@@ -57,6 +72,10 @@ export const prerender = true;
     reorder its stories by dragging them or with Move up and Move down. Or ask
     your AI to do any of it.
   </p>
+  <Shot
+    name="series"
+    alt="A series' stories in order, each with a handle to drag it by, its number, picture, length and title, with Reorder and Add stories."
+  />
   <p>
     When a series is shared or published, each of its stories ends by offering
     the next one, so it plays like a course. Only stories the viewer may see

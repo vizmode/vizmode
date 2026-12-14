@@ -242,6 +242,10 @@ The deployed commit is not recorded in the repo. Deploys go through the gate fro
 - **Old links:** `/docs#…` anchors land on their new pages.
 - **Deploy:** two CI failures on the way were real and fixed: a hand-built `<details>` menu, and the static pages' one CSP line past Cloudflare's 2,000 characters, now a rule per page with scripts of its own (notebooks/hosting.md). 5252b9e0 went out with CI green and one E2E job red: the local narration test, which nothing in the diff reaches and which passes locally (#239).
 
+**Docs screenshots, 2026-12-13** (notebooks/hosting.md): ten shots of the interface in the docs, each drawn in light and dark, with the page showing the reader's theme. `pnpm --filter @vizmode/mcp docs-shots` draws them all from a seeded local stack in about three minutes; run it again after an interface change. `site/test/docs.test.ts` holds every shot shown to both themes, and every shot drawn to a page.
+
+**#239 fixed** (notebooks/hosting.md): a press on the player's bar while the story loaded was held and turned into Play, so captions (and Share, mute, chapters) did nothing on a slow machine. Only a click or Enter on the scene, Play or the scrubber is held now, and Space anywhere. A new test in `interface.e2e.ts` fails without the fix.
+
 **From the knee series' report** (notebooks/authoring.md): scene_frame draws a draft that names its beat, and a sweep keeps its region; scene_series gives a hosted series' link; issues #219 to #230.
 
 ## Tree

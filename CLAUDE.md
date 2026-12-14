@@ -53,6 +53,7 @@ pnpm e2e                   # the live loop in a real browser; a fake voice, neve
 
 - Browser tests, benches and scripts launch Playwright's own Chromium (Chrome for Testing, a separate app) and WebKit through `packages/host-local/e2e/launch.ts`, never the Google Chrome installed on the computer. Install them once with `pnpm e2e:browsers`.
 
+- The docs' screenshots are drawn, never taken by hand: `pnpm --filter @vizmode/mcp docs-shots [name…]` seeds the hosted stack on this computer and draws each shot in dark and light into `packages/site/shots/`. Run it again after a change to the interface a shot shows. `--serve <file>` keeps a seeded stack up, and `--against <file>` draws against it in seconds.
 - `.mcp.json` registers `vizmode serve` for Claude Code in this repo. Each server process starts a new session under `~/.vizmode/sessions/`; `scene_open` reopens an earlier one by name (every scene readout begins `session: <name>`), so a conversation resumed after a restart continues its scene. The first committed beat opens a browser window.
 - To drive a session by hand, use `node packages/host-local/src/cli.ts`:
   - `beat` (with `--replace b2`, and `--draft` to keep it as a draft and draw it; `{"commit": "d…"}` commits a draft, as scene_beat does), `remove`, `frame`, `film` (a contact sheet of a turn over time), `snapshot`, `library`, `reset`, and `delete <session> --yes`, which deletes a session for good;
