@@ -22,6 +22,34 @@ import type { Box, Vec } from "./geometry.ts";
 /** A side of a box. */
 export type Side = "top" | "bottom" | "left" | "right";
 
+/**
+ * How far a route may run between its ends before it reads as a detour
+ * round the picture rather than a way from one to the other: more than
+ * `LONG_ROUTE` times the distance between its ends, and `LONG_SLACK`
+ * besides for the turns a short hop takes out of one side and into
+ * another (#232). The automatic route takes no such way, and the check
+ * warns of one.
+ */
+export const LONG_ROUTE = 1.75;
+export const LONG_SLACK = 1;
+
+/** The length of a route through its points. */
+export function routeLength(route: readonly Vec[]): number {
+  let length = 0;
+  for (let i = 1; i < route.length; i++) {
+    length += Math.hypot(
+      route[i]![0] - route[i - 1]![0],
+      route[i]![1] - route[i - 1]![1],
+    );
+  }
+  return length;
+}
+
+/** The longest a route between two points may run; see `LONG_ROUTE`. */
+export function longestRoute(from: Vec, to: Vec): number {
+  return LONG_ROUTE * Math.hypot(to[0] - from[0], to[1] - from[1]) + LONG_SLACK;
+}
+
 /** Routes on one side nearer than this read as one channel. */
 export const APART = 0.3;
 

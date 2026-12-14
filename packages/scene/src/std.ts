@@ -92,7 +92,14 @@ import {
   outlineMarks,
 } from "./outline.ts";
 import type { Leaving, Side } from "./spread.ts";
-import { moveStart, sideOf, slotsOn, tidy } from "./spread.ts";
+import {
+  longestRoute,
+  moveStart,
+  routeLength,
+  sideOf,
+  slotsOn,
+  tidy,
+} from "./spread.ts";
 import { Bubble } from "./bubble.ts";
 import { Card } from "./card.ts";
 import { Dimension } from "./dimension.ts";
@@ -4372,11 +4379,21 @@ function routeBetween(
  * straight run along a row runs through the boxes between its ends,
  * goes another way: the other L for a diagonal pair, or out of a side
  * and around, above or below a row, left or right of a column, clear
- * of what was in the way. The first of these that runs clear is taken;
- * when none does, the route stays as it was and the lint says so. What
- * counts as in the way is what a line should not cross: a filled shape
- * or a heavy stroke of another node, its letters too, but not one that
- * holds either end, as a group's frame holds the boxes in it.
+ * of what was in the way. Of these, the shortest that runs clear is
+ * taken, and none that runs long (`longestRoute`); when none does, the
+ * route stays as it was and the lint says so. What counts as in the way
+ * is what a line should not cross: a filled shape or a heavy stroke of
+ * another node, its letters too, but not one that holds either end, as
+ * a group's frame holds the boxes in it.
+ *
+ * The choice goes by length, not by a fixed order of ways, so it holds
+ * while nothing comes to lie across it (#232). Taking the first way
+ * that ran clear, above before below, a box moved onto a straight run
+ * sent it over the box's top, round the far side of everything, while
+ * a short way under it lay clear; and the way it took swung with any
+ * change to what lay across the ways it passed over. Now a change that
+ * puts nothing across the way taken leaves it, but for a shorter way
+ * coming clear, as the straight run when what blocked it leaves.
  */
 function clearRoute(
   route: Vec[],
@@ -4400,25 +4417,41 @@ function clearRoute(
         )
         .map((mark) => ({ id, mark })),
     );
-  const blocking = (r: readonly Vec[]): Set<string> => {
-    const out = new Set<string>();
-    for (const { id, mark } of pieces) {
-      for (let i = 1; i < r.length && !out.has(id); i++) {
-        if (crossings([mark], r[i - 1]!, r[i]!).length > 0) {
-          out.add(id);
+  const blockers = (r: readonly Vec[]): typeof pieces => {
+    const out: typeof pieces = [];
+    for (const piece of pieces) {
+      for (let i = 1; i < r.length; i++) {
+        if (crossings([piece.mark], r[i - 1]!, r[i]!).length > 0) {
+          out.push(piece);
+          break;
         }
       }
     }
     return out;
   };
-  const first = blocking(route);
-  if (first.size === 0) {
+  const first = blockers(route);
+  if (first.length === 0) {
     return route;
   }
-  const clear = [...first].flatMap((id) => {
-    const box = ctx.inkOf(id)?.box;
-    return box === undefined ? [] : [box];
-  });
+  // What to go around: each node in the way, by the box of its drawing,
+  // or, for one whose box holds an end, as a group holds the boxes in
+  // it, by the pieces of it in the way, so a route never goes around
+  // its own end.
+  const holds = (box: Extent) =>
+    [am, bm].some(
+      ([x, y]) => x > box.x0 && x < box.x1 && y > box.y0 && y < box.y1,
+    );
+  const clearOf = (found: typeof pieces): Extent[] => {
+    const byNode = new Map<string, Extent>();
+    for (const { id, mark } of found) {
+      const whole = ctx.inkOf(id)?.box;
+      const box = whole === undefined || holds(whole) ? mark.box : whole;
+      const had = byNode.get(id);
+      byNode.set(id, had === undefined ? box : union(had, box));
+    }
+    return [...byNode.values()];
+  };
+  const clear = clearOf(first);
   const across =
     Math.max(b.x0 - a.x1, a.x0 - b.x1) >= Math.max(b.y0 - a.y1, a.y0 - b.y1);
   const sides = across
@@ -4428,7 +4461,17 @@ function clearRoute(
     ...(route.length === 3 ? [otherL(a, b, across)] : []),
     ...sides.map((side) => aroundSide(a, b, clear, side)),
   ];
-  return tries.find((r) => blocking(r).size === 0) ?? route;
+  const limit = longestRoute(route[0]!, route.at(-1)!);
+  let best: Vec[] | undefined;
+  let shortest = Infinity;
+  for (const r of tries) {
+    const length = routeLength(r);
+    if (length < shortest && length <= limit && blockers(r).length === 0) {
+      best = r;
+      shortest = length;
+    }
+  }
+  return best ?? route;
 }
 
 /**
