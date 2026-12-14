@@ -1128,3 +1128,44 @@ The hosted rasterizer is the same resvg built to WebAssembly. Its panic traps wi
 - No test reached ElevenLabs or Anthropic.
 
 **Left:** a filter's halo in a close-up loses light from beyond `filterLimit`. Drawing that light would mean drawing the picture on a larger canvas and cutting it afterward. The hosted path has no forced-failure test in workerd: the session's handling is shared core code, tested locally with a failing rasterizer, and workerd draws the Sun regions that trapped.
+
+## Callouts: a refused side says why, names inside versions, merge with drop, shared names (#224, 2026-12-14)
+
+From a hosted session that labeled knees in three views (feedback of 2026-12-13). Each item was reproduced first, as a failing test or a scene in a scratch home.
+
+**1. A refused side says why.** A label given `"side": "right"` whose leader ran through a bone stood beside its part instead, with no word. That is the right layout, but the author could not tell why, so it deleted the label. Now `layOut` asks, for each label given a side that stands elsewhere, what its place there would mislead at with the other labels where they stand (`refusal`). In order, it checks whether the label:
+
+- runs out of the frame;
+- lies over a node beside the figure;
+- has a leader running through or along another part (`Drawing.blockers` now returns each part with how it is met and a name for a message);
+- crosses another leader or another label's words, or has another leader cross its words;
+- would leave another label no clear place.
+
+The reason rides on the placement and is warned on `labels[i].side`, as in: its label "cutT" stands beside its part, not on the right as its "side" asks: on the right its leader would run through "knee.bone"; where crossing it is meant, add "knee.bone" to the Callouts' "open", or leave out its "side" to let it stand where it reads clear. Decided (the owner): no "pin" escape hatch now; the reason is the fix. A side kept, and "auto", say nothing.
+
+**The cause of the report's case, found on the way.** Inside versions a label's leader was blocked by its own part. `owns` matched a part's name against a mark's keys only as one key, so "ext.cutT", a path, never matched "ext/cutT/path0". The label's own line counted as another part, and a leader running along it was refused on every side. That is why `"open"` did not help: the author opened other parts, not the label's own. `hasKey` now matches a path key by key, in order, as `elementEnd` and `isOpen` do. A blocker inside a version is named down to its element, "knee.ext.femur", rather than the whole version. One inside a cutaway is named with the cutaway's key, "t.inside.spine", as lint names it. The warning names every part in the way, and "open" takes those names as they are written.
+
+**A second silent refusal, found by the new warning.** The guide and the check let a leader cross a thin line lining the outline that holds its part, such as a membrane inside a shell. The layout's `Drawing.blockers` did not, so a label given "above" across an egg's membrane was moved with no word, while the check found nothing wrong. The blockers now skip a line that lines a holder (`liningOf`, exported from lint.ts), as `lintLeaders` does, so the label keeps its side.
+
+**2. Names inside versions.** Keyed elements resolved under a version ("knee.ext.cDist") because flatten keys them under its name. Anchors, declared parts and partly shown anchors did not, because the evaluator skipped `anchors()`, `parts()` and `shown()` for a node with versions. `flattenVersions` now calls each per version and shifts them by the version's step: "knee.ext.distal", "lever.high.handle". A TeX term's part comes under its version too.
+
+The key, decided: a label is keyed by its "to" without the node, as the guide's example said, and that is "ext.cDist" for "knee.ext.cDist". It is not re-keyed anywhere; the guide's other phrase, "its part's own key", read as "cDist" and misled. Keying it "cDist" would give the same part labeled in two versions one key, refused as a duplicate. It would also break the merges and drops stored beats already make by the whole name. The guide, Callouts' and Notes' descriptions, and the refusals of a missing key now say "keyed by its "to" without the node". A drop or merge naming "cDist" is told the key is "ext.cDist" (`keyHint`).
+
+**3. Merge and drop in one set.** A set's value for a keyed list was either a list edit, an object with nothing but "add" and "drop", or a merge by key. So `{"drop": [...], "yolk": {...}}` merged into an entry keyed "drop". `keyedChange` now splits any such object: "add" as a list and "drop" as a list edit, and the other fields merge. `changeList` applies drops, then merges, then additions. An entry both dropped and merged in one set is refused. An entry keyed "add" or "drop" still merges, since its value is no list.
+
+**4. Anchors and keyed elements sharing a name.** There was a precedence in practice, never stated. Point lookups take the anchor: a place (`pointOf`), @node.name and a Bubble's aim. Drawing lookups take the element: Callouts' `targetOf`, a Connector's end, focus, pulse and a remove. That rule holds everywhere, so it is kept and written in parts.ts and the PARTS OF A NODE guide. The evaluator warns once per component when a story's own component names both alike (`sharedNames`), naming which wins where and how to rename. Standard components are left out: Person names head, mouth, handL, handR, footL and footR both ways, and its guide says so.
+
+**5. Version labels keep to the minimum.** A version's label was 0.3 in the node's units, so at scale 0.5 it was 0.15 on screen. It now reads the node's scale from the first pass (`ctx.placement()`, the measured second pass planets use) and is drawn at max(0.3, minText / scale). minText is the audience's minimum when the check has one, else 0.2. A scene with versions now takes the second pass. Decided (the owner): no size prop.
+
+**Seen.** A scratch story drew a Knee component as versions "ext" and "flex" at scale 0.55. It had labels to "knee.ext.distal" (an anchor), "knee.ext.cutT" (`"side": "right"`, pinned at its left end, refused with its reason) and "knee.flex.condyle". It was framed in both themes. The version labels draw at 0.2 on screen, every label stands beside its part, and only the refusal warns.
+
+**Tests:**
+
+- `scene/test/callouts.test.ts`: a refused side names the part and the fix, and with that part opened the label stands where asked, unwarned; a side out of the frame says so; a side kept, and auto, say nothing; a leader to a part inside a version is its own part's (fails before the `hasKey` fix, refused as running through "v.a.rod").
+- `scene/test/versions.test.ts`: anchors and declared parts per version where each stands, labels to them keyed by their "to" without the node; a version label on a node at scale 0.4 at least 0.2 with no text-size warning, and 0.3 at full size; a shared name warned once per component, named under a version as written, and not for Person.
+- `scene/test/cutaway.test.ts`: the label kept off a cutaway's spine and a strap now says why, naming "t.inside.spine" and "t.strap", and opening those two names lets it stand where it was asked. The egg's membrane test passes because the side is now kept, not because the label moved quietly.
+- `scene/test/beat.test.ts`: drop, merge and add in one set, and a drop with a merge alone; an entry both dropped and merged refused; "cDist" for a label keyed "ext.cDist" told its key. Two refusal messages' wording updated.
+
+**Checks:** `pnpm check` and `pnpm lint` are clean. 42 test files that touch Callouts, versions, anchors, labels or the guides ran: 706 of 706 passed (scene's Callouts, cutaway, versions, beat, lint, labels and diagrams files among them; host-local's callouts-layout, part-paths, overlap, idioms and reach; core's guides, guide-pages and validate). The full suite and e2e are left to the merge. No test reached ElevenLabs or Anthropic.
+
+**Left:** a label into a version stands off the whole row of versions unless "around" names the version ("knee.ext"). Making the version the default figure would change every versioned figure's labels, and labels between versions would need the neighbor version as an obstacle. It is not done here.

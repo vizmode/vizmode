@@ -232,9 +232,12 @@ void suite("leaders into a cutaway", () => {
 
   void test("still meet what lies inside, and what is drawn over the window", () => {
     // On the right, the leader would run through the spine and the
-    // strap, so the label takes a place clear of both.
+    // strap, so the label takes a place clear of both, and says why it
+    // left the side it was given (#224).
     const f = run([torso({ strap: true }), labels()]);
-    assert.deepEqual(warnings(f, "labels"), []);
+    assert.deepEqual(warnings(f, "labels"), [
+      'its label "heart" stands beside its part, not on the right as its "side" asks: on the right its leader would run through "t.inside.spine" and "t.strap"; where crossing them is meant, add "t.inside.spine", "t.strap" to the Callouts\' "open", or leave out its "side" to let it stand where it reads clear',
+    ]);
     assert.ok(!leaderOver(f, "heart", "t", "spine"), "clear of the spine");
     assert.ok(!leaderOver(f, "heart", "t", "strap"), "clear of the strap");
   });
@@ -245,6 +248,12 @@ void suite("leaders into a cutaway", () => {
       labels({ open: ["t.inside", "t.strap"] }),
     ]);
     assert.deepEqual(warnings(f, "labels"), []);
+    // And the parts a refused side's warning names, as it names them.
+    const named = run([
+      torso({ strap: true }),
+      labels({ open: ["t.inside.spine", "t.strap"] }),
+    ]);
+    assert.deepEqual(warnings(named, "labels"), []);
   });
 });
 
@@ -398,6 +407,7 @@ void suite("leaders out of an enclosing outline", () => {
 
   void test("cross a line lining the outline that holds their part, open or not", () => {
     // Above, the leader crosses the membrane; below right, the crack.
+    // The layout lets it as the check does, so neither side is refused.
     assert.deepEqual(warnings(egg({}, "above"), "labels"), []);
     assert.deepEqual(warnings(egg({}, "below"), "labels"), []);
   });

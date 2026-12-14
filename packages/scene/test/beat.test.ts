@@ -268,7 +268,7 @@ void suite("beats", () => {
       // Named with its node, as a "to" is written, it says the key.
       assert.match(
         fold({ "dev.embryo": { show: 1 } }).issues[0]!.message,
-        /keyed by the part's own key, its "to" without the node: "embryo"/,
+        /keyed by its "to" without the node: "embryo"/,
       );
     });
 
@@ -302,6 +302,62 @@ void suite("beats", () => {
         { to: "dev.a", text: "plus", key: "add" },
         { to: "dev.b", text: "b" },
       ]);
+    });
+
+    void test("merges, drops and additions go together in one set, as add and drop always did (#224)", () => {
+      const f = fold({
+        drop: ["albumen"],
+        embryo: { show: 1 },
+        add: [{ to: "dev.shell", text: "shell" }],
+      });
+      assert.deepEqual(f.issues, []);
+      assert.deepEqual(f.end.nodes[1]!.props!.labels, [
+        { to: "dev.yolk", text: "yolk", side: "left" },
+        { to: "dev.embryo", text: "embryo", show: 1 },
+        { to: "dev.shell", text: "shell" },
+      ]);
+      // A drop with a merge alone, as the report wrote it.
+      const g = fold({ drop: ["yolk"], albumen: { show: 1 } });
+      assert.deepEqual(g.issues, []);
+      assert.deepEqual(
+        (g.end.nodes[1]!.props!.labels as { text: string }[]).map(
+          (l) => l.text,
+        ),
+        ["embryo", "albumen"],
+      );
+    });
+
+    void test("an entry both dropped and changed in one set is refused", () => {
+      assert.deepEqual(
+        fold({ drop: ["embryo"], embryo: { show: 1 } }).issues.map(
+          (i) => i.message,
+        ),
+        [
+          'step 3 (set "l"): node "l": prop "labels": "embryo" is both dropped and changed in one set; drop it, or change it',
+        ],
+      );
+    });
+
+    void test("a label to a part of a version is keyed by its whole name in its node, and a name short of it says so (#224)", () => {
+      const f = foldBeat(EMPTY_SCENE, {
+        script: [
+          { add: { id: "knee", use: "Box" } },
+          {
+            add: {
+              id: "l",
+              use: "Callouts",
+              props: { labels: [{ to: "knee.ext.cDist", text: "condyle" }] },
+            },
+          },
+          { set: "l", props: { labels: { drop: ["cDist"] } } },
+        ],
+      });
+      assert.deepEqual(
+        f.issues.map((i) => i.message),
+        [
+          'step 3 (set "l"): node "l": prop "labels": "drop" names "cDist", but no item of "labels" is keyed so (an item to a part inside a version or a group is keyed by its "to" without the node, its whole name inside the node: "ext.cDist"); its keys are "ext.cDist"',
+        ],
+      );
     });
 
     void test("a prop named as a path into a list is refused, with the merge to write", () => {
@@ -398,7 +454,7 @@ void suite("beats", () => {
       { set: "l", props: { labels: { drop: [drop] } } },
     ];
     assert.deepEqual(messages({ script: script("tab.tokens") }), [
-      'step 3 (set "l"): node "l": prop "labels": "drop" names "tab.tokens", but no item of "labels" is keyed so (an item to a part is keyed by the part\'s own key, its "to" without the node: "tokens"); its keys are "tokens"',
+      'step 3 (set "l"): node "l": prop "labels": "drop" names "tab.tokens", but no item of "labels" is keyed so (an item to a part is keyed by its "to" without the node: "tokens"); its keys are "tokens"',
     ]);
     // As the labels guide says: the key is "tokens".
     const f = foldBeat(EMPTY_SCENE, { script: script("tokens") });

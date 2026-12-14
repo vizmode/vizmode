@@ -2,11 +2,13 @@ import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { testShaper } from "./fixtures.ts";
 import { applyChange } from "../src/beat.ts";
+import type { Component } from "../src/component.ts";
+import { component, z } from "../src/component.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import type { Frame, Mark } from "../src/mark.ts";
 import { formatIssue, markBox } from "../src/mark.ts";
 import type { ParamDef, Scene, SceneNode, Version } from "../src/scene.ts";
-import { STANDARD_COMPONENTS } from "../src/std.ts";
+import { STANDARD_COMPONENTS, circle, rect } from "../src/std.ts";
 
 /**
  * Versions: one node drawn side by side under different params, as a
@@ -176,5 +178,129 @@ void suite("versions", () => {
     assert.equal(once.nodes[0]!.versions, undefined);
     const again = applyChange(once, { set: "pan", versions: LOW_HIGH }).scene;
     assert.deepEqual(again.nodes[0]!.versions, LOW_HIGH);
+  });
+});
+
+/**
+ * A lever whose height reads heat, with an anchor at its end and a
+ * declared handle; and a pin that names "tip" both an anchor and a
+ * keyed element.
+ */
+const Lever = component({
+  props: z.object({ heat: z.number().default(0) }),
+  render: (p) => [
+    rect(1, 0.2, { key: "arm", at: [0, p.heat], fill: "#335", stroke: null }),
+  ],
+  anchors: (p) => ({ end: [0.5, p.heat] }),
+  parts: (p) => ({ handle: [-0.5, p.heat - 0.1, -0.2, p.heat + 0.1] }),
+});
+
+const Pin = component({
+  props: z.object({}),
+  render: () => [
+    rect(0.2, 1, { key: "shaft", fill: "#335", stroke: null }),
+    circle(0.1, { key: "tip", at: [0, 0.5], fill: "#a63", stroke: null }),
+  ],
+  anchors: () => ({ tip: [0, 0.6] }),
+});
+
+const NAMED = new Map<string, Component>([
+  ...STANDARD_COMPONENTS,
+  ["Lever", Lever],
+  ["Pin", Pin],
+]);
+
+function runNamed(nodes: SceneNode[]): Frame {
+  const scene: Scene = { name: "test", nodes, params: PARAMS, camera: {} };
+  return evaluateScene(scene, NAMED, shaper);
+}
+
+const lever = (place?: SceneNode["place"]): SceneNode => ({
+  id: "lever",
+  use: "Lever",
+  props: { heat: { $: "heat" } },
+  versions: LOW_HIGH,
+  ...(place === undefined ? {} : { place }),
+});
+
+void suite("names inside a version (#224)", () => {
+  void test("each version's anchors and declared parts are named under it, where it stands", () => {
+    const f = runNamed([
+      lever(),
+      {
+        id: "labels",
+        use: "Callouts",
+        props: {
+          labels: [
+            { to: "lever.low.end", text: "low end" },
+            { to: "lever.high.handle", text: "high handle" },
+          ],
+        },
+      },
+    ]);
+    assert.deepEqual(errors(f), []);
+    const info = f.nodes.get("lever")!;
+    const low = info.anchors["low.end"]!;
+    const high = info.anchors["high.end"]!;
+    // Each at its own version's height, heat 0.1 and 0.9, and its own
+    // version's place along the row.
+    assert.ok(Math.abs(high[1] - low[1] - 0.8) < 1e-6);
+    const arm = (v: string) =>
+      markBox(f.marks.find((m) => m.key.startsWith(`lever/${v}/arm`))!);
+    assert.ok(Math.abs(low[0] - arm("low").x1) < 1e-6);
+    assert.ok(Math.abs(high[0] - arm("high").x1) < 1e-6);
+    const handle = info.parts["high.handle"]!;
+    assert.ok(Math.abs(handle.x0 - arm("high").x0) < 1e-6);
+    // The labels are keyed by their "to" without the node.
+    const keys = new Set(
+      f.marks
+        .filter((m) => m.node === "labels")
+        .map((m) => m.key.split("/")[1]),
+    );
+    assert.deepEqual(
+      [...keys].sort((a, b) => (a ?? "").localeCompare(b ?? "")),
+      ["high.handle", "low.end"],
+    );
+  });
+
+  void test("a version's label keeps to the smallest text the check takes on a node scaled down", () => {
+    const tallest = (f: Frame) =>
+      Math.max(
+        ...f.marks
+          .filter((m) => m.key.includes("/versionLabel/"))
+          .map((m) => m.textSize ?? 0),
+      );
+    // At full size, as before.
+    assert.ok(Math.abs(tallest(runNamed([lever()])) - 0.3) < 1e-6);
+    const small = runNamed([lever({ scale: 0.4 })]);
+    assert.ok(tallest(small) >= 0.2 - 1e-6, `${tallest(small)}`);
+    assert.deepEqual(
+      small.issues.filter((i) => /tall on screen/.test(i.message)),
+      [],
+    );
+  });
+
+  void test("a component that names an anchor and a keyed element alike is told once which wins where", () => {
+    const f = runNamed([
+      { id: "a", use: "Pin", place: { origin: [-2, 0] } },
+      { id: "b", use: "Pin", place: { origin: [2, 0] } },
+    ]);
+    const told = f.issues.filter((i) => /both an anchor/.test(i.message));
+    assert.deepEqual(told.map(formatIssue), [
+      'node "a": Pin names "tip" both an anchor and a keyed element of its drawing, so "a.tip" means two things: a place, @a.tip and a Bubble take the anchor, a point; a Callouts label, a Connector, focus, pulse and a remove take the element, a drawing. Rename one in Pin, the anchor "tipPoint" or the element "tipShape", so each name means one thing',
+    ]);
+    // Under a version, named as written there.
+    const v = runNamed([{ id: "pin", use: "Pin", versions: LOW_HIGH }]);
+    assert.match(
+      v.issues.map((i) => i.message).join("\n"),
+      /so "pin\.low\.tip" means two things/,
+    );
+    // A standard component's are its guide's to tell: a Person's head
+    // is both, and no warning says so.
+    const person = runNamed([{ id: "kid", use: "Person" }]);
+    assert.deepEqual(
+      person.issues.filter((i) => /both an anchor/.test(i.message)),
+      [],
+    );
   });
 });
