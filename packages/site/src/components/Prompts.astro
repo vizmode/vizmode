@@ -1,0 +1,51 @@
+---
+// Things a person might say to their AI, set as the home page's
+// conversation sets what they asked (Conversation.astro): a quiet
+// bubble each, in their words, with a note under it on what happens
+// where one helps.
+
+export interface Prompt {
+  readonly say: string;
+  /** What the AI does with it, in a line under the bubble. */
+  readonly note?: string;
+}
+
+interface Props {
+  readonly prompts: readonly (Prompt | string)[];
+}
+
+const { prompts } = Astro.props;
+const items = prompts.map((p) => (typeof p === "string" ? { say: p } : p));
+---
+
+<ul class="prompts">
+  {
+    items.map((p) => (
+      <li>
+        <p class="prompt">
+          <span class="vm-visually-hidden">You might say: </span>
+          {p.say}
+        </p>
+        {p.note !== undefined && <p class="prompt-after">{p.note}</p>}
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .prompts {
+    display: grid;
+    gap: var(--vm-space-3);
+    margin: var(--vm-space-4) 0 var(--vm-space-5);
+    padding: 0;
+    list-style: none;
+  }
+  .prompts li + li {
+    margin-top: 0;
+  }
+  .prompt-after {
+    margin: var(--vm-space-1-5) 0 0 var(--vm-space-4);
+    font-size: var(--vm-size-sm);
+    color: var(--vm-dim-text);
+  }
+</style>

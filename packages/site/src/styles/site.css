@@ -646,6 +646,20 @@ a.cover::after {
   text-underline-offset: 3px;
 }
 
+/* What a person might say to their AI, in the docs (Prompts.astro): a
+   bubble as the home page's conversation sets what they asked. */
+.prompt {
+  margin: 0;
+  width: fit-content;
+  max-width: 100%;
+  padding: var(--vm-space-3) var(--vm-space-4);
+  border-radius: var(--vm-radius-lg) var(--vm-radius-lg) var(--vm-radius-lg)
+    var(--vm-radius-sm);
+  background: color-mix(in oklab, var(--vm-ink) 7%, transparent);
+  font-size: var(--vm-size-ui);
+  line-height: 1.45;
+}
+
 /* The gallery standards: each standard a surface, its three lines
    labeled beside them on a wide screen and above them on a phone. */
 .standards {

@@ -1,0 +1,196 @@
+---
+// A page of the docs (docs.ts): the site's page, with the docs' own
+// navigation beside the article on a wide screen, as a menu above it on
+// a phone, and the next and previous pages at its foot. What a person
+// using VizMode reads comes first in the list, and the reference after.
+import Layout from "./Layout.astro";
+import { DOC_GROUPS, DOCS, docAt } from "../docs.ts";
+
+const path = Astro.url.pathname;
+const { page, previous, next } = docAt(path);
+if (page === undefined) {
+  throw new Error(`${path} is not one of the docs' pages (docs.ts)`);
+}
+const here = (href: string) => (href === page.href ? "page" : undefined);
+const groups = DOC_GROUPS.map((g) => ({
+  name: g,
+  pages: DOCS.filter((d) => d.group === g),
+}));
+---
+
+<Layout title={page.href === "/docs" ? "Docs" : `${page.title} · Docs`} description={page.description}>
+  <div class="docs-shell">
+    <details class="docs-menu">
+      <summary>
+        <span class="dim">Docs</span>
+        <span class="docs-menu-here">{page.title}</span>
+      </summary>
+      <nav aria-label="Docs">
+        {
+          groups.map((g) => (
+            <div class="docs-group">
+              <p class="docs-group-name">{g.name}</p>
+              <ul>
+                {g.pages.map((d) => (
+                  <li>
+                    <a href={d.href} aria-current={here(d.href)}>
+                      {d.title}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+      </nav>
+    </details>
+    <nav class="docs-nav" aria-label="Docs">
+      {
+        groups.map((g) => (
+          <div class="docs-group">
+            <p class="docs-group-name">{g.name}</p>
+            <ul>
+              {g.pages.map((d) => (
+                <li>
+                  <a href={d.href} aria-current={here(d.href)}>
+                    {d.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
+    </nav>
+    <article class="prose docs">
+      <slot />
+      <nav class="docs-pager" aria-label="Previous and next">
+        {
+          previous !== undefined && (
+            <a class="docs-pager-link" href={previous.href} rel="prev">
+              <span class="dim small">Previous</span>
+              <span>{previous.title}</span>
+            </a>
+          )
+        }
+        {
+          next !== undefined && (
+            <a class="docs-pager-link next" href={next.href} rel="next">
+              <span class="dim small">Next</span>
+              <span>{next.title}</span>
+            </a>
+          )
+        }
+      </nav>
+    </article>
+  </div>
+</Layout>
+
+<style>
+  .docs-shell {
+    display: grid;
+    grid-template-columns: 13rem minmax(0, 1fr);
+    gap: var(--vm-space-10);
+    align-items: start;
+  }
+  .docs-nav {
+    position: sticky;
+    top: var(--vm-space-6);
+    padding-top: var(--vm-space-8);
+  }
+  .docs-menu {
+    display: none;
+  }
+  .docs-group + .docs-group {
+    margin-top: var(--vm-space-6);
+  }
+  .docs-group-name {
+    margin: 0 0 var(--vm-space-2);
+    padding: 0 var(--vm-space-3);
+    font-size: var(--vm-size-xs);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--vm-dim-text);
+  }
+  .docs-group ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .docs-group a {
+    display: block;
+    padding: var(--vm-space-1-5) var(--vm-space-3);
+    border-radius: var(--vm-radius-md);
+    color: var(--vm-dim-text);
+    font-size: var(--vm-size-ui);
+    text-decoration: none;
+  }
+  .docs-group a:hover {
+    color: var(--vm-ink);
+    background: color-mix(in oklab, var(--vm-ink) 5%, transparent);
+  }
+  .docs-group a[aria-current="page"] {
+    color: var(--vm-ink);
+    font-weight: 600;
+    background: color-mix(in oklab, var(--vm-ink) 8%, transparent);
+  }
+  .docs-pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--vm-space-3);
+    margin-top: var(--vm-space-10);
+    padding-top: var(--vm-space-6);
+    border-top: 1px solid var(--vm-line);
+  }
+  .docs-pager-link {
+    display: grid;
+    gap: var(--vm-space-1);
+    padding: var(--vm-space-3) var(--vm-space-4);
+    border-radius: var(--vm-radius-lg);
+    box-shadow: inset 0 0 0 1px var(--vm-line);
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .docs-pager-link:hover {
+    box-shadow: inset 0 0 0 1px var(--vm-line-strong);
+  }
+  .docs-pager-link.next {
+    grid-column: 2;
+    text-align: right;
+  }
+
+  @media (max-width: 900px) {
+    .docs-shell {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+    .docs-nav {
+      display: none;
+    }
+    .docs-menu {
+      display: block;
+      margin-top: var(--vm-space-5);
+      border-radius: var(--vm-radius-lg);
+      box-shadow: inset 0 0 0 1px var(--vm-line);
+    }
+    .docs-menu summary {
+      display: flex;
+      gap: var(--vm-space-2);
+      align-items: baseline;
+      padding: var(--vm-space-3) var(--vm-space-4);
+      cursor: pointer;
+      font-size: var(--vm-size-ui);
+    }
+    .docs-menu-here {
+      font-weight: 600;
+    }
+    .docs-menu nav {
+      padding: 0 var(--vm-space-2) var(--vm-space-4);
+    }
+    .docs-menu .prose,
+    .docs-shell .prose {
+      padding-top: var(--vm-space-6);
+    }
+  }
+</style>

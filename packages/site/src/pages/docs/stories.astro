@@ -1,0 +1,79 @@
+---
+// What a story is, where a person's stories are kept, and series: the
+// player (viewer's Chrome), My stories (/mine) and a story's page,
+// reopening (scene_open), deleting (StoryMore's Delete story), and a
+// series' page (SeriesOwner: drag or Move up and down; the details
+// dialog: name, description, cover), with Up next at a story's end.
+import DocsLayout from "../../layouts/DocsLayout.astro";
+
+export const prerender = true;
+---
+
+<DocsLayout>
+  <h1>Stories and series</h1>
+  <p class="lede dim">
+    Each explanation is a story: yours, kept in your account, and private
+    until you share it.
+  </p>
+
+  <h2 id="story">What a story is</h2>
+  <p>
+    A story is made of beats. Each beat is a stretch of narration and the
+    changes to the picture that go with it, timed to the words. A follow-up
+    adds beats to the same story, so the picture grows as the conversation
+    does.
+  </p>
+  <p>
+    The player lets you pause, scrub to any moment, jump between chapters,
+    mute the voice, and turn captions on or off. Controls the story adds,
+    such as sliders, work whenever they're on screen.
+  </p>
+
+  <h2 id="mine">Where your stories are</h2>
+  <p>
+    Every story you make is in <a href="/mine">My stories</a> on vizmode.ai,
+    newest first, whichever conversation or AI made it. Each has its own page,
+    where it plays in full.
+  </p>
+  <p>
+    To keep working on one, ask your AI in any conversation, by what it's
+    about or by its link: “Open my story about the heart.”
+  </p>
+  <p>
+    To delete a story, open its page and choose Delete story from its menu.
+    It is deleted at once and for good, and every link to it stops working.
+  </p>
+
+  <h2 id="series">Series</h2>
+  <p>
+    A series is your stories in an order, like a course's lessons. The AI
+    makes one when you ask for lessons, parts or the next one (<a
+      href="/docs/asking#series">what to ask</a
+    >), and tells you its name. A series starts private, and it shows in My
+    stories with its stories in order.
+  </p>
+  <p>
+    On a series' page you can rename it, describe it, choose its cover, and
+    reorder its stories by dragging them or with Move up and Move down. Or ask
+    your AI to do any of it.
+  </p>
+  <p>
+    When a series is shared or published, each of its stories ends by offering
+    the next one, so it plays like a course. Only stories the viewer may see
+    are offered.
+  </p>
+
+  <h2 id="keeping">Downloads and links</h2>
+  <p>
+    A story can be shared by link, embedded, downloaded as a web page or a
+    video, or published to the gallery. <a href="/docs/sharing"
+      >Sharing and publishing</a
+    > covers each.
+  </p>
+</DocsLayout>
+
+<style>
+  .lede {
+    margin: var(--vm-space-4) 0 var(--vm-space-2);
+  }
+</style>

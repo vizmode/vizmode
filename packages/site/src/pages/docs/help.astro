@@ -1,0 +1,158 @@
+---
+// Troubleshooting, in the words of the problems sign-in and the service
+// show (auth's page/problems.ts), and how to reach us.
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import { GITHUB_URL, MCP_ENDPOINT } from "../../install/clients.ts";
+
+export const prerender = true;
+
+/** Where questions, problems and security reports go. */
+const CONTACT_EMAIL = "vizmodeai@gmail.com";
+---
+
+<DocsLayout>
+  <h1>Troubleshooting</h1>
+
+  <h2 id="trouble-sign-in">Sign-in doesn't finish</h2>
+  <ul>
+    <li>
+      <strong>"Finish signing in where you started."</strong> A sign-in
+      finishes only in the browser that began it. If your client opened a
+      different browser from the one you finished in, start again from the
+      client and stay in the browser it opens.
+    </li>
+    <li>
+      <strong>"This sign-in expired"</strong> or{" "}
+      <strong>"This approval page no longer works."</strong> A sign-in has
+      10 minutes to finish, and an approval page works once. Go back to the
+      client and connect again.
+    </li>
+    <li>
+      <strong>"Your email address is not verified."</strong> VizMode needs
+      a verified email from Google or GitHub. Verify it there, or sign in
+      the other way.
+    </li>
+    <li>
+      <strong>"Too many attempts."</strong> One network may try to sign in
+      30 times a minute. Wait a minute, then reload.
+    </li>
+    <li>
+      <strong>Your stories are missing.</strong> You may have signed in
+      with the other provider, which is a separate account. Sign out on
+      vizmode.ai and sign in the way you first did.
+    </li>
+  </ul>
+
+  <h2 id="trouble-connector">VizMode doesn't appear in the AI</h2>
+  <ul>
+    <li>
+      Check that the server address is exactly <code>{MCP_ENDPOINT}</code>,
+      and that the client shows VizMode as connected. If it asks you to
+      connect or sign in, do that first.
+    </li>
+    <li>
+      In Claude, check that VizMode is turned on in the conversation's
+      connectors.
+    </li>
+    <li>
+      A connection unused for 30 days lapses, and none lasts past a year.
+      Connect again from the client's settings.
+    </li>
+    <li>
+      For a work account, auto-connect is your organization's setting.
+      Your organization's Claude admin can tell you whether it is on.
+    </li>
+  </ul>
+
+  <h2 id="trouble-chat">The scene doesn't show in the chat</h2>
+  <ul>
+    <li>
+      A scene plays in the chat only in clients that show MCP Apps. Others,
+      such as Claude Code, Codex and Gemini CLI, get a link to the story's
+      page instead, which opens for you after sign-in and plays as the AI
+      makes it.
+    </li>
+    <li>
+      In a client that shows them, the AI opens the player by calling{" "}
+      <code>scene_show</code> once, before the reply's first beat. A reply
+      that committed beats without it shows nothing in the chat. Ask the AI
+      to show the scene, or open the story from{" "}
+      <a href="/mine">My stories</a>.
+    </li>
+  </ul>
+
+  <h2 id="trouble-silent">The narration is silent</h2>
+  <ul>
+    <li>Check the player's mute button and your device's volume.</li>
+    <li>
+      Browsers play sound only after you interact with the page. If the
+      player shows Play, press it.
+    </li>
+    <li>
+      If captions show and no voice plays, your voice minutes may be used up,
+      or Narrate new beats may be off (<a href="/docs/narration#minutes">voice minutes</a>).
+      Narrate those lines from the captions button on the story's player.
+      Lines past the hourly limit are voiced on their own within the hour.
+    </li>
+  </ul>
+
+  <h2 id="trouble-beat">A beat is rejected</h2>
+  <p>
+    VizMode never shows a broken scene. A beat that doesn't check is
+    rejected whole, and nothing of it is kept. The error names the node,
+    the property and the line of narration at fault, written for the AI,
+    which usually fixes it and sends the beat again. If it can't, ask it
+    to try another approach. A committed beat that came out wrong is fixed
+    by replacing it, and the latest can be taken back.
+  </p>
+
+  <h2 id="trouble-export">Downloads and video</h2>
+  <ul>
+    <li>
+      The link the AI gives after exporting downloads the page only while
+      you are signed in to vizmode.ai as the story's owner.
+    </li>
+    <li>
+      The hosted service makes no video from the chat. Open the story's
+      page on vizmode.ai, choose Share, then Download, then Video (MP4).
+    </li>
+    <li>
+      Links and embeds play only while the story is shared or in the
+      gallery. If one stopped working, check its Share sheet.
+    </li>
+  </ul>
+
+  <h2 id="trouble-other">Anything else</h2>
+  <p>
+    Ask the AI to report the problem to VizMode, which it does with{" "}
+    <code>scene_feedback</code>, or write to us.
+  </p>
+
+  <h2 id="contact">Contact and security</h2>
+  <p>
+    Questions and problems go to{" "}
+    <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. Bugs can also be
+    filed at <a href={`${GITHUB_URL}/issues`}>VizMode's GitHub issues</a>.
+    To report a security problem, see{" "}
+    <a href="/.well-known/security.txt">security.txt</a>.
+  </p>
+  <p>
+    Using the service means agreeing to the <a href="/terms">terms</a>.
+  </p>
+
+  <h2 id="open-source">Open source</h2>
+  <p>
+    VizMode is open source, under the MIT license, at{" "}
+    <a href={GITHUB_URL}>github.com/vizmode/vizmode</a>. The hosted service
+    runs the same core as VizMode on your own computer, which keeps
+    everything on that computer and needs no account. <a href="/mcp#run">Add to AI</a>{" "}
+    says how to run it.
+  </p>
+</DocsLayout>
+
+<style>
+  .docs code {
+    font-family: var(--vm-mono);
+    font-size: var(--vm-size-code);
+  }
+</style>

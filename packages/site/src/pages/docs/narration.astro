@@ -1,0 +1,59 @@
+---
+// The narration: the voice, captions, pronunciation, and voice minutes
+// (auth's credits/ and mcp's usage-text.ts), with narrating a story on
+// request from the player's captions button (scene_view_narrate).
+import DocsLayout from "../../layouts/DocsLayout.astro";
+
+export const prerender = true;
+---
+
+<DocsLayout>
+  <h1>Narration</h1>
+  <p class="lede dim">
+    Every story is told aloud, with captions, and each change to the picture
+    lands on the word it belongs to.
+  </p>
+
+  <h2 id="voice">The voice and captions</h2>
+  <p>
+    The AI writes the narration line by line, and a natural voice reads it.
+    Captions show each line as it's said: turn them on or off from the
+    player's captions button. If the voice says a name wrong, tell the AI how
+    it's said (<a href="/docs/asking#pronounce">say it right</a>).
+  </p>
+  <p>
+    A story told to a child is narrated more slowly, with longer pauses and
+    larger captions. Ask for it: “Explain this for my eight-year-old.”
+  </p>
+
+  <h2 id="minutes">Voice minutes</h2>
+  <p>
+    Narration is voiced from voice minutes. Every account gets free minutes
+    each month. They refill on the first of the month (in UTC) and don't
+    carry over. Your <a href="/account">Account page</a> shows how many are
+    left and when they refill. Narration already voiced plays again at no
+    cost.
+  </p>
+  <p>
+    Past your minutes, the story keeps going: new lines play with captions
+    and no voice. Once the minutes refill, new beats are narrated again.
+    Lines that showed captions are narrated only when you ask: press the
+    captions button on the story's player and choose Narrate this story,
+    which says what it will cost first. Buying minutes isn't open yet.
+  </p>
+  <p>
+    An hourly limit on voice is different: lines past it are voiced on
+    their own within the hour, with nothing to send again.
+  </p>
+  <p>
+    To spend minutes only when you choose, turn off Narrate new beats on
+    your Account page. New beats then show captions and use no minutes,
+    and you can narrate any story from its captions button.
+  </p>
+</DocsLayout>
+
+<style>
+  .lede {
+    margin: var(--vm-space-4) 0 var(--vm-space-2);
+  }
+</style>

@@ -1,0 +1,82 @@
+---
+// Sharing, embedding, downloading and publishing a story: each the
+// person's own choice, never the AI's, made in Share (the player's
+// SharePopover, the site's ShareSheet and SeriesShareSheet). Licenses
+// and credit as publishing asks for them (site-ops.ts's submitStory).
+import DocsLayout from "../../layouts/DocsLayout.astro";
+
+export const prerender = true;
+---
+
+<DocsLayout>
+  <h1>Sharing and publishing</h1>
+  <p class="lede dim">
+    Your stories are private until you choose otherwise. Each way of letting
+    others see one is a separate choice, made by you in Share, never by the
+    AI.
+  </p>
+  <p>
+    Share is in the player, in the chat, and on the story's page on
+    vizmode.ai, which has every choice below. A series has its own Share, on
+    its page.
+  </p>
+
+  <h2 id="link">Sharing by link</h2>
+  <p>
+    Turn on Anyone with the link, and anyone who has it can watch the story
+    and make a copy of their own to build on. The link isn't listed anywhere.
+    Turning it off stops the link, and every embed, at once.
+  </p>
+
+  <h2 id="embed">Embedding</h2>
+  <p>
+    A shared story can play inside another web page, such as a course or a
+    blog. Share, then Embed, gives the code to paste.
+  </p>
+
+  <h2 id="download">Downloading</h2>
+  <p>
+    Share, then Download, on the story's page gives you the story as one web
+    page that plays with its voice, captions and controls, anywhere, with no
+    server, and as a video (MP4), made in your browser. Your AI can also
+    export the web page: “Export this story.”
+  </p>
+
+  <h2 id="publish">Publishing to the gallery</h2>
+  <p>
+    Publishing puts a story in the public <a href="/gallery">gallery</a>,
+    where anyone can find it. You choose:
+  </p>
+  <ul>
+    <li>
+      <strong>A Creative Commons license,</strong> CC BY unless you choose
+      another, which says how others may use it.
+    </li>
+    <li>
+      <strong>The name it credits you by,</strong> your handle unless you set
+      another.
+    </li>
+    <li>
+      <strong>Its shelf in the gallery,</strong> which the AI chose and you can
+      change.
+    </li>
+  </ul>
+  <p>
+    Each story is reviewed against the <a href="/standards"
+      >gallery standards</a
+    > before it appears. Claude reviews it first, code makes the decision, and a
+    person can change any decision. A held or declined story says why in its
+    Share. Gallery stories are always voiced. You can take a story out of the
+    gallery at any time.
+  </p>
+  <p>
+    Publishing a series publishes its stories with it, each reviewed. When a
+    series is shared or published, each story ends by offering the next.
+  </p>
+</DocsLayout>
+
+<style>
+  .lede {
+    margin: var(--vm-space-4) 0 var(--vm-space-2);
+  }
+</style>

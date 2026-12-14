@@ -1,0 +1,80 @@
+---
+// Connecting VizMode to an AI, and what signing in grants: drawn from
+// packages/auth (oauth/oauth.ts, authorize/consent.ts) and auto-connect
+// for work accounts.
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import { MCP_ENDPOINT } from "../../install/clients.ts";
+
+export const prerender = true;
+---
+
+<DocsLayout>
+  <h1>Connecting and sign-in</h1>
+  <p>
+    The server is <code>{MCP_ENDPOINT}</code>, over Streamable HTTP, with
+    OAuth sign-in. <a href="/mcp">Add to AI</a> has the steps for each
+    client: Claude, Claude Code, ChatGPT, Grok Build, VS Code, Codex,
+    Gemini CLI and any other MCP client.
+  </p>
+  <p>
+    On a Claude Team or Enterprise plan, an Owner can add VizMode for the
+    whole organization, from the same page.
+  </p>
+
+  <h2 id="sign-in">Sign-in and access</h2>
+  <p>
+    VizMode runs its own OAuth 2.0 authorization server at vizmode.ai. When
+    you connect, your client opens a browser, you sign in with Google or
+    GitHub, and you approve the connection. VizMode never sees your Google
+    or GitHub password. Signing in with Google and with GitHub makes two
+    separate accounts, even with the same email.
+  </p>
+  <p>The approval page names the app asking, and what it will be able to do:</p>
+  <ul>
+    <li>
+      <strong>Make and edit your stories</strong> (scope{" "}
+      <code>explainers</code>): create stories in your VizMode account,
+      change them turn by turn, and see what you do while they play. This
+      one scope covers every tool, since each acts only on your own stories.
+    </li>
+    <li>
+      <strong>Stay connected</strong> (scope <code>offline_access</code>,
+      when the app asks for it): keep working without asking you again,
+      until the connection goes 30 days unused, and for a year at most.
+    </li>
+  </ul>
+  <p>
+    Access tokens last an hour and are tied to {MCP_ENDPOINT} alone.
+    Refresh tokens change on every use. Clients identify themselves by a
+    metadata document on their own website, or by registering; the
+    approval page marks an app it cannot verify as "Unverified app". Public
+    clients must use PKCE.
+  </p>
+  <p>The connection can't:</p>
+  <ul>
+    <li>read or change anyone else's stories;</li>
+    <li>share, publish or delete a story, or delete your account. Only you do those, on vizmode.ai or in the player's Share;</li>
+    <li>get anything from your Google or GitHub account beyond your profile and email.</li>
+  </ul>
+  <p>
+    To disconnect, remove VizMode from your client. To end a browser's
+    session on vizmode.ai, sign out there.
+  </p>
+
+  <h3 id="work-accounts">Work accounts</h3>
+  <p>
+    An organization that uses Claude can turn on auto-connect for VizMode.
+    Its members then use VizMode in Claude without signing in: Anthropic
+    tells VizMode who each member is, in a message VizMode checks Anthropic
+    signed. VizMode keeps a work account for each member, separate from any
+    account they made with Google or GitHub. Work accounts don't publish to
+    the gallery. A member opens their account on vizmode.ai from Claude: in
+    a story, choose Share, then Open on vizmode.ai.
+  </p>
+  <p>
+    An organization's admin can ask VizMode for a list of its members'
+    accounts, or to delete them, after proving they administer the
+    connection. The <a href="/privacy#organizations">privacy policy</a> says
+    what is kept and for how long.
+  </p>
+</DocsLayout>

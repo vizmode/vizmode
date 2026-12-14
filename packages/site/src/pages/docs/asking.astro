@@ -1,0 +1,160 @@
+---
+// What a person can ask VizMode's AI for, by what they want to do, each
+// with things they might say. Every example is something the service
+// does: the audience (a story's "audience"), controls and what the AI
+// reads of them (scene_get), changes and undo (EDITING), new stories,
+// reopening and copies (scene_new, scene_open), series (scene_series,
+// scene_series_change), sources (guide: sources), pronunciation
+// ("pronounce") and reports (scene_feedback).
+import Prompts from "../../components/Prompts.astro";
+import DocsLayout from "../../layouts/DocsLayout.astro";
+
+export const prerender = true;
+---
+
+<DocsLayout>
+  <h1>What to ask for</h1>
+  <p class="lede dim">
+    Everything here is something you'd say to a person. None of it needs
+    special words, and you can mix them freely.
+  </p>
+
+  <h2 id="start">Start with a question</h2>
+  <p>
+    Any subject works: science, machines, math, code, history, cooking, how
+    people think. If you know who it's for, or how deep to go, say so. A story
+    told to a child is narrated more slowly, with larger captions.
+  </p>
+  <Prompts
+    prompts={[
+      "How does a heart valve keep blood flowing one way?",
+      "Explain photosynthesis for my eight-year-old.",
+      "I'm a nurse. Walk me through how an ACE inhibitor lowers blood pressure.",
+      "Explain the Fourier transform. I know calculus, not signal processing.",
+    ]}
+  />
+
+  <h2 id="deeper">Go deeper</h2>
+  <p>
+    Ask about any part of what you saw. The AI picks up from there, in the
+    same story, building on what's already on screen.
+  </p>
+  <Prompts
+    prompts={[
+      "Zoom in on the valve. What is it made of?",
+      "Go slower through the second step.",
+      "Show me the math behind that curve.",
+      "What would happen if the bobbin ran out?",
+    ]}
+  />
+
+  <h2 id="try">Try it yourself</h2>
+  <p>
+    Ask for a control, such as a slider, a switch or a model you can turn,
+    and you can change the picture while the story plays. The story never
+    moves on while you're holding one. Your AI sees what you set, so you can
+    ask about it.
+  </p>
+  <Prompts
+    prompts={[
+      "Give me a slider for the interest rate.",
+      "Let me turn the model around.",
+      {
+        say: "I set the rate to 8%. Why did the curve flatten?",
+        note: "The AI reads what you set before it answers.",
+      },
+    ]}
+  />
+
+  <h2 id="change">Change what's there</h2>
+  <p>
+    Point at what you'd change, as you would to a person. The AI rewrites that
+    part and keeps the rest. A change can always be taken back.
+  </p>
+  <Prompts
+    prompts={[
+      "The labels are too small to read.",
+      "Cut the part about its history.",
+      "Start with a picture of the whole engine, then zoom in.",
+      "Undo that.",
+    ]}
+  />
+
+  <h2 id="new">Start a new story</h2>
+  <p>
+    A new subject starts a new story, in the same conversation, and the story
+    before it is kept as it was. To be sure, say so.
+  </p>
+  <Prompts
+    prompts={["New story: how do vaccines train the immune system?"]}
+  />
+  <p>
+    Come back to any of your stories from any conversation, by what it's about
+    or by its link:
+  </p>
+  <Prompts
+    prompts={[
+      "Open my story about the heart, and add a part on the valves.",
+      "Let's keep going on this one: https://vizmode.ai/story/…",
+    ]}
+  />
+  <p>
+    You can also build on a story someone shared. Paste its link and say what
+    to add: you get a copy of your own to change, and theirs stays as it is.
+  </p>
+  <Prompts
+    prompts={["Start from this story and add a part about cooling: https://vizmode.ai/story/…"]}
+  />
+
+  <h2 id="series">Make a series</h2>
+  <p>
+    A series is your stories in an order, like a course's lessons. Ask for
+    lessons or parts, or for the next one, and the AI puts the stories in a
+    series and tells you its name. A series starts private.
+  </p>
+  <Prompts
+    prompts={[
+      "Teach me how a CPU works, in five short lessons.",
+      "Next lesson: caches.",
+      "Rename the series to “Inside a CPU.”",
+      "Move the lesson on pipelines before the one on caches.",
+    ]}
+  />
+  <p>
+    You can also rename and reorder a series on its page on vizmode.ai. See{" "}
+    <a href="/docs/stories#series">Stories and series</a>.
+  </p>
+
+  <h2 id="sources">Ground it in sources</h2>
+  <p>
+    For a story that rests on research, ask for sources. Each claim then shows
+    where it comes from and how sure it is, and the story can end on a card
+    that lists them.
+  </p>
+  <Prompts prompts={["Cite your sources, and end with a list of them."]} />
+
+  <h2 id="pronounce">Say it right</h2>
+  <p>
+    If the voice says a name wrong, tell the AI how it's said. It fixes it for
+    the whole story, and the captions keep the spelling.
+  </p>
+  <Prompts prompts={["It's pronounced “ver-sin-JET-or-ix.”"]} />
+
+  <h2 id="off">When something looks off</h2>
+  <p>
+    Say what you see, and the AI fixes it. If VizMode itself can't do what you
+    need, ask the AI to tell us. It sends a report to VizMode's developers.
+  </p>
+  <Prompts
+    prompts={[
+      "That label is covering the arrow.",
+      "Report this to VizMode: the slider doesn't move the chart.",
+    ]}
+  />
+</DocsLayout>
+
+<style>
+  .lede {
+    margin: var(--vm-space-4) 0 var(--vm-space-2);
+  }
+</style>

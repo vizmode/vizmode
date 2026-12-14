@@ -1,0 +1,246 @@
+---
+// The docs' first page, and the one the header's Docs opens: how to use
+// VizMode, for someone who has just added it or is deciding to. Its one
+// lesson is that a plain question is enough; people otherwise think
+// they must describe the animation. The reference (sign-in, tools,
+// data) is a click away in the sidebar, never in their way here.
+import Prompts from "../../components/Prompts.astro";
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import { OLD_ANCHORS } from "../../docs.ts";
+import { featuredStories } from "../../featured.ts";
+import StoryCard from "../../islands/StoryCard.tsx";
+import type { Posters } from "../../islands/StoryCard.tsx";
+import { lightPoster } from "../../poster.ts";
+
+export const prerender = true;
+
+/**
+ * What someone might ask, each beside a story from the home page's
+ * featured row like the one it makes, with that row's committed posters
+ * (featured.ts), so the examples never show a broken picture. One no
+ * longer featured is left out.
+ */
+const ASKED: readonly { readonly id: string; readonly say: string }[] = [
+  { id: "RXqzvWv0ydUm", say: "How does a sewing machine make a stitch?" },
+  { id: "aORUaN8z22wx", say: "How do I make soft scrambled eggs?" },
+  {
+    id: "vCWSUbjxoRQsAkeJH4Rv9Q",
+    say: "Teach me how VizMode works, in a few short lessons.",
+  },
+];
+const committed = import.meta.glob<string>("../../../featured/*.png", {
+  eager: true,
+  query: "?url",
+  import: "default",
+});
+function served(poster: string): Posters {
+  const at = (path: string): string => {
+    const url = committed[`../../..${path}`];
+    if (url === undefined) {
+      throw new Error(`featured poster ${path} is not committed`);
+    }
+    return url;
+  };
+  return { dark: at(poster), light: at(lightPoster(poster)) };
+}
+const featured = featuredStories();
+const EXAMPLES = ASKED.flatMap((a) => {
+  const f = featured.find((x) => x.story.id === a.id);
+  return f === undefined ? [] : [{ ...a, ...f }];
+});
+
+const NEXT = [
+  {
+    href: "/docs/asking",
+    title: "What to ask for",
+    blurb: "Going deeper, changing the audience, trying it yourself.",
+  },
+  {
+    href: "/docs/stories",
+    title: "Stories and series",
+    blurb: "Where your stories are kept, and lessons in order.",
+  },
+  {
+    href: "/docs/sharing",
+    title: "Sharing and publishing",
+    blurb: "A link, an embed, a download or the gallery.",
+  },
+  {
+    href: "/docs/narration",
+    title: "Narration",
+    blurb: "The voice, captions and voice minutes.",
+  },
+];
+---
+
+<DocsLayout>
+  {/* The single docs page that came before had anchors; each lands on
+      the page that now holds what it named. */}
+  <script is:inline define:vars={{ OLD_ANCHORS }}>
+    const to = OLD_ANCHORS[location.hash.slice(1)];
+    if (to !== undefined && to !== "/docs") location.replace(to);
+  </script>
+
+  <h1>Ask in your own words. <span class="unsaid">VizMode draws it.</span></h1>
+  <p class="lede dim">
+    Once VizMode is added to your AI, ask it to explain something, the way
+    you would ask a good teacher. The AI decides what to draw, then builds a
+    narrated, animated scene of it, beat by beat, right in your conversation.
+  </p>
+  <p class="dim small">
+    Not added yet? <a href="/mcp">Add VizMode to your AI</a>. It takes a
+    minute.
+  </p>
+
+  <h2 id="ask">A question is enough</h2>
+  <ol class="examples">
+    {
+      EXAMPLES.map((x) => (
+        <li>
+          <p class="prompt">
+            <span class="vm-visually-hidden">You ask: </span>
+            {x.say}
+          </p>
+          <ul class="cards">
+            <StoryCard story={x.story} poster={served(x.poster)} compact />
+          </ul>
+        </li>
+      ))
+    }
+  </ol>
+  <p>You don't need to:</p>
+  <ul>
+    <li>
+      <strong>Describe the animation.</strong> What to draw, where it goes and
+      how it moves are the AI's to work out. Say what you want to understand.
+    </li>
+    <li>
+      <strong>Know the right words.</strong> Ask as plainly as you like, and
+      say who it's for if that matters: “for my eight-year-old” or “I'm a
+      nurse.”
+    </li>
+    <li>
+      <strong>Get it right the first time.</strong> Every follow-up continues
+      the same picture.
+    </li>
+    <li>
+      <strong>Name VizMode.</strong> Your AI uses it when a picture would help.
+      To be sure it does, say “show me” or “use VizMode.”
+    </li>
+  </ul>
+
+  <h2 id="follow-up">Then keep talking</h2>
+  <p>
+    Ask about anything you saw, and the next beat picks up from there, in the
+    same scene.
+  </p>
+  <Prompts
+    prompts={[
+      "Slow down. What happens when the needle comes back up?",
+      "Zoom in on the bobbin.",
+      "Give me a slider for the stitch length.",
+    ]}
+  />
+
+  <h2 id="where">Where it plays</h2>
+  <p>
+    In Claude on the web, on the desktop and on a phone, the story plays in
+    the chat, in a player you can pause, scrub and replay, with captions. In
+    AIs that don't show apps in the chat, such as Claude Code, the AI gives you
+    a link, and the story plays on vizmode.ai as it's built.
+  </p>
+  <p>
+    Every story is kept in <a href="/mine">My stories</a>, private to you until
+    you share it.
+  </p>
+
+  <h2 id="more">More</h2>
+  <ul class="docs-cards">
+    {
+      NEXT.map((n) => (
+        <li>
+          <a href={n.href}>
+            <span class="docs-card-title">{n.title}</span>
+            <span class="dim small">{n.blurb}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+  <p class="dim small">
+    Looking for sign-in, the MCP tools or what VizMode keeps? They're under
+    Reference: <a href="/docs/connecting">Connecting and sign-in</a>,{" "}
+    <a href="/docs/tools">Tools</a>, <a href="/docs/data">Your data</a> and{" "}
+    <a href="/docs/help">Troubleshooting</a>.
+  </p>
+</DocsLayout>
+
+<style>
+  h1 {
+    font-size: var(--vm-size-h2);
+    max-width: 20ch;
+  }
+  .lede {
+    margin: var(--vm-space-4) 0 var(--vm-space-3);
+  }
+  .examples {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--vm-space-5) var(--vm-space-6);
+    margin: var(--vm-space-5) 0 var(--vm-space-6);
+    padding: 0;
+    list-style: none;
+  }
+  .examples > li + li {
+    margin-top: 0;
+  }
+  .examples > li {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    gap: var(--vm-space-5);
+  }
+  .examples .prompt {
+    align-self: start;
+    width: auto;
+  }
+  .examples .cards {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0;
+  }
+  .docs-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--vm-space-3);
+    margin: var(--vm-space-4) 0 var(--vm-space-5);
+    padding: 0;
+    list-style: none;
+  }
+  .docs-cards li + li {
+    margin-top: 0;
+  }
+  .docs-cards a {
+    display: grid;
+    gap: var(--vm-space-1);
+    height: 100%;
+    padding: var(--vm-space-4) var(--vm-space-5);
+    border-radius: var(--vm-radius-lg);
+    background: var(--vm-surface);
+    box-shadow: var(--vm-shadow-surface);
+    text-decoration: none;
+  }
+  .docs-cards a:hover .docs-card-title {
+    text-decoration: underline;
+    text-decoration-color: var(--vm-line-strong);
+    text-underline-offset: 3px;
+  }
+  .docs-card-title {
+    font-weight: 600;
+  }
+  @media (max-width: 560px) {
+    .examples,
+    .docs-cards {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

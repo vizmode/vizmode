@@ -2271,3 +2271,19 @@ On the fix, the suites these paths touch passed 88 of 88: `view-alarm`, `votes`,
 - A series moves at once (updateSeries) and moves each of its published stories.
 
 **The search index holds labels, not ids** (searchText), so a relabel left old words in it. The index now records the labels it was written with (publication migration 0009). When the object wakes with other labels, it writes its index again and marks those stories for the mirror, which writes the read model's index from them. That makes a relabel need no step of its own. The first wake after this deploy does it once for every published story.
+
+## 2026-12-13: Docs that start with how to ask (coordinator)
+
+**Asked:** the docs page was technical and linked from the footer only. People don't know VizMode is simple, and may think they must describe the animation. The user asked for docs that lead with how to prompt it, with examples: more detail, series, new stories in one thread. The technical part should sit further down or on a small docs site. Docs joins the header nav, without drowning new users.
+
+**Decided:**
+- **A small docs site, not one long page.**
+  - Each part answers one question, and the sidebar splits them under two headings. Using VizMode: Start here, What to ask for, Stories and series, Sharing and publishing, Narration. Reference: Connecting and sign-in, Tools, Your data, Troubleshooting.
+  - A long page would put the tools between a new user and troubleshooting. A sidebar keeps the reference one click away and out of the way.
+  - The list lives in `site/src/docs.ts`, which the sidebar, the next and previous links and a test read.
+- **Start here teaches one thing: a question is enough.** Three prompts sit above the stories they lead to, taken from the home page's featured row with its committed posters, so no picture can break; the last is a series. Then a "you don't need to" list, follow-ups, and where it plays.
+- **What to ask for** gives examples, as chat bubbles, for each thing a person can ask for. Every example is something the service does: the audience, controls and what the AI reads of them, changes and undo, new stories, reopening and copies, series, sources, pronunciation and reports.
+- **Old `/docs#…` anchors** land on their new pages (OLD_ANCHORS, tested against the pages' ids).
+- **Docs is in the header at every width,** beside Gallery.
+
+**Fixed while moving the reference:** the page said the server lists 16 tools to the AI (it is 13, plus `scene_show` and ten player tools), it left out `scene_view_narrate`, and it said two tools in a list are marked destructive when none is. The counts are now taken from the page's lists.

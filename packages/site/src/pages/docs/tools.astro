@@ -1,0 +1,291 @@
+---
+// Every tool the hosted server lists, from core's tools.ts and mcp's
+// share-tools.ts as mcp-ops.ts registers them, with the annotations
+// core/test/annotations.ts holds (mcp's annotations.test.ts checks the
+// live list). The counts are taken from the lists here, never written.
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import { MCP_ENDPOINT } from "../../install/clients.ts";
+
+export const prerender = true;
+
+interface Tool {
+  readonly name: string;
+  readonly title: string;
+  readonly does: string;
+  /** destructiveHint: true. */
+  readonly destructive?: boolean;
+  /** openWorldHint: true. */
+  readonly openWorld?: boolean;
+  /** Listed only to a client that shows the scene in the chat. */
+  readonly views?: boolean;
+}
+
+/** The AI's tools that read and store nothing (readOnlyHint: true). */
+const READING: readonly Tool[] = [
+  {
+    name: "scene_guide",
+    title: "Read the manual and guides",
+    does: "Returns the manual for writing a scene, one guide to a kind of visual, or the sections of either that answer a search.",
+  },
+  {
+    name: "scene_get",
+    title: "Read the scene",
+    does: "Reads the open scene, and what you did in the player since it was last read, such as moving a slider. Or one beat as it was committed.",
+  },
+  {
+    name: "scene_frame",
+    title: "Draw a moment of the scene",
+    does: "Draws a picture of a committed moment, so the AI can see what it made.",
+  },
+  {
+    name: "scene_film",
+    title: "Film a beat",
+    does: "Draws a sheet of frames spread over a committed beat, to see its motion.",
+  },
+  {
+    name: "scene_library",
+    title: "List the components",
+    does: "Lists the components a story can use, and their props or source.",
+  },
+  {
+    name: "scene_series",
+    title: "List the user's series",
+    does: "Lists your series, or one series' stories in order.",
+  },
+  {
+    name: "scene_show",
+    title: "Show the scene in this reply",
+    does: "Opens one view of the scene in the reply, which plays the beats the reply commits.",
+    views: true,
+  },
+  {
+    name: "scene_beat",
+    title: "Write a beat",
+    does: "Writes the story: adds, inserts, replaces, removes or moves beats, several at once if they belong together, and can take back its latest change, so nothing it replaces or removes is lost. Or keeps a change as a draft you don't see, with a picture for the AI to check, until the AI commits it.",
+    openWorld: true,
+  },
+  {
+    name: "scene_picture",
+    title: "Add a picture",
+    does: "Stores a picture in the story under a name, for a beat to show.",
+  },
+  {
+    name: "scene_new",
+    title: "Start a new story",
+    does: "Starts a new story, empty or copied from a shared one, and keeps the one it leaves.",
+  },
+  {
+    name: "scene_open",
+    title: "Open one of your stories",
+    does: "Moves the conversation onto one of your own stories, from any conversation: by its session name, a link to it, or words from its title.",
+  },
+  {
+    name: "scene_export",
+    title: "Export the story",
+    does: "Makes the story as one web page, and answers with a link you download it from while signed in.",
+  },
+];
+
+/** The AI's tools that change something you already have (readOnlyHint: false). */
+const CHANGING: readonly Tool[] = [
+  {
+    name: "scene_series_change",
+    title: "Change a series",
+    does: "Renames, describes or reorders one of your series.",
+  },
+  {
+    name: "scene_feedback",
+    title: "Report a problem or a missing capability",
+    does: "Sends VizMode's developers a report, when you ask the AI to report something.",
+  },
+];
+
+/**
+ * The view's own tools: a client lists them to the scene's view in the
+ * chat and never to the AI (`visibility: ["app"]`).
+ */
+const VIEW: readonly Tool[] = [
+  {
+    name: "scene_view_state",
+    title: "Read the session",
+    does: "Reads the story's beats and components, to play them.",
+  },
+  {
+    name: "scene_view_asset",
+    title: "Read stored audio",
+    does: "Reads the story's narration audio and pictures.",
+  },
+  {
+    name: "scene_view_chunk",
+    title: "Read fonts and MathJax",
+    does: "Reads the player's fonts and math typesetting.",
+  },
+  {
+    name: "scene_view_event",
+    title: "Report an interaction",
+    does: "Records what you did in the player, for the AI's next turn.",
+  },
+  {
+    name: "scene_view_report",
+    title: "Report diagnostics",
+    does: "Records what the player could and could not do.",
+  },
+  {
+    name: "scene_view_narrate",
+    title: "Narrate the story",
+    does: "Narrates the story's lines that have no voice, spending your voice minutes, when you choose Narrate this story in the player.",
+    openWorld: true,
+  },
+  {
+    name: "scene_view_sharing",
+    title: "Read sharing",
+    does: "Reads the story's link and whether it is shared.",
+  },
+  {
+    name: "scene_view_set_sharing",
+    title: "Turn link sharing on or off",
+    does: "Turns sharing by link on or off, when you choose it in Share. Turning it off stops every link and embed of the story at once.",
+    destructive: true,
+  },
+  {
+    name: "scene_view_embed",
+    title: "Get the embed code",
+    does: "Gets the code that embeds a shared story in a web page.",
+  },
+  {
+    name: "scene_view_site_link",
+    title: "Open on the site",
+    does: "Gets the address that opens the story's page on vizmode.ai.",
+  },
+];
+
+/** The tools every client lists to the AI. */
+const FOR_AI = [...READING, ...CHANGING].filter((t) => t.views !== true);
+---
+
+<DocsLayout>
+  <h1>Tools</h1>
+  <p class="lede dim">
+    What VizMode's MCP server at <code>{MCP_ENDPOINT}</code> lists, for anyone
+    deciding whether to connect it. To use VizMode you need none of this:
+    your AI calls the tools for you.
+  </p>
+  <p>
+    The server lists {FOR_AI.length} tools to the AI. A client that shows the
+    scene in the chat also gets <code>scene_show</code>, and {VIEW.length}{" "}
+    tools that only the scene's player calls. Every tool declares its
+    annotations: whether it only reads, whether it can lose something you
+    can't get back with the same tools (destructive), and whether it reaches
+    outside VizMode. Depending on your settings, Claude can ask you before a
+    destructive tool runs.
+  </p>
+
+  <h2 id="reading-tools">Tools that make and read the story</h2>
+  <p>These draw and read the explanation you asked for. They change nothing you already have.</p>
+  <dl class="tools">
+    {
+      READING.map((t) => (
+        <div class="tool">
+          <dt>
+            <code>{t.name}</code>
+            <span class="tool-title">{t.title}</span>
+          </dt>
+          <dd>
+            {t.does}
+            {t.openWorld === true && " It fetches pictures a beat names by https address."}
+            {t.views === true && " Only for clients that show the scene in the chat."}
+          </dd>
+        </div>
+      ))
+    }
+  </dl>
+
+  <h2 id="changing-tools">Tools that change what you have</h2>
+  <p>
+    These change something you already have, and neither loses anything.
+  </p>
+  <dl class="tools">
+    {
+      CHANGING.map((t) => (
+        <div class="tool">
+          <dt>
+            <code>{t.name}</code>
+            <span class="tool-title">{t.title}</span>
+            {t.destructive === true && <span class="vm-badge" data-tone="attention">Destructive</span>}
+          </dt>
+          <dd>
+            {t.does}
+            {t.openWorld === true && " It fetches pictures a beat names by https address, and stores them with the story."}
+          </dd>
+        </div>
+      ))
+    }
+  </dl>
+
+  <h2 id="player-tools">The player's tools</h2>
+  <p>
+    The player in the chat calls these through your client. Clients list
+    them only to the player, never to the AI, so the AI can't call them.
+    Sharing changes only when you choose it in the player's Share, and
+    narration is spent only when you choose Narrate this story. Turning
+    sharing off is the one destructive tool: it stops every link and embed
+    of the story at once.
+  </p>
+  <dl class="tools">
+    {
+      VIEW.map((t) => (
+        <div class="tool">
+          <dt>
+            <code>{t.name}</code>
+            <span class="tool-title">{t.title}</span>
+            {t.destructive === true && <span class="vm-badge" data-tone="attention">Destructive</span>}
+          </dt>
+          <dd>{t.does}</dd>
+        </div>
+      ))
+    }
+  </dl>
+  <p>
+    Every tool takes a <code>session</code> argument: the name of the story
+    the conversation is working on, which heads every answer.
+  </p>
+</DocsLayout>
+
+<style>
+  .lede {
+    margin: var(--vm-space-4) 0 var(--vm-space-2);
+  }
+  .docs code {
+    font-family: var(--vm-mono);
+    font-size: var(--vm-size-code);
+  }
+  .tools {
+    display: grid;
+    gap: var(--vm-space-3);
+    margin: var(--vm-space-4) 0 var(--vm-space-6);
+  }
+  .tool {
+    padding: var(--vm-space-4) var(--vm-space-5);
+    border-radius: var(--vm-radius-lg);
+    background: var(--vm-surface);
+    box-shadow: var(--vm-shadow-surface);
+  }
+  .tool dt {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--vm-space-1-5) var(--vm-space-3);
+  }
+  .tool dt code {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .tool-title {
+    color: var(--vm-dim-text);
+    font-size: var(--vm-size-sm);
+  }
+  .tool dd {
+    margin: var(--vm-space-2) 0 0;
+    color: var(--vm-ink);
+  }
+</style>

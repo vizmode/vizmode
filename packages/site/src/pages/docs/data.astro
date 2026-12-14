@@ -1,0 +1,48 @@
+---
+// What VizMode keeps and sends. What the service keeps is the privacy
+// policy's to say, and this page links it rather than restating it.
+import DocsLayout from "../../layouts/DocsLayout.astro";
+
+export const prerender = true;
+---
+
+<DocsLayout>
+  <h1>Your data</h1>
+  <p>
+    VizMode keeps what it needs to sign you in and to keep your stories.
+    The whole service, and everything it stores, runs on Cloudflare's
+    network. A story holds its beats and their history, its title and
+    description, the pictures added to it, its narration audio, and what
+    you did in the player, so the AI can answer it.
+  </p>
+  <p>Other services get only what their job needs:</p>
+  <ul>
+    <li>
+      <strong>ElevenLabs</strong> voices the narration. It receives the
+      words of each narration line, and nothing else about you or the story.
+    </li>
+    <li><strong>Google and GitHub</strong> sign you in.</li>
+    <li>
+      <strong>Anthropic</strong> reviews stories published to the gallery,
+      with Claude. It receives what the gallery would show: the story's
+      words, pictures of it, and the name it credits. For work accounts,
+      Anthropic also tells VizMode who each member is.
+    </li>
+    <li>
+      <strong>The AI you use</strong> sends VizMode what it writes for the
+      story, and receives VizMode's answers. Its provider's policy covers
+      your conversation.
+    </li>
+    <li>
+      <strong>The websites of pictures</strong> a beat names by https
+      address are asked for those pictures by VizMode's server.
+    </li>
+  </ul>
+  <p>
+    VizMode doesn't sell your data or share it for advertising. You can
+    download any story, and delete a story or your whole account yourself,
+    on vizmode.ai. The <a href="/privacy">privacy policy</a> is the full
+    account: what is kept, <a href="/privacy#retention">how long</a>, and{" "}
+    <a href="/privacy#rights">your rights</a>.
+  </p>
+</DocsLayout>
