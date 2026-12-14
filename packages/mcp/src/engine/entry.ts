@@ -3,21 +3,23 @@
  * fonts and MathJax, and one session's library versions, 1 to the
  * latest, which answers engine calls (core's engine.ts and remote.ts)
  * over RPC. It has no network, and one binding: the scripts' fonts
- * (script-fonts.ts), fetched only once a story draws from them.
+ * (script-fonts.ts), fetched only once a story draws from them, and
+ * the catalog's assets, as the anatomy figures, by the same way.
  * Everything else it needs comes in the call or was loaded with it.
  */
 
 import { WorkerEntrypoint } from "cloudflare:workers";
 import type { EngineAnswers, EngineCalls } from "@vizmode/core/engine";
 import { runCall, withStandard } from "@vizmode/core/engine";
-import type { Figure, Library, Shaper } from "@vizmode/scene";
+import type { Asset, Library, Shaper } from "@vizmode/scene";
 import {
   FONT_FILES,
   createShaper,
   linkLibrary,
   refillLoopBudget,
+  assetFile,
   scriptChunkName,
-  setFigureLoader,
+  setAssetLoader,
 } from "@vizmode/scene";
 import interBold from "./fonts/Inter-Bold.ttf";
 import interItalic from "./fonts/Inter-Italic.ttf";
@@ -67,22 +69,19 @@ declare const __VIZMODE_SCRIPT_CHUNKS__: Readonly<Record<string, string>>;
 /** The binding to the scripts' fonts, as the call being answered has it. */
 let fontFiles: ScriptFontsBinding | undefined;
 
-// The anatomy figures (scene's atlas.ts), as the players load them: the
-// chunk of each, fetched the first time a story draws it.
-setFigureLoader(async (name) => {
-  const file = __VIZMODE_SCRIPT_CHUNKS__[`atlas/${name}`];
-  if (file === undefined) {
-    return undefined;
-  }
+// The catalog's assets, as the anatomy figures (scene's catalog.ts),
+// each version a story pinned, fetched from R2 through the binding the
+// first time a story draws it, and kept in this isolate from then on.
+setAssetLoader(async (name, version) => {
   if (fontFiles === undefined) {
-    // A failure, so the next job asks again (retryFailed), not a figure
+    // A failure, so the next job asks again (retryFailed), not an asset
     // there is none of.
-    throw new Error("the engine has no way to its figures yet");
+    throw new Error("the engine has no way to its assets yet");
   }
-  const bytes = await fontFiles.file(`/viewer/lib/${file}`);
+  const bytes = await fontFiles.asset(assetFile(name, version));
   return bytes === null
     ? undefined
-    : (JSON.parse(new TextDecoder().decode(bytes)) as Figure);
+    : (JSON.parse(new TextDecoder().decode(bytes)) as Asset);
 });
 
 // Made on the first job that draws rather than at startup: a startup

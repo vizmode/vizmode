@@ -1,6 +1,15 @@
 {
   "title": "The knee's bones, from the outer side",
   "view": "lateral",
+  "regions": ["lower limb"],
+  "systems": ["skeletal"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ],
   "sides": true,
   "width": 1000,
   "clip": {

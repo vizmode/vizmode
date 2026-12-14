@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import type { Session } from "@vizmode/core";
 import {
   storyBundle,
-  storyFigures,
+  storyAssets,
   storyFileName,
   storyPage,
   storyScriptFaces,
@@ -20,7 +20,8 @@ import {
 } from "@vizmode/core";
 import { FONT_FILES } from "@vizmode/scene";
 import subsetFont from "subset-font";
-import { FIGURE_DIR } from "./figures.ts";
+import { LocalCatalog } from "./catalog.ts";
+import { localObject } from "./figures.ts";
 import { FONT_DIR } from "./fonts.ts";
 import { sessionTemp } from "./store.ts";
 
@@ -39,23 +40,26 @@ export interface StoryPage {
   readonly name: string;
 }
 
-/** The anatomy figures a page carries, read from the scene package. */
-async function localFigures(
-  names: readonly string[],
-): Promise<Record<string, unknown>> {
-  return Object.fromEntries(
-    await Promise.all(
-      names.map(
-        async (name) =>
-          [
-            name,
-            JSON.parse(
-              await fs.readFile(new URL(`${name}.json`, FIGURE_DIR), "utf8"),
-            ) as unknown,
-          ] as const,
-      ),
-    ),
-  );
+/**
+ * The assets a page carries, each version the story draws by its file:
+ * from this computer, or fetched where the catalog reaches the site.
+ */
+async function pageAssets(session: Session): Promise<Record<string, unknown>> {
+  const catalog = session.host.catalog;
+  const out: Record<string, unknown> = {};
+  for (const a of storyAssets({ beats: session.record.beats })) {
+    const text =
+      catalog instanceof LocalCatalog
+        ? await catalog.object(a.name, a.version).catch(() => undefined)
+        : localObject(a.name, a.version);
+    if (text === undefined) {
+      throw new Error(
+        `the figure "${a.name}" this story draws, in the version it was made with (${a.version}), is not on this computer and could not be fetched, so the page would lack it; try again online`,
+      );
+    }
+    out[a.file] = JSON.parse(text) as unknown;
+  }
+  return out;
 }
 
 /** The session's whole story as one standalone page. */
@@ -79,7 +83,7 @@ export async function exportPage(session: Session): Promise<StoryPage> {
       bundle,
       await subsetFonts(text),
       await subsetScriptFaces(text),
-      await localFigures(storyFigures(bundle)),
+      await pageAssets(session),
     ),
     name: storyFileName(session.record.title, session.record.id, "html"),
   };

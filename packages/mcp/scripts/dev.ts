@@ -10,8 +10,9 @@
  * VIZMODE_MCP_PORT and VIZMODE_AUTH_PORT move them, and each Worker is
  * told the other's origin to match. Arguments are passed on to both
  * (`--persist-to`, `--var`), as export-memory.ts passes them. Builds
- * nothing; `pnpm dev` builds the viewer and the isolates first. Ctrl-C
- * stops both.
+ * nothing; `pnpm dev` builds the viewer and the isolates first. It
+ * publishes the catalog's assets into wrangler's local state first
+ * (scripts/catalog.ts --local). Ctrl-C stops both.
  */
 
 import type { ChildProcess } from "node:child_process";
@@ -81,6 +82,17 @@ const vars = [
   ].flatMap((v) => ["--var", v]),
   ...process.argv.slice(2),
 ];
+
+// The catalog's assets, the anatomy figures, published into the state
+// wrangler dev keeps (scripts/catalog.ts), where it keeps it.
+{
+  const at = process.argv.indexOf("--persist-to");
+  const persist = at < 0 ? [] : ["--persist-to", process.argv[at + 1] ?? ""];
+  spawnSync("node", ["scripts/catalog.ts", "publish", "--local", ...persist], {
+    cwd: mcpDir,
+    stdio: "inherit",
+  });
+}
 
 // vizmode-auth's keys, made if it has none, then vizmode-auth itself,
 // before vizmode-mcp, so that vizmode-mcp finds it connected.

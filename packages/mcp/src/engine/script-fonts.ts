@@ -7,6 +7,9 @@
  * from then on. Bundled as modules instead, they would sit in every
  * isolate's memory, 13 MB of them, whether a story used them or not.
  *
+ * The same binding reads the catalog's assets a story draws, as the
+ * anatomy figures, from R2 (`asset`): never in an isolate's bundle.
+ *
  * The engine draws from the chunks the players load (packages/viewer's
  * build-chunks.ts), by digest, so it shapes exactly as they do and
  * holds no more of a script than they would. The exporter cuts the
@@ -24,4 +27,11 @@ export interface ScriptFontsBinding {
    * try again at its next need.
    */
   file(path: string): Promise<ArrayBuffer | null>;
+  /**
+   * An asset version a story draws, as the anatomy figures (scene's
+   * catalog.ts), by its file in the catalog ("knee/<version>.json"),
+   * from the catalog's objects in R2. Null for one there is not;
+   * throws when they could not be read.
+   */
+  asset(file: string): Promise<ArrayBuffer | null>;
 }

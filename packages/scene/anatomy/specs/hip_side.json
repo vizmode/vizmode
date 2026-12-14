@@ -1,6 +1,15 @@
 {
   "title": "The hip's bones, from the outer side",
   "view": "lateral",
+  "regions": ["lower limb", "pelvis"],
+  "systems": ["skeletal"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ],
   "sides": true,
   "width": 1000,
   "clip": {
@@ -10,7 +19,7 @@
   "parts": [
     {
       "key": "hip_bone",
-      "name": "Hip bone",
+      "name": "Hip bone (one half of the pelvis)",
       "system": "bone",
       "concepts": ["{side} hip bone"]
     },

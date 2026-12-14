@@ -1,5 +1,6 @@
 /**
- * Where a player built for a frame gets its fonts and MathJax: the
+ * Where a player built for a frame gets its fonts and MathJax, and the
+ * catalog's assets a story draws: the
  * chunks scripts/build-chunks.ts builds, named in __VIZMODE_CHUNKS__,
  * which neither the site's player nor the view in Claude carries inside
  * itself. Each player says once, as it starts, how a chunk reaches it
@@ -23,8 +24,8 @@ import type { ChunkManifest, MathChunk, ShellParts } from "./parts.ts";
 import { isChunk, loadOnce, runChunk, scriptChunkKey } from "./parts.ts";
 import { unpackFonts } from "./fonts.ts";
 import { RelaySource } from "../relay.ts";
-import type { Figure } from "@vizmode/scene";
-import { setFigureLoader } from "@vizmode/scene";
+import type { Asset } from "@vizmode/scene";
+import { assetFile, setAssetLoader } from "@vizmode/scene";
 
 declare const __VIZMODE_CHUNKS__: ChunkManifest;
 
@@ -81,18 +82,19 @@ const fonts = loadOnce(async () => unpackFonts(await fetched(CHUNKS.fonts)));
 const scriptFaces = new Map<string, () => Promise<Uint8Array>>();
 
 /**
- * The anatomy figures (scene's atlas.ts), each its own chunk, fetched
- * the first time a story draws it; a failure is said in the view, and
- * the figure asked for again at the next real need (a new turn, Play),
- * as a chunk is.
+ * The catalog's assets, as the anatomy figures (scene's catalog.ts),
+ * each version by its file, fetched as a chunk is the first time a
+ * story draws it and checked against the digest it is named by: never
+ * part of the player. A failure is said in the view, and the asset
+ * asked for again at the next real need (a new turn, Play), as a
+ * chunk's is.
  */
-setFigureLoader(async (name) => {
-  const file = CHUNKS[`atlas/${name}`];
-  if (file === undefined) {
-    return undefined;
-  }
-  return JSON.parse(new TextDecoder().decode(await fetched(file))) as Figure;
-});
+setAssetLoader(
+  async (name, version) =>
+    JSON.parse(
+      new TextDecoder().decode(await fetched(assetFile(name, version))),
+    ) as Asset,
+);
 
 export const shellParts: ShellParts = {
   fonts,

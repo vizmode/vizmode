@@ -1,0 +1,42 @@
+{
+  "title": "Two thoracic vertebrae (T6 and T7) and the disk between, from the left side",
+  "view": "left",
+  "width": 1000,
+  "clip": {
+    "concepts": [
+      "sixth thoracic vertebra",
+      "intervertebral disk of sixth thoracic vertebra",
+      "seventh thoracic vertebra"
+    ],
+    "margin": 6
+  },
+  "parts": [
+    {
+      "key": "t6",
+      "name": "Sixth thoracic vertebra (T6)",
+      "system": "bone",
+      "concepts": ["sixth thoracic vertebra"]
+    },
+    {
+      "key": "disk_t6_t7",
+      "name": "Disk between T6 and T7",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of sixth thoracic vertebra"]
+    },
+    {
+      "key": "t7",
+      "name": "Seventh thoracic vertebra (T7)",
+      "system": "bone",
+      "concepts": ["seventh thoracic vertebra"]
+    }
+  ],
+  "regions": ["back", "thorax"],
+  "systems": ["skeletal"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

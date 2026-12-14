@@ -93,6 +93,7 @@ import { writePage } from "./export.ts";
 import { FileTriage } from "./feedback-store.ts";
 import { runFeedback } from "./feedback-triage.ts";
 import { loadShaper } from "./fonts.ts";
+import { catalogFromEnv } from "./catalog.ts";
 import {
   localEngineProcess,
   localHost,
@@ -160,6 +161,7 @@ async function open(): Promise<Session> {
     shaper,
     tts: values["no-speech"] === true ? null : ttsFromEnv(),
     voices: voicesFromEnv(process.env, (line) => console.error(line)),
+    catalog: catalogFromEnv(),
     // A fault in VizMode, stack and all, for whoever drives it by hand.
     fault: (line) => console.error(line),
   });

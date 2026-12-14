@@ -1,6 +1,15 @@
 {
   "title": "The brain from the left side, by lobe",
   "view": "left",
+  "regions": ["head"],
+  "systems": ["nervous"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-13",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ],
   "clip": {
     "parts": [
       "frontal_lobe",

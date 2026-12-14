@@ -1,0 +1,112 @@
+{
+  "title": "The cervical spine (C1 to C7), from the front",
+  "view": "front",
+  "height": 1400,
+  "clip": {
+    "concepts": [
+      "seventh cervical vertebra",
+      "sixth cervical vertebra",
+      "fifth cervical vertebra",
+      "fourth cervical vertebra",
+      "third cervical vertebra",
+      "axis",
+      "atlas"
+    ],
+    "margin": 8
+  },
+  "parts": [
+    {
+      "key": "c7",
+      "name": "Seventh cervical vertebra (C7)",
+      "system": "bone",
+      "concepts": ["seventh cervical vertebra"]
+    },
+    {
+      "key": "c6",
+      "name": "Sixth cervical vertebra (C6)",
+      "system": "bone",
+      "concepts": ["sixth cervical vertebra"]
+    },
+    {
+      "key": "c5",
+      "name": "Fifth cervical vertebra (C5)",
+      "system": "bone",
+      "concepts": ["fifth cervical vertebra"]
+    },
+    {
+      "key": "c4",
+      "name": "Fourth cervical vertebra (C4)",
+      "system": "bone",
+      "concepts": ["fourth cervical vertebra"]
+    },
+    {
+      "key": "c3",
+      "name": "Third cervical vertebra (C3)",
+      "system": "bone",
+      "concepts": ["third cervical vertebra"]
+    },
+    {
+      "key": "c2",
+      "name": "Axis, the second cervical vertebra (C2)",
+      "system": "bone",
+      "concepts": ["axis"]
+    },
+    {
+      "key": "c1",
+      "name": "Atlas, the first cervical vertebra (C1)",
+      "system": "bone",
+      "concepts": ["atlas"]
+    },
+    {
+      "key": "t1",
+      "name": "First thoracic vertebra (T1)",
+      "system": "bone",
+      "concepts": ["first thoracic vertebra"]
+    },
+    {
+      "key": "disk_c2_c3",
+      "name": "Disk between C2 and C3",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of axis"]
+    },
+    {
+      "key": "disk_c7_t1",
+      "name": "Disk between C7 and T1",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of seventh cervical vertebra"]
+    },
+    {
+      "key": "disk_c6_c7",
+      "name": "Disk between C6 and C7",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of sixth cervical vertebra"]
+    },
+    {
+      "key": "disk_c5_c6",
+      "name": "Disk between C5 and C6",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of fifth cervical vertebra"]
+    },
+    {
+      "key": "disk_c4_c5",
+      "name": "Disk between C4 and C5",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of fourth cervical vertebra"]
+    },
+    {
+      "key": "disk_c3_c4",
+      "name": "Disk between C3 and C4",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of third cervical vertebra"]
+    }
+  ],
+  "regions": ["neck", "back"],
+  "systems": ["skeletal"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

@@ -1,6 +1,15 @@
 {
   "title": "The airways: windpipe and bronchi, from the front",
   "view": "front",
+  "regions": ["thorax"],
+  "systems": ["respiratory"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-13",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ],
   "glb": "hra-lung/3d-vh-m-lung.glb",
   "clip": {
     "parts": ["main_bronchi", "lobar_bronchi", "segmental_bronchi"],

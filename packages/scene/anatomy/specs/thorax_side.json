@@ -1,0 +1,341 @@
+{
+  "title": "The chest's bones (rib cage), from the left side",
+  "view": "left",
+  "width": 1000,
+  "clip": {
+    "concepts": [
+      "left tenth rib",
+      "right tenth rib",
+      "left ninth rib",
+      "right ninth rib",
+      "left eighth rib",
+      "right eighth rib",
+      "left twelfth rib",
+      "right twelfth rib",
+      "left eleventh rib",
+      "right eleventh rib",
+      "left second rib",
+      "right second rib",
+      "left first rib",
+      "right first rib",
+      "left sixth rib",
+      "right sixth rib",
+      "left seventh rib",
+      "right seventh rib",
+      "left fifth rib",
+      "right fifth rib",
+      "left fourth rib",
+      "right fourth rib",
+      "left third rib",
+      "right third rib",
+      "sternum",
+      "twelfth thoracic vertebra",
+      "eleventh thoracic vertebra",
+      "tenth thoracic vertebra",
+      "ninth thoracic vertebra",
+      "eighth thoracic vertebra",
+      "seventh thoracic vertebra",
+      "sixth thoracic vertebra",
+      "fifth thoracic vertebra",
+      "fourth thoracic vertebra",
+      "third thoracic vertebra",
+      "second thoracic vertebra",
+      "first thoracic vertebra"
+    ],
+    "margin": 8
+  },
+  "parts": [
+    {
+      "key": "left_rib_10",
+      "name": "Left tenth rib",
+      "system": "bone",
+      "concepts": ["left tenth rib"]
+    },
+    {
+      "key": "left_rib_9",
+      "name": "Left ninth rib",
+      "system": "bone",
+      "concepts": ["left ninth rib"]
+    },
+    {
+      "key": "left_rib_8",
+      "name": "Left eighth rib",
+      "system": "bone",
+      "concepts": ["left eighth rib"]
+    },
+    {
+      "key": "left_rib_12",
+      "name": "Left twelfth rib",
+      "system": "bone",
+      "concepts": ["left twelfth rib"]
+    },
+    {
+      "key": "left_rib_11",
+      "name": "Left eleventh rib",
+      "system": "bone",
+      "concepts": ["left eleventh rib"]
+    },
+    {
+      "key": "left_rib_2",
+      "name": "Left second rib",
+      "system": "bone",
+      "concepts": ["left second rib"]
+    },
+    {
+      "key": "left_rib_1",
+      "name": "Left first rib",
+      "system": "bone",
+      "concepts": ["left first rib"]
+    },
+    {
+      "key": "left_rib_6",
+      "name": "Left sixth rib",
+      "system": "bone",
+      "concepts": ["left sixth rib"]
+    },
+    {
+      "key": "left_rib_7",
+      "name": "Left seventh rib",
+      "system": "bone",
+      "concepts": ["left seventh rib"]
+    },
+    {
+      "key": "left_rib_5",
+      "name": "Left fifth rib",
+      "system": "bone",
+      "concepts": ["left fifth rib"]
+    },
+    {
+      "key": "left_rib_4",
+      "name": "Left fourth rib",
+      "system": "bone",
+      "concepts": ["left fourth rib"]
+    },
+    {
+      "key": "left_rib_3",
+      "name": "Left third rib",
+      "system": "bone",
+      "concepts": ["left third rib"]
+    },
+    {
+      "key": "body_of_sternum",
+      "name": "Main part of the breastbone (body of the sternum)",
+      "system": "bone",
+      "concepts": ["body of sternum"]
+    },
+    {
+      "key": "manubrium",
+      "name": "Top of the breastbone (manubrium)",
+      "system": "bone",
+      "concepts": ["manubrium"]
+    },
+    {
+      "key": "xiphoid_process",
+      "name": "Tip of the breastbone (xiphoid process)",
+      "system": "bone",
+      "concepts": ["xiphoid process"]
+    },
+    {
+      "key": "t12",
+      "name": "Twelfth thoracic vertebra (T12)",
+      "system": "bone",
+      "concepts": ["twelfth thoracic vertebra"]
+    },
+    {
+      "key": "t11",
+      "name": "Eleventh thoracic vertebra (T11)",
+      "system": "bone",
+      "concepts": ["eleventh thoracic vertebra"]
+    },
+    {
+      "key": "t10",
+      "name": "Tenth thoracic vertebra (T10)",
+      "system": "bone",
+      "concepts": ["tenth thoracic vertebra"]
+    },
+    {
+      "key": "t9",
+      "name": "Ninth thoracic vertebra (T9)",
+      "system": "bone",
+      "concepts": ["ninth thoracic vertebra"]
+    },
+    {
+      "key": "t8",
+      "name": "Eighth thoracic vertebra (T8)",
+      "system": "bone",
+      "concepts": ["eighth thoracic vertebra"]
+    },
+    {
+      "key": "t7",
+      "name": "Seventh thoracic vertebra (T7)",
+      "system": "bone",
+      "concepts": ["seventh thoracic vertebra"]
+    },
+    {
+      "key": "t6",
+      "name": "Sixth thoracic vertebra (T6)",
+      "system": "bone",
+      "concepts": ["sixth thoracic vertebra"]
+    },
+    {
+      "key": "t5",
+      "name": "Fifth thoracic vertebra (T5)",
+      "system": "bone",
+      "concepts": ["fifth thoracic vertebra"]
+    },
+    {
+      "key": "t4",
+      "name": "Fourth thoracic vertebra (T4)",
+      "system": "bone",
+      "concepts": ["fourth thoracic vertebra"]
+    },
+    {
+      "key": "t3",
+      "name": "Third thoracic vertebra (T3)",
+      "system": "bone",
+      "concepts": ["third thoracic vertebra"]
+    },
+    {
+      "key": "t2",
+      "name": "Second thoracic vertebra (T2)",
+      "system": "bone",
+      "concepts": ["second thoracic vertebra"]
+    },
+    {
+      "key": "t1",
+      "name": "First thoracic vertebra (T1)",
+      "system": "bone",
+      "concepts": ["first thoracic vertebra"]
+    },
+    {
+      "key": "disk_c7_t1",
+      "name": "Disk between C7 and T1",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of seventh cervical vertebra"]
+    },
+    {
+      "key": "disk_t11_t12",
+      "name": "Disk between T11 and T12",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of eleventh thoracic vertebra"]
+    },
+    {
+      "key": "disk_t10_t11",
+      "name": "Disk between T10 and T11",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of tenth thoracic vertebra"]
+    },
+    {
+      "key": "disk_t9_t10",
+      "name": "Disk between T9 and T10",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of ninth thoracic vertebra"]
+    },
+    {
+      "key": "disk_t8_t9",
+      "name": "Disk between T8 and T9",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of eighth thoracic vertebra"]
+    },
+    {
+      "key": "disk_t7_t8",
+      "name": "Disk between T7 and T8",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of seventh thoracic vertebra"]
+    },
+    {
+      "key": "disk_t6_t7",
+      "name": "Disk between T6 and T7",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of sixth thoracic vertebra"]
+    },
+    {
+      "key": "disk_t5_t6",
+      "name": "Disk between T5 and T6",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of fifth thoracic vertebra"]
+    },
+    {
+      "key": "disk_t4_t5",
+      "name": "Disk between T4 and T5",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of fourth thoracic vertebra"]
+    },
+    {
+      "key": "disk_t3_t4",
+      "name": "Disk between T3 and T4",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of third thoracic vertebra"]
+    },
+    {
+      "key": "disk_t2_t3",
+      "name": "Disk between T2 and T3",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of second thoracic vertebra"]
+    },
+    {
+      "key": "disk_t1_t2",
+      "name": "Disk between T1 and T2",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of first thoracic vertebra"]
+    },
+    {
+      "key": "left_costal_cartilage_7",
+      "name": "Left cartilage of the seventh rib",
+      "system": "cartilage",
+      "concepts": ["left seventh costal cartilage"]
+    },
+    {
+      "key": "left_costal_cartilage_6",
+      "name": "Left cartilage of the sixth rib",
+      "system": "cartilage",
+      "concepts": ["left sixth costal cartilage"]
+    },
+    {
+      "key": "left_costal_cartilage_5",
+      "name": "Left cartilage of the fifth rib",
+      "system": "cartilage",
+      "concepts": ["left fifth costal cartilage"]
+    },
+    {
+      "key": "left_costal_cartilage_4",
+      "name": "Left cartilage of the fourth rib",
+      "system": "cartilage",
+      "concepts": ["left fourth costal cartilage"]
+    },
+    {
+      "key": "left_costal_cartilage_3",
+      "name": "Left cartilage of the third rib",
+      "system": "cartilage",
+      "concepts": ["left third costal cartilage"]
+    },
+    {
+      "key": "left_costal_cartilage_2",
+      "name": "Left cartilage of the second rib",
+      "system": "cartilage",
+      "concepts": ["left second costal cartilage"]
+    },
+    {
+      "key": "left_costal_cartilage_1",
+      "name": "Left cartilage of the first rib",
+      "system": "cartilage",
+      "concepts": ["left first costal cartilage"]
+    },
+    {
+      "key": "disk_t12_l1",
+      "name": "Disk between T12 and L1",
+      "system": "cartilage",
+      "elements": ["FJ3211"],
+      "fma": ["FMA13509"]
+    }
+  ],
+  "regions": ["thorax"],
+  "systems": ["skeletal"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

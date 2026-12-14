@@ -1,0 +1,52 @@
+{
+  "title": "The shoulder's bones, from the front",
+  "view": "front",
+  "sides": true,
+  "width": 1000,
+  "clip": {
+    "concepts": ["{side} scapula", "{side} clavicle"],
+    "margin": 15
+  },
+  "parts": [
+    {
+      "key": "scapula",
+      "name": "Shoulder blade (scapula)",
+      "system": "bone",
+      "concepts": ["{side} scapula"]
+    },
+    {
+      "key": "clavicle",
+      "name": "Collarbone (clavicle)",
+      "system": "bone",
+      "concepts": ["{side} clavicle"]
+    },
+    {
+      "key": "humerus",
+      "name": "Upper arm bone (humerus)",
+      "system": "bone",
+      "concepts": ["{side} humerus"]
+    },
+    {
+      "key": "joint",
+      "name": "Shoulder joint",
+      "system": "cartilage",
+      "fma": {
+        "right": ["FMA25927"],
+        "left": ["FMA25929"]
+      },
+      "meet": {
+        "parts": ["scapula", "humerus"],
+        "within": 6
+      }
+    }
+  ],
+  "regions": ["upper limb", "thorax"],
+  "systems": ["skeletal"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

@@ -225,3 +225,106 @@ That is where the bones face each other across the cartilage, which makes it the
 The bones keep their ivory in both themes, and the joint its pearl. The labels land on their parts. A kneecap's leader from the front crosses the femur, since the joint now rings it, and Callouts says so and suggests `open`.
 
 **Not yet:** the leg is still the right's only; it would take `sides` in a minute. The knee's soft parts from the Atlas's knees; landmarks and units (#228's rest); a cut through the joint, where the hip's ball and socket would show best.
+
+## 2026-12-14: the full skeleton, from BodyParts3D's own trees (#240, step 3)
+
+**The brief:** every bone BodyParts3D names, derived from its trees, not a hand list; figures by region, front and side (and above or behind where a bone is read so), right and left from each side's own meshes; every part keyed, with a lay name and its FMA concepts; each figure vetted.
+
+**The trees, downloaded:** only the is-a element list was on disk. BodyParts3D's download page also has the part-of element list and both inclusion lists (each concept's children), 0.95 MB in all, now in `~/.vizmode/data/anatomy/bp3d-lists/` under the owner's standing leave for anatomy data. The is-a element list there is byte-identical to the one on disk.
+
+**What the trees hold:**
+- **Is-a:** "bone organ" has 320 concepts beneath it. Its 200 leaves are single bones, each a mesh of its own, each side its own concept ("right femur"). The rest are classes ("long bone", "rib", "phalanx of finger").
+- **Part-of:** the regions a figure needs, each with every mesh in it: skull (neurocranium, viscerocranium), vertebral column (cervical, thoracic and lumbar), rib cage, bony pelvis, each side's pectoral girdle, upper limb, forearm, wrist, hand, lower limb, thigh, leg and foot. Its skeletal-system subtree stops at the axial skeleton and the skull, but the regions above name the limbs' bones.
+- **The sternum** has no mesh of its own and no is-a place under bone organ. Its manubrium (a "zone of bone organ"), body and xiphoid process are meshes, and the part-of tree makes them its parts.
+- **One disk** is named only "intervertebral disk" (FJ3211). It lies between T12 and L1, where the lists name no disk, so it is that disk, FMA13509 in FMA.
+
+**The census:**
+- **The source names 201 bones:** the 200 is-a leaves under bone organ, and the sternum, found as the part-of whole of a bone's zones. Against a textbook's 206: no coccyx, and none of the six ear bones (malleus, incus, stapes), in either archive; and two sesamoid bones under each big toe beyond the 206, one concept a side with two meshes.
+- **Beside the bones:** 23 intervertebral disks (C2–C3 to L5–S1), 14 costal cartilages (ribs 1 to 7 each side; the 8th to 10th ribs' are not modeled), and 28 permanent teeth (no wisdom teeth).
+- **The hyoid's two meshes,** FJ2772 and FJ3201, are the same file twice; both are drawn, to the same pixels.
+- **Generated, not listed:** `packages/scene/scripts/skeleton.ts` reads the four lists, derives the census by those rules, and writes every figure's spec from the regions it names. `--draw` draws them through `anatomy.ts`; `--check` checks names and sides (below).
+
+**The figures, 58 in all (57 new, and the leg made sided),** by region. "Sided" figures hold each side's own drawing; the others are drawn once, both sides' paired bones keyed `right_…` and `left_…`. Parts are what shows in the view: a bone hidden behind others is left out of that view's parts.
+
+| Region | Figures | Parts |
+| --- | --- | --- |
+| Whole skeleton | `skeleton` (front), `skeleton_side` (from the left), `skeleton_back` | 220, 140, 190 |
+| Skull | `skull`, `skull_side`, `skull_top` (from above), `skull_base` (from below, without the lower jaw) | 24, 18, 13, 19 |
+| Jaw | `jaw`, sided, from the outer side, with the jaw joint | 16 |
+| Spine | `spine`, `spine_side`, `spine_back`; `cervical_spine`, `thoracic_spine`, `lumbar_spine`, each with `_side` | 48, 48, 37; 14, 29, 13 |
+| A vertebra | `cervical_vertebra` (C5), `thoracic_vertebra` (T7), `lumbar_vertebra` (L5): from above with the disk on it, and `_side` with the one above; `atlas_axis` (C1, C2) and `_side` | 2–3 each |
+| Chest | `thorax`, `thorax_side`, `thorax_back`: ribs, their cartilage, sternum, thoracic spine | 59, 47, 59 |
+| Pelvis | `pelvis`, `pelvis_side`, `pelvis_top` | 3 each |
+| Arm, sided | `upper_limb`, `shoulder` (and `_side`, `_back`), `upper_arm`, `elbow`, `forearm`, `wrist`, `hand`, each with `_side` | 32, 4, 5, 4, 12, 16, 29 |
+| Leg, sided | `lower_limb`, `leg`, `hip`, `thigh`, `knee`, `lower_leg`, `ankle`, each with `_side`, but `leg`; `foot` (from above), `foot_side`, `foot_inner` | 31, 7, 3, 5, 5, 14, 5, 26 |
+
+**Every bone is drawn:** `--check` finds each of the 201 bones (the sternum's three parts), the 37 cartilages and the 28 teeth among some figure's parts. A whole skeleton hides some (the hyoid behind the jaw, C2 and C3 behind the face, the palatine bones), and the region figures show them; the foot's sesamoid bones show only from its inner side.
+
+**Keys and names:**
+- **A key is the FMA term in snake case,** without its side: `femur`, `hip_bone`, `navicular_bone_of_foot`, `proximal_phalanx_of_index_finger`.
+- **Numbered series take clinical keys:** vertebrae `c1`–`c7`, `t1`–`t12`, `l1`–`l5`; disks by the vertebrae on either side, `disk_c2_c3` … `disk_l5_s1`; `rib_1`–`rib_12`, `costal_cartilage_1`–`costal_cartilage_7`, `metacarpal_1`–`metacarpal_5`, `metatarsal_1`–`metatarsal_5`.
+- **The sternum** is `manubrium`, `body_of_sternum`, `xiphoid_process`.
+- **The teeth** are two parts, `upper_teeth` and `lower_teeth`. Keying the 28 one by one would crowd every skull figure for little: a dental figure is its own subject.
+- **Each part's name** is plain English with the term where the lay word differs: "Thigh bone (femur)", "Fifth cervical vertebra (C5)", "Disk between L4 and L5", "Base bone of the index finger (proximal phalanx)". Each part keeps its FMA ids, every side's where a figure shows both.
+- **A key is stable across a region's figures and views,** so a story moves from `hand` to `wrist_side` and keeps pointing at `scaphoid`.
+
+**The views added to the pipeline:**
+- `top` (front up the image, the patient's right on the viewer's right, as a surgeon standing at the head sees it);
+- `bottom` (front up, the patient's right on the viewer's left);
+- `medial`, a sided figure's inner side, which is the other side's view (the foot's inner arch).
+
+**Pipeline changes, at their cause:**
+- **A part's concept** is now looked up by any concept the lists name, with that concept's own FMA id. The sternum's zones tie on "most specific" in the is-a list, so they fell to the slow header scan (94 s), which matched nothing.
+- **Each part is traced** inside its own label's bounding box. Tracing had scanned the whole image once per part, which dominated a 220-part skeleton.
+- **Meshes are cached** across a figure's parts.
+- **A figure may give its height** in place of its width, for one far taller than wide.
+- **A clip may frame** by meshes (`concepts`), a joint, or both.
+- **Joints' `meet` may name the pairs** that meet (humerus–radius and humerus–ulna, not radius–ulna).
+- **Redrawn, the 15 earlier figures are byte-identical** to the ones checked in.
+
+**Checked:**
+- **Names:** every bone's, cartilage's and joint's FMA id was looked up in FMA 5.1 (EBI's OLS, cached in `~/.vizmode/data/anatomy/fma-labels.json`). Each term matches its label, case aside, but for the 28 teeth: FMA has since reworded them ("right upper first secondary premolar tooth" for BodyParts3D's "right upper first premolar tooth"), same ids. The joints' ids came from OLS: glenohumeral 25927/25929, elbow 35294/35295, wrist 35298/35299, ankle 35196/35197, temporomandibular 54833/54834.
+- **Sides:** 105 pairs (84 bones, 7 costal cartilages, 14 teeth). Every left concept's mesh lies on the body's left (+x). None mirrors its right: at most 0.0% of a left's vertices lie on its right's mirrored vertices. In the figures, a test checks every `right_`/`left_` pair lies on the side its view puts it, and each sided limb figure's outer bone (radius, fibula, little toe's metatarsal) on its outer side, right and left.
+- **Joints meet where the meshes do:** the nearest vertices of the bones either side lie 0.2–0.3 mm apart at the jaw, 0.6–1.0 mm at the shoulder, 0.5–1.1 mm humerus to ulna and 4.5 mm humerus to radius, 1.2 mm radius to scaphoid and 4.8–5.2 mm radius to lunate, 0.8 mm tibia to talus and 3.2 mm fibula to talus. Each joint's `within` was set from these.
+
+**Weight:** the 57 new figures are 736 KB on disk, 335 KB gzipped, the largest the whole skeleton from the front at 54 KB. Their specs add 303 KB. The registry, `src/atlas-index.ts`, grows from 13.5 KB to 200 KB (2 KB to 11 KB gzipped), as it carries every part's key and name for the guide and the lint, and it ships in the viewer until the asset store holds it. In all, about 1.2 MB in the repo: far under the tens of MB at which the figures would move under the VizMode home, so they stay checked in beside the rest.
+
+**The guide lists figures by subject, not bone by bone:** a subject's views on one line, with their part keys where they are a dozen or fewer, and a count otherwise ("skeleton", "skeleton_back", "skeleton_side": the skeleton: 220 parts, keyed as bones are). The anatomy section says how a bone is keyed, so a key can be written without a list: the FMA term in snake case, the numbered series, `right_`/`left_` in figures of both sides. Listing all 3,000-odd part keys would put the anatomy guide far past its budget. Search (step 2 of #240) is what will make every part findable by name; until then, a wrong key is answered by the lint with the figure's own keys. The anatomy guide's answer is 10.4 K characters of its 25 K budget.
+
+**Vetted, each figure:**
+- **How:** each figure was drawn through the real component, as a story draws it. Sided figures went right and left side by side, the rest alone, with five or six labels to their largest parts and a few small ones. The frames were taken in both themes and looked at, and the lint was read. Contact sheets, a region to a sheet, are outside the repo (the scratchpad's `skeleton/sheets/`).
+- **The lint:** the only warnings were from the vetting's own label placement (a label asked onto one side where its leader would cross), none from the figures.
+- **Changed for reading well:**
+  - **The jaw** had been framed round the mandible and temporal bone, which cut the cranium square at the top and back like a box. It is now the whole skull from each side, with the joint.
+  - **The ankle from the front** drew the whole foot, whose forefoot runs at the viewer and hides the joint's lower half. It now draws the mortise alone: the tibia, fibula, talus and heel bone.
+  - **The shoulder:** a joint's frame was tried with a reach of 45 mm to take in the head of the humerus. It changed nothing, as the acromion already reaches over the head, so the girdle's box holds it; it was taken out again.
+- **Left as they are:**
+  - **The foot from above** is turned out about 25°, the model's own standing stance. It reads as a foot, its big toe on the inner side, and turning a view about the vertical is not worth a pipeline feature yet.
+  - **The hand from the side** shows the model's fingers slightly curled, as a relaxed hand is.
+- **A figure of many parts answers a wrong key with keys like it.** The lint had listed a figure's every part on a wrong key: 220 for the skeleton. It now lists them all where there are 30 or fewer, and otherwise the parts sharing a word with the key asked for, naturally sorted, up to 16 ("rib_13": those like it are left_rib_1, left_rib_2, …).
+
+**Left out, and why:**
+- **The coccyx and the six ear ossicles:** not in BodyParts3D 4.0, either tree.
+- **The 8th to 10th ribs' costal cartilage:** not modeled.
+- **The hip bone's ilium, ischium and pubis:** the model has one mesh per hip bone.
+- **Individual teeth** are not keyed (above).
+- **An orbit figure:** dropped. The skull from the front shows the orbit's bones, and a figure for each side cannot key the other side's bones the orbit shares.
+
+**Names, reread as a patient reads them (2026-12-14, after review):** the review found the phalanges' names misleading. "Base bone of the thumb" reads as the thumb's base, which in lay and clinical speech means its joint at the wrist, on the first metacarpal. Reading every name again for anything that could point at the wrong thing, I renamed these; keys are unchanged.
+- **Phalanges, by where they sit,** with the term in parentheses as other parts have it: "Thumb's bone nearest the hand (proximal phalanx)", "Ring finger's middle bone (middle phalanx)", "Ring finger's tip bone (distal phalanx)". Toes are named the same way: "Big toe's bone nearest the foot (proximal phalanx)". These were "Base / Middle / Tip bone of the …".
+- **Metacarpals and metatarsals,** whose names read as the digit itself: "First metacarpal (thumb)" is now "Thumb's hand bone (first metacarpal)", and "First metatarsal (big toe)" is now "Big toe's foot bone (first metatarsal)".
+- **The talus:** "Ankle bone (talus)" is now "Talus (the foot's top bone, in the ankle joint)". To a patient, the ankle bone is the bump either side of the ankle, which is the end of the tibia or fibula.
+- **The hip bone:** "Hip bone" is now "Hip bone (one half of the pelvis)". Said alone, it may be taken for the top of the femur.
+- **The sternum's body:** "Breastbone (body of the sternum)" is now "Main part of the breastbone (body of the sternum)", as "breastbone" alone names the whole sternum, while this is one of its three parts.
+
+**Left as they were:**
+- the carpals and tarsals' own names (scaphoid, trapezium, navicular, the cuneiforms), which are what a clinician says and point at nothing else;
+- the vertebrae, disks, ribs and cartilages, numbered as clinicians number them;
+- the paired skull bones, as "Left upper jaw (maxilla)", where the side names the half.
+
+121 names changed across the specs, figures and index; the drawings are untouched.
+
+**Vetted again after merging main** (a fix that keeps two Callouts sets' labels apart, and #224's Callouts changes): the six frames where one side's labels had overlapped the other's were redrawn with the new names, in both themes, with the vetting script no longer forcing each set to a side.
+- **Clean now:** the jaw, the foot from above and the foot from its inner side. The two sets keep apart.
+- **The whole arm from the side:** its sets keep apart. One warning remains, from the vetting layout: a label 0.9 from the bottom, where captions go.
+- **The hand, front and side:** two hands side by side, with six labels each, did not fit a 16-unit frame. The labels ran off the edge and through the other hand, numbered or not, as a legend needs the room the other hand takes. That is the vetting layout's limit, not the figure's: a story about a hand shows one hand. Each side drawn alone reads cleanly, labels and all.

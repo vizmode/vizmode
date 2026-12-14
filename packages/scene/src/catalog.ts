@@ -1,0 +1,449 @@
+/**
+ * Assets: the subjects a form draws by name, as Anatomy draws a figure
+ * (PLAN.md, "The encyclopedia of visuals"; notebooks/assets.md). An
+ * asset is data, never code, and every version of one is an immutable
+ * object named by a digest of its bytes, so a version once published
+ * draws the same for good.
+ *
+ * The contract is what every family shares: a name for good, a family
+ * and kind, parts with stable keys, plain names and the source's own
+ * terms, views, sides, sources with their license and credit,
+ * provenance and standing. A family's drawing is its `body`, which only
+ * its form reads (atlas.ts reads anatomy's).
+ *
+ * A story pins the version of each asset it draws when it first draws
+ * it, as a beat pins its library version (AssetTable, kept on every
+ * beat as its pictures are), so a story already made never changes
+ * when a new version is published, unless it is edited to take it.
+ * Beats committed before stories pinned anything draw the versions
+ * the migration made of the figures they could name (LEGACY_PINS).
+ *
+ * Pure and small: no evaluator, so a viewer, the core and the scripts
+ * read it alone (`@vizmode/scene/catalog`).
+ */
+
+import { LEGACY_PINS } from "./catalog-legacy.ts";
+
+export { LEGACY_PINS };
+
+/** The contract's format, which every asset object states. */
+export const ASSET_FORMAT = 1;
+
+/** An asset's name: lower case, a letter first, words joined by "_". */
+export const ASSET_NAME = /^[a-z][a-z0-9_]{0,63}$/;
+
+/**
+ * A version: the first 16 hex digits of the SHA-256 of the object's
+ * bytes, as a player's chunks are named (packages/viewer's
+ * build-chunks.ts), so the same check reads both.
+ */
+export const ASSET_VERSION = /^[0-9a-f]{16}$/;
+
+/**
+ * An asset's file, as every host serves it beneath `/catalog/`, and as
+ * the in-chat view asks for it through its host: "knee/1a2b3c4d5e6f7a8b.json".
+ */
+export const ASSET_FILE = /^([a-z][a-z0-9_]{0,63})\/([0-9a-f]{16})\.json$/;
+
+/** Where hosts serve asset files, on the site and on this computer. */
+export const CATALOG_PATH = "/catalog/";
+
+/** An asset's file: its name and version. */
+export function assetFile(name: string, version: string): string {
+  return `${name}/${version}.json`;
+}
+
+/** The name and version an asset file names, or undefined. */
+export function parseAssetFile(
+  file: string,
+): { readonly name: string; readonly version: string } | undefined {
+  const m = ASSET_FILE.exec(file);
+  return m === null ? undefined : { name: m[1]!, version: m[2]! };
+}
+
+/** The body's sides, for an asset drawn for each side of the body. */
+export type Side = "right" | "left";
+
+/**
+ * A source an asset was made from, with the license it is used under
+ * and the credit that license asks for. A story that draws the asset
+ * lists it among its sources, by `id`, cited or not.
+ */
+export interface AssetSource {
+  readonly id: string;
+  readonly title: string;
+  readonly by: string;
+  readonly url: string;
+  /** The license's short name, "CC BY 4.0". */
+  readonly license: string;
+  /** What of it the story used, as the sources list says it. */
+  readonly note: string;
+}
+
+/** A part of an asset, keyed for good: "heart.aorta". */
+export interface AssetPart {
+  readonly key: string;
+  /** What a patient, or anyone, calls it. */
+  readonly name: string;
+  /** The family's grouping of the part, which its form colors by. */
+  readonly system?: string;
+  /**
+   * The source vocabulary's own terms, by vocabulary: anatomy's FMA
+   * concepts, `{"fma": ["FMA7088"]}`.
+   */
+  readonly terms?: Readonly<Record<string, readonly string[]>>;
+}
+
+/** A named point of an asset, which a story may point at. */
+export interface AssetAnchor {
+  readonly key: string;
+  readonly name: string;
+  /** The part it belongs to, if one. */
+  readonly part?: string;
+}
+
+/** Who made an asset and who checked it, and when (YYYY-MM-DD). */
+export interface Provenance {
+  readonly made: { readonly by: string; readonly at: string };
+  readonly checked?: readonly {
+    readonly by: string;
+    readonly at: string;
+    /** What was checked, in a few words. */
+    readonly how: string;
+  }[];
+}
+
+/**
+ * Where an asset stands: made and not yet checked, checked, or kept
+ * only for the stories that pin it, and offered to no new one.
+ */
+export type Standing = "draft" | "checked" | "retired";
+
+/** What every asset states, whatever its family. */
+export interface AssetHead {
+  readonly format: typeof ASSET_FORMAT;
+  readonly name: string;
+  /** The family that draws it, "anatomy", and what kind it is there. */
+  readonly family: string;
+  readonly kind: string;
+  readonly title: string;
+  /** The views it is drawn from: "front", "lateral", "section". */
+  readonly views: readonly string[];
+  /** For an asset drawn for each side of the body, which. */
+  readonly sides?: readonly Side[];
+  /** The body's regions it shows: "thorax", "lower limb". */
+  readonly regions?: readonly string[];
+  /** The body's systems it shows: "cardiovascular", "skeletal". */
+  readonly systems?: readonly string[];
+  readonly parts: readonly AssetPart[];
+  readonly anchors?: readonly AssetAnchor[];
+  readonly sources: readonly AssetSource[];
+  readonly provenance: Provenance;
+  readonly standing: Standing;
+  /** The version this one was made to follow, if one. */
+  readonly follows?: string;
+}
+
+/** An asset object: its head, and its family's drawing. */
+export interface Asset<B = unknown> extends AssetHead {
+  readonly body: B;
+}
+
+/**
+ * The version of an asset a story draws, and the sources it owes for
+ * it, which a viewer lists before the asset has loaded.
+ */
+export interface AssetPin {
+  readonly version: string;
+  readonly sources: readonly string[];
+}
+
+/** A story's assets, by name: what each beat draws with. */
+export type AssetTable = Readonly<Record<string, AssetPin>>;
+
+/**
+ * The sources assets are made from, by id: what a story's sources list
+ * shows for each. An asset names its sources in full, and publishing
+ * checks that it names them as here, so the credit a viewer shows is
+ * the one the asset carries.
+ */
+export const SOURCES: Readonly<Record<string, AssetSource>> = {
+  bodyparts3d: {
+    id: "bodyparts3d",
+    title: "BodyParts3D",
+    by: "The Database Center for Life Science",
+    url: "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/",
+    license: "CC BY 4.0",
+    note: "the anatomy figures, adapted; CC BY 4.0",
+  },
+  hra: {
+    id: "hra",
+    title: "Human Reference Atlas, 3D reference organs",
+    by: "HuBMAP, NIH Common Fund",
+    url: "https://humanatlas.io/3d-reference-library",
+    license: "CC BY 4.0",
+    note: "the anatomy figures, adapted; CC BY 4.0",
+  },
+};
+
+/**
+ * The props that name an asset, by the component that draws it: what
+ * a story's beats are read for to know which assets they draw.
+ */
+export const ASSET_PROPS: Readonly<Record<string, string>> = {
+  Anatomy: "figure",
+};
+
+/**
+ * The asset names a story's beats (or a beat, or a change to one) may
+ * draw: every string a prop of an asset-drawing component names, in an
+ * add or in a set. A name may name nothing, or belong to a component of
+ * a story's own with a prop of that name; the catalog says which name
+ * an asset, and storyPins which the story draws.
+ */
+export function assetNames(value: unknown): string[] {
+  const json = JSON.stringify(value) ?? "";
+  const found = new Set<string>();
+  for (const prop of new Set(Object.values(ASSET_PROPS))) {
+    for (const m of json.matchAll(new RegExp(`"${prop}":"([^"]+)"`, "g"))) {
+      if (ASSET_NAME.test(m[1]!)) {
+        found.add(m[1]!);
+      }
+    }
+  }
+  return [...found].sort();
+}
+
+/** Whether a value is a table of pins, as a story's beats carry. */
+export function isAssetTable(value: unknown): value is AssetTable {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    return false;
+  }
+  return Object.entries(value).every(
+    ([name, pin]: [string, unknown]) =>
+      ASSET_NAME.test(name) &&
+      pin !== null &&
+      typeof pin === "object" &&
+      typeof (pin as AssetPin).version === "string" &&
+      ASSET_VERSION.test((pin as AssetPin).version) &&
+      Array.isArray((pin as AssetPin).sources) &&
+      (pin as AssetPin).sources.every(
+        (s) => typeof s === "string" && Object.hasOwn(SOURCES, s),
+      ),
+  );
+}
+
+/**
+ * The pin a name draws with: the story's, else, for a story made before
+ * stories pinned their assets, the version the migration made.
+ */
+export function pinOf(
+  table: AssetTable | undefined,
+  name: string,
+): AssetPin | undefined {
+  return (
+    (table !== undefined && Object.hasOwn(table, name)
+      ? table[name]
+      : undefined) ??
+    (Object.hasOwn(LEGACY_PINS, name) ? LEGACY_PINS[name] : undefined)
+  );
+}
+
+/**
+ * The pins a story's beats draw with, each beat's own table over the
+ * ones before it, as a viewer takes them: by name, for every asset a
+ * beat names that has a pin.
+ */
+export function storyPins(
+  entries: readonly {
+    readonly beat: unknown;
+    readonly assets?: AssetTable;
+  }[],
+): Record<string, AssetPin> {
+  const held: Record<string, AssetPin> = {};
+  for (const e of entries) {
+    Object.assign(held, e.assets ?? {});
+  }
+  const out: Record<string, AssetPin> = {};
+  const story = JSON.stringify(entries.map((e) => e.beat));
+  const uses = Object.keys(ASSET_PROPS).some((u) =>
+    story.includes(`"use":"${u}"`),
+  );
+  if (!uses) {
+    return out;
+  }
+  for (const name of assetNames(entries.map((e) => e.beat))) {
+    const pin = pinOf(held, name);
+    if (pin !== undefined) {
+      out[name] = pin;
+    }
+  }
+  return out;
+}
+
+/**
+ * The credits a story's beats owe, by source id: one for each source
+ * of an asset they draw, as its pin names them. A name with no asset
+ * owes nothing.
+ */
+export function assetCredits(
+  entries: readonly {
+    readonly beat: unknown;
+    readonly assets?: AssetTable;
+  }[],
+): [string, AssetSource][] {
+  const owed = new Set<string>();
+  for (const pin of Object.values(storyPins(entries))) {
+    for (const id of pin.sources) {
+      owed.add(id);
+    }
+  }
+  return [...owed]
+    .filter((id) => Object.hasOwn(SOURCES, id))
+    .sort()
+    .map((id) => [id, SOURCES[id]!]);
+}
+
+/**
+ * Why an asset object breaks the contract, in words, or [] when it
+ * keeps it: what publishing and every host that reads one checks.
+ */
+export function assetProblems(value: unknown): string[] {
+  const out: string[] = [];
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return ["an asset is a JSON object"];
+  }
+  const a = value as Partial<Record<keyof Asset, unknown>>;
+  const str = (k: keyof Asset) => {
+    if (typeof a[k] !== "string" || a[k] === "") {
+      out.push(`"${k}" is a string`);
+    }
+  };
+  if (a.format !== ASSET_FORMAT) {
+    out.push(`"format" is ${ASSET_FORMAT}`);
+  }
+  str("name");
+  if (typeof a.name === "string" && !ASSET_NAME.test(a.name)) {
+    out.push(
+      `"name" is lower case, a letter first, words joined by "_": "${a.name}" is not`,
+    );
+  }
+  str("family");
+  str("kind");
+  str("title");
+  const strings = (k: keyof Asset, need: boolean) => {
+    const v = a[k];
+    if (v === undefined && !need) {
+      return;
+    }
+    if (
+      !Array.isArray(v) ||
+      (need && v.length === 0) ||
+      !v.every((s) => typeof s === "string" && s !== "")
+    ) {
+      out.push(`"${k}" is a list of words${need ? ", at least one" : ""}`);
+    }
+  };
+  strings("views", true);
+  strings("regions", false);
+  strings("systems", false);
+  if (
+    a.sides !== undefined &&
+    (!Array.isArray(a.sides) ||
+      a.sides.length === 0 ||
+      !a.sides.every((s) => s === "right" || s === "left"))
+  ) {
+    out.push(`"sides" lists "right" and "left"`);
+  }
+  if (!Array.isArray(a.parts) || a.parts.length === 0) {
+    out.push(`"parts" lists at least one part`);
+  } else {
+    const keys = new Set<string>();
+    for (const p of a.parts as Partial<AssetPart>[]) {
+      if (typeof p?.key !== "string" || !ASSET_NAME.test(p.key)) {
+        out.push(`a part's "key" is lower case, words joined by "_"`);
+      } else if (keys.has(p.key)) {
+        out.push(`the part "${p.key}" is listed twice`);
+      } else {
+        keys.add(p.key);
+      }
+      if (typeof p?.name !== "string" || p.name === "") {
+        out.push(`the part "${String(p?.key)}" has no "name"`);
+      }
+    }
+  }
+  if (!Array.isArray(a.sources) || a.sources.length === 0) {
+    out.push(`"sources" names at least one source`);
+  } else {
+    for (const s of a.sources as Partial<AssetSource>[]) {
+      const known = typeof s?.id === "string" ? SOURCES[s.id] : undefined;
+      if (known === undefined) {
+        out.push(
+          `the source "${String(s?.id)}" is not one of ${Object.keys(SOURCES).join(", ")}; a new source joins SOURCES once its license is checked`,
+        );
+      } else if (JSON.stringify(s) !== JSON.stringify(known)) {
+        out.push(
+          `the source "${known.id}" must be credited as SOURCES credits it`,
+        );
+      }
+    }
+  }
+  const prov = a.provenance as Partial<Provenance> | undefined;
+  if (
+    typeof prov?.made?.by !== "string" ||
+    typeof prov.made.at !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(prov.made.at)
+  ) {
+    out.push(`"provenance" says who made it and when: {"made": {"by", "at"}}`);
+  }
+  if (
+    a.standing !== "draft" &&
+    a.standing !== "checked" &&
+    a.standing !== "retired"
+  ) {
+    out.push(`"standing" is "draft", "checked" or "retired"`);
+  }
+  if (
+    a.follows !== undefined &&
+    (typeof a.follows !== "string" || !ASSET_VERSION.test(a.follows))
+  ) {
+    out.push(`"follows" is a version, 16 hex digits`);
+  }
+  if (a.body === undefined) {
+    out.push(`"body" holds the family's drawing`);
+  }
+  return out;
+}
+
+/**
+ * An asset object's bytes as every host stores and serves them, in the
+ * order the contract lists its fields, one line of JSON: what its
+ * version is the digest of.
+ */
+export function encodeAsset(asset: Asset): string {
+  const order: (keyof Asset)[] = [
+    "format",
+    "name",
+    "family",
+    "kind",
+    "title",
+    "views",
+    "sides",
+    "regions",
+    "systems",
+    "parts",
+    "anchors",
+    "sources",
+    "provenance",
+    "standing",
+    "follows",
+    "body",
+  ];
+  const out: Record<string, unknown> = {};
+  for (const k of order) {
+    if (asset[k] !== undefined) {
+      out[k] = asset[k];
+    }
+  }
+  return `${JSON.stringify(out)}\n`;
+}

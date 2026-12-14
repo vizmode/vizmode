@@ -13,6 +13,10 @@
  * --dry-run it then bundles each Worker as wrangler would upload it,
  * and stops. Otherwise it asks before deploying (--yes does not ask).
  *
+ * Before the Workers, a deploy publishes the catalog's assets
+ * (scripts/catalog.ts): every anatomy figure's version not yet in R2
+ * and D1. A dry run checks them against the contract, in memory.
+ *
  * A deploy, not a dry run, first requires that HEAD is on GitHub, that
  * the tree has no changes to it, and that CI's fast lane passed it,
  * waiting while that run is in progress (scripts/ci-gate.ts).
@@ -74,6 +78,14 @@ import {
 } from "../../site/scripts/player-build.ts";
 import { SITE_BUILD, siteBuildDirs } from "../../site/scripts/build-dir.ts";
 import { tempDir } from "../../host-local/test/temp.ts";
+import { publishCatalog } from "../src/catalog/catalog-publish.ts";
+import {
+  BUCKET as CATALOG_BUCKET,
+  DATABASE as CATALOG_DATABASE,
+  assetFiles,
+  productionTarget,
+} from "./catalog.ts";
+import { memoryTarget } from "./catalog-memory.ts";
 import { changedBuilds, digestBuilds, keepFile } from "./checkout-builds.ts";
 import { requireCi } from "./ci-gate.ts";
 import type { Config, Worker } from "./production.ts";
@@ -672,6 +684,22 @@ if (blockers.length > 0) {
   console.log(`\nBefore a deploy can succeed:\n  ${blockers.join("\n  ")}`);
 }
 
+// The catalog's assets (scripts/catalog.ts), checked against the
+// contract as a publish would check them, in memory.
+{
+  const files = assetFiles();
+  const checked = await publishCatalog(
+    memoryTarget(),
+    files,
+    new Date().toISOString(),
+  ).catch((err: unknown) =>
+    fail([err instanceof Error ? err.message : String(err)]),
+  );
+  console.log(
+    `\nvizmode deploy: the catalog's ${files.length} asset files check (${checked.indexed} assets); a deploy publishes any new version to ${CATALOG_BUCKET} and ${CATALOG_DATABASE} before the Workers`,
+  );
+}
+
 if (dryRun) {
   for (const w of WORKERS) {
     const outdir = path.join(build, "dry-run", w.name);
@@ -717,6 +745,21 @@ if (!args.yes) {
   if (answer.trim().toLowerCase() !== "y") {
     fail(["not confirmed"]);
   }
+}
+
+// The catalog's assets first, so no Worker is live before a version it
+// may be asked for (scripts/catalog.ts). It only adds.
+{
+  const done = await publishCatalog(
+    await productionTarget(),
+    assetFiles(),
+    new Date().toISOString(),
+  ).catch((err: unknown) =>
+    fail([`the catalog: ${err instanceof Error ? err.message : String(err)}`]),
+  );
+  console.log(
+    `\nvizmode deploy: the catalog: ${done.uploaded} objects uploaded, ${done.current.length} assets made current${done.current.length === 0 ? "" : ` (${done.current.join(", ")})`}, ${done.indexed} in the index`,
+  );
 }
 
 // Without --keep-vars, so that vars set by hand in the dashboard go.

@@ -7,6 +7,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./catalog": "./src/catalog.ts",
     "./categories": "./src/categories.ts",
     "./licenses": "./src/licenses.ts",
     "./naming": "./src/naming.ts",
@@ -25,14 +26,14 @@
     "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p test/tsconfig.json"
   },
   "dependencies": {
-    "@modelcontextprotocol/server": "^2.4.0",
+    "@modelcontextprotocol/server": "catalog:",
     "@vizmode/scene": "workspace:*",
-    "acorn": "^8.19.0",
-    "zod": "^4.6.7"
+    "acorn": "^8.19.2",
+    "zod": "catalog:"
   },
   "devDependencies": {
-    "@resvg/resvg-js": "^2.6.2",
-    "@types/node": "^26.6.11",
-    "esbuild": "^0.28.2"
+    "@resvg/resvg-js": "catalog:",
+    "@types/node": "catalog:",
+    "esbuild": "catalog:"
   }
 }

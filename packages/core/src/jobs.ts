@@ -35,6 +35,7 @@ import type {
 } from "@vizmode/scene/fold";
 // Types only: a player and a frame exist where the engine runs here.
 import type { Frame, Player } from "@vizmode/scene";
+import type { AssetTable } from "@vizmode/scene/catalog";
 import type { Alignment } from "./host.ts";
 import type { Region } from "./region.ts";
 import type { StoryVideo, VideoOptions } from "./video.ts";
@@ -54,6 +55,8 @@ export interface ValidateJob {
   readonly inMotion?: "error" | "warning";
   /** The session's pictures, for Image nodes. */
   readonly images?: ImageTable;
+  /** The versions of the assets the story draws (scene's catalog.ts). */
+  readonly assets?: AssetTable;
   /** Who the story is told to: its pace, text size and line length. */
   readonly audience?: Audience;
 }
@@ -81,6 +84,8 @@ export interface WarningsJob {
     readonly library: number;
   }[];
   readonly images?: ImageTable;
+  /** The versions of the assets the story draws (scene's catalog.ts). */
+  readonly assets?: AssetTable;
 }
 
 /**
@@ -102,6 +107,8 @@ export interface DiffersJob {
   }[];
   readonly library: number;
   readonly images?: ImageTable;
+  /** The versions of the assets the story draws (scene's catalog.ts). */
+  readonly assets?: AssetTable;
   /**
    * Compares the frames as structure rather than as a small picture:
    * every mark by its key path, with its geometry and paint, the
@@ -125,6 +132,8 @@ export interface NearestJob {
   /** The point, "owl.prov", without its "@". */
   readonly name: string;
   readonly images?: ImageTable;
+  /** The versions of the assets the story draws (scene's catalog.ts). */
+  readonly assets?: AssetTable;
 }
 
 /**
@@ -138,6 +147,8 @@ export interface PicksJob {
   /** The nodes the step adds or sets. */
   readonly nodes: readonly string[];
   readonly images?: ImageTable;
+  /** The versions of the assets the story draws (scene's catalog.ts). */
+  readonly assets?: AssetTable;
 }
 
 /** Each picking name, and the name it picked. */
@@ -161,6 +172,8 @@ export interface ReadoutJob {
   readonly events: readonly ViewerEvent[];
   readonly edits: readonly EditEntry[];
   readonly images?: ImageTable;
+  /** The versions of the assets the story draws (scene's catalog.ts). */
+  readonly assets?: AssetTable;
   /** Whether to give the fixed parts in full (snapshot.ts). */
   readonly full?: boolean;
   /**
@@ -186,6 +199,7 @@ export interface VideoJob {
   readonly chapters: readonly JobChapter[];
   readonly beats: readonly BeatEntry[];
   readonly images: ImageTable;
+  readonly assets?: AssetTable;
   /** Each picture's data: URL by asset key. */
   readonly hrefs: Readonly<Record<string, string>>;
   readonly title?: string;
@@ -291,6 +305,8 @@ export interface DrawJob {
    * small enough to cross to an engine elsewhere and back.
    */
   readonly images?: ImageTable;
+  /** The versions of the assets the story draws (scene's catalog.ts). */
+  readonly assets?: AssetTable;
   /** Reads the side each Callouts label stands on in each tile. */
   readonly sides?: boolean;
   /**
@@ -390,6 +406,7 @@ export interface Engine {
     chapters: readonly JobChapter[],
     library: (version: number) => Library,
     images: ImageTable,
+    assets?: AssetTable,
   ): Player;
   /**
    * A story's video, drawn where its components run, for an engine in
@@ -401,7 +418,11 @@ export interface Engine {
   evaluate?(
     scene: Scene,
     library: Library,
-    options: { params?: ParamOverrides; images?: ImageTable },
+    options: {
+      params?: ParamOverrides;
+      images?: ImageTable;
+      assets?: AssetTable;
+    },
   ): Frame;
 }
 

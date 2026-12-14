@@ -1,0 +1,62 @@
+{
+  "title": "The ankle's bones, from the front",
+  "view": "front",
+  "sides": true,
+  "width": 1000,
+  "clip": {
+    "parts": ["joint"],
+    "margin": 35
+  },
+  "parts": [
+    {
+      "key": "tibia",
+      "name": "Shin bone (tibia)",
+      "system": "bone",
+      "concepts": ["{side} tibia"]
+    },
+    {
+      "key": "fibula",
+      "name": "Fibula",
+      "system": "bone",
+      "concepts": ["{side} fibula"]
+    },
+    {
+      "key": "talus",
+      "name": "Talus (the foot's top bone, in the ankle joint)",
+      "system": "bone",
+      "concepts": ["{side} talus"]
+    },
+    {
+      "key": "calcaneus",
+      "name": "Heel bone (calcaneus)",
+      "system": "bone",
+      "concepts": ["{side} calcaneus"]
+    },
+    {
+      "key": "joint",
+      "name": "Ankle joint",
+      "system": "cartilage",
+      "fma": {
+        "right": ["FMA35196"],
+        "left": ["FMA35197"]
+      },
+      "meet": {
+        "parts": ["tibia", "fibula", "talus"],
+        "within": 5,
+        "pairs": [
+          ["tibia", "talus"],
+          ["fibula", "talus"]
+        ]
+      }
+    }
+  ],
+  "regions": ["lower limb"],
+  "systems": ["skeletal"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

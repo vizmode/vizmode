@@ -1,0 +1,335 @@
+{
+  "title": "The spine, from the front",
+  "view": "front",
+  "height": 2000,
+  "clip": {
+    "concepts": [
+      "sacrum",
+      "fifth lumbar vertebra",
+      "fourth lumbar vertebra",
+      "third lumbar vertebra",
+      "second lumbar vertebra",
+      "first lumbar vertebra",
+      "seventh cervical vertebra",
+      "sixth cervical vertebra",
+      "fifth cervical vertebra",
+      "fourth cervical vertebra",
+      "third cervical vertebra",
+      "axis",
+      "atlas",
+      "twelfth thoracic vertebra",
+      "eleventh thoracic vertebra",
+      "tenth thoracic vertebra",
+      "ninth thoracic vertebra",
+      "eighth thoracic vertebra",
+      "seventh thoracic vertebra",
+      "sixth thoracic vertebra",
+      "fifth thoracic vertebra",
+      "fourth thoracic vertebra",
+      "third thoracic vertebra",
+      "second thoracic vertebra",
+      "first thoracic vertebra"
+    ],
+    "margin": 8
+  },
+  "parts": [
+    {
+      "key": "sacrum",
+      "name": "Sacrum",
+      "system": "bone",
+      "concepts": ["sacrum"]
+    },
+    {
+      "key": "l5",
+      "name": "Fifth lumbar vertebra (L5)",
+      "system": "bone",
+      "concepts": ["fifth lumbar vertebra"]
+    },
+    {
+      "key": "l4",
+      "name": "Fourth lumbar vertebra (L4)",
+      "system": "bone",
+      "concepts": ["fourth lumbar vertebra"]
+    },
+    {
+      "key": "l3",
+      "name": "Third lumbar vertebra (L3)",
+      "system": "bone",
+      "concepts": ["third lumbar vertebra"]
+    },
+    {
+      "key": "l2",
+      "name": "Second lumbar vertebra (L2)",
+      "system": "bone",
+      "concepts": ["second lumbar vertebra"]
+    },
+    {
+      "key": "l1",
+      "name": "First lumbar vertebra (L1)",
+      "system": "bone",
+      "concepts": ["first lumbar vertebra"]
+    },
+    {
+      "key": "c7",
+      "name": "Seventh cervical vertebra (C7)",
+      "system": "bone",
+      "concepts": ["seventh cervical vertebra"]
+    },
+    {
+      "key": "c6",
+      "name": "Sixth cervical vertebra (C6)",
+      "system": "bone",
+      "concepts": ["sixth cervical vertebra"]
+    },
+    {
+      "key": "c5",
+      "name": "Fifth cervical vertebra (C5)",
+      "system": "bone",
+      "concepts": ["fifth cervical vertebra"]
+    },
+    {
+      "key": "c4",
+      "name": "Fourth cervical vertebra (C4)",
+      "system": "bone",
+      "concepts": ["fourth cervical vertebra"]
+    },
+    {
+      "key": "c3",
+      "name": "Third cervical vertebra (C3)",
+      "system": "bone",
+      "concepts": ["third cervical vertebra"]
+    },
+    {
+      "key": "c2",
+      "name": "Axis, the second cervical vertebra (C2)",
+      "system": "bone",
+      "concepts": ["axis"]
+    },
+    {
+      "key": "c1",
+      "name": "Atlas, the first cervical vertebra (C1)",
+      "system": "bone",
+      "concepts": ["atlas"]
+    },
+    {
+      "key": "t12",
+      "name": "Twelfth thoracic vertebra (T12)",
+      "system": "bone",
+      "concepts": ["twelfth thoracic vertebra"]
+    },
+    {
+      "key": "t11",
+      "name": "Eleventh thoracic vertebra (T11)",
+      "system": "bone",
+      "concepts": ["eleventh thoracic vertebra"]
+    },
+    {
+      "key": "t10",
+      "name": "Tenth thoracic vertebra (T10)",
+      "system": "bone",
+      "concepts": ["tenth thoracic vertebra"]
+    },
+    {
+      "key": "t9",
+      "name": "Ninth thoracic vertebra (T9)",
+      "system": "bone",
+      "concepts": ["ninth thoracic vertebra"]
+    },
+    {
+      "key": "t8",
+      "name": "Eighth thoracic vertebra (T8)",
+      "system": "bone",
+      "concepts": ["eighth thoracic vertebra"]
+    },
+    {
+      "key": "t7",
+      "name": "Seventh thoracic vertebra (T7)",
+      "system": "bone",
+      "concepts": ["seventh thoracic vertebra"]
+    },
+    {
+      "key": "t6",
+      "name": "Sixth thoracic vertebra (T6)",
+      "system": "bone",
+      "concepts": ["sixth thoracic vertebra"]
+    },
+    {
+      "key": "t5",
+      "name": "Fifth thoracic vertebra (T5)",
+      "system": "bone",
+      "concepts": ["fifth thoracic vertebra"]
+    },
+    {
+      "key": "t4",
+      "name": "Fourth thoracic vertebra (T4)",
+      "system": "bone",
+      "concepts": ["fourth thoracic vertebra"]
+    },
+    {
+      "key": "t3",
+      "name": "Third thoracic vertebra (T3)",
+      "system": "bone",
+      "concepts": ["third thoracic vertebra"]
+    },
+    {
+      "key": "t2",
+      "name": "Second thoracic vertebra (T2)",
+      "system": "bone",
+      "concepts": ["second thoracic vertebra"]
+    },
+    {
+      "key": "t1",
+      "name": "First thoracic vertebra (T1)",
+      "system": "bone",
+      "concepts": ["first thoracic vertebra"]
+    },
+    {
+      "key": "disk_c2_c3",
+      "name": "Disk between C2 and C3",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of axis"]
+    },
+    {
+      "key": "disk_c7_t1",
+      "name": "Disk between C7 and T1",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of seventh cervical vertebra"]
+    },
+    {
+      "key": "disk_c6_c7",
+      "name": "Disk between C6 and C7",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of sixth cervical vertebra"]
+    },
+    {
+      "key": "disk_c5_c6",
+      "name": "Disk between C5 and C6",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of fifth cervical vertebra"]
+    },
+    {
+      "key": "disk_c4_c5",
+      "name": "Disk between C4 and C5",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of fourth cervical vertebra"]
+    },
+    {
+      "key": "disk_c3_c4",
+      "name": "Disk between C3 and C4",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of third cervical vertebra"]
+    },
+    {
+      "key": "disk_l5_s1",
+      "name": "Disk between L5 and S1",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of fifth lumbar vertebra"]
+    },
+    {
+      "key": "disk_l4_l5",
+      "name": "Disk between L4 and L5",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of fourth lumbar vertebra"]
+    },
+    {
+      "key": "disk_l3_l4",
+      "name": "Disk between L3 and L4",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of third lumbar vertebra"]
+    },
+    {
+      "key": "disk_l2_l3",
+      "name": "Disk between L2 and L3",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of second lumbar vertebra"]
+    },
+    {
+      "key": "disk_l1_l2",
+      "name": "Disk between L1 and L2",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of first lumbar vertebra"]
+    },
+    {
+      "key": "disk_t11_t12",
+      "name": "Disk between T11 and T12",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of eleventh thoracic vertebra"]
+    },
+    {
+      "key": "disk_t10_t11",
+      "name": "Disk between T10 and T11",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of tenth thoracic vertebra"]
+    },
+    {
+      "key": "disk_t9_t10",
+      "name": "Disk between T9 and T10",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of ninth thoracic vertebra"]
+    },
+    {
+      "key": "disk_t8_t9",
+      "name": "Disk between T8 and T9",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of eighth thoracic vertebra"]
+    },
+    {
+      "key": "disk_t7_t8",
+      "name": "Disk between T7 and T8",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of seventh thoracic vertebra"]
+    },
+    {
+      "key": "disk_t6_t7",
+      "name": "Disk between T6 and T7",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of sixth thoracic vertebra"]
+    },
+    {
+      "key": "disk_t5_t6",
+      "name": "Disk between T5 and T6",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of fifth thoracic vertebra"]
+    },
+    {
+      "key": "disk_t4_t5",
+      "name": "Disk between T4 and T5",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of fourth thoracic vertebra"]
+    },
+    {
+      "key": "disk_t3_t4",
+      "name": "Disk between T3 and T4",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of third thoracic vertebra"]
+    },
+    {
+      "key": "disk_t2_t3",
+      "name": "Disk between T2 and T3",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of second thoracic vertebra"]
+    },
+    {
+      "key": "disk_t1_t2",
+      "name": "Disk between T1 and T2",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of first thoracic vertebra"]
+    },
+    {
+      "key": "disk_t12_l1",
+      "name": "Disk between T12 and L1",
+      "system": "cartilage",
+      "elements": ["FJ3211"],
+      "fma": ["FMA13509"]
+    }
+  ],
+  "regions": ["neck", "back", "thorax", "abdomen"],
+  "systems": ["skeletal"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

@@ -1,0 +1,198 @@
+/**
+ * The catalog of assets, hosted, end to end in workerd: the anatomy
+ * figures published by the publish script's code into the bindings'
+ * R2 and D1, served to the site, found by search over MCP, pinned by a
+ * story as it first draws one, drawn by the engine from R2, and handed
+ * to the view through scene_view_chunk.
+ *
+ * Needs `pnpm build` (the viewer, then this package's isolates).
+ */
+
+import assert from "node:assert/strict";
+import { after, before, suite, test } from "node:test";
+import { LEGACY_PINS } from "@vizmode/scene/catalog";
+import { assetFiles } from "../scripts/catalog.ts";
+import type { PublishBindings } from "../src/catalog/catalog-publish.ts";
+import {
+  bindingsTarget,
+  publishCatalog,
+  versionOf,
+} from "../src/catalog/catalog-publish.ts";
+import { stateOf } from "./narration.ts";
+import type { Stack } from "./stack.ts";
+import {
+  built,
+  call,
+  person,
+  refused,
+  sessionOf,
+  stack,
+  viewPage,
+} from "./stack.ts";
+
+const KNEE = {
+  story: { title: "A knee", description: "The knee's bones." },
+  script: [
+    { say: "Your knee, from the front." },
+    { add: { id: "knee", use: "Anatomy", props: { figure: "knee", size: 4 } } },
+  ],
+};
+
+void suite(
+  "the catalog, hosted",
+  { skip: !built && "run pnpm build first" },
+  () => {
+    let s: Stack;
+    let target: ReturnType<typeof bindingsTarget>;
+
+    before(async () => {
+      s = await stack({ mcpVars: { VIZMODE_TTS: "" } });
+      const env = await s.server
+        .getWorker<PublishBindings>("vizmode-mcp")
+        .getEnv();
+      target = bindingsTarget(env);
+      await publishCatalog(target, assetFiles(), "2026-12-14T00:00:00Z");
+    });
+
+    after(async () => {
+      await s?.server.close();
+    });
+
+    /** A SiteRpc call, as the site makes it. */
+    const site = (method: string, ...args: unknown[]) =>
+      s.site(`/stories/${method}`, {
+        method: "POST",
+        body: JSON.stringify(args),
+      });
+
+    void test("serves each version for good, and the index, to anyone", async () => {
+      const knee = LEGACY_PINS.knee!.version;
+      const r = await site("catalog", `knee/${knee}.json`);
+      assert.equal(r.status, 200);
+      assert.equal(
+        r.headers.get("cache-control"),
+        "public, max-age=31536000, immutable",
+      );
+      assert.equal(r.headers.get("access-control-allow-origin"), "*");
+      assert.equal(await versionOf(await r.text()), knee);
+      const index = (await (await site("catalog", "index.json")).json()) as {
+        format: number;
+        entries: { name: string; version: string }[];
+      };
+      assert.equal(index.format, 1);
+      // The index names each asset's current version; kept ones are
+      // served but never listed.
+      assert.equal(
+        index.entries.length,
+        assetFiles().filter((f) => f.current).length,
+      );
+      assert.equal(index.entries.find((e) => e.name === "knee")?.version, knee);
+      // A version kept for the stories that pin it is served as well,
+      // though the index names only the current one.
+      const kept = assetFiles().find((f) => !f.current)!;
+      const [, name, version] = /kept\/([^/]+)\/([0-9a-f]+)\.json$/.exec(
+        kept.from,
+      )!;
+      const old = await site("catalog", `${name}/${version}.json`);
+      assert.equal(old.status, 200);
+      assert.equal(await versionOf(await old.text()), version);
+      assert.notEqual(
+        index.entries.find((e) => e.name === name)?.version,
+        version,
+      );
+      // A version there is none of, or a file that names none.
+      assert.equal(
+        await (await site("catalog", "knee/0123456789abcdef.json")).json(),
+        null,
+      );
+      assert.equal(await (await site("catalog", "../secrets")).json(), null);
+    });
+
+    void test("publishing again adds nothing, and a version that drops a part is refused", async () => {
+      const again = await publishCatalog(
+        target,
+        assetFiles(),
+        "2026-12-15T00:00:00Z",
+      );
+      assert.equal(again.uploaded, 0);
+      assert.deepEqual(again.current, []);
+      const knee = assetFiles().find((f) => f.from.endsWith("/knee.json"))!;
+      const asset = JSON.parse(knee.text) as {
+        parts: { key: string }[];
+      };
+      const fewer = JSON.stringify({
+        ...asset,
+        parts: asset.parts.filter((p) => p.key !== "fibula"),
+      });
+      await assert.rejects(
+        publishCatalog(
+          target,
+          [{ text: `${fewer}\n`, current: true, from: "knee.json" }],
+          "2026-12-15T00:00:00Z",
+        ),
+        /the new version of "knee" has no "fibula"/,
+      );
+    });
+
+    void test("finds figures by what they show, a story pins the one it draws, and the view gets it", async () => {
+      const ada = await person(
+        s,
+        "ada.catalog@example.com",
+        false,
+        "claude-ai",
+      );
+      try {
+        const found = await call(ada.client, "scene_library", {
+          assets: "left femur side view",
+        });
+        assert.equal(found.isError, false, found.text);
+        // Side views, whatever figures there are: today the hip's and
+        // the knee's, and with the skeleton the thigh's first.
+        const first = /^1\. "(\w+)"/m.exec(found.text)?.[1];
+        const second = /^2\. "(\w+)"/m.exec(found.text)?.[1];
+        assert.match(first ?? "", /_side$/);
+        assert.match(second ?? "", /_side$/);
+        const chambers = await call(ada.client, "scene_library", {
+          assets: "heart chambers",
+        });
+        assert.match(chambers.text, /^1\. "heart_inside"/m);
+
+        const r = await call(ada.client, "scene_beat", KNEE);
+        assert.equal(r.isError, false, r.text);
+        const id = sessionOf(r.text);
+        await viewPage(ada.browser, `/s/${id}`);
+        const state = await stateOf(ada.browser, id);
+        const beats = (
+          state as unknown as {
+            beats: { assets?: Record<string, { version: string }> }[];
+          }
+        ).beats;
+        // The current version, which the catalog served.
+        assert.deepEqual(
+          beats[0]?.assets?.knee?.version,
+          LEGACY_PINS.knee!.version,
+        );
+        const frame = await call(ada.client, "scene_frame", {});
+        assert.equal(frame.isError, false, frame.text);
+        assert.doesNotMatch(frame.text, /could not be (found|loaded)/);
+
+        const piece = await call(ada.client, "scene_view_chunk", {
+          file: `knee/${LEGACY_PINS.knee!.version}.json`,
+          offset: 0,
+          encoding: "identity",
+        });
+        assert.equal(piece.isError, false, piece.text);
+        const data = piece.structured as { size: number; data: string };
+        assert.equal(
+          data.size,
+          Buffer.byteLength(
+            assetFiles().find((f) => f.from.endsWith("/knee.json"))!.text,
+          ),
+        );
+      } finally {
+        await ada.client.close();
+      }
+      assert.deepEqual(refused(s.server), []);
+    });
+  },
+);
