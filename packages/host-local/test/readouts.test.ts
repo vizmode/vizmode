@@ -194,7 +194,7 @@ void suite("lean readouts", () => {
       assert.match(
         second.text,
         new RegExp(
-          `^ok: committed b2\\. It is draft ${id}, which begins "Then comes fetch, the stage that does its share\\."\\. `,
+          `^ok: committed b2 at \\d\\d:\\d\\d:\\d\\d\\. It is draft ${id}, which begins "Then comes fetch, the stage that does its share\\."\\. `,
         ),
       );
       assert.match(second.text, BRIEF);
@@ -263,7 +263,7 @@ void suite("lean readouts", () => {
       assert.match(
         fixed.text,
         new RegExp(
-          `^ok: committed b3\\. It is draft ${badId}, with 1 edit, which begins "x"\\. `,
+          `^ok: committed b3 at \\d\\d:\\d\\d:\\d\\d\\. It is draft ${badId}, with 1 edit, which begins "x"\\. `,
         ),
       );
 
