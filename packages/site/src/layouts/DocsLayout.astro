@@ -1,8 +1,12 @@
 ---
 // A page of the docs (docs.ts): the site's page, with the docs' own
-// navigation beside the article on a wide screen, as a menu above it on
-// a phone, and the next and previous pages at its foot. What a person
-// using VizMode reads comes first in the list, and the reference after.
+// list of pages beside the article on a wide screen and after it on a
+// phone, and the next and previous pages at its foot. What a person using
+// VizMode reads comes first in the list, and the reference after.
+//
+// The list follows the article in the page's order everywhere, so the
+// order a keyboard or a screen reader meets is the one on screen. On a
+// phone a link at the top jumps to it: nine links need no menu to open.
 import Layout from "./Layout.astro";
 import { DOC_GROUPS, DOCS, docAt } from "../docs.ts";
 
@@ -20,49 +24,8 @@ const groups = DOC_GROUPS.map((g) => ({
 
 <Layout title={page.href === "/docs" ? "Docs" : `${page.title} · Docs`} description={page.description}>
   <div class="docs-shell">
-    <details class="docs-menu">
-      <summary>
-        <span class="dim">Docs</span>
-        <span class="docs-menu-here">{page.title}</span>
-      </summary>
-      <nav aria-label="Docs">
-        {
-          groups.map((g) => (
-            <div class="docs-group">
-              <p class="docs-group-name">{g.name}</p>
-              <ul>
-                {g.pages.map((d) => (
-                  <li>
-                    <a href={d.href} aria-current={here(d.href)}>
-                      {d.title}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))
-        }
-      </nav>
-    </details>
-    <nav class="docs-nav" aria-label="Docs">
-      {
-        groups.map((g) => (
-          <div class="docs-group">
-            <p class="docs-group-name">{g.name}</p>
-            <ul>
-              {g.pages.map((d) => (
-                <li>
-                  <a href={d.href} aria-current={here(d.href)}>
-                    {d.title}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))
-      }
-    </nav>
     <article class="prose docs">
+      <p class="docs-jump"><a href="#docs-pages">All docs pages</a></p>
       <slot />
       <nav class="docs-pager" aria-label="Previous and next">
         {
@@ -83,6 +46,24 @@ const groups = DOC_GROUPS.map((g) => ({
         }
       </nav>
     </article>
+    <nav class="docs-nav" id="docs-pages" aria-label="Docs">
+      {
+        groups.map((g) => (
+          <div class="docs-group">
+            <p class="docs-group-name">{g.name}</p>
+            <ul>
+              {g.pages.map((d) => (
+                <li>
+                  <a href={d.href} aria-current={here(d.href)}>
+                    {d.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
+    </nav>
   </div>
 </Layout>
 
@@ -90,15 +71,20 @@ const groups = DOC_GROUPS.map((g) => ({
   .docs-shell {
     display: grid;
     grid-template-columns: 13rem minmax(0, 1fr);
+    grid-template-areas: "nav article";
     gap: var(--vm-space-10);
     align-items: start;
   }
+  .docs {
+    grid-area: article;
+  }
   .docs-nav {
+    grid-area: nav;
     position: sticky;
     top: var(--vm-space-6);
     padding-top: var(--vm-space-8);
   }
-  .docs-menu {
+  .docs-jump {
     display: none;
   }
   .docs-group + .docs-group {
@@ -163,34 +149,21 @@ const groups = DOC_GROUPS.map((g) => ({
   @media (max-width: 900px) {
     .docs-shell {
       grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "article" "nav";
       gap: 0;
     }
     .docs-nav {
-      display: none;
-    }
-    .docs-menu {
-      display: block;
-      margin-top: var(--vm-space-5);
+      position: static;
+      margin-top: var(--vm-space-8);
+      padding: var(--vm-space-4) var(--vm-space-2);
       border-radius: var(--vm-radius-lg);
       box-shadow: inset 0 0 0 1px var(--vm-line);
+      scroll-margin-top: var(--vm-space-4);
     }
-    .docs-menu summary {
-      display: flex;
-      gap: var(--vm-space-2);
-      align-items: baseline;
-      padding: var(--vm-space-3) var(--vm-space-4);
-      cursor: pointer;
+    .docs-jump {
+      display: block;
+      margin: 0 0 var(--vm-space-4);
       font-size: var(--vm-size-ui);
-    }
-    .docs-menu-here {
-      font-weight: 600;
-    }
-    .docs-menu nav {
-      padding: 0 var(--vm-space-2) var(--vm-space-4);
-    }
-    .docs-menu .prose,
-    .docs-shell .prose {
-      padding-top: var(--vm-space-6);
     }
   }
 </style>
