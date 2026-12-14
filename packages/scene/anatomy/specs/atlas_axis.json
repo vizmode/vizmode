@@ -1,0 +1,23 @@
+{
+  "title": "The top two vertebrae, atlas (C1) and axis (C2), from above",
+  "view": "top",
+  "width": 1000,
+  "clip": {
+    "concepts": ["atlas", "axis"],
+    "margin": 6
+  },
+  "parts": [
+    {
+      "key": "c1",
+      "name": "Atlas, the first cervical vertebra (C1)",
+      "system": "bone",
+      "concepts": ["atlas"]
+    },
+    {
+      "key": "c2",
+      "name": "Axis, the second cervical vertebra (C2)",
+      "system": "bone",
+      "concepts": ["axis"]
+    }
+  ]
+}

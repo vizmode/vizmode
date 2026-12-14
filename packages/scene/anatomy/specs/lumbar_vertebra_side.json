@@ -1,0 +1,33 @@
+{
+  "title": "Two lumbar vertebrae (L4 and L5) and the disk between, from the left side",
+  "view": "left",
+  "width": 1000,
+  "clip": {
+    "concepts": [
+      "fourth lumbar vertebra",
+      "intervertebral disk of fourth lumbar vertebra",
+      "fifth lumbar vertebra"
+    ],
+    "margin": 6
+  },
+  "parts": [
+    {
+      "key": "l4",
+      "name": "Fourth lumbar vertebra (L4)",
+      "system": "bone",
+      "concepts": ["fourth lumbar vertebra"]
+    },
+    {
+      "key": "disk_l4_l5",
+      "name": "Disk between L4 and L5",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of fourth lumbar vertebra"]
+    },
+    {
+      "key": "l5",
+      "name": "Fifth lumbar vertebra (L5)",
+      "system": "bone",
+      "concepts": ["fifth lumbar vertebra"]
+    }
+  ]
+}

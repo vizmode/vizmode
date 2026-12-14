@@ -1,0 +1,23 @@
+{
+  "title": "A thoracic vertebra (T7) and the disk on it, from above",
+  "view": "top",
+  "width": 1000,
+  "clip": {
+    "concepts": ["seventh thoracic vertebra"],
+    "margin": 6
+  },
+  "parts": [
+    {
+      "key": "t7",
+      "name": "Seventh thoracic vertebra (T7)",
+      "system": "bone",
+      "concepts": ["seventh thoracic vertebra"]
+    },
+    {
+      "key": "disk_t6_t7",
+      "name": "Disk between T6 and T7",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of sixth thoracic vertebra"]
+    }
+  ]
+}
