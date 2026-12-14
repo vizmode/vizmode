@@ -484,26 +484,27 @@ export default component({
     const { warnings } = await lastSaid([truss()]);
     // Before: … runs through "truss.d10" and "truss.d11", … add
     // "truss.d10", "truss.d11" to the Callouts' "open" …
-    const through = line(
+    // The label stands beside its part, clear of the webs, and says why
+    // it is not on the right, naming each web its leader would have
+    // crossed. The first refusal named only "truss.webs.d10": the layout
+    // counts the group of webs once, and the message took one name each.
+    const refused = line(
       warnings,
-      /leader of its label "webs\.d9" runs through/,
+      /label "webs\.d9" stands beside its part, not on the right/,
     );
     assert.match(
-      through,
-      /runs through "truss\.webs\.d10" and "truss\.webs\.d11"/,
+      refused,
+      /run through "truss\.webs\.d10" and "truss\.webs\.d11"/,
     );
     assert.match(
-      through,
+      refused,
       /add "truss\.webs\.d10", "truss\.webs\.d11" to the Callouts' "open"/,
     );
-    // Named so in "open", the leader may cross them.
+    // Named so in "open", the leader may cross them, and the label
+    // stands on the right as asked, saying nothing.
     const opened = await lastSaid([
       truss(["truss.webs.d10", "truss.webs.d11"]),
     ]);
-    assert.equal(
-      opened.warnings.some((w) => /runs through/.test(w)),
-      false,
-      opened.warnings.join("\n"),
-    );
+    assert.deepEqual(opened.warnings, []);
   });
 });
