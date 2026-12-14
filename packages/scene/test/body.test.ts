@@ -196,9 +196,22 @@ void suite("the systems' figures", () => {
     // the biceps lies in front of the arm bone, above the forearm's.
     const front = read("arm_muscles");
     assert.ok(middle(front, "biceps_brachii")[1] < middle(front, "radius")[1]);
-    // A region's figure draws no bone of a region it does not show.
+    // A region's figure draws no bone of a region it does not show: the
+    // arm's, only the arm's bones and the girdle its muscles attach to.
+    for (const name of ["arm_muscles", "arm_muscles_back"]) {
+      const bones = asset(name)
+        .parts.filter((p) => p.system !== "muscle")
+        .map((p) => p.key)
+        .sort();
+      assert.deepEqual(
+        bones,
+        ["clavicle", "humerus", "radius", "scapula", "ulna"],
+        name,
+      );
+    }
     const foot = asset("foot_muscles").parts.map((p) => p.key);
     assert.ok(!foot.includes("humerus") && !foot.includes("scapula"));
+    assert.ok(!foot.some((k) => /^(rib_|disk_|[tcl]\d)/.test(k)));
   });
 
   void test("the systems' figures each name their source, and an Atlas figure its parts' FMA concepts where FMA has them", () => {

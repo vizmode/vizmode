@@ -532,6 +532,16 @@ The placenta (the Atlas's full-term placenta) is not drawn: it is a pregnancy's 
 
 **No figure.** BodyParts3D holds the skin as one surface (FJ2810, "skin"), with the head's hair (FJ2813) and the pubic hair (FJ2815). The Atlas's skin (male and female) is likewise one surface mesh each. Neither has layers (epidermis, dermis, fat) or glands, so there is nothing to part or to point at; a body's outline is all it would draw.
 
+## 2026-12-14: the review of the nervous, sensory, reproductive and muscle figures (#240, step 4)
+
+The coordinator's review of the sheets found three faults.
+
+- **The glans's label ended on the left testicle** in `male_reproductive`. The glans is not hidden in that view: it shows whole between the testicles. The label's dot had been placed off its own shape, the fault step 4a fixed in `src/callouts.ts` (`startOn`). With that merged, the dot lands on the glans in both themes. Where the layout puts the label below, its leader still crosses the left testicle's edge to reach it; that is the label layout's path, not the figure's.
+- **The arm's figures showed a strip of ribs and vertebrae.** The figures were already right: each regional muscle figure draws only its own region's bones (the arm's: the shoulder blade, collarbone, upper arm bone, radius and ulna). The sheet was wrong. After the region fix I redrew only nine of the eighteen regional figures, and built the sheet from the frames I had, so the arm's, shoulder's, forearm's, hip's and others' frames on it were drawn before the fix. Every figure is now drawn again from what is committed, and a test pins the arm's bones.
+- **"brain" is retired.** It labels the superior parietal lobule as white matter. A spec's `retired` (when and why) makes its asset stand "retired": search and a new story's names pass it by, and the version stories drew is kept in `kept/brain/`. `writeFigure` now keeps the version a figure follows across a redraw that changes nothing, which it used to drop, and a new standing, like a new drawing, follows the version it replaces.
+
+**The two generators.** Step 4a's organ systems took `scripts/systems.ts`, so this step's generator is `scripts/body.ts`, with its systems in `scripts/body/`. They find structures in the same trees by different code. One generator for every system is the next step for whoever takes the anatomy on, not part of this review. 4a's stray check (`systems.ts --strays`) covers this step's BodyParts3D specs too, and finds no strays.
+
 ## 2026-12-14: four organ systems, from BodyParts3D's trees (#240, step 4)
 
 The heart and vessels, the lungs and airways, the kidneys and urinary tract, and the digestive tract and liver: 33 figures, 581 parts. `packages/scene/scripts/systems.ts` makes 32 of them, the skeleton's generator made general; `kidney_inside` is the Human Reference Atlas's.
