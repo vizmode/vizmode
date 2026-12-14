@@ -114,11 +114,19 @@ void suite("anatomy figures", () => {
   void test("highlight fades the other parts, and hide leaves parts out", () => {
     setFigureLoader(read);
     const fill = (f: Frame, key: string) =>
-      part(f, key).find((m) => m.key.endsWith("/fill"))!.fill;
+      part(f, key).find((m) => m.key.endsWith("/fill"))!;
     const plain = draw({ figure: "heart" });
     const lit = draw({ figure: "heart", highlight: ["aorta"] });
     assert.deepEqual(fill(lit, "aorta"), fill(plain, "aorta"));
-    assert.notDeepEqual(fill(lit, "ventricles"), fill(plain, "ventricles"));
+    // A faded part keeps its colors and lets what is beneath show
+    // through, in either theme.
+    assert.deepEqual(
+      fill(lit, "ventricles").fill,
+      fill(plain, "ventricles").fill,
+    );
+    assert.ok(
+      fill(lit, "ventricles").opacity < fill(plain, "ventricles").opacity,
+    );
     const hidden = draw({ figure: "heart", hide: ["cardiac_veins"] });
     assert.equal(part(hidden, "cardiac_veins").length, 0);
   });
