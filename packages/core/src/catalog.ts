@@ -202,6 +202,9 @@ const VIEW_WORDS: Readonly<Record<string, string>> = {
   lateral: "lateral side outer",
   left: "left side",
   right: "right side",
+  medial: "medial inner",
+  top: "top above superior",
+  bottom: "bottom below base inferior underside",
   section: "section inside cutaway",
 };
 
@@ -283,8 +286,18 @@ const VIEW_ASKED: Readonly<Record<string, string>> = {
   lateral: "lateral",
   profile: "lateral",
   outer: "lateral",
+  // A limb's inner side; an organ's inside is its section.
+  inner: "medial",
+  medial: "medial",
+  top: "top",
+  above: "top",
+  superior: "top",
+  bottom: "bottom",
+  below: "bottom",
+  underside: "bottom",
+  inferior: "bottom",
+  base: "bottom",
   inside: "section",
-  inner: "section",
   interior: "section",
   cutaway: "section",
   section: "section",
@@ -345,9 +358,10 @@ export function parseQuery(text: string): Query {
       side = w;
       continue;
     }
-    // "side" is a view unless it is the only word.
+    // "side" is a view unless it is the only word, and after "inner"
+    // or "outer" only says which side.
     if (VIEW_ASKED[w] !== undefined && all.length > 1) {
-      view = VIEW_ASKED[w];
+      view = w === "side" && view !== undefined ? view : VIEW_ASKED[w];
       continue;
     }
     if (STOP.has(w)) {
@@ -468,6 +482,10 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
       v === "left" || v === "right" ? [v, "lateral"] : [v],
     );
     score += views.includes(q.view) ? 6 : -3;
+  } else if (e.views.includes("front")) {
+    // Asked for no view, the front, as a figure is first drawn, before
+    // its other views.
+    score += 0.5;
   }
   if (e.standing === "draft") {
     score -= 1;

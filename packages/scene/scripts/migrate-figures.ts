@@ -181,7 +181,8 @@ export async function keepPinned(): Promise<string[]> {
       git(["rev-parse", "--show-toplevel"]).trim(),
       current,
     );
-    const commits = git(["log", "--all", "--format=%H", "--", rel])
+    // From the top: git reads a path given after "--" from where it runs.
+    const commits = git(["log", "--all", "--format=%H", "--", `:(top)${rel}`])
       .split("\n")
       .filter((c) => c !== "");
     let found: string | undefined;
