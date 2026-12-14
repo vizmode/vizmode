@@ -28,7 +28,7 @@
   "dependencies": {
     "@modelcontextprotocol/server": "catalog:",
     "@vizmode/scene": "workspace:*",
-    "acorn": "^8.19.0",
+    "acorn": "^8.19.2",
     "zod": "catalog:"
   },
   "devDependencies": {

@@ -29,12 +29,12 @@
     "check": "astro check"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "^14.4.10",
-    "@astrojs/react": "^7.1.9",
+    "@astrojs/cloudflare": "^14.4.11",
+    "@astrojs/react": "^7.1.10",
     "@vizmode/core": "workspace:*",
     "@vizmode/ui": "workspace:*",
     "@vizmode/viewer": "workspace:*",
-    "astro": "^7.4.14",
+    "astro": "^7.5.1",
     "lucide-react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"

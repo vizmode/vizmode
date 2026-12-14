@@ -22,7 +22,7 @@
     "@vizmode/scene": "workspace:*",
     "esbuild": "catalog:",
     "subset-font": "catalog:",
-    "ws": "^8.23.1"
+    "ws": "^8.23.2"
   },
   "devDependencies": {
     "@modelcontextprotocol/client": "catalog:",
