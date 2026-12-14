@@ -415,6 +415,40 @@ export const FIGURES: Readonly<Record<string, FigureEntry>> = {
       },
     ],
   },
+  liver: {
+    title: "The liver, from the front",
+    view: "front",
+    width: 1000,
+    height: 919,
+    source: "hra",
+    parts: [
+      {
+        key: "right_lobe",
+        name: "Right lobe",
+        system: "liver",
+      },
+      {
+        key: "left_lobe",
+        name: "Left lobe",
+        system: "liver",
+      },
+      {
+        key: "caudate_lobe",
+        name: "Caudate lobe",
+        system: "liver",
+      },
+      {
+        key: "falciform_ligament",
+        name: "Falciform ligament",
+        system: "ligament",
+      },
+      {
+        key: "round_ligament",
+        name: "Round ligament",
+        system: "ligament",
+      },
+    ],
+  },
   lungs: {
     title: "The lungs and airways, from the front",
     view: "front",

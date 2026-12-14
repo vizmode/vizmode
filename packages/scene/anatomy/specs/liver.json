@@ -1,0 +1,47 @@
+{
+  "title": "The liver, from the front",
+  "view": "front",
+  "glb": "hra-liver/3d-vh-m-liver.glb",
+  "clip": {
+    "parts": ["right_lobe", "left_lobe"],
+    "margin": 10
+  },
+  "parts": [
+    {
+      "key": "right_lobe",
+      "name": "Right lobe",
+      "system": "liver",
+      "nodes": ["VH_M_right_lobe_of_liver", "VH_M_left_medial_lobe"]
+    },
+    {
+      "key": "left_lobe",
+      "name": "Left lobe",
+      "system": "liver",
+      "nodes": ["VH_M_left_lateral_lobe"]
+    },
+    {
+      "key": "quadrate_lobe",
+      "name": "Quadrate lobe",
+      "system": "liver",
+      "nodes": ["VH_M_quadrate_lobe_of_liver"]
+    },
+    {
+      "key": "caudate_lobe",
+      "name": "Caudate lobe",
+      "system": "liver",
+      "nodes": ["VH_M_caudate_lobe_of_liver"]
+    },
+    {
+      "key": "falciform_ligament",
+      "name": "Falciform ligament",
+      "system": "ligament",
+      "nodes": ["VH_M_falciform_ligament"]
+    },
+    {
+      "key": "round_ligament",
+      "name": "Round ligament",
+      "system": "ligament",
+      "nodes": ["VH_M_round_ligament_of_liver"]
+    }
+  ]
+}

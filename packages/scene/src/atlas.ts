@@ -236,6 +236,8 @@ export const SYSTEMS: Readonly<Record<string, string>> = {
   cerebellum: PALETTE["purple-light"]!,
   brainstem: PALETTE["orange-light"]!,
   white_matter: "#efe7dc",
+  liver: "#a8513f",
+  ligament: "#efe3d0",
 };
 
 /** A cut face's color, by system: paler than the part, as cut tissue is. */

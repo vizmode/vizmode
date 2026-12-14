@@ -158,3 +158,11 @@ Seen in both themes with seven labels.
 - **A gap:** there is no superior parietal lobule mesh, so a sliver of the hemisphere's white matter shows at the top of the parietal lobe. There is no pons or medulla either.
 
 Seen in both themes with the lobes labeled.
+
+**The liver** (`liver`, the Human Reference Atlas's `3d-vh-m-liver.glb` v1.2, downloaded under the owner's standing leave to download what the anatomy needs):
+- **The model:** lobes down to the Couinaud segments, plus the caudate and quadrate lobes and the ligaments.
+- **Two ways to divide it:** its "left lobe" is the functional one, segments II to IV, which reaches right of the falciform ligament to Cantlie's line. Patients learn the anatomical division, at the falciform ligament. So `right_lobe` is the model's right lobe with its left medial lobe, `left_lobe` its left lateral lobe, and the ligament lies between them.
+- **Next:** a segments figure for surgical explainers, from the same model.
+- **Color:** dark red-brown.
+
+Seen in both themes, labeled.
