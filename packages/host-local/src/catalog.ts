@@ -81,7 +81,7 @@ const SITE_LIMIT = 10_000;
  * rows publishStatements writes for an entry change, so that every
  * index kept is built again.
  */
-const INDEX_FORMAT = 1;
+const INDEX_FORMAT = 2;
 
 /** The seed's current figures, as the index holds them. */
 export function seedEntries(): CatalogEntry[] {

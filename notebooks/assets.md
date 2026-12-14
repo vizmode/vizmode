@@ -261,3 +261,13 @@ The skeleton (worktree-agent-a18b6c8ca86597307: 57 new figures, hip, hip_side an
   - **A tie-break:** with no view asked, the front view wins a tie.
 - **Tests that named today's figures** now say what a result must be: core's catalog test and the hosted catalog test.
 - **Still weak:** "radius and ulna" ranks the elbow before the forearm. Both have both bones, and nothing in the query says which figure is whole.
+
+## 2026-12-14: what a figure is of
+
+"Radius and ulna" tied five figures at 24.5: the elbow, upper arm, forearm, wrist and hand all have both bones as parts. Nothing in a figure says which parts are its subject and which are context, but the drawing does: how much of it each part takes up.
+
+- **The share:** scene's `partShares` measures each part's outline area (holes subtracted, as they wind the other way) over the figure's. The faint context skeleton behind an organ figure counts for none. The index computes it and carries it in each entry's parts; no asset changes, so no version changes.
+- **The score:** a figure gains up to 6 for the share of it the query's words name. A word that names every part of a figure, as "bones" may, tells none apart and counts for none there.
+- **Measured:** "radius and ulna" → forearm, forearm_side, then the elbow's two. "humerus" → upper_arm; "femur" → thigh; "scapula" → shoulder_back; "patella" → knee. Every earlier ranking in core's catalog test holds.
+- **Rebuilt:** the local index's format goes to 2, so every index on disk is built again. The hosted publish compares each entry's JSON, so the next deploy rewrites every current entry with its shares.
+- **Still missing, a class's words:** "carpal bones" finds nothing of the wrist, as no part is named "carpal": the hamate is a carpal bone only in FMA's hierarchy. Indexing each part under its FMA classes' plain names (carpal bone, metacarpal, phalanx, vertebra, rib) would let a class word find the figure; it belongs to the anatomy pipeline, which has FMA.

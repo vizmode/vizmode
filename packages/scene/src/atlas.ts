@@ -197,6 +197,51 @@ export function decodeLoop(s: string): Vec[] {
   return out;
 }
 
+/**
+ * How much of a figure each part is: its outline's area over all its
+ * parts', by key, so a search can tell the figure a part is the subject
+ * of from one it is only in. The skeleton drawn faintly behind an organ
+ * figure (system "context") is no part of what the figure shows, and
+ * counts for none. Undefined for a body that is not a figure's.
+ */
+export function partShares(asset: Asset): Record<string, number> | undefined {
+  const body = asset.body as Partial<FigureDrawing> | undefined;
+  if (body === undefined || !Array.isArray(body.parts)) {
+    return undefined;
+  }
+  const context = new Set(
+    asset.parts.filter((p) => p.system === "context").map((p) => p.key),
+  );
+  const areas = new Map<string, number>();
+  for (const part of body.parts) {
+    if (context.has(part.key) || !Array.isArray(part.d)) {
+      continue;
+    }
+    // Holes are wound the other way, so the signed areas' sum is the
+    // part's own, whichever way its outer loops go.
+    let signed = 0;
+    for (const loop of part.d) {
+      const pts = decodeLoop(loop);
+      for (let i = 0; i < pts.length; i++) {
+        const [x0, y0] = pts[i]!;
+        const [x1, y1] = pts[(i + 1) % pts.length]!;
+        signed += x0 * y1 - x1 * y0;
+      }
+    }
+    areas.set(part.key, (areas.get(part.key) ?? 0) + Math.abs(signed) / 2);
+  }
+  const total = [...areas.values()].reduce((a, b) => a + b, 0);
+  if (total === 0) {
+    return undefined;
+  }
+  return Object.fromEntries(
+    [...areas].map(([key, area]) => [
+      key,
+      Math.round((area / total) * 1000) / 1000,
+    ]),
+  );
+}
+
 /** Chaikin's corner cutting on a closed loop, twice. */
 function smoothLoop(pts: readonly Vec[]): Vec[] {
   let p: readonly Vec[] = pts;

@@ -17,6 +17,7 @@
  * Pure: no Node or Worker APIs. A host gives the database (CatalogDb).
  */
 
+import { partShares } from "@vizmode/scene";
 import type { Asset, AssetPin, Side, Standing } from "@vizmode/scene/catalog";
 
 /** An asset as the index holds it: its head, and its current version. */
@@ -33,6 +34,8 @@ export interface CatalogEntry {
     readonly key: string;
     readonly name: string;
     readonly system?: string;
+    /** How much of the drawing it is, 0 to 1 (scene's partShares). */
+    readonly share?: number;
   }[];
   /** The source vocabularies' terms for its parts: "FMA24474". */
   readonly terms: readonly string[];
@@ -146,6 +149,7 @@ export function entryOf(
       }
     }
   }
+  const shares = partShares(asset);
   return {
     name: asset.name,
     family: asset.family,
@@ -159,6 +163,7 @@ export function entryOf(
       key: p.key,
       name: p.name,
       ...(p.system === undefined ? {} : { system: p.system }),
+      ...(shares?.[p.key] === undefined ? {} : { share: shares[p.key] }),
     })),
     terms: [...terms],
     sources: asset.sources.map((s) => s.id),
@@ -434,6 +439,48 @@ const WEIGHTS = {
   terms: 3,
 } as const;
 
+/**
+ * What a figure wholly of the parts a query names gains over one they
+ * are only in: the forearm's figure, for "radius and ulna", over the
+ * elbow's, which has them too.
+ */
+const SUBJECT = 6;
+
+/**
+ * How much of an entry's drawing the parts a query names are, 0 to 1.
+ * A word that names every part, as "bones" may, tells none apart, and
+ * counts for none.
+ */
+function namedShare(e: CatalogEntry, q: Query): number {
+  const parts = e.parts.filter((p) => p.share !== undefined);
+  if (parts.length === 0) {
+    return 0;
+  }
+  const words = parts.map((p) =>
+    wordsOf(`${p.key.replace(/_/g, " ")} ${p.name}`),
+  );
+  const named = new Set<number>();
+  for (const group of q.words) {
+    const met = parts
+      .map((_, i) => i)
+      .filter((i) =>
+        group.some((alt) =>
+          wordsOf(alt).every((a) => words[i]!.some((w) => meets(w, a))),
+        ),
+      );
+    if (met.length < parts.length) {
+      for (const i of met) {
+        named.add(i);
+      }
+    }
+  }
+  let share = 0;
+  for (const i of named) {
+    share += parts[i]!.share!;
+  }
+  return Math.min(share, 1);
+}
+
 /** How well an entry answers a query: 0 for not at all. */
 export function scoreOf(e: CatalogEntry, q: Query): number {
   const cols = columns(e);
@@ -465,6 +512,7 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
     return 0;
   }
   let score = groups === 0 ? 0 : 20 * (matched / groups) + found / groups;
+  score += SUBJECT * namedShare(e, q);
   if (q.asName === e.name) {
     score += 50;
   }

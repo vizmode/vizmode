@@ -109,6 +109,13 @@ void suite("the catalog", () => {
     assert.equal((await names("retina"))[0], "eye_inside");
     assert.equal((await names("bladder"))[0], "kidneys");
     assert.ok((await names("leg bones", 5)).includes("leg"));
+    // A figure wholly of the parts named, over one they are only in.
+    assert.deepEqual(await names("radius and ulna", 2), [
+      "forearm",
+      "forearm_side",
+    ]);
+    assert.equal((await names("humerus"))[0], "upper_arm");
+    assert.equal((await names("femur"))[0], "thigh");
     // By a source's term for a part: every figure with the right femur.
     const withFemur = figures().filter((e) => e.terms.includes("FMA24474"));
     assert.ok(withFemur.length >= 5);
@@ -127,6 +134,22 @@ void suite("the catalog", () => {
       "heart",
       "heart_inside",
     ]);
+  });
+
+  void test("measures how much of a figure each part is", () => {
+    const forearm = entry("forearm");
+    const shares = forearm.parts.map((p) => p.share ?? 0);
+    assert.ok(
+      Math.abs(shares.reduce((a, b) => a + b, 0) - 1) < 0.01,
+      "the shares make the whole",
+    );
+    const share = (key: string) =>
+      forearm.parts.find((p) => p.key === key)!.share!;
+    assert.ok(
+      share("radius") + share("ulna") > 0.5,
+      "the forearm is its bones",
+    );
+    assert.ok(share("radius") > share("capitate"));
   });
 
   void test("resolves names to their current versions, and no others", async () => {
