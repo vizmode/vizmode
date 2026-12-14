@@ -5,10 +5,17 @@
  * The index is the seed's figures, with the site's index
  * (`<site>/catalog/index.json`, kept for a day) over them where there
  * is a site, in SQLite, ranked by core's catalog.ts as the hosted
- * service's D1 is.
+ * service's D1 is. It is kept on disk, `index-<key>.sqlite`, named by
+ * a digest of what it is built from: the index's format, the seed's
+ * files (seedDigest) and the site's index as kept. A process opens the one that
+ * matches, and builds it only when none does, so the catalog's size
+ * costs a start nothing until the seed or the site's index changes
+ * (notebooks/assets.md).
  */
 
+import { createHash } from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type {
@@ -69,6 +76,13 @@ const INDEX_AGE = 24 * 60 * 60 * 1000;
 /** How long a request to the site may take, in milliseconds. */
 const SITE_LIMIT = 10_000;
 
+/**
+ * What an index on disk holds, beyond the schema: raise it when the
+ * rows publishStatements writes for an entry change, so that every
+ * index kept is built again.
+ */
+const INDEX_FORMAT = 1;
+
 /** The seed's current figures, as the index holds them. */
 export function seedEntries(): CatalogEntry[] {
   return fs
@@ -85,10 +99,62 @@ export function seedEntries(): CatalogEntry[] {
     });
 }
 
-/** The site's index, as `/catalog/index.json` serves it. */
-export interface CatalogIndex {
-  readonly format: 1;
-  readonly entries: readonly CatalogEntry[];
+/**
+ * A digest of the seed's files, their names and bytes. Reading every
+ * file is the cost of a start that grows with the seed (a second at
+ * 10,000 figures), so the digest is kept beside the index (seed.json)
+ * with the files' names, sizes and times it was taken over, and taken
+ * again only when one of those changed.
+ */
+function seedDigest(indexDir: string): string {
+  const names = fs
+    .readdirSync(FIGURE_DIR)
+    .filter((f) => f.endsWith(".json"))
+    .sort();
+  const listed = createHash("sha256");
+  for (const name of names) {
+    const st = fs.statSync(path.join(FIGURE_DIR, name));
+    listed.update(`${name}\0${st.size}\0${st.mtimeMs}\0`);
+  }
+  const stats = listed.digest("hex");
+  const memo = path.join(indexDir, "seed.json");
+  try {
+    const kept = JSON.parse(fs.readFileSync(memo, "utf8")) as {
+      stats?: unknown;
+      digest?: unknown;
+    };
+    if (kept.stats === stats && typeof kept.digest === "string") {
+      return kept.digest;
+    }
+  } catch {
+    // None kept yet, or unreadable: taken again.
+  }
+  const h = createHash("sha256");
+  for (const name of names) {
+    const bytes = fs.readFileSync(path.join(FIGURE_DIR, name));
+    h.update(`${name}\0${bytes.length}\0`);
+    h.update(bytes);
+  }
+  const digest = h.digest("hex");
+  try {
+    fs.mkdirSync(indexDir, { recursive: true });
+    fs.writeFileSync(
+      `${memo}.${process.pid}.part`,
+      JSON.stringify({ stats, digest }),
+    );
+    fs.renameSync(`${memo}.${process.pid}.part`, memo);
+  } catch {
+    // Taken again at the next start.
+  }
+  return digest;
+}
+
+/** The digest an index on disk is named by: what it is built from. */
+function indexKey(seed: string, site: string | undefined): string {
+  const h = createHash("sha256");
+  h.update(`format ${INDEX_FORMAT}\0${schemaStatements().join("\0")}\0`);
+  h.update(`seed\0${seed}\0site\0${site ?? ""}`);
+  return h.digest("hex").slice(0, 16);
 }
 
 export interface LocalCatalogOptions {
@@ -97,7 +163,11 @@ export interface LocalCatalogOptions {
    * of the seed alone, which reaches no other computer.
    */
   readonly site?: string;
-  /** The catalog's folder, catalogDir() unless given. */
+  /**
+   * The catalog's folder, catalogDir() unless given; with none given,
+   * its index is kept in the system's temporary folder, so a catalog
+   * of the seed alone writes nothing in VizMode's home.
+   */
   readonly dir?: string;
 }
 
@@ -105,12 +175,15 @@ export interface LocalCatalogOptions {
 export class LocalCatalog implements Catalog {
   readonly #site: string | undefined;
   readonly #dir: string;
+  readonly #indexDir: string;
   #db: Promise<CatalogDb> | undefined;
+  #open: DatabaseSync | undefined;
   #built = 0;
 
   constructor(o: LocalCatalogOptions = {}) {
     this.#site = o.site;
     this.#dir = o.dir ?? catalogDir();
+    this.#indexDir = o.dir ?? path.join(os.tmpdir(), "vizmode-catalog");
   }
 
   get objects(): string {
@@ -198,23 +271,29 @@ export class LocalCatalog implements Catalog {
     return this.#db;
   }
 
+  /**
+   * The index this seed and this site's index make: the one on disk
+   * named by their digest, else built there; in memory where the disk
+   * cannot keep one.
+   */
   async #build(): Promise<CatalogDb> {
-    const site = this.#site === undefined ? [] : await this.#siteEntries();
-    const db = new DatabaseSync(":memory:");
-    for (const sql of schemaStatements()) {
-      db.exec(sql);
-    }
-    const on = new Set(site.map((e) => e.name));
-    // The site's entries are the current ones; the seed's stand for
-    // assets the site has not got, or where there is no site.
-    for (const e of [
-      ...seedEntries().filter((e) => !on.has(e.name)),
-      ...site,
-    ]) {
-      for (const { sql, params } of publishStatements(e, "")) {
-        db.prepare(sql).run(...params);
+    const site = this.#site === undefined ? undefined : await this.#siteText();
+    let db: DatabaseSync;
+    try {
+      const file = path.join(
+        this.#indexDir,
+        `index-${indexKey(seedDigest(this.#indexDir), site)}.sqlite`,
+      );
+      if (!fs.existsSync(file)) {
+        await this.#write(file, site);
       }
+      db = new DatabaseSync(file, { readOnly: true });
+    } catch {
+      db = new DatabaseSync(":memory:");
+      fill(db, site);
     }
+    this.#open?.close();
+    this.#open = db;
     return {
       all: (sql, params) =>
         Promise.resolve(
@@ -223,22 +302,49 @@ export class LocalCatalog implements Catalog {
     };
   }
 
-  /** The site's index: kept for a day, and the copy kept if it is out of reach. */
-  async #siteEntries(): Promise<readonly CatalogEntry[]> {
+  /**
+   * Builds the index into `file`, beside it first and then put in
+   * place, so another process never opens half of one; the indexes it
+   * replaces go.
+   */
+  async #write(file: string, site: string | undefined): Promise<void> {
+    await fs.promises.mkdir(this.#indexDir, { recursive: true });
+    const part = `${file}.${process.pid}.part`;
+    try {
+      const db = new DatabaseSync(part);
+      try {
+        fill(db, site);
+      } finally {
+        db.close();
+      }
+      await fs.promises.rename(part, file);
+    } finally {
+      await fs.promises.rm(part, { force: true });
+    }
+    const name = path.basename(file);
+    for (const old of await fs.promises.readdir(this.#indexDir)) {
+      if (/^index-[0-9a-f]{16}\.sqlite$/.test(old) && old !== name) {
+        await fs.promises.rm(path.join(this.#indexDir, old), { force: true });
+      }
+    }
+  }
+
+  /**
+   * The site's index as kept, its text: kept for a day, then asked for
+   * again, and the copy kept if the site is out of reach.
+   */
+  async #siteText(): Promise<string | undefined> {
     const file = path.join(this.#dir, "index.json");
-    let kept: CatalogIndex | undefined;
+    let kept: string | undefined;
     let age = Infinity;
     try {
-      const read = JSON.parse(
-        await fs.promises.readFile(file, "utf8"),
-      ) as CatalogIndex;
-      kept = { format: 1, entries: read.entries.filter(isEntry) };
+      kept = await fs.promises.readFile(file, "utf8");
       age = Date.now() - (await fs.promises.stat(file)).mtimeMs;
     } catch {
       kept = undefined;
     }
     if (kept !== undefined && age < INDEX_AGE) {
-      return kept.entries;
+      return kept;
     }
     try {
       const res = await fetch(`${this.#site}${CATALOG_PATH}index.json`, {
@@ -248,17 +354,60 @@ export class LocalCatalog implements Catalog {
         throw new Error(`the site's catalog answered ${res.status}`);
       }
       const text = await res.text();
-      const index = JSON.parse(text) as { format?: unknown; entries?: unknown };
-      if (index.format !== 1 || !Array.isArray(index.entries)) {
+      if (siteEntries(text) === undefined) {
         throw new Error("the site's catalog is not one this VizMode reads");
       }
       await fs.promises.mkdir(this.#dir, { recursive: true });
       await fs.promises.writeFile(`${file}.part`, text);
       await fs.promises.rename(`${file}.part`, file);
-      return (index.entries as unknown[]).filter(isEntry);
+      return text;
     } catch {
-      return kept?.entries ?? [];
+      return kept;
     }
+  }
+}
+
+/**
+ * The entries of the site's index, as `/catalog/index.json` serves it;
+ * undefined for one this VizMode cannot read. An entry without what the
+ * index and its answers read is left out, never searched.
+ */
+function siteEntries(text: string): CatalogEntry[] | undefined {
+  try {
+    const index = JSON.parse(text) as { format?: unknown; entries?: unknown };
+    return index.format === 1 && Array.isArray(index.entries)
+      ? (index.entries as unknown[]).filter(isEntry)
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Writes the index: the site's entries are the current ones; the
+ * seed's stand for assets the site has not got, or where there is no
+ * site.
+ */
+function fill(db: DatabaseSync, site: string | undefined): void {
+  const fromSite = site === undefined ? [] : (siteEntries(site) ?? []);
+  const on = new Set(fromSite.map((e) => e.name));
+  db.exec("BEGIN");
+  try {
+    for (const sql of schemaStatements()) {
+      db.exec(sql);
+    }
+    for (const e of [
+      ...seedEntries().filter((e) => !on.has(e.name)),
+      ...fromSite,
+    ]) {
+      for (const { sql, params } of publishStatements(e, "")) {
+        db.prepare(sql).run(...params);
+      }
+    }
+    db.exec("COMMIT");
+  } catch (err) {
+    db.exec("ROLLBACK");
+    throw err;
   }
 }
 
