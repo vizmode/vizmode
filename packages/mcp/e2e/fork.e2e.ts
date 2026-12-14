@@ -14,7 +14,6 @@
 
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import fs from "node:fs";
 import fsp from "node:fs/promises";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
@@ -36,21 +35,17 @@ import {
   MCP,
   RING,
   authConfig,
-  built,
+  builtSiteWorker,
   call,
   mcpConfig,
   person,
   refused,
   sessionOf,
   viewPage,
+  webBuilt,
 } from "../test/stack.ts";
 import { tempDir } from "../../host-local/test/temp.ts";
 
-const siteConfig = new URL(
-  "../../site/dist/server/wrangler.json",
-  import.meta.url,
-);
-const siteBuilt = built && fs.existsSync(siteConfig);
 const cli = fileURLToPath(
   new URL("../../host-local/src/cli.ts", import.meta.url),
 );
@@ -73,7 +68,7 @@ const STEPS: readonly Record<string, unknown>[] = [
 
 void suite(
   "forking a shared story through the site",
-  { skip: !siteBuilt && "run pnpm build first" },
+  { skip: !webBuilt && "run pnpm build first" },
   () => {
     let harness: TestHarness;
     let s: Stack;
@@ -115,10 +110,7 @@ void suite(
               GITHUB_CLIENT_SECRET: "",
             },
           },
-          {
-            configPath: siteConfig,
-            vars: { VIZMODE_STORIES: "service", VIZMODE_ORIGIN: SITE },
-          },
+          builtSiteWorker({ VIZMODE_STORIES: "service", VIZMODE_ORIGIN: SITE }),
         ],
       });
       const { url } = await harness.listen();

@@ -21,7 +21,6 @@
 
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import fs from "node:fs";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
@@ -41,21 +40,17 @@ import {
   AUTH,
   MCP,
   authConfig,
-  built,
+  builtSiteWorker,
   call,
   mcpConfig,
   person,
   refused,
   viewPage,
+  webBuilt,
 } from "../test/stack.ts";
 import { launchChromium } from "../../host-local/e2e/launch.ts";
 import { pageAwake } from "./island.ts";
 
-const siteConfig = new URL(
-  "../../site/dist/server/wrangler.json",
-  import.meta.url,
-);
-const siteBuilt = built && fs.existsSync(siteConfig);
 const shots = process.env["VIZMODE_SHOTS"];
 const TOKEN = "review-token-for-the-account-e2e-0123456789";
 
@@ -144,7 +139,7 @@ function proxy(
 
 void suite(
   "the account, end to end",
-  { skip: !siteBuilt && "run pnpm build first" },
+  { skip: !webBuilt && "run pnpm build first" },
   () => {
     let harness: TestHarness;
     let s: Stack;
@@ -189,10 +184,7 @@ void suite(
               GITHUB_CLIENT_SECRET: "",
             },
           },
-          {
-            configPath: siteConfig,
-            vars: { VIZMODE_STORIES: "service", VIZMODE_ORIGIN: SITE },
-          },
+          builtSiteWorker({ VIZMODE_STORIES: "service", VIZMODE_ORIGIN: SITE }),
         ],
       });
       const { url } = await harness.listen();

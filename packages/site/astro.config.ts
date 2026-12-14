@@ -16,7 +16,7 @@ import cloudflare from "@astrojs/cloudflare";
 import react from "@astrojs/react";
 import { defineConfig } from "astro/config";
 import type { Plugin } from "vite";
-import { siteBuildDirs } from "./scripts/build-dir.ts";
+import { modeProblem, siteBuildDirs } from "./scripts/build-dir.ts";
 import { playerBuild } from "./scripts/player-build.ts";
 import { FIXTURE_PLAY_PATH } from "./src/fixtures/paths.ts";
 import { BEACON_SOURCE } from "./src/analytics.ts";
@@ -36,6 +36,22 @@ const player = playerBuild();
  * serves.
  */
 const dirs = siteBuildDirs();
+
+/**
+ * Refuses a build for production (cloudflare.config.ts's mode, which
+ * Vite's is) into the checkout's own folders, before anything is built.
+ */
+function productionBuildsElsewhere(): Plugin {
+  return {
+    name: "vizmode-production-builds-elsewhere",
+    config(_config, { command, mode }) {
+      const problem = command === "build" ? modeProblem(mode, dirs) : null;
+      if (problem !== null) {
+        throw new Error(problem);
+      }
+    },
+  };
+}
 
 /**
  * In `pnpm dev`, the fixtures' stories, read from disk (scripts/
@@ -165,12 +181,20 @@ export default defineConfig({
   // The toolbar would sit over every page a screenshot checks.
   devToolbar: { enabled: false },
   vite: {
-    plugins: [fixturePlayPages(), storyDocumentsSandboxed()],
+    plugins: [
+      productionBuildsElsewhere(),
+      fixturePlayPages(),
+      storyDocumentsSandboxed(),
+    ],
     // The player's address, for the pages that frame it (src/player.ts).
     define:
       player === null
         ? {}
         : { __VIZMODE_PLAYER__: JSON.stringify(player.path) },
+    // The Worker's source maps, which `cf deploy` uploads with it, so
+    // Workers Logs' stack traces name the source, as adapter 14's
+    // builds did; Astro builds the Worker without them otherwise.
+    environments: { ssr: { build: { sourcemap: true } } },
     // One React for the islands, the design system and Radix, or hooks
     // lose their component when the dev server optimizes one copy and
     // not another.

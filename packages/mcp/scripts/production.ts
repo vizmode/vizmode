@@ -1,8 +1,10 @@
 /**
  * The production configuration of the three Workers, as wrangler
- * resolves each one's `env.production`, and the checks it must pass before
- * scripts/deploy.ts deploys it. test/production.test.ts runs the same
- * checks, so a change that breaks one fails the tests first.
+ * resolves vizmode-auth's and vizmode-mcp's `env.production`, and the
+ * site's cloudflare.config.ts gives its `production` mode, and the
+ * checks it must pass before scripts/deploy.ts deploys it.
+ * test/production.test.ts runs the same checks, so a change that breaks
+ * one fails the tests first.
  *
  * The checks are what review alone would miss: a binding added at the
  * top level for local development and forgotten in production (which
@@ -12,10 +14,18 @@
  * could open the stand-in sign-in.
  */
 
+import fs from "node:fs";
 import { fileURLToPath } from "node:url";
+import type { ParsedWorkerConfig } from "@cloudflare/config";
+import {
+  BuildOutputWorkerConfigSchema,
+  convertToWranglerConfig,
+  loadAndParseConfig,
+} from "@cloudflare/config";
 import { MIN_PACK_CENTS, packsOf } from "@vizmode/auth/pricing";
 import type { Unstable_Config } from "wrangler";
-import { unstable_readConfig } from "wrangler";
+import { unstable_defaultWranglerConfig, unstable_readConfig } from "wrangler";
+import { buildOutput } from "../../site/scripts/build-dir.ts";
 
 export type Config = Unstable_Config;
 
@@ -28,9 +38,9 @@ export interface Worker {
   /** Its package's directory, where its wrangler.jsonc is. */
   readonly dir: string;
   /**
-   * An Astro app, which wrangler deploys from the config Astro's build
-   * writes (dist/server/wrangler.json, its env already chosen by
-   * CLOUDFLARE_ENV), not from wrangler.jsonc itself.
+   * An Astro app, configured in cloudflare.config.ts rather than
+   * wrangler.jsonc, as @astrojs/cloudflare 15 requires: built for
+   * production into a Build Output, which `cf deploy` deploys.
    */
   readonly astro?: boolean;
 }
@@ -64,17 +74,119 @@ export function readConfig(
   );
 }
 
-/** Every Worker's local and production configs. */
-export function readAll(file?: string): Record<string, Pair> {
-  return Object.fromEntries(
-    WORKERS.map((w) => [
+/** The site's configuration, in its two modes. */
+export const SITE_CONFIG = fileURLToPath(
+  new URL("../../site/cloudflare.config.ts", import.meta.url),
+);
+
+/**
+ * A Worker's config in cloudflare.config.ts's shape, as wrangler would
+ * read the same settings: Cloudflare's own conversion, over wrangler's
+ * defaults, so the site is checked by the same code as the others.
+ */
+function asWranglerConfig(worker: ParsedWorkerConfig): Config {
+  return {
+    ...structuredClone(unstable_defaultWranglerConfig),
+    ...convertToWranglerConfig({ worker }),
+  } as Config;
+}
+
+/** The site's config in a mode of its cloudflare.config.ts. */
+export async function siteConfig(mode: string): Promise<Config> {
+  const { config } = await loadAndParseConfig(SITE_CONFIG, {
+    mode,
+    isPreview: false,
+  });
+  if (config.worker === undefined) {
+    throw new Error(`${SITE_CONFIG} names no Worker in mode ${mode}`);
+  }
+  return asWranglerConfig(config.worker);
+}
+
+/** Wrangler's raw config, as Cloudflare's conversion gives it. */
+export type RawConfig = ReturnType<typeof convertToWranglerConfig>;
+
+/** The site as a build made it (builtSite). */
+export interface BuiltSite {
+  /** The mode it was built in, as its Build Output records it. */
+  readonly mode: string | undefined;
+  /** Its Worker's settings and bindings, as wrangler's raw config. */
+  readonly raw: RawConfig;
+  /** The same, as wrangler would read them, for the checks. */
+  readonly config: Config;
+}
+
+/**
+ * The site as a build made it, from its Build Output (a
+ * `.cloudflare/output`): what `cf deploy --prebuilt` uploads, and what
+ * the tests run (test/stack.ts's builtSiteWorker).
+ */
+export function builtSite(output: string): BuiltSite {
+  const files = buildOutput(output);
+  const root = JSON.parse(fs.readFileSync(files.config, "utf8")) as {
+    buildContext?: { mode?: string };
+  };
+  const { manifest: _manifest, ...worker } =
+    BuildOutputWorkerConfigSchema.parse(
+      JSON.parse(fs.readFileSync(files.worker, "utf8")),
+    );
+  return {
+    mode: root.buildContext?.mode,
+    raw: convertToWranglerConfig({ worker }),
+    config: asWranglerConfig(worker),
+  };
+}
+
+/**
+ * What makes the site's Build Output other than its source, the config
+ * cloudflare.config.ts gives for the mode it was built in: the adapter
+ * adds the ASSETS binding, and nothing else may differ.
+ */
+export function builtSiteProblems(built: BuiltSite, source: Config): string[] {
+  const out: string[] = [];
+  if (built.mode !== ENV) {
+    out.push(
+      `vizmode: the site's Build Output was built in mode ${JSON.stringify(built.mode)}, not ${ENV}`,
+    );
+  }
+  if (built.config.assets?.binding !== "ASSETS") {
+    out.push("vizmode: the site's Build Output has no ASSETS binding");
+  }
+  const { assets: _built, ...b } = built.config;
+  const { assets: _source, ...s } = source;
+  for (const key of new Set([...Object.keys(b), ...Object.keys(s)])) {
+    const x = JSON.stringify(b[key as keyof typeof b]);
+    const y = JSON.stringify(s[key as keyof typeof s]);
+    if (x !== y) {
+      out.push(
+        `vizmode: the site's Build Output has ${key} ${x ?? "unset"}, where cloudflare.config.ts has ${y ?? "unset"}`,
+      );
+    }
+  }
+  return out;
+}
+
+/**
+ * Every Worker's local and production configs: vizmode-auth's and
+ * vizmode-mcp's from `file` (wrangler.jsonc, or the deploy's copies),
+ * the site's from cloudflare.config.ts's `development` and `production`.
+ */
+export async function readAll(file?: string): Promise<Record<string, Pair>> {
+  const pairs = await Promise.all(
+    WORKERS.map(async (w): Promise<[string, Pair]> => [
       w.name,
-      {
-        local: readConfig(w.dir, undefined, file),
-        production: readConfig(w.dir, ENV, file),
-      },
+      w.astro === true
+        ? {
+            local: await siteConfig("development"),
+            production: await siteConfig(ENV),
+          }
+        : {
+            local: readConfig(w.dir, undefined, file),
+            production: readConfig(w.dir, ENV, file),
+          },
     ]),
   );
+  return Object.fromEntries(pairs);
 }
 
 export interface Pair {

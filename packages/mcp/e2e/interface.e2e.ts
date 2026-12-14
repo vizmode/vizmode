@@ -69,10 +69,11 @@ import {
   AUTH,
   MCP,
   authConfig,
-  built,
+  builtSiteWorker,
   mcpConfig,
   person,
   viewPage,
+  webBuilt,
 } from "../test/stack.ts";
 import { launchChromium, launchWebkit } from "../../host-local/e2e/launch.ts";
 import { settled } from "../../host-local/e2e/settled.ts";
@@ -81,11 +82,6 @@ import { openStoryShare } from "./story-share.ts";
 import { awake } from "./island.ts";
 import { holdVideos } from "./videos.ts";
 
-const siteConfig = new URL(
-  "../../site/dist/server/wrangler.json",
-  import.meta.url,
-);
-const siteBuilt = built && fs.existsSync(siteConfig);
 const shots = process.env["VIZMODE_SHOTS"];
 
 const TOKEN = "review-token-for-the-e2e-0123456789abcdef";
@@ -189,7 +185,7 @@ type Person = Awaited<ReturnType<typeof person>>;
 
 void suite(
   "the interface: every page and surface, accessible",
-  { skip: !siteBuilt && "run pnpm build first", concurrency: AT_ONCE },
+  { skip: !webBuilt && "run pnpm build first", concurrency: AT_ONCE },
   () => {
     let harness: TestHarness;
     let s: Stack;
@@ -246,10 +242,7 @@ void suite(
               GITHUB_CLIENT_SECRET: "",
             },
           },
-          {
-            configPath: siteConfig,
-            vars: { VIZMODE_STORIES: "service", VIZMODE_ORIGIN: SITE },
-          },
+          builtSiteWorker({ VIZMODE_STORIES: "service", VIZMODE_ORIGIN: SITE }),
         ],
       });
       const { url } = await harness.listen();

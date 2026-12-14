@@ -13,10 +13,14 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { headersWithHashes, scriptHashes } from "../src/security.ts";
-import { siteBuildDirs } from "./build-dir.ts";
+import { BUILD_OUTPUT, buildOutput } from "./build-dir.ts";
 
-/** dist/client, or a build for production's own (build-dir.ts). */
-const client = path.join(siteBuildDirs().out, "client");
+/**
+ * The static assets of the build just made: in the package's Build
+ * Output, where the Cloudflare plugin writes every build, production's
+ * too, before the deploy moves it (build-dir.ts).
+ */
+const client = buildOutput(BUILD_OUTPUT).assets;
 
 /** Every HTML file the build wrote, however deep. */
 async function pages(dir: string): Promise<string[]> {

@@ -34,11 +34,12 @@ import {
   AUTH,
   MCP,
   authConfig,
-  built,
+  builtSiteWorker,
   mcpConfig,
   person,
   refused,
   viewPage,
+  webBuilt,
 } from "../test/stack.ts";
 import { launchChromium, launchWebkit } from "../../host-local/e2e/launch.ts";
 import { settled } from "../../host-local/e2e/settled.ts";
@@ -46,11 +47,6 @@ import { press } from "../../host-local/e2e/press.ts";
 import { openStoryShare, playerShare } from "./story-share.ts";
 import { holdVideos } from "./videos.ts";
 
-const siteConfig = new URL(
-  "../../site/dist/server/wrangler.json",
-  import.meta.url,
-);
-const siteBuilt = built && fs.existsSync(siteConfig);
 /** Where to keep the iPhone's screenshots, if anywhere. */
 const shots = process.env["VIZMODE_SHOTS"];
 
@@ -137,7 +133,7 @@ async function sitePort(): Promise<{ server: http.Server; origin: string }> {
 
 void suite(
   "sharing and publishing through the site",
-  { skip: !siteBuilt && "run pnpm build first" },
+  { skip: !webBuilt && "run pnpm build first" },
   () => {
     let harness: TestHarness;
     let s: Stack;
@@ -180,10 +176,7 @@ void suite(
               GITHUB_CLIENT_SECRET: "",
             },
           },
-          {
-            configPath: siteConfig,
-            vars: { VIZMODE_STORIES: "service", VIZMODE_ORIGIN: SITE },
-          },
+          builtSiteWorker({ VIZMODE_STORIES: "service", VIZMODE_ORIGIN: SITE }),
         ],
       });
       const { url } = await harness.listen();

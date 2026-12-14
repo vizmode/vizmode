@@ -22,14 +22,15 @@
   },
   "scripts": {
     "dev": "node scripts/assets.ts && astro dev",
-    "build": "node scripts/assets.ts && astro build && node scripts/static-csp.ts",
+    "build": "node scripts/assets.ts && astro build --mode development && node scripts/static-csp.ts",
+    "build:production": "node scripts/assets.ts && astro build --mode production && node scripts/static-csp.ts",
     "preview": "astro preview",
     "fixtures": "node scripts/fixtures.ts",
     "featured": "node scripts/featured.ts",
     "check": "astro check"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "^14.4.11",
+    "@astrojs/cloudflare": "^15.0.0",
     "@astrojs/react": "^7.1.10",
     "@vizmode/core": "workspace:*",
     "@vizmode/ui": "workspace:*",
@@ -47,6 +48,7 @@
     "@types/react-dom": "catalog:",
     "@vizmode/auth": "workspace:*",
     "@vizmode/host-local": "workspace:*",
+    "cf": "catalog:",
     "subset-font": "catalog:",
     "typescript": "catalog:astro",
     "vite": "catalog:",

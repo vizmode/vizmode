@@ -124,6 +124,7 @@ void suite("analytics", () => {
               "dist-shell",
               "dist-export",
               ".astro",
+              ".cloudflare",
               "public",
             ].includes(e.name)
           ) {

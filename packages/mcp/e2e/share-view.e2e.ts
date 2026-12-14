@@ -44,11 +44,12 @@ import {
   AUTH,
   MCP,
   authConfig,
-  built,
+  builtSiteWorker,
   call,
   mcpConfig,
   person,
   refused,
+  webBuilt,
 } from "../test/stack.ts";
 import { launchChromium, launchWebkit } from "../../host-local/e2e/launch.ts";
 import { settled } from "../../host-local/e2e/settled.ts";
@@ -56,11 +57,6 @@ import type { Mount } from "./claude-view.ts";
 import { hostServer, openView } from "./claude-view.ts";
 import { playerShare } from "./story-share.ts";
 
-const siteConfig = new URL(
-  "../../site/dist/server/wrangler.json",
-  import.meta.url,
-);
-const siteBuilt = built && fs.existsSync(siteConfig);
 const shots = process.env["VIZMODE_SHOTS"];
 
 const BEAT = {
@@ -240,7 +236,7 @@ async function signedIn(
 
 void suite(
   "Share in the in-chat view",
-  { skip: !siteBuilt && "run pnpm build first" },
+  { skip: !webBuilt && "run pnpm build first" },
   () => {
     let harness: TestHarness;
     let s: Stack;
@@ -278,10 +274,7 @@ void suite(
               GITHUB_CLIENT_SECRET: "",
             },
           },
-          {
-            configPath: siteConfig,
-            vars: { VIZMODE_STORIES: "service", VIZMODE_ORIGIN: SITE },
-          },
+          builtSiteWorker({ VIZMODE_STORIES: "service", VIZMODE_ORIGIN: SITE }),
         ],
       });
       const { url } = await harness.listen();

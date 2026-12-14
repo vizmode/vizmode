@@ -33,6 +33,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@cloudflare/config": "catalog:",
     "@cloudflare/workers-types": "catalog:",
     "@modelcontextprotocol/client": "catalog:",
     "@resvg/resvg-js": "catalog:",
