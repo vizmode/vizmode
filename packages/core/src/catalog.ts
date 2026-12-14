@@ -456,6 +456,13 @@ function namedShare(e: CatalogEntry, q: Query): number {
   if (parts.length === 0) {
     return 0;
   }
+  // A word that names the figure itself, as "heart" the heart's, names
+  // the whole of it.
+  const own = wordsOf(e.name.replace(/_/g, " "));
+  const asked = q.words.flatMap((group) => group.flatMap(wordsOf));
+  if (own.every((o) => asked.some((a) => meets(o, a)))) {
+    return 1;
+  }
   const words = parts.map((p) =>
     wordsOf(`${p.key.replace(/_/g, " ")} ${p.name}`),
   );

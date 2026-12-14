@@ -110,7 +110,13 @@ void suite("the catalog", () => {
     assert.equal((await names("liver lobes"))[0], "liver");
     assert.deepEqual(await names("frontal lobe", 1), ["brain"]);
     assert.equal((await names("retina"))[0], "eye_inside");
-    assert.equal((await names("bladder"))[0], "kidneys");
+    // The bladder: first a figure of the urinary tract that draws it.
+    const bladder = entry((await names("bladder"))[0]!);
+    assert.ok(
+      bladder.parts.some((p) => p.key === "bladder"),
+      bladder.name,
+    );
+    assert.ok(bladder.systems?.includes("urinary") === true, bladder.name);
     assert.ok((await names("leg bones", 5)).includes("leg"));
     // A figure wholly of the parts named, over one they are only in.
     assert.deepEqual(await names("radius and ulna", 2), [
@@ -133,10 +139,15 @@ void suite("the catalog", () => {
     assert.deepEqual(await names("spaceship"), []);
     assert.deepEqual(await names("the of a"), []);
     // An operator in a query is a word, never FTS5 syntax.
-    assert.deepEqual((await names('heart" OR "*', 2)).sort(), [
-      "heart",
-      "heart_inside",
-    ]);
+    const quoted = await names('heart" OR "*', 3);
+    assert.equal(quoted[0], "heart");
+    for (const name of quoted) {
+      assert.ok(
+        entry(name).title.toLowerCase().includes("heart") ||
+          entry(name).parts.some((p) => p.key.includes("heart")),
+        name,
+      );
+    }
   });
 
   void test("measures how much of a figure each part is", () => {
