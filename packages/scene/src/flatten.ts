@@ -50,7 +50,15 @@ import {
   union,
 } from "./geometry.ts";
 import type { Value } from "./expr.ts";
-import type { Clip, Joint, Mark, MarkGradient, NodeInfo } from "./mark.ts";
+import type {
+  Clip,
+  Joint,
+  Layer,
+  Mark,
+  MarkGradient,
+  NodeInfo,
+} from "./mark.ts";
+import { OPAQUE } from "./composite.ts";
 import { HALO_SUFFIX, clippedBox, markBox, meanColor } from "./mark.ts";
 import { relativeGradient, resolveGradient } from "./gradient.ts";
 import { markLines } from "./region.ts";
@@ -149,6 +157,11 @@ interface Inherited {
    * space and are drawn by depth together.
    */
   readonly depth: number | undefined;
+  /**
+   * The translucent elements above, outermost first, each a layer of
+   * the node's drawing (`elementLayer`).
+   */
+  readonly layers: readonly Layer[] | undefined;
 }
 
 const ROOT_STYLE: Inherited = {
@@ -171,6 +184,7 @@ const ROOT_STYLE: Inherited = {
   glow: 0,
   blend: undefined,
   depth: undefined,
+  layers: undefined,
 };
 
 export interface FlattenEnv {
@@ -462,15 +476,19 @@ export function flatten(
       if (comp === undefined) {
         throw new RenderError(`uses unknown component "${el.component}"`);
       }
-      const style = withDepth(
-        el.opacity === undefined && joint === inherited.joint
-          ? inherited
-          : {
-              ...inherited,
-              joint,
-              opacity: inherited.opacity * (el.opacity ?? 1),
-            },
-        el.depth,
+      const style = elementLayer(
+        withDepth(
+          el.opacity === undefined && joint === inherited.joint
+            ? inherited
+            : {
+                ...inherited,
+                joint,
+                opacity: inherited.opacity * (el.opacity ?? 1),
+              },
+          el.depth,
+        ),
+        el.opacity,
+        keyPath,
       );
       const elements = renderComponent(comp, el.component, el.props, node, env);
       walkList(elements, keyPath, m, style, depth + 1);
@@ -479,17 +497,18 @@ export function flatten(
     const style = withDepth(inherit(inherited, el, m, joint), el.depth);
     switch (el.kind) {
       case "group": {
+        const held = elementLayer(style, el.opacity, keyPath);
         let children = elementsOf(el.children);
         if (el.explode !== undefined) {
           children = explodedChildren(children, el.explode, keyPath);
         }
         const clipped: Inherited =
           el.clip === undefined
-            ? style
+            ? held
             : {
-                ...style,
+                ...held,
                 clip: [
-                  ...(style.clip ?? []),
+                  ...(held.clip ?? []),
                   {
                     key: keyPath,
                     path: enclosingOutline(
@@ -497,9 +516,7 @@ export function flatten(
                       m,
                     ),
                     matrix: m,
-                    ...(style.joint === undefined
-                      ? {}
-                      : { joint: style.joint }),
+                    ...(held.joint === undefined ? {} : { joint: held.joint }),
                   },
                 ],
               };
@@ -562,6 +579,7 @@ export function flatten(
           join: style.join,
           fixed: env.fixed,
           ...depthOf(style),
+          ...layersOf(style),
           ...(style.trueColor ? { trueColor: true } : {}),
           ...(style.scaleWidth ? { scaleWidth: true as const } : {}),
           ...(style.pen > 0 ? { pen: style.pen } : {}),
@@ -606,6 +624,7 @@ export function flatten(
           join: style.join,
           fixed: env.fixed,
           ...depthOf(style),
+          ...layersOf(style),
           trueColor: true,
           image: el.asset,
           ...(style.clip === undefined ? {} : { clip: style.clip }),
@@ -651,6 +670,7 @@ export function flatten(
           cap: style.cap,
           join: style.join,
           fixed: env.fixed,
+          ...layersOf(style),
           trueColor: true,
           raster: { cols, rows, pixels, smooth: el.smooth ?? true },
           ...(style.clip === undefined ? {} : { clip: style.clip }),
@@ -729,6 +749,7 @@ export function flatten(
               join: "miter",
               fixed: env.fixed,
               ...depthOf(style),
+              ...layersOf(style),
               halo: true,
               ...(style.clip === undefined ? {} : { clip: style.clip }),
               joint,
@@ -754,6 +775,7 @@ export function flatten(
                 join: "round",
                 fixed: env.fixed,
                 ...depthOf(style),
+                ...layersOf(style),
                 halo: true,
                 ...(g.slot === undefined ? {} : { slot: g.slot }),
                 ...(style.clip === undefined ? {} : { clip: style.clip }),
@@ -800,6 +822,7 @@ export function flatten(
               ...(g.cell === undefined ? {} : { cell: g.cell }),
               fixed: env.fixed,
               ...depthOf(style),
+              ...layersOf(style),
               ...(style.trueColor ? { trueColor: true } : {}),
               ...(style.clip === undefined ? {} : { clip: style.clip }),
               joint,
@@ -826,6 +849,7 @@ export function flatten(
                 join: style.join,
                 fixed: env.fixed,
                 ...depthOf(style),
+                ...layersOf(style),
                 ...(style.trueColor ? { trueColor: true } : {}),
                 ...(style.clip === undefined ? {} : { clip: style.clip }),
                 joint,
@@ -1509,6 +1533,34 @@ function depthOf(style: Inherited): { depth?: number } {
   return style.depth === undefined ? {} : { depth: style.depth };
 }
 
+function layersOf(style: Inherited): { layers?: readonly Layer[] } {
+  return style.layers === undefined ? {} : { layers: style.layers };
+}
+
+/**
+ * The style inside an element that holds others, a group or a nested
+ * component, with the element a layer of its own when its opacity makes
+ * it translucent: what it holds is drawn together, as one picture, and
+ * laid over what is beneath at its opacity. So a group drawn as an
+ * outline under a fill fades as one solid, and the outline never shows
+ * through the fill. The layer is named by the element's key path, which
+ * no node's id can be, so it never takes a node's layer for its own.
+ */
+function elementLayer(
+  style: Inherited,
+  opacity: number | undefined,
+  keyPath: string,
+): Inherited {
+  if (opacity === undefined || !(opacity < OPAQUE)) {
+    return style;
+  }
+  const layer: Layer = { id: keyPath, opacity: Math.max(0, opacity) };
+  return {
+    ...style,
+    layers: style.layers === undefined ? [layer] : [...style.layers, layer],
+  };
+}
+
 function inherit(
   parent: Inherited,
   s: Style,
@@ -1533,6 +1585,7 @@ function inherit(
     clip: parent.clip,
     joint,
     depth: parent.depth,
+    layers: parent.layers,
     trueColor: s.trueColor ?? parent.trueColor,
     container: s.container ?? parent.container,
     spill: s.spill ?? parent.spill,

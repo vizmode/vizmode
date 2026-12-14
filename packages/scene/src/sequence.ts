@@ -179,7 +179,7 @@ const SELF_WRAP = 12;
 /** A busy bar's width, and how far a bar inside another stands over. */
 const BAR = 0.16;
 const BAR_NEST = 0.09;
-/** How far a bar runs past the last row when nothing answers it. */
+/** How far a bar runs past its arrow when nothing follows the call up. */
 const BAR_TAIL = 0.15;
 /** An arrowhead's length. */
 const ARROWHEAD = 0.15;
@@ -194,6 +194,14 @@ const NOTE_WRAP = 3.4;
 const NOTE_OVER = 0.35;
 /** Room kept clear around a note over one lifeline, from its neighbors. */
 const NOTE_CLEAR = 0.25;
+/** Between a busy bar and a note set beside it. */
+const NOTE_BAR_GAP = 0.08;
+/**
+ * The most two lifelines stand apart in a diagram that holds room for
+ * its rows, before any width it is given spreads them: room for a label
+ * of about 25 letters at the default size on one line.
+ */
+const RESERVED_GAP = 4.5;
 /** A group's frame: past its outer lifelines, more for each group inside it, and below its last row. */
 const FRAME_PAD = 0.4;
 const FRAME_NEST = 0.2;
@@ -513,12 +521,24 @@ interface Busy {
   readonly opener: number;
   readonly on: number;
   readonly from: number;
-  /** The row of the reply that ends it; undefined while unanswered. */
+  /**
+   * The row that ends it: the reply that answers it, or for a call no
+   * reply answers, the last row of the work it sets going
+   * (`unanswered`). Equal to `from` for a call nothing follows up,
+   * whose bar is a stub below its arrow. Undefined only while the bars
+   * are being found.
+   */
   readonly until: number | undefined;
   readonly depth: number;
 }
 
-/** Bars from calls, each ended by the first reply back to its caller. */
+/**
+ * Bars from calls, each ended by the first reply back to its caller.
+ * A call no reply answers ends where its receiver's part in it ends
+ * (`unanswered`), never at the foot of the diagram: a git server that
+ * answers a request with an asynchronous message is not still busy
+ * with it three exchanges later.
+ */
 function busyBars(items: readonly Item[]): Busy[] {
   const bars: Busy[] = [];
   const open: { bar: number; caller: number }[][] = [];
@@ -549,7 +569,50 @@ function busyBars(items: readonly Item[]): Busy[] {
       stack.push({ bar: bars.length - 1, caller: item.from });
     }
   });
-  return bars;
+  // Every call ended, its depth among the bars still running on its
+  // lifeline where it starts: an unanswered call that has ended holds
+  // no later one out from the line.
+  const ended = bars.map((b) =>
+    b.until === undefined ? { ...b, until: unanswered(items, b) } : b,
+  );
+  return ended.map((b) => ({
+    ...b,
+    depth: ended.filter(
+      (o) =>
+        o.on === b.on &&
+        o.opener < b.opener &&
+        o.from <= b.from &&
+        o.until! >= b.from,
+    ).length,
+  }));
+}
+
+/**
+ * The last row of a call no reply answers: the first message its
+ * receiver sends back to the caller that asks for no work in turn, an
+ * asynchronous answer; failing that, the last row in which the receiver sends or
+ * receives a message before the caller calls it again; failing that,
+ * its own row, where its bar is a stub.
+ */
+function unanswered(items: readonly Item[], bar: Busy): number {
+  const caller = (items[bar.opener] as Message).from;
+  let last = bar.from;
+  for (let k = bar.opener + 1; k < items.length; k++) {
+    const item = items[k]!;
+    if (item.kind !== "message") {
+      continue;
+    }
+    if (item.from === bar.on && item.to === caller && !item.activate) {
+      return Math.max(bar.from, k);
+    }
+    if (item.from === caller && item.to === bar.on && item.activate) {
+      break;
+    }
+    if (item.from === bar.on || item.to === bar.on) {
+      last = Math.max(last, k);
+    }
+  }
+  return last;
 }
 
 /** A lifeline's head, as measured. */
@@ -681,7 +744,14 @@ function layOut(p: SequenceProps, ctx: RenderContext): Laid {
     }),
   );
   wrap = widest;
-  for (let k = 0; k < WRAP_STEPS && boxWidth(laid.box) > target + 1e-6; k++) {
+  // A diagram that holds room for its rows wraps each row to its room
+  // as it lays it out, and its lifelines stand still.
+  const reserved = p.rows !== undefined && n > 1;
+  for (
+    let k = 0;
+    !reserved && k < WRAP_STEPS && boxWidth(laid.box) > target + 1e-6;
+    k++
+  ) {
     wrap = Math.max(p.size * 2.5, wrap * 0.82);
     laid = arrange(p, ctx, r, heads, bars, wrap, ROW_SPACE);
     if (wrap <= p.size * 2.5) {
@@ -697,7 +767,12 @@ function layOut(p: SequenceProps, ctx: RenderContext): Laid {
     laid = arrange(p, ctx, r, heads, bars, wrap, space);
   }
   // A width given and wider than needed: the lifelines spread to fill it.
-  if (p.width !== undefined && boxWidth(laid.box) < p.width - 1e-6 && n > 1) {
+  if (
+    !reserved &&
+    p.width !== undefined &&
+    boxWidth(laid.box) < p.width - 1e-6 &&
+    n > 1
+  ) {
     const spare = p.width - boxWidth(laid.box);
     laid = arrange(p, ctx, r, heads, bars, wrap, ROW_SPACE, spare / (n - 1));
   }
@@ -782,6 +857,22 @@ function arrange(
       (heads[i]!.width + heads[i + 1]!.width) / 2 + HEAD_GAP,
     ),
   );
+  // A diagram that holds room for rows to come holds its width too: its
+  // lifelines stand where their heads and its width put them, and each
+  // row wraps its words to the room it finds there, rather than pushing
+  // apart the lifelines drawn before it came (#234).
+  const reserved = p.rows !== undefined && n > 1;
+  if (reserved) {
+    const span =
+      (p.width ?? ROOM_WIDTH) - (heads[0]!.width + heads[n - 1]!.width) / 2;
+    const even =
+      p.width === undefined
+        ? Math.min(RESERVED_GAP, span / (n - 1))
+        : span / (n - 1);
+    for (let i = 0; i < n - 1; i++) {
+      gaps[i] = Math.max(gaps[i]!, even);
+    }
+  }
   const needs: { lo: number; hi: number; need: number }[] = [];
   // Messages to themselves short of the last lifeline, by row.
   const selves: number[] = [];
@@ -789,7 +880,17 @@ function arrange(
     const s = sized[k]!;
     if (item.kind === "note") {
       const w = s.width + 2 * NOTE_PAD;
-      if (item.lo === item.hi) {
+      const beside = noteBeside(item, bars, k);
+      if (beside !== undefined) {
+        // Beside a busy bar: clear of the next lifeline on its right.
+        if (item.lo < n - 1) {
+          needs.push({
+            lo: item.lo,
+            hi: item.lo + 1,
+            need: beside + w + NOTE_CLEAR,
+          });
+        }
+      } else if (item.lo === item.hi) {
         // Over one lifeline: clear of its neighbors' lifelines.
         if (item.lo > 0) {
           needs.push({
@@ -901,7 +1002,7 @@ function arrange(
   });
   // Narrow spans first, so a wide one shares out only what is left.
   needs.sort((a, b) => a.hi - a.lo - (b.hi - b.lo));
-  for (let pass = 0; pass < 2; pass++) {
+  for (let pass = 0; pass < (reserved ? 0 : 2); pass++) {
     for (const { lo, hi, need } of needs) {
       let have = 0;
       for (let i = lo; i < hi; i++) {
@@ -923,16 +1024,57 @@ function arrange(
     const from = (r.items[k] as { from: number }).from;
     const loop = BAR + SELF_WIDTH + SELF_LABEL_GAP + LABEL_ROOM;
     let s = sized[k]!;
-    const room = Math.max(gaps[from]! - loop, p.size * SELF_WRAP);
+    const room = reserved
+      ? Math.max(gaps[from]! - loop, p.size * 2.5)
+      : Math.max(gaps[from]! - loop, p.size * SELF_WRAP);
     if (s.width > room + 1e-6) {
       s = rowText(p, r.items[k]!, ctx, Math.min(wrap, room));
       sized[k] = s;
     }
-    gaps[from] = Math.max(gaps[from]!, loop + s.width);
+    if (!reserved) {
+      gaps[from] = Math.max(gaps[from]!, loop + s.width);
+    }
   }
   const xs = [0];
   for (const g of gaps) {
     xs.push(xs.at(-1)! + g + spread);
+  }
+  // In a diagram that holds its width, each message's label and each
+  // note over one lifeline wraps to the room between the lifelines.
+  if (reserved) {
+    const least = p.size * 2.5;
+    r.items.forEach((item, k) => {
+      let room: number;
+      if (item.kind === "note") {
+        if (item.lo !== item.hi) {
+          return;
+        }
+        const beside = noteBeside(item, bars, k);
+        const right = item.lo < n - 1 ? gaps[item.lo]! : Infinity;
+        const left = item.lo > 0 ? gaps[item.lo - 1]! : Infinity;
+        room =
+          beside !== undefined
+            ? right - NOTE_CLEAR - beside - 2 * NOTE_PAD
+            : 2 * (Math.min(left, right) - NOTE_CLEAR) - 2 * NOTE_PAD;
+        if (!Number.isFinite(room) || sized[k]!.width <= room + 1e-6) {
+          return;
+        }
+        sized[k] = rowText(p, item, ctx, Math.max(least, room));
+        return;
+      }
+      if (item.from === item.to) {
+        return;
+      }
+      const lo = Math.min(item.from, item.to);
+      const hi = Math.max(item.from, item.to);
+      room = xs[hi]! - xs[lo]! - 2 * LABEL_ROOM - BAR;
+      if (item.type === "lost") {
+        room = room * LOST_REACH;
+      }
+      if (sized[k]!.width > room + 1e-6) {
+        sized[k] = rowText(p, item, ctx, Math.max(least, Math.min(wrap, room)));
+      }
+    });
   }
   // A note across several lifelines wraps to the room they give it,
   // rather than to a narrow column in the middle of them.
@@ -1003,14 +1145,18 @@ function arrange(
   });
   // Room held for rows still to come, each a one-line message's, so a
   // diagram that grows row by row is its full size from the start.
+  // A row taller than one line takes its extra room from the rows still
+  // to come, so the lifelines hold their length as it arrives (#234).
   const held = Math.max(0, (p.rows ?? 0) - r.items.length);
-  if (held > 0) {
+  if (p.rows !== undefined) {
     const one = measureText(ctx, {
       kind: "text",
       text: "M",
       size: p.size,
     }).height;
-    d += held * (one + LABEL_LIFT + space);
+    const all =
+      headFoot + FIRST_GAP + p.rows * (one + LABEL_LIFT) + (p.rows - 1) * space;
+    d = Math.max(d, all + (r.items.length === 0 ? space : 0));
   }
   // Where each message arrives: a lag's row, or past the last row by
   // as many one-line rows as it has yet to come.
@@ -1239,6 +1385,41 @@ function edgeAt(
     : x + deepest.depth * BAR_NEST + (side * BAR) / 2;
 }
 
+/**
+ * Where a note over one lifeline starts, from the line, when a busy
+ * bar runs down past it there: just right of the bar, so the note sits
+ * beside the work going on rather than over it. Undefined for a note
+ * over a lifeline at rest, centered on it, or over several.
+ */
+function noteBeside(
+  item: Note,
+  bars: readonly Busy[],
+  k: number,
+): number | undefined {
+  if (item.lo !== item.hi) {
+    return undefined;
+  }
+  let deepest = -1;
+  for (const b of bars) {
+    if (
+      b.on === item.lo &&
+      b.from < k &&
+      (b.until === undefined || b.until > k)
+    ) {
+      deepest = Math.max(deepest, b.depth);
+    }
+  }
+  return deepest < 0 ? undefined : deepest * BAR_NEST + BAR / 2 + NOTE_BAR_GAP;
+}
+
+/**
+ * How far below its row's arrow a row's message comes back: a message
+ * to oneself loops down, and a bar it ends runs to the loop's foot.
+ */
+function selfDrop(item: Item): number {
+  return item.kind === "message" && item.from === item.to ? SELF_HEIGHT : 0;
+}
+
 /** How far across a row draws, left and right. */
 function rowExtent(
   item: Item,
@@ -1251,6 +1432,10 @@ function rowExtent(
     const w = s.width + 2 * NOTE_PAD;
     const a = xs[item.lo]!;
     const b = xs[item.hi]!;
+    const beside = noteBeside(item, bars, k);
+    if (beside !== undefined) {
+      return { x0: a + beside, x1: a + beside + w };
+    }
     const width = item.lo === item.hi ? w : Math.max(w, b - a + 2 * NOTE_OVER);
     const mid = (a + b) / 2;
     return { x0: mid - width / 2, x1: mid + width / 2 };
@@ -1517,7 +1702,9 @@ function drawSequence(p: SequenceProps, laid: Laid): Element[] {
         const end =
           bar.until === undefined
             ? placed.bottoms.at(-1)! + BAR_TAIL
-            : placed.arrows[bar.until]!;
+            : bar.until > bar.from
+              ? placed.arrows[bar.until]! + selfDrop(r.items[bar.until]!)
+              : placed.arrivals[k]! + BAR_TAIL;
         const bx = X(xs[bar.on]! + bar.depth * BAR_NEST);
         const color = r.lifelines[bar.on]!.color;
         children.push({

@@ -369,22 +369,25 @@ void suite("Sequence", () => {
     );
   });
 
-  void test("a bar runs on down while no reply has come, and nests in another", () => {
+  void test("a bar ends at its reply, and nests in another", () => {
     const f = run(
       sequence({
         lifelines: ["A", "B"],
         messages: [
           { from: "A", to: "B", label: "first" },
+          { from: "B", to: "B", label: "work" },
           { from: "A", to: "B", label: "second" },
           { from: "B", to: "A", label: "to second", kind: "reply" },
         ],
       }),
     );
+    // The first call no reply answers ends where B's part in it ends,
+    // at its work, before A calls again.
     const outer = box(f, "m1/bar");
-    const inner = box(f, "m2/bar");
-    assert.ok(outer.y0 < arrowY(f, "m3") - 0.05, "unanswered, it runs on");
-    assert.ok(inner.x0 > outer.x0 + 0.02, "the inner bar stands over");
-    assert.ok(Math.abs(inner.y0 - arrowY(f, "m3")) < 0.05);
+    const inner = box(f, "m3/bar");
+    assert.ok(Math.abs(outer.y0 - arrowY(f, "m2")) < 0.1, "ends at its work");
+    assert.ok(Math.abs(inner.x0 - outer.x0) < 1e-6, "nothing to nest in");
+    assert.ok(Math.abs(inner.y0 - arrowY(f, "m4")) < 0.05);
   });
 
   void test("notes sit over one lifeline or across several", () => {
@@ -742,5 +745,135 @@ void suite("Sequence", () => {
         .map((m) => m.glyph!)
         .join("");
     assert.equal(text("m2/label"), "2.two");
+  });
+});
+
+void suite("Sequence: bars, notes and rows that arrive (#234)", () => {
+  const PUSH = {
+    lifelines: ["client", "server", "hooks"],
+    messages: [
+      { from: "client", to: "server", label: "ls-refs" },
+      { from: "server", to: "client", label: "refs", kind: "async" },
+      { from: "client", to: "server", label: "send the pack" },
+      { note: "verify every object", over: "server" },
+      { from: "server", to: "hooks", label: "pre-receive" },
+    ],
+  };
+
+  void test("a call no reply answers ends where its receiver's part in it ends, never at the foot", () => {
+    const f = run(sequence(PUSH));
+    assert.deepEqual(errors(f), []);
+    // Answered by an asynchronous message back to its caller.
+    const first = box(f, "m1/bar");
+    assert.ok(Math.abs(first.y0 - arrowY(f, "m2")) < 0.05, "ends at refs");
+    // Carried on by the server's call to the hooks, and ended there.
+    const pack = box(f, "m3/bar");
+    assert.ok(
+      Math.abs(pack.y0 - arrowY(f, "m4")) < 0.05,
+      "ends at pre-receive",
+    );
+    // An earlier call that has ended holds no later one out from the line.
+    assert.ok(Math.abs(pack.x0 - first.x0) < 1e-6, "not nested");
+    // Nothing follows the hooks' call up: a stub below its arrow.
+    const hooks = box(f, "m4/bar");
+    assert.ok(arrowY(f, "m4") - hooks.y0 < 0.3, "a stub");
+    assert.ok(hooks.y0 > box(f, "lifelines/hooks/line").y0 + 0.1);
+  });
+
+  void test("a call carries its bar through the calls it makes, and a call back nests in it", () => {
+    const f = run(
+      sequence({
+        lifelines: ["A", "B", "C"],
+        messages: [
+          { from: "A", to: "B", label: "start" },
+          { from: "B", to: "C", label: "fetch" },
+          { from: "C", to: "B", label: "check" },
+          { from: "B", to: "C", label: "ok", kind: "reply" },
+          { from: "B", to: "A", label: "done", kind: "reply" },
+        ],
+      }),
+    );
+    assert.deepEqual(errors(f), []);
+    const outer = box(f, "m1/bar");
+    const inner = box(f, "m3/bar");
+    assert.ok(Math.abs(outer.y0 - arrowY(f, "m5")) < 0.05);
+    assert.ok(inner.x0 > outer.x0 + 0.02, "the inner bar stands over");
+    // The C call no reply answers ends at the reply it sends B.
+    assert.ok(Math.abs(box(f, "m2/bar").y0 - arrowY(f, "m4")) < 0.05);
+  });
+
+  void test("a note over a busy lifeline sits beside its bar, and one over a lifeline at rest over it", () => {
+    const f = run(sequence(PUSH));
+    const bar = box(f, "m3/bar");
+    const note = box(f, "n1/box");
+    assert.ok(note.x0 > bar.x1, `${note.x0} past ${bar.x1}`);
+    assert.ok(note.x1 < lifelineX(f, "hooks") - 0.2, "clear of hooks");
+    assert.ok(
+      !warnings(f).some((w) => /lies under its own text/.test(w)),
+      warnings(f).join("\n"),
+    );
+    const rest = run(
+      sequence({
+        lifelines: ["A", "B", "C"],
+        messages: [
+          { from: "A", to: "C", label: "go", kind: "async" },
+          { note: "over one", over: "B" },
+        ],
+      }),
+    );
+    const one = box(rest, "n1/box");
+    const b = lifelineX(rest, "B");
+    assert.ok(Math.abs((one.x0 + one.x1) / 2 - b) < 0.05, "centered on B");
+  });
+
+  void test("with room held for rows, rows that arrive never move the lifelines, and wrap to their room", () => {
+    const at = (n: number) =>
+      run({
+        ...sequence({ ...PUSH, rows: 8, messages: PUSH.messages.slice(0, n) }),
+        place: { at: "top", margin: 0.5 },
+      });
+    const frames = [2, 3, 4, 5].map(at);
+    const xs = (f: Frame) =>
+      ["client", "server", "hooks"].map((l) => lifelineX(f, l));
+    for (const f of frames) {
+      assert.deepEqual(errors(f), []);
+      const got = xs(f);
+      xs(frames[0]!).forEach((x, i) =>
+        assert.ok(Math.abs(got[i]! - x) < 1e-6, `${i}: ${got[i]} vs ${x}`),
+      );
+    }
+    // A long label wraps between its lifelines rather than push them.
+    const long = at(3);
+    const label = box(
+      run({
+        ...sequence({
+          ...PUSH,
+          rows: 8,
+          messages: [
+            ...PUSH.messages.slice(0, 2),
+            {
+              from: "client",
+              to: "server",
+              label:
+                "send the pack of every object the server is missing, deltified",
+            },
+          ],
+        }),
+        place: { at: "top", margin: 0.5 },
+      }),
+      "m3/label",
+    );
+    assert.ok(label.x0 > lifelineX(long, "client"));
+    assert.ok(label.x1 < lifelineX(long, "server"));
+    // A row that wraps takes its room from the rows still to come: the
+    // lifelines keep their length.
+    const foot = (f: Frame) => box(f, "lifelines/server/line").y0;
+    for (const f of frames) {
+      assert.ok(Math.abs(foot(f) - foot(frames[0]!)) < 1e-6, "same length");
+    }
+    // The rows already drawn keep their places too.
+    const a = box(frames[0]!, "m1/label");
+    const b = box(frames[3]!, "m1/label");
+    assert.ok(Math.abs(a.x0 - b.x0) < 1e-6 && Math.abs(a.y1 - b.y1) < 1e-6);
   });
 });

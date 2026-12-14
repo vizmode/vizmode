@@ -1,7 +1,9 @@
 /**
  * Translucent nodes drawn alike everywhere: figures faded by their own
  * opacity, by a focus, by the layout that holds them, and with their
- * labels by the Bundle that holds both, drawn by the viewer's renderer
+ * labels by the Bundle that holds both, and a component's group drawn
+ * as an outline pass under a fill pass and faded (#222), drawn by the
+ * viewer's renderer
  * in Chrome and by resvg from the frame writer that server frames,
  * films and video use. Each faded node is one picture
  * made fainter, so the two agree, and where a part covers another in
@@ -25,8 +27,13 @@ import type { Frame, Scene, SceneNode } from "@vizmode/scene";
 import {
   BACKGROUND,
   STANDARD_COMPONENTS,
+  circle,
+  component,
   evaluateScene,
   frameToSvg,
+  group,
+  rect,
+  z,
 } from "@vizmode/scene";
 import { build } from "esbuild";
 import { loadShaper } from "../src/fonts.ts";
@@ -126,6 +133,41 @@ const BUNDLED: Scene = {
   ],
 };
 
+/**
+ * Two solids drawn as one, an outline under a fill, in a group at the
+ * opacity `fade`: the outline must not show through the fill.
+ */
+const Solid = component({
+  props: z.object({ fade: z.number() }),
+  render: (p) => {
+    const shapes = (o: Record<string, unknown>) => [
+      circle(1.1, { at: [-0.7, 0], ...o }),
+      rect(2.2, 1.6, { at: [0.8, 0], ...o }),
+    ];
+    return [
+      group({ key: "solid", opacity: p.fade }, [
+        group(
+          { key: "outline" },
+          shapes({ fill: null, stroke: "red", width: 0.3 }),
+        ),
+        group({ key: "body" }, shapes({ fill: "orange", stroke: null })),
+      ]),
+    ];
+  },
+});
+
+const SOLIDS: Scene = {
+  name: "solids",
+  params: {},
+  camera: {},
+  nodes: [0.15, 0.5, 1].map((fade, i) => ({
+    id: `s${i}`,
+    use: "Solid",
+    props: { fade },
+    place: { center: [-4.5 + 4.5 * i, 0] },
+  })),
+};
+
 /** A page running the viewer's renderer, with `draw(marks, view)`. */
 async function rendererPage(): Promise<{ url: string; close(): void }> {
   const bundle = await build({
@@ -214,6 +256,15 @@ void suite("translucent nodes in the viewer and in server frames", () => {
           shaper,
         ),
         1,
+      ],
+      [
+        "groups",
+        evaluateScene(
+          SOLIDS,
+          new Map([...STANDARD_COMPONENTS, ["Solid", Solid]]),
+          shaper,
+        ),
+        2,
       ],
       [
         "bundle-focus",

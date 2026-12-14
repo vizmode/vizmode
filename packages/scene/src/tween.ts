@@ -164,6 +164,12 @@ function morphLayers(
     a.length === b.length &&
     a.every((l, i) => l.id === b[i]!.id);
   if (!same) {
+    // A layer at one end alone, as a group that turns translucent, is
+    // there all the way, opaque at the end that lacks it.
+    const [from, to] = [aligned(a, b), aligned(b, a)];
+    if (from !== null && to !== null) {
+      return morphLayers(from, to, t);
+    }
     const layers = t < 0.5 ? a : b;
     return layers === undefined ? {} : { layers };
   }
@@ -178,6 +184,32 @@ function morphLayers(
         : { id: l.id, opacity: lerp(a[i]!.opacity, l.opacity, t) },
     ),
   };
+}
+
+/**
+ * A mark's layers as they stand beside another end's, when the two
+ * differ only in layers inside them all, the translucent elements of a
+ * node's own drawing: those it lacks join it at opacity 1, as it draws
+ * without them. Null when the two differ in any other way.
+ */
+function aligned(
+  own: readonly Layer[] | undefined,
+  other: readonly Layer[] | undefined,
+): readonly Layer[] | null {
+  const x = own ?? [];
+  const y = other ?? [];
+  const n = Math.min(x.length, y.length);
+  if (n === 0) {
+    return null;
+  }
+  for (let i = 0; i < n; i++) {
+    if (x[i]!.id !== y[i]!.id) {
+      return null;
+    }
+  }
+  return x.length >= y.length
+    ? x
+    : [...x, ...y.slice(x.length).map((l) => ({ id: l.id, opacity: 1 }))];
 }
 
 /**

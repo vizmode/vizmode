@@ -52,6 +52,7 @@ import {
   marksWithin,
 } from "./parts.ts";
 import { pathBounds } from "./path.ts";
+import { longestRoute, routeLength } from "./spread.ts";
 import {
   SKIM,
   SKIM_RUN,
@@ -1028,6 +1029,10 @@ function lintRoutes(
     const [x0, y0] = points[0]!;
     const [x1, y1] = points.at(-1)!;
     const ends = endsOf(node);
+    const long = longRouteIssue(node, points, ends);
+    if (long !== undefined) {
+      issues.push(long);
+    }
     const box = bounds[marks.indexOf(shaft)]!;
     for (const [i, m] of marks.entries()) {
       const key = `${shaft.node}>${m.node}`;
@@ -1066,6 +1071,43 @@ function lintRoutes(
       });
     }
   }
+}
+
+/**
+ * A warning for a Connector whose route, as drawn, runs much longer
+ * than the way between its ends (`longestRoute`): a detour round what
+ * lies between them, or round the far side of the picture (#232). None
+ * for a connector from a node to itself, which must go out and back.
+ */
+function longRouteIssue(
+  node: SceneNode,
+  points: readonly (readonly [number, number])[],
+  ends: readonly string[],
+): Issue | undefined {
+  if (ends.length === 2 && ends[0] === ends[1]) {
+    return undefined;
+  }
+  const from = points[0]!;
+  const to = points.at(-1)!;
+  const length = routeLength(points);
+  const limit = longestRoute(from, to);
+  if (length <= limit) {
+    return undefined;
+  }
+  const apart = Math.hypot(to[0] - from[0], to[1] - from[1]);
+  const given = node.props?.["route"];
+  const side = typeof given === "string" && given !== "auto" ? given : null;
+  const runs = `runs ${round(length)} long to join ends ${round(apart)} apart`;
+  return {
+    severity: "warning",
+    node: node.id,
+    prop: "route",
+    message:
+      side === null
+        ? `its route ${runs}, a detour round what lies between them; move what is in its way, or give "route" the side to go around ("above", "below", "left" or "right"), the nearer one`
+        : `its route "${side}" ${runs}, round the far side of what lies between them; give "route" the nearer side, or move what is in its way`,
+    measure: { subject: "long route", excess: length - limit },
+  };
 }
 
 /** One Callouts label's leader, as drawn. */

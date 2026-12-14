@@ -1224,3 +1224,71 @@ The components guide shows it stacking rows, the example tested as written. The 
 - `scene/test/reference.test.ts`, 2 tests: measure's lines and height, the guide's row-stacking example (rows do not overlap), and line breaks and right-to-left wrapping.
 
 **Checks:** build, check and lint are clean. Targeted tests passed: 150 across the Angle, Table, element-reference, Dimension, contrast, lint, memo and Dial tests in scene; key props, guides, guide pages, search, library, drawing and readout boxes in core; and mcp's model-text, which holds the hosted and local manuals equal. Another 119 passed across the shaper-adjacent scene tests (hinges, lazy math, region SVG, scripts, symbols, Callouts) and host-local's mcp tests. No test reached ElevenLabs or Anthropic. The full suite and e2e are left for the merge.
+
+## A group fades as one, connectors that hold their way, and sequences that grow in place: #222, #232, #234 (2026-12-14)
+
+Three drawing defects from hosted reports of 2026-12-13. Each was reproduced first as a beat committed with the CLI and drawn with `frame` and `film`, and as a failing test, then fixed at its cause. Pictures, before and after, in both themes, are in the session's scratch folder (the report lists them).
+
+### #222: a group's opacity composites the group as one layer
+
+**Reproduced.** A component drawing two solids as an outline pass under a fill pass, both in `group({ key: "solid", opacity: p.fade })`. At 0.5, the outline showed through the fill wherever the circle and the rectangle overlap, in both themes.
+
+**The cause.** Node opacity was already one layer (`composite.ts`, 2026-12-06), but an element's opacity was not: `flatten.ts` multiplied a group's `opacity` into each child's style, and so into each mark, which both renderers drew at that opacity alone.
+
+**The fix.** A `group` or `use` element with an opacity under 1 is now a layer of its node's drawing. `flatten.ts` carries the translucent elements above each mark (`Inherited.layers`, by `elementLayer`), each named by its key path, which no node id can be (ids take no `/`). `layerMarks` in `evaluate.ts` puts them inside the node's own layers, one shared list per node stack and element chain, so the marks of one group still make one run. The mark's opacity is unchanged, so `opacityWithin` draws each part solid inside its groups. Since both renderers plan their groups through `composite.ts`, the viewer's SVG, the raster engine behind frames, films and video, and the exported page all draw it the same way.
+
+- **Morphs:** a mark whose layers gain one inside them at one end only, as a group turning translucent, blended its layers only from halfway (`morphLayers` changed over at 0.5). It now blends the extra layer from opaque (`aligned`), so a group set from 1 to 0.2 fades as one picture all the way. Layers that differ in any other way still change over halfway, as before.
+- **Not changed:** a `path`, `image` or `raster` element at an opacity is one mark, and needs no layer. Text with an opacity keeps drawing its halo and letters at that opacity apart; a halo under faint letters reads the same either way.
+- **The guide** (components) says a group's opacity fades what it holds as one picture.
+
+**Tests.** `composite.test.ts`, 6 more: a group at 0.5 is one layer and resvg's pixel where outline and fill overlap is the fill made fainter, with no red through it; a group at 1 makes no layer; a group inside a faded node nests inside the node's group, each part solid within; a component `use`d at an opacity is one layer; a node fading out fades its own layer, leaving the group's inside it; a morph from 1 to 0.2 blends the group's layer, both ways. Five fail on main. `host-local/e2e/opacity.e2e.ts` gained a "groups" frame (three solids at 0.15, 0.5 and 1): Chrome and resvg differ by a mean of 0.046 per channel, 0.10% of pixels off.
+
+### #232: connectors keep their way when a neighbor moves or goes
+
+**Reproduced.** Client and server level, a tall job queue above the line and a store below it. With the queue moved down across the line, the connector "push" went up out of the client, over the queue's top, and down into the server: a loop round the upper half of the frame, while a way under the queue and over the store was clear and a third as long.
+
+**Why the choice swung so far.** `clearRoute` built the other L, then a route round each side of the boxes in the way, and took **the first that ran clear**, in that fixed order: above before below, left before right. Length played no part. So a small change, a box moved onto the line or one moved off another candidate's way, could flip the route between candidates of very different length. And it went round the whole box of a node in the way, even a node holding one of the ends (a group's frame whose title the line crossed), so the route could be sent round its own end.
+
+I probed for other causes and ruled them out: the obstacle set does not depend on the layering of nodes (a box placed beside another is seen as one placed by its center, before or after the connector), and the peers' spread kept routes short in 1,500 random layouts.
+
+**Decided, and how it is met.** The decision was that a connector whose ends have not moved keeps its route unless something now lies across it. A picture in VizMode is a function of its moment alone (#167): a frame at a word, a film of one beat, a video and each Desktop view draw a moment without the frames before it, so a route cannot remember the last beat's. Holding a route across beats would mean evaluating every earlier beat to draw any later one. So the router is made stable instead:
+
+- **The shortest clear way is taken,** not the first. A change that puts nothing across the way taken leaves it as it is: every other way either is still blocked or is longer.
+- **No way round that runs long is taken:** none longer than 1.75 times the distance between its ends, plus 1 for the turns of a short hop (`longestRoute` in `spread.ts`). With none, the straight route stays and the check names what it runs through, as before.
+- **A node that holds an end is gone round by its pieces in the way,** not its whole box.
+
+The one way it departs from the decision: when what lay across a straight run leaves, the route straightens, since the straight run is now the shortest clear way. That makes it shorter, never longer.
+
+**The check** warns of a Connector whose drawn route runs more than `longestRoute`, naming the connector and `prop: "route"`. Automatic: `its route runs … long to join ends … apart, a detour round what lies between them; move what is in its way, or give "route" the side to go around ("above", "below", "left" or "right"), the nearer one`. Given: `its route "above" runs … round the far side of what lies between them; give "route" the nearer side, or move what is in its way`. A connector from a node to itself is not judged.
+
+**Tests.** `routes.test.ts`, 5 more: the moved queue sends the route under it and over the store, under 12 long and with no warning; a box that moves or goes without crossing the route leaves it exactly as it was; with only the way over the top clear, the straight run stays and the check says it runs through the queue; the long-route warning, word for word, for `"route": "above"` round a wall; no such warning for an ordinary route. Three fail on main. All 1,607 scene tests passed with #222 and #232 in.
+
+### #234: Sequence diagrams, three things
+
+**Reproduced** as a git push in two beats with `"rows": 7`: client, server and hooks; "ls-refs", answered by an async "refs"; then "send the pack of objects the server is missing", a note "verify every object" over the server, and "pre-receive" to the hooks.
+
+**(a) An unanswered call.** `busyBars` ended a bar only at a `reply` back to its caller, so "ls-refs" kept the server busy to the foot, and the next call nested inside it. Fixed in behavior rather than in the guide alone. A call no reply answers now ends:
+1. at the first message its receiver sends back to the caller that asks for no work in turn (an async answer, as "refs"; a call back to the caller is a new request, not an answer);
+2. failing that, at the receiver's last row, sending or receiving, before the caller calls it again;
+3. failing that, as a stub just under its arrow.
+
+A bar ending at a message to oneself runs to the loop's foot. Depths are counted afterward, from the bars still running where each starts, so an ended call no longer pushes later bars on its lifeline out as nested. `"activate": false` still turns a bar off. The guide says all of this, plainly.
+
+**(b) A note over a busy lifeline** was centered on the line, over the bar. A note over one lifeline now sits just right of the deepest bar running past its row (`noteBeside`), and asks for room before the next lifeline. A note across several lifelines still spans them.
+
+**(c) Rows that arrive moved the lifelines.** `rows` held room down, but across, each row's label still asked for room between its lifelines. A longer label in a later beat pushed them apart, and "server" moved about 2.3 to the right. With `rows` given, the diagram now holds its width as well:
+- the lifelines stand where their heads and the width put them: `"width"` spread evenly, or else up to `RESERVED_GAP` (4.5) apart, within the frame;
+- each row's label wraps to the room between its lifelines, and a self-message's and a single-lifeline note's to theirs;
+- a row taller than one line takes its extra height from the rows still to come, so the lifelines keep their length.
+
+Without `rows`, nothing is promised, and the diagram is laid out from its words as before.
+
+**Looked at.** Both beats before and after, dark and light, and a film of the second beat. After: the lifelines stand at the same x and length in both beats; the long label wraps under its arrow; the note stands beside the server's bar; "ls-refs" ends at "refs", "send the pack" at "pre-receive", and the hooks' bar is a stub. The check's "m3.bar lies under its own text" warning is gone.
+
+**Tests.** `sequence.test.ts`: the old "a bar runs on down while no reply has come" becomes "a bar ends at its reply, and nests in another". Four more cover:
+- unanswered calls ending at an async answer, at the receiver's last work, and as a stub, with no false nesting;
+- a call carried through the calls it makes, a call back nesting in it;
+- a note beside a bar, and one at rest centered;
+- with `rows`, the lifelines' x and length unchanged over 2 to 5 rows, a long label wrapped between its lifelines, and the first row unmoved.
+
+**Left:** a reserved diagram whose rows outgrow the frame's height still closes all its rows up together, which moves the rows already drawn. Only a diagram past about ten rows reaches it.
