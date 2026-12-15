@@ -642,7 +642,9 @@ void suite("the dressed plans pose as Rig does", () => {
  * flat (2026-12-07), which changed their paint and not one point of
  * their geometry, when whiskers, wing bars and a tail's strands took a
  * pen's weight, and when digests rounded to a millionth, not 1e-8, so
- * as to be the same on x86-64 (#168).
+ * as to be the same on x86-64 (#168). The hooked owl was hashed again
+ * when the hook was redrawn on purpose (2026-12-14, notebooks/assets.md):
+ * from the front, a narrow hook pointing down its length.
  */
 const BEFORE: [string, Record<string, unknown>, string][] = [
   ["Person", { pose: "stand", facing: "front" }, "ee9b14f86b30153e"],
@@ -704,7 +706,7 @@ const BEFORE: [string, Record<string, unknown>, string][] = [
       proportions: { length: 1.3, girth: 1.35, head: 1.6 },
       pose: "perch",
     },
-    "f63e79d64fef0125",
+    "2a35688152adec5a",
   ],
 ];
 

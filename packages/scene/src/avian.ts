@@ -352,6 +352,86 @@ function drawWing(r: Rig, key: string, color: string, far: boolean): Element {
 }
 
 /** The beak, in the head's frame facing +x, opened by `open`. */
+/** Points along a cubic Bézier, its end included and its start not. */
+function cubicPoints(a: Vec, c1: Vec, c2: Vec, z: Vec, n = 8): Vec[] {
+  const out: Vec[] = [];
+  for (let i = 1; i <= n; i++) {
+    const t = i / n;
+    const u = 1 - t;
+    out.push([
+      u * u * u * a[0] +
+        3 * u * u * t * c1[0] +
+        3 * u * t * t * c2[0] +
+        t * t * t * z[0],
+      u * u * u * a[1] +
+        3 * u * u * t * c1[1] +
+        3 * u * t * t * c2[1] +
+        t * t * t * z[1],
+    ]);
+  }
+  return out;
+}
+
+/** A hooked beak's depth at its base, for its length. */
+function hookDepth(len: number): number {
+  return 0.45 * len + 0.04;
+}
+
+/**
+ * A raptor's upper mandible in profile, its base at the origin and its
+ * length along +x: deep at the base, the culmen curving down from it to
+ * a tip that hooks below the lower mandible, the tip kept sharp, and its
+ * back rounded where it meets the face.
+ */
+function hookProfile(len: number): Vec[] {
+  const d = hookDepth(len);
+  const base: Vec = [-0.06 * len, 0.5 * d];
+  const bend: Vec = [len, 0];
+  const tip: Vec = [0.84 * len, -0.82 * d];
+  const notch: Vec = [0.7 * len, -0.3 * d];
+  return [
+    base,
+    ...cubicPoints(base, [0.45 * len, 0.74 * d], [0.95 * len, 0.6 * d], bend),
+    ...cubicPoints(bend, [1.06 * len, -0.36 * d], [0.98 * len, -0.66 * d], tip),
+    ...cubicPoints(
+      tip,
+      [0.8 * len, -0.62 * d],
+      [0.74 * len, -0.42 * d],
+      notch,
+      4,
+    ),
+    [0.3 * len, -0.24 * d],
+    [-0.04 * len, -0.2 * d],
+    // The cere, rounded where the bill meets the face.
+    [-0.12 * len, 0.02 * d],
+    [-0.13 * len, 0.28 * d],
+    [-0.1 * len, 0.44 * d],
+  ];
+}
+
+/**
+ * A hooked beak from the front: narrow, pointing down its length, its
+ * sides curving in to the tip.
+ */
+function hookFront(len: number): Vec[] {
+  const w = 0.5 * hookDepth(len);
+  return [
+    [-0.1 * len, w],
+    ...cubicPoints(
+      [-0.1 * len, w],
+      [0.35 * len, w * 1.05],
+      [0.8 * len, w * 0.5],
+      [len, 0],
+    ),
+    ...cubicPoints(
+      [len, 0],
+      [0.8 * len, -w * 0.5],
+      [0.35 * len, -w * 1.05],
+      [-0.1 * len, -w],
+    ),
+  ];
+}
+
 function drawBeak(r: Rig, plumage: Plumage, open: number): Element {
   const { b } = r;
   const len = b.bill;
@@ -360,51 +440,60 @@ function drawBeak(r: Rig, plumage: Plumage, open: number): Element {
   const gape = 28 * clamp(open);
   const tones = tonesOf(plumage.beak);
   const color = tones.base;
-  const upper =
-    b.beak === "hook"
+  const hook = b.beak === "hook";
+  const front = b.face === "front";
+  const d = hookDepth(len);
+  const upper = hook
+    ? polygon(front ? hookFront(len) : hookProfile(len), {
+        key: "upper",
+        ...filledFor(r.b)(color),
+        join: "round",
+      })
+    : b.beak === "flat"
       ? path(
           P.smooth(
             [
-              [0, base * 0.55],
-              [len * 0.55, base * 0.5],
-              [len, base * 0.05],
-              [len * 0.92, -base * 0.6],
-              [len * 0.6, -base * 0.05],
+              [0, base * 0.6],
+              [len * 0.6, base * 0.42],
+              [len, base * 0.2],
+              [len * 0.98, -base * 0.1],
+              [len * 0.5, -base * 0.12],
               [0, -base * 0.15],
             ],
             true,
           ),
           { key: "upper", ...filledFor(r.b)(color) },
         )
-      : b.beak === "flat"
-        ? path(
-            P.smooth(
-              [
-                [0, base * 0.6],
-                [len * 0.6, base * 0.42],
-                [len, base * 0.2],
-                [len * 0.98, -base * 0.1],
-                [len * 0.5, -base * 0.12],
-                [0, -base * 0.15],
-              ],
-              true,
-            ),
-            { key: "upper", ...filledFor(r.b)(color) },
-          )
-        : polygon(
-            [
-              [0, base * 0.5],
-              [len, base * 0.02],
-              [0, -base * 0.12],
-            ],
-            { key: "upper", ...filledFor(r.b)(color), join: "round" },
-          );
+      : polygon(
+          [
+            [0, base * 0.5],
+            [len, base * 0.02],
+            [0, -base * 0.12],
+          ],
+          { key: "upper", ...filledFor(r.b)(color), join: "round" },
+        );
+  // A hook's lower mandible ends under the hook, deep at its base.
   const lower = polygon(
-    [
-      [0, -base * 0.1],
-      [len * (b.beak === "hook" ? 0.7 : 0.9), -base * 0.06],
-      [0, -base * (b.beak === "flat" ? 0.4 : 0.6)],
-    ],
+    hook && front
+      ? [
+          [-0.05 * len, 0.25 * d],
+          [0.55 * len, 0],
+          [-0.05 * len, -0.25 * d],
+        ]
+      : hook
+        ? [
+            [-0.06 * len, -0.18 * d],
+            [0.7 * len, -0.3 * d],
+            [0.6 * len, -0.44 * d],
+            [0.2 * len, -0.54 * d],
+            [-0.04 * len, -0.5 * d],
+            [-0.1 * len, -0.36 * d],
+          ]
+        : [
+            [0, -base * 0.1],
+            [len * 0.9, -base * 0.06],
+            [0, -base * (b.beak === "flat" ? 0.4 : 0.6)],
+          ],
     {
       key: "lower",
       ...filledFor(r.b)(tones.shade),
@@ -619,31 +708,39 @@ function drawHead(r: Rig, plumage: Plumage, back: Tones): Element {
       ),
     );
   }
-  if (b.brow) {
-    // A raptor's brow shades its eye.
-    out.push(
-      path(
-        P.smooth(
-          [
-            [0.05 * R, 0.42 * R],
-            [0.5 * R, 0.5 * R],
-            [0.82 * R, 0.3 * R],
-          ],
-          false,
-        ),
-        {
-          key: "brow",
-          color: toned(plumage.face, -0.22, 0.012),
-          width: EDGE * 2.2,
-        },
-      ),
-    );
-  }
   out.push(
     b.iris !== null
       ? roundEye("eye", [0.36 * R, 0.18 * R], 0.22 * R, b.eyes, b.iris)
       : eye("eye", [0.36 * R, 0.18 * R], 0.17 * R, b.eyes, plumage),
   );
+  if (b.brow) {
+    // A raptor's brow: a ridge over the eye, lower toward the beak,
+    // covering the eye's top, so it looks out from under it.
+    const under: Vec[] = [
+      [0.04 * R, 0.36 * R],
+      [0.36 * R, 0.3 * R],
+      [0.64 * R, 0.26 * R],
+    ];
+    out.push(
+      path(
+        P.smooth(
+          [
+            [0.0 * R, 0.44 * R],
+            [0.4 * R, 0.52 * R],
+            [0.7 * R, 0.36 * R],
+            ...[...under].reverse(),
+          ],
+          true,
+        ),
+        { key: "brow", ...filledFor(r.b)(toned(plumage.face, -0.07)) },
+      ),
+      path(P.smooth(under, false), {
+        key: "browLine",
+        color: toned(plumage.face, -0.3, 0.012),
+        width: EDGE * 1.6,
+      }),
+    );
+  }
   out.push(
     group({ key: "bill", at: [0.88 * R, -0.08 * R] }, [
       drawBeak(r, plumage, b.mouth),
@@ -929,7 +1026,12 @@ function beakTip(r: Rig): Vec {
   if (r.b.face === "front") {
     return add(r.head, [0, -0.12 * R - r.b.bill]);
   }
-  return add(r.head, turn([0.88 * R + r.b.bill, -0.08 * R], r.look));
+  // A hook's tip is below its bend.
+  const tip: Vec =
+    r.b.beak === "hook"
+      ? [0.84 * r.b.bill, -0.82 * hookDepth(r.b.bill)]
+      : [r.b.bill, 0];
+  return add(r.head, turn([0.88 * R + tip[0], -0.08 * R + tip[1]], r.look));
 }
 
 /** The points a lesson points at, facing as the build faces. */

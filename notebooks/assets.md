@@ -428,7 +428,7 @@ The answer says which component draws each candidate (`"red_fox": Red fox · dra
 | cow | Quadruped | Holstein: white with black patches, pink muzzle, udder | none |
 | rabbit | Quadruped | gray-brown, pale belly, white scut, tall ears | on short legs with pointy ears it was a mouse under a cone |
 | barn_owl | Avian | heart-shaped white disc, golden-buff back | none |
-| bald_eagle | Avian | dark brown, white head and tail, yellow hook and feet | the brown tail made it a dark hawk |
+| bald_eagle | Avian | dark brown, white head and tail, yellow hook and feet | the brown tail made it a dark hawk; then, at review, its thin straight bill and round eye made it an owl or a gull (below) |
 | chicken | Avian | Rhode Island Red hen: comb, wattles, raised dark tail | a level tail and bare head read as a pigeon |
 
 What the bodies gained, all off by default, so no story draws differently:
@@ -446,6 +446,26 @@ Each was looked at, and each is `checked`.
 **The aliases draw as before.** A beat of Dog sitting happy, Rodent, Rodent `kind: "rat"` running, the default Quadruped, a hoofed Quadruped, Bird `kind: "owl"`, a flying Avian and a lying Quadruped, framed with main's code and with this branch's, gives byte-identical PNGs in dark and light. `species.test.ts` checks that `{"use": "Quadruped", "props": {"asset": "dog"}}` draws Dog's marks, and the same for the mouse and the rat. Two things are left out of the comparison: the root key, and whether a stroke scales with the figure, which an alias keeps as it drew.
 
 **A fix outside scope:** a stub tail's `tail` anchor sat where a long tail would end, so the rabbit's "tail" label pointed at empty space. It is now the stub's end.
+
+**The hook, redrawn at review.** Avian's `"beak": "hook"` was a thin wedge with a slight droop, the depth of a songbird's bill. Under a white head and a large ringed eye, the eagle read as an owl or a gull. The brow was a line above the eye, drawn under it, so the eye stayed round.
+- **In profile, the hook is now a raptor's:**
+  - deep at the base (0.45 of its length, plus a little);
+  - the culmen curving down to a tip that hooks below the lower mandible, sharp, not smoothed;
+  - the back rounded into a cere where it meets the face;
+  - a deep lower mandible ending under the hook.
+
+  It scales with `proportions.beak`, and the `beak` anchor is at the hook's tip.
+- **From the front** (owls), a hook is drawn from the front: narrow, pointing down its length. Before, it was the profile turned down, which showed one side's curl and the lower mandible beside it.
+- **The brow** is now a ridge drawn over the eye, lower toward the beak, covering about a fifth of the eye's top, with a dark line under it. The bird looks out from under it.
+
+Every hooked bird changed, and nothing else did:
+- the bald eagle and the barn owl;
+- the retired Bird's hawk and owl, through the alias;
+- one Quadruped/Avian rebuild golden, the front-faced hooked owl.
+
+The goldens in `rigs.test.ts` (three Bird entries) and `rig.test.ts` (that one) were hashed again on purpose, and each comment says why. Every other golden held.
+
+Before and after, both themes: the scratchpad's `vet/hooks-before*.png` and `vet/hooks-after*.png`.
 
 **Still weak:**
 - "Mouth" finds the animals first: no anatomy figure draws a mouth, and every species lists one.
