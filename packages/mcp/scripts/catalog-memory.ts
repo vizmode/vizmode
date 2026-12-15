@@ -18,7 +18,12 @@ export function memoryTarget(): PublishTarget & {
       db.exec("BEGIN");
       try {
         for (const s of statements) {
-          db.prepare(s.sql).run(...s.params);
+          // Read as BigInts: after a contentless full-text row is deleted,
+          // the last rowid SQLite reports can pass 2^53, and run() would
+          // throw reading it as a number.
+          const statement = db.prepare(s.sql);
+          statement.setReadBigInts(true);
+          statement.run(...s.params);
         }
         db.exec("COMMIT");
       } catch (err) {

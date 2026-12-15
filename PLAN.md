@@ -852,6 +852,12 @@ Decided by the coordinator after review (2026-12-08). The first draft had no too
 4. **Every body system in turn,** PLAN's anatomy order: heart and vessels, lungs, kidneys and urinary tract, digestive tract and liver, brain and spine, eye and ear, reproductive organs, muscles (BodyParts3D's left muscles are mirrors of the right, so muscles are drawn one side and stated so), skin. The Human Reference Atlas where it holds what BodyParts3D lacks (cartilage, menisci, tissue-scale units), as figures of its own.
 5. **Then a second family** (body-plan rigs) made by a fleet of agents on the same contract.
 
+**Step 5, derived 2026-12-14.** The rigs' family is species as data, never as components: the standard set keeps its body plans as forms (Quadruped, Avian, Biped, Person, and the generic Rig), and a species is an asset holding the build a body plan draws, as a figure is the drawing Anatomy draws. A story names `"asset": "red_fox"` on its body plan's node, pins the version as it pins a figure (`ctx.asset`, `assetOf`), and may still override any prop the build sets, so a story's own fox can differ from the encyclopedia's.
+
+- **5a, the contract and its first species.** Family `rig`, kind `species`. The body is `{ "plan": <the component>, "build": <its props> }`, checked against that component's own schema. Parts are the plan's keyed parts (head, ear, tail, legs, wings), so Callouts point at them by key. Each species names its plain name, its scientific name and its taxon (an NCBI Taxonomy or GBIF id) in `terms`, and search indexes the taxon's ranks ("mammal", "carnivore", "canid") as it indexes FMA's classes. The retired Dog and Rodent become the first species; their aliases keep drawing.
+- **5b, the body plans the encyclopedia needs.** A body plan joins only by the breadth rule, by the plans the species list asks for: fish, a limbless serpent, a six-legged insect, an eight-legged arachnid, a sprawling reptile and a cetacean are the likely ones. Each is a form on the generic Rig, with its own keyed parts, moods and gaits, as Quadruped has.
+- **5c, the fleet.** Agents author species by taxon group, each from documented proportions and coloring (a field guide's measurements, cited), each vetted as a figure is: both themes, at story sizes, in its poses and moods, against its sources, with the lint clean. Coverage is set by the program, toward thousands, and a species never ships unvetted.
+
 Each step is tracked as a GitHub issue under the program, and STATUS.md says where the program stands.
 
 ## What this will not build (for now)

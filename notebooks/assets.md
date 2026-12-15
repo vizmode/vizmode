@@ -270,7 +270,7 @@ The skeleton (worktree-agent-a18b6c8ca86597307: 57 new figures, hip, hip_side an
 - **The score:** a figure gains up to 6 for the share of it the query's words name. A word that names every part of a figure, as "bones" may, tells none apart and counts for none there.
 - **Measured:** "radius and ulna" → forearm, forearm_side, then the elbow's two. "humerus" → upper_arm; "femur" → thigh; "scapula" → shoulder_back; "patella" → knee. Every earlier ranking in core's catalog test holds.
 - **Rebuilt:** the local index's format goes to 2, so every index on disk is built again. The hosted publish compares each entry's JSON, so the next deploy rewrites every current entry with its shares.
-- **Still missing, a class's words:** "carpal bones" finds nothing of the wrist, as no part is named "carpal": the hamate is a carpal bone only in FMA's hierarchy. Indexing each part under its FMA classes' plain names (carpal bone, metacarpal, phalanx, vertebra, rib) would let a class word find the figure; it belongs to the anatomy pipeline, which has FMA.
+- **Still missing, a class's words:** "carpal bones" finds nothing of the wrist, as no part is named "carpal": the hamate is a carpal bone only in FMA's hierarchy. Indexing each part under its FMA classes' plain names (carpal bone, metacarpal, phalanx, vertebra, rib) would let a class word find the figure; it belongs to the anatomy pipeline, which has FMA. Done below, in "what a part is a kind of".
 
 ## 2026-12-14: places and systems in a query
 
@@ -282,3 +282,87 @@ With the organ systems' and the muscles' figures in (step 4), four queries went 
 - **The figure's own name** is met only by the query's own words, never by an alternate: "bones" has "skeleton" in mind, but "bones of the foot" is not the skeleton.
 - **"Blood"** names the circulatory system, so "blood vessels" finds the veins and arteries, and "blood supply of the brain" the brain's arteries.
 - **Measured** against the step-4 figures: "radius and ulna" → forearm; "humerus" → upper_arm; "biceps" → arm_muscles; "hamstrings" → thigh_muscles_back; "bronchi" → bronchial_tree; "liver" → liver; "heart" → heart; "skeletal system" and "bones" → skeleton. "Nervous system" finds nervous-system figures, the ventricles first; nothing yet says the brain is the system's center.
+
+## 2026-12-14: what a part is a kind of
+
+"Carpal bones" found the arm's arteries, the pelvis and the hip: no part is named "carpal", since the hamate is a carpal bone only in FMA's hierarchy. "Phalanges", "molars", "gyri" and "atria" found nothing at all, and "cranial nerves" found the retina. Settled before this began, and not reopened: a part's classes are applied when the index is built, never written into the figures, which are their bytes.
+
+**The source:** FMA 5.1.0's OWL, `fma.owl`. It is 208,047,132 bytes, sha256 `beb3dc47979ad5434ef70fd02af4307f147f2023f7d8c2c57103b995191194c3`. purl.org/sig/ont/fma.owl redirects to the University of Washington's release folder for it. It is kept in `~/.vizmode/data/anatomy/fma-owl/` and only read as text, line by line.
+
+**The table:** `packages/scene/src/fma-classes.ts`, written by `packages/scene/scripts/fma-classes.ts` (`--explain <FMA id>` says why a concept has each class).
+- It holds only the concepts the figures name: 998 of their 1,356 have a class, under 588 class names.
+- It is 48,935 bytes, 9,128 gzipped, and no viewer bundle carries it: the core's catalog is server-side only.
+- Two ids the figures name are not in FMA 5.1.0: FMA50532 and FMA50533.
+- Run it again when figures are added.
+
+**A concept's classes:**
+- **Its kinds:** the classes above it in the is-a tree (`subClassOf`, and the named class of an `equivalentClass` intersection, which is how the right atrium is an atrium). A kind with more than 300 classes beneath it is left out as uselessly general: "Bone organ", "Organ", "Anatomical structure". So is its own unsided concept ("Hamate" for "Right hamate").
+- **What it is a branch of,** and that whole's kinds. A branch of the oculomotor nerve is so a cranial nerve's.
+- **The sets it is a member of**, FMA's "Set of carpal bones" and "Set of rotator cuff muscles".
+- **The organ clusters it is a part of,** such as "Quadriceps femoris".
+
+These are taken from the concept itself, from its unsided concept, and from its kept kinds.
+
+**Each class's names:** its label and English synonyms, lowercased, without a side, a parenthesis, or "set of". Three rules keep a name to what the thing is:
+- **The head of an "of" name only.** "Lobe of cerebral hemisphere" gives "lobe"; its synonym "cerebral lobe" gives itself. A synonym that is only an "of" name's words in another order is dropped: "cardiac chamber wall" for "wall of cardiac chamber" would otherwise say "chamber", and "chambers of the heart" found the heart's outside before its inside.
+- **Names with "organ" or "anatomical" are dropped.**
+- **Names ending in a word of FMA's frame are dropped**, such as "anterior branch" or "abdominal part" once "of the aorta" is gone. The frame words are branch, cluster, component, content, division, layer, part, portion, region, segment, side, subdivision, subsegment, trunk, tributary and zone.
+
+**The index:**
+- Each entry's part gains `classes`: the distinct words of its concepts' class names, less its own key and name's words and the stop words. The hamate's are "bone carpal bones distal short skeleton".
+- The FTS row puts them after the terms, so the schema does not change.
+- Scoring reads them as a column of weight 2, under the name (6), title (5), parts (4), places (3) and terms (3).
+- In the subject share and the many-parts bonus below, a part a class names is named as if by its own name.
+
+**Plurals:**
+- **Latin plurals** have their singular as an alternate: vertebrae → vertebra, phalanges → phalanx, -ices → -ex and -ix, -ia → -um and -on, teeth, feet.
+- **-i → -us is left out on purpose.** It made "bronchi" a "bronchus", which every segmental bronchus is, and so put segmental_bronchi above the bronchial tree. A part named "bronchial" still meets "bronchi".
+- **Number agreement:** a plural query word no longer meets a figure's own name in the singular. "Vertebrae" stopped finding cervical_vertebra_side, the figure of one vertebra, first.
+- **The many-parts bonus.** A query in the plural ("carpal bones", "the vertebrae") gains up to 4 more for a figure that draws many kinds of what it names. It is linear in the kinds, sides counted once, to 24. It is scaled by the share of the figure they are. So the spine, of 24 vertebrae, wins "vertebrae" over the side view of one, and the wrist, mostly its carpal bones, wins "carpal bones" over the hand, which has all eight but is mostly fingers.
+  - **Which words count.** Only the parts every non-system word of the query names count. A plural word that is the figure's own name counts all its parts ("lobes of the brain" → brain_lobes).
+  - **Linear, not logarithmic.** A log scale tried here helped "lumbar vertebrae" but put the side views of the hand first for "metacarpals" and "phalanges".
+
+**Before and after**, the first three with their scores:
+
+| query | before | after |
+|---|---|---|
+| carpal bones | arm_arteries, pelvis, hip | wrist 26.11, wrist_side 24.58, hand 24.22 |
+| bones of the wrist | wrist 31, wrist_side, hand | the same |
+| metacarpals | hand 26.78, wrist_side 26.75, wrist | hand 27.41, wrist_side 27.37, wrist |
+| phalanges | nothing | hand, hand_side, foot |
+| vertebrae, the vertebrae | cervical_vertebra_side, lumbar_vertebra_side, thoracic_vertebra_side | spine_side, spine_back, spine |
+| ribs | thorax, thorax_side, thorax_back | the same |
+| tarsal bones | tear_system, leg_arteries, leg_arteries_back | foot_inner, ankle_side, foot |
+| cranial bones | pelvis, hip, knee | skull, jaw, skull_side |
+| cervical vertebrae | cervical_vertebra_side, atlas_axis, atlas_axis_side | cervical_spine, cervical_spine_side, cervical_vertebra_side |
+| rotator cuff | shoulder_muscles, shoulder_muscles_back, muscles | the same |
+| quadriceps | thigh_muscles, muscles, thigh_muscles_back | the same |
+| hamstrings | thigh_muscles_back, muscles_back, thigh_muscles | the same |
+| chambers of the heart | heart_inside, heart, great_vessels | the same |
+| heart valves | heart_inside, heart, great_vessels | the same |
+| lobes of the brain | brain_lobes 32, brain_top 31.48, brain_base | brain_lobes 33, brain_top 32.14, brain_base |
+| cranial nerves | retina, ventricles_front, tear_system (all 12, no match) | eye_nerves, skull, jaw |
+
+Rotator cuff, quadriceps, hamstrings and the heart's queries were already right: the figures' part names say "(rotator cuff)", "(quadriceps)" and "valve". The same holds for the queries tested before this, and a wider set of 96 more queries changed in 14 places, each where it had found nothing or worse before:
+- molars, incisors and premolars → skull;
+- glutes → hip_muscles_side;
+- basal ganglia → brain_deep_top;
+- carotid artery → neck_arteries;
+- disks → spinal_cord_side;
+- gyri → brain_top;
+- atria → cardiac_veins;
+- thoracic vertebrae → thoracic_spine;
+- sacral vertebrae → spine_side.
+
+**Still weak:**
+- **"Lumbar vertebrae"** → lumbar_vertebra_side (31.31) by a hair over lumbar_spine_side (30.58). The lumbar spine draws the sacrum and T12 as well, so its five vertebrae are 0.65 of it, against 0.96 of the figure of one.
+- **"Metacarpals"** → the hand over wrist_side by 0.04. Both draw all five, so either is right, but the margin is fragile.
+- **"Atria" and heart-chamber words** rank the context figures, the cardiac veins and coronary arteries, which draw the heart's chambers behind their vessels, before heart_inside. Nothing yet says which parts are context.
+- **"Aortic valve"** → abdominal_arteries first: no figure draws the aortic valve as a part, and the classes' "aortic tree" matches "aortic".
+- **"Carpal tunnel"** → the wrist, but only weakly (13.65): no figure draws the flexor retinaculum.
+
+**Rebuilt:**
+- **Locally:** `INDEX_FORMAT` goes to 3, and the table itself is in the local index's key, so a table made again builds every index on disk again.
+- **Hosted:** the publish compares each entry's JSON, and the new `classes` makes every current entry differ, so the next deploy rewrites all of them. It was checked in memory: a target holding every entry as the code before wrote it, published again, rewrote 156 current entries, then answered "carpal bones" with the wrist. A third publish changed nothing.
+- **A fix outside scope:** that check found that the publish script's in-memory target (`catalog-memory.ts`, the dry run's) threw on the rewrite. After a contentless FTS row is deleted, SQLite reports a last rowid past 2^53, so its statements now read BigInts.
+
