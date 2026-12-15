@@ -791,3 +791,9 @@ The rerun failed the same test on another of its checks: the second line's capti
 The gate for the Anuran merge failed four files in `packages/mcp/test/` (republishing, review-daily-cap, series-publish, view-sharing). The cause was in view-sharing's error: workerd could not start because its SQLite write failed with a disk error. The volume had 2.6 GiB free. The other three failed the same way, more slowly: a stack that cannot write keeps nothing for review, and the timing assertions run out. Run alone, the four files passed 12 of 12 with 2.7 GiB free, and CI's full suite passed on the same commit.
 
 A full run writes several gigabytes of miniflare state into its temporary directory, so a local gate needs room well beyond that. When one of these suites fails, read the first error before the assertion: a disk error is the machine's state, not the code's.
+
+## 2026-12-15: main's runs are never cancelled
+
+A push to main cancelled the fast lane's run on the commit before it: the concurrency group was the branch, with `cancel-in-progress`. The deploy gate (`scripts/ci-gate.ts`) waits on its commit's run and refuses one that was cancelled. So any push to main while a deploy waited on CI made that deploy fail, and the only way around it was to stop committing to main during deploys. That rule treated the symptom and froze main.
+
+The fix is in the workflow. On main the concurrency group is the commit's sha, so every commit on main runs to a verdict, and a push never cancels another commit's run. Branches and pull requests keep cancelling their older runs, since nothing is gated on those. Committing to main is now safe at any moment, a deploy included.

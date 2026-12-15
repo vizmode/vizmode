@@ -19,9 +19,12 @@ on:
   pull_request:
   workflow_dispatch:
 
-# A newer push to the same branch or pull request cancels the older run.
+# A newer push to a branch or pull request cancels its older run. Main
+# is the exception: every commit on main gets its own group, so each one
+# runs to a verdict. A deploy is gated on its commit's run, and a push
+# that cancelled that run would refuse the deploy.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.event.pull_request.number || (github.ref == 'refs/heads/main' && github.sha) || github.ref }}
   cancel-in-progress: true
 
 permissions:
