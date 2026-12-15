@@ -552,11 +552,17 @@ export function elementsOf(p: PartSpec): readonly string[] {
   return e === undefined ? [] : "right" in e ? [...e.right, ...e.left] : e;
 }
 
+/** A part's model nodes, both sides' where it gives them by side. */
+export function nodesOf(p: PartSpec): readonly string[] {
+  const n = p.nodes;
+  return n === undefined ? [] : "right" in n ? [...n.right, ...n.left] : n;
+}
+
 /** What a figure's part draws, as the census's structures: by mesh and by node. */
 function drawsOf(spec: FigureSpec): { els: Set<string>; nodes: Set<string> } {
   return {
     els: new Set(spec.parts.flatMap(elementsOf)),
-    nodes: new Set(spec.parts.flatMap((p) => p.nodes ?? [])),
+    nodes: new Set(spec.parts.flatMap(nodesOf)),
   };
 }
 

@@ -30,11 +30,18 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { FigureSpec } from "./anatomy.ts";
 import { drawFigure, unseen, writeFigure } from "./anatomy.ts";
-import { fmaLabels, readLists } from "./skeleton.ts";
+import { checkTerms, fmaLabels, readLists } from "./skeleton.ts";
 import type { Context, Figure, System } from "./body/common.ts";
-import { MIRRORED, censusOf, elementsOf, mirrorStat } from "./body/common.ts";
+import {
+  MIRRORED,
+  censusOf,
+  elementsOf,
+  mirrorStat,
+  nodesOf,
+} from "./body/common.ts";
 import { SYSTEM as EAR } from "./body/ear.ts";
 import { SYSTEM as EYE } from "./body/eye.ts";
+import { SYSTEM as KNEE, kneeTerms } from "./body/knee.ts";
 import { SYSTEM as MUSCLES } from "./body/muscles.ts";
 import { SYSTEM as NERVOUS } from "./body/nervous.ts";
 import { SYSTEM as REPRODUCTIVE } from "./body/reproductive.ts";
@@ -45,6 +52,7 @@ export const SYSTEMS: readonly System[] = [
   EAR,
   REPRODUCTIVE,
   MUSCLES,
+  KNEE,
 ];
 
 export const ROOT = path.join(
@@ -114,7 +122,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
             parts: spec.parts.filter((p) => !hidden.includes(p.key)),
             hidden: spec.parts
               .filter((p) => hidden.includes(p.key))
-              .flatMap((p) => [...elementsOf(p), ...(p.nodes ?? [])]),
+              .flatMap((p) => [...elementsOf(p), ...nodesOf(p)]),
           };
         }
         const { text, version } = writeFigure(fig.name, figure, spec);
@@ -157,6 +165,35 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
           `  left out with no reason: ${unexplained.map((r) => r.structure.term).join(", ")}`,
         );
       }
+    }
+    if (args.includes("--check") && system === KNEE) {
+      // The Atlas's knee: every part's concepts are ones its crosswalk
+      // or FMA's own labels give, and those labels are FMA's.
+      const terms = await kneeTerms(data);
+      const wrong = await checkTerms(data, terms);
+      for (const fig of figures) {
+        for (const p of fig.spec.parts) {
+          const ids =
+            p.fma === undefined
+              ? []
+              : "right" in p.fma
+                ? [...p.fma.right, ...p.fma.left]
+                : p.fma;
+          if (ids.length === 0 || ids.some((id) => !terms.has(id))) {
+            wrong.push(
+              `${fig.name}.${p.key}: concepts ${ids.join(", ") || "none"}, not the knee's`,
+            );
+          }
+        }
+      }
+      if (wrong.length > 0) {
+        failed = true;
+      }
+      console.log(
+        wrong.length === 0
+          ? `  names: every part's ${terms.size} FMA concepts are FMA's labels`
+          : `  names:\n    ${wrong.join("\n    ")}`,
+      );
     }
     if (args.includes("--check")) {
       const bp = structures.filter(

@@ -34,7 +34,15 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { decodeLoop } from "../src/atlas.ts";
 import type { FigureFile, FigureSpec, PartSpec, View } from "./anatomy.ts";
-import { MISPLACED, drawFigure, unseen, writeFigure } from "./anatomy.ts";
+import type { Mesh } from "./anatomy.ts";
+import {
+  MISPLACED,
+  drawFigure,
+  partsOf,
+  sideOf as oneSide,
+  unseen,
+  writeFigure,
+} from "./anatomy.ts";
 import type { Bone, Lists } from "./skeleton.ts";
 import { bounds, census as bones, checkTerms, readLists } from "./skeleton.ts";
 
@@ -2190,7 +2198,7 @@ function joinBoxes(a: Box, b: Box): Box {
 const STRAY = 75;
 
 /**
- * Every BodyParts3D figure's meshes that lie far from the rest, in
+ * Every figure's meshes that lie far from the rest, in
  * words: a mesh of a part farther than STRAY from the part's other
  * meshes, and a part farther than STRAY from the rest of its figure. A
  * misplaced mesh, as the source's right anterior segmental pulmonary
@@ -2204,10 +2212,11 @@ export function strays(src: Source): string[] {
     const spec = JSON.parse(
       fs.readFileSync(path.join(dir, file), "utf8"),
     ) as FigureSpec;
+    const name = file.replace(/\.json$/, "");
     if (spec.glb !== undefined) {
+      out.push(...atlasStrays(name, spec, src.data));
       continue;
     }
-    const name = file.replace(/\.json$/, "");
     for (const side of spec.sides === true
       ? (["right", "left"] as const)
       : [null]) {
@@ -2246,6 +2255,61 @@ export function strays(src: Source): string[] {
           `${where}: its parts ${set.map((k) => parts[k]!.key).join(", ")} lie ${set.distance.toFixed(0)} mm from the rest of the figure`,
         );
       }
+    }
+  }
+  return out;
+}
+
+/** A mesh's box. */
+function meshBox(m: Mesh): Box {
+  const out: Box = [
+    [Infinity, Infinity, Infinity],
+    [-Infinity, -Infinity, -Infinity],
+  ];
+  for (let t = 0; t < m.idx.length; t++) {
+    const v = m.idx[t]! * 3;
+    for (let i = 0; i < 3; i++) {
+      out[0][i] = Math.min(out[0][i]!, m.pos[v + i]!);
+      out[1][i] = Math.max(out[1][i]!, m.pos[v + i]!);
+    }
+  }
+  return out;
+}
+
+/**
+ * An Atlas figure's strays, as `strays` finds a BodyParts3D figure's:
+ * each part's meshes (as drawn: its nodes', its piece, its band, its
+ * lining) by their boxes, and the figure's parts, each side's.
+ */
+function atlasStrays(name: string, spec: FigureSpec, data: string): string[] {
+  const out: string[] = [];
+  for (const side of spec.sides === true
+    ? (["right", "left"] as const)
+    : [null]) {
+    const one = side === null ? spec : oneSide(spec, side);
+    const where = `${name}${side === null ? "" : ` (${side})`}`;
+    const parts = partsOf(name, one, data)
+      .parts.filter((p) => p.spec.system !== "context")
+      .map((p) => ({
+        key: p.spec.key,
+        boxes: p.meshes.filter((m) => m.idx.length > 0).map(meshBox),
+      }))
+      .filter((p) => p.boxes.length > 0);
+    for (const p of parts) {
+      for (const set of together(p.boxes).slice(1)) {
+        out.push(
+          `${where}.${p.key}: ${set.length} of its meshes lie ${set.distance.toFixed(0)} mm from the part's others`,
+        );
+      }
+    }
+    const merged = parts.map((p): Box => [
+      [0, 1, 2].map((i) => Math.min(...p.boxes.map((b) => b[0][i]!))),
+      [0, 1, 2].map((i) => Math.max(...p.boxes.map((b) => b[1][i]!))),
+    ]);
+    for (const set of together(merged).slice(1)) {
+      out.push(
+        `${where}: its parts ${set.map((k) => parts[k]!.key).join(", ")} lie ${set.distance.toFixed(0)} mm from the rest of the figure`,
+      );
     }
   }
   return out;

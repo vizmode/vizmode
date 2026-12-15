@@ -71,9 +71,66 @@ export interface PartSpec {
   readonly behind?: boolean;
   /**
    * For a figure drawn from a glTF model (FigureSpec's `glb`), the
-   * model's nodes this part is, each with every mesh beneath it.
+   * model's nodes this part is, each with every mesh beneath it; by
+   * side, `{"right": […], "left": […]}`, in a figure drawn for each
+   * from each side's own model.
    */
-  readonly nodes?: readonly string[];
+  readonly nodes?: Sided<readonly string[]>;
+  /**
+   * One piece of its meshes, where they are pieces apart: the one
+   * nearest the body's midline (FigureSpec's `midline`), or farthest
+   * from it. The Atlas's knee holds both menisci as one mesh of two
+   * pieces, the medial and the lateral.
+   */
+  readonly piece?: "medial" | "lateral";
+  /**
+   * Only its triangles whose middle lies above this height (mm, the
+   * source's z): a bone's end, as the tibia's top is seen from above
+   * without its shaft, which a leg leaning in the model would show
+   * beyond it. By side, in a figure drawn for each.
+   */
+  readonly above?: Sided<number>;
+  /**
+   * Its meshes lifted this far (mm) off the surface they lie on, outward
+   * from their middle: the Atlas's femoral cartilage is a patch cut from
+   * its femur's own surface, which the femur's mesh also holds, and
+   * drawn where it lies the two would fight for each pixel.
+   */
+  readonly lift?: number;
+  /**
+   * Its meshes moved by this much (mm, the source's frame), after any
+   * lift and before a lining of it is found: a correction to the
+   * source, where a part lies where an illustration must not have it,
+   * as the Atlas's kneecap stands off its femur's groove. Said in the
+   * notebook wherever used. By side, in a figure drawn for each.
+   */
+  readonly shift?: Sided<readonly [number, number, number]>;
+  /**
+   * A band the source has no mesh for, swept along `path` (mm, the
+   * source's frame, as the meshes are read): an ellipse `width` across
+   * along `across`, `thickness` through, closed at its ends. A
+   * ligament or tendon the Atlas marks only where it attaches is drawn
+   * this way between its attachments (scripts/body/knee.ts says how
+   * each is found). By side, in a figure drawn for each.
+   */
+  readonly band?: Sided<Band>;
+  /**
+   * A sheet over part `of`'s surface where it lies within `within` mm
+   * of `nodes`' meshes, or where it faces `toward` (a direction, the
+   * source's frame): an articular cartilage the source does not model,
+   * on the surface that faces the joint. The model's nodes are read
+   * whether drawn or not, so a tibia's facing the femur is found in a
+   * figure that leaves the femur out. Lifted half a millimeter off its
+   * bone so it shows in front of it.
+   */
+  readonly lines?: {
+    readonly of: string;
+    readonly nodes?: Sided<readonly string[]>;
+    readonly within?: number;
+    readonly toward?: readonly [number, number, number];
+    /** How square to `toward` the surface faces: the cosine, 0.5 unless said. */
+    readonly cos?: number;
+  };
   /**
    * Only the half of its meshes on this side of the body's midline
    * (FigureSpec's `midline`), triangle by triangle: for one mesh that
@@ -104,6 +161,52 @@ export interface PartSpec {
      */
     readonly pairs?: readonly (readonly [string, string])[];
   };
+}
+
+/** A value given once, or for each side of a figure drawn for each. */
+export type Sided<T> = T | { readonly right: T; readonly left: T };
+
+/** A band swept along a path (PartSpec's `band`). */
+export interface Band {
+  readonly path: readonly (readonly [number, number, number])[];
+  readonly width: number;
+  /** Its width at the path's end, narrowing toward it; `width` unless said. */
+  readonly end?: number;
+  readonly thickness: number;
+  readonly across: readonly [number, number, number];
+  /**
+   * The part it attaches to at its path's start and at its end, by key,
+   * each followed by the parts that lie on it there (its cartilage),
+   * which it may meet instead; empty where it runs on past the figure (a
+   * tendon into its muscle). Every figure that draws it is checked to
+   * show it meeting each, where the attachment is in view (drawSide).
+   */
+  readonly ends?: readonly [readonly string[], readonly string[]];
+}
+
+/** How near (mm) a band, as drawn, must come to each part it attaches to. */
+export const ATTACH = 2.5;
+
+/** One side's value of a sided one. */
+export function onSide<T>(v: Sided<T>, side: "right" | "left"): T {
+  return typeof v === "object" &&
+    v !== null &&
+    !Array.isArray(v) &&
+    "right" in v &&
+    "left" in v
+    ? (v as { right: T; left: T })[side]
+    : v;
+}
+
+/** Whether a sided value is given by side. */
+export function bySide<T>(v: Sided<T> | undefined): boolean {
+  return (
+    typeof v === "object" &&
+    v !== null &&
+    !Array.isArray(v) &&
+    "right" in v &&
+    "left" in v
+  );
 }
 
 /** The views a figure is drawn from (FigureSpec's view). */
@@ -194,7 +297,7 @@ export interface FigureSpec {
    * which the Atlas places in that body's one frame (the uterus, the
    * tubes and the ovaries); its parts name `nodes`.
    */
-  readonly glb?: string | readonly string[];
+  readonly glb?: Sided<string | readonly string[]>;
   /**
    * A cutaway: these parts are cut by a plane square to the view, `at`
    * of the way into them from the front (0.5, halfway), and what lies in
@@ -210,7 +313,7 @@ export interface FigureSpec {
      * from the left, BodyParts3D's x, toward the body's left), as a cut
      * down the body's midline needs.
      */
-    readonly plane?: number;
+    readonly plane?: Sided<number>;
     /**
      * Parts whose half in front of the plane is taken away with no cut
      * face: a mesh that isn't closed, as a nerve the model ends short,
@@ -652,6 +755,274 @@ export function halfOf(m: Mesh, side: "right" | "left", at: number): Mesh {
   return { pos: m.pos, idx: Uint32Array.from(idx) };
 }
 
+/**
+ * A mesh of the vertices its triangles use, alone: a mesh cut down to
+ * some of its triangles frames the figure by what it keeps.
+ */
+function compact(pos: ArrayLike<number>, idx: readonly number[]): Mesh {
+  const at = new Map<number, number>();
+  const out: number[] = [];
+  const kept = idx.map((i) => {
+    let j = at.get(i);
+    if (j === undefined) {
+      j = out.length / 3;
+      at.set(i, j);
+      out.push(pos[i * 3]!, pos[i * 3 + 1]!, pos[i * 3 + 2]!);
+    }
+    return j;
+  });
+  return { pos: Float64Array.from(out), idx: Uint32Array.from(kept) };
+}
+
+/** A mesh moved by `by` (mm). */
+export function shifted(m: Mesh, by: readonly number[]): Mesh {
+  return {
+    pos: Float64Array.from(m.pos, (x, i) => x + by[i % 3]!),
+    idx: m.idx,
+  };
+}
+
+/** A mesh's triangles whose middle lies above z = at. */
+export function aboveOf(m: Mesh, at: number): Mesh {
+  const idx: number[] = [];
+  for (let t = 0; t < m.idx.length; t += 3) {
+    const z =
+      (m.pos[m.idx[t]! * 3 + 2]! +
+        m.pos[m.idx[t + 1]! * 3 + 2]! +
+        m.pos[m.idx[t + 2]! * 3 + 2]!) /
+      3;
+    if (z > at) {
+      idx.push(m.idx[t]!, m.idx[t + 1]!, m.idx[t + 2]!);
+    }
+  }
+  return compact(m.pos, idx);
+}
+
+/**
+ * One piece of meshes that lie in pieces apart (PartSpec's `piece`):
+ * their vertices welded where they meet, their triangles joined into
+ * pieces, and the piece whose middle lies nearest the midline, x = at
+ * (medial), or farthest from it (lateral).
+ */
+export function pieceOf(
+  ms: readonly Mesh[],
+  which: "medial" | "lateral",
+  at: number,
+): Mesh {
+  const pos: number[] = [];
+  const idx: number[] = [];
+  for (const m of ms) {
+    const base = pos.length / 3;
+    pos.push(...m.pos);
+    for (const i of m.idx) {
+      idx.push(base + i);
+    }
+  }
+  const weld = new Map<string, number>();
+  const id = Array.from({ length: pos.length / 3 }, (_, i) => {
+    const k = `${pos[i * 3]!.toFixed(4)},${pos[i * 3 + 1]!.toFixed(4)},${pos[i * 3 + 2]!.toFixed(4)}`;
+    if (!weld.has(k)) {
+      weld.set(k, weld.size);
+    }
+    return weld.get(k)!;
+  });
+  const up = Array.from({ length: weld.size }, (_, i) => i);
+  const root = (x: number): number => {
+    while (up[x] !== x) {
+      up[x] = up[up[x]!]!;
+      x = up[x]!;
+    }
+    return x;
+  };
+  for (let t = 0; t < idx.length; t += 3) {
+    const a = root(id[idx[t]!]!);
+    up[root(id[idx[t + 1]!]!)] = a;
+    up[root(id[idx[t + 2]!]!)] = a;
+  }
+  const pieces = new Map<number, { x: number; n: number; tris: number[] }>();
+  for (let t = 0; t < idx.length; t += 3) {
+    const r = root(id[idx[t]!]!);
+    const piece = pieces.get(r) ?? { x: 0, n: 0, tris: [] };
+    for (let k = 0; k < 3; k++) {
+      piece.x += pos[idx[t + k]! * 3]!;
+      piece.n++;
+    }
+    piece.tris.push(idx[t]!, idx[t + 1]!, idx[t + 2]!);
+    pieces.set(r, piece);
+  }
+  const ranked = [...pieces.values()].sort(
+    (a, b) => Math.abs(a.x / a.n - at) - Math.abs(b.x / b.n - at),
+  );
+  if (ranked.length < 2) {
+    throw new Error(`a part's ${which} piece: its meshes are one piece`);
+  }
+  const chosen = which === "medial" ? ranked[0]! : ranked[ranked.length - 1]!;
+  return compact(pos, chosen.tris);
+}
+
+/**
+ * A band swept along its path (PartSpec's `band`): the path's corners
+ * rounded (Catmull–Rom, eight steps a stretch), an ellipse of sixteen
+ * points at each step, and its ends closed, so it is a solid a cut can
+ * find the inside of.
+ */
+export function bandMesh(band: Band): Mesh {
+  type V = [number, number, number];
+  const P = band.path.map((p) => [...p] as V);
+  if (P.length < 2) {
+    throw new Error("a band's path needs two points");
+  }
+  const at = (i: number) => P[Math.max(0, Math.min(P.length - 1, i))]!;
+  const pts: V[] = [];
+  for (let i = 0; i < P.length - 1; i++) {
+    const [p0, p1, p2, p3] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+    for (let s = 0; s < 8; s++) {
+      const t = s / 8;
+      const t2 = t * t;
+      const t3 = t2 * t;
+      pts.push(
+        [0, 1, 2].map(
+          (c) =>
+            0.5 *
+            (2 * p1[c]! +
+              (-p0[c]! + p2[c]!) * t +
+              (2 * p0[c]! - 5 * p1[c]! + 4 * p2[c]! - p3[c]!) * t2 +
+              (-p0[c]! + 3 * p1[c]! - 3 * p2[c]! + p3[c]!) * t3),
+        ) as V,
+      );
+    }
+  }
+  pts.push(at(P.length - 1));
+  const unit = (v: V): V => {
+    const n = Math.hypot(...v) || 1;
+    return [v[0] / n, v[1] / n, v[2] / n];
+  };
+  const R = 16;
+  const pos: number[] = [];
+  const idx: number[] = [];
+  pts.forEach((p, i) => {
+    const a = pts[Math.max(0, i - 1)]!;
+    const b = pts[Math.min(pts.length - 1, i + 1)]!;
+    const T = unit([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
+    const k =
+      band.across[0] * T[0] + band.across[1] * T[1] + band.across[2] * T[2];
+    const A = unit([
+      band.across[0] - k * T[0],
+      band.across[1] - k * T[1],
+      band.across[2] - k * T[2],
+    ]);
+    const B: V = [
+      T[1] * A[2] - T[2] * A[1],
+      T[2] * A[0] - T[0] * A[2],
+      T[0] * A[1] - T[1] * A[0],
+    ];
+    const width =
+      band.width +
+      ((band.end ?? band.width) - band.width) * (i / (pts.length - 1));
+    for (let r = 0; r < R; r++) {
+      const th = (2 * Math.PI * r) / R;
+      const u = (Math.cos(th) * width) / 2;
+      const v = (Math.sin(th) * band.thickness) / 2;
+      pos.push(
+        p[0] + u * A[0] + v * B[0],
+        p[1] + u * A[1] + v * B[1],
+        p[2] + u * A[2] + v * B[2],
+      );
+    }
+    if (i > 0) {
+      const o = (i - 1) * R;
+      for (let r = 0; r < R; r++) {
+        const r1 = (r + 1) % R;
+        idx.push(o + r, o + R + r, o + R + r1, o + r, o + R + r1, o + r1);
+      }
+    }
+  });
+  // The ends' caps, each a fan about its middle.
+  for (const [i, end] of [
+    [0, pts[0]!],
+    [pts.length - 1, pts[pts.length - 1]!],
+  ] as const) {
+    const c = pos.length / 3;
+    pos.push(...end);
+    for (let r = 0; r < R; r++) {
+      idx.push(c, i * R + r, i * R + ((r + 1) % R));
+    }
+  }
+  return { pos: Float64Array.from(pos), idx: Uint32Array.from(idx) };
+}
+
+/**
+ * The sheet lining a mesh (PartSpec's `lines`): its triangles within
+ * `within` of `near`'s surface, or facing `toward`, or all of them
+ * where neither is given, each vertex lifted `by` mm off it, outward,
+ * away from the mesh's middle.
+ */
+export function liningOf(
+  m: Mesh,
+  near: ((p: readonly number[]) => number) | null,
+  within: number,
+  toward: readonly [number, number, number] | undefined,
+  cos: number,
+  by = 0.5,
+): Mesh {
+  const n = m.pos.length / 3;
+  const c = [0, 1, 2].map((k) => {
+    let s = 0;
+    for (let i = 0; i < n; i++) {
+      s += m.pos[i * 3 + k]!;
+    }
+    return s / n;
+  });
+  const idx: number[] = [];
+  const lift = new Float64Array(n * 3);
+  for (let t = 0; t < m.idx.length; t += 3) {
+    const v = [0, 1, 2].map((k) => {
+      const i = m.idx[t + k]!;
+      return [m.pos[i * 3]!, m.pos[i * 3 + 1]!, m.pos[i * 3 + 2]!];
+    });
+    const e1 = [0, 1, 2].map((k) => v[1]![k]! - v[0]![k]!);
+    const e2 = [0, 1, 2].map((k) => v[2]![k]! - v[0]![k]!);
+    let nn = [
+      e1[1]! * e2[2]! - e1[2]! * e2[1]!,
+      e1[2]! * e2[0]! - e1[0]! * e2[2]!,
+      e1[0]! * e2[1]! - e1[1]! * e2[0]!,
+    ];
+    const len = Math.hypot(...nn) || 1;
+    nn = nn.map((x) => x / len);
+    const mid = [0, 1, 2].map((k) => (v[0]![k]! + v[1]![k]! + v[2]![k]!) / 3);
+    // Outward, away from the mesh's middle.
+    if (nn.reduce((s, x, k) => s + x * (mid[k]! - c[k]!), 0) < 0) {
+      nn = nn.map((x) => -x);
+    }
+    const keep =
+      near !== null
+        ? near(mid) <= within
+        : toward === undefined ||
+          nn.reduce((s, x, k) => s + x * toward[k]!, 0) /
+            (Math.hypot(...toward) || 1) >=
+            cos;
+    if (keep) {
+      idx.push(m.idx[t]!, m.idx[t + 1]!, m.idx[t + 2]!);
+      for (let k = 0; k < 3; k++) {
+        for (let q = 0; q < 3; q++) {
+          lift[m.idx[t + k]! * 3 + q]! += nn[q]!;
+        }
+      }
+    }
+  }
+  // Each vertex along the mean of its kept triangles' normals.
+  for (let i = 0; i < n; i++) {
+    const len = Math.hypot(lift[i * 3]!, lift[i * 3 + 1]!, lift[i * 3 + 2]!);
+    for (let q = 0; q < 3 && len > 0; q++) {
+      lift[i * 3 + q]! /= len;
+    }
+  }
+  return compact(
+    Float64Array.from(m.pos, (x, i) => x + lift[i]! * by),
+    idx,
+  );
+}
+
 // ----- Tracing ----------------------------------------------------------------
 
 /**
@@ -899,8 +1270,19 @@ export function sideOf(spec: FigureSpec, side: "right" | "left"): FigureSpec {
                 }),
           },
         }),
+    ...(spec.glb === undefined ? {} : { glb: onSide(spec.glb, side) }),
+    ...(spec.cut?.plane === undefined
+      ? {}
+      : { cut: { ...spec.cut, plane: onSide(spec.cut.plane, side) } }),
     parts: spec.parts.map((p) => ({
       ...p,
+      ...(p.nodes === undefined ? {} : { nodes: onSide(p.nodes, side) }),
+      ...(p.band === undefined ? {} : { band: onSide(p.band, side) }),
+      ...(p.above === undefined ? {} : { above: onSide(p.above, side) }),
+      ...(p.shift === undefined ? {} : { shift: onSide(p.shift, side) }),
+      ...(p.lines?.nodes === undefined
+        ? {}
+        : { lines: { ...p.lines, nodes: onSide(p.lines.nodes, side) } }),
       ...(p.fma === undefined || Array.isArray(p.fma)
         ? {}
         : { fma: (p.fma as { right: string[]; left: string[] })[side] }),
@@ -936,6 +1318,22 @@ export function drawFigure(
       if ((p.concepts ?? []).some((c) => c.includes("{side}"))) {
         throw new Error(`${name}: ${p.key} names {side}, and needs "sides"`);
       }
+      if (
+        bySide(p.nodes) ||
+        bySide(p.band) ||
+        bySide(p.lines?.nodes) ||
+        bySide(p.above) ||
+        bySide(p.shift)
+      ) {
+        throw new Error(
+          `${name}: ${p.key} is given by side, and needs "sides"`,
+        );
+      }
+    }
+    if (bySide(spec.glb) || bySide(spec.cut?.plane)) {
+      throw new Error(
+        `${name}: its model or cut is given by side, and needs "sides"`,
+      );
     }
     return drawSide(name, spec, data);
   }
@@ -1053,7 +1451,22 @@ function nearness(
   };
 }
 
-function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
+/** A part as drawn: its spec, its meshes, and its FMA concepts. */
+export interface PartMeshes {
+  readonly spec: PartSpec;
+  readonly meshes: readonly Mesh[];
+  readonly fma: string[];
+}
+
+/**
+ * Each part's meshes, for one side's spec (sideOf): its concepts', its
+ * model nodes', its band, its lining, as drawSide draws them.
+ */
+export function partsOf(
+  name: string,
+  spec: FigureSpec,
+  data: string,
+): { parts: PartMeshes[]; framing: string[] } {
   const dir = path.join(data, "bp3d-isa", "isa_BP3D_4.0_obj_99");
   const names = meshNames(
     path.join(data, "bp3d-lists", "isa_element_parts.txt"),
@@ -1064,14 +1477,23 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
     list.push(el);
     byConcept.set(n.name, list);
   }
+  const glb = spec.glb as string | readonly string[] | undefined;
   const model =
-    spec.glb === undefined
+    glb === undefined
       ? null
       : new Map(
-          (typeof spec.glb === "string" ? [spec.glb] : spec.glb).flatMap(
-            (g) => [...readGlb(path.join(data, g))],
-          ),
+          (typeof glb === "string" ? [glb] : glb).flatMap((g) => [
+            ...readGlb(path.join(data, g)),
+          ]),
         );
+  const nodesOf = (key: string, nodes: readonly string[]): Mesh[] =>
+    nodes.flatMap((n) => {
+      const found = model?.get(n);
+      if (found === undefined) {
+        throw new Error(`${name}: ${key}: the model has no node "${n}"`);
+      }
+      return found;
+    });
   // A concept is found among the is-a meshes by its most specific
   // name; or else as a concept either list names, every mesh it has
   // (the manubrium is a mesh whose most specific name is "zone of
@@ -1110,15 +1532,7 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
   // node and another that names a node beneath it share meshes: each
   // goes to the part that holds the fewest, the more particular.
   const held = spec.parts.map((p) =>
-    model === null
-      ? []
-      : (p.nodes ?? []).flatMap((n) => {
-          const found = model.get(n);
-          if (found === undefined) {
-            throw new Error(`${name}: ${p.key}: the model has no node "${n}"`);
-          }
-          return found;
-        }),
+    model === null ? [] : nodesOf(p.key, (p.nodes ?? []) as string[]),
   );
   const claim = new Map<Mesh, number>();
   for (const [i, meshes] of held.entries()) {
@@ -1129,18 +1543,46 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
       }
     }
   }
-  const parts = spec.parts.map((p, i) => {
+  const drawn = spec.parts.map((p, i) => {
+    if (p.band !== undefined) {
+      return {
+        spec: p,
+        meshes: [bandMesh(p.band as Band)],
+        fma: [...((p.fma ?? []) as string[])],
+      };
+    }
     if (model !== null) {
-      const meshes = held[i]!.filter((m) => claim.get(m) === i);
+      // Pieces of one node share its meshes, each keeping its own piece.
+      const meshes = held[i]!.filter((m) => {
+        const c = claim.get(m)!;
+        return (
+          c === i ||
+          (p.piece !== undefined && spec.parts[c]!.piece !== undefined)
+        );
+      });
       // The atlas names its nodes by UBERON: their FMA concepts are
       // given, each UBERON term's FMA cross-reference checked against
       // FMA's label (systems.ts --check).
+      const whole =
+        p.piece !== undefined
+          ? [pieceOf(meshes, p.piece, spec.midline ?? 0)]
+          : p.half === undefined
+            ? meshes
+            : meshes.map((m) => halfOf(m, p.half!, spec.midline ?? 0));
+      const trimmed =
+        p.above === undefined
+          ? whole
+          : whole.map((m) => aboveOf(m, p.above as number));
+      const lifted =
+        p.lift === undefined
+          ? trimmed
+          : trimmed.map((m) => liningOf(m, null, 0, undefined, 0, p.lift));
       return {
         spec: p,
         meshes:
-          p.half === undefined
-            ? meshes
-            : meshes.map((m) => halfOf(m, p.half!, spec.midline ?? 0)),
+          p.shift === undefined
+            ? lifted
+            : lifted.map((m) => shifted(m, p.shift as readonly number[])),
         fma: [...((p.fma ?? []) as string[])],
       };
     }
@@ -1175,6 +1617,44 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
     ].filter((f) => f !== "");
     return { spec: p, meshes, fma };
   });
+  // A lining's sheet, from the part it lines, once every part is read.
+  const parts = drawn.map((part) => {
+    const l = part.spec.lines;
+    if (l === undefined) {
+      return part;
+    }
+    const of = drawn.find((q) => q.spec.key === l.of);
+    if (of === undefined) {
+      throw new Error(
+        `${name}: ${part.spec.key} lines "${l.of}", which it has no part for`,
+      );
+    }
+    const near =
+      l.nodes === undefined
+        ? null
+        : nearness(nodesOf(part.spec.key, l.nodes as string[]), l.within ?? 5);
+    return {
+      ...part,
+      meshes: of.meshes.map((m) =>
+        liningOf(m, near, l.within ?? 5, l.toward, l.cos ?? 0.5),
+      ),
+    };
+  });
+
+  // The meshes that frame it without being drawn.
+  const framing = [
+    ...(spec.clip?.concepts ?? []).flatMap((c) =>
+      find(c, "clip").map((f) => f.file),
+    ),
+    ...((spec.clip?.elements ?? []) as readonly string[]).map((el) =>
+      path.join(dir, `${el}.obj`),
+    ),
+  ];
+  return { parts, framing };
+}
+
+function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
+  const { parts, framing } = partsOf(name, spec, data);
 
   // A section's view: its plane's frame, from the meshes themselves.
   type V = [number, number, number];
@@ -1336,14 +1816,6 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
       }
     }
   }
-  const framing = [
-    ...(spec.clip?.concepts ?? []).flatMap((c) =>
-      find(c, "clip").map((f) => f.file),
-    ),
-    ...((spec.clip?.elements ?? []) as readonly string[]).map((el) =>
-      path.join(dir, `${el}.obj`),
-    ),
-  ];
   for (const file of framing) {
     const m = readObj(file);
     for (let i = 0; i < m.pos.length; i += 3) {
@@ -1405,7 +1877,7 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
       }
     }
     cutD =
-      spec.cut.plane ??
+      (spec.cut.plane as number | undefined) ??
       (frame !== null ? spec.cut.at : near - spec.cut.at * (near - far));
   }
 
@@ -1683,6 +2155,95 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
         : {}),
     };
   });
+  // Every band meets the parts it attaches to, as drawn, so none stops
+  // short of its bone. At each end:
+  // - the end lies on its part, within ATTACH of it, where it shows: not
+  //   where another part covers it or the cut took it away, and where
+  //   the band, seen end on, covers it itself;
+  // - the half of the band nearer that end, so much of it as shows,
+  //   touches the part within ATTACH, or the part that covers the end,
+  //   which it goes behind.
+  // A part the figure leaves out, or too little of which shows to be
+  // traced, is not asked of.
+  const failed: string[] = [];
+  const r = Math.max(1, Math.ceil(ATTACH / unit));
+  const near = (x: number, y: number, id: number): boolean => {
+    for (let yy = Math.max(0, y - r); yy <= Math.min(H - 1, y + r); yy++) {
+      for (let xx = Math.max(0, x - r); xx <= Math.min(W - 1, x + r); xx++) {
+        if (Math.hypot(xx - x, yy - y) <= r && label[yy * W + xx] === id) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+  parts.forEach((part, id) => {
+    const band = part.spec.band as Band | undefined;
+    if (band?.ends === undefined || out[id]!.d.length === 0) {
+      return;
+    }
+    const ends = [band.path[0]!, band.path[band.path.length - 1]!].map(
+      ([px, py, pz]) => {
+        const [u, v, d] = project(px, py, pz);
+        const [x, y] = toPx(u, v);
+        return { x: Math.floor(x), y: Math.floor(y), d };
+      },
+    );
+    const sliced = dropKeys.has(part.spec.key) || cutKeys.has(part.spec.key);
+    band.ends.forEach((keys, e) => {
+      const key = keys[0];
+      const index = (k: string) => parts.findIndex((q) => q.spec.key === k);
+      const tos = keys.map(index).filter((i) => i >= 0 && out[i]!.d.length > 0);
+      if (key === undefined || !tos.includes(index(key))) {
+        return;
+      }
+      const { x, y, d } = ends[e]!;
+      const other = ends[1 - e]!;
+      const inView = x >= 0 && y >= 0 && x < W && y < H;
+      const at = inView ? label[y * W + x]! : -1;
+      const cover =
+        at !== -1 && at !== id && !tos.includes(at) && depth[y * W + x]! > d
+          ? at
+          : -1;
+      const lies =
+        !inView ||
+        (sliced && d > cutD) ||
+        cover !== -1 ||
+        at === id ||
+        tos.some((to) => near(x, y, to));
+      const meets = cover === -1 ? tos : [...tos, cover];
+      let shows = false;
+      let touches = false;
+      for (let k = 0; k < W * H && !touches; k++) {
+        if (label[k] !== id) {
+          continue;
+        }
+        const qx = k % W;
+        const qy = (k - qx) / W;
+        if (
+          Math.hypot(qx - x, qy - y) <= Math.hypot(qx - other.x, qy - other.y)
+        ) {
+          shows = true;
+          touches = meets.some((to) => near(qx, qy, to));
+        }
+      }
+      touches ||= !shows;
+      if (!lies || !touches) {
+        failed.push(
+          `${part.spec.key}'s ${e === 0 ? "start" : "end"}, at ${key}: ${[
+            ...(lies ? [] : [`it lies more than ${ATTACH} mm off ${key}`]),
+            ...(touches ? [] : [`the band stops short of ${key}`]),
+          ].join(", and ")}`,
+        );
+      }
+    });
+  });
+  if (failed.length > 0) {
+    throw new Error(
+      `${name} (${spec.view}): a band misses what it attaches to:\n  ${failed.join("\n  ")}`,
+    );
+  }
+
   return {
     name,
     title: spec.title,
