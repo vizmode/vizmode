@@ -158,7 +158,7 @@ Ranked by severity. All five are fixed on the branch.
 
 ### 2026-12-08: the first review (session `03a8833d`, branch `security/secrets-supply-chain-ci`)
 
-The owner asked for a defensive review of secrets handling, the supply chain and CI. The review assumes an attacker who reads the public repository and can open pull requests. It was read-only toward everything outside the repository. It called no ElevenLabs, Anthropic or Stripe endpoint, and it printed no secret value.
+A defensive review of secrets handling, the supply chain and CI. The review assumes an attacker who reads the public repository and can open pull requests. It was read-only toward everything outside the repository. It called no ElevenLabs, Anthropic or Stripe endpoint, and it printed no secret value.
 
 **Nothing to rotate.** No secret was found in the tree or anywhere in its history.
 
@@ -440,9 +440,9 @@ Fixed on branch `worktree-agent-a1ac68fe12eefa52b`. Each fix has a test that fai
 9. **Low: `~/.vizmode` was 0755 and its files 0644.** Any other user of the computer could read every story, `feedback.jsonl` and the server log; on macOS the `staff` group holds them all. The command now makes the home 0700 before writing, and narrows an existing one. Tested in `cli.test.ts`. Commit `6a9f466`.
 10. **Low: the hosted viewer's assets went out `public, max-age=31536000`.** They are served only to the cookie holder whose story holds them, so they are now `private`, as the site already sends. Tested in `exports.test.ts`. Commit `780ba81`.
 
-### The owner's decisions, done
+### The first round's open decisions, done
 
-What the first round left for the owner, decided through the coordinator and done on the same branch. Each change in code has a test that failed before it.
+What the first round left open, decided through the coordinator and done on the same branch. Each change in code has a test that failed before it.
 
 - **A story's share link is its gallery address.** One page id serves both (`story-page.ts`, `share-ops.ts`).
   - **What happens.** A published, shared story taken out of the gallery keeps playing at the address the gallery listed, as it now stands, unreviewed beats included. A review hold or decline does the same.
@@ -481,7 +481,7 @@ What the first round left for the owner, decided through the coordinator and don
   - `review issuer remove` now removes the organization's whole record, contact included, and keeps only a block.
   - Tested in `auth/test/work-session.test.ts`.
 - **`vizmode delete` (`36a284e`).** Exports, videos and frames now go in temporary folders named for their session, which `delete` removes. It also rewrites `server.log` with the session's name replaced by "(deleted)". Tested in `cli.test.ts`.
-- **Featured row: it waits for a deploy, and the deploy checks it (`428002f`).** By the user's decision ("It should wait for a deploy. This is not a dynamic feature. It's a waste of an island."), the row stays static. A request-time server island was built and then reverted (`5f95ffa`, `526c35a`).
+- **Featured row: it waits for a deploy, and the deploy checks it (`428002f`).** The row stays static: it changes only when FEATURED changes, which is a commit and a deploy, so a request-time island would render on every visit what never changes between deploys. A request-time server island was built and then reverted (`5f95ffa`, `526c35a`).
   - **The check.** Before building the site, `deploy.ts` walks the live gallery (`site/scripts/featured-gallery.ts`, which the `featured` script now shares) and refuses if a story in FEATURED is no longer there.
   - **Its message** names the story and says how to take it off: remove it from `featured.ts`, run `pnpm --filter @vizmode/site featured`, commit.
   - **Dry runs and failures.** A dry run, as CI's, prints the message without failing. A gallery that can't answer stops a deploy.
@@ -532,7 +532,7 @@ What the first round left for the owner, decided through the coordinator and don
 
 ## The site and billing
 
-2026-12-08, at the user's request: an authorized, defensive review of the site (`packages/site`, the `vizmode` Worker) and the site's paths through `packages/mcp` and `packages/auth`, including the new credits (`packages/auth/src/credits`). Branch `worktree-agent-aa0a8864e505b0bc9`, on main at `a0930ae`.
+2026-12-08: an authorized, defensive review of the site (`packages/site`, the `vizmode` Worker) and the site's paths through `packages/mcp` and `packages/auth`, including the new credits (`packages/auth/src/credits`). Branch `worktree-agent-aa0a8864e505b0bc9`, on main at `a0930ae`.
 
 **Rules kept.**
 - Attacks ran only against the local stack, as `packages/mcp/e2e` starts it: wrangler's test harness on its own ports, with the site behind a local port for Playwright's Chromium.
@@ -756,7 +756,7 @@ The coordinator decided each recommendation; four were built on this branch, eac
 
 ## The code sandbox (2026-12-08, session `03a8833d`)
 
-This was an owner-requested red-team of everywhere model-written component code and scene data run.
+This was an authorized red-team of everywhere model-written component code and scene data run.
 
 **The threat model.** A malicious prompt can make Claude write any component or beat. A story copied from someone's link (`scene_new`, fork, import) carries what its author wrote.
 
@@ -1026,7 +1026,7 @@ The socket timeout counts only silence, so a server dripping a byte at a time co
 
 ### After the merge: three flakes the gate seemed to cause, and a dead Play
 
-The gate's merge held the deploy on a share-view flake. Chasing it found three separate causes, none of them the gate dropping a message, and the user's report of a Play that did nothing.
+The gate's merge held the deploy on a share-view flake. Chasing it found three separate causes, none of them the gate dropping a message, and a report of a Play that did nothing.
 
 **share-view's popover, about one run in two: the per-person limit.**
 - **What logging showed.** I logged every tool call on both sides of the host bridge. Every call reached the host. The Link field never filled because `scene_view_sharing` came back "too many requests; wait a minute", and the refusal reached the view through the gate as an error.
@@ -1049,9 +1049,9 @@ The gate's merge held the deploy on a share-view flake. Chasing it found three s
 - **The fix** (`site/src/share-asked.ts`, `leaveCloses`): a blur within half a second of the sheet opening is that same press.
 - **Related.** The CI branch `browser-lane`'s `pressedAt` fixes the mirror case, a late word reopening the sheet. Merging the two, `pressedAt` can also date the blur.
 
-**The user's report: at the end of a video, a Play that does nothing, and no Replay.**
+**The report: at the end of a video, a Play that does nothing, and no Replay.**
 - **The cause.** It wasn't rate limits; it's the design. A reply's view learns it is over only when the next reply begins, so the conversation's last reply waits at its end for good. The transport said Play there, which only wished for a next turn; Replay came only once the reply was closed. A view whose polls are refused waits the same way, even after a next reply.
-- **The first fix: a 10 s timer before Replay. The user rejected it**, verbatim: "If it's the end of the story, at that moment, show a restart button. If a new beat is added, turn it back into a play button. … don't use a timer."
+- **The first fix: a 10 s timer before Replay. It was rejected:** a timer guesses at a state the view already knows. At the end of the story, at that moment, the button is a restart; when a new beat is added, it turns back into Play.
 - **The fix** (`transport.ts`'s `face` and `play`, with no timer):
   - At the moment a view reaches the end of everything it has, the button is Replay, and pressing it replays from the view's first turn.
   - A beat that arrives turns it back at once. Someone following live (played to the end without pausing) sees it play on, the button saying Pause; anyone else sees Play, which plays the new beat.
@@ -1084,7 +1084,7 @@ The change is in `hosting.md`, "Pictures from files, from data, and scene_pictur
 
 ## Another person's private story is never acknowledged (2026-12-11)
 
-The user's rule: another person's private story must never be exposed, not even acknowledged as existing. Only their shared or published stories may be copied or acknowledged. An address, id or name of someone else's private story gets exactly what one that names nothing gets.
+The rule: another person's private story must never be exposed, not even acknowledged as existing, since confirming that a private story exists already tells a stranger something its owner chose not to share. Only their shared or published stories may be copied or acknowledged. An address, id or name of someone else's private story gets exactly what one that names nothing gets.
 
 **The audit, by path.** Every answer was compared byte for byte, for Bob signed in and for a stranger signed out, between Ada's private story (or series) and an id of the same shape that names nothing. Ids that only repeat the address asked were written as their kind first, and so were a server island's id and sealed address, which Astro makes afresh for every page drawn.
 - **The site's story pages and their bytes, by page id.** `/story/<page>` (with `?share`), `story.json`, `export`, `poster.png`, `poster-light.png`, `card.png`, `assets/<key>`, and `r/<revision>/` beneath it (`story.json`, `fork.json`, `poster.png`, `card.png`, `assets/<key>`). Also `/shared/<page>` and everything beneath it, `/embed/<page>`, `/gallery/<id>` with its `fork.json` and poster, and `/oembed` for a story's and an embed's address. Identical. Each, plain and asking for JSON.

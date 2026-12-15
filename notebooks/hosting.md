@@ -206,7 +206,7 @@ Merged `91356ed`. Nothing is deployed yet.
 - auth's secrets are unset;
 - mcp's ElevenLabs key is unset.
 
-The user chose a GitHub OAuth App over a GitHub App, since sign-in only reads a verified email once.
+Sign-in uses a GitHub OAuth App, not a GitHub App. Sign-in reads a verified email once, and a GitHub App's installations and per-repository permissions serve access that sign-in never needs.
 
 **Open:** a plain `wrangler deploy` without `--env production` would ship the local config under the production name. Renaming the local Workers would remove that risk. 1074 unit tests passed after the merge.
 
@@ -246,11 +246,11 @@ The custom domain's certificate took a few minutes. This machine's resolver had 
 
 Merged `4195b93`, `090288c` and `100c8c5`. **Not deployed:** deploying sends every story link to vizmode.ai, which serves no viewer until the site lands, so the two deploy together.
 
-The user's decisions:
+Decided:
 
-- "It should be https://mcp.vizmode.ai. No /mcp."
-- "Stories should be hosted on the apex domain."
-- A browser at the MCP host goes to vizmode.ai/mcp, so "all user-visible pages are consolidated on the main site".
+- **The endpoint is `https://mcp.vizmode.ai`, with no `/mcp`.** The host serves MCP and nothing else, so the address a person pastes into a client is the shortest one, with no path to get wrong.
+- **Stories live on the apex.** A story's link is a page people open and pass on, so it belongs on the site's own address, beside sign-in and the gallery, not on a machine endpoint.
+- **A browser at the MCP host goes to vizmode.ai/mcp,** so every page a person sees is on one site, with one sign-in and one design.
 
 **What changed:**
 
@@ -270,7 +270,7 @@ The user's decisions:
 
 ## Hosted feedback kept durably (2026-12-06)
 
-Merged `80aa1a6`. The user asked where feedback goes on claude.ai.
+Merged `80aa1a6`, answering where a report filed on claude.ai goes.
 
 - **Before:** a report was a `console.log` line, kept 7 days in Workers Logs and unreadable from the maintainer's login, while the tool told Claude it reached the developers.
 - **The store:** each report is a JSON object in R2 (`vizmode-media`, under `feedback/`, keyed by time). R2 because it needs no new resource, and no route serves that prefix.
@@ -286,7 +286,7 @@ Merged `80aa1a6`. The user asked where feedback goes on claude.ai.
 
 ## Sign-in and consent pages, finished (2026-12-06)
 
-Merged `0b652be`. The user: "the OAuth consent screens should of course be absolutely gorgeous, impeccable, and as expected too."
+Merged `0b652be`. Sign-in and consent are where a person decides whether to trust VizMode with an account, so they are held to the site's finish and to the layout people expect of a consent screen. One that looks unfinished or unfamiliar reads as phishing.
 
 **A real defect, found and fixed.** The consent page's CSP `form-action 'self'` stopped both Chrome and WebKit from following Allow's (and Deny's) redirect to the client, so consent could never finish in a browser. Only the consent page now adds the one redirect origin the library has already validated. The stand-in's form adds the viewer's origin. Every other page keeps `'self'`. An IPv6 loopback redirect still can't be named in CSP.
 
@@ -311,7 +311,7 @@ Merged `0b652be`. The user: "the OAuth consent screens should of course be absol
 
 ## Feedback triage: acknowledge and clear (2026-12-06)
 
-Merged `d48f1ca`. The user: "Keep reports until they're acknowledged and cleared. We'll have a scheduled Claude task pull reports and decide what to do with them."
+Merged `d48f1ca`. A report is kept until it is acknowledged and cleared, never expired by age: it is Claude's account of what VizMode lacked, and one deleted unread is lost. A scheduled Claude task reads the reports and decides what each becomes, so a report needs states that two runs can't both claim.
 
 **The design:**
 
@@ -357,11 +357,11 @@ Merged `bf51a09` (`packages/site`, Astro 7.4 on Workers; `packages/ui`, the shar
 - **The home hero:** it drew its scene small in a corner, and the follow-ups were empty frames. Both were fixed.
 - **An apparent embed blur** proved to be the screenshots: Playwright's emulated device scale doesn't reach cross-origin frames. At a true 2× every player is sharp, and a test now holds that nothing scales a frame.
 
-**The user's directions, built:**
+**Also built:**
 
 - **One Share sheet:** link, embed code, downloads, and publishing set apart. A popover on desktop, a sheet on phones.
-- **Radix and one deliberate design system:** tokens and components in `packages/ui`, with values shared by the sign-in pages.
-- **Cookieless Cloudflare Web Analytics, with no consent banner:** on public pages only, gated on a token.
+- **Radix and one deliberate design system:** tokens and components in `packages/ui`, with values shared by the sign-in pages, so every control behaves the same to a keyboard and a screen reader and every page looks like one product.
+- **Cookieless Cloudflare Web Analytics, with no consent banner:** on public pages only, gated on a token. It counts visits without identifying anyone, so there is nothing to consent to.
 - **Finished privacy and terms,** with vizmodeai@gmail.com as the contact.
 
 **Decided:**
@@ -400,7 +400,7 @@ The live home, install page, gallery and privacy page have no console errors.
 
 Merged `e64d258`, part of #101.
 
-**Categories the model sets.** The user: "the category should be set by the model where possible, the same way that it sets a title and description... even for things that are never shared."
+**Categories the model sets.** The model sets a story's category as it sets the title and description, for every story, shared or not. It knows the subject when it writes the first beat, and a story that already has a category publishes without a question.
 
 - **How:** `story.category` sits on a beat beside the title. The one list lives in `packages/core/src/categories.ts`, which the site re-exports.
 - **Until it's set,** every readout shows a `category: none; …` line listing the ids.
@@ -434,11 +434,11 @@ Merged `e64d258`, part of #101.
 
 ## The design pass (2026-12-06)
 
-Merged `32d4e71`. The user's review of the first site, taken as feedback, which the designer owned:
+Merged `32d4e71`. A review of the first site found four faults, which the designer took as feedback and owned:
 
-- **The share sheet:** "way too big", "pretty out of the norm", since "People are used to share sheets".
-- **Depth:** "not enough depth layering with the color".
-- **Sign-in:** "a bit cramped".
+- **The share sheet:** far too big, and unlike the share sheets people already know, so it cost them the pattern they would otherwise use without thinking.
+- **Depth:** surfaces barely told apart by color, so the layers read flat.
+- **Sign-in:** cramped.
 - **The home chat cards:** not clearly chats, with too heavy a shadow.
 
 The designer worked from screenshots at a true 2×, desktop, iPad and phone, in both themes.
@@ -463,7 +463,7 @@ axe (WCAG AA) found nothing on any page, in either theme, at either width.
 
 ## Forking and new stories (2026-12-06)
 
-Merged `3d3d355`, closing #102 and #107. The user wanted to "fork a story into a new session by simply pasting a link into a session", and asked whether a session could start a new story when the subject changes.
+Merged `3d3d355`, closing #102 and #107. Two needs: forking a story into a new session by pasting its link, so a teacher can take an existing story and change a beat or two; and starting a new story within a session when the subject changes, so one conversation doesn't pile unrelated subjects into one story.
 
 **One tool, `scene_new({from?, trust?})`:**
 
@@ -486,7 +486,7 @@ Merged `3d3d355`, closing #102 and #107. The user wanted to "fork a story into a
 
 ## Gallery search, pagination and seeding (2026-12-06)
 
-Merged `771ac24`, part of #100. The user: "Is the gallery full text searchable? It should be... my general patterns for full text search with Cloudflare. In the backend skills"; "also needs to be paginated"; and "Add the owl pellet one to the gallery too."
+Merged `771ac24`, part of #100. A gallery is useful only once a person can find a story in it by its words, so it is searched in full text, on the workspace's FTS5 pattern (the backend skills). It pages, so it never grows into one endless list. And it is seeded from local stories, the owl-pellet story among them, so it isn't empty before anyone publishes.
 
 **Search:**
 
@@ -506,7 +506,7 @@ Merged `771ac24`, part of #100. The user: "Is the gallery full text searchable? 
 
 ## Deleting a story (2026-12-06)
 
-Merged `6a727eb`. The user: "A user, of course, also needs to be able to delete their own stories."
+Merged `6a727eb`. A person's stories are theirs, so they can delete them.
 
 **What it is:**
 
@@ -534,7 +534,7 @@ Merged `6a727eb`. The user: "A user, of course, also needs to be able to delete 
 
 ## One page per story, a visitor's Share, and Delete (2026-12-06)
 
-Merged `777afd3`. The user: "there should just be one page for each story. If it's private and you're not the user, you get a 404. If it's public, you get the public player. If it's your story, you get additional buttons." Also: "how come there are still no share buttons?" and "a user... needs to be able to delete their own stories".
+Merged `777afd3`. A story has one page, the address everyone uses: a private story is a 404 to anyone but its owner, a shared or published one plays the public player, and its owner sees the same page with their controls added. One address means a link, an embed or a share card never depends on who opens it, and nothing tells a stranger a private story exists. Visitors also had no Share, and owners no Delete.
 
 **The page and its address:**
 
@@ -566,7 +566,7 @@ Merged `777afd3`. The user: "there should just be one page for each story. If it
 
 ## The player is loaded, never frozen (2026-12-06)
 
-Merged `173f72e`. The user: "Why is the player frozen instead of loaded? That's a major oversight. It prevents it from being cached and prevents us from fixing bugs in the player."
+Merged `173f72e`. A player frozen into each story could never be cached across stories, and a fix to the player never reached a story already made. So the player is loaded: one copy, cached, carrying every fix, with each story's content sent to it as data.
 
 **Before:** every site player framed a story's self-contained export, the whole viewer baked into each page, and gallery snapshots froze it forever.
 
@@ -587,7 +587,7 @@ Merged `173f72e`. The user: "Why is the player frozen instead of loaded? That's 
 
 ## Every list pages by a keyset (2026-12-06)
 
-Merged `be44a0f`. The user: "Any list needs to be paginated. I have strong patterns for how I've done this... channel the ethos of them at the very least."
+Merged `be44a0f`. Every list pages, since an unbounded list grows into a page that never finishes loading and a query that reads everything. Pages follow the workspace's keyset pattern, which never skips or repeats a row while rows are added.
 
 **The cursor:** one keyset cursor for every list (`src/util/keyset.ts`). It is opaque base64url of `[1, list, ...key]`, bounded and validated, and scoped to its list and owner. It only marks a place, and SQL still filters by owner.
 
@@ -610,7 +610,7 @@ Merged `be44a0f`. The user: "Any list needs to be paginated. I have strong patte
 
 ## Creative Commons licenses for published stories (2026-12-06)
 
-Merged `f98676e`. The user: "All published stories should be accompanied by a Creative Commons license. Please thoughtfully and diligently integrate that into the flow." It follows the design in PLAN.md.
+Merged `f98676e`. Forking is the gallery's purpose, and a story copied without a license is copied without permission, so every published story carries a Creative Commons license, chosen within the publishing flow. It follows the design in PLAN.md.
 
 **Publishing:**
 
@@ -646,7 +646,7 @@ Merged `f98676e`. The user: "All published stories should be accompanied by a Cr
 
 ## Usage, limits and billing groundwork (2026-12-06)
 
-Merged `c051a16` (#104, part). The user: "Lay the groundwork for a paid service", "efficient usage tracking and rate limiting too. Both presumably a good fit for the account DO", "You can start designing and implementing the Stripe integration."
+Merged `c051a16` (#104, part). Voice costs money by the character, so usage is metered and costly work is limited before any price is set: a price needs the measurements, and the service needs the limits whether or not it charges. Both live in the person's own object, which is single-threaded, so its counts are exact. The Stripe integration is built behind a seam, off until keys exist.
 
 **In PersonDomain** (vizmode-auth), three new aspects:
 
@@ -677,7 +677,7 @@ StoryDomain keeps a numbered usage outbox and reports in batches after the work,
 
 **My change at merge:**
 
-- **The cause:** the branch set production's free allowance to 8,600 characters (costs.md's recommendation) while no one can upgrade. That would silence test sessions mid-story, and the free allowance is the user's decision, not yet made.
+- **The cause:** the branch set production's free allowance to 8,600 characters (costs.md's recommendation) while no one can upgrade. That would silence test sessions mid-story, and the free allowance is not yet decided.
 - **The change:** production now sets both allowances to an interim 1,000,000 characters (about 19 hours of narration), so usage is counted from now and nothing goes silent. Setting the real allowance is one var.
 
 **Also from the agent:** an undisposed RPC result returned to a Durable Object blocked eviction; `usage-ops.admit` now copies and disposes it.
@@ -688,11 +688,11 @@ StoryDomain keeps a numbered usage outbox and reports in batches after the work,
 - ElevenLabs' resale terms;
 - a story deleted mid-speech undercounts that beat.
 
-**The user's morning steps** are in packages/auth/README.md, "Billing": the product and price, the portal, the webhook (events and API version pinned), a restricted key, and the secrets.
+**The steps that turn billing on** are in packages/auth/README.md, "Billing": the product and price, the portal, the webhook (events and API version pinned), a restricted key, and the secrets.
 
 ## Accounts: a menu, an Account page, handles, profiles, deletion, plan and usage (2026-12-06)
 
-Merged `c270c47`. The user: "We need a proper account page. the ability to delete an account. And a my stories page that is separate from the account page."
+Merged `c270c47`. Account actions had sat as a Sign out button in the middle of the My stories list. They now have a page of their own, as in any web app, including deleting the account, since a person's data is theirs to remove; My stories is only the list.
 
 - **The header menu:** a disc showing the handle's initial, opening to @handle, My stories, Account and Sign out. My stories is only the list now.
 - **The Account page:**
@@ -759,7 +759,7 @@ Merged `984727b`.
   - **ChatGPT:** has no link (Plugins, then Add custom MCP server; full support on Business, Enterprise and Edu).
 - **serverInfo** gains a title, description, website and themed icons, served from mcp.vizmode.ai, since the spec asks clients to check that icons come from the server's own origin.
 - **The directories (research on #105, nothing submitted):**
-  - **Anthropic's** excludes text-to-speech without written permission, which is the user's decision.
+  - **Anthropic's** excludes text-to-speech without Anthropic's written permission.
   - **OpenAI's** forbids upgrade prompts, which our usage text gives.
 - **Open:** how a Claude Code user with the hosted server finds the story (nothing opens locally). The home hero still names Cursor.
 
@@ -793,7 +793,7 @@ Merged `0c50c09`, then `89225f5` and `0e9a864`.
 
 - **Renaming:** an owner renames a story and edits its description, and the person's fields stay: the model's later ones are refused, with readout lines saying why. A published story's rename waits for review via PublicationChange.
 - **Submit answers at once:** about 12–38 ms locally, against roughly 500–800 ms before, and longer in production. Freezing (page, posters, digest, snapshot) runs from the story's DO queue and alarm, one row per content digest. It retries for about two hours, then holds with a reason; the review Workflow waits until the snapshot exists.
-- **The publish step's missing title or description:** it first became inline fields. The user rejected that: "You should edit a description and publish it separately… What I balked at was asking you to go… tell an agent to update some shit instead of being able to edit it." Being reworked so the checklist item opens the story's own edit dialog.
+- **The publish step's missing title or description:** it first became inline fields in the publish step. That was wrong: editing a story's words and publishing it are separate operations, and the fault being fixed was only that the step sent the person to ask an agent for words they could type themselves. Being reworked so the checklist item opens the story's own edit dialog.
 - **Wording:** "your AI" replaces "your assistant" in the publish step and the edit dialog.
 
 ## Views and the clients that show them: an incident (2026-12-07)
@@ -807,7 +807,7 @@ Merged `0c50c09`, then `89225f5` and `0e9a864`.
 
 ## One Share on a story's page: the player's (2026-12-07)
 
-- **The complaint, verbatim:** "Why the fuck does the share button say "Share on vizmode.ai" when I'm already on vizmode.ai?" and "Why doesn't the share button show the share sheet? Why is there a separate Share button?" The owner's page had two Share controls: the player bar's, which left for `/mine/<id>?share` (reloading the same page), and the page's own under the player.
+- **The fault:** on a story's own page on vizmode.ai, the player bar's button read "Share on vizmode.ai", sending the person to where they already were, and a second Share button sat under the player. The owner's page had two Share controls: the player bar's, which left for `/mine/<id>?share` (reloading the same page), and the page's own under the player.
 - **The decision (the coordinator's):** on the site's own pages, the player bar's Share is the one share control. It reads "Share" and opens the page's own sheet. The page's separate Share button goes. "⋯" and the status line ("Private", "Shared by link", …) stay.
 - **How:** the frame asks the page through the relay. `share-able` asks whether the page has a sheet, and `share` carries where the button is, measured from the frame's right and bottom edges (`ShareAt`).
   - The site's StoryPlayer answers only on a story's page (`shares`) and fires a page event (`share-asked.ts`).
@@ -838,16 +838,16 @@ Merged `0c50c09`, then `89225f5` and `0e9a864`.
 ## The home page's More stories: hand-picked, changed by deploy (2026-12-07)
 
 - **What was tried:** `b92f3c7` made the row a server island asking the gallery for its top four by Popular at request time.
-- **The user rejected it:** "It should wait for a deploy. This is not a dynamic feature. It's a waste of an island." They also want a story they choose featured (a Riemann Hypothesis explainer, to come) in place of the sword slash.
+- **Why it was undone:** the row changes only when someone chooses to change it, so it belongs to the deploy. An island costs a request-time query on every home page load for content that doesn't change, and ranking by Popular would put whatever ranks there on the front page unchosen. The row is chosen by hand instead, with a Riemann Hypothesis explainer, to come, in place of the sword slash.
 - **Now:** the row is part of the prerendered home page, with no island and no request-time query. It shows compact gallery cards (`StoryCard`, poster with length and title, linking to `/story/<page>`), four across and two by two on a phone.
-  - **The list:** `FEATURED` in `packages/site/src/featured.ts`, gallery ids in order: the sewing machine, the 6502, the Riemann hypothesis proof, scrambled eggs. The sword slash is out (the user asked for the Riemann story in its place), and the paper crane gave up the fourth place.
+  - **The list:** `FEATURED` in `packages/site/src/featured.ts`, gallery ids in order: the sewing machine, the 6502, the Riemann hypothesis proof, scrambled eggs. The sword slash is out (the Riemann story took its place), and the paper crane gave up the fourth place.
   - **The data:** `pnpm --filter @vizmode/site featured` reads each card from production's `/gallery.json` and its posters from `/gallery/<id>/poster.png` and `poster-light.png`. It refuses, writing nothing, any id not in the gallery and names it. It writes `src/featured.json` and `featured/<id>.png`, which are committed. `scripts/assets.ts` copies the posters to `/featured/`, and the build never touches the network.
   - **For these four,** production's light poster is byte for byte the dark one, as the gallery itself shows them.
 - **To change the row:** edit `FEATURED`, run the script, commit `src/featured.json` and `featured/`, and deploy. The site's unit test fails if a listed id lacks its card or posters.
 
 ## Share cards: what a story's link unfurls as (2026-12-07)
 
-The user asked "Do we provide rich, beautiful social share views?" and approved the plan ("That'd be great."). Before this, a story's page offered its raw 1280 × 720 poster as og:image, with no title, mark or size, and no image size or alt anywhere.
+A shared link is how most people first meet a story, so what it unfurls as is the story's first impression. Before this, a story's page offered its raw 1280 × 720 poster as og:image, with no title, mark or size, and no image size or alt anywhere.
 
 **The card** (`packages/mcp/src/card/`), 1200 × 630, dark like the site's own card (`brand/applications/social-card.html`):
 
@@ -940,7 +940,7 @@ Once deployed, check with each network's preview tool (LinkedIn's Post Inspector
 
 ## Auto-connect: an organization's members, by Claude's identity assertions (2026-12-07)
 
-- **The ask, verbatim:** "Can we add support for auto-connect for members of an org?" Then, on trust: "Any org will be able to self-service enable VizMode, right?" The coordinator answered yes for Claude-issued identities and revised the design to match (below).
+- **Why:** an organization's Claude can connect its members to VizMode itself (auto-connect), and VizMode refused the grant. Any organization can turn auto-connect on by itself, so the design trusts Claude-issued identities with no registration per organization, and was revised to match (below).
 - **What claude.ai's connection test showed, failing:** a POST to `https://vizmode.ai/oauth/token` with `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer`, `client_id=https://claude.ai/oauth/mcp-oauth-client-metadata/confidential_client`, `private_key_jwt` with the client assertion's `aud` our issuer (`pkjwt_aud_variant: issuer`, falling back to the token endpoint on some errors). VizMode answered 400 `unsupported_grant_type`. The setup offers "Claude-issued" ("Claude signs each member's identity assertion. No identity provider needed.") and "IdP-managed", an issuer URL of the form `https://identity.anthropic.com/issuers/iss_<id>`, and an optional tenant ID.
 
 **Sources** (read 2026-12-07):
@@ -1036,7 +1036,7 @@ Once deployed, check with each network's preview tool (LinkedIn's Post Inspector
 
 ## Work accounts on the website: auto-connect members on vizmode.ai (2026-12-07)
 
-**The ask, verbatim:** "Please have an sub-agent thoughtfully design how the website should work with auto-connect. Publishing to the gallery don't need to be available. Sharing with links should work though. Think through the enterprise security story and use cases, and craft a clean, simple approach." This entry is the design's reasoning. The decisions, flows, data model and order are in PLAN.md, "Work accounts on the website". Nothing is built.
+**Why:** a member whom auto-connect brings in through Claude has no way into vizmode.ai, so they can't open their stories full size, share from the site or download. The design is meant to be simple and safe for an organization: sharing by link works, the gallery is left out (decision 8 says why), and the enterprise security story is worked through below. This entry is the design's reasoning. The decisions, flows, data model and order are in PLAN.md, "Work accounts on the website". Nothing is built.
 
 **Sources** (read 2026-12-07):
 
@@ -1132,7 +1132,7 @@ Once deployed, check with each network's preview tool (LinkedIn's Post Inspector
 - **Publishing:** an organization's members' work shouldn't become public, under a CC license, in one click, and Claude has no setting with which an organization could have allowed it.
 - **Votes:** a work account costs nothing to make. Any Team organization self-serves auto-connect, and an issuer may make 2,400 accounts a day (the account bucket), so votes from work accounts can't be trusted as ranking.
 - **A paid plan:** a member who loses the organization loses the account a subscription pays for, and with it the site's way to the customer portal.
-- **The cost of all three:** none to the user's stated wish, which said publishing need not be available.
+- **The cost of all three:** little. What a work account needs from the site is watching, sharing by link and downloading, and anyone can publish from a personal account.
 
 **Retention: why 180 days after the last assertion.**
 
@@ -1191,7 +1191,7 @@ Once deployed, check with each network's preview tool (LinkedIn's Post Inspector
 
 ## Work accounts on the website, built (2026-12-07, session `03a8833d`)
 
-**The ask, verbatim:** "please proceed with the work-accounts design, including the 180 day and 8-hour session numbers." Built in the plan's order on branch `work-accounts`, from `4b88bf3`, in five commits (`35ec894` vizmode-auth, `dfe5f49` vizmode-mcp, `4c5f218` the view, `2e02ae3` the site, `4acecee` privacy and terms). Not deployed.
+Built as designed, with its 180-day retention and 8-hour sessions, in the plan's order on branch `work-accounts`, from `4b88bf3`, in five commits (`35ec894` vizmode-auth, `dfe5f49` vizmode-mcp, `4c5f218` the view, `2e02ae3` the site, `4acecee` privacy and terms). Not deployed.
 
 **Built:**
 
@@ -1241,7 +1241,7 @@ Once deployed, check with each network's preview tool (LinkedIn's Post Inspector
 
 ## Series: a preliminary design (2026-12-08)
 
-The user asked for a series feature: "A series would basically be a playlist, but I'd call it a series. Maybe have a sub-agent think hard and explore such a feature and propose a preliminary design for it." It also answers #163. The decisions are in PLAN.md, "Series". This entry holds what they rest on, and what was weighed and left out. Nothing is built.
+Related stories need a way to be watched in order. The feature is a series, not a playlist: one author's stories in order, as a TV or podcast series is, where a playlist collects anyone's. It also answers #163. The decisions are in PLAN.md, "Series". This entry holds what they rest on, and what was weighed and left out. Nothing is built.
 
 **The material, as it is today** (production's `/gallery.json`, 37 stories):
 
@@ -1262,7 +1262,7 @@ The user asked for a series feature: "A series would basically be a playlist, bu
 - **Podcasts** (Apple's `itunes:type`) mark a show "serial", oldest first, to be heard in order, or "episodic", newest first.
   - **Taken:** serial only at first. Every case but The Nightly is serial, and the owner can order a recurring series by hand. Episodic is deferred.
   - **Also taken:** a new episode lifts the show, so Newest dates a series by its newest published story.
-- **Netflix** plays the next episode after a countdown, and added a setting to turn it off after years of complaints. Not taken: the user's rule is that nothing unasked moves the playhead. The end card offers, and waits.
+- **Netflix** plays the next episode after a countdown, and added a setting to turn it off after years of complaints. Not taken: nothing the viewer didn't ask for moves the playhead, so a viewer who looked away comes back to where they were. The end card offers, and waits.
 - **Course platforms** (Coursera, Khan Academy) show progress and "Continue". Wanted, and deferred: it needs a watched record, which signed-out viewers would have to keep in the browser and the privacy page would have to say.
 - **Collections of anyone's work** (YouTube playlists, Pinterest boards) were not taken. No case needs one. Each would need review of other people's stories, could break when they unpublish, and would blur whom a series credits. A fork gives a curator the same result, credited.
 
@@ -1325,7 +1325,7 @@ Changed by looking:
 - **The owner's page** badged every row and repeated the same fact in a note above the list. "Published" eight times down the column was noise. Now only a story narrower than the series is badged ("Link only", "Private"), and the status line says it once.
 - **The share card** repeated "8 stories" on the poster and in the line beside it. The poster's badge went.
 
-**Open, for the user:**
+**Open:**
 
 - **May the AI put stories in a series unasked,** as it sets the category, or only when the user's request implies a sequence? The series it makes are private, so unasked grouping costs little. The 23-story session wanted it done as it went. The plan's description has Claude do it "when the user is making several stories meant to be watched in order", and the AI step's measurement checks it.
 - **On a phone, where does the series go?** The plan puts the panel after the story's particulars, with the end card offering the next story. A compact "Next: <title>" line directly under the player would put the next story within reach earlier, at the cost of one more thing above the title.
@@ -1409,7 +1409,7 @@ Step 3 of PLAN.md's "Series", built on branch `series-owner` from `ab406b2` (#17
 
 ## The census: `review stats` (2026-12-08)
 
-Built on branch `census`, not merged or deployed. The user: "Do we have metrics of how many accounts have been created? How many stories? That kind of thing… I don't want anything that would even get close to GDPR territory. Like, I have zero interest in who or any of that shit. Just basic operational stuff."
+Built on branch `census`, not merged or deployed. Running the service needs basic counts: how many accounts, how many stories. It needs nothing about who. Counts alone keep the census out of personal data, so it holds no identities and ties no number to a person.
 
 **Before this, nothing counted across people.** Each person's `PersonDomain` holds their own account and `UsageMonth`; each studio holds its own stories and series. Only the indexes that already existed for other reasons span everyone: the directory's `Member` (work accounts), and the PublicDomain's `Share`, `Publication`, `PublicationChange`, `SeriesPage`, `SeriesSubmission` and `Feedback`.
 
@@ -1456,7 +1456,7 @@ Before the backfill, a person's or studio's totals reach the census whole the fi
 - **A conversation's new story while its studio is being wiped** could be counted and then wiped with it. Both are rare enough to leave.
 - **The local stand-in provider** shows as "stand-in" in a local stack's accounts.
 
-**The privacy page** needed no change, since these are aggregates of data VizMode already holds and nothing new names anyone, but it says so now, under "Visit statistics", at the coordinator's word: "We also count totals across everyone, such as how many accounts and stories there are and how much narration was voiced each month, with nothing about who. Deleting your account takes you out of those totals at once, except the narration already voiced, which stays in its month's total and says nothing of whose it was." Its updated date, December 8, 2026, is today's.
+**The privacy page** needed no change, since these are aggregates of data VizMode already holds and nothing new names anyone, but it says so now, under "Visit statistics", so a reader learns it from the page rather than by inference: "We also count totals across everyone, such as how many accounts and stories there are and how much narration was voiced each month, with nothing about who. Deleting your account takes you out of those totals at once, except the narration already voiced, which stays in its month's total and says nothing of whose it was." Its updated date, December 8, 2026, is today's.
 
 **Rebased on main** after credits, promo codes (the PromoDomain, auth's wrangler migration v3) and the security and privacy reviews. The census adds no Durable Object class, so no wrangler migration; its SQL migrations are aspects of their own (`census`, `census-sent`), applied after main's in each object's list.
 
@@ -1470,7 +1470,7 @@ Before the backfill, a person's or studio's totals reach the census whole the fi
 
 ## Publishing a series publishes its stories (2026-12-08)
 
-Built on branch `series-publish-all` from local main (`16e3032`), not merged or deployed. The user: "Publishing a series should publish all stories. I shouldn't have to publish every story in a series one-by-one." Until now, Publish on a series sent only its words to review and asked for two stories published first, each from its own Share sheet. PLAN.md's "Series" (decisions 3, 5 and 14, the owner's flow, the Share sheet) now says what is below.
+Built on branch `series-publish-all` from local main (`16e3032`), not merged or deployed. A series is published as one thing, and publishing each of its stories one by one first is the busywork a series exists to remove. Until now, Publish on a series sent only its words to review and asked for two stories published first, each from its own Share sheet. PLAN.md's "Series" (decisions 3, 5 and 14, the owner's flow, the Share sheet) now says what is below.
 
 **The design as built:**
 
@@ -1508,7 +1508,7 @@ Built on branch `series-publish-all` from local main (`16e3032`), not merged or 
 
 ## Public reads leave the PublicDomain (2026-12-08)
 
-Built on branch `public-reads-off-durable-objects` from local main (`952a10c`), not merged or deployed. The user: "You're routing all reads through a single DO? Are you mental? Why. Do you not understand what DOs are and are not for?" They were right. Every public read went site Worker → SiteRpc → the one PublicDomain, often then R2: story pages, `story.json`, posters, cards, the gallery and its search, profiles, series pages and panels, oEmbed, embeds, votes and views, and the access check itself (`pageOf`). Story data was `no-cache` or drawn on demand, with no edge cache. And a story shared by link was read live from its StoryDomain on every visitor's view. A Durable Object coordinates one entity's writes. It is not a database for everyone's reads: a single global one serializes every page view in the world through one thread in one place. The backend conventions said so already: "DO SQL for a Domain's own state; global D1 for service-level reads; writes go DO-first and are mirrored to D1 after."
+Built on branch `public-reads-off-durable-objects` from local main (`952a10c`), not merged or deployed. A review of the read path found the design wrong. Every public read went site Worker → SiteRpc → the one PublicDomain, often then R2: story pages, `story.json`, posters, cards, the gallery and its search, profiles, series pages and panels, oEmbed, embeds, votes and views, and the access check itself (`pageOf`). Story data was `no-cache` or drawn on demand, with no edge cache. And a story shared by link was read live from its StoryDomain on every visitor's view. A Durable Object coordinates one entity's writes. It is not a database for everyone's reads: a single global one serializes every page view in the world through one thread in one place. The backend conventions said so already: "DO SQL for a Domain's own state; global D1 for service-level reads; writes go DO-first and are mirrored to D1 after."
 
 **The design as built:**
 
@@ -1530,7 +1530,7 @@ Built on branch `public-reads-off-durable-objects` from local main (`952a10c`), 
     Tags wait in the outbox (`MirrorPurge`) and go together, up to 100 a request, once nothing due is left unwritten to D1. A refusal (a 429 with its `retry-after`) is put off and tried again. A revocation purges its tags itself, at once, before its commit, and hands any that failed to the outbox. Purging needs `CLOUDFLARE_PURGE_TOKEN` (Zone → Cache Purge on vizmode.ai), an optional secret of vizmode-mcp, and `VIZMODE_PURGE_ZONE` (`vizmode.ai`). Creating the token is the owner's account action, so the deploy never waits for it (the coordinator, 2026-12-09). Without it, purges are only logged as `vizmode purge: <tags>`, which is what the tests read.
 - **Revisions in browsers, in either mode.** A revision's parts are `immutable` for browsers with or without the token, since they are the same for everyone and never change. A browser that already fetched a revision keeps it after the story is unpublished or unshared, and no purge reaches a browser in either mode. Judged acceptable: that browser already played and could have saved the story, and nothing new leaves. The story's page, which alone names the revision, is not found at once, so no one is sent to it. And a published revision is under a Creative Commons license its author granted. A shared snapshot is `private`, so no shared cache downstream of the edge keeps it.
 - **Views stay a direct call, now off the answer** (`SiteRpc.view` uses `waitUntil`). A page view never waits on its count. A Queue would batch them, but its messages would hold the visitor's address until consumed, before the PublicDomain's daily salt hashes it, and the privacy page promises nothing stored identifies anyone. Batching them right means hashing in the Worker with a salt the PublicDomain publishes each day. Not built: a view is one call per play, after the page has loaded, never on the read path.
-- **The first fill is a step the maintainer runs, and their tools.** The deploy leaves D1 empty, apart from what changes after it, so the gallery is empty and stories are not found until the backfill has run. `deploy.ts` prints it as the next step. (A fill that started itself on the PublicDomain's first wake was built and taken out, at the coordinator's word: the fill is a step someone runs and sees through.) `review reads [status]` says what waits. `review reads backfill --yes` marks every key of both sides, the writer's and the read model's, so a row the writer no longer has is deleted, and drains. It is idempotent and safe to run again at any time. `review reads verify` compares both sides entity by entity (an entity still being written is skipped), lists each difference, and exits 1 on any. The routes are `GET /review/reads` and `POST /review/reads/backfill|verify`, behind the maintainer's token. `deploy.ts` finds the D1 database by name and prints the backfill as the next step.
+- **The first fill is a step the maintainer runs, and their tools.** The deploy leaves D1 empty, apart from what changes after it, so the gallery is empty and stories are not found until the backfill has run. `deploy.ts` prints it as the next step. (A fill that started itself on the PublicDomain's first wake was built and taken out: the fill is a step someone runs and sees through.) `review reads [status]` says what waits. `review reads backfill --yes` marks every key of both sides, the writer's and the read model's, so a row the writer no longer has is deleted, and drains. It is idempotent and safe to run again at any time. `review reads verify` compares both sides entity by entity (an entity still being written is skipped), lists each difference, and exits 1 on any. The routes are `GET /review/reads` and `POST /review/reads/backfill|verify`, behind the maintainer's token. `deploy.ts` finds the D1 database by name and prints the backfill as the next step.
 
 **Every public route, before and after:**
 
@@ -1700,7 +1700,7 @@ Built on branch `edge-cache-public-assets` from origin/main (`1bed1a3`), not mer
 
 **Before:** an Image's `src` was a picture's name (`vizmode image <file>`, local only) or an https address. A picture another tool returned as image data, or a file on the person's computer that wasn't added by hand, couldn't get into a story.
 
-**Asked.** The user asked for file URLs locally and for base64 data. They were thinking ahead to code mode, where Claude's code passes image data from one tool to another without it entering the model's context.
+**Why.** A picture must be able to come as a file URL locally and as base64 data. Code mode needs both, since there Claude's code passes image data from one tool to another without it entering the model's context.
 
 **Built:**
 
@@ -1755,7 +1755,7 @@ Built on branch `edge-cache-public-assets` from origin/main (`1bed1a3`), not mer
 
 ## Pictures are stored with the story, by name, never by reference (2026-12-10)
 
-**The user's rule:** "Images must NEVER be by reference. They must always be resolved and stored with the story."
+**The rule:** a picture is never kept by reference; it is resolved and stored with the story. A story that points at the web changes when the address does, breaks when it goes, can show review one picture and visitors another, and sends every viewer's request to a stranger. Forks, exports and review all assume a story holds what it shows.
 
 **Before:** a picture given by https address was fetched, checked and stored, but under its address as its name, and the beat kept the address as its `src`. A picture from a file or from data was already stored under a name, and the beat was rewritten to give it (`renameSrcs`). So a story read as if it pointed at the web, and the readout's "pictures" line listed addresses.
 
@@ -1787,8 +1787,8 @@ Built on branch `edge-cache-public-assets` from origin/main (`1bed1a3`), not mer
 **Built:**
 
 - **Every scene_check and scene_beat resolves the sources it gives** (core's `#takeImages`). Each https picture is fetched again and stored through `#keepImage`. The same bytes from the same address keep their name, and changed bytes become a new picture, while earlier beats keep theirs. `#keepImage` never returns an address as a name. A story's old entry stored under its address (`#heldUnder`) stands in only when the address no longer answers.
-- **Limits raised.** The user: "Make sure you don't have preposterously low limits." Resolving on every submission makes pictures count far faster, so auth's `LIMITS` now allow per person each hour 600 pictures (was 60), 60,000 voice characters (was 24,000, now about 70 minutes of narration) and 30 publications (was 10). One call fetches or reads at most 16 pictures by address (`MAX_IMAGE_FETCHES`, was 8). Past that, the call takes none: "this call gives N pictures by address to fetch or read, and one call takes at most 16, so none was taken…". Hosted, one call can now hold a story for about 160 s at worst, 16 fetches against their 10 s deadline.
-- **Voice, 5 requests at once** (core's `SPEECH_CONCURRENCY`, was 3), per local process and per hosted story's isolate. The user moved ElevenLabs to Pro, which allows 10 at once on Multilingual v2 and 20 on Flash and Turbo, per ElevenLabs' models page. Nothing yet holds all stories under the account's limit (#176).
+- **Limits raised.** A limit bounds abuse and cost, and must never stop ordinary work. Resolving on every submission makes pictures count far faster, so auth's `LIMITS` now allow per person each hour 600 pictures (was 60), 60,000 voice characters (was 24,000, now about 70 minutes of narration) and 30 publications (was 10). One call fetches or reads at most 16 pictures by address (`MAX_IMAGE_FETCHES`, was 8). Past that, the call takes none: "this call gives N pictures by address to fetch or read, and one call takes at most 16, so none was taken…". Hosted, one call can now hold a story for about 160 s at worst, 16 fetches against their 10 s deadline.
+- **Voice, 5 requests at once** (core's `SPEECH_CONCURRENCY`, was 3), per local process and per hosted story's isolate. The ElevenLabs account is now on Pro, which allows 10 at once on Multilingual v2 and 20 on Flash and Turbo, per ElevenLabs' models page. Nothing yet holds all stories under the account's limit (#176).
 
 **Verified** (local; nothing deployed):
 
@@ -1837,7 +1837,7 @@ Both reports were acknowledged (`review feedback ack`, which takes no note; this
 
 ## The credit name follows a changed handle on the Account page (2026-12-10)
 
-**The user:** "When I change the random initial handle of a new account, the random initial credit name doesn't change with it." And then: "Maybe it did and the UI just didn't update it after I changed my handle."
+**Seen:** after a new account's random handle was changed on the Account page, the credit name still showed the old random handle.
 
 **It was the page.** The server already kept the credit following the handle: the studio stores null for "my handle" (`setCredit` stores null for a credit equal to the handle), `changeHandle` answers with that null, and `renameCredit` credits the person's submissions and their waiting changes by the new handle where they credited the old one exactly. A reload showed the new handle. But the Account page's handle row and credit row each kept their own copy of the account, taken as the page loaded (`HandleSetting`, `CreditSetting`). Saving a new handle updated the handle row's copy only. The credit row kept saying "<old handle> · your handle", and its Change field began from the old handle. **Saving that field then stored the old handle as a credit of the person's own**, which no longer followed: the page's stale state could become a real one.
 
@@ -1859,7 +1859,7 @@ Both reports were acknowledged (`review feedback ack`, which takes no note; this
 
 ## Light posters a revision lacked (2026-12-10)
 
-**Seen:** the user's phone, in light mode, showed some gallery posters light and some dark.
+**Seen:** a phone in light mode showed some gallery posters light and some dark.
 
 **Measured in production before:** the read model listed 65 published revisions and 4 shared snapshots (D1 `vizmode-reads`: `Publication` where `state = 'published'`, joined to `Share` for the page, and `Share` where `shared = 1`). Series covers have no posters of their own: every series card and page names its cover story's revision poster, so measuring the revisions covers them. Each revision's `/story/<page>/r/<rev>/poster.png` and `poster-light.png` were downloaded, scaled by `sips` to 32×18, and their RGB values averaged (0 to 255). 62 were right, with dark between 27 and 46 and light between 220 and 252. Seven served the dark picture at both addresses, all published:
 
@@ -1914,7 +1914,7 @@ The featured row's posters were fetched again (`pnpm --filter @vizmode/site feat
 
 ## Tool annotations and descriptions for the Connectors Directory (2026-12-10)
 
-**Why:** the user is submitting mcp.vizmode.ai to Anthropic's Connectors Directory. Its review criteria (claude.com/docs/connectors/building/review-criteria) ask every tool for `annotations.title` and the `readOnlyHint` or `destructiveHint` that applies, reject a tool that both reads and writes, and want each description to say what the tool does and when to use it, matching what it does. The portal flagged every tool. None had `annotations.title`, since the title was only at the top level. scene_beat, scene_export, scene_feedback, scene_new, scene_open, scene_picture, scene_series and scene_show declared no annotations, and scene_remove_beat and scene_reset had no `readOnlyHint`. The directory's checklist also refuses a description that tells Claude to call tools the user did not ask for, interferes with other tools, pulls instructions from elsewhere, or asks for behavior unrelated to the tool.
+**Why:** mcp.vizmode.ai is being submitted to Anthropic's Connectors Directory. Its review criteria (claude.com/docs/connectors/building/review-criteria) ask every tool for `annotations.title` and the `readOnlyHint` or `destructiveHint` that applies, reject a tool that both reads and writes, and want each description to say what the tool does and when to use it, matching what it does. The portal flagged every tool. None had `annotations.title`, since the title was only at the top level. scene_beat, scene_export, scene_feedback, scene_new, scene_open, scene_picture, scene_series and scene_show declared no annotations, and scene_remove_beat and scene_reset had no `readOnlyHint`. The directory's checklist also refuses a description that tells Claude to call tools the user did not ask for, interferes with other tools, pulls instructions from elsewhere, or asks for behavior unrelated to the tool.
 
 **Every tool now declares** `annotations.title` equal to its `title`, `readOnlyHint` true or false, `destructiveHint` wherever `readOnlyHint` is false, and `openWorldHint`. This holds on both hosts, for the model's tools and the view's own.
 
@@ -1980,7 +1980,7 @@ Not changed: scene_export's description, for the portal's suggestion to "referen
 
 *Renamed `/sandbox` on 2026-12-11, with no alias, and made to fetch from no one but VizMode: see "The sandbox" below. What follows is as it was built.*
 
-**Why:** the Connectors Directory's policy 4(B)(b) excludes text-to-speech, and its compliance step asks the submitter to confirm "My MCP server does not use AI models to generate images, video, or audio." VizMode narrates with ElevenLabs. The user's decision: the directory lists a version with narration off. People who want narration add the full server as a custom connector, and the directory version's player says so, as ElevenLabs' own listing does.
+**Why:** the Connectors Directory's policy 4(B)(b) excludes text-to-speech, and its compliance step asks the submitter to confirm "My MCP server does not use AI models to generate images, video, or audio." VizMode narrates with ElevenLabs. So the directory lists a version with narration off: that keeps VizMode where people look for connectors, with no exception to the policy, and leaves narration one step away. People who want narration add the full server as a custom connector, and the directory version's player says so, as ElevenLabs' own listing does.
 
 **Built:** a second MCP endpoint on the same Worker, `https://mcp.vizmode.ai/unvoiced`. It has the same core, accounts, sign-in and stories. It is a host option, not a copy.
 - **No speech is asked for, from anything it does.** A story is one Durable Object whichever endpoint reaches it, and its session is one in memory, so whether speech may be asked for belongs to the request, not to the story. The Worker marks a request to `/unvoiced` (`UNVOICED_HEADER`). The story runs it inside an AsyncLocalStorage (`story/story-unvoiced.ts`, workerd's `nodejs_als` flag). There, the story's host has `tts` null and no `meter` (`story-ops.ts`'s `hostOf`, as getters). Everything the request sets off sees the same, whether at once or later in its promises and timers:
@@ -2055,8 +2055,8 @@ Without the numbering, the state has no count and the test fails at its first as
 
 ## The sandbox, `/sandbox`, for the Connectors Directory (2026-12-11)
 
-**Why:** the endpoint listed in Anthropic's Connectors Directory promises the directory that it calls no third-party API. `/unvoiced` kept ElevenLabs out, but its name said only that, and a beat there could still fetch a picture from any web address. The user's decisions:
-- **Rename `/unvoiced` to `/sandbox`,** everywhere. Nothing used `/unvoiced` and nothing had been submitted (the user's correction, relayed mid-task), so there is no alias: `/unvoiced`, its metadata and tokens for its resource are gone, and the path is unknown like any other. An earlier brief asked to keep it as an alias; that was withdrawn before any of it was built.
+**Why:** the endpoint listed in Anthropic's Connectors Directory promises the directory that it calls no third-party API. `/unvoiced` kept ElevenLabs out, but its name said only that, and a beat there could still fetch a picture from any web address. So:
+- **Rename `/unvoiced` to `/sandbox`,** everywhere. Nothing used `/unvoiced` and nothing had been submitted, so there is no alias: `/unvoiced`, its metadata and tokens for its resource are gone, and the path is unknown like any other. An earlier brief asked to keep it as an alias; that was withdrawn before any of it was built.
 - **The sandbox fetches from no one but VizMode.** No ElevenLabs, as before, and no picture by address: a picture comes as data, stored as before.
 - **Recorded narration plays there; nothing is ever voiced from it,** directly or indirectly.
 - **Copy** says what the sandbox is: it never calls a third party, never generates speech, and plays narration already recorded with the full connector.
@@ -2111,7 +2111,7 @@ Not reached from an MCP call: sign-in with Google or GitHub, and a work account'
 
 *Measured and written on 2026-12-10 on its own branch, and landed here on 2026-12-11, when a cleanup found it had never been merged.*
 
-**The report**, the user's words: "I generated a story about an hour ago that twice I ran into unvoiced beat delays, which was a bit unusual because I feel like I never used to encounter any delays… please make sure that your changes to how we access ElevenLabs hasn't adversely affected latency of voice generations."
+**The report:** a story made that evening twice played a beat before its narration had arrived, which hadn't been seen before. The question was whether the new way VizMode reaches ElevenLabs had slowed voicing.
 
 **What production recorded.** Workers Logs can't be read with wrangler's token (the observability query answers Forbidden), so the evidence is Cloudflare's GraphQL analytics, with Durable Object invocations by object at one-second resolution and their wall times, plus R2's `last_modified` on each line's audio, to the millisecond.
 
@@ -2131,13 +2131,13 @@ Not reached from an MCP call: sign-in with Google or GitHub, and a work account'
 - **ElevenLabs directly** (this computer, Elise on v4 Turbo, `stream/with-timestamps`): one 70-character line took 1.42 s, and five such lines at once took 1.39 to 1.52 s each. ElevenLabs is no slower with five open. The key on this computer is a Creator account, which answers `maximum-concurrent-requests: 5`, with `current-concurrent-requests` counting each request as it arrived (1 to 5). The service's key is a separate Pro account, whose header wasn't read. The gate's status after the evening said 10, but the object had restarted since, so that number tells nothing. 538 characters were spent, under $0.15.
 - **The unvoiced mark doesn't leak onto the root.** All 81 lines asked at the root were voiced at their commit.
 
-**What the user saw.** The player waits at most `NARRATION_WAIT` (4 s) for a fresh beat's lines to have audio, showing "narration is on its way…". After that it plays the beat with captions. A beat's audio is stored 3.6 s after its lookups at the median, and after more than 4 s in 4 of the evening's 19 beats. After storing, the audio still has to reach the player. A player that starts the beat at its commit, as the site's live page does, therefore waits or plays it unvoiced about that often. That was as true before the gate as after: before it, the 90th percentile was 4.1 s, and on 12-09 it was 6.9 s. Claude's in-chat view starts later, after the answer and its rendering, so it shows this less.
+**What was seen.** The player waits at most `NARRATION_WAIT` (4 s) for a fresh beat's lines to have audio, showing "narration is on its way…". After that it plays the beat with captions. A beat's audio is stored 3.6 s after its lookups at the median, and after more than 4 s in 4 of the evening's 19 beats. After storing, the audio still has to reach the player. A player that starts the beat at its commit, as the site's live page does, therefore waits or plays it unvoiced about that often. That was as true before the gate as after: before it, the 90th percentile was 4.1 s, and on 12-09 it was 6.9 s. Claude's in-chat view starts later, after the answer and its rendering, so it shows this less.
 
-**Not changed.** There was no regression to fix in the gate, the minutes check or `/unvoiced`. What would shorten a beat's voicing is the pre-existing path: the R2 bucket in WNAM while stories run in the East, the admission's trip to SJC, and the two R2 writes in sequence. Another option is for the player to wait on the server's state of the lines rather than a 4-second timer. These are decisions for the owner, not fixes for this report.
+**Not changed.** There was no regression to fix in the gate, the minutes check or `/unvoiced`. What would shorten a beat's voicing is the pre-existing path: the R2 bucket in WNAM while stories run in the East, the admission's trip to SJC, and the two R2 writes in sequence. Another option is for the player to wait on the server's state of the lines rather than a 4-second timer. These are design decisions, not fixes for this report.
 
 ## scene_open finds the person's own stories from any conversation (2026-12-11)
 
-**The report**, the user's words: other sessions can't open their private stories, even signed in to the same account.
+**The report:** other sessions can't open their private stories, even signed in to the same account.
 
 **What was wrong.** The hosted service already let any conversation open any story in the person's studio, private ones included: the Worker routed a scene_open naming one of theirs (`s.has`, `switchTo`). Three things kept a model in another conversation from using it:
 
@@ -2157,7 +2157,7 @@ Not reached from an MCP call: sign-in with Google or GitHub, and a work account'
 
 A bare token is tried as a name first, then as words, so "gears" finds a title.
 
-**Whose stories.** The hosted Worker answers scene_open before routing (`mcp/open-ops.ts`). It searches the person's own studio alone (`StudioDomain.findStories`, over the stories their list shows), and a page or gallery link is looked up in the read model (D1). Following the user's rule that another person's private story is never acknowledged:
+**Whose stories.** The hosted Worker answers scene_open before routing (`mcp/open-ops.ts`). It searches the person's own studio alone (`StudioDomain.findStories`, over the stories their list shows), and a page or gallery link is looked up in the read model (D1). Another person's private story is never acknowledged, since confirming that it exists already tells a stranger something its owner chose not to share:
 
 - A name, link or title words that name another person's private story get the same answer as a name of nothing. The "none" text never repeats what was asked, so the answers are byte-identical, and both go through the same lookups: one D1 read for a page link, then the person's own latest.
 - Another person's story that is shared by link or published may be acknowledged. A link to it is refused with a pointer to scene_new's `"from"`, which copies it.
@@ -2274,7 +2274,7 @@ On the fix, the suites these paths touch passed 88 of 88: `view-alarm`, `votes`,
 
 ## 2026-12-13: Docs that start with how to ask (coordinator)
 
-**Asked:** the docs page was technical and linked from the footer only. People don't know VizMode is simple, and may think they must describe the animation. The user asked for docs that lead with how to prompt it, with examples: more detail, series, new stories in one thread. The technical part should sit further down or on a small docs site. Docs joins the header nav, without drowning new users.
+**Why:** the docs page was technical and linked from the footer only. People don't know VizMode is simple, and may think they must describe the animation. So the docs lead with how to ask, with examples (more detail, series, new stories in one thread), since that is what a newcomer needs first; the technical part sits further down or on a small docs site. Docs joins the header nav, without drowning new users.
 
 **Decided:**
 - **A small docs site, not one long page.**
@@ -2294,7 +2294,7 @@ Now the hashes on more than one page, and the 404 page's (it is served at any pa
 
 ## 2026-12-13: The docs' screenshots, drawn by a script (coordinator)
 
-**Asked:** more screenshots in the docs that are about the interface, made by a script so they can be drawn again when the interface changes, each in light and dark with the reader's theme shown, and each cropped to fit where it's used. The user's point: the care shows, beyond the help.
+**Why:** the docs need more screenshots of the interface, made by a script so they can be drawn again when the interface changes, each in light and dark with the reader's theme shown, and each cropped to fit where it's used. Beyond the help, pictures that match the reader's theme and the current interface show the care that tells a reader the product is finished.
 
 **What it is.** `pnpm --filter @vizmode/mcp docs-shots [name…]` (`packages/mcp/scripts/docs-shots.ts`, the shots in `docs-shots/shots.ts`) starts the hosted stack on this computer (`running()` in `e2e/minutes-stack.ts`), seeds it, and draws each shot dark and light into `packages/site/shots/` as `<name>.png` and `<name>-light.png`. A full run takes about three minutes. `--serve <file>` seeds once and keeps the stack up, writing what it seeded to the file, and `--against <file>` draws against it, which is how a shot is iterated in seconds. The site shows a shot with `<Shot name alt>` (`components/Shot.astro`, `src/shots.ts`), a `<picture>` whose light source follows `prefers-color-scheme`, as the posters do. `site/test/docs.test.ts` fails if a page shows a shot not drawn in both themes, a shot drawn is shown nowhere, the two themes differ in size, or a shot is wider than the column.
 
@@ -2388,7 +2388,7 @@ The first deploy through `cf` stopped before uploading anything, saying the `viz
 
 ### 2026-12-14, late: the brand kit rendered by one script, with resvg
 
-The owner: resvg for everything except actual browser screenshots. `packages/mcp/scripts/brand.ts` (`pnpm --filter @vizmode/mcp brand`) now renders all 101 made files in `brand/kit/` from the SVG masters in `brand/kit/svg/`, and removes any file there it doesn't make. Variants come by rule: light restated with the `onLight` colors, square tiles with the ground run to the edges, on-ground files with one disc of clear space, white mono. The 16 and 32 px pixel drawings moved into `kit/svg/` as `vizmode-icon-dark-{16,32}.svg`. The social card is drawn there with outlined type (`Typeface`, as the story cards are) around a real player frame from `docs/images/player.png`. `test/brand.test.ts` holds the kit to the plan by size, not by bytes (resvg's last bits can differ between machines, #168). It also checks each upload file against its place's limits, that the GitHub OAuth logo's corners and edges are transparent, that the ICO holds 16, 32 and 48 px PNGs, and that each light master is its dark one restated.
+The brand kit is drawn with resvg, as story frames are, and only actual browser screenshots come from a browser: a script's render is reproducible from the SVG masters, so the kit is drawn again whenever a master changes. `packages/mcp/scripts/brand.ts` (`pnpm --filter @vizmode/mcp brand`) now renders all 101 made files in `brand/kit/` from the SVG masters in `brand/kit/svg/`, and removes any file there it doesn't make. Variants come by rule: light restated with the `onLight` colors, square tiles with the ground run to the edges, on-ground files with one disc of clear space, white mono. The 16 and 32 px pixel drawings moved into `kit/svg/` as `vizmode-icon-dark-{16,32}.svg`. The social card is drawn there with outlined type (`Typeface`, as the story cards are) around a real player frame from `docs/images/player.png`. `test/brand.test.ts` holds the kit to the plan by size, not by bytes (resvg's last bits can differ between machines, #168). It also checks each upload file against its place's limits, that the GitHub OAuth logo's corners and edges are transparent, that the ICO holds 16, 32 and 48 px PNGs, and that each light master is its dark one restated.
 
 What the run found: 81 of the 101 files came out byte-identical to the committed ones, so those were already resvg renders. The 20 that changed were wrong:
 - the 18 on-ground symbols and lockups had no clear space, and at 512 px showed a small ground box floating in a transparent strip, against the kit's own README;

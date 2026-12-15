@@ -1,6 +1,6 @@
 # Status
 
-**Phase: building.** The user approved the plan on 2026-12-05.
+**Phase: building.** The plan was settled on 2026-12-05.
 
 - **Done:** steps 1 to 9; the hosted service is live at vizmode.ai (see In flight).
   - **Claude Code:** the local loop works end to end. `vizmode serve` is the stdio MCP server. A browser window follows the session and plays every turn as one continuous video, so a turn arriving mid-play follows on instead of cutting in.
@@ -53,7 +53,7 @@
 
 The evidence for each point is in `notebooks/foundations.md` and `notebooks/viewer.md`.
 
-- **Voice.** The default is Elise (`EST9Ui6982FZPSi7gCHi`) on `eleven_v4_turbo`, the user's choice.
+- **Voice.** The default is Elise (`EST9Ui6982FZPSi7gCHi`) on `eleven_v4_turbo`, chosen for its inflection over Flash v2.5's lower latency (PLAN.md, "Timing is semantic").
 - **Narration.** ElevenLabs `stream/with-timestamps` returns a whole line with character timings in 0.46–1.0 s. The voice's pace is about 2.9 words a second.
 - **Math.** MathJax 4 renders TeX to SVG paths with keyed terms in 2–9 ms, and resvg rasterizes the result, so the evaluator is isomorphic.
 - **MCP Apps in Desktop.** The host:

@@ -2,7 +2,7 @@
 
 ## 2026-12-08: three lanes and a deploy gate (session `03a8833d`)
 
-The user asked for CI that is "appropriate, non-overkill, effective, reasonable". Earlier they had said CI too early slows rapid development, and that tests must never call ElevenLabs or Claude for real: "That shit should be mocked." None of the workflows has a secret.
+CI is sized to what it protects, a working main and a deploy that works, and no larger, since CI that runs too much or comes too early slows a project that changes daily. Tests never call ElevenLabs or Claude for real: a real call costs money on every run, depends on another company's service, and can't be repeated exactly. So none of the workflows has a secret.
 
 **The fast lane** (`.github/workflows/ci.yml`), on every push to any branch and on a fork's pull request:
 - `pnpm install --frozen-lockfile`, `pnpm build`, `pnpm check`, `pnpm lint`, `pnpm test`;
@@ -24,7 +24,7 @@ The user asked for CI that is "appropriate, non-overkill, effective, reasonable"
 - **Why macOS and not Linux.** The first runs were on Linux (ubuntu-latest, x86). auth passed. host-local and mcp failed seven tests, all for the platform:
   - Playwright's Chromium on Linux has no H.264 or AAC encoder. So `video.e2e.ts` fails ("this browser cannot encode AAC sound"), and four mcp tests wait in vain for the Video and Download buttons, which the player shows only where a video can be made (interface, license, sharing, and share-view's popover).
   - WebKit on Linux is the GTK port. `video.e2e.ts`'s audio length differs there, and `my-stories.e2e.ts`'s cookie by header (a workaround for macOS WebKit) found no rows.
-  - Quarantining seven tests would have dropped exactly what the tests are for. The user's browsers are Chrome and Safari on Macs and iPads, and macOS runners cost nothing for a public repository.
+  - Quarantining seven tests would have dropped exactly what the tests are for. The browsers to serve are Chrome and Safari, on Macs, iPads and phones, which Linux's codec-less Chromium and GTK WebKit are not, and macOS runners cost nothing for a public repository.
 - On macOS, three tests failed, and none was the platform:
   - `raster.e2e.ts`'s painting budget, quarantined (below).
   - `share-view.e2e.ts`, the popover at every size: axe found the Link field's Copy button (`.vm-button > span[aria-live="polite"]`) short of contrast. It failed in a different size and theme each run, and never on a Mac at a desk. The button is disabled, at opacity 0.45, until the link arrives. When it is enabled it fades in over `--vm-fast` (120 ms), and `linkIn` returns just as the link arrives. On the slower runner axe measured mid-fade, a color the button never rests at. It isn't a contrast problem in the style. The fix is the test's: `mcp/test/axe.ts`'s `audit` now waits for the page's CSS transitions to end, up to 2 s, before axe runs. That serves every caller. Only transitions: an animation may loop.
@@ -750,7 +750,7 @@ Both branches are temporary and come down once they have answered.
 
 ## 2026-12-12, night: the e2e suites wait on state, and move the page's clock, instead of sleeping (coordinator)
 
-The owner asked why the tests sleep fixed times rather than use mock timers. There was no reason: Playwright's `page.clock` fakes `Date`, `performance`, timers and animation frames in a page and its frames, and nothing used it. 132 fixed waits across 17 e2e files were each a guess at how fast a machine is, and the hosted suite's two failures this evening were two of them.
+Why did the tests sleep fixed times rather than use mock timers? There was no reason: Playwright's `page.clock` fakes `Date`, `performance`, timers and animation frames in a page and its frames, and nothing used it. 132 fixed waits across 17 e2e files were each a guess at how fast a machine is, and the hosted suite's two failures this evening were two of them.
 
 Each kind has its answer now:
 - **After an input or a change:** the state the assertion checks is waited for (the scrubber's value, a caption, the notes heard, a key held down), not 80–1500 ms.

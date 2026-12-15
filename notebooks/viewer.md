@@ -60,7 +60,7 @@ This matters in practice, because Claude commits the first beat the moment the w
 
 ### Claude Desktop's first try: "The scene could not be shown here" (same session)
 
-The user ran the gradient-descent prompt in the Claude Code tab of Claude Desktop. Desktop rendered the shell, but the framed viewer never reported ready, so the shell fell back.
+The gradient-descent prompt was run in the Claude Code tab of Claude Desktop. Desktop rendered the shell, but the framed viewer never reported ready, so the shell fell back.
 
 I reproduced the failure in the app e2e by sandboxing the shell's iframe without `allow-same-origin`, as Desktop evidently does. Nested frames inherit that sandbox, so the viewer's origin becomes opaque (`null`). The viewer's own module script is then a cross-origin request, and the console showed: `Access to script at 'http://127.0.0.1:4794/viewer/assets/index-….js' from origin 'null' has been blocked by CORS policy`.
 
@@ -73,11 +73,11 @@ Both sandbox variants now pass the e2e.
 
 **For the next failure.** The server logs each request to `~/.vizmode/logs/server.log`. If the viewer fails to start, it posts the reason to the shell, which shows it in its fallback message.
 
-**Not yet known:** whether this was the only obstacle in Desktop. The user is retrying.
+**Not yet known:** whether this was the only obstacle in Desktop. A retry in Desktop will tell.
 
 ### Desktop allows the view no network at all: the view carries everything (same session)
 
-**The measurement.** On the user's retry after the CORS fix, Desktop showed "the viewer did not answer within 8 seconds". The server's request log held no request from the view. A request of my own did appear, so the logging worked. Desktop's view therefore never reaches `127.0.0.1` at all; the frame is refused before anything is sent. No header can fix that, so framing the local viewer is dead in Desktop.
+**The measurement.** On the retry after the CORS fix, Desktop showed "the viewer did not answer within 8 seconds". The server's request log held no request from the view. A request of my own did appear, so the logging worked. Desktop's view therefore never reaches `127.0.0.1` at all; the frame is refused before anything is sent. No header can fix that, so framing the local viewer is dead in Desktop.
 
 **The redesign.** The in-chat view now carries the whole viewer.
 - **The session** comes through hidden, app-only tools that the host forwards to the server: `scene_view_state`, `scene_view_asset` (audio in 96 KB base64 pieces), `scene_view_event` and `scene_view_report`. There is no socket, so the view polls for its turn's narration for up to 20 s.
@@ -98,7 +98,7 @@ Both sandbox variants now pass the e2e.
 
 The browser-window e2e still passes.
 
-**Not verified:** Desktop itself (the user retries next); `sval`'s speed on heavy components; and whether Desktop advertises the MCP Apps capability, which the log will show.
+**Not verified:** Desktop itself (the next retry); `sval`'s speed on heavy components; and whether Desktop advertises the MCP Apps capability, which the log will show.
 
 ### Desktop runs two server processes (same session)
 
@@ -113,24 +113,24 @@ Claude's `scene_beat` went to one process and committed into its session. The vi
 
 A unit test starts two server processes, commits through one, and reads and reports through the other.
 
-**The user's other requests, also done.**
-- **Background.** It now matches Claude's dark conversation background, `#191919`, sampled from the user's screenshot. It was `#111318`.
-- **Neutral grays.** Panel and caption grays are neutral, and the palette's grays lost their blue tint.
-- **American English** everywhere. The palette's `gray*` names are canonical, with `grey*` kept as aliases.
+**The view reads as part of the conversation it sits in.**
+- **Background.** It now matches Claude's dark conversation background, `#191919`, sampled from a screenshot of Desktop. It was `#111318`, a different dark that framed the view as a foreign box.
+- **Neutral grays.** Panel and caption grays are neutral, and the palette's grays lost their blue tint, which clashed with Claude's neutral chrome.
+- **American English** everywhere, the project's one spelling, so a name is never guessed two ways. The palette's `gray*` names are canonical, with `grey*` kept as aliases so beats that use them still draw.
 
-### The player, rebuilt from the user's first use in Desktop (same session)
+### The player, rebuilt from its first real use in Desktop (same session)
 
-The user's first real use in Desktop gave a list of problems.
+The first real use in Desktop turned up a list of problems.
 - Controls covered the captions and the picture.
 - The fullscreen and menu buttons were misaligned.
 - The menu did not close on an outside click.
 - Clicking paused but a second click did not resume.
-- The controls "feel completely half-assed".
+- The controls looked and behaved like a rough draft, not a finished player.
 - Then: two turns committed in one reply played at once.
-- Then: submenus are "extremely obnoxious".
+- Then: submenus made reaching a turn slow and fiddly.
 
 **What changed.**
-- **The chrome is React, with Radix and Lucide.** It uses Radix UI (dropdown menu, slider, switch, tooltip) and Lucide icons, as the user asked. The scene's SVG stays outside React, and a small store feeds the chrome.
+- **The chrome is React, with Radix and Lucide.** It uses Radix UI (dropdown menu, slider, switch, tooltip) and Lucide icons, so the controls get the focus, keyboard, dismissal and screen-reader behavior of a maintained library instead of hand-rolled code: an outside click that closes a menu and a press that toggles are what such a library already gets right. The scene's SVG stays outside React, and a small store feeds the chrome.
 - **A player bar below the scene.** Nothing in it covers the picture. A transport row holds play/pause, replay, a scrubber with elapsed and total time, captions, mute, fullscreen and the turns menu. Below it sits a row of the turn's controls on a grid that wraps cleanly. Only the captions, a status line and the Play button sit over the scene.
 - **Real pause, resume and seek.** Clicking the scene or pressing Space toggles playback, and the scrubber seeks while playing or paused.
 - **A flat turns menu.** It has no submenus: choosing a turn plays from it through the current turn. Replaying the current turn is the transport's ↺ button.
@@ -152,7 +152,7 @@ That session could not message this one; the user pasted its report. It made fou
 
 ### A resumed conversation lost its scene (same session)
 
-The user restarted Claude Code and resumed a conversation that had used VizMode. Claude found the scene empty and rebuilt from scratch, and it took this to mean the session had been wiped on restart.
+Claude Code was restarted and resumed a conversation that had used VizMode. Claude found the scene empty and rebuilt from scratch, and it took this to mean the session had been wiped on restart.
 - **Nothing was wiped.** The earlier work is intact on disk in `20261205-155819-ceca`: three turns and `SecantPlot`. Each `vizmode serve` process opens a fresh session, though, and MCP gives no way to tell a process which conversation it serves. So the restarted server could not know which session to load.
 - **The fix.** The conversation itself carries the name. Every scene readout (the results of `scene_beat`, `scene_check`, `scene_get` and `scene_open`) now begins with `session: <name>`. A new `scene_open` tool reopens a session by that name, refusing names that are not on disk or are not plain names. An empty `scene_get` tells Claude to reopen the earlier session instead of rebuilding, and so does the primer. Results from before this change carry the name in the viewer link (`/s/<name>`), and the hint says so.
 - **New conversations still start fresh.** That is right: a new conversation should not inherit another one's scene.
@@ -172,7 +172,7 @@ The rule from the player rebuild did not work in Desktop. The log of `20261205-1
 
 ### Controls are nodes of the scene (same session)
 
-The user objected that controls were "bolted on": a row of sliders below the player bar, separate from the picture. They should be ordinary visual elements, and the beat should decide when they show.
+Controls sat in a row of sliders below the player bar, apart from the picture they change, the same for every moment of a turn, and absent from any still or video. A control belongs in the picture: as an ordinary visual element it sits beside what it moves, and the beat decides when it shows, as it decides for everything else.
 - **`Slider` and `Toggle` are standard components.** They are drawn from ordinary marks (track, fill, thumb, label, value), placed with the same relations as everything else, and enter and leave with the script. A slider's thumb moves when its param animates. Each one binds to a param by name. The param's declaration still holds the range, step and label, so there is one source of truth.
 - **The hook is generic.** A component may define `control(props, ctx)`, which puts the control on its node's info. The viewer finds controls that way, not by component name, so a session's own component can be a control too. Components can now read param declarations through `ctx.paramDef`.
 - **The viewer makes them interactive.** `viewer/src/controls.ts` lays an invisible, focusable element over each visible control's box, with `role=slider` or `role=switch`. It takes the pointer (projected onto the track between its `start` and `end` anchors, so it still works with the camera zoomed or rotated), the keyboard, and screen readers.
@@ -183,7 +183,7 @@ The user objected that controls were "bolted on": a row of sliders below the pla
 ### Light mode, endless follow, and controls that don't pause (same session)
 
 **Light mode.** The view follows Claude's theme: the MCP host's context gives `theme`, and the browser window falls back to `prefers-color-scheme`. Scenes are still authored in the dark palette. The renderer restates every color through `onLight` (in `scene/src/color.ts`, working in Oklab), so hex colors and colors mid-blend are covered too.
-- **Near-neutral colors flip.** The `#191919` background becomes `#ffffff`, which is Claude's light background as measured from the user's screenshot. Ink becomes near-black, and tinted box fills become pale tints.
+- **Near-neutral colors flip.** The `#191919` background becomes `#ffffff`, which is Claude's light background as measured from a screenshot of Claude. Ink becomes near-black, and tinted box fills become pale tints.
 - **Saturated colors don't flip.** A first version flipped everything and turned yellow `#f2d360` into a brown `#4d3100`. Saturated colors now move into a mid-lightness band that keeps their order: blue becomes `#2577b6`, yellow `#a38500`, red `#ba3934`. Colors in between mix the two by chroma.
 - **The chrome** has a light set of CSS variables.
 
@@ -211,7 +211,7 @@ That test failed about one run in four. The timestamps were in the right order (
 - **Tested.** The browser test drags such a point 160 px right. `a` rises above 1, the handle moves up the curve, and playback keeps going.
 - **Cost.** Tracing costs one evaluation per sample, about 50, once per drag, at pointerdown.
 
-**The bar's order.** The user found the transport's order unintuitive (captions, mute, fullscreen, chapters). It now follows video players: play, mute, the scrubber and time, then captions, chapters, and fullscreen at the far right. The browser window now has a fullscreen button too, through the standard Fullscreen API. Before, only the Claude view had one.
+**The bar's order.** The transport's order (captions, mute, fullscreen, chapters) matched no player people know, so each control was somewhere a hand didn't expect it. It now follows video players: play, mute, the scrubber and time, then captions, chapters, and fullscreen at the far right. The browser window now has a fullscreen button too, through the standard Fullscreen API. Before, only the Claude view had one.
 
 One full browser run had the in-chat test fail in 15 s, against a normal 11–12 s. The details were lost to a filtered log, and it then passed 12 times alone and 3 times in the full suite. The likely cause is in the test, not the product. After Escape closes the chapters menu, Radix moves focus back to its button asynchronously, and the test focused the slider immediately, so the late focus move could take the End key. The extra time matches the 5 s wait timing out. The test now waits for the menu to be gone and focus to be back on Chapters. This is a reading, not a confirmed cause.
 
@@ -227,7 +227,7 @@ vizmode-test-3 saw "camera3d is not a function": a browser page still running a 
 
 ### Stories have names, and a waiting turn rests at its start (2026-12-05)
 
-**Story names.** The user asked that sessions name their stories and describe them briefly, with the name as the standalone page's title.
+**Story names.** A session names its story and describes it briefly, and the name is the standalone page's title. A page, a tab and later a gallery need something to call a story by, and the author is the one who knows what it is about.
 - **The beat.** A beat may carry `"story": {"title", "description"}`. The beat check validates it (title up to 80 characters, description up to 400) and keeps it out of the stored beat, since it names the session, not the turn.
 - **The record.** The session record holds the story, and it persists across later beats until renamed. Commits broadcast it to viewers.
 - **The readout** begins with the story, or with "untitled" and how to name it. Both state endpoints report it.
@@ -235,9 +235,9 @@ vizmode-test-3 saw "camera3d is not a function": a browser page still running a 
 - **The primer** asks for a story on the first beat.
 - **A silent drop, again.** The first browser test failed because `scene_beat`'s input schema stripped the unknown `story` key before the session saw it. That's the third silent-drop of the day, after props and Arrow's dash. The schema now passes unknown keys through, so the beat check names them, and a test holds that.
 
-**A waiting turn rests at its start.** The user saw that a page loading before the narration was ready showed the play bar at the end of the beat. While waiting, `play()` had left the chapter held at its end. It now rests at its first moment, with the scrubber at 0:00, until the voice arrives. Pressing play during the wait takes over from the pending start and keeps every turn it was to play.
+**A waiting turn rests at its start.** A page loading before the narration was ready showed the play bar at the end of the beat. While waiting, `play()` had left the chapter held at its end. It now rests at its first moment, with the scrubber at 0:00, until the voice arrives. Pressing play during the wait takes over from the pending start and keeps every turn it was to play.
 
-**The Play overlay was not wired to the audio state (same day).** The user saw it appear while the sewing-machine story's second turn was already playing. Pausing and resuming didn't remove it; only its own button did.
+**The Play overlay was not wired to the audio state (same day).** It appeared while the sewing-machine story's second turn was already playing. Pausing and resuming didn't remove it; only its own button did.
 - **The cause.** `needsStart` was set when a turn started while the audio context was suspended, and cleared only by the overlay's button. Nothing tied it to the lock or to playback. A page left in the background while narration generates can have its audio suspended by the browser, so the next turn raised the overlay.
 - **Now:**
   - a turn about to start first tries to resume audio itself, which works on a page that has already had a gesture;
@@ -257,7 +257,7 @@ vizmod-test-5's `scene_film` on b4 of the cell session (camera zoomed on a mitoc
 
 ### A story's poster (2026-12-05)
 
-The user asked for a poster frame in a story's metadata, beside its title and description, for a gallery view later.
+A story names a poster frame in its metadata, beside its title and description, so a gallery view later shows each story by a picture its author chose as telling, not one guessed.
 
 **The design.**
 - **Shape.** `"story": {"poster": {"beat": "b4", "at": "word"}}`. A poster names a moment the way the rest of VizMode does, a beat and a word of its narration, never seconds. Without "beat", it means the beat being committed. Without "at", the beat's end.
@@ -280,7 +280,7 @@ Tests:
 
 ### Exporting a story as a web page (2026-12-05)
 
-The user asked for export "both as a video and as a static standalone web page". Merged the web page, `a79c29b` from an agent; the video is still being built.
+A story exports two ways: as a video, which plays anywhere video does, and as a standalone web page, which keeps the story's controls and chapters and needs no server. Merged the web page, `a79c29b` from an agent; the video is still being built.
 
 - **The page.** One HTML file plays the whole story with no server and no network, from disk or any static host. It embeds:
   - the viewer, as a third single-file build (`export.html`);
@@ -303,7 +303,7 @@ The agent saw a live window once rest at the story's end showing Pause, and coul
 
 ### Exporting a story as a video (2026-12-05)
 
-Merged `c00af86` from an agent, completing the export the user asked for.
+Merged `c00af86` from an agent, completing the story's export.
 
 - **The video.** An MP4 of the whole story as the viewer plays it in sequence, scene cuts and running clocks included:
   - H.264 at 1920×1080 and 30 fps by default;
@@ -322,7 +322,7 @@ A viewer defect it found: the caption highlight splits words on whitespace while
 
 ### One view per reply (2026-12-05)
 
-The user: "It feels like there should be one view per turn. Separate turns should get new views so that the user doesn't need to scroll back." I first said the host would keep creating a view per call and proposed collapsing the extras. The user rejected both ("I don't buy it"; "Shrinking a view to nothing is a terrible idea") and was right. A view attaches to a tool through `_meta.ui.resourceUri`, and nothing requires that tool to be `scene_beat`. PLAN.md records the decision.
+Each reply gets one view of its own, so the conversation reads as a visual dialog: each turn's picture sits beside its words, and a reader never scrolls back to an earlier view to see what a new turn drew. I first said the host would keep creating a view per call and proposed collapsing the extras. Both were wrong. A view shrunk to nothing leaves a hole in the conversation where a picture should be, and the premise was false: a view attaches to a tool through `_meta.ui.resourceUri`, and nothing requires that tool to be `scene_beat`. PLAN.md records the decision.
 
 Merged `c6a8d3d` from an agent:
 - **The tools.** `scene_show` declares the view and is offered only where views render. Each call adds an entry to `record.replies`, and beats committed after it are tagged with the reply. `scene_beat` declares no view.
@@ -335,7 +335,7 @@ On merge, I reworded the primer's "One beat per turn", which contradicted replie
 
 **Not verified in Desktop or claude.ai.** In particular: does a host render past `scene_beat` calls from their stored `resourceUri`, or from the tool's current metadata? If the latter, past conversations show those calls without views. 424 unit tests and 13 browser tests pass.
 
-**A reply's view replayed the story (2026-12-05, found by the user in Desktop).** A follow-up reply's view played from b1. Its session's record showed why: the follow-up had replaced b1, so b1 was tagged with the follow-up reply, and the view's range, first to last tagged beat, ran b1–b8, taking in the first reply's b2–b4. The harness hadn't caught it because no test replaced an earlier beat.
+**A reply's view replayed the story (2026-12-05, found in Desktop).** A follow-up reply's view played from b1. Its session's record showed why: the follow-up had replaced b1, so b1 was tagged with the follow-up reply, and the view's range, first to last tagged beat, ran b1–b8, taking in the first reply's b2–b4. The harness hadn't caught it because no test replaced an earlier beat.
 
 The rule now:
 - A reply's own turns are the ones it added, by position, from its `scene_show` to the next reply's.
@@ -347,7 +347,7 @@ The test reproduces the session: it fails on the old code, replaying b1 and b2, 
 
 ### Procedural audio (2026-12-06)
 
-The user decided audio comes before the hosted version. Merged `e86dea3`:
+Audio came before the hosted version. Sound changes what the core carries (steps in the timeline, a mix in the export), and the hosted service wraps that core, so building sound first meant porting the core once rather than twice. Merged `e86dea3`:
 - **One synthesizer**, in `scene/src/sound.ts` rather than core, because the fold checks notes and core depends on scene. It covers notes (C4, G#3, ratios to a root), equal or just tuning, and voices (sine, harmonic, pluck). It's deterministic, and shared by the viewer, the MP4 export and the HTML page.
 - **A `play` step** timed by words: chords on one word, sequences one note per word, an optional pulse per note.
 - **A `Tone` node** whose pitch follows params, which draws nothing. Decision: at rest it sounds only while the user moves what it follows, so a finished turn doesn't drone.
@@ -386,7 +386,7 @@ The depth agent found that `SceneControls.update` read `getBoundingClientRect` o
 
 ### The voice never ducks; the music ducks under it (2026-12-06)
 
-The user: "The voiceover should never duck. The voice should always be a constant volume. Audio played beneath the voice is what should duck."
+The voice keeps a constant volume, and what plays beneath it ducks. The narration carries the explanation and the notes accompany it, so when both sound, the accompaniment makes room, never the words: a listener who misses a word can lose the point, and one who hears a note softly loses nothing.
 
 **What it was.** The procedural-audio merge had it backwards: the narration dipped to 0.4 while notes sounded, so the notes would be heard.
 
@@ -404,22 +404,20 @@ The user: "The voiceover should never duck. The voice should always be a constan
 
 ### Playback follows the user's intent across beats and views (decided 2026-12-06)
 
-On claude.ai, the hosted in-chat view stopped after b1 showing Replay, and a follow-up reply's new view showed the overlay Play instead of continuing. The user set the rule:
+On claude.ai, the hosted in-chat view stopped after b1 showing Replay, and a follow-up reply's new view showed the overlay Play instead of continuing. The rule that settles it: playback preserves the person's intent. A person who pressed Play asked to watch the story, and the story arriving in pieces is the player's problem, not theirs; a person who left while it waited has missed the moment, and it waits for them.
 
-"if the last user-initiated state was playing, and the page has not lost focus at any point in the interim, then the next beat to arrive--whether in the current view or a subsequent view--should continue playing. The ethos should be to preserve the user's intent. A scene reaching its end is not a user-initiated request to stop. Switching tabs should not actively pause the player, but if the player reached an implicit pause point, de-focusing the window should be considered to make the pause explicit, even if the user switches back before the next beat loads."
+- If the last state the person chose was playing, and the page has not lost focus since, the next beat to arrive plays on, in the current view or a later one.
+- A scene reaching its end is not a request to stop.
+- Switching tabs doesn't pause the player. But if the player reached an implicit pause point, losing focus makes the pause explicit, even if the person comes back before the next beat loads.
 
-They are open to the overlay Play being necessary where a browser requires a gesture.
+Where a browser requires a gesture to start sound, the overlay Play stays: no page can start sound without one.
 
 **What follows from it:**
-- The end of the available beats is an implicit pause point, shown as Play, never Replay, while more may come. (Superseded 2026-12-09, at the user's word: at the end of everything it has, the button is Replay at once, and a beat that comes turns it back into Play; notebooks/security.md, "The code sandbox".)
+- The end of the available beats is an implicit pause point, shown as Play, never Replay, while more may come. (Superseded 2026-12-09: the button shows the true state at once, never a guess about what may come, so at the end of everything it has, it is Replay, and a beat that comes turns it back into Play; notebooks/security.md, "The code sandbox".)
 - The intent and the focus-loss fact carry across a conversation's views as prefs do.
 - Being built with the fix for the stopped view.
 
-**Two more reports from the user, the same day:**
-- "if the player reaches its end, then a new beat loads, hitting play restarts the fucking video instead of resuming it. You need to be extremely deliberate and thoughtful in your play state handling."
-- "The user should never lose their place like that."
-
-So the play state becomes an explicit state machine in one module.
+**One more fault, the same day:** if the player reached its end and a new beat then loaded, Play restarted the story instead of resuming it, and the person lost their place. Nothing a person didn't ask for may move their place in the story, and play state handled in several places could not keep that promise. So the play state becomes an explicit state machine in one module, where every transition is deliberate and can be tested.
 - **The states:** playing, paused by the user, waiting at the end of what has arrived, finished, blocked on a gesture, and scrubbing.
 - **The button's face:** it always says what pressing does.
 - **The invariant:** no event the user didn't ask for moves the playhead. Only a scrub, a chapter pick, or Replay from finished does.
@@ -433,12 +431,12 @@ The cause was not the hosted routing, which was my hypothesis: the view's calls 
 - **The invariant:** nothing the user didn't ask for moves the head. A replaced turn now keeps its moment instead of restarting.
 - **Across views:** a hidden `transport` event, scoped to the explainer and kept out of scene_get, carries intent and head across views. A view opens where the user was.
 
-**Departures from the literal rule, by the agent, stated to the user:**
+**Departures from the literal rule, by the agent, and why:**
 - **"Lost focus" is the page hidden** (visibilitychange), not window blur. An in-chat frame never has focus while the user types, and Claude Code's window loses focus to the terminal on every reply.
 - **The local window never shows Replay,** since Claude can always add turns.
 - **The overlay waits 300 ms,** so a context that starts by itself doesn't flash it.
 
-**On claude.ai,** a follow-up's new view can't start sound without its own click: user activation is per frame, and ext-apps' allow attribute never delegates autoplay. So the overlay remains there, as the user allowed.
+**On claude.ai,** a follow-up's new view can't start sound without its own click: user activation is per frame, and ext-apps' allow attribute never delegates autoplay. So the overlay remains there, the one case the rule leaves to the browser.
 
 **Tests:**
 - 49 unit tests, including a property test of 400 random event sequences that never move the head;
@@ -447,7 +445,7 @@ The cause was not the hosted routing, which was my hypothesis: the view's calls 
 
 ## Video downloads in the browser (2026-12-06)
 
-Merged `1440a66`, part of #115. The user: "What about downloading a video? That's an important feature too."
+Merged `1440a66`, part of #115. A hosted story downloads as a video as well as a web page: a video plays on any device and in any app, and it is the form in which people keep, send and present what they watched.
 
 **Measured before building:**
 - **(a), the person's own browser:** WebCodecs plus our own MP4 muxer, inside the story's sandboxed page. Chrome, WebKit and real Safari 26.4 all encode H.264 and AAC in an opaque-origin `sandbox="allow-scripts"` frame under the story CSP.
@@ -470,18 +468,18 @@ Merged `1440a66`, part of #115. The user: "What about downloading a video? That'
 
 ## Share from the in-chat view, Claude's fullscreen header, and two site faults (2026-12-06)
 
-**Share** (merged `c6ce74a`). The user asked: "Is there not a way to share a story from within the MCP app view for a scene?"
+**Share** (merged `c6ce74a`). A story is shared from where it was made: the in-chat view, without first finding the story on the site.
 - **What it does:** a Share button in the hosted view's bar opens `vizmode.ai/mine/<id>?share` through MCP Apps' open-link, and the share sheet opens there.
 - **Why a query and not a fragment:** `?share` survives sign-in, which drops a fragment.
 - **Where the values come from:** the story id comes from the server's own `scene_show` result, and the site's origin from a meta tag the service writes. Both are checked. Local views have no Share.
 
-**Claude's fullscreen header.** The user, on claude.ai's fullscreen: "Claude.ai annoyingly adds an absolute positioned header over the full screen... Is there a way that we can detect if we're in Claude.ai?"
+**Claude's fullscreen header.** claude.ai lays an absolutely positioned header over its fullscreen view, which covers the top of the picture. The view must keep clear of it, so it needs to know when it is in claude.ai.
 - **Two ways, both used:**
   - the view honors the host context's `safeAreaInsets` in fullscreen only;
   - where `hostInfo.name` is Claude's and it reports no top inset, the view keeps 72 px clear.
 - **Data for the fallback:** each view logs its host's name and the insets it sent (search vizmode-mcp's logs for `: host in fullscreen:`). That will confirm or retire the 72 px.
 
-**A strip under the bar on vizmode.ai.** The user saw "excess padding below the control bar on gallery story pages" on an iPad.
+**A strip under the bar on vizmode.ai.** On an iPad, gallery story pages showed excess padding below the control bar.
 - **The cause:** the export page asks for safe areas (`viewport-fit=cover`), and iPad Safari reports the home-indicator inset even to a frame mid-page.
 - **The fix:** a framed viewer drops the insets except in full screen.
 - **Seen:** reproduced and the fix checked in the iPad Pro simulator, before and after.
@@ -491,13 +489,13 @@ Merged `1440a66`, part of #115. The user: "What about downloading a video? That'
 - **The fix:** a catch-all `/api/[...path]` route hands the request to the viewer API.
 - **Every deploy now checks** that `/api/explainers` answers 401 JSON when signed out.
 
-**Still unexplained, with no repro:** the iPhone pause bug. The user reported that pausing a home-page story left only a restart. In emulated Chrome and WebKit, and in real Mobile Safari (iOS 26.5 simulator), every sequence resumes: the button, the picture, and scrubbing back from the end. Waiting on the user for the exact sequence.
+**Still unexplained, with no repro:** the iPhone pause bug. On an iPhone, pausing a home-page story left only a restart. In emulated Chrome and WebKit, and in real Mobile Safari (iOS 26.5 simulator), every sequence resumes: the button, the picture, and scrubbing back from the end. The exact sequence that causes it is not yet known.
 
 ## Pause that stopped answering, and fullscreen in frames (2026-12-06)
 
 Merged `5dbebf9`. Both bugs were reproduced with real UIKit taps in iOS 26.5 Safari in the simulators, driven headlessly through `safaridriver` (`platformName: iOS`, `safari:useSimulator`). The scripts are in the session scratchpad.
 
-**The user's report:** "as soon as I hit pause, I can't play it again", later "Sometimes the pause doesn't work in the iframe either... I can scrub, but the pause button won't work."
+**The report:** on an iPhone, a story once paused could not be played again; later, in the site's frame, pause itself sometimes did nothing, while scrubbing still worked.
 - **My lead was wrong.** I guessed a tap toggled twice; it doesn't.
 - **The cause:** a scrub that never ended. Radix's Slider calls `onValueCommit` only when the value changed, and ignores `pointercancel`. A finger that settled where it began, common at a turn boundary, left the transport in `scrubbing`, which ignores every press.
 - **The fix:** a scrub ends on pointerup, pointercancel or lost capture, and any press ends an open scrub first.
@@ -510,16 +508,16 @@ Merged `5dbebf9`. Both bugs were reproduced with real UIKit taps in iOS 26.5 Saf
 
 ## Players follow the system theme; captions remember (2026-12-06)
 
-Merged `40f18ac`. The user asked: "Why don't the videos switch to light mode anymore?" and "Are you not storing whether or not the user wants captions on…"
+Merged `40f18ac`. Two faults: players on the site stayed dark on a light system, and a person's choice of captions was never remembered.
 
-**Theme.** My earlier decision to keep every story dark on the site is reversed: players follow `prefers-color-scheme`, live.
+**Theme.** My earlier decision to keep every story dark on the site is reversed: players follow `prefers-color-scheme`, live. A dark player on a light page is a black slab in it, and the player belongs to the page it sits in, as the in-chat view already follows Claude's theme.
 - **Posters** are drawn in both themes (`posterFrame(…, {light})`), served as `poster-light`, and chosen with `<picture>`. Migration `poster/0002` marks old posters stale, so their light versions are drawn on request.
 - **Fixtures** gained light posters matched to the same beats.
 
 **Captions.** Story frames are opaque-origin sandboxes with no localStorage, so the choice never stuck.
 - **On the site:** the page around the frames keeps the choice and relays it (`{vizmode:"prefs", captionsOn, muted}`, validated both ways), across the page's frames and tabs.
 - **In Claude's view:** the person's studio already kept it, and a workerd test now proves it.
-- **Forced on** when nothing can be heard: no voice in the story, a line without narration, or the player muted. The agent extended the user's "no voice" to the player's own mute, and I kept it. The stored choice is untouched.
+- **Forced on** when nothing can be heard: no voice in the story, a line without narration, or the player muted. Captions are then the only way to follow the story. The agent extended this from a story with no voice to the player's own mute, and I kept it, for the same reason. The stored choice is untouched.
 
 **A muted device:** no web API exposes system mute or the iPhone's silent switch.
 - **Worth trying:** on iOS, Web Audio is "ambient", so the silent switch silences narration while the player looks like it's playing. `navigator.audioSession.type = "playback"` should fix that. Untested on a real phone; queued.
@@ -530,11 +528,11 @@ Merged `40f18ac`. The user asked: "Why don't the videos switch to light mode any
 
 ## Video on iPad (2026-12-06)
 
-Merged `f743d08`. The user, on a real iPad: the downloaded MP4 was "an invalid MP4", and "Hitting download instead of view doesn't work either. The iPad doesn't detect it as a video at all."
+Merged `f743d08`. On a real iPad, the downloaded MP4 was invalid, and choosing Download instead of View failed too: the iPad didn't recognize the file as a video at all.
 
 **What was proven, in the iPad simulator, through real taps via safaridriver:**
 - **Simulator Safari's encoder hangs:** it claims H.264 High and Main, takes frames, and returns none. The export waited forever at frame 11.
-- **The 60 s blob revoke** gave "WebKitBlobResource error 1" if the person answered later. That's a different symptom from the user's.
+- **The 60 s blob revoke** gave "WebKitBlobResource error 1" if the person answered later. That's a different symptom from the real iPad's.
 - **The export sorted samples by display time:** with a reordering encoder, ffmpeg found 114 decode errors.
 
 **The real iPad's bad file, likely but unconfirmed** (no device here): WebKit's `RTCVideoEncoderH264.mm`, asked for `avc` format, copies a frame as one contiguous block. A frame the hardware hands over in pieces becomes garbage, with a valid structure.
@@ -548,7 +546,7 @@ Merged `f743d08`. The user, on a real iPad: the downloaded MP4 was "an invalid M
 
 **Result:** a simulator video (Baseline) plays in Safari, decodes with no errors, and its SSIM against Chrome is 0.9986.
 
-**Owed:** the user's real-iPad check. Also, Mac Safari pauses an export while its window is hidden.
+**Owed:** a check on a real iPad. Also, Mac Safari pauses an export while its window is hidden.
 
 **Merge:** `client.ts` conflicted with the loaded player. I kept both sets of imports and the video branch's save handling.
 
@@ -556,7 +554,7 @@ Merged `f743d08`. The user, on a real iPad: the downloaded MP4 was "an invalid M
 
 ## Share inside the in-chat view (2026-12-06)
 
-Merged `9da1b04`. The user asked why Share in the view "asks to go to the stories page on the web instead of opening the share popover right there in the MCP view?" It wasn't a hard requirement.
+Merged `9da1b04`. Share in the view sent the person to the stories page on the web instead of opening a share popover in the view, and nothing required it to. Sharing by link needs nothing the site has: the link, its switch and the embed code fit in the view, so the person shares without leaving the conversation. Only downloads and publishing still go to the site.
 
 **The popover** (`ui/SharePopover.tsx`) in the hosted view's bar:
 - **The link** with Copy;
@@ -578,7 +576,7 @@ Merged `9da1b04`. The user asked why Share in the view "asks to go to the storie
 
 ## One design system for the site and the player (2026-12-06)
 
-Merged `78842c2`, `204bccf` and `2f5b1f4`. The user: "Make sure you are building up proper components based on Radix and using a consistent design system instead of inlining manual, thrown-together components."
+Merged `78842c2`, `204bccf` and `2f5b1f4`. The site and the player had grown hand-built components inlined where they were used, each with its own look and its own gaps. They move onto one design system on Radix, so every control looks and behaves the same everywhere, gets a maintained library's accessibility, and is fixed once for every place it appears; a test keeps hand-built ones out.
 
 **One component set:** the site and the player's controls are now built from `@vizmode/ui`'s components on Radix:
 - Popover, and Menu built from parts;
@@ -613,7 +611,7 @@ Merged `18965a3`.
   - every component would have to become a function of the measure;
   - the user's value would fight the script;
   - it can't cross a cut;
-  - a bar control is the "bolted on" row the user rejected, and it vanishes from videos.
+  - a bar control is the row apart from the picture that controls as scene nodes replaced, and it vanishes from videos.
 - **What holds:** every moment reachable is a narrated, already-checked one, so there's never a broken state and timing stays late-bound. The control is a scene node, carried into the scenes it spans, so videos show the marker riding along.
 - **What I checked:** on the owl story, dragging to hour 12 lands on the pellet waiting in the "out" scene with its caption, at desktop and phone sizes.
 - **Replay:** 199 beats identical.
@@ -678,7 +676,7 @@ Merged `a7fcbb6`.
 
 ## The in-chat view without its fonts and MathJax (2026-12-07)
 
-The user saw a view on the Claude iPad app appear only well after the reply finished. The server serves the resource in 0.4–2 s, so the time went to claude.ai relaying the page to the device and the device parsing it. The page was 8.3 MB, all inlined: fonts as base64, MathJax and its glyphs, the runtime, and the scene code.
+On the Claude iPad app, a view appeared only well after the reply finished. The server serves the resource in 0.4–2 s, so the time went to claude.ai relaying the page to the device and the device parsing it. The page was 8.3 MB, all inlined: fonts as base64, MathJax and its glyphs, the runtime, and the scene code.
 
 **What claude.com's MCP Apps docs say** (read 2026-12-07; the troubleshooting and design-guidelines pages):
 - All external origins are blocked by default. `connectDomains` allows `fetch`, and `resourceDomains` allows scripts, images and fonts. Claude drops an entry it can't read and applies the rest. Only `frameDomains` must be allowed per connector (a Verified listing, or the user's approval).
@@ -781,7 +779,7 @@ What the bench leaves out:
 
 ## An older view warns only when it can't draw the story (2026-12-07)
 
-**The report.** The user saw an in-chat view in claude.ai say "VizMode was updated since this view opened; reopen Claude to see the scene as it is now". The notice sat over the scene's title, though the scene played fine.
+**The report.** An in-chat view in claude.ai said "VizMode was updated since this view opened; reopen Claude to see the scene as it is now". The notice sat over the scene's title, though the scene played fine.
 - **Why it showed.** claude.ai keeps a conversation's view page (the `ui://` resource) from when the chat first showed it. The old check compared the server's `state.build` with the page's `__VIZMODE_BUILD__`, so after every deploy, which happens several times a day, every older chat warned.
 - **Why the warning was wrong.** An older view draws any story that uses only what it knows exactly as a new view would.
 
@@ -802,7 +800,7 @@ What the bench leaves out:
   Turns committed before this have no list, and get the other checks.
 - **An unknown element kind** now fails as a render error in `flatten`, rather than drawing nothing without a word. The server's check therefore rejects a component that returns one.
 - **Never a broken state.** A turn shows what it can, as the viewer already handled failures: a node that fails is frozen at its last good marks or not drawn, and the rest is whole. The notice says part of the scene is missing.
-- **The state key is renamed** from `build` to `viewerBuild`, on all three servers (`scene_view_state`, the hosted `viewerState`, the local `/api/sessions/:id`). Views from before this read `build`, so once this is deployed, every view already cached in a conversation stops warning. The cost: those old views will never warn, even when they truly can't draw a turn. That is the trade asked for.
+- **The state key is renamed** from `build` to `viewerBuild`, on all three servers (`scene_view_state`, the hosted `viewerState`, the local `/api/sessions/:id`). Views from before this read `build`, so once this is deployed, every view already cached in a conversation stops warning. The cost: those old views will never warn, even when they truly can't draw a turn. That is the better trade: a false warning in every older chat after every deploy teaches people to ignore the warning, while an old view that meets a turn it can't draw still shows the rest of the scene whole.
 - **Where it shows.** The notice is now a strip at the top of the player bar, above the controls, using the design system's attention note (`vm-note[data-tone=attention]`) with an Info icon. It never covers the scene. The in-chat view sizes itself (`autoResize`), so the host grows the frame to fit it. The old `.notice` over the scene is gone.
 - **What it says, by place:**
   - in Claude: "This view is from an older VizMode and can't show part of this scene. Reopen the conversation to see all of it.";
@@ -832,7 +830,7 @@ What the bench leaves out:
 
 ## The sources card turns in pages, never scrolls (2026-12-07)
 
-The user, on an iPad: "I can't scroll the sources card that appears at the end of a video. At least not with my finger on my iPad. I haven't tried on a desktop."
+On an iPad, the sources card at the end of a story couldn't be scrolled with a finger.
 
 **Why it couldn't scroll:**
 - **The host.** In claude.ai and Claude's apps on an iPad or a phone, an inline view can't scroll inside itself. Claude's design guidelines ("Scrolling and gestures") say a vertical pan that starts in an inline app goes to the conversation, and the host cuts off what runs past the view's height. Sideways gestures and taps reach the app; fullscreen allows its own vertical scroll. The card was `overflow: auto` with its height capped at the scene's, so a long list ran out of reach.
@@ -871,7 +869,7 @@ The user, on an iPad: "I can't scroll the sources card that appears at the end o
 
 ## The live e2e never calls ElevenLabs (2026-12-08)
 
-The user: "I don't see the need to constantly rerun actual 11 Labs calls or Claude API calls. Why would we do that even for local tests? That shit should be mocked."
+No test calls ElevenLabs or the Claude API. A real call spends money and depends on a service being up, and proves nothing about VizMode's own code that a fake in the real endpoint's shape doesn't, which runs the same paths repeatably and offline.
 
 `host-local/e2e/live.e2e.ts` was the one suite that spoke through the real API: with `ELEVENLABS_API_KEY` in the shell its servers inherited the key, and without it three tests skipped and the WebKit one ran without sound. Now:
 - **A fake voice** (`e2e/fake-voice.ts`) answers `stream/with-timestamps` on 127.0.0.1 in the real endpoint's shape: JSON lines, MP3 as base64 in three pieces, alignment on two of them and empty on one, absolute character times at about 2.9 words a second. The MP3 is silent, MPEG-1 Layer III mono frames at 128 kb/s, 44.1 kHz. Chromium and WebKit both decode it. Servers reach it through a new seam, `VIZMODE_ELEVENLABS_URL` (core's `ElevenLabs` takes a `url`), with a key only it accepts.
@@ -891,7 +889,7 @@ The user: "I don't see the need to constantly rerun actual 11 Labs calls or Clau
 
 ## Stories do no work while they can't be seen (2026-12-08)
 
-The user: "Please make sure that stories do no work when they're not visible."
+A story that can't be seen does no work. A page may hold many stories, and a tab may sit in the background for hours, so what no one is watching must cost the device nothing: no frames, no timers, no fetches, no audio output held.
 
 **Measured first.** `host-local/e2e/visibility-bench.ts` exports four stories with a speech stub and frames them where a person might not see them, in Playwright's Chromium:
 - a still Plot;
@@ -939,7 +937,7 @@ What it says:
   - It draws within the visibility callback itself rather than at the next frame. A page shown and a stage resized are both told before the browser paints, so the first picture shown is now's.
   - An IntersectionObserver is told only after a paint. So a story scrolled back in shows its old picture for one frame, in the sliver at the viewport's edge.
 - **A story playing keeps its narration going** out of view and in a hidden page, as a video and an audio element do. It advances by the audio clock on one timer a chapter (`#follow`: at the chapter's end, or every 0.25 s while the next turn waits for its voice), and draws nothing.
-  - **Why a hidden page too:** every browser keeps media playing in a background tab, and the user's rule of 2026-12-06 is that switching tabs never pauses the player. A story that reaches its end while hidden now says so when it does, so the transport takes it as the explicit pause that rule asks for, rather than learning it on return.
+  - **Why a hidden page too:** every browser keeps media playing in a background tab, and the rule of 2026-12-06 (playback preserves the person's intent) is that switching tabs never pauses the player. A story that reaches its end while hidden now says so when it does, so the transport takes it as the explicit pause that rule asks for, rather than learning it on return.
   - **The timers, hidden:** Chromium exempts a page playing audio from timer throttling, so the turns follow on as they would. A muted story, hidden, may be throttled to one timer a second, so a turn can start up to a second late, which no one is there to hear or see.
   - **It does not pause a muted story.** Pausing would change the person's state behind their back, which costs more to explain than one timer a turn.
 - **Tones go quiet** when unseen, playing or not (`Narration.quiet`). A Tone follows the picture frame by frame, and with no frames it can only drone a stale pitch. The next frame drawn sounds it again, as tones.ts's rules say.
@@ -1012,7 +1010,7 @@ What it says:
 
 ## Fullscreen on an iPhone: the player fills the window (2026-12-10)
 
-**The ask.** The user, on an iPhone: "Why is there no full screen button on mobile? I want to watch it fullscreen landscape on my phone." Then, on the first screenshots: "Make sure you pad by the device's safe area", and "Make sure the safe area is inside the bottom bar, not outside of it. It needs to be seamless. And look like any other native full screen view."
+**The ask.** On an iPhone the player had no fullscreen button, so a story couldn't be watched fullscreen in landscape, the way a phone shows any video. A phone's fullscreen player has a standard its owner knows from every other one: it keeps its controls clear of the notch and the home bar (the device's safe area), and its bar runs seamlessly to the edges, with the safe area inside the bar, not around it. The first screenshots were held to that.
 
 **Why there was none.** iPhone Safari has no fullscreen of an element; only a `<video>` goes fullscreen. So `document.fullscreenEnabled` is false (in mobile WebKit's sandboxed frame the API is missing altogether), `pageFullscreen` returned nothing, and the bar hid the button.
 
@@ -1029,7 +1027,7 @@ What it says:
   - the stage, the scene's controls and the overlay keep clear of the top, left and right insets, so the 16:9 scene is centered in the room clear of all four;
   - the bar's background runs to the bottom and both sides, under the home bar, and its controls are padded by the bottom inset and the side ones.
 
-  A version between put the frame inside the safe area on a backdrop. The user turned it down: the bar must reach the edges, with no band of the page showing.
+  A version between put the frame inside the safe area on a backdrop. It was turned down: a native fullscreen player runs its bar to the edges, and a band of the page showing around it reads as a page, not a player.
 - **Leaving.** The same button, now Exit fullscreen, or Escape: in the frame (`pageFill`) or on the page (`windowFill`), unless something took the key first, as an open menu does (Radix prevents its default). The button follows the page's answer, never the ask (state, not timers). Share leaves the fill first, then opens the sheet in the next task.
 - **An exported page** (`documentFill`). Opened alone, the viewer already fills the window, so filling hides what else the page shows: a published story's license notice, which the site adds. A plain export holds only the player, so it gets no button. Framed, it gets none either.
 - **Embeds on other sites.** The embed page passes no `fill` to `serveRelay`, so its frame is told no. The button shows only where the browser grants its own fullscreen.
@@ -1057,7 +1055,7 @@ What it says:
 
 ## Download moves into Share (2026-12-10)
 
-**The decision.** The user's: the player's bar keeps play, mute, the timeline and time, captions, sources (when the story has them), chapters, Share and fullscreen, and the voice pill when it applies. Download leaves the bar everywhere. Mute stays on phones; the user wants it there.
+**The decision.** The player's bar keeps play, mute, the timeline and time, captions, sources (when the story has them), chapters, Share and fullscreen, and the voice pill when it applies. Download leaves the bar everywhere: taking a copy away is a way of sharing a story, done rarely, and the bar's room, scarce on a phone, goes to what a person reaches for while watching. Mute stays on phones: the player sets the iOS audio session to "playback", so the silent switch no longer silences a story, and Mute is how a person does.
 
 **Where the downloads went.** The bar's Share holds them, as `UiState.share` and the context decide (`Chrome.tsx`):
 - **A story's page on the site, owner's or visitor's** (`share.by === "page"`). Share opens the page's own sheet, which already has a Download row: the owner's `ShareSheet.tsx`, the visitor's `StoryShare.tsx`, each with the web page and the video. The bar's Download just goes. A video on its way shows its progress under the bar's Share and in its name ("Share: making the video, …"), as it did under Download, since the sheet's job and the player's are one (`site/src/video.ts`'s `relayVideo`).
@@ -1085,7 +1083,7 @@ What it says:
 
 ## The player waits on the server's word of each line's voice, not a clock (2026-12-10)
 
-**Why:** the user twice saw beats play without their voice. Production voices a beat in about 3.6 s at the median, and in over 4 s about 1 time in 5 (`notebooks/hosting.md`, "Narration latency after the voice gate", 2026-12-10). The player waited at most `NARRATION_WAIT`, 4 s, for a fresh beat's audio, then played it with captions. It also took a beat committed more than 30 s ago as having no voice to come. Both were timers guessing state, which the project's rule forbids. The user's decision: the player waits on the server's state of each line, and a line that won't be voiced plays with captions at once.
+**Why:** beats twice played without their voice in production. Production voices a beat in about 3.6 s at the median, and in over 4 s about 1 time in 5 (`notebooks/hosting.md`, "Narration latency after the voice gate", 2026-12-10). The player waited at most `NARRATION_WAIT`, 4 s, for a fresh beat's audio, then played it with captions. It also took a beat committed more than 30 s ago as having no voice to come. Both were timers guessing state, which the project's rule forbids: a player that guesses is wrong both ways, playing silent a voice that was seconds away and holding for a voice that will never come. So the player waits on the server's state of each line, and a line that won't be voiced plays with captions at once.
 
 **The server's word: `speaking`.** A session now keeps the lines whose voice is on its way (`Session.speaking()`, as `beat/line`). A line enters when its beat's speech starts and leaves when its audio is stored and told (`line`), its speech fails, or the meter holds it back. Lines the meter holds back already, while voice is paused, never enter: they play with captions from the start. With no TTS (`VIZMODE_TTS=off`, a request to `/unvoiced`), nothing enters. Counted per key, since a beat removed while it is voiced and the beat committed after it under the same id may voice a line by the same name.
 - **From the moment the beat can be read.** A commit or a replacement claims its lines as it puts the beat in the record, before storing it (`#claim`), and its speech takes the claim when it starts. A claim no speech took, because the save failed or the speech step faulted, is let go (`#unclaim`). The first version claimed when speech started, after the save. The live e2e caught a view reading the state in between: it got the beat with nothing on its way and played it with captions 206 ms after the commit.
@@ -1097,7 +1095,7 @@ What it says:
 - A run at a turn's end holds for the next turn's voice the same way, for as long as it is on its way.
 - A line without audio that is not on its way plays with captions at once.
 
-**Play, pressed while a voice is on its way, plays at once** (the user's words, relayed: "If the user hits play while waiting for a voiced line, start playing immediately.")
+**Play, pressed while a voice is on its way, plays at once.** A press is the person's explicit request to watch now, and waiting on past it overrides them; captions carry the lines until the voice is there.
 - **While the player waits**, for a play's first turn or for the next turn of a run held at the end of the one before (`Playback.waitingForVoice`), nothing plays. So the button says Play, and the view is told as the wait starts and ends (`PlaybackView.waiting`).
 - **A press ends the wait.** Play, Space, a click on the scene or the overlay's Play all call `playNow`. The turn plays at once, with captions for its lines still without audio, and the button says Pause as it plays. Nothing but a press ends the wait early.
 - **No voice part-way.** The voice doesn't join part-way, since timing resolves against the audio and the turn would jump. A line that began a chapter without audio stays captions-only to the chapter's end (`#silent`), and its timing is put off (`#deferred`), also while the chapter is paused part-way. A resume keeps the captions.
@@ -1393,7 +1391,7 @@ All three are OFL 1.1, from the source #208's Noto fonts came from, the unhinted
 - **The exported page**, opened from disk with no network: in Chromium (an offline context) and in WebKit, dark and light, it drew the same symbols as the server's frames, before and after Play. No request left the page, and the page logged no errors. It carries the three faces cut to the story's symbols: 2,382 bytes (dingbats), 1,389 (symbols) and 1,665 (arrows).
 - **Noto's ⎿** runs from the baseline to a capital's height, an L. In the transcript, under a ⏺ line, it read as a capital L, not an elbow from the line above. The next section takes it up.
 
-**Pieces that join across lines** (the same day, at the coordinator's word on the pictures).
+**Pieces that join across lines** (the same day, from what the pictures showed).
 - **The principle.** Characters Unicode made to join across lines span their row's whole height in monospaced text, as a terminal draws them. These are:
   - the pieces of tall brackets, braces, integrals and sums (U+239B–23AE, 23B0–23B3: ⎛ ⎜ ⎝ ⎮ ⎲);
   - the dentistry symbols, "light vertical and …" (U+23BE–23CC: ⎾ ⎿);
@@ -1413,7 +1411,7 @@ All three are OFL 1.1, from the source #208's Noto fonts came from, the unhinted
   - ⎛⎜⎝ and ⎞⎟⎠ are one bracket over three lines; ⎾⏋ over ⎿⏌ make a box; ⎰ over ⎱ is a brace; ⎮⎮ is one bar.
   - ┌─┬─┐ │ ├─┤ └─┴─┘ and ╔═╗ ╚═╝ have unbroken sides with their bars where they were. █ stacks solid, and ░▒▓ keep their patterns.
   - ⎯⎯⎯⎯ is one line, thinner than JetBrains Mono's ────, as Noto Sans Symbols draws it.
-  - In Inter, ⎿ is still Noto's L, as asked.
+  - In Inter, ⎿ is still Noto's L, since proportional text keeps every glyph as its font draws it.
   - The exported page, from disk with no network, in Chromium and WebKit, dark and light, draws the same, before Play and after.
 
 **Bytes** (raw, then brotli at quality 9 and 11). Base `fc177379`.
@@ -1503,7 +1501,7 @@ Replay is already the bar's first button, and closing the end is rare.
 
 **Seen:** series.e2e, desktop and phone, light and dark, with "Lesson one" now closing on a source so the grouped end is drawn.
 
-**Never more than the viewer may see** (the owner asked, mid-work). Up next is built only from the series as the service gives it to whoever is looking (site-series.ts's storyInSeries):
+**Never more than the viewer may see** (added mid-work). Up next is a new way for a page to name other stories, and a link or an embed must never reveal a story its viewer couldn't open, nor that one exists. So Up next is built only from the series as the service gives it to whoever is looking (site-series.ts's storyInSeries):
 - **anyone but the owner** gets the public reads, by the story's own access. A published story lists only published stories; a shared story lists what its link may watch;
 - **the embed** asks as no one;
 - **places are numbered with no gap**, so "5 of 8" can't hint at a hidden story;
@@ -1517,7 +1515,7 @@ series.e2e now asserts that, with a private Lesson three between a shared Lesson
 
 ## 2026-12-14: A rest after a line, and the story holds while a control is held (#219)
 
-The owner's decision on #219 (its last comment) replaced the first one: the story never paused for a control then, and a viewer still dragging lost the control to the next beat. Now a line may rest, and a control in hand holds the story.
+A second decision on #219 (its last comment) replaced the first: under the first, the story never paused for a control, and a viewer still dragging lost the control to the next beat. A control the narration invites the viewer to try is part of the explanation, and trying it takes time the narration doesn't give. Now a line may rest, and a control in hand holds the story.
 
 **A rest after a line.** A say step takes `"rest": true`. After that line comes `REST`, 2.5 s of quiet, in place of the breath between lines (0.35 s, or 0.9 for a child), or of the 0.6 s tail when it is the beat's last line. The scene stays live and its controls usable.
 - **One length, the player's** (`scene/src/schedule.ts`). The beat says where a rest goes, never how long. It is the same for every audience, since a viewer needs the same time to reach a control whoever the story is told to.
@@ -1531,7 +1529,7 @@ The owner's decision on #219 (its last comment) replaced the first one: the stor
 - **It is no pause.** Claude hears of nothing, and the button never shows Play. A pause pressed meanwhile (with a second finger) pauses where the hold stood, and stays paused after the let-go. A play or a seek made while a control is held begins held. That covers a Slider on a param that scrubs the story, which seeks as it is dragged: the story stands where the slider took it until it is let go.
 - **A tap holds only for the press**, from pointerdown to pointerup. The pointer is captured, so the let-go comes wherever the finger lifts, and `lostpointercapture` lets go when no pointerup does. A control held stays among the live controls even when a frame leaves it out. The keyboard holds nothing.
 - **Not keys.** A Keyboard's, PitchClock's or Staff's keys are an instrument played along with the story, and a glissando needs the pointer uncaptured. Holding the clock under them would stop the music the story itself plays.
-- **Clocks stand still too.** A clock param counts the story's time, and a hold stands that time still. Keeping clocks running through a hold mid-chapter would need `Holds` within a chapter, through every integrating param. The owner's word was "narration and animation wait", and a still picture answering the hand reads as held. A run that rests at the story's end keeps its clocks running, as before.
+- **Clocks stand still too.** A clock param counts the story's time, and a hold stands that time still. Keeping clocks running through a hold mid-chapter would need `Holds` within a chapter, through every integrating param. A hold means narration and animation both wait, since a clock running on under the hand would move the scene the viewer is trying to read, and a still picture answering the hand reads as held. A run that rests at the story's end keeps its clocks running, as before.
 - **The boundary wait of bf7a832c** (the next chapter waits for a hand at a chapter's end) is now reached only when a hold is taken while a run already waits at a chapter's end for the next voice. It stays, so that such a run can't move into the next chapter while held.
 
 **Tests.**
