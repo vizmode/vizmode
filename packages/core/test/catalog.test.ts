@@ -388,9 +388,9 @@ void suite("the catalog", () => {
     assert.deepEqual(await found("rodents"), ["brown_rat", "house_mouse"]);
     assert.deepEqual(await found("raptor"), ["bald_eagle", "barn_owl"]);
     assert.deepEqual(await found("carnivores"), ["cat", "dog", "red_fox"]);
-    // Snakes and the sprawling reptiles, by the kinds a person asks for:
-    // "reptile" and "lizard" name no one taxon, so taxa.ts gives them to
-    // the groups they gather.
+    // Snakes, the sprawling reptiles and the turtles, by the kinds a
+    // person asks for: "reptile" and "lizard" name no one taxon, so
+    // taxa.ts gives them to the groups they gather.
     assert.deepEqual(await found("snake"), [
       "ball_python",
       "common_garter_snake",
@@ -406,18 +406,68 @@ void suite("the catalog", () => {
     ]);
     assert.deepEqual(await found("crocodilian"), ["nile_crocodile"]);
     assert.deepEqual(
-      (await both.search("reptile", { limit: 12 })).map((c) => c.name).sort(),
+      (await both.search("reptile", { limit: 20 })).map((c) => c.name).sort(),
       [
         "ball_python",
         "common_garter_snake",
+        "eastern_box_turtle",
+        "galapagos_tortoise",
         "green_iguana",
+        "green_sea_turtle",
         "king_cobra",
         "komodo_dragon",
         "nile_crocodile",
+        "red_eared_slider",
         "tokay_gecko",
         "western_diamondback_rattlesnake",
       ],
     );
+    // Whales and dolphins, turtles and tortoises, by the kinds NCBI names
+    // and by their own names.
+    const whales = [
+      "blue_whale",
+      "bottlenose_dolphin",
+      "humpback_whale",
+      "orca",
+      "sperm_whale",
+    ];
+    for (const query of ["whale", "whales", "cetacean"]) {
+      assert.deepEqual(
+        (await both.search(query, { limit: 12 })).map((c) => c.name).sort(),
+        whales,
+        query,
+      );
+    }
+    assert.deepEqual(await found("dolphin"), ["bottlenose_dolphin", "orca"]);
+    // Every whale answers "baleen whales", the baleen whales first.
+    assert.deepEqual(
+      (await both.search("baleen whales", { limit: 2 }))
+        .map((c) => c.name)
+        .sort(),
+      ["blue_whale", "humpback_whale"],
+    );
+    for (const [query, name] of [
+      ["orca", "orca"],
+      ["killer whale", "orca"],
+      ["sperm whale", "sperm_whale"],
+      ["Megaptera novaeangliae", "humpback_whale"],
+      ["sea turtle", "green_sea_turtle"],
+      ["box turtle", "eastern_box_turtle"],
+      ["slider", "red_eared_slider"],
+    ]) {
+      assert.equal(
+        (await both.search(query!, { limit: 1 }))[0]?.name,
+        name,
+        query,
+      );
+    }
+    assert.deepEqual(await found("turtle"), [
+      "eastern_box_turtle",
+      "galapagos_tortoise",
+      "green_sea_turtle",
+      "red_eared_slider",
+    ]);
+    assert.deepEqual(await found("tortoise"), ["galapagos_tortoise"]);
     const prey = await both.search("bird of prey", { limit: 5 });
     assert.deepEqual(
       prey

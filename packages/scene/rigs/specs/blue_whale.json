@@ -1,0 +1,50 @@
+{
+  "name": "blue_whale",
+  "title": "Blue whale",
+  "plan": "Cetacean",
+  "build": {
+    "head": "broad",
+    "mouth": "baleen",
+    "dorsal": "small",
+    "flippers": "pointed",
+    "flukes": "broad",
+    "spout": "column",
+    "grooves": true,
+    "markings": "mottled",
+    "marks": 70,
+    "proportions": {
+      "girth": 0.72,
+      "dorsal": 0.55,
+      "head": 0.95
+    },
+    "color": "#5a7083",
+    "belly": "#b4bec4",
+    "chin": "#5a7083",
+    "baleen": "#1d1b1a"
+  },
+  "terms": {
+    "common": ["blue whale"],
+    "scientific": ["Balaenoptera musculus"],
+    "ncbitaxon": ["NCBITaxon:9771"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Balaenoptera_musculus/",
+      "facts": "slate to grayish blue, mottled with lighter spots on the back and shoulders; the upper jaw the widest in its genus, the rostrum the bluntest; the dorsal fin only about 35 cm; 50 to 90 throat grooves from the chin to past the navel; the spout almost 10 m"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Blue_whale",
+      "facts": "a long and slender body, greyish-blue above; a broad U-shaped head; thin, elongated flippers; a small sickle-shaped dorsal fin close to the tail; 70 to 400 black baleen plates"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Cetacean with every listed part labeled, calm, swimming, diving, feeding, resting and blowing, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

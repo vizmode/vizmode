@@ -1,0 +1,43 @@
+{
+  "name": "green_sea_turtle",
+  "title": "Green sea turtle",
+  "plan": "Chelonian",
+  "build": {
+    "shell": "sea",
+    "feet": "flippers",
+    "neck": "fixed",
+    "scutes": "rays",
+    "headMarks": "plates",
+    "color": "#5e4c33",
+    "accent": "#a8875a",
+    "plastron": "#e2cd86",
+    "skin": "#5a4b36",
+    "headAccent": "#e8dcb5",
+    "beak": "#c9b789"
+  },
+  "terms": {
+    "common": ["green sea turtle", "green turtle", "sea turtle"],
+    "scientific": ["Chelonia mydas"],
+    "ncbitaxon": ["NCBITaxon:8469"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Chelonia_mydas/",
+      "facts": "100 to 120 cm long; only one pair of prefrontal scales on the head; the plastron of four scutes"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Green_sea_turtle",
+      "facts": "a large, teardrop-shaped carapace and a pair of large, paddle-like flippers; five central scutes flanked by four pairs of lateral scutes; the carapace marbled with variegated rays, the plastron yellow; the neck cannot be pulled into the shell"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Chelonian with every listed part labeled, calm, walking or swimming, alert, withdrawn where it can, basking and swimming where it does, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

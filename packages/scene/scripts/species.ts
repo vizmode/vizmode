@@ -130,6 +130,26 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     tail: "hind end (the sting, on a scorpion)",
     foot: "front foot",
   },
+  Cetacean: {
+    nose: "tip of the snout",
+    mouth: "mouth",
+    eye: "eye",
+    head: "top of the head",
+    blowhole: "blowhole",
+    dorsal: "tip of the dorsal fin",
+    flipper: "tip of the flipper",
+    fluke: "tip of the flukes",
+    belly: "belly",
+  },
+  Chelonian: {
+    nose: "tip of the snout",
+    mouth: "mouth",
+    eye: "eye",
+    head: "top of the head",
+    shell: "top of the shell",
+    foot: "front foot",
+    tail: "tip of the tail",
+  },
 };
 
 /**
@@ -141,6 +161,8 @@ const VIEWS: Readonly<Record<string, readonly string[]>> = {
   Reptile: ["lateral", "top"],
   Insect: ["lateral", "top"],
   Arachnid: ["lateral", "top"],
+  Cetacean: ["lateral", "top"],
+  Chelonian: ["lateral", "top"],
 };
 
 /**

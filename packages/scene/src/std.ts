@@ -109,6 +109,8 @@ import { ALIASES } from "./aliases.ts";
 import { Avian } from "./avian.ts";
 import { Fish } from "./fish.ts";
 import { Arachnid } from "./arachnid.ts";
+import { Cetacean } from "./cetacean.ts";
+import { Chelonian } from "./chelonian.ts";
 import { Insect } from "./insect.ts";
 import { Reptile } from "./reptile.ts";
 import { Serpent } from "./serpent.ts";
@@ -4981,6 +4983,8 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Reptile", Reptile],
   ["Insect", Insect],
   ["Arachnid", Arachnid],
+  ["Cetacean", Cetacean],
+  ["Chelonian", Chelonian],
   ["Bubble", Bubble],
   ["Icon", Icon],
   ["Dimension", Dimension],

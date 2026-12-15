@@ -900,3 +900,157 @@ export function capsule(
   }
   return polygon(pts, { key, ...painted(outline)(fill) });
 }
+
+// ----- Flat parts and patches ------------------------------------------------
+
+/**
+ * A flat part standing off a body: a fin, a fluke, a flipper. Its
+ * shape lies in the plane of S (out along its span) and C (back along
+ * its chord), points [s, c] in spans from its root, listed from the
+ * root's leading end round the tip to its trailing end. It is `thick`
+ * of its span through at the root, thinning to nothing at the tip, so
+ * seen edge on it is a thin lens, never a line.
+ */
+export interface Blade {
+  readonly root: V3;
+  readonly S: V3;
+  readonly C: V3;
+  readonly span: number;
+  readonly shape: readonly (readonly [number, number])[];
+  readonly thick: number;
+}
+
+/** A point of a blade's plane, s along its span and c along its chord, in spans. */
+export const bladePoint = (b: Blade, s: number, c: number): V3 =>
+  add3(b.root, add3(scale3(b.S, s * b.span), scale3(b.C, c * b.span)));
+
+/** The blade's face normal, the side S × C points to. */
+export const bladeNormal = (b: Blade): V3 => norm3(cross3(b.S, b.C), [0, 0, 1]);
+
+/**
+ * The blade's outline as the camera sees it: its leading edge a half
+ * thickness to one side of its plane and its trailing edge to the
+ * other, so a fin seen from above, edge on, is a lens.
+ */
+export function bladeOutline(c: Camera, b: Blade): Vec[] {
+  const n = bladeNormal(b);
+  let tip = 0;
+  for (const [i, p] of b.shape.entries()) {
+    if (p[0] > b.shape[tip]![0]) {
+      tip = i;
+    }
+  }
+  return b.shape.map(([s, ch], i) =>
+    project(
+      c,
+      add3(
+        bladePoint(b, s, ch),
+        scale3(n, (i <= tip ? 0.5 : -0.5) * b.thick * b.span * (1 - s)),
+      ),
+    ),
+  );
+}
+
+/** Whether p lies inside the polygon, by the even-odd rule. */
+export function insidePolygon(poly: readonly Vec[], p: Vec): boolean {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i]!;
+    const [xj, yj] = poly[j]!;
+    if (
+      yi > p[1] !== yj > p[1] &&
+      p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi
+    ) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+/**
+ * A polygon kept where `f` is zero or more, each edge that crosses cut
+ * where f, taken as linear along it, is zero (Sutherland and Hodgman
+ * against a curve): what shows of a patch, cut at the line where its
+ * surface turns away.
+ */
+export function clipWhere<T extends readonly number[]>(
+  pts: readonly T[],
+  f: (p: T) => number,
+  mix2: (a: T, b: T, t: number) => T,
+): T[] {
+  const out: T[] = [];
+  const n = pts.length;
+  const fs = pts.map(f);
+  for (let i = 0; i < n; i++) {
+    const a = pts[i]!;
+    const b = pts[(i + 1) % n]!;
+    const fa = fs[i]!;
+    const fb = fs[(i + 1) % n]!;
+    if (fa >= 0) {
+      out.push(a);
+    }
+    if (fa >= 0 !== fb >= 0) {
+      out.push(mix2(a, b, fa / (fa - fb)));
+    }
+  }
+  return out;
+}
+
+/**
+ * A patch of skin on a run of stations, as the camera sees it: its
+ * outline as points [k, theta], k a station's index (fractional between
+ * two) and theta the angle round the body, kept to the half that faces
+ * the viewer at each station, so a patch turning out of sight is cut at
+ * the body's edge. Null when none of it shows.
+ */
+export function patchOn(
+  c: Camera,
+  st: readonly Station[],
+  pts: readonly (readonly [number, number])[],
+  grow = 1,
+): Vec[] | null {
+  const n = st.length - 1;
+  const at = (k: number): { readonly i: number; readonly f: number } => {
+    const x = clamp(k, 0, n);
+    const i = Math.min(n - 1, Math.floor(x));
+    return { i, f: x - i };
+  };
+  const view = (k: number): number => {
+    const { i, f } = at(k);
+    const a = facingAngle(c, st[i]!);
+    return lerp(a, near(facingAngle(c, st[i + 1]!), a), f);
+  };
+  // The whole patch turned by whole turns toward the side that faces
+  // the viewer, so a range across the belly stays one range.
+  const v0 = view(pts.reduce((s, p) => s + p[0], 0) / pts.length);
+  const mid = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+  const turn = 360 * Math.round((v0 - mid) / 360);
+  const turned = pts.map(
+    ([k, t]): readonly [number, number] => [k, t + turn] as const,
+  );
+  const mix2 = (
+    a: readonly [number, number],
+    b: readonly [number, number],
+    t: number,
+  ): readonly [number, number] => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
+  const dense = turned.flatMap((p, i) => {
+    const q = turned[(i + 1) % turned.length]!;
+    const steps = Math.max(
+      1,
+      Math.ceil(Math.max(Math.abs(q[1] - p[1]) / 8, Math.abs(q[0] - p[0]))),
+    );
+    return Array.from({ length: steps }, (_, s) => mix2(p, q, s / steps));
+  });
+  const lo = clipWhere(dense, (p) => p[1] - (view(p[0]) - 88), mix2);
+  const kept = clipWhere(lo, (p) => view(p[0]) + 88 - p[1], mix2);
+  if (kept.length < 3) {
+    return null;
+  }
+  return kept.map(([k, t]) => {
+    const { i, f } = at(k);
+    return project(
+      c,
+      lerp3(surface(st[i]!, t, grow), surface(st[i + 1]!, t, grow), f),
+    );
+  });
+}

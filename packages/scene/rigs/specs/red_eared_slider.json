@@ -1,0 +1,52 @@
+{
+  "name": "red_eared_slider",
+  "title": "Red-eared slider",
+  "plan": "Chelonian",
+  "build": {
+    "shell": "flat",
+    "feet": "webbed",
+    "neck": "hidden",
+    "scutes": "lines",
+    "headMarks": "stripes",
+    "color": "#4d5832",
+    "accent": "#d8c35a",
+    "plastron": "#e1cd64",
+    "skin": "#4b5734",
+    "headAccent": "#e4d16c",
+    "ear": "#c8322b",
+    "proportions": {
+      "height": 0.95,
+      "head": 1.15
+    }
+  },
+  "terms": {
+    "common": [
+      "red-eared slider",
+      "red-eared terrapin",
+      "slider turtle",
+      "pond turtle"
+    ],
+    "scientific": ["Trachemys scripta elegans"],
+    "ncbitaxon": ["NCBITaxon:31138"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Trachemys_scripta/",
+      "facts": "the streaks behind the eyes horizontal and bright red; large yellow lines on the carapace; the plastron usually yellow with black spots or streaks; webbed feet with five digits"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Red-eared_slider",
+      "facts": "the red stripe behind the eyes; head, legs and tail green with fine, irregular yellow lines; the carapace oval and flattened; 15 to 20 cm"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Chelonian with every listed part labeled, calm, walking or swimming, alert, withdrawn where it can, basking and swimming where it does, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

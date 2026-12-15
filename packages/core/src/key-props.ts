@@ -88,6 +88,8 @@ export const KEY_PROPS: Readonly<Record<string, readonly KeyProp[]>> = {
   Reptile: ["mood"],
   Insect: ["mood"],
   Arachnid: ["mood"],
+  Cetacean: ["mood"],
+  Chelonian: ["mood"],
   Bubble: ["text", "to", "kind"],
   Icon: [["name", "one figures/things lists"], "level", "label"],
   Dimension: ["from", "to", "label"],

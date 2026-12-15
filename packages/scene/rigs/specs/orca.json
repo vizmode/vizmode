@@ -1,0 +1,48 @@
+{
+  "name": "orca",
+  "title": "Orca",
+  "plan": "Cetacean",
+  "build": {
+    "head": "blunt",
+    "mouth": "teeth",
+    "dorsal": "tall",
+    "flippers": "paddle",
+    "flukes": "swept",
+    "spout": "bushy",
+    "eyePatch": true,
+    "saddle": true,
+    "flank": true,
+    "proportions": {
+      "girth": 1.15,
+      "flippers": 1.15
+    },
+    "color": "#15171a",
+    "belly": "#f1f1ec",
+    "saddleColor": "#8b9096"
+  },
+  "terms": {
+    "common": ["orca", "killer whale"],
+    "scientific": ["Orcinus orca"],
+    "ncbitaxon": ["NCBITaxon:9733"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Orcinus_orca/",
+      "facts": "streamlined, black and white bodies; a white spot above the eye; a grey saddle spot behind the dorsal fin; males 8 m on average, the erect dorsal fin up to 1.8 m high"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Orca",
+      "facts": "mostly black on top, white on the bottom, with recognizable white eye patches; the pectoral fins large and rounded, like paddles"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Cetacean with every listed part labeled, calm, swimming, diving, feeding, resting and blowing, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}
