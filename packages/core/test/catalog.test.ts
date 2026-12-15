@@ -490,6 +490,36 @@ void suite("the catalog", () => {
       "red_eared_slider",
     ]);
     assert.deepEqual(await found("tortoise"), ["galapagos_tortoise"]);
+    // Frogs and toads, by the kinds NCBI names (Anura's "frogs", Amphibia's
+    // "amphibians", Hylidae's "tree frogs"), by their own names, and by a
+    // stage of their life: every one draws its tadpole.
+    const frogs = [
+      "african_clawed_frog",
+      "american_bullfrog",
+      "common_toad",
+      "red_eyed_tree_frog",
+      "strawberry_poison_frog",
+    ];
+    for (const query of ["frog", "frogs", "amphibian", "tadpole"]) {
+      assert.deepEqual(
+        (await both.search(query, { limit: 12 })).map((c) => c.name).sort(),
+        frogs,
+        query,
+      );
+    }
+    for (const [query, name] of [
+      ["toad", "common_toad"],
+      ["tree frog", "red_eyed_tree_frog"],
+      ["bullfrog", "american_bullfrog"],
+      ["Xenopus", "african_clawed_frog"],
+      ["poison dart frog", "strawberry_poison_frog"],
+    ]) {
+      assert.equal(
+        (await both.search(query!, { limit: 1 }))[0]?.name,
+        name,
+        query,
+      );
+    }
     const prey = await both.search("bird of prey", { limit: 5 });
     assert.deepEqual(
       prey

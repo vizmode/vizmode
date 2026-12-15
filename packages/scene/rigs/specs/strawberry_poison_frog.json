@@ -1,0 +1,55 @@
+{
+  "name": "strawberry_poison_frog",
+  "title": "Strawberry poison frog",
+  "plan": "Anuran",
+  "build": {
+    "pupil": "round",
+    "vocalSac": "throat",
+    "webbing": "none",
+    "toes": "pads",
+    "markings": "flecks",
+    "color": "#d42a1e",
+    "accent": "#1c1512",
+    "legs": "#2e4c9e",
+    "iris": "#141110",
+    "spawn": "clutch",
+    "eggs": 4,
+    "proportions": {
+      "legs": 0.86,
+      "arms": 1.03,
+      "eye": 1.1,
+      "tympanum": 0.6,
+      "marks": 1.2
+    }
+  },
+  "terms": {
+    "common": [
+      "strawberry poison frog",
+      "strawberry poison-dart frog",
+      "poison dart frog",
+      "blue jeans frog"
+    ],
+    "scientific": ["Oophaga pumilio"],
+    "ncbitaxon": ["NCBITaxon:51950"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Oophaga_pumilio/",
+      "facts": "17 to 24 mm; typically bright red with blue legs; the back may have dark spots or mottling, the legs darker with blackish mottling; unwebbed digits; moist, glossy skin; a clutch of 3 to 5 eggs in moist leaf litter; the mother carries each tadpole to a bromeliad and feeds it unfertilized eggs; metamorphosis begins at 11 mm"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Strawberry_poison-dart_frog",
+      "facts": "17.5 to 22 mm; 15 to 30 color morphs, among them the blue jeans morph; three to five eggs on a leaf or in a bromeliad axil; the female carries the tadpoles on her back to water and feeds them unfertilized eggs; warning coloration, toxic skin"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Anuran with every listed part labeled, calm, hopping or swimming, alert, calling, defensive where it can, at each stage from spawn to adult, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

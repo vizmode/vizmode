@@ -1,0 +1,2619 @@
+/**
+ * Anuran: a frog or a toad, built from its parts, seen from the side
+ * and a little above or from straight above, at every stage of its
+ * life from spawn to adult (notebooks/assets.md, "Anuran").
+ *
+ * An adult frog's trunk is short and stiff: nine or fewer vertebrae in
+ * front of the sacrum, the tail's fused into a urostyle inside the
+ * pelvis, and the ilium joined to the sacrum by a mobile joint. So the
+ * body is two rigid parts hinged at the sacrum, the forebody (head and
+ * trunk) and the pelvis, and the bend a sitting frog shows is all at
+ * that joint: its sacral hump. Each part is drawn as ellipsoids seen
+ * orthographically (arthropod.ts's exact outline), the legs as jointed
+ * segments of fixed length whose directions are blended between poses,
+ * so a leg never stretches between two frames. A tadpole's tail is a
+ * tube along a spine that bends side to side, as a fish's does, with
+ * its fins a sheet standing on it.
+ *
+ * `stage` runs from the egg (0) through the tadpole (1), the tadpole
+ * with hind legs (2) and the froglet (3) to the adult (4). Between
+ * stages the plan draws what metamorphosis does by degrees: the embryo
+ * curls in its egg, the external gills shrink under skin, the hind legs
+ * grow from buds, the body remodels, the mouth widens, the eyes rise
+ * and the tail is absorbed. Two things happen at once, and are cuts:
+ * hatching, at 1, and the forelegs breaking out of the gill chamber, at
+ * 2.5. Every stage is drawn at one size; none is to scale.
+ */
+
+import {
+  inkOn,
+  isDark,
+  mirrored,
+  painted,
+  silhouette,
+  toned,
+} from "./anatomy.ts";
+import type { Ell } from "./chelonian.ts";
+import { ellAt, ellFacing, ellOutline, hull, ring } from "./chelonian.ts";
+import type { RenderContext } from "./component.ts";
+import { component, z } from "./component.ts";
+import type { Element } from "./draw.ts";
+import { circle, group, mix, named, path, polygon } from "./draw.ts";
+import { RenderError } from "./flatten.ts";
+import type { Vec } from "./geometry.ts";
+import { clamp, cycle, lerp, smoothstep } from "./kit.ts";
+import * as P from "./path.ts";
+import { turning } from "./posing.ts";
+import { suggest } from "./suggest.ts";
+import type { Camera, V3 } from "./tube.ts";
+import {
+  VIEWS,
+  add3,
+  cameraOf,
+  capsule,
+  clipWhere,
+  cross3,
+  depthOf,
+  dot3,
+  insidePolygon,
+  len3,
+  lerp3,
+  norm3,
+  project,
+  scale3,
+  sub3,
+  toViewer,
+  tonerOf,
+  twoBone3,
+} from "./tube.ts";
+
+const PUPIL = "#120f0c";
+const D = Math.PI / 180;
+
+// ----- The build ------------------------------------------------------------
+
+export const ANURAN_STAGES = [
+  "egg",
+  "tadpole",
+  "hindlegs",
+  "froglet",
+  "adult",
+] as const;
+export const ANURAN_SKINS = ["smooth", "warty"] as const;
+export const ANURAN_PUPILS = ["horizontal", "vertical", "round"] as const;
+export const ANURAN_SACS = ["none", "throat", "pair"] as const;
+export const ANURAN_WEBS = ["none", "half", "full"] as const;
+export const ANURAN_TOES = ["plain", "pads"] as const;
+export const ANURAN_MARKINGS = [
+  "none",
+  "spots",
+  "blotches",
+  "bars",
+  "flecks",
+] as const;
+export const ANURAN_SPAWNS = [
+  "clump",
+  "film",
+  "strings",
+  "single",
+  "clutch",
+] as const;
+
+/** A mood, as the numbers that make it. */
+export interface AnuranFeeling {
+  /** Sitting up on straight forelegs, the head raised. */
+  readonly rise: number;
+  /** The forebody tipped: 1 head up, -1 head down and hindquarters up. */
+  readonly tilt: number;
+  /** The body blown up with air, as a threatened toad's. */
+  readonly puff: number;
+  /** The vocal sac's fill between calls. */
+  readonly sac: number;
+  /** In the water: the body level, the legs free of the ground. */
+  readonly water: number;
+}
+
+export const ANURAN_MOOD_TABLE: Readonly<Record<string, AnuranFeeling>> = {
+  calm: { rise: 0, tilt: 0, puff: 0, sac: 0, water: 0 },
+  alert: { rise: 1, tilt: 0.5, puff: 0, sac: 0, water: 0 },
+  calling: { rise: 0.5, tilt: 0.35, puff: 0.15, sac: 0.55, water: 0 },
+  defensive: { rise: 0.3, tilt: -1, puff: 1, sac: 0, water: 0 },
+  swimming: { rise: 0, tilt: 0, puff: 0, sac: 0, water: 1 },
+};
+export const ANURAN_MOODS = Object.keys(ANURAN_MOOD_TABLE);
+
+interface Proportions {
+  readonly width: number;
+  readonly depth: number;
+  readonly head: number;
+  readonly eye: number;
+  readonly tympanum: number;
+  readonly legs: number;
+  readonly arms: number;
+  readonly foot: number;
+  readonly sac: number;
+  readonly tail: number;
+  readonly marks: number;
+}
+
+export interface AnuranColors {
+  readonly back: string;
+  readonly belly: string;
+  readonly flank?: string;
+  readonly accent: string;
+  readonly legs: string;
+  readonly feet: string;
+  readonly iris: string;
+  readonly sac: string;
+  readonly tympanum: string;
+  readonly tadpole: string;
+  readonly egg: string;
+}
+
+export interface AnuranBuild {
+  readonly skin: (typeof ANURAN_SKINS)[number];
+  readonly parotoids: boolean;
+  readonly fold: boolean;
+  readonly lateralLine: boolean;
+  readonly pupil: (typeof ANURAN_PUPILS)[number];
+  readonly vocalSac: (typeof ANURAN_SACS)[number];
+  readonly webbing: (typeof ANURAN_WEBS)[number];
+  readonly toes: (typeof ANURAN_TOES)[number];
+  readonly claws: boolean;
+  readonly aquatic: boolean;
+  readonly markings: (typeof ANURAN_MARKINGS)[number];
+  readonly spawn: (typeof ANURAN_SPAWNS)[number];
+  readonly eggs: number;
+  readonly q: Proportions;
+  readonly colors: AnuranColors;
+  readonly outline?: string;
+  /** The stage, 0 (egg) to 4 (adult). */
+  readonly stage: number;
+  readonly feeling: AnuranFeeling;
+  readonly hop: number;
+  readonly swim: number;
+  readonly call: number;
+  readonly view: (typeof VIEWS)[number];
+  readonly facing: "right" | "left";
+  readonly turn?: {
+    readonly squash: number;
+    readonly about: number;
+    readonly shift: number;
+  };
+}
+
+/** A stage by its name or its number, as a number from 0 to 4. */
+export function stageNumber(v: number | string): number {
+  if (typeof v === "number") {
+    return clamp(v, 0, 4);
+  }
+  const i = (ANURAN_STAGES as readonly string[]).indexOf(v);
+  return i < 0 ? 4 : i;
+}
+
+// ----- Growth ---------------------------------------------------------------
+
+/**
+ * What a stage has grown, each from 0 to 1: what metamorphosis does by
+ * degrees. Hatching (1) and the forelegs' breaking out (2.5) are cuts.
+ */
+interface Growth {
+  readonly s: number;
+  /** The external gills, shrinking under skin soon after hatching. */
+  readonly gills: number;
+  /** The hind legs' length, from buds to the adult's. */
+  readonly hind: number;
+  /** Whether the forelegs are out. */
+  readonly fore: boolean;
+  /** The tail's length, absorbed through the froglet. */
+  readonly tail: number;
+  /** The tail's fins, absorbed first. */
+  readonly fins: number;
+  /** The body remodeled from a tadpole's globe to a frog's. */
+  readonly meta: number;
+  /** What only an adult has: the eardrum's full size, warts, a voice. */
+  readonly adult: number;
+  /** Living in the water, as a tadpole does. */
+  readonly water: number;
+}
+
+export function growthOf(s: number): Growth {
+  const tail =
+    s <= 2.5
+      ? 1
+      : s <= 3
+        ? lerp(1, 0.3, smoothstep((s - 2.5) / 0.5))
+        : lerp(0.3, 0, smoothstep((s - 3) / 0.5));
+  return {
+    s,
+    gills: s < 1 ? 0 : 1 - smoothstep((s - 1) / 0.4),
+    hind:
+      s < 1.3
+        ? 0
+        : s < 2
+          ? 0.6 * smoothstep((s - 1.3) / 0.7)
+          : lerp(0.6, 1, smoothstep((s - 2) / 0.8)),
+    fore: s >= 2.5,
+    tail: s < 1 ? 0 : tail,
+    fins: s < 1 ? 0 : 1 - smoothstep((s - 2.5) / 0.5),
+    meta: smoothstep((s - 2.5) / 0.7),
+    adult: smoothstep(s - 3),
+    water: s < 1 ? 0 : 1 - smoothstep((s - 2.6) / 0.4),
+  };
+}
+
+// ----- Poses ----------------------------------------------------------------
+
+/**
+ * The hind leg's four segments by their share of its length, from the
+ * terrestrial jumpers' means in Leavey et al. 2023 (Journal of Anatomy
+ * 243: 404–420, table 2): calcaneum 0.177 and foot 0.282 of the
+ * hindlimb, the tibiofibula 1.101 times the femur.
+ */
+const FEMUR = (1 - 0.177 - 0.282) / 2.101;
+const SHIN = FEMUR * 1.101;
+const TARSUS = 0.177;
+const FOOT = 0.282;
+/** The hindlimb's length over the snout–vent length, the same jumpers' 1.507. */
+const HINDLIMB = 1.507;
+/** The forelimb's, 3.549 cm over 4.944 cm, their means. */
+const FORELIMB = 0.718;
+
+/** A hind leg's segments' directions, the near leg's, in the world. */
+type Leg4 = readonly [V3, V3, V3, V3];
+
+const n3 = (x: number, y: number, z0: number): V3 => norm3([x, y, z0]);
+
+/** The hind leg's poses, each its femur, shin, tarsus and foot. */
+const LEGS: Readonly<Record<string, Leg4>> = {
+  // Folded in a Z: the thigh forward and out, the shin back beside it,
+  // the tarsus and foot forward along the ground.
+  sit: [
+    n3(0.62, -0.74, -0.12),
+    n3(-0.94, 0.3, -0.08),
+    n3(0.85, -0.5, -0.06),
+    n3(0.86, -0.5, 0),
+  ],
+  // Standing up on the hind legs, the hindquarters raised.
+  stand: [
+    n3(0.55, -0.7, -0.45),
+    n3(-0.75, 0.2, -0.62),
+    n3(0.8, -0.5, -0.32),
+    n3(0.86, -0.5, 0),
+  ],
+  // Half straightened, pushing off, the feet still down.
+  push: [
+    n3(-0.1, -0.75, -0.65),
+    n3(-0.75, -0.1, -0.65),
+    n3(-0.5, -0.35, -0.8),
+    n3(0.4, -0.5, -0.75),
+  ],
+  // Straight behind, streamlined, as in the air.
+  extend: [
+    n3(-0.92, -0.32, -0.2),
+    n3(-0.97, -0.05, -0.25),
+    n3(-0.95, 0.05, -0.3),
+    n3(-0.97, 0, -0.25),
+  ],
+  // Coming forward again to land, folding.
+  tuck: [
+    n3(0.35, -0.85, -0.4),
+    n3(-0.85, 0.2, -0.5),
+    n3(0.2, -0.6, -0.75),
+    n3(0.5, -0.6, -0.6),
+  ],
+  // In the water, hanging at rest, the knees out.
+  float: [
+    n3(-0.2, -0.95, -0.2),
+    n3(-0.75, 0.6, -0.25),
+    n3(-0.3, -0.9, -0.3),
+    n3(-0.85, -0.5, -0.15),
+  ],
+  // Drawn up for a kick, the feet turned out.
+  recover: [
+    n3(0.55, -0.82, -0.12),
+    n3(-0.8, 0.55, -0.15),
+    n3(0.15, -0.97, -0.1),
+    n3(-0.35, -0.93, -0.05),
+  ],
+  // A kick's end: straight back, the feet together.
+  glide: [
+    n3(-0.95, -0.3, -0.05),
+    n3(-0.99, 0.12, -0.05),
+    n3(-0.99, -0.05, 0),
+    n3(-0.99, -0.1, 0.05),
+  ],
+  // A tadpole's: trailing beside the tail, a little bent.
+  trail: [
+    n3(-0.45, -0.8, -0.3),
+    n3(-0.85, 0.45, -0.2),
+    n3(-0.55, -0.75, -0.2),
+    n3(-0.9, -0.4, -0.1),
+  ],
+};
+
+/** A pose of the whole body: its parts' pitches, the legs, the arms' reach. */
+interface Key {
+  /** The forebody's pitch, degrees, head up. */
+  readonly fore: number;
+  /** The pelvis's pitch, degrees, its back end down. */
+  readonly pel: number;
+  readonly legs: Leg4;
+  /** Where each hand reaches, from the shoulder, when it is lifted. */
+  readonly arm: V3;
+  /** How far each hand is planted on the ground instead, 0 to 1. */
+  readonly plant: number;
+  /** Raised off the ground, in the air. */
+  readonly lift: number;
+}
+
+function nlerp(a: V3, b: V3, t: number): V3 {
+  return norm3(lerp3(a, b, t), b);
+}
+
+function blendLegs(a: Leg4, b: Leg4, t: number): Leg4 {
+  return [
+    nlerp(a[0], b[0], t),
+    nlerp(a[1], b[1], t),
+    nlerp(a[2], b[2], t),
+    nlerp(a[3], b[3], t),
+  ];
+}
+
+function blendKey(a: Key, b: Key, t: number): Key {
+  return {
+    fore: lerp(a.fore, b.fore, t),
+    pel: lerp(a.pel, b.pel, t),
+    legs: blendLegs(a.legs, b.legs, t),
+    arm: lerp3(a.arm, b.arm, t),
+    plant: lerp(a.plant, b.plant, t),
+    lift: lerp(a.lift, b.lift, t),
+  };
+}
+
+/** Where a lifted hand reaches by default, from the shoulder. */
+const REACH: V3 = [0.1, -0.06, -0.3];
+
+/** The pose on land for a mood. */
+function landKey(f: AnuranFeeling): Key {
+  const sit: Key = {
+    fore: 16 + 16 * f.rise + 10 * f.tilt,
+    pel: 42 - 6 * f.rise,
+    legs: LEGS.sit!,
+    arm: REACH,
+    plant: 1,
+    lift: 0,
+  };
+  if (f.tilt >= 0) {
+    return sit;
+  }
+  // Head down and hindquarters raised: up on the hind legs.
+  const t = -f.tilt;
+  return {
+    ...sit,
+    fore: lerp(sit.fore, -14, t),
+    pel: lerp(sit.pel, 8, t),
+    legs: blendLegs(sit.legs, LEGS.stand!, t),
+  };
+}
+
+/** A hop's keys: each a phase and a pose, the feet down to 0.38 and from 0.8. */
+function hopKeys(rest: Key): readonly (readonly [number, Key])[] {
+  return [
+    [0, rest],
+    [
+      0.2,
+      {
+        fore: 30,
+        pel: 34,
+        legs: LEGS.push!,
+        arm: [0.05, -0.04, -0.3],
+        plant: 0,
+        lift: 0,
+      },
+    ],
+    [
+      0.38,
+      {
+        fore: 24,
+        pel: 22,
+        legs: LEGS.extend!,
+        arm: [0.12, -0.02, -0.12],
+        plant: 0,
+        lift: 0,
+      },
+    ],
+    [
+      0.56,
+      {
+        fore: 8,
+        pel: 8,
+        legs: LEGS.extend!,
+        arm: [0.1, -0.03, -0.1],
+        plant: 0,
+        lift: 0,
+      },
+    ],
+    [
+      0.72,
+      {
+        fore: -16,
+        pel: 0,
+        legs: LEGS.tuck!,
+        arm: [0.32, -0.08, -0.26],
+        plant: 0,
+        lift: 0,
+      },
+    ],
+    [
+      0.86,
+      {
+        fore: 4,
+        pel: 30,
+        legs: blendLegs(LEGS.tuck!, rest.legs, 0.6),
+        arm: REACH,
+        plant: 1,
+        lift: 0,
+      },
+    ],
+    [1, rest],
+  ];
+}
+
+/** The rise of a hop's arc, in snout–vent lengths, between take-off and landing. */
+const HOP_RISE = 0.42;
+const TAKEOFF = 0.38;
+const LANDING = 0.82;
+
+/** A swim's keys in the water: from floating, drawn up, kicked back, gliding. */
+function swimKeys(rest: Key): readonly (readonly [number, Key])[] {
+  const recover: Key = { ...rest, legs: LEGS.recover! };
+  const glide: Key = { ...rest, legs: LEGS.glide! };
+  return [
+    [0, rest],
+    [0.32, recover],
+    [0.5, glide],
+    [0.72, glide],
+    [1, rest],
+  ];
+}
+
+function keyAt(keys: readonly (readonly [number, Key])[], p: number): Key {
+  // On a key, that key exactly: a count's whole numbers draw the rest.
+  for (const [at, k] of keys) {
+    if (p === at) {
+      return k;
+    }
+  }
+  for (let i = 1; i < keys.length; i++) {
+    const [p1, k1] = keys[i]!;
+    const [p0, k0] = keys[i - 1]!;
+    if (p <= p1) {
+      return blendKey(k0, k1, smoothstep((p - p0) / (p1 - p0)));
+    }
+  }
+  return keys[keys.length - 1]![1];
+}
+
+// ----- Solving --------------------------------------------------------------
+
+/** A rigid part's frame: its origin, forward, up and left. */
+interface Frame {
+  readonly o: V3;
+  readonly f: V3;
+  readonly u: V3;
+  readonly l: V3;
+}
+
+function pitched(o: V3, deg: number): Frame {
+  const a = deg * D;
+  return {
+    o,
+    f: [Math.cos(a), 0, Math.sin(a)],
+    u: [-Math.sin(a), 0, Math.cos(a)],
+    l: [0, 1, 0],
+  };
+}
+
+const inFrame = (F: Frame, p: V3): V3 =>
+  add3(
+    F.o,
+    add3(scale3(F.f, p[0]), add3(scale3(F.l, p[1]), scale3(F.u, p[2]))),
+  );
+
+/** An ellipsoid in a part's frame: its center, half length, height and width. */
+function ellIn(F: Frame, c: V3, a: number, h: number, w: number): Ell {
+  return { c: inFrame(F, c), f: F.f, u: F.u, l: F.l, a, h, w };
+}
+
+/** The body's ellipsoids in their parts' frames, a frog's and a tadpole's. */
+interface Shape {
+  readonly head: readonly [V3, number, number, number];
+  readonly snout: readonly [V3, number, number, number];
+  readonly trunk: readonly [V3, number, number, number];
+  readonly hip: readonly [V3, number, number, number];
+}
+
+const FROG: Shape = {
+  head: [[0.4, 0, 0.03], 0.19, 0.1, 0.2],
+  snout: [[0.53, 0, 0.0], 0.1, 0.066, 0.125],
+  trunk: [[0.13, 0, -0.01], 0.3, 0.145, 0.2],
+  hip: [[-0.2, 0, -0.005], 0.22, 0.12, 0.15],
+};
+
+/**
+ * The adult's snout–vent length as drawn, from the snout's tip to the
+ * vent at the back of the hips: the length the limbs are measured in.
+ */
+const SVL = FROG.snout[0][0] + FROG.snout[1] - (FROG.hip[0][0] - FROG.hip[1]);
+
+const TADPOLE: Shape = {
+  head: [[0.28, 0, 0.02], 0.25, 0.2, 0.26],
+  snout: [[0.43, 0, -0.01], 0.13, 0.13, 0.17],
+  trunk: [[0.1, 0, 0], 0.4, 0.245, 0.29],
+  hip: [[-0.13, 0, -0.01], 0.16, 0.17, 0.19],
+};
+
+function shapeAt(m: number): Shape {
+  const one = (
+    a: Shape["head"],
+    b: Shape["head"],
+  ): readonly [V3, number, number, number] => [
+    lerp3(a[0], b[0], m),
+    lerp(a[1], b[1], m),
+    lerp(a[2], b[2], m),
+    lerp(a[3], b[3], m),
+  ];
+  return {
+    head: one(TADPOLE.head, FROG.head),
+    snout: one(TADPOLE.snout, FROG.snout),
+    trunk: one(TADPOLE.trunk, FROG.trunk),
+    hip: one(TADPOLE.hip, FROG.hip),
+  };
+}
+
+/** One leg as solved: its joints from the root, and its foot's frame. */
+interface Limb {
+  readonly key: string;
+  readonly side: -1 | 1;
+  /** Root, and the end of each segment. */
+  readonly joints: readonly V3[];
+  /** Each segment's radius at its root and its end. */
+  readonly radii: readonly (readonly [number, number])[];
+  /** The foot's toes: each its root and tip. */
+  readonly toes: readonly (readonly [V3, V3])[];
+  /** Grown enough to have toes apart. */
+  readonly digits: boolean;
+}
+
+interface Tail {
+  readonly spine: readonly V3[];
+  readonly r: readonly number[];
+  readonly top: readonly number[];
+  readonly bottom: readonly number[];
+  readonly up: V3;
+}
+
+interface Solved {
+  readonly cam: Camera;
+  readonly g: Growth;
+  readonly fore: Frame;
+  readonly pel: Frame;
+  readonly head: Ell;
+  readonly snout: Ell;
+  readonly trunk: Ell;
+  readonly hip: Ell;
+  readonly eyes: readonly (readonly [V3, V3])[];
+  readonly eyeR: number;
+  readonly legs: readonly Limb[];
+  readonly arms: readonly Limb[];
+  readonly tail: Tail | null;
+  readonly sac: number;
+}
+
+/** The lowest point of an ellipsoid, as a height. */
+function bottomOf(e: Ell): number {
+  return (
+    e.c[2] -
+    Math.sqrt((e.a * e.f[2]) ** 2 + (e.h * e.u[2]) ** 2 + (e.w * e.l[2]) ** 2)
+  );
+}
+
+function solve(b: AnuranBuild): Solved {
+  const cam = cameraOf(b.view);
+  const g = growthOf(b.stage);
+  const f = b.feeling;
+  const q = b.q;
+  const water = Math.max(g.water, f.water, b.aquatic ? 1 : 0);
+  // The pose: on land by mood, or in the water; counted gaits move it.
+  const land = landKey(f);
+  const wet: Key = {
+    fore: 0,
+    pel: 0,
+    legs: g.s < 2.6 ? LEGS.trail! : LEGS.float!,
+    arm: [0.12, -0.12, -0.08],
+    plant: 0,
+    lift: 0,
+  };
+  let key = water >= 1 ? wet : water <= 0 ? land : blendKey(land, wet, water);
+  let lift = 0;
+  if (b.hop !== 0 && water < 1) {
+    const p = cycle(b.hop).phase;
+    key = keyAt(hopKeys(key), p);
+    if (p > TAKEOFF && p < LANDING) {
+      const t = (p - TAKEOFF) / (LANDING - TAKEOFF);
+      lift = 4 * HOP_RISE * t * (1 - t);
+    }
+  }
+  if (b.swim !== 0) {
+    const p = cycle(b.swim).phase;
+    if (g.hind > 0.9 && water > 0.5 && g.tail < 0.5) {
+      key = keyAt(swimKeys(key), p);
+    }
+  }
+  const sh = shapeAt(g.meta);
+  const puff = 1 + 0.24 * f.puff * g.adult;
+  // The parts placed with the sacrum at the origin, then raised.
+  const place = (o: V3) => {
+    const fore = pitched(o, key.fore * (1 - water));
+    const pel = pitched(o, key.pel * (1 - water));
+    const head = ellIn(
+      fore,
+      sh.head[0],
+      sh.head[1],
+      sh.head[2],
+      sh.head[3] * q.head,
+    );
+    const snout = ellIn(
+      fore,
+      sh.snout[0],
+      sh.snout[1],
+      sh.snout[2],
+      sh.snout[3] * q.head,
+    );
+    const trunk = ellIn(
+      fore,
+      sh.trunk[0],
+      sh.trunk[1],
+      sh.trunk[2] * q.depth * puff,
+      sh.trunk[3] * q.width * puff,
+    );
+    const hip = ellIn(
+      pel,
+      sh.hip[0],
+      sh.hip[1],
+      sh.hip[2] * q.depth * puff,
+      sh.hip[3] * q.width * puff,
+    );
+    return { fore, pel, head, snout, trunk, hip };
+  };
+  const zero = place([0, 0, 0]);
+  // The hind legs, by their pose's directions, grown to their stage.
+  const legLen = HINDLIMB * SVL * q.legs * g.hind;
+  const segs = [
+    FEMUR * legLen,
+    SHIN * legLen,
+    TARSUS * legLen,
+    FOOT * legLen * q.foot,
+  ];
+  const hipAt = (pel: Frame, side: -1 | 1): V3 =>
+    inFrame(
+      pel,
+      lerp3([-0.25, side * 0.1, -0.08], [-0.33, side * 0.085, -0.03], g.meta),
+    );
+  const chain = (root: V3, side: -1 | 1): V3[] => {
+    const pts: V3[] = [root];
+    for (let i = 0; i < 4; i++) {
+      const d = key.legs[i]!;
+      const dir: V3 = [d[0], side === 1 ? -d[1] : d[1], d[2]];
+      // The foot's segment is its metatarsus; the toes reach on from it.
+      const l = i === 3 ? segs[3]! * 0.42 : segs[i]!;
+      pts.push(add3(pts[i]!, scale3(dir, l)));
+    }
+    return pts;
+  };
+  // Raised so the lowest of the legs and body stands on the ground.
+  let low = Infinity;
+  if (g.hind > 0) {
+    for (const side of [-1, 1] as const) {
+      for (const p of chain(hipAt(zero.pel, side), side)) {
+        low = Math.min(low, p[2]);
+      }
+    }
+  }
+  for (const e of [zero.trunk, zero.hip, zero.head]) {
+    low = Math.min(low, bottomOf(e) + 0.01);
+  }
+  const ground = -low;
+  const H = lerp(ground + key.lift, 0.42, water) + lift;
+  const o: V3 = [0, 0, H];
+  const { fore, pel, head, snout, trunk, hip } = place(o);
+
+  const legs: Limb[] = [];
+  if (g.hind > 0.02) {
+    for (const side of [-1, 1] as const) {
+      const j = chain(hipAt(pel, side), side);
+      const r0 = 0.085 * legLen;
+      const radii: [number, number][] = [
+        [r0 * 0.95, r0 * 0.62],
+        [r0 * 0.6, r0 * 0.4],
+        [r0 * 0.38, r0 * 0.3],
+        [r0 * 0.3, r0 * 0.24],
+      ];
+      legs.push({
+        key: side === -1 ? "hindleg" : "hindlegFar",
+        side,
+        joints: j,
+        radii,
+        toes: toesOf(j[3]!, j[4]!, side, segs[3]! * 0.58, true, b.webbing),
+        digits: g.hind > 0.38,
+      });
+    }
+  }
+  const arms: Limb[] = [];
+  if (g.fore) {
+    const armLen = FORELIMB * SVL * q.arms;
+    const upper = 0.4 * armLen;
+    const lower = 0.33 * armLen;
+    for (const side of [-1, 1] as const) {
+      const root = inFrame(
+        fore,
+        lerp3([0.18, side * 0.15, -0.12], [0.24, side * 0.13, -0.11], g.meta),
+      );
+      const planted: V3 = [root[0] + 0.12, root[1] + side * 0.05, 0];
+      const arm = key.arm;
+      const target = lerp3(
+        add3(root, [arm[0], side === -1 ? arm[1] : -arm[1], arm[2]]),
+        planted,
+        key.plant,
+      );
+      const t = lerp3(target, add3(root, [-0.12, side * 0.1, -0.1]), water);
+      const { joint, end } = twoBone3(root, t, upper, lower, [
+        -1,
+        side * 0.8,
+        0,
+      ]);
+      const fd = norm3([1, -side * 0.25, water > 0.5 ? -0.3 : 0]);
+      const hand = add3(end, scale3(fd, 0.32 * armLen * 0.35));
+      const r = 0.05 * armLen;
+      arms.push({
+        key: side === -1 ? "foreleg" : "forelegFar",
+        side,
+        joints: [root, joint, end, hand],
+        radii: [
+          [r * 1.05, r * 0.8],
+          [r * 0.8, r * 0.6],
+          [r * 0.55, r * 0.45],
+        ],
+        toes: toesOf(end, hand, side, 0.32 * armLen * 0.65, false, "none"),
+        digits: true,
+      });
+    }
+  }
+  // The eyes: small and on the sides on a tadpole, large and on top on a frog.
+  const eyeR = lerp(0.032, 0.058 * q.eye, g.meta);
+  const eyes = ([-1, 1] as const).map((side) => {
+    const along = lerp(0.42, 0.22, g.meta);
+    const round = side * lerp(72, 46, g.meta);
+    const at = ellAt(head, along, round);
+    const n = norm3(sub3(at, head.c));
+    return [add3(at, scale3(n, eyeR * lerp(0, 0.45, g.meta))), n] as const;
+  });
+  // The tail, from the pelvis's back end, its swing traveling down it.
+  let tail: Tail | null = null;
+  const tl = 1.45 * q.tail * g.tail;
+  if (tl > 0.01) {
+    const root = inFrame(pel, lerp3([-0.24, 0, 0.01], [-0.38, 0, 0.0], g.meta));
+    const spine: V3[] = [];
+    const r: number[] = [];
+    const top: number[] = [];
+    const bottom: number[] = [];
+    const n = 18;
+    for (let i = 0; i <= n; i++) {
+      const u = i / n;
+      // A wave runs down the tail, swelling from straight and dying back
+      // to straight by the count's end.
+      const ph = cycle(b.swim).phase;
+      const wave =
+        0.2 *
+        u ** 1.6 *
+        Math.sin(Math.PI * ph) *
+        Math.sin(2 * Math.PI * (ph - 0.7 * u));
+      spine.push(add3(root, add3(scale3(pel.f, -tl * u), [0, wave * tl, 0])));
+      r.push(
+        0.075 * Math.min(1, tl / 0.6) * (1 - 0.85 * u) * (u < 0.98 ? 1 : 0.4),
+      );
+      const fin = g.fins * Math.min(1, tl / 1.2);
+      const body = Math.sin(Math.PI * Math.min(1, (u + 0.12) / 1.12));
+      top.push(fin * 0.2 * body * (1 - u ** 3));
+      bottom.push(fin * 0.15 * body * (1 - u ** 2.5));
+    }
+    tail = { spine, r, top, bottom, up: pel.u };
+  }
+  const sac =
+    b.vocalSac === "none"
+      ? 0
+      : g.adult *
+        q.sac *
+        (f.sac +
+          (b.call === 0
+            ? 0
+            : (1 - f.sac) * Math.sin(Math.PI * cycle(b.call).phase) ** 2));
+  return {
+    cam,
+    g,
+    fore,
+    pel,
+    head,
+    snout,
+    trunk,
+    hip,
+    eyes,
+    eyeR,
+    legs,
+    arms,
+    tail,
+    sac,
+  };
+}
+
+/**
+ * A foot's toes, fanned from the end of its metatarsus or palm: a hind
+ * foot's five, the fourth the longest, or a hand's four.
+ */
+function toesOf(
+  from: V3,
+  to: V3,
+  side: -1 | 1,
+  long: number,
+  hind: boolean,
+  _web: (typeof ANURAN_WEBS)[number],
+): [V3, V3][] {
+  const fd = norm3(sub3(to, from));
+  let across = cross3([0, 0, 1], fd);
+  if (len3(across) < 0.2) {
+    across = [0, 1, 0];
+  }
+  across = norm3(across);
+  // The inner toe toward the body's midline.
+  const inward = scale3(across, -side);
+  const lengths = hind ? [0.32, 0.46, 0.68, 1, 0.66] : [0.55, 0.7, 1, 0.8];
+  const spread = hind ? 1.25 : 1.1;
+  return lengths.map((k, i) => {
+    const t = 0.5 - i / (lengths.length - 1);
+    const dir = norm3(add3(fd, scale3(inward, spread * t)));
+    const base = add3(to, scale3(inward, 0.25 * long * 0.3 * t));
+    return [base, add3(base, scale3(dir, long * k))];
+  });
+}
+
+// ----- Surfaces -------------------------------------------------------------
+
+/** The outward normal of an ellipsoid at a point of it. */
+function ellNormal(e: Ell, along: number, round: number): V3 {
+  const r = Math.sqrt(Math.max(0, 1 - along * along));
+  const t = round * D;
+  return norm3(
+    add3(
+      scale3(e.f, along / e.a),
+      add3(
+        scale3(e.u, (r * Math.cos(t)) / e.h),
+        scale3(e.l, (r * Math.sin(t)) / e.w),
+      ),
+    ),
+  );
+}
+
+/**
+ * A region of an ellipsoid's surface, by points [along, round], as the
+ * camera sees it: cut where the surface turns away, which for a convex
+ * body is exactly what shows. Null when none of it shows.
+ */
+function onEll(
+  cam: Camera,
+  e: Ell,
+  pts: readonly (readonly [number, number])[],
+  grow = 1.002,
+): Vec[] | null {
+  const mix2 = (
+    a: readonly [number, number],
+    b: readonly [number, number],
+    t: number,
+  ): readonly [number, number] => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
+  const dense = pts.flatMap((p, i) => {
+    const q = pts[(i + 1) % pts.length]!;
+    const n = Math.max(
+      1,
+      Math.ceil(
+        Math.max(Math.abs(q[0] - p[0]) / 0.08, Math.abs(q[1] - p[1]) / 8),
+      ),
+    );
+    return Array.from({ length: n }, (_, k) => mix2(p, q, k / n));
+  });
+  const kept = clipWhere(
+    dense,
+    (p) => ellFacing(cam, e, clamp(p[0], -0.999, 0.999), p[1]),
+    mix2,
+  );
+  if (kept.length < 3) {
+    return null;
+  }
+  return kept.map(([a, r]) =>
+    project(cam, ellAt(e, clamp(a, -0.999, 0.999), r, grow)),
+  );
+}
+
+/** A small round mark laid on an ellipsoid, flat on its surface; null if it faces away. */
+function discOn(
+  cam: Camera,
+  e: Ell,
+  along: number,
+  round: number,
+  r: number,
+  stretch = 1,
+  n = 10,
+): Vec[] | null {
+  const nrm = ellNormal(e, along, round);
+  if (dot3(nrm, toViewer(cam)) < 0.06) {
+    return null;
+  }
+  const c = ellAt(e, along, round, 1.003);
+  let t1 = cross3(nrm, e.l);
+  if (len3(t1) < 0.2) {
+    t1 = cross3(nrm, e.f);
+  }
+  t1 = norm3(t1);
+  const t2 = norm3(cross3(nrm, t1));
+  return Array.from({ length: n }, (_, i) => {
+    const a = (2 * Math.PI * i) / n;
+    const wob = 1 + 0.12 * Math.sin(3 * a + along * 9 + round * 0.05);
+    return project(
+      cam,
+      add3(
+        c,
+        add3(
+          scale3(t2, r * stretch * wob * Math.cos(a)),
+          scale3(t1, r * wob * Math.sin(a)),
+        ),
+      ),
+    );
+  });
+}
+
+/** The plastic number's sequence: points strewn evenly, never in rows. */
+function strewn(i: number): readonly [number, number] {
+  const a1 = 0.7548776662466927;
+  const a2 = 0.5698402909980532;
+  return [(0.5 + a1 * (i + 1)) % 1, (0.5 + a2 * (i + 1)) % 1];
+}
+
+// ----- Drawing --------------------------------------------------------------
+
+type Tone = (c: string, k: number) => string;
+
+interface Paint {
+  readonly back: string;
+  readonly belly: string;
+  readonly legs: string;
+  readonly feet: string;
+}
+
+/** The colors at a stage: a tadpole's, turning to the frog's as it remodels. */
+function paintOf(b: AnuranBuild, g: Growth): Paint {
+  const c = b.colors;
+  const m = g.meta;
+  const tadBelly = mix(c.tadpole, "#d9d2bc", 0.45);
+  return {
+    back: mix(c.tadpole, c.back, m),
+    belly: mix(tadBelly, c.belly, m),
+    legs: mix(c.tadpole, c.legs, m),
+    feet: mix(c.tadpole, c.feet, m),
+  };
+}
+
+function drawBody(
+  b: AnuranBuild,
+  sv: Solved,
+  tone: Tone,
+  paint: Paint,
+): Element[] {
+  const { cam, trunk, hip, g } = sv;
+  const fill = tone(paint.back, 0);
+  const out: Element[] = [
+    group({ key: "body" }, [
+      polygon(ellOutline(cam, hip), {
+        key: "hip",
+        ...painted(b.outline)(fill),
+      }),
+      polygon(ellOutline(cam, trunk), {
+        key: "trunk",
+        ...painted(b.outline)(fill),
+      }),
+    ]),
+  ];
+  // The pale belly, round the underside.
+  const belly: Element[] = [];
+  for (const [k, e] of [
+    ["hip", hip],
+    ["trunk", trunk],
+  ] as const) {
+    const o = onEll(cam, e, [
+      [-0.98, 145],
+      [0.98, 145],
+      [0.98, 215],
+      [-0.98, 215],
+    ]);
+    if (o !== null) {
+      belly.push(
+        polygon(o, { key: k, fill: tone(paint.belly, 0), stroke: null }),
+      );
+    }
+  }
+  if (belly.length > 0) {
+    out.push(group({ key: "belly" }, belly));
+  }
+  // A colored band along each flank, as a tree frog's blue sides.
+  const flankColor = b.colors.flank;
+  if (flankColor !== undefined && g.meta > 0.5) {
+    const flank: Element[] = [];
+    for (const side of [-1, 1] as const) {
+      for (const [k, e] of [
+        ["trunk", trunk],
+        ["hip", hip],
+      ] as const) {
+        const o = onEll(cam, e, [
+          [k === "hip" ? -0.6 : -0.95, side * 76],
+          [k === "hip" ? 0.95 : 0.7, side * 76],
+          [k === "hip" ? 0.95 : 0.7, side * 124],
+          [k === "hip" ? -0.6 : -0.95, side * 124],
+        ]);
+        if (o !== null) {
+          flank.push(
+            polygon(o, {
+              key: `${k}${side === 1 ? "Far" : ""}`,
+              fill: tone(mix(paint.back, flankColor, g.meta), 0),
+              stroke: null,
+            }),
+          );
+        }
+      }
+    }
+    if (flank.length > 0) {
+      out.push(group({ key: "flank" }, flank));
+    }
+  }
+  return out;
+}
+
+/** The markings on the back and sides, as the species' are. */
+function drawPattern(
+  b: AnuranBuild,
+  sv: Solved,
+  tone: Tone,
+  paint: Paint,
+): Element[] {
+  const { cam, trunk, hip, head, g } = sv;
+  if (b.markings === "none" || g.meta < 0.05) {
+    return [];
+  }
+  const ink = tone(mix(paint.back, b.colors.accent, g.meta), 0);
+  const marks: Element[] = [];
+  const parts = [
+    ["trunk", trunk],
+    ["hip", hip],
+    ["head", head],
+  ] as const;
+  const k = b.q.marks;
+  if (b.markings === "bars") {
+    // Pale bars slanting down each flank.
+    for (const side of [-1, 1] as const) {
+      for (let i = 0; i < 6; i++) {
+        const [key, e] = i < 4 ? parts[0] : parts[1];
+        const a0 = i < 4 ? -0.75 + 0.42 * i : -0.3 + 0.6 * (i - 4);
+        const w = 0.06 * k;
+        const o = onEll(cam, e, [
+          [a0 - w, side * 80],
+          [a0 + w, side * 80],
+          [a0 + w - 0.12, side * 120],
+          [a0 - w - 0.12, side * 120],
+        ]);
+        if (o !== null) {
+          marks.push(
+            polygon(o, {
+              key: `${key}${side === 1 ? "Far" : ""}${i}`,
+              fill: ink,
+              stroke: null,
+            }),
+          );
+        }
+      }
+    }
+    return [group({ key: "pattern" }, marks)];
+  }
+  const spec =
+    b.markings === "spots"
+      ? { n: 16, r: 0.034, stretch: 1.1 }
+      : b.markings === "blotches"
+        ? { n: 12, r: 0.055, stretch: 1.5 }
+        : { n: 34, r: 0.012, stretch: 1 };
+  let j = 0;
+  for (const [key, e] of parts) {
+    const n = Math.round(
+      spec.n * (key === "head" ? 0.35 : key === "hip" ? 0.45 : 1),
+    );
+    for (let i = 0; i < n; i++, j++) {
+      const [u, v] = strewn(j);
+      const along = key === "head" ? -0.6 + 1.1 * u : -0.9 + 1.8 * u;
+      const round = -105 + 210 * v;
+      const r = spec.r * k * (0.75 + 0.5 * strewn(j + 97)[0]);
+      const o = discOn(cam, e, along, round, r, spec.stretch);
+      if (o !== null) {
+        marks.push(polygon(o, { key: `${key}${i}`, fill: ink, stroke: null }));
+      }
+    }
+  }
+  return marks.length === 0 ? [] : [group({ key: "pattern" }, marks)];
+}
+
+/** A toad's warts, a lateral line's stitches, the glands and folds of the skin. */
+function drawSkin(
+  b: AnuranBuild,
+  sv: Solved,
+  tone: Tone,
+  paint: Paint,
+): Element[] {
+  const { cam, trunk, hip, head, g } = sv;
+  const out: Element[] = [];
+  const a = g.adult;
+  if (b.skin === "warty" && a > 0.05) {
+    const wart = tone(
+      toned(paint.back, isDark(paint.back) ? 0.1 : -0.09, 0.01),
+      0,
+    );
+    const warts: Element[] = [];
+    let j = 0;
+    for (const [key, e, n] of [
+      ["trunk", trunk, 34],
+      ["hip", hip, 16],
+      ["head", head, 8],
+    ] as const) {
+      for (let i = 0; i < n; i++, j++) {
+        const [u, v] = strewn(j + 300);
+        const along = key === "head" ? -0.7 + 0.9 * u : -0.92 + 1.84 * u;
+        const o = discOn(
+          cam,
+          e,
+          along,
+          -118 + 236 * v,
+          (0.013 + 0.011 * strewn(j + 41)[1]) * a,
+        );
+        if (o !== null) {
+          warts.push(
+            polygon(o, { key: `${key}${i}`, fill: wart, stroke: null }),
+          );
+        }
+      }
+    }
+    if (warts.length > 0) {
+      out.push(group({ key: "warts" }, warts));
+    }
+  }
+  return out;
+}
+
+/** A toad's parotoid glands, bulging behind its eyes, over the head's back. */
+function drawGlands(
+  b: AnuranBuild,
+  sv: Solved,
+  tone: Tone,
+  paint: Paint,
+): Element[] {
+  const { cam, trunk, fore, g } = sv;
+  const out: Element[] = [];
+  const a = g.adult;
+  if (b.parotoids && a > 0.05) {
+    // A bulging gland behind each eye, set obliquely, its pores dotted.
+    const glands: Element[] = [];
+    for (const side of [-1, 1] as const) {
+      const at = ellAt(trunk, 0.62, side * 50, 1.0);
+      const f = norm3(add3(fore.f, [0, side * 0.45, 0]));
+      const l = norm3(cross3(fore.u, f));
+      const e: Ell = {
+        c: at,
+        f,
+        u: fore.u,
+        l,
+        a: 0.1 * a,
+        h: 0.04 * a,
+        w: 0.045 * a,
+      };
+      const shape = ellOutline(cam, e);
+      if (ellFacing(cam, e, 0, side < 0 ? -30 : 30) < -0.2 && cam.sin < 0.95) {
+        continue;
+      }
+      glands.push(
+        group({ key: side === -1 ? "parotoid" : "parotoidFar" }, [
+          polygon(shape, {
+            key: "shape",
+            fill: tone(toned(paint.back, isDark(paint.back) ? 0.07 : -0.05), 0),
+            stroke: null,
+          }),
+          ...[-0.5, -0.1, 0.3, 0.6].flatMap((u, i) => {
+            const d = discOn(cam, e, u, side * -10 * (i % 2), 0.008 * a);
+            return d === null
+              ? []
+              : [
+                  polygon(d, {
+                    key: `pore${i}`,
+                    fill: tone(toned(paint.back, -0.2), 0),
+                    stroke: null,
+                  }),
+                ];
+          }),
+        ]),
+      );
+    }
+    out.push(...glands);
+  }
+  return out;
+}
+
+function drawLines(
+  b: AnuranBuild,
+  sv: Solved,
+  tone: Tone,
+  paint: Paint,
+): Element[] {
+  const { cam, trunk, hip, head } = sv;
+  const out: Element[] = [];
+  if (b.lateralLine) {
+    // Rows of short stitches along the back and sides: the lateral line
+    // an aquatic frog keeps from its tadpole.
+    const stitch = tone(mix(paint.back, "#efe8d6", 0.55), 0);
+    const lines: Vec[][] = [];
+    for (const [e, rows] of [
+      [trunk, [-48, -86, 48, 86]],
+      [hip, [-52, 52]],
+      [head, [-60, 60]],
+    ] as const) {
+      for (const r of rows) {
+        for (let u = -0.8; u <= 0.81; u += 0.16) {
+          if (ellFacing(cam, e, u, r) < 0.12) {
+            continue;
+          }
+          lines.push([
+            project(cam, ellAt(e, u, r - 6)),
+            project(cam, ellAt(e, u, r + 6)),
+          ]);
+        }
+      }
+    }
+    if (lines.length > 0) {
+      out.push(
+        path(
+          lines.flatMap((l) => P.polyline(l)),
+          { key: "lateralLine", color: stitch, width: 0.008, cap: "round" },
+        ),
+      );
+    }
+  }
+  return out;
+}
+
+function eyeOf(
+  b: AnuranBuild,
+  sv: Solved,
+  side: -1 | 1,
+  tone: Tone,
+  paint: Paint,
+): Element | null {
+  const { cam, eyes, eyeR, g } = sv;
+  const [c, n] = eyes[side === -1 ? 0 : 1]!;
+  const f = dot3(n, toViewer(cam));
+  if (f < -0.35) {
+    return null;
+  }
+  const at = project(cam, c);
+  const r = eyeR;
+  const squash =
+    cam.sin > 0.95 ? clamp(0.55 + 0.5 * Math.abs(n[1]), 0.6, 1) : 1;
+  const pupil =
+    g.meta < 0.5 || b.pupil === "round"
+      ? [0.42, 0.42]
+      : b.pupil === "horizontal"
+        ? [0.62, 0.34]
+        : [0.2, 0.62];
+  const lid = tone(toned(paint.back, isDark(paint.back) ? 0.05 : -0.04), 0);
+  const els: Element[] = [];
+  if (g.meta > 0.3) {
+    els.push(
+      circle(r * 1.18, {
+        key: "lid",
+        fill: lid,
+        stroke: null,
+        scale: [1, squash] as Vec,
+      }),
+    );
+  }
+  const iris =
+    g.meta < 0.5 ? mix("#2a2620", b.colors.iris, g.meta * 2) : b.colors.iris;
+  const ringed = isDark(iris) && isDark(paint.back);
+  if (ringed) {
+    els.push(
+      circle(r * 1.06, {
+        key: "ring",
+        fill: tone(mix(paint.back, "#e8e0d4", 0.5), 0),
+        stroke: null,
+        scale: [1, squash] as Vec,
+      }),
+    );
+  }
+  els.push(
+    circle(r, {
+      key: "iris",
+      fill: tone(iris, 0),
+      stroke: null,
+      scale: [1, squash] as Vec,
+    }),
+    path(P.ellipse(0, 0, r * pupil[0]!, r * pupil[1]! * squash), {
+      key: "pupil",
+      fill: PUPIL,
+      stroke: null,
+    }),
+    circle(r * 0.18, {
+      key: "glint",
+      at: [r * 0.3, r * 0.34],
+      fill: "#ffffff",
+      stroke: null,
+    }),
+  );
+  return group({ key: side === -1 ? "eye" : "eyeFar", at }, els);
+}
+
+function drawHead(
+  b: AnuranBuild,
+  sv: Solved,
+  tone: Tone,
+  paint: Paint,
+): Element[] {
+  const { cam, head, snout, g, eyeR } = sv;
+  const fill = tone(paint.back, 0);
+  const els: Element[] = [
+    polygon(hull([...ellOutline(cam, head), ...ellOutline(cam, snout)]), {
+      key: "shape",
+      ...painted(b.outline)(fill),
+    }),
+  ];
+  const under = onEll(cam, head, [
+    [-0.98, 145],
+    [0.98, 145],
+    [0.98, 215],
+    [-0.98, 215],
+  ]);
+  if (under !== null) {
+    els.push(
+      polygon(under, {
+        key: "throat",
+        fill: tone(paint.belly, 0),
+        stroke: null,
+      }),
+    );
+  }
+  const side = cam.sin > 0.95 ? ([-1, 1] as const) : ([-1] as const);
+  // The eardrum behind the eye, growing in through the froglet.
+  const tym = eyeR * b.q.tympanum * smoothstep((g.s - 2.8) / 1.2);
+  if (tym > 0.004) {
+    for (const sd of side) {
+      const o = discOn(cam, head, -0.5, sd * 80, tym, 1, 16);
+      if (o !== null) {
+        els.push(
+          polygon(o, {
+            key: sd === -1 ? "tympanum" : "tympanumFar",
+            fill: tone(mix(paint.back, b.colors.tympanum, g.adult), 0),
+            stroke: null,
+          }),
+        );
+      }
+    }
+    if (b.fold && cam.sin < 0.95) {
+      // A fold of skin from the eye round over the eardrum and down behind it.
+      const pts: Vec[] = [];
+      for (let i = 0; i <= 8; i++) {
+        const t = i / 8;
+        const along = lerp(-0.05, -0.85, t);
+        const round = -(42 + 50 * t * t);
+        pts.push(project(cam, ellAt(head, along, round, 1.004)));
+      }
+      pts.push(project(cam, ellAt(sv.trunk, 0.55, -105, 1.004)));
+      els.push(
+        path(P.smooth(pts), {
+          key: "fold",
+          color: tone(toned(paint.back, isDark(paint.back) ? 0.12 : -0.16), 0),
+          width: 0.012 * g.adult + 0.001,
+          cap: "round",
+          fill: null,
+        }),
+      );
+    }
+  }
+  // The mouth: a tadpole's small disc of horny jaws, widening to a frog's,
+  // its corner back under the eardrum.
+  if (cam.sin < 0.95) {
+    const frog = [
+      ellAt(snout, 0.97, -92),
+      ellAt(snout, 0.35, -112),
+      ellAt(head, 0.1, -112),
+      ellAt(head, -0.5, -104),
+    ];
+    const tad = [
+      ellAt(snout, 0.86, -168),
+      ellAt(snout, 0.8, -160),
+      ellAt(snout, 0.74, -150),
+      ellAt(snout, 0.7, -144),
+    ];
+    const line = frog.map((p, i) => project(cam, lerp3(tad[i]!, p, g.meta)));
+    els.push(
+      path(P.smooth(line), {
+        key: "mouth",
+        color: inkOn(fill),
+        width: lerp(0.016, 0.01, g.meta),
+        cap: "round",
+        fill: null,
+        opacity: 0.85,
+      }),
+    );
+  }
+  // Two nostrils near the snout's tip.
+  const nostrils: Element[] = [];
+  for (const sd of [-1, 1] as const) {
+    if (ellFacing(cam, snout, 0.72, sd * 30) < 0.15) {
+      continue;
+    }
+    nostrils.push(
+      circle(0.008 + 0.003 * g.meta, {
+        key: sd === -1 ? "near" : "far",
+        at: project(cam, ellAt(snout, 0.72, sd * 30, 1.01)),
+        fill: tone(toned(paint.back, -0.3), 0),
+        stroke: null,
+      }),
+    );
+  }
+  if (nostrils.length > 0) {
+    els.push(group({ key: "nostril" }, nostrils));
+  }
+  return [group({ key: "head" }, els)];
+}
+
+/** The vocal sac, a single bubble under the throat or one at each corner of the mouth. */
+function drawSac(b: AnuranBuild, sv: Solved, tone: Tone): Element | null {
+  const { cam, head, fore, sac } = sv;
+  if (sac < 0.04 || b.vocalSac === "none") {
+    return null;
+  }
+  const k = Math.pow(sac, 0.6);
+  const color = tone(b.colors.sac, 0);
+  if (b.vocalSac === "throat") {
+    const at = add3(ellAt(head, 0.05, 180), scale3(fore.u, -0.07 * k));
+    const e: Ell = {
+      c: add3(at, scale3(fore.f, 0.01)),
+      f: fore.f,
+      u: fore.u,
+      l: fore.l,
+      a: 0.15 * k,
+      h: 0.11 * k,
+      w: 0.15 * k,
+    };
+    return group({ key: "vocalSac" }, [
+      polygon(ellOutline(cam, e), {
+        key: "shape",
+        ...painted(b.outline)(color),
+      }),
+    ]);
+  }
+  const els: Element[] = [];
+  for (const side of cam.sin > 0.95 ? [-1, 1] : [1, -1]) {
+    const at = ellAt(head, -0.3, side * 108);
+    const e: Ell = {
+      c: add3(at, scale3(fore.l, side * 0.06 * k)),
+      f: fore.f,
+      u: fore.u,
+      l: fore.l,
+      a: 0.08 * k,
+      h: 0.075 * k,
+      w: 0.075 * k,
+    };
+    els.push(
+      polygon(ellOutline(cam, e), {
+        key: side === -1 ? "near" : "far",
+        ...painted(b.outline)(tone(color, side === 1 ? -0.3 : 0)),
+      }),
+    );
+  }
+  return group({ key: "vocalSac" }, els);
+}
+
+/** A tadpole's external gills: three feathery tufts on each side behind the head. */
+function drawGills(
+  b: AnuranBuild,
+  sv: Solved,
+  side: -1 | 1,
+  tone: Tone,
+  paint: Paint,
+): Element | null {
+  const { cam, head, g } = sv;
+  if (g.gills < 0.05) {
+    return null;
+  }
+  const color = tone(mix(paint.back, "#d9837a", 0.55), side === 1 ? -0.3 : 0);
+  const lines: Vec[][] = [];
+  for (let i = 0; i < 3; i++) {
+    const along = -0.42 - 0.14 * i;
+    const root = ellAt(head, along, side * (96 + 6 * i), 0.98);
+    const out = norm3(
+      add3(ellNormal(head, along, side * 96), [-0.7, 0, 0.45 - 0.3 * i]),
+    );
+    const len = 0.22 * g.gills;
+    const tip = add3(root, scale3(out, len));
+    lines.push([project(cam, root), project(cam, tip)]);
+    for (let j = 1; j <= 3; j++) {
+      const at = add3(root, scale3(out, (len * j) / 4));
+      const twig = add3(
+        at,
+        add3(scale3(out, len * 0.18), [
+          0,
+          0,
+          (j % 2 === 0 ? 1 : -1) * len * 0.22,
+        ]),
+      );
+      lines.push([project(cam, at), project(cam, twig)]);
+    }
+  }
+  return path(
+    lines.flatMap((l) => P.polyline(l)),
+    {
+      key: side === -1 ? "gills" : "gillsFar",
+      color,
+      width: 0.012,
+      cap: "round",
+    },
+  );
+}
+
+/** A tadpole's tail: the muscle along it and the fin standing on it. */
+function drawTail(
+  b: AnuranBuild,
+  sv: Solved,
+  tone: Tone,
+  paint: Paint,
+): Element | null {
+  const { cam, tail } = sv;
+  if (tail === null) {
+    return null;
+  }
+  const spine = tail.spine.map((p) => project(cam, p));
+  const els: Element[] = [];
+  if (cam.sin < 0.95 && Math.max(...tail.top) > 0.004) {
+    const top = tail.spine.map((p, i) =>
+      project(cam, add3(p, scale3(tail.up, tail.r[i]! * 0.7 + tail.top[i]!))),
+    );
+    const bottom = tail.spine.map((p, i) =>
+      project(
+        cam,
+        add3(p, scale3(tail.up, -(tail.r[i]! * 0.7 + tail.bottom[i]!))),
+      ),
+    );
+    els.push(
+      polygon([...top, ...bottom.reverse()], {
+        key: "tailFin",
+        fill: tone(mix(paint.back, "#d8d2bf", 0.42), 0),
+        stroke: null,
+        opacity: 0.85,
+      }),
+    );
+  }
+  // The muscle: the spine widened by its thickness as the camera sees it.
+  const left: Vec[] = [];
+  const right: Vec[] = [];
+  for (let i = 0; i < spine.length; i++) {
+    const a = spine[Math.max(0, i - 1)]!;
+    const z0 = spine[Math.min(spine.length - 1, i + 1)]!;
+    const dx = z0[0] - a[0];
+    const dy = z0[1] - a[1];
+    const l = Math.hypot(dx, dy) || 1;
+    const r = tail.r[i]!;
+    const w = Math.hypot(r * cam.cos, 0.6 * r * cam.sin);
+    left.push([spine[i]![0] - (dy / l) * w, spine[i]![1] + (dx / l) * w]);
+    right.push([spine[i]![0] + (dy / l) * w, spine[i]![1] - (dx / l) * w]);
+  }
+  els.push(
+    polygon([...left, ...right.reverse()], {
+      key: "muscle",
+      ...painted(b.outline)(tone(paint.back, 0)),
+    }),
+  );
+  return group({ key: "tail" }, els);
+}
+
+/** A leg: its segments, its toes, webbing, pads or claws. */
+function drawLimb(
+  b: AnuranBuild,
+  sv: Solved,
+  limb: Limb,
+  hind: boolean,
+  tone: Tone,
+  paint: Paint,
+): Element {
+  const { cam } = sv;
+  const k = limb.side === 1 && cam.sin < 0.9 ? -0.45 : 0;
+  const skin = tone(paint.legs, k);
+  const feet = tone(paint.feet, k);
+  const pts = limb.joints.map((p) => project(cam, p));
+  const els: Element[] = [];
+  for (let i = 0; i < limb.radii.length; i++) {
+    const [r0, r1] = limb.radii[i]!;
+    els.push(
+      capsule(
+        pts[i]!,
+        pts[i + 1]!,
+        r0,
+        r1,
+        ["upper", "lower", "tarsus", "sole"][i]!,
+        i >= 2 ? feet : skin,
+        b.outline,
+      ),
+    );
+  }
+  // Bands across the thigh and shin, as a banded frog's legs are.
+  if (
+    hind &&
+    sv.g.meta > 0.5 &&
+    (b.markings === "spots" ||
+      b.markings === "blotches" ||
+      b.markings === "bars")
+  ) {
+    const bands: Vec[][] = [];
+    for (let i = 0; i < 2; i++) {
+      const [r0, r1] = limb.radii[i]!;
+      for (const t of [0.35, 0.72]) {
+        const a = pts[i]!;
+        const z0 = pts[i + 1]!;
+        const c: Vec = [lerp(a[0], z0[0], t), lerp(a[1], z0[1], t)];
+        const dx = z0[0] - a[0];
+        const dy = z0[1] - a[1];
+        const l = Math.hypot(dx, dy) || 1;
+        const w = lerp(r0, r1, t) * 0.92;
+        bands.push([
+          [c[0] - (dy / l) * w, c[1] + (dx / l) * w],
+          [c[0] + (dy / l) * w, c[1] - (dx / l) * w],
+        ]);
+      }
+    }
+    els.push(
+      path(
+        bands.flatMap((l) => P.polyline(l)),
+        {
+          key: "pattern",
+          color: tone(mix(paint.legs, b.colors.accent, sv.g.meta), k),
+          width: 0.022 * b.q.marks,
+          cap: "butt",
+        },
+      ),
+    );
+  }
+  const tips = limb.toes.map(([, t]) => project(cam, t));
+  const roots = limb.toes.map(([r]) => project(cam, r));
+  const end = pts[pts.length - 1]!;
+  if (!limb.digits) {
+    // A limb bud's paddle, its toes not yet apart.
+    els.push(
+      polygon(
+        hull([
+          end,
+          ...tips.map(
+            (t) => [lerp(end[0], t[0], 0.6), lerp(end[1], t[1], 0.6)] as Vec,
+          ),
+        ]),
+        { key: "paddle", ...painted(b.outline)(feet) },
+      ),
+    );
+    return group({ key: limb.key }, els);
+  }
+  // A web shows only when the foot's face is turned to the viewer; a
+  // foot flat on the ground, seen from the side, hides it under its toes.
+  const faced = (): boolean => {
+    const fan = cross3(
+      sub3(limb.toes[3]![1], limb.toes[3]![0]),
+      sub3(limb.toes[4]![1], limb.toes[0]![1]),
+    );
+    return Math.abs(dot3(norm3(fan), toViewer(cam))) > 0.55;
+  };
+  if (hind && b.webbing !== "none" && faced()) {
+    // The web between the toes, reaching nearly to their tips, or halfway;
+    // a bullfrog's fourth toe runs on past it.
+    const reach =
+      b.webbing === "full"
+        ? [0.9, 0.9, 0.9, 0.62, 0.9]
+        : [0.5, 0.5, 0.5, 0.4, 0.5];
+    const notch = b.webbing === "full" ? 0.55 : 0.22;
+    const edge: Vec[] = [];
+    for (let i = 0; i < tips.length; i++) {
+      const at = (t: number, j: number): Vec => [
+        lerp(roots[j]![0], tips[j]![0], t),
+        lerp(roots[j]![1], tips[j]![1], t),
+      ];
+      edge.push(at(reach[i]!, i));
+      if (i < tips.length - 1) {
+        const a = at(notch, i);
+        const c = at(notch, i + 1);
+        edge.push([(a[0] + c[0]) / 2, (a[1] + c[1]) / 2]);
+      }
+    }
+    els.push(
+      polygon([end, ...edge], {
+        key: "web",
+        fill: tone(toned(paint.feet, -0.04), k),
+        stroke: null,
+        opacity: 0.92,
+      }),
+    );
+  }
+  const toeR = (hind ? 0.012 : 0.011) * Math.max(0.5, b.q.legs);
+  for (let i = 0; i < tips.length; i++) {
+    els.push(
+      capsule(
+        roots[i]!,
+        tips[i]!,
+        toeR,
+        toeR * 0.7,
+        `toe${i}`,
+        feet,
+        b.outline,
+      ),
+    );
+  }
+  if (b.toes === "pads") {
+    els.push(
+      group(
+        { key: "pads" },
+        tips.map((t, i) =>
+          circle(toeR * 1.9, {
+            key: `p${i}`,
+            at: t,
+            fill: tone(toned(paint.feet, 0.06), k),
+            stroke: null,
+          }),
+        ),
+      ),
+    );
+  }
+  if (hind && b.claws) {
+    // Black claws on the three inner toes.
+    els.push(
+      group(
+        { key: "claws" },
+        [0, 1, 2].map((i) => {
+          const r = roots[i]!;
+          const t = tips[i]!;
+          const tip: Vec = [
+            t[0] + (t[0] - r[0]) * 0.16,
+            t[1] + (t[1] - r[1]) * 0.16,
+          ];
+          return capsule(t, tip, toeR * 0.9, toeR * 0.3, `c${i}`, "#15120f");
+        }),
+      ),
+    );
+  }
+  return group({ key: limb.key }, els);
+}
+
+/** Every point a limb covers, as wide as it is drawn: what hides it is tested against these. */
+function limbReach(sv: Solved, limb: Limb): Vec[] {
+  const pts = limb.joints.map((p) => project(sv.cam, p));
+  return [
+    ...pts.flatMap((p, i) =>
+      ring(p, limb.radii[Math.min(i, limb.radii.length - 1)]![0] * 0.9),
+    ),
+    ...limb.toes.map(([, t]) => project(sv.cam, t)),
+  ];
+}
+
+/** What a tail covers for certain: its muscle, and its fin from the side. */
+function tailShapes(sv: Solved): Vec[][] {
+  const { cam, tail } = sv;
+  if (tail === null) {
+    return [];
+  }
+  const top = tail.spine.map((p, i) =>
+    project(cam, add3(p, scale3(tail.up, tail.r[i]! * 0.7 + tail.top[i]!))),
+  );
+  const bottom = tail.spine.map((p, i) =>
+    project(
+      cam,
+      add3(p, scale3(tail.up, -(tail.r[i]! * 0.7 + tail.bottom[i]!))),
+    ),
+  );
+  return cam.sin > 0.95 ? [] : [[...top, ...bottom.reverse()]];
+}
+
+/** What a near leg covers for certain: its segments, each as narrow as its narrower end. */
+function limbShapes(sv: Solved, limb: Limb): Vec[][] {
+  const pts = limb.joints.map((p) => project(sv.cam, p));
+  return limb.radii.map(([r0, r1], i) =>
+    hull([
+      ...ring(pts[i]!, 0.9 * Math.min(r0, r1)),
+      ...ring(pts[i + 1]!, 0.9 * Math.min(r0, r1)),
+    ]),
+  );
+}
+
+// ----- Spawn ----------------------------------------------------------------
+
+interface Egg {
+  readonly c: V3;
+  readonly r: number;
+}
+
+/** The eggs of a spawn, where each lies: a clump, a film, strings, one by one, or a clutch on a leaf. */
+function eggsOf(b: AnuranBuild): { eggs: Egg[]; cords: V3[][]; leaf: boolean } {
+  const n = b.eggs;
+  const eggs: Egg[] = [];
+  const cords: V3[][] = [];
+  const golden = Math.PI * (3 - Math.sqrt(5));
+  switch (b.spawn) {
+    case "clump":
+    case "clutch": {
+      const R = b.spawn === "clump" ? 0.62 : 0.42;
+      const r = R * Math.cbrt(0.55 / n);
+      const base = b.spawn === "clutch" ? 0.06 : 0;
+      for (let i = 0; i < n; i++) {
+        const rad = R * Math.cbrt((i + 0.5) / n) * 0.9;
+        const zc = 1 - (2 * (i + 0.5)) / n;
+        const rr = Math.sqrt(1 - zc * zc);
+        const th = golden * i;
+        eggs.push({
+          c: [
+            rad * rr * Math.cos(th) * 1.15,
+            rad * rr * Math.sin(th),
+            base + R * 0.62 + rad * zc * 0.62,
+          ],
+          r,
+        });
+      }
+      break;
+    }
+    case "film": {
+      const r = 0.055;
+      for (let i = 0; i < n; i++) {
+        const [u, v] = strewn(i);
+        const rad = 0.95 * Math.sqrt((i + 0.5) / n);
+        const th = golden * i;
+        eggs.push({
+          c: [
+            rad * Math.cos(th) * 1.25 + 0.02 * (u - 0.5),
+            rad * Math.sin(th) * 0.9 + 0.02 * (v - 0.5),
+            0.05,
+          ],
+          r,
+        });
+      }
+      break;
+    }
+    case "strings": {
+      // A long jelly cord with the eggs in a double row down it.
+      const cord: V3[] = [];
+      for (let i = 0; i <= 24; i++) {
+        const t = i / 24;
+        cord.push([
+          -1.05 + 2.1 * t,
+          0.35 * Math.sin(2 * Math.PI * t * 1.2),
+          0.18 + 0.08 * Math.cos(2 * Math.PI * t),
+        ]);
+      }
+      cords.push(cord);
+      for (let i = 0; i < n; i++) {
+        const t = (i + 0.5) / n;
+        const k = t * 24;
+        const j = Math.min(23, Math.floor(k));
+        const p = lerp3(cord[j]!, cord[j + 1]!, k - j);
+        const d = norm3(sub3(cord[j + 1]!, cord[j]!));
+        const across = norm3(cross3([0, 0, 1], d));
+        eggs.push({
+          c: add3(p, scale3(across, (i % 2 === 0 ? 1 : -1) * 0.035)),
+          r: 0.04,
+        });
+      }
+      break;
+    }
+    case "single": {
+      for (let i = 0; i < n; i++) {
+        const t = n === 1 ? 0.5 : i / (n - 1);
+        eggs.push({
+          c: [
+            -0.6 + 1.2 * t,
+            0.15 * Math.sin(5 * t),
+            0.3 + 0.18 * Math.sin(3 * t + 1),
+          ],
+          r: 0.16,
+        });
+      }
+      break;
+    }
+  }
+  return { eggs, cords, leaf: b.spawn === "clutch" };
+}
+
+/**
+ * The embryo in its egg as it grows: a ball dark above and pale below,
+ * lengthening, then curled with a tail bud, its eye showing, as it
+ * readies to hatch.
+ */
+function drawEmbryo(
+  cam: Camera,
+  egg: Egg,
+  e: number,
+  color: string,
+  tone: Tone,
+  key: string,
+): Element {
+  const at = project(cam, egg.c);
+  const r = egg.r * 0.55;
+  const dark = tone(color, 0);
+  if (e < 0.35) {
+    return group({ key, at }, [
+      circle(r, {
+        key: "yolk",
+        fill: tone(mix(color, "#e6dcc0", 0.7), 0),
+        stroke: null,
+      }),
+      path(P.ellipse(0, r * 0.22, r, r * 0.78), {
+        key: "pole",
+        fill: dark,
+        stroke: null,
+      }),
+    ]);
+  }
+  // Lengthened, then curled round the yolk, the tail growing.
+  const t = smoothstep((e - 0.35) / 0.65);
+  const len = lerp(1.1, 3.6, t);
+  const curl = lerp(0.3, 1.2, t) * Math.PI;
+  const pts: Vec[] = [];
+  for (let i = 0; i <= 10; i++) {
+    const a = -curl / 2 + (curl * i) / 10;
+    const rr = (r * len) / curl;
+    pts.push([rr * Math.sin(a), -rr * Math.cos(a) + rr * 0.85]);
+  }
+  const els: Element[] = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const w0 = r * lerp(0.55, 0.12, i / 10) * lerp(1.1, 0.8, t);
+    const w1 = r * lerp(0.55, 0.12, (i + 1) / 10) * lerp(1.1, 0.8, t);
+    els.push(capsule(pts[i]!, pts[i + 1]!, w0, w1, `s${i}`, dark));
+  }
+  if (e > 0.75) {
+    els.push(
+      circle(r * 0.14, {
+        key: "eye",
+        at: [pts[1]![0], pts[1]![1] + r * 0.12],
+        fill: "#0b0908",
+        stroke: null,
+      }),
+    );
+  }
+  return group({ key, at }, els);
+}
+
+function drawSpawn(b: AnuranBuild, cam: Camera, tone: Tone): Element[] {
+  const { eggs, cords, leaf } = eggsOf(b);
+  const out: Element[] = [];
+  if (leaf) {
+    // The leaf the clutch is laid on.
+    const pts: Vec[] = [];
+    for (let i = 0; i < 24; i++) {
+      const a = (2 * Math.PI * i) / 24;
+      const x = Math.cos(a);
+      const y =
+        Math.sin(a) *
+        0.45 *
+        (1 - 0.3 * x) *
+        (x > 0.7 ? ((1 - x) / 0.3) * 0.9 + 0.1 : 1);
+      pts.push(project(cam, [x * 0.85, y * 0.85, 0.02 + 0.04 * (1 - x * x)]));
+    }
+    out.push(
+      group({ key: "leaf" }, [
+        polygon(pts, { key: "blade", fill: tone("#4f8a3a", 0), stroke: null }),
+        path(
+          P.polyline([
+            project(cam, [-0.85, 0, 0.03]),
+            project(cam, [0.85, 0, 0.03]),
+          ]),
+          {
+            key: "midrib",
+            color: tone("#8fb86a", 0),
+            width: 0.01,
+            cap: "round",
+          },
+        ),
+      ]),
+    );
+  }
+  const jelly = tone(mix("#cdd8d2", b.colors.egg, 0.08), 0);
+  // A string's jelly is one cord, the eggs strung along it.
+  if (cords.length > 0) {
+    out.push(
+      group(
+        { key: "jelly" },
+        cords.map((cord, i) => {
+          const pts = cord.map((p) => project(cam, p));
+          return group(
+            { key: `cord${i}` },
+            pts
+              .slice(0, -1)
+              .map((p, j) =>
+                capsule(p, pts[j + 1]!, 0.085, 0.085, `c${j}`, jelly),
+              ),
+          );
+        }),
+      ),
+    );
+  }
+  const e = b.stage;
+  const order = eggs
+    .map((egg, i) => [i, depthOf(cam, egg.c)] as const)
+    .sort((a, c) => a[1] - c[1]);
+  const drawn: Element[] = [];
+  for (const [i] of order) {
+    const egg = eggs[i]!;
+    const at = project(cam, egg.c);
+    drawn.push(
+      group({ key: `e${i}` }, [
+        ...(cords.length > 0
+          ? []
+          : [
+              circle(egg.r, {
+                key: "jelly",
+                at,
+                fill: jelly,
+                stroke: null,
+                opacity: 0.72,
+              }),
+            ]),
+        drawEmbryo(cam, egg, e, b.colors.egg, tone, "embryo"),
+      ]),
+    );
+  }
+  out.push(group({ key: "spawn" }, drawn));
+  return out;
+}
+
+/** The egg nearest the middle of the view, which the anchors name. */
+function middleEgg(b: AnuranBuild, cam: Camera): Egg {
+  const { eggs } = eggsOf(b);
+  let best = eggs[0]!;
+  let score = -Infinity;
+  for (const egg of eggs) {
+    const p = project(cam, egg.c);
+    const s = depthOf(cam, egg.c) - 2 * Math.hypot(p[0], p[1] - 0.3);
+    if (s > score) {
+      score = s;
+      best = egg;
+    }
+  }
+  return best;
+}
+
+// ----- The whole --------------------------------------------------------------
+
+export function drawAnuran(b: AnuranBuild, rootKey = "anuran"): Element[] {
+  const cam = cameraOf(b.view);
+  const tone = tonerOf();
+  let out: Element[];
+  if (b.stage < 1) {
+    out = drawSpawn(b, cam, tone);
+  } else {
+    out = drawAnimal(b, solve(b), tone);
+  }
+  const flip = b.facing === "left" ? -1 : 1;
+  const q = b.turn?.squash ?? 1;
+  return [
+    group(
+      {
+        key: rootKey,
+        trueColor: true,
+        scaleWidth: true,
+        ...(flip === 1 && q === 1 ? {} : { scale: [flip * q, 1] as Vec }),
+        ...(b.turn === undefined ? {} : { at: [turnedX(b.turn, 0), 0] as Vec }),
+      },
+      b.outline === undefined ? out : [silhouette(out, b.outline), ...out],
+    ),
+  ];
+}
+
+function drawAnimal(b: AnuranBuild, sv: Solved, tone: Tone): Element[] {
+  const { cam, legs, arms } = sv;
+  const paint = paintOf(b, sv.g);
+  const above = cam.sin > 0.95;
+  const out: Element[] = [];
+  const body = hull(
+    [sv.trunk, sv.hip, sv.head, sv.snout].flatMap((e) => ellOutline(cam, e)),
+  );
+  const nearLimbs = [...legs, ...arms].filter((l) => l.side === -1);
+  const nearShapes = [
+    ...nearLimbs.flatMap((l) => limbShapes(sv, l)),
+    ...tailShapes(sv),
+  ];
+  const hidden = (pts: readonly Vec[]): boolean =>
+    pts.every(
+      (p) =>
+        insidePolygon(body, p) || nearShapes.some((s) => insidePolygon(s, p)),
+    );
+  if (above) {
+    for (const l of [...legs, ...arms]) {
+      out.push(drawLimb(b, sv, l, l.key.startsWith("hind"), tone, paint));
+    }
+  } else {
+    for (const l of [...arms, ...legs].filter((x) => x.side === 1)) {
+      if (!hidden(limbReach(sv, l))) {
+        out.push(drawLimb(b, sv, l, l.key.startsWith("hind"), tone, paint));
+      }
+    }
+  }
+  const tail = drawTail(b, sv, tone, paint);
+  if (tail !== null) {
+    out.push(tail);
+  }
+  if (above) {
+    const far = drawGills(b, sv, 1, tone, paint);
+    if (far !== null) {
+      out.push(far);
+    }
+  } else {
+    const farEye = eyeOf(b, sv, 1, tone, paint);
+    if (farEye !== null && sv.g.meta > 0.3) {
+      out.push(farEye);
+    }
+  }
+  out.push(...drawBody(b, sv, tone, paint));
+  out.push(...drawPattern(b, sv, tone, paint));
+  out.push(...drawSkin(b, sv, tone, paint));
+  out.push(...drawLines(b, sv, tone, paint));
+  out.push(...drawHead(b, sv, tone, paint));
+  out.push(...drawGlands(b, sv, tone, paint));
+  if (above && sv.g.s >= 1.3 && sv.g.s < 2.6) {
+    // The spiracle, the gill chamber's one opening, on the left side.
+    const at = ellAt(sv.trunk, -0.05, 70, 1.01);
+    const tip = add3(at, [-0.05, 0.04, 0]);
+    out.push(
+      capsule(
+        project(cam, at),
+        project(cam, tip),
+        0.018,
+        0.012,
+        "spiracle",
+        tone(toned(paint.back, -0.12), 0),
+      ),
+    );
+  }
+  const nearEye = eyeOf(b, sv, -1, tone, paint);
+  if (above || sv.g.meta <= 0.3) {
+    const farEye = above ? eyeOf(b, sv, 1, tone, paint) : null;
+    if (farEye !== null) {
+      out.push(farEye);
+    }
+  }
+  if (nearEye !== null) {
+    out.push(nearEye);
+  }
+  const sac = drawSac(b, sv, tone);
+  if (sac !== null) {
+    out.push(sac);
+  }
+  const gills = drawGills(b, sv, -1, tone, paint);
+  if (gills !== null) {
+    out.push(gills);
+  }
+  if (!above) {
+    for (const l of [...legs, ...arms].filter((x) => x.side === -1)) {
+      out.push(drawLimb(b, sv, l, l.key.startsWith("hind"), tone, paint));
+    }
+  }
+  return out;
+}
+
+function turnedX(turn: NonNullable<AnuranBuild["turn"]>, x: number): number {
+  return turn.squash * (x + turn.shift) + (1 - turn.squash) * turn.about;
+}
+
+// ----- Anchors and the layout box -------------------------------------------
+
+export function anuranAnchors(b: AnuranBuild): Record<string, Vec> {
+  const cam = cameraOf(b.view);
+  let out: Record<string, Vec>;
+  if (b.stage < 1) {
+    const egg = middleEgg(b, cam);
+    const c = project(cam, egg.c);
+    const top: Vec = [c[0], c[1] + egg.r];
+    out = {
+      nose: c,
+      mouth: c,
+      eye: c,
+      head: top,
+      back: top,
+      throat: c,
+      hand: c,
+      foot: c,
+      tail: c,
+    };
+  } else {
+    const sv = solve(b);
+    const { head, snout, hip, eyes, legs, arms, tail } = sv;
+    const pr = (p: V3): Vec => project(cam, p);
+    const vent = pr(inFrame(sv.pel, [-0.4, 0, -0.02]));
+    const mouth = lerp3(
+      ellAt(snout, 0.86, -160),
+      ellAt(head, 0.1, -112),
+      sv.g.meta,
+    );
+    const hindFoot = legs.find((l) => l.side === -1);
+    const hand = arms.find((l) => l.side === -1);
+    out = {
+      nose: pr(ellAt(snout, 1, 0)),
+      mouth: pr(mouth),
+      eye: pr(eyes[0]![0]),
+      head: pr(ellAt(head, 0.1, 0)),
+      back: pr(ellAt(hip, 0.82, 0)),
+      throat: pr(ellAt(head, 0.25, 180)),
+      hand:
+        hand === undefined
+          ? pr(ellAt(sv.trunk, 0.5, 180))
+          : pr(hand.toes[2]![1]),
+      foot: hindFoot === undefined ? vent : pr(hindFoot.toes[3]![1]),
+      tail: tail === null ? vent : pr(tail.spine[tail.spine.length - 1]!),
+    };
+  }
+  const flip = b.facing === "left" ? -1 : 1;
+  const q = b.turn?.squash ?? 1;
+  return Object.fromEntries(
+    Object.entries(out).map(([key, v]) => {
+      const fx = flip * v[0] * q;
+      return [
+        key,
+        [b.turn === undefined ? fx : fx + turnedX(b.turn, 0), v[1]] as Vec,
+      ];
+    }),
+  );
+}
+
+/** Every point a drawing of the build reaches. */
+function reach(b: AnuranBuild): Vec[] {
+  const cam = cameraOf(b.view);
+  if (b.stage < 1) {
+    const { eggs, cords, leaf } = eggsOf(b);
+    const pts: Vec[] = eggs.flatMap((e) => ring(project(cam, e.c), e.r));
+    for (const c of cords) {
+      pts.push(...c.flatMap((p) => ring(project(cam, p), 0.09)));
+    }
+    if (leaf) {
+      pts.push(
+        project(cam, [-0.85, -0.4, 0]),
+        project(cam, [0.85, 0.4, 0]),
+        project(cam, [-0.85, 0.4, 0]),
+      );
+    }
+    return pts;
+  }
+  const sv = solve(b);
+  const pts: Vec[] = [sv.trunk, sv.hip, sv.head, sv.snout].flatMap((e) =>
+    ellOutline(cam, e),
+  );
+  for (const l of [...sv.legs, ...sv.arms]) {
+    pts.push(...limbReach(sv, l));
+  }
+  if (sv.tail !== null) {
+    for (const [i, p] of sv.tail.spine.entries()) {
+      const c = project(cam, p);
+      const h = sv.tail.r[i]! + Math.max(sv.tail.top[i]!, sv.tail.bottom[i]!);
+      pts.push([c[0], c[1] - h], [c[0], c[1] + h]);
+    }
+  }
+  if (sv.sac > 0) {
+    pts.push(
+      project(
+        cam,
+        add3(ellAt(sv.head, 0.3, 180), scale3(sv.fore.u, -0.3 * sv.sac)),
+      ),
+    );
+  }
+  if (sv.g.gills > 0) {
+    pts.push(
+      project(cam, ellAt(sv.head, -0.6, -100, 1.6)),
+      project(cam, ellAt(sv.head, -0.6, 100, 1.6)),
+    );
+  }
+  return pts;
+}
+
+/** The stages the layout box holds, so a stage animated never moves it. */
+const STAGE_SAMPLES = [0, 0.6, 1, 1.5, 2, 2.5, 2.8, 3, 3.5, 4];
+
+/**
+ * The layout box: every stage, every mood the build allows, mid-hop and
+ * mid-kick, so it holds the animal whatever it does and never moves.
+ */
+export function anuranBounds(
+  b: AnuranBuild,
+): readonly [number, number, number, number] {
+  const pts: Vec[] = [];
+  for (const stage of STAGE_SAMPLES) {
+    for (const [mood, feeling] of Object.entries(ANURAN_MOOD_TABLE)) {
+      if (moodRefused(b, mood, stage) !== undefined) {
+        continue;
+      }
+      const at = { ...b, stage, feeling, hop: 0, swim: 0, call: 0 };
+      pts.push(...reach(at));
+      if (stage < 1) {
+        break;
+      }
+      if (stage >= 3 && !b.aquatic && feeling.water === 0) {
+        for (const hop of [0.2, 0.38, 0.56, 0.72, 0.86]) {
+          pts.push(...reach({ ...at, hop }));
+        }
+      }
+      for (const swim of [0.25, 0.32, 0.5, 0.75]) {
+        if (swimRefused(at) === undefined) {
+          pts.push(...reach({ ...at, swim }));
+        }
+      }
+      if (mood === "calling") {
+        pts.push(...reach({ ...at, call: 0.5 }));
+      }
+    }
+  }
+  const pad = 0.03;
+  const box: [number, number, number, number] = [
+    Math.min(...pts.map((p) => p[0])) - pad,
+    Math.min(...pts.map((p) => p[1])) - pad,
+    Math.max(...pts.map((p) => p[0])) + pad,
+    Math.max(...pts.map((p) => p[1])) + pad,
+  ];
+  return b.facing === "left" ? mirrored(box) : box;
+}
+
+// ----- What is refused ------------------------------------------------------
+
+/** Why a mood is refused for this build at this stage, or undefined. */
+function moodRefused(
+  b: Pick<AnuranBuild, "aquatic">,
+  mood: string,
+  stage: number,
+): string | undefined {
+  if (stage < 3 && mood !== "calm" && mood !== "swimming") {
+    return `a ${stage < 1 ? "spawn of eggs" : "tadpole"} has no mood "${mood}": it is calm or swimming until it is a froglet ("stage" 3 or more)`;
+  }
+  if (b.aquatic && mood === "defensive") {
+    return `"defensive" is a frog on land puffed up and raised on its legs, and an aquatic frog ("aquatic": true) stays in the water: give another mood`;
+  }
+  return undefined;
+}
+
+function swimRefused(
+  b: Pick<AnuranBuild, "aquatic" | "stage" | "feeling">,
+): string | undefined {
+  const g = growthOf(b.stage);
+  if (b.stage < 1) {
+    return `"swim" counts kicks or tail beats, and eggs do not swim: give "stage" 1 or more`;
+  }
+  if (!b.aquatic && b.feeling.water === 0 && g.water === 0) {
+    return `"swim" counts kicks in the water, and this frog is on land: give "mood": "swimming"`;
+  }
+  return undefined;
+}
+
+// ----- Props ----------------------------------------------------------------
+
+const proportions = z
+  .object({
+    width: z.number().positive().max(3).default(1),
+    depth: z.number().positive().max(3).default(1),
+    head: z.number().positive().max(3).default(1),
+    eye: z.number().positive().max(3).default(1),
+    tympanum: z.number().min(0).max(3).default(0.8),
+    legs: z.number().positive().max(3).default(1),
+    arms: z.number().positive().max(3).default(1),
+    foot: z.number().positive().max(3).default(1),
+    sac: z.number().positive().max(3).default(1),
+    tail: z.number().positive().max(3).default(1),
+    marks: z.number().positive().max(3).default(1),
+  })
+  .prefault({});
+
+const props = z.object({
+  /** A species by name (species.ts): its build, under the props given here. */
+  asset: z.string().optional(),
+  skin: z.enum(ANURAN_SKINS).default("smooth"),
+  parotoids: z.boolean().default(false),
+  fold: z.boolean().default(false),
+  lateralLine: z.boolean().default(false),
+  pupil: z.enum(ANURAN_PUPILS).default("horizontal"),
+  vocalSac: z.enum(ANURAN_SACS).default("throat"),
+  webbing: z.enum(ANURAN_WEBS).default("full"),
+  toes: z.enum(ANURAN_TOES).default("plain"),
+  claws: z.boolean().default(false),
+  aquatic: z.boolean().default(false),
+  markings: z.enum(ANURAN_MARKINGS).default("none"),
+  spawn: z.enum(ANURAN_SPAWNS).default("clump"),
+  eggs: z.number().int().min(1).max(60).optional(),
+  proportions,
+  color: z.string().default("#5f7a3a"),
+  belly: z.string().optional(),
+  flank: z.string().optional(),
+  accent: z.string().optional(),
+  legs: z.string().optional(),
+  feet: z.string().optional(),
+  iris: z.string().optional(),
+  sac: z.string().optional(),
+  tympanumColor: z.string().optional(),
+  tadpole: z.string().optional(),
+  egg: z.string().optional(),
+  outline: z.string().optional(),
+  stage: z
+    .union([z.number().min(0).max(4), z.enum(ANURAN_STAGES)])
+    .default("adult"),
+  mood: z.string().default("calm"),
+  rise: z.number().optional(),
+  tilt: z.number().optional(),
+  puff: z.number().optional(),
+  inflate: z.number().optional(),
+  hop: z.number().default(0),
+  swim: z.number().default(0),
+  call: z.number().default(0),
+  view: z.enum(VIEWS).default("side"),
+  facing: z.enum(["right", "left"]).default("right"),
+});
+
+type Props = z.infer<typeof props>;
+
+const EGGS: Readonly<Record<(typeof ANURAN_SPAWNS)[number], number>> = {
+  clump: 24,
+  film: 40,
+  strings: 26,
+  single: 3,
+  clutch: 12,
+};
+
+function feelingOf(
+  p: Props,
+  b: Pick<AnuranBuild, "aquatic">,
+  stage: number,
+): AnuranFeeling {
+  const m = ANURAN_MOOD_TABLE[p.mood];
+  if (m === undefined || !ANURAN_MOODS.includes(p.mood)) {
+    throw new RenderError(
+      `there is no mood "${p.mood}"${suggest(p.mood, ANURAN_MOODS)}; an Anuran's moods are ${ANURAN_MOODS.join(", ")}`,
+      "mood",
+    );
+  }
+  const why = moodRefused(b, p.mood, stage);
+  if (why !== undefined) {
+    throw new RenderError(why, "mood");
+  }
+  return {
+    rise: clamp(p.rise ?? m.rise),
+    tilt: clamp(p.tilt ?? m.tilt, -1, 1),
+    puff: clamp(p.puff ?? m.puff),
+    sac: clamp(p.inflate ?? m.sac),
+    water: m.water,
+  };
+}
+
+function buildOf(p: Props, stageOver?: number): AnuranBuild {
+  const stage = stageOver ?? stageNumber(p.stage);
+  const color = named(p.color, {});
+  const legs = p.legs === undefined ? color : named(p.legs, {});
+  const belly =
+    p.belly === undefined ? mix(color, "#efe6c8", 0.75) : named(p.belly, {});
+  const feeling = feelingOf(p, p, stage);
+  const b: AnuranBuild = {
+    skin: p.skin,
+    parotoids: p.parotoids,
+    fold: p.fold,
+    lateralLine: p.lateralLine,
+    pupil: p.pupil,
+    vocalSac: p.vocalSac,
+    webbing: p.webbing,
+    toes: p.toes,
+    claws: p.claws,
+    aquatic: p.aquatic,
+    markings: p.markings,
+    spawn: p.spawn,
+    eggs: p.eggs ?? EGGS[p.spawn],
+    q: p.proportions,
+    colors: {
+      back: color,
+      belly,
+      ...(p.flank === undefined ? {} : { flank: named(p.flank, {}) }),
+      accent:
+        p.accent === undefined
+          ? toned(color, isDark(color) ? 0.16 : -0.22)
+          : named(p.accent, {}),
+      legs,
+      feet: p.feet === undefined ? legs : named(p.feet, {}),
+      iris: p.iris === undefined ? "#b8923a" : named(p.iris, {}),
+      sac: p.sac === undefined ? mix(belly, color, 0.2) : named(p.sac, {}),
+      tympanum:
+        p.tympanumColor === undefined
+          ? toned(color, isDark(color) ? 0.06 : -0.08)
+          : named(p.tympanumColor, {}),
+      tadpole: p.tadpole === undefined ? "#4d4a38" : named(p.tadpole, {}),
+      egg: p.egg === undefined ? "#1d1a16" : named(p.egg, {}),
+    },
+    ...(p.outline === undefined ? {} : { outline: named(p.outline, {}) }),
+    stage,
+    feeling,
+    hop: p.hop,
+    swim: p.swim,
+    call: p.call,
+    view: p.view,
+    facing: p.facing,
+  };
+  if (p.hop !== 0) {
+    if (stage < 3) {
+      throw new RenderError(
+        `"hop" counts jumps, and a ${stage < 1 ? "spawn of eggs" : "tadpole"} has no legs to jump on: give "stage" 3 (froglet) or more`,
+        "hop",
+      );
+    }
+    if (p.aquatic || feeling.water > 0) {
+      throw new RenderError(
+        `"hop" counts jumps on land, and this frog is in the water: count "swim" instead`,
+        "hop",
+      );
+    }
+  }
+  if (p.swim !== 0) {
+    const why = swimRefused(b);
+    if (why !== undefined) {
+      throw new RenderError(why, "swim");
+    }
+  }
+  if (p.call !== 0 && p.mood !== "calling") {
+    throw new RenderError(
+      `"call" counts calls: give "mood": "calling" too`,
+      "call",
+    );
+  }
+  return b;
+}
+
+function buildIn(p: Props, ctx: RenderContext | undefined): AnuranBuild {
+  const was = ctx?.between;
+  if (was === undefined) {
+    return buildOf(p);
+  }
+  const from = was.from as Props;
+  // A stage moved is metamorphosis: the stages between, in order.
+  const s0 = stageNumber(from.stage);
+  const s1 = stageNumber(p.stage);
+  const stage = s0 === s1 ? undefined : lerp(s0, s1, was.t);
+  const { facing, squash } = turning(from.facing, p.facing, was.t);
+  if (squash === 1) {
+    return buildOf(p, stage);
+  }
+  const b = buildOf({ ...p, facing }, stage);
+  const middle = (box: readonly number[]): number => (box[0]! + box[2]!) / 2;
+  const about = middle(anuranBounds(buildOf(p, stage)));
+  return {
+    ...b,
+    turn: { squash, about, shift: about - middle(anuranBounds(b)) },
+  };
+}
+
+export const Anuran = component({
+  describe:
+    "A frog or toad, egg to adult. Built from its parts, a short stiff body hinged at the hips: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. view: side (the default) or above. stage: egg, tadpole (external gills at first), hindlegs, froglet (four legs, the tail shrinking) or adult, or a number 0 to 4: animate it, or set a stage name over a few seconds, and the stages between are metamorphosis, the tail absorbed as the legs grow; each stage is drawn at one size, not to scale. spawn: clump, film (a floating sheet), strings, single or clutch (on a leaf), eggs counts them. skin: smooth or warty; parotoids (a toad's glands), fold (round the eardrum), lateralLine (an aquatic frog's stitches): true. pupil: horizontal, vertical or round. vocalSac: none, throat or pair. webbing: none, half or full; toes: plain or pads (a tree frog's); claws: true (on three hind toes). aquatic: true lives in the water, floating at rest. markings: spots, blotches, bars (down the flanks) or flecks, in accent. proportions scales width, depth, head, eye, tympanum (its diameter over the eye's), legs, arms, foot, sac, tail (a tadpole's) and marks from 1. color, belly, flank, accent, legs, feet, iris, sac, tympanumColor, tadpole, egg (the embryo). mood: calm, alert (sitting up), calling (the sac filled), defensive (puffed up, hindquarters raised, head down) or swimming; or drive rise, tilt (-1 to 1), puff and inflate (0 to 1), each winning over the mood. hop counts jumps, in place, the hind legs unfolding and folding again; swim counts kicks of both hind legs, or a tadpole's tail beats; call counts calls, the sac swelling: animate a param from 0 to 3 for three. Anchors: nose, mouth, eye, head, back, throat, hand, foot, tail. Keyed parts: head, eye, nostril, mouth, tympanum, vocalSac, parotoid, fold, body, belly, flank, pattern, warts, lateralLine, foreleg, hindleg (each with Far), web, pads, claws, tail, tailFin, gills, spiracle, spawn, jelly, embryo, leaf.",
+  props,
+  presets: "asset",
+  fixes: { outline: "outline" },
+  blends: ["facing", "stage"],
+  render: (p: Props, ctx) => drawAnuran(buildIn(p, ctx)),
+  anchors: (p: Props, ctx) => anuranAnchors(buildIn(p, ctx)),
+  bounds: (p: Props) => anuranBounds(buildOf(p)),
+});

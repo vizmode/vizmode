@@ -47,7 +47,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean" or "Chelonian". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian" or "Anuran". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -267,6 +267,33 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "ear",
     "iris",
     "headAccent",
+  ],
+  Anuran: [
+    "skin",
+    "parotoids",
+    "fold",
+    "lateralLine",
+    "pupil",
+    "vocalSac",
+    "webbing",
+    "toes",
+    "claws",
+    "aquatic",
+    "markings",
+    "spawn",
+    "eggs",
+    "proportions",
+    "color",
+    "belly",
+    "flank",
+    "accent",
+    "legs",
+    "feet",
+    "iris",
+    "sac",
+    "tympanumColor",
+    "tadpole",
+    "egg",
   ],
 };
 
@@ -637,6 +664,37 @@ export const PLAN_PARTS: Readonly<
     ["flipperFar", "far front flipper"],
     ["tail", "tail"],
   ],
+  Anuran: [
+    ["head", "head"],
+    ["eye", "eye"],
+    ["nostril", "nostril"],
+    ["mouth", "mouth"],
+    ["tympanum", "eardrum (tympanum)"],
+    ["vocalSac", "vocal sac"],
+    ["parotoid", "parotoid gland"],
+    ["fold", "skin fold"],
+    ["body", "body"],
+    ["belly", "belly"],
+    ["flank", "flank"],
+    ["pattern", "markings"],
+    ["warts", "warts"],
+    ["lateralLine", "lateral line"],
+    ["foreleg", "near foreleg"],
+    ["forelegFar", "far foreleg"],
+    ["hindleg", "near hind leg"],
+    ["hindlegFar", "far hind leg"],
+    ["web", "webbing"],
+    ["pads", "toe pads"],
+    ["claws", "claws"],
+    ["tail", "tadpole's tail"],
+    ["tailFin", "tail fin"],
+    ["gills", "tadpole's external gills"],
+    ["spiracle", "spiracle"],
+    ["spawn", "spawn"],
+    ["jelly", "egg jelly"],
+    ["embryo", "embryo"],
+    ["leaf", "leaf"],
+  ],
 };
 
 /**
@@ -653,6 +711,15 @@ export const PLAN_SHOWS: Readonly<
   Arachnid: [{ mood: "threat" }],
   Cetacean: [{ mood: "feeding" }, { blow: 0.4 }],
   Chelonian: [{ mood: "alert" }, { mood: "withdrawn" }],
+  Anuran: [
+    { mood: "calling" },
+    { mood: "defensive" },
+    { stage: "egg" },
+    { stage: "tadpole" },
+    { stage: "hindlegs" },
+    { stage: "hindlegs", view: "above" },
+    { view: "above" },
+  ],
 };
 
 /** Every key an element tree holds, at any depth. */

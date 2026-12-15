@@ -1,0 +1,49 @@
+{
+  "name": "american_bullfrog",
+  "title": "American bullfrog",
+  "plan": "Anuran",
+  "build": {
+    "fold": true,
+    "pupil": "horizontal",
+    "vocalSac": "throat",
+    "webbing": "full",
+    "markings": "blotches",
+    "spawn": "film",
+    "eggs": 40,
+    "color": "#5b7a34",
+    "accent": "#55573c",
+    "belly": "#ece5cc",
+    "iris": "#7a5530",
+    "sac": "#e0c64e",
+    "tadpole": "#56613a",
+    "proportions": {
+      "tympanum": 1.35,
+      "head": 1.1
+    }
+  },
+  "terms": {
+    "common": ["American bullfrog", "bullfrog"],
+    "scientific": ["Aquarana catesbeiana"],
+    "ncbitaxon": ["NCBITaxon:8400"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Lithobates_catesbeianus/",
+      "facts": "typically 90 to 152 mm long; brownish to shades of green, often with darker spots or blotches on the back; hind feet fully webbed; the tympanum in males much larger than the eye; the male's throat yellow in the breeding season; up to 20,000 eggs in a foamy film; spotted tadpoles, with gills and a tail"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/American_bullfrog",
+      "facts": "9 to 15 cm snout to vent; olive green, plain or mottled and banded with grayish brown; limbs blotched or banded with gray; off-white below; a dorsolateral fold of skin enclosing the tympanum; brown iris and a horizontal pupil; males' tympana larger than their eyes; the back toes webbed but the fourth; the eggs a thin floating sheet; three pairs of external gills at first"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Anuran with every listed part labeled, calm, hopping or swimming, alert, calling, defensive where it can, at each stage from spawn to adult, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}
