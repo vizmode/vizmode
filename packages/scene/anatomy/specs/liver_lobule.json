@@ -1,0 +1,62 @@
+{
+  "title": "Inside a liver lobule: plates of hepatocytes along the sinusoids",
+  "view": "illustration",
+  "svg": "hra-ftu/2d-ftu-liver-liver-lobule.svg",
+  "unit": "https://purl.humanatlas.io/2d-ftu/liver-liver-lobule",
+  "regions": ["abdomen"],
+  "systems": ["digestive"],
+  "frame": [778.156, 437.162, 1178.156, 717.162],
+  "parts": [
+    {
+      "key": "sinusoids",
+      "name": "Sinusoids, the blood's channels, lined by endothelial cells",
+      "system": "sinusoid",
+      "fills": ["#f7edef", "#f9c7dc"],
+      "groups": ["Endothelial_Cell_Of_Hepatic_Sinusoid"],
+      "cl": ["CL:1000398"],
+      "fma": ["FMA17543"]
+    },
+    {
+      "key": "space_of_disse",
+      "name": "Space of Disse, between the sinusoids and the hepatocytes",
+      "system": "disse",
+      "fills": ["#f9f8ed"],
+      "fma": ["FMA63162"]
+    },
+    {
+      "key": "red_blood_cells",
+      "name": "Red blood cells",
+      "system": "red_cell",
+      "fills": ["#cd5257"],
+      "cl": ["CL:0000232"]
+    },
+    {
+      "key": "hepatocytes",
+      "name": "Hepatocytes, the liver's working cells",
+      "system": "hepatocyte",
+      "groups": ["Hepatocyte"],
+      "cl": ["CL:0000182"]
+    },
+    {
+      "key": "kupffer_cells",
+      "name": "Kupffer cells, which eat old blood cells and germs",
+      "system": "kupffer",
+      "groups": ["Kupffer_Cell"],
+      "cl": ["CL:0000091"]
+    },
+    {
+      "key": "stellate_cells",
+      "name": "Stellate cells, which store vitamin A and make scar tissue",
+      "system": "stellate",
+      "groups": ["Hepatic_Stellate_Cell"],
+      "cl": ["CL:0000632"]
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
+    }
+  ]
+}

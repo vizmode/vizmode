@@ -169,6 +169,26 @@ void suite("the catalog", () => {
     for (const name of byTerm) {
       assert.ok(entry(name).terms.includes("FMA24474"), name);
     }
+    // By a cell's type in the Cell Ontology, however its id is written:
+    // the hepatocyte's figures, and none with only some other CL type.
+    const withHepatocyte = figures().filter((e) =>
+      e.terms.includes("CL:0000182"),
+    );
+    assert.ok(withHepatocyte.length >= 2);
+    for (const q of ["CL:0000182", "CL_0000182", "cl 0000182"]) {
+      assert.deepEqual(
+        (await names(q, 12)).sort(),
+        withHepatocyte.map((e) => e.name).sort(),
+        q,
+      );
+    }
+  });
+
+  void test("finds a tissue's figure by its cells", async () => {
+    assert.equal((await names("liver lobule"))[0], "liver_lobule");
+    assert.ok((await names("hepatocytes")).includes("liver_lobule"));
+    assert.ok((await names("podocytes")).includes("renal_corpuscle"));
+    assert.ok((await names("goblet cells")).includes("intestinal_villus"));
   });
 
   void test("reads a plural, and the singular anatomy gives it", () => {

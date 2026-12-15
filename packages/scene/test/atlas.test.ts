@@ -134,6 +134,32 @@ void suite("anatomy figures", () => {
     }
   });
 
+  void test("a part's terms are FMA concepts and Cell Ontology types, by their ids", () => {
+    const fig = JSON.parse(
+      fs.readFileSync(new URL("liver_lobule.json", DIR), "utf8"),
+    ) as Figure;
+    assert.deepEqual(fig.parts.find((p) => p.key === "hepatocytes")?.terms, {
+      cl: ["CL:0000182"],
+    });
+    const withTerms = (terms: unknown) => ({
+      ...fig,
+      parts: [{ key: "hepatocytes", name: "Hepatocytes", terms }],
+    });
+    assert.deepEqual(
+      assetProblems(withTerms({ fma: ["FMA14515"], cl: ["CL:0000182"] })),
+      [],
+    );
+    assert.deepEqual(assetProblems(withTerms({ cl: ["CL_0000182"] })), [
+      `the part "hepatocytes" lists its "cl" terms as ids of the form ^CL:\\d{7}$`,
+    ]);
+    assert.deepEqual(assetProblems(withTerms({ uberon: ["UBERON:0002107"] })), [
+      `the part "hepatocytes" names terms of "uberon", not one of fma, cl`,
+    ]);
+    assert.deepEqual(assetProblems(withTerms(["CL:0000182"])), [
+      `the part "hepatocytes" gives its "terms" by vocabulary`,
+    ]);
+  });
+
   void test("every pin a story made before pins draws with is a version the repository holds", () => {
     for (const [name, pin] of Object.entries(LEGACY_PINS)) {
       const fig = read(name, pin.version);

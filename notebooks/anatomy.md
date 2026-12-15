@@ -743,6 +743,147 @@ The Human Reference Atlas draws its functional tissue units as 2D illustrations,
 - **Scale and view:** an illustration has no millimeters. The figure's `views` is `["illustration"]` and its `regions` are the organ's. Add a `scale` note to the asset if the contract gains one.
 - **Vetting:** as for every figure, through the real component with Callouts, both themes, at story sizes, from the local CLI.
 
+## 2026-12-14: the tissue units, from the Human Reference Atlas's illustrations (#240, step 4)
+
+Six figures, from the five illustrations the section above names: `nephron` (9 parts), `renal_corpuscle` (13), `liver_lobule` (6) and `portal_triad` (10), from the lobule's two insets, `pulmonary_alveolus` (7) and `intestinal_villus` (7). Their source is `hra_ftu`, "Human Reference Atlas, 2D functional tissue units", CC BY 4.0, added to SOURCES and to `anatomy/NOTICE`. Each is `views: ["illustration"]`, with its organ's region and system. Each was drawn through the real Anatomy component with Callouts, in both themes, from the local CLI, and looked at.
+
+**The importer.** `scripts/illustration.ts` reads the SVG with a small parser of its own (no dependency) and resolves each shape's fill through the CSS class rules and the inherited `fill`. `scripts/anatomy.ts`'s `drawIllustration` then draws it, given a spec with `svg`.
+
+- **Rasterizer:** resvg, through `@resvg/resvg-js`, already a dependency, rendering in memory. No recolored SVG is written to disk, so no temporary folder is needed. Nothing runs from the download folder. Inkscape and ImageMagick were not used. The label image is one render: each shape filled with its index as a 24-bit color, `shape-rendering="crispEdges"` and resvg's `shapeRendering: 0`, so no pixel is a blend of two labels.
+- **Two kinds of shape:**
+  - the `Crosswalk` groups' shapes, each one cell or segment, named by the catalog;
+  - the art's shapes, claimed by a part through their fill (`fills`), and by a box in the illustration's units where two parts share a color (`box`, by the shape's middle).
+  - The crosswalk is drawn over the art, each in document order.
+- **What no part claims:**
+  - an outline, a nucleus, a label's leader, a highlight goes to the nearest part beside it, out to 4 px in 1000;
+  - past that, it shows what it covers, as though it were not drawn. This closed a notch in the portal triad, where a cell the crosswalk does not name sits at the frame's edge.
+  - `holes` lists fills that stay empty (the distal tubule's lumen in the corpuscle).
+  - A shape laid over others as a tint (a multiply blend, or less than opaque) hides nothing unless a part claims its color. The lobule's art is mostly multiply-blended white, which at first left hepatocyte plates unclaimed.
+- **Tracing and shading:** each cell is traced as its own loop, so a part of many cells keeps their borders. Art shapes are merged per part, so one structure drawn in several tones is one region. Shading is the house's, from the label image: a cushion that falls away at each cell's edge, lit from the upper left. The illustration's own shading is dropped.
+- **Corners:** the simplified loop of a rectangular segment, 4 or 5 points, was rounded into a lozenge by the draw-time Chaikin smoothing, with a sliver of shadow at each end. `cornered()` adds a point 3 px from each end of a long edge, so a segment stays square-ended. This is used for illustrations only; the meshes' figures are unchanged.
+- **Frame:** the box round the named parts, plus `clip.margin`, which leaves out the scale bar, the logo and the label text. `frame` gives an inset's box outright, as for the lobule's two insets.
+
+**The contract and search.**
+
+- A part's `terms` may now carry `cl`, Cell Ontology ids, beside `fma`. `assetProblems` checks every part's terms against TERMS, the vocabularies and the form of their ids (`FMA\d+`, `CL:\d{7}`), so a malformed or unknown vocabulary is refused (test in `scene/test/atlas.test.ts`).
+- Search indexes a CL id as one word, "CL0000182". It reads "CL:0000182", "CL_0000182" or "cl 0000182" in a query as that word, so a CL id finds its own figures and never every CL term. The view "illustration" is found by "tissue", "microscopic" and "cells".
+- Defect fixed outside scope: the search's plural stemmer cut "lobes" to "lob", which begins "lobule", so "liver lobes" found the lobule before the liver. It now takes "es" off only after the sounds that take it ("branches", "arteries", "boxes") and otherwise the "s".
+
+**Terms.** Every FMA id below was checked against OLS's FMA (`fmaLabels`, cached in `fma-labels.json`), and every CL id against OLS's Cell Ontology (cached in `~/.vizmode/data/anatomy/cl-labels.json`). All resolve to the label meant.
+
+- The nephron's segments are UBERON's FMA cross-references. Thick ascending limb is FMA17722, which FMA names "Straight portion of distal convoluted tubule".
+- The connecting tubule (UBERON:0005097) has no FMA concept and carries none.
+
+**The nephron** (1000×1658, 16 KB). The main drawing has two nephrons beside a collecting duct, by segment:
+
+- renal corpuscle;
+- proximal tubule (the S1, S2 and S3 segments, convoluted and straight);
+- descending thin limb and ascending thin limb;
+- thick ascending limb;
+- macula densa;
+- distal convoluted tubule;
+- connecting tubule;
+- collecting duct (cortical, outer and inner medullary).
+
+What was rejected or caught:
+
+- The inset cross-sections of each segment (ring cells, `_Cell_N`) are left out. They are a second scale, and a label would land on them.
+- The macula densa is the main drawing's two cells only (`Macula_Densa_Cell_1`, `_2`).
+- Labeled, three leaders (renal corpuscle, thick ascending limb, macula densa) must cross the proximal tubule from any side. The inner segments lie between the convolutions and the collecting duct, so the check warns, rightly. With `"open": ["n"]` all nine labels lay out clear, the corpuscle's and the macula densa's leaders on the near side, with no warning. The anatomy guide's new line says to give these figures `open` or `numbered`.
+
+**The renal corpuscle** (1000×703, 51 KB). The illustration's embedded `<image>` is not drawn, since the importer takes only vector shapes, and no redrawing was needed. It has 13 parts:
+
+- from the art, by fill: Bowman's space (five near-white tones), blood, red blood cells, and the afferent and efferent arterioles, told apart by box;
+- the distal tubule, which has no crosswalk cells and carries no term;
+- the mesangial cells, art and crosswalk;
+- from the crosswalk: the macula densa, proximal tubule, parietal epithelium (Bowman's capsule), podocytes, capillary endothelium and juxtaglomerular cells.
+
+Two problems came up:
+
+- With 11 labels and no `open`, the beat ran past the 60 s computation limit twice on this computer under a load average near 250. That is the Callouts' search of every layout against a 50 KB figure. With `"open": ["c"]` it took 24 s, with no warnings.
+- Small specks inside the glomerulus stay empty. Some are pixels no shape covers; others are the basement membrane's pale yellow line, which has no crosswalk cells and is absorbed where it is thin. Neither reads as a fault at story sizes.
+
+**The liver lobule and the portal triad** (1000×700 each). The lobule's crosswalk covers only its two insets, so each inset is a figure. The overview's hexagon is drawn as dots with no parts.
+
+The lobule (6 parts):
+
+- hepatocytes;
+- sinusoids, with their endothelial cells and the pink lining art;
+- space of Disse;
+- Kupffer cells;
+- stellate cells;
+- red blood cells.
+
+The triad (10 parts):
+
+- portal tract stroma;
+- branch of the portal vein, its lumen and endothelium;
+- branch of the hepatic artery, the ringed vessel by box, with `Endothelial_Cell_Of_Artery_1` to `_4`;
+- sinusoids;
+- hepatocytes;
+- stellate cells (crosswalk cells 4 and 5);
+- bile duct (stratified and columnar cuboidal cells);
+- hepatic progenitor cells;
+- smooth muscle cells;
+- portal fibroblasts.
+
+Source errors, judged here:
+
+- The crosswalk names `Endothelial_Cell_Of_Artery_5` to `_13` for the pink cells lining the sinusoids in both insets, far from any artery. Labeled as the source has it, "Hepatic artery" pointed at a sinusoid's lining. They are left out, and their art is drawn as the sinusoids' lining.
+- The art's colors are not a reliable guide to cell type. Light cyan is Kupffer cells in one inset and a stellate cell in the other. So the triad's cell parts follow the crosswalk only, and the triad has no Kupffer part.
+
+**The pulmonary alveolus** (1000×782, 31 KB). It has 7 parts:
+
+- the alveolar wall (art);
+- capillaries (endothelial cells, their lumens and the salmon sheath art);
+- type I and type II pneumocytes;
+- fibroblasts;
+- secondary crest myofibroblasts;
+- pericytes.
+
+The alveolar pores stay empty and read as pores.
+
+**The small-intestine villus** (265×1600, 68 KB), drawn by height. It has 7 parts:
+
+- enterocytes;
+- goblet cells;
+- tuft cells;
+- endocrine cells;
+- myofibroblasts;
+- fibroblasts;
+- immune cells of the lamina propria (B and plasma cells, innate lymphoid, NK, dendritic, macrophages, mast cells, eosinophils, neutrophils).
+
+What was measured and decided:
+
+- The immune cells are folded into one part, nine CL terms: 159 B cells and the rest are too many and too small to point at one by one.
+- The enterocytes' art fill was dropped: it carried the brush border's ragged outline and 10 KB.
+- The capillaries and lacteal, white in the art, stay empty and read as lumens.
+- At a story's height the villus is about 1.3 units wide. It reads as an overview, its cells too small to label singly.
+- Labeled at first, the goblet, tuft, enterocyte, immune and myofibroblast leaders all ended within a few pixels of each other on the right edge, so a reader could not tell which cell each named. See "Callouts to scattered parts" below.
+- Source error: the catalog maps `Goblet_Cell_1` to CL:0000097, mast cell, while the other 16 goblet cells are CL:1000324, duodenal goblet cell. The part carries CL:1000324.
+
+**Callouts to scattered parts** (`packages/scene/src/callouts.ts`, `spreadOut`).
+
+- **The cause:** a leader is cast from the middle of its part's box. For a part scattered in small pieces over the whole figure, as a tissue's cells are, that middle lies on none of the pieces, and parts that share it share it too. The villus's five tissue parts all have the villus's middle as theirs.
+- **The fix:** Callouts lays the labels out, then looks for leaders to scattered parts that end within a line of words of each other. A part is scattered when it has two or more pieces and its largest piece is under a twentieth of its box. Where it finds such leaders, each ends instead on a piece of its own part, and the labels are laid out again level with those pieces.
+  - The pieces are spread evenly along where they lie, near the figure's edge, and large where a choice allows.
+  - The piece is kept in the layout by its index (`piece`), and read where the part is drawn in each frame, as an inside label's `along` is.
+  - A piece's point is the middle of its widest run across and then down, so a crescent or a thin strand is pointed at on itself.
+- **What was tried and rejected:**
+  - Spreading wherever the middles of two many-piece parts met: such middles meet in 56 of the figures, so that rule would have moved labels that already read.
+  - Spreading wherever leaders ended within a line, for any many-piece part: a test of the lumbar spine (T12, L1, L2 from the side) moved leaders that already read, each on its own vertebra, onto fragments among the ribs. A bone or vessel cut into a few large pieces by what crosses it is not scattered, and the share rule keeps it out.
+  - Requiring three leaders: left the corpuscle's podocytes and capillary endothelium, two leaders ending at one spot, as they were.
+- **Proof:**
+  - A test (`callouts.test.ts`, "Callouts to parts scattered in many pieces") fails on the old code, with leaders 0.2 apart, and passes on the new.
+  - These layouts are unchanged, compared pixel for pixel before and after: the nephron (with `open`), the liver lobule, the portal triad, the alveolus, the heart (five labels), the arteries (celiac, hepatic, splenic, superior mesenteric and both renal arteries) and the lumbar spine.
+  - Only two layouts changed. The villus now has labels on both sides, each leader on a cell of its own kind, spaced along its length. The renal corpuscle's podocytes and capillary endothelium leaders, which had ended at one spot, now end apart.
+- **The corpuscle's arterioles:** the arterioles' boxes had reached into the glomerulus, so its capillary loops were drawn and labeled as the afferent arteriole. The boxes now stop at the vascular pole (x 420 in the illustration's units). The loops' fills go to the capillary endothelium part.
+
+**Not done:**
+
+- The other 22 units in the catalog. The importer handles any unit with a crosswalk, but each needs a spec and a look.
+- The villus's capillaries and lacteal, and the corpuscle's basement membrane, have no part, since the crosswalk names none.
+
 ## 2026-12-14: the knee's soft parts, from the Human Reference Atlas (#240, step 4)
 
 **The gap:** BodyParts3D has no joint tissue (above, #228), so the knee figures have bones and a `joint` drawn from the gap between them, and the knee explainers (the TKA series) had nothing to point at for a meniscus or a cruciate.

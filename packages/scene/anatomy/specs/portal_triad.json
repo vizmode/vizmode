@@ -1,0 +1,104 @@
+{
+  "title": "A portal triad, at a corner of a liver lobule: a vein, an artery and a bile duct",
+  "view": "illustration",
+  "svg": "hra-ftu/2d-ftu-liver-liver-lobule.svg",
+  "unit": "https://purl.humanatlas.io/2d-ftu/liver-liver-lobule",
+  "regions": ["abdomen"],
+  "systems": ["digestive"],
+  "frame": [778.156, 97.162, 1178.156, 377.162],
+  "parts": [
+    {
+      "key": "stroma",
+      "name": "Connective tissue of the portal tract",
+      "system": "stroma",
+      "fills": ["#f9f8ed"],
+      "fma": ["FMA17525"]
+    },
+    {
+      "key": "portal_vein",
+      "name": "Branch of the portal vein, bringing blood from the gut",
+      "system": "portal",
+      "fills": ["#edeef4"],
+      "groups": ["Vein_Endothelial_Cell"],
+      "cl": ["CL:0002543"],
+      "fma": ["FMA17548"]
+    },
+    {
+      "key": "hepatic_artery",
+      "name": "Branch of the hepatic artery, bringing oxygen",
+      "system": "artery_wall",
+      "fills": ["#f7edef", "#f9c7dc", "#cd5257"],
+      "box": [895, 130, 985, 220],
+      "groups": [
+        "Endothelial_Cell_Of_Artery_1",
+        "Endothelial_Cell_Of_Artery_2",
+        "Endothelial_Cell_Of_Artery_3",
+        "Endothelial_Cell_Of_Artery_4"
+      ],
+      "cl": ["CL:1000413"],
+      "fma": ["FMA17546"]
+    },
+    {
+      "key": "sinusoids",
+      "name": "Sinusoids, the blood's channels, lined by endothelial cells",
+      "system": "sinusoid",
+      "fills": ["#f7edef", "#f9c7dc"],
+      "groups": ["Endothelial_Cell_Of_Hepatic_Sinusoid"],
+      "cl": ["CL:1000398"],
+      "fma": ["FMA17543"]
+    },
+    {
+      "key": "hepatocytes",
+      "name": "Hepatocytes, the liver's working cells",
+      "system": "hepatocyte",
+      "groups": ["Hepatocyte"],
+      "cl": ["CL:0000182"]
+    },
+    {
+      "key": "stellate_cells",
+      "name": "Stellate cells, which store vitamin A and make scar tissue",
+      "system": "stellate",
+      "cl": ["CL:0000632"],
+      "groups": ["Hepatic_Stellate_Cell_4", "Hepatic_Stellate_Cell_5"]
+    },
+    {
+      "key": "bile_duct",
+      "name": "Bile duct, lined by cholangiocytes",
+      "system": "bile_duct",
+      "groups": [
+        "Stratified_Cuboidal_Epithelial_Cell",
+        "Columnar_Cuboidal_Epithelial_Cell"
+      ],
+      "cl": ["CL:0000241", "CL:0000075"],
+      "fma": ["FMA15767"]
+    },
+    {
+      "key": "progenitor_cells",
+      "name": "Hepatic progenitor cells, joining the bile duct to the hepatocytes",
+      "system": "progenitor",
+      "groups": ["Hepatic_Progenitor_Cell"],
+      "cl": ["CL:0002196"]
+    },
+    {
+      "key": "smooth_muscle_cells",
+      "name": "Smooth muscle cells of the vessels",
+      "system": "smooth_muscle",
+      "groups": ["Blood_Vessel_Smooth_Muscle_Cell"],
+      "cl": ["CL:0019018"]
+    },
+    {
+      "key": "portal_fibroblasts",
+      "name": "Portal fibroblasts",
+      "system": "fibroblast",
+      "groups": ["Hepatic_Portal_Fibroblast"],
+      "cl": ["CL:0009100"]
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
+    }
+  ]
+}

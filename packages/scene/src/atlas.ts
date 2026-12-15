@@ -206,6 +206,52 @@ export const SYSTEMS: Readonly<Record<string, string>> = {
   thalamus: PALETTE["green-light"]!,
   hippocampus: PALETTE["yellow-light"]!,
   amygdala: PALETTE["orange-light"]!,
+  // The nephron's segments, in the hues the Human Reference Atlas
+  // gives them, so a figure and its source read alike.
+  corpuscle: "#e59aa8",
+  proximal_tubule: PALETTE.blue!,
+  thin_limb: PALETTE["purple-light"]!,
+  thick_limb: PALETTE["green-dark"]!,
+  macula_densa: PALETTE["orange-dark"]!,
+  distal_tubule: PALETTE["green-light"]!,
+  connecting_tubule: "#d9e3a5",
+  collecting_duct: "#c4a888",
+  // Inside the renal corpuscle.
+  filtrate: "#efe6cf",
+  blood: "#f0c4c4",
+  red_cell: "#c8453f",
+  arteriole: PALETTE.pink!,
+  mesangium: PALETTE["yellow-light"]!,
+  capsule: "#e7a0b8",
+  podocyte: PALETTE.teal!,
+  endothelium: "#e88f9a",
+  granular: PALETTE["orange-light"]!,
+  // Inside a liver lobule.
+  hepatocyte: "#dcb6dc",
+  sinusoid: "#f0c4c4",
+  disse: "#f3ecd0",
+  kupffer: "#6cc3d9",
+  stellate: "#b874b5",
+  stroma: "#ece3c8",
+  portal: "#a9c8e8",
+  artery_wall: PALETTE["red-light"]!,
+  bile_duct: PALETTE.green!,
+  progenitor: PALETTE["green-light"]!,
+  smooth_muscle: "#e5866f",
+  fibroblast: PALETTE["yellow-light"]!,
+  // Inside a pulmonary alveolus.
+  septum: "#f5e6de",
+  capillary: "#e39a86",
+  pneumocyte_1: "#efc6ba",
+  pneumocyte_2: PALETTE.teal!,
+  myofibroblast: PALETTE.gold!,
+  pericyte: PALETTE.green!,
+  // Inside a villus of the small intestine.
+  enterocyte: PALETTE["teal-dark"]!,
+  goblet: "#f1ead2",
+  tuft: PALETTE["blue-light"]!,
+  endocrine: PALETTE.purple!,
+  immune: "#bfe3df",
 };
 
 /** A cut face's color, by system: paler than the part, as cut tissue is. */

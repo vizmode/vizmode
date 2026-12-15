@@ -1,0 +1,122 @@
+{
+  "title": "The renal corpuscle: a glomerulus in Bowman's capsule, cut through its middle",
+  "view": "illustration",
+  "svg": "hra-ftu/2d-ftu-kidney-renal-corpuscle.svg",
+  "unit": "https://purl.humanatlas.io/2d-ftu/kidney-renal-corpuscle",
+  "regions": ["abdomen"],
+  "systems": ["urinary"],
+  "clip": {
+    "margin": 4
+  },
+  "holes": ["#edf4ee"],
+  "parts": [
+    {
+      "key": "bowmans_space",
+      "name": "Bowman's space, where the filtrate collects",
+      "system": "filtrate",
+      "fills": ["#fdf9fa", "#fcf8f9", "#fbf7f8", "#faf6f7", "#f9f5f6"],
+      "fma": ["FMA17676"]
+    },
+    {
+      "key": "blood",
+      "name": "Blood, in the arterioles and glomerular capillaries",
+      "system": "blood",
+      "fills": ["#f7edef"],
+      "fma": ["FMA9670"]
+    },
+    {
+      "key": "red_blood_cells",
+      "name": "Red blood cells",
+      "system": "red_cell",
+      "fills": ["#cd5257"],
+      "cl": ["CL:0000232"]
+    },
+    {
+      "key": "afferent_arteriole",
+      "name": "Afferent arteriole, bringing blood in",
+      "system": "arteriole",
+      "fills": ["#e49dbd", "#e39dbd", "#e59ebe", "#dc7f76", "#db7f75"],
+      "box": [0, 0, 420, 385],
+      "groups": ["Afferent_Arteriole_Endothelial_Cell"],
+      "cl": ["CL:1001096"],
+      "fma": ["FMA272216"]
+    },
+    {
+      "key": "efferent_arteriole",
+      "name": "Efferent arteriole, taking blood out",
+      "system": "arteriole",
+      "fills": ["#e49dbd", "#e39dbd", "#e59ebe", "#dc7f76", "#db7f75"],
+      "box": [0, 385, 420, 760],
+      "groups": ["Efferent_Arteriole_Endothelial_Cell"],
+      "cl": ["CL:1001099"],
+      "fma": ["FMA272214"]
+    },
+    {
+      "key": "distal_tubule",
+      "name": "Distal tubule, beside its own glomerulus",
+      "system": "distal_tubule",
+      "fills": ["#74a574", "#5a7c40", "#8bba80", "#6c8b47"]
+    },
+    {
+      "key": "mesangial_cells",
+      "name": "Mesangial cells and their matrix",
+      "system": "mesangium",
+      "fills": ["#efecdc", "#eeebdb", "#edeada"],
+      "groups": ["Glomerular_Mesangial_Cell"],
+      "cl": ["CL:1000742"]
+    },
+    {
+      "key": "macula_densa",
+      "name": "Macula densa",
+      "system": "macula_densa",
+      "groups": ["Macula_Densa_Epithelial_Cell"],
+      "cl": ["CL:1000850"],
+      "fma": ["FMA86333"]
+    },
+    {
+      "key": "proximal_tubule",
+      "name": "Proximal tubule",
+      "system": "proximal_tubule",
+      "groups": ["Epithelial_Cell_Proximal_Tubule"],
+      "cl": ["CL:0002306"],
+      "fma": ["FMA17693"]
+    },
+    {
+      "key": "parietal_epithelium",
+      "name": "Bowman's capsule (its parietal epithelial cells)",
+      "system": "capsule",
+      "groups": ["Parietal_Epithelial_Cell"],
+      "cl": ["CL:1000452"],
+      "fma": ["FMA15626"]
+    },
+    {
+      "key": "podocytes",
+      "name": "Podocytes, wrapping the capillaries",
+      "system": "podocyte",
+      "groups": ["Podocyte"],
+      "cl": ["CL:0000653"]
+    },
+    {
+      "key": "capillary_endothelium",
+      "name": "Glomerular capillary endothelial cells",
+      "system": "endothelium",
+      "groups": ["Glomerular_Capillary_Endothelial_Cell"],
+      "cl": ["CL:1001005"],
+      "fills": ["#e49dbd", "#e39dbd", "#e59ebe", "#dc7f76", "#db7f75"]
+    },
+    {
+      "key": "juxtaglomerular_cells",
+      "name": "Juxtaglomerular (granular) cells, which make renin",
+      "system": "granular",
+      "groups": ["Juxtaglomerular_Granular_Cell"],
+      "cl": ["CL:0000648"]
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
+    }
+  ]
+}

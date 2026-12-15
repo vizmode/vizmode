@@ -1,0 +1,93 @@
+{
+  "title": "A villus of the small intestine, the finger of lining that absorbs food",
+  "view": "illustration",
+  "svg": "hra-ftu/2d-ftu-small-intestine-villus.svg",
+  "unit": "https://purl.humanatlas.io/2d-ftu/small-intestine-villus",
+  "regions": ["abdomen"],
+  "systems": ["digestive"],
+  "height": 1600,
+  "clip": {
+    "margin": 4
+  },
+  "parts": [
+    {
+      "key": "enterocytes",
+      "name": "Enterocytes, which take up the digested food",
+      "system": "enterocyte",
+      "groups": ["Enterocyte"],
+      "cl": ["CL:0000584"],
+      "fma": ["FMA263088"]
+    },
+    {
+      "key": "goblet_cells",
+      "name": "Goblet cells, which make mucus",
+      "system": "goblet",
+      "groups": ["Goblet_Cell"],
+      "cl": ["CL:1000324"],
+      "fma": ["FMA263046"]
+    },
+    {
+      "key": "tuft_cells",
+      "name": "Tuft cells, which sense what passes",
+      "system": "tuft",
+      "groups": ["Tuft_Cell"],
+      "cl": ["CL:0009080"]
+    },
+    {
+      "key": "endocrine_cells",
+      "name": "Endocrine cells, which release gut hormones",
+      "system": "endocrine",
+      "groups": ["Endocrine_Cell"],
+      "cl": ["CL:0000163"]
+    },
+    {
+      "key": "myofibroblasts",
+      "name": "Myofibroblasts, which move and shorten the villus",
+      "system": "myofibroblast",
+      "fills": ["#f5a59a"],
+      "groups": ["Myofibroblast"],
+      "cl": ["CL:0000186"]
+    },
+    {
+      "key": "fibroblasts",
+      "name": "Fibroblasts of the lamina propria",
+      "system": "fibroblast",
+      "groups": ["Fibroblast"],
+      "cl": ["CL:0000057"]
+    },
+    {
+      "key": "immune_cells",
+      "name": "Immune cells of the lamina propria: B and plasma cells, lymphoid, dendritic, mast and other white cells",
+      "system": "immune",
+      "groups": [
+        "B_Cell",
+        "Plasma_Cell",
+        "Innate_Lymphoid_Cell",
+        "Natural_Killer_Cell",
+        "Dendritic_Cell",
+        "Macrophage",
+        "Mast_Cell",
+        "Eosinophil",
+        "Neutrophil"
+      ],
+      "cl": [
+        "CL:0000236",
+        "CL:0000786",
+        "CL:0001065",
+        "CL:0000623",
+        "CL:0000451",
+        "CL:0000235",
+        "CL:0000097",
+        "CL:0000771",
+        "CL:0000775"
+      ]
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
+    }
+  ]
+}

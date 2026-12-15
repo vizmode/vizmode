@@ -1,5 +1,5 @@
 The anatomy figures in figures/ and kept/ are drawn by VizMode's
-scripts/anatomy.ts from two sources, each figure from one, as its
+scripts/anatomy.ts from three sources, each figure from one, as its
 "sources" say:
 
 - "bodyparts3d": BodyParts3D, © The Database Center for Life Science,
@@ -9,7 +9,11 @@ scripts/anatomy.ts from two sources, each figure from one, as its
 - "hra": the Human Reference Atlas's 3D reference organs, HuBMAP, NIH
   Common Fund, licensed under CC Attribution 4.0 International.
   https://humanatlas.io/3d-reference-library
+- "hra_ftu": the Human Reference Atlas's 2D functional tissue unit
+  illustrations, HuBMAP, NIH Common Fund, licensed under CC Attribution
+  4.0 International. https://humanatlas.io/2d-ftu-illustrations
 
-They are adapted: projected to two dimensions, cut, traced, simplified
-and shaded. They are licensed under CC BY 4.0, not under VizMode's MIT
-license. A story that draws one credits its source, as the license asks.
+They are adapted: projected to two dimensions (the illustrations
+already are), cut, traced, simplified and shaded. They are licensed
+under CC BY 4.0, not under VizMode's MIT license. A story that draws
+one credits its source, as the license asks.
