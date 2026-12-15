@@ -324,7 +324,7 @@ export const Callouts = component({
     // between them as the param does. Only each leader's end follows its
     // part, frame by frame (RenderContext.steady).
     const lay = () =>
-      layOut(items, p, new Drawing(ctx, p.width, open, true, p.size));
+      spreadOut(items, p, new Drawing(ctx, p.width, open, true, p.size));
     let layout = ctx.steady("layout", lay, travelLayout);
     if (items.some((it) => !layout.has(it.key))) {
       // A label the drawing at rest did not have, as one whose part was
@@ -346,7 +346,7 @@ export const Callouts = component({
         kind: "group",
         key: it.key,
         ...(opacity < 1 ? { opacity } : {}),
-        children: drawPlaced(it, at, p),
+        children: drawPlaced(onPieceOf(it, at.piece), at, p),
       };
     });
   },
@@ -383,6 +383,281 @@ interface Item {
   readonly shown: boolean;
 }
 
+/**
+ * Lays the labels out, and again where the leaders of labels to parts
+ * scattered in many small pieces, as the cells of a tissue, end
+ * together: no reader could tell which piece each names. Each such leader is cast
+ * from its part's middle, which for scattered pieces lies on none of
+ * them, so labels to parts whose middles meet end their leaders
+ * together. Each of those instead ends on a piece of its own part, the
+ * pieces spread evenly along where they lie and near the figure's
+ * edge, where a leader reaches them, and the labels, laid out again
+ * level with their pieces, spread with them. A layout whose leaders end
+ * apart is kept as it is.
+ */
+function spreadOut(items: readonly Item[], p: Style, drawing: Drawing): Layout {
+  const first = layOut(items, p, drawing);
+  const picked = piecesApart(items, first);
+  if (picked.size === 0) {
+    return first;
+  }
+  const again = layOut(
+    items.map((it) => onPieceOf(it, picked.get(it.key))),
+    p,
+    drawing,
+  );
+  return new Map(
+    [...again].map(([key, at]) => {
+      const piece = picked.get(key);
+      return [key, piece === undefined ? at : { ...at, piece }];
+    }),
+  );
+}
+
+/** A label whose leader ends on one piece of its part, by its index in `piecesOf`. */
+function onPieceOf(it: Item, piece: number | undefined): Item {
+  const point =
+    piece === undefined || it.ends.length !== 1
+      ? undefined
+      : piecesOf(it.end)[piece]?.at;
+  if (point === undefined) {
+    return it;
+  }
+  const { box: _, ...rest } = it.end;
+  const end: End = { ...rest, point };
+  return { ...it, end, ends: [end] };
+}
+
+/**
+ * The pieces the labels whose leaders end together are given instead,
+ * by key: none where every leader ends apart from every other.
+ */
+function piecesApart(
+  items: readonly Item[],
+  layout: Layout,
+): Map<string, number> {
+  const ends = items.flatMap((it) => {
+    const at = layout.get(it.key);
+    if (
+      !it.shown ||
+      at === undefined ||
+      at.inside ||
+      it.ends.length !== 1 ||
+      it.end.box === undefined
+    ) {
+      return [];
+    }
+    // A part scattered in small pieces over a wide box, as cells over a
+    // tissue: a bone or a vessel drawn in a few large pieces is not.
+    const pieces = piecesOf(it.end);
+    const e = it.end.box;
+    const largest = Math.max(0, ...pieces.map((c) => c.size));
+    if (
+      pieces.length < 2 ||
+      largest * largest > SCATTERED * (e.x1 - e.x0) * (e.y1 - e.y0)
+    ) {
+      return [];
+    }
+    const b = boxFacing(at.side, at.at, it.w, it.h);
+    const start = leaderTo(it.end, at, b)[0]!;
+    return [{ it, pieces, start }];
+  });
+  const picked = new Map<string, number>();
+  const done = new Set<number>();
+  for (const [n, seed] of ends.entries()) {
+    if (done.has(n)) {
+      continue;
+    }
+    // Every leader ending within a line of words of one in the group.
+    const group = [n];
+    for (let k = 0; k < group.length; k++) {
+      const a = ends[group[k]!]!;
+      for (const [m, b] of ends.entries()) {
+        if (
+          !group.includes(m) &&
+          !done.has(m) &&
+          Math.hypot(a.start[0] - b.start[0], a.start[1] - b.start[1]) <
+            Math.max(a.it.h, b.it.h) * TOGETHER
+        ) {
+          group.push(m);
+        }
+      }
+    }
+    if (group.length < 2) {
+      continue;
+    }
+    for (const m of group) {
+      done.add(m);
+    }
+    const f = seed.it.figure;
+    // Along the figure's length, and in from its nearer long edge.
+    const tall = f.y1 - f.y0 >= f.x1 - f.x0;
+    const along = (v: Vec) => (tall ? v[1] : v[0]);
+    const depth = (v: Vec) =>
+      tall
+        ? Math.min(v[0] - f.x0, f.x1 - v[0])
+        : Math.min(v[1] - f.y0, f.y1 - v[1]);
+    // As many places as labels, evenly spaced over where their pieces
+    // lie; each part, the fewest pieces first, as it has least choice,
+    // takes the free place one of its pieces lies nearest, the piece
+    // near the edge and large where it can.
+    const reach = group.flatMap((m) => ends[m]!.pieces.map((c) => along(c.at)));
+    const lo = Math.min(...reach);
+    const length = Math.max(...reach) - lo;
+    const free = group.map((_, k) => lo + ((k + 0.5) / group.length) * length);
+    const order = [...group].sort(
+      (a, b) => ends[a]!.pieces.length - ends[b]!.pieces.length || a - b,
+    );
+    for (const m of order) {
+      const { it, pieces } = ends[m]!;
+      let best = { piece: 0, place: 0, cost: Infinity };
+      for (const [place, t] of free.entries()) {
+        for (const [piece, c] of pieces.entries()) {
+          const cost = Math.abs(along(c.at) - t) + DEEP * depth(c.at) - c.size;
+          if (cost < best.cost) {
+            best = { piece, place, cost };
+          }
+        }
+      }
+      free.splice(best.place, 1);
+      picked.set(it.key, best.piece);
+    }
+  }
+  return picked;
+}
+
+/** How near two leaders' ends lie, in lines of words, to run together. */
+const TOGETHER = 1;
+
+/**
+ * How large a part's largest piece may be, as a share of its box, for
+ * it to be scattered: a twentieth, as a tissue's cells are.
+ */
+const SCATTERED = 0.05;
+
+/**
+ * What a piece's depth in its figure costs, against its distance from
+ * its place and its size, as a larger piece is easier to see.
+ */
+const DEEP = 0.5;
+
+/**
+ * The pieces a part is drawn in, each by a point within it: its separate
+ * filled outlines, each at least a fifth the size of its largest, less
+ * those within another, a shading laid over a piece, and those drawn
+ * twice, a fill and its outline. One for a part drawn in one piece.
+ */
+function piecesOf(end: End): PartPiece[] {
+  const found: { at: Vec; area: number; box: Box }[] = [];
+  for (const m of end.ink?.marks ?? []) {
+    if (!m.filled || !m.area || m.text) {
+      continue;
+    }
+    for (const line of m.lines) {
+      const n = Math.floor(line.length / 2);
+      let area = 0;
+      let sx = 0;
+      let sy = 0;
+      let x0 = Infinity;
+      let y0 = Infinity;
+      let x1 = -Infinity;
+      let y1 = -Infinity;
+      for (let j = 0; j < n; j++) {
+        const ax = line[2 * j]!;
+        const ay = line[2 * j + 1]!;
+        const bx = line[(2 * j + 2) % (2 * n)]!;
+        const by = line[(2 * j + 3) % (2 * n)]!;
+        const c = ax * by - bx * ay;
+        area += c;
+        sx += (ax + bx) * c;
+        sy += (ay + by) * c;
+        x0 = Math.min(x0, ax);
+        y0 = Math.min(y0, ay);
+        x1 = Math.max(x1, ax);
+        y1 = Math.max(y1, ay);
+      }
+      if (Math.abs(area) > 1e-12) {
+        found.push({
+          at: onPiece(line, [sx / (3 * area), sy / (3 * area)]),
+          area: Math.abs(area) / 2,
+          box: { x0, y0, x1, y1 },
+        });
+      }
+    }
+  }
+  const largest = Math.max(0, ...found.map((f) => f.area));
+  const big = found.filter((f) => f.area >= largest / 5);
+  const within = (a: Box, b: Box) =>
+    a.x0 >= b.x0 && a.y0 >= b.y0 && a.x1 <= b.x1 && a.y1 <= b.y1;
+  return big
+    .filter(
+      (f, i) =>
+        !big.some(
+          (g, k) =>
+            k !== i && within(f.box, g.box) && (!within(g.box, f.box) || k < i),
+        ),
+    )
+    .map((f) => ({ at: f.at, size: Math.sqrt(f.area) }));
+}
+
+/** A piece of a part: a point well within it, and its size, the side of a square of its area. */
+interface PartPiece {
+  readonly at: Vec;
+  readonly size: number;
+}
+
+/**
+ * A point well within a closed outline, near its middle `c`: the middle
+ * of the widest run across it level with `c`, then of the run up and
+ * down through that, so a crescent or a thin strand, whose middle lies
+ * off it, is pointed at on itself and not at its edge.
+ */
+function onPiece(line: Float64Array, c: Vec): Vec {
+  const across = runMiddle(line, 1, c[1], c[0]);
+  if (across === undefined) {
+    return c;
+  }
+  const down = runMiddle(line, 0, across, c[1]);
+  return down === undefined ? [across, c[1]] : [across, down];
+}
+
+/**
+ * Along the line where coordinate `axis` of a point is `at`, the middle
+ * of the widest run inside an outline, as the other coordinate; the run
+ * holding `near` where one does. Undefined where the line misses it.
+ */
+function runMiddle(
+  line: Float64Array,
+  axis: 0 | 1,
+  at: number,
+  near: number,
+): number | undefined {
+  const n = Math.floor(line.length / 2);
+  const hits: number[] = [];
+  for (let j = 0, k = n - 1; j < n; k = j++) {
+    const aj = line[2 * j + axis]!;
+    const ak = line[2 * k + axis]!;
+    if (aj > at !== ak > at) {
+      const bj = line[2 * j + 1 - axis]!;
+      const bk = line[2 * k + 1 - axis]!;
+      hits.push(bj + ((bk - bj) * (at - aj)) / (ak - aj));
+    }
+  }
+  hits.sort((a, b) => a - b);
+  let best: [number, number] | undefined;
+  for (let k = 0; k + 1 < hits.length; k += 2) {
+    const run: [number, number] = [hits[k]!, hits[k + 1]!];
+    const holds = near >= run[0] && near <= run[1];
+    if (holds) {
+      return (run[0] + run[1]) / 2;
+    }
+    if (best === undefined || run[1] - run[0] > best[1] - best[0]) {
+      best = run;
+    }
+  }
+  return best === undefined ? undefined : (best[0] + best[1]) / 2;
+}
+
 /** The room a label to several parts stands off beyond the "gap". */
 const SPLIT_ROOM = 0.3;
 
@@ -413,6 +688,12 @@ type Placement = (
 ) & {
   /** How much it shows on its way to another side, from 0 to 1. */
   readonly fade?: number;
+  /**
+   * For a label whose leader ends on one piece of its part, the index
+   * of that piece among `piecesOf` its part, read where the part is
+   * drawn in each frame; see `spreadOut`.
+   */
+  readonly piece?: number;
   /**
    * For a label given a side that stands elsewhere: why that side was
    * refused, "there its leader would run along \"knee.cutT\"", and

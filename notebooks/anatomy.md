@@ -369,11 +369,13 @@ The bones keep their ivory in both themes, and the joint its pearl. The labels l
 ## 2026-12-14: the brain, spinal cord and eye, from the sources' own trees (#240, step 4)
 
 The skeleton's generator is now general. `scripts/body.ts` (first written as `scripts/systems.ts`, renamed when the organ systems' generator took that name) runs a system at a time (`node packages/scene/scripts/body.ts nervous eye --census --draw --check`). Each system, in `scripts/body/`, gives a census of what its source holds, its figures, and the reason for each structure it leaves out. `--check` fails on a structure left out with no reason, compares each BodyParts3D term with FMA's label, and measures every right/left pair as a mirror.
+
 - **The census** is every mesh under the system's root concepts, from both of BodyParts3D's trees, named by the concept whose name its file gives (else its most particular), and sided by its term or by where it lies against the model's midline (x = −0.66 mm). Atlas models add their nodes, sided by `_L`/`_R`.
 - **A part's FMA id** comes from BodyParts3D's concept, or for an Atlas node from FMA's exact label in EBI's OLS, kept in the data directory's `fma-search.json` so a figure asks once.
 - **Specs are written formatted** (oxfmt), as the index already was.
 
 **The pipeline learned six things,** none of which changes an existing figure (lungs, liver, heart_inside, eye_inside and brain were redrawn byte for byte before the new figures were made; `eye_inside` was then redrawn with the zonule, a key added):
+
 - **An Atlas node's transform is applied.** The reader threw on any; the prostate's vas deferens carries translation, rotation and scale.
 - **Several Atlas models in one figure,** `glb` as a list, for one body's organs in its one frame.
 - **`half`,** a part's triangles on one side of the midline, for a mesh that spans both sides (the external ear).
@@ -382,6 +384,7 @@ The skeleton's generator is now general. `scripts/body.ts` (first written as `sc
 - **A node beneath another, drawn as its own part, leaves the other's.** An Atlas node holds every mesh beneath it, so the retina held the macula, fovea and optic disc. A mesh two parts hold now goes to the part holding fewest.
 
 **The sources' two sides mirror each other, and the skeleton's check missed it.** `--check` measures each pair as surfaces: the right's triangles mirrored about the plane that best fits the pair, then each left vertex's distance to them.
+
 - **The brain:** 78 of its 89 pairs lie within 0.5 mm of their mirror at the 90th percentile, and the other 11 within 1.3 mm. The halves are one half mirrored and remeshed. The brain's midline structures (cerebellum, pons, medulla, midbrain, hypothalamus) are two halves under one concept, cut flat at the midline.
 - **The eye:** BodyParts3D's two eyes, muscles, eyelid plates, tear ducts and orbit nerves are mirrors too (90% within 0.15 to 1 mm). The Atlas's eyes are mirrors with every part's triangle count the same.
 - **The skeleton:** measured the same way, 61 of its 105 bone, cartilage and tooth pairs lie within 0.5 mm of their mirror (the fifth rib 0.03 mm, the femur 0.30, the patella 0.33, the scapula 0.32); others are distinct (the tibia 1.31, the humerus 1.91, the radius 3.0). The entry above says "None mirrors its right: at most 0.0% of a left's vertices lie on its right's mirrored vertices." That test asked for exact vertices mirrored about x = 0. It misses a mirror about the model's true midline, x ≈ −0.66, and a mirror remeshed, so its claim is wrong. The sided figures still draw each side from its own meshes, which is all the guide promises; whether the skeleton's right and left figures should say that many of their bones are mirrors is the coordinator's call, and nothing here changes them.
@@ -389,6 +392,7 @@ The skeleton's generator is now general. `scripts/body.ts` (first written as `sc
 ### The brain and spinal cord
 
 **The census (nervous):** the source names 219 structures; 145 are drawn in 12 figures, 74 left out.
+
 - **The brain** is BodyParts3D's, FJ1730 to FJ1843, by gyrus. The lobes come from the part-of tree, with three of the source's slips mended by rule:
   - the orbital gyrus is filed in no lobe; it is the frontal lobe's;
   - the superior temporal gyrus's two parts sit under an is-a class only; they are the temporal lobe's;
@@ -398,6 +402,7 @@ The skeleton's generator is now general. `scripts/body.ts` (first written as `sc
 - **Nerves:** BodyParts3D holds only the orbit's, which are drawn with the eye.
 
 **Figures, each from one source:**
+
 - **BodyParts3D:**
   - **`brain_lobes`, `brain_top`, `brain_base`:** by lobe, with the cerebellum and brainstem; from below, the optic nerves, chiasm and tracts, the pituitary, mammillary bodies and pons.
   - **`brain_inside`:** cut on the midline, the right half seen from the left, with 27 parts.
@@ -407,10 +412,12 @@ The skeleton's generator is now general. `scripts/body.ts` (first written as `sc
 - **The Atlas:** `spinal_cord` from behind and `spinal_cord_side` from the left, 30 segments with the disks.
 
 **Changed for reading well:**
+
 - **`brain_deep`** first drew the internal capsule and lateral ventricles; they wrap the deep structures and hid them, and all of it was one gray-pink. Now each structure has its own color, and the capsule and ventricles are left to their own figures.
 - **`spinal_cord`** from the front put the disks over the cord; it is drawn from behind.
 
 **Left out, and why:**
+
 - the eye's nerves (32 of the census, both sides), drawn with the eye;
 - the nucleus pulposus (21), inside its disk;
 - 13 structures too small to point at in a figure of the whole brain (the habenula, stria terminalis, medial geniculate body …);
@@ -423,6 +430,7 @@ The skeleton's generator is now general. `scripts/body.ts` (first written as `sc
 ### The eye
 
 **Drawn from one side, the left,** since both sources' eyes are mirrors. The census: 97 structures (BodyParts3D's eye and the Atlas's two eyes); 46 drawn in 8 figures, 51 left out, nearly all the right eyes.
+
 - **BodyParts3D:**
   - **`eye_inside`:** as before, now with the zonule.
   - **`eye_muscles`:** from above, without the eyelid's lifting muscle, which would hide the superior rectus.
@@ -444,6 +452,7 @@ The skeleton's generator is now general. `scripts/body.ts` (first written as `sc
 **As assets** (after merging `integrate-240`): the generator writes each figure through `writeFigure`, filed under its system's regions and systems (the brain and eye under "head"; the cord under "neck" and "back"; the brain's figures "nervous", the eye's "sensory" and "nervous", the visual pathway both). `--checked`, run after the vetting above, records the check on the figures drawn, so all 20 stand as checked; a spec keeps its check across a redraw, as the skeleton's do. Sheets: the scratchpad's `systems-b/nervous_{dark,light}.png` and `eye_{dark,light}.png`.
 
 **Size:**
+
 - **The brain and cord:** 98 KB of figures and 50 KB of specs.
 - **The eye:** 54 KB and 19 KB.
 - **The index** grew 37 KB.
@@ -453,6 +462,7 @@ The skeleton's generator is now general. `scripts/body.ts` (first written as `sc
 **The census:** one structure. BodyParts3D's ear is a single concept, "external ear" (FJ2811), one mesh holding both auricles (x from −84 to 83 mm). It has no ear canal, eardrum, ossicles or inner ear in either tree, and the Human Reference Atlas has no ear among its 81 reference organs.
 
 **The figure:** `ear`, the left auricle (`half`, the mesh's triangles left of the midline) from the left, on the skull's bones round it: temporal, parietal, occipital, sphenoid, frontal, cheekbone, upper and lower jaw.
+
 - **Framing:** a box round the ear alone cut the bones square, as the jaw's figure once did, so it frames the whole skull's side.
 - **Vetted** in both themes with eight labels; the lint was clean.
 
@@ -461,6 +471,7 @@ The ear's two halves are one mesh, so they can't be measured as a pair, and the 
 ### The reproductive organs
 
 **The census:** 75 structures; 54 drawn in 10 figures, 21 left out.
+
 - **The male organs are BodyParts3D's,** whose trees file them under no reproductive system, so the census starts from their own kinds: testis, epididymis, deferent duct, seminal vesicle, prostate, the corpora, the glans, and the penis's and testicles' vessels.
 - **The female organs are the Human Reference Atlas's female body** (the Visible Human female). Its uterus, uterine tubes, ovaries, pelvis and mammary glands share one frame: drawn together, the uterus sits behind the pubis and the ovaries by the pelvis's side walls, as they should. BodyParts3D is a man's body and has none.
 - **The prostate by zone is the Atlas's male body's,** with transforms on its vas deferens (the reader now applies them). Its `vas_deferens_L` lies on the body's right and `_R` on the left; the generator now sides an Atlas node by where its middle lies when its name says otherwise, as it does a BodyParts3D mesh (below), and the skeleton's test of both-sided figures caught the swap.
@@ -468,6 +479,7 @@ The ear's two halves are one mesh, so they can't be measured as a pair, and the 
 **The sides, measured:** the testes, epididymides and seminal vesicles are near mirrors but not quite (90% within 0.6 to 1.4 mm); the deferent ducts and testicular vessels take paths of their own; the dorsal arteries of the penis are mirrors (0.32 mm). The front figures draw both sides from their own meshes, keyed `right_`/`left_`.
 
 **Figures, each from one source:**
+
 - **BodyParts3D:** `male_reproductive` from the front on the hip bones and sacrum, and `male_reproductive_side` from the left with the left's own organs and the sacrum's left half.
 - **The Atlas:**
   - `prostate` from the front and `prostate_side`, by zone, with the seminal vesicles and the vasa deferentia;
@@ -480,6 +492,7 @@ The ear's two halves are one mesh, so they can't be measured as a pair, and the 
 **FMA ids:** by FMA's own labels: "Lower uterine segment", "Internal cervical os", "Fimbria of left uterine tube", "Lobular fat of left breast", "Set of lobes of mammary gland", and the female pelvis's "Left ilium", "Left ischium" and "Left pubis" for each hip bone's three. Every part of every reproductive figure has one.
 
 **Left out:**
+
 - the penis's and testicles' vessels, thin and behind the organs, left to a figure of vessels;
 - the Atlas prostate's apex and base, drawn as its zones, and its ducts inside them;
 - the pelvis's spongy bone, inside the compact;
@@ -487,6 +500,7 @@ The ear's two halves are one mesh, so they can't be measured as a pair, and the 
 - the right breast (drawn from the left).
 
 **Vetted:** each figure drawn through the component in both themes with eight labels, looked at, and the lint clean. Changed for reading well:
+
 - the female pelvis was framed round the organs, which cut its bones square; it frames the whole pelvis;
 - the breast from the front drew only its fat; the fat is taken away;
 - the female side view had drawn two parts, the hip bone hiding the rest.
@@ -496,6 +510,7 @@ The placenta (the Atlas's full-term placenta) is not drawn: it is a pregnancy's 
 ### The muscles
 
 **The census:** 392 structures under the is-a tree's "muscle organ", "zone of muscle organ" and "head of muscle organ" (and the trapezius's two parts, filed as organ zones only); 154 drawn in 21 figures, 238 left out.
+
 - **The left muscles are mirrors.** Each left mesh is a right file with an M, its vertices the right's mirrored about x = 0, so the muscles are drawn from the right alone, on the right's bones and the midline bones' right halves. Every title says "right".
 - **A muscle the source has only as heads or parts is one part,** keyed and named as a patient names it: the biceps and triceps, deltoid, trapezius, pectoralis major, gastrocnemius, biceps femoris, pronator teres, flexor carpi ulnaris, adductor pollicis and hallucis, flexor pollicis and hallucis brevis. Their FMA ids are the wholes' ("Right biceps brachii", FMA37671). The named muscles of a group stay their own: the quadriceps' rectus femoris and three vasti, the levator ani's three.
 - **Regions come from FMA's is-a tree** ("muscle of forearm", "muscle of pelvic girdle"). The source files a head or zone under none, so those 22 take theirs from a table (`UNFILED`), as any atlas places them.
@@ -504,6 +519,7 @@ The placenta (the Atlas's full-term placenta) is not drawn: it is a pregnancy's 
   - one header names nothing (FJ1450); its mesh is named by its most particular concept.
 
 **Figures,** each on the bones of its own region only. A first draw put every bone in every figure: the foot from below showed the arm, ribs and shoulder blade above it, and the pelvic floor from above showed the skull.
+
 - **The whole body's right half:** `muscles` (front), `muscles_back` and `muscles_side`, 126 to 160 parts.
 - **By region:**
   - `shoulder_muscles` and `_back`;
@@ -520,6 +536,7 @@ The placenta (the Atlas's full-term placenta) is not drawn: it is a pregnancy's 
   - `pelvic_floor_muscles`. From above, the sacrum covers the floor's back half and one side alone reads as a scrap, so it is drawn from below, framed on the pelvis's half.
 
 **Left out:**
+
 - the 195 left muscles;
 - 16 muscles of the larynx, pharynx, tongue and palate, inside the throat and mouth;
 - the eye's 7, drawn with the eye;
@@ -726,7 +743,6 @@ The Human Reference Atlas draws its functional tissue units as 2D illustrations,
 - **Scale and view:** an illustration has no millimeters. The figure's `views` is `["illustration"]` and its `regions` are the organ's. Add a `scale` note to the asset if the contract gains one.
 - **Vetting:** as for every figure, through the real component with Callouts, both themes, at story sizes, from the local CLI.
 
-
 ## 2026-12-14: the tissue units, from the Human Reference Atlas's illustrations (#240, step 4)
 
 Six figures, from the five illustrations the section above names: `nephron` (9 parts), `renal_corpuscle` (13), `liver_lobule` (6) and `portal_triad` (10), from the lobule's two insets, `pulmonary_alveolus` (7) and `intestinal_villus` (7). Their source is `hra_ftu`, "Human Reference Atlas, 2D functional tissue units", CC BY 4.0, added to SOURCES and to `anatomy/NOTICE`. Each is `views: ["illustration"]`, with its organ's region and system. Each was drawn through the real Anatomy component with Callouts, in both themes, from the local CLI, and looked at.
@@ -754,10 +770,12 @@ Six figures, from the five illustrations the section above names: `nephron` (9 p
 - Defect fixed outside scope: the search's plural stemmer cut "lobes" to "lob", which begins "lobule", so "liver lobes" found the lobule before the liver. It now takes "es" off only after the sounds that take it ("branches", "arteries", "boxes") and otherwise the "s".
 
 **Terms.** Every FMA id below was checked against OLS's FMA (`fmaLabels`, cached in `fma-labels.json`), and every CL id against OLS's Cell Ontology (cached in `~/.vizmode/data/anatomy/cl-labels.json`). All resolve to the label meant.
+
 - The nephron's segments are UBERON's FMA cross-references. Thick ascending limb is FMA17722, which FMA names "Straight portion of distal convoluted tubule".
 - The connecting tubule (UBERON:0005097) has no FMA concept and carries none.
 
 **The nephron** (1000×1658, 16 KB). The main drawing has two nephrons beside a collecting duct, by segment:
+
 - renal corpuscle;
 - proximal tubule (the S1, S2 and S3 segments, convoluted and straight);
 - descending thin limb and ascending thin limb;
@@ -768,23 +786,27 @@ Six figures, from the five illustrations the section above names: `nephron` (9 p
 - collecting duct (cortical, outer and inner medullary).
 
 What was rejected or caught:
+
 - The inset cross-sections of each segment (ring cells, `_Cell_N`) are left out. They are a second scale, and a label would land on them.
 - The macula densa is the main drawing's two cells only (`Macula_Densa_Cell_1`, `_2`).
 - Labeled, three leaders (renal corpuscle, thick ascending limb, macula densa) must cross the proximal tubule from any side. The inner segments lie between the convolutions and the collecting duct, so the check warns, rightly. With `"open": ["n"]` all nine labels lay out clear, the corpuscle's and the macula densa's leaders on the near side, with no warning. The anatomy guide's new line says to give these figures `open` or `numbered`.
 
 **The renal corpuscle** (1000×703, 51 KB). The illustration's embedded `<image>` is not drawn, since the importer takes only vector shapes, and no redrawing was needed. It has 13 parts:
+
 - from the art, by fill: Bowman's space (five near-white tones), blood, red blood cells, and the afferent and efferent arterioles, told apart by box;
 - the distal tubule, which has no crosswalk cells and carries no term;
 - the mesangial cells, art and crosswalk;
 - from the crosswalk: the macula densa, proximal tubule, parietal epithelium (Bowman's capsule), podocytes, capillary endothelium and juxtaglomerular cells.
 
 Two problems came up:
+
 - With 11 labels and no `open`, the beat ran past the 60 s computation limit twice on this computer under a load average near 250. That is the Callouts' search of every layout against a 50 KB figure. With `"open": ["c"]` it took 24 s, with no warnings.
 - Small specks inside the glomerulus stay empty. Some are pixels no shape covers; others are the basement membrane's pale yellow line, which has no crosswalk cells and is absorbed where it is thin. Neither reads as a fault at story sizes.
 
 **The liver lobule and the portal triad** (1000×700 each). The lobule's crosswalk covers only its two insets, so each inset is a figure. The overview's hexagon is drawn as dots with no parts.
 
 The lobule (6 parts):
+
 - hepatocytes;
 - sinusoids, with their endothelial cells and the pink lining art;
 - space of Disse;
@@ -793,6 +815,7 @@ The lobule (6 parts):
 - red blood cells.
 
 The triad (10 parts):
+
 - portal tract stroma;
 - branch of the portal vein, its lumen and endothelium;
 - branch of the hepatic artery, the ringed vessel by box, with `Endothelial_Cell_Of_Artery_1` to `_4`;
@@ -805,10 +828,12 @@ The triad (10 parts):
 - portal fibroblasts.
 
 Source errors, judged here:
+
 - The crosswalk names `Endothelial_Cell_Of_Artery_5` to `_13` for the pink cells lining the sinusoids in both insets, far from any artery. Labeled as the source has it, "Hepatic artery" pointed at a sinusoid's lining. They are left out, and their art is drawn as the sinusoids' lining.
 - The art's colors are not a reliable guide to cell type. Light cyan is Kupffer cells in one inset and a stellate cell in the other. So the triad's cell parts follow the crosswalk only, and the triad has no Kupffer part.
 
 **The pulmonary alveolus** (1000×782, 31 KB). It has 7 parts:
+
 - the alveolar wall (art);
 - capillaries (endothelial cells, their lumens and the salmon sheath art);
 - type I and type II pneumocytes;
@@ -819,6 +844,7 @@ Source errors, judged here:
 The alveolar pores stay empty and read as pores.
 
 **The small-intestine villus** (265×1600, 68 KB), drawn by height. It has 7 parts:
+
 - enterocytes;
 - goblet cells;
 - tuft cells;
@@ -828,12 +854,32 @@ The alveolar pores stay empty and read as pores.
 - immune cells of the lamina propria (B and plasma cells, innate lymphoid, NK, dendritic, macrophages, mast cells, eosinophils, neutrophils).
 
 What was measured and decided:
+
 - The immune cells are folded into one part, nine CL terms: 159 B cells and the rest are too many and too small to point at one by one.
 - The enterocytes' art fill was dropped: it carried the brush border's ragged outline and 10 KB.
 - The capillaries and lacteal, white in the art, stay empty and read as lumens.
 - At a story's height the villus is about 1.3 units wide. It reads as an overview, its cells too small to label singly.
+- Labeled at first, the goblet, tuft, enterocyte, immune and myofibroblast leaders all ended within a few pixels of each other on the right edge, so a reader could not tell which cell each named. See "Callouts to scattered parts" below.
 - Source error: the catalog maps `Goblet_Cell_1` to CL:0000097, mast cell, while the other 16 goblet cells are CL:1000324, duodenal goblet cell. The part carries CL:1000324.
 
+**Callouts to scattered parts** (`packages/scene/src/callouts.ts`, `spreadOut`).
+
+- **The cause:** a leader is cast from the middle of its part's box. For a part scattered in small pieces over the whole figure, as a tissue's cells are, that middle lies on none of the pieces, and parts that share it share it too. The villus's five tissue parts all have the villus's middle as theirs.
+- **The fix:** Callouts lays the labels out, then looks for leaders to scattered parts that end within a line of words of each other. A part is scattered when it has two or more pieces and its largest piece is under a twentieth of its box. Where it finds such leaders, each ends instead on a piece of its own part, and the labels are laid out again level with those pieces.
+  - The pieces are spread evenly along where they lie, near the figure's edge, and large where a choice allows.
+  - The piece is kept in the layout by its index (`piece`), and read where the part is drawn in each frame, as an inside label's `along` is.
+  - A piece's point is the middle of its widest run across and then down, so a crescent or a thin strand is pointed at on itself.
+- **What was tried and rejected:**
+  - Spreading wherever the middles of two many-piece parts met: such middles meet in 56 of the figures, so that rule would have moved labels that already read.
+  - Spreading wherever leaders ended within a line, for any many-piece part: a test of the lumbar spine (T12, L1, L2 from the side) moved leaders that already read, each on its own vertebra, onto fragments among the ribs. A bone or vessel cut into a few large pieces by what crosses it is not scattered, and the share rule keeps it out.
+  - Requiring three leaders: left the corpuscle's podocytes and capillary endothelium, two leaders ending at one spot, as they were.
+- **Proof:**
+  - A test (`callouts.test.ts`, "Callouts to parts scattered in many pieces") fails on the old code, with leaders 0.2 apart, and passes on the new.
+  - These layouts are unchanged, compared pixel for pixel before and after: the nephron (with `open`), the liver lobule, the portal triad, the alveolus, the heart (five labels), the arteries (celiac, hepatic, splenic, superior mesenteric and both renal arteries) and the lumbar spine.
+  - Only two layouts changed. The villus now has labels on both sides, each leader on a cell of its own kind, spaced along its length. The renal corpuscle's podocytes and capillary endothelium leaders, which had ended at one spot, now end apart.
+- **The corpuscle's arterioles:** the arterioles' boxes had reached into the glomerulus, so its capillary loops were drawn and labeled as the afferent arteriole. The boxes now stop at the vascular pole (x 420 in the illustration's units). The loops' fills go to the capillary endothelium part.
+
 **Not done:**
+
 - The other 22 units in the catalog. The importer handles any unit with a crosswalk, but each needs a spec and a look.
 - The villus's capillaries and lacteal, and the corpuscle's basement membrane, have no part, since the crosswalk names none.

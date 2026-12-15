@@ -1843,3 +1843,64 @@ void suite(
     });
   },
 );
+
+void suite("Callouts to parts scattered in many pieces", () => {
+  /** The squares of one part: 0.12 wide, every 0.6 up a strip, offset by `dy`. */
+  const squares = (dy: number): [number, number][] =>
+    Array.from({ length: 10 }, (_, k) => [0.35, -2.8 + dy + k * 0.6]);
+  const loops = (at: readonly [number, number][]) =>
+    at
+      .map(
+        ([x, y]) =>
+          `M ${x - 0.06} ${y - 0.06} L ${x + 0.06} ${y - 0.06} L ${x + 0.06} ${y + 0.06} L ${x - 0.06} ${y + 0.06} Z`,
+      )
+      .join(" ");
+  /** A strip of tissue, as a villus is: three kinds of cell, interleaved up its length. */
+  const Tissue = component({
+    props: z.object({}),
+    render: () => [
+      rect(1, 6, { key: "body", fill: "#355", stroke: null }),
+      ...(["a", "b", "c"] as const).map((key, i): Element => ({
+        kind: "path",
+        key,
+        d: loops(squares(i * 0.2)),
+        fill: "#cc6",
+        stroke: "#000",
+      })),
+    ],
+  });
+
+  void test("their leaders end on pieces of their own parts, spread along the figure, never at one spot", () => {
+    const f = evaluateScene(
+      scene([
+        { id: "t", use: "Tissue" },
+        callouts(
+          ["a", "b", "c"].map((k) => ({ to: `t.${k}`, text: `cell ${k}` })),
+          { open: ["t"] },
+        ),
+      ]),
+      new Map<string, Component>([...LIBRARY, ["Tissue", Tissue]]),
+      shaper,
+    );
+    assert.deepEqual(errors(f), []);
+    const starts = ["a", "b", "c"].map((k) => leader(f, k)[0]!);
+    for (const [i, k] of ["a", "b", "c"].entries()) {
+      const [x, y] = starts[i]!;
+      assert.ok(
+        squares(i * 0.2).some(
+          ([sx, sy]) => Math.abs(x - sx) <= 0.06 && Math.abs(y - sy) <= 0.06,
+        ),
+        `${k}'s leader ends on one of its own cells: ${x}, ${y}`,
+      );
+    }
+    for (let i = 0; i < 3; i++) {
+      for (let j = i + 1; j < 3; j++) {
+        const d = Math.hypot(
+          starts[i]![0] - starts[j]![0],
+          starts[i]![1] - starts[j]![1],
+        );
+        assert.ok(d > 1, `leaders ${i} and ${j} end ${d} apart`);
+      }
+    }
+  });
+});

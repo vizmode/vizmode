@@ -36,7 +36,7 @@
       "name": "Afferent arteriole, bringing blood in",
       "system": "arteriole",
       "fills": ["#e49dbd", "#e39dbd", "#e59ebe", "#dc7f76", "#db7f75"],
-      "box": [0, 0, 1035, 385],
+      "box": [0, 0, 420, 385],
       "groups": ["Afferent_Arteriole_Endothelial_Cell"],
       "cl": ["CL:1001096"],
       "fma": ["FMA272216"]
@@ -46,7 +46,7 @@
       "name": "Efferent arteriole, taking blood out",
       "system": "arteriole",
       "fills": ["#e49dbd", "#e39dbd", "#e59ebe", "#dc7f76", "#db7f75"],
-      "box": [0, 385, 1035, 760],
+      "box": [0, 385, 420, 760],
       "groups": ["Efferent_Arteriole_Endothelial_Cell"],
       "cl": ["CL:1001099"],
       "fma": ["FMA272214"]
@@ -101,7 +101,8 @@
       "name": "Glomerular capillary endothelial cells",
       "system": "endothelium",
       "groups": ["Glomerular_Capillary_Endothelial_Cell"],
-      "cl": ["CL:1001005"]
+      "cl": ["CL:1001005"],
+      "fills": ["#e49dbd", "#e39dbd", "#e59ebe", "#dc7f76", "#db7f75"]
     },
     {
       "key": "juxtaglomerular_cells",
