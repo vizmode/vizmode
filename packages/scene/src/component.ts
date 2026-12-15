@@ -105,6 +105,12 @@ export interface SliderStop {
   readonly label?: string;
 }
 
+/** What the camera shows: see `RenderContext.view`. */
+export interface CameraView {
+  readonly box: Box;
+  readonly zoom: number;
+}
+
 export interface RenderContext {
   /** The id of the scene node being rendered. */
   readonly node: string;
@@ -119,6 +125,14 @@ export interface RenderContext {
    * its detail does not change its box.
    */
   readonly zoom: number;
+  /**
+   * What the camera shows, in scene units: the box of the scene in view
+   * and how magnified it is, for a drawing kept within it, as Callouts
+   * keep their labels on screen. A camera set by its center and zoom is
+   * known as the node is drawn. One that frames nodes is measured, like
+   * `zoom`, from the frame as first laid out, which is then drawn again.
+   */
+  view(): CameraView;
   /**
    * For a component that `blends` props of its own, while a set moves
    * them: the props it is moving from, as parsed, and how far it has

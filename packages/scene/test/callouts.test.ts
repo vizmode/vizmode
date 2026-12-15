@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { suite, test } from "node:test";
 import { testShaper } from "./fixtures.ts";
+import { versionOf } from "../scripts/figure-asset.ts";
+import type { Asset, AssetTable } from "../src/catalog.ts";
+import { setAssetLoader } from "../src/catalog-load.ts";
+import { viewBox } from "../src/lint.ts";
 import type { Component } from "../src/component.ts";
 import type { Element } from "../src/element.ts";
 import { component, z } from "../src/component.ts";
@@ -107,8 +112,22 @@ const Rod = component({
   ],
 });
 
+/**
+ * A body with a mouth near its right edge, drawn keyed "mouth" and an
+ * anchor of the same name, as a fish's mouth is.
+ */
+const Mouthed = component({
+  props: z.object({}),
+  render: () => [
+    circle(1.5, { key: "body", fill: "#335", stroke: "#99f" }),
+    circle(0.12, { key: "mouth", at: [1.3, 0], fill: "#c64", stroke: null }),
+  ],
+  anchors: () => ({ mouth: [1.3, 0] }),
+});
+
 const LIBRARY = new Map<string, Component>([
   ...STANDARD_COMPONENTS,
+  ["Mouthed", Mouthed],
   ["Organ", Organ],
   ["Wide", Wide],
   ["Pair", Pair],
@@ -1725,7 +1744,7 @@ void suite("Callouts say why a side given was refused (#224)", () => {
     assert.deepEqual(warnings(opened, "labels"), []);
   });
 
-  void test("a side that would run out of the frame says so", () => {
+  void test("a side that would run out of the camera's view says so", () => {
     const f = run(
       scene([
         { ...organ, place: { origin: [-6.6, 0] } },
@@ -1734,7 +1753,7 @@ void suite("Callouts say why a side given was refused (#224)", () => {
     );
     assert.deepEqual(errors(f), []);
     assert.deepEqual(refused(f), [
-      'labels[0].side: its label "tip" stands beside its part, not on the left as its "side" asks: on the left it would run out of the frame; give the figure room on the left, or leave out its "side" to let it stand where it reads clear',
+      `labels[0].side: its label "tip" stands beside its part, not on the left as its "side" asks: on the left it would run out of the camera's view; give the figure room on the left, frame the shot wider, or leave out its "side" to let it stand where it reads clear`,
     ]);
   });
 
@@ -1998,6 +2017,204 @@ void suite(
         `label below or above the body: ${JSON.stringify(at)}`,
       );
       assert.ok(insideBody(leader(f, "gill")) < 1.2);
+    });
+  },
+);
+
+/** Whether a box lies in another. */
+function inBox(b: Box, room: Box): boolean {
+  return (
+    b.x0 >= room.x0 - 1e-6 &&
+    b.x1 <= room.x1 + 1e-6 &&
+    b.y0 >= room.y0 - 1e-6 &&
+    b.y1 <= room.y1 + 1e-6
+  );
+}
+
+/** The warnings that a label stands off the camera, or under the captions. */
+function offCamera(f: Frame): string[] {
+  return f.issues
+    .map((i) => i.message)
+    .filter((m) => /camera's view|captions cover/.test(m));
+}
+
+void suite(
+  "Callouts keep their labels where the camera shows them (#240)",
+  () => {
+    const LONG = "the core of the organ, named at some length";
+
+    void test("a camera set closer leaves less room, and the labels stay in it", () => {
+      const camera = { center: [0, 0] as Vec, zoom: 2 };
+      const f = run({
+        ...scene([
+          { ...organ, place: { origin: [0, 0] } },
+          callouts([{ to: "organ.core", text: LONG }], { around: "organ" }),
+        ]),
+        camera,
+      });
+      assert.deepEqual(errors(f), []);
+      assert.deepEqual(offCamera(f), []);
+      const text = boxOf(marksOf(f, "labels/core/text"));
+      const view = viewBox({ ...camera, rotate: 0 });
+      assert.ok(
+        inBox(text, view),
+        `${JSON.stringify(text)} in ${JSON.stringify(view)}`,
+      );
+    });
+
+    void test("a camera that frames the figure is measured first, and the labels stay in what it shows", () => {
+      const f = run({
+        ...scene([
+          { ...organ, place: { origin: [0, 0] } },
+          callouts([{ to: "organ.core", text: LONG }], { around: "organ" }),
+        ]),
+        camera: { focus: "organ", pad: 2 },
+      });
+      assert.deepEqual(errors(f), []);
+      assert.deepEqual(offCamera(f), []);
+      const text = boxOf(marksOf(f, "labels/core/text"));
+      assert.ok(
+        inBox(text, viewBox(f.view)),
+        `${JSON.stringify(text)} in ${JSON.stringify(viewBox(f.view))}`,
+      );
+    });
+
+    void test("words wider than the room beside the figure wrap to it, on the side given", () => {
+      // The organ stands right of the middle: right of it, 3.75 across.
+      const at = (text: string) =>
+        run(
+          scene([
+            { ...organ, place: { origin: [3, 0] } },
+            callouts([{ to: "organ.tip", text, side: "right" }], {
+              around: "organ",
+            }),
+          ]),
+        );
+      const one = boxOf(marksOf(at("tip"), "labels/tip/text"));
+      const f = at(`${LONG}, and longer still`);
+      assert.deepEqual(errors(f), []);
+      assert.deepEqual(offCamera(f), []);
+      assert.deepEqual(warnings(f, "labels"), []);
+      const text = boxOf(marksOf(f, "labels/tip/text"));
+      assert.ok(
+        text.x0 > 4,
+        `the label stands right of the organ, at ${text.x0}`,
+      );
+      assert.ok(text.x1 < 7.75, `the label ends in the frame, at ${text.x1}`);
+      assert.ok(
+        text.y1 - text.y0 > 1.5 * (one.y1 - one.y0),
+        "the words wrap over lines",
+      );
+    });
+  },
+);
+
+void suite(
+  "Callouts search past a layout one label's move cannot better (#240)",
+  () => {
+    const DIR = new URL("../anatomy/figures/", import.meta.url);
+    const textOf = (name: string) =>
+      fs.readFileSync(new URL(`${name}.json`, DIR), "utf8");
+    const figure = "uterus_inside";
+    const assets: AssetTable = {
+      [figure]: {
+        version: versionOf(textOf(figure)),
+        sources: (
+          JSON.parse(textOf(figure)) as { sources: { id: string }[] }
+        ).sources.map((s) => s.id),
+      },
+    };
+    const parts = (
+      JSON.parse(textOf(figure)) as { parts: { key: string; name: string }[] }
+    ).parts;
+    const draw = (sides: Record<string, string>) =>
+      evaluateScene(
+        scene([
+          {
+            id: "f",
+            use: "Anatomy",
+            props: { figure, size: 6, at: [0, 0.4] },
+          },
+          callouts(
+            parts.map((p) => ({
+              to: `f.${p.key}`,
+              text: p.name,
+              ...(sides[p.key] === undefined ? {} : { side: sides[p.key] }),
+            })),
+            { around: "f" },
+          ),
+        ]),
+        LIBRARY,
+        shaper,
+        { assets },
+      );
+    const length = (f: Frame) =>
+      parts.reduce((sum, p) => {
+        const l = leader(f, p.key);
+        return (
+          sum +
+          l
+            .slice(1)
+            .reduce(
+              (s, b, k) => s + Math.hypot(b[0] - l[k]![0], b[1] - l[k]![1]),
+              0,
+            )
+        );
+      }, 0);
+
+    void test("the labels of the womb, laid out alone, lead no farther than a hand's sides", () => {
+      setAssetLoader((name, version) =>
+        name === figure && version === assets[figure]!.version
+          ? (JSON.parse(textOf(figure)) as Asset)
+          : undefined,
+      );
+      // The sides each label took before #240; one leader now warns.
+      const hand = draw({
+        fundus: "left",
+        body_of_uterus: "left",
+        lower_uterine_segment: "left",
+        cervix: "right",
+        internal_os: "above",
+        external_os: "below",
+      });
+      // Set one at a time from each label's first clear place, the search
+      // held at leaders a third longer than these, every one clear.
+      const auto = draw({});
+      assert.deepEqual(errors(auto), []);
+      assert.deepEqual(warnings(auto, "labels"), []);
+      assert.ok(
+        length(auto) <= length(hand) + 1e-6,
+        `${length(auto).toFixed(2)} long, where a hand's sides run ${length(hand).toFixed(2)}`,
+      );
+    });
+  },
+);
+
+void suite(
+  "Callouts read an anchor that names a drawn element as that part (#240)",
+  () => {
+    void test("a label to the mouth keeps its leader off the body the mouth is drawn on", () => {
+      const f = run(
+        scene([
+          { id: "fish", use: "Mouthed", place: { origin: [0, 0] } },
+          callouts([{ to: "fish.mouth", text: "mouth", side: "left" }], {
+            around: "fish",
+          }),
+        ]),
+      );
+      assert.deepEqual(errors(f), []);
+      // On the left its leader would run the length of the body, which
+      // the check warns of; the label is refused there and says why.
+      const text = boxOf(marksOf(f, "labels/mouth/text"));
+      assert.ok(text.x0 > 0, `the label stands at x = ${text.x0}`);
+      assert.deepEqual(
+        warnings(f, "labels").filter((w) => /runs through/.test(w)),
+        [],
+      );
+      assert.match(
+        warnings(f, "labels").join("\n"),
+        /not on the left as its "side" asks: on the left its leader would run through "fish\.body"/,
+      );
     });
   },
 );
