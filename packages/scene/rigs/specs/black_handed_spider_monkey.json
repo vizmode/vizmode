@@ -1,0 +1,59 @@
+{
+  "name": "black_handed_spider_monkey",
+  "title": "Black-handed spider monkey",
+  "plan": "Primate",
+  "build": {
+    "walk": "palms",
+    "tail": "prehensile",
+    "thumb": false,
+    "ears": "round",
+    "proportions": {
+      "index": 105,
+      "girth": 0.982,
+      "muzzle": 0.25,
+      "brow": 0.15,
+      "ears": 0.6,
+      "tail": 1.578
+    },
+    "color": "#6a4834",
+    "face": "#3a2c25",
+    "muzzleColor": "#cdb596",
+    "ring": "#cdb596",
+    "hands": "#1c1714",
+    "iris": "#5a3a22"
+  },
+  "terms": {
+    "common": [
+      "black-handed spider monkey",
+      "Geoffroy's spider monkey",
+      "spider monkey"
+    ],
+    "scientific": ["Ateles geoffroyi"],
+    "ncbitaxon": ["NCBITaxon:9509"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Ateles_geoffroyi/",
+      "facts": "7267.5 g on average; head and body 305 to 630 mm, the tail 635 to 840 mm; extremely long limbs and tail; the fur black, brown or reddish above; a pale mask around the eyes and muzzle; dark arms and feet; the tail used as a fifth limb"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Geoffroy%27s_spider_monkey",
+      "facts": "the black-handed spider monkey; a prehensile tail with a palm-like pad; the thumb only vestigial; arms about 25% longer than the legs; it brachiates"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Intermembral_index",
+      "facts": "the intermembral index, arm length over leg length times 100: Ateles paniscus 105, in the same genus"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Primate with every listed part labeled, on all fours walking, upright, sitting, lying, hanging, climbing, in each mood it can show, from the side and the front, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

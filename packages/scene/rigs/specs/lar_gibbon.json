@@ -1,0 +1,52 @@
+{
+  "name": "lar_gibbon",
+  "title": "Lar gibbon",
+  "plan": "Primate",
+  "build": {
+    "carry": "raised",
+    "ears": "round",
+    "proportions": {
+      "index": 130,
+      "girth": 0.802,
+      "head": 0.95,
+      "muzzle": 0.15,
+      "brow": 0.3,
+      "ears": 0.5
+    },
+    "color": "#2e2622",
+    "face": "#231d1a",
+    "hands": "#ece6d8",
+    "ring": "#ece6d8",
+    "iris": "#5a3a22"
+  },
+  "terms": {
+    "common": ["lar gibbon", "white-handed gibbon", "common gibbon", "gibbon"],
+    "scientific": ["Hylobates lar"],
+    "ncbitaxon": ["NCBITaxon:9580"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Hylobates_lar/",
+      "facts": "males 5.0 to 7.6 kg, females 4.4 to 6.8 kg; head and body 435 to 584 mm in males, 420 to 580 mm in females; the hairless face surrounded by a ring of very short white or lightly colored fur; the hands and feet white; forelimbs elongated for brachiation; no tail"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Lar_gibbon",
+      "facts": "fur black, dark brown, light brown or sandy; white hands and feet and a white ring of hair round the black face; on the ground it walks bipedally with its arms raised above its head for balance; an intermembral index of 129.7"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Intermembral_index",
+      "facts": "the intermembral index, arm length over leg length times 100: Hylobates lar 130"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Primate with every listed part labeled, on all fours walking, upright, sitting, lying, hanging, climbing, in each mood it can show, from the side and the front, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

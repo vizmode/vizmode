@@ -9,6 +9,7 @@ import {
   parseQuery,
   publishStatements,
   schemaStatements,
+  scoreOf,
   searchAnswer,
   sqlCatalog,
 } from "../src/catalog.ts";
@@ -520,6 +521,76 @@ void suite("the catalog", () => {
         query,
       );
     }
+    // Apes, monkeys and a lemur, by the kinds NCBI names (Primates'
+    // "primates", Hominoidea's "apes", Hominidae's "great apes",
+    // Cercopithecidae's and Platyrrhini's "monkeys", Lemuridae's
+    // "lemurs") and their own names. "Primate" finds the seven species
+    // and nothing human: a person is drawn by Person, never an asset.
+    const sorted = async (query: string, limit = 12) =>
+      (await both.search(query, { limit }))
+        .filter((c) => c.kind === "species")
+        .map((c) => c.name)
+        .sort();
+    assert.deepEqual(await sorted("primate"), [
+      "black_handed_spider_monkey",
+      "bornean_orangutan",
+      "chimpanzee",
+      "lar_gibbon",
+      "olive_baboon",
+      "ring_tailed_lemur",
+      "western_gorilla",
+    ]);
+    assert.deepEqual(
+      (await both.search("primate", { limit: 12 })).filter(
+        (c) => c.kind !== "species",
+      ),
+      [],
+    );
+    // Drawn from the front as well as the side, a primate gains nothing
+    // over a species drawn only in profile: they tie for "mammal".
+    const mammal = parseQuery("mammal");
+    const scoreOfName = (name: string) =>
+      scoreOf(
+        figures(SPECIES).find((e) => e.name === name)!,
+        mammal,
+      );
+    assert.equal(scoreOfName("chimpanzee"), scoreOfName("house_mouse"));
+    for (const query of ["ape", "apes"]) {
+      assert.deepEqual(
+        await sorted(query),
+        ["bornean_orangutan", "chimpanzee", "lar_gibbon", "western_gorilla"],
+        query,
+      );
+    }
+    // "Great ape" names the three first, ahead of what only shares a word.
+    assert.deepEqual(await sorted("great ape", 3), [
+      "bornean_orangutan",
+      "chimpanzee",
+      "western_gorilla",
+    ]);
+    for (const query of ["monkey", "monkeys"]) {
+      assert.deepEqual(
+        await sorted(query),
+        ["black_handed_spider_monkey", "olive_baboon"],
+        query,
+      );
+    }
+    for (const [query, name] of [
+      ["chimp", "chimpanzee"],
+      ["gorilla", "western_gorilla"],
+      ["orangutan", "bornean_orangutan"],
+      ["gibbon", "lar_gibbon"],
+      ["baboon", "olive_baboon"],
+      ["spider monkey", "black_handed_spider_monkey"],
+      ["lemur", "ring_tailed_lemur"],
+      ["Pan troglodytes", "chimpanzee"],
+    ]) {
+      assert.equal(
+        (await both.search(query!, { limit: 1 }))[0]?.name,
+        name,
+        query,
+      );
+    }
     const prey = await both.search("bird of prey", { limit: 5 });
     assert.deepEqual(
       prey
@@ -592,7 +663,10 @@ void suite("the catalog", () => {
     assert.deepEqual(await found("butterfly"), ["monarch_butterfly"]);
     assert.deepEqual(await found("beetle"), ["seven_spot_ladybird"]);
     assert.deepEqual(await found("dragonfly"), ["common_green_darner"]);
+    // The spiders, and the spider monkey, whose own name holds the word
+    // whole and so ranks among them (notebooks/assets.md, "Primate").
     assert.deepEqual(await kinds("spider"), [
+      "black_handed_spider_monkey",
       "bold_jumping_spider",
       "european_garden_spider",
       "mexican_red_knee_tarantula",

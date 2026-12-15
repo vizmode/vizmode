@@ -359,6 +359,11 @@ void suite("bodies", () => {
       "tarantula",
       // Nor "frog" or "toad", the forms Anuran draws.
       "bullfrog",
+      // Nor "ape", "monkey" or "lemur", the forms Primate draws.
+      "chimpanzee",
+      "gorilla",
+      "baboon",
+      "gibbon",
     ]) {
       assert.doesNotMatch(words, new RegExp(`\\b${kind}s?\\b`, "i"), kind);
     }

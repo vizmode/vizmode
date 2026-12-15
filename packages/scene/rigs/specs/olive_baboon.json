@@ -1,0 +1,54 @@
+{
+  "name": "olive_baboon",
+  "title": "Olive baboon",
+  "plan": "Primate",
+  "build": {
+    "walk": "palms",
+    "tail": "broken",
+    "mane": true,
+    "ears": "round",
+    "proportions": {
+      "index": 97,
+      "legs": 1.381,
+      "girth": 0.879,
+      "muzzle": 1.25,
+      "brow": 0.75,
+      "ears": 0.6,
+      "tail": 0.737
+    },
+    "color": "#6e6b4c",
+    "face": "#2e2b29",
+    "hands": "#3c3934",
+    "iris": "#6a4a2a"
+  },
+  "terms": {
+    "common": ["olive baboon", "Anubis baboon", "baboon"],
+    "scientific": ["Papio anubis"],
+    "ncbitaxon": ["NCBITaxon:9555"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Papio_anubis/",
+      "facts": "males 25 kg, females 14 kg; males 760 mm head and body with a 560 mm tail, females 600 mm with 480; the tail held erect for its first quarter, then falling as if broken; dark olive-gray pelage; the face dark gray to black; a mane on the males; large canines in males; walks on all fours on the ground"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Olive_baboon",
+      "facts": "an elongated, dog-like muzzle; a tail 38 to 58 cm long; 70 cm at the shoulder on all fours in males, 55 cm in females; yawns to threaten, baring its canines"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Intermembral_index",
+      "facts": "the intermembral index, arm length over leg length times 100: Papio anubis 97"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Primate with every listed part labeled, on all fours walking, upright, sitting, lying, hanging, climbing, in each mood it can show, from the side and the front, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

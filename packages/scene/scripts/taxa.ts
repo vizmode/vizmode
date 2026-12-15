@@ -99,7 +99,10 @@ const PLAIN_CLASSES: ReadonlySet<string> = new Set([
  * "perching birds" they are in English (Wikipedia, "Passerine"). NCBI
  * names the flamingos only in Latin, and "wader" or "wading bird" names
  * the long-legged waders, the storks, herons and flamingos, which are no
- * one clade (Wikipedia, "Wader").
+ * one clade (Wikipedia, "Wader"). It gives the gibbons, the baboons,
+ * the spider monkeys and the orangutans no plain name either, though
+ * each is a group English names (Wikipedia, "Gibbon", "Baboon", "Spider
+ * monkey", "Orangutan").
  */
 const PLAIN: Readonly<Record<string, readonly string[]>> = {
   Accipitriformes: ["birds of prey", "raptors"],
@@ -121,6 +124,10 @@ const PLAIN: Readonly<Record<string, readonly string[]>> = {
   Phoenicopteridae: ["flamingos", "wading birds", "waders"],
   Ardeidae: ["wading birds", "waders"],
   Ciconiidae: ["wading birds", "waders"],
+  Hylobatidae: ["gibbons"],
+  Papio: ["baboons"],
+  Ateles: ["spider monkeys"],
+  Pongo: ["orangutans"],
 };
 
 const PLAIN_WHY = "NCBI's plain name";
