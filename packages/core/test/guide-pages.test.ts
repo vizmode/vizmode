@@ -32,6 +32,11 @@ void suite("guide pages", () => {
         `${name} is ${text.length} characters, over ${GUIDE_ANSWER_BUDGET}`,
       );
     }
+    // Locally, and as the hosted service says it, with sharing by link.
+    for (const links of [false, true]) {
+      const m = manual(STANDARD_COMPONENTS, "developers", links).length;
+      assert.ok(m <= MANUAL_BUDGET, `the manual is ${m} characters`);
+    }
     const m = manual(STANDARD_COMPONENTS).length;
     assert.ok(m <= MANUAL_BUDGET, `the manual is ${m} characters`);
   });

@@ -1,6 +1,7 @@
 ---
-// Every tool the hosted server lists, from core's tools.ts and mcp's
-// share-tools.ts as mcp-ops.ts registers them, with the annotations
+// Every tool the hosted server lists, from core's tools.ts (scene_share
+// with mcp's sharing-ops.ts) and mcp's share-tools.ts as mcp-ops.ts
+// registers them, with the annotations
 // core/test/annotations.ts holds (mcp's annotations.test.ts checks the
 // live list). The counts are taken from the lists here, never written.
 import DocsLayout from "../../layouts/DocsLayout.astro";
@@ -97,6 +98,12 @@ const CHANGING: readonly Tool[] = [
     name: "scene_feedback",
     title: "Report a problem or a missing capability",
     does: "Sends VizMode's developers a report, when you ask the AI to report something.",
+  },
+  {
+    name: "scene_share",
+    title: "Share by link",
+    does: "Shares one of your stories or series by link, or stops sharing it, when you ask, and gives the AI the link and a story's embed code. It is told never to share on its own initiative, and it never publishes to the gallery. Since it changes who can see your work, it is marked as reaching outside VizMode, and your client can ask you before each call or turn it off.",
+    openWorld: true,
   },
 ];
 
@@ -202,7 +209,8 @@ const FOR_AI = [...READING, ...CHANGING].filter((t) => t.views !== true);
 
   <h2 id="changing-tools">Tools that change what you have</h2>
   <p>
-    These change something you already have, and neither loses anything.
+    These change something you already have, and none loses anything:
+    sharing again gives a story or series back the same link.
   </p>
   <dl class="tools">
     {
@@ -213,10 +221,7 @@ const FOR_AI = [...READING, ...CHANGING].filter((t) => t.views !== true);
             <span class="tool-title">{t.title}</span>
             {t.destructive === true && <span class="vm-badge" data-tone="attention">Destructive</span>}
           </dt>
-          <dd>
-            {t.does}
-            {t.openWorld === true && " It fetches pictures a beat names by https address, and stores them with the story."}
-          </dd>
+          <dd>{t.does}</dd>
         </div>
       ))
     }
@@ -226,8 +231,8 @@ const FOR_AI = [...READING, ...CHANGING].filter((t) => t.views !== true);
   <p>
     The player in the chat calls these through your client. Clients list
     them only to the player, never to the AI, so the AI can't call them.
-    Sharing changes only when you choose it in the player's Share, and
-    narration is spent only when you choose Narrate this story. Turning
+    They change sharing only when you choose it in the player's Share, and
+    spend narration only when you choose Narrate this story. Turning
     sharing off is the one destructive tool: it stops every link and embed
     of the story at once.
   </p>

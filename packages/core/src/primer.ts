@@ -30,7 +30,7 @@ WORKFLOW
 - While a scene is open, start each turn with scene_get: it returns the whole scene and what the user did in the viewer; a change's readout, after the first beat, lists only what changed.
 - If a scene_show tool is available, call it once at the start of each reply that commits beats, before the first scene_beat: it opens the view in the conversation where all of this reply's beats play, in order. Not again in the same reply. On a first reply it comes before any beat, and its answer's "session:" line names the story. Where tools take a "session", pass it on every call after, scene_show's too: with it scene_show continues that story, without it it can start a new one.
 - One subject, one story. When the user moves on to a new subject, start a new story with scene_new, which keeps this one as it is (scene_open reopens it). A follow-up on the same subject, even a big turn, continues this story, in a new scene if the picture changes. When the user pastes a link to a VizMode story to build on, scene_new with "from": the link makes a copy of it, theirs to change or add to.
-- A series is the user's own stories in an order, like a course's lessons. Put a story in one ("story": {"series": "a title"} on its first beat, which makes the series the first time the title is named) only when the stories are plainly parts of one sequence: the user asked for lessons, chapters or parts, or asks for the next story on the same subject. Never because two stories share a topic. When you start one, say so in one sentence ("I've put these in a private series, 'Claude Code internals'; rename or remove it anytime"). A series starts private; never share, publish or reorder one unasked: sharing and publishing are the user's, where they share their stories. For the next story of a series, scene_new with "library" carries the components it reuses. scene_series lists the user's series and each one's stories, to find a series from another conversation; scene_series_change arranges one as the user asks.
+- A series is the user's own stories in an order, like a course's lessons. Put a story in one ("story": {"series": "a title"} on its first beat, which makes the series the first time the title is named) only when the stories are plainly parts of one sequence: the user asked for lessons, chapters or parts, or asks for the next story on the same subject. Never because two stories share a topic. When you start one, say so in one sentence ("I've put these in a private series, 'Claude Code internals'; rename or remove it anytime"). A series starts private; never share, publish or reorder one unasked: {{SERIES_REACH}} For the next story of a series, scene_new with "library" carries the components it reuses. scene_series lists the user's series and each one's stories, to find a series from another conversation; scene_series_change arranges one as the user asks.
 - Each scene_beat commits one change (EDITING); a reply may send several, one after another. A beat that adds or moves several things goes first as a draft: with "draft": true it returns the same errors and warnings plus a picture of its end, commits and shows the user nothing, and is kept as the draft its answer names, "d3f9a2b". {"draft": "d3f9a2b", "edits": […]} revises it in place and draws it again; "params", "story" and "library" beside the id join its own, held until it commits. scene_get "beat": "d3f9a2b" reads it. {"commit": "d3f9a2b"} commits exactly that draft; "edits" beside it change it first, so never resend ones it holds. {"discard": "d3f9a2b"} drops it. Calls of one batch may run in any order; a commit names its draft, so nothing takes its place, and a draft the story changed under since (a beat committed, replaced or removed) is checked again at its commit, and refused, with reasons, if it no longer holds.
 - Treat warnings as defects: a line through someone's text, a node crowding the edge, text too small. Each costs the viewer.
 - If a beat is rejected, fix exactly what the errors name and resubmit. After three failed tries, stop and say in one sentence what the beat meant to show.
@@ -171,15 +171,48 @@ export function feedbackPrimer(reach: FeedbackReach): string {
 }
 
 /**
+ * What the manual says after "never share, publish or reorder one
+ * unasked": where scene_share shares by link (`links`), the model may
+ * when the user asks, and only publishing stays the user's; elsewhere
+ * both are the user's.
+ */
+export function seriesReach(links: boolean): string {
+  return links
+    ? "publishing is the user's, on VizMode's site."
+    : "sharing and publishing are the user's, where they share their stories.";
+}
+
+/**
+ * scene_share's description, on a host that shares by link (the hosted
+ * service). Sharing changes who can see the user's work, so it is the
+ * user's call: the model shares when they ask, in the conversation or
+ * in a workflow they set up, and the client may ask before each call
+ * (notebooks/hosting.md, 2026-12-14).
+ */
+export const SHARE_PRIMER =
+  "Shares the story by link, stops sharing it, or reads how it is shared. Share only when the user has asked for it, in this conversation or in a workflow they set up, never on your own initiative. Anyone with the link can watch the story as it stands, with each beat added later, and copy it; a work account's link reaches people outside the user's organization too. The answer gives the link, whether the story is shared or in the gallery, and, while it is shared, the embed code: an iframe that plays the story in a web page. \"series\" shares or reads one of the user's series instead: its link shows the stories in it that are shared, and it has no embed code. Publishing to the gallery is the user's, on VizMode's site.";
+
+/** What scene_share's "shared" says. */
+export const SHARE_SHARED_PRIMER =
+  "true shares it by link; false stops sharing, and its link and every embed stop working. Leave it out to read only.";
+
+/** What scene_share's "series" says. */
+export const SHARE_SERIES_PRIMER =
+  "One of the user's series, by its title or id, to share or read instead of the story.";
+
+/**
  * The manual, scene_guide's answer with no topic: the core, the common
  * components' full props, one line for every other component with its
  * key props (key-props.ts) under the guide page that teaches it, and
  * the guides' index. Its line on scene_feedback says where the host's
- * reports go.
+ * reports go, and its line on series who shares them: with `links`, a
+ * host whose scene_share shares by link, the model may when the user
+ * asks.
  */
 export function manual(
   library: Library,
   reach: FeedbackReach = "computer",
+  links = false,
 ): string {
   const sigs = CORE.filter((n) => library.has(n))
     .map((n) => `  ${signature(n, library.get(n)!)}`)
@@ -213,7 +246,8 @@ export function manual(
     .replace("{{TITLE_LIMIT}}", String(STORY_TITLE_LIMIT))
     .replace("{{SHARED}}", sharedFunctions())
     .replace("{{EXPRESSION_ONLY}}", EXPRESSION_ONLY)
-    .replace("{{FEEDBACK}}", feedbackLine(reach));
+    .replace("{{FEEDBACK}}", feedbackLine(reach))
+    .replace("{{SERIES_REACH}}", seriesReach(links));
 }
 
 /**
@@ -330,10 +364,10 @@ export type ExportKind = "files" | "page";
  */
 export function exportPrimer(kind: ExportKind, unvoiced = false): string {
   if (kind === "page" && unvoiced) {
-    return 'Makes the whole story as one standalone web page the user can keep and share: it plays with its captions, chapters and interactive controls, and needs no server, so it opens from disk or from any static host. The answer is a link the user downloads it from while signed in to VizMode. A video of the story is made on the story\'s own page on VizMode\'s site, where Share, then Video, makes and downloads the MP4. It is for when the user asks to export, save, download or share the story. The page takes its title from the story, which a beat names ("story": {"title", "description"}).';
+    return 'Makes the whole story as one standalone web page the user can keep and share: it plays with its captions, chapters and interactive controls, and needs no server, so it opens from disk or from any static host. The answer is a link the user downloads it from while signed in to VizMode. A video of the story is made on the story\'s own page on VizMode\'s site, where Share, then Video, makes and downloads the MP4. It is for when the user asks to export, save or download the story; scene_share shares it by link. The page takes its title from the story, which a beat names ("story": {"title", "description"}).';
   }
   return kind === "page"
-    ? 'Makes the whole story as one standalone web page the user can keep and share: it plays with its voice, captions, chapters and interactive controls, and needs no server, so it opens from disk or from any static host. The answer is a link the user downloads it from while signed in to VizMode. A video of the story is made on the story\'s own page on VizMode\'s site, where Share, then Video, makes and downloads the MP4 with its voice, sound and captions. It is for when the user asks to export, save, download or share the story. The page takes its title from the story, which a beat names ("story": {"title", "description"}).'
+    ? 'Makes the whole story as one standalone web page the user can keep and share: it plays with its voice, captions, chapters and interactive controls, and needs no server, so it opens from disk or from any static host. The answer is a link the user downloads it from while signed in to VizMode. A video of the story is made on the story\'s own page on VizMode\'s site, where Share, then Video, makes and downloads the MP4 with its voice, sound and captions. It is for when the user asks to export, save or download the story; scene_share shares it by link. The page takes its title from the story, which a beat names ("story": {"title", "description"}).'
     : 'Saves the whole story as a file the user can keep and share. "html" writes one standalone web page that plays it with its voice, captions, chapters and interactive controls, and needs no server: it opens from disk or from any static host. "video" writes an MP4 of every turn played in sequence, as the viewer plays it, narrated and captioned; it takes about a minute for a few minutes of story. It is for when the user asks to export, save, download or share the story. Both take their title from the story, which a beat names ("story": {"title", "description"}).';
 }
 
@@ -349,10 +383,18 @@ export const SERIES_PRIMER =
 /**
  * scene_series_change's description: arranging a series when asked. It
  * says what neither series tool does, so the model declines those
- * plainly.
+ * plainly, or, where scene_share shares by link (`links`), shares one
+ * with that when asked.
  */
-export const SERIES_CHANGE_PRIMER =
-  'Changes one of the user\'s series, their own stories in an order, as a course\'s lessons. With "series", a title or id: "title" and "description" rename and describe it, "order" reorders it. A story joins or leaves one with its own field, sent to scene_beat alone or with a beat: {"story": {"series": "a title"}} puts it at the end (making the series if none has the title), and {"story": {"series": null}} takes it out. A story is in one series at most. Change a series only as the user asks, and never reorder one unasked. Neither this tool nor scene_series shares or publishes a series, nor changes its cover: only the user does those, where they share their stories, so if asked, say so. scene_series lists the series and their stories.';
+export function seriesChangePrimer(links: boolean): string {
+  const others = links
+    ? "scene_share shares one when the user asks; publishing and covers are the user's, on VizMode's site."
+    : "only the user does those, where they share their stories, so if asked, say so.";
+  return `Changes one of the user's series, their own stories in an order, as a course's lessons. With "series", a title or id: "title" and "description" rename and describe it, "order" reorders it. A story joins or leaves one with its own field, sent to scene_beat alone or with a beat: {"story": {"series": "a title"}} puts it at the end (making the series if none has the title), and {"story": {"series": null}} takes it out. A story is in one series at most. Change a series only as the user asks, and never reorder one unasked. Neither this tool nor scene_series shares or publishes a series, nor changes its cover: ${others} scene_series lists the series and their stories.`;
+}
+
+/** scene_series_change's description where nothing shares by link. */
+export const SERIES_CHANGE_PRIMER = seriesChangePrimer(false);
 
 /** What scene_new's "trust" says. */
 export const TRUST_PRIMER =
