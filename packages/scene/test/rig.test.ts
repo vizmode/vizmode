@@ -433,6 +433,32 @@ void suite("Rig", () => {
     assert.deepEqual(keysOf(mid, "r"), keysOf(run([rig(to)]), "r"));
   });
 
+  void test("grows a bird's beak from the front of its face, in every pose", () => {
+    for (const pose of ["perch", "fly", "glide"]) {
+      const placed = rigPlaced({ plan: "winged", pose });
+      const head = placed.get("head")!;
+      const beak = placed.get("beak")!;
+      const mid: Vec = [
+        (head.root[0] + head.end[0]) / 2,
+        (head.root[1] + head.end[1]) / 2,
+      ];
+      const r = head.length / 2;
+      const dir: Vec = [
+        (head.end[0] - head.root[0]) / head.length,
+        (head.end[1] - head.root[1]) / head.length,
+      ];
+      const from: Vec = [beak.root[0] - mid[0], beak.root[1] - mid[1]];
+      // Its root at the face's front, not the middle of the head (the
+      // cheek), and its tip well past the face.
+      assert.ok(from[0] * dir[0] + from[1] * dir[1] > 0.6 * r, pose);
+      assert.ok(Math.hypot(...from) < r, pose);
+      assert.ok(
+        Math.hypot(beak.end[0] - mid[0], beak.end[1] - mid[1]) > 1.5 * r,
+        pose,
+      );
+    }
+  });
+
   void test("faces left by turning its drawing over, anchors and box with it", () => {
     const right = run([rig({ plan: "winged" })]);
     const left = run([rig({ plan: "winged", facing: "left" })]);

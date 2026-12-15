@@ -58,7 +58,7 @@ export const TOOL_HINTS: Readonly<Record<string, Hints>> = {
   scene_export: { ...READS, idempotentHint: true },
   // Hosted alone: it changes who, beyond the user, can see their work,
   // which sharing again undoes, on the same link.
-  scene_share: { ...WRITES, idempotentHint: true, openWorldHint: true },
+  scene_share: { ...WRITES, idempotentHint: true },
   // The view's own tools, which the model is never shown.
   scene_view_state: READS,
   scene_view_asset: READS,

@@ -1438,8 +1438,9 @@ export function registerTools(
           // Stopping is undone by sharing again: the link is the same.
           destructiveHint: false,
           idempotentHint: true,
-          // It changes who, beyond the user, can see their work.
-          openWorldHint: true,
+          // It changes a setting in VizMode's own store and reaches no
+          // one else: what sharing exposes, the description says.
+          openWorldHint: false,
         },
       },
       async ({ shared, series }) => {
