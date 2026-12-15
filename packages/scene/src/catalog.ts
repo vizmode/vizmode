@@ -33,6 +33,12 @@ export const ASSET_FORMAT = 1;
 export const ASSET_NAME = /^[a-z][a-z0-9_]{0,63}$/;
 
 /**
+ * A part's key: an asset name's form, or the drawing's own camel case,
+ * as a body plan keys its parts ("legFront").
+ */
+export const PART_KEY = /^[a-z][A-Za-z0-9_]{0,63}$/;
+
+/**
  * A version: the first 16 hex digits of the SHA-256 of the object's
  * bytes, as a player's chunks are named (packages/viewer's
  * build-chunks.ts), so the same check reads both.
@@ -135,6 +141,13 @@ export interface AssetHead {
   readonly regions?: readonly string[];
   /** The body's systems it shows: "cardiovascular", "skeletal". */
   readonly systems?: readonly string[];
+  /**
+   * The asset's own terms, by vocabulary, as a part has its own: a
+   * species' plain names, its scientific name and its NCBI Taxonomy id,
+   * `{"common": ["red fox"], "scientific": ["Vulpes vulpes"],
+   * "ncbitaxon": ["NCBITaxon:9627"]}`.
+   */
+  readonly terms?: Readonly<Record<string, readonly string[]>>;
   readonly parts: readonly AssetPart[];
   readonly anchors?: readonly AssetAnchor[];
   readonly sources: readonly AssetSource[];
@@ -184,6 +197,25 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "CC BY 4.0",
     note: "the anatomy figures, adapted; CC BY 4.0",
   },
+  // A species' proportions and colors are facts read from its account,
+  // with the page and the numbers in the asset's own cites; no text or
+  // picture of the source is copied.
+  adw: {
+    id: "adw",
+    title: "Animal Diversity Web",
+    by: "University of Michigan Museum of Zoology",
+    url: "https://animaldiversity.org",
+    license: "facts cited",
+    note: "the animals' measurements and coloring, from its species accounts",
+  },
+  wikipedia: {
+    id: "wikipedia",
+    title: "Wikipedia",
+    by: "Wikipedia contributors",
+    url: "https://en.wikipedia.org",
+    license: "facts cited",
+    note: "the animals' shapes and markings, from its species articles",
+  },
 };
 
 /**
@@ -192,6 +224,9 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
  */
 export const ASSET_PROPS: Readonly<Record<string, string>> = {
   Anatomy: "figure",
+  // Species (species.ts), by the body plans that draw them.
+  Quadruped: "asset",
+  Avian: "asset",
 };
 
 /**
@@ -355,13 +390,27 @@ export function assetProblems(value: unknown): string[] {
   ) {
     out.push(`"sides" lists "right" and "left"`);
   }
+  if (
+    a.terms !== undefined &&
+    (typeof a.terms !== "object" ||
+      a.terms === null ||
+      Array.isArray(a.terms) ||
+      !Object.values(a.terms).every(
+        (v) =>
+          Array.isArray(v) && v.every((t) => typeof t === "string" && t !== ""),
+      ))
+  ) {
+    out.push(`"terms" lists each vocabulary's terms: {"common": ["…"]}`);
+  }
   if (!Array.isArray(a.parts) || a.parts.length === 0) {
     out.push(`"parts" lists at least one part`);
   } else {
     const keys = new Set<string>();
     for (const p of a.parts as Partial<AssetPart>[]) {
-      if (typeof p?.key !== "string" || !ASSET_NAME.test(p.key)) {
-        out.push(`a part's "key" is lower case, words joined by "_"`);
+      if (typeof p?.key !== "string" || !PART_KEY.test(p.key)) {
+        out.push(
+          `a part's "key" is a letter first, then letters, digits or "_"`,
+        );
       } else if (keys.has(p.key)) {
         out.push(`the part "${p.key}" is listed twice`);
       } else {
@@ -431,6 +480,7 @@ export function encodeAsset(asset: Asset): string {
     "sides",
     "regions",
     "systems",
+    "terms",
     "parts",
     "anchors",
     "sources",

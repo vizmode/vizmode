@@ -1,0 +1,58 @@
+{
+  "name": "cow",
+  "title": "Cow (domestic cattle)",
+  "plan": "Quadruped",
+  "build": {
+    "legs": "long",
+    "head": "round",
+    "ears": "pointy",
+    "tail": "tuft",
+    "feet": "hooves",
+    "horns": "short",
+    "markings": "spots",
+    "udder": true,
+    "proportions": {
+      "height": 1.15,
+      "length": 1.35,
+      "girth": 1.35,
+      "neck": 0.9,
+      "neckWidth": 1.7,
+      "head": 1.1,
+      "snout": 1.5,
+      "jaw": 1.6,
+      "muzzle": 1.1,
+      "tail": 1.1,
+      "limbs": 0.95,
+      "boxy": 0.7,
+      "hock": 0.6
+    },
+    "color": "#f2eee6",
+    "accent": "#2f2a28",
+    "muzzleColor": "#e2a9a0"
+  },
+  "terms": {
+    "common": ["cow", "cattle", "domestic cattle", "ox"],
+    "scientific": ["Bos taurus"],
+    "ncbitaxon": ["NCBITaxon:9913"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Bos_taurus/",
+      "facts": "49 to 52 in tall; 147 to 1363 kg; two hollow horns; a long tufted tail; short hair, black through white, reddish brown and brown"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Holstein_Friesian",
+      "facts": "the dairy cow's black-and-white patches, a pink muzzle, a large udder; a deep, square body"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "drawn by Quadruped with every listed part labeled, standing, sitting, alert in stride and lying, calm, happy and afraid, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

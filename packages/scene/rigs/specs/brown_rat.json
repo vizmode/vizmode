@@ -1,0 +1,42 @@
+{
+  "name": "brown_rat",
+  "title": "Brown rat",
+  "plan": "Quadruped",
+  "build": {
+    "legs": "short",
+    "head": "pointed",
+    "ears": "round",
+    "tail": "thin",
+    "feet": "paws",
+    "whiskers": true,
+    "proportions": {
+      "head": 1.05,
+      "snout": 1.3,
+      "ears": 0.6842105263157895,
+      "tail": 1.16,
+      "tailWidth": 1.4166666666666667
+    },
+    "color": "#8a6a4e",
+    "accent": "#8a6a4e"
+  },
+  "terms": {
+    "common": ["brown rat", "Norway rat", "rat"],
+    "scientific": ["Rattus norvegicus"],
+    "ncbitaxon": ["NCBITaxon:10116"]
+  },
+  "sources": ["adw"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Rattus_norvegicus/",
+      "facts": "nearly 400 mm nose to tail, the tail shorter than the body; ears shorter than related species', bald, as the tail is; coarse brownish fur, grayer or tan toward the underside; 140 to 500 g; the build of the retired Rodent's rat"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "drawn by Quadruped with every listed part labeled, standing, sitting, alert in stride and lying, calm, happy and afraid, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "name": "chicken",
+  "title": "Chicken",
+  "plan": "Avian",
+  "build": {
+    "face": "side",
+    "beak": "short",
+    "tail": "pointed",
+    "comb": "#d93a2b",
+    "tailUp": 80,
+    "posture": 20,
+    "proportions": {
+      "length": 1.3,
+      "girth": 1.45,
+      "head": 0.9,
+      "beak": 0.8,
+      "tail": 1.2,
+      "height": 1.0
+    },
+    "color": "#a85a28",
+    "plumage": {
+      "breast": "#c47a3e",
+      "face": "#b8662e",
+      "legs": "#e3c36a",
+      "beak": "#e7c27a",
+      "tail": "#3a2a22"
+    }
+  },
+  "terms": {
+    "common": ["chicken", "hen", "rooster", "domestic fowl"],
+    "scientific": ["Gallus gallus"],
+    "ncbitaxon": ["NCBITaxon:9031"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Gallus_gallus/",
+      "facts": "up to 70 cm long, about 2.6 kg; plumage gold, red, brown, dark maroon and orange with some metallic green and gray; fourteen tail feathers, a rooster's to 28 cm"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Chicken",
+      "facts": "a plump body, short wings, a short stout beak, a fleshy red comb on the crown and wattles under the beak; a tail carried up; yellow legs in many breeds"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Rhode_Island_Red",
+      "facts": "the hen's rust-red to brown body, the tail darker, nearly black"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "drawn by Avian with every listed part labeled, perched, pecking and flying, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

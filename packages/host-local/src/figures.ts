@@ -1,15 +1,16 @@
 /**
  * The catalog of assets on this computer (notebooks/assets.md): the
- * anatomy figures, and whatever else the catalog comes to hold.
+ * anatomy figures, the species, and whatever else the catalog comes to
+ * hold.
  *
  * An asset version is an object, named by its name and the digest of
  * its bytes, and never changes. This computer has three places for
  * them, read in order:
  *
- * - the seed: the scene package's anatomy/figures/, each figure's
- *   current version, and anatomy/kept/, versions stories pinned that
- *   have since been redrawn; it ships with VizMode, so stories draw
- *   offline;
+ * - the seed: the scene package's anatomy/figures/ and rigs/species/,
+ *   each asset's current version, and anatomy/kept/ and rigs/kept/,
+ *   versions stories pinned that have since been redrawn; it ships with
+ *   VizMode, so stories draw offline;
  * - the cache, `$VIZMODE_HOME/catalog/objects/<name>/<version>.json`,
  *   every version fetched from the site;
  * - the site's asset endpoint, `<site>/catalog/<name>/<version>.json`,
@@ -34,13 +35,47 @@ import type { Asset } from "@vizmode/scene/catalog";
 import { ASSET_NAME, ASSET_VERSION, assetFile } from "@vizmode/scene/catalog";
 import { setAssetLoader } from "@vizmode/scene";
 
-const ANATOMY = new URL("../anatomy/", import.meta.resolve("@vizmode/scene"));
+const SCENE = new URL("../", import.meta.resolve("@vizmode/scene"));
 
 /** The seed's current figures. */
-export const FIGURE_DIR = fileURLToPath(new URL("figures/", ANATOMY));
+export const FIGURE_DIR = fileURLToPath(new URL("anatomy/figures/", SCENE));
+
+/** The seed's current species. */
+export const SPECIES_DIR = fileURLToPath(new URL("rigs/species/", SCENE));
+
+/** The seed's folders of current versions, one a family. */
+export const SEED_DIRS: readonly string[] = [FIGURE_DIR, SPECIES_DIR];
 
 /** The seed's versions kept for the stories that pinned them. */
-export const KEPT_DIR = fileURLToPath(new URL("kept/", ANATOMY));
+export const KEPT_DIRS: readonly string[] = [
+  fileURLToPath(new URL("anatomy/kept/", SCENE)),
+  fileURLToPath(new URL("rigs/kept/", SCENE)),
+];
+
+/**
+ * The seed's current versions, every family's, by file name, sorted:
+ * an asset's name is unique across families, so its file is too.
+ */
+export function seedFiles(): {
+  readonly name: string;
+  readonly file: string;
+}[] {
+  const out: { name: string; file: string }[] = [];
+  for (const dir of SEED_DIRS) {
+    let names: string[];
+    try {
+      names = fs.readdirSync(dir);
+    } catch {
+      continue;
+    }
+    for (const name of names) {
+      if (name.endsWith(".json")) {
+        out.push({ name, file: path.join(dir, name) });
+      }
+    }
+  }
+  return out.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+}
 
 /** The catalog's folder in VizMode's home. */
 export function catalogDir(env: NodeJS.ProcessEnv = process.env): string {
@@ -77,8 +112,8 @@ export function localObject(
     return undefined;
   }
   for (const file of [
-    path.join(FIGURE_DIR, `${name}.json`),
-    path.join(KEPT_DIR, assetFile(name, version)),
+    ...SEED_DIRS.map((dir) => path.join(dir, `${name}.json`)),
+    ...KEPT_DIRS.map((dir) => path.join(dir, assetFile(name, version))),
     path.join(cache, assetFile(name, version)),
   ]) {
     const text = readIf(file);

@@ -81,6 +81,7 @@ import type { Shaped, Shaper } from "./shape.ts";
 import { FONT_LOAD_FAILED, PendingError, ShapeError } from "./shape.ts";
 import { FONT_RANGES, SCRIPT_FONTS, scriptOf } from "./font-files.ts";
 import { memoRender } from "./memo.ts";
+import { withSpecies } from "./species.ts";
 
 /** Default stroke width, in scene units: about 4 px on a 1600 px frame. */
 export const DEFAULT_WIDTH = 0.04;
@@ -1343,7 +1344,9 @@ export function renderComponent(
   node: string,
   env: FlattenEnv,
 ): Element[] {
-  const parsed = comp.props.safeParse(props ?? {});
+  const parsed = comp.props.safeParse(
+    withSpecies(comp, name, props ?? {}, env.assets),
+  );
   if (!parsed.success) {
     const lines = describeIssues(parsed.error);
     throw new RenderError(`${name}: ${lines.join("; ")}`);

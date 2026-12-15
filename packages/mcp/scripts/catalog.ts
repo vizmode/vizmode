@@ -1,7 +1,8 @@
 /**
  * Publishes the catalog of assets (src/catalog/): every figure in the
- * scene package's anatomy/figures/, each its asset's current version,
- * and every version anatomy/kept/ keeps for the stories pinned to it.
+ * scene package's anatomy/figures/ and every species in rigs/species/,
+ * each its asset's current version, and every version anatomy/kept/ and
+ * rigs/kept/ keep for the stories pinned to them.
  *
  *   node packages/mcp/scripts/catalog.ts publish --dry-run
  *   node packages/mcp/scripts/catalog.ts publish --production
@@ -38,40 +39,54 @@ import {
 } from "../src/catalog/catalog-publish.ts";
 import { API, accountId, wranglerToken } from "./cloudflare-api.ts";
 
-const ANATOMY = fileURLToPath(new URL("../../scene/anatomy/", import.meta.url));
+const SCENE = fileURLToPath(new URL("../../scene/", import.meta.url));
 
 /** The bucket and database production publishes into. */
 export const BUCKET = "vizmode-media";
 export const DATABASE = "vizmode-reads";
 
+/**
+ * The families' folders in the scene package, each with its current
+ * versions and those kept for the stories that pinned them.
+ */
+const FAMILIES: readonly { current: string; kept: string }[] = [
+  { current: "anatomy/figures", kept: "anatomy/kept" },
+  { current: "rigs/species", kept: "rigs/kept" },
+];
+
 /** Every asset file the repository holds: current, then kept. */
 export function assetFiles(): AssetFile[] {
   const files: AssetFile[] = [];
-  const figures = path.join(ANATOMY, "figures");
-  for (const f of fs.readdirSync(figures).sort()) {
-    if (f.endsWith(".json")) {
-      files.push({
-        text: fs.readFileSync(path.join(figures, f), "utf8"),
-        current: true,
-        from: `anatomy/figures/${f}`,
-      });
-    }
-  }
-  const kept = path.join(ANATOMY, "kept");
-  if (fs.existsSync(kept)) {
-    for (const name of fs.readdirSync(kept).sort()) {
-      for (const f of fs.readdirSync(path.join(kept, name)).sort()) {
+  const kept: AssetFile[] = [];
+  for (const family of FAMILIES) {
+    const current = path.join(SCENE, family.current);
+    if (fs.existsSync(current)) {
+      for (const f of fs.readdirSync(current).sort()) {
         if (f.endsWith(".json")) {
           files.push({
-            text: fs.readFileSync(path.join(kept, name, f), "utf8"),
-            current: false,
-            from: `anatomy/kept/${name}/${f}`,
+            text: fs.readFileSync(path.join(current, f), "utf8"),
+            current: true,
+            from: `${family.current}/${f}`,
           });
         }
       }
     }
+    const old = path.join(SCENE, family.kept);
+    if (fs.existsSync(old)) {
+      for (const name of fs.readdirSync(old).sort()) {
+        for (const f of fs.readdirSync(path.join(old, name)).sort()) {
+          if (f.endsWith(".json")) {
+            kept.push({
+              text: fs.readFileSync(path.join(old, name, f), "utf8"),
+              current: false,
+              from: `${family.kept}/${name}/${f}`,
+            });
+          }
+        }
+      }
+    }
   }
-  return files;
+  return [...files, ...kept];
 }
 
 /** What one call to Cloudflare's API answered, or an Error saying why not. */

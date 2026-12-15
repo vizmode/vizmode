@@ -366,3 +366,88 @@ Rotator cuff, quadriceps, hamstrings and the heart's queries were already right:
 - **Hosted:** the publish compares each entry's JSON, and the new `classes` makes every current entry differ, so the next deploy rewrites all of them. It was checked in memory: a target holding every entry as the code before wrote it, published again, rewrote 156 current entries, then answered "carpal bones" with the wrist. A third publish changed nothing.
 - **A fix outside scope:** that check found that the publish script's in-memory target (`catalog-memory.ts`, the dry run's) threw on the rewrite. After a contentless FTS row is deleted, SQLite reports a last rowid past 2^53, so its statements now read BigInts.
 
+
+## 2026-12-14: species as assets (step 5a)
+
+PLAN.md's step 5: a species is data a body plan draws, as a figure is data Anatomy draws, never a component of its own.
+
+**The contract,** on the assets' own:
+- Family `rig`, kind `species`. The body is `{"plan": "Quadruped", "build": {…}, "cites": […]}`. The build is the plan's own props, checked by its own schema, and holds only what the animal is (`BUILD_PROPS` in `scene/src/species.ts`): its parts, proportions and colors, never a pose, a mood, a facing or a stride, which are the story's. `cites` says what was read in each source.
+- The head gains `terms`, each vocabulary's terms for the asset as a whole: `common` (its plain names), `scientific` and `ncbitaxon` ("NCBITaxon:9627"). Figures still keep theirs on their parts.
+- A node names one with `"asset": "red_fox"`, on Quadruped or Avian. The component says which prop names its species (`presets` on its spec), and `withSpecies` puts the build under the node's props wherever a component's props are read (evaluate's `propsIn`, flatten's `renderComponent`).
+  - What the node gives wins. Objects merge, so `"proportions": {"tail": 1.3}` keeps the build's other proportions, and a null takes the build's value away.
+  - It is pinned as a figure is: `ASSET_PROPS` gains `Quadruped`/`Avian: "asset"`, and `assetOf` throws `PendingError` while it comes.
+- Refusals name the prop and say what to do:
+  - a name the story has no pin for (`Quadruped has no species "red_fxo" (did you mean "red_fox"?); scene_library {"assets": "red fxo"} finds species…`);
+  - a figure named as a species;
+  - a species another component draws (`"red_fox" is drawn by Quadruped, not Avian: {"use": "Quadruped", "props": {"asset": "red_fox"}}`);
+  - a stored build the component's schema now refuses.
+- Parts are the plan's keyed parts the species' drawing holds (`PLAN_PARTS`, with plain names), so Callouts reach them as `node.part`. Anchors are the plan's.
+- Specs, the person's decisions, are in `scene/rigs/specs/`. `node packages/scene/scripts/species.ts [name…]` writes the assets into `scene/rigs/species/`, a sibling of `anatomy/figures/`, in the contract's bytes. A same body keeps its making, and a new version follows the one it replaces, as `anatomy.ts` does; `rigs/kept/` keeps replaced versions. The seed (`host-local/src/figures.ts`'s `SEED_DIRS`), the local index (`INDEX_FORMAT` 4) and the hosted publish (`mcp/scripts/catalog.ts`'s `FAMILIES`) take both folders. The dry run checks 181 files: the 11 species are new, and no figure entry changes.
+- **Rig takes no `asset` (yet).** Every species here fits Quadruped or Avian, and Biped is not a component, so no person-shaped species was made. A prop that finds nothing would only teach the model a dead end, and when a species needs the generic Rig, `presets: "asset"` and a `BUILD_PROPS` entry are all it takes.
+
+**The taxa.** "Canid" should find the dog and the fox, though neither is named so. `scene/src/taxa.ts` is written by `scene/scripts/taxa.ts` (`--explain <taxon id>` says why each name is there).
+- It is NCBI Taxonomy's `taxdump.tar.gz`: 89,397,728 bytes, md5 `3f93f518d6bc68426e4fb7da610899e5` (NCBI's `.md5` agrees), sha256 `ffbf396ca92f15a08e98e61c32230862ff190c5f7786ed103afd597a2bff3c34`. Only `nodes.dmp` and `names.dmp` are extracted, into `~/.vizmode/data/taxonomy/taxdump/`, and they are only read as text.
+- Each species gets the plain names of the taxa above it:
+  - Species and subspecies ranks are skipped: the dog's parent, *Canis lupus*, made it a "gray wolf".
+  - So are the unranked clades above the class: the birds were "dinosaurs".
+  - The names are NCBI's common, GenBank common and BLAST names. A name that lists members is dropped ("dog, coyote, wolf, fox"; "even-toed ungulates & whales"). So is a name a member on another branch goes by: Phasianidae is "turkeys" in NCBI, which made the chicken a turkey.
+  - A family or subfamily also gets the English its Latin makes: Canidae a canid, Murinae a murine.
+  - A taxon of a named rank, class to genus, gets its scientific name.
+  - The birds of prey, no one taxon, get "birds of prey" and "raptors" by hand, on Accipitriformes, Falconiformes and Strigiformes.
+- The table: 11 taxa, 82 group names, 2,630 bytes (1,035 gzipped), sha256 `0cce33a0…`. It joins the local index's key, so a new table rebuilds the index.
+- The index puts the group words that a species' own names lack in the classes column (weight 2), as a part's FMA classes are. The species' own names and taxon go in its terms (weight 3).
+
+**Search** (local catalog, every figure and species):
+
+| query | first |
+|---|---|
+| canid | dog 22, red_fox 22 |
+| bird of prey | bald_eagle 22, barn_owl 22 (chicken 11, for "bird" alone) |
+| rodent | house_mouse 22, brown_rat 22 |
+| fox | red_fox 26 |
+| carnivores | dog, red_fox, cat |
+| raptor | bald_eagle, barn_owl |
+| Vulpes vulpes | red_fox 23 |
+| hen | chicken 23 |
+| bones | skeleton …, no species |
+
+"Carnivores" found nothing at first, because the plural rule took "-es" off whole ("carnivor"). A word's plural now gives both "-e" and bare stems: "carnivores" meets carnivore, "branches" still meets branch. The catalog's tests all held.
+
+The answer says which component draws each candidate (`"red_fox": Red fox · drawn by Quadruped`) and opens with the form, `{"use": "Quadruped", "props": {"asset": "red_fox"}}`.
+
+**The species.** Each spec cites its Animal Diversity Web account (University of Michigan; every URL fetched) and a Wikipedia article for shape and markings. Cornell's All About Birds refused every fetch (403), so it is not a source.
+
+| species | plan | made from | rejected first, and why |
+|---|---|---|---|
+| dog | Quadruped | Dog's build, tan | none: it is Dog |
+| house_mouse, brown_rat | Quadruped | Rodent's mouse and rat | none: they are Rodent |
+| red_fox | Quadruped | rufous, white throat, black legs, white-tipped full tail | the first draft's thin curled tail read as a dog's |
+| cat | Quadruped | gray-brown mackerel tabby | none (ears enlarged a little) |
+| horse | Quadruped | bay: red-brown, black mane, tail and lower legs | chestnut with a light head read beaky, not equine |
+| cow | Quadruped | Holstein: white with black patches, pink muzzle, udder | none |
+| rabbit | Quadruped | gray-brown, pale belly, white scut, tall ears | on short legs with pointy ears it was a mouse under a cone |
+| barn_owl | Avian | heart-shaped white disc, golden-buff back | none |
+| bald_eagle | Avian | dark brown, white head and tail, yellow hook and feet | the brown tail made it a dark hawk |
+| chicken | Avian | Rhode Island Red hen: comb, wattles, raised dark tail | a level tail and bare head read as a pigeon |
+
+What the bodies gained, all off by default, so no story draws differently:
+- **Quadruped:** `ears: "long"` (tall, narrow, on a round head), `tail: "bush"` (full, to a point), `socks` (a color for the lower legs and feet), `tailTip` (the tail's last 0.3), and `joints` in a build.
+- **Avian:** `comb` (a color for a comb and wattles), `tailUp` (degrees), and `plumage.tail`.
+
+The guides gained a sentence each in the figures guide's animals section, which names no species. The manual is unchanged.
+
+**Vetting.** Every species was drawn through its component by the local CLI, with Callouts on every listed part, in both themes:
+- Quadruped: standing calm, sitting happy, alert in stride, and lying afraid.
+- Avian: perched, pecking and flying.
+
+Each was looked at, and each is `checked`.
+
+**The aliases draw as before.** A beat of Dog sitting happy, Rodent, Rodent `kind: "rat"` running, the default Quadruped, a hoofed Quadruped, Bird `kind: "owl"`, a flying Avian and a lying Quadruped, framed with main's code and with this branch's, gives byte-identical PNGs in dark and light. `species.test.ts` checks that `{"use": "Quadruped", "props": {"asset": "dog"}}` draws Dog's marks, and the same for the mouse and the rat. Two things are left out of the comparison: the root key, and whether a stroke scales with the figure, which an alias keeps as it drew.
+
+**A fix outside scope:** a stub tail's `tail` anchor sat where a long tail would end, so the rabbit's "tail" label pointed at empty space. It is now the stub's end.
+
+**Still weak:**
+- "Mouth" finds the animals first: no anatomy figure draws a mouth, and every species lists one.
+- A short-legged species' `legsFar` lies under its body when it stands, so a label on it warns there.
+- The horse's sit is the plan's sit, a dog's.

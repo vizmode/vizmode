@@ -1,0 +1,35 @@
+{
+  "name": "house_mouse",
+  "title": "House mouse",
+  "plan": "Quadruped",
+  "build": {
+    "legs": "short",
+    "head": "pointed",
+    "ears": "round",
+    "tail": "thin",
+    "feet": "paws",
+    "whiskers": true,
+    "color": "#8f867c",
+    "accent": "#8f867c"
+  },
+  "terms": {
+    "common": ["house mouse", "mouse"],
+    "scientific": ["Mus musculus"],
+    "ncbitaxon": ["NCBITaxon:10090"]
+  },
+  "sources": ["adw"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Mus_musculus/",
+      "facts": "head and body 65 to 95 mm, tail 60 to 105 mm, about as long, nearly bare and ringed with scales; fur light brown to black, belly white or buff; 12 to 30 g; the build of the retired Rodent's mouse"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "drawn by Quadruped with every listed part labeled, standing, sitting, alert in stride and lying, calm, happy and afraid, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

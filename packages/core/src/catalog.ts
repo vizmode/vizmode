@@ -17,7 +17,7 @@
  * Pure: no Node or Worker APIs. A host gives the database (CatalogDb).
  */
 
-import { partShares } from "@vizmode/scene";
+import { SPECIES_PROP, formOf, partShares } from "@vizmode/scene";
 import type {
   Asset,
   AssetPart,
@@ -26,6 +26,7 @@ import type {
   Standing,
 } from "@vizmode/scene/catalog";
 import { FMA_CLASSES, FMA_CLASS_NAMES } from "@vizmode/scene/fma-classes";
+import { TAXA, TAXON_NAMES } from "@vizmode/scene/taxa";
 
 /** An asset as the index holds it: its head, and its current version. */
 export interface CatalogEntry {
@@ -50,8 +51,21 @@ export interface CatalogEntry {
      */
     readonly classes?: string;
   }[];
-  /** The source vocabularies' terms for its parts: "FMA24474". */
+  /**
+   * The source vocabularies' terms for it and its parts: "FMA24474", a
+   * species' plain and scientific names and its taxon.
+   */
   readonly terms: readonly string[];
+  /**
+   * The words of the groups a species belongs to that its own names
+   * lack: "canid carnivores mammals …" for the red fox (scene's taxa.ts).
+   */
+  readonly kinds?: string;
+  /**
+   * The component that draws it, where its family's is not one (a
+   * species' plan: "Quadruped"), with the prop that names it.
+   */
+  readonly use?: string;
   /** Its sources, by id (scene's SOURCES). */
   readonly sources: readonly string[];
   readonly standing: Standing;
@@ -171,13 +185,41 @@ function classWords(p: AssetPart): string | undefined {
   return words.size === 0 ? undefined : [...words].join(" ");
 }
 
+/**
+ * The words of the groups a species' taxon belongs to, beyond the words
+ * of its own names: what the index finds it by besides them. They come
+ * from a table made from NCBI Taxonomy when the index is built, never
+ * from the asset, as a part's classes do.
+ */
+function taxonWords(asset: Asset): string | undefined {
+  const terms = asset.terms ?? {};
+  const own = new Set(
+    wordsOf(
+      [asset.name.replace(/_/g, " "), asset.title, ...Object.values(terms)]
+        .flat()
+        .join(" "),
+    ),
+  );
+  const words = new Set<string>();
+  for (const t of terms.ncbitaxon ?? []) {
+    for (const i of TAXA[t.replace(/^NCBITaxon:/, "")] ?? []) {
+      for (const w of wordsOf(TAXON_NAMES[i] ?? "")) {
+        if (!own.has(w) && !STOP.has(w)) {
+          words.add(w);
+        }
+      }
+    }
+  }
+  return words.size === 0 ? undefined : [...words].join(" ");
+}
+
 /** The index's entry for an asset's version. */
 export function entryOf(
   asset: Asset,
   version: string,
   bytes: number,
 ): CatalogEntry {
-  const terms = new Set<string>();
+  const terms = new Set<string>(Object.values(asset.terms ?? {}).flat());
   for (const p of asset.parts) {
     for (const list of Object.values(p.terms ?? {})) {
       for (const t of list) {
@@ -186,6 +228,8 @@ export function entryOf(
     }
   }
   const shares = partShares(asset);
+  const kinds = taxonWords(asset);
+  const use = formOf(asset)?.use;
   return {
     name: asset.name,
     family: asset.family,
@@ -206,6 +250,8 @@ export function entryOf(
       };
     }),
     terms: [...terms],
+    ...(kinds === undefined ? {} : { kinds }),
+    ...(use === undefined ? {} : { use }),
     sources: asset.sources.map((s) => s.id),
     standing: asset.standing,
     version,
@@ -236,8 +282,7 @@ function columns(
       .filter((w) => w !== "")
       .join(" · "),
     terms: e.terms.join(" "),
-    classes: e.parts
-      .map((p) => p.classes ?? "")
+    classes: [...e.parts.map((p) => p.classes ?? ""), e.kinds ?? ""]
       .filter((c) => c !== "")
       .join(" · "),
   };
@@ -555,15 +600,19 @@ export function ftsMatch(q: Query): string | null {
   return terms.size === 0 ? null : [...terms].join(" OR ");
 }
 
-/** A word with a plural's ending off, so "bones" meets "bone". */
-function stem(w: string): string {
+/**
+ * A word with a plural's ending off, so "bones" meets "bone": an "-es"
+ * may be the plural of a word in "-e" ("carnivores") or of one that
+ * takes "-es" ("branches"), so it gives both.
+ */
+function stems(w: string): readonly string[] {
   if (w.length > 4 && w.endsWith("es") && !w.endsWith("ses")) {
-    return w.slice(0, -2);
+    return [w.slice(0, -1), w.slice(0, -2)];
   }
   if (w.length > 3 && w.endsWith("s") && !w.endsWith("ss")) {
-    return w.slice(0, -1);
+    return [w.slice(0, -1)];
   }
-  return w;
+  return [w];
 }
 
 /**
@@ -571,9 +620,10 @@ function stem(w: string): string {
  * a plural, or begun by it, as the full-text index's prefixes are.
  */
 function meets(entryWord: string, queryWord: string): boolean {
-  const e = stem(entryWord);
-  const q = stem(queryWord);
-  return e === q || (q.length >= 3 && e.startsWith(q));
+  const qs = stems(queryWord);
+  return stems(entryWord).some((e) =>
+    qs.some((q) => e === q || (q.length >= 3 && e.startsWith(q))),
+  );
 }
 
 /**
@@ -947,6 +997,18 @@ export const FAMILY_FORMS: Readonly<
   anatomy: { use: "Anatomy", prop: "figure" },
 };
 
+/**
+ * How an entry is drawn: its family's form, or for a species, the
+ * component its entry names, with the prop a species is named by.
+ */
+function formOfEntry(
+  e: CatalogEntry,
+): { readonly use: string; readonly prop: string } | undefined {
+  return e.use !== undefined
+    ? { use: e.use, prop: SPECIES_PROP }
+    : FAMILY_FORMS[e.family];
+}
+
 /** How many of a candidate's parts an answer lists. */
 const PARTS_SHOWN = 24;
 
@@ -965,7 +1027,7 @@ function candidateText(c: Candidate, all: boolean): string {
     )
     .join(", ");
   return [
-    `"${c.name}": ${c.title}`,
+    `"${c.name}": ${c.title}${c.use === undefined ? "" : ` · drawn by ${c.use}`}`,
     `   views: ${c.views.join(", ")}${c.sides === undefined ? "" : ` · sides: ${c.sides.join(", ")} ("side": "left" draws the left)`}${c.standing === "draft" ? " · a draft, not yet checked" : ""}`,
     `   parts: ${parts}${more > 0 ? `, and ${more} more (search its name for all)` : ""}`,
   ].join("\n");
@@ -980,11 +1042,11 @@ export function searchAnswer(
     return `No asset answers "${query}". Search with other words: the part or organ ("femur", "heart") or what it is a kind of ("carpal bones"), and a region ("leg", "chest"), a system ("bones"), a side ("left") or a view ("side view", "inside").`;
   }
   const first = found[0]!;
-  const form = FAMILY_FORMS[first.family];
+  const form = formOfEntry(first);
   const how =
     form === undefined
       ? ""
-      : ` Draw one by its name, {"use": "${form.use}", "props": {"${form.prop}": "${first.name}"}}, and point at a part as "node.part".`;
+      : ` Draw one by its name, {"use": "${form.use}", "props": {"${form.prop}": "${first.name}"}}${new Set(found.map((c) => formOfEntry(c)?.use)).size > 1 ? ", each with the component its line names" : ""}, and point at a part as "node.part".`;
   const exact = parseQuery(query).asName === first.name;
   return [
     `Assets for "${query}", best first.${how}`,

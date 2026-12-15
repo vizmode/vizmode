@@ -1,0 +1,208 @@
+/**
+ * Writes each species' asset (src/species.ts) from its spec:
+ *
+ *     node packages/scene/scripts/species.ts [name…]
+ *
+ * reads rigs/specs/<name>.json (every spec when no name is given) and
+ * writes rigs/species/<name>.json, the asset itself, in the contract's
+ * bytes (catalog.ts's encodeAsset). A spec holds what a person decides:
+ * the name and title, the plan and its build, the terms, the sources
+ * and what was read in each (cites), and the checks made by looking.
+ * The script adds what follows from them: the parts the plan's drawing
+ * keys for that build, the plan's anchors, the provenance and standing.
+ *
+ * As anatomy.ts writes figures: a species whose body and head are the
+ * same keeps its making, so the same spec writes the same version; any
+ * other change follows the version it replaces. A spec the contract or
+ * the plan's own schema refuses writes nothing, and says why.
+ */
+
+import fs from "node:fs";
+import path from "node:path";
+import { createHash } from "node:crypto";
+import { fileURLToPath } from "node:url";
+import type { Asset, AssetSource, Provenance } from "../src/catalog.ts";
+import {
+  ASSET_FORMAT,
+  SOURCES,
+  assetProblems,
+  encodeAsset,
+} from "../src/catalog.ts";
+import type { RenderContext } from "../src/component.ts";
+import type { SpeciesBody, SpeciesCite } from "../src/species.ts";
+import {
+  SPECIES_FAMILY,
+  SPECIES_KIND,
+  speciesParts,
+  speciesProblems,
+} from "../src/species.ts";
+import { STANDARD_COMPONENTS } from "../src/std.ts";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+export const RIGS = path.join(HERE, "..", "rigs");
+const SPECS = path.join(RIGS, "specs");
+const OUT = path.join(RIGS, "species");
+
+/** What a person decides about a species. */
+export interface SpeciesSpec {
+  readonly name: string;
+  readonly title: string;
+  readonly plan: string;
+  readonly build: Readonly<Record<string, unknown>>;
+  readonly terms: Readonly<Record<string, readonly string[]>>;
+  /** The sources' ids, each in SOURCES. */
+  readonly sources: readonly string[];
+  readonly cites: readonly SpeciesCite[];
+  readonly checked?: Provenance["checked"];
+}
+
+/** The plan's anchors a species lists, with their plain names. */
+const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  Quadruped: {
+    nose: "tip of the nose",
+    mouth: "mouth",
+    eye: "eye",
+    ear: "ear",
+    head: "top of the head",
+    tail: "tip of the tail",
+    rump: "rump",
+    paw: "front foot",
+    saddle: "back, where a rider sits",
+  },
+  Avian: {
+    beak: "tip of the beak",
+    mouth: "mouth",
+    eye: "eye",
+    head: "top of the head",
+    wing: "wing",
+    tail: "tip of the tail",
+    feet: "feet",
+    belly: "belly",
+  },
+};
+
+/**
+ * What a body plan's render reads of its context at rest: nothing of
+ * the scene, so a context that has none of it is enough.
+ */
+const AT_REST = new Proxy({} as RenderContext, {
+  get: (_t, key) =>
+    key === "asset" || key === "image" || key === "nodeInfo"
+      ? () => undefined
+      : key === "assetNames" || key === "imageNames" || key === "neighbors"
+        ? () => []
+        : undefined,
+});
+
+/** The asset a spec makes, made by `made`. */
+export function speciesAsset(
+  spec: SpeciesSpec,
+  made: Provenance["made"],
+): Asset<SpeciesBody> {
+  const comp = STANDARD_COMPONENTS.get(spec.plan);
+  if (comp === undefined) {
+    throw new Error(`${spec.name}: no component "${spec.plan}"`);
+  }
+  const parts = speciesParts(spec.plan, comp, spec.build, AT_REST);
+  const anchors = Object.keys(
+    comp.anchors?.(comp.props.parse(spec.build), AT_REST) ?? {},
+  )
+    .filter((k) => ANCHORS[spec.plan]?.[k] !== undefined)
+    .map((k) => ({ key: k, name: ANCHORS[spec.plan]![k]! }));
+  const checked = spec.checked ?? [];
+  return {
+    format: ASSET_FORMAT,
+    name: spec.name,
+    family: SPECIES_FAMILY,
+    kind: SPECIES_KIND,
+    title: spec.title,
+    // Every body plan is drawn in profile.
+    views: ["lateral"],
+    terms: spec.terms,
+    parts,
+    ...(anchors.length === 0 ? {} : { anchors }),
+    sources: spec.sources.map((id) => {
+      const s: AssetSource | undefined = SOURCES[id];
+      if (s === undefined) {
+        throw new Error(`${spec.name}: no source "${id}" in SOURCES`);
+      }
+      return s;
+    }),
+    provenance: { made, ...(checked.length === 0 ? {} : { checked }) },
+    standing: checked.length === 0 ? "draft" : "checked",
+    body: { plan: spec.plan, build: spec.build, cites: spec.cites },
+  };
+}
+
+function versionOf(text: string): string {
+  return createHash("sha256").update(text).digest("hex").slice(0, 16);
+}
+
+/**
+ * Writes a species' asset: made today, unless its body is the one
+ * already there, whose making stands; a new version follows the one it
+ * replaces. Throws, writing nothing, for one the rules refuse.
+ */
+export function writeSpecies(spec: SpeciesSpec): {
+  readonly file: string;
+  readonly version: string;
+} {
+  const file = path.join(OUT, `${spec.name}.json`);
+  const had = fs.existsSync(file)
+    ? (JSON.parse(fs.readFileSync(file, "utf8")) as Asset<SpeciesBody>)
+    : undefined;
+  const today = {
+    by: "VizMode's scripts/species.ts",
+    at: new Date().toISOString().slice(0, 10),
+  };
+  let asset = speciesAsset(spec, today);
+  if (had !== undefined) {
+    if (JSON.stringify(had.body) === JSON.stringify(asset.body)) {
+      asset = {
+        ...speciesAsset(spec, had.provenance.made),
+        ...(had.follows === undefined ? {} : { follows: had.follows }),
+      };
+    }
+    const before = versionOf(encodeAsset(had));
+    if (versionOf(encodeAsset(asset)) !== before) {
+      asset = { ...asset, follows: before };
+    }
+  }
+  const problems = [
+    ...assetProblems(asset),
+    ...speciesProblems(asset, STANDARD_COMPONENTS),
+  ];
+  if (problems.length > 0) {
+    throw new Error(`${spec.name}: ${problems.join("; ")}`);
+  }
+  const text = encodeAsset(asset);
+  fs.mkdirSync(OUT, { recursive: true });
+  fs.writeFileSync(file, text);
+  return { file, version: versionOf(text) };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const asked = process.argv.slice(2);
+  const names =
+    asked.length > 0
+      ? asked
+      : fs
+          .readdirSync(SPECS)
+          .filter((f) => f.endsWith(".json"))
+          .map((f) => f.slice(0, -5))
+          .sort();
+  let failed = false;
+  for (const name of names) {
+    try {
+      const spec = JSON.parse(
+        fs.readFileSync(path.join(SPECS, `${name}.json`), "utf8"),
+      ) as SpeciesSpec;
+      const { version } = writeSpecies(spec);
+      console.log(`${name}: ${version}`);
+    } catch (err) {
+      failed = true;
+      console.error((err as Error).message);
+    }
+  }
+  process.exitCode = failed ? 1 : 0;
+}

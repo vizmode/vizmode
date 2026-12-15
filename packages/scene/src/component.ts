@@ -407,6 +407,13 @@ export interface ComponentSpec<P> {
   readonly aliasOf?: string;
   readonly props: z.ZodType<P>;
   /**
+   * The prop that names a species (species.ts), whose build presets the
+   * node's props: the build's under the props the node gives, applied
+   * before the props are read, so the box, anchors and blends are the
+   * animal's.
+   */
+  readonly presets?: string;
+  /**
    * Props whose values name other nodes, such as a connector's ends. The
    * named nodes are placed first, and `ctx.nodeInfo` gives their boxes.
    */

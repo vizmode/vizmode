@@ -1,0 +1,56 @@
+{
+  "name": "bald_eagle",
+  "title": "Bald eagle",
+  "plan": "Avian",
+  "build": {
+    "face": "side",
+    "beak": "hook",
+    "tail": "square",
+    "brow": true,
+    "talons": true,
+    "posture": 58,
+    "proportions": {
+      "length": 1.3,
+      "girth": 1.15,
+      "head": 1.05,
+      "beak": 1.2,
+      "wing": 1.35,
+      "tail": 0.8,
+      "height": 1.2
+    },
+    "color": "#3a2a20",
+    "plumage": {
+      "breast": "#3f2e23",
+      "face": "#f7f4ee",
+      "legs": "#e8c140",
+      "beak": "#eab53a",
+      "tail": "#f7f4ee"
+    },
+    "iris": "#efd26a"
+  },
+  "terms": {
+    "common": ["bald eagle", "eagle"],
+    "scientific": ["Haliaeetus leucocephalus"],
+    "ncbitaxon": ["NCBITaxon:52644"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Haliaeetus_leucocephalus/",
+      "facts": "79 to 94 cm long, wingspan 178 to 229 cm, about 4.3 kg; a white head and tail, a dark brown body that can look nearly black, a yellow bill and yellow eyes; large head, bill and feet with sharp talons"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Bald_eagle",
+      "facts": "a large hooked yellow beak, yellow feet, a heavy brow over the eye"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "drawn by Avian with every listed part labeled, perched, pecking and flying, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

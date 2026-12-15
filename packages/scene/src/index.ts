@@ -1,6 +1,7 @@
 export * from "./atlas.ts";
 export * from "./catalog.ts";
 export * from "./catalog-load.ts";
+export * from "./species.ts";
 export * from "./audience.ts";
 export * from "./beat.ts";
 export * from "./say.ts";

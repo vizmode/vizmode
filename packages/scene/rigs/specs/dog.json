@@ -1,0 +1,39 @@
+{
+  "name": "dog",
+  "title": "Dog",
+  "plan": "Quadruped",
+  "build": {
+    "legs": "long",
+    "head": "round",
+    "ears": "floppy",
+    "tail": "brush",
+    "feet": "paws",
+    "color": "tan",
+    "accent": "tan"
+  },
+  "terms": {
+    "common": ["dog", "domestic dog"],
+    "scientific": ["Canis lupus familiaris"],
+    "ncbitaxon": ["NCBITaxon:9615"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Canis_lupus_familiaris/",
+      "facts": "the gray wolf's morphology, however modified; under 1 to 70 kg; the build of the retired Dog, a mid-sized dog at 1 in every proportion"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Dog",
+      "facts": "coats from black through white, tan among the commonest; ears erect or drooping"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "drawn by Quadruped with every listed part labeled, standing, sitting, alert in stride and lying, calm, happy and afraid, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

@@ -75,6 +75,7 @@ import { memoRender, withCosts } from "./memo.ts";
 import type { ResolvedChord } from "./sound.ts";
 import { SoundError, noteFrequency, resolveChord } from "./sound.ts";
 import { RenderError, contextFor, flatten, messageOf } from "./flatten.ts";
+import { withSpecies } from "./species.ts";
 import { compileIntegrand } from "./integral.ts";
 import type { Placed } from "./layout.ts";
 import type { LayoutItem } from "./layout.ts";
@@ -1806,12 +1807,18 @@ function evaluatePass(
         // The props as the component reads them, with expressions read
         // in `at`: the scene's params, or a version's.
         const propsIn = (at: Env) => {
-          let props = resolveProps(node.props, at);
+          // A species' build goes under the node's own props first.
+          const read = (given: Readonly<Record<string, unknown>> | undefined) =>
+            withSpecies(comp, node.use, resolveProps(given, at), env.assets);
+          let props = read(node.props);
           if (blend !== undefined) {
             let from: unknown;
             try {
-              from = resolveProps(blend.from, at);
-            } catch {
+              from = read(blend.from);
+            } catch (err) {
+              if (err instanceof PendingError) {
+                throw err;
+              }
               from = undefined;
             }
             // Both ends as the component reads them, defaults filled in,
@@ -1853,7 +1860,7 @@ function evaluatePass(
           // morphs to its new props instead, as one that cannot blend does,
           // rather than failing to draw partway through.
           if (!parsed.success && blend !== undefined) {
-            const unmixed = resolveProps(node.props, at);
+            const unmixed = read(node.props);
             const plain = comp.props.safeParse(unmixed);
             if (plain.success) {
               parsed = plain;
