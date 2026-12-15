@@ -127,16 +127,22 @@ function evenly<T>(list: readonly T[], n: number): T[] {
   );
 }
 
-function run(nodes: SceneNode[]): Frame {
-  const scene: Scene = { name: "corpus", nodes, params: {}, camera: {} };
+function run(nodes: SceneNode[], name = "corpus"): Frame {
+  const scene: Scene = { name, nodes, params: {}, camera: {} };
   return evaluateScene(scene, STANDARD_COMPONENTS, shaper, { assets: PINS });
 }
 
-async function settled(nodes: SceneNode[]): Promise<Frame> {
-  let f = run(nodes);
+/**
+ * A layout drawn once its assets have loaded. `name` names its scene:
+ * a scene drawn again under the same name takes the labels' layout
+ * kept from before, so a layout checked on the way is drawn under
+ * another, and the one measured is laid out afresh.
+ */
+async function settled(nodes: SceneNode[], name?: string): Promise<Frame> {
+  let f = run(nodes, name);
   for (let i = 0; i < 5 && f.pending !== undefined; i++) {
     await f.pending;
-    f = run(nodes);
+    f = run(nodes, name);
   }
   return f;
 }
@@ -197,7 +203,10 @@ async function corpus(): Promise<Case[]> {
       // is not there to label in the others.
       let shown = parts;
       for (let i = 0; i < parts.length; i++) {
-        const f = await settled(nodesOf({ name, figure, parts: shown }));
+        const f = await settled(
+          nodesOf({ name, figure, parts: shown }),
+          "parts drawn",
+        );
         const missing = f.issues
           .filter((x) => x.severity === "error" && x.node === "c")
           .map(
