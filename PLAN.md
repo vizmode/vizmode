@@ -292,7 +292,7 @@ The rule, applied in every brief and every review:
 
 **Tool descriptions fit every client's default length.** A client that truncates a description silently cuts whatever comes last, so no description may be longer than any client's default. Short descriptions also send the model to the guides, which have room for the teaching. So descriptions say what a tool is for and send the model to `scene_guide`, the guides carry the teaching, and a test enforces the budget.
 
-**Animals** (2026-12-06): a specific animal is a subject, and a kind of body is a form. So there are rigs per kind of body, whose parameters compose any animal, and no built-in species. Rigging itself is generic: bones, joints and poses serve people, animals, robots and monsters alike.
+**Animals** (2026-12-06): a specific animal is a subject, and a kind of body is a form. So there are rigs per kind of body, whose parameters compose any animal, and no component per species: a species is data, an asset holding the build its body plan draws (step 5 of #240). Rigging itself is generic: bones, joints and poses serve people, animals, robots and monsters alike.
 - **Rig:** a generic skeleton primitive (bones, joints, inverse kinematics, poses, shapes on bones), used directly for anything with a body.
 - **Body plans:** the two-legged, four-legged and bird plans become thin layers on it, kept for ease and quality (#108).
 
@@ -733,7 +733,7 @@ The mockups were drawn on the site's own CSS with real posters, and looked at in
 
 ### The MCP surface
 
-Decided by the coordinator after review (2026-12-08). The first draft had no tool, but `story.series` alone works within one conversation and breaks across them: asked next week to "add an episode on hooks to my Claude Code series", the AI couldn't find the series, see its stories, or open the latest to match it. So the AI gets one small tool, and keeps `story.series` for the common case.
+Decided after review (2026-12-08). The first draft had no tool, but `story.series` alone works within one conversation and breaks across them: asked next week to "add an episode on hooks to my Claude Code series", the AI couldn't find the series, see its stories, or open the latest to match it. So the AI gets one small tool, and keeps `story.series` for the common case.
 - **`story.series` on scene_beat:** a string, or `{"title", "description"}`, or null to take the story out. It joins the end of the series, which is made the first time its title is named. Its description stays within budget.
 - **`scene_series` (new, read-only):** with no arguments, the person's series (title, story count, visibility); with `"series"`, that series' stories in order, each with its title and the name scene_open takes.
 - **`scene_series_change` (new):** a series' `title` and `description`, its `order` (story names), and `add` or `remove` of the current story. Reading and changing are two tools because the Connectors Directory rejects a tool that does both (notebooks/hosting.md, 2026-12-10). Neither shares, publishes or changes a cover: those stay with the person on the site, as publishing a story does.
