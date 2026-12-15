@@ -53,11 +53,24 @@ export function inside(m: InkMark, x: number, y: number): boolean {
   if (x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1) {
     return false;
   }
+  return within(m.lines, x, y) && inClips(m, x, y);
+}
+
+/** Whether closed polylines go round a point, by the nonzero rule. */
+function within(lines: readonly Float64Array[], x: number, y: number): boolean {
   let w = 0;
-  for (const r of m.lines) {
+  for (const r of lines) {
     w += winding(r, x, y);
   }
   return w !== 0;
+}
+
+/**
+ * Whether a point of a mark shows through its clips, as a fish's darker
+ * back shows only inside its body: what lies past them is not drawn.
+ */
+function inClips(m: InkMark, x: number, y: number, but = -1): boolean {
+  return (m.clip ?? []).every((c, k) => k === but || within(c, x, y));
 }
 
 /**
@@ -71,7 +84,151 @@ export function encloses(m: InkMark, x: number, y: number): boolean {
   if (x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1) {
     return false;
   }
-  return m.lines.some((r) => winding(r, x, y) !== 0);
+  return m.lines.some((r) => winding(r, x, y) !== 0) && inClips(m, x, y);
+}
+
+/**
+ * How long a run of points lies within the area a mark's outline goes
+ * round (`encloses`): each stretch between where it crosses the outline,
+ * counted when its middle lies within.
+ */
+export function lengthWithin(m: InkMark, points: readonly Vec[]): number {
+  let n = 0;
+  for (let k = 1; k < points.length; k++) {
+    const a = points[k - 1]!;
+    const b = points[k]!;
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (len < 1e-9) {
+      continue;
+    }
+    const ts = [0, ...crossings([m], a, b).map((h) => h.t), 1].sort(
+      (p, q) => p - q,
+    );
+    for (let i = 1; i < ts.length; i++) {
+      const t = (ts[i - 1]! + ts[i]!) / 2;
+      if (
+        ts[i]! - ts[i - 1]! > 1e-9 &&
+        encloses(m, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+      ) {
+        n += (ts[i]! - ts[i - 1]!) * len;
+      }
+    }
+  }
+  return n;
+}
+
+/** The ways out tried, every tenth of a right angle. */
+const WAYS = Array.from({ length: 40 }, (_, i): Vec => {
+  const a = (i * Math.PI) / 20;
+  return [Math.cos(a), Math.sin(a)];
+});
+
+const waysOut = new WeakMap<InkMark, Map<string, number>>();
+
+/** Far enough from a point to leave a mark from it in any direction. */
+function reachOf(m: InkMark, p: Vec): number {
+  const b = m.box;
+  return (
+    2 *
+    Math.hypot(
+      Math.max(Math.abs(b.x0 - p[0]), Math.abs(b.x1 - p[0])),
+      Math.max(Math.abs(b.y0 - p[1]), Math.abs(b.y1 - p[1])),
+    )
+  );
+}
+
+/**
+ * How far a straight way from a point within a mark's area runs before
+ * it first leaves it, looking no further than `reach`: `reach` when it
+ * does not leave by then.
+ */
+function exitAlong(m: InkMark, p: Vec, [dx, dy]: Vec, reach: number): number {
+  const to: Vec = [p[0] + dx * reach, p[1] + dy * reach];
+  const ts = [...crossings([m], p, to).map((h) => h.t), 1].sort(
+    (a, c) => a - c,
+  );
+  // The first stretch past a crossing that lies outside.
+  for (let i = 0; i + 1 < ts.length; i++) {
+    const t = (ts[i]! + ts[i + 1]!) / 2;
+    if (!encloses(m, p[0] + dx * reach * t, p[1] + dy * reach * t)) {
+      return reach * ts[i]!;
+    }
+  }
+  return reach;
+}
+
+/**
+ * The shortest way out of the area a mark's outline goes round, from a
+ * point within it: the least distance, over straight ways out every
+ * tenth of a right angle, to where the way first leaves the area. A
+ * ring, an egg's shell round its yolk, is left past its outer edge, not
+ * at its hole's. 0 for a point outside, and nearly 0 for one on its
+ * edge, which is in it by a hair and no more.
+ */
+export function wayOut(m: InkMark, p: Vec): number {
+  let seen = waysOut.get(m);
+  if (seen === undefined) {
+    seen = new Map();
+    waysOut.set(m, seen);
+  }
+  const key = `${p[0]} ${p[1]}`;
+  const known = seen.get(key);
+  if (known !== undefined) {
+    return known;
+  }
+  let best = encloses(m, p[0], p[1]) ? reachOf(m, p) : 0;
+  for (const way of WAYS) {
+    if (best === 0) {
+      break;
+    }
+    best = exitAlong(m, p, way, best);
+  }
+  seen.set(key, best);
+  return best;
+}
+
+/**
+ * How much longer than the shortest way out a leader may run within
+ * the body it starts in: LONG_WAY times it, which lets it slant up to
+ * 60 degrees off the straight way out of a slab, and LONG_ROOM more than
+ * it, so a start near the edge may still slant out.
+ */
+export const LONG_WAY = 2;
+
+/** The least room a leader has past the shortest way out; see LONG_WAY. */
+export const LONG_ROOM = 0.4;
+
+/**
+ * Whether a leader from within the area a mark goes round leaves it the
+ * long way: runs within it for more than LONG_WAY times the shortest way
+ * out from where it starts, and LONG_ROOM more. A leader from a fish's
+ * gill cover leaves by its belly or back, or slants out; one run the
+ * length of the body, to a label past its tail, leaves the long way. A
+ * start only a hair inside, a vein along the heart's edge, has no way
+ * out to spare: a leader from it across the body crosses a body it does
+ * not start in. `shown` are the stretches of the leader where the body
+ * shows, outside a cutaway's window cut into it; the whole leader when
+ * none is.
+ */
+export function longWayOut(
+  m: InkMark,
+  points: readonly Vec[],
+  shown: readonly (readonly Vec[])[] = [points],
+): boolean {
+  const start = points[0];
+  if (start === undefined || points.length < 2) {
+    return false;
+  }
+  // The cheaper measure first: most leaders run within a body briefly.
+  let within = 0;
+  for (const run of shown) {
+    within += lengthWithin(m, run);
+  }
+  if (within <= LONG_ROOM) {
+    return false;
+  }
+  const short = wayOut(m, start);
+  return within > LONG_WAY * short && within > short + LONG_ROOM;
 }
 
 /** How many times a closed run of points winds round a point. */
@@ -95,7 +252,9 @@ function winding(r: Float64Array, x: number, y: number): number {
 
 /**
  * Where the segment from `a` to `b` crosses the lines of these marks,
- * as fractions of the way from `a`, each with the mark it crosses.
+ * as fractions of the way from `a`, each with the mark it crosses. A
+ * clipped mark is crossed where what shows of it is: at its lines
+ * inside its clips, and at its clips' lines inside it.
  */
 export function crossings(
   marks: readonly InkMark[],
@@ -114,11 +273,25 @@ export function crossings(
     if (mb.x1 < x0 || mb.x0 > x1 || mb.y1 < y0 || mb.y0 > y1) {
       continue;
     }
+    const shows = (t: number, but: number): boolean =>
+      m.clip === undefined ||
+      ((but < 0 || within(m.lines, a[0] + dx * t, a[1] + dy * t)) &&
+        inClips(m, a[0] + dx * t, a[1] + dy * t, but));
     for (const r of m.lines) {
       for (let i = 2; i < r.length; i += 2) {
         const t = segmentHit(a[0], a[1], dx, dy, r, i);
-        if (t !== undefined) {
+        if (t !== undefined && shows(t, -1)) {
           out.push({ t, mark: m });
+        }
+      }
+    }
+    for (const [k, clip] of (m.area ? (m.clip ?? []) : []).entries()) {
+      for (const r of clip) {
+        for (let i = 2; i < r.length; i += 2) {
+          const t = segmentHit(a[0], a[1], dx, dy, r, i);
+          if (t !== undefined && shows(t, k)) {
+            out.push({ t, mark: m });
+          }
         }
       }
     }

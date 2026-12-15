@@ -265,6 +265,8 @@ The deployed commit is not recorded in the repo. Deploys go through the gate fro
 
 **Fish, not yet deployed** (#240 step 5b; notebooks/assets.md): a body plan in profile, its parts keyed by plain names (dorsal fin, gill cover, lateral line…), `swim` counting tailbeats and moods calm, alert, fleeing, feeding; five species vetted in both themes: goldfish, Atlantic salmon, clownfish, great white shark, European plaice; "fish", "shark", "salmonid", "flatfish" find them.
 
+**Leaders leave the body they start on by the short way, not yet deployed** (#240; notebooks/callouts.md). A leader runs through a part's own body for no more than twice the shortest way out. Across 210 layouts, warnings went from 682 to 632. The five fish species went from 21 warnings to 2. Four layouts read worse because the search moves one label at a time (jaw, skull_side, uterus_inside, tear_system); this is owed.
+
 **Next on #240:** the tissue units (nephron, alveolus, liver lobule) need an importer for the Atlas's 2D illustrations (notebooks/anatomy.md, its end); class words in search ("carpal bones": each part indexed under its FMA classes); one generator for the two (`scripts/systems.ts`, `scripts/body.ts`); step 5b, the body plans the species list asks for, and 5c, the fleet of species.
 
 **Known:** E2E's MCP job on main twice got no macOS runner for 15 minutes and was cancelled (not a test failure); a rerun passed each time. The census test is flaky under load (once "no explainer of yours is named…"). Callouts and Bubble don't see each other's labels (the lint warns).

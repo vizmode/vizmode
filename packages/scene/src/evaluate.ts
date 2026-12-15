@@ -107,7 +107,7 @@ import {
   transformPath,
 } from "./path.ts";
 import type { Region } from "./region.ts";
-import { markLines, pathRegion, regionOf } from "./region.ts";
+import { clipLinesOf, markLines, pathRegion, regionOf } from "./region.ts";
 import { edgeToward, middleOf, outlineMarks } from "./outline.ts";
 import {
   ambiguousPath,
@@ -2778,6 +2778,13 @@ function inkBy(
         lines ??= markLines(m);
         return lines;
       },
+      ...(m.clip === undefined
+        ? {}
+        : {
+            get clip() {
+              return clipLinesOf(m)!;
+            },
+          }),
       area: filled || m.path.some((sub) => sub.closed),
       filled,
       width: m.stroke !== null && m.stroke[3] > 0 ? m.width : 0,

@@ -302,6 +302,12 @@ export interface InkMark {
    * that encloses area runs back to its start.
    */
   readonly lines: readonly Float64Array[];
+  /**
+   * The clips it shows through, each as closed polylines in scene space
+   * like `lines`: only what lies inside every one of them is drawn, so
+   * only that is met, inside or crossed (outline.ts).
+   */
+  readonly clip?: readonly (readonly Float64Array[])[];
   /** Whether it encloses area: filled, or a closed outline. */
   readonly area: boolean;
   /** Whether it is filled, rather than only outlined. */

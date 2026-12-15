@@ -54,6 +54,7 @@ import {
   insideAny,
   isSolid,
   isSpeck,
+  longWayOut,
   outlineMarks,
   runAlong,
 } from "./outline.ts";
@@ -3752,8 +3753,7 @@ class Drawing {
         .filter((p) => p.mark.opening === true)
         .map((p) => `${p.node}/${p.mark.key.split("/")[0]}`),
     );
-    const chain =
-      end.node === node && end.part !== undefined ? end.part.split(".") : [];
+    const chain = end.node === node ? chainOf(end) : [];
     let shared = 0;
     while (shared < chain.length - 1 && keys[shared] === chain[shared]) {
       shared++;
@@ -3793,6 +3793,26 @@ class Drawing {
     // A leader may cross the outline of a shape that holds its part,
     // and so a thin line lining that outline, a membrane inside a shell
     // or a crack along it, as the check lets it (lint.ts, lintLeaders).
+    // Where it leaves that shape, the body its part is drawn on, it
+    // crosses the rest of the body's own part too, its tones and its
+    // markings, but leaves by the short way (longWayOut): a leader run
+    // the length of the body reads as pointing along it.
+    const last = points.at(-1)!;
+    const leaves = (h: InkMark) =>
+      h.area &&
+      !h.text &&
+      encloses(h, start![0], start![1]) &&
+      !encloses(h, last[0], last[1]);
+    const bodies = new Set(
+      this.pieces.flatMap(({ node, mark: h }) => {
+        if (owns(end, node, h.key) || !leaves(h)) {
+          return [];
+        }
+        const name = this.#nameOf(node, h.key, end);
+        // An unkeyed node's marks share its name, and are no one body.
+        return name === node ? [] : [name];
+      }),
+    );
     let holders: InkMark[] | undefined;
     const lines = (mark: InkMark): boolean => {
       if (mark.area) {
@@ -3831,7 +3851,11 @@ class Drawing {
         }
       };
       const holds = mark.area && encloses(mark, start![0], start![1]);
-      if (isSolid(mark) && !holds) {
+      if (holds && isSolid(mark) && leaves(mark) && longWayOut(mark, points)) {
+        add("through");
+        continue;
+      }
+      if (isSolid(mark) && !holds && !bodies.has(name)) {
         let through = false;
         for (let i = 1; i < points.length && !through; i++) {
           through = crossings([mark], points[i - 1]!, points[i]!).length > 0;
@@ -3926,6 +3950,28 @@ function hasKey(key: string, part: string): boolean {
     }
   }
   return true;
+}
+
+/**
+ * The keys a labeled part is drawn under, down to its own: the gill
+ * cover of a fish, "fish/swimmer/head/gillCover", for "fish.gillCover".
+ * What it draws tells them; a part that draws nothing is its own path.
+ */
+function chainOf(end: End): string[] {
+  const path = end.part?.split(".") ?? [];
+  const mark = end.ink?.marks[0];
+  if (mark === undefined || path.length === 0) {
+    return path;
+  }
+  const keys = mark.key.split("/").filter((k) => !AUTO_KEY.test(k));
+  let at = -1;
+  for (const k of path) {
+    at = keys.indexOf(k, at + 1);
+    if (at < 0) {
+      return path;
+    }
+  }
+  return keys.slice(0, at + 1);
 }
 
 /** A mark's part, for counting what a leader meets: "er.upper", or "er". */

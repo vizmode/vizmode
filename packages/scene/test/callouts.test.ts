@@ -1904,3 +1904,100 @@ void suite("Callouts to parts scattered in many pieces", () => {
     }
   });
 });
+
+void suite(
+  "Callouts leave the body a part is drawn on by the short way",
+  () => {
+    /**
+     * A long body, as a fish's is: an outline 6 long and 1.6 deep, its
+     * back toned darker and a speck on it, all the body's own part; and
+     * a gill cover drawn on its flank, right of its middle.
+     */
+    const Long = component({
+      props: z.object({}),
+      render: () => [
+        group({ key: "body" }, [
+          rect(6, 1.6, { key: "shape", fill: "#664", stroke: null }),
+          rect(6, 0.5, {
+            key: "back",
+            at: [0, 0.55],
+            fill: "#553",
+            stroke: null,
+          }),
+          circle(0.06, {
+            key: "spot",
+            at: [-1, -0.2],
+            fill: "#a63",
+            stroke: null,
+          }),
+        ]),
+        circle(0.25, {
+          key: "gill",
+          at: [0.8, -0.25],
+          fill: "#a88",
+          stroke: null,
+        }),
+      ],
+    });
+    const library = new Map<string, Component>([...LIBRARY, ["Long", Long]]);
+    const draw = (label: Record<string, unknown>) =>
+      evaluateScene(
+        scene([{ id: "fish", use: "Long" }, callouts([label])]),
+        library,
+        shaper,
+      );
+    /** How far a leader runs inside the body's outline, |x| < 3 and |y| < 0.8. */
+    const insideBody = (points: readonly Vec[]): number => {
+      let n = 0;
+      for (let i = 1; i < points.length; i++) {
+        const [a, c] = [points[i - 1]!, points[i]!];
+        const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
+        for (let k = 0; k < 200; k++) {
+          const x = a[0] + ((c[0] - a[0]) * (k + 0.5)) / 200;
+          const y = a[1] + ((c[1] - a[1]) * (k + 0.5)) / 200;
+          if (Math.abs(x) < 3 && Math.abs(y) < 0.8) {
+            n += len / 200;
+          }
+        }
+      }
+      return n;
+    };
+
+    void test("a leader from a part on the body crosses the body's own tones on its way out, unwarned", () => {
+      // Above, the leader leaves through the toned back, which is the body.
+      const f = draw({ to: "fish.gill", text: "gill cover", side: "above" });
+      assert.deepEqual(errors(f), []);
+      assert.deepEqual(warnings(f, "labels"), []);
+      const at = boxOf(marksOf(f, "labels/gill/text"));
+      assert.ok(at.y0 > 0.8, `label above the body: ${JSON.stringify(at)}`);
+    });
+
+    void test("a side given across the body's length gives way, saying the leader would run through the body", () => {
+      // Before, the body held the gill's leader, so it ran the body's
+      // whole length to the left unwarned.
+      const f = draw({ to: "fish.gill", text: "gill cover", side: "left" });
+      const points = leader(f, "gill");
+      assert.ok(
+        insideBody(points) < 1.2,
+        `leader inside the body for ${insideBody(points)}: ${JSON.stringify(points)}`,
+      );
+      const [w] = warnings(f, "labels");
+      assert.match(w ?? "", /not on the left as its "side" asks/);
+      assert.match(w ?? "", /run through "fish\.body"/);
+    });
+
+    void test("an auto label goes to the side its part is nearest the body's edge, not along the body", () => {
+      // The gill lies right of the middle, but 2.2 from the body's front
+      // end and 0.55 from its belly: before, its label stood on the right
+      // with a leader run along the body.
+      const f = draw({ to: "fish.gill", text: "gill cover" });
+      assert.deepEqual(warnings(f, "labels"), []);
+      const at = boxOf(marksOf(f, "labels/gill/text"));
+      assert.ok(
+        at.y1 < -0.8 || at.y0 > 0.8,
+        `label below or above the body: ${JSON.stringify(at)}`,
+      );
+      assert.ok(insideBody(leader(f, "gill")) < 1.2);
+    });
+  },
+);

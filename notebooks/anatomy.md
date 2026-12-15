@@ -862,7 +862,7 @@ What was measured and decided:
 - Labeled at first, the goblet, tuft, enterocyte, immune and myofibroblast leaders all ended within a few pixels of each other on the right edge, so a reader could not tell which cell each named. See "Callouts to scattered parts" below.
 - Source error: the catalog maps `Goblet_Cell_1` to CL:0000097, mast cell, while the other 16 goblet cells are CL:1000324, duodenal goblet cell. The part carries CL:1000324.
 
-**Callouts to scattered parts** (`packages/scene/src/callouts.ts`, `spreadOut`).
+**Callouts to scattered parts** (`packages/scene/src/callouts.ts`, `spreadOut`). Later rules for Callouts, with a corpus that measures them across every figure, are in notebooks/callouts.md.
 
 - **The cause:** a leader is cast from the middle of its part's box. For a part scattered in small pieces over the whole figure, as a tissue's cells are, that middle lies on none of the pieces, and parts that share it share it too. The villus's five tissue parts all have the villus's middle as theirs.
 - **The fix:** Callouts lays the labels out, then looks for leaders to scattered parts that end within a line of words of each other. A part is scattered when it has two or more pieces and its largest piece is under a twentieth of its box. Where it finds such leaders, each ends instead on a piece of its own part, and the labels are laid out again level with those pieces.
