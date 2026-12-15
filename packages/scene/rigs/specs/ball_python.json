@@ -1,0 +1,51 @@
+{
+  "name": "ball_python",
+  "title": "Ball python",
+  "plan": "Serpent",
+  "build": {
+    "head": "narrow",
+    "pupil": "slit",
+    "pits": "labial",
+    "markings": "blotches",
+    "marks": 9,
+    "proportions": {
+      "length": 0.7,
+      "girth": 1.55,
+      "head": 1.05,
+      "tail": 0.55,
+      "marks": 1.05
+    },
+    "color": "#2f2117",
+    "belly": "#efe7d4",
+    "accent": "#9a7046",
+    "fringe": "#c9a46a",
+    "iris": "#6b4a2a",
+    "eyeStripe": "#c7a55e",
+    "tongue": "#2a2220"
+  },
+  "terms": {
+    "common": ["ball python", "royal python", "python"],
+    "scientific": ["Python regius"],
+    "ncbitaxon": ["NCBITaxon:51751"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Python_regius/",
+      "facts": "adults 1 to 1.5 m; heavy-bodied, the head larger than the relatively slender neck; large brown markings with lighter spots; yellow stripes may run from the nostrils through the eyes; the belly generally ivory white"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Ball_python",
+      "facts": "to 182 cm; a stocky snake with a relatively small head and smooth scales; dark brown with light brown blotches on the back and sides; the belly white or cream; the tail about 8.7 cm of a 116 cm body"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Serpent with every listed part labeled, crawling calm, alert, defensive and striking, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

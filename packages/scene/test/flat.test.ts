@@ -117,6 +117,32 @@ const FIGURES: [string, Record<string, unknown>][] = [
       swim: 0.3,
     },
   ],
+  ["Serpent", {}],
+  [
+    "Serpent",
+    {
+      head: "triangular",
+      markings: "diamonds",
+      rattle: true,
+      mood: "defensive",
+    },
+  ],
+  [
+    "Serpent",
+    { head: "hooded", markings: "bands", mood: "alert", view: "above" },
+  ],
+  ["Reptile", {}],
+  [
+    "Reptile",
+    {
+      head: "crocodile",
+      teeth: true,
+      scutes: true,
+      feet: "webbed",
+      stride: 0.3,
+    },
+  ],
+  ["Reptile", { crest: true, dewlap: true, frill: true, mood: "threatening" }],
   ["Rig", { plan: "biped" }],
   ["Rig", { plan: "quadruped", color: "#2a2a30", pins: true }],
   ["Rig", { plan: "winged" }],

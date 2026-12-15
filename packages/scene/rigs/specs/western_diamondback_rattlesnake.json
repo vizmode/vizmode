@@ -1,0 +1,62 @@
+{
+  "name": "western_diamondback_rattlesnake",
+  "title": "Western diamondback rattlesnake",
+  "plan": "Serpent",
+  "build": {
+    "head": "triangular",
+    "pupil": "slit",
+    "pits": "loreal",
+    "fangs": true,
+    "rattle": true,
+    "markings": "diamonds",
+    "marks": 16,
+    "proportions": {
+      "length": 0.9,
+      "girth": 1.3,
+      "head": 1.1,
+      "headWidth": 1.0,
+      "tail": 0.75,
+      "marks": 0.95
+    },
+    "color": "#a29479",
+    "belly": "#e9e0c8",
+    "accent": "#5e4a36",
+    "fringe": "#f0eadb",
+    "iris": "#b59a6a",
+    "eyeStripe": "#5e4a36",
+    "tailBands": ["#f0ece2", "#181614"],
+    "tongue": "#1c1a18"
+  },
+  "terms": {
+    "common": [
+      "western diamondback rattlesnake",
+      "western diamondback",
+      "diamondback rattlesnake",
+      "rattlesnake",
+      "rattler",
+      "pit viper"
+    ],
+    "scientific": ["Crotalus atrox"],
+    "ncbitaxon": ["NCBITaxon:8730"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Crotalus_atrox/",
+      "facts": "about 1.5 m; a plump body, short tail, and a broad triangular head; a pit between nostril and eye; a rattle at the tail tip; yellowish gray, pale blue, or pinkish, the diamonds dark with pale white borders; the tail white with jet-black rings"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Western_diamondback_rattlesnake",
+      "facts": "commonly 120 cm; khaki ground color; 23-45 dorsal blotches, brown to umber, becoming diamonds; usually four to six black bands on the tail with white or gray between; a postocular stripe, gray or umber, bordered below by white"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Serpent with every listed part labeled, crawling calm, alert, defensive and striking, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

@@ -47,7 +47,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian" or "Fish". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent" or "Reptile". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -124,6 +124,46 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "accent",
     "fringe",
     "iris",
+  ],
+  Serpent: [
+    "head",
+    "pupil",
+    "pits",
+    "fangs",
+    "rattle",
+    "markings",
+    "marks",
+    "proportions",
+    "color",
+    "belly",
+    "accent",
+    "fringe",
+    "iris",
+    "tongue",
+    "eyeStripe",
+    "tailBands",
+  ],
+  Reptile: [
+    "head",
+    "pupil",
+    "feet",
+    "crest",
+    "scutes",
+    "dewlap",
+    "frill",
+    "teeth",
+    "shield",
+    "markings",
+    "marks",
+    "proportions",
+    "color",
+    "belly",
+    "accent",
+    "crestColor",
+    "dewlapColor",
+    "iris",
+    "tongue",
+    "claws",
   ],
 };
 
@@ -364,6 +404,56 @@ export const PLAN_PARTS: Readonly<
     ["analFin", "anal fin"],
     ["tailFin", "tail fin"],
   ],
+  Serpent: [
+    ["head", "head"],
+    ["eye", "eye"],
+    ["eyeStripe", "eye stripe"],
+    ["nostrils", "nostrils"],
+    ["jaw", "jaw"],
+    ["mouth", "mouth"],
+    ["tongue", "tongue"],
+    ["fangs", "fangs"],
+    ["hood", "hood"],
+    ["body", "body"],
+    ["belly", "belly scales"],
+    ["pattern", "pattern"],
+    ["tail", "tail"],
+    ["rattle", "rattle"],
+  ],
+  Reptile: [
+    ["head", "head"],
+    ["eye", "eye"],
+    ["ear", "ear"],
+    ["nostrils", "nostrils"],
+    ["jaw", "jaw"],
+    ["teeth", "teeth"],
+    ["tongue", "tongue"],
+    ["dewlap", "dewlap"],
+    ["frill", "frill"],
+    ["crest", "crest"],
+    ["scutes", "scutes"],
+    ["body", "body"],
+    ["belly", "belly scales"],
+    ["pattern", "pattern"],
+    ["foreleg", "near foreleg"],
+    ["hindleg", "near hind leg"],
+    ["forelegFar", "far foreleg"],
+    ["hindlegFar", "far hind leg"],
+    ["foot", "feet"],
+    ["tail", "tail"],
+  ],
+};
+
+/**
+ * Props that show parts a body plan hides at rest, as an open mouth
+ * shows a snake's tongue and fangs: its parts are what it draws at rest
+ * or in any of these.
+ */
+export const PLAN_SHOWS: Readonly<
+  Record<string, readonly Readonly<Record<string, unknown>>[]>
+> = {
+  Serpent: [{ mood: "alert" }, { mood: "striking" }],
+  Reptile: [{ mood: "alert" }, { mood: "threatening" }],
 };
 
 /** Every key an element tree holds, at any depth. */
@@ -395,7 +485,10 @@ export function speciesParts(
   build: Readonly<Record<string, unknown>>,
   ctx: Parameters<ComponentSpec<unknown>["render"]>[1],
 ): { readonly key: string; readonly name: string }[] {
-  const drawn = keysIn(comp.render(comp.props.parse(build), ctx), new Set());
+  const drawn = new Set<string>();
+  for (const shown of [{}, ...(PLAN_SHOWS[plan] ?? [])]) {
+    keysIn(comp.render(comp.props.parse({ ...build, ...shown }), ctx), drawn);
+  }
   return (PLAN_PARTS[plan] ?? [])
     .filter(([key]) => drawn.has(key))
     .map(([key, name]) => ({ key, name }));

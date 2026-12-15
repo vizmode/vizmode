@@ -19,6 +19,7 @@ import type { Scene } from "../src/scene.ts";
 import type { SpeciesBody } from "../src/species.ts";
 import {
   PLAN_PARTS,
+  PLAN_SHOWS,
   SPECIES_FAMILY,
   SPECIES_KIND,
   overBuild,
@@ -149,9 +150,16 @@ void suite("species", () => {
     setAssetLoader(read);
     for (const name of NAMES) {
       const s = JSON.parse(text(name)) as Species;
-      const f = await drawn(s.body.plan, { asset: name });
-      assert.deepEqual(errors(f), [], name);
-      const drawnKeys = new Set(f.marks.flatMap((m) => m.key.split("/")));
+      // Drawn at rest, and in each pose that shows what rest hides, as
+      // an open mouth shows a snake's tongue.
+      const drawnKeys = new Set<string>();
+      for (const shown of [{}, ...(PLAN_SHOWS[s.body.plan] ?? [])]) {
+        const f = await drawn(s.body.plan, { asset: name, ...shown });
+        assert.deepEqual(errors(f), [], name);
+        for (const k of f.marks.flatMap((m) => m.key.split("/"))) {
+          drawnKeys.add(k);
+        }
+      }
       const named = new Map(PLAN_PARTS[s.body.plan]);
       assert.ok(s.parts.length >= 8, name);
       for (const p of s.parts) {

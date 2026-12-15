@@ -87,13 +87,25 @@ const PLAIN_CLASSES: ReadonlySet<string> = new Set([
  * and kites, the falcons, and the owls together, three orders that are
  * no one clade (Wikipedia, "Bird of prey"). Cyprinidae is the carp
  * family in English, and NCBI gives it no plain name, so a goldfish was
- * no answer to "carp family".
+ * no answer to "carp family". "Reptile" and "lizard" name no clade
+ * either: the reptiles are the squamates, the crocodilians and the
+ * turtles without the birds, and the lizards are the squamates without
+ * the snakes, so each is given to the groups it gathers (Wikipedia,
+ * "Reptile", "Lizard"). NCBI names Crocodylia only in Latin, and
+ * Viperidae only as a family.
  */
 const PLAIN: Readonly<Record<string, readonly string[]>> = {
   Accipitriformes: ["birds of prey", "raptors"],
   Falconiformes: ["birds of prey", "raptors"],
   Strigiformes: ["birds of prey", "raptors"],
   Cyprinidae: ["carp family", "carps"],
+  Squamata: ["reptiles"],
+  Crocodylia: ["reptiles", "crocodilians"],
+  Testudines: ["reptiles"],
+  Iguania: ["lizards"],
+  Gekkota: ["lizards"],
+  Anguimorpha: ["lizards"],
+  Viperidae: ["vipers"],
 };
 
 const PLAIN_WHY = "NCBI's plain name";

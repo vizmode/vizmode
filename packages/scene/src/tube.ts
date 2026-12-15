@@ -1,0 +1,877 @@
+/**
+ * Tube: a long body drawn as a tube along a spine in three dimensions,
+ * the shared drawing of the limbless and the sprawling body plans
+ * (serpent.ts, reptile.ts). A snake or a lizard lies on the ground and
+ * bends side to side, so a flat profile, as Fish draws, would hide the
+ * very motion it makes: its S, its coils, its sprawl. So the body is a
+ * spine of stations in space, each with a cross-section, an ellipse
+ * wider than tall, and the drawing projects it for one of two views:
+ *
+ * - "side": from the side and a little above (ELEVATION), so a body
+ *   lying in an S shows its bends and a coil shows its loops;
+ * - "above": straight down, as a field guide draws a snake's pattern or
+ *   a gecko on a wall.
+ *
+ * Markings live on the tube's surface, by the angle round it (0 the
+ * midline of the back, 180 the belly) and the station along it, so the
+ * same diamonds, bands or stripes show in either view, each foreshortened
+ * as it turns away.
+ *
+ * The body is drawn as a run of short segments, each keyed by its
+ * station, so a transition matches each piece of skin to itself. Where
+ * the body passes over itself, as a coil does, the segments are drawn far
+ * to near (`drawOrder`), the upper pass shading the lower where it lies
+ * on it. Each segment reaches a little into the one drawn before it, and
+ * each piece of a marking into the same piece there, so no seam shows
+ * where segments meet.
+ */
+
+import { INTERIOR, toned, tonesOf } from "./anatomy.ts";
+import type { Element } from "./draw.ts";
+import { group, mix, path, polygon } from "./draw.ts";
+import type { Vec } from "./geometry.ts";
+import { clamp, lerp } from "./kit.ts";
+import * as P from "./path.ts";
+
+export type V3 = readonly [number, number, number];
+
+export const VIEWS = ["side", "above"] as const;
+export type View = (typeof VIEWS)[number];
+
+/** Degrees above the ground each view looks from. */
+export const ELEVATION: Readonly<Record<View, number>> = {
+  side: 26,
+  above: 90,
+};
+
+// ----- Vectors ----------------------------------------------------------------
+
+export const add3 = (a: V3, b: V3): V3 => [
+  a[0] + b[0],
+  a[1] + b[1],
+  a[2] + b[2],
+];
+export const sub3 = (a: V3, b: V3): V3 => [
+  a[0] - b[0],
+  a[1] - b[1],
+  a[2] - b[2],
+];
+export const scale3 = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k];
+export const dot3 = (a: V3, b: V3): number =>
+  a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+export const cross3 = (a: V3, b: V3): V3 => [
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0],
+];
+export const len3 = (a: V3): number => Math.hypot(a[0], a[1], a[2]);
+export function norm3(a: V3, fallback: V3 = [1, 0, 0]): V3 {
+  const l = len3(a);
+  return l < 1e-12 ? fallback : scale3(a, 1 / l);
+}
+export const lerp3 = (a: V3, b: V3, t: number): V3 => [
+  lerp(a[0], b[0], t),
+  lerp(a[1], b[1], t),
+  lerp(a[2], b[2], t),
+];
+
+/** `v` turned `degrees` about the unit `axis` (right-handed). */
+export function rotate3(v: V3, axis: V3, degrees: number): V3 {
+  const a = (degrees * Math.PI) / 180;
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  const k = dot3(axis, v) * (1 - c);
+  const x = cross3(axis, v);
+  return [
+    v[0] * c + x[0] * s + axis[0] * k,
+    v[1] * c + x[1] * s + axis[1] * k,
+    v[2] * c + x[2] * s + axis[2] * k,
+  ];
+}
+
+/** A direction from a heading in the ground plane and a pitch above it, in degrees. */
+export function heading3(yaw: number, pitch: number): V3 {
+  const y = (yaw * Math.PI) / 180;
+  const p = (pitch * Math.PI) / 180;
+  return [Math.cos(p) * Math.cos(y), Math.cos(p) * Math.sin(y), Math.sin(p)];
+}
+
+// ----- The camera -------------------------------------------------------------
+
+/**
+ * How a view sees the world: x to the right, y away from the viewer
+ * along the ground, z up. The animal faces +x; facing left mirrors the
+ * whole drawing.
+ */
+export interface Camera {
+  readonly cos: number;
+  readonly sin: number;
+}
+
+export function cameraOf(view: View): Camera {
+  const e = (ELEVATION[view] * Math.PI) / 180;
+  return { cos: Math.cos(e), sin: Math.sin(e) };
+}
+
+export const project = (c: Camera, p: V3): Vec => [
+  p[0],
+  p[2] * c.cos + p[1] * c.sin,
+];
+
+/** How near a point is to the viewer: larger is nearer. */
+export const depthOf = (c: Camera, p: V3): number =>
+  -p[1] * c.cos + p[2] * c.sin;
+
+/** The direction toward the viewer. */
+export const toViewer = (c: Camera): V3 => [0, -c.cos, c.sin];
+
+// ----- The spine ----------------------------------------------------------------
+
+/** A station along the spine: where it is, its frame, its cross-section. */
+export interface Station {
+  readonly p: V3;
+  /** Toward the head. */
+  readonly t: V3;
+  /** The midline of the back. */
+  readonly u: V3;
+  /** The animal's left. */
+  readonly l: V3;
+  /** Half its width, side to side. */
+  readonly rx: number;
+  /** Half its depth, back to belly. */
+  readonly ry: number;
+}
+
+/**
+ * The stations along points listed head first, each framed: the back
+ * is up where the body lies at `rest`, and carried along the spine from
+ * there without twisting, so a neck reared upright has its back to the
+ * tail, as a snake's has.
+ */
+export function framed(
+  points: readonly V3[],
+  rx: readonly number[],
+  ry: readonly number[],
+  rest: number,
+): Station[] {
+  const n = points.length;
+  const t = points.map((_, i) =>
+    norm3(sub3(points[Math.max(0, i - 1)]!, points[Math.min(n - 1, i + 1)]!)),
+  );
+  const u: V3[] = new Array<V3>(n);
+  const from = clamp(Math.round(rest), 0, n - 1);
+  const up = (ti: V3, hint: V3): V3 =>
+    norm3(sub3(hint, scale3(ti, dot3(hint, ti))), norm3(cross3(ti, [0, 1, 0])));
+  u[from] = up(t[from]!, [0, 0, 1]);
+  for (let i = from - 1; i >= 0; i--) {
+    u[i] = up(t[i]!, u[i + 1]!);
+  }
+  for (let i = from + 1; i < n; i++) {
+    u[i] = up(t[i]!, u[i - 1]!);
+  }
+  return points.map((p, i) => ({
+    p,
+    t: t[i]!,
+    u: u[i]!,
+    l: cross3(u[i]!, t[i]!),
+    rx: rx[i]!,
+    ry: ry[i]!,
+  }));
+}
+
+/** A point on a station's surface, `theta` degrees round from the back toward the left. */
+export function surface(st: Station, theta: number, grow = 1): V3 {
+  const a = (theta * Math.PI) / 180;
+  return add3(
+    st.p,
+    add3(
+      scale3(st.l, st.rx * grow * Math.sin(a)),
+      scale3(st.u, st.ry * grow * Math.cos(a)),
+    ),
+  );
+}
+
+/** How squarely the surface at `theta` faces the viewer, -1 to 1. */
+export function facingAt(c: Camera, st: Station, theta: number): number {
+  const a = (theta * Math.PI) / 180;
+  const nrm = norm3(
+    add3(scale3(st.l, Math.sin(a) / st.rx), scale3(st.u, Math.cos(a) / st.ry)),
+  );
+  return dot3(nrm, toViewer(c));
+}
+
+/** The angle round a station that faces the viewer most squarely. */
+export function facingAngle(c: Camera, st: Station): number {
+  const v = toViewer(c);
+  return (
+    (Math.atan2(dot3(st.l, v) / st.rx, dot3(st.u, v) / st.ry) * 180) / Math.PI
+  );
+}
+
+// ----- Pieces of skin -----------------------------------------------------------
+
+/**
+ * A piece of the skin on one segment, in its color, under the key of the
+ * part it belongs to: a patch of the surface by its corners, each
+ * [along, round]. Along is 0 at the segment's head end and 1 at its tail
+ * end, and may run past either, where the segment drawn clips it; round
+ * is the angle round the body, 0 the midline of the back, 180 the belly,
+ * positive toward the left, and may run past 180. A strip, a piece that
+ * runs the segment's length (strip()), has four corners: near end low,
+ * near end high, far end high, far end low. Pieces with the same `id` on
+ * neighboring segments are one marking, and reach into each other so no
+ * seam shows.
+ */
+export interface Piece {
+  readonly part: string;
+  readonly id: string;
+  readonly color: string;
+  readonly at: readonly Corner[];
+}
+
+export type Corner = readonly [number, number];
+
+/** A piece running the segment's length, from angles a to b at its head end to a1 to b1 at its tail end. */
+export function strip(
+  part: string,
+  id: string,
+  color: string,
+  a: number,
+  b: number,
+  a1 = a,
+  b1 = b,
+): Piece {
+  return {
+    part,
+    id,
+    color,
+    at: [
+      [0, a],
+      [0, b],
+      [1, b1],
+      [1, a1],
+    ],
+  };
+}
+
+/**
+ * The strips of a segment from the strips at its two ends, by id, each
+ * closing to a point at an end it does not reach, as a diamond's tip
+ * does.
+ */
+export function piecesBetween(
+  at0: readonly Piece[],
+  at1: readonly Piece[],
+): Piece[] {
+  const far = new Map(at1.map((p) => [p.id, p]));
+  const out: Piece[] = [];
+  for (const p of at0) {
+    const q = far.get(p.id);
+    const [a, b] = [p.at[0]![1], p.at[1]![1]];
+    const m = (a + b) / 2;
+    out.push(
+      strip(
+        p.part,
+        p.id,
+        p.color,
+        a,
+        b,
+        q?.at[0]?.[1] ?? m,
+        q?.at[1]?.[1] ?? m,
+      ),
+    );
+  }
+  const near = new Set(at0.map((p) => p.id));
+  for (const q of at1) {
+    if (!near.has(q.id)) {
+      const [a, b] = [q.at[0]![1], q.at[1]![1]];
+      const m = (a + b) / 2;
+      out.push(strip(q.part, q.id, q.color, m, m, a, b));
+    }
+  }
+  return out;
+}
+
+/** The visible range of angles at a station: half the way round, centered on the viewer. */
+function visible(c: Camera, st: Station): [number, number] {
+  const v = facingAngle(c, st);
+  return [v - 90, v + 90];
+}
+
+/**
+ * How much of the range of angles from a to b shows at a station, or
+ * null when it lies round the back. A range of a whole turn or more is
+ * the visible side whole.
+ */
+export function shown(
+  c: Camera,
+  st: Station,
+  a: number,
+  b: number,
+): [number, number] | null {
+  const [lo, hi] = visible(c, st);
+  if (b - a >= 360) {
+    return [lo, hi];
+  }
+  const m = near((a + b) / 2, (lo + hi) / 2);
+  const x = Math.max(lo, m - (b - a) / 2);
+  const y = Math.min(hi, m + (b - a) / 2);
+  return y >= x ? [x, y] : null;
+}
+
+/** An angle moved by whole turns to lie nearest `to`. */
+function near(theta: number, to: number): number {
+  return theta + 360 * Math.round((to - theta) / 360);
+}
+
+/** Where a corner [along, round] lies, between stations a and b, and whether it shows there. */
+function cornerAt(
+  c: Camera,
+  sa: Station,
+  sb: Station,
+  f: number,
+  theta: number,
+  grow: number,
+): { readonly p: Vec; readonly side: number } {
+  const va = visible(c, sa);
+  const vb = visible(c, sb);
+  // The visible ranges at neighboring stations, unwrapped to agree.
+  const vb0 = near(vb[0], va[0]);
+  const lo = lerp(va[0], vb0, f);
+  const hi = lo + 180;
+  const side = theta < lo ? -1 : theta > hi ? 1 : 0;
+  const k = clamp(theta, lo, hi);
+  const pa = surface(sa, k, grow);
+  const pb = surface(sb, k, grow);
+  return {
+    p: project(c, [
+      lerp(pa[0], pb[0], f),
+      lerp(pa[1], pb[1], f),
+      lerp(pa[2], pb[2], f),
+    ]),
+    side,
+  };
+}
+
+/** A polygon in [along, round] kept to along from `lo` to `hi`. */
+function clipAlong(pts: readonly Corner[], lo: number, hi: number): Corner[] {
+  let out: Corner[] = pts.slice();
+  for (const [edge, keep] of [
+    [lo, (t: number) => t >= lo - 1e-9],
+    [hi, (t: number) => t <= hi + 1e-9],
+  ] as const) {
+    const was = out;
+    out = [];
+    for (let i = 0; i < was.length; i++) {
+      const a = was[i]!;
+      const b = was[(i + 1) % was.length]!;
+      const ina = keep(a[0]);
+      const inb = keep(b[0]);
+      if (ina) {
+        out.push(a);
+      }
+      if (ina !== inb) {
+        const f = (edge - a[0]) / (b[0] - a[0]);
+        out.push([edge, lerp(a[1], b[1], f)]);
+      }
+    }
+    if (out.length === 0) {
+      return out;
+    }
+  }
+  return out;
+}
+
+/** Edges running round the body split into short steps, so each follows the surface. */
+function aroundInSteps(pts: readonly Corner[]): Corner[] {
+  const out: Corner[] = [];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i]!;
+    const b = pts[(i + 1) % pts.length]!;
+    out.push(a);
+    const n = Math.floor(Math.abs(b[1] - a[1]) / 12);
+    for (let k = 1; k <= n; k++) {
+      const f = k / (n + 1);
+      out.push([lerp(a[0], b[0], f), lerp(a[1], b[1], f)]);
+    }
+  }
+  return out;
+}
+
+/**
+ * The outline of a piece of skin on the segment from station s0 to s1,
+ * kept to along 0 to `upTo`, as far as it shows; along past 1 lies on
+ * toward s2, the station behind. Null when none of it shows.
+ */
+export function pieceOutline(
+  c: Camera,
+  s0: Station,
+  s1: Station,
+  s2: Station | undefined,
+  at: readonly Corner[],
+  upTo = 1,
+  grow = 1,
+): Vec[] | null {
+  // The piece turned whole by whole turns to face the viewer's side, so
+  // a range across the belly stays one range.
+  const mid = at.reduce((sum, q) => sum + q[1], 0) / at.length;
+  const v = facingAngle(c, s0);
+  const turn = 360 * Math.round((v - mid) / 360);
+  const kept = clipAlong(
+    aroundInSteps(at.map(([t, theta]): Corner => [t, theta + turn])),
+    0,
+    s2 === undefined ? 1 : upTo,
+  );
+  if (kept.length < 3) {
+    return null;
+  }
+  const pts = kept.map(([t, theta]) =>
+    t > 1 && s2 !== undefined
+      ? cornerAt(c, s1, s2, t - 1, theta, grow)
+      : cornerAt(c, s0, s1, Math.min(t, 1), theta, grow),
+  );
+  // Every corner past the same edge of what shows: it is round the back.
+  if (pts.every((q) => q.side === 1) || pts.every((q) => q.side === -1)) {
+    return null;
+  }
+  return pts.map((q) => q.p);
+}
+
+/**
+ * The outline of the side of the segment from s0 to s1 that faces the
+ * viewer, reaching `back` toward s2: the band between the near halves
+ * of its two rings, each traced round, so that where the body runs
+ * toward the viewer the band is the crescent that shows, not the box
+ * of its silhouette, which would cover the segment beyond it.
+ */
+export function skinOutline(
+  c: Camera,
+  s0: Station,
+  s1: Station,
+  s2?: Station,
+  back = 0,
+  grow = 1,
+): Vec[] {
+  const v0 = facingAngle(c, s0);
+  const v1 = near(facingAngle(c, s1), v0);
+  const ring = (
+    sa: Station,
+    sb: Station,
+    f: number,
+    v: number,
+    dir: 1 | -1,
+  ): Vec[] =>
+    Array.from({ length: 13 }, (_, i) => {
+      const theta = v + dir * (-90 + 15 * i);
+      const pa = surface(sa, theta, grow);
+      const pb = surface(sb, theta, grow);
+      return project(c, lerp3(pa, pb, f));
+    });
+  const far =
+    back > 0 && s2 !== undefined
+      ? ring(s1, s2, back, lerp(v1, near(facingAngle(c, s2), v1), back), -1)
+      : ring(s0, s1, 1, v1, -1);
+  return [...ring(s0, s1, 0, v0, 1), ...far];
+}
+
+/** The silhouette of a station's cross-section where the body points at the viewer. */
+export function capOutline(c: Camera, st: Station, grow = 1): Vec[] {
+  return Array.from({ length: 16 }, (_, i) =>
+    project(c, surface(st, (360 * i) / 16, grow)),
+  );
+}
+
+// ----- Order ------------------------------------------------------------------
+
+/**
+ * Something drawn among the body's segments: a capsule on the screen
+ * from `a` to `b`, `r` wide either side, at depths `da` and `db` (larger
+ * is nearer), `at` along the body, so near neighbors are never ordered
+ * by depth, only by `index`.
+ */
+export interface Drawn {
+  readonly index: number;
+  readonly a: Vec;
+  readonly b: Vec;
+  readonly r: number;
+  readonly da: number;
+  readonly db: number;
+  readonly at: number;
+  /** How far along the body its neighbors reach. */
+  readonly reach: number;
+}
+
+/** The parameters of the closest points of two segments, and their distance. */
+function closest(
+  p: Vec,
+  q: Vec,
+  r: Vec,
+  s: Vec,
+): { readonly u: number; readonly v: number; readonly d: number } {
+  const d1: Vec = [q[0] - p[0], q[1] - p[1]];
+  const d2: Vec = [s[0] - r[0], s[1] - r[1]];
+  const w: Vec = [p[0] - r[0], p[1] - r[1]];
+  const a = d1[0] * d1[0] + d1[1] * d1[1];
+  const e = d2[0] * d2[0] + d2[1] * d2[1];
+  const f = d2[0] * w[0] + d2[1] * w[1];
+  let u = 0;
+  let v = 0;
+  if (a < 1e-12 && e < 1e-12) {
+    u = 0;
+    v = 0;
+  } else if (a < 1e-12) {
+    v = clamp(f / e);
+  } else {
+    const c = d1[0] * w[0] + d1[1] * w[1];
+    if (e < 1e-12) {
+      u = clamp(-c / a);
+    } else {
+      const b = d1[0] * d2[0] + d1[1] * d2[1];
+      const den = a * e - b * b;
+      u = den > 1e-12 ? clamp((b * f - c * e) / den) : 0;
+      v = (b * u + f) / e;
+      if (v < 0) {
+        v = 0;
+        u = clamp(-c / a);
+      } else if (v > 1) {
+        v = 1;
+        u = clamp((b - c) / a);
+      }
+    }
+  }
+  const x: Vec = [p[0] + d1[0] * u, p[1] + d1[1] * u];
+  const y: Vec = [r[0] + d2[0] * v, r[1] + d2[1] * v];
+  return { u, v, d: Math.hypot(x[0] - y[0], x[1] - y[1]) };
+}
+
+/**
+ * The order to draw things in, far to near where they overlap on the
+ * screen and are not neighbors along the body, else by index; and for
+ * each, the indices of what it lies over, so it can shade them.
+ */
+export function drawOrder(items: readonly Drawn[]): {
+  readonly order: number[];
+  readonly over: Map<number, number[]>;
+} {
+  const n = items.length;
+  const after: number[][] = items.map(() => []);
+  const count = new Array<number>(n).fill(0);
+  const over = new Map<number, number[]>();
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      const A = items[i]!;
+      const B = items[j]!;
+      if (Math.abs(A.at - B.at) < Math.max(A.reach, B.reach)) {
+        continue;
+      }
+      const k = closest(A.a, A.b, B.a, B.b);
+      if (k.d >= A.r + B.r) {
+        continue;
+      }
+      const dA = lerp(A.da, A.db, k.u);
+      const dB = lerp(B.da, B.db, k.v);
+      if (Math.abs(dA - dB) < 1e-9) {
+        continue;
+      }
+      const [far, near] = dA < dB ? [i, j] : [j, i];
+      after[far]!.push(near);
+      count[near]!++;
+      over.set(near, [...(over.get(near) ?? []), far]);
+    }
+  }
+  // Kahn's, lowest index first: with nothing overlapping, the given order.
+  const ready: number[] = [];
+  for (let i = 0; i < n; i++) {
+    if (count[i] === 0) {
+      ready.push(i);
+    }
+  }
+  const order: number[] = [];
+  const done = new Array<boolean>(n).fill(false);
+  while (order.length < n) {
+    let pick: number;
+    if (ready.length > 0) {
+      ready.sort((x, y) => items[x]!.index - items[y]!.index);
+      pick = ready.shift()!;
+    } else {
+      // A cycle, three passes each over the next: break it at the first.
+      pick = items
+        .map((_, i) => i)
+        .filter((i) => done[i] !== true)
+        .sort((x, y) => items[x]!.index - items[y]!.index)[0]!;
+    }
+    if (done[pick] === true) {
+      continue;
+    }
+    done[pick] = true;
+    order.push(pick);
+    for (const m of after[pick]!) {
+      if (--count[m]! === 0 && done[m] !== true) {
+        ready.push(m);
+      }
+    }
+  }
+  return { order, over };
+}
+
+// ----- Tones --------------------------------------------------------------------
+
+/**
+ * A color toned by how near it is: `k` from -1 (as far as a far limb,
+ * a step into shade) to 1 (a step into light), as flat illustration
+ * tells near from far. Kept per color, since every segment asks.
+ */
+export function tonerOf(): (color: string, k: number) => string {
+  const cache = new Map<string, ReturnType<typeof tonesOf>>();
+  return (color, k) => {
+    let t = cache.get(color);
+    if (t === undefined) {
+      t = tonesOf(color);
+      cache.set(color, t);
+    }
+    const q = Math.round(clamp(k, -1, 1) * 32) / 32;
+    return q >= 0 ? mix(t.base, t.lit, q) : mix(t.base, t.shade, -q);
+  };
+}
+
+// ----- Segments -----------------------------------------------------------------
+
+/** What draws one segment of the body. */
+export interface SegmentStyle {
+  /** The part the segment belongs to: body, tail, hood. */
+  readonly part: string;
+  readonly skin: string;
+  readonly pieces: readonly Piece[];
+  /** -1 far to 1 near: the step into shade or light. */
+  readonly tone: number;
+}
+
+/** Why counterclockwise matters: a clip of several outlines unions them. */
+function ccw(pts: Vec[]): Vec[] {
+  let area = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i]!;
+    const b = pts[(i + 1) % pts.length]!;
+    area += a[0] * b[1] - b[0] * a[1];
+  }
+  return area < 0 ? pts.slice().reverse() : pts;
+}
+
+/** How far each segment reaches into the one drawn before it, as a share of it. */
+const SEAM = 0.15;
+
+/**
+ * The marks of a body's segments, segment j between stations j and
+ * j + 1 (station 0 the head end), in the order given, each keyed
+ * `s<j>/<part>`. `under` lists, for a segment, the segments it lies
+ * over: it shades them along its edges, clipped to them, a shadow where
+ * one pass of the body rests on another.
+ */
+export function drawSegments(
+  c: Camera,
+  st: readonly Station[],
+  styles: readonly SegmentStyle[],
+  order: readonly number[],
+  under: ReadonlyMap<number, readonly number[]>,
+  tone: (color: string, k: number) => string,
+  outline?: string,
+): Map<number, Element> {
+  const out = new Map<number, Element>();
+  for (const j of order) {
+    const s = styles[j]!;
+    const s0 = st[j]!;
+    const s1 = st[j + 1]!;
+    const s2 = st[j + 2];
+    // The same marking on the segment behind, where it goes on.
+    const behind = new Map(
+      (styles[j + 1]?.pieces ?? []).map((p) => [p.id, p] as const),
+    );
+    const els: Element[] = [];
+    const lies = under.get(j) ?? [];
+    if (lies.length > 0) {
+      const clip: P.Path = lies.flatMap((k) =>
+        P.polyline(ccw(skinOutline(c, st[k]!, st[k + 1]!)), true),
+      );
+      els.push(
+        group({ key: "shadow", clip }, [
+          polygon(skinOutline(c, s0, s1, undefined, 0, 1.32), {
+            key: "fill",
+            fill: "#0d0a08",
+            stroke: null,
+            opacity: 0.3,
+          }),
+        ]),
+      );
+    }
+    els.push(
+      polygon(skinOutline(c, s0, s1, s2, s2 === undefined ? 0 : SEAM), {
+        key: "skin",
+        fill: tone(s.skin, s.tone),
+        stroke: null,
+      }),
+    );
+    // A segment seen end on, a neck reared toward the viewer, shows its
+    // cross-section.
+    const a = project(c, s0.p);
+    const b = project(c, s1.p);
+    if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.35 * len3(sub3(s1.p, s0.p))) {
+      els.push(
+        polygon(capOutline(c, depthOf(c, s0.p) >= depthOf(c, s1.p) ? s0 : s1), {
+          key: "cap",
+          fill: tone(s.skin, s.tone),
+          stroke: null,
+        }),
+      );
+    }
+    const byPart = new Map<string, Element[]>();
+    for (const [layer, p] of s.pieces.entries()) {
+      const on = behind.get(p.id);
+      let at = p.at;
+      // Reaching into the same marking behind, each layer further than
+      // the one under it, so its edge lies inside that one's, never on it.
+      const r = SEAM * (1.6 + 0.3 * layer);
+      const isStrip = (q: Piece): boolean =>
+        q.at.length === 4 &&
+        q.at[0]![0] === 0 &&
+        q.at[1]![0] === 0 &&
+        q.at[2]![0] === 1 &&
+        q.at[3]![0] === 1;
+      if (on !== undefined && s2 !== undefined && isStrip(p) && isStrip(on)) {
+        const ext = (mine: Corner, to: Corner): Corner => [
+          1 + r,
+          lerp(mine[1], to[1], r),
+        ];
+        at = [
+          p.at[0]!,
+          p.at[1]!,
+          ext(p.at[2]!, on.at[2]!),
+          ext(p.at[3]!, on.at[3]!),
+        ];
+      }
+      const o = pieceOutline(c, s0, s1, s2, at, on === undefined ? 1 : 1 + r);
+      if (o === null) {
+        continue;
+      }
+      const list = byPart.get(p.part) ?? [];
+      list.push(
+        polygon(o, { key: p.id, fill: tone(p.color, s.tone), stroke: null }),
+      );
+      byPart.set(p.part, list);
+    }
+    for (const [part, list] of byPart) {
+      els.push(group({ key: part }, list));
+    }
+    if (outline !== undefined) {
+      // A cartoon's line along the tube's two sides, never across it, so
+      // the body reads as one where it runs on and apart where it
+      // crosses itself.
+      const v0 = facingAngle(c, s0);
+      const v1 = near(facingAngle(c, s1), v0);
+      for (const sd of [-1, 1] as const) {
+        els.push(
+          path(
+            P.polyline([
+              project(c, surface(s0, v0 + sd * 90)),
+              project(c, surface(s1, v1 + sd * 90)),
+            ]),
+            {
+              key: sd > 0 ? "contourL" : "contourR",
+              color: outline,
+              width: 0,
+              pen: INTERIOR,
+              cap: "round",
+            },
+          ),
+        );
+      }
+    }
+    // A segment's skin and markings hold no text: they are pieces of one
+    // body, overlapping on purpose so no seam shows.
+    out.set(
+      j,
+      group({ key: `s${j}`, container: false }, [group({ key: s.part }, els)]),
+    );
+  }
+  return out;
+}
+
+/** The outline of a run of stations between two angles, as far as each shows. */
+export function runOutline(
+  c: Camera,
+  st: readonly Station[],
+  a: number,
+  b: number,
+): Vec[] {
+  const left: Vec[] = [];
+  const right: Vec[] = [];
+  for (const x of st) {
+    const r = shown(c, x, a, b);
+    if (r !== null) {
+      left.push(project(c, surface(x, r[0])));
+      right.push(project(c, surface(x, r[1])));
+    }
+  }
+  return [...left, ...right.reverse()];
+}
+
+/** A point on a run of stations: `u` from its first (0) to its last (1), `theta` round it. */
+export function onRun(
+  st: readonly Station[],
+  u: number,
+  theta: number,
+  grow = 1,
+): V3 {
+  const n = st.length - 1;
+  const k = clamp(u, 0, 1) * n;
+  const i = Math.min(n - 1, Math.floor(k));
+  return lerp3(
+    surface(st[i]!, theta, grow),
+    surface(st[i + 1]!, theta, grow),
+    k - i,
+  );
+}
+
+/** A profile through points [u, v], eased between them, flat past its ends. */
+export function profile(pts: readonly (readonly [number, number])[]) {
+  return (u: number): number => {
+    if (u <= pts[0]![0]) {
+      return pts[0]![1];
+    }
+    for (let i = 1; i < pts.length; i++) {
+      const [u0, v0] = pts[i - 1]!;
+      const [u1, v1] = pts[i]!;
+      if (u <= u1) {
+        const k = (u - u0) / (u1 - u0);
+        return v0 + (v1 - v0) * ((1 - Math.cos(Math.PI * k)) / 2);
+      }
+    }
+    return pts[pts.length - 1]![1];
+  };
+}
+
+/**
+ * Two bones from `root` reaching `to`, `a` and `b` long, the joint
+ * between them bent toward `pole`: a sprawling leg's elbow or knee,
+ * out and up. Returns the joint and where the end comes to.
+ */
+export function twoBone3(
+  root: V3,
+  to: V3,
+  a: number,
+  b: number,
+  pole: V3,
+): { readonly joint: V3; readonly end: V3 } {
+  const d = sub3(to, root);
+  const reach = Math.min(len3(d), (a + b) * 0.999);
+  const dir = norm3(d);
+  const end = add3(root, scale3(dir, reach));
+  const x = (a * a - b * b + reach * reach) / (2 * reach);
+  const h = Math.sqrt(Math.max(0, a * a - x * x));
+  const side = norm3(sub3(pole, scale3(dir, dot3(pole, dir))), [0, 0, 1]);
+  return { joint: add3(root, add3(scale3(dir, x), scale3(side, h))), end };
+}
+
+/** A darker line color on a skin, or a lighter one on a dark skin. */
+export function edgeOf(color: string, dark: boolean): string {
+  return toned(color, dark ? 0.12 : -0.18, 0.01);
+}
