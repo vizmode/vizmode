@@ -14,6 +14,7 @@ import {
 } from "../src/catalog.ts";
 
 const FIGURES = new URL("../../scene/anatomy/figures/", import.meta.url);
+const SPECIES = new URL("../../scene/rigs/species/", import.meta.url);
 
 /** The catalog's index in memory, as a computer keeps it. */
 function index(entries: readonly CatalogEntry[]): CatalogDb {
@@ -34,13 +35,13 @@ function index(entries: readonly CatalogEntry[]): CatalogDb {
   };
 }
 
-/** Today's figures, as the index holds them. */
-function figures(): CatalogEntry[] {
+/** Today's figures, or another folder's assets, as the index holds them. */
+function figures(dir: URL = FIGURES): CatalogEntry[] {
   return fs
-    .readdirSync(FIGURES)
+    .readdirSync(dir)
     .filter((f) => f.endsWith(".json"))
     .map((f) => {
-      const text = fs.readFileSync(new URL(f, FIGURES), "utf8");
+      const text = fs.readFileSync(new URL(f, dir), "utf8");
       return entryOf(
         JSON.parse(text) as Asset,
         "0123456789abcdef",
@@ -376,6 +377,52 @@ void suite("the catalog", () => {
     );
     assert.match(answer, /femur \(Thigh bone \(femur\)\)/);
     assert.match(searchAnswer("spaceship", []), /No asset answers "spaceship"/);
+  });
+
+  void test("finds a species by its names and by what it is a kind of, and says what draws it", async () => {
+    const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
+    const found = async (query: string) =>
+      (await both.search(query, { limit: 5 })).map((c) => c.name).sort();
+    // The kinds come from its NCBI taxon's lineage (taxa.ts).
+    assert.deepEqual(await found("canid"), ["dog", "red_fox"]);
+    assert.deepEqual(await found("rodents"), ["brown_rat", "house_mouse"]);
+    assert.deepEqual(await found("raptor"), ["bald_eagle", "barn_owl"]);
+    assert.deepEqual(await found("carnivores"), ["cat", "dog", "red_fox"]);
+    const prey = await both.search("bird of prey", { limit: 5 });
+    assert.deepEqual(
+      prey
+        .slice(0, 2)
+        .map((c) => c.name)
+        .sort(),
+      ["bald_eagle", "barn_owl"],
+    );
+    // By its plain and scientific names.
+    for (const [query, name] of [
+      ["fox", "red_fox"],
+      ["Vulpes vulpes", "red_fox"],
+      // A word met whole over one it only begins: "hen", not "Henle".
+      ["hen", "chicken"],
+      ["Henle", "nephron"],
+      ["owl", "barn_owl"],
+    ]) {
+      assert.equal((await both.search(query!, { limit: 1 }))[0]?.name, name);
+    }
+    // A figure's search is the figure's: no species is a kind of bone.
+    assert.ok(
+      !(await found("bones")).some((n) => !figures().some((e) => e.name === n)),
+    );
+    const answer = searchAnswer("fox", await both.search("fox"));
+    assert.match(
+      answer,
+      /Draw one by its name, \{"use": "Quadruped", "props": \{"asset": "red_fox"\}\}/,
+    );
+    assert.match(answer, /"red_fox": Red fox · drawn by Quadruped/);
+    assert.match(answer, /legFront \(foreleg\)/);
+    // Species of two plans: each line names its own component.
+    assert.match(
+      searchAnswer("bird", await both.search("animal")),
+      /each with the component its line names/,
+    );
   });
 
   void test("publishes a new version over the old, which stays kept", async () => {

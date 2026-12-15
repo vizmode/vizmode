@@ -2,7 +2,7 @@
  * The catalog on this computer (figures.ts says where its objects
  * lie): the index searched, and the versions fetched from the site.
  *
- * The index is the seed's figures, with the site's index
+ * The index is the seed's assets, with the site's index
  * (`<site>/catalog/index.json`, kept for a day) over them where there
  * is a site, in SQLite, ranked by core's catalog.ts as the hosted
  * service's D1 is. It is kept on disk, `index-<key>.sqlite`, named by
@@ -40,12 +40,8 @@ import {
   assetFile,
   assetProblems,
 } from "@vizmode/scene/catalog";
-import {
-  FIGURE_DIR,
-  assetVersion,
-  catalogDir,
-  localObject,
-} from "./figures.ts";
+import { TAXA, TAXON_NAMES } from "@vizmode/scene/taxa";
+import { assetVersion, catalogDir, localObject, seedFiles } from "./figures.ts";
 import { siteOrigin } from "./fork.ts";
 
 /**
@@ -82,24 +78,22 @@ const SITE_LIMIT = 10_000;
  * rows publishStatements writes for an entry change, so that every
  * index kept is built again. 3: each part's classes (scene's
  * fma-classes.ts), whose table is in the key too, so a table made
- * again builds the index again.
+ * again builds the index again. 4: species, each with the words of its
+ * taxa (scene's taxa.ts, in the key as well) and the component that
+ * draws it.
  */
-const INDEX_FORMAT = 3;
+const INDEX_FORMAT = 4;
 
-/** The seed's current figures, as the index holds them. */
+/** The seed's current assets, as the index holds them. */
 export function seedEntries(): CatalogEntry[] {
-  return fs
-    .readdirSync(FIGURE_DIR)
-    .filter((f) => f.endsWith(".json"))
-    .sort()
-    .map((f) => {
-      const text = fs.readFileSync(path.join(FIGURE_DIR, f), "utf8");
-      return entryOf(
-        JSON.parse(text) as Asset,
-        assetVersion(text),
-        Buffer.byteLength(text),
-      );
-    });
+  return seedFiles().map(({ file }) => {
+    const text = fs.readFileSync(file, "utf8");
+    return entryOf(
+      JSON.parse(text) as Asset,
+      assetVersion(text),
+      Buffer.byteLength(text),
+    );
+  });
 }
 
 /**
@@ -110,13 +104,10 @@ export function seedEntries(): CatalogEntry[] {
  * again only when one of those changed.
  */
 function seedDigest(indexDir: string): string {
-  const names = fs
-    .readdirSync(FIGURE_DIR)
-    .filter((f) => f.endsWith(".json"))
-    .sort();
+  const files = seedFiles();
   const listed = createHash("sha256");
-  for (const name of names) {
-    const st = fs.statSync(path.join(FIGURE_DIR, name));
+  for (const { name, file } of files) {
+    const st = fs.statSync(file);
     listed.update(`${name}\0${st.size}\0${st.mtimeMs}\0`);
   }
   const stats = listed.digest("hex");
@@ -133,8 +124,8 @@ function seedDigest(indexDir: string): string {
     // None kept yet, or unreadable: taken again.
   }
   const h = createHash("sha256");
-  for (const name of names) {
-    const bytes = fs.readFileSync(path.join(FIGURE_DIR, name));
+  for (const { name, file } of files) {
+    const bytes = fs.readFileSync(file);
     h.update(`${name}\0${bytes.length}\0`);
     h.update(bytes);
   }
@@ -157,6 +148,7 @@ function indexKey(seed: string, site: string | undefined): string {
   const h = createHash("sha256");
   h.update(`format ${INDEX_FORMAT}\0${schemaStatements().join("\0")}\0`);
   h.update(`${JSON.stringify([FMA_CLASS_NAMES, FMA_CLASSES])}\0`);
+  h.update(`${JSON.stringify([TAXON_NAMES, TAXA])}\0`);
   h.update(`seed\0${seed}\0site\0${site ?? ""}`);
   return h.digest("hex").slice(0, 16);
 }

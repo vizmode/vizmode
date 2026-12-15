@@ -543,8 +543,11 @@ void suite("Avian", () => {
  * Heap as the code before #106 drew them, Dog, Bird and Rodent as they
  * have drawn since figures went flat (2026-12-07), which changed their
  * paint on purpose and none of their geometry, and since whiskers and
- * wing bars took a pen's weight. The aliases must keep drawing every
- * one exactly so. Hashed through drawingDigest since #168: the same
+ * wing bars took a pen's weight. The hooked birds, the owl and the
+ * hawk, changed on purpose once more (2026-12-14, notebooks/assets.md):
+ * a hook drawn deep, curved and hooked past the lower mandible, a
+ * front-facing hook drawn from the front, and a brow that shades the
+ * eye. The aliases must keep drawing every one exactly so. Hashed through drawingDigest since #168: the same
  * drawings, with the same digest on arm64 and x86-64.
  */
 const GOLDEN: [string, Record<string, unknown>, string][] = [
@@ -582,12 +585,12 @@ const GOLDEN: [string, Record<string, unknown>, string][] = [
   [
     "Bird",
     { kind: "owl", perch: true, beak: 0.4, neck: 0.3, eyes: 0.5 },
-    "8299a48441231802",
+    "095a9782820281b3",
   ],
   [
     "Bird",
     { kind: "hawk", pose: "fly", flap: 0.3, facing: "left" },
-    "e102860004e05523",
+    "94b29e41f078a8ec",
   ],
   [
     "Bird",
@@ -597,7 +600,7 @@ const GOLDEN: [string, Record<string, unknown>, string][] = [
   [
     "Bird",
     { kind: "owl", color: "barn", pose: "fly", flap: 1.6 },
-    "13797127878899e0",
+    "8181429f9e5b8ffa",
   ],
   ["Rodent", {}, "e874c6914306815e"],
   ["Rodent", { kind: "rat", pose: "sit", eyes: 0.3 }, "d9bb1aa6874cfef5"],

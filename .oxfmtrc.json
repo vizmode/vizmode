@@ -9,6 +9,8 @@
   "ignorePatterns": [
     "**/dist/",
     "packages/scene/anatomy/figures/",
-    "packages/scene/anatomy/kept/"
+    "packages/scene/anatomy/kept/",
+    "packages/scene/rigs/species/",
+    "packages/scene/rigs/kept/"
   ]
 }

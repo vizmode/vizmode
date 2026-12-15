@@ -1,0 +1,360 @@
+/**
+ * Species: assets of the rig family (catalog.ts) that a body plan's
+ * component draws by name, as Anatomy draws a figure: `{"use":
+ * "Quadruped", "props": {"asset": "red_fox"}}` (PLAN.md, "The
+ * encyclopedia of visuals", step 5; notebooks/assets.md).
+ *
+ * A species is data, never code: the plan that draws it and its build,
+ * the props that component takes, which make that animal. The node's
+ * own props go over the build's, objects merged key by key, so a node
+ * can sit a fox, darken its coat or lengthen its tail and stay a fox.
+ * Only what the animal is belongs in a build (BUILD_PROPS): its parts,
+ * proportions, colors and carriage, never what it is doing.
+ *
+ * A node pins the species' version as it pins a figure (ctx.asset): it
+ * draws the version its story took, loaded only when drawn, and the
+ * picture waits (PendingError) while it comes. The evaluator applies
+ * the build before it reads the node's props (`withSpecies`), so the
+ * layout box, anchors, blends and checks all see the animal drawn.
+ */
+
+import type { Asset, AssetTable } from "./catalog.ts";
+import { pinOf } from "./catalog.ts";
+import { assetOf } from "./catalog-load.ts";
+import type { ComponentSpec } from "./component.ts";
+import { describeIssues } from "./component.ts";
+import { RenderError } from "./flatten.ts";
+import { suggest } from "./suggest.ts";
+
+/** The family and kind every species is filed under. */
+export const SPECIES_FAMILY = "rig";
+export const SPECIES_KIND = "species";
+
+/** The prop a body plan's node names a species by. */
+export const SPECIES_PROP = "asset";
+
+/**
+ * A reference a species' proportions or colors were taken from: one of
+ * its asset's sources, the page, and what was read there.
+ */
+export interface SpeciesCite {
+  /** The source's id, one of the asset's `sources`. */
+  readonly source: string;
+  readonly url: string;
+  /** What was taken from it, in a few words with the numbers. */
+  readonly facts: string;
+}
+
+/** A species' body: the plan that draws it, and its build. */
+export interface SpeciesBody {
+  /** The component that draws it: "Quadruped" or "Avian". */
+  readonly plan: string;
+  /** That component's props that make the animal. */
+  readonly build: Readonly<Record<string, unknown>>;
+  /** Where each of its numbers and colors came from. */
+  readonly cites?: readonly SpeciesCite[];
+}
+
+export type Species = Asset<SpeciesBody>;
+
+/**
+ * The props a build may hold, by plan: what the animal is, and how it
+ * carries itself at rest, never what it does (pose, mood, a wag), where
+ * it is or which way it faces, which the node says.
+ */
+export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
+  Quadruped: [
+    "legs",
+    "head",
+    "ears",
+    "tail",
+    "feet",
+    "whiskers",
+    "mane",
+    "horns",
+    "markings",
+    "udder",
+    "proportions",
+    "color",
+    "belly",
+    "accent",
+    "skin",
+    "muzzleColor",
+    "socks",
+    "tailTip",
+    // How it carries its ears, tail and head at rest: a fox's tail low.
+    "joints",
+  ],
+  Avian: [
+    "face",
+    "beak",
+    "tail",
+    "tufts",
+    "iris",
+    "brow",
+    "talons",
+    "markings",
+    "posture",
+    "proportions",
+    "color",
+    "plumage",
+    "comb",
+    "tailUp",
+  ],
+};
+
+/**
+ * How a species is drawn: the component its plan names and the prop
+ * that names it there; undefined for an asset that is no species.
+ */
+export function formOf(
+  asset: Asset,
+): { readonly use: string; readonly prop: string } | undefined {
+  const plan = (asset.body as Partial<SpeciesBody> | undefined)?.plan;
+  return asset.family === SPECIES_FAMILY &&
+    asset.kind === SPECIES_KIND &&
+    typeof plan === "string"
+    ? { use: plan, prop: SPECIES_PROP }
+    : undefined;
+}
+
+/** Whether a value is a plain object, whose keys a merge goes into. */
+function isObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+/**
+ * The node's props over a build's: each key the node gives wins, and
+ * where both give an object the two are merged the same way, so
+ * `"proportions": {"tail": 1.4}` lengthens the tail and keeps the rest
+ * of the build's proportions. A null the node gives wins too, taking
+ * the build's value away.
+ */
+export function overBuild(
+  build: Readonly<Record<string, unknown>>,
+  given: Readonly<Record<string, unknown>>,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...build };
+  for (const [k, v] of Object.entries(given)) {
+    const under = out[k];
+    out[k] = isObject(under) && isObject(v) ? overBuild(under, v) : v;
+  }
+  return out;
+}
+
+/** A species' name as a search would take it: "red fox". */
+function spoken(name: string): string {
+  return name.replace(/_/g, " ");
+}
+
+/**
+ * The species a node names, in the version its story draws; throws
+ * PendingError while it comes, and a RenderError naming the prop for a
+ * name the story has none by, an asset that is no species, or one
+ * another component draws.
+ */
+export function speciesOf(
+  name: string,
+  use: string,
+  assets: AssetTable | undefined,
+  known: readonly string[],
+): Species {
+  const pin = pinOf(assets, name);
+  if (pin === undefined) {
+    throw new RenderError(
+      `${use} has no species "${name}"${suggest(name, known)}; scene_library {"assets": "${spoken(name)}"} finds species by name or by what they are a kind of, and says which component draws each`,
+      SPECIES_PROP,
+    );
+  }
+  const asset = assetOf(
+    name,
+    pin.version,
+    `the species "${name}"`,
+    SPECIES_PROP,
+  ) as Species;
+  if (asset.family !== SPECIES_FAMILY || asset.kind !== SPECIES_KIND) {
+    throw new RenderError(
+      `"${name}" is ${asset.family === "anatomy" ? 'an anatomy figure, which Anatomy draws by its "figure"' : `a ${asset.family} ${asset.kind}, not a species`}; "${SPECIES_PROP}" names a species`,
+      SPECIES_PROP,
+    );
+  }
+  if (asset.body.plan !== use) {
+    throw new RenderError(
+      `"${name}" is drawn by ${asset.body.plan}, not ${use}: {"use": "${asset.body.plan}", "props": {"${SPECIES_PROP}": "${name}"}}`,
+      SPECIES_PROP,
+    );
+  }
+  return asset;
+}
+
+/**
+ * A node's props as its component reads them: for a component that
+ * takes a species (`presets`), the species' build under the props the
+ * node gives; any other node's props as they are.
+ */
+export function withSpecies(
+  comp: Pick<ComponentSpec<unknown>, "presets" | "props">,
+  use: string,
+  props: unknown,
+  assets: AssetTable | undefined,
+): unknown {
+  if (comp.presets === undefined || !isObject(props)) {
+    return props;
+  }
+  const name = props[comp.presets];
+  if (name === undefined) {
+    return props;
+  }
+  if (typeof name !== "string") {
+    throw new RenderError(
+      `"${comp.presets}" names a species, as a string`,
+      comp.presets,
+    );
+  }
+  const species = speciesOf(name, use, assets, Object.keys(assets ?? {}));
+  const build = species.body.build;
+  // A build a newer schema no longer takes says so, naming the
+  // species and the prop, never failing deep in the drawing.
+  const parsed = comp.props.safeParse(build);
+  if (!parsed.success) {
+    throw new RenderError(
+      `the species "${name}" has a build ${use} refuses: ${describeIssues(parsed.error).join("; ")}`,
+      comp.presets,
+    );
+  }
+  return overBuild(build, props);
+}
+
+/**
+ * Why a species breaks its family's rules, in words, or [] when it
+ * keeps them: its plan is a component that takes species, its build
+ * holds only what the animal is, and that component's own schema takes
+ * it. What the species' writer and tests check, beside the contract
+ * (catalog.ts's assetProblems).
+ */
+export function speciesProblems(
+  asset: Asset,
+  library: ReadonlyMap<
+    string,
+    Pick<ComponentSpec<unknown>, "presets" | "props">
+  >,
+): string[] {
+  if (asset.family !== SPECIES_FAMILY || asset.kind !== SPECIES_KIND) {
+    return [`a species is family "${SPECIES_FAMILY}", kind "${SPECIES_KIND}"`];
+  }
+  const body = asset.body as Partial<SpeciesBody> | undefined;
+  if (!isObject(body) || typeof body.plan !== "string") {
+    return [`a species' body names its "plan", the component that draws it`];
+  }
+  const comp = library.get(body.plan);
+  const allowed = BUILD_PROPS[body.plan];
+  if (comp?.presets === undefined || allowed === undefined) {
+    return [
+      `"plan" is one of ${Object.keys(BUILD_PROPS).join(", ")}; "${body.plan}" draws no species`,
+    ];
+  }
+  if (!isObject(body.build)) {
+    return [`a species' body has a "build", the props of ${body.plan}`];
+  }
+  const out: string[] = [];
+  for (const k of Object.keys(body.build)) {
+    if (!allowed.includes(k)) {
+      out.push(
+        `a build holds what the animal is, and "${k}" is not one of ${body.plan}'s: ${allowed.join(", ")}`,
+      );
+    }
+  }
+  const parsed = comp.props.safeParse(body.build);
+  if (!parsed.success) {
+    out.push(...describeIssues(parsed.error).map((l) => `build: ${l}`));
+  }
+  const sources = new Set(asset.sources.map((s) => s.id));
+  for (const c of body.cites ?? []) {
+    if (!sources.has(c.source)) {
+      out.push(`a cite names "${c.source}", which is not among its sources`);
+    }
+  }
+  return out;
+}
+
+/**
+ * The parts a plan keys that a species lists, with their plain names,
+ * in the order an answer lists them: the parts a lesson points at, never
+ * the fills and highlights inside them.
+ */
+export const PLAN_PARTS: Readonly<
+  Record<string, readonly (readonly [string, string])[]>
+> = {
+  Quadruped: [
+    ["head", "head"],
+    ["ear", "ear"],
+    ["eye", "eye"],
+    ["nose", "nose"],
+    ["mouth", "mouth"],
+    ["snout", "muzzle"],
+    ["whiskers", "whiskers"],
+    ["horns", "horns"],
+    ["mane", "mane"],
+    ["neck", "neck"],
+    ["body", "body"],
+    ["underside", "belly"],
+    ["haunch", "haunch"],
+    ["udder", "udder"],
+    ["tail", "tail"],
+    ["legFront", "foreleg"],
+    ["legBack", "hind leg"],
+    ["legFrontFar", "far foreleg"],
+    ["legBackFar", "far hind leg"],
+    ["legsFar", "far legs"],
+  ],
+  Avian: [
+    ["head", "head"],
+    ["comb", "comb"],
+    ["wattles", "wattles"],
+    ["eye", "eye"],
+    ["disc", "facial disc"],
+    ["beak", "beak"],
+    ["body", "body"],
+    ["breast", "breast"],
+    ["wing", "wing"],
+    ["wingFar", "far wing"],
+    ["tail", "tail"],
+    ["leg", "leg"],
+    ["legFar", "far leg"],
+  ],
+};
+
+/** Every key an element tree holds, at any depth. */
+function keysIn(tree: unknown, out: Set<string>): Set<string> {
+  for (const e of Array.isArray(tree) ? tree : [tree]) {
+    if (e === null || typeof e !== "object") {
+      continue;
+    }
+    const { key, children } = e as { key?: unknown; children?: unknown };
+    if (typeof key === "string") {
+      out.add(key);
+    }
+    if (children !== undefined) {
+      keysIn(children, out);
+    }
+  }
+  return out;
+}
+
+/**
+ * The parts a build's drawing keys, as its asset lists them: the plan's
+ * parts (PLAN_PARTS) its component draws for it, standing, at rest.
+ * `ctx` is what the component's render reads of a context; a body plan
+ * reads nothing of it at rest.
+ */
+export function speciesParts(
+  plan: string,
+  comp: Pick<ComponentSpec<unknown>, "props" | "render">,
+  build: Readonly<Record<string, unknown>>,
+  ctx: Parameters<ComponentSpec<unknown>["render"]>[1],
+): { readonly key: string; readonly name: string }[] {
+  const drawn = keysIn(comp.render(comp.props.parse(build), ctx), new Set());
+  return (PLAN_PARTS[plan] ?? [])
+    .filter(([key]) => drawn.has(key))
+    .map(([key, name]) => ({ key, name }));
+}

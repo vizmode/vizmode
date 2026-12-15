@@ -1,0 +1,61 @@
+{
+  "name": "horse",
+  "title": "Horse",
+  "plan": "Quadruped",
+  "build": {
+    "legs": "long",
+    "head": "round",
+    "ears": "pointy",
+    "tail": "hair",
+    "feet": "hooves",
+    "mane": "crest",
+    "proportions": {
+      "height": 1.5,
+      "length": 1.2,
+      "neck": 1.6,
+      "neckWidth": 1.9,
+      "snout": 1.8,
+      "jaw": 1.9,
+      "muzzle": 1.0,
+      "limbs": 0.75,
+      "ears": 0.8,
+      "hock": 0.8
+    },
+    "color": "#8a4a24",
+    "accent": "#33251d",
+    "socks": "#33251d",
+    "joints": {
+      "head": 12
+    }
+  },
+  "terms": {
+    "common": ["horse", "domestic horse"],
+    "scientific": ["Equus caballus"],
+    "ncbitaxon": ["NCBITaxon:9796"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Equus_caballus/",
+      "facts": "0.9 to 1.7 m tall, 220 to 280 cm long; 227 to 900 kg; coats white to black through reds, browns and yellows; a mane of coarse hair along the top of the neck, long in domestic horses, and a long tail"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Bay_(horse)",
+      "facts": "bay, among the commonest coats: a reddish-brown body with black points, the mane, tail and lower legs black"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Horse",
+      "facts": "a long head carried on a long, heavy neck; single-toed hooves; the hock of the hind leg"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "drawn by Quadruped with every listed part labeled, standing, sitting, alert in stride and lying, calm, happy and afraid, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}
