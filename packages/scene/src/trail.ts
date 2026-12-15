@@ -144,7 +144,7 @@ function pointOf(v: Value): Vec | undefined {
 
 export const Trail: Component = component({
   describe:
-    'Where a moving point was over the recent past, as a line fading out behind it: a comet\'s tail, a thrown ball\'s arc, the streak behind a sword tip. "point" is the formula that moves the thing, the same one its own position uses, such as "[2 * cos(2 * t), 2 * sin(2 * t)]"; "over" names the param it moves with (default "t"), and "span" how far back in that param the trail reaches. The formula may read any params, but not other nodes\' points, which are known only for now. It draws where the point is: give it no place.',
+    'Where a moving point was lately, as a line fading behind it: a comet\'s tail, a thrown ball\'s arc, the streak behind a sword tip. "point" is the formula that moves the thing, the same one its own position uses, such as "[2 * cos(2 * t), 2 * sin(2 * t)]"; "over" names the param it moves with (default "t"), and "span" how far back in that param the trail reaches. The formula may read any params, but not other nodes\' points, which are known only for now. It draws where the point is: give it no place.',
   props: z.object({
     point: z.string(),
     over: z.string().default("t"),

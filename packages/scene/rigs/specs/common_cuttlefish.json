@@ -1,0 +1,49 @@
+{
+  "name": "common_cuttlefish",
+  "title": "Common cuttlefish",
+  "plan": "Cephalopod",
+  "build": {
+    "form": "cuttlefish",
+    "markings": "mottled",
+    "marks": 40,
+    "rows": 4,
+    "proportions": {
+      "arms": 0.26,
+      "tentacles": 0.69,
+      "fin": 0.95,
+      "finWidth": 0.06,
+      "eye": 0.09
+    },
+    "color": "#8a6a52",
+    "belly": "#e4d6c6",
+    "dark": "#3e2c22",
+    "accent": "#e8dccb",
+    "camo": "#9a8a6a",
+    "iris": "#c8b878"
+  },
+  "terms": {
+    "common": ["common cuttlefish", "cuttlefish"],
+    "scientific": ["Sepia officinalis"],
+    "ncbitaxon": ["NCBITaxon:6610"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Sepia_officinalis/",
+      "facts": "up to 45 cm in mantle length; a broad, flattened mantle with a pair of flat fins running its length; eight arms and two longer tentacles with clubs; mottled black or brown, changes colour and texture within seconds; inks; shoots out its tentacles to seize prey"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Cuttlefish",
+      "facts": "a W-shaped pupil; the passing cloud, dark mottled waves moving down the body, seen in hunting; a deimatic display of eyespots on the mantle, a pale skin and a dark line on the fins"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Cephalopod with every listed part labeled, calm, resting, alert, camouflaged, threatened, in display and hunting, jetting, swimming, striking and passing clouds, from the side and from above, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

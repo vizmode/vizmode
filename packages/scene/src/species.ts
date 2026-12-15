@@ -47,7 +47,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran" or "Primate". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate" or "Cephalopod". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -325,6 +325,29 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "mask",
     "ring",
     "iris",
+  ],
+  Cephalopod: [
+    "form",
+    "pupil",
+    "markings",
+    "marks",
+    "eyespots",
+    "rows",
+    "cirri",
+    "proportions",
+    "color",
+    "belly",
+    "dark",
+    "accent",
+    "pale",
+    "camo",
+    "sucker",
+    "iris",
+    "inkColor",
+    "eyespot",
+    "shell",
+    "stripes",
+    "hood",
   ],
 };
 
@@ -765,6 +788,37 @@ export const PLAN_PARTS: Readonly<
     ["food", "food"],
     ["branch", "branch"],
   ],
+  Cephalopod: [
+    ["mantle", "mantle"],
+    ["head", "head"],
+    ["eye", "eye"],
+    ["siphon", "siphon (funnel)"],
+    ["web", "web"],
+    ["arm1", "near first arm"],
+    ["arm2", "near second arm"],
+    ["arm3", "near third arm"],
+    ["arm4", "near fourth arm"],
+    ["suckers", "suckers"],
+    ["tentacle", "near tentacle"],
+    ["club", "tentacle club"],
+    ["fin", "near fin"],
+    ["belly", "underside"],
+    ["pattern", "chromatophore patches"],
+    ["papillae", "papillae"],
+    ["eyespot", "false eyespot (ocellus)"],
+    ["display", "eyespots of the startle display"],
+    ["ink", "ink cloud"],
+    ["jet", "jet of water"],
+    ["shell", "shell"],
+    ["stripes", "flame stripes"],
+    ["umbilicus", "umbilicus"],
+    ["whorls", "whorls"],
+    ["septa", "septa"],
+    ["siphuncle", "siphuncle"],
+    ["bodyChamber", "body chamber"],
+    ["hood", "hood"],
+    ["tentacles", "tentacles"],
+  ],
 };
 
 /**
@@ -795,6 +849,14 @@ export const PLAN_SHOWS: Readonly<
     { mood: "feeding", pose: "sit" },
     { pose: "hang" },
     { pose: "sit" },
+  ],
+  Cephalopod: [
+    { mood: "threatened" },
+    { mood: "display" },
+    { mood: "hunting" },
+    { mood: "camouflaged" },
+    { jet: 0.45 },
+    { section: true },
   ],
 };
 

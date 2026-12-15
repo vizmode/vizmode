@@ -1,0 +1,47 @@
+{
+  "name": "common_octopus",
+  "title": "Common octopus",
+  "plan": "Cephalopod",
+  "build": {
+    "form": "octopus",
+    "markings": "mottled",
+    "marks": 34,
+    "rows": 2,
+    "proportions": {
+      "arms": 4.0,
+      "web": 0.18,
+      "eye": 0.13
+    },
+    "color": "#9c5a43",
+    "belly": "#c99a85",
+    "dark": "#5a2c20",
+    "accent": "#e9d7c8",
+    "camo": "#8a7b5e",
+    "iris": "#c9a24a"
+  },
+  "terms": {
+    "common": ["common octopus", "octopus"],
+    "scientific": ["Octopus vulgaris"],
+    "ncbitaxon": ["NCBITaxon:6645"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Octopus_vulgaris/",
+      "facts": "reach 1 to 3 feet in length including arms; 8 arms lined with suckers and no internal shell; the skin smooth; hides by varying colour, skin texture and posture"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Common_octopus",
+      "facts": "grows to 25 cm in mantle length with arms up to 1 m long, so arms 4 mantle lengths; changes colour to blend in; crawls on its arms and jets to escape; a beak at the center of the arms"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Cephalopod with every listed part labeled, calm, resting, alert, camouflaged, threatened, in display and hunting, crawling and jetting, from the side and from above, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

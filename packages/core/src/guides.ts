@@ -319,6 +319,12 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Primate"],
   },
   {
+    name: "cephalopods",
+    when: "octopuses, squid, cuttlefish and the nautilus composed from their build, crawling, jetting, swimming and striking, whose skin and bodies show how they feel",
+    sections: ["OCTOPUSES AND SQUID"],
+    components: ["Cephalopod"],
+  },
+  {
     name: "things",
     when: "growing things, everyday things and signs as icons, the sky, photographs and pictures",
     sections: [
@@ -1315,6 +1321,7 @@ PITFALLS
       "Arachnid",
       "Anuran",
       "Primate",
+      "Cephalopod",
       "Stem",
       "Bubble",
       "Icon",
@@ -1406,6 +1413,12 @@ Each stage is drawn at one size, not to scale. Parts: "frog.tail", "frog.gills",
 APES AND MONKEYS
 Primate draws an ape, a monkey or a lemur from its parts, from the side, or from the front upright, sitting, lying or hanging: arms as long as the legs or longer ("proportions": {"index": arm over leg, times 100, "chest": its girth over the height}), grasping hands and feet with an opposable first toe, a face looking forward over a "muzzle" (flat to long) under a brow ridge, and a "tail" (none, hanging, broken, prehensile or question). "pose" is stand (on all fours, on its knuckles, fists or palms: "walk"), upright, sit, lie, hang (from a branch) or climb (a trunk); "stride" counts steps, swings arm over arm along the branch, or moves up the trunk, and "beat" counts chest beats, upright in display. Its "mood" (calm, alert, display, grooming, feeding, resting) raises it, bares its teeth and bristles its hair, bends it over its arm to groom, or brings food to its mouth; "reach" puts a hand or foot on a point. Parts: "ape.hand", "ape.toe", "ape.tail", "ape.brow", "ape.branch".
 
+OCTOPUSES AND SQUID
+Cephalopod draws an octopus, a squid, a cuttlefish or a nautilus ("form") from its parts, from either view: a mantle behind a head with big eyes, a siphon under it, and arms that bend anywhere along their length and keep it, suckers on their inner side. An octopus's eight lie on the bottom, webbed at their roots; a squid or a cuttlefish has two longer tentacles with clubs, and fins, a squid's rhombic at its back, a cuttlefish's a skirt round its mantle; a nautilus is a coiled shell, a hood and about 90 small tentacles, and "section": true cuts the shell open to its chambers and siphuncle. "jet" counts jets, the mantle filling and squeezing, water spurting from the siphon and the body shooting mantle first, arms trailing; "crawl" counts an octopus's steps, "swim" fin beats, "strike" the tentacles shooting out to seize, and "clouds" dark bands passing down the skin. Its "mood" (calm, resting, alert, camouflaged, threatened, display, hunting) curls the arms, matches the bottom, pales and lets out ink, or shows a startle display; a nautilus withdraws, its hood over the aperture. Animate "camouflage" from 0 to 1 to watch the skin change:
+  {"add": {"id": "cuttle", "use": "Cephalopod", "props": {"form": "cuttlefish", "camouflage": {"$": "c"}}}}
+  {"animate": "c", "from": 0, "to": 1, "at": "change", "over": "line"}
+Parts: "cuttle.mantle", "cuttle.siphon", "cuttle.suckers", "cuttle.club", "cuttle.fin", "cuttle.ink"; "cuttle.beak" points at the beak, hidden at the center of the arms.
+
 GROWING THINGS
 Stem draws anything that grows along a line and tapers: a root, a shoot, a leaf, a tendril, also a river or a nerve. One prop, grow (0 to 1), grows it; a root grows from its tip along a path that stays put, and "growth": "whole" grows a shoot's whole shape, so its hook stays at its tip. Root hairs keep their keys as the root lengthens, and grow in behind a bare tip:
   {"add": [{"id": "root", "use": "Stem", "props": {"from": [0, 0], "heading": -90, "turn": -15, "wave": 6, "length": 3, "grow": {"$": "g"}, "width": 0.09, "tip": 0.03, "color": "#efe6cf", "hairs": {"every": 0.07, "length": 0.2, "bare": 0.4}}},
@@ -1443,7 +1456,7 @@ ${PICTURE_WAYS}
 It keeps its proportions; give width and height both to crop it to fill them, and radius to round it, half its size for a circle. A picture of the person's own is warmer than any drawing: when they have one, ask for it.
 
 COLORS
-Rig, Person, Quadruped, Avian, Fish, Serpent, Reptile, Cetacean, Chelonian, Insect, Arachnid, Anuran and Primate are drawn as flat illustration, with no outline round their parts: a near limb carries a little more light than the body and a far one a step less, so parts show apart by tone, and a black coat, a dark bird or dark hair is lit along its top so it shows on the dark background. "outline" draws a cartoon's line in one color, heavy round the whole figure and thin where its parts cross, one weight in the frame however large the figure is drawn. Leave it off unless a figure must stand off a busy picture, and then give it to that figure alone.
+Rig, Person, Quadruped, Avian, Fish, Serpent, Reptile, Cetacean, Chelonian, Insect, Arachnid, Anuran, Primate and Cephalopod are drawn as flat illustration, with no outline round their parts: a near limb carries a little more light than the body and a far one a step less, so parts show apart by tone, and a black coat, a dark bird or dark hair is lit along its top so it shows on the dark background. "outline" draws a cartoon's line in one color, heavy round the whole figure and thin where its parts cross, one weight in the frame however large the figure is drawn. Leave it off unless a figure must stand off a busy picture, and then give it to that figure alone.
 People, animals, suns, planets and pictures keep their true colors on a light background, where the viewer restates palette colors; Bubbles, Icons and captions follow the theme as Boxes do. In a component of your own, trueColor: true on an element or a group keeps the colors a thing has of its own, such as skin, fur or wood. An outline drawn there with pen: 0.03 in place of width keeps that weight in the frame however far the node is enlarged, thinning only when it is drawn smaller, as a figure's "outline" does.
 
 PITFALLS

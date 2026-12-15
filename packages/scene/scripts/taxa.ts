@@ -102,7 +102,10 @@ const PLAIN_CLASSES: ReadonlySet<string> = new Set([
  * one clade (Wikipedia, "Wader"). It gives the gibbons, the baboons,
  * the spider monkeys and the orangutans no plain name either, though
  * each is a group English names (Wikipedia, "Gibbon", "Baboon", "Spider
- * monkey", "Orangutan").
+ * monkey", "Orangutan"). NCBI names the octopuses, Octopoda, and the
+ * squids of the inshore order, Myopsida, only in Latin; English writes
+ * "octopuses" and, as dictionaries record it, "octopi" (Merriam-Webster,
+ * "octopus"), and "squids" (Wikipedia, "Octopus", "Squid").
  */
 const PLAIN: Readonly<Record<string, readonly string[]>> = {
   Accipitriformes: ["birds of prey", "raptors"],
@@ -128,6 +131,8 @@ const PLAIN: Readonly<Record<string, readonly string[]>> = {
   Papio: ["baboons"],
   Ateles: ["spider monkeys"],
   Pongo: ["orangutans"],
+  Octopoda: ["octopuses", "octopi"],
+  Myopsida: ["squids"],
 };
 
 const PLAIN_WHY = "NCBI's plain name";

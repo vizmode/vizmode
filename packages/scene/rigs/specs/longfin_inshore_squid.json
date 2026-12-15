@@ -1,0 +1,50 @@
+{
+  "name": "longfin_inshore_squid",
+  "title": "Longfin inshore squid",
+  "plan": "Cephalopod",
+  "build": {
+    "form": "squid",
+    "markings": "mottled",
+    "marks": 60,
+    "rows": 2,
+    "proportions": {
+      "arms": 0.27,
+      "tentacles": 0.65,
+      "fin": 0.59,
+      "finWidth": 0.47,
+      "eye": 0.13,
+      "marks": 0.45
+    },
+    "color": "#c46a55",
+    "belly": "#efd5cb",
+    "dark": "#7a2a22",
+    "accent": "#9a3a2c",
+    "camo": "#a08a74",
+    "iris": "#aeb8bd"
+  },
+  "terms": {
+    "common": ["longfin inshore squid", "longfin squid", "squid"],
+    "scientific": ["Doryteuthis pealeii"],
+    "ncbitaxon": ["NCBITaxon:1051067"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Loligo_pealeii/",
+      "facts": "listed under its older name, Loligo pealeii; grows to about 50 cm long; ten arms, eight the same length and one pair used for grabbing prey longer; changes colour and colour patterns instantly"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Longfin_inshore_squid",
+      "facts": "a reddish hue, varying from deep red to soft pink, from its chromatophores; swims by jet propulsion and the stroke of its fins"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Cephalopod with every listed part labeled, calm, resting, alert, camouflaged, threatened and hunting, jetting, swimming and striking, from the side and from above, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

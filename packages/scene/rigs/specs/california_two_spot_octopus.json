@@ -1,0 +1,49 @@
+{
+  "name": "california_two_spot_octopus",
+  "title": "California two-spot octopus",
+  "plan": "Cephalopod",
+  "build": {
+    "form": "octopus",
+    "markings": "mottled",
+    "marks": 30,
+    "eyespots": true,
+    "rows": 2,
+    "proportions": {
+      "arms": 3.31,
+      "web": 0.2,
+      "eye": 0.13
+    },
+    "color": "#7b7567",
+    "belly": "#b4ab9c",
+    "dark": "#3f3a33",
+    "accent": "#c9a640",
+    "camo": "#7d7a5c",
+    "eyespot": "#2f8fd8",
+    "iris": "#c2a35a"
+  },
+  "terms": {
+    "common": ["California two-spot octopus", "two-spot octopus", "bimac"],
+    "scientific": ["Octopus bimaculoides"],
+    "ncbitaxon": ["NCBITaxon:37653"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Octopus_bimaculoides/classification/",
+      "facts": "Octopus bimaculoides, an octopus of the family Octopodidae (classification only)"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/California_two-spot_octopus",
+      "facts": "a mantle of 17.5 cm with arms to 58 cm, so arms 3.3 mantle lengths; a false eye spot (ocellus) under each real eye, an iridescent blue chain-link circle set in a circle of black; grey with yellow splotches"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Cephalopod with every listed part labeled, calm, resting, alert, camouflaged, threatened, in display and hunting, crawling and jetting, from the side and from above, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

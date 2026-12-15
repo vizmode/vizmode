@@ -591,6 +591,51 @@ void suite("the catalog", () => {
         query,
       );
     }
+    // Octopuses, squid, a cuttlefish and a nautilus, by the kinds NCBI
+    // names (Cephalopoda's "cephalopods", Mollusca's "mollusks" and
+    // "molluscs", Sepiidae's "cuttlefish") and the English it lacks
+    // (Octopoda's "octopuses" and "octopi", Myopsida's "squids").
+    const cephalopods = [
+      "california_two_spot_octopus",
+      "chambered_nautilus",
+      "common_cuttlefish",
+      "common_octopus",
+      "longfin_inshore_squid",
+    ];
+    for (const query of [
+      "cephalopod",
+      "cephalopods",
+      "mollusk",
+      "mollusc",
+      "molluscs",
+    ]) {
+      assert.deepEqual(await sorted(query), cephalopods, query);
+    }
+    for (const query of ["octopus", "octopuses", "octopi"]) {
+      assert.deepEqual(
+        await sorted(query),
+        ["california_two_spot_octopus", "common_octopus"],
+        query,
+      );
+    }
+    for (const [query, name] of [
+      ["squid", "longfin_inshore_squid"],
+      ["squids", "longfin_inshore_squid"],
+      ["cuttlefish", "common_cuttlefish"],
+      ["nautilus", "chambered_nautilus"],
+      ["two-spot octopus", "california_two_spot_octopus"],
+      ["Octopus vulgaris", "common_octopus"],
+      ["Loligo pealeii", "longfin_inshore_squid"],
+    ]) {
+      assert.equal(
+        (await both.search(query!, { limit: 1 }))[0]?.name,
+        name,
+        query,
+      );
+    }
+    for (const query of ["squid", "cuttlefish", "nautilus"]) {
+      assert.equal((await sorted(query)).length, 1, query);
+    }
     const prey = await both.search("bird of prey", { limit: 5 });
     assert.deepEqual(
       prey

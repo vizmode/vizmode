@@ -1308,3 +1308,88 @@ Search's +0.5 for a front view when none is asked no longer counts for a species
 - The limb shares of the gibbon, baboon, spider monkey and lemur are the chimpanzee's.
 - The spider monkey's and the lemur's leg lengths take the chimpanzee's fit, unmeasured.
 - Sitting in display, the arms are raised; only upright display beats the chest.
+
+## 2026-12-15: Cephalopod, octopuses, squid, cuttlefish and nautiluses (step 5b)
+
+Cephalopod (`scene/src/cephalopod.ts`) draws an octopus, a squid, a cuttlefish or a nautilus (`form`), from the side or from above, facing either way. The species are a common octopus, a California two-spot octopus, a longfin inshore squid, a common cuttlefish and a chambered nautilus.
+
+**Its own plan, on the shared tube.** A cephalopod has no bones, so no skeleton plan fits it. The mantle and head are tube.ts's rings, posed in three dimensions. The arms, the tentacles and the siphon are curves. A nautilus's shell is the same tube run round a spiral.
+
+**An arm is a curve of fixed length, bent by its curvature.** An arm is a muscular hydrostat. It bends anywhere along its length, in any plane, at constant volume (Kier 2016, Front. Cell Dev. Biol. 4:10). So an arm here is integrated from its root by a curvature at each of its steps, and its length is an input, never a result. Two ways to move one between poses were measured, the common octopus halfway from calm to resting:
+
+| between two poses                    | length kept, arms 1 to 4   | worst over every pair of moods |
+| ------------------------------------ | -------------------------- | ------------------------------ |
+| blend the points                     | 0.716, 0.758, 0.714, 0.766 | 0.643                          |
+| blend the angles along it (as drawn) | 1.000 each                 | 1.000                          |
+
+Blending points shortens an arm by about a quarter, then grows it back. The tightest curl strains the arm's surface by 0.12 to 0.28 (its radius times its curvature), well within what it can bend.
+
+The angles are the arm's heading round the body and its slope, the heading carried on through whole turns. Blending bare directions by the shortest way also keeps the length, and was drawn first. An arm swinging from behind to ahead, near a half turn, then went down through the bottom and 0.87 mantle lengths outside the layout box.
+
+**A jet squeezes the mantle's girth, never its length.** A squid's tunic keeps the mantle's length as the muscle contracts, and up to 94% of the water in it leaves in one jet (Wikipedia, "Cephalopod"). The mantle is taken as a tube whose wall keeps its area, its wall a tenth of its radius and its organs half of it (both judged). Expelling 94% of the rest then gives an outer radius of 0.69. Drawn, the mantle fills to 1.12 of its resting volume and squeezes to 0.49 (octopus), 0.50 (squid) and 0.50 (cuttlefish), its length 1.000 throughout. Scaling it evenly by 0.69 would leave 0.33 and shorten it by a third.
+
+**The contract.**
+
+- _Forms and parts._ An octopus's eight arms lie on the bottom, webbed at their roots. A squid has rhombic fins at its back, and a cuttlefish a skirt of fin round its mantle. Both have two longer tentacles with clubs. A nautilus has its shell, a hood, about 90 small tentacles, and no suckers. `section` cuts its shell open to the chambers, the septa and the siphuncle. The beak is hidden, and is an anchor, so it can be labeled.
+- _Counts,_ at rest on whole numbers: `jet`, `crawl` (an octopus), `swim` and `strike` (a squid or cuttlefish), and `clouds` (an octopus or cuttlefish). A strike stretches the tentacles by 1.6, inside the 40 to 80% Kier gives, and thins them to keep their volume.
+- _Moods:_ calm, resting, alert, camouflaged, threatened, display and hunting, built from nine numbers, each also a prop. `camouflage` from 0 to 1 opens the chromatophores over time, and raises papillae on an octopus or cuttlefish.
+- _What an animal does not do is refused in words,_ naming the prop: ink, camouflage or clouds for a nautilus, steps for a squid, clubs for an octopus, a passing cloud or a startle display for a squid. A threatened nautilus withdraws, its hood over the aperture.
+
+**The proportions are measured,** in mantle lengths. Reference, then drawn:
+
+| species                     | NCBI    | arm           | tentacle    | fin's share  | width with fins | mantle width  | eye                 |
+| --------------------------- | ------- | ------------- | ----------- | ------------ | --------------- | ------------- | ------------------- |
+| common octopus              | 6645    | 4.0 → 4.00    | none        | none         | none            | 0.70 → 0.72   | 0.13, judged        |
+| California two-spot octopus | 37653   | 3.31 → 3.31   | none        | none         | none            | 0.72 drawn    | 0.13, judged        |
+| longfin inshore squid       | 1051067 | 0.265 → 0.270 | 0.65 → 0.65 | 0.59 → 0.58  | 0.47 → 0.45     | 0.195 → 0.196 | 0.08 to 0.18 → 0.13 |
+| common cuttlefish           | 6610    | 0.26 → 0.26   | 0.69 → 0.69 | whole → 0.94 | 0.69 → 0.68     | 0.58 drawn    | 0.09 → 0.09         |
+| chambered nautilus          | 34573   | judged        | none        | none         | none            | none          | judged              |
+
+The nautilus's coil widens 1.33 each quarter turn, the mean Wikipedia gives (range 1.24 to 1.43), and is drawn at 1.3300, or 3.13 a whorl. The figure is read as per quarter turn, because it is set beside the golden spiral's 1.618, which is.
+
+The references:
+
+- _Common octopus:_ Wikipedia, a 25 cm mantle with arms up to 1 m. The mantle's width is the FAO 1984 plate's.
+- _California two-spot octopus:_ Wikipedia, a 17.5 cm mantle with arms to 58 cm.
+- _Longfin inshore squid:_ FAO 2010, figure 93, for the fins and the mantle, and 8 to 18% for the eye. The arms and tentacles are from Staudinger, Juanes and Carlson 2009 (Fish. Bull. 107: 101–105, n = 434), whose fits of total and longest length give 0.265 and 0.65 at a 20 cm mantle. FAO's plate shows 0.40 and 0.70 on one preserved animal, so the 434 were followed.
+- _Common cuttlefish:_ the FAO 1984 plate.
+
+Each species also cites ADW. ADW's page for the two-spot octopus is classification only.
+
+**Search.** "Octopus", "squid", "cuttlefish", "nautilus", "cephalopod", "mollusk" and "mollusc" find them through NCBI's names. The taxa table gains plain names for Octopoda ("octopuses", "octopi") and Myopsida ("squids"). The search rules are unchanged.
+
+**The guide.** Cephalopod has a page of its own, figures/cephalopods ("OCTOPUSES AND SQUID"), naming no species. The manual's line for it was paid for by tightening the primer and four describes, with no fact dropped. The manual is 44,993 at its longest.
+
+**Goldens.** 255 digests by `drawingDigest` match main: 79 species at rest and facing left, and the 97 standard components with no props, of which 34 draw and 63 ask for a prop. The only new ones are Cephalopod's 11.
+
+**What looking changed.** Every species was drawn through the component with resvg, labeled with Callouts, in dark and light, in each mood it has, through each count, from both views and facing left, placed by its whole box.
+
+- _Eight arms read as four loops._ Neighboring arms were given opposite curls and met at their tips. All eight now curl the same way round the body, by differing amounts.
+- _Arms climbed into the air as they curled, and others sank into the bottom._ A curl now turns about an axis fixed for the arm. The arc down from the crown ends exactly level.
+- _The layout box missed what came between its samples._ It is now measured from the solved curves through the whole of each count. Checked every twentieth of every count, in every mood, from both views, nothing leaves it.
+- _The ink covered the animal that let it out._ It was a cloud the size of the animal, drawn in front, its puffs visibly polygons. Ink leaves the funnel and stays where it was left as the animal jets away. So it now runs from the funnel's mouth as a thin stream, billows clear of the head and the eyes, and is drawn behind all of the animal. Its puffs are curves. Its middle, as dark as the ground in the dark theme, read as a hole, so the ink is now paler than the ground.
+- _A squid's funnel cut across its eye._ It was rooted high on the near side. A squid's and a cuttlefish's now lie on the midline under the head and hang below it. An octopus turns its own to the near side, below the eye.
+- _An octopus's jet was drawn over its arms._ The funnel now turns down as it jets, and the water is drawn under the arms. A nautilus's turns down too, so its jet passes below the tentacles.
+- _Ink and the startle display were one mood._ They are two responses: one hides the animal, the other shows it. They are now threatened and display.
+- _An octopus's pale underside was a hard wedge._ It is now a lens, narrowing to the midline at both ends.
+- _Patches on a squid's and a cuttlefish's short arms passed for suckers._ Only an octopus's arms carry them.
+- _The clubs were drawn over their own suckers, and a squid's suckers all but vanished,_ their size tied to its patches. Both now show, and "suckers" points at the far arm or club, which faces the viewer.
+- _From above, a squid's and a cuttlefish's eyes were missing._ They bulge past the head, and show.
+- _From above, an octopus's arms sank into the dark ground._ They were toned by depth, and from above all eight lie at one depth. That view now tones them much less.
+- _A squid had papillae and passing clouds._ Squid have no papillae, and no source here gives this one a passing cloud. Both are gone.
+- _The nautilus's section had its septa running into the body chamber._ In a cut down the middle, a whorl's inner wall is the outer wall of the whorl before it. The wall between whorls is now drawn too.
+- _In the same section, the siphuncle stopped short of the body, and a wedge lay between the body and the last septum._ The body's back is now the last septum's own curve, and the siphuncle starts in the body and runs through every septum.
+- _The nautilus's head was a block behind a straight cut._ The head and the hood are now blunt domes out of the aperture, the hood's edge rounded, and the tentacles grow from a crown round the mouth, under it. Drawing in lowers the hood until it closes the shell. The lip curves forward at the flanks, the shell's outline is a curve through 88 rings, and from above the whorl over the aperture covers the back of the hood. The hood's label and the body chamber's had pointed at the shell beside them, and now land where each shows.
+- _The nautilus's pinhole was black on a dark iris._ The iris is now pale, and a groove runs down from the pinhole.
+
+**Rejected.**
+
+- Blending an arm's points, or its directions by the shortest way, and scaling the mantle evenly, for the reasons measured above.
+- The mimic octopus: ADW has no page for it, so it could not be cited as the others are.
+- A squid's startle display: not drawn, so refused, rather than guessed from another animal's.
+
+**What is left.**
+
+- The octopuses' eyes, the two-spot's and the cuttlefish's mantle width, the width of the cuttlefish's fin, and the nautilus's eye and tentacles are judgments, not measurements.
+- A nautilus's withdrawn eye, beak and tentacles are still anchors, where they lie inside the shell, so a label can point at what is hidden.
+- The bottom is not drawn. A story places its own.

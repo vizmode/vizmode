@@ -1191,7 +1191,7 @@ function readoutText(p: ScaleProps, v: number, lo: number, hi: number): string {
 
 export const Scale = component({
   describe:
-    'Stages along one bar, such as runny → glossy → just set → dry, with a marker that rides along them at "value", lighting the stage it is in. A stage is a label or {"label", "to"?, "from"?, "row"?, "color"?, "name"?}: "to" is the value where it ends, so stages of uneven length take uneven widths (each spans 1 by default, from "from"), and "value" may read a param to move the marker. The scale runs the way its values do: from 541 down to 0 when the first "to" is below "from", as millions of years ago run to today. A stage\'s own "from" leaves a gap before it; "row": 1 sets it on a bar above row 0, as eras over periods, labels inside their bands. "lit": "reached" lights every stage the value has reached, as a tracker does: seed, root, shoot, leaf. "label" names the marker, "readout": true writes its value ("year" for BCE and CE); "numbers": true writes the values at the edges, with "unit". Each stage is a part, s1, s2, … (or its "name"); "marker" is the marker, its anchor @node.marker.',
+    'Stages along one bar, such as runny → glossy → just set → dry, with a marker riding along them at "value", lighting the stage it is in. A stage is a label or {"label", "to"?, "from"?, "row"?, "color"?, "name"?}: "to" is the value where it ends, so stages of uneven length take uneven widths (each spans 1 by default, from "from"), and "value" may read a param to move the marker. The scale runs the way its values do: from 541 down to 0 when the first "to" is below "from", as millions of years ago run to today. A stage\'s own "from" leaves a gap before it; "row": 1 sets it on a bar above row 0, as eras over periods, labels inside their bands. "lit": "reached" lights every stage the value has reached, as a tracker does: seed, root, shoot, leaf. "label" names the marker, "readout": true writes its value ("year" for BCE and CE); "numbers": true writes the values at the edges, with "unit". Each stage is a part, s1, s2, … (or its "name"); "marker" is the marker, its anchor @node.marker.',
   props: scaleProps,
   render: (p, ctx) => {
     const g = scaleLayout(p, ctx);
@@ -2442,7 +2442,7 @@ const timerProps = z.object({
 
 export const Timer = component({
   describe:
-    'A clock face for a wait, "let it sit a few minutes": a hand sweeps round from the top, filling the face behind it, as "progress" runs from 0 to 1. Set "progress" to 1 over the line that waits, {"set": "timer", "props": {"progress": 1}, "over": "line", "ease": "linear"}, so the sweep spans the line with no seconds in the beat. "label" goes under the face.',
+    'A clock face for a wait, "let it sit a few minutes": a hand sweeps from the top, filling the face behind it, as "progress" runs 0 to 1. Set "progress" to 1 over the line that waits, {"set": "timer", "props": {"progress": 1}, "over": "line", "ease": "linear"}, so the sweep spans the line with no seconds in the beat. "label" goes under the face.',
   props: timerProps,
   render: (p, ctx) => {
     if (p.progress < -1e-9 || p.progress > 1 + 1e-9) {

@@ -175,6 +175,21 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     footFar: "far foot",
     tail: "tip of the tail, or the rump",
   },
+  Cephalopod: {
+    eye: "eye",
+    head: "head",
+    mantle: "mantle",
+    apex: "tip of the mantle",
+    siphon: "mouth of the siphon",
+    beak: "beak, hidden at the center of the arms",
+    arm: "near second arm",
+    tentacle: "tentacle club",
+    fin: "near fin",
+    shell: "top of the shell",
+    umbilicus: "umbilicus",
+    hood: "hood",
+    tentacles: "tip of a tentacle",
+  },
 };
 
 /**
@@ -190,6 +205,7 @@ const VIEWS: Readonly<Record<string, readonly string[]>> = {
   Chelonian: ["lateral", "top"],
   Anuran: ["lateral", "top"],
   Primate: ["lateral", "front"],
+  Cephalopod: ["lateral", "top"],
 };
 
 /**

@@ -364,6 +364,13 @@ void suite("bodies", () => {
       "gorilla",
       "baboon",
       "gibbon",
+      // Nor "octopus", "squid", "cuttlefish" or "nautilus", the forms
+      // Cephalopod draws.
+      "vulgaris",
+      "two-spot",
+      "longfin",
+      "pompilius",
+      "humboldt",
     ]) {
       assert.doesNotMatch(words, new RegExp(`\\b${kind}s?\\b`, "i"), kind);
     }

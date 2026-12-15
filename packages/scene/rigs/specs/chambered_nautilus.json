@@ -1,0 +1,44 @@
+{
+  "name": "chambered_nautilus",
+  "title": "Chambered nautilus",
+  "plan": "Cephalopod",
+  "build": {
+    "form": "nautilus",
+    "cirri": 90,
+    "proportions": {
+      "coil": 1.33,
+      "tentacles": 0.3,
+      "eye": 0.09
+    },
+    "color": "#c98b6e",
+    "shell": "#f1e9da",
+    "stripes": "#9a5a33",
+    "hood": "#7c4f3c",
+    "iris": "#e0c49a"
+  },
+  "terms": {
+    "common": ["chambered nautilus", "nautilus", "pearly nautilus"],
+    "scientific": ["Nautilus pompilius"],
+    "ncbitaxon": ["NCBITaxon:34573"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Nautilus_pompilius/",
+      "facts": "a smooth thin shell, brown and white, spiraling above the animal; about 30 chambers in an adult, a siphuncle through them; a tough hood; about 90 small suckerless tentacles; pinhole eyes with no lens; swims by contracting its funnel"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Chambered_nautilus",
+      "facts": "a nearly equiangular spiral, widening by a ratio averaging about 1.33 every quarter turn; light below and dark above; about 90 cirri without suckers"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Cephalopod with every listed part labeled, calm, resting, alert, threatened and hunting, jetting, and its shell cut open, from the side and from above, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}
