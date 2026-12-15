@@ -1,0 +1,422 @@
+/**
+ * Avian's penguins and waders: the options that draw them, their gaits
+ * counted to rest on whole counts, their moods, their refusals, and
+ * their species' round trip. The rest of Avian is in rigs.test.ts.
+ */
+
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import { suite, test } from "node:test";
+import { testShaper } from "./fixtures.ts";
+import type { Asset, AssetTable } from "../src/catalog.ts";
+import { encodeAsset } from "../src/catalog.ts";
+import { setAssetLoader } from "../src/catalog-load.ts";
+import { evaluateScene } from "../src/evaluate.ts";
+import type { Box, Vec } from "../src/geometry.ts";
+import type { Frame } from "../src/mark.ts";
+import { formatIssue, markBox } from "../src/mark.ts";
+import type { Scene } from "../src/scene.ts";
+import type { SpeciesBody } from "../src/species.ts";
+import { BUILD_PROPS, overBuild, speciesProblems } from "../src/species.ts";
+import { STANDARD_COMPONENTS } from "../src/std.ts";
+import { TAXA } from "../src/taxa.ts";
+
+const shaper = await testShaper();
+
+const DIR = new URL("../rigs/species/", import.meta.url);
+
+const versionOf = (text: string): string =>
+  createHash("sha256").update(text).digest("hex").slice(0, 16);
+
+const text = (name: string): string =>
+  fs.readFileSync(new URL(`${name}.json`, DIR), "utf8");
+
+const PENGUINS = ["emperor_penguin", "adelie_penguin", "african_penguin"];
+const WADERS = ["american_flamingo", "great_blue_heron", "white_stork"];
+
+const PINS: AssetTable = Object.fromEntries(
+  [...PENGUINS, ...WADERS, "peregrine_falcon", "bald_eagle", "mallard"].map(
+    (n) => [
+      n,
+      {
+        version: versionOf(text(n)),
+        sources: (JSON.parse(text(n)) as Asset).sources.map((s) => s.id),
+      },
+    ],
+  ),
+);
+
+setAssetLoader((name, version) => {
+  const t = text(name);
+  return versionOf(t) === version ? (JSON.parse(t) as Asset) : undefined;
+});
+
+/** A penguin and a wader composed from their options alone. */
+const PENGUIN = {
+  flippers: true,
+  feet: "webbed",
+  posture: 80,
+  proportions: { length: 1.35, height: 1.05, girth: 0.85, tail: 0.3 },
+};
+const WADER = {
+  legs: "long",
+  beak: "long",
+  posture: 20,
+  proportions: { neck: 17, height: 1.1, beak: 1.8 },
+};
+
+/** A species' build, as its asset holds it. */
+function build(name: string): Record<string, unknown> {
+  return (JSON.parse(text(name)) as Asset<SpeciesBody>).body.build;
+}
+
+function draw(props: Record<string, unknown>): Frame {
+  const scene: Scene = {
+    name: "t",
+    nodes: [{ id: "n", use: "Avian", props }],
+    params: {},
+    camera: {},
+  };
+  return evaluateScene(scene, STANDARD_COMPONENTS, shaper, { assets: PINS });
+}
+
+async function drawn(props: Record<string, unknown>): Promise<Frame> {
+  await draw(props).pending;
+  return draw(props);
+}
+
+function errors(f: Frame): string[] {
+  return f.issues.filter((i) => i.severity === "error").map(formatIssue);
+}
+
+/** Every key a drawing holds, at any depth. */
+function keys(f: Frame): Set<string> {
+  return new Set(f.marks.flatMap((m) => m.key.split("/")));
+}
+
+function anchor(f: Frame, name: string): Vec {
+  return f.nodes.get("n")!.anchors[name]!;
+}
+
+/** The drawing, its box and anchors, as one comparable value. */
+function drawing(f: Frame): string {
+  const n = f.nodes.get("n")!;
+  return JSON.stringify({ marks: f.marks, box: n.box, anchors: n.anchors });
+}
+
+/** The box of the marks under a keyed part. */
+function boxOf(f: Frame, part?: string): Box {
+  return f.marks
+    .filter((m) => part === undefined || m.key.split("/").includes(part))
+    .filter((m) => !m.key.includes("gullet"))
+    .map(markBox)
+    .reduce((a, b) => ({
+      x0: Math.min(a.x0, b.x0),
+      y0: Math.min(a.y0, b.y0),
+      x1: Math.max(a.x1, b.x1),
+      y1: Math.max(a.y1, b.y1),
+    }));
+}
+
+/** Whether a point lies in the box of a mark under a keyed part. */
+function within(f: Frame, part: string, p: Vec, pad = 0): boolean {
+  return f.marks
+    .filter((m) => m.key.split("/").includes(part))
+    .map(markBox)
+    .some(
+      (b) =>
+        p[0] >= b.x0 - pad &&
+        p[0] <= b.x1 + pad &&
+        p[1] >= b.y0 - pad &&
+        p[1] <= b.y1 + pad,
+    );
+}
+
+void suite("Avian's penguins and waders", () => {
+  void test("each option draws the part it names", () => {
+    const has = (props: Record<string, unknown>, part: string) =>
+      keys(draw(props)).has(part);
+    assert.ok(has(WADER, "neck"));
+    assert.ok(has(WADER, "ankle") && has(WADER, "shin"));
+    assert.ok(!has({}, "ankle"));
+    assert.ok(has({ feet: "webbed" }, "web"));
+    assert.ok(!has({}, "web"));
+    assert.ok(has({ plumage: { ear: "#f3b33d" } }, "earPatch"));
+    assert.ok(has({ plumage: { eyeRing: "#ffffff" } }, "eyeRing"));
+    assert.ok(has({ plumage: { stripe: "#ffffff" } }, "stripe"));
+    assert.ok(has({ plumage: { crown: "#1f2226" } }, "crown"));
+    assert.ok(has({ plumage: { band: "#1f2226" } }, "band"));
+    assert.ok(has({ plumage: { primaries: "#1a1a1d" } }, "primaries"));
+    assert.ok(has({ beak: "bent", plumage: { billTip: "#000" } }, "upperTip"));
+    // A flipper is a stiff wing: narrower than a wing of the same length.
+    const wing = boxOf(draw({ posture: 80 }), "wing");
+    const flipper = boxOf(draw({ posture: 80, flippers: true }), "wing");
+    assert.ok(
+      flipper.x1 - flipper.x0 < (wing.x1 - wing.x0) * 0.9,
+      `${flipper.x1 - flipper.x0} ${wing.x1 - wing.x0}`,
+    );
+    // Long legs stand the body high; a penguin's barely show.
+    const legs = (f: Frame) => {
+      const all = boxOf(f);
+      return (boxOf(f, "leg").y1 - all.y0) / (all.y1 - all.y0);
+    };
+    assert.ok(legs(draw(WADER)) > 1.5 * legs(draw({})));
+    assert.ok(legs(draw(PENGUIN)) < 0.2, `${legs(draw(PENGUIN))}`);
+  });
+
+  void test("it waddles, walks and swims by counts, at rest on whole counts", () => {
+    for (const build of [PENGUIN, WADER]) {
+      const rest = draw(build);
+      assert.equal(drawing(draw({ ...build, stride: 2 })), drawing(rest));
+      const step = draw({ ...build, stride: 2.5 });
+      assert.notEqual(drawing(step), drawing(rest));
+      assert.deepEqual(errors(step), []);
+    }
+    // A penguin rocks one way on one step and back on the next, which
+    // in profile swings its flippers out and back.
+    const lean = (s: number) =>
+      anchor(draw({ ...PENGUIN, stride: s }), "wing")[0] -
+      anchor(draw(PENGUIN), "wing")[0];
+    assert.ok(Math.abs(lean(0.5)) > 0.05, `${lean(0.5)}`);
+    assert.ok(Math.sign(lean(0.5)) === -Math.sign(lean(1.5)));
+    // A wader lifts a foot clear of the ground mid-step.
+    const ground = boxOf(draw(WADER)).y0;
+    const mid = draw({ ...WADER, stride: 0.5 });
+    const lifted = [boxOf(mid, "leg").y0, boxOf(mid, "legFar").y0];
+    assert.ok(Math.max(...lifted) > ground + 0.1, lifted.join(" "));
+    // Underwater a penguin flies: level, the flippers beating by counts.
+    const swim = { ...PENGUIN, pose: "swim" };
+    const still = draw(swim);
+    assert.equal(drawing(draw({ ...swim, flap: 3 })), drawing(still));
+    const beat = (f: number) =>
+      anchor(draw({ ...swim, flap: f }), "wing")[1] - anchor(still, "wing")[1];
+    assert.ok(Math.sign(beat(3.25)) !== Math.sign(beat(3.75)));
+    const body = boxOf(still, "body");
+    assert.ok(body.x1 - body.x0 > body.y1 - body.y0, "level");
+    // On its belly, low and long.
+    const sled = boxOf(draw({ ...PENGUIN, pose: "toboggan" }));
+    assert.ok(sled.x1 - sled.x0 > 1.5 * (sled.y1 - sled.y0));
+  });
+
+  void test("a wader rests on one leg and feeds at the water", () => {
+    for (const name of WADERS) {
+      const calm = draw({ asset: name });
+      const ground = boxOf(calm).y0;
+      const rest = draw({ asset: name, pose: "rest" });
+      const feet = [boxOf(rest, "leg").y0, boxOf(rest, "legFar").y0];
+      assert.ok(Math.min(...feet) < ground + 0.05, `${name} ${feet.join(" ")}`);
+      assert.ok(Math.max(...feet) > ground + 0.3, `${name} ${feet.join(" ")}`);
+      // Its neck reaches the head down to the water, the legs straight.
+      const peck = draw({ asset: name, pose: "peck" });
+      assert.ok(boxOf(peck, "head").y0 < ground + 0.35, name);
+    }
+    // A bent bill feeds upside down: its tip points back at the legs.
+    const flamingo = draw({ asset: "american_flamingo", pose: "peck" });
+    assert.ok(anchor(flamingo, "beak")[0] < anchor(flamingo, "eye")[0]);
+    // Its neck bows forward and down from the breast and hooks back, so
+    // the head hangs at the water under the bird, not out ahead of it.
+    const breast = boxOf(flamingo, "body").x1;
+    assert.ok(boxOf(flamingo, "head").x0 < breast, "under the bird");
+    // A straight bill strikes forward and down, out beyond the breast.
+    const heron = draw({ asset: "great_blue_heron", pose: "peck" });
+    assert.ok(anchor(heron, "beak")[1] < anchor(heron, "eye")[1]);
+    assert.ok(boxOf(heron, "head").x0 > boxOf(heron, "body").x1, "out ahead");
+  });
+
+  void test("each mood changes the body as a bird's does, and a number given wins", () => {
+    const y = (f: Frame, a: string) => anchor(f, a)[1];
+    const calm = draw(WADER);
+    const alert = draw({ ...WADER, mood: "alert" });
+    const stalking = draw({ ...WADER, mood: "stalking" });
+    const display = draw({ ...WADER, mood: "display" });
+    assert.ok(y(alert, "head") > y(calm, "head") + 0.2);
+    assert.ok(y(stalking, "head") < y(calm, "head") - 0.2);
+    assert.ok(anchor(stalking, "beak")[0] > anchor(calm, "beak")[0]);
+    // Display throws the head back and the beak up and open.
+    assert.ok(y(display, "beak") > y(display, "eye") + 0.1);
+    for (const f of [alert, stalking, display]) {
+      assert.deepEqual(f.nodes.get("n")!.box, calm.nodes.get("n")!.box);
+    }
+    // The penguin's box holds too, through its waddle.
+    const box = draw(PENGUIN).nodes.get("n")!.box;
+    for (const props of [{ mood: "display" }, { stride: 0.5 }]) {
+      assert.deepEqual(draw({ ...PENGUIN, ...props }).nodes.get("n")!.box, box);
+    }
+    assert.equal(
+      drawing(draw({ ...WADER, mood: "alert", neck: 0, head: 0 })),
+      drawing(calm),
+    );
+    assert.equal(
+      drawing(
+        draw({
+          ...WADER,
+          mood: "display",
+          neck: 0,
+          head: 0,
+          wings: 0,
+          mouth: 0,
+        }),
+      ),
+      drawing(calm),
+    );
+    assert.equal(
+      drawing(draw({ ...WADER, mood: "stalking", head: 0, crouch: 0 })),
+      drawing(calm),
+    );
+  });
+
+  void test("its open wings reach as far as its wingspan says", () => {
+    // Wingspan over length, bill to tail, for the birds that cite both.
+    for (const [name, span] of [
+      ["great_blue_heron", 1.61],
+      ["american_flamingo", 1.15],
+      ["white_stork", 1.72],
+      ["peregrine_falcon", 2.11],
+      ["bald_eagle", 2.35],
+      ["mallard", 1.56],
+    ] as const) {
+      const fly = draw({ asset: name, pose: "fly", retract: false, flap: 0 });
+      const length = anchor(fly, "beak")[0] - anchor(fly, "tail")[0];
+      const wing = boxOf(fly, "wing");
+      const reach = Math.max(wing.x1 - wing.x0, wing.y1 - wing.y0);
+      // Half the span less the body's half-breadth, give or take the
+      // wing's own breadth across the box.
+      assert.ok(
+        reach > 0.42 * span * length && reach < 0.62 * span * length,
+        `${name} ${reach / length}`,
+      );
+      // Folded, it is the wing it was.
+      const folded = boxOf(draw({ asset: name }), "wing");
+      const unspanned = boxOf(
+        draw({ ...build(name), span: undefined }),
+        "wing",
+      );
+      assert.deepEqual(folded, unspanned, name);
+    }
+  });
+
+  void test("refuses in words, naming the prop", () => {
+    let [e] = errors(draw({ mood: "angry" }));
+    assert.match(
+      e!,
+      /^node "n": prop "mood": there is no mood "angry".*an Avian's moods are calm, alert, stalking, display/,
+    );
+    [e] = errors(draw({ mood: "alrt" }));
+    assert.match(e!, /did you mean "alert"/);
+    [e] = errors(draw({ pose: "toboggan" }));
+    assert.match(
+      e!,
+      /prop "pose": "toboggan" is a penguin sliding on its belly, pushed by its feet: give "flippers": true, or another pose/,
+    );
+    [e] = errors(draw({ ...PENGUIN, pose: "fly" }));
+    assert.match(
+      e!,
+      /prop "pose": flippers are stiff wings that fly underwater and never lift a bird into the air: give "pose": "swim"/,
+    );
+    [e] = errors(draw({ ...PENGUIN, span: 1.5 }));
+    assert.match(
+      e!,
+      /prop "span": "span" is how far wings open in flight, and flippers never open: leave it out/,
+    );
+    [e] = errors(draw({ retract: true }));
+    assert.match(
+      e!,
+      /prop "retract": "retract" draws a long neck back into the shoulders in flight: give "proportions": \{"neck": …\} above 1 too/,
+    );
+    [e] = errors(draw({ pose: "fly", stride: 1 }));
+    assert.match(
+      e!,
+      /prop "stride": "stride" counts steps on the ground, and a bird in the pose "fly" is off its feet: give "pose": "perch", or count wingbeats with "flap"/,
+    );
+    [e] = errors(draw({ ...WADER, pose: "rest", stride: 1 }));
+    assert.match(
+      e!,
+      /prop "stride": "stride" counts steps on the ground, and a bird resting on one leg takes none: give "pose": "perch"$/,
+    );
+  });
+
+  void test("its anchors sit on the near side, where they are drawn", () => {
+    for (const asset of [...PENGUINS, ...WADERS]) {
+      const wader = WADERS.includes(asset);
+      for (const facing of ["right", "left"]) {
+        for (const props of [{}, { stride: 0.5 }, { mood: "alert" }]) {
+          const f = draw({ asset, facing, ...props });
+          const what = `${asset} ${facing} ${JSON.stringify(props)}`;
+          assert.deepEqual(errors(f), [], what);
+          assert.ok(within(f, "eye", anchor(f, "eye")), what);
+          assert.ok(within(f, "wing", anchor(f, "wing")), what);
+          // The feet stand where a foot is down: the near one, or the
+          // far one while the near one steps.
+          assert.ok(
+            ["leg", "legFar"].some((l) =>
+              within(f, l, anchor(f, "feet"), 0.05),
+            ),
+            what,
+          );
+          assert.ok(Math.abs(anchor(f, "feet")[1] - boxOf(f).y0) < 0.08, what);
+          if (wader) {
+            assert.ok(within(f, "neck", anchor(f, "neck"), 0.01), what);
+          } else {
+            assert.equal(anchor(f, "neck"), undefined, what);
+          }
+        }
+      }
+    }
+  });
+
+  void test("facing left mirrors it", () => {
+    for (const build of [PENGUIN, WADER]) {
+      for (const props of [{}, { stride: 0.5 }]) {
+        const r = draw({ ...build, ...props }).nodes.get("n")!;
+        const l = draw({ ...build, ...props, facing: "left" }).nodes.get("n")!;
+        for (const name of ["beak", "eye", "head", "wing", "tail", "feet"]) {
+          const p = r.anchors[name]!;
+          assert.ok(Math.abs(l.anchors[name]![0] + p[0]) < 1e-9, name);
+          assert.ok(Math.abs(l.anchors[name]![1] - p[1]) < 1e-9, name);
+        }
+      }
+    }
+  });
+
+  void test("its species round-trip: pinned, drawn by Avian, and the node's props over the build", async () => {
+    for (const name of [...PENGUINS, ...WADERS]) {
+      const t = text(name);
+      const s = JSON.parse(t) as Asset<SpeciesBody>;
+      assert.equal(s.body.plan, "Avian");
+      assert.equal(encodeAsset(s), t, name);
+      assert.deepEqual(speciesProblems(s, STANDARD_COMPONENTS), [], name);
+      const taxon = s.terms!.ncbitaxon![0]!.slice("NCBITaxon:".length);
+      assert.ok(TAXA[taxon] !== undefined, name);
+      const penguin = PENGUINS.includes(name);
+      const poses = penguin
+        ? ["perch", "peck", "swim", "rest", "toboggan"]
+        : ["perch", "peck", "fly", "rest"];
+      for (const pose of poses) {
+        for (const mood of ["calm", "alert", "stalking", "display"]) {
+          const f = await drawn({ asset: name, pose, mood, flap: 0.3 });
+          assert.deepEqual(errors(f), [], `${name} ${pose} ${mood}`);
+        }
+      }
+      // What the species says it has, it draws.
+      const k = keys(await drawn({ asset: name }));
+      for (const p of s.parts) {
+        assert.ok(k.has(p.key), `${name}.${p.key}`);
+      }
+    }
+    const heron = (JSON.parse(text("great_blue_heron")) as Asset<SpeciesBody>)
+      .body.build;
+    const longer = await drawn({
+      asset: "great_blue_heron",
+      proportions: { neck: 20 },
+    });
+    assert.deepEqual(
+      longer.marks,
+      draw(overBuild(heron, { proportions: { neck: 20 } })).marks,
+    );
+    // A build holds what the bird is, never what it does.
+    for (const k of ["mood", "stride", "crouch", "pose", "flap", "facing"]) {
+      assert.ok(!BUILD_PROPS.Avian!.includes(k), k);
+    }
+  });
+});

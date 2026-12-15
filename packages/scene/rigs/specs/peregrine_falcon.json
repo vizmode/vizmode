@@ -21,7 +21,8 @@
       "cheek": "#f4f0e8",
       "legs": "#f0c63a",
       "beak": "#3a3d44"
-    }
+    },
+    "span": 2.11
   },
   "terms": {
     "common": ["peregrine falcon", "peregrine", "falcon"],
@@ -38,7 +39,7 @@
     {
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Peregrine_falcon",
-      "facts": "long pointed wings bluish black to slate grey; white to rusty underparts barred with thin clean bands of dark brown or black; the top of the head and a 'moustache' along the cheeks black; a white throat; the cere and feet yellow, the beak and claws black"
+      "facts": "long pointed wings bluish black to slate grey; white to rusty underparts barred with thin clean bands of dark brown or black; the top of the head and a 'moustache' along the cheeks black; a white throat; the cere and feet yellow, the beak and claws black; a body length of 34 to 58 cm and a wingspan from 74 to 120 cm"
     }
   ],
   "checked": [

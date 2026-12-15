@@ -26,7 +26,8 @@
       "beak": "#eab53a",
       "tail": "#f7f4ee"
     },
-    "iris": "#efd26a"
+    "iris": "#efd26a",
+    "span": 2.35
   },
   "terms": {
     "common": ["bald eagle", "eagle"],

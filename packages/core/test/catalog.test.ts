@@ -660,6 +660,35 @@ void suite("the catalog", () => {
     ]);
     assert.deepEqual(await found("songbirds"), ["american_robin"]);
     assert.deepEqual(await found("ducks"), ["mallard"]);
+    assert.deepEqual(await found("penguin"), [
+      "adelie_penguin",
+      "african_penguin",
+      "emperor_penguin",
+    ]);
+    assert.deepEqual(await found("flamingo"), ["american_flamingo"]);
+    assert.deepEqual(await found("heron"), ["great_blue_heron"]);
+    assert.deepEqual(await found("stork"), ["white_stork"]);
+    // "Wading bird" names no one clade: taxa.ts gives it to the storks,
+    // the herons and the flamingos, which answer first, before the birds
+    // that answer its second word.
+    for (const query of ["wading bird", "wading birds", "waders"]) {
+      assert.deepEqual(
+        (await both.search(query, { limit: 3 })).map((c) => c.name).sort(),
+        ["american_flamingo", "great_blue_heron", "white_stork"],
+        query,
+      );
+    }
+    // Every answer to "bird" is a bird: the class names them all, more
+    // than an answer holds.
+    const birds = await both.search("bird", { limit: 12 });
+    assert.equal(birds.length, 12);
+    const answered = searchAnswer("bird", birds);
+    for (const c of birds) {
+      assert.match(
+        answered,
+        new RegExp(`"${c.name}": [^\\n]* · drawn by Avian`),
+      );
+    }
     assert.deepEqual(await found("falcons"), ["peregrine_falcon"]);
     assert.deepEqual(await found("equid"), ["horse", "plains_zebra"]);
     assert.deepEqual(await found("canid"), ["dog", "gray_wolf", "red_fox"]);

@@ -62,6 +62,7 @@ import {
 } from "./draw.ts";
 import { RenderError } from "./flatten.ts";
 import { ribbon } from "./growth.ts";
+import { twoBone } from "./skeleton.ts";
 import type { Vec } from "./geometry.ts";
 import { clamp, cycle, lerp } from "./kit.ts";
 import * as P from "./path.ts";
@@ -82,10 +83,42 @@ function filledFor(b: AvianBuild) {
 
 // ----- The build ------------------------------------------------------------
 
-export const BEAKS = ["short", "hook", "long", "flat"] as const;
+export const BEAKS = ["short", "hook", "long", "flat", "bent"] as const;
 export const FACES = ["side", "front"] as const;
 export const BIRD_TAILS = ["notched", "square", "pointed"] as const;
 export const BIRD_MARKINGS = ["none", "bars", "spots"] as const;
+/**
+ * Short legs show only the shank under the feathers; long ones, a
+ * wader's, show the bare shin and the ankle between, bending back.
+ */
+export const BIRD_LEGS = ["short", "long"] as const;
+export const BIRD_FEET = ["perching", "webbed"] as const;
+
+/**
+ * A mood: how far a long neck is stretched up, how far the head tips,
+ * the wings' rise, the beak's opening and how low it crouches, each a
+ * number a prop given wins over. Calm is every bird as it was drawn.
+ */
+interface AvianMood {
+  readonly neck: number;
+  readonly head: number;
+  readonly wings?: number;
+  readonly mouth: number;
+  readonly crouch: number;
+}
+
+const AVIAN_MOOD: Readonly<Record<string, AvianMood>> = {
+  calm: { neck: 0, head: 0, mouth: 0, crouch: 0 },
+  // Standing tall, the neck up and the head raised to look.
+  alert: { neck: 0.75, head: 8, mouth: 0, crouch: 0 },
+  // Poised to strike: low, the neck drawn back, the beak to the water.
+  stalking: { neck: 0, head: -22, mouth: 0, crouch: 1 },
+  // A display or a call: the neck up, the beak pointed at the sky and
+  // open, the wings held out.
+  display: { neck: 0.85, head: 62, wings: 0.3, mouth: 0.55, crouch: 0 },
+};
+
+export const AVIAN_MOODS = Object.keys(AVIAN_MOOD);
 
 /** A bird's colors: its back and wings, its breast, its face, its legs. */
 export interface Plumage {
@@ -107,6 +140,24 @@ export interface Plumage {
   readonly throat?: string;
   /** A ring round the neck where the head meets the body, as a drake mallard's. */
   readonly collar?: string;
+  /** A long neck's color; the face's unless given. */
+  readonly neck?: string;
+  /** A patch behind the eye down the side of the neck, as an emperor penguin's. */
+  readonly ear?: string;
+  /** A ring of feathers or skin round the eye, as an Adélie penguin's. */
+  readonly eyeRing?: string;
+  /** A pale band from the beak over the eye and down to the throat, as an African penguin's. */
+  readonly stripe?: string;
+  /** A dark stripe from the beak over the eye to the nape, and the crest's color, as a heron's. */
+  readonly crown?: string;
+  /** A band across the upper breast and down the flanks. */
+  readonly band?: string;
+  /** The flight feathers: the folded wing's trailing half, the spread wing's trailing edge and tip. */
+  readonly primaries?: string;
+  /** The lower mandible, as an emperor penguin's orange one. */
+  readonly mandible?: string;
+  /** The beak's tip, as a flamingo's black one. */
+  readonly billTip?: string;
 }
 
 /** Everything the drawing needs, resolved. */
@@ -151,6 +202,24 @@ export interface AvianBuild {
   readonly neck: number;
   readonly perch: boolean;
   readonly facing: "right" | "left";
+  /** The legs: short, or a wader's long ones with the ankle showing. */
+  readonly legs?: (typeof BIRD_LEGS)[number];
+  readonly feet?: (typeof BIRD_FEET)[number];
+  /** Stiff, narrow wings that do not fold, as a penguin's. */
+  readonly flippers?: boolean;
+  /**
+   * A long neck's length, as a share of the head's size; absent for a
+   * neck too short to show, which the head sits on.
+   */
+  readonly longNeck?: number;
+  /** A long neck drawn back into the shoulders in flight, as a heron's. */
+  readonly retract?: boolean;
+  /** How low it crouches, poised, 0 to 1. */
+  readonly crouch?: number;
+  /** Steps walked: at rest on whole counts. */
+  readonly stride?: number;
+  /** An open wing's length, shoulder to tip, from its wingspan. */
+  readonly reach?: number;
 }
 
 /** Each pose: how it tilts and where its wings and legs go. */
@@ -168,14 +237,62 @@ interface Pose {
   readonly tuck: number;
   /** How much of its tilt the head follows; 1.3, or 0.3 flying level. */
   readonly look?: number;
+  /** A long neck stretched out ahead, as in flight. */
+  readonly ahead?: number;
+  /** A long neck reaching down to the ground or the water before it. */
+  readonly reach?: number;
+  /** A long neck sunk into the shoulders, the head resting. */
+  readonly sink?: number;
+  /** One leg tucked up under the body. */
+  readonly oneLeg?: number;
+  /** Lying on its belly on the ground. */
+  readonly belly?: number;
+  /** Underwater: held at the middle of its standing height, the wings low. */
+  readonly under?: number;
 }
 
 const POSES: Readonly<Record<string, Pose>> = {
   perch: { tilt: 0, lift: 0, spread: 0, raise: 0, tuck: 0 },
-  peck: { tilt: -40, lift: -0.1, spread: 0, raise: 0, tuck: 0 },
+  peck: { tilt: -40, lift: -0.1, spread: 0, raise: 0, tuck: 0, reach: 1 },
   // Every bird flies level, however upright it perches.
-  fly: { tilt: 0, level: 6, lift: 0.22, spread: 1, raise: 55, tuck: 1 },
+  fly: {
+    tilt: 0,
+    level: 6,
+    lift: 0.22,
+    spread: 1,
+    raise: 55,
+    tuck: 1,
+    ahead: 1,
+  },
+  // Flying underwater, level, the wings beating as in the air: a
+  // penguin's swim, or an auk's.
+  swim: {
+    tilt: 0,
+    level: 0,
+    lift: 0,
+    spread: 1,
+    raise: 0,
+    tuck: 1,
+    ahead: 1,
+    under: 1,
+  },
+  // Resting on one leg, the other tucked up, a long neck sunk.
+  rest: { tilt: 0, lift: 0, spread: 0, raise: 0, tuck: 0, sink: 1, oneLeg: 1 },
+  // A penguin sliding on its belly, pushed by its feet.
+  toboggan: {
+    tilt: 0,
+    level: -3,
+    lift: 0,
+    spread: 0,
+    raise: 0,
+    tuck: 1,
+    ahead: 1,
+    belly: 1,
+  },
 };
+
+/** The fields a pose may leave out, mixed as numbers where either has one. */
+const EXTRA = ["ahead", "reach", "sink", "oneLeg", "belly", "under"] as const;
 
 export const AVIAN_POSES = Object.keys(POSES);
 
@@ -208,7 +325,7 @@ function mixPose(a: Pose, c: Pose, t: number, posture: number): Pose {
   const tiltOf = (q: Pose): number => q.level ?? posture + q.tilt;
   const lookOf = (q: Pose): number =>
     q.look ?? (q.level === undefined ? 1.3 : 0.3);
-  return {
+  const out: Record<string, number> = {
     tilt: m(tiltOf(a), tiltOf(c)) - posture,
     lift: m(a.lift, c.lift),
     spread: m(a.spread, c.spread),
@@ -216,6 +333,12 @@ function mixPose(a: Pose, c: Pose, t: number, posture: number): Pose {
     tuck: m(a.tuck, c.tuck),
     look: m(lookOf(a), lookOf(c)),
   };
+  for (const k of EXTRA) {
+    if (a[k] !== undefined || c[k] !== undefined) {
+      out[k] = m(a[k] ?? 0, c[k] ?? 0);
+    }
+  }
+  return out as unknown as Pose;
 }
 
 /**
@@ -224,36 +347,94 @@ function mixPose(a: Pose, c: Pose, t: number, posture: number): Pose {
  */
 function solve(b: AvianBuild, who = "Avian") {
   const pose = poseOf(b, who);
-  const tilt = pose.level ?? b.tilt + pose.tilt;
+  const long = b.longNeck !== undefined && b.face !== "front";
+  let tilt = pose.level ?? b.tilt + pose.tilt;
+  // A long neck reaches the ground itself, so the body tips less to
+  // peck: a filter feeder's stays near level, while a striking bird
+  // leans into the thrust of its neck.
+  if (long && pose.level === undefined && pose.reach !== undefined) {
+    tilt += (b.beak === "bent" ? 15 : 6) * pose.reach;
+  }
+  const crouch = b.crouch ?? 0;
+  if (crouch !== 0) {
+    tilt -= 12 * crouch;
+  }
   const rad = (tilt * Math.PI) / 180;
   const u: Vec = [Math.cos(rad), Math.sin(rad)];
   const n: Vec = [-Math.sin(rad), Math.cos(rad)];
   const at = (a: number, c: number): Vec =>
     add(body, add(scaled(u, a), scaled(n, c)));
-  const body: Vec = [0, GROUND + b.rise + pose.lift];
+  const step = stepOf(b);
+  let lift = GROUND + b.rise + pose.lift;
+  if (pose.under !== undefined) {
+    // Underwater, the body rides at the middle of the height it stands.
+    const up = (b.tilt * Math.PI) / 180;
+    const middle =
+      GROUND + (b.rise + b.along * Math.abs(Math.sin(up)) + 1.6 * b.head) / 2;
+    lift = lerp(lift, middle, pose.under);
+  }
+  if (pose.belly !== undefined) {
+    lift = lerp(lift, GROUND + b.across + 0.005, pose.belly);
+  }
+  if (crouch !== 0) {
+    lift -= 0.06 * crouch * b.rise;
+  }
+  if (step !== null) {
+    lift += 0.025 * Math.sin(Math.PI * step.p);
+  }
+  const body: Vec = [0, lift];
   // The head sits on the front of the body, a little above its axis;
   // the neck stretches it further along, up and out. A face turned to
   // the viewer sits deep in its shoulders, with no neck to see.
-  const stretch = clamp(b.neck) * b.head * 0.9;
+  // Underwater a penguin stretches out the neck its feathers hide.
+  const stretch =
+    (pose.under === undefined
+      ? clamp(b.neck)
+      : lerp(clamp(b.neck), 1, pose.under)) *
+    b.head *
+    0.9;
   const front = b.face === "front";
+  // Underwater the head lies on the body's line, streamlined.
   const headBase = front
     ? add(at(b.along * 0.7, 0), [0, -b.head * 0.05])
-    : at(b.along * 0.78, b.across * 0.78);
-  const neckDir: Vec = front ? [0, 1] : turn([0.6, 0.8], (tilt - b.tilt) * 0.8);
-  const head = add(
-    headBase,
-    scaled(neckDir, (front ? 0 : b.head * 0.35) + stretch),
-  );
+    : pose.under === undefined
+      ? at(b.along * 0.78, b.across * 0.78)
+      : at(
+          b.along * lerp(0.78, 0.9, pose.under),
+          b.across * lerp(0.78, 0.1, pose.under),
+        );
   // The beak faces forward, turning down with a peck and up with head.
-  const look =
+  let look =
     (tilt - b.tilt) * (pose.look ?? (pose.level === undefined ? 1.3 : 0.3)) +
     b.headTip;
+  let head: Vec;
+  let neck: Vec[] | null = null;
+  if (long) {
+    const lay = longNeckOf(b, pose, tilt, headBase, crouch, step);
+    head = lay.head;
+    neck = lay.points;
+    look = lay.look;
+  } else {
+    const neckDir: Vec = front
+      ? [0, 1]
+      : pose.under === undefined
+        ? turn([0.6, 0.8], (tilt - b.tilt) * 0.8)
+        : turn([1, 0], tilt);
+    head = add(
+      headBase,
+      scaled(neckDir, (front ? 0 : b.head * 0.35) + stretch),
+    );
+  }
   // Wings: a pose's spread and lift, and the wings prop over it. Each
   // wingbeat leaves them where it found them, as a wag does, so a flap
   // counted up to a whole number comes to rest: in flight, up and down
   // about the glide; perched, the folded wing opens and lifts and
-  // folds again.
-  const raised = clamp(b.wings ?? (pose.spread > 0 ? 0.6 : 0));
+  // folds again. Underwater, the wings are held lower, as flippers are.
+  let held = pose.spread > 0 ? 0.6 : 0;
+  if (pose.under !== undefined) {
+    held = lerp(held, 0.25, pose.under);
+  }
+  const raised = clamp(b.wings ?? held);
   const rest = lerp(0, 95, raised);
   let spread = Math.max(pose.spread, clamp(raised * 3));
   let raise = rest;
@@ -275,6 +456,17 @@ function solve(b: AvianBuild, who = "Avian") {
     at(b.along * Math.cos(low) - 0.08, b.across * Math.sin(low)),
     [0, 0.06],
   );
+  // A step rolls the body over the standing foot, the more the shorter
+  // its legs show against its body: a penguin's or a duck's waddle,
+  // where a songbird's legs carry it level. The wings, held a little
+  // out from its sides, see-saw with the roll.
+  let roll = 0;
+  if (step !== null && b.legs !== "long") {
+    // Legs that show three tenths of the body's length or less rock it
+    // fully, a penguin's or a duck's; a songbird's, two thirds, barely.
+    const waddle = clamp(1.6 - (2 * (hips[1] - GROUND)) / b.along, 0, 1);
+    roll = (step.near ? 1 : -1) * 22 * waddle * Math.sin(Math.PI * step.p);
+  }
   return {
     b,
     pose,
@@ -290,6 +482,237 @@ function solve(b: AvianBuild, who = "Avian") {
     shoulder,
     rump,
     hips,
+    neck,
+    step,
+    roll,
+  };
+}
+
+/** Which foot is stepping and how far through its step, or null at rest. */
+function stepOf(b: AvianBuild): { near: boolean; p: number } | null {
+  const s = b.stride ?? 0;
+  if (s === 0) {
+    return null;
+  }
+  const k = Math.floor(s);
+  const p = s - k;
+  return p === 0 ? null : { near: ((k % 2) + 2) % 2 === 0, p };
+}
+
+/** How far a long neck's S bends each way, in degrees, folded whole. */
+const S_BEND = 80;
+
+/**
+ * A long neck's chord, how far it folds into its S (0 straight, 1 the
+ * head drawn down onto the shoulders), how far it bows in one curve
+ * (degrees it turns from end to end), and the head's angle, as a lay.
+ */
+interface NeckLay {
+  readonly angle: number;
+  readonly fold: number;
+  readonly arc: number;
+  readonly look: number;
+}
+
+/** The points of a neck `length` long from `base`, folded into an S. */
+function neckChain(base: Vec, length: number, lay: NeckLay): Vec[] {
+  const count = 16;
+  const pts: Vec[] = [base];
+  let at = base;
+  for (let i = 0; i < count; i++) {
+    const s = (i + 0.5) / count;
+    const a =
+      ((lay.angle +
+        lay.fold * S_BEND * Math.sin(2 * Math.PI * s) -
+        lay.arc * (s - 0.5)) *
+        Math.PI) /
+      180;
+    at = [
+      at[0] + (length / count) * Math.cos(a),
+      at[1] + (length / count) * Math.sin(a),
+    ];
+    pts.push(at);
+  }
+  return pts;
+}
+
+/**
+ * The fold that makes a neck's chord `d` of its `length`: an S of
+ * angles θ + f·A·sin(2πs) spans length·J0(f·A), which falls as it folds.
+ */
+function foldFor(d: number, length: number): number {
+  const chord = (f: number): number => {
+    const pts = neckChain([0, 0], length, {
+      angle: 0,
+      fold: f,
+      arc: 0,
+      look: 0,
+    });
+    return pts[pts.length - 1]![0];
+  };
+  if (d >= chord(0)) {
+    return 0;
+  }
+  if (d <= chord(1)) {
+    return 1;
+  }
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 30; i++) {
+    const mid = (lo + hi) / 2;
+    if (chord(mid) > d) {
+      lo = mid;
+    } else {
+      hi = mid;
+    }
+  }
+  return (lo + hi) / 2;
+}
+
+/**
+ * A neck bowed in one even curve from the breast, leaving it at `start`
+ * degrees and turning down until its end comes to `water`: the hook of
+ * a filter feeder's neck, the head hanging upside down at the end. An
+ * arc turning T from `start` ends along start − T/2, at a chord of
+ * length·sin(T/2)/(T/2). Past the turn that reaches lowest, T is the
+ * one whose end curls back up to the water; short of it, the lowest.
+ */
+function hooked(
+  base: Vec,
+  length: number,
+  start: number,
+  water: number,
+): NeckLay {
+  const rad = Math.PI / 180;
+  const endY = (t: number): number => {
+    const chord = t === 0 ? length : (length * Math.sin(t / 2)) / (t / 2);
+    return base[1] + chord * Math.sin(start * rad - t / 2);
+  };
+  // The lowest end, then the least turn down to the water before it.
+  let low = 0;
+  for (let i = 1; i <= 64; i++) {
+    const t = (i / 64) * 2 * Math.PI * 0.95;
+    if (endY(t) < endY(low)) {
+      low = t;
+    }
+  }
+  // Past its lowest, the neck curls on until its end comes back up to
+  // the water, hooking back under the breast.
+  let turn = low;
+  if (endY(low) < water) {
+    let lo = 2 * Math.PI * 0.95;
+    let hi = low;
+    for (let i = 0; i < 40; i++) {
+      const mid = (lo + hi) / 2;
+      if (endY(mid) > water) {
+        lo = mid;
+      } else {
+        hi = mid;
+      }
+    }
+    turn = (lo + hi) / 2;
+  }
+  const t = turn / rad;
+  return { angle: start - t / 2, fold: 0, arc: t, look: -175 };
+}
+
+/**
+ * The hook that brings the head down to the water nearest `target`:
+ * of the necks leaving the breast between 40° below the body's line and
+ * 60° above it, the one whose end comes to the water there.
+ */
+function hookedTo(
+  base: Vec,
+  length: number,
+  tilt: number,
+  target: Vec,
+): NeckLay {
+  let best: NeckLay | null = null;
+  let miss = Infinity;
+  for (let start = tilt - 40; start <= tilt + 60; start += 2.5) {
+    const lay = hooked(base, length, start, target[1]);
+    const end = neckChain(base, length, lay).at(-1)!;
+    const off =
+      Math.abs(end[0] - target[0]) + 4 * Math.max(0, end[1] - target[1]);
+    if (off < miss) {
+      miss = off;
+      best = lay;
+    }
+  }
+  return best!;
+}
+
+/**
+ * A long neck laid for the pose and mood: standing, an S that a mood
+ * straightens up or draws back low; reaching down to the water before
+ * the feet in a peck, a dagger beak along it, a bent one turned upside
+ * down as a flamingo feeds; out ahead in flight, or drawn back into the
+ * shoulders for a bird that retracts it; sunk on the shoulders at rest.
+ */
+function longNeckOf(
+  b: AvianBuild,
+  pose: Pose,
+  tilt: number,
+  base: Vec,
+  crouch: number,
+  step: { near: boolean; p: number } | null,
+): { head: Vec; points: Vec[]; look: number } {
+  // Its own scale, apart from the head's: 1 is a songbird's stub.
+  const length = 0.35 * BASE.head * b.longNeck!;
+  const ext = clamp(b.neck);
+  const stand: NeckLay = {
+    angle: 80 + 6 * ext - 44 * crouch,
+    fold: clamp(0.62 * (1 - ext) + 0.33 * crouch),
+    arc: 0,
+    look: b.headTip,
+  };
+  const ahead: NeckLay =
+    b.retract === true
+      ? { angle: tilt + 30, fold: 0.95, arc: 0, look: tilt }
+      : { angle: tilt + 4, fold: 0.03, arc: 0, look: tilt + 4 };
+  // Feeding, the neck reaches the bill to the water. A straight bill
+  // strikes forward and down, the neck thrust out at about 57° below
+  // level; a filter bill feeds under the breast, the neck bowed forward
+  // and down in one curve and hooked back, the head upside down.
+  const bent = b.beak === "bent";
+  const water = GROUND + (bent ? 1.2 : 1.5) * b.head;
+  const target: Vec = [
+    base[0] + Math.max(0.35 * length, 0.65 * (base[1] - water)),
+    water,
+  ];
+  const toward =
+    (Math.atan2(target[1] - base[1], target[0] - base[0]) * 180) / Math.PI;
+  const chord = Math.hypot(target[0] - base[0], target[1] - base[1]);
+  const reach: NeckLay = bent
+    ? hookedTo(base, length, tilt, [base[0] + 2 * b.head, water])
+    : { angle: toward, fold: foldFor(chord, length), arc: 0, look: toward + 8 };
+  const sink: NeckLay = { angle: 100, fold: 1, arc: 0, look: -10 };
+  const lays: [NeckLay, number][] = [
+    [ahead, pose.ahead ?? 0],
+    [reach, pose.reach ?? 0],
+    [sink, pose.sink ?? 0],
+  ];
+  const mixed = (k: keyof NeckLay): number =>
+    lays.reduce((v, [lay, w]) => v + (lay[k] - stand[k]) * w, stand[k]);
+  const lay: NeckLay = {
+    // Walking, the head bobs forward with each step.
+    angle:
+      mixed("angle") - (step === null ? 0 : 6 * Math.sin(Math.PI * step.p)),
+    fold: mixed("fold"),
+    arc: mixed("arc"),
+    look: mixed("look"),
+  };
+  const points = neckChain(base, length, lay);
+  const end = points[points.length - 1]!;
+  const before = points[points.length - 2]!;
+  const dir = scaled(
+    add(end, scaled(before, -1)),
+    1 / Math.hypot(end[0] - before[0], end[1] - before[1]),
+  );
+  return {
+    head: add(end, scaled(dir, b.head * 0.5)),
+    points,
+    look: lay.look,
   };
 }
 
@@ -300,8 +723,8 @@ type Rig = ReturnType<typeof solve>;
  * -x, its leading edge on top. Spread, it is broader and its flight
  * feathers fan into scallops along the trailing edge.
  */
-function wingPath(length: number, spread: number): P.Path {
-  const w = length * lerp(0.3, 0.5, spread);
+function wingPath(length: number, spread: number, chord = length): P.Path {
+  const w = chord * lerp(0.3, 0.5, spread);
   const tip: Vec = [-length, -w * 0.15];
   const feathers = 5;
   const pts: Vec[] = [
@@ -323,16 +746,69 @@ function wingPath(length: number, spread: number): P.Path {
   return P.smooth(pts, true);
 }
 
+/**
+ * A flipper in the wing's frame: a stiff, narrow blade from the
+ * shoulder, broadest a third of the way out, its tip rounded, no
+ * feathers to fan.
+ */
+function flipperPath(length: number): P.Path {
+  const w = 0.24 * length;
+  return P.smooth(
+    [
+      [0.04 * length, 0.1 * w],
+      [-0.3 * length, 0.62 * w],
+      [-0.72 * length, 0.42 * w],
+      [-length, 0],
+      [-0.86 * length, -0.36 * w],
+      [-0.45 * length, -0.5 * w],
+      [-0.08 * length, -0.52 * w],
+      [0.04 * length, -0.3 * w],
+    ],
+    true,
+  );
+}
+
+/**
+ * The flight feathers, in the wing's frame: its outer part and the
+ * trailing edge, so a folded wing shows them along its back half and
+ * a spread one along its trailing edge and tip.
+ */
+function primariesPath(length: number, spread: number, chord = length): P.Path {
+  const w = chord * lerp(0.3, 0.5, spread);
+  const edge = lerp(-0.42, -0.32, spread) * w;
+  const outer = lerp(-0.72, -0.58, spread) * length;
+  return P.polyline(
+    [
+      [0.1 * length, edge],
+      [outer + 0.08 * length, edge + 0.08 * w],
+      [outer, w],
+      [-1.2 * length, w],
+      [-1.2 * length, -w],
+      [0.1 * length, -w],
+    ],
+    true,
+  );
+}
+
 function drawWing(r: Rig, key: string, color: string, far: boolean): Element {
   const { b } = r;
   // Folded, it lies along the body pointing back and a little down;
-  // raised, it swings up about the shoulder.
+  // raised, it swings up about the shoulder. A waddle rolls the body,
+  // and the wings held out from its sides see-saw with it.
   const rest = r.tilt + 182;
-  const angle = rest - r.raise + (far ? 8 : 0);
-  const length = b.wing * lerp(1, 1.25, r.spread) * (far ? 0.92 : 1);
+  const angle = rest - r.raise + (far ? 8 : 0) - (far ? -r.roll : r.roll);
+  const flipper = b.flippers === true;
+  // Its breadth is the folded wing's; opened, it reaches its span.
+  const chord = flipper
+    ? b.wing * (far ? 0.92 : 1)
+    : b.wing * lerp(1, 1.25, r.spread) * (far ? 0.92 : 1);
+  const length =
+    flipper || b.reach === undefined
+      ? chord
+      : lerp(b.wing, b.reach, r.spread) * (far ? 0.92 : 1);
   const at = far ? add(r.shoulder, scaled(r.n, 0.05)) : r.shoulder;
   const lines: Element[] = [];
-  if (!far) {
+  if (!far && !flipper) {
     // A bar across the coverts, and the primaries' line.
     for (const [i, t] of [0.4, 0.62].entries()) {
       const w = length * lerp(0.3, 0.5, r.spread);
@@ -354,8 +830,23 @@ function drawWing(r: Rig, key: string, color: string, far: boolean): Element {
       );
     }
   }
+  const shape = flipper
+    ? flipperPath(length)
+    : wingPath(length, r.spread, chord);
+  const feathers = b.plumage.primaries;
+  if (feathers !== undefined && !flipper) {
+    lines.unshift(
+      group({ key: "primaries", clip: shape }, [
+        path(primariesPath(length, r.spread, chord), {
+          key: "feathers",
+          fill: far ? tonesOf(feathers).shade : body(feathers),
+          stroke: null,
+        }),
+      ]),
+    );
+  }
   return group({ key, at, rotate: angle - 180 }, [
-    path(wingPath(length, r.spread), {
+    path(shape, {
       key: "shape",
       ...filledFor(r.b)(color),
     }),
@@ -444,6 +935,57 @@ function hookFront(len: number): Vec[] {
   ];
 }
 
+/**
+ * A flamingo's bill in profile, its base at the origin facing +x: deep
+ * and straight for its first half, then bent sharply down to a blunt
+ * tip; the lower mandible the deeper, as a filter feeder's is. The
+ * upper mandible and the lower, as outlines.
+ */
+function bentProfile(len: number): { upper: Vec[]; lower: Vec[]; tip: Vec } {
+  const d = 0.34 * len;
+  const tip: Vec = [0.74 * len, -0.95 * d];
+  return {
+    tip,
+    upper: [
+      [-0.04 * len, 0.55 * d],
+      [0.3 * len, 0.5 * d],
+      [0.5 * len, 0.38 * d],
+      [0.64 * len, 0.05 * d],
+      [0.73 * len, -0.5 * d],
+      tip,
+      [0.66 * len, -0.62 * d],
+      [0.56 * len, -0.22 * d],
+      [0.44 * len, 0.02 * d],
+      [0, 0.02 * d],
+    ],
+    lower: [
+      [0, 0.02 * d],
+      [0.44 * len, 0.02 * d],
+      [0.56 * len, -0.22 * d],
+      [0.66 * len, -0.62 * d],
+      tip,
+      [0.6 * len, -1.0 * d],
+      [0.48 * len, -0.62 * d],
+      [0.3 * len, -0.5 * d],
+      [-0.02 * len, -0.55 * d],
+    ],
+  };
+}
+
+/** A beak's tip, past `from` of its length, for a tip colored apart. */
+function tipRegion(len: number, from: number): P.Path {
+  const far = 2 * len;
+  return P.polyline(
+    [
+      [from * len, far],
+      [far, far],
+      [far, -far],
+      [from * len, -far],
+    ],
+    true,
+  );
+}
+
 function drawBeak(r: Rig, plumage: Plumage, open: number): Element {
   const { b } = r;
   const len = b.bill;
@@ -455,13 +997,23 @@ function drawBeak(r: Rig, plumage: Plumage, open: number): Element {
   const hook = b.beak === "hook";
   const front = b.face === "front";
   const d = hookDepth(len);
-  const upper = hook
-    ? polygon(front ? hookFront(len) : hookProfile(len), {
-        key: "upper",
-        ...filledFor(r.b)(color),
-        join: "round",
-      })
-    : b.beak === "flat"
+  const bent = b.beak === "bent" ? bentProfile(len) : null;
+  const upperPts: Vec[] | null =
+    bent !== null
+      ? bent.upper
+      : hook
+        ? front
+          ? hookFront(len)
+          : hookProfile(len)
+        : b.beak === "flat"
+          ? null
+          : [
+              [0, base * 0.5],
+              [len, base * 0.02],
+              [0, -base * 0.12],
+            ];
+  const upper =
+    upperPts === null
       ? path(
           P.smooth(
             [
@@ -476,43 +1028,43 @@ function drawBeak(r: Rig, plumage: Plumage, open: number): Element {
           ),
           { key: "upper", ...filledFor(r.b)(color) },
         )
-      : polygon(
-          [
-            [0, base * 0.5],
-            [len, base * 0.02],
-            [0, -base * 0.12],
-          ],
-          { key: "upper", ...filledFor(r.b)(color), join: "round" },
-        );
+      : polygon(upperPts, {
+          key: "upper",
+          ...filledFor(r.b)(color),
+          join: "round",
+        });
   // A hook's lower mandible ends under the hook, deep at its base.
-  const lower = polygon(
-    hook && front
-      ? [
-          [-0.05 * len, 0.25 * d],
-          [0.55 * len, 0],
-          [-0.05 * len, -0.25 * d],
-        ]
-      : hook
+  const lowerPts: Vec[] =
+    bent !== null
+      ? bent.lower
+      : hook && front
         ? [
-            [-0.06 * len, -0.18 * d],
-            [0.7 * len, -0.3 * d],
-            [0.6 * len, -0.44 * d],
-            [0.2 * len, -0.54 * d],
-            [-0.04 * len, -0.5 * d],
-            [-0.1 * len, -0.36 * d],
+            [-0.05 * len, 0.25 * d],
+            [0.55 * len, 0],
+            [-0.05 * len, -0.25 * d],
           ]
-        : [
-            [0, -base * 0.1],
-            [len * 0.9, -base * 0.06],
-            [0, -base * (b.beak === "flat" ? 0.4 : 0.6)],
-          ],
-    {
-      key: "lower",
-      ...filledFor(r.b)(tones.shade),
-      rotate: -gape,
-      pivot: hinge,
-    },
-  );
+        : hook
+          ? [
+              [-0.06 * len, -0.18 * d],
+              [0.7 * len, -0.3 * d],
+              [0.6 * len, -0.44 * d],
+              [0.2 * len, -0.54 * d],
+              [-0.04 * len, -0.5 * d],
+              [-0.1 * len, -0.36 * d],
+            ]
+          : [
+              [0, -base * 0.1],
+              [len * 0.9, -base * 0.06],
+              [0, -base * (b.beak === "flat" ? 0.4 : 0.6)],
+            ];
+  const lowerColor =
+    plumage.mandible === undefined ? tones.shade : body(plumage.mandible);
+  const lower = polygon(lowerPts, {
+    key: "lower",
+    ...filledFor(r.b)(lowerColor),
+    rotate: -gape,
+    pivot: hinge,
+  });
   const out: Element[] = [];
   if (open > 0.02) {
     out.push(
@@ -527,6 +1079,26 @@ function drawBeak(r: Rig, plumage: Plumage, open: number): Element {
     );
   }
   out.push(lower, upper);
+  if (plumage.billTip !== undefined && upperPts !== null) {
+    // The tip in its own color over both mandibles, the lower turned
+    // with the gape.
+    const tip = tipRegion(len, bent !== null ? 0.55 : 0.62);
+    const ink = body(plumage.billTip);
+    out.push(
+      group(
+        {
+          key: "lowerTip",
+          clip: P.polyline(lowerPts, true),
+          rotate: -gape,
+          pivot: hinge,
+        },
+        [path(tip, { key: "fill", fill: ink, stroke: null })],
+      ),
+      group({ key: "upperTip", clip: P.polyline(upperPts, true) }, [
+        path(tip, { key: "fill", fill: ink, stroke: null }),
+      ]),
+    );
+  }
   return group({ key: "beak" }, out);
 }
 
@@ -545,6 +1117,7 @@ function eye(
       ? { stroke: mix(plumage.face, RIM, 0.5), width: EDGE * 0.8 }
       : { stroke: null };
   return group({ key, at }, [
+    ...ringed(plumage, radius, k),
     ellipse(radius, radius * k, { key: "ball", fill: DARK, ...ring }),
     ...(k > 0.4
       ? [
@@ -559,6 +1132,19 @@ function eye(
   ]);
 }
 
+/** A ring round the eye, given one, closing with the lid. */
+function ringed(plumage: Plumage, radius: number, k: number): Element[] {
+  return plumage.eyeRing === undefined
+    ? []
+    : [
+        ellipse(radius * 2.1, radius * Math.max(k, 0.35) * 2.1, {
+          key: "eyeRing",
+          fill: body(plumage.eyeRing),
+          stroke: null,
+        }),
+      ];
+}
+
 /** A great round eye: the iris, the pupil, the lid coming down. */
 function roundEye(
   key: string,
@@ -566,9 +1152,11 @@ function roundEye(
   radius: number,
   open: number,
   iris: string,
+  plumage?: Plumage,
 ): Element {
   const k = Math.max(0.06, clamp(open));
   return group({ key, at }, [
+    ...(plumage === undefined ? [] : ringed(plumage, radius, k)),
     ellipse(radius, radius * k, {
       key: "iris",
       fill: iris,
@@ -591,6 +1179,70 @@ function roundEye(
         ]
       : []),
   ]);
+}
+
+/**
+ * The marks on a head in profile that only some birds have, each drawn
+ * when its color is given: an ear patch behind the eye running down to
+ * the neck, a pale band from the beak over the eye and round to the
+ * throat, and a dark stripe from the beak over the eye to the nape.
+ */
+function faceMarks(plumage: Plumage, R: number): Element[] {
+  const out: Element[] = [];
+  const band = (key: string, pts: Vec[], widths: number[], color: string) =>
+    path(P.smooth(ribbon(pts, widths), true), {
+      key,
+      fill: body(color),
+      stroke: null,
+    });
+  if (plumage.ear !== undefined) {
+    out.push(
+      band(
+        "earPatch",
+        [
+          [0.02 * R, 0.12 * R],
+          [-0.22 * R, -0.08 * R],
+          [-0.36 * R, -0.5 * R],
+          [-0.3 * R, -1.1 * R],
+        ],
+        [0.2 * R, 0.42 * R, 0.4 * R, 0.5 * R],
+        plumage.ear,
+      ),
+    );
+  }
+  if (plumage.stripe !== undefined) {
+    out.push(
+      band(
+        "stripe",
+        [
+          [0.82 * R, 0.34 * R],
+          [0.4 * R, 0.56 * R],
+          [-0.06 * R, 0.42 * R],
+          [-0.3 * R, -0.04 * R],
+          [-0.16 * R, -0.56 * R],
+          [0.24 * R, -0.95 * R],
+        ],
+        [0.1 * R, 0.17 * R, 0.2 * R, 0.22 * R, 0.24 * R, 0.3 * R],
+        plumage.stripe,
+      ),
+    );
+  }
+  if (plumage.crown !== undefined) {
+    out.push(
+      band(
+        "crown",
+        [
+          [0.95 * R, 0.24 * R],
+          [0.4 * R, 0.42 * R],
+          [-0.3 * R, 0.5 * R],
+          [-1.05 * R, 0.34 * R],
+        ],
+        [0.1 * R, 0.22 * R, 0.3 * R, 0.3 * R],
+        plumage.crown,
+      ),
+    );
+  }
+  return out;
 }
 
 function drawHead(r: Rig, plumage: Plumage, back: Tones): Element {
@@ -679,7 +1331,13 @@ function drawHead(r: Rig, plumage: Plumage, back: Tones): Element {
           [-0.95 * R, 1.25 * R],
           [-0.55 * R, 0.62 * R],
         ],
-        { key: "crest", ...filledFor(r.b)(plumage.face), join: "round" },
+        {
+          key: "crest",
+          ...filledFor(r.b)(
+            plumage.crown === undefined ? plumage.face : body(plumage.crown),
+          ),
+          join: "round",
+        },
       ),
     );
   }
@@ -705,7 +1363,10 @@ function drawHead(r: Rig, plumage: Plumage, back: Tones): Element {
   if (
     plumage.cheek !== undefined ||
     plumage.throat !== undefined ||
-    plumage.collar !== undefined
+    plumage.collar !== undefined ||
+    plumage.ear !== undefined ||
+    plumage.stripe !== undefined ||
+    plumage.crown !== undefined
   ) {
     const inner = P.circle(0, 0, R - (b.outline === undefined ? 0 : EDGE));
     const marks: Element[] = [];
@@ -778,6 +1439,7 @@ function drawHead(r: Rig, plumage: Plumage, back: Tones): Element {
         ),
       );
     }
+    marks.push(...faceMarks(plumage, R));
     out.push(group({ key: "face", clip: inner }, marks));
   }
   if (b.comb !== undefined) {
@@ -800,7 +1462,14 @@ function drawHead(r: Rig, plumage: Plumage, back: Tones): Element {
   }
   out.push(
     b.iris !== null
-      ? roundEye("eye", [0.36 * R, 0.18 * R], 0.22 * R, b.eyes, b.iris)
+      ? roundEye(
+          "eye",
+          [0.36 * R, 0.18 * R],
+          0.22 * R,
+          b.eyes,
+          b.iris,
+          plumage.eyeRing === undefined ? undefined : plumage,
+        )
       : eye("eye", [0.36 * R, 0.18 * R], 0.17 * R, b.eyes, plumage),
   );
   if (b.brow) {
@@ -839,6 +1508,112 @@ function drawHead(r: Rig, plumage: Plumage, back: Tones): Element {
   return group({ key: "head", at: r.head, rotate: r.look }, out);
 }
 
+/** One leg, laid out: where it leaves the body, its ankle, its foot. */
+interface LegLay {
+  readonly key: "leg" | "legFar";
+  readonly hip: Vec;
+  /** A long leg's ankle, where it bends back; none on a short leg. */
+  readonly ankle: Vec | null;
+  readonly foot: Vec;
+  /** Its toes' angles, in degrees from +x. */
+  readonly toes: readonly number[];
+}
+
+/** Where a stepping foot is, against where it stands: up, forward, down. */
+function stepOffset(p: number, forward: number, up: number): Vec {
+  const s = Math.sin(Math.PI * p);
+  return [forward * s * (2 * p - 0.6), up * Math.pow(s, 0.8)];
+}
+
+/**
+ * The legs laid out, far then near. A short leg is the shank under the
+ * feathers, hip to foot; a long one, a wader's, the bare shin to the
+ * ankle and the shank on to the foot, the ankle folding one way only,
+ * back, as a bird's does. A step lifts one foot and sets it down where
+ * it stood; at rest on one leg the near one is drawn up under the body.
+ */
+function legsOf(r: Rig): LegLay[] {
+  const { b } = r;
+  const tuck = r.pose.tuck;
+  const front = b.face === "front";
+  const oneLeg = r.pose.oneLeg ?? 0;
+  const webbed = b.feet === "webbed";
+  // Feet facing out of the picture stand apart; in profile one is
+  // behind the other.
+  const apart = front ? 0.16 : 0.07;
+  const out: LegLay[] = [];
+  for (const [i, dx] of [-apart, apart].entries()) {
+    const hip = add(r.hips, [dx, 0]);
+    const key = i === 0 ? "legFar" : "leg";
+    const stepping = r.step?.near === (i === 1) ? r.step.p : null;
+    const tucked = i === 1 ? oneLeg : 0;
+    if (b.legs === "long" && !front) {
+      const ground = GROUND + 0.02;
+      const h = hip[1] - ground;
+      // The shank about 0.4 of the leg that shows, as a heron's tarsus
+      // is (notebooks/assets.md), the ankle bent a little at rest, so
+      // the leg stands nearly straight and its joint still shows.
+      const shin = 0.6 * h;
+      const shank = 0.41 * h;
+      let target: Vec = [hip[0] + 0.02, ground];
+      if (stepping !== null) {
+        target = add(target, stepOffset(stepping, 0.32 * h, 0.38 * h));
+      }
+      // Tucked up at rest, the ankle forward and the foot folded back
+      // up into the belly; in flight, trailing straight behind.
+      target = lerp2(target, add(hip, [0.34 * h, 0.03 * h]), tucked);
+      target = lerp2(
+        target,
+        add(hip, turn([-(shin + shank), 0], r.tilt - 8)),
+        tuck,
+      );
+      const { joint, end } = twoBone(hip, target, shin, shank, -1);
+      const lifted = end[1] - ground;
+      const toes =
+        tuck > 0.5
+          ? [190, 200, 170]
+          : tucked > 0.5
+            ? [150, 170, 120]
+            : lifted > 0.04
+              ? [-70, -95, 115]
+              : webbed
+                ? [-22, 12, 160]
+                : [-14, 8, 160];
+      out.push({ key, hip, ankle: joint, foot: end, toes });
+      continue;
+    }
+    // Standing, the foot is under the hip on the ground; tucked, it
+    // trails back under the tail. Toes that fan down over the perch
+    // from the front end on the ground.
+    let foot: Vec = [
+      lerp(hip[0] + (front ? 0 : 0.02), hip[0] - 0.3, tuck),
+      lerp(GROUND + (front ? 0.13 : 0.02), hip[1] - 0.06, tuck),
+    ];
+    if (stepping !== null) {
+      foot = add(foot, stepOffset(stepping, 0.12, 0.07));
+    }
+    if (tucked > 0) {
+      foot = lerp2(foot, add(hip, [0.02, -0.02]), tucked);
+    }
+    // Toes: forward and one back in profile, fanned down over the perch
+    // facing out; tucked, they trail back.
+    const toes = front
+      ? [-62, -90, -118]
+      : tuck > 0.5
+        ? [190, 200, 170]
+        : webbed
+          ? [-22, 12, 160]
+          : [-14, 8, 160];
+    out.push({ key, hip, ankle: null, foot, toes });
+  }
+  return out;
+}
+
+/** The point `t` of the way from `a` to `c`; `a` itself at 0. */
+function lerp2(a: Vec, c: Vec, t: number): Vec {
+  return t === 0 ? a : [lerp(a[0], c[0], t), lerp(a[1], c[1], t)];
+}
+
 function drawLegs(r: Rig, plumage: Plumage): Element[] {
   const { b } = r;
   // A dark bird's dark legs are lightened a little, or they vanish on
@@ -847,33 +1622,17 @@ function drawLegs(r: Rig, plumage: Plumage): Element[] {
     isDark(plumage.back) && isDark(plumage.legs)
       ? mix(plumage.legs, RIM, 0.3)
       : plumage.legs;
-  const tuck = r.pose.tuck;
   const front = b.face === "front";
   const out: Element[] = [];
-  // Feet facing out of the picture stand apart; in profile one is
-  // behind the other.
-  const apart = front ? 0.16 : 0.07;
-  for (const [i, dx] of [-apart, apart].entries()) {
-    const hip = add(r.hips, [dx, 0]);
-    // Standing, the foot is under the hip on the ground; tucked, it
-    // trails back under the tail. Toes that fan down over the perch
-    // from the front end on the ground.
-    const foot: Vec = [
-      lerp(hip[0] + (front ? 0 : 0.02), hip[0] - 0.3, tuck),
-      lerp(GROUND + (front ? 0.13 : 0.02), hip[1] - 0.06, tuck),
-    ];
-    const key = i === 0 ? "legFar" : "leg";
+  for (const [i, leg] of legsOf(r).entries()) {
+    const { foot } = leg;
+    const ink = i === 0 && !front ? mix(color, DARK, 0.2) : color;
     const toes: Element[] = [];
-    // Toes: forward and one back in profile, fanned down over the perch
-    // facing out; tucked, they trail back.
-    const spread = front
-      ? [-62, -90, -118]
-      : tuck > 0.5
-        ? [190, 200, 170]
-        : [-14, 8, 160];
-    for (const [k, a] of spread.entries()) {
+    const tips: Vec[] = [];
+    for (const [k, a] of leg.toes.entries()) {
       const len = front ? 0.11 : k === 2 ? 0.1 : 0.15;
       const tip = add(foot, turn([len, 0], a));
+      tips.push(tip);
       toes.push(
         line(foot, tip, {
           key: `toe${k}`,
@@ -895,16 +1654,36 @@ function drawLegs(r: Rig, plumage: Plumage): Element[] {
         );
       }
     }
-    out.push(
-      group({ key }, [
-        line(hip, foot, {
-          key: "shank",
-          color: i === 0 && !front ? mix(color, DARK, 0.2) : color,
-          width: front ? 0.1 : 0.045,
+    if (b.feet === "webbed" && !front) {
+      // The web between the front toes, a step darker than the toes.
+      toes.unshift(
+        polygon([foot, tips[0]!, lerp2(tips[0]!, tips[1]!, 0.5), tips[1]!], {
+          key: "web",
+          fill: toned(color, -0.1),
+          stroke: null,
         }),
-        ...toes,
-      ]),
-    );
+      );
+    }
+    const bones: Element[] =
+      leg.ankle === null
+        ? [
+            line(leg.hip, foot, {
+              key: "shank",
+              color: ink,
+              width: front ? 0.1 : 0.045,
+            }),
+          ]
+        : [
+            line(leg.hip, leg.ankle, { key: "shin", color: ink, width: 0.05 }),
+            line(leg.ankle, foot, { key: "shank", color: ink, width: 0.04 }),
+            circle(0.032, {
+              key: "ankle",
+              at: leg.ankle,
+              fill: ink,
+              stroke: null,
+            }),
+          ];
+    out.push(group({ key: leg.key }, [...bones, ...toes]));
   }
   return out;
 }
@@ -978,14 +1757,18 @@ export function drawAvian(
   out.push(...(tucked ? legs : front ? [] : legs.slice(0, 1)));
   // The tail: a wedge from the rump, back and down, its end notched,
   // square or drawn to a point.
-  const tailDir = r.tilt + 180 + (front ? 6 : 14) - (b.tailUp ?? 0);
   const tl = b.tail;
+  const notch =
+    b.tailTip === "notched" ? 0.08 : b.tailTip === "pointed" ? -0.16 : 0;
+  const tailDir = tailDirOf(
+    r,
+    r.tilt + 180 + (front ? 6 : 14) - (b.tailUp ?? 0),
+    tl - notch,
+  );
   const t0 = add(r.rump, turn([0, 0.13], tailDir - 90));
   const t1 = add(r.rump, turn([0, -0.13], tailDir - 90));
   const tip = (side: number, w: number): Vec =>
     add(r.rump, add(turn([tl, 0], tailDir), turn([0, side * w], tailDir)));
-  const notch =
-    b.tailTip === "notched" ? 0.08 : b.tailTip === "pointed" ? -0.16 : 0;
   out.push(
     path(
       P.polyline(
@@ -1018,6 +1801,26 @@ export function drawAvian(
       stroke: null,
     }),
   ];
+  if (b.plumage.band !== undefined) {
+    // Across the upper breast, then back and down the flank to the back.
+    breast.push(
+      path(
+        P.smooth(
+          ribbon(
+            [
+              [b.along * 0.62, -b.across * 1.05],
+              [b.along * 0.42, -b.across * 0.55],
+              [b.along * 0.12, -b.across * 0.12],
+              [-b.along * 0.3, b.across * 0.2],
+            ],
+            [0.1 * b.across, 0.2 * b.across, 0.22 * b.across, 0.2 * b.across],
+          ),
+          true,
+        ),
+        { key: "band", fill: body(b.plumage.band), stroke: null },
+      ),
+    );
+  }
   if (b.markings !== "none") {
     breast.push(...breastMarks(r, plumage));
   }
@@ -1040,9 +1843,29 @@ export function drawAvian(
   );
   out.push(...(tucked ? [] : front ? legs : legs.slice(1)));
   out.push(drawWing(r, "wing", wingTones.lit, false));
+  // A long neck, from the front of the body to the head, narrowing.
+  if (r.neck !== null) {
+    out.push(
+      path(
+        P.smooth(
+          ribbon(r.neck, [b.head * 1.05, b.head * 0.78, b.head * 0.72]),
+          true,
+        ),
+        {
+          key: "neck",
+          ...filledFor(r.b)(
+            b.plumage.neck === undefined ? plumage.face : body(b.plumage.neck),
+          ),
+        },
+      ),
+    );
+  }
   // A stretched neck, from the shoulders up into the head, fading in
   // as it starts to stretch rather than appearing at once.
-  if (b.neck > 0.001) {
+  // Underwater, the neck a penguin stretches out shows as well.
+  const shown =
+    r.pose.under === undefined ? b.neck : Math.max(b.neck, r.pose.under);
+  if (r.neck === null && shown > 0.001) {
     const neckColor = front ? back : plumage.face;
     const from = r.at(b.along * 0.55, b.across * 0.35);
     out.push(
@@ -1051,7 +1874,7 @@ export function drawAvian(
         color: neckColor,
         width: b.head * 1.3,
         cap: "round",
-        opacity: clamp(b.neck * 8),
+        opacity: clamp(shown * 8),
       }),
     );
   }
@@ -1061,10 +1884,12 @@ export function drawAvian(
   // so a rider at 0 is in full view, and goes in head first.
   const gape = gapeOf(r);
   const throat = add(r.head, [0, -b.head * 0.9]);
+  const down: Vec[] =
+    r.neck === null ? [throat] : r.neck.filter((_, i) => i % 4 === 0).reverse();
   out.push(
     path(
       P.smooth(
-        [leadOf(r), gape, throat, r.at(b.along * 0.15, 0), r.body],
+        [leadOf(r), gape, ...down, r.at(b.along * 0.15, 0), r.body],
         false,
       ),
       {
@@ -1122,7 +1947,9 @@ function beakTip(r: Rig): Vec {
   const tip: Vec =
     r.b.beak === "hook"
       ? [0.84 * r.b.bill, -0.82 * hookDepth(r.b.bill)]
-      : [r.b.bill, 0];
+      : r.b.beak === "bent"
+        ? bentProfile(r.b.bill).tip
+        : [r.b.bill, 0];
   return add(r.head, turn([0.88 * R + tip[0], -0.08 * R + tip[1]], r.look));
 }
 
@@ -1133,8 +1960,14 @@ export function avianAnchors(
 ): Record<string, Vec> {
   const r = solve(b, who);
   const front = b.face === "front";
-  const tailDir = r.tilt + 180 + (front ? 6 : 14) - (b.tailUp ?? 0);
-  const wingAngle = r.tilt + 182 - r.raise;
+  const notch =
+    b.tailTip === "notched" ? 0.08 : b.tailTip === "pointed" ? -0.16 : 0;
+  const tailDir = tailDirOf(
+    r,
+    r.tilt + 180 + (front ? 6 : 14) - (b.tailUp ?? 0),
+    b.tail - notch,
+  );
+  const wingAngle = r.tilt + 182 - r.raise - r.roll;
   const out: Record<string, Vec> = {
     beak: beakTip(r),
     mouth: gapeOf(r),
@@ -1144,8 +1977,9 @@ export function avianAnchors(
     head: add(r.head, [0, b.head * (front ? 0.9 : 1)]),
     wing: add(r.shoulder, turn([b.wing * 0.5, 0], wingAngle)),
     tail: add(r.rump, turn([b.tail, 0], tailDir)),
-    feet: [r.hips[0], GROUND + 0.02],
+    feet: standingFoot(r),
     belly: r.body,
+    ...(r.neck === null ? {} : { neck: r.neck[r.neck.length >> 1]! }),
   };
   return b.facing === "left"
     ? Object.fromEntries(
@@ -1155,12 +1989,139 @@ export function avianAnchors(
 }
 
 /**
+ * The way the tail points: back and down from the rump. A penguin's
+ * stiff tail props it on the ground behind its feet, so standing it is
+ * lifted, if it must be, to rest there and not pass through; swimming
+ * or on its belly it trails straight.
+ */
+function tailDirOf(r: Rig, dir: number, length: number): number {
+  const { b, pose } = r;
+  if (b.flippers !== true) {
+    return dir;
+  }
+  const off = Math.max(pose.under ?? 0, pose.belly ?? 0);
+  const sin = (GROUND - r.rump[1]) / length;
+  if (off >= 1 || sin <= -1 || Math.sin((dir * Math.PI) / 180) >= sin) {
+    return dir;
+  }
+  const rest = 180 - (Math.asin(Math.max(sin, -1)) * 180) / Math.PI;
+  return dir + (rest - dir) * (1 - off);
+}
+
+/**
+ * Where the feet stand: under the hips on the ground, or for a bird
+ * on one leg or mid-step, the foot on the ground, the near one first.
+ */
+function standingFoot(r: Rig): Vec {
+  if (r.b.legs !== "long" && r.step === null && (r.pose.oneLeg ?? 0) === 0) {
+    return [r.hips[0], GROUND + 0.02];
+  }
+  const legs = legsOf(r);
+  const down = [...legs].reverse().find((l) => l.foot[1] < GROUND + 0.04);
+  const foot = (down ?? legs[1]!).foot;
+  return [foot[0], GROUND + 0.02];
+}
+
+/** Whether a build has a form whose box holds every mood and step. */
+function grown(b: AvianBuild): boolean {
+  return b.longNeck !== undefined || b.legs === "long" || b.flippers === true;
+}
+
+/**
+ * The box of what a bird draws in one pose: its body, head, beak,
+ * tail, wing tips, legs, feet and neck, as points padded by their size.
+ */
+function extentOf(r: Rig): [number, number, number, number] {
+  const { b } = r;
+  const pts: [Vec, number][] = [];
+  const rad = (r.tilt * Math.PI) / 180;
+  const ex =
+    Math.abs(b.along * Math.cos(rad)) + Math.abs(b.across * Math.sin(rad));
+  const ey =
+    Math.abs(b.along * Math.sin(rad)) + Math.abs(b.across * Math.cos(rad));
+  pts.push(
+    [r.body, 0],
+    [add(r.body, [ex, ey]), 0],
+    [add(r.body, [-ex, -ey]), 0],
+  );
+  pts.push([r.head, b.head * (b.tufts ? 1.3 : 1.1)], [beakTip(r), 0.05]);
+  const tailDir = tailDirOf(r, r.tilt + 194 - (b.tailUp ?? 0), b.tail + 0.16);
+  pts.push([add(r.rump, turn([b.tail, 0], tailDir)), 0.1]);
+  for (const far of [false, true]) {
+    const angle = r.tilt + 182 - r.raise + (far ? 8 + r.roll : -r.roll);
+    pts.push([add(r.shoulder, turn([b.wing, 0], angle)), 0.05]);
+  }
+  for (const leg of legsOf(r)) {
+    pts.push([leg.foot, 0.16]);
+    if (leg.ankle !== null) {
+      pts.push([leg.ankle, 0.04]);
+    }
+  }
+  for (const q of r.neck ?? []) {
+    pts.push([q, b.head * 0.55]);
+  }
+  return [
+    Math.min(...pts.map(([q, pad]) => q[0] - pad)),
+    Math.min(...pts.map(([q, pad]) => q[1] - pad)),
+    Math.max(...pts.map(([q, pad]) => q[0] + pad)),
+    Math.max(...pts.map(([q, pad]) => q[1] + pad)),
+  ];
+}
+
+/**
+ * A grown form's box: the union of what it draws on the ground in
+ * every mood, each pose that stands (perched, pecking, on one leg) and
+ * through a step, so neither a mood nor a stride moves it.
+ */
+function grownBounds(b: AvianBuild): [number, number, number, number] {
+  let box: [number, number, number, number] = [
+    Infinity,
+    Infinity,
+    -Infinity,
+    -Infinity,
+  ];
+  for (const mood of Object.values(AVIAN_MOOD)) {
+    for (const pose of ["perch", "peck", "rest"]) {
+      for (const stride of pose === "perch" ? [0, 0.25, 0.5, 0.75, 1.5] : [0]) {
+        const e = extentOf(
+          solve({
+            ...b,
+            pose,
+            amount: 1,
+            from: null,
+            neck: mood.neck,
+            headTip: mood.head,
+            wings: mood.wings,
+            mouth: mood.mouth,
+            crouch: mood.crouch,
+            flap: 0,
+            stride,
+          }),
+        );
+        box = [
+          Math.min(box[0], e[0]),
+          Math.min(box[1], e[1]),
+          Math.max(box[2], e[2]),
+          Math.max(box[3], e[3]),
+        ];
+      }
+    }
+  }
+  return [box[0] - 0.05, GROUND, box[2] + 0.05, box[3] + 0.05];
+}
+
+/**
  * The layout box: the perched bird's for its build, with room for its
- * tail behind and its beak before, the same in every pose.
+ * tail behind and its beak before, the same in every pose. A grown
+ * form's holds it in every mood and step too (grownBounds).
  */
 export function avianBounds(
   b: AvianBuild,
 ): readonly [number, number, number, number] {
+  if (grown(b)) {
+    const box = grownBounds(b);
+    return b.facing === "left" ? mirrored(box) : box;
+  }
   const r = solve({
     ...b,
     pose: "perch",
@@ -1210,6 +2171,8 @@ const proportions = z
     wing: z.number().positive().max(3).default(1),
     tail: z.number().min(0).max(4).default(1),
     height: z.number().positive().max(4).default(1),
+    /** A long neck's length; 1 is a neck too short to show. */
+    neck: z.number().positive().max(40).default(1),
   })
   .prefault({});
 
@@ -1225,6 +2188,15 @@ const colors = z
     cheek: z.string().optional(),
     throat: z.string().optional(),
     collar: z.string().optional(),
+    neck: z.string().optional(),
+    ear: z.string().optional(),
+    eyeRing: z.string().optional(),
+    stripe: z.string().optional(),
+    crown: z.string().optional(),
+    band: z.string().optional(),
+    primaries: z.string().optional(),
+    mandible: z.string().optional(),
+    billTip: z.string().optional(),
   })
   .default({});
 
@@ -1246,6 +2218,17 @@ const props = z.object({
   brow: z.boolean().default(false),
   talons: z.boolean().default(false),
   markings: z.enum(BIRD_MARKINGS).default("none"),
+  legs: z.enum(BIRD_LEGS).default("short"),
+  feet: z.enum(BIRD_FEET).default("perching"),
+  /** Stiff, narrow wings, a penguin's. */
+  flippers: z.boolean().default(false),
+  /**
+   * Wingspan over length, bill to tail, as references give them both:
+   * an open wing reaches half the span less the body's half-breadth.
+   */
+  span: z.number().positive().max(4).optional(),
+  /** A long neck drawn back into the shoulders in flight, a heron's. */
+  retract: z.boolean().default(false),
   /** Degrees the body leans up from level when perched. */
   posture: z.number().min(-10).max(95).default(BASE.tilt),
   proportions,
@@ -1259,10 +2242,14 @@ const props = z.object({
   amount: z.number().default(1),
   wings: z.number().optional(),
   flap: z.number().default(0),
-  mouth: z.number().default(0),
+  mouth: z.number().optional(),
   eyes: z.number().default(1),
-  head: z.number().default(0),
-  neck: z.number().default(0),
+  head: z.number().optional(),
+  neck: z.number().optional(),
+  mood: z.string().default("calm"),
+  /** How low it crouches, poised to strike, 0 to 1. */
+  crouch: z.number().optional(),
+  stride: z.number().default(0),
   perch: z.boolean().default(false),
   facing: z.enum(["right", "left"]).default("right"),
 });
@@ -1285,8 +2272,24 @@ export function plumageFrom(
     ...(given.wing === undefined ? {} : { wing: given.wing }),
     ...(given.throat === undefined ? {} : { throat: given.throat }),
     ...(given.collar === undefined ? {} : { collar: given.collar }),
+    ...Object.fromEntries(
+      MARKS.filter((k) => given[k] !== undefined).map((k) => [k, given[k]]),
+    ),
   };
 }
+
+/** The plumage colors drawn only when given, beyond the first five. */
+const MARKS = [
+  "neck",
+  "ear",
+  "eyeRing",
+  "stripe",
+  "crown",
+  "band",
+  "primaries",
+  "mandible",
+  "billTip",
+] as const;
 
 /** The build, and while a set moves its pose, the pose it left. */
 function buildIn(p: Props, ctx: RenderContext | undefined): AvianBuild {
@@ -1299,14 +2302,67 @@ function buildIn(p: Props, ctx: RenderContext | undefined): AvianBuild {
   return { ...b, from: { pose: from.pose, amount: from.amount, t: was.t } };
 }
 
+/** The mood a bird is drawn in, refused in words if there is none. */
+function moodOf(p: Props): AvianMood {
+  const m = AVIAN_MOOD[p.mood];
+  if (m === undefined) {
+    throw new RenderError(
+      `there is no mood "${p.mood}"${suggest(p.mood, AVIAN_MOODS)}; an Avian's moods are ${AVIAN_MOODS.join(", ")}`,
+      "mood",
+    );
+  }
+  return m;
+}
+
+/** What this bird's body cannot do, refused in words naming the prop. */
+function refusals(p: Props): void {
+  const long = p.proportions.neck > 1 && p.face !== "front";
+  if (p.retract && !long) {
+    throw new RenderError(
+      `"retract" draws a long neck back into the shoulders in flight: give "proportions": {"neck": …} above 1 too`,
+      "retract",
+    );
+  }
+  if (p.pose === "toboggan" && !p.flippers) {
+    throw new RenderError(
+      `"toboggan" is a penguin sliding on its belly, pushed by its feet: give "flippers": true, or another pose`,
+      "pose",
+    );
+  }
+  if (p.span !== undefined && p.flippers) {
+    throw new RenderError(
+      `"span" is how far wings open in flight, and flippers never open: leave it out`,
+      "span",
+    );
+  }
+  if (p.pose === "fly" && p.flippers) {
+    throw new RenderError(
+      `flippers are stiff wings that fly underwater and never lift a bird into the air: give "pose": "swim"`,
+      "pose",
+    );
+  }
+  if (p.stride !== 0 && ["fly", "swim", "toboggan", "rest"].includes(p.pose)) {
+    throw new RenderError(
+      `"stride" counts steps on the ground, and a bird ${p.pose === "rest" ? "resting on one leg takes none" : `in the pose "${p.pose}" is off its feet`}: give "pose": "perch"${p.pose === "fly" || p.pose === "swim" ? `, or count wingbeats with "flap"` : ""}`,
+      "stride",
+    );
+  }
+}
+
 function buildOf(p: Props): AvianBuild {
   const q = p.proportions;
-  return {
+  const mood = moodOf(p);
+  refusals(p);
+  const long = p.legs === "long";
+  const wings = p.wings ?? mood.wings;
+  const crouch = p.crouch ?? mood.crouch;
+  const build: AvianBuild = {
     along: BASE.along * q.length,
     across: BASE.across * q.girth,
     tilt: p.posture,
     head: BASE.head * q.head,
-    rise: BASE.rise * q.height,
+    // A wader's long legs stand the body twice as high.
+    rise: BASE.rise * q.height * (long ? LONG_LEGS : 1),
     beak: p.beak,
     bill: BASE.bill * q.beak,
     face: p.face,
@@ -1325,20 +2381,54 @@ function buildOf(p: Props): AvianBuild {
     pose: p.pose,
     amount: p.amount,
     from: null,
-    wings: p.wings,
+    wings,
     flap: p.flap,
-    mouth: p.mouth,
+    mouth: p.mouth ?? mood.mouth,
     eyes: p.eyes,
-    headTip: p.head,
-    neck: p.neck,
+    headTip: p.head ?? mood.head,
+    neck: p.neck ?? mood.neck,
     perch: p.perch,
     facing: p.facing,
+    ...(long ? { legs: "long" as const } : {}),
+    ...(p.feet === "webbed" ? { feet: "webbed" as const } : {}),
+    ...(p.flippers ? { flippers: true } : {}),
+    ...(q.neck > 1 ? { longNeck: q.neck } : {}),
+    ...(p.retract ? { retract: true } : {}),
+    ...(crouch === 0 ? {} : { crouch }),
+    ...(p.stride === 0 ? {} : { stride: p.stride }),
   };
+  return p.span === undefined ? build : spanned(build, p.span);
 }
+
+/**
+ * A build whose open wings reach as far as its wingspan says: half the
+ * span less the body's half-breadth, both measured against the bird's
+ * length from bill tip to tail tip, its neck out ahead as in flight.
+ */
+function spanned(b: AvianBuild, span: number): AvianBuild {
+  const r = solve({
+    ...b,
+    pose: "fly",
+    amount: 1,
+    from: null,
+    face: "side",
+    retract: false,
+    neck: 0,
+    headTip: 0,
+    crouch: 0,
+  });
+  const tail = add(r.rump, turn([b.tail, 0], r.tilt + 194 - (b.tailUp ?? 0)));
+  const tip = beakTip(r);
+  const length = Math.hypot(tip[0] - tail[0], tip[1] - tail[1]);
+  return { ...b, reach: Math.max(b.wing, (span * length) / 2 - b.across) };
+}
+
+/** How much higher long legs stand the body than short ones. */
+const LONG_LEGS = 2.2;
 
 export const Avian = component({
   describe:
-    'A bird. Built from its parts, in profile: asset names a species, a ready build, as scene_library {"assets": "…"} finds them; the props given beside it change its build. face: side, or front (a facial disc and both eyes turned to you, the beak pointing down, feet apart, whichever way its body faces); beak: short, hook, long, flat; tail: notched, square, pointed; tufts: true (ear tufts on a front face, a crest on a side one); comb: a color for a comb and wattles; tailUp: degrees the tail is carried up; iris: a color, for a great round eye; brow (shading the eye) and talons (hooked claws): true; markings: none, bars, spots on the breast. posture: degrees the body leans up when perched (26, to 80 nearly upright). proportions scales length, girth, head, beak, wing, tail and height (legs) from 1. color is its back and wings; plumage gives breast, face, legs, beak, tail and wing colors, each taken from the back unless given, and cheek (pale under a dark hood, parted by a dark stripe from the eye, a falcon\'s), throat (a hummingbird\'s gorget) and collar (a ring at the neck, a drake mallard\'s); outline: a color for a cartoon line, heavy round the bird and thin inside; without one, figures are flat, parts told apart by tone: use it sparingly, to stand a figure off a busy picture. pose: perch, peck, fly; amount (0 to 1) carries it in. wings (0 folded to 1 raised) and flap (count wingbeats: animate a param from 0 to 3 for three) move the wings; mouth (0 to 1) opens the beak; eyes (1 open, 0 shut); head tips the head up by degrees; neck (0 to 1) stretches it, as in a gulp. perch: true draws a branch under its feet. facing: right or left. Anchors: beak (its tip), mouth, eye, head (its top), wing, tail (its tip), feet, belly. Keyed parts include head, beak, eye, wing, tail, body, breast, leg. An invisible path keyed "gullet" runs from the mouth to the belly, so {"along": "bird.gullet", "param": "s", "orient": true} swallows prey head first.',
+    'A bird. Built from its parts, in profile: asset names a species, a ready build, as scene_library {"assets": "…"} finds them; the props given beside it change its build. face: side, or front (a facial disc and both eyes turned to you, the beak pointing down, feet apart, whichever way its body faces); beak: short, hook, long, flat, bent (a filter bill, bent down at the middle); tail: notched, square, pointed; tufts: true (ear tufts on a front face, a crest on a side one); comb: a color for a comb and wattles; tailUp: degrees the tail is carried up; iris: a color, for a great round eye; brow (shading the eye) and talons (hooked claws): true; markings: none, bars, spots on the breast. legs: short, or long (a wader\'s, bending backward at the ankle); feet: perching, webbed; flippers: true (stiff, narrow wings, a penguin\'s); span: wingspan over length, bill to tail, as references give both, sets how far open wings reach in flight. posture: degrees the body leans up when perched (26, to 80 nearly upright). proportions scales length, girth, head, beak, wing, tail and height (legs) from 1, and neck from 1 to a long S (20); retract: true folds a long neck back in flight. color is its back and wings; plumage gives breast, face, legs, beak, tail and wing colors, each taken from the back unless given, and cheek (pale under a dark hood, parted by a dark stripe from the eye, a falcon\'s), throat (a hummingbird\'s gorget), collar (a ring at the neck, a drake mallard\'s), neck, ear (a patch behind the eye), eyeRing, stripe (from the beak round the eye to the throat), crown (from the beak over the eye to the nape), band (across the breast), primaries (the flight feathers), mandible (the lower) and billTip; outline: a color for a cartoon line, heavy round the bird and thin inside; without one, figures are flat, parts told apart by tone: use it sparingly, to stand a figure off a busy picture. pose: perch, peck (feeding, at the ground or the water), fly, swim (underwater), rest (on one leg), toboggan (on the belly, flippers only); amount (0 to 1) carries it in. mood: calm, alert, stalking, display; crouch (0 to 1) lowers it. stride counts steps (animate a param from 0 to 3 for three), a bird on short legs rocking side to side, its wings swinging out. wings (0 folded to 1 raised) and flap (count wingbeats: animate a param from 0 to 3 for three) move the wings; mouth (0 to 1) opens the beak; eyes (1 open, 0 shut); head tips the head up by degrees; neck (0 to 1) stretches it, as in a gulp; each given wins over the mood\'s. perch: true draws a branch under its feet. facing: right or left. Anchors: beak (its tip), mouth, eye, head (its top), wing, tail (its tip), feet, belly, and neck (its middle) on a long neck. Keyed parts include head, beak, eye, wing, tail, body, breast, leg, and as built neck, ankle, web, earPatch, eyeRing, stripe, crown, band, primaries. An invisible path keyed "gullet" runs from the mouth to the belly, so {"along": "bird.gullet", "param": "s", "orient": true} swallows prey head first.',
   props,
   presets: "asset",
   fixes: { outline: "outline" },

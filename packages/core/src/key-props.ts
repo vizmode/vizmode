@@ -82,7 +82,7 @@ export const KEY_PROPS: Readonly<Record<string, readonly KeyProp[]>> = {
   Rig: ["plan", "pose", "reach"],
   Person: ["pose", "mood", "facing", "age", "label"],
   Quadruped: ["pose", "mood", "legs"],
-  Avian: ["pose", "beak", "flap"],
+  Avian: ["pose", "mood", "flap"],
   Fish: ["mood", "swim"],
   Serpent: ["mood"],
   Reptile: ["mood"],

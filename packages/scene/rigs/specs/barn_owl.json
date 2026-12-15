@@ -23,7 +23,8 @@
       "face": "#fbf6ec",
       "legs": "#e8dcc4",
       "beak": "#d9c8a8"
-    }
+    },
+    "span": 3.0
   },
   "terms": {
     "common": ["barn owl", "common barn owl"],
