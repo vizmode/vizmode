@@ -327,6 +327,9 @@ void suite("bodies", () => {
         figures.indexOf("BODIES"),
         figures.indexOf("GROWING THINGS"),
       ),
+      // A plan's own description may gloss an option by an animal that
+      // has that shape ("clubbed (a butterfly's)"): that says what the
+      // value looks like, and how to draw the animal stays the catalog's.
       ...["Rig", "Person", "Quadruped", "Avian"].map(
         (n) => STANDARD_COMPONENTS.get(n)!.describe ?? "",
       ),
@@ -348,9 +351,12 @@ void suite("bodies", () => {
       "raptor",
       "songbird",
       "robot",
-      "spider",
-      "insect",
       "dragon",
+      // Not "spider" or "insect": since Insect and Arachnid they name
+      // forms the plans draw, as "fish" and "snakes" do, not a species.
+      "bee",
+      "ant",
+      "tarantula",
     ]) {
       assert.doesNotMatch(words, new RegExp(`\\b${kind}s?\\b`, "i"), kind);
     }
