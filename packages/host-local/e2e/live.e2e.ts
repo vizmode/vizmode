@@ -2552,8 +2552,12 @@ export default component({
         assert.ok(l2!.start - l1!.end >= REST - 1e-9);
         const between = (said[one + 1]!.at - said[one]!.at) / 1000;
         const expected = l2!.start - l1!.start;
+        // Captions are sampled on the page's frames, which a loaded
+        // WebKit paints late, by a quarter second once on GitHub. The
+        // lower bound tells a rest kept from a rest lost (REST short),
+        // not the paint's precision; the upper is as before.
         assert.ok(
-          between >= expected - 0.15 && between < expected + 2,
+          between > expected - REST / 2 && between < expected + 2,
           `${engine.name}: the second line came ${between.toFixed(2)} s after the first, against ${expected.toFixed(2)} s, a ${REST} s rest included`,
         );
 
