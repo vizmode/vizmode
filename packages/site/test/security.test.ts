@@ -439,8 +439,18 @@ void suite("scripts by hash alone", () => {
       (_, i) => `'sha256-${String(i).padStart(43, "0")}='`,
     );
     assert.throws(() => headersWithHashes(built, wide), /characters/);
-    const pkg = fs.readFileSync(path.join(src, "../package.json"), "utf8");
-    assert.match(pkg, /astro build && node scripts\/static-csp\.ts/);
+    // Both builds, local development's and production's, run it after
+    // Astro's.
+    const { scripts } = JSON.parse(
+      fs.readFileSync(path.join(src, "../package.json"), "utf8"),
+    ) as { scripts: Record<string, string> };
+    for (const name of ["build", "build:production"]) {
+      assert.match(
+        scripts[name] ?? "",
+        /astro build --mode \w+ && node scripts\/static-csp\.ts$/,
+        name,
+      );
+    }
   });
 });
 

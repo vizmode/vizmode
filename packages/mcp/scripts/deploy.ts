@@ -8,10 +8,11 @@
  *   pnpm --filter @vizmode/mcp deploy:production --dry-run
  *   pnpm --filter @vizmode/mcp deploy:production
  *
- * It builds everything, checks every Worker's `env.production` against
- * scripts/production.ts, and prints what a deploy creates. With
- * --dry-run it then bundles each Worker as wrangler would upload it,
- * and stops. Otherwise it asks before deploying (--yes does not ask).
+ * It builds everything, checks every Worker's production config
+ * against scripts/production.ts, and prints what a deploy creates. With
+ * --dry-run it then bundles each Worker as it would be uploaded
+ * (wrangler's dry run, and `cf deploy --dry-run` for the site), and
+ * stops. Otherwise it asks before deploying (--yes does not ask).
  *
  * Before the Workers, a deploy publishes the catalog's assets
  * (scripts/catalog.ts): every anatomy figure's version not yet in R2
@@ -24,9 +25,11 @@
  *
  * Whenever wrangler is logged in, both modes also look at the account,
  * reading only: which required secrets are set, whether the KV
- * namespace and R2 bucket exist, whether R2 is enabled at all, and
- * whether vizmode.ai has the DNS record its routes need. A deploy
- * refuses to start while anything it would fail on is missing.
+ * namespace and R2 bucket exist, whether R2 is enabled at all, whether
+ * vizmode.ai has the DNS record its routes need, and whether `cf`, which
+ * deploys the site and keeps a login of its own, reaches the same
+ * account. A deploy refuses to start while anything it would fail on is
+ * missing.
  *
  * Wrangler writes the ids of resources it creates back into the config
  * it deployed from, so it deploys from wrangler.deploy.jsonc, a copy
@@ -37,14 +40,19 @@
  * namespace, the copy names it by id, found by the title wrangler gave
  * it, so a second attempt does not make another.
  *
- * The site is an Astro app, built for production with CLOUDFLARE_ENV
- * into a temporary folder of the deploy's own (VIZMODE_SITE_BUILD,
- * packages/site's scripts/build-dir.ts), never into the checkout's
- * dist/ and public/, which local development and the tests serve
- * (#212). Wrangler deploys it from the config Astro's build writes
- * there (dist/server/wrangler.json), with the production env already
- * applied. It has no resources, so nothing is written back. Its
- * wrangler.deploy.jsonc copy is made all the same, for the checks.
+ * The site is an Astro app on @astrojs/cloudflare 15, configured in its
+ * cloudflare.config.ts, not wrangler.jsonc. It is built in that file's
+ * `production` mode (`pnpm run build:production`) into a temporary
+ * folder of the deploy's own (VIZMODE_SITE_BUILD, packages/site's
+ * scripts/build-dir.ts), never into the checkout's dist/ and public/,
+ * which local development and the tests serve (#212). The Cloudflare
+ * plugin writes its Build Output under the site's package whatever the
+ * folder, so the deploy keeps the checkout's aside while it builds,
+ * moves its own into its folder, and puts the checkout's back. `cf`
+ * deploys that Build Output (`cf deploy --prebuilt`), as the adapter
+ * now requires: wrangler refuses one. Its edge cache is a var of the
+ * build (VIZMODE_DEPLOY_EDGE_CACHE), since `cf deploy` takes no --var.
+ * The site has no resources, so nothing is written back, and no copy.
  *
  * So a deploy leaves the checkout's builds as `pnpm build` leaves them:
  * it builds the viewer, vizmode-mcp and the site as `pnpm build` does,
@@ -76,7 +84,11 @@ import {
   chunkBuild,
   playerBuild,
 } from "../../site/scripts/player-build.ts";
-import { SITE_BUILD, siteBuildDirs } from "../../site/scripts/build-dir.ts";
+import {
+  BUILD_OUTPUT,
+  SITE_BUILD,
+  siteBuildDirs,
+} from "../../site/scripts/build-dir.ts";
 import { tempDir } from "../../host-local/test/temp.ts";
 import { publishCatalog } from "../src/catalog/catalog-publish.ts";
 import {
@@ -86,17 +98,23 @@ import {
   productionTarget,
 } from "./catalog.ts";
 import { memoryTarget } from "./catalog-memory.ts";
-import { changedBuilds, digestBuilds, keepFile } from "./checkout-builds.ts";
+import {
+  changedBuilds,
+  digestBuilds,
+  keepFolder,
+  moveFolder,
+} from "./checkout-builds.ts";
 import { requireCi } from "./ci-gate.ts";
-import type { Config, Worker } from "./production.ts";
+import type { Config, Pair, Worker } from "./production.ts";
 import {
   ENV,
   WORKERS,
   astroKeyProblem,
   billingState,
+  builtSite,
+  builtSiteProblems,
   problems,
   readAll,
-  readConfig,
   resourceMetadataUrl,
   routesOf,
   varOf,
@@ -133,6 +151,24 @@ const { values: args } = parseArgs({
   },
 });
 const dryRun = args["dry-run"];
+
+/** The site's Worker (packages/site), the one `cf` deploys. */
+const SITE = WORKERS.find((w) => w.astro === true)!;
+
+/** The site's own `cf`, which deploys it (packages/site's devDependency). */
+const CF = path.join(SITE.dir, "node_modules", ".bin", "cf");
+
+/**
+ * The `cf` profile VizMode's deploys sign in with: a login kept apart
+ * from any other Cloudflare account on this computer, named in every
+ * call, since the deploy runs `cf` in a folder outside the checkout,
+ * where a profile bound to the checkout (`cf auth activate`) does not
+ * reach. CLOUDFLARE_AUTH_PROFILE names another.
+ */
+const CF_PROFILE = process.env["CLOUDFLARE_AUTH_PROFILE"] ?? "vizmode";
+
+/** How to sign that profile in, for a blocker to say. */
+const CF_SIGN_IN = `\`pnpm --filter @vizmode/site exec cf auth create ${CF_PROFILE}\``;
 
 /** Runs wrangler in a Worker's directory, its output captured. */
 function wrangler(
@@ -184,19 +220,35 @@ function fail(lines: string[]): never {
  */
 const build = await tempDir("vizmode-deploy-");
 
-/** The site's build for production, in `build` (site's build-dir.ts). */
+/**
+ * The site's build for production, in `build` (site's build-dir.ts):
+ * its Build Output moved to `siteDir`'s `.cloudflare/output`, where
+ * `cf deploy --prebuilt`, run in `siteDir`, finds it.
+ */
 const siteDir = path.join(build, "site");
 const siteBuild = siteBuildDirs({ [SITE_BUILD]: siteDir });
 
 /**
- * The config wrangler deploys a Worker from: its deploy copy, under the
- * production env; or, for the Astro site, the config the production
- * build wrote, whose env is applied already.
+ * Where the checkout's own Build Output waits while production's is
+ * built: beside it, in the checkout, so it outlives the deploy's
+ * folder however the deploy ends, and is put back from there.
  */
-function deployFrom(w: Worker): string[] {
-  return w.astro === true
-    ? ["-c", path.join(siteBuild.out, "server", "wrangler.json")]
-    : ["-c", DEPLOY_CONFIG, "--env", ENV];
+const CHECKOUT_OUTPUT_KEPT = path.join(
+  path.dirname(BUILD_OUTPUT),
+  "output-kept",
+);
+
+/** Runs the site's `cf` in `siteDir`, its output captured. */
+function cf(
+  argv: string[],
+  env: Record<string, string> = {},
+): { ok: boolean; out: string; err: string } {
+  const r = spawnSync(CF, argv, {
+    cwd: siteDir,
+    encoding: "utf8",
+    env: { ...process.env, FORCE_COLOR: "0", ...env },
+  });
+  return { ok: r.status === 0, out: r.stdout, err: r.stderr };
 }
 
 /**
@@ -223,18 +275,24 @@ function edgeCacheLine(account: Account | undefined): string {
       : "Edge cache: off (vizmode-mcp has no CLOUDFLARE_PURGE_TOKEN: nothing is kept at the edge, and purges are only logged; set the secret and deploy again to turn it on)";
 }
 
-/** What the site's deploy adds: its edge cache on, where it may be. */
-function siteVars(w: Worker, account: Account | undefined): string[] {
-  return w.name === "vizmode" && edgeCacheOn(account)
-    ? ["--var", "VIZMODE_EDGE_CACHE:on"]
-    : [];
+/**
+ * What the site's build for production is told: its edge cache on,
+ * where it may be (cloudflare.config.ts reads it), and the server
+ * islands' key.
+ */
+function siteBuildEnv(account: Account | undefined): Record<string, string> {
+  return {
+    [SITE_BUILD]: siteDir,
+    ...(astroKey === undefined ? {} : { ASTRO_KEY: astroKey }),
+    ...(edgeCacheOn(account) ? { VIZMODE_DEPLOY_EDGE_CACHE: "on" } : {}),
+  };
 }
 
 /**
- * The copy wrangler deploys from: wrangler.jsonc as wrangler reads it,
- * comments dropped, with the KV namespace's id where a failed first
- * deploy left one. Its paths are relative, so it sits beside the
- * original.
+ * The copy wrangler deploys vizmode-auth or vizmode-mcp from:
+ * wrangler.jsonc as wrangler reads it, comments dropped, with the KV
+ * namespace's id where a failed first deploy left one. Its paths are
+ * relative, so it sits beside the original.
  */
 function writeDeployConfig(
   w: Worker,
@@ -275,6 +333,14 @@ function provisionedName(worker: string, binding: string): string {
 
 // What the account holds, read only; undefined where it could not be read.
 interface Account {
+  /**
+   * The account wrangler deploys vizmode-auth and vizmode-mcp to, which
+   * `cf` is told to deploy the site to (CLOUDFLARE_ACCOUNT_ID); null
+   * where wrangler's login reaches several and none is named.
+   */
+  readonly id: string | null;
+  /** The accounts `cf`'s own login reaches; null when it is not signed in. */
+  readonly cf: string[] | null;
   /** Each Worker's secret names; null for a Worker that does not exist. */
   readonly secrets: Map<string, string[] | null>;
   /** KV titles to ids. */
@@ -285,25 +351,53 @@ interface Account {
   readonly r2: Map<string, "exists" | "absent" | "r2-disabled">;
 }
 
-function lookAtAccount(): Account | undefined {
+function lookAtAccount(configs: Record<string, Pair>): Account | undefined {
   const auth = WORKERS[0]!;
-  // wrangler whoami exits 0 when not logged in, too.
-  const who = wrangler(auth, ["whoami"]);
-  if (!who.ok || who.out.includes("You are not authenticated")) {
+  // With --json, wrangler whoami exits 1 when not logged in.
+  const who = wrangler(auth, ["whoami", "--json"]);
+  if (!who.ok) {
     return undefined;
+  }
+  const accounts = (
+    JSON.parse(who.out) as { accounts?: { id: string }[] }
+  ).accounts?.map((a) => a.id);
+  const named = process.env["CLOUDFLARE_ACCOUNT_ID"];
+  const id =
+    named !== undefined && named !== ""
+      ? named
+      : accounts?.length === 1
+        ? accounts[0]!
+        : null;
+  // `cf` keeps its own login, which may be another account's, or none.
+  const signedIn = cf(["accounts", "list"], {
+    CLOUDFLARE_AUTH_PROFILE: CF_PROFILE,
+  });
+  let cfAccounts: string[] | null = null;
+  try {
+    cfAccounts = signedIn.ok
+      ? (JSON.parse(signedIn.out) as { id: string }[]).map((a) => a.id)
+      : null;
+  } catch {
+    cfAccounts = null;
   }
   const secrets = new Map<string, string[] | null>();
   for (const w of WORKERS) {
-    const r = wrangler(w, [
-      "secret",
-      "list",
-      "-c",
-      "wrangler.jsonc",
-      "--env",
-      ENV,
-      "--format",
-      "json",
-    ]);
+    const r = wrangler(
+      w,
+      w.astro === true
+        ? // The site has no wrangler.jsonc: it is named.
+          ["secret", "list", "--name", w.name, "--format", "json"]
+        : [
+            "secret",
+            "list",
+            "-c",
+            "wrangler.jsonc",
+            "--env",
+            ENV,
+            "--format",
+            "json",
+          ],
+    );
     secrets.set(
       w.name,
       r.ok
@@ -333,7 +427,7 @@ function lookAtAccount(): Account | undefined {
   }
   const r2 = new Map<string, "exists" | "absent" | "r2-disabled">();
   for (const w of WORKERS) {
-    for (const b of readConfig(w.dir, ENV).r2_buckets) {
+    for (const b of configs[w.name]!.production.r2_buckets) {
       if (b.bucket_name !== undefined) {
         const r = wrangler(w, ["r2", "bucket", "info", b.bucket_name]);
         r2.set(
@@ -347,7 +441,7 @@ function lookAtAccount(): Account | undefined {
       }
     }
   }
-  return { secrets, kv, d1, r2 };
+  return { id, cf: cfAccounts, secrets, kv, d1, r2 };
 }
 
 /** Whether a hostname resolves, as routes need for vizmode.ai. */
@@ -488,7 +582,9 @@ async function planOf(
     }
   }
   if (c.assets !== undefined) {
-    lines.push(`Static assets from ${c.assets.directory ?? ""}`);
+    lines.push(
+      `Static assets from ${c.assets.directory ?? "its Build Output"}`,
+    );
   }
   for (const [k, v] of Object.entries(c.vars)) {
     lines.push(`Var ${k} = ${JSON.stringify(v)}`);
@@ -512,8 +608,32 @@ async function planOf(
       `${w.name} lacks ${missing.join(", ")}: in packages/${path.basename(w.dir)}, run \`pnpm exec wrangler secret put <NAME> --env ${ENV}\` for each (README.md)`,
     );
   }
-  if (w.name === "vizmode") {
+  if (w.astro === true) {
     lines.push(edgeCacheLine(account));
+    lines.push(
+      `Deployed by \`cf deploy --prebuilt\` from its Build Output, built in cloudflare.config.ts's ${ENV} mode${
+        account === undefined
+          ? ""
+          : account.id === null
+            ? ""
+            : `, to wrangler's account${account.cf === null ? " (cf is not signed in)" : account.cf.includes(account.id) ? ", which cf reaches" : " (cf DOES NOT reach it)"}`
+      }`,
+    );
+    if (account !== undefined) {
+      if (account.id === null) {
+        blockers.push(
+          "wrangler's login reaches several accounts: name the one to deploy to in CLOUDFLARE_ACCOUNT_ID",
+        );
+      } else if (account.cf === null) {
+        blockers.push(
+          `cf's profile "${CF_PROFILE}", which deploys the site, is not signed in (cf keeps logins of its own, apart from wrangler's): run ${CF_SIGN_IN}`,
+        );
+      } else if (!account.cf.includes(account.id)) {
+        blockers.push(
+          `cf's profile "${CF_PROFILE}" does not reach the account wrangler deploys to: sign it in to that account, with ${CF_SIGN_IN}`,
+        );
+      }
+    }
   }
   if (w.name === "vizmode-mcp") {
     lines.push(
@@ -578,59 +698,64 @@ if (!dryRun) {
   }
 }
 
+// The configs as committed, checked before anything is built.
+const committed = await readAll();
+const found = problems(committed);
+if (found.length > 0) {
+  fail(found);
+}
+
+// Read before the site's build, which is told whether its edge cache
+// may be on.
+const account = lookAtAccount(committed);
+
 // Build everything the Workers load: the viewer, then vizmode-mcp's
 // isolates and static assets. vizmode-auth needs no build. Then the
 // site again, for production, in this deploy's own folder, since the
 // root build makes its local development's.
 run(root, "pnpm", ["build"]);
 const checkout = digestBuilds(root);
-for (const w of WORKERS) {
-  if (w.astro === true) {
-    // The player's chunks the live site still serves for pages made
-    // before this deploy, which this one must go on serving
-    // (site/scripts/chunks.ts). Read only; a dry run fetches them too,
-    // so what it bundles is what a deploy would upload.
-    const live = varOf(readConfig(w.dir, ENV), "VIZMODE_ORIGIN");
-    if (live !== undefined) {
-      const kept = await keepLiveChunks(live, siteBuild.kept!);
-      console.log(
-        `vizmode deploy: keeping ${kept.length} chunk${kept.length === 1 ? "" : "s"} of earlier builds that ${live} serves${kept.length === 0 ? "" : `: ${kept.join(", ")}`}`,
-      );
-      // The home page's featured stories are a copy made at build
-      // (site/src/featured.ts): one its author has since taken out of
-      // the gallery, or deleted, must come off at this deploy. A dry
-      // run, as CI's, says so; a deploy refuses.
-      const gone = await featuredGone(
-        live,
-        featuredStories().map(({ story }) => ({
-          id: story.id,
-          title: story.title,
-        })),
-      ).catch((err: unknown) => [
-        `could not check the featured stories: ${err instanceof Error ? err.message : String(err)}`,
-      ]);
-      if (gone !== null) {
-        if (!dryRun) {
-          fail(gone);
-        }
-        console.log(gone.map((l) => `vizmode deploy: ${l}`).join("\n"));
-      }
-    }
-    // The Cloudflare plugin points the package's .wrangler/deploy at
-    // the build it last made, whatever its folder: put back as the
-    // checkout had it, after the build, or as the deploy exits.
-    const pointer = keepFile(
-      path.join(w.dir, ".wrangler", "deploy", "config.json"),
+{
+  // The player's chunks the live site still serves for pages made
+  // before this deploy, which this one must go on serving
+  // (site/scripts/chunks.ts). Read only; a dry run fetches them too,
+  // so what it bundles is what a deploy would upload.
+  const live = varOf(committed[SITE.name]!.production, "VIZMODE_ORIGIN");
+  if (live !== undefined) {
+    const kept = await keepLiveChunks(live, siteBuild.kept!);
+    console.log(
+      `vizmode deploy: keeping ${kept.length} chunk${kept.length === 1 ? "" : "s"} of earlier builds that ${live} serves${kept.length === 0 ? "" : `: ${kept.join(", ")}`}`,
     );
-    process.once("exit", pointer);
-    run(w.dir, "pnpm", ["run", "build"], {
-      CLOUDFLARE_ENV: ENV,
-      [SITE_BUILD]: siteDir,
-      ...(astroKey === undefined ? {} : { ASTRO_KEY: astroKey }),
-    });
-    pointer();
-    process.off("exit", pointer);
+    // The home page's featured stories are a copy made at build
+    // (site/src/featured.ts): one its author has since taken out of
+    // the gallery, or deleted, must come off at this deploy. A dry
+    // run, as CI's, says so; a deploy refuses.
+    const gone = await featuredGone(
+      live,
+      featuredStories().map(({ story }) => ({
+        id: story.id,
+        title: story.title,
+      })),
+    ).catch((err: unknown) => [
+      `could not check the featured stories: ${err instanceof Error ? err.message : String(err)}`,
+    ]);
+    if (gone !== null) {
+      if (!dryRun) {
+        fail(gone);
+      }
+      console.log(gone.map((l) => `vizmode deploy: ${l}`).join("\n"));
+    }
   }
+  // The Cloudflare plugin writes its Build Output under the site's
+  // package whatever the build's folder: the checkout's is kept aside
+  // while production's is built, and put back after, or as the deploy
+  // exits.
+  const restore = keepFolder(BUILD_OUTPUT, CHECKOUT_OUTPUT_KEPT);
+  process.once("exit", restore);
+  run(SITE.dir, "pnpm", ["run", "build:production"], siteBuildEnv(account));
+  moveFolder(BUILD_OUTPUT, siteBuild.output);
+  restore();
+  process.off("exit", restore);
 }
 // The build for production changed nothing the checkout serves (#212).
 const touched = changedBuilds(checkout, digestBuilds(root));
@@ -642,15 +767,29 @@ if (touched.length > 0) {
   ]);
 }
 
-const found = problems(readAll());
-if (found.length > 0) {
-  fail(found);
+// What `cf` uploads is the Build Output: it must be the committed
+// production config, with the edge cache this deploy chose.
+const built = builtSite(siteBuild.output);
+{
+  const source = committed[SITE.name]!.production;
+  const builtProblems = builtSiteProblems(built, {
+    ...source,
+    vars: {
+      ...source.vars,
+      VIZMODE_EDGE_CACHE: edgeCacheOn(account) ? "on" : "off",
+    },
+  });
+  if (builtProblems.length > 0) {
+    fail(builtProblems);
+  }
 }
 
-const account = lookAtAccount();
 for (const w of WORKERS) {
+  if (w.astro === true) {
+    continue;
+  }
   const kvIds = new Map<string, string>();
-  for (const kv of readConfig(w.dir, ENV).kv_namespaces) {
+  for (const kv of committed[w.name]!.production.kv_namespaces) {
     const id = account?.kv.get(provisionedName(w.name, kv.binding));
     if (id !== undefined) {
       kvIds.set(kv.binding, id);
@@ -658,8 +797,9 @@ for (const w of WORKERS) {
   }
   writeDeployConfig(w, kvIds, account?.d1 ?? new Map<string, string>());
 }
-// The copies are what wrangler reads, so they are what is checked.
-const copies = readAll(DEPLOY_CONFIG);
+// The copies are what wrangler reads, so they are what is checked; the
+// site's is its source, its Build Output checked against it above.
+const copies = await readAll(DEPLOY_CONFIG);
 const copyProblems = problems(copies, { deployCopy: true });
 if (copyProblems.length > 0) {
   fail(copyProblems);
@@ -674,9 +814,13 @@ console.log(
 );
 const blockers: string[] = [];
 for (const w of WORKERS) {
-  const plan = await planOf(w, copies[w.name]!.production, account);
+  const plan = await planOf(
+    w,
+    w.astro === true ? built.config : copies[w.name]!.production,
+    account,
+  );
   console.log(
-    `\n${w.name} (packages/${path.basename(w.dir)}/wrangler.jsonc, env.${ENV}):\n  ${plan.lines.join("\n  ")}`,
+    `\n${w.name} (packages/${path.basename(w.dir)}/${w.astro === true ? `cloudflare.config.ts, mode ${ENV}` : `wrangler.jsonc, env.${ENV}`}):\n  ${plan.lines.join("\n  ")}`,
   );
   blockers.push(...plan.blockers);
 }
@@ -703,19 +847,29 @@ if (blockers.length > 0) {
 if (dryRun) {
   for (const w of WORKERS) {
     const outdir = path.join(build, "dry-run", w.name);
-    const r = wrangler(w, [
-      "deploy",
-      "--dry-run",
-      ...deployFrom(w),
-      ...siteVars(w, account),
-      "--outdir",
-      outdir,
-    ]);
+    const r =
+      w.astro === true
+        ? cf(["deploy", "--prebuilt", "--mode", ENV, "--dry-run"])
+        : wrangler(w, [
+            "deploy",
+            "--dry-run",
+            "-c",
+            DEPLOY_CONFIG,
+            "--env",
+            ENV,
+            "--outdir",
+            outdir,
+          ]);
     if (!r.ok) {
       console.error(r.out, r.err);
-      fail([`${w.name}: wrangler deploy --dry-run failed`]);
+      fail([
+        `${w.name}: ${w.astro === true ? "cf" : "wrangler"} deploy --dry-run failed`,
+      ]);
     }
-    const size = /Total Upload: ([\d.]+) KiB \/ gzip: ([\d.]+) KiB/.exec(r.out);
+    // cf writes its report to stderr, wrangler to stdout.
+    const size = /Total Upload: ([\d.]+) KiB \/ gzip: ([\d.]+) KiB/.exec(
+      r.out + r.err,
+    );
     console.log(
       `\n${w.name}: bundled and validated, ${
         size === null
@@ -762,15 +916,31 @@ if (!args.yes) {
   );
 }
 
-// Without --keep-vars, so that vars set by hand in the dashboard go.
+// Without --keep-vars, so that vars set by hand in the dashboard go;
+// `cf deploy` keeps none. It deploys the site's Build Output to the
+// account wrangler deploys the others to, never one of its choosing.
 for (const w of WORKERS) {
-  run(w.dir, "pnpm", [
-    "exec",
-    "wrangler",
-    "deploy",
-    ...deployFrom(w),
-    ...siteVars(w, account),
-  ]);
+  if (w.astro === true) {
+    run(
+      siteDir,
+      CF,
+      ["deploy", "--prebuilt", "--mode", ENV, "--no-provision"],
+      {
+        CLOUDFLARE_ACCOUNT_ID: account.id!,
+        CLOUDFLARE_AUTH_PROFILE: CF_PROFILE,
+      },
+    );
+  } else {
+    run(w.dir, "pnpm", [
+      "exec",
+      "wrangler",
+      "deploy",
+      "-c",
+      DEPLOY_CONFIG,
+      "--env",
+      ENV,
+    ]);
+  }
 }
 
 // What a client meets first, on each host. A new custom domain's

@@ -53,23 +53,19 @@ import {
   AUTH,
   MCP,
   authConfig,
-  built,
+  builtSiteWorker,
   call,
   mcpConfig,
   person,
   refused,
   sessionOf,
   viewPage,
+  webBuilt,
 } from "../test/stack.ts";
 import { launchChromium } from "../../host-local/e2e/launch.ts";
 import { settled } from "../../host-local/e2e/settled.ts";
 import { openStoryShare } from "./story-share.ts";
 
-const siteConfig = new URL(
-  "../../site/dist/server/wrangler.json",
-  import.meta.url,
-);
-const siteBuilt = built && fs.existsSync(siteConfig);
 const shots = process.env["VIZMODE_SHOTS"];
 
 const TOKEN = "review-token-for-the-e2e-0123456789abcdef";
@@ -161,7 +157,7 @@ async function shot(page: Page, name: string): Promise<void> {
 
 void suite(
   "submitting from the Share sheet",
-  { skip: !siteBuilt && "run pnpm build first" },
+  { skip: !webBuilt && "run pnpm build first" },
   () => {
     let harness: TestHarness;
     let s: Stack;
@@ -209,10 +205,7 @@ void suite(
               GITHUB_CLIENT_SECRET: "",
             },
           },
-          {
-            configPath: siteConfig,
-            vars: { VIZMODE_STORIES: "service", VIZMODE_ORIGIN: SITE },
-          },
+          builtSiteWorker({ VIZMODE_STORIES: "service", VIZMODE_ORIGIN: SITE }),
         ],
       });
       const { url } = await harness.listen();

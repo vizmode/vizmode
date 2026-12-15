@@ -9,9 +9,12 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import fs from "node:fs";
+import path from "node:path";
 import type { Client } from "@modelcontextprotocol/client";
-import type { TestHarness } from "wrangler";
+import type { TestHarness, TestHarnessOptions } from "wrangler";
 import { createTestHarness } from "wrangler";
+import { BUILD_OUTPUT, buildOutput } from "../../site/scripts/build-dir.ts";
+import { builtSite } from "../scripts/production.ts";
 import { BEAT_META } from "@vizmode/core/hosted";
 import { NETWORK_REFUSED } from "../src/util/net.ts";
 import { SANDBOX_REFUSED } from "../src/sandbox/sandbox.ts";
@@ -27,41 +30,55 @@ export const siteFixture = new URL("./fixtures/site.ts", import.meta.url);
 export const built = fs.existsSync(
   new URL("../dist/builds.txt", import.meta.url),
 );
-/** The site as `pnpm build` built it, which `stack({ web: true })` runs. */
-export const webConfig = new URL(
-  "../../site/dist/server/wrangler.json",
-  import.meta.url,
-);
-export const webBuilt = built && fs.existsSync(webConfig);
+/**
+ * Whether the site is built, as `pnpm build` builds it, into its Build
+ * Output, which `stack({ web })` and the suites run (builtSiteWorker).
+ */
+export const webBuilt =
+  built && fs.existsSync(buildOutput(BUILD_OUTPUT).worker);
 /** The built site's origin, as its local config names it. */
 export const WEB = "http://localhost:4321";
 
 /**
  * A build of the site for production sends sign-in to vizmode.ai, which
  * the tests' network guard refuses with a puzzling error. A deploy
- * builds it in a folder of its own (#212), and the site refuses to
- * build for production into dist/ (its scripts/build-dir.ts), but a
- * checkout a deploy left so before then may still hold one: said
- * plainly, before any test runs on it.
+ * builds it in a folder of its own and puts the checkout's back (#212,
+ * the site's scripts/build-dir.ts), and the site refuses to build for
+ * production into its own folders, but a checkout a deploy or a stray
+ * build left so may still hold one: said plainly, before any test runs
+ * on it.
  */
-const siteBuild = new URL(
-  "../../site/dist/server/wrangler.json",
-  import.meta.url,
-);
-if (fs.existsSync(siteBuild)) {
-  const vars = (
-    JSON.parse(fs.readFileSync(siteBuild, "utf8")) as {
-      vars?: Record<string, unknown>;
-    }
-  ).vars;
-  if (
-    typeof vars?.["VIZMODE_ISSUER"] === "string" &&
-    vars["VIZMODE_ISSUER"].startsWith("https://")
-  ) {
+if (webBuilt) {
+  const { mode } = builtSite(BUILD_OUTPUT);
+  if (mode !== "development") {
     throw new Error(
-      `the site's build is production's (VIZMODE_ISSUER ${vars["VIZMODE_ISSUER"]}); run pnpm build before the tests`,
+      `the site's build is ${mode === undefined ? "of no mode" : `production's (mode ${mode})`}; run pnpm build before the tests`,
     );
   }
+}
+
+/**
+ * The site as `pnpm build` built it, as a Worker of wrangler's test
+ * harness, with `vars` over its own: its Build Output's settings and
+ * bindings, its bundle as built, and its static assets. The harness
+ * reads wrangler's config, not a Build Output, which only `cf` deploys.
+ */
+export function builtSiteWorker(
+  vars: Record<string, string>,
+): TestHarnessOptions["workers"][number] {
+  const { raw } = builtSite(BUILD_OUTPUT);
+  const files = buildOutput(BUILD_OUTPUT);
+  return {
+    config: {
+      ...raw,
+      main: path.join(files.bundle, "entry.mjs"),
+      // Built already: its modules as Vite wrote them.
+      no_bundle: true,
+      rules: [{ type: "ESModule", globs: ["**/*.js", "**/*.mjs"] }],
+      assets: { binding: "ASSETS", directory: files.assets },
+      vars: { ...raw.vars, ...vars },
+    },
+  };
 }
 
 /** The origins the configs name, as local development has them. */
@@ -96,7 +113,7 @@ export async function stack(
     readonly authVars?: Record<string, string>;
     /** An ElevenLabs key; the network guard refuses any use of it. */
     readonly speechKey?: string;
-    /** Runs the built site too (webConfig), with these vars. */
+    /** Runs the built site too (builtSiteWorker), with these vars. */
     readonly web?: Record<string, string>;
   } = {},
 ): Promise<Stack> {
@@ -168,12 +185,7 @@ export async function stack(
       },
       ...(o.web === undefined
         ? []
-        : [
-            {
-              configPath: webConfig,
-              vars: { VIZMODE_STORIES: "service", ...o.web },
-            },
-          ]),
+        : [builtSiteWorker({ VIZMODE_STORIES: "service", ...o.web })]),
     ],
   });
   const { url } = await server.listen();

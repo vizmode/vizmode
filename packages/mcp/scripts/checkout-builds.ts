@@ -28,9 +28,10 @@ export const CHECKOUT_BUILDS: readonly string[] = [
   "packages/site/public",
   "packages/site/type",
   "packages/site/dist",
-  // The Cloudflare plugin's pointer to the site's built config, which
-  // `astro preview` and a bare `wrangler deploy` follow.
-  "packages/site/.wrangler/deploy",
+  // The site's Build Output, which the Cloudflare plugin writes under the
+  // site's package whatever the build's folder: the tests run it, and
+  // `astro preview` serves it.
+  "packages/site/.cloudflare/output",
 ];
 
 /**
@@ -99,6 +100,54 @@ export function keepFile(file: string): () => void {
     } else {
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, bytes);
+    }
+  };
+}
+
+/**
+ * Moves a folder from `from` to `to`, renaming it where both are on one
+ * file system and copying it where they are not.
+ */
+export function moveFolder(from: string, to: string): void {
+  fs.mkdirSync(path.dirname(to), { recursive: true });
+  try {
+    fs.renameSync(from, to);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "EXDEV") {
+      throw error;
+    }
+    fs.cpSync(from, to, { recursive: true });
+    fs.rmSync(from, { recursive: true, force: true });
+  }
+}
+
+/**
+ * Keeps the folder `dir` in `aside`, out of a build's way, and returns
+ * what puts it back as it was, once: whatever the build left there
+ * removed, and the folder moved back, or none where there was none.
+ *
+ * A folder already in `aside` was kept by a run that ended before it
+ * could put it back (a signal ends a process without its exit
+ * handlers): it is put back first, so it is the one kept.
+ */
+export function keepFolder(dir: string, aside: string): () => void {
+  if (fs.existsSync(aside)) {
+    fs.rmSync(dir, { recursive: true, force: true });
+    moveFolder(aside, dir);
+  }
+  const had = fs.existsSync(dir);
+  if (had) {
+    moveFolder(dir, aside);
+  }
+  let restored = false;
+  return () => {
+    if (restored) {
+      return;
+    }
+    restored = true;
+    fs.rmSync(dir, { recursive: true, force: true });
+    if (had) {
+      moveFolder(aside, dir);
     }
   };
 }

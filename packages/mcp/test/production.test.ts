@@ -8,23 +8,28 @@
 
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import type { Pair } from "../scripts/production.ts";
+import type { BuiltSite, Pair } from "../scripts/production.ts";
 import {
   AUTH_PATHS,
   astroKeyProblem,
   billingState,
+  builtSiteProblems,
   mcpResource,
   problems,
   readAll,
   resourceMetadataUrl,
   routeMatches,
   runsWorkerFirst,
+  siteConfig,
   TEST_ONLY_VARS,
 } from "../scripts/production.ts";
 
+/** Every Worker's configs as committed. */
+const committed = await readAll();
+
 /** Both configs, a fresh copy each time, for a test to spoil. */
 function configs(): Record<string, Pair> {
-  return structuredClone(readAll());
+  return structuredClone(committed);
 }
 
 void suite("production config", () => {
@@ -331,6 +336,81 @@ void suite("production config", () => {
   });
 });
 
+void suite("the site's two modes (its cloudflare.config.ts)", () => {
+  void test("keeps public pages at the edge in production only where the deploy says so", async () => {
+    const before = process.env["VIZMODE_DEPLOY_EDGE_CACHE"];
+    try {
+      process.env["VIZMODE_DEPLOY_EDGE_CACHE"] = "on";
+      assert.equal(
+        (await siteConfig("production")).vars["VIZMODE_EDGE_CACHE"],
+        "on",
+      );
+      assert.equal(
+        (await siteConfig("development")).vars["VIZMODE_EDGE_CACHE"],
+        "off",
+      );
+      process.env["VIZMODE_DEPLOY_EDGE_CACHE"] = "yes";
+      assert.equal(
+        (await siteConfig("production")).vars["VIZMODE_EDGE_CACHE"],
+        "off",
+      );
+    } finally {
+      if (before === undefined) {
+        delete process.env["VIZMODE_DEPLOY_EDGE_CACHE"];
+      } else {
+        process.env["VIZMODE_DEPLOY_EDGE_CACHE"] = before;
+      }
+    }
+  });
+
+  void test("refuses a mode it does not have, rather than run one of the two under it", async () => {
+    await assert.rejects(siteConfig("staging"), /two modes.*"staging"/);
+  });
+});
+
+void suite("the site's Build Output, which cf deploys", () => {
+  /** A Build Output as production's build makes it from `source`. */
+  function built(source = committed["vizmode"]!.production): BuiltSite {
+    const config = structuredClone(source);
+    return {
+      mode: "production",
+      raw: {},
+      config: { ...config, assets: { binding: "ASSETS" } },
+    };
+  }
+
+  void test("is its source, with the adapter's ASSETS binding", () => {
+    assert.deepEqual(
+      builtSiteProblems(built(), committed["vizmode"]!.production),
+      [],
+    );
+  });
+
+  void test("is refused when built in another mode, or for another config", () => {
+    const source = committed["vizmode"]!.production;
+    const local = built();
+    (local as { mode: string }).mode = "development";
+    assert.match(
+      builtSiteProblems(local, source).join("\n"),
+      /built in mode "development", not production/,
+    );
+    const stale = built({
+      ...source,
+      vars: { ...source.vars, VIZMODE_EDGE_CACHE: "on" },
+    });
+    assert.match(
+      builtSiteProblems(stale, source).join("\n"),
+      /has vars .*"VIZMODE_EDGE_CACHE":"on".* where cloudflare.config.ts has/,
+    );
+    const bare = built();
+    delete (bare.config as { assets?: unknown }).assets;
+    assert.match(
+      builtSiteProblems(bare, source).join("\n"),
+      /no ASSETS binding/,
+    );
+  });
+});
+
 void suite("the site's server-island key", () => {
   void test("is required, and must be one astro create-key makes", () => {
     assert.match(astroKeyProblem(undefined) ?? "", /not set/);
@@ -366,7 +446,7 @@ void suite("route matching", () => {
   });
 
   void test("the committed auth routes reach every path vizmode-auth serves", () => {
-    const routes = readAll()["vizmode-auth"]!.production.routes ?? [];
+    const routes = committed["vizmode-auth"]!.production.routes ?? [];
     for (const path of AUTH_PATHS) {
       assert.ok(
         routes.some(
