@@ -388,6 +388,36 @@ void suite("the catalog", () => {
     assert.deepEqual(await found("rodents"), ["brown_rat", "house_mouse"]);
     assert.deepEqual(await found("raptor"), ["bald_eagle", "barn_owl"]);
     assert.deepEqual(await found("carnivores"), ["cat", "dog", "red_fox"]);
+    // Snakes and the sprawling reptiles, by the kinds a person asks for:
+    // "reptile" and "lizard" name no one taxon, so taxa.ts gives them to
+    // the groups they gather.
+    assert.deepEqual(await found("snake"), [
+      "ball_python",
+      "common_garter_snake",
+      "king_cobra",
+      "western_diamondback_rattlesnake",
+    ]);
+    assert.deepEqual(await found("viper"), ["western_diamondback_rattlesnake"]);
+    assert.deepEqual(await found("python"), ["ball_python"]);
+    assert.deepEqual(await found("lizards"), [
+      "green_iguana",
+      "komodo_dragon",
+      "tokay_gecko",
+    ]);
+    assert.deepEqual(await found("crocodilian"), ["nile_crocodile"]);
+    assert.deepEqual(
+      (await both.search("reptile", { limit: 12 })).map((c) => c.name).sort(),
+      [
+        "ball_python",
+        "common_garter_snake",
+        "green_iguana",
+        "king_cobra",
+        "komodo_dragon",
+        "nile_crocodile",
+        "tokay_gecko",
+        "western_diamondback_rattlesnake",
+      ],
+    );
     const prey = await both.search("bird of prey", { limit: 5 });
     assert.deepEqual(
       prey

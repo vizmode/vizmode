@@ -1,0 +1,46 @@
+{
+  "name": "common_garter_snake",
+  "title": "Common garter snake",
+  "plan": "Serpent",
+  "build": {
+    "head": "narrow",
+    "pupil": "round",
+    "markings": "stripes",
+    "proportions": {
+      "length": 0.65,
+      "girth": 0.8,
+      "head": 0.95,
+      "tail": 1.25
+    },
+    "color": "#26271f",
+    "belly": "#cdd29a",
+    "accent": "#e3cf62",
+    "iris": "#3a2a1a",
+    "tongue": "#c8322a"
+  },
+  "terms": {
+    "common": ["common garter snake", "garter snake", "garden snake"],
+    "scientific": ["Thamnophis sirtalis"],
+    "ncbitaxon": ["NCBITaxon:35019"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Thamnophis_sirtalis/",
+      "facts": "46 to 137 cm; the head wider than the neck and uniformly dark; the tongue red, tipped in black; three light stripes on a black, brown, gray or olive ground; the belly matching the stripes"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Common_garter_snake",
+      "facts": "about 55 cm on average, thin snakes; longitudinal stripes, typically yellow stripes on a black, brown or green background"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Serpent with every listed part labeled, crawling calm, alert, defensive and striking, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

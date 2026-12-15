@@ -90,6 +90,36 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     tail: "tip of the tail fin",
     belly: "belly",
   },
+  Serpent: {
+    nose: "tip of the snout",
+    mouth: "mouth",
+    eye: "eye",
+    head: "top of the head",
+    tongue: "tip of the tongue",
+    neck: "neck",
+    belly: "belly",
+    tail: "tip of the tail",
+  },
+  Reptile: {
+    nose: "tip of the snout",
+    mouth: "mouth",
+    eye: "eye",
+    head: "top of the head",
+    tongue: "tip of the tongue",
+    back: "back",
+    belly: "belly",
+    foot: "front foot",
+    tail: "tip of the tail",
+  },
+};
+
+/**
+ * The views a body plan draws: in profile, and those drawn whole in 3D
+ * from above as well.
+ */
+const VIEWS: Readonly<Record<string, readonly string[]>> = {
+  Serpent: ["lateral", "top"],
+  Reptile: ["lateral", "top"],
 };
 
 /**
@@ -127,8 +157,7 @@ export function speciesAsset(
     family: SPECIES_FAMILY,
     kind: SPECIES_KIND,
     title: spec.title,
-    // Every body plan is drawn in profile.
-    views: ["lateral"],
+    views: VIEWS[spec.plan] ?? ["lateral"],
     terms: spec.terms,
     parts,
     ...(anchors.length === 0 ? {} : { anchors }),

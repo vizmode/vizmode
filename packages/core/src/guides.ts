@@ -283,9 +283,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "animals",
-    when: "four-legged animals, birds and fish composed from their build, whose bodies show how they feel",
+    when: "four-legged animals, birds, fish, snakes, lizards and crocodilians composed from their build, whose bodies show how they feel",
     sections: ["FOUR LEGS, WINGS AND FINS"],
-    components: ["Quadruped", "Avian", "Fish"],
+    components: ["Quadruped", "Avian", "Fish", "Serpent", "Reptile"],
   },
   {
     name: "things",
@@ -1276,6 +1276,8 @@ PITFALLS
       "Quadruped",
       "Avian",
       "Fish",
+      "Serpent",
+      "Reptile",
       "Stem",
       "Bubble",
       "Icon",
@@ -1344,6 +1346,8 @@ Avian is built the same way: dark all over ("color" and every "plumage" color ne
            {"id": "bird", "use": "Avian", "props": {"face": "front", "tufts": true, "iris": "#f2b52a", "beak": "hook", "talons": true, "markings": "bars", "posture": 82, "tail": "square", "color": "#a5764a", "plumage": {"breast": "#e3cfa6", "face": "#efe2c6"}, "proportions": {"length": 1.3, "girth": 1.35, "head": 1.6, "beak": 0.6, "wing": 1.25, "tail": 0.4}, "perch": true, "mouth": {"$": "gulp"}, "neck": {"$": "gulp"}}}]}
 Added before the bird, the prey goes in behind its face, and fades once it is out of sight, so the check does not warn of a node hidden under another. Parts: "bird.beak", "bird.wing", "bird.eye", "bird.tail", "prey.ear", "prey.tail", "prey.whiskers".
 Fish is built the same way, in profile: a "body" (fusiform, deep, elongate, or flat for a flatfish seen on its eyed side), a "tail", its fins, where its mouth sits ("mouthAt"), a gill cover or a shark's "gills": "slits" with stiff fins ("rays": false), and its markings; every fin is a part to point at ("fish.dorsalFin", "fish.gillCover", "fish.lateralLine"). "swim" counts tailbeats as "stride" counts steps, and its "mood" (calm, alert, fleeing, feeding) raises or clamps its fins, opens its mouth and flares its gills.
+Serpent draws a snake the same way, from the side or from straight above ("view": "above"): a "head" (narrow, triangular, or hooded, which "spread" opens), its "markings" and a "rattle"; "crawl" counts waves of its undulation as "stride" counts steps, and its "mood" (calm, alert, defensive, striking) raises the head, coils and rears the body, or strikes.
+Reptile draws a lizard or a crocodilian, legs sprawled, from either view: a "head" (lizard, monitor, crocodile or gecko), a "crest", "scutes", a "dewlap" or a "frill"; "stride" counts steps of its walk, the feet in diagonal pairs and the trunk bending side to side, and its "mood" (calm, alert, basking, threatening) lifts it, lays it flat or opens its mouth.
 
 GROWING THINGS
 Stem draws anything that grows along a line and tapers: a root, a shoot, a leaf, a tendril, also a river or a nerve. One prop, grow (0 to 1), grows it; a root grows from its tip along a path that stays put, and "growth": "whole" grows a shoot's whole shape, so its hook stays at its tip. Root hairs keep their keys as the root lengthens, and grow in behind a bare tip:
@@ -1382,7 +1386,7 @@ ${PICTURE_WAYS}
 It keeps its proportions; give width and height both to crop it to fill them, and radius to round it, half its size for a circle. A picture of the person's own is warmer than any drawing: when they have one, ask for it.
 
 COLORS
-Rig, Person, Quadruped, Avian and Fish are drawn as flat illustration, with no outline round their parts: a near limb carries a little more light than the body and a far one a step less, so parts show apart by tone, and a black coat, a dark bird or dark hair is lit along its top so it shows on the dark background. "outline" draws a cartoon's line in one color, heavy round the whole figure and thin where its parts cross, one weight in the frame however large the figure is drawn. Leave it off unless a figure must stand off a busy picture, and then give it to that figure alone.
+Rig, Person, Quadruped, Avian, Fish, Serpent and Reptile are drawn as flat illustration, with no outline round their parts: a near limb carries a little more light than the body and a far one a step less, so parts show apart by tone, and a black coat, a dark bird or dark hair is lit along its top so it shows on the dark background. "outline" draws a cartoon's line in one color, heavy round the whole figure and thin where its parts cross, one weight in the frame however large the figure is drawn. Leave it off unless a figure must stand off a busy picture, and then give it to that figure alone.
 People, animals, suns, planets and pictures keep their true colors on a light background, where the viewer restates palette colors; Bubbles, Icons and captions follow the theme as Boxes do. In a component of your own, trueColor: true on an element or a group keeps the colors a thing has of its own, such as skin, fur or wood. An outline drawn there with pen: 0.03 in place of width keeps that weight in the frame however far the node is enlarged, thinning only when it is drawn smaller, as a figure's "outline" does.
 
 PITFALLS

@@ -273,6 +273,8 @@ export const ASSET_PROPS: Readonly<Record<string, string>> = {
   Quadruped: "asset",
   Avian: "asset",
   Fish: "asset",
+  Serpent: "asset",
+  Reptile: "asset",
 };
 
 /**

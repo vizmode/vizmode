@@ -1,0 +1,47 @@
+{
+  "name": "komodo_dragon",
+  "title": "Komodo dragon",
+  "plan": "Reptile",
+  "build": {
+    "head": "monitor",
+    "pupil": "round",
+    "feet": "claws",
+    "teeth": true,
+    "proportions": {
+      "girth": 1.22,
+      "legs": 0.95,
+      "tail": 0.9,
+      "head": 1.05
+    },
+    "color": "#6b6152",
+    "belly": "#857a68",
+    "iris": "#8a6a3a",
+    "tongue": "#e2c54a",
+    "claws": "#2b241e"
+  },
+  "terms": {
+    "common": ["Komodo dragon", "Komodo monitor", "monitor lizard"],
+    "scientific": ["Varanus komodoensis"],
+    "ncbitaxon": ["NCBITaxon:61221"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Varanus_komodoensis/",
+      "facts": "greater than three meters; robust bodies, strong limbs and a powerful, muscular tail; a rounded snout; sharp, serrated teeth; adults dull and uniform in color, from brown to grayish red"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Komodo_dragon",
+      "facts": "average adult male 2.59 m; a tail as long as its body; about 60 serrated teeth; the tongue long, yellow, deeply forked"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Reptile with every listed part labeled, walking calm, alert, basking and threatening, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

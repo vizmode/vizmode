@@ -1,0 +1,49 @@
+{
+  "name": "king_cobra",
+  "title": "King cobra",
+  "plan": "Serpent",
+  "build": {
+    "head": "hooded",
+    "pupil": "round",
+    "fangs": true,
+    "markings": "bands",
+    "marks": 14,
+    "proportions": {
+      "length": 1.35,
+      "girth": 0.9,
+      "head": 1.1,
+      "hood": 1.0
+    },
+    "color": "#4c4c2e",
+    "belly": "#e3d9a4",
+    "accent": "#e4ddb4",
+    "fringe": "#16150f",
+    "iris": "#c99a2e",
+    "tongue": "#151412"
+  },
+  "terms": {
+    "common": ["king cobra", "hamadryad"],
+    "scientific": ["Ophiophagus hannah"],
+    "ncbitaxon": ["NCBITaxon:8665"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Ophiophagus_hannah/",
+      "facts": "10-12 feet, but can reach 18 feet; yellow, green, brown, or black, with yellowish or white cross-bars or chevrons on the body; throat light yellow or cream-colored"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/King_cobra",
+      "facts": "3.18 to 4 m; olive green with black and white bands on the trunk that converge toward the head; a golden iris and round pupils; an oval hood; the tongue black"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Serpent with every listed part labeled, crawling calm, alert, defensive and striking, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}
