@@ -80,9 +80,17 @@ import { withSpecies } from "./species.ts";
 import { compileIntegrand } from "./integral.ts";
 import type { Placed } from "./layout.ts";
 import type { LayoutItem } from "./layout.ts";
-import { FILL_MAX_GAP, isSize, sizeScale, solveLayout } from "./layout.ts";
 import {
+  FILL_MAX_GAP,
+  FIT_INSET,
+  isSize,
+  sizeScale,
+  solveLayout,
+} from "./layout.ts";
+import {
+  CAPTION_ROOM,
   COVER_ALPHA,
+  EDGE_ROOM,
   MIN_TEXT_SIZE,
   SAMPLES,
   glyphSamples,
@@ -5555,14 +5563,7 @@ function resolveCamera(
       }
     }
     if (!isEmpty(box)) {
-      const pad = camera.pad ?? 0.6;
-      center = camera.center ?? [(box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2];
-      zoom =
-        camera.zoom ??
-        Math.min(
-          FRAME_WIDTH / (boxWidth(box) + 2 * pad),
-          FRAME_HEIGHT / (boxHeight(box) + 2 * pad),
-        );
+      ({ center, zoom } = framing(box, camera));
     }
   }
   if (!(zoom > 0) || !Number.isFinite(zoom)) {
@@ -5573,6 +5574,55 @@ function resolveCamera(
     zoom = 1;
   }
   return { center, zoom, rotate: camera.rotate ?? 0 };
+}
+
+/**
+ * Where a camera that frames `box` stands, and how close. The subject
+ * and its "pad" keep to the room `fit` leaves a Column: clear of the
+ * captions band at the bottom and of the frame's edge margins
+ * elsewhere, and a little short of them (`FIT_INSET`), as strokes
+ * reach past a layout box. That holds whatever the pad: the pad is
+ * room for the subject to breathe, and the captions band is never room
+ * for the subject. A center or a zoom the camera gives is kept, and
+ * the other is found to keep the subject in that room.
+ */
+function framing(box: Box, camera: CameraDef): { center: Vec; zoom: number } {
+  const pad = camera.pad ?? 0.6;
+  const [x0, y0, x1, y1] = [
+    box.x0 - pad,
+    box.y0 - pad,
+    box.x1 + pad,
+    box.y1 + pad,
+  ];
+  // The room on screen, from the frame's middle to each of its sides.
+  const side = FRAME_WIDTH / 2 - EDGE_ROOM - FIT_INSET;
+  const top = FRAME_HEIGHT / 2 - EDGE_ROOM - FIT_INSET;
+  const bottom = FRAME_HEIGHT / 2 - CAPTION_ROOM - FIT_INSET;
+  if (camera.center === undefined) {
+    const zoom =
+      camera.zoom ??
+      Math.min((2 * side) / (x1 - x0), (top + bottom) / (y1 - y0));
+    // The room's middle stands above the frame's, by half of what the
+    // captions take past the top margin.
+    return {
+      center: [(x0 + x1) / 2, (y0 + y1) / 2 - (top - bottom) / 2 / zoom],
+      zoom,
+    };
+  }
+  const [cx, cy] = camera.center;
+  // Each side's room over how far the subject reaches that way; a side
+  // the subject does not reach past the center sets no limit.
+  const fits = (room: number, reach: number) =>
+    reach > 0 ? room / reach : Infinity;
+  const zoom =
+    camera.zoom ??
+    Math.min(
+      fits(side, cx - x0),
+      fits(side, x1 - cx),
+      fits(top, y1 - cy),
+      fits(bottom, cy - y0),
+    );
+  return { center: camera.center, zoom: Number.isFinite(zoom) ? zoom : 1 };
 }
 
 /** How bright a node out of focus stays. */

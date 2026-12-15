@@ -143,9 +143,19 @@ const Covered = component({
   ],
 });
 
+/** A foot: a long bone, and a toe bone narrower than a leader's dot. */
+const Foot = component({
+  props: z.object({}),
+  render: () => [
+    rect(1, 0.3, { key: "bone", fill: "#eda", stroke: null }),
+    circle(0.03, { key: "toe", at: [0.6, 0], fill: "#eda", stroke: null }),
+  ],
+});
+
 const LIBRARY = new Map<string, Component>([
   ...STANDARD_COMPONENTS,
   ["Covered", Covered],
+  ["Foot", Foot],
   ["Mouthed", Mouthed],
   ["Organ", Organ],
   ["Wide", Wide],
@@ -2261,6 +2271,41 @@ void suite(
       assert.ok(
         Math.hypot(x - 0.15, y) > 0.07,
         `the dot stands at ${x.toFixed(3)}, ${y.toFixed(3)}`,
+      );
+    });
+
+    void test("a part narrower than a dot takes a dot it shows round", () => {
+      const f = run(
+        scene([
+          { id: "foot", use: "Foot", place: { origin: [0, 0] } },
+          callouts(
+            [
+              { to: "foot.toe", text: "toe bone" },
+              { to: "foot.bone", text: "foot bone" },
+            ],
+            { around: "foot" },
+          ),
+        ]),
+      );
+      assert.deepEqual(errors(f), []);
+      assert.deepEqual(
+        warnings(f, "labels").filter((w) => /cannot be seen/.test(w)),
+        [],
+      );
+      // The toe is 0.06 across: its dot's radius is a third of that, or
+      // the leader's width where that is more, so it still reads as a dot.
+      const r = (key: string) => {
+        const b = boxOf(marksOf(f, `labels/${key}/dot`));
+        return (b.x1 - b.x0) / 2;
+      };
+      assert.ok(
+        r("toe") <= 0.025 + 1e-3 && r("toe") >= 0.025 - 1e-3,
+        `the toe's dot's radius is ${r("toe").toFixed(3)}`,
+      );
+      // A part wider than the dot keeps it whole.
+      assert.ok(
+        Math.abs(r("bone") - 0.04) < 1e-3,
+        `the bone's dot's radius is ${r("bone").toFixed(3)}`,
       );
     });
   },

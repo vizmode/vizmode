@@ -5,9 +5,17 @@ import { component, z } from "../src/component.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import { keepRenders } from "../src/memo.ts";
 import type { CameraDef, SceneNode } from "../src/scene.ts";
+import { FIT_INSET } from "../src/layout.ts";
+import { CAPTION_ROOM, EDGE_ROOM } from "../src/lint.ts";
 import { STANDARD_COMPONENTS, circle, line } from "../src/std.ts";
 
 const shaper = await testShaper();
+
+/**
+ * The height a framing camera fills: the 9 tall frame less the
+ * captions band, the top margin and the inset a fit leaves.
+ */
+const ROOM_HEIGHT = 9 - CAPTION_ROOM - EDGE_ROOM - 2 * FIT_INSET;
 
 // These components record what each render saw, so every render must
 // run, rather than a kept one stand in for it (memo.ts).
@@ -81,8 +89,12 @@ void suite("ctx.zoom", () => {
       focus: "m",
       pad: 0.2,
     });
-    // A circle of radius 1 framed with 0.2 to spare fills the 9 tall frame.
-    assert.ok(Math.abs(f.view.zoom - 9 / 2.4) < 1e-6, `zoom ${f.view.zoom}`);
+    // A circle of radius 1 framed with 0.2 to spare fills the room the
+    // frame leaves above the captions.
+    assert.ok(
+      Math.abs(f.view.zoom - ROOM_HEIGHT / 2.4) < 1e-6,
+      `zoom ${f.view.zoom}`,
+    );
     assert.equal(seen.get("m"), f.view.zoom);
     assert.ok(
       f.marks.some((m) => m.key === "m/t0"),
@@ -135,7 +147,7 @@ void suite("ctx.zoom", () => {
       focus: "m",
       pad: 0.2,
     });
-    assert.equal(told, 9 / 2.4);
+    assert.equal(told, ROOM_HEIGHT / 2.4);
     assert.ok(
       a.view.zoom < told,
       "the camera frames the drawing with its detail",

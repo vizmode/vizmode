@@ -5,6 +5,7 @@ import type { Component } from "../src/component.ts";
 import { component, z } from "../src/component.ts";
 import { parseColor } from "../src/color.ts";
 import { evaluateScene } from "../src/evaluate.ts";
+import { CAPTION_ROOM, EDGE_ROOM, viewBox } from "../src/lint.ts";
 import { formatIssue } from "../src/mark.ts";
 import type { Frame } from "../src/mark.ts";
 import { pathBounds } from "../src/path.ts";
@@ -2050,8 +2051,11 @@ void suite("evaluateScene", () => {
       ),
     );
     assert.deepEqual(errors(f), []);
-    near(f.view.center[0], f.nodes.get("plot")!.anchors.p![0], 1e-6);
-    near(f.view.center[1], f.nodes.get("plot")!.anchors.p![1], 1e-6);
+    // The point stands in the middle of the room above the captions,
+    // which is above the frame's middle.
+    const p = f.nodes.get("plot")!.anchors.p!;
+    near(f.view.center[0], p[0], 1e-6);
+    near(f.view.center[1], p[1] - (CAPTION_ROOM - EDGE_ROOM) / 2 / 3, 1e-6);
     const bad = run(
       scene([{ id: "plot", use: "Plot", props: { f: "x^2" } }], {
         camera: { focus: "plot.nope" },
@@ -2061,6 +2065,37 @@ void suite("evaluateScene", () => {
       errors(bad).join("\n"),
       /camera: focus names "plot.nope", but "plot" has no part, anchor or element "nope"; it has/,
     );
+  });
+
+  void test("a camera that frames nodes keeps them clear of the captions band, whatever its pad (#240)", () => {
+    // The pad is room around the subject; the captions band at the
+    // bottom and the margins at the edges are never the subject's.
+    for (const camera of [
+      { focus: "d" },
+      { focus: "d", pad: 0 },
+      { focus: "d", center: [0.5, 0.5] as [number, number] },
+    ]) {
+      const f = run(
+        scene([{ id: "d", use: "Dot", props: { r: 1 } }], { camera }),
+      );
+      const view = viewBox(f.view);
+      const box = f.nodes.get("d")!.box;
+      const screen = (y: number) => (y - view.y0) * f.view.zoom;
+      assert.ok(
+        screen(box.y0) >= CAPTION_ROOM - 1e-6,
+        `${JSON.stringify(camera)}: the dot stands ${screen(box.y0).toFixed(2)} from the bottom`,
+      );
+      assert.ok(
+        (view.y1 - box.y1) * f.view.zoom >= EDGE_ROOM - 1e-6,
+        `${JSON.stringify(camera)}: the dot reaches the top`,
+      );
+      assert.deepEqual(
+        f.issues
+          .filter((i) => i.node === "d" && i.severity === "warning")
+          .map(formatIssue),
+        [],
+      );
+    }
   });
 });
 
