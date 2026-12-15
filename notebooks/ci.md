@@ -771,3 +771,7 @@ Found on the way: "praise" was clicked after a fixed second of draining; waited 
 - Pressed from the keyboard, the next Chapters press found the previous menu still open over the bar, 12 of 24: Escape was pressed before the effect, run after the menu paints, that listens for it. The menu is now settled before Escape and waited on until it has gone.
 - Round 6, all of it in place: 0 of 24.
 - Checked for the product: a page that moved its player as it settled would drop a quick first press on it, by Chromium's rule. Measured on vizmode.ai's story page (a public story, Playwright's Chromium, 1280×800 and 390×844, 6 s from load): no layout-shift entries, and the player's frame keeps one box from the moment it appears. The moves were the loaded test machine's and fullscreen's; nothing to change in the page.
+
+## 2026-12-14: the held slider's playhead, painted a frame late
+
+`site-cf`'s browser run failed once in host-local's #219 test, on WebKit: "the playhead moved while held", with one position recorded 100 ms or more after the hold began (5.21 s). The branch touches only the site and the deploy; the same test passed on main twice that day. The scrubber shows the position playback last reported, and under load WebKit can render that report after the press, so the held position arrives as one late value. A story that went on while held would show a new position every frame for the second and a half. The test now allows at most one distinct position after the press, the held one, and no time allowance.

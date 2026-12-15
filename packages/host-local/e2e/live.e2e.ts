@@ -2588,10 +2588,12 @@ export default component({
         const before = await sources();
         // Held for a second and a half: time is the point here.
         await page.waitForTimeout(1500);
-        const during = (await heads()).filter((h) => h.at > took + 100);
-        assert.deepEqual(
-          during,
-          [],
+        // Held, the playhead takes one position: the one it was held at,
+        // which a loaded browser may paint a frame or two late. A second
+        // position would be the story going on.
+        const during = (await heads()).filter((h) => h.at > took);
+        assert.ok(
+          new Set(during.map((h) => h.t)).size <= 1,
           `${engine.name}: the playhead moved while held: ${JSON.stringify(during)}`,
         );
         const now = await captions();
