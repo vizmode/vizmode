@@ -1,0 +1,58 @@
+{
+  "name": "great_blue_heron",
+  "title": "Great blue heron",
+  "plan": "Avian",
+  "build": {
+    "legs": "long",
+    "beak": "long",
+    "tufts": true,
+    "retract": true,
+    "posture": 22,
+    "color": "#7d8fa3",
+    "proportions": {
+      "length": 1.5,
+      "girth": 0.85,
+      "height": 1.25,
+      "beak": 1.95,
+      "head": 0.8,
+      "neck": 19,
+      "tail": 0.5,
+      "wing": 2.0
+    },
+    "plumage": {
+      "breast": "#9aa8b6",
+      "face": "#f1efe8",
+      "neck": "#a3a9ae",
+      "legs": "#4b4f52",
+      "beak": "#d9b54a",
+      "crown": "#1f2226",
+      "primaries": "#4a5866"
+    },
+    "span": 1.61
+  },
+  "terms": {
+    "common": ["great blue heron"],
+    "scientific": ["Ardea herodias"],
+    "ncbitaxon": ["NCBITaxon:56072"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Ardea_herodias/",
+      "facts": "97 to 137 cm long; blue-gray upperparts; a thick, blackish face stripe that begins at the lores and extends through the supercilium into several long plumes; straight, pointed bills, mostly yellow; stalk-and-strike hunters"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Great_blue_heron",
+      "facts": "91 to 137 cm long and 115 to 138 cm tall; the culmen 12.3 to 15.2 cm, the tarsus 15.7 to 21.0 cm; a nearly white face, with a pair of black or slate plumes from just above the eye to the back of the head; the neck rusty gray; the bill dull yellowish, the lower legs gray; in flight it bends its neck into an S shape; a wingspan of 167 to 201 cm; the wing chord 43 to 49.2 cm"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Avian with every listed part labeled, calm, alert, stalking and in display, walking at a half step, resting on one leg, feeding and in flight, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

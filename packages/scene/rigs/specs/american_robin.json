@@ -15,7 +15,8 @@
       "face": "#2a2624",
       "beak": "#e3b23a",
       "legs": "#7a5a44"
-    }
+    },
+    "span": 1.41
   },
   "terms": {
     "common": ["American robin", "robin"],
@@ -32,7 +33,7 @@
     {
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/American_robin",
-      "facts": "23 to 28 cm; the head jet black to gray; a brown back and a reddish-orange breast; the bill mainly yellow with a variably dark tip; legs and feet brown"
+      "facts": "23 to 28 cm; the head jet black to gray; a brown back and a reddish-orange breast; the bill mainly yellow with a variably dark tip; legs and feet brown; a wingspan of 31 to 41 cm"
     }
   ],
   "checked": [

@@ -982,3 +982,148 @@ Each stage is drawn at one size, not to scale: a 2 mm egg and a 15 cm bullfrog a
 - Moods in the water read as calm for an aquatic frog: only swimming moves it.
 - The froglet and the adult differ only by the tail stub and the eardrum, since stages are drawn at one size.
 - Only the hind leg's segment ratios are measured; the forelimb's split (humerus 0.4, radioulna 0.33, hand about 0.3 of it) is a judgment from skeletons, not a citation.
+
+## 2026-12-15: penguins and waders, two forms Avian grew (step 5b)
+
+The species list asks for penguins and for wading birds, which Avian could not draw: an upright body on legs set far back with stiff flippers, and a long S-curved neck over long legs whose visible joint is the ankle.
+
+**Options of Avian, not bodies of their own.** Every bird shares one skeleton, and these forms differ from a songbird only in the lengths and carriage of its parts: a neck that is long, legs that are long or barely show, a wing that is stiff. A body of its own earns its place when the skeleton differs, as a frog's two rigid parts hinged at the hips differ from a lizard's bending trunk; here none does. Avian's own hip rule already sets the legs of an upright bird far back. The hips sit where the body is lowest, and measured along the body from its middle, as a share of its half-length (negative is toward the tail), that point moves back as the body rises:
+
+| posture | hips |
+|---|---|
+| 8 | −0.33 |
+| 26 | −0.71 |
+| 58 | −1.05 |
+| 85 | −1.13 |
+
+So "legs set far back" falls out of the shared mechanism at a penguin's posture (80), and a penguin is a build. One component also keeps the guide, the props and the catalog in one place: "bird" finds every bird, and each is drawn by Avian.
+
+**What grew** (`scene/src/avian.ts`):
+
+- *Legs.* With `legs: "long"` the body stands 2.2 times higher, and each leg is two bones solved to the ground, with the ankle bending backward. The ankle is the visible joint: flamingos' "middle joint on their legs being their ankle, not their knee" (Wikipedia, "Flamingo"). The shin is 0.6 of the hip's height and the shank 0.41, a sum of 1.01, so the leg stands nearly straight (a 16° bend) and its joint still shows. At first the sum was 1.04, a 32° bend, and a standing flamingo read as crouched.
+- *Feet.* `feet: "webbed"` draws a web between the front toes.
+- *Flippers.* `flippers: true` makes a stiff, narrow wing that does not spread.
+- *The neck.* `proportions.neck` above 1 draws a long neck as a chain of 16 segments that fold into an S. The neck carries itself in one of four lays, blended by the pose:
+  - standing, more or less folded by the mood;
+  - ahead, stretched out in flight, or with `retract` folded back onto the shoulders, as a heron flies with "its neck… in an S shape";
+  - reaching to the water: for a straight bill, its fold solved so the head meets a point ahead of the breast; for a bent bill, bowed in one even curve that hooks back, so the head hangs at the water under the bird;
+  - sunk onto the shoulders at rest.
+
+  Its length has its own scale, apart from the head's, so a small-headed flamingo keeps its long neck.
+- *The bill.* `beak: "bent"` is a flamingo's filter bill, bent down at the middle. Plumage gains `mandible` (the lower mandible) and `billTip`, which colors the bill past 0.55 of its length on a bent bill and 0.62 on others.
+- *The face.* `ear` (a patch behind the eye down to the neck), `eyeRing`, `stripe` (a band from the beak over the eye round to the throat), `crown` (from the beak over the eye to the nape), `band` (across the breast), `neck` and `primaries`. The flight feathers are clipped to the wing: a narrow band along its trailing edge and tip when folded, and the whole region when spread. A flamingo's black flight feathers are "only visible in flight" (ADW).
+- *Poses:*
+  - `swim`, flying underwater: the body level, the head on the body's axis, the stub neck stretched, and `flap` counting strokes;
+  - `toboggan`, on the belly, for flippers only;
+  - `rest`, on one leg, the other tucked under the belly, the neck sunk;
+  - `peck` gains a reach for a long neck: a straight bill strikes forward and down, and a bent bill turns upside down, its tip pointing back at the legs.
+- *Gaits.* `stride` counts steps, which rest on whole counts.
+  - A wader lifts each foot clear of the ground and sets it down ahead.
+  - On short legs the bird rocks side to side over the standing foot. In profile, the rock shows as the wings swinging out and back. The rock grows as less leg shows against the body's length: it is full when the legs that show are three tenths of the length or less (a penguin's, a duck's) and fades to nothing at four fifths.
+- *Moods* (calm, alert, stalking, display) are five numbers: neck, head, wings, mouth and crouch. Any given number wins over the mood's.
+  - Alert stretches the neck up.
+  - Stalking crouches, with the head low and forward.
+  - Display throws the head back with the beak open and the wings half raised.
+- *The penguin's tail.* A penguin rests its stiff tail on the ground behind its feet. With flippers, the tail lifts, if it must, to rest on the ground instead of passing through it; swimming and on the belly, it trails straight.
+- *The layout box.* A grown build (a long neck, long legs or flippers) has a fixed box. It is the union of every mood; of the perch, peck and rest poses; and of steps at 0, ¼, ½, ¾ and 1½ counts. Every other build keeps its old box, so no drawing on main moved.
+- *Refusals*, in words naming the prop:
+  - an unknown mood, with the moods listed;
+  - `toboggan` without flippers;
+  - `fly` with flippers ("flippers are stiff wings that fly underwater and never lift a bird into the air: give "pose": "swim"");
+  - `retract` without a long neck;
+  - `stride` while flying, swimming, tobogganing or resting on one leg.
+
+**The species** (`rigs/specs/`). Each species cites ADW and Wikipedia and carries its NCBI taxon. The drawn figures come from `measure`, which draws the build calm, in flight or swimming, and pecking, and measures the marks.
+
+- *Height* is measured standing calm, from the lowest mark.
+- *Length* is measured from bill tip to tail tip, with the neck out ahead (in flight, or swimming for a penguin).
+- *Bill* is the culmen, and *shank* the tarsus.
+
+The figures, and the references they were set against:
+
+| species | NCBI | the references | drawn |
+|---|---|---|---|
+| Emperor penguin | 9233 | bill 8 cm of a 115 cm length, 0.07; standing 81–94 cm (Wikipedia) of 115, 0.76, or 101–132 cm tall (ADW), about 1.0 | bill/length 0.073; height/length 0.86, between the two |
+| Adélie penguin | 9238 | "just above 60.96 cm tall" (ADW) of a length of 70–73 cm (Wikipedia), 0.85 | height/length 0.84 |
+| African penguin | 92683 | beak 4.8–6.5 cm of 60–70 cm tall (Wikipedia), 0.087 | bill/height 0.093 |
+| American flamingo | 9217 | "necks and legs which in proportion to body size are the longest of any bird" (ADW); wing chord 370–425 mm (San Diego Zoo) of 120–145 cm, 0.30 | legs 0.43 of height; folded wing/length 0.32; torso 0.34 of height; height/length 1.14 |
+| Great blue heron | 56072 | culmen 12.3–15.2 cm, tarsus 15.7–21.0 cm, wing chord 43–49.2 cm, length 91–137 cm, height 115–138 cm (Wikipedia): bill 0.12, tarsus 0.16, chord 0.40, height 1.1 of length | bill/length 0.114, folded wing/length 0.43, height/length 1.08 |
+| White stork | 8928 | "half of that height being made up by the legs" (ADW); 100–115 cm long and 100–125 cm tall (Wikipedia), about 1.05; a male's wing "longer than 590 mm" (Blasco-Zumeta and Heinze), 0.53 | legs/height 0.40, folded wing/length 0.49, height/length 1.06 |
+
+Each wader's neck was lengthened until its peck reached the water. That length is a measured constraint, not a look: a flamingo feeds with its head at the bottom, upside down, and a heron strikes at its feet. The reach target was raised to a head and a half above the ground, so the bill, not the skull, meets the water. The stork stands a little tall for its length: its legs must reach 0.45 of its height and its neck must reach the ground, and the two together lift its head.
+
+What each species is drawn with:
+
+- *Emperor penguin:* the yellow-orange ear patch ("auricular (ear-region) patches of orange and yellow", ADW; "bright yellow", Wikipedia), an orange lower mandible ("pinkish-orange stripes along their lower mandibles", ADW), a longer body and a smaller head than the others.
+- *Adélie penguin:* the white eye ring ("a white ring around their brown eyes", ADW; "conspicuous white eye ring", Wikipedia), a black head, a short bill half hidden in feathers, and pink feet.
+- *African penguin:* the white face stripe ("a horseshoe-shaped white band that goes around the eye from the chin towards the beak", ADW), the black breast band and spots, and black feet.
+- *American flamingo:* pink, with red wings ("wing coverts are red") and black primaries, a bent pale bill with a black tip, and long pink legs on webbed feet.
+- *Great blue heron:* blue-gray, with a near-white face and a black crown stripe, a long yellow dagger bill, gray legs, a rusty-gray neck, and the neck folded back in flight.
+- *White stork:* white with black wings, a red bill and red legs, and black skin round the eye. The wings are black whole, because Wikipedia gives "black flight feathers and wing coverts".
+
+**Search.** The taxa table was regenerated:
+
+- "penguin" finds the three penguins, from Spheniscidae's own name.
+- "heron" finds the heron, from Ardeidae's "herons".
+- "stork" finds the stork, from Ciconiidae's "storks".
+- "flamingo" finds the flamingo. NCBI names Phoenicopteridae only in Latin, so `PLAIN` gives it "flamingos".
+- "wading bird", "wading birds" and "waders" put the flamingo, the heron and the stork first. Wader "may be used instead to refer to long-legged wading birds such as storks and herons" (Wikipedia, "Wader"), and they are no one clade, so `PLAIN` gives the name to each of the three families.
+- "bird" answers with birds only: twelve, the most an answer holds, of thirteen.
+
+The species' own names stay their own: "flamingo" and "stork" are not added as a species' common names, since each names a group.
+
+**The guide.** The animals page was 156 characters over its 25,000, because Avian's props had grown. Avian now has a page of its own, figures/birds ("BIRDS"), as figures/frogs was split out.
+
+- *The page* holds Avian's text, moved whole and made to stand alone, with one paragraph for each form and one for the moods. Its wording names no species.
+- *The manual* lists the page, which costs it 15 characters. Avian's key props are now `pose`, `mood` and `flap`, as the other animals show a mood, where they were `pose`, `beak` and `flap`. A build's beak is set by its species, and a mood changes beat to beat. That change frees 30 characters.
+- *The sizes now:* the animals page is 20,903 characters, the birds page 6,812, and the manual 44,986 at its longest.
+
+**Goldens.** `drawingDigest` draws every species on main, in its plan's poses and variants: 2,329 renders, 1,228 of them drawings. Every drawing is byte-identical. The 75 that differ are refusals of an unknown pose, which now list the new poses.
+
+**What looking changed.** Each species was drawn through Avian with resvg, in dark and light, with Callouts on every listed part. The penguins were drawn in each mood, waddling, swimming with the flippers up and down, tobogganing, pecking, resting and facing left. The waders were drawn in each mood, walking, resting on one leg, feeding, in flight and facing left.
+
+- *The penguin's body sank into the ground and its leg crossed the breast.* Its build is now taller and slimmer.
+- *Swimming, a penguin's head sat on top of its body, as a duck's does.* Underwater, the head now moves onto the body's axis and the neck stretches out, so it reads streamlined.
+- *The waddle did not show.* Its strength came from a ratio that did not separate a penguin from a songbird. It now scales with the leg that shows against the body's length, and rocks up to 22°.
+- *The tucked leg at rest lay on the standing one.* It now folds forward and up under the belly.
+- *The flight feathers vanished on the dark theme.* Near black matched the ground, so they are now drawn through the same lift as the body.
+- *Folded, a flamingo showed a black wing.* Its black is "only visible in flight", so the folded region is now a narrow trailing band.
+- *A wader's peck stopped short of the water.* The necks were lengthened by measurement, and the neck's length was given its own scale.
+- *The penguins' tails pierced the ground.* With flippers, the tail now rests on the ground behind the feet.
+- *A standing flamingo read as crouched.* The ankle bent 32°; it now bends 16°.
+- *The stork read as a white egret with red legs.* Its wings are now black, as its citation says.
+
+**Rejected.**
+- *A Penguin and a Wader of their own:* rejected because the skeleton is the same, as above.
+- *Common names "flamingo" and "stork" on the species:* rejected; the taxa table finds them by their groups.
+- *Lifting every bird's tail off the ground:* rejected, because owls and eagles perch, and their tails hang past the branch. The tail rests on the ground only for flippers, the only birds here that prop themselves on it.
+
+**What is left.**
+- Labeling an African penguin's eye warns that its leader crosses the face, because the white band runs round the eye. The warning names its fix, `open` on the face, which the sheets use. Callouts cannot yet tell a thin band it may cross from a part.
+- A penguin's `rest` looks like calm, since its legs barely show.
+- A heron's plumes are its crest; there is no separate plume.
+- At story size, the flamingo's black bill tip is a few pixels.
+
+**Wings, torsos and feeding, measured again.** Looking at the sheets again found three faults.
+
+- *Wings in flight were far too small.* An open wing was the folded wing times 1.25, tied to nothing. The drawn reach, from shoulder to tip as a share of the length from bill to tail, was 0.23 for the flamingo, 0.35 for the heron and 0.33 for the stork. A wing reaches about half the span, and the heron's span is 1.6 times its length. Avian now has `span`: wingspan over length, as the references give both. Its open wing reaches half the span less the body's half-breadth, both measured on the bird itself with its neck out ahead as in flight. The wing keeps the folded wing's breadth, and a folded wing is unchanged. Every bird with a cited span carries one:
+
+  | species | the references | span | reach/length, box: before → after |
+  |---|---|---|---|
+  | Peregrine falcon | 34–58 cm long, span 74–120 cm (Wikipedia) | 2.11 | 0.85 → 1.01 |
+  | American robin | 23–28 cm, span 31–41 cm (Wikipedia) | 1.41 | 0.59 → 0.65 |
+  | Mallard | 50–65 cm, span 81–98 cm (Wikipedia) | 1.56 | 0.57 → 0.70 |
+  | Ruby-throated hummingbird | 7–9 cm, span 8–11 cm (Wikipedia) | 1.19 | 0.74 → 0.64 |
+  | Bald eagle | 79–94 cm, span 178–229 cm (ADW) | 2.35 | 0.78 → 1.06 |
+  | Barn owl | 32–40 cm, span 107–110 cm (ADW) | 3.0 | 1.13 → 1.82 |
+  | Great blue heron | 91–137 cm, span 167–201 cm (Wikipedia) | 1.61 | 0.43 → 0.80 |
+  | American flamingo | 120–145 cm, span 140–165 cm (ADW) | 1.15 | 0.28 → 0.58 |
+  | White stork | 100–115 cm, span 155–215 cm (Wikipedia) | 1.72 | 0.40 → 0.81 |
+
+  The reach here is the longer side of the open wing's box at the top of the stroke, over the length; it runs a little past half the span by the wing's own breadth. The owl's length is measured on its front face, which shortens it, so its ratio reads high; its span is solved in profile. The hummingbird's wing shrinks: its span is barely more than its length. The chicken cites no span ("the wings are short", Wikipedia), and the penguins' flippers refuse one, in words naming the prop.
+
+- *The flamingo's body was too small:* its torso was 0.22 of its height and its folded wing 0.20 of its length. Its wing chord is 370–425 mm (San Diego Zoo Wildlife Alliance's fact sheet, ielc.libguides.com/sdzg/factsheets/americanflamingo/characteristics) against 120–145 cm, 0.30. Torso and wing were scaled together to that chord, which brings the torso to a third of the height (0.34). The heron and stork were measured the same way: the heron's folded wing goes from 0.31 to 0.43 of a cited 0.40, and the stork's from 0.29 to 0.49 against a male's 0.53 (a wing "longer than 590 mm", Blasco-Zumeta and Heinze's ageing guide, blascozumeta.com/specie_files/01340_ENG_Ciconia_ciconia_aranzadi.pdf). The chord sources are cited here rather than added to the catalog's sources, since each species already cites ADW and Wikipedia, and the heron's chord is Wikipedia's own. Each neck was lengthened again until the peck reached the water.
+
+- *The feeding poses did not read.* The heron's peck tipped its body near vertical and ran the neck straight down past the legs. A heron strikes by thrusting the neck forward and down while its body stays nearly level. A straight bill now aims at a point ahead of the breast, about 57° below level, and the body leans only 6° more than standing. The flamingo's neck had been an S laid straight down. A long-neck lay now has an `arc` besides its S fold: the neck bows in one even curve. For a bent bill, the neck leaves the breast and turns past its lowest point until its end comes back up to the water. Its starting angle is chosen to land the head nearest a point just ahead of the breast, so the neck hooks back and the head hangs upside down under the bird. The body lifts 15° rather than tipping, so the legs stay under the body. Tests hold both: the flamingo's head starts behind its breast, and the heron's lies wholly ahead of it.
+
+  *Goldens.* `drawingDigest` against main: 2,230 of 2,329 renders byte-identical. The 75 refusals list the new poses, as before. The 24 drawings that differ, on purpose, are the open wings of the six existing birds that now carry a span: the American robin, bald eagle, barn owl, mallard, peregrine falcon and ruby-throated hummingbird, each in `pose: fly`, `flap` 0.5 and 1.25, and `wings` 0.5. Every folded drawing, and every bird without a span, is unchanged.

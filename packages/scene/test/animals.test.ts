@@ -185,7 +185,7 @@ void suite("Bird, kept as an alias", () => {
       `node "b": prop "kind": there is no bird "owel" (did you mean "owl"?); a Bird's kinds are songbird, owl, hawk`,
     ]);
     assert.deepEqual(errors(run([bird({ pose: "flyy" })])), [
-      `node "b": prop "pose": there is no pose "flyy" (did you mean "fly"?); a Bird's poses are perch, peck, fly`,
+      `node "b": prop "pose": there is no pose "flyy" (did you mean "fly"?); a Bird's poses are perch, peck, fly, swim, rest, toboggan`,
     ]);
   });
 

@@ -1,0 +1,57 @@
+{
+  "name": "american_flamingo",
+  "title": "American flamingo",
+  "plan": "Avian",
+  "build": {
+    "legs": "long",
+    "beak": "bent",
+    "feet": "webbed",
+    "posture": 18,
+    "color": "#f08a9c",
+    "proportions": {
+      "length": 2,
+      "girth": 0.85,
+      "height": 1.95,
+      "beak": 2.2,
+      "head": 0.7,
+      "neck": 36,
+      "tail": 0.45,
+      "wing": 2.2
+    },
+    "plumage": {
+      "breast": "#f5a5b2",
+      "face": "#f29aaa",
+      "wing": "#e8566e",
+      "legs": "#ee8fa0",
+      "beak": "#f3dfe0",
+      "billTip": "#1c1a1a",
+      "primaries": "#1c1a1a"
+    },
+    "span": 1.15
+  },
+  "terms": {
+    "common": ["American flamingo", "Caribbean flamingo"],
+    "scientific": ["Phoenicopterus ruber"],
+    "ncbitaxon": ["NCBITaxon:9217"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Phoenicopterus_ruber/",
+      "facts": "about 1.2 m tall; long, graceful necks and legs which in proportion to body size are the longest of any bird; black flight feathers only visible in flight; a pale bill with pink and black on the tip; pink, webbed feet; feeding by submerging their heads upside-down; a propensity to stand on one leg; 120 to 145 cm long, a wingspan of 140 to 165 cm"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/American_flamingo",
+      "facts": "120 to 145 cm tall; the wing coverts red, and the primary and secondary flight feathers black; the bill pink and white with an extensive black tip; the legs entirely pink; the unipedal stance"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Avian with every listed part labeled, calm, alert, stalking and in display, walking at a half step, resting on one leg, feeding and in flight, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

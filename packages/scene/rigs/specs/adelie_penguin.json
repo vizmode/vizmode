@@ -1,0 +1,54 @@
+{
+  "name": "adelie_penguin",
+  "title": "Adélie penguin",
+  "plan": "Avian",
+  "build": {
+    "flippers": true,
+    "feet": "webbed",
+    "beak": "short",
+    "tail": "pointed",
+    "posture": 80,
+    "color": "#17181d",
+    "proportions": {
+      "length": 1.35,
+      "girth": 0.85,
+      "height": 1.05,
+      "head": 0.88,
+      "beak": 0.6,
+      "wing": 0.7,
+      "tail": 0.32
+    },
+    "plumage": {
+      "breast": "#f6f5f0",
+      "face": "#17181d",
+      "eyeRing": "#ffffff",
+      "beak": "#3d2a26",
+      "legs": "#e8b4a8"
+    }
+  },
+  "terms": {
+    "common": ["Adélie penguin", "Adelie penguin"],
+    "scientific": ["Pygoscelis adeliae"],
+    "ncbitaxon": ["NCBITaxon:9238"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Pygoscelis_adeliae/",
+      "facts": "just above 60.96 cm tall; a white belly and a white ring around their brown eyes; feathers cover half of their bill, which is black with an orange base; dull white to pink legs and feet with black soles; they walk upright with a waddling gait, or they can toboggan"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Ad%C3%A9lie_penguin",
+      "facts": "70 to 73 cm long; a conspicuous white eye ring around a black iris; the legs and feet pinkish"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Avian with every listed part labeled, calm, alert and in display, waddling at a half and a step and a half, swimming with the flippers up and down, and tobogganing, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

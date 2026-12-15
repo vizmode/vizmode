@@ -1,0 +1,56 @@
+{
+  "name": "white_stork",
+  "title": "White stork",
+  "plan": "Avian",
+  "build": {
+    "legs": "long",
+    "beak": "long",
+    "posture": 18,
+    "color": "#f3f1ea",
+    "proportions": {
+      "length": 1.7,
+      "girth": 0.9,
+      "height": 1.5,
+      "beak": 2.2,
+      "head": 0.8,
+      "neck": 27,
+      "tail": 0.5,
+      "wing": 2.8
+    },
+    "plumage": {
+      "breast": "#f6f4ee",
+      "face": "#f3f1ea",
+      "primaries": "#1a1a1d",
+      "beak": "#d8322c",
+      "legs": "#d8483a",
+      "eyeRing": "#1a1a1d",
+      "wing": "#1f1f22"
+    },
+    "span": 1.72
+  },
+  "terms": {
+    "common": ["white stork"],
+    "scientific": ["Ciconia ciconia"],
+    "ncbitaxon": ["NCBITaxon:8928"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Ciconia_ciconia/",
+      "facts": "white feathers, except for the black primary feathers; long, sharp bills, and slender legs that are bright orange; adults stand from 100 to 115 cm tall, with half of that height made up by the legs; they jab their bill forward to catch prey"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/White_stork",
+      "facts": "100 to 115 cm long and 100 to 125 cm tall; mainly white with black flight feathers and wing coverts; the peri-orbital skin black; a bright red beak and red legs; it walks at a slow and steady pace with its neck upstretched, and flies with its neck stretched forward; the wingspan 155 to 215 cm"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Avian with every listed part labeled, calm, alert, stalking and in display, walking at a half step, resting on one leg, feeding and in flight, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

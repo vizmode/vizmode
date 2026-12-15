@@ -283,17 +283,22 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "animals",
-    when: "four-legged animals, birds, fish, snakes, lizards, crocodilians, whales and turtles composed from their build, whose bodies show how they feel",
-    sections: ["FOUR LEGS, WINGS AND FINS"],
+    when: "four-legged animals, fish, snakes, lizards, crocodilians, whales and turtles composed from their build, whose bodies show how they feel",
+    sections: ["FOUR LEGS AND FINS"],
     components: [
       "Quadruped",
-      "Avian",
       "Fish",
       "Serpent",
       "Reptile",
       "Cetacean",
       "Chelonian",
     ],
+  },
+  {
+    name: "birds",
+    when: "birds composed from their build, perching, flying, wading and swimming, whose bodies show how they feel",
+    sections: ["BIRDS"],
+    components: ["Avian"],
   },
   {
     name: "insects",
@@ -1357,8 +1362,8 @@ For a change that follows a param, drive numbers: "amount" (0 to 1) carries the 
 "reach" puts a hand or a foot on a point, {"reach": {"handR": "box.top"}}, and "stride" counts the steps of a walk, as on a Rig.
 A person's anchors (mouth, head, handR, …) and keyed parts (torso, armL, legR, …) can be labeled with Callouts, pointed at by a Connector or a Bubble, focused and pulsed.
 
-FOUR LEGS, WINGS AND FINS
-Quadruped, Avian and Fish dress the four-legged, winged and finned bodies in fur, feathers and fins. Start from a species, or compose one from its build, the parts it has and the proportions it needs, each scaled from 1. "asset" names a species, a ready build kept in the catalog: scene_library {"assets": "…"} finds species by their names or what they are a kind of, and says which component draws each and its parts. Props given beside "asset" change only what they name, so "pose", "mood", a "color" or "proportions": {"tail": 1.3} keep the rest of its build. With nothing given a Quadruped has long legs, a round head, floppy ears and a brush tail. A slim build with a short face, and a tall hoofed one with a long neck and a long, deep head:
+FOUR LEGS AND FINS
+Quadruped and Fish dress the four-legged and finned bodies in fur and fins. Start from a species, or compose one from its build, the parts it has and the proportions it needs, each scaled from 1. "asset" names a species, a ready build kept in the catalog: scene_library {"assets": "…"} finds species by their names or what they are a kind of, and says which component draws each and its parts. Props given beside "asset" change only what they name, so "pose", "mood", a "color" or "proportions": {"tail": 1.3} keep the rest of its build. With nothing given a Quadruped has long legs, a round head, floppy ears and a brush tail. A slim build with a short face, and a tall hoofed one with a long neck and a long, deep head:
   {"add": [{"id": "slim", "use": "Quadruped", "props": {"ears": "pointy", "whiskers": true, "color": "black", "proportions": {"snout": 0.45, "tail": 1.3, "tailWidth": 0.5, "limbs": 0.75}, "joints": {"tail": 60}}},
            {"id": "tall", "use": "Quadruped", "props": {"ears": "pointy", "tail": "hair", "feet": "hooves", "mane": "crest", "color": "chestnut", "proportions": {"height": 1.5, "neck": 1.6, "neckWidth": 1.6, "snout": 2, "jaw": 1.7, "muzzle": 0.85, "length": 1.2, "limbs": 0.75, "ears": 0.8, "hock": 0.8}}}]}
 "jaw" deepens the head into one long shape, "muzzle" deepens or narrows its end, "neckWidth" thickens the neck (joints.head tips it up or down), "hock" gives a hind leg a hock and a long cannon, and "boxy" squares the body toward a barrel with a straight back: with a "girth" of 1.35, a deep jaw and muzzle, a "muzzleColor", short horns, "udder": true, spots ("accent" colors them) and a tuft it is a heavy, square build. "mane": "ruff" frames the head; "legs": "short" tucks the legs under a low body, and with "head": "pointed", "ears": "round", "tail": "thin" and whiskers it is a small, quick one. "age": "young" makes any build young. Scaled small, a herd in the distance, every body keeps its proportions, strokes and all.
@@ -1366,15 +1371,20 @@ Its body says how it feels. "mood" (calm, relaxed, happy, alert, anxious, afraid
   {"params": {"unease": {"value": 0.8, "min": 0, "max": 1, "label": "unease"}}}
   {"add": {"id": "pet", "use": "Quadruped", "props": {"mood": "relaxed", "unease": {"$": "unease"}}}}
 Its parts carry plain names: "pet.ear", "pet.eye", "pet.mouth", "pet.tail", "pet.body". "pose" (stand, sit, lie, bow, run) with "amount", "reach" for a paw (pawFront, pawBack, pawFrontFar, pawBackFar) and "stride" pose it as a Rig is posed.
-Avian is built the same way: dark all over ("color" and every "plumage" color near black) with a square tail and a longer beak; a hooked beak, a brow, talons and "posture": 58; "beak": "flat"; or "beak": "long" with a tall "height". "face": "front" turns a disc of a face to you. "comb" (a color) gives a comb and wattles, "tailUp" carries the tail up by degrees, and "plumage": {"tail"} colors it. flap counts wingbeats as wag does; mouth, eyes and neck open the beak, shut the eyes and stretch the neck; "pose" (perch, peck, fly) takes "amount" too. Every bird has a "gullet", a path from prey held before its beak down to its belly, so prey placed along it is swallowed head first:
-  {"add": [{"id": "prey", "use": "Quadruped", "props": {"legs": "short", "head": "pointed", "ears": "round", "tail": "thin", "whiskers": true, "color": "gray", "eyes": 0}, "place": [{"along": "bird.gullet", "param": "s", "orient": true}, {"scale": 0.4}], "opacity": {"$": "clamp(3 - 6 * s, 0, 1)"}},
-           {"id": "bird", "use": "Avian", "props": {"face": "front", "tufts": true, "iris": "#f2b52a", "beak": "hook", "talons": true, "markings": "bars", "posture": 82, "tail": "square", "color": "#a5764a", "plumage": {"breast": "#e3cfa6", "face": "#efe2c6"}, "proportions": {"length": 1.3, "girth": 1.35, "head": 1.6, "beak": 0.6, "wing": 1.25, "tail": 0.4}, "perch": true, "mouth": {"$": "gulp"}, "neck": {"$": "gulp"}}}]}
-Added before the bird, the prey goes in behind its face, and fades once it is out of sight, so the check does not warn of a node hidden under another. Parts: "bird.beak", "bird.wing", "bird.eye", "bird.tail", "prey.ear", "prey.tail", "prey.whiskers".
 Fish is built the same way, in profile: a "body" (fusiform, deep, elongate, or flat for a flatfish seen on its eyed side), a "tail", its fins, where its mouth sits ("mouthAt"), a gill cover or a shark's "gills": "slits" with stiff fins ("rays": false), and its markings; every fin is a part to point at ("fish.dorsalFin", "fish.gillCover", "fish.lateralLine"). "swim" counts tailbeats as "stride" counts steps, and its "mood" (calm, alert, fleeing, feeding) raises or clamps its fins, opens its mouth and flares its gills.
 Serpent draws a snake the same way, from the side or from straight above ("view": "above"): a "head" (narrow, triangular, or hooded, which "spread" opens), its "markings" and a "rattle"; "crawl" counts waves of its undulation as "stride" counts steps, and its "mood" (calm, alert, defensive, striking) raises the head, coils and rears the body, or strikes.
 Reptile draws a lizard or a crocodilian, legs sprawled, from either view: a "head" (lizard, monitor, crocodile or gecko), a "crest", "scutes", a "dewlap" or a "frill"; "stride" counts steps of its walk, the feet in diagonal pairs and the trunk bending side to side, and its "mood" (calm, alert, basking, threatening) lifts it, lays it flat or opens its mouth.
 Cetacean draws a whale or a dolphin the same way, from either view, its body bending up and down: a "head" (beak, blunt, broad or block), teeth or baleen, fins, flukes, "grooves" and a "spout"; "swim" counts beats of its flukes, up and down, never side to side as a fish's tail beats, "blow" counts breaths, and its "mood" (calm, diving, feeding, resting) dives it, opens its mouth or lets its tail hang.
 Chelonian draws a turtle or a tortoise the same way: a rigid "shell" (domed, flat, or a sea turtle's) of scutes, head, legs and tail coming out of it; "stride" counts its steps and "stroke" swimming strokes, and its "mood" (calm, alert, withdrawn, basking, swimming) raises it on its legs, draws it into its shell or stretches it out.
+
+BIRDS
+Avian draws a bird from its build, in profile, as Quadruped draws a four-legged animal (figures/animals): "asset" names a species, and props given beside it change only what they name. Some builds: dark all over ("color" and every "plumage" color near black) with a square tail and a longer beak; a hooked beak, a brow, talons and "posture": 58; "beak": "flat"; or "beak": "long" with a tall "height". "face": "front" turns a disc of a face to you. "comb" (a color) gives a comb and wattles, "tailUp" carries the tail up by degrees, and "plumage": {"tail"} colors it. "flap" counts wingbeats, and "span", wingspan over length as references give both, sets how far open wings reach; mouth, eyes and neck open the beak, shut the eyes and stretch the neck; "pose" (perch, peck, fly, and the three below) takes "amount". Every bird has a "gullet", a path from prey held before its beak down to its belly, so prey placed along it is swallowed head first:
+  {"add": [{"id": "prey", "use": "Quadruped", "props": {"legs": "short", "head": "pointed", "ears": "round", "tail": "thin", "whiskers": true, "color": "gray", "eyes": 0}, "place": [{"along": "bird.gullet", "param": "s", "orient": true}, {"scale": 0.4}], "opacity": {"$": "clamp(3 - 6 * s, 0, 1)"}},
+           {"id": "bird", "use": "Avian", "props": {"face": "front", "tufts": true, "iris": "#f2b52a", "beak": "hook", "talons": true, "markings": "bars", "posture": 82, "tail": "square", "color": "#a5764a", "plumage": {"breast": "#e3cfa6", "face": "#efe2c6"}, "proportions": {"length": 1.3, "girth": 1.35, "head": 1.6, "beak": 0.6, "wing": 1.25, "tail": 0.4}, "perch": true, "mouth": {"$": "gulp"}, "neck": {"$": "gulp"}}}]}
+Added before the bird, the prey goes in behind its face, and fades once it is out of sight, so the check does not warn of a node hidden under another. Parts: "bird.beak", "bird.wing", "bird.eye", "bird.tail", "prey.ear", "prey.tail", "prey.whiskers".
+"flippers": true gives stiff, narrow wings, and with "feet": "webbed" and an upright "posture" it stands on legs set far back that barely show: "stride" counts its steps, the flippers swinging out as it rocks side to side, "pose": "swim" flies it underwater, level and streamlined, "flap" counting strokes, and "pose": "toboggan" slides it on its belly.
+"legs": "long" stands it on long legs whose bend is the ankle, which bends backward, and "proportions": {"neck": 20} gives it a long neck held in an S, folded at rest and stretched to reach; "retract": true folds it back onto the shoulders in flight. "beak": "bent" is a filter bill, bent down at the middle. "stride" counts slow steps, "pose": "rest" stands it on one leg, and "pose": "peck" reaches the bill to the water: a straight bill strikes forward and down, a bent one hooks the neck down to feed upside down.
+"mood" (calm, alert, stalking, display) stretches the neck up, crouches it with the head low and forward, or throws the head back with the wings half open and the beak open; a "neck", "head", "wings", "mouth" or "crouch" given wins over the mood's.
 
 SIX LEGS AND EIGHT
 Insect draws head, thorax and abdomen as rigid plates that turn only at their joints, from either view: its "antennae", "mouth" and "wings" (clear, netted, scaled, or a beetle's elytra); "stride" counts steps of the alternating-tripod walk and "flap" wingbeats, and its "mood" (calm, alert, flying, defensive, feeding) raises it, spreads its wings, curls its abdomen or puts out its mouthparts.

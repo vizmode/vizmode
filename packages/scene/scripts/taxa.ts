@@ -96,7 +96,10 @@ const PLAIN_CLASSES: ReadonlySet<string> = new Set([
  * (Wikipedia, "Big cat"); NCBI gives the bears and the tunas no plain
  * name, writes "mosquitos" where English writes "mosquitoes", and
  * calls the passerines "song birds" and never "songbirds" or the
- * "perching birds" they are in English (Wikipedia, "Passerine").
+ * "perching birds" they are in English (Wikipedia, "Passerine"). NCBI
+ * names the flamingos only in Latin, and "wader" or "wading bird" names
+ * the long-legged waders, the storks, herons and flamingos, which are no
+ * one clade (Wikipedia, "Wader").
  */
 const PLAIN: Readonly<Record<string, readonly string[]>> = {
   Accipitriformes: ["birds of prey", "raptors"],
@@ -115,6 +118,9 @@ const PLAIN: Readonly<Record<string, readonly string[]>> = {
   Thunnini: ["tunas"],
   Culicidae: ["mosquitoes"],
   Passeriformes: ["songbirds", "perching birds"],
+  Phoenicopteridae: ["flamingos", "wading birds", "waders"],
+  Ardeidae: ["wading birds", "waders"],
+  Ciconiidae: ["wading birds", "waders"],
 };
 
 const PLAIN_WHY = "NCBI's plain name";
