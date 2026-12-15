@@ -76,12 +76,9 @@ export const TOOL_HINTS: Readonly<Record<string, Hints>> = {
   scene_view_sharing: READS,
   scene_view_embed: READS,
   scene_view_site_link: READS,
-  // Stopping breaks every link and embed of the story at once.
-  scene_view_set_sharing: {
-    ...WRITES,
-    destructiveHint: true,
-    idempotentHint: true,
-  },
+  // Stopping breaks every link and embed of the story at once, and
+  // sharing again brings back the same link, so nothing is lost.
+  scene_view_set_sharing: { ...WRITES, idempotentHint: true },
 };
 
 /** What is wrong with the annotations of the tools listed: none, or each problem. */

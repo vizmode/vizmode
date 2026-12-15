@@ -151,8 +151,7 @@ const VIEW: readonly Tool[] = [
   {
     name: "scene_view_set_sharing",
     title: "Turn link sharing on or off",
-    does: "Turns sharing by link on or off, when you choose it in Share. Turning it off stops every link and embed of the story at once.",
-    destructive: true,
+    does: "Turns sharing by link on or off, when you choose it in Share. Turning it off stops every link and embed of the story at once; sharing again brings them back.",
   },
   {
     name: "scene_view_embed",
@@ -233,8 +232,9 @@ const FOR_AI = [...READING, ...CHANGING].filter((t) => t.views !== true);
     them only to the player, never to the AI, so the AI can't call them.
     They change sharing only when you choose it in the player's Share, and
     spend narration only when you choose Narrate this story. Turning
-    sharing off is the one destructive tool: it stops every link and embed
-    of the story at once.
+    sharing off stops every link and embed of the story at once, and
+    sharing again brings back the same link, so no tool here is
+    destructive.
   </p>
   <dl class="tools">
     {

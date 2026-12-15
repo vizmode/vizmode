@@ -2422,6 +2422,8 @@ The popover's tools and `scene_share`'s host side (`sharerOf`, core's `Sharer`) 
 
 - The view's `scene_view_set_sharing` is marked destructive for the same action ("stopping breaks every link and embed at once"). The two now disagree on one action. I kept the view's as it was, since it is the person's own click, and the docs' tools page still calls it the one destructive tool.
 
+**At review: one rule for one action.** The view's tool now agrees: not destructive, by the rule above (a tool is destructive when it can lose what the same tools can't bring back), since sharing again restores the same link and every embed. Whose click it is doesn't change what the action can lose. The docs' tools page no longer calls it destructive; `core/test/annotations.ts` holds both.
+
 **Hosted only, in as few words as possible.** The local server has no links, so it has no `sharer` and lists no tool, as it gives no series link. Only where the tool exists:
 
 - the manual's series line ends "publishing is the user's, on VizMode's site." in place of "sharing and publishing are the user's, where they share their stories." (`seriesReach`);

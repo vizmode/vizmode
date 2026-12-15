@@ -151,8 +151,9 @@ export function registerShareTools(
       annotations: {
         title: "Turn link sharing on or off",
         readOnlyHint: false,
-        // Stopping breaks every link and embed of the story at once.
-        destructiveHint: true,
+        // Stopping is undone by sharing again, as scene_share's is: the
+        // link is the same, and every embed plays again.
+        destructiveHint: false,
         idempotentHint: true,
         openWorldHint: false,
       },
