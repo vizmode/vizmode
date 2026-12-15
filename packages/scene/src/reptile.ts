@@ -1381,9 +1381,12 @@ export function reptileAnchors(b: ReptileBuild): Record<string, Vec> {
   const fore = body.legs.find((l) => l.key === "foreleg")!;
   const tongueLen =
     mo.tongue * (b.head === "monitor" ? 0.9 : 0.25) * h.len * pl.L;
+  // The mouth is on the lips' line on the side the camera sees, as
+  // drawn: the far side's lips project onto the top of the head.
+  const side = facingAt(cam, st[6]!, -90) >= facingAt(cam, st[6]!, 90) ? -1 : 1;
   const out: Record<string, Vec> = {
     nose: project(cam, st[0]!.p),
-    mouth: project(cam, onRun(head, 0.45, 180 - 76)),
+    mouth: project(cam, onRun(head, 0.45, side * LIPS)),
     eye: project(cam, onRun(head, h.eyeAt, -h.eyeTheta)),
     head: project(cam, onRun(head, 0.6, 0)),
     tongue: project(cam, add3(st[0]!.p, scale3(st[1]!.t, tongueLen))),

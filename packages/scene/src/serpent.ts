@@ -1201,9 +1201,12 @@ export function serpentAnchors(b: SerpentBuild): Record<string, Vec> {
   const mid = st[Math.round(STATIONS * 0.5)]!;
   const last = b.rattle ? rattleStations(sp).at(-1)! : st[st.length - 1]!;
   const tongueLen = mo.tongue * 1.15 * pl.hl * pl.L;
+  // The mouth is on the lips' line on the side the camera sees, as
+  // drawn: the far side's lips project onto the top of the head.
+  const side = facingAt(cam, st[4]!, -90) >= facingAt(cam, st[4]!, 90) ? -1 : 1;
   const out: Record<string, Vec> = {
     nose: project(cam, st[0]!.p),
-    mouth: project(cam, headPoint(head, 0.35, 180 - 70)),
+    mouth: project(cam, headPoint(head, 0.35, side * LIPS)),
     eye: project(cam, headPoint(head, 0.3, -66)),
     head: project(cam, headPoint(head, 0.5, 0)),
     tongue: project(cam, add3(st[0]!.p, scale3(st[1]!.t, tongueLen))),

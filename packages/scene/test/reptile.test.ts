@@ -105,6 +105,23 @@ const EVERYTHING = {
 };
 
 void suite("Reptile", () => {
+  void test("its mouth is on the side the camera sees, below the eye", () => {
+    for (const facing of ["right", "left"]) {
+      for (const mood of ["calm", "alert", "basking"]) {
+        const f = draw({ asset: "green_iguana", facing, mood });
+        const [mouth, eye, head] = ["mouth", "eye", "head"].map((a) =>
+          anchor(f, a),
+        );
+        // The head anchor is the head's top: the mouth lies across the
+        // eye from it.
+        assert.ok(
+          (mouth![1] - eye![1]) * (head![1] - eye![1]) < 0,
+          `${facing} ${mood}`,
+        );
+      }
+    }
+  });
+
   void test("draws a sprawling reptile's parts, each keyed by its plain name", () => {
     const f = draw(EVERYTHING);
     assert.deepEqual(errors(f), []);

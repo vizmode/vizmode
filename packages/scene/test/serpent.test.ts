@@ -104,6 +104,23 @@ const VIPER = {
 };
 
 void suite("Serpent", () => {
+  void test("its mouth is on the side the camera sees, below the eye", () => {
+    for (const facing of ["right", "left"]) {
+      for (const mood of ["calm", "alert", "defensive"]) {
+        const f = draw({ asset: "common_garter_snake", facing, mood });
+        const [mouth, eye, head] = ["mouth", "eye", "head"].map((a) =>
+          anchor(f, a),
+        );
+        // The head anchor is the head's top: the mouth lies across the
+        // eye from it.
+        assert.ok(
+          (mouth![1] - eye![1]) * (head![1] - eye![1]) < 0,
+          `${facing} ${mood}`,
+        );
+      }
+    }
+  });
+
   void test("draws a snake's parts, each keyed by its plain name", () => {
     const f = draw({
       ...VIPER,
