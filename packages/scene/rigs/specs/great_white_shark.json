@@ -1,0 +1,57 @@
+{
+  "name": "great_white_shark",
+  "title": "Great white shark",
+  "plan": "Fish",
+  "build": {
+    "body": "fusiform",
+    "tail": "lunate",
+    "dorsal": "double",
+    "gills": "slits",
+    "mouthAt": "under",
+    "rays": false,
+    "teeth": true,
+    "lateralLine": false,
+    "proportions": {
+      "length": 1.1,
+      "depth": 1.05,
+      "head": 1.15,
+      "eye": 0.6,
+      "snout": 1.35,
+      "mouth": 1.3,
+      "dorsal": 1.5,
+      "pectoral": 1.15,
+      "tail": 1.15,
+      "stalk": 0.8
+    },
+    "color": "#8a949c",
+    "back": "#66717b",
+    "belly": "#f3f2ec",
+    "fins": "#76808a",
+    "iris": "#121214"
+  },
+  "terms": {
+    "common": ["great white shark", "white shark", "great white"],
+    "scientific": ["Carcharodon carcharias"],
+    "ncbitaxon": ["NCBITaxon:13397"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Carcharodon_carcharias/",
+      "facts": "to 6 m and 3000 kg; streamlined and powerful; the dorsal side dark gray to light gray, a white belly; crescent shaped tails with long, nearly-symmetrical upper and lower lobes; eyes onyx in color"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Great_white_shark",
+      "facts": "a stocky, torpedo-shaped body with a short, cone-shaped snout; countershaded, dark on top and a white underside; a large triangular first dorsal fin and a tiny second dorsal fin; a tiny anal fin; long gill slits; eyes that appear solid black"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "drawn by Fish with every listed part labeled, swimming calm, feeding and fleeing, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

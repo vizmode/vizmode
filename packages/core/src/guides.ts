@@ -283,9 +283,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "animals",
-    when: "four-legged animals and birds composed from their build, whose bodies show how they feel",
-    sections: ["FOUR LEGS AND WINGS"],
-    components: ["Quadruped", "Avian"],
+    when: "four-legged animals, birds and fish composed from their build, whose bodies show how they feel",
+    sections: ["FOUR LEGS, WINGS AND FINS"],
+    components: ["Quadruped", "Avian", "Fish"],
   },
   {
     name: "things",
@@ -1269,12 +1269,13 @@ PITFALLS
 - Never carry a fact by sound alone: say it, and draw it.`,
   },
   figures: {
-    when: "bodies, people, animals, plants and everyday things: anything with a body as bones that turn at joints, a machine arm or a creature of your own, or a ready plan with two legs, four, wings or many legs, posed by name, joint, reach and stride; a person with a pose and a mood; any four-legged animal or bird composed from its build, whose body shows how it feels; roots, shoots, leaves and tendrils that grow, speech and thought bubbles, icons of things, places, tools, living things and signs, photographs and pictures; the sky: a sun that shines or goes dark, Earth, the moon and Mars lit from one side (day and night, phases), orbits a planet rides",
+    when: "bodies, people, animals, plants and everyday things: anything with a body as bones that turn at joints, a machine arm or a creature of your own, or a ready plan with two legs, four, wings or many legs, posed by name, joint, reach and stride; a person with a pose and a mood; any four-legged animal, bird or fish composed from its build, whose body shows how it feels; roots, shoots, leaves and tendrils that grow, speech and thought bubbles, icons of things, places, tools, living things and signs, photographs and pictures; the sky: a sun that shines or goes dark, Earth, the moon and Mars lit from one side (day and night, phases), orbits a planet rides",
     components: [
       "Rig",
       "Person",
       "Quadruped",
       "Avian",
+      "Fish",
       "Stem",
       "Bubble",
       "Icon",
@@ -1329,8 +1330,8 @@ For a change that follows a param, drive numbers: "amount" (0 to 1) carries the 
 "reach" puts a hand or a foot on a point, {"reach": {"handR": "box.top"}}, and "stride" counts the steps of a walk, as on a Rig.
 A person's anchors (mouth, head, handR, …) and keyed parts (torso, armL, legR, …) can be labeled with Callouts, pointed at by a Connector or a Bubble, focused and pulsed.
 
-FOUR LEGS AND WINGS
-Quadruped and Avian dress the four-legged and winged bodies in fur, faces and feathers. Start from a species, or compose one from its build, the parts it has and the proportions it needs, each scaled from 1. "asset" names a species, a ready build kept in the catalog: scene_library {"assets": "…"} finds species by their names or what they are a kind of, and says which component draws each and its parts. Props given beside "asset" change only what they name, so "pose", "mood", a "color" or "proportions": {"tail": 1.3} keep the rest of its build. With nothing given a Quadruped has long legs, a round head, floppy ears and a brush tail. A slim build with a short face, and a tall hoofed one with a long neck and a long, deep head:
+FOUR LEGS, WINGS AND FINS
+Quadruped, Avian and Fish dress the four-legged, winged and finned bodies in fur, feathers and fins. Start from a species, or compose one from its build, the parts it has and the proportions it needs, each scaled from 1. "asset" names a species, a ready build kept in the catalog: scene_library {"assets": "…"} finds species by their names or what they are a kind of, and says which component draws each and its parts. Props given beside "asset" change only what they name, so "pose", "mood", a "color" or "proportions": {"tail": 1.3} keep the rest of its build. With nothing given a Quadruped has long legs, a round head, floppy ears and a brush tail. A slim build with a short face, and a tall hoofed one with a long neck and a long, deep head:
   {"add": [{"id": "slim", "use": "Quadruped", "props": {"ears": "pointy", "whiskers": true, "color": "black", "proportions": {"snout": 0.45, "tail": 1.3, "tailWidth": 0.5, "limbs": 0.75}, "joints": {"tail": 60}}},
            {"id": "tall", "use": "Quadruped", "props": {"ears": "pointy", "tail": "hair", "feet": "hooves", "mane": "crest", "color": "chestnut", "proportions": {"height": 1.5, "neck": 1.6, "neckWidth": 1.6, "snout": 2, "jaw": 1.7, "muzzle": 0.85, "length": 1.2, "limbs": 0.75, "ears": 0.8, "hock": 0.8}}}]}
 "jaw" deepens the head into one long shape, "muzzle" deepens or narrows its end, "neckWidth" thickens the neck (joints.head tips it up or down), "hock" gives a hind leg a hock and a long cannon, and "boxy" squares the body toward a barrel with a straight back: with a "girth" of 1.35, a deep jaw and muzzle, a "muzzleColor", short horns, "udder": true, spots ("accent" colors them) and a tuft it is a heavy, square build. "mane": "ruff" frames the head; "legs": "short" tucks the legs under a low body, and with "head": "pointed", "ears": "round", "tail": "thin" and whiskers it is a small, quick one. "socks" colors the lower legs and feet and "tailTip" the end of the tail; "tail": "bush" is full and comes to a point; "ears": "long" stand tall and narrow from a round head. "age": "young" makes any build young: smaller, its head larger and its legs longer. Scaled small, a herd in the distance, every body keeps its proportions, strokes and all.
@@ -1342,6 +1343,7 @@ Avian is built the same way: dark all over ("color" and every "plumage" color ne
   {"add": [{"id": "prey", "use": "Quadruped", "props": {"legs": "short", "head": "pointed", "ears": "round", "tail": "thin", "whiskers": true, "color": "gray", "eyes": 0}, "place": [{"along": "bird.gullet", "param": "s", "orient": true}, {"scale": 0.4}], "opacity": {"$": "clamp(3 - 6 * s, 0, 1)"}},
            {"id": "bird", "use": "Avian", "props": {"face": "front", "tufts": true, "iris": "#f2b52a", "beak": "hook", "talons": true, "markings": "bars", "posture": 82, "tail": "square", "color": "#a5764a", "plumage": {"breast": "#e3cfa6", "face": "#efe2c6"}, "proportions": {"length": 1.3, "girth": 1.35, "head": 1.6, "beak": 0.6, "wing": 1.25, "tail": 0.4}, "perch": true, "mouth": {"$": "gulp"}, "neck": {"$": "gulp"}}}]}
 Added before the bird, the prey goes in behind its face, and fades once it is out of sight, so the check does not warn of a node hidden under another. Parts: "bird.beak", "bird.wing", "bird.eye", "bird.tail", "prey.ear", "prey.tail", "prey.whiskers".
+Fish is built the same way, in profile: a "body" (fusiform, deep, elongate, or flat for a flatfish seen on its eyed side), a "tail", its fins, where its mouth sits ("mouthAt"), a gill cover or a shark's "gills": "slits" with stiff fins ("rays": false), and its markings; every fin is a part to point at ("fish.dorsalFin", "fish.gillCover", "fish.lateralLine"). "swim" counts tailbeats as "stride" counts steps, and its "mood" (calm, alert, fleeing, feeding) raises or clamps its fins, opens its mouth and flares its gills.
 
 GROWING THINGS
 Stem draws anything that grows along a line and tapers: a root, a shoot, a leaf, a tendril, also a river or a nerve. One prop, grow (0 to 1), grows it; a root grows from its tip along a path that stays put, and "growth": "whole" grows a shoot's whole shape, so its hook stays at its tip. Root hairs keep their keys as the root lengthens, and grow in behind a bare tip:
@@ -1380,7 +1382,7 @@ ${PICTURE_WAYS}
 It keeps its proportions; give width and height both to crop it to fill them, and radius to round it, half its size for a circle. A picture of the person's own is warmer than any drawing: when they have one, ask for it.
 
 COLORS
-Rig, Person, Quadruped and Avian are drawn as flat illustration, with no outline round their parts: a near limb carries a little more light than the body and a far one a step less, so parts show apart by tone, and a black coat, a dark bird or dark hair is lit along its top so it shows on the dark background. "outline" draws a cartoon's line in one color, heavy round the whole figure and thin where its parts cross, one weight in the frame however large the figure is drawn. Leave it off unless a figure must stand off a busy picture, and then give it to that figure alone.
+Rig, Person, Quadruped, Avian and Fish are drawn as flat illustration, with no outline round their parts: a near limb carries a little more light than the body and a far one a step less, so parts show apart by tone, and a black coat, a dark bird or dark hair is lit along its top so it shows on the dark background. "outline" draws a cartoon's line in one color, heavy round the whole figure and thin where its parts cross, one weight in the frame however large the figure is drawn. Leave it off unless a figure must stand off a busy picture, and then give it to that figure alone.
 People, animals, suns, planets and pictures keep their true colors on a light background, where the viewer restates palette colors; Bubbles, Icons and captions follow the theme as Boxes do. In a component of your own, trueColor: true on an element or a group keeps the colors a thing has of its own, such as skin, fur or wood. An outline drawn there with pen: 0.03 in place of width keeps that weight in the frame however far the node is enlarged, thinning only when it is drawn smaller, as a figure's "outline" does.
 
 PITFALLS

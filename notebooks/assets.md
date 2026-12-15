@@ -479,3 +479,72 @@ The tissue units and the species each changed search, and meeting on main they d
 - **Plurals:** the tissue branch took "es" off only after the sounds that take it ("branches", "arteries", "boxes"), else the "s"; the species branch gave both "-e" and "-es" forms of any "-es" word. The second cuts "lobes" to "lob", which begins "lobule", the defect the first fixed. The first already reads "carnivores" as "carnivore" ("-res" takes no "es"), so it is kept, in the second's list form.
 - **Taxon ids:** the tissue branch indexes a "prefix:number" id as one word ("CL0000182") and reads it so in a query only for the prefixes it lists. "ncbitaxon" joins "cl", so "NCBITaxon:9627" finds the red fox.
 - **Words met whole:** with both on main, "hen" found the nephron before the chicken: "hen" begins "Henle", and a prefix weighed as much as a whole word, in a column (the nephron's parts, 4, against the chicken's terms, 3) and in the share of the drawing a query names. Measured: nephron 23.56, chicken 23.00. Now a column met only by a prefix gives half its weight, and a part is named only by a word met whole: nephron 22.00, chicken 23.00. "Henle" still finds the nephron (25.56) and "chick" the chicken (23.00), since a prefix still finds what nothing meets whole. Tested both ways in core's catalog test.
+
+## 2026-12-14: Fish, the first body plan the species list asked for (step 5b)
+
+PLAN.md's breadth rule: a body plan joins when the species list asks for it. Fish are the largest group people ask about that no plan drew.
+
+**What it is.** `Fish` (`scene/src/fish.ts`) is a dressed form, as Quadruped and Avian are: a resolved build drawn flat in the fish's own colors, sharing the rigs' vocabulary (`asset` and `presets`, a counted gait at rest on whole numbers, moods as numbers a param can drive, `turning` for a change of facing, `painted`/`silhouette` for an outline, `tonesOf` for near and far). It is not a bone skeleton: a fish's body is one outline, and nothing in it hangs from a joint a story would turn. Rig keeps its four skeletons; a "fish" plan for Rig was not made, since nothing asked for one.
+
+**The body is one outline from snout to tail,** drawn from a few numbers per shape: depth over length, where it is deepest, the stalk before the tail, how the snout comes in, how much of the depth is above the midline, how it narrows behind its deepest point, and the head's and the tail fin's share. Four shapes name sets of them:
+- fusiform (0.27 depth to length), deep (0.5, pressed side to side), elongate (0.12), and flat;
+- **flat is a flatfish seen on its eyed side,** which is anatomically its side, so a lateral view is honest: an oval fringed by long dorsal and anal fins, both eyes on its upper half (`eye`, `eyeUpper`), and no darker back or paler belly, since the eyed side is all one color. A right-eyed flatfish facing right shows its eyed side (forward × up points to the viewer, so a fish facing right shows its right side).
+
+Fins hang from the outline where a fish has them, each a part: `dorsalFin` (single, double, long, notched), `dorsalFin2`, `adiposeFin`, `analFin` (short, long), `pelvicFin` (belly, chest, none), `pectoralFin` and `tailFin` (forked, rounded, truncate, lunate, heterocercal). A bony fish's fins are rayed fans; `"rays": false` draws a shark's stiff blades, which neither fold nor rise with a mood. `gills` is a gill cover (an edge, and a plate a shade lighter under the markings) or a shark's five slits. `mouthAt` puts the mouth at the front, turned up, or under a snout that overhangs it. Markings are bars, stripes or spots, counted by `marks`, sized by `proportions.marks`, with `fringe` edging the fins and bars.
+
+**Swimming is drawn as it is seen from the side.** A fish beats its tail from side to side, toward and away from the viewer, so in profile nothing waves up and down (that is a whale's flukes). The tail fin is foreshortened as it swings (its length times the cosine of 1.5 times the swing, held to 0.42 or more), lit on the swing toward you and shaded on the swing away; the pectoral fins row; a wave runs along the dorsal and anal fins. `swim` counts tailbeats, at rest on whole numbers, as `stride` and `flap` do.
+
+**Moods** are three numbers, each winning over the mood's when given: alert (midline fins raised by 0.3, pectorals spread), flee (fins clamped to 0.38, a wider swing, a wake), feed (the mouth open, the gill covers flared to show the red gills, the head tipped down 9°, pectorals held forward to brake). `gulp` counts bites, `mouth` and `flare` set the opening and the flare, `tilt` pitches the head. The layout box is the calm fish's whatever it does.
+
+**Refusals,** in the evaluator's form (node, prop, line): an unknown mood with a suggestion and the list; `marks` with no markings ("give \"markings\" too, such as …"); an adipose fin with a long dorsal fin, which leaves it no room; any enum by its schema.
+
+**What looking changed** (every frame drawn through the component with resvg, Callouts on every listed part, dark and light):
+- A fringe stroked round a whole fin made each paired fin a bean on the flank. The fringe now runs only along a fin's free edge, and never on the pectoral, where over the flank a dark rim round its end read as a hook.
+- Rays ended outside raked fins; they now end 0.93 of the way to the edge.
+- The gill plate, drawn over the body at 0.55 opacity, tinted the clownfish's white head bar pink. It is drawn under the markings now, and the edge and the red gills over them.
+- Spot size was one formula for every fish: the plaice's spots were the salmon's specks. Spot size, bar and stripe width are now a proportion (`marks`), and spots are strewn by the plastic number's sequence (the golden ratio's pairs clumped).
+- A fish fleeing between beats, its tail held at the end of a swing, read as a fish with its tail cut off. Fleeing now keeps the whole tail, swings wider while swimming, and leaves a wake: three streaks of disturbed water behind the tail, past the layout box (`spill`).
+- A feeding mouth, its jaw dropping 34°, was too small to read on a small-mouthed fish. The jaws now push forward as they open (a fish's protrusible jaws), and drop 50°; feeding opens them to 0.85.
+- A shark's dorsal fin folded when it fled. Stiff fins hold.
+- A flatfish feeding tipped its head down in the picture, which, seen from above, is a turn, not a pitch. Feeding no longer pitches a flat body.
+
+**Rejected:**
+- An undulating body in the picture's plane: it is wrong for a fish seen from the side, and would make every fish read as a cetacean.
+- Motion drawn only by a moving node: a still frame of a fleeing fish must say so, hence the wake.
+- A seahorse: an upright body, a curled tail and no tail fin are not this plan's outline; it would be a plan of its own.
+- A "fish" plan on Rig, and a separate component per family (shark, flatfish): the options are the families.
+
+**The species.** Each cites its Animal Diversity Web account and its Wikipedia article (fetched 2026-12-14), as 5a's do:
+
+| species | build | from the sources |
+|---|---|---|
+| goldfish | deep (0.39), forked tail, a long-based dorsal (`dorsalBase` 1.4), large eye, orange with a redder back and yellow belly | ADW: 15–45 cm, yellow-orange, one dorsal fin; Wikipedia: a more pointed snout than the crucian carp's |
+| atlantic_salmon | fusiform, adipose fin, truncate tail, large mouth, silver with a blue-gray back, 26 black spots above the belly, black fin edges | ADW: deepest under the dorsal fin, X-shaped black spots, slightly emarginate tail; Wikipedia: fusiform, spots mostly above the lateral line, fins but the adipose bordered black |
+| clownfish | deep, notched dorsal, rounded tail, orange, three white bars edged black, fins edged black | ADW: three white bands outlined in black, rounded caudal fin; Wikipedia: compressed, oval, all fins outlined black |
+| great_white_shark | fusiform, stiff fins, two dorsals (the second tiny), lunate tail, five gill slits, underslung mouth with teeth, gray back, white belly, black eye | ADW: crescent tail with nearly symmetrical lobes, onyx eyes; Wikipedia: torpedo-shaped, cone-shaped snout, countershaded, tiny second dorsal and anal fins |
+| european_plaice | flat, long dorsal and anal fins, rounded tail, brown with 16 large orange spots | ADW: a classification only (a righteye flounder); Wikipedia: oval, both eyes on the right side, conspicuous orange spots, small terminal mouth |
+
+The great white's tail is `lunate`, not `heterocercal`: ADW's "long, nearly-symmetrical upper and lower lobes". `heterocercal` is there for sharks with a longer upper lobe. ADW has no full account for any right-eyed flatfish asked (plaice, Atlantic halibut, winter flounder, European flounder, yellowtail flounder all show classification only), so the plaice's ADW cite is its family alone, and its look is Wikipedia's.
+
+**The taxa** (`scripts/taxa.ts`, 5a's rules, regenerated): 16 taxa, 129 group names, 3,961 bytes (1,444 gzipped), sha256 `73a0550f…`. NCBI gives the bony fish "fish", "fishes", "ray-finned fishes" and "teleost fishes" (Actinopterygii is a superclass, a named rank, so it is kept above the class), and the shark "sharks", "elasmobranchs", "cartilaginous fishes" and "fish". One plain name is added by hand: Cyprinidae, the carp family ("carp family", "carps"), which NCBI names only in Latin.
+
+| query | first |
+|---|---|
+| fish | the five fish, 22 each |
+| shark, sharks | great_white_shark |
+| salmonid | atlantic_salmon 22 |
+| flatfish | european_plaice 23 |
+| damselfish, anemonefish | clownfish |
+| carp family | goldfish 22 |
+| Salmo salar | atlantic_salmon |
+
+"Carp" alone puts the goldfish fifth, 22.0 to the forearm's muscles' 22.5 (FMA's "flexor carpi …", met by a prefix), a ranking question left for search. "Mackerel" finds the great white, which NCBI files under Lamnidae, the "mackerel sharks".
+
+**The manual** lists each component under its page, so Fish adds a line. Before it the manual was 44,948 characters of its 45,000 budget. Fish's line is `Fish(mood="calm", swim=0): A fish in profile, built from its parts.`, and Quadruped's and Avian's first sentences were shortened to match ("built from its parts", not "composed from its parts and proportions"): 44,980.
+
+**Nothing else drew differently.** No geometry of Rig, Person, Quadruped or Avian changed (their only edit is that first sentence of `describe`); `rig.test.ts`'s and `rigs.test.ts`'s goldens, hashed by `drawingDigest`, all hold unchanged, as do `species.test.ts`'s byte comparisons of the aliases.
+
+**Still weak:**
+- The tail's swing shows only as foreshortening and tone: a still frame of a swimming fish reads as a fish, not as one mid-stroke.
+- The wake is a drawn convention, and it spills past the box, so Callouts can set a label on it (the lint warns).
+- Fins are one color; a clownfish's pectoral is unfringed by rule, though the sources outline all its fins.

@@ -47,7 +47,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped" or "Avian". */
+  /** The component that draws it: "Quadruped", "Avian" or "Fish". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -100,6 +100,30 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "plumage",
     "comb",
     "tailUp",
+  ],
+  Fish: [
+    "body",
+    "tail",
+    "dorsal",
+    "anal",
+    "pelvic",
+    "mouthAt",
+    "gills",
+    "adipose",
+    "barbels",
+    "rays",
+    "lateralLine",
+    "teeth",
+    "markings",
+    "marks",
+    "proportions",
+    "color",
+    "back",
+    "belly",
+    "fins",
+    "accent",
+    "fringe",
+    "iris",
   ],
 };
 
@@ -321,6 +345,24 @@ export const PLAN_PARTS: Readonly<
     ["tail", "tail"],
     ["leg", "leg"],
     ["legFar", "far leg"],
+  ],
+  Fish: [
+    ["head", "head"],
+    ["eye", "eye"],
+    ["mouth", "mouth"],
+    ["teeth", "teeth"],
+    ["barbels", "barbels"],
+    ["gillCover", "gill cover"],
+    ["gillSlits", "gill slits"],
+    ["body", "body"],
+    ["lateralLine", "lateral line"],
+    ["dorsalFin", "dorsal fin"],
+    ["dorsalFin2", "second dorsal fin"],
+    ["adiposeFin", "adipose fin"],
+    ["pectoralFin", "pectoral fin"],
+    ["pelvicFin", "pelvic fin"],
+    ["analFin", "anal fin"],
+    ["tailFin", "tail fin"],
   ],
 };
 

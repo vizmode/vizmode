@@ -1,0 +1,1855 @@
+/**
+ * Fish: a fish in profile, composed from its body plan rather than named
+ * by species, for stories about how fish swim, breathe and feed, a
+ * shark's senses, a salmon's run or a reef. A goldfish, a salmon, a
+ * clownfish, a shark or a flatfish is a choice of parts and proportions.
+ *
+ * The body is one outline drawn from snout to tail by a few numbers: its
+ * depth and where it is deepest, how narrow the stalk before the tail
+ * is, how the snout comes to a point. Its shape names a set of them:
+ * fusiform (a salmon's spindle), deep (pressed flat side to side, as a
+ * clownfish or a goldfish), elongate (an eel's or a needlefish's) and
+ * flat, a flatfish seen on its eyed side as it lies on the bottom, an
+ * oval fringed by long fins with both eyes on top. Fins hang from the
+ * outline where a fish has them, each a part: dorsal, adipose, anal,
+ * pelvic, pectoral and the tail fin, rayed fans for a bony fish, stiff
+ * blades for a shark.
+ *
+ * Swimming is drawn as it is seen from the side: a fish beats its tail
+ * from side to side, toward and away from the viewer, so the tail fin
+ * narrows as it swings out and widens as it comes back, lit on one
+ * swing and shaded on the other, the pectoral fins row and a wave runs
+ * along the dorsal and anal fins. Nothing waves up and down, as a
+ * whale's flukes do. `swim` counts tailbeats, as `stride` counts a
+ * walk's strides, at rest on whole numbers.
+ *
+ * Three numbers carry its moods, so a param can move between them:
+ * alert (fins raised and spread), flee (fins clamped flat and the tail
+ * at full swing) and feed (the mouth open, the gill covers flared to
+ * show the red gills, the head tipped down). A mood names a mix of
+ * them, and any given alone wins over the mood's. `gulp` counts bites.
+ *
+ * It is drawn flat, as Quadruped and Avian are (anatomy.ts): its own
+ * colors, a darker back and a paler belly, near fins a step into light,
+ * every part keyed with a plain name so a lesson can point at it.
+ */
+
+import {
+  INTERIOR,
+  body as bodyTone,
+  inkOn,
+  isDark,
+  litBand,
+  mirrored,
+  painted,
+  silhouette,
+  toned,
+  tonesOf,
+} from "./anatomy.ts";
+import type { RenderContext } from "./component.ts";
+import { component, z } from "./component.ts";
+import type { Element } from "./draw.ts";
+import {
+  circle,
+  curve,
+  group,
+  line,
+  mix,
+  named,
+  path,
+  polygon,
+} from "./draw.ts";
+import { RenderError } from "./flatten.ts";
+import type { Vec } from "./geometry.ts";
+import { clamp, cycle, lerp } from "./kit.ts";
+import * as P from "./path.ts";
+import { turning } from "./posing.ts";
+import { suggest } from "./suggest.ts";
+
+const DARK = "#1d1512";
+const SCLERA = "#fbfaf7";
+/** Inside an open mouth. */
+const GAPE = "#3d1a1e";
+/** Gill filaments, where a flared gill cover shows them. */
+const GILL = "#c8434a";
+const TOOTH = "#f4f1e8";
+/** A fin ray's or a lateral line's weight, the same at any size. */
+const PEN = 0.016;
+
+// ----- The build ------------------------------------------------------------
+
+export const FISH_BODIES = ["fusiform", "deep", "elongate", "flat"] as const;
+export const FISH_TAILS = [
+  "forked",
+  "rounded",
+  "truncate",
+  "lunate",
+  "heterocercal",
+] as const;
+export const DORSALS = ["single", "double", "long", "notched"] as const;
+export const ANALS = ["short", "long"] as const;
+export const PELVICS = ["belly", "chest", "none"] as const;
+export const MOUTHS = ["front", "up", "under"] as const;
+export const GILLS = ["cover", "slits"] as const;
+export const FISH_MARKINGS = ["none", "bars", "stripes", "spots"] as const;
+
+/** A mood: how alert, how much in flight, how much feeding. */
+export interface FishFeeling {
+  readonly alert: number;
+  readonly flee: number;
+  readonly feed: number;
+}
+
+export const FISH_MOOD_TABLE: Readonly<Record<string, FishFeeling>> = {
+  calm: { alert: 0, flee: 0, feed: 0 },
+  alert: { alert: 1, flee: 0, feed: 0 },
+  fleeing: { alert: 0, flee: 1, feed: 0 },
+  feeding: { alert: 0, flee: 0, feed: 1 },
+};
+
+export const FISH_MOODS = Object.keys(FISH_MOOD_TABLE);
+
+/** What each body shape sets: the outline's numbers. */
+interface Shape {
+  /** Depth over length, snout to the tail's root. */
+  readonly ratio: number;
+  /** Where the body is deepest, 0 at the snout and 1 at the tail's root. */
+  readonly deepest: number;
+  /** The stalk before the tail, as a share of the greatest depth. */
+  readonly stalk: number;
+  /** How the snout comes in: under 1 rounded, toward 1 pointed. */
+  readonly snout: number;
+  /** How much more of the depth is above the midline than below it. */
+  readonly arch: number;
+  /** The head's length, as a share of the body's. */
+  readonly head: number;
+  /** The tail fin's length, as a share of the body's. */
+  readonly tail: number;
+  /** The tail fin's half-height, as a share of the greatest depth. */
+  readonly fan: number;
+  /** How the body narrows behind its deepest point: under 1 full, over 1 tapering early. */
+  readonly fall: number;
+}
+
+const SHAPES: Readonly<Record<(typeof FISH_BODIES)[number], Shape>> = {
+  fusiform: {
+    ratio: 0.27,
+    deepest: 0.36,
+    stalk: 0.3,
+    snout: 0.62,
+    arch: 0.12,
+    head: 0.26,
+    tail: 0.22,
+    fan: 0.95,
+    fall: 1.1,
+  },
+  deep: {
+    ratio: 0.5,
+    deepest: 0.42,
+    stalk: 0.3,
+    snout: 0.55,
+    arch: 0.04,
+    head: 0.3,
+    tail: 0.25,
+    fan: 0.75,
+    fall: 0.9,
+  },
+  elongate: {
+    ratio: 0.12,
+    deepest: 0.3,
+    stalk: 0.55,
+    snout: 0.7,
+    arch: 0,
+    head: 0.17,
+    tail: 0.13,
+    fan: 1.6,
+    fall: 1,
+  },
+  flat: {
+    ratio: 0.5,
+    deepest: 0.46,
+    stalk: 0.2,
+    snout: 0.5,
+    arch: 0,
+    head: 0.21,
+    tail: 0.15,
+    fan: 0.42,
+    fall: 0.6,
+  },
+};
+
+/** The body's length, snout to the tail's root, at proportions 1. */
+const LENGTH = 2.4;
+
+/** A fish's colors, resolved. */
+export interface FishColors {
+  readonly flank: string;
+  readonly back: string | null;
+  readonly belly: string | null;
+  readonly fins: string;
+  readonly accent: string;
+  readonly fringe: string | null;
+  readonly iris: string;
+}
+
+/** Everything the drawing needs, resolved. */
+export interface FishBuild {
+  readonly body: (typeof FISH_BODIES)[number];
+  readonly tail: (typeof FISH_TAILS)[number];
+  readonly dorsal: (typeof DORSALS)[number];
+  readonly anal: (typeof ANALS)[number];
+  readonly pelvic: (typeof PELVICS)[number];
+  readonly mouthAt: (typeof MOUTHS)[number];
+  readonly gills: (typeof GILLS)[number];
+  readonly adipose: boolean;
+  readonly barbels: boolean;
+  readonly rays: boolean;
+  readonly lateralLine: boolean;
+  readonly teeth: boolean;
+  readonly markings: (typeof FISH_MARKINGS)[number];
+  readonly marks: number;
+  readonly q: Proportions;
+  readonly colors: FishColors;
+  readonly outline?: string;
+  readonly feeling: FishFeeling;
+  readonly swim: number;
+  readonly gulp: number;
+  readonly open: number | undefined;
+  readonly flare: number | undefined;
+  readonly tilt: number;
+  readonly facing: "right" | "left";
+  /** While a set turns it round: how wide it is drawn, and about where. */
+  readonly turn?: {
+    readonly squash: number;
+    readonly about: number;
+    readonly shift: number;
+  };
+}
+
+interface Proportions {
+  readonly length: number;
+  readonly depth: number;
+  readonly head: number;
+  readonly eye: number;
+  readonly snout: number;
+  readonly mouth: number;
+  readonly dorsal: number;
+  readonly pectoral: number;
+  readonly pelvic: number;
+  readonly anal: number;
+  readonly tail: number;
+  readonly stalk: number;
+  /** The size of spots, and the width of bars and stripes. */
+  readonly marks: number;
+  /** How far along the back a single or first dorsal fin runs. */
+  readonly dorsalBase: number;
+}
+
+// ----- The outline ------------------------------------------------------------
+
+/** The body's outline as functions of t, 0 at the snout and 1 at the tail's root. */
+interface Outline {
+  readonly S: number;
+  readonly D: number;
+  /** The snout's x; the tail's root is at nose - S. */
+  readonly nose: number;
+  readonly s: Shape;
+  /** The head's length, as a share of S. */
+  readonly hl: number;
+  /** How far the snout is lifted over the midline, in depths. */
+  readonly lift: number;
+  readonly snout: number;
+  readonly stalk: number;
+}
+
+function outlineOf(b: FishBuild): Outline {
+  const s = SHAPES[b.body];
+  const S = LENGTH * b.q.length;
+  const D = (S * s.ratio * b.q.depth) / 2;
+  // An underslung mouth sits under a snout that overhangs it; an
+  // upturned one under a snout the lower jaw juts past.
+  const lift = b.mouthAt === "under" ? 0.38 : b.mouthAt === "up" ? -0.22 : 0;
+  return {
+    S,
+    D,
+    nose: S * 0.56,
+    s,
+    hl: clamp(s.head * b.q.head, 0.08, 0.45),
+    lift,
+    snout: clamp(s.snout * b.q.snout, 0.25, 1.4),
+    stalk: clamp(s.stalk * b.q.stalk, 0.08, 0.9),
+  };
+}
+
+/** The share of the greatest half-depth at t. */
+function fullness(o: Outline, t: number): number {
+  const m = o.s.deepest;
+  if (t <= m) {
+    const u = 1 - clamp(t / m);
+    return Math.pow(Math.max(0, 1 - u * u), o.snout);
+  }
+  const u = clamp((t - m) / (1 - m));
+  return (
+    o.stalk +
+    (1 - o.stalk) * Math.pow((1 + Math.cos(Math.PI * u)) / 2, o.s.fall)
+  );
+}
+
+/** The midline's lift at t: the snout raised over an underslung mouth. */
+function rise(o: Outline, t: number): number {
+  const m = o.s.deepest;
+  return t >= m ? 0 : o.lift * o.D * Math.pow(1 - t / m, 2);
+}
+
+const X = (o: Outline, t: number): number => o.nose - o.S * t;
+const top = (o: Outline, t: number): number =>
+  rise(o, t) + o.D * (1 + o.s.arch) * fullness(o, t);
+const bottom = (o: Outline, t: number): number =>
+  rise(o, t) - o.D * (1 - o.s.arch) * fullness(o, t);
+const mid = (o: Outline, t: number): number => (top(o, t) + bottom(o, t)) / 2;
+
+/** Samples of t, closer together at the snout, where the outline turns. */
+function ts(n: number, t0 = 0, t1 = 1): number[] {
+  const out: number[] = [];
+  for (let i = 0; i <= n; i++) {
+    const u = i / n;
+    out.push(
+      t0 + (t1 - t0) * (t0 === 0 ? u * u * (3 - 2 * u) * 0.35 + u * 0.65 : u),
+    );
+  }
+  return out;
+}
+
+/** The body's outline, closed across the tail's root. */
+function bodyPoints(o: Outline, t1 = 1): Vec[] {
+  const along = ts(56, 0, t1);
+  return [
+    ...along.map((t): Vec => [X(o, t), top(o, t)]),
+    ...along
+      .slice()
+      .reverse()
+      .slice(0, -1)
+      .map((t): Vec => [X(o, t), bottom(o, t)]),
+  ];
+}
+
+/** A band of the body between two heights, each a share of the way from midline to edge. */
+function band(o: Outline, from: number, to: number, t0 = 0, t1 = 1): Vec[] {
+  const at = (t: number, k: number): number =>
+    k >= 0
+      ? mid(o, t) + k * (top(o, t) - mid(o, t))
+      : mid(o, t) + k * (mid(o, t) - bottom(o, t));
+  const along = ts(40, t0, t1);
+  return [
+    ...along.map((t): Vec => [X(o, t), at(t, to)]),
+    ...along
+      .slice()
+      .reverse()
+      .map((t): Vec => [X(o, t), at(t, from)]),
+  ];
+}
+
+// ----- Curves ---------------------------------------------------------------
+
+/** Points along a quadratic Bézier, its start left out. */
+function quad(a: Vec, c: Vec, z: Vec, n = 8): Vec[] {
+  const out: Vec[] = [];
+  for (let i = 1; i <= n; i++) {
+    const t = i / n;
+    const u = 1 - t;
+    out.push([
+      u * u * a[0] + 2 * u * t * c[0] + t * t * z[0],
+      u * u * a[1] + 2 * u * t * c[1] + t * t * z[1],
+    ]);
+  }
+  return out;
+}
+
+/**
+ * A run of quadratic segments from `start`: each [control, end], so a
+ * tip between two segments stays sharp.
+ */
+function chain(start: Vec, segs: readonly (readonly [Vec, Vec])[]): Vec[] {
+  const out: Vec[] = [start];
+  let at = start;
+  for (const [c, z] of segs) {
+    out.push(...quad(at, c, z));
+    at = z;
+  }
+  return out;
+}
+
+/** A height profile from points [u, v], eased between them. */
+function profile(pts: readonly (readonly [number, number])[], sharp = false) {
+  return (u: number): number => {
+    for (let i = 1; i < pts.length; i++) {
+      const [u0, v0] = pts[i - 1]!;
+      const [u1, v1] = pts[i]!;
+      if (u <= u1) {
+        const k = u1 === u0 ? 1 : (u - u0) / (u1 - u0);
+        const e = sharp ? k : (1 - Math.cos(Math.PI * k)) / 2;
+        return v0 + (v1 - v0) * e;
+      }
+    }
+    return pts[pts.length - 1]![1];
+  };
+}
+
+// ----- Fins -------------------------------------------------------------------
+
+/** A fin's shape and the rays across it. */
+interface Fin {
+  readonly outline: readonly Vec[];
+  /** Its free edge, which a fringe edges: all but its root. */
+  readonly free: readonly Vec[];
+  readonly rays: readonly (readonly [Vec, Vec])[];
+  /** The point a label or a reach names: its tip. */
+  readonly tip: Vec;
+}
+
+/**
+ * A fin on the midline, along the top (side 1) or the bottom (-1) from
+ * t0 to t1, its edge `height(u)` of H out, raked back by `rake` of its
+ * height, its root a little inside the body so none of it shows there.
+ */
+function midFin(
+  o: Outline,
+  side: 1 | -1,
+  t0: number,
+  t1: number,
+  H: number,
+  height: (u: number) => number,
+  rake: number,
+  rays: number,
+  ripple: (u: number) => number = () => 0,
+): Fin {
+  const inset = 0.035 * o.D + 0.01;
+  const base = (u: number): Vec => {
+    const t = t0 + (t1 - t0) * u;
+    return [X(o, t), (side > 0 ? top(o, t) : bottom(o, t)) - side * inset];
+  };
+  const edge = (u: number): Vec => {
+    const v = Math.max(0, height(u) * (1 + ripple(u)));
+    const b = base(u);
+    return [b[0] - rake * H * v, b[1] + side * (H * v + inset)];
+  };
+  const n = 28;
+  const us = Array.from({ length: n + 1 }, (_, i) => i / n);
+  const outline = [...us.map(edge), ...us.slice().reverse().map(base)];
+  let tip = edge(0);
+  for (const u of us) {
+    const e = edge(u);
+    if (side * e[1] > side * tip[1]) {
+      tip = e;
+    }
+  }
+  const out: [Vec, Vec][] = [];
+  for (let i = 1; i < rays; i++) {
+    const u = i / rays;
+    if (height(u) > 0.08) {
+      const b0 = base(u);
+      const e = edge(u);
+      out.push([b0, [lerp(b0[0], e[0], 0.93), lerp(b0[1], e[1], 0.93)]]);
+    }
+  }
+  return { outline, free: [...us.map(edge), base(1)], rays: out, tip };
+}
+
+/**
+ * A paired fin, the pectoral or the pelvic, from its root along `angle`
+ * degrees, `L` long: a rounded fan of rays for a bony fish, a stiff
+ * blade swept back for a shark.
+ */
+function pairedFin(
+  root: Vec,
+  angle: number,
+  L: number,
+  rayed: boolean,
+  wide = 1,
+): Fin {
+  const local: Vec[] = rayed
+    ? chain(
+        [0, 0.1 * wide],
+        [
+          [
+            [0.45, 0.3 * wide],
+            [0.92, 0.14 * wide],
+          ],
+          [
+            [1.06, 0],
+            [0.9, -0.14 * wide],
+          ],
+          [
+            [0.45, -0.24 * wide],
+            [0, -0.1 * wide],
+          ],
+        ],
+      )
+    : chain(
+        [0, 0.2 * wide],
+        [
+          [
+            [0.55, 0.2 * wide],
+            [1, -0.02],
+          ],
+          [
+            [0.55, -0.04 * wide],
+            [0.12, -0.22 * wide],
+          ],
+        ],
+      );
+  const a = (angle * Math.PI) / 180;
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  const place = (v: Vec): Vec => [
+    root[0] + L * (v[0] * c - v[1] * s),
+    root[1] + L * (v[0] * s + v[1] * c),
+  ];
+  const outline = local.map(place);
+  const rays: [Vec, Vec][] = [];
+  if (rayed) {
+    for (let i = 0; i < 6; i++) {
+      const k = -0.8 + (1.6 * i) / 5;
+      rays.push([
+        place([0.05, 0.05 * k * wide]),
+        place([0.9 - 0.12 * k * k, 0.16 * k * wide]),
+      ]);
+    }
+  }
+  // Its fringe runs round its far end, not along its sides.
+  const free = local.filter((v) => v[0] > 0.5).map(place);
+  return { outline, free, rays, tip: place([0.95, 0]) };
+}
+
+/** The tail fin in its own frame: its root at x 0, reaching back along -x. */
+function tailLocal(
+  kind: (typeof FISH_TAILS)[number],
+  T: number,
+  H: number,
+  up: number,
+  down: number,
+): Vec[] {
+  switch (kind) {
+    case "forked":
+      return chain(
+        [0.04 * T, up],
+        [
+          [
+            [-0.55 * T, up + 0.25 * (H - up)],
+            [-T, H],
+          ],
+          [
+            [-0.62 * T, 0.32 * H],
+            [-0.44 * T, 0],
+          ],
+          [
+            [-0.62 * T, -0.32 * H],
+            [-T, -H],
+          ],
+          [
+            [-0.55 * T, down - 0.25 * (H + down)],
+            [0.04 * T, down],
+          ],
+        ],
+      );
+    case "truncate":
+      return chain(
+        [0.04 * T, up],
+        [
+          [
+            [-0.5 * T, up + 0.35 * (H - up)],
+            [-T, 0.92 * H],
+          ],
+          [
+            [-0.9 * T, 0],
+            [-T, -0.92 * H],
+          ],
+          [
+            [-0.5 * T, down - 0.35 * (0.92 * H + down)],
+            [0.04 * T, down],
+          ],
+        ],
+      );
+    case "rounded":
+      return chain(
+        [0.04 * T, up],
+        [
+          [
+            [-0.45 * T, 0.95 * H],
+            [-0.85 * T, 0.62 * H],
+          ],
+          [
+            [-1.08 * T, 0],
+            [-0.85 * T, -0.62 * H],
+          ],
+          [
+            [-0.45 * T, -0.95 * H],
+            [0.04 * T, down],
+          ],
+        ],
+      );
+    case "lunate":
+      return chain(
+        [0.04 * T, up],
+        [
+          [
+            [-0.42 * T, 0.38 * H],
+            [-T, 1.12 * H],
+          ],
+          [
+            [-0.58 * T, 0.22 * H],
+            [-0.42 * T, 0],
+          ],
+          [
+            [-0.58 * T, -0.22 * H],
+            [-0.96 * T, -1.05 * H],
+          ],
+          [
+            [-0.42 * T, -0.36 * H],
+            [0.04 * T, down],
+          ],
+        ],
+      );
+    case "heterocercal":
+      return chain(
+        [0.04 * T, up],
+        [
+          [
+            [-0.5 * T, 0.42 * H],
+            [-1.15 * T, 1.05 * H],
+          ],
+          [
+            [-1.0 * T, 0.6 * H],
+            [-0.86 * T, 0.42 * H],
+          ],
+          [
+            [-0.62 * T, 0.18 * H],
+            [-0.42 * T, -0.05 * H],
+          ],
+          [
+            [-0.5 * T, -0.4 * H],
+            [-0.6 * T, -0.78 * H],
+          ],
+          [
+            [-0.25 * T, -0.42 * H],
+            [0.04 * T, down],
+          ],
+        ],
+      );
+  }
+}
+
+/** The tip of a tail fin in its own frame, where its anchor is. */
+function tailTip(kind: (typeof FISH_TAILS)[number], T: number, H: number): Vec {
+  return kind === "heterocercal"
+    ? [-1.15 * T, 1.05 * H]
+    : kind === "rounded"
+      ? [-1.0 * T, 0]
+      : [-T, kind === "lunate" ? 1.12 * H : kind === "truncate" ? 0.92 * H : H];
+}
+
+// ----- Solving --------------------------------------------------------------
+
+/** What the moods and counts ask of the body, at this moment. */
+interface Motion {
+  /** The tail's swing, degrees from straight back: toward the viewer above 0. */
+  readonly sweep: number;
+  /** The swim's phase, 0 to 1, at rest on whole tailbeats. */
+  readonly phase: number;
+  /** How far the fins on the midline stand, 1 at rest. */
+  readonly erect: number;
+  readonly open: number;
+  readonly flare: number;
+  readonly tilt: number;
+  readonly pectoral: number;
+  readonly flee: number;
+}
+
+function motionOf(b: FishBuild): Motion {
+  const { alert, flee, feed } = b.feeling;
+  const phase = cycle(b.swim).phase;
+  // Swimming, the tail swings either side of straight, further in flight.
+  const swing = Math.sin(2 * Math.PI * phase);
+  const sweep = (34 + 22 * flee) * swing;
+  const bite = b.gulp === 0 ? 0 : Math.sin(Math.PI * cycle(b.gulp).phase);
+  return {
+    sweep,
+    phase,
+    // A shark's fins are stiff: they neither fold nor rise.
+    erect: b.rays ? clamp(1 + 0.3 * alert - 0.62 * flee, 0.25, 1.4) : 1,
+    open: clamp(b.open ?? 0.85 * feed + (feed > 0 ? 0.15 : 1) * bite),
+    flare: clamp(b.flare ?? 0.7 * feed + 0.3 * bite),
+    // Feeding tips the head down; a flatfish, seen from above, has no
+    // pitch to show.
+    tilt: b.tilt - (b.body === "flat" ? 0 : 9 * feed),
+    // The pectoral fin's angle off straight back: spread when alert,
+    // pressed when fleeing, held forward and out to brake when feeding.
+    pectoral: 24 * alert - 14 * flee + 30 * feed,
+    flee,
+  };
+}
+
+/** The resolved drawing: every part's geometry, facing right, untilted. */
+function solve(b: FishBuild) {
+  const o = outlineOf(b);
+  const mo = motionOf(b);
+  const { S, D, hl } = o;
+  const rayed = b.rays;
+  const ripple =
+    mo.phase === 0
+      ? () => 0
+      : (u: number) =>
+          0.12 *
+          Math.sin(Math.PI * mo.phase) *
+          Math.sin(2 * Math.PI * (2 * mo.phase - u));
+  const flat = b.body === "flat";
+  // Midline fins, as each kind runs along the back.
+  const dorsalH = b.q.dorsal * (0.32 * D + 0.07 * S) * mo.erect;
+  const dorsals: { key: string; fin: Fin }[] = [];
+  const rake = rayed ? 0.45 + 0.4 * (1 - mo.erect) : 0.4 + 0.4 * (1 - mo.erect);
+  const stiffProfile = profile(
+    [
+      [0, 0],
+      [0.5, 0.9],
+      [0.56, 1],
+      [0.64, 0.55],
+      [0.82, 0.12],
+      [1, 0],
+    ],
+    true,
+  );
+  if (b.dorsal === "single") {
+    dorsals.push({
+      key: "dorsalFin",
+      fin: midFin(
+        o,
+        1,
+        0.34,
+        Math.min(0.34 + 0.26 * b.q.dorsalBase, 0.8),
+        dorsalH,
+        rayed
+          ? profile([
+              [0, 0],
+              [0.16, 1],
+              [0.55, 0.62],
+              [1, 0.32],
+            ])
+          : stiffProfile,
+        rake,
+        rayed ? 11 : 0,
+        ripple,
+      ),
+    });
+  } else if (b.dorsal === "double") {
+    dorsals.push({
+      key: "dorsalFin",
+      fin: midFin(
+        o,
+        1,
+        0.3,
+        0.3 + (rayed ? 0.18 : 0.17) * b.q.dorsalBase,
+        dorsalH,
+        rayed
+          ? profile([
+              [0, 0],
+              [0.2, 1],
+              [0.7, 0.75],
+              [1, 0.1],
+            ])
+          : stiffProfile,
+        rake,
+        rayed ? 9 : 0,
+        ripple,
+      ),
+    });
+    dorsals.push({
+      key: "dorsalFin2",
+      fin: midFin(
+        o,
+        1,
+        rayed ? 0.54 : 0.74,
+        rayed ? 0.74 : 0.79,
+        dorsalH * (rayed ? 0.7 : 0.22),
+        rayed
+          ? profile([
+              [0, 0],
+              [0.15, 1],
+              [0.8, 0.7],
+              [1, 0.25],
+            ])
+          : stiffProfile,
+        rake,
+        rayed ? 9 : 0,
+        ripple,
+      ),
+    });
+  } else if (b.dorsal === "long") {
+    dorsals.push({
+      key: "dorsalFin",
+      fin: midFin(
+        o,
+        1,
+        flat ? 0.07 : 0.24,
+        0.96,
+        dorsalH * 0.55,
+        profile([
+          [0, 0],
+          [0.08, 0.55],
+          [0.55, 1],
+          [0.9, 0.7],
+          [1, 0.15],
+        ]),
+        rake * 0.5,
+        rayed ? 30 : 0,
+        ripple,
+      ),
+    });
+  } else {
+    // Notched: a spiny front and a soft rear, a dip between them.
+    dorsals.push({
+      key: "dorsalFin",
+      fin: midFin(
+        o,
+        1,
+        0.27,
+        0.86,
+        dorsalH * 0.8,
+        profile([
+          [0, 0],
+          [0.1, 0.68],
+          [0.3, 0.72],
+          [0.44, 0.4],
+          [0.62, 1],
+          [0.85, 0.85],
+          [1, 0.25],
+        ]),
+        rake * 0.6,
+        rayed ? 22 : 0,
+        ripple,
+      ),
+    });
+  }
+  const adipose =
+    b.adipose && b.dorsal !== "long"
+      ? midFin(
+          o,
+          1,
+          0.8,
+          0.87,
+          0.4 * (0.32 * D + 0.07 * S) * b.q.dorsal,
+          profile([
+            [0, 0],
+            [0.45, 0.75],
+            [0.75, 1],
+            [1, 0.25],
+          ]),
+          0.5,
+          0,
+        )
+      : null;
+  const analH = b.q.anal * (0.26 * D + 0.05 * S) * mo.erect;
+  const analFin =
+    b.anal === "long"
+      ? midFin(
+          o,
+          -1,
+          flat ? 0.22 : 0.4,
+          0.96,
+          ((flat ? dorsalH * 0.55 : analH * 0.6) / mo.erect) * mo.erect,
+          profile([
+            [0, 0],
+            [0.08, 0.55],
+            [0.5, 1],
+            [0.9, 0.7],
+            [1, 0.15],
+          ]),
+          rake * 0.5,
+          rayed ? 26 : 0,
+          (u) => -ripple(u),
+        )
+      : midFin(
+          o,
+          -1,
+          rayed ? 0.66 : 0.77,
+          rayed ? 0.82 : 0.82,
+          analH * (rayed ? 1 : 0.4),
+          rayed
+            ? profile([
+                [0, 0],
+                [0.2, 1],
+                [0.7, 0.7],
+                [1, 0.3],
+              ])
+            : stiffProfile,
+          rake,
+          rayed ? 9 : 0,
+          (u) => -ripple(u),
+        );
+  // The tail fin, foreshortened as it swings toward or away from you.
+  const up = top(o, 1) - 0.01;
+  const down = bottom(o, 1) + 0.01;
+  const T = b.q.tail * o.s.tail * S;
+  const H = b.q.tail * Math.max(o.s.fan * D, 0.085 * S);
+  // The fin turns further than the stalk that carries it.
+  const squash = Math.max(0.42, Math.cos((1.5 * mo.sweep * Math.PI) / 180));
+  const root: Vec = [X(o, 1), 0];
+  const placeTail = (v: Vec): Vec => [root[0] + v[0] * squash, v[1]];
+  const tailPts = tailLocal(b.tail, T, H, up, down).map(placeTail);
+  const tailRays: [Vec, Vec][] = [];
+  if (rayed) {
+    const n = 9;
+    for (let i = 1; i < n; i++) {
+      const k = i / n;
+      const y0 = lerp(up, down, k);
+      // Toward the edge, between the root and the outline.
+      let best = tailPts[0]!;
+      let bestD = Infinity;
+      const aim: Vec = placeTail([-1.2 * T, lerp(H, -H, k) * 1.1]);
+      for (const p of tailPts) {
+        const d = Math.hypot(p[0] - aim[0], p[1] - aim[1]);
+        if (d < bestD && p[0] < root[0] - 0.4 * T * squash) {
+          best = p;
+          bestD = d;
+        }
+      }
+      tailRays.push([
+        [root[0] - 0.02, y0 * 0.9],
+        [lerp(root[0], best[0], 0.94), lerp(y0, best[1], 0.94)],
+      ]);
+    }
+  }
+  const tailFin: Fin = {
+    outline: tailPts,
+    free: tailPts,
+    rays: tailRays,
+    tip: placeTail(tailTip(b.tail, T, H)),
+  };
+  // Paired fins: the pectoral behind the gill cover, low on the side;
+  // the pelvic on the belly.
+  const pecT = hl + (rayed ? 0.03 : 0.06);
+  const pecRoot: Vec = [
+    X(o, pecT),
+    mid(o, pecT) -
+      (rayed ? (flat ? 0.15 : 0.35) : 0.62) * (mid(o, pecT) - bottom(o, pecT)),
+  ];
+  const row =
+    mo.phase === 0 ? 0 : (rayed ? 16 : 4) * Math.sin(2 * Math.PI * mo.phase);
+  const pecAngle = rayed
+    ? 196 + mo.pectoral + row
+    : 232 + 0.3 * mo.pectoral + row;
+  const pecLen =
+    b.q.pectoral *
+    (rayed ? 0.15 * S : 0.21 * S) *
+    (flat ? 0.7 : 1) *
+    (1 - 0.18 * b.feeling.flee);
+  const pectoral = pairedFin(pecRoot, pecAngle, pecLen, rayed, rayed ? 1 : 1);
+  const pelT = b.pelvic === "chest" ? hl + 0.06 : rayed ? 0.5 : 0.62;
+  const pelvic =
+    b.pelvic === "none"
+      ? null
+      : pairedFin(
+          [X(o, pelT), bottom(o, pelT) + 0.04 * D + 0.01],
+          rayed ? 222 + 0.4 * mo.pectoral + row * 0.5 : 218,
+          b.q.pelvic * (rayed ? 0.085 : 0.1) * S * (flat ? 0.6 : 1),
+          rayed,
+          rayed ? 1.5 : 0.8,
+        );
+  return {
+    b,
+    o,
+    mo,
+    dorsals,
+    adipose,
+    analFin,
+    tailFin,
+    pectoral,
+    pelvic,
+    sweep: mo.sweep,
+  };
+}
+
+type Solved = ReturnType<typeof solve>;
+
+// ----- The head ---------------------------------------------------------------
+
+/** Where the eyes are: one, or a flatfish's two on its upper side. */
+function eyesOf(r: Solved): { at: Vec; r: number }[] {
+  const { o, b } = r;
+  const R = clamp(0.072 * o.S * o.hl * b.q.eye * 2.2, 0.02, 0.6);
+  const place = (t: number, k: number): Vec => [
+    X(o, t),
+    mid(o, t) + k * (top(o, t) - mid(o, t)),
+  ];
+  if (b.body === "flat") {
+    return [
+      { at: place(o.hl * 0.36, 0.3), r: R * 0.9 },
+      { at: place(o.hl * 0.55, 0.62), r: R * 0.9 },
+    ];
+  }
+  const t = o.hl * (b.mouthAt === "under" ? 0.42 : 0.36);
+  const k = b.mouthAt === "under" ? 0.12 : 0.32;
+  const at = place(t, k);
+  // An eye never bulges past the outline.
+  const room = Math.min(top(o, t) - at[1], at[1] - bottom(o, t)) * 0.7;
+  return [{ at, r: Math.min(R, room) }];
+}
+
+/** The mouth: its front, where it hinges, and the lower jaw's depth. */
+function mouthOf(r: Solved): { front: Vec; hinge: Vec; jaw: number } {
+  const { o, b } = r;
+  const len = 0.075 * o.S * b.q.mouth * (o.hl / 0.26);
+  if (b.mouthAt === "under") {
+    const t = ((0.11 * o.hl) / 0.26) * 0.9;
+    const front: Vec = [X(o, t), bottom(o, t) + 0.05 * o.D];
+    return {
+      front,
+      hinge: [front[0] - len * 1.2, front[1] - 0.18 * len],
+      jaw: 0.35 * len,
+    };
+  }
+  const front: Vec = [
+    X(o, 0) - 0.01,
+    rise(o, 0) - (b.mouthAt === "up" ? 0 : 0.03 * o.D),
+  ];
+  const lift = b.mouthAt === "up" ? 0.5 : -0.22;
+  return {
+    front,
+    hinge: [front[0] - len, front[1] + lift * len],
+    jaw: 0.4 * len,
+  };
+}
+
+function drawEye(r: Solved, i: number, at: Vec, R: number): Element {
+  const { colors } = r.b;
+  const dark = isDark(colors.iris);
+  // A black eye, a shark's, is ringed a little paler, or only its glint
+  // shows on a dark body.
+  return group({ key: i === 0 ? "eye" : "eyeUpper", at }, [
+    circle(R, {
+      key: "iris",
+      fill: colors.iris,
+      stroke: dark
+        ? mix(colors.flank, "#e8e0d4", 0.25)
+        : toned(colors.iris, -0.3),
+      width: 0,
+      pen: PEN,
+    }),
+    ...(dark
+      ? []
+      : [
+          circle(R * 0.58, {
+            key: "pupil",
+            at: [R * 0.06, 0],
+            fill: DARK,
+            stroke: null,
+          }),
+        ]),
+    circle(R * 0.22, {
+      key: "glint",
+      at: [R * 0.3, R * 0.3],
+      fill: SCLERA,
+      stroke: null,
+    }),
+  ]);
+}
+
+/**
+ * The gill cover: its back edge from the nape to the throat, its front
+ * where the cheek begins, and, flared, the line the red gills show to.
+ */
+function gillCover(r: Solved): {
+  rear: Vec[];
+  front: Vec[];
+  behind: Vec[] | null;
+} {
+  const { o, mo } = r;
+  const t = o.hl;
+  const edge = (k: number, back: number): Vec => {
+    // k from 1 (the nape) to -1 (the throat).
+    const tt = t * (1 - 0.16 * k * k) + back;
+    return [
+      X(o, tt),
+      k >= 0
+        ? mid(o, tt) + k * 0.78 * (top(o, tt) - mid(o, tt))
+        : mid(o, tt) + k * 0.86 * (mid(o, tt) - bottom(o, tt)),
+    ];
+  };
+  const ks = Array.from({ length: 17 }, (_, i) => 1 - i / 8);
+  const gap = 0.05 * mo.flare;
+  return {
+    rear: ks.map((k) => edge(k, gap * (1 - k * k) * 0.6)),
+    front: ks.map((k) => edge(k, -0.32 * o.hl)),
+    behind:
+      mo.flare > 0.02
+        ? ks.map((k) => edge(k, gap * (1 - k * k) * 1.25 + 0.004))
+        : null,
+  };
+}
+
+function drawHead(r: Solved, ink: string): Element {
+  const { o, b, mo } = r;
+  const fill = painted(b.outline);
+  const out: Element[] = [];
+  // The head's own region, for a label to point at: the body's outline
+  // to the back of the gill cover, unseen.
+  out.push(
+    polygon(bodyPoints(o, o.hl), {
+      key: "shape",
+      fill: b.colors.flank,
+      stroke: null,
+      opacity: 0,
+    }),
+  );
+  if (b.gills === "cover") {
+    // The gill cover's back edge, a curve from the nape to the throat;
+    // flared, it stands off the body and shows the red gills behind it.
+    const g = gillCover(r);
+    const parts: Element[] = [];
+    if (g.behind !== null) {
+      parts.push(
+        polygon([...g.rear, ...g.behind.slice().reverse()], {
+          key: "gills",
+          fill: GILL,
+          stroke: null,
+        }),
+      );
+    }
+    parts.push(
+      path(P.smooth(g.rear, false), {
+        key: "edge",
+        color: ink,
+        width: 0,
+        pen: PEN * 1.6,
+        cap: "round",
+      }),
+    );
+    out.push(group({ key: "gillCover" }, parts));
+  } else {
+    // Five slits behind the head, wider as the fish takes water in.
+    const slits: Element[] = [];
+    for (let i = 0; i < 5; i++) {
+      const t = o.hl * (0.92 + 0.11 * i);
+      const hi = mid(o, t) + 0.32 * (top(o, t) - mid(o, t));
+      const lo = mid(o, t) - (0.55 - 0.04 * i) * (mid(o, t) - bottom(o, t));
+      slits.push(
+        curve(
+          [
+            [X(o, t) + 0.01, hi],
+            [X(o, t) - 0.02, (hi + lo) / 2],
+            [X(o, t) + 0.005, lo],
+          ],
+          {
+            key: `slit${i}`,
+            color: ink,
+            width: 0,
+            pen: PEN * (1.4 + 1.6 * mo.flare),
+            cap: "round",
+          },
+        ),
+      );
+    }
+    out.push(group({ key: "gillSlits" }, slits));
+  }
+  // The mouth: a line closed, the lower jaw dropping about its hinge as
+  // it opens.
+  const m = mouthOf(r);
+  const gape = 50 * mo.open;
+  // Opening, the jaws push forward, as a fish's do when it bites or
+  // sucks in its food.
+  const reach: Vec = [
+    (m.front[0] - m.hinge[0]) * 0.3 * mo.open,
+    (m.front[1] - m.hinge[1]) * 0.3 * mo.open,
+  ];
+  const lip: Vec = [m.front[0] + reach[0], m.front[1] + reach[1]];
+  const rot = (v: Vec): Vec => {
+    const a = (-gape * Math.PI) / 180;
+    const d: Vec = [v[0] - m.hinge[0], v[1] - m.hinge[1]];
+    return [
+      m.hinge[0] + d[0] * Math.cos(a) - d[1] * Math.sin(a),
+      m.hinge[1] + d[0] * Math.sin(a) + d[1] * Math.cos(a),
+    ];
+  };
+  const mouth: Element[] = [];
+  if (mo.open > 0.02) {
+    const lowerTip = rot(lip);
+    const chin = rot([
+      m.front[0] - 0.15 * (m.front[0] - m.hinge[0]),
+      m.front[1] - m.jaw,
+    ]);
+    const throat = rot([m.hinge[0], m.hinge[1] - m.jaw * 0.8]);
+    mouth.push(
+      polygon([m.hinge, lip, lowerTip], {
+        key: "gape",
+        fill: GAPE,
+        stroke: null,
+      }),
+      polygon([lowerTip, chin, throat, m.hinge], {
+        key: "jaw",
+        ...fill(bodyTone(b.colors.belly ?? b.colors.flank)),
+      }),
+    );
+    if (b.teeth) {
+      const teeth: Element[] = [];
+      const n = 7;
+      for (let i = 0; i < n; i++) {
+        const k0 = 0.12 + (0.8 * i) / n;
+        const k1 = k0 + 0.8 / n;
+        const along = (a: Vec, z: Vec, k: number): Vec => [
+          lerp(a[0], z[0], k),
+          lerp(a[1], z[1], k),
+        ];
+        const u0 = along(lip, m.hinge, k0);
+        const u1 = along(lip, m.hinge, k1);
+        const tl = 0.32 * Math.hypot(u1[0] - u0[0], u1[1] - u0[1]) * 2.2;
+        teeth.push(
+          polygon(
+            [u0, u1, [(u0[0] + u1[0]) / 2, (u0[1] + u1[1]) / 2 - tl * mo.open]],
+            { key: `upper${i}`, fill: TOOTH, stroke: null },
+          ),
+        );
+        const l0 = along(lowerTip, m.hinge, k0);
+        const l1 = along(lowerTip, m.hinge, k1);
+        teeth.push(
+          polygon(
+            [
+              l0,
+              l1,
+              [(l0[0] + l1[0]) / 2, (l0[1] + l1[1]) / 2 + tl * 0.8 * mo.open],
+            ],
+            { key: `lower${i}`, fill: TOOTH, stroke: null },
+          ),
+        );
+      }
+      mouth.push(group({ key: "teeth" }, teeth));
+    }
+  }
+  mouth.push(
+    path(P.polyline([lip, m.hinge]), {
+      key: "lip",
+      color: ink,
+      width: 0,
+      pen: PEN * 1.8,
+      cap: "round",
+    }),
+  );
+  out.push(group({ key: "mouth" }, mouth));
+  if (b.barbels) {
+    const at = m.hinge;
+    const L = 0.1 * o.S;
+    out.push(
+      group({ key: "barbels" }, [
+        curve(
+          [
+            [m.front[0] - 0.01, m.front[1] - 0.005],
+            [m.front[0] - 0.02 * L, m.front[1] - 0.5 * L],
+            [m.front[0] - 0.3 * L, m.front[1] - 0.95 * L],
+          ],
+          { key: "front", color: ink, width: 0, pen: PEN * 1.8, cap: "round" },
+        ),
+        curve(
+          [
+            at,
+            [at[0] - 0.25 * L, at[1] - 0.45 * L],
+            [at[0] - 0.65 * L, at[1] - 0.7 * L],
+          ],
+          { key: "back", color: ink, width: 0, pen: PEN * 1.8, cap: "round" },
+        ),
+      ]),
+    );
+  }
+  eyesOf(r).forEach((e, i) => out.push(drawEye(r, i, e.at, e.r)));
+  return group({ key: "head" }, out);
+}
+
+// ----- Drawing ----------------------------------------------------------------
+
+/** A fin drawn: its fill, its rays and its fringe. */
+function drawFin(
+  r: Solved,
+  key: string,
+  fin: Fin,
+  color: string,
+  opts: { readonly fringe?: boolean } = {},
+): Element {
+  const { b } = r;
+  const fringe = opts.fringe === false ? null : b.colors.fringe;
+  const d = P.polyline(fin.outline, true);
+  const out: Element[] = [
+    path(d, { key: "fin", ...painted(b.outline)(color) }),
+  ];
+  fin.rays.forEach(([a, z], i) =>
+    out.push(
+      line(a, z, {
+        key: `ray${i}`,
+        color: toned(color, isDark(color) ? 0.1 : -0.13, 0.01),
+        width: 0,
+        pen: PEN * 0.8,
+        cap: "round",
+      }),
+    ),
+  );
+  if (fringe !== null && b.outline === undefined) {
+    out.push(
+      path(P.polyline(fin.free), {
+        key: "fringe",
+        color: fringe,
+        width: 0,
+        pen: PEN * 2.2,
+        join: "round",
+        cap: "round",
+      }),
+    );
+  }
+  return group({ key }, out);
+}
+
+/** The bars, stripes or spots on the body, inside its outline. */
+function markingsOf(r: Solved): Element[] {
+  const { o, b } = r;
+  const { accent, fringe } = b.colors;
+  const n = b.marks;
+  const out: Element[] = [];
+  if (b.markings === "bars") {
+    for (let i = 0; i < n; i++) {
+      const t =
+        n === 1 ? 0.5 : o.hl * 0.8 + ((0.93 - o.hl * 0.8) * i) / (n - 1);
+      const w = (0.035 + 0.05 * fullness(o, t)) * o.S * b.q.marks;
+      // Each bar bows toward the head at its middle.
+      const bow = 0.35 * w;
+      const ys = Array.from({ length: 13 }, (_, j) => -1.15 + (2.3 * j) / 12);
+      const at = (y: number, dx: number): Vec => {
+        const k = y;
+        const yy =
+          k >= 0
+            ? mid(o, t) + k * (top(o, t) - mid(o, t))
+            : mid(o, t) + k * (mid(o, t) - bottom(o, t));
+        return [X(o, t) + dx + bow * (1 - Math.min(1, k * k)), yy];
+      };
+      const front = ys.map((y) => at(y, w / 2));
+      const back = ys.map((y) => at(y, -w / 2));
+      out.push(
+        polygon([...front, ...back.slice().reverse()], {
+          key: `bar${i}`,
+          fill: accent,
+          stroke: null,
+        }),
+      );
+      if (fringe !== null) {
+        for (const [side, pts] of [
+          ["Front", front],
+          ["Back", back],
+        ] as const) {
+          out.push(
+            path(P.polyline(pts), {
+              key: `bar${i}${side}`,
+              color: fringe,
+              width: 0,
+              pen: PEN * 2,
+            }),
+          );
+        }
+      }
+    }
+  } else if (b.markings === "stripes") {
+    for (let i = 0; i < n; i++) {
+      const k = 0.85 - (1.6 * (i + 0.5)) / n;
+      const lo = k - 0.09 * b.q.marks;
+      const hi = k + 0.09 * b.q.marks;
+      out.push(
+        polygon(band(o, lo, hi, o.hl * 0.9, 1), {
+          key: `stripe${i}`,
+          fill: accent,
+          stroke: null,
+        }),
+      );
+    }
+  } else if (b.markings === "spots") {
+    // Spots strewn over the flank above the belly, never on the eye, at
+    // a size that keeps their share of the flank as their number grows.
+    const lowest = b.colors.belly === null ? -0.85 : -0.25;
+    const eyes = eyesOf(r);
+    const R = 0.075 * Math.sqrt((o.S * o.D) / n) * b.q.marks;
+    let placed = 0;
+    for (let i = 0; placed < n && i < n * 6; i++) {
+      // The plastic number's sequence, which strews points evenly.
+      const u = (0.5 + i * 0.7548776662) % 1;
+      const v = (0.5 + i * 0.569840291) % 1;
+      const t = lerp(o.hl * 0.55, 0.95, u);
+      const k = lerp(lowest, 0.85, v);
+      const at: Vec = [
+        X(o, t),
+        k >= 0
+          ? mid(o, t) + k * (top(o, t) - mid(o, t))
+          : mid(o, t) + k * (mid(o, t) - bottom(o, t)),
+      ];
+      const half = top(o, t) - mid(o, t);
+      const rr = Math.min(R, 0.45 * half + 0.01);
+      if (
+        eyes.some(
+          (e) => Math.hypot(at[0] - e.at[0], at[1] - e.at[1]) < e.r + rr * 1.6,
+        )
+      ) {
+        continue;
+      }
+      out.push(
+        circle(rr, { key: `spot${placed}`, at, fill: accent, stroke: null }),
+      );
+      placed++;
+    }
+  }
+  return out;
+}
+
+/**
+ * The wake a fleeing fish leaves: streaks of disturbed water behind its
+ * tail, as long as its flight is urgent, past its layout box.
+ */
+function wakeOf(r: Solved): Element {
+  const { o, mo } = r;
+  const tail = r.tailFin.outline;
+  const x0 = Math.min(...tail.map((p) => p[0])) - 0.03 * o.S;
+  const H = Math.max(...tail.map((p) => Math.abs(p[1])));
+  const out: Element[] = [];
+  [-0.55, 0, 0.55].forEach((k, i) => {
+    const L = (0.18 + 0.1 * (1 - Math.abs(k))) * o.S * mo.flee;
+    const y = k * H;
+    out.push(
+      curve(
+        [
+          [x0 - 0.02 * i * o.S * (1 - Math.abs(k)), y],
+          [x0 - L * 0.5, y + 0.04 * k * o.S],
+          [x0 - L, y + 0.1 * k * o.S],
+        ],
+        {
+          key: `streak${i}`,
+          color: "#9db3c2",
+          width: 0,
+          pen: PEN * 2.4,
+          cap: "round",
+          opacity: 0.75 * mo.flee,
+        },
+      ),
+    );
+  });
+  return group({ key: "wake", spill: true }, out);
+}
+
+/** The drawing of a build, its outermost group keyed `rootKey`. */
+export function drawFish(b: FishBuild, rootKey = "fish"): Element[] {
+  const r = solve(b);
+  const { o, mo } = r;
+  const c = b.colors;
+  const fill = painted(b.outline);
+  const tones = tonesOf(c.flank);
+  const flank = tones.base;
+  const ink = inkOn(flank);
+  const finTones = tonesOf(c.fins);
+  const out: Element[] = [];
+  // Behind the body: the fins on its midline and the tail fin, their
+  // roots under its outline. The tail is lit as it swings toward you
+  // and shaded as it swings away.
+  for (const { key, fin } of r.dorsals) {
+    out.push(drawFin(r, key, fin, finTones.base));
+  }
+  if (r.adipose !== null) {
+    out.push(drawFin(r, "adiposeFin", r.adipose, flank));
+  }
+  out.push(drawFin(r, "analFin", r.analFin, finTones.base));
+  const swing = Math.sin((r.sweep * Math.PI) / 180);
+  out.push(
+    drawFin(
+      r,
+      "tailFin",
+      r.tailFin,
+      swing >= 0
+        ? mix(finTones.base, finTones.lit, swing)
+        : mix(finTones.base, finTones.shade, -swing),
+    ),
+  );
+  // The body: its flank, a darker back and a paler belly, each a step
+  // softened where it meets the flank, and its markings, inside it.
+  const outline = bodyPoints(o);
+  const shape = P.polyline(outline, true);
+  const inset = b.outline === undefined ? 0 : INTERIOR / 2;
+  const inside: Element[] = [];
+  if (c.back !== null) {
+    const back = bodyTone(c.back);
+    inside.push(
+      polygon(band(o, 0.12, 1.3), {
+        key: "backSoft",
+        fill: mix(back, flank, 0.5),
+        stroke: null,
+      }),
+      polygon(band(o, 0.32, 1.3), { key: "back", fill: back, stroke: null }),
+    );
+  }
+  if (c.belly !== null) {
+    const belly = bodyTone(c.belly);
+    inside.push(
+      polygon(band(o, -1.3, -0.3), {
+        key: "bellySoft",
+        fill: mix(belly, flank, 0.5),
+        stroke: null,
+      }),
+      polygon(band(o, -1.3, -0.48), {
+        key: "underside",
+        fill: belly,
+        stroke: null,
+      }),
+    );
+  }
+  if (b.gills === "cover") {
+    // The gill cover's plate, a shade lighter, under the markings.
+    const g = gillCover(r);
+    inside.push(
+      polygon([...g.front, ...g.rear.slice().reverse()], {
+        key: "gillPlate",
+        fill: toned(flank, 0.035),
+        stroke: null,
+        opacity: 0.55,
+      }),
+    );
+  }
+  inside.push(...markingsOf(r));
+  if (b.lateralLine) {
+    const along = ts(30, o.hl * 1.02, 0.99);
+    inside.push(
+      path(
+        P.smooth(
+          along.map((t): Vec => [
+            X(o, t),
+            mid(o, t) + (0.42 - 0.22 * t) * (top(o, t) - mid(o, t)),
+          ]),
+          false,
+        ),
+        {
+          key: "lateralLine",
+          color: toned(flank, isDark(flank) ? 0.12 : -0.16, 0.01),
+          width: 0,
+          pen: PEN * 1.1,
+          cap: "round",
+        },
+      ),
+    );
+  }
+  out.push(
+    group({ key: "body" }, [
+      path(shape, { key: "shape", ...fill(flank) }),
+      ...(b.outline === undefined && isDark(c.back ?? c.flank)
+        ? [
+            litBand(
+              "bodyLight",
+              "shape",
+              shape,
+              {},
+              tonesOf(c.back ?? c.flank),
+              0.18 * o.D,
+            ),
+          ]
+        : []),
+      group(
+        {
+          key: "colors",
+          clip:
+            inset === 0
+              ? shape
+              : P.polyline(bodyPoints({ ...o, D: o.D - inset }), true),
+        },
+        inside,
+      ),
+    ]),
+  );
+  if (r.pelvic !== null) {
+    out.push(drawFin(r, "pelvicFin", r.pelvic, finTones.lit));
+  }
+  out.push(drawHead(r, ink));
+  // No fringe on the pectoral: over the flank, a dark rim round its end
+  // reads as a hook drawn on the body.
+  out.push(
+    drawFin(r, "pectoralFin", r.pectoral, finTones.lit, { fringe: false }),
+  );
+  if (mo.flee > 0.02) {
+    out.push(wakeOf(r));
+  }
+  const flip = b.facing === "left" ? -1 : 1;
+  const q = b.turn?.squash ?? 1;
+  return [
+    group(
+      {
+        key: rootKey,
+        trueColor: true,
+        scaleWidth: true,
+        ...(flip === 1 && q === 1 ? {} : { scale: [flip * q, 1] as Vec }),
+        ...(b.turn === undefined ? {} : { at: [turnedX(b.turn, 0), 0] as Vec }),
+      },
+      [
+        group(
+          {
+            key: "swimmer",
+            ...(mo.tilt === 0 ? {} : { rotate: mo.tilt, pivot: [0, 0] as Vec }),
+          },
+          b.outline === undefined ? out : [silhouette(out, b.outline), ...out],
+        ),
+      ],
+    ),
+  ];
+}
+
+function turnedX(turn: NonNullable<FishBuild["turn"]>, x: number): number {
+  return turn.squash * (x + turn.shift) + (1 - turn.squash) * turn.about;
+}
+
+/** The points a lesson points at, facing as the build faces. */
+export function fishAnchors(b: FishBuild): Record<string, Vec> {
+  const r = solve(b);
+  const { o, mo } = r;
+  const m = mouthOf(r);
+  const eyes = eyesOf(r);
+  const gill = o.hl * 1.02;
+  const out: Record<string, Vec> = {
+    nose: [X(o, 0), rise(o, 0)],
+    mouth: [(m.front[0] + m.hinge[0]) / 2, (m.front[1] + m.hinge[1]) / 2],
+    eye: eyes[0]!.at,
+    head: [X(o, o.hl * 0.5), top(o, o.hl * 0.5)],
+    gills: [X(o, gill), mid(o, gill)],
+    dorsal: r.dorsals[0]!.fin.tip,
+    pectoral: r.pectoral.tip,
+    tail: r.tailFin.tip,
+    belly: [X(o, 0.45), bottom(o, 0.45)],
+  };
+  const a = (mo.tilt * Math.PI) / 180;
+  const flip = b.facing === "left" ? -1 : 1;
+  const q = b.turn?.squash ?? 1;
+  return Object.fromEntries(
+    Object.entries(out).map(([k, v]) => {
+      const x = v[0] * Math.cos(a) - v[1] * Math.sin(a);
+      const y = v[0] * Math.sin(a) + v[1] * Math.cos(a);
+      const fx = flip * x * q;
+      return [
+        k,
+        [b.turn === undefined ? fx : fx + turnedX(b.turn, 0), y] as Vec,
+      ];
+    }),
+  );
+}
+
+/**
+ * The layout box: the calm fish's, at rest, every fin in it, the same
+ * whatever its mood or its swim.
+ */
+export function fishBounds(
+  b: FishBuild,
+): readonly [number, number, number, number] {
+  const r = solve({
+    ...b,
+    feeling: { alert: 0, flee: 0, feed: 0 },
+    swim: 0,
+    gulp: 0,
+    open: 0,
+    flare: 0,
+    tilt: 0,
+  });
+  const pts: Vec[] = [
+    ...bodyPoints(r.o),
+    ...r.dorsals.flatMap((d) => d.fin.outline),
+    ...(r.adipose?.outline ?? []),
+    ...r.analFin.outline,
+    ...r.tailFin.outline,
+    ...r.pectoral.outline,
+    ...(r.pelvic?.outline ?? []),
+  ];
+  if (b.barbels) {
+    const m = mouthOf(r);
+    pts.push([m.front[0], m.front[1] - 0.1 * r.o.S]);
+  }
+  const pad = 0.04;
+  const box: [number, number, number, number] = [
+    Math.min(...pts.map((p) => p[0])) - pad,
+    Math.min(...pts.map((p) => p[1])) - pad,
+    Math.max(...pts.map((p) => p[0])) + pad,
+    Math.max(...pts.map((p) => p[1])) + pad,
+  ];
+  return b.facing === "left" ? mirrored(box) : box;
+}
+
+// ----- Props ----------------------------------------------------------------
+
+const proportions = z
+  .object({
+    length: z.number().positive().max(3).default(1),
+    depth: z.number().positive().max(3).default(1),
+    head: z.number().positive().max(3).default(1),
+    eye: z.number().positive().max(3).default(1),
+    snout: z.number().positive().max(3).default(1),
+    mouth: z.number().positive().max(3).default(1),
+    dorsal: z.number().min(0).max(4).default(1),
+    pectoral: z.number().min(0).max(4).default(1),
+    pelvic: z.number().min(0).max(4).default(1),
+    anal: z.number().min(0).max(4).default(1),
+    tail: z.number().min(0).max(4).default(1),
+    stalk: z.number().positive().max(3).default(1),
+    marks: z.number().positive().max(4).default(1),
+    dorsalBase: z.number().positive().max(2).default(1),
+  })
+  .prefault({});
+
+const props = z.object({
+  /** A species by name (species.ts): its build, under the props given here. */
+  asset: z.string().optional(),
+  body: z.enum(FISH_BODIES).default("fusiform"),
+  tail: z.enum(FISH_TAILS).default("forked"),
+  dorsal: z.enum(DORSALS).default("single"),
+  anal: z.enum(ANALS).default("short"),
+  pelvic: z.enum(PELVICS).default("belly"),
+  mouthAt: z.enum(MOUTHS).default("front"),
+  gills: z.enum(GILLS).default("cover"),
+  adipose: z.boolean().default(false),
+  barbels: z.boolean().default(false),
+  /** Rayed fins, a bony fish's; false draws a shark's stiff blades. */
+  rays: z.boolean().default(true),
+  lateralLine: z.boolean().default(true),
+  teeth: z.boolean().default(false),
+  markings: z.enum(FISH_MARKINGS).default("none"),
+  /** How many bars, stripes or spots. */
+  marks: z.number().int().min(1).max(60).optional(),
+  proportions,
+  color: z.string().default("#8a9aa0"),
+  /** The back's color; false for none, a darker flank by default. */
+  back: z.union([z.string(), z.boolean()]).optional(),
+  /** The belly's color; false for none, a paler flank by default. */
+  belly: z.union([z.string(), z.boolean()]).optional(),
+  fins: z.string().optional(),
+  accent: z.string().optional(),
+  fringe: z.string().optional(),
+  iris: z.string().optional(),
+  outline: z.string().optional(),
+  mood: z.string().default("calm"),
+  alert: z.number().optional(),
+  flee: z.number().optional(),
+  feed: z.number().optional(),
+  /** Tailbeats, counted. */
+  swim: z.number().default(0),
+  /** Bites, counted. */
+  gulp: z.number().default(0),
+  /** The mouth's opening, 0 to 1, over the mood's. */
+  mouth: z.number().optional(),
+  /** How far the gill covers flare, 0 to 1, over the mood's. */
+  flare: z.number().optional(),
+  /** Degrees the fish pitches its head up. */
+  tilt: z.number().min(-90).max(90).default(0),
+  facing: z.enum(["right", "left"]).default("right"),
+});
+
+type Props = z.infer<typeof props>;
+
+const MARKS = { bars: 3, stripes: 3, spots: 20 } as const;
+
+/** A mood's feeling, any number given winning over it. */
+function fishFeeling(p: Props): FishFeeling {
+  const m = FISH_MOOD_TABLE[p.mood];
+  if (m === undefined || !FISH_MOODS.includes(p.mood)) {
+    throw new RenderError(
+      `there is no mood "${p.mood}"${suggest(p.mood, FISH_MOODS)}; a Fish's moods are ${FISH_MOODS.join(", ")}`,
+      "mood",
+    );
+  }
+  return {
+    alert: clamp(p.alert ?? m.alert),
+    flee: clamp(p.flee ?? m.flee),
+    feed: clamp(p.feed ?? m.feed),
+  };
+}
+
+function buildOf(p: Props): FishBuild {
+  if (p.marks !== undefined && p.markings === "none") {
+    throw new RenderError(
+      `"marks" counts bars, stripes or spots, and this fish has none: give "markings" too, such as {"markings": "spots", "marks": ${p.marks}}`,
+      "marks",
+    );
+  }
+  if (p.adipose && p.dorsal === "long") {
+    throw new RenderError(
+      'an adipose fin sits between the dorsal fin and the tail, and a "long" dorsal fin runs to the tail, leaving it no room: give "dorsal": "single" or "double", or leave "adipose" out',
+      "adipose",
+    );
+  }
+  const flank = named(p.color, {});
+  const flat = p.body === "flat";
+  const colorOf = (
+    v: string | boolean | undefined,
+    made: string,
+    none: boolean,
+  ): string | null =>
+    v === false || (v === undefined && none)
+      ? null
+      : typeof v === "string"
+        ? named(v, {})
+        : made;
+  return {
+    body: p.body,
+    tail: p.tail,
+    dorsal: p.dorsal,
+    anal: p.anal,
+    pelvic: p.pelvic,
+    mouthAt: p.mouthAt,
+    gills: p.gills,
+    adipose: p.adipose,
+    barbels: p.barbels,
+    rays: p.rays,
+    lateralLine: p.lateralLine,
+    teeth: p.teeth,
+    markings: p.markings,
+    marks: p.marks ?? (p.markings === "none" ? 0 : MARKS[p.markings]),
+    q: p.proportions,
+    colors: {
+      flank,
+      // A flatfish is seen on its eyed side, which is all one color.
+      back: colorOf(p.back, toned(flank, -0.12, 0.01), flat),
+      belly: colorOf(p.belly, mix(flank, "#f6f3ea", 0.6), flat),
+      fins: p.fins === undefined ? flank : named(p.fins, {}),
+      accent: p.accent === undefined ? toned(flank, -0.3) : named(p.accent, {}),
+      fringe: p.fringe === undefined ? null : named(p.fringe, {}),
+      iris: p.iris === undefined ? "#d9bf6a" : named(p.iris, {}),
+    },
+    ...(p.outline === undefined ? {} : { outline: named(p.outline, {}) }),
+    feeling: fishFeeling(p),
+    swim: p.swim,
+    gulp: p.gulp,
+    open: p.mouth,
+    flare: p.flare,
+    tilt: p.tilt,
+    facing: p.facing,
+  };
+}
+
+/** The build a context finds: turning round while a set changes its facing. */
+function buildIn(p: Props, ctx: RenderContext | undefined): FishBuild {
+  const was = ctx?.between;
+  if (was === undefined) {
+    return buildOf(p);
+  }
+  const from = was.from as Props;
+  const { facing, squash } = turning(from.facing, p.facing, was.t);
+  if (squash === 1) {
+    return buildOf(p);
+  }
+  const b = buildOf({ ...p, facing });
+  const middle = (box: readonly number[]): number => (box[0]! + box[2]!) / 2;
+  const about = middle(fishBounds(buildOf(p)));
+  return {
+    ...b,
+    turn: { squash, about, shift: about - middle(fishBounds(b)) },
+  };
+}
+
+export const Fish = component({
+  describe:
+    "A fish in profile, built from its parts. asset names a species, a ready build, as scene_library {\"assets\": \"…\"} finds them; the props given beside it change its build. body: fusiform (a spindle, the default), deep (tall and narrow, side to side), elongate (long and slim) or flat (a flatfish seen from above on its eyed side: an oval fringed by long fins, both eyes on top); tail: forked, rounded, truncate, lunate (a crescent), heterocercal (a shark's, its upper lobe longer); dorsal: single, double, long (along the whole back) or notched (a spiny front and a soft rear); anal: short or long; pelvic: belly, chest or none; mouthAt: front, up or under (beneath an overhanging snout); gills: cover or slits (a shark's five); adipose (a small fin before the tail, a salmon's or a catfish's), barbels, teeth (shown when the mouth opens): true; rays: false draws stiff fins without rays, a shark's; lateralLine: false hides it. markings: none, bars, stripes, spots, with marks (how many) in accent, and fringe a color edging the fins and the bars. proportions scales length, depth, head, eye, snout, mouth, dorsal (its height), dorsalBase (how far along the back it runs), pectoral, pelvic, anal, tail, stalk (the narrow part before the tail) and marks (the size of spots, bars and stripes) from 1. color is the flank; back and belly are a darker back and a paler belly (a color, or false for none); fins, iris; outline: a color for a cartoon line, sparingly. mood: calm (the default), alert (fins raised and spread), fleeing (fins clamped, the tail at full swing), feeding (mouth open, gill covers flared to show the red gills, head tipped down); or drive alert, flee and feed (0 to 1), each winning over the mood. swim counts tailbeats: animate a param from 0 to 4 for four; seen from the side the tail swings toward and away from you, so it narrows and widens, and the pectoral fins row. gulp counts bites; mouth (0 to 1) opens the mouth and flare (0 to 1) the gill covers; tilt pitches the head up by degrees. facing: right or left. Anchors: nose, mouth, eye, head (its top), gills, dorsal (the dorsal fin's tip), pectoral, tail (the tail fin's tip), belly. Keyed parts: head, eye, mouth, teeth, barbels, gillCover, gillSlits, body, lateralLine, dorsalFin, dorsalFin2, adiposeFin, pectoralFin, pelvicFin, analFin, tailFin.",
+  props,
+  presets: "asset",
+  fixes: { outline: "outline" },
+  blends: ["facing"],
+  render: (p: Props, ctx) => drawFish(buildIn(p, ctx)),
+  anchors: (p: Props, ctx) => fishAnchors(buildIn(p, ctx)),
+  bounds: (p: Props) => fishBounds(buildOf(p)),
+});

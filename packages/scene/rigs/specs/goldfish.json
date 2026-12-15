@@ -1,0 +1,54 @@
+{
+  "name": "goldfish",
+  "title": "Goldfish",
+  "plan": "Fish",
+  "build": {
+    "body": "deep",
+    "tail": "forked",
+    "dorsal": "single",
+    "pelvic": "belly",
+    "proportions": {
+      "length": 0.95,
+      "depth": 0.85,
+      "head": 0.9,
+      "eye": 1.4,
+      "mouth": 0.7,
+      "dorsal": 1.0,
+      "tail": 1.3,
+      "pectoral": 1.1,
+      "stalk": 1.25,
+      "snout": 0.65,
+      "dorsalBase": 1.4
+    },
+    "color": "#f28a1e",
+    "back": "#e0661a",
+    "belly": "#f9c46a",
+    "fins": "#f5a03c",
+    "iris": "#e8c860"
+  },
+  "terms": {
+    "common": ["goldfish", "common goldfish"],
+    "scientific": ["Carassius auratus"],
+    "ncbitaxon": ["NCBITaxon:7957"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Carassius_auratus/",
+      "facts": "15-45 cm total length; adults yellow-orange with transparent fins; two pectoral, two pelvic, one anal, one dorsal and one caudal fin; 25-31 cycloid scales along the lateral line"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Goldfish",
+      "facts": "wild goldfish 12-22 cm; colors red, orange, gold, white, black and yellow; a more pointed snout than the crucian carp's; the comet's long, deeply forked tail"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "drawn by Fish with every listed part labeled, swimming calm, feeding and fleeing, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}
