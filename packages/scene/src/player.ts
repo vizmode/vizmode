@@ -527,6 +527,7 @@ export class Player extends Timeline {
                 from: boxCenter(end.box),
                 scale: end.scale,
                 t: 0,
+                pinned: true,
               });
             }
           }
@@ -538,6 +539,7 @@ export class Player extends Timeline {
       lint: false,
       blend,
       move,
+      before: done,
       images: this.images,
       assets: this.assets,
       ...moving,

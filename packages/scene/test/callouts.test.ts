@@ -7,6 +7,8 @@ import type { Asset, AssetTable } from "../src/catalog.ts";
 import { setAssetLoader } from "../src/catalog-load.ts";
 import { viewBox } from "../src/lint.ts";
 import type { Component } from "../src/component.ts";
+import type { RGBA } from "../src/color.ts";
+import { INK, contrast, onLight, parseColor } from "../src/color.ts";
 import type { Element } from "../src/element.ts";
 import { component, z } from "../src/component.ts";
 import { evaluateScene } from "../src/evaluate.ts";
@@ -21,6 +23,7 @@ import {
   circle,
   group,
   line,
+  polygon,
   rect,
   text,
 } from "../src/std.ts";
@@ -152,9 +155,36 @@ const Foot = component({
   ],
 });
 
+/**
+ * A bit under a lid: a small shape, its outline closed back on its
+ * first corner, wholly covered by an opaque one drawn after it.
+ */
+const Lidded = component({
+  props: z.object({}),
+  render: () => [
+    polygon(
+      [
+        [0, 0],
+        [0.02, 0],
+        [0.02, 0.03],
+        [0, 0.03],
+        [0, 0],
+      ],
+      { key: "bit", fill: "#eda", stroke: null },
+    ),
+    rect(0.4, 0.4, {
+      key: "lid",
+      at: [0.01, 0.015],
+      fill: "#c44",
+      stroke: null,
+    }),
+  ],
+});
+
 const LIBRARY = new Map<string, Component>([
   ...STANDARD_COMPONENTS,
   ["Covered", Covered],
+  ["Lidded", Lidded],
   ["Foot", Foot],
   ["Mouthed", Mouthed],
   ["Organ", Organ],
@@ -1201,6 +1231,185 @@ void suite("Callouts laid out once, from the drawing at rest", () => {
       "still where it stood",
     );
   });
+
+  void test("the viewer makes a choice once for a scene held still, and once for each end of a change of props, not in every frame", () => {
+    // A dot whose size is a steady choice, counted each time it is made,
+    // and travelling between two sizes as a layout does.
+    let made = 0;
+    const Dot = component({
+      props: z.object({ r: z.number().default(0.5) }),
+      steady: true,
+      render: (p, ctx) => {
+        const r = ctx.steady(
+          "r",
+          () => {
+            made++;
+            return p.r;
+          },
+          (a: number, b: number, t: number) => a + (b - a) * t,
+        );
+        return [circle(r, { key: "dot", fill: "teal", stroke: null })];
+      },
+    });
+    const dots = new Map<string, Component>([...LIBRARY, ["Dot", Dot]]);
+    const p = new Player(shaper);
+    p.push({
+      id: "b1",
+      library: dots,
+      beat: {
+        script: [
+          { add: { id: "d", use: "Dot", place: { origin: [0, 0] } } },
+          { say: "A dot, held still while this is said." },
+        ],
+      },
+    });
+    p.push({
+      id: "b2",
+      library: dots,
+      beat: {
+        script: [
+          { say: "Now it grows to twice its size." },
+          { set: "d", props: { r: 1 }, over: "line" },
+        ],
+      },
+    });
+    const width = (f: Pick<Frame, "marks">) => {
+      const b = boxOf(f.marks.filter((m) => m.key === "d/dot"));
+      return b.x1 - b.x0;
+    };
+    const still = p.schedule(0);
+    for (const share of [0.6, 0.7, 0.8, 0.9, 1]) {
+      p.frame(0, share * still.duration, "alone");
+    }
+    assert.equal(made, 1, "made once for the scene held still");
+    const line = p.schedule(1).lines[0]!;
+    made = 0;
+    for (const share of [0.2, 0.5, 0.8]) {
+      const f = p.frame(
+        1,
+        line.start + share * (line.end - line.start),
+        "alone",
+      );
+      // Mid-change it travels between the sizes made at the change's
+      // ends, as the blended props do.
+      const r = width(f) / 2;
+      assert.ok(r > 0.5 + 1e-3 && r < 1 - 1e-3, `${share}: ${r}`);
+    }
+    assert.ok(made <= 1, `made ${made} times for the change`);
+  });
+
+  void test("labels keep with a figure carried to a new place, laid out before it sets out and where it lands", () => {
+    const Body = component({
+      props: z.object({}),
+      render: () => [
+        circle(1.2, { key: "body", fill: "#335", stroke: "#99f" }),
+        circle(0.25, { key: "core", at: [0.6, 0], fill: "#64c" }),
+      ],
+    });
+    const bodies = new Map<string, Component>([...LIBRARY, ["Body", Body]]);
+    const p = new Player(shaper);
+    p.push({
+      id: "b1",
+      library: bodies,
+      beat: {
+        script: [
+          { add: { id: "b", use: "Body", place: { origin: [-2, 0] } } },
+          { add: { id: "far", use: "Body", place: { origin: [-2, -2.5] } } },
+          {
+            add: {
+              id: "labels",
+              use: "Callouts",
+              props: { around: "b", labels: [{ to: "b.core", text: "core" }] },
+            },
+          },
+          { say: "It sets out across the frame, with its label." },
+          { set: "b", place: { origin: [2, 0] }, over: "line" },
+          // Another change under way, less far along, is not its own.
+          {
+            set: "far",
+            place: { origin: [2, -2.5] },
+            at: "across",
+            over: "line",
+          },
+        ],
+      },
+    });
+    const line = p.schedule(0).lines[0]!;
+    const offset = (share: number) => {
+      const f = p.frame(
+        0,
+        line.start + share * (line.end - line.start),
+        "alone",
+      ) as Frame;
+      const words = boxOf(marksOf(f, "labels/core/text"));
+      const body = boxOf(f.marks.filter((m) => m.key === "b/body"));
+      return [words.x0 - body.x0, body.x0] as const;
+    };
+    const [held] = offset(0);
+    const places = [0.2, 0.4, 0.6, 0.8].map(offset);
+    for (const [apart] of places) {
+      assert.ok(Math.abs(apart - held) < 0.02, `${apart}, not ${held}`);
+    }
+    assert.ok(places[3]![1] - places[0]![1] > 1, "the figure travels");
+  });
+
+  void test("a label that an item new to a column pushes aside changes sides halfway through the change, not late", () => {
+    const Body = component({
+      props: z.object({}),
+      render: () => [
+        circle(0.6, { key: "body", fill: "#335", stroke: "#99f" }),
+        circle(0.15, { key: "core", at: [0.3, 0], fill: "#64c" }),
+      ],
+    });
+    const p = new Player(shaper);
+    p.push({
+      id: "b1",
+      library: new Map<string, Component>([
+        ...STANDARD_COMPONENTS,
+        ["Body", Body],
+      ]),
+      beat: {
+        script: [
+          {
+            add: [
+              { id: "a", use: "Body" },
+              {
+                id: "col",
+                use: "Column",
+                props: { items: ["a"] },
+                place: { at: "top", margin: 0.5 },
+              },
+              { id: "fig", use: "Body", place: { origin: [-1.6, 1.9] } },
+              {
+                id: "labels",
+                use: "Callouts",
+                props: {
+                  around: "fig",
+                  labels: [{ to: "fig.core", text: "core" }],
+                },
+              },
+            ],
+          },
+          { say: "A second one joins the column, where the label stood." },
+          { add: { id: "b", use: "Body" }, into: "col", over: "line" },
+        ],
+      },
+    });
+    const line = p.schedule(0).lines[0]!;
+    const at = (time: number): Vec => {
+      const b = boxOf(marksOf(p.frame(0, time, "alone"), "labels/core/text"));
+      return [b.x0, b.y0];
+    };
+    const apart = (a: Vec, b: Vec) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const before = at(line.start - 0.01);
+    const after = at(line.end + 0.01);
+    assert.ok(apart(before, after) > 0.3, "the item moves the label");
+    // The item is held where it ends, at no progress of its own, which
+    // counted as progress would hold the label back beyond halfway.
+    const share = (k: number) => at(line.start + k * (line.end - line.start));
+    assert.ok(apart(share(0.4), before) < 0.05, "where it was, before half");
+    assert.ok(apart(share(0.6), after) < 0.05, "where it ends, after half");
+  });
 });
 
 void suite("Callouts clear what shows, and meet what is meant", () => {
@@ -2220,6 +2429,125 @@ void suite(
 );
 
 void suite(
+  "Callouts search past a layout that one label's move or two labels' trade cannot better (#240)",
+  () => {
+    const DIR = new URL("../anatomy/figures/", import.meta.url);
+    const textOf = (name: string) =>
+      fs.readFileSync(new URL(`${name}.json`, DIR), "utf8");
+    const figure = "liver_vessels";
+    const assets: AssetTable = {
+      [figure]: {
+        version: versionOf(textOf(figure)),
+        sources: (
+          JSON.parse(textOf(figure)) as { sources: { id: string }[] }
+        ).sources.map((s) => s.id),
+      },
+    };
+    const parts = (
+      JSON.parse(textOf(figure)) as { parts: { key: string; name: string }[] }
+    ).parts;
+
+    void test("a label whose leader is warned of wherever it stands takes the way through the fewest parts", () => {
+      // A core walled in on every side: three walls deep on its left, the
+      // side it lies toward, above it and below, and one on its right.
+      const wall = (key: string, w: number, h: number, at: Vec) =>
+        rect(w, h, { key, at, fill: "teal", stroke: null });
+      const Keep = component({
+        props: z.object({}),
+        render: () => [
+          circle(0.2, { key: "core", at: [-0.2, 0], fill: "#64c" }),
+          ...[0.7, 1, 1.3].flatMap((d, i) => [
+            wall(`left${i}`, 0.15, 8, [-0.2 - d, 0]),
+            wall(`above${i}`, 4, 0.15, [1.3, d]),
+            wall(`below${i}`, 4, 0.15, [1.3, -d]),
+          ]),
+          wall("right", 0.15, 1, [2.6, 0]),
+        ],
+      });
+      const f = evaluateScene(
+        {
+          name: "keep",
+          nodes: [
+            { id: "k", use: "Keep" },
+            callouts([{ to: "k.core", text: "the core of the keep" }]),
+          ],
+          params: {},
+          camera: {},
+        },
+        new Map<string, Component>([...LIBRARY, ["Keep", Keep]]),
+        shaper,
+      );
+      assert.equal(labelSides(f).get("labels.core"), "right");
+    });
+
+    void test("a label warned of wherever it stands does not go to the far side of a long figure", () => {
+      // A body 10 long with the eye near its right end. Toward the tail
+      // the leader runs along the body alone; every other way out, it
+      // runs through two fins.
+      const fin = (key: string, w: number, h: number, at: Vec) =>
+        rect(w, h, { key, at, fill: "teal", stroke: null });
+      const Fish = component({
+        props: z.object({}),
+        render: () => [
+          rect(10, 0.3, { key: "body", at: [0, 0], fill: "#567" }),
+          ...[0.35, 0.65].flatMap((d, i) => [
+            fin(`above${i}`, 7, 0.2, [3.5, d]),
+            fin(`below${i}`, 7, 0.2, [3.5, -d]),
+            fin(`nose${i}`, 0.2, 1.5, [6.8 + d, 0]),
+          ]),
+          circle(0.1, { key: "eye", at: [4, 0], fill: "#fff" }),
+        ],
+      });
+      const f = evaluateScene(
+        {
+          name: "fish",
+          nodes: [
+            { id: "k", use: "Fish" },
+            callouts([{ to: "k.eye", text: "the eye of the fish, named" }]),
+          ],
+          params: {},
+          camera: {},
+        },
+        new Map<string, Component>([...LIBRARY, ["Fish", Fish]]),
+        shaper,
+      );
+      assert.notEqual(labelSides(f).get("labels.eye"), "left");
+    });
+
+    void test("the labels of the liver's vessels, laid out alone, mislead nowhere", () => {
+      setAssetLoader((name, version) =>
+        name === figure && version === assets[figure]!.version
+          ? (JSON.parse(textOf(figure)) as Asset)
+          : undefined,
+      );
+      // At story size, as the corpus draws it (notebooks/callouts.md).
+      const f = evaluateScene(
+        scene([
+          {
+            id: "f",
+            use: "Anatomy",
+            props: { figure, size: 6, at: [0, 0.4] },
+          },
+          callouts(
+            parts.map((p) => ({ to: `f.${p.key}`, text: p.name })),
+            { around: "f" },
+          ),
+        ]),
+        LIBRARY,
+        shaper,
+        { assets },
+      );
+      // Before #240's kicks, the search stopped at a layout three of
+      // whose leaders ran through other vessels and one along a vein:
+      // no label could move alone, nor two trade sides, to a layout
+      // that misled less.
+      assert.deepEqual(errors(f), []);
+      assert.deepEqual(warnings(f, "labels"), []);
+    });
+  },
+);
+
+void suite(
   "Callouts read an anchor that names a drawn element as that part (#240)",
   () => {
     void test("a label to the mouth keeps its leader off the body the mouth is drawn on", () => {
@@ -2271,6 +2599,24 @@ void suite(
       assert.ok(
         Math.hypot(x - 0.15, y) > 0.07,
         `the dot stands at ${x.toFixed(3)}, ${y.toFixed(3)}`,
+      );
+    });
+
+    void test("a part wholly under another is found unseen, its outline closed on its first corner", () => {
+      // The outline's last corner doubles its first. Sampled, the way
+      // from one to the other has no length, and a sample there had no
+      // position, which no cover covers, so the part counted as seen.
+      const f = run(
+        scene([
+          { id: "box", use: "Lidded", place: { origin: [0, 0] } },
+          callouts([{ to: "box.bit", text: "bit", side: "right" }], {
+            around: "box",
+          }),
+        ]),
+      );
+      assert.match(
+        warnings(f, "labels").join("\n"),
+        /"bit" points at "box\.bit", which cannot be seen: it is hidden under "box"/,
       );
     });
 
@@ -2358,6 +2704,119 @@ void suite(
       assert.deepEqual(errors(f), []);
       assert.deepEqual(offCamera(f), []);
       assert.equal(n.renders, 2);
+    });
+  },
+);
+
+void suite(
+  "Callouts' words read on what lies beneath them, in both themes (#240)",
+  () => {
+    /** A body in its true colors, with a part in its middle to name. */
+    const body = (fill: string | readonly string[], trueColor = true) =>
+      component({
+        props: z.object({}),
+        render: () =>
+          group({ key: "g", trueColor }, [
+            ...(typeof fill === "string" ? [fill] : fill).map((c, i, all) =>
+              rect(8 / all.length, 5, {
+                key: `body${i}`,
+                at: [-4 + (8 / all.length) * (i + 0.5), 0],
+                fill: c,
+                stroke: null,
+              }),
+            ),
+            circle(0.3, { key: "part", at: [0, 0], fill: "#4a7" }),
+          ]),
+      });
+    const drawn = (
+      Body: Component,
+      label: Record<string, unknown> = {},
+      props: Record<string, unknown> = {},
+    ) => {
+      const f = evaluateScene(
+        {
+          name: "body",
+          nodes: [
+            { id: "b", use: "Body" },
+            callouts(
+              [{ to: "b.part", text: "part", side: "inside", ...label }],
+              props,
+            ),
+          ],
+          params: {},
+          camera: {},
+        },
+        new Map<string, Component>([...LIBRARY, ["Body", Body]]),
+        shaper,
+      );
+      assert.deepEqual(errors(f), []);
+      const letters = f.marks.filter(
+        (m) => m.node === "labels" && m.glyph !== undefined,
+      );
+      assert.ok(letters.length > 0);
+      return {
+        halo: f.marks.some((m) => m.node === "labels" && m.halo === true),
+        letter: letters.find((m) => m.halo !== true)!,
+      };
+    };
+    /** The contrast of a letter with a body in its true color, in each theme. */
+    const reads = (m: Mark, fill: string) =>
+      [(c: RGBA) => c, m.trueColor === true ? (c: RGBA) => c : onLight].map(
+        (look) => contrast(look(m.fill!), parseColor(fill)),
+      );
+
+    for (const [name, fill] of [
+      ["a pale body, as a nautilus's shell, in the dark theme", "#efe4cf"],
+      ["a dark body, as a black spider's, in the light theme", "#2b2624"],
+    ] as const) {
+      void test(`on ${name}`, () => {
+        const { letter, halo } = drawn(body(fill));
+        assert.equal(halo, false);
+        for (const ratio of reads(letter, fill)) {
+          assert.ok(ratio >= 4.5, `the contrast is ${ratio.toFixed(1)}`);
+        }
+      });
+    }
+
+    void test("over a striped wall behind the figure, where no one ink reads, ringed with a halo", () => {
+      const stripes = Array.from({ length: 40 }, (_, i) =>
+        i % 2 === 0 ? "#efe4cf" : "#2b2624",
+      );
+      const f = evaluateScene(
+        {
+          name: "wall",
+          nodes: [
+            { id: "wall", use: "Body" },
+            { ...organ, place: { origin: [0, 0] } },
+            callouts([{ to: "organ.core", text: "the core", side: "left" }], {
+              around: "organ",
+            }),
+          ],
+          params: {},
+          camera: {},
+        },
+        new Map<string, Component>([...LIBRARY, ["Body", body(stripes)]]),
+        shaper,
+      );
+      assert.deepEqual(errors(f), []);
+      assert.ok(f.marks.some((m) => m.node === "labels" && m.halo === true));
+    });
+
+    void test("a color the author chose is kept, with a halo where it would not read", () => {
+      const pale = drawn(body("#efe4cf"), { color: "white" });
+      assert.deepEqual(pale.letter.fill, parseColor("white"));
+      assert.equal(pale.halo, true);
+      assert.equal(
+        drawn(body("#2b2624", false), { color: "white" }).halo,
+        false,
+      );
+    });
+
+    void test("the theme's own ink is kept where it reads", () => {
+      const { letter, halo } = drawn(body("#2b2624", false));
+      assert.deepEqual(letter.fill, INK);
+      assert.notEqual(letter.trueColor, true);
+      assert.equal(halo, false);
     });
   },
 );

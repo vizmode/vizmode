@@ -432,11 +432,16 @@ interface Measured {
   /** Each label's leader length and inside, by key. */
   readonly leaders: Record<string, [number, number]>;
   readonly ms: number;
+  /**
+   * The processor time the layout took, in milliseconds: on a computer
+   * busy with other work, the wall time says more of the others.
+   */
+  readonly cpu: number;
 }
 
 const round = (x: number) => Math.round(x * 1000) / 1000;
 
-function measure(c: Case, f: Frame, ms: number): Measured {
+function measure(c: Case, f: Frame, ms: number, cpu: number): Measured {
   const shapes = shapesOf(f);
   const leaders: Record<string, [number, number]> = {};
   let length = 0;
@@ -470,6 +475,7 @@ function measure(c: Case, f: Frame, ms: number): Measured {
     crossing,
     leaders,
     ms: Math.round(ms),
+    cpu: Math.round(cpu),
   };
 }
 
@@ -509,6 +515,7 @@ async function measureAll(args: string[]): Promise<void> {
       continue;
     }
     const t0 = performance.now();
+    const c0 = process.cpuUsage();
     const f = await settled(nodesOf(c));
     if (f.issues.some((x) => x.severity === "error" && x.node === "c")) {
       // A part drawn only in some moods, fangs shown as the mouth opens,
@@ -519,7 +526,13 @@ async function measureAll(args: string[]): Promise<void> {
         continue;
       }
     }
-    const m = measure(c, f, performance.now() - t0);
+    const used = process.cpuUsage(c0);
+    const m = measure(
+      c,
+      f,
+      performance.now() - t0,
+      (used.user + used.system) / 1000,
+    );
     const at = results.findIndex((r) => r.name === c.name);
     if (at >= 0) {
       results[at] = m;
@@ -537,7 +550,7 @@ async function measureAll(args: string[]): Promise<void> {
       }
     }
     console.log(
-      `${c.name}: ${m.warnings.length} warnings, length ${m.length}, max ${m.max}, inside ${m.inside}, crossing ${m.crossing} (${m.ms} ms)`,
+      `${c.name}: ${m.warnings.length} warnings, length ${m.length}, max ${m.max}, inside ${m.inside}, crossing ${m.crossing} (${m.ms} ms, ${m.cpu} ms processor)`,
     );
   }
 }

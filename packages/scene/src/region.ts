@@ -303,6 +303,11 @@ export function outlinePoints(
       const ax = r[i - 2]!;
       const ay = r[i - 1]!;
       const seg = Math.hypot(r[i]! - ax, r[i + 1]! - ay);
+      if (seg === 0) {
+        // A doubled point, as where a closed path's last corner is its
+        // first: no way along, and a sample there would have no place.
+        continue;
+      }
       let at = step - carry;
       while (at <= seg) {
         const t = at / seg;

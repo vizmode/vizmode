@@ -278,25 +278,99 @@ export function crossings(
       ((but < 0 || within(m.lines, a[0] + dx * t, a[1] + dy * t)) &&
         inClips(m, a[0] + dx * t, a[1] + dy * t, but));
     for (const r of m.lines) {
-      for (let i = 2; i < r.length; i += 2) {
+      forEachNear(r, x0, y0, x1, y1, (i) => {
         const t = segmentHit(a[0], a[1], dx, dy, r, i);
         if (t !== undefined && shows(t, -1)) {
           out.push({ t, mark: m });
         }
-      }
+      });
     }
     for (const [k, clip] of (m.area ? (m.clip ?? []) : []).entries()) {
       for (const r of clip) {
-        for (let i = 2; i < r.length; i += 2) {
+        forEachNear(r, x0, y0, x1, y1, (i) => {
           const t = segmentHit(a[0], a[1], dx, dy, r, i);
           if (t !== undefined && shows(t, k)) {
             out.push({ t, mark: m });
           }
-        }
+        });
       }
     }
   }
   return out;
+}
+
+/** How many of a polyline's edges share one box (`boxesOf`). */
+const RUN = 16;
+
+/** Each polyline's runs of RUN edges, boxed; see `forEachNear`. */
+const runBoxes = new WeakMap<Float64Array, Float64Array>();
+
+/**
+ * The boxes of a polyline's runs of RUN edges, as `[x0, y0, x1, y1, …]`,
+ * each grown by a hair, so that an edge that meets a box only by a
+ * rounding is still looked at.
+ */
+function boxesOf(r: Float64Array): Float64Array {
+  let out = runBoxes.get(r);
+  if (out !== undefined) {
+    return out;
+  }
+  const edges = Math.max(0, r.length / 2 - 1);
+  out = new Float64Array(Math.ceil(edges / RUN) * 4);
+  for (let c = 0; c * RUN < edges; c++) {
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    const last = Math.min(r.length - 2, (c + 1) * RUN * 2);
+    for (let i = c * RUN * 2; i <= last; i += 2) {
+      x0 = Math.min(x0, r[i]!);
+      y0 = Math.min(y0, r[i + 1]!);
+      x1 = Math.max(x1, r[i]!);
+      y1 = Math.max(y1, r[i + 1]!);
+    }
+    out[c * 4] = x0 - HAIR;
+    out[c * 4 + 1] = y0 - HAIR;
+    out[c * 4 + 2] = x1 + HAIR;
+    out[c * 4 + 3] = y1 + HAIR;
+  }
+  runBoxes.set(r, out);
+  return out;
+}
+
+/** How far a run's box reaches past its points (`boxesOf`). */
+const HAIR = 1e-9;
+
+/**
+ * Calls `f` with the index each edge of a polyline ends at, in order,
+ * passing over the runs of edges whose box lies wholly outside the box
+ * given: none of those edges can meet anything inside it. A long
+ * outline, a vessel's, is then looked at only where a short line nears
+ * it.
+ */
+function forEachNear(
+  r: Float64Array,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  f: (i: number) => void,
+): void {
+  const boxes = boxesOf(r);
+  for (let c = 0; c * 4 < boxes.length; c++) {
+    if (
+      boxes[c * 4 + 2]! < x0 ||
+      boxes[c * 4]! > x1 ||
+      boxes[c * 4 + 3]! < y0 ||
+      boxes[c * 4 + 1]! > y1
+    ) {
+      continue;
+    }
+    const end = Math.min(r.length, (c + 1) * RUN * 2 + 2);
+    for (let i = c * RUN * 2 + 2; i < end; i += 2) {
+      f(i);
+    }
+  }
 }
 
 /**
@@ -569,7 +643,7 @@ function piecesNear(
     return out;
   }
   for (const r of m.lines) {
-    for (let i = 2; i < r.length; i += 2) {
+    forEachNear(r, x0, y0, x1, y1, (i) => {
       const ax = r[i - 2]!;
       const ay = r[i - 1]!;
       const ex = r[i]!;
@@ -582,7 +656,7 @@ function piecesNear(
       ) {
         out.push(ax, ay, ex, ey);
       }
-    }
+    });
   }
   return out;
 }

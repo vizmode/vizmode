@@ -410,3 +410,200 @@ knee_joint, measured in turn on main and after, twice each. The machine's load a
 - **The search's starts.** The crocodile shows a better layout that neither start reaches, and small changes in cost tip it between the two.
 - **Parts narrower than a dot at its floor,** above.
 - **Outline samples with no position,** above.
+
+## 2026-12-15: the search reaches the cheaper layouts its own cost prefers; outline samples with no position (#240)
+
+The entry above found the search's starts the weak point. Pinned by hand, the crocodile at rest has a layout costing 3 (4 warnings) under that very code, but the search returned one costing 6 (8 warnings). The scorpion and the iguana at rest showed the same thing. This round finds what was missing in each named case and adds it to the search.
+
+**What each case lacked:**
+
+- **The crocodile at rest.** The first search did reach cost 3. But its leaders to "pattern" and "scutes", parts scattered in pieces over the body, ended together at the tail's tip. `piecesApart` then gave each a piece apart and laid the labels out again from scratch, and that layout cost 6 and was always kept. The cost never weighed ends lying together, so the search could not trade them against anything.
+- **The iguana at rest** (eye, head, ear tangled) and **the scorpion at rest**: a layout that differs in three or more labels' sides at once. Single moves (`resolve`), the restart from each label's nearest clear place, and pairs trading sides all stop short of it. Pinned to main's sides from before the dot pricing and resolved, each costs less than what the search returned.
+- **lower_limb's sesamoid**: two labels trading sides, at 16 labels, where pairs were tried only up to 12.
+
+**Starts tried that did not help:** a start from each label's anchor side (left half left, right half right, top row above) duplicated the first choice almost everywhere, since `firstChoice` already takes the anchor's side where its leader runs clear. Seeding the second, pieces-apart layout with the first's sides gave the crocodile 6 again. A move that slides a run of adjacent labels together was not tried: the kicks reached every named case without it.
+
+**What changed** (callouts.ts):
+
+- **Kicks** (`kick`). After the restart, each label, those that mislead most first, moves to each other place that runs clear alone (its sides' own places, or inside). The rest settle round it for one round of `resolve`, and the first layout that reads better is kept; up to `KICK_PASSES` (3) passes. This reaches a layout several labels away, which neither one move nor a pair does.
+  - Bounded in layouts arranged, not wall time, so it is the same on every machine: the kicks spend at most `KICK_SHARE` (half) of the layouts the search arranged before them, and the inner round stops at the same count (`resolve`'s `until`).
+  - For up to `RESTART_UP_TO` (16) labels, like the restart.
+- **Pairs up to 16 labels** (`PAIRS_UP_TO`, was 12): at most 120 more layouts, a few hundredths of the search's work on such a figure.
+- **Ends together weighed where they are kept apart** (`spreadOut`). Where the first layout's leaders to scattered parts end together, two layouts now compete:
+  - as before, each label given a piece apart and laid out again (`piecesApart`);
+  - the first layout settled with ends lying together priced (+1 to each label, as a crossing is), its labels moving one at a time until their nearest pieces lie apart (`Item.apart`, `layOut`'s `from`).
+  - The settled one stands only where it misleads less; on a tie the pieces apart stand, which spread the leaders along the figure (the tissue test).
+  - **Tried first and dropped:** pricing ends together in every layout. On the tissue fixture it set the three cell labels just over a line apart, bunched together, with leaders 0.8 apart, so `piecesApart` never fired. Spreading them along the strip reads better. A fresh third search in place of settling cost renal_corpuscle 8 times its time on main.
+
+**Outline samples with no position.** Last round found parts of spine_side and great_vessels sampled at points with no position (NaN). The first one traced in spine_side is the shadow mark `f/scaphoid/shadow`.
+
+- **The source** (region.ts, `outlinePoints`): a closed ring whose last point repeats its first has a segment of length 0. Where the walk's carry left exactly a step to go at that segment, it sampled at `t = 0 / 0`. A 0.02 × 0.03 rectangle closed on its first corner is enough to show it.
+- **The fix:** a segment of no length is skipped; there is no way along it to sample.
+- **Its effect:** the check samples every part by `outlinePoints`, and a NaN point lies under no cover, so a part wholly hidden was read as partly seen. The test "a part wholly under another is found unseen, its outline closed on its first corner" fails on main for this reason. Callouts' own filter for such points in the dot's width (last round) is removed, since nothing produces them now.
+
+**Measured**, the 244 layouts, one run at a time on a machine whose load average stayed between 50 and 120. Before is main (de265165): this run reproduces the entry above's layouts exactly.
+
+| | before (main) | after |
+|---|---|---|
+| warnings | 526 | 498 |
+| leaders through a part (warned) | 460 | 440 |
+| crossing leaders (warned) | 8 | 2 |
+| a leader through a label's words | 11 | 10 |
+| a part that cannot be seen | 40 | 40 |
+| total leader length | 3116.4 | 2920.4 |
+
+- **118 layouts changed:** 21 have fewer warnings, 6 have one more, and 91 have as many. Of those 91, 87 are shorter, and 3 longer (arm_arteries, leg_muscles, portal_triad).
+- **The named cases:**
+  - nile_crocodile at rest: 8 → 4, the 4 of before the dot pricing.
+  - green_iguana at rest: 4 → 3, eye, head and ear in order up the head.
+  - emperor_scorpion at rest: 4 → 3. Leg labels in order below, "abdomen" from above on a short leader.
+  - lower_limb: 10 → 9, the sesamoid's label on its near side on a short leader.
+- **Also fewer:** liver_vessels 4 → 0, brain_arteries 14 → 10 (each side's arteries on its side), segmental_bronchi and monarch_butterfly alert 2 → 0, foot_side and green_iguana threatening 2 fewer, and coronary_arteries (front and back), eye_muscles_side, jaw, knee_joint, leg_arteries (front and back), neck_muscles, skeleton_side, wrist and ball_python striking one fewer.
+- **One more warning, and why.** Each is a layout the search's cost prefers that the check counts as worse. To the eye:
+  - **Worse:** common_green_darner at rest. "thorax" comes from above, its leader through the far forewing, in place of one crossing.
+  - **Worse:** renal_corpuscle. Its labels spread round the corpuscle, with longer leaders.
+  - **Mixed:** eye_angle. Schlemm's canal's long leader across five parts is gone, but its label above now stands where "Sclera"'s leader runs through its words.
+  - **Mixed:** skeleton_back. "Right navicular" stands in by the shin.
+  - **Even:** brain_inside (midbrain and pons from below untangle the left fan, but the aqueduct's leader nears another label's words) and muscles (a foot label changes sides).
+- **The contact sheets**, every changed layout beside main's in dark and light, were drawn and looked at.
+
+**Time.** The corpus now records each layout's processor time as well as its wall time (`cpu`, callouts-corpus.ts). On this machine, other sessions' work made the wall time say more about them than about the layout.
+
+| processor time | main | after |
+|---|---|---|
+| total | 366 s | 522 s |
+| median | 0.94 s | 1.00 s |
+| 90th percentile | 3.7 s | 5.4 s |
+| 99th percentile | 9.3 s | 16.1 s |
+| slowest | 13.0 s (renal_corpuscle) | 25.4 s (brain_arteries, 8.4 s on main) |
+
+- Per layout, after over main: median 1.29×, 90th percentile 1.68×, at most 3.0× (brain_arteries). Eight layouts take over 10 s of processor time, against one on main.
+- The bound, in layouts arranged:
+  - The kicks add at most half of the base search's work, plus one round.
+  - Pairs add at most 120 layouts.
+  - Where leaders end together, the settled layout adds one `resolve`, and the pieces-apart layout is not kicked.
+- **An earlier version** kicked every layout and searched the settled layout afresh. renal_corpuscle then took 113 s of processor time: its kicked first layout brought ends together, where main's did not, and set off both later layouts. Weighing ends together in the kicks, and kicking only the first layout, brought it to 21.6 s.
+
+**Tests**, each failing on main:
+
+- callouts.test.ts, "the labels of the liver's vessels, laid out alone, mislead nowhere": liver_vessels at story size. On main, four leaders ran through other vessels; now none do.
+- callouts.test.ts, "a part wholly under another is found unseen, its outline closed on its first corner", above.
+- The tissue test, "their leaders end on pieces of their own parts, spread along the figure", held throughout, and caught the first design above.
+
+**Still weak:**
+
+- **The cost and the check count differently.** The cost adds 1 for each part a leader runs through, and 1 to each of two crossing leaders. The check warns once per leader and once per crossing. Now that the search reaches lower costs, six layouts end with a warning more, two of them worse to the eye (the darner and renal_corpuscle). Pricing each as the check counts it is the next step.
+- **Time** on the largest figures: brain_arteries takes 25 s of processor time, three times main's.
+
+## 2026-12-15: a layout priced as the check counts, made once a change in every viewer, and its work bounded (#240)
+
+The entry above left two things weak: the cost and the check counted differently, and the largest figures took longer. The search's layouts had also never been timed where readers wait for them. This round prices a layout by the check's own count, finds where each host lays out, and bounds the work.
+
+**Priced as the check counts.** `Arranged.cost` is now the number of warnings the check would give: one for each leader through other parts, however many; one for each that runs along the edge of parts it does not run through; one for each crossing of two leaders; one for each label's words struck; one for each part dots hide; one for each label out of the view, in a neighbor's way, or off the side it was given. Labels off the camera still weigh before all of it. Layouts with the same count are told apart, in turn, by:
+
+1. **Words struck.** The check weighs a leader through words the same as one through a part, so the cost does too. But words struck cannot be read, so of two layouts with as many warnings, the one striking fewer stands.
+2. **What misleads unwarned:** a leader passing another's dot; ends of scattered parts lying together; a leader running over more than half the figure's length inside it, out of its far side (`farAcross`); and a spot off the columns whose leader is warned of all the same.
+3. **How many parts the leaders cross.** A leader through six parts draws one warning, as one through a single part does.
+4. **Length,** as before.
+
+**The count alone was not enough.** A label warned of wherever it stands costs 1 in every place, so the search had no place cheaper to try and left it. eye_angle's "Limbus" ran through six parts that way, where main's runs through one. Each part crossed now adds a thousandth to what a label costs, too little to outweigh any warning. The honey bee alert, a warning worse under the plain count, came back no worse than main.
+
+**Two misreadings the count cannot see,** found by eye once layouts with the same count were free to differ:
+
+- **A leader across the whole figure.** The darner's "compound eye" was named from beyond its tail: one warning, as a leader that clips the part beside it. It now loses to any layout with as many warnings and none such. It adds half a warning to what its label costs, so the search tries to move it (`FAR`). Counted as a whole warning, it lost four warnings elsewhere. Priced also among the places a label starts from, it reordered the search and undid the double slit's level leader (#191), so it is priced only in layouts. The owl's, the butterfly's and the tarantula's long leaders came in with it.
+- **A spot that gains nothing.** A spot near a part, off the columns, is for a leader that would mislead from them. skeleton_back's "Right navicular" stood by the shin with its leader warned of all the same, only because that was shorter. Such a spot now loses to the column.
+
+**Tried and dropped:** trading parts crossed against length, and charging every spot off the columns a fixed length. Both left the named cases as they were, and the honey bee alert went from 3 warnings to 5.
+
+**Measured,** the 244 layouts, before being main (de265165):
+
+| | main | this round |
+|---|---|---|
+| warnings | 526 | 467 |
+| a leader through a part | 460 | 420 |
+| two leaders crossing | 8 | 8 |
+| a leader through a label's words | 11 | 1 |
+| a part that cannot be seen | 40 | 35 |
+| a leader along an edge | 6 | 2 |
+| leader length in all | 3116 | 2969 |
+
+143 layouts changed: 39 have fewer warnings, 3 have one more. Warnings in the named cases, main then now: the crocodile at rest 8, 4; the iguana at rest 4, 3; the scorpion at rest 4, 2; lower_limb 10, 6; liver_vessels 4, 0; brain_arteries 14, 9; the darner alert 2, 1. The darner at rest 1, renal_corpuscle 4, eye_angle 5, skeleton_back 7 and skeleton_side 1 have as many as main.
+
+**Where layouts are computed, and how often.** Every host draws with the same evaluator, and Callouts lay out inside it.
+
+| host | where it lays out | limit |
+|---|---|---|
+| the viewer window beside Claude Code | on the reader's computer, on the page's main thread | none: the page holds still meanwhile |
+| the MCP app view in Claude | the same bundle, in the app's frame. The standard components run natively; only a session's own go through the interpreter (viewer library.ts) | none |
+| the hosted player, an embed, an exported page | the same bundle, on the reader's device | none |
+| the check, a frame, a film | the engine: a child process locally, a Dynamic Worker when hosted | 60 s a job locally; 30 s of processor time a call when hosted |
+
+So a layout is computed at play time, on the reader's device, in every viewer. It is kept in memory only (evaluate.ts, `stills`: 32 scenes a library, by scene, params, pictures and assets). A replay in the same page finds it; a new page, or a new reader, lays out again.
+
+**The larger defect: the viewer laid out in every frame.** The Player hands the evaluator tables of the nodes blending and moving in every frame, empty once the changes are done. The evaluator took any table, even an empty one, for a picture caught mid-change, and kept nothing. So a story with Callouts searched for its layout again in each frame it played, at rest or not, and a film did so in each of its frames.
+
+- **Now made at rest on both sides of a change,** and kept (evaluate.ts, `steadyFor`). The Player also passes the scene as it stood before the changes (`EvaluateOptions.before`). Mid-change, labels travel from the one layout to the other, as they already did for an animate. Labels follow the change of the node they name (`changeOf`), so they keep with a figure that moves while something else moves at its own pace.
+- **What it costs now,** measured with the Player:
+
+  | liver_vessels, 16 labels, processor ms a frame | main | now: first frame of a change | now: the rest |
+  |---|---|---|---|
+  | labels added | 1,300–1,500 | 1,447 | 19–100 |
+  | the figure moves | as above | 928 | 27–54 |
+  | the figure grows | as above | 839 | 29–95 |
+  | fewer labels | not measured | 172 | 13–88 |
+
+- **Still laid out for each value:** a param the reader drags, and a relaxing param as it drains. Each picture there has a value not drawn before, at rest. Neither was changed.
+
+**The same layouts, found with less work.** None of these changes a layout, checked over the whole corpus:
+
+- A part's axis, its points for an inside label, and where a leader leaves it toward a given point are measured once.
+- Whether a place inside runs clear of the drawing is found once per place.
+- The shapes around a leader's start are found once per start.
+- Outlines are boxed in runs of 16 edges, so a short leader skips the far runs of a long vessel (outline.ts, `forEachNear`). The check uses these too.
+
+**The budget.** One layout may do 15,000 units of work in all, over its first search, kicks, pairs, and second layouts (callouts.ts, `BUDGET`). A unit is one new leader route measured against the drawing, and a layout arranged counts three. Then it keeps the best found. The count is the same on every machine, so the check sees the layout the reader does.
+
+- **Why not layouts arranged alone:** that count says little about time. One arrangement took from 1 to 30 ms, by how much is drawn near the leaders. Routes and arrangements together follow it more closely, though a route through dense vessels still takes several times one through bones.
+- **Why 15,000:** the most any layout asked for was 23,788 (foot_side). At 9,000 and at 12,000, foot_side ended with more warnings than main. At 15,000 no layout had more warnings than without a budget, measured before the far leaders and spots were priced.
+
+- **It stops 10 of the 244 layouts** (brain_arteries, brain_inside, foot_inner, foot_side, komodo_dragon:rest, skull, skull_side, western_diamondback_rattlesnake:rest, western_honey_bee:rest, western_honey_bee:alert).
+
+**The time of a layout,** processor time on this computer, main and this round measured in turn under the same heavy load:
+
+| | median | 90th percentile | 99th | slowest | all 244 |
+|---|---|---|---|---|---|
+| main | 0.92 s | 4.2 s | 9.8 s | 14.0 s (renal_corpuscle) | 410 s |
+| this round | 0.30 s | 1.4 s | 3.4 s | 3.7 s (arteries) | 133 s |
+
+**Each host's worst case** in the corpus:
+
+- **A viewer, wherever it is:** 3.7 s of this computer's processor, once for each change of the scene, with the page still meanwhile. Main's was 14.0 s in every frame. Not measured on a phone, which is slower.
+- **The check, a frame or a picture:** 4.1 s for the layout and the check together, against 14.9 s on main; the hosted limit is 30 s of processor time, and the local one 60 s.
+
+**Did the fairer cost make the search cheaper?** Not by itself: the total was the same before the work was saved (522 s, then 526 s), though brain_arteries fell from 25 s to 17 s. The saved work is what made it cheaper.
+
+**To the eye,** every changed layout beside main's:
+
+- **The three with a warning more:** prostate_inside reads better, its labels in two level columns with leaders a quarter shorter in all. The tarantula at rest is even: "near first leg" and "fang" stand in one column. upper_limb is mixed: shorter leaders, but "Ring finger's tip bone" crosses the middle finger.
+- **The defects named in review are gone:** in eye_angle no leader runs through Schlemm's canal's words; skeleton_back's "Right navicular" is in its column; the darner's "thorax" comes from the right, past the forewing.
+- **Longer, with fewer warnings or as many:** the scorpion's "near fourth leg", brain_inside's "Mammillary body" and the plaice's "gill cover" run further than on main.
+- **brain_arteries still has one label struck,** "Left posterior cerebral artery".
+
+**Words that read on what lies beneath them.** A label set inside a figure was drawn in the theme's ink. Figures in their true colors (`trueColor`: anatomy and animals) stay as they are in both themes, while the ink goes from pale to dark. So in the dark theme "breast" on the barn owl, "Cornea" and "Lens" in the eye, and labels on a nautilus's cream shell were pale on pale; on a black spider the light theme's would be dark on dark.
+
+- **What was chosen:** contrast, not price. In the corpus 17 labels in 12 layouts lay on a fill their ink would not read on; 15 took dark ink, 2 pale, and none needed a halo. An inside place is where a label goes when every way out misleads, so pricing it away would trade words that only needed another ink for leaders that mislead.
+- **How:** once laid out, each label reads the fills beneath its words at 27 points, composited as drawn, in both themes (`Drawing.groundsOf`, from `InkMark.paint`). Its own ink stays where it has 3:1 in both. Otherwise it takes pale or dark ink, whichever reads better, the same in both themes; where neither has 3:1, over a ground of both, its own ink with a halo (`toneOf`). A color the author gave is kept, with a halo where it would not read. A `halo` the author set is left alone.
+- **It moves no label:** it is decided after the layout, and kept with it.
+
+**Tests,** in callouts.test.ts, each failing without its change:
+
+- "the viewer makes a choice once for a scene held still, and once for each end of a change of props, not in every frame".
+- "a label whose leader is warned of wherever it stands takes the way through the fewest parts".
+- "a label warned of wherever it stands does not go to the far side of a long figure".
+- "on a pale body, as a nautilus's shell, in the dark theme" and "on a dark body, as a black spider's, in the light theme", with a striped wall and an author's color beside them.
+- "labels keep with a figure carried to a new place, laid out before it sets out and where it lands" guards the new travel; labels kept with a moving figure before, at a layout a frame.
+
+**Still weak:**
+
+- **The first picture of a scene with Callouts still waits for its layout** on the reader's device. The engine has already found the same layout at the check. Sending it with the beat would spare every reader the search.
+- **Which layout the search finds among equals is still partly luck:** it stops at the first that misleads nowhere, and a change in the order places are tried moves it. A settling pass by length alone would not do, since an inside label's leader is always the shortest.

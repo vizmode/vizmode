@@ -36,6 +36,15 @@
  * its own, the middle of a loop, and stand off the drawing around it.
  */
 
+import type { RGBA } from "./color.ts";
+import {
+  BACKGROUND,
+  INK,
+  LIGHT_BACKGROUND,
+  contrast,
+  onLight,
+  parseColor,
+} from "./color.ts";
 import type { CameraView, Ink, InkMark, RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element, PathElement, TextElement } from "./element.ts";
@@ -274,11 +283,7 @@ function narrowestOf(ink: Ink): number {
   if (marks.length === 0) {
     out = Math.min(ink.box.x1 - ink.box.x0, ink.box.y1 - ink.box.y0);
   } else {
-    // An outline sampled past a degenerate segment can hold a point
-    // with no position; it is no part of the part's width.
-    const points = marks
-      .flatMap((m) => m.samples!)
-      .filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y));
+    const points = marks.flatMap((m) => m.samples!);
     const stroke = Math.max(...marks.map((m) => (m.filled ? 0 : m.width)));
     out = Infinity;
     for (let i = 0; i < 12; i++) {
@@ -498,6 +503,11 @@ interface Item {
   readonly on: Readonly<Record<Side, Size>>;
   /** Whether it shows; a hidden label takes no room. */
   readonly shown: boolean;
+  /**
+   * Whether, the label's part scattered in pieces, its leader ending
+   * together with another such is weighed (`spreadOut`).
+   */
+  readonly apart?: boolean;
 }
 
 /** A label's size on a side; `wrap` the width its words wrap at there. */
@@ -570,22 +580,65 @@ function sizeAt(it: Item, at: Placement): Size {
  * apart is kept as it is.
  */
 function spreadOut(items: readonly Item[], p: Style, drawing: Drawing): Layout {
-  const first = layOut(items, p, drawing);
-  const picked = piecesApart(items, first);
-  if (picked.size === 0) {
-    return first;
+  limit = workDone() + BUDGET;
+  try {
+    return toned(items, spreadOutWithin(items, p, drawing), p, drawing);
+  } finally {
+    limit = Infinity;
   }
+}
+
+/** `spreadOut`, within the work its caller set. */
+function spreadOutWithin(
+  items: readonly Item[],
+  p: Style,
+  drawing: Drawing,
+): Layout {
+  const first = layOut(items, p, drawing);
+  const picked = piecesApart(items, first.layout);
+  if (picked.size === 0) {
+    return first.layout;
+  }
+  // Not kicked: the first layout was, and with its ends pinned to
+  // pieces this one seldom gains by it. In renal_corpuscle kicking it
+  // doubled the time and found nothing (notebooks/callouts.md).
   const again = layOut(
     items.map((it) => onPieceOf(it, picked.get(it.key))),
     p,
     drawing,
+    { kicks: false },
   );
+  // Leaders are also kept apart by moving labels from the first layout
+  // until the pieces they meet first lie apart, leaders ending together
+  // weighed with the rest. Where that misleads less than the pieces
+  // picked apart, as where those pieces would send labels the long way
+  // round a figure, it stands instead.
+  const apart = layOut(keptApart(items), p, drawing, {
+    from: first.best.choices,
+  });
+  if (misleadsBy(apart.best, again.best) < 0) {
+    return apart.layout;
+  }
   return new Map(
-    [...again].map(([key, at]) => {
+    [...again.layout].map(([key, at]) => {
       const piece = picked.get(key);
       return [key, piece === undefined ? at : { ...at, piece }];
     }),
   );
+}
+
+/**
+ * The labels with those to scattered parts marked `apart`, so that a
+ * layout weighs their leaders ending together; the labels themselves
+ * where none is.
+ */
+function keptApart(items: readonly Item[]): readonly Item[] {
+  const marked = items.map((it) =>
+    it.ends.length === 1 && scattered(it.end) !== undefined
+      ? { ...it, apart: true }
+      : it,
+  );
+  return marked.some((it, i) => it !== items[i]) ? marked : items;
 }
 
 /** A label whose leader ends on one piece of its part, by its index in `piecesOf`. */
@@ -621,15 +674,8 @@ function piecesApart(
     ) {
       return [];
     }
-    // A part scattered in small pieces over a wide box, as cells over a
-    // tissue: a bone or a vessel drawn in a few large pieces is not.
-    const pieces = piecesOf(it.end);
-    const e = it.end.box;
-    const largest = Math.max(0, ...pieces.map((c) => c.size));
-    if (
-      pieces.length < 2 ||
-      largest * largest > SCATTERED * (e.x1 - e.x0) * (e.y1 - e.y0)
-    ) {
+    const pieces = scattered(it.end);
+    if (pieces === undefined) {
       return [];
     }
     const size = it.on[at.side];
@@ -699,6 +745,34 @@ function piecesApart(
     }
   }
   return picked;
+}
+
+/** Each end's pieces, where its part is scattered; see `scattered`. */
+const SCATTERED_PIECES = new WeakMap<End, readonly PartPiece[] | null>();
+
+/**
+ * The pieces of a part scattered in small pieces over a wide box, as
+ * cells over a tissue, or none for a part that is not: a bone or a
+ * vessel drawn in a few large pieces.
+ */
+function scattered(end: End): readonly PartPiece[] | undefined {
+  let out = SCATTERED_PIECES.get(end);
+  if (out === undefined) {
+    out = null;
+    const e = end.box;
+    if (e !== undefined) {
+      const pieces = piecesOf(end);
+      const largest = Math.max(0, ...pieces.map((c) => c.size));
+      if (
+        pieces.length >= 2 &&
+        largest * largest <= SCATTERED * (e.x1 - e.x0) * (e.y1 - e.y0)
+      ) {
+        out = pieces;
+      }
+    }
+    SCATTERED_PIECES.set(end, out);
+  }
+  return out ?? undefined;
 }
 
 /** How near two leaders' ends lie, in lines of words, to run together. */
@@ -875,7 +949,17 @@ type Placement = (
    * what to do, for a warning the author can act on.
    */
   readonly refused?: string;
+  /** How its words are painted to read over what they lie on; see `toneOf`. */
+  readonly tone?: Tone;
 };
+
+/**
+ * How a label's words are painted where the ink they would have would
+ * not read on what lies beneath them: in pale or dark ink, the same in
+ * every theme, as the fill beneath them is, or in their own with a
+ * halo round each letter, over a ground no one ink reads on.
+ */
+type Tone = "pale" | "dark" | "halo";
 
 /** Every label's place, by its key. */
 type Layout = ReadonlyMap<string, Placement>;
@@ -948,11 +1032,81 @@ function placedBox(it: Item, at: Placement): Box {
     : boxFacing(at.side, at.at, size.w, size.h);
 }
 
+/** Each label's placement, with how its words are painted there (`toneOf`). */
+function toned(
+  items: readonly Item[],
+  layout: Layout,
+  p: Style,
+  drawing: Drawing,
+): Layout {
+  const out = new Map(layout);
+  for (const it of items) {
+    const at = layout.get(it.key);
+    if (at === undefined || p.halo !== undefined) {
+      continue;
+    }
+    const tone = toneOf(it.label.color, p, placedBox(it, at), drawing);
+    if (tone !== undefined) {
+      out.set(it.key, { ...at, tone });
+    }
+  }
+  return out;
+}
+
+/**
+ * The contrast words need with what lies beneath them to read: WCAG's
+ * for large text, as a label's is. The palette's ink over its accent
+ * colors, which labels have always been set in, has about this.
+ */
+const READS = 3;
+
+/** The ink a light theme draws words in, kept for a pale ground in any theme. */
+const DARK_INK = "#222222";
+
+/**
+ * How a label's words must be painted to read where they stand, or
+ * undefined where their own color reads. A drawing in its true colors,
+ * a cream shell or a black spider, stays as it is in every theme while
+ * the theme's ink goes from pale to dark, so words set inside it in
+ * that ink vanish in one theme or the other. Judged in both, at points
+ * across the words, against all that is drawn beneath them.
+ */
+function toneOf(
+  asked: string | undefined,
+  p: Style,
+  b: Box,
+  drawing: Drawing,
+): Tone | undefined {
+  const grounds = drawing.groundsOf(b);
+  const least = (dark: RGBA, light: RGBA) =>
+    Math.min(
+      ...grounds.map((g) =>
+        Math.min(contrast(dark, g.dark), contrast(light, g.light)),
+      ),
+    );
+  const own = parseColor(asked ?? p.color);
+  if (least(own, onLight(own)) >= READS) {
+    return undefined;
+  }
+  // A color the author chose is kept, with a halo.
+  if (asked !== undefined || p.color !== "ink") {
+    return "halo";
+  }
+  const pale = least(INK, INK);
+  const ink = parseColor(DARK_INK);
+  const dark = least(ink, ink);
+  return Math.max(pale, dark) < READS ? "halo" : pale >= dark ? "pale" : "dark";
+}
+
 /** A label drawn where its placement puts it, its leader to its part as drawn now. */
 function drawPlaced(it: Item, at: Placement, style: Style): Element[] {
   const size = sizeAt(it, at);
   const b = placedBox(it, at);
-  const p = size.wrap === undefined ? style : { ...style, maxWidth: size.wrap };
+  const p: Style = {
+    ...style,
+    ...(size.wrap === undefined ? {} : { maxWidth: size.wrap }),
+    ...(at.tone === undefined ? {} : { tone: at.tone }),
+  };
   if (at.inside) {
     const anchor =
       it.ends.length > 1
@@ -1101,6 +1255,8 @@ interface Style {
   readonly gap: number;
   readonly maxWidth?: number | undefined;
   readonly halo?: boolean | string | undefined;
+  /** How its words are painted to read where they stand; see `toneOf`. */
+  readonly tone?: Tone | undefined;
 }
 
 /**
@@ -1130,14 +1286,32 @@ const ROUNDS = 3;
  * layout keeps whichever misleads least, so the author need not try
  * sides by hand. A label given a side keeps it while its leader runs
  * clear there. The search is the same for the same drawing, so the
- * check and the viewer find the same layout.
+ * check and the viewer find the same layout. Given `from`, the labels'
+ * places in a layout found already, it only settles them from there,
+ * one move at a time; `kicks` says whether the search kicks (`kick`).
  */
-function layOut(items: readonly Item[], p: Style, drawing: Drawing): Layout {
+function layOut(
+  items: readonly Item[],
+  p: Style,
+  drawing: Drawing,
+  how: { readonly from?: readonly Choice[]; readonly kicks?: boolean } = {},
+): { readonly layout: Layout; readonly best: Arranged } {
+  const { from, kicks = true } = how;
   const shownItems = items.filter((it) => it.shown);
-  const first = shownItems.map((it) => firstChoice(it, p, drawing));
+  const first = from ?? shownItems.map((it) => firstChoice(it, p, drawing));
   let best = arrange(shownItems, first, p, drawing);
-  if (best.cost > 0) {
-    best = search(shownItems, first, best, p, drawing);
+  if (misleads(best)) {
+    best =
+      from === undefined
+        ? search(shownItems, first, best, p, drawing, kicks)
+        : resolve(
+            shownItems,
+            first,
+            best,
+            p,
+            drawing,
+            placesAlone(shownItems, p, drawing),
+          );
   }
   const out = new Map(best.placements);
   // A label given a side that stands elsewhere says why, so the author
@@ -1173,7 +1347,7 @@ function layOut(items: readonly Item[], p: Style, drawing: Drawing): Layout {
       );
     }
   }
-  return out;
+  return { layout: out, best };
 }
 
 /** Where a label is first asked to go: its own side, or for "auto" the one it chooses. */
@@ -1222,10 +1396,84 @@ function alone(
   };
 }
 
+/**
+ * How many layouts have been arranged: the search's measure of the work
+ * it has done, which bounds its kicks the same on every machine.
+ */
+let arrangements = 0;
+
+/**
+ * How many leader routes have been measured against the drawing, each
+ * new way a leader runs tried for what it runs through or along: most
+ * of a layout's time, and the same count on every machine.
+ */
+let routes = 0;
+
+/**
+ * The work done so far, about in step with the time it takes: an
+ * arrangement costs about three leader routes' time over the corpus
+ * (notebooks/callouts.md), and neither count alone follows it.
+ */
+function workDone(): number {
+  return routes + 3 * arrangements;
+}
+
+/**
+ * The work at which the layout under way stops searching and keeps the
+ * best it has found (`BUDGET`).
+ */
+let limit = Infinity;
+
+/** Whether the layout under way has spent its work. */
+function exhausted(): boolean {
+  return workDone() >= limit;
+}
+
+/**
+ * The work one layout may do, searching and all. A viewer lays out on
+ * the reader's own device, holding its page still meanwhile, so the
+ * slowest figures stop here, with the best layout found: the same on
+ * every machine, so the check sees the layout the reader does.
+ */
+const BUDGET = 15000;
+
 /** A layout of the labels that show, and how much it misleads, in all and label by label. */
 interface Arranged {
   readonly placements: ReadonlyMap<string, Placement>;
+  /**
+   * How many warnings the check would give the layout: one for each
+   * leader through other parts, each leader along the edge of others,
+   * each crossing of two leaders, each label's words that leaders run
+   * across, each part hidden under dots, each label out of the view or
+   * in the way of a node beside the figure, and each label given a side
+   * that stands on another.
+   */
   readonly cost: number;
+  /**
+   * How many labels' words leaders run across, each warned of, so
+   * counted in `cost` too. Words struck through cannot be read, which
+   * no other warning costs: of two layouts the check counts alike, the
+   * one that strikes fewer reads better.
+   */
+  readonly struck: number;
+  /**
+   * What misleads that the check does not warn of: a leader passing by
+   * another's dot, as if it ended there too, a leader crossing the
+   * figure to its far side (`farAcross`), and leaders to scattered
+   * parts ending together where those are weighed (`Item.apart`). Of
+   * two layouts the check counts alike, the one with less of it reads
+   * better.
+   */
+  readonly near: number;
+  /**
+   * How many other parts its leaders run through or along, counted
+   * leader by leader. The check warns once for a leader however many
+   * parts it runs through, but a leader through six parts misleads
+   * more than one through one: of two layouts the check counts alike,
+   * and alike in `near`, the one through fewer reads better.
+   */
+  readonly parts: number;
+  /** How much each label misleads, warned of or not: the order the search moves them in. */
   readonly costs: readonly number[];
   /**
    * How many labels stand out of the camera's view, or where the
@@ -1233,7 +1481,7 @@ interface Arranged {
    * than any leader that misleads, so it is weighed first.
    */
   readonly off: number;
-  /** How many labels given a side stand on another. */
+  /** How many labels given a side stand on another, each warned of, so counted in `cost` too. */
   readonly moved: number;
   /** How long its leaders run in all: of two that mislead alike, the shorter reads better. */
   readonly length: number;
@@ -1251,11 +1499,10 @@ interface Arranged {
  * spread apart in the order of their parts, giving way to the nodes
  * around and to the labels listed before them; then each leader, out
  * of its part where it runs clear of the drawing and the leaders drawn
- * before it. What it costs: each part a leader runs through or along,
- * each crossing of two leaders, each leader across another label's
- * words, each label in the way of a node beside the figure, and a
- * label out of the camera's view, which counts double, and is counted
- * apart besides, as `off`.
+ * before it. What it costs is what the check would warn of (`cost`),
+ * counted as the check counts it, and apart from that what misleads
+ * that the check does not warn of (`near`); a label out of the
+ * camera's view is counted apart besides, as `off`.
  */
 function arrange(
   items: readonly Item[],
@@ -1263,7 +1510,11 @@ function arrange(
   p: Style,
   drawing: Drawing,
 ): Arranged {
+  arrangements++;
   const costs = items.map(() => 0);
+  let cost = 0;
+  let near = 0;
+  let parts = 0;
   let off = 0;
   const placements = new Map<string, Placement>();
   const boxes: Box[] = items.map(() => EMPTY_BOX);
@@ -1287,8 +1538,16 @@ function arrange(
         paths[i] = insideLeaders(it, spot.anchor, spot.box);
         // Clear by how it was chosen, but measured as the check measures
         // every leader, from the part itself.
-        costs[i]! +=
-          blockedAt(drawing, paths[i], it.ends) + siblingDots(paths[i]);
+        const blocked = blockedAt(drawing, paths[i], it.ends);
+        const by = siblingDots(paths[i]);
+        const through = partsCrossed(drawing, paths[i], it.ends);
+        // A spot off the columns is for a leader that would mislead from
+        // them: one that misleads all the same has gained nothing by it.
+        const stray = choice.inside === "near" && blocked > 0 ? 1 : 0;
+        costs[i]! += blocked + stray * FAR + by + through * PART;
+        cost += blocked;
+        near += by + stray;
+        parts += through;
         placements.set(it.key, {
           inside: true,
           at: middle(spot.box),
@@ -1356,7 +1615,8 @@ function arrange(
       off++;
     }
     if (out || obstacles.some((o) => overlaps(l.box, o.box, PAD))) {
-      costs[l.i]! += 2;
+      costs[l.i]!++;
+      cost++;
     }
   });
   // Each leader leaves its part where it runs clear of the rest of
@@ -1367,8 +1627,14 @@ function arrange(
     leaders.push(...way.paths);
     boxes[l.i] = l.box;
     paths[l.i] = way.paths;
-    costs[l.i]! +=
-      blockedAt(drawing, way.paths, l.ends) + siblingDots(way.paths);
+    const blocked = blockedAt(drawing, way.paths, l.ends);
+    const by = siblingDots(way.paths);
+    const through = partsCrossed(drawing, way.paths, l.ends);
+    const far = farAcross(way.paths, l.figure);
+    costs[l.i]! += blocked + far * FAR + by + through * PART;
+    cost += blocked;
+    near += by + far;
+    parts += through;
     const exit = way.exits[0];
     placements.set(l.key, {
       inside: false,
@@ -1399,23 +1665,39 @@ function arrange(
         drawing.hides(dots, end)
       ) {
         costs[i]!++;
+        cost++;
       }
     });
   });
-  // Leaders that cross each other, run across another label's words,
-  // or pass by another label's dot, as if they ended there too.
+  // Leaders that cross each other, each two once, as the check warns;
+  // leaders that run across another label's words, each label's words
+  // once; and those that pass by another label's dot, as if they ended
+  // there too, which the check does not warn of.
+  const struck = new Set<number>();
   for (let i = 0; i < items.length; i++) {
     const mine = paths[i]!.filter((path) => path.length >= 2);
     for (let j = 0; j < items.length; j++) {
       if (i === j || mine.length === 0) {
         continue;
       }
-      if (j > i && mine.some((path) => crossed(path, paths[j]!) > 0)) {
-        costs[i]!++;
-        costs[j]!++;
+      if (j > i) {
+        const crossings = mine.reduce(
+          (n, path) =>
+            n + paths[j]!.filter((other) => crossed(path, [other]) > 0).length,
+          0,
+        );
+        if (crossings > 0) {
+          costs[i]!++;
+          costs[j]!++;
+          cost += crossings;
+        }
       }
       if (mine.some((path) => runsInto(path, boxes[j]!))) {
         costs[i]!++;
+        if (!struck.has(j)) {
+          struck.add(j);
+          cost++;
+        }
       }
       const dots = paths[j]!.flatMap((path) => path.slice(0, 1));
       if (
@@ -1429,6 +1711,31 @@ function arrange(
         })
       ) {
         costs[i]!++;
+        near++;
+      }
+    }
+  }
+  // Two leaders to scattered parts that end together read as one: the
+  // eye cannot tell which part each label names. A layout that keeps
+  // them apart (`spreadOut`) weighs it.
+  for (let i = 0; i < items.length; i++) {
+    const a = paths[i]!;
+    if (items[i]!.apart !== true || a.length !== 1 || a[0]!.length === 0) {
+      continue;
+    }
+    for (let j = i + 1; j < items.length; j++) {
+      const b = paths[j]!;
+      if (items[j]!.apart !== true || b.length !== 1 || b[0]!.length === 0) {
+        continue;
+      }
+      const [u, v] = [a[0]![0]!, b[0]![0]!];
+      if (
+        Math.hypot(u[0] - v[0], u[1] - v[1]) <
+        Math.max(items[i]!.h, items[j]!.h) * TOGETHER
+      ) {
+        costs[i]!++;
+        costs[j]!++;
+        near++;
       }
     }
   }
@@ -1452,8 +1759,11 @@ function arrange(
   }).length;
   return {
     placements,
-    // Each crossing is counted once, on both labels, so twice here.
-    cost: costs.reduce((sum, c) => sum + c, 0),
+    // Each label given a side that stands on another says why.
+    cost: cost + moved,
+    near,
+    struck: struck.size,
+    parts,
     costs,
     off,
     moved,
@@ -1465,20 +1775,28 @@ function arrange(
 }
 
 /**
- * Whether one layout reads better than another: it has fewer labels
- * out of the camera's view; or as few, and misleads less; or as little,
- * with fewer labels off the sides they were given; or with as few, with
- * shorter leaders.
+ * Whether one layout reads better than another: it misleads less
+ * (`misleadsBy`), or as little, with shorter leaders.
  */
 function better(a: Arranged, b: Arranged): boolean {
+  const by = misleadsBy(a, b);
+  return by < 0 || (by === 0 && a.length < b.length - 1e-6);
+}
+
+/** Which of two layouts misleads less, by the first count in which they differ: below 0 the first, 0 neither. */
+function misleadsBy(a: Arranged, b: Arranged): number {
   return (
-    a.off < b.off ||
-    (a.off === b.off &&
-      (a.cost < b.cost ||
-        (a.cost === b.cost &&
-          (a.moved < b.moved ||
-            (a.moved === b.moved && a.length < b.length - 1e-6)))))
+    a.off - b.off ||
+    a.cost - b.cost ||
+    a.struck - b.struck ||
+    a.near - b.near ||
+    a.parts - b.parts
   );
+}
+
+/** Whether a layout misleads at all, warned of or not. */
+function misleads(a: Arranged): boolean {
+  return a.cost > 0 || a.near > 0;
 }
 
 /** How a side is said in a message: "on the left", "above". */
@@ -1623,42 +1941,45 @@ interface Place {
 
 /**
  * The most labels for which the search starts again from each label's
- * nearest clear place. The second search can double the time: figures
- * of up to 16 labels, the most the corpus labels, took at most 20 s
- * with it, timed one after another under load, against a beat's 60 s
- * (notebooks/callouts.md). More labels are searched once.
+ * nearest clear place, and kicks: as many as the corpus labels. The
+ * second search can double the work, which `BUDGET` bounds in all. More
+ * labels are searched once.
  */
 const RESTART_UP_TO = 16;
 
 /**
  * The most labels for which the search also tries every two labels
  * trading sides: as many layouts as pairs of labels, each laid out
- * whole, so it is left to a figure of few labels.
+ * whole: at most 120 for 16 labels, against the several hundred the
+ * search arranges for such a figure before them.
  */
-const PAIRS_UP_TO = 12;
+const PAIRS_UP_TO = 16;
 
 /**
- * Searches for the layout that reads best, from the labels' first places.
- * Moving one label at a time, the search keeps a move only when the
- * layout misleads less, so it can stop where two labels would have to
- * move at once. So it starts again from each label's nearest place that
- * runs clear alone, as a hand would set each label first, and keeps the
- * better of the two (up to RESTART_UP_TO labels); then, for a figure of
- * few labels, tries each two labels on different sides trading sides.
+ * How many times over each label is kicked: moved to each other place
+ * that runs clear alone, the others settling round it for one round.
  */
-function search(
+const KICK_PASSES = 3;
+
+/**
+ * The share of the work the search has done by then that its kicks
+ * may spend, counted in layouts arranged.
+ */
+const KICK_SHARE = 0.5;
+
+/**
+ * Each label's places with what each costs it alone, measured once:
+ * a place whose leader is blocked with nothing else about seldom
+ * clears once the others are, so the layouts tried are those whose
+ * places run clear alone, or failing any, that cost less than now.
+ */
+function placesAlone(
   items: readonly Item[],
-  first: readonly Choice[],
-  arranged: Arranged,
   p: Style,
   drawing: Drawing,
-): Arranged {
-  // Each label's places with what each costs it alone, measured once:
-  // a place whose leader is blocked with nothing else about seldom
-  // clears once the others are, so the layouts tried are those whose
-  // places run clear alone, or failing any, that cost less than now.
+): (i: number) => readonly Place[] {
   const alone = new Map<number, Place[]>();
-  const placesOf = (i: number): readonly Place[] => {
+  return (i) => {
     let out = alone.get(i);
     if (out === undefined) {
       out = choicesFor(items[i]!, p, drawing).map((choice) => ({
@@ -1669,7 +1990,33 @@ function search(
     }
     return out;
   };
+}
+
+/**
+ * Searches for the layout that reads best, from the labels' first places.
+ * Moving one label at a time, the search keeps a move only when the
+ * layout misleads less, so it can stop where two labels would have to
+ * move at once. So it starts again from each label's nearest place that
+ * runs clear alone, as a hand would set each label first, and keeps the
+ * better of the two; where `kicks`, kicks each label to its other clear
+ * places, the rest settling round it (`kick`); and tries each two
+ * labels on different sides trading sides. All three for up to
+ * RESTART_UP_TO labels.
+ */
+function search(
+  items: readonly Item[],
+  first: readonly Choice[],
+  arranged: Arranged,
+  p: Style,
+  drawing: Drawing,
+  kicks: boolean,
+): Arranged {
+  const placesOf = placesAlone(items, p, drawing);
+  const begun = arrangements;
   let best = resolve(items, first, arranged, p, drawing, placesOf);
+  if (exhausted()) {
+    return best;
+  }
   const nearest = items.map(
     (_, i) => placesOf(i).find((c) => c.cost === 0)?.choice ?? first[i]!,
   );
@@ -1678,11 +2025,32 @@ function search(
     nearest.some((c, i) => !sameChoice(c, first[i]!))
   ) {
     let again = arrange(items, nearest, p, drawing);
-    if (again.cost > 0) {
+    if (misleads(again)) {
       again = resolve(items, nearest, again, p, drawing, placesOf);
     }
     if (better(again, best)) {
       best = again;
+    }
+  }
+  if (kicks && items.length <= RESTART_UP_TO && !exhausted()) {
+    // A kick moves several labels at once, and can bring the leaders
+    // of scattered parts to end together, which `spreadOut` would then
+    // lay out again at a cost this layout never weighed; so the kicks
+    // weigh it.
+    const apart = keptApart(items);
+    const from =
+      apart === items ? best : arrange(apart, best.choices, p, drawing);
+    const kicked = kick(
+      apart,
+      from,
+      p,
+      drawing,
+      placesOf,
+      arrangements - begun,
+    );
+    if (kicked !== from) {
+      best =
+        apart === items ? kicked : arrange(items, kicked.choices, p, drawing);
     }
   }
   if (items.length > PAIRS_UP_TO) {
@@ -1695,8 +2063,8 @@ function search(
       it.label.side !== "inside" &&
       arranged.costs[i] === 0,
   );
-  for (let i = 0; i < items.length; i++) {
-    for (let j = i + 1; j < items.length; j++) {
+  for (let i = 0; i < items.length && !exhausted(); i++) {
+    for (let j = i + 1; j < items.length && !exhausted(); j++) {
       const a = best.choices[i]!;
       const b = best.choices[j]!;
       if (
@@ -1729,6 +2097,81 @@ function search(
 }
 
 /**
+ * Kicks a layout out of where one move at a time leaves it: each label,
+ * those that mislead most first, moves to each other place that runs
+ * clear alone, its side's own or inside; the rest settle round it for
+ * one round, and the first such layout that reads better is kept. A
+ * cheaper layout that differs from this one in several labels at once,
+ * as three labels trading sides round a figure, is reached so, which
+ * neither moving one label nor trading two reaches. The kicks spend at
+ * most KICK_SHARE of the layouts arranged before them, and the round
+ * inside each kick stops there too, so the search stays bounded, and
+ * the same on every machine.
+ */
+function kick(
+  items: readonly Item[],
+  from: Arranged,
+  p: Style,
+  drawing: Drawing,
+  placesOf: (i: number) => readonly Place[],
+  spent: number,
+): Arranged {
+  let best = from;
+  const budget = arrangements + spent * KICK_SHARE;
+  // A label given a side, standing there clear, keeps it.
+  const kept = items.map(
+    (it, i) =>
+      it.label.side !== "auto" &&
+      it.label.side !== "inside" &&
+      from.costs[i] === 0,
+  );
+  for (let pass = 0; pass < KICK_PASSES && misleads(best); pass++) {
+    let changed = false;
+    const order = items
+      .map((_, i) => i)
+      .filter((i) => kept[i] !== true)
+      .sort((a, b) => best.costs[b]! - best.costs[a]! || a - b);
+    for (const i of order) {
+      for (const { choice, cost } of placesOf(i)) {
+        if (arrangements >= budget || exhausted() || !misleads(best)) {
+          return best;
+        }
+        if (
+          cost !== 0 ||
+          ("side" in choice && choice.slide !== 0) ||
+          sameChoice(choice, best.choices[i]!)
+        ) {
+          continue;
+        }
+        const choices = best.choices.map((c, k) => (k === i ? choice : c));
+        let trial = arrange(items, choices, p, drawing);
+        if (misleads(trial)) {
+          trial = resolve(
+            items,
+            choices,
+            trial,
+            p,
+            drawing,
+            placesOf,
+            1,
+            budget,
+          );
+        }
+        if (better(trial, best)) {
+          best = trial;
+          changed = true;
+          break;
+        }
+      }
+    }
+    if (!changed) {
+      break;
+    }
+  }
+  return best;
+}
+
+/**
  * The search for a layout that misleads less than the first: round by
  * round, each label that may move, those that mislead most first, tries
  * its other places with the rest where they are, and takes the one that
@@ -1736,7 +2179,8 @@ function search(
  * as much, the one that keeps most labels on the sides they were
  * given, and then the one whose leaders run shortest. A label given a
  * side whose leader runs clear there stays. It ends when nothing
- * misleads, or a round changes nothing.
+ * misleads, a round changes nothing, after `rounds` rounds, or once
+ * `until` layouts have been arranged in all.
  */
 function resolve(
   items: readonly Item[],
@@ -1745,6 +2189,8 @@ function resolve(
   p: Style,
   drawing: Drawing,
   placesOf: (i: number) => readonly Place[],
+  rounds = ROUNDS,
+  until = Infinity,
 ): Arranged {
   let best = arranged;
   const choices = [...first];
@@ -1754,14 +2200,14 @@ function resolve(
       it.label.side !== "inside" &&
       arranged.costs[i] === 0,
   );
-  for (let round = 0; round < ROUNDS && best.cost > 0; round++) {
+  for (let round = 0; round < rounds && misleads(best); round++) {
     let changed = false;
     const order = items
       .map((_, i) => i)
       .filter((i) => fixed[i] !== true)
       .sort((a, b) => best.costs[b]! - best.costs[a]! || a - b);
     for (const i of order) {
-      if (best.cost === 0) {
+      if (!misleads(best) || exhausted()) {
         break;
       }
       const places = placesOf(i);
@@ -1772,6 +2218,9 @@ function resolve(
           : places.filter((c) => c.cost < best.costs[i]!);
       let found: { choice: Choice; arranged: Arranged } | undefined;
       for (const { choice } of tried) {
+        if (arrangements >= until || exhausted()) {
+          break;
+        }
         if (sameChoice(choice, choices[i]!)) {
           continue;
         }
@@ -1800,7 +2249,11 @@ function resolve(
   // leader for nothing. Each label off its first place tries that again,
   // then places nearer it along the side it took, and takes the first
   // with which no label misleads more than it does now.
-  for (let i = 0; i < items.length; i++) {
+  for (
+    let i = 0;
+    i < items.length && arrangements < until && !exhausted();
+    i++
+  ) {
     const now = choices[i]!;
     for (const back of backToward(first[i]!, now)) {
       const trial = arrange(
@@ -1844,10 +2297,13 @@ function backToward(first: Choice, now: Choice): Choice[] {
 }
 
 /**
- * What a place costs a label with no other label about: each part its
- * leader runs through or along, and a box out of the camera's view or
- * in a neighbor's way, counted double. A place inside is clear by how it is
- * chosen, or not there to take.
+ * What a place costs a label with no other label about: each warning
+ * its leader would draw, running through other parts or along them, a
+ * box out of the camera's view or in a neighbor's way, and a little for
+ * each part crossed (`PART`). A place inside is clear by how it is
+ * chosen, or not there to take. A leader across the figure is not
+ * priced here, only once a layout is arranged (`FAR`): the place is
+ * still worth trying, as the other labels may want its side.
  */
 function soloCost(
   it: Item,
@@ -1900,7 +2356,10 @@ function soloCost(
     drawing.obstacles(it.figure).some((o) => overlaps(want, o.box, PAD));
   const { paths } = clearLeaders(l, drawing, []);
   return (
-    blockedAt(drawing, paths, it.ends) + siblingDots(paths) + (out ? 2 : 0)
+    blockedAt(drawing, paths, it.ends) +
+    partsCrossed(drawing, paths, it.ends) * PART +
+    siblingDots(paths) +
+    (out ? 1 : 0)
   );
 }
 
@@ -1933,8 +2392,60 @@ function siblingDots(paths: readonly (readonly Vec[])[]): number {
 }
 
 /**
- * How many parts a label's leaders mislead at, each measured from its
- * own part, and how many of its parts its own dots hide whole.
+ * How many of a label's leaders run over more than half the figure's
+ * length inside it, to come out on its far side: an eye named from
+ * beyond the tail. The check warns of it no more than of one that clips
+ * the part beside it, but it reads as pointing along the whole figure,
+ * so of two layouts the check counts alike, the one with fewer stands.
+ */
+function farAcross(paths: readonly (readonly Vec[])[], figure: Box): number {
+  const half = Math.max(figure.x1 - figure.x0, figure.y1 - figure.y0) / 2;
+  return paths.filter((path) => {
+    let inside = 0;
+    for (let k = 1; k < path.length; k++) {
+      const [ax, ay] = path[k - 1]!;
+      const [bx, by] = path[k]!;
+      inside +=
+        Math.max(0, shareInBox(ax, ay, bx, by, figure)) *
+        Math.hypot(bx - ax, by - ay);
+    }
+    return inside > half;
+  }).length;
+}
+
+/**
+ * What a leader across the whole figure adds to what its label costs,
+ * beside the 1 of each warning: less than one, since a warning comes
+ * first, and more than any count of parts crossed (`PART`).
+ */
+const FAR = 0.5;
+
+/**
+ * What each part crossed adds to what a label costs, beside the 1 of
+ * each warning: so little that no count of parts outweighs a warning,
+ * but enough that a label whose leader is warned of wherever it stands
+ * still tries the places where it crosses fewer.
+ */
+const PART = 1e-3;
+
+/** How many other parts a label's leaders run through or along, leader by leader. */
+function partsCrossed(
+  drawing: Drawing,
+  paths: readonly (readonly Vec[])[],
+  ends: readonly End[],
+): number {
+  return paths.reduce(
+    (n, path, k) => n + drawing.blockers(path, ends[k]!).size,
+    0,
+  );
+}
+
+/**
+ * How many warnings a label's leaders draw from the check, each
+ * measured from its own part: one for each leader that runs through
+ * other parts, one for each that runs along the edge of parts it does
+ * not run through, and one for each of its parts its own dots hide
+ * whole.
  */
 function blockedAt(
   drawing: Drawing,
@@ -1943,7 +2454,14 @@ function blockedAt(
 ): number {
   let n = 0;
   paths.forEach((path, k) => {
-    n += drawing.blockers(path, ends[k]!).size;
+    const parts = [...drawing.blockers(path, ends[k]!).values()];
+    const through = parts.map((bs) => bs.some((b) => b.how === "through"));
+    if (through.some((t) => t)) {
+      n++;
+    }
+    if (through.some((t) => !t)) {
+      n++;
+    }
     if (drawing.hides(drawing.dotsOf(path, ends[k]), ends[k]!)) {
       n++;
     }
@@ -2140,7 +2658,19 @@ interface Spot {
  * length; for an anchor, or a part with no drawing of its own, the one
  * point a leader ends on.
  */
-function partPoints(end: End): Vec[] {
+function partPoints(end: End): readonly Vec[] {
+  let out = PART_POINTS.get(end);
+  if (out === undefined) {
+    out = measurePoints(end);
+    PART_POINTS.set(end, out);
+  }
+  return out;
+}
+
+/** Each part's points, as `partPoints` found them: every layout tried asks. */
+const PART_POINTS = new WeakMap<End, readonly Vec[]>();
+
+function measurePoints(end: End): Vec[] {
   // Pinned at a point by "at", or an anchor: that point alone.
   const lines = (end.box === undefined ? [] : (end.ink?.marks ?? []))
     .filter((m) => !m.text)
@@ -2217,6 +2747,25 @@ function chooseInside(
 ): Spot | undefined {
   const { end, w, h, figure } = it;
   const several = it.ends.length > 1;
+  // What does not change from layout to layout is found once: which
+  // points along the part lie open, and whether each place tried runs
+  // clear of the drawing; only the labels set inside before it differ.
+  let seen = INSIDE_SEEN.get(drawing);
+  if (seen === undefined) {
+    seen = new WeakMap();
+    INSIDE_SEEN.set(drawing, seen);
+  }
+  let byEnd = seen.get(end);
+  if (byEnd === undefined) {
+    byEnd = new Map();
+    seen.set(end, byEnd);
+  }
+  const memoKey = `${w} ${h} ${within} ${it.ends.length} ${figure.x0} ${figure.y0} ${figure.x1} ${figure.y1}`;
+  let memo = byEnd.get(memoKey);
+  if (memo === undefined) {
+    memo = { clear: new Map() };
+    byEnd.set(memoKey, memo);
+  }
   const points = several ? [end.point] : partPoints(end);
   const near = {
     x0: figure.x0 - 0.5,
@@ -2230,7 +2779,7 @@ function chooseInside(
   // A leader leaves its part where nothing else runs close, so its dot
   // is not read as on a curve that crosses there; only where the whole
   // part is crowded, from anywhere along it.
-  const open = points.map((at) => {
+  const open = (memo.open ??= points.map((at) => {
     const r = ANCHOR_CLEAR;
     const around = {
       x0: at[0] - r,
@@ -2259,7 +2808,7 @@ function chooseInside(
           return false;
         }),
     );
-  });
+  }));
   const order = [
     ...points.flatMap((_, i) => (open[i] === true ? [i] : [])),
     ...points.flatMap((_, i) => (open[i] === true ? [] : [i])),
@@ -2280,6 +2829,15 @@ function chooseInside(
         ) {
           continue;
         }
+        const index =
+          (reach * points.length + along) * INSIDE_WAYS.length + way;
+        const known = memo.clear.get(index);
+        if (known === false) {
+          continue;
+        }
+        if (known === true) {
+          return { box: b, anchor: at, along };
+        }
         // From just off the part, so a line the part lies on, a joint
         // on its struts, does not count as crossed where it starts.
         const touch = touchOf(at, b);
@@ -2296,11 +2854,11 @@ function chooseInside(
           ];
           return { leader, end: e };
         });
-        if (
-          pieces.every((piece) =>
-            leaders.every(({ leader, end: e }) => clearOf(piece, b, leader, e)),
-          )
-        ) {
+        const clear = pieces.every((piece) =>
+          leaders.every(({ leader, end: e }) => clearOf(piece, b, leader, e)),
+        );
+        memo.clear.set(index, clear);
+        if (clear) {
           return { box: b, anchor: at, along };
         }
       }
@@ -2308,6 +2866,16 @@ function chooseInside(
   }
   return undefined;
 }
+
+/**
+ * What `chooseInside` has found of a label's places inside, by drawing
+ * and part: which points along the part lie open, and whether each place
+ * tried, by its index, runs clear of the drawing.
+ */
+const INSIDE_SEEN = new WeakMap<
+  Drawing,
+  WeakMap<End, Map<string, { open?: boolean[]; clear: Map<number, boolean> }>>
+>();
 
 /**
  * Whether a mark of the drawing leaves a place clear: none of its
@@ -2378,6 +2946,20 @@ function segmentInBox(
   by: number,
   b: Box,
 ): boolean {
+  return shareInBox(ax, ay, bx, by, b) >= 0;
+}
+
+/**
+ * What share of the segment from (ax, ay) to (bx, by) lies in a box: 0
+ * where it only touches it, and -1 where it misses it.
+ */
+function shareInBox(
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  b: Box,
+): number {
   let t0 = 0;
   let t1 = 1;
   const dx = bx - ax;
@@ -2391,24 +2973,24 @@ function segmentInBox(
   for (const [p, q] of edges) {
     if (Math.abs(p) < 1e-12) {
       if (q < 0) {
-        return false;
+        return -1;
       }
       continue;
     }
     const r = q / p;
     if (p < 0) {
       if (r > t1) {
-        return false;
+        return -1;
       }
       t0 = Math.max(t0, r);
     } else {
       if (r < t0) {
-        return false;
+        return -1;
       }
       t1 = Math.min(t1, r);
     }
   }
-  return t0 <= t1;
+  return t0 <= t1 ? t1 - t0 : -1;
 }
 
 /**
@@ -3293,6 +3875,7 @@ function textElement(
     color: string;
     maxWidth?: number | undefined;
     halo?: boolean | string | undefined;
+    tone?: Tone | undefined;
   },
   at: Vec,
   align: "left" | "right" | "center",
@@ -3308,6 +3891,11 @@ function textElement(
     color: label.color ?? p.color,
     ...(p.maxWidth === undefined ? {} : { maxWidth: p.maxWidth }),
     ...(p.halo === undefined ? {} : { halo: p.halo }),
+    ...(p.tone === undefined
+      ? {}
+      : p.tone === "halo"
+        ? { halo: true }
+        : { color: p.tone === "pale" ? "ink" : DARK_INK, trueColor: true }),
   };
 }
 
@@ -3447,19 +4035,22 @@ function clearLeader(
   leaders: readonly Vec[][],
 ): { points: Vec[]; exit?: Vec } {
   const first = defaultLeader(l.end, l.side, l.box);
-  const cost = (points: readonly Vec[]) =>
-    drawing.blockers(points, l.end).size +
-    crossed(points, leaders) +
-    (drawing.hides(drawing.dotsOf(points, l.end), l.end) ? 1 : 0);
+  // What the check would warn of, and of ways out it warns of alike,
+  // the one through and across the fewest.
+  const cost = (points: readonly Vec[]): readonly [number, number] => [
+    blockedAt(drawing, [points], [l.end]) +
+      leaders.filter((other) => crossed(points, [other]) > 0).length,
+    drawing.blockers(points, l.end).size + crossed(points, leaders),
+  ];
   if (l.slant !== undefined) {
     // Its angle is chosen, so its way out is too.
     return { points: slantLeader(l, l.slant) };
   }
-  let best: { points: Vec[]; cost: number; exit?: Vec } = {
+  let best: { points: Vec[]; cost: readonly [number, number]; exit?: Vec } = {
     points: first,
     cost: cost(first),
   };
-  if (best.cost === 0 || l.end.box === undefined) {
+  if (best.cost[1] === 0 || l.end.box === undefined) {
     return best;
   }
   const { touch, knee } = leaderPoints(l.side, l.box);
@@ -3474,9 +4065,9 @@ function clearLeader(
   for (const d of tries) {
     const points = [startOn(l.end, [c[0] + d[0], c[1] + d[1]]), knee, touch];
     const k = cost(points);
-    if (k < best.cost) {
+    if (k[0] < best.cost[0] || (k[0] === best.cost[0] && k[1] < best.cost[1])) {
       best = { points, cost: k, exit: d };
-      if (k === 0) {
+      if (k[1] === 0) {
         break;
       }
     }
@@ -3562,6 +4153,19 @@ const AUTO_APPROACH = 45;
  * round or square part, which runs no way in particular.
  */
 function axisOf(end: End): Axis | undefined {
+  // Measured once a part: every layout tried asks it of every label.
+  if (AXES.has(end)) {
+    return AXES.get(end);
+  }
+  const out = measureAxis(end);
+  AXES.set(end, out);
+  return out;
+}
+
+/** Each part's axis, as `axisOf` measured it. */
+const AXES = new WeakMap<End, Axis | undefined>();
+
+function measureAxis(end: End): Axis | undefined {
   if (end.ink === undefined || end.part === undefined) {
     return undefined;
   }
@@ -3905,9 +4509,31 @@ const INSET = 0.85;
  * inscribed in the part's box.
  */
 function startOn(end: End, toward: Vec): Vec {
-  if (end.box === undefined) {
+  const { box } = end;
+  if (box === undefined) {
     return end.point;
   }
+  // Found once for each place a leader comes from: the layouts tried
+  // bring a label to the same places again and again.
+  let known = STARTS.get(end);
+  if (known === undefined) {
+    known = new Map();
+    STARTS.set(end, known);
+  }
+  const key = `${toward[0]} ${toward[1]}`;
+  let out = known.get(key);
+  if (out === undefined) {
+    out = findStart(end, box, toward);
+    known.set(key, out);
+  }
+  return out;
+}
+
+/** Where leaders leave each part, by the point they run toward; see `startOn`. */
+const STARTS = new WeakMap<End, Map<string, Vec>>();
+
+/** Where a leader running toward `toward` leaves its part, found afresh. */
+function findStart(end: End, box: Box, toward: Vec): Vec {
   if (end.edge === true) {
     const near = nearestOutline(end, toward);
     if (near !== undefined) {
@@ -3952,7 +4578,7 @@ function startOn(end: End, toward: Vec): Vec {
       return near;
     }
   }
-  return onEllipse(end.box, toward, INSET);
+  return onEllipse(box, toward, INSET);
 }
 
 /**
@@ -3992,6 +4618,16 @@ interface Piece {
   /** The part, for counting: "er.upper", or the node when it is keyed by none. */
   readonly part: string;
 }
+
+/** A color painted over an opaque one, as a renderer lays it. */
+function over(ground: RGBA, c: RGBA): RGBA {
+  const mix = (k: 0 | 1 | 2) => ground[k] + (c[k] - ground[k]) * c[3];
+  return [mix(0), mix(1), mix(2), 1];
+}
+
+/** How many points across and down a label's words `Drawing.groundsOf` reads. */
+const GROUND_ACROSS = 9;
+const GROUND_DOWN = 3;
 
 /** A node beside a figure that its labels keep off, and the box they keep off. */
 interface Obstacle {
@@ -4215,6 +4851,37 @@ class Drawing {
   }
 
   /**
+   * What lies beneath a box, at points across it, in a dark theme and in
+   * a light one: every fill drawn there over the background, in the
+   * order drawn, those in their true colors the same in both.
+   */
+  groundsOf(b: Box): { readonly dark: RGBA; readonly light: RGBA }[] {
+    const under = this.pieces.filter(
+      (q) =>
+        q.mark.paint !== undefined && !q.mark.text && intersects(q.mark.box, b),
+    );
+    const out: { dark: RGBA; light: RGBA }[] = [];
+    for (let i = 0; i < GROUND_ACROSS; i++) {
+      for (let j = 0; j < GROUND_DOWN; j++) {
+        const x = b.x0 + ((b.x1 - b.x0) * (i + 0.5)) / GROUND_ACROSS;
+        const y = b.y0 + ((b.y1 - b.y0) * (j + 0.5)) / GROUND_DOWN;
+        let dark = parseColor(BACKGROUND);
+        let light = parseColor(LIGHT_BACKGROUND);
+        for (const { mark } of under) {
+          if (!inside(mark, x, y)) {
+            continue;
+          }
+          const { color, trueColor } = mark.paint!;
+          dark = over(dark, color);
+          light = over(light, trueColor ? color : onLight(color));
+        }
+        out.push({ dark, light });
+      }
+    }
+    return out;
+  }
+
+  /**
    * The nodes a label off this figure must keep off: every other node
    * whose drawing lies clear of the figure, such as a slider beside it
    * or a title above it. One that reaches into the figure is part of
@@ -4271,6 +4938,7 @@ class Drawing {
     const key = `${end.node}.${end.part ?? ""} ${end.edge === true} ${points.join(" ")}`;
     let out = this.#blocked.get(key);
     if (out === undefined) {
+      routes++;
       out = this.#blockersOf(points, end);
       this.#blocked.set(key, out);
     }
@@ -4309,6 +4977,28 @@ class Drawing {
     return `${node}.${keys.slice(0, shared + 1).join(".")}`;
   }
 
+  /** The marks whose areas go round each point leaders start from. */
+  readonly #arounds = new Map<string, ReadonlySet<InkMark>>();
+
+  /**
+   * The marks whose areas go round a point (`encloses`), found once for
+   * each point leaders start from: a label tried in many layouts leaves
+   * its part from the same few points again and again.
+   */
+  #around(at: Vec): ReadonlySet<InkMark> {
+    const key = `${at[0]} ${at[1]}`;
+    let out = this.#arounds.get(key);
+    if (out === undefined) {
+      out = new Set(
+        this.pieces.flatMap(({ mark }) =>
+          mark.area && encloses(mark, at[0], at[1]) ? [mark] : [],
+        ),
+      );
+      this.#arounds.set(key, out);
+    }
+    return out;
+  }
+
   #blockersOf(points: readonly Vec[], end: End): Blockers {
     const out = new Map<string, Blocker[]>();
     const [start] = points;
@@ -4343,11 +5033,9 @@ class Drawing {
     // markings, but leaves by the short way (longWayOut): a leader run
     // the length of the body reads as pointing along it.
     const last = points.at(-1)!;
+    const around = this.#around(start!);
     const leaves = (h: InkMark) =>
-      h.area &&
-      !h.text &&
-      encloses(h, start![0], start![1]) &&
-      !encloses(h, last[0], last[1]);
+      around.has(h) && !h.text && !encloses(h, last[0], last[1]);
     const bodies = new Set(
       this.pieces.flatMap(({ node, mark: h }) => {
         if (owns(end, node, h.key) || !leaves(h)) {
@@ -4363,9 +5051,7 @@ class Drawing {
       if (mark.area) {
         return false;
       }
-      holders ??= this.pieces.flatMap(({ mark: h }) =>
-        h.area && !h.text && encloses(h, start![0], start![1]) ? [h] : [],
-      );
+      holders ??= [...around].filter((h) => !h.text);
       return holders.some((h) => liningOf(mark, h));
     };
     for (const { node, mark, part, index } of this.pieces) {
@@ -4395,7 +5081,7 @@ class Drawing {
           found.push({ how, name });
         }
       };
-      const holds = mark.area && encloses(mark, start![0], start![1]);
+      const holds = around.has(mark);
       if (holds && isSolid(mark) && leaves(mark) && longWayOut(mark, points)) {
         add("through");
         continue;

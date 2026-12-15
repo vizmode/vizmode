@@ -9,6 +9,7 @@
 import { z } from "zod";
 import type { Ease } from "./beat.ts";
 import type { AssetPin } from "./catalog.ts";
+import type { RGBA } from "./color.ts";
 import type { Box, Matrix, Vec } from "./geometry.ts";
 import type { Rendered } from "./element.ts";
 import type { Value } from "./expr.ts";
@@ -366,6 +367,12 @@ export interface InkMark {
    * cover: a shape, not a letter, filled at 0.4 opacity or more.
    */
   readonly cover?: boolean;
+  /**
+   * What its fill paints, its alpha times the mark's opacity, and
+   * whether a light theme leaves it as it is (`Style.trueColor`):
+   * absent for a mark with no fill.
+   */
+  readonly paint?: { readonly color: RGBA; readonly trueColor: boolean };
   /**
    * Points where it shows, as the check samples a part to tell whether
    * any of it can be seen: along its outline, or for a letter, inside
