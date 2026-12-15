@@ -504,13 +504,15 @@ function winged(): Plan {
       "taper",
       [0.44, 0.4],
     ),
-    rb(bone("head", "neck", 0.58, -68), "ball", 0.58),
+    // The beak grows from the front of the face at the eye's height,
+    // its base under the head's outline, never out of the cheek.
     rb(
-      bone("beak", "head", 0.46, -4, { along: 0.5, offset: [0, -0.05] }),
+      bone("beak", "head", 0.46, -4, { along: 0.86, offset: [0, 0.01] }),
       "spike",
       0.16,
       "accent",
     ),
+    rb(bone("head", "neck", 0.58, -68), "ball", 0.58),
     rb(
       bone("eye", "head", 0.13, 8, { along: 0.56, offset: [0.02, 0.07] }),
       "eye",
