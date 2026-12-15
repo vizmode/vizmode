@@ -24,7 +24,7 @@
 
 import path from "node:path";
 import type { Band, FigureSpec, Mesh, PartSpec } from "../anatomy.ts";
-import { readGlb, toTriangle } from "../anatomy.ts";
+import { liningOf, readGlb, shifted, toTriangle } from "../anatomy.ts";
 import type { Context, Side, System } from "./common.ts";
 import { fmaByLabel, modelStructures } from "./common.ts";
 
@@ -282,6 +282,93 @@ function clearPath(
   });
 }
 
+/**
+ * How far a ray from p along d first meets meshes' surfaces: Infinity
+ * where it meets none (Möller–Trumbore).
+ */
+function rayTo(ms: readonly Mesh[]): (p: V, d: V) => number {
+  return (p, d) => {
+    let best = Infinity;
+    for (const m of ms) {
+      for (let t = 0; t < m.idx.length; t += 3) {
+        const [a, b, c] = [0, 1, 2].map((k) => {
+          const i = m.idx[t + k]! * 3;
+          return [m.pos[i]!, m.pos[i + 1]!, m.pos[i + 2]!] as V;
+        }) as [V, V, V];
+        const e1: V = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+        const e2: V = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+        const h: V = [
+          d[1] * e2[2] - d[2] * e2[1],
+          d[2] * e2[0] - d[0] * e2[2],
+          d[0] * e2[1] - d[1] * e2[0],
+        ];
+        const det = e1[0] * h[0] + e1[1] * h[1] + e1[2] * h[2];
+        if (Math.abs(det) < 1e-12) {
+          continue;
+        }
+        const s: V = [p[0] - a[0], p[1] - a[1], p[2] - a[2]];
+        const u = (s[0] * h[0] + s[1] * h[1] + s[2] * h[2]) / det;
+        if (u < 0 || u > 1) {
+          continue;
+        }
+        const q: V = [
+          s[1] * e1[2] - s[2] * e1[1],
+          s[2] * e1[0] - s[0] * e1[2],
+          s[0] * e1[1] - s[1] * e1[0],
+        ];
+        const v = (d[0] * q[0] + d[1] * q[1] + d[2] * q[2]) / det;
+        if (v < 0 || u + v > 1) {
+          continue;
+        }
+        const at = (e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) / det;
+        if (at > 0 && at < best) {
+          best = at;
+        }
+      }
+    }
+    return best;
+  };
+}
+
+/** The kneecap's joint surface, as its cartilage part lines it. */
+export const PATELLAR_FACING = { toward: [0, 1, 0] as V, cos: 0.55 };
+
+/**
+ * How far back the kneecap moves to sit in its groove: till its
+ * cartilage, as drawn, meets the femur's, as drawn (lifted 2 mm), or
+ * the femur, along the straight line back (+y). The Atlas's kneecap
+ * stands forward of its femur; drawn there, a patient reads it as
+ * dislocated (notebooks/anatomy.md).
+ */
+export function seatOf(data: string, side: Side): V {
+  const k = kneeOf(data, side);
+  const back: V = [0, 1, 0];
+  const forward: V = [0, -1, 0];
+  const lining = k
+    .mesh("patella")
+    .map((m) =>
+      liningOf(m, null, 5, PATELLAR_FACING.toward, PATELLAR_FACING.cos),
+    );
+  const cartilage = k
+    .mesh("articular_cartilage_of_knee")
+    .map((m) => liningOf(m, null, 0, undefined, 0, FEMORAL_LIFT));
+  const toFemur = rayTo([...cartilage, ...k.mesh("femur")]);
+  const toLining = rayTo(lining);
+  const by = Math.min(
+    ...points(lining).map((p) => toFemur(p, back)),
+    ...points(cartilage).map((p) => toLining(p, forward)),
+  );
+  if (!Number.isFinite(by)) {
+    throw new Error(`the ${side} kneecap meets nothing behind it`);
+  }
+  // To a tenth of a millimeter, down, so the two surfaces touch and
+  // never pass through each other.
+  return [0, Math.floor(by * 10) / 10, 0];
+}
+
+/** How far the femur's cartilage is lifted off the bone (mm). */
+const FEMORAL_LIFT = 2;
+
 /** A point moved `by` mm along the way from `a` to it, into its bone. */
 function sunk(p: V, a: V, by: number): V {
   const d: V = [p[0] - a[0], p[1] - a[1], p[2] - a[2]];
@@ -294,12 +381,13 @@ function sunk(p: V, a: V, by: number): V {
 }
 
 /** Where each band runs on a side's knee, and the cut planes, by rule. */
-export function ligaments(data: string, side: Side) {
+export function ligaments(data: string, side: Side, seat: V) {
   const k = kneeOf(data, side);
   const femur = k.mesh("femur");
   const tibia = k.mesh("tibia");
   const fibula = k.mesh("fibula");
-  const patella = k.mesh("patella");
+  // The kneecap where it is drawn, seated in its groove (seatOf).
+  const patella = k.mesh("patella").map((m) => shifted(m, seat));
   const meniscus = k.mesh("meniscus");
   const enthesis = (kind: string) => mean(points(k.mesh(kind)));
   const tp = points(tibia);
@@ -381,18 +469,27 @@ export function ligaments(data: string, side: Side) {
   const Y: V = [0, 1, 0];
   const bands: Record<string, Band> = {
     anterior_cruciate_ligament: {
+      ends: [
+        ["femur", "femoral_cartilage"],
+        ["tibia", "tibial_cartilage"],
+      ],
       path: [sunk(aclF, aclT, 2), sunk(aclT, aclF, 2)],
       width: 10,
       thickness: 6,
       across: X,
     },
     posterior_cruciate_ligament: {
+      ends: [
+        ["femur", "femoral_cartilage"],
+        ["tibia", "tibial_cartilage"],
+      ],
       path: [sunk(pclF, pclT, 2), sunk(pclT, pclF, 2)],
       width: 12,
       thickness: 7,
       across: X,
     },
     lateral_collateral_ligament: {
+      ends: [["femur", "femoral_cartilage"], ["fibula"]],
       path: clearPath(
         sunk(lclF, lclT, 1.5),
         sunk(lclT, lclF, 1.5),
@@ -407,6 +504,7 @@ export function ligaments(data: string, side: Side) {
       across: Y,
     },
     medial_collateral_ligament: {
+      ends: [["femur", "femoral_cartilage"], ["tibia"]],
       path: clearPath(
         sunk(mclF, mclT, 1),
         sunk(mclT, mclF, 1),
@@ -421,6 +519,7 @@ export function ligaments(data: string, side: Side) {
       across: Y,
     },
     patellar_tendon: {
+      ends: [["patella"], ["tibia"]],
       path: clearPath(
         sunk(apex, tub, 1),
         sunk(tub, apex, 2),
@@ -436,6 +535,7 @@ export function ligaments(data: string, side: Side) {
       across: X,
     },
     quadriceps_tendon: {
+      ends: [["patella"], []],
       path: [sunk(base, quadMid, 3), quadMid, quadTop],
       width: 30,
       thickness: 6,
@@ -508,13 +608,15 @@ async function parts(ctx: Context, omit: readonly string[] = []) {
       }
       return [id];
     });
-  const run = BY_SIDE((side) => ligaments(ctx.data, side));
+  const seat = BY_SIDE((side) => seatOf(ctx.data, side));
+  const run = BY_SIDE((side) => ligaments(ctx.data, side, seat[side]));
   const out: PartSpec[] = [
     ...BONES.map(([key, name]): PartSpec => ({
       key,
       name,
       system: "bone",
       nodes: BY_SIDE((side) => [node(key, side)]),
+      ...(key === "patella" ? { shift: seat } : {}),
       fma: BY_SIDE((side) => [CROSSWALK[key]![side]]),
     })),
     {
@@ -522,7 +624,7 @@ async function parts(ctx: Context, omit: readonly string[] = []) {
       name: SOFT[0]![1],
       system: "cartilage",
       nodes: BY_SIDE((side) => [node("articular_cartilage_of_knee", side)]),
-      lift: 2,
+      lift: FEMORAL_LIFT,
       fma: BY_SIDE((side) => [CROSSWALK.articular_cartilage_of_knee![side]]),
     },
     {
@@ -540,7 +642,7 @@ async function parts(ctx: Context, omit: readonly string[] = []) {
       key: "patellar_cartilage",
       name: SOFT[2]![1],
       system: "cartilage",
-      lines: { of: "patella", toward: [0, 1, 0], cos: 0.55 },
+      lines: { of: "patella", ...PATELLAR_FACING },
       fma: fma("patellar_cartilage"),
     },
     ...(["medial", "lateral"] as const).map((piece): PartSpec => ({
@@ -647,17 +749,17 @@ export const SYSTEM: System = {
     const cruciates: FigureSpec = {
       ...base,
       title:
-        "Inside the knee: the cruciate ligaments, cut down the middle and seen from the outer side",
+        "Inside the knee: the cruciate ligaments (ACL and PCL), cut down the middle and seen from the outer side",
       view: "lateral",
       clip: {
-        parts: ["patella", "medial_meniscus", "lateral_meniscus"],
+        parts: ["medial_meniscus", "lateral_meniscus"],
         margin: 45,
       },
       cut: {
         // The femur's mesh is open where its cartilage was cut from it,
         // so it has no inside to show: its outer half is taken away
         // with no cut face, the inner condyle's wall seen beyond.
-        parts: ["tibia", "patella", "patellar_tendon", "quadriceps_tendon"],
+        parts: ["tibia"],
         at: 0,
         // The view's depth toward the viewer: −x for the right knee
         // seen from its right, +x for the left.
@@ -674,11 +776,21 @@ export const SYSTEM: System = {
       // The cartilages are sheets, with no inside to cut: past the plane
       // they showed only as flecks at the femur's edge.
       // The MCL lies beyond the inner condyle, and showed only as a
-      // fleck at the notch's top.
+      // fleck at the notch's top. The kneecap lies to the outer side of
+      // the notch, and its tendons with it: the cut leaves of the kneecap
+      // only its inner 10 mm, standing 15 mm off the femur's inner half
+      // (the whole kneecap's outline comes within 1.4 mm), as if
+      // dislocated; it takes the patellar tendon away whole, and leaves
+      // of the quadriceps tendon a sliver short of the kneecap.
       parts: all.parts.filter(
         (p) =>
           !p.key.endsWith("_cartilage") &&
-          p.key !== "medial_collateral_ligament",
+          ![
+            "patella",
+            "medial_collateral_ligament",
+            "patellar_tendon",
+            "quadriceps_tendon",
+          ].includes(p.key),
       ),
     };
     return [

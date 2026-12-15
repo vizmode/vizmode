@@ -9,6 +9,7 @@ import {
   halfOf,
   liningOf,
   pieceOf,
+  shifted,
   transformOf,
 } from "../scripts/anatomy.ts";
 import type { Lists } from "../scripts/skeleton.ts";
@@ -273,14 +274,30 @@ void suite("the systems' figures", () => {
         middle(top, "patellar_tendon")[1] < middle(top, "tibial_cartilage")[1],
       );
       // From the outer side, the right knee's front faces the viewer's
-      // right: the kneecap lies that way of the femur.
-      for (const name of ["knee_joint_side", "knee_cruciates"]) {
-        const s = of(name);
-        assert.ok(
-          (middle(s, "patella")[0] - middle(s, "femur")[0]) * -outer > 0,
-          `${side}: ${name}`,
-        );
-      }
+      // right: the kneecap lies that way of the femur, and seated in its
+      // groove, its cartilage meeting the femur's, never floating off it.
+      const s = of("knee_joint_side");
+      assert.ok(
+        (middle(s, "patella")[0] - middle(s, "femur")[0]) * -outer > 0,
+        `${side}: the kneecap from the side`,
+      );
+      const loops = (key: string) =>
+        s.parts.find((p) => p.key === key)!.d.flatMap((l) => decodeLoop(l));
+      const kneecap = loops("patellar_cartilage");
+      const groove = [...loops("femoral_cartilage"), ...loops("femur")];
+      const gap = Math.min(
+        ...kneecap.map(([x, y]) =>
+          Math.min(...groove.map(([u, v]) => Math.hypot(x - u, y - v))),
+        ),
+      );
+      assert.ok(gap < 4, `${side}: the kneecap ${gap} px off its groove`);
+      // Cut down the notch, which passes the kneecap's inner edge, the
+      // kneecap and its tendons would be slivers standing off the femur.
+      const cut = of("knee_cruciates");
+      assert.ok(
+        cut.parts.every((p) => !/patella|tendon/.test(p.key)),
+        `${side}: the cut leaves out the kneecap and its tendons`,
+      );
     }
   });
 
@@ -480,6 +497,13 @@ void suite("the systems' generator", () => {
     const top = aboveOf(box, 0.5);
     assert.equal(top.idx.length, 6);
     assert.equal(top.pos.length, 12);
+    // Moved, a mesh keeps its triangles, every vertex moved alike.
+    const moved = shifted(box, [0, 6.8, -1]);
+    assert.equal(moved.idx, box.idx);
+    assert.deepEqual(
+      [...moved.pos].map((v, i) => Math.round((v - box.pos[i]!) * 10) / 10),
+      [...box.pos].map((_, i) => [0, 6.8, -1][i % 3]),
+    );
   });
 
   void test("a system's structures are its meshes, each named by its header and sided by where it lies", () => {

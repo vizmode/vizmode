@@ -5,14 +5,14 @@
     "left": "hra-knee-male-left/3d-vh-m-knee-l.glb"
   },
   "width": 1000,
-  "title": "Inside the knee: the cruciate ligaments, cut down the middle and seen from the outer side",
+  "title": "Inside the knee: the cruciate ligaments (ACL and PCL), cut down the middle and seen from the outer side",
   "view": "lateral",
   "clip": {
-    "parts": ["patella", "medial_meniscus", "lateral_meniscus"],
+    "parts": ["medial_meniscus", "lateral_meniscus"],
     "margin": 45
   },
   "cut": {
-    "parts": ["tibia", "patella", "patellar_tendon", "quadriceps_tendon"],
+    "parts": ["tibia"],
     "at": 0,
     "plane": {
       "right": 131.2,
@@ -37,19 +37,6 @@
       "fma": {
         "right": ["FMA24474"],
         "left": ["FMA24475"]
-      }
-    },
-    {
-      "key": "patella",
-      "name": "Kneecap (patella)",
-      "system": "bone",
-      "nodes": {
-        "right": ["VH_M_patella_R"],
-        "left": ["VH_M_patella_L"]
-      },
-      "fma": {
-        "right": ["FMA24486"],
-        "left": ["FMA24487"]
       }
     },
     {
@@ -85,6 +72,10 @@
       "system": "tendon",
       "band": {
         "right": {
+          "ends": [
+            ["femur", "femoral_cartilage"],
+            ["tibia", "tibial_cartilage"]
+          ],
           "path": [
             [-141, 36.1, -400.1],
             [-139.5, 8, -425.7]
@@ -94,6 +85,10 @@
           "across": [1, 0, 0]
         },
         "left": {
+          "ends": [
+            ["femur", "femoral_cartilage"],
+            ["tibia", "tibial_cartilage"]
+          ],
           "path": [
             [146.2, 39.9, -401.3],
             [144.7, 11.8, -426.8]
@@ -114,6 +109,10 @@
       "system": "tendon",
       "band": {
         "right": {
+          "ends": [
+            ["femur", "femoral_cartilage"],
+            ["tibia", "tibial_cartilage"]
+          ],
           "path": [
             [-129.4, 25.4, -401.8],
             [-141.6, 45.3, -434.1]
@@ -123,6 +122,10 @@
           "across": [1, 0, 0]
         },
         "left": {
+          "ends": [
+            ["femur", "femoral_cartilage"],
+            ["tibia", "tibial_cartilage"]
+          ],
           "path": [
             [134.7, 29.2, -402.9],
             [146.8, 49.1, -435.3]
@@ -135,37 +138,6 @@
       "fma": {
         "right": ["FMA44618"],
         "left": ["FMA44619"]
-      }
-    },
-    {
-      "key": "quadriceps_tendon",
-      "name": "Quadriceps tendon",
-      "system": "tendon",
-      "band": {
-        "right": {
-          "path": [
-            [-148.8, -41.9, -367],
-            [-129.8, -22.9, -320.1],
-            [-124.9, -24.3, -250.1]
-          ],
-          "width": 30,
-          "thickness": 6,
-          "across": [1, 0, 0]
-        },
-        "left": {
-          "path": [
-            [154, -38.2, -368.1],
-            [135, -19.1, -321.3],
-            [130.2, -20.5, -251.3]
-          ],
-          "width": 30,
-          "thickness": 6,
-          "across": [1, 0, 0]
-        }
-      },
-      "fma": {
-        "right": ["FMA46901"],
-        "left": ["FMA46902"]
       }
     }
   ],

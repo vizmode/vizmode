@@ -98,6 +98,14 @@ export interface PartSpec {
    */
   readonly lift?: number;
   /**
+   * Its meshes moved by this much (mm, the source's frame), after any
+   * lift and before a lining of it is found: a correction to the
+   * source, where a part lies where an illustration must not have it,
+   * as the Atlas's kneecap stands off its femur's groove. Said in the
+   * notebook wherever used. By side, in a figure drawn for each.
+   */
+  readonly shift?: Sided<readonly [number, number, number]>;
+  /**
    * A band the source has no mesh for, swept along `path` (mm, the
    * source's frame, as the meshes are read): an ellipse `width` across
    * along `across`, `thickness` through, closed at its ends. A
@@ -166,7 +174,18 @@ export interface Band {
   readonly end?: number;
   readonly thickness: number;
   readonly across: readonly [number, number, number];
+  /**
+   * The part it attaches to at its path's start and at its end, by key,
+   * each followed by the parts that lie on it there (its cartilage),
+   * which it may meet instead; empty where it runs on past the figure (a
+   * tendon into its muscle). Every figure that draws it is checked to
+   * show it meeting each, where the attachment is in view (drawSide).
+   */
+  readonly ends?: readonly [readonly string[], readonly string[]];
 }
+
+/** How near (mm) a band, as drawn, must come to each part it attaches to. */
+export const ATTACH = 2.5;
 
 /** One side's value of a sided one. */
 export function onSide<T>(v: Sided<T>, side: "right" | "left"): T {
@@ -755,6 +774,14 @@ function compact(pos: ArrayLike<number>, idx: readonly number[]): Mesh {
   return { pos: Float64Array.from(out), idx: Uint32Array.from(kept) };
 }
 
+/** A mesh moved by `by` (mm). */
+export function shifted(m: Mesh, by: readonly number[]): Mesh {
+  return {
+    pos: Float64Array.from(m.pos, (x, i) => x + by[i % 3]!),
+    idx: m.idx,
+  };
+}
+
 /** A mesh's triangles whose middle lies above z = at. */
 export function aboveOf(m: Mesh, at: number): Mesh {
   const idx: number[] = [];
@@ -1252,6 +1279,7 @@ export function sideOf(spec: FigureSpec, side: "right" | "left"): FigureSpec {
       ...(p.nodes === undefined ? {} : { nodes: onSide(p.nodes, side) }),
       ...(p.band === undefined ? {} : { band: onSide(p.band, side) }),
       ...(p.above === undefined ? {} : { above: onSide(p.above, side) }),
+      ...(p.shift === undefined ? {} : { shift: onSide(p.shift, side) }),
       ...(p.lines?.nodes === undefined
         ? {}
         : { lines: { ...p.lines, nodes: onSide(p.lines.nodes, side) } }),
@@ -1294,7 +1322,8 @@ export function drawFigure(
         bySide(p.nodes) ||
         bySide(p.band) ||
         bySide(p.lines?.nodes) ||
-        bySide(p.above)
+        bySide(p.above) ||
+        bySide(p.shift)
       ) {
         throw new Error(
           `${name}: ${p.key} is given by side, and needs "sides"`,
@@ -1544,12 +1573,16 @@ export function partsOf(
         p.above === undefined
           ? whole
           : whole.map((m) => aboveOf(m, p.above as number));
+      const lifted =
+        p.lift === undefined
+          ? trimmed
+          : trimmed.map((m) => liningOf(m, null, 0, undefined, 0, p.lift));
       return {
         spec: p,
         meshes:
-          p.lift === undefined
-            ? trimmed
-            : trimmed.map((m) => liningOf(m, null, 0, undefined, 0, p.lift)),
+          p.shift === undefined
+            ? lifted
+            : lifted.map((m) => shifted(m, p.shift as readonly number[])),
         fma: [...((p.fma ?? []) as string[])],
       };
     }
@@ -2122,6 +2155,95 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
         : {}),
     };
   });
+  // Every band meets the parts it attaches to, as drawn, so none stops
+  // short of its bone. At each end:
+  // - the end lies on its part, within ATTACH of it, where it shows: not
+  //   where another part covers it or the cut took it away, and where
+  //   the band, seen end on, covers it itself;
+  // - the half of the band nearer that end, so much of it as shows,
+  //   touches the part within ATTACH, or the part that covers the end,
+  //   which it goes behind.
+  // A part the figure leaves out, or too little of which shows to be
+  // traced, is not asked of.
+  const failed: string[] = [];
+  const r = Math.max(1, Math.ceil(ATTACH / unit));
+  const near = (x: number, y: number, id: number): boolean => {
+    for (let yy = Math.max(0, y - r); yy <= Math.min(H - 1, y + r); yy++) {
+      for (let xx = Math.max(0, x - r); xx <= Math.min(W - 1, x + r); xx++) {
+        if (Math.hypot(xx - x, yy - y) <= r && label[yy * W + xx] === id) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+  parts.forEach((part, id) => {
+    const band = part.spec.band as Band | undefined;
+    if (band?.ends === undefined || out[id]!.d.length === 0) {
+      return;
+    }
+    const ends = [band.path[0]!, band.path[band.path.length - 1]!].map(
+      ([px, py, pz]) => {
+        const [u, v, d] = project(px, py, pz);
+        const [x, y] = toPx(u, v);
+        return { x: Math.floor(x), y: Math.floor(y), d };
+      },
+    );
+    const sliced = dropKeys.has(part.spec.key) || cutKeys.has(part.spec.key);
+    band.ends.forEach((keys, e) => {
+      const key = keys[0];
+      const index = (k: string) => parts.findIndex((q) => q.spec.key === k);
+      const tos = keys.map(index).filter((i) => i >= 0 && out[i]!.d.length > 0);
+      if (key === undefined || !tos.includes(index(key))) {
+        return;
+      }
+      const { x, y, d } = ends[e]!;
+      const other = ends[1 - e]!;
+      const inView = x >= 0 && y >= 0 && x < W && y < H;
+      const at = inView ? label[y * W + x]! : -1;
+      const cover =
+        at !== -1 && at !== id && !tos.includes(at) && depth[y * W + x]! > d
+          ? at
+          : -1;
+      const lies =
+        !inView ||
+        (sliced && d > cutD) ||
+        cover !== -1 ||
+        at === id ||
+        tos.some((to) => near(x, y, to));
+      const meets = cover === -1 ? tos : [...tos, cover];
+      let shows = false;
+      let touches = false;
+      for (let k = 0; k < W * H && !touches; k++) {
+        if (label[k] !== id) {
+          continue;
+        }
+        const qx = k % W;
+        const qy = (k - qx) / W;
+        if (
+          Math.hypot(qx - x, qy - y) <= Math.hypot(qx - other.x, qy - other.y)
+        ) {
+          shows = true;
+          touches = meets.some((to) => near(qx, qy, to));
+        }
+      }
+      touches ||= !shows;
+      if (!lies || !touches) {
+        failed.push(
+          `${part.spec.key}'s ${e === 0 ? "start" : "end"}, at ${key}: ${[
+            ...(lies ? [] : [`it lies more than ${ATTACH} mm off ${key}`]),
+            ...(touches ? [] : [`the band stops short of ${key}`]),
+          ].join(", and ")}`,
+        );
+      }
+    });
+  });
+  if (failed.length > 0) {
+    throw new Error(
+      `${name} (${spec.view}): a band misses what it attaches to:\n  ${failed.join("\n  ")}`,
+    );
+  }
+
   return {
     name,
     title: spec.title,
