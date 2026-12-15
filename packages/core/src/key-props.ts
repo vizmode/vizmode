@@ -84,6 +84,7 @@ export const KEY_PROPS: Readonly<Record<string, readonly KeyProp[]>> = {
   Quadruped: ["pose", "mood", "legs"],
   Avian: ["pose", "beak", "flap"],
   Fish: ["mood", "swim"],
+  Serpent: ["mood", "crawl"],
   Bubble: ["text", "to", "kind"],
   Icon: [["name", "one figures/things lists"], "level", "label"],
   Dimension: ["from", "to", "label"],

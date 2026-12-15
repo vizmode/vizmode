@@ -108,6 +108,7 @@ import { MIN_TEXT_SIZE } from "./lint.ts";
 import { ALIASES } from "./aliases.ts";
 import { Avian } from "./avian.ts";
 import { Fish } from "./fish.ts";
+import { Serpent } from "./serpent.ts";
 import { Duct } from "./duct.ts";
 import { Layers } from "./layers.ts";
 import { Magnifier } from "./magnifier.ts";
@@ -4973,6 +4974,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Quadruped", Quadruped],
   ["Avian", Avian],
   ["Fish", Fish],
+  ["Serpent", Serpent],
   ["Bubble", Bubble],
   ["Icon", Icon],
   ["Dimension", Dimension],
