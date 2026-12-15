@@ -181,6 +181,140 @@ void suite("the catalog", () => {
     assert.ok((await names("goblet cells")).includes("intestinal_villus"));
   });
 
+  void test("reads a plural, and the singular anatomy gives it", () => {
+    const q = parseQuery("the vertebrae");
+    assert.deepEqual(q.words, [["vertebrae", "vertebra"]]);
+    assert.equal(q.many, true);
+    assert.deepEqual(parseQuery("phalanges").words, [["phalanges", "phalanx"]]);
+    assert.equal(parseQuery("carpal bones").many, true);
+    // Singular words that end as plurals do.
+    assert.equal(parseQuery("pelvis").many, undefined);
+    assert.equal(parseQuery("radius").many, undefined);
+    assert.equal(parseQuery("femur").many, undefined);
+  });
+
+  void test("files each part under its FMA classes when the index is built, not in the figure", () => {
+    const text = fs.readFileSync(new URL("wrist.json", FIGURES), "utf8");
+    const asset = JSON.parse(text) as Asset;
+    // The figure names the hamate and its FMA concepts, no class.
+    const part = asset.parts.find((p) => p.key === "hamate")!;
+    assert.deepEqual(Object.keys(part).sort(), [
+      "key",
+      "name",
+      "system",
+      "terms",
+    ]);
+    assert.ok(!text.includes("carpal bone"));
+    const hamate = entryOf(asset, "0123456789abcdef", text.length).parts.find(
+      (p) => p.key === "hamate",
+    )!;
+    const classes = hamate.classes!.split(" ");
+    assert.ok(classes.includes("carpal"), hamate.classes);
+    // Its own name's words, and FMA's frame, are not repeated.
+    assert.ok(!classes.includes("hamate"), hamate.classes);
+    for (const word of ["organ", "anatomical", "entity", "structure"]) {
+      assert.ok(!classes.includes(word), hamate.classes);
+    }
+  });
+
+  void test("weighs a part's class below its own name", async () => {
+    const figure = (name: string, part: { name: string; classes?: string }) =>
+      ({
+        name,
+        family: "anatomy",
+        kind: "figure",
+        title: name,
+        views: ["front"],
+        parts: [
+          { key: "a", ...part, share: 0.5 },
+          { key: "b", name: "Something else", share: 0.5 },
+        ],
+        terms: [],
+        sources: ["bodyparts3d"],
+        standing: "checked",
+        version: "0123456789abcdef",
+        bytes: 1,
+      }) satisfies CatalogEntry;
+    const c = sqlCatalog(
+      index([
+        figure("by_class", { name: "Hamate", classes: "carpal bone" }),
+        figure("by_name", { name: "Carpal" }),
+      ]),
+    );
+    assert.deepEqual(
+      (await c.search("carpal")).map((x) => x.name),
+      ["by_name", "by_class"],
+    );
+  });
+
+  void test("finds a part by what it is a kind of, and the figure that is most of them first", async () => {
+    // What someone asking would expect first, by the figures there are.
+    const first = async (query: string) => (await names(query, 1))[0]!;
+    const draws = (name: string, keys: readonly string[]) => {
+      const have = new Set(entry(name).parts.map((p) => p.key));
+      return keys.every((k) => have.has(k));
+    };
+    // The wrist is its carpal bones; the hand, which has them too, is
+    // mostly its fingers; the skeleton has them but is little of them.
+    assert.equal(await first("carpal bones"), "wrist");
+    assert.ok(!(await names("carpal bones", 3)).includes("skeleton"));
+    assert.equal(await first("bones of the wrist"), "wrist");
+    const metacarpals = await first("metacarpals");
+    assert.ok(
+      draws(
+        metacarpals,
+        [1, 2, 3, 4, 5].map((n) => `metacarpal_${n}`),
+      ),
+      metacarpals,
+    );
+    // Every finger's bones, or every toe's.
+    const phalanges = await first("phalanges");
+    assert.ok(
+      entry(phalanges).parts.filter((p) => p.key.includes("phalanx")).length >=
+        14,
+      phalanges,
+    );
+    // The vertebrae: the whole spine, not a figure of two of them.
+    for (const query of ["vertebrae", "the vertebrae"]) {
+      const spine = await first(query);
+      assert.ok(spine.startsWith("spine"), spine);
+      assert.ok(draws(spine, ["c1", "t12", "l5"]), spine);
+    }
+    assert.equal(await first("cervical vertebrae"), "cervical_spine");
+    assert.equal(await first("ribs"), "thorax");
+    const tarsals = await first("tarsal bones");
+    assert.ok(
+      draws(tarsals, [
+        "talus",
+        "calcaneus",
+        "navicular_bone_of_foot",
+        "cuboid_bone",
+        "medial_cuneiform_bone",
+        "intermediate_cuneiform_bone",
+        "lateral_cuneiform_bone",
+      ]),
+      tarsals,
+    );
+    assert.equal(await first("cranial bones"), "skull");
+    // The shoulder's muscles, from the front or behind, each drawing
+    // the cuff's muscles that show from there.
+    const cuff = await first("rotator cuff");
+    assert.ok(cuff.startsWith("shoulder_muscles"), cuff);
+    assert.ok(
+      ["supraspinatus", "infraspinatus", "teres_minor", "subscapularis"].filter(
+        (k) => draws(cuff, [k]),
+      ).length >= 2,
+      cuff,
+    );
+    assert.equal(await first("quadriceps"), "thigh_muscles");
+    assert.equal(await first("hamstrings"), "thigh_muscles_back");
+    assert.equal(await first("chambers of the heart"), "heart_inside");
+    assert.equal(await first("lobes of the brain"), "brain_lobes");
+    // The figure that draws the most cranial nerves, by FMA's tree: a
+    // branch of the oculomotor nerve is a cranial nerve's.
+    assert.equal(await first("cranial nerves"), "eye_nerves");
+  });
+
   void test("finds nothing for what it has nothing of", async () => {
     assert.deepEqual(await names("spaceship"), []);
     assert.deepEqual(await names("the of a"), []);

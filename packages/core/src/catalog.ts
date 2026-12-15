@@ -18,7 +18,14 @@
  */
 
 import { partShares } from "@vizmode/scene";
-import type { Asset, AssetPin, Side, Standing } from "@vizmode/scene/catalog";
+import type {
+  Asset,
+  AssetPart,
+  AssetPin,
+  Side,
+  Standing,
+} from "@vizmode/scene/catalog";
+import { FMA_CLASSES, FMA_CLASS_NAMES } from "@vizmode/scene/fma-classes";
 
 /** An asset as the index holds it: its head, and its current version. */
 export interface CatalogEntry {
@@ -36,6 +43,12 @@ export interface CatalogEntry {
     readonly system?: string;
     /** How much of the drawing it is, 0 to 1 (scene's partShares). */
     readonly share?: number;
+    /**
+     * The words of the classes its source's terms belong to that its
+     * own name lacks: "carpal bone short skeleton …" for the hamate
+     * (scene's fma-classes.ts).
+     */
+    readonly classes?: string;
   }[];
   /** The source vocabularies' terms for its parts: "FMA24474". */
   readonly terms: readonly string[];
@@ -99,7 +112,9 @@ export interface CatalogDb {
  * - CatalogVersion: every version ever published, which is kept for
  *   good, since a story may pin any of them.
  * - CatalogSearch: the full-text index of each asset's words, by its
- *   CatalogAsset rowid; contentless, as the gallery's is.
+ *   CatalogAsset rowid; contentless, as the gallery's is. Its terms
+ *   column holds the source's terms and, after them, the words of the
+ *   classes its parts belong to.
  */
 export const CATALOG_SCHEMA = `CREATE TABLE IF NOT EXISTS CatalogAsset (
   name TEXT PRIMARY KEY,
@@ -135,6 +150,27 @@ export function schemaStatements(): string[] {
     .filter((s) => s !== "");
 }
 
+/**
+ * The words of the classes a part's terms belong to, beyond the words
+ * of its own name: what the index finds it by besides its name. They
+ * come from a table made from FMA when the index is built, never from
+ * the asset, so a class added changes no asset's version.
+ */
+function classWords(p: AssetPart): string | undefined {
+  const own = new Set(wordsOf(`${p.key.replace(/_/g, " ")} ${p.name}`));
+  const words = new Set<string>();
+  for (const t of p.terms?.fma ?? []) {
+    for (const i of FMA_CLASSES[t] ?? []) {
+      for (const w of wordsOf(FMA_CLASS_NAMES[i] ?? "")) {
+        if (!own.has(w) && !STOP.has(w)) {
+          words.add(w);
+        }
+      }
+    }
+  }
+  return words.size === 0 ? undefined : [...words].join(" ");
+}
+
 /** The index's entry for an asset's version. */
 export function entryOf(
   asset: Asset,
@@ -159,12 +195,16 @@ export function entryOf(
     ...(asset.sides === undefined ? {} : { sides: asset.sides }),
     ...(asset.regions === undefined ? {} : { regions: asset.regions }),
     ...(asset.systems === undefined ? {} : { systems: asset.systems }),
-    parts: asset.parts.map((p) => ({
-      key: p.key,
-      name: p.name,
-      ...(p.system === undefined ? {} : { system: p.system }),
-      ...(shares?.[p.key] === undefined ? {} : { share: shares[p.key] }),
-    })),
+    parts: asset.parts.map((p) => {
+      const classes = classWords(p);
+      return {
+        key: p.key,
+        name: p.name,
+        ...(p.system === undefined ? {} : { system: p.system }),
+        ...(shares?.[p.key] === undefined ? {} : { share: shares[p.key] }),
+        ...(classes === undefined ? {} : { classes }),
+      };
+    }),
     terms: [...terms],
     sources: asset.sources.map((s) => s.id),
     standing: asset.standing,
@@ -173,10 +213,13 @@ export function entryOf(
   };
 }
 
-/** The words of an entry, column by column, as the full-text index holds them. */
+/**
+ * The words of an entry, column by column: the full-text index's, and
+ * the parts' classes, which it holds in its terms column.
+ */
 function columns(
   e: CatalogEntry,
-): Record<"name" | "title" | "parts" | "places" | "terms", string> {
+): Record<"name" | "title" | "parts" | "places" | "terms" | "classes", string> {
   return {
     name: e.name.replace(/_/g, " "),
     title: e.title,
@@ -193,6 +236,10 @@ function columns(
       .filter((w) => w !== "")
       .join(" · "),
     terms: e.terms.map(termWord).join(" "),
+    classes: e.parts
+      .map((p) => p.classes ?? "")
+      .filter((c) => c !== "")
+      .join(" · "),
   };
 }
 
@@ -257,7 +304,14 @@ export function publishStatements(
     },
     {
       sql: "INSERT INTO CatalogSearch (rowid, name, title, parts, places, terms) SELECT rowid, ?, ?, ?, ?, ? FROM CatalogAsset WHERE name = ?",
-      params: [c.name, c.title, c.parts, c.places, c.terms, entry.name],
+      params: [
+        c.name,
+        c.title,
+        c.parts,
+        c.places,
+        c.classes === "" ? c.terms : `${c.terms} ${c.classes}`,
+        entry.name,
+      ],
     },
   ];
 }
@@ -384,8 +438,49 @@ export interface Query {
    * regions an asset is filed under, never by a part's name.
    */
   readonly places?: readonly string[];
+  /**
+   * Whether it asks for many, by a plural: "the vertebrae", "carpal
+   * bones".
+   */
+  readonly many?: boolean;
   /** The words joined as a name would be: "knee_side". */
   readonly asName: string;
+}
+
+/**
+ * A Latin or Greek plural's singulars, as anatomy names them: vertebra
+ * for "vertebrae", phalanx for "phalanges", atrium for "atria" and
+ * ganglion for "ganglia". A guess that is no word finds nothing. Not
+ * bronchus for "bronchi": the figures name bronchi in the plural, and
+ * the singular would bring every one of the segments' 22 bronchi in
+ * over the bronchial tree, whose parts are the bronchi by lobe.
+ */
+function singulars(w: string): string[] {
+  const out: string[] = [];
+  if (w.length > 4 && w.endsWith("ae")) {
+    out.push(w.slice(0, -1));
+  }
+  if (w.length > 5 && w.endsWith("ges")) {
+    out.push(`${w.slice(0, -3)}x`);
+  }
+  if (w.length > 5 && w.endsWith("ices")) {
+    out.push(`${w.slice(0, -4)}ex`, `${w.slice(0, -4)}ix`);
+  }
+  if (w.length > 4 && w.endsWith("ia")) {
+    out.push(`${w.slice(0, -1)}um`, `${w.slice(0, -1)}on`);
+  }
+  if (w === "teeth" || w === "feet") {
+    out.push(w.replace("ee", "oo"));
+  }
+  return out;
+}
+
+/** Whether a word is a plural: "bones", "vertebrae", but not "pelvis". */
+function plural(w: string): boolean {
+  return (
+    singulars(w).length > 0 ||
+    (w.length > 3 && w.endsWith("s") && !/(ss|us|is)$/.test(w))
+  );
 }
 
 /** The words of a text, lower case, letters and digits. */
@@ -412,6 +507,7 @@ export function parseQuery(text: string): Query {
   let side: Side | undefined;
   let view: string | undefined;
   const places: string[] = [];
+  let many = false;
   for (const [i, w] of all.entries()) {
     if (w === "left" || w === "right") {
       side = w;
@@ -436,13 +532,15 @@ export function parseQuery(text: string): Query {
     if (STOP.has(w)) {
       continue;
     }
-    words.push([w, ...(ALSO[w] ?? [])]);
+    words.push([w, ...singulars(w), ...(ALSO[w] ?? [])]);
+    many ||= plural(w);
   }
   return {
     words,
     ...(side === undefined ? {} : { side }),
     ...(view === undefined ? {} : { view }),
     ...(places.length === 0 ? {} : { places }),
+    ...(many ? { many } : {}),
     asName: all.join("_"),
   };
 }
@@ -502,13 +600,44 @@ function meets(entryWord: string, queryWord: string): boolean {
   return e === q || (q.length >= 3 && e.startsWith(q));
 }
 
-/** How much a word found in each column counts. */
+/**
+ * Whether a word of an asset's own name meets a word of a query, in
+ * number too: a figure named in the singular is one of a thing ("a
+ * cervical vertebra"), and a query in the plural ("the vertebrae") asks
+ * for many, which its name does not answer. "Bronchial" is no singular
+ * of "bronchi", so it does. `asked` is the word as the query has it,
+ * when `queryWord` is its alternate.
+ */
+function names(
+  nameWord: string,
+  queryWord: string,
+  asked = queryWord,
+): boolean {
+  return (
+    meets(nameWord, queryWord) &&
+    !(
+      plural(asked) &&
+      [
+        ...singulars(asked),
+        asked.replace(/es$/, ""),
+        asked.replace(/s$/, ""),
+      ].includes(nameWord)
+    )
+  );
+}
+
+/**
+ * How much a word found in each column counts: a part's classes least,
+ * below its own name, as what it is a kind of says less of it than
+ * what it is.
+ */
 const WEIGHTS = {
   name: 6,
   title: 5,
   parts: 4,
   places: 3,
   terms: 3,
+  classes: 2,
 } as const;
 
 /**
@@ -519,35 +648,23 @@ const WEIGHTS = {
 const SUBJECT = 6;
 
 /**
- * How much of an entry's drawing the parts a query names are, 0 to 1.
- * A word that names every part, as "bones" may, tells none apart, and
- * counts for none.
+ * The parts of an entry a query names, by their names or their classes.
+ * A word for the figure's system, as "bones" for the skeleton's, says
+ * what it all is, and names no part. Asked to tell them apart, as a
+ * share is, a word that names every part, as "liver" every one of the
+ * liver's segments, names none.
  */
-function namedShare(e: CatalogEntry, q: Query): number {
-  const parts = e.parts.filter((p) => p.share !== undefined);
-  if (parts.length === 0) {
-    return 0;
-  }
-  // A word that names the figure itself, as "heart" the heart's, names
-  // the whole of it.
-  const own = wordsOf(e.name.replace(/_/g, " "));
-  // Its own words only: an alternate, as "skeleton" for "bones", names
-  // no figure.
-  const asked = [
-    ...q.words.flatMap((group) => wordsOf(group[0] ?? "")),
-    ...(q.places ?? []),
-  ];
-  if (own.every((o) => asked.some((a) => meets(o, a)))) {
-    return 1;
-  }
-  const words = parts.map((p) =>
-    wordsOf(`${p.key.replace(/_/g, " ")} ${p.name}`),
+function namedParts(
+  e: CatalogEntry,
+  groups: readonly (readonly string[])[],
+  apart: boolean,
+): readonly number[] {
+  const systems = (e.systems ?? []).flatMap(wordsOf);
+  const words = e.parts.map((p) =>
+    wordsOf(`${p.key.replace(/_/g, " ")} ${p.name} ${p.classes ?? ""}`),
   );
   const named = new Set<number>();
-  // A word for the figure's system, as "bones" for the skeleton's, says
-  // what it all is, and names no part.
-  const systems = (e.systems ?? []).flatMap(wordsOf);
-  for (const group of q.words) {
+  for (const group of groups) {
     if (
       group.some((alt) =>
         wordsOf(alt).every((a) => systems.some((w) => meets(w, a))),
@@ -555,24 +672,105 @@ function namedShare(e: CatalogEntry, q: Query): number {
     ) {
       continue;
     }
-    const met = parts
-      .map((_, i) => i)
-      .filter((i) =>
-        group.some((alt) =>
-          wordsOf(alt).every((a) => words[i]!.some((w) => meets(w, a))),
-        ),
-      );
-    if (met.length < parts.length) {
+    const met = [...words.keys()].filter((i) =>
+      group.some((alt) =>
+        wordsOf(alt).every((a) => words[i]!.some((w) => meets(w, a))),
+      ),
+    );
+    if (!apart || met.length < words.length) {
       for (const i of met) {
         named.add(i);
       }
     }
   }
+  return [...named];
+}
+
+/**
+ * How much of an entry's drawing the parts a query names are, 0 to 1:
+ * the wrist's, for "carpal bones", over the hand's, which has them too.
+ * A query that names the figure itself, as "heart" the heart's, names
+ * the whole of it.
+ */
+function namedShare(
+  e: CatalogEntry,
+  q: Query,
+  named: readonly number[],
+): number {
+  if (e.parts.every((p) => p.share === undefined)) {
+    return 0;
+  }
+  const own = wordsOf(e.name.replace(/_/g, " "));
+  // Its own words only: an alternate, as "skeleton" for "bones", names
+  // no figure.
+  const asked = [
+    ...q.words.flatMap((group) => wordsOf(group[0] ?? "")),
+    ...(q.places ?? []),
+  ];
+  if (own.every((o) => asked.some((a) => names(o, a)))) {
+    return 1;
+  }
+  return partsShare(e, named);
+}
+
+/** How much of an entry's drawing some of its parts are, 0 to 1. */
+function partsShare(e: CatalogEntry, parts: readonly number[]): number {
   let share = 0;
-  for (const i of named) {
-    share += parts[i]!.share!;
+  for (const i of parts) {
+    share += e.parts[i]!.share ?? 0;
   }
   return Math.min(share, 1);
+}
+
+/**
+ * What a figure of the parts a query names gains when the query is in
+ * the plural, by how many kinds of them it draws, up to MANY_PARTS (a
+ * spine's vertebrae, a chest's ribs): the spine, for "the vertebrae",
+ * over a figure of two of them. It counts in full for a figure at least
+ * half of them, and less for one less of them: the skeleton, which has
+ * every carpal bone but is little of them, gains little for "carpal
+ * bones".
+ */
+const MANY = 4;
+
+const MANY_PARTS = 24;
+
+/** What a figure gains for a query in the plural (MANY). */
+function manyOf(e: CatalogEntry, q: Query): number {
+  // Many of what the query names as a whole: the lumbar ones of the
+  // vertebrae for "lumbar vertebrae", and in "carpal bones", where the
+  // plural is the system's word, the carpal ones. A word of the
+  // figure's own name ("liver", for the liver's lobes) names the figure,
+  // all of it when it is the plural ("lobes of the brain", for the
+  // brain's lobes); and a word that names no part here says where they
+  // are, not which.
+  const own = wordsOf(e.name.replace(/_/g, " "));
+  const sets = q.words
+    .filter((g) => !g.some((alt) => BODY_SYSTEMS.has(alt)))
+    .map((g) => {
+      const asked = g[0]!;
+      const named = !own.some((o) => names(o, asked))
+        ? namedParts(e, [g], false)
+        : plural(asked)
+          ? [...e.parts.keys()]
+          : [];
+      return { plural: plural(asked), parts: new Set(named) };
+    })
+    .filter((set) => set.plural || set.parts.size > 0);
+  const many = [...(sets[0]?.parts ?? [])].filter((i) =>
+    sets.every((set) => set.parts.has(i)),
+  );
+  // A pair is one kind drawn twice: the brain's lobes from above are
+  // four, not eight.
+  const kinds = new Set(
+    many.map((i) => e.parts[i]!.key.replace(/^(right|left)_/, "")),
+  );
+  return (
+    (MANY *
+      Math.min(1, 2 * partsShare(e, many)) *
+      Math.min(kinds.size, MANY_PARTS)) /
+    MANY_PARTS
+  );
 }
 
 /**
@@ -633,7 +831,13 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
         keyof typeof WEIGHTS,
         number,
       ][]) {
-        if (altWords.every((a) => words[col].some((w) => meets(w, a)))) {
+        // A plural is met by an asset's name only in the plural, and
+        // so is its singular, an alternate.
+        const meet =
+          col === "name"
+            ? (w: string, a: string) => names(w, a, group[0])
+            : meets;
+        if (altWords.every((a) => words[col].some((w) => meet(w, a)))) {
           best = Math.max(best, weight);
         }
       }
@@ -657,7 +861,10 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
     return 0;
   }
   let score = groups === 0 ? 0 : 20 * (matched / groups) + found / groups;
-  score += SUBJECT * namedShare(e, q);
+  score += SUBJECT * namedShare(e, q, namedParts(e, q.words, true));
+  if (q.many === true) {
+    score += manyOf(e, q);
+  }
   score += wholeSystem(e, q);
   if (q.asName === e.name) {
     score += 50;
@@ -790,7 +997,7 @@ export function searchAnswer(
   found: readonly Candidate[],
 ): string {
   if (found.length === 0) {
-    return `No asset answers "${query}". Search with other words: the part or organ ("femur", "heart"), and a region ("leg", "chest"), a system ("bones"), a side ("left") or a view ("side view", "inside").`;
+    return `No asset answers "${query}". Search with other words: the part or organ ("femur", "heart") or what it is a kind of ("carpal bones"), and a region ("leg", "chest"), a system ("bones"), a side ("left") or a view ("side view", "inside").`;
   }
   const first = found[0]!;
   const form = FAMILY_FORMS[first.family];
