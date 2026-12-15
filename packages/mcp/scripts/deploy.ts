@@ -190,9 +190,10 @@ function run(
   argv: string[],
   env: Record<string, string> = {},
 ): void {
-  // A key's value never reaches the terminal.
+  // A key's value never reaches the terminal, nor an account's id, so
+  // a deploy's log can be shared as it is.
   const vars = Object.entries(env).map(
-    ([k, v]) => `${k}=${/KEY|SECRET/.test(k) ? "(hidden)" : v} `,
+    ([k, v]) => `${k}=${/KEY|SECRET|TOKEN|ACCOUNT/.test(k) ? "(hidden)" : v} `,
   );
   console.log(
     `\n$ ${vars.join("")}${command} ${argv.join(" ")}   (in ${path.relative(root, cwd) || "."})`,
