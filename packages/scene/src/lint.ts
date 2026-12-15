@@ -91,7 +91,13 @@ export const CAPTION_ROOM = 1.1;
  * to hide the text beneath it. A fainter one is a tint the text shows
  * through, like a highlight band or a focus-dimmed shape.
  */
-const COVER_ALPHA = 0.4;
+export const COVER_ALPHA = 0.4;
+
+/**
+ * How many points along a part's outline the check samples to tell
+ * whether any of it can be seen (`unseen`); Callouts sample as many.
+ */
+export const SAMPLES = 48;
 
 /**
  * How far past a limit a drawing may go before it counts, in scene
@@ -1790,7 +1796,9 @@ function unseen(
   for (const m of sized) {
     const i = index.get(m)!;
     const points =
-      m.glyph === undefined ? outlinePoints(m, 48) : glyphSamples(bounds[i]!);
+      m.glyph === undefined
+        ? outlinePoints(m, SAMPLES)
+        : glyphSamples(bounds[i]!);
     if (points.length === 0) {
       return undefined;
     }
@@ -3697,7 +3705,7 @@ function trimmed(
  * the middle and the corners, clear of the box's edges, where a shape
  * that only touches a letter does not reach.
  */
-function glyphSamples(b: Box): [number, number][] {
+export function glyphSamples(b: Box): [number, number][] {
   const at = (u: number, v: number): [number, number] => [
     b.x0 + u * (b.x1 - b.x0),
     b.y0 + v * (b.y1 - b.y0),

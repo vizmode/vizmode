@@ -113,7 +113,7 @@ interface Part {
 }
 
 /** Context members whose answers are too large or too live to keep. */
-const UNKEPT = new Set(["shapeOf", "inkOf", "steady"]);
+const UNKEPT = new Set(["shapeOf", "inkOf", "steady", "fitsView"]);
 
 /** Context members that are plain values, compared as read. */
 const VALUES = new Set(["zoom", "between", "arrangement", "space", "node"]);

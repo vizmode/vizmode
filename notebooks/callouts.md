@@ -222,3 +222,113 @@ One golden changed on purpose: the refusal test now reads "out of the camera's v
 ## 2026-12-15, at merge: the causes test's scenario
 
 `host-local/test/causes.test.ts`'s "a counter added beside a set of labels takes the room one stood in" relied on Callouts pushing a label past the camera's left edge to clear a newly added counter, and checked that the warning traced the counter as its cause. Labels now stay in view, so the label stands beside its part and the warning is on its `side`: "above it would lie over "count"; move "count" away". That warning names the cause itself, which is what a traced cause is for. A prop warning takes no traced clause, since most are about the prop as given, and attaching one would blame a neighbor for, say, an unknown prop. The test now asserts the side warning and that no label leaves the view. Left open: no test now reaches the label set's "makes room for" clause, since the one warning that carried it no longer occurs. The clause stays for any non-prop warning on a label set that moved off a neighbor.
+
+## 2026-12-15: a leader's dot priced as the check sees it, and a framed camera laid out once where the labels fit (#240)
+
+The review of the camera's view asked for three things:
+
+- price the two warnings the search did not yet: a leader through another label's words, and a label over a part;
+- under a camera that frames nodes, keep the first layout when it already fits the framed view;
+- see whether either reaches a shorter leader for the jaw's "Temporal bone".
+
+**The two warnings, as the corpus shows them.**
+
+- **A leader through another label's words is already priced.** `runsInto`, in `arrange`, counts a leader across any label's text, the same test the check's "runs through its own text" makes. In brain_arteries both such leaders are counted, at 1 each, in a layout that costs 21 in all. The search keeps them because every other place it tried costs more: they are trades, not a gap between the search and the check.
+- **"Pisiform" in the forearm covers nothing.** It is a label inside the figure, beside the carpals, and a crop at four times shows it clear of them. The forearm's two warnings are leaders through the radius.
+- **What does hide parts is the leader's own dot.** Of 43 "cannot be seen" warnings in the corpus, 34 were parts hidden only by Callouts' dots. The dot stands 85% of the way into its part (`INSET`). On a part that shows only an arc of its edge, say a bone under a muscle, the dot can cover all that shows. The search did not know: it measured a part's box, not what of it shows.
+
+**The fix: the search measures what the check measures.**
+
+- The check's "cannot be seen" asks whether each of 48 points on a part's outline (`SAMPLES`, lint.ts) lies under a later mark whose fill is at least 0.4 opaque (`COVER_ALPHA`). Marks now carry both: `InkMark.cover` and `InkMark.samples`, sampled by the check's own `outlinePoints` and `glyphSamples`.
+- **The search's version** is `Drawing.seenOf(end)`, the points of a part no later mark of its node covers, and `Drawing.hides(dots, end)`, true when every one of them lies under a dot.
+- **It is priced where the search already weighs a leader:**
+  - in `clearLeader`'s cost, for the label's own dot;
+  - in `blockedAt`, which feeds `arrange` and each label's cost alone;
+  - in `arrange`, for every label's dot over every other part.
+- **A dot that hides its part wherever it stands goes unpriced** (`#hidden`). The first pricing added a flat cost to toe and finger bones smaller than a dot. Unavoidable, it changed nothing a layout could do, but it turned the search down another path: muscles_side went from 9 warnings to 11, green_iguana at rest from 4 to 5, the komodo threatening from 1 to 2. A part is now tested once from its center and 12 directions round it. If its own dot hides it from all 13, no place is charged for it.
+
+**A camera that frames nodes.** Before, Callouts under such a camera were laid out once, measured, and laid out again in the framed view, always. A component now tells the evaluator whether its drawing holds in another view: `RenderContext.fitsView(fits)`.
+
+- Callouts report whether every label's box lies in the room the view leaves (`roomOf`, the same room the layout uses).
+- The evaluator draws a second pass only if a node read the view and gave no `fitsView`, or gave one that fails in the framed view (evaluate.ts, `reviewed`).
+- A layout that meets the framed room is the answer, so it is kept.
+
+knee_joint, measured in turn on main and after, twice each, with Callouts' renders counted:
+
+| camera | main | after |
+|---|---|---|
+| still (`{}`) | 1 render; 2.1, 2.2 s | 1 render; 2.0, 2.4 s |
+| framing figure and labels, pad 1.2 | 2 renders; 3.9, 4.7 s | 1 render; 1.9, 2.2 s |
+| framing figure and labels, default pad 0.6 | 2 renders; 6.6, 6.4 s | 2 renders; 4.5, 5.0 s |
+| framing the figure alone | 2 renders; 3.8, 6.0 s | 2 renders; 3.2, 3.4 s |
+
+Each camera's layout and warnings are the same on main and after.
+
+- **The default pad keeps the second pass.** A camera framing the labels themselves with the default pad of 0.6 leaves the bottom row in the captions band: the captions take 1.1 at the bottom (`CAPTION_ROOM`). The first layout does not meet that room, so Callouts lay out again, rightly.
+- The time saved under it, 6.5 s to 4.8 s, is the machine's load (60 to 120), not the change: both draw twice.
+- The knee still warns there that the captions cover the labels, 0.77 from the bottom, as on main. The camera's pad sets that margin, not Callouts.
+
+**The jaw's "Temporal bone".** Neither change moves it: after, the jaw has 6 warnings and leaders 27.1 long, the temporal leader 5.84, as before. Pinned to each side in turn:
+
+| side | jaw's warnings | total length | temporal leader | |
+|---|---|---|---|---|
+| left | 6 | 19.3 | 1.76 | runs through the occipital bone |
+| above | 6 | 20.3 | 2.66 | runs through the parietal bone |
+| below (the search's) | 6 | 27.1 | 5.84 | clear |
+| right | 7 | 27.1 | — | refused there; stands below |
+
+- **Every shorter way crosses another bone.** The search ranks what misleads before length, so a long leader that runs clear beats a short one through the occipital. Length breaks ties only.
+- On the left the jaw would have the same 6 warnings and 8 less leader. One of those warnings would be the temporal leader pointing at the occipital too.
+- Weighing length against a crossing would be a new judgment, and none is made here.
+
+**The corpus now holds 244 layouts.** The snakes and lizards (`Serpent`, striking; `Reptile`, threatening) and the insects and arachnids (`Insect`, alert; `Arachnid`, threat) are laid out at rest and in their other mood.
+
+- A species draws some parts only in some moods: a cobra's fangs as its mouth opens, a komodo's teeth. Callouts refuse a label to a part that is not drawn. Where they do, the corpus drops the parts not drawn (`drawnParts`) and lays out again.
+- That check runs under a scene of its own name. Run under the measured scene's name, the stills cache handed the measured layout the check's, and it timed at about 15 ms.
+
+**Measured**, the 244 layouts. Before is main (322e4661 and the species merged since: 5764af55, 20416fab); after is this change on it.
+
+| | before (main) | after |
+|---|---|---|
+| warnings | 552 | 536 |
+| leaders through a part (warned) | 470 | 468 |
+| a part that cannot be seen | 68 | 54 |
+| a leader through a label's words | 9 | 10 |
+| leaders crossing | 8 | 8 |
+| labels off the camera | 1 | 1 |
+| total leader length | 3118.8 | 3116.1 |
+| leader length within other parts | 494.8 | 496.4 |
+
+- **18 layouts changed:** 13 have fewer warnings, none more.
+  - Eleven lose a "cannot be seen" each: back_muscles (two), brain_deep_top, eye_nerves, lower_leg_side, lower_limb, lower_limb_side, male_reproductive, muscles, muscles_back, prostate, shoulder_muscles_back, skeleton_side, the bold jumping spider at rest.
+  - back_muscles and lower_limb_side each trade one for a leader through a part.
+  - nile_crocodile at rest goes from 8 warnings to 4. "pattern" and "tail" move to the left, "scutes" below, and four leaders no longer cross the body.
+  - skeleton: 6 warnings each way. One leader through a part becomes one through a label's words, and the leaders are 2.5 shorter.
+  - cow afraid, the emperor scorpion at rest and the tarantula at rest move with no change in warnings.
+- **Contact sheets.** Every changed layout, dark and light, is drawn beside main's. The crocodile and the jumping spider read better. back_muscles is denser at the top, where "Lower jaw" now stands. The rest are about even, the change most often a dot moved along its part.
+- **The one camera warning** is still bald_eagle at rest, the dot on the tail in the captions band.
+- **The arthropods,** at rest and in their other mood, warn 24 times on main and 23 after. Most of their warnings are leaders across thin legs and antennae, and "cannot be seen" for fangs and chelicerae the figure draws under its own head.
+
+**Time.** One full run each, with the machine's load average between 60 and 120:
+
+| | total | median | 90th percentile | 99th | slowest |
+|---|---|---|---|---|---|
+| main | 962 s | 1.69 s | 9.7 s | 37 s | 56 s, brain_arteries |
+| after | 829 s | 1.21 s | 9.9 s | 25 s | 31 s, pulmonary_alveolus |
+
+The pricing reads each part's outline points once per layout, lazily, and caches what shows of each part and whether a dot always hides it.
+
+**Tests** in `callouts.test.ts`, each failing on main:
+
+- "Callouts keep a leader's dot off all that shows of its part": a small bone under a muscle, with only an arc of its edge in sight. Before, the dot stood on the arc and the check warned that the bone cannot be seen.
+- "Callouts lay out once under a camera that frames them, where the labels fit", with Callouts' renders counted:
+  - a camera framing the figure and its labels draws them once (before, twice);
+  - one framing the figure alone, with a long label the framed view leaves out, draws them twice, the second time in the framed view.
+
+host-local's causes test passes. This change brings no new non-prop warning to a label set, so the "makes room for" clause is still reached by no test (see "at merge", above).
+
+**Still weak:**
+
+- **A dot larger than its part.** Toe and finger bones, a fly's eye: the dot covers the part wherever it stands. That is the dot's size, not its place.
+- **The framing camera's default pad** leaves labels it frames in the captions band (above).
+- **The jaw** (above).

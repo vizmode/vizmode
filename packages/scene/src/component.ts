@@ -134,6 +134,15 @@ export interface RenderContext {
    */
   view(): CameraView;
   /**
+   * For a drawing laid out within `view()`, once it is laid out: whether
+   * it would hold in another view, as Callouts' labels hold wherever
+   * they all still stand in it. Where the camera frames nodes, the view
+   * is measured after a first pass, and a node that read it is drawn
+   * again only where this says the view framed leaves its drawing out,
+   * or it says nothing.
+   */
+  fitsView(fits: (view: CameraView) => boolean): void;
+  /**
    * For a component that `blends` props of its own, while a set moves
    * them: the props it is moving from, as parsed, and how far it has
    * got, eased, from 0 to 1. Absent at rest.
@@ -352,6 +361,17 @@ export interface InkMark {
    * nothing to keep clear of.
    */
   readonly faint?: boolean;
+  /**
+   * Whether its fill hides what lies beneath it, as the check counts a
+   * cover: a shape, not a letter, filled at 0.4 opacity or more.
+   */
+  readonly cover?: boolean;
+  /**
+   * Points where it shows, as the check samples a part to tell whether
+   * any of it can be seen: along its outline, or for a letter, inside
+   * its box (lint.ts, `unseen`).
+   */
+  readonly samples?: readonly Vec[];
 }
 
 /** A picture the session holds: where it is stored, and its size in pixels. */

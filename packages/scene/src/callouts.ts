@@ -36,7 +36,7 @@
  * its own, the middle of a loop, and stand off the drawing around it.
  */
 
-import type { Ink, InkMark, RenderContext } from "./component.ts";
+import type { CameraView, Ink, InkMark, RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element, PathElement, TextElement } from "./element.ts";
 import { CAPTION_ROOM, EDGE_ROOM, STACKED, isOpen, liningOf } from "./lint.ts";
@@ -209,6 +209,19 @@ const TAIL = 0.2;
 /** A leader's dot's radius per unit of label size: 0.04 at the default. */
 const DOT = 0.04 / 0.3;
 
+/**
+ * The radius of a leader's dot: it grows with the label, as a figure's
+ * larger labels have larger dots, and stays wider than its leader
+ * however small. None where the labels draw no dots.
+ */
+function dotRadius(p: {
+  readonly dot: boolean;
+  readonly width: number;
+  readonly size: number;
+}): number {
+  return p.dot ? Math.max(p.width * 1.6, p.size * DOT) : 0;
+}
+
 /** Space between a label and its leader's end. */
 const CLEAR = 0.08;
 
@@ -331,13 +344,28 @@ export const Callouts = component({
     // between them as the param does. Only each leader's end follows its
     // part, frame by frame (RenderContext.steady).
     const lay = () =>
-      spreadOut(items, p, new Drawing(ctx, p.width, open, true, p.size));
+      spreadOut(
+        items,
+        p,
+        new Drawing(ctx, p.width, open, true, p.size, dotRadius(p)),
+      );
     let layout = ctx.steady("layout", lay, travelLayout);
     if (items.some((it) => !layout.has(it.key))) {
       // A label the drawing at rest did not have, as one whose part was
       // drawn there by no name, is laid out with the rest as it is now.
       layout = lay();
     }
+    // Laid out in the view as first measured, the labels hold in any
+    // view they all still stand in: where the camera frames the figure,
+    // a layout that meets the room it frames is drawn once.
+    const laid = layout;
+    ctx.fitsView((view) => {
+      const room = roomOf(view);
+      return items.every((it) => {
+        const at = laid.get(it.key);
+        return !it.shown || at === undefined || inRoom(placedBox(it, at), room);
+      });
+    });
     for (const it of items) {
       const refused = layout.get(it.key)?.refused;
       if (refused !== undefined && it.shown) {
@@ -835,12 +863,18 @@ function boxFacing(side: Side, at: Vec, w: number, h: number): Box {
         : box(at[0] - w / 2, at[1] - h, w, h);
 }
 
+/** Where a label's words stand at its placement. */
+function placedBox(it: Item, at: Placement): Box {
+  const size = sizeAt(it, at);
+  return at.inside
+    ? boxAt(at.at, size.w, size.h)
+    : boxFacing(at.side, at.at, size.w, size.h);
+}
+
 /** A label drawn where its placement puts it, its leader to its part as drawn now. */
 function drawPlaced(it: Item, at: Placement, style: Style): Element[] {
   const size = sizeAt(it, at);
-  const b = at.inside
-    ? boxAt(at.at, size.w, size.h)
-    : boxFacing(at.side, at.at, size.w, size.h);
+  const b = placedBox(it, at);
   const p = size.wrap === undefined ? style : { ...style, maxWidth: size.wrap };
   if (at.inside) {
     const anchor =
@@ -1257,6 +1291,22 @@ function arrange(
       ...(l.slant === undefined ? {} : { slant: l.slant.way }),
     });
   }
+  // Parts that other labels' dots hide, with or beside their own, so
+  // that none of the part shows: as misleading as a leader to nothing.
+  const dots = paths.flatMap((ps) => ps.flatMap((path) => path.slice(0, 1)));
+  items.forEach((it, i) => {
+    paths[i]!.forEach((path, k) => {
+      const end = it.ends[k];
+      if (
+        end !== undefined &&
+        path.length > 0 &&
+        !drawing.hides(path.slice(0, 1), end) &&
+        drawing.hides(dots, end)
+      ) {
+        costs[i]!++;
+      }
+    });
+  });
   // Leaders that cross each other, run across another label's words,
   // or pass by another label's dot, as if they ended there too.
   for (let i = 0; i < items.length; i++) {
@@ -1787,7 +1837,10 @@ function siblingDots(paths: readonly (readonly Vec[])[]): number {
   return n;
 }
 
-/** How many parts a label's leaders mislead at, each measured from its own part. */
+/**
+ * How many parts a label's leaders mislead at, each measured from its
+ * own part, and how many of its parts its own dots hide whole.
+ */
 function blockedAt(
   drawing: Drawing,
   paths: readonly (readonly Vec[])[],
@@ -1796,6 +1849,9 @@ function blockedAt(
   let n = 0;
   paths.forEach((path, k) => {
     n += drawing.blockers(path, ends[k]!).size;
+    if (drawing.hides(path.slice(0, 1), ends[k]!)) {
+      n++;
+    }
   });
   return n;
 }
@@ -2279,7 +2335,7 @@ function drawInside(l: Inside, p: Style): Element[] {
       out.push({
         kind: "path",
         key: k === 0 ? "dot" : `dot${k}`,
-        d: P.circle(at[0], at[1], Math.max(p.width * 1.6, p.size * DOT)),
+        d: P.circle(at[0], at[1], dotRadius(p)),
         fill: color,
         stroke: null,
       });
@@ -2809,7 +2865,11 @@ function grownBy(b: Box, d: number): Box {
  * the captions, the margins as the check measures them on screen.
  */
 function roomIn(ctx: RenderContext): Box {
-  const { box: view, zoom } = ctx.view();
+  return roomOf(ctx.view());
+}
+
+/** What a view leaves for labels; see `roomIn`. */
+function roomOf({ box: view, zoom }: CameraView): Box {
   return {
     x0: view.x0 + EDGE_ROOM / zoom,
     y0: view.y0 + CAPTION_ROOM / zoom,
@@ -3202,7 +3262,7 @@ function draw(
       out.push({
         kind: "path",
         key: k === 0 ? "dot" : `dot${k}`,
-        d: P.circle(from[0], from[1], Math.max(p.width * 1.6, p.size * DOT)),
+        d: P.circle(from[0], from[1], dotRadius(p)),
         fill: color,
         stroke: null,
       });
@@ -3286,7 +3346,9 @@ function clearLeader(
 ): { points: Vec[]; exit?: Vec } {
   const first = defaultLeader(l.end, l.side, l.box);
   const cost = (points: readonly Vec[]) =>
-    drawing.blockers(points, l.end).size + crossed(points, leaders);
+    drawing.blockers(points, l.end).size +
+    crossed(points, leaders) +
+    (drawing.hides(points.slice(0, 1), l.end) ? 1 : 0);
   if (l.slant !== undefined) {
     // Its angle is chosen, so its way out is too.
     return { points: slantLeader(l, l.slant) };
@@ -3883,16 +3945,123 @@ class Drawing {
   /** Where labels may stand: in the camera's view, above the captions. */
   readonly room: Box;
 
+  /** The radius of the dot each leader starts from, or 0 for none. */
+  readonly #dot: number;
+
+  /** What shows of each labeled part, by part; see `seenOf`. */
+  readonly #seen = new Map<string, readonly Vec[]>();
+
+  /**
+   * Where a labeled part shows, as the check samples it to tell whether
+   * any of it can be seen (lint.ts, `unseen`): the points of its outline
+   * that no fill its node draws after it covers. None for a part that
+   * is not measured so: an anchor, a whole node, a mark too small to
+   * sample, or a part the drawing itself hides, which no layout shows.
+   */
+  seenOf(end: End): readonly Vec[] {
+    const part = end.part ?? end.drawn?.part;
+    if (part === undefined || (end.ink ?? end.drawn?.ink) === undefined) {
+      return [];
+    }
+    const key = `${end.node}.${part}`;
+    let out = this.#seen.get(key);
+    if (out === undefined) {
+      out = this.#seenAt(end);
+      this.#seen.set(key, out);
+    }
+    return out;
+  }
+
+  #seenAt(end: End): readonly Vec[] {
+    const drawn = this.pieces.filter((q) => q.node === end.node);
+    const own = drawn.filter(
+      (q) =>
+        owns(end, q.node, q.mark.key) &&
+        (q.mark.box.x1 - q.mark.box.x0 > 1e-3 ||
+          q.mark.box.y1 - q.mark.box.y0 > 1e-3),
+    );
+    const out: Vec[] = [];
+    for (const q of own) {
+      const samples = q.mark.samples ?? [];
+      if (samples.length === 0) {
+        // Seen however it is drawn over, as the check finds it.
+        return [];
+      }
+      for (const [x, y] of samples) {
+        const covered = drawn.some(
+          (c) =>
+            c.index > q.index &&
+            c.mark.cover === true &&
+            x >= c.mark.box.x0 &&
+            x <= c.mark.box.x1 &&
+            y >= c.mark.box.y0 &&
+            y <= c.mark.box.y1 &&
+            inside(c.mark, x, y),
+        );
+        if (!covered) {
+          out.push([x, y]);
+        }
+      }
+    }
+    return out;
+  }
+
+  /**
+   * Whether dots at these points hide all that shows of a labeled part,
+   * so the check finds it cannot be seen: a leader's own dot on a sliver
+   * of a vertebra the muscles leave bare, or another's beside it.
+   */
+  hides(dots: readonly Vec[], end: End): boolean {
+    if (this.#dot === 0 || dots.length === 0) {
+      return false;
+    }
+    return this.#covers(dots, end) && !this.#hidden(end);
+  }
+
+  #covers(dots: readonly Vec[], end: End): boolean {
+    const seen = this.seenOf(end);
+    const r = this.#dot;
+    return (
+      seen.length > 0 &&
+      seen.every(([x, y]) =>
+        dots.some((d) => Math.hypot(d[0] - x, d[1] - y) <= r),
+      )
+    );
+  }
+
+  /** Whether each part's own dot hides it wherever its leader leaves. */
+  readonly #always = new Map<string, boolean>();
+
+  /**
+   * Whether a part's own dot hides it from every point its leader may
+   * leave by: a toe bone smaller than the dot. No layout shows it, so
+   * none is charged for it; the check still warns.
+   */
+  #hidden(end: End): boolean {
+    const key = `${end.node}.${end.part ?? end.drawn?.part ?? ""}`;
+    let out = this.#always.get(key);
+    if (out === undefined) {
+      const c = end.point;
+      out = [c, ...DIRECTIONS.map((d): Vec => [c[0] + d[0], c[1] + d[1]])]
+        .map((toward) => startOn(end, toward))
+        .every((dot) => this.#covers([dot], end));
+      this.#always.set(key, out);
+    }
+    return out;
+  }
+
   constructor(
     ctx: RenderContext,
     width: number,
     open: readonly string[],
     still = false,
     size = 0.3,
+    dot = 0,
   ) {
     this.#ctx = ctx;
     this.room = roomIn(ctx);
     this.#size = size;
+    this.#dot = dot;
     this.#width = width;
     this.#open = open;
     this.#still = still;

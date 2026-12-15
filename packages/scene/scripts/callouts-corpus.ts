@@ -127,16 +127,22 @@ function evenly<T>(list: readonly T[], n: number): T[] {
   );
 }
 
-function run(nodes: SceneNode[]): Frame {
-  const scene: Scene = { name: "corpus", nodes, params: {}, camera: {} };
+function run(nodes: SceneNode[], name = "corpus"): Frame {
+  const scene: Scene = { name, nodes, params: {}, camera: {} };
   return evaluateScene(scene, STANDARD_COMPONENTS, shaper, { assets: PINS });
 }
 
-async function settled(nodes: SceneNode[]): Promise<Frame> {
-  let f = run(nodes);
+/**
+ * A layout drawn once its assets have loaded. `name` names its scene:
+ * a scene drawn again under the same name takes the labels' layout
+ * kept from before, so a layout checked on the way is drawn under
+ * another, and the one measured is laid out afresh.
+ */
+async function settled(nodes: SceneNode[], name?: string): Promise<Frame> {
+  let f = run(nodes, name);
   for (let i = 0; i < 5 && f.pending !== undefined; i++) {
     await f.pending;
-    f = run(nodes);
+    f = run(nodes, name);
   }
   return f;
 }
@@ -182,6 +188,8 @@ async function corpus(): Promise<Case[]> {
       Quadruped: { mood: "afraid" },
       Avian: { pose: "fly" },
       Fish: { mood: "fleeing", swim: 0.6 },
+      Serpent: { mood: "striking" },
+      Reptile: { mood: "threatening" },
       Insect: { mood: "alert", stride: 0.3 },
       Arachnid: { mood: "threat" },
     };
@@ -241,6 +249,25 @@ async function corpus(): Promise<Case[]> {
     out.push({ name, figure, parts: evenly(parts, LOTS) });
   }
   return out;
+}
+
+/** The case's parts its figure draws, under a scene of their own. */
+async function drawnParts(c: Case): Promise<Case["parts"]> {
+  let shown = c.parts;
+  for (let i = 0; i < c.parts.length; i++) {
+    const f = await settled(nodesOf({ ...c, parts: shown }), "parts drawn");
+    const missing = f.issues
+      .filter((x) => x.severity === "error" && x.node === "c")
+      .map(
+        (x) => /names "f\.([^"]+)", but "f" has no part/.exec(x.message)?.[1],
+      )
+      .filter((k) => k !== undefined);
+    if (missing.length === 0) {
+      break;
+    }
+    shown = shown.filter(([k]) => !missing.includes(k));
+  }
+  return shown;
 }
 
 function nodesOf(c: Case): SceneNode[] {
@@ -483,6 +510,15 @@ async function measureAll(args: string[]): Promise<void> {
     }
     const t0 = performance.now();
     const f = await settled(nodesOf(c));
+    if (f.issues.some((x) => x.severity === "error" && x.node === "c")) {
+      // A part drawn only in some moods, fangs shown as the mouth opens,
+      // is not there to label in the others: drop it and lay out again.
+      const shown = await drawnParts(c);
+      if (shown.length < c.parts.length) {
+        cases.splice(cases.indexOf(c) + 1, 0, { ...c, parts: shown });
+        continue;
+      }
+    }
     const m = measure(c, f, performance.now() - t0);
     const at = results.findIndex((r) => r.name === c.name);
     if (at >= 0) {

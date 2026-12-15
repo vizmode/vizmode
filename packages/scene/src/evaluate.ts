@@ -82,7 +82,10 @@ import type { Placed } from "./layout.ts";
 import type { LayoutItem } from "./layout.ts";
 import { FILL_MAX_GAP, isSize, sizeScale, solveLayout } from "./layout.ts";
 import {
+  COVER_ALPHA,
   MIN_TEXT_SIZE,
+  SAMPLES,
+  glyphSamples,
   isStandard,
   lint,
   lintBounds,
@@ -114,7 +117,13 @@ import {
   transformPath,
 } from "./path.ts";
 import type { Region } from "./region.ts";
-import { clipLinesOf, markLines, pathRegion, regionOf } from "./region.ts";
+import {
+  clipLinesOf,
+  markLines,
+  outlinePoints,
+  pathRegion,
+  regionOf,
+} from "./region.ts";
 import { edgeToward, middleOf, outlineMarks } from "./outline.ts";
 import {
   ambiguousPath,
@@ -601,7 +610,17 @@ function evaluateWith(
     undefined,
     steady,
   );
-  if (first.zoomed.size === 0 && first.placements.size === 0 && !first.viewed) {
+  // What the camera frames, measured: a node laid out in the view drawn
+  // first is drawn again only where that view leaves its drawing out.
+  const view: CameraView = {
+    box: viewBox(first.frame.view),
+    zoom: first.frame.view.zoom,
+  };
+  const reviewed = [...first.viewers].some((id) => {
+    const holds = first.holds.get(id);
+    return holds === undefined || holds.some((fits) => !fits(view));
+  });
+  if (first.zoomed.size === 0 && first.placements.size === 0 && !reviewed) {
     return first.frame;
   }
   const zooms = new Map<string, number>();
@@ -619,11 +638,7 @@ function evaluateWith(
     library,
     shaper,
     options,
-    {
-      zooms,
-      placements: first.placements,
-      view: { box: viewBox(first.frame.view), zoom: first.frame.view.zoom },
-    },
+    { zooms, placements: first.placements, view },
     steady,
   );
   return {
@@ -914,14 +929,18 @@ function evaluatePass(
   frame: Frame;
   zoomed: ReadonlySet<string>;
   placements: ReadonlyMap<string, Matrix>;
-  viewed: boolean;
+  /** The nodes that read the view a framing camera has yet to measure. */
+  viewers: ReadonlySet<string>;
+  /** What each of those told of whether its drawing holds in another view. */
+  holds: ReadonlyMap<string, readonly ((view: CameraView) => boolean)[]>;
 } {
   const zooms = measured?.zooms;
   const zoomed = new Set<string>();
   // What the camera shows: known now for a camera set by its center and
   // zoom; for one that frames nodes, measured by a first pass.
   const framed = scene.camera.focus !== undefined;
-  let viewed = false;
+  const viewers = new Set<string>();
+  const holds = new Map<string, ((view: CameraView) => boolean)[]>();
   const located = new Set<string>();
   const placements = new Map<string, Matrix>();
   const provisional =
@@ -1932,7 +1951,7 @@ function evaluatePass(
           },
           view: (): CameraView => {
             if (framed && measured === undefined) {
-              viewed = true;
+              viewers.add(id);
             }
             if (measured !== undefined) {
               return measured.view;
@@ -1942,6 +1961,11 @@ function evaluatePass(
               box: viewBox({ center, zoom: provisional, rotate: 0 }),
               zoom: provisional,
             };
+          },
+          fitsView: (fits: (view: CameraView) => boolean) => {
+            if (framed && measured === undefined) {
+              holds.set(id, [...(holds.get(id) ?? []), fits]);
+            }
           },
           placement: () => {
             located.add(id);
@@ -2634,7 +2658,8 @@ function evaluatePass(
       pending.length > 0 ? { ...frame, pending: waitingOn(pending) } : frame,
     zoomed,
     placements,
-    viewed,
+    viewers,
+    holds,
   };
 }
 
@@ -2803,6 +2828,7 @@ function inkBy(
     // Flattened only when something asks, as most of a busy drawing
     // lies nowhere near the line in question.
     let lines: readonly Float64Array[] | undefined;
+    let samples: readonly Vec[] | undefined;
     out.push({
       key: m.key.slice(node.length + 1),
       box: b,
@@ -2828,6 +2854,16 @@ function inkBy(
       ...(moving ? { moving: true } : {}),
       ...(m.enlarged === true ? { enlarged: true } : {}),
       ...(m.opacity < FAINT && m.keepClear !== true ? { faint: true } : {}),
+      ...(m.glyph === undefined &&
+      m.fill !== null &&
+      m.fill[3] * m.opacity >= COVER_ALPHA
+        ? { cover: true }
+        : {}),
+      get samples() {
+        samples ??=
+          m.glyph === undefined ? outlinePoints(m, SAMPLES) : glyphSamples(b);
+        return samples;
+      },
     });
     box = union(box, b);
   }
