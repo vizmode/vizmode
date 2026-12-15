@@ -47,10 +47,18 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate" or "Cephalopod". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod" or "Crustacean". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
+  /**
+   * Where the sexes differ beyond what the plan draws of either: the
+   * props one takes over the build when the animal is that sex, as a
+   * female blue crab's fingers are red. For a plan with a "sex".
+   */
+  readonly sexes?: Readonly<
+    Partial<Record<"male" | "female", Readonly<Record<string, unknown>>>>
+  >;
   /** Where each of its numbers and colors came from. */
   readonly cites?: readonly SpeciesCite[];
 }
@@ -349,6 +357,26 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "stripes",
     "hood",
   ],
+  Crustacean: [
+    "form",
+    "shell",
+    "claws",
+    "major",
+    "sex",
+    "paddles",
+    "markings",
+    "proportions",
+    "color",
+    "underside",
+    "clawColor",
+    "fingers",
+    "tips",
+    "legs",
+    "tail",
+    "antennae",
+    "accent",
+    "eye",
+  ],
 };
 
 /**
@@ -388,6 +416,20 @@ export function overBuild(
     out[k] = isObject(under) && isObject(v) ? overBuild(under, v) : v;
   }
   return out;
+}
+
+/**
+ * A species' build for the animal a node draws: with what its sex
+ * changes, the node's own "sex" before the build's.
+ */
+function buildFor(
+  body: SpeciesBody,
+  given: Readonly<Record<string, unknown>>,
+): Readonly<Record<string, unknown>> {
+  const sex = given["sex"] ?? body.build["sex"];
+  const own =
+    sex === "male" || sex === "female" ? body.sexes?.[sex] : undefined;
+  return own === undefined ? body.build : overBuild(body.build, own);
 }
 
 /** A species' name as a search would take it: "red fox". */
@@ -460,7 +502,7 @@ export function withSpecies(
     );
   }
   const species = speciesOf(name, use, assets, Object.keys(assets ?? {}));
-  const build = species.body.build;
+  const build = buildFor(species.body, props);
   // A build a newer schema no longer takes says so, naming the
   // species and the prop, never failing deep in the drawing.
   const parsed = comp.props.safeParse(build);
@@ -505,16 +547,34 @@ export function speciesProblems(
     return [`a species' body has a "build", the props of ${body.plan}`];
   }
   const out: string[] = [];
-  for (const k of Object.keys(body.build)) {
-    if (!allowed.includes(k)) {
-      out.push(
-        `a build holds what the animal is, and "${k}" is not one of ${body.plan}'s: ${allowed.join(", ")}`,
-      );
+  const check = (
+    where: string,
+    own: Readonly<Record<string, unknown>>,
+    whole: Readonly<Record<string, unknown>>,
+  ): void => {
+    for (const k of Object.keys(own)) {
+      if (!allowed.includes(k)) {
+        out.push(
+          `a build holds what the animal is, and "${k}" is not one of ${body.plan}'s: ${allowed.join(", ")}`,
+        );
+      }
     }
-  }
-  const parsed = comp.props.safeParse(body.build);
-  if (!parsed.success) {
-    out.push(...describeIssues(parsed.error).map((l) => `build: ${l}`));
+    const parsed = comp.props.safeParse(whole);
+    if (!parsed.success) {
+      out.push(...describeIssues(parsed.error).map((l) => `${where}: ${l}`));
+    }
+  };
+  check("build", body.build, body.build);
+  for (const [sex, own] of Object.entries(body.sexes ?? {})) {
+    if ((sex !== "male" && sex !== "female") || !isObject(own)) {
+      out.push(
+        `"sexes" holds what "male" or "female" changes of the build, each an object of props, and "${sex}" is not that`,
+      );
+    } else if (!allowed.includes("sex")) {
+      out.push(`${body.plan} has no "sex", so its species have no "sexes"`);
+    } else {
+      check(`sexes.${sex}`, own, overBuild(body.build, { ...own, sex }));
+    }
   }
   const sources = new Set(asset.sources.map((s) => s.id));
   for (const c of body.cites ?? []) {
@@ -528,10 +588,19 @@ export function speciesProblems(
 /**
  * The parts a plan keys that a species lists, with their plain names,
  * in the order an answer lists them: the parts a lesson points at, never
- * the fills and highlights inside them.
+ * the fills and highlights inside them. A third entry gives the name a
+ * part takes where another is drawn with it: a crab's fourth leg walks,
+ * but one ending in a paddle swims.
  */
 export const PLAN_PARTS: Readonly<
-  Record<string, readonly (readonly [string, string])[]>
+  Record<
+    string,
+    readonly (readonly [
+      key: string,
+      name: string,
+      beside?: Readonly<Record<string, string>>,
+    ])[]
+  >
 > = {
   Quadruped: [
     ["head", "head"],
@@ -819,6 +888,36 @@ export const PLAN_PARTS: Readonly<
     ["hood", "hood"],
     ["tentacles", "tentacles"],
   ],
+  Crustacean: [
+    ["carapace", "carapace"],
+    ["rostrum", "rostrum"],
+    ["eye", "stalked eye"],
+    ["antenna", "antenna"],
+    ["antennule", "antennule"],
+    ["antennalScale", "antennal scale"],
+    ["maxilliped", "mouthparts (maxillipeds)"],
+    ["claw", "claw (cheliped)"],
+    ["crusher", "crusher claw"],
+    ["cutter", "cutter claw"],
+    ["majorClaw", "great claw"],
+    ["minorClaw", "small claw"],
+    ["movableFinger", "movable finger"],
+    ["fixedFinger", "fixed finger"],
+    ["leg1", "first walking leg"],
+    ["leg2", "second walking leg"],
+    ["leg3", "third walking leg"],
+    ["leg4", "fourth walking leg", { paddle: "swimming leg" }],
+    ["leg5", "fifth walking leg"],
+    ["paddle", "swimming paddle"],
+    ["sternum", "breastplate (sternum)"],
+    ["abdomen", "abdomen"],
+    ["pleopods", "pleopods (swimmerets)"],
+    ["tail", "tail fan"],
+    ["telson", "telson"],
+    ["uropod", "uropod"],
+    ["pattern", "markings"],
+    ["stripe", "dark stripe"],
+  ],
 };
 
 /**
@@ -858,6 +957,7 @@ export const PLAN_SHOWS: Readonly<
     { jet: 0.45 },
     { section: true },
   ],
+  Crustacean: [{ view: "above" }, { view: "below" }],
 };
 
 /** Every key an element tree holds, at any depth. */
@@ -902,5 +1002,9 @@ export function speciesParts(
   }
   return (PLAN_PARTS[plan] ?? [])
     .filter(([key]) => drawn.has(key))
-    .map(([key, name]) => ({ key, name }));
+    .map(([key, name, beside = {}]) => ({
+      key,
+      name:
+        Object.entries(beside).find(([other]) => drawn.has(other))?.[1] ?? name,
+    }));
 }

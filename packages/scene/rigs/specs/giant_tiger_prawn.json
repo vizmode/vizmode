@@ -1,0 +1,43 @@
+{
+  "name": "giant_tiger_prawn",
+  "title": "Giant tiger prawn",
+  "plan": "Crustacean",
+  "build": {
+    "form": "shrimp",
+    "markings": "bands",
+    "color": "#b9a98a",
+    "accent": "#4a3328",
+    "legs": "#8f6a50",
+    "tail": "#8a6f58",
+    "antennae": "#8a5a3c",
+    "proportions": {
+      "legs": 1.1,
+      "tail": 1.07
+    }
+  },
+  "terms": {
+    "common": ["giant tiger prawn", "tiger prawn", "shrimp", "prawn"],
+    "scientific": ["Penaeus monodon"],
+    "ncbitaxon": ["NCBITaxon:6687"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Penaeus_monodon/",
+      "facts": "five pairs of swimming legs and five of walking legs, the first three with claws; a rostrum with six to eight teeth above and two to four below; dark and pale stripes across the back and tail"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Penaeus_monodon",
+      "facts": "the carapace and abdomen banded across; antennae grayish brown; brown walking and swimming legs"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Crustacean with every listed part labeled, in every mood and count it takes, from the side and above, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

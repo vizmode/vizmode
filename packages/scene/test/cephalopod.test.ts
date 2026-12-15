@@ -235,7 +235,7 @@ void suite("Cephalopod", () => {
   });
 
   void test("draws each form's parts in its moods and counts, each keyed by its plain name", async () => {
-    const parts = new Map(PLAN_PARTS.Cephalopod);
+    const parts = new Set(PLAN_PARTS.Cephalopod!.map(([key]) => key));
     const has = async (
       props: Record<string, unknown>,
       want: readonly string[],

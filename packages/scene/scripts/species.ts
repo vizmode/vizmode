@@ -49,6 +49,7 @@ export interface SpeciesSpec {
   readonly title: string;
   readonly plan: string;
   readonly build: Readonly<Record<string, unknown>>;
+  readonly sexes?: SpeciesBody["sexes"];
   readonly terms: Readonly<Record<string, readonly string[]>>;
   /** The sources' ids, each in SOURCES. */
   readonly sources: readonly string[];
@@ -190,6 +191,17 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     hood: "hood",
     tentacles: "tip of a tentacle",
   },
+  Crustacean: {
+    carapace: "top of the carapace",
+    rostrum: "tip of the rostrum",
+    eye: "eye",
+    mouth: "mouth",
+    claw: "tip of the claw, the larger one if they differ",
+    foot: "foot of the first walking leg",
+    abdomen: "abdomen",
+    tail: "end of the telson",
+    back: "hind edge of the carapace",
+  },
 };
 
 /**
@@ -206,6 +218,7 @@ const VIEWS: Readonly<Record<string, readonly string[]>> = {
   Anuran: ["lateral", "top"],
   Primate: ["lateral", "front"],
   Cephalopod: ["lateral", "top"],
+  Crustacean: ["lateral", "top"],
 };
 
 /**
@@ -256,7 +269,12 @@ export function speciesAsset(
     }),
     provenance: { made, ...(checked.length === 0 ? {} : { checked }) },
     standing: checked.length === 0 ? "draft" : "checked",
-    body: { plan: spec.plan, build: spec.build, cites: spec.cites },
+    body: {
+      plan: spec.plan,
+      build: spec.build,
+      ...(spec.sexes === undefined ? {} : { sexes: spec.sexes }),
+      cites: spec.cites,
+    },
   };
 }
 

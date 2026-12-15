@@ -37,7 +37,7 @@ export const UNVOICED_PASSAGES: readonly (readonly [
     "Write code in a line as code, never spelled out: --model, /fast, scene_beat and src/tools.ts are captioned as written. ",
   ],
   [
-    "\n- A readout's voice line that says paused means the user's voice minutes ran out: new lines show captions, and the player says so too. The user hears it from you once in the conversation, in one plain sentence beside your answer: what happened, when minutes refill, and where to get more. No apology, no repeat in later replies, and the story goes on being built.",
+    "\n- A readout's voice line saying paused means the user's voice minutes ran out: new lines show captions, and the player says so too. Tell the user once in the conversation, in one plain sentence beside your answer: what happened, when minutes refill, and where to get more. No apology, no repeat in later replies; keep building the story.",
     "",
   ],
   // The code guide.

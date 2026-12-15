@@ -1,0 +1,53 @@
+{
+  "name": "atlantic_sand_fiddler_crab",
+  "title": "Atlantic sand fiddler crab",
+  "plan": "Crustacean",
+  "build": {
+    "form": "crab",
+    "shell": "square",
+    "claws": "fiddler",
+    "markings": "mottled",
+    "color": "#9c8aa8",
+    "underside": "#d8cdbd",
+    "clawColor": "#d9b98a",
+    "legs": "#8a7468",
+    "accent": "#4a3a3c",
+    "proportions": {
+      "legs": 1.06,
+      "stalks": 3.7,
+      "gap": 0.35,
+      "claws": 2.43,
+      "minor": 0.272,
+      "width": 1.038
+    }
+  },
+  "terms": {
+    "common": [
+      "Atlantic sand fiddler crab",
+      "sand fiddler crab",
+      "fiddler crab"
+    ],
+    "scientific": ["Leptuca pugilator"],
+    "ncbitaxon": ["NCBITaxon:6772"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Uca_pugilator/",
+      "facts": "a smooth, square carapace about 38 mm wide and 25 mm long, purple gray or blue with irregular black or brown markings in a male; eyes at the ends of long, slender stalks at its center; a male's one large claw, brightly colored, on either side and at least four times the other; a female's claws equal; a male waves the large claw at a female"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Leptuca_pugilator",
+      "facts": "carapace typically up to 21 mm wide and 14 mm long, so 1.5 times as wide as long, tapering slightly to the rear; the space between the eyes much shorter than the eyestalk; the large claw up to 35 mm long, 1.67 carapace widths"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Crustacean with every listed part labeled, in every mood and count it takes, from the front, the side, above and below, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

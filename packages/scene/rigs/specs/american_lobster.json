@@ -1,0 +1,44 @@
+{
+  "name": "american_lobster",
+  "title": "American lobster",
+  "plan": "Crustacean",
+  "build": {
+    "form": "lobster",
+    "color": "#3f5a50",
+    "underside": "#b98a5a",
+    "clawColor": "#40574a",
+    "legs": "#6a6a48",
+    "tail": "#3c544c",
+    "antennae": "#a5523a",
+    "proportions": {
+      "claws": 1.08,
+      "minor": 0.926,
+      "tail": 1.18
+    }
+  },
+  "terms": {
+    "common": ["American lobster", "lobster"],
+    "scientific": ["Homarus americanus"],
+    "ncbitaxon": ["NCBITaxon:6706"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Homarus_americanus/",
+      "facts": "blackish green or brownish green alive; stalked eyes; one claw usually larger, with thick teeth for crushing, the other smaller with sharp teeth for cutting"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/American_lobster",
+      "facts": "bluish green to brown with red spines; the crusher has rounded nodules and the cutter sharp inner edges, either on the right or the left"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Crustacean with every listed part labeled, in every mood and count it takes, from the side and above, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

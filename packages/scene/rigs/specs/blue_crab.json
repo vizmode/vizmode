@@ -1,0 +1,51 @@
+{
+  "name": "blue_crab",
+  "title": "Blue crab",
+  "plan": "Crustacean",
+  "build": {
+    "form": "crab",
+    "shell": "spined",
+    "claws": "slender",
+    "paddles": true,
+    "color": "#6f8466",
+    "underside": "#e8e4d6",
+    "clawColor": "#4f86b8",
+    "tips": "#c9452f",
+    "legs": "#5d8fb3",
+    "tail": "#6d9cc0",
+    "proportions": {
+      "width": 1.012,
+      "legs": 1.09
+    }
+  },
+  "sexes": {
+    "female": {
+      "fingers": "#c9452f"
+    }
+  },
+  "terms": {
+    "common": ["blue crab", "Atlantic blue crab"],
+    "scientific": ["Callinectes sapidus"],
+    "ncbitaxon": ["NCBITaxon:6763"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Callinectes_sapidus/",
+      "facts": "bright blue along the front and the claws, the rest of the body olive brown; the fifth legs paddles for swimming; carapace about twice as wide as long; red fingers on a female's claws; a male's apron an inverted T, a female's broad and rounded"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Callinectes_sapidus",
+      "facts": "of the swimming crabs, Portunidae; a male's fixed finger blue with red tips, a female's orange with purple tips; its genus told from the others by the T shape of the male abdomen"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Crustacean with every listed part labeled, in every mood and count it takes, from the front, the side, above and below, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

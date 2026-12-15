@@ -1393,3 +1393,106 @@ Each species also cites ADW. ADW's page for the two-spot octopus is classificati
 - The octopuses' eyes, the two-spot's and the cuttlefish's mantle width, the width of the cuttlefish's fin, and the nautilus's eye and tentacles are judgments, not measurements.
 - A nautilus's withdrawn eye, beak and tentacles are still anchors, where they lie inside the shell, so a label can point at what is hidden.
 - The bottom is not drawn. A story places its own.
+
+## 2026-12-15: Crustacean, crabs, lobsters, crayfish and shrimp (step 5b)
+
+Crustacean (`scene/src/crustacean.ts`) draws a crab, a lobster or crayfish, or a shrimp (`form`). The species are a blue crab, a Dungeness crab, an Atlantic sand fiddler crab, an American lobster, a red swamp crayfish and a giant tiger prawn.
+
+**It shares Arthropod's plates, legs and step, and forks none of them.** A lobster's abdomen is a chain of rigid plates hinged at their joints, as a scorpion's tail is. A leg is rigid segments drawn as capsules. A walk is the same alternating step, which keeps planted feet where they stand. Those come from `arthropod.ts` unchanged: `chain`, `onPlate`, `radiiAt`, `rounded`, `drawLimb`, `ellipsoid`, `axesAbout` and `stepOf`. Three things are a crustacean's own, so their geometry is here:
+
+- _A crab's carapace._ It is wider than long, with a toothed rim. Arthropod's plates are rings about a long axis, which would round the teeth off. It is a rim traced from plates under a dome.
+- _A claw with two fingers,_ turned partly to the viewer so both show.
+- _What hangs from an abdomen:_ hoops with a soft joint between them, pleopods, a tail fan, and a crab's abdomen folded under it.
+
+**The animal is solved once and then looked at.** The body is posed in its own frame and turned whole, so a crab from the front, the side, above and below is one animal. Facing left is the mirror of facing right with the larger claw moved to the other hand, so a crusher on the animal's right stays on its right.
+
+**The contract.**
+
+- _Forms._ A crab has a `shell` (oval, spined or square), a `sex`, and `paddles` if it swims. A lobster has `crusher` claws, which differ, or `long` ones, which match. A shrimp has small pincers on its legs and none to raise.
+- _Views._ Every form from the side and above. A crab also from the front, which is how it faces unless told, and from below, where its folded abdomen shows its sex.
+- _Counts,_ at rest on whole numbers: `stride`, `sidle` (a crab), `swim` (a shrimp's pleopods, or a swimming crab's paddles), `flip` (a long body), `pinch` (claws) and `wave` (a male fiddler).
+- _Moods:_ calm, resting, alert, threatened, feeding and swimming, built from nine numbers, each also a prop: `rise`, `lift`, `spread`, `open`, `eyes`, `feed`, `sense`, `curl` and `float`.
+- _What an animal does not do is refused in words,_ naming the prop and what to give instead: a sideways walk or a view from below for a lobster, a tail flip for a crab, a wave for any but a male fiddler, a threat or a pinch for a shrimp, swimming for a lobster, a shell or paddles off a crab, bands on a crab, a larger claw where both are alike. A long body from the front would hide its abdomen behind its claws, so that is refused too.
+
+**The motion, and where it comes from.**
+
+- _A tail flip_ snaps the abdomen under and drives the animal backward, the fan its paddle, then the abdomen straightens (Wikipedia, "Caridoid escape reaction"). It lifts the animal clear of the bottom its fan would sweep.
+- _Pleopods_ beat in a wave from the back pair forward. That order is measured in krill and mantis shrimp (PMC10303694; Wikipedia, "Metachronal swimming"), and taken for a prawn. No phase was found for Penaeus.
+- _A fiddler's wave_ raises the claw and drops it toward itself (Wikipedia, "Fiddler crab"), out to its side first, as broad-fronted fiddlers do (a summary of Crane 1957). No description was found for this species alone.
+- Planted feet move back at one speed, the same for every foot, and stay on the ground. Every segment of every leg and claw keeps its length in every mood and count. Both are tested to a millionth.
+
+**The proportions are measured.** Reference, then drawn. CL is carapace length, CW carapace width, TL total length from the rostrum's tip to the telson's.
+
+| species                    | NCBI  | measure                 | reference  | drawn      |
+| -------------------------- | ----- | ----------------------- | ---------- | ---------- |
+| blue crab                  | 6763  | CW with spines / CL     | 2.30       | 2.30       |
+|                            |       | claw / CL               | 1.0        | 1.00       |
+|                            |       | a leg's last three / CL | 1.03       | 1.00       |
+| Dungeness crab             | 29965 | CW / CL                 | 1.51       | 1.50       |
+|                            |       | claw / CL               | 0.56       | 0.56       |
+| Atlantic sand fiddler crab | 6772  | CW / CL                 | 1.50       | 1.50       |
+|                            |       | great claw / CW         | 1.58–1.67  | 1.62       |
+|                            |       | small claw / CW         | 0.44       | 0.44       |
+|                            |       | eyestalk / CW           | 0.30       | 0.30       |
+| American lobster           | 6706  | CL / TL                 | 0.377      | 0.377      |
+|                            |       | CW / CL                 | 0.64       | 0.64       |
+|                            |       | abdomen's width / CL    | 0.50       | 0.52       |
+|                            |       | tail fan's width / TL   | 0.457      | 0.445      |
+|                            |       | crusher, cutter / TL    | 0.54, 0.50 | 0.54, 0.50 |
+|                            |       | antenna / TL            | 1.06       | 1.06       |
+| red swamp crayfish         | 6728  | CL / TL                 | 0.419      | 0.419      |
+|                            |       | CW / CL                 | 0.53       | 0.54       |
+|                            |       | abdomen's width / CL    | 0.47       | 0.44       |
+|                            |       | tail fan's width / TL   | 0.407      | 0.405      |
+|                            |       | claw / TL               | 0.46       | 0.46       |
+| giant tiger prawn          | 6687  | CL / TL                 | 0.245      | 0.246      |
+|                            |       | CW, depth / CL          | 0.57, 0.64 | 0.57, 0.64 |
+|                            |       | rostrum / CL            | 0.67       | 0.67       |
+|                            |       | sixth segment / CL      | 0.56       | 0.55       |
+|                            |       | telson / CL             | 0.51       | 0.51       |
+
+The references:
+
+- _Blue crab:_ Williams 1974 (Fish. Bull. 72(3)), his largest male, 91 mm by 209 mm; the claw and the leg from his plate.
+- _Dungeness crab:_ Arnold 1903, p. 278, by its plate (Freshwater and Marine Image Bank 52684). ADW's ranges, 18 to 23 cm by 10 to 13 cm, give about 1.8. The plate was followed, since it is one animal measured both ways and the ranges are not. White claw tips are from the Washington and Oregon wildlife departments' identification pages, read as search excerpts.
+- _Atlantic sand fiddler crab:_ Wikipedia, 21 mm by 14 mm and a claw to 35 mm; the small claw and the eyestalk from Goode 1884's plate (51205). ADW says the great claw is at least four times the other. It is drawn at 3.7, the plate's.
+- _American lobster:_ Holthuis 1991, FAO Species Catalogue 13, figure 106.
+- _Red swamp crayfish:_ Huxley's figure 63, after Hagen (35672). CL is taken from behind the eye. The claw follows Locci et al. 2024's regression, 1.10 of that length at 45 mm. The plate shows a larger 0.57 of TL on one animal.
+- _Giant tiger prawn:_ PMC4977241 for width, depth, rostrum, sixth segment and telson, and FAO's field guide, p. 154, for the carapace along the midline.
+
+Each species also cites ADW and Wikipedia for its colors and parts. A male blue crab's fingers are blue with red tips, as Wikipedia gives from Millikin and Williams 1984. A female's are red, as ADW has them (Wikipedia has orange with purple tips). A species can now say what a sex changes of its build: its `sexes`, `{"female": {"fingers": …}}`, goes over the build when the animal is that sex and under the node's own props, so a story's color wins. `fingers` colors both fingers of a claw over `clawColor`, as `tips` colors their ends.
+
+**Judged, not measured:** the depth of the crabs and of the lobster, the split of each arm between its segments, the length of the prawn's legs, how wide the legs stand, the poses of the antennae, the nine numbers of each mood, and every color's exact hex.
+
+**Search.** "Crab", "crabs", "lobster", "crayfish", "crawfish", "shrimp", "prawn", "fiddler crab", "crustacean" and their plurals find them. The taxa table gains the English NCBI lacks for seven groups, such as Brachyura ("crabs") and Nephropidae ("lobsters"). "Decapod" finds the squid and the cuttlefish as well, since NCBI's Decapodiformes are the ten-armed ones.
+
+**The guide.** Crustacean has a page of its own, figures/crustaceans ("CRABS AND LOBSTERS"), naming no species. The manual's line for it was paid for by tightening fourteen places in the primer, with no fact dropped. The manual is 44,995 at its longest.
+
+**Goldens.** 434 digests by `drawingDigest` match main: its 84 species at rest, facing left, alert and from above, each as drawn or as refused, and its 98 standard components with no props. The only new ones are Crustacean's 25.
+
+**What looking changed.** Every species was drawn through the component with resvg, labeled with Callouts, in dark and light, in each mood and count it has and from each view, then enlarged at the head, the claws and the joints.
+
+- _The carapace's outline had corners_ where its dome met the spines. The dome is now a curve of its own under the rim.
+- _Arms lay across the eyes._ A crab's hips now sit lower and wider, and it eats from below its eyes, a claw too long to fold back holding its tips just under the mouth. An alert fiddler holds its claw low, a threatened one holds it ahead of its eyes, and a wave comes down in front of the face.
+- _A lobster's carapace ended in a straight cut behind the eye._ It is now rounded off, with the light carried over it, and the stalks show from above.
+- _The tail went through the ground,_ in the middle of a flip and when a lobster rested. A flip now lifts the animal, and `curl` stops where the fan rests on the bottom.
+- _Gaps opened between the hoops_ of a curled abdomen. A soft joint now shows there, and each hoop swells.
+- _Fingers closed into a loop, a crusher ended in a square tip, and teeth floated in the gape._ Fingers now taper, the tip is round, and the teeth sit on the biting edges.
+- _A lobster's antennae crossed its eye, and one folded into a spike in a threat._ They now leave ahead of the eye, then rise.
+- _A prawn's first feet slid by 0.0002 of a unit,_ stretched past their reach. They are longer, and its step is shorter.
+- _From above, the eyes were cut by the shell's rim._ They are now drawn over it.
+- _A crusher's teeth read as beads in its gape._ Each was a disc centered on the biting edge. Each is now a low cusp whose root lies under the finger's shell, and a test finds every tooth rooted in its finger through the pinch, with either claw the crusher.
+- _A swimming crab's last leg was called a fourth walking leg._ It has three pairs that walk and one that swims. A plan's part can now take another name where another part is drawn beside it, so `leg4` is the "swimming leg" where there is a `paddle`. Its key is the same.
+- _Labels landed on the wrong part._ "Movable finger" was the box round both claws, "mouthparts" pointed at the arm over them, and "first walking leg" at the claw. Each claw's fingers now have keys of their own, a lobster's mouthparts start ahead of its arm, and from the front the hip a claw hides is not drawn.
+
+**Rejected.**
+
+- _A hermit crab._ Its borrowed shell is a snail's, a turban wound round an axis that leaves its own plane. Nothing here draws one: the nautilus's shell coils flat. A cone with lines on it would be wrong.
+- One set of keys by left and right for uneven claws: a label to "crusher" has to find the crusher whichever side it is on.
+- A view of a long body from the front, for the reason above.
+
+**What is left.**
+
+- A label aims at the middle of its part, even where something is drawn over it, so in profile "leg1" can end on the claw's arm. The anchor `foot` is clear of it. That is Callouts' rule for every plan, so it was not changed here.
+- A count moves the body in place, as in every plan. A story carries the node along.
+- The bottom is not drawn. A story places its own.

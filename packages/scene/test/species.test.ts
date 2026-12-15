@@ -172,7 +172,14 @@ void suite("species", () => {
           drawnKeys.add(k);
         }
       }
-      const named = new Map(PLAN_PARTS[s.body.plan]);
+      const listed = new Set(s.parts.map((p) => p.key));
+      const named = new Map(
+        PLAN_PARTS[s.body.plan]!.map(([key, plain, beside = {}]) => [
+          key,
+          Object.entries(beside).find(([other]) => listed.has(other))?.[1] ??
+            plain,
+        ]),
+      );
       assert.ok(s.parts.length >= 8, name);
       for (const p of s.parts) {
         assert.ok(drawnKeys.has(p.key), `${name}.${p.key} is drawn`);
@@ -296,6 +303,15 @@ void suite("species", () => {
     assert.match(
       speciesProblems(posed, STANDARD_COMPONENTS).join("\n"),
       /"pose" is not one of Quadruped's/,
+    );
+    // Nor what a sex changes, for a plan that has no sexes.
+    const sexed: Species = {
+      ...good,
+      body: { ...good.body, sexes: { female: { color: "#886644" } } },
+    };
+    assert.match(
+      speciesProblems(sexed, STANDARD_COMPONENTS).join("\n"),
+      /Quadruped has no "sex"/,
     );
   });
 

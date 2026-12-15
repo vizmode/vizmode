@@ -105,7 +105,12 @@ const PLAIN_CLASSES: ReadonlySet<string> = new Set([
  * monkey", "Orangutan"). NCBI names the octopuses, Octopoda, and the
  * squids of the inshore order, Myopsida, only in Latin; English writes
  * "octopuses" and, as dictionaries record it, "octopi" (Merriam-Webster,
- * "octopus"), and "squids" (Wikipedia, "Octopus", "Squid").
+ * "octopus"), and "squids" (Wikipedia, "Octopus", "Squid"). NCBI's
+ * "crustaceans" is its clade of crustaceans and insects, its crabs are
+ * "true crabs", its lobsters "clawed lobsters", and it gives the
+ * decapods, the fiddler crabs and the Dendrobranchiata, whose shrimps
+ * English also calls prawns, no plain name of their own (Wikipedia,
+ * "Decapoda", "Crab", "Fiddler crab", "Lobster", "Crayfish", "Prawn").
  */
 const PLAIN: Readonly<Record<string, readonly string[]>> = {
   Accipitriformes: ["birds of prey", "raptors"],
@@ -133,6 +138,13 @@ const PLAIN: Readonly<Record<string, readonly string[]>> = {
   Pongo: ["orangutans"],
   Octopoda: ["octopuses", "octopi"],
   Myopsida: ["squids"],
+  Malacostraca: ["crustaceans"],
+  Decapoda: ["decapods"],
+  Brachyura: ["crabs"],
+  Gelasiminae: ["fiddler crabs"],
+  Nephropidae: ["lobsters"],
+  Astacoidea: ["crawfish"],
+  Dendrobranchiata: ["prawns", "shrimps"],
 };
 
 const PLAIN_WHY = "NCBI's plain name";

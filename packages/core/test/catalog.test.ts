@@ -636,6 +636,58 @@ void suite("the catalog", () => {
     for (const query of ["squid", "cuttlefish", "nautilus"]) {
       assert.equal((await sorted(query)).length, 1, query);
     }
+    // Crabs, a lobster, a crayfish and a prawn, by the kinds NCBI names
+    // and the English it lacks (Brachyura's "crabs", Nephropidae's
+    // "lobsters", Dendrobranchiata's "prawns" and "shrimps").
+    const crabs = ["atlantic_sand_fiddler_crab", "blue_crab", "dungeness_crab"];
+    const crustaceans = [
+      ...crabs,
+      "american_lobster",
+      "giant_tiger_prawn",
+      "red_swamp_crayfish",
+    ].toSorted();
+    for (const query of ["crustacean", "crustaceans"]) {
+      assert.deepEqual(await sorted(query), crustaceans, query);
+    }
+    // Ten-armed squid are NCBI's Decapodiformes, so these find them too.
+    for (const query of ["decapod", "decapods"]) {
+      assert.deepEqual(
+        await sorted(query),
+        [
+          ...crustaceans,
+          "common_cuttlefish",
+          "longfin_inshore_squid",
+        ].toSorted(),
+        query,
+      );
+    }
+    for (const query of ["crab", "crabs"]) {
+      assert.deepEqual(await sorted(query), crabs, query);
+    }
+    for (const [query, name] of [
+      ["fiddler crab", "atlantic_sand_fiddler_crab"],
+      ["fiddler crabs", "atlantic_sand_fiddler_crab"],
+      ["lobster", "american_lobster"],
+      ["lobsters", "american_lobster"],
+      ["Maine lobster", "american_lobster"],
+      ["crayfish", "red_swamp_crayfish"],
+      ["crawfish", "red_swamp_crayfish"],
+      ["shrimp", "giant_tiger_prawn"],
+      ["shrimps", "giant_tiger_prawn"],
+      ["prawn", "giant_tiger_prawn"],
+      ["prawns", "giant_tiger_prawn"],
+      ["swimming crab", "blue_crab"],
+      ["swimming leg", "blue_crab"],
+      ["Callinectes sapidus", "blue_crab"],
+      ["Metacarcinus magister", "dungeness_crab"],
+      ["Leptuca pugilator", "atlantic_sand_fiddler_crab"],
+    ]) {
+      assert.equal(
+        (await both.search(query!, { limit: 1 }))[0]?.name,
+        name,
+        query,
+      );
+    }
     const prey = await both.search("bird of prey", { limit: 5 });
     assert.deepEqual(
       prey

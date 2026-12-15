@@ -325,6 +325,12 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Cephalopod"],
   },
   {
+    name: "crustaceans",
+    when: "crabs, lobsters, crayfish and shrimp composed from their build, walking, sidling, swimming, waving a claw and flipping away, whose claws and bodies show how they feel",
+    sections: ["CRABS AND LOBSTERS"],
+    components: ["Crustacean"],
+  },
+  {
     name: "things",
     when: "growing things, everyday things and signs as icons, the sky, photographs and pictures",
     sections: [
@@ -1322,6 +1328,7 @@ PITFALLS
       "Anuran",
       "Primate",
       "Cephalopod",
+      "Crustacean",
       "Stem",
       "Bubble",
       "Icon",
@@ -1419,6 +1426,12 @@ Cephalopod draws an octopus, a squid, a cuttlefish or a nautilus ("form") from i
   {"animate": "c", "from": 0, "to": 1, "at": "change", "over": "line"}
 Parts: "cuttle.mantle", "cuttle.siphon", "cuttle.suckers", "cuttle.club", "cuttle.fin", "cuttle.ink"; "cuttle.beak" points at the beak, hidden at the center of the arms.
 
+CRABS AND LOBSTERS
+Crustacean draws a crab, a lobster or a crayfish, or a shrimp ("form") from its parts: a carapace over head and thorax, eyes on stalks, two pairs of antennae, a pair of claws each with a movable and a fixed finger, and walking legs whose planted feet stay where they stand. A crab is wide, faces the front unless told, and folds its abdomen under it, seen with "view": "below", narrow in a male and broad in a female; a long body trails a jointed abdomen with pleopods under it and a tail fan of telson and uropods, seen from the side or above. A lobster's "crusher" and "cutter" differ, "major" naming the side of its body the crusher is on; "claws": "fiddler" gives a male one huge claw. "sidle" counts a crab's sideways steps and "stride" steps forward, "swim" a shrimp's pleopod beats or a crab's "paddles", "pinch" the claws opening and closing, "wave" a fiddler's beckoning, and "flip" a long body's escape, its tail snapping under to throw it backward. A count moves the body in place, so carry the node along with it. Its "mood" (calm, resting, alert, threatened, feeding, swimming) raises it, opens and lifts its claws, or brings food to its mouth. "clawColor" colors its claws, and "fingers" and "tips" over it their fingers and tips. What a form doesn't do is refused in words. A lobster flips away:
+  {"add": {"id": "lobster", "use": "Crustacean", "props": {"form": "lobster", "flip": {"$": "f"}}, "place": [{"origin": [{"$": "3 - 4 * f"}, -1]}]}}
+  {"animate": "f", "from": 0, "to": 2, "at": "flees", "over": "line", "ease": "linear"}
+Parts: "lobster.crusher", "lobster.cutter", "lobster.carapace", "lobster.abdomen", "lobster.tail", "lobster.antenna"; on a crab "crab.claw", "crab.movableFinger", "crab.leg2"; with "paddles": true "crab.leg4" is its swimming leg and "crab.paddle" that leg's flat end; "crab.foot" points at its first walking leg's foot, which no claw covers.
+
 GROWING THINGS
 Stem draws anything that grows along a line and tapers: a root, a shoot, a leaf, a tendril, also a river or a nerve. One prop, grow (0 to 1), grows it; a root grows from its tip along a path that stays put, and "growth": "whole" grows a shoot's whole shape, so its hook stays at its tip. Root hairs keep their keys as the root lengthens, and grow in behind a bare tip:
   {"add": [{"id": "root", "use": "Stem", "props": {"from": [0, 0], "heading": -90, "turn": -15, "wave": 6, "length": 3, "grow": {"$": "g"}, "width": 0.09, "tip": 0.03, "color": "#efe6cf", "hairs": {"every": 0.07, "length": 0.2, "bare": 0.4}}},
@@ -1456,7 +1469,7 @@ ${PICTURE_WAYS}
 It keeps its proportions; give width and height both to crop it to fill them, and radius to round it, half its size for a circle. A picture of the person's own is warmer than any drawing: when they have one, ask for it.
 
 COLORS
-Rig, Person, Quadruped, Avian, Fish, Serpent, Reptile, Cetacean, Chelonian, Insect, Arachnid, Anuran, Primate and Cephalopod are drawn as flat illustration, with no outline round their parts: a near limb carries a little more light than the body and a far one a step less, so parts show apart by tone, and a black coat, a dark bird or dark hair is lit along its top so it shows on the dark background. "outline" draws a cartoon's line in one color, heavy round the whole figure and thin where its parts cross, one weight in the frame however large the figure is drawn. Leave it off unless a figure must stand off a busy picture, and then give it to that figure alone.
+Rig, Person, Quadruped, Avian, Fish, Serpent, Reptile, Cetacean, Chelonian, Insect, Arachnid, Anuran, Primate, Cephalopod and Crustacean are drawn as flat illustration, with no outline round their parts: a near limb carries a little more light than the body and a far one a step less, so parts show apart by tone, and a black coat, a dark bird or dark hair is lit along its top so it shows on the dark background. "outline" draws a cartoon's line in one color, heavy round the whole figure and thin where its parts cross, one weight in the frame however large the figure is drawn. Leave it off unless a figure must stand off a busy picture, and then give it to that figure alone.
 People, animals, suns, planets and pictures keep their true colors on a light background, where the viewer restates palette colors; Bubbles, Icons and captions follow the theme as Boxes do. In a component of your own, trueColor: true on an element or a group keeps the colors a thing has of its own, such as skin, fur or wood. An outline drawn there with pen: 0.03 in place of width keeps that weight in the frame however far the node is enlarged, thinning only when it is drawn smaller, as a figure's "outline" does.
 
 PITFALLS

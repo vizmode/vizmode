@@ -1,0 +1,45 @@
+{
+  "name": "dungeness_crab",
+  "title": "Dungeness crab",
+  "plan": "Crustacean",
+  "build": {
+    "form": "crab",
+    "shell": "oval",
+    "claws": "stout",
+    "color": "#a8583a",
+    "underside": "#ecd9a8",
+    "clawColor": "#b5683f",
+    "tips": "#f2e8d8",
+    "legs": "#c99a55",
+    "proportions": {
+      "legs": 0.89,
+      "claws": 0.56,
+      "gap": 0.7
+    }
+  },
+  "terms": {
+    "common": ["Dungeness crab"],
+    "scientific": ["Metacarcinus magister"],
+    "ncbitaxon": ["NCBITaxon:29965"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Cancer_magister/",
+      "facts": "an oval, flat carapace with nine small teeth on each side of its front and a large pointed one at the end of the curve, narrowing to the back; reddish brown, fading toward the back, the legs and underside yellowish; the last pair of legs for walking"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Dungeness_crab",
+      "facts": "four pairs of walking legs and two claws; its legs shorter than other commercial crabs'"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Crustacean with every listed part labeled, in every mood and count it takes, from the front, the side, above and below, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}
