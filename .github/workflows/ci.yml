@@ -1,16 +1,20 @@
 # The fast lane: what every push and pull request must pass. It is
 # `pnpm build && pnpm check && pnpm lint && pnpm test` as on a laptop,
-# plus the production deploy's dry run, and it is what
-# packages/mcp/scripts/deploy.ts waits for before it deploys a commit.
+# plus the production deploy's dry run. On a push to main it then
+# deploys that commit to production and smoke-tests it.
 #
 # Its jobs run side by side: the build, type checks and lint in one, the
 # dry run in another, the unit tests in six shares, split by how long
 # each file takes (packages/mcp/scripts/test-shard.ts), and the drawing
-# engine's tests again on x86-64. The last job, CI, passes only if
-# every other one did. notebooks/ci.md has the measurements.
+# engine's tests again on x86-64. CI passes only if every one of those
+# did, and Deploy runs only after CI passed. notebooks/ci.md has the
+# measurements and the reasons.
 #
-# No secrets: nothing here can reach ElevenLabs, Anthropic or Cloudflare
-# with a key. The browser tests run in e2e.yml, on main and nightly.
+# Only Deploy has secrets: Cloudflare's token and account, and the site's
+# server-island key, from the `production` environment, which GitHub
+# gives only to a job on main. Nothing here can reach ElevenLabs or
+# Anthropic with a key. The browser tests run in e2e.yml, on main and
+# nightly.
 
 name: CI
 
@@ -176,3 +180,79 @@ jobs:
         run: |
           echo "check, test shares, drawings and dry run: $RESULTS"
           for r in $RESULTS; do [ "$r" = success ] || exit 1; done
+
+  # Main deploys itself: the commit this run checked, once every job
+  # above passed (CI's verdict), and only for a push to main in this
+  # repository, never a pull request, a fork or another branch.
+  # deploy.ts's gate knows it is here (scripts/ci-gate.ts's `pipeline`:
+  # this workflow, this job, a push to main, HEAD at GITHUB_SHA), so it
+  # asks GitHub nothing; its `needs` is the gate.
+  #
+  # One deploy at a time, in a group of its own across every run: one in
+  # progress is never cancelled, and a newer commit's takes the place of
+  # one still waiting. A commit that is no longer main's newest when its
+  # turn comes isn't deployed, since that would put an older commit over
+  # a newer one: the newer one's run deploys it once its CI passes.
+  #
+  # Arm Linux, as the dry run above, which builds this same production
+  # build on every push: the deploy builds where its build was checked.
+  # The lanes chose Arm for the drawing goldens, which match on x86-64
+  # too since #168, and the deploy draws no golden. Nothing it uploads
+  # depends on the platform in a way that matters: the Workers are
+  # bundled JavaScript and WebAssembly, the viewer's chunks are named by
+  # their digests, and every build stamps a new build id anyway; only the
+  # home page's conversation posters are drawn by resvg's native build,
+  # and a last bit of a pixel there changes nothing anyone sees.
+  deploy:
+    name: Deploy to production
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'vizmode/vizmode'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    environment:
+      name: production
+      url: https://vizmode.ai
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Still main's newest commit
+        id: tip
+        run: |
+          tip=$(git ls-remote origin refs/heads/main | cut -f1)
+          [ -n "$tip" ] || { echo "could not read main's newest commit"; exit 1; }
+          if [ "$tip" = "$GITHUB_SHA" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=Not deployed::main has moved on to ${tip:0:7}; that commit's run deploys it once its CI passes"
+            echo "current=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - *pnpm
+      - *node
+      - *install
+
+      # Builds for itself, as the dry run does, then deploys the catalog,
+      # vizmode-auth, vizmode-mcp and the site, and checks what each host
+      # answers. With CLOUDFLARE_API_TOKEN, wrangler and cf sign in with
+      # it, in the account CLOUDFLARE_ACCOUNT_ID names (deploy.ts).
+      - name: Deploy
+        if: steps.tip.outputs.current == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ASTRO_KEY: ${{ secrets.ASTRO_KEY }}
+          CF_SEND_TELEMETRY: "false"
+          WRANGLER_SEND_METRICS: "false"
+        run: pnpm --filter @vizmode/mcp deploy:production --yes
+
+      # What a visitor and a client that has not signed in meet, as the
+      # nightly smoke test checks it. It reads only, with no secret.
+      - name: Production smoke
+        if: steps.tip.outputs.current == 'true'
+        run: node packages/mcp/scripts/smoke.ts

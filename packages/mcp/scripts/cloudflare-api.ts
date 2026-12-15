@@ -1,8 +1,9 @@
 /**
  * Cloudflare's REST API as the maintainer's scripts reach it: with the
- * token of their wrangler login, in the account it reaches, or the one
- * CLOUDFLARE_ACCOUNT_ID names. Each function throws an Error that says
- * what to do, for the script to print.
+ * token of their wrangler login, or CLOUDFLARE_API_TOKEN where it is
+ * set (as in CI's deploy job), in the account the login reaches, or the
+ * one CLOUDFLARE_ACCOUNT_ID names. Each function throws an Error that
+ * says what to do, for the script to print.
  */
 
 import { spawnSync } from "node:child_process";
@@ -29,6 +30,55 @@ export function wranglerToken(): string {
     );
   }
   return token;
+}
+
+/**
+ * CLOUDFLARE_API_TOKEN, which wrangler and cf both take over any stored
+ * login; undefined where it is unset or empty.
+ */
+export function envToken(): string | undefined {
+  const token = process.env["CLOUDFLARE_API_TOKEN"];
+  return token === undefined || token === "" ? undefined : token;
+}
+
+/** Whether a token is an account's own (account-owned) or a user's. */
+export type TokenKind = "account" | "user";
+
+/**
+ * Asks Cloudflare whether `token` is active, and whose it is. An
+ * account-owned token is verified at the account's own endpoint and
+ * cannot read /user, where a user's token is verified; so the account's
+ * endpoint is asked first, then the user's. Neither needs a permission.
+ * Throws an Error with Cloudflare's own words if neither calls it active.
+ */
+export async function verifyToken(
+  token: string,
+  account: string,
+): Promise<TokenKind> {
+  const said: string[] = [];
+  for (const [kind, url] of [
+    ["account", `${API}/accounts/${account}/tokens/verify`],
+    ["user", `${API}/user/tokens/verify`],
+  ] as const) {
+    const r = await fetch(url, {
+      headers: { authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(30_000),
+    });
+    const body = (await r.json().catch(() => ({}))) as {
+      success?: boolean;
+      errors?: { code?: number; message: string }[];
+      result?: { status?: string };
+    };
+    if (r.ok && body.success === true && body.result?.status === "active") {
+      return kind;
+    }
+    said.push(
+      `as ${kind === "account" ? "the account's" : "a user's"} token, ${r.status} ${body.result?.status ?? body.errors?.map((e) => e.message).join("; ") ?? ""}`.trim(),
+    );
+  }
+  throw new Error(
+    `Cloudflare does not call CLOUDFLARE_API_TOKEN active for the account CLOUDFLARE_ACCOUNT_ID names (${said.join("; ")}): check both values`,
+  );
 }
 
 export function givenAccount(): string | undefined {

@@ -18,18 +18,32 @@
  * (scripts/catalog.ts): every anatomy figure's version not yet in R2
  * and D1. A dry run checks them against the contract, in memory.
  *
- * A deploy, not a dry run, first requires that HEAD is on GitHub, that
- * the tree has no changes to it, and that CI's fast lane passed it,
- * waiting while that run is in progress (scripts/ci-gate.ts).
- * --skip-ci=<reason> deploys without asking CI, and prints the reason.
+ * Main deploys itself: CI's deploy job (.github/workflows/ci.yml) runs
+ * this with --yes once every other job of the commit's run has passed.
+ * Run by hand it is the deliberate path, for a deploy when CI can't, a
+ * hotfix with GitHub down for one.
  *
- * Whenever wrangler is logged in, both modes also look at the account,
- * reading only: which required secrets are set, whether the KV
- * namespace and R2 bucket exist, whether R2 is enabled at all, whether
- * vizmode.ai has the DNS record its routes need, and whether `cf`, which
- * deploys the site and keeps a login of its own, reaches the same
- * account. A deploy refuses to start while anything it would fail on is
- * missing.
+ * A deploy, not a dry run, first requires that the tree has no changes
+ * to it and that CI's fast lane passed HEAD (scripts/ci-gate.ts). In
+ * CI's deploy job its `needs` says so, and nothing is asked. Elsewhere
+ * HEAD must be on GitHub, and the gate waits while its run is in
+ * progress. --skip-ci=<reason> deploys without asking CI, and prints
+ * the reason.
+ *
+ * It signs in one of two ways. CLOUDFLARE_API_TOKEN, with the account
+ * in CLOUDFLARE_ACCOUNT_ID, as CI's deploy job has them: wrangler and
+ * `cf` both take the token over any stored login, so they reach the
+ * same account by construction. The token is verified at the account's
+ * endpoint, or the user's, since an account-owned token cannot read
+ * /user, which `wrangler whoami` asks; so whoami is not asked. Otherwise
+ * the logins on this computer: wrangler's, read with whoami, and `cf`'s
+ * own profile, checked to reach the same account.
+ *
+ * Signed in either way, both modes also look at the account, reading
+ * only: which required secrets are set, whether the KV namespace and R2
+ * bucket exist, whether R2 is enabled at all, and whether vizmode.ai has
+ * the DNS record its routes need. A deploy refuses to start while
+ * anything it would fail on is missing.
  *
  * Wrangler writes the ids of resources it creates back into the config
  * it deployed from, so it deploys from wrangler.deploy.jsonc, a copy
@@ -105,6 +119,7 @@ import {
   moveFolder,
 } from "./checkout-builds.ts";
 import { requireCi } from "./ci-gate.ts";
+import { envToken, givenAccount, verifyToken } from "./cloudflare-api.ts";
 import type { Config, Pair, Worker } from "./production.ts";
 import {
   ENV,
@@ -159,11 +174,12 @@ const SITE = WORKERS.find((w) => w.astro === true)!;
 const CF = path.join(SITE.dir, "node_modules", ".bin", "cf");
 
 /**
- * The `cf` profile VizMode's deploys sign in with: a login kept apart
- * from any other Cloudflare account on this computer, named in every
+ * The `cf` profile VizMode's deploys sign in with on a computer: a login
+ * kept apart from any other Cloudflare account there, named in every
  * call, since the deploy runs `cf` in a folder outside the checkout,
  * where a profile bound to the checkout (`cf auth activate`) does not
- * reach. CLOUDFLARE_AUTH_PROFILE names another.
+ * reach. CLOUDFLARE_AUTH_PROFILE names another. With CLOUDFLARE_API_TOKEN
+ * set, `cf` takes the token over any profile, so none is named.
  */
 const CF_PROFILE = process.env["CLOUDFLARE_AUTH_PROFILE"] ?? "vizmode";
 
@@ -339,13 +355,22 @@ function provisionedName(worker: string, binding: string): string {
 // What the account holds, read only; undefined where it could not be read.
 interface Account {
   /**
+   * How wrangler and `cf` sign in: the logins on this computer, or
+   * CLOUDFLARE_API_TOKEN, an account's own token or a user's.
+   */
+  readonly credential: "login" | "account token" | "user token";
+  /**
    * The account wrangler deploys vizmode-auth and vizmode-mcp to, which
    * `cf` is told to deploy the site to (CLOUDFLARE_ACCOUNT_ID); null
    * where wrangler's login reaches several and none is named.
    */
   readonly id: string | null;
-  /** The accounts `cf`'s own login reaches; null when it could not say. */
-  readonly cf: string[] | null;
+  /**
+   * The accounts `cf`'s own login reaches; null when it could not say;
+   * "shared" where `cf` signs in with wrangler's token and account, from
+   * the environment.
+   */
+  readonly cf: string[] | "shared" | null;
   /** What `cf` said when it could not list them: often, no sign-in. */
   readonly cfError: string | null;
   /** Each Worker's secret names; null for a Worker that does not exist. */
@@ -358,7 +383,45 @@ interface Account {
   readonly r2: Map<string, "exists" | "absent" | "r2-disabled">;
 }
 
-function lookAtAccount(configs: Record<string, Pair>): Account | undefined {
+/**
+ * What `cf` is told about signing in: the profile, on a computer; with
+ * CLOUDFLARE_API_TOKEN, nothing, since it takes the token itself.
+ */
+function cfAuth(account: Account | undefined): Record<string, string> {
+  return account !== undefined && account.credential !== "login"
+    ? {}
+    : { CLOUDFLARE_AUTH_PROFILE: CF_PROFILE };
+}
+
+/**
+ * How wrangler and `cf` sign in, and the account they reach: with
+ * CLOUDFLARE_API_TOKEN, verified, in the account CLOUDFLARE_ACCOUNT_ID
+ * names; otherwise with the logins on this computer. Undefined where
+ * wrangler has no login and there is no token.
+ */
+async function signIn(): Promise<
+  Pick<Account, "credential" | "id" | "cf" | "cfError"> | undefined
+> {
+  const token = envToken();
+  if (token !== undefined) {
+    const named = givenAccount();
+    if (named === undefined) {
+      fail([
+        "CLOUDFLARE_API_TOKEN is set without CLOUDFLARE_ACCOUNT_ID: a token deploys to the one account named beside it",
+      ]);
+    }
+    const kind = await verifyToken(token, named).catch((err: unknown) =>
+      fail([err instanceof Error ? err.message : String(err)]),
+    );
+    // `cf` reads the same two variables as wrangler, and takes the token
+    // over any profile: it reaches this account because wrangler does.
+    return {
+      credential: `${kind} token`,
+      id: named,
+      cf: "shared",
+      cfError: null,
+    };
+  }
   const auth = WORKERS[0]!;
   // With --json, wrangler whoami exits 1 when not logged in.
   const who = wrangler(auth, ["whoami", "--json"]);
@@ -368,13 +431,9 @@ function lookAtAccount(configs: Record<string, Pair>): Account | undefined {
   const accounts = (
     JSON.parse(who.out) as { accounts?: { id: string }[] }
   ).accounts?.map((a) => a.id);
-  const named = process.env["CLOUDFLARE_ACCOUNT_ID"];
+  const named = givenAccount();
   const id =
-    named !== undefined && named !== ""
-      ? named
-      : accounts?.length === 1
-        ? accounts[0]!
-        : null;
+    named !== undefined ? named : accounts?.length === 1 ? accounts[0]! : null;
   // `cf` keeps its own login, which may be another account's, or none.
   // Asked from the repository's root, which holds no project, since in
   // the site's folder cf loads cloudflare.config.ts, which refuses to
@@ -397,6 +456,17 @@ function lookAtAccount(configs: Record<string, Pair>): Account | undefined {
         .map((l) => l.replace(/^[│┌└\s]+/, "").trim())
         .find((l) => l !== "" && l !== "Error") ?? "no answer";
   }
+  return { credential: "login", id, cf: cfAccounts, cfError };
+}
+
+async function lookAtAccount(
+  configs: Record<string, Pair>,
+): Promise<Account | undefined> {
+  const signed = await signIn();
+  if (signed === undefined) {
+    return undefined;
+  }
+  const auth = WORKERS[0]!;
   const secrets = new Map<string, string[] | null>();
   for (const w of WORKERS) {
     const r = wrangler(
@@ -458,7 +528,7 @@ function lookAtAccount(configs: Record<string, Pair>): Account | undefined {
       }
     }
   }
-  return { id, cf: cfAccounts, cfError, secrets, kv, d1, r2 };
+  return { ...signed, secrets, kv, d1, r2 };
 }
 
 /** Whether a hostname resolves, as routes need for vizmode.ai. */
@@ -633,7 +703,7 @@ async function planOf(
           ? ""
           : account.id === null
             ? ""
-            : `, to wrangler's account${account.cf === null ? " (cf could not list its accounts)" : account.cf.includes(account.id) ? ", which cf reaches" : " (cf DOES NOT reach it)"}`
+            : `, to wrangler's account${account.cf === "shared" ? ", with the same token" : account.cf === null ? " (cf could not list its accounts)" : account.cf.includes(account.id) ? ", which cf reaches" : " (cf DOES NOT reach it)"}`
       }`,
     );
     if (account !== undefined) {
@@ -641,6 +711,8 @@ async function planOf(
         blockers.push(
           "wrangler's login reaches several accounts: name the one to deploy to in CLOUDFLARE_ACCOUNT_ID",
         );
+      } else if (account.cf === "shared") {
+        // One token and one account, read by both from the environment.
       } else if (account.cf === null) {
         blockers.push(
           `cf could not list the accounts its profile "${CF_PROFILE}" reaches ("${account.cfError ?? ""}"); if it is not signed in (cf keeps logins of its own, apart from wrangler's), run ${CF_SIGN_IN}`,
@@ -724,7 +796,7 @@ if (found.length > 0) {
 
 // Read before the site's build, which is told whether its edge cache
 // may be on.
-const account = lookAtAccount(committed);
+const account = await lookAtAccount(committed);
 
 // Build everything the Workers load: the viewer, then vizmode-mcp's
 // isolates and static assets. vizmode-auth needs no build. Then the
@@ -826,7 +898,7 @@ console.log(
   `\nvizmode deploy: ${dryRun ? "a dry run of " : ""}production, ${
     account === undefined
       ? "without looking at the account (wrangler is not logged in)"
-      : "after reading the account"
+      : `after reading the account (signed in with ${account.credential === "login" ? "this computer's logins" : `CLOUDFLARE_API_TOKEN, ${account.credential === "account token" ? "the account's own token" : "a user's token"}`})`
   }`,
 );
 const blockers: string[] = [];
@@ -942,10 +1014,7 @@ for (const w of WORKERS) {
       siteDir,
       CF,
       ["deploy", "--prebuilt", "--mode", ENV, "--no-provision"],
-      {
-        CLOUDFLARE_ACCOUNT_ID: account.id!,
-        CLOUDFLARE_AUTH_PROFILE: CF_PROFILE,
-      },
+      { CLOUDFLARE_ACCOUNT_ID: account.id!, ...cfAuth(account) },
     );
   } else {
     run(w.dir, "pnpm", [
