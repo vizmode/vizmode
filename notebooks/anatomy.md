@@ -770,7 +770,7 @@ Six figures, from the five illustrations the section above names: `nephron` (9 p
 What was rejected or caught:
 - The inset cross-sections of each segment (ring cells, `_Cell_N`) are left out. They are a second scale, and a label would land on them.
 - The macula densa is the main drawing's two cells only (`Macula_Densa_Cell_1`, `_2`).
-- Labeled, three leaders (renal corpuscle, thick ascending limb, macula densa) must cross the proximal tubule from any side. The inner segments lie between the convolutions and the collecting duct, so the check warns, rightly. The anatomy guide's new line says to give these figures `open` or `numbered`.
+- Labeled, three leaders (renal corpuscle, thick ascending limb, macula densa) must cross the proximal tubule from any side. The inner segments lie between the convolutions and the collecting duct, so the check warns, rightly. With `"open": ["n"]` all nine labels lay out clear, the corpuscle's and the macula densa's leaders on the near side, with no warning. The anatomy guide's new line says to give these figures `open` or `numbered`.
 
 **The renal corpuscle** (1000×703, 51 KB). The illustration's embedded `<image>` is not drawn, since the importer takes only vector shapes, and no redrawing was needed. It has 13 parts:
 - from the art, by fill: Bowman's space (five near-white tones), blood, red blood cells, and the afferent and efferent arterioles, told apart by box;
