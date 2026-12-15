@@ -1,0 +1,52 @@
+{
+  "name": "zebrafish",
+  "title": "Zebrafish",
+  "plan": "Fish",
+  "build": {
+    "body": "fusiform",
+    "tail": "forked",
+    "dorsal": "single",
+    "mouthAt": "up",
+    "markings": "stripes",
+    "marks": 5,
+    "lateralLine": false,
+    "proportions": {
+      "length": 1.1,
+      "depth": 0.78,
+      "eye": 1.3,
+      "mouth": 0.7,
+      "anal": 1.3
+    },
+    "color": "#e8d9a6",
+    "back": "#94875c",
+    "belly": "#f4f0e2",
+    "accent": "#2d4b8e",
+    "fins": "#e6d6a4",
+    "iris": "#d8d0b8"
+  },
+  "terms": {
+    "common": ["zebrafish", "zebra danio"],
+    "scientific": ["Danio rerio"],
+    "ncbitaxon": ["NCBITaxon:7955"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Danio_rerio/",
+      "facts": "fusiform, laterally compressed bodies; an average length of 25 mm; a protrusive lower jaw that causes the mouth to point upwards; usually 5 to 7 longitudinal stripes along the sides; males with more yellow coloration and larger anal fins"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Zebrafish",
+      "facts": "five uniform, pigmented, horizontal, blue stripes on the side of the body; fusiform and laterally compressed, with its mouth directed upwards; the male torpedo-shaped, with gold stripes between the blue stripes; up to 4 to 5 cm"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Fish with every listed part labeled, calm, alert, feeding and fleeing, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

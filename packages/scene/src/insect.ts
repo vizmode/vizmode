@@ -10,7 +10,8 @@
  * mouthparts from the head; the compound eyes are ellipsoids on its
  * sides. Wings are flat shapes hinged on the thorax, two pairs, clear
  * and veined, scaled and patterned, or a beetle's hard elytra over clear
- * hind wings.
+ * hind wings; a fly's one clear pair has its hind pair as halteres, small
+ * knobbed stalks that beat against the wings.
  *
  * Its walk is the alternating tripod: the front and hind legs of one side
  * with the middle leg of the other swing while the other three push.
@@ -72,13 +73,20 @@ const SCLERA = "#fbfaf7";
 // ----- The build ------------------------------------------------------------
 
 export const ANTENNAE = ["thread", "elbowed", "clubbed", "bristle"] as const;
-export const MOUTHPARTS = ["mandibles", "lapping", "proboscis"] as const;
+export const MOUTHPARTS = [
+  "mandibles",
+  "lapping",
+  "proboscis",
+  "piercing",
+  "sponging",
+] as const;
 export const INSECT_WINGS = [
   "none",
   "membranous",
   "net",
   "scaled",
   "elytra",
+  "halteres",
 ] as const;
 export const WING_RESTS = ["folded", "spread", "upright"] as const;
 export const WAISTS = ["broad", "narrow", "node"] as const;
@@ -190,6 +198,8 @@ export interface InsectColors {
   readonly elytra: string;
   readonly collar: string | undefined;
   readonly hair: string;
+  /** Pale bands at the ends of the femur, tibia and tarsus, as a mosquito's. */
+  readonly rings?: string;
 }
 
 export interface InsectBuild {
@@ -826,6 +836,24 @@ const WING_SHAPES = {
     ],
     span: [0.5, 0.75],
   },
+  halteres: {
+    // A fly's one pair: a long oval, narrow at the root, rounded at the tip.
+    fore: [
+      [0, 0.01],
+      [0.25, -0.05],
+      [0.6, -0.08],
+      [0.88, -0.06],
+      [1, 0.03],
+      [0.94, 0.13],
+      [0.72, 0.2],
+      [0.42, 0.2],
+      [0.16, 0.13],
+      [0.03, 0.06],
+    ],
+    // Not a wing: the halteres are drawn as knobbed stalks (halteresOf).
+    hind: [],
+    span: [0.62, 0],
+  },
 } as const;
 
 /** A wing's hinge angles: raised from level, and swept back from straight out. */
@@ -873,6 +901,10 @@ function wingsOf(b: InsectBuild, body: Body, mo: Motion): Wing[] {
   const th = body.thorax;
   const elytra = b.wings === "elytra";
   for (const which of ["fore", "hind"] as const) {
+    // A fly's hind pair is its halteres, drawn apart.
+    if (b.wings === "halteres" && which === "hind") {
+      continue;
+    }
     // A beetle's hind wings stay folded under its elytra until it opens them.
     if (elytra && which === "hind" && open < 0.25) {
       continue;
@@ -929,6 +961,84 @@ function wingsOf(b: InsectBuild, body: Body, mo: Motion): Wing[] {
 
 const wingPoint = (w: Wing, s: number, c: number): V3 =>
   add3(w.root, add3(scale3(w.S, s * w.span), scale3(w.C, c * w.span)));
+
+/** A fly's haltere: a stalk from the back of the thorax to a knob. */
+interface Haltere {
+  readonly key: string;
+  readonly side: -1 | 1;
+  readonly root: V3;
+  readonly tip: V3;
+  readonly r: number;
+}
+
+/**
+ * A fly's halteres, its hind wings reduced to knobbed stalks behind the
+ * wings' roots, hanging back and down at rest and beating against the
+ * wings in flight.
+ */
+function halteresOf(b: InsectBuild, body: Body, mo: Motion): Haltere[] {
+  if (b.wings !== "halteres") {
+    return [];
+  }
+  const th = body.thorax;
+  const [rx, ry] = radiiAt(th, 0.88);
+  const len = body.pl.L * 0.075 * b.q.wings;
+  const beat = mo.beat * openOf(b);
+  return ([-1, 1] as const).map((side) => {
+    const root = onPlate(th, 0.88, 0.3 * ry, side * 0.78 * rx);
+    const d = norm3(
+      add3(
+        scale3(th.dir, 0.6),
+        add3([0, side * 0.45, 0], scale3(th.up, -0.5 - 0.6 * beat)),
+      ),
+    );
+    return {
+      key: side === 1 ? "haltereFar" : "haltere",
+      side,
+      root,
+      tip: add3(root, scale3(d, len)),
+      r: len * 0.2,
+    };
+  });
+}
+
+function drawHaltere(
+  b: InsectBuild,
+  cam: Camera,
+  h: Haltere,
+  tone: (color: string, k: number) => string,
+): Element {
+  const k = h.side === 1 && cam.sin < 0.9 ? -0.4 : 0.1;
+  const color = tone(toned(b.colors.thorax, 0.22), k);
+  const a = project(cam, h.root);
+  const z = project(cam, h.tip);
+  return group({ key: h.key }, [
+    polygon(capsulePts(a, z, h.r * 0.28, h.r * 0.28), {
+      key: "stalk",
+      ...painted(b.outline)(color),
+    }),
+    polygon(
+      Array.from({ length: 12 }, (_, i): Vec => {
+        const t = (2 * Math.PI * i) / 12;
+        return [z[0] + h.r * Math.cos(t), z[1] + h.r * Math.sin(t)];
+      }),
+      { key: "knob", ...painted(b.outline)(color) },
+    ),
+  ]);
+}
+
+/** A mosquito's proboscis, from its root under the head to its tip. */
+function piercingOf(b: InsectBuild, body: Body): [V3, V3] {
+  const h = body.head;
+  const [, hy] = radiiAt(h, 0.2);
+  // Held forward and a little down, tipped down to bite.
+  const a = ((28 + 42 * b.feeling.feed) * Math.PI) / 180;
+  const dir = norm3(
+    add3(scale3(h.dir, -Math.cos(a)), scale3(h.up, -Math.sin(a))),
+  );
+  const root = onPlate(h, 0.06, -hy * 0.4);
+  return [root, add3(root, scale3(dir, body.pl.L * 0.3 * b.q.mandibles))];
+}
 
 /**
  * The wing's veins. A butterfly's run from the base to a cell in the
@@ -1255,6 +1365,60 @@ function drawMouth(
   const color = toned(b.colors.head, -0.12);
   const fwd = scale3(h.dir, -1);
   const out: Element[] = [];
+  if (b.mouth === "sponging") {
+    // A fly's: a stout proboscis folded under the head, put down to
+    // feed, ending in a fleshy pad.
+    const reach = f.feed;
+    if (side === -1 && reach >= 0.05) {
+      const down = scale3(h.up, -1);
+      const root = onPlate(h, 0.2, -hy * 0.75);
+      const len = body.pl.L * 0.11 * reach;
+      const tip = add3(root, add3(scale3(down, len), scale3(fwd, len * 0.3)));
+      const r = body.pl.L * 0.016;
+      const color = tone(toned(b.colors.head, -0.08), 0.1);
+      out.push(
+        group({ key: "proboscis" }, [
+          polygon(
+            capsulePts(project(cam, root), project(cam, tip), r, r * 0.8),
+            { key: "stem", ...painted(b.outline)(color) },
+          ),
+          polygon(
+            ellipsoid(
+              cam,
+              tip,
+              [scale3(fwd, r * 2.2), [0, r * 1.6, 0], scale3(down, r * 0.9)],
+              14,
+            ),
+            {
+              key: "pad",
+              ...painted(b.outline)(tone(toned(b.colors.head, 0.06), 0.1)),
+            },
+          ),
+        ]),
+      );
+    }
+    return out;
+  }
+  if (b.mouth === "piercing") {
+    if (side === -1) {
+      const [root, tip] = piercingOf(b, body);
+      out.push(
+        polygon(
+          capsulePts(
+            project(cam, root),
+            project(cam, tip),
+            body.pl.L * 0.009,
+            body.pl.L * 0.004,
+          ),
+          {
+            key: "proboscis",
+            ...painted(b.outline)(tone(toned(b.colors.head, -0.06), 0.1)),
+          },
+        ),
+      );
+    }
+    return out;
+  }
   if (b.mouth !== "proboscis") {
     // A mandible either side, closing across the mouth, opening outward.
     const M =
@@ -1487,7 +1651,7 @@ function solve(b: InsectBuild) {
 }
 
 export function drawInsect(b: InsectBuild, rootKey = "insect"): Element[] {
-  const { cam, body, head, wings } = solve(b);
+  const { cam, mo, body, head, wings } = solve(b);
   const c = b.colors;
   const toner = tonerOf();
   const above = cam.sin > 0.9;
@@ -1510,10 +1674,13 @@ export function drawInsect(b: InsectBuild, rootKey = "insect"): Element[] {
     toner,
     b.outline,
   );
+  const rings = c.rings;
   const legEl = (l: Limb): Element =>
     drawLimb(
       cam,
-      l,
+      rings === undefined
+        ? l
+        : { ...l, bands: [undefined, rings, rings, rings, undefined] },
       c.legs,
       toner,
       (l.side === 1 && !above ? -0.55 : 0.12) + 0.2 * tone(l.joints[2]!),
@@ -1534,6 +1701,9 @@ export function drawInsect(b: InsectBuild, rootKey = "insect"): Element[] {
   const front: Element[] = [];
   for (const l of body.legs) {
     (above || far(l.side) ? back : front).push(legEl(l));
+  }
+  for (const h of halteresOf(b, body, mo)) {
+    (above || far(h.side) ? back : front).push(drawHaltere(b, cam, h, toner));
   }
   // The wings, by how near their middles are: far ones before the body,
   // near ones and those over the back after it.
@@ -1696,7 +1866,7 @@ export function insectAnchors(b: InsectBuild): Record<string, Vec> {
 
 /** Every point a drawing of the build reaches, with a margin. */
 function reach(b: InsectBuild): Vec[] {
-  const { cam, body, head, wings } = solve(b);
+  const { cam, mo, body, head, wings } = solve(b);
   const pts: Vec[] = [];
   const add = (p: V3, r: number): void => {
     const c = project(cam, p);
@@ -1715,6 +1885,12 @@ function reach(b: InsectBuild): Vec[] {
       add(wingPoint(w, s, c), 0);
     }
   }
+  for (const h of halteresOf(b, body, mo)) {
+    add(h.tip, h.r);
+  }
+  if (b.mouth === "piercing") {
+    add(piercingOf(b, body)[1], body.pl.R * 0.03);
+  }
   add(
     onPlate(
       body.head,
@@ -1724,7 +1900,9 @@ function reach(b: InsectBuild): Vec[] {
           ? body.pl.L * 0.25
           : b.mouth === "lapping"
             ? body.pl.L * 0.1
-            : 0),
+            : b.mouth === "sponging"
+              ? body.pl.L * 0.13
+              : 0),
     ),
     body.pl.R * 0.1,
   );
@@ -1808,6 +1986,7 @@ const props = z.object({
   elytra: z.string().optional(),
   collar: z.string().optional(),
   hair: z.string().optional(),
+  rings: z.string().optional(),
   outline: z.string().optional(),
   mood: z.string().default("calm"),
   raise: z.number().optional(),
@@ -1856,13 +2035,13 @@ function buildOf(p: Props): InsectBuild {
   }
   if (p.flap !== 0 && p.wings === "none") {
     throw new RenderError(
-      `"flap" counts wingbeats, and this insect has no wings: give "wings" (membranous, net, scaled or elytra), or leave "flap" out`,
+      `"flap" counts wingbeats, and this insect has no wings: give "wings" (membranous, net, scaled, elytra or halteres), or leave "flap" out`,
       "flap",
     );
   }
   if (p.wings === "none" && (p.mood === "flying" || (p.fly ?? 0) > 0)) {
     throw new RenderError(
-      `${p.mood === "flying" ? `mood "flying"` : `"fly"`} draws an insect in flight, and this insect has no wings: give "wings" (membranous, net, scaled or elytra), or a mood it can hold (calm, alert, defensive or feeding)`,
+      `${p.mood === "flying" ? `mood "flying"` : `"fly"`} draws an insect in flight, and this insect has no wings: give "wings" (membranous, net, scaled, elytra or halteres), or a mood it can hold (calm, alert, defensive or feeding)`,
       p.mood === "flying" ? "mood" : "fly",
     );
   }
@@ -1920,6 +2099,7 @@ function buildOf(p: Props): InsectBuild {
       elytra: p.elytra === undefined ? body : named(p.elytra, {}),
       collar: p.collar === undefined ? undefined : named(p.collar, {}),
       hair: p.hair === undefined ? toned(body, 0.12) : named(p.hair, {}),
+      ...(p.rings === undefined ? {} : { rings: named(p.rings, {}) }),
     },
     ...(p.outline === undefined ? {} : { outline: named(p.outline, {}) }),
     feeling: insectFeeling(p),
@@ -1951,7 +2131,7 @@ function buildIn(p: Props, ctx: RenderContext | undefined): InsectBuild {
 
 export const Insect = component({
   describe:
-    "An insect. Built from its parts, head, thorax and abdomen as jointed plates: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. view: side (the default) or above. antennae: thread, elbowed (an ant's or a bee's), clubbed (a butterfly's) or bristle (a dragonfly's); mouth: mandibles, lapping (a bee's tongue, put out to feed) or proboscis (a butterfly's, coiled until it feeds). wings: none, membranous (two clear pairs), net (a dragonfly's four, densely veined), scaled (a butterfly's, patterned) or elytra (a beetle's hard covers, lifted only to fly on clear hind wings); rest: folded (flat over the back), spread (out to the sides) or upright (closed over the back). waist: broad, narrow or node (an ant's); abdomen: oval, pointed, long or round (a ladybird's dome). forelegs: walking or tucked (a butterfly's). markings: none, bands, spots (marks counts them) or stripe, in accent; sting, hairs, ocelli: true. proportions scales length, girth, head, thorax, abdomen, legs, antennae, eye, wings, mandibles and marks from 1. color, head, thorax, abdomenColor, legs, eye, wing, underside, veins, border, dots (a butterfly's margin), elytra, collar (pale patches on the thorax), hair. mood: calm, alert (raised, antennae up), flying (legs drawn up, wings out), defensive (reared, mandibles open, abdomen curled, wings flashed), feeding (head down, mouthparts out); or drive raise, fly, spread, gape, curl and feed (0 to 1), each winning over the mood. stride counts strides of the alternating-tripod walk: animate a param from 0 to 3 for three. flap counts wingbeats of spread wings. facing: right or left. Anchors: head, eye, antenna, mouth, thorax, wing, abdomen, foot. Keyed parts: head, eye, ocelli, antenna, mandible, proboscis, thorax, waist, abdomen, sting, pattern, forewing, hindwing, elytra, foreleg, midleg, hindleg (each with Far), coxa, femur, tibia, tarsus.",
+    "An insect. Built from its parts, head, thorax and abdomen as jointed plates: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. view: side (the default) or above. antennae: thread, elbowed (an ant's or a bee's), clubbed (a butterfly's) or bristle (a dragonfly's); mouth: mandibles, lapping (a bee's tongue, put out to feed), proboscis (a butterfly's, coiled until it feeds), piercing (a mosquito's, straight) or sponging (a fly's, a pad put down to feed). wings: none, membranous (two clear pairs), net (a dragonfly's four, densely veined), scaled (a butterfly's, patterned), elytra (a beetle's hard covers, lifted only to fly on clear hind wings) or halteres (a fly's one clear pair, the hind pair knobbed stalks); rest: folded (flat over the back), spread (out to the sides) or upright (closed over the back). waist: broad, narrow or node (an ant's); abdomen: oval, pointed, long or round (a ladybird's dome). forelegs: walking or tucked (a butterfly's). markings: none, bands, spots (marks counts them) or stripe, in accent; sting, hairs, ocelli: true. proportions scales length, girth, head, thorax, abdomen, legs, antennae, eye, wings, mandibles and marks from 1. color, head, thorax, abdomenColor, legs, eye, wing, underside, veins, border, dots (a butterfly's margin), elytra, collar (pale patches on the thorax), hair, rings (pale bands on the legs). mood: calm, alert (raised, antennae up), flying (legs drawn up, wings out), defensive (reared, mandibles open, abdomen curled, wings flashed), feeding (head down, mouthparts out); or drive raise, fly, spread, gape, curl and feed (0 to 1), each winning over the mood. stride counts strides of the alternating-tripod walk: animate a param from 0 to 3 for three. flap counts wingbeats of spread wings. facing: right or left. Anchors: head, eye, antenna, mouth, thorax, wing, abdomen, foot. Keyed parts: head, eye, ocelli, antenna, mandible, proboscis, thorax, waist, abdomen, sting, pattern, forewing, hindwing, haltere, elytra, foreleg, midleg, hindleg (each with Far), coxa, femur, tibia, tarsus.",
   props,
   presets: "asset",
   fixes: { outline: "outline" },

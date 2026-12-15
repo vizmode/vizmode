@@ -1,0 +1,50 @@
+{
+  "name": "polar_bear",
+  "title": "Polar bear",
+  "plan": "Quadruped",
+  "build": {
+    "legs": "long",
+    "head": "round",
+    "ears": "round",
+    "tail": "stub",
+    "feet": "paws",
+    "proportions": {
+      "girth": 1.3,
+      "head": 1.0,
+      "snout": 1.2,
+      "neck": 1.2,
+      "neckWidth": 1.5,
+      "ears": 0.85,
+      "limbs": 1.5,
+      "height": 1.45,
+      "length": 1.45
+    },
+    "color": "#efe9da",
+    "skin": "#2a2624"
+  },
+  "terms": {
+    "common": ["polar bear", "white bear", "bear"],
+    "scientific": ["Ursus maritimus"],
+    "ncbitaxon": ["NCBITaxon:29073"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Ursus_maritimus/",
+      "facts": "large and stocky, similar to a brown bear except it lacks the shoulder hump; the head relatively smaller and the neck elongated; white, but it can be yellowish; the skin black; forepaws broad"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Polar_bear",
+      "facts": "a narrower, flatter and smaller skull than a brown bear's, and a longer neck; the skin, including the nose and lips, black; small eyes; small ears; tail 76 to 126 mm"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Quadruped with every listed part labeled, standing, sitting happy, alert in stride, lying afraid, running and anxious facing left, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

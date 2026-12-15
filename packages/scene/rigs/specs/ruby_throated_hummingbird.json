@@ -1,0 +1,52 @@
+{
+  "name": "ruby_throated_hummingbird",
+  "title": "Ruby-throated hummingbird",
+  "plan": "Avian",
+  "build": {
+    "beak": "long",
+    "tail": "notched",
+    "proportions": {
+      "beak": 2.1,
+      "head": 0.95,
+      "wing": 1.2,
+      "tail": 0.8,
+      "height": 0.45,
+      "length": 0.85
+    },
+    "color": "#2f8a52",
+    "plumage": {
+      "breast": "#eef0ea",
+      "face": "#2f8a52",
+      "throat": "#c3203a",
+      "wing": "#3a3a3e",
+      "tail": "#2c2c30",
+      "beak": "#1f1a18",
+      "legs": "#2a2522"
+    }
+  },
+  "terms": {
+    "common": ["ruby-throated hummingbird", "hummingbird"],
+    "scientific": ["Archilochus colubris"],
+    "ncbitaxon": ["NCBITaxon:190676"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Archilochus_colubris/",
+      "facts": "7.5 to 9.0 cm; the back and head iridescent green, the underparts white; males with a brilliant red metallic throat and a forked tail"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Ruby-throated_hummingbird",
+      "facts": "metallic green above and grayish white below, with near-black wings; a bill up to 2 cm, long, straight and slender; short legs; the male's gorget iridescent ruby red; a forked black tail"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Avian with every listed part labeled, perched, pecking, in flight with the wings up and down, and perched facing left, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

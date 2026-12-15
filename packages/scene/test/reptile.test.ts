@@ -164,6 +164,14 @@ void suite("Reptile", () => {
     // A crocodile's teeth show with its mouth shut; a lizard's do not.
     assert.ok(keys(draw({ head: "crocodile", teeth: true })).has("teeth"));
     assert.ok(!keys(draw({ teeth: true })).has("teeth"));
+    // An alligator's broad snout shows only the upper row shut: its
+    // lower teeth fit inside the upper jaw.
+    const teeth = (head: string) =>
+      [...keys(draw({ head, teeth: true }))].filter((k) => /^tooth\d+$/.test(k))
+        .length;
+    assert.ok(
+      teeth("alligator") > 0 && teeth("alligator") < teeth("crocodile"),
+    );
     assert.ok(keys(draw({ teeth: true, gape: 0.6 })).has("teeth"));
     // A gecko's toes end in pads, a crocodile's hind feet are webbed.
     assert.ok([...keys(draw({ feet: "pads" }))].some((k) => /^pad\d$/.test(k)));

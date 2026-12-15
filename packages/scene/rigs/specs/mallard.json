@@ -1,0 +1,52 @@
+{
+  "name": "mallard",
+  "title": "Mallard",
+  "plan": "Avian",
+  "build": {
+    "beak": "flat",
+    "tail": "pointed",
+    "posture": 8,
+    "proportions": {
+      "length": 1.35,
+      "girth": 1.05,
+      "height": 0.55,
+      "beak": 1.5,
+      "tail": 0.55,
+      "head": 0.95
+    },
+    "color": "#9a9488",
+    "plumage": {
+      "breast": "#7a4636",
+      "face": "#235e3a",
+      "collar": "#f4f2ec",
+      "beak": "#e3bf3a",
+      "legs": "#ec8a2e",
+      "tail": "#232323"
+    }
+  },
+  "terms": {
+    "common": ["mallard", "mallard duck", "wild duck"],
+    "scientific": ["Anas platyrhynchos"],
+    "ncbitaxon": ["NCBITaxon:8839"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Anas_platyrhynchos/",
+      "facts": "an iridescent blue speculum on the wings in both sexes; the male with green iridescent plumage on the head and neck, and curled black feathers on the tail; the female's plumage drab brown"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Mallard",
+      "facts": "50 to 65 cm long; the breeding male with a glossy bottle-green head and a white collar that demarcates the head and neck from the purple-tinged brown breast, grey-brown wings and a pale grey belly; the rear black; the male's bill yellowish-orange"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Avian with every listed part labeled, perched, pecking, in flight with the wings up and down, and perched facing left, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

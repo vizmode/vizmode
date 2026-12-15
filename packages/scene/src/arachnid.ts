@@ -83,6 +83,7 @@ export const ARACHNID_MARKINGS = [
   "cross",
   "spots",
   "chevrons",
+  "hourglass",
 ] as const;
 export const ARACHNID_GAITS = ["tetrapod"] as const;
 
@@ -578,6 +579,14 @@ function piecesOf(b: ArachnidBuild, body: Body) {
       if (front !== null) {
         out.push(front);
       }
+    }
+    if (b.markings === "hourglass") {
+      // A widow's: an hourglass on the underside, which neither view
+      // shows, and a spot or two above the spinnerets, which both do.
+      spot("hourglass0", 0.4, 180, 0.075, 20);
+      spot("hourglass1", 0.6, 180, 0.075, 20);
+      spot("dorsal0", 0.86, 0, 0.045, 11);
+      spot("dorsal1", 0.72, 0, 0.03, 8);
     }
     if (b.markings === "chevrons") {
       for (let k = 0; k < 4; k++) {
@@ -1423,7 +1432,7 @@ function buildIn(p: Props, ctx: RenderContext | undefined): ArachnidBuild {
 
 export const Arachnid = component({
   describe:
-    "A spider or scorpion. Built from its parts, its body jointed plates: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. view: side (the default) or above. eyes: cluster (a tarantula's), rows (an orb weaver's), jumping (two great eyes ahead) or scorpion; palps: short or pincers; abdomen: oval, round or segmented (a scorpion's), with tail: true for its tail and sting; spinnerets, hairs: true. markings: none, cross (a garden spider's), spots or chevrons, in accent. proportions scales length, girth, cephalothorax, abdomen, legs, leg1 to leg4 (each pair's length), thick (the legs), eye, chelicerae, palps, tail and marks from 1. color, carapace, abdomenColor, legs, knees, rings (pale bands at the joints), chelicerae, pedipalps, eye, hair, border (the carapace's margin). mood: calm, alert (raised), threat (reared, first legs or pincers up, fangs out, sting forward); or drive raise, rear, fangs, sting and open (a scorpion's pincers) from 0 to 1, each winning over the mood. stride counts strides of the walk, four legs stepping at a time: animate a param from 0 to 3 for three. facing: right or left. Anchors: carapace, eye, fangs, palp, abdomen, tail, foot. Keyed parts: cephalothorax, pedicel, abdomen, pattern, eyes, chelicera, fang, pedipalp, pincer, leg1 to leg4 (each with Far), femur, patella, tibia, metatarsus, tarsus, spinnerets, tail, sting.",
+    "A spider or scorpion. Built from its parts, its body jointed plates: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. view: side (the default) or above. eyes: cluster (a tarantula's), rows (an orb weaver's), jumping (two great eyes ahead) or scorpion; palps: short or pincers; abdomen: oval, round or segmented (a scorpion's), with tail: true for its tail and sting; spinnerets, hairs: true. markings: none, cross (a garden spider's), spots, chevrons or hourglass (a widow's, under the abdomen, with red spots on top), in accent. proportions scales length, girth, cephalothorax, abdomen, legs, leg1 to leg4 (each pair's length), thick (the legs), eye, chelicerae, palps, tail and marks from 1. color, carapace, abdomenColor, legs, knees, rings (pale bands at the joints), chelicerae, pedipalps, eye, hair, border (the carapace's margin). mood: calm, alert (raised), threat (reared, first legs or pincers up, fangs out, sting forward); or drive raise, rear, fangs, sting and open (a scorpion's pincers) from 0 to 1, each winning over the mood. stride counts strides of the walk, four legs stepping at a time: animate a param from 0 to 3 for three. facing: right or left. Anchors: carapace, eye, fangs, palp, abdomen, tail, foot. Keyed parts: cephalothorax, pedicel, abdomen, pattern, eyes, chelicera, fang, pedipalp, pincer, leg1 to leg4 (each with Far), femur, patella, tibia, metatarsus, tarsus, spinnerets, tail, sting.",
   props,
   presets: "asset",
   fixes: { outline: "outline" },

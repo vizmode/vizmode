@@ -646,7 +646,9 @@ function flipperOf(
     ? norm3([-0.5 - 0.35 * sweep + 0.25 * f.swim, side, -0.16 + 0.12 * f.swim])
     : norm3([-1, side * 0.55, -0.12]);
   if (fore) {
-    S = rotate3(S, [1, 0, 0], -side * 38 * beat);
+    // Raised higher than lowered, as a sea turtle flies: the near
+    // flipper's tip clears the shell rather than lying across it.
+    S = rotate3(S, [1, 0, 0], -side * (beat < 0 ? 72 : 38) * beat);
   }
   const C0: V3 = [-1, 0, 0];
   const C = norm3(sub3(C0, scale3(S, dot3(C0, S))));

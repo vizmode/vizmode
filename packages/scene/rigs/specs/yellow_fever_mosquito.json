@@ -1,0 +1,45 @@
+{
+  "name": "yellow_fever_mosquito",
+  "title": "Yellow fever mosquito",
+  "plan": "Insect",
+  "build": {
+    "antennae": "thread",
+    "mouth": "piercing",
+    "wings": "halteres",
+    "abdomen": "long",
+    "markings": "bands",
+    "proportions": {
+      "legs": 1.8,
+      "girth": 0.6,
+      "wings": 0.9
+    },
+    "color": "#2a2826",
+    "accent": "#e8e6e0",
+    "rings": "#ecebe6"
+  },
+  "terms": {
+    "common": ["yellow fever mosquito", "mosquito", "Aedes"],
+    "scientific": ["Aedes aegypti"],
+    "ncbitaxon": ["NCBITaxon:7159"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Aedes_aegypti/",
+      "facts": "a classification only: a culicine mosquito (Culicidae)"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Aedes_aegypti",
+      "facts": "a 4 to 7 mm, dark mosquito; white markings on its legs and a marking in the form of a lyre on the upper surface of its thorax; black and white markings on its legs; females larger than males; the female's antennae with sparse short hairs"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Insect with every listed part labeled, calm, walking, alert, flying, defensive and feeding, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "name": "cheetah",
+  "title": "Cheetah",
+  "plan": "Quadruped",
+  "build": {
+    "legs": "long",
+    "head": "round",
+    "ears": "round",
+    "tail": "brush",
+    "feet": "paws",
+    "markings": "dots",
+    "tears": true,
+    "proportions": {
+      "height": 1.35,
+      "length": 1.45,
+      "girth": 0.85,
+      "head": 0.8,
+      "snout": 0.7,
+      "tail": 1.4,
+      "tailWidth": 0.4,
+      "limbs": 0.8
+    },
+    "color": "#d8b878",
+    "accent": "#1f1a16",
+    "belly": "#f2ead8",
+    "tailTip": "#f2ead8"
+  },
+  "terms": {
+    "common": ["cheetah"],
+    "scientific": ["Acinonyx jubatus"],
+    "ncbitaxon": ["NCBITaxon:32536"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Acinonyx_jubatus/",
+      "facts": "slim, with relatively long legs, a small, rounded head and short ears; coat pale yellow, gray or fawn with small, round black spots; ventral surfaces white or a light tan; a black lachrymal stripe from the anterior corner of the eye along the muzzle; the tail's last third ringed dark, ending in a white tip"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Cheetah",
+      "facts": "a small, streamlined head, a short snout, black tear-like facial streaks, a deep chest, long limbs and a long tail; a slim, canid-like form; coat tawny to creamy white; spots 3 to 5 cm; the tail with a bushy white tuft"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Quadruped with every listed part labeled, standing, sitting happy, alert in stride, lying afraid, running and anxious facing left, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "name": "lion",
+  "title": "Lion",
+  "plan": "Quadruped",
+  "build": {
+    "legs": "long",
+    "head": "round",
+    "ears": "round",
+    "tail": "tuft",
+    "feet": "paws",
+    "mane": "ruff",
+    "proportions": {
+      "height": 1.25,
+      "length": 1.25,
+      "head": 1.0,
+      "tail": 1.2
+    },
+    "color": "#c99a52",
+    "accent": "#7a4a22",
+    "belly": "#e6d2a8"
+  },
+  "terms": {
+    "common": ["lion", "African lion"],
+    "scientific": ["Panthera leo"],
+    "ncbitaxon": ["NCBITaxon:9689"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Panthera_leo/",
+      "facts": "short, tawny coats, white underparts, and long tails with a black tuft at the end; manes vary in color from black to blond; height at the shoulder 1.2 m in males; tail 0.6 to 1.0 m"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Lion",
+      "facts": "a muscular, broad-chested cat with a short, rounded head, a reduced neck and round ears; underparts lighter; the tail ends in a dark, hairy tuft; the mane covers most of the head, neck, shoulders and chest, typically brownish"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Quadruped with every listed part labeled, standing, sitting happy, alert in stride, lying afraid, running and anxious facing left, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

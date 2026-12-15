@@ -1,0 +1,55 @@
+{
+  "name": "plains_zebra",
+  "title": "Plains zebra",
+  "plan": "Quadruped",
+  "build": {
+    "legs": "long",
+    "head": "round",
+    "ears": "pointy",
+    "tail": "tuft",
+    "feet": "hooves",
+    "mane": "upright",
+    "markings": "bands",
+    "proportions": {
+      "height": 1.7,
+      "length": 1.55,
+      "neck": 1.7,
+      "neckWidth": 1.5,
+      "snout": 2.1,
+      "jaw": 2.1,
+      "muzzle": 1.15,
+      "limbs": 0.8,
+      "ears": 1.05,
+      "hock": 0.8,
+      "girth": 1.0,
+      "head": 1.05
+    },
+    "color": "#f3f0ea",
+    "accent": "#1c1c1c"
+  },
+  "terms": {
+    "common": ["plains zebra", "common zebra", "zebra"],
+    "scientific": ["Equus quagga"],
+    "ncbitaxon": ["NCBITaxon:89248"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Equus_burchellii/",
+      "facts": "under the older name Equus burchellii: stripes on the neck to the forelimbs vertical, wider and more horizontal toward the flanks and rear; the mane short, sticking straight up, and striped; limb stripes narrower and horizontal down to the hooves; 110 to 145 cm at the shoulder; a short tail ending in a black tuft"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Plains_zebra",
+      "facts": "127 to 140 cm tall; stocky with relatively short legs; upright ears with rounded tips; an erect mane along the neck and a tuft of hair at the end of the tail; broad stripes, vertical on the fore part of the body, tending toward the horizontal on the hindquarters"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Quadruped with every listed part labeled, standing, sitting happy, alert in stride, lying afraid, running and anxious facing left, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

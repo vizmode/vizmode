@@ -202,6 +202,8 @@ export interface FishBuild {
   readonly mouthAt: (typeof MOUTHS)[number];
   readonly gills: (typeof GILLS)[number];
   readonly adipose: boolean;
+  /** Small fins in a row on the back and the belly before the tail, as a tuna's. */
+  readonly finlets: number;
   readonly barbels: boolean;
   readonly rays: boolean;
   readonly lateralLine: boolean;
@@ -954,12 +956,39 @@ function solve(b: FishBuild) {
           rayed,
           rayed ? 1.5 : 0.8,
         );
+  // A tuna's finlets: little fins, each a fan swept back, in a row
+  // above and below the stalk between the last fins and the tail.
+  const finlets: { key: string; fin: Fin }[] = [];
+  for (const side of [1, -1] as const) {
+    for (let i = 0; i < b.finlets; i++) {
+      const t = 0.8 + (0.135 * (i + 0.5)) / b.finlets;
+      const half = 0.135 / b.finlets / 2;
+      finlets.push({
+        key: `${side > 0 ? "top" : "bottom"}${i}`,
+        fin: midFin(
+          o,
+          side,
+          t - half * 0.9,
+          t + half * 0.9,
+          0.09 * D + 0.016 * S,
+          profile([
+            [0, 0],
+            [0.25, 1],
+            [1, 0.15],
+          ]),
+          0.45,
+          0,
+        ),
+      });
+    }
+  }
   return {
     b,
     o,
     mo,
     dorsals,
     adipose,
+    finlets,
     analFin,
     tailFin,
     pectoral,
@@ -1456,6 +1485,14 @@ export function drawFish(b: FishBuild, rootKey = "fish"): Element[] {
   if (r.adipose !== null) {
     out.push(drawFin(r, "adiposeFin", r.adipose, flank));
   }
+  if (r.finlets.length > 0) {
+    out.push(
+      group(
+        { key: "finlets" },
+        r.finlets.map(({ key, fin }) => drawFin(r, key, fin, c.accent)),
+      ),
+    );
+  }
   out.push(drawFin(r, "analFin", r.analFin, finTones.base));
   const swing = Math.sin((r.sweep * Math.PI) / 180);
   out.push(
@@ -1654,6 +1691,7 @@ export function fishBounds(
     ...bodyPoints(r.o),
     ...r.dorsals.flatMap((d) => d.fin.outline),
     ...(r.adipose?.outline ?? []),
+    ...r.finlets.flatMap((f) => f.fin.outline),
     ...r.analFin.outline,
     ...r.tailFin.outline,
     ...r.pectoral.outline,
@@ -1705,6 +1743,7 @@ const props = z.object({
   mouthAt: z.enum(MOUTHS).default("front"),
   gills: z.enum(GILLS).default("cover"),
   adipose: z.boolean().default(false),
+  finlets: z.number().int().min(0).max(10).default(0),
   barbels: z.boolean().default(false),
   /** Rayed fins, a bony fish's; false draws a shark's stiff blades. */
   rays: z.boolean().default(true),
@@ -1795,6 +1834,7 @@ function buildOf(p: Props): FishBuild {
     mouthAt: p.mouthAt,
     gills: p.gills,
     adipose: p.adipose,
+    finlets: p.finlets,
     barbels: p.barbels,
     rays: p.rays,
     lateralLine: p.lateralLine,
@@ -1845,7 +1885,7 @@ function buildIn(p: Props, ctx: RenderContext | undefined): FishBuild {
 
 export const Fish = component({
   describe:
-    "A fish. Built from its parts, in profile: asset names a species, a ready build, as scene_library {\"assets\": \"…\"} finds them; the props given beside it change its build. body: fusiform (a spindle, the default), deep (tall and narrow, side to side), elongate (long and slim) or flat (a flatfish seen from above on its eyed side: an oval fringed by long fins, both eyes on top); tail: forked, rounded, truncate, lunate (a crescent), heterocercal (a shark's, its upper lobe longer); dorsal: single, double, long (along the whole back) or notched (a spiny front and a soft rear); anal: short or long; pelvic: belly, chest or none; mouthAt: front, up or under (beneath an overhanging snout); gills: cover or slits (a shark's five); adipose (a small fin before the tail, a salmon's or a catfish's), barbels, teeth (shown when the mouth opens): true; rays: false draws stiff fins without rays, a shark's; lateralLine: false hides it. markings: none, bars, stripes, spots, with marks (how many) in accent, and fringe a color edging the fins and the bars. proportions scales length, depth, head, eye, snout, mouth, dorsal (its height), dorsalBase (how far along the back it runs), pectoral, pelvic, anal, tail, stalk (the narrow part before the tail) and marks (the size of spots, bars and stripes) from 1. color is the flank; back and belly are a darker back and a paler belly (a color, or false for none); fins, iris; outline: a color for a cartoon line, sparingly. mood: calm (the default), alert (fins raised and spread), fleeing (fins clamped, the tail at full swing), feeding (mouth open, gill covers flared to show the red gills, head tipped down); or drive alert, flee and feed (0 to 1), each winning over the mood. swim counts tailbeats: animate a param from 0 to 4 for four; seen from the side the tail swings toward and away from you, so it narrows and widens, and the pectoral fins row. gulp counts bites; mouth (0 to 1) opens the mouth and flare (0 to 1) the gill covers; tilt pitches the head up by degrees. facing: right or left. Anchors: nose, mouth, eye, head (its top), gills, dorsal (the dorsal fin's tip), pectoral, tail (the tail fin's tip), belly. Keyed parts: head, eye, mouth, teeth, barbels, gillCover, gillSlits, body, lateralLine, dorsalFin, dorsalFin2, adiposeFin, pectoralFin, pelvicFin, analFin, tailFin.",
+    "A fish. Built from its parts, in profile: asset names a species, a ready build, as scene_library {\"assets\": \"…\"} finds them; the props given beside it change its build. body: fusiform (a spindle), deep (tall, narrow side to side), elongate (long, slim) or flat (a flatfish seen from above on its eyed side: an oval fringed by long fins, both eyes on top); tail: forked, rounded, truncate, lunate (a crescent), heterocercal (a shark's, its upper lobe longer); dorsal: single, double, long (along the whole back) or notched (a spiny front and a soft rear); anal: short or long; pelvic: belly, chest or none; mouthAt: front, up or under (beneath an overhanging snout); gills: cover or slits (a shark's five); adipose (a small fin before the tail: a salmon's, a catfish's), barbels, teeth (shown when the mouth opens): true; rays: false draws stiff fins without rays, a shark's; lateralLine: false hides it. markings: bars, stripes, spots, marks of them (how many) in accent; finlets: how many little fins run above and below before the tail (a tuna's), in accent; and fringe a color edging the fins and the bars. proportions scales length, depth, head, eye, snout, mouth, dorsal (its height), dorsalBase (its run along the back), pectoral, pelvic, anal, tail, stalk (narrow, before the tail) and marks (their size) from 1. color is the flank; back and belly are a darker back and a paler belly (a color, or false for none); fins, iris; outline: a color for a cartoon line, sparingly. mood: calm, alert (fins raised and spread), fleeing (fins clamped, the tail at full swing), feeding (mouth open, gill covers flared on the red gills, head down); or drive alert, flee and feed (0 to 1), each winning over the mood. swim counts tailbeats: animate a param from 0 to 4 for four; from the side the tail swings toward and away, narrowing and widening, and the pectorals row. gulp counts bites; mouth (0 to 1) opens the mouth and flare (0 to 1) the gill covers; tilt pitches the head up by degrees. facing: right or left. Anchors: nose, mouth, eye, head (its top), gills, dorsal (the dorsal fin's tip), pectoral, tail (the tail fin's tip), belly. Keyed parts: head, eye, mouth, teeth, barbels, gillCover, gillSlits, body, lateralLine, dorsalFin, dorsalFin2, adiposeFin, finlets, pectoralFin, pelvicFin, analFin, tailFin.",
   props,
   presets: "asset",
   fixes: { outline: "outline" },

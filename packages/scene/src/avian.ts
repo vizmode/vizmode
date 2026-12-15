@@ -61,6 +61,7 @@ import {
   turn,
 } from "./draw.ts";
 import { RenderError } from "./flatten.ts";
+import { ribbon } from "./growth.ts";
 import type { Vec } from "./geometry.ts";
 import { clamp, cycle, lerp } from "./kit.ts";
 import * as P from "./path.ts";
@@ -95,6 +96,17 @@ export interface Plumage {
   readonly beak: string;
   /** The tail's own color, as an eagle's white one; the back's unless given. */
   readonly tail?: string;
+  /**
+   * A pale cheek and throat under a dark hood, parted by a dark stripe
+   * down from the eye, as a falcon's.
+   */
+  readonly cheek?: string;
+  /** The wings' own color, as a hummingbird's dark ones; the back's unless given. */
+  readonly wing?: string;
+  /** The chin and throat, as a hummingbird's gorget. */
+  readonly throat?: string;
+  /** A ring round the neck where the head meets the body, as a drake mallard's. */
+  readonly collar?: string;
 }
 
 /** Everything the drawing needs, resolved. */
@@ -690,6 +702,84 @@ function drawHead(r: Rig, plumage: Plumage, back: Tones): Element {
     );
   }
   out.push(circle(R, { key: "skull", ...filledFor(r.b)(plumage.face) }));
+  if (
+    plumage.cheek !== undefined ||
+    plumage.throat !== undefined ||
+    plumage.collar !== undefined
+  ) {
+    const inner = P.circle(0, 0, R - (b.outline === undefined ? 0 : EDGE));
+    const marks: Element[] = [];
+    if (plumage.cheek !== undefined) {
+      // The cheek and throat below the eye, then the stripe down from
+      // the eye in the hood's color, between cheek and throat.
+      marks.push(
+        path(
+          P.smooth(
+            [
+              [-0.78 * R, 0.02 * R],
+              [-0.2 * R, -0.08 * R],
+              [0.5 * R, 0.02 * R],
+              [1.1 * R, -0.1 * R],
+              [1.1 * R, -1.1 * R],
+              [-1.1 * R, -1.1 * R],
+            ],
+            true,
+          ),
+          { key: "cheek", fill: plumage.cheek, stroke: null },
+        ),
+        path(
+          P.smooth(
+            ribbon(
+              [
+                [0.3 * R, 0.1 * R],
+                [0.26 * R, -0.35 * R],
+                [0.14 * R, -0.85 * R],
+              ],
+              [0.3 * R, 0.26 * R, 0.18 * R],
+            ),
+            true,
+          ),
+          { key: "malar", fill: plumage.face, stroke: null },
+        ),
+      );
+    }
+    if (plumage.throat !== undefined) {
+      // From under the beak back below the eye.
+      marks.push(
+        path(
+          P.smooth(
+            [
+              [1.1 * R, -0.04 * R],
+              [0.5 * R, -0.12 * R],
+              [0.02 * R, -0.36 * R],
+              [-0.3 * R, -1.1 * R],
+              [1.1 * R, -1.1 * R],
+            ],
+            true,
+          ),
+          { key: "throat", fill: plumage.throat, stroke: null },
+        ),
+      );
+    }
+    if (plumage.collar !== undefined) {
+      // Under the head, tipped with it, so it stays where the neck is.
+      marks.push(
+        path(
+          P.polyline(
+            [
+              [-0.95 * R, -0.62 * R],
+              [0.95 * R, -0.62 * R],
+              [0.95 * R, -0.8 * R],
+              [-0.95 * R, -0.8 * R],
+            ],
+            true,
+          ),
+          { key: "collar", fill: plumage.collar, stroke: null },
+        ),
+      );
+    }
+    out.push(group({ key: "face", clip: inner }, marks));
+  }
   if (b.comb !== undefined) {
     // Wattles hanging under the beak.
     out.push(
@@ -725,7 +815,7 @@ function drawHead(r: Rig, plumage: Plumage, back: Tones): Element {
       path(
         P.smooth(
           [
-            [0.0 * R, 0.44 * R],
+            [0, 0.44 * R],
             [0.4 * R, 0.52 * R],
             [0.7 * R, 0.36 * R],
             ...[...under].reverse(),
@@ -882,7 +972,9 @@ export function drawAvian(
   const legs = drawLegs(r, plumage);
   const tucked = r.pose.tuck > 0.5;
   const front = b.face === "front";
-  out.push(drawWing(r, "wingFar", tones.shade, true));
+  const wingTones =
+    b.plumage.wing === undefined ? tones : tonesOf(b.plumage.wing);
+  out.push(drawWing(r, "wingFar", wingTones.shade, true));
   out.push(...(tucked ? legs : front ? [] : legs.slice(0, 1)));
   // The tail: a wedge from the rump, back and down, its end notched,
   // square or drawn to a point.
@@ -947,7 +1039,7 @@ export function drawAvian(
     ]),
   );
   out.push(...(tucked ? [] : front ? legs : legs.slice(1)));
-  out.push(drawWing(r, "wing", tones.lit, false));
+  out.push(drawWing(r, "wing", wingTones.lit, false));
   // A stretched neck, from the shoulders up into the head, fading in
   // as it starts to stretch rather than appearing at once.
   if (b.neck > 0.001) {
@@ -1129,6 +1221,10 @@ const colors = z
     legs: z.string().optional(),
     beak: z.string().optional(),
     tail: z.string().optional(),
+    wing: z.string().optional(),
+    cheek: z.string().optional(),
+    throat: z.string().optional(),
+    collar: z.string().optional(),
   })
   .default({});
 
@@ -1185,6 +1281,10 @@ export function plumageFrom(
     legs: given.legs ?? "#a58670",
     beak: given.beak ?? "#e2b24a",
     ...(given.tail === undefined ? {} : { tail: given.tail }),
+    ...(given.cheek === undefined ? {} : { cheek: given.cheek }),
+    ...(given.wing === undefined ? {} : { wing: given.wing }),
+    ...(given.throat === undefined ? {} : { throat: given.throat }),
+    ...(given.collar === undefined ? {} : { collar: given.collar }),
   };
 }
 
@@ -1238,7 +1338,7 @@ function buildOf(p: Props): AvianBuild {
 
 export const Avian = component({
   describe:
-    'A bird. Built from its parts, in profile: asset names a species, a ready build, as scene_library {"assets": "…"} finds them; the props given beside it change its build. face: side, or front (a facial disc and both eyes turned to you, the beak pointing down, feet apart, whichever way its body faces); beak: short, hook, long, flat; tail: notched, square, pointed; tufts: true (ear tufts on a front face, a crest on a side one); comb: a color for a comb and wattles; tailUp: degrees the tail is carried up; iris: a color, for a great round eye; brow (shading the eye) and talons (hooked claws): true; markings: none, bars, spots on the breast. posture: degrees the body leans up when perched (26 by default, to 80 nearly upright). proportions scales length, girth, head, beak, wing, tail and height (legs) from 1. color is its back and wings; plumage gives breast, face, legs, beak and tail colors, each taken from the back unless given; outline: a color for a cartoon line, heavy round the bird and thin inside; figures are drawn flat without one, parts told apart by tone, so use it sparingly, for a figure that must stand off a busy picture. pose: perch, peck, fly; amount (0 to 1) carries it in from perched. wings (0 folded to 1 raised) and flap (count wingbeats: animate a param from 0 to 3 for three) move the wings; mouth (0 to 1) opens the beak; eyes (1 open, 0 shut); head tips the head up by degrees; neck (0 to 1) stretches it, as in a gulp. perch: true draws a branch under its feet. facing: right or left. Anchors: beak (its tip), mouth, eye, head (its top), wing, tail (its tip), feet, belly. Keyed parts include head, beak, eye, wing, tail, body, breast, leg. An invisible path keyed "gullet" runs from the mouth to the belly, so {"along": "bird.gullet", "param": "s", "orient": true} swallows prey head first.',
+    'A bird. Built from its parts, in profile: asset names a species, a ready build, as scene_library {"assets": "…"} finds them; the props given beside it change its build. face: side, or front (a facial disc and both eyes turned to you, the beak pointing down, feet apart, whichever way its body faces); beak: short, hook, long, flat; tail: notched, square, pointed; tufts: true (ear tufts on a front face, a crest on a side one); comb: a color for a comb and wattles; tailUp: degrees the tail is carried up; iris: a color, for a great round eye; brow (shading the eye) and talons (hooked claws): true; markings: none, bars, spots on the breast. posture: degrees the body leans up when perched (26, to 80 nearly upright). proportions scales length, girth, head, beak, wing, tail and height (legs) from 1. color is its back and wings; plumage gives breast, face, legs, beak, tail and wing colors, each taken from the back unless given, and cheek (pale under a dark hood, parted by a dark stripe from the eye, a falcon\'s), throat (a hummingbird\'s gorget) and collar (a ring at the neck, a drake mallard\'s); outline: a color for a cartoon line, heavy round the bird and thin inside; without one, figures are flat, parts told apart by tone: use it sparingly, to stand a figure off a busy picture. pose: perch, peck, fly; amount (0 to 1) carries it in. wings (0 folded to 1 raised) and flap (count wingbeats: animate a param from 0 to 3 for three) move the wings; mouth (0 to 1) opens the beak; eyes (1 open, 0 shut); head tips the head up by degrees; neck (0 to 1) stretches it, as in a gulp. perch: true draws a branch under its feet. facing: right or left. Anchors: beak (its tip), mouth, eye, head (its top), wing, tail (its tip), feet, belly. Keyed parts include head, beak, eye, wing, tail, body, breast, leg. An invisible path keyed "gullet" runs from the mouth to the belly, so {"along": "bird.gullet", "param": "s", "orient": true} swallows prey head first.',
   props,
   presets: "asset",
   fixes: { outline: "outline" },

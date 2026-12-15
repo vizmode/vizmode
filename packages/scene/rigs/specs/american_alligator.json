@@ -1,0 +1,48 @@
+{
+  "name": "american_alligator",
+  "title": "American alligator",
+  "plan": "Reptile",
+  "build": {
+    "head": "alligator",
+    "pupil": "slit",
+    "feet": "webbed",
+    "teeth": true,
+    "scutes": true,
+    "proportions": {
+      "girth": 1.15,
+      "legs": 0.68,
+      "tail": 1.0
+    },
+    "color": "#34352c",
+    "belly": "#e6dfc4",
+    "accent": "#26271f",
+    "crestColor": "#2e2f27",
+    "iris": "#b8a040",
+    "claws": "#22221c"
+  },
+  "terms": {
+    "common": ["American alligator", "alligator", "gator"],
+    "scientific": ["Alligator mississippiensis"],
+    "ncbitaxon": ["NCBITaxon:8496"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Alligator_mississippiensis/",
+      "facts": "the tail half of its overall body length; adults olive black; limbs relatively short and thick; a round snout compared with the pointed crocodile snout; the upper jaw larger than the lower, so the teeth are hidden when it closes its mouth"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/American_alligator",
+      "facts": "a broader U-shaped snout, with overlapping jaws and darker coloration than a crocodile's; olive, brown, gray or black above; undersides cream-colored; the edges of the upper jaws cover the lower teeth; webbed rear feet"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Reptile with every listed part labeled, calm, walking, alert, basking and threatening, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

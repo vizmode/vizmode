@@ -92,7 +92,11 @@ const PLAIN_CLASSES: ReadonlySet<string> = new Set([
  * turtles without the birds, and the lizards are the squamates without
  * the snakes, so each is given to the groups it gathers (Wikipedia,
  * "Reptile", "Lizard"). NCBI names Crocodylia only in Latin, and
- * Viperidae only as a family.
+ * Viperidae only as a family. The big cats are the pantherines
+ * (Wikipedia, "Big cat"); NCBI gives the bears and the tunas no plain
+ * name, writes "mosquitos" where English writes "mosquitoes", and
+ * calls the passerines "song birds" and never "songbirds" or the
+ * "perching birds" they are in English (Wikipedia, "Passerine").
  */
 const PLAIN: Readonly<Record<string, readonly string[]>> = {
   Accipitriformes: ["birds of prey", "raptors"],
@@ -106,6 +110,11 @@ const PLAIN: Readonly<Record<string, readonly string[]>> = {
   Gekkota: ["lizards"],
   Anguimorpha: ["lizards"],
   Viperidae: ["vipers"],
+  Pantherinae: ["big cats"],
+  Ursidae: ["bears"],
+  Thunnini: ["tunas"],
+  Culicidae: ["mosquitoes"],
+  Passeriformes: ["songbirds", "perching birds"],
 };
 
 const PLAIN_WHY = "NCBI's plain name";

@@ -1,0 +1,50 @@
+{
+  "name": "fruit_fly",
+  "title": "Fruit fly",
+  "plan": "Insect",
+  "build": {
+    "antennae": "bristle",
+    "mouth": "sponging",
+    "wings": "halteres",
+    "abdomen": "oval",
+    "markings": "bands",
+    "hairs": true,
+    "proportions": {
+      "length": 0.8,
+      "girth": 1.35,
+      "thorax": 1.1,
+      "abdomen": 0.7,
+      "head": 1.1,
+      "eye": 1.3,
+      "wings": 1.25
+    },
+    "color": "#c09a62",
+    "eye": "#c0281e",
+    "accent": "#3a2a1e"
+  },
+  "terms": {
+    "common": ["fruit fly", "common fruit fly", "vinegar fly", "drosophila"],
+    "scientific": ["Drosophila melanogaster"],
+    "ncbitaxon": ["NCBITaxon:7227"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Drosophila_melanogaster/",
+      "facts": "yellow brown (tan), only about 3 mm in length and 2 mm in width; a rounded head with large, red, compound eyes; short antennae; black stripes on the dorsal surface of its abdomen; a single pair of wings; halteres"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Drosophila_melanogaster",
+      "facts": "yellow-brown, with brick-red eyes and transverse black rings across the abdomen; the eyes occupy most of the head's surface; clear, membranous wings held flat over the back at rest; knob-like halteres behind the wings; females about 2.5 mm long"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Insect with every listed part labeled, calm, walking, alert, flying, defensive and feeding, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

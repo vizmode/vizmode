@@ -214,6 +214,9 @@ void suite("Chelonian", () => {
     const down = draw({ ...swim, stroke: 2.25 });
     const up = draw({ ...swim, stroke: 2.75 });
     assert.ok(fy(down) < -0.05 && fy(up) > 0.05, `${fy(down)} ${fy(up)}`);
+    // Raised higher than lowered, as a sea turtle flies: the near
+    // flipper's tip clears the shell, never lying edge-on across it.
+    assert.ok(fy(up) > -fy(down) * 1.3, `${fy(down)} ${fy(up)}`);
   });
 
   void test("each mood changes the body as a turtle's does, and a number given wins", () => {

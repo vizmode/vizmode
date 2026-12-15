@@ -32,6 +32,7 @@ import {
   toned,
 } from "./anatomy.ts";
 import { rounded } from "./arthropod.ts";
+import { ribbon } from "./growth.ts";
 import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element } from "./draw.ts";
@@ -1424,15 +1425,23 @@ function drawBlowhole(
   );
 }
 
-/** The spout's height, as a share of the body's length, and its width. */
+/**
+ * The spout's height, as a share of the body's length, and its width;
+ * a spray bursts from a narrow jet into a crown thrown off as drops.
+ */
 const SPOUTS: Readonly<
   Record<
     (typeof CETACEAN_SPOUTS)[number],
-    { readonly h: number; readonly w: number; readonly top: number }
+    {
+      readonly h: number;
+      readonly w: number;
+      readonly top: number;
+      readonly spray?: boolean;
+    }
   >
 > = {
   puff: { h: 0.07, w: 0.02, top: 0.035 },
-  bushy: { h: 0.2, w: 0.024, top: 0.055 },
+  bushy: { h: 0.2, w: 0.008, top: 0.06, spray: true },
   column: { h: 0.3, w: 0.016, top: 0.045 },
   forward: { h: 0.15, w: 0.016, top: 0.04 },
 };
@@ -1449,6 +1458,7 @@ function spoutOf(
   readonly w0: number;
   readonly w1: number;
   readonly fade: number;
+  readonly spray: boolean;
 } | null {
   if (breath <= 0) {
     return null;
@@ -1470,6 +1480,7 @@ function spoutOf(
     w0: sp.w * L,
     w1: sp.top * L * (1 + 0.5 * breath),
     fade,
+    spray: sp.spray === true,
   };
 }
 
@@ -1525,6 +1536,73 @@ function spoutOutline(
     right.push(to(hi, y));
   }
   return [...left, ...right.reverse()];
+}
+
+/**
+ * A spray: a jet rising from the blowhole that breaks at its top and
+ * falls away either side in arcs, thrown off as drops at their ends,
+ * the column first, the arcs and drops after.
+ */
+function sprayOf(
+  cam: Camera,
+  sp: NonNullable<ReturnType<typeof spoutOf>>,
+): { readonly jet: Vec[]; readonly spray: Vec[][] } | null {
+  if (!sp.spray) {
+    return null;
+  }
+  const a = project(cam, sp.base);
+  const z = project(cam, add3(sp.base, scale3(sp.dir, sp.h)));
+  const dx = z[0] - a[0];
+  const dy = z[1] - a[1];
+  const len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len;
+  const uy = dy / len;
+  const at = (x: number, y: number): Vec => [
+    a[0] + ux * y - uy * x,
+    a[1] + uy * y + ux * x,
+  ];
+  const w = sp.w1;
+  const top = len * 0.8;
+  const jet = [
+    at(-sp.w0 * 0.5, 0),
+    at(-w * 0.2, top),
+    at(0, top + w * 0.25),
+    at(w * 0.2, top),
+    at(sp.w0 * 0.5, 0),
+  ];
+  const spray: Vec[][] = [];
+  for (const side of [-1, 1]) {
+    for (let k = 0; k < 3; k++) {
+      // Each arc goes up and out from the top of the jet, then down.
+      const c: Vec = [side * w * (0.8 + 0.5 * k), top + len * (0.2 - 0.05 * k)];
+      const e: Vec = [
+        side * w * (1.5 + 0.7 * k),
+        top - len * (0.22 + 0.12 * k),
+      ];
+      const pts: Vec[] = [];
+      for (let m = 0; m <= 10; m++) {
+        const t = m / 10;
+        const x = 2 * (1 - t) * t * c[0] + t * t * e[0];
+        const y =
+          (1 - t) * (1 - t) * top + 2 * (1 - t) * t * c[1] + t * t * e[1];
+        pts.push(at(x, y));
+      }
+      spray.push(ribbon(pts, [w * 0.45, w * 0.36, w * 0.1]));
+      // Drops beyond the arc's end, falling.
+      for (let d = 1; d <= 2; d++) {
+        const r = w * (0.13 - 0.03 * d);
+        const cx = e[0] + side * w * 0.12 * d;
+        const cy = e[1] - len * 0.07 * d;
+        const ring: Vec[] = [];
+        for (let m = 0; m < 10; m++) {
+          const q = (m / 10) * Math.PI * 2;
+          ring.push(at(cx + r * Math.cos(q), cy + r * Math.sin(q)));
+        }
+        spray.push(ring);
+      }
+    }
+  }
+  return { jet, spray };
 }
 
 /** Wrinkles on the skin behind the head, as a sperm whale's back is creased. */
@@ -1794,14 +1872,25 @@ export function drawCetacean(
   out.push(...over);
   const sp = spoutOf(b, body, mo.breath);
   if (sp !== null && sp.h > 1e-6) {
+    const spray = sprayOf(cam, sp);
     out.push(
-      polygon(spoutOutline(cam, sp), {
+      polygon(spray?.jet ?? spoutOutline(cam, sp), {
         key: "spout",
         fill: MIST,
         stroke: null,
         opacity: 0.9 * sp.fade,
       }),
     );
+    if (spray !== null) {
+      out.push(
+        group(
+          { key: "spray", opacity: 0.9 * sp.fade },
+          spray.spray.map((d, i) =>
+            polygon(d, { key: `spray${i}`, fill: MIST, stroke: null }),
+          ),
+        ),
+      );
+    }
   }
   const flip = b.facing === "left" ? -1 : 1;
   const q = b.turn?.squash ?? 1;
@@ -1910,7 +1999,12 @@ function reach(b: CetaceanBuild): Vec[] {
   }
   const sp = spoutOf(b, body, mo.breath);
   if (sp !== null) {
-    pts.push(...spoutOutline(cam, sp));
+    const spray = sprayOf(cam, sp);
+    pts.push(
+      ...(spray === null
+        ? spoutOutline(cam, sp)
+        : [...spray.jet, ...spray.spray.flat()]),
+    );
   }
   return pts;
 }
@@ -2103,7 +2197,7 @@ function buildIn(p: Props, ctx: RenderContext | undefined): CetaceanBuild {
 
 export const Cetacean = component({
   describe:
-    "A whale or dolphin. Built from its parts, a streamlined body whose horizontal flukes beat up and down, never side to side as a fish's tail does: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. head: beak (a dolphin's, under its melon), blunt, broad (a rorqual's, flat and U-shaped) or block (a sperm whale's, a third of its length over a narrow jaw); mouth: teeth (one blowhole) or baleen (two). dorsal hump: a low hump and ridges. spout: puff, bushy, column or forward (angled forward and left), by mouth if left out. grooves (throat pleats), knobs (tubercles on the head and a long flipper's edge), wrinkles, eyePatch, saddle (a pale patch behind the dorsal fin), flank (a pale lobe up the flank): true. marks counts a mottled whale's pale spots. proportions scales length, girth, head, beak, flippers, dorsal, flukes, eye and marks from 1. color (the back), belly, flanks, cape (a dark band down the back), chin (the lower jaw), accent (the eye patch), saddleColor, flipper, iris, baleen. mood: calm, diving (head down, back arched), feeding (mouth open, a pleated throat filled) or resting (still, the tail hanging); or drive pitch (-1 to 1), arch, gape, throat and droop (0 to 1), each winning over the mood. swim counts fluke beats: animate a param from 0 to 3 for three; blow counts breaths, each a spout that rises and fades. Anchors: nose, mouth, eye, head, blowhole, dorsal, flipper, fluke, belly. Keyed parts: head, eye, mouth, jaw, teeth, baleen, blowhole, spout, grooves, knobs, wrinkles, body, belly, pattern, eyePatch, saddle, flank, dorsalFin, flipper, flipperFar, tail, fluke, flukeFar.",
+    "A whale or dolphin. Built from its parts, a streamlined body whose horizontal flukes beat up and down, never side to side as a fish's tail does: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. head: beak (a dolphin's, under its melon), blunt, broad (a rorqual's, flat and U-shaped) or block (a sperm whale's, a third of its length over a narrow jaw); mouth: teeth (one blowhole) or baleen (two). dorsal hump: a low hump and ridges. spout: puff, bushy (a spray in arcs), column or forward (angled forward and left), by mouth if left out. grooves (throat pleats), knobs (tubercles on the head and a long flipper's edge), wrinkles, eyePatch, saddle (a pale patch behind the dorsal fin), flank (a pale lobe up the flank): true. marks counts a mottled whale's pale spots. proportions scales length, girth, head, beak, flippers, dorsal, flukes, eye and marks from 1. color (the back), belly, flanks, cape (a dark band down the back), chin (the lower jaw), accent (the eye patch), saddleColor, flipper, iris, baleen. mood: calm, diving (head down, back arched), feeding (mouth open, a pleated throat filled) or resting (still, the tail hanging); or drive pitch (-1 to 1), arch, gape, throat and droop (0 to 1), each winning over the mood. swim counts fluke beats: animate a param from 0 to 3 for three; blow counts breaths, each a spout that rises and fades. Anchors: nose, mouth, eye, head, blowhole, dorsal, flipper, fluke, belly. Keyed parts: head, eye, mouth, jaw, teeth, baleen, blowhole, spout, spray, grooves, knobs, wrinkles, body, belly, pattern, eyePatch, saddle, flank, dorsalFin, flipper, flipperFar, tail, fluke, flukeFar.",
   props,
   presets: "asset",
   fixes: { outline: "outline" },

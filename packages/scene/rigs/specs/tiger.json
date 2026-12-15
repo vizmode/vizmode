@@ -1,0 +1,54 @@
+{
+  "name": "tiger",
+  "title": "Tiger",
+  "plan": "Quadruped",
+  "build": {
+    "legs": "long",
+    "head": "round",
+    "ears": "round",
+    "tail": "brush",
+    "feet": "paws",
+    "markings": "stripes",
+    "whiskers": true,
+    "proportions": {
+      "height": 1.15,
+      "length": 1.6,
+      "head": 1.05,
+      "snout": 0.8,
+      "ears": 0.9,
+      "tail": 1.3,
+      "tailWidth": 0.6,
+      "limbs": 1.15
+    },
+    "color": "#d9772a",
+    "accent": "#1d1612",
+    "belly": "#f3ece0",
+    "muzzleColor": "#f3ece0",
+    "tailTip": "#1d1612"
+  },
+  "terms": {
+    "common": ["tiger"],
+    "scientific": ["Panthera tigris"],
+    "ncbitaxon": ["NCBITaxon:9694"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Panthera_tigris/",
+      "facts": "a reddish-orange coat with vertical black stripes along the flanks and shoulders; the underside of the limbs and belly, chest, throat and muzzle white or light; the tail reddish-orange and ringed with several dark bands; short, thick necks, broad shoulders and massive forelimbs"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Tiger",
+      "facts": "a muscular body, shortened legs, strong forelimbs, a large head and a tail about half the length of the rest of its body; orange colouration; stripes mostly vertical; tail stripes are thick bands and a black tip"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Quadruped with every listed part labeled, standing, sitting happy, alert in stride, lying afraid, running and anxious facing left, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

@@ -105,12 +105,19 @@ const HORN = "#e6dcc6";
 
 export const LEGS = ["long", "short"] as const;
 export const HEADS = ["round", "pointed"] as const;
-export const EARS = ["floppy", "pointy", "round", "long"] as const;
+export const EARS = ["floppy", "pointy", "round", "long", "fan"] as const;
 export const TAILS = ["brush", "bush", "thin", "tuft", "hair", "stub"] as const;
-export const FEET = ["paws", "hooves"] as const;
-export const MANES = ["none", "crest", "ruff"] as const;
-export const HORNS = ["none", "short", "curved"] as const;
-export const MARKINGS = ["none", "spots", "stripes"] as const;
+export const FEET = ["paws", "hooves", "columns"] as const;
+export const MANES = ["none", "crest", "ruff", "upright"] as const;
+export const HORNS = ["none", "short", "curved", "ossicones"] as const;
+export const MARKINGS = [
+  "none",
+  "spots",
+  "stripes",
+  "dots",
+  "patches",
+  "bands",
+] as const;
 
 /** A mood: how uneasy, how alert, how much panting. */
 export interface Feeling {
@@ -147,8 +154,15 @@ export interface Build {
   readonly mane: (typeof MANES)[number];
   readonly horns: (typeof HORNS)[number];
   readonly markings: (typeof MARKINGS)[number];
+  /** A trunk in place of the muzzle, and tusks beside it, as an elephant's. */
+  readonly trunk?: boolean;
+  readonly tusks?: boolean;
+  /** A dark line from the eye down the muzzle, as a cheetah's. */
+  readonly tears?: boolean;
   /** Leg length (long legs), body length and depth, neck length. */
   readonly height: number;
+  /** The hind legs' height as a share of the fore's; 1 unless given. */
+  readonly hind?: number;
   readonly length: number;
   readonly girth: number;
   readonly neck: number;
@@ -598,7 +612,10 @@ function solveLong(b: Build) {
         Math.cos(4 * Math.PI * gaitPhase(b.stride));
   const shoulderH =
     st.shoulderH * H - 0.12 * u * (st.shoulderH > 0.5 ? 1 : 0.3) + bob;
-  const hipH = st.hipH * H - 0.22 * u * (st.hipH > 0.5 ? 1 : 0.2) + bob;
+  // Hind legs shorter than the fore slope the back down to the rump,
+  // as a giraffe's does.
+  const Hh = H * (b.hind ?? 1);
+  const hipH = st.hipH * Hh - 0.22 * u * (st.hipH > 0.5 ? 1 : 0.2) + bob;
   const shoulder: Vec = [0.45 - 0.06 * u, ground + shoulderH];
   const hip: Vec = [st.hipX * b.length - 0.06 * u, ground + hipH];
   // The head hangs lower with fear and lifts when alert; joints.head
@@ -938,34 +955,68 @@ function roundHead(
   if (b.horns !== "none") {
     face.push(horns(b, h));
   }
-  face.push(
-    ellipse(0.27 * h.k * sn, 0.16 * h.k * deep * b.muzzle, {
-      key: "snout",
-      ...tilt,
-      at: hp([0.33 * sn, -0.09]),
-      ...filled(b.muzzleColor ?? fur),
-    }),
-  );
-  face.push(
-    ellipse(0.24 * h.k * sn, 0.13 * h.k * deep * b.muzzle, {
-      key: "snoutFill",
-      ...tilt,
-      at: hp([0.24 * sn, -0.06]),
-      fill: b.muzzleColor ?? fur,
-      stroke: null,
-    }),
-  );
-  // The mouth: a line under the snout, opening into a pant.
+  if (b.trunk === true) {
+    face.push(...trunkOf(b, r, h, c));
+  } else {
+    face.push(
+      ellipse(0.27 * h.k * sn, 0.16 * h.k * deep * b.muzzle, {
+        key: "snout",
+        ...tilt,
+        at: hp([0.33 * sn, -0.09]),
+        ...filled(b.muzzleColor ?? fur),
+      }),
+    );
+    face.push(
+      ellipse(0.24 * h.k * sn, 0.13 * h.k * deep * b.muzzle, {
+        key: "snoutFill",
+        ...tilt,
+        at: hp([0.24 * sn, -0.06]),
+        fill: b.muzzleColor ?? fur,
+        stroke: null,
+      }),
+    );
+  }
+  if (b.markings === "bands") {
+    // A zebra's face is banded too, across its length, its muzzle
+    // as well.
+    const sn0 = 0.33 * sn;
+    face.push(
+      group(
+        {
+          key: "headMarkings",
+          clip:
+            b.jaw > 1
+              ? P.smooth(jawLine(0.02), true)
+              : P.circle(h.at[0], h.at[1], 0.3 * h.k),
+        },
+        wholeCoat(
+          b,
+          (u, v) => hp([lerp(-0.3, sn0 + 0.05, (u + 1) / 2), v * 0.3]),
+          (sn0 + 0.35) * h.k,
+          0.6 * h.k,
+          "head",
+        ),
+      ),
+    );
+  }
+  // The mouth: a line under the snout, opening into a pant; under a
+  // trunk, a short one beneath its root.
+  const ms = b.trunk === true ? MOUTH_UNDER_TRUNK : sn;
   const pant = b.feeling.pant * (1 - u);
   const soft = (b.content ?? 0) * (1 - u);
   const { phase } = cycle(b.lick);
   const flick =
     b.lick > 0 && phase < 0.4 ? Math.sin((Math.PI * phase) / 0.4) : 0;
-  // At ease, the back of the mouth turns up.
-  const corner = hp([0.14 * sn, -0.17 + 0.05 * soft]);
-  const lip = hp([0.54 * sn, -0.18]);
+  // At ease, the back of the mouth turns up. On a long snout the
+  // mouth stays at the muzzle's end, as long as a dog's and no longer:
+  // a horse's or a giraffe's lips meet far forward of the eye.
+  const corner = hp([
+    ms > 1 ? 0.54 * ms - 0.4 : 0.14 * ms,
+    -0.17 + 0.05 * soft,
+  ]);
+  const lip = hp([0.54 * ms, -0.18]);
   if (pant > 0.05) {
-    const jaw = hp([0.5 * sn, -0.2 - 0.16 * pant]);
+    const jaw = hp([0.5 * ms, -0.2 - 0.16 * pant]);
     face.push(
       polygon([corner, lip, jaw], {
         key: "mouthOpen",
@@ -975,9 +1026,9 @@ function roundHead(
       }),
       curve(
         [
-          hp([0.28 * sn, -0.2]),
-          hp([0.42 * sn, -0.3 - 0.18 * pant]),
-          hp([0.36 * sn, -0.42 - 0.22 * pant]),
+          hp([0.28 * ms, -0.2]),
+          hp([0.42 * ms, -0.3 - 0.18 * pant]),
+          hp([0.36 * ms, -0.42 - 0.22 * pant]),
         ],
         { key: "tongue", color: TONGUE, width: 0.11 * h.k },
       ),
@@ -987,35 +1038,46 @@ function roundHead(
     face.push(
       curve(
         [
-          hp([0.42 * sn, -0.18]),
-          hp([(0.58 + 0.12 * flick) * sn, -0.16 + 0.06 * flick]),
-          hp([(0.56 + 0.18 * flick) * sn, -0.1 + 0.26 * flick]),
+          hp([0.42 * ms, -0.18]),
+          hp([(0.58 + 0.12 * flick) * ms, -0.16 + 0.06 * flick]),
+          hp([(0.56 + 0.18 * flick) * ms, -0.1 + 0.26 * flick]),
         ],
         { key: "lickTongue", color: TONGUE, width: 0.09 * h.k },
       ),
     );
   }
   face.push(
-    curve([lip, hp([0.38 * sn, -0.2 + 0.03 * u]), corner], {
-      key: "mouth",
-      color: DARK,
-      width: 0.03 * h.k,
-    }),
+    curve(
+      [
+        lip,
+        hp([ms > 1 ? 0.54 * ms - 0.16 : 0.38 * ms, -0.2 + 0.03 * u]),
+        corner,
+      ],
+      {
+        key: "mouth",
+        color: DARK,
+        width: 0.03 * h.k,
+      },
+    ),
   );
   const tw = r.twitch;
   face.push(
-    ellipse(0.075 * h.k, 0.058 * h.k, {
-      key: "nose",
-      ...tilt,
-      at: hp([0.6 * sn - 0.06 * (sn - 1), -0.02 + 0.012 * tw]),
-      fill: NOSE,
-      // It caps the snout, so an outline given the animal rings it too.
-      ...(b.outline === undefined
-        ? { stroke: null }
-        : { stroke: b.outline, width: 0, pen: INTERIOR }),
-    }),
+    ...(b.trunk === true
+      ? []
+      : [
+          ellipse(0.075 * h.k, 0.058 * h.k, {
+            key: "nose",
+            ...tilt,
+            at: hp([0.6 * sn - 0.06 * (sn - 1), -0.02 + 0.012 * tw]),
+            fill: NOSE,
+            // It caps the snout, so an outline given the animal rings it too.
+            ...(b.outline === undefined
+              ? { stroke: null }
+              : { stroke: b.outline, width: 0, pen: INTERIOR }),
+          }),
+        ]),
   );
-  if (b.whiskers) {
+  if (b.whiskers && b.trunk !== true) {
     face.push(
       whiskersAt(hp([0.5 * sn, -0.1]), h.k, h.look, tw, whiskerColor(fur)),
     );
@@ -1093,6 +1155,23 @@ function roundHead(
       },
     ),
   );
+  if (b.tears === true) {
+    // From the eye's front corner down the side of the muzzle to the
+    // mouth.
+    face.push(
+      curve(
+        [
+          add(eyeAt, [0.04 * h.k, -0.04 * h.k]),
+          hp([0.24 * sn, -0.1]),
+          hp([0.36 * sn, -0.19]),
+        ],
+        { key: "tears", color: b.accent, width: 0.035 * h.k },
+      ),
+    );
+  }
+  if (b.ears === "fan") {
+    over.push(fanEar(b, r, h, c));
+  }
   if (b.ears === "floppy") {
     over.push(
       group({ key: "ear", at: earRoot, rotate: h.look - r.earsBack }, [
@@ -1153,6 +1232,31 @@ function horns(b: Build, h: HeadFrame): Element {
       ...painted(b.outline)(HORN),
     });
   }
+  if (b.horns === "ossicones") {
+    // Two short columns of the coat's own skin, each tufted dark, as a
+    // giraffe's.
+    return group(
+      { key: "horns" },
+      [
+        { key: "hornFar", base: [0.04, 0.24] as Vec, lean: -2, tone: -0.12 },
+        { key: "horn", base: [-0.1, 0.26] as Vec, lean: -14, tone: 0 },
+      ].map(({ key, base, lean, tone }) => {
+        const at = hp(base);
+        const top = add(at, turn([0, 0.3 * k], lean + h.look));
+        return group({ key }, [
+          path(P.smooth(ribbon([at, top], [0.075 * k, 0.06 * k]), true), {
+            key: "column",
+            ...painted(b.outline)(toned(b.coat, tone)),
+          }),
+          circle(0.045 * k, {
+            key: "tuft",
+            at: top,
+            ...painted(b.outline)(toned(b.accent, tone)),
+          }),
+        ]);
+      }),
+    );
+  }
   const pair = [
     { key: "hornFar", base: [0.02, 0.24] as Vec, lean: 8 },
     { key: "horn", base: [-0.1, 0.26] as Vec, lean: -6 },
@@ -1174,6 +1278,146 @@ function horns(b: Build, h: HeadFrame): Element {
         },
       );
     }),
+  );
+}
+
+/** Where a mouth sits under a trunk, as a share of a muzzle's length. */
+const MOUTH_UNDER_TRUNK = 0.45;
+
+/**
+ * A trunk hanging from the face toward the ground, as an elephant's:
+ * from its root it bends down and hangs, `snout` saying how far toward
+ * the ground it reaches; alert, it curls forward, afraid, it tucks
+ * back, and a sniff swings its tip. Tusks, given, come from beside its
+ * root, the far one in shade behind it.
+ */
+function trunkPoints(b: Build, r: Skeleton, h: HeadFrame): Vec[] {
+  const hp = (v: Vec): Vec => roundPoint(h, v);
+  const k = h.k;
+  const p0 = hp([0.16, 0.04]);
+  const p1 = hp([0.42, -0.14]);
+  // At 1 its tip hangs a little above the ground.
+  const drop = Math.max(0.2, (h.at[1] - r.ground) * 0.86 * b.snout - 0.06);
+  const hang: Vec[] = [
+    [p1[0] + 0.07 * k, h.at[1] - 0.45 * drop],
+    [p1[0] + 0.05 * k, h.at[1] - 0.8 * drop],
+    [p1[0] + 0.13 * k, h.at[1] - drop],
+  ];
+  const swing = 64 * r.al - 18 * r.u + 6 * r.twitch;
+  return [
+    p0,
+    p1,
+    ...hang.map((p) => add(p1, turn([p[0] - p1[0], p[1] - p1[1]], swing))),
+  ];
+}
+
+function trunkOf(b: Build, r: Skeleton, h: HeadFrame, c: Colors): Element[] {
+  const filled = painted(b.outline);
+  const k = h.k;
+  const pts = sampled(trunkPoints(b, r, h));
+  const out: Element[] = [];
+  const tusk = (key: string, root: Vec, color: string): Element => {
+    const hp = (v: Vec): Vec => roundPoint(h, v);
+    const line = [
+      hp(root),
+      hp([root[0] + 0.24, root[1] - 0.3]),
+      hp([root[0] + 0.46, root[1] - 0.3]),
+      hp([root[0] + 0.6, root[1] - 0.14]),
+    ];
+    return path(
+      P.smooth(ribbon(line, [0.1 * k, 0.085 * k, 0.05 * k, 0.012 * k]), true),
+      {
+        key,
+        ...filled(color),
+      },
+    );
+  };
+  if (b.tusks === true) {
+    out.push(tusk("tuskFar", [0.24, -0.12], tonesOf(HORN).shade));
+  }
+  out.push(
+    path(
+      P.smooth(
+        ribbon(pts, [0.3 * k, 0.22 * k, 0.15 * k, 0.11 * k, 0.09 * k]),
+        true,
+      ),
+      {
+        key: "trunk",
+        ...filled(c.fur),
+      },
+    ),
+  );
+  // Creases across it, in a step of shade.
+  const creases: Vec[][] = [];
+  for (let i = 3; i < pts.length - 2; i += 2) {
+    const a = pts[i - 1]!;
+    const z = pts[i + 1]!;
+    const m = pts[i]!;
+    const d = Math.hypot(z[0] - a[0], z[1] - a[1]) || 1;
+    const n: Vec = [-(z[1] - a[1]) / d, (z[0] - a[0]) / d];
+    const w = 0.045 * k * (1 - (0.5 * i) / pts.length);
+    creases.push([
+      [m[0] + n[0] * w, m[1] + n[1] * w],
+      [m[0] - n[0] * w, m[1] - n[1] * w],
+    ]);
+  }
+  out.push(
+    path(
+      creases.flatMap((l) => P.polyline(l)),
+      { key: "trunkCreases", color: c.far, width: 0.016 * k, cap: "round" },
+    ),
+  );
+  if (b.tusks === true) {
+    out.push(group({ key: "tusks" }, [tusk("tusk", [0.16, -0.16], HORN)]));
+  }
+  return out;
+}
+
+/**
+ * A great flap of an ear over the side of the head and neck, as an
+ * elephant's, its front edge behind the eye: pressed back when afraid,
+ * held out wider when alert.
+ */
+function fanEar(b: Build, r: Skeleton, h: HeadFrame, c: Colors): Element {
+  const e = h.k * b.ear;
+  const shape: Vec[] = [
+    [0.02, 0.02],
+    [-0.14, 0.12],
+    [-0.46, 0.1],
+    [-0.72, -0.12],
+    [-0.74, -0.5],
+    [-0.56, -0.84],
+    [-0.34, -0.98],
+    [-0.2, -0.82],
+    [-0.1, -0.52],
+    [0.02, -0.22],
+  ];
+  const spread = 1 + 0.15 * r.al;
+  const at = roundPoint(h, [-0.04, 0.24]);
+  const outer = shape.map(([x, y]): Vec => [x * e * spread, y * e]);
+  const inner = shape.map(([x, y]): Vec => [
+    (x * 0.8 - 0.02) * e * spread,
+    (y * 0.84 - 0.04) * e,
+  ]);
+  return group({ key: "ear", at, rotate: h.look - 0.4 * r.earsBack }, [
+    path(P.smooth(outer, true), {
+      key: "outer",
+      ...painted(b.outline)(c.earFur),
+    }),
+    path(P.smooth(inner, true), {
+      key: "inner",
+      fill: toned(c.earFur, 0.05),
+      stroke: null,
+    }),
+  ]);
+}
+
+/** Where a fan ear's middle is drawn. */
+function fanEarMiddle(b: Build, r: Skeleton, h: HeadFrame): Vec {
+  const e = h.k * b.ear * (1 + 0.15 * r.al);
+  return add(
+    roundPoint(h, [-0.04, 0.24]),
+    turn([-0.36 * e, -0.42 * h.k * b.ear], h.look - 0.4 * r.earsBack),
   );
 }
 
@@ -1381,6 +1625,8 @@ function coatPattern(
         }),
       );
     });
+  } else if (b.markings !== "none" && b.markings !== "stripes") {
+    out.push(...wholeCoat(b, (u, v) => [u * rx, v * ry], 2 * rx, 2 * ry));
   } else if (b.markings === "stripes") {
     for (let i = 0; i < 7; i++) {
       const x = rx * (-0.85 + (i * 1.5) / 6);
@@ -1404,6 +1650,102 @@ function coatPattern(
     }
   }
   return out.length === 0 ? [] : [group({ key: "coat", clip }, out)];
+}
+
+/**
+ * A coat patterned all over, its marks laid out on a patch of the coat
+ * `w` long and `h` deep, `at` taking (u, v), each from -1 to 1, to the
+ * patch's own frame:
+ * - dots, small round spots strewn evenly, as a cheetah's;
+ * - patches, angular blotches parted by narrow lines of the coat, as a
+ *   giraffe's;
+ * - bands, stripes across the patch, as a zebra's.
+ * The neck, the haunch and the legs take the same coat.
+ */
+function wholeCoat(
+  b: Build,
+  at: (u: number, v: number) => Vec,
+  w: number,
+  h: number,
+  key = "",
+): Element[] {
+  const out: Element[] = [];
+  if (b.markings === "dots") {
+    // Strewn by the plastic number's pairs, about 0.09 apart.
+    const size = 0.034;
+    const n = Math.max(3, Math.round((w * h) / (0.11 * 0.11)));
+    const g = 1.324717957244746;
+    for (let i = 0; i < n; i++) {
+      const u = (((i + 0.5) / g) % 1) * 2 - 1;
+      const v = (((i + 0.5) / (g * g)) % 1) * 2 - 1;
+      out.push(
+        ellipse(size, size * 0.85, {
+          key: `${key}dot${i}`,
+          at: at(u, v),
+          fill: b.accent,
+          stroke: null,
+        }),
+      );
+    }
+  } else if (b.markings === "patches") {
+    // Cells in staggered rows, each a blotch of six corners a little
+    // off round, so the lines between read as a net.
+    const cell = 0.3;
+    const cols = Math.max(1, Math.round(w / cell));
+    const rows = Math.max(1, Math.round(h / (cell * 0.87)));
+    let i = 0;
+    for (let row = 0; row <= rows; row++) {
+      for (let col = 0; col <= cols; col++) {
+        const u = ((col + (row % 2) * 0.5) / cols) * 2 - 1;
+        const v = (row / rows) * 2 - 1;
+        const c = at(u, v);
+        const R = 0.5 * Math.min(w / cols, (h / rows) * 1.15) * 0.96;
+        const pts: Vec[] = Array.from({ length: 6 }, (_, q) => {
+          const a = (Math.PI / 3) * q + 0.3 + 0.5 * Math.sin(i * 2.1);
+          const rr = R * (0.86 + 0.14 * Math.sin(i * 1.7 + q * 2.3));
+          return [c[0] + rr * Math.cos(a), c[1] + rr * Math.sin(a)];
+        });
+        out.push(
+          polygon(pts, {
+            key: `${key}patch${i++}`,
+            fill: b.accent,
+            stroke: null,
+          }),
+        );
+      }
+    }
+  } else if (b.markings === "bands") {
+    // Stripes across the patch, as wide as the gaps between them.
+    const n = Math.max(2, Math.round(w / 0.17));
+    for (let i = 0; i < n; i++) {
+      const u = ((i + 0.5) / n) * 2 - 1;
+      const half = (0.5 * w) / n / 2;
+      const line = [-1.15, -0.4, 0.4, 1.15].map((v, j): Vec =>
+        at(u + (j % 2 === 0 ? 0 : 0.04), v),
+      );
+      out.push(
+        path(
+          P.smooth(
+            ribbon(line, [half * 2, half * 2.2, half * 2.2, half * 1.4]),
+            true,
+          ),
+          {
+            key: `${key}band${i}`,
+            fill: b.accent,
+            stroke: null,
+          },
+        ),
+      );
+    }
+  }
+  return out;
+}
+
+/** Whether a build's coat is patterned over its neck, haunch and legs. */
+function patternedAllOver(b: Build): boolean {
+  return (
+    b.markings === "dots" || b.markings === "patches" || b.markings === "bands"
+  );
 }
 
 /**
@@ -1619,6 +1961,8 @@ function longLeg(
   sock?: string,
 ): Element {
   const filled = painted(b.outline);
+  // A coat patterned all over marks the legs too: bands across a
+  // zebra's, a cheetah's spots in a broken line.
   let pts: Vec[];
   let end: Vec;
   // The stretch of leg a sock covers: the lower bone from a little
@@ -1632,7 +1976,8 @@ function longLeg(
     const at: Vec = [paw[0] - 0.1 * hock, paw[1] + cannon];
     // The gaskin is as long as the standing leg needs and no longer, so
     // the stifle juts only a little forward when it stands.
-    const standing = LONG.stand!.hipH * b.height - 0.065 - cannon;
+    const standing =
+      LONG.stand!.hipH * b.height * (b.hind ?? 1) - 0.065 - cannon;
     const gaskin = Math.max(0.1, 1.06 * standing - upper);
     const leg = twoBone(root, at, upper, gaskin, bend);
     end = paw;
@@ -1668,22 +2013,54 @@ function longLeg(
             width,
           }),
         ]),
-    b.feet === "hooves"
-      ? // A hoof a little wider than the leg, so it caps the leg's end.
-        polygon(
-          [
-            [-width * 0.6, -0.07],
-            [width * 0.75, -0.07],
-            [width * 0.58, 0.07],
-            [-width * 0.55, 0.07],
-          ],
-          { key: `${key}Hoof`, at: end, ...filled(hoof) },
-        )
-      : ellipse(0.12, 0.065, {
-          key: `${key}Paw`,
-          at: [end[0] + 0.06, end[1] - 0.01],
-          ...filled(sock ?? fur),
-        }),
+    ...(b.markings === "bands" || b.markings === "dots"
+      ? [
+          path(P.polyline(pts), {
+            key: `${key}Marks`,
+            color: b.accent,
+            width: b.markings === "bands" ? width : width * 0.45,
+            dash: b.markings === "bands" ? [0.05, 0.05] : [0.04, 0.09],
+            cap: b.markings === "dots" ? ("round" as const) : ("butt" as const),
+          }),
+        ]
+      : []),
+    b.feet === "columns"
+      ? // A round pad as wide as the leg, its nails at the front.
+        group({ key: `${key}Foot`, at: end }, [
+          polygon(
+            [
+              [-width * 0.58, -0.075],
+              [width * 0.66, -0.075],
+              [width * 0.56, 0.06],
+              [-width * 0.5, 0.06],
+            ],
+            { key: "pad", ...filled(sock ?? fur) },
+          ),
+          ...[0.08, 0.32, 0.54].map((x, i) =>
+            ellipse(0.028, 0.022, {
+              key: `nail${i}`,
+              at: [width * x, -0.055],
+              fill: mix(sock ?? fur, "#efe6d4", 0.55),
+              stroke: null,
+            }),
+          ),
+        ])
+      : b.feet === "hooves"
+        ? // A hoof a little wider than the leg, so it caps the leg's end.
+          polygon(
+            [
+              [-width * 0.6, -0.07],
+              [width * 0.75, -0.07],
+              [width * 0.58, 0.07],
+              [-width * 0.55, 0.07],
+            ],
+            { key: `${key}Hoof`, at: end, ...filled(hoof) },
+          )
+        : ellipse(0.12, 0.065, {
+            key: `${key}Paw`,
+            at: [end[0] + 0.06, end[1] - 0.01],
+            ...filled(sock ?? fur),
+          }),
   ]);
 }
 
@@ -1704,7 +2081,8 @@ function drawLong(b: Build, rootKey: string): Element[] {
   // Far legs, darker, behind the body.
   const H = b.height;
   const front = st.front * H;
-  const hind = st.hind * H;
+  const Hh = H * (b.hind ?? 1);
+  const hind = st.hind * Hh;
   // Beside the near paws unless the pose says, summed in this order so
   // that a dog's stance comes out exactly as it always has.
   const farHindX =
@@ -1726,8 +2104,8 @@ function drawLong(b: Build, rootKey: string): Element[] {
       "legBackFar",
       add(hip, [-0.12, 0]),
       paws.pawBackFar,
-      HIND[0] * H,
-      HIND[1] * H,
+      HIND[0] * Hh,
+      HIND[1] * Hh,
       1,
       0.2 * b.limbs,
       c.far,
@@ -1758,7 +2136,9 @@ function drawLong(b: Build, rootKey: string): Element[] {
   // The neck: from the chest up to the back of the head, broader at
   // its base the longer or thicker it is, as a horse's; a thick neck is
   // broad at the throat too.
-  const w = 0.25 * (b.neck - 1) + 0.22 * (b.neckWidth - 1);
+  // Past twice a dog's length, a neck grows longer, not broader, as a
+  // giraffe's.
+  const w = 0.25 * (Math.min(b.neck, 2) - 1) + 0.22 * (b.neckWidth - 1);
   const nw = b.neckWidth;
   out.push(
     polygon(
@@ -1836,13 +2216,34 @@ function drawLong(b: Build, rootKey: string): Element[] {
       rotate: tilt,
       ...filled(c.near),
     }),
+    ...(patternedAllOver(b)
+      ? [
+          group(
+            {
+              key: "haunchMarkings",
+              at: add(hip, [0.02, 0.1]),
+              rotate: tilt,
+              clip: P.ellipse(0, 0, 0.32, 0.37 * b.girth),
+            },
+            // A zebra's bands lie across its haunch.
+            wholeCoat(
+              b,
+              b.markings === "bands"
+                ? (u, v) => [v * 0.32, u * 0.37 * b.girth]
+                : (u, v) => [u * 0.32, v * 0.37 * b.girth],
+              b.markings === "bands" ? 0.74 * b.girth : 0.64,
+              b.markings === "bands" ? 0.64 : 0.74 * b.girth,
+            ),
+          ),
+        ]
+      : []),
     longLeg(
       b,
       "legBack",
       hip,
       paws.pawBack,
-      HIND[0] * H,
-      HIND[1] * H,
+      HIND[0] * Hh,
+      HIND[1] * Hh,
       1,
       0.22 * b.limbs,
       c.near,
@@ -1877,6 +2278,37 @@ function drawLong(b: Build, rootKey: string): Element[] {
       { key: "neckFill", fill: fur, stroke: null },
     ),
   );
+  if (patternedAllOver(b)) {
+    // Over the neck, from its base, where the seam's cover has hidden
+    // the body's own marks, to the head: (u, v) runs along it and
+    // across it.
+    const A = add(shoulder, [-0.22 - w, 0.42 + 0.3 * w]);
+    const B = hk([-0.26 * nw, 0.06 * nw]);
+    const C = hk([0.04 * nw, -0.27 * nw]);
+    const D = add(shoulder, [0.3 + 0.4 * w, 0.02]);
+    const from = 0;
+    const at = (u: number, v: number): Vec => {
+      const t = lerp(from, 1.05, (u + 1) / 2);
+      const s = (v + 1) / 2;
+      const top: Vec = [lerp(A[0], B[0], t), lerp(A[1], B[1], t)];
+      const bottom: Vec = [lerp(D[0], C[0], t), lerp(D[1], C[1], t)];
+      return [lerp(bottom[0], top[0], s), lerp(bottom[1], top[1], s)];
+    };
+    const mid = (p: Vec, q: Vec): Vec => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+    const along =
+      Math.hypot(mid(B, C)[0] - mid(A, D)[0], mid(B, C)[1] - mid(A, D)[1]) *
+      (1.05 - from);
+    const across =
+      (Math.hypot(A[0] - D[0], A[1] - D[1]) +
+        Math.hypot(B[0] - C[0], B[1] - C[1])) /
+      2;
+    out.push(
+      group(
+        { key: "neckMarkings", clip: P.polyline([A, B, C, D], true) },
+        wholeCoat(b, at, along, across),
+      ),
+    );
+  }
   if (b.mane === "crest") {
     // Along the top of the neck, from the poll to the withers.
     const crest = sampled([
@@ -1893,6 +2325,45 @@ function drawLong(b: Build, rootKey: string): Element[] {
     );
   } else if (b.mane === "ruff") {
     out.push(ruff(b, h));
+  } else if (b.mane === "upright") {
+    // A zebra's: short and stiff, standing straight up from the top of
+    // the neck, a tuft at a time, banded with the coat where it is.
+    const line = sampled([
+      hk([-0.12, 0.26]),
+      hk([-0.3 * nw, 0.1 * nw]),
+      add(shoulder, [-0.1 - 0.6 * w, 0.5 + 0.3 * w]),
+      add(shoulder, [-0.3 - w, 0.42 + 0.3 * w]),
+    ]);
+    const tufts: Element[] = [];
+    const n = 16;
+    const last = line.length - 1;
+    for (let i = 0; i < n; i++) {
+      const a = line[Math.round((i / n) * last)]!;
+      const z = line[Math.round(((i + 1) / n) * last)]!;
+      const tx = z[0] - a[0];
+      const ty = z[1] - a[1];
+      const len = Math.hypot(tx, ty) || 1;
+      // Up and out from the neck: the line's normal on its upper side.
+      const sgn = tx < 0 ? -1 : 1;
+      const ox = (-ty / len) * sgn;
+      const oy = (tx / len) * sgn;
+      const t = (i + 0.5) / n;
+      const tall = 0.15 * (1 - 0.4 * Math.abs(t - 0.35));
+      const dip = 0.05;
+      const dark = b.markings !== "bands" || i % 2 === 0;
+      tufts.push(
+        polygon(
+          [
+            [a[0] - ox * dip, a[1] - oy * dip],
+            [a[0] + ox * tall, a[1] + oy * tall],
+            [z[0] + ox * tall, z[1] + oy * tall],
+            [z[0] - ox * dip, z[1] - oy * dip],
+          ],
+          { key: `tuft${i}`, ...filled(dark ? b.accent : c.near) },
+        ),
+      );
+    }
+    out.push(group({ key: "mane" }, tufts));
   }
 
   if (b.head === "round") {
@@ -2140,8 +2611,9 @@ export function quadrupedAnchors(b: Build): Record<string, Vec> {
     const hp = (v: Vec): Vec => roundPoint(h, v);
     const sn = b.snout;
     const e = h.k * b.ear;
-    out.mouth = hp([0.52 * sn, -0.19]);
-    out.nose = hp([0.62 * sn, -0.02]);
+    out.mouth = hp([0.52 * (b.trunk === true ? MOUTH_UNDER_TRUNK : sn), -0.19]);
+    out.nose =
+      b.trunk === true ? trunkPoints(b, r, h).at(-1)! : hp([0.62 * sn, -0.02]);
     out.eye = hp([0.13, 0.07]);
     // The middle of the ear, wherever it has turned.
     out.ear =
@@ -2154,7 +2626,9 @@ export function quadrupedAnchors(b: Build): Record<string, Vec> {
                 hp([-0.1, 0.22]),
                 turn([0, 0.21 * e], 18 + r.earsBack * 0.8 + h.look),
               )
-            : hp([-0.12, 0.25]);
+            : b.ears === "fan"
+              ? fanEarMiddle(b, r, h)
+              : hp([-0.12, 0.25]);
     out.head = hp([0, 0.3]);
   } else {
     const unit = b.legs === "long" ? 1.5 : 1;
@@ -2232,7 +2706,9 @@ export function quadrupedBounds(
       (long ? 0.46 : 0) * (b.neck - 1) +
       (long ? 0.6 : 0.36) * hs +
       // Whiskers reach past the nose.
-      (b.whiskers ? (long ? 0.27 : 0.17) : 0),
+      (b.whiskers ? (long ? 0.27 : 0.17) : 0) +
+      // A trunk curls forward when alert.
+      (b.trunk === true ? 0.55 * b.headSize : 0),
     plan[3] +
       (long ? 0.66 : 0) * (b.neck - 1) +
       (long ? 0.3 : 0.2) * (b.headSize - 1) +
@@ -2250,6 +2726,7 @@ export function quadrupedBounds(
 const proportions = z
   .object({
     height: z.number().positive().max(3).default(1),
+    hind: z.number().positive().max(1.5).default(1),
     length: z.number().positive().max(3).default(1),
     girth: z.number().positive().max(3).default(1),
     neck: z.number().positive().max(3).default(1),
@@ -2282,6 +2759,9 @@ const props = z.object({
   mane: z.enum(MANES).default("none"),
   horns: z.enum(HORNS).default("none"),
   markings: z.enum(MARKINGS).default("none"),
+  trunk: z.boolean().default(false),
+  tusks: z.boolean().default(false),
+  tears: z.boolean().default(false),
   udder: z.boolean().default(false),
   /** A young one: smaller, a larger head, longer legs. */
   age: z.enum(["adult", "young"]).default("adult"),
@@ -2411,6 +2891,20 @@ function buildOf(p: Props, ctx?: RenderContext): Build {
   if (LONG[p.pose] === undefined) {
     throw stanceError(p.pose);
   }
+  for (const k of ["trunk", "tears"] as const) {
+    if (p[k] && p.head !== "round") {
+      throw new RenderError(
+        `"${k}" is drawn on a round head, and this one is ${p.head}: give "head": "round" too, or leave "${k}" out`,
+        k,
+      );
+    }
+  }
+  if (p.tusks && !p.trunk) {
+    throw new RenderError(
+      `"tusks" grow beside a trunk: give "trunk": true too, or leave "tusks" out`,
+      "tusks",
+    );
+  }
   checkJoints(p.joints, "Quadruped");
   checkReaches(p.reach, PAWS, "a Quadruped");
   const coat = named(p.color, COATS);
@@ -2457,7 +2951,11 @@ function buildOf(p: Props, ctx?: RenderContext): Build {
     mane: young && p.mane === "ruff" ? "none" : p.mane,
     horns: young ? "none" : p.horns,
     markings: p.markings,
+    trunk: p.trunk,
+    tusks: p.tusks && !young,
+    tears: p.tears,
     height: q.height,
+    hind: q.hind,
     length: q.length,
     girth: q.girth,
     neck: q.neck,
@@ -2510,7 +3008,7 @@ function buildOf(p: Props, ctx?: RenderContext): Build {
 
 export const Quadruped = component({
   describe:
-    'A four-legged animal. Built from its parts, in profile: asset names a species, a ready build, as scene_library {"assets": "…"} finds them; the props given beside it change its build. legs: long (jointed legs that bend to sit and lie) or short (tucked under a low body); head: round (a skull and muzzle) or pointed (a wedge to the nose); ears: floppy, pointy, round, long (tall and narrow, on a round head); tail: brush, bush (full, to a point), thin (bare and tapering), tuft (ending in a tuft), hair (a long fall of hair), stub; feet: paws or hooves; whiskers: true; mane: none, crest (along the neck), ruff (round the head); horns: none, short, curved; markings: none, spots, stripes. proportions scales height (leg length), length, girth, neck, neckWidth, head, snout, ears, tail, tailWidth and limbs from 1; jaw (from 1) deepens the head into one long shape, and muzzle deepens or narrows its end; boxy (0 to 1) squares the body toward a barrel with a straight back; hock (0 to 1) gives the hind legs a hock and a long cannon. udder: true. age: adult or young (smaller, a larger head, longer legs). color: tan, golden, cream, brown, chestnut, black, gray, white or any color; belly: a paler underside (true, or a color); accent colors markings, mane and tuft; muzzleColor the muzzle; socks the lower legs and feet (long legs); tailTip the end of the tail; outline: a color for a cartoon line, heavy round the animal and thin inside; figures are drawn flat without one, parts told apart by tone, so use it sparingly, for a figure that must stand off a busy picture. mood: calm (the default), relaxed, happy, alert, anxious, afraid; relaxed and happy pant on paws without whiskers, and on hooves or whiskers close the eyes softly instead. Or drive unease (0 to 1: it sinks, ears pin back, tail tucks, the whites of its eyes show), alert (head, ears and tail up) and pant (mouth open, tongue out, on any build), each winning over the mood. wag, lick and sniff count tail wags, tongue flicks and nose twitches: animate a param from 0 to 3 for three. eyes: 1 open, 0 shut. pose: stand, sit, lie, bow, run; amount (0 to 1) carries it in from standing. reach puts pawFront, pawBack, pawFrontFar or pawBackFar on a point, [x, y] or a named one ("ball"), the leg bending to it; stride counts the strides of a walk: animate a param from 0 to 4 for four. joints adds degrees to ears (back), tail (up) and head (up). facing: right or left. Anchors: mouth, nose, eye, ear, head (its top), tail (its tip), rump, paw, saddle (where a rider sits: {"on": "mount"} in the place of what rides it). Keyed parts include head, ear, eye, mouth, nose, snout, whiskers, body, tail, legFront, legBack, mane, horns.',
+    "A four-legged animal. Built from its parts, in profile: asset names a species, a ready build, as scene_library {\"assets\": \"…\"} finds them; the props given beside it change its build. legs: long (jointed legs that bend to sit and lie) or short (tucked under a low body); head: round (a skull and muzzle) or pointed (a wedge to the nose); ears: floppy, pointy, round, long (tall, narrow, on a round head), fan (an elephant's flap); tail: brush, bush (full, pointed), thin (bare, tapering), tuft, hair (a long fall), stub; feet: paws, hooves, columns (an elephant's round pads); whiskers: true; trunk (for the muzzle; snout sets its hang), tusks (beside it), tears (a cheetah's dark line from the eye): true; mane: crest (along the neck), ruff (round the head), upright (a zebra's); horns: short, curved, ossicones (a giraffe's); markings: spots, stripes, or over neck and legs too, dots (a cheetah's), patches (a giraffe's) or bands (a zebra's, the face too). proportions scales height (leg length), hind (sloping the back), length, girth, neck, neckWidth, head, snout, ears, tail, tailWidth and limbs from 1; jaw (from 1) deepens the head into one long shape, and muzzle deepens or narrows its end; boxy (0 to 1) squares the body toward a barrel with a straight back; hock (0 to 1) gives the hind legs a hock and a long cannon. udder: true. age: young is smaller, a larger head, longer legs. color: tan, golden, cream, brown, chestnut, black, gray, white or any; belly: a paler underside (true, or a color); accent colors markings, mane and tuft; muzzleColor the muzzle; socks the lower legs and feet (long legs); tailTip the end of the tail; outline: a color for a cartoon line, heavy round the animal and thin inside; without one, figures are flat, parts told apart by tone: use it sparingly, to stand a figure off a busy picture. mood: calm (the default), relaxed, happy, alert, anxious, afraid; relaxed and happy pant on paws without whiskers, else close the eyes softly. Or drive unease (0 to 1: it sinks, ears pin back, tail tucks, its eyes' whites show), alert (head, ears and tail up) and pant (mouth open, tongue out, on any build), each winning over the mood. wag, lick and sniff count wags, tongue flicks and nose twitches (animate a param from 0 to 3 for three). eyes: 1 open, 0 shut. pose: stand, sit, lie, bow, run; amount (0 to 1) carries it in. reach puts a paw (pawFront, pawBack, pawFrontFar, pawBackFar) on a point, [x, y] or named (\"ball\"), the leg bending to it; stride counts a walk's strides: animate a param from 0 to 4 for four. joints adds degrees to ears (back), tail (up) and head (up). facing: right or left. Anchors: mouth, nose, eye, ear, head (its top), tail (its tip), rump, paw, saddle (where a rider sits: {\"on\": \"mount\"} in the place of what rides it). Keyed parts include head, ear, eye, mouth, nose, snout, trunk, tusks, whiskers, body, tail, legFront, legBack, mane, horns.",
   props,
   presets: "asset",
   fixes: { outline: "outline" },
