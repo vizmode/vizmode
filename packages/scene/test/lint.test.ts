@@ -213,16 +213,28 @@ void suite("lint", () => {
       /node "o": the camera focuses on "o.body", but it extends 1(\.\d+)? past the left edge of the camera's view; give the camera more "pad" or less "zoom"/,
     );
     assert.doesNotMatch(part, /node "o": extends/);
-    // What the shot holds whole is held to its edges as ever.
+    // What the shot holds whole is held to its edges as ever: the
+    // margin of the screen, 0.25, which at zoom 4 is 0.0625 of the
+    // scene. Its right side stands 0.05 from the edge, 0.2 on screen.
     const snug: SceneNode = {
       id: "snug",
       use: "Dot",
       props: { r: 0.2 },
-      place: { center: [1.7, 0] },
+      place: { center: [1.75, 0] },
     };
     assert.match(
       warnings(run(scene([snug], { zoom: 4 }), library)),
-      /node "snug": sits [\d.]+ from the right edge of the view; leave at least 0\.25/,
+      /node "snug": sits 0\.05 from the right edge of the view; leave at least 0\.06/,
+    );
+    // 0.1 from the edge is 0.4 on screen, past the margin.
+    assert.doesNotMatch(
+      warnings(
+        run(
+          scene([{ ...snug, place: { center: [1.7, 0] } }], { zoom: 4 }),
+          library,
+        ),
+      ),
+      /node "snug": sits/,
     );
   });
 

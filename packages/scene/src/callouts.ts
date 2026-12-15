@@ -222,6 +222,83 @@ function dotRadius(p: {
   return p.dot ? Math.max(p.width * 1.6, p.size * DOT) : 0;
 }
 
+/**
+ * The most of the narrowest width of the part a dot sits on that its
+ * radius may take: a third, so the dot's width is two thirds of the
+ * part's at most, and the part shows round it.
+ */
+const DOT_SHARE = 1 / 3;
+
+/**
+ * The radius of a leader's dot on its part: as the labels set it, but
+ * no wider than the part allows (`DOT_SHARE`), since a dot that hides
+ * all of its part points at nothing. It stays as wide as its leader,
+ * so it still reads as a dot. A part with nothing drawn of its own, an
+ * anchor or a point, takes the dot whole.
+ */
+function dotOn(
+  end: End | undefined,
+  p: { readonly dot: boolean; readonly width: number; readonly size: number },
+): number {
+  return capDot(dotRadius(p), p.width, end);
+}
+
+function capDot(r: number, width: number, end: End | undefined): number {
+  const ink = end?.ink ?? end?.drawn?.ink;
+  if (r === 0 || ink === undefined) {
+    return r;
+  }
+  const narrow = narrowestOf(ink);
+  return Number.isFinite(narrow)
+    ? Math.min(r, Math.max(width, narrow * DOT_SHARE))
+    : r;
+}
+
+/** Each part's narrowest width, by what it draws. */
+const PART_WIDTHS = new WeakMap<Ink, number>();
+
+/**
+ * How narrow a part is at its narrowest: the least width of what it
+ * draws across, measured every 15 degrees, as calipers would, with the
+ * width of its strokes. Measured on the points the check samples it
+ * by; a part with none, letters only, is as wide as its box.
+ */
+function narrowestOf(ink: Ink): number {
+  let out = PART_WIDTHS.get(ink);
+  if (out !== undefined) {
+    return out;
+  }
+  const marks = ink.marks.filter(
+    (m) => !m.text && (m.samples?.length ?? 0) > 0,
+  );
+  if (marks.length === 0) {
+    out = Math.min(ink.box.x1 - ink.box.x0, ink.box.y1 - ink.box.y0);
+  } else {
+    // An outline sampled past a degenerate segment can hold a point
+    // with no position; it is no part of the part's width.
+    const points = marks
+      .flatMap((m) => m.samples!)
+      .filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y));
+    const stroke = Math.max(...marks.map((m) => (m.filled ? 0 : m.width)));
+    out = Infinity;
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI) / 12;
+      const [ux, uy] = [Math.cos(a), Math.sin(a)];
+      let lo = Infinity;
+      let hi = -Infinity;
+      for (const [x, y] of points) {
+        const t = x * ux + y * uy;
+        lo = Math.min(lo, t);
+        hi = Math.max(hi, t);
+      }
+      out = Math.min(out, hi - lo);
+    }
+    out += stroke;
+  }
+  PART_WIDTHS.set(ink, out);
+  return out;
+}
+
 /** Space between a label and its leader's end. */
 const CLEAR = 0.08;
 
@@ -884,10 +961,18 @@ function drawPlaced(it: Item, at: Placement, style: Style): Element[] {
     return drawInside(
       { label: it.label, box: b, leaders: insideLeaders(it, anchor, b) },
       p,
+      it.ends.map((end) => dotOn(end, p)),
     );
   }
   if (it.ends.length === 1) {
-    return draw(it.label, p, at.side, b, [leaderTo(it.end, at, b)]);
+    return draw(
+      it.label,
+      p,
+      at.side,
+      b,
+      [leaderTo(it.end, at, b)],
+      [dotOn(it.end, p)],
+    );
   }
   if (at.comb === true) {
     return draw(
@@ -896,6 +981,7 @@ function drawPlaced(it: Item, at: Placement, style: Style): Element[] {
       at.side,
       b,
       combLeaders(it.ends, at.side, b, it.figure),
+      it.ends.map((end) => dotOn(end, p)),
       true,
     );
   }
@@ -908,7 +994,14 @@ function drawPlaced(it: Item, at: Placement, style: Style): Element[] {
       b,
     );
   });
-  return draw(it.label, p, at.side, b, leaders);
+  return draw(
+    it.label,
+    p,
+    at.side,
+    b,
+    leaders,
+    it.ends.map((end) => dotOn(end, p)),
+  );
 }
 
 /**
@@ -1293,14 +1386,16 @@ function arrange(
   }
   // Parts that other labels' dots hide, with or beside their own, so
   // that none of the part shows: as misleading as a leader to nothing.
-  const dots = paths.flatMap((ps) => ps.flatMap((path) => path.slice(0, 1)));
+  const dots = paths.flatMap((ps, i) =>
+    ps.flatMap((path, k) => drawing.dotsOf(path, items[i]!.ends[k])),
+  );
   items.forEach((it, i) => {
     paths[i]!.forEach((path, k) => {
       const end = it.ends[k];
       if (
         end !== undefined &&
         path.length > 0 &&
-        !drawing.hides(path.slice(0, 1), end) &&
+        !drawing.hides(drawing.dotsOf(path, end), end) &&
         drawing.hides(dots, end)
       ) {
         costs[i]!++;
@@ -1849,7 +1944,7 @@ function blockedAt(
   let n = 0;
   paths.forEach((path, k) => {
     n += drawing.blockers(path, ends[k]!).size;
-    if (drawing.hides(path.slice(0, 1), ends[k]!)) {
+    if (drawing.hides(drawing.dotsOf(path, ends[k]), ends[k]!)) {
       n++;
     }
   });
@@ -2316,8 +2411,11 @@ function segmentInBox(
   return t0 <= t1;
 }
 
-/** An inside label: its words centered in its place, a short leader from its part. */
-function drawInside(l: Inside, p: Style): Element[] {
+/**
+ * An inside label: its words centered in its place, a short leader
+ * from its part. `dots` are its leaders' dots' radii, by leader.
+ */
+function drawInside(l: Inside, p: Style, dots: readonly number[]): Element[] {
   const color = l.label.color ?? p.line;
   const out: Element[] = [
     {
@@ -2335,7 +2433,7 @@ function drawInside(l: Inside, p: Style): Element[] {
       out.push({
         kind: "path",
         key: k === 0 ? "dot" : `dot${k}`,
-        d: P.circle(at[0], at[1], dotRadius(p)),
+        d: P.circle(at[0], at[1], dots[k] ?? dotRadius(p)),
         fill: color,
         stroke: null,
       });
@@ -3213,13 +3311,17 @@ function textElement(
   };
 }
 
-/** A label's text, and its leaders from its parts with a short level tail. */
+/**
+ * A label's text, and its leaders from its parts with a short level
+ * tail. `dots` are their dots' radii, by leader.
+ */
 function draw(
   label: Label,
   p: Style,
   side: Side,
   b: Box,
   leaders: readonly (readonly Vec[])[],
+  dots: readonly number[],
   comb = false,
 ): Element[] {
   const [mx, my] = middle(b);
@@ -3255,14 +3357,14 @@ function draw(
   const out: Element[] = [leader];
   if (p.dot) {
     // The dot grows with the label, as a figure's larger labels have
-    // larger dots, and stays wider than its leader however small. One
-    // on each part, the first keyed "dot", the others "dot1", "dot2", ….
+    // larger dots, but no wider than its part allows (`dotOn`). One on
+    // each part, the first keyed "dot", the others "dot1", "dot2", ….
     leaders.forEach((points, k) => {
       const from = points[0]!;
       out.push({
         kind: "path",
         key: k === 0 ? "dot" : `dot${k}`,
-        d: P.circle(from[0], from[1], dotRadius(p)),
+        d: P.circle(from[0], from[1], dots[k] ?? dotRadius(p)),
         fill: color,
         stroke: null,
       });
@@ -3348,7 +3450,7 @@ function clearLeader(
   const cost = (points: readonly Vec[]) =>
     drawing.blockers(points, l.end).size +
     crossed(points, leaders) +
-    (drawing.hides(points.slice(0, 1), l.end) ? 1 : 0);
+    (drawing.hides(drawing.dotsOf(points, l.end), l.end) ? 1 : 0);
   if (l.slant !== undefined) {
     // Its angle is chosen, so its way out is too.
     return { points: slantLeader(l, l.slant) };
@@ -3917,6 +4019,12 @@ interface Blocker {
  */
 type Blockers = ReadonlyMap<string, readonly Blocker[]>;
 
+/** A leader's dot: where it stands and its radius. */
+interface Dot {
+  readonly at: Vec;
+  readonly r: number;
+}
+
 /**
  * The nodes around the labels, as the labels must keep clear of them:
  * whole, as boxes the labels stay off, and mark by mark, as parts a
@@ -3945,7 +4053,10 @@ class Drawing {
   /** Where labels may stand: in the camera's view, above the captions. */
   readonly room: Box;
 
-  /** The radius of the dot each leader starts from, or 0 for none. */
+  /**
+   * The radius of the dot each leader starts from as the labels set it,
+   * before its part narrows it (`dotOn`), or 0 for none.
+   */
   readonly #dot: number;
 
   /** What shows of each labeled part, by part; see `seenOf`. */
@@ -4011,20 +4122,29 @@ class Drawing {
    * so the check finds it cannot be seen: a leader's own dot on a sliver
    * of a vertebra the muscles leave bare, or another's beside it.
    */
-  hides(dots: readonly Vec[], end: End): boolean {
+  hides(dots: readonly Dot[], end: End): boolean {
     if (this.#dot === 0 || dots.length === 0) {
       return false;
     }
     return this.#covers(dots, end) && !this.#hidden(end);
   }
 
-  #covers(dots: readonly Vec[], end: End): boolean {
+  /**
+   * The dot a leader starts from, at the first of its points, as wide
+   * as it is drawn on its part (`dotOn`); none for a leader with none.
+   */
+  dotsOf(points: readonly Vec[], end: End | undefined): Dot[] {
+    return points.length === 0 || this.#dot === 0
+      ? []
+      : [{ at: points[0]!, r: capDot(this.#dot, this.#width, end) }];
+  }
+
+  #covers(dots: readonly Dot[], end: End): boolean {
     const seen = this.seenOf(end);
-    const r = this.#dot;
     return (
       seen.length > 0 &&
       seen.every(([x, y]) =>
-        dots.some((d) => Math.hypot(d[0] - x, d[1] - y) <= r),
+        dots.some((d) => Math.hypot(d.at[0] - x, d.at[1] - y) <= d.r),
       )
     );
   }
@@ -4044,7 +4164,7 @@ class Drawing {
       const c = end.point;
       out = [c, ...DIRECTIONS.map((d): Vec => [c[0] + d[0], c[1] + d[1]])]
         .map((toward) => startOn(end, toward))
-        .every((dot) => this.#covers([dot], end));
+        .every((at) => this.#covers(this.dotsOf([at], end), end));
       this.#always.set(key, out);
     }
     return out;

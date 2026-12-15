@@ -80,7 +80,7 @@ import { placesOf, splitPart } from "./scene.ts";
 /** Text smaller than this, in scene units at zoom 1, is hard to read. */
 export const MIN_TEXT_SIZE = 0.2;
 
-/** Space a node should keep from the edge of the view. */
+/** Space a node should keep from the edge of the screen, at any zoom. */
 export const EDGE_ROOM = 0.25;
 
 /** The band at the bottom of the frame that two lines of captions cover. */
@@ -2159,11 +2159,15 @@ function lintFraming(
       continue;
     }
     // Captions cover the bottom of the screen: as much of the scene as
-    // CAPTION_ROOM of the full frame, whatever the zoom.
-    const captions = CAPTION_ROOM * ((area.y1 - area.y0) / FRAME_HEIGHT);
+    // CAPTION_ROOM of the full frame, whatever the zoom. The margins at
+    // the other edges are the screen's too, as a framing camera and
+    // Callouts leave them.
+    const onScreen = (area.y1 - area.y0) / FRAME_HEIGHT;
+    const captions = CAPTION_ROOM * onScreen;
+    const margin = EDGE_ROOM * onScreen;
     // How far the node must move in to clear an edge: one scale for
     // crowding an edge and crossing it, so the worse of two frames wins.
-    const room = (side: string) => (side === "bottom" ? captions : EDGE_ROOM);
+    const room = (side: string) => (side === "bottom" ? captions : margin);
     const warn = (side: string, excess: number, message: string) => {
       issues.push({
         severity: "warning",
@@ -2215,11 +2219,11 @@ function lintFraming(
           captions - gap,
           `sits ${round(gap)} from the bottom of the view, where the captions cover it; leave at least ${round(captions)}`,
         );
-      } else if (gap < EDGE_ROOM) {
+      } else if (gap < margin) {
         warn(
           edge,
-          EDGE_ROOM - gap,
-          `sits ${round(gap)} from the ${edge} edge of the view; leave at least ${EDGE_ROOM}`,
+          margin - gap,
+          `sits ${round(gap)} from the ${edge} edge of the view; leave at least ${round(margin)}`,
         );
       }
     }

@@ -332,3 +332,81 @@ host-local's causes test passes. This change brings no new non-prop warning to a
 - **A dot larger than its part.** Toe and finger bones, a fly's eye: the dot covers the part wherever it stands. That is the dot's size, not its place.
 - **The framing camera's default pad** leaves labels it frames in the captions band (above).
 - **The jaw** (above).
+
+## 2026-12-15: a framing camera keeps the captions band clear, and a dot no wider than its part (#240)
+
+The review settled the three points left open above.
+
+**The jaw: what misleads weighs before length, by principle.** A leader through another bone points at both bones; a long leader that runs clear points at one. So the search ranks what misleads first, and length only breaks ties between layouts that mislead alike. The jaw's "Temporal bone" keeps its long leader from below, and that is the answer, not a gap.
+
+**A framing camera keeps the captions band clear.**
+
+- **Before**, a camera that framed nodes zoomed until the subject and its "pad" filled the whole frame. With the default pad of 0.6 and less than 1.1 of it below, the bottom of the subject stood in the captions band. knee_joint, framed with its labels, warned that the captions covered them, and it drew Callouts twice, because the first layout did not meet the framed room.
+- **Now** the subject and its pad keep to the room `fit` leaves a Column, whatever the pad (evaluate.ts, `framing`):
+  - `CAPTION_ROOM` at the bottom and `EDGE_ROOM` at the other edges, measured on screen;
+  - `FIT_INSET` short of those, as strokes reach past a layout box.
+  The pad is room for the subject to breathe; the captions band is never the subject's.
+  - The room's middle stands above the frame's, so a framed subject sits above the frame's middle, by half of what the captions take past the top margin.
+  - A center the camera gives is kept, and its zoom is the closest at which the subject stays in the room on every side.
+- **The check measured the edge margin in scene units.** It took `EDGE_ROOM` whatever the zoom, while it took the captions band and Callouts took both margins on screen. Under a camera at zoom 3.6, a subject 0.25 from the top of the screen warned that it sat "0.07 from the top edge; leave at least 0.25". The check now measures the margin on screen as well: `EDGE_ROOM` divided by the zoom, the same as Callouts' room. At zoom 1, nothing changes.
+
+knee_joint, measured in turn on main and after, twice each. The machine's load average was over 100, so the times vary up to threefold:
+
+| camera | main | after |
+|---|---|---|
+| still (`{}`) | 1 render, 7 warnings; 3.1, 5.9 s | 1 render, 7 warnings; 4.8, 5.1 s |
+| framing the figure and labels, default pad | 2 renders, 8 warnings (captions cover the labels); 10.8, 14.5 s | 1 render, 7 warnings; 6.4, 3.7 s |
+| framing the figure alone | 2 renders, 8 warnings; 7.8, 3.6 s | 2 renders, 7 warnings; 9.7, 6.1 s |
+
+- Framed with its labels, the knee is now laid out once, the same layout as under the still camera, and no warning names the captions.
+- Framed alone, the labels must be laid out again in the view, which leaves them out the first time. That second layout warns once less than on main.
+
+**Goldens that moved, each because the frame was wrong:**
+
+- zoom.test.ts, twice: a circle of radius 1 framed with a pad of 0.2 took zoom 9 / 2.4, filling the 9-tall frame. Its bottom stood 0.75 from the bottom of the screen, in the captions band. It now fills the room above them: (9 − 1.1 − 0.25 − 0.16) / 2.4.
+- evaluate.test.ts, "the camera frames a part of a node": a point framed at zoom 3 was centered in the frame, which is below the room's middle. It now stands at the room's middle, 0.85 / 2 / 3 above the frame's center.
+- lint.test.ts, "a close-up still warns of its subject cut off": at zoom 4, a dot 0.1 from the view's right edge warned to "leave at least 0.25". On screen it stands 0.4 from the edge, clear of the margin. The case now stands 0.05 from the edge, 0.2 on screen, and warns to leave 0.06; the old place is asserted clear.
+
+**A dot no wider than its part.** A dot that hides all of its part points at nothing.
+
+- **The rule.** A leader's dot keeps the radius the labels set, but no more than a third of its part's narrowest width (`DOT_SHARE`, callouts.ts, `dotOn`). It is never less than the leader's width, so the dot is at least twice the line's width and still reads as a dot.
+  - The narrowest width is measured as calipers would: across the points the check samples the part by, every 15 degrees, plus the width of its strokes.
+  - It is one size per part, wherever the dot stands on it. Draw, the search's pricing of a dot that hides its part (`Drawing.dotsOf`) and the check all see the same dot.
+- **A defect it found:** spine_side's T12 and great_vessels sample outline points with no position (NaN), from a degenerate path segment. The width skips them. The check's own sampling (`unseen`) still takes such points, which no fill covers, so it reads them as seen. That is left as found.
+
+**Measured**, the 244 layouts. Before is main (97ff3b04), the run recorded in the entry above; after is this change. The corpus's camera is still, so the camera change moves none of them.
+
+| | before (main) | after |
+|---|---|---|
+| warnings | 536 | 526 |
+| a part that cannot be seen | 54 | 40 |
+| of them, hidden by Callouts | 28 | 17 |
+| leaders through a part (warned) | 468 | 471 |
+| a leader through a label's words | 10 | 11 |
+| total leader length | 3116.1 | 3116.4 |
+
+- **The toe, finger and other small bones** that Callouts hid went from 10 to 5. Freed: two in muscles_side (a ring finger's middle phalanx, a fourth toe's distal phalanx), a ring finger's distal phalanx in muscles, the scaphoid in muscles_back, and a little toe's distal phalanx in skeleton_side.
+- **Still hidden:** the pisiform in muscles, three in lower_limb (the sesamoid, a little toe's proximal phalanx, a fourth toe's middle phalanx) and the navicular in skeleton_back. Each is 0.012 to 0.037 wide at its narrowest, narrower than a dot at its floor (0.05 across), and narrower than two leaders side by side. At that size the part needs a closer camera or a magnifier, which the check's warning says.
+- **Others freed:** a disk and a vertebra (muscles, trunk_muscles), splenius cervicis, vastus medialis, the inferior nasal concha, and the gecko's and the iguana's nostrils (0.001 wide at their narrowest, two slits).
+- **22 layouts changed:** 12 have fewer warnings and 2 more.
+- **Worse: nile_crocodile at rest, 4 warnings to 8.** It is back to the layout it had before the dot pricing.
+  - Pinned to the sides the search found last time, it has 4 warnings under this code too. So the better layout is still the cheaper one; the search does not reach it from either of its starts. The 4 found last time was the path the pricing happened to open.
+  - The search's starts are the weak point: a layout that differs in many labels' sides at once is reached by neither single moves nor pairs.
+- **Also worse:** lower_limb, 9 to 10. The sesamoid's label moves to the far side, its leader through two metatarsals and the fibula, and its part is still hidden.
+- **The contact sheets.** Every changed layout is drawn beside main's, in dark and light.
+  - Cleaner: back_muscles, skeleton_side and muscles_back.
+  - Worse to the eye: the crocodile; the emperor scorpion at rest, with one warning fewer but "abdomen" and "near second leg" on long leaders across the body; and the iguana at rest, where "eye" tangles with "head" and "ear".
+  - The rest move a dot or a leader slightly.
+- **Time**, one full run each: total 829 s → 631 s; median 1.21 s → 1.24 s; 90th percentile 9.9 s → 5.9 s; slowest 31 s → 31 s (renal_corpuscle). The load varied, as above.
+
+**Tests**, each failing on main:
+
+- callouts.test.ts, "a part narrower than a dot takes a dot it shows round": a toe bone 0.06 across beside a long bone. Before, the toe's dot, 0.08 across, hid it and the check warned. Now its radius is the leader's width, and the long bone's dot is whole.
+- evaluate.test.ts, "a camera that frames nodes keeps them clear of the captions band, whatever its pad": a disk framed by default, with no pad, and about a given center. Before, with no pad, it stood 0.00 from the bottom of the screen.
+- The goldens above.
+
+**Still weak:**
+
+- **The search's starts.** The crocodile shows a better layout that neither start reaches, and small changes in cost tip it between the two.
+- **Parts narrower than a dot at its floor,** above.
+- **Outline samples with no position,** above.

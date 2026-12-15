@@ -540,8 +540,8 @@ function isFill(place: Place): place is { readonly fill: true } {
  */
 export const FILL_MAX_GAP = 1.6;
 
-/** How far short of the frame's bounds a fit or a fill stops. */
-const FIT_INSET = 0.08;
+/** How far short of the frame's bounds a fit, a fill or a framing camera stops. */
+export const FIT_INSET = 0.08;
 
 /** A relation that shrinks a node to the room the frame has for it. */
 function isFit(place: Place): place is { readonly fit: true } {
