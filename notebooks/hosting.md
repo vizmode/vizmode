@@ -2437,3 +2437,10 @@ The model-text parity test allows exactly these differences. The view-sharing te
 - The tools page lists scene_share under the tools that change what you have.
 - The sharing page says you can ask your AI to share by link, that it never does so on its own or publishes, and that the embed code makes the docs-site workflow possible.
 - The changelog entry "Share from the AI" reuses the drawn `share-link` shot (docs-shots, both themes): the story's Share with its link on, which is what the tool turns on. A shot of its own, say an embed at the top of a docs page, would need a docs-shots run, which drives a browser, and none could run on the machine this was built on.
+
+## 2026-12-15: annotations mean what the spec defines
+
+The spec (2025-06-18 schema, unchanged since) defines `destructiveHint` as "may perform destructive updates", false meaning "only additive updates", and `openWorldHint` as "may interact with an 'open world' of external entities", its example a web search, open, against a memory tool, closed. No hint concerns disclosure.
+
+- **Destructive:** read by its word, loss. Read as "anything not purely additive", it would mark replacing a beat or reordering a series, and clients would ask before nearly every call. The repo's rule stands: destructive when it can lose what the same tools can't bring back. Stopping a link loses nothing, since sharing again restores the same link and every embed, so neither sharing tool is destructive.
+- **Open world:** a hint stretched to a meaning the spec doesn't give it misleads every client that reads it by the spec. Neither sharing tool interacts with anything outside VizMode; each changes a setting in its own store. So both are closed-world. `scene_share` had been marked open-world for changing who can see a story, which is not what the hint says; corrected. What sharing exposes is the description's to say, and it says it. The one open-world tool remains `scene_beat`, which fetches pictures by https address.

@@ -83,7 +83,7 @@ void suite(
             readOnlyHint: false,
             destructiveHint: false,
             idempotentHint: true,
-            openWorldHint: true,
+            openWorldHint: false,
           });
           assert.match(
             tool.description ?? "",
