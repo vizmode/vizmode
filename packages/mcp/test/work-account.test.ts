@@ -227,6 +227,15 @@ void suite(
       await stories(s, "unshare", personId, id);
       assert.equal(await stories(s, "story", page, null), null);
       await stories(s, "share", personId, id);
+      // The AI's scene_share reads the same link, and tells it who the
+      // link reaches, as the view's Share tells the member.
+      const told = await call(claudeAi, "scene_share", { session: id });
+      assert.equal(told.isError, false, told.text);
+      assert.match(
+        told.text,
+        /is shared by link: .*, people outside the user's organization too\./,
+      );
+      assert.match(told.text, new RegExp(`^link: .*/story/${page}$`, "m"));
 
       // 5. No gallery: publishing and voting are refused.
       const published = await stories<{ ok: boolean; problems?: string[] }>(

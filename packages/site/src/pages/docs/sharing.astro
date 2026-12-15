@@ -1,7 +1,9 @@
 ---
 // Sharing, embedding, downloading and publishing a story: each the
-// person's own choice, never the AI's, made in Share (the player's
-// SharePopover, the site's ShareSheet and SeriesShareSheet). Licenses
+// person's own choice, made in Share (the player's SharePopover, the
+// site's ShareSheet and SeriesShareSheet), or, for a link and an embed
+// alone, by asking their AI, whose scene_share does what the player's
+// Share does (core's sharing.ts, mcp's sharing-ops.ts). Licenses
 // and credit as publishing asks for them (site-ops.ts's submitStory).
 import Shot from "../../components/Shot.astro";
 import DocsLayout from "../../layouts/DocsLayout.astro";
@@ -13,8 +15,8 @@ export const prerender = true;
   <h1>Sharing and publishing</h1>
   <p class="lede dim">
     Your stories are private until you choose otherwise. Each way of letting
-    others see one is a separate choice, made by you in Share, never by the
-    AI.
+    others see one is a separate choice, made by you in Share. You can also
+    ask your AI to share a story by link, but it never does on its own.
   </p>
   <p>
     Share is in the player, in the chat, and on the story's page on
@@ -34,6 +36,11 @@ export const prerender = true;
     of their own to build on. The link isn't listed anywhere. Stop sharing
     turns it off, and every embed of it, at once.
   </p>
+  <p>
+    Or ask your AI: “Share this story and give me the link.” It turns the
+    same link on or off, for a story or a series, only when you ask, and your
+    client can ask you before it does. It never publishes to the gallery.
+  </p>
   <Shot
     name="share-link"
     bare
@@ -43,7 +50,9 @@ export const prerender = true;
   <h2 id="embed">Embedding</h2>
   <p>
     A shared story can play inside another web page, such as a course or a
-    blog. Share, then Embed, gives the code to paste.
+    blog. Share, then Embed, gives the code to paste. Your AI gets the same
+    code when it shares a story for you, so it can make an explainer for each
+    page of your docs and put each one at the top of its page.
   </p>
 
   <h2 id="download">Downloading</h2>

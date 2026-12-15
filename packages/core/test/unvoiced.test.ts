@@ -15,6 +15,7 @@ import { UNVOICED_PASSAGES, unvoicedText } from "../src/unvoiced.ts";
 const texts = [
   manual(STANDARD_COMPONENTS, "computer"),
   manual(STANDARD_COMPONENTS, "developers"),
+  manual(STANDARD_COMPONENTS, "developers", true),
   ...TOPICS.map((t) => guidePage(t, STANDARD_COMPONENTS)),
   ...GUIDE_PAGES.map((p) => guidePage(p, STANDARD_COMPONENTS)),
 ];

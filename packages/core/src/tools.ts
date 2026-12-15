@@ -22,8 +22,10 @@ import {
   PICTURE_PRIMER,
   PICTURE_PRIMER_DATA,
   SERIES_FIELD_PRIMER,
-  SERIES_CHANGE_PRIMER,
   SERIES_PRIMER,
+  SHARE_PRIMER,
+  SHARE_SERIES_PRIMER,
+  SHARE_SHARED_PRIMER,
   SHOW_PRIMER,
   BEAT_PRIMER,
   BEAT_PRIMER_UNVOICED,
@@ -32,6 +34,7 @@ import {
   TOPIC_PRIMER,
   TRUST_PRIMER,
   manual,
+  seriesChangePrimer,
 } from "./primer.ts";
 import type { ExportKind, FeedbackReach } from "./primer.ts";
 import type { FeedbackSink, SessionStore, ViewerVoice } from "./host.ts";
@@ -59,7 +62,11 @@ import {
   sharedTransport,
 } from "./session.ts";
 import { CATEGORIES } from "./categories.ts";
-import { STORY_DESCRIPTION_LIMIT, STORY_TITLE_LIMIT } from "./naming.ts";
+import {
+  STORY_DESCRIPTION_LIMIT,
+  STORY_TITLE_LIMIT,
+  withoutControls,
+} from "./naming.ts";
 import type { Carried } from "./fork.ts";
 import { carriedLine, originLabel } from "./fork.ts";
 import { beatText } from "./patch.ts";
@@ -77,6 +84,13 @@ import { sourceHash } from "./library.ts";
 import type { Region } from "./region.ts";
 import { regionProblem } from "./region.ts";
 import { seriesChange, seriesRead } from "./series.ts";
+import type { Sharer } from "./sharing.ts";
+import {
+  seriesRefusal,
+  seriesSharingText,
+  storyRefusal,
+  storySharingText,
+} from "./sharing.ts";
 import type { VideoFile, VideoProgress, VideoRequest } from "./video.ts";
 
 /**
@@ -290,6 +304,12 @@ export interface ToolOptions {
    * (the hosted service's /series/<id>); absent where it has none.
    */
   seriesLink?(series: string): string | undefined;
+  /**
+   * Sharing by link, where the host has links (sharing.ts): the hosted
+   * service's, which lists scene_share; absent locally, where a story
+   * has no link, and the tool is not listed.
+   */
+  sharer?: Sharer;
   /**
    * Where scene_feedback's reports go: "developers" where they leave the
    * user's computer, as the hosted service's do, so the tool and the
@@ -1343,7 +1363,7 @@ export function registerTools(
     "scene_series_change",
     {
       title: "Change a series",
-      description: SERIES_CHANGE_PRIMER,
+      description: seriesChangePrimer(options.sharer !== undefined),
       inputSchema: z
         .object({
           series: z
@@ -1400,6 +1420,56 @@ export function registerTools(
       }
     },
   );
+
+  const sharer = options.sharer;
+  if (sharer !== undefined) {
+    server.registerTool(
+      "scene_share",
+      {
+        title: SHARE_TITLE,
+        description: SHARE_PRIMER,
+        inputSchema: z.object({
+          shared: z.boolean().optional().describe(SHARE_SHARED_PRIMER),
+          series: z.string().min(1).optional().describe(SHARE_SERIES_PRIMER),
+        }),
+        annotations: {
+          title: SHARE_TITLE,
+          readOnlyHint: false,
+          // Stopping is undone by sharing again: the link is the same.
+          destructiveHint: false,
+          idempotentHint: true,
+          // It changes who, beyond the user, can see their work.
+          openWorldHint: true,
+        },
+      },
+      async ({ shared, series }) => {
+        const s = sessions.current;
+        try {
+          if (series !== undefined) {
+            const held =
+              (await s.host.series?.find(withoutControls(series).trim())) ??
+              null;
+            if (held === null) {
+              return { isError: true, content: [text(seriesRefusal(series))] };
+            }
+            const r = await sharer.series(held.id, shared);
+            return typeof r === "string"
+              ? { isError: true, content: [text(seriesRefusal(series))] }
+              : { content: [text(seriesSharingText(held.title, r))] };
+          }
+          const r = await sharer.story(s, shared);
+          return typeof r === "string"
+            ? { isError: true, content: [text(storyRefusal(r))] }
+            : { content: [text(storySharingText(s.record.title, r))] };
+        } catch (err) {
+          return {
+            isError: true,
+            content: [text(toModel(err, "sharing by link", s.host))],
+          };
+        }
+      },
+    );
+  }
 
   server.registerTool(
     "scene_frame",
@@ -1822,7 +1892,11 @@ export function registerTools(
       // components, version 0, and no session's own; search reads it
       // and the same components.
       const theManual = (): string =>
-        manual(s.library(0), options.feedbackReach ?? "computer");
+        manual(
+          s.library(0),
+          options.feedbackReach ?? "computer",
+          options.sharer !== undefined,
+        );
       const page = localGuide(
         search !== undefined
           ? searchGuides(search, theManual(), s.library(0))
@@ -2413,6 +2487,9 @@ const PAGE_LINK = "The link: ";
 
 const EMPTY_HINT =
   'The scene is empty. If this conversation used VizMode earlier and the server restarted (it starts empty when the app does), reopen that story with scene_open instead of rebuilding it: by the name in the "session: ..." line of an earlier result, a link to it, or words from its title. A story scene_new started is empty until its first beat.';
+
+/** scene_share's title, as a client shows it. */
+const SHARE_TITLE = "Share by link";
 
 /** scene_open's title, as a client shows it. */
 const OPEN_TITLE = "Open one of your stories";

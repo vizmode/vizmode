@@ -2396,3 +2396,42 @@ What the run found: 81 of the 101 files came out byte-identical to the committed
 - `favicon.ico` lacked the 48 px tile its README listed.
 
 `brand/mark/`'s lockup, stacked, symbol and wordmark SVGs and `brand/icons/` were byte-for-byte copies of the kit's masters, so they are gone. The card code, the engine's lockup import and the brand page now name `brand/kit/svg/vizmode-lockup-dark.svg`, which is identical, so nothing drawn changes. Only the two page mocks, `landing-hero.png` and `player.png`, remain screenshots, since they show pages.
+
+## 2026-12-14: scene_share, sharing by link from the AI
+
+**The decision** (PLAN.md, "Sharing is a tool the model may call when the person asks"). A tool's existence is not authorization to use it: the person's client decides whether the model may call it, asking before each call or turning it off, as with any tool that acts on the world. Withholding the tool protects no one the client's permissions don't already protect, and it rules out workflows that need it, such as an AI making an explainer for each page of a docs site and embedding it at the top of the page. This replaces the 2026-12-08 rule that sharing was only ever the person's action in Share. Publishing to the gallery stays the person's, on the site, where review approves it.
+
+**What it does.** `scene_share`, hosted only, does what the view's Share popover does and no more:
+
+- it reads a story's sharing;
+- with `shared`, it turns the story's link on or off;
+- it answers with the link, whether the story is shared or in the gallery, the account's kind where it matters, and, while the story is shared or published, the embed code.
+
+The story is the one the call's `session` names, as for every hosted tool: the Worker routes the call to that story only if it is the person's. With `series` (a title or id, found by the series keeper as scene_series finds one), it does the same for a series, since the site shares a series by link too (site-series.ts's `shareSeries`, the series sheet's Create link). A series has no embed. Sharing one shares none of its stories, as on the site, so the answer names by session the stories people with the link won't see, and says scene_share shares each if the user asks. The site's "Share them too" is that, one story at a time.
+
+**One path.** The checks moved out of `share-tools.ts` into `mcp/sharing-ops.ts`:
+
+- `ownStory`, the person's studio asked again;
+- `storyLink`;
+- `setStorySharing`, which refuses a story with no beats, then calls `SiteOps.shareStory` or the PublicDomain's `unshare`, which refuses another studio's row;
+- `embedOf`.
+
+The popover's tools and `scene_share`'s host side (`sharerOf`, core's `Sharer`) both call these, so who may change what is decided in one place. A series goes through `SiteSeries.ownSeries`/`shareSeries`, the site's own operations. The model's words live in core: `SHARE_PRIMER` and the answers and refusals in `sharing.ts`. Each refusal names the argument and what to do: no beats yet; not one of the user's stories; no series of that name, with scene_series to list them.
+
+**Annotations:** read-only false, destructive false, idempotent, open-world. Sharing again restores the same link and every embed, so by the repo's definition (core/test/annotations.ts) nothing is lost. Open-world, since it changes who beyond the user can see their work.
+
+- The view's `scene_view_set_sharing` is marked destructive for the same action ("stopping breaks every link and embed at once"). The two now disagree on one action. I kept the view's as it was, since it is the person's own click, and the docs' tools page still calls it the one destructive tool.
+
+**Hosted only, in as few words as possible.** The local server has no links, so it has no `sharer` and lists no tool, as it gives no series link. Only where the tool exists:
+
+- the manual's series line ends "publishing is the user's, on VizMode's site." in place of "sharing and publishing are the user's, where they share their stories." (`seriesReach`);
+- scene_series_change says scene_share shares a series when asked (`seriesChangePrimer`);
+- the page export no longer claims "share" requests, which now mean a link.
+
+The model-text parity test allows exactly these differences. The view-sharing test still holds the popover's tools invisible to the model.
+
+**Docs and changelog.**
+
+- The tools page lists scene_share under the tools that change what you have.
+- The sharing page says you can ask your AI to share by link, that it never does so on its own or publishes, and that the embed code makes the docs-site workflow possible.
+- The changelog entry "Share from the AI" reuses the drawn `share-link` shot (docs-shots, both themes): the story's Share with its link on, which is what the tool turns on. A shot of its own, say an embed at the top of a docs page, would need a docs-shots run, which drives a browser, and none could run on the machine this was built on.
