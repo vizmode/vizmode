@@ -208,6 +208,8 @@ export interface FlattenEnv {
   readonly zoom?: () => number;
   /** What the camera shows; see `RenderContext.view`. */
   readonly view?: () => CameraView;
+  /** Whether a drawing holds in another view; see `RenderContext.fitsView`. */
+  readonly fitsView?: (fits: (view: CameraView) => boolean) => void;
   /** Where the node was placed; see `RenderContext.placement`. */
   readonly placement?: () => Matrix | undefined;
   /** The path the node rides; see `RenderContext.riding`. */
@@ -1379,6 +1381,7 @@ export function contextFor(node: string, env: FlattenEnv): RenderContext {
       return env.zoom?.() ?? 1;
     },
     view: () => env.view?.() ?? { box: FRAME, zoom: 1 },
+    fitsView: (fits) => env.fitsView?.(fits),
     ...(env.space === undefined ? {} : { space: env.space }),
     ...(env.between === undefined ? {} : { between: env.between }),
     paramDef: (name: string) => env.paramDefs[name],

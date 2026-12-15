@@ -36,7 +36,7 @@
  * its own, the middle of a loop, and stand off the drawing around it.
  */
 
-import type { Ink, InkMark, RenderContext } from "./component.ts";
+import type { CameraView, Ink, InkMark, RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element, PathElement, TextElement } from "./element.ts";
 import { CAPTION_ROOM, EDGE_ROOM, STACKED, isOpen, liningOf } from "./lint.ts";
@@ -214,7 +214,11 @@ const DOT = 0.04 / 0.3;
  * larger labels have larger dots, and stays wider than its leader
  * however small. None where the labels draw no dots.
  */
-function dotRadius(p: { readonly dot: boolean; readonly width: number; readonly size: number }): number {
+function dotRadius(p: {
+  readonly dot: boolean;
+  readonly width: number;
+  readonly size: number;
+}): number {
   return p.dot ? Math.max(p.width * 1.6, p.size * DOT) : 0;
 }
 
@@ -351,6 +355,17 @@ export const Callouts = component({
       // drawn there by no name, is laid out with the rest as it is now.
       layout = lay();
     }
+    // Laid out in the view as first measured, the labels hold in any
+    // view they all still stand in: where the camera frames the figure,
+    // a layout that meets the room it frames is drawn once.
+    const laid = layout;
+    ctx.fitsView((view) => {
+      const room = roomOf(view);
+      return items.every((it) => {
+        const at = laid.get(it.key);
+        return !it.shown || at === undefined || inRoom(placedBox(it, at), room);
+      });
+    });
     for (const it of items) {
       const refused = layout.get(it.key)?.refused;
       if (refused !== undefined && it.shown) {
@@ -848,12 +863,18 @@ function boxFacing(side: Side, at: Vec, w: number, h: number): Box {
         : box(at[0] - w / 2, at[1] - h, w, h);
 }
 
+/** Where a label's words stand at its placement. */
+function placedBox(it: Item, at: Placement): Box {
+  const size = sizeAt(it, at);
+  return at.inside
+    ? boxAt(at.at, size.w, size.h)
+    : boxFacing(at.side, at.at, size.w, size.h);
+}
+
 /** A label drawn where its placement puts it, its leader to its part as drawn now. */
 function drawPlaced(it: Item, at: Placement, style: Style): Element[] {
   const size = sizeAt(it, at);
-  const b = at.inside
-    ? boxAt(at.at, size.w, size.h)
-    : boxFacing(at.side, at.at, size.w, size.h);
+  const b = placedBox(it, at);
   const p = size.wrap === undefined ? style : { ...style, maxWidth: size.wrap };
   if (at.inside) {
     const anchor =
@@ -2844,7 +2865,11 @@ function grownBy(b: Box, d: number): Box {
  * the captions, the margins as the check measures them on screen.
  */
 function roomIn(ctx: RenderContext): Box {
-  const { box: view, zoom } = ctx.view();
+  return roomOf(ctx.view());
+}
+
+/** What a view leaves for labels; see `roomIn`. */
+function roomOf({ box: view, zoom }: CameraView): Box {
   return {
     x0: view.x0 + EDGE_ROOM / zoom,
     y0: view.y0 + CAPTION_ROOM / zoom,

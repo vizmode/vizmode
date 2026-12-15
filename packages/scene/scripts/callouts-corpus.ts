@@ -182,6 +182,8 @@ async function corpus(): Promise<Case[]> {
       Quadruped: { mood: "afraid" },
       Avian: { pose: "fly" },
       Fish: { mood: "fleeing", swim: 0.6 },
+      Serpent: { mood: "striking" },
+      Reptile: { mood: "threatening" },
     };
     for (const [mood, extra] of [
       ["rest", {}],

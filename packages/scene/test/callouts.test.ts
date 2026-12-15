@@ -24,7 +24,7 @@ import {
   rect,
   text,
 } from "../src/std.ts";
-import { labelSides } from "../src/callouts.ts";
+import { Callouts, labelSides } from "../src/callouts.ts";
 
 void suite("Callouts described", () => {
   void test("a label to several parts or a point is told it needs a key where it is described (notebooks/authoring.md, 2026-12-12)", () => {
@@ -125,8 +125,27 @@ const Mouthed = component({
   anchors: () => ({ mouth: [1.3, 0] }),
 });
 
+/**
+ * A small bone the muscle drawn over it leaves bare only at an arc of
+ * its right edge, where a leader to the right puts its dot, as a
+ * vertebra shows between the back's muscles.
+ */
+const Covered = component({
+  props: z.object({}),
+  render: () => [
+    circle(0.15, { key: "bone", fill: "#eda", stroke: null }),
+    rect(1.2, 1, {
+      key: "muscle",
+      at: [0.147 - 0.6, 0],
+      fill: "#c44",
+      stroke: null,
+    }),
+  ],
+});
+
 const LIBRARY = new Map<string, Component>([
   ...STANDARD_COMPONENTS,
+  ["Covered", Covered],
   ["Mouthed", Mouthed],
   ["Organ", Organ],
   ["Wide", Wide],
@@ -2215,6 +2234,84 @@ void suite(
         warnings(f, "labels").join("\n"),
         /not on the left as its "side" asks: on the left its leader would run through "fish\.body"/,
       );
+    });
+  },
+);
+
+void suite(
+  "Callouts keep a leader's dot off all that shows of its part (#240)",
+  () => {
+    void test("a bone bare at an arc of its edge keeps the arc in sight", () => {
+      const f = run(
+        scene([
+          { id: "back", use: "Covered", place: { origin: [0, 0] } },
+          callouts([{ to: "back.bone", text: "vertebra", side: "right" }], {
+            around: "back",
+          }),
+        ]),
+      );
+      assert.deepEqual(errors(f), []);
+      assert.deepEqual(
+        warnings(f, "labels").filter((w) => /cannot be seen/.test(w)),
+        [],
+      );
+      // The dot stands on the bone, clear of the arc that shows.
+      const dot = boxOf(marksOf(f, "labels/bone/dot"));
+      const [x, y] = [(dot.x0 + dot.x1) / 2, (dot.y0 + dot.y1) / 2];
+      assert.ok(
+        Math.hypot(x - 0.15, y) > 0.07,
+        `the dot stands at ${x.toFixed(3)}, ${y.toFixed(3)}`,
+      );
+    });
+  },
+);
+
+void suite(
+  "Callouts lay out once under a camera that frames them, where the labels fit (#240)",
+  () => {
+    /** The library with Callouts counting its renders. */
+    const counted = () => {
+      const n = { renders: 0 };
+      const library = new Map(LIBRARY);
+      library.set("Callouts", {
+        ...Callouts,
+        render: (p, ctx) => {
+          n.renders++;
+          return Callouts.render(p, ctx);
+        },
+      } as Component);
+      return { n, library };
+    };
+    const nodes = (text: string) => [
+      { ...organ, place: { origin: [0, 0] } },
+      callouts([{ to: "organ.core", text }], { around: "organ" }),
+    ];
+
+    void test("a layout that meets the room the camera frames is drawn once", () => {
+      const { n, library } = counted();
+      const f = evaluateScene(
+        { ...scene(nodes("core")), camera: { focus: ["organ", "labels"] } },
+        library,
+        shaper,
+      );
+      assert.deepEqual(errors(f), []);
+      assert.deepEqual(offCamera(f), []);
+      assert.equal(n.renders, 1);
+    });
+
+    void test("one the framed view leaves out is laid out again in it", () => {
+      const { n, library } = counted();
+      const f = evaluateScene(
+        {
+          ...scene(nodes("the core of the organ, named at some length")),
+          camera: { focus: "organ", pad: 2 },
+        },
+        library,
+        shaper,
+      );
+      assert.deepEqual(errors(f), []);
+      assert.deepEqual(offCamera(f), []);
+      assert.equal(n.renders, 2);
     });
   },
 );
