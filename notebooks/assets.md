@@ -621,3 +621,69 @@ The species list asks for snakes, lizards and crocodilians, and no plan drew a l
 **The manual's budget.** The manual had about 20 characters to spare, and two components need well over a hundred. The five animal plans' manual lines now say only what each draws ("A bird.", "A snake.", "A lizard or crocodilian."); "built from its parts, in profile" moved into each full description. Serpent and Reptile list only `mood` as a key prop there; `crawl` and `stride` are in their descriptions and in the figures guide. The manual is 44,963 characters.
 
 **At review (2026-12-15): the mouth anchor was on the far side.** Both plans placed `mouth` at a positive angle round the head (Serpent 110°, Reptile 104°), while the eye and the drawn lips are on the side the camera sees, which is negative facing right. Seen from a little above, the far side's lips project onto the top of the head, so a label to the mouth pointed behind the eye. The anchor is now on the lips' line on the near side, chosen as the drawing chooses it. A test in each plan holds the mouth across the eye from the head's top, facing either way, in three moods; both fail on the old angle.
+
+## 2026-12-15: Insect and Arachnid, arthropods on rigid plates (step 5b)
+
+The species list asks for insects, spiders and a scorpion. They are the first plans with a hard outer skeleton: plates that keep their shape and turn only where soft membrane joins them.
+
+**Rigid plates, not the tube** (`scene/src/arthropod.ts`). The question was whether arthropods belong on Serpent's and Reptile's tube, which bends smoothly along its whole length, or on rigid segments. Measured on the honey bee's build in its defensive curl (the abdomen 0.454 of the body long, 0.138 deep, curled 105°): a tube bent through that angle stretches its back by ry·θ, 0.253 of the body's length over an abdomen 0.454 long, 56%, and squeezes its belly as much. A cuticle plate does not stretch at all. On rigid plates the stretch is 0% inside every ring, and the curl is taken at the five joints between six rings, 21° each, which open on the back as an arthropod's intersegmental membranes do. So each plate's stations share one frame (`chain()`): a plate is straight and rigid, and turns only at its joints. The plates are still drawn with the tube's drawing (skin, pieces, depth order, the 3D camera, both views), so nothing about drawing is forked: only the pose model differs. Looked at, a curled abdomen reads as rings, which is what an insect's is; a tube was not drawn for comparison, since the measurement settled it.
+- Shared in arthropod.ts: `chain` and `onPlate` for the body; `ellipsoid`, an exact outline of an ellipsoid seen orthographically (a 2×2 eigen decomposition), for eyes, chelicerae and a scorpion's hands; `drawLimb`, jointed legs as capsules (moved from reptile.ts to tube.ts as `capsule`, unchanged); `patch` and `spotOn`, markings on the plates; `stepOf`, the gait.
+- The gait: each count is one stride. One set of feet swings forward lifted in the first half and pushes back planted in the second; the other set does the reverse. Every foot is at its stance at a whole count, so a gait rests on whole counts.
+
+**Insect** (`insect.ts`): head, thorax, an optional waist, and the abdomen's rings; six legs in five segments (coxa, femur, tibia, tarsus, claw) from three roots on the thorax; antennae (thread, elbowed, clubbed, bristle); compound eyes and optional ocelli; mouthparts (mandibles, lapping, proboscis).
+- Wings: none, membranous (two clear pairs), net (a dragonfly's four, densely veined, with a pterostigma), scaled (a butterfly's, its border, margin dots and veins from a discal cell) or elytra (a beetle's hard covers, lifted only to fly on clear hind wings); at rest folded, spread or upright. Each wing is a flat shape on two hinge angles, lift and sweep, so it projects truly in either view, its upper or under side showing as it faces.
+- Markings: bands, spots (counted), a stripe widening to the tip, and pale patches on a beetle's thorax.
+- Gait: the alternating tripod, the near foreleg, the far middle leg and the near hind leg against the other three. `flap` counts wingbeats, at rest on whole counts.
+- Moods: calm, alert (raised, antennae up), flying (legs drawn up, wings out), defensive (reared, mandibles open, the abdomen curled under, its sting out), feeding (head bowed, mouthparts out). Each is six numbers a prop can give (raise, fly, spread, gape, curl, feed).
+- Refusals: an unknown mood, with a suggestion; `marks` without spots; `flap`, `fly` or flying with no wings; a `rest` for elytra or no wings.
+
+**Arachnid** (`arachnid.ts`): a cephalothorax (a jumping spider's a high box with a flat face), a pedicel and one abdomen; eight legs in six segments (coxa, femur, patella, tibia, metatarsus, tarsus) whose knees arch higher the longer they are; pedipalps; chelicerae with fangs that swing out; eyes in four arrangements (a tarantula's cluster, an orb weaver's rows, a jumping spider's great forward pair, eight each, and a scorpion's median pair and two lateral pairs); spinnerets as an option.
+- The scorpion's form: `palps: "pincers"` (an arm, a hand and two fingers that open), `abdomen: "segmented"` (seven broad rings) and `tail: true` (five narrow rings and a sting). Drawn honestly on the same plates, so scorpions are in.
+- Markings: a garden spider's cross (a darker leaf and pale dots in a cross), a jumping spider's spots and front band, chevrons; knees and rings color the legs' joints.
+- Gait: four legs at a time, the first and third of one side with the second and fourth of the other. Moods: calm, alert, threat (reared, first legs or pincers raised, fangs out, sting forward), five numbers (raise, rear, fangs, sting, open).
+- Refusals: a tail without a segmented abdomen, `sting` without a tail, `open` without pincers, spinnerets on a scorpion, an unknown mood.
+
+Both plans: two views (`side`, from 26° above, and `above`), facing either way, a layout box that is the union over every mood and gait sample so a mood never moves it, and anchors on what the camera sees as drawn: the eye anchor on the near eye (Insect) or the eye facing the camera most (Arachnid), the mouth below the eye on the near side.
+
+**What looking changed**, every frame drawn through the components with resvg, dark and light, Callouts on every listed part, in the gait and in each mood:
+- *A pale marking drew as stripes with dark gaps.* A piece that began or ended inside a segment was not a full strip, so the next segment's skin covered it. `patch` now snaps a marking's ends to stations, so its pieces are whole strips and run on without seams.
+- *A monarch's veins fanned out like a hand fan.* A butterfly's veins run from the base to a cell in the wing's middle and out from the cell's edge; they are drawn so. Its spread wings were swept too far forward; the forewing now sweeps back 10° from straight out and the hind wing 24°.
+- *Leg bristles read as zigzags.* Three short ones per segment, not five.
+- *A dark eye vanished on a dark head* (an ant's, a jumping spider's). An eye as dark or as light as the head is ringed a step apart, in both plans.
+- *A ladybird in flight was a gray slug with red sticks.* The elytra were drawn as thin blades. Each is now half the dome, as wide as half the abdomen, with its spots, and the abdomen they bare is flatter and narrower than the dome, as a beetle's soft abdomen is.
+- *A ladybird's defense folded its dome in two.* Shut elytra are one rigid cover, so the abdomen under them does not curl, and a beetle's elytra open only to fly, never to flash.
+- *An ant's thorax was as broad as a bee's.* Flight muscles fill a winged insect's thorax; a wingless one is slender (0.7 as wide, 0.78 as deep).
+- *An ant could fly.* Flight with no wings is refused in words, and a species' parts are read only from the poses it can take (`speciesParts` skips a pose its component refuses).
+- *A spider's abdomen had shoulders.* The tube's `profile` eases to a stop at every point it passes through, which puts a shoulder on a hard, round plate at each. The plates take their outline from `rounded`, a monotone cubic through the same points, smooth through each and never overshooting; Serpent and Reptile keep `profile`. A spider's abdomen has twenty stations, not fourteen.
+- *A jumping spider's great eyes hid behind its first legs.* They now sit high on the face and larger (a radius a third of the carapace's half-width), as its high carapace carries them.
+- *A scorpion's pincers were thin and small, and its tail lay low.* The hand and fingers are larger and the arm thicker; the first tail ring rises steeply and the rest curl over the back.
+- *Rings on a tarantula's legs were whole segments of color.* A ring is now a band at a segment's far end.
+
+**Rejected.**
+- The tube for arthropods: it bends where a plate cannot (above).
+- A stag beetle: its mandibles barely read at story size in profile, so the ladybird stands for beetles.
+- A dragonfly's hind wings beating out of phase with its forewings: a phase lag would leave the wings mid-beat at whole counts, and a gait must rest on whole counts.
+- The ADW account of the red wood ant is only its classification, so it is cited for that, and its look comes from Wikipedia.
+
+**The species.** Each cites its Animal Diversity Web account and its Wikipedia article (fetched 2026-12-15), as 5a's do.
+
+| species | plan | build |
+|---|---|---|
+| western honey bee (NCBITaxon:7460) | Insect | elbowed antennae, lapping mouth, clear wings, narrow waist, pointed banded abdomen, sting, hairy thorax, ocelli |
+| monarch butterfly (13037) | Insect | clubbed antennae, proboscis, scaled orange wings with black veins and border and white margin dots, held upright, forelegs tucked |
+| seven-spot ladybird (41139) | Insect | round dome, red elytra with seven black spots, pale patches on the black pronotum |
+| red wood ant (258706) | Insect | wingless, node waist, large head and mandibles, red head and thorax, brownish-black abdomen |
+| common green darner (214820) | Insect | net wings spread, long blue abdomen with a black stripe widening to the tip, green thorax, large green eyes |
+| Mexican red-knee tarantula (54074) | Arachnid | eye cluster, hairy, thick legs with orange-red knees and pale rings, a light border on the carapace, the fourth leg the longest |
+| European garden spider (45920) | Arachnid | eye rows, round abdomen with a pale cross, long fanned legs |
+| bold jumping spider (304576) | Arachnid | great forward eyes, black with a white spot, two smaller ones and a front band, iridescent green chelicerae, banded legs |
+| emperor scorpion (55084) | Arachnid | pincers (blackish-red), seven broad rings, a tail curling over the back to a sting |
+
+The red-knee is cited under Brachypelma smithi, the name ADW and NCBI give it; a 2017 revision moved most captive "smithi" to B. hamorii (NCBITaxon:1750707), whose ADW page is only its classification.
+
+**Search.** taxa.ts is regenerated by its generator with 5a's rules: 33 taxa, 303 group names, 9,077 bytes (2,866 gzipped), sha256 `c796bc92…`. NCBI names every group asked for, so no plain name is added: "insects", "bees", "honey bees", "butterflies", "beetles", "ladybirds", "ants", "dragonflies", "darners", "spiders", "tarantulas", "orb weavers", "jumping spiders", "scorpions", "arachnids". The words "insect", "bee", "butterfly", "beetle", "ant", "dragonfly", "spider", "arachnid", "scorpion" and "tarantula" each find their species (catalog.test.ts). A word met whole answers first: "bee" finds the honey bee before the ladybird, which it only begins ("beetles"), and "ant" the ant before every insect's antenna.
+- *"dragonfly" found nothing.* A plural in "ies" is stemmed to "…i", and the full-text index matched "dragonfly*", which "dragonflies" never begins. A query word ending in a consonant and "y" now also asks for its plural in "ies" (core/src/catalog.ts). Every other search in the catalog test is unchanged.
+
+**The budgets.** Insect and Arachnid add two manual lines (`Insect(mood="calm"): An insect.`, `Arachnid(mood="calm"): A spider or scorpion.`). The manual was 44,963 characters; the figures guide's line now says "any animal composed from its build" for the list of three it had outgrown, and two bullets that each said to read a kind of visual's guide before its first use are one. The manual is 44,934 characters; the animals page is 24,956 of its 25,000.
+
+**Nothing else drew differently.** `tube.ts`'s `capsule` moved there from reptile.ts unchanged. Every species on main (24) in two or three moods each, and plain builds of every plan, were drawn by origin/main's scene package and by this branch and hashed with `drawingDigest`: 73 drawings, all identical. The goldens in rig.test.ts and rigs.test.ts hold.

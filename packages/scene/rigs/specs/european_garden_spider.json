@@ -1,0 +1,48 @@
+{
+  "name": "european_garden_spider",
+  "title": "European garden spider",
+  "plan": "Arachnid",
+  "build": {
+    "eyes": "rows",
+    "abdomen": "round",
+    "markings": "cross",
+    "spinnerets": true,
+    "proportions": {
+      "legs": 1.25,
+      "leg1": 1.3,
+      "leg2": 1.15,
+      "leg3": 0.75,
+      "cephalothorax": 0.75,
+      "thick": 0.8
+    },
+    "color": "#7a5232",
+    "abdomenColor": "#9a6634",
+    "accent": "#f0e6d2",
+    "rings": "#d2b48a"
+  },
+  "terms": {
+    "common": ["European garden spider", "cross spider", "diadem spider"],
+    "scientific": ["Araneus diadematus"],
+    "ncbitaxon": ["NCBITaxon:45920"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Araneus_diadematus/",
+      "facts": "females 6.5 to 20 mm; pale yellow brown to nearly black; the cross more apparent in darker individuals; four pairs of legs which fan out radially; the carapace with median and marginal dark bands"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Araneus_diadematus",
+      "facts": "mottled white markings across the dorsal abdomen, four or more forming a cross"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Arachnid with every listed part labeled, walking calm, alert and threat, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

@@ -459,6 +459,42 @@ void suite("the catalog", () => {
       (await both.search("carp family", { limit: 1 }))[0]?.name,
       "goldfish",
     );
+    // Insects and arachnids, by the kinds NCBI names. A word met whole
+    // answers before one only begun: "bee" finds the honey bee before
+    // the beetle, and "ant" the ant before every insect's antenna.
+    const kinds = async (query: string) =>
+      (await both.search(query, { limit: 12 })).map((c) => c.name).sort();
+    assert.deepEqual(await kinds("insect"), [
+      "common_green_darner",
+      "monarch_butterfly",
+      "red_wood_ant",
+      "seven_spot_ladybird",
+      "western_honey_bee",
+    ]);
+    for (const [query, name] of [
+      ["bee", "western_honey_bee"],
+      ["ant", "red_wood_ant"],
+      ["ladybird", "seven_spot_ladybird"],
+      ["Apis mellifera", "western_honey_bee"],
+    ]) {
+      assert.equal((await both.search(query!, { limit: 1 }))[0]?.name, name);
+    }
+    assert.deepEqual(await found("butterfly"), ["monarch_butterfly"]);
+    assert.deepEqual(await found("beetle"), ["seven_spot_ladybird"]);
+    assert.deepEqual(await found("dragonfly"), ["common_green_darner"]);
+    assert.deepEqual(await kinds("spider"), [
+      "bold_jumping_spider",
+      "european_garden_spider",
+      "mexican_red_knee_tarantula",
+    ]);
+    assert.deepEqual(await kinds("arachnid"), [
+      "bold_jumping_spider",
+      "emperor_scorpion",
+      "european_garden_spider",
+      "mexican_red_knee_tarantula",
+    ]);
+    assert.deepEqual(await found("scorpion"), ["emperor_scorpion"]);
+    assert.deepEqual(await found("tarantula"), ["mexican_red_knee_tarantula"]);
     // A figure's search is the figure's: no species is a kind of bone.
     assert.ok(
       !(await found("bones")).some((n) => !figures().some((e) => e.name === n)),

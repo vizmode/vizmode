@@ -1,0 +1,44 @@
+{
+  "name": "emperor_scorpion",
+  "title": "Emperor scorpion",
+  "plan": "Arachnid",
+  "build": {
+    "eyes": "scorpion",
+    "palps": "pincers",
+    "abdomen": "segmented",
+    "tail": true,
+    "proportions": {
+      "palps": 1.35,
+      "thick": 1.2,
+      "legs": 0.9
+    },
+    "color": "#15171a",
+    "pedipalps": "#3a1f1a",
+    "legs": "#24211e"
+  },
+  "terms": {
+    "common": ["emperor scorpion"],
+    "scientific": ["Pandinus imperator"],
+    "ncbitaxon": ["NCBITaxon:55084"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Pandinus_imperator/",
+      "facts": "an average of 20 cm long; shiny black; two huge pedipalps (pincers); a defensive posture with the stinger ready"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Emperor_scorpion",
+      "facts": "a metallic greenish-black color; the large pincers blackish-red with a granular texture; the tail long and curving back over the body, tipped with a sharp, curved stinger"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Arachnid with every listed part labeled, walking calm, alert and threat, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

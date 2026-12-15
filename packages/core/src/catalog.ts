@@ -577,7 +577,11 @@ export function parseQuery(text: string): Query {
     if (STOP.has(w)) {
       continue;
     }
-    words.push([w, ...singulars(w), ...(ALSO[w] ?? [])]);
+    // A word ending in a consonant and "y" also asks for its plural in
+    // "ies", which a prefix of it never begins: "dragonfly", "dragonflies".
+    const ies =
+      /[^aeiou]y$/.test(w) && w.length > 3 ? [`${w.slice(0, -1)}ies`] : [];
+    words.push([w, ...singulars(w), ...ies, ...(ALSO[w] ?? [])]);
     many ||= plural(w);
   }
   return {

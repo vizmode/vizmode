@@ -1,0 +1,59 @@
+{
+  "name": "western_honey_bee",
+  "title": "Western honey bee",
+  "plan": "Insect",
+  "build": {
+    "antennae": "elbowed",
+    "mouth": "lapping",
+    "wings": "membranous",
+    "rest": "folded",
+    "waist": "narrow",
+    "abdomen": "pointed",
+    "markings": "bands",
+    "sting": true,
+    "hairs": true,
+    "ocelli": true,
+    "proportions": {
+      "girth": 1.15,
+      "head": 0.85,
+      "abdomen": 0.85,
+      "legs": 0.85,
+      "eye": 1.15,
+      "antennae": 0.9
+    },
+    "color": "#c98a36",
+    "head": "#2f241b",
+    "thorax": "#5a4127",
+    "legs": "#2a2019",
+    "eye": "#2b211b",
+    "accent": "#3b2716",
+    "wing": "#e6eef2",
+    "veins": "#5a4a3a",
+    "hair": "#c9a66b"
+  },
+  "terms": {
+    "common": ["western honey bee", "European honey bee", "honeybee"],
+    "scientific": ["Apis mellifera"],
+    "ncbitaxon": ["NCBITaxon:7460"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Apis_mellifera/",
+      "facts": "sterile workers 10-15 mm long; red/brown with black bands and orange yellow rings on the abdomen; hair on the thorax and less hair on the abdomen; legs mostly dark brown/black; the worker's sting is barbed"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Western_honey_bee",
+      "facts": "striped workers; the stinger of worker western honey bees is barbed"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Insect with every listed part labeled, walking calm, alert, flying, defensive and feeding, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}
