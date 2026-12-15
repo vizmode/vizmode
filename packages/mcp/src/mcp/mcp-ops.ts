@@ -41,6 +41,7 @@ import { videoElsewhere } from "../export/export-ops.ts";
 import type { StoredPage } from "../export/export-r2.ts";
 import * as MediaR2 from "../media/media-r2.ts";
 import { registerShareTools } from "./share-tools.ts";
+import { sharerOf } from "./sharing-ops.ts";
 import type * as Story from "../story/story.ts";
 import * as StoryClient from "../story/story-client.ts";
 import {
@@ -183,6 +184,10 @@ export function mcpHandler(s: McpStory): McpHttpHandler {
         // public one once the owner shares it.
         storyLink: (id) => (views ? undefined : `${origin}/s/${id}`),
         seriesLink: (id) => `${origin}/series/${id}`,
+        // A story and a series have a link here, which scene_share
+        // turns on or off when the person asks, through the checks the
+        // view's Share makes (sharing-ops.ts).
+        sharer: sharerOf(s),
         // A report reaches VizMode's developers from here (FeedbackSink),
         // so the model is offered one only when the person asks.
         feedbackReach: "developers",

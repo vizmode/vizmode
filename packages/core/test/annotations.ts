@@ -56,6 +56,9 @@ export const TOOL_HINTS: Readonly<Record<string, Hints>> = {
   scene_picture: READS,
   scene_feedback: WRITES,
   scene_export: { ...READS, idempotentHint: true },
+  // Hosted alone: it changes who, beyond the user, can see their work,
+  // which sharing again undoes, on the same link.
+  scene_share: { ...WRITES, idempotentHint: true, openWorldHint: true },
   // The view's own tools, which the model is never shown.
   scene_view_state: READS,
   scene_view_asset: READS,
@@ -73,12 +76,9 @@ export const TOOL_HINTS: Readonly<Record<string, Hints>> = {
   scene_view_sharing: READS,
   scene_view_embed: READS,
   scene_view_site_link: READS,
-  // Stopping breaks every link and embed of the story at once.
-  scene_view_set_sharing: {
-    ...WRITES,
-    destructiveHint: true,
-    idempotentHint: true,
-  },
+  // Stopping breaks every link and embed of the story at once, and
+  // sharing again brings back the same link, so nothing is lost.
+  scene_view_set_sharing: { ...WRITES, idempotentHint: true },
 };
 
 /** What is wrong with the annotations of the tools listed: none, or each problem. */

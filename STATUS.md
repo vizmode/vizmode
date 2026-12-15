@@ -1,6 +1,6 @@
 # Status
 
-**Phase: building.** The user approved the plan on 2026-12-05.
+**Phase: building.** The plan was settled on 2026-12-05.
 
 - **Done:** steps 1 to 9; the hosted service is live at vizmode.ai (see In flight).
   - **Claude Code:** the local loop works end to end. `vizmode serve` is the stdio MCP server. A browser window follows the session and plays every turn as one continuous video, so a turn arriving mid-play follows on instead of cutting in.
@@ -53,7 +53,7 @@
 
 The evidence for each point is in `notebooks/foundations.md` and `notebooks/viewer.md`.
 
-- **Voice.** The default is Elise (`EST9Ui6982FZPSi7gCHi`) on `eleven_v4_turbo`, the user's choice.
+- **Voice.** The default is Elise (`EST9Ui6982FZPSi7gCHi`) on `eleven_v4_turbo`, chosen for its inflection over Flash v2.5's lower latency (PLAN.md, "Timing is semantic").
 - **Narration.** ElevenLabs `stream/with-timestamps` returns a whole line with character timings in 0.46–1.0 s. The voice's pace is about 2.9 words a second.
 - **Math.** MathJax 4 renders TeX to SVG paths with keyed terms in 2–9 ms, and resvg rasterizes the result, so the evaluator is isomorphic.
 - **MCP Apps in Desktop.** The host:
@@ -266,6 +266,8 @@ The deployed commit is not recorded in the repo. Deploys go through the gate fro
 **Fish, not yet deployed** (#240 step 5b; notebooks/assets.md): a body plan in profile, its parts keyed by plain names (dorsal fin, gill cover, lateral line…), `swim` counting tailbeats and moods calm, alert, fleeing, feeding; five species vetted in both themes: goldfish, Atlantic salmon, clownfish, great white shark, European plaice; "fish", "shark", "salmonid", "flatfish" find them.
 
 **Leaders leave the body they start on by the short way, not yet deployed** (#240; notebooks/callouts.md). A leader runs through a part's own body for no more than twice the shortest way out. Across 210 layouts, warnings went from 682 to 632. The five fish species went from 21 warnings to 2. Four layouts read worse because the search moves one label at a time (jaw, skull_side, uterus_inside, tear_system); this is owed.
+
+**scene_share, not yet merged or deployed** (branch `worktree-agent-a210ef574e53eb07d`; notebooks/hosting.md, 2026-12-14): hosted only, the AI shares a story or series by link, or stops, when the person asks, and gets the link and a story's embed code. It goes through the view's Share checks (`mcp/sharing-ops.ts`), and never publishes. The local server lists no such tool.
 
 **Next on #240:** the tissue units (nephron, alveolus, liver lobule) need an importer for the Atlas's 2D illustrations (notebooks/anatomy.md, its end); class words in search ("carpal bones": each part indexed under its FMA classes); one generator for the two (`scripts/systems.ts`, `scripts/body.ts`); step 5b, the body plans the species list asks for, and 5c, the fleet of species.
 

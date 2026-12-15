@@ -11,7 +11,11 @@
  * works on each (the local server also reads the person's files).
  * Tools only the view may call are no text the model reads: a host
  * lists them to the view alone, and the hosted view has some the local
- * one lacks (share-tools.ts).
+ * one lacks (share-tools.ts). The hosted service also lists
+ * scene_share, since its stories and series have links, which the
+ * local server's lack, and so its manual and scene_series_change say
+ * the model shares one when the user asks (seriesReach,
+ * seriesChangePrimer).
  *
  * The sandbox, `/sandbox`, is read the same way, and says what the
  * root does, but where a voice is promised or a picture fetched from
@@ -45,6 +49,8 @@ import {
   exportPrimer,
   feedbackLine,
   feedbackPrimer,
+  seriesChangePrimer,
+  seriesReach,
   unvoicedText,
 } from "@vizmode/core";
 import { PICTURE_SRC } from "@vizmode/scene/fold";
@@ -293,29 +299,36 @@ void suite(
       assert.equal(hosted.instructions, local.instructions);
     });
 
-    void test("the same tools, in the same words, but for the session argument, where a report goes and what an export makes", () => {
+    void test("the same tools, in the same words, but for the session argument, where a report goes, what an export makes, and sharing by link", () => {
+      // Sharing by link is the hosted service's alone: the local server
+      // has no links, and lists no scene_share.
+      const shared = hosted.tools.filter((t) => t["name"] !== "scene_share");
+      assert.equal(shared.length, hosted.tools.length - 1);
+      assert.ok(!local.tools.some((t) => t["name"] === "scene_share"));
       assert.deepEqual(
-        hosted.tools.map((t) => t["name"]),
+        shared.map((t) => t["name"]),
         local.tools.map((t) => t["name"]),
       );
-      for (const [i, tool] of hosted.tools.entries()) {
+      for (const [i, tool] of shared.entries()) {
         const listed = comparable(local.tools[i]!);
         // A report leaves the person's computer from here, so it is
         // offered only when they ask (feedbackReach).
         const mine =
           tool["name"] === "scene_feedback"
             ? { ...listed, description: feedbackPrimer("developers") }
-            : tool["name"] === "scene_export"
-              ? {
-                  ...listed,
-                  description: exportPrimer("page"),
-                  inputSchema: {
-                    type: "object",
-                    properties: {},
-                    additionalProperties: {},
-                  },
-                }
-              : listed;
+            : tool["name"] === "scene_series_change"
+              ? { ...listed, description: seriesChangePrimer(true) }
+              : tool["name"] === "scene_export"
+                ? {
+                    ...listed,
+                    description: exportPrimer("page"),
+                    inputSchema: {
+                      type: "object",
+                      properties: {},
+                      additionalProperties: {},
+                    },
+                  }
+                : listed;
         assert.deepEqual(
           withoutSession(tool, mine),
           mine,
@@ -326,13 +339,15 @@ void suite(
 
     void test("the same manual, guides, components, readouts, rejections and warnings", () => {
       assert.equal(hosted.calls.length, local.calls.length);
-      // The one difference meant: what a picture's "src" may be, which
-      // the local server says with its files.
+      // The differences meant: what a picture's "src" may be, which
+      // the local server says with its files, where a report goes, and
+      // who shares a series.
       const asHosted = (text: string) =>
         text
           .replaceAll(PICTURE_SRC_LOCAL, PICTURE_SRC)
           .replace(PICTURE_WAYS_LOCAL, PICTURE_WAYS)
-          .replace(feedbackLine("computer"), feedbackLine("developers"));
+          .replace(feedbackLine("computer"), feedbackLine("developers"))
+          .replace(seriesReach(false), seriesReach(true));
       for (const [i, [what, text]] of hosted.calls.entries()) {
         assert.equal(text, asHosted(local.calls[i]![1]), what);
       }

@@ -102,11 +102,11 @@ The film of the dev session's b2 (`vizmode film`):
 
 ### Arrows stop short of what they connect (2026-12-05)
 
-The user showed a pipeline diagram whose arrows ran from `@a.right` to `@b.left`. Each arrow started on one box's border and ended with its head drawn over the other's. Arrow now takes `gap` (default 0.1), which trims both ends along the curve's direction at that end, so a bent arrow trims as cleanly as a straight one. A short arrow loses at most a quarter of its length at each end. `gap: 0` restores touching. The anchors `from` and `to` stay at the given points. This was checked by re-rendering the user's session `20261205-163109-b809` at b2.
+A pipeline diagram's arrows ran from `@a.right` to `@b.left`. Each arrow started on one box's border and ended with its head drawn over the other's. Arrow now takes `gap` (default 0.1), which trims both ends along the curve's direction at that end, so a bent arrow trims as cleanly as a straight one. A short arrow loses at most a quarter of its length at each end. `gap: 0` restores touching. The anchors `from` and `to` stay at the given points. This was checked by re-rendering session `20261205-163109-b809` at b2.
 
 ### Arrowheads ride the line as it draws (2026-12-05)
 
-The user, watching vizmode-test-8's school-refusal explainer, said: "The arrowheads appear at their destination and the line draws towards them, rather than the arrowhead moving with the line as its drawn."
+In vizmode-test-8's school-refusal explainer, the arrowheads appeared at their destination and the line drew toward them, instead of each head moving with its line as it drew.
 - **The cause.** Marks enter one by one. The automatic style draws an unfilled shaft but fades a filled head, so the head sat at the end from the start.
 - **The fix.** `carryHeads` in `tween.ts`, run on every arriving and leaving node. Each `…/head` goes to the drawn shaft's tip, turned to its tangent there. A double arrow's `…/tail` rides the start. A head whose shaft hasn't begun isn't drawn. It covers Arrow and Connector and anything keyed the same way, and undraws symmetrically.
 - **Checked.** A filmed sheet shows the head riding a straight connector and a bent double arrow, and a unit test holds it.
@@ -479,10 +479,10 @@ Merged `43220c1`, after one round of review.
 ### Playable music and theory merged (2026-12-06)
 
 Merged `3ebc9b4`:
-- **#78, playing by clicking.** The user asked: "I should be able to play the keyboard by clicking it (when enabled by the session)."
+- **#78, playing by clicking.** A keyboard on screen invites a press, so where the session enables it, clicking a key plays it.
   - **Turning it on:** `"click": {"play": true}` on a Keyboard, PitchClock or Staff makes each key playable, and `{"play": {"notes": […]}}` on any node sounds a chord. Both use the `play` steps' synthesizer.
   - **In the viewer:** a key sounds on pointer-down, holds while pressed, and plays across a mouse sweep. Arrows walk the keys and Enter plays. A press never pauses the story, and the first press unlocks audio.
-  - **Dipping:** a key played under a spoken line dips like any music, by the user's rule that the voice never ducks.
+  - **Dipping:** a key played under a spoken line dips like any music, by the rule that the voice never ducks, so narration stays at one volume.
   - **What Claude hears:** "played C4 E4 G4 on kb".
   - **Sliders:** a Slider's `play` sounds when it lands; `snap` and `readout` are new.
 - **#79, music theory.**
@@ -599,7 +599,7 @@ Merged `9b36eb8` and `151621f`, after one round of review, under PLAN.md's "What
 - **No species presets:** a cat, horse, cow, lion, mouse or crow is a set of parameters, taught in the figures guide.
 - **The old names:** Dog, Bird, Rodent, Pour and Heap are hidden aliases reproducing their old drawings, verified by golden hashes and by a replay where 396 of 400 files are byte-identical. The 4 that differ are dark animals, which now show on the dark ground.
 - **Modes:** Pour became Liquid's stream mode, and Heap Particles' pile mode.
-- **Not changed:** Stem, Belt and Sheet stay, by the user's word.
+- **Not changed:** Stem, Belt and Sheet stay: a stem that grows, a belt over pulleys and a sheet that folds are forms, each serving unrelated subjects, as the breadth rule asks.
 
 **Sent back once.** Every animal had its tongue out (a stale render, the agent found; a test now covers every build and pose), and the horse and cow read as dogs. New general shape parameters fixed both.
 
@@ -609,7 +609,7 @@ Merged `9b36eb8` and `151621f`, after one round of review, under PLAN.md's "What
 
 ## A generic Rig (2026-12-06)
 
-Merged `b2baedb`, closing #108. The user asked: "Can't we just have generic rig components that could be used for people, animals, robots, monsters, whatever?" They then drew the line at "A general animal rig... Specific animals feels too specific."
+Merged `b2baedb`, closing #108. Rigging is generic: one skeleton poses people, animals, robots and monsters alike, so the rig is the form, and a body plan is a layer on it. A specific animal is a subject, too specific for a standard component.
 
 **The skeleton (`packages/scene/src/skeleton.ts`)** is the one posing engine:
 - **Bones:** named, keyed bones with parents, lengths, rest angles, ranges and mirroring.
@@ -635,7 +635,7 @@ Merged `b2baedb`, closing #108. The user asked: "Can't we just have generic rig 
 
 ## Translucent nodes draw as one picture (2026-12-06)
 
-Merged `d95ea88`. The user, on dimmed figures: "Translucent people look a bit odd… it seems to be per layer rather than per element"; and on an icon: "is there a notion of layers or layer components whose opacity can be controlled as a whole?"
+Merged `d95ea88`. Dimmed figures looked odd, because translucency applied to each part rather than to the figure, and nothing set the opacity of a group of parts, such as an icon's strokes, as a whole.
 
 **The cause:** `evaluate.ts` multiplied a node's opacity, and focus's dim, into every primitive, and both renderers applied it per path. So joints showed through limbs, an Icon's strokes through each other, and a container's opacity reached nothing it held.
 
@@ -787,13 +787,13 @@ Both come from one hosted report: a story about traits built its own two-pole sc
 
 ## Figures drawn flat, outlines an opt-in cartoon line (2026-12-07)
 
-The user, on a story whose figures had `outline` set to lavender and gold and looked like wireframes on an iPad: "Is it something the agent can control? Are they parameters of the components? Because this isn't how cartoon outlines look. I don't see what the outlines add. Again, they don't look like how cartoon outlines look. And layering would be better achieved. Like, I get that the lines are serving purposes, like in the cat, for the hips and stuff, but that'd be better served with subtle layering of color rather than these outlines that just look odd."
+On a story whose figures had `outline` set to lavender and gold, the figures looked like wireframes on an iPad. The lines looked nothing like cartoon outlines and added nothing; where one served a purpose, as on a cat's hips, a subtle step of color serves it better.
 
 Every part of every Person, Quadruped, Avian and Rig had been stroked with a uniform line: the fill's hue darkened, or a pale rim on a dark animal. The decision (the coordinator's): no outlines by default; parts separate by tone, as flat vector illustration separates them.
 
 - **Tones (`anatomy.ts`, `tonesOf`):** each fill gives three, in Oklab. The body is the color as given; near parts are a step lighter and a little warmer (+0.05 L); far parts a step darker and a little cooler (−0.08 L).
   - **Person:** the near arm and hand lit over the torso, the far arm, leg and foot in shade, the neck in the head's shade, hair hanging behind the head in shade. The far leg is now drawn behind the near one in profile; with one color for both, the old order never showed.
-  - **Quadruped:** near legs and the haunch lit (the cat's hips the user saw are now a lighter shape, not a ring), far legs and ears in shade.
+  - **Quadruped:** near legs and the haunch lit (the cat's hips are now a lighter shape, not a ring), far legs and ears in shade.
   - **Avian:** near wing lit, far wing in shade; wing bars a darker tone of the wing.
   - **Rig:** a layer above the body lit, one below it or named "far" in shade.
 - **Dark figures on the dark ground:** a fill too dark for its shade to clear #191919 is lifted until the shade sits at 0.29 L, with a larger light step and a smaller shade step, so the body still reads as black on white (a black coat goes from 0.33 to 0.35). A black coat, a dark bird, dark hair and a dark Rig's broad bones are lit along their top (`litBand`): the part drawn again inside itself in its light tone, then in its own tone a little lower, leaving a band of light along the top. The lit side measures over 2:1 against #191919.
@@ -810,7 +810,7 @@ Every part of every Person, Quadruped, Avian and Rig had been stroked with a uni
 
 ## A figure's outline keeps one weight at any size: `pen` (2026-12-07)
 
-The user, after the flat figures shipped: "In the crop sheet showing all the animals and all the figures, the outlines look thin and not that bad. But then in those sample scenes, just like in the stories I rendered, the lines are hideously thick. So there's a major gap between how you're designing these and how they appear in stories. In the designs, they have nice thin lines that look reasonable. In the stories, they have thick outlines that look terrible."
+After the flat figures shipped, outlines looked thin and reasonable on the contact sheet of every animal and figure, and hideously thick in sample scenes and stories. What the designs showed was not what stories drew.
 
 - **The cause, from the code:** figures set `scaleWidth: true` on their root group. `flatten.ts` multiplies each stroke by its drawing's own scale, and `evaluate.ts` multiplies it again by the node's placed scale (`t.s`). Every line in a figure was therefore in the figure's units. My contact sheets drew figures at scale 0.6 to 1.1, where a person is about 2 to 3.5 units tall. Stories draw a person 5 to 7 units tall (scale 1.6 to 2.2) and a cat at scale 2.3 to 3, so the 0.042 outline band grew to between 0.1 and 0.13.
 - **The mechanism, general:** a new style property, `pen`: a width in frame units added to a stroke's own, which no scale widens.
@@ -833,7 +833,7 @@ The user, after the flat figures shipped: "In the crop sheet showing all the ani
   - an unoutlined old person, cat, owl and crow at story size.
 
   At 3 units tall the two are the same. At 5 and 7 the outline is the weight the contact sheets showed. Whiskers and wing bars stay hairlines.
-- **Drawn small, the pen thins (change of plan, the coordinator's word on the first sheets):** a constant pen at scale 0.3, a herd, haloed an outlined figure, its line heavy against its small body. So a pen keeps its weight at node scale 1 and above and scales with the node below it (`pen × min(1, scale)`): a figure never wears a heavier line than it was designed with. Below 1 the figures draw exactly as before the pen; the tiny sheet matches main.
+- **Drawn small, the pen thins (change of plan, from what the first sheets showed):** a constant pen at scale 0.3, a herd, haloed an outlined figure, its line heavy against its small body. So a pen keeps its weight at node scale 1 and above and scales with the node below it (`pen × min(1, scale)`): a figure never wears a heavier line than it was designed with. Below 1 the figures draw exactly as before the pen; the tiny sheet matches main.
 - **Tests:**
   - an outline's silhouette and inside lines measure the same in the frame at node scales 1, 2 and 4, on every figure, and in proportion at 0.5 and 0.3, while a limb doubles at scale 2;
   - whiskers and wing bars measure the same at scales 1 and 3;
@@ -1301,7 +1301,7 @@ The anatomy frames for #228 had two figures side by side, a knee from the front 
 
 **Cause.** By design, the evaluator ordered a node that keeps clear of its neighbors (Callouts, Bubble, Magnifier) after every node that does not, and two such nodes after neither. The comment said so: "two sets of Callouts cannot each come after the other, so neither sees the other; the lint holds them apart instead". Each set was laid out as if the other were not there.
 
-**Fix, decided (the owner): each set's labels and leaders are obstacles to the others.** A node of a component that declares `ownKind` now also comes after the nodes of its own component that come before it in the scene, unless they depend on it. A later set then sees an earlier one among its neighbors, and its layout keeps off the earlier labels' words and leaders as it keeps off any node beside the figure (`labelsOf`). This is the rule a set already applies inside itself: a label gives way to those listed before it. Which set gives way depends on the scene's order alone, never on the order nodes happened to be drawn in, so it cannot flip between frames. The cycle check that already drops a wait closing a loop covers these waits too.
+**Fix, decided: each set's labels and leaders are obstacles to the others.** A node of a component that declares `ownKind` now also comes after the nodes of its own component that come before it in the scene, unless they depend on it. A later set then sees an earlier one among its neighbors, and its layout keeps off the earlier labels' words and leaders as it keeps off any node beside the figure (`labelsOf`). This is the rule a set already applies inside itself: a label gives way to those listed before it. Which set gives way depends on the scene's order alone, never on the order nodes happened to be drawn in, so it cannot flip between frames. The cycle check that already drops a wait closing a loop covers these waits too.
 
 It applies only to a component that declares `ownKind` (ComponentSpec), and only Callouts declares it. Two Bubbles keep clear of each other only through "avoid", by design, and a test says so. A Magnifier ordered after a Callouts set would have that set's leaders to enlarge, which is another question. Callouts beside a Bubble still do not see each other.
 

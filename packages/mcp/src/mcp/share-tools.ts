@@ -13,25 +13,24 @@
  * call them, and their words count against no budget the model reads
  * (test/view-sharing.test.ts holds both).
  *
- * Who may do what is decided here, never by the view: the Worker sent
- * the call to this story only because the `session` it names is the
- * person's (service.ts), the story let it in only for its own studio
- * (story-domain.ts), and each tool asks the person's studio again, as
- * the site does (site-ops.ts), before the PublicDomain, which refuses a
- * change to any other studio's row, is asked to change anything. The
- * link and the embed are the site's, as its own share sheet makes them.
+ * Who may do what is decided on the service, never by the view, in
+ * sharing-ops.ts, which scene_share, the model's tool for the same,
+ * goes through too: the person's studio is asked again before the
+ * PublicDomain, which refuses a change to any other studio's row, is
+ * asked to change anything. The link and the embed are the site's, as
+ * its own share sheet makes them.
  */
 
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import type { Session } from "@vizmode/core/hosted";
-import { embedCode } from "@vizmode/site/embed";
 import type { MyStory } from "@vizmode/site/contract";
-import { storyUrl } from "@vizmode/site/story-paths";
-import type { Env } from "../cloudflare.ts";
-import { publicDomain } from "../public/public-client.ts";
-import * as SiteOps from "../site/site-ops.ts";
-import type * as Story from "../story/story.ts";
+import type { SharingStory } from "./sharing-ops.ts";
+import {
+  embedOf,
+  ownStory,
+  setStorySharing,
+  storyLink,
+} from "./sharing-ops.ts";
 
 /** The tools' names, as the view calls them. */
 export const SHARE_TOOLS = {
@@ -85,11 +84,7 @@ const NOT_EMBEDDABLE =
   "An embed plays from the story's link. Turn on link sharing to get the code.";
 const UNKNOWN = "This story isn't one of yours.";
 
-export interface ShareToolsStory {
-  readonly env: Env;
-  readonly caller: Story.Caller;
-  session(): Promise<Session>;
-}
+export type ShareToolsStory = SharingStory;
 
 /** Registers the view's sharing tools on `server`. */
 export function registerShareTools(
@@ -106,23 +101,13 @@ export function registerShareTools(
    * person's studio does not hold.
    */
   const mine = async (named: string): Promise<MyStory | string> => {
-    const current = await s.session();
-    if (named !== current.record.id) {
+    if (named !== (await s.session()).record.id) {
       return UNKNOWN;
     }
-    const story = await SiteOps.myStory(s.env, s.caller.studioId, named);
-    return story ?? UNKNOWN;
+    return (await ownStory(s)) ?? UNKNOWN;
   };
-  /** Whose account this is, asked of vizmode-auth once per tool call. */
-  const account = async (): Promise<ViewSharing["account"]> =>
-    (await s.env.AUTH.isMemberAccount(s.caller.studioId)) ? "work" : "personal";
   const answer = async (story: MyStory) => {
-    const sharing: ViewSharing = {
-      url: storyUrl(site, story.page),
-      shared: story.share !== null,
-      published: story.publication?.state === "published",
-      account: await account(),
-    };
+    const sharing: ViewSharing = await storyLink(s, story);
     return {
       content: [
         {
@@ -166,8 +151,9 @@ export function registerShareTools(
       annotations: {
         title: "Turn link sharing on or off",
         readOnlyHint: false,
-        // Stopping breaks every link and embed of the story at once.
-        destructiveHint: true,
+        // Stopping is undone by sharing again, as scene_share's is: the
+        // link is the same, and every embed plays again.
+        destructiveHint: false,
         idempotentHint: true,
         openWorldHint: false,
       },
@@ -178,17 +164,12 @@ export function registerShareTools(
       if (typeof story === "string") {
         return refusal(story);
       }
-      const owner = { storyId: story.id, studioId: s.caller.studioId };
-      if (shared) {
-        if ((await s.session()).record.beats.length === 0) {
-          return refusal(NO_BEATS);
-        }
-        await SiteOps.shareStory(s.env, owner);
-      } else {
-        await publicDomain(s.env).unshare(owner);
-      }
-      const now = await SiteOps.myStory(s.env, owner.studioId, owner.storyId);
-      return now === null ? refusal(UNKNOWN) : await answer(now);
+      const now = await setStorySharing(s, story, shared);
+      return now === "empty"
+        ? refusal(NO_BEATS)
+        : now === "unknown"
+          ? refusal(UNKNOWN)
+          : await answer(now);
     },
   );
 
@@ -210,10 +191,10 @@ export function registerShareTools(
       if (typeof story === "string") {
         return refusal(story);
       }
-      if (story.share === null && story.publication?.state !== "published") {
+      const code = embedOf(s.env, story);
+      if (code === null) {
         return refusal(NOT_EMBEDDABLE);
       }
-      const code = embedCode(site, { shareId: story.page, title: story.title });
       return {
         content: [{ type: "text" as const, text: "the embed code" }],
         structuredContent: { code },

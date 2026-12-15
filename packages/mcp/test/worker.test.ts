@@ -144,8 +144,10 @@ void suite(
             "scene_picture",
             "scene_series",
             "scene_series_change",
+            // The hosted service's own: a local server has no links.
+            "scene_share",
           ],
-          "as the local server offers Claude Code",
+          "as the local server offers Claude Code, and scene_share",
         );
         const beatTool = tools.find((t) => t.name === "scene_beat")!;
         assert.match(

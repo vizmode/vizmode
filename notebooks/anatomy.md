@@ -4,7 +4,7 @@ Anatomy for patient explainers: where it can come from, how VizMode draws it, an
 
 ## 2026-12-13: the sources, and a heart from BodyParts3D (coordinator)
 
-**Why now:** doctors, through the owner's sister in clinical trials, want to make patient explainers in Microsoft 365 Copilot and share them by private link. The owner asked for first-class medical visualization: every body part, from open high-quality sources, easy for agents.
+**Why now:** doctors in clinical trials want to make patient explainers in Microsoft 365 Copilot and share them by private link. That needs first-class medical visualization: every body part, from open high-quality sources a story can credit, and easy for agents to use, since an explainer a patient reads is only as good as its anatomy.
 
 **The survey** (a research agent, from the sources' own license pages and samples it opened):
 

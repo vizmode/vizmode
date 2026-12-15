@@ -34,5 +34,6 @@ export * from "./video.ts";
 export * from "./review.ts";
 export * from "./standards.ts";
 export * from "./series.ts";
+export * from "./sharing.ts";
 export * from "./region.ts";
 export * from "./catalog.ts";

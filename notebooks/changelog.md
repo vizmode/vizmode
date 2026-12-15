@@ -22,7 +22,7 @@ The build computes all three from the collection, so they never go stale. Nothin
 
 Each day is a `<section>` with a two-column grid. Its head sits in the rail with `position: sticky; top: 24px`. It stays pinned while that day's entries scroll past, and the next day's section pushes it out. This needs CSS only, with no script.
 
-**The day's dot (2026-12-10, after launch).** The head also holds the day's dot, on the line beside its date, so the date and the dot are one unit: pinned together while the day's entries scroll, and pushed out together by the next day. The user asked for it, and a pinned dot marks where the reader is on the timeline. It is the familiar changelog effect, and it still needs CSS only. Entries have no dots of their own, since the pinned dot would pass over them. The start of the project follows the last day as a row of its own, outside the day's section, so the last day's date and dot are carried off before they reach the start's marker.
+**The day's dot (2026-12-10, after launch).** The head also holds the day's dot, on the line beside its date, so the date and the dot are one unit: pinned together while the day's entries scroll, and pushed out together by the next day. A pinned dot marks where the reader is on the timeline. It is the familiar changelog effect, and it still needs CSS only. Entries have no dots of their own, since the pinned dot would pass over them. The start of the project follows the last day as a row of its own, outside the day's section, so the last day's date and dot are carried off before they reach the start's marker.
 
 **Medium, 761 to 1100 px (mocked at 1024).** Same layout with a 148 px rail and a 48 px gap. The column fills what is left, about 680 px at 1024.
 
@@ -182,9 +182,9 @@ const changelog = defineCollection({
 
 - **Tags or categories on entries.** They added a row of chips to every entry, and the titles already say what changed.
 - **A list of the day's entries in the rail, with the current one highlighted.** It needs scroll-tracking script, and nine titles don't fit in 184 px. The pinned day and the times already carry the sense of place.
-- **A dot on every entry.** Once the user asked for the day's dot to pin with its date (see the layout), the pinned dot would pass over the entries' own, and the times already mark each entry. The mockups had them, and no dot for the day.
-- **The per-day count, "Day 3 · 5 changes".** Its one job of its own was to say that a day has more entries than its page shows, and the user judged that the least important thing on the page. Page 1's lede keeps the totals. With it went the code that counted each day across every page.
-- **"Continues on page 2" and "Continued from page 1".** Removed after launch at the user's word: the pager is how a reader moves between pages, and the links repeated it, in the rail and in the phone's day bar alike.
+- **A dot on every entry.** Once the day's dot pins with its date (see the layout), the pinned dot would pass over the entries' own, and the times already mark each entry. The mockups had them, and no dot for the day.
+- **The per-day count, "Day 3 · 5 changes".** Its one job of its own was to say that a day has more entries than its page shows, which the pager at the page's end says anyway, so it was the least important thing on the page. Page 1's lede keeps the totals. With it went the code that counted each day across every page.
+- **"Continues on page 2" and "Continued from page 1".** Removed after launch: the pager is how a reader moves between pages, and the links repeated it, in the rail and in the phone's day bar alike.
 - **Times in the reader's own zone.** The page is static, so local times would need a script, and a script that changes the times after load would make the page shift. The lede says "Times are Pacific." once.
 - **Zoom and lightbox for screenshots.** Each entry links to the real page instead.
 - **Several site screenshots side by side.** They were unreadable at that size.
@@ -236,7 +236,7 @@ One entry for #180, dated by its deploy (`67b894f6`, done at 07:17:57). #178 (pa
 
 One entry for #199, deployed in the batch of 13:11:09 (`85bd08ae`). The sandbox endpoint, data for components (#200), the voice groundwork and the signal-hang fix in the same batch are left out: none changes what someone watching a story sees.
 
-**How the picture was made:** #199's agent drew the double slit with the final "diverging" map, whose zero is clear, in both themes (scratchpad `i199/both`). The user judged the first, dark-centered map: good on dark, a black slab on light; then proposed the clear zero. The pair shows the same pixels over each page.
+**How the picture was made:** #199's agent drew the double slit with the final "diverging" map, whose zero is clear, in both themes (scratchpad `i199/both`). The first, dark-centered map was good on dark and a black slab on light, which is what led to the clear zero. The pair shows the same pixels over each page.
 
 ## Narration when you choose (2026-12-11)
 

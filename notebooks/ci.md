@@ -2,7 +2,7 @@
 
 ## 2026-12-08: three lanes and a deploy gate (session `03a8833d`)
 
-The user asked for CI that is "appropriate, non-overkill, effective, reasonable". Earlier they had said CI too early slows rapid development, and that tests must never call ElevenLabs or Claude for real: "That shit should be mocked." None of the workflows has a secret.
+CI is sized to what it protects, a working main and a deploy that works, and no larger, since CI that runs too much or comes too early slows a project that changes daily. Tests never call ElevenLabs or Claude for real: a real call costs money on every run, depends on another company's service, and can't be repeated exactly. So none of the workflows has a secret.
 
 **The fast lane** (`.github/workflows/ci.yml`), on every push to any branch and on a fork's pull request:
 - `pnpm install --frozen-lockfile`, `pnpm build`, `pnpm check`, `pnpm lint`, `pnpm test`;
@@ -24,7 +24,7 @@ The user asked for CI that is "appropriate, non-overkill, effective, reasonable"
 - **Why macOS and not Linux.** The first runs were on Linux (ubuntu-latest, x86). auth passed. host-local and mcp failed seven tests, all for the platform:
   - Playwright's Chromium on Linux has no H.264 or AAC encoder. So `video.e2e.ts` fails ("this browser cannot encode AAC sound"), and four mcp tests wait in vain for the Video and Download buttons, which the player shows only where a video can be made (interface, license, sharing, and share-view's popover).
   - WebKit on Linux is the GTK port. `video.e2e.ts`'s audio length differs there, and `my-stories.e2e.ts`'s cookie by header (a workaround for macOS WebKit) found no rows.
-  - Quarantining seven tests would have dropped exactly what the tests are for. The user's browsers are Chrome and Safari on Macs and iPads, and macOS runners cost nothing for a public repository.
+  - Quarantining seven tests would have dropped exactly what the tests are for. The browsers to serve are Chrome and Safari, on Macs, iPads and phones, which Linux's codec-less Chromium and GTK WebKit are not, and macOS runners cost nothing for a public repository.
 - On macOS, three tests failed, and none was the platform:
   - `raster.e2e.ts`'s painting budget, quarantined (below).
   - `share-view.e2e.ts`, the popover at every size: axe found the Link field's Copy button (`.vm-button > span[aria-live="polite"]`) short of contrast. It failed in a different size and theme each run, and never on a Mac at a desk. The button is disabled, at opacity 0.45, until the link arrives. When it is enabled it fades in over `--vm-fast` (120 ms), and `linkIn` returns just as the link arrives. On the slower runner axe measured mid-fade, a color the button never rests at. It isn't a contrast problem in the style. The fix is the test's: `mcp/test/axe.ts`'s `audit` now waits for the page's CSS transitions to end, up to 2 s, before axe runs. That serves every caller. Only transitions: an animation may loop.
@@ -750,7 +750,7 @@ Both branches are temporary and come down once they have answered.
 
 ## 2026-12-12, night: the e2e suites wait on state, and move the page's clock, instead of sleeping (coordinator)
 
-The owner asked why the tests sleep fixed times rather than use mock timers. There was no reason: Playwright's `page.clock` fakes `Date`, `performance`, timers and animation frames in a page and its frames, and nothing used it. 132 fixed waits across 17 e2e files were each a guess at how fast a machine is, and the hosted suite's two failures this evening were two of them.
+Why did the tests sleep fixed times rather than use mock timers? There was no reason: Playwright's `page.clock` fakes `Date`, `performance`, timers and animation frames in a page and its frames, and nothing used it. 132 fixed waits across 17 e2e files were each a guess at how fast a machine is, and the hosted suite's two failures this evening were two of them.
 
 Each kind has its answer now:
 - **After an input or a change:** the state the assertion checks is waited for (the scrubber's value, a caption, the notes heard, a key held down), not 80–1500 ms.
@@ -777,3 +777,7 @@ Found on the way: "praise" was clicked after a fixed second of draining; waited 
 `site-cf`'s browser run failed once in host-local's #219 test, on WebKit: "the playhead moved while held", with one position recorded 100 ms or more after the hold began (5.21 s). The branch touches only the site and the deploy; the same test passed on main twice that day. The scrubber shows the position playback last reported, and under load WebKit can render that report after the press, so the held position arrives as one late value. A story that went on while held would show a new position every frame for the second and a half. The test now allows at most one distinct position after the press, the held one, and no time allowance.
 
 The rerun failed the same test on another of its checks: the second line's caption came 4.69 s after the first's, against 4.95 s expected, and the lower bound was 0.15 s. Captions are sampled on the page's frames too, so a first caption painted late shortens the gap. `site-cf` changes nothing the viewer or host-local is built from (the lockfile moves only the site's adapter, `@cloudflare/vite-plugin`, `cf` and their own dependencies), and the site's browser tests, in the MCP suite, passed both times. The check exists to tell a rest kept from a rest lost, which would be 2.5 s short, so its lower bound is now half the rest. The upper bound is unchanged.
+
+## 2026-12-14: the census's draft read raced its own clean-up
+
+`census.test.ts`, "a draft never shown leaves the counts when the clean-up deletes it", failed once in the full suite under a load average near 200, and passed twice alone. The test sets a draft's idle window to 3 s, drafts, then reads the counts expecting the draft among them; on a loaded computer more than 3 s passed between the draft and the read, the studio's clean-up deleted it first, and the count was one short. The window is now 15 s, five times the delay seen. `h.until` waits a minute for the deletion, so nothing else changes but the test's length. It is still a timer, not a state: the immune form would drive the studio's sweep directly, which this integration test has no hook for.

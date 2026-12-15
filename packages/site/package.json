@@ -13,6 +13,7 @@
     "./categories": "./src/contract/categories.ts",
     "./embed": "./src/embed.ts",
     "./story-paths": "./src/story-paths.ts",
+    "./series-paths": "./src/series-paths.ts",
     "./licenses": "./src/contract/licenses.ts",
     "./naming": "./src/contract/naming.ts",
     "./billing": "./src/contract/billing.ts",

@@ -403,6 +403,9 @@ void suite("the catalog", () => {
       // A word met whole over one it only begins: "hen", not "Henle".
       ["hen", "chicken"],
       ["Henle", "nephron"],
+      // The goldfish is a carp; the forearm's "carpi" only begins so.
+      ["carp", "goldfish"],
+      ["cruciate ligaments", "knee_cruciates"],
       ["owl", "barn_owl"],
       ["shark", "great_white_shark"],
       ["anemonefish", "clownfish"],
