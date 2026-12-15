@@ -53,6 +53,7 @@ import {
   VIEWS,
   add3,
   cameraOf,
+  capsule,
   depthOf,
   drawOrder,
   drawSegments,
@@ -1065,30 +1066,6 @@ function drawFrill(
 }
 
 // ----- The legs -----------------------------------------------------------------
-
-function capsule(
-  a: Vec,
-  z: Vec,
-  r0: number,
-  r1: number,
-  key: string,
-  fill: string,
-  outline?: string,
-): Element {
-  const dx = z[0] - a[0];
-  const dy = z[1] - a[1];
-  const ang = Math.atan2(dy, dx);
-  const pts: Vec[] = [];
-  for (let i = 0; i <= 8; i++) {
-    const t = ang + Math.PI / 2 + (Math.PI * i) / 8;
-    pts.push([a[0] + r0 * Math.cos(t), a[1] + r0 * Math.sin(t)]);
-  }
-  for (let i = 0; i <= 8; i++) {
-    const t = ang - Math.PI / 2 + (Math.PI * i) / 8;
-    pts.push([z[0] + r1 * Math.cos(t), z[1] + r1 * Math.sin(t)]);
-  }
-  return polygon(pts, { key, ...painted(outline)(fill) });
-}
 
 function drawLeg(
   b: ReptileBuild,

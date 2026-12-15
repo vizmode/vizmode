@@ -155,7 +155,19 @@ void suite("species", () => {
       const drawnKeys = new Set<string>();
       for (const shown of [{}, ...(PLAN_SHOWS[s.body.plan] ?? [])]) {
         const f = await drawn(s.body.plan, { asset: name, ...shown });
-        assert.deepEqual(errors(f), [], name);
+        const refused = errors(f);
+        if (Object.keys(shown).length > 0 && refused.length > 0) {
+          // A pose this animal cannot take, as flight without wings, is
+          // refused in words naming the pose, and shows nothing.
+          for (const e of refused) {
+            assert.ok(
+              Object.keys(shown).some((k) => e.includes(`prop "${k}"`)),
+              `${name}: ${e}`,
+            );
+          }
+          continue;
+        }
+        assert.deepEqual(refused, [], name);
         for (const k of f.marks.flatMap((m) => m.key.split("/"))) {
           drawnKeys.add(k);
         }

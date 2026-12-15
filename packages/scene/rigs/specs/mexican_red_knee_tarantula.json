@@ -1,0 +1,54 @@
+{
+  "name": "mexican_red_knee_tarantula",
+  "title": "Mexican red-knee tarantula",
+  "plan": "Arachnid",
+  "build": {
+    "eyes": "cluster",
+    "abdomen": "oval",
+    "hairs": true,
+    "spinnerets": true,
+    "proportions": {
+      "thick": 1.6,
+      "legs": 0.95,
+      "leg1": 1.05,
+      "leg3": 0.9,
+      "leg4": 1.12,
+      "chelicerae": 1.2
+    },
+    "color": "#1b1714",
+    "carapace": "#2b241f",
+    "border": "#cdb08a",
+    "knees": "#d0521f",
+    "rings": "#e8b9a0",
+    "hair": "#7a4e2e"
+  },
+  "terms": {
+    "common": [
+      "Mexican red-knee tarantula",
+      "Mexican redknee tarantula",
+      "red-knee tarantula"
+    ],
+    "scientific": ["Brachypelma smithi"],
+    "ncbitaxon": ["NCBITaxon:54074"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Brachypelma_smithi/",
+      "facts": "large, dark spiders; a black abdomen covered in brown hairs; legs with orange to dark red-orange joints; the carapace creamy beige with a distinctive black square; when threatened they rear up to display their fangs"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Brachypelma_smithi",
+      "facts": "body 52-59 mm in females; legs bluish black with three distinctly colored rings, dark reddish orange on the patellae and light yellowish pink further away; the fourth leg the longest; the upper surface of the abdomen black"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Arachnid with every listed part labeled, walking calm, alert and threat, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "name": "bold_jumping_spider",
+  "title": "Bold jumping spider",
+  "plan": "Arachnid",
+  "build": {
+    "eyes": "jumping",
+    "abdomen": "oval",
+    "markings": "spots",
+    "proportions": {
+      "legs": 0.7,
+      "thick": 1.35,
+      "leg1": 1.15,
+      "cephalothorax": 1.05,
+      "eye": 1.1
+    },
+    "color": "#151210",
+    "chelicerae": "#2f9a7e",
+    "accent": "#f0ece2",
+    "rings": "#e6e0d4"
+  },
+  "terms": {
+    "common": ["bold jumping spider", "daring jumping spider", "bold jumper"],
+    "scientific": ["Phidippus audax"],
+    "ncbitaxon": ["NCBITaxon:304576"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Phidippus_audax/",
+      "facts": "females 8-15 mm; the cephalothorax and abdomen black with little white hairs; a large triangular white spot; the chelicerae iridescent green; the forward-facing anterior median eyes the largest; the cephalothorax high, heavy and convex"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Phidippus_audax",
+      "facts": "two smaller spots below the large one; the legs and pedipalps with white banding; females raise their front legs defensively; the chelicerae iridescent green"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Arachnid with every listed part labeled, walking calm, alert and threat, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}
