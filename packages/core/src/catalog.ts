@@ -698,6 +698,15 @@ const WEIGHTS = {
 } as const;
 
 /**
+ * What a column met only by a prefix gives, of its weight: below what
+ * the lightest column gives met whole, so the start of a word in a
+ * name never outweighs a whole word anywhere.
+ */
+export const PREFIX_SHARE =
+  (0.75 * Math.min(...Object.values(WEIGHTS))) /
+  Math.max(...Object.values(WEIGHTS));
+
+/**
  * What a figure wholly of the parts a query names gains over one they
  * are only in: the forearm's figure, for "radius and ulna", over the
  * elbow's, which has them too.
@@ -898,12 +907,13 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
             ? (w: string, a: string) => names(w, a, group[0])
             : meets;
         if (altWords.every((a) => words[col].some((w) => meet(w, a)))) {
-          // A word met only as the start of another answers half as
-          // well as one met whole.
+          // A word met only as the start of another answers less than
+          // one met whole anywhere: "carp" is the goldfish's kind, and
+          // only the start of the forearm's "carpi".
           const met = altWords.every((a) =>
             words[col].some((w) => meet(w, a) && whole(w, a)),
           );
-          best = Math.max(best, met ? weight : weight / 2);
+          best = Math.max(best, met ? weight : weight * PREFIX_SHARE);
         }
       }
     }
