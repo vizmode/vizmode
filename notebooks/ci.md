@@ -785,3 +785,9 @@ The rerun failed the same test on another of its checks: the second line's capti
 ## 2026-12-15: the end-to-end retention test outlived by its own setup
 
 `work-account.test.ts`, "unused for its retention, the account and its stories are deleted, its shared link with them", failed twice under load (once in a branch run, once at a merge gate) with a 401 from the MCP client. The suite sets `VIZMODE_TEST_RETENTION_MS` to 4,000. Retention counts from the last sign-in, and no MCP call pushes it back, by design. So signing in, committing a beat and sharing had 4 s to finish before the account was deleted under them. On a loaded machine they took longer, and the next call met a deleted account. The window is now 15 s, and the wait for the deletion is 30 s to cover it. The test now takes about 16 s, against about 5 s before, because it really waits out the retention it tests.
+
+## 2026-12-15: a full disk fails the miniflare suites
+
+The gate for the Anuran merge failed four files in `packages/mcp/test/` (republishing, review-daily-cap, series-publish, view-sharing). The cause was in view-sharing's error: workerd could not start because its SQLite write failed with a disk error. The volume had 2.6 GiB free. The other three failed the same way, more slowly: a stack that cannot write keeps nothing for review, and the timing assertions run out. Run alone, the four files passed 12 of 12 with 2.7 GiB free, and CI's full suite passed on the same commit.
+
+A full run writes several gigabytes of miniflare state into its temporary directory, so a local gate needs room well beyond that. When one of these suites fails, read the first error before the assertion: a disk error is the machine's state, not the code's.
