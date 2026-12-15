@@ -82,7 +82,10 @@ import type { Placed } from "./layout.ts";
 import type { LayoutItem } from "./layout.ts";
 import { FILL_MAX_GAP, isSize, sizeScale, solveLayout } from "./layout.ts";
 import {
+  COVER_ALPHA,
   MIN_TEXT_SIZE,
+  SAMPLES,
+  glyphSamples,
   isStandard,
   lint,
   lintBounds,
@@ -114,7 +117,13 @@ import {
   transformPath,
 } from "./path.ts";
 import type { Region } from "./region.ts";
-import { clipLinesOf, markLines, pathRegion, regionOf } from "./region.ts";
+import {
+  clipLinesOf,
+  markLines,
+  outlinePoints,
+  pathRegion,
+  regionOf,
+} from "./region.ts";
 import { edgeToward, middleOf, outlineMarks } from "./outline.ts";
 import {
   ambiguousPath,
@@ -2803,6 +2812,7 @@ function inkBy(
     // Flattened only when something asks, as most of a busy drawing
     // lies nowhere near the line in question.
     let lines: readonly Float64Array[] | undefined;
+    let samples: readonly Vec[] | undefined;
     out.push({
       key: m.key.slice(node.length + 1),
       box: b,
@@ -2828,6 +2838,16 @@ function inkBy(
       ...(moving ? { moving: true } : {}),
       ...(m.enlarged === true ? { enlarged: true } : {}),
       ...(m.opacity < FAINT && m.keepClear !== true ? { faint: true } : {}),
+      ...(m.glyph === undefined &&
+      m.fill !== null &&
+      m.fill[3] * m.opacity >= COVER_ALPHA
+        ? { cover: true }
+        : {}),
+      get samples() {
+        samples ??=
+          m.glyph === undefined ? outlinePoints(m, SAMPLES) : glyphSamples(b);
+        return samples;
+      },
     });
     box = union(box, b);
   }

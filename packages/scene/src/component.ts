@@ -352,6 +352,17 @@ export interface InkMark {
    * nothing to keep clear of.
    */
   readonly faint?: boolean;
+  /**
+   * Whether its fill hides what lies beneath it, as the check counts a
+   * cover: a shape, not a letter, filled at 0.4 opacity or more.
+   */
+  readonly cover?: boolean;
+  /**
+   * Points where it shows, as the check samples a part to tell whether
+   * any of it can be seen: along its outline, or for a letter, inside
+   * its box (lint.ts, `unseen`).
+   */
+  readonly samples?: readonly Vec[];
 }
 
 /** A picture the session holds: where it is stored, and its size in pixels. */
