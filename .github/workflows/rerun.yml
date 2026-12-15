@@ -1,0 +1,54 @@
+# Runs again the browser jobs GitHub never gave a runner. macOS runners
+# are short enough that a queued job is often cancelled after 15 minutes
+# without starting ("The job was not acquired by Runner"), which turns
+# the run red though no test ran (notebooks/ci.md).
+#
+# Only that: a job that started has steps, and a run with any such job
+# red stays red for someone to read. Three attempts in all. Only for
+# main's newest commit: main's browser runs share one concurrency group,
+# so an older commit's run put back in the queue would take the place of
+# a newer one waiting there.
+#
+# It checks nothing out and runs no code from the run it answers.
+
+name: Rerun
+
+on:
+  workflow_run:
+    workflows: [E2E]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  rerun:
+    name: Rerun jobs that got no runner
+    if: >-
+      github.event.workflow_run.conclusion != 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN: ${{ github.event.workflow_run.id }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Rerun
+        run: |
+          tip=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
+          if [ "$tip" != "$SHA" ]; then
+            echo "main has moved on to ${tip:0:7}; its own run answers for it"
+            exit 0
+          fi
+          counts=$(gh run view "$RUN" --json jobs --jq '[.jobs[] | select(.conclusion != "success" and .conclusion != "skipped")] | "\(map(select(.steps | length == 0)) | length) \(map(select(.steps | length > 0)) | length)"')
+          read -r unstarted started <<< "$counts"
+          echo "red jobs: $unstarted never started, $started started"
+          if [ "$unstarted" -gt 0 ] && [ "$started" -eq 0 ]; then
+            gh run rerun "$RUN" --failed
+            echo "::notice title=Rerun::$unstarted browser job(s) never got a runner; running them again"
+          fi

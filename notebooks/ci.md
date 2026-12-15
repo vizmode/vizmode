@@ -41,7 +41,7 @@ CI is sized to what it protects, a working main and a deploy that works, and no 
   - mcp: 13 min of tests, a 16 min job, with the interface audit's longer time.
 
   Linux took host-local's tests in 6 min 16 s. The lane takes as long as its slowest job, about 16 minutes.
-- The free plan runs 5 macOS jobs at once. Queued macOS jobs sometimes waited 10–20 minutes for a runner, and twice one was cancelled after 16–18 minutes without ever getting one. The cause wasn't established; probes and comparison runs were taking macOS runners at the time. A job lost that way shows as cancelled, with no steps, and is re-run by hand.
+- The free plan runs 5 macOS jobs at once. Queued macOS jobs sometimes waited 10–20 minutes for a runner, and twice one was cancelled after 16–18 minutes without ever getting one. The cause wasn't established; probes and comparison runs were taking macOS runners at the time. A job lost that way shows as cancelled, with no steps, and `rerun.yml` runs it again (2026-12-15, at the end).
 
 **The quarantine** is `.github/e2e-quarantine.txt`: exact test names, one a line, each with its reason. The workflow passes each to `node --test --test-skip-pattern` and posts a warning on the run's page naming it, since Node doesn't list a test it skips by pattern. Nothing is retried until it passes. On 2026-12-08 it held two, and now holds one:
 - `raster.e2e.ts`, "a 100 by 100 field animating draws within a frame's time in Chrome": a 40 ms painting budget set on a developer's Mac. The runner, a three-core VM with no GPU and the package's other test files running beside it, took 62.8 ms. It still runs locally.
@@ -836,3 +836,11 @@ The fix is in the workflow. On main the concurrency group is the commit's sha, s
 **Verified:** `pnpm check` and `pnpm lint` exit 0; the gate's tests and the token's (`ci-gate.test.ts`, 15; `cloudflare-api.test.ts`, 3) pass; actionlint 1.7.12, with shellcheck, passes `ci.yml`, including the new job's script (it reports one info item in `e2e.yml`, from before). `pnpm build` leaves no tracked file changed, so the clean-tree check holds in the job.
 
 **Not verified:** the job itself, which runs for the first time on the push to main that merges it, and with it everything that needs the real token and account: that `/accounts/<id>/tokens/verify` calls the token active, that wrangler and `cf` deploy with it, that its permissions suffice in practice, and that `ls-remote` and the environment's branch policy behave as read here. No deploy was run, and Cloudflare's API was not called.
+
+## 2026-12-15: browser jobs that got no runner run again
+
+Of the last eleven red E2E runs on main, nine had no red job that had started: every one was cancelled after about 15 minutes with "The job was not acquired by Runner of type hosted even after multiple attempts", with no steps. Only two (49533157181, 49478757423) were a test's failure. A red that usually means nothing hides the one that does.
+
+`.github/workflows/rerun.yml` answers each finished E2E run on main. When every red job has no steps, it runs the failed jobs again, up to three attempts in all. Any red job that started leaves the run red. It skips a commit that is no longer main's newest: the browser runs share one concurrency group, and an older run put back in the queue would take the place of a newer one waiting there. It checks out nothing and has only `actions: write`.
+
+**Checked:** the test of the jobs against four past runs: one and three jobs without a runner (49620366566, 49596211606) would run again; a test's failure (49533157181) and a waiting run that a newer push replaced (49617356371) would not. actionlint passes. Not yet seen: the workflow answering a live run, since `workflow_run` acts only from main.
