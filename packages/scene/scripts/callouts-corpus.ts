@@ -193,7 +193,24 @@ async function corpus(): Promise<Case[]> {
         { id: "f", use: plan, props: { asset: name, ...extra } },
         "place",
       );
-      out.push({ name: `${name}:${String(mood)}`, figure, parts });
+      // A part drawn only in some moods, fangs shown as the mouth opens,
+      // is not there to label in the others.
+      let shown = parts;
+      for (let i = 0; i < parts.length; i++) {
+        const f = await settled(nodesOf({ name, figure, parts: shown }));
+        const missing = f.issues
+          .filter((x) => x.severity === "error" && x.node === "c")
+          .map(
+            (x) =>
+              /names "f\.([^"]+)", but "f" has no part/.exec(x.message)?.[1],
+          )
+          .filter((k) => k !== undefined);
+        if (missing.length === 0) {
+          break;
+        }
+        shown = shown.filter(([k]) => !missing.includes(k));
+      }
+      out.push({ name: `${name}:${String(mood)}`, figure, parts: shown });
     }
   }
   const rigs: [string, SceneNode][] = [
