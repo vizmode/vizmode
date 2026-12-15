@@ -8,8 +8,9 @@ import { ASSET_PROPS, assetNames, encodeAsset } from "../src/catalog.ts";
 import { setAssetLoader } from "../src/catalog-load.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import type { Vec } from "../src/geometry.ts";
+import { intersects } from "../src/geometry.ts";
 import type { Frame } from "../src/mark.ts";
-import { formatIssue } from "../src/mark.ts";
+import { formatIssue, markBox } from "../src/mark.ts";
 import type { Scene } from "../src/scene.ts";
 import type { SpeciesBody } from "../src/species.ts";
 import {
@@ -221,6 +222,50 @@ void suite("Fish", () => {
     const box = calm.nodes.get("n")!.box;
     for (const f of [alert, feeding, fleeing, draw({ swim: 0.3 })]) {
       assert.deepEqual(f.nodes.get("n")!.box, box);
+    }
+  });
+
+  void test("its wake is drawn, so labels keep off it", async () => {
+    // Not light spilling past the drawing, which labels may cover: water
+    // the fish disturbed, as much its drawing as its fins.
+    const scene: Scene = {
+      name: "t",
+      nodes: [
+        {
+          id: "n",
+          use: "Fish",
+          props: { asset: "goldfish", mood: "fleeing", swim: 0.6 },
+          place: [{ center: [0, 0.6] }, { width: 6 }],
+        },
+        {
+          id: "c",
+          use: "Callouts",
+          props: {
+            labels: PLAN_PARTS.Fish!.filter(([k]) =>
+              keys(draw({ asset: "goldfish" })).has(k),
+            ).map(([k, name]) => ({ to: `n.${k}`, text: name })),
+            around: "n",
+          },
+        },
+      ],
+      params: {},
+      camera: {},
+    };
+    const run = () =>
+      evaluateScene(scene, STANDARD_COMPONENTS, shaper, { assets: PINS });
+    await run().pending;
+    const f = run();
+    const wake = f.marks.filter((m) => m.key.includes("/wake/"));
+    assert.equal(wake.length, 3);
+    assert.ok(wake.every((m) => m.spill !== true));
+    const words = f.marks.filter(
+      (m) => m.node === "c" && m.glyph !== undefined,
+    );
+    assert.ok(words.length > 0);
+    for (const w of words) {
+      for (const m of wake) {
+        assert.ok(!intersects(markBox(w), markBox(m)), m.key);
+      }
     }
   });
 

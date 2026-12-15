@@ -1401,8 +1401,10 @@ function markingsOf(r: Solved): Element[] {
 }
 
 /**
- * The wake a fleeing fish leaves: streaks of disturbed water behind its
- * tail, as long as its flight is urgent, past its layout box.
+ * The wake a fleeing fish leaves: short streaks of disturbed water just
+ * behind its tail and within the tail's height, as long as its flight
+ * is urgent. They are drawn, so labels keep off them; kept short and
+ * close, they do not take a side of the figure from its labels.
  */
 function wakeOf(r: Solved): Element {
   const { o, mo } = r;
@@ -1410,15 +1412,15 @@ function wakeOf(r: Solved): Element {
   const x0 = Math.min(...tail.map((p) => p[0])) - 0.03 * o.S;
   const H = Math.max(...tail.map((p) => Math.abs(p[1])));
   const out: Element[] = [];
-  [-0.55, 0, 0.55].forEach((k, i) => {
-    const L = (0.18 + 0.1 * (1 - Math.abs(k))) * o.S * mo.flee;
+  [-0.4, 0, 0.4].forEach((k, i) => {
+    const L = (0.07 + 0.04 * (1 - Math.abs(k))) * o.S * mo.flee;
     const y = k * H;
     out.push(
       curve(
         [
           [x0 - 0.02 * i * o.S * (1 - Math.abs(k)), y],
-          [x0 - L * 0.5, y + 0.04 * k * o.S],
-          [x0 - L, y + 0.1 * k * o.S],
+          [x0 - L * 0.5, y + 0.02 * k * o.S],
+          [x0 - L, y + 0.05 * k * o.S],
         ],
         {
           key: `streak${i}`,
@@ -1431,7 +1433,7 @@ function wakeOf(r: Solved): Element {
       ),
     );
   });
-  return group({ key: "wake", spill: true }, out);
+  return group({ key: "wake" }, out);
 }
 
 /** The drawing of a build, its outermost group keyed `rootKey`. */
@@ -1511,27 +1513,10 @@ export function drawFish(b: FishBuild, rootKey = "fish"): Element[] {
     );
   }
   inside.push(...markingsOf(r));
-  if (b.lateralLine) {
-    const along = ts(30, o.hl * 1.02, 0.99);
-    inside.push(
-      path(
-        P.smooth(
-          along.map((t): Vec => [
-            X(o, t),
-            mid(o, t) + (0.42 - 0.22 * t) * (top(o, t) - mid(o, t)),
-          ]),
-          false,
-        ),
-        {
-          key: "lateralLine",
-          color: toned(flank, isDark(flank) ? 0.12 : -0.16, 0.01),
-          width: 0,
-          pen: PEN * 1.1,
-          cap: "round",
-        },
-      ),
-    );
-  }
+  const within =
+    inset === 0
+      ? shape
+      : P.polyline(bodyPoints({ ...o, D: o.D - inset }), true);
   out.push(
     group({ key: "body" }, [
       path(shape, { key: "shape", ...fill(flank) }),
@@ -1547,18 +1532,34 @@ export function drawFish(b: FishBuild, rootKey = "fish"): Element[] {
             ),
           ]
         : []),
-      group(
-        {
-          key: "colors",
-          clip:
-            inset === 0
-              ? shape
-              : P.polyline(bodyPoints({ ...o, D: o.D - inset }), true),
-        },
-        inside,
-      ),
+      group({ key: "colors", clip: within }, inside),
     ]),
   );
+  // The lateral line is a part on the body, as the gill cover is, not
+  // one of its tones: drawn over it, in the same outline.
+  if (b.lateralLine) {
+    const along = ts(30, o.hl * 1.02, 0.99);
+    out.push(
+      group({ key: "lateralLine", clip: within }, [
+        path(
+          P.smooth(
+            along.map((t): Vec => [
+              X(o, t),
+              mid(o, t) + (0.42 - 0.22 * t) * (top(o, t) - mid(o, t)),
+            ]),
+            false,
+          ),
+          {
+            key: "line",
+            color: toned(flank, isDark(flank) ? 0.12 : -0.16, 0.01),
+            width: 0,
+            pen: PEN * 1.1,
+            cap: "round",
+          },
+        ),
+      ]),
+    );
+  }
   if (r.pelvic !== null) {
     out.push(drawFin(r, "pelvicFin", r.pelvic, finTones.lit));
   }
