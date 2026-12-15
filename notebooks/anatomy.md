@@ -883,3 +883,150 @@ What was measured and decided:
 
 - The other 22 units in the catalog. The importer handles any unit with a crosswalk, but each needs a spec and a look.
 - The villus's capillaries and lacteal, and the corpuscle's basement membrane, have no part, since the crosswalk names none.
+
+## 2026-12-14: the knee's soft parts, from the Human Reference Atlas (#240, step 4)
+
+**The gap:** BodyParts3D has no joint tissue (above, #228), so the knee figures have bones and a `joint` drawn from the gap between them, and the knee explainers (the TKA series) had nothing to point at for a meniscus or a cruciate.
+
+**What the Atlas's knees hold** (`3d-vh-m-knee-r.glb` and `-l`, v1.2, 440 KB each, with their crosswalks, downloaded to `~/.vizmode/data/anatomy/hra-knee-male-{right,left}/` and `hra-crosswalk-knee-male-*`; the female knees, v1.3, are there too and hold the same nodes):
+
+- the femur, tibia, fibula and patella, each a closed mesh but the femur;
+- `articular_cartilage_of_knee`, the femur's cartilage (crosswalk FMA33189, "of distal epiphysis of right femur"): a patch of 409 triangles cut from the femur's own surface, its vertices exactly on it (0.00 mm), and the femur's mesh holds a copy of it;
+- `meniscus` (crosswalk FMA64019, "Articular disk of knee joint"): one mesh of two closed pieces, the medial (348 vertices) and the lateral (400);
+- landmarks beneath the femur: the condyles, the trochlea (`patellar_surface`), the notch, and where the ACL, the PCL and the two collateral ligaments attach to the femur (`anterior_cruciate_enthesis`, `posterior_cruciate_enthesis`, `medial_`/`lateral_epicondylar_enthesis`).
+
+It holds **no ligament, tendon or bursa**, no cartilage on the tibia or the patella, and no attachment on the tibia, fibula or patella. Neither does BodyParts3D, either archive.
+
+**The two sides:** the Atlas's left knee is its right mirrored about x = 2.6 mm and moved 3.8 mm back and 1.1 mm down, with no rotation: the same vertex counts in the same order, over half of them on the right's mirror to the micrometer. So right and left are drawn each from its own model, as the knee figures promise, but they are one knee twice, as the eyes are.
+
+### Does the Atlas's knee register with BodyParts3D's?
+
+Not as one knee. Measured by ICP of each knee's bones within 90 mm of the joint line (scratchpad `knee/register.ts`, both sides alike to 0.2 mm):
+
+- **The frames differ:** the Atlas's knee lies about 780 mm below BodyParts3D's and 60–100 mm off it in x and y. Its z origin is the Visible Human's, not BodyParts3D's.
+- **One rigid fit for the four bones** leaves femur 8.3 mm (median) / 19 mm (90th percentile), tibia 7.6 / 16, patella 16.8 / 24. The two men's knees are posed differently, by 10 to 15°.
+- **A fit with scale** shrinks the Atlas's knee to 0.74 and still leaves 4.5–6 mm medians and 9–13 mm at the 90th percentile: no scale makes them one knee.
+- **Each bone fitted alone** (rigid): femur 3.0 / 5.1 mm, tibia 2.5 / 4.7, fibula 1.7 / 4.5, patella 3.6 / 4.7. That is the two men's bones differing in shape.
+- **The menisci carried onto BodyParts3D's tibia** by the tibia's own fit: 79 of their 748 vertices (11%) sink inside BodyParts3D's tibia and 25 inside its femur, and they lie 2.7 mm (median) off its plateau where they lie 1.2 mm off their own.
+
+**Decided: companion figures, the Atlas's knee whole.** A story pointing at "the medial meniscus" next to the tibial plateau needs the meniscus sitting on that plateau; moved onto another man's tibia it sinks into the bone at the rim and lifts off it in the middle, at a scale where a meniscus is 5–10 mm thick. The femur's cartilage is that femur's own surface. A figure has one source, which is its credit. So the soft parts are new figures of the Atlas's knee, its own bones under its own cartilage and menisci. The bones keep the knee figures' keys (`femur`, `patella`, `tibia`, `fibula`), so a story moves from `knee` to `knee_joint` and keeps pointing at the same bone. `knee` and `knee_side` are unchanged; no version of theirs was needed.
+
+### What the Atlas lacks, made from what it holds
+
+The guide says plainly that these are placed by rule, not traced from a body. `scripts/body/knee.ts` holds the rules.
+
+- **The tibia's cartilage:** the tibia's surface within 7 mm of the femur or the menisci (`lines`, a new part kind: a sheet over a part's surface where it faces given nodes, lifted 0.5 mm). The femur is read from the model even in the figure that leaves it out. 9 mm also covered the intercondylar eminence, so 7 was used.
+- **The patella's cartilage:** the patella's surface facing back (normal within 57° of straight back). Facing the femur would not do: as the Atlas has it, this kneecap's back lies 21 mm (median) off the femur (below, the seat).
+- **The femur's cartilage** is the Atlas's own patch, lifted 2 mm off the bone (`lift`). At 0.6 mm the femur's finer triangles still bulged through the patch's coarse ones, so it showed only as a pearl rim. 2 mm is about the cartilage's thickness.
+- **The ligaments and tendons** are bands (`band`, a new part kind: an ellipse swept along a path, closed at its ends, so a cut finds its inside). Each runs between two attachments: on the femur, the Atlas's own attachment sites; on the other bones, points found on the Atlas's bones:
+  - **ACL:** its femoral site, to the intercondylar area a third of the way back between the menisci's front and back, midway between their inner rims; 10 × 6 mm.
+  - **PCL:** its femoral site, to the tibia's back 6–16 mm below its top, at the notch's middle; 12 × 7 mm.
+  - **LCL:** the lateral epicondyle's site, to the fibula's head, its outermost point within 12 mm of its top; 5 × 4 mm.
+  - **MCL:** the medial epicondyle's site, to the tibia's inner face 55 mm below the joint line; 12 × 3 mm, flat front to back.
+  - **The patellar tendon:** the patella's lower pole, to the tibia's foremost point 20–50 mm below the joint line (the tuberosity); 26 mm wide at the patella, narrowing to 16, 5 thick.
+  - **The quadriceps tendon:** the patella's upper edge, up the femur's front, 8 mm before it, past the frame; 30 × 6 mm.
+  - **Clearing the bones:** a collateral or the patellar tendon is pushed off the bones it would pass through or graze, outward (sideways or forward), till it clears them by 2–3.5 mm. Each point's push is found alone, then spread to its neighbors along the path, tapering, so the band bows round a condyle instead of kinking. The first try pushed each point on its own and zigzagged. It also tested inside against the femur, whose surface is open where the cartilage was cut from it, so the parity count misfired: the femur is now kept clear of by distance alone.
+- **Left out, and why:**
+  - the bursae, which the Atlas lacks: a bursa is a potential space, drawn only when swollen, and its shape would be invented;
+  - the joint capsule and the fat pad, for the same reason;
+  - the meniscal horns' and the cruciates' tibial attachments as parts of their own. They would be landmarks, and #228 leaves landmarks for later.
+
+### The figures
+
+Each is sided, right and left, from the Atlas's knees (source `hra`):
+
+| figure            | view                                                                                                                                 | parts                                                                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `knee_joint`      | front                                                                                                                                | 14: the four bones, the femur's and tibia's cartilage, both menisci, the four ligaments (the cruciates slivers in the notch), both tendons |
+| `knee_joint_side` | the outer side                                                                                                                       | 13: the bones, the three cartilages, both menisci (the medial's back edge), the LCL, a sliver of the PCL behind, both tendons              |
+| `knee_menisci`    | from above, the femur and kneecap taken away, the shafts trimmed 30 mm below the plateau (`above`), the bands cut 7 mm above its top | 10: tibia, fibula's head, the tibia's cartilage, both menisci, the stumps of the ACL, PCL, MCL, LCL and patellar tendon                    |
+| `knee_cruciates`  | cut down the notch's middle, from the outer side                                                                                     | 5: the femur's inner condyle, the cut tibia, the ACL and PCL crossing, the medial meniscus (the kneecap and its tendons left out, below)   |
+
+- **Keys:** the bones keep the knee figures' keys. The rest are named as clinicians say them: `medial_meniscus`, `anterior_cruciate_ligament`, `medial_collateral_ligament`, `patellar_tendon`, `tibial_cartilage`. Their names are the same words with the abbreviation: "Anterior cruciate ligament (ACL)", "Cartilage of the shin bone (tibia)".
+- **FMA:** each part's concept, by side, is the crosswalk's (the bones, the femur's cartilage) or FMA's exact label, found in OLS:
+  - "Right medial meniscus" and the lateral, for the crosswalk's one articular disk;
+  - "Right anterior cruciate ligament", "Right posterior cruciate ligament";
+  - "Right tibial collateral ligament", "Right fibular collateral ligament";
+  - "Right patellar ligament" (FMA's term for the patellar tendon);
+  - "Common tendon of right quadriceps femoris";
+  - "Articular cartilage of proximal epiphysis of right tibia", "Articular cartilage of right patella".
+  - `body.ts knee --check` checks every part's concepts against FMA's labels (`checkTerms`): 30 concepts, all FMA's.
+- **Colors:** two new systems, set apart from bone's ivory and the joint's pearl cartilage, and judged in both themes:
+  - `meniscus`, a steel blue-gray (`#8fb4c6`); fibrocartilage, darker than the articular cartilage;
+  - `tendon`, silver-white (`#dde1e8`), for the ligaments and tendons. The existing `ligament` color (the liver's) is close to bone and is unchanged.
+- **Census:** the two models' 40 nodes are all drawn: the landmarks are drawn as the femur they lie on.
+
+**Weight:** the four figures are 45 KB (5.8 KB gzipped for the largest), their specs 40 KB.
+
+### Pipeline changes
+
+`scripts/anatomy.ts` gains these. None changes an existing figure: `knee`, `hip`, `lungs`, `eye_angle`, `retina`, `ear`, `kidney_inside`, `prostate` and `heart_inside` were redrawn byte for byte.
+
+- **Sides for an Atlas figure:**
+  - `glb`, `nodes` and `cut.plane` may each be given by side (`Sided<T>`, resolved by `sideOf`);
+  - `piece` (`medial`/`lateral`): one piece of a node's meshes, by its distance from the midline;
+  - `above`: a part's triangles above a height;
+  - `lift`: a part's mesh moved off the surface it lies on;
+  - `lines` and `band` (above).
+- **Meshes cut down** keep only the vertices they use (`compact`). The first top view framed the whole tibia's unused vertices, and the plateau sat in the top half of a tall image.
+- **`partsOf`:** the part-resolving half of `drawSide`, exported, so the stray check reads a figure's parts as drawn.
+- **The stray check** (`systems.ts --strays`) now covers the Atlas's figures too, every part's meshes as drawn and each side's, not only BodyParts3D's. It finds none in any figure.
+
+### Vetting
+
+Each figure was drawn by the real Anatomy component with Callouts, at size 6 beside them, through the local CLI (`beat`, `frame`), right and left, dark and light: 16 frames.
+
+- **Fixed after the first look:**
+  - The femur's cartilage z-fought the femur, so it was lifted 2 mm (above).
+  - The top view's tall empty frame came from vertices its trimmed meshes no longer used, so they are compacted.
+  - The cruciates' cut first went through the lateral condyle and is now at the notch's middle.
+  - The femur's cut face was ragged, because its mesh is open where its cartilage was cut away. The femur is now dropped past the plane (the inner condyle stands whole), not cut.
+  - The three cartilages showed as flecks past the plane: sheets have no inside to cut. The MCL showed as a fleck at the notch's top, since it lies beyond the inner condyle. All four now leave the cruciates' figure.
+- **Laterality:** in every view the left is the right's mirror.
+  - From the front, the right knee's fibula and LCL are on the viewer's left.
+  - From above, the lateral meniscus (the near-closed O) and the fibula's head are on the lateral side, and the medial meniscus (the open C) on the medial. The ACL lies in front of the PCL, and the patellar tendon's stump in front.
+  - In the cut, the ACL runs from the back of the femur's notch forward and down to the tibia's front, the PCL from its front back and down, and the two cross.
+- **Callouts' warnings that remain** are leaders that cross a neighbor, where parts are layered at the joint line: the meniscus label's leader crossing a collateral, the patellar tendon's crossing the patella. Labels choose their side; nothing reads as pointing elsewhere in the frames.
+- **Search** with the new figures:
+  - "meniscus" and "torn meniscus from above" find `knee_menisci` first (but see the review below for "cruciate ligaments").
+  - "knee" and "knee from the side" still find `knee` and `knee_side`.
+  - "kneecap" now finds `knee_joint` before `knee`. Both hold the kneecap, from the front, so the catalog test now asks for that rather than a name.
+  - "ACL" found `knee_joint` before `knee_cruciates` (the review below).
+
+### The review: a seated kneecap, bands that reach their bones, and the liver
+
+The first round's figures were reviewed in both themes, and three things were wrong.
+
+**The kneecap floated.** In the side view and the cut, it stood forward of the femur with ground between them, and a patient reads that as dislocated. "Where that body's relaxed knee has it" is the source's truth, but not a reason to draw it that way. So the kneecap is moved, a correction to the source, by a new part field, `shift`:
+
+- **How far:** straight back (+y), until its cartilage, as drawn, meets the femur's, as drawn (lifted 2 mm), or the femur's bone. That is the least, over the kneecap cartilage's vertices, of a ray cast back onto the femur's surfaces, and over the femur cartilage's vertices, of a ray cast forward onto the kneecap's (`seatOf`).
+- **Result:** 6.8 mm, the same on both sides (the left is the right mirrored). The patellar cartilage lies 6.9 mm from the femur's cartilage at its nearest before, and 0.5 mm after; 11.3 mm at its nearest tenth before, 5.8 mm after; and 19.5 mm at the median before, 15.0 mm after.
+- **What moves with it:** the kneecap's cartilage is found on the moved bone, and both tendons start from the moved kneecap.
+- **Only translation is possible:** this kneecap's back does not follow its groove's curve. Moving it as well across and down, over ±8 mm across and 12 mm down to 4 mm up, never brought the median below 10.8 mm. A rigid move seats it at one facet, where the side view shows it touching.
+- **Front views:** the move is along the front view's depth, so the front view's outline is unchanged; only what lies in front of what could change.
+- **The cut:** the cut down the notch's middle passes the kneecap's inner edge. This kneecap spans x −171.7 to −121.1 mm, and the plane lies at −131.2. So the cut leaves only its inner 10 mm, whose outline stands 15.3 mm off the femur's inner half, though the whole kneecap's outline comes within 1.4 mm. No honest move closes that gap. So `knee_cruciates` leaves out the kneecap and both its tendons: the cut takes the patellar tendon away whole, and the quadriceps tendon's remaining inner edge was the "loose sliver" short of the kneecap.
+
+**Every band must meet what it attaches to, by rule.** A band's `ends` name the part at its start and at its end, each followed by the parts that lie on it there (`["femur", "femoral_cartilage"]`), empty where it runs on past the figure. `drawSide` checks every drawn band at each end, against the label image, and refuses the figure with the band, the end and what it misses:
+
+- the end lies within 2.5 mm (ATTACH) of its part as drawn. This is not asked where another part covers the end, where the band covers it seen end on, or where the cut took it away;
+- the half of the band nearer that end, as much of it as shows, touches its part, or the part covering the end, within 2.5 mm. So it may pass behind a bone, but never stop short of one.
+- A part a figure leaves out, or too little of which shows to be traced, is not asked of.
+
+The rule was tuned against the defects it must catch, not to pass:
+
+- Run on the first round's `knee_cruciates` spec with `ends` added, it refuses "quadriceps_tendon's start, at patella: the band stops short of patella".
+- Its first form asked only for band and bone near the end point. That refused the front view's patellar tendon, which passes behind the kneecap, so its end is hidden and it shows only from the bone's edge. It also passed the sliver, whose end the cut had taken.
+- The cruciates in the front view meet the cartilage around the notch, not bare bone, so the ends name it.
+- All four figures pass, both sides.
+
+**Search,** after merging main's class words (FMA's classes, `src/fma-classes.ts`, regenerated with the knee's 30 concepts: "cruciate ligament", "articular cartilage", "ligament" and two more class names join):
+
+- "menisci" finds `knee_menisci` first (26.00 against `knee_joint`'s 25.50).
+- "ACL" now finds `knee_cruciates` first, 25.25 against 24.52. Both met "ACL" only in a part's name (weight 4); `knee_joint` won by the 0.5 a front view gets when no view is asked. The cut figure's title now names its subject, "the cruciate ligaments (ACL and PCL)", which is a title's match (weight 5).
+- **"cruciate ligaments" does not:** `knee_joint` 25.85, `knee_cruciates` 25.57, `knee_menisci` 25.10.
+  - The cause is `namedParts`, which takes every part any of the query's words names. With the class word "ligament", "ligaments" alone names every ligament and tendon in `knee_joint`, and their share of its drawing outweighs the cruciates' share of theirs.
+  - Taking the parts every word names when there are any (else each word's own, so "radius and ulna" still names both) fixes it. But it breaks "cervical vertebrae", which then finds `cervical_vertebra_side` before `cervical_spine`: there, "cervical" also named the disks the union counted.
+  - Framing the cut figure on the cruciates raised it only to 25.64.
+  - So scoring is unchanged, and the trade-off is left to search's owner.
+
+**The liver, redrawn** (the defect found in the first round). `liver` as checked in was drawn before the rule that a node drawn as its own part leaves its parent's meshes, so its quadrate lobe, which its spec names, was not in it. The version stories may have drawn, `8239862a8ab04559`, is kept in `kept/liver/` (as `brain`'s was). It is redrawn from its spec, unchanged but for the check this round adds, as `d4494b635d0698a1`, which follows it, with six parts: the right, left, quadrate and caudate lobes and both ligaments. It was seen in both themes with every part labeled. From the front the quadrate lobe shows only as a sliver at the lower edge, beside the round ligament, as the caudate lobe does: both lie on the liver's underside, which a view from below would show.

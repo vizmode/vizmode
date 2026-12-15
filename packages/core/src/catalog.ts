@@ -882,7 +882,11 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
     const views = e.views.flatMap((v) =>
       v === "left" || v === "right" ? [v, "lateral"] : [v],
     );
-    score += views.includes(q.view) ? 6 : -3;
+    // A cut seen from the asked side shows what it shows halved, so it
+    // answers the view only half as well as the whole, unless the
+    // query asks for a cut.
+    const cut = q.view !== "section" && views.includes("section");
+    score += views.includes(q.view) ? (cut ? 3 : 6) : -3;
   } else if (e.views.includes("front")) {
     // Asked for no view, the front, as a figure is first drawn, before
     // its other views.

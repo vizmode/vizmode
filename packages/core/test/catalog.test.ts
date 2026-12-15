@@ -94,13 +94,23 @@ void suite("the catalog", () => {
         e.parts.some((p) => p.key === "femur"),
         name,
       );
+      // A cut seen from the side halves the femur: the whole side
+      // views come first, and the cut when a cut is asked for.
+      assert.ok(!e.views.includes("section"), name);
     }
+    assert.equal((await names("knee inside"))[0], "knee_cruciates");
     assert.equal((await names("heart chambers"))[0], "heart_inside");
     assert.equal((await names("heart valves"))[0], "heart_inside");
     assert.equal((await names("heart"))[0], "heart");
     assert.equal((await names("knee"))[0], "knee");
     assert.equal((await names("knee from the side"))[0], "knee_side");
-    assert.equal((await names("kneecap"))[0], "knee");
+    // The kneecap is in the knee's bones and in its joint, from the front.
+    const kneecap = entry((await names("kneecap"))[0] ?? "");
+    assert.ok(kneecap.views.includes("front"), kneecap.name);
+    assert.ok(
+      kneecap.parts.some((p) => p.key === "patella"),
+      kneecap.name,
+    );
     // The figures whose subject is the thing asked for come first: the
     // bronchial tree before the airways, the bile ducts before the gut.
     assert.equal((await names("bronchi"))[0], "bronchial_tree");
