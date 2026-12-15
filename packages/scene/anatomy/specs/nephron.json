@@ -1,0 +1,114 @@
+{
+  "title": "The nephron, from the renal corpuscle to the collecting duct (a short-looped and a long-looped nephron)",
+  "view": "illustration",
+  "svg": "hra-ftu/2d-ftu-kidney-nephron.svg",
+  "unit": "https://purl.humanatlas.io/2d-ftu/kidney-nephron",
+  "regions": ["abdomen"],
+  "systems": ["urinary"],
+  "clip": {
+    "margin": 8
+  },
+  "parts": [
+    {
+      "key": "renal_corpuscle",
+      "name": "Renal corpuscle (glomerulus in Bowman's capsule)",
+      "system": "corpuscle",
+      "groups": ["Renal_Corpuscle"],
+      "uberon": ["UBERON:0001229"],
+      "fma": ["FMA15625"]
+    },
+    {
+      "key": "proximal_tubule",
+      "name": "Proximal tubule",
+      "system": "proximal_tubule",
+      "groups": [
+        "Proximal_Tubule_S1_AS_1",
+        "Proximal_Tubule_S1_AS_2",
+        "Proximal_Tubule_S2_AS_1",
+        "Proximal_Tubule_S2_AS_2",
+        "Proximal_Tubule_S3_AS_1",
+        "Proximal_Tubule_S3_AS_2"
+      ],
+      "uberon": ["UBERON:0004196", "UBERON:0004197", "UBERON:0001290"],
+      "fma": ["FMA17693", "FMA17716"]
+    },
+    {
+      "key": "descending_thin_limb",
+      "name": "Thin descending limb of the loop of Henle",
+      "system": "thin_limb",
+      "groups": [
+        "Descending_Thin_Limb_Of_Loop_Of_Henle_AS_1",
+        "Descending_Thin_Limb_Of_Loop_Of_Henle_AS_2"
+      ],
+      "uberon": ["UBERON:0005096"],
+      "fma": ["FMA17719"]
+    },
+    {
+      "key": "ascending_thin_limb",
+      "name": "Thin ascending limb of the loop of Henle",
+      "system": "thin_limb",
+      "groups": [
+        "Ascending_Thin_Limb_Of_Loop_Of_Henle_AS_1",
+        "Ascending_Thin_Limb_Of_Loop_Of_Henle_AS_2"
+      ],
+      "uberon": ["UBERON:0004193"],
+      "fma": ["FMA17720"]
+    },
+    {
+      "key": "thick_ascending_limb",
+      "name": "Thick ascending limb of the loop of Henle",
+      "system": "thick_limb",
+      "groups": [
+        "Thick_Ascending_Limb_Of_Loop_Of_Henle_AS_1",
+        "Thick_Ascending_Limb_Of_Loop_Of_Henle_AS_2"
+      ],
+      "uberon": ["UBERON:0001291"],
+      "fma": ["FMA17722"]
+    },
+    {
+      "key": "macula_densa",
+      "name": "Macula densa",
+      "system": "macula_densa",
+      "groups": ["Macula_Densa_Cell_1", "Macula_Densa_Cell_2"],
+      "cl": ["CL:1000850"],
+      "fma": ["FMA86333"]
+    },
+    {
+      "key": "distal_convoluted_tubule",
+      "name": "Distal convoluted tubule",
+      "system": "distal_tubule",
+      "groups": [
+        "Distal_Convoluted_Tubule_AS_1",
+        "Distal_Convoluted_Tubule_AS_2"
+      ],
+      "uberon": ["UBERON:0001292"],
+      "fma": ["FMA17721"]
+    },
+    {
+      "key": "connecting_tubule",
+      "name": "Connecting tubule",
+      "system": "connecting_tubule",
+      "groups": ["Connecting_Tubule_AS_1", "Connecting_Tubule_AS_2"],
+      "uberon": ["UBERON:0005097"]
+    },
+    {
+      "key": "collecting_duct",
+      "name": "Collecting duct",
+      "system": "collecting_duct",
+      "groups": [
+        "Cortical_Collecting_Duct_AS",
+        "Outer_Medullary_Collecting_Duct_AS",
+        "Inner_Medullary_Collecting_Duct_AS"
+      ],
+      "uberon": ["UBERON:0004203", "UBERON:0004204", "UBERON:0004205"],
+      "fma": ["FMA15628"]
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
+    }
+  ]
+}

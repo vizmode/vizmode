@@ -39,6 +39,16 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { assetBytes, figureAsset, isAsset } from "./figure-asset.ts";
+import {
+  artCells,
+  type Cell,
+  cellsOf,
+  findById,
+  labelSvg,
+  parseSvg,
+  rasterLabels,
+  viewBoxOf,
+} from "./illustration.ts";
 
 /** One part of a figure, as its spec names it. */
 export interface PartSpec {
@@ -104,6 +114,31 @@ export interface PartSpec {
      */
     readonly pairs?: readonly (readonly [string, string])[];
   };
+  /**
+   * For a figure drawn from an illustration (FigureSpec's `svg`), the
+   * ids of its `Crosswalk` groups or shapes this part is, as the Atlas's
+   * catalog names them (`svg_group_id`, `svg_id`; "_x5F_" read as "_").
+   */
+  readonly groups?: readonly string[];
+  /**
+   * For a figure drawn from an illustration, the art's shapes this part
+   * is, by their fill, lower case ("#f7edef"): a structure the catalog
+   * maps no group to, as the blood in a capillary or the space inside
+   * Bowman's capsule. Drawn behind every part that names `groups`.
+   */
+  readonly fills?: readonly string[];
+  /**
+   * Only the art inside this box of the illustration, in its own units:
+   * [left, top, right, bottom].
+   */
+  readonly box?: readonly [number, number, number, number];
+  /** A cell type's Cell Ontology ids ("CL:0000182"). */
+  readonly cl?: readonly string[];
+  /**
+   * The UBERON ids the Atlas's catalog maps the part's groups to, which
+   * `fma` is checked against: UBERON's cross-reference to FMA.
+   */
+  readonly uberon?: readonly string[];
 }
 
 /** The views a figure is drawn from (FigureSpec's view). */
@@ -115,7 +150,8 @@ export type View =
   | "top"
   | "bottom"
   | "lateral"
-  | "medial";
+  | "medial"
+  | "illustration";
 
 export interface FigureSpec {
   readonly title: string;
@@ -235,6 +271,29 @@ export interface FigureSpec {
    * about −0.66 mm. 0 unless said.
    */
   readonly midline?: number;
+  /**
+   * A Human Reference Atlas 2D illustration (a functional tissue unit)
+   * to draw from instead of a 3D model, by its path under the data
+   * directory ("hra-ftu/2d-ftu-kidney-nephron.svg"); its parts name
+   * `groups` and `fills`, and its view is "illustration". Its `clip`
+   * margin is in the illustration's own units.
+   */
+  readonly svg?: string;
+  /** The unit's id in the Atlas's catalog, which its parts are checked against. */
+  readonly unit?: string;
+  /**
+   * The piece of an illustration drawn, in its own units, [left, top,
+   * right, bottom], in place of the box round the parts: one inset of
+   * several, as the liver lobule's.
+   */
+  readonly frame?: readonly [number, number, number, number];
+  /**
+   * The art's fills that are left empty, as a tubule's lumen or the
+   * labels' text. Every other fill no part claims (outlines, nuclei,
+   * shading) goes to the part beside it, as far as SEAM_REACH, so
+   * neighbors meet with no gap where the illustration drew a line.
+   */
+  readonly holes?: readonly string[];
 }
 
 /** A figure as the component draws it. */
@@ -266,6 +325,8 @@ export interface FigureSide {
     readonly light: readonly string[];
     /** Where a cutaway's plane cuts it, its cut face's loops. */
     readonly section?: readonly string[];
+    /** A cell type's Cell Ontology ids, for an illustration's part. */
+    readonly cl?: readonly string[];
   }[];
 }
 
@@ -400,7 +461,7 @@ function byHeader(data: string): Map<string, { file: string; fma: string }[]> {
 }
 
 /** Whose meshes a figure is drawn from: BodyParts3D or the Human Reference Atlas. */
-export type Source = "bodyparts3d" | "hra";
+export type Source = "bodyparts3d" | "hra" | "hra_ftu";
 
 /**
  * A glTF binary's meshes, by node name, each node's with every mesh
@@ -854,13 +915,39 @@ function traced(
   H: number,
   minArea: number,
   at: Pt,
+  corners?: number,
 ): string[] {
   return contours(mask, W, H)
     .map((l) => l.map(([x, y]): Pt => [x + at[0], y + at[1]]))
     .filter((l) => area(l) >= minArea)
     .map((l) => simplifyClosed(l, 1.2))
     .filter((l) => l.length >= 3)
+    .map((l) => (corners === undefined ? l : cornered(l, corners)))
     .map(encode);
+}
+
+/**
+ * A loop with a point `d` pixels in from each end of every edge longer
+ * than three times that, so the component's smoothing rounds its
+ * corners by about `d` and no more. A loop simplified to a few long
+ * straight edges, as a drawn tubule's is, would otherwise lose a
+ * quarter of each edge at every corner, and a rectangle would come out
+ * a lozenge.
+ */
+export function cornered(loop: readonly Pt[], d: number): Pt[] {
+  const out: Pt[] = [];
+  for (let i = 0; i < loop.length; i++) {
+    const a = loop[i]!;
+    const b = loop[(i + 1) % loop.length]!;
+    out.push(a);
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (len > 3 * d) {
+      const t = d / len;
+      out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+      out.push([b[0] - (b[0] - a[0]) * t, b[1] - (b[1] - a[1]) * t]);
+    }
+  }
+  return out;
 }
 
 // ----- Drawing a figure ---------------------------------------------------------
@@ -926,6 +1013,14 @@ export function drawFigure(
   spec: FigureSpec,
   data: string,
 ): FigureFile {
+  if (spec.svg !== undefined) {
+    if (spec.sides === true || spec.view !== "illustration") {
+      throw new Error(
+        `${name}: an illustration is drawn once, its view "illustration"`,
+      );
+    }
+    return drawIllustration(name, spec, data);
+  }
   if (spec.sides !== true) {
     if (spec.view === "lateral" || spec.view === "medial") {
       throw new Error(
@@ -1691,6 +1786,437 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
     height: H,
     source: spec.glb === undefined ? "bodyparts3d" : "hra",
     parts: out.filter((p) => p.d.length > 0),
+  };
+}
+
+// ----- Drawing an illustration -------------------------------------------------
+
+/** How much (pixels) an illustration's corners are rounded (cornered). */
+const CORNER = 3;
+
+/** How far (pixels) an outline's pixels reach to find the part beside them. */
+const SEAM_REACH = 4;
+
+/**
+ * An illustration's label image (drawIllustration): its size, each
+ * pixel's cell (an index into `cells`, or -1), and the cells, each a
+ * shape of a part.
+ */
+export function illustrationImage(
+  name: string,
+  spec: FigureSpec,
+  data: string,
+): {
+  W: number;
+  H: number;
+  cell: Int32Array;
+  cells: Cell[];
+  box: readonly [number, number, number, number];
+} {
+  const svg = parseSvg(fs.readFileSync(path.join(data, spec.svg!), "utf8"));
+  const crosswalk = findById(svg, "Crosswalk");
+  if (crosswalk === undefined) {
+    throw new Error(`${name}: the illustration has no Crosswalk group`);
+  }
+  const grouped = spec.parts.flatMap((p, i) =>
+    p.groups === undefined ? [] : [{ i, groups: p.groups }],
+  );
+  const SEAM = spec.parts.length;
+  const HOLE = SEAM + 1;
+  // The parts that claim each fill of the art, in the spec's order: a
+  // shape goes to the first whose box (if it gives one) holds it.
+  const claims = new Map<string, number[]>();
+  spec.parts.forEach((p, i) => {
+    for (const f of p.fills ?? []) {
+      claims.set(f, [...(claims.get(f) ?? []), i]);
+    }
+    if (p.fills === undefined && p.groups === undefined) {
+      throw new Error(`${name}: ${p.key} names no groups and no fills`);
+    }
+  });
+  const holes = new Set(spec.holes ?? []);
+  for (const f of holes) {
+    if (claims.has(f)) {
+      throw new Error(`${name}: the fill ${f} is a part's and a hole`);
+    }
+  }
+  let found: Cell[];
+  try {
+    found = cellsOf(
+      crosswalk,
+      grouped.map((g) => g.groups),
+    ).map((c) => ({ ...c, part: grouped[c.part]!.i }));
+  } catch (e) {
+    throw new Error(`${name}: ${(e as Error).message}`);
+  }
+  const art = artCells(svg, (f) =>
+    f.startsWith("~")
+      ? (claims.get(f.slice(1))?.[0] ?? SEAM)
+      : f === "url"
+        ? undefined
+        : (claims.get(f)?.[0] ?? (holes.has(f) ? HOLE : SEAM)),
+  );
+  // A tint ("~") no part claims hides nothing: it goes beneath the
+  // rest, a seam only where nothing else is drawn.
+  const loose = (c: Cell) => c.fill!.startsWith("~") && c.part === SEAM;
+  const cells: Cell[] = [
+    ...art.filter(loose),
+    ...art.filter((c) => !loose(c)),
+    ...found,
+  ];
+  for (const p of spec.parts) {
+    for (const f of p.fills ?? []) {
+      if (!cells.some((c) => c.fill === f || c.fill === `~${f}`)) {
+        throw new Error(`${name}: ${p.key}: no shape is filled ${f}`);
+      }
+    }
+  }
+
+  // The frame: the box round the parts the clip names (every part's
+  // unless said), in the illustration's units, from a first drawing.
+  const vb = viewBoxOf(svg);
+  const probeW = 1600;
+  const probeH = Math.round((probeW * vb[3]) / vb[2]);
+  const probe = rasterLabels(
+    labelSvg(cells, vb, probeW, probeH),
+    probeW,
+    probeH,
+  );
+  const framing = new Set(
+    (spec.clip?.parts ?? spec.parts.map((p) => p.key)).map((k) => {
+      const i = spec.parts.findIndex((p) => p.key === k);
+      if (i < 0) {
+        throw new Error(`${name}: the clip names no part "${k}"`);
+      }
+      return i;
+    }),
+  );
+  let [bx0, by0, bx1, by1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let y = 0; y < probeH; y++) {
+    for (let x = 0; x < probeW; x++) {
+      const c = probe[y * probeW + x]!;
+      if (c >= 0 && framing.has(cells[c]!.part)) {
+        bx0 = Math.min(bx0, x);
+        by0 = Math.min(by0, y);
+        bx1 = Math.max(bx1, x + 1);
+        by1 = Math.max(by1, y + 1);
+      }
+    }
+  }
+  const ps = vb[2] / probeW;
+  const margin = spec.clip?.margin ?? 0;
+  const f = spec.frame;
+  const box: [number, number, number, number] =
+    f !== undefined
+      ? [f[0], f[1], f[2] - f[0], f[3] - f[1]]
+      : [
+          vb[0] + bx0 * ps - margin,
+          vb[1] + by0 * ps - margin,
+          (bx1 - bx0) * ps + 2 * margin,
+          (by1 - by0) * ps + 2 * margin,
+        ];
+  const W =
+    spec.height !== undefined
+      ? Math.round((spec.height * box[2]) / box[3])
+      : (spec.width ?? 1000);
+  const H =
+    spec.height !== undefined ? spec.height : Math.round((W * box[3]) / box[2]);
+  const unit = box[2] / W;
+
+  // The label image: each pixel the cell it shows. A shape of the art
+  // two parts claim goes to the first whose box holds its middle.
+  const cell = rasterLabels(labelSvg(cells, box, W, H), W, H);
+  const sums = new Map<number, [number, number, number]>();
+  for (let k = 0; k < W * H; k++) {
+    const c = cell[k]!;
+    if (c >= 0 && cells[c]!.fill !== undefined) {
+      const t = sums.get(c) ?? [0, 0, 0];
+      t[0] += k % W;
+      t[1] += Math.floor(k / W);
+      t[2]++;
+      sums.set(c, t);
+    }
+  }
+  const owner = new Map<number, number>();
+  for (const [c, [sx, sy, n]] of sums) {
+    const ux = box[0] + (sx / n + 0.5) * unit;
+    const uy = box[1] + (sy / n + 0.5) * unit;
+    const claimants = claims.get(cells[c]!.fill!.replace(/^~/, ""));
+    if (claimants === undefined) {
+      continue;
+    }
+    const part = claimants.find((i) => {
+      const b = spec.parts[i]?.box;
+      return (
+        b === undefined ||
+        (ux >= b[0] && uy >= b[1] && ux <= b[2] && uy <= b[3])
+      );
+    });
+    owner.set(c, part ?? -1);
+  }
+  for (let k = 0; k < W * H; k++) {
+    const c = cell[k]!;
+    if (c >= 0 && (owner.get(c) === -1 || cells[c]!.part === HOLE)) {
+      cell[k] = -1;
+    }
+  }
+  const at = cells.map((c, i) => ({ ...c, part: owner.get(i) ?? c.part }));
+  cells.splice(0, cells.length, ...at);
+  // The art no part claims (an outline, a nucleus, a highlight) goes to
+  // the nearest cell beside it, out to SEAM_REACH.
+  {
+    let front: number[] = [];
+    for (let k = 0; k < W * H; k++) {
+      const c = cell[k]!;
+      if (c >= 0 && cells[c]!.part !== SEAM) {
+        front.push(k);
+      }
+    }
+    const isSeam = (k: number) =>
+      cell[k]! >= 0 && cells[cell[k]!]!.part === SEAM;
+    const reach = Math.max(SEAM_REACH, Math.round((SEAM_REACH * W) / 1000));
+    for (let step = 0; step < reach && front.length > 0; step++) {
+      const next: number[] = [];
+      for (const k of front) {
+        const x = k % W;
+        for (const j of [
+          k - W,
+          k + W,
+          x > 0 ? k - 1 : -1,
+          x < W - 1 ? k + 1 : -1,
+        ]) {
+          if (j >= 0 && j < W * H && isSeam(j)) {
+            cell[j] = cell[k]!;
+            next.push(j);
+          }
+        }
+      }
+      front = next;
+    }
+    // Past that, a shape of it as wide as a cell shows what it covers,
+    // as though it were not drawn.
+    const kept = cells.flatMap((c, i) => (c.part === SEAM ? [] : [i]));
+    let under: Int32Array | undefined;
+    for (let k = 0; k < W * H; k++) {
+      if (isSeam(k)) {
+        under ??= rasterLabels(
+          labelSvg(
+            kept.map((i) => cells[i]!),
+            box,
+            W,
+            H,
+          ),
+          W,
+          H,
+        );
+        const u = under[k]!;
+        const c = u < 0 ? -1 : kept[u]!;
+        cell[k] =
+          c >= 0 && owner.get(c) !== -1 && cells[c]!.part !== HOLE ? c : -1;
+      }
+    }
+  }
+  return { W, H, cell, cells, box };
+}
+
+/**
+ * A figure from a 2D illustration (FigureSpec's `svg`): each part's
+ * shapes drawn flat into a label image, the art's (`fills`) first, then
+ * the catalog's groups over them, each in document order; the art no
+ * part claims, its outlines, given to the part beside it. Each cell (one
+ * shape: a cell, a segment) is traced as a loop of its part, so a part
+ * of many cells keeps their borders, and shaded as a cushion, its edge
+ * falling away, lit as a mesh is, from the upper left: the illustration
+ * has no depth, and its own shading is not the house's.
+ */
+export function drawIllustration(
+  name: string,
+  spec: FigureSpec,
+  data: string,
+): FigureFile {
+  const image = illustrationImage(name, spec, data);
+  const { W, H, cells } = image;
+  const partAt = (k: number) =>
+    image.cell[k]! < 0 ? -1 : cells[image.cell[k]!]!.part;
+  // What is shaded and outlined as one: a cell of the catalog's groups
+  // on its own, and each part's art as a whole, which the illustration
+  // drew in pieces of one color and another.
+  const cell = image.cell.map((c) =>
+    c < 0
+      ? -1
+      : cells[c]!.fill === undefined
+        ? c
+        : cells.length + cells[c]!.part,
+  );
+
+  // Each cell a cushion: its height rises from its edge over RISE
+  // pixels, then is flat; lit from the upper left and front, smoothed
+  // within the cell, then banded as a mesh's light is.
+  const RISE = Math.max(3, Math.round(W / 125));
+  const dist = new Float64Array(W * H);
+  for (let k = 0; k < W * H; k++) {
+    const c = cell[k]!;
+    if (c < 0) {
+      continue;
+    }
+    const x = k % W;
+    const y = (k - x) / W;
+    const edge =
+      x === 0 ||
+      y === 0 ||
+      x === W - 1 ||
+      y === H - 1 ||
+      cell[k - 1] !== c ||
+      cell[k + 1] !== c ||
+      cell[k - W] !== c ||
+      cell[k + W] !== c;
+    dist[k] = edge ? 0.5 : Infinity;
+  }
+  // Two passes of a chamfer distance, within each cell.
+  const D = Math.SQRT2;
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const k = y * W + x;
+      if (cell[k]! < 0) continue;
+      let d = dist[k]!;
+      if (x > 0 && cell[k - 1] === cell[k]) d = Math.min(d, dist[k - 1]! + 1);
+      if (y > 0 && cell[k - W] === cell[k]) d = Math.min(d, dist[k - W]! + 1);
+      if (x > 0 && y > 0 && cell[k - W - 1] === cell[k])
+        d = Math.min(d, dist[k - W - 1]! + D);
+      if (x < W - 1 && y > 0 && cell[k - W + 1] === cell[k])
+        d = Math.min(d, dist[k - W + 1]! + D);
+      dist[k] = d;
+    }
+  }
+  for (let y = H - 1; y >= 0; y--) {
+    for (let x = W - 1; x >= 0; x--) {
+      const k = y * W + x;
+      if (cell[k]! < 0) continue;
+      let d = dist[k]!;
+      if (x < W - 1 && cell[k + 1] === cell[k])
+        d = Math.min(d, dist[k + 1]! + 1);
+      if (y < H - 1 && cell[k + W] === cell[k])
+        d = Math.min(d, dist[k + W]! + 1);
+      if (x < W - 1 && y < H - 1 && cell[k + W + 1] === cell[k])
+        d = Math.min(d, dist[k + W + 1]! + D);
+      if (x > 0 && y < H - 1 && cell[k + W - 1] === cell[k])
+        d = Math.min(d, dist[k + W - 1]! + D);
+      dist[k] = d;
+    }
+  }
+  const height = new Float64Array(W * H);
+  for (let k = 0; k < W * H; k++) {
+    const t = Math.min(dist[k]!, RISE) / RISE;
+    height[k] = RISE * (1 - (1 - t) * (1 - t));
+  }
+  const L = (() => {
+    const v = [-0.45, 0.55, 0.7];
+    const n = Math.hypot(...v);
+    return v.map((c) => c / n);
+  })();
+  const lit = new Float64Array(W * H);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const k = y * W + x;
+      if (cell[k]! < 0) continue;
+      const h = (dx: number, dy: number) => {
+        const xx = x + dx;
+        const yy = y + dy;
+        if (xx < 0 || yy < 0 || xx >= W || yy >= H) return height[k]!;
+        const j = yy * W + xx;
+        return cell[j] === cell[k] ? height[j]! : height[k]!;
+      };
+      const gx = (h(1, 0) - h(-1, 0)) / 2;
+      const gy = -(h(0, 1) - h(0, -1)) / 2;
+      lit[k] = (-gx * L[0]! - gy * L[1]! + L[2]!) / Math.hypot(gx, gy, 1);
+    }
+  }
+  const blur = Math.max(1, Math.round(W / 500));
+  for (let pass = 0; pass < 2; pass++) {
+    for (const horizontal of [true, false]) {
+      const tmp = new Float64Array(W * H);
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const k = y * W + x;
+          if (cell[k]! < 0) continue;
+          let sum = 0;
+          let n = 0;
+          for (let d = -blur; d <= blur; d++) {
+            const xx = horizontal ? x + d : x;
+            const yy = horizontal ? y : y + d;
+            if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+            const j = yy * W + xx;
+            if (cell[j] === cell[k]) {
+              sum += lit[j]!;
+              n++;
+            }
+          }
+          tmp[k] = sum / n;
+        }
+      }
+      lit.set(tmp);
+    }
+  }
+
+  // Each part traced within the box round its pixels: its outline cell
+  // by cell, its shadow and light as a whole.
+  const parts = spec.parts.map((p, i) => {
+    let [x0, y0, x1, y1] = [W, H, -1, -1];
+    for (let k = 0; k < W * H; k++) {
+      if (partAt(k) === i) {
+        const x = k % W;
+        const y = (k - x) / W;
+        x0 = Math.min(x0, x);
+        y0 = Math.min(y0, y);
+        x1 = Math.max(x1, x);
+        y1 = Math.max(y1, y);
+      }
+    }
+    const bw = Math.max(0, x1 - x0 + 1);
+    const bh = Math.max(0, y1 - y0 + 1);
+    const at: Pt = [x0, y0];
+    const shadow = new Uint8Array(bw * bh);
+    const light = new Uint8Array(bw * bh);
+    const own = new Map<number, Uint8Array>();
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const k = y * W + x;
+        if (partAt(k) !== i) continue;
+        const j = (y - y0) * bw + (x - x0);
+        let mask = own.get(cell[k]!);
+        if (mask === undefined) {
+          mask = new Uint8Array(bw * bh);
+          own.set(cell[k]!, mask);
+        }
+        mask[j] = 1;
+        if (lit[k]! < 0.45) {
+          shadow[j] = 1;
+        } else if (lit[k]! > 0.88) {
+          light[j] = 1;
+        }
+      }
+    }
+    return {
+      key: p.key,
+      name: p.name,
+      system: p.system,
+      fma: (p.fma ?? []) as readonly string[],
+      ...(p.cl === undefined ? {} : { cl: p.cl }),
+      d: [...own.keys()]
+        .sort((a, b) => a - b)
+        .flatMap((c) => traced(own.get(c)!, bw, bh, 25, at, CORNER)),
+      shadow: traced(shadow, bw, bh, 40, at, CORNER),
+      light: traced(light, bw, bh, 40, at, CORNER),
+    };
+  });
+  return {
+    name,
+    title: spec.title,
+    view: spec.view,
+    width: W,
+    height: H,
+    source: "hra_ftu",
+    parts: parts.filter((p) => p.d.length > 0),
   };
 }
 

@@ -1,0 +1,72 @@
+{
+  "title": "A pulmonary alveolus, where blood takes up oxygen from the air",
+  "view": "illustration",
+  "svg": "hra-ftu/2d-ftu-lung-pulmonary-alveolus.svg",
+  "unit": "https://purl.humanatlas.io/2d-ftu/lung-pulmonary-alveolus",
+  "regions": ["thorax"],
+  "systems": ["respiratory"],
+  "clip": {
+    "margin": 4
+  },
+  "parts": [
+    {
+      "key": "alveolar_wall",
+      "name": "Alveolar wall, the thin septum between air spaces",
+      "system": "septum",
+      "fills": ["#fcf3f0"],
+      "fma": ["FMA14117"]
+    },
+    {
+      "key": "capillaries",
+      "name": "Capillaries, lined by endothelial cells",
+      "system": "capillary",
+      "fills": ["#f4e4eb", "#e2a489"],
+      "groups": ["Capillary_Endothelial_Cell"],
+      "cl": ["CL:4028002"],
+      "fma": ["FMA14121"]
+    },
+    {
+      "key": "type_1_pneumocytes",
+      "name": "Type I pneumocytes, the thin cells air crosses",
+      "system": "pneumocyte_1",
+      "groups": ["Type_I_Pneumocyte"],
+      "cl": ["CL:0002062"]
+    },
+    {
+      "key": "type_2_pneumocytes",
+      "name": "Type II pneumocytes, which make surfactant",
+      "system": "pneumocyte_2",
+      "fills": ["#97d1cf"],
+      "groups": ["Type_II_Pneumocyte"],
+      "cl": ["CL:0002063"]
+    },
+    {
+      "key": "fibroblasts",
+      "name": "Fibroblasts of the wall",
+      "system": "fibroblast",
+      "groups": ["Lung_Matrix_Fibroblast"],
+      "cl": ["CL:4028004"]
+    },
+    {
+      "key": "myofibroblasts",
+      "name": "Myofibroblasts of the secondary crests",
+      "system": "myofibroblast",
+      "groups": ["Secondary_Crest_Myofibroblast"],
+      "cl": ["CL:4033016"]
+    },
+    {
+      "key": "pericytes",
+      "name": "Pericytes, wrapped round the capillaries",
+      "system": "pericyte",
+      "groups": ["Lung_Pericyte"],
+      "cl": ["CL:0009089"]
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
+    }
+  ]
+}

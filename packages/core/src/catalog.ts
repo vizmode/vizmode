@@ -192,9 +192,21 @@ function columns(
     ]
       .filter((w) => w !== "")
       .join(" · "),
-    terms: e.terms.join(" "),
+    terms: e.terms.map(termWord).join(" "),
   };
 }
+
+/**
+ * A term as one word, its vocabulary's prefix joined to its number:
+ * "CL:0000182" as "CL0000182", so a search finds the term whole and
+ * never every term of the vocabulary.
+ */
+function termWord(term: string): string {
+  return term.replace(/^([A-Za-z]+):(\d+)$/, "$1$2");
+}
+
+/** The vocabularies whose ids are a prefix, a colon and a number. */
+const TERM_PREFIXES: ReadonlySet<string> = new Set(["cl"]);
 
 /** A view's words, so "side" finds a lateral view. */
 function viewWords(view: string): string {
@@ -211,6 +223,7 @@ const VIEW_WORDS: Readonly<Record<string, string>> = {
   top: "top above superior",
   bottom: "bottom below base inferior underside",
   section: "section inside cutaway",
+  illustration: "illustration tissue microscopic cells",
 };
 
 /**
@@ -387,7 +400,14 @@ function wordsOf(text: string): string[] {
 
 /** Reads a query: its words, and the side and view it asks for. */
 export function parseQuery(text: string): Query {
-  const all = wordsOf(text);
+  // A term asked for by its id, "CL:0000182", is one word, as indexed.
+  const all = wordsOf(text).flatMap((w, i, ws) =>
+    TERM_PREFIXES.has(w) && /^\d+$/.test(ws[i + 1] ?? "")
+      ? [`${w}${ws[i + 1]}`]
+      : TERM_PREFIXES.has(ws[i - 1] ?? "") && /^\d+$/.test(w)
+        ? []
+        : [w],
+  );
   const words: string[][] = [];
   let side: Side | undefined;
   let view: string | undefined;
@@ -457,9 +477,13 @@ export function ftsMatch(q: Query): string | null {
   return terms.size === 0 ? null : [...terms].join(" OR ");
 }
 
-/** A word with a plural's ending off, so "bones" meets "bone". */
+/**
+ * A word with a plural's ending off, so "bones" meets "bone": "es" after
+ * the sounds that take it ("branches", "arteries"), else the "s", so
+ * "lobes" is "lobe" and never begins "lobule".
+ */
 function stem(w: string): string {
-  if (w.length > 4 && w.endsWith("es") && !w.endsWith("ses")) {
+  if (w.length > 4 && /([^s]s|[xz]|[cs]h|i)es$/.test(w)) {
     return w.slice(0, -2);
   }
   if (w.length > 3 && w.endsWith("s") && !w.endsWith("ss")) {

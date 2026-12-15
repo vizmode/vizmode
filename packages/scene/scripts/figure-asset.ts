@@ -17,7 +17,7 @@ export interface OldFigure extends OldSide {
   readonly name: string;
   readonly title: string;
   readonly view: string;
-  readonly source: "bodyparts3d" | "hra";
+  readonly source: "bodyparts3d" | "hra" | "hra_ftu";
   readonly left?: OldSide;
 }
 
@@ -29,6 +29,8 @@ interface OldSide {
     readonly name: string;
     readonly system: string;
     readonly fma: readonly string[];
+    /** A cell type's Cell Ontology ids, for an illustration's part. */
+    readonly cl?: readonly string[];
     readonly d: readonly string[];
     readonly shadow: readonly string[];
     readonly light: readonly string[];
@@ -93,7 +95,7 @@ export function figureAsset(
   const view = spec?.view ?? fig.view;
   const cutaway = spec?.cut !== undefined || spec?.section !== undefined;
   // The parts in order, each side's FMA concepts together.
-  const parts = new Map<string, AssetPart & { fma: string[] }>();
+  const parts = new Map<string, AssetPart & { fma: string[]; cl: string[] }>();
   for (const side of [fig, ...(fig.left === undefined ? [] : [fig.left])]) {
     for (const p of side.parts) {
       const had = parts.get(p.key);
@@ -103,9 +105,11 @@ export function figureAsset(
           name: p.name,
           system: p.system,
           fma: [...p.fma],
+          cl: [...(p.cl ?? [])],
         });
       } else {
         had.fma.push(...p.fma.filter((c) => !had.fma.includes(c)));
+        had.cl.push(...(p.cl ?? []).filter((c) => !had.cl.includes(c)));
       }
     }
   }
@@ -122,9 +126,16 @@ export function figureAsset(
     ...(sides === undefined ? {} : { sides }),
     ...(spec?.regions === undefined ? {} : { regions: spec.regions }),
     ...(spec?.systems === undefined ? {} : { systems: spec.systems }),
-    parts: [...parts.values()].map(({ fma, ...p }) => ({
+    parts: [...parts.values()].map(({ fma, cl, ...p }) => ({
       ...p,
-      ...(fma.length === 0 ? {} : { terms: { fma } }),
+      ...(fma.length === 0 && cl.length === 0
+        ? {}
+        : {
+            terms: {
+              ...(fma.length === 0 ? {} : { fma }),
+              ...(cl.length === 0 ? {} : { cl }),
+            },
+          }),
     })),
     sources: [SOURCES[fig.source]!],
     provenance: { made, ...(checked.length === 0 ? {} : { checked }) },

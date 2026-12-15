@@ -88,8 +88,10 @@ export interface AssetPart {
   /** The family's grouping of the part, which its form colors by. */
   readonly system?: string;
   /**
-   * The source vocabulary's own terms, by vocabulary: anatomy's FMA
-   * concepts, `{"fma": ["FMA7088"]}`.
+   * The source vocabularies' own terms, by vocabulary: anatomy's FMA
+   * concepts, `{"fma": ["FMA7088"]}`, and a cell's Cell Ontology types,
+   * `{"cl": ["CL:0000182"]}`, which FMA has no concept for: the
+   * vocabularies of TERMS.
    */
   readonly terms?: Readonly<Record<string, readonly string[]>>;
 }
@@ -162,6 +164,41 @@ export interface AssetPin {
 export type AssetTable = Readonly<Record<string, AssetPin>>;
 
 /**
+ * The vocabularies a part's terms come from, each with the form of its
+ * ids: the Foundational Model of Anatomy's concepts, and the Cell
+ * Ontology's cell types.
+ */
+export const TERMS: Readonly<Record<string, RegExp>> = {
+  fma: /^FMA\d+$/,
+  cl: /^CL:\d{7}$/,
+};
+
+/** What is wrong with a part's terms, each problem one sentence. */
+function termProblems(key: string, terms: unknown): string[] {
+  if (typeof terms !== "object" || terms === null || Array.isArray(terms)) {
+    return [`the part "${key}" gives its "terms" by vocabulary`];
+  }
+  const out: string[] = [];
+  for (const [v, ids] of Object.entries(terms)) {
+    const form = TERMS[v];
+    if (form === undefined) {
+      out.push(
+        `the part "${key}" names terms of "${v}", not one of ${Object.keys(TERMS).join(", ")}`,
+      );
+    } else if (
+      !Array.isArray(ids) ||
+      ids.length === 0 ||
+      !ids.every((id) => typeof id === "string" && form.test(id))
+    ) {
+      out.push(
+        `the part "${key}" lists its "${v}" terms as ids of the form ${form.source}`,
+      );
+    }
+  }
+  return out;
+}
+
+/**
  * The sources assets are made from, by id: what a story's sources list
  * shows for each. An asset names its sources in full, and publishing
  * checks that it names them as here, so the credit a viewer shows is
@@ -183,6 +220,14 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     url: "https://humanatlas.io/3d-reference-library",
     license: "CC BY 4.0",
     note: "the anatomy figures, adapted; CC BY 4.0",
+  },
+  hra_ftu: {
+    id: "hra_ftu",
+    title: "Human Reference Atlas, 2D functional tissue units",
+    by: "HuBMAP, NIH Common Fund",
+    url: "https://humanatlas.io/2d-ftu-illustrations",
+    license: "CC BY 4.0",
+    note: "the tissue figures, adapted; CC BY 4.0",
   },
 };
 
@@ -369,6 +414,9 @@ export function assetProblems(value: unknown): string[] {
       }
       if (typeof p?.name !== "string" || p.name === "") {
         out.push(`the part "${String(p?.key)}" has no "name"`);
+      }
+      if (p?.terms !== undefined) {
+        out.push(...termProblems(String(p.key), p.terms));
       }
     }
   }
