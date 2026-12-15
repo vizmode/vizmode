@@ -8,57 +8,60 @@ The encyclopedia of visuals (PLAN.md, "The encyclopedia of visuals: a standing p
 
 **Their weight,** each figure's JSON as `anatomy/figures/` holds it, compressed at the best level:
 
-| figure | raw | gzip | brotli | parts |
-|---|---:|---:|---:|---:|
-| airways | 8,661 | 5,169 | 4,592 | 3 |
-| brain | 6,438 | 3,705 | 3,253 | 6 |
-| digestive | 12,156 | 6,965 | 6,099 | 10 |
-| eye_inside | 5,722 | 2,753 | 2,375 | 10 |
-| heart | 12,172 | 6,393 | 5,581 | 11 |
-| heart_inside | 10,069 | 5,631 | 4,975 | 8 |
-| hip (both sides) | 5,897 | 3,282 | 2,866 | 3 |
-| hip_side (both sides) | 5,874 | 3,127 | 2,712 | 3 |
-| kidneys | 6,106 | 3,469 | 3,062 | 10 |
-| knee (both sides) | 5,255 | 2,738 | 2,386 | 5 |
-| knee_side (both sides) | 5,694 | 2,997 | 2,614 | 5 |
-| leg | 5,231 | 3,013 | 2,676 | 7 |
-| liver | 2,173 | 1,187 | 1,065 | 5 |
-| lungs | 3,540 | 2,032 | 1,805 | 5 |
-| lungs_inside | 11,222 | 5,455 | 4,835 | 6 |
-| **all 15** | **106,210** | **57,916** | **50,896** | **97** |
+| figure                 |         raw |       gzip |     brotli |  parts |
+| ---------------------- | ----------: | ---------: | ---------: | -----: |
+| airways                |       8,661 |      5,169 |      4,592 |      3 |
+| brain                  |       6,438 |      3,705 |      3,253 |      6 |
+| digestive              |      12,156 |      6,965 |      6,099 |     10 |
+| eye_inside             |       5,722 |      2,753 |      2,375 |     10 |
+| heart                  |      12,172 |      6,393 |      5,581 |     11 |
+| heart_inside           |      10,069 |      5,631 |      4,975 |      8 |
+| hip (both sides)       |       5,897 |      3,282 |      2,866 |      3 |
+| hip_side (both sides)  |       5,874 |      3,127 |      2,712 |      3 |
+| kidneys                |       6,106 |      3,469 |      3,062 |     10 |
+| knee (both sides)      |       5,255 |      2,738 |      2,386 |      5 |
+| knee_side (both sides) |       5,694 |      2,997 |      2,614 |      5 |
+| leg                    |       5,231 |      3,013 |      2,676 |      7 |
+| liver                  |       2,173 |      1,187 |      1,065 |      5 |
+| lungs                  |       3,540 |      2,032 |      1,805 |      5 |
+| lungs_inside           |      11,222 |      5,455 |      4,835 |      6 |
+| **all 15**             | **106,210** | **57,916** | **50,896** | **97** |
 
 A figure averages 7.1 KB raw and 3.9 KB gzipped. So 10,000 figures would be about 70 MB raw and 39 MB gzipped: far too much for any bundle or package, and nothing for R2.
 
 **Decoding one** (JSON.parse and every loop's polyline decoded, Node, median of 9): 0.04 to 0.46 ms a figure, 1.9 ms for all 15, which hold 29,865 points. The machine's load average was about 300 while this ran (other worktrees' builds), so these are upper bounds. A figure's draw, with its loops cached, was 1.2 ms (notebooks/anatomy.md).
 
 **What a figure's chunk costs a story's load,** as the players load figures today (`chunks/loader.ts`):
+
 - one request per figure drawn, 1.2 to 7.0 KB gzipped, which a browser keeps for good since the chunk's name is its digest;
 - **asked for late:** a figure is fetched only when the first evaluation that draws it throws PendingError. So it comes after the player has booted, read the story, loaded the fonts and drawn once: one more round trip on the way to the first picture, in series with the fonts rather than beside them. The picture is then evaluated again.
 - **Not the story's own bytes:** the manifest maps a figure's name to the newest chunk of that name in the player's build. When #228 redrew the knee, every story already made with the knee began to draw the new one, with no word from its author.
 
 **What every player carries for the figures it may never draw.** The index (`FIGURES`, from `src/atlas-index.ts`) and the manifest's entries are compiled into the site's player, the in-chat view, the export template and the local window alike:
+
 - the `FIGURES` literal is 7,363 bytes minified (1,531 gzipped) for 15 figures;
 - the manifest's `atlas/<figure>` entries are 649 bytes;
 - so about 535 bytes raw, and about 105 gzipped, a figure.
 
 | figures | in every player, raw | gzipped | against the player (2.79 MB, 934 KB gzipped) |
-|---:|---:|---:|---:|
-| 15 | 8 KB | 1.6 KB | 0.2% |
-| 1,000 | 535 KB | 105 KB | 11% |
-| 10,000 | 5.3 MB | 1.05 MB | 112% |
+| ------: | -------------------: | ------: | -------------------------------------------: |
+|      15 |                 8 KB |  1.6 KB |                                         0.2% |
+|   1,000 |               535 KB |  105 KB |                                          11% |
+|  10,000 |               5.3 MB | 1.05 MB |                                         112% |
 
 **How the source grows.** `atlas-index.ts` is 13,501 characters of formatted TypeScript for 15 figures. As JSON it is 144 characters a figure plus 63 a part. The scene package compiles it, so `core` (story.ts, guides.ts), every player and the Worker's engine carry it. Every new figure is a commit to the index and a rebuild of every player.
 
 **What listing costs the model.** The anatomy guide (`scene_guide {"topic": "diagrams/anatomy"}`) answers with 5,438 characters, of which its figure list is 2,411: 161 characters a figure, 79 for its name and title and 12.6 for each part's key.
 
-| figures | the list | against GUIDE_ANSWER_BUDGET (25,000) | tokens, about |
-|---:|---:|---:|---:|
-| 15 | 2,411 | 10% | 690 |
-| about 136 | 22,000 | the guide passes its budget | 6,300 |
-| 1,000 | 160,700 | 6.4 times | 46,000 |
-| 10,000 | 1,607,000 | 64 times | 460,000 |
+|   figures |  the list | against GUIDE_ANSWER_BUDGET (25,000) | tokens, about |
+| --------: | --------: | -----------------------------------: | ------------: |
+|        15 |     2,411 |                                  10% |           690 |
+| about 136 |    22,000 |          the guide passes its budget |         6,300 |
+|     1,000 |   160,700 |                            6.4 times |        46,000 |
+|    10,000 | 1,607,000 |                             64 times |       460,000 |
 
 The full skeleton alone (step 3), some 200 bones with whole-skeleton figures, passes the budget. Claude Code keeps a tool result over about 50,000 characters out of the model's context, so past about 300 figures the guide could not be read at all.
+
 - **The manual** (`MANUAL_BUDGET`, 45,000) is 30,119 characters. It doesn't list figures. Its index line for anatomy is 685 characters, though: a hand-written roll of what the figures cover, which grows with every subject.
 
 **A defect found on the way:** the local window that follows a session in Claude Code sets no figure loader (`viewer/src/main.ts`). Its bundle carries "this host draws no anatomy figures" and no figure chunk names, so any story that draws anatomy fails to draw there. Only the in-chat view, the site's player, exports and the engine's frames had figures.
@@ -68,6 +71,7 @@ The full skeleton alone (step 3), some 200 bones with whole-skeleton figures, pa
 Each decision in the brief held against the numbers above; the measurements chose some of the details.
 
 **The contract** (`packages/scene/src/catalog.ts`). An asset is one JSON object, `format: 1`, with a head and a body:
+
 - the head holds:
   - `name`, `family` ("anatomy") and `kind` ("figure"), and a `title`;
   - `views`; `sides` where it is drawn for each; `regions` and `systems` for search;
@@ -80,6 +84,7 @@ Each decision in the brief held against the numbers above; the measurements chos
 **Versions.** A version is the first 16 hex digits of the SHA-256 of the object's bytes, as the player's chunks are named. An object is immutable and served at `/catalog/<name>/<version>.json`.
 
 **Pins.** A story keeps the version of each asset it draws, `SessionRecord.assets`, by name, and every beat carries the table as it stood when that beat committed, `BeatEntry.assets`, as it carries its pictures.
+
 - The first time a submission names an asset the story has no pin for, the session resolves it (`#takeAssets`). It takes the catalog's current version (`Host.catalog.resolve`) or, with no catalog, the one this build ships.
 - A name the story's committed beats drew before pins keeps the version they drew.
 - After that the pin stands. A new version in the catalog changes no story until it is told to take it: `{"story": {"assets": "newest"}}` checks the call with the newest version of everything the story draws and, on commit, restamps every beat, as a change of audience does.
@@ -87,33 +92,37 @@ Each decision in the brief held against the numbers above; the measurements chos
 - Every engine job carries the table (`assets` beside `images`). The evaluator draws `pinOf(table, name)`, and the memo and the stills cache key on it.
 
 **Stories made before pins** draw what they drew. `scene/src/catalog-legacy.ts`, `LEGACY_PINS`, names the version each figure had when figures became assets. The migration writes it and only ever adds to it. A beat with no table, or a name its table lacks, draws that version.
+
 - A pin whose version is later redrawn must stay drawable. `scripts/migrate-figures.ts`'s `keepPinned` writes such a version into `anatomy/kept/<name>/<version>.json` from git's history of the figure.
 - The publish script publishes `kept/` as non-current versions.
 
 **Parts keep their keys.** A story names parts by key, and "newest" restamps beats that name them. So the publish refuses a new current version that drops a key of the one it follows, naming the key: a part that goes makes a new asset.
 
 **Credit** stays per asset and per source. A pin carries its version's source ids, and `assetCredits(entries)` gives the sources a story owes by its pins, never by a list compiled into the build. The viewer's sources and every export read it.
+
 - An id must be one `SOURCES` knows, and the contract check holds an asset's sources to `SOURCES`' entries. So a new source is a change to `scene` first, then its assets.
 
 **Loading.** Each host says once how an asset version reaches it (`setAssetLoader`, `scene/src/catalog-load.ts`). A version asked for before it has come makes the picture wait (PendingError); one that failed is asked again at the next real need, as fonts are. Nothing of the library is in any bundle; `FIGURES` and `atlas-index.ts` are gone.
 
-| where | how a version comes |
-|---|---|
+| where                                        | how a version comes                                                                                               |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | the site's player, a view framed by the site | the page around the frame fetches `/catalog/…` (`relay.ts`'s `chunkPath`), checked against the digest in its name |
-| the view in Claude | from the site, or through the hidden `scene_view_chunk`, which takes an asset's file too (`VIEW_FILE`) |
-| the local window | `/catalog/…` from the local server: the defect above, fixed |
-| an exported page | inlined in the page's data by file, `assets["knee/<version>.json"]`; the page reaches nothing |
-| the local engine | the seed and the cache on disk; its process may now read `$VIZMODE_HOME/catalog/objects` and nothing else new |
-| the hosted engine and exporter | R2, through the binding they already get fonts by (`FONTS.asset`) |
+| the view in Claude                           | from the site, or through the hidden `scene_view_chunk`, which takes an asset's file too (`VIEW_FILE`)            |
+| the local window                             | `/catalog/…` from the local server: the defect above, fixed                                                       |
+| an exported page                             | inlined in the page's data by file, `assets["knee/<version>.json"]`; the page reaches nothing                     |
+| the local engine                             | the seed and the cache on disk; its process may now read `$VIZMODE_HOME/catalog/objects` and nothing else new     |
+| the hosted engine and exporter               | R2, through the binding they already get fonts by (`FONTS.asset`)                                                 |
 
 Playback merges each beat's table into the player and starts fetching each pinned version its beat draws as the story loads, beside the fonts rather than after the first picture. A name in the table that no beat draws is never fetched (`viewer/test/assets.test.ts`).
 
 **The figures' files** (`scene/anatomy/figures/*.json`) are now the objects themselves. They are both the seed every local install draws offline and the publish script's input.
+
 - `scripts/anatomy.ts` writes the contract directly, keeps a figure's `made` when a redraw leaves its body the same, and sets `follows` when it does not.
 - Specs gained `regions`, `systems` and `checked`.
 - `scripts/migrate-figures.ts` converts any figure still in the old format, using its spec and its file's last commit date as `made`. It works over whatever `anatomy/figures/` holds and whatever `atlas-index.ts` registered, then deletes the index. It is idempotent: run again after the skeleton's figures merge, it converts those and leaves the rest.
 
 **Search, not listing.** `core/src/catalog.ts` holds the index's schema (`CATALOG_SCHEMA`), its writes (`publishStatements`) and its search (`searchCatalog`), one SQL for D1 and node:sqlite alike.
+
 - The index has three tables:
   - `CatalogAsset`: an asset's current version and its entry, as JSON;
   - `CatalogVersion`: every version published, kept for good;
@@ -124,6 +133,7 @@ Playback merges each beat's table into the player and starts fetching each pinne
 - The anatomy guide no longer lists figures: it says how to search and names ten to start from. Its `when` line in the manual is a fixed statement of coverage, so neither grows with the catalog.
 
 **Hosted** (`packages/mcp/src/catalog/`). Objects live in the media bucket under `catalog/`, and the index in the read model, `vizmode-reads`.
+
 - No Durable Object is in the read path:
   - a session resolves and searches in D1 (`catalogOf(env)`, the StoryDomain host's `catalog`);
   - the engine reads R2 through its binding;
@@ -136,6 +146,7 @@ Playback merges each beat's table into the player and starts fetching each pinne
 - The deploy runs it before it deploys the Workers, and checks it in memory in a dry run, which CI runs on every push. `scripts/dev.ts` publishes into wrangler's local state.
 
 **Local.** `host-local/src/catalog.ts`'s `LocalCatalog` uses the same contract and the same SQL.
+
 - Its index is the seed's figures with the site's index over them, `<site>/catalog/index.json`, kept for a day in `$VIZMODE_HOME/catalog/index.json`, in SQLite kept on disk (see the startup entry below).
 - Objects come from the seed, then the cache `$VIZMODE_HOME/catalog/objects/<name>/<version>.json`, then the site, checked against the digest and the contract before they are kept.
 - `resolve` fetches each version it pins into the cache, and a copied story fetches its pins (`forkInto`), so the engine's process, which never reaches the network, finds them on disk.
@@ -144,6 +155,7 @@ Playback merges each beat's table into the player and starts fetching each pinne
 ## 2026-12-14: what it measures now
 
 **Drawing is unchanged.** Fourteen frames of three stories that draw all 15 figures were drawn before any change, from records committed then:
+
 - the heart and its cutaway with highlight, hide, colors and Callouts; the chest; the joints, left and right, from the front and the side;
 - at the end, at a step and at a word, in both themes.
 
@@ -151,26 +163,26 @@ Drawn again from the same records after the change, all 14 PNGs are byte-identic
 
 **Search finds the right figures** (`core/test/catalog.test.ts`, over today's 15):
 
-| query | first |
-|---|---|
-| left femur side view | knee_side and hip_side, then hip and knee |
-| heart chambers, heart valves | heart_inside |
-| knee from the side | knee_side |
-| kneecap | knee (and knee_side) |
-| bronchi | airways |
-| lungs inside | lungs_inside |
-| gallbladder | digestive |
-| frontal lobe | brain |
-| retina | eye_inside |
-| FMA24474 (right femur) | the five figures with it |
+| query                        | first                                     |
+| ---------------------------- | ----------------------------------------- |
+| left femur side view         | knee_side and hip_side, then hip and knee |
+| heart chambers, heart valves | heart_inside                              |
+| knee from the side           | knee_side                                 |
+| kneecap                      | knee (and knee_side)                      |
+| bronchi                      | airways                                   |
+| lungs inside                 | lungs_inside                              |
+| gallbladder                  | digestive                                 |
+| frontal lobe                 | brain                                     |
+| retina                       | eye_inside                                |
+| FMA24474 (right femur)       | the five figures with it                  |
 
 **Search at scale,** over synthetic entries built from BodyParts3D's part-of lists (each parent concept a figure, its children its parts, in four views), in node:sqlite on this computer. The load average was about 340 while this ran, so the times are upper bounds.
 
-| assets | index built | index on disk | median query | slowest query | longest answer | index.json raw | gzip |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| 15 | 10 ms | 64 KB | 0.2 ms | 2 ms | 1,084 chars | 11 KB | 1.6 KB |
-| 1,000 | 1.8 s | 1.4 MB | 3.3 ms | 398 ms | 1,470 chars | 583 KB | 57 KB |
-| 10,000 | 22 s | 13 MB | 11 ms | 600–700 ms | 2,382 chars | 5.8 MB | 567 KB |
+| assets | index built | index on disk | median query | slowest query | longest answer | index.json raw |   gzip |
+| -----: | ----------: | ------------: | -----------: | ------------: | -------------: | -------------: | -----: |
+|     15 |       10 ms |         64 KB |       0.2 ms |          2 ms |    1,084 chars |          11 KB | 1.6 KB |
+|  1,000 |       1.8 s |        1.4 MB |       3.3 ms |        398 ms |    1,470 chars |         583 KB |  57 KB |
+| 10,000 |        22 s |         13 MB |        11 ms |    600–700 ms |    2,382 chars |         5.8 MB | 567 KB |
 
 - The answer stays near 1 to 2.4 thousand characters whatever the count, against the listing's 160,700 at 1,000 and 1.6 million at 10,000.
 - The slow queries are those whose words match thousands of entries ("bones of the hand", "cranial nerves"): FTS5 orders every match by bm25 before the 200 candidates are ranked. It is within a tool call's time, and D1's own index does the same work at the edge.
@@ -178,6 +190,7 @@ Drawn again from the same records after the change, all 14 PNGs are byte-identic
 - The players carry nothing per asset now: the 535 bytes a figure of every player's bundle are gone.
 
 **What the hosted deploy needs.** Nothing to create:
+
 - the objects go in the existing R2 bucket `vizmode-media` under `catalog/`;
 - the tables go in the existing D1 database `vizmode-reads`, made by the publish script itself the first time it runs (CREATE … IF NOT EXISTS);
 - the deploy runs the publish before the Workers. To publish without a deploy: `node packages/mcp/scripts/catalog.ts publish --production`.
@@ -189,11 +202,13 @@ The program's next figures, the skeleton's (step 3), merge in today's format. Af
 **The defect:** a call with `{"story": {"assets": "newest"}}` that was refused left the newest versions held (`#repin`) until the next call. In between, every picture, readout and view of the story drew the newest versions it had not taken. A refused beat that named a figure for the first time was worse: `#pinAssets` wrote the pin into the record before the beat was checked, so it stayed for good. A draft did the same. Both broke the rule that a beat commits whole or is rejected.
 
 **Reproduced first** (`host-local/test/pins.test.ts`, against a fixture catalog and a redrawn knee in the run's cache). All three tests failed before the fix:
+
 - a refused "newest" call leaves the pins, the stored record and every beat's table as they were;
 - a refused beat pins nothing it named;
 - a draft pins nothing until it commits.
 
 **The fix:**
+
 - The pins a call is checked with are the call's own (`#asked`). Every turn that can check or draw a beat (submit, draft, the `#inTurn` work behind frames, films and sheets of a draft) starts and ends without them (`#call`).
 - The story takes them in the commit itself (`#takeAsked`, in `#submit` and `#commitSet`), after `#kept`. So a save that fails puts them back (`#restore`), and `{"undo": true}` takes them back with the change set.
 - **Drafts keep their own:** a draft keeps the versions it pinned (`Draft.assets`), and its commit, a revision and a picture of it draw those versions, even if the catalog has moved on. A draft stands for what it showed. The third test checks this.
@@ -202,13 +217,14 @@ The program's next figures, the skeleton's (step 3), merge in today's format. Af
 
 **What a start cost before:** a first search built the whole index in memory. That is per process, every time: every `vizmode serve`, CLI call and engine start. The site's index was a fixture kept fresh in the catalog's folder, and the seed's 15 figures were added on top. Times are the first search after `new LocalCatalog`, so they include the build, on a machine at load average 250.
 
-| site entries | first search, before | cold build, after | warm start, after |
-|---:|---:|---:|---:|
-| 0 (seed only) | 58 to 437 ms | 108 ms | 63 to 103 ms |
-| 1,000 | 1.3 to 1.4 s | 1.2 s | 19 to 171 ms |
-| 10,000 | 12.6 to 13.9 s | 6.8 s | 230 to 394 ms |
+|  site entries | first search, before | cold build, after | warm start, after |
+| ------------: | -------------------: | ----------------: | ----------------: |
+| 0 (seed only) |         58 to 437 ms |            108 ms |      63 to 103 ms |
+|         1,000 |         1.3 to 1.4 s |             1.2 s |      19 to 171 ms |
+|        10,000 |       12.6 to 13.9 s |             6.8 s |     230 to 394 ms |
 
 **After:**
+
 - The index is `index-<key>.sqlite` in the catalog's folder (`$VIZMODE_HOME/catalog`; with no folder given, the seed-only catalog of tests and fallbacks keeps it in the system's temporary folder, never in the home).
 - The key is a digest of:
   - the index's format (`INDEX_FORMAT` and the schema's text);
@@ -224,6 +240,7 @@ The program's next figures, the skeleton's (step 3), merge in today's format. Af
 The skeleton (worktree-agent-a18b6c8ca86597307: 57 new figures, hip, hip_side and leg redrawn, still in the old format) **does not merge cleanly** with this branch. It conflicts in 9 files: guides.ts, atlas.ts, atlas.test.ts, anatomy.ts, specs/leg.json, figures/hip.json, figures/hip_side.json, figures/leg.json, and atlas-index.ts (deleted here, regenerated there). The resolution is on the branch `scratch-assets-skeleton`: this branch with the skeleton merged in. Merged into main after the skeleton, it is clean.
 
 **How each conflict was resolved:**
+
 - **Figures:** the skeleton's redraws, for the migration to convert. `LEGACY_PINS` keeps the versions stories drew, which the migration writes into `kept/` from git's history.
 - **atlas-index.ts:** the skeleton's, for the migration to check and delete.
 - **atlas.ts:** assets, with the skeleton's tooth color and its error for a figure of many parts.
@@ -235,9 +252,11 @@ The skeleton (worktree-agent-a18b6c8ca86597307: 57 new figures, hip, hip_side an
   - `checked`, from the skeleton notebook's vetting: each drawn through the component, labeled, in both themes.
 
   So they migrate as checked and are filed for search.
+
 - **skeleton.test.ts and atlas.test.ts** read figures as assets.
 
 **The migration, run in the scratch tree only** (not committed):
+
 - It converted 60 figures and found 12 already assets.
 - It kept the three versions stories had pinned and the skeleton redrew: `kept/hip/70f07de6a679ad3e.json`, `kept/hip_side/5c5f71d0c09e233a.json` and `kept/leg/b1d9030eeb7bf31d.json`.
 - That first needed a fix: `keepPinned` ran git from its own folder, where a path given after `--` is read from that folder, so it never found a redrawn figure's pinned version.
@@ -245,16 +264,16 @@ The skeleton (worktree-agent-a18b6c8ca86597307: 57 new figures, hip, hip_side an
 
 **Search over the 72**, first results:
 
-| query | first results |
-|---|---|
-| left femur side view | thigh_side, hip_side, knee_side |
-| skull base | skull_base |
-| foot from the inner side | foot_inner |
-| pelvis from above | pelvis_top |
-| left hand | hand, hand_side |
-| lumbar vertebra | lumbar_vertebra |
-| c7 | cervical_spine |
-| ribs | thorax_back, thorax, thorax_side |
+| query                    | first results                    |
+| ------------------------ | -------------------------------- |
+| left femur side view     | thigh_side, hip_side, knee_side  |
+| skull base               | skull_base                       |
+| foot from the inner side | foot_inner                       |
+| pelvis from above        | pelvis_top                       |
+| left hand                | hand, hand_side                  |
+| lumbar vertebra          | lumbar_vertebra                  |
+| c7                       | cervical_spine                   |
+| ribs                     | thorax_back, thorax, thorax_side |
 
 - This needed two changes to search:
   - **New view words:** above, below, base and inner. "Inner" had meant a section; "inside" and "cutaway" still do.
@@ -290,12 +309,14 @@ With the organ systems' and the muscles' figures in (step 4), four queries went 
 **The source:** FMA 5.1.0's OWL, `fma.owl`. It is 208,047,132 bytes, sha256 `beb3dc47979ad5434ef70fd02af4307f147f2023f7d8c2c57103b995191194c3`. purl.org/sig/ont/fma.owl redirects to the University of Washington's release folder for it. It is kept in `~/.vizmode/data/anatomy/fma-owl/` and only read as text, line by line.
 
 **The table:** `packages/scene/src/fma-classes.ts`, written by `packages/scene/scripts/fma-classes.ts` (`--explain <FMA id>` says why a concept has each class).
+
 - It holds only the concepts the figures name: 998 of their 1,356 have a class, under 588 class names.
 - It is 48,935 bytes, 9,128 gzipped, and no viewer bundle carries it: the core's catalog is server-side only.
 - Two ids the figures name are not in FMA 5.1.0: FMA50532 and FMA50533.
 - Run it again when figures are added.
 
 **A concept's classes:**
+
 - **Its kinds:** the classes above it in the is-a tree (`subClassOf`, and the named class of an `equivalentClass` intersection, which is how the right atrium is an atrium). A kind with more than 300 classes beneath it is left out as uselessly general: "Bone organ", "Organ", "Anatomical structure". So is its own unsided concept ("Hamate" for "Right hamate").
 - **What it is a branch of,** and that whole's kinds. A branch of the oculomotor nerve is so a cranial nerve's.
 - **The sets it is a member of**, FMA's "Set of carpal bones" and "Set of rotator cuff muscles".
@@ -304,17 +325,20 @@ With the organ systems' and the muscles' figures in (step 4), four queries went 
 These are taken from the concept itself, from its unsided concept, and from its kept kinds.
 
 **Each class's names:** its label and English synonyms, lowercased, without a side, a parenthesis, or "set of". Three rules keep a name to what the thing is:
+
 - **The head of an "of" name only.** "Lobe of cerebral hemisphere" gives "lobe"; its synonym "cerebral lobe" gives itself. A synonym that is only an "of" name's words in another order is dropped: "cardiac chamber wall" for "wall of cardiac chamber" would otherwise say "chamber", and "chambers of the heart" found the heart's outside before its inside.
 - **Names with "organ" or "anatomical" are dropped.**
 - **Names ending in a word of FMA's frame are dropped**, such as "anterior branch" or "abdominal part" once "of the aorta" is gone. The frame words are branch, cluster, component, content, division, layer, part, portion, region, segment, side, subdivision, subsegment, trunk, tributary and zone.
 
 **The index:**
+
 - Each entry's part gains `classes`: the distinct words of its concepts' class names, less its own key and name's words and the stop words. The hamate's are "bone carpal bones distal short skeleton".
 - The FTS row puts them after the terms, so the schema does not change.
 - Scoring reads them as a column of weight 2, under the name (6), title (5), parts (4), places (3) and terms (3).
 - In the subject share and the many-parts bonus below, a part a class names is named as if by its own name.
 
 **Plurals:**
+
 - **Latin plurals** have their singular as an alternate: vertebrae → vertebra, phalanges → phalanx, -ices → -ex and -ix, -ia → -um and -on, teeth, feet.
 - **-i → -us is left out on purpose.** It made "bronchi" a "bronchus", which every segmental bronchus is, and so put segmental_bronchi above the bronchial tree. A part named "bronchial" still meets "bronchi".
 - **Number agreement:** a plural query word no longer meets a figure's own name in the singular. "Vertebrae" stopped finding cervical_vertebra_side, the figure of one vertebra, first.
@@ -324,26 +348,27 @@ These are taken from the concept itself, from its unsided concept, and from its 
 
 **Before and after**, the first three with their scores:
 
-| query | before | after |
-|---|---|---|
-| carpal bones | arm_arteries, pelvis, hip | wrist 26.11, wrist_side 24.58, hand 24.22 |
-| bones of the wrist | wrist 31, wrist_side, hand | the same |
-| metacarpals | hand 26.78, wrist_side 26.75, wrist | hand 27.41, wrist_side 27.37, wrist |
-| phalanges | nothing | hand, hand_side, foot |
-| vertebrae, the vertebrae | cervical_vertebra_side, lumbar_vertebra_side, thoracic_vertebra_side | spine_side, spine_back, spine |
-| ribs | thorax, thorax_side, thorax_back | the same |
-| tarsal bones | tear_system, leg_arteries, leg_arteries_back | foot_inner, ankle_side, foot |
-| cranial bones | pelvis, hip, knee | skull, jaw, skull_side |
-| cervical vertebrae | cervical_vertebra_side, atlas_axis, atlas_axis_side | cervical_spine, cervical_spine_side, cervical_vertebra_side |
-| rotator cuff | shoulder_muscles, shoulder_muscles_back, muscles | the same |
-| quadriceps | thigh_muscles, muscles, thigh_muscles_back | the same |
-| hamstrings | thigh_muscles_back, muscles_back, thigh_muscles | the same |
-| chambers of the heart | heart_inside, heart, great_vessels | the same |
-| heart valves | heart_inside, heart, great_vessels | the same |
-| lobes of the brain | brain_lobes 32, brain_top 31.48, brain_base | brain_lobes 33, brain_top 32.14, brain_base |
-| cranial nerves | retina, ventricles_front, tear_system (all 12, no match) | eye_nerves, skull, jaw |
+| query                    | before                                                               | after                                                       |
+| ------------------------ | -------------------------------------------------------------------- | ----------------------------------------------------------- |
+| carpal bones             | arm_arteries, pelvis, hip                                            | wrist 26.11, wrist_side 24.58, hand 24.22                   |
+| bones of the wrist       | wrist 31, wrist_side, hand                                           | the same                                                    |
+| metacarpals              | hand 26.78, wrist_side 26.75, wrist                                  | hand 27.41, wrist_side 27.37, wrist                         |
+| phalanges                | nothing                                                              | hand, hand_side, foot                                       |
+| vertebrae, the vertebrae | cervical_vertebra_side, lumbar_vertebra_side, thoracic_vertebra_side | spine_side, spine_back, spine                               |
+| ribs                     | thorax, thorax_side, thorax_back                                     | the same                                                    |
+| tarsal bones             | tear_system, leg_arteries, leg_arteries_back                         | foot_inner, ankle_side, foot                                |
+| cranial bones            | pelvis, hip, knee                                                    | skull, jaw, skull_side                                      |
+| cervical vertebrae       | cervical_vertebra_side, atlas_axis, atlas_axis_side                  | cervical_spine, cervical_spine_side, cervical_vertebra_side |
+| rotator cuff             | shoulder_muscles, shoulder_muscles_back, muscles                     | the same                                                    |
+| quadriceps               | thigh_muscles, muscles, thigh_muscles_back                           | the same                                                    |
+| hamstrings               | thigh_muscles_back, muscles_back, thigh_muscles                      | the same                                                    |
+| chambers of the heart    | heart_inside, heart, great_vessels                                   | the same                                                    |
+| heart valves             | heart_inside, heart, great_vessels                                   | the same                                                    |
+| lobes of the brain       | brain_lobes 32, brain_top 31.48, brain_base                          | brain_lobes 33, brain_top 32.14, brain_base                 |
+| cranial nerves           | retina, ventricles_front, tear_system (all 12, no match)             | eye_nerves, skull, jaw                                      |
 
 Rotator cuff, quadriceps, hamstrings and the heart's queries were already right: the figures' part names say "(rotator cuff)", "(quadriceps)" and "valve". The same holds for the queries tested before this, and a wider set of 96 more queries changed in 14 places, each where it had found nothing or worse before:
+
 - molars, incisors and premolars → skull;
 - glutes → hip_muscles_side;
 - basal ganglia → brain_deep_top;
@@ -355,6 +380,7 @@ Rotator cuff, quadriceps, hamstrings and the heart's queries were already right:
 - sacral vertebrae → spine_side.
 
 **Still weak:**
+
 - **"Lumbar vertebrae"** → lumbar_vertebra_side (31.31) by a hair over lumbar_spine_side (30.58). The lumbar spine draws the sacrum and T12 as well, so its five vertebrae are 0.65 of it, against 0.96 of the figure of one.
 - **"Metacarpals"** → the hand over wrist_side by 0.04. Both draw all five, so either is right, but the margin is fragile.
 - **"Atria" and heart-chamber words** rank the context figures, the cardiac veins and coronary arteries, which draw the heart's chambers behind their vessels, before heart_inside. Nothing yet says which parts are context.
@@ -362,16 +388,17 @@ Rotator cuff, quadriceps, hamstrings and the heart's queries were already right:
 - **"Carpal tunnel"** → the wrist, but only weakly (13.65): no figure draws the flexor retinaculum.
 
 **Rebuilt:**
+
 - **Locally:** `INDEX_FORMAT` goes to 3, and the table itself is in the local index's key, so a table made again builds every index on disk again.
 - **Hosted:** the publish compares each entry's JSON, and the new `classes` makes every current entry differ, so the next deploy rewrites all of them. It was checked in memory: a target holding every entry as the code before wrote it, published again, rewrote 156 current entries, then answered "carpal bones" with the wrist. A third publish changed nothing.
 - **A fix outside scope:** that check found that the publish script's in-memory target (`catalog-memory.ts`, the dry run's) threw on the rewrite. After a contentless FTS row is deleted, SQLite reports a last rowid past 2^53, so its statements now read BigInts.
-
 
 ## 2026-12-14: species as assets (step 5a)
 
 PLAN.md's step 5: a species is data a body plan draws, as a figure is data Anatomy draws, never a component of its own.
 
 **The contract,** on the assets' own:
+
 - Family `rig`, kind `species`. The body is `{"plan": "Quadruped", "build": {…}, "cites": […]}`. The build is the plan's own props, checked by its own schema, and holds only what the animal is (`BUILD_PROPS` in `scene/src/species.ts`): its parts, proportions and colors, never a pose, a mood, a facing or a stride, which are the story's. `cites` says what was read in each source.
 - The head gains `terms`, each vocabulary's terms for the asset as a whole: `common` (its plain names), `scientific` and `ncbitaxon` ("NCBITaxon:9627"). Figures still keep theirs on their parts.
 - A node names one with `"asset": "red_fox"`, on Quadruped or Avian. The component says which prop names its species (`presets` on its spec), and `withSpecies` puts the build under the node's props wherever a component's props are read (evaluate's `propsIn`, flatten's `renderComponent`).
@@ -387,9 +414,10 @@ PLAN.md's step 5: a species is data a body plan draws, as a figure is data Anato
 - **Rig takes no `asset` (yet).** Every species here fits Quadruped or Avian, and Biped is not a component, so no person-shaped species was made. A prop that finds nothing would only teach the model a dead end, and when a species needs the generic Rig, `presets: "asset"` and a `BUILD_PROPS` entry are all it takes.
 
 **The taxa.** "Canid" should find the dog and the fox, though neither is named so. `scene/src/taxa.ts` is written by `scene/scripts/taxa.ts` (`--explain <taxon id>` says why each name is there).
+
 - It is NCBI Taxonomy's `taxdump.tar.gz`: 89,397,728 bytes, md5 `3f93f518d6bc68426e4fb7da610899e5` (NCBI's `.md5` agrees), sha256 `ffbf396ca92f15a08e98e61c32230862ff190c5f7786ed103afd597a2bff3c34`. Only `nodes.dmp` and `names.dmp` are extracted, into `~/.vizmode/data/taxonomy/taxdump/`, and they are only read as text.
 - Each species gets the plain names of the taxa above it:
-  - Species and subspecies ranks are skipped: the dog's parent, *Canis lupus*, made it a "gray wolf".
+  - Species and subspecies ranks are skipped: the dog's parent, _Canis lupus_, made it a "gray wolf".
   - So are the unranked clades above the class: the birds were "dinosaurs".
   - The names are NCBI's common, GenBank common and BLAST names. A name that lists members is dropped ("dog, coyote, wolf, fox"; "even-toed ungulates & whales"). So is a name a member on another branch goes by: Phasianidae is "turkeys" in NCBI, which made the chicken a turkey.
   - A family or subfamily also gets the English its Latin makes: Canidae a canid, Murinae a murine.
@@ -400,17 +428,17 @@ PLAN.md's step 5: a species is data a body plan draws, as a figure is data Anato
 
 **Search** (local catalog, every figure and species):
 
-| query | first |
-|---|---|
-| canid | dog 22, red_fox 22 |
-| bird of prey | bald_eagle 22, barn_owl 22 (chicken 11, for "bird" alone) |
-| rodent | house_mouse 22, brown_rat 22 |
-| fox | red_fox 26 |
-| carnivores | dog, red_fox, cat |
-| raptor | bald_eagle, barn_owl |
-| Vulpes vulpes | red_fox 23 |
-| hen | chicken 23 |
-| bones | skeleton …, no species |
+| query         | first                                                     |
+| ------------- | --------------------------------------------------------- |
+| canid         | dog 22, red_fox 22                                        |
+| bird of prey  | bald_eagle 22, barn_owl 22 (chicken 11, for "bird" alone) |
+| rodent        | house_mouse 22, brown_rat 22                              |
+| fox           | red_fox 26                                                |
+| carnivores    | dog, red_fox, cat                                         |
+| raptor        | bald_eagle, barn_owl                                      |
+| Vulpes vulpes | red_fox 23                                                |
+| hen           | chicken 23                                                |
+| bones         | skeleton …, no species                                    |
 
 "Carnivores" found nothing at first, because the plural rule took "-es" off whole ("carnivor"). A word's plural now gives both "-e" and bare stems: "carnivores" meets carnivore, "branches" still meets branch. The catalog's tests all held.
 
@@ -418,26 +446,28 @@ The answer says which component draws each candidate (`"red_fox": Red fox · dra
 
 **The species.** Each spec cites its Animal Diversity Web account (University of Michigan; every URL fetched) and a Wikipedia article for shape and markings. Cornell's All About Birds refused every fetch (403), so it is not a source.
 
-| species | plan | made from | rejected first, and why |
-|---|---|---|---|
-| dog | Quadruped | Dog's build, tan | none: it is Dog |
-| house_mouse, brown_rat | Quadruped | Rodent's mouse and rat | none: they are Rodent |
-| red_fox | Quadruped | rufous, white throat, black legs, white-tipped full tail | the first draft's thin curled tail read as a dog's |
-| cat | Quadruped | gray-brown mackerel tabby | none (ears enlarged a little) |
-| horse | Quadruped | bay: red-brown, black mane, tail and lower legs | chestnut with a light head read beaky, not equine |
-| cow | Quadruped | Holstein: white with black patches, pink muzzle, udder | none |
-| rabbit | Quadruped | gray-brown, pale belly, white scut, tall ears | on short legs with pointy ears it was a mouse under a cone |
-| barn_owl | Avian | heart-shaped white disc, golden-buff back | none |
-| bald_eagle | Avian | dark brown, white head and tail, yellow hook and feet | the brown tail made it a dark hawk; then, at review, its thin straight bill and round eye made it an owl or a gull (below) |
-| chicken | Avian | Rhode Island Red hen: comb, wattles, raised dark tail | a level tail and bare head read as a pigeon |
+| species                | plan      | made from                                                | rejected first, and why                                                                                                    |
+| ---------------------- | --------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| dog                    | Quadruped | Dog's build, tan                                         | none: it is Dog                                                                                                            |
+| house_mouse, brown_rat | Quadruped | Rodent's mouse and rat                                   | none: they are Rodent                                                                                                      |
+| red_fox                | Quadruped | rufous, white throat, black legs, white-tipped full tail | the first draft's thin curled tail read as a dog's                                                                         |
+| cat                    | Quadruped | gray-brown mackerel tabby                                | none (ears enlarged a little)                                                                                              |
+| horse                  | Quadruped | bay: red-brown, black mane, tail and lower legs          | chestnut with a light head read beaky, not equine                                                                          |
+| cow                    | Quadruped | Holstein: white with black patches, pink muzzle, udder   | none                                                                                                                       |
+| rabbit                 | Quadruped | gray-brown, pale belly, white scut, tall ears            | on short legs with pointy ears it was a mouse under a cone                                                                 |
+| barn_owl               | Avian     | heart-shaped white disc, golden-buff back                | none                                                                                                                       |
+| bald_eagle             | Avian     | dark brown, white head and tail, yellow hook and feet    | the brown tail made it a dark hawk; then, at review, its thin straight bill and round eye made it an owl or a gull (below) |
+| chicken                | Avian     | Rhode Island Red hen: comb, wattles, raised dark tail    | a level tail and bare head read as a pigeon                                                                                |
 
 What the bodies gained, all off by default, so no story draws differently:
+
 - **Quadruped:** `ears: "long"` (tall, narrow, on a round head), `tail: "bush"` (full, to a point), `socks` (a color for the lower legs and feet), `tailTip` (the tail's last 0.3), and `joints` in a build.
 - **Avian:** `comb` (a color for a comb and wattles), `tailUp` (degrees), and `plumage.tail`.
 
 The guides gained a sentence each in the figures guide's animals section, which names no species. The manual is unchanged.
 
 **Vetting.** Every species was drawn through its component by the local CLI, with Callouts on every listed part, in both themes:
+
 - Quadruped: standing calm, sitting happy, alert in stride, and lying afraid.
 - Avian: perched, pecking and flying.
 
@@ -448,6 +478,7 @@ Each was looked at, and each is `checked`.
 **A fix outside scope:** a stub tail's `tail` anchor sat where a long tail would end, so the rabbit's "tail" label pointed at empty space. It is now the stub's end.
 
 **The hook, redrawn at review.** Avian's `"beak": "hook"` was a thin wedge with a slight droop, the depth of a songbird's bill. Under a white head and a large ringed eye, the eagle read as an owl or a gull. The brow was a line above the eye, drawn under it, so the eye stayed round.
+
 - **In profile, the hook is now a raptor's:**
   - deep at the base (0.45 of its length, plus a little);
   - the culmen curving down to a tip that hooks below the lower mandible, sharp, not smoothed;
@@ -455,10 +486,12 @@ Each was looked at, and each is `checked`.
   - a deep lower mandible ending under the hook.
 
   It scales with `proportions.beak`, and the `beak` anchor is at the hook's tip.
+
 - **From the front** (owls), a hook is drawn from the front: narrow, pointing down its length. Before, it was the profile turned down, which showed one side's curl and the lower mandible beside it.
 - **The brow** is now a ridge drawn over the eye, lower toward the beak, covering about a fifth of the eye's top, with a dark line under it. The bird looks out from under it.
 
 Every hooked bird changed, and nothing else did:
+
 - the bald eagle and the barn owl;
 - the retired Bird's hawk and owl, through the alias;
 - one Quadruped/Avian rebuild golden, the front-faced hooked owl.
@@ -468,6 +501,7 @@ The goldens in `rigs.test.ts` (three Bird entries) and `rig.test.ts` (that one) 
 Before and after, both themes: the scratchpad's `vet/hooks-before*.png` and `vet/hooks-after*.png`.
 
 **Still weak:**
+
 - "Mouth" finds the animals first: no anatomy figure draws a mouth, and every species lists one.
 - A short-legged species' `legsFar` lies under its body when it stands, so a label on it warns there.
 - The horse's sit is the plan's sit, a dog's.
@@ -487,6 +521,7 @@ PLAN.md's breadth rule: a body plan joins when the species list asks for it. Fis
 **What it is.** `Fish` (`scene/src/fish.ts`) is a dressed form, as Quadruped and Avian are: a resolved build drawn flat in the fish's own colors, sharing the rigs' vocabulary (`asset` and `presets`, a counted gait at rest on whole numbers, moods as numbers a param can drive, `turning` for a change of facing, `painted`/`silhouette` for an outline, `tonesOf` for near and far). It is not a bone skeleton: a fish's body is one outline, and nothing in it hangs from a joint a story would turn. Rig keeps its four skeletons; a "fish" plan for Rig was not made, since nothing asked for one.
 
 **The body is one outline from snout to tail,** drawn from a few numbers per shape: depth over length, where it is deepest, the stalk before the tail, how the snout comes in, how much of the depth is above the midline, how it narrows behind its deepest point, and the head's and the tail fin's share. Four shapes name sets of them:
+
 - fusiform (0.27 depth to length), deep (0.5, pressed side to side), elongate (0.12), and flat;
 - **flat is a flatfish seen on its eyed side,** which is anatomically its side, so a lateral view is honest: an oval fringed by long dorsal and anal fins, both eyes on its upper half (`eye`, `eyeUpper`), and no darker back or paler belly, since the eyed side is all one color. A right-eyed flatfish facing right shows its eyed side (forward × up points to the viewer, so a fish facing right shows its right side).
 
@@ -499,6 +534,7 @@ Fins hang from the outline where a fish has them, each a part: `dorsalFin` (sing
 **Refusals,** in the evaluator's form (node, prop, line): an unknown mood with a suggestion and the list; `marks` with no markings ("give \"markings\" too, such as …"); an adipose fin with a long dorsal fin, which leaves it no room; any enum by its schema.
 
 **What looking changed** (every frame drawn through the component with resvg, Callouts on every listed part, dark and light):
+
 - A fringe stroked round a whole fin made each paired fin a bean on the flank. The fringe now runs only along a fin's free edge, and never on the pectoral, where over the flank a dark rim round its end read as a hook.
 - Rays ended outside raked fins; they now end 0.93 of the way to the edge.
 - The gill plate, drawn over the body at 0.55 opacity, tinted the clownfish's white head bar pink. It is drawn under the markings now, and the edge and the red gills over them.
@@ -511,6 +547,7 @@ Fins hang from the outline where a fish has them, each a part: `dorsalFin` (sing
 - A flatfish feeding tipped its head down in the picture, which, seen from above, is a turn, not a pitch. Feeding no longer pitches a flat body.
 
 **Rejected:**
+
 - An undulating body in the picture's plane: it is wrong for a fish seen from the side, and would make every fish read as a cetacean.
 - Motion drawn only by a moving node: a still frame of a fleeing fish must say so, hence the wake.
 - A seahorse: an upright body, a curled tail and no tail fin are not this plan's outline; it would be a plan of its own.
@@ -518,27 +555,27 @@ Fins hang from the outline where a fish has them, each a part: `dorsalFin` (sing
 
 **The species.** Each cites its Animal Diversity Web account and its Wikipedia article (fetched 2026-12-14), as 5a's do:
 
-| species | build | from the sources |
-|---|---|---|
-| goldfish | deep (0.39), forked tail, a long-based dorsal (`dorsalBase` 1.4), large eye, orange with a redder back and yellow belly | ADW: 15–45 cm, yellow-orange, one dorsal fin; Wikipedia: a more pointed snout than the crucian carp's |
-| atlantic_salmon | fusiform, adipose fin, truncate tail, large mouth, silver with a blue-gray back, 26 black spots above the belly, black fin edges | ADW: deepest under the dorsal fin, X-shaped black spots, slightly emarginate tail; Wikipedia: fusiform, spots mostly above the lateral line, fins but the adipose bordered black |
-| clownfish | deep, notched dorsal, rounded tail, orange, three white bars edged black, fins edged black | ADW: three white bands outlined in black, rounded caudal fin; Wikipedia: compressed, oval, all fins outlined black |
-| great_white_shark | fusiform, stiff fins, two dorsals (the second tiny), lunate tail, five gill slits, underslung mouth with teeth, gray back, white belly, black eye | ADW: crescent tail with nearly symmetrical lobes, onyx eyes; Wikipedia: torpedo-shaped, cone-shaped snout, countershaded, tiny second dorsal and anal fins |
-| european_plaice | flat, long dorsal and anal fins, rounded tail, brown with 16 large orange spots | ADW: a classification only (a righteye flounder); Wikipedia: oval, both eyes on the right side, conspicuous orange spots, small terminal mouth |
+| species           | build                                                                                                                                             | from the sources                                                                                                                                                                 |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| goldfish          | deep (0.39), forked tail, a long-based dorsal (`dorsalBase` 1.4), large eye, orange with a redder back and yellow belly                           | ADW: 15–45 cm, yellow-orange, one dorsal fin; Wikipedia: a more pointed snout than the crucian carp's                                                                            |
+| atlantic_salmon   | fusiform, adipose fin, truncate tail, large mouth, silver with a blue-gray back, 26 black spots above the belly, black fin edges                  | ADW: deepest under the dorsal fin, X-shaped black spots, slightly emarginate tail; Wikipedia: fusiform, spots mostly above the lateral line, fins but the adipose bordered black |
+| clownfish         | deep, notched dorsal, rounded tail, orange, three white bars edged black, fins edged black                                                        | ADW: three white bands outlined in black, rounded caudal fin; Wikipedia: compressed, oval, all fins outlined black                                                               |
+| great_white_shark | fusiform, stiff fins, two dorsals (the second tiny), lunate tail, five gill slits, underslung mouth with teeth, gray back, white belly, black eye | ADW: crescent tail with nearly symmetrical lobes, onyx eyes; Wikipedia: torpedo-shaped, cone-shaped snout, countershaded, tiny second dorsal and anal fins                       |
+| european_plaice   | flat, long dorsal and anal fins, rounded tail, brown with 16 large orange spots                                                                   | ADW: a classification only (a righteye flounder); Wikipedia: oval, both eyes on the right side, conspicuous orange spots, small terminal mouth                                   |
 
 The great white's tail is `lunate`, not `heterocercal`: ADW's "long, nearly-symmetrical upper and lower lobes". `heterocercal` is there for sharks with a longer upper lobe. ADW has no full account for any right-eyed flatfish asked (plaice, Atlantic halibut, winter flounder, European flounder, yellowtail flounder all show classification only), so the plaice's ADW cite is its family alone, and its look is Wikipedia's.
 
 **The taxa** (`scripts/taxa.ts`, 5a's rules, regenerated): 16 taxa, 129 group names, 3,961 bytes (1,444 gzipped), sha256 `73a0550f…`. NCBI gives the bony fish "fish", "fishes", "ray-finned fishes" and "teleost fishes" (Actinopterygii is a superclass, a named rank, so it is kept above the class), and the shark "sharks", "elasmobranchs", "cartilaginous fishes" and "fish". One plain name is added by hand: Cyprinidae, the carp family ("carp family", "carps"), which NCBI names only in Latin.
 
-| query | first |
-|---|---|
-| fish | the five fish, 22 each |
-| shark, sharks | great_white_shark |
-| salmonid | atlantic_salmon 22 |
-| flatfish | european_plaice 23 |
-| damselfish, anemonefish | clownfish |
-| carp family | goldfish 22 |
-| Salmo salar | atlantic_salmon |
+| query                   | first                  |
+| ----------------------- | ---------------------- |
+| fish                    | the five fish, 22 each |
+| shark, sharks           | great_white_shark      |
+| salmonid                | atlantic_salmon 22     |
+| flatfish                | european_plaice 23     |
+| damselfish, anemonefish | clownfish              |
+| carp family             | goldfish 22            |
+| Salmo salar             | atlantic_salmon        |
 
 "Carp" alone puts the goldfish fifth, 22.0 to the forearm's muscles' 22.5 (FMA's "flexor carpi …", met by a prefix), a ranking question left for search. "Mackerel" finds the great white, which NCBI files under Lamnidae, the "mackerel sharks".
 
@@ -549,6 +586,7 @@ The great white's tail is `lunate`, not `heterocercal`: ADW's "long, nearly-symm
 **Rejected after measuring:** letting a leader cross the rest of a part that holds where it starts, its tones as well as its outline, in Callouts and the lint alike. A leader from a part drawn on a toned body (the mouth, an eye, the pectoral fin, the lateral line) crosses the body's back or belly band on its way out, and both warn that it "runs through" the body. With the rule, the warnings went, but the great white's fleeing layout went from one warning to three, with leaders across the length of its body: a fin's root lies inside the body's outline, so the body held every fin's leader, and only its bands had stopped Callouts running a leader the length of it. Callouts would need to know that a leader leaves the body it starts on by the short way. That is a rule for every figure, not for this step. It is that rule now: notebooks/callouts.md, 2026-12-15.
 
 **Still weak:**
+
 - The tail's swing shows only as foreshortening and tone: a still frame of a swimming fish reads as a fish, not as one mid-stroke.
 - Every frame, calm or not, at story size with all eleven or twelve parts labeled, has one to three leaders from parts on the flank that cross the body's tones, warned as running "through" the body; on the plaice fleeing, Callouts finds no clear place for "gill cover" and runs its leader across the body. A leader may cross a wake streak, a hairline, as Callouts allows. Fixed: the leaders leave the body by the short way, and the five species went from 21 such warnings to 2 (notebooks/callouts.md, 2026-12-15).
 - Fins are one color; a clownfish's pectoral is unfringed by rule, though the sources outline all its fins.
@@ -560,6 +598,7 @@ The great white's tail is `lunate`, not `heterocercal`: ADW's "long, nearly-symm
 The species list asks for snakes, lizards and crocodilians, and no plan drew a long body that bends in depth. A snake coils over itself and rears toward you; a lizard's trunk bows side to side as it walks. Neither can be drawn as an outline in the picture's plane, as Fish is.
 
 **One tube in 3D, two plans** (`scene/src/tube.ts`). Both are drawn from a spine of stations in 3D, x forward, y away from the viewer, z up. Each station is an ellipse: rx is its half width, ry its half depth.
+
 - Each station has a frame carried along the spine without twisting, so a neck reared upright has its back to the tail, as a snake's has.
 - There are two views: `side`, from 26° above, and `above`, straight down, where a pattern shows whole. Both project orthographically.
 - Markings are patches of the surface, by angle round the body (0 the back, 180 the belly) and share along a segment, so the same marking reads from either view.
@@ -567,23 +606,25 @@ The species list asks for snakes, lizards and crocodilians, and no plan drew a l
 - Serpent (`serpent.ts`) and Reptile (`reptile.ts`) differ only in their spine and their parts.
 
 **What looking changed**, every frame drawn through the components with resvg, dark and light, Callouts on every listed part:
-- *Every segment drew a full cross-section.* The test for a segment seen end-on compared its projected length with its radius, and segments are always shorter than the body is thick. Each one painted an ellipse over its neighbor's markings, which gave a sawtooth on the belly's edge and blotches missing on a reared neck. Coloring each segment apart showed it. The test now compares the projected length with the segment's true length, and draws the ellipse only at the end nearer the viewer.
-- *Markings vanished where the body runs toward the viewer.* A segment's skin was the box between its four silhouette points, and on a foreshortened loop that box covered the segment beyond it. The skin is now the band between the near halves of the segment's two rings, traced round: the crescent that actually shows.
-- *Seams crossed every blotch.* A marking ended exactly where the next segment's skin began. Each marking now reaches a little further into the next segment than the skin does, the higher layers further than the lower ones, so no edge lies on another.
-- *Bands stair-stepped.* Pieces were constant along a segment. They now have corners per end. Crossing pieces (bands, a tail's rings) are drawn where they lie along the body and clipped by each segment, so a chevron stays one shape.
-- *Spots stretched into streaks down a thinning tail, then came out as pointed lenses.* A spot was sampled as a strip at each station, so one spanning two or three stations was a polygon of that many points. Each spot is now one piece with its own round outline, clipped by each segment it crosses as bands are, and as long along the body as it is wide on the skin. A snake's blotches are still sampled per station: each spans many stations, and they read round.
-- *A cobra reared upright showed only the edge of its hood from straight above.* That is right geometrically but reads as a fin. From above, the column leans forward, so the back of the hood faces the viewer, as in a photograph of a cobra from above and behind.
-- *A king cobra's black tongue was invisible on the dark ground.* A dark tongue is edged a step lighter.
-- *A garter snake's dark eye vanished on its dark head.* An iris as dark (or as light) as the head is ringed by the scales round the eye, in a tone apart.
-- *The rattle* was 13% of the body's length. It is now shorter than the body is thick.
-- *Lizards from the side stood like mammals*, their sprawl foreshortened toward the viewer. The forefeet are now planted ahead of the shoulders and the hind feet behind the hips, the more so the lower the belly, so the sprawl reads in profile. The far legs lie behind the body from the side, which is true; the lint says so when a label points at one, and they show from above.
-- *A walking lizard's tail lay dead straight* at a quarter stride, because its swing was a standing wave with a node there. The tail's swing now travels down it.
-- *A crocodile's scutes, ridges seen end-on from above, vanished.* The plates are now patches of the skin, in rows, so they read from either view; the tail's two crests stay ridges.
-- *A monitor's teeth showed with its mouth shut.* A lizard's lips cover its teeth; only a crocodile's show closed.
-- *Parts hidden at rest were missing from the species list.* A snake's tongue and fangs are drawn only with its tongue out or its mouth open, and a species' parts were read at rest. Now a plan names the poses that show what rest hides (`PLAN_SHOWS` in species.ts: alert and striking for a snake, alert and threatening for a reptile), and a species lists what it draws in any of them.
-- *An outline given* paints the head and the legs with a thin inner line, as Fish does. Along the tube it draws only the two side contours, never across, so a coil's turns read apart and the body has no ribs.
+
+- _Every segment drew a full cross-section._ The test for a segment seen end-on compared its projected length with its radius, and segments are always shorter than the body is thick. Each one painted an ellipse over its neighbor's markings, which gave a sawtooth on the belly's edge and blotches missing on a reared neck. Coloring each segment apart showed it. The test now compares the projected length with the segment's true length, and draws the ellipse only at the end nearer the viewer.
+- _Markings vanished where the body runs toward the viewer._ A segment's skin was the box between its four silhouette points, and on a foreshortened loop that box covered the segment beyond it. The skin is now the band between the near halves of the segment's two rings, traced round: the crescent that actually shows.
+- _Seams crossed every blotch._ A marking ended exactly where the next segment's skin began. Each marking now reaches a little further into the next segment than the skin does, the higher layers further than the lower ones, so no edge lies on another.
+- _Bands stair-stepped._ Pieces were constant along a segment. They now have corners per end. Crossing pieces (bands, a tail's rings) are drawn where they lie along the body and clipped by each segment, so a chevron stays one shape.
+- _Spots stretched into streaks down a thinning tail, then came out as pointed lenses._ A spot was sampled as a strip at each station, so one spanning two or three stations was a polygon of that many points. Each spot is now one piece with its own round outline, clipped by each segment it crosses as bands are, and as long along the body as it is wide on the skin. A snake's blotches are still sampled per station: each spans many stations, and they read round.
+- _A cobra reared upright showed only the edge of its hood from straight above._ That is right geometrically but reads as a fin. From above, the column leans forward, so the back of the hood faces the viewer, as in a photograph of a cobra from above and behind.
+- _A king cobra's black tongue was invisible on the dark ground._ A dark tongue is edged a step lighter.
+- _A garter snake's dark eye vanished on its dark head._ An iris as dark (or as light) as the head is ringed by the scales round the eye, in a tone apart.
+- _The rattle_ was 13% of the body's length. It is now shorter than the body is thick.
+- _Lizards from the side stood like mammals_, their sprawl foreshortened toward the viewer. The forefeet are now planted ahead of the shoulders and the hind feet behind the hips, the more so the lower the belly, so the sprawl reads in profile. The far legs lie behind the body from the side, which is true; the lint says so when a label points at one, and they show from above.
+- _A walking lizard's tail lay dead straight_ at a quarter stride, because its swing was a standing wave with a node there. The tail's swing now travels down it.
+- _A crocodile's scutes, ridges seen end-on from above, vanished._ The plates are now patches of the skin, in rows, so they read from either view; the tail's two crests stay ridges.
+- _A monitor's teeth showed with its mouth shut._ A lizard's lips cover its teeth; only a crocodile's show closed.
+- _Parts hidden at rest were missing from the species list._ A snake's tongue and fangs are drawn only with its tongue out or its mouth open, and a species' parts were read at rest. Now a plan names the poses that show what rest hides (`PLAN_SHOWS` in species.ts: alert and striking for a snake, alert and threatening for a reptile), and a species lists what it draws in any of them.
+- _An outline given_ paints the head and the legs with a thin inner line, as Fish does. Along the tube it draws only the two side contours, never across, so a coil's turns read apart and the body has no ribs.
 
 **Serpent.**
+
 - Heads: narrow, triangular (a viper's jowls on a slender neck, a brow over the eye) and hooded; `spread` opens the hood. Pupils round or slit. Pits loreal (a pit viper's) or labial (a python's).
 - Options: fangs, rattle, an eye stripe, and tail rings in two colors.
 - Markings: bands (chevrons pointing to the head), diamonds, blotches (on the back and on each side, staggered) and stripes.
@@ -591,6 +632,7 @@ The species list asks for snakes, lizards and crocodilians, and no plan drew a l
 - Moods: calm, alert (head raised, tongue out, hood half open), defensive (coiled, forebody reared in an S, or a cobra's column with the hood spread, a rattle raised and buzzing) and striking (lunged, mouth agape, fangs swung down). Each mood is four numbers (rear, coil, strike, spread), and a number given wins over the mood's.
 
 **Reptile.**
+
 - Heads: lizard, monitor (long, a forked tongue), crocodile (a long flat snout, eyes and nostrils on top, teeth that show closed) and gecko (broad, big-eyed). Feet: claws, pads or webbed.
 - Options: crest, scutes, dewlap, frill, teeth, and an iguana's cheek shield. Markings: spots, bands, and bands on the tail alone.
 - Legs: two bones in 3D (`twoBone3`), the elbow or knee out and up. Each bone is drawn as the capsule it projects to, which is exact for a swept sphere seen orthographically. The toes fan out on the ground, a hind foot's fourth toe the longest.
@@ -598,6 +640,7 @@ The species list asks for snakes, lizards and crocodilians, and no plan drew a l
 - Moods: calm, alert (raised, head up, a monitor's tongue out), basking (belly down, legs splayed) and threatening (high, mouth open, the dewlap or frill out, the body puffed). Each is four numbers (raise, lift, gape, display).
 
 **Rejected.**
+
 - Sidewinding and concertina locomotion: drawn honestly, each needs the body lifted off the ground in sections and points of static contact, which this spine does not model. Serpent's one gait is lateral undulation, and its enum (`gait`) leaves room for them.
 - Turtles: a shell is a rigid box with the limbs coming out of it, not a tube with sprawled legs. They are left for a plan of their own.
 - A separate component per family (viper, cobra, crocodile): the head options are the families.
@@ -605,16 +648,16 @@ The species list asks for snakes, lizards and crocodilians, and no plan drew a l
 
 **The species.** Each cites its Animal Diversity Web account and its Wikipedia article (fetched 2026-12-15), as 5a's do. The ADW account of the Nile crocodile is only its classification, so it is cited for that, and its look comes from Wikipedia. A pupil's shape is cited where a source states it (the king cobra's round, the tokay's slit); the others are their families' and uncited, as are the tokay's iris and the iguana's cheek shield. The iguana's banded tail is cited for the young (ADW) and drawn on the adult.
 
-| species | plan | build |
-|---|---|---|
-| king cobra (NCBITaxon:8665) | Serpent | hooded, round pupils, olive with pale chevrons edged black, golden iris, black tongue |
+| species                                | plan    | build                                                                                                           |
+| -------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------- |
+| king cobra (NCBITaxon:8665)            | Serpent | hooded, round pupils, olive with pale chevrons edged black, golden iris, black tongue                           |
 | western diamondback rattlesnake (8730) | Serpent | triangular, loreal pits, fangs, rattle, dark diamonds edged white, umber eye stripe, black-and-white tail rings |
-| ball python (51751) | Serpent | stout, labial pits, dark brown with light brown blotches, a yellow stripe through the eye |
-| common garter snake (35019) | Serpent | thin, three yellow stripes on black, red tongue |
-| green iguana (8517) | Reptile | crest, dewlap, cheek shield, banded tail, yellow iris |
-| Nile crocodile (8501) | Reptile | crocodile head, teeth, scutes, webbed hind feet, dark bronze over an off-yellow belly, green eyes |
-| Komodo dragon (61221) | Reptile | monitor head, heavy build, tail as long as its body, yellow forked tongue, teeth when it opens its mouth |
-| tokay gecko (36310) | Reptile | gecko head, slit pupils, toe pads, blue-gray with orange-red spots |
+| ball python (51751)                    | Serpent | stout, labial pits, dark brown with light brown blotches, a yellow stripe through the eye                       |
+| common garter snake (35019)            | Serpent | thin, three yellow stripes on black, red tongue                                                                 |
+| green iguana (8517)                    | Reptile | crest, dewlap, cheek shield, banded tail, yellow iris                                                           |
+| Nile crocodile (8501)                  | Reptile | crocodile head, teeth, scutes, webbed hind feet, dark bronze over an off-yellow belly, green eyes               |
+| Komodo dragon (61221)                  | Reptile | monitor head, heavy build, tail as long as its body, yellow forked tongue, teeth when it opens its mouth        |
+| tokay gecko (36310)                    | Reptile | gecko head, slit pupils, toe pads, blue-gray with orange-red spots                                              |
 
 **Search.** taxa.ts is regenerated by its generator with 5a's rules. "Reptile" and "lizard" name no clade, so PLAIN gives "reptiles" to Squamata, Crocodylia and Testudines, and "lizards" to Iguania, Gekkota and Anguimorpha (Wikipedia, "Reptile", "Lizard"). Crocodylia gets "crocodilians" and Viperidae "vipers". The words "snake", "viper", "python", "lizards", "crocodilian" and "reptile" each find their species (catalog.test.ts).
 
@@ -627,10 +670,12 @@ The species list asks for snakes, lizards and crocodilians, and no plan drew a l
 The species list asks for insects, spiders and a scorpion. They are the first plans with a hard outer skeleton: plates that keep their shape and turn only where soft membrane joins them.
 
 **Rigid plates, not the tube** (`scene/src/arthropod.ts`). The question was whether arthropods belong on Serpent's and Reptile's tube, which bends smoothly along its whole length, or on rigid segments. Measured on the honey bee's build in its defensive curl (the abdomen 0.454 of the body long, 0.138 deep, curled 105°): a tube bent through that angle stretches its back by ry·θ, 0.253 of the body's length over an abdomen 0.454 long, 56%, and squeezes its belly as much. A cuticle plate does not stretch at all. On rigid plates the stretch is 0% inside every ring, and the curl is taken at the five joints between six rings, 21° each, which open on the back as an arthropod's intersegmental membranes do. So each plate's stations share one frame (`chain()`): a plate is straight and rigid, and turns only at its joints. The plates are still drawn with the tube's drawing (skin, pieces, depth order, the 3D camera, both views), so nothing about drawing is forked: only the pose model differs. Looked at, a curled abdomen reads as rings, which is what an insect's is; a tube was not drawn for comparison, since the measurement settled it.
+
 - Shared in arthropod.ts: `chain` and `onPlate` for the body; `ellipsoid`, an exact outline of an ellipsoid seen orthographically (a 2×2 eigen decomposition), for eyes, chelicerae and a scorpion's hands; `drawLimb`, jointed legs as capsules (moved from reptile.ts to tube.ts as `capsule`, unchanged); `patch` and `spotOn`, markings on the plates; `stepOf`, the gait.
 - The gait: each count is one stride. One set of feet swings forward lifted in the first half and pushes back planted in the second; the other set does the reverse. Every foot is at its stance at a whole count, so a gait rests on whole counts.
 
 **Insect** (`insect.ts`): head, thorax, an optional waist, and the abdomen's rings; six legs in five segments (coxa, femur, tibia, tarsus, claw) from three roots on the thorax; antennae (thread, elbowed, clubbed, bristle); compound eyes and optional ocelli; mouthparts (mandibles, lapping, proboscis).
+
 - Wings: none, membranous (two clear pairs), net (a dragonfly's four, densely veined, with a pterostigma), scaled (a butterfly's, its border, margin dots and veins from a discal cell) or elytra (a beetle's hard covers, lifted only to fly on clear hind wings); at rest folded, spread or upright. Each wing is a flat shape on two hinge angles, lift and sweep, so it projects truly in either view, its upper or under side showing as it faces.
 - Markings: bands, spots (counted), a stripe widening to the tip, and pale patches on a beetle's thorax.
 - Gait: the alternating tripod, the near foreleg, the far middle leg and the near hind leg against the other three. `flap` counts wingbeats, at rest on whole counts.
@@ -638,6 +683,7 @@ The species list asks for insects, spiders and a scorpion. They are the first pl
 - Refusals: an unknown mood, with a suggestion; `marks` without spots; `flap`, `fly` or flying with no wings; a `rest` for elytra or no wings.
 
 **Arachnid** (`arachnid.ts`): a cephalothorax (a jumping spider's a high box with a flat face), a pedicel and one abdomen; eight legs in six segments (coxa, femur, patella, tibia, metatarsus, tarsus) whose knees arch higher the longer they are; pedipalps; chelicerae with fangs that swing out; eyes in four arrangements (a tarantula's cluster, an orb weaver's rows, a jumping spider's great forward pair, eight each, and a scorpion's median pair and two lateral pairs); spinnerets as an option.
+
 - The scorpion's form: `palps: "pincers"` (an arm, a hand and two fingers that open), `abdomen: "segmented"` (seven broad rings) and `tail: true` (five narrow rings and a sting). Drawn honestly on the same plates, so scorpions are in.
 - Markings: a garden spider's cross (a darker leaf and pale dots in a cross), a jumping spider's spots and front band, chevrons; knees and rings color the legs' joints.
 - Gait: four legs at a time, the first and third of one side with the second and fourth of the other. Moods: calm, alert, threat (reared, first legs or pincers raised, fangs out, sting forward), five numbers (raise, rear, fangs, sting, open).
@@ -646,20 +692,22 @@ The species list asks for insects, spiders and a scorpion. They are the first pl
 Both plans: two views (`side`, from 26° above, and `above`), facing either way, a layout box that is the union over every mood and gait sample so a mood never moves it, and anchors on what the camera sees as drawn: the eye anchor on the near eye (Insect) or the eye facing the camera most (Arachnid), the mouth below the eye on the near side.
 
 **What looking changed**, every frame drawn through the components with resvg, dark and light, Callouts on every listed part, in the gait and in each mood:
-- *A pale marking drew as stripes with dark gaps.* A piece that began or ended inside a segment was not a full strip, so the next segment's skin covered it. `patch` now snaps a marking's ends to stations, so its pieces are whole strips and run on without seams.
-- *A monarch's veins fanned out like a hand fan.* A butterfly's veins run from the base to a cell in the wing's middle and out from the cell's edge; they are drawn so. Its spread wings were swept too far forward; the forewing now sweeps back 10° from straight out and the hind wing 24°.
-- *Leg bristles read as zigzags.* Three short ones per segment, not five.
-- *A dark eye vanished on a dark head* (an ant's, a jumping spider's). An eye as dark or as light as the head is ringed a step apart, in both plans.
-- *A ladybird in flight was a gray slug with red sticks.* The elytra were drawn as thin blades. Each is now half the dome, as wide as half the abdomen, with its spots, and the abdomen they bare is flatter and narrower than the dome, as a beetle's soft abdomen is.
-- *A ladybird's defense folded its dome in two.* Shut elytra are one rigid cover, so the abdomen under them does not curl, and a beetle's elytra open only to fly, never to flash.
-- *An ant's thorax was as broad as a bee's.* Flight muscles fill a winged insect's thorax; a wingless one is slender (0.7 as wide, 0.78 as deep).
-- *An ant could fly.* Flight with no wings is refused in words, and a species' parts are read only from the poses it can take (`speciesParts` skips a pose its component refuses).
-- *A spider's abdomen had shoulders.* The tube's `profile` eases to a stop at every point it passes through, which puts a shoulder on a hard, round plate at each. The plates take their outline from `rounded`, a monotone cubic through the same points, smooth through each and never overshooting; Serpent and Reptile keep `profile`. A spider's abdomen has twenty stations, not fourteen.
-- *A jumping spider's great eyes hid behind its first legs.* They now sit high on the face and larger (a radius a third of the carapace's half-width), as its high carapace carries them.
-- *A scorpion's pincers were thin and small, and its tail lay low.* The hand and fingers are larger and the arm thicker; the first tail ring rises steeply and the rest curl over the back.
-- *Rings on a tarantula's legs were whole segments of color.* A ring is now a band at a segment's far end.
+
+- _A pale marking drew as stripes with dark gaps._ A piece that began or ended inside a segment was not a full strip, so the next segment's skin covered it. `patch` now snaps a marking's ends to stations, so its pieces are whole strips and run on without seams.
+- _A monarch's veins fanned out like a hand fan._ A butterfly's veins run from the base to a cell in the wing's middle and out from the cell's edge; they are drawn so. Its spread wings were swept too far forward; the forewing now sweeps back 10° from straight out and the hind wing 24°.
+- _Leg bristles read as zigzags._ Three short ones per segment, not five.
+- _A dark eye vanished on a dark head_ (an ant's, a jumping spider's). An eye as dark or as light as the head is ringed a step apart, in both plans.
+- _A ladybird in flight was a gray slug with red sticks._ The elytra were drawn as thin blades. Each is now half the dome, as wide as half the abdomen, with its spots, and the abdomen they bare is flatter and narrower than the dome, as a beetle's soft abdomen is.
+- _A ladybird's defense folded its dome in two._ Shut elytra are one rigid cover, so the abdomen under them does not curl, and a beetle's elytra open only to fly, never to flash.
+- _An ant's thorax was as broad as a bee's._ Flight muscles fill a winged insect's thorax; a wingless one is slender (0.7 as wide, 0.78 as deep).
+- _An ant could fly._ Flight with no wings is refused in words, and a species' parts are read only from the poses it can take (`speciesParts` skips a pose its component refuses).
+- _A spider's abdomen had shoulders._ The tube's `profile` eases to a stop at every point it passes through, which puts a shoulder on a hard, round plate at each. The plates take their outline from `rounded`, a monotone cubic through the same points, smooth through each and never overshooting; Serpent and Reptile keep `profile`. A spider's abdomen has twenty stations, not fourteen.
+- _A jumping spider's great eyes hid behind its first legs._ They now sit high on the face and larger (a radius a third of the carapace's half-width), as its high carapace carries them.
+- _A scorpion's pincers were thin and small, and its tail lay low._ The hand and fingers are larger and the arm thicker; the first tail ring rises steeply and the rest curl over the back.
+- _Rings on a tarantula's legs were whole segments of color._ A ring is now a band at a segment's far end.
 
 **Rejected.**
+
 - The tube for arthropods: it bends where a plate cannot (above).
 - A stag beetle: its mandibles barely read at story size in profile, so the ladybird stands for beetles.
 - A dragonfly's hind wings beating out of phase with its forewings: a phase lag would leave the wings mid-beat at whole counts, and a gait must rest on whole counts.
@@ -667,22 +715,23 @@ Both plans: two views (`side`, from 26° above, and `above`), facing either way,
 
 **The species.** Each cites its Animal Diversity Web account and its Wikipedia article (fetched 2026-12-15), as 5a's do.
 
-| species | plan | build |
-|---|---|---|
-| western honey bee (NCBITaxon:7460) | Insect | elbowed antennae, lapping mouth, clear wings, narrow waist, pointed banded abdomen, sting, hairy thorax, ocelli |
-| monarch butterfly (13037) | Insect | clubbed antennae, proboscis, scaled orange wings with black veins and border and white margin dots, held upright, forelegs tucked |
-| seven-spot ladybird (41139) | Insect | round dome, red elytra with seven black spots, pale patches on the black pronotum |
-| red wood ant (258706) | Insect | wingless, node waist, large head and mandibles, red head and thorax, brownish-black abdomen |
-| common green darner (214820) | Insect | net wings spread, long blue abdomen with a black stripe widening to the tip, green thorax, large green eyes |
-| Mexican red-knee tarantula (54074) | Arachnid | eye cluster, hairy, thick legs with orange-red knees and pale rings, a light border on the carapace, the fourth leg the longest |
-| European garden spider (45920) | Arachnid | eye rows, round abdomen with a pale cross, long fanned legs |
-| bold jumping spider (304576) | Arachnid | great forward eyes, black with a white spot, two smaller ones and a front band, iridescent green chelicerae, banded legs |
-| emperor scorpion (55084) | Arachnid | pincers (blackish-red), seven broad rings, a tail curling over the back to a sting |
+| species                            | plan     | build                                                                                                                             |
+| ---------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| western honey bee (NCBITaxon:7460) | Insect   | elbowed antennae, lapping mouth, clear wings, narrow waist, pointed banded abdomen, sting, hairy thorax, ocelli                   |
+| monarch butterfly (13037)          | Insect   | clubbed antennae, proboscis, scaled orange wings with black veins and border and white margin dots, held upright, forelegs tucked |
+| seven-spot ladybird (41139)        | Insect   | round dome, red elytra with seven black spots, pale patches on the black pronotum                                                 |
+| red wood ant (258706)              | Insect   | wingless, node waist, large head and mandibles, red head and thorax, brownish-black abdomen                                       |
+| common green darner (214820)       | Insect   | net wings spread, long blue abdomen with a black stripe widening to the tip, green thorax, large green eyes                       |
+| Mexican red-knee tarantula (54074) | Arachnid | eye cluster, hairy, thick legs with orange-red knees and pale rings, a light border on the carapace, the fourth leg the longest   |
+| European garden spider (45920)     | Arachnid | eye rows, round abdomen with a pale cross, long fanned legs                                                                       |
+| bold jumping spider (304576)       | Arachnid | great forward eyes, black with a white spot, two smaller ones and a front band, iridescent green chelicerae, banded legs          |
+| emperor scorpion (55084)           | Arachnid | pincers (blackish-red), seven broad rings, a tail curling over the back to a sting                                                |
 
 The red-knee is cited under Brachypelma smithi, the name ADW and NCBI give it; a 2017 revision moved most captive "smithi" to B. hamorii (NCBITaxon:1750707), whose ADW page is only its classification.
 
 **Search.** taxa.ts is regenerated by its generator with 5a's rules: 33 taxa, 303 group names, 9,077 bytes (2,866 gzipped), sha256 `c796bc92…`. NCBI names every group asked for, so no plain name is added: "insects", "bees", "honey bees", "butterflies", "beetles", "ladybirds", "ants", "dragonflies", "darners", "spiders", "tarantulas", "orb weavers", "jumping spiders", "scorpions", "arachnids". The words "insect", "bee", "butterfly", "beetle", "ant", "dragonfly", "spider", "arachnid", "scorpion" and "tarantula" each find their species (catalog.test.ts). A word met whole answers first: "bee" finds the honey bee before the ladybird, which it only begins ("beetles"), and "ant" the ant before every insect's antenna.
-- *"dragonfly" found nothing.* A plural in "ies" is stemmed to "…i", and the full-text index matched "dragonfly*", which "dragonflies" never begins. A query word ending in a consonant and "y" now also asks for its plural in "ies" (core/src/catalog.ts). Every other search in the catalog test is unchanged.
+
+- _"dragonfly" found nothing._ A plural in "ies" is stemmed to "…i", and the full-text index matched "dragonfly*", which "dragonflies" never begins. A query word ending in a consonant and "y" now also asks for its plural in "ies" (core/src/catalog.ts). Every other search in the catalog test is unchanged.
 
 **The budgets.** Insect and Arachnid add two manual lines (`Insect(mood="calm"): An insect.`, `Arachnid(mood="calm"): A spider or scorpion.`). The manual was 44,963 characters; the figures guide's line now says "any animal composed from its build" for the list of three it had outgrown, and two bullets that each said to read a kind of visual's guide before its first use are one. The manual is 44,934 characters; the animals page is 24,956 of its 25,000.
 
@@ -695,6 +744,7 @@ The red-knee is cited under Brachypelma smithi, the name ADW and NCBI give it; a
 The species list asks for whales and dolphins, and for turtles, which Serpent and Reptile left to a plan of their own. Each body is modeled as what holds its shape.
 
 **Cetacean on the tube, bent up and down** (`scene/src/cetacean.ts`). A whale's body is a smooth spindle that bends along its length, which is what the tube draws. The tube stays as it is for Serpent and Reptile: the whale's spine bends in its own vertical plane, never sideways, because a whale's flukes are horizontal and beat up and down by flexing the tail stock dorsally and ventrally, where a fish's tail beats from side to side. Measured on the default build: at a quarter beat the fluke tip rises 0.24 above its rest, at three quarters it falls 0.31 below it, and seen from above its sideways position stays at −0.520 throughout. The describe says so, and a unit test holds it.
+
 - Heads: beak (a dolphin's beak under its melon), blunt, broad (a rorqual's, flat and U-shaped from above) and block (a third of the length, standing above the back behind it, over a narrow underslung jaw). The mouth is teeth (one blowhole) or baleen (two, in a V).
 - Fins are flat blades on the tube (`Blade`, `bladeOutline`, shared in tube.ts): the dorsal fin (falcate, tall, small, a hump with ridges, or none), the flippers (pointed, paddle, or long with a knobbed leading edge) and the flukes (swept, broad, or scalloped).
 - Also: throat grooves, tubercles, wrinkled skin, an eye patch, a saddle behind the dorsal fin, a pale flank lobe, and mottling. The belly, flanks and cape are bands laid on the tube as whole patches along a run of stations (`patchOn`), so a band never shows a seam where segments meet.
@@ -703,6 +753,7 @@ The species list asks for whales and dolphins, and for turtles, which Serpent an
 - Moods: calm, diving (head down, back arched), feeding (mouth open, a pleated throat filled) and resting (still, the tail hanging), from five numbers (pitch, arch, gape, throat, droop).
 
 **Chelonian, a rigid shell** (`scene/src/chelonian.ts`). A turtle's body is a box of bone, and only the head, legs and tail move. Neither the tube nor rigid plates fit: the tube bends, and plates turn at joints. So the carapace is one fixed surface, a dome whose height is H·(1 − ρ^p)^e over an oval plan, with ρ the distance from the middle and p and e shaping it. It sits over a flat plastron, and a bridge joins the two on the near side.
+
 - Shells: domed (H 0.86), flat (H 0.3, slightly narrower behind), or a sea turtle's teardrop (H 0.26, wider in front).
 - The legs are two bones each (`twoBone3`), with feet of four kinds: columns (a tortoise's), claws, webbed, or flippers (flat blades, as the whale's are). The neck is a curve out of the front opening, with the head on it.
 - The neck either draws straight back in (hidden-necked), folds sideways under the rim (side-necked), or never draws in (a sea turtle's).
@@ -712,12 +763,14 @@ The species list asks for whales and dolphins, and for turtles, which Serpent an
 - Moods: calm, alert (standing tall, head up), withdrawn (head and legs in, the shell set down), basking (lying on the plastron, legs stretched behind, head raised) and swimming. They come from six numbers: neckOut, lift, legs, stand, splay and swim.
 
 Both plans share the earlier plans' conventions:
+
 - two views, `side` and `above`;
 - facing either way;
 - a layout box that is the union over every mood and gait sample, so a mood never moves it;
 - anchors on what the camera sees as drawn.
 
 **A part wholly hidden behind what is drawn over it is left out.** Such a part would be drawn but never seen, named and found nowhere, and Callouts refuses a label on a hidden part. This applies to:
+
 - the whale's far flipper and fluke when the body covers them;
 - its jaw when the head covers it from above;
 - the turtle's far legs when the shell, its near legs or its tail cover them;
@@ -726,21 +779,23 @@ Both plans share the earlier plans' conventions:
 Each test is against the occluder's outline as drawn. A far leg's reach counts each joint as wide as it is drawn and each toe's tip.
 
 **What looking changed.** Every frame was drawn through the components with resvg, in dark and light, with Callouts on every listed part, in each gait and mood.
-- *Bands across the belly broke apart in a dive and from above.* `patchOn` turned each point of a patch by whole turns separately, so a patch across the seam at ±180° split in two. It now turns the whole patch at once.
-- *Seams and stripes showed where segments met.* The body is now drawn in one tone over an underlay of its whole outline, with bands drawn as whole patches.
-- *The head met the body at a hard edge, with a white spike at the jaw.* The head now carries its own belly bands, and a belly-colored throat fills the space between the mouth's corner and the body.
-- *The sperm whale's block did not stand out, and its wrinkles read as scales.* The block now stands above the back (its top 1.1 of the radius), and the wrinkles are longer, flatter strokes in seven soft rows.
-- *Diving, seen from above, the sperm whale's blowhole floated ahead of its head.* A tube's outline runs along its sides, and the face of a blunt front tipped toward the camera bulges past it. Each ring whose visible face reaches past the outline is now drawn in under the head (`frontFaces`). On a pointed head no ring does.
-- *The blue whale read as a whale shark.* Its spots are finer, longer and lighter, and its body slimmer.
-- *The orca's saddle sat under its fin.* It is now behind the fin, as the species' descriptions place it.
-- *A spout read as a mushroom.* It is now a plume of nine puffs widening as it rises. It has no outline, as no part does in the flat style, and its mist is gray enough to show on white.
-- *The tortoise's dome was flat, and its marginals covered most of its side.* H went from a low dome to 0.86. Scutes are now laid out by the share of the way over the dome (arc length), not by plan position, so a high dome's marginals stay a band at the bottom.
-- *The slider's lines read as wedges, and its ear patch was too small to find.* The lines are now bars, two down each costal and one across each vertebral. The head is 1.15 and the patch larger.
-- *The sea turtle's flippers hung straight down.* At rest they lie back and out. Its rays are thinner and uneven, and its head plates fewer.
-- *The box turtle's spots were too regular, and its hinge was missing from its parts.* The spots are now uneven, stretched blotches. A species' parts are read from the default pose and from the poses its plan shows (`PLAN_SHOWS`), now alert and withdrawn for Chelonian, so the hinge counts.
-- *Scutes were outlined, against the flat style's rule.* The seams were each scute's stroke. They are now lines of their own over the horn, as the grooves between scutes are, and the flat-figure test holds for both plans.
+
+- _Bands across the belly broke apart in a dive and from above._ `patchOn` turned each point of a patch by whole turns separately, so a patch across the seam at ±180° split in two. It now turns the whole patch at once.
+- _Seams and stripes showed where segments met._ The body is now drawn in one tone over an underlay of its whole outline, with bands drawn as whole patches.
+- _The head met the body at a hard edge, with a white spike at the jaw._ The head now carries its own belly bands, and a belly-colored throat fills the space between the mouth's corner and the body.
+- _The sperm whale's block did not stand out, and its wrinkles read as scales._ The block now stands above the back (its top 1.1 of the radius), and the wrinkles are longer, flatter strokes in seven soft rows.
+- _Diving, seen from above, the sperm whale's blowhole floated ahead of its head._ A tube's outline runs along its sides, and the face of a blunt front tipped toward the camera bulges past it. Each ring whose visible face reaches past the outline is now drawn in under the head (`frontFaces`). On a pointed head no ring does.
+- _The blue whale read as a whale shark._ Its spots are finer, longer and lighter, and its body slimmer.
+- _The orca's saddle sat under its fin._ It is now behind the fin, as the species' descriptions place it.
+- _A spout read as a mushroom._ It is now a plume of nine puffs widening as it rises. It has no outline, as no part does in the flat style, and its mist is gray enough to show on white.
+- _The tortoise's dome was flat, and its marginals covered most of its side._ H went from a low dome to 0.86. Scutes are now laid out by the share of the way over the dome (arc length), not by plan position, so a high dome's marginals stay a band at the bottom.
+- _The slider's lines read as wedges, and its ear patch was too small to find._ The lines are now bars, two down each costal and one across each vertebral. The head is 1.15 and the patch larger.
+- _The sea turtle's flippers hung straight down._ At rest they lie back and out. Its rays are thinner and uneven, and its head plates fewer.
+- _The box turtle's spots were too regular, and its hinge was missing from its parts._ The spots are now uneven, stretched blotches. A species' parts are read from the default pose and from the poses its plan shows (`PLAN_SHOWS`), now alert and withdrawn for Chelonian, so the hinge counts.
+- _Scutes were outlined, against the flat style's rule._ The seams were each scute's stroke. They are now lines of their own over the horn, as the grooves between scutes are, and the flat-figure test holds for both plans.
 
 **Rejected.**
+
 - A breach: there is no sea surface to break, and a near-vertical pose would swell the layout box for every mood.
 - A gait enum for Chelonian: two counts, `stride` and `stroke`, say it, and each is refused where the body cannot do it.
 - The box turtle's hooked upper jaw: not modeled at story size.
@@ -748,21 +803,22 @@ Each test is against the occluder's outline as drawn. A far leg's reach counts e
 
 **The species.** Each cites its Animal Diversity Web account and its Wikipedia article, both fetched 2026-12-15, quoting only facts on those pages.
 
-| species | plan | build |
-|---|---|---|
-| bottlenose dolphin (NCBITaxon:9739) | Cetacean | beak, teeth, falcate dorsal fin, a darker cape over gray flanks, pale belly |
-| orca (9733) | Cetacean | blunt head, tall dorsal fin, paddle flippers, white eye patch, gray saddle behind the fin, white flank lobe |
-| humpback whale (9773) | Cetacean | broad head, baleen, small humped dorsal fin, long white flippers with knobs, scalloped flukes, throat grooves, tubercles |
-| sperm whale (9755) | Cetacean | block head, lower teeth, a hump and ridges for a dorsal fin, a forward spout, wrinkled skin |
-| blue whale (9771) | Cetacean | broad head, baleen, small dorsal fin near the tail, mottled with pale spots, slender, a tall column spout |
-| Galápagos tortoise (66189) | Chelonian | domed, column legs, plain dark scutes, long neck |
-| green sea turtle (8469) | Chelonian | teardrop shell, flippers, a neck that never draws in, rayed scutes, head plates, yellow plastron |
-| red-eared slider (31138) | Chelonian | flat, webbed feet, yellow lines on the scutes, striped head and legs, red ear patch |
-| eastern box turtle (391345) | Chelonian | high dome, clawed feet, hinged plastron, orange spots on shell and head, red iris |
+| species                             | plan      | build                                                                                                                    |
+| ----------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------ |
+| bottlenose dolphin (NCBITaxon:9739) | Cetacean  | beak, teeth, falcate dorsal fin, a darker cape over gray flanks, pale belly                                              |
+| orca (9733)                         | Cetacean  | blunt head, tall dorsal fin, paddle flippers, white eye patch, gray saddle behind the fin, white flank lobe              |
+| humpback whale (9773)               | Cetacean  | broad head, baleen, small humped dorsal fin, long white flippers with knobs, scalloped flukes, throat grooves, tubercles |
+| sperm whale (9755)                  | Cetacean  | block head, lower teeth, a hump and ridges for a dorsal fin, a forward spout, wrinkled skin                              |
+| blue whale (9771)                   | Cetacean  | broad head, baleen, small dorsal fin near the tail, mottled with pale spots, slender, a tall column spout                |
+| Galápagos tortoise (66189)          | Chelonian | domed, column legs, plain dark scutes, long neck                                                                         |
+| green sea turtle (8469)             | Chelonian | teardrop shell, flippers, a neck that never draws in, rayed scutes, head plates, yellow plastron                         |
+| red-eared slider (31138)            | Chelonian | flat, webbed feet, yellow lines on the scutes, striped head and legs, red ear patch                                      |
+| eastern box turtle (391345)         | Chelonian | high dome, clawed feet, hinged plastron, orange spots on shell and head, red iris                                        |
 
 The sperm whale's ADW account is under Physeter catodon, the name ADW gives it. The test of each whale is at story size: the humpback's flippers reach down more than 1.6 times as far as the blue whale's, and the sperm whale's block is 0.31 of its length.
 
 **Search.** taxa.ts is regenerated by its generator: 42 taxa, 346 group names. NCBI names every group asked for: whales and cetaceans (Cetacea), marine dolphins (Delphinidae), tooth whales, baleen whales, turtles (Testudines), tortoises (Testudinidae), sea turtles (Cheloniidae) and hidden-necked turtles. So no plain name is added. In catalog.test.ts:
+
 - "whale", "whales" and "cetacean" find the five whales;
 - "dolphin" finds the bottlenose and the orca, which is a dolphin;
 - "baleen whales" ranks the humpback and the blue whale first;
@@ -771,6 +827,7 @@ The sperm whale's ADW account is under Physeter catodon, the name ADW gives it. 
 - "reptile" now finds the turtles too.
 
 **The budgets.**
+
 - The animals page had 44 characters to spare, too few for two plans. So it is split: Insect and Arachnid move to a new page, figures/insects ("SIX LEGS AND EIGHT"), and the animals page keeps the vertebrates with one sentence per new plan, naming no species. The animals page is 24,750 of 25,000 characters, and the insects page about 5,900.
 - The manual gains two component lines and one page line. Room came from the figures guide's summary, whose opening list ("bodies, people, animals, plants and everyday things") repeated what follows it, and from both describes, tightened clause by clause with no fact dropped. The manual is at most 44,991 of 45,000 characters.
 
@@ -781,32 +838,36 @@ The sperm whale's ADW account is under Physeter catodon, the name ADW gives it. 
 Nineteen species, chosen by what lessons most often ask for: the model organisms, the large mammals of every picture book, common birds, and a few others. Each is drawn through its plan's component with nothing of its own. Where a plan could not draw a species honestly, the plan grew in its shared mechanism, tested, and every other species stayed byte for byte as it was.
 
 **What grew, and why.**
-- *Quadruped.* An elephant needs a `trunk` in place of the snout (the snout's length sets how far it hangs), `tusks` beside it, `"ears": "fan"` and `"feet": "columns"` (round pads with three nails). A giraffe needs `"horns": "ossicones"` (skin-covered columns with dark tufts) and a neck that grows longer past 2, not broader. A cheetah needs `tears`, a dark line from the eye to the mouth. Three coats are patterned all over, the neck and legs too, where spots and stripes cover only the body: `dots` (a cheetah's), `patches` (a giraffe's, staggered cells parted by pale lines) and `bands` (a zebra's, the face and muzzle too). A trunk asks for a round head and tusks for a trunk, refused in words otherwise.
-- *Avian.* `plumage` gains `wing` (a hummingbird's are near black over a green back), `cheek` (pale under a dark hood, parted by a malar stripe from the eye: a falcon's), `throat` (a hummingbird's gorget) and `collar` (a drake mallard's white ring). Each draws only when given.
-- *Fish.* `finlets`, counted, run above and below before the tail, as a tuna's do.
-- *Insect.* `"wings": "halteres"` is a fly's one pair, with the knobbed halteres behind beating against them; `"mouth": "piercing"` is a mosquito's straight proboscis, always out; `"mouth": "sponging"` is a fly's, a stout stem with a pad put down to feed. `rings` colors pale bands on the legs, as Arachnid's does.
-- *Arachnid.* `"markings": "hourglass"`: red spots down the back, and the hourglass beneath, where it is, so neither view shows it.
-- *Reptile.* `"head": "alligator"`: a broader, rounder snout than the crocodile's, and shut it shows only the upper row of teeth, the lower ones fitting inside the upper jaw.
-- *Cetacean, a defect from review.* The bushy spout read as a soft gray blob. A humpback's blow is a spray, so `bushy` is now a narrow jet that breaks at its top into arcs falling away either side, drops thrown off at their ends. Only the bushy spout changed: the humpback and the orca, blowing.
-- *Chelonian, a defect from review.* Mid-stroke (0.75) the sea turtle's raised near flipper lay edge-on across the front of the shell, a pale sliver. A sea turtle flies, its flippers raised higher than lowered, so the upstroke now rises 72° where the downstroke falls 38°, and the raised near flipper shows its whole blade. Only the green sea turtle's upstroke changed.
+
+- _Quadruped._ An elephant needs a `trunk` in place of the snout (the snout's length sets how far it hangs), `tusks` beside it, `"ears": "fan"` and `"feet": "columns"` (round pads with three nails). A giraffe needs `"horns": "ossicones"` (skin-covered columns with dark tufts) and a neck that grows longer past 2, not broader. A cheetah needs `tears`, a dark line from the eye to the mouth. Three coats are patterned all over, the neck and legs too, where spots and stripes cover only the body: `dots` (a cheetah's), `patches` (a giraffe's, staggered cells parted by pale lines) and `bands` (a zebra's, the face and muzzle too). A trunk asks for a round head and tusks for a trunk, refused in words otherwise.
+- _Avian._ `plumage` gains `wing` (a hummingbird's are near black over a green back), `cheek` (pale under a dark hood, parted by a malar stripe from the eye: a falcon's), `throat` (a hummingbird's gorget) and `collar` (a drake mallard's white ring). Each draws only when given.
+- _Fish._ `finlets`, counted, run above and below before the tail, as a tuna's do.
+- _Insect._ `"wings": "halteres"` is a fly's one pair, with the knobbed halteres behind beating against them; `"mouth": "piercing"` is a mosquito's straight proboscis, always out; `"mouth": "sponging"` is a fly's, a stout stem with a pad put down to feed. `rings` colors pale bands on the legs, as Arachnid's does.
+- _Arachnid._ `"markings": "hourglass"`: red spots down the back, and the hourglass beneath, where it is, so neither view shows it.
+- _Reptile._ `"head": "alligator"`: a broader, rounder snout than the crocodile's, and shut it shows only the upper row of teeth, the lower ones fitting inside the upper jaw.
+- _Cetacean, a defect from review._ The bushy spout read as a soft gray blob. A humpback's blow is a spray, so `bushy` is now a narrow jet that breaks at its top into arcs falling away either side, drops thrown off at their ends. Only the bushy spout changed: the humpback and the orca, blowing.
+- _Chelonian, a defect from review._ Mid-stroke (0.75) the sea turtle's raised near flipper lay edge-on across the front of the shell, a pale sliver. A sea turtle flies, its flippers raised higher than lowered, so the upstroke now rises 72° where the downstroke falls 38°, and the raised near flipper shows its whole blade. Only the green sea turtle's upstroke changed.
 
 **What read wrong, and the fix.** Every frame was drawn through the components with resvg, in dark and light, with Callouts on every listed part, in each gait and mood, and looked at.
-- *The zebra's leg stripes ran together.* Round caps closed the dashes. Bands use butt caps; a cheetah's dots keep round ones.
-- *The elephant's ears filled the head, and its trunk was short.* Fan ears are scaled in the species, and the trunk's drop was raised.
-- *The giraffe's neck was a wedge, its patches small, and its base bare.* Neck width stops growing past a neck of 2, the patches are larger (cells 0.3), and the neck's patches start at its base, where the seam's cover had hidden the body's.
-- *The zebra's muzzle was plain.* The head's bands are drawn after the snout, so they cross it.
-- *The tuna's finlets read as a comb.* They are larger, with less rake.
-- *The fruit fly read as a wasp.* It is shorter and stouter, its abdomen smaller and its wings longer.
-- *The mosquito's proboscis vanished at story size.* Its width is a share of the body's length.
-- *A house fly had no mouth to label.* It lapped as a bee does, its tongue shown only to feed and thin; the sponging mouth is a fly's own.
-- *The hummingbird's wings were green.* The sources give near-black wings and tail; `plumage.wing` draws them.
-- *The tiger's tail was a hairline, and the cheetah's had no white tip.* Both take a slim brush tail, which ends in its tip color.
+
+- _The zebra's leg stripes ran together._ Round caps closed the dashes. Bands use butt caps; a cheetah's dots keep round ones.
+- _The elephant's ears filled the head, and its trunk was short._ Fan ears are scaled in the species, and the trunk's drop was raised.
+- _The giraffe's neck was a wedge, its patches small, and its base bare._ Neck width stops growing past a neck of 2, the patches are larger (cells 0.3), and the neck's patches start at its base, where the seam's cover had hidden the body's.
+- _The zebra's muzzle was plain._ The head's bands are drawn after the snout, so they cross it.
+- _The tuna's finlets read as a comb._ They are larger, with less rake.
+- _The fruit fly read as a wasp._ It is shorter and stouter, its abdomen smaller and its wings longer.
+- _The mosquito's proboscis vanished at story size._ Its width is a share of the body's length.
+- _A house fly had no mouth to label._ It lapped as a bee does, its tongue shown only to feed and thin; the sponging mouth is a fly's own.
+- _The hummingbird's wings were green._ The sources give near-black wings and tail; `plumage.wing` draws them.
+- _The tiger's tail was a hairline, and the cheetah's had no white tip._ Both take a slim brush tail, which ends in its tip color.
 
 **Left out, and why.**
-- *American flamingo.* Avian's neck is a short stub that stretches for a gulp. A flamingo is its long S-neck and its bent bill; drawn on Avian it would be a pink duck. It needs a wading bird's growth: a long neck as a curve of its own, a bill bent at its middle, and legs past the body's height.
-- *Chameleon.* Reptile draws a lizard's sprawling walk. A chameleon is four things Reptile lacks: grasping feet in two bundles of toes, a prehensile tail coiled below, a casque on the head and turret eyes that turn apart. Four growths for one species, left for a later step.
+
+- _American flamingo._ Avian's neck is a short stub that stretches for a gulp. A flamingo is its long S-neck and its bent bill; drawn on Avian it would be a pink duck. It needs a wading bird's growth: a long neck as a curve of its own, a bill bent at its middle, and legs past the body's height.
+- _Chameleon._ Reptile draws a lizard's sprawling walk. A chameleon is four things Reptile lacks: grasping feet in two bundles of toes, a prehensile tail coiled below, a casque on the head and turret eyes that turn apart. Four growths for one species, left for a later step.
 
 **Subjects no plan draws.**
+
 - Frogs and toads, and other hopping amphibians: a new plan (Anuran), long folded hind legs that extend in a hop, no tail, a wide head.
 - Primates: Person is a human; apes and monkeys need a plan of their own (or Person grown to walk on its knuckles, with a long tail for monkeys).
 - Penguins: an Avian growth for an upright body, flippers for wings and a waddle.
@@ -817,27 +878,27 @@ Nineteen species, chosen by what lessons most often ask for: the model organisms
 
 **The species.** Each cites its Animal Diversity Web account and its Wikipedia article, fetched 2026-12-15, quoting only facts on those pages. The zebra cites ADW's Equus burchellii account, because its Equus quagga account describes the extinct quagga. ADW has no account of Aedes aegypti beyond its classification, which is all it is cited for.
 
-| species | plan | build |
-|---|---|---|
-| zebrafish (NCBITaxon:7955) | Fish | slim, five dark blue stripes along a pale flank |
-| Atlantic bluefin tuna (8237) | Fish | fusiform, lunate tail, two dorsal fins, eight yellow finlets, dark blue back, silver belly |
-| fruit fly (7227) | Insect | tan, red compound eyes, banded abdomen, one pair of clear wings, halteres |
-| yellow fever mosquito (7159) | Insect | slender, dark with white bands on legs and abdomen, piercing proboscis, halteres |
-| house fly (7370) | Insect | gray, red eyes, sponging mouth, halteres |
-| African bush elephant (9785) | Quadruped | trunk, tusks, fan ears, column feet, gray |
-| giraffe (9894) | Quadruped | long neck and legs, ossicones, patches all over |
-| lion (9689) | Quadruped | tawny, ruff mane, tufted tail |
-| tiger (9694) | Quadruped | orange, black stripes, white belly and muzzle |
-| gray wolf (9612) | Quadruped | gray, pointy ears, bushy black-tipped tail |
-| polar bear (29073) | Quadruped | cream, round ears, stub tail, heavy |
-| plains zebra (89248) | Quadruped | bands all over, the face too, upright mane, hooves |
-| cheetah (32536) | Quadruped | slim, small head, dots all over, tear marks, white-tipped tail |
-| peregrine falcon (8954) | Avian | slate back, dark hood, pale cheek parted by a malar stripe, barred breast, hooked beak |
-| ruby-throated hummingbird (190676) | Avian | green, near-black wings and tail, ruby throat, long straight bill |
-| mallard (8839) | Avian | gray, green head, white collar, chestnut breast, flat yellow bill |
-| American robin (9188) | Avian | gray-brown back, dark head, orange-red breast |
-| American alligator (8496) | Reptile | alligator head, dark, scutes, upper teeth shown |
-| southern black widow (6924) | Arachnid | black, round abdomen, red spots on the back, the hourglass beneath |
+| species                            | plan      | build                                                                                      |
+| ---------------------------------- | --------- | ------------------------------------------------------------------------------------------ |
+| zebrafish (NCBITaxon:7955)         | Fish      | slim, five dark blue stripes along a pale flank                                            |
+| Atlantic bluefin tuna (8237)       | Fish      | fusiform, lunate tail, two dorsal fins, eight yellow finlets, dark blue back, silver belly |
+| fruit fly (7227)                   | Insect    | tan, red compound eyes, banded abdomen, one pair of clear wings, halteres                  |
+| yellow fever mosquito (7159)       | Insect    | slender, dark with white bands on legs and abdomen, piercing proboscis, halteres           |
+| house fly (7370)                   | Insect    | gray, red eyes, sponging mouth, halteres                                                   |
+| African bush elephant (9785)       | Quadruped | trunk, tusks, fan ears, column feet, gray                                                  |
+| giraffe (9894)                     | Quadruped | long neck and legs, ossicones, patches all over                                            |
+| lion (9689)                        | Quadruped | tawny, ruff mane, tufted tail                                                              |
+| tiger (9694)                       | Quadruped | orange, black stripes, white belly and muzzle                                              |
+| gray wolf (9612)                   | Quadruped | gray, pointy ears, bushy black-tipped tail                                                 |
+| polar bear (29073)                 | Quadruped | cream, round ears, stub tail, heavy                                                        |
+| plains zebra (89248)               | Quadruped | bands all over, the face too, upright mane, hooves                                         |
+| cheetah (32536)                    | Quadruped | slim, small head, dots all over, tear marks, white-tipped tail                             |
+| peregrine falcon (8954)            | Avian     | slate back, dark hood, pale cheek parted by a malar stripe, barred breast, hooked beak     |
+| ruby-throated hummingbird (190676) | Avian     | green, near-black wings and tail, ruby throat, long straight bill                          |
+| mallard (8839)                     | Avian     | gray, green head, white collar, chestnut breast, flat yellow bill                          |
+| American robin (9188)              | Avian     | gray-brown back, dark head, orange-red breast                                              |
+| American alligator (8496)          | Reptile   | alligator head, dark, scutes, upper teeth shown                                            |
+| southern black widow (6924)        | Arachnid  | black, round abdomen, red spots on the back, the hourglass beneath                         |
 
 **Search.** taxa.ts is regenerated by its generator: 61 taxa, 448 group names. NCBI names most groups asked for (elephants, falcons, hummingbirds, ducks, thrushes, flies, alligators). PLAIN gains the names NCBI lacks: "big cats" (Pantherinae), "bears" (Ursidae), "tunas" (Thunnini), "mosquitoes" (NCBI writes "mosquitos") and "songbirds" and "perching birds" (NCBI's "song birds"). Search itself gained one rule: a short word's "ies" is its "y", so "flies" is "fly" and no longer the start of "flipper", which had answered "flies" with the whales. In catalog.test.ts, each species is found by its own name; "big cats" finds the lion and the tiger first, "felid" the cats, "bears", "tunas", "mosquitoes", "flies", "diptera", "songbirds", "ducks", "falcons", "equid" and "canid" their species; "carnivores", "raptor", "crocodilian", "insect", "spider" and "fish" now find the new ones too. "Reptile" has thirteen answers, one more than a search lists, so the test holds that the twelve listed are reptiles.
 
@@ -850,12 +911,14 @@ Nineteen species, chosen by what lessons most often ask for: the model organisms
 Review found the zebra reading as a striped dog and the giraffe sitting low on short legs, its mouth a long dark cut across its head. The patterns carried them while the bodies were wrong, because the mammals had been proportioned by eye. So every Quadruped species in the fleet is now measured against reference proportions, and the specs are fixed to them.
 
 **How each is measured.** Each species is drawn standing, facing right, through Quadruped, and measured from its marks (`scratchpad measure.ts`):
+
 - SH is the shoulder height, from the ground to the top of the body;
 - HB is the head-and-body length, from the rump anchor to the nose anchor, without the tail, as zoology measures it;
 - D is the body's depth, and leg is the clear leg below it, from the belly to the ground;
 - head is the head's length along the body, its ears and a lion's mane included, so it reads high.
 
 **The references.** SH/HB comes from the shoulder heights and head-and-body lengths that Wikipedia and ADW give, at the middle of each range:
+
 - plains zebra: 127–140 cm tall, 217–246 cm long, so 0.57;
 - lion: 1.2 m at the shoulder (ADW), males 184–208 cm long, so 0.61;
 - tiger: 0.8–1.1 m and 1.4–2.8 m, so about 0.5, though the ranges allow 0.39 to 0.79;
@@ -868,36 +931,40 @@ Head length comes from the skull lengths Wikipedia gives, as a share of the head
 For the giraffe, ADW gives 3.3 m at the shoulder, 5.7 m to the horns and a 2.4 m neck, so the whole animal stands 1.73 times its shoulder height, and its front legs are longer than its hind. Neither source gives the African bush elephant's length, so SH/HB is not checked for it.
 
 Leg/D is the one number no cited source states. Its targets are estimates, marked so:
+
 - about 1.0 for the cats and the wolf, whose belly is near half the shoulder height;
 - about 1.2 for the zebra and the cheetah;
 - about 0.8 for the polar bear;
 - about 0.9 for the elephant.
 
-| species | SH/HB before → after (ref) | leg/D before → after (est.) | head/HB before → after (ref) |
-|---|---|---|---|
-| plains zebra | 0.57 → 0.57 (0.57) | 0.98 → 1.23 (~1.2) | 0.20 → 0.18 |
-| giraffe | — (whole height 1.81 → 1.64 of SH, ref 1.73) | 1.46 → 1.01, hind 0.82 of fore | 0.17 → 0.17 |
-| African bush elephant | not checked | 0.52 → 0.84 (~0.9) | 0.37 → 0.37 |
-| lion | 0.56 → 0.63 (0.61) | 0.69 → 0.86 (~1.0) | 0.26 → 0.23 (0.18, the mane included) |
-| tiger | 0.54 → 0.57 (~0.5) | 0.60 → 0.78 (~0.9) | 0.30 → 0.23 (0.15) |
-| gray wolf | 0.56 → 0.65 (0.63) | 0.71 → 0.98 (~1.0) | 0.22 → 0.22 (0.19) |
-| polar bear | 0.53 → 0.66 (0.64) | 0.28 → 0.69 (~0.8) | 0.23 → 0.21 |
-| cheetah | 0.67 → 0.68 (0.62) | 0.98 → 1.18 (~1.2) | 0.21 → 0.20 |
+| species               | SH/HB before → after (ref)                   | leg/D before → after (est.)    | head/HB before → after (ref)          |
+| --------------------- | -------------------------------------------- | ------------------------------ | ------------------------------------- |
+| plains zebra          | 0.57 → 0.57 (0.57)                           | 0.98 → 1.23 (~1.2)             | 0.20 → 0.18                           |
+| giraffe               | — (whole height 1.81 → 1.64 of SH, ref 1.73) | 1.46 → 1.01, hind 0.82 of fore | 0.17 → 0.17                           |
+| African bush elephant | not checked                                  | 0.52 → 0.84 (~0.9)             | 0.37 → 0.37                           |
+| lion                  | 0.56 → 0.63 (0.61)                           | 0.69 → 0.86 (~1.0)             | 0.26 → 0.23 (0.18, the mane included) |
+| tiger                 | 0.54 → 0.57 (~0.5)                           | 0.60 → 0.78 (~0.9)             | 0.30 → 0.23 (0.15)                    |
+| gray wolf             | 0.56 → 0.65 (0.63)                           | 0.71 → 0.98 (~1.0)             | 0.22 → 0.22 (0.19)                    |
+| polar bear            | 0.53 → 0.66 (0.64)                           | 0.28 → 0.69 (~0.8)             | 0.23 → 0.21                           |
+| cheetah               | 0.67 → 0.68 (0.62)                           | 0.98 → 1.18 (~1.2)             | 0.21 → 0.20                           |
 
 The giraffe's leg/D fell because its body now slopes and the body's box deepens with the slope. Its legs are longer: the shoulder height went from 2.24 to 2.76 in the drawing's units, against a neck that kept its length, so the legs are now about as long as the neck.
 
 **What the zebra read as, and the fix.**
+
 - The zebra was a dog's build, striped: a short body, a heavy hunched neck, short legs, a short pointed head, and a black mane lost against black stripes.
 - Its build now starts from the horse's: longer legs (height 1.7), a longer body (1.55), a longer, blunter head (snout and jaw 2.1, muzzle 1.15) and a slimmer neck (neckWidth 1.5).
 - Quadruped grew `"mane": "upright"`: short and stiff, standing straight up from the neck in tufts, banded with the coat where the coat is banded. A zebra's mane is "short, sticking straight up, and striped" (ADW).
 - Its ears stay pointy. Round ears drew a mouse's, pink inside.
 
 **What the giraffe read as, and the fix.**
+
 - The legs were short against a long neck. Height went from 2.0 to 2.6, and the neck stays at Quadruped's limit of 3.
 - Quadruped grew `proportions.hind`: the hind legs' height as a share of the fore's. Hind legs shorter than the fore slope the back down to the rump. The giraffe's is 0.82.
 - The mouth was drawn from a fixed share of the snout. On a long snout it ran from below the eye to the nose, a long diagonal like a cut. It is now no longer than a dog's, at the muzzle's end, for every long-headed build, because a horse's or a giraffe's lips meet far forward of the eye. This changed the horse, the cow and the red fox on purpose, and the horse's golden in rig.test.ts was hashed again.
 
 **Birds.** The references are a body length of 7–9 cm and a bill up to 2 cm for the hummingbird (Wikipedia), 23–28 cm and a culmen of 1.8–2.2 cm for the robin, and 34–58 cm and a tail of 13–19 cm for the peregrine.
+
 - hummingbird: bill 0.25 of its length, against 0.25;
 - robin: bill 0.11, against 0.08, now 0.08 (beak 0.7);
 - peregrine: tail 0.33, against 0.35.
@@ -916,17 +983,17 @@ The species list asks for frogs and toads, and for their life cycle, which no pl
 
 **The legs are measured.** Leavey et al. 2023 ("Locomotor, ecological and phylogenetic drivers of skeletal proportions in frogs", Journal of Anatomy 243: 404–420, table 2) give each locomotor group's hindlimb over snout–vent length (HL/SVL), tibiofibula over femur, foot and calcaneum over HL, and mean forelimb and SVL. The hind leg is four segments (femur, tibiofibula, calcaneum and the foot, the foot's metatarsus with its longest toe), from the terrestrial jumpers' means: calcaneum 0.177 and foot 0.282 of HL, the tibia 1.101 times the femur; HL is 1.507 SVL and the forelimb 0.718 (3.549 cm over 4.944 cm). The Z-fold at rest is those segments folded, the femur forward from the hip, the shin back beside it, the calcaneum and foot forward along the ground; a jump unfolds them to a straight line behind. Each species' group is a judgment from its habits, and `proportions` scales the group's ratios against the jumpers':
 
-| species | group | HL/SVL ref → drawn | FL/SVL ref → drawn | foot/HL ref → drawn | tympanum/eye |
-|---|---|---|---|---|---|
-| American bullfrog | terrestrial jumper | 1.507 → 1.507 | 0.718 → 0.718 | 0.282 → 0.282 | 1.35 (a male's, "much larger than the eye", ADW) |
-| common toad | walker-hopper | 1.290 → 1.296 | 0.739 → 0.740 | 0.285 → 0.282 | 0.6 |
-| red-eyed tree frog | arboreal jumper | 1.526 → 1.522 | 0.734 → 0.732 | 0.237 → 0.237 | 0.6 |
-| African clawed frog | aquatic | 1.249 → 1.251 | 0.670 → 0.668 | 0.313 → 0.313 | 0 (none to see) |
-| strawberry poison frog | walker-hopper | 1.290 → 1.296 | 0.739 → 0.740 | 0.285 → 0.282 | 0.6 |
+| species                | group              | HL/SVL ref → drawn | FL/SVL ref → drawn | foot/HL ref → drawn | tympanum/eye                                     |
+| ---------------------- | ------------------ | ------------------ | ------------------ | ------------------- | ------------------------------------------------ |
+| American bullfrog      | terrestrial jumper | 1.507 → 1.507      | 0.718 → 0.718      | 0.282 → 0.282       | 1.35 (a male's, "much larger than the eye", ADW) |
+| common toad            | walker-hopper      | 1.290 → 1.296      | 0.739 → 0.740      | 0.285 → 0.282       | 0.6                                              |
+| red-eyed tree frog     | arboreal jumper    | 1.526 → 1.522      | 0.734 → 0.732      | 0.237 → 0.237       | 0.6                                              |
+| African clawed frog    | aquatic            | 1.249 → 1.251      | 0.670 → 0.668      | 0.313 → 0.313       | 0 (none to see)                                  |
+| strawberry poison frog | walker-hopper      | 1.290 → 1.296      | 0.739 → 0.740      | 0.285 → 0.282       | 0.6                                              |
 
 The tibia-to-femur ratio is the jumpers' 1.101 for all; the groups' range (0.989 to 1.101) is under a tenth and reads the same at story size. The paper's own aquatic example is a Xenopus. The common toad's "hind legs are shorter than those of other frogs" and it moves by "walking rather slowly or making short shuffling jumps" (Wikipedia, "Common toad"), a walker-hopper; the poison frog, a small leaf-litter hopper, the same.
 
-*What measuring found.* The limbs were first measured in the drawing's body units, while the adult as drawn is 1.05 units from snout tip to vent, so every leg was 5% short of its ratio. The limbs are now measured in that drawn SVL (`SVL`, from the frog's own shape), and the table's drawn column is what the drawing holds.
+_What measuring found._ The limbs were first measured in the drawing's body units, while the adult as drawn is 1.05 units from snout tip to vent, so every leg was 5% short of its ratio. The limbs are now measured in that drawn SVL (`SVL`, from the frog's own shape), and the table's drawn column is what the drawing holds.
 
 **The adult's parts:** the head with eyes on top, nostrils and a wide mouth; the tympanum, sized by its diameter over the eye's, grown in after metamorphosis; a vocal sac (none, under the throat, or a pair at the mouth's corners) that fills with `call`; toes plain or with pads, webbing none, half or full (a bullfrog's fourth toe runs past it); claws on three hind toes; smooth or warty skin, parotoid glands, a dorsolateral fold round the eardrum, a lateral line's stitches; markings (spots, blotches, bars down the flanks, flecks) and a flank color. The pupil is horizontal, vertical or round.
 
@@ -934,26 +1001,26 @@ The tibia-to-femur ratio is the jumpers' 1.101 for all; the groups' range (0.989
 
 **The life cycle is `stage`, 0 to 4**, or the names egg, tadpole, hindlegs, froglet and adult. Setting it from one stage to another, or animating it, draws each stage between, by key (`blends: ["facing", "stage"]`). What is interpolated and what is a cut:
 
-- *Spawn* (0 to 1): a clump, a floating film, strings, single eggs, or a clutch on a leaf, "as clumps, surface films, strings, or individually" (Wikipedia, "Frog"); `eggs` counts them. Each embryo darkens above and pales below, then, from 0.75, is drawn as a curled body with a tail and an eye. That change of drawing is a cut.
-- *Hatching* (1) is a cut: the spawn gives way to one tadpole. Nothing grows across it.
-- *The tadpole*: a round body, a finned tail, a small mouth, eyes at the sides, and external gills, which shrink away over 1 to 1.4 ("external gills at first, internal gills later"). From 1.3 to 2.6 the spiracle shows from above.
-- *The hind legs* grow from 1.3, as buds and then as paddles, their toes apart once they are a third grown (a cut in the drawing of the foot), to their full length by 2.8, "back legs growing first and the front legs second" (Wikipedia, "Tadpole").
-- *The forelegs* appear whole at 2.5, a cut: in life they grow under the skin and break through it.
-- *Metamorphosis*, 2.5 to 3.2, is interpolated: the body's ellipsoids move from the tadpole's to the frog's, the mouth widens to "the same width as the head", the eyes rise "higher up on the head", the tadpole's colors turn to the adult's, and the pose moves from the water to the sit (2.6 to 3).
-- *The tail* is absorbed, 2.5 to 3.5, fins first: "the final stage is the disappearance of the tail".
-- *The froglet becomes the adult*, 3 to 4: the eardrum grows in and the adult's skin and markings come up.
+- _Spawn_ (0 to 1): a clump, a floating film, strings, single eggs, or a clutch on a leaf, "as clumps, surface films, strings, or individually" (Wikipedia, "Frog"); `eggs` counts them. Each embryo darkens above and pales below, then, from 0.75, is drawn as a curled body with a tail and an eye. That change of drawing is a cut.
+- _Hatching_ (1) is a cut: the spawn gives way to one tadpole. Nothing grows across it.
+- _The tadpole_: a round body, a finned tail, a small mouth, eyes at the sides, and external gills, which shrink away over 1 to 1.4 ("external gills at first, internal gills later"). From 1.3 to 2.6 the spiracle shows from above.
+- _The hind legs_ grow from 1.3, as buds and then as paddles, their toes apart once they are a third grown (a cut in the drawing of the foot), to their full length by 2.8, "back legs growing first and the front legs second" (Wikipedia, "Tadpole").
+- _The forelegs_ appear whole at 2.5, a cut: in life they grow under the skin and break through it.
+- _Metamorphosis_, 2.5 to 3.2, is interpolated: the body's ellipsoids move from the tadpole's to the frog's, the mouth widens to "the same width as the head", the eyes rise "higher up on the head", the tadpole's colors turn to the adult's, and the pose moves from the water to the sit (2.6 to 3).
+- _The tail_ is absorbed, 2.5 to 3.5, fins first: "the final stage is the disappearance of the tail".
+- _The froglet becomes the adult_, 3 to 4: the eardrum grows in and the adult's skin and markings come up.
 
 Each stage is drawn at one size, not to scale: a 2 mm egg and a 15 cm bullfrog at the same size would leave one of them unreadable, and the guide says so.
 
 **The species** (`rigs/specs/`), each citing ADW and Wikipedia, with its NCBI taxon:
 
-- *American bullfrog* (NCBI 8400, Aquarana catesbeiana; ADW files it as Lithobates catesbeianus): olive green with grayish-brown blotches, a fold round a large tympanum, a yellow throat sac, fully webbed hind feet, eggs in a floating film.
-- *Common toad* (8384): brown and warty, parotoid glands set obliquely, copper irises with horizontal pupils, no vocal sac ("no external vocal sac"), unwebbed toes, black tadpoles, eggs in long double strings, and a defensive display.
-- *Red-eyed tree frog* (197464): leaf green with blue flanks barred yellow, orange feet with pads, red eyes with vertical pupils, half-webbed, and a clutch on a leaf.
-- *African clawed frog* (8355): flattened, a small wedge-shaped head with small eyes on top, no tympanum and no vocal sac, three black claws, fully webbed hind feet, a lateral line, aquatic, and single eggs.
-- *Strawberry poison frog* (51950): red with blue legs and dark flecks, pads, unwebbed, round pupils, and a clutch of four on a leaf.
+- _American bullfrog_ (NCBI 8400, Aquarana catesbeiana; ADW files it as Lithobates catesbeianus): olive green with grayish-brown blotches, a fold round a large tympanum, a yellow throat sac, fully webbed hind feet, eggs in a floating film.
+- _Common toad_ (8384): brown and warty, parotoid glands set obliquely, copper irises with horizontal pupils, no vocal sac ("no external vocal sac"), unwebbed toes, black tadpoles, eggs in long double strings, and a defensive display.
+- _Red-eyed tree frog_ (197464): leaf green with blue flanks barred yellow, orange feet with pads, red eyes with vertical pupils, half-webbed, and a clutch on a leaf.
+- _African clawed frog_ (8355): flattened, a small wedge-shaped head with small eyes on top, no tympanum and no vocal sac, three black claws, fully webbed hind feet, a lateral line, aquatic, and single eggs.
+- _Strawberry poison frog_ (51950): red with blue legs and dark flecks, pads, unwebbed, round pupils, and a clutch of four on a leaf.
 
-*How honestly Xenopus is drawn.* Its lateral line is drawn, as stitches along its sides, and its claws. Its lack of an eardrum is drawn: none shows. Its tonguelessness is true of the drawing only because no frog's tongue is drawn: Anuran has no tongue to leave out, so the drawing neither shows nor denies it. In the water an aquatic frog's alert and calling read as calm: it floats as it rests, and having no sac, it calls with no change to see. Its males call with the larynx, which is inside.
+_How honestly Xenopus is drawn._ Its lateral line is drawn, as stitches along its sides, and its claws. Its lack of an eardrum is drawn: none shows. Its tonguelessness is true of the drawing only because no frog's tongue is drawn: Anuran has no tongue to leave out, so the drawing neither shows nor denies it. In the water an aquatic frog's alert and calling read as calm: it floats as it rests, and having no sac, it calls with no change to see. Its males call with the larynx, which is inside.
 
 **Search.** The taxa table was regenerated: "frog" and "frogs" find all five (Anura's NCBI name), "amphibian" the same (Amphibia's), "tree frog" the red-eyed tree frog (Hylidae's "tree frogs" and its own name), and "toad" the common toad, by its own names; Bufonidae's "true toads" stays its group's. Anura's list name, "frogs & toads", is dropped as every list name is; no plain name was added, since the distinction between frogs and toads is informal and every toad here has "toad" in its own names. "Tadpole" finds every frog by its parts, "tadpole's tail" and "tadpole's external gills": every species draws its tadpole.
 
@@ -963,22 +1030,24 @@ Each stage is drawn at one size, not to scale: a 2 mm egg and a 15 cm bullfrog a
 
 **What looking changed.** Every species was drawn through the components with resvg, in dark and light, with Callouts on every listed part: calm, above, hopping, alert, calling, defensive, swimming, and the egg, tadpole, hindlegs and froglet stages. A twelve-step metamorphosis sheet runs the bullfrog from spawn to adult.
 
-- *The sit read as a squirrel's: upright, the hips low, the fold a blob.* The forebody is now pitched 16° and the pelvis 42°, and the foot lies forward along the ground, so the Z reads from the side.
-- *The belly showed as a white stripe along the flank.* From 26° above, a belly band as wide as the round shows on the near side. It is now only the underside (145° to 215° round), and the flank band sits above it.
-- *The vocal sac swelled in front of the snout.* It is now centered under the lower jaw.
-- *The tadpole's gills drew on its belly.* They are now tufts at the side, behind the head.
-- *The webbing was labeled where it could not be seen.* A foot flat on the ground hides its web under its toes. The web is now drawn only when the foot's face turns to the viewer: from above, and mid-jump.
-- *Spawn strings' jelly was a transparent circle under each egg.* The string is now the jelly, one cord the eggs lie in.
-- *A hop did not rest on its whole counts.* A hand planted on the ground and a hand reaching were two kinds of key, blended through a placeholder. A key now holds both its reach and how far the hand is planted, blended as numbers, and a count landing on a key draws that key.
-- *A tadpole's swim never rested.* A traveling wave is straight at no phase. Its amplitude now swells from straight and dies back within each count.
+- _The sit read as a squirrel's: upright, the hips low, the fold a blob._ The forebody is now pitched 16° and the pelvis 42°, and the foot lies forward along the ground, so the Z reads from the side.
+- _The belly showed as a white stripe along the flank._ From 26° above, a belly band as wide as the round shows on the near side. It is now only the underside (145° to 215° round), and the flank band sits above it.
+- _The vocal sac swelled in front of the snout._ It is now centered under the lower jaw.
+- _The tadpole's gills drew on its belly._ They are now tufts at the side, behind the head.
+- _The webbing was labeled where it could not be seen._ A foot flat on the ground hides its web under its toes. The web is now drawn only when the foot's face turns to the viewer: from above, and mid-jump.
+- _Spawn strings' jelly was a transparent circle under each egg._ The string is now the jelly, one cord the eggs lie in.
+- _A hop did not rest on its whole counts._ A hand planted on the ground and a hand reaching were two kinds of key, blended through a placeholder. A key now holds both its reach and how far the hand is planted, blended as numbers, and a count landing on a key draws that key.
+- _A tadpole's swim never rested._ A traveling wave is straight at no phase. Its amplitude now swells from straight and dies back within each count.
 
 **Rejected.**
+
 - A tube for the whole body, as Serpent and Cetacean have. It would bend a frog's trunk along its length, which a frog's does not do, and would stretch its back 11% to sit.
 - Drawing the stages to scale. The egg would be a dot beside the adult.
 - A tongue. No frog in the list needs one, and drawing one only to leave it out of Xenopus would be a fact with no picture to carry it.
 - "Toads" as a plain name for Anura. That would rank every frog for "toad".
 
 **What is left.**
+
 - Moods in the water read as calm for an aquatic frog: only swimming moves it.
 - The froglet and the adult differ only by the tail stub and the eardrum, since stages are drawn at one size.
 - Only the hind leg's segment ratios are measured; the forelimb's split (humerus 0.4, radioulna 0.33, hand about 0.3 of it) is a judgment from skeletons, not a citation.
@@ -989,44 +1058,45 @@ The species list asks for penguins and for wading birds, which Avian could not d
 
 **Options of Avian, not bodies of their own.** Every bird shares one skeleton, and these forms differ from a songbird only in the lengths and carriage of its parts: a neck that is long, legs that are long or barely show, a wing that is stiff. A body of its own earns its place when the skeleton differs, as a frog's two rigid parts hinged at the hips differ from a lizard's bending trunk; here none does. Avian's own hip rule already sets the legs of an upright bird far back. The hips sit where the body is lowest, and measured along the body from its middle, as a share of its half-length (negative is toward the tail), that point moves back as the body rises:
 
-| posture | hips |
-|---|---|
-| 8 | −0.33 |
-| 26 | −0.71 |
-| 58 | −1.05 |
-| 85 | −1.13 |
+| posture | hips  |
+| ------- | ----- |
+| 8       | −0.33 |
+| 26      | −0.71 |
+| 58      | −1.05 |
+| 85      | −1.13 |
 
 So "legs set far back" falls out of the shared mechanism at a penguin's posture (80), and a penguin is a build. One component also keeps the guide, the props and the catalog in one place: "bird" finds every bird, and each is drawn by Avian.
 
 **What grew** (`scene/src/avian.ts`):
 
-- *Legs.* With `legs: "long"` the body stands 2.2 times higher, and each leg is two bones solved to the ground, with the ankle bending backward. The ankle is the visible joint: flamingos' "middle joint on their legs being their ankle, not their knee" (Wikipedia, "Flamingo"). The shin is 0.6 of the hip's height and the shank 0.41, a sum of 1.01, so the leg stands nearly straight (a 16° bend) and its joint still shows. At first the sum was 1.04, a 32° bend, and a standing flamingo read as crouched.
-- *Feet.* `feet: "webbed"` draws a web between the front toes.
-- *Flippers.* `flippers: true` makes a stiff, narrow wing that does not spread.
-- *The neck.* `proportions.neck` above 1 draws a long neck as a chain of 16 segments that fold into an S. The neck carries itself in one of four lays, blended by the pose:
+- _Legs._ With `legs: "long"` the body stands 2.2 times higher, and each leg is two bones solved to the ground, with the ankle bending backward. The ankle is the visible joint: flamingos' "middle joint on their legs being their ankle, not their knee" (Wikipedia, "Flamingo"). The shin is 0.6 of the hip's height and the shank 0.41, a sum of 1.01, so the leg stands nearly straight (a 16° bend) and its joint still shows. At first the sum was 1.04, a 32° bend, and a standing flamingo read as crouched.
+- _Feet._ `feet: "webbed"` draws a web between the front toes.
+- _Flippers._ `flippers: true` makes a stiff, narrow wing that does not spread.
+- _The neck._ `proportions.neck` above 1 draws a long neck as a chain of 16 segments that fold into an S. The neck carries itself in one of four lays, blended by the pose:
   - standing, more or less folded by the mood;
   - ahead, stretched out in flight, or with `retract` folded back onto the shoulders, as a heron flies with "its neck… in an S shape";
   - reaching to the water: for a straight bill, its fold solved so the head meets a point ahead of the breast; for a bent bill, bowed in one even curve that hooks back, so the head hangs at the water under the bird;
   - sunk onto the shoulders at rest.
 
   Its length has its own scale, apart from the head's, so a small-headed flamingo keeps its long neck.
-- *The bill.* `beak: "bent"` is a flamingo's filter bill, bent down at the middle. Plumage gains `mandible` (the lower mandible) and `billTip`, which colors the bill past 0.55 of its length on a bent bill and 0.62 on others.
-- *The face.* `ear` (a patch behind the eye down to the neck), `eyeRing`, `stripe` (a band from the beak over the eye round to the throat), `crown` (from the beak over the eye to the nape), `band` (across the breast), `neck` and `primaries`. The flight feathers are clipped to the wing: a narrow band along its trailing edge and tip when folded, and the whole region when spread. A flamingo's black flight feathers are "only visible in flight" (ADW).
-- *Poses:*
+
+- _The bill._ `beak: "bent"` is a flamingo's filter bill, bent down at the middle. Plumage gains `mandible` (the lower mandible) and `billTip`, which colors the bill past 0.55 of its length on a bent bill and 0.62 on others.
+- _The face._ `ear` (a patch behind the eye down to the neck), `eyeRing`, `stripe` (a band from the beak over the eye round to the throat), `crown` (from the beak over the eye to the nape), `band` (across the breast), `neck` and `primaries`. The flight feathers are clipped to the wing: a narrow band along its trailing edge and tip when folded, and the whole region when spread. A flamingo's black flight feathers are "only visible in flight" (ADW).
+- _Poses:_
   - `swim`, flying underwater: the body level, the head on the body's axis, the stub neck stretched, and `flap` counting strokes;
   - `toboggan`, on the belly, for flippers only;
   - `rest`, on one leg, the other tucked under the belly, the neck sunk;
   - `peck` gains a reach for a long neck: a straight bill strikes forward and down, and a bent bill turns upside down, its tip pointing back at the legs.
-- *Gaits.* `stride` counts steps, which rest on whole counts.
+- _Gaits._ `stride` counts steps, which rest on whole counts.
   - A wader lifts each foot clear of the ground and sets it down ahead.
   - On short legs the bird rocks side to side over the standing foot. In profile, the rock shows as the wings swinging out and back. The rock grows as less leg shows against the body's length: it is full when the legs that show are three tenths of the length or less (a penguin's, a duck's) and fades to nothing at four fifths.
-- *Moods* (calm, alert, stalking, display) are five numbers: neck, head, wings, mouth and crouch. Any given number wins over the mood's.
+- _Moods_ (calm, alert, stalking, display) are five numbers: neck, head, wings, mouth and crouch. Any given number wins over the mood's.
   - Alert stretches the neck up.
   - Stalking crouches, with the head low and forward.
   - Display throws the head back with the beak open and the wings half raised.
-- *The penguin's tail.* A penguin rests its stiff tail on the ground behind its feet. With flippers, the tail lifts, if it must, to rest on the ground instead of passing through it; swimming and on the belly, it trails straight.
-- *The layout box.* A grown build (a long neck, long legs or flippers) has a fixed box. It is the union of every mood; of the perch, peck and rest poses; and of steps at 0, ¼, ½, ¾ and 1½ counts. Every other build keeps its old box, so no drawing on main moved.
-- *Refusals*, in words naming the prop:
+- _The penguin's tail._ A penguin rests its stiff tail on the ground behind its feet. With flippers, the tail lifts, if it must, to rest on the ground instead of passing through it; swimming and on the belly, it trails straight.
+- _The layout box._ A grown build (a long neck, long legs or flippers) has a fixed box. It is the union of every mood; of the perch, peck and rest poses; and of steps at 0, ¼, ½, ¾ and 1½ counts. Every other build keeps its old box, so no drawing on main moved.
+- _Refusals_, in words naming the prop:
   - an unknown mood, with the moods listed;
   - `toboggan` without flippers;
   - `fly` with flippers ("flippers are stiff wings that fly underwater and never lift a bird into the air: give "pose": "swim"");
@@ -1035,31 +1105,31 @@ So "legs set far back" falls out of the shared mechanism at a penguin's posture 
 
 **The species** (`rigs/specs/`). Each species cites ADW and Wikipedia and carries its NCBI taxon. The drawn figures come from `measure`, which draws the build calm, in flight or swimming, and pecking, and measures the marks.
 
-- *Height* is measured standing calm, from the lowest mark.
-- *Length* is measured from bill tip to tail tip, with the neck out ahead (in flight, or swimming for a penguin).
-- *Bill* is the culmen, and *shank* the tarsus.
+- _Height_ is measured standing calm, from the lowest mark.
+- _Length_ is measured from bill tip to tail tip, with the neck out ahead (in flight, or swimming for a penguin).
+- _Bill_ is the culmen, and _shank_ the tarsus.
 
 The figures, and the references they were set against:
 
-| species | NCBI | the references | drawn |
-|---|---|---|---|
-| Emperor penguin | 9233 | bill 8 cm of a 115 cm length, 0.07; standing 81–94 cm (Wikipedia) of 115, 0.76, or 101–132 cm tall (ADW), about 1.0 | bill/length 0.073; height/length 0.86, between the two |
-| Adélie penguin | 9238 | "just above 60.96 cm tall" (ADW) of a length of 70–73 cm (Wikipedia), 0.85 | height/length 0.84 |
-| African penguin | 92683 | beak 4.8–6.5 cm of 60–70 cm tall (Wikipedia), 0.087 | bill/height 0.093 |
-| American flamingo | 9217 | "necks and legs which in proportion to body size are the longest of any bird" (ADW); wing chord 370–425 mm (San Diego Zoo) of 120–145 cm, 0.30 | legs 0.43 of height; folded wing/length 0.32; torso 0.34 of height; height/length 1.14 |
-| Great blue heron | 56072 | culmen 12.3–15.2 cm, tarsus 15.7–21.0 cm, wing chord 43–49.2 cm, length 91–137 cm, height 115–138 cm (Wikipedia): bill 0.12, tarsus 0.16, chord 0.40, height 1.1 of length | bill/length 0.114, folded wing/length 0.43, height/length 1.08 |
-| White stork | 8928 | "half of that height being made up by the legs" (ADW); 100–115 cm long and 100–125 cm tall (Wikipedia), about 1.05; a male's wing "longer than 590 mm" (Blasco-Zumeta and Heinze), 0.53 | legs/height 0.40, folded wing/length 0.49, height/length 1.06 |
+| species           | NCBI  | the references                                                                                                                                                                          | drawn                                                                                  |
+| ----------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Emperor penguin   | 9233  | bill 8 cm of a 115 cm length, 0.07; standing 81–94 cm (Wikipedia) of 115, 0.76, or 101–132 cm tall (ADW), about 1.0                                                                     | bill/length 0.073; height/length 0.86, between the two                                 |
+| Adélie penguin    | 9238  | "just above 60.96 cm tall" (ADW) of a length of 70–73 cm (Wikipedia), 0.85                                                                                                              | height/length 0.84                                                                     |
+| African penguin   | 92683 | beak 4.8–6.5 cm of 60–70 cm tall (Wikipedia), 0.087                                                                                                                                     | bill/height 0.093                                                                      |
+| American flamingo | 9217  | "necks and legs which in proportion to body size are the longest of any bird" (ADW); wing chord 370–425 mm (San Diego Zoo) of 120–145 cm, 0.30                                          | legs 0.43 of height; folded wing/length 0.32; torso 0.34 of height; height/length 1.14 |
+| Great blue heron  | 56072 | culmen 12.3–15.2 cm, tarsus 15.7–21.0 cm, wing chord 43–49.2 cm, length 91–137 cm, height 115–138 cm (Wikipedia): bill 0.12, tarsus 0.16, chord 0.40, height 1.1 of length              | bill/length 0.114, folded wing/length 0.43, height/length 1.08                         |
+| White stork       | 8928  | "half of that height being made up by the legs" (ADW); 100–115 cm long and 100–125 cm tall (Wikipedia), about 1.05; a male's wing "longer than 590 mm" (Blasco-Zumeta and Heinze), 0.53 | legs/height 0.40, folded wing/length 0.49, height/length 1.06                          |
 
 Each wader's neck was lengthened until its peck reached the water. That length is a measured constraint, not a look: a flamingo feeds with its head at the bottom, upside down, and a heron strikes at its feet. The reach target was raised to a head and a half above the ground, so the bill, not the skull, meets the water. The stork stands a little tall for its length: its legs must reach 0.45 of its height and its neck must reach the ground, and the two together lift its head.
 
 What each species is drawn with:
 
-- *Emperor penguin:* the yellow-orange ear patch ("auricular (ear-region) patches of orange and yellow", ADW; "bright yellow", Wikipedia), an orange lower mandible ("pinkish-orange stripes along their lower mandibles", ADW), a longer body and a smaller head than the others.
-- *Adélie penguin:* the white eye ring ("a white ring around their brown eyes", ADW; "conspicuous white eye ring", Wikipedia), a black head, a short bill half hidden in feathers, and pink feet.
-- *African penguin:* the white face stripe ("a horseshoe-shaped white band that goes around the eye from the chin towards the beak", ADW), the black breast band and spots, and black feet.
-- *American flamingo:* pink, with red wings ("wing coverts are red") and black primaries, a bent pale bill with a black tip, and long pink legs on webbed feet.
-- *Great blue heron:* blue-gray, with a near-white face and a black crown stripe, a long yellow dagger bill, gray legs, a rusty-gray neck, and the neck folded back in flight.
-- *White stork:* white with black wings, a red bill and red legs, and black skin round the eye. The wings are black whole, because Wikipedia gives "black flight feathers and wing coverts".
+- _Emperor penguin:_ the yellow-orange ear patch ("auricular (ear-region) patches of orange and yellow", ADW; "bright yellow", Wikipedia), an orange lower mandible ("pinkish-orange stripes along their lower mandibles", ADW), a longer body and a smaller head than the others.
+- _Adélie penguin:_ the white eye ring ("a white ring around their brown eyes", ADW; "conspicuous white eye ring", Wikipedia), a black head, a short bill half hidden in feathers, and pink feet.
+- _African penguin:_ the white face stripe ("a horseshoe-shaped white band that goes around the eye from the chin towards the beak", ADW), the black breast band and spots, and black feet.
+- _American flamingo:_ pink, with red wings ("wing coverts are red") and black primaries, a bent pale bill with a black tip, and long pink legs on webbed feet.
+- _Great blue heron:_ blue-gray, with a near-white face and a black crown stripe, a long yellow dagger bill, gray legs, a rusty-gray neck, and the neck folded back in flight.
+- _White stork:_ white with black wings, a red bill and red legs, and black skin round the eye. The wings are black whole, because Wikipedia gives "black flight feathers and wing coverts".
 
 **Search.** The taxa table was regenerated:
 
@@ -1074,31 +1144,33 @@ The species' own names stay their own: "flamingo" and "stork" are not added as a
 
 **The guide.** The animals page was 156 characters over its 25,000, because Avian's props had grown. Avian now has a page of its own, figures/birds ("BIRDS"), as figures/frogs was split out.
 
-- *The page* holds Avian's text, moved whole and made to stand alone, with one paragraph for each form and one for the moods. Its wording names no species.
-- *The manual* lists the page, which costs it 15 characters. Avian's key props are now `pose`, `mood` and `flap`, as the other animals show a mood, where they were `pose`, `beak` and `flap`. A build's beak is set by its species, and a mood changes beat to beat. That change frees 30 characters.
-- *The sizes now:* the animals page is 20,903 characters, the birds page 6,812, and the manual 44,986 at its longest.
+- _The page_ holds Avian's text, moved whole and made to stand alone, with one paragraph for each form and one for the moods. Its wording names no species.
+- _The manual_ lists the page, which costs it 15 characters. Avian's key props are now `pose`, `mood` and `flap`, as the other animals show a mood, where they were `pose`, `beak` and `flap`. A build's beak is set by its species, and a mood changes beat to beat. That change frees 30 characters.
+- _The sizes now:_ the animals page is 20,903 characters, the birds page 6,812, and the manual 44,986 at its longest.
 
 **Goldens.** `drawingDigest` draws every species on main, in its plan's poses and variants: 2,329 renders, 1,228 of them drawings. Every drawing is byte-identical. The 75 that differ are refusals of an unknown pose, which now list the new poses.
 
 **What looking changed.** Each species was drawn through Avian with resvg, in dark and light, with Callouts on every listed part. The penguins were drawn in each mood, waddling, swimming with the flippers up and down, tobogganing, pecking, resting and facing left. The waders were drawn in each mood, walking, resting on one leg, feeding, in flight and facing left.
 
-- *The penguin's body sank into the ground and its leg crossed the breast.* Its build is now taller and slimmer.
-- *Swimming, a penguin's head sat on top of its body, as a duck's does.* Underwater, the head now moves onto the body's axis and the neck stretches out, so it reads streamlined.
-- *The waddle did not show.* Its strength came from a ratio that did not separate a penguin from a songbird. It now scales with the leg that shows against the body's length, and rocks up to 22°.
-- *The tucked leg at rest lay on the standing one.* It now folds forward and up under the belly.
-- *The flight feathers vanished on the dark theme.* Near black matched the ground, so they are now drawn through the same lift as the body.
-- *Folded, a flamingo showed a black wing.* Its black is "only visible in flight", so the folded region is now a narrow trailing band.
-- *A wader's peck stopped short of the water.* The necks were lengthened by measurement, and the neck's length was given its own scale.
-- *The penguins' tails pierced the ground.* With flippers, the tail now rests on the ground behind the feet.
-- *A standing flamingo read as crouched.* The ankle bent 32°; it now bends 16°.
-- *The stork read as a white egret with red legs.* Its wings are now black, as its citation says.
+- _The penguin's body sank into the ground and its leg crossed the breast._ Its build is now taller and slimmer.
+- _Swimming, a penguin's head sat on top of its body, as a duck's does._ Underwater, the head now moves onto the body's axis and the neck stretches out, so it reads streamlined.
+- _The waddle did not show._ Its strength came from a ratio that did not separate a penguin from a songbird. It now scales with the leg that shows against the body's length, and rocks up to 22°.
+- _The tucked leg at rest lay on the standing one._ It now folds forward and up under the belly.
+- _The flight feathers vanished on the dark theme._ Near black matched the ground, so they are now drawn through the same lift as the body.
+- _Folded, a flamingo showed a black wing._ Its black is "only visible in flight", so the folded region is now a narrow trailing band.
+- _A wader's peck stopped short of the water._ The necks were lengthened by measurement, and the neck's length was given its own scale.
+- _The penguins' tails pierced the ground._ With flippers, the tail now rests on the ground behind the feet.
+- _A standing flamingo read as crouched._ The ankle bent 32°; it now bends 16°.
+- _The stork read as a white egret with red legs._ Its wings are now black, as its citation says.
 
 **Rejected.**
-- *A Penguin and a Wader of their own:* rejected because the skeleton is the same, as above.
-- *Common names "flamingo" and "stork" on the species:* rejected; the taxa table finds them by their groups.
-- *Lifting every bird's tail off the ground:* rejected, because owls and eagles perch, and their tails hang past the branch. The tail rests on the ground only for flippers, the only birds here that prop themselves on it.
+
+- _A Penguin and a Wader of their own:_ rejected because the skeleton is the same, as above.
+- _Common names "flamingo" and "stork" on the species:_ rejected; the taxa table finds them by their groups.
+- _Lifting every bird's tail off the ground:_ rejected, because owls and eagles perch, and their tails hang past the branch. The tail rests on the ground only for flippers, the only birds here that prop themselves on it.
 
 **What is left.**
+
 - Labeling an African penguin's eye warns that its leader crosses the face, because the white band runs round the eye. The warning names its fix, `open` on the face, which the sheets use. Callouts cannot yet tell a thin band it may cross from a part.
 - A penguin's `rest` looks like calm, since its legs barely show.
 - A heron's plumes are its crest; there is no separate plume.
@@ -1106,24 +1178,133 @@ The species' own names stay their own: "flamingo" and "stork" are not added as a
 
 **Wings, torsos and feeding, measured again.** Looking at the sheets again found three faults.
 
-- *Wings in flight were far too small.* An open wing was the folded wing times 1.25, tied to nothing. The drawn reach, from shoulder to tip as a share of the length from bill to tail, was 0.23 for the flamingo, 0.35 for the heron and 0.33 for the stork. A wing reaches about half the span, and the heron's span is 1.6 times its length. Avian now has `span`: wingspan over length, as the references give both. Its open wing reaches half the span less the body's half-breadth, both measured on the bird itself with its neck out ahead as in flight. The wing keeps the folded wing's breadth, and a folded wing is unchanged. Every bird with a cited span carries one:
+- _Wings in flight were far too small._ An open wing was the folded wing times 1.25, tied to nothing. The drawn reach, from shoulder to tip as a share of the length from bill to tail, was 0.23 for the flamingo, 0.35 for the heron and 0.33 for the stork. A wing reaches about half the span, and the heron's span is 1.6 times its length. Avian now has `span`: wingspan over length, as the references give both. Its open wing reaches half the span less the body's half-breadth, both measured on the bird itself with its neck out ahead as in flight. The wing keeps the folded wing's breadth, and a folded wing is unchanged. Every bird with a cited span carries one:
 
-  | species | the references | span | reach/length, box: before → after |
-  |---|---|---|---|
-  | Peregrine falcon | 34–58 cm long, span 74–120 cm (Wikipedia) | 2.11 | 0.85 → 1.01 |
-  | American robin | 23–28 cm, span 31–41 cm (Wikipedia) | 1.41 | 0.59 → 0.65 |
-  | Mallard | 50–65 cm, span 81–98 cm (Wikipedia) | 1.56 | 0.57 → 0.70 |
-  | Ruby-throated hummingbird | 7–9 cm, span 8–11 cm (Wikipedia) | 1.19 | 0.74 → 0.64 |
-  | Bald eagle | 79–94 cm, span 178–229 cm (ADW) | 2.35 | 0.78 → 1.06 |
-  | Barn owl | 32–40 cm, span 107–110 cm (ADW) | 3.0 | 1.13 → 1.82 |
-  | Great blue heron | 91–137 cm, span 167–201 cm (Wikipedia) | 1.61 | 0.43 → 0.80 |
-  | American flamingo | 120–145 cm, span 140–165 cm (ADW) | 1.15 | 0.28 → 0.58 |
-  | White stork | 100–115 cm, span 155–215 cm (Wikipedia) | 1.72 | 0.40 → 0.81 |
+  | species                   | the references                            | span | reach/length, box: before → after |
+  | ------------------------- | ----------------------------------------- | ---- | --------------------------------- |
+  | Peregrine falcon          | 34–58 cm long, span 74–120 cm (Wikipedia) | 2.11 | 0.85 → 1.01                       |
+  | American robin            | 23–28 cm, span 31–41 cm (Wikipedia)       | 1.41 | 0.59 → 0.65                       |
+  | Mallard                   | 50–65 cm, span 81–98 cm (Wikipedia)       | 1.56 | 0.57 → 0.70                       |
+  | Ruby-throated hummingbird | 7–9 cm, span 8–11 cm (Wikipedia)          | 1.19 | 0.74 → 0.64                       |
+  | Bald eagle                | 79–94 cm, span 178–229 cm (ADW)           | 2.35 | 0.78 → 1.06                       |
+  | Barn owl                  | 32–40 cm, span 107–110 cm (ADW)           | 3.0  | 1.13 → 1.82                       |
+  | Great blue heron          | 91–137 cm, span 167–201 cm (Wikipedia)    | 1.61 | 0.43 → 0.80                       |
+  | American flamingo         | 120–145 cm, span 140–165 cm (ADW)         | 1.15 | 0.28 → 0.58                       |
+  | White stork               | 100–115 cm, span 155–215 cm (Wikipedia)   | 1.72 | 0.40 → 0.81                       |
 
   The reach here is the longer side of the open wing's box at the top of the stroke, over the length; it runs a little past half the span by the wing's own breadth. The owl's length is measured on its front face, which shortens it, so its ratio reads high; its span is solved in profile. The hummingbird's wing shrinks: its span is barely more than its length. The chicken cites no span ("the wings are short", Wikipedia), and the penguins' flippers refuse one, in words naming the prop.
 
-- *The flamingo's body was too small:* its torso was 0.22 of its height and its folded wing 0.20 of its length. Its wing chord is 370–425 mm (San Diego Zoo Wildlife Alliance's fact sheet, ielc.libguides.com/sdzg/factsheets/americanflamingo/characteristics) against 120–145 cm, 0.30. Torso and wing were scaled together to that chord, which brings the torso to a third of the height (0.34). The heron and stork were measured the same way: the heron's folded wing goes from 0.31 to 0.43 of a cited 0.40, and the stork's from 0.29 to 0.49 against a male's 0.53 (a wing "longer than 590 mm", Blasco-Zumeta and Heinze's ageing guide, blascozumeta.com/specie_files/01340_ENG_Ciconia_ciconia_aranzadi.pdf). The chord sources are cited here rather than added to the catalog's sources, since each species already cites ADW and Wikipedia, and the heron's chord is Wikipedia's own. Each neck was lengthened again until the peck reached the water.
+- _The flamingo's body was too small:_ its torso was 0.22 of its height and its folded wing 0.20 of its length. Its wing chord is 370–425 mm (San Diego Zoo Wildlife Alliance's fact sheet, ielc.libguides.com/sdzg/factsheets/americanflamingo/characteristics) against 120–145 cm, 0.30. Torso and wing were scaled together to that chord, which brings the torso to a third of the height (0.34). The heron and stork were measured the same way: the heron's folded wing goes from 0.31 to 0.43 of a cited 0.40, and the stork's from 0.29 to 0.49 against a male's 0.53 (a wing "longer than 590 mm", Blasco-Zumeta and Heinze's ageing guide, blascozumeta.com/specie_files/01340_ENG_Ciconia_ciconia_aranzadi.pdf). The chord sources are cited here rather than added to the catalog's sources, since each species already cites ADW and Wikipedia, and the heron's chord is Wikipedia's own. Each neck was lengthened again until the peck reached the water.
 
-- *The feeding poses did not read.* The heron's peck tipped its body near vertical and ran the neck straight down past the legs. A heron strikes by thrusting the neck forward and down while its body stays nearly level. A straight bill now aims at a point ahead of the breast, about 57° below level, and the body leans only 6° more than standing. The flamingo's neck had been an S laid straight down. A long-neck lay now has an `arc` besides its S fold: the neck bows in one even curve. For a bent bill, the neck leaves the breast and turns past its lowest point until its end comes back up to the water. Its starting angle is chosen to land the head nearest a point just ahead of the breast, so the neck hooks back and the head hangs upside down under the bird. The body lifts 15° rather than tipping, so the legs stay under the body. Tests hold both: the flamingo's head starts behind its breast, and the heron's lies wholly ahead of it.
+- _The feeding poses did not read._ The heron's peck tipped its body near vertical and ran the neck straight down past the legs. A heron strikes by thrusting the neck forward and down while its body stays nearly level. A straight bill now aims at a point ahead of the breast, about 57° below level, and the body leans only 6° more than standing. The flamingo's neck had been an S laid straight down. A long-neck lay now has an `arc` besides its S fold: the neck bows in one even curve. For a bent bill, the neck leaves the breast and turns past its lowest point until its end comes back up to the water. Its starting angle is chosen to land the head nearest a point just ahead of the breast, so the neck hooks back and the head hangs upside down under the bird. The body lifts 15° rather than tipping, so the legs stay under the body. Tests hold both: the flamingo's head starts behind its breast, and the heron's lies wholly ahead of it.
 
-  *Goldens.* `drawingDigest` against main: 2,230 of 2,329 renders byte-identical. The 75 refusals list the new poses, as before. The 24 drawings that differ, on purpose, are the open wings of the six existing birds that now carry a span: the American robin, bald eagle, barn owl, mallard, peregrine falcon and ruby-throated hummingbird, each in `pose: fly`, `flap` 0.5 and 1.25, and `wings` 0.5. Every folded drawing, and every bird without a span, is unchanged.
+  _Goldens._ `drawingDigest` against main: 2,230 of 2,329 renders byte-identical. The 75 refusals list the new poses, as before. The 24 drawings that differ, on purpose, are the open wings of the six existing birds that now carry a span: the American robin, bald eagle, barn owl, mallard, peregrine falcon and ruby-throated hummingbird, each in `pose: fly`, `flap` 0.5 and 1.25, and `wings` 0.5. Every folded drawing, and every bird without a span, is unchanged.
+
+## 2026-12-15: Primate, apes, monkeys and a lemur (step 5b)
+
+The species list asks for apes and monkeys: a chimpanzee, a western gorilla, a Bornean orangutan, a lar gibbon, an olive baboon, a black-handed spider monkey and a ring-tailed lemur. Primate (`scene/src/primate.ts`) draws them, from the side or the front, facing either way.
+
+**Its own plan, not Person or Quadruped grown.** A primate's bones are laid out as a person's are: hips, a trunk, a head, two-segment arms and legs. What sets one apart is the lengths of those bones, and how it carries them on all fours, upright, sitting, hanging and climbing. Two measurements decided against growing an existing plan:
+
+- _Person._ Its bones have fixed lengths in a flat drawing, with no proportion props (its drawn intermembral index is about 81.5), and every Person drawing must stay byte-identical. Human proportions in Primate's on-all-fours stance (legs 1.10, index 72, hands 0.84, on the palms) pitch the trunk −10.7°, the shoulders below the hips, with shoulder height 0.66 of head-and-body: a crawl, not a gait. So a human stays Person's, and Primate is not a proportion table bolted onto it.
+- _Quadruped._ It is drawn in profile only, and its stances are fixed tables: its sit pitches the trunk atan2(0.56, 0.36) ≈ 57°, whatever the build. It has no upright stance, no hanging and no front view, and a primate's slope on all fours must follow from its arms and legs.
+
+What it shares is the mechanism, not a plan: skeleton.ts's two-bone solve, `gaitPhase` and its misses, posing.ts's `reach`, and anatomy.ts's tones and outlines. It is posed in three dimensions (forward, up, across), and each limb is solved in its own plane, so the same stance draws from the side and from the front.
+
+**The contract.**
+
+- _Body._ Arms as long as legs or longer, set by `proportions.index` (the intermembral index, arm over leg times 100). Grasping hands with a thumb (or none, `thumb: false`), and feet with an opposable first toe. A forward face over a muzzle from flat (0) to a baboon's (1.25), under a brow ridge. A tail that is none, hanging, broken (a baboon's), prehensile or a question mark. Optional parts: a sagittal crest, cheek pads, a mane, a saddle, a face ring, eye patches and banded tails. Hair is short or shaggy.
+- _Gaits,_ counted and at rest on whole counts. On all fours, `walk` sets the hand: knuckles, fists or palms, and `stride` steps in a diagonal sequence (hind, fore, hind, fore). Upright it walks two-legged, the arms swinging. Hanging, it brachiates: the far hand swings first, the body a pendulum. Climbing, all four limbs climb the trunk in turn. `beat` counts chest beats in an upright display.
+- _Build._ `proportions.girth` thickens the body by mass over head-and-body cubed. `proportions.chest`, where a species' chest girth is measured, rounds the chest to it, the hips taking what is left of the trunk's bulk. `proportions.segments` gives each limb segment's share of the body's mass, which sets its thickness.
+- _Poses and moods._ The poses are stand, upright, sit, lie, hang and climb. The moods are calm, alert, display, grooming, feeding and resting, built from five numbers (rise, look, mouth, bristle, eyes). A mood a pose cannot show is refused in words: grooming, for example, only sitting or lying. Also refused: a stride in sit or lie, or in feeding, grooming or resting; a beat without an upright display; on all fours or climbing seen from the front.
+- _Views._ Side, facing right or left; and the front, upright, sitting, lying or hanging. On all fours from the front the body is seen end on over four limbs in line: the slope of its back and its arms' length, what tell one primate from another, are hidden, and the drawing was four plain columns under a box. That view is refused in words, as climbing from the front is.
+
+**The proportions are measured.** Arm and leg lengths come from the intermembral index (Wikipedia, "Intermembral index": Lemur catta 70, Papio anubis 97, Ateles 105, Pan troglodytes 106, Gorilla 116, Hylobates lar 130, Pongo pygmaeus 139). Ateles is the genus's figure, given for A. paniscus. The legs' length against the trunk, 1.24 by default, is a least-squares fit for the chimpanzee to ADW's span over height (1.5), Wikipedia's arm (83 cm) over height (150 cm), and ADW's height over head-and-body (1.73). A species with its own references scales it by `proportions.legs`.
+
+Girth is the cube-root rule made square: sqrt((M/HB³) / (35 kg / 0.78³ m)), against the chimpanzee. The chimpanzee's 35 kg is the mean of Wikipedia's 40 kg and 30 kg, and 0.78 m is ADW's head-and-body. Tails are measured against head-and-body.
+
+| species                    | NCBI | IMI | legs  | span/H ref → drawn | H/HB ref → drawn | girth (mass, HB)       | tail/HB ref → drawn | pitch on all fours |
+| -------------------------- | ---- | --- | ----- | ------------------ | ---------------- | ---------------------- | ------------------- | ------------------ |
+| chimpanzee                 | 9598 | 106 | 1     | 1.50 → 1.46        | 1.73 → 1.59      | 1 (35 kg, 0.78 m)      | none                | 31°                |
+| western gorilla            | 9593 | 116 | 0.892 | 1.53 → 1.54        | 1.52 drawn       | 1.18 (168 kg)          | none                | 38°                |
+| Bornean orangutan          | 9600 | 139 | 0.635 | 1.46 → 1.57        | 1.41 → 1.32      | 1.137 (87 kg, 0.97 m)  | none                | 41°                |
+| lar gibbon                 | 9580 | 130 | 1     | 1.66 drawn         | 1.64 drawn       | 0.802 (6.0 kg, 0.50 m) | none                | 51°                |
+| olive baboon               | 9555 | 97  | 1.381 | 1.45 drawn         | 1.88 drawn       | 0.879 (25 kg, 0.76 m)  | 0.737 → 0.74        | 11°                |
+| black-handed spider monkey | 9509 | 105 | 1     | 1.45 drawn         | 1.59 drawn       | 0.982                  | 1.578 → 1.58        | 14°                |
+| ring-tailed lemur          | 9447 | 70  | 1     | 1.10 drawn         | 1.67 drawn       | 0.623 (2.2 kg)         | 1.40 → 1.40         | −10°               |
+
+Notes on the table:
+
+- The baboon's legs were fitted to its shoulder height over head-and-body: 0.92, referenced and drawn.
+- The gorilla's head-and-body is its 1.75 m standing height divided by the drawn height over head-and-body.
+- ADW gives the orangutan's 970 mm as "height" in its text and "length" in its table. It is read as head-and-body.
+- The lemur's tail is ADW's 56–63 cm over 39–46 cm.
+- The gibbon's arms are long through its index alone. A zoo's "arms twice the trunk" was left out as a third source, with the plan's two already covering it.
+
+**Build: where the mass is.** Girth from mass alone drew the gorilla as the chimpanzee's slim capsule in gray: the same shape, thicker all over. Three cited measures now shape the build, each in the shared sizing (`sizesOf`), for every species that has the measure:
+
+- _Limb segments by mass._ Each segment (upper arm, forearm, thigh, shin) is a frustum of tissue at 1050 kg/m³, as long as the segment is drawn, holding its share of the body's mass, the mass from girth. The taper along each limb is kept. The shares, as percents of body mass:
+
+  |                                                     | upper arm | forearm | thigh | shin | source                                                                                       |
+  | --------------------------------------------------- | --------- | ------- | ----- | ---- | -------------------------------------------------------------------------------------------- |
+  | chimpanzee (default, every species without its own) | 3.81      | 2.78    | 7.11  | 3.10 | Schoonaert, D'Août and Aerts 2007, J. Anat. 210: 518–531, table 2, 16 mature males           |
+  | western gorilla                                     | 4.12      | 2.81    | 5.77  | 2.35 | Zihlman, McFarland and Underwood 2011, Anat. Rec. 294: 1842–1855, table 3, adult males G1–G4 |
+  | Bornean orangutan                                   | 3.37      | 3.39    | 4.43  | 2.02 | the same table, adult males O1, O3, O4 (O4's mass an estimate)                               |
+
+  So the gorilla's arms are relatively heavier against its legs than the chimpanzee's (upper arm over thigh 0.71 against 0.54). The orangutan's forearm is as heavy as its upper arm: "orangutans' equal arm and forearm mass" (Zihlman 2011). The chimpanzee's upper arm, sized by eye before, was 23% thicker than its share makes it. It is now thinner. Its forearm, thigh and shin were already within 2%.
+
+- _Chest girth over standing height._ For the gorilla, it is 1.02: "the tallest recorded wild gorilla was a 1.95 m silverback, with … a chest breadth of 1.98 m" (Wikipedia, "Gorilla"). A breadth wider than the animal is tall is a girth, and the figure is read as one. Girth alone drew it at 0.87. `proportions.chest` rounds the chest (the half-axes in their ratio, the perimeter by Ramanujan's formula) to the measured girth. The shoulders widen with it. The hips narrow, so the trunk's bulk (a frustum between hip and chest) stays what the mass makes it: the measured chest takes mass from the hips, never adds it. Drawn, the gorilla's chest is now 2.1 times its hips across (the chimpanzee's 1.33). Its back rises from a small rump to high shoulders, and its arm span over height is 1.54 against the reference's 1.53. No chest girth is cited for the other species, so their chests follow girth. As a check, the chimpanzee's drawn chest over crown-to-rump length is 1.15, against 1.07 for one adult male's chest girth (943 mm) over sitting height (878 mm) in the Great Ape Information Network (GAIN, "Reo"). The orangutan's drawn shoulder breadth, 38.2 cm at its 0.97 m head-and-body, matches the 380 mm measured between the acromions of a flanged male (Zihlman 2011).
+- _The gorilla and the orangutan are drawn as adult males._ The silver saddle and the cheek pads are adult males' marks, and the masses and the segment shares are males'. Each spec says so where it records how it was checked.
+
+The pitch on all fours is not set but follows: the hands planted under the shoulders on knuckles, fists or palms, and the legs under the hips. So a gorilla's long arms raise its shoulders and a lemur's short ones lower them below the hips, as a lemur stands.
+
+**The species,** each citing ADW and Wikipedia (and Wikipedia's intermembral index):
+
+- _Chimpanzee:_ black, a pale face, large ears, a projecting muzzle and brow, knuckle-walking.
+- _Western gorilla:_ the silver saddle, a sagittal crest, a large head, a flat muzzle under a heavy brow, knuckle-walking.
+- _Bornean orangutan:_ shaggy red-brown hair, cheek pads, short legs, walking on its fists.
+- _Lar gibbon:_ white hands and a white face ring, the arms carried raised.
+- _Olive baboon:_ olive-gray, a dog-like muzzle, a mane, the tail broken at its base, on its palms.
+- _Black-handed spider monkey:_ black hands, a pale face ring, no thumb, a prehensile tail that wraps the branch it hangs from.
+- _Ring-tailed lemur:_ gray with a white belly, a white face with black eye patches, orange eyes, pointed ears, no opposable thumb, and a banded tail of 13 rings.
+
+**Search.** The words "ape", "monkey", "primate", "great ape", "lemur" and "chimp" find them through NCBI's group names and the species' own. The taxa table gains plain names for four groups, each its Wikipedia article's word: Hylobatidae "gibbons", Papio "baboons", Ateles "spider monkeys" and Pongo "orangutans". "Primate" finds the seven species and nothing else. Person is a component, not an asset, so it is not ranked; its drawings are unchanged.
+
+Search's +0.5 for a front view when none is asked no longer counts for a species. A species is first drawn in profile, and the bonus ranked the primates, the only species with a front view, first for "mammal". Now "mammal" scores a chimpanzee and a house mouse alike.
+
+"Spider" finds the spider monkey among the spiders. The word is met whole in its name, and the search rules were kept.
+
+**The guide.** Primate has a page of its own, figures/primates ("APES AND MONKEYS"), naming no species. The manual's line for it was paid for by tightening the primer, with no fact dropped. The manual is now 44,985 at its longest, and the primates page 2,180.
+
+**Goldens.** Every standard component and species on main draws byte-identical by `drawingDigest`, 240 drawings, each species at rest and facing left. The only new ones are Primate's 15.
+
+**What looking changed.** Every species was drawn through the component with resvg, labeled with Callouts, in dark and light: on all fours, walking, from the front, upright walking, display beating, sitting feeding, sitting grooming, front sitting display, lying resting, hanging, swinging, front hanging feeding, climbing, and facing left walking and sitting.
+
+- _The gorilla's saddle was hidden under its lit band._ A dark coat is lit along its top so it shows on dark ground. The saddle now replaces the band: a pale saddle shows the back already.
+- _The brow ridge drew as a gray bar over the eyes, like goggles._ It is now a shelf of the face's own color above the eye.
+- _The canines were hidden under the muzzle, and showed when feeding._ The jaw, the open mouth, the muzzle and the canines are drawn in that order. The canines are bared only with the mouth wide open, as a threat, never while eating.
+- _The grooming elbow flung back behind the body._ The grooming hand has its own bend, toward the body.
+- _Sitting, the feet lay one inside the other._ They are now apart along the ground, and upright they are staggered by most of a foot, so each shows from the side.
+- _Tails, hair and manes went into the ground._ A baboon's tail ran under the floor sitting, a lemur's lying and climbing, and the orangutan's hair and the baboon's mane lying. Now nothing drawn goes into the ground. A tail meets it and runs along it, its links turning a little across so that seen from the front none folds back over itself. Hair hangs down to the ground and no further. A mane falls toward the shoulders wherever they are. Lying, the head looks down only until its muzzle and crown meet the ground, and the chest rests on the ground as the hips do.
+- _A spider monkey hanging let its tail hang._ A prehensile tail now rises behind the body to the branch and wraps it, as far as its length lets it.
+- _The layout box missed parts of the drawing._ Hanging and climbing ran past it, and toes, branches and the tree were estimated, not measured. The box is now measured on the drawing's own paths, in every pose, every mood the build allows and samples of each gait, so it never moves. The branch and the tree are drawn to the box, not counted in it. A test checks every species in every pose, mood and gait, from the side and the front, for parts below the ground and parts outside the box.
+- _Knuckle-walking hands sank into the ground._ The wrist now stands as high as the curled hand under it.
+- _The gibbon's sheet was cropped: its feet off the bottom, its branch off the top._ The layout box was right. The test that holds every part inside the box passed, and the frames were cut by the camera, not the box. The contact sheet placed every species by its box's width. The gibbon's box is narrow for its height (3.4 by 4.6, the branch it hangs from setting the height), so at a width of 8 it stood 10.7 tall in a view about 9 tall. The sheets now place each species by its box's height, and no frame is cropped.
+- _Lying read as a plank with its legs in the air._ The knees were bent upward behind. Lying is now prone and loose. The near leg folds under the belly, its knee resting on the ground a thigh's reach ahead of the hip and its foot under the body. The far leg lies out behind, bent a little to the side. The trunk rises from the hips just enough for the chest to rest on the ground, from the side and, wider, from the front. Feeding lying, the food is in a hand on the ground under the mouth; grooming, the hand lies over the far forearm. Any tail drops to the ground and lies along it. A test checks every species in every lying mood, side and front, that no arm or leg rises above the trunk.
+- _"Big cats" found the lemur._ The part was named "big toe (opposable)". It is now "opposable first toe", the anatomical name.
+
+**Rejected.**
+
+- Growing Person or Quadruped, for the reasons measured above.
+- The zoo's arm-to-trunk ratio for the gibbon, a third source the two cited ones do not need.
+- Changing the search rules so "spider" skips the spider monkey. A word met whole in a name is the rule.
+- Ranking Person's human for "primate". It is not an asset, and a figure of a person is found as Person.
+
+**What is left.**
+
+- The lemur's tail is drawn thinner than its bushy tail. Its thickness is not cited.
+- Hand and foot lengths (0.45 and 0.5 of the leg) are judgments, not citations.
+- Only the gorilla's chest girth is cited. The other species' chests follow their mass, and the trunk's split between chest and hips is the chimpanzee's for all but the gorilla.
+- The limb shares of the gibbon, baboon, spider monkey and lemur are the chimpanzee's.
+- The spider monkey's and the lemur's leg lengths take the chimpanzee's fit, unmeasured.
+- Sitting in display, the arms are raised; only upright display beats the chest.

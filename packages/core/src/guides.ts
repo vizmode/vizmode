@@ -313,6 +313,12 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Anuran"],
   },
   {
+    name: "primates",
+    when: "apes, monkeys and lemurs composed from their build, on all fours, upright, sitting, hanging and climbing, whose bodies show how they feel",
+    sections: ["APES AND MONKEYS"],
+    components: ["Primate"],
+  },
+  {
     name: "things",
     when: "growing things, everyday things and signs as icons, the sky, photographs and pictures",
     sections: [
@@ -1308,6 +1314,7 @@ PITFALLS
       "Insect",
       "Arachnid",
       "Anuran",
+      "Primate",
       "Stem",
       "Bubble",
       "Icon",
@@ -1372,10 +1379,10 @@ Its body says how it feels. "mood" (calm, relaxed, happy, alert, anxious, afraid
   {"add": {"id": "pet", "use": "Quadruped", "props": {"mood": "relaxed", "unease": {"$": "unease"}}}}
 Its parts carry plain names: "pet.ear", "pet.eye", "pet.mouth", "pet.tail", "pet.body". "pose" (stand, sit, lie, bow, run) with "amount", "reach" for a paw (pawFront, pawBack, pawFrontFar, pawBackFar) and "stride" pose it as a Rig is posed.
 Fish is built the same way, in profile: a "body" (fusiform, deep, elongate, or flat for a flatfish seen on its eyed side), a "tail", its fins, where its mouth sits ("mouthAt"), a gill cover or a shark's "gills": "slits" with stiff fins ("rays": false), and its markings; every fin is a part to point at ("fish.dorsalFin", "fish.gillCover", "fish.lateralLine"). "swim" counts tailbeats as "stride" counts steps, and its "mood" (calm, alert, fleeing, feeding) raises or clamps its fins, opens its mouth and flares its gills.
-Serpent draws a snake the same way, from the side or from straight above ("view": "above"): a "head" (narrow, triangular, or hooded, which "spread" opens), its "markings" and a "rattle"; "crawl" counts waves of its undulation as "stride" counts steps, and its "mood" (calm, alert, defensive, striking) raises the head, coils and rears the body, or strikes.
+Serpent draws a snake the same way, from the side or straight above ("view": "above"): a "head" (narrow, triangular, or hooded, which "spread" opens), its "markings" and a "rattle"; "crawl" counts waves of its undulation as "stride" counts steps, and its "mood" (calm, alert, defensive, striking) raises the head, coils and rears the body, or strikes.
 Reptile draws a lizard or a crocodilian, legs sprawled, from either view: a "head" (lizard, monitor, crocodile or gecko), a "crest", "scutes", a "dewlap" or a "frill"; "stride" counts steps of its walk, the feet in diagonal pairs and the trunk bending side to side, and its "mood" (calm, alert, basking, threatening) lifts it, lays it flat or opens its mouth.
-Cetacean draws a whale or a dolphin the same way, from either view, its body bending up and down: a "head" (beak, blunt, broad or block), teeth or baleen, fins, flukes, "grooves" and a "spout"; "swim" counts beats of its flukes, up and down, never side to side as a fish's tail beats, "blow" counts breaths, and its "mood" (calm, diving, feeding, resting) dives it, opens its mouth or lets its tail hang.
-Chelonian draws a turtle or a tortoise the same way: a rigid "shell" (domed, flat, or a sea turtle's) of scutes, head, legs and tail coming out of it; "stride" counts its steps and "stroke" swimming strokes, and its "mood" (calm, alert, withdrawn, basking, swimming) raises it on its legs, draws it into its shell or stretches it out.
+Cetacean draws a whale or dolphin the same way, from either view, its body bending up and down: a "head" (beak, blunt, broad or block), teeth or baleen, fins, flukes, "grooves" and a "spout"; "swim" counts beats of its flukes, up and down, never side to side as a fish's tail beats, "blow" counts breaths, and its "mood" (calm, diving, feeding, resting) dives it, opens its mouth or lets its tail hang.
+Chelonian draws a turtle or tortoise the same way: a rigid "shell" (domed, flat, or a sea turtle's) of scutes, head, legs and tail coming out of it; "stride" counts its steps and "stroke" swimming strokes, and its "mood" (calm, alert, withdrawn, basking, swimming) raises it on its legs, draws it into its shell or stretches it out.
 
 BIRDS
 Avian draws a bird from its build, in profile, as Quadruped draws a four-legged animal (figures/animals): "asset" names a species, and props given beside it change only what they name. Some builds: dark all over ("color" and every "plumage" color near black) with a square tail and a longer beak; a hooked beak, a brow, talons and "posture": 58; "beak": "flat"; or "beak": "long" with a tall "height". "face": "front" turns a disc of a face to you. "comb" (a color) gives a comb and wattles, "tailUp" carries the tail up by degrees, and "plumage": {"tail"} colors it. "flap" counts wingbeats, and "span", wingspan over length as references give both, sets how far open wings reach; mouth, eyes and neck open the beak, shut the eyes and stretch the neck; "pose" (perch, peck, fly, and the three below) takes "amount". Every bird has a "gullet", a path from prey held before its beak down to its belly, so prey placed along it is swallowed head first:
@@ -1395,6 +1402,9 @@ Anuran draws a frog or a toad from its parts, from either view: a short stiff bo
   {"add": {"id": "frog", "use": "Anuran", "props": {"stage": {"$": "s"}}}}
   {"animate": "s", "from": 1, "to": 4, "at": "change", "over": "line"}
 Each stage is drawn at one size, not to scale. Parts: "frog.tail", "frog.gills", "frog.hindleg", "frog.tympanum", "frog.vocalSac", "frog.spawn".
+
+APES AND MONKEYS
+Primate draws an ape, a monkey or a lemur from its parts, from the side, or from the front upright, sitting, lying or hanging: arms as long as the legs or longer ("proportions": {"index": arm over leg, times 100, "chest": its girth over the height}), grasping hands and feet with an opposable first toe, a face looking forward over a "muzzle" (flat to long) under a brow ridge, and a "tail" (none, hanging, broken, prehensile or question). "pose" is stand (on all fours, on its knuckles, fists or palms: "walk"), upright, sit, lie, hang (from a branch) or climb (a trunk); "stride" counts steps, swings arm over arm along the branch, or moves up the trunk, and "beat" counts chest beats, upright in display. Its "mood" (calm, alert, display, grooming, feeding, resting) raises it, bares its teeth and bristles its hair, bends it over its arm to groom, or brings food to its mouth; "reach" puts a hand or foot on a point. Parts: "ape.hand", "ape.toe", "ape.tail", "ape.brow", "ape.branch".
 
 GROWING THINGS
 Stem draws anything that grows along a line and tapers: a root, a shoot, a leaf, a tendril, also a river or a nerve. One prop, grow (0 to 1), grows it; a root grows from its tip along a path that stays put, and "growth": "whole" grows a shoot's whole shape, so its hook stays at its tip. Root hairs keep their keys as the root lengthens, and grow in behind a bare tip:
@@ -1433,7 +1443,7 @@ ${PICTURE_WAYS}
 It keeps its proportions; give width and height both to crop it to fill them, and radius to round it, half its size for a circle. A picture of the person's own is warmer than any drawing: when they have one, ask for it.
 
 COLORS
-Rig, Person, Quadruped, Avian, Fish, Serpent, Reptile, Cetacean, Chelonian, Insect, Arachnid and Anuran are drawn as flat illustration, with no outline round their parts: a near limb carries a little more light than the body and a far one a step less, so parts show apart by tone, and a black coat, a dark bird or dark hair is lit along its top so it shows on the dark background. "outline" draws a cartoon's line in one color, heavy round the whole figure and thin where its parts cross, one weight in the frame however large the figure is drawn. Leave it off unless a figure must stand off a busy picture, and then give it to that figure alone.
+Rig, Person, Quadruped, Avian, Fish, Serpent, Reptile, Cetacean, Chelonian, Insect, Arachnid, Anuran and Primate are drawn as flat illustration, with no outline round their parts: a near limb carries a little more light than the body and a far one a step less, so parts show apart by tone, and a black coat, a dark bird or dark hair is lit along its top so it shows on the dark background. "outline" draws a cartoon's line in one color, heavy round the whole figure and thin where its parts cross, one weight in the frame however large the figure is drawn. Leave it off unless a figure must stand off a busy picture, and then give it to that figure alone.
 People, animals, suns, planets and pictures keep their true colors on a light background, where the viewer restates palette colors; Bubbles, Icons and captions follow the theme as Boxes do. In a component of your own, trueColor: true on an element or a group keeps the colors a thing has of its own, such as skin, fur or wood. An outline drawn there with pen: 0.03 in place of width keeps that weight in the frame however far the node is enlarged, thinning only when it is drawn smaller, as a figure's "outline" does.
 
 PITFALLS

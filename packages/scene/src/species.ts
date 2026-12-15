@@ -47,7 +47,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian" or "Anuran". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran" or "Primate". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -301,6 +301,30 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "tympanumColor",
     "tadpole",
     "egg",
+  ],
+  Primate: [
+    "walk",
+    "tail",
+    "ears",
+    "hair",
+    "carry",
+    "thumb",
+    "crest",
+    "cheeks",
+    "mane",
+    "tailBands",
+    "proportions",
+    "color",
+    "face",
+    "muzzleColor",
+    "hands",
+    "feet",
+    "belly",
+    "accent",
+    "saddle",
+    "mask",
+    "ring",
+    "iris",
   ],
 };
 
@@ -711,6 +735,36 @@ export const PLAN_PARTS: Readonly<
     ["embryo", "embryo"],
     ["leaf", "leaf"],
   ],
+  Primate: [
+    ["head", "head"],
+    ["face", "face"],
+    ["eye", "eye"],
+    ["brow", "brow ridge"],
+    ["muzzle", "muzzle"],
+    ["nose", "nose"],
+    ["mouth", "mouth"],
+    ["canine", "canine teeth"],
+    ["ear", "ear"],
+    ["crest", "sagittal crest"],
+    ["cheeks", "cheek pads (flanges)"],
+    ["ring", "face ring"],
+    ["mask", "eye patches"],
+    ["mane", "mane"],
+    ["body", "body"],
+    ["belly", "belly"],
+    ["saddle", "saddle"],
+    ["arm", "near arm"],
+    ["armFar", "far arm"],
+    ["hand", "near hand"],
+    ["thumb", "thumb"],
+    ["leg", "near leg"],
+    ["legFar", "far leg"],
+    ["foot", "near foot"],
+    ["toe", "opposable first toe"],
+    ["tail", "tail"],
+    ["food", "food"],
+    ["branch", "branch"],
+  ],
 };
 
 /**
@@ -735,6 +789,12 @@ export const PLAN_SHOWS: Readonly<
     { stage: "hindlegs" },
     { stage: "hindlegs", view: "above" },
     { view: "above" },
+  ],
+  Primate: [
+    { mood: "display", pose: "upright" },
+    { mood: "feeding", pose: "sit" },
+    { pose: "hang" },
+    { pose: "sit" },
   ],
 };
 

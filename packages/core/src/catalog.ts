@@ -970,9 +970,11 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
     // query asks for a cut.
     const cut = q.view !== "section" && views.includes("section");
     score += views.includes(q.view) ? (cut ? 3 : 6) : -3;
-  } else if (e.views.includes("front")) {
+  } else if (e.views.includes("front") && e.kind !== "species") {
     // Asked for no view, the front, as a figure is first drawn, before
-    // its other views.
+    // its other views. A species is first drawn in profile, so one that
+    // is drawn from the front as well gains nothing over one that is
+    // not.
     score += 0.5;
   }
   if (e.standing === "draft") {

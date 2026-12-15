@@ -1,0 +1,58 @@
+{
+  "name": "ring_tailed_lemur",
+  "title": "Ring-tailed lemur",
+  "plan": "Primate",
+  "build": {
+    "walk": "palms",
+    "tail": "question",
+    "tailBands": 13,
+    "ears": "pointed",
+    "thumb": false,
+    "proportions": {
+      "index": 70,
+      "girth": 0.623,
+      "muzzle": 0.85,
+      "brow": 0,
+      "ears": 1,
+      "tail": 1.4
+    },
+    "color": "#9d968f",
+    "belly": "#efebe4",
+    "accent": "#1d1b1a",
+    "face": "#f1eee8",
+    "muzzleColor": "#4b4745",
+    "mask": "#1d1b1a",
+    "hands": "#3a3634",
+    "iris": "#e39b2a"
+  },
+  "terms": {
+    "common": ["ring-tailed lemur", "ringtail lemur"],
+    "scientific": ["Lemur catta"],
+    "ncbitaxon": ["NCBITaxon:9447"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Lemur_catta/",
+      "facts": "2.2 kg on average; body 39 to 46 cm, the tail 56 to 63 cm; the back gray to brown; the tail in thick, well defined black and white rings; a white face mask with black around the eyes and nose; a lighter underbelly; the thumbs not opposable; the first toe opposable"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Ring-tailed_lemur",
+      "facts": "12 or 13 white rings and 13 or 14 black ones, with a black tip; gray to rosy-brown above, white or cream below; a dark grayish muzzle and black nose, the eyes in black triangular patches; a fox-like muzzle; walks on all fours"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Intermembral_index",
+      "facts": "the intermembral index, arm length over leg length times 100: Lemur catta 70"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Primate with every listed part labeled, on all fours walking, upright, sitting, lying, hanging, climbing, in each mood it can show, from the side and the front, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

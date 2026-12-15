@@ -1,0 +1,50 @@
+{
+  "name": "chimpanzee",
+  "title": "Chimpanzee",
+  "plan": "Primate",
+  "build": {
+    "walk": "knuckles",
+    "ears": "round",
+    "proportions": {
+      "index": 106,
+      "muzzle": 0.45,
+      "brow": 0.8,
+      "ears": 1.5
+    },
+    "color": "#2a2421",
+    "face": "#5e4a3e",
+    "muzzleColor": "#6e5848",
+    "hands": "#4a3a30",
+    "iris": "#5a3a22"
+  },
+  "terms": {
+    "common": ["chimpanzee", "chimp", "common chimpanzee"],
+    "scientific": ["Pan troglodytes"],
+    "ncbitaxon": ["NCBITaxon:9598"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Pan_troglodytes/",
+      "facts": "males 34 to 70 kg, females 26 to 50 kg; head and body 635 to 925 mm; 1 to 1.7 m standing erect; the spread of the arms 1.5 times the height; the legs shorter than the arms; on the ground it walks on the knuckles of its hands; very long hands and fingers, with short thumbs; prominent ears and a prominent superorbital crest; the face black or mottled brown; hair black to brown"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Chimpanzee",
+      "facts": "commonly abbreviated to chimp; on average 150 cm standing, males 40 kg and females 30 kg; arms 83 cm long; a forward-projecting jaw and a pronounced brow ridge; circular non-lobed ears; the big toe opposable; knuckle-walking"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Intermembral_index",
+      "facts": "the intermembral index, arm length over leg length times 100: Pan troglodytes 106"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Primate with every listed part labeled, on all fours walking, upright, sitting, lying, hanging, climbing, in each mood it can show, from the side and the front, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}
