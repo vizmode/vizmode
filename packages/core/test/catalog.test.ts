@@ -100,7 +100,13 @@ void suite("the catalog", () => {
     assert.equal((await names("heart"))[0], "heart");
     assert.equal((await names("knee"))[0], "knee");
     assert.equal((await names("knee from the side"))[0], "knee_side");
-    assert.equal((await names("kneecap"))[0], "knee");
+    // The kneecap is in the knee's bones and in its joint, from the front.
+    const kneecap = entry((await names("kneecap"))[0] ?? "");
+    assert.ok(kneecap.views.includes("front"), kneecap.name);
+    assert.ok(
+      kneecap.parts.some((p) => p.key === "patella"),
+      kneecap.name,
+    );
     // The figures whose subject is the thing asked for come first: the
     // bronchial tree before the airways, the bile ducts before the gut.
     assert.equal((await names("bronchi"))[0], "bronchial_tree");

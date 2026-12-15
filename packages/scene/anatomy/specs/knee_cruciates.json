@@ -1,0 +1,187 @@
+{
+  "sides": true,
+  "glb": {
+    "right": "hra-knee-male-right/3d-vh-m-knee-r.glb",
+    "left": "hra-knee-male-left/3d-vh-m-knee-l.glb"
+  },
+  "width": 1000,
+  "title": "Inside the knee: the cruciate ligaments, cut down the middle and seen from the outer side",
+  "view": "lateral",
+  "clip": {
+    "parts": ["patella", "medial_meniscus", "lateral_meniscus"],
+    "margin": 45
+  },
+  "cut": {
+    "parts": ["tibia", "patella", "patellar_tendon", "quadriceps_tendon"],
+    "at": 0,
+    "plane": {
+      "right": 131.2,
+      "left": 136.5
+    },
+    "drop": [
+      "femur",
+      "fibula",
+      "lateral_meniscus",
+      "lateral_collateral_ligament"
+    ]
+  },
+  "parts": [
+    {
+      "key": "femur",
+      "name": "Thigh bone (femur)",
+      "system": "bone",
+      "nodes": {
+        "right": ["VH_M_femur_R"],
+        "left": ["VH_M_femur_L"]
+      },
+      "fma": {
+        "right": ["FMA24474"],
+        "left": ["FMA24475"]
+      }
+    },
+    {
+      "key": "patella",
+      "name": "Kneecap (patella)",
+      "system": "bone",
+      "nodes": {
+        "right": ["VH_M_patella_R"],
+        "left": ["VH_M_patella_L"]
+      },
+      "fma": {
+        "right": ["FMA24486"],
+        "left": ["FMA24487"]
+      }
+    },
+    {
+      "key": "tibia",
+      "name": "Shin bone (tibia)",
+      "system": "bone",
+      "nodes": {
+        "right": ["VH_M_tibia_R"],
+        "left": ["VH_M_tibia_L"]
+      },
+      "fma": {
+        "right": ["FMA24477"],
+        "left": ["FMA24478"]
+      }
+    },
+    {
+      "key": "medial_meniscus",
+      "name": "Medial meniscus",
+      "system": "meniscus",
+      "nodes": {
+        "right": ["VH_M_meniscus_R"],
+        "left": ["VH_M_meniscus_L"]
+      },
+      "piece": "medial",
+      "fma": {
+        "right": ["FMA44622"],
+        "left": ["FMA44623"]
+      }
+    },
+    {
+      "key": "anterior_cruciate_ligament",
+      "name": "Anterior cruciate ligament (ACL)",
+      "system": "tendon",
+      "band": {
+        "right": {
+          "path": [
+            [-141, 36.1, -400.1],
+            [-139.5, 8, -425.7]
+          ],
+          "width": 10,
+          "thickness": 6,
+          "across": [1, 0, 0]
+        },
+        "left": {
+          "path": [
+            [146.2, 39.9, -401.3],
+            [144.7, 11.8, -426.8]
+          ],
+          "width": 10,
+          "thickness": 6,
+          "across": [1, 0, 0]
+        }
+      },
+      "fma": {
+        "right": ["FMA44615"],
+        "left": ["FMA44616"]
+      }
+    },
+    {
+      "key": "posterior_cruciate_ligament",
+      "name": "Posterior cruciate ligament (PCL)",
+      "system": "tendon",
+      "band": {
+        "right": {
+          "path": [
+            [-129.4, 25.4, -401.8],
+            [-141.6, 45.3, -434.1]
+          ],
+          "width": 12,
+          "thickness": 7,
+          "across": [1, 0, 0]
+        },
+        "left": {
+          "path": [
+            [134.7, 29.2, -402.9],
+            [146.8, 49.1, -435.3]
+          ],
+          "width": 12,
+          "thickness": 7,
+          "across": [1, 0, 0]
+        }
+      },
+      "fma": {
+        "right": ["FMA44618"],
+        "left": ["FMA44619"]
+      }
+    },
+    {
+      "key": "quadriceps_tendon",
+      "name": "Quadriceps tendon",
+      "system": "tendon",
+      "band": {
+        "right": {
+          "path": [
+            [-148.8, -41.9, -367],
+            [-129.8, -22.9, -320.1],
+            [-124.9, -24.3, -250.1]
+          ],
+          "width": 30,
+          "thickness": 6,
+          "across": [1, 0, 0]
+        },
+        "left": {
+          "path": [
+            [154, -38.2, -368.1],
+            [135, -19.1, -321.3],
+            [130.2, -20.5, -251.3]
+          ],
+          "width": 30,
+          "thickness": 6,
+          "across": [1, 0, 0]
+        }
+      },
+      "fma": {
+        "right": ["FMA46901"],
+        "left": ["FMA46902"]
+      }
+    }
+  ],
+  "regions": ["lower limb"],
+  "systems": ["skeletal", "muscular"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ],
+  "hidden": [
+    "VH_M_fibula_R",
+    "VH_M_fibula_L",
+    "VH_M_meniscus_R",
+    "VH_M_meniscus_L"
+  ]
+}

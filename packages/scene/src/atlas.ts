@@ -155,6 +155,10 @@ export const SYSTEMS: Readonly<Record<string, string>> = {
   white_matter: "#efe7dc",
   liver: "#a8513f",
   ligament: "#efe3d0",
+  // The knee's menisci, fibrocartilage, a deeper blue-gray than the
+  // joint's cartilage; its ligaments and tendons silver-white.
+  meniscus: "#8fb4c6",
+  tendon: "#dde1e8",
   // The eye's tissues, as an eye's section is drawn.
   sclera: "#f1ece4",
   cornea: "#cfe6f2",

@@ -369,11 +369,13 @@ The bones keep their ivory in both themes, and the joint its pearl. The labels l
 ## 2026-12-14: the brain, spinal cord and eye, from the sources' own trees (#240, step 4)
 
 The skeleton's generator is now general. `scripts/body.ts` (first written as `scripts/systems.ts`, renamed when the organ systems' generator took that name) runs a system at a time (`node packages/scene/scripts/body.ts nervous eye --census --draw --check`). Each system, in `scripts/body/`, gives a census of what its source holds, its figures, and the reason for each structure it leaves out. `--check` fails on a structure left out with no reason, compares each BodyParts3D term with FMA's label, and measures every right/left pair as a mirror.
+
 - **The census** is every mesh under the system's root concepts, from both of BodyParts3D's trees, named by the concept whose name its file gives (else its most particular), and sided by its term or by where it lies against the model's midline (x = −0.66 mm). Atlas models add their nodes, sided by `_L`/`_R`.
 - **A part's FMA id** comes from BodyParts3D's concept, or for an Atlas node from FMA's exact label in EBI's OLS, kept in the data directory's `fma-search.json` so a figure asks once.
 - **Specs are written formatted** (oxfmt), as the index already was.
 
 **The pipeline learned six things,** none of which changes an existing figure (lungs, liver, heart_inside, eye_inside and brain were redrawn byte for byte before the new figures were made; `eye_inside` was then redrawn with the zonule, a key added):
+
 - **An Atlas node's transform is applied.** The reader threw on any; the prostate's vas deferens carries translation, rotation and scale.
 - **Several Atlas models in one figure,** `glb` as a list, for one body's organs in its one frame.
 - **`half`,** a part's triangles on one side of the midline, for a mesh that spans both sides (the external ear).
@@ -382,6 +384,7 @@ The skeleton's generator is now general. `scripts/body.ts` (first written as `sc
 - **A node beneath another, drawn as its own part, leaves the other's.** An Atlas node holds every mesh beneath it, so the retina held the macula, fovea and optic disc. A mesh two parts hold now goes to the part holding fewest.
 
 **The sources' two sides mirror each other, and the skeleton's check missed it.** `--check` measures each pair as surfaces: the right's triangles mirrored about the plane that best fits the pair, then each left vertex's distance to them.
+
 - **The brain:** 78 of its 89 pairs lie within 0.5 mm of their mirror at the 90th percentile, and the other 11 within 1.3 mm. The halves are one half mirrored and remeshed. The brain's midline structures (cerebellum, pons, medulla, midbrain, hypothalamus) are two halves under one concept, cut flat at the midline.
 - **The eye:** BodyParts3D's two eyes, muscles, eyelid plates, tear ducts and orbit nerves are mirrors too (90% within 0.15 to 1 mm). The Atlas's eyes are mirrors with every part's triangle count the same.
 - **The skeleton:** measured the same way, 61 of its 105 bone, cartilage and tooth pairs lie within 0.5 mm of their mirror (the fifth rib 0.03 mm, the femur 0.30, the patella 0.33, the scapula 0.32); others are distinct (the tibia 1.31, the humerus 1.91, the radius 3.0). The entry above says "None mirrors its right: at most 0.0% of a left's vertices lie on its right's mirrored vertices." That test asked for exact vertices mirrored about x = 0. It misses a mirror about the model's true midline, x ≈ −0.66, and a mirror remeshed, so its claim is wrong. The sided figures still draw each side from its own meshes, which is all the guide promises; whether the skeleton's right and left figures should say that many of their bones are mirrors is the coordinator's call, and nothing here changes them.
@@ -389,6 +392,7 @@ The skeleton's generator is now general. `scripts/body.ts` (first written as `sc
 ### The brain and spinal cord
 
 **The census (nervous):** the source names 219 structures; 145 are drawn in 12 figures, 74 left out.
+
 - **The brain** is BodyParts3D's, FJ1730 to FJ1843, by gyrus. The lobes come from the part-of tree, with three of the source's slips mended by rule:
   - the orbital gyrus is filed in no lobe; it is the frontal lobe's;
   - the superior temporal gyrus's two parts sit under an is-a class only; they are the temporal lobe's;
@@ -398,6 +402,7 @@ The skeleton's generator is now general. `scripts/body.ts` (first written as `sc
 - **Nerves:** BodyParts3D holds only the orbit's, which are drawn with the eye.
 
 **Figures, each from one source:**
+
 - **BodyParts3D:**
   - **`brain_lobes`, `brain_top`, `brain_base`:** by lobe, with the cerebellum and brainstem; from below, the optic nerves, chiasm and tracts, the pituitary, mammillary bodies and pons.
   - **`brain_inside`:** cut on the midline, the right half seen from the left, with 27 parts.
@@ -407,10 +412,12 @@ The skeleton's generator is now general. `scripts/body.ts` (first written as `sc
 - **The Atlas:** `spinal_cord` from behind and `spinal_cord_side` from the left, 30 segments with the disks.
 
 **Changed for reading well:**
+
 - **`brain_deep`** first drew the internal capsule and lateral ventricles; they wrap the deep structures and hid them, and all of it was one gray-pink. Now each structure has its own color, and the capsule and ventricles are left to their own figures.
 - **`spinal_cord`** from the front put the disks over the cord; it is drawn from behind.
 
 **Left out, and why:**
+
 - the eye's nerves (32 of the census, both sides), drawn with the eye;
 - the nucleus pulposus (21), inside its disk;
 - 13 structures too small to point at in a figure of the whole brain (the habenula, stria terminalis, medial geniculate body …);
@@ -423,6 +430,7 @@ The skeleton's generator is now general. `scripts/body.ts` (first written as `sc
 ### The eye
 
 **Drawn from one side, the left,** since both sources' eyes are mirrors. The census: 97 structures (BodyParts3D's eye and the Atlas's two eyes); 46 drawn in 8 figures, 51 left out, nearly all the right eyes.
+
 - **BodyParts3D:**
   - **`eye_inside`:** as before, now with the zonule.
   - **`eye_muscles`:** from above, without the eyelid's lifting muscle, which would hide the superior rectus.
@@ -444,6 +452,7 @@ The skeleton's generator is now general. `scripts/body.ts` (first written as `sc
 **As assets** (after merging `integrate-240`): the generator writes each figure through `writeFigure`, filed under its system's regions and systems (the brain and eye under "head"; the cord under "neck" and "back"; the brain's figures "nervous", the eye's "sensory" and "nervous", the visual pathway both). `--checked`, run after the vetting above, records the check on the figures drawn, so all 20 stand as checked; a spec keeps its check across a redraw, as the skeleton's do. Sheets: the scratchpad's `systems-b/nervous_{dark,light}.png` and `eye_{dark,light}.png`.
 
 **Size:**
+
 - **The brain and cord:** 98 KB of figures and 50 KB of specs.
 - **The eye:** 54 KB and 19 KB.
 - **The index** grew 37 KB.
@@ -453,6 +462,7 @@ The skeleton's generator is now general. `scripts/body.ts` (first written as `sc
 **The census:** one structure. BodyParts3D's ear is a single concept, "external ear" (FJ2811), one mesh holding both auricles (x from −84 to 83 mm). It has no ear canal, eardrum, ossicles or inner ear in either tree, and the Human Reference Atlas has no ear among its 81 reference organs.
 
 **The figure:** `ear`, the left auricle (`half`, the mesh's triangles left of the midline) from the left, on the skull's bones round it: temporal, parietal, occipital, sphenoid, frontal, cheekbone, upper and lower jaw.
+
 - **Framing:** a box round the ear alone cut the bones square, as the jaw's figure once did, so it frames the whole skull's side.
 - **Vetted** in both themes with eight labels; the lint was clean.
 
@@ -461,6 +471,7 @@ The ear's two halves are one mesh, so they can't be measured as a pair, and the 
 ### The reproductive organs
 
 **The census:** 75 structures; 54 drawn in 10 figures, 21 left out.
+
 - **The male organs are BodyParts3D's,** whose trees file them under no reproductive system, so the census starts from their own kinds: testis, epididymis, deferent duct, seminal vesicle, prostate, the corpora, the glans, and the penis's and testicles' vessels.
 - **The female organs are the Human Reference Atlas's female body** (the Visible Human female). Its uterus, uterine tubes, ovaries, pelvis and mammary glands share one frame: drawn together, the uterus sits behind the pubis and the ovaries by the pelvis's side walls, as they should. BodyParts3D is a man's body and has none.
 - **The prostate by zone is the Atlas's male body's,** with transforms on its vas deferens (the reader now applies them). Its `vas_deferens_L` lies on the body's right and `_R` on the left; the generator now sides an Atlas node by where its middle lies when its name says otherwise, as it does a BodyParts3D mesh (below), and the skeleton's test of both-sided figures caught the swap.
@@ -468,6 +479,7 @@ The ear's two halves are one mesh, so they can't be measured as a pair, and the 
 **The sides, measured:** the testes, epididymides and seminal vesicles are near mirrors but not quite (90% within 0.6 to 1.4 mm); the deferent ducts and testicular vessels take paths of their own; the dorsal arteries of the penis are mirrors (0.32 mm). The front figures draw both sides from their own meshes, keyed `right_`/`left_`.
 
 **Figures, each from one source:**
+
 - **BodyParts3D:** `male_reproductive` from the front on the hip bones and sacrum, and `male_reproductive_side` from the left with the left's own organs and the sacrum's left half.
 - **The Atlas:**
   - `prostate` from the front and `prostate_side`, by zone, with the seminal vesicles and the vasa deferentia;
@@ -480,6 +492,7 @@ The ear's two halves are one mesh, so they can't be measured as a pair, and the 
 **FMA ids:** by FMA's own labels: "Lower uterine segment", "Internal cervical os", "Fimbria of left uterine tube", "Lobular fat of left breast", "Set of lobes of mammary gland", and the female pelvis's "Left ilium", "Left ischium" and "Left pubis" for each hip bone's three. Every part of every reproductive figure has one.
 
 **Left out:**
+
 - the penis's and testicles' vessels, thin and behind the organs, left to a figure of vessels;
 - the Atlas prostate's apex and base, drawn as its zones, and its ducts inside them;
 - the pelvis's spongy bone, inside the compact;
@@ -487,6 +500,7 @@ The ear's two halves are one mesh, so they can't be measured as a pair, and the 
 - the right breast (drawn from the left).
 
 **Vetted:** each figure drawn through the component in both themes with eight labels, looked at, and the lint clean. Changed for reading well:
+
 - the female pelvis was framed round the organs, which cut its bones square; it frames the whole pelvis;
 - the breast from the front drew only its fat; the fat is taken away;
 - the female side view had drawn two parts, the hip bone hiding the rest.
@@ -496,6 +510,7 @@ The placenta (the Atlas's full-term placenta) is not drawn: it is a pregnancy's 
 ### The muscles
 
 **The census:** 392 structures under the is-a tree's "muscle organ", "zone of muscle organ" and "head of muscle organ" (and the trapezius's two parts, filed as organ zones only); 154 drawn in 21 figures, 238 left out.
+
 - **The left muscles are mirrors.** Each left mesh is a right file with an M, its vertices the right's mirrored about x = 0, so the muscles are drawn from the right alone, on the right's bones and the midline bones' right halves. Every title says "right".
 - **A muscle the source has only as heads or parts is one part,** keyed and named as a patient names it: the biceps and triceps, deltoid, trapezius, pectoralis major, gastrocnemius, biceps femoris, pronator teres, flexor carpi ulnaris, adductor pollicis and hallucis, flexor pollicis and hallucis brevis. Their FMA ids are the wholes' ("Right biceps brachii", FMA37671). The named muscles of a group stay their own: the quadriceps' rectus femoris and three vasti, the levator ani's three.
 - **Regions come from FMA's is-a tree** ("muscle of forearm", "muscle of pelvic girdle"). The source files a head or zone under none, so those 22 take theirs from a table (`UNFILED`), as any atlas places them.
@@ -504,6 +519,7 @@ The placenta (the Atlas's full-term placenta) is not drawn: it is a pregnancy's 
   - one header names nothing (FJ1450); its mesh is named by its most particular concept.
 
 **Figures,** each on the bones of its own region only. A first draw put every bone in every figure: the foot from below showed the arm, ribs and shoulder blade above it, and the pelvic floor from above showed the skull.
+
 - **The whole body's right half:** `muscles` (front), `muscles_back` and `muscles_side`, 126 to 160 parts.
 - **By region:**
   - `shoulder_muscles` and `_back`;
@@ -520,6 +536,7 @@ The placenta (the Atlas's full-term placenta) is not drawn: it is a pregnancy's 
   - `pelvic_floor_muscles`. From above, the sacrum covers the floor's back half and one side alone reads as a scrap, so it is drawn from below, framed on the pelvis's half.
 
 **Left out:**
+
 - the 195 left muscles;
 - 16 muscles of the larynx, pharynx, tongue and palate, inside the throat and mouth;
 - the eye's 7, drawn with the eye;
@@ -726,3 +743,113 @@ The Human Reference Atlas draws its functional tissue units as 2D illustrations,
 - **Scale and view:** an illustration has no millimeters. The figure's `views` is `["illustration"]` and its `regions` are the organ's. Add a `scale` note to the asset if the contract gains one.
 - **Vetting:** as for every figure, through the real component with Callouts, both themes, at story sizes, from the local CLI.
 
+## 2026-12-14: the knee's soft parts, from the Human Reference Atlas (#240, step 4)
+
+**The gap:** BodyParts3D has no joint tissue (above, #228), so the knee figures have bones and a `joint` drawn from the gap between them, and the knee explainers (the TKA series) had nothing to point at for a meniscus or a cruciate.
+
+**What the Atlas's knees hold** (`3d-vh-m-knee-r.glb` and `-l`, v1.2, 440 KB each, with their crosswalks, downloaded to `~/.vizmode/data/anatomy/hra-knee-male-{right,left}/` and `hra-crosswalk-knee-male-*`; the female knees, v1.3, are there too and hold the same nodes):
+
+- the femur, tibia, fibula and patella, each a closed mesh but the femur;
+- `articular_cartilage_of_knee`, the femur's cartilage (crosswalk FMA33189, "of distal epiphysis of right femur"): a patch of 409 triangles cut from the femur's own surface, its vertices exactly on it (0.00 mm), and the femur's mesh holds a copy of it;
+- `meniscus` (crosswalk FMA64019, "Articular disk of knee joint"): one mesh of two closed pieces, the medial (348 vertices) and the lateral (400);
+- landmarks beneath the femur: the condyles, the trochlea (`patellar_surface`), the notch, and where the ACL, the PCL and the two collateral ligaments attach to the femur (`anterior_cruciate_enthesis`, `posterior_cruciate_enthesis`, `medial_`/`lateral_epicondylar_enthesis`).
+
+It holds **no ligament, tendon or bursa**, no cartilage on the tibia or the patella, and no attachment on the tibia, fibula or patella. Neither does BodyParts3D, either archive.
+
+**The two sides:** the Atlas's left knee is its right mirrored about x = 2.6 mm and moved 3.8 mm back and 1.1 mm down, with no rotation: the same vertex counts in the same order, over half of them on the right's mirror to the micrometer. So right and left are drawn each from its own model, as the knee figures promise, but they are one knee twice, as the eyes are.
+
+### Does the Atlas's knee register with BodyParts3D's?
+
+Not as one knee. Measured by ICP of each knee's bones within 90 mm of the joint line (scratchpad `knee/register.ts`, both sides alike to 0.2 mm):
+
+- **The frames differ:** the Atlas's knee lies about 780 mm below BodyParts3D's and 60–100 mm off it in x and y. Its z origin is the Visible Human's, not BodyParts3D's.
+- **One rigid fit for the four bones** leaves femur 8.3 mm (median) / 19 mm (90th percentile), tibia 7.6 / 16, patella 16.8 / 24. The two men's knees are posed differently, by 10 to 15°.
+- **A fit with scale** shrinks the Atlas's knee to 0.74 and still leaves 4.5–6 mm medians and 9–13 mm at the 90th percentile: no scale makes them one knee.
+- **Each bone fitted alone** (rigid): femur 3.0 / 5.1 mm, tibia 2.5 / 4.7, fibula 1.7 / 4.5, patella 3.6 / 4.7. That is the two men's bones differing in shape.
+- **The menisci carried onto BodyParts3D's tibia** by the tibia's own fit: 79 of their 748 vertices (11%) sink inside BodyParts3D's tibia and 25 inside its femur, and they lie 2.7 mm (median) off its plateau where they lie 1.2 mm off their own.
+
+**Decided: companion figures, the Atlas's knee whole.** A story pointing at "the medial meniscus" next to the tibial plateau needs the meniscus sitting on that plateau; moved onto another man's tibia it sinks into the bone at the rim and lifts off it in the middle, at a scale where a meniscus is 5–10 mm thick. The femur's cartilage is that femur's own surface. A figure has one source, which is its credit. So the soft parts are new figures of the Atlas's knee, its own bones under its own cartilage and menisci. The bones keep the knee figures' keys (`femur`, `patella`, `tibia`, `fibula`), so a story moves from `knee` to `knee_joint` and keeps pointing at the same bone. `knee` and `knee_side` are unchanged; no version of theirs was needed.
+
+### What the Atlas lacks, made from what it holds
+
+The guide says plainly that these are placed by rule, not traced from a body. `scripts/body/knee.ts` holds the rules.
+
+- **The tibia's cartilage:** the tibia's surface within 7 mm of the femur or the menisci (`lines`, a new part kind: a sheet over a part's surface where it faces given nodes, lifted 0.5 mm). The femur is read from the model even in the figure that leaves it out. 9 mm also covered the intercondylar eminence, so 7 was used.
+- **The patella's cartilage:** the patella's surface facing back (normal within 57° of straight back). Facing the femur would not do: this kneecap's back lies 21 mm (median) off the femur.
+- **The femur's cartilage** is the Atlas's own patch, lifted 2 mm off the bone (`lift`). At 0.6 mm the femur's finer triangles still bulged through the patch's coarse ones, so it showed only as a pearl rim. 2 mm is about the cartilage's thickness.
+- **The ligaments and tendons** are bands (`band`, a new part kind: an ellipse swept along a path, closed at its ends, so a cut finds its inside). Each runs between two attachments: on the femur, the Atlas's own attachment sites; on the other bones, points found on the Atlas's bones:
+  - **ACL:** its femoral site, to the intercondylar area a third of the way back between the menisci's front and back, midway between their inner rims; 10 × 6 mm.
+  - **PCL:** its femoral site, to the tibia's back 6–16 mm below its top, at the notch's middle; 12 × 7 mm.
+  - **LCL:** the lateral epicondyle's site, to the fibula's head, its outermost point within 12 mm of its top; 5 × 4 mm.
+  - **MCL:** the medial epicondyle's site, to the tibia's inner face 55 mm below the joint line; 12 × 3 mm, flat front to back.
+  - **The patellar tendon:** the patella's lower pole, to the tibia's foremost point 20–50 mm below the joint line (the tuberosity); 26 mm wide at the patella, narrowing to 16, 5 thick.
+  - **The quadriceps tendon:** the patella's upper edge, up the femur's front, 8 mm before it, past the frame; 30 × 6 mm.
+  - **Clearing the bones:** a collateral or the patellar tendon is pushed off the bones it would pass through or graze, outward (sideways or forward), till it clears them by 2–3.5 mm. Each point's push is found alone, then spread to its neighbors along the path, tapering, so the band bows round a condyle instead of kinking. The first try pushed each point on its own and zigzagged. It also tested inside against the femur, whose surface is open where the cartilage was cut from it, so the parity count misfired: the femur is now kept clear of by distance alone.
+- **Left out, and why:**
+  - the bursae, which the Atlas lacks: a bursa is a potential space, drawn only when swollen, and its shape would be invented;
+  - the joint capsule and the fat pad, for the same reason;
+  - the meniscal horns' and the cruciates' tibial attachments as parts of their own. They would be landmarks, and #228 leaves landmarks for later.
+
+### The figures
+
+Each is sided, right and left, from the Atlas's knees (source `hra`):
+
+| figure            | view                                                                                                                                 | parts                                                                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `knee_joint`      | front                                                                                                                                | 14: the four bones, the femur's and tibia's cartilage, both menisci, the four ligaments (the cruciates slivers in the notch), both tendons |
+| `knee_joint_side` | the outer side                                                                                                                       | 13: the bones, the three cartilages, both menisci (the medial's back edge), the LCL, a sliver of the PCL behind, both tendons              |
+| `knee_menisci`    | from above, the femur and kneecap taken away, the shafts trimmed 30 mm below the plateau (`above`), the bands cut 7 mm above its top | 10: tibia, fibula's head, the tibia's cartilage, both menisci, the stumps of the ACL, PCL, MCL, LCL and patellar tendon                    |
+| `knee_cruciates`  | cut down the notch's middle, from the outer side                                                                                     | 7: the femur's inner condyle, the cut tibia and patella, the ACL and PCL crossing, the medial meniscus, the quadriceps tendon              |
+
+- **Keys:** the bones keep the knee figures' keys. The rest are named as clinicians say them: `medial_meniscus`, `anterior_cruciate_ligament`, `medial_collateral_ligament`, `patellar_tendon`, `tibial_cartilage`. Their names are the same words with the abbreviation: "Anterior cruciate ligament (ACL)", "Cartilage of the shin bone (tibia)".
+- **FMA:** each part's concept, by side, is the crosswalk's (the bones, the femur's cartilage) or FMA's exact label, found in OLS:
+  - "Right medial meniscus" and the lateral, for the crosswalk's one articular disk;
+  - "Right anterior cruciate ligament", "Right posterior cruciate ligament";
+  - "Right tibial collateral ligament", "Right fibular collateral ligament";
+  - "Right patellar ligament" (FMA's term for the patellar tendon);
+  - "Common tendon of right quadriceps femoris";
+  - "Articular cartilage of proximal epiphysis of right tibia", "Articular cartilage of right patella".
+  - `body.ts knee --check` checks every part's concepts against FMA's labels (`checkTerms`): 30 concepts, all FMA's.
+- **Colors:** two new systems, set apart from bone's ivory and the joint's pearl cartilage, and judged in both themes:
+  - `meniscus`, a steel blue-gray (`#8fb4c6`); fibrocartilage, darker than the articular cartilage;
+  - `tendon`, silver-white (`#dde1e8`), for the ligaments and tendons. The existing `ligament` color (the liver's) is close to bone and is unchanged.
+- **Census:** the two models' 40 nodes are all drawn: the landmarks are drawn as the femur they lie on.
+
+**Weight:** the four figures are 45 KB (5.8 KB gzipped for the largest), their specs 40 KB.
+
+### Pipeline changes
+
+`scripts/anatomy.ts` gains these. None changes an existing figure: `knee`, `hip`, `lungs`, `eye_angle`, `retina`, `ear`, `kidney_inside`, `prostate` and `heart_inside` were redrawn byte for byte.
+
+- **Sides for an Atlas figure:**
+  - `glb`, `nodes` and `cut.plane` may each be given by side (`Sided<T>`, resolved by `sideOf`);
+  - `piece` (`medial`/`lateral`): one piece of a node's meshes, by its distance from the midline;
+  - `above`: a part's triangles above a height;
+  - `lift`: a part's mesh moved off the surface it lies on;
+  - `lines` and `band` (above).
+- **Meshes cut down** keep only the vertices they use (`compact`). The first top view framed the whole tibia's unused vertices, and the plateau sat in the top half of a tall image.
+- **`partsOf`:** the part-resolving half of `drawSide`, exported, so the stray check reads a figure's parts as drawn.
+- **The stray check** (`systems.ts --strays`) now covers the Atlas's figures too, every part's meshes as drawn and each side's, not only BodyParts3D's. It finds none in any figure.
+
+### Vetting
+
+Each figure was drawn by the real Anatomy component with Callouts, at size 6 beside them, through the local CLI (`beat`, `frame`), right and left, dark and light: 16 frames.
+
+- **Fixed after the first look:**
+  - The femur's cartilage z-fought the femur, so it was lifted 2 mm (above).
+  - The top view's tall empty frame came from vertices its trimmed meshes no longer used, so they are compacted.
+  - The cruciates' cut first went through the lateral condyle and is now at the notch's middle.
+  - The femur's cut face was ragged, because its mesh is open where its cartilage was cut away. The femur is now dropped past the plane (the inner condyle stands whole), not cut.
+  - The three cartilages showed as flecks past the plane: sheets have no inside to cut. The MCL showed as a fleck at the notch's top, since it lies beyond the inner condyle. All four now leave the cruciates' figure.
+- **Laterality:** in every view the left is the right's mirror.
+  - From the front, the right knee's fibula and LCL are on the viewer's left.
+  - From above, the lateral meniscus (the near-closed O) and the fibula's head are on the lateral side, and the medial meniscus (the open C) on the medial. The ACL lies in front of the PCL, and the patellar tendon's stump in front.
+  - In the cut, the ACL runs from the back of the femur's notch forward and down to the tibia's front, the PCL from its front back and down, and the two cross.
+- **Callouts' warnings that remain** are leaders that cross a neighbor, where parts are layered at the joint line: the meniscus label's leader crossing a collateral, the patellar tendon's crossing the patella. Labels choose their side; nothing reads as pointing elsewhere in the frames.
+- **Search** with the new figures:
+  - "meniscus" and "torn meniscus from above" find `knee_menisci` first, and "cruciate ligaments" finds `knee_cruciates`.
+  - "knee" and "knee from the side" still find `knee` and `knee_side`.
+  - "kneecap" now finds `knee_joint` before `knee`. Both hold the kneecap, from the front, so the catalog test now asks for that rather than a name.
+  - "ACL" finds `knee_joint` before `knee_cruciates`, where the ACL is whole. That is the ranking's to weigh (search's scoring is being changed in parallel), and is left to it.
+
+**A defect found, not fixed:** `liver` as checked in is not what its spec draws today. Redrawn, at HEAD's pipeline as at this one, it gains `quadrate_lobe` and its right lobe's outline changes. The figure was drawn before the rule that a node drawn as its own part leaves its parent's meshes. Redrawing it is a new version of a checked figure, so it is left for the catalog's owner.
