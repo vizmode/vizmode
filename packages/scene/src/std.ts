@@ -108,6 +108,7 @@ import { MIN_TEXT_SIZE } from "./lint.ts";
 import { ALIASES } from "./aliases.ts";
 import { Avian } from "./avian.ts";
 import { Fish } from "./fish.ts";
+import { Anuran } from "./anuran.ts";
 import { Arachnid } from "./arachnid.ts";
 import { Cetacean } from "./cetacean.ts";
 import { Chelonian } from "./chelonian.ts";
@@ -4985,6 +4986,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Arachnid", Arachnid],
   ["Cetacean", Cetacean],
   ["Chelonian", Chelonian],
+  ["Anuran", Anuran],
   ["Bubble", Bubble],
   ["Icon", Icon],
   ["Dimension", Dimension],

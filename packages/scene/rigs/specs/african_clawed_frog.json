@@ -1,0 +1,55 @@
+{
+  "name": "african_clawed_frog",
+  "title": "African clawed frog",
+  "plan": "Anuran",
+  "build": {
+    "pupil": "round",
+    "vocalSac": "none",
+    "webbing": "full",
+    "claws": true,
+    "lateralLine": true,
+    "aquatic": true,
+    "markings": "blotches",
+    "color": "#6c6950",
+    "accent": "#4c4a3a",
+    "belly": "#efe5c2",
+    "iris": "#a89a70",
+    "spawn": "single",
+    "eggs": 3,
+    "proportions": {
+      "width": 1.1,
+      "depth": 0.7,
+      "head": 0.85,
+      "eye": 0.55,
+      "tympanum": 0,
+      "legs": 0.83,
+      "arms": 0.93,
+      "foot": 1.11
+    }
+  },
+  "terms": {
+    "common": ["African clawed frog", "clawed frog", "platanna", "Xenopus"],
+    "scientific": ["Xenopus laevis"],
+    "ncbitaxon": ["NCBITaxon:8355"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Xenopus_laevis/",
+      "facts": "no tongue and no visible ear; a flattened body, the head wedge-shaped and smaller than the body; two small eyes on top of the head and no eyelids; small unwebbed front limbs, large webbed hind legs, claws on the three inside toes; smooth skin blotched olive gray or brown, creamy white below; lateral lines along its back; males 5 to 6 cm, females 10 to 12 cm; males lack a vocal sac and call with the larynx; sticky eggs attached to plants one or more at a time; tadpoles filter feed"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/African_clawed_frog",
+      "facts": "three black claws on the hind feet; uses its lateral line to find prey; no tongue; no external eardrums; no vocal sac; floats with only its eyes and nostrils out of the water; the Pipidae tongueless, toothless and completely aquatic; its embryos and eggs a model system for biology"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Anuran with every listed part labeled, calm, hopping or swimming, alert, calling, defensive where it can, at each stage from spawn to adult, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

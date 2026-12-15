@@ -907,3 +907,78 @@ Neither source gives a head length for either bird, so the head shares, 0.20 for
 **Looked at again.** All eight mammals and the robin were drawn again through their components, in dark and light, with Callouts on every part, in each gait and mood. The zebra reads as an equid, its mane standing and banded. The giraffe stands on long legs, its back sloping to the rump, with a short mouth at the end of a long, tapered head. The elephant, bear, cats and wolf stand taller and read as themselves.
 
 **Goldens.** drawingDigest over the 301 drawings on main shows 18 changed, each on purpose: the horse, the cow and the red fox, 5 each, for the mouth on a long snout; and the three from before (the humpback and the orca blowing, the green sea turtle mid-stroke). `hind` at 1 and every other mane draw exactly as before.
+
+## 2026-12-15: Anuran, frogs and toads from spawn to adult (step 5b)
+
+The species list asks for frogs and toads, and for their life cycle, which no plan drew: a body that changes shape as it grows. Anuran (`scene/src/anuran.ts`) draws an adult frog or toad, and its whole life before it, as one body whose `stage` runs from spawn to adult.
+
+**The body is two rigid parts hinged at the hips.** A frog's spine is short and stiff: "no more than 10 free vertebrae and fused tailbones (urostyle)", and "the ilium has elongated and formed a mobile joint with the sacrum" (Wikipedia, "Frog"). The trunk does not bend along its length, as a fish's or a snake's does; it folds at one joint. So the forebody (head, trunk) and the pelvis (hips) are two rigid frames of ellipsoids pitched about the sacrum, and a sitting frog's hump is the angle between them. The measurement that decided it: sitting calm, the pelvis is pitched 26° more than the forebody (42° against 16°). A tube bending through that angle along the trunk would stretch its back by r·θ = 0.145 × 0.45 rad ≈ 0.066 snout–vent lengths, 11% of the trunk's length, and crease its belly; at a hinge the back stretches 0%. The tadpole's tail is the one part that bends, side to side, as a tube: tadpoles have "large tail fins which provide thrust when the tail is moved from side to side" (Wikipedia, "Tadpole").
+
+**The legs are measured.** Leavey et al. 2023 ("Locomotor, ecological and phylogenetic drivers of skeletal proportions in frogs", Journal of Anatomy 243: 404–420, table 2) give each locomotor group's hindlimb over snout–vent length (HL/SVL), tibiofibula over femur, foot and calcaneum over HL, and mean forelimb and SVL. The hind leg is four segments (femur, tibiofibula, calcaneum and the foot, the foot's metatarsus with its longest toe), from the terrestrial jumpers' means: calcaneum 0.177 and foot 0.282 of HL, the tibia 1.101 times the femur; HL is 1.507 SVL and the forelimb 0.718 (3.549 cm over 4.944 cm). The Z-fold at rest is those segments folded, the femur forward from the hip, the shin back beside it, the calcaneum and foot forward along the ground; a jump unfolds them to a straight line behind. Each species' group is a judgment from its habits, and `proportions` scales the group's ratios against the jumpers':
+
+| species | group | HL/SVL ref → drawn | FL/SVL ref → drawn | foot/HL ref → drawn | tympanum/eye |
+|---|---|---|---|---|---|
+| American bullfrog | terrestrial jumper | 1.507 → 1.507 | 0.718 → 0.718 | 0.282 → 0.282 | 1.35 (a male's, "much larger than the eye", ADW) |
+| common toad | walker-hopper | 1.290 → 1.296 | 0.739 → 0.740 | 0.285 → 0.282 | 0.6 |
+| red-eyed tree frog | arboreal jumper | 1.526 → 1.522 | 0.734 → 0.732 | 0.237 → 0.237 | 0.6 |
+| African clawed frog | aquatic | 1.249 → 1.251 | 0.670 → 0.668 | 0.313 → 0.313 | 0 (none to see) |
+| strawberry poison frog | walker-hopper | 1.290 → 1.296 | 0.739 → 0.740 | 0.285 → 0.282 | 0.6 |
+
+The tibia-to-femur ratio is the jumpers' 1.101 for all; the groups' range (0.989 to 1.101) is under a tenth and reads the same at story size. The paper's own aquatic example is a Xenopus. The common toad's "hind legs are shorter than those of other frogs" and it moves by "walking rather slowly or making short shuffling jumps" (Wikipedia, "Common toad"), a walker-hopper; the poison frog, a small leaf-litter hopper, the same.
+
+*What measuring found.* The limbs were first measured in the drawing's body units, while the adult as drawn is 1.05 units from snout tip to vent, so every leg was 5% short of its ratio. The limbs are now measured in that drawn SVL (`SVL`, from the frog's own shape), and the table's drawn column is what the drawing holds.
+
+**The adult's parts:** the head with eyes on top, nostrils and a wide mouth; the tympanum, sized by its diameter over the eye's, grown in after metamorphosis; a vocal sac (none, under the throat, or a pair at the mouth's corners) that fills with `call`; toes plain or with pads, webbing none, half or full (a bullfrog's fourth toe runs past it); claws on three hind toes; smooth or warty skin, parotoid glands, a dorsolateral fold round the eardrum, a lateral line's stitches; markings (spots, blotches, bars down the flanks, flecks) and a flank color. The pupil is horizontal, vertical or round.
+
+**Gaits and moods.** `hop` counts jumps in place: push, take-off with the legs straightening, the arc (0.42 SVL high), the legs tucking, and landing back in the sit. `swim` counts kicks of both hind legs (drawn up, kicked back, gliding), or a tadpole's tail beats: a wave runs down the tail, swelling from straight and dying back by the count's end. All three rest on whole counts, exactly: a key the count lands on is that key, never a blend toward the next. Moods: calm, alert (sitting up), calling (the sac full), defensive (a toad's display, "inflating its body and standing with its hindquarters raised and its head lowered", Wikipedia, "Common toad"), and swimming. They come from five numbers: rise, tilt, puff, inflate and water. Refused in words: a mood other than calm or swimming before the froglet; defensive for an aquatic frog; `hop` before legs or in the water; `swim` for eggs or a frog on land; `call` without calling.
+
+**The life cycle is `stage`, 0 to 4**, or the names egg, tadpole, hindlegs, froglet and adult. Setting it from one stage to another, or animating it, draws each stage between, by key (`blends: ["facing", "stage"]`). What is interpolated and what is a cut:
+
+- *Spawn* (0 to 1): a clump, a floating film, strings, single eggs, or a clutch on a leaf, "as clumps, surface films, strings, or individually" (Wikipedia, "Frog"); `eggs` counts them. Each embryo darkens above and pales below, then, from 0.75, is drawn as a curled body with a tail and an eye. That change of drawing is a cut.
+- *Hatching* (1) is a cut: the spawn gives way to one tadpole. Nothing grows across it.
+- *The tadpole*: a round body, a finned tail, a small mouth, eyes at the sides, and external gills, which shrink away over 1 to 1.4 ("external gills at first, internal gills later"). From 1.3 to 2.6 the spiracle shows from above.
+- *The hind legs* grow from 1.3, as buds and then as paddles, their toes apart once they are a third grown (a cut in the drawing of the foot), to their full length by 2.8, "back legs growing first and the front legs second" (Wikipedia, "Tadpole").
+- *The forelegs* appear whole at 2.5, a cut: in life they grow under the skin and break through it.
+- *Metamorphosis*, 2.5 to 3.2, is interpolated: the body's ellipsoids move from the tadpole's to the frog's, the mouth widens to "the same width as the head", the eyes rise "higher up on the head", the tadpole's colors turn to the adult's, and the pose moves from the water to the sit (2.6 to 3).
+- *The tail* is absorbed, 2.5 to 3.5, fins first: "the final stage is the disappearance of the tail".
+- *The froglet becomes the adult*, 3 to 4: the eardrum grows in and the adult's skin and markings come up.
+
+Each stage is drawn at one size, not to scale: a 2 mm egg and a 15 cm bullfrog at the same size would leave one of them unreadable, and the guide says so.
+
+**The species** (`rigs/specs/`), each citing ADW and Wikipedia, with its NCBI taxon:
+
+- *American bullfrog* (NCBI 8400, Aquarana catesbeiana; ADW files it as Lithobates catesbeianus): olive green with grayish-brown blotches, a fold round a large tympanum, a yellow throat sac, fully webbed hind feet, eggs in a floating film.
+- *Common toad* (8384): brown and warty, parotoid glands set obliquely, copper irises with horizontal pupils, no vocal sac ("no external vocal sac"), unwebbed toes, black tadpoles, eggs in long double strings, and a defensive display.
+- *Red-eyed tree frog* (197464): leaf green with blue flanks barred yellow, orange feet with pads, red eyes with vertical pupils, half-webbed, and a clutch on a leaf.
+- *African clawed frog* (8355): flattened, a small wedge-shaped head with small eyes on top, no tympanum and no vocal sac, three black claws, fully webbed hind feet, a lateral line, aquatic, and single eggs.
+- *Strawberry poison frog* (51950): red with blue legs and dark flecks, pads, unwebbed, round pupils, and a clutch of four on a leaf.
+
+*How honestly Xenopus is drawn.* Its lateral line is drawn, as stitches along its sides, and its claws. Its lack of an eardrum is drawn: none shows. Its tonguelessness is true of the drawing only because no frog's tongue is drawn: Anuran has no tongue to leave out, so the drawing neither shows nor denies it. In the water an aquatic frog's alert and calling read as calm: it floats as it rests, and having no sac, it calls with no change to see. Its males call with the larynx, which is inside.
+
+**Search.** The taxa table was regenerated: "frog" and "frogs" find all five (Anura's NCBI name), "amphibian" the same (Amphibia's), "tree frog" the red-eyed tree frog (Hylidae's "tree frogs" and its own name), and "toad" the common toad, by its own names; Bufonidae's "true toads" stays its group's. Anura's list name, "frogs & toads", is dropped as every list name is; no plain name was added, since the distinction between frogs and toads is informal and every toad here has "toad" in its own names. "Tadpole" finds every frog by its parts, "tadpole's tail" and "tadpole's external gills": every species draws its tadpole.
+
+**The guide.** The animals page had 6 characters to spare and the manual 9, so Anuran has a page of its own, figures/frogs ("FROGS AND TOADS"), as figures/insects was split out. The new page and the manual's line for it cost about 80 characters of the manual and 15 on each figures page (the list of the other parts). They were freed by tightening, with no fact dropped: the figures topic's summary ("a body of bones turning at joints: …", "orbits"), Anuran's first sentence ("A frog or toad, egg to adult."), and on the animals page Chelonian's sentence ("counts its steps", "of scutes, head, legs and tail"). Now the manual is 44,995 at its longest and the animals page 24,997.
+
+**Goldens.** Every standard component and every species on main draws byte-identical, by `drawingDigest` over 506 drawings (each species in its plan's poses, and each component plain); the only change is Anuran, which did not exist. Chelonian's ellipsoid helpers (`ellAt`, `ellFacing`, `ellOutline`, `hull`, `ring`) are exported for Anuran, unchanged.
+
+**What looking changed.** Every species was drawn through the components with resvg, in dark and light, with Callouts on every listed part: calm, above, hopping, alert, calling, defensive, swimming, and the egg, tadpole, hindlegs and froglet stages. A twelve-step metamorphosis sheet runs the bullfrog from spawn to adult.
+
+- *The sit read as a squirrel's: upright, the hips low, the fold a blob.* The forebody is now pitched 16° and the pelvis 42°, and the foot lies forward along the ground, so the Z reads from the side.
+- *The belly showed as a white stripe along the flank.* From 26° above, a belly band as wide as the round shows on the near side. It is now only the underside (145° to 215° round), and the flank band sits above it.
+- *The vocal sac swelled in front of the snout.* It is now centered under the lower jaw.
+- *The tadpole's gills drew on its belly.* They are now tufts at the side, behind the head.
+- *The webbing was labeled where it could not be seen.* A foot flat on the ground hides its web under its toes. The web is now drawn only when the foot's face turns to the viewer: from above, and mid-jump.
+- *Spawn strings' jelly was a transparent circle under each egg.* The string is now the jelly, one cord the eggs lie in.
+- *A hop did not rest on its whole counts.* A hand planted on the ground and a hand reaching were two kinds of key, blended through a placeholder. A key now holds both its reach and how far the hand is planted, blended as numbers, and a count landing on a key draws that key.
+- *A tadpole's swim never rested.* A traveling wave is straight at no phase. Its amplitude now swells from straight and dies back within each count.
+
+**Rejected.**
+- A tube for the whole body, as Serpent and Cetacean have. It would bend a frog's trunk along its length, which a frog's does not do, and would stretch its back 11% to sit.
+- Drawing the stages to scale. The egg would be a dot beside the adult.
+- A tongue. No frog in the list needs one, and drawing one only to leave it out of Xenopus would be a fact with no picture to carry it.
+- "Toads" as a plain name for Anura. That would rank every frog for "toad".
+
+**What is left.**
+- Moods in the water read as calm for an aquatic frog: only swimming moves it.
+- The froglet and the adult differ only by the tail stub and the eardrum, since stages are drawn at one size.
+- Only the hind leg's segment ratios are measured; the forelimb's split (humerus 0.4, radioulna 0.33, hand about 0.3 of it) is a judgment from skeletons, not a citation.

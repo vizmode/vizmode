@@ -1,0 +1,50 @@
+{
+  "name": "common_toad",
+  "title": "Common toad",
+  "plan": "Anuran",
+  "build": {
+    "skin": "warty",
+    "parotoids": true,
+    "pupil": "horizontal",
+    "vocalSac": "none",
+    "webbing": "none",
+    "color": "#7b5c3e",
+    "belly": "#d8d0bd",
+    "iris": "#c47a36",
+    "tadpole": "#262220",
+    "spawn": "strings",
+    "eggs": 28,
+    "proportions": {
+      "width": 1.15,
+      "head": 1.1,
+      "tympanum": 0.6,
+      "legs": 0.86,
+      "arms": 1.03
+    }
+  },
+  "terms": {
+    "common": ["common toad", "European toad", "toad"],
+    "scientific": ["Bufo bufo"],
+    "ncbitaxon": ["NCBITaxon:8384"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Bufo_bufo/",
+      "facts": "a classification only: Bufonidae, the true toads"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Common_toad",
+      "facts": "up to 15 cm; a broad, squat body close to the ground; dry skin covered in small wart-like lumps; parotoid glands behind the eyes, set obliquely; protruding eyes with copper or yellow irises and horizontal pupils; hind legs shorter than other frogs' and long unwebbed hind toes; brown, olive-brown or grayish-brown, dirty white below; no external vocal sac; moves by walking or short shuffling jumps; eggs in a long double string; tadpoles blackish; when attacked, inflates its body and stands with its hindquarters raised and its head lowered"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Anuran with every listed part labeled, calm, hopping or swimming, alert, calling, defensive where it can, at each stage from spawn to adult, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

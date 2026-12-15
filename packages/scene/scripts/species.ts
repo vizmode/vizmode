@@ -150,6 +150,17 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     foot: "front foot",
     tail: "tip of the tail",
   },
+  Anuran: {
+    nose: "tip of the snout",
+    mouth: "mouth",
+    eye: "eye",
+    head: "top of the head",
+    back: "back, at the hips",
+    throat: "throat",
+    hand: "front foot",
+    foot: "hind foot",
+    tail: "tip of the tail (a tadpole's), or the vent",
+  },
 };
 
 /**
@@ -163,6 +174,7 @@ const VIEWS: Readonly<Record<string, readonly string[]>> = {
   Arachnid: ["lateral", "top"],
   Cetacean: ["lateral", "top"],
   Chelonian: ["lateral", "top"],
+  Anuran: ["lateral", "top"],
 };
 
 /**

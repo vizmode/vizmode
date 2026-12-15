@@ -1,0 +1,59 @@
+{
+  "name": "red_eyed_tree_frog",
+  "title": "Red-eyed tree frog",
+  "plan": "Anuran",
+  "build": {
+    "pupil": "vertical",
+    "vocalSac": "throat",
+    "webbing": "half",
+    "toes": "pads",
+    "markings": "bars",
+    "color": "#4caa3a",
+    "flank": "#3a68b4",
+    "accent": "#e9d64e",
+    "belly": "#f0ebdc",
+    "feet": "#f08a26",
+    "iris": "#d6281c",
+    "tadpole": "#7f857c",
+    "spawn": "clutch",
+    "eggs": 40,
+    "proportions": {
+      "width": 0.85,
+      "eye": 1.35,
+      "tympanum": 0.6,
+      "legs": 1.01,
+      "arms": 1.02,
+      "foot": 0.84
+    }
+  },
+  "terms": {
+    "common": [
+      "red-eyed tree frog",
+      "red-eyed treefrog",
+      "red-eyed leaf frog",
+      "tree frog"
+    ],
+    "scientific": ["Agalychnis callidryas"],
+    "ncbitaxon": ["NCBITaxon:197464"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Agalychnis_callidryas/",
+      "facts": "4 to 7 cm; bulging red eyes and webbed orange feet; legs streaked yellow and blue; the rest leaf green; smooth skin; eggs laid on the underside of a leaf; tadpoles 4 to 5 cm, pale gray above and bluish gray on the sides"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Agalychnis_callidryas",
+      "facts": "males about 51 mm, females 76 mm; bright green with blue and yellow stripes along the sides and a white or cream underside; bright orange feet with suction cups; webbed toes; red slitted eyes; a clutch of about 40 eggs on a leaf above water; tadpoles drop into the water; startled, it flashes its red eyes, orange feet and blue and yellow flanks"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Anuran with every listed part labeled, calm, hopping or swimming, alert, calling, defensive where it can, at each stage from spawn to adult, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

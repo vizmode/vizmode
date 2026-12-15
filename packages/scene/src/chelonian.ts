@@ -417,7 +417,7 @@ interface Leg {
 }
 
 /** An ellipsoid by its center, its axes (forward, up, left) and their radii. */
-interface Ell {
+export interface Ell {
   readonly c: V3;
   readonly f: V3;
   readonly u: V3;
@@ -427,7 +427,7 @@ interface Ell {
   readonly w: number;
 }
 
-function ellAt(e: Ell, along: number, round: number, grow = 1): V3 {
+export function ellAt(e: Ell, along: number, round: number, grow = 1): V3 {
   const r = Math.sqrt(Math.max(0, 1 - along * along));
   const t = (round * Math.PI) / 180;
   return add3(
@@ -442,7 +442,12 @@ function ellAt(e: Ell, along: number, round: number, grow = 1): V3 {
   );
 }
 
-function ellFacing(cam: Camera, e: Ell, along: number, round: number): number {
+export function ellFacing(
+  cam: Camera,
+  e: Ell,
+  along: number,
+  round: number,
+): number {
   const r = Math.sqrt(Math.max(0, 1 - along * along));
   const t = (round * Math.PI) / 180;
   const n = norm3(
@@ -457,7 +462,7 @@ function ellFacing(cam: Camera, e: Ell, along: number, round: number): number {
   return dot3(n, toViewer(cam));
 }
 
-const ellOutline = (cam: Camera, e: Ell): Vec[] =>
+export const ellOutline = (cam: Camera, e: Ell): Vec[] =>
   ellipsoid(
     cam,
     e.c,
@@ -691,7 +696,7 @@ function flipperOf(
 // ----- Drawing --------------------------------------------------------------
 
 /** The convex hull of points, counterclockwise. */
-function hull(pts: readonly Vec[]): Vec[] {
+export function hull(pts: readonly Vec[]): Vec[] {
   const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   if (p.length < 3) {
     return p;
@@ -1061,7 +1066,7 @@ function legShapes(b: ChelonianBuild, sv: Solved, leg: Leg): Vec[][] {
 }
 
 /** Twelve points round a circle. */
-function ring(c: Vec, r: number): Vec[] {
+export function ring(c: Vec, r: number): Vec[] {
   return Array.from({ length: 12 }, (_, i) => {
     const t = (2 * Math.PI * i) / 12;
     return [c[0] + r * Math.cos(t), c[1] + r * Math.sin(t)] as Vec;
