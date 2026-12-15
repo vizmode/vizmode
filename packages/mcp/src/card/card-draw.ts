@@ -1,9 +1,10 @@
 /**
  * Drawing a story's share card (card.ts), in the visual language of the
- * site's own card (brand/applications/social-card.html), dark as that
- * one is: the story's poster is the hero, framed as a player with a
- * play button and its running time; beside it, on the poster's grid,
- * the VizMode lockup, the story's title, fitted, and its category.
+ * site's own card (brand/kit/png/social, drawn by scripts/brand.ts),
+ * dark as that one is: the story's poster is the hero, framed as a
+ * player with a play button and its running time; beside it, on the
+ * poster's grid, the VizMode lockup, the story's title, fitted, and its
+ * category.
  *
  * Drawn as SVG with every letter an outline, shaped here by fontkit
  * from the site's own faces (Inter Display SemiBold for the title,
@@ -30,7 +31,7 @@ export interface CardAssets {
    * among the scene's faces (ℝ and the other double-struck letters).
    */
   readonly symbols: Uint8Array;
-  /** brand/mark/lockup-dark.svg, as its file says it. */
+  /** brand/kit/svg/vizmode-lockup-dark.svg, as its file says it. */
   readonly lockup: string;
 }
 

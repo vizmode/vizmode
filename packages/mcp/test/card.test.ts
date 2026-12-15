@@ -31,7 +31,7 @@ const kit = cardKit({
   strong: read("packages/scene/fonts/Inter-SemiBold.ttf"),
   text: read("packages/scene/fonts/Inter-Regular.ttf"),
   symbols: read("packages/scene/fonts/JetBrainsMono-Bold.ttf"),
-  lockup: read("brand/mark/lockup-dark.svg").toString("utf8"),
+  lockup: read("brand/kit/svg/vizmode-lockup-dark.svg").toString("utf8"),
 });
 
 /** Every letter half its size wide: widths a test can count. */
@@ -215,7 +215,9 @@ void suite("the card", () => {
   });
 
   void test("the lockup is the brand's own, unchanged", () => {
-    const brand = read("brand/mark/lockup-dark.svg").toString("utf8");
+    const brand = read("brand/kit/svg/vizmode-lockup-dark.svg").toString(
+      "utf8",
+    );
     assert.ok(brand.includes(kit.mark.trim()));
     assert.deepEqual(kit.markBox, [0, -28, 230, 28]);
   });

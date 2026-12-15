@@ -49,7 +49,7 @@ Every name begins `vizmode-`, then says what the file is, which version, and its
 
 ## Masters: `svg/`
 
-The SVGs are the masters, and every PNG here is rendered from them. None is scaled from another bitmap.
+The SVGs are the masters, and every PNG and ICO in the kit is rendered from them with resvg by `pnpm --filter @vizmode/mcp brand` (`packages/mcp/scripts/brand.ts`), which removes any file it does not make. None is a browser's screenshot or scaled from another bitmap. Change a master, run the script, and commit what it writes.
 
 | File | What it is |
 |---|---|
@@ -61,6 +61,7 @@ The SVGs are the masters, and every PNG here is rendered from them. None is scal
 | `vizmode-icon-square-{dark,light}.svg` | The tile run to the edges. |
 | `vizmode-icon-maskable.svg` | The tile for round masks. |
 | `vizmode-favicon.svg` | The 16 px pixel drawing on a transparent ground, following the browser's light or dark theme. |
+| `vizmode-icon-dark-{16,32}.svg` | The tile redrawn on the 16 and 32 px grids, for every icon at those sizes. The light ones are restated from them. |
 
 ## PNGs: `png/`
 

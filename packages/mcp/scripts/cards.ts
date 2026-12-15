@@ -44,7 +44,7 @@ const kit = cardKit({
     path.join(repo, "packages/scene/fonts/JetBrainsMono-Bold.ttf"),
   ),
   lockup: await fs.readFile(
-    path.join(repo, "brand/mark/lockup-dark.svg"),
+    path.join(repo, "brand/kit/svg/vizmode-lockup-dark.svg"),
     "utf8",
   ),
 });

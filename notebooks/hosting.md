@@ -2385,3 +2385,14 @@ Held until now because `cf` is in beta and needs a login of its own; the owner c
 ### 2026-12-14, later: cf's sign-in check read the site's config
 
 The first deploy through `cf` stopped before uploading anything, saying the `vizmode` profile was not signed in, though it was, and listed wrangler's one account when asked directly. The deploy asked `cf accounts list` in the site's folder, where `cf` loads `cloudflare.config.ts` even for an API command, and that config refuses to load without a mode. The deploy read every failure as "not signed in". The dry run before the profile existed showed the same message, which I took for the expected one. The check now asks from the repository's root, which holds no project (a first fix asked from the system's temporary folder, which the temp-folder rule rightly refused in CI), and when `cf` can't list the profile's accounts, the blocker quotes what `cf` said.
+
+### 2026-12-14, late: the brand kit rendered by one script, with resvg
+
+The owner: resvg for everything except actual browser screenshots. `packages/mcp/scripts/brand.ts` (`pnpm --filter @vizmode/mcp brand`) now renders all 101 made files in `brand/kit/` from the SVG masters in `brand/kit/svg/`, and removes any file there it doesn't make. Variants come by rule: light restated with the `onLight` colors, square tiles with the ground run to the edges, on-ground files with one disc of clear space, white mono. The 16 and 32 px pixel drawings moved into `kit/svg/` as `vizmode-icon-dark-{16,32}.svg`. The social card is drawn there with outlined type (`Typeface`, as the story cards are) around a real player frame from `docs/images/player.png`. `test/brand.test.ts` holds the kit to the plan by size, not by bytes (resvg's last bits can differ between machines, #168). It also checks each upload file against its place's limits, that the GitHub OAuth logo's corners and edges are transparent, that the ICO holds 16, 32 and 48 px PNGs, and that each light master is its dark one restated.
+
+What the run found: 81 of the 101 files came out byte-identical to the committed ones, so those were already resvg renders. The 20 that changed were wrong:
+- the 18 on-ground symbols and lockups had no clear space, and at 512 px showed a small ground box floating in a transparent strip, against the kit's own README;
+- the social card was a Chrome screenshot of `brand/applications/social-card.html`, now drawn with the same layout;
+- `favicon.ico` lacked the 48 px tile its README listed.
+
+`brand/mark/`'s lockup, stacked, symbol and wordmark SVGs and `brand/icons/` were byte-for-byte copies of the kit's masters, so they are gone. The card code, the engine's lockup import and the brand page now name `brand/kit/svg/vizmode-lockup-dark.svg`, which is identical, so nothing drawn changes. Only the two page mocks, `landing-hero.png` and `player.png`, remain screenshots, since they show pages.

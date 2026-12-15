@@ -26,7 +26,7 @@ import type {
 } from "@vizmode/core/hosted";
 import { exports as workerExports } from "cloudflare:workers";
 import { WorkLimit, tooMuchWork } from "@vizmode/core/hosted";
-import lockupSvg from "../../../../brand/mark/lockup-dark.svg";
+import lockupSvg from "../../../../brand/kit/svg/vizmode-lockup-dark.svg";
 import interDisplay from "../../../../brand/fonts/InterDisplay-SemiBold.woff2";
 import type { CardFacts } from "../card/card.ts";
 import cardCode from "../../dist/card.isolate.js";

@@ -14,25 +14,27 @@ The static symbol is the last frame of its own motion, with the frames before it
 
 | File | Use |
 |---|---|
-| `mark/lockup-{dark,light,mono}.svg` | The default: symbol and wordmark on one baseline. |
-| `mark/stacked-{dark,light,mono}.svg` | Square spaces too narrow for the lockup. |
-| `mark/symbol-{dark,light,mono}.svg` | Where the name is already present, or not needed. |
-| `mark/wordmark-{dark,light,mono}.svg` | Running text in a heading, where the symbol would crowd. |
+| `kit/svg/vizmode-lockup-{dark,light,mono}.svg` | The default: symbol and wordmark on one baseline. |
+| `kit/svg/vizmode-lockup-stacked-{dark,light,mono}.svg` | Square spaces too narrow for the lockup. |
+| `kit/svg/vizmode-symbol-{dark,light,mono}.svg` | Where the name is already present, or not needed. |
+| `kit/svg/vizmode-wordmark-{dark,light,mono}.svg` | Running text in a heading, where the symbol would crowd. |
 | `mark/motion-{dark,light}.svg` | The entrance, once. |
 | `mark/motion-loop-{dark,light}.svg` | The entrance on a loop with a rest, for waiting states. |
 | `mark/motion-beat.json` | The entrance as a VizMode beat, each part landing on its word. |
 
 The symbol's geometry is in units of a 65 × 24 box: the word is 23.5 × 7, the in-between 11 × 19, the picture a disc of 24, with gaps of 3.5 and 3. The word reads as wide as the picture. It measures half a unit less, because a disc is only full width along its middle and so looks narrower than a bar of the same measure. The three parts then carry even weight, and the height does the growing. In the lockup the disc stands at 0.86 of the cap height, 13 units from the wordmark, on the same baseline. The wordmark is Inter Display SemiBold at −0.012 em, outlined.
 
-The light mark is not a second design. It is the dark one passed through `onLight` in `packages/scene/src/color.ts`, the function the viewer applies to every scene in Claude's light theme.
+The SVGs in `kit/svg/` are the masters, the only drawings of the mark. Every bitmap of it is rendered from them with resvg, the rasterizer VizMode draws with (see "Rendering", below).
+
+The light mark is not a second design. It is the dark one passed through `onLight` in `packages/scene/src/color.ts`, the function the viewer applies to every scene in Claude's light theme. A test holds each light master to its dark one.
 
 ### Small sizes
 
 Below 32 px the symbol is redrawn rather than scaled, with every edge on a whole pixel and one clear pixel between the parts.
 
-- `icons/favicon.svg` is the 16 px drawing. It follows the browser's theme through `prefers-color-scheme`.
-- `icons/tile-16.svg` and `icons/tile-32.svg` are the tiles inside `favicon.ico`, for browsers that take no SVG.
-- `icons/tile.svg` is the tile for 48 px and up, with the whole symbol centered 5 units from each side. An earlier draft let the word run in from the left edge so the parts could be larger, but at small sizes it read as a crop.
+- `kit/svg/vizmode-favicon.svg` is the 16 px drawing. It follows the browser's theme through `prefers-color-scheme`.
+- `kit/svg/vizmode-icon-dark-16.svg` and `-32.svg` are the tiles at 16 and 32 px, in `favicon.ico` for browsers that take no SVG, and in every 16 and 32 px icon.
+- `kit/svg/vizmode-icon-dark.svg` is the tile for 48 px and up, with the whole symbol centered 5 units from each side. An earlier draft let the word run in from the left edge so the parts could be larger, but at small sizes it read as a crop.
 
 ### Clear space and minimum size
 
@@ -118,12 +120,10 @@ VizMode speaks the way its README opens: what it does, in plain words, in the pr
 
 | File | What it is |
 |---|---|
-| `icons/favicon.svg`, `favicon.ico`, `favicon-32.png` | Favicons. |
-| `icons/apple-touch-icon.png`, `icon-192.png`, `icon-512.png` | Full-bleed squares for platforms that round the corners themselves, from `square.svg`. |
-| `icons/icon-maskable-512.png` | For platforms that may mask to a circle, from `maskable.svg`. The whole symbol sits inside the central 80%. |
-| `icons/app-icon-1024.png`, `app-icon-light-1024.png` | The app tile, dark and light. |
-| `applications/github-avatar.png` | The GitHub org avatar, 500 px. |
-| `applications/social-card.png` | The Open Graph card, 1200 × 630, from `social-card.html`. |
+| `kit/favicon/` | Favicons, the touch icon and the web app's icons, full bleed and maskable. |
+| `kit/png/icon/` | The app tile, dark and light, rounded and square, 16 to 1024 px. |
+| `kit/upload/` | Each file for a place it is uploaded: sign-in logos, the GitHub org avatar, the MCP server's icons. |
+| `kit/png/social/vizmode-social-card-1200x630.png` | The Open Graph card. |
 | `applications/landing-hero.png` | A mock of the vizmode.ai hero, from `landing-hero.html`. |
 | `applications/player.png` | The player with the mark, from `player.html`. |
 
@@ -131,10 +131,20 @@ In the player, the mark has two places and no others. It replaces the "waiting f
 
 `record/` keeps the comparisons from review. `bar-width-comparison.png` first brought the word down from 28 units to 24.5, and `word-width-equal.png` then set it to read as wide as the picture, at 23.5. `icons-before-after.png` shows the icons before and after the whole symbol moved inside the square.
 
-The mocks use frames from the stories in `docs/images` and captures of the player in `applications/captures`. The PNGs were rendered in Chrome, and the icons with resvg, the rasterizer VizMode uses.
+The mocks of pages use frames from the stories in `docs/images` and captures of the player in `applications/captures`. The two mocks, `landing-hero.png` and `player.png`, are screenshots of their pages, since they show pages.
+
+### Rendering
+
+Everything else is rendered from the masters with resvg, by one script:
+
+```sh
+pnpm --filter @vizmode/mcp brand
+```
+
+It writes every PNG and ICO in `kit/`, and removes any file there it does not make. The social card is drawn there too, its type outlined with the site's faces as the story cards are, around a real frame of the player. `packages/mcp/test/brand.test.ts` holds the kit to the script: every file at its size, and each upload file within its place's limits. Change a master, run the script, and commit what it writes.
 
 ## If the name changes
 
 Nothing in the system spells the name. The symbol has no letters. The colors are Claude's grounds and the viewer's accent, the type is the scene's, the motion is the scene's timing, and the voice never leans on "viz" or "mode". All of that carries over unchanged.
 
-A rename touches the wordmark and some strings. Set the new name in Inter Display SemiBold at −0.012 em, outline it, and put it in the same lockup geometry, then replace the `wordmark-*`, `lockup-*` and `stacked-*` files and the PNGs rendered from them. The strings to change are the credit "Made with VizMode", the domain on the social card and the hero, and the files' titles.
+A rename touches the wordmark and some strings. Set the new name in Inter Display SemiBold at −0.012 em, outline it, and put it in the same lockup geometry, then replace the `wordmark-*`, `lockup-*` and `lockup-stacked-*` masters in `kit/svg/` and run the script. The strings to change are the credit "Made with VizMode", the domain on the social card and the hero, and the files' titles.
