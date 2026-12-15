@@ -1,0 +1,53 @@
+{
+  "name": "green_iguana",
+  "title": "Green iguana",
+  "plan": "Reptile",
+  "build": {
+    "head": "lizard",
+    "pupil": "round",
+    "feet": "claws",
+    "crest": true,
+    "dewlap": true,
+    "shield": true,
+    "markings": "tailBands",
+    "marks": 7,
+    "proportions": {
+      "tail": 1.2,
+      "legs": 0.95,
+      "crest": 1.0,
+      "dewlap": 1.1
+    },
+    "color": "#6f9a4a",
+    "belly": "#a8c07a",
+    "accent": "#38502c",
+    "crestColor": "#86a85a",
+    "dewlapColor": "#7ea456",
+    "iris": "#d8b84a",
+    "claws": "#2e2a22"
+  },
+  "terms": {
+    "common": ["green iguana", "common iguana", "American iguana", "iguana"],
+    "scientific": ["Iguana iguana"],
+    "ncbitaxon": ["NCBITaxon:8517"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Iguana_iguana/",
+      "facts": "adults about 2 m head to tail; a pendulous dewlap under the throat; a dorsal crest of spines from mid-neck to the tail's base; a long tapering tail; young blotchy or banded between green and brown"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Green_iguana",
+      "facts": "1.2 to 1.7 m head to tail, snout to vent 30 to 42 cm; a row of spines along the back and tail; a well-developed dewlap; most populations have yellow irises"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Reptile with every listed part labeled, walking calm, alert, basking and threatening, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

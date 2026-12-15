@@ -24,22 +24,11 @@
     "tongue": "#2a2220"
   },
   "terms": {
-    "common": [
-      "ball python",
-      "royal python",
-      "python"
-    ],
-    "scientific": [
-      "Python regius"
-    ],
-    "ncbitaxon": [
-      "NCBITaxon:51751"
-    ]
+    "common": ["ball python", "royal python", "python"],
+    "scientific": ["Python regius"],
+    "ncbitaxon": ["NCBITaxon:51751"]
   },
-  "sources": [
-    "adw",
-    "wikipedia"
-  ],
+  "sources": ["adw", "wikipedia"],
   "cites": [
     {
       "source": "adw",

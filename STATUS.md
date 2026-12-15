@@ -265,6 +265,8 @@ The deployed commit is not recorded in the repo. Deploys go through the gate fro
 
 **Fish, not yet deployed** (#240 step 5b; notebooks/assets.md): a body plan in profile, its parts keyed by plain names (dorsal fin, gill cover, lateral line…), `swim` counting tailbeats and moods calm, alert, fleeing, feeding; five species vetted in both themes: goldfish, Atlantic salmon, clownfish, great white shark, European plaice; "fish", "shark", "salmonid", "flatfish" find them.
 
+**Serpent and Reptile, not yet deployed** (#240 step 5b; notebooks/assets.md): snakes, lizards and crocodilians drawn as a tube in 3D, from the side or from above; `crawl` counts a snake's undulation and `stride` a lizard's sprawling walk, with moods; eight species vetted in both themes (king cobra, western diamondback, ball python, common garter snake, green iguana, Nile crocodile, Komodo dragon, tokay gecko); "snake", "viper", "python", "lizard", "crocodilian" and "reptile" find them; turtles are left for a plan of their own.
+
 **scene_share, not yet merged or deployed** (branch `worktree-agent-a210ef574e53eb07d`; notebooks/hosting.md, 2026-12-14): hosted only, the AI shares a story or series by link, or stops, when the person asks, and gets the link and a story's embed code. It goes through the view's Share checks (`mcp/sharing-ops.ts`), and never publishes. The local server lists no such tool.
 
 **Next on #240:** the tissue units (nephron, alveolus, liver lobule) need an importer for the Atlas's 2D illustrations (notebooks/anatomy.md, its end); class words in search ("carpal bones": each part indexed under its FMA classes); one generator for the two (`scripts/systems.ts`, `scripts/body.ts`); step 5b, the body plans the species list asks for, and 5c, the fleet of species.

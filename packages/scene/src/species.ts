@@ -143,6 +143,28 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "eyeStripe",
     "tailBands",
   ],
+  Reptile: [
+    "head",
+    "pupil",
+    "feet",
+    "crest",
+    "scutes",
+    "dewlap",
+    "frill",
+    "teeth",
+    "shield",
+    "markings",
+    "marks",
+    "proportions",
+    "color",
+    "belly",
+    "accent",
+    "crestColor",
+    "dewlapColor",
+    "iris",
+    "tongue",
+    "claws",
+  ],
 };
 
 /**
@@ -398,6 +420,28 @@ export const PLAN_PARTS: Readonly<
     ["tail", "tail"],
     ["rattle", "rattle"],
   ],
+  Reptile: [
+    ["head", "head"],
+    ["eye", "eye"],
+    ["ear", "ear"],
+    ["nostrils", "nostrils"],
+    ["jaw", "jaw"],
+    ["teeth", "teeth"],
+    ["tongue", "tongue"],
+    ["dewlap", "dewlap"],
+    ["frill", "frill"],
+    ["crest", "crest"],
+    ["scutes", "scutes"],
+    ["body", "body"],
+    ["belly", "belly scales"],
+    ["pattern", "pattern"],
+    ["foreleg", "near foreleg"],
+    ["hindleg", "near hind leg"],
+    ["forelegFar", "far foreleg"],
+    ["hindlegFar", "far hind leg"],
+    ["foot", "feet"],
+    ["tail", "tail"],
+  ],
 };
 
 /**
@@ -405,10 +449,11 @@ export const PLAN_PARTS: Readonly<
  * shows a snake's tongue and fangs: its parts are what it draws at rest
  * or in any of these.
  */
-const PLAN_SHOWS: Readonly<
+export const PLAN_SHOWS: Readonly<
   Record<string, readonly Readonly<Record<string, unknown>>[]>
 > = {
   Serpent: [{ mood: "alert" }, { mood: "striking" }],
+  Reptile: [{ mood: "alert" }, { mood: "threatening" }],
 };
 
 /** Every key an element tree holds, at any depth. */

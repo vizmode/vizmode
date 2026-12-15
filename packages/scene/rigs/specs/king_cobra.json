@@ -22,21 +22,11 @@
     "tongue": "#151412"
   },
   "terms": {
-    "common": [
-      "king cobra",
-      "hamadryad"
-    ],
-    "scientific": [
-      "Ophiophagus hannah"
-    ],
-    "ncbitaxon": [
-      "NCBITaxon:8665"
-    ]
+    "common": ["king cobra", "hamadryad"],
+    "scientific": ["Ophiophagus hannah"],
+    "ncbitaxon": ["NCBITaxon:8665"]
   },
-  "sources": [
-    "adw",
-    "wikipedia"
-  ],
+  "sources": ["adw", "wikipedia"],
   "cites": [
     {
       "source": "adw",

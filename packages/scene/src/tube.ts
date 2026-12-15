@@ -26,9 +26,9 @@
  * where segments meet.
  */
 
-import { toned, tonesOf } from "./anatomy.ts";
+import { INTERIOR, toned, tonesOf } from "./anatomy.ts";
 import type { Element } from "./draw.ts";
-import { group, mix, polygon } from "./draw.ts";
+import { group, mix, path, polygon } from "./draw.ts";
 import type { Vec } from "./geometry.ts";
 import { clamp, lerp } from "./kit.ts";
 import * as P from "./path.ts";
@@ -597,16 +597,16 @@ export function drawOrder(items: readonly Drawn[]): {
       // A cycle, three passes each over the next: break it at the first.
       pick = items
         .map((_, i) => i)
-        .filter((i) => !done[i])
+        .filter((i) => done[i] !== true)
         .sort((x, y) => items[x]!.index - items[y]!.index)[0]!;
     }
-    if (done[pick]) {
+    if (done[pick] === true) {
       continue;
     }
     done[pick] = true;
     order.push(pick);
     for (const m of after[pick]!) {
-      if (--count[m]! === 0 && !done[m]) {
+      if (--count[m]! === 0 && done[m] !== true) {
         ready.push(m);
       }
     }
@@ -674,6 +674,7 @@ export function drawSegments(
   order: readonly number[],
   under: ReadonlyMap<number, readonly number[]>,
   tone: (color: string, k: number) => string,
+  outline?: string,
 ): Map<number, Element> {
   const out = new Map<number, Element>();
   for (const j of order) {
@@ -759,6 +760,30 @@ export function drawSegments(
     }
     for (const [part, list] of byPart) {
       els.push(group({ key: part }, list));
+    }
+    if (outline !== undefined) {
+      // A cartoon's line along the tube's two sides, never across it, so
+      // the body reads as one where it runs on and apart where it
+      // crosses itself.
+      const v0 = facingAngle(c, s0);
+      const v1 = near(facingAngle(c, s1), v0);
+      for (const sd of [-1, 1] as const) {
+        els.push(
+          path(
+            P.polyline([
+              project(c, surface(s0, v0 + sd * 90)),
+              project(c, surface(s1, v1 + sd * 90)),
+            ]),
+            {
+              key: sd > 0 ? "contourL" : "contourR",
+              color: outline,
+              width: 0,
+              pen: INTERIOR,
+              cap: "round",
+            },
+          ),
+        );
+      }
     }
     // A segment's skin and markings hold no text: they are pieces of one
     // body, overlapping on purpose so no seam shows.

@@ -1,0 +1,49 @@
+{
+  "name": "tokay_gecko",
+  "title": "Tokay gecko",
+  "plan": "Reptile",
+  "build": {
+    "head": "gecko",
+    "pupil": "slit",
+    "feet": "pads",
+    "markings": "spots",
+    "marks": 14,
+    "proportions": {
+      "girth": 1.1,
+      "legs": 0.9,
+      "tail": 1.0,
+      "eye": 1.0,
+      "marks": 1.3
+    },
+    "color": "#7d8ca2",
+    "belly": "#c8cdd4",
+    "accent": "#e0623c",
+    "iris": "#c9a858",
+    "claws": "#5a6070"
+  },
+  "terms": {
+    "common": ["tokay gecko", "tokay", "gecko"],
+    "scientific": ["Gekko gecko"],
+    "ncbitaxon": ["NCBITaxon:36310"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Gekko_gecko/",
+      "facts": "around 35 cm; cylindrical, squat, somewhat flattened above; the head large and set off from the neck; large, prominent eyes with vertically slit pupils; usually gray with brownish-red to bright red spots and flecks; toes with fine setae"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Tokay_gecko",
+      "facts": "25 to 30 cm total, up to about 40 cm; cylindrical but somewhat flattened; vertical pupils; generally blue-gray with red or orange spots and speckles; adhesive foot pads"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Reptile with every listed part labeled, walking calm, alert, basking and threatening, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

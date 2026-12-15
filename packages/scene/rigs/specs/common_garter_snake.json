@@ -19,22 +19,11 @@
     "tongue": "#c8322a"
   },
   "terms": {
-    "common": [
-      "common garter snake",
-      "garter snake",
-      "garden snake"
-    ],
-    "scientific": [
-      "Thamnophis sirtalis"
-    ],
-    "ncbitaxon": [
-      "NCBITaxon:35019"
-    ]
+    "common": ["common garter snake", "garter snake", "garden snake"],
+    "scientific": ["Thamnophis sirtalis"],
+    "ncbitaxon": ["NCBITaxon:35019"]
   },
-  "sources": [
-    "adw",
-    "wikipedia"
-  ],
+  "sources": ["adw", "wikipedia"],
   "cites": [
     {
       "source": "adw",

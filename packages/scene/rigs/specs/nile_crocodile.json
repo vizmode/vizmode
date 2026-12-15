@@ -1,0 +1,52 @@
+{
+  "name": "nile_crocodile",
+  "title": "Nile crocodile",
+  "plan": "Reptile",
+  "build": {
+    "head": "crocodile",
+    "pupil": "slit",
+    "feet": "webbed",
+    "teeth": true,
+    "scutes": true,
+    "markings": "tailBands",
+    "marks": 8,
+    "proportions": {
+      "girth": 1.12,
+      "legs": 0.7,
+      "tail": 0.95,
+      "eye": 1.0,
+      "marks": 0.8
+    },
+    "color": "#58573a",
+    "belly": "#d6cc98",
+    "accent": "#3a3a28",
+    "crestColor": "#4e4d33",
+    "iris": "#8a9a3a",
+    "claws": "#2a2820"
+  },
+  "terms": {
+    "common": ["Nile crocodile", "crocodile"],
+    "scientific": ["Crocodylus niloticus"],
+    "ncbitaxon": ["NCBITaxon:8501"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Crocodylus_niloticus/",
+      "facts": "the species and its classification, Crocodylidae, Crocodylia"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Nile_crocodile",
+      "facts": "adult males typically 3.5 to 5 m; dark bronze above with faded blackish spots and stripes; the belly dingy off-yellow; green eyes; rows of ossified scutes down the back and tail; sharp, conical teeth"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Reptile with every listed part labeled, walking calm, alert, basking and threatening, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

@@ -554,3 +554,68 @@ The great white's tail is `lunate`, not `heterocercal`: ADW's "long, nearly-symm
 - Fins are one color; a clownfish's pectoral is unfringed by rule, though the sources outline all its fins.
 
 **Later the same evening: a prefix below any whole word.** With Fish on main, "carp" ranked the goldfish sixth: "carp" begins the forearm muscles' "carpi", and a prefix halved in a part's name (4 / 2) still tied a whole word among the goldfish's class words (2), the front view's 0.5 breaking the tie the wrong way. Halving was a guess at the principle, which is that a word met whole anywhere answers better than a word only begun anywhere. So a prefix gives `PREFIX_SHARE` of its column's weight, derived from the weights: 0.75 × the lightest ÷ the heaviest (0.25 today), so the heaviest prefix match (name, 1.5) stays below the lightest whole one (classes, 2) whatever the weights become. Measured over every asset: "carp" goldfish 22.00 over the forearm's 21.50; "cruciate ligaments" knee_cruciates 26.07 over knee_joint 25.85 (the knee review's open question, settled by the whole-word rule); "hen", "Henle", "chick", "carpal bones" and "cervical vertebrae" unchanged in order.
+
+## 2026-12-15: Serpent and Reptile, limbless and sprawling bodies on one 3D tube (step 5b)
+
+The species list asks for snakes, lizards and crocodilians, and no plan drew a long body that bends in depth. A snake coils over itself and rears toward you; a lizard's trunk bows side to side as it walks. Neither can be drawn as an outline in the picture's plane, as Fish is.
+
+**One tube in 3D, two plans** (`scene/src/tube.ts`). Both are drawn from a spine of stations in 3D, x forward, y away from the viewer, z up. Each station is an ellipse: rx is its half width, ry its half depth.
+- Each station has a frame carried along the spine without twisting, so a neck reared upright has its back to the tail, as a snake's has.
+- There are two views: `side`, from 26° above, and `above`, straight down, where a pattern shows whole. Both project orthographically.
+- Markings are patches of the surface, by angle round the body (0 the back, 180 the belly) and share along a segment, so the same marking reads from either view.
+- Segments are ordered by a closest-points capsule test and a topological sort, so a coil's turns cross correctly. Where a segment lies over another, a soft contact shadow is clipped to the one under it.
+- Serpent (`serpent.ts`) and Reptile (`reptile.ts`) differ only in their spine and their parts.
+
+**What looking changed**, every frame drawn through the components with resvg, dark and light, Callouts on every listed part:
+- *Every segment drew a full cross-section.* The test for a segment seen end-on compared its projected length with its radius, and segments are always shorter than the body is thick. Each one painted an ellipse over its neighbor's markings, which gave a sawtooth on the belly's edge and blotches missing on a reared neck. Coloring each segment apart showed it. The test now compares the projected length with the segment's true length, and draws the ellipse only at the end nearer the viewer.
+- *Markings vanished where the body runs toward the viewer.* A segment's skin was the box between its four silhouette points, and on a foreshortened loop that box covered the segment beyond it. The skin is now the band between the near halves of the segment's two rings, traced round: the crescent that actually shows.
+- *Seams crossed every blotch.* A marking ended exactly where the next segment's skin began. Each marking now reaches a little further into the next segment than the skin does, the higher layers further than the lower ones, so no edge lies on another.
+- *Bands stair-stepped.* Pieces were constant along a segment. They now have corners per end. Crossing pieces (bands, a tail's rings) are drawn where they lie along the body and clipped by each segment, so a chevron stays one shape.
+- *Spots stretched into streaks down a thinning tail, then came out as pointed lenses.* A spot was sampled as a strip at each station, so one spanning two or three stations was a polygon of that many points. Each spot is now one piece with its own round outline, clipped by each segment it crosses as bands are, and as long along the body as it is wide on the skin. A snake's blotches are still sampled per station: each spans many stations, and they read round.
+- *A cobra reared upright showed only the edge of its hood from straight above.* That is right geometrically but reads as a fin. From above, the column leans forward, so the back of the hood faces the viewer, as in a photograph of a cobra from above and behind.
+- *A king cobra's black tongue was invisible on the dark ground.* A dark tongue is edged a step lighter.
+- *A garter snake's dark eye vanished on its dark head.* An iris as dark (or as light) as the head is ringed by the scales round the eye, in a tone apart.
+- *The rattle* was 13% of the body's length. It is now shorter than the body is thick.
+- *Lizards from the side stood like mammals*, their sprawl foreshortened toward the viewer. The forefeet are now planted ahead of the shoulders and the hind feet behind the hips, the more so the lower the belly, so the sprawl reads in profile. The far legs lie behind the body from the side, which is true; the lint says so when a label points at one, and they show from above.
+- *A walking lizard's tail lay dead straight* at a quarter stride, because its swing was a standing wave with a node there. The tail's swing now travels down it.
+- *A crocodile's scutes, ridges seen end-on from above, vanished.* The plates are now patches of the skin, in rows, so they read from either view; the tail's two crests stay ridges.
+- *A monitor's teeth showed with its mouth shut.* A lizard's lips cover its teeth; only a crocodile's show closed.
+- *Parts hidden at rest were missing from the species list.* A snake's tongue and fangs are drawn only with its tongue out or its mouth open, and a species' parts were read at rest. Now a plan names the poses that show what rest hides (`PLAN_SHOWS` in species.ts: alert and striking for a snake, alert and threatening for a reptile), and a species lists what it draws in any of them.
+- *An outline given* paints the head and the legs with a thin inner line, as Fish does. Along the tube it draws only the two side contours, never across, so a coil's turns read apart and the body has no ribs.
+
+**Serpent.**
+- Heads: narrow, triangular (a viper's jowls on a slender neck, a brow over the eye) and hooded; `spread` opens the hood. Pupils round or slit. Pits loreal (a pit viper's) or labial (a python's).
+- Options: fangs, rattle, an eye stripe, and tail rings in two colors.
+- Markings: bands (chevrons pointing to the head), diamonds, blotches (on the back and on each side, staggered) and stripes.
+- Gait: lateral undulation, `crawl` counting waves, at rest on whole counts. `flick` counts tongue flicks and `buzz` shakes of the rattle.
+- Moods: calm, alert (head raised, tongue out, hood half open), defensive (coiled, forebody reared in an S, or a cobra's column with the hood spread, a rattle raised and buzzing) and striking (lunged, mouth agape, fangs swung down). Each mood is four numbers (rear, coil, strike, spread), and a number given wins over the mood's.
+
+**Reptile.**
+- Heads: lizard, monitor (long, a forked tongue), crocodile (a long flat snout, eyes and nostrils on top, teeth that show closed) and gecko (broad, big-eyed). Feet: claws, pads or webbed.
+- Options: crest, scutes, dewlap, frill, teeth, and an iguana's cheek shield. Markings: spots, bands, and bands on the tail alone.
+- Legs: two bones in 3D (`twoBone3`), the elbow or knee out and up. Each bone is drawn as the capsule it projects to, which is exact for a swept sphere seen orthographically. The toes fan out on the ground, a hind foot's fourth toe the longest.
+- Gait: `stride` counts the sprawling walk. The feet go in diagonal pairs, each swinging forward lifted and sliding back planted. The trunk bows as a standing wave between the girdles, and a wave travels down the tail a quarter step behind.
+- Moods: calm, alert (raised, head up, a monitor's tongue out), basking (belly down, legs splayed) and threatening (high, mouth open, the dewlap or frill out, the body puffed). Each is four numbers (raise, lift, gape, display).
+
+**Rejected.**
+- Sidewinding and concertina locomotion: drawn honestly, each needs the body lifted off the ground in sections and points of static contact, which this spine does not model. Serpent's one gait is lateral undulation, and its enum (`gait`) leaves room for them.
+- Turtles: a shell is a rigid box with the limbs coming out of it, not a tube with sprawled legs. They are left for a plan of their own.
+- A separate component per family (viper, cobra, crocodile): the head options are the families.
+- Stroking each segment of the tube when an outline is given: it ribs the body.
+
+**The species.** Each cites its Animal Diversity Web account and its Wikipedia article (fetched 2026-12-15), as 5a's do. The ADW account of the Nile crocodile is only its classification, so it is cited for that, and its look comes from Wikipedia. A pupil's shape is cited where a source states it (the king cobra's round, the tokay's slit); the others are their families' and uncited, as are the tokay's iris and the iguana's cheek shield. The iguana's banded tail is cited for the young (ADW) and drawn on the adult.
+
+| species | plan | build |
+|---|---|---|
+| king cobra (NCBITaxon:8665) | Serpent | hooded, round pupils, olive with pale chevrons edged black, golden iris, black tongue |
+| western diamondback rattlesnake (8730) | Serpent | triangular, loreal pits, fangs, rattle, dark diamonds edged white, umber eye stripe, black-and-white tail rings |
+| ball python (51751) | Serpent | stout, labial pits, dark brown with light brown blotches, a yellow stripe through the eye |
+| common garter snake (35019) | Serpent | thin, three yellow stripes on black, red tongue |
+| green iguana (8517) | Reptile | crest, dewlap, cheek shield, banded tail, yellow iris |
+| Nile crocodile (8501) | Reptile | crocodile head, teeth, scutes, webbed hind feet, dark bronze over an off-yellow belly, green eyes |
+| Komodo dragon (61221) | Reptile | monitor head, heavy build, tail as long as its body, yellow forked tongue, teeth when it opens its mouth |
+| tokay gecko (36310) | Reptile | gecko head, slit pupils, toe pads, blue-gray with orange-red spots |
+
+**Search.** taxa.ts is regenerated by its generator with 5a's rules. "Reptile" and "lizard" name no clade, so PLAIN gives "reptiles" to Squamata, Crocodylia and Testudines, and "lizards" to Iguania, Gekkota and Anguimorpha (Wikipedia, "Reptile", "Lizard"). Crocodylia gets "crocodilians" and Viperidae "vipers". The words "snake", "viper", "python", "lizards", "crocodilian" and "reptile" each find their species (catalog.test.ts).
+
+**The manual's budget.** The manual had about 20 characters to spare, and two components need well over a hundred. The five animal plans' manual lines now say only what each draws ("A bird.", "A snake.", "A lizard or crocodilian."); "built from its parts, in profile" moved into each full description. Serpent and Reptile list only `mood` as a key prop there; `crawl` and `stride` are in their descriptions and in the figures guide. The manual is 44,963 characters.

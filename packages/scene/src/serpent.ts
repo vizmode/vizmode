@@ -24,7 +24,14 @@
  * mouth agape) and spread (the hood). A mood names a mix of them.
  */
 
-import { inkOn, isDark, mirrored, silhouette, toned } from "./anatomy.ts";
+import {
+  inkOn,
+  isDark,
+  mirrored,
+  painted,
+  silhouette,
+  toned,
+} from "./anatomy.ts";
 import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element } from "./draw.ts";
@@ -687,7 +694,7 @@ function drawHead(
   // seam shows where they meet.
   const shape = runOutline(cam, sp.st.slice(0, HEAD_STATIONS + 2), -LIPS, LIPS);
   const headEls: Element[] = [
-    polygon(shape, { key: "shape", fill: skin, stroke: null }),
+    polygon(shape, { key: "shape", ...painted(b.outline)(skin) }),
   ];
   // Its throat and chin below the lips, behind the jaw's hinge.
   const throat = runOutline(
@@ -1151,7 +1158,7 @@ export function drawSerpent(b: SerpentBuild, rootKey = "serpent"): Element[] {
       );
     }
   }
-  const segs = drawSegments(cam, st, styles, segOrder, under, tone);
+  const segs = drawSegments(cam, st, styles, segOrder, under, tone, b.outline);
   const out: Element[] = [];
   for (const i of order) {
     const w = which[i]!;
@@ -1393,7 +1400,7 @@ function buildIn(p: Props, ctx: RenderContext | undefined): SerpentBuild {
 
 export const Serpent = component({
   describe:
-    "A snake, built from its parts. asset names a species, a ready build, as scene_library {\"assets\": \"…\"} finds them; the props given beside it change its build. view: side (from the side and a little above, the default) or above (straight down, its pattern whole). head: narrow, triangular (a viper's broad jowls on a slender neck) or hooded (a cobra's; spread opens the hood); pupil: round or slit; pits: none, loreal (a pit viper's, between eye and nostril) or labial (a python's, along the lip); fangs, rattle: true. markings: none, bands, diamonds, blotches, stripes, with marks (how many) in accent, fringe a color edging them; eyeStripe a color from the eye to the jaw; tailBands: two colors ringing the tail. proportions scales length, girth, head, headWidth, eye, tail (its share of the length), hood and marks from 1. color is its skin, belly its belly scales; iris; tongue (a color). mood: calm (stretched in an S), alert (head raised, tongue out, hood half open), defensive (coiled, forebody reared in an S or a cobra's column, hood spread, a rattle raised and buzzing), striking (forebody shot forward, mouth agape, fangs out); or drive rear, coil, strike and spread (0 to 1), each winning over the mood. crawl counts waves of lateral undulation along the body: animate a param from 0 to 3 for three, as stride counts steps. flick counts tongue flicks, buzz shakes of the rattle; mouth (0 to 1) opens the jaw. facing: right or left. Anchors: nose, mouth, eye, head (its top), tongue (its tip), neck, belly, tail (its tip, or the rattle's). Keyed parts: head, eye, jaw, mouth, tongue, fangs, nostrils, hood, body, belly (its scales), pattern, tail, rattle.",
+    "A snake. Built from its parts: asset names a species, a ready build, as scene_library {\"assets\": \"…\"} finds them; the props given beside it change its build. view: side (from the side and a little above, the default) or above (straight down, its pattern whole). head: narrow, triangular (a viper's broad jowls on a slender neck) or hooded (a cobra's; spread opens the hood); pupil: round or slit; pits: none, loreal (a pit viper's, between eye and nostril) or labial (a python's, along the lip); fangs, rattle: true. markings: none, bands, diamonds, blotches, stripes, with marks (how many) in accent, fringe a color edging them; eyeStripe a color from the eye to the jaw; tailBands: two colors ringing the tail. proportions scales length, girth, head, headWidth, eye, tail (its share of the length), hood and marks from 1. color is its skin, belly its belly scales; iris; tongue (a color). mood: calm (stretched in an S), alert (head raised, tongue out, hood half open), defensive (coiled, forebody reared in an S or a cobra's column, hood spread, a rattle raised and buzzing), striking (forebody shot forward, mouth agape, fangs out); or drive rear, coil, strike and spread (0 to 1), each winning over the mood. crawl counts waves of lateral undulation along the body: animate a param from 0 to 3 for three, as stride counts steps. flick counts tongue flicks, buzz shakes of the rattle; mouth (0 to 1) opens the jaw. facing: right or left. Anchors: nose, mouth, eye, head (its top), tongue (its tip), neck, belly, tail (its tip, or the rattle's). Keyed parts: head, eye, jaw, mouth, tongue, fangs, nostrils, hood, body, belly (its scales), pattern, tail, rattle.",
   props,
   presets: "asset",
   fixes: { outline: "outline" },

@@ -8,9 +8,8 @@ import { ASSET_PROPS, assetNames, encodeAsset } from "../src/catalog.ts";
 import { setAssetLoader } from "../src/catalog-load.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import type { Vec } from "../src/geometry.ts";
-import { intersects } from "../src/geometry.ts";
 import type { Frame } from "../src/mark.ts";
-import { formatIssue, markBox } from "../src/mark.ts";
+import { formatIssue } from "../src/mark.ts";
 import type { Scene } from "../src/scene.ts";
 import type { SpeciesBody } from "../src/species.ts";
 import {
