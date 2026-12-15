@@ -238,13 +238,17 @@ const CHECKOUT_OUTPUT_KEPT = path.join(
   "output-kept",
 );
 
-/** Runs the site's `cf` in `siteDir`, its output captured. */
+/**
+ * Runs the site's `cf`, its output captured: in `siteDir`, where it
+ * reads cloudflare.config.ts, unless `cwd` says otherwise.
+ */
 function cf(
   argv: string[],
   env: Record<string, string> = {},
+  cwd: string = siteDir,
 ): { ok: boolean; out: string; err: string } {
   const r = spawnSync(CF, argv, {
-    cwd: siteDir,
+    cwd,
     encoding: "utf8",
     env: { ...process.env, FORCE_COLOR: "0", ...env },
   });
@@ -339,8 +343,10 @@ interface Account {
    * where wrangler's login reaches several and none is named.
    */
   readonly id: string | null;
-  /** The accounts `cf`'s own login reaches; null when it is not signed in. */
+  /** The accounts `cf`'s own login reaches; null when it could not say. */
   readonly cf: string[] | null;
+  /** What `cf` said when it could not list them: often, no sign-in. */
+  readonly cfError: string | null;
   /** Each Worker's secret names; null for a Worker that does not exist. */
   readonly secrets: Map<string, string[] | null>;
   /** KV titles to ids. */
@@ -369,16 +375,26 @@ function lookAtAccount(configs: Record<string, Pair>): Account | undefined {
         ? accounts[0]!
         : null;
   // `cf` keeps its own login, which may be another account's, or none.
-  const signedIn = cf(["accounts", "list"], {
-    CLOUDFLARE_AUTH_PROFILE: CF_PROFILE,
-  });
+  // Asked from a folder with no project, since in the site's folder cf
+  // loads cloudflare.config.ts, which refuses to load without a mode,
+  // for an API command too.
+  const signedIn = cf(
+    ["accounts", "list"],
+    { CLOUDFLARE_AUTH_PROFILE: CF_PROFILE },
+    os.tmpdir(),
+  );
   let cfAccounts: string[] | null = null;
+  let cfError: string | null = null;
   try {
-    cfAccounts = signedIn.ok
-      ? (JSON.parse(signedIn.out) as { id: string }[]).map((a) => a.id)
-      : null;
+    cfAccounts = (
+      JSON.parse(signedIn.ok ? signedIn.out : "") as { id: string }[]
+    ).map((a) => a.id);
   } catch {
-    cfAccounts = null;
+    cfError =
+      signedIn.err
+        .split("\n")
+        .map((l) => l.replace(/^[│┌└\s]+/, "").trim())
+        .find((l) => l !== "" && l !== "Error") ?? "no answer";
   }
   const secrets = new Map<string, string[] | null>();
   for (const w of WORKERS) {
@@ -441,7 +457,7 @@ function lookAtAccount(configs: Record<string, Pair>): Account | undefined {
       }
     }
   }
-  return { id, cf: cfAccounts, secrets, kv, d1, r2 };
+  return { id, cf: cfAccounts, cfError, secrets, kv, d1, r2 };
 }
 
 /** Whether a hostname resolves, as routes need for vizmode.ai. */
@@ -616,7 +632,7 @@ async function planOf(
           ? ""
           : account.id === null
             ? ""
-            : `, to wrangler's account${account.cf === null ? " (cf is not signed in)" : account.cf.includes(account.id) ? ", which cf reaches" : " (cf DOES NOT reach it)"}`
+            : `, to wrangler's account${account.cf === null ? " (cf could not list its accounts)" : account.cf.includes(account.id) ? ", which cf reaches" : " (cf DOES NOT reach it)"}`
       }`,
     );
     if (account !== undefined) {
@@ -626,7 +642,7 @@ async function planOf(
         );
       } else if (account.cf === null) {
         blockers.push(
-          `cf's profile "${CF_PROFILE}", which deploys the site, is not signed in (cf keeps logins of its own, apart from wrangler's): run ${CF_SIGN_IN}`,
+          `cf could not list the accounts its profile "${CF_PROFILE}" reaches ("${account.cfError ?? ""}"); if it is not signed in (cf keeps logins of its own, apart from wrangler's), run ${CF_SIGN_IN}`,
         );
       } else if (!account.cf.includes(account.id)) {
         blockers.push(
