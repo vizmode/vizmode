@@ -210,12 +210,19 @@ void suite("a layout warning names the node whose change caused it", () => {
         ],
       },
     ]);
-    // Before: node "names": extends 1.14 past the left edge of the
-    // camera's view, cutting its text "two slits"; move it in or make it
-    // smaller
+    // Callouts once moved the label past the camera's left edge to keep
+    // clear of "count", and the cause was traced onto that warning. It
+    // now keeps every label in view, standing it beside its part, and
+    // the warning on the side it could not keep names "count" itself
+    // and says to move it, which is what a traced cause is for. A prop
+    // warning takes no traced cause: most are about the prop as given.
     assert.match(
-      line(warnings, /"names": extends .* past the left edge/),
-      /; "names" makes room for "count", which was added in step 2 \(add "count"\) and changed in step 3 \(animate "n"\)$/,
+      line(warnings, /"names": prop "labels\[0\]\.side"/),
+      /not above as its "side" asks: above it would lie over "count"; move "count" away/,
+    );
+    assert.ok(
+      !warnings.some((w) => /past the left edge/.test(w)),
+      warnings.join("\n"),
     );
   });
 
