@@ -10,7 +10,8 @@
     "./fold": "./src/fold.ts",
     "./math-engine": "./src/math-engine.ts",
     "./font-files": "./src/font-files.ts",
-    "./catalog": "./src/catalog.ts"
+    "./catalog": "./src/catalog.ts",
+    "./fma-classes": "./src/fma-classes.ts"
   },
   "scripts": {
     "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p scripts/tsconfig.json && tsc --noEmit -p test/tsconfig.json"

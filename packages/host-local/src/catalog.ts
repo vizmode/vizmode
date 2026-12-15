@@ -32,6 +32,7 @@ import {
   sqlCatalog,
 } from "@vizmode/core";
 import type { Asset, AssetPin } from "@vizmode/scene/catalog";
+import { FMA_CLASSES, FMA_CLASS_NAMES } from "@vizmode/scene/fma-classes";
 import {
   ASSET_NAME,
   ASSET_VERSION,
@@ -79,9 +80,11 @@ const SITE_LIMIT = 10_000;
 /**
  * What an index on disk holds, beyond the schema: raise it when the
  * rows publishStatements writes for an entry change, so that every
- * index kept is built again.
+ * index kept is built again. 3: each part's classes (scene's
+ * fma-classes.ts), whose table is in the key too, so a table made
+ * again builds the index again.
  */
-const INDEX_FORMAT = 2;
+const INDEX_FORMAT = 3;
 
 /** The seed's current figures, as the index holds them. */
 export function seedEntries(): CatalogEntry[] {
@@ -153,6 +156,7 @@ function seedDigest(indexDir: string): string {
 function indexKey(seed: string, site: string | undefined): string {
   const h = createHash("sha256");
   h.update(`format ${INDEX_FORMAT}\0${schemaStatements().join("\0")}\0`);
+  h.update(`${JSON.stringify([FMA_CLASS_NAMES, FMA_CLASSES])}\0`);
   h.update(`seed\0${seed}\0site\0${site ?? ""}`);
   return h.digest("hex").slice(0, 16);
 }
