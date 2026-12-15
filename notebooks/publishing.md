@@ -2,11 +2,11 @@
 
 ## 2026-12-05: the first push (session `03a8833d`)
 
-The user created the vizmode GitHub organization and asked for:
+The vizmode GitHub organization was created, for:
 - a public repo, vizmode/vizmode, with a README;
 - a history with nothing specific to their computer, and none of the material from an unrelated project that the record had picked up.
 
-They also set the terms:
+The terms, which keep the project open and runnable by anyone:
 - MIT;
 - easy to run locally with your own ElevenLabs key;
 - a hosted Cloudflare service, billed through Stripe, later;
@@ -28,12 +28,12 @@ They also set the terms:
 
 ## The brand identity (2026-12-06)
 
-The user asked for a brand identity, and merged the proposal in `brand/` (board `brand/index.html`, guide `brand/README.md`).
+A brand identity was proposed and merged in `brand/` (board `brand/index.html`, guide `brand/README.md`).
 - **The mark:** "word to picture". A word bar, an in-between pill and a disc on one baseline: the last frame of its own motion, a picture arriving on its word without leaving the sentence.
-- **The user's verdict:** "I love the brand concept. I love the way the bug can be animated."
-- **Their two changes:**
-  - the word bar was "just a bit too wide", so it went from 28 to 24.5 units (12.5%), with the gap from 4 to 3.5;
-  - the favicons ran the bar in from the edge so the parts could be larger, which they judged "reads like a mistake", so every icon now holds the whole symbol inside.
+- **Why it was kept:** the mark is itself a motion, so it can be animated, and animated it shows what VizMode does.
+- **Two changes:**
+  - the word bar read too wide beside the disc, so it went from 28 to 24.5 units (12.5%), with the gap from 4 to 3.5;
+  - the favicons ran the bar in from the edge so the parts could be larger, but a symbol cut by the edge reads like a mistake, so every icon now holds the whole symbol inside.
 
 **The system:**
 - **Color:** Claude's own backgrounds, the viewer's blue, and the light theme derived through the renderer's own conversion.
@@ -43,8 +43,8 @@ The user asked for a brand identity, and merged the proposal in `brand/` (board 
 
 Nearly all of it survives a rename. Nothing in the product uses it yet.
 
-**The bar's final width (2026-12-06).** The user found the 24.5 bar read "slightly wider" than the disc: "Humans are very attuned to that kind of asymmetry."
+**The bar's final width (2026-12-06).** At 24.5 the bar still read slightly wider than the disc, and the eye catches that kind of asymmetry at once.
 - At 24, measured equal, it still read wide, because a disc is full width only across its middle.
 - At 23.5 it reads equal in both themes, in a test stacking each bar against the disc.
 
-The user confirmed 23.5 ("I'm good with 23.5"). The symbol is a word bar of 23.5 × 7, an in-between of 11 × 19 and a disc of 24, with gaps of 3.5 and 3: 65 units wide.
+23.5 stands. The symbol is a word bar of 23.5 × 7, an in-between of 11 × 19 and a disc of 24, with gaps of 3.5 and 3: 65 units wide.

@@ -34,7 +34,7 @@ The probe script is `tts_probe.py` in the session scratchpad. Line: a sentence o
   - request stitching (`previous_request_ids`) is unavailable on v3;
   - the WebSocket endpoint does not support v3 or v4;
   - concurrency on Creator is 5 for Multilingual and 10 for Flash, and requests over the limit queue rather than fail.
-- **Not judged.** I can't listen, so which voice and model sound right is the user's call. The probe MP3s are in the scratchpad.
+- **Not judged.** I can't listen, so which voice and model sound right waits for someone who can. The probe MP3s are in the scratchpad.
 
 ### Math and text without a browser (measured)
 
@@ -77,13 +77,13 @@ Workers forbid `eval` and `new Function` outside startup. The Worker Loader bind
 
 - Whether Claude Desktop allows a framed `http://localhost` and `ws://localhost`.
 - Whether `pip` works in Desktop.
-- How the voices sound (the user's ear).
+- How the voices sound, which only listening settles.
 - Whether opentype.js shapes text as cleanly as MathJax does math. I expect it to, and no probe has run yet.
 - Whether Claude can author good beats in this substrate. That is step 4 of the plan, and it is the measurement that can end it.
 
 ### Model choice (2026-12-05, same session)
 
-The user judged v4's inflection better. I had leaned to Flash v2.5 only for its latency (0.46 s against about 1 s per line) and its millisecond timings (against v4 Turbo's 80 ms quantization). Neither difference matters here:
+Listened to side by side, v4's inflection is better, and inflection is what a listener hears in every line. I had leaned to Flash v2.5 only for its latency (0.46 s against about 1 s per line) and its millisecond timings (against v4 Turbo's 80 ms quantization). Neither difference matters here:
 
 - Lines are synthesized in parallel, so only the first line's extra half second is ever felt.
 - 80 ms is well inside what reads as "on the word" for a visual event.
@@ -92,7 +92,7 @@ v2 has no capability VizMode needs that v4 lacks. The default is `eleven_v4_turb
 
 ### Default voice: Elise (2026-12-05, same session)
 
-The user chose Elise, `EST9Ui6982FZPSi7gCHi` ("Elise - Warm, Natural and Engaging"). It is a shared Voice Library voice, not one saved to the account:
+The default voice is Elise, `EST9Ui6982FZPSi7gCHi` ("Elise - Warm, Natural and Engaging"), picked by listening, for its inflection. It is a shared Voice Library voice, not one saved to the account:
 
 - `GET /v1/voices/{id}` returns `voice_not_found`;
 - `GET /v1/shared-voices?search=Elise` lists it;
@@ -107,7 +107,7 @@ Once warm, it matches the premade voices. The first request is a one-off cost of
 
 ### Views are turns (2026-12-05, same session)
 
-I had planned for the newest MCP App view to take over and for older ones to collapse to a pointer. The user corrected this: people will read each view as that turn of a visual dialog, not as a window onto the session.
+I had planned for the newest MCP App view to take over and for older ones to collapse to a pointer. That was wrong: people read each view as that turn of a visual dialog, not as a window onto the session, so a view that changes or collapses after its turn takes back what the conversation showed.
 
 The new design:
 - Each view is pinned to the beat its call committed. It plays that turn once, then holds its end state with a replay control.
@@ -119,7 +119,7 @@ The design produced a new question: a rejected `scene_beat` call also creates a 
 
 ### Quality fixed, placement free (2026-12-05, same session)
 
-The user set the governing principle. The goal is the best visual medium for AI, not the best that fits in a browser. Hold quality and capability constant, and let where the work runs vary. Prefer the client wherever it does as well, because that is the hope; compute on the server whenever it doesn't. The final render happens in the view, and the local server proxies the voice.
+The governing principle: the goal is the best visual medium for AI, not the best that fits in a browser. Hold quality and capability constant, and let where the work runs vary. Prefer the client wherever it does as well, because that is the hope; compute on the server whenever it doesn't. The final render happens in the view, and the local server proxies the voice.
 
 This is now a section of `PLAN.md`. It changed three things:
 - The fallback for a sandboxed view keeps dragging smooth. The server samples each control's range ahead of time and the view interpolates between the samples.
@@ -134,7 +134,7 @@ Two runs produced byte counts identical to earlier Turbo runs (102861 and 101608
 
 ### One continuous narrative (2026-12-05, same session)
 
-The user: the presentation is continuous even when it is split across app views. Each beat is a chapter of one visual narrative. A beat either extends the current scene or opens a new one.
+The presentation is continuous even when it is split across app views, since the person watching follows one explanation, not a set of views. Each beat is a chapter of one visual narrative. A beat either extends the current scene or opens a new one.
 - Played alone, an opening beat builds from empty.
 - Played in sequence across a scene boundary, a scene transition plays first.
 - Playing back from any earlier point must be seamless.
@@ -146,9 +146,9 @@ How this lands in `PLAN.md`:
 - A pinned view plays up to its own turn, and the window plays on to the newest.
 - The authoring probe now includes a scene change.
 
-**Model settled.** The user compared the two by ear: v4 Turbo is "good enough. Very similar quality to v4". The default stays `eleven_v4_turbo`, at about 1 s per line.
+**Model settled.** Compared by ear, v4 Turbo sounds very close to v4, close enough that its lower latency wins. The default stays `eleven_v4_turbo`, at about 1 s per line.
 
-**Plan approved** by the user on 2026-12-05, with views as turns, continuous narrative across beats, and the quality-first placement principle folded in. Building starts at step 1.
+**Plan settled** on 2026-12-05, with views as turns, continuous narrative across beats, and the quality-first placement principle folded in. Building starts at step 1.
 
 ## Pronunciation controls on v4 Turbo (measured, 2026-12-10)
 
@@ -264,7 +264,7 @@ Haiku 5.5, the production reviewer, ran 3 times on it and on the lexicon's `spok
 
 ## Voices as keys of ours, and a voice for each story (2026-12-11)
 
-**Why.** The user asked to remove every hard-coded notion of one voice and to give each story a voice of its own, falling back to a default. The list of voices is not chosen and there is no control for it yet, so this is groundwork. The coordinator decided the design, and I made the smaller calls below. Branch `voices-groundwork`.
+**Why.** One voice was hard-coded throughout, so no story could be told in another. Each story now names a voice of its own, falling back to a default. The list of voices is not chosen and there is no control for it yet, so this is groundwork. The coordinator decided the design, and I made the smaller calls below. Branch `voices-groundwork`.
 
 **Was there ever another voice?** No. Every line VizMode has voiced was made by Elise (`EST9Ui6982FZPSi7gCHi`) on `eleven_v4_turbo`:
 - `DEFAULT_VOICE` and `DEFAULT_MODEL` held those two values from the commit that added them (`dde47d28`, 2026-12-05) until this change, and no commit changed them;

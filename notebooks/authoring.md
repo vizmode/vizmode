@@ -113,9 +113,9 @@ A Claude Code session used VizMode to explain VizMode's structure: session `2026
 - `{"flow": [ids], "color"?}` changes nothing. While it runs, the player draws a packet, a dot with a halo, along the listed connectors' or arrows' shafts in order, by arc length. A shaft is the node's longest stroked open path.
 - **Checked.** A filmed contact sheet of the pipeline (`film --fps 1`) shows each effect on its word: the packet crossing c1, c2 and c3, focus fading in on "interesting", the pulse on "checks", and everything back on "everything". Unit tests cover each.
 
-**Still open from the report:** a Code component, with emphasis on lines, tokens and ranges (and squiggles, which the user asked for); Table and Module components; drill-down; links to code; dagre-style auto-layout.
+**Still open from the report:** a Code component, with emphasis on lines, tokens and ranges (and squiggles, which mark code as wrong); Table and Module components; drill-down; links to code; dagre-style auto-layout.
 
-**Code (3), the fourth batch.** The Code component, along the lines vizmode-test-2 sketched and the user endorsed, with emphasis by line, token, range and squiggle:
+**Code (3), the fourth batch.** The Code component, along the lines vizmode-test-2 sketched, with emphasis by line, token, range and squiggle:
 - **Highlighting.** A small lexer in `scene/src/code.ts` (for TS/JS, Python, JSON and shell) classes tokens as keyword, string, comment, number, function (followed by a call), type (capitalized), punctuation or plain, and colors them from the scene palette, so light mode applies. It is isomorphic and has no dependency.
 - **Layout and keys.** Each token is a mono text element on a character grid, keyed `l<line>/t<k>`. Layout boxes are advance-based, so columns line up exactly.
 - **Emphasis** is a prop changed by `set`. Targets are `lines` (one line or a span), `token` (`name#n`) or `range` (`l14:8-21`). Styles are focus (dims the rest), band, box, underline, squiggle (red by default), strike and a gutter marker.
@@ -133,11 +133,11 @@ A Claude Code session used VizMode to explain VizMode's structure: session `2026
   - Connector accepts `"node.part"` and leaves a part sideways out of its node, wrapping around when the target lies beneath it. The first version ran straight down through the code below the line.
   - Lines also get `l12left` and `l12right` anchors at the panel's edges.
 - **Squiggles across the full line width.** Squiggle, underline and strike on line targets now run under each line's own text, first non-space character to last. Excerpts are dedented automatically.
-- **Squiggles on correct code.** The user objected that a red squiggle says the code is wrong. The Code description now gives each style's meaning: band, box, marker and underline point; focus dims; squiggle means wrong; strike means removed.
+- **Squiggles on correct code.** A red squiggle says the code is wrong, so one on correct code teaches the wrong thing. The Code description now gives each style's meaning: band, box, marker and underline point; focus dims; squiggle means wrong; strike means removed.
 
 ## Teaching on demand: a core and guides (2026-12-05)
 
-The user plans to have many sessions explain subjects of every kind and report what they missed, which means the teaching will keep growing. **Measured:** the tool descriptions were about 5,400 tokens, and `scene_beat` alone about 4,400. Of that, 2,500 was the full props of every component, the part that grows with each feature.
+Many sessions are to explain subjects of every kind and report what they missed, so the teaching will keep growing, and a description that carries all of it grows with it. **Measured:** the tool descriptions were about 5,400 tokens, and `scene_beat` alone about 4,400. Of that, 2,500 was the full props of every component, the part that grows with each feature.
 - **The core.** It stays in `scene_beat`'s description: workflow, the beat's shape, steps, timing, placement, expressions, full props of the five components nearly every beat uses (Text, Box, Dot, Line, Arrow), one line per other component naming its guide, and the guide index.
 - **The guides.** `scene_guide(topic)` returns one guide by capability, not by subject: diagrams, code, math, interaction, motion, components. Each carries its components' full props, patterns, an example and the pitfalls sessions hit. They come from the running server, so they can't go stale the way a conversation's copy of a tool description can.
 - **Pointers from errors.** A rejection that names a standard component adds a line pointing at that component's guide.
@@ -147,7 +147,7 @@ The user plans to have many sessions explain subjects of every kind and report w
 
 ## 3D and orbiting (2026-12-05)
 
-vizmode-test-3 built a gravitational-wave explainer (session `20261205-173052-8049`) entirely from hand-rolled 3D components. It wrote the same yaw/pitch projector twice, since a component can import only "vizmode", painter-sorted by hand, and turned the camera with a slider. The user asked for orbiting a 3D scene with the mouse or touch. The user also said to prefer direct interactivity to separate widgets, and not to make things interactive by default.
+vizmode-test-3 built a gravitational-wave explainer (session `20261205-173052-8049`) entirely from hand-rolled 3D components. It wrote the same yaw/pitch projector twice, since a component can import only "vizmode", painter-sorted by hand, and turned the camera with a slider. A slider for the camera is a widget standing in for the gesture people already know, so a 3D scene orbits with the mouse or touch instead. The rule that follows: direct interaction on the picture is preferred to separate widgets, and nothing is interactive by default, since a scene that moves under an idle hand loses the narration's place.
 - **`camera3d({yaw, pitch, dist, scale})`** in the component API projects to screen x, y and a depth.
 - **Element `depth`.** Siblings with one draw farthest first. Keys still come from the returned order, so morphs keep matching.
 - **`orbit` on any node** names a yaw param, optionally a pitch and a zoom: `{"yaw": "yaw", "pitch": "pitch", "zoom"?: "zoom"}`. In the viewer, the node's box takes one-pointer drags (turn), two-pointer pinches and the wheel (zoom), and the arrow and +/− keys. Values stay within declared ranges, and an undeclared pitch is held within ±89°. The orbit area sits beneath other controls, so a slider or drag handle inside the drawing still works. Playback continues.
@@ -174,7 +174,7 @@ vizmode-test-3 built a gravitational-wave explainer (session `20261205-173052-80
 
 ## Delegated work, merged after review (2026-12-05)
 
-The user authorized delegating to subagents, with the maintainer staying critical. Four agents each work on their own branch in a git worktree. Each diff is read, checked and looked at before merging.
+Work is delegated to subagents, with the maintainer staying critical: an agent's diff is only as trustworthy as its review. Four agents each work on their own branch in a git worktree. Each diff is read, checked and looked at before merging.
 
 **Agent C: seeing motion through MCP.**
 - `scene_frame` takes `at` (a word, with step grammar) and `params`.
@@ -210,7 +210,7 @@ The user authorized delegating to subagents, with the maintainer staying critica
 - **The crash behind it.** resvg panics, aborting the whole process, on a translucent shape wholly off the canvas. `frameToSvg` now leaves out off-picture and non-finite marks, and a test reproduces the panic.
 - **Merge.** `settle` takes evaluate options, so A's clock still passes `{ params }`. The guide keeps D's, B's and C's pitfalls.
 
-**Agent E: editing committed beats.** The user said: "it must be possible to edit a beat."
+**Agent E: editing committed beats.** A story the model can't correct keeps every mistake it commits, or is remade whole for one wrong word, so a committed beat must be editable.
 - **Replace.** `scene_beat` and `scene_check` take `"replace": "b6"`. The beat keeps its id. It is checked over what the beats before it leave, then every later beat is re-checked over what the new b6 leaves. Any failure rejects the edit whole, with errors naming the later beat, step and node.
 - **Remove the latest.** `scene_remove_beat {"beat"}` removes only the latest beat and names what to do instead for an earlier one.
 - **Narration.** Lines whose text didn't change keep their audio, matched by text.
@@ -264,7 +264,7 @@ Conflicts on merge, both resolved by keeping both sides:
 
 ### The small-fixes batch merged (2026-12-05)
 
-Merged `36cb14b`: 26 small fixes from six test reports, done directly as the user asked rather than as issues. The full list is in the merge's commit. The ones that matter most are three broken states `scene_check` had let through:
+Merged `36cb14b`: 26 small fixes from six test reports, done directly rather than as issues, since a small fix costs less to make than to file. The full list is in the merge's commit. The ones that matter most are three broken states `scene_check` had let through:
 - a glyph the font lacks, now drawn from JetBrains Mono, or left out with a warning, never an empty box;
 - a Slider label over its readout, now cut with an ellipsis and a warning;
 - a Plot line striking a tick number, now warned of.
@@ -341,7 +341,7 @@ Merged `58a8145`, which fixes all 44 oxlint warnings in code, with no rule chang
 
 ## What the model reads, rebuilt for clients that defer and truncate (2026-12-06)
 
-The user noticed Claude on claude.ai "makes almost no use of visuals", and a CRISPR story came out as annotated letters. Merged `70d19b7`.
+Claude on claude.ai made almost no use of visuals, and a CRISPR story came out as annotated letters. Merged `70d19b7`.
 
 **The hosted server was not the cause.** A word-for-word dump of everything the model reads (tools, instructions, primer, guides, library, readouts, rejections, warnings) matched local but for the session argument.
 
@@ -434,7 +434,7 @@ Merged `6784e52`.
 
 ## Menus that open to a finger beside them (2026-12-06)
 
-Merged `75f4125`, closing the user's "Nothing happens when I tap the ellipsis icon next to a video in the list on /mine".
+Merged `75f4125`, closing a report that tapping the ellipsis beside a story in the list on /mine did nothing.
 - **Proven in the iPad simulator with real UIKit touches:** a tap just beside a 32px trigger gave its pointerdown to the row and Safari moved only the click onto the button. Radix DropdownMenu opens on pointerdown and dropped that click.
 - **`useClickToo`** (`@vizmode/ui/react/click-too`) opens on a click no press handled, keeping long-press and keyboard as Radix has them.
 - **Coverage:** the site's Menu and the player's Chapters, Download and Sources menus. Popover, Dialog and Select triggers already open on click.
@@ -516,7 +516,7 @@ The full unit suite passed: 2359 tests, 1 skipped. Of the host-local e2e suite, 
 
 ## No beat insertion (2026-12-07)
 
-Asked whether an agent could add an intro before b1 of a finished story, the user first prioritized insertion (#155), then decided against it: "We shouldn't support insertion." The reason: "It's better for the agent to have to recreate it to ensure that it's seamless." A story is one continuous telling, each beat starting where the last ended and its narration building on what came before; a beat added afterward can satisfy every check and still read as a patch. To add an opening, the agent recreates the story. The insertion agent was stopped before committing anything, and #155 is closed as not planned.
+Asked whether an agent could add an intro before b1 of a finished story, the plan first prioritized insertion (#155), then decided against it, because recreating the story is what keeps it seamless. A story is one continuous telling, each beat starting where the last ended and its narration building on what came before; a beat added afterward can satisfy every check and still read as a patch. To add an opening, the agent recreates the story. The insertion agent was stopped before committing anything, and #155 is closed as not planned.
 
 ## Errors that teach, diagrams count as drawing, and two features surfaced: #158, #159, #165 (2026-12-08)
 
@@ -1467,7 +1467,7 @@ The same thirteen sessions as the entry before this one reported gaps in the che
 
 ## "How VizMode works" brought up to date (2026-12-09)
 
-The user asked, after the security audit: "After you complete the audit, have an agent update the how vizmode works stories so that they remain up-to-date and accurate." The eight stories were made on 2026-12-07 and published on 2026-12-08. Their published revisions are byte-identical to the eight sessions on this computer (`20261207-153235-a0cf` … `20261207-160426-e6e0`), as each `/story/<id>/r/<revision>/fork.json` showed. Nothing was published or voiced.
+After the security audit, the "How VizMode works" stories were brought up to date: they explain VizMode itself, in public, so each change to it can make them wrong. The eight stories were made on 2026-12-07 and published on 2026-12-08. Their published revisions are byte-identical to the eight sessions on this computer (`20261207-153235-a0cf` … `20261207-160426-e6e0`), as each `/story/<id>/r/<revision>/fork.json` showed. Nothing was published or voiced.
 
 **How.**
 - The sessions were copied to a scratch `VIZMODE_HOME`. The originals' checksums are unchanged.
@@ -2064,7 +2064,7 @@ Each cost one to three check rounds. Branch `issue-192-cause-and-fix`. Every cas
 
 ## Drafts on scene_beat, by id (#209; 2026-12-11)
 
-**Why.** A check was a draft beat the user could not see yet, kept by a tool of its own (`scene_check`), and a commit reached it through `"checked"`: an id, or `true` for the one held. The owner's verdict: "a separate tool for what's really a state of a beat, with an implicit reference". The pointer was the root of #185 (a batch committed the wrong beat), #186 (readouts offered a check already committed), the ambiguity of `true` and the eight-check buffer. The id fix (#185) patched the pointer; this removes it. Branch `drafts-209`.
+**Why.** A check was a draft beat the user could not see yet, kept by a tool of its own (`scene_check`), and a commit reached it through `"checked"`: an id, or `true` for the one held. A draft is a state of a beat, so a tool of its own, reached by an implicit reference to the one held, was the wrong shape. The pointer was the root of #185 (a batch committed the wrong beat), #186 (readouts offered a check already committed), the ambiguity of `true` and the eight-check buffer. The id fix (#185) patched the pointer; this removes it. Branch `drafts-209`.
 
 **The design, as decided in the issue:**
 - `scene_beat {…beat, "draft": true}` checks the beat as a commit would, draws where it ends, and keeps it as draft `d` and six hex digits, which the user never sees. `"sweep"`, `"at"`, `"parts"`, `"large"` and `"region"` come only with `"draft"`; anywhere else each is refused: `sweep: draws a draft's picture, and a commit draws none; …`.
@@ -2778,7 +2778,7 @@ The truss is not the problem: its solve is about 7,500 loop steps of plain sums,
 - **On the local stories** it warns of 4 beats of one story, the relativity one ("8049"): Spacetime (10 ms modeled, about 19 measured) while an animate turns the view, and StrainMap (about 25 either way). Nothing else. A first fit at 100 ns a number also warned of the eggs' pan (4.3 ms modeled), though all of its story's renders together took 0.8 ms a frame on main, under 3.2 on a phone; the fitted 80 ns leaves it at 3.4, under.
 
 **3. Raster colors** (`colormaps.ts`, `raster.ts`).
-- **"diverging": zero is clear, and size is opacity.** The first answer was a second map, "diverging-dark", black at zero. On the light theme's white page that is a black slab; the old "diverging", light gray at zero, was the same mistake mirrored, washed out on the dark page. The user's design replaced both: zero means nothing here, so it shows whatever is beneath, the page in either theme or a panel the author places. "diverging-dark" is gone (it never shipped).
+- **"diverging": zero is clear, and size is opacity.** The first answer was a second map, "diverging-dark", black at zero. On the light theme's white page that is a black slab; the old "diverging", light gray at zero, was the same mistake mirrored, washed out on the dark page. What replaced both follows from what zero means: nothing here, so it shows whatever is beneath, the page in either theme or a panel the author places. "diverging-dark" is gone (it never shipped).
   - **Hue says the sign**: blue below zero, orange above, the hues of #3b6fd1 and #f59a3c.
   - **The ends**, #4178e1 and #c36100: the lightness in each hue (Oklab L 0.59 and 0.60) whose WCAG contrast is the same against both pages, the dark #191919 and the white #ffffff, 4.2:1 on each, which is the most a color can have against both at once. Chroma is capped at 0.17, since at the gamut's edge the orange turns red. With equal contrast on both pages, neither theme restates them: they stay true colors.
   - **The opacity curve.** Composited in sRGB over a page, as browsers and resvg do, a cell's distance from the page in Oklab, as a share of the end's, should equal the value's share of the range. The ideal opacity for that differs a little by page and end; one power, opacity = size^1.05, is within 1.9% of even on both pages for both ends, and a straight line within 3.1%. It can be one curve for both themes. Opacity is rounded down to 8 bits, so the two middle entries are clear, and the ends are whole.
@@ -2913,7 +2913,7 @@ What reading them changed: the stale layout (above); junction dots at the wrong 
 
 ## Editing a story through change sets, and beats named by slugs (2026-12-11)
 
-**The reversal.** On 2026-12-07 the user decided against inserting beats ("No beat insertion", above): "It's better for the agent to have to recreate it to ensure that it's seamless." On 2026-12-11 they reversed it. As the coordinator relayed their direction: stories should be editable: insert, remove, reorder, fix a string of beats consistently. The model can handle continuity. No explosion of tools: certainly no separate insert or remove tools. One clean interface, not permutations.
+**The reversal.** On 2026-12-07 inserting beats was ruled out ("No beat insertion", above), on the ground that recreating a story is what keeps it seamless. On 2026-12-11 that was reversed. Recreating a story to change one part throws away everything right in it, and the model can keep continuity when it is shown the joins it makes. So stories become editable: insert, remove, reorder, fix a string of beats consistently. They are edited through one interface, with no separate insert or remove tools, since each tool or mode is one more thing for the model to learn and pick wrongly.
 
 **The review it rests on.** A read-only review of the tool surface that day (the coordinator's scratchpad, `tool-review.md`) found:
 - scene_beat had about thirteen modes picked by combinations of keys (`"from"` with three meanings, five keys valid only beside `"draft"`, `{"replace", "story"}` re-committing a beat to set a poster).
@@ -2952,7 +2952,7 @@ What reading them changed: the stale layout (above); junction dots at the wrong 
 - **The annotations:** scene_beat stays read-only, since nothing it changes is lost: what it displaces is kept with the change, audio and all, and undo brings it back.
 - **Hosted storage:** migration 0012 adds a `Change` table, a row per change set as JSON; undo deletes the last. The media registry holds the assets of displaced beats too, so undo's audio is never collected.
 
-**Questions for the owner**, answered after review (below): a move to the end, edits to a listed draft, and whether undo history is bounded.
+**Questions left open**, answered after review (below): a move to the end, edits to a listed draft, and whether undo history is bounded.
 
 **Tests:**
 - `core/test/change-set.test.ts` (7): reading operations and their refusals, the order a set leaves (slots, inserts before a removed or moved beat, several before one id, moves into each other's slots), one operation per beat, slugs and their suggestions, the next bN, the set in words.
@@ -3260,7 +3260,7 @@ What reading them changed: the frame cost above (the first film's warning); labe
 
 ## The manual as a summary, and search over the manual and guides (2026-12-12)
 
-On branch `worktree-agent-a52b75cdfe0c061e7`, from main at fc177379, with main merged in at 48047bf8 (UnitChart, Molecule). The user: "The ergonomics and token efficiency of learning Viz Mode on the fly is super important." Every model learns VizMode per conversation from `scene_guide`, and with no topic it returned the manual whole: 44,999 of its 45,000 characters.
+On branch `worktree-agent-a52b75cdfe0c061e7`, from main at fc177379, with main merged in at 48047bf8 (UnitChart, Molecule). Every model learns VizMode per conversation from `scene_guide`, so what learning costs, in tokens and in effort, is paid in every conversation. With no topic it returned the manual whole: 44,999 of its 45,000 characters.
 
 ### Sizes
 
@@ -3748,7 +3748,7 @@ Two decisions from triage, implemented together because both live in scene_beat'
 
 Reported by githost's lead, reviewing a seven-story series, and by the knee series' session: a story cost one scene_frame call a beat to review, its narration was read apart from its pictures, and a frame drawn during a commit could show the story from before it.
 
-**1. The story's sheet is a form of scene_film.** Decided with the owner: no new tool. `"story": true` draws each beat's end, as scene_frame draws it, in the story's order, each tile labeled with its place and id, and the scene a beat opens ("9. b9 · scene incubation"). The argument shape follows the tool's own:
+**1. The story's sheet is a form of scene_film.** No new tool: scene_film already draws a story over time, and each new tool is one more for the model to learn and choose among. `"story": true` draws each beat's end, as scene_frame draws it, in the story's order, each tile labeled with its place and id, and the scene a beat opens ("9. b9 · scene incubation"). The argument shape follows the tool's own:
 - `"from"` and `"to"` already narrow a film; with `"story"` they name beats instead of words. Paging needs nothing new.
 - `"beat"` already takes a draft's id; with `"story"` it takes only that, and draws the story as the draft would leave it (a change set's whole outline, the beats it writes marked "as draft d… writes it"). A slug there is refused, naming `"from"`.
 - `"large"` keeps its meaning: two to a row.

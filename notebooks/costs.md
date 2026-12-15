@@ -1,6 +1,6 @@
 # Costs
 
-What the hosted service costs to run, and what to charge for it (#104). The user's goals, 2026-12-06: "I do want the full capability to be free up to a point though. With a simple paid tier beyond that. My goal isn't to make a bunch of money off of this. I want it to be used. I just want to cover my costs, with a little extra." And: "high quality voices are incredibly important. I don't want to fall back to shitty voices."
+What the hosted service costs to run, and what to charge for it (#104). The aims the model is held to, set 2026-12-06: the full capability is free up to a point, with a simple paid tier past it; the price covers the costs with a little extra, never a profit to chase, since the point is that VizMode is used; and the voice is never traded down, since a narrated scene is only as good as its narration.
 
 ## The first model (2026-12-06)
 
@@ -37,9 +37,9 @@ What re-voices:
 - **Price:** $8 a month or $80 a year, which breaks even near 5% paying. $5 works only with light use or 9% or more paying.
 - **Free allowance:** 10 minutes of narration a month (about 8,600 characters, about three typical stories), counted in characters actually voiced, re-voicing included. Past it, stories stay silent with captions.
 - **"Unlimited" with a fair-use ceiling** of 150,000 characters a month (about 3 hours). Past it, voicing pauses and the person is contacted. Never a lower-quality voice.
-- **No cap of VizMode's own on free voicing** (the owner's decision, 2026-12-10). ElevenLabs' account limits, with overage off or capped there, bound what voicing can cost; a cap inside VizMode would only add another way for voice to go silent.
+- **No cap of VizMode's own on free voicing** (decided 2026-12-10). ElevenLabs' account limits, with overage off or capped there, bound what voicing can cost; a cap inside VizMode would only add another way for voice to go silent.
 - **Other guardrails:** sign-in before voicing, one allowance per verified identity, Turnstile at sign-up, a daily cap and a per-story cap.
-- **The model:** stay on `eleven_v4_turbo`, which the user judged "very similar quality to v4" at half the price; it is not a lower-quality fallback.
+- **The model:** stay on `eleven_v4_turbo`, which compared by ear sounds very close to v4, at half the price; it is not a lower-quality fallback.
 
 **Open:**
 - **Whether ElevenLabs' terms allow charging for voicing:** the ElevenAPI terms allow a customer application, but bundling and sublicensing points to separate OEM terms. Confirm with ElevenLabs before charging.
@@ -48,7 +48,7 @@ What re-voices:
 
 ## Credits, not a subscription (2026-12-08)
 
-The user, 2026-12-08: "I don't want any recurring plans. It should just be pure credits. Some number free per either week or month, and then you can just buy more. If anything, we could do an auto top-up… but no subscription. And just a markup on what 11 Labs cost us. Though we don't position it that way… those are the costs we need to cover, plus Cloudflare, which is pretty small." PLAN.md, "Paying for voices", has the decisions; this entry has the numbers, and the build.
+Decided 2026-12-08: credits, never a recurring plan. Some minutes are free each week or month, and a person buys more when they want them, perhaps by an auto top-up, but never by subscription: what costs money is each minute voiced, so a person pays for minutes they use, never for a month whether they use it or not. The price is ElevenLabs' cost marked up to cover the rest (Stripe, and Cloudflare, which is small), and it is presented as minutes for a price, not as a markup, since minutes are what the person buys. PLAN.md, "Paying for voices", has the decisions; this entry has the numbers, and the build.
 
 **The model** is `model.py`'s credits mode: `python3 -I notebooks/costs/model.py credits`, with every assumption overridable (`buy_share=0.1 free_min=15 tts=0.08`). It keeps the first model's usage (2,250 characters a story, 15% re-voicing, 3 stories a creator a month, lognormal spread with σ 1, the heaviest users the ones who buy, buyers voicing 1.5× more) and adds:
 - **The unit:** a minute is 860 characters, the measured ~14.35 a second. Metering stays in characters actually voiced, re-voicing included.
@@ -100,8 +100,8 @@ The price is three things over the cost of a minute: Stripe's fee (6–9% on the
 
 **The recommended defaults,** set in `packages/auth/wrangler.jsonc` and `DEFAULT_PRICING`:
 - **10 free minutes a month** (8,600 characters, about three typical stories), refilling on the 1st (UTC), never accumulating.
-- **Three packs:** $5 for 35 minutes (14.3¢ a minute), $10 for 75 (13.3¢), $20 for 160 (12.5¢). The middle pack breaks even if one creator in twenty buys, and leaves a little over at one in ten, the "cover my costs, with a little extra" the user asked for. A larger pack costs less a minute because Stripe takes less of it.
-- **Rounded, 2026-12-08:** $5 for 30 minutes (16.7¢ a minute), $10 for 70 (14.3¢), $20 for 150 (13.3¢). The user found 35, 75 and 160 odd, and: "covering costs needs to account for unexpected costs and stuff too." Each pack now sits above the ~13¢ break-even, by 10–30%, as margin for what the model doesn't see (price changes, re-voicing above 15%, abuse, refunds and chargebacks), and each larger pack is still a little cheaper a minute.
+- **Three packs:** $5 for 35 minutes (14.3¢ a minute), $10 for 75 (13.3¢), $20 for 160 (12.5¢). The middle pack breaks even if one creator in twenty buys, and leaves a little over at one in ten, the costs covered with a little extra that the aims above ask for. A larger pack costs less a minute because Stripe takes less of it.
+- **Rounded, 2026-12-08:** $5 for 30 minutes (16.7¢ a minute), $10 for 70 (14.3¢), $20 for 150 (13.3¢). 35, 75 and 160 read as odd numbers to price by, and covering costs has to allow for the costs no model foresees. Each pack now sits above the ~13¢ break-even, by 10–30%, as margin for what the model doesn't see (price changes, re-voicing above 15%, abuse, refunds and chargebacks), and each larger pack is still a little cheaper a minute.
 - **Auto top-up** buys when fewer than 5 minutes are left (under two typical stories), the middle pack unless the person picks another, up to $20 a month unless they set their own limit (whole dollars, from the pack's price to $500).
 - **Presented as minutes for a price**, never as a markup; the account page says "75 minutes, $10".
 
@@ -122,7 +122,7 @@ The price is three things over the cost of a minute: Stripe's fee (6–9% on the
 
 ## ElevenLabs plans for VizMode (2026-12-08)
 
-By an agent, at the user's request: "Can you please have an agent check on Eleven Labs plans. specifically as it pertains to how we're using them. I'm on the creator plan right now, which I'm guessing is insufficient, but we're still in testing. I know the pro plan gives increased concurrency. They also have Scale and Business plans. They don't list any licensing differences though, just more custom voices and stuff." Every page below was read on 2026-12-08. **Verified** means stated on an ElevenLabs page or measured; **inferred** means my reading. No account setting was changed and no speech was made; the only API calls were two free reads (`GET /v1/user/subscription`, `GET /v1/voices/{Elise}`) with the key in this shell.
+By an agent: which ElevenLabs plan fits how VizMode uses the service. The account was on Creator, enough for testing and likely not past it; Pro raises concurrency; Scale and Business list no licensing differences, only more custom voices. Every page below was read on 2026-12-08. **Verified** means stated on an ElevenLabs page or measured; **inferred** means my reading. No account setting was changed and no speech was made; the only API calls were two free reads (`GET /v1/user/subscription`, `GET /v1/voices/{Elise}`) with the key in this shell.
 
 ### How VizMode uses ElevenLabs (from the code)
 
@@ -243,7 +243,7 @@ An excess request is refused and retried after 0.5 s and more, so it delays a li
 
 ## Promo codes (2026-12-08)
 
-By an agent, on branch `promo-codes`. The user, 2026-12-08: "I'd like a way that I can create promo codes either for a discount or a free top-up. The codes obviously can't be committed to GitHub, just the capability. I want to be able to create codes that can be used a limited number of times by anybody and a limited number of times per account. So I could have like a TEACHER code that can be used 50 times, at most once per account, for, a free 3 hours of credit or something. You get the idea."
+By an agent, on branch `promo-codes`. Promo codes give free minutes or a discount, so VizMode can be given to a group, such as a class of teachers, without anyone paying. A code is limited in total uses and in uses per account, so one code, such as TEACHER for 50 uses at once per account, reaches as many people as meant and no more. The capability is in the repository; the codes never are, since a code in a public repository is a code anyone can redeem.
 
 The maintainer decided the design: codes only in production storage; one Durable Object per code; the per-account limit in the person's ledger; free minutes, or a discount on one pack; the fields a code has; the outcomes a person is told; a `review promo` command line; the model never sees a code. This entry records what was built, the details refined and why, and the protocol between the two objects.
 
@@ -353,11 +353,11 @@ No test called Stripe, ElevenLabs or Anthropic.
 ### Open
 
 - **Deploying** adds the `PromoDomain` class (migration `v3`). Stripe's webhook endpoint must also send `checkout.session.expired` and `checkout.session.async_payment_failed`, and the restricted key needs read on Checkout Sessions (packages/auth/README.md, "Billing"). Free-minutes codes work before billing is on.
-- **The user's eye** on the account page's code field and discounted packs (screenshots in the agent's report).
+- **A look by eye** at the account page's code field and discounted packs (screenshots in the agent's report).
 
 ## Stripe review (2026-12-08)
 
-By an agent, at the user's question: "are we using all of the latest Stripe APIs and best practices for metering? I assume Stripe is the master." I read the code on the newest billing branch (`worktree-agent-aa0a8864e505b0bc9`: `packages/auth/src/billing`, `credits`, `promo`), this notebook's Credits and Promo codes entries, PLAN.md "Paying for voices", and the site's terms. Every Stripe page cited was read on 2026-12-08. **Verified** means stated on the cited page or seen in our code; **inferred** means my reading. I made no Stripe API call and changed no account. Billing is still off in production (STATUS.md), so nothing below has affected a customer yet.
+By an agent: whether billing uses Stripe's latest APIs and its practices for metering, and whether Stripe is the system of record. I read the code on the newest billing branch (`worktree-agent-aa0a8864e505b0bc9`: `packages/auth/src/billing`, `credits`, `promo`), this notebook's Credits and Promo codes entries, PLAN.md "Paying for voices", and the site's terms. Every Stripe page cited was read on 2026-12-08. **Verified** means stated on the cited page or seen in our code; **inferred** means my reading. I made no Stripe API call and changed no account. Billing is still off in production (STATUS.md), so nothing below has affected a customer yet.
 
 ### The design, from the code
 
@@ -472,7 +472,7 @@ Stripe is the source of truth for whether a payment succeeded, was refunded or d
 
 ## Running out of voice minutes, built (2026-12-10)
 
-By an agent, on branch `upgrade-voice-minutes`, from the design the user approved (branch `design/upgrade-mockups`, `packages/site/design/upgrade/DECISIONS.md`, commit `ad2be0ac`). Every surface shows what the server says, and nothing runs on a timer.
+By an agent, on branch `upgrade-voice-minutes`, from the approved design (branch `design/upgrade-mockups`, `packages/site/design/upgrade/DECISIONS.md`, commit `ad2be0ac`). Every surface shows what the server says, and nothing runs on a timer.
 
 ### Where the state comes from
 
@@ -497,7 +497,7 @@ By an agent, on branch `upgrade-voice-minutes`, from the design the user approve
   - **In Claude:** it opens Account through the host.
   - **On the site:** the frame asks the page (relay op `account`), which goes to `/account#minutes` in the same tab. The story can't name the address, as links.ts requires.
 - **On a phone:** the page opens the sheet (relay op `minutes`) from the voice state it relayed itself, never from what the frame says.
-- **The working number:** the e2e runs with the design's 15 free minutes. `DEFAULT_PRICING` still gives 10, the user's to change.
+- **The working number:** the e2e runs with the design's 15 free minutes. `DEFAULT_PRICING` still gives 10 until the price is settled.
 - **Words not drafted in the design**, for cases the mockups don't show:
   - minutes left from bought ones ("4 minutes are left, …");
   - no free allowance;
@@ -523,7 +523,7 @@ By an agent, on branch `upgrade-voice-minutes`, from the design the user approve
 
 ## Narration on request (2026-12-11)
 
-By an agent, on branch `narration-on-request`, from the coordinator's design, which follows the user's principle: **spending voice minutes is the owner's decision, made where they see the cost; only new beats spend automatically.** It replaces the 2026-12-10 entry's revoicing, its pill and its sheet. The "Narrate new beats" switch was built beside it, on branch `narration-switch`, and merged.
+By an agent, on branch `narration-on-request`, from the coordinator's design, which rests on one principle: **spending voice minutes is the owner's decision, made where they see the cost; only new beats spend automatically.** It replaces the 2026-12-10 entry's revoicing, its pill and its sheet. The "Narrate new beats" switch was built beside it, on branch `narration-switch`, and merged.
 
 ### What was removed, and why
 
@@ -598,7 +598,7 @@ Merged with branch `voices-groundwork` (`8ec47b42`): each story has a voice, and
 
 ### The switch on Account alone
 
-The account menu carried "Narrate new beats" as a switch line, beside Voice minutes. The user took it out: a setting changed rarely belongs on the Account page, and the menu is for going places. The switch is now the Account page's row alone, working as before (a form that posts, so it works before script). With it went the design system's `MenuSwitch`, built only for that line, and the `NARRATE_CHANGED` event that kept the two in step. The menu is the handle, Voice minutes while low or out, My stories, Account and Sign out.
+The account menu carried "Narrate new beats" as a switch line, beside Voice minutes. It was taken out: a setting changed rarely belongs on the Account page, and the menu is for going places. The switch is now the Account page's row alone, working as before (a form that posts, so it works before script). With it went the design system's `MenuSwitch`, built only for that line, and the `NARRATE_CHANGED` event that kept the two in step. The menu is the handle, Voice minutes while low or out, My stories, Account and Sign out.
 
 ### Left open
 
@@ -610,7 +610,7 @@ By an agent, for #182: billing made ready to turn on, all but what needs the own
 
 ### Decided before this work
 
-- **Managed Payments** (Stripe as merchant of record, for tax), decided 2026-12-08 by the owner and the coordinator.
+- **Managed Payments** (Stripe as merchant of record), decided 2026-12-08, for tax: Stripe collects and remits sales tax and VAT, which one maintainer selling small packs worldwide would otherwise register for country by country.
 - **No auto top-up:** Managed Payments doesn't support "advanced integrations with the Payment Intents API", so the off-session charge auto top-up made can't run under it. The low-balance reminders take its place.
 
 ### What the docs say, and what follows
@@ -747,7 +747,7 @@ That one run checks what no test here can. It is the only check of everything be
 
 ## A tamper-evident audit trail for billing (2026-12-12)
 
-By an agent, for #183: the owner asked (2026-12-08) for tamper-proof, immutable audit logs of billing actions. Billing is still off everywhere. No Cloudflare resource was made, and no request reached Stripe's or ElevenLabs' APIs; the tests fake both. Every page cited was read on 2026-12-12. **Verified** means the page says it, or our code or tests show it; **inferred** means my reading.
+By an agent, for #183: billing actions get tamper-proof, immutable audit logs (2026-12-08), so any change to a person's minutes or money can be shown afterward to be what happened. Billing is still off everywhere. No Cloudflare resource was made, and no request reached Stripe's or ElevenLabs' APIs; the tests fake both. Every page cited was read on 2026-12-12. **Verified** means the page says it, or our code or tests show it; **inferred** means my reading.
 
 ### Decided before this work
 
@@ -758,7 +758,7 @@ By the coordinator, from the issue: hash-chain the credit ledger; anchor the cha
 - **Every ledger entry** (`CreditEntry`): free grants, purchases, spends, refunds (a chargeback's take and an early fraud warning's included), restorals, the maintainer's grants and promo minutes. That is every change to anyone's minutes or money; there are no other kinds.
 - **The hash** (`src/credits/credits-chain.ts`): SHA-256 of a canonical encoding, a JSON array in fixed order of the encoding's version, the ledger's pseudonym, `seq`, `at`, `kind`, `pot`, `month`, `chars`, `cents`, `paymentIntent`, `note`, `lot`, `expiresAt` and `prevHash`. Integers, strings and nulls only, which JSON writes one way. The first entry links to 64 zeros.
 - **Appended in the same synchronous run** as whatever decided it (`CreditsSql.insertEntry` numbers the entry after the last and links it). The ledger's operations never wait (credits-ops.ts's rule): what they read is what they write against, and two appends can't both link to one entry. An `await` on WebCrypto's asynchronous digest would let another request into the Durable Object between reading the last entry and writing the next, and keeping the guarantee would then need a lock round every one of the seven appending functions and their callers. So SHA-256 is synchronous, by `@noble/hashes` (an audited pure-JavaScript implementation).
-  - **Corrected the same day:** the first build used a hand-written SHA-256, checked against Node's. The user rejected that, rightly: an audited library is the smaller risk.
+  - **Corrected the same day:** the first build used a hand-written SHA-256, checked against Node's. That was replaced: an audited library is the smaller risk.
   - **One SHA-256:** `util/crypto.ts` now uses noble's for everything, its stored-secret digests and constant-time comparison included, which became synchronous with it. Before, it held a WebCrypto one too.
 - **The pseudonym** (`ledgerOf`): SHA-256 of the person's id and the time of the ledger's first entry. It names no one outside their object, so the directory's copy and the anchor hold nothing personal. Its time makes an account deleted and made again under the same sign-in (the same person id) a new ledger whose chain begins again, not a closed ledger written to again.
 - **What a broken chain says** (verified by test/audit.test.ts):
