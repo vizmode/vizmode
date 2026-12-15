@@ -375,13 +375,13 @@ function lookAtAccount(configs: Record<string, Pair>): Account | undefined {
         ? accounts[0]!
         : null;
   // `cf` keeps its own login, which may be another account's, or none.
-  // Asked from a folder with no project, since in the site's folder cf
-  // loads cloudflare.config.ts, which refuses to load without a mode,
-  // for an API command too.
+  // Asked from the repository's root, which holds no project, since in
+  // the site's folder cf loads cloudflare.config.ts, which refuses to
+  // load without a mode, for an API command too.
   const signedIn = cf(
     ["accounts", "list"],
     { CLOUDFLARE_AUTH_PROFILE: CF_PROFILE },
-    os.tmpdir(),
+    root,
   );
   let cfAccounts: string[] | null = null;
   let cfError: string | null = null;
