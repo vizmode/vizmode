@@ -204,6 +204,10 @@ void suite("Cetacean", () => {
     // A blow rises from the blowhole, and is gone between breaths.
     assert.ok(keys(draw({ blow: 0.3 })).has("spout"));
     assert.ok(!keys(draw({ blow: 2 })).has("spout"));
+    // A bushy blow is a spray: a jet breaking into arcs and drops; a
+    // puff is mist alone.
+    assert.ok(keys(draw({ blow: 0.3, spout: "bushy" })).has("spray"));
+    assert.ok(!keys(draw({ blow: 0.3, spout: "puff" })).has("spray"));
     // Mottling counted, each spot keyed apart, over the back and the
     // flanks: each one shows from the side or from above.
     const spots = new Set(

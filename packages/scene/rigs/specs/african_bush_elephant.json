@@ -1,0 +1,58 @@
+{
+  "name": "african_bush_elephant",
+  "title": "African bush elephant",
+  "plan": "Quadruped",
+  "build": {
+    "legs": "long",
+    "head": "round",
+    "ears": "fan",
+    "feet": "columns",
+    "tail": "tuft",
+    "trunk": true,
+    "tusks": true,
+    "proportions": {
+      "head": 1.7,
+      "height": 1.75,
+      "length": 1.35,
+      "girth": 1.35,
+      "limbs": 1.9,
+      "neck": 0.6,
+      "neckWidth": 1.6,
+      "ears": 0.75,
+      "snout": 1.1,
+      "tail": 0.7
+    },
+    "color": "#8d8983",
+    "accent": "#4a4744"
+  },
+  "terms": {
+    "common": [
+      "African bush elephant",
+      "African savanna elephant",
+      "African elephant",
+      "elephant"
+    ],
+    "scientific": ["Loxodonta africana"],
+    "ncbitaxon": ["NCBITaxon:9785"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Loxodonta_africana/",
+      "facts": "females 2.2 to 2.6 m and males 3.2 to 4 m at the shoulder; both sexes have two thick, ivory tusks which are curved; sizable ears are triangular; creased, gray skin; flattened dark hair along the back and tail"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/African_bush_elephant",
+      "facts": "grey skin with scanty hairs; large ears cover the whole shoulder; sturdy tusks curved out and pointing forward; a trunk ending in two finger-like tips; the back markedly concave"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Quadruped with every listed part labeled, standing, sitting happy, alert in stride, lying afraid, running and anxious facing left, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

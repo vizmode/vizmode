@@ -670,7 +670,9 @@ void suite("the dressed plans pose as Rig does", () => {
  * pen's weight, and when digests rounded to a millionth, not 1e-8, so
  * as to be the same on x86-64 (#168). The hooked owl was hashed again
  * when the hook was redrawn on purpose (2026-12-14, notebooks/assets.md):
- * from the front, a narrow hook pointing down its length.
+ * from the front, a narrow hook pointing down its length. The horse
+ * was hashed again when a long snout's mouth was shortened to the
+ * muzzle's end on purpose (2026-12-15, notebooks/assets.md).
  */
 const BEFORE: [string, Record<string, unknown>, string][] = [
   ["Person", { pose: "stand", facing: "front" }, "ee9b14f86b30153e"],
@@ -715,7 +717,7 @@ const BEFORE: [string, Record<string, unknown>, string][] = [
       },
       pose: "run",
     },
-    "1cae3b1cd0857051",
+    "8d7f9c0597a30576",
   ],
   ["Avian", { pose: "fly" }, "963d69fad7a76d54"],
   [

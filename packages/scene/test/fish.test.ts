@@ -141,6 +141,10 @@ void suite("Fish", () => {
     assert.ok(keys(draw({ barbels: true })).has("barbels"));
     assert.ok(!keys(draw({ pelvic: "none" })).has("pelvicFin"));
     assert.ok(!keys(draw({ lateralLine: false })).has("lateralLine"));
+    // A tuna's finlets, counted, above and below before the tail.
+    const tuna = keys(draw({ finlets: 7 }));
+    assert.ok(tuna.has("top6") && tuna.has("bottom6") && !tuna.has("top7"));
+    assert.ok(!keys(draw({})).has("finlets"));
     // A flatfish shows both eyes on its upper side.
     const flat = keys(draw({ body: "flat", dorsal: "long", anal: "long" }));
     assert.ok(flat.has("eye") && flat.has("eyeUpper"));

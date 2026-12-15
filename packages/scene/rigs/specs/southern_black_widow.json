@@ -1,0 +1,47 @@
+{
+  "name": "southern_black_widow",
+  "title": "Southern black widow",
+  "plan": "Arachnid",
+  "build": {
+    "eyes": "rows",
+    "abdomen": "round",
+    "markings": "hourglass",
+    "spinnerets": true,
+    "proportions": {
+      "legs": 1.35,
+      "leg1": 1.35,
+      "leg4": 1.15,
+      "thick": 0.75,
+      "cephalothorax": 0.7,
+      "abdomen": 1.15,
+      "marks": 1.3
+    },
+    "color": "#18161a",
+    "accent": "#d0201c"
+  },
+  "terms": {
+    "common": ["southern black widow", "black widow", "widow spider"],
+    "scientific": ["Latrodectus mactans"],
+    "ncbitaxon": ["NCBITaxon:6924"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Latrodectus_mactans/",
+      "facts": "shiny, coal black; the female 8 to 10 mm long, with long slender legs and a round abdomen; on the underside of the female's abdomen a red hourglass mark, and one or two red spots over the spinnerets and along the middle of her back"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Latrodectus_mactans",
+      "facts": "the mature female 8 to 13 mm, excluding legs; legs long in proportion to body; shiny and black, with a red hourglass on the ventral side of her very rounded abdomen; an orange or red patch just above the spinnerets on the top of the abdomen"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Arachnid with every listed part labeled, calm, walking, alert and threatening, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

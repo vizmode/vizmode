@@ -1,0 +1,53 @@
+{
+  "name": "gray_wolf",
+  "title": "Gray wolf",
+  "plan": "Quadruped",
+  "build": {
+    "legs": "long",
+    "head": "round",
+    "ears": "pointy",
+    "tail": "bush",
+    "feet": "paws",
+    "proportions": {
+      "height": 1.4,
+      "length": 1.15,
+      "snout": 1.3,
+      "ears": 1.1,
+      "tail": 1.0,
+      "tailWidth": 1.1,
+      "limbs": 0.9
+    },
+    "color": "#8b8580",
+    "belly": "#e5e0d8",
+    "accent": "#3a3633",
+    "tailTip": "#2a2725",
+    "joints": {
+      "tail": -45
+    }
+  },
+  "terms": {
+    "common": ["gray wolf", "grey wolf", "wolf", "timber wolf"],
+    "scientific": ["Canis lupus"],
+    "ncbitaxon": ["NCBITaxon:9612"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Canis_lupus/",
+      "facts": "shoulder height 60 to 90 cm; tail 350 to 520 mm; the normal phase mixes white with black, gray, cinnamon and brown on the upper parts; under parts whitish; the tail's tip nearly pure black"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Wolf",
+      "facts": "slender and powerfully built, a sloping back and a heavily muscled neck; a long, blunt muzzle; small pointed ears; 80 to 85 cm at the shoulder; tail 29 to 50 cm; generally mottled grey"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Quadruped with every listed part labeled, standing, sitting happy, alert in stride, lying afraid, running and anxious facing left, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "name": "american_robin",
+  "title": "American robin",
+  "plan": "Avian",
+  "build": {
+    "tail": "square",
+    "proportions": {
+      "length": 1.1,
+      "tail": 1.1,
+      "beak": 0.7
+    },
+    "color": "#5e5650",
+    "plumage": {
+      "breast": "#c95a28",
+      "face": "#2a2624",
+      "beak": "#e3b23a",
+      "legs": "#7a5a44"
+    }
+  },
+  "terms": {
+    "common": ["American robin", "robin"],
+    "scientific": ["Turdus migratorius"],
+    "ncbitaxon": ["NCBITaxon:9188"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Turdus_migratorius/",
+      "facts": "25 cm; brown on their backs, reddish on the breast, and white on their lower belly and under their tail feathers; females slightly paler"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/American_robin",
+      "facts": "23 to 28 cm; the head jet black to gray; a brown back and a reddish-orange breast; the bill mainly yellow with a variably dark tip; legs and feet brown"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Avian with every listed part labeled, perched, pecking, in flight with the wings up and down, and perched facing left, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "name": "atlantic_bluefin_tuna",
+  "title": "Atlantic bluefin tuna",
+  "plan": "Fish",
+  "build": {
+    "body": "fusiform",
+    "tail": "lunate",
+    "dorsal": "double",
+    "finlets": 8,
+    "lateralLine": false,
+    "proportions": {
+      "length": 1.05,
+      "depth": 1.15,
+      "head": 1.05,
+      "eye": 0.7,
+      "snout": 1.2,
+      "pectoral": 0.7,
+      "tail": 1.2,
+      "stalk": 0.6
+    },
+    "color": "#aab4bc",
+    "back": "#1f3a64",
+    "belly": "#eef0f0",
+    "fins": "#3a4a5c",
+    "accent": "#e9c23a",
+    "iris": "#1a1a1c"
+  },
+  "terms": {
+    "common": ["Atlantic bluefin tuna", "bluefin tuna", "bluefin", "tuna"],
+    "scientific": ["Thunnus thynnus"],
+    "ncbitaxon": ["NCBITaxon:8237"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Thunnus_thynnus/",
+      "facts": "a long pointed head and small eyes; two dorsal fins with a small space between them and short pectoral fins; metallic blue on the top half and silver from the middle of the sides down; the anal fin and finlets yellow edged with black; usually 0.5 to 2.0 m"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Atlantic_bluefin_tuna",
+      "facts": "rhomboidal in profile and robust; the head conical and the mouth rather large; dark blue above and gray below, with bright yellow caudal finlets; relatively short pectoral fins; a lunate caudal fin; adults average 2 to 2.5 m"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Fish with every listed part labeled, calm, alert, feeding and fleeing, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

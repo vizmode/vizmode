@@ -152,6 +152,60 @@ void suite("Quadruped", () => {
     assert.ok(!has({}, "udder"));
     assert.ok(has({ proportions: { jaw: 1.5 } }, "jaw"));
     assert.ok(!has({}, "jaw"));
+    // An elephant's trunk in place of the snout, tusks beside it, fan
+    // ears and column feet; a cheetah's tear marks; a giraffe's
+    // ossicones; and coats patterned all over, the legs and neck too.
+    const elephant = {
+      trunk: true,
+      tusks: true,
+      ears: "fan",
+      feet: "columns",
+    };
+    assert.ok(has(elephant, "trunk") && has(elephant, "tusks"));
+    assert.ok(!has(elephant, "snout") && !has(elephant, "nose"));
+    assert.ok(has(elephant, "legFrontFoot") && !has(elephant, "legFrontPaw"));
+    assert.ok(has({ tears: true }, "tears") && !has({}, "tears"));
+    assert.ok(has({ horns: "ossicones" }, "column"));
+    assert.ok(has({ markings: "dots" }, "dot0"));
+    assert.ok(has({ markings: "dots" }, "legFrontMarks"));
+    assert.ok(has({ markings: "patches" }, "patch0"));
+    assert.ok(has({ markings: "patches" }, "neckMarkings"));
+    assert.ok(has({ markings: "bands" }, "band0"));
+    assert.ok(has({ markings: "bands" }, "headband0"));
+  });
+
+  void test("hind legs shorter than the fore slope the back; a zebra's mane stands up; a long snout's mouth stays at its end", () => {
+    const top = (props: Record<string, unknown>, part: string) =>
+      boxOf(marksOf(run([animal(props)]), "a", part)).y1;
+    // Its hind legs at 0.8 of the fore's: the hind leg's top drops by
+    // more than a tenth, the foreleg's stays.
+    const level = { proportions: { height: 2 } };
+    const sloped = { proportions: { height: 2, hind: 0.8 } };
+    assert.ok(top(sloped, "legBack") < top(level, "legBack") - 0.1);
+    assert.ok(
+      Math.abs(top(sloped, "legFront") - top(level, "legFront")) < 1e-9,
+    );
+    const mane = marksOf(run([animal({ mane: "upright" })]), "a", "mane");
+    assert.ok(mane.some((m) => m.key.endsWith("tuft0")));
+    // The mouth line is no longer on a snout of 2 than on a snout of 1.
+    const mouth = (snout: number) => {
+      const b = boxOf(
+        marksOf(run([animal({ proportions: { snout } })]), "a", "mouth"),
+      );
+      return Math.hypot(b.x1 - b.x0, b.y1 - b.y0);
+    };
+    assert.ok(mouth(2) < mouth(1) * 1.15, `${mouth(1)} ${mouth(2)}`);
+  });
+
+  void test("a trunk asks for a round head, and tusks for a trunk", () => {
+    assert.match(
+      errors(run([animal({ head: "pointed", trunk: true })])).join("\n"),
+      /"trunk" is drawn on a round head, and this one is pointed: give "head": "round" too/,
+    );
+    assert.match(
+      errors(run([animal({ tusks: true })])).join("\n"),
+      /"tusks" grow beside a trunk: give "trunk": true too/,
+    );
   });
 
   void test("shape parameters make a horse's and a cow's silhouettes", () => {
@@ -535,6 +589,29 @@ void suite("Avian", () => {
       formatColor(marksOf(f, "b", part)[0]!.fill as never);
     assert.equal(fill("body"), "#336699");
     assert.equal(fill("patch"), "#ffcc00");
+    // A falcon's cheek, a hummingbird's throat and dark wings, a drake's
+    // collar: each drawn only when given.
+    const plain = run([bird({})]);
+    for (const part of ["cheek", "malar", "throat", "collar"]) {
+      assert.equal(marksOf(plain, "b", part).length, 0, part);
+    }
+    const dressed = run([
+      bird({
+        color: "#2f8a52",
+        plumage: {
+          cheek: "#ffffff",
+          throat: "#c3203a",
+          collar: "#ffffff",
+          wing: "#3a3a3e",
+        },
+      }),
+    ]);
+    for (const part of ["cheek", "malar", "throat", "collar"]) {
+      assert.ok(marksOf(dressed, "b", part).length > 0, part);
+    }
+    const dark = (f: typeof plain) =>
+      lightness(marksOf(f, "b", "wing")[0]!, "fill");
+    assert.ok(dark(dressed) < dark(plain) - 0.1);
   });
 });
 

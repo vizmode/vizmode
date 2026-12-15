@@ -141,6 +141,7 @@ void suite("Insect", () => {
       },
       { wings: "scaled", mouth: "proboscis", mood: "feeding" },
       { wings: "elytra", abdomen: "round", markings: "spots", marks: 7 },
+      { wings: "halteres", mouth: "piercing" },
     ];
     const k = new Set(builds.flatMap((b) => [...keys(draw(b))]));
     for (const [part] of PLAN_PARTS.Insect!) {
@@ -190,6 +191,19 @@ void suite("Insect", () => {
     assert.ok(
       keys(draw({ mouth: "lapping", mood: "feeding" })).has("proboscis"),
     );
+    // A fly's one pair of wings, halteres behind; a mosquito's piercing
+    // proboscis, always out; a house fly's sponging one, put down to
+    // feed; and legs ringed pale.
+    const fly = keys(draw({ wings: "halteres" }));
+    assert.ok(
+      fly.has("forewing") && fly.has("haltere") && !fly.has("hindwing"),
+    );
+    assert.ok(keys(draw({ mouth: "piercing" })).has("proboscis"));
+    assert.ok(!keys(draw({ mouth: "sponging" })).has("proboscis"));
+    const lapping = keys(draw({ mouth: "sponging", mood: "feeding" }));
+    assert.ok(lapping.has("proboscis") && lapping.has("pad"));
+    assert.ok(keys(draw({ rings: "#ffffff" })).has("band"));
+    assert.ok(!keys(draw({})).has("band"));
     // An ant's node waist, a sting shown when the abdomen curls.
     assert.ok(keys(draw({ waist: "node" })).has("waist"));
     assert.ok(!keys(draw({ waist: "broad" })).has("waist"));

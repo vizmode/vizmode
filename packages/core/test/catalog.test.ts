@@ -384,10 +384,27 @@ void suite("the catalog", () => {
     const found = async (query: string) =>
       (await both.search(query, { limit: 5 })).map((c) => c.name).sort();
     // The kinds come from its NCBI taxon's lineage (taxa.ts).
-    assert.deepEqual(await found("canid"), ["dog", "red_fox"]);
     assert.deepEqual(await found("rodents"), ["brown_rat", "house_mouse"]);
-    assert.deepEqual(await found("raptor"), ["bald_eagle", "barn_owl"]);
-    assert.deepEqual(await found("carnivores"), ["cat", "dog", "red_fox"]);
+    assert.deepEqual(await found("raptor"), [
+      "bald_eagle",
+      "barn_owl",
+      "peregrine_falcon",
+    ]);
+    assert.deepEqual(
+      (await both.search("carnivores", { limit: 12 }))
+        .map((c) => c.name)
+        .sort(),
+      [
+        "cat",
+        "cheetah",
+        "dog",
+        "gray_wolf",
+        "lion",
+        "polar_bear",
+        "red_fox",
+        "tiger",
+      ],
+    );
     // Snakes, the sprawling reptiles and the turtles, by the kinds a
     // person asks for: "reptile" and "lizard" name no one taxon, so
     // taxa.ts gives them to the groups they gather.
@@ -404,24 +421,29 @@ void suite("the catalog", () => {
       "komodo_dragon",
       "tokay_gecko",
     ]);
-    assert.deepEqual(await found("crocodilian"), ["nile_crocodile"]);
-    assert.deepEqual(
-      (await both.search("reptile", { limit: 20 })).map((c) => c.name).sort(),
-      [
-        "ball_python",
-        "common_garter_snake",
-        "eastern_box_turtle",
-        "galapagos_tortoise",
-        "green_iguana",
-        "green_sea_turtle",
-        "king_cobra",
-        "komodo_dragon",
-        "nile_crocodile",
-        "red_eared_slider",
-        "tokay_gecko",
-        "western_diamondback_rattlesnake",
-      ],
-    );
+    assert.deepEqual(await found("crocodilian"), [
+      "american_alligator",
+      "nile_crocodile",
+    ]);
+    // Thirteen reptiles, more than one answer lists: each it lists is one.
+    const reptiles = new Set([
+      "american_alligator",
+      "ball_python",
+      "common_garter_snake",
+      "eastern_box_turtle",
+      "galapagos_tortoise",
+      "green_iguana",
+      "green_sea_turtle",
+      "king_cobra",
+      "komodo_dragon",
+      "nile_crocodile",
+      "red_eared_slider",
+      "tokay_gecko",
+      "western_diamondback_rattlesnake",
+    ]);
+    const listed = await both.search("reptile", { limit: 20 });
+    assert.equal(listed.length, 12);
+    assert.ok(listed.every((c) => reptiles.has(c.name)));
     // Whales and dolphins, turtles and tortoises, by the kinds NCBI names
     // and by their own names.
     const whales = [
@@ -494,13 +516,18 @@ void suite("the catalog", () => {
       assert.equal((await both.search(query!, { limit: 1 }))[0]?.name, name);
     }
     // Fish, by the ranks NCBI gives them, sharks and bony fish alike.
-    assert.deepEqual(await found("fish"), [
-      "atlantic_salmon",
-      "clownfish",
-      "european_plaice",
-      "goldfish",
-      "great_white_shark",
-    ]);
+    assert.deepEqual(
+      (await both.search("fish", { limit: 12 })).map((c) => c.name).sort(),
+      [
+        "atlantic_bluefin_tuna",
+        "atlantic_salmon",
+        "clownfish",
+        "european_plaice",
+        "goldfish",
+        "great_white_shark",
+        "zebrafish",
+      ],
+    );
     assert.deepEqual(await found("sharks"), ["great_white_shark"]);
     assert.deepEqual(await found("salmonid"), ["atlantic_salmon"]);
     assert.deepEqual(await found("flatfish"), ["european_plaice"]);
@@ -516,10 +543,13 @@ void suite("the catalog", () => {
       (await both.search(query, { limit: 12 })).map((c) => c.name).sort();
     assert.deepEqual(await kinds("insect"), [
       "common_green_darner",
+      "fruit_fly",
+      "house_fly",
       "monarch_butterfly",
       "red_wood_ant",
       "seven_spot_ladybird",
       "western_honey_bee",
+      "yellow_fever_mosquito",
     ]);
     for (const [query, name] of [
       ["bee", "western_honey_bee"],
@@ -536,15 +566,73 @@ void suite("the catalog", () => {
       "bold_jumping_spider",
       "european_garden_spider",
       "mexican_red_knee_tarantula",
+      "southern_black_widow",
     ]);
     assert.deepEqual(await kinds("arachnid"), [
       "bold_jumping_spider",
       "emperor_scorpion",
       "european_garden_spider",
       "mexican_red_knee_tarantula",
+      "southern_black_widow",
     ]);
     assert.deepEqual(await found("scorpion"), ["emperor_scorpion"]);
     assert.deepEqual(await found("tarantula"), ["mexican_red_knee_tarantula"]);
+    // The species fleet: model organisms, big mammals, birds and the
+    // rest, by their own names and by the kinds a lesson asks for.
+    for (const [query, name] of [
+      ["zebrafish", "zebrafish"],
+      ["Danio rerio", "zebrafish"],
+      ["fruit fly", "fruit_fly"],
+      ["Drosophila", "fruit_fly"],
+      ["house fly", "house_fly"],
+      ["Aedes aegypti", "yellow_fever_mosquito"],
+      ["elephant", "african_bush_elephant"],
+      ["giraffe", "giraffe"],
+      ["lion", "lion"],
+      ["tiger", "tiger"],
+      ["wolf", "gray_wolf"],
+      ["polar bear", "polar_bear"],
+      ["zebra", "plains_zebra"],
+      ["cheetah", "cheetah"],
+      ["peregrine", "peregrine_falcon"],
+      ["hummingbird", "ruby_throated_hummingbird"],
+      ["mallard", "mallard"],
+      ["robin", "american_robin"],
+      ["alligator", "american_alligator"],
+      ["tuna", "atlantic_bluefin_tuna"],
+      ["black widow", "southern_black_widow"],
+    ]) {
+      assert.equal(
+        (await both.search(query!, { limit: 1 }))[0]?.name,
+        name,
+        query,
+      );
+    }
+    // "Big cats" names both words' answers first: the pantherines.
+    assert.deepEqual(
+      (await both.search("big cats", { limit: 2 })).map((c) => c.name).sort(),
+      ["lion", "tiger"],
+    );
+    assert.deepEqual(await found("felid"), ["cat", "cheetah", "lion", "tiger"]);
+    assert.deepEqual(await found("bears"), ["polar_bear"]);
+    assert.deepEqual(await found("tunas"), ["atlantic_bluefin_tuna"]);
+    assert.deepEqual(await found("mosquitoes"), ["yellow_fever_mosquito"]);
+    assert.deepEqual(await found("mosquitos"), ["yellow_fever_mosquito"]);
+    assert.deepEqual(await found("flies"), [
+      "fruit_fly",
+      "house_fly",
+      "yellow_fever_mosquito",
+    ]);
+    assert.deepEqual(await found("diptera"), [
+      "fruit_fly",
+      "house_fly",
+      "yellow_fever_mosquito",
+    ]);
+    assert.deepEqual(await found("songbirds"), ["american_robin"]);
+    assert.deepEqual(await found("ducks"), ["mallard"]);
+    assert.deepEqual(await found("falcons"), ["peregrine_falcon"]);
+    assert.deepEqual(await found("equid"), ["horse", "plains_zebra"]);
+    assert.deepEqual(await found("canid"), ["dog", "gray_wolf", "red_fox"]);
     // A figure's search is the figure's: no species is a kind of bone.
     assert.ok(
       !(await found("bones")).some((n) => !figures().some((e) => e.name === n)),
@@ -558,7 +646,7 @@ void suite("the catalog", () => {
     assert.match(answer, /legFront \(foreleg\)/);
     // Species of two plans: each line names its own component.
     assert.match(
-      searchAnswer("bird", await both.search("animal")),
+      searchAnswer("bird", await both.search("animal", { limit: 12 })),
       /each with the component its line names/,
     );
   });

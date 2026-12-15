@@ -198,6 +198,9 @@ void suite("Arachnid", () => {
     // Each marking keys its pieces apart.
     assert.ok(keys(draw({ markings: "cross", view: "above" })).has("folium"));
     assert.ok(keys(draw({ markings: "spots", view: "above" })).has("spot0"));
+    // A widow's red spots down the back; its hourglass lies beneath.
+    const widow = keys(draw({ markings: "hourglass" }));
+    assert.ok(widow.has("dorsal0") && widow.has("dorsal1"));
     // Knees and rings color the legs' joints.
     assert.ok(keys(draw({ rings: "#e8e0d0" })).has("band"));
   });

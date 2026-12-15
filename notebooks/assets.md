@@ -775,3 +775,135 @@ The sperm whale's ADW account is under Physeter catodon, the name ADW gives it. 
 - The manual gains two component lines and one page line. Room came from the figures guide's summary, whose opening list ("bodies, people, animals, plants and everyday things") repeated what follows it, and from both describes, tightened clause by clause with no fact dropped. The manual is at most 44,991 of 45,000 characters.
 
 **Nothing else drew differently.** tube.ts gains only new exports. Every species on main (33), each drawn plain, facing left, mid-stride and from above, and every standard component drawn plain, were drawn by origin/main's scene package and by this branch and hashed with `drawingDigest`: 225 drawings, all identical. The goldens in rig.test.ts and rigs.test.ts hold.
+
+## 2026-12-15: the species fleet (step 5c)
+
+Nineteen species, chosen by what lessons most often ask for: the model organisms, the large mammals of every picture book, common birds, and a few others. Each is drawn through its plan's component with nothing of its own. Where a plan could not draw a species honestly, the plan grew in its shared mechanism, tested, and every other species stayed byte for byte as it was.
+
+**What grew, and why.**
+- *Quadruped.* An elephant needs a `trunk` in place of the snout (the snout's length sets how far it hangs), `tusks` beside it, `"ears": "fan"` and `"feet": "columns"` (round pads with three nails). A giraffe needs `"horns": "ossicones"` (skin-covered columns with dark tufts) and a neck that grows longer past 2, not broader. A cheetah needs `tears`, a dark line from the eye to the mouth. Three coats are patterned all over, the neck and legs too, where spots and stripes cover only the body: `dots` (a cheetah's), `patches` (a giraffe's, staggered cells parted by pale lines) and `bands` (a zebra's, the face and muzzle too). A trunk asks for a round head and tusks for a trunk, refused in words otherwise.
+- *Avian.* `plumage` gains `wing` (a hummingbird's are near black over a green back), `cheek` (pale under a dark hood, parted by a malar stripe from the eye: a falcon's), `throat` (a hummingbird's gorget) and `collar` (a drake mallard's white ring). Each draws only when given.
+- *Fish.* `finlets`, counted, run above and below before the tail, as a tuna's do.
+- *Insect.* `"wings": "halteres"` is a fly's one pair, with the knobbed halteres behind beating against them; `"mouth": "piercing"` is a mosquito's straight proboscis, always out; `"mouth": "sponging"` is a fly's, a stout stem with a pad put down to feed. `rings` colors pale bands on the legs, as Arachnid's does.
+- *Arachnid.* `"markings": "hourglass"`: red spots down the back, and the hourglass beneath, where it is, so neither view shows it.
+- *Reptile.* `"head": "alligator"`: a broader, rounder snout than the crocodile's, and shut it shows only the upper row of teeth, the lower ones fitting inside the upper jaw.
+- *Cetacean, a defect from review.* The bushy spout read as a soft gray blob. A humpback's blow is a spray, so `bushy` is now a narrow jet that breaks at its top into arcs falling away either side, drops thrown off at their ends. Only the bushy spout changed: the humpback and the orca, blowing.
+- *Chelonian, a defect from review.* Mid-stroke (0.75) the sea turtle's raised near flipper lay edge-on across the front of the shell, a pale sliver. A sea turtle flies, its flippers raised higher than lowered, so the upstroke now rises 72° where the downstroke falls 38°, and the raised near flipper shows its whole blade. Only the green sea turtle's upstroke changed.
+
+**What read wrong, and the fix.** Every frame was drawn through the components with resvg, in dark and light, with Callouts on every listed part, in each gait and mood, and looked at.
+- *The zebra's leg stripes ran together.* Round caps closed the dashes. Bands use butt caps; a cheetah's dots keep round ones.
+- *The elephant's ears filled the head, and its trunk was short.* Fan ears are scaled in the species, and the trunk's drop was raised.
+- *The giraffe's neck was a wedge, its patches small, and its base bare.* Neck width stops growing past a neck of 2, the patches are larger (cells 0.3), and the neck's patches start at its base, where the seam's cover had hidden the body's.
+- *The zebra's muzzle was plain.* The head's bands are drawn after the snout, so they cross it.
+- *The tuna's finlets read as a comb.* They are larger, with less rake.
+- *The fruit fly read as a wasp.* It is shorter and stouter, its abdomen smaller and its wings longer.
+- *The mosquito's proboscis vanished at story size.* Its width is a share of the body's length.
+- *A house fly had no mouth to label.* It lapped as a bee does, its tongue shown only to feed and thin; the sponging mouth is a fly's own.
+- *The hummingbird's wings were green.* The sources give near-black wings and tail; `plumage.wing` draws them.
+- *The tiger's tail was a hairline, and the cheetah's had no white tip.* Both take a slim brush tail, which ends in its tip color.
+
+**Left out, and why.**
+- *American flamingo.* Avian's neck is a short stub that stretches for a gulp. A flamingo is its long S-neck and its bent bill; drawn on Avian it would be a pink duck. It needs a wading bird's growth: a long neck as a curve of its own, a bill bent at its middle, and legs past the body's height.
+- *Chameleon.* Reptile draws a lizard's sprawling walk. A chameleon is four things Reptile lacks: grasping feet in two bundles of toes, a prehensile tail coiled below, a casque on the head and turret eyes that turn apart. Four growths for one species, left for a later step.
+
+**Subjects no plan draws.**
+- Frogs and toads, and other hopping amphibians: a new plan (Anuran), long folded hind legs that extend in a hop, no tail, a wide head.
+- Primates: Person is a human; apes and monkeys need a plan of their own (or Person grown to walk on its knuckles, with a long tail for monkeys).
+- Penguins: an Avian growth for an upright body, flippers for wings and a waddle.
+- Octopus and squid: a Cephalopod plan, a mantle with eight or ten arms as tubes that curl.
+- Jellyfish: a Medusa plan, a bell that pulses and trailing tentacles.
+- Worms: an Annelid plan on the tube, segmented and crawling by waves of contraction.
+- Crabs and other crustaceans: a Crustacean plan on Arthropod's rigid plates, ten legs, a carapace and claws.
+
+**The species.** Each cites its Animal Diversity Web account and its Wikipedia article, fetched 2026-12-15, quoting only facts on those pages. The zebra cites ADW's Equus burchellii account, because its Equus quagga account describes the extinct quagga. ADW has no account of Aedes aegypti beyond its classification, which is all it is cited for.
+
+| species | plan | build |
+|---|---|---|
+| zebrafish (NCBITaxon:7955) | Fish | slim, five dark blue stripes along a pale flank |
+| Atlantic bluefin tuna (8237) | Fish | fusiform, lunate tail, two dorsal fins, eight yellow finlets, dark blue back, silver belly |
+| fruit fly (7227) | Insect | tan, red compound eyes, banded abdomen, one pair of clear wings, halteres |
+| yellow fever mosquito (7159) | Insect | slender, dark with white bands on legs and abdomen, piercing proboscis, halteres |
+| house fly (7370) | Insect | gray, red eyes, sponging mouth, halteres |
+| African bush elephant (9785) | Quadruped | trunk, tusks, fan ears, column feet, gray |
+| giraffe (9894) | Quadruped | long neck and legs, ossicones, patches all over |
+| lion (9689) | Quadruped | tawny, ruff mane, tufted tail |
+| tiger (9694) | Quadruped | orange, black stripes, white belly and muzzle |
+| gray wolf (9612) | Quadruped | gray, pointy ears, bushy black-tipped tail |
+| polar bear (29073) | Quadruped | cream, round ears, stub tail, heavy |
+| plains zebra (89248) | Quadruped | bands all over, the face too, upright mane, hooves |
+| cheetah (32536) | Quadruped | slim, small head, dots all over, tear marks, white-tipped tail |
+| peregrine falcon (8954) | Avian | slate back, dark hood, pale cheek parted by a malar stripe, barred breast, hooked beak |
+| ruby-throated hummingbird (190676) | Avian | green, near-black wings and tail, ruby throat, long straight bill |
+| mallard (8839) | Avian | gray, green head, white collar, chestnut breast, flat yellow bill |
+| American robin (9188) | Avian | gray-brown back, dark head, orange-red breast |
+| American alligator (8496) | Reptile | alligator head, dark, scutes, upper teeth shown |
+| southern black widow (6924) | Arachnid | black, round abdomen, red spots on the back, the hourglass beneath |
+
+**Search.** taxa.ts is regenerated by its generator: 61 taxa, 448 group names. NCBI names most groups asked for (elephants, falcons, hummingbirds, ducks, thrushes, flies, alligators). PLAIN gains the names NCBI lacks: "big cats" (Pantherinae), "bears" (Ursidae), "tunas" (Thunnini), "mosquitoes" (NCBI writes "mosquitos") and "songbirds" and "perching birds" (NCBI's "song birds"). Search itself gained one rule: a short word's "ies" is its "y", so "flies" is "fly" and no longer the start of "flipper", which had answered "flies" with the whales. In catalog.test.ts, each species is found by its own name; "big cats" finds the lion and the tiger first, "felid" the cats, "bears", "tunas", "mosquitoes", "flies", "diptera", "songbirds", "ducks", "falcons", "equid" and "canid" their species; "carnivores", "raptor", "crocodilian", "insect", "spider" and "fish" now find the new ones too. "Reptile" has thirteen answers, one more than a search lists, so the test holds that the twelve listed are reptiles.
+
+**The budgets.** The animals page grew with the plans' new options and is back within its budget at 24,992 of 25,000 characters: the describes were tightened clause by clause (an enum's own list no longer repeats "none"), and two sentences of the guide's prose that repeated the Quadruped describe (socks, tailTip, the bush tail, long ears, wag, lick and sniff) were cut, their facts kept in the describe on the same page. The manual is 44,977 of 45,000.
+
+**Nothing else drew differently but on purpose.** Every species on main (42), each drawn plain, facing left, mid-gait, in each plan's moods and from above, and every standard component drawn plain: 301 drawings, drawn by origin/main's scene package and by this branch and hashed with `drawingDigest`. All are identical but three, each changed on purpose: the humpback and the orca blowing (the spray), and the green sea turtle at stroke 0.75 (the upstroke). The goldens in rig.test.ts and rigs.test.ts hold.
+
+## 2026-12-15: the fleet's mammals and birds, measured
+
+Review found the zebra reading as a striped dog and the giraffe sitting low on short legs, its mouth a long dark cut across its head. The patterns carried them while the bodies were wrong, because the mammals had been proportioned by eye. So every Quadruped species in the fleet is now measured against reference proportions, and the specs are fixed to them.
+
+**How each is measured.** Each species is drawn standing, facing right, through Quadruped, and measured from its marks (`scratchpad measure.ts`):
+- SH is the shoulder height, from the ground to the top of the body;
+- HB is the head-and-body length, from the rump anchor to the nose anchor, without the tail, as zoology measures it;
+- D is the body's depth, and leg is the clear leg below it, from the belly to the ground;
+- head is the head's length along the body, its ears and a lion's mane included, so it reads high.
+
+**The references.** SH/HB comes from the shoulder heights and head-and-body lengths that Wikipedia and ADW give, at the middle of each range:
+- plains zebra: 127–140 cm tall, 217–246 cm long, so 0.57;
+- lion: 1.2 m at the shoulder (ADW), males 184–208 cm long, so 0.61;
+- tiger: 0.8–1.1 m and 1.4–2.8 m, so about 0.5, though the ranges allow 0.39 to 0.79;
+- gray wolf: 80–85 cm and 105–160 cm, so 0.63;
+- polar bear: 130–160 cm and 200–250 cm, so 0.64;
+- cheetah: 67–94 cm and 1.1–1.5 m, so 0.62.
+
+Head length comes from the skull lengths Wikipedia gives, as a share of the head-and-body length: lion 0.32–0.40 m (about 0.18), tiger 0.335 m (about 0.15), wolf 0.23–0.28 m (about 0.19).
+
+For the giraffe, ADW gives 3.3 m at the shoulder, 5.7 m to the horns and a 2.4 m neck, so the whole animal stands 1.73 times its shoulder height, and its front legs are longer than its hind. Neither source gives the African bush elephant's length, so SH/HB is not checked for it.
+
+Leg/D is the one number no cited source states. Its targets are estimates, marked so:
+- about 1.0 for the cats and the wolf, whose belly is near half the shoulder height;
+- about 1.2 for the zebra and the cheetah;
+- about 0.8 for the polar bear;
+- about 0.9 for the elephant.
+
+| species | SH/HB before → after (ref) | leg/D before → after (est.) | head/HB before → after (ref) |
+|---|---|---|---|
+| plains zebra | 0.57 → 0.57 (0.57) | 0.98 → 1.23 (~1.2) | 0.20 → 0.18 |
+| giraffe | — (whole height 1.81 → 1.64 of SH, ref 1.73) | 1.46 → 1.01, hind 0.82 of fore | 0.17 → 0.17 |
+| African bush elephant | not checked | 0.52 → 0.84 (~0.9) | 0.37 → 0.37 |
+| lion | 0.56 → 0.63 (0.61) | 0.69 → 0.86 (~1.0) | 0.26 → 0.23 (0.18, the mane included) |
+| tiger | 0.54 → 0.57 (~0.5) | 0.60 → 0.78 (~0.9) | 0.30 → 0.23 (0.15) |
+| gray wolf | 0.56 → 0.65 (0.63) | 0.71 → 0.98 (~1.0) | 0.22 → 0.22 (0.19) |
+| polar bear | 0.53 → 0.66 (0.64) | 0.28 → 0.69 (~0.8) | 0.23 → 0.21 |
+| cheetah | 0.67 → 0.68 (0.62) | 0.98 → 1.18 (~1.2) | 0.21 → 0.20 |
+
+The giraffe's leg/D fell because its body now slopes and the body's box deepens with the slope. Its legs are longer: the shoulder height went from 2.24 to 2.76 in the drawing's units, against a neck that kept its length, so the legs are now about as long as the neck.
+
+**What the zebra read as, and the fix.**
+- The zebra was a dog's build, striped: a short body, a heavy hunched neck, short legs, a short pointed head, and a black mane lost against black stripes.
+- Its build now starts from the horse's: longer legs (height 1.7), a longer body (1.55), a longer, blunter head (snout and jaw 2.1, muzzle 1.15) and a slimmer neck (neckWidth 1.5).
+- Quadruped grew `"mane": "upright"`: short and stiff, standing straight up from the neck in tufts, banded with the coat where the coat is banded. A zebra's mane is "short, sticking straight up, and striped" (ADW).
+- Its ears stay pointy. Round ears drew a mouse's, pink inside.
+
+**What the giraffe read as, and the fix.**
+- The legs were short against a long neck. Height went from 2.0 to 2.6, and the neck stays at Quadruped's limit of 3.
+- Quadruped grew `proportions.hind`: the hind legs' height as a share of the fore's. Hind legs shorter than the fore slope the back down to the rump. The giraffe's is 0.82.
+- The mouth was drawn from a fixed share of the snout. On a long snout it ran from below the eye to the nose, a long diagonal like a cut. It is now no longer than a dog's, at the muzzle's end, for every long-headed build, because a horse's or a giraffe's lips meet far forward of the eye. This changed the horse, the cow and the red fox on purpose, and the horse's golden in rig.test.ts was hashed again.
+
+**Birds.** The references are a body length of 7–9 cm and a bill up to 2 cm for the hummingbird (Wikipedia), 23–28 cm and a culmen of 1.8–2.2 cm for the robin, and 34–58 cm and a tail of 13–19 cm for the peregrine.
+- hummingbird: bill 0.25 of its length, against 0.25;
+- robin: bill 0.11, against 0.08, now 0.08 (beak 0.7);
+- peregrine: tail 0.33, against 0.35.
+
+Neither source gives a head length for either bird, so the head shares, 0.20 for the falcon and 0.24 for the robin without the bill, are not checked.
+
+**Looked at again.** All eight mammals and the robin were drawn again through their components, in dark and light, with Callouts on every part, in each gait and mood. The zebra reads as an equid, its mane standing and banded. The giraffe stands on long legs, its back sloping to the rump, with a short mouth at the end of a long, tapered head. The elephant, bear, cats and wolf stand taller and read as themselves.
+
+**Goldens.** drawingDigest over the 301 drawings on main shows 18 changed, each on purpose: the horse, the cow and the red fox, 5 each, for the mouth on a long snout; and the three from before (the humpback and the orca blowing, the green sea turtle mid-stroke). `hind` at 1 and every other mane draw exactly as before.

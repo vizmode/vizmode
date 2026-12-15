@@ -1,0 +1,52 @@
+{
+  "name": "giraffe",
+  "title": "Giraffe",
+  "plan": "Quadruped",
+  "build": {
+    "legs": "long",
+    "head": "round",
+    "ears": "pointy",
+    "feet": "hooves",
+    "tail": "tuft",
+    "horns": "ossicones",
+    "markings": "patches",
+    "proportions": {
+      "neck": 3,
+      "neckWidth": 0.8,
+      "height": 2.6,
+      "hind": 0.82,
+      "length": 0.95,
+      "snout": 1.9,
+      "jaw": 1.9,
+      "limbs": 0.8,
+      "hock": 0.8
+    },
+    "color": "#f1dfb8",
+    "accent": "#a5592b"
+  },
+  "terms": {
+    "common": ["giraffe", "northern giraffe"],
+    "scientific": ["Giraffa camelopardalis"],
+    "ncbitaxon": ["NCBITaxon:9894"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Giraffa_camelopardalis/",
+      "facts": "bulls 5.7 m from the ground to their horns, 3.3 m at the shoulders with a long neck of 2.4 m; front legs longer than the back legs; a tail with a black tuft; patches yellow to black; ossicones"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Giraffe",
+      "facts": "4.3 to 5.7 m tall; despite its long neck and legs, its body is relatively short; a tail with a long, dark tuft; blotches orange, chestnut, brown or nearly black, surrounded by light hair, usually white or cream; ossicones; the neck held at an angle of 50 to 60 degrees"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Quadruped with every listed part labeled, standing, sitting happy, alert in stride, lying afraid, running and anxious facing left, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

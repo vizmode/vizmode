@@ -1,0 +1,48 @@
+{
+  "name": "house_fly",
+  "title": "House fly",
+  "plan": "Insect",
+  "build": {
+    "antennae": "bristle",
+    "mouth": "sponging",
+    "wings": "halteres",
+    "abdomen": "oval",
+    "hairs": true,
+    "proportions": {
+      "length": 0.9,
+      "girth": 1.35,
+      "thorax": 1.2,
+      "abdomen": 0.75,
+      "head": 1.1,
+      "eye": 1.35,
+      "wings": 1.1
+    },
+    "color": "#5f5b55",
+    "eye": "#8a2a20"
+  },
+  "terms": {
+    "common": ["house fly", "housefly", "common housefly"],
+    "scientific": ["Musca domestica"],
+    "ncbitaxon": ["NCBITaxon:7370"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Musca_domestica/",
+      "facts": "short antennae, a gray thorax with four darker longitudinal stripes, and a gray or yellow abdomen; one pair of wings, the second pair reduced to halteres; the wings translucent and folded back straight at rest; 4 to 8 mm; sponge-like mouthparts"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Housefly",
+      "facts": "6 to 7 mm long; large compound eyes; the thorax gray, with four dark longitudinal bands; the whole body covered with short hairs; translucent wings; a proboscis with a fleshy tip"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Insect with every listed part labeled, calm, walking, alert, flying, defensive and feeding, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

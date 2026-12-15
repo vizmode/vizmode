@@ -628,9 +628,13 @@ export function ftsMatch(q: Query): string | null {
  * A word with a plural's ending off, so "bones" meets "bone": "es" after
  * the sounds that take it ("branches", "arteries", "boxes"), else the
  * "s", so "carnivores" is "carnivore" and "lobes" is "lobe", which never
- * begins "lobule".
+ * begins "lobule". A short word's "ies" is its "y": "flies" is "fly",
+ * never the start of "flipper".
  */
 function stems(w: string): readonly string[] {
+  if (w.length <= 6 && /[^aeiou]ies$/.test(w)) {
+    return [`${w.slice(0, -3)}y`];
+  }
   if (w.length > 4 && /([^s]s|[xz]|[cs]h|i)es$/.test(w)) {
     return [w.slice(0, -2)];
   }

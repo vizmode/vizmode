@@ -93,6 +93,7 @@ export const REPTILE_HEADS = [
   "lizard",
   "monitor",
   "crocodile",
+  "alligator",
   "gecko",
 ] as const;
 export const REPTILE_FEET = ["claws", "pads", "webbed"] as const;
@@ -210,6 +211,16 @@ const HEADS = {
     eyeTheta: 24,
     eye: 0.2,
   },
+  // A crocodile's head with a broad, rounded snout.
+  alligator: {
+    len: 0.13,
+    wide: 0.86,
+    flat: 0.5,
+    neck: 0.035,
+    eyeAt: 0.74,
+    eyeTheta: 24,
+    eye: 0.2,
+  },
   gecko: {
     len: 0.1,
     wide: 0.98,
@@ -257,23 +268,33 @@ function planOf(b: ReptileBuild): Plan {
   return { L, R, hl, sh, hip, s, leg };
 }
 
+/** A crocodile's or an alligator's head: eyes and nostrils on top, a long flat snout. */
+function crocodilian(b: {
+  readonly head: (typeof REPTILE_HEADS)[number];
+}): boolean {
+  return b.head === "crocodile" || b.head === "alligator";
+}
+
 /** The half width at s, in R. */
 function widthAt(b: ReptileBuild, pl: Plan, s: number): number {
   const h = HEADS[b.head];
   if (s <= pl.hl) {
     const u = s / pl.hl;
     const tip =
-      b.head === "crocodile" ? 0.36 : b.head === "monitor" ? 0.3 : 0.4;
+      b.head === "alligator"
+        ? 0.62
+        : b.head === "crocodile"
+          ? 0.36
+          : b.head === "monitor"
+            ? 0.3
+            : 0.4;
     const round = Math.sqrt(clamp(u / 0.06));
     return (
       h.wide *
       round *
       profile([
         [0, tip],
-        [
-          b.head === "crocodile" ? 0.6 : 0.45,
-          b.head === "crocodile" ? 0.6 : 0.82,
-        ],
+        [crocodilian(b) ? 0.6 : 0.45, crocodilian(b) ? 0.6 : 0.82],
         [0.9, 1],
         [1, 0.94],
       ])(u)
@@ -299,7 +320,7 @@ function widthAt(b: ReptileBuild, pl: Plan, s: number): number {
     ])(u);
   }
   const u = (s - pl.hip) / (1 - pl.hip);
-  const base = b.head === "crocodile" ? 0.55 : 0.7;
+  const base = crocodilian(b) ? 0.55 : 0.7;
   return lerp(base, 0.03, Math.pow(u, 0.85));
 }
 
@@ -310,17 +331,13 @@ function depthAt(b: ReptileBuild, pl: Plan, s: number, w: number): number {
     return w * h.flat;
   }
   if (s <= pl.hip) {
-    return (
-      w * (b.head === "crocodile" ? 0.62 : b.head === "gecko" ? 0.6 : 0.78)
-    );
+    return w * (crocodilian(b) ? 0.62 : b.head === "gecko" ? 0.6 : 0.78);
   }
   // A crocodile's tail is deep and narrow, a paddle; a lizard's round.
   const u = (s - pl.hip) / (1 - pl.hip);
   return (
     w *
-    (b.head === "crocodile"
-      ? lerp(0.9, 1.6, smoothstep(u / 0.4))
-      : lerp(0.85, 1, u))
+    (crocodilian(b) ? lerp(0.9, 1.6, smoothstep(u / 0.4)) : lerp(0.85, 1, u))
   );
 }
 
@@ -659,7 +676,7 @@ function drawHead(
   const h = HEADS[b.head];
   const c = b.colors;
   const skin = tone(c.skin, k);
-  const gape = (b.head === "crocodile" ? 34 : 26) * mo.open;
+  const gape = (crocodilian(b) ? 34 : 26) * mo.open;
   const jaw = jawStations(st, gape);
   const side = facingAt(cam, st[6]!, -90) >= facingAt(cam, st[6]!, 90) ? -1 : 1;
   const out: Element[] = [];
@@ -728,8 +745,8 @@ function drawHead(
   // lower fourth tooth over the upper lip.
   if (b.teeth) {
     const teeth: Element[] = [];
-    const count = b.head === "crocodile" ? 13 : 9;
-    const size = 0.5 * st[3]!.ry * (b.head === "crocodile" ? 1 : 0.6);
+    const count = crocodilian(b) ? 13 : 9;
+    const size = 0.5 * st[3]!.ry * (crocodilian(b) ? 1 : 0.6);
     for (let i = 0; i < count; i++) {
       const u = lerp(0.06, 0.78, i / (count - 1));
       const k2 = Math.min(HEAD - 1, Math.floor(u * HEAD));
@@ -737,10 +754,14 @@ function drawHead(
         continue;
       }
       // A lizard's lips cover its teeth until it opens its mouth.
-      if (mo.open < 0.1 && b.head !== "crocodile") {
+      if (mo.open < 0.1 && !crocodilian(b)) {
         continue;
       }
       const down = i % 2 === 0;
+      // An alligator's upper jaw covers its lower teeth when shut.
+      if (mo.open < 0.1 && b.head === "alligator" && !down) {
+        continue;
+      }
       const base = down
         ? onRun(st, u, side * LIPS)
         : onRun(jaw, u, side * LIPS);
@@ -751,9 +772,7 @@ function drawHead(
         base,
         scale3(
           tu,
-          (down ? -1 : 1) *
-            size *
-            (b.head === "crocodile" && i === 2 ? 1.5 : 1),
+          (down ? -1 : 1) * size * (crocodilian(b) && i === 2 ? 1.5 : 1),
         ),
       );
       const w = 0.32 * size;
@@ -776,7 +795,7 @@ function drawHead(
   }
   // The ear opening behind the jaw's angle; a crocodile's is a slit under a lid.
   const earAt = 0.97;
-  const earTheta = side * (b.head === "crocodile" ? 58 : 90);
+  const earTheta = side * (crocodilian(b) ? 58 : 90);
   if (facingAt(cam, st[HEAD]!, earTheta) > 0.15) {
     const p = project(cam, onRun(st, earAt, earTheta));
     const r = 0.2 * st[HEAD]!.rx;
@@ -802,13 +821,13 @@ function drawHead(
   }
   // Nostrils at the tip; a crocodile's on a raised disc.
   {
-    const theta = b.head === "crocodile" ? 0 : side * 42;
+    const theta = crocodilian(b) ? 0 : side * 42;
     const p = onRun(st, 0.04, theta);
     if (facingAt(cam, st[1]!, theta) > 0) {
       const r = 0.12 * st[2]!.rx;
       headEls.push(
         group({ key: "nostrils", at: project(cam, p) }, [
-          ...(b.head === "crocodile"
+          ...(crocodilian(b)
             ? [
                 circle(r * 2.2, {
                   key: "disc",
@@ -832,17 +851,14 @@ function drawHead(
     if (fa < 0.08) {
       continue;
     }
-    const at = project(
-      cam,
-      onRun(st, h.eyeAt, th, b.head === "crocodile" ? 1.12 : 1),
-    );
+    const at = project(cam, onRun(st, h.eyeAt, th, crocodilian(b) ? 1.12 : 1));
     const R = h.eye * st[i]!.rx * b.q.eye;
     const squash = Math.max(0.4, Math.sqrt(fa));
     const c0 = project(cam, st[i]!.p);
     const up = project(cam, add3(st[i]!.p, st[i]!.u));
     const upAng = (Math.atan2(up[1] - c0[1], up[0] - c0[0]) * 180) / Math.PI;
     const parts: Element[] = [];
-    if (b.head === "crocodile") {
+    if (crocodilian(b)) {
       // The raised bony orbit it looks out from.
       parts.push(
         ellipse(R * 1.5, R * 1.25, {
@@ -1081,7 +1097,7 @@ function drawLeg(
   const foot = project(cam, leg.foot);
   const toes: Element[] = [];
   const toeLen =
-    leg.r * (b.head === "gecko" ? 1.6 : b.head === "crocodile" ? 1.5 : 2.1);
+    leg.r * (b.head === "gecko" ? 1.6 : crocodilian(b) ? 1.5 : 2.1);
   const fan =
     leg.name === "fore" ? [-62, -32, -4, 24, 52] : [-50, -22, 4, 30, 62];
   const lens =
@@ -1089,7 +1105,7 @@ function drawLeg(
   const tips: Vec[] = [];
   // The toes on the ground, fanned forward and out; a hind foot's
   // fourth toe the longest, as a lizard's is.
-  const count = b.head === "crocodile" && leg.name === "hind" ? 4 : 5;
+  const count = crocodilian(b) && leg.name === "hind" ? 4 : 5;
   for (let i = 0; i < count; i++) {
     const a = ((leg.side === -1 ? -fan[i]! : fan[i]!) * Math.PI) / 180;
     const ahead = leg.ahead;
@@ -1581,7 +1597,7 @@ function buildIn(p: Props, ctx: RenderContext | undefined): ReptileBuild {
 
 export const Reptile = component({
   describe:
-    'A lizard or crocodilian. Built from its parts, its legs sprawled: asset names a species, as scene_library {"assets": "…"} finds them; props beside it change its build. view: side (the default) or above. head: lizard, monitor (long, a forked tongue), crocodile (a long flat snout, eyes on top) or gecko (broad, big-eyed); pupil: round or slit; feet: claws, pads or webbed; crest, scutes, dewlap, frill, teeth, shield (the cheek scale under an iguana\'s ear): true. markings: none, spots, bands, tailBands, with marks (how many) in accent. proportions scales length, girth, head, snout, legs, tail, eye, crest, dewlap and marks from 1. color, belly, crestColor, dewlapColor, iris, tongue, claws. mood: calm, alert (raised, head up), basking (belly down, legs out), threatening (high, mouth open, dewlap or frill out); or drive raise, lift (the head), gape and display (0 to 1), each winning over the mood. stride counts steps of the sprawling walk, the trunk bending side to side: animate a param from 0 to 3 for three. flick counts a monitor\'s tongue flicks. facing: right or left. Anchors: nose, mouth, eye, head, tongue, back, belly, foot, tail. Keyed parts: head, eye, jaw, teeth, tongue, ear, nostrils, body, belly, pattern, tail, foreleg, hindleg, forelegFar, hindlegFar, foot, crest, scutes, dewlap, frill.',
+    'A lizard or crocodilian. Built from its parts, its legs sprawled: asset names a species, as scene_library {"assets": "…"} finds them; props beside it change its build. view: side (the default) or above. head: lizard, monitor (long, a forked tongue), crocodile (a long flat snout, eyes on top), alligator (a crocodile\'s, its snout broad and rounded, its lower teeth hidden when shut) or gecko (broad, big-eyed); pupil: round or slit; feet: claws, pads or webbed; crest, scutes, dewlap, frill, teeth, shield (the cheek scale under an iguana\'s ear): true. markings: none, spots, bands, tailBands, with marks (how many) in accent. proportions scales length, girth, head, snout, legs, tail, eye, crest, dewlap and marks from 1. color, belly, crestColor, dewlapColor, iris, tongue, claws. mood: calm, alert (raised, head up), basking (belly down, legs out), threatening (high, mouth open, dewlap or frill out); or drive raise, lift (the head), gape and display (0 to 1), each winning over the mood. stride counts steps of the sprawling walk, the trunk bending side to side: animate a param from 0 to 3 for three. flick counts a monitor\'s tongue flicks. facing: right or left. Anchors: nose, mouth, eye, head, tongue, back, belly, foot, tail. Keyed parts: head, eye, jaw, teeth, tongue, ear, nostrils, body, belly, pattern, tail, foreleg, hindleg, forelegFar, hindlegFar, foot, crest, scutes, dewlap, frill.',
   props,
   presets: "asset",
   fixes: { outline: "outline" },
