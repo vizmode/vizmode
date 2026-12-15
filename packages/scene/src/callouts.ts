@@ -4015,6 +4015,10 @@ class Drawing {
     if (this.#dot === 0 || dots.length === 0) {
       return false;
     }
+    return this.#covers(dots, end) && !this.#hidden(end);
+  }
+
+  #covers(dots: readonly Vec[], end: End): boolean {
     const seen = this.seenOf(end);
     const r = this.#dot;
     return (
@@ -4023,6 +4027,27 @@ class Drawing {
         dots.some((d) => Math.hypot(d[0] - x, d[1] - y) <= r),
       )
     );
+  }
+
+  /** Whether each part's own dot hides it wherever its leader leaves. */
+  readonly #always = new Map<string, boolean>();
+
+  /**
+   * Whether a part's own dot hides it from every point its leader may
+   * leave by: a toe bone smaller than the dot. No layout shows it, so
+   * none is charged for it; the check still warns.
+   */
+  #hidden(end: End): boolean {
+    const key = `${end.node}.${end.part ?? end.drawn?.part ?? ""}`;
+    let out = this.#always.get(key);
+    if (out === undefined) {
+      const c = end.point;
+      out = [c, ...DIRECTIONS.map((d): Vec => [c[0] + d[0], c[1] + d[1]])]
+        .map((toward) => startOn(end, toward))
+        .every((dot) => this.#covers([dot], end));
+      this.#always.set(key, out);
+    }
+    return out;
   }
 
   constructor(

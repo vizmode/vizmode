@@ -199,27 +199,7 @@ async function corpus(): Promise<Case[]> {
         { id: "f", use: plan, props: { asset: name, ...extra } },
         "place",
       );
-      // A part drawn only in some moods, fangs shown as the mouth opens,
-      // is not there to label in the others.
-      let shown = parts;
-      for (let i = 0; i < parts.length; i++) {
-        const f = await settled(
-          nodesOf({ name, figure, parts: shown }),
-          "parts drawn",
-        );
-        const missing = f.issues
-          .filter((x) => x.severity === "error" && x.node === "c")
-          .map(
-            (x) =>
-              /names "f\.([^"]+)", but "f" has no part/.exec(x.message)?.[1],
-          )
-          .filter((k) => k !== undefined);
-        if (missing.length === 0) {
-          break;
-        }
-        shown = shown.filter(([k]) => !missing.includes(k));
-      }
-      out.push({ name: `${name}:${String(mood)}`, figure, parts: shown });
+      out.push({ name: `${name}:${String(mood)}`, figure, parts });
     }
   }
   const rigs: [string, SceneNode][] = [
@@ -267,6 +247,25 @@ async function corpus(): Promise<Case[]> {
     out.push({ name, figure, parts: evenly(parts, LOTS) });
   }
   return out;
+}
+
+/** The case's parts its figure draws, under a scene of their own. */
+async function drawnParts(c: Case): Promise<Case["parts"]> {
+  let shown = c.parts;
+  for (let i = 0; i < c.parts.length; i++) {
+    const f = await settled(nodesOf({ ...c, parts: shown }), "parts drawn");
+    const missing = f.issues
+      .filter((x) => x.severity === "error" && x.node === "c")
+      .map(
+        (x) => /names "f\.([^"]+)", but "f" has no part/.exec(x.message)?.[1],
+      )
+      .filter((k) => k !== undefined);
+    if (missing.length === 0) {
+      break;
+    }
+    shown = shown.filter(([k]) => !missing.includes(k));
+  }
+  return shown;
 }
 
 function nodesOf(c: Case): SceneNode[] {
@@ -509,6 +508,15 @@ async function measureAll(args: string[]): Promise<void> {
     }
     const t0 = performance.now();
     const f = await settled(nodesOf(c));
+    if (f.issues.some((x) => x.severity === "error" && x.node === "c")) {
+      // A part drawn only in some moods, fangs shown as the mouth opens,
+      // is not there to label in the others: drop it and lay out again.
+      const shown = await drawnParts(c);
+      if (shown.length < c.parts.length) {
+        cases.splice(cases.indexOf(c) + 1, 0, { ...c, parts: shown });
+        continue;
+      }
+    }
     const m = measure(c, f, performance.now() - t0);
     const at = results.findIndex((r) => r.name === c.name);
     if (at >= 0) {
