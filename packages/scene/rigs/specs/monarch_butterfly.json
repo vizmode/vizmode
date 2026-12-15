@@ -1,0 +1,50 @@
+{
+  "name": "monarch_butterfly",
+  "title": "Monarch butterfly",
+  "plan": "Insect",
+  "build": {
+    "antennae": "clubbed",
+    "mouth": "proboscis",
+    "wings": "scaled",
+    "rest": "upright",
+    "forelegs": "tucked",
+    "abdomen": "long",
+    "proportions": {
+      "girth": 1.5,
+      "abdomen": 0.75,
+      "wings": 1.8,
+      "legs": 0.9
+    },
+    "color": "#1d1816",
+    "wing": "#e2791e",
+    "underside": "#e9a24a",
+    "veins": "#16110f",
+    "border": "#16110f",
+    "dots": "#f5f1e6"
+  },
+  "terms": {
+    "common": ["monarch butterfly", "monarch", "milkweed butterfly"],
+    "scientific": ["Danaus plexippus"],
+    "ncbitaxon": ["NCBITaxon:13037"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Danaus_plexippus/",
+      "facts": "wingspan 8.6 to 12.4 cm; bright orange with black borders and black veins; orange is a warning color"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Monarch_butterfly",
+      "facts": "the upper sides of the wings tawny orange, the veins and margins black, two series of small white spots in the margins; the undersides similar but the tips yellow-brown and the white spots larger; the forelegs small and held against the body"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Insect with every listed part labeled, walking calm, alert, flying, defensive and feeding, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

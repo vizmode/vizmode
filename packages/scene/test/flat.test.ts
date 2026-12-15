@@ -143,6 +143,46 @@ const FIGURES: [string, Record<string, unknown>][] = [
     },
   ],
   ["Reptile", { crest: true, dewlap: true, frill: true, mood: "threatening" }],
+  ["Insect", {}],
+  [
+    "Insect",
+    {
+      wings: "scaled",
+      rest: "upright",
+      antennae: "clubbed",
+      mouth: "proboscis",
+      mood: "feeding",
+    },
+  ],
+  [
+    "Insect",
+    {
+      wings: "elytra",
+      abdomen: "round",
+      markings: "spots",
+      marks: 7,
+      mood: "flying",
+    },
+  ],
+  [
+    "Insect",
+    { wings: "net", abdomen: "long", hairs: true, view: "above", stride: 0.3 },
+  ],
+  ["Arachnid", {}],
+  [
+    "Arachnid",
+    { eyes: "jumping", markings: "spots", hairs: true, mood: "threat" },
+  ],
+  [
+    "Arachnid",
+    {
+      palps: "pincers",
+      abdomen: "segmented",
+      tail: true,
+      eyes: "scorpion",
+      view: "above",
+    },
+  ],
   ["Rig", { plan: "biped" }],
   ["Rig", { plan: "quadruped", color: "#2a2a30", pins: true }],
   ["Rig", { plan: "winged" }],

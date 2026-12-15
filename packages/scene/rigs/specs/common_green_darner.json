@@ -1,0 +1,46 @@
+{
+  "name": "common_green_darner",
+  "title": "Common green darner",
+  "plan": "Insect",
+  "build": {
+    "antennae": "bristle",
+    "mouth": "mandibles",
+    "wings": "net",
+    "rest": "spread",
+    "abdomen": "long",
+    "markings": "stripe",
+    "ocelli": true,
+    "color": "#5e9e3c",
+    "abdomenColor": "#3b7fc0",
+    "accent": "#20242a",
+    "legs": "#2c2522",
+    "eye": "#5c8a3c",
+    "wing": "#e9eef0",
+    "veins": "#4a3f36"
+  },
+  "terms": {
+    "common": ["common green darner", "green darner"],
+    "scientific": ["Anax junius"],
+    "ncbitaxon": ["NCBITaxon:214820"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Anax_junius/",
+      "facts": "up to about 7 or 8 cm long; a green thorax; the male's abdominal segments bright blue, with a black dorsal stripe that widens toward the end; eyes so large they wrap round the head; four large outstretched wings; the thorax short and robust, the abdomen long and slender"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Anax_junius",
+      "facts": "8 cm long with a wingspan up to 10 cm; an unmarked green thorax; mature males have bluish-purple abdomens; the wings initially clear"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Insect with every listed part labeled, walking calm, alert, flying, defensive and feeding, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

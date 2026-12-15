@@ -47,7 +47,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent" or "Reptile". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect" or "Arachnid". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -164,6 +164,58 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "iris",
     "tongue",
     "claws",
+  ],
+  Insect: [
+    "antennae",
+    "mouth",
+    "wings",
+    "rest",
+    "waist",
+    "abdomen",
+    "forelegs",
+    "markings",
+    "marks",
+    "sting",
+    "hairs",
+    "ocelli",
+    "proportions",
+    "color",
+    "head",
+    "thorax",
+    "abdomenColor",
+    "legs",
+    "eye",
+    "accent",
+    "wing",
+    "underside",
+    "veins",
+    "border",
+    "dots",
+    "elytra",
+    "collar",
+    "hair",
+  ],
+  Arachnid: [
+    "eyes",
+    "palps",
+    "abdomen",
+    "tail",
+    "spinnerets",
+    "hairs",
+    "markings",
+    "proportions",
+    "color",
+    "carapace",
+    "abdomenColor",
+    "legs",
+    "knees",
+    "rings",
+    "accent",
+    "chelicerae",
+    "pedipalps",
+    "eye",
+    "hair",
+    "border",
   ],
 };
 
@@ -442,6 +494,42 @@ export const PLAN_PARTS: Readonly<
     ["foot", "feet"],
     ["tail", "tail"],
   ],
+  Insect: [
+    ["head", "head"],
+    ["eye", "compound eye"],
+    ["ocelli", "simple eyes"],
+    ["antenna", "antenna"],
+    ["mandible", "mandible"],
+    ["proboscis", "proboscis"],
+    ["thorax", "thorax"],
+    ["waist", "waist"],
+    ["abdomen", "abdomen"],
+    ["pattern", "markings"],
+    ["sting", "sting"],
+    ["elytra", "elytra"],
+    ["forewing", "forewing"],
+    ["hindwing", "hind wing"],
+    ["foreleg", "near foreleg"],
+    ["midleg", "near middle leg"],
+    ["hindleg", "near hind leg"],
+  ],
+  Arachnid: [
+    ["cephalothorax", "cephalothorax"],
+    ["eyes", "eyes"],
+    ["chelicera", "chelicera"],
+    ["fang", "fang"],
+    ["pedipalp", "pedipalp"],
+    ["pincer", "pincer"],
+    ["abdomen", "abdomen"],
+    ["pattern", "markings"],
+    ["spinnerets", "spinnerets"],
+    ["tail", "tail"],
+    ["sting", "sting"],
+    ["leg1", "near first leg"],
+    ["leg2", "near second leg"],
+    ["leg3", "near third leg"],
+    ["leg4", "near fourth leg"],
+  ],
 };
 
 /**
@@ -454,6 +542,8 @@ export const PLAN_SHOWS: Readonly<
 > = {
   Serpent: [{ mood: "alert" }, { mood: "striking" }],
   Reptile: [{ mood: "alert" }, { mood: "threatening" }],
+  Insect: [{ mood: "feeding" }, { mood: "defensive" }, { mood: "flying" }],
+  Arachnid: [{ mood: "threat" }],
 };
 
 /** Every key an element tree holds, at any depth. */
@@ -487,7 +577,14 @@ export function speciesParts(
 ): { readonly key: string; readonly name: string }[] {
   const drawn = new Set<string>();
   for (const shown of [{}, ...(PLAN_SHOWS[plan] ?? [])]) {
-    keysIn(comp.render(comp.props.parse({ ...build, ...shown }), ctx), drawn);
+    try {
+      keysIn(comp.render(comp.props.parse({ ...build, ...shown }), ctx), drawn);
+    } catch (e) {
+      // A pose this animal cannot take, as flight without wings, shows nothing.
+      if (Object.keys(shown).length === 0 || !(e instanceof RenderError)) {
+        throw e;
+      }
+    }
   }
   return (PLAN_PARTS[plan] ?? [])
     .filter(([key]) => drawn.has(key))

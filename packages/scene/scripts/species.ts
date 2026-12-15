@@ -111,6 +111,25 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     foot: "front foot",
     tail: "tip of the tail",
   },
+  Insect: {
+    head: "top of the head",
+    eye: "eye",
+    antenna: "tip of the antenna",
+    mouth: "mouthparts",
+    thorax: "thorax",
+    wing: "wing",
+    abdomen: "tip of the abdomen",
+    foot: "front foot",
+  },
+  Arachnid: {
+    carapace: "carapace",
+    eye: "eye",
+    fangs: "fangs",
+    palp: "tip of the pedipalp",
+    abdomen: "abdomen",
+    tail: "hind end (the sting, on a scorpion)",
+    foot: "front foot",
+  },
 };
 
 /**
@@ -120,6 +139,8 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
 const VIEWS: Readonly<Record<string, readonly string[]>> = {
   Serpent: ["lateral", "top"],
   Reptile: ["lateral", "top"],
+  Insect: ["lateral", "top"],
+  Arachnid: ["lateral", "top"],
 };
 
 /**
