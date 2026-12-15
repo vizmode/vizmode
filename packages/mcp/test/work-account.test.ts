@@ -400,7 +400,10 @@ void suite(
     before(async () => {
       s = await stack({
         mcpVars: { VIZMODE_REVIEW_TOKEN: TOKEN },
-        authVars: authVars({ VIZMODE_TEST_RETENTION_MS: "4000" }),
+        // Long enough that signing in, a beat and sharing finish before
+        // it runs out on a loaded machine: no call here pushes it back,
+        // and at 4 s the account went before the setup was done.
+        authVars: authVars({ VIZMODE_TEST_RETENTION_MS: "15000" }),
       });
     });
 
@@ -431,7 +434,7 @@ void suite(
       assert.equal(seen?.access, "shared");
       await claudeAi.close();
       let gone = false;
-      for (let i = 0; i < 100 && !gone; i++) {
+      for (let i = 0; i < 150 && !gone; i++) {
         await new Promise((r) => setTimeout(r, 200));
         gone =
           (await stories<StoryView | null>(s, "story", page, null)) === null;
