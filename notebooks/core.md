@@ -54,9 +54,9 @@ A one-letter id suggested another one-letter id ("did you mean "b"?" for `a`). N
 
 Step 4 is now authored by a fresh agent that sees only the primer, the errors and the frames. I designed the substrate, so I know things a production Claude won't, and my own error rate would flatter the design. The primer has to exist first, so the probe also tests the primer.
 
-### Runaway loops (2026-12-05, after the user asked why Claude isn't simply told)
+### Runaway loops (2026-12-05)
 
-The user asked why a component that loops forever isn't simply reported to Claude. It should be, and nothing prevented it but mechanics: a `render` that never returns blocks the thread that would report the error.
+A component that loops forever should simply be reported to Claude, like any other error in its code, and nothing prevented it but mechanics: a `render` that never returns blocks the thread that would report the error.
 
 **The fix.**
 - **Instrumented loops.** Core instruments compiled component code with acorn: a call to the loop budget at the top of every `while`, `do`, `for`, `for…in` and `for…of` body.

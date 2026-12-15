@@ -333,7 +333,7 @@ def main(argv):
 
 
 # ================================================================ credits
-# Pure credits (the user, 2026-12-08): no subscription. Some minutes of
+# Pure credits (2026-12-08): no subscription. Some minutes of
 # narration free each month, which refill and don't accumulate; packs of
 # minutes bought by one-time card payments, which never expire and are
 # spent after the free ones; and an opt-in auto top-up that buys the same
