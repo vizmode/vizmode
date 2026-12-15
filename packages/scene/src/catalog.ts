@@ -272,6 +272,7 @@ export const ASSET_PROPS: Readonly<Record<string, string>> = {
   // Species (species.ts), by the body plans that draw them.
   Quadruped: "asset",
   Avian: "asset",
+  Fish: "asset",
 };
 
 /**

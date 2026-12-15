@@ -93,6 +93,30 @@ const FIGURES: [string, Record<string, unknown>][] = [
     },
   ],
   ["Avian", { color: "#1c1c22", pose: "fly", brow: true, talons: true }],
+  ["Fish", {}],
+  [
+    "Fish",
+    {
+      rays: false,
+      gills: "slits",
+      mouthAt: "under",
+      tail: "lunate",
+      dorsal: "double",
+      mood: "feeding",
+      teeth: true,
+    },
+  ],
+  [
+    "Fish",
+    {
+      body: "deep",
+      dorsal: "notched",
+      markings: "bars",
+      accent: "#fbfaf5",
+      fringe: "#17110f",
+      swim: 0.3,
+    },
+  ],
   ["Rig", { plan: "biped" }],
   ["Rig", { plan: "quadruped", color: "#2a2a30", pins: true }],
   ["Rig", { plan: "winged" }],
@@ -203,6 +227,7 @@ void suite("flat figures", () => {
       ],
       ["Person", { hairColor: "black" }, "hairLight"],
       ["Rig", { plan: "legs", color: "#1c1c22" }, "bodyLight"],
+      ["Fish", { color: "#1c1c22", back: false }, "bodyLight"],
     ];
     for (const [use, props, band] of dark) {
       const f = draw(use, props);

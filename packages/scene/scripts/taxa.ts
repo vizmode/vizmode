@@ -31,7 +31,8 @@
  * - for a taxon of a named rank from class to genus, its scientific
  *   name ("Carnivora", "Felidae");
  * - and the few plain names NCBI has none for that a group goes by in
- *   English (PLAIN): the birds of prey, which are no one taxon.
+ *   English (PLAIN): the birds of prey, which are no one taxon, and
+ *   the carp family, Cyprinidae, which NCBI names only in Latin.
  */
 
 import fs from "node:fs";
@@ -84,12 +85,15 @@ const PLAIN_CLASSES: ReadonlySet<string> = new Set([
  * Plain names a group goes by that NCBI does not give it, by its
  * scientific name. "Bird of prey" and "raptor" name the hawks, eagles
  * and kites, the falcons, and the owls together, three orders that are
- * no one clade (Wikipedia, "Bird of prey").
+ * no one clade (Wikipedia, "Bird of prey"). Cyprinidae is the carp
+ * family in English, and NCBI gives it no plain name, so a goldfish was
+ * no answer to "carp family".
  */
 const PLAIN: Readonly<Record<string, readonly string[]>> = {
   Accipitriformes: ["birds of prey", "raptors"],
   Falconiformes: ["birds of prey", "raptors"],
   Strigiformes: ["birds of prey", "raptors"],
+  Cyprinidae: ["carp family", "carps"],
 };
 
 const PLAIN_WHY = "NCBI's plain name";

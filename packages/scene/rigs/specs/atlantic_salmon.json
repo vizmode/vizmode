@@ -1,0 +1,54 @@
+{
+  "name": "atlantic_salmon",
+  "title": "Atlantic salmon",
+  "plan": "Fish",
+  "build": {
+    "body": "fusiform",
+    "tail": "truncate",
+    "dorsal": "single",
+    "adipose": true,
+    "markings": "spots",
+    "marks": 26,
+    "proportions": {
+      "length": 1.15,
+      "depth": 0.92,
+      "head": 0.95,
+      "mouth": 1.5,
+      "snout": 1.15,
+      "dorsal": 0.9,
+      "tail": 0.95
+    },
+    "color": "#c3ccd0",
+    "back": "#4f6670",
+    "belly": "#f2f2ee",
+    "fins": "#8a979e",
+    "accent": "#1f2428",
+    "fringe": "#2a3034",
+    "iris": "#cfd3c8"
+  },
+  "terms": {
+    "common": ["Atlantic salmon", "salmon"],
+    "scientific": ["Salmo salar"],
+    "ncbitaxon": ["NCBITaxon:8030"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Salmo_salar/",
+      "facts": "deepening rearward from a small pointed head to the deepest point under the dorsal fin; silvery sides and belly, the back brown, green and blue; numerous black spots, usually X-shaped; a moderately large mouth; a slightly emarginate caudal fin"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Atlantic_salmon",
+      "facts": "a fusiform body; 71-76 cm after two years at sea, up to 1 m; black spots predominantly above the lateral line; all fins except the adipose fin bordered with black"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "drawn by Fish with every listed part labeled, swimming calm, feeding and fleeing, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

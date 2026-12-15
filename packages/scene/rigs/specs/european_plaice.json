@@ -1,0 +1,52 @@
+{
+  "name": "european_plaice",
+  "title": "European plaice",
+  "plan": "Fish",
+  "build": {
+    "body": "flat",
+    "tail": "rounded",
+    "dorsal": "long",
+    "anal": "long",
+    "pelvic": "chest",
+    "markings": "spots",
+    "marks": 16,
+    "proportions": {
+      "length": 1.0,
+      "head": 1.0,
+      "eye": 1.1,
+      "mouth": 0.6,
+      "tail": 1.1,
+      "pectoral": 1.0,
+      "marks": 2.4
+    },
+    "color": "#6a5a40",
+    "fins": "#64553c",
+    "accent": "#e8772a",
+    "iris": "#c9b46a"
+  },
+  "terms": {
+    "common": ["European plaice", "plaice", "flatfish"],
+    "scientific": ["Pleuronectes platessa"],
+    "ncbitaxon": ["NCBITaxon:8262"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Pleuronectes_platessa/",
+      "facts": "a classification only: order Pleuronectiformes, family Pleuronectidae, the righteye flounders"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/European_plaice",
+      "facts": "an oval outline, the head less than 25% of the total length; dark green to dark brown, blotched with conspicuous orange spots; both eyes on the right side; dorsal fin of 65-79 rays and anal fin of 48-59, distant from the caudal fin; a small, terminal mouth; 50-70 cm"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "drawn by Fish with every listed part labeled, swimming calm, feeding and fleeing, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

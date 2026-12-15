@@ -404,9 +404,28 @@ void suite("the catalog", () => {
       ["hen", "chicken"],
       ["Henle", "nephron"],
       ["owl", "barn_owl"],
+      ["shark", "great_white_shark"],
+      ["anemonefish", "clownfish"],
+      ["Salmo salar", "atlantic_salmon"],
     ]) {
       assert.equal((await both.search(query!, { limit: 1 }))[0]?.name, name);
     }
+    // Fish, by the ranks NCBI gives them, sharks and bony fish alike.
+    assert.deepEqual(await found("fish"), [
+      "atlantic_salmon",
+      "clownfish",
+      "european_plaice",
+      "goldfish",
+      "great_white_shark",
+    ]);
+    assert.deepEqual(await found("sharks"), ["great_white_shark"]);
+    assert.deepEqual(await found("salmonid"), ["atlantic_salmon"]);
+    assert.deepEqual(await found("flatfish"), ["european_plaice"]);
+    assert.deepEqual(await found("damselfish"), ["clownfish"]);
+    assert.equal(
+      (await both.search("carp family", { limit: 1 }))[0]?.name,
+      "goldfish",
+    );
     // A figure's search is the figure's: no species is a kind of bone.
     assert.ok(
       !(await found("bones")).some((n) => !figures().some((e) => e.name === n)),
