@@ -94,7 +94,11 @@ void suite("the catalog", () => {
         e.parts.some((p) => p.key === "femur"),
         name,
       );
+      // A cut seen from the side halves the femur: the whole side
+      // views come first, and the cut when a cut is asked for.
+      assert.ok(!e.views.includes("section"), name);
     }
+    assert.equal((await names("knee inside"))[0], "knee_cruciates");
     assert.equal((await names("heart chambers"))[0], "heart_inside");
     assert.equal((await names("heart valves"))[0], "heart_inside");
     assert.equal((await names("heart"))[0], "heart");
