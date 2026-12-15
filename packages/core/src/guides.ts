@@ -283,7 +283,7 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "animals",
-    when: "four-legged animals, birds, fish, snakes, lizards, crocodilians, insects and spiders composed from their build, whose bodies show how they feel",
+    when: "four-legged animals, birds, fish, snakes, lizards, crocodilians, whales and turtles composed from their build, whose bodies show how they feel",
     sections: ["FOUR LEGS, WINGS AND FINS"],
     components: [
       "Quadruped",
@@ -291,9 +291,15 @@ const FIGURE_PARTS: readonly Part[] = [
       "Fish",
       "Serpent",
       "Reptile",
-      "Insect",
-      "Arachnid",
+      "Cetacean",
+      "Chelonian",
     ],
+  },
+  {
+    name: "insects",
+    when: "insects, spiders and scorpions composed from their build as jointed plates, whose bodies show how they feel",
+    sections: ["SIX LEGS AND EIGHT"],
+    components: ["Insect", "Arachnid"],
   },
   {
     name: "things",
@@ -1277,7 +1283,7 @@ PITFALLS
 - Never carry a fact by sound alone: say it, and draw it.`,
   },
   figures: {
-    when: "bodies, people, animals, plants and everyday things: anything with a body as bones that turn at joints, a machine arm or a creature of your own, or a ready plan with two legs, four, wings or many legs, posed by name, joint, reach and stride; a person with a pose and a mood; any animal composed from its build, whose body shows how it feels; roots, shoots, leaves and tendrils that grow, speech and thought bubbles, icons of things, places, tools, living things and signs, photographs and pictures; the sky: a sun that shines or goes dark, Earth, the moon and Mars lit from one side (day and night, phases), orbits a planet rides",
+    when: "anything with a body as bones that turn at joints, a machine arm or a creature of your own, or a ready plan with two legs, four, wings or many legs, posed by name, joint, reach and stride; a person with a pose and a mood; any animal composed from its build, whose body shows how it feels; roots, shoots, leaves and tendrils that grow, speech and thought bubbles, icons of things, places, tools, living things and signs, photographs and pictures; the sky: a sun that shines or goes dark, Earth, the moon and Mars lit from one side (day and night, phases), orbits a planet rides",
     components: [
       "Rig",
       "Person",
@@ -1286,6 +1292,8 @@ PITFALLS
       "Fish",
       "Serpent",
       "Reptile",
+      "Cetacean",
+      "Chelonian",
       "Insect",
       "Arachnid",
       "Stem",
@@ -1358,6 +1366,10 @@ Added before the bird, the prey goes in behind its face, and fades once it is ou
 Fish is built the same way, in profile: a "body" (fusiform, deep, elongate, or flat for a flatfish seen on its eyed side), a "tail", its fins, where its mouth sits ("mouthAt"), a gill cover or a shark's "gills": "slits" with stiff fins ("rays": false), and its markings; every fin is a part to point at ("fish.dorsalFin", "fish.gillCover", "fish.lateralLine"). "swim" counts tailbeats as "stride" counts steps, and its "mood" (calm, alert, fleeing, feeding) raises or clamps its fins, opens its mouth and flares its gills.
 Serpent draws a snake the same way, from the side or from straight above ("view": "above"): a "head" (narrow, triangular, or hooded, which "spread" opens), its "markings" and a "rattle"; "crawl" counts waves of its undulation as "stride" counts steps, and its "mood" (calm, alert, defensive, striking) raises the head, coils and rears the body, or strikes.
 Reptile draws a lizard or a crocodilian, legs sprawled, from either view: a "head" (lizard, monitor, crocodile or gecko), a "crest", "scutes", a "dewlap" or a "frill"; "stride" counts steps of its walk, the feet in diagonal pairs and the trunk bending side to side, and its "mood" (calm, alert, basking, threatening) lifts it, lays it flat or opens its mouth.
+Cetacean draws a whale or a dolphin the same way, from either view, its body bending up and down: a "head" (beak, blunt, broad or block), teeth or baleen, fins, flukes, "grooves" and a "spout"; "swim" counts beats of its flukes, up and down, never side to side as a fish's tail beats, "blow" counts breaths, and its "mood" (calm, diving, feeding, resting) dives it, opens its mouth or lets its tail hang.
+Chelonian draws a turtle or a tortoise the same way: a rigid "shell" (domed, flat, or a sea turtle's) of scutes, the head, legs and tail coming out of it; "stride" counts steps of its walk and "stroke" swimming strokes, and its "mood" (calm, alert, withdrawn, basking, swimming) raises it on its legs, draws it into its shell or stretches it out.
+
+SIX LEGS AND EIGHT
 Insect draws head, thorax and abdomen as rigid plates that turn only at their joints, from either view: its "antennae", "mouth" and "wings" (clear, netted, scaled, or a beetle's elytra); "stride" counts steps of the alternating-tripod walk and "flap" wingbeats, and its "mood" (calm, alert, flying, defensive, feeding) raises it, spreads its wings, curls its abdomen or puts out its mouthparts.
 Arachnid draws a spider, or a scorpion with "palps": "pincers" and "tail": true, the same way: its "eyes", "abdomen" and markings; "stride" counts steps of its eight-legged walk, and its "mood" (calm, alert, threat) rears it with forelegs or pincers raised, fangs out, sting forward.
 
@@ -1398,7 +1410,7 @@ ${PICTURE_WAYS}
 It keeps its proportions; give width and height both to crop it to fill them, and radius to round it, half its size for a circle. A picture of the person's own is warmer than any drawing: when they have one, ask for it.
 
 COLORS
-Rig, Person, Quadruped, Avian, Fish, Serpent, Reptile, Insect and Arachnid are drawn as flat illustration, with no outline round their parts: a near limb carries a little more light than the body and a far one a step less, so parts show apart by tone, and a black coat, a dark bird or dark hair is lit along its top so it shows on the dark background. "outline" draws a cartoon's line in one color, heavy round the whole figure and thin where its parts cross, one weight in the frame however large the figure is drawn. Leave it off unless a figure must stand off a busy picture, and then give it to that figure alone.
+Rig, Person, Quadruped, Avian, Fish, Serpent, Reptile, Cetacean, Chelonian, Insect and Arachnid are drawn as flat illustration, with no outline round their parts: a near limb carries a little more light than the body and a far one a step less, so parts show apart by tone, and a black coat, a dark bird or dark hair is lit along its top so it shows on the dark background. "outline" draws a cartoon's line in one color, heavy round the whole figure and thin where its parts cross, one weight in the frame however large the figure is drawn. Leave it off unless a figure must stand off a busy picture, and then give it to that figure alone.
 People, animals, suns, planets and pictures keep their true colors on a light background, where the viewer restates palette colors; Bubbles, Icons and captions follow the theme as Boxes do. In a component of your own, trueColor: true on an element or a group keeps the colors a thing has of its own, such as skin, fur or wood. An outline drawn there with pen: 0.03 in place of width keeps that weight in the frame however far the node is enlarged, thinning only when it is drawn smaller, as a figure's "outline" does.
 
 PITFALLS

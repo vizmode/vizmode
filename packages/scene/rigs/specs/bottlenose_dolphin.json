@@ -1,0 +1,42 @@
+{
+  "name": "bottlenose_dolphin",
+  "title": "Common bottlenose dolphin",
+  "plan": "Cetacean",
+  "build": {
+    "head": "beak",
+    "mouth": "teeth",
+    "dorsal": "falcate",
+    "flippers": "pointed",
+    "flukes": "swept",
+    "spout": "puff",
+    "color": "#6d7984",
+    "cape": "#59646f",
+    "flanks": "#a1abb3",
+    "belly": "#ece3e1"
+  },
+  "terms": {
+    "common": ["common bottlenose dolphin", "bottlenose dolphin"],
+    "scientific": ["Tursiops truncatus"],
+    "ncbitaxon": ["NCBITaxon:9739"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Tursiops_truncatus/",
+      "facts": "males 244 to 381 cm; the dorsal fin tall, curved and set near the middle of the back; black to light gray on the sides, the belly white, sometimes with a slight pink hue"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Common_bottlenose_dolphin",
+      "facts": "2 to 4 m; a grey coloration, a short beak, a single blowhole and a hooked dorsal fin"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Cetacean with every listed part labeled, calm, swimming, diving, feeding, resting and blowing, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

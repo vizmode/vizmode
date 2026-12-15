@@ -1,0 +1,49 @@
+{
+  "name": "eastern_box_turtle",
+  "title": "Eastern box turtle",
+  "plan": "Chelonian",
+  "build": {
+    "shell": "domed",
+    "feet": "claws",
+    "neck": "hidden",
+    "hinge": true,
+    "scutes": "spots",
+    "headMarks": "spots",
+    "color": "#4d3620",
+    "accent": "#e0a12e",
+    "plastron": "#5b4224",
+    "skin": "#5a4632",
+    "headAccent": "#e59c2c",
+    "iris": "#c0392b",
+    "proportions": {
+      "height": 0.78,
+      "width": 0.95,
+      "legs": 0.95
+    }
+  },
+  "terms": {
+    "common": ["eastern box turtle", "box turtle", "common box turtle"],
+    "scientific": ["Terrapene carolina carolina"],
+    "ncbitaxon": ["NCBITaxon:391345"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Terrapene_carolina/",
+      "facts": "a steep-margined, keeled, high-domed, rounded carapace; a bridgeless, bilobed, hinged plastron; the upper jaw slightly hooked; toes only slightly webbed; orange or yellow markings on a brown carapace"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Common_box_turtle",
+      "facts": "a high domed carapace and a large, hinged plastron that lets it close the shell; brown, often with orange or yellow lines, spots, bars or blotches; a hooked upper jaw; most adult males with red irises"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Chelonian with every listed part labeled, calm, walking or swimming, alert, withdrawn where it can, basking and swimming where it does, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

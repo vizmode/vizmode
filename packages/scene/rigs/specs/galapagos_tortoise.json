@@ -1,0 +1,49 @@
+{
+  "name": "galapagos_tortoise",
+  "title": "Galápagos tortoise",
+  "plan": "Chelonian",
+  "build": {
+    "shell": "domed",
+    "feet": "columns",
+    "neck": "hidden",
+    "scutes": "plain",
+    "color": "#2f2c29",
+    "skin": "#4b4640",
+    "plastron": "#3a352f",
+    "proportions": {
+      "neck": 1.35,
+      "legs": 1.1,
+      "tail": 0.6
+    }
+  },
+  "terms": {
+    "common": [
+      "Galápagos tortoise",
+      "Galapagos tortoise",
+      "giant tortoise",
+      "Galápagos giant tortoise"
+    ],
+    "scientific": ["Chelonoidis niger"],
+    "ncbitaxon": ["NCBITaxon:66189"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Chelonoidis_nigra/",
+      "facts": "up to 1.1 m long; the carapace resembles a black, horny shield; it can raise its head on a long neck; elephantine feet that lack all traces of webbing"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Gal%C3%A1pagos_tortoise",
+      "facts": "the largest living tortoise; those of the humid highlands larger, with domed shells and short necks"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Chelonian with every listed part labeled, calm, walking or swimming, alert, withdrawn where it can, basking and swimming where it does, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

@@ -689,3 +689,89 @@ The red-knee is cited under Brachypelma smithi, the name ADW and NCBI give it; a
 **Nothing else drew differently.** `tube.ts`'s `capsule` moved there from reptile.ts unchanged. Every species on main (24) in two or three moods each, and plain builds of every plan, were drawn by origin/main's scene package and by this branch and hashed with `drawingDigest`: 73 drawings, all identical. The goldens in rig.test.ts and rigs.test.ts hold.
 
 **At merge (2026-12-15): forms and glosses.** The guides test that what teaches bodies names forms, never a species, listed "spider" and "insect" among the forbidden kinds, from when a spider could only be composed on the generic legs plan. Insect and Arachnid made both forms, as "fish" and "snakes" are, so they left the list, and "bee", "ant" and "tarantula" joined it. The test covers the guide's bodies and animals sections and the core figures' descriptions. A plan's own description glosses its options by an animal that has the shape, such as "elbowed (an ant's or a bee's)" or "hooded (a cobra's)", in every plan since Fish. That stays: a gloss says what a value looks like, in words the model already knows, while how to draw that animal is the catalog's.
+
+## 2026-12-15: Cetacean and Chelonian, whales on the tube and turtles in a rigid shell (step 5b)
+
+The species list asks for whales and dolphins, and for turtles, which Serpent and Reptile left to a plan of their own. Each body is modeled as what holds its shape.
+
+**Cetacean on the tube, bent up and down** (`scene/src/cetacean.ts`). A whale's body is a smooth spindle that bends along its length, which is what the tube draws. The tube stays as it is for Serpent and Reptile: the whale's spine bends in its own vertical plane, never sideways, because a whale's flukes are horizontal and beat up and down by flexing the tail stock dorsally and ventrally, where a fish's tail beats from side to side. Measured on the default build: at a quarter beat the fluke tip rises 0.24 above its rest, at three quarters it falls 0.31 below it, and seen from above its sideways position stays at −0.520 throughout. The describe says so, and a unit test holds it.
+- Heads: beak (a dolphin's beak under its melon), blunt, broad (a rorqual's, flat and U-shaped from above) and block (a third of the length, standing above the back behind it, over a narrow underslung jaw). The mouth is teeth (one blowhole) or baleen (two, in a V).
+- Fins are flat blades on the tube (`Blade`, `bladeOutline`, shared in tube.ts): the dorsal fin (falcate, tall, small, a hump with ridges, or none), the flippers (pointed, paddle, or long with a knobbed leading edge) and the flukes (swept, broad, or scalloped).
+- Also: throat grooves, tubercles, wrinkled skin, an eye patch, a saddle behind the dorsal fin, a pale flank lobe, and mottling. The belly, flanks and cape are bands laid on the tube as whole patches along a run of stations (`patchOn`), so a band never shows a seam where segments meet.
+- The spout is a plume of mist widening as it rises: puff, bushy, column, or forward (a sperm whale's, angled forward and to the left).
+- `swim` counts fluke beats and `blow` counts breaths, each a spout that rises and fades. Both rest on whole counts.
+- Moods: calm, diving (head down, back arched), feeding (mouth open, a pleated throat filled) and resting (still, the tail hanging), from five numbers (pitch, arch, gape, throat, droop).
+
+**Chelonian, a rigid shell** (`scene/src/chelonian.ts`). A turtle's body is a box of bone, and only the head, legs and tail move. Neither the tube nor rigid plates fit: the tube bends, and plates turn at joints. So the carapace is one fixed surface, a dome whose height is H·(1 − ρ^p)^e over an oval plan, with ρ the distance from the middle and p and e shaping it. It sits over a flat plastron, and a bridge joins the two on the near side.
+- Shells: domed (H 0.86), flat (H 0.3, slightly narrower behind), or a sea turtle's teardrop (H 0.26, wider in front).
+- The legs are two bones each (`twoBone3`), with feet of four kinds: columns (a tortoise's), claws, webbed, or flippers (flat blades, as the whale's are). The neck is a curve out of the front opening, with the head on it.
+- The neck either draws straight back in (hidden-necked), folds sideways under the rim (side-necked), or never draws in (a sea turtle's).
+- A box turtle's `hinge` swings the plastron's front lobe up to close the shell when it withdraws.
+- Scutes are the shell's own pattern, laid on the dome: five vertebrals, four costals a side and 24 marginals, with the seams drawn as lines over the horn. The patterns are rings (growth rings), rays, lines (a slider's bars) and spots. Head marks are stripes, spots or a sea turtle's plates.
+- `stride` counts the walk, on diagonal pairs (near fore with far hind) and at rest on whole counts. `stroke` counts swimming strokes, with a sea turtle's fore flippers beating together. These are two counts, not a gait enum, because a body has one or the other: refused in words are `stride` with flippers, `stroke` with a tortoise's columns, swimming for a tortoise, and withdrawing for a neck that cannot.
+- Moods: calm, alert (standing tall, head up), withdrawn (head and legs in, the shell set down), basking (lying on the plastron, legs stretched behind, head raised) and swimming. They come from six numbers: neckOut, lift, legs, stand, splay and swim.
+
+Both plans share the earlier plans' conventions:
+- two views, `side` and `above`;
+- facing either way;
+- a layout box that is the union over every mood and gait sample, so a mood never moves it;
+- anchors on what the camera sees as drawn.
+
+**A part wholly hidden behind what is drawn over it is left out.** Such a part would be drawn but never seen, named and found nowhere, and Callouts refuses a label on a hidden part. This applies to:
+- the whale's far flipper and fluke when the body covers them;
+- its jaw when the head covers it from above;
+- the turtle's far legs when the shell, its near legs or its tail cover them;
+- its tail, its neck when the head covers it, and its head when withdrawn.
+
+Each test is against the occluder's outline as drawn. A far leg's reach counts each joint as wide as it is drawn and each toe's tip.
+
+**What looking changed.** Every frame was drawn through the components with resvg, in dark and light, with Callouts on every listed part, in each gait and mood.
+- *Bands across the belly broke apart in a dive and from above.* `patchOn` turned each point of a patch by whole turns separately, so a patch across the seam at ±180° split in two. It now turns the whole patch at once.
+- *Seams and stripes showed where segments met.* The body is now drawn in one tone over an underlay of its whole outline, with bands drawn as whole patches.
+- *The head met the body at a hard edge, with a white spike at the jaw.* The head now carries its own belly bands, and a belly-colored throat fills the space between the mouth's corner and the body.
+- *The sperm whale's block did not stand out, and its wrinkles read as scales.* The block now stands above the back (its top 1.1 of the radius), and the wrinkles are longer, flatter strokes in seven soft rows.
+- *Diving, seen from above, the sperm whale's blowhole floated ahead of its head.* A tube's outline runs along its sides, and the face of a blunt front tipped toward the camera bulges past it. Each ring whose visible face reaches past the outline is now drawn in under the head (`frontFaces`). On a pointed head no ring does.
+- *The blue whale read as a whale shark.* Its spots are finer, longer and lighter, and its body slimmer.
+- *The orca's saddle sat under its fin.* It is now behind the fin, as the species' descriptions place it.
+- *A spout read as a mushroom.* It is now a plume of nine puffs widening as it rises. It has no outline, as no part does in the flat style, and its mist is gray enough to show on white.
+- *The tortoise's dome was flat, and its marginals covered most of its side.* H went from a low dome to 0.86. Scutes are now laid out by the share of the way over the dome (arc length), not by plan position, so a high dome's marginals stay a band at the bottom.
+- *The slider's lines read as wedges, and its ear patch was too small to find.* The lines are now bars, two down each costal and one across each vertebral. The head is 1.15 and the patch larger.
+- *The sea turtle's flippers hung straight down.* At rest they lie back and out. Its rays are thinner and uneven, and its head plates fewer.
+- *The box turtle's spots were too regular, and its hinge was missing from its parts.* The spots are now uneven, stretched blotches. A species' parts are read from the default pose and from the poses its plan shows (`PLAN_SHOWS`), now alert and withdrawn for Chelonian, so the hinge counts.
+- *Scutes were outlined, against the flat style's rule.* The seams were each scute's stroke. They are now lines of their own over the horn, as the grooves between scutes are, and the flat-figure test holds for both plans.
+
+**Rejected.**
+- A breach: there is no sea surface to break, and a near-vertical pose would swell the layout box for every mood.
+- A gait enum for Chelonian: two counts, `stride` and `stroke`, say it, and each is refused where the body cannot do it.
+- The box turtle's hooked upper jaw: not modeled at story size.
+- The far legs among a turtle's species parts: hidden from the side, so never named.
+
+**The species.** Each cites its Animal Diversity Web account and its Wikipedia article, both fetched 2026-12-15, quoting only facts on those pages.
+
+| species | plan | build |
+|---|---|---|
+| bottlenose dolphin (NCBITaxon:9739) | Cetacean | beak, teeth, falcate dorsal fin, a darker cape over gray flanks, pale belly |
+| orca (9733) | Cetacean | blunt head, tall dorsal fin, paddle flippers, white eye patch, gray saddle behind the fin, white flank lobe |
+| humpback whale (9773) | Cetacean | broad head, baleen, small humped dorsal fin, long white flippers with knobs, scalloped flukes, throat grooves, tubercles |
+| sperm whale (9755) | Cetacean | block head, lower teeth, a hump and ridges for a dorsal fin, a forward spout, wrinkled skin |
+| blue whale (9771) | Cetacean | broad head, baleen, small dorsal fin near the tail, mottled with pale spots, slender, a tall column spout |
+| Galápagos tortoise (66189) | Chelonian | domed, column legs, plain dark scutes, long neck |
+| green sea turtle (8469) | Chelonian | teardrop shell, flippers, a neck that never draws in, rayed scutes, head plates, yellow plastron |
+| red-eared slider (31138) | Chelonian | flat, webbed feet, yellow lines on the scutes, striped head and legs, red ear patch |
+| eastern box turtle (391345) | Chelonian | high dome, clawed feet, hinged plastron, orange spots on shell and head, red iris |
+
+The sperm whale's ADW account is under Physeter catodon, the name ADW gives it. The test of each whale is at story size: the humpback's flippers reach down more than 1.6 times as far as the blue whale's, and the sperm whale's block is 0.31 of its length.
+
+**Search.** taxa.ts is regenerated by its generator: 42 taxa, 346 group names. NCBI names every group asked for: whales and cetaceans (Cetacea), marine dolphins (Delphinidae), tooth whales, baleen whales, turtles (Testudines), tortoises (Testudinidae), sea turtles (Cheloniidae) and hidden-necked turtles. So no plain name is added. In catalog.test.ts:
+- "whale", "whales" and "cetacean" find the five whales;
+- "dolphin" finds the bottlenose and the orca, which is a dolphin;
+- "baleen whales" ranks the humpback and the blue whale first;
+- "orca", "killer whale", "sperm whale", "sea turtle", "box turtle" and "slider" each find their species;
+- "turtle" finds all four turtles, and "tortoise" the tortoise;
+- "reptile" now finds the turtles too.
+
+**The budgets.**
+- The animals page had 44 characters to spare, too few for two plans. So it is split: Insect and Arachnid move to a new page, figures/insects ("SIX LEGS AND EIGHT"), and the animals page keeps the vertebrates with one sentence per new plan, naming no species. The animals page is 24,750 of 25,000 characters, and the insects page about 5,900.
+- The manual gains two component lines and one page line. Room came from the figures guide's summary, whose opening list ("bodies, people, animals, plants and everyday things") repeated what follows it, and from both describes, tightened clause by clause with no fact dropped. The manual is at most 44,991 of 45,000 characters.
+
+**Nothing else drew differently.** tube.ts gains only new exports. Every species on main (33), each drawn plain, facing left, mid-stride and from above, and every standard component drawn plain, were drawn by origin/main's scene package and by this branch and hashed with `drawingDigest`: 225 drawings, all identical. The goldens in rig.test.ts and rigs.test.ts hold.

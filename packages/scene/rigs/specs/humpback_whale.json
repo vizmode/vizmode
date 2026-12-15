@@ -1,0 +1,47 @@
+{
+  "name": "humpback_whale",
+  "title": "Humpback whale",
+  "plan": "Cetacean",
+  "build": {
+    "head": "broad",
+    "mouth": "baleen",
+    "dorsal": "small",
+    "flippers": "long",
+    "flukes": "scalloped",
+    "spout": "bushy",
+    "grooves": true,
+    "knobs": true,
+    "proportions": {
+      "girth": 1.18
+    },
+    "color": "#26292d",
+    "belly": "#e9e8e3",
+    "chin": "#26292d",
+    "flipper": "#ecebe6"
+  },
+  "terms": {
+    "common": ["humpback whale", "humpback"],
+    "scientific": ["Megaptera novaeangliae"],
+    "ncbitaxon": ["NCBITaxon:9773"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Megaptera_novaeangliae/",
+      "facts": "flippers almost a third of the body length, largely white, with knobs on the leading edge; flukes with a scalloped trailing edge; the dorsal fin a small triangle, often stepped or humped; 14 to 35 ventral grooves"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Humpback_whale",
+      "facts": "generally 14 to 15 m; long flippers, each around one-third of its body length; bumps or tubercles on the head and the flippers' front edge; a jagged trailing edge on the fluke"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Cetacean with every listed part labeled, calm, swimming, diving, feeding, resting and blowing, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}
