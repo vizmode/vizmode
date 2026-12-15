@@ -12,6 +12,7 @@ import { LEGACY_PINS, pinOf } from "./catalog.ts";
 import { INK, parseColor } from "./color.ts";
 import type { RGBA } from "./color.ts";
 import type {
+  CameraView,
   Component,
   ImageTable,
   Ink,
@@ -39,6 +40,7 @@ import { suggest } from "./suggest.ts";
 import type { Box, Matrix, Vec } from "./geometry.ts";
 import {
   EMPTY_BOX,
+  FRAME,
   besideLine,
   IDENTITY,
   intersects,
@@ -204,6 +206,8 @@ export interface FlattenEnv {
   readonly warn?: (message: string, prop?: string) => void;
   /** How magnified the node is shown; see `RenderContext.zoom`. */
   readonly zoom?: () => number;
+  /** What the camera shows; see `RenderContext.view`. */
+  readonly view?: () => CameraView;
   /** Where the node was placed; see `RenderContext.placement`. */
   readonly placement?: () => Matrix | undefined;
   /** The path the node rides; see `RenderContext.riding`. */
@@ -1374,6 +1378,7 @@ export function contextFor(node: string, env: FlattenEnv): RenderContext {
     get zoom() {
       return env.zoom?.() ?? 1;
     },
+    view: () => env.view?.() ?? { box: FRAME, zoom: 1 },
     ...(env.space === undefined ? {} : { space: env.space }),
     ...(env.between === undefined ? {} : { between: env.between }),
     paramDef: (name: string) => env.paramDefs[name],

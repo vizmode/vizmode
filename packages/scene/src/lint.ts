@@ -60,12 +60,14 @@ import {
   encloses,
   inside,
   isSolid,
+  longWayOut,
   isSpeck,
   runAlong,
 } from "./outline.ts";
 import type { Region } from "./region.ts";
 import {
   Regions,
+  clipLinesOf,
   contains,
   edgeDistance,
   markLines,
@@ -1331,22 +1333,49 @@ function lintLeaders(
       });
       return holders.some((h) => liningOf(piece, h));
     };
+    // Where the leader leaves a shape that holds its part, the body the
+    // part is drawn on, it crosses the rest of that body's own part too,
+    // its tones and markings, but must leave by the short way
+    // (longWayOut), as Callouts lays it out.
+    const last = l.points.at(-1)!;
+    const leaves = (piece: InkMark): boolean =>
+      piece.area &&
+      encloses(piece, start[0], start[1]) &&
+      !encloses(piece, last[0], last[1]);
+    const skipped = (m: Mark): boolean =>
+      m.glyph !== undefined ||
+      !shows(m) ||
+      m.opening !== undefined ||
+      backdrops.has(m.node) ||
+      infos.get(m.node)?.component === "Callouts" ||
+      isOpen(open, m.node, m.key.slice(m.node.length + 1)) ||
+      (m.node === target && (!keyed || inElement(m, part!))) ||
+      // What a lens shows around the part labeled in it is the lens's
+      // background, which the leader must cross to get out.
+      (m.node === target && m.enlarged === true);
+    const bodies = new Set<string>();
+    for (const [i, m] of marks.entries()) {
+      const b = bounds[i]!;
+      if (
+        start[0] < b.x0 ||
+        start[0] > b.x1 ||
+        start[1] < b.y0 ||
+        start[1] > b.y1 ||
+        skipped(m) ||
+        !leaves(inkAt(i))
+      ) {
+        continue;
+      }
+      const named = nameOf(m);
+      // An unkeyed node's marks share its name, and are no one body.
+      if (named !== m.node) {
+        bodies.add(named);
+      }
+    }
     const through = new Set<string>();
     const along = new Map<string, number>();
     for (const [i, m] of marks.entries()) {
-      if (
-        m.glyph !== undefined ||
-        !shows(m) ||
-        m.opening !== undefined ||
-        backdrops.has(m.node) ||
-        infos.get(m.node)?.component === "Callouts" ||
-        isOpen(open, m.node, m.key.slice(m.node.length + 1)) ||
-        (m.node === target && (!keyed || inElement(m, part!))) ||
-        // What a lens shows around the part labeled in it is the
-        // lens's background, which the leader must cross to get out.
-        (m.node === target && m.enlarged === true) ||
-        !intersects(grown(box, SKIM + m.width), bounds[i]!)
-      ) {
+      if (skipped(m) || !intersects(grown(box, SKIM + m.width), bounds[i]!)) {
         continue;
       }
       const piece = inkAt(i);
@@ -1357,7 +1386,20 @@ function lintLeaders(
       const holds = piece.area && encloses(piece, start[0], start[1]);
       const beneath = i < (cutInto.get(m.node) ?? -1);
       const runs = beneath ? outside.get(m.node)! : [l.points];
-      if (isSolid(piece) && !holds && !through.has(named)) {
+      if (
+        holds &&
+        isSolid(piece) &&
+        leaves(piece) &&
+        longWayOut(piece, l.points, runs)
+      ) {
+        through.add(named);
+      }
+      if (
+        isSolid(piece) &&
+        !holds &&
+        !bodies.has(named) &&
+        !through.has(named)
+      ) {
         for (const pts of runs) {
           for (let k = 1; k < pts.length; k++) {
             if (crossings([piece], pts[k - 1]!, pts[k]!).length > 0) {
@@ -1638,6 +1680,13 @@ function asInk(m: Mark, box: Box): InkMark {
       lines ??= markLines(m);
       return lines;
     },
+    ...(m.clip === undefined
+      ? {}
+      : {
+          get clip() {
+            return clipLinesOf(m)!;
+          },
+        }),
     area: filled || m.path.some((sub) => sub.closed),
     filled,
     width: m.stroke !== null && m.stroke[3] > 0 ? m.width : 0,

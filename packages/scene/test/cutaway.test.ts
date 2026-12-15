@@ -223,11 +223,15 @@ void suite("leaders into a cutaway", () => {
   });
 
   void test("still meet what the window is cut into where it shows outside the window", () => {
-    // A band reaching past the window, along which the leader runs.
+    // A band reaching past the window, within which the leader runs.
+    // It was "runs along the edge" while a shape round the leader's start
+    // was free to cross at any length; the leader runs inside the band
+    // for 0.8 where it shows, the long way out of it (outline.ts,
+    // longWayOut), so it runs through it (#240).
     const f = run([torso({ band: 3.9 }), labels({}, "left")]);
     const w = warnings(f, "labels");
     assert.equal(w.length, 1, w.join("\n"));
-    assert.match(w[0]!, /runs along the edge of "t\.band"/);
+    assert.match(w[0]!, /runs through "t\.band"/);
   });
 
   void test("still meet what lies inside, and what is drawn over the window", () => {

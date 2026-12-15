@@ -62,6 +62,27 @@ export function clipRegion(clip: Clip): Region {
   return r;
 }
 
+const clipLines = new WeakMap<Clip, readonly Float64Array[]>();
+
+/**
+ * A mark's clips as closed polylines in scene space, each running back
+ * to its start, as `markLines` gives an area's: `InkMark.clip`.
+ */
+export function clipLinesOf(
+  mark: Pick<Mark, "clip">,
+): readonly (readonly Float64Array[])[] | undefined {
+  return mark.clip?.map((c) => {
+    let lines = clipLines.get(c);
+    if (lines === undefined) {
+      lines = clipRegion(c).rings.map((r) =>
+        Float64Array.of(...r, r[0]!, r[1]!),
+      );
+      clipLines.set(c, lines);
+    }
+    return lines;
+  });
+}
+
 /** Whether a point of a mark shows through the mark's clips. */
 export function visible(mark: Mark, x: number, y: number): boolean {
   return (

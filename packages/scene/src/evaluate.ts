@@ -11,6 +11,7 @@
 import type { AssetTable } from "./catalog.ts";
 import { formatColor, lerpColor, parseColor } from "./color.ts";
 import type {
+  CameraView,
   Component,
   Control,
   ImageTable,
@@ -80,7 +81,13 @@ import { compileIntegrand } from "./integral.ts";
 import type { Placed } from "./layout.ts";
 import type { LayoutItem } from "./layout.ts";
 import { FILL_MAX_GAP, isSize, sizeScale, solveLayout } from "./layout.ts";
-import { MIN_TEXT_SIZE, isStandard, lint, lintBounds } from "./lint.ts";
+import {
+  MIN_TEXT_SIZE,
+  isStandard,
+  lint,
+  lintBounds,
+  viewBox,
+} from "./lint.ts";
 import { TITLE } from "./beat.ts";
 import { citeMarks } from "./cite.ts";
 import type {
@@ -107,7 +114,7 @@ import {
   transformPath,
 } from "./path.ts";
 import type { Region } from "./region.ts";
-import { markLines, pathRegion, regionOf } from "./region.ts";
+import { clipLinesOf, markLines, pathRegion, regionOf } from "./region.ts";
 import { edgeToward, middleOf, outlineMarks } from "./outline.ts";
 import {
   ambiguousPath,
@@ -594,7 +601,7 @@ function evaluateWith(
     undefined,
     steady,
   );
-  if (first.zoomed.size === 0 && first.placements.size === 0) {
+  if (first.zoomed.size === 0 && first.placements.size === 0 && !first.viewed) {
     return first.frame;
   }
   const zooms = new Map<string, number>();
@@ -612,7 +619,11 @@ function evaluateWith(
     library,
     shaper,
     options,
-    { zooms, placements: first.placements },
+    {
+      zooms,
+      placements: first.placements,
+      view: { box: viewBox(first.frame.view), zoom: first.frame.view.zoom },
+    },
     steady,
   );
   return {
@@ -625,12 +636,14 @@ function evaluateWith(
 }
 
 /**
- * What a first pass measured for the second: each node's magnification
- * and, for the nodes that asked, where they were placed.
+ * What a first pass measured for the second: each node's magnification,
+ * for the nodes that asked, where they were placed, and what the camera
+ * shows.
  */
 interface Measured {
   readonly zooms: ReadonlyMap<string, number>;
   readonly placements: ReadonlyMap<string, Matrix>;
+  readonly view: CameraView;
 }
 
 /**
@@ -901,9 +914,14 @@ function evaluatePass(
   frame: Frame;
   zoomed: ReadonlySet<string>;
   placements: ReadonlyMap<string, Matrix>;
+  viewed: boolean;
 } {
   const zooms = measured?.zooms;
   const zoomed = new Set<string>();
+  // What the camera shows: known now for a camera set by its center and
+  // zoom; for one that frames nodes, measured by a first pass.
+  const framed = scene.camera.focus !== undefined;
+  let viewed = false;
   const located = new Set<string>();
   const placements = new Map<string, Matrix>();
   const provisional =
@@ -1912,6 +1930,19 @@ function evaluatePass(
             zoomed.add(id);
             return zooms?.get(id) ?? (node.fixed === true ? 1 : provisional);
           },
+          view: (): CameraView => {
+            if (framed && measured === undefined) {
+              viewed = true;
+            }
+            if (measured !== undefined) {
+              return measured.view;
+            }
+            const center = scene.camera.center ?? [0, 0];
+            return {
+              box: viewBox({ center, zoom: provisional, rotate: 0 }),
+              zoom: provisional,
+            };
+          },
           placement: () => {
             located.add(id);
             return measured?.placements.get(id);
@@ -2603,6 +2634,7 @@ function evaluatePass(
       pending.length > 0 ? { ...frame, pending: waitingOn(pending) } : frame,
     zoomed,
     placements,
+    viewed,
   };
 }
 
@@ -2778,6 +2810,13 @@ function inkBy(
         lines ??= markLines(m);
         return lines;
       },
+      ...(m.clip === undefined
+        ? {}
+        : {
+            get clip() {
+              return clipLinesOf(m)!;
+            },
+          }),
       area: filled || m.path.some((sub) => sub.closed),
       filled,
       width: m.stroke !== null && m.stroke[3] > 0 ? m.width : 0,

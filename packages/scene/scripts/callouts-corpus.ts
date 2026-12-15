@@ -1,0 +1,620 @@
+/**
+ * Measures how Callouts lay out labels across a fixed corpus of
+ * figures, for comparing a change to Callouts before and after:
+ *
+ *     node packages/scene/scripts/callouts-corpus.ts measure out.json [--png dir] [--only a,b] [--light]
+ *     node packages/scene/scripts/callouts-corpus.ts compare before.json after.json
+ *     node packages/scene/scripts/callouts-corpus.ts sheet out.png dirA dirB case…
+ *
+ * The corpus: every anatomy figure with every part labeled (a figure of
+ * more than LOTS parts with an even LOTS of them, as a story would
+ * pick), each at story size (6 wide, or 7 tall for a tall one); the
+ * tissue figures again with "open" as their guide says; every species
+ * in its plan's default pose and in one other mood; and the Rig's four
+ * plans and a Person, each with all its parts labeled.
+ *
+ * For each layout it records the warnings on the Callouts, every
+ * leader's length, and how much of each runs inside parts of the
+ * drawing other than its own (`inside`), measured by geometry alone,
+ * not by Callouts' own rules, so the measure holds whatever rule
+ * Callouts follows. A leader whose `inside` passes CROSSES runs across
+ * a body. One frame at a time, as a loaded machine needs.
+ */
+
+import fs from "node:fs";
+import path from "node:path";
+import { createHash } from "node:crypto";
+import { fileURLToPath } from "node:url";
+import { Resvg } from "@resvg/resvg-js";
+import type { Asset, AssetTable } from "../src/catalog.ts";
+import { setAssetLoader } from "../src/catalog-load.ts";
+import { BACKGROUND, LIGHT_BACKGROUND } from "../src/color.ts";
+import { LIGHT } from "../src/effects.ts";
+import { evaluateScene } from "../src/evaluate.ts";
+import { FONT_FILES, createShaper } from "../src/shape.ts";
+import type { Frame } from "../src/mark.ts";
+import { formatIssue } from "../src/mark.ts";
+import { markLines } from "../src/region.ts";
+import type { Scene, SceneNode } from "../src/scene.ts";
+import { STANDARD_COMPONENTS } from "../src/std.ts";
+import { frameToSvg } from "../src/svg.ts";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const FIGURES = path.join(HERE, "..", "anatomy", "figures");
+const SPECIES = path.join(HERE, "..", "rigs", "species");
+
+/** The most labels a figure is given: more is a legend's job ("numbered"). */
+const LOTS = 16;
+
+/** How far into other parts a leader runs before it counts as crossing a body. */
+const CROSSES = 0.5;
+
+/** The tissue units, whose guide says to give their Callouts "open". */
+const TISSUES = [
+  "nephron",
+  "renal_corpuscle",
+  "liver_lobule",
+  "portal_triad",
+  "pulmonary_alveolus",
+  "intestinal_villus",
+];
+
+const versionOf = (text: string): string =>
+  createHash("sha256").update(text).digest("hex").slice(0, 16);
+
+const shaper = await createShaper({
+  loadMathEngine: () => import("../src/math-engine.ts"),
+  fonts: Object.fromEntries(
+    Object.entries(FONT_FILES).map(([face, file]) => [
+      face,
+      new Uint8Array(
+        fs.readFileSync(new URL(file, new URL("../fonts/", import.meta.url))),
+      ),
+    ]),
+  ),
+});
+
+/** Every asset on disk, pinned at its version. */
+const files = new Map<string, string>();
+for (const dir of [FIGURES, SPECIES]) {
+  for (const f of fs.readdirSync(dir).filter((f) => f.endsWith(".json"))) {
+    files.set(f.replace(/\.json$/, ""), path.join(dir, f));
+  }
+}
+const texts = new Map<string, string>();
+const text = (name: string): string => {
+  let t = texts.get(name);
+  if (t === undefined) {
+    t = fs.readFileSync(files.get(name)!, "utf8");
+    texts.set(name, t);
+  }
+  return t;
+};
+const PINS: AssetTable = Object.fromEntries(
+  [...files.keys()].map((n) => [
+    n,
+    {
+      version: versionOf(text(n)),
+      sources: (JSON.parse(text(n)) as Asset).sources.map((s) => s.id),
+    },
+  ]),
+);
+setAssetLoader((name, version) => {
+  if (!files.has(name)) {
+    return undefined;
+  }
+  const t = text(name);
+  return versionOf(t) === version ? (JSON.parse(t) as Asset) : undefined;
+});
+
+/** One layout of the corpus. */
+interface Case {
+  readonly name: string;
+  readonly figure: SceneNode;
+  /** The parts labeled, by key, with their names. */
+  readonly parts: readonly (readonly [string, string])[];
+  readonly open?: readonly string[];
+}
+
+/** An even `n` of a list, first and last kept. */
+function evenly<T>(list: readonly T[], n: number): T[] {
+  if (list.length <= n) {
+    return [...list];
+  }
+  return Array.from(
+    { length: n },
+    (_, i) => list[Math.round((i * (list.length - 1)) / (n - 1))]!,
+  );
+}
+
+function run(nodes: SceneNode[]): Frame {
+  const scene: Scene = { name: "corpus", nodes, params: {}, camera: {} };
+  return evaluateScene(scene, STANDARD_COMPONENTS, shaper, { assets: PINS });
+}
+
+async function settled(nodes: SceneNode[]): Promise<Frame> {
+  let f = run(nodes);
+  for (let i = 0; i < 5 && f.pending !== undefined; i++) {
+    await f.pending;
+    f = run(nodes);
+  }
+  return f;
+}
+
+/** A figure at story size: 6 wide, or 7 tall where 6 wide would be taller. */
+async function storySized(node: SceneNode, sized: "size" | "place") {
+  const at = (w: number): SceneNode =>
+    sized === "size"
+      ? { ...node, props: { ...node.props, size: w, at: [0, 0.4] } }
+      : { ...node, place: [{ center: [0, 0.4] }, { width: w }] };
+  const f = await settled([at(6)]);
+  const b = f.nodes.get(node.id)?.box;
+  const h = b === undefined ? 0 : b.y1 - b.y0;
+  return h > 7 ? at((6 * 7) / h) : at(6);
+}
+
+async function corpus(): Promise<Case[]> {
+  const out: Case[] = [];
+  for (const name of [...files.keys()].sort()) {
+    const file = files.get(name)!;
+    const asset = JSON.parse(text(name)) as Asset & {
+      parts: { key: string; name: string }[];
+      body: { plan?: string };
+    };
+    if (file.startsWith(FIGURES)) {
+      const parts = evenly(
+        asset.parts.map((p) => [p.key, p.name] as const),
+        LOTS,
+      );
+      const figure = await storySized(
+        { id: "f", use: "Anatomy", props: { figure: name } },
+        "size",
+      );
+      out.push({ name, figure, parts });
+      if (TISSUES.includes(name)) {
+        out.push({ name: `${name}+open`, figure, parts, open: ["f"] });
+      }
+      continue;
+    }
+    const plan = asset.body.plan!;
+    const parts = asset.parts.map((p) => [p.key, p.name] as const);
+    const other: Record<string, Record<string, unknown>> = {
+      Quadruped: { mood: "afraid" },
+      Avian: { pose: "fly" },
+      Fish: { mood: "fleeing", swim: 0.6 },
+    };
+    for (const [mood, extra] of [
+      ["rest", {}],
+      [Object.values(other[plan] ?? {})[0], other[plan] ?? {}],
+    ] as const) {
+      const figure = await storySized(
+        { id: "f", use: plan, props: { asset: name, ...extra } },
+        "place",
+      );
+      out.push({ name: `${name}:${String(mood)}`, figure, parts });
+    }
+  }
+  const rigs: [string, SceneNode][] = [
+    ...["biped", "quadruped", "winged", "legs"].map(
+      (plan): [string, SceneNode] => [
+        `rig:${plan}`,
+        { id: "f", use: "Rig", props: { plan } },
+      ],
+    ),
+    ["person", { id: "f", use: "Person", props: {} }],
+    [
+      "person:walk",
+      { id: "f", use: "Person", props: { pose: "walk", facing: "right" } },
+    ],
+  ];
+  for (const [name, node] of rigs) {
+    const figure = await storySized(node, "place");
+    const f = await settled([figure]);
+    // A Rig's bones, each keyed under "rig"; a Person's named parts.
+    const keys =
+      node.use === "Rig"
+        ? new Set(
+            f.marks
+              .filter((m) => m.node === "f")
+              .map((m) => m.key.split("/")[2]!)
+              .filter(
+                (k) =>
+                  k !== undefined && !/^(path|text|math|group|use)\d+$/.test(k),
+              ),
+          )
+        : [
+            "head",
+            "torso",
+            "armL",
+            "armR",
+            "legL",
+            "legR",
+            "handL",
+            "handR",
+            "mouth",
+            "eyeL",
+            "browR",
+          ];
+    const parts = [...keys].map((k) => [k, k] as const);
+    out.push({ name, figure, parts: evenly(parts, LOTS) });
+  }
+  return out;
+}
+
+function nodesOf(c: Case): SceneNode[] {
+  return [
+    c.figure,
+    {
+      id: "c",
+      use: "Callouts",
+      props: {
+        around: "f",
+        ...(c.open === undefined ? {} : { open: c.open }),
+        labels: c.parts.map(([k, name]) => ({ to: `f.${k}`, text: name })),
+      },
+    },
+  ];
+}
+
+type Ring = Float64Array;
+
+/** Whether a point lies inside rings, even-odd. */
+function within(rings: readonly Ring[], x: number, y: number): boolean {
+  let odd = false;
+  for (const r of rings) {
+    for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
+      const xi = r[i]!;
+      const yi = r[i + 1]!;
+      const xj = r[j]!;
+      const yj = r[j + 1]!;
+      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) {
+        odd = !odd;
+      }
+    }
+  }
+  return odd;
+}
+
+/** A filled shape of the figure, its clips with it, and its part's keys. */
+interface Shape {
+  readonly keys: readonly string[];
+  readonly rings: readonly Ring[];
+  readonly clips: readonly (readonly Ring[])[];
+  readonly box: readonly [number, number, number, number];
+}
+
+function shapesOf(f: Frame): Shape[] {
+  const out: Shape[] = [];
+  for (const m of f.marks) {
+    if (
+      m.node !== "f" ||
+      m.fill === null ||
+      m.fill[3] * m.opacity < 0.1 ||
+      m.glyph !== undefined
+    ) {
+      continue;
+    }
+    const rings = markLines(m);
+    if (rings.length === 0) {
+      continue;
+    }
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    for (const r of rings) {
+      for (let i = 0; i < r.length; i += 2) {
+        x0 = Math.min(x0, r[i]!);
+        x1 = Math.max(x1, r[i]!);
+        y0 = Math.min(y0, r[i + 1]!);
+        y1 = Math.max(y1, r[i + 1]!);
+      }
+    }
+    const clips = (m.clip ?? []).map((c) =>
+      markLines({
+        ...m,
+        path: c.path,
+        matrix: c.matrix,
+        fill: [0, 0, 0, 1],
+      }),
+    );
+    out.push({
+      keys: m.key.split("/").slice(1),
+      rings,
+      clips,
+      box: [x0, y0, x1, y1],
+    });
+  }
+  return out;
+}
+
+/** The leaders the Callouts drew, by label key: each a polyline or several. */
+function leadersOf(f: Frame): Map<string, [number, number][][]> {
+  const out = new Map<string, [number, number][][]>();
+  for (const m of f.marks) {
+    if (m.node !== "c" || !m.key.endsWith("/leader")) {
+      continue;
+    }
+    const key = m.key.split("/")[1]!;
+    const lines = markLines(m).map((l) => {
+      const pts: [number, number][] = [];
+      for (let i = 0; i + 1 < l.length; i += 2) {
+        pts.push([l[i]!, l[i + 1]!]);
+      }
+      return pts;
+    });
+    out.set(key, [...(out.get(key) ?? []), ...lines]);
+  }
+  return out;
+}
+
+/** How long a leader runs inside shapes that are not its own part's. */
+function insideOthers(
+  pts: readonly [number, number][],
+  shapes: readonly Shape[],
+  own: string,
+): number {
+  const others = shapes.filter((s) => !s.keys.includes(own));
+  let n = 0;
+  const STEP = 0.02;
+  for (let k = 1; k < pts.length; k++) {
+    const [ax, ay] = pts[k - 1]!;
+    const [bx, by] = pts[k]!;
+    const len = Math.hypot(bx - ax, by - ay);
+    const steps = Math.max(1, Math.ceil(len / STEP));
+    for (let s = 0; s < steps; s++) {
+      const t = (s + 0.5) / steps;
+      const x = ax + (bx - ax) * t;
+      const y = ay + (by - ay) * t;
+      const hit = others.some(
+        (o) =>
+          x >= o.box[0] &&
+          x <= o.box[2] &&
+          y >= o.box[1] &&
+          y <= o.box[3] &&
+          within(o.rings, x, y) &&
+          o.clips.every((c) => within(c, x, y)),
+      );
+      if (hit) {
+        n += len / steps;
+      }
+    }
+  }
+  return n;
+}
+
+function lengthOf(pts: readonly [number, number][]): number {
+  let n = 0;
+  for (let k = 1; k < pts.length; k++) {
+    n += Math.hypot(pts[k]![0] - pts[k - 1]![0], pts[k]![1] - pts[k - 1]![1]);
+  }
+  return n;
+}
+
+/** What one layout measures. */
+interface Measured {
+  readonly name: string;
+  readonly labels: number;
+  readonly warnings: string[];
+  readonly length: number;
+  readonly max: number;
+  readonly inside: number;
+  readonly crossing: number;
+  /** Each label's leader length and inside, by key. */
+  readonly leaders: Record<string, [number, number]>;
+  readonly ms: number;
+}
+
+const round = (x: number) => Math.round(x * 1000) / 1000;
+
+function measure(c: Case, f: Frame, ms: number): Measured {
+  const shapes = shapesOf(f);
+  const leaders: Record<string, [number, number]> = {};
+  let length = 0;
+  let max = 0;
+  let inside = 0;
+  let crossing = 0;
+  for (const [key, lines] of leadersOf(f)) {
+    let l = 0;
+    let i = 0;
+    for (const pts of lines) {
+      l += lengthOf(pts);
+      i += insideOthers(pts, shapes, key);
+    }
+    leaders[key] = [round(l), round(i)];
+    length += l;
+    max = Math.max(max, l);
+    inside += i;
+    if (i > CROSSES) {
+      crossing++;
+    }
+  }
+  return {
+    name: c.name,
+    labels: c.parts.length,
+    warnings: f.issues
+      .filter((i) => i.severity === "warning" && i.node === "c")
+      .map(formatIssue),
+    length: round(length),
+    max: round(max),
+    inside: round(inside),
+    crossing,
+    leaders,
+    ms: Math.round(ms),
+  };
+}
+
+function png(f: Frame, light: boolean, width = 960): Buffer {
+  const svg = frameToSvg(f, {
+    width,
+    ...(light
+      ? { look: LIGHT, background: LIGHT_BACKGROUND }
+      : { background: BACKGROUND }),
+  });
+  return new Resvg(svg).render().asPng();
+}
+
+const safe = (name: string) => name.replace(/[^a-z0-9_+-]/gi, "_");
+
+async function measureAll(args: string[]): Promise<void> {
+  const out = args[0]!;
+  const flag = (n: string) => {
+    const i = args.indexOf(n);
+    return i < 0 ? undefined : args[i + 1];
+  };
+  const dir = flag("--png");
+  const only = flag("--only")?.split(",");
+  const light = args.includes("--light");
+  const all = await corpus();
+  const cases =
+    only === undefined ? all : all.filter((c) => only.includes(c.name));
+  const results: Measured[] = fs.existsSync(out)
+    ? (JSON.parse(fs.readFileSync(out, "utf8")) as Measured[])
+    : [];
+  const done = new Set(results.map((r) => r.name));
+  if (dir !== undefined) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+  for (const c of cases) {
+    if (done.has(c.name) && only === undefined) {
+      continue;
+    }
+    const t0 = performance.now();
+    const f = await settled(nodesOf(c));
+    const m = measure(c, f, performance.now() - t0);
+    const at = results.findIndex((r) => r.name === c.name);
+    if (at >= 0) {
+      results[at] = m;
+    } else {
+      results.push(m);
+    }
+    fs.writeFileSync(out, JSON.stringify(results, null, 1));
+    if (dir !== undefined) {
+      fs.writeFileSync(path.join(dir, `${safe(c.name)}.png`), png(f, false));
+      if (light) {
+        fs.writeFileSync(
+          path.join(dir, `${safe(c.name)}.light.png`),
+          png(f, true),
+        );
+      }
+    }
+    console.log(
+      `${c.name}: ${m.warnings.length} warnings, length ${m.length}, max ${m.max}, inside ${m.inside}, crossing ${m.crossing} (${m.ms} ms)`,
+    );
+  }
+}
+
+function totals(rs: readonly Measured[]) {
+  return {
+    layouts: rs.length,
+    warnings: rs.reduce((n, r) => n + r.warnings.length, 0),
+    length: round(rs.reduce((n, r) => n + r.length, 0)),
+    inside: round(rs.reduce((n, r) => n + r.inside, 0)),
+    crossing: rs.reduce((n, r) => n + r.crossing, 0),
+    maxOfMax: round(Math.max(...rs.map((r) => r.max))),
+    sumOfMax: round(rs.reduce((n, r) => n + r.max, 0)),
+  };
+}
+
+function compare(args: string[]): void {
+  const a = JSON.parse(fs.readFileSync(args[0]!, "utf8")) as Measured[];
+  const b = JSON.parse(fs.readFileSync(args[1]!, "utf8")) as Measured[];
+  const byName = new Map(b.map((r) => [r.name, r]));
+  const both = a.filter((r) => byName.has(r.name));
+  console.log("before", JSON.stringify(totals(both)));
+  console.log(
+    "after ",
+    JSON.stringify(totals(both.map((r) => byName.get(r.name)!))),
+  );
+  const changed: string[] = [];
+  for (const r of both) {
+    const s = byName.get(r.name)!;
+    const worse: string[] = [];
+    if (s.warnings.length > r.warnings.length) {
+      worse.push(`warnings ${r.warnings.length}→${s.warnings.length}`);
+    }
+    if (s.crossing > r.crossing) {
+      worse.push(`crossing ${r.crossing}→${s.crossing}`);
+    }
+    if (s.max > r.max + 0.05) {
+      worse.push(`max ${r.max}→${s.max}`);
+    }
+    if (s.length > r.length + 0.05) {
+      worse.push(`length ${r.length}→${s.length}`);
+    }
+    if (s.inside > r.inside + 0.05) {
+      worse.push(`inside ${r.inside}→${s.inside}`);
+    }
+    const same =
+      JSON.stringify(r.leaders) === JSON.stringify(s.leaders) &&
+      r.warnings.length === s.warnings.length;
+    if (!same) {
+      changed.push(r.name);
+    }
+    if (worse.length > 0) {
+      console.log(`WORSE ${r.name}: ${worse.join(", ")}`);
+    }
+  }
+  console.log(`changed: ${changed.length} of ${both.length}`);
+  console.log(changed.join(" "));
+}
+
+/** A sheet of pictures, one row per case, one column per directory. */
+function sheet(args: string[]): void {
+  const [out, ...rest] = args;
+  const dirs = rest.filter(
+    (r) => fs.existsSync(r) && fs.statSync(r).isDirectory(),
+  );
+  const cases = rest.filter((r) => !dirs.includes(r));
+  const light = cases.includes("--light");
+  const names = cases.filter((c) => c !== "--light");
+  const W = 960;
+  const H = 540;
+  const label = 28;
+  const tiles: string[] = [];
+  names.forEach((name, row) => {
+    dirs.forEach((dir, col) => {
+      const file = path.join(dir, `${safe(name)}${light ? ".light" : ""}.png`);
+      if (!fs.existsSync(file)) {
+        return;
+      }
+      const data = fs.readFileSync(file).toString("base64");
+      const x = col * W;
+      const y = row * (H + label);
+      tiles.push(
+        `<text x="${x + 8}" y="${y + 20}" font-size="18" fill="${light ? "#222" : "#ddd"}" font-family="sans-serif">${name} — ${path.basename(dir)}</text>`,
+        `<image x="${x}" y="${y + label}" width="${W}" height="${H}" href="data:image/png;base64,${data}"/>`,
+      );
+    });
+  });
+  const w = dirs.length * W;
+  const h = names.length * (H + label);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="${light ? "#fff" : "#111"}"/>${tiles.join("")}</svg>`;
+  const fontFiles = Object.values(FONT_FILES).map((f) =>
+    fileURLToPath(new URL(f, new URL("../fonts/", import.meta.url))),
+  );
+  fs.writeFileSync(
+    out!,
+    new Resvg(svg, { font: { fontFiles, loadSystemFonts: false } })
+      .render()
+      .asPng(),
+  );
+}
+
+const [command, ...args] = process.argv.slice(2);
+if (command === "measure") {
+  await measureAll(args);
+} else if (command === "compare") {
+  compare(args);
+} else if (command === "sheet") {
+  sheet(args);
+} else if (command === "list") {
+  for (const c of await corpus()) {
+    console.log(c.name, c.parts.length);
+  }
+} else {
+  console.error(
+    "usage: callouts-corpus.ts measure out.json [--png dir] [--only a,b] [--light] | compare a.json b.json | sheet out.png dirA dirB case… [--light] | list",
+  );
+  process.exit(2);
+}

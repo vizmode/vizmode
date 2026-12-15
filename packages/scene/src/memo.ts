@@ -120,6 +120,7 @@ const VALUES = new Set(["zoom", "between", "arrangement", "space", "node"]);
 
 /** Context methods whose answers are compared, by their argument. */
 const CALLS = new Set([
+  "view",
   "paramDef",
   "placement",
   "nodeInfo",
