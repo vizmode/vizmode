@@ -2273,16 +2273,17 @@ void suite(
     const counted = () => {
       const n = { renders: 0 };
       const library = new Map(LIBRARY);
-      library.set("Callouts", {
+      const counting: typeof Callouts = {
         ...Callouts,
         render: (p, ctx) => {
           n.renders++;
           return Callouts.render(p, ctx);
         },
-      } as Component);
+      };
+      library.set("Callouts", counting);
       return { n, library };
     };
-    const nodes = (text: string) => [
+    const nodes = (text: string): SceneNode[] => [
       { ...organ, place: { origin: [0, 0] } },
       callouts([{ to: "organ.core", text }], { around: "organ" }),
     ];
