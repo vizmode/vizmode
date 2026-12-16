@@ -615,13 +615,16 @@ export function playerOf(
 
 /**
  * Draws until the fonts and math a frame needs have loaded, so a
- * picture never lacks a glyph that was still on its way.
+ * picture never lacks a glyph that was still on its way, and until the
+ * searches it needs are made, where the player makes them between
+ * frames (scene's steps.ts): each ends, so they count as no try.
  */
-export async function drawn<F extends { readonly pending?: Promise<unknown> }>(
-  draw: () => F,
-): Promise<F> {
+export async function drawn<
+  F extends { readonly pending?: Promise<unknown>; readonly searching?: true },
+>(draw: () => F): Promise<F> {
   let frame = draw();
-  for (let tries = 0; frame.pending !== undefined && tries < 5; tries++) {
+  for (let tries = 0; frame.pending !== undefined && tries < 5;) {
+    tries += frame.searching === true ? 0 : 1;
     await frame.pending;
     frame = draw();
   }

@@ -72,6 +72,8 @@ import { markBox } from "./mark.ts";
 import * as P from "./path.ts";
 import { markLines } from "./region.ts";
 import { BOX_POINTS, splitPart } from "./scene.ts";
+import type { Steps } from "./steps.ts";
+import { InSteps, atOnce } from "./steps.ts";
 
 type Side = "left" | "right" | "above" | "below";
 
@@ -343,6 +345,7 @@ export const Callouts = component({
   neighbors: true,
   ownKind: true,
   steady: true,
+  inSteps: true,
   arrivals: (props) => {
     const labels = (props as { labels?: unknown } | undefined)?.labels;
     if (!Array.isArray(labels)) {
@@ -431,11 +434,11 @@ export const Callouts = component({
         p,
         new Drawing(ctx, p.width, open, true, p.size, dotRadius(p)),
       );
-    let layout = ctx.steady("layout", lay, travelLayout);
+    let layout = ctx.steady("layout", new InSteps(lay), travelLayout);
     if (items.some((it) => !layout.has(it.key))) {
       // A label the drawing at rest did not have, as one whose part was
       // drawn there by no name, is laid out with the rest as it is now.
-      layout = lay();
+      layout = atOnce(lay());
     }
     // Laid out in the view as first measured, the labels hold in any
     // view they all still stand in: where the camera frames the figure,
@@ -579,22 +582,23 @@ function sizeAt(it: Item, at: Placement): Size {
  * level with their pieces, spread with them. A layout whose leaders end
  * apart is kept as it is.
  */
-function spreadOut(items: readonly Item[], p: Style, drawing: Drawing): Layout {
-  limit = workDone() + BUDGET;
-  try {
-    return toned(items, spreadOutWithin(items, p, drawing), p, drawing);
-  } finally {
-    limit = Infinity;
-  }
-}
-
-/** `spreadOut`, within the work its caller set. */
-function spreadOutWithin(
+function* spreadOut(
   items: readonly Item[],
   p: Style,
   drawing: Drawing,
-): Layout {
-  const first = layOut(items, p, drawing);
+): Steps<Layout> {
+  drawing.work.limit = drawing.work.done + BUDGET;
+  const layout = yield* spreadOutWithin(items, p, drawing);
+  return toned(items, layout, p, drawing);
+}
+
+/** `spreadOut`, within the work its caller set. */
+function* spreadOutWithin(
+  items: readonly Item[],
+  p: Style,
+  drawing: Drawing,
+): Steps<Layout> {
+  const first = yield* layOut(items, p, drawing);
   const picked = piecesApart(items, first.layout);
   if (picked.size === 0) {
     return first.layout;
@@ -602,7 +606,7 @@ function spreadOutWithin(
   // Not kicked: the first layout was, and with its ends pinned to
   // pieces this one seldom gains by it. In renal_corpuscle kicking it
   // doubled the time and found nothing (notebooks/callouts.md).
-  const again = layOut(
+  const again = yield* layOut(
     items.map((it) => onPieceOf(it, picked.get(it.key))),
     p,
     drawing,
@@ -613,7 +617,7 @@ function spreadOutWithin(
   // weighed with the rest. Where that misleads less than the pieces
   // picked apart, as where those pieces would send labels the long way
   // round a figure, it stands instead.
-  const apart = layOut(keptApart(items), p, drawing, {
+  const apart = yield* layOut(keptApart(items), p, drawing, {
     from: first.best.choices,
   });
   if (misleadsBy(apart.best, again.best) < 0) {
@@ -1290,21 +1294,27 @@ const ROUNDS = 3;
  * places in a layout found already, it only settles them from there,
  * one move at a time; `kicks` says whether the search kicks (`kick`).
  */
-function layOut(
+function* layOut(
   items: readonly Item[],
   p: Style,
   drawing: Drawing,
   how: { readonly from?: readonly Choice[]; readonly kicks?: boolean } = {},
-): { readonly layout: Layout; readonly best: Arranged } {
+): Steps<{ readonly layout: Layout; readonly best: Arranged }> {
   const { from, kicks = true } = how;
   const shownItems = items.filter((it) => it.shown);
-  const first = from ?? shownItems.map((it) => firstChoice(it, p, drawing));
-  let best = arrange(shownItems, first, p, drawing);
+  const first = [...(from ?? [])];
+  if (from === undefined) {
+    for (const it of shownItems) {
+      yield;
+      first.push(firstChoice(it, p, drawing));
+    }
+  }
+  let best = yield* arrange(shownItems, first, p, drawing);
   if (misleads(best)) {
     best =
       from === undefined
-        ? search(shownItems, first, best, p, drawing, kicks)
-        : resolve(
+        ? yield* search(shownItems, first, best, p, drawing, kicks)
+        : yield* resolve(
             shownItems,
             first,
             best,
@@ -1316,7 +1326,7 @@ function layOut(
   const out = new Map(best.placements);
   // A label given a side that stands elsewhere says why, so the author
   // can make room for it there rather than take it out.
-  shownItems.forEach((it, i) => {
+  for (const [i, it] of shownItems.entries()) {
     const asked = it.label.side;
     const at = out.get(it.key);
     if (
@@ -1325,13 +1335,11 @@ function layOut(
       at === undefined ||
       (!at.inside && at.side === asked)
     ) {
-      return;
+      continue;
     }
-    out.set(it.key, {
-      ...at,
-      refused: refusal(shownItems, i, asked, best, p, drawing),
-    });
-  });
+    const refused = yield* refusal(shownItems, i, asked, best, p, drawing);
+    out.set(it.key, { ...at, refused });
+  }
   // A hidden label keeps its key, drawn clear, so focus and pulse can
   // name it and it fades in where it will stand rather than appear
   // from nowhere; it takes no room from the labels that show.
@@ -1341,10 +1349,9 @@ function layOut(
   });
   for (const it of items) {
     if (!it.shown) {
-      out.set(
-        it.key,
-        alone(it, firstChoice(it, p, drawing), p, drawing, taken),
-      );
+      yield;
+      const first = firstChoice(it, p, drawing);
+      out.set(it.key, yield* alone(it, first, p, drawing, taken));
     }
   }
   return { layout: out, best };
@@ -1364,15 +1371,15 @@ function firstChoice(it: Item, p: Style, drawing: Drawing): Choice {
 }
 
 /** Where a hidden label stands: where it would alone, with nothing to give way to. */
-function alone(
+function* alone(
   it: Item,
   choice: Choice,
   p: Style,
   drawing: Drawing,
   taken: readonly Box[],
-): Placement {
+): Steps<Placement> {
   if ("inside" in choice) {
-    const spot = chooseInside(it, drawing, taken, true, besides(p));
+    const spot = yield* chooseInside(it, drawing, taken, true, besides(p));
     if (spot !== undefined) {
       return { inside: true, at: middle(spot.box), along: spot.along };
     }
@@ -1397,41 +1404,46 @@ function alone(
 }
 
 /**
- * How many layouts have been arranged: the search's measure of the work
- * it has done, which bounds its kicks the same on every machine.
+ * The work a layout has done, counted the same on every machine. Each
+ * layout counts its own, kept with its drawing, since a page may have
+ * several under way, each a few steps at a time.
  */
-let arrangements = 0;
+class Work {
+  /**
+   * How many layouts have been arranged: the search's measure of the
+   * work it has done, which bounds its kicks.
+   */
+  arrangements = 0;
+  /**
+   * How many leader routes have been measured against the drawing, each
+   * new way a leader runs tried for what it runs through or along: most
+   * of a layout's time.
+   */
+  routes = 0;
+  /**
+   * The work at which the layout stops searching and keeps the best it
+   * has found (`BUDGET`).
+   */
+  limit = Infinity;
 
-/**
- * How many leader routes have been measured against the drawing, each
- * new way a leader runs tried for what it runs through or along: most
- * of a layout's time, and the same count on every machine.
- */
-let routes = 0;
+  /**
+   * The work done so far, about in step with the time it takes: an
+   * arrangement costs about three leader routes' time over the corpus
+   * (notebooks/callouts.md), and neither count alone follows it.
+   */
+  get done(): number {
+    return this.routes + 3 * this.arrangements;
+  }
 
-/**
- * The work done so far, about in step with the time it takes: an
- * arrangement costs about three leader routes' time over the corpus
- * (notebooks/callouts.md), and neither count alone follows it.
- */
-function workDone(): number {
-  return routes + 3 * arrangements;
-}
-
-/**
- * The work at which the layout under way stops searching and keeps the
- * best it has found (`BUDGET`).
- */
-let limit = Infinity;
-
-/** Whether the layout under way has spent its work. */
-function exhausted(): boolean {
-  return workDone() >= limit;
+  /** Whether the layout has spent its work. */
+  get exhausted(): boolean {
+    return this.done >= this.limit;
+  }
 }
 
 /**
  * The work one layout may do, searching and all. A viewer lays out on
- * the reader's own device, holding its page still meanwhile, so the
+ * the reader's own device, its picture waiting meanwhile, so the
  * slowest figures stop here, with the best layout found: the same on
  * every machine, so the check sees the layout the reader does.
  */
@@ -1504,13 +1516,13 @@ interface Arranged {
  * that the check does not warn of (`near`); a label out of the
  * camera's view is counted apart besides, as `off`.
  */
-function arrange(
+function* arrange(
   items: readonly Item[],
   choices: readonly Choice[],
   p: Style,
   drawing: Drawing,
-): Arranged {
-  arrangements++;
+): Steps<Arranged> {
+  drawing.work.arrangements++;
   const costs = items.map(() => 0);
   let cost = 0;
   let near = 0;
@@ -1522,10 +1534,11 @@ function arrange(
   const paths: Vec[][][] = items.map(() => []);
   const taken: Box[] = [];
   const placed: (Placed & { readonly i: number })[] = [];
-  items.forEach((it, i) => {
+  for (const [i, it] of items.entries()) {
+    yield;
     const choice = choices[i]!;
     if ("inside" in choice) {
-      const spot = chooseInside(
+      const spot = yield* chooseInside(
         it,
         drawing,
         taken,
@@ -1553,7 +1566,7 @@ function arrange(
           at: middle(spot.box),
           along: spot.along,
         });
-        return;
+        continue;
       }
     }
     // No clear place near the part: outside, as "auto" puts it.
@@ -1587,7 +1600,7 @@ function arrange(
       leader: [],
       ...(slant === undefined ? {} : { slant }),
     });
-  });
+  }
   const groups = new Map<string, Placed[]>();
   for (const l of placed) {
     groups.set(l.group, [...(groups.get(l.group) ?? []), l]);
@@ -1599,7 +1612,8 @@ function arrange(
   // Labels around different figures may still meet; each gives way
   // to the ones listed before it, and every label to the nodes near
   // the figure that are not part of it, and to the labels set inside.
-  placed.forEach((l, k) => {
+  for (const [k, l] of placed.entries()) {
+    yield;
     const obstacles = drawing.obstacles(l.figure);
     l.box = giveWay(
       l,
@@ -1618,12 +1632,13 @@ function arrange(
       costs[l.i]!++;
       cost++;
     }
-  });
+  }
   // Each leader leaves its part where it runs clear of the rest of
   // the drawing and of the leaders drawn before it.
   const leaders: Vec[][] = paths.flat().filter((path) => path.length > 0);
   for (const l of placed) {
-    const way = clearLeaders(l, drawing, leaders);
+    yield;
+    const way = yield* clearLeaders(l, drawing, leaders);
     leaders.push(...way.paths);
     boxes[l.i] = l.box;
     paths[l.i] = way.paths;
@@ -1655,7 +1670,8 @@ function arrange(
   const dots = paths.flatMap((ps, i) =>
     ps.flatMap((path, k) => drawing.dotsOf(path, items[i]!.ends[k])),
   );
-  items.forEach((it, i) => {
+  for (const [i, it] of items.entries()) {
+    yield;
     paths[i]!.forEach((path, k) => {
       const end = it.ends[k];
       if (
@@ -1668,7 +1684,7 @@ function arrange(
         cost++;
       }
     });
-  });
+  }
   // Leaders that cross each other, each two once, as the check warns;
   // leaders that run across another label's words, each label's words
   // once; and those that pass by another label's dot, as if they ended
@@ -1812,14 +1828,14 @@ function onSide(side: Side): string {
  * leader or another label's words, or another label's leader across
  * it; failing those, that the labels beside it would mislead more.
  */
-function refusal(
+function* refusal(
   items: readonly Item[],
   i: number,
   side: Side,
   best: Arranged,
   p: Style,
   drawing: Drawing,
-): string {
+): Steps<string> {
   const it = items[i]!;
   const at = best.placements.get(it.key);
   const now =
@@ -1845,7 +1861,7 @@ function refusal(
       ? `${head} it would lie over a label of "${covered.node}"; give that label another side, ${drop}`
       : `${head} it would lie over "${covered.node}"; move "${covered.node}" away, ${drop}`;
   }
-  const trial = arrange(
+  const trial = yield* arrange(
     items,
     best.choices.map((c, k) => (k === i ? { side, slide: 0 } : c)),
     p,
@@ -1939,6 +1955,9 @@ interface Place {
   readonly cost: number;
 }
 
+/** Each label's places, by its index; see `placesAlone`. */
+type PlacesOf = (i: number) => Steps<readonly Place[]>;
+
 /**
  * The most labels for which the search starts again from each label's
  * nearest clear place, and kicks: as many as the corpus labels. The
@@ -1977,15 +1996,17 @@ function placesAlone(
   items: readonly Item[],
   p: Style,
   drawing: Drawing,
-): (i: number) => readonly Place[] {
+): PlacesOf {
   const alone = new Map<number, Place[]>();
-  return (i) => {
+  return function* (i) {
     let out = alone.get(i);
     if (out === undefined) {
-      out = choicesFor(items[i]!, p, drawing).map((choice) => ({
-        choice,
-        cost: soloCost(items[i]!, choice, p, drawing),
-      }));
+      out = [];
+      for (const choice of choicesFor(items[i]!, p, drawing)) {
+        yield;
+        const cost = yield* soloCost(items[i]!, choice, p, drawing);
+        out.push({ choice, cost });
+      }
       alone.set(i, out);
     }
     return out;
@@ -2003,54 +2024,58 @@ function placesAlone(
  * labels on different sides trading sides. All three for up to
  * RESTART_UP_TO labels.
  */
-function search(
+function* search(
   items: readonly Item[],
   first: readonly Choice[],
   arranged: Arranged,
   p: Style,
   drawing: Drawing,
   kicks: boolean,
-): Arranged {
+): Steps<Arranged> {
   const placesOf = placesAlone(items, p, drawing);
-  const begun = arrangements;
-  let best = resolve(items, first, arranged, p, drawing, placesOf);
-  if (exhausted()) {
+  const begun = drawing.work.arrangements;
+  let best = yield* resolve(items, first, arranged, p, drawing, placesOf);
+  if (drawing.work.exhausted) {
     return best;
   }
-  const nearest = items.map(
-    (_, i) => placesOf(i).find((c) => c.cost === 0)?.choice ?? first[i]!,
-  );
+  const nearest: Choice[] = [];
+  for (const [i, choice] of first.entries()) {
+    const places = yield* placesOf(i);
+    nearest.push(places.find((c) => c.cost === 0)?.choice ?? choice);
+  }
   if (
     items.length <= RESTART_UP_TO &&
     nearest.some((c, i) => !sameChoice(c, first[i]!))
   ) {
-    let again = arrange(items, nearest, p, drawing);
+    let again = yield* arrange(items, nearest, p, drawing);
     if (misleads(again)) {
-      again = resolve(items, nearest, again, p, drawing, placesOf);
+      again = yield* resolve(items, nearest, again, p, drawing, placesOf);
     }
     if (better(again, best)) {
       best = again;
     }
   }
-  if (kicks && items.length <= RESTART_UP_TO && !exhausted()) {
+  if (kicks && items.length <= RESTART_UP_TO && !drawing.work.exhausted) {
     // A kick moves several labels at once, and can bring the leaders
     // of scattered parts to end together, which `spreadOut` would then
     // lay out again at a cost this layout never weighed; so the kicks
     // weigh it.
     const apart = keptApart(items);
     const from =
-      apart === items ? best : arrange(apart, best.choices, p, drawing);
-    const kicked = kick(
+      apart === items ? best : yield* arrange(apart, best.choices, p, drawing);
+    const kicked = yield* kick(
       apart,
       from,
       p,
       drawing,
       placesOf,
-      arrangements - begun,
+      drawing.work.arrangements - begun,
     );
     if (kicked !== from) {
       best =
-        apart === items ? kicked : arrange(items, kicked.choices, p, drawing);
+        apart === items
+          ? kicked
+          : yield* arrange(items, kicked.choices, p, drawing);
     }
   }
   if (items.length > PAIRS_UP_TO) {
@@ -2063,8 +2088,8 @@ function search(
       it.label.side !== "inside" &&
       arranged.costs[i] === 0,
   );
-  for (let i = 0; i < items.length && !exhausted(); i++) {
-    for (let j = i + 1; j < items.length && !exhausted(); j++) {
+  for (let i = 0; i < items.length && !drawing.work.exhausted; i++) {
+    for (let j = i + 1; j < items.length && !drawing.work.exhausted; j++) {
       const a = best.choices[i]!;
       const b = best.choices[j]!;
       if (
@@ -2076,7 +2101,7 @@ function search(
       ) {
         continue;
       }
-      const trial = arrange(
+      const trial = yield* arrange(
         items,
         best.choices.map((c, k) =>
           k === i
@@ -2108,16 +2133,16 @@ function search(
  * inside each kick stops there too, so the search stays bounded, and
  * the same on every machine.
  */
-function kick(
+function* kick(
   items: readonly Item[],
   from: Arranged,
   p: Style,
   drawing: Drawing,
-  placesOf: (i: number) => readonly Place[],
+  placesOf: PlacesOf,
   spent: number,
-): Arranged {
+): Steps<Arranged> {
   let best = from;
-  const budget = arrangements + spent * KICK_SHARE;
+  const budget = drawing.work.arrangements + spent * KICK_SHARE;
   // A label given a side, standing there clear, keeps it.
   const kept = items.map(
     (it, i) =>
@@ -2132,8 +2157,12 @@ function kick(
       .filter((i) => kept[i] !== true)
       .sort((a, b) => best.costs[b]! - best.costs[a]! || a - b);
     for (const i of order) {
-      for (const { choice, cost } of placesOf(i)) {
-        if (arrangements >= budget || exhausted() || !misleads(best)) {
+      for (const { choice, cost } of yield* placesOf(i)) {
+        if (
+          drawing.work.arrangements >= budget ||
+          drawing.work.exhausted ||
+          !misleads(best)
+        ) {
           return best;
         }
         if (
@@ -2144,9 +2173,9 @@ function kick(
           continue;
         }
         const choices = best.choices.map((c, k) => (k === i ? choice : c));
-        let trial = arrange(items, choices, p, drawing);
+        let trial = yield* arrange(items, choices, p, drawing);
         if (misleads(trial)) {
-          trial = resolve(
+          trial = yield* resolve(
             items,
             choices,
             trial,
@@ -2182,16 +2211,16 @@ function kick(
  * misleads, a round changes nothing, after `rounds` rounds, or once
  * `until` layouts have been arranged in all.
  */
-function resolve(
+function* resolve(
   items: readonly Item[],
   first: readonly Choice[],
   arranged: Arranged,
   p: Style,
   drawing: Drawing,
-  placesOf: (i: number) => readonly Place[],
+  placesOf: PlacesOf,
   rounds = ROUNDS,
   until = Infinity,
-): Arranged {
+): Steps<Arranged> {
   let best = arranged;
   const choices = [...first];
   const fixed = items.map(
@@ -2207,10 +2236,10 @@ function resolve(
       .filter((i) => fixed[i] !== true)
       .sort((a, b) => best.costs[b]! - best.costs[a]! || a - b);
     for (const i of order) {
-      if (!misleads(best) || exhausted()) {
+      if (!misleads(best) || drawing.work.exhausted) {
         break;
       }
-      const places = placesOf(i);
+      const places = yield* placesOf(i);
       const clear = places.filter((c) => c.cost === 0);
       const tried =
         clear.length > 0
@@ -2218,13 +2247,13 @@ function resolve(
           : places.filter((c) => c.cost < best.costs[i]!);
       let found: { choice: Choice; arranged: Arranged } | undefined;
       for (const { choice } of tried) {
-        if (arrangements >= until || exhausted()) {
+        if (drawing.work.arrangements >= until || drawing.work.exhausted) {
           break;
         }
         if (sameChoice(choice, choices[i]!)) {
           continue;
         }
-        const trial = arrange(
+        const trial = yield* arrange(
           items,
           choices.map((c, k) => (k === i ? choice : c)),
           p,
@@ -2251,12 +2280,14 @@ function resolve(
   // with which no label misleads more than it does now.
   for (
     let i = 0;
-    i < items.length && arrangements < until && !exhausted();
+    i < items.length &&
+    drawing.work.arrangements < until &&
+    !drawing.work.exhausted;
     i++
   ) {
     const now = choices[i]!;
     for (const back of backToward(first[i]!, now)) {
-      const trial = arrange(
+      const trial = yield* arrange(
         items,
         choices.map((c, k) => (k === i ? back : c)),
         p,
@@ -2305,17 +2336,16 @@ function backToward(first: Choice, now: Choice): Choice[] {
  * priced here, only once a layout is arranged (`FAR`): the place is
  * still worth trying, as the other labels may want its side.
  */
-function soloCost(
+function* soloCost(
   it: Item,
   choice: Choice,
   p: Style,
   drawing: Drawing,
-): number {
+): Steps<number> {
   if ("inside" in choice) {
-    return chooseInside(it, drawing, [], choice.inside === "within", 0) ===
-      undefined
-      ? Infinity
-      : 0;
+    const within = choice.inside === "within";
+    const spot = yield* chooseInside(it, drawing, [], within, 0);
+    return spot === undefined ? Infinity : 0;
   }
   const level = slide(
     start(
@@ -2354,7 +2384,7 @@ function soloCost(
   const out =
     !fits(want, choice.side, drawing.room) ||
     drawing.obstacles(it.figure).some((o) => overlaps(want, o.box, PAD));
-  const { paths } = clearLeaders(l, drawing, []);
+  const { paths } = yield* clearLeaders(l, drawing, []);
   return (
     blockedAt(drawing, paths, it.ends) +
     partsCrossed(drawing, paths, it.ends) * PART +
@@ -2738,13 +2768,13 @@ function touchOf(at: Vec, b: Box): Vec {
  * stands beside the middle of them, its leaders from each meeting where
  * its own would touch it, each clear as its own is.
  */
-function chooseInside(
+function* chooseInside(
   it: Pick<Item, "end" | "ends" | "w" | "h" | "figure">,
   drawing: Drawing,
   taken: readonly Box[],
   within: boolean,
   apart: number,
-): Spot | undefined {
+): Steps<Spot | undefined> {
   const { end, w, h, figure } = it;
   const several = it.ends.length > 1;
   // What does not change from layout to layout is found once: which
@@ -2838,6 +2868,7 @@ function chooseInside(
         if (known === true) {
           return { box: b, anchor: at, along };
         }
+        yield;
         // From just off the part, so a line the part lies on, a joint
         // on its struts, does not count as crossed where it starts.
         const touch = touchOf(at, b);
@@ -4029,11 +4060,11 @@ const DIRECTIONS = Array.from({ length: 12 }, (_, i): Vec => {
  * nearer the first are tried first, so a nudge is as small as can be.
  * An anchor is one point and cannot move.
  */
-function clearLeader(
+function* clearLeader(
   l: Placed,
   drawing: Drawing,
   leaders: readonly Vec[][],
-): { points: Vec[]; exit?: Vec } {
+): Steps<{ points: Vec[]; exit?: Vec }> {
   const first = defaultLeader(l.end, l.side, l.box);
   // What the check would warn of, and of ways out it warns of alike,
   // the one through and across the fewest.
@@ -4063,6 +4094,7 @@ function clearLeader(
     (a, b) => b[0] * out[0] + b[1] * out[1] - (a[0] * out[0] + a[1] * out[1]),
   );
   for (const d of tries) {
+    yield;
     const points = [startOn(l.end, [c[0] + d[0], c[1] + d[1]]), knee, touch];
     const k = cost(points);
     if (k[0] < best.cost[0] || (k[0] === best.cost[0] && k[1] < best.cost[1])) {
@@ -4081,20 +4113,21 @@ function clearLeader(
  * where they meet to run on to it as one, each finding its own clear
  * way out as `clearLeader` finds one, clear of those drawn before it.
  */
-function clearLeaders(
+function* clearLeaders(
   l: Placed,
   drawing: Drawing,
   leaders: readonly Vec[][],
-): { paths: Vec[][]; exits: (Vec | undefined)[]; comb?: true } {
+): Steps<{ paths: Vec[][]; exits: (Vec | undefined)[]; comb?: true }> {
   if (l.ends.length === 1) {
-    const way = clearLeader(l, drawing, leaders);
+    const way = yield* clearLeader(l, drawing, leaders);
     return { paths: [way.points], exits: [way.exit] };
   }
   const { slant: _, ...rest } = l;
   const paths: Vec[][] = [];
   const exits: (Vec | undefined)[] = [];
   for (const end of l.ends) {
-    const way = clearLeader({ ...rest, end }, drawing, [...leaders, ...paths]);
+    const before = [...leaders, ...paths];
+    const way = yield* clearLeader({ ...rest, end }, drawing, before);
     paths.push(way.points);
     exits.push(way.exit);
   }
@@ -4806,6 +4839,9 @@ class Drawing {
     return out;
   }
 
+  /** The work the layout of this drawing has done. */
+  readonly work = new Work();
+
   constructor(
     ctx: RenderContext,
     width: number,
@@ -4938,7 +4974,7 @@ class Drawing {
     const key = `${end.node}.${end.part ?? ""} ${end.edge === true} ${points.join(" ")}`;
     let out = this.#blocked.get(key);
     if (out === undefined) {
-      routes++;
+      this.work.routes++;
       out = this.#blockersOf(points, end);
       this.#blocked.set(key, out);
     }

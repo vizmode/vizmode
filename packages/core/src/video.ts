@@ -486,7 +486,9 @@ export function videoOf(
     let found = tones.get(k);
     if (found === undefined) {
       const { index, t } = frameMoment(plan, k);
-      found = player.frame(index, t, "sequence").tones ?? [];
+      // Heard, not seen, so it waits for no search (scene's steps.ts).
+      found =
+        player.without(() => player.frame(index, t, "sequence")).tones ?? [];
       tones.set(k, found);
     }
     return found;

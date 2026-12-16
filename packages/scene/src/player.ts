@@ -55,7 +55,7 @@ import {
 import type { AssetTable } from "./catalog.ts";
 import type { ImageTable, Library } from "./component.ts";
 import { arrangedItems } from "./component.ts";
-import type { Blend, Move } from "./evaluate.ts";
+import type { Blend, EvaluateOptions, Move } from "./evaluate.ts";
 import {
   anchorRing,
   evaluateScene,
@@ -116,6 +116,8 @@ import type { ToneState } from "./sound.ts";
 import { noteNumber } from "./sound.ts";
 import { canonicalNote, pitchClassName } from "./music.ts";
 import type { Shaper } from "./shape.ts";
+import type { Searches } from "./steps.ts";
+import { SearchPending } from "./steps.ts";
 import { fadeNode } from "./composite.ts";
 import type { Arrival } from "./tween.ts";
 import type { Holds, PlayMode } from "./timeline.ts";
@@ -154,6 +156,13 @@ export interface PlayFrame {
   /** The params the picture reads, for showing only the controls that matter. */
   readonly paramsRead: ReadonlySet<string>;
   readonly pending?: Promise<unknown>;
+  /**
+   * Whether what it waits for is a search (steps.ts), and nothing is
+   * drawn but its caption. The search is of this moment's picture, at
+   * these params, so whoever draws it draws the same moment again once
+   * `pending` settles, before one that may need a search of its own.
+   */
+  readonly searching?: true;
   /** The notes play steps are sounding, by their labels, when any are. */
   readonly notes?: readonly string[];
   /** What each Tone in the scene sounds now, when there are any. */
@@ -185,6 +194,175 @@ export class Player extends Timeline {
    * chapter.
    */
   assets: AssetTable = {};
+
+  /**
+   * Runs the searches a picture needs (steps.ts) between a page's other
+   * work, the picture pending until they are done. Absent, as in an
+   * engine, they are made as it is drawn.
+   */
+  searches: Searches | undefined;
+
+  /** How searches are made in the picture being drawn; see `without`. */
+  #left = false;
+
+  /** The moments `ahead` has found ready, by chapter as folded. */
+  readonly #ready = new WeakMap<object, Set<string>>();
+
+  /** Whether a moment `ahead` drew waits on a part still loading. */
+  #loading = false;
+
+  /**
+   * What `look` finds in the pictures it asks for, drawn without the
+   * nodes whose searches are not made yet: where the rest is, for
+   * pictures no one sees, at no wait.
+   */
+  without<T>(look: () => T): T {
+    this.#left = this.searches !== undefined;
+    try {
+      return look();
+    } finally {
+      this.#left = false;
+    }
+  }
+
+  /** How a picture's searches are made (`EvaluateOptions.searches`). */
+  #searching(): Pick<EvaluateOptions, "searches"> {
+    return this.searches === undefined
+      ? {}
+      : { searches: this.#left ? "none" : this.searches };
+  }
+
+  /**
+   * Draws a picture, or where a search it needs is not done, gives its
+   * caption alone, pending.
+   */
+  #whole(
+    index: number,
+    t: number,
+    mode: PlayMode,
+    draw: () => PlayFrame,
+  ): PlayFrame {
+    try {
+      return draw();
+    } catch (err) {
+      if (!(err instanceof SearchPending)) {
+        throw err;
+      }
+      return {
+        marks: [],
+        view: { center: [0, 0], zoom: 1, rotate: 0 },
+        nodes: new Map(),
+        caption: this.caption(index, t, mode),
+        issues: [],
+        paramsRead: new Set(),
+        pending: err.ready,
+        searching: true,
+      };
+    }
+  }
+
+  /**
+   * Makes ready the searches the rest of chapter `index` needs after
+   * `t`, a moment at a time, so that none is left to make when its
+   * moment comes. Each call draws at most one moment no one sees, which
+   * starts a search or finds it made, and answers true; call it while no
+   * search is under way. False when there is nothing more to make ready.
+   * The moments are one between each two starts or ends of changes,
+   * since a search is of the picture at rest on either side of a change.
+   * A chapter with a relaxing param has none ready: its picture at rest
+   * is another at every moment.
+   */
+  ahead(
+    index: number,
+    t: number,
+    mode: PlayMode,
+    params?: Readonly<Record<string, number | boolean>>,
+    holds: Holds = NO_HOLDS,
+  ): boolean {
+    const c = this.chapters[index];
+    if (
+      this.searches === undefined ||
+      this.#loading ||
+      c === undefined ||
+      ![c.folded.start, ...c.folded.states].some((scene) =>
+        scene.nodes.some((n) => c.chapter.library.get(n.use)?.inSteps === true),
+      ) ||
+      Object.keys(this.levels(index, 0, holds)).length > 0
+    ) {
+      return false;
+    }
+    let ready = this.#ready.get(c.folded);
+    if (ready === undefined) {
+      ready = new Set();
+      this.#ready.set(c.folded, ready);
+    }
+    const local = t - (mode === "sequence" ? this.cut(index) : 0);
+    const times = [
+      ...new Set([
+        0,
+        ...c.schedule.changes.flatMap((s) => [s.start, s.end]),
+        c.schedule.duration,
+      ]),
+    ].sort((a, b) => a - b);
+    for (const [i, from] of times.entries()) {
+      const to = times[i + 1] ?? from;
+      const at = (from + to) / 2;
+      // The changes over, under way and to come then, whatever the
+      // narration's timing, which may arrive meanwhile.
+      const key = JSON.stringify([
+        c.schedule.changes.map((s) => (at < s.start ? 0 : at < s.end ? 1 : 2)),
+        params ?? {},
+      ]);
+      if (to < local || ready.has(key)) {
+        continue;
+      }
+      const made = ready;
+      try {
+        const f = this.#within(index, at, params, holds);
+        if (f.pending === undefined) {
+          made.add(key);
+        } else {
+          this.#loading = true;
+          void f.pending
+            .catch(() => made.add(key))
+            .finally(() => {
+              this.#loading = false;
+            });
+        }
+      } catch (err) {
+        if (!(err instanceof SearchPending)) {
+          throw err;
+        }
+      }
+      return true;
+    }
+    return false;
+  }
+
+  /** What is being said at time `t` into chapter `index`, as `frame` gives it. */
+  caption(index: number, t: number, mode: PlayMode): PlayFrame["caption"] {
+    const local = this.#local(index, t, mode);
+    return local === null
+      ? null
+      : captionAt(this.chapters[index]!.schedule, local);
+  }
+
+  /**
+   * Time `t` into chapter `index` as seconds into it played alone, or
+   * null in the scene cut before it.
+   */
+  #local(index: number, t: number, mode: PlayMode): number | null {
+    if (mode !== "sequence" || !this.opens(index)) {
+      return t;
+    }
+    const cut = this.cut(index);
+    if (t < cut) {
+      return null;
+    }
+    return zoomOf(this.chapters[index]!.chapter.beat.scene) === undefined
+      ? t - cut
+      : Math.max(t - cut, this.settled(index));
+  }
 
   /**
    * The drawing of a value a flow carries: a small Box around its 0,0
@@ -226,18 +404,12 @@ export class Player extends Timeline {
     holds: Holds = NO_HOLDS,
     readings?: Readonly<Record<string, number>>,
   ): PlayFrame {
-    let local = t;
-    if (mode === "sequence" && this.opens(index)) {
-      const cut = this.cut(index);
-      if (t < cut) {
-        return this.#cut(index, t / cut, params, holds, readings);
-      }
-      local = t - cut;
-      if (zoomOf(this.chapters[index]!.chapter.beat.scene) !== undefined) {
-        local = Math.max(local, this.settled(index));
-      }
-    }
-    return this.#within(index, local, params, holds, readings);
+    const local = this.#local(index, t, mode);
+    return this.#whole(index, t, mode, () =>
+      local === null
+        ? this.#cut(index, t / this.cut(index), params, holds, readings)
+        : this.#within(index, local, params, holds, readings),
+    );
   }
 
   /**
@@ -262,7 +434,9 @@ export class Player extends Timeline {
   ): PlayFrame {
     const c = this.chapters[index]!;
     const t = c.schedule.duration + (holds.get(index) ?? 0);
-    return this.#within(index, t, params, holds, readings);
+    return this.#whole(index, t, "alone", () =>
+      this.#within(index, t, params, holds, readings),
+    );
   }
 
   #within(
@@ -377,6 +551,7 @@ export class Player extends Timeline {
       lint: false,
       images: this.images,
       assets: this.assets,
+      ...this.#searching(),
       ...moving,
     });
     // Nodes that a live change sets are blended between their props
@@ -402,6 +577,7 @@ export class Player extends Timeline {
           lint: false,
           images: this.images,
           assets: this.assets,
+          ...this.#searching(),
           ...moving,
         })),
         true,
@@ -518,6 +694,9 @@ export class Player extends Timeline {
             made ??= evaluateScene(target, c.chapter.library, this.#shaper, {
               params,
               lint: false,
+              images: this.images,
+              assets: this.assets,
+              ...this.#searching(),
               ...moving,
             });
             const end = made.nodes.get(item);
@@ -542,6 +721,7 @@ export class Player extends Timeline {
       before: done,
       images: this.images,
       assets: this.assets,
+      ...this.#searching(),
       ...moving,
     });
     const progress = new Map<
@@ -913,7 +1093,13 @@ export class Player extends Timeline {
     holds: Holds,
     readings: Readonly<Record<string, number>> | undefined,
   ): PlayFrame {
-    const prev = this.end(index - 1, params, holds);
+    const before = this.chapters[index - 1]!.schedule.duration;
+    const prev = this.#within(
+      index - 1,
+      before + (holds.get(index - 1) ?? 0),
+      params,
+      holds,
+    );
     const opening = this.chapters[index]!.chapter.beat.scene;
     const zoom = zoomOf(opening);
     if (zoom !== undefined) {
@@ -980,6 +1166,7 @@ export class Player extends Timeline {
       );
     }
     const tones = cutTones(prev, next, p);
+    const pending = next.pending ?? prev.pending;
     return {
       marks: out,
       view: lerpView(prev.view, next.view, p),
@@ -987,6 +1174,7 @@ export class Player extends Timeline {
       caption: null,
       issues: next.issues,
       paramsRead: next.paramsRead,
+      ...(pending === undefined ? {} : { pending }),
       ...(tones.length === 0 ? {} : { tones }),
     };
   }
@@ -1213,6 +1401,7 @@ function zoomThrough(
     );
   }
   const tones = cutTones(prev, next, p);
+  const pending = next.pending ?? prev.pending;
   return {
     marks,
     view,
@@ -1220,6 +1409,7 @@ function zoomThrough(
     caption: null,
     issues: next.issues,
     paramsRead: next.paramsRead,
+    ...(pending === undefined ? {} : { pending }),
     ...(tones.length === 0 ? {} : { tones }),
   };
 }

@@ -2,7 +2,7 @@
  * Measures how Callouts lay out labels across a fixed corpus of
  * figures, for comparing a change to Callouts before and after:
  *
- *     node packages/scene/scripts/callouts-corpus.ts measure out.json [--png dir] [--only a,b] [--light]
+ *     node packages/scene/scripts/callouts-corpus.ts measure out.json [--png dir] [--only a,b] [--light] [--steps]
  *     node packages/scene/scripts/callouts-corpus.ts compare before.json after.json
  *     node packages/scene/scripts/callouts-corpus.ts sheet out.png dirA dirB case…
  *
@@ -19,6 +19,10 @@
  * not by Callouts' own rules, so the measure holds whatever rule
  * Callouts follows. A leader whose `inside` passes CROSSES runs across
  * a body. One frame at a time, as a loaded machine needs.
+ *
+ * With `--steps`, each layout is searched for in slices, as a viewer
+ * does (steps.ts), and `held` records the longest the page would have
+ * been held, so `compare` can say both ways draw the same.
  */
 
 import fs from "node:fs";
@@ -37,6 +41,7 @@ import { formatIssue } from "../src/mark.ts";
 import { markLines } from "../src/region.ts";
 import type { Scene, SceneNode } from "../src/scene.ts";
 import { STANDARD_COMPONENTS } from "../src/std.ts";
+import { SearchPending, Searches } from "../src/steps.ts";
 import { frameToSvg } from "../src/svg.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -145,6 +150,60 @@ async function settled(nodes: SceneNode[], name?: string): Promise<Frame> {
     f = run(nodes, name);
   }
   return f;
+}
+
+/** This process's time on a processor, in milliseconds. */
+function processor(): number {
+  const { user, system } = process.cpuUsage();
+  return (user + system) / 1000;
+}
+
+/**
+ * A layout drawn as a viewer draws one, its search in slices, with the
+ * longest stretch the page was held for and how many there were.
+ */
+async function settledInSteps(
+  nodes: SceneNode[],
+): Promise<{ frame: Frame; held: number; stretches: number }> {
+  let held = 0;
+  let stretches = 0;
+  let since = processor();
+  const rest = () => {
+    held = Math.max(held, processor() - since);
+    stretches++;
+  };
+  const searches = new Searches({
+    now: processor,
+    next: async () => {
+      rest();
+      await new Promise((resolve) => setImmediate(resolve));
+      since = processor();
+    },
+  });
+  const scene: Scene = { name: "corpus", nodes, params: {}, camera: {} };
+  while (true) {
+    let ready: Promise<unknown> | undefined;
+    since = processor();
+    try {
+      const frame = evaluateScene(scene, STANDARD_COMPONENTS, shaper, {
+        assets: PINS,
+        lint: false,
+        searches,
+      });
+      ready = frame.pending;
+      if (ready === undefined) {
+        rest();
+        // Again with the check's warnings, which no viewer asks for.
+        return { frame: run(nodes), held, stretches };
+      }
+    } catch (err) {
+      if (!(err instanceof SearchPending)) {
+        throw err;
+      }
+      ready = err.ready;
+    }
+    await ready;
+  }
 }
 
 /** A figure at story size: 6 wide, or 7 tall where 6 wide would be taller. */
@@ -437,6 +496,17 @@ interface Measured {
    * busy with other work, the wall time says more of the others.
    */
   readonly cpu: number;
+  /**
+   * A digest of every mark the case drew, to the last digit, so that
+   * `compare` can say two versions draw the same.
+   */
+  readonly drawing?: string;
+  /**
+   * With `--steps`: the longest the page was held for at once, in
+   * milliseconds of processor time, and in how many stretches.
+   */
+  readonly held?: number;
+  readonly stretches?: number;
 }
 
 const round = (x: number) => Math.round(x * 1000) / 1000;
@@ -476,6 +546,7 @@ function measure(c: Case, f: Frame, ms: number, cpu: number): Measured {
     leaders,
     ms: Math.round(ms),
     cpu: Math.round(cpu),
+    drawing: versionOf(JSON.stringify([f.view, f.marks])),
   };
 }
 
@@ -500,6 +571,7 @@ async function measureAll(args: string[]): Promise<void> {
   const dir = flag("--png");
   const only = flag("--only")?.split(",");
   const light = args.includes("--light");
+  const steps = args.includes("--steps");
   const all = await corpus();
   const cases =
     only === undefined ? all : all.filter((c) => only.includes(c.name));
@@ -516,7 +588,8 @@ async function measureAll(args: string[]): Promise<void> {
     }
     const t0 = performance.now();
     const c0 = process.cpuUsage();
-    const f = await settled(nodesOf(c));
+    const stepped = steps ? await settledInSteps(nodesOf(c)) : undefined;
+    const f = stepped?.frame ?? (await settled(nodesOf(c)));
     if (f.issues.some((x) => x.severity === "error" && x.node === "c")) {
       // A part drawn only in some moods, fangs shown as the mouth opens,
       // is not there to label in the others: drop it and lay out again.
@@ -527,12 +600,17 @@ async function measureAll(args: string[]): Promise<void> {
       }
     }
     const used = process.cpuUsage(c0);
-    const m = measure(
-      c,
-      f,
-      performance.now() - t0,
-      (used.user + used.system) / 1000,
-    );
+    const m: Measured = {
+      ...measure(
+        c,
+        f,
+        performance.now() - t0,
+        (used.user + used.system) / 1000,
+      ),
+      ...(stepped === undefined
+        ? {}
+        : { held: round(stepped.held), stretches: stepped.stretches }),
+    };
     const at = results.findIndex((r) => r.name === c.name);
     if (at >= 0) {
       results[at] = m;
@@ -608,6 +686,13 @@ function compare(args: string[]): void {
   }
   console.log(`changed: ${changed.length} of ${both.length}`);
   console.log(changed.join(" "));
+  const digests = both.filter(
+    (r) => r.drawing !== undefined && byName.get(r.name)!.drawing !== undefined,
+  );
+  const same = digests.filter(
+    (r) => r.drawing === byName.get(r.name)!.drawing,
+  ).length;
+  console.log(`drawn identically: ${same} of ${digests.length}`);
 }
 
 /** A sheet of pictures, one row per case, one column per directory. */

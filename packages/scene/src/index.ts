@@ -42,6 +42,8 @@ export { bidiLevels, visualOrder } from "./bidi.ts";
 export * from "./sound.ts";
 export * from "./space.ts";
 export * from "./std.ts";
+export { SearchPending, Searches } from "./steps.ts";
+export type { Turns } from "./steps.ts";
 export * from "./svg.ts";
 export * from "./tween.ts";
 export * from "./uses.ts";

@@ -16,6 +16,7 @@ import type { Value } from "./expr.ts";
 import type { Painted } from "./organic.ts";
 import type { ParamDef } from "./scene.ts";
 import type { Voice } from "./sound.ts";
+import type { InSteps } from "./steps.ts";
 
 /**
  * What makes a node a control the viewer lets the user move: which param
@@ -261,11 +262,13 @@ export interface RenderContext {
    * without `travel`, it is the choice where they land. A slider or a
    * set may still change it. `key` names the choice within the node. A
    * scene with neither, or a component that does not declare `steady`,
-   * chooses afresh in every picture.
+   * chooses afresh in every picture. A choice a page could not wait on
+   * without holding still, a search, is made in steps (steps.ts), and
+   * the component says so (`inSteps`).
    */
   steady<T>(
     key: string,
-    choose: () => T,
+    choose: (() => T) | InSteps<T>,
     travel?: (from: T, to: T, t: number) => T,
   ): T;
   /** A seeded random generator. The same seed gives the same sequence. */
@@ -497,6 +500,12 @@ export interface ComponentSpec<P> {
    * not drawn again for choices it never makes.
    */
   readonly steady?: boolean | ((props: unknown) => boolean);
+  /**
+   * Says that some of those choices are searches made in steps
+   * (steps.ts), long enough that a player makes them ahead of the
+   * moment that needs them.
+   */
+  readonly inSteps?: boolean;
   /**
    * Makes the component a layout: the prop that lists the nodes it
    * arranges. Those nodes take no "place" of their own but a size,

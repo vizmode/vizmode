@@ -174,6 +174,8 @@ import {
 } from "./scene.ts";
 import type { Shaper } from "./shape.ts";
 import { PendingError } from "./shape.ts";
+import type { Searches } from "./steps.ts";
+import { InSteps, SearchPending, atOnce } from "./steps.ts";
 import { OPAQUE } from "./composite.ts";
 import { inDrawOrder } from "./space.ts";
 import { suggest, suggestProp } from "./suggest.ts";
@@ -218,6 +220,15 @@ export interface EvaluateOptions {
    * only as far as the motion carries it, and smoothly.
    */
   readonly travel?: Readonly<Record<string, readonly [number, number]>>;
+  /**
+   * How the choices made in steps (steps.ts) are made. Absent, they are
+   * made at once. Given searches, one not made yet throws a
+   * SearchPending out of `evaluateScene`, which settles when it is, for
+   * a picture drawn whole then. "none" leaves out a node that needs one
+   * not made yet, with the frame pending: for a look at where the rest
+   * is that no one sees.
+   */
+  readonly searches?: Searches | "none";
 }
 
 /**
@@ -602,25 +613,33 @@ export function evaluateScene(
   options: EvaluateOptions = {},
 ): Frame {
   const steady = steadyFor(scene, library, shaper, options);
-  const frame = evaluateWith(scene, library, shaper, options, steady);
+  const keep =
+    steady !== undefined && "keep" in steady ? steady.keep : undefined;
+  const frame = evaluateWith(scene, library, shaper, options, steady, keep);
   if (
     steady !== undefined &&
-    "keep" in steady &&
-    steady.keep !== undefined &&
+    "made" in steady &&
+    keep !== undefined &&
     frame.pending === undefined
   ) {
-    keepChoices(library, steady.keep, steady.made);
+    keepChoices(library, keep, steady.made);
   }
   return frame;
 }
 
-/** `evaluateScene`, with the steady choices made or kept as given. */
+/**
+ * `evaluateScene`, with the steady choices made or kept as given.
+ * `search` names the picture for the searches it makes in steps, so
+ * that one drawn again finds what it has searched for; without it they
+ * are made at once.
+ */
 function evaluateWith(
   scene: Scene,
   library: Library,
   shaper: Shaper,
   options: EvaluateOptions,
   steady: Steady | undefined,
+  search: string | undefined,
 ): Frame {
   const first = evaluatePass(
     scene,
@@ -629,7 +648,13 @@ function evaluateWith(
     options,
     undefined,
     steady,
+    search,
   );
+  if (options.searches !== undefined && first.frame.pending !== undefined) {
+    // Measured of a drawing not whole yet, what follows would be
+    // searched for in a picture no one will see.
+    return first.frame;
+  }
   // What the camera frames, measured: a node laid out in the view drawn
   // first is drawn again only where that view leaves its drawing out.
   const view: CameraView = {
@@ -660,6 +685,7 @@ function evaluateWith(
     options,
     { zooms, placements: first.placements, view },
     steady,
+    search,
   );
   return {
     ...second.frame,
@@ -689,11 +715,14 @@ interface Measured {
  * kept under once the picture is drawn, when it is the one shown. Kept
  * while params travel or nodes change, they are the choices where those
  * land, with `from`, those where they set out, and `t`, how far along
- * the way they are for a node's choices.
+ * the way they are for a node's choices; `waits` is what the picture
+ * at rest still waits for, when it does, such as a font, and then the
+ * choices are not all made.
  */
 type Steady =
   | {
       readonly kept: ReadonlyMap<string, unknown>;
+      readonly waits?: Promise<unknown>;
       readonly from?: ReadonlyMap<string, unknown>;
       readonly t?: (node: SceneNode) => number;
     }
@@ -764,7 +793,7 @@ function steadyFor(
   const others = Object.entries(options.params ?? {}).filter(
     ([name]) => !clocks.includes(name) && !travel.some(([t]) => t === name),
   );
-  const at = (side: Scene, end: 0 | 1) =>
+  const at = (side: Scene, end: 0 | 1): RestChoices =>
     restChoices(side, library, shaper, options, clocks, [
       ...others,
       ...travel.map(([name, a, b]): [string, number] => [
@@ -772,15 +801,18 @@ function steadyFor(
         end === 0 ? a : b,
       ]),
     ]);
-  const kept = at(scene, 1);
+  const { made: kept, waits } = at(scene, 1);
   const before = changing.size === 0 ? scene : (options.before ?? scene);
   if (travel.length === 0 && before === scene) {
-    return { kept };
+    return { kept, ...(waits === undefined ? {} : { waits }) };
   }
   const carried = progress(scene, options, travel);
+  const from = at(before, 0);
+  const waiting = waits ?? from.waits;
   return {
     kept,
-    from: at(before, 0),
+    from: from.made,
+    ...(waiting === undefined ? {} : { waits: waiting }),
     t: (node) =>
       changing.size === 0 || travel.length > 0
         ? carried
@@ -819,26 +851,31 @@ function changeOf(
 /**
  * What the steady choices of a scene at rest with `params` are kept
  * under. The values given hold over the scene's own, which a param
- * caught mid-animate holds at where it has got, so those are left out,
- * and every frame of one animation keys the same.
+ * caught mid-animate holds at where it has got, so they stand in their
+ * place: every frame of one animation keys the same, and where it lands
+ * keys as the scene at rest there does.
  */
 function restKey(
   scene: Scene,
   options: EvaluateOptions,
   params: readonly (readonly [string, number | boolean])[],
 ): string {
-  const given = new Set(params.map(([name]) => name));
+  const given = new Map(params);
+  const holds = (name: string) => {
+    const def = scene.params[name];
+    return given.has(name) && def !== undefined && !isDerived(def);
+  };
   return JSON.stringify([
     {
       ...scene,
       params: Object.fromEntries(
         Object.entries(scene.params).map(([name, def]) => [
           name,
-          given.has(name) && !isDerived(def) ? { ...def, value: null } : def,
+          holds(name) ? { ...def, value: given.get(name) } : def,
         ]),
       ),
     },
-    params,
+    params.filter(([name]) => !holds(name)),
     options.images ?? {},
     options.assets ?? {},
   ]);
@@ -907,11 +944,11 @@ function restChoices(
   options: EvaluateOptions,
   clocks: readonly string[],
   params: readonly (readonly [string, number | boolean])[],
-): ReadonlyMap<string, unknown> {
+): RestChoices {
   const key = restKey(scene, options, params);
   const hit = stills.get(library)?.get(key);
   if (hit !== undefined) {
-    return hit;
+    return { made: hit };
   }
   const { travel: _, blend: _b, move: _m, before: _s, ...rest } = options;
   const at = (shift: number): EvaluateOptions => {
@@ -930,18 +967,42 @@ function restChoices(
   const later =
     clocks.length === 0
       ? undefined
-      : evaluateWith(scene, library, shaper, at(LATER), undefined);
+      : evaluateWith(
+          scene,
+          library,
+          shaper,
+          at(LATER),
+          undefined,
+          `later ${key}`,
+        );
   const made = new Map<string, unknown>();
-  const still = evaluateWith(scene, library, shaper, at(0), {
-    made,
-    ...(later === undefined
-      ? {}
-      : { later: new Map(later.marks.map((m) => [m.key, m])) }),
-  });
-  if (later?.pending === undefined && still.pending === undefined) {
-    keepChoices(library, key, made);
+  const still = evaluateWith(
+    scene,
+    library,
+    shaper,
+    later?.pending === undefined || rest.searches === undefined
+      ? at(0)
+      : { ...at(0), searches: "none" },
+    {
+      made,
+      ...(later === undefined
+        ? {}
+        : { later: new Map(later.marks.map((m) => [m.key, m])) }),
+    },
+    key,
+  );
+  const waits = later?.pending ?? still.pending;
+  if (waits !== undefined) {
+    return { made, waits };
   }
-  return made;
+  keepChoices(library, key, made);
+  return { made };
+}
+
+/** The choices made in a picture at rest, and what it waits for, if it does. */
+interface RestChoices {
+  readonly made: ReadonlyMap<string, unknown>;
+  readonly waits?: Promise<unknown>;
 }
 
 /** Keeps a picture's steady choices for the next picture with its key. */
@@ -992,6 +1053,7 @@ function evaluatePass(
   options: EvaluateOptions,
   measured: Measured | undefined,
   steady: Steady | undefined,
+  search: string | undefined,
 ): {
   frame: Frame;
   zoomed: ReadonlySet<string>;
@@ -1625,6 +1687,11 @@ function evaluatePass(
     // keyed element, so each is told once.
     const warnedNames = new Set<string>();
     const fail = (id: string, err: unknown): void => {
+      if (err instanceof SearchPending) {
+        // Nothing more is drawn until it settles: the search reads the
+        // drawing as it stands now, as it would have, made at once.
+        throw err;
+      }
       if (err instanceof PendingError) {
         pending.push(err.ready);
         return;
@@ -2046,17 +2113,50 @@ function evaluatePass(
           },
           shapeOf,
           inkOf,
-          ...(steady === undefined ||
-          !makesSteady(comp, node.props) ||
-          node.versions !== undefined
+          ...(node.versions !== undefined
             ? {}
             : {
                 steady: <T>(
                   key: string,
-                  choose: () => T,
+                  choice: (() => T) | InSteps<T>,
                   travel?: (from: T, to: T, t: number) => T,
                 ): T => {
                   const name = `${id}\u0000${key}`;
+                  const choose = (): T => {
+                    if (!(choice instanceof InSteps)) {
+                      return choice();
+                    }
+                    const { searches } = options;
+                    if (searches === undefined) {
+                      return atOnce(choice.steps());
+                    }
+                    // A drawing still waiting on a font or a figure is
+                    // not the one to search: the picture waits for that
+                    // first, and is drawn again.
+                    const waits =
+                      steady !== undefined && "kept" in steady
+                        ? steady.waits
+                        : pending[0];
+                    if (searches === "none" || waits !== undefined) {
+                      throw new PendingError(
+                        waits ?? Promise.resolve(),
+                        "a search",
+                      );
+                    }
+                    return search === undefined
+                      ? atOnce(choice.steps())
+                      : searches.find(
+                          library,
+                          // All it reads: the picture, and whether what
+                          // its camera shows is measured yet.
+                          search,
+                          `${measured === undefined ? 1 : 2}\u0000${name}`,
+                          choice,
+                        );
+                  };
+                  if (steady === undefined || !makesSteady(comp, node.props)) {
+                    return choose();
+                  }
                   if ("kept" in steady) {
                     if (!steady.kept.has(name)) {
                       return choose();

@@ -605,5 +605,83 @@ So a layout is computed at play time, on the reader's device, in every viewer. I
 
 **Still weak:**
 
-- **The first picture of a scene with Callouts still waits for its layout** on the reader's device. The engine has already found the same layout at the check. Sending it with the beat would spare every reader the search.
+- **Every viewer searches for each layout on the page's main thread,** which holds still meanwhile. The entry below takes this up.
 - **Which layout the search finds among equals is still partly luck:** it stops at the first that misleads nowhere, and a change in the order places are tried moves it. A settling pass by length alone would not do, since an inside label's leader is always the shortest.
+
+## 2026-12-15: a reader's page is not held for a layout; the search is made in steps (#240)
+
+The entry above left each layout to be found on the reader's main thread, with the page still meanwhile, and proposed sending the engine's layout with the beat. This round measured first, and chose otherwise.
+
+**Where a page lays out,** measured by playing stories through the Player and Playback under Node. Times are processor time on this computer under heavy load (load average 110–570), so they vary by a third between runs.
+
+| what | layouts | time held before |
+|---|---|---|
+| the seed story with Callouts (protein-dialog, 3 labels), the only one in the repository | 1 | 6 ms |
+| a story of three changes on heart, 6 labels | 3, each in the frame its change begins | 188, 196, 191 ms |
+| the same on eye_angle, 8 labels | 3 | 479, 303, 171 ms |
+| the same on liver_vessels, 11 labels | 3 | 761, 629, 457 ms |
+| dragging a param the figure or a label's part reads | 1 a value | 280–350 ms (heart, 8 labels) |
+| grabbing a node that drags a param (the viewer traces its path at 49 values) | 49 at once | 14.5 s (heart, 8 labels) |
+| a relaxing param, as it drains | 1 a frame | as a drag |
+| a running clock | 2 a layout, one of them for a later picture | twice one |
+| seeking, replaying | none, when the page has drawn that picture before | |
+
+So a story of small figures is not held at all, and a figure with many labels holds the page at each change. The worst case was not the one named: taking hold of a node beside a labeled figure held the page for 14 s.
+
+**Does the check find what the viewer needs?** In all of those stories, yes: the same keys and the same choices, 3 of 3 each, from the same build. Serialized, a layout is 0.3–1.1 KB and a story of two beats 1.2–3.2 KB. The two differ where the reader moves a param, where a param relaxes, and where the build differs.
+
+**What was chosen: the same search, in steps.** Callouts' search is a generator that stops at each label, choice and leader way it tries (steps.ts).
+
+- **An engine runs it through,** so a check, a frame and a film do what they did.
+- **A viewer runs it 8 ms at a time,** as tasks of its own, with the page drawing and hearing its reader between. Until it is done the picture is pending, as one whose font is still loading: what is on screen stays, and the picture is drawn whole. The voice, the caption and the playhead go on.
+- **While a turn plays, the searches of its later changes are made ahead** (`Player.ahead`), then those of the next turn. A page no one plays searches only for what it shows.
+
+Both run the same code on the same drawing, so they find the same layout, and the slice decides only when. The search's count of work is now each layout's own, as several may be under way.
+
+Why not the others:
+
+- **Sending the engine's choices with the beat.** They would be right only for the build that made them. The scene package's drawing code changed in 203 commits in 8 days, and main deploys itself, so a stored choice would be stale within hours. It would not serve a param the reader moves, a relaxing one, or a story stored before. So a viewer would need a search that does not hold the page in any case. What it would then add is a shorter wait, at the price of a stored format, its checks and a larger payload.
+- **A worker.** The hosted story frame's policy allows none (`STORY_CSP`: `default-src 'none'`), and a worker would need its own copy of the bundle, the fonts and the session's components.
+- **A search cut short at a deadline.** Each machine would show another layout.
+
+**Staleness does not arise:** nothing is stored or sent. A story of any age is laid out by the build that draws it, as before. No payload, tool answer or manual page changed.
+
+**Rules it needs:**
+
+- **A search reads the drawing as it stood** when it was asked for. The evaluator stops there, so nothing drawn after it is seen.
+- **No search begins while a font or figure is loading:** it would search a drawing that will change, under a key that does not say so.
+- **The picture that waited is drawn first,** before a newer one. A dragged or draining param gives each tick a picture with a search of its own, and waiting for the newest would show none.
+- **A picture no one sees searches for nothing** (`Player.without`): the path of a dragged node, and the tones of a film.
+- **A picture's searches are kept together,** the latest 16 pictures'. It is drawn again after each search, so one let go before the last is made would be made again. A cap of 64 searches, counted one by one, never drew a picture that needed more: a hundred searching nodes were still waiting after 500 searches, and now each is made once.
+
+Two slips in the keys cost a second search of the same layout, and are mended: where an animate lands now keys as the scene at rest there, and a change with no table of pictures and assets now passes them. A cut between scenes also dropped what either side waited for; it carries it now.
+
+**What it does to the page.** Two-beat stories played from the start, every stretch of work timed, with the clock run at this computer's speed and at a quarter of it, as a slow phone might:
+
+| | longest hold before | after | picture waited |
+|---|---|---|---|
+| heart, 8 labels | 0.51 s | 0.07 s | never |
+| liver_vessels, 16 | 0.97 s | 0.12 s | never |
+| arteries, 16 | 3.1 s | 0.17 s | twice, 2.4 s at longest |
+| heart, at a quarter of the speed | 1.3 s | 0.35 s | never |
+| liver_vessels, at a quarter | 3.9 s | 0.46 s | twice, 3.9 s at longest |
+| arteries, at a quarter | 11.8 s | 0.12 s | once, 9.1 s |
+| taking hold of a node by heart | 14.5 s | 0.43 s | never |
+| each value of that drag | 0.28–0.35 s | 0.02–0.03 s | the search's length |
+
+What is left of the holds is the drawing itself, its outlines measured and its leaders drawn for the first time, and not the search.
+
+**Over the corpus,** now 346 layouts with the newer species, before and after with `--steps`, which searches in slices:
+
+- **Drawn identically: 346 of 346,** by a digest of every mark to the last digit. Searched at once by the new code, as an engine does: 346 of 346 as well, with the same 548 warnings. The six crustaceans and the redrawn white stork, merged since: 14 of 14.
+- **Held before,** the whole drawing with the check's warnings: median 253 ms, 90th percentile 1.3 s, slowest 4.2 s. **Held now,** the longest stretch of each: median 16 ms, 90th percentile 58 ms, worst 243 ms (neck_arteries).
+
+**Tests,** each failing without its change: steps.test.ts in scene, searching.test.ts and turns.test.ts in viewer, drawn.test.ts in core. None runs in a browser, and the page itself was not timed in one.
+
+**Still weak:**
+
+- **The wait remains where a search has no head start:** the first picture of a scene that opens with its labels, a place seeked to for the first time, and a heavy figure on a slow device. The page answers, but the picture is late, up to the search's whole length. Choices sent with the beat could shorten that, on top of this, if readers are seen to wait.
+- **A running clock makes two searches a layout,** one for a later picture.
+- **Nothing is made ahead once the reader has set a param,** or while one relaxes: each picture then waits for its own search.
+- **A node with versions under way, and a label whose part is not drawn at rest, are still laid out at once.**
+- **The drawing of a large figure still holds the page** for up to a quarter of a second the first time.

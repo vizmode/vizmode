@@ -60,7 +60,7 @@ const VOICE_LOOK = 0.25;
 const ON_ITS_WAY = "narration is on its way…";
 
 export interface PlaybackView {
-  caption(frame: PlayFrame | null): void;
+  caption(frame: Pick<PlayFrame, "caption"> | null): void;
   status(text: string | null): void;
   chapter(index: number, playing: boolean): void;
   /**
@@ -197,6 +197,12 @@ export class Playback {
    * no frame is drawn, and what is on screen stays.
    */
   #waitingOn: Promise<unknown> | null = null;
+  /**
+   * Whether the picture waits on a search (scene's steps.ts) rather than
+   * a part still loading. The story goes on meanwhile, its caption and
+   * playhead with it; only the picture stays.
+   */
+  #searching = false;
   /** Called at the end of the next tick that waits on nothing. */
   #onSettled: (() => void)[] = [];
   /** The Tones of the picture last drawn. */
@@ -1108,6 +1114,7 @@ export class Playback {
       this.#begin(index, last, offset, "sequence");
       return;
     }
+    this.#leaveSearch();
     this.#held = index;
     this.#restedAt = null;
     this.#pausedAt = offset;
@@ -1130,18 +1137,17 @@ export class Playback {
     const poster = this.#poster;
     if (poster !== null) {
       const user = this.#user(poster.index, poster.t);
-      return values.map(
-        (v) =>
-          this.player
-            .frame(
-              poster.index,
-              poster.t,
-              "alone",
-              { ...user.params, [param]: v },
-              undefined,
-              user.readings,
-            )
-            .nodes.get(node)?.anchors[anchor] ?? null,
+      return values.map((v) =>
+        this.#traced(node, anchor, () =>
+          this.player.frame(
+            poster.index,
+            poster.t,
+            "alone",
+            { ...user.params, [param]: v },
+            undefined,
+            user.readings,
+          ),
+        ),
       );
     }
     const index = this.current;
@@ -1156,12 +1162,23 @@ export class Playback {
     const user = this.#user(index, local);
     return values.map((v) => {
       const params = { ...user.params, [param]: v };
-      const f =
+      return this.#traced(node, anchor, () =>
         t === null
           ? this.player.end(index, params, holds, user.readings)
-          : this.player.frame(index, t, mode, params, holds, user.readings);
-      return f.nodes.get(node)?.anchors[anchor] ?? null;
+          : this.player.frame(index, t, mode, params, holds, user.readings),
+      );
     });
+  }
+
+  /**
+   * Where an anchor is in a picture no one will see. What must be
+   * searched for, where labels stand, is left out: it places no figure,
+   * and to search at every value of a param would hold the page for as
+   * many searches.
+   */
+  #traced(node: string, anchor: string, draw: () => PlayFrame): Vec | null {
+    const f = this.player.without(draw);
+    return f.nodes.get(node)?.anchors[anchor] ?? null;
   }
 
   /**
@@ -1567,7 +1584,19 @@ export class Playback {
     }
   }
 
+  /**
+   * The playhead goes elsewhere: a picture waiting on a search is not
+   * the one to show next.
+   */
+  #leaveSearch(): void {
+    if (this.#searching) {
+      this.#searching = false;
+      this.#waitingOn = null;
+    }
+  }
+
   #stop(): void {
+    this.#leaveSearch();
     this.#poster = null;
     this.#starting = null;
     // A play waiting for its voice sees it is superseded.
@@ -1654,7 +1683,7 @@ export class Playback {
     // screen stays, and drawing it again each frame, to find it still
     // waiting, would only slow the part's arrival: the ticks resume,
     // where playback is by then, once it settles.
-    if (this.#waitingOn !== null) {
+    if (this.#waitingOn !== null && !this.#searching) {
       return;
     }
     const tl = this.timeline();
@@ -1663,39 +1692,24 @@ export class Playback {
       this.#view.timeline?.(tl);
     }
     const run = this.#run;
-    let frame: PlayFrame | null = null;
+    let draw: (() => PlayFrame) | null = null;
     if (run !== null) {
       const mode = this.#modeOf(run.index);
       const t = this.#at(run);
       const duration = this.player.duration(run.index, mode);
-      const user = this.#user(run.index, t - this.#cutOf(run.index));
+      const { index } = run;
+      const user = this.#user(index, t - this.#cutOf(index));
+      const holds = this.#holds;
+      draw = () =>
+        this.player.frame(index, t, mode, user.params, holds, user.readings);
       if (t >= duration) {
         if (this.#past(run, t, duration)) {
           // Past its end, nothing but the clocks moves on.
-          const held = this.player.frame(
-            run.index,
-            t,
-            mode,
-            user.params,
-            this.#holds,
-            user.readings,
-          );
-          if (work !== undefined) {
-            work.evaluations++;
-          }
-          this.#present(held);
+          this.#show(draw);
         }
         return;
       }
-      frame = this.player.frame(
-        run.index,
-        t,
-        mode,
-        user.params,
-        this.#holds,
-        user.readings,
-      );
-      this.#view.caption(frame);
+      this.#view.caption({ caption: this.player.caption(index, t, mode) });
       this.#view.position(
         storyTime(tl, run.index, t, mode),
         tl.total,
@@ -1705,7 +1719,9 @@ export class Playback {
       const at = this.#pausedAt;
       const poster = this.#poster;
       const user = this.#user(poster?.index ?? this.#held, this.#local() ?? 0);
-      frame =
+      const index = this.#held;
+      const holds = at === null ? this.#holdsNow() : this.#holds;
+      draw = () =>
         poster !== null
           ? this.player.frame(
               poster.index,
@@ -1716,18 +1732,13 @@ export class Playback {
               user.readings,
             )
           : at === null
-            ? this.player.end(
-                this.#held,
-                user.params,
-                this.#holdsNow(),
-                user.readings,
-              )
+            ? this.player.end(index, user.params, holds, user.readings)
             : this.player.frame(
-                this.#held,
+                index,
                 at,
-                this.#modeOf(this.#held),
+                this.#modeOf(index),
                 user.params,
-                this.#holds,
+                holds,
                 user.readings,
               );
       this.#view.position(
@@ -1739,14 +1750,14 @@ export class Playback {
       );
       // A poster is a picture, not a moment being said.
       if (at !== null && poster === null) {
-        this.#view.caption(frame);
+        this.#view.caption({
+          caption: this.player.caption(index, at, this.#modeOf(index)),
+        });
       }
     }
-    if (frame !== null) {
-      if (work !== undefined) {
-        work.evaluations++;
-      }
-      this.#present(frame);
+    if (draw !== null) {
+      this.#show(draw);
+      this.#lookAhead();
     }
     if (this.#waitingOn === null && this.#onSettled.length > 0) {
       for (const f of this.#onSettled.splice(0)) {
@@ -1770,18 +1781,77 @@ export class Playback {
   }
 
   /**
+   * Has the searches of the turn playing, then of the turn after it,
+   * made before their moments come (Player.ahead), so that a change that
+   * brings labels finds them laid out. Only while a run plays or waits
+   * for its voice: a page no one plays searches for nothing but what it
+   * shows. And not at values the reader has set, which the pictures to
+   * come may not have.
+   */
+  #lookAhead(): void {
+    const { player } = this;
+    if (
+      player.searches?.busy !== false ||
+      this.#waitingOn !== null ||
+      Object.keys(this.#overrides).length > 0
+    ) {
+      return;
+    }
+    const run = this.#run;
+    if (run === null) {
+      if (this.#starting !== null) {
+        player.ahead(this.#held, this.#pausedAt ?? 0, "alone");
+      }
+      return;
+    }
+    const mode = this.#modeOf(run.index);
+    if (
+      !player.ahead(run.index, this.#at(run), mode, undefined, this.#holds) &&
+      run.index < run.last
+    ) {
+      player.ahead(run.index + 1, 0, "sequence", undefined, this.#holds);
+    }
+  }
+
+  /**
+   * Works out a picture and draws it, unless one is waiting on a search:
+   * then what is on screen stays until that one is drawn.
+   */
+  #show(draw: () => PlayFrame): void {
+    if (this.#waitingOn !== null) {
+      return;
+    }
+    const frame = draw();
+    if (work !== undefined) {
+      work.evaluations++;
+    }
+    this.#present(frame, draw);
+  }
+
+  /**
    * Draws a frame, unless it is pending: a picture that lacks a part
    * still loading is never shown, and what is on screen stays until the
    * part arrives and a later tick draws it whole. A part that failed to
-   * load is said in the view.
+   * load is said in the view. One that waited on a search is drawn first,
+   * by `draw`, the moment it was of: a param dragged or draining gives
+   * every tick a picture with a search of its own, and waiting each time
+   * for the newest would show none of them.
    */
-  #present(frame: PlayFrame): void {
+  #present(frame: PlayFrame, draw: () => PlayFrame): void {
     if (frame.pending !== undefined) {
       if (this.#waitingOn === null) {
+        const index = this.current;
+        this.#searching = frame.searching === true;
         const waiting = frame.pending.then(
           () => {
             if (this.#waitingOn === waiting) {
               this.#waitingOn = null;
+              if (this.#searching) {
+                this.#searching = false;
+                if (this.#visible && this.current === index) {
+                  this.#show(draw);
+                }
+              }
             }
           },
           (error: unknown) => {

@@ -15,10 +15,11 @@ import type { BeatEntry, LibraryVersion } from "@vizmode/core";
 import { playerOf } from "@vizmode/core/engine";
 import { storyFileName } from "@vizmode/core/story";
 import type { ImageTable } from "@vizmode/scene";
-import { createShaper } from "@vizmode/scene";
+import { Searches, createShaper } from "@vizmode/scene";
 import { libraryFor } from "../library.ts";
 import { pictureDataUrl } from "../pictures.ts";
 import type { Source } from "../source.ts";
+import { pageTurns } from "../turns.ts";
 import type { ViewerOptions } from "../viewer.ts";
 import { makeVideo, videoUnsupported } from "./encode.ts";
 import type { VideoReply, VideoRequest } from "./protocol.ts";
@@ -88,6 +89,7 @@ export async function serveVideo(
     shaper,
     table,
   );
+  player.searches = new Searches(pageTurns());
   const { source } = o;
   // Each picture as a data: URL of its bytes: a frame is drawn as an
   // SVG image, which loads nothing from outside itself, a blob: URL

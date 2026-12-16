@@ -21,7 +21,7 @@ import type {
 import type { TurnTimes } from "@vizmode/core/order";
 import { holdForTurnAbove, replyTimes } from "@vizmode/core/order";
 import type { Audience, PlayFrame, ScriptFonts } from "@vizmode/scene";
-import { Player, createShaper, isUnloaded } from "@vizmode/scene";
+import { Player, Searches, createShaper, isUnloaded } from "@vizmode/scene";
 import { Narration } from "./audio.ts";
 import type { Prefs } from "./prefs.ts";
 import { loadPrefs, savePrefs } from "./prefs.ts";
@@ -52,6 +52,7 @@ import type {
   TransportEvent,
 } from "./transport.ts";
 import { START, face, opening, prompt, step } from "./transport.ts";
+import { pageTurns } from "./turns.ts";
 import { UiStore } from "./ui/store.ts";
 import type { StorySources } from "./ui/sources.ts";
 import { captionCite, citedLink, storySources } from "./ui/sources.ts";
@@ -1037,7 +1038,9 @@ export function startViewer(o: ViewerOptions): void {
       lazyMath: true,
       ...(o.scriptFace === undefined ? {} : { loadScriptFace: o.scriptFace }),
     });
-    const p = new Playback(new Player(shaper), narration, renderer, source, {
+    const player = new Player(shaper);
+    player.searches = new Searches(pageTurns());
+    const p = new Playback(player, narration, renderer, source, {
       caption: showCaption,
       status: (text) => store.set({ status: text }),
       chapter: (index, playing) => {
@@ -2125,7 +2128,7 @@ export function startViewer(o: ViewerOptions): void {
     }
   }
 
-  function showCaption(frame: PlayFrame | null): void {
+  function showCaption(frame: Pick<PlayFrame, "caption"> | null): void {
     const c = frame?.caption ?? null;
     const now = store.get().caption;
     if (c === null) {

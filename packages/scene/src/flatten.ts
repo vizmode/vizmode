@@ -84,6 +84,7 @@ import { FONT_LOAD_FAILED, PendingError, ShapeError } from "./shape.ts";
 import { FONT_RANGES, SCRIPT_FONTS, scriptOf } from "./font-files.ts";
 import { memoRender } from "./memo.ts";
 import { withSpecies } from "./species.ts";
+import { InSteps, atOnce } from "./steps.ts";
 
 /** Default stroke width, in scene units: about 4 px on a 1600 px frame. */
 export const DEFAULT_WIDTH = 0.04;
@@ -233,7 +234,7 @@ export interface FlattenEnv {
   /** Choices held while clocks run; see `RenderContext.steady`. */
   readonly steady?: <T>(
     key: string,
-    choose: () => T,
+    choose: (() => T) | InSteps<T>,
     travel?: (from: T, to: T, t: number) => T,
   ) => T;
 }
@@ -1406,10 +1407,14 @@ export function contextFor(node: string, env: FlattenEnv): RenderContext {
     ink: (r: Rendered) => ink(node, r, env),
     steady: <T>(
       key: string,
-      choose: () => T,
+      choose: (() => T) | InSteps<T>,
       travel?: (from: T, to: T, t: number) => T,
     ): T =>
-      env.steady === undefined ? choose() : env.steady(key, choose, travel),
+      env.steady !== undefined
+        ? env.steady(key, choose, travel)
+        : choose instanceof InSteps
+          ? atOnce(choose.steps())
+          : choose(),
     random,
     warn: (message: string, prop?: string) => env.warn?.(message, prop),
   };
