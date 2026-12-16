@@ -1,0 +1,40 @@
+{
+  "name": "sea_lemon",
+  "title": "Sea lemon",
+  "plan": "Gastropod",
+  "build": {
+    "form": "nudibranch",
+    "gills": 9,
+    "spots": true,
+    "tubercles": true,
+    "color": "#d8a840",
+    "markColor": "#6e6a34",
+    "gillColor": "#efe2b8",
+    "tipColor": "#c08a3a"
+  },
+  "terms": {
+    "common": ["sea lemon"],
+    "scientific": ["Doris pseudoargus"],
+    "ncbitaxon": ["NCBITaxon:1677693"]
+  },
+  "sources": ["marlin", "wikipedia"],
+  "cites": [
+    {
+      "source": "marlin",
+      "url": "https://www.marlin.ac.uk/species/detail/1856",
+      "facts": "a sea slug up to 12 cm long; an oval body covered in small wart-like tubercles; mottled, usually yellow but green, brown or pink; a ring of eight or nine feathery upright tripinnate gills near the hind end"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Doris_pseudoargus",
+      "facts": "up to 120 mm long, oval and firm; the mantle coarsely tuberculate, mottled and blotched with yellow, green, brown and red; the rhinophores short and conical"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Gastropod with every listed part labeled, calm and contracted, through its glide and its rhinophores and gills drawn in, from the side and from above, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

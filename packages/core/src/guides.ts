@@ -343,6 +343,12 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Annelid"],
   },
   {
+    name: "snails",
+    when: "snails, slugs, nudibranchs, clams, mussels and scallops composed from their build, gliding, withdrawing, digging and swimming, their shells drawn from the rule they grow by, or cut open",
+    sections: ["SNAILS AND CLAMS"],
+    components: ["Gastropod", "Bivalve"],
+  },
+  {
     name: "things",
     when: "growing things, everyday things and signs as icons, the sky, photographs and pictures",
     sections: [
@@ -1343,6 +1349,8 @@ PITFALLS
       "Crustacean",
       "Cnidarian",
       "Annelid",
+      "Gastropod",
+      "Bivalve",
       "Stem",
       "Bubble",
       "Icon",
@@ -1460,6 +1468,16 @@ Each moves by a count, at rest on whole numbers, its segments never added or los
   {"animate": "s", "from": 0, "to": 3, "at": "strides", "over": "line", "ease": "linear"}
   {"set": "worm", "props": {"section": "across", "cut": 60}, "at": "inside"}
 Parts: "worm.prostomium", "worm.segments", "worm.clitellum", "worm.setae", "worm.pygidium"; on a ragworm "worm.parapodia", "worm.palps", "worm.cirri"; on a leech "worm.posteriorSucker"; cut across "worm.circularMuscle", "worm.longitudinalMuscle", "worm.coelom", "worm.intestine", "worm.nerveCord", "worm.nephridia"; cut along "worm.septa", "worm.crop", "worm.gizzard", "worm.hearts". "worm.head" and "worm.tail" point at its ends.
+
+SNAILS AND CLAMS
+Gastropod draws a snail or a slug ("form"): a land snail, a sea snail, a slug or a nudibranch, a head and a foot it glides on, under a mantle that in a snail has grown a coiled shell. Bivalve draws a clam, a mussel or a scallop ("form"): a body between two valves hinged at the top, the ligament opening them and the adductor muscles closing them. Every shell is drawn from the rule it grows by, the edge swept along a spiral, so a species is a few measures: a snail's "shell" gives its whorls, its height over its width ("shape"), its aperture's share of its height, its spire's angle or its growth in a whorl, a canal, ribs and cords, and "coil" right or left; a bivalve's gives its height and width over its length, and a scallop's ribs and ears. The shell never changes shape: it moves as one, and a snail's settles to the ground as it withdraws. Facing left shows the animal's other side, so a right-handed shell stays right-handed. Views: "side", "above", a snail's shell held to its aperture ("view": "aperture"), a bivalve end on ("view": "end").
+Counts, at rest on whole numbers: "glide" (a snail or a slug moves on a tenth of its length a count, waves running forward along a land snail's or slug's sole; it is set back at each whole count, so move the node along by as much, a twelfth of its width), "withdraw" (a snail draws into its shell fast, a sea snail closing its operculum, and comes out slowly), "retract" (a land snail's or slug's tentacles roll in and out; a nudibranch draws in its rhinophores and gills), "close" (a bivalve's valves snap shut and slowly open), "dig" (a clam: the foot probes down, swells and pulls the shell to it) and "swim" (a scallop claps and moves off gape first, a third of its length a count). Moods: calm, alert, withdrawn or contracted for the snails and slugs; calm, feeding, digging or closed for the bivalves. "section": "along" cuts a snail's shell down its axis, the body coiled in its whorls; "section": "open" lays a bivalve in its left valve. What a form doesn't have is refused in words. A snail glides, then is cut:
+  {"add": {"id": "snail", "use": "Gastropod", "props": {"glide": {"$": "s"}}, "place": [{"center": [{"$": "-2 + 0.5 * s"}, 0]}, {"width": 6}]}}
+  {"animate": "s", "from": 0, "to": 3, "at": "glides", "over": "line", "ease": "linear"}
+  {"set": "snail", "props": {"section": "along"}, "at": "inside"}
+A clam opens to show its gills:
+  {"add": {"id": "clam", "use": "Bivalve", "props": {"form": "clam", "section": "open"}}}
+Parts: "snail.shell", "snail.spire", "snail.bodyWhorl", "snail.suture", "snail.aperture", "snail.foot", "snail.tentacles", "snail.eyes", "snail.pneumostome", "snail.mantle"; on a sea snail "snail.siphon", "snail.operculum"; on a nudibranch "snail.rhinophores", "snail.gills"; cut "snail.columella", "snail.digestiveGland", "snail.gonad", "snail.heart", "snail.kidney", "snail.mantleCavity", "snail.radula"; on a bivalve "clam.rightValve", "clam.umbo", "clam.hinge", "clam.ligament", "clam.growthLines", "clam.mantle", "clam.foot", "clam.incurrentSiphon", "clam.byssus", "clam.eyes"; opened "clam.anteriorAdductor", "clam.posteriorAdductor", "clam.gills", "clam.labialPalps", "clam.pallialLine", "clam.heart". "snail.apex" and "clam.umbo" point at the shell's first growth.
 
 GROWING THINGS
 Stem draws anything that grows along a line and tapers: a root, a shoot, a leaf, a tendril, also a river or a nerve. One prop, grow (0 to 1), grows it; a root grows from its tip along a path that stays put, and "growth": "whole" grows a shoot's whole shape, so its hook stays at its tip. Root hairs keep their keys as the root lengthens, and grow in behind a bare tip:

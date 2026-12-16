@@ -1,0 +1,38 @@
+{
+  "name": "leopard_slug",
+  "title": "Leopard slug",
+  "plan": "Gastropod",
+  "build": {
+    "form": "slug",
+    "proportions": {
+      "mantle": 0.33,
+      "tentacles": 0.16
+    },
+    "spots": true,
+    "stripes": 2,
+    "color": "#a8a296",
+    "soleColor": "#cfc8b4",
+    "mantleColor": "#a49c8c",
+    "markColor": "#22201c"
+  },
+  "terms": {
+    "common": ["leopard slug", "great grey slug"],
+    "scientific": ["Limax maximus"],
+    "ncbitaxon": ["NCBITaxon:146086"]
+  },
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Limax_maximus",
+      "facts": "10 to 20 cm long; the shield oblong, about a third of its length, always black-spotted; the pneumostome just behind the mantle's midpoint; a short keel on the tail; the tentacles very long and slender; pale gray, ash-colored, brownish or yellowish white, streaked or spotted with black along its length; the sole a uniform ash or yellowish ash; called the great grey slug and the leopard slug"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Gastropod with every listed part labeled, calm, alert and contracted, through its glide and its tentacles, from the side and from above, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

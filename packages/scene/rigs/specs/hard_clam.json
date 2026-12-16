@@ -1,0 +1,41 @@
+{
+  "name": "hard_clam",
+  "title": "Hard clam",
+  "plan": "Bivalve",
+  "build": {
+    "form": "clam",
+    "shell": {
+      "height": 0.845,
+      "width": 0.529,
+      "umbo": 0.32
+    },
+    "color": "#b8b0a0",
+    "insideColor": "#f2eee6",
+    "stainColor": "#7a4a8a"
+  },
+  "terms": {
+    "common": ["hard clam", "quahog", "northern quahog", "round clam"],
+    "scientific": ["Mercenaria mercenaria"],
+    "ncbitaxon": ["NCBITaxon:6596"]
+  },
+  "sources": ["heekenda_2020", "adw"],
+  "cites": [
+    {
+      "source": "heekenda_2020",
+      "url": "https://doi.org/10.2983/035.039.0304",
+      "facts": "Table 1, wild clams of Harpswell, Maine (28): shell length 89.65 mm, height 75.76 mm, width 47.40 mm"
+    },
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Mercenaria_mercenaria/",
+      "facts": "sub-ovate or triangular, the valves alike; dirty white or gray outside, the inside white with distinct violet areas near the umbo; concentric lines close near the margins and wide at the umbones; long siphons, the inhalant drawing water over the gills, retracted in danger; a foot it burrows with"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Bivalve with every listed part labeled, calm, feeding, digging and closed, through its closing and its digging, from the side, from above and end on, opened, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

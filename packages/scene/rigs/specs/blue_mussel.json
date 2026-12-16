@@ -1,0 +1,47 @@
+{
+  "name": "blue_mussel",
+  "title": "Blue mussel",
+  "plan": "Bivalve",
+  "build": {
+    "form": "mussel",
+    "shell": {
+      "height": 0.556,
+      "width": 0.435
+    },
+    "byssus": 9,
+    "color": "#2c2a40",
+    "insideColor": "#dcd8e6",
+    "mantleColor": "#d8b070",
+    "byssusColor": "#7a5a32"
+  },
+  "terms": {
+    "common": ["blue mussel", "common mussel"],
+    "scientific": ["Mytilus edulis"],
+    "ncbitaxon": ["NCBITaxon:6550"]
+  },
+  "sources": ["alunno_bruscia_2001", "adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "alunno_bruscia_2001",
+      "url": "https://doi.org/10.3354/meps219177",
+      "facts": "shell length about 1.8 times its height and 2.3 times its width"
+    },
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Mytilus_edulis/",
+      "facts": "a smooth inequilateral shell, usually purple, blue or dark brown, with concentric growth lines from the hinge; pearl-white inside; the posterior adductor scar much larger than the anterior; fibrous brown byssal threads; the mantle whitish or yellow"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Blue_mussel",
+      "facts": "triangular and elongated with rounded edges; purple, blue or sometimes brown; byssal threads secreted by glands in the foot"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Bivalve with every listed part labeled, calm, feeding and closed, through its closing, from the side, from above and end on, opened, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

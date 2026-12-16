@@ -1,0 +1,62 @@
+{
+  "name": "common_whelk",
+  "title": "Common whelk",
+  "plan": "Gastropod",
+  "build": {
+    "form": "seasnail",
+    "shell": {
+      "whorls": 7.5,
+      "shape": 1.74,
+      "aperture": 0.497,
+      "spire": 53,
+      "canal": 0.1,
+      "oblique": 10,
+      "ribs": 12,
+      "cords": 30,
+      "coil": "right"
+    },
+    "proportions": {
+      "shell": 0.8
+    },
+    "color": "#e4dcc8",
+    "shellColor": "#b09868",
+    "lipColor": "#f2eee6",
+    "insideColor": "#f0ebe0",
+    "operculumColor": "#6a4a2a"
+  },
+  "terms": {
+    "common": ["common whelk", "waved buccinum"],
+    "scientific": ["Buccinum undatum"],
+    "ncbitaxon": ["NCBITaxon:37541"]
+  },
+  "sources": ["magnusdottir_2018", "marlin", "wikipedia", "adw"],
+  "cites": [
+    {
+      "source": "magnusdottir_2018",
+      "url": "https://doi.org/10.1002/ece3.4015",
+      "facts": "Table 2, site B1: mean shell height 72.44 mm, width 41.74 mm, aperture height 35.99 mm and width 18.24 mm"
+    },
+    {
+      "source": "marlin",
+      "url": "https://www.marlin.ac.uk/species/detail/1560",
+      "facts": "up to 10 cm high and 6 cm wide; seven or eight whorls with spiral ridges; yellowish brown with irregular light and dark spiral areas; the aperture broadly oval, tapering to a point with a short wide siphonal canal from its base"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Buccinum_undatum",
+      "facts": "vertical wavy folds crossed by numerous incised spiral lines; the aperture white, very large and broadly oval, tapering into a notched siphonal canal; the outer lip arched; a yellowish-brown periostracum in life; called the common whelk or the waved buccinum"
+    },
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Buccinum_undatum/",
+      "facts": "the shell 6 to 10 cm long; the foot extends from the shell next to the head; the operculum on the foot seals the aperture when it withdraws; a siphon points into the current; two cephalic tentacles; a marbled body"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Gastropod with every listed part labeled, calm, alert and withdrawn, through its glide and its withdrawal, from the side, from above and to its aperture, cut along its axis, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

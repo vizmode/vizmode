@@ -558,9 +558,11 @@ void suite("the catalog", () => {
         mammal,
       );
     assert.equal(scoreOfName("chimpanzee"), scoreOfName("house_mouse"));
+    // The apes first; a snail's aperture begins with the word too, and
+    // ranks below them, met only as the start of a part's name.
     for (const query of ["ape", "apes"]) {
       assert.deepEqual(
-        await sorted(query),
+        await sorted(query, 4),
         ["bornean_orangutan", "chimpanzee", "lar_gibbon", "western_gorilla"],
         query,
       );
@@ -605,14 +607,25 @@ void suite("the catalog", () => {
       "common_octopus",
       "longfin_inshore_squid",
     ];
-    for (const query of [
-      "cephalopod",
-      "cephalopods",
-      "mollusk",
-      "mollusc",
-      "molluscs",
-    ]) {
+    for (const query of ["cephalopod", "cephalopods"]) {
       assert.deepEqual(await sorted(query), cephalopods, query);
+    }
+    // The mollusks are the cephalopods with the snails, slugs and bivalves.
+    for (const query of ["mollusk", "mollusc", "molluscs"]) {
+      assert.deepEqual(
+        await sorted(query),
+        [
+          ...cephalopods,
+          "bay_scallop",
+          "blue_mussel",
+          "common_whelk",
+          "garden_snail",
+          "hard_clam",
+          "leopard_slug",
+          "sea_lemon",
+        ].toSorted(),
+        query,
+      );
     }
     for (const query of ["octopus", "octopuses", "octopi"]) {
       assert.deepEqual(
@@ -777,6 +790,74 @@ void suite("the catalog", () => {
       ["Hediste diversicolor", "ragworm"],
       ["Arenicola marina", "lugworm"],
       ["Sabella pavonina", "peacock_worm"],
+    ]) {
+      assert.equal(
+        (await both.search(query!, { limit: 1 }))[0]?.name,
+        name,
+        query,
+      );
+    }
+    // Snails, slugs and the bivalves, by the names English gives them.
+    // A slug is a land snail to NCBI, so "snails" finds it, after the snails.
+    for (const query of ["snail", "snails"]) {
+      const found = (await both.search(query, { limit: 3 })).map((c) => c.name);
+      assert.equal(found[0], "garden_snail", query);
+      assert.ok(found.includes("common_whelk"), query);
+      assert.ok(!found.includes("sea_lemon"), query);
+    }
+    for (const [query, names] of [
+      ["slugs", ["leopard_slug", "sea_lemon"]],
+      ["slug", ["leopard_slug", "sea_lemon"]],
+      [
+        "gastropods",
+        ["common_whelk", "garden_snail", "leopard_slug", "sea_lemon"],
+      ],
+      ["bivalves", ["bay_scallop", "blue_mussel", "hard_clam"]],
+      [
+        "seashells",
+        ["bay_scallop", "blue_mussel", "common_whelk", "hard_clam"],
+      ],
+      ["seashell", ["bay_scallop", "blue_mussel", "common_whelk", "hard_clam"]],
+    ] as const) {
+      assert.deepEqual(await sorted(query), [...names], query);
+    }
+    // "Clams" are the bivalves, the hard clam first, and a ragworm is a clam worm.
+    for (const query of ["clam", "clams"]) {
+      const found = await sorted(query);
+      assert.deepEqual(
+        found,
+        ["bay_scallop", "blue_mussel", "hard_clam", "ragworm"],
+        query,
+      );
+      assert.equal(
+        (await both.search(query, { limit: 1 }))[0]?.name,
+        "hard_clam",
+        query,
+      );
+    }
+    for (const [query, name] of [
+      ["garden snail", "garden_snail"],
+      ["land snail", "garden_snail"],
+      ["whelk", "common_whelk"],
+      ["whelks", "common_whelk"],
+      ["sea snail", "common_whelk"],
+      ["leopard slug", "leopard_slug"],
+      ["nudibranch", "sea_lemon"],
+      ["nudibranchs", "sea_lemon"],
+      ["sea slug", "sea_lemon"],
+      ["clam", "hard_clam"],
+      ["quahog", "hard_clam"],
+      ["mussel", "blue_mussel"],
+      ["mussels", "blue_mussel"],
+      ["scallop", "bay_scallop"],
+      ["scallops", "bay_scallop"],
+      ["Cornu aspersum", "garden_snail"],
+      ["Buccinum undatum", "common_whelk"],
+      ["Limax maximus", "leopard_slug"],
+      ["Doris pseudoargus", "sea_lemon"],
+      ["Mercenaria mercenaria", "hard_clam"],
+      ["Mytilus edulis", "blue_mussel"],
+      ["Argopecten irradians", "bay_scallop"],
     ]) {
       assert.equal(
         (await both.search(query!, { limit: 1 }))[0]?.name,

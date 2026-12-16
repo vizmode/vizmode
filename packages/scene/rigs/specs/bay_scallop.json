@@ -1,0 +1,56 @@
+{
+  "name": "bay_scallop",
+  "title": "Bay scallop",
+  "plan": "Bivalve",
+  "build": {
+    "form": "scallop",
+    "shell": {
+      "height": 0.943,
+      "width": 0.424,
+      "ribs": 17,
+      "ears": [0.24, 0.2],
+      "cup": 0.533
+    },
+    "eyes": 36,
+    "rays": true,
+    "color": "#a89480",
+    "insideColor": "#f0ece4",
+    "mantleColor": "#d8c4a0",
+    "eyeColor": "#2a4a9a"
+  },
+  "terms": {
+    "common": ["bay scallop", "blue-eyed scallop"],
+    "scientific": ["Argopecten irradians"],
+    "ncbitaxon": ["NCBITaxon:31199"]
+  },
+  "sources": ["marelli_1997", "fox_iao", "chesapeake_bay_program", "wikipedia"],
+  "cites": [
+    {
+      "source": "marelli_1997",
+      "url": "https://www.vliz.be/imisdocs/publications/ocrd/284546.pdf",
+      "facts": "Table 1, after Clarke 1965, for Argopecten irradians irradians: 16 to 20 ribs, usually 16 to 18; length over height about 1.06; width over height about 0.21 for the left valve and 0.24 for the right, the right valve the deeper"
+    },
+    {
+      "source": "fox_iao",
+      "url": "https://lanwebs.lander.edu/faculty/rsfox/invertebrates/argopecten.html",
+      "facts": "one adductor, of quick striated fibers, with a much smaller catch muscle of smooth fibers at its border; stalked green or blue eyes and a band of contractile sensory tentacles on the mantle; the anterior ear projecting with a slight overhang; lies with its right valve down, the right valve deeper than the left; swims by closing its valves fast, water jetted from two dorsal exhalant apertures by the hinge, so it moves gape first; one gill on each side; flat labial palps at the front of each gill; the foot reduced"
+    },
+    {
+      "source": "chesapeake_bay_program",
+      "url": "https://www.chesapeakebay.net/discover/field-guide/entry/bay-scallop",
+      "facts": "30 to 40 blue eyes along the mantle"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Bay_scallop",
+      "facts": "also called the blue-eyed scallop"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Bivalve with every listed part labeled, calm and closed, through its closing and its swimming, from the side, from above and end on, opened, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

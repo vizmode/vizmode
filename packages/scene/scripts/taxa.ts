@@ -120,6 +120,14 @@ const PLAIN_CLASSES: ReadonlySet<string> = new Set([
  * "sandworms", which English calls ragworms or clamworms, and names the
  * lugworms and the feather duster or fan worms only in Latin
  * (Wikipedia, "Nereididae", "Arenicolidae", "Sabellidae", "Fan worm").
+ * And the molluscs: NCBI calls the bivalves only "bivalves", where
+ * English says clams, and seashells for the shells of the sea's; it
+ * names the land snails but not the sea snails, and the slugs, the
+ * nudibranchs, the whelks, the mussels and the scallops only in Latin
+ * (Wikipedia, "Bivalvia", "Clam", "Seashell", "Sea snail", "Slug",
+ * "Limacidae", "Nudibranch", "Buccinidae", "Mytilidae", "Pectinidae",
+ * "Quahog"). A slug is a gastropod and a land snail to NCBI, a sea
+ * lemon a gastropod, so "snails" is left to the snails' own names.
  */
 const PLAIN: Readonly<Record<string, readonly string[]>> = {
   Accipitriformes: ["birds of prey", "raptors"],
@@ -162,6 +170,14 @@ const PLAIN: Readonly<Record<string, readonly string[]>> = {
   Nereididae: ["ragworms", "clamworms", "clam worms"],
   Arenicolidae: ["lugworms"],
   Sabellidae: ["feather duster worms", "fan worms", "fanworms"],
+  Limacidae: ["slugs", "keelback slugs"],
+  Nudibranchia: ["nudibranchs", "sea slugs"],
+  Neogastropoda: ["sea snails", "seashells"],
+  Buccinidae: ["whelks", "true whelks"],
+  Bivalvia: ["clams", "seashells"],
+  Mercenaria: ["quahogs", "hard clams"],
+  Mytilidae: ["mussels"],
+  Pectinidae: ["scallops"],
 };
 
 const PLAIN_WHY = "NCBI's plain name";

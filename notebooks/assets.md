@@ -1696,3 +1696,168 @@ The references:
 **Search.** "Worms", "annelids", "segmented worms", "earthworm", "leech", "ragworm", "clam worm", "lugworm", "fan worm", "feather duster worm" and their plurals, the species' own names and their scientific names find them. NCBI calls the nereidids "sandworms" and names the lugworms and the fan worms only in Latin, so the taxa table gains the English for the annelids and three families, each cited to Wikipedia.
 
 **The guide.** A page of its own, figures/worms ("WORMS"), naming no species. The manual did not change: a body plan costs it nothing.
+
+## 2026-12-15: Gastropod and Bivalve, snails, slugs, clams, mussels and scallops (step 5b)
+
+Gastropod (`scene/src/gastropod.ts`) draws a snail or a slug (`form`): a land snail, a sea snail, a slug or a nudibranch. Bivalve (`scene/src/bivalve.ts`) draws a clam, a mussel or a scallop. Both grow their shells from one rule (`scene/src/shell.ts`). The species are the garden snail, the common whelk, the leopard slug, the sea lemon, the hard clam, the blue mussel and the bay scallop.
+
+**Two components, one shell rule.** A snail and a clam share almost nothing a prop, a view, a count, a mood or a part could name. A snail has a head, tentacles and a foot under one coiled shell; a clam has no head, two valves on a hinge, siphons and adductors. Making them one component would make every prop a refusal for half its forms. What the two classes do share is how a shell grows: the mantle's edge adds to the shell's lip, and the shell keeps its shape as it grows by turning as it enlarges. So the rule is shared and the bodies are not. One guide page covers both, because a lesson on molluscs teaches them together.
+
+**The shell model.**
+
+- _A coil_ is the generating curve of the classical growth model: an ellipse (the aperture's section) swept along a logarithmic spiral about an axis. It grows W times a whorl and moves down the axis as it grows. A species is a few measures: whorls; height over width (`shape`); the aperture's height over the shell's; the spire's angle or the growth in a whorl; a siphonal canal; ribs and cords; and handedness. The edge's offset, height and spire translation are solved from these measures by Newton's method from the best of a coarse grid, and the measures are read back off the drawn shell: height and width as projected, the aperture as the opening between the sutures, and the spire's angle over its whorls' shoulders. A measure no shell can meet is refused, naming `shell`.
+- _The parts_ are read off the surface. The suture is where each whorl meets the one before. The body whorl is the last turn, and the spire is the turns before it. The aperture is the opening: the outer lip, turned out by `oblique` degrees and thickened into a rim, plus the parietal wall on the whorl before it, with its callus. The columella is the axis where the inner walls meet. Color bands run along the whorls, their edges wandering a little, and pale flecks and streaks break them along the growth lines. Growth lines run across each whorl, and cords run along it. An empty aperture is drawn as a tube going in, lit near the lip and dark where it turns out of sight; with the animal out, its body fills the opening.
+- _Handedness._ A left-handed shell is the right-handed one mirrored. Facing left draws the animal from its other side, as a camera would, not as a mirror, so a right-handed shell stays right-handed whichever way the animal faces.
+- _A valve_ is the same rule in its other limit: the margin is scaled toward the umbo, the beak, and turned about the hinge axis as it shrinks. So the valve's swell, its beak and its concentric growth lines all come from one spiral. Each species is its outline (an oval clam, a mussel beaked at its front, or a scallop's fan with ears), its height and its width over its length. A scallop also takes its ribs, its ears and the share of the width in its deeper right valve.
+- _Ribs_ are relief on the surface, not paint. Each margin point has a crest or a groove, and the surface stands out by it in proportion to its size, so each rib is a rounded ridge from the beak and the margin is waved and lobed where the ribs reach it. The ridges are shaded by their own slopes. Whether the outside or the inside of a valve shows is read off the smooth valve, so a rib's far flank, turned from the viewer, is hidden by the crest before it rather than drawn as a glimpse of the inside.
+- _The rate._ The turn's rate is held to no more than half a turn at the beak. A mussel's deep, narrow valve needs more depth than that turn gives, so its margin is bowed out of its plane by a measured stretch.
+- _The shells never change shape._ A count moves a shell as one: a snail's shell settles onto the foot as the snail withdraws, and a bivalve's valves turn about the hinge.
+
+**What it draws, and what it refuses.**
+
+- _Gastropod._ It draws from the side and from above. A snail's shell can also be held apex up with its aperture toward the viewer (`"view": "aperture"`, the animal withdrawn and a sea snail's operculum in the opening). It is tipped back 25°, the camera a little below the periphery, as a shell is photographed for its aperture, so the base sweeps round under the opening into the outer lip. `"section": "along"` cuts the shell down its axis: each whorl's section, diminishing up the columella over the dark hollow of the far half, the shell wall and the columella, the gonad in the apex, the digestive gland in the whorls above, the stomach, the mantle cavity with its heart and kidney (and a sea snail's gill), and the head and foot drawn in on the columellar muscle, with the radula.
+- _Bivalve._ It draws from the side (the right valve), from above (the hinge between the beaks) and end on. `"section": "open"` lays the animal in its left valve, seen from its right, with:
+  - the inside of the valve and a quahog's violet stain;
+  - the mantle and its pallial line, with the clam's pallial sinus;
+  - the adductors (a scallop's one, with its catch muscle) and the gills;
+  - the labial palps, the foot and the visceral mass, or the scallop's gonad and digestive gland;
+  - the heart, the hinge teeth, the ligament and the byssus.
+- _Refusals._ Each is in words, naming the prop:
+  - a shell, bands or a withdrawal for a slug or a nudibranch (a slug's shell is a plate inside its mantle; a nudibranch loses its shell as a larva);
+  - a retract for a sea snail, which draws its whole head in instead;
+  - gills on a snail, which breathes through its pneumostome;
+  - the aperture view or a section of a shell-less form;
+  - a section from above, or a section that moves or takes a mood;
+  - both `spire` and `expansion` (each follows from the other);
+  - a dig for a mussel or a scallop, a swim for a clam, eyes or rays on any bivalve but a scallop, a byssus on any but a mussel;
+  - siphons or a foot on a scallop; a beak's place given to a mussel or a scallop; ears or a cup on a clam or a mussel.
+
+Left out:
+
+- _Chitons:_ eight plates in a girdle, a plan of their own.
+- _Tusk shells._
+- _Limpets:_ a cap, with no coil for the rule to show.
+- _Conchs and cowries:_ a conch's flared lip and a cowrie's involute shell, which wraps its own spire, are beyond an edge of one ellipse.
+- _Cephalopods:_ they have their own plan.
+
+**The contract.**
+
+- _Forms and their props._ A snail or a sea snail takes `shell`, `bands` and `flecked`. A slug takes `spots` and `stripes`. A nudibranch takes `tubercles`, `spots` and `gills`, the plumes in its ring. All take `proportions`: shell, width, height, mantle, tentacles, siphon and gills, each over the length. A bivalve takes `shell` (height, width, umbo, ribs, ears, cup), `eyes`, `byssus`, `rays`, and `proportions` for its siphons and foot. Every form takes colors.
+- _Counts,_ at rest on whole numbers:
+  - `glide`, any snail or slug: waves run forward along a land snail's or slug's sole, and it moves on a tenth of its length a count;
+  - `withdraw`, a snail or a sea snail: fast in, a fifth of the count, then slowly out; a sea snail closes its operculum;
+  - `retract`: a land snail's or slug's tentacles, or a nudibranch's rhinophores and gills;
+  - `close`, any bivalve: snapped shut in an eighth, held, then slowly open;
+  - `dig`, a clam: the foot probes down, its tip swells to anchor, and the shell is pulled down to it, rocking;
+  - `swim`, a scallop: a clap shut in a fifth, open over the rest, moving off gape first.
+- _Moods,_ made of numbers that are each also a prop (`extend`, `tentacles`, `raise`; `gape`, `siphons`, `foot`):
+  - a snail or a sea snail: calm, alert or withdrawn;
+  - a slug: calm, alert or contracted;
+  - a nudibranch: calm or contracted;
+  - a clam: calm, feeding, digging or closed;
+  - a mussel: calm, feeding or closed;
+  - a scallop: calm or closed.
+
+**Reference, then drawn.** The shells are measured as drawn. A gastropod's height and width are its projected outline, and its aperture runs between the sutures. A valve's length is its longest caliper, its height is across that, and its width is both valves' depth together.
+
+| species      | NCBI    | measure                      | reference                              | drawn        |
+| ------------ | ------- | ---------------------------- | -------------------------------------- | ------------ |
+| garden snail | 6535    | height over width            | 0.92, of 25–35 by 25–40 mm             | 0.92         |
+|              |         | whorls; coil                 | 4–5; almost always right               | 4.5; right   |
+| common whelk | 37541   | height over width            | 1.736 (72.44 by 41.74 mm)              | 1.735        |
+|              |         | aperture over height         | 0.497 (35.99 of 72.44 mm)              | 0.497        |
+|              |         | whorls                       | 7–8                                    | 7.5          |
+| leopard slug | 146086  | shield over length           | about a third                          | 0.33         |
+| sea lemon    | 1677693 | gills                        | 8–9                                    | 9            |
+| hard clam    | 6596    | height, width over length    | 0.845, 0.529 (89.65 by 75.76 by 47.40) | 0.827, 0.522 |
+| blue mussel  | 6550    | height, width over length    | 0.556, 0.435 (L = 1.8 H = 2.3 W)       | 0.561, 0.427 |
+| bay scallop  | 31199   | height, width over length    | 0.943, 0.425 (L/H 1.06; W/H 0.21+0.24) | 0.952, 0.411 |
+|              |         | right valve's share of width | 0.533 (0.24 of 0.45)                   | 0.533        |
+|              |         | ribs; eyes                   | 16–20; 30–40                           | 17; 36       |
+
+The valves are drawn within 2.5 percent of their length of the cited ratios. The margin is a smooth curve through the ratios, and its spiral sets its depth, so the ratios are its targets, not its knots. The tests hold all three to that tolerance.
+
+The references:
+
+- _Garden snail:_ Wikipedia ("Cornu aspersum") for its size, whorls, coiling, the oblique aperture with its whitish reflected lip, the interrupted brown bands, the brownish-gray body and its four tentacles. The height over width is the ratio of the ranges' midpoints.
+- _Common whelk:_
+  - Magnúsdóttir and others 2018 (Ecology and Evolution 8(9), CC BY 4.0), Table 2, site B1, for the shell's height, width and aperture;
+  - MarLIN species 1560 for its whorls, its yellowish brown and the short, wide siphonal canal;
+  - Wikipedia for the wavy axial folds crossed by spiral lines, the white aperture and the arched outer lip;
+  - ADW for the operculum on the foot, the siphon and the two cephalic tentacles.
+
+  MarLIN gives the whelk up to 10 cm by 6 cm, a ratio of 1.67. The measured site mean was followed: it is a population's measure, with the aperture alongside, and the maximum is not.
+
+- _Leopard slug:_ Wikipedia ("Limax maximus") for its size, the shield a third of its length, the pneumostome behind the shield's midpoint, the short keel, the long slender tentacles, its colors and its markings, and the sole's ash color.
+- _Sea lemon:_ MarLIN species 1856 for the size, the tubercles, the mottled yellow and the ring of eight or nine tripinnate gills; Wikipedia for the oval body and the short, conical rhinophores.
+- _Hard clam:_ Heekenda and others 2020 (Journal of Shellfish Research 39(3)), Table 1, the 28 wild clams of Harpswell, Maine, for length, height and width. ADW for the dirty white or gray outside, the white inside with violet near the umbo, the concentric lines, the siphons and the foot.
+- _Blue mussel:_ Alunno-Bruscia, Bourget and Fréchette 2001 (MEPS 219) for its proportions (length 1.8 times its height and 2.3 times its width). ADW for its purple, blue or dark brown, the pearl-white inside, the posterior adductor much larger than the anterior, the brown byssal threads and the whitish or yellow mantle.
+- _Bay scallop:_
+  - Marelli and others 1997 (The Nautilus 110(2)), Table 1, after Clarke 1965, for its ribs, its length over height and each valve's width;
+  - Fox's Invertebrate Anatomy OnLine for the adductor and its catch muscle, the stalked eyes and the tentacles, the deeper right valve it lies on, the jet out beside the hinge that moves it gape first, the gills, the palps and the reduced foot;
+  - the Chesapeake Bay Program for 30 to 40 blue eyes.
+
+**Judged, not measured:**
+
+- the garden snail's aperture share (0.72, from a museum photograph; checked again below) and growth per whorl (2.1, from photographs of its apex);
+- how far a shell held to its aperture is tipped back (25°);
+- how high a scallop's rib stands (1.8 percent of the valve's length at the margin), and how far the margin lobes with it;
+- the whelk's spire angle (53°, from a museum photograph) and its canal's length;
+- how far each lip leans ahead;
+- the shell's height over the animal's length, and the angle each shell is carried at, from photographs;
+- the bodies' widths, heights and tentacle lengths;
+- the slug's stripes (two streaks a side, since Wikipedia says only "streaked or spotted");
+- the bivalves' gapes and strides;
+- the beak's place along a clam;
+- the scallop's notch under its front ear, and its colors (no source used gives the bay scallop's);
+- the organs' places in a section;
+- every mood's numbers and every color's exact hex.
+
+The whelk's body is pale with no cited color (ADW says only "marbled").
+
+**What looking changed.** Every species was drawn through the component with resvg, labeled with Callouts, in dark and light, in each mood, through its counts, in every view and cut. Each was then drawn enlarged at the aperture, the suture, the hinge and beak, the mantle edge, the tentacles, the gills, and where the foot meets the shell, each cell in the camera's own frame.
+
+- _The whelk would not solve:_ Newton from a fixed start found nothing. It starts from the best of a coarse grid, and the suture's crossing is found as the nearest point, not by a sign change.
+- _Regions came out blocky,_ each column's longest run joined to the next. Fields are read off the sampled grid with their zero crossings interpolated, an outline breaks where it jumps, and the ends are rounded along the surface.
+- _The normals pointed inward,_ so the aperture drew as if seen through the shell and the back view lost its body whorl.
+- _A mussel's beak coiled,_ its margin above its hinge. The turn runs the right way, and the rate is held to half a turn at the beak, with the depth made up by bowing the margin. Its outline was redrawn so its long axis tilts 36.5° from the hinge, as a mussel's does.
+- _The opened mussel's organs fell outside its valve,_ placed by fractions of a frame its tilt had turned. Each is placed in the valve as drawn, and drawn in toward the middle where a narrow beak would leave it outside.
+- _The ligament stuck out from the opened valve_ as a straight line from the beak. It runs back along the dorsal margin.
+- _The beak was a disc_ that reached past a mussel's pointed valve. It is the valve itself near its tip.
+- _A snail's lip ran down through its foot._ The shell rests on the foot's back, so the foot's near flank, its sole and their waves are drawn over the shell's lowest whorl.
+- _The pedal waves were boxes on the sole,_ and are soft ovals.
+- _The flecks on a garden snail's bands were rectangles,_ breaking faster along the whorl than the grid was sampled. They break at a third of that rate, so each fleck spans several columns.
+- _A sea lemon's gills' label pointed at the gap in its ring;_ it points at the nearest plume.
+
+A second look, each against a photograph or a plate:
+
+- _The garden snail's bands read as a checkerboard,_ every band broken at the same places by rectangles. A band is now broken by narrow pale streaks along the growth lines, at uneven intervals, their edges ragged and some crossing one band and not the next, and the band's own edges wander. Checked against the shell photographs of Horsák and others (sav.sk, the apical view) and Commons "Cornu aspersum 01.JPG".
+- _The mantle collar read as a thick gray strap_ across the aperture. It is a thin rim just inside the lip, drawn in front only when the opening faces the viewer, and the body fills the opening when the snail is out. Carried as photographed, with the aperture down on the foot (below), the collar shows only where it rims the body just under the lip's edge, along the shell's outline, and the pneumostome lies on it there. The pneumostome is smaller. Checked against Commons "Helix aspersa, Richmond Park.jpg".
+- _The garden snail held to its aperture showed a large oval hanging below the body whorl._ The camera was level with the shell's middle. A museum photograph, Commons "Helix aspersa Sinistra MHNT.CON.2002.767.768.jpg" (MHNT, 1 cm scale), is taken from below the periphery: turned axis upright, its height over width reads 0.79 against the species' 0.92, a view about 30° from below. Tipped back 25°, the base sweeps under the opening and the outer lip continues the body whorl's outline, as in the photograph and in "Cornu aspersum 01.JPG". The empty opening is drawn as a tube going in. The aperture share was checked on the same photograph: from the lip's upper junction to the basal lip is 0.70 of the height as photographed. The model drawn at 30° from below reads 0.665 at the judged 0.72, so the judgment stands.
+- _Facing left, the snail read as a lumpy dome and the whelk as a wedge spiking to the ground._ The shells were carried with their axes too low, so from the left a snail showed its base's spiral and a whelk the far side of its aperture's lower end. Photographs of each crawling to the viewer's left set the carriage:
+  - a snail's apex up 60° and back 20° from its right (Commons, the "Cornu aspersum locomotion" series), a carriage the snail now keeps from its left and from above (below);
+  - a whelk's spire straight back, raised 12° (Commons "Buccinum undatum (Baltic Sea - Little Belt).jpg" and "Buccinum undatum1.jpg").
+
+  From the left the snail is now a dome with its bands in arcs, and the whelk's canal points forward over the head where the siphon leaves it. The canal now grows in over the last sixth of a whorl, not a third, so it is a notch at the lip rather than a keel along the base. Handedness is unchanged; nothing is mirrored.
+
+- _From its right, the snail's aperture read as an open trapdoor,_ a large flap of body color in a pale rim between the shell and the body. The carriage that set the dome from the left turned the aperture toward a viewer on the right. No one carriage of the drawn shell matches photographs from both sides: one that sets the aperture down on the foot shows the shell's base from the left. From its right, the snail now carries its shell as Commons "Cornu aspersum 2.jpg" shows it: the spiral facing out, its apex up 10° and back 15°, and the aperture down on the foot. The lip is an edge along the shell's foot where the body leaves it. Behind the shell, the body runs up into the aperture, so no gap shows between them. From its left and from above, the axis stays raised 60°. Drawn in, the snail sets its shell down on its aperture with the spiral to its right, as in Commons "Cornu aspersum - September 2023 - Sarah Stierch 02.jpg", a snail all but withdrawn and seen from the side: no aperture shows, only the lip's edge at its foot. Before, the withdrawn shell showed its empty opening as a large brown oval.
+- _The scallop's ribs looked like streaks, and its margin teeth were jagged,_ painted bands over a smooth valve with a margin crenulated in its plane. The ribs are relief (above), and the margin is drawn from them. Checked against Commons "Argopecten irradians.jpg", a live bay scallop gaping, and "Argopecten irradians 01.jpg", a valve from each side and its hinge.
+- _The opened clam was crowded,_ its organs overlapping at story size. They are smaller and placed where Fox's Invertebrate Anatomy OnLine (Mercenaria) puts them: the adductors at their ends, the heart just below the hinge, the visceral mass bulging in the middle, and the foot on its ventral midline ahead. The long, leaflike gill lies nearest the viewer, from the palps at its front back to the siphons, the inhalant below the exhalant.
+- _The snail's cut read as stacked circles,_ each whorl a filled disc in a thick ring. The walls are thinner, and each whorl's organ sits inside a lighter rim of the mantle. The mantle cavity is a chamber under the mantle's roof, over the head-foot drawn in. Each section is its ellipse less the turn before it on the same side: a later whorl is pressed on the earlier one, and the two share its wall. Its inner side is pressed flat on the columella, which the inner walls make. Behind the cut, the far half's hollow inside is drawn dark, each turn's edge swept to the next, so the sections read as one shell diminishing up its columella. Checked against the plate of a Helix shell sectioned from apex to base in Galloway's Textbook of Zoology (1915; ClipArt ETC 48194), whose sections are D-shapes pressed together along shared walls. The model's whorls grow faster than the plate's, by the species' measured expansion, so each presses less far into the one before.
+- _The suture vanished from a shell seen from below its shoulder._ It is drawn where either whorl it parts faces the viewer.
+- _From above, a small pale notch showed at the aperture's end._ Where a column of the sampled surface faced the viewer in two runs, the whorl's top and its base seen past the lip, only the longer run was kept, so the base dropped out over a few columns. Each run is now kept and joined to the run it overlaps in the column before.
+- _The hard clam's valve showed a hard-edged dark wedge,_ labeled the inside of the valve, in every side view, closed too. Its shade was one region of one tone. The near valve's inside was also drawn over the far valve where its margin turns from the viewer. The shade and the light now deepen in steps, four and three, each laid over the last, so the turn from light has no edge. The inside of a valve is drawn only while the valves part, under the far valve, so it shows only past the other's margin; closed, none shows. The mussel is drawn the same way.
+
+**Labels.** Labeling every part a species lists, through `scripts/callouts-corpus.ts` with Callouts as of 1652030c, takes at most 1.8 seconds of processor time, on a computer at a load average near 40: the bay scallop at rest, its 13 parts, its ribbed valves the most for the leaders to clear. The whelk and the garden snail take 1.2; the rest take under 0.7. The leaders' warnings, two or three a figure, are where a label must cross a shell to reach a part inside its opening. Callouts is unchanged, and the shared files this touched (the catalog's sources, the species tables, the standard components) move no layout: `callouts-corpus.ts compare` finds main's 395 layouts at 1652030c drawn identically.
+
+**Goldens.** 628 digests by `drawingDigest` match main's at 1652030c: its 103 species at rest, facing left, alert and from above, Cephalopod's moods and counts, and its 101 standard components with no props. The only new ones are the seven species' 28 and the two components'.
+
+**Search.** These find them: "snail", "snails", "land snail", "sea snail", "whelk", "slug", "slugs", "sea slug", "nudibranch", "clam", "clams", "quahog", "mussel", "scallop", "seashells", "gastropods", "bivalves", "mollusks", their plurals, and the species' own and scientific names. NCBI names the bivalves, the land snails and the gastropods. The taxa table gains, each cited to Wikipedia:
+
+- clams and seashells, for Bivalvia;
+- sea snails and seashells, for Neogastropoda;
+- whelks, slugs, nudibranchs and sea slugs, mussels, scallops and quahogs.
+
+"Snails" is not given to the gastropods as a whole: a sea lemon would then be found as a snail. A slug is a land snail to NCBI, so it comes second, after the garden snail. Two catalog tests changed on purpose. Mollusks are now the cephalopods and these seven. "Ape" still finds the four apes first, but a garden snail's "aperture" begins with the word, so the test asks for the first four.
+
+**The guide.** A page of its own, figures/snails ("SNAILS AND CLAMS"), naming no species. The manual did not change.

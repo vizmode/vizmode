@@ -406,6 +406,23 @@ void suite("bodies", () => {
       "wiggler",
       "peacock",
       "lob",
+      // Nor "snail", "slug", "nudibranch", "clam", "mussel" or "scallop",
+      // the forms Gastropod and Bivalve draw.
+      "garden snail",
+      "aspersum",
+      "common whelk",
+      "buccinum",
+      "leopard slug",
+      "limax",
+      "sea lemon",
+      "doris",
+      "hard clam",
+      "quahog",
+      "mercenaria",
+      "blue mussel",
+      "mytilus",
+      "bay scallop",
+      "argopecten",
     ]) {
       assert.doesNotMatch(words, new RegExp(`\\b${kind}s?\\b`, "i"), kind);
     }

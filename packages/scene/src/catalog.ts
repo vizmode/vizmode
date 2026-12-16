@@ -327,6 +327,50 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "CC BY 4.0",
     note: "a box jellyfish's bell measured as it swims; facts cited",
   },
+  magnusdottir_2018: {
+    id: "magnusdottir_2018",
+    title:
+      "Shell morphology and color of the subtidal whelk Buccinum undatum exhibit fine-scaled spatial patterns",
+    by: "Hildur Magnúsdóttir and others, Ecology and Evolution 8(9): 4552-4563, 2018",
+    url: "https://doi.org/10.1002/ece3.4015",
+    license: "CC BY 4.0",
+    note: "whelks' shells measured; facts cited",
+  },
+  heekenda_2020: {
+    id: "heekenda_2020",
+    title:
+      "Phenotypic and genetic identification of Mercenaria mercenaria, Mercenaria campechiensis, and their hybrids",
+    by: "Erangi J. Heekenda, James D. Austin, Zhe Zhang and Huiping Yang, Journal of Shellfish Research 39(3): 535-546, 2020",
+    url: "https://doi.org/10.2983/035.039.0304",
+    license: "facts cited",
+    note: "hard clams' shells measured",
+  },
+  alunno_bruscia_2001: {
+    id: "alunno_bruscia_2001",
+    title:
+      "Shell allometry and length-mass-density relationship for Mytilus edulis in an experimental food-regulated situation",
+    by: "Marianne Alunno-Bruscia, Edwin Bourget and Marcel Fréchette, Marine Ecology Progress Series 219: 177-188, 2001",
+    url: "https://doi.org/10.3354/meps219177",
+    license: "facts cited",
+    note: "blue mussels' shells measured",
+  },
+  marelli_1997: {
+    id: "marelli_1997",
+    title:
+      "Systematic relationships among Florida populations of Argopecten irradians (Lamarck, 1819)",
+    by: "Dan C. Marelli and others, The Nautilus 110(2): 31-41, 1997",
+    url: "https://www.vliz.be/imisdocs/publications/ocrd/284546.pdf",
+    license: "facts cited",
+    note: "bay scallops' shells measured, with Clarke's 1965 measures of the subspecies",
+  },
+  chesapeake_bay_program: {
+    id: "chesapeake_bay_program",
+    title: "Chesapeake Bay Program field guide",
+    by: "Chesapeake Bay Program",
+    url: "https://www.chesapeakebay.net/discover/field-guide",
+    license: "facts cited",
+    note: "the animals' look, from its field guide entries",
+  },
 };
 
 /**
@@ -351,6 +395,8 @@ export const ASSET_PROPS: Readonly<Record<string, string>> = {
   Crustacean: "asset",
   Cnidarian: "asset",
   Annelid: "asset",
+  Gastropod: "asset",
+  Bivalve: "asset",
 };
 
 /**
