@@ -854,3 +854,13 @@ Two full runs of `pnpm test` on a computer at a load of 150–190 over 10 cores,
 - **`series-publish.test.ts`, "every story not yet published goes to review…"** spends the hour's publishing but one, then expects the next to be refused. Thirty an hour refills one every two minutes, and the test took 137 s, against 28 s in an ordinary run, so there was room again.
 
 If a runner ever shows one, the fix is a clock the test moves itself, not a longer time.
+
+## 2026-12-16: the cross-site form test matched a poster, not the post; no hole
+
+`site-security.e2e.ts`, "Chromium's own cross-site form changes nothing", failed twice with the answer it waited for being 200 (main 49439468044, nightly 49715826716). Taken as a possible cross-site write until shown otherwise.
+
+**What the 200 was.** The test signed in on `/mine`, then went to another site whose form posts `action=share` to `/mine/<id>`, and waited for the first response whose address began with `/mine/`. My stories shows each story's poster lazily (`loading="lazy"`), from `/mine/<id>/poster-light.png`, and a lazy image doesn't hold up the page's load: its fetch starts once the page has laid it out, which on a busy machine can be after `goto` has resolved. A probe on the runner (branch `e2e-flakes-probe`, run 49743481347) did the step 25 times and logged every response under `/mine/`: in 7 of 25 the first one was that poster, a GET with the session, answered 200. The post itself was answered 403 every time, with no session sent.
+
+**What the server did with the post.** Nothing: three layers refuse it, and the first already did. Astro's origin check (`security.checkOrigin`, on by default) answers a cross-site form post 403 before any page runs ("Cross-site POST form submissions are forbidden"); the page's own `fromThisSite` would refuse it next; and Chromium sends no SameSite=Lax session with a cross-site post, so even with both checks gone it would only be sent to sign in. The test's next line, that the story is still private, held in every probe round. Not a defect: the server was right, and the test's match was too wide.
+
+**The fix** is the test's: it waits for the request by its method and whole address (POST, `/mine/<id>`), reads that request's own response, and asserts a 403, or a redirect to sign-in, and still that the story stays private.

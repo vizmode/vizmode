@@ -403,13 +403,27 @@ void suite(
       // Signed in on the site itself.
       const home = await page.goto(`${SITE}/mine`);
       assert.equal(home?.status(), 200);
-      // A form on another site, sent by Chromium as it sends one.
-      const sent = page.waitForResponse((r) =>
-        r.url().startsWith(`${SITE}/mine/`),
+      // A form on another site, sent by Chromium as it sends one. The
+      // post is told by its method and its whole address: My stories,
+      // just left, may still be fetching its lazy posters, under
+      // /mine/<id>/ too, and each answers 200.
+      const target = `${SITE}/mine/${story.id}`;
+      const sent = page.waitForRequest(
+        (r) => r.method() === "POST" && r.url() === target,
       );
       await page.goto(`${ELSEWHERE}/share`);
-      const answer = await sent;
-      assert.notEqual(answer.status(), 200);
+      const answer = await (await sent).response();
+      assert.ok(answer !== null, "the post was answered");
+      // Refused (403), by Astro's origin check before the page runs, or
+      // by the page's own (fromThisSite); or, were both gone, sent to
+      // sign in, since Chromium sends no SameSite=Lax session with a
+      // cross-site post.
+      const location = (await answer.allHeaders())["location"] ?? "";
+      assert.ok(
+        answer.status() === 403 ||
+          (answer.status() === 302 && location.includes("/signin")),
+        `the post was answered ${answer.status()} ${location}`,
+      );
       const after = await mine(ada.browser, story.id);
       assert.ok(after.ok);
       assert.equal(after.story.share, null, "the story is still private");
