@@ -17,10 +17,11 @@
  * every other node near the figure, such as a slider beside it. A
  * leader leaves its part where it finds a clear way out: it does not
  * run through another part of the drawing, a filled shape or a heavy
- * stroke, nor across another label's leader. Where the place a label
- * is first given would, the labels try their other places, every side,
- * slid along it, inside the figure and the nearest clear spot, and keep
- * the layout that misleads least.
+ * stroke, nor across another label's leader, and it ends where its
+ * part shows, not on another part drawn over it. Where the place a label
+ * is first given would mislead, the labels try their other places, every
+ * side, slid along it, inside the figure and the nearest clear spot, and
+ * keep the layout that misleads least.
  *
  * Where each label stands is laid out once, from the drawing at rest,
  * and only its leader's end follows its part from frame to frame: a
@@ -428,12 +429,17 @@ export const Callouts = component({
     // laid out where the param sets out and where it lands, and travels
     // between them as the param does. Only each leader's end follows its
     // part, frame by frame (RenderContext.steady).
-    const lay = () =>
-      spreadOut(
-        items,
-        p,
-        new Drawing(ctx, p.width, open, true, p.size, dotRadius(p)),
+    const lay = () => {
+      const drawing = new Drawing(
+        ctx,
+        p.width,
+        open,
+        true,
+        p.size,
+        dotRadius(p),
       );
+      return spreadOut(items, p, drawing);
+    };
     let layout = ctx.steady("layout", new InSteps(lay), travelLayout);
     if (items.some((it) => !layout.has(it.key))) {
       // A label the drawing at rest did not have, as one whose part was
@@ -466,7 +472,7 @@ export const Callouts = component({
         kind: "group",
         key: it.key,
         ...(opacity < 1 ? { opacity } : {}),
-        children: drawPlaced(onPieceOf(it, at.piece), at, p),
+        children: drawPlaced(seenIn(onPieceOf(it, at.piece), at.seen), at, p),
       };
     });
   },
@@ -588,20 +594,62 @@ function* spreadOut(
   drawing: Drawing,
 ): Steps<Layout> {
   drawing.work.limit = drawing.work.done + BUDGET;
-  const layout = yield* spreadOutWithin(items, p, drawing);
+  // First as layouts were laid out before #242, each leader's end where
+  // it leaves its part, whatever is drawn over it there.
+  drawing.seeing = false;
+  const before = yield* spreadOutWithin(items, p, drawing);
+  // Then seeing what is drawn over each part, a leader's end moved to
+  // where its part shows (`Drawing.showing`), drawn from what the layout
+  // keeps (`seen`). Where that layout's places, priced so, are just as
+  // they were, no end of it lies under another part, and it stands.
+  // Elsewhere the search starts from it, within the same work: a search
+  // started afresh could end at a layout that misleads more than the one
+  // it started from, as the red swamp crayfish's did, 10 against 5
+  // (notebooks/callouts.md).
+  drawing.seeing = true;
+  const seen = items.map((it) => {
+    const ends = it.ends.map((end): End => ({ ...end, drawing }));
+    return {
+      ...it,
+      end: it.ends[0] === it.end ? ends[0]! : { ...it.end, drawing },
+      ends,
+    };
+  });
+  const shown = seen.filter((it) => it.shown);
+  const priced = yield* arrange(shown, before.first.choices, p, drawing);
+  const layout = samePlaces(priced.placements, before.first.placements)
+    ? before.layout
+    : (yield* spreadOutWithin(seen, p, drawing, before.first.choices)).layout;
   return toned(items, layout, p, drawing);
 }
 
-/** `spreadOut`, within the work its caller set. */
+/** Whether two arrangements place every label alike, to the last digit. */
+function samePlaces(
+  a: ReadonlyMap<string, Placement>,
+  b: ReadonlyMap<string, Placement>,
+): boolean {
+  return JSON.stringify([...a]) === JSON.stringify([...b]);
+}
+
+/**
+ * `spreadOut`, within the work its caller set: from the choices given,
+ * or searched afresh. With the first layout's best arrangement.
+ */
 function* spreadOutWithin(
   items: readonly Item[],
   p: Style,
   drawing: Drawing,
-): Steps<Layout> {
-  const first = yield* layOut(items, p, drawing);
+  from?: readonly Choice[],
+): Steps<{ readonly layout: Layout; readonly first: Arranged }> {
+  const first = yield* layOut(
+    items,
+    p,
+    drawing,
+    from === undefined ? {} : { from },
+  );
   const picked = piecesApart(items, first.layout);
   if (picked.size === 0) {
-    return first.layout;
+    return { layout: first.layout, first: first.best };
   }
   // Not kicked: the first layout was, and with its ends pinned to
   // pieces this one seldom gains by it. In renal_corpuscle kicking it
@@ -621,14 +669,17 @@ function* spreadOutWithin(
     from: first.best.choices,
   });
   if (misleadsBy(apart.best, again.best) < 0) {
-    return apart.layout;
+    return { layout: apart.layout, first: first.best };
   }
-  return new Map(
-    [...again.layout].map(([key, at]) => {
-      const piece = picked.get(key);
-      return [key, piece === undefined ? at : { ...at, piece }];
-    }),
-  );
+  return {
+    layout: new Map(
+      [...again.layout].map(([key, at]) => {
+        const piece = picked.get(key);
+        return [key, piece === undefined ? at : { ...at, piece }];
+      }),
+    ),
+    first: first.best,
+  };
 }
 
 /**
@@ -948,6 +999,16 @@ type Placement = (
    */
   readonly piece?: number;
   /**
+   * For a label whose leader would end under another part drawn over its
+   * own, where each of its leaders ends instead, by the order of its
+   * parts: the point where its part shows well nearest where it would
+   * have ended (`Drawing.seenShare`), as a
+   * share of the part's box, read where the part is drawn in each frame
+   * as a point "at" sets is. Found with the layout, at rest, and kept
+   * with it, so the end does not jump as what lies over the part moves.
+   */
+  readonly seen?: readonly (Vec | undefined)[];
+  /**
    * For a label given a side that stands elsewhere: why that side was
    * refused, "there its leader would run along \"knee.cutT\"", and
    * what to do, for a warning the author can act on.
@@ -1100,6 +1161,23 @@ function toneOf(
   const ink = parseColor(DARK_INK);
   const dark = least(ink, ink);
   return Math.max(pale, dark) < READS ? "halo" : pale >= dark ? "pale" : "dark";
+}
+
+/**
+ * A label whose leaders end where its layout found its parts showing
+ * (`Placement.seen`), at those points of its parts as drawn now.
+ */
+function seenIn(it: Item, seen: Placement["seen"]): Item {
+  if (seen === undefined) {
+    return it;
+  }
+  const ends = it.ends.map((end, k) => {
+    const share = seen[k];
+    return share === undefined || end.box === undefined
+      ? end
+      : { ...end, seen: shareIn(end.box, share) };
+  });
+  return { ...it, end: ends.length === 1 ? ends[0]! : it.end, ends };
 }
 
 /** A label drawn where its placement puts it, its leader to its part as drawn now. */
@@ -1565,6 +1643,7 @@ function* arrange(
           inside: true,
           at: middle(spot.box),
           along: spot.along,
+          ...seenOn(drawing, it.ends, paths[i]),
         });
         continue;
       }
@@ -1663,6 +1742,7 @@ function* arrange(
           ? {}
           : { exit }),
       ...(l.slant === undefined ? {} : { slant: l.slant.way }),
+      ...seenOn(drawing, l.ends, way.paths),
     });
   }
   // Parts that other labels' dots hide, with or beside their own, so
@@ -1791,6 +1871,20 @@ function* arrange(
 }
 
 /**
+ * Where a label's leaders end where the layout moved them to where their
+ * parts show (`Drawing.showing`), as `Placement.seen` keeps it; nothing
+ * for a label none of whose leaders was moved.
+ */
+function seenOn(
+  drawing: Drawing,
+  ends: readonly End[],
+  paths: readonly (readonly Vec[])[],
+): Pick<Placement, "seen"> {
+  const seen = ends.map((end, k) => drawing.seenAt(end, paths[k]?.[0]));
+  return seen.some((s) => s !== undefined) ? { seen } : {};
+}
+
+/**
  * Whether one layout reads better than another: it misleads less
  * (`misleadsBy`), or as little, with shorter leaders.
  */
@@ -1883,8 +1977,19 @@ function* refusal(
       .filter((how) => named(how).length > 0)
       .map((how) => `${how} ${named(how).join(" and ")}`)
       .join(" and ");
-    const all = [...blocked.keys()].map((n) => `"${n}"`).join(", ");
-    return `${head} its leader would run ${runs}; where crossing ${blocked.size === 1 ? "it" : "them"} is meant, add ${all} to the Callouts' "open", ${drop}`;
+    const ends = named("on");
+    const would = [
+      ...(runs === "" ? [] : [`run ${runs}`]),
+      ...(ends.length === 0
+        ? []
+        : [`end on ${ends.join(" and ")}, drawn over its part there`]),
+    ].join(" and ");
+    const crossed = [...blocked].filter(([, h]) => h !== "on");
+    if (crossed.length === 0) {
+      return `${head} its leader would ${would}; ${drop.replace(/^or /, "")}`;
+    }
+    const all = crossed.map(([n]) => `"${n}"`).join(", ");
+    return `${head} its leader would ${would}; where crossing ${crossed.length === 1 ? "it" : "them"} is meant, add ${all} to the Callouts' "open", ${drop}`;
   }
   const lines = mine.filter((path) => path.length >= 2);
   for (const [j, other] of items.entries()) {
@@ -2474,8 +2579,8 @@ function partsCrossed(
  * How many warnings a label's leaders draw from the check, each
  * measured from its own part: one for each leader that runs through
  * other parts, one for each that runs along the edge of parts it does
- * not run through, and one for each of its parts its own dots hide
- * whole.
+ * not run through, one for each that ends on another part drawn over
+ * its own, and one for each of its parts its own dots hide whole.
  */
 function blockedAt(
   drawing: Drawing,
@@ -2484,12 +2589,18 @@ function blockedAt(
 ): number {
   let n = 0;
   paths.forEach((path, k) => {
-    const parts = [...drawing.blockers(path, ends[k]!).values()];
-    const through = parts.map((bs) => bs.some((b) => b.how === "through"));
+    const blockers = [...drawing.blockers(path, ends[k]!).values()];
+    const through = blockers
+      .map((bs) => bs.filter((b) => b.how !== "on"))
+      .filter((bs) => bs.length > 0)
+      .map((bs) => bs.some((b) => b.how === "through"));
     if (through.some((t) => t)) {
       n++;
     }
     if (through.some((t) => !t)) {
+      n++;
+    }
+    if (blockers.some((bs) => bs.some((b) => b.how === "on"))) {
       n++;
     }
     if (drawing.hides(drawing.dotsOf(path, ends[k]), ends[k]!)) {
@@ -2762,7 +2873,8 @@ function touchOf(at: Vec, b: Box): Vec {
  * the figure and the frame, where the label and its short leader touch
  * no line, letter or shape of the drawing, and no label set inside
  * before it, nor comes nearer one than `apart` beside it, the room
- * labels on one line keep, so two never read as one phrase. Not
+ * labels on one line keep, so two never read as one phrase. Points of
+ * the part where another part is drawn over it come last. Not
  * `within`, the nearest such place inside the figure or out of it.
  * Undefined when none near the part is clear. A label to several parts
  * stands beside the middle of them, its leaders from each meeting where
@@ -2839,10 +2951,19 @@ function* chooseInside(
         }),
     );
   }));
-  const order = [
-    ...points.flatMap((_, i) => (open[i] === true ? [i] : [])),
-    ...points.flatMap((_, i) => (open[i] === true ? [] : [i])),
-  ];
+  // A leader ends on its part where the part shows, not where another
+  // part is drawn over it, and would name that part: those points last.
+  const under = (memo.under ??= points.map(
+    (at) => !several && drawing.over(end, at) !== undefined,
+  ));
+  const order = [false, true].flatMap((covered) => [
+    ...points.flatMap((_, i) =>
+      open[i] === true && under[i] === covered ? [i] : [],
+    ),
+    ...points.flatMap((_, i) =>
+      open[i] !== true && under[i] === covered ? [i] : [],
+    ),
+  ]);
   for (let reach = 0; reach < INSIDE_REACH.length; reach++) {
     for (const along of order) {
       const at = points[along]!;
@@ -2900,12 +3021,19 @@ function* chooseInside(
 
 /**
  * What `chooseInside` has found of a label's places inside, by drawing
- * and part: which points along the part lie open, and whether each place
- * tried, by its index, runs clear of the drawing.
+ * and part: which points along the part lie open, which lie under
+ * another part drawn over it, and whether each place tried, by its
+ * index, runs clear of the drawing.
  */
 const INSIDE_SEEN = new WeakMap<
   Drawing,
-  WeakMap<End, Map<string, { open?: boolean[]; clear: Map<number, boolean> }>>
+  WeakMap<
+    End,
+    Map<
+      string,
+      { open?: boolean[]; under?: boolean[]; clear: Map<number, boolean> }
+    >
+  >
 >();
 
 /**
@@ -3420,6 +3548,20 @@ interface End {
    * through, nor leave the long way.
    */
   readonly drawn?: { readonly part: string; readonly ink: Ink };
+  /**
+   * Where its leaders end, for a part whose way out lies under another
+   * part drawn over it: the point its layout found it showing
+   * (`Placement.seen`), whichever way its leaders come from.
+   */
+  readonly seen?: Vec;
+  /**
+   * The drawing at rest a layout is searching, while it searches: where
+   * a leader's end would lie under another part, `startOn` moves it to
+   * where the part shows. A frame's ends have none; they take where the
+   * layout found the part showing from the layout (`seen`), so the end
+   * is not chosen again as the drawing moves.
+   */
+  readonly drawing?: Drawing;
 }
 
 /**
@@ -4539,10 +4681,17 @@ const INSET = 0.85;
  * outermost of its strokes when it draws only lines, as an ER does.
  * An anchor is its own point. A part with no drawing of its own, such
  * as a TeX term, or a line that meets none, falls back to the ellipse
- * inscribed in the part's box.
+ * inscribed in the part's box. Where another part is drawn over the
+ * part at that point, as a crab's claw lies over its first leg, the
+ * leader would end on that part and name it, so a layout's search
+ * ends it where the part shows instead (`Drawing.showing`), and keeps
+ * that point with the layout (`End.seen`).
  */
 function startOn(end: End, toward: Vec): Vec {
   const { box } = end;
+  if (end.seen !== undefined) {
+    return end.seen;
+  }
   if (box === undefined) {
     return end.point;
   }
@@ -4557,6 +4706,12 @@ function startOn(end: End, toward: Vec): Vec {
   let out = known.get(key);
   if (out === undefined) {
     out = findStart(end, box, toward);
+    // Where another part is drawn over its part there, the leader would
+    // end on that part and name it: it ends where its part shows. A
+    // leader set "at" the edge ends there, as asked.
+    if (end.drawing !== undefined && end.edge !== true) {
+      out = end.drawing.showing(end, out);
+    }
     known.set(key, out);
   }
   return out;
@@ -4652,6 +4807,74 @@ interface Piece {
   readonly part: string;
 }
 
+/** A labeled part's own fills, and the fills of its node that may lie over them. */
+/** How deep each cell of a grid over a part's box lies within what shows of it; see `Drawing.#depths`. */
+interface Depths {
+  readonly depth: Float64Array;
+  readonly nx: number;
+  readonly ny: number;
+  /** The deepest cell's depth. */
+  readonly deepest: number;
+}
+
+interface Layers {
+  readonly own: readonly Piece[];
+  readonly over: readonly Piece[];
+}
+
+/**
+ * How many cells of the grid `Drawing.#depths` measures a part on lie
+ * across its narrowest fill, at least.
+ */
+const SEEN_ACROSS = 4;
+
+/** The most cells along a part's box that `Drawing.#depths` measures it on. */
+const SEEN_GRID = 64;
+
+/**
+ * How many cells of that grid cost about as much time as one leader
+ * route measured (`Work.routes`), so the grid is counted in the work a
+ * layout may do: a cell took about 1 microsecond, a route about 0.2 ms,
+ * over five figures of the corpus (notebooks/callouts.md).
+ */
+const CELLS_PER_ROUTE = 200;
+
+/** Whether a point lies in a box. */
+function inBox(b: Box, p: Vec): boolean {
+  return p[0] >= b.x0 && p[0] <= b.x1 && p[1] >= b.y0 && p[1] <= b.y1;
+}
+
+/** A point of a box, by its share across and up. */
+function shareIn(b: Box, share: Vec): Vec {
+  return [b.x0 + share[0] * (b.x1 - b.x0), b.y0 + share[1] * (b.y1 - b.y0)];
+}
+
+/**
+ * How narrow a mark is at its narrowest, as calipers would measure it
+ * every 15 degrees across the points the check samples it by; its box's
+ * narrower side for a mark with none.
+ */
+function widthOf(mark: InkMark): number {
+  const points = mark.samples ?? [];
+  if (points.length === 0) {
+    return Math.min(mark.box.x1 - mark.box.x0, mark.box.y1 - mark.box.y0);
+  }
+  let out = Infinity;
+  for (let i = 0; i < 12; i++) {
+    const a = (i * Math.PI) / 12;
+    const [ux, uy] = [Math.cos(a), Math.sin(a)];
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (const [x, y] of points) {
+      const t = x * ux + y * uy;
+      lo = Math.min(lo, t);
+      hi = Math.max(hi, t);
+    }
+    out = Math.min(out, hi - lo);
+  }
+  return out;
+}
+
 /** A color painted over an opaque one, as a renderer lays it. */
 function over(ground: RGBA, c: RGBA): RGBA {
   const mix = (k: 0 | 1 | 2) => ground[k] + (c[k] - ground[k]) * c[3];
@@ -4673,10 +4896,11 @@ interface Obstacle {
 
 /**
  * A part a leader misleads at, and how: running through it or along
- * its edge. `name` is how a message names it, "knee.ext.femur".
+ * its edge, or ending on it, drawn over the leader's own part where the
+ * leader leaves it. `name` is how a message names it, "knee.ext.femur".
  */
 interface Blocker {
-  readonly how: "through" | "along";
+  readonly how: "through" | "along" | "on";
   readonly name: string;
 }
 
@@ -4839,8 +5063,310 @@ class Drawing {
     return out;
   }
 
+  /**
+   * Whether nothing of a labeled part shows, as the check samples it
+   * (`seenOf`): every point of its outline under what its node draws
+   * after it. The check warns of it as a part that cannot be seen.
+   */
+  #wholly(end: End): boolean {
+    if (this.seenOf(end).length > 0) {
+      return false;
+    }
+    const own = this.pieces.filter(
+      (q) =>
+        owns(end, q.node, q.mark.key) &&
+        (q.mark.box.x1 - q.mark.box.x0 > 1e-3 ||
+          q.mark.box.y1 - q.mark.box.y0 > 1e-3),
+    );
+    return (
+      own.length > 0 && own.every((q) => (q.mark.samples ?? []).length > 0)
+    );
+  }
+
+  /** Each labeled part's fills and those of its node drawn over them, by part; see `#layersOf`. */
+  readonly #layers = new Map<string, Layers | null>();
+
+  /**
+   * A labeled part's own fills, and the fills of other parts of its node
+   * that hide what lies beneath them and are drawn after the first of
+   * its own: what may be drawn over it. None for a whole node, for a
+   * part with no fill of its own, and for one nothing may be drawn
+   * over; none for an anchor, the point its node names for itself, as
+   * the middle of an eye lies under its pupil, kept as named.
+   */
+  #layersOf(end: End): Layers | undefined {
+    const part = end.part;
+    if (!this.seeing || part === undefined || end.ink === undefined) {
+      return undefined;
+    }
+    const key = `${end.node}.${part}`;
+    let out = this.#layers.get(key);
+    if (out === undefined) {
+      const drawn = this.pieces.filter((q) => q.node === end.node);
+      const own = drawn.filter(
+        (q) =>
+          q.mark.filled &&
+          q.mark.area &&
+          !q.mark.text &&
+          owns(end, q.node, q.mark.key),
+      );
+      const first = Math.min(...own.map((q) => q.index));
+      const over = drawn.filter(
+        (q) =>
+          q.index > first &&
+          q.mark.cover === true &&
+          q.mark.area &&
+          q.mark.opening !== true &&
+          !owns(end, q.node, q.mark.key),
+      );
+      out = own.length === 0 || over.length === 0 ? null : { own, over };
+      this.#layers.set(key, out);
+    }
+    return out ?? undefined;
+  }
+
+  /**
+   * What a labeled part's drawing is at a point: off the part, showing,
+   * or under another part drawn over it there, as a crab's first leg
+   * lies under its claw's arm, given as the topmost mark over it.
+   */
+  #at(layers: Layers, p: Vec): "off" | "shows" | Piece {
+    const [x, y] = p;
+    let top = -1;
+    for (const q of layers.own) {
+      if (q.index > top && inBox(q.mark.box, p) && inside(q.mark, x, y)) {
+        top = q.index;
+      }
+    }
+    if (top < 0) {
+      return "off";
+    }
+    let over: Piece | undefined;
+    for (const q of layers.over) {
+      if (q.index > top && inBox(q.mark.box, p) && inside(q.mark, x, y)) {
+        over = q;
+      }
+    }
+    return over ?? "shows";
+  }
+
+  /**
+   * The mark of another part drawn over a labeled part at a point, the
+   * topmost there, where the part is drawn beneath it: a leader ending
+   * there ends on that part, and names it. Undefined where the part
+   * shows, or is not drawn.
+   */
+  over(end: End, p: Vec): Piece | undefined {
+    const layers = this.#layersOf(end);
+    if (layers === undefined) {
+      return undefined;
+    }
+    const at = this.#at(layers, p);
+    return typeof at === "string" ? undefined : at;
+  }
+
+  /**
+   * Where a leader that would leave its part at `p` ends: there, unless
+   * another part is drawn over its part there; then where its part
+   * shows nearest `p` (`seenShare`). A part nothing of which shows
+   * keeps `p`.
+   */
+  showing(end: End, p: Vec): Vec {
+    if (this.over(end, p) === undefined || end.box === undefined) {
+      return p;
+    }
+    const share = this.seenShare(end, p);
+    return share === undefined ? p : shareIn(end.box, share);
+  }
+
+  /** Where each labeled part shows nearest each point, as a share of its box; see `seenShare`. */
+  readonly #shares = new Map<string, Map<string, Vec | null>>();
+
+  /**
+   * The point where a labeled part shows, well within what shows of it,
+   * nearest `p`, as a share of its box across and up. Well within is at
+   * least half as deep as the deepest point, depth being the distance to
+   * the nearest point where the part does not show, its edge or the
+   * edge of a part drawn over it, measured on a grid over its box
+   * (`#depths`). Of points as near, the first row by row. Where no cell
+   * shows, the point of its outline that shows nearest `p`, as the check
+   * samples it. A share holds on the part through a change, as a point
+   * of its box set by "at" does. Undefined where nothing of the part
+   * shows.
+   */
+  seenShare(end: End, p: Vec): Vec | undefined {
+    const part = end.part ?? end.drawn?.part;
+    const key = `${end.node}.${part ?? ""}`;
+    let known = this.#shares.get(key);
+    if (known === undefined) {
+      known = new Map();
+      this.#shares.set(key, known);
+    }
+    const at = `${p[0]} ${p[1]}`;
+    let out = known.get(at);
+    if (out === undefined) {
+      out = this.#nearest(end, p) ?? null;
+      known.set(at, out);
+    }
+    return out ?? undefined;
+  }
+
+  /**
+   * The share of its part's box a leader's first point lies at, where
+   * the layout moved it to where its part shows (`showing`); undefined
+   * for any other point.
+   */
+  seenAt(end: End, p: Vec | undefined): Vec | undefined {
+    const part = end.part ?? end.drawn?.part;
+    const known = this.#shares.get(`${end.node}.${part ?? ""}`);
+    if (p === undefined || known === undefined || end.box === undefined) {
+      return undefined;
+    }
+    for (const share of known.values()) {
+      if (share !== null && sameVec(shareIn(end.box, share), p)) {
+        return share;
+      }
+    }
+    return undefined;
+  }
+
+  /** Each labeled part's grid of depths, by part; see `#depths`. */
+  readonly #grids = new Map<string, Depths | null>();
+
+  /**
+   * How deep each point of a grid over a labeled part's box lies within
+   * what shows of it: 0 where it does not show, and from there out, by
+   * steps across, up and aslant (a chamfer distance, two passes), the
+   * grid's own edge counting as where it does not. The grid is fine
+   * enough to lay four cells across the part's narrowest fill. Undefined
+   * for a part nothing may be drawn over.
+   */
+  #depths(end: End): Depths | undefined {
+    const part = end.part ?? end.drawn?.part;
+    const key = `${end.node}.${part ?? ""}`;
+    let out = this.#grids.get(key);
+    if (out === undefined) {
+      out = this.#measureDepths(end) ?? null;
+      this.#grids.set(key, out);
+    }
+    return out ?? undefined;
+  }
+
+  #measureDepths(end: End): Depths | undefined {
+    const layers = this.#layersOf(end);
+    const b = end.box;
+    if (layers === undefined || b === undefined) {
+      return undefined;
+    }
+    const w = b.x1 - b.x0;
+    const h = b.y1 - b.y0;
+    if (!(w > 0 && h > 0)) {
+      return undefined;
+    }
+    const thin = Math.min(...layers.own.map((q) => widthOf(q.mark)));
+    const step = Math.max(thin / SEEN_ACROSS, Math.max(w, h) / SEEN_GRID);
+    const nx = Math.max(1, Math.ceil(w / step));
+    const ny = Math.max(1, Math.ceil(h / step));
+    const sx = w / nx;
+    const sy = h / ny;
+    this.work.routes += Math.ceil((nx * ny) / CELLS_PER_ROUTE);
+    const depth = new Float64Array(nx * ny);
+    for (let j = 0; j < ny; j++) {
+      for (let i = 0; i < nx; i++) {
+        const c: Vec = [b.x0 + (i + 0.5) * sx, b.y0 + (j + 0.5) * sy];
+        depth[j * nx + i] = this.#at(layers, c) === "shows" ? Infinity : 0;
+      }
+    }
+    const d = Math.hypot(sx, sy);
+    const at = (i: number, j: number): number =>
+      i < 0 || j < 0 || i >= nx || j >= ny ? 0 : depth[j * nx + i]!;
+    for (let j = 0; j < ny; j++) {
+      for (let i = 0; i < nx; i++) {
+        const k = j * nx + i;
+        depth[k] = Math.min(
+          depth[k]!,
+          at(i - 1, j) + sx,
+          at(i, j - 1) + sy,
+          at(i - 1, j - 1) + d,
+          at(i + 1, j - 1) + d,
+        );
+      }
+    }
+    let deepest = 0;
+    for (let j = ny - 1; j >= 0; j--) {
+      for (let i = nx - 1; i >= 0; i--) {
+        const k = j * nx + i;
+        depth[k] = Math.min(
+          depth[k]!,
+          at(i + 1, j) + sx,
+          at(i, j + 1) + sy,
+          at(i + 1, j + 1) + d,
+          at(i - 1, j + 1) + d,
+        );
+        deepest = Math.max(deepest, depth[k]);
+      }
+    }
+    return { depth, nx, ny, deepest };
+  }
+
+  #nearest(end: End, p: Vec): Vec | undefined {
+    const b = end.box;
+    const grid = this.#depths(end);
+    if (b === undefined || grid === undefined) {
+      return undefined;
+    }
+    const w = b.x1 - b.x0;
+    const h = b.y1 - b.y0;
+    const { depth, nx, ny, deepest } = grid;
+    let best = -1;
+    let near = Infinity;
+    for (let k = 0; k < depth.length; k++) {
+      const dk = depth[k]!;
+      if (dk <= 0 || dk < deepest / 2) {
+        continue;
+      }
+      const i = k % nx;
+      const j = (k - i) / nx;
+      const n = Math.hypot(
+        b.x0 + ((i + 0.5) / nx) * w - p[0],
+        b.y0 + ((j + 0.5) / ny) * h - p[1],
+      );
+      if (n < near) {
+        best = k;
+        near = n;
+      }
+    }
+    if (best < 0) {
+      // Too thin a sliver for the grid: its outline where it shows.
+      let pick: Vec | undefined;
+      for (const q of this.seenOf(end)) {
+        if (
+          pick === undefined ||
+          Math.hypot(q[0] - p[0], q[1] - p[1]) <
+            Math.hypot(pick[0] - p[0], pick[1] - p[1])
+        ) {
+          pick = q;
+        }
+      }
+      return pick === undefined
+        ? undefined
+        : [(pick[0] - b.x0) / w, (pick[1] - b.y0) / h];
+    }
+    const i = best % nx;
+    const j = (best - i) / nx;
+    return [(i + 0.5) / nx, (j + 0.5) / ny];
+  }
+
   /** The work the layout of this drawing has done. */
   readonly work = new Work();
+
+  /**
+   * Whether the search sees what is drawn over a labeled part
+   * (`#layersOf`): off, it reads the drawing as layouts did before
+   * #242, a leader's end wherever it leaves its part, so that the layout
+   * found then is one the search starts from (`spreadOut`).
+   */
+  seeing = true;
 
   constructor(
     ctx: RenderContext,
@@ -4971,7 +5497,7 @@ class Drawing {
    * the lens's background, which its leader must cross to get out.
    */
   blockers(points: readonly Vec[], end: End): Blockers {
-    const key = `${end.node}.${end.part ?? ""} ${end.edge === true} ${points.join(" ")}`;
+    const key = `${this.seeing} ${end.node}.${end.part ?? ""} ${end.edge === true} ${points.join(" ")}`;
     let out = this.#blocked.get(key);
     if (out === undefined) {
       this.work.routes++;
@@ -5069,12 +5595,28 @@ class Drawing {
     // markings, but leaves by the short way (longWayOut): a leader run
     // the length of the body reads as pointing along it.
     const last = points.at(-1)!;
+    // A leader that leaves its part where another part is drawn over it
+    // ends on that part, and names it: that part is no ground the leader
+    // is drawn on, as a body beneath its part is, but what it points at.
+    // A part nothing of which shows is warned of as unseen instead.
+    const onto = this.over(end, start!);
+    const on =
+      onto === undefined || this.#wholly(end)
+        ? undefined
+        : this.#nameOf(onto.node, onto.mark.key, end);
+    const lies = (node: string, key: string) =>
+      on !== undefined &&
+      node === onto!.node &&
+      this.#nameOf(node, key, end) === on;
+    if (on !== undefined) {
+      out.set(onto!.part, [{ how: "on", name: on }]);
+    }
     const around = this.#around(start!);
     const leaves = (h: InkMark) =>
       around.has(h) && !h.text && !encloses(h, last[0], last[1]);
     const bodies = new Set(
       this.pieces.flatMap(({ node, mark: h }) => {
-        if (owns(end, node, h.key) || !leaves(h)) {
+        if (owns(end, node, h.key) || !leaves(h) || lies(node, h.key)) {
           return [];
         }
         const name = this.#nameOf(node, h.key, end);
@@ -5093,6 +5635,7 @@ class Drawing {
     for (const { node, mark, part, index } of this.pieces) {
       if (
         owns(end, node, mark.key) ||
+        lies(node, mark.key) ||
         (mark.enlarged === true && node === end.node) ||
         mark.opening === true ||
         index < (cutInto.get(node) ?? -1) ||

@@ -281,7 +281,7 @@ export function lint(
   lintGroupRoutes(scene, marks, bounds, infos, arranged, issues);
   lintChannels(scene, marks, bounds, infos, runs, issues);
   lintCalloutTargets(scene, marks, bounds, infos, opaque, issues);
-  lintLeaders(scene, marks, bounds, infos, backdrops, issues);
+  lintLeaders(scene, marks, bounds, infos, backdrops, opaque, issues);
   lintRoutes(scene, marks, bounds, infos, backdrops, issues);
   lintContrast(
     marks,
@@ -1129,6 +1129,10 @@ interface Leader {
   readonly to?: string;
   readonly points: readonly (readonly [number, number])[];
   readonly width: number;
+  /** The label's place in the Callouts' "labels", for a warning on one of its props. */
+  readonly index: number;
+  /** Whether the label sets where its leader ends, "at". */
+  readonly at: boolean;
 }
 
 /**
@@ -1149,6 +1153,7 @@ function lintLeaders(
   bounds: readonly Box[],
   infos: ReadonlyMap<string, NodeInfo>,
   backdrops: ReadonlySet<string>,
+  opaque: Opaque,
   issues: Issue[],
 ): void {
   const leaders = leadersOf(scene, marks, infos);
@@ -1253,6 +1258,9 @@ function lintLeaders(
       keys.set(m.node, (keys.get(m.node) ?? new Set()).add(first));
     }
   }
+  let index: Map<Mark, number> | undefined;
+  const indexOf = (): ReadonlyMap<Mark, number> =>
+    (index ??= new Map(marks.map((m, i) => [m, i])));
   for (const l of leaders) {
     const open = openOf(scene, l.node);
     // A leader to a point ends on no part: none of the drawing is its own.
@@ -1292,6 +1300,29 @@ function lintLeaders(
       EMPTY_BOX,
     );
     const start = l.points[0]!;
+    // A leader that leaves its part where another part of its node is
+    // drawn over it ends on that part, and names it, as Callouts read it
+    // (callouts.ts, `Drawing.over`): that part is no ground the leader
+    // is drawn on, but what it points at. A part nothing of which shows
+    // is warned of as unseen instead. An anchor is the point its node
+    // names for itself, the middle of an eye, which Callouts keep.
+    const info = target === undefined ? undefined : infos.get(target);
+    const anchor =
+      info !== undefined &&
+      info.parts[part!] === undefined &&
+      info.anchors[part!] !== undefined;
+    const on =
+      keyed && !anchor
+        ? endsOn(marks, bounds, inkAt, target!, part!, start)
+        : undefined;
+    const onName =
+      on === undefined ||
+      unseen(target!, part, marks, bounds, infos, indexOf(), opaque) !==
+        undefined
+        ? undefined
+        : nameOf(marks[on]!);
+    const lies = (m: Mark): boolean =>
+      onName !== undefined && m.node === target && nameOf(m) === onName;
     // A leader from inside a cutaway leaves through the drawing the
     // window is cut into, by design: what its node draws beneath the
     // window is hidden there, so it is measured only against the
@@ -1350,6 +1381,7 @@ function lintLeaders(
       !encloses(piece, last[0], last[1]);
     const skipped = (m: Mark): boolean =>
       m.glyph !== undefined ||
+      lies(m) ||
       !shows(m) ||
       m.opening !== undefined ||
       backdrops.has(m.node) ||
@@ -1445,6 +1477,15 @@ function lintLeaders(
         measure: { subject: `leader ${l.label} through`, excess: through.size },
       });
     }
+    if (onName !== undefined) {
+      issues.push({
+        severity: "warning",
+        node: l.node,
+        prop: `labels[${l.index}].${l.at ? "at" : "to"}`,
+        message: `the leader of its label "${l.label}" ends on "${onName}", which is drawn over "${l.to}" there, so it names that part instead; ${l.at ? `set its "at" to a point of "${l.to}" that shows, or leave "at" out to let the leader end where the part shows` : `point the label at a part of "${target}" that shows`}`,
+        measure: { subject: `leader ${l.label} on`, excess: 1 },
+      });
+    }
     const skimmed = [...along].filter(([p]) => !through.has(p));
     if (skimmed.length > 0) {
       const run = Math.max(...skimmed.map(([, r]) => r));
@@ -1456,6 +1497,56 @@ function lintLeaders(
       });
     }
   }
+}
+
+/**
+ * The mark of another part of a node drawn over one of its parts at a
+ * point, the topmost there, where that part is drawn beneath it: a
+ * claw's arm over a crab's first leg. Over means a fill that hides what
+ * lies beneath it (COVER_ALPHA), not a cutaway's window. Undefined where
+ * the part shows at the point, or is not drawn there.
+ */
+function endsOn(
+  marks: readonly Mark[],
+  bounds: readonly Box[],
+  inkAt: (i: number) => InkMark,
+  node: string,
+  part: string,
+  [x, y]: readonly [number, number],
+): number | undefined {
+  const at = (i: number): boolean => {
+    const b = bounds[i]!;
+    return (
+      x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1 && inside(inkAt(i), x, y)
+    );
+  };
+  const filled = (m: Mark): boolean =>
+    m.node === node &&
+    m.glyph === undefined &&
+    m.fill !== null &&
+    m.fill[3] > 0 &&
+    shows(m);
+  let top = -1;
+  for (const [i, m] of marks.entries()) {
+    if (filled(m) && inElement(m, part) && inkAt(i).area && at(i)) {
+      top = i;
+    }
+  }
+  let over: number | undefined;
+  for (let i = top + 1; top >= 0 && i < marks.length; i++) {
+    const m = marks[i]!;
+    if (
+      filled(m) &&
+      m.fill![3] * m.opacity >= COVER_ALPHA &&
+      m.opening === undefined &&
+      !inElement(m, part) &&
+      inkAt(i).area &&
+      at(i)
+    ) {
+      over = i;
+    }
+  }
+  return over;
 }
 
 /**
@@ -1638,11 +1729,18 @@ function leadersOf(
       continue;
     }
     const labels = node.props?.labels;
-    for (const label of Array.isArray(labels) ? (labels as unknown[]) : []) {
+    for (const [index, label] of (Array.isArray(labels)
+      ? (labels as unknown[])
+      : []
+    ).entries()) {
       if (typeof label !== "object" || label === null) {
         continue;
       }
-      const { to, key } = label as { to?: unknown; key?: unknown };
+      const { to, key, at } = label as {
+        to?: unknown;
+        key?: unknown;
+        at?: unknown;
+      };
       const named = calloutNames(to);
       const name = typeof key === "string" ? key : labelName(named);
       if (name === undefined) {
@@ -1668,6 +1766,8 @@ function leadersOf(
           ...(target === undefined ? {} : { to: target }),
           points,
           width: mark.width,
+          index,
+          at: at !== undefined,
         });
       });
     }

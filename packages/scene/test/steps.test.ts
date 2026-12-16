@@ -124,6 +124,44 @@ void suite("a search made in steps", () => {
     assert.ok(turns.taken > 500, `the page had ${turns.taken} turns`);
   });
 
+  void test("ends a leader where its part shows, under another, as it does at once (#242)", async () => {
+    // Limbs with an arm over each one's middle, as a crab's claw lies
+    // over its legs: each leader's end is moved off the arm onto where
+    // its limb shows, found in the search, a step at a time.
+    const Limbs = component({
+      props: z.object({}),
+      render: () =>
+        [-1.2, 0, 1.2].flatMap((y, i) => [
+          rect(3, 0.2, { key: `leg${i}`, at: [0, y], fill: "#58a" }),
+          rect(1.5, 0.8, { key: `arm${i}`, at: [0.3 * i, y], fill: "#36c" }),
+        ]),
+    });
+    const library = new Map([...LIBRARY, ["Limbs", Limbs]]);
+    const s = scene([
+      { id: "f", use: "Limbs" },
+      callouts({
+        labels: [0, 1, 2].map((i) => ({
+          to: `f.leg${i}`,
+          text: `leg ${i}`,
+          side: "above",
+        })),
+      }),
+    ]);
+    const drawn = await inTurns(s, new Searches(shortTurns(100)), {}, library);
+    assert.deepEqual(
+      drawn.marks,
+      evaluateScene(s, new Map(library), shaper).marks,
+    );
+    // The leaders end on the legs, off the arms.
+    for (const i of [0, 1, 2]) {
+      const leader = drawn.marks.find((m) => m.key === `c/leg${i}/leader`)!;
+      const [x] = [
+        leader.matrix[0] * leader.path[0]!.pts[0]! + leader.matrix[4],
+      ];
+      assert.ok(x < -0.75 + 0.3 * i || x > 0.75 + 0.3 * i, `leg ${i}: ${x}`);
+    }
+  });
+
   void test("reads the drawing as it stood, not what is drawn after it", async () => {
     // Searches long enough for the page to have had turns, then looks
     // for a node that comes after it in the scene.

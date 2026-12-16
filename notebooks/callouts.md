@@ -685,3 +685,113 @@ What is left of the holds is the drawing itself, its outlines measured and its l
 - **Nothing is made ahead once the reader has set a param,** or while one relaxes: each picture then waits for its own search.
 - **A node with versions under way, and a label whose part is not drawn at rest, are still laid out at once.**
 - **The drawing of a large figure still holds the page** for up to a quarter of a second the first time.
+
+## 2026-12-15: a leader ends where its part shows, not on a part drawn over it (#242)
+
+**The defect.** On the Crustacean plan in profile, facing right, a label to `leg1` on the blue crab, the Dungeness crab and the fiddler crab ended on the claw's palm, which lies over the leg there. The check said nothing. The leader named the claw.
+
+**Why it happened.** The issue said a leader aims at its part's middle. It does not, and the cause lies elsewhere:
+
+- **Where the end is chosen** (`startOn`, `findStart`): on the line from the middle of the part's box toward the label, where that line leaves the part's outline, 15% back toward the middle of the shape it leaves (`INSET`). Nothing asked what is drawn over the part at that point. A crab's first leg runs under its claw's palm, so the line out from the leg's middle toward a label on the right leaves the leg under the palm.
+- **Why nothing priced or warned of it.** A shape whose area holds a leader's start is read as the ground the part is drawn on, as a cell holds its nucleus. Since #240 a leader may cross that shape if it leaves by the short way (`longWayOut`). The palm held the dot and the leader left it by the short way, so the search counted the layout clear and the check forgave it. Nothing asked whether the holding shape lay beneath the part or over it.
+
+It was not only crabs. Over the corpus, 349 leaders in 199 of 383 layouts ended on another part of their node:
+
+- a bird's "body" on its breast patch;
+- the clownfish's "body" on its eye;
+- an anatomy label on a neighbor's light or shadow band.
+
+**The rule.**
+
+- **A leader ends where its part shows.** When the point `findStart` gives lies under another part of the same node (a later fill that hides what lies beneath it, `cover`), the end moves.
+  - It moves to the point where the part shows well that is nearest the point it would have had. "Shows well" means at least half as deep within what shows of the part as its deepest point, so the dot is well inside the part and not at its edge.
+  - Depth is a chamfer distance on a grid over the part's box (`Drawing.#depths`), fine enough to lay four cells across the part's narrowest fill, at most 64 cells along. Ties go to the first cell row by row, so every machine finds the same point.
+  - A part whose middle shows keeps its old end wherever that end showed. Labels that were right stay where they were.
+- **Nearest, not deepest.** A first version moved the end to the deepest point (or the middle, where the middle showed well), whatever the label's side. Over the corpus it did a little worse than the nearest point:
+  - leaders through other parts and similar warnings plus leaders ending on another part, 765 against 755;
+  - layouts worse than before, 10 against 7.
+
+  The deepest point sends a label above and a label below to the same spot. The nearest keeps the leader short, on the side it was leaving by.
+- **Found with the layout, at rest, and kept** (`Placement.seen`, `End.seen`). The point is kept as a share of the part's box, as a point set by `"at"` is, and read where the part is drawn in each frame. So the end does not jump as what lies over the part moves.
+- **Inside labels:** of the points along a part an inside label may stand beside, those under another part are tried last.
+- **The search and the check count the same thing.**
+  - A leader whose first point still lies under another part (a pinned end, a piece, an inside anchor) costs one in the search (`blockedAt`, a blocker `how: "on"`).
+  - The check warns of it with the label's prop: `labels[2].to`, or `labels[2].at` when `"at"` set the end.
+  - In both, the covering part is no longer forgiven as the ground the part is drawn on.
+- **What is kept as named:**
+  - An anchor is the point its node names for itself, such as the middle of an eye, which lies under its pupil. It is kept and not warned of.
+  - An end set by `"at"` or `"edge"` is kept, and warned of when it lies under another part.
+  - A part nothing of which shows keeps its unseen warning, and gets no "ends on" warning.
+- **Work:** the grid counts in the layout's work, one leader route for each 200 cells (`CELLS_PER_ROUTE`). Over five figures a cell took about 1 µs and a route about 215 µs.
+- **Searched from the layout found before** (`spreadOut`). A search started afresh with the new prices could end worse than a layout it could reach. On the red swamp crayfish it ended at a layout it priced at 10, though main's layout, priced the same way, cost 5. So the labels are laid out twice:
+  - First as before #242, the drawing read without what lies over each part (`Drawing.seeing` off).
+  - Then that layout's choices are priced seeing what lies over each part. If every label's place comes out exactly as it was, no end of it lies under another part, and it stands as it is.
+  - Otherwise the search starts from those choices and keeps the best it reaches (`layOut`'s `from`, which resolves from a start).
+
+  Both passes share one work count and one budget, and both run in steps. The second pass gets what work the first leaves, so a figure that spends the whole budget keeps the first layout with its ends moved.
+
+**Over the corpus,** 383 layouts: the 346 of #240's last entry, the crabs in profile and every crustacean labeling `leg1` alone, facing right, the cnidarians merged since, and each anemone seen from above, withdrawn, with its mouth labeled. Main (3a55056b) against this change, both with `--steps`:
+
+| | main | this change |
+|---|---|---|
+| leaders ending on another part (the corpus's own measure, `endsOnOthers`) | 349 in 199 layouts | 147 in 106 |
+| the check's warnings | 672 | 718 |
+| warnings plus leaders ending on another part | 1021 | 855 |
+| layouts better by that count / worse | | 129 / 1 |
+
+- **The crabs:** blue, Dungeness and fiddler `leg1` now end on the leg's tip, below the claw. The Dungeness crab's fourth leg no longer ends on its third, and the giant tiger prawn's third leg no longer ends on the antenna.
+- **The anemones from above, withdrawn,** are drawn the same on main and with this change. The mouth's leader ends on the mouth's slit, the topmost mark there, in both. "mouth" is the Cnidarian's anchor, kept as named. Here I could not reproduce a leader to the mouth ending on the column; from the side, withdrawn, the anchor lies under the tentacles' buds.
+- **The 147 left,** by the corpus's measure:
+  - 31 are parts that cannot be seen, warned of as before;
+  - 7 are warned as ending on another part;
+  - most of the rest are anchors kept as named: "ear" 20, "eye" 14, "mouth" 8, "head" 6.
+  - "legFar" (12, the primates) and a few others are read by the corpus script through clip paths, where Callouts and the check see nothing over the part.
+- **Warnings rose by 46.** This is honesty, not new faults. A leader that ended on the part over its own was clear to the search and the check. Moved to where its part shows, it often has to cross that part to reach its label, and now says so. "Runs through" warnings went from 562 to 591.
+  - Of the 45 layouts whose warnings rose, 42 had a leader ending on another part before.
+  - In the great blue heron flying and the yellow fever mosquito at rest, the layout is drawn as on main, and the check newly warns of a leader that ends under another part where Callouts could not move it.
+  - The third is the pancreas.
+- **The one worse layout, the pancreas (0 to 1).** On main the left gastroepiploic vein's leader ended under the spleen's light and shadow bands, where the corpus's measure, reading clip paths, saw none. Priced seeing them, that end moves onto the vein, and its leader now crosses the spleen, warned of.
+- **The search's start.** Searched afresh, as first written, this change left the crayfish at 11 (6 on main) and six other layouts one worse. Started from main's layout, none but the pancreas is worse:
+  - the crayfish is at 6, as on main;
+  - the brain's arteries, the foot from the side, the honey bee and the mosquito are at main's count;
+  - the ear is at 0.
+
+  The cost is some of the gain. Over the 367 layouts both versions measured, the fresh search reached 755 and the started one 779 (main 941).
+- **Drawn differently:**
+  - 163 of the 199 layouts that had a leader ending on another part;
+  - 9 of the 184 that had none, down from 37 with the fresh search: the common octopus (twice), coronary_arteries, the hand, the hip muscles (front and side), leg_muscles_back, the pancreas and spine_side. In each, Callouts saw an end of main's first layout under another part that the corpus's measure missed, so the search went on from it. Their warnings are unchanged but for the pancreas.
+- **Time.** Main and this change were timed in turn, alternating, three rounds over 29 layouts, each layout's median of three. The 29 are the 16 slowest, the 4 with the longest holds in the whole run, and 9 others: crabs, the lobster, the crayfish, the prawn, an anemone, the moon jelly, the cat, the clownfish and the hip muscles.
+  - processor time: median 2.10 s on main and 1.99 s with this change, slowest 4.77 s (arteries) and 5.74 s (renal_corpuscle), 5% more in all;
+  - the most above main: abdominal_arteries 2.35 s to 3.57 s, the giant tiger prawn 0.71 s to 1.22 s, the crayfish 0.86 s to 1.40 s;
+  - the longest hold: median 41 ms and 38 ms, worst 140 ms (portal_triad) and 118 ms (abdominal_arteries). A single round's hold varies up to fourfold on this computer.
+
+  Over the whole runs, made side by side and so slower: processor median 254 ms and 294 ms, worst 4.8 s and 6.1 s (renal_corpuscle).
+- **Searched in steps or at once,** the marks are the same (steps.test.ts).
+
+**Tests,** in callouts.test.ts. Four fail on main:
+
+- a leader whose way out lies under another part ends where its part shows;
+- an end set by `"at"` under another part is kept and warned of, naming the part over it and `labels[0].at`;
+- the end is found at rest and holds while an animate slides the covering part away;
+- the blue crab's first walking leg in profile is named where it shows.
+
+One more fails with the search started afresh: the red swamp crayfish with every part labeled has at most 6 warnings and none of a leader ending on another part. It had 10 searched afresh and 5 on main, one leader hidden on another part.
+
+Three pass on main and guard what must not change:
+
+- a label whose way out shows keeps its end;
+- an anchor under another part is kept and not warned of;
+- a part wholly under another keeps its unseen warning.
+
+steps.test.ts checks that limbs under arms are drawn the same searched in steps as at once.
+
+Sheets, drawn with resvg in dark and light (`*.light.png`), are in the session scratchpad, not the repository: the crustaceans, the layouts worse with the fresh search and the pancreas, and the nine that changed with no leader ending on another part.
+
+**Still weak:**
+
+- **Two layouts where one was.** A figure with an end under another part is laid out twice, the second time from the first. A layout whose ends lie under another part takes up to half again as long, as abdominal_arteries does, though its search stays within the one budget, but for the two arrangements that price and start the second pass. The second gets only the work the first leaves. Started from main's layout, the search keeps less of what a fresh search found: 779 against 755 over the same layouts.
+- **Only parts of the same node** are covered. A part of another node drawn over the labeled part is not seen as covering it.
+- **Numbered badges** are not moved off a covering part.
+- **Pieces and inside anchors.** A part drawn in scattered pieces, and an inside label's anchor that lies under another part, are priced and ordered, but not moved.
+- **A cover moved by a clock** is not seen at rest, since moving marks are left out of the layout, so the check may warn "ends on" mid-clock.
+- **The guide's advice.** The Crustacean guide's advice to aim at `foot` to keep clear of the claw is no longer needed for `leg1`, but it is not wrong.

@@ -10,15 +10,23 @@
  * more than LOTS parts with an even LOTS of them, as a story would
  * pick), each at story size (6 wide, or 7 tall for a tall one); the
  * tissue figures again with "open" as their guide says; every species
- * in its plan's default pose and in one other mood; and the Rig's four
- * plans and a Person, each with all its parts labeled.
+ * in its plan's default pose and in one other mood; every crustacean
+ * in profile facing right, a crab with all its parts labeled and each
+ * with its first walking leg alone, where its claw's arm lies over the
+ * leg (#242); every anemone seen from above, withdrawn, with its mouth
+ * alone, which its column lies over; and the Rig's four plans and a
+ * Person, each with all its
+ * parts labeled.
  *
  * For each layout it records the warnings on the Callouts, every
  * leader's length, and how much of each runs inside parts of the
  * drawing other than its own (`inside`), measured by geometry alone,
  * not by Callouts' own rules, so the measure holds whatever rule
  * Callouts follows. A leader whose `inside` passes CROSSES runs across
- * a body. One frame at a time, as a loaded machine needs.
+ * a body. And each leader that ends on another part (`on`): where
+ * another part's fill is drawn over its own at the leader's first
+ * point, so the dot sits on that part and names it. One frame at a
+ * time, as a loaded machine needs.
  *
  * With `--steps`, each layout is searched for in slices, as a viewer
  * does (steps.ts), and `held` records the longest the page would have
@@ -38,6 +46,7 @@ import { evaluateScene } from "../src/evaluate.ts";
 import { FONT_FILES, createShaper } from "../src/shape.ts";
 import type { Frame } from "../src/mark.ts";
 import { formatIssue } from "../src/mark.ts";
+import { COVER_ALPHA } from "../src/lint.ts";
 import { markLines } from "../src/region.ts";
 import type { Scene, SceneNode } from "../src/scene.ts";
 import { STANDARD_COMPONENTS } from "../src/std.ts";
@@ -224,7 +233,7 @@ async function corpus(): Promise<Case[]> {
     const file = files.get(name)!;
     const asset = JSON.parse(text(name)) as Asset & {
       parts: { key: string; name: string }[];
-      body: { plan?: string };
+      body: { plan?: string; build?: { form?: string } };
     };
     if (file.startsWith(FIGURES)) {
       const parts = evenly(
@@ -261,6 +270,40 @@ async function corpus(): Promise<Case[]> {
         "place",
       );
       out.push({ name: `${name}:${String(mood)}`, figure, parts });
+    }
+    if (plan === "Cnidarian" && asset.body.build?.form === "anemone") {
+      // Seen from above, withdrawn, where the column lies over the mouth's
+      // middle: a leader to the mouth ended on the column (#242).
+      const figure = await storySized(
+        {
+          id: "f",
+          use: plan,
+          props: { asset: name, view: "above", mood: "withdrawn" },
+        },
+        "place",
+      );
+      out.push({
+        name: `${name}:above-withdrawn`,
+        figure,
+        parts: parts.filter(([k]) => k === "mouth"),
+      });
+    }
+    if (plan === "Crustacean") {
+      // In profile, where a claw's arm lies over the first walking leg:
+      // a crab, which faces the front at rest, with all its parts, and
+      // every form with that leg alone.
+      const figure = await storySized(
+        { id: "f", use: plan, props: { asset: name, facing: "right" } },
+        "place",
+      );
+      if (asset.body.build?.form === "crab") {
+        out.push({ name: `${name}:profile`, figure, parts });
+      }
+      out.push({
+        name: `${name}:leg1`,
+        figure,
+        parts: parts.filter(([k]) => k === "leg1"),
+      });
     }
   }
   const rigs: [string, SceneNode][] = [
@@ -436,6 +479,51 @@ function leadersOf(f: Frame): Map<string, [number, number][][]> {
   return out;
 }
 
+/**
+ * The leaders that end on another part, by label key, each with the
+ * key of the mark drawn over its own part at its first point: the
+ * topmost fill of the figure there that hides what lies beneath it
+ * (COVER_ALPHA, as the check counts a cover), where that fill is not
+ * the label's own part and the part is drawn beneath it.
+ */
+function endsOnOthers(f: Frame): Record<string, string> {
+  const covers = f.marks.filter(
+    (m) =>
+      m.node === "f" &&
+      m.glyph === undefined &&
+      m.fill !== null &&
+      m.fill[3] * m.opacity >= COVER_ALPHA,
+  );
+  const rings = new Map(covers.map((m) => [m, markLines(m)]));
+  const clips = new Map(
+    covers.map((m) => [
+      m,
+      (m.clip ?? []).map((c) =>
+        markLines({ ...m, path: c.path, matrix: c.matrix, fill: [0, 0, 0, 1] }),
+      ),
+    ]),
+  );
+  const holds = (m: (typeof covers)[number], x: number, y: number) =>
+    within(rings.get(m)!, x, y) && clips.get(m)!.every((c) => within(c, x, y));
+  const out: Record<string, string> = {};
+  for (const [key, lines] of leadersOf(f)) {
+    for (const pts of lines) {
+      const [x, y] = pts[0]!;
+      const own = (m: (typeof covers)[number]) =>
+        m.key.split("/").slice(1).includes(key);
+      const top = covers.findLast((m) => holds(m, x, y));
+      if (
+        top !== undefined &&
+        !own(top) &&
+        covers.some((m) => own(m) && holds(m, x, y))
+      ) {
+        out[key] = top.key.slice(2);
+      }
+    }
+  }
+  return out;
+}
+
 /** How long a leader runs inside shapes that are not its own part's. */
 function insideOthers(
   pts: readonly [number, number][],
@@ -490,6 +578,8 @@ interface Measured {
   readonly crossing: number;
   /** Each label's leader length and inside, by key. */
   readonly leaders: Record<string, [number, number]>;
+  /** The leaders that end on another part, by key; see `endsOnOthers`. */
+  readonly on?: Record<string, string>;
   readonly ms: number;
   /**
    * The processor time the layout took, in milliseconds: on a computer
@@ -544,6 +634,7 @@ function measure(c: Case, f: Frame, ms: number, cpu: number): Measured {
     inside: round(inside),
     crossing,
     leaders,
+    on: endsOnOthers(f),
     ms: Math.round(ms),
     cpu: Math.round(cpu),
     drawing: versionOf(JSON.stringify([f.view, f.marks])),
@@ -642,6 +733,7 @@ function totals(rs: readonly Measured[]) {
     crossing: rs.reduce((n, r) => n + r.crossing, 0),
     maxOfMax: round(Math.max(...rs.map((r) => r.max))),
     sumOfMax: round(rs.reduce((n, r) => n + r.max, 0)),
+    on: rs.reduce((n, r) => n + Object.keys(r.on ?? {}).length, 0),
   };
 }
 
@@ -673,6 +765,10 @@ function compare(args: string[]): void {
     }
     if (s.inside > r.inside + 0.05) {
       worse.push(`inside ${r.inside}→${s.inside}`);
+    }
+    const on = (m: Measured) => Object.keys(m.on ?? {}).length;
+    if (on(s) > on(r)) {
+      worse.push(`on another part ${on(r)}→${on(s)}`);
     }
     const same =
       JSON.stringify(r.leaders) === JSON.stringify(s.leaders) &&

@@ -17,6 +17,7 @@ import { overlapArea, transformBox } from "../src/geometry.ts";
 import type { Frame, Mark } from "../src/mark.ts";
 import { formatIssue } from "../src/mark.ts";
 import { pathBounds } from "../src/path.ts";
+import { markLines } from "../src/region.ts";
 import type { Scene, SceneNode } from "../src/scene.ts";
 import {
   STANDARD_COMPONENTS,
@@ -2817,6 +2818,300 @@ void suite(
       assert.deepEqual(letter.fill, INK);
       assert.notEqual(letter.trueColor, true);
       assert.equal(halo, false);
+    });
+  },
+);
+
+void suite(
+  "Callouts end a leader where its part shows, not on a part drawn over it (#242)",
+  () => {
+    /**
+     * A limb with an arm drawn over its middle, as a crab's claw lies
+     * over its first walking leg in profile: the limb shows only at
+     * either end, its left end the longer.
+     */
+    const Crossed = component({
+      props: z.object({ x: z.number().default(0.25) }),
+      render: (p) => [
+        rect(3, 0.2, { key: "leg", fill: "#58a", stroke: null }),
+        rect(1.5, 0.8, {
+          key: "arm",
+          at: [p.x, 0],
+          fill: "#36c",
+          stroke: null,
+        }),
+      ],
+    });
+    const lib = new Map<string, Component>([...LIBRARY, ["Crossed", Crossed]]);
+    const limb: SceneNode = {
+      id: "limb",
+      use: "Crossed",
+      props: { x: { $: "x" } },
+      place: { origin: [0, 0] },
+    };
+    const draw = (
+      label: Record<string, unknown>,
+      params: Record<string, number> = {},
+    ) =>
+      evaluateScene(
+        {
+          ...scene([
+            limb,
+            callouts([{ to: "limb.leg", text: "leg", ...label }], {
+              around: "limb",
+            }),
+          ]),
+          params: { x: { value: 0.25, min: -2, max: 3 } },
+        },
+        lib,
+        shaper,
+        { params },
+      );
+
+    /** The key of the topmost fill of a node drawn at a point, if any. */
+    const drawnAt = (f: Frame, node: string, [x, y]: Vec) =>
+      f.marks.findLast(
+        (m) =>
+          m.node === node &&
+          m.fill !== null &&
+          markLines(m).reduce((odd, r) => {
+            for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
+              const [xi, yi, xj, yj] = [r[i]!, r[i + 1]!, r[j]!, r[j + 1]!];
+              if (
+                yi > y !== yj > y &&
+                x < ((xj - xi) * (y - yi)) / (yj - yi) + xi
+              ) {
+                odd = !odd;
+              }
+            }
+            return odd;
+          }, false),
+      )?.key;
+
+    void test("a leader whose way out lies under another part ends where its part shows", () => {
+      // Above, the way out of the leg from its middle meets the leg's
+      // edge under the arm. Before, the dot stood there, on the arm,
+      // and nothing warned: the arm held the leader's start, and was
+      // forgiven as the body the leg is drawn on.
+      const f = draw({ side: "above" });
+      assert.deepEqual(errors(f), []);
+      const start = leader(f, "leg")[0]!;
+      assert.equal(drawnAt(f, "limb", start), "limb/leg", start.join(", "));
+      assert.deepEqual(
+        warnings(f, "labels").filter((w) => /ends on/.test(w)),
+        [],
+      );
+    });
+
+    void test("a label whose way out shows keeps it", () => {
+      // On the right the way out meets the leg's right end, which shows:
+      // the dot stands where it always has, 0.15 in from the end.
+      const f = draw({ side: "right" });
+      const [x, y] = leader(f, "leg")[0]!;
+      assert.ok(Math.abs(x - 1.275) < 1e-9 && Math.abs(y) < 1e-9, `${x}, ${y}`);
+    });
+
+    void test('an end set by "at" under another part is kept, and warned of, naming the part over it and the prop', () => {
+      const f = draw({ side: "above", at: "center" });
+      const [x, y] = leader(f, "leg")[0]!;
+      assert.ok(Math.hypot(x, y) < 1e-9, `${x}, ${y}`);
+      const on = f.issues.filter(
+        (i) => i.node === "labels" && /ends on/.test(i.message),
+      );
+      assert.equal(on.length, 1, formatIssue(on[0]!));
+      assert.equal(on[0]!.prop, "labels[0].at");
+      assert.match(
+        on[0]!.message,
+        /the leader of its label "leg" ends on "limb\.arm", which is drawn over "limb\.leg" there, so it names that part instead; set its "at" to a point of "limb\.leg" that shows/,
+      );
+    });
+
+    void test("an anchor under another part is kept as named, and not warned of", () => {
+      // An anchor is the point its node names for itself, as an eye's
+      // middle lies under its pupil; a mark keyed by the same name, the
+      // eye's white, does not make it a part to move off.
+      const Eye = component({
+        props: z.object({}),
+        render: () => [
+          circle(0.5, { key: "eye", fill: "#eee", stroke: null }),
+          circle(0.3, { key: "pupil", fill: "#222", stroke: null }),
+        ],
+        anchors: () => ({ eye: [0, 0] }),
+      });
+      const f = evaluateScene(
+        scene([
+          { id: "head", use: "Eye", place: { origin: [0, 0] } },
+          callouts([{ to: "head.eye", text: "eye" }], { around: "head" }),
+        ]),
+        new Map<string, Component>([...LIBRARY, ["Eye", Eye]]),
+        shaper,
+      );
+      assert.deepEqual(errors(f), []);
+      const [x, y] = leader(f, "eye")[0]!;
+      assert.ok(Math.hypot(x, y) < 1e-9, `${x}, ${y}`);
+      assert.deepEqual(
+        warnings(f, "labels").filter((w) => /ends on/.test(w)),
+        [],
+      );
+    });
+
+    void test("a part wholly under another is warned of as unseen, as before, and not as ended on", () => {
+      const f = draw({ side: "above" }, { x: 0 });
+      // The arm, 1.5 wide, no longer covers the leg, 3 wide: move the
+      // arm over all of it by drawing a wider one.
+      assert.ok(f.issues.every((i) => !/ends on/.test(i.message)));
+      const Covered = component({
+        props: z.object({}),
+        render: () => [
+          rect(1, 0.2, { key: "leg", fill: "#58a", stroke: null }),
+          rect(1.5, 0.8, { key: "arm", fill: "#36c", stroke: null }),
+        ],
+      });
+      const g = evaluateScene(
+        scene([
+          { id: "limb", use: "Covered", place: { origin: [0, 0] } },
+          callouts([{ to: "limb.leg", text: "leg" }], { around: "limb" }),
+        ]),
+        new Map<string, Component>([...LIBRARY, ["Covered", Covered]]),
+        shaper,
+      );
+      const said = warnings(g, "labels").join("\n");
+      assert.match(said, /"leg" points at "limb\.leg", which cannot be seen/);
+      assert.doesNotMatch(said, /ends on/);
+    });
+
+    void test("the end is found with the layout at rest, and holds as what lies over the part moves", () => {
+      // An animate slides the arm off the leg. Where it sets out, the
+      // arm lies over the leg's middle and the leader ends on the leg's
+      // left end; where it lands, the leg shows whole and the leader
+      // leaves it from its middle as ever. On the way the end is one of
+      // those two, never chosen afresh as the arm uncovers the middle.
+      const travel = { x: [0.25, 2.5] as [number, number] };
+      const from = leader(draw({ side: "above" }, { x: 0.25 }), "leg")[0]!;
+      const to = leader(draw({ side: "above" }, { x: 2.5 }), "leg")[0]!;
+      assert.ok(from[0] < -0.5, from.join(", "));
+      assert.ok(Math.abs(to[0]) < 1e-9, to.join(", "));
+      for (const x of [0.5, 0.9, 1.2, 1.6, 2, 2.3]) {
+        const f = evaluateScene(
+          {
+            ...scene([
+              limb,
+              callouts([{ to: "limb.leg", text: "leg", side: "above" }], {
+                around: "limb",
+              }),
+            ]),
+            params: { x: { value: 0.25, min: -2, max: 3 } },
+          },
+          lib,
+          shaper,
+          { params: { x }, travel },
+        );
+        const start = leader(f, "leg")[0]!;
+        if ((x - 0.25) / 2.25 < 0.5) {
+          assert.deepEqual(start, from, `at ${x}`);
+        } else {
+          // Out of the middle toward the label, which travels on.
+          assert.ok(
+            Math.abs(start[1] - to[1]) < 1e-9 && Math.abs(start[0]) < 0.1,
+            `at ${x}: ${start.join(", ")}`,
+          );
+        }
+      }
+    });
+
+    void test("the blue crab's first walking leg, in profile, is named where it shows", () => {
+      const DIR = new URL("../rigs/species/", import.meta.url);
+      const name = "blue_crab";
+      const text = fs.readFileSync(new URL(`${name}.json`, DIR), "utf8");
+      const assets: AssetTable = {
+        [name]: {
+          version: versionOf(text),
+          sources: (
+            JSON.parse(text) as { sources: { id: string }[] }
+          ).sources.map((s) => s.id),
+        },
+      };
+      setAssetLoader((n, version) =>
+        n === name && version === assets[name]!.version
+          ? (JSON.parse(text) as Asset)
+          : undefined,
+      );
+      for (const side of ["auto", "right", "above"]) {
+        const f = evaluateScene(
+          scene([
+            {
+              id: "f",
+              use: "Crustacean",
+              props: { asset: name, facing: "right" },
+              place: [{ center: [0, 0.4] }, { width: 6 }],
+            },
+            callouts([{ to: "f.leg1", text: "first walking leg", side }], {
+              around: "f",
+            }),
+          ]),
+          LIBRARY,
+          shaper,
+          { assets },
+        );
+        assert.deepEqual(errors(f), []);
+        const start = leader(f, "leg1")[0]!;
+        // Before, auto and right ended on the claw's palm, above it.
+        assert.match(drawnAt(f, "f", start) ?? "", /\/leg1\//, side);
+        assert.deepEqual(
+          warnings(f, "labels").filter((w) => /ends on/.test(w)),
+          [],
+          side,
+        );
+      }
+    });
+
+    void test("the search ends no worse than the layout it found before seeing what lies over each part", () => {
+      // The red swamp crayfish with every part labeled. Searched afresh
+      // with the legs' ends moved off the carapace, the search ended at a
+      // layout the check warned of 10 times, where before #242 it drew 5
+      // and hid a leader ending on another part. It starts from that
+      // layout now, which reaches 6 and hides none.
+      const DIR = new URL("../rigs/species/", import.meta.url);
+      const name = "red_swamp_crayfish";
+      const text = fs.readFileSync(new URL(`${name}.json`, DIR), "utf8");
+      const asset = JSON.parse(text) as Asset & {
+        parts: { key: string; name: string }[];
+      };
+      const assets: AssetTable = {
+        [name]: {
+          version: versionOf(text),
+          sources: (
+            JSON.parse(text) as { sources: { id: string }[] }
+          ).sources.map((s) => s.id),
+        },
+      };
+      setAssetLoader((n, version) =>
+        n === name && version === assets[name]!.version ? asset : undefined,
+      );
+      const f = evaluateScene(
+        scene([
+          {
+            id: "f",
+            use: "Crustacean",
+            props: { asset: name },
+            place: [{ center: [0, 0.4] }, { width: 6 }],
+          },
+          callouts(
+            asset.parts.map((p) => ({ to: `f.${p.key}`, text: p.name })),
+            { around: "f" },
+          ),
+        ]),
+        LIBRARY,
+        shaper,
+        { assets },
+      );
+      assert.deepEqual(errors(f), []);
+      const said = warnings(f, "labels");
+      assert.ok(said.length <= 6, said.join("\n"));
+      assert.deepEqual(
+        said.filter((w) => /ends on/.test(w)),
+        [],
+      );
     });
   },
 );

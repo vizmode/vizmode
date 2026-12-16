@@ -1493,7 +1493,7 @@ Each species also cites ADW and Wikipedia for its colors and parts. A male blue 
 
 **What is left.**
 
-- A label aims at the middle of its part, even where something is drawn over it, so in profile "leg1" can end on the claw's arm. The anchor `foot` is clear of it. That is Callouts' rule for every plan, so it was not changed here.
+- A label aims at the middle of its part, even where something is drawn over it, so in profile "leg1" can end on the claw's arm. The anchor `foot` is clear of it. That is Callouts' rule for every plan, so it was not changed here. Since changed for every plan (#242, notebooks/callouts.md): a leader now ends where its part shows, and the blue, Dungeness and fiddler crabs' "leg1" end on the leg.
 - A count moves the body in place, as in every plan. A story carries the node along.
 - The bottom is not drawn. A story places its own.
 
