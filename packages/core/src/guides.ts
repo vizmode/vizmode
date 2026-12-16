@@ -7,7 +7,7 @@
  * than the server itself.
  */
 
-import { ICON_KINDS, VIZMODE_MODULE } from "@vizmode/scene";
+import { ICON_KINDS, VIZMODE_NAMES } from "@vizmode/scene/fold";
 import type { Library } from "@vizmode/scene/fold";
 import { COMPONENT_DIFFERENCES, sharedFunctions } from "./functions.ts";
 import type { PictureReach } from "./images.ts";
@@ -1761,9 +1761,7 @@ Use a standard component where one draws what you need, and draw the rest yourse
 
 /** Every name "vizmode" exports to a component, in the order it lists them. */
 function vizmodeExports(): string {
-  return Object.keys(VIZMODE_MODULE)
-    .filter((k) => !k.startsWith("__"))
-    .join(", ");
+  return VIZMODE_NAMES.filter((k) => !k.startsWith("__")).join(", ");
 }
 
 /** The icons by kind, a line each, for the figures guide. */

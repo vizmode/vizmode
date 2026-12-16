@@ -33,6 +33,16 @@ export {
   moduleImports,
 } from "./modules.ts";
 export type { Frame, Issue } from "./mark.ts";
-export { formatIssue } from "./mark.ts";
+export { formatIssue, inkBoxes } from "./mark.ts";
 export { PICTURE_BY_URL, PICTURE_SRC } from "./picture-src.ts";
 export { suggest } from "./suggest.ts";
+// What a session's readouts, primer and guides read of the standard
+// library and of a frame the engine drew, as names, data and small
+// functions of them, without loading the components.
+export { isCiteMark } from "./cite.ts";
+export { isRingMark } from "./parts.ts";
+export { paramsReadBy, paramsReadByProps, withSources } from "./param-use.ts";
+export { SPECIES_PROP, formOf, isBodyPlan } from "./species.ts";
+export { partShares } from "./atlas.ts";
+export { ICON_KINDS } from "./icon-kinds.ts";
+export { STANDARD_NAMES, VIZMODE_NAMES } from "./standard-names.ts";

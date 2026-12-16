@@ -19,9 +19,9 @@ import {
   cardSvg,
   columnLayout,
   fitTitle,
-  runningTime,
   wrap,
 } from "../src/card/card-draw.ts";
+import { runningTime } from "../src/card/card.ts";
 
 const read = (path: string) =>
   fs.readFileSync(new URL(`../../../${path}`, import.meta.url));

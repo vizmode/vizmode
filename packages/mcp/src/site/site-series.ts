@@ -32,7 +32,7 @@ import type {
   StoryPlace,
 } from "@vizmode/site/series";
 import * as CardOps from "../card/card-ops.ts";
-import { runningTime } from "../card/card-draw.ts";
+import { runningTime } from "../card/card.ts";
 import type { Env } from "../cloudflare.ts";
 import { publicDomain } from "../public/public-client.ts";
 import * as PublicationR2 from "../publication/publication-r2.ts";

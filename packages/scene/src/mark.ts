@@ -12,6 +12,7 @@ import {
   multiply,
   placeMatrix,
   transformBox,
+  union,
 } from "./geometry.ts";
 import type { LineCap, LineJoin } from "./element.ts";
 import type { Path } from "./path.ts";
@@ -603,4 +604,36 @@ export function formatIssue(issue: Issue): string {
   }
   parts.push(issue.message);
   return parts.join(": ");
+}
+
+/** Whether a mark puts any paint on screen. */
+export function shows(m: Mark): boolean {
+  return (
+    m.opacity > 0.05 &&
+    ((m.fill !== null && m.fill[3] > 0) ||
+      (m.stroke !== null && m.stroke[3] > 0 && m.width > 0))
+  );
+}
+
+/**
+ * Where each node is drawn: the box of its marks that show, as clipped,
+ * which is what the checks hold to the frame's edges and the captions;
+ * light that spills past the drawing (`Mark.spill`) is left out.
+ * A node's layout box may reach past its ink, as a table's room below
+ * its last row does, or fall short of it, as a 3D drawing turned does;
+ * a readout of where a node is gives this box, so that the numbers it
+ * shows are the ones the checks measure.
+ */
+export function inkBoxes(
+  marks: readonly Mark[],
+  keep: (m: Mark) => boolean = () => true,
+  bounds: readonly Box[] = marks.map(markBox),
+): Map<string, Box> {
+  const drawn = new Map<string, Box>();
+  marks.forEach((m, i) => {
+    if (m.halo !== true && m.spill !== true && shows(m) && keep(m)) {
+      drawn.set(m.node, union(drawn.get(m.node) ?? EMPTY_BOX, bounds[i]!));
+    }
+  });
+  return drawn;
 }

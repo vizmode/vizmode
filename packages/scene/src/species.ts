@@ -23,7 +23,7 @@ import { pinOf } from "./catalog.ts";
 import { assetOf } from "./catalog-load.ts";
 import type { ComponentSpec } from "./component.ts";
 import { describeIssues } from "./component.ts";
-import { RenderError } from "./flatten.ts";
+import { RenderError } from "./render-error.ts";
 import { suggest } from "./suggest.ts";
 
 /** The family and kind every species is filed under. */

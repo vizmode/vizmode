@@ -83,6 +83,7 @@ import type { Shaped, Shaper } from "./shape.ts";
 import { FONT_LOAD_FAILED, PendingError, ShapeError } from "./shape.ts";
 import { FONT_RANGES, SCRIPT_FONTS, scriptOf } from "./font-files.ts";
 import { memoRender } from "./memo.ts";
+import { RenderError } from "./render-error.ts";
 import { withSpecies } from "./species.ts";
 import { InSteps, atOnce } from "./steps.ts";
 
@@ -98,16 +99,7 @@ export const DEFAULT_TEXT_SIZE = 0.42;
 /** The deepest components may nest, which also stops runaway recursion. */
 const MAX_DEPTH = 32;
 
-/** A failure inside one node's render, with the prop it concerns if any. */
-export class RenderError extends Error {
-  readonly prop: string | undefined;
-
-  constructor(message: string, prop?: string) {
-    super(message);
-    this.name = "RenderError";
-    this.prop = prop;
-  }
-}
+export { RenderError } from "./render-error.ts";
 
 /** What a node's element tree flattened to, in the node's own space. */
 export interface Flattened {

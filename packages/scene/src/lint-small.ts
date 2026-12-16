@@ -9,6 +9,7 @@
 import type { Box, Vec } from "./geometry.ts";
 import { apply, boxHeight, boxWidth, intersects } from "./geometry.ts";
 import type { Issue, Mark, NodeInfo, View } from "./mark.ts";
+import { shows } from "./mark.ts";
 import { elementKeys, elementMarks } from "./parts.ts";
 import { SKIM, SKIM_RUN, runAlong } from "./outline.ts";
 import { markLines } from "./region.ts";
@@ -22,15 +23,6 @@ export interface Words {
   readonly text: string;
   readonly box: Box;
   readonly size: number;
-}
-
-/** Whether a mark puts any paint on screen. */
-function shows(m: Mark): boolean {
-  return (
-    m.opacity > 0.05 &&
-    ((m.fill !== null && m.fill[3] > 0) ||
-      (m.stroke !== null && m.stroke[3] > 0 && m.width > 0))
-  );
 }
 
 function round(v: number): number {

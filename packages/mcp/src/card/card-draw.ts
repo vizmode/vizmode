@@ -16,7 +16,7 @@
 
 import * as fontkit from "fontkit";
 import type { CardFacts } from "./card.ts";
-import { CARD_HEIGHT, CARD_WIDTH } from "./card.ts";
+import { CARD_HEIGHT, CARD_WIDTH, runningTime } from "./card.ts";
 
 /** What a card is drawn with: the site's faces and the brand's lockup. */
 export interface CardAssets {
@@ -396,15 +396,6 @@ function outline(
 }
 
 // ---- The card. ----
-
-/** A running time as a person reads it: "2:16", "1:02:05". */
-export function runningTime(seconds: number): string {
-  const s = Math.max(0, Math.round(seconds));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const ss = String(s % 60).padStart(2, "0");
-  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
-}
 
 /** The faces a card is set in, and the lockup, made once. */
 export interface CardKit {

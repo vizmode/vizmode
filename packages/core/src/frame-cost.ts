@@ -33,7 +33,7 @@ import {
   paramsReadBy,
   paramsReadByProps,
   withSources,
-} from "@vizmode/scene";
+} from "@vizmode/scene/fold";
 
 /** Nanoseconds a step of a component's own code takes on the M1 Max. */
 const TICK_NS = 100;

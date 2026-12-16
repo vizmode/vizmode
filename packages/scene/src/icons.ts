@@ -37,7 +37,7 @@ import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element } from "./draw.ts";
 import { group, mix, path, text } from "./draw.ts";
-import { RenderError } from "./flatten.ts";
+import { RenderError } from "./render-error.ts";
 import type { Matrix, Vec } from "./geometry.ts";
 import { multiply, rotate, scale, translate } from "./geometry.ts";
 import * as P from "./path.ts";
@@ -1828,98 +1828,7 @@ const ALIASES: Readonly<Record<string, string>> = {
   loot: "chest",
 };
 
-/**
- * The icons by kind, as the figures guide lists them: every icon in
- * exactly one, and kinds of thing, never subjects.
- */
-export const ICON_KINDS: Readonly<Record<string, readonly string[]>> = {
-  people: [
-    "person",
-    "people",
-    "family",
-    "child",
-    "baby",
-    "cradle",
-    "elder",
-    "hand",
-  ],
-  "living things": [
-    "animal",
-    "bird",
-    "dove",
-    "fish",
-    "horse",
-    "cow",
-    "paw",
-    "bone",
-    "tree",
-    "leaf",
-    "flower",
-    "grain",
-  ],
-  "land, sea and sky": [
-    "mountain",
-    "wave",
-    "sun",
-    "moon",
-    "cloud",
-    "drop",
-    "snowflake",
-    "bolt",
-    "fire",
-  ],
-  "shelter and places": [
-    "house",
-    "hut",
-    "tent",
-    "cave",
-    "fort",
-    "temple",
-    "bridge",
-    "grave",
-    "factory",
-    "reactor",
-  ],
-  travel: ["footprints", "map", "compass", "boat", "cart", "wheel"],
-  "tools and arms": [
-    "ax",
-    "hammer",
-    "shovel",
-    "knife",
-    "key",
-    "lock",
-    "chain",
-    "spear",
-    "bow",
-    "sword",
-    "shield",
-    "army",
-  ],
-  "time and measure": ["clock", "hourglass", "timer", "candle", "thermometer"],
-  "kept and written": [
-    "book",
-    "scroll",
-    "coin",
-    "crown",
-    "chest",
-    "phone",
-    "camera",
-  ],
-  "food and vessels": [
-    "bowl",
-    "cup",
-    "pot",
-    "pan",
-    "burner",
-    "bottle",
-    "board",
-    "spoon",
-    "whisk",
-    "egg",
-  ],
-  "washing and care": ["spray", "glove", "brush", "sponge", "cloth", "bucket"],
-  signs: ["check", "cross", "warning", "star", "heart", "flag", "bell", "bulb"],
-};
+export { ICON_KINDS } from "./icon-kinds.ts";
 
 export const ICON_NAMES: readonly string[] = Object.keys(ICONS);
 

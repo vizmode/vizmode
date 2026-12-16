@@ -21,6 +21,15 @@ export const CARD_DESIGN = "card-1";
 /** The title a card gives a story that has none, as its page does. */
 export const UNTITLED = "A VizMode story";
 
+/** A running time as a person reads it: "2:16", "1:02:05". */
+export function runningTime(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, "0");
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+}
+
 /** What a card says besides its picture. */
 export interface CardFacts {
   /** The story's title, as its page heads it. */

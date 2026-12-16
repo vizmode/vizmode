@@ -17,7 +17,7 @@
  * Pure: no Node or Worker APIs. A host gives the database (CatalogDb).
  */
 
-import { SPECIES_PROP, formOf, partShares } from "@vizmode/scene";
+import { SPECIES_PROP, formOf, partShares } from "@vizmode/scene/fold";
 import type {
   Asset,
   AssetPart,

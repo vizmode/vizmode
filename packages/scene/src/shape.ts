@@ -9,6 +9,7 @@
  */
 
 import * as fontkit from "fontkit";
+import { PendingError, retryOthers } from "./pending.ts";
 import type { Box } from "./geometry.ts";
 import { EMPTY_BOX, union } from "./geometry.ts";
 import {
@@ -315,32 +316,7 @@ export interface TextOptions {
   readonly align: "left" | "center" | "right";
 }
 
-/**
- * Thrown when typesetting needs a font file that is still loading. The
- * evaluator reports the node as pending and the host evaluates again
- * once `ready` settles.
- */
-/**
- * What loads parts outside the shaper, an anatomy figure (atlas.ts),
- * says here how to try its failed ones again, so a shaper's retryFailed
- * tries them with its own.
- */
-const retriers = new Set<() => boolean>();
-
-export function onRetryFailed(retry: () => boolean): void {
-  retriers.add(retry);
-}
-
-export class PendingError extends Error {
-  readonly ready: Promise<unknown>;
-
-  /** `what` names what the picture waits for: "a font", "the heart". */
-  constructor(ready: Promise<unknown>, what = "a font") {
-    super(`waiting for ${what} to load`);
-    this.name = "PendingError";
-    this.ready = ready;
-  }
-}
+export { PendingError, onRetryFailed } from "./pending.ts";
 
 /** A text or math source the shaper rejected, with a message for the author. */
 export class ShapeError extends Error {
@@ -569,10 +545,8 @@ export class Shaper {
     if (this.#engine?.retry() === true) {
       any = true;
     }
-    for (const retry of retriers) {
-      if (retry()) {
-        any = true;
-      }
+    if (retryOthers()) {
+      any = true;
     }
     return any;
   }

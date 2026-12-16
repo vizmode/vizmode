@@ -7,8 +7,8 @@
  */
 
 import type { Asset } from "./catalog.ts";
-import { RenderError } from "./flatten.ts";
-import { PendingError, onRetryFailed } from "./shape.ts";
+import { PendingError, onRetryFailed } from "./pending.ts";
+import { RenderError } from "./render-error.ts";
 
 /**
  * How a host gets an asset's version: undefined for one it has no such

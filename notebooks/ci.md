@@ -5,6 +5,7 @@
 CI is sized to what it protects, a working main and a deploy that works, and no larger, since CI that runs too much or comes too early slows a project that changes daily. Tests never call ElevenLabs or Claude for real: a real call costs money on every run, depends on another company's service, and can't be repeated exactly. So none of the workflows has a secret.
 
 **The fast lane** (`.github/workflows/ci.yml`), on every push to any branch and on a fork's pull request:
+
 - `pnpm install --frozen-lockfile`, `pnpm build`, `pnpm check`, `pnpm lint`, `pnpm test`;
 - then `pnpm --filter @vizmode/mcp deploy:production --dry-run`. It needs no Cloudflare login: signed out it reads no account, builds everything for production, checks the configs and bundles each Worker, uploading nothing. It runs last because it leaves a production build of the site, which the tests' stack refuses.
 - A newer push to the same branch cancels the older run. A pull request from a branch of this repository doesn't run twice: its push ran it.
@@ -15,6 +16,7 @@ CI is sized to what it protects, a working main and a deploy that works, and no 
 - One flake seen once: `mcp/test/import.test.ts`, "limits attempts without the token", failed once on x86 and passed on every run since. It expects 40 bad guesses in a second to reach a limit of 30 a minute. A plausible cause is a window that turns over partway through the burst. Left as it is, by the coordinator's decision: unit tests have no quarantine, and one failure isn't a pattern. If it fails again, look at how workerd's local rate limiter counts its window.
 
 **The browser lane** (`.github/workflows/e2e.yml`), on each push to main, by hand, and nightly. One job each for host-local, mcp and auth, run in parallel, on **macOS**:
+
 - Playwright's own Chromium and WebKit (`pnpm e2e:browsers`), cached by Playwright's version. ffmpeg comes from Homebrew for host-local (40 s).
 - `ELEVENLABS_API_KEY` and `ANTHROPIC_API_KEY` are set empty in both lanes.
   - The end-to-end tests speak through a fake voice and refuse every connection off the machine (`host-local/e2e/offline.ts`, merged the same day). The Workers under test get stand-in secrets from the tests.
@@ -41,14 +43,17 @@ CI is sized to what it protects, a working main and a deploy that works, and no 
   - mcp: 13 min of tests, a 16 min job, with the interface audit's longer time.
 
   Linux took host-local's tests in 6 min 16 s. The lane takes as long as its slowest job, about 16 minutes.
+
 - The free plan runs 5 macOS jobs at once. Queued macOS jobs sometimes waited 10–20 minutes for a runner, and twice one was cancelled after 16–18 minutes without ever getting one. The cause wasn't established; probes and comparison runs were taking macOS runners at the time. A job lost that way shows as cancelled, with no steps, and `rerun.yml` runs it again (2026-12-15, at the end).
 
 **The quarantine** is `.github/e2e-quarantine.txt`: exact test names, one a line, each with its reason. The workflow passes each to `node --test --test-skip-pattern` and posts a warning on the run's page naming it, since Node doesn't list a test it skips by pattern. Nothing is retried until it passes. On 2026-12-08 it held two, and now holds one:
+
 - `raster.e2e.ts`, "a 100 by 100 field animating draws within a frame's time in Chrome": a 40 ms painting budget set on a developer's Mac. The runner, a three-core VM with no GPU and the package's other test files running beside it, took 62.8 ms. It still runs locally.
 - `live.e2e.ts`, "a Tone sounds while its turn plays, and at rest follows its slider as the user moves it". It found a real bug, issue #175. A slider's arrow key steps from the value of the last frame drawn (`viewer/src/controls.ts`), so two presses within one frame make one step. On the runner's slow frames, one of five presses was lost: the tone sounded at 406.56 Hz, exactly 264 × 1.54, for 1.55. It passed in an earlier run on the same runner. Fixed the same day: a control's keys now step from the value it last set until a frame shows it (`viewer/test/controls.test.ts`), and the test left the list.
 - The WebKit audio test in `live.e2e.ts` ("in WebKit, sound cut off mid-turn pauses…") passed on Linux and macOS, so it isn't quarantined. Another agent was changing `live.e2e.ts` to recorded narration at the time, and this work didn't touch it.
 
 **Nightly** (`.github/workflows/nightly.yml`), at 09:00 UTC and by hand: the browser lane on main, and `packages/mcp/scripts/smoke.ts` against production. The smoke test reads only and needs no account:
+
 - `/`, `/gallery`, `/standards`, `/terms` and `/privacy` on vizmode.ai answer 200;
 - `/.well-known/oauth-authorization-server` parses and lists `urn:ietf:params:oauth:grant-type:jwt-bearer`;
 - an MCP `initialize` posted to mcp.vizmode.ai with no token answers 401, and its `WWW-Authenticate` names `resource_metadata`, which answers with a `resource`. A GET of `/` redirects browsers to vizmode.ai/mcp, so the check posts, as a client does;
@@ -57,6 +62,7 @@ CI is sized to what it protects, a working main and a deploy that works, and no 
 It takes 4 s, and runs by hand with `node packages/mcp/scripts/smoke.ts` (`--site`, `--mcp` and `--story` move it).
 
 **A smoke test that signs in** was not built: it needs an account for CI, which nobody has made. What it would take:
+
 - Refresh tokens rotate on every use (`auth/src/oauth/oauth.ts`), so a refresh token kept as a GitHub secret works once. Writing the next one back needs a GitHub token that can write secrets, which is worse.
 - The clean route is the jwt-bearer grant that auto-connect already serves (`auth/src/ema/`). Production would trust one more issuer, CI's, whose public key is in the auth Worker's config and whose private key is a GitHub secret, mapped to one CI account in an organization of its own. Each night the job signs an identity assertion, exchanges it for an hour's access token, and calls `scene_new`, a beat and `scene_get` over MCP with narration off.
 - To decide first:
@@ -65,6 +71,7 @@ It takes 4 s, and runs by hand with `node packages/mcp/scripts/smoke.ts` (`--sit
   - that the account never voices narration, by a plan limit of zero characters, so the test can't spend ElevenLabs credits even by mistake.
 
 **The deploy gate.** `pnpm --filter @vizmode/mcp deploy:production`, but not `--dry-run`, now runs `scripts/ci-gate.ts` before building:
+
 - It refuses a tree with changes to tracked files, since the deploy builds the tree, not the commit.
 - It fetches origin and refuses a HEAD that no remote branch contains.
 - It asks GitHub's REST API, with no token (a `GITHUB_TOKEN` is sent if set), for `ci.yml`'s runs at HEAD's commit. Any passed run passes it. Otherwise the latest run decides: one still running is waited for, up to 15 minutes, polling every 15 s; one that failed or was cancelled refuses with its link; none at all is waited for up to 2 minutes, then refused.
@@ -77,6 +84,7 @@ It takes 4 s, and runs by hand with `node packages/mcp/scripts/smoke.ts` (`--sit
 **Pushing workflows.** The gh OAuth token in the keychain lacks the `workflow` scope, so pushes over https that touch `.github/workflows/` are refused. These were pushed over ssh, which the user's key allows.
 
 **Real Safari, not built (issue #169).** Probed on `macos-latest` (macOS 26.7.2, Xcode 26.6), by the coordinator's decision for later:
+
 - Desktop Safari 27.2 works. `sudo safaridriver --enable` needs no password there, and a WebDriver client of about 20 lines (plain `fetch`) made a session in 7.7 s, navigated, ran scripts, sent touch actions and took screenshots.
 - The iPad simulator's Safari works only booted and set up first:
   - `xcrun simctl boot` and `bootstatus -b` (1.5–2 min, data migration first);
@@ -86,10 +94,12 @@ It takes 4 s, and runs by hand with `node packages/mcp/scripts/smoke.ts` (`--sit
   - then a session by `safari:deviceUDID`. The first took 40 s and the next 7 s: Safari 26.5, an 834×1124 viewport, 5 touch points.
 
   Asking safaridriver for a simulator by type alone times out. A boot that is still migrating fails `openurl`.
+
 - **Cost:** 7.5 minutes of a macOS job an attempt, about 4 of them booting. Each failed attempt cost 8–15 minutes of queue and run.
 - Playwright's WebKit in the browser lane covers most of what real Safari would. Desktop Safari is the first candidate.
 
 **What the lanes don't cover:**
+
 - real narration (ElevenLabs) and the review agent's Claude calls: never called, by design;
 - Claude Desktop's MCP App host and Claude Code's MCP client: the tests stand in for both;
 - production signed in (above);
@@ -101,6 +111,7 @@ It takes 4 s, and runs by hand with `node packages/mcp/scripts/smoke.ts` (`--sit
 The mcp job failed on every main run that got a runner after series merged (#171), each time on something else; main's run at a36cdd0 (48178637230) then passed. Four failures and two kinds of cancelled run, each found at its cause.
 
 **import.e2e, "import, approve, and find them page by page"** (run 48174772288): it timed out waiting for 26 gallery cards after "More stories".
+
 - The gallery's search is an island loaded with `client:load`, which wakes after the page's `load` event, when its script has arrived. Until then "More stories" is a plain link to the next page alone, as the page works without script. The test clicked it as soon as it showed, so on a slow runner Chrome opened the next page, which holds 2 cards, and the wait for 26 could never end.
 - Reproduced here by holding the site's scripts (`/_astro/*.js`) 4 s: the same timeout at the same line. With the fix, it passes under the same delay.
 - The fix is the test's: it waits for the island to wake (`e2e/island.ts`'s `awake`, which series-owner.e2e had its own copy of; both use it now). `cardsDrawn` also polls every 100 ms rather than on animation frames.
@@ -108,11 +119,13 @@ The mcp job failed on every main run that got a runner after series merged (#171
 - My stories' "More stories" doesn't race the same way: its handler is a page script, which runs before `load`, and `goto` waits for `load`.
 
 **sharing.e2e, "share, embed, unshare, publish and approve"** (run 48162870905): "the poster drew" failed.
+
 - The embed's poster is an `img` placed absolutely at 100% of its frame, so it has a box, and Playwright calls it visible, before its picture has loaded. The test read `naturalWidth` as soon as it was visible.
 - Reproduced by holding `poster-light.png` 3 s: at "visible" the image was `complete: false`, `naturalWidth: 0`, 1264 px wide. It now waits for `decode()`, as interface.e2e's poster check does, and passes under the same delay.
 - "anyone on a gallery story's page shares it" failed 11 ms later only because it shares the story the first test publishes.
 
 **interface.e2e, the whole-interface audit**: it took 420 s, 476 s and 512 s on the runner, and timed out at its 600 s once (48162870905). Since the 221 s measured this morning it had gained a press on Play before load (Chromium and WebKit, four presses) and the home page's featured stories. Series added no surface to this file: series-owner.e2e audits its own.
+
 - It is now 14 tests. The suite's `before` makes the stack, the stories, the votes and the views, and launches Chromium. A video asked for as the page opens and the presses before load are a test each, and the audit is two tests for each width in each theme: what a visitor meets, and what someone signed in does. (At first it was one test for each width and theme; see the slow runner below.)
 - The suite runs 3 at a time (`concurrency`): much of each test is waiting, on 450 ms settles, page loads and a video's frames. One Chromium serves them all, a context each. Each width and theme has a voter of its own, so no test sees another's vote; before, one voter cast and took back a vote in turn.
 - Every surface is still audited: the same names in axe.json, the same 260.
@@ -122,11 +135,13 @@ The mcp job failed on every main run that got a runner after series merged (#171
 - With all of this (48205752976, f8e1267, green, and two more mcp jobs of the same tree green beside it): the 12 audits took 23–52 s each on the runner, the file 153 s, and the mcp job's tests 261 s, down from 690–815 s. Not measured apart: part may be a quicker runner, and part the videos, which the audits now stop before they begin to draw, where before each drew for a second or more first, two per width and theme.
 
 **sharing.e2e again, the Share sheet in fullscreen** (48181717372, the first run of these fixes): after the player's Share had closed the sheet, the sheet never opened from the Share pressed in fullscreen. A product bug, not the test's.
+
 - A press on the player's Share moves the focus into the player's frame, which closes the page's sheet at once; the frame's word that Share was pressed reaches the page later, by postMessage. The page took a Share within 500 ms of such a close as the same press (`share-asked.ts`'s `SAME_PRESS_MS`). When the word took longer, the closing press opened the sheet again, and the next Share closed it. On the runner that is what happened; on a busy phone it would too.
 - Reproduced by holding every message the page hears 800 ms: the sheet came back after the press that closed it.
 - The fix: the frame says when the press on Share began (`ShareAt.pressedAt`: its pointer going down or its key, as `performance.timeOrigin` plus the event's `timeStamp`, which the frame and the page read alike), and a press that began before the close, give or take 100 ms for the two clocks, is the press that closed it, however late its word comes (`samePress`, with unit tests). A frame that doesn't say is judged by the old 500 ms. With the messages held 800 ms the test now passes.
 
 **The `[mcp-sdk] Could not refresh OAuth tokens` line**, in every run's log: the test harness, not the token endpoint.
+
 - wrangler's test harness answers with the Response class of the undici it bundles, not Node's. The SDK reads an OAuth error only from a Response it recognizes (`input instanceof Response`), and otherwise takes the input for the body itself, a string: "[object Response]".
 - The test client (`mcp/test/oauth-client.ts`) now hands the SDK Node's Response, as a real client gets. The SDK then reads the token endpoint's answer, JSON per RFC 6749 §5.2: `invalid_grant`, "Grant not found", after account.e2e deletes the account whose refresh token the client still holds.
 - The SDK next said the client couldn't forget the refused tokens. The test client now implements `invalidateCredentials`, and the line reads `OAuth "invalid_grant" — invalidating the stored tokens and retrying authorization`.
@@ -134,6 +149,7 @@ The mcp job failed on every main run that got a runner after series merged (#171
 **host-local's live.e2e, "clicking a node tops up a param that drains…"** (run 48151551200, once): "praise topped it up: 0.72 → 0.7". A control's `aria-valuenow` is the value of the last frame drawn, and the test read it a fixed 100 ms after the click; on the runner no frame had drawn the top-up yet. Its four fixed waits (the top-up, the drain after it, the slider's snap and Page Up) now poll until the value holds, up to 5 s.
 
 **sharing.e2e, the Share pressed in fullscreen, again** (48189396951, after the fix above): the sheet still never showed. A probe on the runner (temporary, branch `browser-lane-probe`, three mcp jobs at once) logged what the page heard. In every sample:
+
 - the Share's word came 3–15 ms after its press, so the run above wasn't a slow relay;
 - `exitFullscreen`'s promise settled before the `fullscreenchange` that ends the fullscreen, so StoryPlayer asked for the sheet while the player was still fullscreen, against its own comment ("out of fullscreen first"), and in one sample the sheet opened before the fullscreen ended;
 - and here, focus moving into the player's frame closes an open sheet, as a press in the player does (checked by focusing the frame with the sheet open).
@@ -149,16 +165,19 @@ So a sheet opened before the fullscreen ends can be closed by the focus the endi
 **host-local's live.e2e, "a click on the bar plays with sound…"** (here, once, with the whole host-local suite running): the play was reported silent, "its narration audio never arrived". The test waited for the line's audio on disk, then clicked; but the page hears of the audio by its live connection, later on a busy machine, and a turn played before the page has its voice plays without it, as it should. The test now also waits until the page has fetched each line's audio, which it does as its word arrives.
 
 **Still open, after the lane went green** (each seen once, in runs of the final code):
+
 - **sharing.e2e, the download step** (48208187094, fc52f1e): the test failed 52 s in with "page.waitForEvent: Target page, context or browser has been closed … waiting for event "download"", and left no "making video" screenshot, so it failed between starting the video and seeing its Stop. That message hid the step: a failed step closes the browser, and the download wait made before it then fails unawaited, which the test reported instead (this morning's 48143087925 failed the same way). The wait's failure is now handled (64c13a9), so the next failure names its step, and a missing Stop says what the bar and menu showed and leaves `sharing-no-stop.png` in the artifact. A Download pressed while its menu is still closing opens it here, so that isn't it.
 - **interface.e2e, the presses before load, WebKit on the poster** (48210702814, a probe job of 64c13a9): the story's Play for sound (`.start`) never showed within 30 s. Not looked into further. Since the split, that test runs beside two audits instead of before them.
 
 **After rebasing on main (9ba8c79), a slow machine made here.** The coordinator saw share-view.e2e fail one test in two of its full runs on main, and pass alone. Here share-view.e2e passed three copies at once with 8 of the 10 cores held busy, and the mcp suite passed twice as it is. With 6 cores held busy, the whole mcp suite failed two other tests, both the same race as import.e2e's, a control pressed before its island woke:
+
 - my-stories.e2e: the More menu of a row that "More stories" had just added (`client:visible`, so it wakes as it scrolls into view);
 - work-account.e2e: the series page's Share, pressed as the page opened (and, to be safe, the story's More and the account menu in the same test).
 
 Each now waits for its island (`e2e/island.ts`'s `awake`, which my-stories.e2e also had a copy of). The suite then passed with the cores held busy. The share-view failure wasn't reproduced; which of its tests failed isn't known here.
 
 **interface.e2e on main (3ab5473), the share sheet found closed.** On main it failed in every local run, waiting in the sheet for Download, Stop sharing or Publish; it failed so on another branch too, and on this one after the rebase, with the fixes above. This Mac's load average was 60–140 at the time, from other sessions' work: a slower machine than any runner. A probe of the page's own events showed it:
+
 - `5415 share {pressedAt…}`, `5425 dialog open`, `5429 blur IFRAME`, `5431 dialog closed`: the player's word came, the sheet opened, and then came the page's blur from the very press that opened it, which `share-asked.ts` takes for a press in the player and closes the sheet on. As a rule that blur comes first, while the sheet is still closed.
 - The fix is the product's: a sheet opened while the page still has the focus lets the next blur go, since it is that press's.
 - And the tests' toggle helpers pressed again when the first press hadn't answered within 1–2 s (`openStoryShare`, and `clickUntil` in interface.e2e and account.e2e): on a slow machine the first press's answer was still coming, and the second closed it. They now wait for the page's islands (`island.ts`'s `pageAwake`), press once, and wait up to 30 s.
@@ -167,6 +186,7 @@ Each now waits for its island (`e2e/island.ts`'s `awake`, which my-stories.e2e a
 **Runs of the final code:** 48205752976 (f8e1267) and 48210679288 (64c13a9) green, all three jobs; of the four extra mcp jobs run beside them, two green and the two failures above.
 
 **Cancelled runs.** Two causes, told apart by the job's runner and annotations:
+
 - Most never got a runner. All three jobs of 48157350483 and 48173191828, host-local in 48143087925 and 48162870905, mcp and auth in 48168671658: each was cancelled after 15 minutes queued with "The job was not acquired by Runner of type hosted even after multiple attempts", beside GitHub's notice "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times." That is GitHub's capacity, not this repository's; such a job is re-run by hand. The 10–20 minute waits noted this morning were probably the same.
 - One was this workflow's own concurrency: 48172463063 was cancelled after 4 minutes by the next push to main.
 
@@ -179,6 +199,7 @@ Main had moved a long way (the sandbox gate, series publishing, the read path, t
 **A regression of the late-blur fix, live for a few hours.** `share-asked.ts` let the next blur go when the page had the focus as the sheet opened, by `document.hasFocus()`. That is true while the player's frame has the focus too, as it does after any press there, so the first press in the player after the sheet opened no longer closed it. Now a blur is let go only when the page itself, not the frame, had the focus (`document.activeElement !== playerFrame()`). sharing.e2e presses Chapters with the sheet open and sees it close; without the fix it stays open.
 
 **site-security.e2e, "every island hydrated", owner `/`** (failing on main's lane too). The coordinator asked first whether production was broken, since the hashed CSP was deployed: it wasn't. Signed out, every inline script's hash is in the policy; in WebKit and Chromium every island and player on `/` and a story page loads, with no CORS or CSP errors, before and after that day's deploy, and the player's chunks carry `access-control-allow-origin: *` on both 200 and 304. Probes on the runner then ruled out, one at a time: CSP violations, failed requests, console and page errors, a reload (StoryPlayer's `onStale`), the page being hidden or unfocused. The last probe found it: "first at 1117 of 900; scrolled 0 of 4089".
+
 - The test's first pass scrolls the page 400 px every 30 ms. On a slow runner an island is in view for less than a frame, and the IntersectionObserver never sees it.
 - Its fallback called `scrollIntoView()` on the `astro-island` itself, which is `display: contents` and has no box, so the page never scrolled at all. Locally the first pass catches every island, which hid this.
 - It now scrolls the island's first element into view, waits up to 20 s for the count of sleeping islands to fall, and goes on to the next; a failure says where each was.
@@ -201,6 +222,7 @@ Main had moved a long way (the sandbox gate, series publishing, the read path, t
 **The failure.** `host-local/test/cli.test.ts`, "delete takes a session's folder, whole, only with --yes, and nothing else", failed on the fast lane twice: 48326173543 (551c549) at `delete a/b --yes`, and 48456054719 (1e9fb76, first attempt) at the second `delete gone --yes`. Both are refusals: the command prints a line and ends with code 2, after a second's work at most. Each time the child was still running at the test's one-minute exec limit, was killed (`code: null`, so `null !== 2`), and the test took 66–69 s. Alone the test passes in 12 s.
 
 **Reproduced here.** A driver ran `vizmode delete a/b --yes` 8–16 at a time, hundreds of times, with 6 cores held busy (load average 35–60), timed each child, and noted when its JS reached `exit` (a preload's `process.on("exit")`). 15 of 3,100 never ended: each reached `exit` within 1–2 s, then sat there until killed (one for 3.5 minutes, asleep, using no CPU). `sample` showed the same stacks in all 11 sampled:
+
 - the main thread in `process.exit` → `Environment::Exit` → `DisposePlatform` → `NodePlatform::Shutdown` → `WorkerThreadsTaskRunner::Shutdown`, joining V8's worker threads;
 - one or two worker threads in a Maglev compilation job (`MaglevCompilationJob::ExecuteJobImpl`), which needed memory and waits for a garbage collection (`Heap::TriggerAndWaitForGCFromBackgroundThread`).
 
@@ -210,10 +232,10 @@ So it is a deadlock in Node 26.8's `process.exit`. Exit joins the worker threads
 
 **Shown under the same load**, the old and new command side by side in the same minutes (`ab.sh`, two drivers of 8 at once, 6 cores busy):
 
-| run | command | old: hung | new: hung |
-| --- | --- | --- | --- |
-| 1 | `delete a/b --yes` | 6 of 1,000 | 0 of 1,000 |
-| 2 | `delete nope --yes` | 5 of 1,000 | 0 of 1,000 |
+| run | command             | old: hung  | new: hung  |
+| --- | ------------------- | ---------- | ---------- |
+| 1   | `delete a/b --yes`  | 6 of 1,000 | 0 of 1,000 |
+| 2   | `delete nope --yes` | 5 of 1,000 | 0 of 1,000 |
 
 The new command also ran 1,600 more times, 16 at once, with none hung. Every hang on the old one was the deadlock above. The full `pnpm test` with the new command and 8 cores busy passed three times, with all 3,076 tests passing each time in 167–175 s, at a load average of 39–52. Under that load the delete test took 15–17 s.
 
@@ -225,17 +247,18 @@ Seen once, not followed: in one full run before the fix, with the cores held bus
 
 GitHub flagged every run: "Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24". The pins moved to each action's latest release, all on `node24`:
 
-| action | was | now |
-| --- | --- | --- |
-| actions/checkout | v4.4.0 | v7.0.1 `3d3c42e5` |
-| actions/setup-node | v4.4.0 | v7.2.0 `8fccf151` |
-| pnpm/action-setup | v4.3.0 | v6.1.1 `73e46992` |
-| actions/cache | v4.3.0 | v6.1.0 `55cc8345` |
+| action                  | was    | now               |
+| ----------------------- | ------ | ----------------- |
+| actions/checkout        | v4.4.0 | v7.0.1 `3d3c42e5` |
+| actions/setup-node      | v4.4.0 | v7.2.0 `8fccf151` |
+| pnpm/action-setup       | v4.3.0 | v6.1.1 `73e46992` |
+| actions/cache           | v4.3.0 | v6.1.0 `55cc8345` |
 | actions/upload-artifact | v4.6.2 | v7.0.2 `cf430e03` |
 
 Each pin is still a full commit, read from its tag through the API, with pnpm/action-setup's annotated tag dereferenced to its commit.
 
 **What the releases between changed, against what these workflows use.** Nothing needed a change.
+
 - checkout: v6 keeps persisted credentials in a separate file, and v7 refuses a fork's pull request under `pull_request_target` or `workflow_run` unless `allow-unsafe-pr-checkout` is set. Neither touches us: we pass `persist-credentials: false` and run fork pull requests under `pull_request`.
 - setup-node: v5 started caching on its own when package.json names a `packageManager`, and v6 narrowed that to npm. Ours is pnpm, so the smoke job's bare setup-node caches nothing, and `cache: pnpm` is explicit elsewhere.
 - pnpm/action-setup: v6 starts from a pnpm 11 bootstrap and updates itself to the `packageManager` version (pnpm 12, supported since v6.1.0). Its `cache` input defaults to false. Its README now points to a successor, `pnpm/setup`, which we haven't adopted.
@@ -249,28 +272,31 @@ The deploy waits on the fast lane, so its length is how long every deploy waits.
 
 **Before**, main's run 48682914150 (ec8908bb), one job of 562 s, a run of 583 s; main's four runs before it took 547–577 s. The job's steps:
 
-| step | s |
-| --- | --- |
-| checkout, pnpm, Node, install | 21 |
-| ffmpeg from apt | 22 |
-| `pnpm build` | 30 |
-| `pnpm check` | 32 |
-| `pnpm lint` | 5 |
-| `pnpm test` | 422 |
-| deploy dry run | 26 |
+| step                          | s   |
+| ----------------------------- | --- |
+| checkout, pnpm, Node, install | 21  |
+| ffmpeg from apt               | 22  |
+| `pnpm build`                  | 30  |
+| `pnpm check`                  | 32  |
+| `pnpm lint`                   | 5   |
+| `pnpm test`                   | 422 |
+| deploy dry run                | 26  |
 
 **Each file alone on the runner** (probe run 48706038780, branch `ci-timing-probe`: ten jobs, each running every tenth file by itself with `node --test`):
+
 - 285 files, 867 s in all. 55 files of 4 s or more make 726 s of it; the other 230 average 0.6 s, mostly a process starting.
 - The slowest: host-local `mcp.test.ts` 54 s, `review-daily-cap.test.ts` 50 s, host-local `cli.test.ts` 37 s, `sharing.test.ts` 34 s, `series-publish.test.ts` 28 s, `worker.test.ts` 27 s, `exports.test.ts` 26 s, `series-queue-review.test.ts` 25 s.
 - `pnpm test` ran them 3 at a time (the runner's 4 cores less one), in 422 s: 2.1 times faster than one at a time.
 
 **The lane now** (`ci.yml`): four jobs side by side.
-- *Build, check, lint*.
-- *Production deploy, dry run*, which builds for itself. It no longer has to run last: its production build of the site is in a job of its own.
-- *Test i of 6*, six shares of the unit tests. Each runs `node packages/mcp/scripts/test-shard.ts i/6`.
-- *CI*, which needs the others and passes only if every one of them passed. It is the one status to require of a branch, if main is ever protected (`notebooks/security.md` now names it).
+
+- _Build, check, lint_.
+- _Production deploy, dry run_, which builds for itself. It no longer has to run last: its production build of the site is in a job of its own.
+- _Test i of 6_, six shares of the unit tests. Each runs `node packages/mcp/scripts/test-shard.ts i/6`.
+- _CI_, which needs the others and passes only if every one of them passed. It is the one status to require of a branch, if main is ever protected (`notebooks/security.md` now names it).
 
 **The shares** are split by measured time, not by Node's `--test-shard`.
+
 - Node deals the files out in turn by name. At 6 shares that gave 84–169 s of files a share, and at 8, 61–166 s.
 - `test-shard.ts` holds each file's seconds alone, for every file of 2 s or more. A file it doesn't name counts 0.5 s. Each file goes, longest first, to the share with the least so far, so the shares come out at 140–141 s each, and the slowest files land in different shares.
 - Every file is in exactly one share, whatever the table says, so a stale table only unbalances the shares; it never drops a test. `test/test-shard.test.ts` checks this for 1–10 shares. It also checks that the pattern is `pnpm test`'s, and that the table names no file that is gone, so a renamed slow file is noticed.
@@ -279,6 +305,7 @@ The deploy waits on the fast lane, so its length is how long every deploy waits.
 - Six rather than eight: the slowest file, host-local `mcp.test.ts`, takes 72–75 s with others beside it, and that is already about a share's time. More shares would mostly add jobs, and 9 a run already share the account's concurrent Linux runners with other pushes.
 
 **Built in each share, not once.** The probe also built once and passed the outputs on as an artifact, a 100 MB tar:
+
 - build 23 s, upload 3 s, the next job starting 5 s later, download 2 s.
 - But the building job pays its own setup first (14 s), and each share still sets up for itself. So a share's tests would start about 60 s into the run, against 43 s when the share builds for itself. Building in each costs runner minutes, which are free for a public repository, and saves wall time.
 
@@ -286,26 +313,27 @@ The deploy waits on the fast lane, so its length is how long every deploy waits.
 
 **Caches.** pnpm's store was cached already, by `setup-node`'s `cache: pnpm` (install 3 s). The unit tests launch no browser, so the lane needs no Playwright; `e2e.yml` caches its browsers by Playwright's version already.
 
-**The deploy gate is unchanged.** `scripts/ci-gate.ts` reads the conclusion of `ci.yml`'s run at HEAD, never a job's name, and a run succeeds only if every job does. A share that fails, or is cancelled, fails the run, and so does *CI*. The run is now about 2½ minutes, well inside the gate's 15 minute wait.
+**The deploy gate is unchanged.** `scripts/ci-gate.ts` reads the conclusion of `ci.yml`'s run at HEAD, never a job's name, and a run succeeds only if every job does. A share that fails, or is cancelled, fails the run, and so does _CI_. The run is now about 2½ minutes, well inside the gate's 15 minute wait.
 
 **A slow test fixed.** `review-daily-cap.test.ts` waited for a new day of its 30 s days every time before publishing: 15 s on average, up to 30, of nothing. It now waits only when less than half a day is left, as `series-queue-review.test.ts` already did. Its own probe (48708075084): 30–33 s alone, four times on each of two runners, where it was 50.
 
 **Slow, but not for a bad reason:**
+
 - host-local `mcp.test.ts`: 18 tests, each starting its own `vizmode serve` and talking to it over stdio, about 4 s apiece. It is the lane's floor now. Running that suite's tests 3 at a time would be the next lever. It wasn't done: they share one `VIZMODE_HOME`, so each would first need checking for what it reads there that another writes.
 - `cli.test.ts`: the same, a process per command.
 - `review-agent.test.ts` waits 5 s for the fixture's answer, which comes 3 s after the review is asked; `voicing.test.ts` waits out the 3 s after which a line is "still being voiced". These waits are the behavior under test.
 
 **After** (branch `ci-fast`):
 
-| run | commit | run, s | check | dry run | shares, job s | shares' tests, s |
-| --- | --- | --- | --- | --- | --- | --- |
-| 48707120390 | 6954327 | 161 | 88 | 73 | 119–149 | 69–94 |
-| 48707669498 | daily cap fixed | 138 | 65 | 54 | 93–125 | 54–77 |
-| 48708006261 | the same, again | 150 | 64 | 59 | 115–136 | 69–90 |
-| 48708353527 | the same, again | 141 | 85 | 66 | 101–127 | 61–77 |
-| 48708727408 | e4fbe10, daily cap reweighed | 147 | 84 | 44 | 103–134 | 58–83 |
+| run         | commit                       | run, s | check | dry run | shares, job s | shares' tests, s |
+| ----------- | ---------------------------- | ------ | ----- | ------- | ------------- | ---------------- |
+| 48707120390 | 6954327                      | 161    | 88    | 73      | 119–149       | 69–94            |
+| 48707669498 | daily cap fixed              | 138    | 65    | 54      | 93–125        | 54–77            |
+| 48708006261 | the same, again              | 150    | 64    | 59      | 115–136       | 69–90            |
+| 48708353527 | the same, again              | 141    | 85    | 66      | 101–127       | 61–77            |
+| 48708727408 | e4fbe10, daily cap reweighed | 147    | 84    | 44      | 103–134       | 58–83            |
 
-A share's job is: setup 11–16 s, build 29–31 s, the ffmpeg wait 0–1 s, then its tests. *CI* takes 2–3 s after the last share. So a run takes 2:18–2:41, against 9:07–9:43 before.
+A share's job is: setup 11–16 s, build 29–31 s, the ffmpeg wait 0–1 s, then its tests. _CI_ takes 2–3 s after the last share. So a run takes 2:18–2:41, against 9:07–9:43 before.
 
 ## 2026-12-10: tests leave their temporary homes behind (#184, session `03a8833d`)
 
@@ -317,6 +345,7 @@ A day of test runs left over 20,000 folders, about 18 GB, in the Mac's temporary
 - Production code under test makes kept folders: `sessionTemp`'s exports and `review page`. So do wrangler's harness (`miniflare-*`) and Playwright, when their process is killed.
 
 **The fix, in two layers.**
+
 - `packages/host-local/test/temp.ts`: `tempDir(prefix)` and `tempDirSync(prefix)` make every temporary folder in the tests, e2e, benches and scripts. They remove it when the process ends: on exit, after an uncaught error, and on SIGINT, SIGTERM or SIGHUP, after which the signal is raised again so the process still ends by it. Under `node --test` each file is a process, so a test's home lasts until its file is done. Removal after each test was tried first, with node:test's `after`. Called in a `before` hook, `after` belongs to the hook, so it took suites' homes away before their tests ran: nine tests failed. Hence the process scope. `launch.ts` gives each Chromium a `MAC_CHROMIUM_TMPDIR` of its own and removes it when the browser disconnects. The two sessions roots are now `<temp>/sessions`, and the e2e shots go to a temporary folder.
 - `packages/host-local/test/with-temp.ts` is a wrapper. `pnpm test`, `pnpm test:file` and `pnpm e2e` run through it, and so does e2e.yml. It makes `vizmode-run-<pid>-*`, sets `TMPDIR`, `TMP`, `TEMP` and `MAC_CHROMIUM_TMPDIR` to it for every process the run starts (servers, engines, browsers, harnesses), passes signals on, and removes the folder when Node ends. It ends with Node's code or signal. A run killed outright (SIGKILL) leaves its folder, and the next run sweeps any `vizmode-run-<pid>-*` whose process is gone.
 
@@ -324,12 +353,12 @@ A day of test runs left over 20,000 folders, about 18 GB, in the Mac's temporary
 
 **Measured** on this Mac, origin/main `ec8908bb` against the branch, each run in an empty `TMPDIR` of its own. The machine was shared: other sessions were running e2e in their own worktrees, with load averages up to 212.
 
-| run | before: left behind | after: left behind |
-| --- | --- | --- |
-| `pnpm test` | 36 entries, 38 MB: 33 homes, 2 exports, `series.json` | 0 |
-| `pnpm e2e` | 67 entries, 47 MB: 26 `vizmode-e2e`, 23 `vizmode-app`, 2 offline logs, 5 other homes and output folders, 11 screenshots and videos at the top | 0 |
-| Chrome lock folders in the real temporary directory, during `pnpm e2e` | 69 new | none from this run (9 appeared, each dated to another worktree's `live.e2e.ts` running without the wrapper) |
-| bare `node --test` on the unit tests, no wrapper | n/a | 2 entries, 8 KB: two `sessionTemp` exports from the cli suite, cancelled by its 120 s timeout under load |
+| run                                                                    | before: left behind                                                                                                                           | after: left behind                                                                                          |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `pnpm test`                                                            | 36 entries, 38 MB: 33 homes, 2 exports, `series.json`                                                                                         | 0                                                                                                           |
+| `pnpm e2e`                                                             | 67 entries, 47 MB: 26 `vizmode-e2e`, 23 `vizmode-app`, 2 offline logs, 5 other homes and output folders, 11 screenshots and videos at the top | 0                                                                                                           |
+| Chrome lock folders in the real temporary directory, during `pnpm e2e` | 69 new                                                                                                                                        | none from this run (9 appeared, each dated to another worktree's `live.e2e.ts` running without the wrapper) |
+| bare `node --test` on the unit tests, no wrapper                       | n/a                                                                                                                                           | 2 entries, 8 KB: two `sessionTemp` exports from the cli suite, cancelled by its 120 s timeout under load    |
 
 Near the end of the run, the wrapper's folder held 2 `miniflare-*`, 2 session exports and `series.json` (since fixed in `naming.test.ts`), 4 MB in all, for the unit run. For e2e it held up to 56 MB mid-run: app.e2e's homes, which go when its file ends.
 
@@ -342,12 +371,14 @@ What was on disk from before is left alone: about 5,300 entries in this Mac's te
 **The cause.** `deploy:production`, and its dry run, built the site for production in place: `astro build` with `CLOUDFLARE_ENV=production` wrote `packages/site/dist/` and `public/` over local development's, and fetched the live site's kept chunks into `packages/site/kept-chunks/`, where every later local build served them too. Until `pnpm build` ran again, the tests' stack refused the build, and one e2e failed with a misleading symptom instead ("b1 never ended", 2026-12-11), which cost a bisect.
 
 **The fix.** A build of the site for production goes to a folder of its own, outside the checkout:
+
 - `packages/site/scripts/build-dir.ts` says where a build writes: `public/` and `dist/` in the package by default; under `VIZMODE_SITE_BUILD` (`public/`, `dist/`, `kept-chunks/`) when it is set. `astro.config.ts` (`publicDir`, `outDir`), `scripts/assets.ts`, `scripts/static-csp.ts` and `scripts/chunks.ts` all read it. A build for `CLOUDFLARE_ENV` that names no folder of its own, or names one inside the package, is refused, so production can't land in `dist/` by hand either.
 - The deploy makes that folder with `tempDir` (host-local's `temp.ts`), so it goes when the deploy ends, however it ends. The dry run's bundles go there too, no longer in each package's `.wrangler/deploy-dry-run`. Wrangler deploys the site with `-c <folder>/site/dist/server/wrangler.json`, the same file the plugin's pointer used to lead to.
 - The Cloudflare Vite plugin always writes its pointer, `packages/site/.wrangler/deploy/config.json`, at the project's root, aimed at the build it last made. The deploy keeps the pointer as it was and puts it back after the build, or as the process exits. `astro preview` and a bare `wrangler deploy` follow that pointer.
 - **The check.** The deploy still runs `pnpm build` first, since it uploads the viewer and vizmode-mcp as that builds them. It digests every build `pnpm build` leaves in the checkout (`scripts/checkout-builds.ts`: the viewer's outputs, `packages/mcp/dist`, and the site's `public/`, `type/`, `dist/` and its pointer), builds the site for production, and digests them again. If any file changed, it stops and names it. CI's dry run runs this check on every push. The unit tests cover where each build writes, the refusals, the digest's comparison, and putting the pointer back.
 
 **Measured** on this Mac. I digested the checkout's builds (1,080 files), ran `deploy:production --dry-run`, then digested them again:
+
 - The dry run passed its own check, so the build for production changed nothing.
 - Between the digests, 42 files differed: the viewer's bundles and everything that names them (the player's digest address, the site's server chunks, `chunks.json`'s date). A plain `pnpm build` straight after changed the same 42, by name and kind, because every build stamps a new build id (packages/viewer's `build-id.ts`). So the deploy's only change to the checkout is its own `pnpm build`.
 - Afterwards the site's `dist/server/wrangler.json` still had `VIZMODE_ISSUER` `http://localhost:8788`, and the pointer pointed at `../../dist/server/wrangler.json`.
@@ -364,6 +395,7 @@ What was on disk from before is left alone: about 5,300 entries in this Mac's te
 On a loaded Mac (load 50–200, from other sessions' suites), the live e2e failed a different test each run, and some unit tests failed too. Each passed alone.
 
 **First, three races in the viewer, which load exposed:**
+
 1. **A turn committed while a window connects was lost.** The view dropped a socket `open` that came while it was reading the state. A turn committed after the server read the state, and before the socket reached the server, was in neither. The window showed nothing and logged nothing: "b1 never ended: []". Now the view catches up once more when it is ready.
 2. **A catch-up could take a turn away.** It applied live messages as they came, then merged a state the server may have read before them. A turn they brought was removed mid-play. Now messages wait while the state is read.
 3. **A missed word played a turn unvoiced.** `speaking` is sent before its turn, and a socket that reached the server between the two played the turn at once with captions. That was the stall test's play 205 ms after the commit, where the stall comes at 1.5 s. Now the local server numbers its messages, and the state says the count it holds. The view drops what it holds, and catches up on a gap first.
@@ -371,6 +403,7 @@ On a loaded Mac (load 50–200, from other sessions' suites), the live e2e faile
 Each has an e2e that holds each step with Playwright and fails against the viewer without the fix (notebooks/viewer.md).
 
 **The tests, per kind:**
+
 - **Waits on a state** (a page loaded, a turn played, a button shown, a status said) have one outer bound in `live.e2e.ts`, `STATE_MS`, two minutes. Before, they had 3 to 30 s each, and these were the failures: "Timeout 9000ms exceeded" waiting for "narration is on its way…". The census's and the stack's polls now wait up to a minute.
 - **The fake voice is held, not delayed.** `fakeVoice().hold()`/`release()` replace `delay`. Tests that hold it make the server patient (`VIZMODE_TTS_STALL_MS` ten minutes), so only what they test ends a wait. They assert order: the play is logged after the voice is let go, after Play is pressed, after the socket is lost, or after the refusal. The waits whose length is the point stay timed: 9.5 s and 6 s with the voice held, nothing played. Gone are `after < 11_000`, `< 15_000`, `< 3000` and `< 4000` from the commit or press, which counted page boot and delivery under load. The captions-only case now asserts the page never said narration is on its way.
 - **The WebKit sound test** read the server's log as soon as the play was logged. The page's report of its audio reaches the log apart from the play. It now waits for the line.
@@ -380,29 +413,31 @@ Each has an e2e that holds each step with Playwright and fails against the viewe
 
 **Measured.** Each run is `live.e2e.ts` beside a full `pnpm test`. "Heavy" adds 16 busy Node processes. Before is origin/main `92e496b6` in a worktree of its own, after is this branch. The heavy pairs alternated before and after, so each side met the same load. The load is the 1-minute average at the end.
 
-| run | live e2e | unit (3,442 run) | load |
-| --- | --- | --- | --- |
-| before 1 | 23/26: slow voice, Play pressed, lost connection (each "narration is on its way" timed out) | 1 failed: view-limit straddled | 59 |
-| before 2 | 26/26 | all | 20 |
-| before 3 | 25/26: replaced beat, "b1 never ended: []" | all | 11 |
-| before heavy 1 | 24/26: slow voice (status timed out), voice not coming ("b1 never played: ", an empty log) | cli suite out of time (1 failed, 2 cancelled), view-limit straddled | 145 |
-| before heavy 2 | 24/26: slow voice, Play pressed (status timed out) | all | 224 |
-| after 1 | 29/29 | all | 35 |
-| after 2 | 29/29 | all | 27 |
-| after 3 | 29/29 | all | 32 |
-| after heavy 1 | 29/29 | all (cli suite 130 s, past the old budget) | 167 |
-| after heavy 2 | 29/29 | all (cli suite 140 s) | 146 |
+| run            | live e2e                                                                                    | unit (3,442 run)                                                    | load |
+| -------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ---- |
+| before 1       | 23/26: slow voice, Play pressed, lost connection (each "narration is on its way" timed out) | 1 failed: view-limit straddled                                      | 59   |
+| before 2       | 26/26                                                                                       | all                                                                 | 20   |
+| before 3       | 25/26: replaced beat, "b1 never ended: []"                                                  | all                                                                 | 11   |
+| before heavy 1 | 24/26: slow voice (status timed out), voice not coming ("b1 never played: ", an empty log)  | cli suite out of time (1 failed, 2 cancelled), view-limit straddled | 145  |
+| before heavy 2 | 24/26: slow voice, Play pressed (status timed out)                                          | all                                                                 | 224  |
+| after 1        | 29/29                                                                                       | all                                                                 | 35   |
+| after 2        | 29/29                                                                                       | all                                                                 | 27   |
+| after 3        | 29/29                                                                                       | all                                                                 | 32   |
+| after heavy 1  | 29/29                                                                                       | all (cli suite 130 s, past the old budget)                          | 167  |
+| after heavy 2  | 29/29                                                                                       | all (cli suite 140 s)                                               | 146  |
 
 The after runs have 29 tests: the three races' tests are new. Between, the branch went through two runs that found races 2 and 3. Races 2 and 3 failed the live e2e twice there, by waiting out the two minutes, and once in the stall test (205 ms). `import-into.test.ts` failed once in those runs: "refuses a story not of the curated studio" got exit code 2 where it wanted 1, within 1.3 ms. That is not a time bound, and it is not explained (see What is left).
 
 **Also:** `app.e2e.ts` and `sandbox.e2e.ts` on the branch, 41 of 41.
 
 **Follow-up, the same day (branch `issue-210-hosted`):**
+
 - **The hosted path** had all three races, and its in-chat views had a fourth. All are fixed: notebooks/hosting.md, "The hosted viewers' races, and numbered messages".
 - **`import-into.test.ts`'s exit 2 was a bug in the review command, not timing.** `positionalsLast` passed an option's value as a separate word, and Node's `parseArgs` refuses one beginning with a dash as ambiguous (`ERR_PARSE_ARGS_INVALID_OPTION_VALUE`). The test's gallery ids are random base64url, so one in 64 begins with "-", and then `import --into <id>` was a usage error before anything ran. Each value is now joined to its option (`--into=…`). `--reason "-- not yet"` had the same fault. A test in `import.test.ts` covers it.
 - After the fix, `import-into.test.ts` passed 20 of 20 alone and 20 of 20 beside a looping `pnpm test` (load 36–68). A run finds the fault only when its id begins with "-", so 40 passing runs alone can't show the fix; the unit test does.
 
 **What is left:**
+
 - host-local `session.test.ts` asserts verdicts within 5 s and 10 s of the clock, and scene's `lint.test.ts` a lint within 10 s. These were not seen to fail, and were left alone.
 
 ## 2026-12-11: a signal as with-temp.ts starts its run, and a test that waited an hour (session `03a8833d`)
@@ -466,12 +501,14 @@ An earlier loop of the signal test alone on origin/main, without the reaper, hun
 **The failures.** Full `pnpm test` runs on a loaded Mac failed mcp `voice-gate.test.ts` in two places. "starts from the configured limit…" failed twice on 2026-12-11. "many stories speaking at once…" failed once the same day, refusing 3 lines where it should refuse none (the #210 entry's full run). Each test passed alone every time.
 
 **The cause was the tests, not the gate.** The whole suite ran one VoiceDomain with `VIZMODE_TEST_SLOT_MS=400`: every slot it granted was taken back 400 ms later, on the wall clock. Only the expiry test needed that. The gate did exactly what it was told. Under load, the RPCs between a grant and its release took longer than 400 ms:
+
 - **The headers test.** Its three slots were taken back before the test released them. Then the release that reported four open at ElevenLabs found none of the gate's own still held, so the gate counted three as someone else's. The loop below caught both forms: `external` 3 where 1 (twice), and `held` 0 where 3 (once). If a waiter's 300 ms wait outlasted a slot's 400 ms life, it would also have been granted a fourth slot.
 - **The stories test.** A line that held its slot past 400 ms lost it to the gate, which let a fifth request through. The fake ElevenLabs refused that one.
 
 In production a slot lives a minute (`SLOT_MS`), and a line's request takes seconds, so this is not a race in the product.
 
 **The fix.**
+
 - The workerd suite no longer sets a slot life, so slots live their production minute, and nothing a test holds is taken back while a loaded computer is slow to return it. The headers, first-come, stories and latency tests are unchanged; what they assert is now true whatever the load.
 - A new unit test, `packages/mcp/test/gate.test.ts`, runs the Gate (`gate-ops.ts`) on node:test's mock clock (`setTimeout` and `Date`, through the Gate's `now` option). It covers each timing to the millisecond: a Retry-After of 1 pauses grants for exactly 1,000 ms; with no Retry-After the pause doubles, 1,000, 2,000, 4,000, then stays at 8,000; an answer resets it, so the next request is granted at once and the next refusal pauses 500 ms; an overdue slot is taken back at 400 ms and not a millisecond sooner; a slot returned late changes nothing; and a waiter gets no slot after exactly its wait. The test fails against each of three broken gates, each tried: a slot taken back a millisecond late, a pause that never doubles, and a pause an answer never resets.
 - The workerd expiry test moved there whole. The workerd backoff test kept what only workerd shows, and asserts it against the gate's own state instead of elapsed times: the pause the gate holds (`pausedUntil`) ends at least 1,000 ms after the refusal was sent; the waiting request is granted only once the pause has passed, woken by the object's own timer; then the gate holds no pause and no slot. Gone: `waited >= 900` measured from after the release returned, `first < 2000`, `second >= first + 400` and `< 300` for "no pause after an answer". Each was a wall-clock bound that load could break, and the unit test now proves what they meant exactly.
@@ -479,16 +516,17 @@ In production a slot lives a minute (`SLOT_MS`), and a line's request takes seco
 
 **Measured.** The file in a loop with 16 `yes` processes on 10 cores, beside other sessions' suites. Before is origin/main `1aa3dbfd`; after is this branch, running `voice-gate.test.ts` with `gate.test.ts`.
 
-|        | runs | passed | failed                                                            | load (5 min) |
-| ------ | ---- | ------ | ----------------------------------------------------------------- | ------------ |
+|        | runs | passed | failed                                                               | load (5 min) |
+| ------ | ---- | ------ | -------------------------------------------------------------------- | ------------ |
 | before | 20   | 17     | 3, all the headers test: `external` 3 where 1 (×2), `held` 0 where 3 | 102–212      |
-| after  | 25   | 25     | 0                                                                 | 93–232       |
+| after  | 25   | 25     | 0                                                                    | 93–232       |
 
 The stories test didn't fail in these 20 runs, but its failure has the same mechanism, and it is gone with the short slot life. The latency test's average acquire stayed at 2.6 ms or less before, and 4.0 ms or less after, under its 20 ms bound.
 
 ## 2026-12-12: the gate's last two failures, a narration race and the fallback WebKit's video (session `03a8833d`)
 
 **The narration e2e, "minutes come back".** The step "opened while it is under way, every player says so" opens eight story pages one after another, two browsers by four settings, while three lines are voiced at 30 s each. In the full hosted run the badge never showed on a page within 60 s. Alone the file passed, 6 of 6. A narration of fixed wall-clock length raced pages whose opening time grows with load. A longer narration would only move the edge. The test now holds it instead:
+
 - a test fault, `voice-hold`, makes the test voice wait before each line while the media bucket holds `VOICE_HOLD_KEY` (`packages/mcp/src/util/voice-hold.ts`, a module with no Worker types so the e2e can import it);
 - the test puts the key before asking for narration and deletes it once every player has been checked;
 - the narration then lasts exactly as long as the checks.
@@ -503,14 +541,14 @@ The next gate's hosted run passed 69 of 69 (`10b32730`).
 
 **The hypothesis was wrong.** 2359's AudioDecoder does not trim the priming. It fails. A page on `localhost` encoded a click with the video's own AAC config (48 kHz stereo, 160 kb/s) and decoded it again, in Chrome for Testing 159 and in Playwright's WebKit 2359 and 2388 (`VIZMODE_E2E_WEBKIT`, below, picks the build):
 
-| | Chromium 159 | WebKit 2388 | WebKit 2359 |
-| --- | --- | --- | --- |
-| encoder's description | `1190` (the AudioSpecificConfig) | `1190` | `038080802200000004808080144014001800000000000000000005808080021190068080800102`, the whole ES descriptor around `1190`, byte for byte what Safari 26.4 gave (mp4.test.ts) |
-| chunks for a click at 4096 of 8192 | 11, timestamps 0, 21333, 42666 … 213333 µs, each 21333 µs | 11, the same | 11, the same |
-| chunks for a click at 9600 of 48000, fed 16 × 1024 at a time | 50 | 49 | 49 |
-| decoded with the encoder's own description | 11 outputs × 1024, timestamps as sent; click at 6208 | the same; click at 6208 | `EncodingError: InternalAudioDecoderCocoa decoding failed`, 0 outputs |
-| decoded with the AudioSpecificConfig the MP4 carries | (the same bytes) | (the same bytes) | 11 outputs × 1024, timestamps as sent; click at 6208 |
-| priming | 2112 | 2112 | 2112 |
+|                                                              | Chromium 159                                              | WebKit 2388             | WebKit 2359                                                                                                                                                                |
+| ------------------------------------------------------------ | --------------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| encoder's description                                        | `1190` (the AudioSpecificConfig)                          | `1190`                  | `038080802200000004808080144014001800000000000000000005808080021190068080800102`, the whole ES descriptor around `1190`, byte for byte what Safari 26.4 gave (mp4.test.ts) |
+| chunks for a click at 4096 of 8192                           | 11, timestamps 0, 21333, 42666 … 213333 µs, each 21333 µs | 11, the same            | 11, the same                                                                                                                                                               |
+| chunks for a click at 9600 of 48000, fed 16 × 1024 at a time | 50                                                        | 49                      | 49                                                                                                                                                                         |
+| decoded with the encoder's own description                   | 11 outputs × 1024, timestamps as sent; click at 6208      | the same; click at 6208 | `EncodingError: InternalAudioDecoderCocoa decoding failed`, 0 outputs                                                                                                      |
+| decoded with the AudioSpecificConfig the MP4 carries         | (the same bytes)                                          | (the same bytes)        | 11 outputs × 1024, timestamps as sent; click at 6208                                                                                                                       |
+| priming                                                      | 2112                                                      | 2112                    | 2112                                                                                                                                                                       |
 
 The click at 9600 came back at 11712 in all three, again 2112. A first timestamp of 1 s instead of 0 moved nothing but the timestamps.
 
@@ -519,6 +557,7 @@ The click at 9600 came back at 11712 in all three, again 2112. A first timestamp
 **What the encoder and decoder don't show.** No engine's chunk timestamps carry the priming: each starts at the first input's timestamp and steps by 1024 samples. The chunk count only bounds it, and not alike: Chromium emits one frame more than WebKit for the same second of input. No decoder trims, and each returns `chunks × 1024` samples, timestamped as the chunks were. So the round trip is the only measurement, and it needs a decoder that accepts the config.
 
 **The fix** (`packages/viewer/src/video/encode.ts`):
+
 - `primingOf` decodes the click with the AudioSpecificConfig the MP4 carries, as a player of the file reads it and as WebCodecs' AAC registration defines `description`. Only if that fails does it try the description the encoder gave. This covers a decoder that, like 2359's, refuses the descriptor, and one that might take only its own form.
 - `primingFrom`, a pure function, does the arithmetic. The priming is where the click came back, less where it went in, plus the samples the decoder gave back short of `chunks × 1024`. That last term is zero in every engine measured. It keeps the measurement right for a decoder that trims the priming from the front, which the issue suspected. It is null when the click wasn't heard, when the decoder gave back more than the frames hold, or when the value isn't between 0 and 4096.
 - If nothing can be measured, the priming is still 0, which means no edit list. Every engine measured is now measured, so there is no evidence for any other default: 2112 is AudioToolbox's priming, not every encoder's.
@@ -528,6 +567,7 @@ The click at 9600 came back at 11712 in all three, again 2112. A first timestamp
 **`VIZMODE_E2E_WEBKIT`** (`packages/host-local/e2e/launch.ts`) names a build of Playwright's WebKit in its cache to launch, as `webkit-2359`. It is launched as it is, with one warning that names it and says if its clicks miss. This way a run can use the fallback build with a display awake, or the installed one with it asleep. The video e2e doesn't click.
 
 **Tests.** `mp4.test.ts`'s `primingFrom` suite runs the arithmetic on the recorded numbers for each engine, a trimming decoder, a decoder that failed, and readings out of range: 16 of 16 in the file. `video.e2e.ts`, each run Chromium and WebKit:
+
 - 2359 forced: 3 of 3 runs passed, 2 of 2 tests each.
 - 2388 forced, with the display asleep: passed, 2 of 2.
 - Not forced: the launch fell back to 2359 as the display slept, and it passed, 2 of 2.
@@ -538,6 +578,7 @@ The click at 9600 came back at 11712 in all three, again 2112. A first timestamp
 The gate on `243c8182` passed every step, then GitHub's push protection refused the push. It flagged a "Stripe Live API Restricted Key" in `packages/auth/test/stripe.ts:24`, from the billing commit `20d9a863`. The value was `rk_live_` followed by 28 zeros: a fixture the test uses to check that production takes a restricted key. A second fixture, `sk_live_abc`, wasn't flagged.
 
 GitHub's bypass link was not used. It overrides a security control on the owner's account, and a live-shaped literal left in the history would trip every later scanner. Instead:
+
 - the 13 unpushed commits were rewritten (`git filter-branch --tree-filter`, `origin/main..main`, with a backup branch kept until the push landed) so that both fixtures are built at run time;
 - only those two test lines changed;
 - the billing test passed 61 of 61, and every other gate result stood.
@@ -545,6 +586,7 @@ GitHub's bypass link was not used. It overrides a security control on the owner'
 **CI's own lint then failed:** my rewritten line in `billing.test.ts` wanted oxfmt's line break. A local check had put `--check` after the file names, where it didn't take effect, so it missed this. It was formatted, pushed, and deployed at 11:15:53.
 
 **Afterward:**
+
 - **The convention:** CLAUDE.md now says fake credentials are never written in a real one's shape.
 - **The manual agent's branch:** it had merged the old main, so it was rebuilt from the rewritten one as a fresh diff (`manual-search`). Its ancestry was checked to be free of `20d9a863` before merging.
 - **The leftovers:** the backup branch and filter-branch's saved refs, which held the old commit, were deleted once main was pushed.
@@ -554,6 +596,7 @@ GitHub's bypass link was not used. It overrides a security control on the owner'
 The owner ran `sudo safaridriver --enable` on this Mac, so real Safari could be driven here: Safari 26.4 on macOS 26.4.1, and Safari 26.5 in an iPad Pro 11-inch (M5) simulator on iOS 26.5 (Xcode 26.6).
 
 **The client** (`packages/host-local/e2e/safari.ts`): W3C WebDriver over plain `fetch`, no dependency.
+
 - `startDriver` runs `safaridriver -p <a free port>` and waits for `/status` to say ready.
 - `Session`: create, navigate, execute, find, click, actions (a touch `tap` and `swipe`), screenshot, window rect, minimize, delete, and `until` (polls a script until it returns something).
 - `withSafari(target, use)` always deletes the session, stops safaridriver and shuts down a simulator it booted, in a `finally`. If the process ends first, an exit and signal hook kills the driver's pid and shuts the simulator down. Only pids it started are signalled; a simulator already booted is used as it is and left booted.
@@ -563,15 +606,17 @@ The owner ran `sudo safaridriver --enable` on this Mac, so real Safari could be 
 - `launch.ts`'s rule, that tests never launch an installed browser, now names this as its one exception.
 
 **The tests** (`packages/host-local/e2e/safari.e2e.ts`), skipped unless `VIZMODE_E2E_SAFARI` names `desktop`, `ipad`, or both, so the gate's run of every e2e file never opens Safari. The story has two turns and three lines, the first citing 14 long sources, and closes on its sources card. It is committed in a temporary home with a fake voice (a quiet 220 Hz tone, no ElevenLabs), exported by `vizmode export html` as a child process with the keys stripped and the network guard preloaded, and served on 127.0.0.1. A probe script runs ahead of the page's own: it records every AudioContext and its states, every source started, and the loudest sample from each context, through an analyser tapped on whatever connects to the destination.
-- *On this Mac, Play starts it…*: no narration before Play; after Play, each line's caption shows and its voice is heard (the analyser's peak over 0.001, about 0.012 measured); Replay at the end, the scrubber at `0:11 / 0:11`, the sources card, three lines started, no page errors, nothing fetched from another origin.
-- *On this Mac, its narration comes back… (#28)*:
+
+- _On this Mac, Play starts it…_: no narration before Play; after Play, each line's caption shows and its voice is heard (the analyser's peak over 0.001, about 0.012 measured); Replay at the end, the scrubber at `0:11 / 0:11`, the sources card, three lines started, no page errors, nothing fetched from another origin.
+- _On this Mac, its narration comes back… (#28)_:
   - while it plays, Safari holds a WebContent "WebKit Media Playback" claim (`pmset -g assertions`) that wasn't there before Play;
   - 5 s after the end the page suspends its context (measured 5.0–5.1 s), and Safari lets go of the claim;
   - after about 40 s idle, Replay, pressed with no gesture, wakes the same context, and the voice is heard;
   - minimized for 62 s, the page is hidden past `HIDDEN_TOO_LONG`; shown again, the next real click replaces the context (the old one is closed) and the new one's voice is heard.
-- *On an iPad simulator…*: iPadOS Safari's autoplay policy (no narration and no context running before a gesture); the card at the story's end (reached by the scrubber's End) is in pages (2 at 834×1124), every page whole, every source once, turned by Next to the end and back by Previous. Then WebDriver's tap on Next and on Previous, and a swipe left and right on the list, are performed and what the page heard is recorded (`safari-ipad-gestures.json`), not asserted.
+- _On an iPad simulator…_: iPadOS Safari's autoplay policy (no narration and no context running before a gesture); the card at the story's end (reached by the scrubber's End) is in pages (2 at 834×1124), every page whole, every source once, turned by Next to the end and back by Previous. Then WebDriver's tap on Next and on Previous, and a swipe left and right on the list, are performed and what the page heard is recorded (`safari-ipad-gestures.json`), not asserted.
 
 **The open question: does a WebDriver touch swipe page the card as a finger does? No.** On iOS 26.5's simulator, in every run:
+
 - a touch action reaches the page as `pointerdown` and `touchstart` at the right point, and `pointermove` and `touchend` at the right points, but **every `pointerup` reports (0, 0)**. The card's swipe reads the lift from `pointerup` (`Chrome.tsx`), so a 160 px swipe either way measured dx ≈ −417, dy ≈ −527 and turned nothing;
 - a tap became a click only now and then: 4 of the 12 taps on Next or Previous in 6 runs, with no pattern seen. The rest were `pointerdown`, `touchstart`, `pointerup` (0, 0), `touchend`, and no `mousedown` or `click`, so the card didn't turn;
 - WebDriver's element click on iOS sent only `pointerdown` and `touchstart`, with no lift; pointer type `mouse` sent the same touches;
@@ -584,29 +629,32 @@ So these are touches dispatched into the page, not UIKit touches, and they can't
 **On a Mac in use, Safari's clicks don't arrive.** While another app is in front, WebDriver answers a click Safari never delivered: the page hears no event, and `document.hasFocus()` is false. Neither switching to the window nor minimizing and restoring it brought Safari back (macOS lets no app take the front from the one in use). So the desktop tests click for real only where a gesture is what they test (Play, and the click that replaces the context), press other buttons from the page's script, and send an undelivered click twice more before failing with that explanation. The runner has no one in front of it.
 
 **What stays manual (#28):**
+
 - another app taking the audio output (a call, or another player that takes the device exclusively), then Play: automation can't take macOS's audio output from Safari;
 - the Mac sleeping and waking;
 - the original incident (no narration after a long idle; a reload didn't help, a new window did), never reproduced;
 - a real iPad's silent switch.
 
 **Local runs** (this Mac; each test file run as `pnpm test:file` under with-temp.ts; screenshots and `run.log` in the session scratchpad):
+
 - Desktop, on the committed code: 3 runs, 3 of 6 tests passed, one run whole (171 s; the #28 test takes about 125 s, the first about 15 s). Every failure was a click Safari never delivered, with `document.hasFocus()` false: the session's first Play twice, and once the real click after the minute hidden. Over the day's 15 desktop runs after the tests' own first mistakes were fixed, every failure was that, or, before the check was written, its symptom (a press and nothing after it); no assertion about the story failed. The first test passed in 11 of the 15, the #28 test, with its 30 s idle and its minute hidden for another app to take the front, in 3, those 3 runs passing whole.
 - iPad: 2 runs before the commit passed; of 2 on the committed code, one passed and one failed as above, `openurl` having failed; the 2 after the wait for Safari passed. 75–149 s each, the boot included (10–16 s here, the device long since migrated). The simulator was shut down after every run, passed or failed, and no safaridriver was left running.
 
 **The CI jobs** (`.github/workflows/nightly.yml`), nightly and by hand only, never on a push, with no secret and the keys set empty:
-- *Real Safari (macOS)*: `needs: e2e` with `if: !cancelled()`, so the browser lane's 3 macOS jobs finish first and the free plan's 5 concurrent macOS jobs aren't all taken at once; install, the viewer's build only, `sudo safaridriver --enable`, the tests (step limit 8 min, job 20 min); screenshots uploaded on failure.
-- *Real Safari (iPad simulator)*: the same, then `node packages/host-local/e2e/safari.ts boot` (step limit 20 min; 3 boot attempts inside it), then the tests (12 min; job 40 min).
+
+- _Real Safari (macOS)_: `needs: e2e` with `if: !cancelled()`, so the browser lane's 3 macOS jobs finish first and the free plan's 5 concurrent macOS jobs aren't all taken at once; install, the viewer's build only, `sudo safaridriver --enable`, the tests (step limit 8 min, job 20 min); screenshots uploaded on failure.
+- _Real Safari (iPad simulator)_: the same, then `node packages/host-local/e2e/safari.ts boot` (step limit 20 min; 3 boot attempts inside it), then the tests (12 min; job 40 min).
 - Not run on GitHub yet: this branch isn't pushed. Unknown there: whether the runner's Safari 27 sounds through the VM's audio device (the analyser and `pmset` checks need a context that runs), and whether its iOS simulator behaves as this one.
 
 ## 2026-12-12, evening: the Safari lane's first run on GitHub, and three host-local failures there (coordinator)
 
-**The Safari jobs on GitHub.** The lane's branch, pushed as `safari-lane` and run by hand through the nightly workflow (actions run 49041960400, 23:46–00:18 UTC): *Real Safari (macOS)* and *Real Safari (iPad simulator)* both passed on their first run. The runner's Safari hears its clicks (nothing else is in front there) and its context runs; the open questions above are answered. The local failures were this Mac in use, not the lane. Merged as `8575632a`.
+**The Safari jobs on GitHub.** The lane's branch, pushed as `safari-lane` and run by hand through the nightly workflow (actions run 49041960400, 23:46–00:18 UTC): _Real Safari (macOS)_ and _Real Safari (iPad simulator)_ both passed on their first run. The runner's Safari hears its clicks (nothing else is in front there) and its context runs; the open questions above are answered. The local failures were this Mac in use, not the lane. Merged as `8575632a`.
 
 **The host-local browser lane fails on GitHub one run in two, on a different test each time, and passes here.** Three runs, three failures, each traced to its mechanism:
 
-- *A Toggle on a number… (#197)*, failed twice ("a jump of 0.115 rad in 0.018 s at 1.58 s"; "slow at first: NaN"). The scene draws every frame, but the test's own frame callback can run before the scene's in each frame, so every reading is the frame before's picture: a step shows the motion of the interval before it. On the runner, frames are uneven, and a 77 ms frame then an 18 ms one reads as a jump. "NaN" was no frame at all in the first 0.2 s after the click, so the early window was empty, 0/0. The test now bounds each step by the longer of its own interval and the one before, and "slow at first" is the average speed from the click, from where the electrons stood at rest, to the first reading 0.2 s on: defined however late that reading comes, and 1.5 rad/s for a switch that snapped to full speed. Test only; the scene was right.
-- *with a voice: … the badge goes* (narration.e2e.ts), failed once: the badge never went. **A real bug in the view.** It took a voice state from three places: the socket's `voice` messages and state reads, which come in the server's order, and the answer to its narrate request, which doesn't. Two lines narrated fast (the fake voice), the socket's word that the narration was over could arrive before the request's answer, which still said "narrating 0/2" and overwrote it; nothing came after to correct it, so the badge stayed until a reload. The view now counts the states it takes from the socket and state reads, and takes the answer only if none came while it was on its way; the server tells the views a request's own state as it takes it, so whatever came meanwhile is as new or newer. The test now holds the answer until the badge has gone, then delivers it and checks the badge stays gone: against the old view it fails, "the badge came back with the request's late answer"; with the fix it passes.
-- *a pause in one view holds the next view…* (app.e2e.ts, the hosted backend), failed once ("4.848 is not 4.608"). The test read the first view's scrubber the moment Play showed. A pause sets the button at once and the scrubber on the view's next frame (before the browser paints, so no one sees the old value), and while playing the scrubber took the time only ten times a second: on a loaded runner the value read was 240 ms old. The shared pause point (4.848) was right. The test now reads the scrubber after two frames.
+- _A Toggle on a number… (#197)_, failed twice ("a jump of 0.115 rad in 0.018 s at 1.58 s"; "slow at first: NaN"). The scene draws every frame, but the test's own frame callback can run before the scene's in each frame, so every reading is the frame before's picture: a step shows the motion of the interval before it. On the runner, frames are uneven, and a 77 ms frame then an 18 ms one reads as a jump. "NaN" was no frame at all in the first 0.2 s after the click, so the early window was empty, 0/0. The test now bounds each step by the longer of its own interval and the one before, and "slow at first" is the average speed from the click, from where the electrons stood at rest, to the first reading 0.2 s on: defined however late that reading comes, and 1.5 rad/s for a switch that snapped to full speed. Test only; the scene was right.
+- _with a voice: … the badge goes_ (narration.e2e.ts), failed once: the badge never went. **A real bug in the view.** It took a voice state from three places: the socket's `voice` messages and state reads, which come in the server's order, and the answer to its narrate request, which doesn't. Two lines narrated fast (the fake voice), the socket's word that the narration was over could arrive before the request's answer, which still said "narrating 0/2" and overwrote it; nothing came after to correct it, so the badge stayed until a reload. The view now counts the states it takes from the socket and state reads, and takes the answer only if none came while it was on its way; the server tells the views a request's own state as it takes it, so whatever came meanwhile is as new or newer. The test now holds the answer until the badge has gone, then delivers it and checks the badge stays gone: against the old view it fails, "the badge came back with the request's late answer"; with the fix it passes.
+- _a pause in one view holds the next view…_ (app.e2e.ts, the hosted backend), failed once ("4.848 is not 4.608"). The test read the first view's scrubber the moment Play showed. A pause sets the button at once and the scrubber on the view's next frame (before the browser paints, so no one sees the old value), and while playing the scrubber took the time only ten times a second: on a loaded runner the value read was 240 ms old. The shared pause point (4.848) was right. The test now reads the scrubber after two frames.
 
 Also found on the way: `pnpm check` failed in vizmode-mcp's scripts, tests and e2e, which check the ledger's code under Node's types. Since the switch to @noble/hashes, the ledger took `sha256Hex` from `util/crypto.ts`, which also holds Workers-only calls (WebCrypto's `timingSafeEqual`; AES with any typed array). `sha256Hex` now has a module of its own, `util/sha256.ts`, with nothing of the Workers runtime in it.
 
@@ -646,6 +694,7 @@ The full gate took 63 minutes, 40 of them the local e2e files run one at a time.
   - the theme the view faded to, and its animations' end (`still`).
 
   Where a test asserts that nothing happened (a swipe up or down, Next on the last page), it waits for the two frames that would show it (`drawn`). Main's new pointerup-at-(0, 0) swipes (`3ee5aa53`) got the same treatment in the rebase.
+
 - live.e2e: five checks now wait on what they assert, through the file's own `eventually`: the moon moving on, the tones falling quiet, the tones following their slider, "quiet at rest", and the edit's drawing. The first in-chat test waits for its turn to end, where it slept 3 s.
 - app.e2e's short list of sources is a test for each engine and device, as the long list is.
 - **app.e2e made load-proof, as live.e2e was in #210.** Its state waits had bounds of 5–40 s; now `STATE_MS`, two minutes, is every page's default. The 3 s bounds on "Replay at once" stay, since time is what they check. Two races that load exposed, in the experiment below:
@@ -655,12 +704,14 @@ The full gate took 63 minutes, 40 of them the local e2e files run one at a time.
 - Found by the runs under load: `cardOf` taps the view's Play where the browser holds sound. The Play went as the view's sound started, before the tap landed, and the tap waited for it to come back. Since `STATE_MS` became the page's default, that wait lasted two minutes, while the card it was looking for had already shown. Two tests failed so in one run. The tap now gives up at once, and the loop looks again.
 
 **Tried and rejected: three tests at once within app.e2e.** The tests are independent (each has its own server, home and browser context), and interface.e2e runs 3 at a time. Two runs:
+
 - 543 s at a load of 420–750, with two failures: the caption race and the frame race, both fixed above.
 - 507 s at a load of 140–440, with three failures. The first three tests to start all timed out after 120 s. Each view had reported `open b1` and never drew or played, while the 31 tests after them passed in 21–40 s each.
 
 Running tests at once adds the very load these files were made serial against, and it brought a failure whose cause is unknown, so it was reverted. The fixes it exposed are kept.
 
 **Still open: an in-chat view that never plays, under load, before these changes and after.** It was seen in three runs:
+
 - concurrent run 2 above;
 - before-2: the hosted scripts test, "Writing began in Sumer…" never captioned within the old 30 s bound;
 - after-2, serial: the local WebKit scripts test. Its second view had loaded every script font it needed, then never drew the story in 120 s.
@@ -668,6 +719,7 @@ Running tests at once adds the very load these files were made serial against, a
 Each time the view had its story and did nothing with it. The failure messages now say what the view shows, so the next occurrence will tell more. Look first at what the view waits on: the reply above it, its sound, or its fonts.
 
 **Left slow, on purpose:**
+
 - Playback in real time, and the product's timers above: they are what the tests check.
 - One server a test. Sharing one would save 1–4 s a test, but the tests rely on each having its own home, voice, preferences and event log.
 - Not changed, in the product: `vizmode serve` doesn't exit when its client closes its input. With MCP's stdio transport, a client closes the input, waits, then sends SIGTERM, so every client waits out its grace period (2 s in the SDK). A clean exit on end of input needs the engine's process, the web server and the viewers' sockets closed without `process.exit` (see the 2026-12-09 deadlock). That is a product change, outside this task.
@@ -675,37 +727,39 @@ Each time the view had its story and did nothing with it. The failure messages n
 **Measured.** Each file alone (`node packages/host-local/test/with-temp.ts --test --test-timeout=600000 <file>`), before and after alternating. "Before" is the files as on main at `73e7cd97`, copied beside them.
 
 The machine was shared all afternoon:
+
 - Other sessions' Rust, Xcode and workerd builds held the 1-minute load average between 14 and 750 on 10 cores. The coordinator's e2e runs and builds added to it from 16:20 to 17:03 and from 17:10 to 17:40.
 - So single runs vary by a factor of two or more for the same code, and each run's load is given: the median and range of the 1-minute average, sampled every 30 s.
 - A Homebrew upgrade by another session replaced Node 26.8.2 with 26.15.0 at 13:30. Every run here is on 26.15.0.
 
 app.e2e (31 tests before; 34 after, since the short list is four tests now):
 
-| run | time | wall | passed | load, median (range) |
-| --- | --- | --- | --- | --- |
-| gate10 | earlier, in the gate | 1,224 s | 31/31 | not recorded |
-| before 1 | 13:34 | 770 s | 31/31 | 73 (28–119) |
-| after 1 | 14:47 | 863 s | 34/34 | 250 (49–431) |
-| before 2 | 15:02 | 2,120 s | 30/31: hosted scripts, never captioned in 30 s | 266 (140–612) |
-| after 2 | 15:37 | 1,368 s | 33/34: local WebKit scripts, never drew in 120 s | 278 (157–396) |
-| before 3 | 16:28 | 1,435 s | 31/31 | 257 (128–365) |
-| after 3 | 16:52 | 483 s | 34/34 | 61 (19–182) |
+| run      | time                 | wall    | passed                                           | load, median (range) |
+| -------- | -------------------- | ------- | ------------------------------------------------ | -------------------- |
+| gate10   | earlier, in the gate | 1,224 s | 31/31                                            | not recorded         |
+| before 1 | 13:34                | 770 s   | 31/31                                            | 73 (28–119)          |
+| after 1  | 14:47                | 863 s   | 34/34                                            | 250 (49–431)         |
+| before 2 | 15:02                | 2,120 s | 30/31: hosted scripts, never captioned in 30 s   | 266 (140–612)        |
+| after 2  | 15:37                | 1,368 s | 33/34: local WebKit scripts, never drew in 120 s | 278 (157–396)        |
+| before 3 | 16:28                | 1,435 s | 31/31                                            | 257 (128–365)        |
+| after 3  | 16:52                | 483 s   | 34/34                                            | 61 (19–182)          |
 
 live.e2e (29 tests):
 
-| run | time | wall | passed | load, median (range) |
-| --- | --- | --- | --- | --- |
-| gate10 | earlier, in the gate | 515 s | 29/29 | not recorded |
-| before 1 | 13:58 | 805 s | 29/29 | 364 (60–557) |
-| after 1 | 14:12 | 662 s | 29/29 | 429 (357–639) |
-| before 2 | 16:00 | 1,206 s | 29/29 | 269 (92–384) |
-| after 2 | 16:20 | 487 s | 29/29 | 180 (87–224) |
-| before 3 | 17:00 | 801 s | 29/29 | 114 (19–278) |
-| after 3 | 17:13 | 446 s | 29/29 | 141 (115–198) |
+| run      | time                 | wall    | passed | load, median (range) |
+| -------- | -------------------- | ------- | ------ | -------------------- |
+| gate10   | earlier, in the gate | 515 s   | 29/29  | not recorded         |
+| before 1 | 13:58                | 805 s   | 29/29  | 364 (60–557)         |
+| after 1  | 14:12                | 662 s   | 29/29  | 429 (357–639)        |
+| before 2 | 16:00                | 1,206 s | 29/29  | 269 (92–384)         |
+| after 2  | 16:20                | 487 s   | 29/29  | 180 (87–224)         |
+| before 3 | 17:00                | 801 s   | 29/29  | 114 (19–278)         |
+| after 3  | 17:13                | 446 s   | 29/29  | 141 (115–198)        |
 
 The medians of the three: app 1,435 s before and 863 s after; live 805 s before and 487 s after. That is about 40% off each, but with the load as it was, that figure is rough.
 
 The closest pairs by load are clearer:
+
 - **app.e2e, before 1 against after 3** (load 73 and 61): 770 s and 483 s.
   - The four long-card tests went from 164 s to 94 s.
   - The short list went from 106 s, as one test, to 58 s as four.
@@ -715,22 +769,23 @@ The closest pairs by load are clearer:
 after 3 of live ran on the code rebased on main at `b0178004`.
 
 **Under load.**
+
 - app.e2e ran beside a copy of its "before", started together, three times. The two met the same outside load and each other's, so each pair also compares the two fairly.
 - live.e2e can't run beside another e2e file: its stale-build test rewrites the viewer's `.build-id`, which every server reads. It ran three times beside 8 busy processes (`yes`) instead.
 - Both on the code rebased on main `78aaaeb4`, built.
 
-| run | wall | passed | load, median (range) |
-| --- | --- | --- | --- |
-| app, pair 1: before / after | 988 s / 565 s | 31/31 / 34/34 | 101 (59–297) / 99 (64–169) |
-| app, pair 2: before / after | 915 s / 514 s | 31/31 / 34/34 | 123 (64–278) / 113 (64–232) |
-| app, pair 3: before / after | 984 s / 795 s | 31/31 / 32/34: the tap above, twice | 130 (57–185) / 117 (57–180) |
-| live, beside 8 busy, 1 | 528 s | 29/29 | 256 (186–405) |
-| live, beside 8 busy, 2 | 431 s | 29/29 | 235 (207–289) |
-| live, beside 8 busy, 3 | 519 s | 29/29 | 264 (175–402) |
-| app's 8 card tests with the tap fixed, beside live's runs, 3 times | | 8/8 each | 174–405 |
-| app, final, beside 8 busy, 1 | 727 s | 34/34 | 278 (137–353) |
-| app, final, beside 8 busy, 2 | 1,015 s | 34/34 | 359 (305–524) |
-| app, final, beside 8 busy, 3 | 622 s | 34/34 | 318 (185–487) |
+| run                                                                | wall          | passed                              | load, median (range)        |
+| ------------------------------------------------------------------ | ------------- | ----------------------------------- | --------------------------- |
+| app, pair 1: before / after                                        | 988 s / 565 s | 31/31 / 34/34                       | 101 (59–297) / 99 (64–169)  |
+| app, pair 2: before / after                                        | 915 s / 514 s | 31/31 / 34/34                       | 123 (64–278) / 113 (64–232) |
+| app, pair 3: before / after                                        | 984 s / 795 s | 31/31 / 32/34: the tap above, twice | 130 (57–185) / 117 (57–180) |
+| live, beside 8 busy, 1                                             | 528 s         | 29/29                               | 256 (186–405)               |
+| live, beside 8 busy, 2                                             | 431 s         | 29/29                               | 235 (207–289)               |
+| live, beside 8 busy, 3                                             | 519 s         | 29/29                               | 264 (175–402)               |
+| app's 8 card tests with the tap fixed, beside live's runs, 3 times |               | 8/8 each                            | 174–405                     |
+| app, final, beside 8 busy, 1                                       | 727 s         | 34/34                               | 278 (137–353)               |
+| app, final, beside 8 busy, 2                                       | 1,015 s       | 34/34                               | 359 (305–524)               |
+| app, final, beside 8 busy, 3                                       | 622 s         | 34/34                               | 318 (185–487)               |
 
 In the pairs, app.e2e took 52–57% of its before's time; in pair 3, 81%, with two two-minute waits.
 
@@ -741,8 +796,9 @@ Found by the e2e speed-up (above): `vizmode serve` kept running after its client
 ## 2026-12-12, night: two hosted-suite failures and the view that never draws, caught on GitHub rather than here (coordinator)
 
 **The hosted suite failed once on `78aaaeb4`** (the deployed commit; run 49059208151), after 12 passes in a row, and passed on `e261322c`, the same product code. Two tests:
-- *axe on the "Stop sharing" dialog, phone, light*: the button read below contrast. The same button passed at the other widths. `settle` was a fixed 450 ms, and three audits run at once there: the dialog was still fading in. `settle` now also waits for every finite animation and transition in the page and its frames to end (`a19e2e3d`).
-- *the share sheet after fullscreen* (sharing.e2e): it never showed. Recorded locally, the page's events run: fullscreen out (105 ms), the player's share asked a task later (106), the sheet opens, the page takes focus (109), and no blur. The page closes its sheet when its window loses focus to the player, taken as a press there; if the browser hands focus back to the player only after the sheet opened, as on a loaded machine it may, that closes it at once. Not yet seen; the step now records these events and gives them in its failure. Branch `flake-share` runs it 24 times under load on GitHub's runner to catch it.
+
+- _axe on the "Stop sharing" dialog, phone, light_: the button read below contrast. The same button passed at the other widths. `settle` was a fixed 450 ms, and three audits run at once there: the dialog was still fading in. `settle` now also waits for every finite animation and transition in the page and its frames to end (`a19e2e3d`).
+- _the share sheet after fullscreen_ (sharing.e2e): it never showed. Recorded locally, the page's events run: fullscreen out (105 ms), the player's share asked a task later (106), the sheet opens, the page takes focus (109), and no blur. The page closes its sheet when its window loses focus to the player, taken as a press there; if the browser hands focus back to the player only after the sheet opened, as on a loaded machine it may, that closes it at once. Not yet seen; the step now records these events and gives them in its failure. Branch `flake-share` runs it 24 times under load on GitHub's runner to catch it.
 
 **The in-chat view that never draws** (the e2e speed-up's finding): three times under heavy load here, before and after that change, a view had its story, `open b1`, and never drew or captioned. Two of the three were stories in a script or in symbols, whose faces come on demand. Playback never shows a picture missing a part and draws once a later frame finds it loaded, so a view waits forever only on a part whose load never settles; in the in-chat view, fonts and pictures are tool calls relayed through the host. The host page in app.e2e now keeps the calls in flight and the failure names them (`shownBy`), which tells a call lost in the relay from a server slow to answer. Branch `flake-draw` runs those tests 12 times under load on GitHub's runner.
 
@@ -753,6 +809,7 @@ Both branches are temporary and come down once they have answered.
 Why did the tests sleep fixed times rather than use mock timers? There was no reason: Playwright's `page.clock` fakes `Date`, `performance`, timers and animation frames in a page and its frames, and nothing used it. 132 fixed waits across 17 e2e files were each a guess at how fast a machine is, and the hosted suite's two failures this evening were two of them.
 
 Each kind has its answer now:
+
 - **After an input or a change:** the state the assertion checks is waited for (the scrubber's value, a caption, the notes heard, a key held down), not 80–1500 ms.
 - **Before a screenshot or an axe audit:** `host-local/e2e/settled.ts`, two frames for what was set off to begin, every finite animation and transition in the page and its frames to its end, then two frames.
 - **A product timer that must not fire** (the player giving up on a voice, b2 starting by itself, a retry, Up next counting down): `page.clock.install()` before the page loads, then `fastForward` past it. The voice test that slept 9.5 s now takes 6.8 s whole.
@@ -763,10 +820,12 @@ Left, each with its reason in a comment: polls inside loops that wait for a stat
 Found on the way: "praise" was clicked after a fixed second of draining; waited for only until the drain showed, the click met the param's max of 1 (fixed: it waits for room under the max).
 
 **What the repeated runs showed (flake-share, 3 rounds of 24 under load on GitHub's runner; flake-draw, 12):**
-- *The view that never draws*: 0 of 12. Not caught; its failure now names any tool call the host never answered.
-- *sharing.e2e*: 3, then 8, then 5 of 24. The fullscreen step failed once in the first round, with the page's record showing fullscreen begun and then nothing: no share asked, fullscreen never left. Every other failure was the Chapters menu, and the player's record settles it: a click on Chapters 0.1–0.3 s after Escape closed the menu reached the trigger whole (pointerdown, pointerup, click), the document's pointer-events normal, and the menu stayed closed. Two guesses of mine were wrong and are struck: a late focus return closing the share sheet (the sheet never opened), and a closing menu dismissing the press (`.vm-menu` has no closing animation, so Radix unmounts it at once). Which of Radix's handlers closed it is still not known. `useClickToo` now holds the outcome either way: a pointer's press on the trigger that began with the menu closed ends with it open (nothing in the press closes it; its click opens it if still closed). Its 24-run check is the next round.
+
+- _The view that never draws_: 0 of 12. Not caught; its failure now names any tool call the host never answered.
+- _sharing.e2e_: 3, then 8, then 5 of 24. The fullscreen step failed once in the first round, with the page's record showing fullscreen begun and then nothing: no share asked, fullscreen never left. Every other failure was the Chapters menu, and the player's record settles it: a click on Chapters 0.1–0.3 s after Escape closed the menu reached the trigger whole (pointerdown, pointerup, click), the document's pointer-events normal, and the menu stayed closed. Two guesses of mine were wrong and are struck: a late focus return closing the share sheet (the sheet never opened), and a closing menu dismissing the press (`.vm-menu` has no closing animation, so Radix unmounts it at once). Which of Radix's handlers closed it is still not known. `useClickToo` now holds the outcome either way: a pointer's press on the trigger that began with the menu closed ends with it open (nothing in the press closes it; its click opens it if still closed). Its 24-run check is the next round.
 
 **How it ended (flake-share, rounds 4–6 of 24 under load):**
+
 - With `useClickToo` holding a press that began closed to open, the full-press failure (down, up and click on Chapters, menu shut) didn't come back. What remained had another cause: the player's record held only the `pointerup`, never the `pointerdown`, and the frame lacked focus. Chromium silently discards pointer input aimed at a cross-origin frame that has recently moved or resized, against clickjacking (blink-dev, "Discard input events to recently moved cross-origin iframes", 2019, extended to all cross-origin frames in 2023). Under load the story page still reflows as the player becomes active, and going fullscreen moves the frame: the fullscreen Share press reached the page, not the player, the same way. A person waits a moment after a page moves; a test pressing at once doesn't. Those presses are made from the keyboard (`press.ts`), which goes to the button wherever it is.
 - Pressed from the keyboard, the next Chapters press found the previous menu still open over the bar, 12 of 24: Escape was pressed before the effect, run after the menu paints, that listens for it. The menu is now settled before Escape and waited on until it has gone.
 - Round 6, all of it in place: 0 of 24.
@@ -803,8 +862,9 @@ The fix is in the workflow. On main the concurrency group is the commit's sha, s
 **The defect.** Production deploys ran from a developer's computer: `deploy:production` built that checkout's HEAD, and its gate polled GitHub until `ci.yml`'s run on that HEAD passed. So a deploy depended on the state of one checkout, commits to main interacted with a deploy waiting on CI, and a deploy happened only when someone remembered to run one.
 
 **The structure now.** Deploying is a stage of the pipeline, after verification:
+
 - CI verifies every commit on main to a verdict (the entry above: main's concurrency group is the commit's sha).
-- `ci.yml`'s `deploy` job then deploys exactly that commit. It `needs` the aggregate job, *CI*, so it starts only after every job of its run passed, and its `if` admits only a push to main in `vizmode/vizmode`: never a pull request, a fork or another branch.
+- `ci.yml`'s `deploy` job then deploys exactly that commit. It `needs` the aggregate job, _CI_, so it starts only after every job of its run passed, and its `if` admits only a push to main in `vizmode/vizmode`: never a pull request, a fork or another branch.
 - It runs in the `production` environment, so each deploy shows in GitHub's deployments and the Cloudflare secrets are given only to it.
 - It has a concurrency group of its own, `deploy-production`, without `cancel-in-progress`. Two deploys never overlap, one in progress is never cancelled, and a newer commit's deploy takes the place of one still waiting (GitHub keeps one running and one pending in a group). A superseded deploy shows as cancelled, and so its run's conclusion does too, though its CI passed.
 - Its steps: check out `github.sha`; check that the commit is still main's newest; install with the frozen lockfile; `deploy:production --yes`, which builds for itself as the dry run does; then `scripts/smoke.ts`.
@@ -814,16 +874,18 @@ The fix is in the workflow. On main the concurrency group is the commit's sha, s
 
 **The manual path stays,** gated as before, for a deploy when CI can't make one: a hotfix with GitHub Actions down, say. It signs in with the computer's logins, or with `CLOUDFLARE_API_TOKEN` if one is set.
 
-**Its gate now reads the CI job, not the run.** A run on main now ends with the deploy, so a deploy that failed, or one superseded by a newer commit's, leaves the run failed or cancelled though every check passed. The gate read the run's conclusion (the 2026-12-10 entry: "never a job's name"), so it would have refused exactly the commit the manual path exists to deploy when CI's deploy fails. Now a run that hasn't succeeded as a whole passes if its aggregate job, *CI*, completed with success (`VERDICT_JOB`, read from the run's jobs); a run still deploying passes too. That costs one more request a poll for such a run; the gate sends `gh`'s token where there is one. `ci-gate.test.ts` covers a failed, a superseded and a still-deploying run whose CI passed, what counts as the CI job passing, and that `ci.yml` has a job named CI and a `deploy` job that needs it, so a rename that would break either gate fails a test.
+**Its gate now reads the CI job, not the run.** A run on main now ends with the deploy, so a deploy that failed, or one superseded by a newer commit's, leaves the run failed or cancelled though every check passed. The gate read the run's conclusion (the 2026-12-10 entry: "never a job's name"), so it would have refused exactly the commit the manual path exists to deploy when CI's deploy fails. Now a run that hasn't succeeded as a whole passes if its aggregate job, _CI_, completed with success (`VERDICT_JOB`, read from the run's jobs); a run still deploying passes too. That costs one more request a poll for such a run; the gate sends `gh`'s token where there is one. `ci-gate.test.ts` covers a failed, a superseded and a still-deploying run whose CI passed, what counts as the CI job passing, and that `ci.yml` has a job named CI and a `deploy` job that needs it, so a rename that would break either gate fails a test.
 
 **The runner: Arm Linux**, as the dry run, which makes this same production build on every push, so the deploy builds where its build is checked every day. The lanes chose Arm for the drawing goldens, which match on x86-64 too since #168; a deploy draws no golden. The build doesn't depend on the platform in a way that matters: the Workers are bundled JavaScript and WebAssembly (resvg's and HarfBuzz's wasm); the fonts are cut by HarfBuzz's wasm (`subset-font`); the viewer's chunks are named by their digests and every build stamps a new build id anyway; the home page's conversation posters are drawn by resvg's native build (`@resvg/resvg-js`), where a platform could change a pixel's last bit and nothing anyone sees. Production builds came from macOS until now.
 
 **Signing in with a token.** Cloudflare's `cf` CI page: `CLOUDFLARE_API_TOKEN` "takes priority over any stored login", and `CLOUDFLARE_ACCOUNT_ID` selects the account. `cf`'s own code agrees: an environment token is returned before any profile is read. Wrangler's `getAPIToken` likewise prefers the environment, and `wrangler auth token --json` returns it, which the catalog's publish uses.
+
 - The token is account-owned. `wrangler whoami --json` first calls `/user/tokens/verify`, takes a failure with code 1000 for an account token, then reads the email from `/user`, which an account-owned token cannot read, and fails on any error but 9109. Whether `/user` answers such a token with 9109 isn't documented, so the deploy doesn't depend on whoami with a token. With `CLOUDFLARE_API_TOKEN` set, `deploy.ts` requires `CLOUDFLARE_ACCOUNT_ID` and verifies the token at `/accounts/<id>/tokens/verify`, the endpoint Cloudflare's account-owned token docs give, then at `/user/tokens/verify` for a user's token. Neither needs a permission. A token active at neither is refused with Cloudflare's words, never the token.
 - `cf`'s separate login, and the check that it reaches wrangler's account, belong to a computer. With a token, `cf` and wrangler read the same two variables, so they reach the same account by construction: the plan says "with the same token", and no `CLOUDFLARE_AUTH_PROFILE` is passed to `cf`.
 - `test/cloudflare-api.test.ts` covers the verification: an account's token is verified at the account and `/user` is never asked; a user's token at `/user` after it; a token active at neither is refused, and the message never holds the token.
 
 **The token as it exists:** account-owned, named "vizmode CI deploy", no expiry. Account-wide: Workers Scripts Write, Workers KV Storage Read, Workers R2 Storage Write, D1 Write. On the vizmode.ai zone only: Zone Read, Workers Routes Write. It was made with three wider permissions (KV Write, DNS Write, Account Settings Read), which the first deploy from CI (run 49620366712) showed unused; they were removed, and the same job run again with the narrower token deployed and passed the smoke test. What the deploy does with each, from its code and wrangler's:
+
 - **Workers Scripts Write:** uploads the three Workers, lists their secrets' names, sets workers.dev and preview URLs off, the cron trigger, Durable Object migrations, and the Workflow (`PUT /accounts/<id>/workflows/vizmode-review`, which Cloudflare's docs put under Workers Scripts Write). Bindings to KV, R2 and D1 need no permission on the resource (Workers authorization docs).
 - **Workers R2 Storage Write:** `r2 bucket info`, and the catalog's publish, which reads and writes objects in the media bucket.
 - **D1 Write:** `d1 list`, and the catalog's publish, which writes D1 through the query API.
@@ -878,3 +940,48 @@ The fix is a clock the test moves itself, not a longer time. Each of the three n
 **The fix** (`share-asked.ts`) is that a blur closes only a sheet that was already open when the focus left. The rules now live in `PlayerSheet`, apart from React and the DOM, and its tests in `share-asked.test.ts` cover each order the browser may deliver. Without the new guard, the test for "heard before its Share, settled after it" fails, which reproduces the race under Node.
 
 **Same family, not the same cause:** the three captions-popover failures (`narration.e2e.ts`; 49210703266, 49478757423, 49533157181) wait for a popover inside the player's own frame. No page sheet and no blur check are involved, so they were not looked into here.
+
+## 2026-12-16: the Worker's startup
+
+**The failure.** Main's deploy of 6b291660 (run 49828420322, "Deploy to production") was refused by Cloudflare: "Script startup exceeded CPU time limit" (10021). A Worker must parse and run its global scope within 1 s of CPU. 6b291660 added Gastropod and Bivalve, about 240 KiB, and 32014c33 before it had deployed. Those two body plans were only the last straw. Every component added made every cold start slower, though vizmode-mcp never draws.
+
+**The cause.** wrangler's dry run with `--metafile` showed what the upload held. It was 32,429 KiB, and most of that was Data modules: the isolates' code (the engine's is 15 MB), resvg, HarfBuzz and the fonts. Those cost almost nothing to start. A Worker holding only them starts in 10–27 ms locally. What costs is the Worker's script, the JavaScript it compiles and runs: `worker.js`, 8,448 KiB. Of that, 2,990 KiB was `@vizmode/scene`, meaning every standard component and body plan, the evaluator and the stages; fontkit was 672 KiB and brotli 133 KiB. A startup profile spent about 120–150 ms compiling the script and most of the rest running those modules' bodies: zod schemas for every component, fontkit decoding its brotli dictionary, std.ts registering the library.
+
+None of it was used. Core's hosted seam (`core/src/hosted.ts`) exists so that a Durable Object keeps sessions without the evaluator: it folds with the libraries the engine describes (`manifest.ts`), and the engine's isolate validates, draws and reads out (`remote.ts`). Five leaks brought it all back:
+
+- `snapshot.ts`, `primer.ts`, `guides.ts`, `catalog.ts` and `frame-cost.ts` imported `@vizmode/scene`, the barrel, whose `std.ts` loads every component. They read only a few names and small functions from it.
+- `kit.ts` took `ease` through `tween.ts`, which brings `flatten.ts`, `shape.ts` and fontkit. `expr.ts` imports the kit, and `fold.ts` imports `expr.ts`, so even `@vizmode/scene/fold` loaded the evaluator.
+- `RenderError` lived in `flatten.ts`, and `PendingError` and `onRetryFailed` in `shape.ts`. So species, atlas, icons and catalog-load, which only throw them, brought the evaluator too.
+- `inkBoxes` lived in `lint.ts`, which reaches the evaluator.
+- `site-series.ts` took `runningTime` from `card-draw.ts`, which imports fontkit, though `card.ts` says it holds what the Worker shares with the card isolate.
+
+**The fix** closes the leaks and moves nothing to load later. The Worker never needed the components, so it now doesn't hold them:
+
+- `@vizmode/scene/fold` carries what readouts, the primer and guides read: the standard names (`standard-names.ts`; `standard-names.test.ts` checks them against `std.ts`, in its order, saying what to add or remove), the icons' kinds (`icon-kinds.ts`), `inkBoxes` (now in `mark.ts`, with `shows`), and the species and atlas helpers. Core's hosted modules import it.
+- `kit.ts` takes `ease` from `ease.ts`. `render-error.ts` and `pending.ts` hold the errors and the retry hooks, and `flatten.ts` and `shape.ts` re-export them, so each is still one class.
+- `runningTime` moves to `card.ts`.
+
+**Why not load components on first use.** The direction given was to split each component into an eager descriptor (its name and prop schema) and its drawing code, loaded on first use from a separately uploaded module. The Worker needs neither part. It checks no beat against a schema: validation, warnings, readouts and drawing are engine jobs. The library a fold reads, signatures included, comes from the engine as manifests. The manual and guides need names only. So the descriptors would be a second copy of what the manifests already carry, loaded for nothing. The premise was checked, though: a large ES module uploaded beside the main one (`find_additional_modules`, an ESModule rule, wrangler 4.173.1) and imported only from `fetch` added about 1 ms to startup in workerd, so it isn't compiled until imported. That is the lever for what is left (below).
+
+**Measured** (wrangler 4.173.1, workerd's startup profile, least of the runs; this computer's load average was 85–190, so single runs were noisy and only the least means much):
+
+|          | script    | upload                   | `check startup`, alternating         | CPU to compile and run the script in Node (main thread) |
+| -------- | --------- | ------------------------ | ------------------------------------ | ------------------------------------------------------- |
+| 6b291660 | 8,448 KiB | 32,429 KiB (10,672 gzip) | least 282 ms of 5 (282–765), load 85 | 226–309 ms                                              |
+| the fix  | 4,838 KiB | 28,368 KiB (9,549 gzip)  | least 116 ms of 5 (116–185), load 85 | 105–116 ms                                              |
+
+On CI's runners (ubuntu-24.04-arm), the dry run measured vizmode-mcp at 104 ms (104, 105, 104; run 49845364333) and, for the same script on another runner, 158 ms (158, 159, 159; run 49847071771). vizmode-auth measured 13 and 20 in those runs. So the runners differ by about half again, though each is steady within itself, and an absolute budget can't hold on both and still mean something at Cloudflare.
+
+**What Cloudflare measures.** Two deploys of the same code (6b291660's molluscs) bracket it: 6b291660 was refused at over 1000 ms, and 79206de5 deployed at "Worker Startup Time: 797 ms" (run 49846278622). So Cloudflare's own figure varies by a quarter between deploys too. Against a fixed reference Worker measured on the same machine (`referenceScript`: 1.5 MB of generated functions and classes, a third of them run at load), the ratio barely moves from machine to machine. The fix is 1.07 times the reference on this computer and 1.09 on CI's runner (run 49850300709: 152 ms against 140), and 6b291660 is 2.09 to 2.17 times it here. So Cloudflare spends about 380 to 500 ms per reference unit: 797/2.1 at the low end, and over 1000/2.1 at the high. The guard takes 500, the high end, so its estimates err high. By it, the fix starts in about 550 ms on Cloudflare (CI's run says 546); by 79206de5's deploy it would be about 415. These are estimates; the first deploy prints the real figure.
+
+Not adopted: minifying the Worker. It halves the script but saves only about 10% of startup (proxy 107 ms to 97), and it costs readable stacks in Workers Logs.
+
+**What's left in the script:** `@anthropic-ai/sdk` 1,214 KiB (the review agent's client, a quarter of the script), core 950 KiB (`session.ts` 304, `guides.ts` 234, mostly the guides' text), zod 831 KiB, the Worker's own code 689 KiB, the MCP server 407 KiB, acorn 227 KiB (the library's loop guard), and the scene's fold 277 KiB. If startup needs more room, the SDK is the next to move: as a separately uploaded module, imported when the review workflow runs, as measured above.
+
+**The guard** (`packages/mcp/scripts/startup.ts`), in three places:
+
+- `test/worker-script.test.ts`, in every `pnpm test`, bundles `src/worker.ts` as wrangler does and runs `scriptProblems` on the metafile. It fails if the script holds the standard components, the scene barrel, the evaluator, fontkit or MathJax, naming the chain of imports that brought each in. It also fails if the script passes 6 MiB or the scene's share passes 512 KiB, listing the largest packages or modules, which says what grew. On 6b291660 it names `src/worker.ts → story-domain.ts → core/src/hosted.ts → core/src/primer.ts → scene/src/index.ts → scene/src/std.ts`, and fontkit through `card-draw.ts`.
+- The deploy's dry run (`deploy.ts --dry-run`), on every push and so before every deploy, runs the same check on wrangler's own bundle (`--metafile`). It then runs `wrangler check startup --worker` three times on the upload as it would be sent (`--outfile`), and three times on the reference Worker. It multiplies the ratio of the least of each by 500 to estimate Cloudflare's figure, and fails if that is over 700 ms, 70% of the limit, listing the slowest modules from the profile. Otherwise it prints the estimate beside the size. 6b291660 estimates at about 1045 and fails, as does the size budget; the fix, at about 550, can grow by a quarter on that high estimate. Body plans no longer count against it at all: they live in the engine's isolate, a Data module.
+- The deploy itself (`deploy.ts`, not a dry run) reads Cloudflare's figure from wrangler's report ("Worker Startup Time: N ms") for vizmode-auth and vizmode-mcp. Over 700 ms, it says so in capitals and ends the run failed, though the Worker is deployed, so the next deploy isn't the first to find out.
+
+**Not verified:** Cloudflare's own startup figure for the fix (no upload was made), which the first deploy prints; the reference factor, which rests on two deploys and should be set again from the next few deploys' figures (`CLOUDFLARE_PER_REFERENCE`); the deploy's report of that figure, which runs only in a real deploy; the site Worker's startup (`cf deploy --prebuilt`, 2.97 MiB, not measured).

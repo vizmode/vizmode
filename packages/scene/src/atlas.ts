@@ -31,7 +31,7 @@ import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element } from "./draw.ts";
 import { edgeOf, group, path } from "./draw.ts";
-import { RenderError } from "./flatten.ts";
+import { RenderError } from "./render-error.ts";
 import type { Vec } from "./geometry.ts";
 import * as P from "./path.ts";
 import { suggest } from "./suggest.ts";

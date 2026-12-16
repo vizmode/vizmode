@@ -8,7 +8,7 @@
  * arrives whole.
  */
 
-import { isBodyPlan } from "@vizmode/scene";
+import { isBodyPlan } from "@vizmode/scene/fold";
 import type { Library } from "@vizmode/scene/fold";
 import { CATEGORY_IDS } from "./categories.ts";
 import { EXPRESSION_ONLY, sharedFunctions } from "./functions.ts";

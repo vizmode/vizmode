@@ -42,7 +42,7 @@ import {
   lintNoSize,
 } from "./lint-small.ts";
 import type { Clip, Issue, Mark, NodeInfo, View } from "./mark.ts";
-import { markBox, moveMark } from "./mark.ts";
+import { inkBoxes, markBox, moveMark, shows } from "./mark.ts";
 import {
   elementEnd,
   elementKeys,
@@ -2153,29 +2153,6 @@ function gapsTo(box: Box, area: Box): [string, number][] {
 }
 
 /**
- * Where each node is drawn: the box of its marks that show, as clipped,
- * which is what the checks hold to the frame's edges and the captions;
- * light that spills past the drawing (`Mark.spill`) is left out.
- * A node's layout box may reach past its ink, as a table's room below
- * its last row does, or fall short of it, as a 3D drawing turned does;
- * a readout of where a node is gives this box, so that the numbers it
- * shows are the ones the checks measure.
- */
-export function inkBoxes(
-  marks: readonly Mark[],
-  keep: (m: Mark) => boolean = () => true,
-  bounds: readonly Box[] = marks.map(markBox),
-): Map<string, Box> {
-  const drawn = new Map<string, Box>();
-  marks.forEach((m, i) => {
-    if (m.halo !== true && m.spill !== true && shows(m) && keep(m)) {
-      drawn.set(m.node, union(drawn.get(m.node) ?? EMPTY_BOX, bounds[i]!));
-    }
-  });
-  return drawn;
-}
-
-/**
  * Warns where a node is drawn off camera, against an edge, or under the
  * captions. It measures the node's visible marks, not its layout box: a
  * component's bounds() is a fixed box for layout, and what it draws may
@@ -2526,15 +2503,6 @@ function lintFocusParts(
       }
     }
   }
-}
-
-/** Whether a mark puts any paint on screen. */
-function shows(m: Mark): boolean {
-  return (
-    m.opacity > 0.05 &&
-    ((m.fill !== null && m.fill[3] > 0) ||
-      (m.stroke !== null && m.stroke[3] > 0 && m.width > 0))
-  );
 }
 
 /**

@@ -9,7 +9,7 @@
 
 import type { Ease } from "./beat.ts";
 import type { Vec } from "./geometry.ts";
-import { ease } from "./tween.ts";
+import { ease } from "./ease.ts";
 
 /** Holds `x` between `lo` and `hi`, 0 and 1 unless told otherwise. */
 export function clamp(x: number, lo = 0, hi = 1): number {

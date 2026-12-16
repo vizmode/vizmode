@@ -4928,7 +4928,10 @@ const Grid = component({
   },
 });
 
-/** The components every scene can use by name. */
+/**
+ * The components every scene can use by name. Each is named in
+ * standard-names.ts too, which a host that draws nothing reads.
+ */
 export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   string,
   Component
@@ -5040,7 +5043,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
 // standardLibrary.
 setStandardLibrary(STANDARD_COMPONENTS);
 
-/** The module component code imports as "vizmode". */
+/** The module component code imports as "vizmode"; its names are in standard-names.ts too. */
 export const VIZMODE_MODULE = Object.freeze({
   /** Inserted into compiled loops; see guard.ts. Not for authors. */
   __loop: loopTick,

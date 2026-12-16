@@ -16,7 +16,7 @@ import type { Component } from "../src/component.ts";
 import { component, z } from "../src/component.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import type { Box, Vec } from "../src/geometry.ts";
-import { inkBoxes } from "../src/lint.ts";
+import { inkBoxes } from "../src/mark.ts";
 import type { Frame } from "../src/mark.ts";
 import { formatIssue } from "../src/mark.ts";
 import type { SceneNode } from "../src/scene.ts";

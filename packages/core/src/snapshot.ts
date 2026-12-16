@@ -19,7 +19,7 @@ import type {
   Vec,
 } from "@vizmode/scene";
 import {
-  STANDARD_COMPONENTS,
+  STANDARD_NAMES,
   citationOf,
   formatIssue,
   inkBoxes,
@@ -29,9 +29,8 @@ import {
   isDataName,
   isModuleName,
   isRingMark,
-  offered,
   placesOf,
-} from "@vizmode/scene";
+} from "@vizmode/scene/fold";
 import { lineCount, sourceHash } from "./library.ts";
 import type { EditEntry, LibraryVersion, ViewerEvent } from "./session.ts";
 
@@ -147,7 +146,7 @@ const STEPS_LINE =
  * where they are listed, which is most of what a full readout repeats.
  */
 export function standardLine(full: boolean): string {
-  const names = offered(STANDARD_COMPONENTS);
+  const names = STANDARD_NAMES;
   return full
     ? `standard: ${names.join(", ")}`
     : `standard: ${names.length} components, as listed before (scene_library lists them)`;

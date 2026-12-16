@@ -11,8 +11,12 @@
  * It builds everything, checks every Worker's production config
  * against scripts/production.ts, and prints what a deploy creates. With
  * --dry-run it then bundles each Worker as it would be uploaded
- * (wrangler's dry run, and `cf deploy --dry-run` for the site), and
- * stops. Otherwise it asks before deploying (--yes does not ask).
+ * (wrangler's dry run, and `cf deploy --dry-run` for the site), checks
+ * that vizmode-auth's and vizmode-mcp's startup, as Cloudflare would
+ * time it, is within its budget, well inside the one second past which
+ * an upload is refused (scripts/startup.ts), and stops. Otherwise it
+ * asks before deploying (--yes does not ask), and a deploy that
+ * Cloudflare timed over that budget ends failed, though deployed.
  *
  * Before the Workers, a deploy publishes the catalog's assets
  * (scripts/catalog.ts): every anatomy figure's version not yet in R2
@@ -119,6 +123,19 @@ import {
   moveFolder,
 } from "./checkout-builds.ts";
 import { requireCi } from "./ci-gate.ts";
+import type { Metafile, Startup } from "./startup.ts";
+import {
+  STARTUP_BUDGET_MS,
+  STARTUP_LIMIT_MS,
+  estimate,
+  estimateLine,
+  measureReference,
+  measureStartup,
+  reportedStartup,
+  scriptProblems,
+  scriptSummary,
+  startupProblems,
+} from "./startup.ts";
 import { envToken, givenAccount, verifyToken } from "./cloudflare-api.ts";
 import type { Config, Pair, Worker } from "./production.ts";
 import {
@@ -223,6 +240,40 @@ function run(
     console.error(`\nvizmode deploy: that failed; nothing after it ran.`);
     process.exit(r.status ?? 1);
   }
+}
+
+/**
+ * Deploys a Worker with wrangler as `run` runs a command, and returns
+ * what wrangler printed, shown once it ends, for its report to be read:
+ * Cloudflare's startup time, for one.
+ */
+function deployWithWrangler(w: Worker): string {
+  const argv = [
+    "exec",
+    "wrangler",
+    "deploy",
+    "-c",
+    DEPLOY_CONFIG,
+    "--env",
+    ENV,
+  ];
+  console.log(
+    `\n$ pnpm ${argv.join(" ")}   (in ${path.relative(root, w.dir) || "."})`,
+  );
+  const r = spawnSync("pnpm", argv, {
+    cwd: w.dir,
+    stdio: ["inherit", "pipe", "pipe"],
+    encoding: "utf8",
+    env: process.env,
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  process.stdout.write(r.stdout ?? "");
+  process.stderr.write(r.stderr ?? "");
+  if (r.status !== 0) {
+    console.error(`\nvizmode deploy: that failed; nothing after it ran.`);
+    process.exit(r.status ?? 1);
+  }
+  return `${r.stdout}${r.stderr}`;
 }
 
 function fail(lines: string[]): never {
@@ -934,6 +985,7 @@ if (blockers.length > 0) {
 }
 
 if (dryRun) {
+  let reference: Startup | undefined;
   for (const w of WORKERS) {
     const outdir = path.join(build, "dry-run", w.name);
     const r =
@@ -948,6 +1000,12 @@ if (dryRun) {
             ENV,
             "--outdir",
             outdir,
+            // The upload as it would be sent, for its startup to be
+            // measured, and esbuild's account of the script.
+            "--outfile",
+            `${outdir}.bundle`,
+            "--metafile",
+            `${outdir}.meta.json`,
           ]);
     if (!r.ok) {
       console.error(r.out, r.err);
@@ -959,12 +1017,36 @@ if (dryRun) {
     const size = /Total Upload: ([\d.]+) KiB \/ gzip: ([\d.]+) KiB/.exec(
       r.out + r.err,
     );
+    // Its startup, as Cloudflare will time it when it is uploaded
+    // (scripts/startup.ts): its script's size and what it holds, then
+    // the startup itself.
+    let startupLine = "";
+    if (w.astro !== true) {
+      const meta = JSON.parse(
+        fs.readFileSync(`${outdir}.meta.json`, "utf8"),
+      ) as Metafile;
+      // The reference Worker, measured once on this machine, takes
+      // its speed out of the estimate.
+      reference ??= measureReference(w.dir, path.join(build, "reference"));
+      const startup = estimate(
+        measureStartup(w.dir, `${outdir}.bundle`),
+        reference,
+      );
+      const found = [
+        ...scriptProblems(meta),
+        ...startupProblems(w.name, startup),
+      ];
+      if (found.length > 0) {
+        fail(found.map((p) => `${w.name}: ${p}`));
+      }
+      startupLine = `; ${estimateLine(startup)}; ${scriptSummary(meta)}`;
+    }
     console.log(
       `\n${w.name}: bundled and validated, ${
         size === null
           ? "size unknown"
           : `${(Number(size[1]) / 1024).toFixed(2)} MiB (${(Number(size[2]) / 1024).toFixed(2)} MiB gzipped) of ${SIZE_LIMIT_KIB / 1024} MiB`
-      }`,
+      }${startupLine}`,
     );
   }
   console.log(
@@ -1017,15 +1099,22 @@ for (const w of WORKERS) {
       { CLOUDFLARE_ACCOUNT_ID: account.id!, ...cfAuth(account) },
     );
   } else {
-    run(w.dir, "pnpm", [
-      "exec",
-      "wrangler",
-      "deploy",
-      "-c",
-      DEPLOY_CONFIG,
-      "--env",
-      ENV,
-    ]);
+    const said = deployWithWrangler(w);
+    // Cloudflare's own startup figure for what it took, which it
+    // refuses past STARTUP_LIMIT_MS (scripts/startup.ts). Deployed
+    // nearer the limit than the budget, the run fails, so that it is
+    // seen before the next deploy is refused.
+    const ms = reportedStartup(said);
+    if (ms !== undefined && ms > STARTUP_BUDGET_MS) {
+      console.error(
+        `\nvizmode deploy: ${w.name} DEPLOYED, BUT CLOUDFLARE TIMED ITS STARTUP AT ${ms} ms, over the ${STARTUP_BUDGET_MS} ms budget and near the ${STARTUP_LIMIT_MS} ms limit past which an upload is refused: see scripts/startup.ts and notebooks/ci.md.`,
+      );
+      process.exitCode = 1;
+    } else if (ms !== undefined) {
+      console.log(
+        `vizmode deploy: ${w.name} starts in ${ms} ms on Cloudflare, of a ${STARTUP_BUDGET_MS} ms budget`,
+      );
+    }
   }
 }
 
