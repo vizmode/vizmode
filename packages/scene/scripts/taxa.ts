@@ -114,7 +114,12 @@ const PLAIN_CLASSES: ReadonlySet<string> = new Set([
  * "Jellyfish" names the swimming form of the true jellyfish, the box
  * jellyfish and others, no one clade (Wikipedia, "Jellyfish", which
  * gives "sea jellies" too, "Box jellyfish", "Sea anemone", "Hydra
- * (genus)"); NCBI names the hydras only in Latin.
+ * (genus)"); NCBI names the hydras only in Latin. The annelids are
+ * the segmented worms, the worms a search for "worms" means most often
+ * (Wikipedia, "Annelid", "Worm"); NCBI calls the Nereididae
+ * "sandworms", which English calls ragworms or clamworms, and names the
+ * lugworms and the feather duster or fan worms only in Latin
+ * (Wikipedia, "Nereididae", "Arenicolidae", "Sabellidae", "Fan worm").
  */
 const PLAIN: Readonly<Record<string, readonly string[]>> = {
   Accipitriformes: ["birds of prey", "raptors"],
@@ -153,6 +158,10 @@ const PLAIN: Readonly<Record<string, readonly string[]>> = {
   Cubozoa: ["box jellyfish", "box jellies", "jellyfish", "jellies"],
   Actiniaria: ["sea anemones", "anemones"],
   Hydra: ["hydras"],
+  Annelida: ["annelids", "worms"],
+  Nereididae: ["ragworms", "clamworms", "clam worms"],
+  Arenicolidae: ["lugworms"],
+  Sabellidae: ["feather duster worms", "fan worms", "fanworms"],
 };
 
 const PLAIN_WHY = "NCBI's plain name";

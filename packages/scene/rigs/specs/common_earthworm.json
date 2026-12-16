@@ -1,0 +1,63 @@
+{
+  "name": "common_earthworm",
+  "title": "Common earthworm",
+  "plan": "Annelid",
+  "build": {
+    "form": "earthworm",
+    "segments": 140,
+    "clitellum": [32, 37],
+    "tubercles": [33, 36],
+    "prostomium": "tanylobic",
+    "proportions": {
+      "width": 0.042,
+      "tail": 0.55
+    },
+    "color": "#9a5244",
+    "bellyColor": "#d39a68",
+    "headColor": "#7a3a34",
+    "tailColor": "#b07a5c",
+    "clitellumColor": "#c4775c"
+  },
+  "terms": {
+    "common": [
+      "common earthworm",
+      "earthworm",
+      "lob worm",
+      "nightcrawler",
+      "dew worm",
+      "Canadian nightcrawler"
+    ],
+    "scientific": ["Lumbricus terrestris"],
+    "ncbitaxon": ["NCBITaxon:6398"]
+  },
+  "sources": ["efauna_bc", "wikipedia", "fox_iao", "quillin_1999"],
+  "cites": [
+    {
+      "source": "efauna_bc",
+      "url": "https://linnet.geog.ubc.ca/efauna/Atlas/Atlas.aspx?sciname=Lumbricus+terrestris",
+      "facts": "after Reynolds 1977: 90 to 300 mm long, 6 to 10 mm in diameter, 120 to 160 segments; prostomium tanylobic; clitellum on xxxi, xxxii to xxxvii; tubercula pubertatis on xxxiii to xxxvi; setae closely paired midbody, widely paired at the ends; the back reddish brown or violet, the belly yellowish orange; strongly flattened back to belly toward the tail"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Lumbricus_terrestris",
+      "facts": "110 to 200 mm long, 7 to 10 mm wide, 120 to 170 segments, often 135 to 150; pinkish to reddish brown, the head's back darker; called the common earthworm, lob worm, nightcrawler, dew worm and Canadian nightcrawler"
+    },
+    {
+      "source": "fox_iao",
+      "url": "https://lanwebs.lander.edu/faculty/rsfox/invertebrates/lumbricus.html",
+      "facts": "eight setae to a segment in four pairs; a tanylobic prostomium over the mouth on the peristomium; the pygidium round the anus; buccal cavity in 1 to 3, pharynx 3 to 5, esophagus 6 to 12 with calciferous pouches in 10 and 11, the crop about 12, then the gizzard and the intestine with its typhlosole; five pairs of hearts; the brain in segment 3; the body wall of cuticle, epidermis, circular and longitudinal muscle and peritoneum; chloragogen tissue on the intestine; dorsal, ventral and subneural vessels"
+    },
+    {
+      "source": "quillin_1999",
+      "url": "https://doi.org/10.1242/jeb.202.6.661",
+      "facts": "each segment lengthens and thins, then shortens, thickens and is anchored by its setae, a wave of it running back along the worm, one wave to a stride; a stride begins as the front end reaches forward"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Annelid with every listed part labeled, calm, probing and contracted, through a crawl, from the side and from above, cut across and along where it is drawn, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "name": "lugworm",
+  "title": "Lugworm",
+  "plan": "Annelid",
+  "build": {
+    "form": "lugworm",
+    "segments": 60,
+    "chaetigers": 19,
+    "gills": [7, 19],
+    "annuli": 5,
+    "proportions": {
+      "width": 0.077,
+      "trunk": 0.35,
+      "gills": 0.6
+    },
+    "color": "#9a2f2f",
+    "bellyColor": "#a8403a",
+    "headColor": "#4a1c1c",
+    "tailColor": "#c0703a",
+    "gillColor": "#c8202a",
+    "chaetaeColor": "#d9c39a"
+  },
+  "terms": {
+    "common": ["lugworm", "blow lug"],
+    "scientific": ["Arenicola marina"],
+    "ncbitaxon": ["NCBITaxon:6344"]
+  },
+  "sources": ["marlin", "wikipedia"],
+  "cites": [
+    {
+      "source": "marlin",
+      "url": "https://www.marlin.ac.uk/species/detail/1402",
+      "facts": "12 to 20 cm long, firm and cylindrical; a trunk of 19 segments with chaetae, the last 13 with bushy gills; a narrower tail of many segments with neither; every segment but the head's in five annuli; a small head with no appendages or eyes; pink, red, green, dark brown or black; pumps water through its burrow with waves of contraction from the tail to the head"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Arenicola_marina",
+      "facts": "about 13 cm long and 1 cm in diameter; the head blackish red, the middle red and the tail yellowish red; called the lugworm and the blow lug"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Annelid with every listed part labeled, calm, feeding and contracted, through its pumping, from the side and from above, cut across and along where it is drawn, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "name": "medicinal_leech",
+  "title": "Medicinal leech",
+  "plan": "Annelid",
+  "build": {
+    "form": "leech",
+    "eyes": 5,
+    "stripes": 6,
+    "spots": true,
+    "proportions": {
+      "width": 0.083,
+      "depth": 0.5
+    },
+    "color": "#3b3a26",
+    "bellyColor": "#5f6e3c",
+    "headColor": "#34331f",
+    "tailColor": "#3b3a26",
+    "markColor": "#c9933a"
+  },
+  "terms": {
+    "common": ["medicinal leech", "leech"],
+    "scientific": ["Hirudo medicinalis"],
+    "ncbitaxon": ["NCBITaxon:6421"]
+  },
+  "sources": ["satkauskiene_2022", "wikipedia", "adw", "fox_iao"],
+  "cites": [
+    {
+      "source": "satkauskiene_2022",
+      "url": "https://doi.org/10.11646/zootaxa.5115.1.3",
+      "facts": "at most 120 mm long and 10 mm wide; the body brown or greenish black, narrow yellow or reddish yellow stripes on both surfaces; the belly greenish, spotted black; five pairs of eyes in a parabolic arc"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Leech",
+      "facts": "32 segments, the first five the head and the last seven fused into the hind sucker; 102 annuli in one species; the coelom reduced to four channels in botryoidal tissue, with no septa; a crop with caeca; the anus on the back above the hind sucker; 21 ganglia in segments 6 to 26"
+    },
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Hirudo_medicinalis/",
+      "facts": "flattened back to belly, 33 or 34 segments, five pairs of eyes; the back dark brown to black with six reddish or brown stripes along it, the belly speckled; moves by looping between its suckers, and swims"
+    },
+    {
+      "source": "fox_iao",
+      "url": "https://lanwebs.lander.edu/faculty/rsfox/invertebrates/haemopis.html",
+      "facts": "the prostomium and 33 segments, 26 of the body and 7 making the sucker, most of five annuli, fewer at the ends; the body wall of cuticle, epidermis, dermis, thin circular and oblique muscle, thick longitudinal muscle and dorsoventral muscles; four coelomic channels, one on the back, one round the nerve cord and two at the sides; 17 pairs of nephridia"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Annelid with every listed part labeled, calm, questing and contracted, through a loop, from the side and from above, cut across and along where it is drawn, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

@@ -1604,3 +1604,95 @@ The references:
 **Search.** "Jellyfish", "jellies", "sea jellies", "box jellyfish", "sea anemone", "anemone", "hydra", "cnidarian" and their plurals find them. NCBI names the groups "jellyfishes" and the hydras only in Latin, so the taxa table gains the everyday words for four groups.
 
 **The guide.** A page of its own, figures/jellyfish ("JELLYFISH AND ANEMONES"), naming no species. The manual did not grow.
+
+## 2026-12-15: Annelid, earthworms, a leech, a ragworm, a lugworm and a fan worm (step 5b)
+
+Annelid (`scene/src/annelid.ts`) draws a segmented worm (`form`): an earthworm, a leech, a ragworm, a lugworm or a fan worm. The species are the common earthworm, the red wiggler, the medicinal leech, the ragworm, the lugworm and the peacock worm.
+
+**One component, five forms.** Every annelid is one plan: a tube of segments between the prostomium, the lobe over the mouth, and the pygidium round the anus, each segment a compartment of the coelom with its own nephridia and ganglion. That is what a lesson on worms teaches, and it is what one component draws well: a spine of stations in 3D (`tube.ts`), two to a segment, each with an elliptical cross-section. Lengths along it are material, segment k running from k to k + 1, so a segment drawn longer is drawn thinner, and the count of segments never changes. What differs between the forms is what each segment carries (setae, annuli, parapodia, gills, a crown) and how the segments move.
+
+**What it draws well, and what it refuses.** It draws the five forms from the side and from above, a cut across one segment of an earthworm, a leech or a ragworm, and a cut along the front of an earthworm or a ragworm. It refuses, naming the prop:
+
+- _a cut of a lugworm or a fan worm,_ whose insides no source used here describes; cut an earthworm, a leech or a ragworm instead;
+- _a leech cut along,_ a flat body without septa, which cut down its midline is a thin strip that shows nothing well: cut it across;
+- _a ragworm cut along while it swims,_ since its bends leave the plane of the cut;
+- _a section from above,_ a fan worm out of its tube from above, a leech with other than 33 segments, a clitellum or gills outside the worm's segments, and every prop of another form (a crawl on a leech, gills on an earthworm), each in words saying what the form does instead.
+
+Left out: the Christmas tree worm (its crown is two spirals on a calcareous tube, a form of its own); tube worms of the vents (no mouth or gut, so not this plan's anatomy); scale worms (elytra); the echiurans and sipunculans, which have lost their segments; and the worms that are not annelids at all.
+
+**It shares the 3D tube** the other bodies on a spine use (`tube.ts`: frames, projection, the surface at an angle) and the threads of Cephalopod and Cnidarian (`strand.ts`), for a ragworm's palps and cirri and a fan worm's radioles. No shared drawing code changed.
+
+**The contract.**
+
+- _Forms._ An earthworm takes `clitellum` and `tubercles` (first and last segment), `prostomium` (tanylobic or epilobic) and `bands`; a leech `eyes`, `stripes` and `spots`; a lugworm `chaetigers`, `gills` and `annuli`; a fan worm `thorax`, `radioles` and `tube`. All take `segments`, `proportions` and colors.
+- _Views._ The side and above. `section`: `"across"` (one segment, picked by `cut`, drawn about two units wide) and `"along"` (the front, to segment `cut`, drawn as long as the worm). A cut through a moving body is honest: a segment cut while squeezed is drawn as thick as the squeeze makes it, its setae out.
+- _Counts,_ at rest on whole numbers: `crawl` (an earthworm), `loop` (a leech), `swim` (a ragworm), `irrigate` (a lugworm), `retract` (a fan worm).
+- _Moods,_ states made of numbers each also a prop (`shorten`, `raise`, `evert`, `withdraw`, `wave`): an earthworm calm, probing or contracted; a leech calm, questing or contracted; a ragworm calm, swimming or feeding; a lugworm calm, feeding or contracted; a fan worm calm or withdrawn.
+
+**The motion, and where it comes from.**
+
+- _A crawl_ is one wave of peristalsis to a stride, running from head to tail. Each segment is first drawn long and thin, then short and thick, and anchored by its setae (Quillin 1999). The wave is a stretch and a squeeze of equal size, so the body's length holds to a hundredth of a unit, and each segment keeps its volume. The anchored segments do not slip, so a stride carries the worm 0.153 of its length, carried in the drawing and set back at each whole count. The stride, the wave's width (a third of the body) and its strain (0.3) are judged.
+- _A loop_ arches the leech by an angle of 1.9 sin(2πu) radians along it, flat at both ends. The front sucker holds while the hind one is brought up to it, then the hind one holds while the front reaches on (ADW: it moves by looping between its suckers). The arch's chord is the length times J0(1.9), so a stride is 0.72 of its length. Both suckers stay on the ground through it, the body tipped about its head so they do.
+- _A swim_ is a lateral wave that runs from tail to head, the way the worm swims, with the parapodia paddling in a wave with it (Gemmell, Colin and Costello 2024, Scientific Reports 14, doi:10.1038/s41598-024-70999-y: in swimming polychaetes the body wave runs the way the animal swims). The power stroke on the bend's convex side is judged.
+- _An irrigation_ is the crawl's wave run from tail to head with the body staying put (MarLIN: peristaltic contractions from the tail to the head).
+- _A retreat_ is fast in, a tenth of the count, held, then out slowly (Wikipedia: the crown retracts quickly at motion or shadow). The radioles keep their length, close and sink below the rim; a crown wholly in the tube is not drawn.
+
+**Reference, then drawn.** Length over width at rest, widest diameter; counts as given.
+
+| species          | NCBI   | measure                | reference                         | drawn                      |
+| ---------------- | ------ | ---------------------- | --------------------------------- | -------------------------- |
+| common earthworm | 6398   | length over width      | 24, of 90–300 by 6–10 mm          | 24 body, 22.3 at clitellum |
+|                  |        | segments               | 120–160                           | 140                        |
+|                  |        | clitellum, tubercles   | xxxi, xxxii–xxxvii; xxxiii–xxxvi  | 32–37; 33–36               |
+|                  |        | prostomium             | tanylobic                         | tanylobic                  |
+| red wiggler      | 6396   | length over width      | 20, of 30–130 by 3–5 mm           | 20 body, 18.7 at clitellum |
+|                  |        | segments               | 80–110                            | 95                         |
+|                  |        | clitellum, tubercles   | xxiv, xxv, xxvi–xxxii; xxviii–xxx | 26–32; 28–30               |
+| medicinal leech  | 6421   | length over width      | 12 (120 by 10 mm)                 | 12.0                       |
+|                  |        | segments, sucker       | 33, the last 7                    | 26 in rings, 7 in sucker   |
+|                  |        | annuli                 | 102                               | 102                        |
+|                  |        | eyes                   | 5 pairs                           | 5 pairs                    |
+| ragworm          | 126592 | segments               | 90–120                            | 100                        |
+|                  |        | eyes, antennae, cirri  | 4, 2, 4 pairs                     | 4, 2, 4 pairs              |
+|                  |        | anal cirri             | 2                                 | 2                          |
+| lugworm          | 6344   | length over width      | 13 (13 cm by 1 cm)                | 13.0                       |
+|                  |        | chaetigers, with gills | 19, the last 13                   | 19, 7–19                   |
+|                  |        | annuli to a segment    | 5                                 | 5                          |
+| peacock worm     | 51259  | length over width      | 75 (30 cm by 4 mm)                | 76.9                       |
+|                  |        | tube above the sand    | to 10 cm of 30, 0.33              | 0.330                      |
+|                  |        | radioles in each fan   | 8–45                              | 24                         |
+
+The references:
+
+- _Earthworms:_ E-Fauna BC, after Reynolds 1977, for both: length, diameter, segments, prostomium, clitellum, tubercula pubertatis, setae and color; the length over width is the ratio of the ranges' midpoints. Wikipedia gives the common earthworm 110–200 mm by 7–10 mm and 120–170 segments; E-Fauna's, after Reynolds, was followed for both species alike. Where the clitellum starts on one of several segments (xxxi or xxxii; xxiv, xxv or xxvi), the last of them was drawn, so the clitellum covers the segments all agree on. Fox's Invertebrate Anatomy OnLine for the inside: four pairs of setae, the gut by segment, five pairs of hearts, the brain in segment 3, the body wall's layers, chloragogen, the three vessels.
+- _Medicinal leech:_ Šatkauskienė and Rutkauskaitė-Sucilienė 2022 (Zootaxa 5115) for its size, colors and eyes; ADW for its stripes and looping; Wikipedia's "Leech" for its annuli, coelomic channels and the anus above the sucker; Fox's Haemopis page for the body wall and channels. The sources count the segments as 32 (Wikipedia), 33 (Fox) or 33 or 34 (ADW). Fox's 33 was followed, the count two of the three give, and Fox alone splits it, 26 and 7.
+- _Ragworm:_ MarLIN species 1426 for its head, part by part, its segments and colors; Wikipedia for its parapodia and jaws. MarLIN gives it 6–12 cm and Wikipedia up to 10, and neither gives its width. Fox's Nereis page for the parapodium's lobes, aciculae and chaetae, the jaws, the anal cirri, the muscle bundles, the septa and the foregut.
+- _Lugworm:_ MarLIN species 1402 for its chaetigers, gills, annuli, head and pumping; Wikipedia for 13 cm by 1 cm and its colors by region, blackish-red head, red middle and yellowish-red tail. MarLIN lists other colors (pink, green, brown, black); Wikipedia's set was followed as one animal's.
+- _Peacock worm:_ MarLIN species 1717 for its size, tube, colors and crown; Wikipedia for its segments, radioles and retreat. MarLIN gives 30 cm and Wikipedia 10–25; MarLIN's, the one given with a width, was followed. Of MarLIN's two body colors, yellowish orange or grayish purple, the first was drawn.
+
+**Judged, not measured:** the ragworm's width (no source gives it; 20 times its width) and depth; a leech's depth (half its width) and how its annuli fall at its ends, chosen to make Wikipedia's 102; the eyes' places along the head; the lugworm's segment count (60) and its tail's share of its length (0.35), its gills' size and its proboscis; the peacock worm's crown length (0.12 of the worm, no source gives it), its tube's width and color, and its segment count within 100–600; how far an earthworm's tail flattens; the crop and gizzard's spans in segments (Fox gives the crop at "about 12"); the elevation each form is seen from; every mood's numbers and every color's exact hex.
+
+**What looking changed.** Every species was drawn through the component with resvg, labeled with Callouts, in dark and light, in each mood, through its count, from the side and above and cut where it is cut, then enlarged at the head, the clitellum, the tail, the parapodia and the joins, each cell in the camera's own frame.
+
+- _The crawl's wave ran the wrong way round:_ each segment was squeezed before it was stretched. Quillin has the head reach out first, so the wave's tailward half is now the long one.
+- _Setae were drawn as legs,_ long dark strokes under the belly. They are short points, out farther on a gripping segment.
+- _A ragworm's parapodia merged into a solid band,_ the two lobes of each too fat. They are thin lobes, with their chaetae drawn over them, so the fringe reads from the side and from above.
+- _A lugworm's gills were red spikes,_ branched only round the body's axis, which the side view flattens to a line. They branch along the body, into tufts.
+- _A lugworm's papillae were a line of dots,_ two golden sequences that were one. They are scattered.
+- _The leech's front sucker stood out ahead of its head like a second head,_ and its hind sucker behind its tail. Both are under the body, as they grip.
+- _A looping leech's front sucker floated_ over the ground. The body is tipped about its head so both suckers touch.
+- _Colors met in hard straight edges:_ the belly's, the tail's and the lugworm's regions. Each shades over a few segments, and the belly over the flank.
+- _A fan worm's crown floated above its tube._ The worm's neck now rises from the tube to the collar the radioles grow from, and a crown drawn down is clipped at the rim rather than showing through the tube.
+- _A cut along ended in a straight cut,_ and now ends in a wavy edge, a piece from a longer whole; and a contracted worm's cut slid off to one side, scaled about a fixed point, and is scaled about its tip.
+- _Every worm ended in a square cut,_ its last ring rounded in half a segment, shorter than the worm is thick. The tail rounds over about its own thickness, on stations close enough to draw the curve, and a leech's ends in a dome over its sucker. The anus is drawn within that end, not past it.
+- _A cut along labeled a clitellum it did not reach,_ drawn and clipped away. A cut draws only what lies within it.
+- _A lugworm's papillae fell in a band_ even after the first repair: the two sequences together made a lattice. They follow the R2 sequence, which fills a square evenly.
+- _Crawling, the worm jumped at each whole count_ by the bend's foreshortening. Its anchor is measured from where the rest pose puts it, so a stride ends exactly a stride on.
+
+**Labels.** Labeling every part a frame draws, the search run to its end, takes at most 2.8 seconds of processor time: a ragworm's fifteen at rest, on a computer at a load average of 84. The rest take 0.4 to 2.5. The ragworm took 3.3 at first, against its 200 parapodia of two lobes each, 17,000 points; four steps to each lobe's round end instead of six draw them as smooth and bring it under 3. Callouts is unchanged.
+
+**Goldens.** 603 digests by `drawingDigest` match main's at e2b8615e: its 97 species at rest, facing left, alert and from above, Cephalopod's moods and counts, and its 100 standard components with no props. The only new ones are the six worms' 24 and Annelid's.
+
+**Search.** "Worms", "annelids", "segmented worms", "earthworm", "leech", "ragworm", "clam worm", "lugworm", "fan worm", "feather duster worm" and their plurals, the species' own names and their scientific names find them. NCBI calls the nereidids "sandworms" and names the lugworms and the fan worms only in Latin, so the taxa table gains the English for the annelids and three families, each cited to Wikipedia.
+
+**The guide.** A page of its own, figures/worms ("WORMS"), naming no species. The manual did not change: a body plan costs it nothing.

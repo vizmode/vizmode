@@ -337,6 +337,12 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Cnidarian"],
   },
   {
+    name: "worms",
+    when: "earthworms, leeches, ragworms, lugworms and fan worms composed from their build, crawling, looping, swimming, pumping and drawing in, or cut across and along",
+    sections: ["WORMS"],
+    components: ["Annelid"],
+  },
+  {
     name: "things",
     when: "growing things, everyday things and signs as icons, the sky, photographs and pictures",
     sections: [
@@ -1336,6 +1342,7 @@ PITFALLS
       "Cephalopod",
       "Crustacean",
       "Cnidarian",
+      "Annelid",
       "Stem",
       "Bubble",
       "Icon",
@@ -1445,6 +1452,14 @@ Cnidarian draws a jellyfish, a box jellyfish, a sea anemone or a hydra ("form") 
   {"add": {"id": "jelly", "use": "Cnidarian", "props": {"pulse": {"$": "p"}}, "place": [{"center": [0, {"$": "-1.5 + 0.8 * p"}]}, {"height": 4}]}}
   {"animate": "p", "from": 0, "to": 3, "at": "pulses", "over": "line", "ease": "linear"}
 Parts: "jelly.exumbrella", "jelly.margin", "jelly.rhopalia", "jelly.arm1", "jelly.gonads", "jelly.tentacles"; cut in half "jelly.mesoglea", "jelly.stomach", "jelly.manubrium"; on an anemone "anemone.oralDisc", "anemone.column", "anemone.pedalDisc" and, cut, "anemone.pharynx", "anemone.mesenteries". "jelly.tentacle" and "jelly.arm" point at a tip.
+
+WORMS
+Annelid draws a segmented worm ("form") from its parts: an earthworm, a leech, a ragworm, a lugworm or a fan worm, each a tube of segments between the lobe over its mouth, the prostomium, and the last piece, round its anus, the pygidium. What differs is what each segment carries: an earthworm four pairs of setae and, a third of the way back, its clitellum; a leech rings, five to a segment, and a sucker at each end; a ragworm a parapodium either side, a fan of bristles on each; a lugworm bristles and gills along its thick trunk; a fan worm lives in a tube, its crown of radioles out of it ("tube": false shows the whole worm). A long thin worm is drawn at its true proportions, so its segments are fine: label them with the camera close, or cut it. "section": "across" cuts through one segment ("cut" picks which) and draws it large: the tube within a tube, the wall's circular and longitudinal muscle, the coelom, the gut, the vessels above and below it, the nerve cord and the nephridia; a leech's is packed with tissue round four channels. "section": "along" cuts the front of an earthworm or a ragworm down its middle, as far back as "cut", showing the septa between segments and the gut, hearts, brain and nerve cord in them.
+Each moves by a count, at rest on whole numbers, its segments never added or lost and its length kept: "crawl" (an earthworm: a wave of squeezing runs back, each segment drawn long and thin, then short, thick and gripping), "loop" (a leech arches and reaches on between its suckers), "swim" (a ragworm: a wave runs forward along it, its parapodia paddling), "irrigate" (a lugworm pumps water through its burrow, waves from tail to head) and "retract" (a fan worm snaps its crown into its tube and slowly opens it again). A crawl or a loop moves the worm on within its node and sets it back at each whole count, so move the node along by as much: an earthworm a seventh of its length a count, a leech seven tenths. Moods are states: calm, probing or contracted for an earthworm, questing for a leech, swimming or feeding for a ragworm, feeding for a lugworm, withdrawn for a fan worm. What a form doesn't have is refused in words. An earthworm crawls, then is cut across:
+  {"add": {"id": "worm", "use": "Annelid", "props": {"crawl": {"$": "s"}}, "place": [{"center": [{"$": "-3 + 1.4 * s"}, 0]}, {"width": 10}]}}
+  {"animate": "s", "from": 0, "to": 3, "at": "strides", "over": "line", "ease": "linear"}
+  {"set": "worm", "props": {"section": "across", "cut": 60}, "at": "inside"}
+Parts: "worm.prostomium", "worm.segments", "worm.clitellum", "worm.setae", "worm.pygidium"; on a ragworm "worm.parapodia", "worm.palps", "worm.cirri"; on a leech "worm.posteriorSucker"; cut across "worm.circularMuscle", "worm.longitudinalMuscle", "worm.coelom", "worm.intestine", "worm.nerveCord", "worm.nephridia"; cut along "worm.septa", "worm.crop", "worm.gizzard", "worm.hearts". "worm.head" and "worm.tail" point at its ends.
 
 GROWING THINGS
 Stem draws anything that grows along a line and tapers: a root, a shoot, a leaf, a tendril, also a river or a nerve. One prop, grow (0 to 1), grows it; a root grows from its tip along a path that stays put, and "growth": "whole" grows a shoot's whole shape, so its hook stays at its tip. Root hairs keep their keys as the root lengthens, and grow in behind a bare tip:

@@ -1,0 +1,48 @@
+{
+  "name": "peacock_worm",
+  "title": "Peacock worm",
+  "plan": "Annelid",
+  "build": {
+    "form": "fanworm",
+    "segments": 160,
+    "thorax": 8,
+    "radioles": 24,
+    "proportions": {
+      "width": 0.013,
+      "tube": 0.33,
+      "crown": 0.12
+    },
+    "color": "#c98a4a",
+    "bellyColor": "#c98a4a",
+    "headColor": "#b87a42",
+    "tailColor": "#c98a4a",
+    "crownColor": "#8e4030",
+    "bandColor": "#5e2a4e",
+    "tubeColor": "#8a7560"
+  },
+  "terms": {
+    "common": ["peacock worm"],
+    "scientific": ["Sabella pavonina"],
+    "ncbitaxon": ["NCBITaxon:51259"]
+  },
+  "sources": ["marlin", "wikipedia"],
+  "cites": [
+    {
+      "source": "marlin",
+      "url": "https://www.marlin.ac.uk/species/detail/1717",
+      "facts": "up to 30 cm long and 4 mm wide, of many segments; a crown of feathery tentacles in two groups, banded red, brown and purple, withdrawn into the tube when not feeding; a smooth, flexible, muddy tube projecting up to 10 cm; the body yellowish orange or grayish purple"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Sabella_pavonina",
+      "facts": "10 to 25 cm long, of 100 to 600 segments; two fans of 8 to 45 feathery radioles from semicircular lobes; the radioles brown, red or purple with darker bands; a tube of mud or sand; the crown retracts quickly at motion or shadow"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Annelid with every listed part labeled, calm and withdrawn, through a retreat into its tube and out of it, from the side and from above, cut across and along where it is drawn, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

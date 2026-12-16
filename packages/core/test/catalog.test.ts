@@ -739,6 +739,51 @@ void suite("the catalog", () => {
         query,
       );
     }
+    // Segmented worms, by the kinds NCBI names and the English it lacks.
+    const worms = [
+      "common_earthworm",
+      "lugworm",
+      "medicinal_leech",
+      "peacock_worm",
+      "ragworm",
+      "red_wiggler",
+    ];
+    for (const query of ["worms", "annelids", "segmented worms"]) {
+      assert.deepEqual(await sorted(query), worms, query);
+    }
+    for (const query of ["earthworm", "earthworms"]) {
+      assert.deepEqual(
+        (await both.search(query, { limit: 2 })).map((c) => c.name).toSorted(),
+        ["common_earthworm", "red_wiggler"],
+        query,
+      );
+    }
+    for (const [query, name] of [
+      ["leech", "medicinal_leech"],
+      ["leeches", "medicinal_leech"],
+      ["ragworm", "ragworm"],
+      ["ragworms", "ragworm"],
+      ["clam worm", "ragworm"],
+      ["lugworm", "lugworm"],
+      ["lugworms", "lugworm"],
+      ["blow lug", "lugworm"],
+      ["fan worm", "peacock_worm"],
+      ["feather duster worm", "peacock_worm"],
+      ["peacock worm", "peacock_worm"],
+      ["nightcrawler", "common_earthworm"],
+      ["red wiggler", "red_wiggler"],
+      ["Lumbricus terrestris", "common_earthworm"],
+      ["Hirudo medicinalis", "medicinal_leech"],
+      ["Hediste diversicolor", "ragworm"],
+      ["Arenicola marina", "lugworm"],
+      ["Sabella pavonina", "peacock_worm"],
+    ]) {
+      assert.equal(
+        (await both.search(query!, { limit: 1 }))[0]?.name,
+        name,
+        query,
+      );
+    }
     const prey = await both.search("bird of prey", { limit: 5 });
     assert.deepEqual(
       prey

@@ -395,6 +395,17 @@ void suite("bodies", () => {
       "beadlet",
       "aurelia",
       "chironex",
+      // Nor "earthworm", "leech", "ragworm", "lugworm" or "fan worm",
+      // the forms Annelid draws.
+      "terrestris",
+      "fetida",
+      "medicinalis",
+      "diversicolor",
+      "pavonina",
+      "nightcrawler",
+      "wiggler",
+      "peacock",
+      "lob",
     ]) {
       assert.doesNotMatch(words, new RegExp(`\\b${kind}s?\\b`, "i"), kind);
     }

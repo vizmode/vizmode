@@ -1,0 +1,51 @@
+{
+  "name": "ragworm",
+  "title": "Ragworm",
+  "plan": "Annelid",
+  "build": {
+    "form": "ragworm",
+    "segments": 100,
+    "proportions": {
+      "width": 0.05,
+      "depth": 0.7,
+      "parapodia": 0.5,
+      "cirri": 1
+    },
+    "color": "#b5653d",
+    "bellyColor": "#c98a5e",
+    "headColor": "#a85a36",
+    "tailColor": "#b5653d",
+    "vesselColor": "#b3202c",
+    "chaetaeColor": "#d9c9a0"
+  },
+  "terms": {
+    "common": ["ragworm"],
+    "scientific": ["Hediste diversicolor"],
+    "ncbitaxon": ["NCBITaxon:126592"]
+  },
+  "sources": ["marlin", "wikipedia", "fox_iao"],
+  "cites": [
+    {
+      "source": "marlin",
+      "url": "https://www.marlin.ac.uk/species/detail/1426",
+      "facts": "6 to 12 cm long, 90 to 120 segments with chaetae; the head with four small eyes, two short antennae and two large palps of two joints, four pairs of tentacular cirri, the dorsal longer; parapodia with chaetae above and below, used to crawl and swim; an eversible pharynx; reddish orange or brown, green when mature, with a prominent blood vessel along its back"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Hediste_diversicolor",
+      "facts": "up to 10 cm long, 90 to 120 segments; pale brown, turning green as it matures; a pair of parapodia on every segment, used for swimming; strong jaws"
+    },
+    {
+      "source": "fox_iao",
+      "url": "https://lanwebs.lander.edu/faculty/rsfox/invertebrates/nereis.html",
+      "facts": "parapodia with a notopodium and a neuropodium, each with chaetae and a dark acicula; two anal cirri on the pygidium; two black jaws that open as the pharynx turns out; circular muscle and four bundles of longitudinal muscle, two above and two below, with oblique muscles; septa; the foregut to about segment 10; the dorsal vessel above the gut, the ventral below it, the nerve cord on the floor; nephridia in every segment but the first and the last"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Annelid with every listed part labeled, calm, swimming and feeding, through a swim, from the side and from above, cut across and along where it is drawn, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

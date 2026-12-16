@@ -202,6 +202,17 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     tail: "end of the telson",
     back: "hind edge of the carapace",
   },
+  Annelid: {
+    head: "tip of the prostomium",
+    mouth: "mouth",
+    tail: "end of the pygidium",
+    clitellum: "middle of the clitellum",
+    sucker: "hind sucker",
+    gills: "a middle gill",
+    parapodium: "a near parapodium",
+    crown: "tips of the crown",
+    tube: "middle of the tube",
+  },
   Cnidarian: {
     bell: "top of the bell",
     margin: "margin of the bell",
@@ -231,6 +242,7 @@ const VIEWS: Readonly<Record<string, readonly string[]>> = {
   Cephalopod: ["lateral", "top"],
   Crustacean: ["lateral", "top"],
   Cnidarian: ["lateral", "top"],
+  Annelid: ["lateral", "top"],
 };
 
 /**

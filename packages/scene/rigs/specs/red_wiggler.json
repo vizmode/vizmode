@@ -1,0 +1,55 @@
+{
+  "name": "red_wiggler",
+  "title": "Red wiggler",
+  "plan": "Annelid",
+  "build": {
+    "form": "earthworm",
+    "segments": 95,
+    "clitellum": [26, 32],
+    "tubercles": [28, 30],
+    "prostomium": "epilobic",
+    "bands": true,
+    "proportions": {
+      "width": 0.05,
+      "tail": 0.8
+    },
+    "color": "#8c3036",
+    "bellyColor": "#b0605a",
+    "headColor": "#7a2a30",
+    "tailColor": "#c9a35a",
+    "clitellumColor": "#b0524a",
+    "markColor": "#5e2420"
+  },
+  "terms": {
+    "common": [
+      "red wiggler",
+      "manure worm",
+      "redworm",
+      "brandling worm",
+      "tiger worm",
+      "red wiggler worm"
+    ],
+    "scientific": ["Eisenia fetida"],
+    "ncbitaxon": ["NCBITaxon:6396"]
+  },
+  "sources": ["efauna_bc", "wikipedia"],
+  "cites": [
+    {
+      "source": "efauna_bc",
+      "url": "https://linnet.geog.ubc.ca/efauna/Atlas/Atlas.aspx?sciname=Eisenia+fetida",
+      "facts": "after Reynolds 1977: 30 to 130 mm long, generally under 70, 3 to 5 mm in diameter, 80 to 110 segments; prostomium epilobic; setae closely paired; clitellum on xxiv, xxv, xxvi to xxxii; tubercula pubertatis on xxviii to xxx; purple, red, dark red or brownish red, sometimes with alternating bands of red brown on the back"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Eisenia_fetida",
+      "facts": "reddish brown with a yellowish tail; called the red wiggler, manure worm, redworm, brandling worm, panfish worm, trout worm and tiger worm"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Annelid with every listed part labeled, calm, probing and contracted, through a crawl, from the side and from above, cut across and along where it is drawn, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

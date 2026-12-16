@@ -285,6 +285,40 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "sea nettles measured and described",
   },
+  efauna_bc: {
+    id: "efauna_bc",
+    title: "E-Fauna BC: Electronic Atlas of the Fauna of British Columbia",
+    by: "Department of Geography, University of British Columbia",
+    url: "https://linnet.geog.ubc.ca/efauna/",
+    license: "facts cited",
+    note: "earthworms measured and described, after Reynolds 1977, The Earthworms of Ontario",
+  },
+  fox_iao: {
+    id: "fox_iao",
+    title: "Invertebrate Anatomy OnLine",
+    by: "Richard Fox, Lander University",
+    url: "https://lanwebs.lander.edu/faculty/rsfox/invertebrates/",
+    license: "facts cited",
+    note: "the worms' inner anatomy, from its dissection guides",
+  },
+  quillin_1999: {
+    id: "quillin_1999",
+    title:
+      "Kinematic scaling of locomotion by hydrostatic animals: ontogeny of peristaltic crawling by the earthworm Lumbricus terrestris",
+    by: "Kim J. Quillin, Journal of Experimental Biology 202: 661-674, 1999",
+    url: "https://doi.org/10.1242/jeb.202.6.661",
+    license: "facts cited",
+    note: "an earthworm's crawl measured; facts cited",
+  },
+  satkauskiene_2022: {
+    id: "satkauskiene_2022",
+    title:
+      "The present state of the leech fauna (Annelida: Hirudinea) in Lithuania",
+    by: "Ingrida Šatkauskienė and Jurgita Rutkauskaitė-Sucilienė, Zootaxa 5115, 2022",
+    url: "https://doi.org/10.11646/zootaxa.5115.1.3",
+    license: "facts cited",
+    note: "leeches measured and described",
+  },
   colin_2013: {
     id: "colin_2013",
     title: "Propulsion and maneuvering in cubomedusae",
@@ -316,6 +350,7 @@ export const ASSET_PROPS: Readonly<Record<string, string>> = {
   Cephalopod: "asset",
   Crustacean: "asset",
   Cnidarian: "asset",
+  Annelid: "asset",
 };
 
 /**
