@@ -8,6 +8,7 @@
  * arrives whole.
  */
 
+import { isBodyPlan } from "@vizmode/scene";
 import type { Library } from "@vizmode/scene/fold";
 import { CATEGORY_IDS } from "./categories.ts";
 import { EXPRESSION_ONLY, sharedFunctions } from "./functions.ts";
@@ -20,7 +21,7 @@ const MANUAL = String.raw`VizMode: explain with a live, narrated, animated scene
 
 DRAW THE THING
 A scene is a drawing of what the explanation is about: the thing itself, its parts, and what they do, moving as the narration says it. Labels, charts, equations and tables support that drawing; they never stand in for it. A story told in text, formulas, boxes and plots alone has missed what VizMode is for, however correct each piece.
-- If no standard component draws what you are explaining, write your own, in TypeScript, in the beat's "library" (guide: components), made of shapes, curves and gradients, each part keyed so the script can label, focus, move and animate it, all driven by params. Few things have a standard component, so most explainers need one or more.
+- If no standard component draws what you are explaining, write your own, in TypeScript, in the beat's "library" (guide: components), made of shapes, curves and gradients, each part keyed so the script can label, focus, move and animate it, all driven by params. Few things have a standard component, so most explainers need one or more. Animals and the body's organs do: look for one with scene_library {"assets": "octopus"} before drawing your own.
 - Before the first beat, decide what the viewer should see: how the thing looks, which parts matter, what moves or changes, and what is inside. Open on that drawing, and let each later beat change it.
 - Then bring in what supports the drawing, tied to it: labels on its parts, a formula whose terms light as their parts move, a plot whose point follows the param that drives the drawing.
 - Each guide teaches one kind of visual (GUIDES below): its full props, the patterns that work and the pitfalls. Before a kind's first use in a conversation, read its guide (scene_guide).
@@ -141,6 +142,17 @@ A first beat: the thing drawn, its parts named as they appear, what it does, and
   {"pulse": ["rule.s", "thing.part"], "at": "terms"}
  ]}`;
 
+/**
+ * The manual's one entry for every animal, in place of a line for each
+ * body plan and a heading for each of their pages. A plan is never
+ * chosen from the manual: the species is, by scene_library, whose
+ * answer names its component and its guide page. So a new plan adds
+ * nothing here, and what each draws is in the figures guide's contents
+ * and scene_library's list (guide-pages.test.ts holds them to it).
+ */
+const ANIMALS = String.raw`animals (scene_guide {"topic": "figures"} lists their components and pages):
+  Any animal by its species, posed, moving and labeled. scene_library {"assets": "horse"} finds one by everyday name or kind ("big cats", "insects"), and says which component draws it, its guide page and its parts: {"use": "Quadruped", "props": {"asset": "horse", "mood": "alert"}}. A prop beside "asset" changes only what it names; "mood", and "pose" or counts of steps, strokes or beats, bring it to life. An animal it lacks is built from parts on the nearest component.`;
+
 /** Components every scene uses: their full props are always at hand. */
 export const CORE = ["Text", "Box", "Dot", "Line", "Arrow"];
 
@@ -202,11 +214,11 @@ export const SHARE_SERIES_PRIMER =
 /**
  * The manual, scene_guide's answer with no topic: the core, the common
  * components' full props, one line for every other component with its
- * key props (key-props.ts) under the guide page that teaches it, and
- * the guides' index. Its line on scene_feedback says where the host's
- * reports go, and its line on series who shares them: with `links`, a
- * host whose scene_share shares by link, the model may when the user
- * asks.
+ * key props (key-props.ts) under the guide page that teaches it, one
+ * entry for all the body plans (ANIMALS), and the guides' index. Its
+ * line on scene_feedback says where the host's reports go, and its line
+ * on series who shares them: with `links`, a host whose scene_share
+ * shares by link, the model may when the user asks.
  */
 export function manual(
   library: Library,
@@ -222,20 +234,29 @@ export function manual(
   const byPage = new Map<string, string[]>(
     [...GUIDE_PAGES, ""].map((p) => [p, []]),
   );
+  let animals: string | undefined;
   for (const [n, c] of library) {
     if (CORE.includes(n) || c.aliasOf !== undefined) {
+      continue;
+    }
+    const page = guidePageFor(n) ?? "";
+    if (isBodyPlan(n)) {
+      // All of them in one entry, where the first's page comes.
+      animals ??= page;
       continue;
     }
     const first = (c.describe ?? "").split(/(?<=\.)\s/)[0] ?? "";
     const props = keyProps(n, c);
     byPage
-      .get(guidePageFor(n) ?? "")!
+      .get(page)!
       .push(`  ${n}${props === undefined ? "" : `(${props})`}: ${first}`);
   }
   const index = [...byPage]
-    .filter(([, lines]) => lines.length > 0)
+    .filter(([page, lines]) => lines.length > 0 || page === animals)
     .map(([page, lines]) =>
-      [page === "" ? "no guide:" : `${page}:`, ...lines].join("\n"),
+      page === animals
+        ? ANIMALS
+        : [page === "" ? "no guide:" : `${page}:`, ...lines].join("\n"),
     )
     .join("\n");
   return MANUAL.replace("{{SIGNATURES}}", sigs)
@@ -304,7 +325,7 @@ export const FILM_PRIMER_UNVOICED =
   'Films a committed beat: one PNG contact sheet of frames spread evenly over it (8 by default, "frames" for 2 to 24), each labeled with its time, line and the word under way, and with any notes sounding and each Tone\'s pitch. It shows motion that one frame cannot: a curve drawing on, a spiral turning, a packet crossing a diagram, things arriving on their words. "from" and "to" narrow it to a stretch between two words ("from": "chirp", "to": "l4:proton"), to look closely at a short change. "params" films with other param values, as scene_frame does: "params": {"yaw": 60}. "story": true draws the whole story instead, to review it: each beat\'s end in order, 12 to a sheet, with each beat\'s lines and version beside it; "from" and "to" then name beats, and "beat" a draft\'s id, to see the story as it would commit.';
 
 export const LIBRARY_PRIMER =
-  'Lists the components this session can use, standard and its own, one a line with what each is and the guide that covers it. "assets" finds the figures an Anatomy draws by what they show, "left femur side view", a few best first with their parts. "names" gives the full props of several at once, "name" of one, or the TypeScript source of one of your own, or part of it with "lines": [40, 90] or "find": "text"; "props": true gives the props alone. Readouts mark each of your components with a short hash of its source, to see when a copy you hold differs.';
+  'Lists the components this session can use, standard and its own, one a line with what each is and the guide that covers it. "assets" finds what is ready to draw, a few best first with their parts: an animal by its name or kind, "octopus", and the figures an Anatomy draws by what they show, "left femur side view". "names" gives the full props of several at once, "name" of one, or the TypeScript source of one of your own, or part of it with "lines": [40, 90] or "find": "text"; "props": true gives the props alone. Readouts mark each of your components with a short hash of its source, to see when a copy you hold differs.';
 
 /**
  * scene_new's description: a new story in the same conversation, empty

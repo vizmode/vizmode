@@ -6,7 +6,7 @@
 
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { STANDARD_COMPONENTS, offered } from "@vizmode/scene";
+import { STANDARD_COMPONENTS, isBodyPlan, offered } from "@vizmode/scene";
 import { KEY_PROPS, keyProps, missingKeyProps } from "../src/key-props.ts";
 import { CORE, manual } from "../src/primer.ts";
 
@@ -31,10 +31,11 @@ void suite("key props", () => {
     );
   });
 
-  void test("every standard component but the core has a line with its key props", () => {
+  void test("every standard component but the core and the body plans has a line with its key props", () => {
     const m = manual(STANDARD_COMPONENTS);
     for (const name of offered(STANDARD_COMPONENTS)) {
-      if (CORE.includes(name)) {
+      if (CORE.includes(name) || isBodyPlan(name)) {
+        assert.equal(KEY_PROPS[name], undefined, `${name} needs none`);
         continue;
       }
       assert.ok(KEY_PROPS[name] !== undefined, `${name} has no key props`);

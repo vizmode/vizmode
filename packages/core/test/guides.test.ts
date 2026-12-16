@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { ICON_NAMES, STANDARD_COMPONENTS, offered } from "@vizmode/scene";
+import {
+  ICON_NAMES,
+  STANDARD_COMPONENTS,
+  isBodyPlan,
+  offered,
+} from "@vizmode/scene";
 import { TOPICS, guideFor, guideText } from "../src/guides.ts";
 import { DESCRIPTION_BUDGET } from "../src/tools.ts";
 import { STORY_TITLE_LIMIT } from "../src/naming.ts";
@@ -225,7 +230,10 @@ void suite("guides", () => {
       assert.match(core, new RegExp(`  ${topic}: `));
     }
     for (const name of offered(STANDARD_COMPONENTS)) {
-      assert.match(core, new RegExp(`  ${name}[(:]`));
+      // The body plans share one entry (guide-pages.test.ts).
+      if (!isBodyPlan(name)) {
+        assert.match(core, new RegExp(`  ${name}[(:]`));
+      }
     }
   });
 

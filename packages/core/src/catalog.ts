@@ -27,6 +27,7 @@ import type {
 } from "@vizmode/scene/catalog";
 import { FMA_CLASSES, FMA_CLASS_NAMES } from "@vizmode/scene/fma-classes";
 import { TAXA, TAXON_NAMES } from "@vizmode/scene/taxa";
+import { guidePageFor } from "./guides.ts";
 
 /** An asset as the index holds it: its head, and its current version. */
 export interface CatalogEntry {
@@ -1085,8 +1086,9 @@ function candidateText(c: Candidate, all: boolean): string {
         : `${p.key} (${p.name})`,
     )
     .join(", ");
+  const page = c.use === undefined ? undefined : guidePageFor(c.use);
   return [
-    `"${c.name}": ${c.title}${c.use === undefined ? "" : ` · drawn by ${c.use}`}`,
+    `"${c.name}": ${c.title}${c.use === undefined ? "" : ` · drawn by ${c.use}${page === undefined ? "" : ` (guide: ${page})`}`}`,
     `   views: ${c.views.join(", ")}${c.sides === undefined ? "" : ` · sides: ${c.sides.join(", ")} ("side": "left" draws the left)`}${c.standing === "draft" ? " · a draft, not yet checked" : ""}`,
     `   parts: ${parts}${more > 0 ? `, and ${more} more (search its name for all)` : ""}`,
   ].join("\n");
@@ -1098,7 +1100,7 @@ export function searchAnswer(
   found: readonly Candidate[],
 ): string {
   if (found.length === 0) {
-    return `No asset answers "${query}". Search with other words: the part or organ ("femur", "heart") or what it is a kind of ("carpal bones"), and a region ("leg", "chest"), a system ("bones"), a side ("left") or a view ("side view", "inside").`;
+    return `No asset answers "${query}". Search with other words: the part or organ ("femur", "heart") or what it is a kind of ("carpal bones"), and a region ("leg", "chest"), a system ("bones"), a side ("left") or a view ("side view", "inside"); an animal by its name ("dog") or its kind ("birds of prey"). An animal with no species here can be composed from the nearest body's parts: scene_guide {"topic": "figures"} says what each component draws.`;
   }
   const first = found[0]!;
   const form = formOfEntry(first);

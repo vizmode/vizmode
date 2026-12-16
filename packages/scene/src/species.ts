@@ -379,6 +379,11 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   ],
 };
 
+/** Whether a component is a body plan, which draws species by name. */
+export function isBodyPlan(component: string): boolean {
+  return Object.hasOwn(BUILD_PROPS, component);
+}
+
 /**
  * How a species is drawn: the component its plan names and the prop
  * that names it there; undefined for an asset that is no species.

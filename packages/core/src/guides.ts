@@ -1312,7 +1312,7 @@ PITFALLS
 - Never carry a fact by sound alone: say it, and draw it.`,
   },
   figures: {
-    when: "bones turning at joints: a machine arm, a creature of your own, or a ready plan with two legs, four, wings or many, posed by name, joint, reach and stride; a person with a pose and a mood; any animal, built from its parts, showing how it feels; growing roots, shoots, leaves and tendrils, speech and thought bubbles, icons of things, places, tools, living things and signs, photographs and pictures; the sky: a sun shining or going dark, Earth, the moon and Mars lit from one side (day and night, phases), orbits",
+    when: "bones turning at joints: a machine arm, a creature of your own, or a ready plan with two legs, four, wings or many, posed by name, joint, reach and stride; a person with a pose and a mood; any animal, by its species or built from its parts, moving and showing how it feels; growing roots, shoots, leaves and tendrils, speech and thought bubbles, icons of things, places, tools, living things and signs, photographs and pictures; the sky: a sun shining or going dark, Earth, the moon and Mars lit from one side (day and night, phases), orbits",
     components: [
       "Rig",
       "Person",
@@ -1469,7 +1469,7 @@ ${PICTURE_WAYS}
 It keeps its proportions; give width and height both to crop it to fill them, and radius to round it, half its size for a circle. A picture of the person's own is warmer than any drawing: when they have one, ask for it.
 
 COLORS
-Rig, Person, Quadruped, Avian, Fish, Serpent, Reptile, Cetacean, Chelonian, Insect, Arachnid, Anuran, Primate, Cephalopod and Crustacean are drawn as flat illustration, with no outline round their parts: a near limb carries a little more light than the body and a far one a step less, so parts show apart by tone, and a black coat, a dark bird or dark hair is lit along its top so it shows on the dark background. "outline" draws a cartoon's line in one color, heavy round the whole figure and thin where its parts cross, one weight in the frame however large the figure is drawn. Leave it off unless a figure must stand off a busy picture, and then give it to that figure alone.
+Rig, Person and every animal are drawn as flat illustration, with no outline round their parts: a near limb carries a little more light than the body and a far one a step less, so parts show apart by tone, and a black coat, a dark bird or dark hair is lit along its top so it shows on the dark background. "outline" draws a cartoon's line in one color, heavy round the whole figure and thin where its parts cross, one weight in the frame however large the figure is drawn. Leave it off unless a figure must stand off a busy picture, and then give it to that figure alone.
 People, animals, suns, planets and pictures keep their true colors on a light background, where the viewer restates palette colors; Bubbles, Icons and captions follow the theme as Boxes do. In a component of your own, trueColor: true on an element or a group keeps the colors a thing has of its own, such as skin, fur or wood. An outline drawn there with pen: 0.03 in place of width keeps that weight in the frame however far the node is enlarged, thinning only when it is drawn smaller, as a figure's "outline" does.
 
 PITFALLS

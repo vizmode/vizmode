@@ -28,7 +28,11 @@ export type KeyProp = string | readonly [prop: string, means: string];
  */
 export const KEY_PROPS_LINE = Symbol.for("vizmode.keyProps");
 
-/** The props each standard component's line in the manual names. */
+/**
+ * The props each standard component's line in the manual names. The body
+ * plans have no lines of their own there: one entry covers every animal
+ * (primer.ts's ANIMALS).
+ */
 export const KEY_PROPS: Readonly<Record<string, readonly KeyProp[]>> = {
   Math: ["tex", ["colors", "by \\cssId key"]],
   Connector: ["from", "to", "label", "route", "around"],
@@ -81,19 +85,6 @@ export const KEY_PROPS: Readonly<Record<string, readonly KeyProp[]>> = {
   Tone: ["note", "freq", "wave"],
   Rig: ["plan", "pose", "reach"],
   Person: ["pose", "mood", "facing", "age", "label"],
-  Quadruped: ["pose", "mood", "legs"],
-  Avian: ["pose", "mood", "flap"],
-  Fish: ["mood", "swim"],
-  Serpent: ["mood"],
-  Reptile: ["mood"],
-  Insect: ["mood"],
-  Arachnid: ["mood"],
-  Cetacean: ["mood"],
-  Chelonian: ["mood"],
-  Anuran: ["mood"],
-  Primate: ["pose", "mood"],
-  Cephalopod: ["mood"],
-  Crustacean: ["mood"],
   Bubble: ["text", "to", "kind"],
   Icon: [["name", "one figures/things lists"], "level", "label"],
   Dimension: ["from", "to", "label"],

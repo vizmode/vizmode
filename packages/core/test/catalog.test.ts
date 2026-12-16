@@ -377,7 +377,10 @@ void suite("the catalog", () => {
       /sides: right, left \("side": "left" draws the left\)/,
     );
     assert.match(answer, /femur \(Thigh bone \(femur\)\)/);
-    assert.match(searchAnswer("spaceship", []), /No asset answers "spaceship"/);
+    assert.match(
+      searchAnswer("spaceship", []),
+      /No asset answers "spaceship"[^]*scene_guide \{"topic": "figures"\}/,
+    );
   });
 
   void test("finds a species by its names and by what it is a kind of, and says what draws it", async () => {
@@ -857,7 +860,9 @@ void suite("the catalog", () => {
     for (const c of birds) {
       assert.match(
         answered,
-        new RegExp(`"${c.name}": [^\\n]* · drawn by Avian`),
+        new RegExp(
+          `"${c.name}": [^\\n]* · drawn by Avian \\(guide: figures/birds\\)`,
+        ),
       );
     }
     assert.deepEqual(await found("falcons"), ["peregrine_falcon"]);
@@ -872,7 +877,10 @@ void suite("the catalog", () => {
       answer,
       /Draw one by its name, \{"use": "Quadruped", "props": \{"asset": "red_fox"\}\}/,
     );
-    assert.match(answer, /"red_fox": Red fox · drawn by Quadruped/);
+    assert.match(
+      answer,
+      /"red_fox": Red fox · drawn by Quadruped \(guide: figures\/animals\)/,
+    );
     assert.match(answer, /legFront \(foreleg\)/);
     // Species of two plans: each line names its own component.
     assert.match(

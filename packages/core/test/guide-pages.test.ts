@@ -6,7 +6,7 @@
 
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { STANDARD_COMPONENTS, offered } from "@vizmode/scene";
+import { STANDARD_COMPONENTS, isBodyPlan, offered } from "@vizmode/scene";
 import {
   GUIDE_ANSWER_BUDGET,
   GUIDE_PAGES,
@@ -128,6 +128,10 @@ void suite("guide pages", () => {
     const under = new Map<string, string>();
     let page = "";
     for (const line of index.split("\n").slice(2)) {
+      // Every animal's one entry, which the next test reads.
+      if (/^animals \(|^ {2}Any animal /.test(line)) {
+        continue;
+      }
       const heading = /^([a-z0-9/]+):$/.exec(line);
       if (heading !== null) {
         page = heading[1]!;
@@ -139,11 +143,49 @@ void suite("guide pages", () => {
     }
     for (const name of offered(STANDARD_COMPONENTS)) {
       if (!CORE.includes(name)) {
-        assert.equal(under.get(name), guidePageFor(name), name);
+        assert.equal(
+          under.get(name),
+          isBodyPlan(name) ? undefined : guidePageFor(name),
+          name,
+        );
       }
     }
     assert.equal(under.get("Sequence"), "diagrams/sequence");
-    assert.equal(under.get("Quadruped"), "figures/animals");
     assert.equal(under.get("Plot"), "math");
+  });
+
+  void test("the manual has one entry for every animal, whose length no body plan adds to, and which leads to each plan's page", () => {
+    const m = manual(STANDARD_COMPONENTS);
+    const entry = /\nanimals \((.*)\):\n {2}(Any animal .*)\n/.exec(m);
+    assert.ok(entry !== null, "the manual's entry for animals");
+    assert.ok(m.indexOf(entry[0]) > m.indexOf("\nfigures/people:"));
+    assert.ok(m.indexOf(entry[0]) < m.indexOf("\nfigures/things:"));
+    // It says how one is found, and where each plan is taught.
+    assert.match(entry[2]!, /scene_library \{"assets": "horse"\}/);
+    assert.match(entry[1]!, /scene_guide \{"topic": "figures"\}/);
+    assert.match(m, /Animals and the body's organs do: [^\n]*"assets"/);
+    const contents = page("figures");
+    const plans = offered(STANDARD_COMPONENTS).filter(isBodyPlan);
+    assert.ok(plans.length >= 13);
+    for (const name of plans) {
+      const at = guidePageFor(name)!;
+      assert.match(
+        contents,
+        new RegExp(`\\n {2}${at}: [^\\n]*\\([^)\\n]*\\b${name}\\b`),
+        name,
+      );
+      // What the entry says of every one of them is true of it.
+      const { props } = STANDARD_COMPONENTS.get(name)!;
+      const shape = (props as unknown as { shape: Record<string, unknown> })
+        .shape;
+      assert.ok("mood" in shape && "asset" in shape, name);
+    }
+    // One plan in the library or all of them, the entry is the same.
+    const one = new Map(
+      [...STANDARD_COMPONENTS].filter(([n]) => !isBodyPlan(n)),
+    );
+    assert.doesNotMatch(manual(one), /\nanimals \(/);
+    one.set("Quadruped", STANDARD_COMPONENTS.get("Quadruped")!);
+    assert.equal(manual(one).length, m.length);
   });
 });

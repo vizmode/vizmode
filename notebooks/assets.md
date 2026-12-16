@@ -1496,3 +1496,21 @@ Each species also cites ADW and Wikipedia for its colors and parts. A male blue 
 - A label aims at the middle of its part, even where something is drawn over it, so in profile "leg1" can end on the claw's arm. The anchor `foot` is clear of it. That is Callouts' rule for every plan, so it was not changed here.
 - A count moves the body in place, as in every plan. A story carries the node along.
 - The bottom is not drawn. A story places its own.
+
+## 2026-12-15: the animals are one entry in the manual (#240)
+
+The manual was at 44,995 of its 45,000 characters. Each of the thirteen body plans had a heading and a line in it, 66 to 89 characters for the last three, and each new plan had been paid for by tightening words elsewhere. Tightening had run out: its last round broke `unvoiced.ts`, which swaps exact passages of the manual.
+
+**The lines did little.** Each gave a component's name, a word or two on what it is, and its mood: not enough to draw from, so a model read the plan's guide page anyway. Meanwhile nothing in the manual said plainly that an animal can be drawn by its species, posed and labeled, or how to find one.
+
+**All the animals are now one entry.** It says what they are, what they do (views, moods, counts, named parts), and the two ways on: `scene_guide {"topic": "figures"}` lists the body plans, each with its page, and `scene_library {"assets": …}` finds a species by name. DRAW THE THING and the library's section name animals too. A search's answer names the guide page of each species it finds, so a model that starts from search reaches the page without the contents list.
+
+**A new plan costs the manual nothing.** Which components are body plans is read from `BUILD_PROPS` (`isBodyPlan`), so a plan registered as one is left out of the key props by itself. Its place is its page under figures, whose contents have room.
+
+| manual                             | before | after  |
+| ---------------------------------- | ------ | ------ |
+| on this computer                   | 44,981 | 44,866 |
+| hosted, for developers             | 44,995 | 44,880 |
+| hosted, for developers, with links | 44,975 | 44,860 |
+
+No fact was dropped: each plan's key props are in its component's description and on its page. No passage `unvoiced.ts` swaps was changed. A test holds the rule: no body plan is named in the key props, and the animals' entry is printed once and names both ways on.
