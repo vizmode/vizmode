@@ -845,6 +845,12 @@ Of the last eleven red E2E runs on main, nine had no red job that had started: e
 
 **Checked:** the test of the jobs against four past runs: one and three jobs without a runner (49620366566, 49596211606) would run again; a test's failure (49533157181) and a waiting run that a newer push replaced (49617356371) would not. actionlint passes. Not yet seen: the workflow answering a live run, since `workflow_run` acts only from main.
 
-## 2026-12-15: the review's short day runs out on a loaded computer
+## 2026-12-15: three tests whose clocks run out on a loaded computer
 
-`review-daily-cap.test.ts`, "past the cap it stays in review…", makes a day last 30 seconds and publishes three stories within one, with at least 15 seconds left. In a full `pnpm test` on a computer at a load of 188 over 10 cores, from other work, the day turned first and the test said so ("the day had not turned: publish the three faster, or lengthen it"). Alone on the same computer, it passed. It has not been seen to fail in CI. A longer day would slow every run, since the test waits for the day to turn; if a runner ever shows it, the fix is a day the test turns itself, not a longer one.
+Two full runs of `pnpm test` on a computer at a load of 150–190 over 10 cores, from other work, failed three tests that each time something real. Each passed alone on the same computer, and none has been seen to fail in CI.
+
+- **`review-daily-cap.test.ts`, "past the cap it stays in review…"** makes a day last 30 seconds and publishes three stories within one, with at least 15 seconds left. The day turned first, and the test said so ("the day had not turned: publish the three faster, or lengthen it"). A longer day would slow every run, since the test waits for the day to turn.
+- **`stall.test.ts`, "lets go of the line…"** gives up on a voice after 0.3 s with nothing arriving, and expects the line to be still on its way once the beat is committed. The commit took longer than that, so the line had already been let go.
+- **`series-publish.test.ts`, "every story not yet published goes to review…"** spends the hour's publishing but one, then expects the next to be refused. Thirty an hour refills one every two minutes, and the test took 137 s, against 28 s in an ordinary run, so there was room again.
+
+If a runner ever shows one, the fix is a clock the test moves itself, not a longer time.
