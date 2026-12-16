@@ -122,6 +122,29 @@ function unrooted(marks: readonly Mark[]): unknown {
 }
 
 void suite("species", () => {
+  void test("every species is what its spec says, written again after the spec last changed", () => {
+    const specs = new URL("../rigs/specs/", import.meta.url);
+    for (const name of NAMES) {
+      const spec = JSON.parse(
+        fs.readFileSync(new URL(`${name}.json`, specs), "utf8"),
+      ) as SpeciesBody & Pick<Species, "title" | "terms">;
+      const s = JSON.parse(text(name)) as Species;
+      const { plan, build, sexes, cites } = s.body;
+      assert.deepEqual(
+        { title: s.title, terms: s.terms, plan, build, sexes, cites },
+        {
+          title: spec.title,
+          terms: spec.terms,
+          plan: spec.plan,
+          build: spec.build,
+          sexes: spec.sexes,
+          cites: spec.cites,
+        },
+        `${name}: run node packages/scene/scripts/species.ts ${name}`,
+      );
+    }
+  });
+
   void test("every species is an asset that keeps the contract and its family's rules", () => {
     assert.ok(NAMES.length >= 11, `${NAMES.length}`);
     for (const name of NAMES) {
