@@ -101,6 +101,96 @@ export function backToPlayer(): void {
   playerFrame()?.focus();
 }
 
+/** Where the focus is, as the page can tell. */
+export interface Focus {
+  /** The page itself has it, not the player's frame. */
+  readonly page: boolean;
+  /** The player's frame has it. */
+  readonly player: boolean;
+}
+
+/** The share sheet's open state, as PlayerSheet reads and sets it. */
+export interface Sheet {
+  /** Whether it is open, as last drawn. */
+  open(): boolean;
+  /** Opens or closes it. */
+  set(open: boolean): void;
+}
+
+/**
+ * When the page's share sheet opens and closes, from the player's Share
+ * and from the focus going into the player, in whatever order the
+ * browser delivers them (useAskedToShare).
+ *
+ * A press in the player moves the focus into its frame, which the page
+ * hears only as its own window's blur, and the press that closes the
+ * sheet is the one that was in the player while the sheet was open. The
+ * press on Share is a press in the player too, and its blur must not
+ * close the sheet its Share opens. On a busy machine that blur can come
+ * at any point around the Share's word:
+ *
+ * - heard before it, and settled before it: the sheet was closed, and
+ *   stays so until the Share opens it;
+ * - heard before it, and settled after it, once the sheet is open:
+ *   the sheet it would close was opened since the focus left, by the
+ *   very press that moved it (`#opened`);
+ * - heard after it: the page itself still had the focus as the sheet
+ *   opened, not the player's frame, so the next blur is that press's
+ *   (`#blurOwed`). `document.hasFocus()` can't tell: it is true while
+ *   the frame has the focus too.
+ */
+export class PlayerSheet {
+  readonly #sheet: Sheet;
+  readonly #now: () => number;
+  /** When a press in the player last closed the sheet (samePress). */
+  #leftAt = -Infinity;
+  /** Whether the press that opened the sheet still owes its blur. */
+  #blurOwed = false;
+  /** How many times the player's Share has opened the sheet. */
+  #opened = 0;
+
+  constructor(sheet: Sheet, now: () => number = epochNow) {
+    this.#sheet = sheet;
+    this.#now = now;
+  }
+
+  /**
+   * The player's Share, pressed at `pressedAt`, heard with the focus
+   * where it is now: true if it opens the sheet, false if it closes it
+   * or leaves it closed.
+   */
+  asked(pressedAt: number | undefined, focus: Focus): boolean {
+    if (this.#sheet.open() || samePress(pressedAt, this.#leftAt, this.#now())) {
+      this.#sheet.set(false);
+      return false;
+    }
+    this.#blurOwed = focus.page;
+    this.#opened++;
+    this.#sheet.set(true);
+    return true;
+  }
+
+  /**
+   * The page's window lost the focus. Where it went is known only once
+   * the browser has settled it, so this returns what to do then, given
+   * the focus as it is then: if it went into the player, close the
+   * sheet that was open when it left.
+   */
+  left(): (focus: Focus) => void {
+    const opened = this.#opened;
+    return (focus) => {
+      if (this.#blurOwed) {
+        this.#blurOwed = false;
+        return;
+      }
+      if (this.#opened === opened && this.#sheet.open() && focus.player) {
+        this.#leftAt = this.#now();
+        this.#sheet.set(false);
+      }
+    };
+  }
+}
+
 /**
  * Opens and closes a story page's share sheet from the player's Share,
  * through `onOpenChange`, the sheet's own; returns where the sheet
@@ -114,48 +204,27 @@ export function useAskedToShare(
   const now = useRef({ open, onOpenChange });
   now.current = { open, onOpenChange };
   useEffect(() => {
-    // When a press in the player last closed the sheet (samePress).
-    let leftAt = -Infinity;
-    /**
-     * Whether the press that opened the sheet still owes this page its
-     * blur. A press on Share moves the focus into the player, and this
-     * page hears of that as its window's blur, which comes before the
-     * player's word as a rule; but on a busy machine it can come after,
-     * once the sheet is open, and it is no press that closes the sheet.
-     * The page itself still has the focus as it opens the sheet then,
-     * not the player's frame. (`document.hasFocus()` can't tell: it is
-     * true while the frame has the focus too.)
-     */
-    let blurOwed = false;
+    const sheet = new PlayerSheet({
+      open: () => now.current.open,
+      set: (to) => now.current.onOpenChange(to),
+    });
+    const focus = (): Focus => {
+      const frame = playerFrame();
+      const player = frame !== null && document.activeElement === frame;
+      return { page: document.hasFocus() && !player, player };
+    };
     const asked = (event: Event) => {
       const at = (event as CustomEvent<ShareAt>).detail;
-      if (now.current.open || samePress(at.pressedAt, leftAt, epochNow())) {
-        now.current.onOpenChange(false);
-        return;
+      if (sheet.asked(at.pressedAt, focus())) {
+        setAnchor(besideShare(at));
       }
-      blurOwed =
-        document.hasFocus() && document.activeElement !== playerFrame();
-      setAnchor(besideShare(at));
-      now.current.onOpenChange(true);
     };
-    // A press in the player moves focus into its frame, which this page
-    // hears only as its own window losing focus.
-    const left = () =>
-      setTimeout(() => {
-        if (blurOwed) {
-          blurOwed = false;
-          return;
-        }
-        const frame = playerFrame();
-        if (
-          now.current.open &&
-          frame !== null &&
-          document.activeElement === frame
-        ) {
-          leftAt = epochNow();
-          now.current.onOpenChange(false);
-        }
-      }, 0);
+    // Where the focus went is read in a task after the blur, once the
+    // browser has settled it.
+    const left = () => {
+      const settled = sheet.left();
+      setTimeout(() => settled(focus()), 0);
+    };
     window.addEventListener(EVENT, asked);
     window.addEventListener("blur", left);
     return () => {
