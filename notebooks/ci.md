@@ -844,3 +844,7 @@ Of the last eleven red E2E runs on main, nine had no red job that had started: e
 `.github/workflows/rerun.yml` answers each finished E2E run on main. When every red job has no steps, it runs the failed jobs again, up to three attempts in all. Any red job that started leaves the run red. It skips a commit that is no longer main's newest: the browser runs share one concurrency group, and an older run put back in the queue would take the place of a newer one waiting there. It checks out nothing and has only `actions: write`.
 
 **Checked:** the test of the jobs against four past runs: one and three jobs without a runner (49620366566, 49596211606) would run again; a test's failure (49533157181) and a waiting run that a newer push replaced (49617356371) would not. actionlint passes. Not yet seen: the workflow answering a live run, since `workflow_run` acts only from main.
+
+## 2026-12-15: the review's short day runs out on a loaded computer
+
+`review-daily-cap.test.ts`, "past the cap it stays in review…", makes a day last 30 seconds and publishes three stories within one, with at least 15 seconds left. In a full `pnpm test` on a computer at a load of 188 over 10 cores, from other work, the day turned first and the test said so ("the day had not turned: publish the three faster, or lengthen it"). Alone on the same computer, it passed. It has not been seen to fail in CI. A longer day would slow every run, since the test waits for the day to turn; if a runner ever shows it, the fix is a day the test turns itself, not a longer one.
