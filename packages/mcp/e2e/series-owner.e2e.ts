@@ -41,7 +41,8 @@ import fsp from "node:fs/promises";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
-import { after, before, suite, test } from "node:test";
+import { after, afterEach, before, suite, test } from "node:test";
+import type { TestContext } from "node:test";
 import type {
   Browser as Chrome,
   BrowserContext,
@@ -508,6 +509,29 @@ void suite(
 
     let series = "";
 
+    /**
+     * The tests below are one story, each continuing from the state the
+     * one before it left: the series, its order and stories, its title,
+     * its link, its review. One that fails leaves another state, which
+     * the next can't start from, so the next doesn't run, and says which
+     * failed, rather than failing as if on its own (notebooks/ci.md,
+     * 2026-12-16).
+     */
+    let failed: string | undefined;
+    afterEach((t) => {
+      if (!t.passed) {
+        failed ??= t.name;
+      }
+    });
+    /** Skips a test once one before it has failed, and says which. */
+    const afterFailure = (t: TestContext): boolean => {
+      if (failed === undefined) {
+        return false;
+      }
+      t.skip(`continues from "${failed}", which failed`);
+      return true;
+    };
+
     void test("My stories: Add to series makes one and adds to it; a title used already is refused beside it", async () => {
       const context = await contextFor(chrome, SETTINGS[1], ada.browser);
       const tab = await context.newPage();
@@ -593,7 +617,10 @@ void suite(
       await context.close();
     });
 
-    void test("the series' page: Add stories, then reorder by dragging, by the keyboard and by Reorder's buttons, and take one out", async () => {
+    void test("the series' page: Add stories, then reorder by dragging, by the keyboard and by Reorder's buttons, and take one out", async (t) => {
+      if (afterFailure(t)) {
+        return;
+      }
       const context = await contextFor(chrome, SETTINGS[1], ada.browser);
       const tab = await context.newPage();
       const errors: string[] = [];
@@ -672,18 +699,32 @@ void suite(
         "Lesson three",
       ]);
 
-      // The keyboard: Lesson four's More, Move down.
+      // The keyboard: Lesson four's More, Move down. Enter opens the menu
+      // with the focus on its first action that can be taken: Move up is
+      // disabled at the top, so Move down. The arrows skip what is
+      // disabled. Radix moves the focus for an arrow in a task after the
+      // key, so each key's focus is awaited before the next is pressed,
+      // as a person sees it before pressing again (notebooks/ci.md,
+      // 2026-12-16).
+      const focusOn = (item: string) =>
+        tab.waitForFunction(
+          (want) =>
+            document.activeElement?.getAttribute("role") === "menuitem" &&
+            document.activeElement.textContent?.trim() === want,
+          item,
+        );
       await tab.getByRole("button", { name: "More for Lesson four" }).focus();
       await tab.keyboard.press("Enter");
-      await tab.getByRole("menuitem", { name: "Move down" }).waitFor();
+      await focusOn("Move down");
       await tab.keyboard.press("ArrowDown");
+      await focusOn("Move to the bottom");
       await tab.keyboard.press("ArrowDown");
-      // Move up is disabled at the top, so the first is Move down.
-      const focused = await tab.evaluate(
-        () => document.activeElement?.textContent ?? "",
-      );
-      assert.match(focused, /Move to the bottom|Move down/);
-      await tab.getByRole("menuitem", { name: "Move down" }).click();
+      await focusOn("Remove from series…");
+      await tab.keyboard.press("ArrowUp");
+      await focusOn("Move to the bottom");
+      await tab.keyboard.press("ArrowUp");
+      await focusOn("Move down");
+      await tab.keyboard.press("Enter");
       assert.deepEqual(await rowTitles(tab), [
         "Lesson one",
         "Lesson four",
@@ -752,7 +793,10 @@ void suite(
       await context.close();
     });
 
-    void test("Edit details, then the Share sheet: a link, Share it too, the publish checklist, review, Unpublish", async () => {
+    void test("Edit details, then the Share sheet: a link, Share it too, the publish checklist, review, Unpublish", async (t) => {
+      if (afterFailure(t)) {
+        return;
+      }
       const context = await contextFor(chrome, SETTINGS[1], ada.browser);
       const tab = await context.newPage();
       const errors: string[] = [];
@@ -950,7 +994,10 @@ void suite(
       await context.close();
     });
 
-    void test("each state, on a wide screen and a phone, light and dark", async () => {
+    void test("each state, on a wide screen and a phone, light and dark", async (t) => {
+      if (afterFailure(t)) {
+        return;
+      }
       // A second series, for the Series tab and the picker to list, and
       // for its publish sheet: one story with no description, one with
       // no shelf of its own.
@@ -1180,7 +1227,10 @@ void suite(
       await context.close();
     });
 
-    void test("Delete series: asked first, and every story stays", async () => {
+    void test("Delete series: asked first, and every story stays", async (t) => {
+      if (afterFailure(t)) {
+        return;
+      }
       const context = await contextFor(chrome, SETTINGS[0], ada.browser);
       const tab = await context.newPage();
       await openSeries(tab);
