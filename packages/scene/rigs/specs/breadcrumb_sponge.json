@@ -1,0 +1,45 @@
+{
+  "name": "breadcrumb_sponge",
+  "title": "Breadcrumb sponge",
+  "plan": "Sponge",
+  "build": {
+    "form": "encrusting",
+    "size": 20,
+    "canals": "leuconoid",
+    "spicules": "siliceous",
+    "spongin": false,
+    "surface": "smooth",
+    "oscula": 7,
+    "proportions": {
+      "osculum": 0.015,
+      "thickness": 0.05,
+      "chimney": 0.06
+    },
+    "color": "#d8c35a"
+  },
+  "terms": {
+    "common": ["breadcrumb sponge"],
+    "scientific": ["Halichondria panicea"],
+    "ncbitaxon": ["NCBITaxon:6063"]
+  },
+  "sources": ["marlin", "naturalis_sponges"],
+  "cites": [
+    {
+      "source": "marlin",
+      "url": "https://www.marlin.ac.uk/species/detail/1407",
+      "facts": "a low crust with volcano-like oscula on the open coast, massive to 20 cm thick in shelter; green with algae in the shallows, cream-yellow in shade and deeper water"
+    },
+    {
+      "source": "naturalis_sponges",
+      "url": "https://sponges-ne-atlantic.linnaeus.naturalis.nl/linnaeus_ng/app/views/species/nsr_taxon.php?id=116159",
+      "facts": "oscules conspicuous, 2 to 4 mm across, on volcano-shaped chimneys up to 4 or 5 cm high; light orange-yellow or pale yellowish green; oxeas only, 124 to 482 µm; surface smooth"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-16",
+      "how": "drawn by Sponge with every listed part labeled, pumping and resting, through its current, from the side and from above, cut along its axis and magnified to its wall, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

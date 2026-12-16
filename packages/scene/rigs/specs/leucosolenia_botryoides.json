@@ -1,0 +1,51 @@
+{
+  "name": "leucosolenia_botryoides",
+  "title": "Leucosolenia botryoides",
+  "plan": "Sponge",
+  "build": {
+    "form": "tubes",
+    "size": 1.2,
+    "tubes": 5,
+    "canals": "asconoid",
+    "spicules": "calcareous",
+    "surface": "smooth",
+    "proportions": {
+      "width": 0.16,
+      "base": 0.12,
+      "osculum": 0.12,
+      "wall": 0.012,
+      "depth": 0.95
+    },
+    "color": "#f1ede4"
+  },
+  "terms": {
+    "common": ["leucosolenia"],
+    "scientific": ["Leucosolenia botryoides"],
+    "ncbitaxon": ["NCBITaxon:2204103"]
+  },
+  "sources": ["naturalis_sponges", "marlin", "wikipedia"],
+  "cites": [
+    {
+      "source": "naturalis_sponges",
+      "url": "https://sponges-ne-atlantic.linnaeus.naturalis.nl/linnaeus_ng/app/views/species/taxon.php?id=116255",
+      "facts": "height up to 12 mm; tubes 0.5 to 3 mm across; asconoid; white; triactines and tetractines with oxeas 60 to 80 µm"
+    },
+    {
+      "source": "marlin",
+      "url": "https://www.marlin.ac.uk/species/detail/29",
+      "facts": "tubes up to 2 cm tall, in clusters up to 2 cm wide; three- and four-rayed calcareous spicules"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Leucosolenia",
+      "facts": "its canal system is asconoid; groups of curved vases up to 2 cm long"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-16",
+      "how": "drawn by Sponge with every listed part labeled, pumping and resting, through its current, from the side and from above, cut along its axis and magnified to its wall, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

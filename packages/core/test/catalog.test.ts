@@ -716,13 +716,47 @@ void suite("the catalog", () => {
     for (const query of ["jellyfish", "jellyfishes", "jellies"]) {
       assert.deepEqual(await sorted(query), swimmers, query);
     }
+    const corals = [
+      "grooved_brain_coral",
+      "mountainous_star_coral",
+      "staghorn_coral",
+      "table_coral",
+    ];
     for (const query of ["cnidarian", "cnidarians"]) {
       assert.deepEqual(
         await sorted(query),
-        [...swimmers, ...anemones, "brown_hydra"].toSorted(),
+        [...swimmers, ...anemones, "brown_hydra", ...corals].toSorted(),
         query,
       );
     }
+    // Corals, by NCBI's "stony corals" and the English it lacks.
+    for (const query of ["coral", "corals", "stony corals"]) {
+      assert.deepEqual(await sorted(query), corals, query);
+    }
+    assert.deepEqual(await sorted("hard corals", 4), corals);
+    // Sponges, by NCBI's "sponges", and the classes it names only in Latin.
+    const sponges = [
+      "breadcrumb_sponge",
+      "giant_barrel_sponge",
+      "leucosolenia_botryoides",
+      "mermaids_glove",
+      "sycon_ciliatum",
+      "yellow_tube_sponge",
+    ];
+    for (const query of ["sponge", "sponges"]) {
+      assert.deepEqual(await sorted(query), sponges, query);
+    }
+    // A class's name puts its own first.
+    assert.deepEqual(await sorted("calcareous sponges", 2), [
+      "leucosolenia_botryoides",
+      "sycon_ciliatum",
+    ]);
+    assert.deepEqual(await sorted("demosponges", 4), [
+      "breadcrumb_sponge",
+      "giant_barrel_sponge",
+      "mermaids_glove",
+      "yellow_tube_sponge",
+    ]);
     for (const query of ["sea anemone", "sea anemones", "anemones"]) {
       assert.deepEqual(
         (await both.search(query, { limit: 2 })).map((c) => c.name).toSorted(),
@@ -745,6 +779,18 @@ void suite("the catalog", () => {
       ["Aurelia aurita", "moon_jelly"],
       ["Chironex fleckeri", "australian_box_jellyfish"],
       ["Actinia equina", "beadlet_anemone"],
+      ["staghorn", "staghorn_coral"],
+      ["brain coral", "grooved_brain_coral"],
+      ["star coral", "mountainous_star_coral"],
+      ["table coral", "table_coral"],
+      ["Acropora cervicornis", "staghorn_coral"],
+      ["Diploria labyrinthiformis", "grooved_brain_coral"],
+      ["barrel sponge", "giant_barrel_sponge"],
+      ["tube sponge", "yellow_tube_sponge"],
+      ["breadcrumb sponge", "breadcrumb_sponge"],
+      ["mermaid's glove", "mermaids_glove"],
+      ["Xestospongia muta", "giant_barrel_sponge"],
+      ["Halichondria panicea", "breadcrumb_sponge"],
     ]) {
       assert.equal(
         (await both.search(query!, { limit: 1 }))[0]?.name,

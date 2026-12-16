@@ -1,0 +1,46 @@
+{
+  "name": "mermaids_glove",
+  "title": "Mermaid's glove",
+  "plan": "Sponge",
+  "build": {
+    "form": "branching",
+    "size": 30,
+    "forks": 4,
+    "canals": "leuconoid",
+    "spicules": "siliceous",
+    "spongin": true,
+    "surface": "smooth",
+    "oscula": 6,
+    "proportions": {
+      "width": 0.035,
+      "thickness": 0.5,
+      "osculum": 0.007
+    },
+    "color": "#c19b6c"
+  },
+  "terms": {
+    "common": ["mermaid's glove", "mermaids glove"],
+    "scientific": ["Haliclona oculata"],
+    "ncbitaxon": ["NCBITaxon:6058"]
+  },
+  "sources": ["marlin", "naturalis_sponges"],
+  "cites": [
+    {
+      "source": "marlin",
+      "url": "https://www.marlin.ac.uk/species/detail/1865",
+      "facts": "usually about 30 cm tall; numerous branches about 7 mm across, laterally compressed; oscula in rows along the branches; usually pale brown"
+    },
+    {
+      "source": "naturalis_sponges",
+      "url": "https://sponges-ne-atlantic.linnaeus.naturalis.nl/linnaeus_ng/app/views/species/nsr_taxon.php?id=116167",
+      "facts": "10 to 30 cm tall from a short stalk; the branches narrowing to their blind ends; oscules 1 to 3 mm, mainly on the narrower sides of the branches; oxeas 80 to 145 µm; smooth and velvety"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-16",
+      "how": "drawn by Sponge with every listed part labeled, pumping and resting, through its current, from the side and from above, cut along its axis and magnified to its wall, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

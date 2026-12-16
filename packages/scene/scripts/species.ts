@@ -273,6 +273,33 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     foot: "foot",
     bud: "bud",
   },
+  Sponge: {
+    body: "middle of the body",
+    osculum: "osculum",
+    ostia: "pores of the skin",
+    base: "base",
+    rock: "rock",
+    chimney: "an oscular chimney",
+    stalk: "stalk",
+    tip: "tip of the highest branch",
+  },
+  Coral: {
+    colony: "middle of the colony",
+    crown: "crown of the colony",
+    base: "base",
+    branch: "a branch",
+    tip: "tip of the highest branch",
+    axial: "an axial corallite",
+    plate: "top of the plate",
+    stalk: "stalk",
+    margin: "growing margin",
+    branchlet: "a branchlet",
+    corallite: "a corallite",
+    polyp: "a polyp",
+    valley: "a valley",
+    ridge: "a ridge",
+    groove: "a groove",
+  },
 };
 
 /**
@@ -295,6 +322,8 @@ const VIEWS: Readonly<Record<string, readonly string[]>> = {
   Gastropod: ["lateral", "top", "section"],
   Bivalve: ["lateral", "top", "front", "section"],
   Echinoderm: ["top", "lateral", "section"],
+  Sponge: ["lateral", "top", "section"],
+  Coral: ["lateral", "top", "section"],
 };
 
 /**

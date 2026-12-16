@@ -1,0 +1,53 @@
+{
+  "name": "table_coral",
+  "title": "Table coral",
+  "plan": "Coral",
+  "build": {
+    "form": "plate",
+    "size": 150,
+    "proportions": {
+      "height": 0.28,
+      "stalk": 0.12
+    },
+    "polyps": {
+      "corallite": 1.5,
+      "spacing": 2.5,
+      "septa": 12,
+      "tentacles": 12,
+      "columella": false,
+      "branchlet": 3.5
+    },
+    "color": "#b49b77",
+    "tipColor": "#86a7c6"
+  },
+  "terms": {
+    "common": ["table coral", "plate coral"],
+    "scientific": ["Acropora hyacinthus"],
+    "ncbitaxon": ["NCBITaxon:55974"]
+  },
+  "sources": ["corals_of_the_world", "sealifebase", "wikipedia"],
+  "cites": [
+    {
+      "source": "corals_of_the_world",
+      "url": "https://www.coralsoftheworld.org/species_factsheets/species_factsheet_summary/acropora-hyacinthus/",
+      "facts": "wide flat plates and tables; branchlets fine and upward-projecting; axial corallites distinct; radial corallites cup-shaped, in rosettes; uniform cream, brown, grey or green, with or without blue growing margins"
+    },
+    {
+      "source": "sealifebase",
+      "url": "https://www.sealifebase.se/summary/46415",
+      "facts": "the classic table coral, tables several metres across on a central stalk; the main branches join in the horizontal plane and the branchlets all grow up to one height, a flat surface"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Acropora_hyacinthus",
+      "facts": "plate- or table-shaped wide colonies of thin branches in a lattice; corallites often darker than the branches"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-16",
+      "how": "drawn by Coral with every listed part labeled, by day, by night and bleached, from the side, from above and close at true size, one polyp cut down its middle, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

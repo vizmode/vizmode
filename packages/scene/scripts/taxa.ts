@@ -131,7 +131,10 @@ const PLAIN_CLASSES: ReadonlySet<string> = new Set([
  * NCBI names the echinoderms' classes as English does, but for the
  * urchins, as a sea urchin is called short, and the brittle stars'
  * other names, brittlestars and serpent stars (Wikipedia, "Sea
- * urchin", "Brittle star").
+ * urchin", "Brittle star"). NCBI calls the Scleractinia "stony corals", which English also calls
+ * hard corals and, most often, corals; and it names the demosponges
+ * and the calcareous sponges only in Latin (Wikipedia, "Scleractinia",
+ * "Demosponge", "Calcareous sponge").
  */
 const PLAIN: Readonly<Record<string, readonly string[]>> = {
   Accipitriformes: ["birds of prey", "raptors"],
@@ -184,6 +187,9 @@ const PLAIN: Readonly<Record<string, readonly string[]>> = {
   Pectinidae: ["scallops"],
   Echinoidea: ["urchins"],
   Ophiuroidea: ["brittlestars", "serpent stars"],
+  Scleractinia: ["corals", "hard corals"],
+  Demospongiae: ["demosponges"],
+  Calcarea: ["calcareous sponges"],
 };
 
 const PLAIN_WHY = "NCBI's plain name";

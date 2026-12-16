@@ -1,0 +1,53 @@
+{
+  "name": "giant_barrel_sponge",
+  "title": "Giant barrel sponge",
+  "plan": "Sponge",
+  "build": {
+    "form": "barrel",
+    "size": 120,
+    "canals": "leuconoid",
+    "spicules": "siliceous",
+    "spongin": false,
+    "surface": "ridged",
+    "ridges": 18,
+    "proportions": {
+      "width": 0.84,
+      "base": 0.62,
+      "osculum": 0.62,
+      "wall": 0.1,
+      "depth": 0.64
+    },
+    "color": "#8e4c3e",
+    "insideColor": "#c9a27c"
+  },
+  "terms": {
+    "common": ["giant barrel sponge", "barrel sponge"],
+    "scientific": ["Xestospongia muta"],
+    "ncbitaxon": ["NCBITaxon:178552"]
+  },
+  "sources": ["mcmurray_2008", "porifera_tol", "adw"],
+  "cites": [
+    {
+      "source": "mcmurray_2008",
+      "url": "https://dl.uncw.edu/etd/2008-3/r1/mcmurrays/stevenmcmurray.pdf",
+      "facts": "heights 2.28 to 65.79 cm, base diameters 3.84 to 51.95 cm and osculum diameters 0.48 to 46.05 cm on one reef; it grows from a cone's frustum to a cylinder or barrel, its osculum as wide as its base or wider; the largest 1.23 m high and 0.98 m across; larger sponges have a proportionally larger spongocoel"
+    },
+    {
+      "source": "porifera_tol",
+      "url": "https://guide.poriferatreeoflife.org/sp_10.html",
+      "facts": "a barrel or tub to about 1.5 m tall; walls 2 to 15 cm thick; one large terminal opening; vertically ridged or rugose; red brown to grayish brown outside, paler tan inside; oxeas 300 to 435 µm; no spongin"
+    },
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Xestospongia_muta",
+      "facts": "may filter up to 50,000 times its own volume of water a day"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-16",
+      "how": "drawn by Sponge with every listed part labeled, pumping and resting, through its current, from the side and from above, cut along its axis and magnified to its wall, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

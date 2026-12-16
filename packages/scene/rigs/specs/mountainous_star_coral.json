@@ -1,0 +1,52 @@
+{
+  "name": "mountainous_star_coral",
+  "title": "Mountainous star coral",
+  "plan": "Coral",
+  "build": {
+    "form": "massive",
+    "size": 150,
+    "lobes": 4,
+    "proportions": {
+      "height": 0.55
+    },
+    "polyps": {
+      "corallite": 2.5,
+      "spacing": 3.3,
+      "septa": 24,
+      "tentacles": 24,
+      "columella": true
+    },
+    "color": "#a8855a",
+    "oralColor": "#93b86a"
+  },
+  "terms": {
+    "common": ["mountainous star coral", "star coral"],
+    "scientific": ["Orbicella faveolata"],
+    "ncbitaxon": ["NCBITaxon:48498"]
+  },
+  "sources": ["noaa", "corals_of_the_world", "nmita"],
+  "cites": [
+    {
+      "source": "noaa",
+      "url": "https://www.fisheries.noaa.gov/species/mountainous-star-coral",
+      "facts": "large mounds; usually pale brown but may be deep brown with fluorescent green highlights"
+    },
+    {
+      "source": "corals_of_the_world",
+      "url": "https://www.coralsoftheworld.org/species_factsheets/species_factsheet_summary/orbicella-faveolata/",
+      "facts": "massive, large rounded domes or columns, becoming plate-like at the edges; corallites 2 to 3 mm"
+    },
+    {
+      "source": "nmita",
+      "url": "https://nmita.rsmas.miami.edu/database/corals/systemat/mfaveolb.htm",
+      "facts": "corallites 2.1 to 2.7 mm across, 0.6 to 0.9 mm apart; 24 septa; a trabecular columella"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-16",
+      "how": "drawn by Coral with every listed part labeled, by day, by night and bleached, from the side, from above and close at true size, one polyp cut down its middle, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

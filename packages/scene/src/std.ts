@@ -116,6 +116,8 @@ import { Annelid } from "./annelid.ts";
 import { Gastropod } from "./gastropod.ts";
 import { Bivalve } from "./bivalve.ts";
 import { Echinoderm } from "./echinoderm.ts";
+import { Sponge } from "./sponge.ts";
+import { Coral } from "./coral.ts";
 import { Cnidarian } from "./cnidarian.ts";
 import { Crustacean } from "./crustacean.ts";
 import { Cetacean } from "./cetacean.ts";
@@ -5006,6 +5008,8 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Gastropod", Gastropod],
   ["Bivalve", Bivalve],
   ["Echinoderm", Echinoderm],
+  ["Sponge", Sponge],
+  ["Coral", Coral],
   ["Bubble", Bubble],
   ["Icon", Icon],
   ["Dimension", Dimension],

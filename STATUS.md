@@ -71,6 +71,7 @@ The evidence for each point is in `notebooks/foundations.md` and `notebooks/view
 ## In flight
 
 **Live in production since 2026-12-10** (from `git log` on main through `970f2809`; each change has its notebook entry):
+
 - **Out of voice minutes:** the player's "Captions only" pill and sheet, the account badge and menu row, the Account page's states, and Claude's one-time line; those lines are narrated when the owner asks, since 2026-12-11 (below; notebooks/costs.md).
 - **Narration waits for its voice:** the player waits on the server's word of each line instead of a 4-second timer, a stalled speech request fails after 20 s of silence, and Play during the wait plays at once with captions (notebooks/viewer.md).
 - **Pronunciation per occurrence:** `<say ipa="…" as="…">word</say>`, sent as quoted IPA on Eleven v4, with the story lexicon as the fallback (notebooks/foundations.md, the measurement).
@@ -80,6 +81,7 @@ The evidence for each point is in `notebooks/foundations.md` and `notebooks/view
 - **Infrastructure:** CI split into six balanced shares (about 2½ minutes); tests leave no temporary folders (#184); main deploys itself once CI passes it (`ci.yml`'s `deploy` job, then a smoke test); a deploy by hand goes through the CI gate or a stated `--skip-ci` reason.
 
 **Live in production since 2026-12-11, overnight** (from `git log` on main through `ae16f8ee`; each has its notebook entry):
+
 - **Drafts (#209):** `scene_beat` with `"draft": true` keeps an invisible draft by id, `{"draft": id, "edits"}` revises it, `{"commit": id}` publishes exactly it. `scene_check` and `"checked"` are gone, and `scene_beat` is titled "Write a beat", so **the directory portal needs a re-sync** (the owner's step).
 - **Edits by step (#188):** `{"step": n, "old", "new"}` and `{"step": n, "remove": true}`; a draft's inspection words that can't be drawn leave a note, never refuse the call.
 - **Readouts list what changed (#179)** after a story's first commit; scene_get gives the whole. Same-scene readouts about 39% shorter.
@@ -99,6 +101,7 @@ The evidence for each point is in `notebooks/foundations.md` and `notebooks/view
 - **The changelog** gained four entries: curve labels, motion that speeds up and slows down, labels that arrive as they're named, arrows that leave a box side by side. `vizmode film --light` draws films in the light theme.
 
 **Live in production since 2026-12-11, through the day and into 2026-12-12** (from `git log --first-parent` on main, `e712e2ac..10b32730`; the last deploy, `10b32730`, at 00:20:23 on 2026-12-12; each change has its notebook entry). Nothing is in flight.
+
 - **Editing a story through change sets** (PLAN.md, "Editing a story through change sets"; notebooks/authoring.md): `scene_beat` inserts (`{"before": slug, …}`), replaces, removes and moves beats, named by slugs, in one atomic call, with the seams quoted and unbounded undo. `scene_remove_beat` and `scene_reset` are folded in, and `scene_series_change` keeps only order and naming; a story joins or leaves a series by `{"story": {"series": …}}`. Tools were removed, so **the directory portal needs a re-sync** (the owner's step).
 - **Narration on request** (notebooks/costs.md, 2026-12-11): past lines are never voiced on their own. The owner narrates a story from its captions popover, at a shown cost; every line says why it has no narration; the "Narrate new beats" switch sits on the Account page alone, and the account menu is exactly as before it.
 - **A voice for each story**, from VizMode's own catalog (`packages/core/src/voices.ts`), Elise the default.
@@ -114,6 +117,7 @@ The evidence for each point is in `notebooks/foundations.md` and `notebooks/view
 - **The changelog** gained fields in both themes, narration when you choose, and circuits; the day's date stands level with its first entry.
 
 **Live in production since 2026-12-12, 09:55:51** (`48047bf8`; each has its notebook entry, `notebooks/authoring.md` unless named):
+
 - **Molecule** (#202): ball-and-stick molecules in 3D shaped by VSEPR, with charges, dipoles and live angles; guide `diagrams/molecules`.
 - **UnitChart** (#203): hemicycles, grids, stacks and sampled dots, against Bar's thresholds; guide `diagrams/counts`.
 - **Eras** (#207): Scale runs either way, in rows, with a readout; a Timeline with a `range` lines up under it.
@@ -123,12 +127,14 @@ The evidence for each point is in `notebooks/foundations.md` and `notebooks/view
 - **Feedback triage:** seven old local reports cleared; rundown cells, a scene's opening linted, TeX in expression strings, and more.
 
 **Live since 2026-12-12, 22:24:17** (`2b7847e3`, through CI; smoke passed; each has its notebook entry, notebooks/ci.md unless named):
+
 - **A menu's trigger, pressed with the menu closed, opens it** (`useClickToo`, viewer and site): on a loaded machine a quick press on Chapters after Escape could leave it shut.
 - **`vizmode serve` ends when its client closes its input**, with no signal (local).
 - **The e2e suites sleep no fixed time:** they wait on the state they check, settle on `settled.ts`, and move the page's clock for timers; what remains (polls, measured windows, security absence windows) says why. The player's dropped presses under load were Chromium discarding input to a just-moved cross-origin frame, and an Escape before the menu could hear it: 0 of 24 under load once handled.
 - **Seen, not caught:** the in-chat view that never draws (0 of 12 under load on GitHub); its failure now names any tool call the host never answered.
 
 **Live since 2026-12-12, 11:15:53 and 13:26:51** (`1247057e`, `30d8215e`):
+
 - **Symbols** (#161, notebooks/viewer.md): fallback fonts for UI and terminal symbols, loaded only when used; pieces that join across lines fill Code's rows, and along a line a run of blocks or box strokes has no seams (#218).
 - **Map's globe** (#205): orthographic, turnable; territories turned about a pole in every projection. Follow-ups are #217.
 - **Billing ready, still off** (#182, notebooks/costs.md, "Billing under Managed Payments"): Managed Payments in Checkout, thin events, fraud warnings, disputes, random idempotency keys; auto top-up removed; Stripe's webhook addresses checked nightly. **The owner's step:** one sandbox run with Stripe test keys (the notebook lists it); and whether the packs' prices absorb Managed Payments' 3.5%.
@@ -137,6 +143,7 @@ The evidence for each point is in `notebooks/foundations.md` and `notebooks/view
 - **The changelog** gained counts, eras, molecules, seasons, a turning globe and terminal symbols.
 
 **Live since 2026-12-12, 19:19:00** (`78aaaeb4`, through CI; the smoke test passed, and the read model verified with 0 differences; each has its notebook entry):
+
 - **Map** (#217): its world drawn once while territories move; a node at a place behind the globe fades.
 - **A tamper-evident audit trail for billing** (#183, notebooks/costs.md): ledger entries hash-chained, logged to the directory, anchored daily, reconciled daily, verified by `review audit`. The anchors' bucket `vizmode-audit-anchors` exists with its 3,650-day lock and is bound; the first anchor was written 2026-12-13. **The owner's step:** give the Stripe restricted key Balance read (Stripe's dashboard only). The ledgers' 841 earlier entries were told to the log with `review audit tell --yes`, and 2026-12-11's voice then matched exactly (46,883 characters billed, 46,883 spent); the next daily anchor attests them. The ledger's SHA-256 is @noble/hashes, in `util/sha256.ts`, apart from the Workers-only primitives.
 - **A real-Safari lane** (#169, notebooks/ci.md): an exported story in macOS Safari and an iPad simulator's, nightly and by hand on GitHub, where both jobs passed on their first run. Local desktop runs pass only sometimes: Safari's WebDriver drops clicks while another app is in front.
@@ -147,6 +154,7 @@ The evidence for each point is in `notebooks/foundations.md` and `notebooks/view
 **In flight:** nothing. The faster app and live e2e (medians 1,435 → 863 s and 805 → 487 s) pass on GitHub. Temporary branches `flake-share`, `flake-draw`, `no-sleeps`, `gate-main`, `safari-lane` and `safari-followup-partial`, and the local `safari-lane-first-version`, served this evening's runs and can go.
 
 **Known:**
+
 - **WebKit e2e on this Mac:** while the display sleeps, Playwright's webkit-2388 sends clicks off target, and `launchWebkit` falls back to webkit-2359 (notebooks/ci.md, 2026-12-11). Videos made on 2359 were 2112 samples late until #216's fix (live 2026-12-12).
 
 **Next:** #183 (the billing audit trail, after #182), #217 (Map's world kept drawn; hidden anchors), #169 (a real-Safari lane: needs `safaridriver --enable`, the owner's sudo), #105 (directory listings: the owner's submissions, with `/sandbox`; `/unvoiced` no longer exists).
@@ -158,6 +166,7 @@ The evidence for each point is in `notebooks/foundations.md` and `notebooks/view
 Updated 2026-12-09, from `git log` on main (through `7f46aca`) and the notebooks. Agents work in worktrees, up to five at a time, and each merges only after review of its pictures and tests. Every merge is recorded in `notebooks/`.
 
 **Live at vizmode.ai:**
+
 - **Story pages and the player:** the single story page; the player split by weight (a 790 KB core, MathJax and fonts as cached chunks); clickable citations with a sources card.
 - **The gallery:** FTS5 search with ten shelves; votes, view counts, and Popular/Top/Newest ranking.
 - **Accounts:** handles and /@handle profiles; the Account page with Plan and usage; deletion (cancels any subscription first; a deleted account's surviving tokens are refused).
@@ -175,6 +184,7 @@ Updated 2026-12-09, from `git log` on main (through `7f46aca`) and the notebooks
 - **The in-chat view:** playback events sent in order.
 
 **Since the morning, also live:**
+
 - the gallery standards page (/standards) and the review agent (a Workflow, shadow mode, off until `ANTHROPIC_API_KEY`; Haiku by default; eval harness ready);
 - review that covers every public field, with changes waiting while the gallery keeps the approved version;
 - no empty stories in My stories, and untitled ones headed by their first line;
@@ -185,6 +195,7 @@ Updated 2026-12-09, from `git log` on main (through `7f46aca`) and the notebooks
 - "Visually explain…" as the home page's first prompt.
 
 **Merged on main since 2026-12-07** (each in its notebook):
+
 - **Work accounts on the website** (`97dd97a`; PLAN.md, "Work accounts on the website"): a sign-in link from the in-chat view's "Open on vizmode.ai", 8-hour site-only sessions, no gallery, 180-day retention, the maintainer's block and proof. After its first deploy: `pnpm --filter @vizmode/mcp review member retention --yes` once, then Claude's connection test with a Team organization; neither is recorded as done.
 - **Series** (#171 to #173, `ab406b2`, `65a1892`, `afe0294`): the curated studio's, a person's own on the site, and the AI's `story.series`. Publishing a series publishes its stories (`952a10c`). The "How VizMode works" series of eight curated stories is in the gallery, brought up to date on 2026-12-09 in place with `review import --into` (`4abfbc3`), which keeps a curated story's address, votes and views and sends the change through review.
 - **Public reads leave the PublicDomain** (`ff14132`; notebooks/hosting.md, 2026-12-08): the PublicDomain writes and mirrors to the D1 read model, visitors read D1 and R2 alone, shared stories play R2 snapshots, and revisions have immutable addresses. Production serves revision addresses (seen 2026-12-09), so it is deployed, and the gallery reads from D1, so the backfill ran. The edge cache stays off until the owner adds `CLOUDFLARE_PURGE_TOKEN` (Zone → Cache Purge) and deploys again.
@@ -202,9 +213,11 @@ Updated 2026-12-09, from `git log` on main (through `7f46aca`) and the notebooks
 The deployed commit is not recorded in the repo. Deploys go through the gate from a clean, pushed HEAD that passed CI.
 
 **Built, not merged or deployed:** `review import <session> --into <gallery id>` and `review series words <page>`, on branch `review-import-into` (notebooks/hosting.md, "Updating a curated story", 2026-12-09). It imports a local session as the new revision of a curated story, keeping its ids, votes, views, series, category, license and credit. The change goes through review as a person's published change does. `--dry-run` says what would change. It needs no migration or new class. It is the way to update the eight "How VizMode works" stories without new addresses. Their redrafts are on branch `how-vizmode-works-update`, not yet voiced.
+
 - **WebKit e2e clicks** misplace while this Mac's display sleeps in a mirror set; tests press keys instead.
 
 **To do:**
+
 - **The directory portal:** re-sync it, since change sets removed `scene_remove_beat` and `scene_reset` and narrowed `scene_series_change`, and `scene_guide` gains `search` once the manual work deploys (the owner's step).
 - **Series' discretion eval:** run 2026-12-08 (`pnpm --filter @vizmode/mcp series-eval`, one run per model): Haiku, Sonnet and Opus each 4 of 4 expected, $4.88 in all. Haiku grouped the vaccines series but didn't say so. Report: `~/.vizmode/series-eval/2026-12-09T00-41-07-797Z/report.md`; notebooks/authoring.md.
 - **The review agent:** the Anthropic key, and a few mild but unambiguous unsuitable examples in `<private folder>` so the eval can measure false approvals; then `pnpm --filter @vizmode/mcp review-eval --yes`.
@@ -219,6 +232,7 @@ The deployed commit is not recorded in the repo. Deploys go through the gate fro
 - **ElevenLabs:** the resale terms.
 
 **Anatomy, 2026-12-13, live since e072b2f7** (PLAN.md, "Anatomy for patient explainers"; notebooks/anatomy.md): the `Anatomy` component draws 13 figures from two open sources, BodyParts3D and the Human Reference Atlas (CC BY 4.0, credited per source in a story's sources).
+
 - **The figures:** the heart and its four-chamber cutaway; the lungs, cut open, and the airways; the kidneys and urinary tract; the digestive tract; the liver; the brain by lobe; the eye in section; the leg's bones; the knee from the front and the side.
 - **Parts are keyed** for labels, highlight, hide and colors. Figures take `at`. Every part keeps its own colors in both themes.
 - **Loading:** from disk locally, as player chunks in browsers and the Worker engine, and carried in exported pages.
@@ -231,12 +245,14 @@ The deployed commit is not recorded in the repo. Deploys go through the gate fro
 **Narrate on vizmode.ai, 2026-12-13** (notebooks/hosting.md): the sandbox's captions popover offers "Narrate on vizmode.ai". It opens the story's page (through a work account's sign-in link where needed) with its Narrate choice already open, and a second press there narrates. Nothing is generated from the chat.
 
 **The gallery's shelves, 2026-12-13, live since 7782c325** (notebooks/hosting.md): eleven categories.
+
 - **Health and medicine** is new, and holds the TKA series, knee alignment, scoliosis and the heart. Science is now "Science and nature" and language-and-writing is "Books and writing"; ids never change.
 - **The Nightly** moved from History to News and society.
 - **Moves:** the maintainer moves a published story or series with `review shelve <id> <category> (--dry-run | --yes)`, at once and without review.
 - **Search:** the index rewrites itself when the labels change.
 
 **Docs, 2026-12-13, live since 5252b9e0** (notebooks/hosting.md): /docs is a small site, linked from the header.
+
 - **Using VizMode** comes first: Start here (a question is enough, three prompts above the stories they make), What to ask for, Stories and series, Sharing and publishing, Narration.
 - **Reference** follows: Connecting and sign-in, Tools, Your data, Troubleshooting.
 - **Old links:** `/docs#…` anchors land on their new pages.
@@ -249,11 +265,13 @@ The deployed commit is not recorded in the repo. Deploys go through the gate fro
 **From the knee series' report** (notebooks/authoring.md): scene_frame draws a draft that names its beat, and a sweep keeps its region. **Backlog triaged 2026-12-14** (issues #219 to #238, from the knee series and githost's sessions). Declined, each with its reason on the issue: #223 boolean shapes, #229 clinical sign-off, #230 printed handouts, #233 series places, #236 per-line pronunciation, #227 text on a phone (stories read well on phones). Narrowed: #220, #221, #225, #228 (to the knee and hip; its reason, waiting for stories to ask, was wrong and is corrected on the issue) and #238. Kept, in working order: #235 (check defects), #219 (a rest after a line, and holding while a control is held, as the owner decided), #222, #232 and #234 (drawing defects, reproduced first), #224, #226, #231, #220, #237, then #221, #225, #238 and #228. #105 and #182 wait on the owner.
 
 **2026-12-14, live since d67d2630** (deployed after CI and every browser suite passed on GitHub; smoke passed; the read model needed no backfill):
+
 - **The backlog of 2026-12-14** (#219 to #238): fourteen issues closed with what landed in each: rests and holds while a control is held (#219), drafts read back and discarded (#220), Angle (#221), group opacity (#222), Callouts (#224), Table's backing (#225), carry's params (#226), the knee and hip (#228), `"reach": "story"` (#231), connectors' routes (#232), Sequence (#234), replaced beats and exact `at` words (#235), the story's sheets (#237), measured text (#238).
 - **The encyclopedia of visuals, steps 1 to 3** (#240; PLAN.md; notebooks/assets.md): figures are immutable, content-addressed assets (`/catalog/<name>/<version>.json`, R2 with a D1 FTS5 index; locally a seed, a cache and an index on disk); stories pin versions; `scene_library {"assets": …}` searches. The whole skeleton is 58 figures and 201 bones. The catalog publishes before the Workers in every deploy (72 assets live).
 - **Dependencies** in pnpm's catalog, each at its latest compatible version; the site keeps TypeScript 6 (`catalogs: astro:`) for @astrojs/check. The superseded `packages/host-cf` spike is deleted.
 
 **Live since 2026-12-14, evening** (`27d56d14`; CI and every browser suite passed; smoke passed; 155 assets in the catalog's index):
+
 - **Every body system** (#240 step 4; notebooks/anatomy.md): the heart and vessels, lungs and airways, kidneys and urinary tract, digestive tract and liver (33 figures, step 4a), the brain and spinal cord, eye, ear, reproductive organs and the right side's muscles (52, step 4b). A stray check finds any part lying apart from its figure; a faint neutral skeleton stands behind organ figures; label dots stay on their own part. The old `brain` is retired (it called a lobule white matter); its pinned version is kept. Skin has no figure: both sources hold it as one surface. The knee's soft parts (#240 step 4, the Atlas where BodyParts3D lacks): `knee_joint`, `knee_joint_side`, `knee_menisci` (from above) and `knee_cruciates` (cut down the notch), right and left, drawn wholly from the Human Reference Atlas's knee, which does not register with BodyParts3D's bones (each bone 2.5–3.6 mm apart at the median once fitted alone, the knee 8–17 mm as one); the menisci and femoral cartilage are the Atlas's, the ligaments, tendons and the tibia's and kneecap's cartilage placed by rule on its own attachment sites and surfaces; its kneecap is seated in its groove (moved 6.8 mm back), and every band is checked to meet its bones as drawn. `liver` is redrawn with its quadrate lobe, its old version kept.
 - **Search** (notebooks/assets.md): a figure wholly of the parts named ranks above one they are only in (each part's share of its drawing, measured as the index is built); "of the back" is a place, met only by regions; a system's word is met only by a figure of that system; a figure is named only by the query's own words.
 
@@ -288,6 +306,8 @@ The deployed commit is not recorded in the repo. Deploys go through the gate fro
 **Gastropod and Bivalve, 2026-12-15** (#240 step 5b; notebooks/assets.md): snails, slugs and nudibranchs in one component and clams, mussels and scallops in another, both growing their shells from one rule (`shell.ts`: a coil is an aperture's ellipse swept on a logarithmic spiral, solved from a species' height over width, aperture and spire; a valve is its margin shrunk toward the beak and turned about the hinge), so the shell never changes shape and handedness holds facing either way; a snail from the side, above and held to its aperture, cut along its axis to show the body coiled in its whorls; a bivalve from the side, above and end on, opened in its left valve; counts at rest on whole numbers (`glide`, `withdraw`, `retract`; `close`, a clam's `dig`, a scallop's `swim`), each form with its moods; seven species vetted in both themes (garden snail, common whelk, leopard slug, sea lemon, hard clam, blue mussel, bay scallop); a guide page of its own, figures/snails. The manual did not change.
 
 **Echinoderm, 2026-12-16** (#240 step 5b; notebooks/assets.md): sea stars, brittle stars and sea urchins in one component, built on five round the water vascular system: a star a height field over five sectors with its spines, madreporite, grooves, tube feet and eyespots; an urchin a test under 640 measured spines, its apical disc from above and its teeth, gills and buccal feet from below; a brittle star's jointed arms off a small disc; from above, the side and below, and cut along (a star down an arm to its madreporite, an urchin down its axis) to show the madreporite, stone canal, ring canal, radial canal, ampullae and tube feet with the gut and gonads round them; counts at rest on whole numbers (`crawl`: a star stepping on its tube feet, a brittle star rowing, an urchin walking; an urchin's `chew`), each form with its moods, a star's feeding with its stomach turned out; four species vetted in both themes (common starfish, ochre star, purple sea urchin, common brittle star); sea cucumbers left for a plan of their own; a guide page of its own, figures/echinoderms. The manual did not change.
+
+**Sponge and Coral, 2026-12-16** (#240 step 5b; notebooks/assets.md): sponges and stony corals in two components sharing `sessile.ts`, the growth of bodies that stay in one place. A sponge from its growth form (vase, barrel, tubes, crust, branches) and its water: `flow` carries it in slowly at the pores and out fast at the osculum, `"mood": "resting"` stops it; its canal system (asconoid, syconoid, leuconoid) cut along, and its wall magnified to its cells at their sizes (pinacocytes, ostia, mesohyl, amoebocytes, spicules and spongin, choanocytes with collars and flagella in chambers). A coral from its colony's form (branching, massive, brain from a labyrinth, plate on a stalk), polyps out by night and in by day, bleached; a close view at true size, calices, septa and polyps; and one polyp cut in its corallite, from tentacles to dissepiments, its algae in the gastrodermis. Coral is a plan of its own, not a Cnidarian form, as a colony's props and an animal's would refuse each other. Ten species vetted in both themes (_Sycon_, _Leucosolenia_, giant barrel, yellow tube, breadcrumb, mermaid's glove; staghorn, grooved brain, mountainous star, table coral); guide pages figures/sponges and figures/corals. After review: a sponge's section is the side view cut through (the barrel's proportions to McMurray's measures and allometry); the brain coral's dome is traced without seams and shaded with its ridges in relief; and a colony's polyps come out over a drawing kept apart from `extend`, so animating it costs the frame-cost check nothing (a close view's or a section's polyp still costs 9 to 53 ms, reported). The manual did not change.
 
 **Primate, deployed 2026-12-15** (#240 step 5b; notebooks/assets.md): apes, monkeys and a lemur, its own plan posed in 3D from the side or the front (refusing all fours and climbing from the front), proportioned by the intermembral index, mass and tail over head-and-body, built by cited chest girth and limb-segment mass shares (the gorilla an adult male); on all fours on knuckles, fists or palms, upright, sitting, lying, hanging (brachiating) and climbing, by counts, with six moods and a counted chest beat; nothing drawn goes into the ground, and the layout box is measured on the drawing; seven species vetted in both themes (chimpanzee, western gorilla, Bornean orangutan, lar gibbon, olive baboon, black-handed spider monkey, ring-tailed lemur); "ape", "monkey", "primate", "great ape", "lemur" and "chimp" find them; a guide page of its own, figures/primates.
 

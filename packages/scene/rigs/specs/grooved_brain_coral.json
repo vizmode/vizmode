@@ -1,0 +1,50 @@
+{
+  "name": "grooved_brain_coral",
+  "title": "Grooved brain coral",
+  "plan": "Coral",
+  "build": {
+    "form": "brain",
+    "size": 60,
+    "proportions": {
+      "height": 0.45
+    },
+    "polyps": {
+      "corallite": 6,
+      "valley": 6,
+      "ridge": 10,
+      "groove": 4,
+      "columella": true
+    },
+    "color": "#b99a5e"
+  },
+  "terms": {
+    "common": ["grooved brain coral", "brain coral", "diploria"],
+    "scientific": ["Diploria labyrinthiformis"],
+    "ncbitaxon": ["NCBITaxon:242715"]
+  },
+  "sources": ["corals_of_the_world", "adw", "nmita"],
+  "cites": [
+    {
+      "source": "corals_of_the_world",
+      "url": "https://www.coralsoftheworld.org/species_factsheets/species_factsheet_summary/diploria-labyrinthiformis/",
+      "facts": "massive and usually hemispherical; valleys meandroid, deep and 5 to 8 mm wide; a conspicuous groove along the ridges; tan to yellowish- or grey-brown"
+    },
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Diploria_labyrinthiformis/",
+      "facts": "valleys 5 to 10 mm wide and up to 6 mm deep; ridges wider than the valleys, up to 15 mm; tentacles drawn in by day and out to feed at night"
+    },
+    {
+      "source": "nmita",
+      "url": "https://nmita.rsmas.miami.edu/database/corals/systemat/dlabyrin.htm",
+      "facts": "meandroid valleys with a continuous columella; grooved collines"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-16",
+      "how": "drawn by Coral with every listed part labeled, by day, by night and bleached, from the side, from above and close at true size, one polyp cut down its middle, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

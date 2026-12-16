@@ -1,0 +1,46 @@
+{
+  "name": "sycon_ciliatum",
+  "title": "Sycon ciliatum",
+  "plan": "Sponge",
+  "build": {
+    "form": "vase",
+    "size": 3,
+    "canals": "syconoid",
+    "spicules": "calcareous",
+    "surface": "hispid",
+    "proportions": {
+      "width": 0.2,
+      "base": 0.1,
+      "osculum": 0.09,
+      "wall": 0.035,
+      "depth": 0.88,
+      "fringe": 0.07
+    },
+    "color": "#e4d9c0"
+  },
+  "terms": {
+    "common": ["sycon", "purse sponge"],
+    "scientific": ["Sycon ciliatum"],
+    "ncbitaxon": ["NCBITaxon:27933"]
+  },
+  "sources": ["naturalis_sponges", "marlin"],
+  "cites": [
+    {
+      "source": "naturalis_sponges",
+      "url": "https://sponges-ne-atlantic.linnaeus.naturalis.nl/linnaeus_ng/app/views/species/nsr_taxon.php?id=116400",
+      "facts": "up to 9 cm long, usually 1 to 3 cm; a crown of oxeas round the terminal osculum, the oxeas 1 to 3 mm long; surface finely papillate and hairy; off-white, grey or brown; triactines with rays 100 to 200 µm"
+    },
+    {
+      "source": "marlin",
+      "url": "https://www.marlin.ac.uk/species/detail/2151",
+      "facts": "up to 5 cm tall and 7.5 mm wide; rough or furry; creamish yellow to greyish white"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-16",
+      "how": "drawn by Sponge with every listed part labeled, pumping and resting, through its current, from the side and from above, cut along its axis and magnified to its wall, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

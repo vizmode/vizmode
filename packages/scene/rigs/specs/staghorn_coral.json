@@ -1,0 +1,58 @@
+{
+  "name": "staghorn_coral",
+  "title": "Staghorn coral",
+  "plan": "Coral",
+  "build": {
+    "form": "branching",
+    "size": 50,
+    "forks": 3,
+    "proportions": {
+      "branch": 0.04
+    },
+    "polyps": {
+      "corallite": 1,
+      "spacing": 2.5,
+      "septa": 12,
+      "tentacles": 12,
+      "columella": false,
+      "branchlet": 20
+    },
+    "color": "#c39c64",
+    "tipColor": "#efe8d8"
+  },
+  "terms": {
+    "common": ["staghorn coral", "staghorn"],
+    "scientific": ["Acropora cervicornis"],
+    "ncbitaxon": ["NCBITaxon:6130"]
+  },
+  "sources": ["noaa", "corals_of_the_world", "wallace_2012", "nmita"],
+  "cites": [
+    {
+      "source": "noaa",
+      "url": "https://www.fisheries.noaa.gov/species/staghorn-coral",
+      "facts": "antler-like branches; golden tan or pale brown with white tips"
+    },
+    {
+      "source": "corals_of_the_world",
+      "url": "https://www.coralsoftheworld.org/species_factsheets/species_factsheet_summary/acropora-cervicornis/",
+      "facts": "arborescent, cylindrical branches which subdivide infrequently; pale brown or tan with white axial corallites"
+    },
+    {
+      "source": "wallace_2012",
+      "url": "https://tb.plazi.org/GgServer/html/03AA87CAFFCCFF98FEAEFF30FC894A91",
+      "facts": "branches 10.0 to 19.9 mm across; axial corallites 2.0 to 3.5 mm across outside; radial corallites nariform"
+    },
+    {
+      "source": "nmita",
+      "url": "https://nmita.rsmas.miami.edu/database/corals/systemat/acervirb.htm",
+      "facts": "branches 1 to 3 cm thick; radial corallites 0.8 to 1.0 mm across, 2 to 3 mm apart, turned toward the tips; no columella"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-16",
+      "how": "drawn by Coral with every listed part labeled, by day, by night and bleached, from the side, from above and close at true size, one polyp cut down its middle, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

@@ -355,6 +355,18 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Echinoderm"],
   },
   {
+    name: "sponges",
+    when: "sponges composed from their growth form, vases, barrels, tubes, crusts and branches, pumping water in at their pores and out at their oscula, cut to their canals or magnified to their cells",
+    sections: ["SPONGES"],
+    components: ["Sponge"],
+  },
+  {
+    name: "corals",
+    when: "stony corals composed from their growth form, branching, massive, brain and plate, their polyps out by night and in by day, bleached, seen close at true size, or a polyp cut open in its corallite",
+    sections: ["CORALS"],
+    components: ["Coral"],
+  },
+  {
     name: "things",
     when: "growing things, everyday things and signs as icons, the sky, photographs and pictures",
     sections: [
@@ -1358,6 +1370,8 @@ PITFALLS
       "Gastropod",
       "Bivalve",
       "Echinoderm",
+      "Sponge",
+      "Coral",
       "Stem",
       "Bubble",
       "Icon",
@@ -1492,6 +1506,19 @@ Echinoderm draws a sea star, a brittle star or a sea urchin ("form"), each built
   {"animate": "s", "from": 0, "to": 3, "at": "creeps", "over": "line", "ease": "linear"}
   {"set": "star", "props": {"section": "along", "mood": null, "crawl": null}, "at": "inside"}
 Parts: "star.arms", "star.disc", "star.madreporite", "star.spines", "star.eyespots"; below "star.tubeFeet", "star.ambulacralGroove", "star.mouth"; feeding "star.stomach"; on a brittle star "star.armSpines", "star.radialShields", "star.bursalSlits"; on an urchin "star.test", "star.ambulacra", "star.periproct", "star.teeth", "star.gills"; cut "star.stoneCanal", "star.ringCanal", "star.radialCanal", "star.ampullae", "star.cardiacStomach", "star.pyloricCeca", "star.gonad", an urchin's "star.lantern", "star.intestine". "star.tip" points at the leading arm's tip.
+
+SPONGES
+Sponge draws a sponge from its growth form ("form"): a vase, a barrel or a cluster of "tubes", each a cup round its spongocoel opening at an osculum; a crust over rock, its oscula on chimneys; or flat branches, their oscula in rows. A sponge has no tissues or organs: it is cells round a system of canals, and the lesson is the water. "flow" counts it on, at rest on whole numbers: in slowly through pores all over the skin, out fast through the osculum. The mood "resting" stops the current, as sponges do for minutes or hours. "canals" is how the wall is built, which limits how big a sponge grows: asconoid, a thin tube round one cavity, a few millimeters; syconoid, the wall folded into radial canals; leuconoid, a thick body of canals and small chambers, the only one that grows large, and the only one a barrel, a crust or branches may have. "section": "along" cuts it down its axis to those canals; "section": "wall" magnifies a piece of the wall to its cells: pinacocytes and the pores between them, the mesohyl with its amoebocytes, the spicules ("spicules": calcareous, siliceous or none) and spongin that hold it up, and the choanocytes, whose flagella drive the water and whose collars sieve its food. "size" is its height (a crust's width) in centimeters. The current, and a closer look:
+  {"add": {"id": "sponge", "use": "Sponge", "props": {"form": "barrel", "flow": {"$": "f"}}}}
+  {"animate": "f", "from": 0, "to": 3, "at": "pumps", "over": "line", "ease": "linear"}
+  {"set": "sponge", "props": {"section": "wall"}, "at": "cells"}
+Parts: "sponge.body", "sponge.osculum", "sponge.spongocoel", "sponge.inflow", "sponge.outflow"; cut "sponge.incurrentCanals", "sponge.chambers", "sponge.excurrentCanals"; magnified "sponge.pinacocytes", "sponge.ostia", "sponge.choanocytes", "sponge.collars", "sponge.flagella", "sponge.amoebocytes", "sponge.spicules", "sponge.spongin".
+
+CORALS
+Coral draws a stony coral, a colony of small polyps joined by a sheet of living tissue over the limestone skeleton it lays down under itself, each polyp in a cup of it, its corallite. "form" is how the skeleton grows: branching (antlers, white at the growing tips), massive (a mound of round corallites), brain (a dome of meandering valleys, a row of polyps down each, between ridges) or plate (a table of fused branches on a stalk). Its color is the algae living in its tissue. The mood "night" brings the polyps out of their cups to feed, tentacles spread; "day" draws them in; "bleached" is a colony that has lost its algae, the tissue clear over white skeleton, alive and able to recover; "extend" and "bleach" (0 to 1) drive the two. At colony scale corallites are drawn no closer than the eye can tell apart, so fewer and larger than life: say so, and show "view": "close", a patch of surface at true size, calices with their septa and the polyps in them. "section": true cuts one polyp down its middle in its corallite: tentacles with their stinging cells, the oral disc, mouth and pharynx, the mesenteries and their filaments in the gut cavity, the epidermis, mesoglea and gastrodermis full of algae, the calicodermis laying down skeleton, and the skeleton itself. Night falls on a polyp:
+  {"add": {"id": "coral", "use": "Coral", "props": {"form": "massive", "section": true, "extend": {"$": "e"}}}}
+  {"animate": "e", "from": 0, "to": 1, "at": "night", "over": "line"}
+Parts: "coral.colony", "coral.corallites", "coral.polyps", "coral.branches", "coral.axial", "coral.valleys", "coral.ridges"; close "coral.septa", "coral.tentacles", "coral.mouths"; cut "coral.tentacles", "coral.mouth", "coral.pharynx", "coral.mesenteries", "coral.cavity", "coral.gastrodermis", "coral.zooxanthellae", "coral.calicodermis", "coral.skeleton", "coral.septa", "coral.coenosarc".
 
 GROWING THINGS
 Stem draws anything that grows along a line and tapers: a root, a shoot, a leaf, a tendril, also a river or a nerve. One prop, grow (0 to 1), grows it; a root grows from its tip along a path that stays put, and "growth": "whole" grows a shoot's whole shape, so its hook stays at its tip. Root hairs keep their keys as the root lengthens, and grow in behind a bare tip:
