@@ -1,0 +1,44 @@
+{
+  "name": "brown_hydra",
+  "title": "Brown hydra",
+  "plan": "Cnidarian",
+  "build": {
+    "form": "hydra",
+    "tentacles": 6,
+    "buds": 1,
+    "proportions": {
+      "width": 0.1,
+      "tentacles": 1.2,
+      "thickness": 0.026
+    },
+    "color": "#a9743f",
+    "tentacleColor": "#b98a55",
+    "discColor": "#c99a62",
+    "organColor": "#7d4d26"
+  },
+  "terms": {
+    "common": ["brown hydra", "hydra"],
+    "scientific": ["Hydra oligactis"],
+    "ncbitaxon": ["NCBITaxon:6088"]
+  },
+  "sources": ["wikipedia", "adw"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Hydra_(genus)",
+      "facts": "a body up to 10 mm long and about 1 mm wide, extended; usually 4 to 8 tentacles, which can reach 4 to 5 times the body's length; alarmed, the tentacles shrink to small buds and the body to a small sphere; a dome, the hypostome, round the mouth"
+    },
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Hydra_oligactis/",
+      "facts": "extended, with its tentacles spread, when undisturbed; contracts and extends at intervals; buds where the stalk meets the stomach"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Cnidarian with every listed part labeled, calm, hunting and withdrawn, through a meal and a flinch, from the side and from above and cut in half, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

@@ -1514,3 +1514,93 @@ The manual was at 44,995 of its 45,000 characters. Each of the thirteen body pla
 | hosted, for developers, with links | 44,975 | 44,860 |
 
 No fact was dropped: each plan's key props are in its component's description and on its page. No passage `unvoiced.ts` swaps was changed. A test holds the rule: no body plan is named in the key props, and the animals' entry is printed once and names both ways on.
+
+## 2026-12-15: Cnidarian, jellyfish, box jellyfish, anemones and hydras (step 5b)
+
+Cnidarian (`scene/src/cnidarian.ts`) draws a jellyfish, a box jellyfish, a sea anemone or a hydra (`form`). The species are the moon jelly, the lion's mane jellyfish, the Pacific sea nettle, the Australian box jellyfish, the giant green anemone, the beadlet anemone and the brown hydra.
+
+**Medusa and polyp are one component.** They are one body plan turned over: a sac with one opening, a skin outside, a skin inside and jelly between, with tentacles round the mouth. That is what a lesson on them wants to show, two nodes of one component side by side, cut open with the same part names. In the code they share the surface of revolution, its outline and section, the threads, the fringe, the colors and the outline. What differs is what each does, so a medusa and a polyp have their own moods and counts, and what one lacks is refused.
+
+**What is left out, and why.**
+
+- _The Portuguese man o' war._ It is a colony of several kinds of zooid under one float, not one animal with a bell. Drawn as a jellyfish it would teach the mistake people already make.
+- _A coral polyp._ One polyp is an anemone in a cup, but what is asked for is the colony and its skeleton, which grows by a rule of its own.
+- _The life cycle_ (polyp, strobila, ephyra). Two nodes show its two ends; the stages between need a form of their own.
+- _Jellyfish with no tentacles_ (rhizostomes), and a view from below.
+
+**It shares Cephalopod's soft limbs.** A curve of fixed length bent by the angles along it, its blending, and its drawing as a ribbon or a tube moved from `cephalopod.ts` to `strand.ts`, which both use. Cephalopod's drawings are unchanged.
+
+**The contract.**
+
+- _Forms._ A jellyfish has `lobes`, `lappets`, `senses` (in clefts or in the lobes), `clusters`, `arms` (tapered, frilled or curtains) with `coil`, `gonads`, `canals` and `rays`. An anemone has `rows`, `tubercles` and `beads`. A hydra has `buds`. All take `tentacles`, `proportions` and colors; both bells take `clarity`.
+- _Views._ The side and above, for every form, and `section`, cut in half down the axis, from the side.
+- _Counts,_ at rest on whole numbers: `pulse` (a bell), `feed` and `contract` (a polyp).
+- _Moods._ A bell is calm, swimming or hunting; a column calm, hunting or withdrawn. They are states, not feelings, and are made of numbers each also a prop: `spread`, `trail`, `flat` and `lean`, or `spread` and `withdraw`.
+- _Refused in words,_ naming the prop and what to give instead: a pulse, a lean or clarity on a polyp; a meal, a flinch or withdrawing on a bell; a jellyfish's margin, arms, gonads and canals on any other form; rows, tubercles or beads off an anemone; buds off a hydra; a proportion the form lacks; a section from above, or of an animal drawn in; a lean from above; `coil` with no arms.
+
+**The motion, and where it comes from.**
+
+- _A pulse_ squeezes for a fifth of its stroke, refills for three tenths and coasts for half, as the moon jelly does (Gemmell et al. 2013, PMC3816424). A box jellyfish squeezes and refills for about a third each (Colin et al. 2013). The meridian keeps its length, so a bell that narrows grows taller.
+- _What hangs from the margin_ is turned by it later the farther down it is, by 0.46 of a stroke at the tips of a jellyfish and 0.3 for a box jellyfish. That lag is judged.
+- _Tentacles and arms keep their length_ in every mood and at every point of a pulse or a meal, to a billionth. Real ones stretch many times over, which `proportions` does when a story wants it. A withdrawn polyp's are the exception, drawn in to buds.
+- _A meal_ bends one tentacle to the mouth by its angles, and the food passes in. _A flinch_ is fast in and slow out.
+
+**A see-through bell holds its edge on both grounds.** The bell is a veil, thin in the middle and dense toward the margin, and its margin is a full line whose lightness is set by the bell's hue at 0.62, so a white bell shows on white and a dark one on dark. A test holds it to 2.2 against white and 3 against the dark ground.
+
+**Reference, then drawn.** For a bell, over its diameter; for a column, over its height.
+
+| species                  | NCBI   | measure                        | reference         | drawn              |
+| ------------------------ | ------ | ------------------------------ | ----------------- | ------------------ |
+| moon jelly               | 6145   | bell's height, open            | 0.36              | 0.360              |
+|                          |        | squeezed, a hemisphere         | 0.50              | 0.500              |
+|                          |        | mouth arms                     | 0.44              | 0.440              |
+|                          |        | gonads' cross                  | 0.30, 0.33        | 0.33               |
+| lion's mane jellyfish    | 27804  | mouth arms                     | about 1           | 1.00               |
+|                          |        | lobes, lappets, clusters       | 8, 32, 8          | 8, 32, 8           |
+|                          |        | tentacles                      | 560–1,200         | 208                |
+|                          |        | their length, at full stretch  | about 25          | 2.2, drawn in      |
+| Pacific sea nettle       | 880219 | bell's height                  | 0.5, hemisphere   | 0.500              |
+|                          |        | tentacles, and their length    | 24, 3–4           | 24, 2.98           |
+|                          |        | mouth arms                     | to 6              | 3.0                |
+| Australian box jellyfish | 45396  | bell's height, open            | 0.95–0.98         | 0.960              |
+|                          |        | squeezed                       | 1.23–1.32         | 1.280              |
+|                          |        | narrowing at the margin, above | 27%; 12%, 5%, 2%  | 25%; 9%, 2%, 0%    |
+|                          |        | tentacles, length by thickness | 60, 0.94 by 0.031 | 60, 0.93 by 0.031  |
+| giant green anemone      | 6112   | column's width                 | 0.58              | 0.55, 0.67 at foot |
+|                          |        | crown, tip to tip              | 0.83              | 0.834              |
+| beadlet anemone          | 6106   | tentacles, in rings            | to 192, in 6      | 192, in 6          |
+|                          |        | width                          | wider than tall   | 1.08, 1.31 at foot |
+| brown hydra              | 6088   | column's width                 | 0.10              | 0.11               |
+|                          |        | tentacles, at full stretch     | 4–8, to 4–5       | 6, 1.19, drawn in  |
+
+The references:
+
+- _Moon jelly:_ Mayer 1910, Medusae of the World, volume 3, p. 624: a disk 140 to 250 mm wide by 50 to 90 high, and a specimen 85 mm in radius with arms of 75 mm and a genital cross 51 mm wide. His text puts the gonads a third of the way out. That and the specimen's 0.30 differ, and the third was followed.
+- _Lion's mane:_ Mayer, pp. 598–599. ADW and Wikipedia agree on eight lobes and eight groups of tentacles. They differ on three things. ADW calls the bell hemispherical and Mayer a flat lens; Mayer, who describes specimens, was followed. Wikipedia sets the sense organs between the lobes and Mayer in a cleft within each; Mayer again. The count of tentacles is about 800 by Mayer and 1,200 by the other two, 70 to 150 a group. Every one would be a solid mat at the size a scene draws it, so 208 stand for them, and the guide says to give the real number in words.
+- _Sea nettle:_ Morandini and Marques 2010 (Zootaxa 2464), by Plazi's treatment; Wikipedia for its colors.
+- _Box jellyfish:_ Colin et al. 2013 (PLOS ONE 8(2): e56393), figures 1J and 3, read off the plots by eye. Wikipedia for its tentacles, 150 mm by 5 mm on a 16 cm bell while swimming.
+- _Giant green anemone:_ Wikipedia and ADW, 17.5 cm wide, 30 tall, 25 across the crown. These are its largest figures, taken as one animal's.
+- _Beadlet:_ MarLIN, species 1561, and ADW. The beads are blue acrorhagi.
+- _Hydra:_ Wikipedia's genus article, 10 mm by 1 mm and 4 to 8 tentacles; ADW for where this species buds.
+
+**Judged, not measured:** the lion's mane's bell (0.24, since Mayer says flat and gives no height) and its squeeze; the nettle's squeeze; the box jellyfish's manubrium (0.65 of the bell's height; a relative's, _Chironex yamaguchii_, is two thirds to three quarters, Lewis and Bentlage 2009); the beadlet's width as a number; the thickness of the jelly and of an anemone's walls; the lengths of anemone tentacles, fitted to the crown; six tentacles and one bud on the hydra; each mood's numbers; and every color's exact hex. No source gives the color of the giant green anemone's gonads.
+
+**What looking changed.** Every species was drawn through the component with resvg, labeled with Callouts, in dark and light, in each mood and view and through its counts, then enlarged at the margin, the joints and the overlaps.
+
+- _The box's crown had a corner,_ from an iteration that did not settle. It is solved by bisection.
+- _A box jellyfish swelled as it squeezed._ Its height is now held against its margin's width, which is what narrows.
+- _Labels pointed at the wrong thing_ in a cut anemone: the layers were drawn as full shapes one over another, so a label on the jelly landed on a gonad. Each is drawn as the wall it is. The pedal disc's label landed halfway up the column for the same reason.
+- _The clefts of a moon jelly's margin were straight-sided,_ and are drawn round.
+- _Swimming, a nettle's tentacles crossed_ behind it, the squeeze's swing added to the stream's. Water streaming past now damps the swing.
+- _A cartoon outline buried the tentacles,_ wider than what it outlined. Threads thinner than that line take none, as whiskers do.
+- _A withdrawn hydra had ears,_ tentacles shrunk in length and not in shape. They are round buds.
+
+**Labels on a sea nettle took 12 seconds for six, and now take 1.6 for all fourteen** (three for the lion's mane, the slowest; measured as processor time on a loaded computer). Two causes, both repaired where they were. Each of a lion's mane's 208 tentacles was a mark of its own, and every label is laid out against every mark; a fringe is now a mark to each ring and tone. And Callouts measured whether the same thin line runs along the same shape for every route it tried, a frilled arm's thousand points against a bell's edge each time. `liningOf` in `lint.ts` remembers its answer for each pair. It changes no layout: main's 358 in the Callouts corpus, a species' labels and an anatomy figure's alike, are drawn the same to the last digit.
+
+**A colored bell hides what is in it.** With every part labeled, the lion's mane and the nettle are warned that the stomach, the gonads and the underside can't be seen from outside. That is true of the animals as drawn, so the guide says to label those where the bell is cut in half.
+
+**Goldens.** 574 digests by `drawingDigest` match main: its 90 species at rest, facing left, alert and from above, Cephalopod's moods and counts, and its standard components with no props. The only new ones are Cnidarian's 29.
+
+**Search.** "Jellyfish", "jellies", "sea jellies", "box jellyfish", "sea anemone", "anemone", "hydra", "cnidarian" and their plurals find them. NCBI names the groups "jellyfishes" and the hydras only in Latin, so the taxa table gains the everyday words for four groups.
+
+**The guide.** A page of its own, figures/jellyfish ("JELLYFISH AND ANEMONES"), naming no species. The manual did not grow.

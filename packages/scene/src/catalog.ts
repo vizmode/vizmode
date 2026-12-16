@@ -261,6 +261,38 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "the animals' shapes and markings, from its species articles",
   },
+  marlin: {
+    id: "marlin",
+    title: "MarLIN, the Marine Life Information Network",
+    by: "The Marine Biological Association of the UK",
+    url: "https://www.marlin.ac.uk",
+    license: "facts cited",
+    note: "the animals' measurements and coloring, from its species accounts",
+  },
+  mayer_1910: {
+    id: "mayer_1910",
+    title: "Medusae of the World, volume 3: the Scyphomedusae",
+    by: "Alfred Goldsborough Mayer, Carnegie Institution of Washington, 1910",
+    url: "https://archive.org/details/medusaeofworld03mayo",
+    license: "public domain",
+    note: "jellyfish measured and described; facts cited",
+  },
+  morandini_marques_2010: {
+    id: "morandini_marques_2010",
+    title: "Revision of the genus Chrysaora Péron & Lesueur, 1810",
+    by: "André C. Morandini and Antonio C. Marques, Zootaxa 2464, 2010",
+    url: "https://treatment.plazi.org/id/03FE87DAFF9E252FFF0BFC6CFF544594",
+    license: "facts cited",
+    note: "sea nettles measured and described",
+  },
+  colin_2013: {
+    id: "colin_2013",
+    title: "Propulsion and maneuvering in cubomedusae",
+    by: "Sean P. Colin and others, PLOS ONE 8(2): e56393, 2013",
+    url: "https://doi.org/10.1371/journal.pone.0056393",
+    license: "CC BY 4.0",
+    note: "a box jellyfish's bell measured as it swims; facts cited",
+  },
 };
 
 /**
@@ -283,6 +315,7 @@ export const ASSET_PROPS: Readonly<Record<string, string>> = {
   Primate: "asset",
   Cephalopod: "asset",
   Crustacean: "asset",
+  Cnidarian: "asset",
 };
 
 /**

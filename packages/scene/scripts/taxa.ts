@@ -111,6 +111,10 @@ const PLAIN_CLASSES: ReadonlySet<string> = new Set([
  * decapods, the fiddler crabs and the Dendrobranchiata, whose shrimps
  * English also calls prawns, no plain name of their own (Wikipedia,
  * "Decapoda", "Crab", "Fiddler crab", "Lobster", "Crayfish", "Prawn").
+ * "Jellyfish" names the swimming form of the true jellyfish, the box
+ * jellyfish and others, no one clade (Wikipedia, "Jellyfish", which
+ * gives "sea jellies" too, "Box jellyfish", "Sea anemone", "Hydra
+ * (genus)"); NCBI names the hydras only in Latin.
  */
 const PLAIN: Readonly<Record<string, readonly string[]>> = {
   Accipitriformes: ["birds of prey", "raptors"],
@@ -145,6 +149,10 @@ const PLAIN: Readonly<Record<string, readonly string[]>> = {
   Nephropidae: ["lobsters"],
   Astacoidea: ["crawfish"],
   Dendrobranchiata: ["prawns", "shrimps"],
+  Scyphozoa: ["true jellyfish", "jellyfish", "sea jellies", "jellies"],
+  Cubozoa: ["box jellyfish", "box jellies", "jellyfish", "jellies"],
+  Actiniaria: ["sea anemones", "anemones"],
+  Hydra: ["hydras"],
 };
 
 const PLAIN_WHY = "NCBI's plain name";

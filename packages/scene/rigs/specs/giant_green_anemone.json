@@ -1,0 +1,50 @@
+{
+  "name": "giant_green_anemone",
+  "title": "Giant green anemone",
+  "plan": "Cnidarian",
+  "build": {
+    "form": "anemone",
+    "rows": 6,
+    "tentacles": 168,
+    "tubercles": true,
+    "proportions": {
+      "width": 0.583,
+      "tentacles": 0.13,
+      "thickness": 0.034
+    },
+    "color": "#5f7d4c",
+    "tentacleColor": "#8fc77a",
+    "discColor": "#79b377",
+    "gonadColor": "#c98fa0"
+  },
+  "terms": {
+    "common": [
+      "giant green anemone",
+      "giant green sea anemone",
+      "green surf anemone",
+      "green anemone"
+    ],
+    "scientific": ["Anthopleura xanthogrammica"],
+    "ncbitaxon": ["NCBITaxon:6112"]
+  },
+  "sources": ["wikipedia", "adw"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Anthopleura_xanthogrammica",
+      "facts": "a column to 17.5 cm wide and 30 cm tall, widest at its base, its crown to 25 cm; six or more rows of short, conical tentacles, pointed or blunt; disc and tentacles bright green"
+    },
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Anthopleura_xanthogrammica/",
+      "facts": "a column to 17 cm wide and 30 cm tall, a crown to 25 cm; at least 6 rings of tentacles round a central mouth; a pedal disk; the column dark green to brown with irregular tubercles; disc and tentacles green or blue to white, by the light it gets"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Cnidarian with every listed part labeled, calm, hunting and withdrawn, through a meal and a flinch, from the side and from above and cut in half, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

@@ -112,6 +112,7 @@ import { Anuran } from "./anuran.ts";
 import { Primate } from "./primate.ts";
 import { Arachnid } from "./arachnid.ts";
 import { Cephalopod } from "./cephalopod.ts";
+import { Cnidarian } from "./cnidarian.ts";
 import { Crustacean } from "./crustacean.ts";
 import { Cetacean } from "./cetacean.ts";
 import { Chelonian } from "./chelonian.ts";
@@ -4993,6 +4994,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Primate", Primate],
   ["Cephalopod", Cephalopod],
   ["Crustacean", Crustacean],
+  ["Cnidarian", Cnidarian],
   ["Bubble", Bubble],
   ["Icon", Icon],
   ["Dimension", Dimension],

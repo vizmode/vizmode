@@ -1,0 +1,58 @@
+{
+  "name": "australian_box_jellyfish",
+  "title": "Australian box jellyfish",
+  "plan": "Cnidarian",
+  "build": {
+    "form": "box",
+    "clarity": 0.85,
+    "tentacles": 60,
+    "proportions": {
+      "bell": 0.96,
+      "squeezed": 1.28,
+      "jelly": 0.07,
+      "tentacles": 0.94,
+      "thickness": 0.031,
+      "manubrium": 0.62
+    },
+    "color": "#a9c4da",
+    "marginColor": "#93b1cc",
+    "tentacleColor": "#c9d3dc",
+    "gonadColor": "#e2dccb",
+    "organColor": "#b9c8d6"
+  },
+  "terms": {
+    "common": [
+      "Australian box jellyfish",
+      "Australian box jelly",
+      "box jelly",
+      "sea wasp"
+    ],
+    "scientific": ["Chironex fleckeri"],
+    "ncbitaxon": ["NCBITaxon:45396"]
+  },
+  "sources": ["colin_2013", "wikipedia", "adw"],
+  "cites": [
+    {
+      "source": "colin_2013",
+      "url": "https://doi.org/10.1371/journal.pone.0056393",
+      "facts": "a bell 13.6 cm across: its height over its diameter about 0.96 open and 1.28 squeezed; its margin narrowing by about 27 percent, the walls above by 12, 5 and 2; a third of each stroke squeezing, a third refilling (figures 1 and 3)"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Chironex_fleckeri",
+      "facts": "a bell about 16 cm across, up to 35; pale blue and nearly transparent; about 15 tentacles from each of the four corners, about 150 mm long and 5 mm thick while swimming, and thinner and about 3 m long hunting; four clusters of eyes, 24 in all"
+    },
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Chironex_fleckeri/",
+      "facts": "a transparent, box-shaped bell, usually 16 to 24 cm across; pedalia at its corners, each with up to 15 tentacles, which have a slight blue-gray tint; 24 eyes"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Cnidarian with every listed part labeled, calm, swimming and hunting, through a pulse of its bell, from the side and from above and cut in half, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

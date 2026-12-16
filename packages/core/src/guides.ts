@@ -331,6 +331,12 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Crustacean"],
   },
   {
+    name: "jellyfish",
+    when: "jellyfish, box jellyfish, sea anemones and hydras composed from their build, pulsing, feeding and drawing in, or cut in half",
+    sections: ["JELLYFISH AND ANEMONES"],
+    components: ["Cnidarian"],
+  },
+  {
     name: "things",
     when: "growing things, everyday things and signs as icons, the sky, photographs and pictures",
     sections: [
@@ -1329,6 +1335,7 @@ PITFALLS
       "Primate",
       "Cephalopod",
       "Crustacean",
+      "Cnidarian",
       "Stem",
       "Bubble",
       "Icon",
@@ -1431,6 +1438,13 @@ Crustacean draws a crab, a lobster or a crayfish, or a shrimp ("form") from its 
   {"add": {"id": "lobster", "use": "Crustacean", "props": {"form": "lobster", "flip": {"$": "f"}}, "place": [{"origin": [{"$": "3 - 4 * f"}, -1]}]}}
   {"animate": "f", "from": 0, "to": 2, "at": "flees", "over": "line", "ease": "linear"}
 Parts: "lobster.crusher", "lobster.cutter", "lobster.carapace", "lobster.abdomen", "lobster.tail", "lobster.antenna"; on a crab "crab.claw", "crab.movableFinger", "crab.leg2"; with "paddles": true "crab.leg4" is its swimming leg and "crab.paddle" that leg's flat end; "crab.foot" points at its first walking leg's foot, which no claw covers.
+
+JELLYFISH AND ANEMONES
+Cnidarian draws a jellyfish, a box jellyfish, a sea anemone or a hydra ("form") from its parts. The first two are medusae, a bell hanging mouth down that swims; the others are polyps, a column standing mouth up, fixed by its foot: one body plan turned over, so the two side by side explain each other. A bell is see-through, as far as "clarity" says: a clear one shows its stomach, gonads and canals, and a deeply colored one hides them, so label those where it is cut in half. A jellyfish has four oral arms round its mouth and tentacles round its margin, or under it in "clusters"; a box jellyfish has none of the arms, its tentacles on four pedalia and its eyes on the bell's flat sides. "tentacles" is how many to draw, fewer than some have: say the real number in words. "view": "above" shows the four gonads of a jellyfish, or an anemone's disc. "section": true cuts any of them in half, to show the jelly between its two skins, the stomach and the one opening to it.
+"pulse" counts a bell's strokes: it squeezes fast, refills slowly and coasts, and what hangs from it follows later the farther down. A pulse keeps the bell where it is, so carry the node along the way it swims; in the mood "swimming" it tips the way it faces. "contract" counts an anemone or a hydra pulling in fast and opening slowly, and "feed" a tentacle bringing food to its mouth. Moods are states, not feelings, which these animals, with no brain, don't show: calm, swimming or hunting for a bell; calm, hunting or withdrawn for a column. Tentacles keep their length; "proportions": {"tentacles": …} lets them out. What a form doesn't have is refused in words. A jellyfish swims up:
+  {"add": {"id": "jelly", "use": "Cnidarian", "props": {"pulse": {"$": "p"}}, "place": [{"center": [0, {"$": "-1.5 + 0.8 * p"}]}, {"height": 4}]}}
+  {"animate": "p", "from": 0, "to": 3, "at": "pulses", "over": "line", "ease": "linear"}
+Parts: "jelly.exumbrella", "jelly.margin", "jelly.rhopalia", "jelly.arm1", "jelly.gonads", "jelly.tentacles"; cut in half "jelly.mesoglea", "jelly.stomach", "jelly.manubrium"; on an anemone "anemone.oralDisc", "anemone.column", "anemone.pedalDisc" and, cut, "anemone.pharynx", "anemone.mesenteries". "jelly.tentacle" and "jelly.arm" point at a tip.
 
 GROWING THINGS
 Stem draws anything that grows along a line and tapers: a root, a shoot, a leaf, a tendril, also a river or a nerve. One prop, grow (0 to 1), grows it; a root grows from its tip along a path that stays put, and "growth": "whole" grows a shoot's whole shape, so its hook stays at its tip. Root hairs keep their keys as the root lengthens, and grow in behind a bare tip:

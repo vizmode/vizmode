@@ -387,6 +387,14 @@ void suite("bodies", () => {
       "monodon",
       "pugilator",
       "prawn",
+      // Nor "jellyfish", "anemone" or "hydra", the forms Cnidarian draws.
+      "moon",
+      "lion",
+      "nettle",
+      "wasp",
+      "beadlet",
+      "aurelia",
+      "chironex",
     ]) {
       assert.doesNotMatch(words, new RegExp(`\\b${kind}s?\\b`, "i"), kind);
     }

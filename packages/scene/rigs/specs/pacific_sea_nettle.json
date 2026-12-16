@@ -1,0 +1,60 @@
+{
+  "name": "pacific_sea_nettle",
+  "title": "Pacific sea nettle",
+  "plan": "Cnidarian",
+  "build": {
+    "form": "jellyfish",
+    "clarity": 0.35,
+    "lobes": 8,
+    "lappets": 32,
+    "tentacles": 24,
+    "arms": "frilled",
+    "coil": 5,
+    "gonads": "folds",
+    "canals": "pouches",
+    "rays": 16,
+    "proportions": {
+      "bell": 0.5,
+      "squeezed": 0.64,
+      "jelly": 0.09,
+      "lobes": 0.03,
+      "tentacles": 3,
+      "thickness": 0.013,
+      "arms": 3,
+      "gonads": 0.4,
+      "manubrium": 0.08
+    },
+    "color": "#c98f45",
+    "marginColor": "#a9602f",
+    "markColor": "#e6c084",
+    "tentacleColor": "#8f3a34",
+    "armColor": "#eadcc6",
+    "gonadColor": "#d9a86a",
+    "organColor": "#a8703e"
+  },
+  "terms": {
+    "common": ["Pacific sea nettle", "West Coast sea nettle", "sea nettle"],
+    "scientific": ["Chrysaora fuscescens"],
+    "ncbitaxon": ["NCBITaxon:880219"]
+  },
+  "sources": ["morandini_marques_2010", "wikipedia"],
+  "cites": [
+    {
+      "source": "morandini_marques_2010",
+      "url": "https://treatment.plazi.org/id/03FE87DAFF9E252FFF0BFC6CFF544594",
+      "facts": "a hemispherical bell to 30 cm, yellowish- or reddish-brown and darker near the margin, with 16 to 32 clearer stripes running out from its top; 32 rounded lappets, 8 sense organs in deep clefts; 24 reddish tentacles, 3 to an octant, 3 to 4 times the bell's width; frilled oral arms wound in a spiral, up to 6 times the bell's width; 16 stomach pouches"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Chrysaora_fuscescens",
+      "facts": "a golden-brown bell with a reddish tint; long, spiraling, whitish oral arms; 24 maroon tentacles"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-15",
+      "how": "drawn by Cnidarian with every listed part labeled, calm, swimming and hunting, through a pulse of its bell, from the side and from above and cut in half, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

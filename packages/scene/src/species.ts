@@ -47,7 +47,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod" or "Crustacean". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean" or "Cnidarian". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -376,6 +376,34 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "antennae",
     "accent",
     "eye",
+  ],
+  Cnidarian: [
+    "form",
+    "proportions",
+    "clarity",
+    "lobes",
+    "lappets",
+    "senses",
+    "tentacles",
+    "clusters",
+    "rows",
+    "arms",
+    "coil",
+    "gonads",
+    "canals",
+    "rays",
+    "tubercles",
+    "beads",
+    "buds",
+    "color",
+    "marginColor",
+    "markColor",
+    "tentacleColor",
+    "armColor",
+    "gonadColor",
+    "organColor",
+    "discColor",
+    "beadColor",
   ],
 };
 
@@ -923,6 +951,42 @@ export const PLAN_PARTS: Readonly<
     ["pattern", "markings"],
     ["stripe", "dark stripe"],
   ],
+  Cnidarian: [
+    ["exumbrella", "bell (exumbrella)"],
+    ["subumbrella", "underside of the bell (subumbrella)"],
+    ["mesoglea", "jelly (mesoglea)"],
+    ["margin", "margin of the bell"],
+    ["lappets", "lappets"],
+    ["velarium", "velarium"],
+    ["rhopalia", "sense organs (rhopalia)", { velarium: "eyes (rhopalia)" }],
+    ["rays", "stripes"],
+    ["arm1", "oral arm"],
+    ["manubrium", "manubrium"],
+    ["lips", "lips"],
+    ["pedalia", "pedalia"],
+    ["stomach", "stomach"],
+    ["pouches", "gastric pouches"],
+    ["canals", "radial canals"],
+    ["ringCanal", "ring canal"],
+    ["gonads", "gonads"],
+    ["column", "column"],
+    ["tubercles", "sticky tubercles"],
+    ["beads", "stinging beads (acrorhagi)"],
+    ["stalk", "stalk"],
+    ["pedalDisc", "pedal disc"],
+    ["basalDisc", "basal disc"],
+    ["oralDisc", "oral disc"],
+    ["hypostome", "hypostome"],
+    ["mouth", "mouth"],
+    ["pharynx", "pharynx"],
+    ["mesenteries", "mesenteries"],
+    ["ectoderm", "outer skin (ectoderm)"],
+    ["endoderm", "inner skin (endoderm)"],
+    ["cavity", "gastrovascular cavity"],
+    ["tentacles", "tentacles"],
+    ["bud1", "bud"],
+    ["food", "food"],
+  ],
 };
 
 /**
@@ -963,6 +1027,7 @@ export const PLAN_SHOWS: Readonly<
     { section: true },
   ],
   Crustacean: [{ view: "above" }, { view: "below" }],
+  Cnidarian: [{ section: true }, { feed: 0.3 }],
 };
 
 /** Every key an element tree holds, at any depth. */

@@ -691,6 +691,54 @@ void suite("the catalog", () => {
         query,
       );
     }
+    // Jellyfish, box jellyfish, anemones and a hydra, by the kinds NCBI
+    // names and the English it lacks.
+    const jellies = [
+      "lions_mane_jellyfish",
+      "moon_jelly",
+      "pacific_sea_nettle",
+    ];
+    const swimmers = [...jellies, "australian_box_jellyfish"].toSorted();
+    const anemones = ["beadlet_anemone", "giant_green_anemone"];
+    for (const query of ["jellyfish", "jellyfishes", "jellies"]) {
+      assert.deepEqual(await sorted(query), swimmers, query);
+    }
+    for (const query of ["cnidarian", "cnidarians"]) {
+      assert.deepEqual(
+        await sorted(query),
+        [...swimmers, ...anemones, "brown_hydra"].toSorted(),
+        query,
+      );
+    }
+    for (const query of ["sea anemone", "sea anemones", "anemones"]) {
+      assert.deepEqual(
+        (await both.search(query, { limit: 2 })).map((c) => c.name).toSorted(),
+        anemones,
+        query,
+      );
+    }
+    for (const [query, name] of [
+      ["moon jelly", "moon_jelly"],
+      ["moon jellies", "moon_jelly"],
+      ["moon jellyfish", "moon_jelly"],
+      ["lion's mane", "lions_mane_jellyfish"],
+      ["sea nettle", "pacific_sea_nettle"],
+      ["sea nettles", "pacific_sea_nettle"],
+      ["box jellyfish", "australian_box_jellyfish"],
+      ["box jelly", "australian_box_jellyfish"],
+      ["sea wasp", "australian_box_jellyfish"],
+      ["hydra", "brown_hydra"],
+      ["hydras", "brown_hydra"],
+      ["Aurelia aurita", "moon_jelly"],
+      ["Chironex fleckeri", "australian_box_jellyfish"],
+      ["Actinia equina", "beadlet_anemone"],
+    ]) {
+      assert.equal(
+        (await both.search(query!, { limit: 1 }))[0]?.name,
+        name,
+        query,
+      );
+    }
     const prey = await both.search("bird of prey", { limit: 5 });
     assert.deepEqual(
       prey

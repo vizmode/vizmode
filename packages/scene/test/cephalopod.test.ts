@@ -10,19 +10,18 @@ import {
   CEPHALOPOD_MOODS,
   JET_SQUEEZE,
   STRIKE_STRETCH,
-  blendCurves,
   cephalopodBuild,
-  curveLength,
   shellOf,
   solve,
 } from "../src/cephalopod.ts";
-import type { ArmCurve } from "../src/cephalopod.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import type { Vec } from "../src/geometry.ts";
 import type { Frame, Mark } from "../src/mark.ts";
 import { exactMarkBox, formatIssue, markBox } from "../src/mark.ts";
 import { transformPath } from "../src/path.ts";
 import type { Scene } from "../src/scene.ts";
+import type { Strand } from "../src/strand.ts";
+import { blendCurves, curveLength } from "../src/strand.ts";
 import type { SpeciesBody } from "../src/species.ts";
 import {
   BUILD_PROPS,
@@ -179,7 +178,7 @@ function buildOf(name: string, props: Record<string, unknown> = {}) {
 }
 
 /** A tube's volume along a curve: the sum of each step's π r² ds. */
-function volume(c: ArmCurve): number {
+function volume(c: Strand): number {
   let v = 0;
   for (let i = 1; i < c.pts.length; i++) {
     const r = (c.r[i]! + c.r[i - 1]!) / 2;

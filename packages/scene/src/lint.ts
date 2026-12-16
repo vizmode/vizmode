@@ -1513,6 +1513,27 @@ export function liningOf(line: InkMark, shape: InkMark): boolean {
   if (line.width > LINING_WIDTH) {
     return false;
   }
+  let known = linings.get(line);
+  if (known === undefined) {
+    known = new WeakMap();
+    linings.set(line, known);
+  }
+  let out = known.get(shape);
+  if (out === undefined) {
+    out = runsNear(line, shape);
+    known.set(shape, out);
+  }
+  return out;
+}
+
+/**
+ * What `liningOf` found for each line and shape: a Callouts layout asks
+ * it of the same two for every route it tries, and measuring each point
+ * of a frill against each edge of a bell took nearly all its time.
+ */
+const linings = new WeakMap<InkMark, WeakMap<InkMark, boolean>>();
+
+function runsNear(line: InkMark, shape: InkMark): boolean {
   let near = 0;
   let total = 0;
   for (const run of line.lines) {

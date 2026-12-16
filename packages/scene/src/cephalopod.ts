@@ -35,6 +35,17 @@ import type { Vec } from "./geometry.ts";
 import { clamp, cycle, lerp, smoothstep } from "./kit.ts";
 import * as P from "./path.ts";
 import { turning } from "./posing.ts";
+import type { Strand } from "./strand.ts";
+import {
+  STRAND_STEPS,
+  blendCurves,
+  ccw,
+  ringPts,
+  softened,
+  strand,
+  toward,
+  tubePath,
+} from "./strand.ts";
 import { suggest } from "./suggest.ts";
 import type { Camera, Station, V3, View } from "./tube.ts";
 import {
@@ -52,7 +63,6 @@ import {
   onRun,
   patchOn,
   project,
-  rotate3,
   scale3,
   sub3,
   surface,
@@ -405,77 +415,10 @@ export const STRIKE_STRETCH = 1.6;
 /** An escape jet narrows the mantle to this share of its girth (notebooks/assets.md). */
 export const JET_SQUEEZE = 0.69;
 
-/** Steps along an arm: enough that a curl reads round. */
-const ARM_STEPS = 40;
-
 /** Stations along the body, crown to mantle tip. */
 const STATIONS = 40;
 
 // ----- Arms as curves of fixed length --------------------------------------
-
-/** An arm's centerline, its oral side at each point, and its radius. */
-export interface ArmCurve {
-  readonly pts: readonly V3[];
-  readonly oral: readonly V3[];
-  readonly r: readonly number[];
-}
-
-/**
- * A curve `length` long from `root`, starting along `T0`, its tangent
- * turned at each point by `bend` (a rotation, radians per unit length,
- * about the axis it points along). Each step is the same length, so the
- * curve is exactly as long whatever it bends; the oral side turns with
- * the tangent, so the suckers stay on it as an arm curls.
- */
-export function integrateArm(
-  root: V3,
-  T0: V3,
-  O0: V3,
-  length: number,
-  radius: (u: number) => number,
-  bend: (u: number, T: V3) => V3,
-): ArmCurve {
-  const du = length / ARM_STEPS;
-  let T = norm3(T0);
-  let O = norm3(sub3(O0, scale3(T, dot3(O0, T))), norm3(cross3(T, [0, 0, 1])));
-  let p = root;
-  const pts: V3[] = [root];
-  const oral: V3[] = [O];
-  const r: number[] = [radius(0)];
-  for (let i = 0; i < ARM_STEPS; i++) {
-    const w = bend((i + 0.5) / ARM_STEPS, T);
-    const k = len3(w);
-    if (k * du > 1e-9) {
-      const axis = scale3(w, 1 / k);
-      const deg = (k * du) / DEG;
-      p = add3(p, scale3(rotate3(T, axis, deg / 2), du));
-      T = norm3(rotate3(T, axis, deg));
-      O = norm3(rotate3(O, axis, deg));
-    } else {
-      p = add3(p, scale3(T, du));
-    }
-    pts.push(p);
-    oral.push(O);
-    r.push(radius((i + 1) / ARM_STEPS));
-  }
-  return { pts, oral, r };
-}
-
-/** A curve's length, summed along it. */
-export function curveLength(pts: readonly V3[]): number {
-  let s = 0;
-  for (let i = 1; i < pts.length; i++) {
-    s += len3(sub3(pts[i]!, pts[i - 1]!));
-  }
-  return s;
-}
-
-/** A rotation turning `T` toward `D` at `k` radians per unit length. */
-function toward(T: V3, D: V3, k: number): V3 {
-  const a = cross3(T, D);
-  const l = len3(a);
-  return l < 1e-9 ? [0, 0, 0] : scale3(a, k / l);
-}
 
 /** A rotation pitching `T` up toward the vertical at `k` radians per unit length. */
 function upward(T: V3, k: number): V3 {
@@ -671,7 +614,7 @@ export interface Arm {
   readonly pair: number;
   readonly side: -1 | 1;
   readonly tentacle: boolean;
-  readonly curve: ArmCurve;
+  readonly curve: Strand;
   /** Where the club begins, as a share of the curve; 1 for an arm. */
   readonly club: number;
 }
@@ -752,7 +695,7 @@ function groundArm(
   pose: Pose,
   pair: number,
   side: -1 | 1,
-): ArmCurve {
+): Strand {
   const f = b.feeling;
   const shape = body.shape;
   const L = b.q.arms * shape.pairs[pair]!;
@@ -780,7 +723,7 @@ function groundArm(
   const dipA = clamp(
     wanted,
     angleFor(arcOf, 0.55 * L),
-    angleFor(arcOf, (3 * L) / ARM_STEPS),
+    angleFor(arcOf, (3 * L) / STRAND_STEPS),
   );
   const dip = dipA / DEG;
   const heading: V3 = [Math.cos(yaw * DEG), side * Math.sin(yaw * DEG), 0];
@@ -804,11 +747,11 @@ function groundArm(
   const axis =
     cross3(tilted(hp), heading)[2] >= 0 ? tilted(hp) : tilted(scale3(hp, -1));
   // The suckers face the mouth at the root, and the bottom once the arm lies on it.
-  const ground2 = integrateArm(root.p, d0, [0, 0, -1], L, radius, (u, T) => {
+  const ground2 = strand(root.p, d0, [0, 0, -1], L, radius, (u, T) => {
     // The step the arc ends in turns by the share of it in the arc, so
     // the arm leaves it level, neither into the bottom nor off it.
     const s = u * L;
-    const du = L / ARM_STEPS;
+    const du = L / STRAND_STEPS;
     const inArc = clamp((s1 - s) / du + 0.5);
     if (inArc > 0) {
       return upward(T, inArc / rho);
@@ -831,65 +774,6 @@ function groundArm(
   return blendCurves(ground2, trailed, pose.trail);
 }
 
-/**
- * Two poses of one arm blended as an arm moves between them: the angles
- * it points at along its length are blended, never its points, so it
- * keeps its length. Each pose is read as its heading round the axis
- * `about` and its slope along that axis at every step, the heading
- * carried on from step to step through whole turns, so a curl unwinds
- * and an arm swings round by its own side. Blended as bare directions
- * instead, an arm swinging from behind to ahead turns by the shortest
- * way, which near a half turn may be down through the bottom.
- */
-export function blendCurves(
-  a: ArmCurve,
-  c: ArmCurve,
-  t: number,
-  about: "z" | "y" = "z",
-): ArmCurve {
-  if (t <= 0) {
-    return a;
-  }
-  if (t >= 1) {
-    return c;
-  }
-  const up = about === "z" ? 2 : 1;
-  const across = about === "z" ? 1 : 2;
-  const angles = (q: ArmCurve): (readonly [number, number, number])[] => {
-    let last = 0;
-    return q.pts.slice(1).map((p, i) => {
-      const d = sub3(p, q.pts[i]!);
-      const l = len3(d);
-      const h = Math.atan2(d[across], d[0]);
-      last =
-        i === 0 ? h : h + 2 * Math.PI * Math.round((last - h) / (2 * Math.PI));
-      return [last, Math.asin(clamp(d[up] / Math.max(l, 1e-9), -1, 1)), l];
-    });
-  };
-  const from = angles(a);
-  const to = angles(c);
-  const blend3 = (x: V3, y: V3): V3 =>
-    norm3(add3(scale3(x, 1 - t), scale3(y, t)), x);
-  let p = add3(scale3(a.pts[0]!, 1 - t), scale3(c.pts[0]!, t));
-  const pts: V3[] = [p];
-  for (let i = 0; i < from.length; i++) {
-    const [h0, e0, l0] = from[i]!;
-    const [h1, e1, l1] = to[i]!;
-    const h = lerp(h0, h1, t);
-    const e = lerp(e0, e1, t);
-    const l = lerp(l0, l1, t);
-    const flat = l * Math.cos(e);
-    const [x, y, z] = [flat * Math.cos(h), flat * Math.sin(h), l * Math.sin(e)];
-    p = add3(p, about === "z" ? [x, y, z] : [x, z, y]);
-    pts.push(p);
-  }
-  return {
-    pts,
-    oral: a.oral.map((o, i) => blend3(o, c.oral[i]!)),
-    r: a.r.map((r, i) => lerp(r, c.r[i]!, t)),
-  };
-}
-
 /** An arm streaming straight ahead of the crown, as in a jet the arms trail. */
 function trailingArm(
   body: Body,
@@ -897,11 +781,11 @@ function trailingArm(
   side: -1 | 1,
   L: number,
   radius: (u: number) => number,
-): ArmCurve {
+): Strand {
   const root = crownRoot(body, side * PAIR_ANGLE[pair]!);
   const T0 = norm3(add3(body.st[0]!.t, scale3(root.out, 0.12)));
   // Bent gently back toward the axis, so the tips gather.
-  return integrateArm(root.p, T0, scale3(root.out, -1), L, radius, (u, T) =>
+  return strand(root.p, T0, scale3(root.out, -1), L, radius, (u, T) =>
     toward(T, scale3(root.out, -1), (0.35 * (1 - u)) / L),
   );
 }
@@ -913,7 +797,7 @@ function waterArm(
   pose: Pose,
   pair: number,
   side: -1 | 1,
-): ArmCurve {
+): Strand {
   const f = b.feeling;
   const shape = body.shape;
   const L = b.q.arms * shape.pairs[pair]!;
@@ -932,29 +816,22 @@ function waterArm(
   );
   const raised = pair === 0 ? f.raise : pair === 1 ? 0.35 * f.raise : 0;
   const turns = 0.12 + 0.55 * f.curl - 0.1 * f.spread;
-  const own = integrateArm(
-    root.p,
-    T0,
-    scale3(root.out, -1),
-    L,
-    radius,
-    (u, T) => {
-      // Gathered toward the axis, the tip curled toward the oral side,
-      // a raised arm bent up and back over the head.
-      const oralSide = scale3(root.out, -1);
-      const gather = toward(
-        T,
-        oralSide,
-        ((2 * Math.PI * turns) / L) * (0.4 + 2.2 * u * u),
-      );
-      const lift = toward(
-        T,
-        x0.u,
-        ((Math.PI * 0.9 * raised) / L) * (1 - 0.4 * u),
-      );
-      return add3(gather, lift);
-    },
-  );
+  const own = strand(root.p, T0, scale3(root.out, -1), L, radius, (u, T) => {
+    // Gathered toward the axis, the tip curled toward the oral side,
+    // a raised arm bent up and back over the head.
+    const oralSide = scale3(root.out, -1);
+    const gather = toward(
+      T,
+      oralSide,
+      ((2 * Math.PI * turns) / L) * (0.4 + 2.2 * u * u),
+    );
+    const lift = toward(
+      T,
+      x0.u,
+      ((Math.PI * 0.9 * raised) / L) * (1 - 0.4 * u),
+    );
+    return add3(gather, lift);
+  });
   if (pose.trail <= 0) {
     return own;
   }
@@ -977,7 +854,7 @@ function tentacleOf(
   body: Body,
   pose: Pose,
   side: -1 | 1,
-): ArmCurve {
+): Strand {
   const f = b.feeling;
   const shape = body.shape;
   const e = pose.stretch;
@@ -995,26 +872,20 @@ function tentacleOf(
       scale3(x0.u, -0.12 * (1 - pose.strike)),
     ),
   );
-  const own = integrateArm(
-    root.p,
-    T0,
-    scale3(root.out, -1),
-    L,
-    radius,
-    (u, T) =>
-      toward(
-        T,
-        scale3(root.out, -1),
-        ((1 - pose.strike) * (0.5 + 1.2 * u) * (0.2 + 0.4 * f.curl)) /
-          Math.max(0.05, L),
-      ),
+  const own = strand(root.p, T0, scale3(root.out, -1), L, radius, (u, T) =>
+    toward(
+      T,
+      scale3(root.out, -1),
+      ((1 - pose.strike) * (0.5 + 1.2 * u) * (0.2 + 0.4 * f.curl)) /
+        Math.max(0.05, L),
+    ),
   );
   if (pose.trail <= 0) {
     return own;
   }
   return blendCurves(
     own,
-    integrateArm(root.p, x0.t, scale3(root.out, -1), L, radius, (_u, T) =>
+    strand(root.p, x0.t, scale3(root.out, -1), L, radius, (_u, T) =>
       toward(T, scale3(root.out, -1), 0.3 / Math.max(0.05, L)),
     ),
     pose.trail,
@@ -1069,98 +940,6 @@ function toner(): Tone {
     }
     return v;
   };
-}
-
-/** Points counterclockwise, so outlines in one path fill as their union. */
-function ccw(pts: readonly Vec[]): Vec[] {
-  let a = 0;
-  for (let i = 0; i < pts.length; i++) {
-    const p = pts[i]!;
-    const q = pts[(i + 1) % pts.length]!;
-    a += p[0] * q[1] - q[0] * p[1];
-  }
-  return a < 0 ? pts.slice().reverse() : pts.slice();
-}
-
-/** A closed outline with its corners rounded over about `r` either side, as flesh rounds them. */
-function softened(pts: readonly Vec[], r: number): Vec[] {
-  const at = [0];
-  pts.forEach((p, i) => {
-    const q = pts[(i + 1) % pts.length]!;
-    at.push(at[i]! + Math.hypot(q[0] - p[0], q[1] - p[1]));
-  });
-  const total = at[pts.length]!;
-  const n = Math.min(160, Math.max(24, Math.round((3 * total) / r)));
-  const even: Vec[] = [];
-  let j = 0;
-  for (let i = 0; i < n; i++) {
-    const d = (total * i) / n;
-    while (j + 1 < pts.length && at[j + 1]! <= d) {
-      j++;
-    }
-    const t = (d - at[j]!) / (at[j + 1]! - at[j]! || 1);
-    const p = pts[j]!;
-    const q = pts[(j + 1) % pts.length]!;
-    even.push([lerp(p[0], q[0], t), lerp(p[1], q[1], t)]);
-  }
-  const w = [1, 3, 5, 6, 5, 3, 1];
-  return even.map((_, i) => {
-    let x = 0;
-    let y = 0;
-    w.forEach((c, m) => {
-      const p = even[(i + m - 3 + n) % n]!;
-      x += (c * p[0]) / 24;
-      y += (c * p[1]) / 24;
-    });
-    return [x, y];
-  });
-}
-
-/** A circle's outline as points. */
-function ringPts(c: Vec, r: number, n = 14): Vec[] {
-  return Array.from({ length: n }, (_, i) => {
-    const a = (2 * Math.PI * i) / n;
-    return [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)] as Vec;
-  });
-}
-
-/** A segment from a to z, r0 wide at a and r1 at z: the outline a swept sphere projects to. */
-function capsulePts(a: Vec, c: Vec, r0: number, r1: number, n = 6): Vec[] {
-  const ang = Math.atan2(c[1] - a[1], c[0] - a[0]);
-  const pts: Vec[] = [];
-  for (let i = 0; i <= n; i++) {
-    const t = ang + Math.PI / 2 + (Math.PI * i) / n;
-    pts.push([a[0] + r0 * Math.cos(t), a[1] + r0 * Math.sin(t)]);
-  }
-  for (let i = 0; i <= n; i++) {
-    const t = ang - Math.PI / 2 + (Math.PI * i) / n;
-    pts.push([c[0] + r1 * Math.cos(t), c[1] + r1 * Math.sin(t)]);
-  }
-  return pts;
-}
-
-/**
- * A round tube's outline along a curve, as the camera sees it: the
- * union of the capsules its steps project to, exact for a swept sphere
- * seen orthographically, and whole however tightly it curls.
- */
-function tubePath(
-  cam: Camera,
-  pts: readonly V3[],
-  r: readonly number[],
-  caps = 6,
-): P.Path {
-  const q = pts.map((p) => project(cam, p));
-  const out: P.Path[] = [];
-  for (let i = 0; i + 1 < q.length; i++) {
-    out.push(
-      P.polyline(
-        ccw(capsulePts(q[i]!, q[i + 1]!, r[i]!, r[i + 1]!, caps)),
-        true,
-      ),
-    );
-  }
-  return out.flat();
 }
 
 /** The outline of a run of stations: the union of the hulls of each two neighboring rings. */
@@ -1413,7 +1192,7 @@ function drawEye(
  * and hangs below the head's outline, a squid's steeply, its eye being
  * as deep as its head, so it never crosses the eye.
  */
-function siphonCurve(b: CephalopodBuild, body: Body, pose: Pose): ArmCurve {
+function siphonCurve(b: CephalopodBuild, body: Body, pose: Pose): Strand {
   const shape = body.shape;
   const octopus = b.form === "octopus";
   const base =
@@ -1426,7 +1205,7 @@ function siphonCurve(b: CephalopodBuild, body: Body, pose: Pose): ArmCurve {
     : scale3(base.u, b.form === "squid" ? -0.95 : -0.55);
   const r0 = shape.armR * (octopus ? 0.62 : 0.8) * b.q.girth;
   const mouth = 1 + 0.35 * pose.flow;
-  return integrateArm(
+  return strand(
     root,
     norm3(add3(base.t, dir)),
     base.u,
@@ -1446,7 +1225,7 @@ export interface Solved {
   readonly pose: Pose;
   readonly body: Body;
   readonly arms: Arm[];
-  readonly siphon: ArmCurve;
+  readonly siphon: Strand;
 }
 
 /** A coleoid's pose solved: its body's stations, its arms and its siphon. */
@@ -1641,7 +1420,7 @@ function webPieces(
     ...[0, 1, 2, 3].map((p) => arms.find((a) => a.pair === p && a.side > 0)!),
   ];
   const out: Layer[] = [];
-  const m = Math.max(2, Math.round(b.q.web * ARM_STEPS));
+  const m = Math.max(2, Math.round(b.q.web * STRAND_STEPS));
   for (let i = 0; i < ring.length; i++) {
     const A = ring[i]!.curve;
     const B = ring[(i + 1) % ring.length]!.curve;
@@ -1926,8 +1705,8 @@ interface Nautilus {
   readonly hoodEdge: number;
   readonly mouth: V3;
   readonly eye: Station;
-  readonly cirri: ArmCurve[];
-  readonly siphon: ArmCurve;
+  readonly cirri: Strand[];
+  readonly siphon: Strand;
   readonly withdraw: number;
   readonly flow: number;
 }
@@ -1980,7 +1759,7 @@ function nautilusOf(b: CephalopodBuild): Nautilus {
   // The mouth, under the hood's front edge, the tentacles round it.
   const mouth = add3(ap.p, [out - 0.16, 0, -0.34 * ap.ry]);
   const count = b.cirri;
-  const cirri: ArmCurve[] = [];
+  const cirri: Strand[] = [];
   const len = (b.q.tentacles * 1.5 + 0.06) * (1 - drawn);
   const fan = lerp(0.6, 1.1, f.spread) + 0.25 * f.rise;
   for (let i = 0; i < count; i++) {
@@ -1997,7 +1776,7 @@ function nautilusOf(b: CephalopodBuild): Nautilus {
     const L = Math.max(0.004, len * (0.62 + 0.38 * ((i * 0.618034) % 1)));
     const r0 = 0.013 * (0.8 + 0.4 * ((i * 0.381966) % 1));
     cirri.push(
-      integrateArm(
+      strand(
         root,
         T0,
         scale3(outward, -1),
@@ -2021,7 +1800,7 @@ function nautilusOf(b: CephalopodBuild): Nautilus {
   }
   // The funnel under the head, two lobes rolled into a tube, turned
   // down below the tentacles as it jets.
-  const siphon = integrateArm(
+  const siphon = strand(
     add3(ap.p, [0, 0, -0.76 * ap.ry]),
     norm3([1, 0, -0.16 - 0.75 * flow]),
     [0, 0, 1],
@@ -2450,7 +2229,7 @@ function nautilusEyeEl(
 /** Streaks of water out of the siphon's mouth, as long as the flow is strong. */
 function jetEl(
   cam: Camera,
-  siphon: ArmCurve,
+  siphon: Strand,
   flow: number,
   scale: number,
 ): Element {
@@ -2506,7 +2285,7 @@ const INK_CLOUD: Readonly<
 function inkEl(
   b: CephalopodBuild,
   cam: Camera,
-  siphon: ArmCurve,
+  siphon: Strand,
   amount: number,
 ): Element {
   const { at: off, half } =
