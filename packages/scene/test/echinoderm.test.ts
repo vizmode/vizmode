@@ -14,6 +14,7 @@ import {
 } from "../src/echinoderm.ts";
 import type { EchinodermForm } from "../src/echinoderm.ts";
 import { evaluateScene } from "../src/evaluate.ts";
+import { madeEachFrame } from "../src/made.ts";
 import type { Frame, Mark } from "../src/mark.ts";
 import { exactMarkBox, formatIssue, markBox } from "../src/mark.ts";
 import type { Scene } from "../src/scene.ts";
@@ -481,5 +482,107 @@ void suite("echinoderm", () => {
         assert.ok(named.has(p.key), `${name} ${p.key}`);
       }
     }
+  });
+
+  void test("a frame of a crawl or a chew builds only what steps, carrying the rest", async () => {
+    // A crawl carries a star or an urchin on whole and steps its feet
+    // (and an urchin's oral spines); a chew moves the teeth. The animal
+    // is kept apart from the counts and a frame draws what moves, under
+    // the 12,500 numbers a phone's frame leaves for renders (core's
+    // frame-cost.ts), but for an urchin's walk. A brittle star rows on
+    // four of its five arms, all drawn anew (notebooks/assets.md).
+    const at = async (
+      props: Record<string, unknown>,
+      count: "crawl" | "chew",
+      c: number,
+    ): Promise<Frame> => {
+      const scene: Scene = {
+        name: "t",
+        nodes: [
+          {
+            id: "n",
+            use: "Echinoderm",
+            props: { ...props, [count]: { $: "c" } },
+          },
+        ],
+        params: { c: { value: c, min: 0, max: 3 } },
+        camera: {},
+      };
+      let f = evaluateScene(scene, STANDARD_COMPONENTS, shaper, {
+        assets: PINS,
+      });
+      while (f.pending !== undefined) {
+        await f.pending;
+        f = evaluateScene(scene, STANDARD_COMPONENTS, shaper, { assets: PINS });
+      }
+      return f;
+    };
+    const cases = [
+      ...["side", "above", "below"].flatMap((view) => [
+        [{ asset: "common_starfish", view, mood: "alert" }, "crawl"] as const,
+        [{ asset: "ochre_star", view }, "crawl"] as const,
+        [{ asset: "purple_sea_urchin", view }, "crawl"] as const,
+        [{ asset: "purple_sea_urchin", view }, "chew"] as const,
+      ]),
+    ];
+    for (const [props, count] of cases) {
+      const a = await at(props, count, 0.2);
+      const b = await at(props, count, 0.8);
+      const name = `${JSON.stringify(props)} ${count}`;
+      assert.deepEqual(
+        b.issues.filter((i) => i.severity === "error").map(formatIssue),
+        [],
+        name,
+      );
+      for (const [now, before] of [
+        [b, a],
+        [a, b],
+      ] as const) {
+        const own = madeEachFrame(
+          now.renders!.get("n")!,
+          before.renders!.get("n"),
+        ).filter((c) => c.part === undefined);
+        const made = own.reduce((n, c) => n + c.size + c.ticks + c.cells, 0);
+        // An urchin's walk leans every oral spine, a third of its 640,
+        // and reads a little over (notebooks/assets.md); the rest of it
+        // holds still.
+        const most =
+          props.asset === "purple_sea_urchin" && count === "crawl"
+            ? 14000
+            : 12500;
+        assert.ok(made < most, `${name}: ${made}`);
+      }
+    }
+    // The part kept apart reads its props through, never a copy: a view
+    // the first frame lacked, given in a later one, draws it anew.
+    await at({ asset: "common_starfish" }, "crawl", 0.2);
+    const side = await at(
+      { asset: "common_starfish", view: "side" },
+      "crawl",
+      0.2,
+    );
+    assert.ok(side.marks.some((m) => m.key.split("/").includes("tubeFeet")));
+    // Carried on whole: at rest and half a step on, the star's arms are
+    // the same shapes, moved.
+    const still = await at(
+      { asset: "common_starfish", view: "side" },
+      "crawl",
+      0,
+    );
+    const on = await at(
+      { asset: "common_starfish", view: "side" },
+      "crawl",
+      0.5,
+    );
+    const arms = (f: Frame) =>
+      f.marks.filter((m) => m.key.split("/").at(-1) === "arms");
+    assert.deepEqual(
+      arms(on).map((m) => m.path),
+      arms(still).map((m) => m.path),
+    );
+    assert.notDeepEqual(
+      arms(on).map((m) => m.matrix),
+      arms(still).map((m) => m.matrix),
+    );
   });
 });

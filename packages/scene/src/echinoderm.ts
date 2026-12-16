@@ -29,12 +29,15 @@ import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element } from "./draw.ts";
 import { group, named, path } from "./draw.ts";
+import { madeBy, makerOf } from "./element.ts";
 import { RenderError } from "./flatten.ts";
+import { keptPart } from "./memo.ts";
 import type { Vec } from "./geometry.ts";
 import { clamp, cycle, lerp, smoothstep } from "./kit.ts";
 import * as P from "./path.ts";
 import type { Grid, Look, Sheet } from "./shell.ts";
 import { ccwOf, litBy, nearness, onPage, regions, sampled } from "./shell.ts";
+import { Slots } from "./slots.ts";
 import { suggest } from "./suggest.ts";
 import type { V3 } from "./tube.ts";
 import { add3, cross3, dot3, norm3, scale3, sub3 } from "./tube.ts";
@@ -216,9 +219,22 @@ const aboutZ = (p: V3, a: number): V3 => [
 ];
 
 interface Drawn {
+  /** Its elements, with what its counts move as slots (`slots`). */
   readonly els: Element[];
   readonly pts: Vec[];
   readonly anchors: Record<string, Vec>;
+  /** What the counts move, drawn at them; the rest is drawn at rest. */
+  readonly slots?: Slots<Counts>;
+  /** How far the animal has moved on at a crawl, on the page; none for at rest. */
+  readonly carried?: (crawl: number) => Vec;
+  /** The anchors the counts move, before it is carried. */
+  readonly anchorsAt?: (at: Counts) => Record<string, Vec>;
+}
+
+/** Where the counts are: what a frame of a crawl or a chew moves. */
+interface Counts {
+  readonly crawl: number;
+  readonly chew: number;
 }
 
 const outlines = (ps: readonly Vec[][]): P.Path =>
@@ -247,6 +263,59 @@ function ringOn(k: Look, c: V3, n: V3, r: number, m = 14): Vec[] {
       add3(c, add3(scale3(a, r * Math.cos(t)), scale3(bb, r * Math.sin(t)))),
     );
   });
+}
+
+/**
+ * The same circle as `ringOn`, as the camera sees it, as four cubic arcs
+ * counterclockwise: an ellipse true to within a part in two thousand of
+ * its radius, where a ring of ten points falls inside it by one in
+ * twenty, in two fifths of the numbers.
+ */
+function discOn(k: Look, c: V3, n: V3, r: number): P.Path {
+  const a = norm3(cross3(n, Math.abs(n[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]));
+  const [cx, cy] = onPage(k, c);
+  const [ax, ay] = onPage(k, scale3(a, r));
+  let [bx, by] = onPage(k, scale3(cross3(n, a), r));
+  if (ax * by - ay * bx < 0) {
+    [bx, by] = [-bx, -by];
+  }
+  const q = 0.5522847498;
+  return new P.PathBuilder()
+    .moveTo(cx + ax, cy + ay)
+    .cubicTo(
+      cx + ax + q * bx,
+      cy + ay + q * by,
+      cx + bx + q * ax,
+      cy + by + q * ay,
+      cx + bx,
+      cy + by,
+    )
+    .cubicTo(
+      cx + bx - q * ax,
+      cy + by - q * ay,
+      cx - ax + q * bx,
+      cy - ay + q * by,
+      cx - ax,
+      cy - ay,
+    )
+    .cubicTo(
+      cx - ax - q * bx,
+      cy - ay - q * by,
+      cx - bx - q * ax,
+      cy - by - q * ay,
+      cx - bx,
+      cy - by,
+    )
+    .cubicTo(
+      cx - bx + q * ax,
+      cy - by + q * ay,
+      cx + ax - q * bx,
+      cy + ay - q * by,
+      cx + ax,
+      cy + ay,
+    )
+    .close()
+    .build();
 }
 
 /** A tapered spike on the page from `a` to `b`, `w0` wide at its base. */
@@ -745,7 +814,10 @@ function footPlaces(
 }
 
 /** A foot's step through a count: 0 at rest; the phase within the count when it steps, by the golden ratio. */
-function stepOf(i: number, p: number): { drift: number; up: number } {
+function stepOf(
+  i: number,
+  p: number,
+): { drift: number; up: number; prog: number } {
   const window = 0.35;
   const start = ((i * 0.618034 + 0.13) % 1) * (1 - window);
   const prog = clamp((p - start) / window);
@@ -753,6 +825,8 @@ function stepOf(i: number, p: number): { drift: number; up: number } {
   return {
     drift: stepped - p,
     up: Math.sin(Math.PI * prog),
+    /** How far through its step it is: 0 before, 1 once it has stepped. */
+    prog,
   };
 }
 
@@ -767,7 +841,6 @@ function drawStar(b: EchinodermBuild): Drawn {
   const P2 = (p: V3): Vec => onPage(k, p);
   const COLS = 80;
   const ROWS = 26;
-  const phase = cycle(b.crawl).phase;
   const stride = STAR_STRIDE * g.R;
   const travel = aheadBy(pose.heading, stride);
   const below = b.view === "below";
@@ -787,13 +860,34 @@ function drawStar(b: EchinodermBuild): Drawn {
       g.beta + 1e-6,
   );
   const sectors: Element[] = [];
-  for (const i of order) {
-    const els: Element[] = [];
-    // The tube feet, beneath the arm: those that show under it from the
-    // side, those that face the viewer from below, and a raised arm's.
-    const stalks: Vec[][] = [];
-    const suckers: Vec[][] = [];
-    const footR = 0.0085 * g.R;
+  const moved = new Slots<Counts>();
+  const footR = 0.0085 * g.R;
+  // The tube feet, beneath arm `i`: those that show under it from the
+  // side, those that face the viewer from below, and a raised arm's.
+  // The body is drawn where it stands at the start of the count and
+  // carried on whole (`carried`); a foot held to the ground, there,
+  // falls back as far as the body is carried, until it steps.
+  /** A tube foot as drawn: where it stands, and how it moves with a crawl. */
+  interface Foot {
+    readonly i: number;
+    readonly base: Vec;
+    /** Its tip and sucker at rest. */
+    readonly tip: Vec;
+    readonly sucker: P.Subpath;
+    readonly stalk: P.Subpath;
+    /** Off the ground, it moves with the body; on it, it holds there. */
+    readonly raised: number;
+    /** Its tip as it steps, in the world, at a phase of the count. */
+    readonly at: (phase: number) => V3;
+    readonly down: V3;
+  }
+  // The tube feet, beneath arm `i`: those that show under it from the
+  // side, those that face the viewer from below, and a raised arm's.
+  // The body is drawn where it stands at the start of the count and
+  // carried on whole (`carried`); a foot held to the ground falls back
+  // from it as far as the body is carried, until it steps.
+  const feetOf = (i: number): Foot[] => {
+    const out: Foot[] = [];
     for (const f of feet) {
       const base = starWorld(pose, i, f.s, f.t, 0);
       const down = starDown(pose, i, f.s);
@@ -804,62 +898,116 @@ function drawStar(b: EchinodermBuild): Drawn {
       if (len < 0.004) {
         continue;
       }
-      const out = scale3(
+      const away = scale3(
         norm3(aboutZ([0, f.t, 0], i * 2 * g.beta + pose.heading)),
         1,
       );
       const splay = Math.abs(f.t) / (0.34 * g.wa);
-      let tip: V3;
-      const step = b.crawl === 0 ? { drift: 0, up: 0 } : stepOf(f.i, phase);
       const free: V3 = add3(
         base,
-        scale3(norm3(add3(down, scale3(out, 0.35 * splay))), len),
+        scale3(norm3(add3(down, scale3(away, 0.35 * splay))), len),
       );
-      const held: V3 = [
-        base[0] + out[0] * 0.45 * splay * pose.clear + travel[0] * step.drift,
-        base[1] + out[1] * 0.45 * splay * pose.clear + travel[1] * step.drift,
-        0.35 * pose.clear * step.up,
-      ];
-      tip =
-        raised < 1
+      const at = (phase: number): V3 => {
+        const step = phase < 0 ? { drift: 0, up: 0 } : stepOf(f.i, phase);
+        const held: V3 = [
+          base[0] +
+            away[0] * 0.45 * splay * pose.clear +
+            travel[0] * step.drift,
+          base[1] +
+            away[1] * 0.45 * splay * pose.clear +
+            travel[1] * step.drift,
+          0.35 * pose.clear * step.up,
+        ];
+        return raised < 1
           ? [
               lerp(held[0], free[0], raised),
               lerp(held[1], free[1], raised),
               lerp(held[2], free[2], raised),
             ]
           : free;
+      };
       if (pose.clear < 0.002 && raised === 0) {
         continue;
       }
       if (below || side || raised > 0.2) {
-        const a = P2(base);
+        const tip = at(-1);
         const t2 = P2(tip);
-        stalks.push([a, t2]);
-        suckers.push(ringOn(k, tip, down, footR * 1.15, 10));
-        pts.push(t2);
+        out.push({
+          i: f.i,
+          base: P2(base),
+          tip: t2,
+          sucker: discOn(k, tip, down, footR * 1.15)[0]!,
+          stalk: P.polyline([P2(base), t2])[0]!,
+          raised,
+          at,
+          down,
+        });
       }
     }
+    return out;
+  };
+  const footStyle = {
+    stalks: {
+      fill: null,
+      stroke: c.foot,
+      width: footR * 1.5,
+      cap: "round" as const,
+    },
+    suckers: { fill: toned(c.foot, -0.12), stroke: null },
+  };
+  /**
+   * Arm `i`'s feet at a crawl: those on the ground that are not stepping
+   * are the suckers at rest, carried back as far as the body has gone
+   * on, or once they have stepped, a stride less; only the stalks and
+   * the feet stepping or half raised are drawn anew.
+   */
+  const feetAt = (fs: readonly Foot[], crawl: number): Element => {
+    const phase = cycle(crawl).phase;
+    // At a whole count every foot is where it stood at rest.
+    const stepping = phase !== 0;
+    const stalks: P.Subpath[] = [];
+    const suckers: P.Subpath[] = [];
+    const before: P.Subpath[] = [];
+    const after: P.Subpath[] = [];
+    for (const f of fs) {
+      if (!stepping || f.raised >= 1) {
+        stalks.push(f.stalk);
+        suckers.push(f.sucker);
+        continue;
+      }
+      const tip = f.at(phase);
+      stalks.push(P.polyline([f.base, P2(tip)])[0]!);
+      const { prog } = stepOf(f.i, phase);
+      if (f.raised === 0 && (prog === 0 || prog === 1)) {
+        (prog === 0 ? before : after).push(f.sucker);
+      } else {
+        suckers.push(discOn(k, tip, f.down, footR * 1.15)[0]!);
+      }
+    }
+    const [tx, ty] = P2(travel);
+    return group({ key: "tubeFeet" }, [
+      path(stalks, footStyle.stalks),
+      path(suckers, footStyle.suckers),
+      group({ at: [-tx * phase, -ty * phase] }, [
+        path(before, footStyle.suckers),
+      ]),
+      group({ at: [tx * (1 - phase), ty * (1 - phase)] }, [
+        path(after, footStyle.suckers),
+      ]),
+    ]);
+  };
+  for (const i of order) {
+    const els: Element[] = [];
+    const fs = feetOf(i);
+    pts.push(...fs.map((f) => f.tip));
+    const footEls =
+      fs.length === 0
+        ? []
+        : [moved.slot((at) => feetAt(fs, at.crawl), [feetAt(fs, 0)])];
     const sheetTop = sectorSheet(pose, i, true);
     const sheetUnder = sectorSheet(pose, i, false);
     const gTop = sampled(k, sheetTop, U0, 1, COLS, full, ROWS);
     const gUnder = sampled(k, sheetUnder, U0, 1, COLS, full, ROWS);
-    const footEls: Element[] =
-      stalks.length === 0
-        ? []
-        : [
-            group({ key: "tubeFeet" }, [
-              path(lines(stalks), {
-                fill: null,
-                stroke: c.foot,
-                width: footR * 1.5,
-                cap: "round",
-              }),
-              path(outlines(suckers), {
-                fill: toned(c.foot, -0.12),
-                stroke: null,
-              }),
-            ]),
-          ];
     // The underside: the oral face and its groove, where it shows.
     const under = shadedFace(gUnder, "oralSurface", c.oral);
     if (side) {
@@ -1207,7 +1355,16 @@ function drawStar(b: EchinodermBuild): Drawn {
           ...sectors.slice(Math.ceil(sectors.length / 2)),
         ]
       : [...cap, ...sectors, ...mouthEls];
-  return { els: [group({ key: "body" }, els)], pts, anchors };
+  return {
+    els: [group({ key: "body" }, els)],
+    pts,
+    anchors,
+    slots: moved,
+    carried: (crawl) =>
+      crawl === 0
+        ? [0, 0]
+        : P2(aheadBy(pose.heading, stride * cycle(crawl).phase)),
+  };
 }
 
 // ----- A sea urchin -------------------------------------------------------------------------
@@ -1412,7 +1569,9 @@ function urchinPose(b: EchinodermBuild): UrchinPose {
 
 function drawUrchin(b: EchinodermBuild): Drawn {
   const k = worldLook(b);
-  const pose = urchinPose(b);
+  // The test is drawn where it stands at the start of the count, and
+  // carried on whole (`carried`); its oral spines and its feet walk.
+  const pose: UrchinPose = { ...urchinPose(b), carried: 0 };
   const { u } = pose;
   const c = b.colors;
   const st = b.state;
@@ -1420,7 +1579,6 @@ function drawUrchin(b: EchinodermBuild): Drawn {
   const anchors: Record<string, Vec> = {};
   const P2 = (p: V3): Vec => onPage(k, p);
   const [thP, thA] = polesOf(u);
-  const phase = cycle(b.crawl).phase;
   // The test as a surface: u round it from the side turned away, v from
   // the peristome to the apical disc.
   const away = Math.atan2(k.v[1], k.v[0]) + Math.PI - pose.heading;
@@ -1453,20 +1611,26 @@ function drawUrchin(b: EchinodermBuild): Drawn {
   for (const o of test.outline) {
     pts.push(...o);
   }
+  const testPts = pts.length;
+  let teethAt0: ((count: number) => Vec) | undefined;
   // Spines and tube feet, each with its depth, the far ones behind the test.
   type Piece = {
     depth: number;
     tone?: number;
-    spike?: Vec[];
-    tipPart?: Vec[];
-    stalk?: Vec[];
-    sucker?: Vec[];
+    spike?: P.Subpath;
+    tipPart?: P.Subpath;
+    /** Where a spine's anchor is: midway across its base. */
+    mid?: Vec;
+    stalk?: P.Subpath;
+    sucker?: P.Subpath;
+    tip?: Vec;
   };
-  const pieces: Piece[] = [];
+  const ring = (ps: Vec[]): P.Subpath => P.polyline(ccwOf(ps), true)[0]!;
   const spineW = 0.022 * u.a;
-  for (const s of urchinSpines(u)) {
+  /** A spine at a phase of a crawl, or at rest. */
+  const spineAt = (s: Spine, phase?: number): Piece => {
     let swing = 0;
-    if (b.crawl !== 0 && s.th < 0.42 * Math.PI) {
+    if (phase !== undefined) {
       // The oral spines walk, each its own step: planted, it leans back
       // as the test moves on; lifted, it swings forward.
       const step = stepOf(s.i, phase);
@@ -1479,15 +1643,31 @@ function drawUrchin(b: EchinodermBuild): Drawn {
     const a = P2(base);
     const t = P2(tip);
     const m = P2(mid);
-    pts.push(t);
     const w0 = spineW * (0.75 + 0.5 * (s.len / u.spine));
-    pieces.push({
+    const spike = spikePts(a, t, w0, w0 * 0.22);
+    return {
       depth: nearness(k, base) + 0.3 * nearness(k, way) * s.len,
       // A spine is lit as the surface it stands out of would be.
       tone: litBy(k, testNormal(pose, s.th, s.phi)),
-      spike: spikePts(a, t, w0, w0 * 0.22),
-      tipPart: spikePts(m, t, w0 * 0.62, w0 * 0.22),
-    });
+      spike: ring(spike),
+      tipPart: ring(spikePts(m, t, w0 * 0.62, w0 * 0.22)),
+      mid: [
+        (spike[0]![0] + spike[2]![0]) / 2,
+        (spike[0]![1] + spike[2]![1]) / 2,
+      ],
+      tip: t,
+    };
+  };
+  const rest: Piece[] = [];
+  /** How each piece that walks is drawn at a phase; none for one at rest then. */
+  const walks: ((phase: number) => Piece | undefined)[] = [];
+  for (const s of urchinSpines(u)) {
+    const one = spineAt(s);
+    pts.push(one.tip!);
+    rest.push(one);
+    walks.push((phase) =>
+      s.th < 0.42 * Math.PI ? spineAt(s, phase) : undefined,
+    );
   }
   // Tube feet in pairs of columns down each ambulacrum.
   const feetOut = st.feet;
@@ -1505,54 +1685,54 @@ function drawUrchin(b: EchinodermBuild): Drawn {
           const phi = (amb * TAU) / 5 + side * 0.5 * AMBULACRUM * (TAU / 10);
           const base = testAt(pose, th, phi);
           const n = testNormal(pose, th, phi);
-          let len = u.foot * feetOut * (0.7 + 0.4 * hashed(i, 5));
-          let way = norm3(add3(n, [0, 0, -0.15]));
-          if (b.crawl !== 0) {
-            const step = stepOf(i, phase);
-            // A foot on the leading side reaches ahead as it steps.
-            const lead = Math.max(0, Math.cos(phi));
-            len *= 1 + 0.35 * lead * step.up;
-          }
-          let tip = add3(base, scale3(way, len));
-          if (tip[2] < 0) {
-            // A foot that reaches the ground holds to it.
-            const f = base[2] / Math.max(1e-6, base[2] - tip[2]);
-            tip = add3(base, scale3(way, len * f));
-            way = norm3(sub3(tip, base));
-          }
-          const t = P2(tip);
-          pts.push(t);
-          pieces.push({
-            depth: nearness(k, base) + 0.25 * nearness(k, way) * len,
-            stalk: [P2(base), t],
-            sucker: ringOn(k, tip, way, 0.022 * u.a, 10),
+          const reach = u.foot * feetOut * (0.7 + 0.4 * hashed(i, 5));
+          // A foot on the leading side reaches ahead as it steps.
+          const lead = Math.max(0, Math.cos(phi));
+          const footAt = (up: number): Piece => {
+            const len = up === 0 ? reach : reach * (1 + 0.35 * lead * up);
+            let way = norm3(add3(n, [0, 0, -0.15]));
+            let tip = add3(base, scale3(way, len));
+            if (tip[2] < 0) {
+              // A foot that reaches the ground holds to it.
+              const f = base[2] / Math.max(1e-6, base[2] - tip[2]);
+              tip = add3(base, scale3(way, len * f));
+              way = norm3(sub3(tip, base));
+            }
+            const t = P2(tip);
+            return {
+              depth: nearness(k, base) + 0.25 * nearness(k, way) * len,
+              stalk: P.polyline([P2(base), t])[0]!,
+              sucker: ring(ringOn(k, tip, way, 0.022 * u.a, 10)),
+              tip: t,
+            };
+          };
+          const one = footAt(0);
+          pts.push(one.tip!);
+          rest.push(one);
+          const at = i;
+          walks.push((phase) => {
+            const step = stepOf(at, phase);
+            return lead > 0 && step.prog > 0 && step.prog < 1
+              ? footAt(step.up)
+              : undefined;
           });
         }
       }
     }
   }
+  const piecesAt = (crawl: number): readonly Piece[] => {
+    if (crawl === 0) {
+      return rest;
+    }
+    const { phase } = cycle(crawl);
+    return rest.map((p, i) => walks[i]!(phase) ?? p);
+  };
   const middle = add3(aheadBy(pose.heading, pose.carried), [
     0,
     0,
     pose.lift + u.bL,
   ]);
   const centerDepth = nearness(k, middle);
-  const far = pieces
-    .filter((p) => p.depth < centerDepth)
-    .sort((p, q) => p.depth - q.depth);
-  const near = pieces
-    .filter((p) => p.depth >= centerDepth)
-    .sort((p, q) => p.depth - q.depth);
-  // The nearest spine and tube foot, for their anchors.
-  const nearSpine = near.findLast((p) => p.spike !== undefined);
-  const nearFoot = near.findLast((p) => p.stalk !== undefined);
-  if (nearSpine !== undefined) {
-    const [a, , e] = nearSpine.spike!;
-    anchors["spines"] = [(a![0] + e![0]) / 2, (a![1] + e![1]) / 2];
-  }
-  if (nearFoot !== undefined) {
-    anchors["tubeFeet"] = nearFoot.stalk![1]!;
-  }
   const layer = (ps: Piece[], name: string): Element[] => {
     const els: Element[] = [];
     const spikes = ps.filter((p) => p.spike !== undefined);
@@ -1560,16 +1740,22 @@ function drawUrchin(b: EchinodermBuild): Drawn {
     if (feet.length > 0) {
       els.push(
         group({ key: "tubeFeet" }, [
-          path(lines(feet.map((p) => p.stalk!)), {
-            fill: null,
-            stroke: c.foot,
-            width: 0.016 * u.a,
-            cap: "round",
-          }),
-          path(outlines(feet.map((p) => p.sucker!)), {
-            fill: toned(c.foot, 0.08),
-            stroke: null,
-          }),
+          path(
+            feet.map((p) => p.stalk!),
+            {
+              fill: null,
+              stroke: c.foot,
+              width: 0.016 * u.a,
+              cap: "round",
+            },
+          ),
+          path(
+            feet.map((p) => p.sucker!),
+            {
+              fill: toned(c.foot, 0.08),
+              stroke: null,
+            },
+          ),
         ]),
       );
     }
@@ -1589,11 +1775,17 @@ function drawUrchin(b: EchinodermBuild): Drawn {
           }
           const fill = toned(c.spine, dL);
           parts.push(
-            path(outlines(these.map((p) => p.spike!)), { fill, stroke: null }),
-            path(outlines(these.map((p) => p.tipPart!)), {
-              fill: toned(fill, 0.14, -0.01),
-              stroke: null,
-            }),
+            path(
+              these.map((p) => p.spike!),
+              { fill, stroke: null },
+            ),
+            path(
+              these.map((p) => p.tipPart!),
+              {
+                fill: toned(fill, 0.14, -0.01),
+                stroke: null,
+              },
+            ),
           );
         }
       }
@@ -1601,7 +1793,53 @@ function drawUrchin(b: EchinodermBuild): Drawn {
     }
     return els.length === 0 ? [] : [group({ key: name }, els)];
   };
-  const els: Element[] = [...layer(far, "far")];
+  /** The spines and feet at a crawl, far and near, and their anchors. */
+  const layered = (
+    crawl: number,
+  ): {
+    far: Element[];
+    near: Element[];
+    anchors: Record<string, Vec>;
+  } => {
+    const pieces = piecesAt(crawl);
+    const far = pieces
+      .filter((p) => p.depth < centerDepth)
+      .toSorted((p, q) => p.depth - q.depth);
+    const near = pieces
+      .filter((p) => p.depth >= centerDepth)
+      .toSorted((p, q) => p.depth - q.depth);
+    // The nearest spine and tube foot, for their anchors.
+    const nearSpine = near.findLast((p) => p.spike !== undefined);
+    const nearFoot = near.findLast((p) => p.stalk !== undefined);
+    return {
+      far: layer(far, "far"),
+      near: layer(near, "near"),
+      anchors: {
+        ...(nearSpine === undefined ? {} : { spines: nearSpine.mid! }),
+        ...(nearFoot === undefined ? {} : { tubeFeet: nearFoot.tip! }),
+      },
+    };
+  };
+  const moved = new Slots<Counts>();
+  const still = layered(0);
+  Object.assign(anchors, still.anchors);
+  const LAYERS = new Map<number, ReturnType<typeof layered>>();
+  /** The layers at a crawl, drawn once for the far and the near. */
+  const layersAt = (crawl: number): ReturnType<typeof layered> => {
+    if (crawl === 0) {
+      return still;
+    }
+    let l = LAYERS.get(crawl);
+    if (l === undefined) {
+      LAYERS.clear();
+      l = layered(crawl);
+      LAYERS.set(crawl, l);
+    }
+    return l;
+  };
+  const els: Element[] = [
+    moved.slot((at) => layersAt(at.crawl).far, still.far),
+  ];
   els.push(...test.els);
   // The apical disc, seen from above or the side: the periproct and
   // its anus, the five genital plates (one the madreporite) and the
@@ -1731,33 +1969,66 @@ function drawUrchin(b: EchinodermBuild): Drawn {
         ),
       );
     }
-    const chew =
-      b.chew === 0 ? 0 : Math.sin(Math.PI * cycle(b.chew).phase) ** 2;
-    const gape = Math.abs(st.bite - chew);
-    const teeth: Vec[][] = [];
-    for (let j = 0; j < 5; j++) {
-      const a = ((2 * j + 1) * Math.PI) / 5 + pose.heading;
+    const teethAt = (count: number): Element[] => {
+      const chew =
+        count === 0 ? 0 : Math.sin(Math.PI * cycle(count).phase) ** 2;
+      const gape = Math.abs(st.bite - chew);
+      const teeth: Vec[][] = [];
+      for (let j = 0; j < 5; j++) {
+        const a = ((2 * j + 1) * Math.PI) / 5 + pose.heading;
+        const out = 0.06 * u.peri + 0.16 * u.peri * gape;
+        const o: V3 = [out * Math.cos(a), out * Math.sin(a), 0];
+        const tipP = add3(bottom, o);
+        const l = add3(
+          bottom,
+          add3(o, [
+            0.3 * u.peri * Math.cos(a - 0.32),
+            0.3 * u.peri * Math.sin(a - 0.32),
+            0,
+          ]),
+        );
+        const r = add3(
+          bottom,
+          add3(o, [
+            0.3 * u.peri * Math.cos(a + 0.32),
+            0.3 * u.peri * Math.sin(a + 0.32),
+            0,
+          ]),
+        );
+        teeth.push([P2(tipP), P2(l), P2(r)]);
+      }
+      return [
+        path(
+          P.polyline(
+            ccwOf(
+              ringOn(
+                k,
+                bottom,
+                downN,
+                0.17 * u.peri + 0.12 * u.peri * gape,
+                16,
+              ),
+            ),
+            true,
+          ),
+          {
+            key: "mouth",
+            fill: toned(c.body, -0.45),
+            stroke: null,
+          },
+        ),
+        path(outlines(teeth), { key: "teeth", fill: "#f4efe2", stroke: null }),
+      ];
+    };
+    /** Where the first tooth's tip is at a count of a chew. */
+    const teethAnchor = (count: number): Vec => {
+      const chew =
+        count === 0 ? 0 : Math.sin(Math.PI * cycle(count).phase) ** 2;
+      const gape = Math.abs(st.bite - chew);
+      const a = Math.PI / 5 + pose.heading;
       const out = 0.06 * u.peri + 0.16 * u.peri * gape;
-      const o: V3 = [out * Math.cos(a), out * Math.sin(a), 0];
-      const tipP = add3(bottom, o);
-      const l = add3(
-        bottom,
-        add3(o, [
-          0.3 * u.peri * Math.cos(a - 0.32),
-          0.3 * u.peri * Math.sin(a - 0.32),
-          0,
-        ]),
-      );
-      const r = add3(
-        bottom,
-        add3(o, [
-          0.3 * u.peri * Math.cos(a + 0.32),
-          0.3 * u.peri * Math.sin(a + 0.32),
-          0,
-        ]),
-      );
-      teeth.push([P2(tipP), P2(l), P2(r)]);
-    }
+      return P2(add3(bottom, [out * Math.cos(a), out * Math.sin(a), 0]));
+    };
     mouthEls.push(
       path(P.smooth(ccwOf(membrane), true), {
         key: "peristome",
@@ -1774,32 +2045,20 @@ function drawUrchin(b: EchinodermBuild): Drawn {
         fill: toned(c.foot, 0.08),
         stroke: null,
       }),
-      path(
-        P.polyline(
-          ccwOf(
-            ringOn(k, bottom, downN, 0.17 * u.peri + 0.12 * u.peri * gape, 16),
-          ),
-          true,
-        ),
-        {
-          key: "mouth",
-          fill: toned(c.body, -0.45),
-          stroke: null,
-        },
-      ),
-      path(outlines(teeth), { key: "teeth", fill: "#f4efe2", stroke: null }),
+      moved.slot((at) => teethAt(at.chew)),
     );
     anchors["mouth"] = P2(bottom);
     anchors["gills"] = gills[2]![0]!;
     anchors["buccalFeet"] = buccal[0]![0]!;
-    anchors["teeth"] = teeth[0]![0]!;
+    anchors["teeth"] = teethAnchor(0);
+    teethAt0 = teethAnchor;
     anchors["peristome"] = P2(add3(bottom, [0.7 * u.peri, 0, 0]));
   }
   if (b.view === "below") {
     // From below the peristome lies on the test, under its oral spines.
     els.push(...mouthEls);
   }
-  els.push(...layer(near, "near"));
+  els.push(moved.slot((at) => layersAt(at.crawl).near, still.near));
   // From the side the apical disc lies hidden among the spines on top.
   if (b.view === "above") {
     els.push(...apicalEls);
@@ -1818,7 +2077,31 @@ function drawUrchin(b: EchinodermBuild): Drawn {
     ),
   );
   anchors["center"] = P2(middle);
-  return { els: [group({ key: "body" }, els)], pts, anchors };
+  const carried = (crawl: number): Vec =>
+    crawl === 0
+      ? [0, 0]
+      : P2(aheadBy(pose.heading, URCHIN_STRIDE * TEST * cycle(crawl).phase));
+  // Drawn at a crawl, as the box is taken through one, its points are
+  // carried with it.
+  const [dx, dy] = carried(b.crawl);
+  return {
+    els: [group({ key: "body" }, els)],
+    pts:
+      b.crawl === 0
+        ? pts
+        : [
+            ...pts.slice(0, testPts),
+            ...piecesAt(b.crawl).map((p) => p.tip!),
+            ...pts.slice(testPts + rest.length),
+          ].map(([x, y]): Vec => [x + dx, y + dy]),
+    anchors,
+    slots: moved,
+    carried,
+    anchorsAt: (at) => ({
+      ...layersAt(at.crawl).anchors,
+      ...(teethAt0 === undefined ? {} : { teeth: teethAt0(at.chew) }),
+    }),
+  };
 }
 
 // ----- A brittle star ----------------------------------------------------------------------
@@ -3818,7 +4101,15 @@ function drawn(b: EchinodermBuild): Drawn {
 
 const DRAWN = new Map<string, Drawn>();
 
-function drawnOf(b: EchinodermBuild): Drawn {
+/**
+ * Whether a drawing is drawn at rest, with what its counts move as
+ * slots, so that one drawing serves every frame of a count.
+ */
+const rigged = (b: EchinodermBuild): boolean =>
+  b.section === "none" && b.form !== "brittle";
+
+function drawnOf(given: EchinodermBuild): Drawn {
+  const b = rigged(given) ? { ...given, crawl: 0, chew: 0 } : given;
   const key = JSON.stringify(b);
   let d = DRAWN.get(key);
   if (d === undefined) {
@@ -3829,6 +4120,20 @@ function drawnOf(b: EchinodermBuild): Drawn {
     DRAWN.set(key, d);
   }
   return d;
+}
+
+/** A drawing's elements at the build's counts: its slots drawn, the body carried on. */
+function posedEls(b: EchinodermBuild, d: Drawn): Element[] {
+  const at = { crawl: b.crawl, chew: b.chew };
+  const els = d.slots === undefined ? d.els : d.slots.posed(d.els, at);
+  const [dx, dy] = d.carried?.(b.crawl) ?? [0, 0];
+  return dx === 0 && dy === 0
+    ? els
+    : els.map((e) =>
+        e.key === "body"
+          ? madeBy({ ...e, at: [dx, dy] as Vec }, makerOf(e) ?? e.kind)
+          : e,
+      );
 }
 
 function inked(els: readonly Element[], color: string): Element[] {
@@ -3853,7 +4158,39 @@ export function drawEchinoderm(
   b: EchinodermBuild,
   rootKey = "echinoderm",
 ): Element[] {
-  const { els } = drawnOf(b);
+  return drawPosed(b, drawnOf(b), rootKey);
+}
+
+/** The drawings a render keeps apart from the counts, by their elements. */
+const KEPT = new WeakMap<readonly Element[], Drawn>();
+
+/**
+ * An echinoderm's render. A crawl carries a star on whole and steps
+ * only its feet, so the star is drawn at rest, kept apart from the
+ * counts, and posed at them.
+ */
+function renderEchinoderm(p: Props, ctx: RenderContext): Element[] {
+  const b = buildIn(p, ctx);
+  if (!rigged(b)) {
+    return drawEchinoderm(b);
+  }
+  const { crawl: _crawl, chew: _chew, ...still } = p;
+  const kept = keptPart("echinoderm", still, ctx, (q, c) => {
+    // Read through `q`, never spread: a prop it lacks is still read, and
+    // so is weighed when a later frame gives it. It has no counts.
+    const d = drawnOf(buildIn(q as Props, c));
+    KEPT.set(d.els, d);
+    return d.els;
+  });
+  return drawPosed(b, KEPT.get(kept) ?? drawnOf(b));
+}
+
+function drawPosed(
+  b: EchinodermBuild,
+  d: Drawn,
+  rootKey = "echinoderm",
+): Element[] {
+  const els = posedEls(b, d);
   const all =
     b.outline === undefined
       ? els
@@ -3868,7 +4205,15 @@ export function drawEchinoderm(
 }
 
 export function echinodermAnchors(b: EchinodermBuild): Record<string, Vec> {
-  return { ...drawnOf(b).anchors };
+  const d = drawnOf(b);
+  const [dx, dy] = d.carried?.(b.crawl) ?? [0, 0];
+  const moved = d.anchorsAt?.({ crawl: b.crawl, chew: b.chew }) ?? {};
+  return Object.fromEntries(
+    Object.entries({ ...d.anchors, ...moved }).map(([k, [x, y]]) => [
+      k,
+      [x + dx, y + dy],
+    ]),
+  );
 }
 
 const BOUNDS = new Map<string, readonly [number, number, number, number]>();
@@ -4189,7 +4534,7 @@ export const Echinoderm = component({
   presets: "asset",
   fixes: { outline: "outline" },
   blends: ["facing"],
-  render: (p: Props, ctx) => drawEchinoderm(buildIn(p, ctx)),
+  render: renderEchinoderm,
   anchors: (p: Props, ctx) => echinodermAnchors(buildIn(p, ctx)),
   bounds: (p: Props) => echinodermBounds(buildOf(p)),
 });

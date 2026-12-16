@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { testShaper } from "./fixtures.ts";
 import { evaluateScene } from "../src/evaluate.ts";
+import { madeEachFrame } from "../src/made.ts";
 import type { Frame } from "../src/mark.ts";
 import { formatIssue } from "../src/mark.ts";
 import type { Scene } from "../src/scene.ts";
@@ -165,5 +166,62 @@ void suite("Sponge", () => {
       }
     }
     assert.ok(up / n > 0.4 && up / n < 0.6, String(up / n));
+  });
+
+  void test("a frame of the flow builds only the water, and a prop added later is drawn", () => {
+    // The flow and the pump move only the water (and the flagella), so
+    // the sponge is kept apart from them and a frame draws the water
+    // alone, well under the 12,500 numbers a phone's frame leaves for
+    // renders (core's frame-cost.ts).
+    const at = (props: Record<string, unknown>, f: number): Frame =>
+      evaluateScene(
+        {
+          name: "t",
+          nodes: [
+            { id: "n", use: "Sponge", props: { ...props, flow: { $: "f" } } },
+          ],
+          params: { f: { value: f, min: 0, max: 3 } },
+          camera: {},
+        },
+        STANDARD_COMPONENTS,
+        shaper,
+      );
+    for (const props of [
+      { form: "barrel" },
+      { form: "vase", canals: "asconoid", view: "above" },
+      { form: "tubes" },
+      { form: "encrusting" },
+      { form: "branching" },
+      { form: "barrel", section: "along" },
+      { form: "encrusting", section: "along" },
+      { form: "branching", section: "along" },
+      { form: "vase", canals: "syconoid", section: "wall" },
+      { form: "barrel", section: "wall", outline: "#222222" },
+    ]) {
+      const a = at(props, 0.2);
+      const b = at(props, 0.8);
+      assert.deepEqual(errors(b), [], JSON.stringify(props));
+      for (const [now, before] of [
+        [b, a],
+        [a, b],
+      ] as const) {
+        const own = madeEachFrame(
+          now.renders!.get("n")!,
+          before.renders!.get("n"),
+        ).filter((c) => c.part === undefined);
+        const made = own.reduce((n, c) => n + c.size + c.ticks + c.cells, 0);
+        assert.ok(
+          made > 0 && made < 12500,
+          `${JSON.stringify(props)}: ${made}`,
+        );
+      }
+    }
+    // The part kept apart reads its props through, never a copy: a prop
+    // the first frame lacked, given in a later one, draws it anew.
+    const vase = at({ form: "vase" }, 0.2).marks.map((m) => m.key);
+    const above = at({ form: "vase", view: "above" }, 0.2).marks.map(
+      (m) => m.key,
+    );
+    assert.notDeepEqual(vase, above);
   });
 });

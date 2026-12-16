@@ -36,6 +36,7 @@ import { component, z } from "./component.ts";
 import type { Element } from "./draw.ts";
 import { group, mix, named, path } from "./draw.ts";
 import { RenderError } from "./flatten.ts";
+import { keptPart } from "./memo.ts";
 import type { Vec } from "./geometry.ts";
 import { clamp, lerp, smoothstep } from "./kit.ts";
 import * as P from "./path.ts";
@@ -68,6 +69,7 @@ import type { Frame, Surface } from "./sessile.ts";
 import type { Look, Sheet } from "./shell.ts";
 import { ccwOf, normalOf, onPage } from "./shell.ts";
 import { capsulePts } from "./strand.ts";
+import { Slots } from "./slots.ts";
 import { suggest } from "./suggest.ts";
 import type { Piece, Station, V3 } from "./tube.ts";
 import {
@@ -477,9 +479,18 @@ const lightIn = (k: Look): V3 =>
 
 /** What a drawing holds besides its elements: every point it reaches, and its anchors. */
 interface Drawing {
+  /** Its elements, with the water as slots (`slots`). */
   readonly els: Element[];
   readonly pts: Vec[];
   readonly anchors: Record<string, Vec>;
+  /** The water, drawn at a flow and a pump: what a frame of the flow moves. */
+  readonly slots?: Slots<Water>;
+}
+
+/** What moves the water: the flow, a count, and how hard it pumps. */
+interface Water {
+  readonly flow: number;
+  readonly pump: number;
 }
 
 const lookOf = (b: SpongeBuild): Look =>
@@ -490,7 +501,7 @@ const INFLOW = 0.16;
 
 /** Specks of water drifting in to a surface's front, at a phase of the flow. */
 function inflowOn(
-  b: SpongeBuild,
+  flow: number,
   k: Look,
   sheet: Sheet,
   out: 1 | -1,
@@ -511,7 +522,7 @@ function inflowOn(
     }
     // Each its own phase, so they arrive one by one; a whole count later,
     // each is where it was.
-    const ph = (((b.flow + i * 0.618034) % 1) + 1) % 1;
+    const ph = (((flow + i * 0.618034) % 1) + 1) % 1;
     const at = add3(p, scale3(n, reach * (1 - ph) + 0.02));
     const c = onPage(k, at);
     const r = 0.016 * (0.55 + 0.45 * (1 - ph));
@@ -525,21 +536,15 @@ function inflowOn(
   return specks;
 }
 
-/** Streaks of water leaving an osculum along `axis`, at a phase of the flow. */
-function outflowFrom(
-  b: SpongeBuild,
+/** How far the plume out of an osculum reaches, whatever the phase, for the layout box. */
+function plumeExtent(
   k: Look,
   top: V3,
   axis: V3,
   radius: number,
   reach: number,
-  seed: number,
   extent: Vec[],
-): Vec[][] {
-  const streaks: Vec[][] = [];
-  const n = 7;
-  const rnd = seeded(seed);
-  // How far the plume reaches, whatever the phase, for the layout box.
+): void {
   const f0 = frameAlong(top, axis);
   for (let j = 0; j < 8; j++) {
     const a = (j / 8) * TAU;
@@ -548,8 +553,23 @@ function outflowFrom(
       onPage(k, inFrame(f0, [w * Math.cos(a), w * Math.sin(a), reach + 0.02])),
     );
   }
+}
+
+/** Streaks of water leaving an osculum along `axis`, at a phase of the flow. */
+function outflowFrom(
+  flow: number,
+  k: Look,
+  top: V3,
+  axis: V3,
+  radius: number,
+  reach: number,
+  seed: number,
+): Vec[][] {
+  const streaks: Vec[][] = [];
+  const n = 7;
+  const rnd = seeded(seed);
   for (let i = 0; i < n; i++) {
-    const ph = (((b.flow + i / n) % 1) + 1) % 1;
+    const ph = (((flow + i / n) % 1) + 1) % 1;
     const a = rnd() * TAU;
     const off = radius * 0.55 * Math.sqrt(rnd());
     const f = frameAlong(top, axis);
@@ -582,8 +602,9 @@ function cupDrawing(b: SpongeBuild): Drawing {
       depth: dot3(add3(c.f.o, scale3(c.f.z, c.h / 2)), k.v),
     }))
     .toSorted((x, y) => x.depth - y.depth);
-  const inflow: Vec[][] = [];
-  const outflow: Vec[][] = [];
+  const moved = new Slots<Water>();
+  const inflow: ((w: Water) => Vec[][])[] = [];
+  const outflow: ((w: Water) => Vec[][])[] = [];
   const fringe: P.Path[] = [];
   for (const { c, i } of placed) {
     const cup = cupOf(b.form, b.q, c.h);
@@ -716,21 +737,28 @@ function cupDrawing(b: SpongeBuild): Drawing {
       ...pointsOf(rim.body),
       ...pointsOf(inner.body),
     );
+    const top = inFrame(c.f, [0, 0, cup.h * 0.98]);
     if (pump > 0) {
-      inflow.push(...inflowOn(b, k, outerSheet, -1, 26, 40 * i, 0.08, 0.92));
-      outflow.push(
-        ...outflowFrom(
-          b,
-          k,
-          inFrame(c.f, [0, 0, cup.h * 0.98]),
-          c.f.z,
-          cup.ro,
-          (0.22 + 0.16 * pump) * c.h,
-          c.seed,
-          pts,
-        ),
-      );
+      plumeExtent(k, top, c.f.z, cup.ro, (0.22 + 0.16 * pump) * c.h, pts);
     }
+    inflow.push((w) =>
+      w.pump > 0
+        ? inflowOn(w.flow, k, outerSheet, -1, 26, 40 * i, 0.08, 0.92)
+        : [],
+    );
+    outflow.push((w) =>
+      w.pump > 0
+        ? outflowFrom(
+            w.flow,
+            k,
+            top,
+            c.f.z,
+            cup.ro,
+            (0.22 + 0.16 * w.pump) * c.h,
+            c.seed,
+          )
+        : [],
+    );
     if (i === 0) {
       anchors.osculum = onPage(k, inFrame(c.f, [0, 0, cup.h]));
       anchors.lip = onPage(k, inFrame(c.f, [-cup.lip, -0.0, cup.h]));
@@ -770,27 +798,25 @@ function cupDrawing(b: SpongeBuild): Drawing {
       }
     }
   }
-  if (inflow.length > 0) {
+  for (const [key, of] of [
+    ["inflow", inflow],
+    ["outflow", outflow],
+  ] as const) {
     els.push(
-      path(outlines(inflow), {
-        key: "inflow",
-        fill: b.colors.water,
-        stroke: null,
-        opacity: 0.9,
+      moved.slot((w) => {
+        const specks = of.flatMap((f) => f(w));
+        return specks.length === 0
+          ? undefined
+          : path(outlines(specks), {
+              key,
+              fill: b.colors.water,
+              stroke: null,
+              opacity: 0.9,
+            });
       }),
     );
   }
-  if (outflow.length > 0) {
-    els.push(
-      path(outlines(outflow), {
-        key: "outflow",
-        fill: b.colors.water,
-        stroke: null,
-        opacity: 0.9,
-      }),
-    );
-  }
-  return { els, pts, anchors };
+  return { els, pts, anchors, slots: moved };
 }
 
 /** A crust's outline: its reach round its middle, wandering as it spreads over the rock. */
@@ -1028,7 +1054,7 @@ function crustDrawing(b: SpongeBuild): Drawing {
     .map((c, i) => ({ c, i, ...chimneyCup(b, c, sheet, reach) }))
     .toSorted((x, y) => dot3(x.base, k.v) - dot3(y.base, k.v));
   const chimneys: Element[] = [];
-  const outflow: Vec[][] = [];
+  const outflow: ((w: Water) => Vec[][])[] = [];
   for (const { c, i, base, cup, f } of stands) {
     const one = chimneyEls(b, k, id, i, { cup, f });
     chimneys.push(group({ key: `chimney${i}` }, one.els));
@@ -1041,41 +1067,44 @@ function crustDrawing(b: SpongeBuild): Drawing {
         base[2] + c.h * 0.4,
       ]);
     }
+    const top: V3 = [base[0], base[1], base[2] + c.h];
     if (b.state.pump > 0) {
-      outflow.push(
-        ...outflowFrom(
-          b,
-          k,
-          [base[0], base[1], base[2] + c.h],
-          [0, 0, 1],
-          c.r,
-          0.32 * H * b.state.pump,
-          b.seed + i,
-          pts,
-        ),
-      );
+      plumeExtent(k, top, [0, 0, 1], c.r, 0.32 * H * b.state.pump, pts);
     }
+    outflow.push((w) =>
+      outflowFrom(
+        w.flow,
+        k,
+        top,
+        [0, 0, 1],
+        c.r,
+        0.32 * H * w.pump,
+        b.seed + i,
+      ),
+    );
   }
   els.push(group({ key: "oscula" }, chimneys));
-  if (b.state.pump > 0) {
-    const inflow = inflowOn(b, k, sheet, 1, 30, 300, 0.05, 0.85);
-    els.push(
-      path(outlines(inflow), {
-        key: "inflow",
-        fill: b.colors.water,
-        stroke: null,
-        opacity: 0.9,
-      }),
-    );
-    els.push(
-      path(outlines(outflow), {
-        key: "outflow",
-        fill: b.colors.water,
-        stroke: null,
-        opacity: 0.9,
-      }),
-    );
-  }
+  const moved = new Slots<Water>();
+  els.push(
+    moved.slot((w) =>
+      w.pump > 0
+        ? [
+            path(outlines(inflowOn(w.flow, k, sheet, 1, 30, 300, 0.05, 0.85)), {
+              key: "inflow",
+              fill: b.colors.water,
+              stroke: null,
+              opacity: 0.9,
+            }),
+            path(outlines(outflow.flatMap((f) => f(w))), {
+              key: "outflow",
+              fill: b.colors.water,
+              stroke: null,
+              opacity: 0.9,
+            }),
+          ]
+        : undefined,
+    ),
+  );
   anchors.body = onPage(k, sheet.at(0.72, 0.45));
   anchors.rock = onPage(k, [
     reach(-Math.PI / 2) * 0.2,
@@ -1084,7 +1113,7 @@ function crustDrawing(b: SpongeBuild): Drawing {
   ]);
   anchors.ostia = onPage(k, sheet.at(0.8, 0.3));
   anchors.base = anchors.rock;
-  return { els, pts, anchors };
+  return { els, pts, anchors, slots: moved };
 }
 
 function branchDrawing(b: SpongeBuild): Drawing {
@@ -1272,38 +1301,51 @@ function branchDrawing(b: SpongeBuild): Drawing {
     ];
   }
   anchors.ostia = anchors.body;
-  if (b.state.pump > 0 && jets.length > 0) {
-    // Water jets out of every sixth osculum, square to the branch, and
-    // rises as it slows.
-    const out: Vec[][] = [];
+  if (b.state.pump > 0) {
+    // How far the jets reach, whatever the phase, for the layout box.
     const len = 0.09 * H * b.state.pump;
     jets.forEach(({ p, n }, i) => {
-      if (i % 6 !== 0) {
-        return;
+      if (i % 6 === 0) {
+        pts.push(
+          project(
+            cam,
+            add3(p, scale3(norm3(add3(n, [0, 0, 0.6])), len * 1.15)),
+          ),
+        );
       }
-      const ph = (((b.flow + i * 0.37) % 1) + 1) % 1;
-      const way = norm3(add3(n, [0, 0, 0.6 * ph]));
-      const at = add3(p, scale3(way, len * (0.15 + ph)));
-      const back = add3(at, scale3(way, -0.035));
-      out.push(
-        capsulePts(project(cam, at), project(cam, back), 0.009, 0.005, 4),
-      );
-      const far = project(
-        cam,
-        add3(p, scale3(norm3(add3(n, [0, 0, 0.6])), len * 1.15)),
-      );
-      pts.push(far);
     });
-    els.push(
-      path(outlines(out), {
+  }
+  const moved = new Slots<Water>();
+  els.push(
+    moved.slot((w) => {
+      if (w.pump <= 0 || jets.length === 0) {
+        return undefined;
+      }
+      // Water jets out of every sixth osculum, square to the branch, and
+      // rises as it slows.
+      const out: Vec[][] = [];
+      const len = 0.09 * H * w.pump;
+      jets.forEach(({ p, n }, i) => {
+        if (i % 6 !== 0) {
+          return;
+        }
+        const ph = (((w.flow + i * 0.37) % 1) + 1) % 1;
+        const way = norm3(add3(n, [0, 0, 0.6 * ph]));
+        const at = add3(p, scale3(way, len * (0.15 + ph)));
+        const back = add3(at, scale3(way, -0.035));
+        out.push(
+          capsulePts(project(cam, at), project(cam, back), 0.009, 0.005, 4),
+        );
+      });
+      return path(outlines(out), {
         key: "outflow",
         fill: b.colors.water,
         stroke: null,
         opacity: 0.9,
-      }),
-    );
-  }
-  return { els, pts, anchors };
+      });
+    }),
+  );
+  return { els, pts, anchors, slots: moved };
 }
 
 // ----- Cut down the axis ----------------------------------------------------------------------
@@ -1810,41 +1852,47 @@ function cupSection(b: SpongeBuild): Drawing {
   }
   // The water's way: in through the wall, up the cavity, out the osculum.
   const plume = cup.h + 0.45 * H;
-  if (b.state.pump > 0) {
-    const specks: Vec[][] = [];
-    const out: Vec[][] = [];
-    const rise = (from: Vec): Vec[] => [
-      from,
-      [from[0] * 0.6, lerp(from[1], cup.h, 0.5)],
-      [from[0] * 0.3, cup.h],
-      [from[0] * 0.4, plume],
-    ];
-    for (const c of both) {
-      for (const w of c.ways) {
-        const last = w.pts.at(-1)!;
-        const way = [...w.pts, ...rise(last).slice(1)];
-        const speeds = [...w.speeds, 3, 4, 7];
-        for (const sp of specksAlong(way, 0.5, b.flow, speeds)) {
-          const fast = sp.s > (w.pts.length - 1) / (way.length - 1);
-          (fast ? out : specks).push(ringAt(pg(sp.p), fast ? 0.011 : 0.009, 6));
+  const moved = new Slots<Water>();
+  els.push(
+    moved.slot((at) => {
+      if (at.pump <= 0) {
+        return undefined;
+      }
+      const specks: Vec[][] = [];
+      const out: Vec[][] = [];
+      const rise = (from: Vec): Vec[] => [
+        from,
+        [from[0] * 0.6, lerp(from[1], cup.h, 0.5)],
+        [from[0] * 0.3, cup.h],
+        [from[0] * 0.4, plume],
+      ];
+      for (const c of both) {
+        for (const w of c.ways) {
+          const last = w.pts.at(-1)!;
+          const way = [...w.pts, ...rise(last).slice(1)];
+          const speeds = [...w.speeds, 3, 4, 7];
+          for (const sp of specksAlong(way, 0.5, at.flow, speeds)) {
+            const fast = sp.s > (w.pts.length - 1) / (way.length - 1);
+            (fast ? out : specks).push(
+              ringAt(pg(sp.p), fast ? 0.011 : 0.009, 6),
+            );
+          }
         }
       }
-    }
-    els.push(
-      path(outlines(specks), {
-        key: "inflow",
-        fill: b.colors.water,
-        stroke: null,
-      }),
-    );
-    els.push(
-      path(outlines(out), {
-        key: "outflow",
-        fill: b.colors.water,
-        stroke: null,
-      }),
-    );
-  }
+      return [
+        path(outlines(specks), {
+          key: "inflow",
+          fill: b.colors.water,
+          stroke: null,
+        }),
+        path(outlines(out), {
+          key: "outflow",
+          fill: b.colors.water,
+          stroke: null,
+        }),
+      ];
+    }),
+  );
   pts.push(pg([0, plume]));
   anchors.osculum = pg([0, cup.h]);
   anchors.spongocoel = pg([0, lerp(cup.floor, cup.h, 0.45)]);
@@ -1852,7 +1900,7 @@ function cupSection(b: SpongeBuild): Drawing {
   anchors.pinacoderm = pg([knottedOuter(cup, cup.h * 0.4), cup.h * 0.4]);
   anchors.base = [0, 0];
   anchors.body = anchors.wall;
-  return { els, pts, anchors };
+  return { els, pts, anchors, slots: moved };
 }
 
 /** A cup's outer radius at a height, read off its meridian. */
@@ -1996,22 +2044,25 @@ function crustSection(b: SpongeBuild): Drawing {
     .filter(({ c, i }) => i === 0 || c.at[1] - y0 > c.r * 3)
     .toSorted((x, y) => dot3(x.base, k.v) - dot3(y.base, k.v));
   const chimneys: Element[] = [];
-  const outflow: Vec[][] = [];
+  const outflow: ((w: Water) => Vec[][])[] = [];
   for (const { c, i, base, cup, f } of stands) {
     const one = chimneyEls(b, k, id, i, { cup, f }, i === 0);
     chimneys.push(group({ key: `chimney${i}` }, one.els));
     pts.push(...one.pts);
-    if (i !== 0 && b.state.pump > 0) {
-      outflow.push(
-        ...outflowFrom(
-          b,
+    if (i !== 0) {
+      const top: V3 = [base[0], base[1], base[2] + c.h];
+      if (b.state.pump > 0) {
+        plumeExtent(k, top, [0, 0, 1], c.r, 0.32 * H * b.state.pump, pts);
+      }
+      outflow.push((w) =>
+        outflowFrom(
+          w.flow,
           k,
-          [base[0], base[1], base[2] + c.h],
+          top,
           [0, 0, 1],
           c.r,
-          0.32 * H * b.state.pump,
+          0.32 * H * w.pump,
           b.seed + i,
-          pts,
         ),
       );
     }
@@ -2122,38 +2173,42 @@ function crustSection(b: SpongeBuild): Drawing {
     );
   }
   const plume = cz + first.h + 0.35 * H;
-  if (b.state.pump > 0) {
-    const specks: Vec[][] = [];
-    const out: Vec[][] = [];
-    for (const c of cs) {
-      for (const w of c.ways) {
-        const way: Vec[] = [
-          ...shift(w.pts),
-          [cx, cz + ch.cup.floor],
-          [cx, plume],
-        ];
-        const speeds = [...w.speeds, 4, 7];
-        for (const sp of specksAlong(way, 0.5, b.flow, speeds)) {
-          const fast = sp.s > (w.pts.length - 1) / (way.length - 1);
-          (fast ? out : specks).push(ringAt(fp(sp.p), 0.009, 6));
+  const moved = new Slots<Water>();
+  els.push(
+    moved.slot((at) => {
+      if (at.pump <= 0) {
+        return undefined;
+      }
+      const specks: Vec[][] = [];
+      const out: Vec[][] = [];
+      for (const c of cs) {
+        for (const w of c.ways) {
+          const way: Vec[] = [
+            ...shift(w.pts),
+            [cx, cz + ch.cup.floor],
+            [cx, plume],
+          ];
+          const speeds = [...w.speeds, 4, 7];
+          for (const sp of specksAlong(way, 0.5, at.flow, speeds)) {
+            const fast = sp.s > (w.pts.length - 1) / (way.length - 1);
+            (fast ? out : specks).push(ringAt(fp(sp.p), 0.009, 6));
+          }
         }
       }
-    }
-    els.push(
-      path(outlines(specks), {
-        key: "inflow",
-        fill: b.colors.water,
-        stroke: null,
-      }),
-    );
-    els.push(
-      path(outlines([...out, ...outflow]), {
-        key: "outflow",
-        fill: b.colors.water,
-        stroke: null,
-      }),
-    );
-  }
+      return [
+        path(outlines(specks), {
+          key: "inflow",
+          fill: b.colors.water,
+          stroke: null,
+        }),
+        path(outlines([...out, ...outflow.flatMap((f) => f(at))]), {
+          key: "outflow",
+          fill: b.colors.water,
+          stroke: null,
+        }),
+      ];
+    }),
+  );
   pts.push(...on([crustFace, chimneyFace])[0]!, fp([cx, plume]));
   const at = lerp(cx, xr, 0.45);
   const anchors: Record<string, Vec> = {
@@ -2165,7 +2220,7 @@ function crustSection(b: SpongeBuild): Drawing {
     rock: down(fp([lerp(cx, rr, 0.6), 0])),
     base: down(fp([lerp(cx, rr, 0.6), 0])),
   };
-  return { els, pts, anchors };
+  return { els, pts, anchors, slots: moved };
 }
 
 /** A crust's canals: incurrent from its skin down, excurrent along under them to the chimney. */
@@ -2345,63 +2400,69 @@ function branchSection(b: SpongeBuild): Drawing {
       stroke: null,
     }),
   );
-  if (b.state.pump > 0) {
-    // A finger's canals are short: two specks on each way at every
-    // moment, each running it once a count.
-    const lengthOf = (pts: readonly Vec[]): number =>
-      pts
-        .slice(1)
-        .reduce(
-          (sum, p, i) => sum + Math.hypot(p[0] - pts[i]![0], p[1] - pts[i]![1]),
-          0,
-        );
-    const dot = half * 0.14;
-    const specks: Vec[][] = [];
-    for (const c of cs) {
-      for (const way of c.ways) {
-        const pts = way.pts.slice(0, -1);
-        const speeds = way.speeds.slice(0, -1);
-        const time = pts
+  const moved = new Slots<Water>();
+  els.push(
+    moved.slot((at) => {
+      if (at.pump <= 0) {
+        return undefined;
+      }
+      // A finger's canals are short: two specks on each way at every
+      // moment, each running it once a count.
+      const lengthOf = (pts: readonly Vec[]): number =>
+        pts
           .slice(1)
           .reduce(
             (sum, p, i) =>
-              sum +
-              Math.hypot(p[0] - pts[i]![0], p[1] - pts[i]![1]) /
-                ((speeds[i]! + speeds[i + 1]!) / 2),
+              sum + Math.hypot(p[0] - pts[i]![0], p[1] - pts[i]![1]),
             0,
           );
-        for (const s of specksAlong(pts, time / 2, b.flow, speeds)) {
-          specks.push(ringAt(s.p, dot, 6));
+      const dot = half * 0.14;
+      const specks: Vec[][] = [];
+      for (const c of cs) {
+        for (const way of c.ways) {
+          const pts = way.pts.slice(0, -1);
+          const speeds = way.speeds.slice(0, -1);
+          const time = pts
+            .slice(1)
+            .reduce(
+              (sum, p, i) =>
+                sum +
+                Math.hypot(p[0] - pts[i]![0], p[1] - pts[i]![1]) /
+                  ((speeds[i]! + speeds[i + 1]!) / 2),
+              0,
+            );
+          for (const s of specksAlong(pts, time / 2, at.flow, speeds)) {
+            specks.push(ringAt(s.p, dot, 6));
+          }
         }
       }
-    }
-    els.push(
-      path(outlines(specks), {
+      const inflow = path(outlines(specks), {
         key: "inflow",
         fill: b.colors.water,
         stroke: null,
-      }),
-    );
-    // Out of each osculum, fast, off the finger's edge.
-    const out: Vec[][] = [];
-    for (const [x, y] of osc) {
-      const jet: Vec[] = [
-        [x, y],
-        [x + Math.sign(x) * w * 0.6, y + w * 0.15],
-        [x + Math.sign(x) * w * 1.3, y + w * 0.4],
-      ];
-      for (const s of specksAlong(jet, lengthOf(jet) / 2, b.flow)) {
-        out.push(ringAt(s.p, dot * 1.2, 6));
+      });
+      // Out of each osculum, fast, off the finger's edge.
+      const out: Vec[][] = [];
+      for (const [x, y] of osc) {
+        const jet: Vec[] = [
+          [x, y],
+          [x + Math.sign(x) * w * 0.6, y + w * 0.15],
+          [x + Math.sign(x) * w * 1.3, y + w * 0.4],
+        ];
+        for (const s of specksAlong(jet, lengthOf(jet) / 2, at.flow)) {
+          out.push(ringAt(s.p, dot * 1.2, 6));
+        }
       }
-    }
-    els.push(
-      path(outlines(out), {
-        key: "outflow",
-        fill: b.colors.water,
-        stroke: null,
-      }),
-    );
-  }
+      return [
+        inflow,
+        path(outlines(out), {
+          key: "outflow",
+          fill: b.colors.water,
+          stroke: null,
+        }),
+      ];
+    }),
+  );
   const anchors: Record<string, Vec> = {
     osculum: osc[0] ?? [half, len / 2],
     wall: [half * 0.6, len * 0.4],
@@ -2417,6 +2478,7 @@ function branchSection(b: SpongeBuild): Drawing {
       ...osc.map(([x, y]): Vec => [x + Math.sign(x) * w * 1.4, y + w * 0.45]),
     ],
     anchors,
+    slots: moved,
   };
 }
 
@@ -2465,14 +2527,13 @@ function wallDrawing(b: SpongeBuild): Drawing {
   const ch = b.colors.chamber;
   const cellColor = toned(meso, -0.12);
   const ink = toned(b.colors.chamber, -0.3);
-  const phase = b.flow;
-  const beating = b.state.pump;
   const paint = filled(b);
+  const moved = new Slots<Water>();
   const ostia: Vec[][] = [];
   const pinacocytes: Vec[][] = [];
   const choanocytes: Vec[][] = [];
   const collars: P.Path[] = [];
-  const flagella: P.Path[] = [];
+  const flagella: ((w: Water) => P.Path)[] = [];
   const canalsIn: Vec[][] = [];
   const canalsOut: Vec[][] = [];
   const chambers: Vec[][] = [];
@@ -2514,13 +2575,19 @@ function wallDrawing(b: SpongeBuild): Drawing {
     );
     // The flagellum, beating as a wave that runs out along it.
     const fl = CELLS.flagellum * um;
-    const wave: Vec[] = Array.from({ length: 14 }, (_, i) => {
-      const s = i / 13;
-      const amp = r * 0.55 * s * beating;
-      const off = amp * Math.sin(TAU * (1.2 * s - phase * 3) + n);
-      return [c0[0] + ux * fl * s - uy * off, c0[1] + uy * fl * s + ux * off];
-    });
-    flagella.push(P.smooth(wave));
+    flagella.push((w) =>
+      P.smooth(
+        Array.from({ length: 14 }, (_, i): Vec => {
+          const s = i / 13;
+          const amp = r * 0.55 * s * w.pump;
+          const off = amp * Math.sin(TAU * (1.2 * s - w.flow * 3) + n);
+          return [
+            c0[0] + ux * fl * s - uy * off,
+            c0[1] + uy * fl * s + ux * off,
+          ];
+        }),
+      ),
+    );
   };
   /** A chamber of choanocytes round `c`, opening by its apopyle toward `out`. */
   const chamber = (c: Vec, out: Vec, n: number): void => {
@@ -3032,13 +3099,18 @@ function wallDrawing(b: SpongeBuild): Drawing {
     }),
   );
   inner.push(
-    path(flagella.flat(), {
-      key: "flagella",
-      fill: null,
-      stroke: ink,
-      width: 0.004,
-      cap: "round",
-    }),
+    moved.slot((w) =>
+      path(
+        flagella.flatMap((f) => f(w)),
+        {
+          key: "flagella",
+          fill: null,
+          stroke: ink,
+          width: 0.004,
+          cap: "round",
+        },
+      ),
+    ),
   );
   els.push(group({ key: "cells", clip }, inner));
   els.push(
@@ -3055,17 +3127,24 @@ function wallDrawing(b: SpongeBuild): Drawing {
       stroke: null,
     }),
   );
-  if (b.state.pump > 0) {
-    const specks: Vec[][] = [];
-    for (const w of ways) {
-      for (const s of specksAlong(w.pts, 0.42, b.flow, w.speeds)) {
-        specks.push(ringAt(s.p, 0.008, 6));
+  els.push(
+    moved.slot((at) => {
+      if (at.pump <= 0) {
+        return undefined;
       }
-    }
-    els.push(
-      path(outlines(specks), { key: "water", fill: water, stroke: null }),
-    );
-  }
+      const specks: Vec[][] = [];
+      for (const w of ways) {
+        for (const s of specksAlong(w.pts, 0.42, at.flow, w.speeds)) {
+          specks.push(ringAt(s.p, 0.008, 6));
+        }
+      }
+      return path(outlines(specks), {
+        key: "water",
+        fill: b.colors.water,
+        stroke: null,
+      });
+    }),
+  );
   anchors.choanocyte =
     choanocytes[0] === undefined
       ? [0, 0]
@@ -3075,20 +3154,32 @@ function wallDrawing(b: SpongeBuild): Drawing {
         );
   anchors.mesohyl = [W * 0.38, top * 0.55];
   anchors.body = anchors.mesohyl;
-  return { els, pts: [...background, [0, top + 0.25], [0, -0.15]], anchors };
+  return {
+    els,
+    pts: [...background, [0, top + 0.25], [0, -0.15]],
+    anchors,
+    slots: moved,
+  };
 }
 
 // ----- Drawing ----------------------------------------------------------------------------
 
 const DRAWINGS = new Map<string, Drawing>();
 
-function drawingOf(b: SpongeBuild): Drawing {
-  const { turn: _t, facing: _f, ...rest } = b;
+/**
+ * The drawing, its water as slots. The flow and the pump move only the
+ * water, so one drawing serves every flow and pump: drawn pumping, its
+ * points reach as far as the water does, which is what the layout box,
+ * taken over every mood, holds.
+ */
+function drawingOf(given: SpongeBuild): Drawing {
+  const { turn: _t, facing: _f, flow: _flow, state: _state, ...rest } = given;
   const key = JSON.stringify(rest);
   const hit = DRAWINGS.get(key);
   if (hit !== undefined) {
     return hit;
   }
+  const b: SpongeBuild = { ...given, flow: 0, state: SPONGE_MOODS.pumping! };
   const d =
     b.section === "along"
       ? alongDrawing(b)
@@ -3116,24 +3207,31 @@ function placed(b: SpongeBuild, p: Vec): Vec {
   return [b.turn === undefined ? x : turnedX(b.turn, x), p[1]];
 }
 
-export function drawSponge(b: SpongeBuild, rootKey = "sponge"): Element[] {
+/** A sponge as kept: its elements, the water as slots, and how to pose them. */
+interface Rig {
+  readonly els: Element[];
+  readonly pose: (w: Water) => Element[];
+}
+
+/** Rigs by drawing, then by how they are turned and keyed. */
+const RIGS = new WeakMap<Drawing, Map<string, Rig>>();
+
+/** The rig a sponge's render keeps apart, by its kept elements. */
+const KEPT = new WeakMap<readonly Element[], Rig>();
+
+function rigOf(b: SpongeBuild, rootKey: string): Rig {
   const d = drawingOf(b);
-  const all =
-    b.outline === undefined
-      ? d.els
-      : [
-          silhouette(
-            d.els.filter(
-              (e) =>
-                e.key !== "inflow" && e.key !== "outflow" && e.key !== "fringe",
-            ),
-            b.outline,
-          ),
-          ...d.els,
-        ];
+  const how = JSON.stringify([rootKey, b.facing, b.turn]);
+  const rigs = RIGS.get(d) ?? new Map<string, Rig>();
+  RIGS.set(d, rigs);
+  let rig = rigs.get(how);
+  if (rig !== undefined) {
+    return rig;
+  }
+  const slots = d.slots ?? new Slots<Water>();
   const flip = b.facing === "left" ? -1 : 1;
   const squash = b.turn?.squash ?? 1;
-  return [
+  const root = (all: readonly Element[]): Element =>
     group(
       {
         key: rootKey,
@@ -3145,8 +3243,65 @@ export function drawSponge(b: SpongeBuild, rootKey = "sponge"): Element[] {
         ...(b.turn === undefined ? {} : { at: [turnedX(b.turn, 0), 0] as Vec }),
       },
       all,
-    ),
-  ];
+    );
+  // The silhouette takes in what the outer water does not: in the
+  // wall's magnified cells, the flagella and the water in the canals,
+  // which move, so it is drawn with them there.
+  const outer = (els: readonly Element[]): Element[] =>
+    els.filter(
+      (e) => e.key !== "inflow" && e.key !== "outflow" && e.key !== "fringe",
+    );
+  const { outline } = b;
+  if (outline !== undefined && b.section === "wall") {
+    rig = {
+      els: d.els,
+      pose: (w) => {
+        const all = slots.posed(d.els, w);
+        return [root([silhouette(outer(all), outline), ...all])];
+      },
+    };
+  } else {
+    const els = [
+      root(
+        outline === undefined
+          ? d.els
+          : [
+              silhouette(
+                outer(d.els).filter((e) => !slots.has(e)),
+                outline,
+              ),
+              ...d.els,
+            ],
+      ),
+    ];
+    rig = { els, pose: (w) => slots.posed(els, w) };
+  }
+  rigs.set(how, rig);
+  return rig;
+}
+
+export function drawSponge(b: SpongeBuild, rootKey = "sponge"): Element[] {
+  return rigOf(b, rootKey).pose({ flow: b.flow, pump: b.state.pump });
+}
+
+/**
+ * A sponge's render: the drawing kept apart from the flow and the pump,
+ * which move only its water, and the water drawn at them.
+ */
+function renderSponge(p: Props, ctx: RenderContext): Element[] {
+  const { flow: _flow, pump: _pump, ...still } = p;
+  const kept = keptPart("sponge", still, ctx, (q, c) => {
+    // Read through `q`, never spread: a prop it lacks is still read, and
+    // so is weighed when a later frame gives it.
+    const rig = rigOf(buildIn(q as Props, c), "sponge");
+    KEPT.set(rig.els, rig);
+    return rig.els;
+  });
+  const b = buildIn(p, ctx);
+  return (KEPT.get(kept) ?? rigOf(b, "sponge")).pose({
+    flow: b.flow,
+    pump: b.state.pump,
+  });
 }
 
 export function spongeAnchors(b: SpongeBuild): Record<string, Vec> {
@@ -3480,7 +3635,7 @@ export const Sponge = component({
   presets: "asset",
   fixes: { outline: "outline" },
   blends: ["facing"],
-  render: (p: Props, ctx) => drawSponge(buildIn(p, ctx)),
+  render: renderSponge,
   anchors: (p: Props, ctx) => spongeAnchors(buildIn(p, ctx)),
   bounds: (p: Props) => spongeBounds(buildOf(p)),
 });
