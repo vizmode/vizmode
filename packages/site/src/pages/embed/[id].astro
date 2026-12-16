@@ -206,6 +206,10 @@ const credit =
         frame.setAttribute("sandbox", el.dataset.sandbox ?? "");
         frame.allow = el.dataset.allow ?? "";
         frame.allowFullscreen = true;
+        // A press on the frame that its page never got, which comes to
+        // this page instead, as Chromium can in the moment the frame
+        // starts taking presses (notebooks/ci.md, 2026-12-16): held.
+        frame.addEventListener("click", hold);
         frame.addEventListener("load", () => {
           // From now on the frame takes a press itself, as the person's
           // own gesture there, and holds one made before it has drawn.

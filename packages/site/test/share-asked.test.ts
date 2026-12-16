@@ -1,15 +1,15 @@
 /**
  * The player's Share on a story's page: whether a Share is the press
  * that just closed the page's sheet, which leaves it closed, or a new
- * press, which opens it; and whether the focus going into the player
- * closes the sheet, in each order the browser may deliver the two
- * (share-asked.ts).
+ * press, which opens it; whether the focus going into the player
+ * closes the sheet, in each order the browser may deliver the two; and
+ * where the focus goes as a sheet closes (share-asked.ts).
  */
 
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import type { Focus } from "../src/share-asked.ts";
-import { PlayerSheet, samePress } from "../src/share-asked.ts";
+import { PlayerSheet, backToPlayer, samePress } from "../src/share-asked.ts";
 
 /** A time, in ms since the Unix epoch. */
 const CLOSED = 1_800_000_000_000;
@@ -162,3 +162,70 @@ void suite(
     });
   },
 );
+
+/**
+ * A story's page as backToPlayer sees it: its player's frame, which
+ * counts the times the page focuses it, and where the focus is.
+ */
+function storyPage(): {
+  frame: { focused: number; focus(): void };
+  focusIn(where: "page" | "player"): void;
+  restore(): void;
+} {
+  const body = {};
+  const frame = {
+    focused: 0,
+    focus() {
+      frame.focused++;
+      page.activeElement = frame;
+    },
+  };
+  const page = {
+    activeElement: body as unknown,
+    hasFocus: () => true,
+    querySelector: (selector: string) =>
+      selector === "[data-shares] iframe" ? frame : null,
+  };
+  const g = globalThis as { document?: unknown };
+  const before = g.document;
+  g.document = page;
+  return {
+    frame,
+    // The page's own document has the focus, or the player's frame
+    // does, as the page's `activeElement` says either.
+    focusIn: (where) => {
+      page.activeElement = where === "player" ? frame : body;
+    },
+    restore: () => {
+      g.document = before;
+    },
+  };
+}
+
+void suite("the focus, back into the player as a sheet closes", () => {
+  void test("a sheet closed from the page, its focus gone with it, gives the focus back to the player", () => {
+    const p = storyPage();
+    try {
+      p.focusIn("page");
+      backToPlayer();
+      assert.equal(p.frame.focused, 1);
+    } finally {
+      p.restore();
+    }
+  });
+
+  void test("a press in the player before the sheet's hand-back keeps the focus where it put it", () => {
+    // The sheet has gone and handed back nothing yet (Radix's hand-back
+    // runs a task later); a press on the captions button puts the focus
+    // in the player; then the hand-back runs.
+    const p = storyPage();
+    try {
+      p.focusIn("page");
+      p.focusIn("player");
+      backToPlayer();
+      assert.equal(p.frame.focused, 0, "the frame is not focused again");
+    } finally {
+      p.restore();
+    }
+  });
+});

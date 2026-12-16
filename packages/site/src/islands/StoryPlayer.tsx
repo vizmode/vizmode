@@ -419,6 +419,13 @@ export default function StoryPlayer({
           sandbox={STORY_SANDBOX}
           allow={STORY_ALLOW}
           allowFullScreen
+          // A press on the frame that its page never got comes to this
+          // page instead, on the frame itself: in the moment the frame
+          // starts taking presses, Chromium can give one to the page
+          // around it (notebooks/ci.md, 2026-12-16). Until the player
+          // has drawn, it is held, as one on the poster is; a press the
+          // player took never comes here.
+          {...(live === undefined ? { onClick: press } : {})}
           // Not the blank page a frame holds before it is given the player.
           onLoad={(e) => {
             if (e.currentTarget.getAttribute("src") !== null) {
@@ -439,7 +446,8 @@ export default function StoryPlayer({
         // Until the player's page has loaded, the poster takes the press,
         // which the player plays once it can (relay.ts's `pressed`); from
         // then on the frame takes it, and holds it itself, as the
-        // person's own gesture there. A press is never lost to a player
+        // person's own gesture there, or the page does, on the frame,
+        // where the frame missed it. A press is never lost to a player
         // still loading.
         <button
           type="button"

@@ -770,9 +770,11 @@ a.cover::after {
 /* Until the player's page has loaded, the poster's button takes a press
    (StoryPlayer); from then the frame does, and holds a press made before
    it has drawn, to play once it can, the person's own gesture there
-   letting its sound start. Chromium sends no input to a cross-origin
-   frame at opacity 0, so until it has drawn it is all but transparent
-   instead: nothing of it shows over the poster. */
+   letting its sound start. A press it misses as it starts taking them
+   reaches the page, on the frame, which holds that one. Chromium sends
+   no input to a cross-origin frame at opacity 0, so until it has drawn
+   it is all but transparent instead: nothing of it shows over the
+   poster. */
 .player:not(.loaded):not(.framed) iframe {
   pointer-events: none;
 }

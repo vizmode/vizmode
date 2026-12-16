@@ -703,6 +703,17 @@ void suite(
           await page.goto(`${r.site}${link.pathname}`);
           const player = page.frameLocator(".player iframe");
           await player.locator(".transport").waitFor({ timeout: 60_000 });
+          // Pressed once the player shows, as a person sees it. Until it
+          // has drawn, it is all but transparent over its poster, and it
+          // starts taking presses as its page loads; Chromium drops a
+          // press on a cross-origin frame in the moment it starts taking
+          // them (notebooks/ci.md, 2026-12-16).
+          await page.locator(".player.loaded").waitFor({ timeout: 60_000 });
+          await page
+            .locator(".player iframe")
+            .evaluate((frame) =>
+              Promise.all(frame.getAnimations().map((a) => a.finished)),
+            );
           const button = player.locator(".captions-button");
           assert.equal(await button.getAttribute("data-badge"), null);
           assert.equal(await button.getAttribute("aria-label"), "Captions");

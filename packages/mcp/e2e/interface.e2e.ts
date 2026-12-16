@@ -1281,6 +1281,17 @@ async function captionsBeforeLoad(
     await tab.locator(".player.framed").waitFor({ timeout: 30_000 });
     const frame = tab.frameLocator(".player iframe");
     const button = frame.locator(".captions-button");
+    // Pressed once the frame has drawn it: Chromium can give a press
+    // on a cross-origin frame that has just begun to draw to the page
+    // around it, which holds it as Play (notebooks/ci.md, 2026-12-16).
+    await button.evaluate(
+      () =>
+        new Promise((drawn) =>
+          requestAnimationFrame(() => requestAnimationFrame(drawn)),
+        ),
+      undefined,
+      { timeout: 30_000 },
+    );
     await (o.keys === true
       ? button.press("Enter", { timeout: 30_000 })
       : button.click({ timeout: 30_000 }));

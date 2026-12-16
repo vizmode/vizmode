@@ -96,17 +96,34 @@ export function besideShare(at: ShareAt | null): Anchor {
   };
 }
 
-/** Back into the player, whose Share opened the sheet. */
-export function backToPlayer(): void {
-  playerFrame()?.focus();
-}
-
 /** Where the focus is, as the page can tell. */
 export interface Focus {
   /** The page itself has it, not the player's frame. */
   readonly page: boolean;
   /** The player's frame has it. */
   readonly player: boolean;
+}
+
+/** Where the focus is now: in the page itself, or in the player's frame. */
+function focusNow(): Focus {
+  const frame = playerFrame();
+  const player = frame !== null && document.activeElement === frame;
+  return { page: document.hasFocus() && !player, player };
+}
+
+/**
+ * Back into the player, whose Share opened the sheet, unless the focus
+ * is in it already. A sheet hands the focus back a task after it has
+ * gone (Radix's), and by then a press in the player, the one that
+ * closed it or the next, may have put the focus on a control there.
+ * Focusing the frame again would take it off that control: the browser
+ * clears the frame's own focus when its page focuses the frame, so a
+ * key pressed next reaches nothing (notebooks/ci.md, 2026-12-16).
+ */
+export function backToPlayer(): void {
+  if (!focusNow().player) {
+    playerFrame()?.focus();
+  }
 }
 
 /** The share sheet's open state, as PlayerSheet reads and sets it. */
@@ -208,14 +225,9 @@ export function useAskedToShare(
       open: () => now.current.open,
       set: (to) => now.current.onOpenChange(to),
     });
-    const focus = (): Focus => {
-      const frame = playerFrame();
-      const player = frame !== null && document.activeElement === frame;
-      return { page: document.hasFocus() && !player, player };
-    };
     const asked = (event: Event) => {
       const at = (event as CustomEvent<ShareAt>).detail;
-      if (sheet.asked(at.pressedAt, focus())) {
+      if (sheet.asked(at.pressedAt, focusNow())) {
         setAnchor(besideShare(at));
       }
     };
@@ -223,7 +235,7 @@ export function useAskedToShare(
     // browser has settled it.
     const left = () => {
       const settled = sheet.left();
-      setTimeout(() => settled(focus()), 0);
+      setTimeout(() => settled(focusNow()), 0);
     };
     window.addEventListener(EVENT, asked);
     window.addEventListener("blur", left);
