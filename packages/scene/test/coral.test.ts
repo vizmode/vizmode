@@ -117,6 +117,92 @@ void suite("Coral", () => {
     }
   });
 
+  void test("a polyp close or cut comes out as kept shapes that extend moves", () => {
+    // What a frame makes anew: the numbers in the drawing that the one
+    // before it did not hold, which the check's rates price at 320 ns a
+    // number on a phone (core's frame-cost.ts), 12,500 to its 4 ms.
+    const numbers = (
+      t: unknown,
+      old: Set<object>,
+      seen = new Set(),
+    ): number => {
+      if (typeof t === "number") {
+        return 1;
+      }
+      if (typeof t === "string") {
+        return Math.ceil(t.length / 8);
+      }
+      if (t === null || typeof t !== "object" || old.has(t) || seen.has(t)) {
+        return 0;
+      }
+      seen.add(t);
+      return Object.values(t).reduce<number>(
+        (n, v) => n + numbers(v, old, seen),
+        0,
+      );
+    };
+    const held = (t: unknown, into = new Set<object>()): Set<object> => {
+      if (t !== null && typeof t === "object" && !into.has(t)) {
+        into.add(t);
+        Object.values(t).forEach((v) => held(v, into));
+      }
+      return into;
+    };
+    for (const form of CORAL_FORMS) {
+      for (const view of [{ view: "close" }, { section: true }]) {
+        const drawn: unknown[] = [];
+        const Coral = STANDARD_COMPONENTS.get("Coral")!;
+        const components = new Map(STANDARD_COMPONENTS);
+        components.set("Coral", {
+          ...Coral,
+          render: (p, ctx) => {
+            const r = Coral.render(p, ctx);
+            drawn.push(r);
+            return r;
+          },
+        });
+        const scene: Scene = {
+          name: "t",
+          nodes: [
+            {
+              id: "n",
+              use: "Coral",
+              props: { form, ...view, extend: { $: "e" } },
+            },
+          ],
+          params: { e: { value: 0, min: 0, max: 1 } },
+          camera: {},
+        };
+        const at = (e: number) =>
+          evaluateScene(scene, components, shaper, { params: { e } });
+        const quarter = at(0.25);
+        const half = at(0.5);
+        const what = `${form} ${JSON.stringify(view)}`;
+        // The patch or the skeleton holds; the polyp moves.
+        const still = (f: Frame) =>
+          f.marks
+            .filter((m) =>
+              m.key
+                .split("/")
+                .some((k) => ["coenosteum", "septa", "skeleton"].includes(k)),
+            )
+            .map((m) => [m.key, m.path, m.matrix]);
+        assert.ok(still(half).length > 0, what);
+        assert.deepEqual(still(quarter), still(half), what);
+        const tentacles = (f: Frame) =>
+          marksOf(f, "tentacles").map((m) => [m.path, m.matrix]);
+        assert.notDeepEqual(tentacles(quarter), tentacles(half), what);
+        // The polyp is drawn apart from extend, and a frame of it makes
+        // what a phone draws in time.
+        const costs = half.renders!.get("n")!;
+        const polyp = costs.find((c) => c.part === "polyp")!;
+        assert.ok(!polyp.props!.includes("extend"), what);
+        const made = numbers(drawn.at(-1), held(drawn.at(-2)));
+        assert.ok(made < 12_500, `${what}: ${made} numbers a frame`);
+      }
+    }
+  });
+
   void test("a polyp cut down its middle shows its layers, its gut and the skeleton under it", () => {
     const k = keys(draw({ section: true, mood: "night" }));
     for (const part of [

@@ -195,6 +195,98 @@ interface Drawing {
   readonly els: Element[];
   readonly pts: Vec[];
   readonly anchors: Record<string, Vec>;
+  /** For a polyp drawn as kept shapes, where `extend` puts them. */
+  readonly poseAt?: (extend: number) => Pose;
+}
+
+/**
+ * Where `extend` puts a polyp drawn as kept shapes: the elements put in
+ * place of those at the ends of these key paths (null leaves one out),
+ * the props changed on others, and the anchors and frame that move with
+ * it. What a pose leaves alone stays the same element, so a frame of
+ * `extend` makes only what moves (#240).
+ */
+interface Pose {
+  readonly swap: Readonly<Record<string, Element | null>>;
+  readonly set: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+  readonly anchors: Readonly<Record<string, Vec>>;
+  readonly pts?: Vec[];
+}
+
+/** The entry of a pose's table for the element at key path `at`, if any. */
+function entryOf<T>(
+  table: Readonly<Record<string, T>>,
+  key: string | undefined,
+  at: string,
+): T | undefined {
+  if (key === undefined) {
+    return undefined;
+  }
+  for (const k in table) {
+    if (at === k || (k.endsWith(key) && at.endsWith(`/${k}`))) {
+      return table[k];
+    }
+  }
+  return undefined;
+}
+
+/** Elements as a pose puts them, those it leaves alone the same. */
+function posedEls(els: readonly Element[], pose: Pose, at = ""): Element[] {
+  const out: Element[] = [];
+  let changed = false;
+  for (const e of els) {
+    const next = posedEl(e, pose, e.key === undefined ? at : `${at}/${e.key}`);
+    changed ||= next !== e;
+    if (next !== null) {
+      out.push(next);
+    }
+  }
+  return changed ? out : (els as Element[]);
+}
+
+function posedEl(e: Element, pose: Pose, at: string): Element | null {
+  const swapped = entryOf(pose.swap, e.key, at);
+  if (swapped !== undefined) {
+    return swapped;
+  }
+  const set = entryOf(pose.set, e.key, at);
+  const children =
+    e.kind === "group" ? posedEls(e.children, pose, at) : undefined;
+  if (set === undefined && (e.kind !== "group" || children === e.children)) {
+    return e;
+  }
+  return madeBy(
+    { ...e, ...set, ...(children === undefined ? {} : { children }) },
+    makerOf(e) ?? e.kind,
+  );
+}
+
+/** The last pose each rig was put in, for a render and its anchors at one extension. */
+const POSES = new WeakMap<Drawing, { extend: number; pose: Pose }>();
+
+function poseOf(rig: Drawing, extend: number): Pose {
+  const last = POSES.get(rig);
+  if (last?.extend === extend) {
+    return last.pose;
+  }
+  const pose = rig.poseAt!(extend);
+  POSES.set(rig, { extend, pose });
+  return pose;
+}
+
+/** A drawing posed at `extend`, from its rig drawn at full extension; `els` the rig's, as kept. */
+function posedDrawing(
+  rig: Drawing,
+  extend: number,
+  els: readonly Element[] = rig.els,
+): Drawing {
+  const pose = poseOf(rig, extend);
+  return {
+    ...rig,
+    els: posedEls(els, pose),
+    pts: pose.pts ?? rig.pts,
+    anchors: { ...rig.anchors, ...pose.anchors },
+  };
 }
 
 const filled =
@@ -1053,7 +1145,36 @@ const PATCH: Readonly<Record<CoralForm, number>> = {
   plate: 14,
 };
 
-/** One polyp from above, round its corallite at `c`, `r` its calice's radius. */
+/** Where a polyp lies in a close view: its middle, its calice's radius and the turn of its tentacles. */
+interface PolypPlace {
+  readonly c: Vec;
+  readonly r: number;
+  readonly n: number;
+}
+
+/**
+ * How far a polyp seen from above is out at `extend`, in its calice's
+ * radius: its oral disc's radius, its tentacles' length and width.
+ */
+const DISC = (e: number): number => lerp(0.45, 0.75, e);
+const REACH = (e: number): number => lerp(0.25, 1.5, e);
+const GIRTH = (e: number): number => lerp(0.16, 0.11, e);
+
+/**
+ * The extension a tentacle's kept shape is drawn at. A tapered capsule
+ * scaled along and across its length keeps its silhouette within 0.034
+ * of the calice's radius of the capsule drawn afresh at any extension,
+ * the least of any reference.
+ */
+const SHAPED_AT = 0.3;
+
+/** The same for a brain coral's tentacles, which grow from nothing. */
+const BRAIN_SHAPED_AT = 0.5;
+
+/** A tentacle's length over its neighbor's: every other one is shorter. */
+const TENTACLE_K = { long: 1, short: 0.78 } as const;
+
+/** One polyp's skeleton from above, round its corallite at `c`, `r` its calice's radius. */
 function polypFromAbove(
   b: CoralBuild,
   c: Vec,
@@ -1064,14 +1185,10 @@ function polypFromAbove(
     rims: Vec[][];
     septa: Vec[][];
     columellae: Vec[][];
-    tentacles: Vec[][];
-    tips: Vec[][];
-    discs: Vec[][];
     mouths: Vec[][];
+    polyps: PolypPlace[];
   },
-  lip?: Vec,
 ): void {
-  const ext = b.state.extend;
   out.rims.push(ringAt(c, r * 1.35, 18));
   out.calices.push(ringAt(c, r, 18));
   const S = b.polyps.septa;
@@ -1093,10 +1210,6 @@ function polypFromAbove(
   if (b.polyps.columella) {
     out.columellae.push(ringAt(c, r * 0.2, 10));
   }
-  // The polyp: in its cup by day, its oral disc and a ring of short
-  // tentacles; out at night, its tentacles spread past the rim.
-  const disc = r * lerp(0.45, 0.75, ext);
-  out.discs.push(ringAt(c, disc, 16));
   out.mouths.push(
     Array.from({ length: 10 }, (_, i): Vec => {
       const a = (i / 10) * TAU;
@@ -1106,23 +1219,96 @@ function polypFromAbove(
       ];
     }),
   );
-  const T = b.polyps.tentacles;
-  const len = r * lerp(0.25, 1.5, ext);
-  for (let i = 0; i < T; i++) {
-    const a = ((i + 0.5) / T) * TAU + n;
-    const l = len * (i % 2 === 0 ? 1 : 0.78);
-    const from: Vec = [
-      c[0] + disc * 0.85 * Math.cos(a),
-      c[1] + disc * 0.85 * Math.sin(a),
-    ];
-    const to: Vec = [from[0] + l * Math.cos(a), from[1] + l * Math.sin(a)];
-    const w = r * lerp(0.16, 0.11, ext);
-    out.tentacles.push(capsulePts(from, to, w, w * 0.8, 4));
-    if (ext > 0.2) {
-      // The knob of stinging cells at its tip.
-      out.tips.push(ringAt(to, w * 1.15, 8));
-    }
+  out.polyps.push({ c, r, n });
+}
+
+/**
+ * The polyps of a close view as kept shapes that `extend` moves. Every
+ * polyp is the same crown turned, moved and scaled to its corallite: its
+ * oral disc a ring that `extend` scales, its tentacles capsules that it
+ * slides out and stretches, the knobs of stinging cells at their tips
+ * rings that it carries out with them. In the calice's radius, round the
+ * polyp's middle. `crowns(e)` makes the crown at `e`, which the pose puts
+ * in every polyp, so a frame of `extend` makes one crown and not a crown
+ * a polyp (#240). By day the tentacles are a ring of stubs on the disc,
+ * by night spread past the rim.
+ */
+function polypsFromAbove(
+  polyps: readonly PolypPlace[],
+  T: number,
+): {
+  tentacles: Element[];
+  tips: Element[];
+  discs: Element[];
+  crowns: (e: number) => { crown: Element; knobs: Element; disc: Element };
+} {
+  const wr = GIRTH(SHAPED_AT);
+  const capsule = (k: number): P.Path => {
+    const L = REACH(SHAPED_AT) * k;
+    return P.polyline(
+      ccwOf(capsulePts([wr, 0], [wr + L, 0], wr, wr * 0.8, 4)),
+      true,
+    );
+  };
+  const shapes = {
+    long: path(capsule(TENTACLE_K.long), { key: "shape" }),
+    short: path(capsule(TENTACLE_K.short), { key: "shape" }),
+  };
+  const knob = path(P.polyline(ccwOf(ringAt([0, 0], 1, 8)), true), {
+    key: "shape",
+  });
+  const ring = path(P.polyline(ccwOf(ringAt([0, 0], 1, 16)), true), {
+    key: "shape",
+  });
+  const crowns = (e: number) => {
+    const f = 0.85 * DISC(e);
+    const w = GIRTH(e);
+    const crownOf = (kind: "crown" | "knobs"): Element =>
+      group(
+        { key: kind },
+        Array.from({ length: T }, (_, j) => {
+          const k = j % 2 === 0 ? "long" : "short";
+          const L = REACH(e) * TENTACLE_K[k];
+          return group({ key: `t${j}`, rotate: ((j + 0.5) / T) * 360 }, [
+            kind === "crown"
+              ? group(
+                  {
+                    key: k,
+                    at: [f - w, 0],
+                    scale: [
+                      (L + 1.8 * w) /
+                        (REACH(SHAPED_AT) * TENTACLE_K[k] + 1.8 * wr),
+                      w / wr,
+                    ],
+                  },
+                  [shapes[k]],
+                )
+              : group({ key: k, at: [f + L, 0], scale: w * 1.15 }, [knob]),
+          ]);
+        }),
+      );
+    return {
+      crown: crownOf("crown"),
+      knobs: crownOf("knobs"),
+      disc: group({ key: "disc", scale: DISC(e) }, [ring]),
+    };
+  };
+  const at1 = crowns(1);
+  const tentacles: Element[] = [];
+  const tips: Element[] = [];
+  const discs: Element[] = [];
+  for (const [i, { c, r, n }] of polyps.entries()) {
+    const turned = {
+      key: `p${i}`,
+      at: c,
+      scale: r,
+      rotate: (n * 180) / Math.PI,
+    };
+    tentacles.push(group(turned, [at1.crown]));
+    tips.push(group(turned, [at1.knobs]));
+    discs.push(group({ key: `p${i}`, at: c, scale: r }, [at1.disc]));
   }
+  return { tentacles, tips, discs, crowns };
 }
 
 function closeDrawing(b: CoralBuild): Drawing {
@@ -1145,11 +1331,10 @@ function closeDrawing(b: CoralBuild): Drawing {
     rims: [] as Vec[][],
     septa: [] as Vec[][],
     columellae: [] as Vec[][],
-    tentacles: [] as Vec[][],
-    tips: [] as Vec[][],
-    discs: [] as Vec[][],
     mouths: [] as Vec[][],
+    polyps: [] as PolypPlace[],
   };
+  let poseAt: (e: number) => Pose = () => ({ swap: {}, set: {}, anchors: {} });
   const inner: Element[] = [filled(b)("coenosteum", clip, body)];
   const pores: Vec[][] = [];
   if (isPorous(b)) {
@@ -1188,9 +1373,8 @@ function closeDrawing(b: CoralBuild): Drawing {
     // a centimeter; mouths along its floor; tentacles out from its walls.
     const septa: Vec[][] = [];
     const mouths: Vec[][] = [];
-    const tentacles: Vec[][] = [];
-    const tips: Vec[][] = [];
-    const ext = b.state.extend;
+    // Where each tentacle starts on a valley's wall, and its heading.
+    const roots: { at: Vec; a: number }[] = [];
     const rnd = seeded(b.seed + 9);
     const step = (10 / 15) * mm;
     for (let y = step / 2; y < Ht; y += step) {
@@ -1220,14 +1404,9 @@ function closeDrawing(b: CoralBuild): Drawing {
               2,
             ),
           );
-          if (ext > 0.05 && f < valleyFrom + 0.12 && rnd() < 0.7) {
-            const tl = b.polyps.valley * mm * 0.42 * ext;
-            const to: Vec = [px + ux * tl, py + uy * tl];
-            const tw = 0.15 * mm;
-            tentacles.push(capsulePts([px, py], to, tw, tw * 0.8, 3));
-            if (ext > 0.2) {
-              tips.push(ringAt(to, tw * 1.2, 7));
-            }
+          // Which walls carry tentacles holds however far they are out.
+          if (f < valleyFrom + 0.12 && rnd() < 0.7) {
+            roots.push({ at: [px, py], a: Math.atan2(uy, ux) });
           }
         } else if (f > 0.95 && rnd() < 0.12) {
           mouths.push(
@@ -1274,25 +1453,61 @@ function closeDrawing(b: CoralBuild): Drawing {
         }),
       );
     }
-    if (tentacles.length > 0) {
-      inner.push(
-        path(outlines(tentacles), {
+    // Each tentacle a kept capsule that `extend` stretches out of its
+    // wall, its knob a ring carried to its tip.
+    const tw = 0.15 * mm;
+    const reach = (e: number): number => b.polyps.valley * mm * 0.42 * e;
+    const lr = reach(BRAIN_SHAPED_AT);
+    const shape = P.polyline(
+      ccwOf(capsulePts([tw, 0], [tw + lr, 0], tw, tw * 0.8, 3)),
+      true,
+    );
+    const knob = path(P.polyline(ccwOf(ringAt([0, 0], tw * 1.2, 7)), true), {
+      key: "shape",
+    });
+    const capsule = path(shape, { key: "shape" });
+    // Every tentacle is the same one out of its own root, so a frame of
+    // `extend` makes one tentacle and one knob for them all.
+    const out = (e: number): { reach: Element; tipAt: Element } => {
+      const l = reach(e);
+      return {
+        reach: group(
+          {
+            key: "reach",
+            at: [-tw, 0],
+            scale: [(l + 1.8 * tw) / (lr + 1.8 * tw), 1],
+          },
+          [capsule],
+        ),
+        tipAt: group({ key: "tipAt", at: [l, 0] }, [knob]),
+      };
+    };
+    const at1 = out(1);
+    const rooted = (kind: "reach" | "tipAt"): Element[] =>
+      roots.map(({ at, a }, j) =>
+        group({ key: `t${j}`, at, rotate: (a * 180) / Math.PI }, [at1[kind]]),
+      );
+    inner.push(
+      group(
+        {
           key: "tentacles",
           fill: tissueOf(b, b.colors.tentacle),
           stroke: null,
           opacity: 0.85,
-        }),
-      );
-    }
-    if (tips.length > 0) {
-      inner.push(
-        path(outlines(tips), {
+        },
+        rooted("reach"),
+      ),
+    );
+    inner.push(
+      group(
+        {
           key: "tentacleTips",
           fill: mix(b.colors.tentacle, "#ffffff", 0.5),
           stroke: null,
-        }),
-      );
-    }
+        },
+        rooted("tipAt"),
+      ),
+    );
     anchors.valley = findIn(grid, (f) => f > 0.9, W, Ht, 0.3, 0.5);
     anchors.ridge = findIn(
       grid,
@@ -1308,11 +1523,37 @@ function closeDrawing(b: CoralBuild): Drawing {
       septa.length > 0
         ? centerOf(septa[Math.floor(septa.length / 2)]!)
         : anchors.valley;
-    anchors.tentacle =
-      tentacles.length > 0
-        ? centerOf(tentacles[Math.floor(tentacles.length / 3)]!)
-        : anchors.valley;
     anchors.polyp = anchors.mouth;
+    const valley = anchors.valley;
+    const third = roots[Math.floor(roots.length / 3)];
+    poseAt = (e) => {
+      const l = reach(e);
+      return {
+        swap: {
+          ...out(e),
+          ...(e > 0.05 ? {} : { tentacles: null }),
+          ...(e > 0.2 ? {} : { tentacleTips: null }),
+        },
+        set: {},
+        anchors: {
+          tentacle:
+            e > 0.05 && third !== undefined
+              ? centerOf(
+                  capsulePts(
+                    third.at,
+                    [
+                      third.at[0] + l * Math.cos(third.a),
+                      third.at[1] + l * Math.sin(third.a),
+                    ],
+                    tw,
+                    tw * 0.8,
+                    3,
+                  ),
+                )
+              : valley,
+        },
+      };
+    };
   } else {
     // Corallites on a jittered lattice, as far apart as the species'.
     const pitch = b.polyps.spacing * mm;
@@ -1411,31 +1652,39 @@ function closeDrawing(b: CoralBuild): Drawing {
         }),
       );
     }
-    const ext = b.state.extend;
-    inner.push(
-      path(outlines(out.tentacles), {
-        key: "tentacles",
-        fill: tissueOf(b, b.colors.tentacle),
-        stroke: null,
-        opacity: lerp(0.55, 0.85, ext),
-      }),
+    // Only the polyps whose tentacles reach into the patch.
+    const shown = out.polyps.filter(
+      ({ c, r }) =>
+        Math.abs(c[0]) < W / 2 + 2.3 * r &&
+        c[1] > -2.3 * r &&
+        c[1] < Ht + 2.3 * r,
     );
-    if (out.tips.length > 0) {
-      inner.push(
-        path(outlines(out.tips), {
+    const crowns = polypsFromAbove(shown, b.polyps.tentacles);
+    inner.push(
+      group(
+        {
+          key: "tentacles",
+          fill: tissueOf(b, b.colors.tentacle),
+          stroke: null,
+        },
+        crowns.tentacles,
+      ),
+    );
+    inner.push(
+      group(
+        {
           key: "tentacleTips",
           fill: mix(b.colors.tentacle, "#ffffff", 0.5),
           stroke: null,
-        }),
-      );
-    }
+        },
+        crowns.tips,
+      ),
+    );
     inner.push(
-      path(outlines(out.discs), {
-        key: "oralDiscs",
-        fill: tissueOf(b, b.colors.oral),
-        stroke: null,
-        opacity: lerp(0.5, 0.85, ext),
-      }),
+      group(
+        { key: "oralDiscs", fill: tissueOf(b, b.colors.oral), stroke: null },
+        crowns.discs,
+      ),
     );
     inner.push(
       path(outlines(out.mouths), {
@@ -1455,10 +1704,24 @@ function closeDrawing(b: CoralBuild): Drawing {
     anchors.mouth = calice;
     anchors.polyp = calice;
     anchors.septum = [calice[0] + r * 1.1, calice[1]];
-    anchors.tentacle = [
-      calice[0] - r * lerp(0.9, 1.6, ext),
-      calice[1] + r * 0.4,
-    ];
+    poseAt = (e) => {
+      const { crown, knobs, disc } = crowns.crowns(e);
+      return {
+        swap: {
+          crown,
+          knobs,
+          disc,
+          ...(e > 0.2 ? {} : { tentacleTips: null }),
+        },
+        set: {
+          tentacles: { opacity: lerp(0.55, 0.85, e) },
+          oralDiscs: { opacity: lerp(0.5, 0.85, e) },
+        },
+        anchors: {
+          tentacle: [calice[0] - r * lerp(0.9, 1.6, e), calice[1] + r * 0.4],
+        },
+      };
+    };
     if (b.polyps.columella) {
       anchors.columella = calice;
     }
@@ -1467,7 +1730,7 @@ function closeDrawing(b: CoralBuild): Drawing {
   anchors.coenosteum = [W * 0.42, Ht * 0.08];
   anchors.colony = [0, Ht / 2];
   anchors.magnified = [0, Ht / 2];
-  return { els, pts: box, anchors };
+  return { els, pts: box, anchors, poseAt };
 }
 
 /** A field sampled over a plane, for its contours. */
@@ -1551,11 +1814,64 @@ function offset(line: readonly Vec[], d: number): Vec[] {
   });
 }
 
+/**
+ * How far an outline drawn again every frame may stray from the one it
+ * stands for, in a cut's units (a corallite is 0.8 across): a point is
+ * left out where the line between its neighbors passes this close, a
+ * fifth of a pixel with the cut a thousand pixels wide.
+ */
+const FINE = 0.0004;
+
+/** A closed outline without the points it can do without, within `tol` (Douglas-Peucker). */
+function fewer(pts: readonly Vec[], tol: number): Vec[] {
+  if (tol <= 0 || pts.length < 4) {
+    return [...pts];
+  }
+  const keep = new Uint8Array(pts.length);
+  keep[0] = 1;
+  keep[pts.length - 1] = 1;
+  const runs: [number, number][] = [[0, pts.length - 1]];
+  while (runs.length > 0) {
+    const [i, j] = runs.pop()!;
+    const a = pts[i]!;
+    const dx = pts[j]![0] - a[0];
+    const dy = pts[j]![1] - a[1];
+    const l2 = dx * dx + dy * dy;
+    let far = -1;
+    let worst = tol;
+    for (let k = i + 1; k < j; k++) {
+      const p = pts[k]!;
+      const t =
+        l2 > 0 ? clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2) : 0;
+      const d = Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+      if (d > worst) {
+        worst = d;
+        far = k;
+      }
+    }
+    if (far >= 0) {
+      keep[far] = 1;
+      runs.push([i, far], [far, j]);
+    }
+  }
+  return pts.filter((_, k) => keep[k] === 1);
+}
+
 /** The band between two offsets of a line, `a` and `b` to its left. */
 const between = (line: readonly Vec[], a: number, b: number): Vec[] => [
   ...offset(line, a),
   ...offset(line, b).toReversed(),
 ];
+
+/** How long a line is. */
+const lengthOf = (line: readonly Vec[]): number =>
+  line.reduce(
+    (d, p, i) =>
+      i === 0
+        ? 0
+        : d + Math.hypot(p[0] - line[i - 1]![0], p[1] - line[i - 1]![1]),
+    0,
+  );
 
 /** A polyline through points, smoothed and evenly resampled `n` times. */
 function smoothLine(knots: readonly Vec[], n: number): Vec[] {
@@ -1563,8 +1879,11 @@ function smoothLine(knots: readonly Vec[], n: number): Vec[] {
   return Array.from({ length: n + 1 }, (_, i) => m(i / n));
 }
 
+/**
+ * A polyp cut down its middle, drawn with it all the way out, and posed
+ * at any extension by `poseAt`.
+ */
 function sectionDrawing(b: CoralBuild): Drawing {
-  const ext = b.state.extend;
   const bleach = b.state.bleach;
   // The corallite is 0.8 across, the cut wide enough to reach halfway
   // to its neighbors either side.
@@ -1794,57 +2113,69 @@ function sectionDrawing(b: CoralBuild): Drawing {
     }),
   ];
   // The oral layer: over the coenosteum, up the polyp's column, over its
-  // oral disc and down its pharynx.
+  // oral disc and down its pharynx. The coenosarc holds still while the
+  // polyp comes out of its calice; the polyp bends as it does, its
+  // column standing up out of a fold and its tentacles curling, so it is
+  // drawn again at each extension, with only the corners its outline
+  // needs, while its disc, mouth and pharynx are kept shapes that
+  // extension moves (#240).
   const thick = te + tm + tg;
-  const colH = lerp(0.06, 0.48, ext);
-  const discY = ys + 0.05 + colH;
   const mouthR = 0.07;
-  const pharynx = lerp(0.12, 0.3, ext);
-  const colX = R * lerp(0.92, 0.8, ext);
   const coenY = (x: number): number => skel(x) + ta + gap + thick;
-  const half = (s: -1 | 1): Vec[] => {
-    const knots: Vec[] = [];
-    for (let i = 0; i < 24; i++) {
+  const coenKnots = (s: -1 | 1): Vec[] =>
+    Array.from({ length: 24 }, (_, i): Vec => {
       const x = s * lerp(X + 0.06, R * 1.12, i / 23);
-      knots.push([x, coenY(x)]);
-    }
-    knots.push(
-      [s * colX * 1.04, ys + 0.06 + colH * 0.3],
-      [s * colX, discY - 0.06],
-      [s * colX * 0.9, discY],
-      [s * mouthR * 1.6, discY + 0.005],
-      [s * mouthR, discY - 0.02],
-      [s * mouthR * 0.9, discY - pharynx],
+      return [x, coenY(x)];
+    });
+  // The coenosarc ends at the third knot from the column, on its gentle
+  // slope, where the polyp's own drawing takes over.
+  const JOIN = 21;
+  /** One side's oral layer through its knots, the left from the edge in, at extension `ext`. */
+  const sideAt = (s: -1 | 1, ext: number): Vec[] => {
+    const colH = lerp(0.06, 0.48, ext);
+    const discY = ys + 0.05 + colH;
+    const colX = R * lerp(0.92, 0.8, ext);
+    return smoothLine(
+      [
+        ...coenKnots(s),
+        [s * colX * 1.04, ys + 0.06 + colH * 0.3],
+        [s * colX, discY - 0.06],
+        [s * colX * 0.9, discY],
+        [s * mouthR * 1.6, discY + 0.005],
+        [s * mouthR, discY - 0.02],
+        [s * mouthR * 0.9, discY - lerp(0.12, 0.3, ext)],
+      ],
+      110,
     );
-    return knots;
   };
-  // Each side run so its outside lies to its left: the left from the
-  // edge in, the right from the pharynx out.
-  const left = smoothLine(half(-1), 110);
-  const right = smoothLine(half(1), 110).toReversed();
-  const zoo: Vec[][] = [];
-  const rndZ = seeded(b.seed + 29);
+  const zooKept: Vec[][] = [];
   const keep = 1 - 0.92 * bleach;
+  // Zooxanthellae through a band of a line's tissue, `every` apart on
+  // average, each run of the line its own draw of `rnd` so a dot keeps
+  // its place on the run as the line moves.
   const sprinkle = (
     line: readonly Vec[],
     d0: number,
     d1: number,
     every: number,
+    seed: number,
+    into: Vec[][],
   ): void => {
     for (let i = 1; i < line.length; i++) {
+      const rnd = seeded(seed + i * 7919);
       const a = line[i - 1]!;
       const c = line[i]!;
       const l = Math.hypot(c[0] - a[0], c[1] - a[1]);
-      const n = Math.max(0, Math.round(l / every + rndZ() - 0.5));
+      const n = Math.max(0, Math.round(l / every + rnd() - 0.5));
       for (let k = 0; k < n; k++) {
-        const t = rndZ();
-        const dd = lerp(d0, d1, 0.2 + 0.6 * rndZ());
-        if (rndZ() >= keep) {
+        const t = rnd();
+        const dd = lerp(d0, d1, 0.2 + 0.6 * rnd());
+        if (rnd() >= keep) {
           continue;
         }
         const nx = -(c[1] - a[1]) / (l || 1);
         const ny = (c[0] - a[0]) / (l || 1);
-        zoo.push(
+        into.push(
           ringAt(
             [lerp(a[0], c[0], t) + nx * dd, lerp(a[1], c[1], t) + ny * dd],
             0.0075,
@@ -1854,278 +2185,366 @@ function sectionDrawing(b: CoralBuild): Drawing {
       }
     }
   };
-  const layers = (seg: readonly Vec[]): Element[] => [
-    path(outlines([between(seg, 0, -te)]), {
-      key: "epidermis",
-      fill: epi,
-      stroke: null,
-    }),
-    path(outlines([between(seg, -te, -te - tm)]), {
-      key: "mesoglea",
-      fill: meso,
-      stroke: null,
-    }),
-    path(outlines([between(seg, -te - tm, -thick)]), {
-      key: "gastrodermis",
-      fill: gastro,
-      stroke: null,
-    }),
-  ];
-  const coenEls: Element[] = [];
-  const oralEls: Element[] = [];
-  for (const [i, line] of [left, right].entries()) {
-    // Where the coenosarc ends and the polyp's column begins.
-    const k = line.findIndex((p) => Math.abs(p[0]) < R * 1.12);
-    const cut = i === 0 ? k : line.findIndex((p) => Math.abs(p[0]) > R * 1.12);
-    const coen = i === 0 ? line.slice(0, cut + 1) : line.slice(cut - 1);
-    const col = i === 0 ? line.slice(cut - 1) : line.slice(0, cut + 1);
-    coenEls.push(group({ key: `s${i}` }, layers(coen)));
-    oralEls.push(group({ key: `s${i}` }, layers(col)));
-    sprinkle(line, -te - tm, -thick, 0.022);
-  }
-  sprinkle(S, tc + tm, ta, 0.06);
-  // The cavity, between the two layers everywhere.
-  const floor = offset(S, ta - 0.002);
-  const cavityOutline: Vec[] = [
-    ...offset(left, -thick + 0.002),
-    ...offset(right, -thick + 0.002),
-    ...floor.toReversed(),
-  ];
-  // Mesenteries: sheets from the column wall to the pharynx, hanging
-  // behind the cut, their free edges thick with filaments down into the
-  // calice.
-  const mesenteries: Vec[][] = [];
-  const filaments: P.Path[] = [];
-  for (const s of [-1, 1] as const) {
-    const top0: Vec = [s * colX * 0.92, discY - thick];
-    const top1: Vec = [s * mouthR * 1.3, discY - thick];
-    const bot: Vec = [s * mouthR * 1.2, discY - pharynx];
-    const free: Vec[] = Array.from({ length: 16 }, (_, i): Vec => {
-      const t = i / 15;
-      return [
-        s * lerp(mouthR * 1.4, colX * 0.55, Math.sin(t * Math.PI * 0.5)),
-        lerp(discY - pharynx, ys - depth * 0.6, t),
-      ];
-    });
-    mesenteries.push(
-      ccwOf([top0, top1, bot, ...free, [s * R * 0.95, ys - depth * 0.3]]),
-    );
-    const wig: Vec[] = free.flatMap((p, i) => {
-      if (i === free.length - 1) {
-        return [p];
-      }
-      const q = free[i + 1]!;
-      return [
-        p,
-        [
-          (p[0] + q[0]) / 2 + s * 0.018 * (i % 2 === 0 ? 1 : -1),
-          (p[1] + q[1]) / 2,
-        ] as Vec,
-      ];
-    });
-    filaments.push(P.smooth(wig));
-  }
-  // Tentacles round the oral disc's edge: one each side in the cut,
-  // hollow, the rest behind it.
-  const tentEls: Element[] = [];
-  const cut: Vec[][] = [];
-  const cutGastro: Vec[][] = [];
-  const cutCavity: Vec[][] = [];
-  const knobs: Vec[][] = [];
-  const behind: Vec[][] = [];
-  const len = lerp(0.07, 0.4, ext);
-  const tw = lerp(0.05, 0.042, ext);
-  const tentacle = (base: Vec, a: number, l: number, s: number): Vec[] =>
-    Array.from({ length: 10 }, (_, i): Vec => {
-      const t = i / 9;
-      const curl = s * 0.3 * t * t * ext;
-      return [
-        base[0] + Math.cos(a - curl) * l * t,
-        base[1] + Math.sin(a - curl) * l * t,
-      ];
-    });
-  for (const s of [-1, 1] as const) {
-    // Behind: fanned between upright and the cut's own.
-    for (const [j, f] of [0.15, 0.4, 0.68].entries()) {
-      const base: Vec = [s * colX * lerp(0.35, 0.8, f), discY + 0.006];
-      const a = Math.PI / 2 - s * lerp(0.15, 1.2, f) * lerp(1.9, 1, ext);
-      const line = tentacle(
-        base,
-        a,
-        len * lerp(0.75, 0.95, (j % 2) * 0.5 + f * 0.5),
-        s,
-      );
-      behind.push([
-        ...offset(line, tw * 0.42),
-        ...offset(line, -tw * 0.42).toReversed(),
-      ]);
-      if (ext > 0.15) {
-        knobs.push(ringAt(line.at(-1)!, tw * 0.55, 10));
-      }
-    }
-    const base: Vec = [s * colX * 0.88, discY + 0.005];
-    const a = Math.PI / 2 - s * 1.35 * lerp(1.6, 1, ext);
-    const line = tentacle(base, a, len, s);
-    cut.push([...offset(line, tw / 2), ...offset(line, -tw / 2).toReversed()]);
-    cutGastro.push(between(line, tw / 2 - te * 0.8, -(tw / 2 - te * 0.8)));
-    cutCavity.push(between(line.slice(0, -1), tw * 0.15, -tw * 0.15));
-    sprinkle(line.slice(0, -1), tw / 2 - te, tw * 0.18, 0.03);
-    if (ext > 0.15) {
-      knobs.push(ringAt(line.at(-1)!, tw * 0.62, 10));
-    }
-  }
-  tentEls.push(
-    path(outlines(behind), {
-      key: "behind",
-      fill: toned(epi, -0.06),
-      stroke: null,
-    }),
-  );
-  tentEls.push(
-    path(outlines(cut), { key: "epidermis", fill: epi, stroke: null }),
-  );
-  tentEls.push(
-    path(outlines(cutGastro), {
-      key: "gastrodermis",
-      fill: gastro,
-      stroke: null,
-    }),
-  );
-  tentEls.push(
-    path(outlines(cutCavity), { key: "cavity", fill: cavity, stroke: null }),
-  );
-  if (knobs.length > 0) {
-    tentEls.push(
-      path(outlines(knobs), {
-        key: "nematocysts",
-        fill: mix(epi, "#ffffff", 0.4),
+  const layers = (seg: readonly Vec[], fine = 0): Element[] =>
+    (
+      [
+        ["epidermis", 0, -te, epi],
+        ["mesoglea", -te, -te - tm, meso],
+        ["gastrodermis", -te - tm, -thick, gastro],
+      ] as const
+    ).map(([key, a, c, fill]) =>
+      path(outlines([fewer(between(seg, a, c), fine)]), {
+        key,
+        fill,
         stroke: null,
       }),
     );
-  }
-  const inner: Element[] = [];
-  inner.push(group({ key: "skeleton" }, skelEls));
-  inner.push(group({ key: "tentacles" }, tentEls));
-  inner.push(group({ key: "aboral" }, aboral));
-  inner.push(
-    path(outlines([ccwOf(cavityOutline)]), {
-      key: "cavity",
-      fill: cavity,
-      stroke: null,
-    }),
-  );
-  inner.push(
-    path(outlines(mesenteries), {
-      key: "mesenteries",
-      fill: mix(gastro, cavity, 0.45),
-      stroke: null,
-      opacity: 0.9,
-    }),
-  );
-  inner.push(
-    path(filaments.flat(), {
-      key: "filaments",
-      fill: null,
-      stroke: toned(gastro, -0.22),
-      width: 0.016,
-      cap: "round",
-    }),
-  );
-  inner.push(group({ key: "coenosarc" }, coenEls));
-  inner.push(group({ key: "polyp" }, oralEls));
-  const ph: Vec[] = [
-    [-mouthR, discY - 0.02],
-    [-mouthR * 0.9, discY - pharynx],
-    [mouthR * 0.9, discY - pharynx],
-    [mouthR, discY - 0.02],
+  /** How far along a side's coenosarc it gives way to the polyp. */
+  const joinAt = ((): number => {
+    const k = coenKnots(-1);
+    let d = 0;
+    for (let i = 1; i <= JOIN; i++) {
+      d += Math.hypot(k[i]![0] - k[i - 1]![0], k[i]![1] - k[i - 1]![1]);
+    }
+    return d;
+  })();
+  // Each side run so its outside lies to its left: the left from the
+  // edge in, the right from the pharynx out. The coenosarc as the side
+  // runs with the polyp all the way out, to the join.
+  const out = sideAt(-1, 1);
+  const coenLeft = [
+    ...out.slice(0, Math.floor(joinAt / (lengthOf(out) / 110)) + 1),
+    coenKnots(-1)[JOIN]!,
   ];
-  inner.push(
-    path(outlines([ph]), {
-      key: "pharynx",
-      fill: mix(cavity, gastro, 0.35),
+  const coenLines = [
+    coenLeft,
+    coenLeft.map(([x, y]): Vec => [-x, y]).toReversed(),
+  ];
+  const coenEls = coenLines.map((line, i) =>
+    group({ key: `s${i}` }, layers(line)),
+  );
+  coenLines.forEach((line, i) =>
+    sprinkle(line, -te - tm, -thick, 0.022, b.seed + 29 + i * 101, zooKept),
+  );
+  sprinkle(S, tc + tm, ta, 0.06, b.seed + 31, zooKept);
+  const floor = offset(S, ta - 0.002);
+  const unit = (pts: Vec[]): P.Path => P.polyline(ccwOf(pts), true);
+  const discShape = path(
+    unit([
+      [-1, -0.004],
+      [1, -0.004],
+      [1, 0.012],
+      [-1, 0.012],
+    ]),
+    {
+      key: "shape",
+      fill: tissueOf(b, b.colors.oral),
       stroke: null,
-    }),
+      opacity: 0.55,
+    },
   );
-  inner.push(
-    path(
-      outlines([
-        ringAt([0, discY + 0.002], mouthR * 0.9, 12).map(([x, y]): Vec => [
-          x,
-          discY + (y - discY) * 0.35,
-        ]),
-      ]),
-      {
-        key: "mouth",
-        fill: toned(tissueOf(b, b.colors.oral), -0.35),
-        stroke: null,
-      },
+  const mouthShape = path(
+    unit(
+      ringAt([0, 0.002], mouthR * 0.9, 12).map(([x, y]): Vec => [x, y * 0.35]),
     ),
+    {
+      key: "shape",
+      fill: toned(tissueOf(b, b.colors.oral), -0.35),
+      stroke: null,
+    },
   );
-  inner.push(
-    path(
-      outlines([
-        [
-          [-colX * 0.9, discY - 0.004],
-          [colX * 0.9, discY - 0.004],
-          [colX * 0.9, discY + 0.012],
-          [-colX * 0.9, discY + 0.012],
-        ],
-      ]),
-      {
-        key: "oralDisc",
-        fill: tissueOf(b, b.colors.oral),
-        stroke: null,
-        opacity: 0.55,
-      },
-    ),
+  // The pharynx from 0.02 under the disc down, a unit deep.
+  const pharynxShape = path(
+    unit([
+      [-mouthR, 0],
+      [-mouthR * 0.9, -1],
+      [mouthR * 0.9, -1],
+      [mouthR, 0],
+    ]),
+    { key: "shape", fill: mix(cavity, gastro, 0.35), stroke: null },
   );
-  if (zoo.length > 0) {
-    inner.push(
-      path(outlines(zoo), { key: "zooxanthellae", fill: algae, stroke: null }),
+  /** The polyp at extension `ext`. */
+  const polypAt = (ext: number) => {
+    const colH = lerp(0.06, 0.48, ext);
+    const discY = ys + 0.05 + colH;
+    const pharynx = lerp(0.12, 0.3, ext);
+    const colX = R * lerp(0.92, 0.8, ext);
+    const left = sideAt(-1, ext);
+    const right = sideAt(1, ext).toReversed();
+    // Where along each the coenosarc gives way: the last point before
+    // its join, so the two overlap.
+    const k = Math.floor(joinAt / (lengthOf(left) / 110));
+    const cols = [left.slice(k), right.slice(0, right.length - k)];
+    const zoo: Vec[][] = [];
+    cols.forEach((line, i) =>
+      // The column's runs, counted from its tip, keep their dots.
+      sprinkle(
+        i === 0 ? line.toReversed() : line,
+        i === 0 ? te + tm : -te - tm,
+        i === 0 ? thick : -thick,
+        0.022,
+        b.seed + 37 + i * 101,
+        zoo,
+      ),
     );
-  }
-  const top = Math.max(discY + len + 0.06, coenY(X) + 0.1);
-  const box: Vec[] = [
-    [-X, 0],
-    [X, 0],
-    [X, top],
-    [-X, top],
+    // The coenosarc's last stretch up to the column, and the column,
+    // overlapping by a point at the fold between them, as the coenosarc
+    // and the polyp always met.
+    const fold = [
+      left.findIndex((p) => Math.abs(p[0]) < R * 1.12),
+      right.findIndex((p) => Math.abs(p[0]) > R * 1.12),
+    ] as const;
+    const polypEls = [
+      group({ key: "c0" }, layers(left.slice(k, fold[0] + 1), FINE)),
+      group(
+        { key: "c1" },
+        layers(right.slice(fold[1] - 1, right.length - k), FINE),
+      ),
+      group({ key: "s0" }, layers(left.slice(fold[0] - 1), FINE)),
+      group({ key: "s1" }, layers(right.slice(0, fold[1] + 1), FINE)),
+    ];
+    // The cavity, between the two layers everywhere.
+    const cavityOutline: Vec[] = [
+      ...offset(left, -thick + 0.002),
+      ...offset(right, -thick + 0.002),
+      ...floor.toReversed(),
+    ];
+    // Mesenteries: sheets from the column wall to the pharynx, hanging
+    // behind the cut, their free edges thick with filaments down into the
+    // calice.
+    const mesenteries: Vec[][] = [];
+    const filaments: P.Path[] = [];
+    for (const s of [-1, 1] as const) {
+      const top0: Vec = [s * colX * 0.92, discY - thick];
+      const top1: Vec = [s * mouthR * 1.3, discY - thick];
+      const bot: Vec = [s * mouthR * 1.2, discY - pharynx];
+      const free: Vec[] = Array.from({ length: 16 }, (_, i): Vec => {
+        const t = i / 15;
+        return [
+          s * lerp(mouthR * 1.4, colX * 0.55, Math.sin(t * Math.PI * 0.5)),
+          lerp(discY - pharynx, ys - depth * 0.6, t),
+        ];
+      });
+      mesenteries.push(
+        ccwOf([top0, top1, bot, ...free, [s * R * 0.95, ys - depth * 0.3]]),
+      );
+      const wig: Vec[] = free.flatMap((p, i) => {
+        if (i === free.length - 1) {
+          return [p];
+        }
+        const q = free[i + 1]!;
+        return [
+          p,
+          [
+            (p[0] + q[0]) / 2 + s * 0.018 * (i % 2 === 0 ? 1 : -1),
+            (p[1] + q[1]) / 2,
+          ] as Vec,
+        ];
+      });
+      filaments.push(P.smooth(wig));
+    }
+    // Tentacles round the oral disc's edge: one each side in the cut,
+    // hollow, the rest behind it.
+    const cut: Vec[][] = [];
+    const cutGastro: Vec[][] = [];
+    const cutCavity: Vec[][] = [];
+    const knobs: Vec[][] = [];
+    const behind: Vec[][] = [];
+    const len = lerp(0.07, 0.4, ext);
+    const tw = lerp(0.05, 0.042, ext);
+    const tentacle = (base: Vec, a: number, l: number, s: number): Vec[] =>
+      Array.from({ length: 10 }, (_, i): Vec => {
+        const t = i / 9;
+        const curl = s * 0.3 * t * t * ext;
+        return [
+          base[0] + Math.cos(a - curl) * l * t,
+          base[1] + Math.sin(a - curl) * l * t,
+        ];
+      });
+    for (const s of [-1, 1] as const) {
+      // Behind: fanned between upright and the cut's own.
+      for (const [j, f] of [0.15, 0.4, 0.68].entries()) {
+        const base: Vec = [s * colX * lerp(0.35, 0.8, f), discY + 0.006];
+        const a = Math.PI / 2 - s * lerp(0.15, 1.2, f) * lerp(1.9, 1, ext);
+        const line = tentacle(
+          base,
+          a,
+          len * lerp(0.75, 0.95, (j % 2) * 0.5 + f * 0.5),
+          s,
+        );
+        behind.push([
+          ...offset(line, tw * 0.42),
+          ...offset(line, -tw * 0.42).toReversed(),
+        ]);
+        if (ext > 0.15) {
+          knobs.push(ringAt(line.at(-1)!, tw * 0.55, 10));
+        }
+      }
+      const base: Vec = [s * colX * 0.88, discY + 0.005];
+      const a = Math.PI / 2 - s * 1.35 * lerp(1.6, 1, ext);
+      const line = tentacle(base, a, len, s);
+      cut.push([
+        ...offset(line, tw / 2),
+        ...offset(line, -tw / 2).toReversed(),
+      ]);
+      cutGastro.push(between(line, tw / 2 - te * 0.8, -(tw / 2 - te * 0.8)));
+      cutCavity.push(between(line.slice(0, -1), tw * 0.15, -tw * 0.15));
+      sprinkle(
+        line.slice(0, -1),
+        tw / 2 - te,
+        tw * 0.18,
+        0.03,
+        b.seed + 41 + (s + 1) * 101,
+        zoo,
+      );
+      if (ext > 0.15) {
+        knobs.push(ringAt(line.at(-1)!, tw * 0.62, 10));
+      }
+    }
+    const tentEls: Element[] = [
+      path(outlines(behind.map((p) => fewer(p, FINE))), {
+        key: "behind",
+        fill: toned(epi, -0.06),
+        stroke: null,
+      }),
+      path(outlines(cut.map((p) => fewer(p, FINE))), {
+        key: "epidermis",
+        fill: epi,
+        stroke: null,
+      }),
+      path(outlines(cutGastro.map((p) => fewer(p, FINE))), {
+        key: "gastrodermis",
+        fill: gastro,
+        stroke: null,
+      }),
+      path(outlines(cutCavity.map((p) => fewer(p, FINE))), {
+        key: "cavity",
+        fill: cavity,
+        stroke: null,
+      }),
+    ];
+    if (knobs.length > 0) {
+      tentEls.push(
+        path(outlines(knobs), {
+          key: "nematocysts",
+          fill: mix(epi, "#ffffff", 0.4),
+          stroke: null,
+        }),
+      );
+    }
+    const top = Math.max(discY + len + 0.06, coenY(X) + 0.1);
+    const box: Vec[] = [
+      [-X, 0],
+      [X, 0],
+      [X, top],
+      [-X, top],
+    ];
+    const swap: Record<string, Element> = {
+      "cut/tentacles": group({ key: "tentacles" }, tentEls),
+      "cut/cavity": path(outlines([fewer(ccwOf(cavityOutline), FINE)]), {
+        key: "cavity",
+        fill: cavity,
+        stroke: null,
+      }),
+      "cut/mesenteries": path(outlines(mesenteries), {
+        key: "mesenteries",
+        fill: mix(gastro, cavity, 0.45),
+        stroke: null,
+        opacity: 0.9,
+      }),
+      "cut/filaments": path(filaments.flat(), {
+        key: "filaments",
+        fill: null,
+        stroke: toned(gastro, -0.22),
+        width: 0.016,
+        cap: "round",
+      }),
+      "cut/polyp": group({ key: "polyp" }, polypEls),
+      "cut/pharynx": group(
+        { key: "pharynx", at: [0, discY - 0.02], scale: [1, pharynx - 0.02] },
+        [pharynxShape],
+      ),
+      "cut/mouth": group({ key: "mouth", at: [0, discY] }, [mouthShape]),
+      "cut/oralDisc": group(
+        { key: "oralDisc", at: [0, discY], scale: [colX * 0.9, 1] },
+        [discShape],
+      ),
+      "zooxanthellae/polyp": path(outlines(zoo), {
+        key: "polyp",
+        fill: algae,
+        stroke: null,
+      }),
+    };
+    const anchors: Record<string, Vec> = {
+      tentacle: [colX * 0.88 + len * 0.3, discY + len * 0.5],
+      mouth: [0, discY],
+      oralDisc: [-colX * 0.6, discY],
+      pharynx: [mouthR * 0.9, discY - pharynx * 0.6],
+      mesentery: [-colX * 0.55, discY - pharynx * 0.8],
+      epidermis: [-colX - 0.01, ys + colH * 0.55],
+      mesoglea: [-colX + te + 0.005, ys + colH * 0.4],
+      gastrodermis: [colX - te - tm - 0.012, ys + colH * 0.45],
+      polyp: [0, discY - 0.1],
+      filament: [colX * 0.45, ys - depth * 0.4],
+    };
+    return { swap, box, anchors };
+  };
+  const at1 = polypAt(1);
+  const inner: Element[] = [
+    group({ key: "skeleton" }, skelEls),
+    at1.swap["cut/tentacles"]!,
+    group({ key: "aboral" }, aboral),
+    at1.swap["cut/cavity"]!,
+    at1.swap["cut/mesenteries"]!,
+    at1.swap["cut/filaments"]!,
+    group({ key: "coenosarc" }, coenEls),
+    at1.swap["cut/polyp"]!,
+    at1.swap["cut/pharynx"]!,
+    at1.swap["cut/mouth"]!,
+    at1.swap["cut/oralDisc"]!,
+    group({ key: "zooxanthellae", fill: algae, stroke: null }, [
+      path(outlines(zooKept), { key: "tissue" }),
+      at1.swap["zooxanthellae/polyp"]!,
+    ]),
   ];
-  anchors.tentacle = [colX * 0.88 + len * 0.3, discY + len * 0.5];
-  anchors.mouth = [0, discY];
-  anchors.oralDisc = [-colX * 0.6, discY];
-  anchors.pharynx = [mouthR * 0.9, discY - pharynx * 0.6];
-  anchors.mesentery = [-colX * 0.55, discY - pharynx * 0.8];
-  anchors.filament = [colX * 0.45, ys - depth * 0.4];
   anchors.cavity = [-R * 0.2, ys - depth * 0.55];
-  anchors.epidermis = [-colX - 0.01, ys + colH * 0.55];
-  anchors.mesoglea = [-colX + te + 0.005, ys + colH * 0.4];
-  anchors.gastrodermis = [colX - te - tm - 0.012, ys + colH * 0.45];
   anchors.zooxanthellae =
-    zoo.length > 0
-      ? centerOf(zoo[Math.floor(zoo.length / 3)]!)
-      : anchors.gastrodermis;
+    zooKept.length > 0
+      ? centerOf(zooKept[Math.floor(zooKept.length / 3)]!)
+      : [-R * 1.3, coenY(-R * 1.3) - te - tm - tg / 2];
   anchors.calicodermis = [-R * 1.2, skel(-R * 1.2) + tc / 2];
   anchors.skeleton = [R * 1.3, ys * 0.45];
   anchors.septum = [R * 0.5, ys - depth * 0.45];
   anchors.theca = [-(R + wall / 2), ys * 0.55];
   anchors.coenosarc = [-(R * 1.25 + X) / 2, coenY(-(R * 1.25 + X) / 2)];
   anchors.calice = [R * 0.3, ys - depth * 0.7];
-  anchors.polyp = [0, discY - 0.1];
   if (!porous) {
     anchors.dissepiment = [-R * 0.4, ys - depth - 0.1];
   }
   anchors.colony = anchors.skeleton;
+  const clipOf = (box: Vec[]): P.Path => P.polyline(ccwOf(box), true);
   return {
-    els: [group({ key: "cut", clip: P.polyline(ccwOf(box), true) }, inner)],
-    pts: box,
-    anchors,
+    els: [group({ key: "cut", clip: clipOf(at1.box) }, inner)],
+    pts: at1.box,
+    anchors: { ...anchors, ...at1.anchors },
+    poseAt: (e) => {
+      const at = polypAt(e);
+      return {
+        swap: at.swap,
+        set: { cut: { clip: clipOf(at.box) } },
+        anchors: at.anchors,
+        pts: at.box,
+      };
+    },
   };
 }
 
 // ----- Drawing ----------------------------------------------------------------------------
 
 const DRAWINGS = new Map<string, Drawing>();
+
+/** The rig each kept polyp's elements were drawn from, to pose them by. */
+const RIGS = new WeakMap<readonly Element[], Drawing>();
 
 /**
  * A colony's polyps: a ring round each corallite, its tentacles. `reach`
@@ -2194,9 +2613,11 @@ function isColony(b: Pick<CoralBuild, "section" | "view">): boolean {
 }
 
 function drawingOf(b: CoralBuild): Drawing {
-  if (isColony(b) && b.state.extend !== 1) {
+  if (b.state.extend !== 1) {
     const d = drawingOf({ ...b, state: { ...b.state, extend: 1 } });
-    return { ...d, els: polypsOut(d.els, b.state.extend) };
+    return isColony(b)
+      ? { ...d, els: polypsOut(d.els, b.state.extend) }
+      : posedDrawing(d, b.state.extend);
   }
   const { turn: _t, facing: _f, ...rest } = b;
   const key = JSON.stringify(rest);
@@ -2206,9 +2627,9 @@ function drawingOf(b: CoralBuild): Drawing {
   }
   const d =
     b.section === "polyp"
-      ? sectionDrawing(b)
+      ? posedDrawing(sectionDrawing(b), 1)
       : b.view === "close"
-        ? closeDrawing(b)
+        ? posedDrawing(closeDrawing(b), 1)
         : b.form === "branching"
           ? branchingDrawing(b)
           : b.form === "plate"
@@ -2232,7 +2653,11 @@ function placed(b: CoralBuild, p: Vec): Vec {
 }
 
 export function drawCoral(b: CoralBuild, rootKey = "coral"): Element[] {
-  const d = drawingOf(b);
+  return framed(b, drawingOf(b), rootKey);
+}
+
+/** A coral's drawing as it is placed: outlined, turned and facing. */
+function framed(b: CoralBuild, d: Drawing, rootKey = "coral"): Element[] {
   const all =
     b.outline === undefined
       ? d.els
@@ -2599,17 +3024,29 @@ export const Coral = component({
   fixes: { outline: "outline" },
   blends: ["facing"],
   render: (p: Props, ctx) => {
-    if (!isColony({ section: sectionOf(p), view: p.view })) {
-      return drawCoral(buildIn(p, ctx));
-    }
-    // A colony is drawn with its polyps out, kept apart from extend,
-    // which only narrows and fades them: polyps coming out at dusk draw
-    // the colony once.
+    // A coral is drawn with its polyps out, kept apart from extend: a
+    // colony's polyps it only narrows and fades, and a polyp close or cut
+    // is kept shapes that it moves. Polyps coming out at dusk draw the
+    // coral once.
     const { extend: _, ...still } = p;
-    const full = keptPart("colony", still, ctx, (q, c) =>
-      drawCoral(buildIn(q as Props, c, 1)),
-    );
-    return polypsOut(full, stateOf(p).extend);
+    const e = stateOf(p).extend;
+    if (isColony({ section: sectionOf(p), view: p.view })) {
+      return polypsOut(
+        keptPart("colony", still, ctx, (q, c) =>
+          drawCoral(buildIn(q as Props, c, 1)),
+        ),
+        e,
+      );
+    }
+    const kept = keptPart("polyp", still, ctx, (q, c) => {
+      const d = drawingOf(buildIn(q, c, 1));
+      RIGS.set(d.els, d);
+      return d.els;
+    });
+    const b = buildIn(p, ctx);
+    const rig =
+      RIGS.get(kept) ?? drawingOf({ ...b, state: { ...b.state, extend: 1 } });
+    return framed(b, posedDrawing(rig, e, kept));
   },
   anchors: (p: Props, ctx) => coralAnchors(buildIn(p, ctx)),
   bounds: (p: Props) => coralBounds(buildOf(p)),
