@@ -209,6 +209,14 @@ function nextBudgetDay(at: number, dayMs?: number): number {
   return (Math.floor(at / span) + 1) * span;
 }
 
+/**
+ * The event a review waiting for its person's next day takes as the
+ * day's turn (review-workflow.ts). Only the tests send it, once they
+ * have turned the day on their clock (PublicDomain's setReviewClock);
+ * otherwise the wait ends as the day turns.
+ */
+const DAY_TURNED = "day-turned";
+
 export type {
   VerdictRef as Ref,
   VerdictDef as Def,
@@ -227,4 +235,5 @@ export {
   dayOf,
   budgetDayOf,
   nextBudgetDay,
+  DAY_TURNED,
 };

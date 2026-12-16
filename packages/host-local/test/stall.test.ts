@@ -16,6 +16,7 @@ import {
   resolveVoice,
   whenToRetry,
 } from "@vizmode/core";
+import type { StallTimer } from "@vizmode/core";
 import { FAKE_KEY, fakeVoice } from "../e2e/fake-voice.ts";
 import { loadShaper } from "../src/fonts.ts";
 import { NullChannel, localHost } from "../src/host.ts";
@@ -29,13 +30,99 @@ let counter = 0;
 /** The default voice, which each request here names. */
 const elise = resolveVoice(undefined);
 
-/** The client, giving up after `stall` ms with nothing arriving. */
-function client(stall: number): ElevenLabs {
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * The client, giving up after `stall` ms with nothing arriving: on the
+ * wall clock, or on the test's own (`clock`), which moves only when the
+ * test moves it; through `fetch`, if given.
+ */
+function client(
+  stall: number,
+  clock?: TestClock,
+  fetch?: typeof globalThis.fetch,
+): ElevenLabs {
   return new ElevenLabs({
     apiKey: FAKE_KEY,
     url: voice.url,
     stall,
+    ...(clock === undefined ? {} : { stallTimer: clock.timer }),
+    ...(fetch === undefined ? {} : { fetch }),
   });
+}
+
+/**
+ * A clock the test moves, for the stall deadline. On the wall clock, a
+ * loaded computer ran the deadline out where the test meant it not to:
+ * over a commit that took longer than it, before the test could see the
+ * line on its way, and between pieces of an answer meant to arrive
+ * sooner than it (notebooks/ci.md, 2026-12-15).
+ */
+class TestClock {
+  now = 0;
+  /** How many times the request has armed its deadline: once, then per arrival. */
+  armed = 0;
+  readonly #due = new Set<{ readonly at: number; readonly fire: () => void }>();
+
+  readonly timer: StallTimer = (fire, ms) => {
+    this.armed++;
+    const deadline = { at: this.now + ms, fire };
+    this.#due.add(deadline);
+    return () => {
+      this.#due.delete(deadline);
+    };
+  };
+
+  /** Moves the clock on by `ms`, running out each deadline it passes. */
+  advance(ms: number): void {
+    this.now += ms;
+    for (const d of [...this.#due]) {
+      if (d.at <= this.now) {
+        this.#due.delete(d);
+        d.fire();
+      }
+    }
+  }
+
+  /** Waits until the request has armed its deadline `times`. */
+  async armedFor(times: number): Promise<void> {
+    for (let i = 0; i < 1000 && this.armed < times; i++) {
+      await pause(10);
+    }
+    assert.ok(this.armed >= times, `armed ${this.armed} times, not ${times}`);
+  }
+}
+
+/**
+ * Fetches as the client does, moving `clock` on by `gap` ms before the
+ * answer's headers and before each piece of its body: each arrives
+ * `gap` after the one before, on the test's clock.
+ */
+function pacedOn(clock: TestClock, gap: number): typeof fetch {
+  return async (input, init) => {
+    clock.advance(gap);
+    const res = await fetch(input, init);
+    const reader: ReadableStreamDefaultReader<Uint8Array> =
+      res.body!.getReader();
+    const body = new ReadableStream<Uint8Array>(
+      {
+        // Asked for only once the client reads, so after it has armed
+        // the deadline again for the piece before.
+        async pull(c) {
+          clock.advance(gap);
+          const { done, value } = await reader.read();
+          if (done) {
+            c.close();
+          } else {
+            c.enqueue(value);
+          }
+        },
+        cancel: (reason) => reader.cancel(reason),
+      },
+      { highWaterMark: 0 },
+    );
+    return new Response(body, { status: res.status, headers: res.headers });
+  };
 }
 
 void suite("a speech request with nothing arriving", () => {
@@ -64,17 +151,20 @@ void suite("a speech request with nothing arriving", () => {
   }
 
   void test("never trips while the answer keeps arriving, however long it takes", async () => {
-    // Three pieces 200 ms apart: longer than the deadline in all, with
-    // each piece sooner than it.
+    // Pieces 200 ms apart on the test's clock: longer than the deadline
+    // in all, with each piece sooner than it. The voice paces them on
+    // the wall clock only so that they come as pieces.
     voice.pace = 200;
     try {
-      const started = Date.now();
-      const speech = await client(300).speak("A line that streams slowly.", {
-        voice: elise,
-      });
+      const clock = new TestClock();
+      const speech = await client(300, clock, pacedOn(clock, 200)).speak(
+        "A line that streams slowly.",
+        { voice: elise },
+      );
       assert.ok(speech.audio.length > 0);
-      const took = Date.now() - started;
-      assert.ok(took >= 400, `streamed for ${took} ms`);
+      // Armed for the request, its headers and at least two pieces.
+      assert.ok(clock.armed >= 4, `armed ${clock.armed} times`);
+      assert.ok(clock.now >= 800, `streamed for ${clock.now} ms`);
     } finally {
       voice.pace = 0;
     }
@@ -86,13 +176,23 @@ void suite("a speech request with nothing arriving", () => {
       try {
         const channel = new NullChannel();
         const id = `stall${++counter}`;
+        const clock = new TestClock();
         const s = await Session.open(
           id,
-          localHost({ session: id, shaper, channel, tts: client(300), root }),
+          localHost({
+            session: id,
+            shaper,
+            channel,
+            tts: client(300, clock),
+            root,
+          }),
         );
         const r = await s.submit({ script: [{ say: "Never voiced." }] });
         assert.equal(r.ok, true);
         assert.deepEqual(s.speaking(), ["b1/l1"]);
+        // Nothing arrives, or only the headers; then the deadline passes.
+        await clock.armedFor(how === "silent" ? 1 : 2);
+        clock.advance(300);
         await s.speech("b1");
         assert.deepEqual(s.speaking(), [], "no longer on its way");
         assert.equal(s.record.beats[0]!.lines[0]!.audio, undefined);

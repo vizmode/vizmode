@@ -382,7 +382,17 @@ export function reusable(
  */
 export type Gate =
   | { readonly go: true; readonly reservedMicros: number }
-  | { readonly go: false; readonly why: "daily-cap"; readonly retryAt: number }
+  | {
+      readonly go: false;
+      readonly why: "daily-cap";
+      /** When the person's next day begins. */
+      readonly retryAt: number;
+      /**
+       * When the gate was asked, on the clock that counts the days;
+       * absent from a gate a review kept before this was recorded.
+       */
+      readonly at?: number;
+    }
   | { readonly go: false; readonly why: "off" | "ceiling" | "unpriced" };
 
 /**
@@ -420,6 +430,7 @@ export function gate(
       go: false,
       why: "daily-cap",
       retryAt: nextBudgetDay(now, ask.dayMs),
+      at: now,
     };
   }
   const spend = VerdictSql.selectSpend(sql, monthOf(now));

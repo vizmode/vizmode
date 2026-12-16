@@ -73,6 +73,9 @@ export interface Visit {
   readonly minutes: Minutes;
 }
 
+/** Where a test's time for the hourly limits is kept (setLimitClock). */
+const LIMIT_CLOCK = "test-limit-clock";
+
 export class PersonDomain extends DurableObject<Env> {
   declare ctx: DurableObjectState<{}>;
   declare env: Env;
@@ -429,6 +432,40 @@ export class PersonDomain extends DurableObject<Env> {
   }
 
   /**
+   * Sets the clock the person's hourly limits run on (usage-limit.ts)
+   * to `at`, where it stays until set again; null gives them the wall
+   * clock back. For the tests alone, which reach this object through
+   * their harness's bindings so that a limit they spend does not refill
+   * while a loaded computer runs them slowly (notebooks/ci.md,
+   * 2026-12-15). No route or caller of this Worker reaches it, and it
+   * refuses unless the network guard is on (VIZMODE_NO_NETWORK), which
+   * only the tests set.
+   */
+  setLimitClock(at: number | null): void {
+    if (this.env.VIZMODE_NO_NETWORK === undefined) {
+      throw new Error("the limits' clock is set only by the tests");
+    }
+    if (at === null) {
+      this.ctx.storage.kv.delete(LIMIT_CLOCK);
+    } else if (Number.isFinite(at)) {
+      this.ctx.storage.kv.put(LIMIT_CLOCK, at);
+    } else {
+      throw new Error("not a time");
+    }
+  }
+
+  /** Now, as the person's hourly limits read it: the wall clock's, unless a test set theirs. */
+  #limitNow(): number {
+    if (this.env.VIZMODE_NO_NETWORK !== undefined) {
+      const set = this.ctx.storage.kv.get<number>(LIMIT_CLOCK);
+      if (set !== undefined) {
+        return set;
+      }
+    }
+    return Date.now();
+  }
+
+  /**
    * How much of some costly work may be done now, asked once before
    * it (usage-ops.ts): exact, since this object answers one request at
    * a time. Nothing is ever bought here: voice past what is left is
@@ -438,7 +475,7 @@ export class PersonDomain extends DurableObject<Env> {
     const admitted = UsageOps.admit(
       { context: this.#usage(personId) },
       work,
-      Date.now(),
+      this.#limitNow(),
     );
     if (work?.kind === "voice") {
       // Where the minutes then stand, which the story's player shows.
@@ -455,7 +492,7 @@ export class PersonDomain extends DurableObject<Env> {
     const applied = UsageOps.report(
       { context: this.#usage(personId) },
       report,
-      Date.now(),
+      this.#limitNow(),
     );
     await this.#tellCensus();
     await this.#tellAudit();
@@ -802,7 +839,7 @@ export class PersonDomain extends DurableObject<Env> {
     const admitted = UsageOps.admit(
       { context: this.#usage(personId) },
       { kind: "checkout", amount: 1 },
-      Date.now(),
+      this.#limitNow(),
     );
     return admitted.refusal === null
       ? undefined

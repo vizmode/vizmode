@@ -146,6 +146,9 @@ const PREPARE_BATCH = 20;
 export const NOT_REVOKED =
   "VizMode couldn't take that out of view just now, so nothing changed. Try again in a moment.";
 
+/** Where a test's time for review days is kept (setReviewClock). */
+const REVIEW_CLOCK = "test-review-clock";
+
 export class PublicDomain extends DurableObject<Env> {
   declare ctx: DurableObjectState<{}>;
   declare env: Env;
@@ -1181,9 +1184,43 @@ export class PublicDomain extends DurableObject<Env> {
           dailyCap: dailyCapOf(context.env),
           ...(dayMs === undefined ? {} : { dayMs }),
         },
-        Date.now(),
+        this.#reviewNow(),
       ),
     );
+  }
+
+  /**
+   * Sets the clock a person's review days are counted on (reviewGate,
+   * reviewRoom) to `at`, where it stays until set again; null gives
+   * them the wall clock back. For the tests alone, which reach this
+   * object through their harness's bindings, hold a day from turning
+   * while a loaded computer runs them slowly, and turn it when they
+   * are ready (notebooks/ci.md, 2026-12-15). No route or caller of this
+   * Worker reaches it, and it refuses unless the network guard is on
+   * (VIZMODE_NO_NETWORK), which only the tests set.
+   */
+  setReviewClock(at: number | null): void {
+    if (this.env.VIZMODE_NO_NETWORK === undefined) {
+      throw new Error("the review's clock is set only by the tests");
+    }
+    if (at === null) {
+      this.ctx.storage.kv.delete(REVIEW_CLOCK);
+    } else if (Number.isFinite(at)) {
+      this.ctx.storage.kv.put(REVIEW_CLOCK, at);
+    } else {
+      throw new Error("not a time");
+    }
+  }
+
+  /** Now, as review days are counted: the wall clock's, unless a test set theirs. */
+  #reviewNow(): number {
+    if (this.env.VIZMODE_NO_NETWORK !== undefined) {
+      const set = this.ctx.storage.kv.get<number>(REVIEW_CLOCK);
+      if (set !== undefined) {
+        return set;
+      }
+    }
+    return Date.now();
   }
 
   /**
@@ -1204,7 +1241,7 @@ export class PublicDomain extends DurableObject<Env> {
         dailyCap: dailyCapOf(context.env),
         ...(dayMs === undefined ? {} : { dayMs }),
       },
-      Date.now(),
+      this.#reviewNow(),
     );
   }
 

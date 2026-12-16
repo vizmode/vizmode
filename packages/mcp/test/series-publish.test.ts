@@ -44,6 +44,7 @@ import {
   call,
   person,
   refused,
+  setLimitClock,
   stack,
   viewPage,
 } from "./stack.ts";
@@ -211,6 +212,12 @@ void suite(
       assert.equal(forked.isError, false, forked.text);
       const copy = /^session: ([\w-]+)$/m.exec(forked.text)![1]!;
 
+      // Ada's limits are held at one moment, so that none refills while
+      // the test spends them, however slowly a loaded computer runs it:
+      // thirty an hour is one every two minutes.
+      const held = Date.now();
+      await setLimitClock(s, ada.id, held);
+
       // Ada's: one published already, one of her own, one with no
       // description, one with no shelf.
       const published = await lesson(ada, "one");
@@ -351,6 +358,21 @@ void suite(
       assert.ok(!again.ok);
       assert.match(again.problems.join(" "), /limit/);
       assert.equal((await standing(bare)) ?? null, null);
+
+      // Two minutes on, there is room for one again, and it goes.
+      await setLimitClock(
+        s,
+        ada.id,
+        held + LIMITS.publish.windowMs / LIMITS.publish.capacity,
+      );
+      okSeries(
+        await stories("publishSeries", ada.id, page, {
+          license: "cc0",
+          credit: "Ada L.",
+        }),
+      );
+      assert.equal((await standing(bare))?.state, "in-review");
+      await setLimitClock(s, ada.id, null);
       assert.deepEqual(refused(s.server), []);
     });
 

@@ -234,6 +234,59 @@ export function refused(server: TestHarness): string[] {
     .filter((l) => l.includes(NETWORK_REFUSED) || l.includes(SANDBOX_REFUSED));
 }
 
+/**
+ * Sets the clock a person's hourly limits run on to `at`, where it
+ * stays, or gives them the wall clock back (null): their object's
+ * setLimitClock, reached through the harness's bindings. A test that
+ * spends a limit holds it, or the limit refills while a loaded computer
+ * runs the test slowly (notebooks/ci.md, 2026-12-15).
+ */
+export async function setLimitClock(
+  s: Stack,
+  personId: string,
+  at: number | null,
+): Promise<void> {
+  const { PersonDomain } = await s.server
+    .getWorker<{ PersonDomain: PersonNamespace }>("vizmode-auth")
+    .getEnv();
+  await PersonDomain.get(PersonDomain.idFromName(personId)).setLimitClock(at);
+}
+
+/**
+ * Sets the clock a person's review days are counted on to `at`, where
+ * it stays, or gives them the wall clock back (null): the
+ * PublicDomain's setReviewClock, reached through the harness's
+ * bindings. A test holds a day while it publishes, and turns it when
+ * it is ready, however slowly a loaded computer runs it
+ * (notebooks/ci.md, 2026-12-15).
+ */
+export async function setReviewClock(
+  s: Stack,
+  at: number | null,
+): Promise<void> {
+  const { PublicDomain } = await s.server
+    .getWorker<{ PublicDomain: PublicNamespace }>("vizmode-mcp")
+    .getEnv();
+  // Its name, public.ts's PUBLIC_NAME: that module brings in the
+  // Worker's types, which the tests' project leaves out.
+  await PublicDomain.get(PublicDomain.idFromName("public")).setReviewClock(at);
+}
+
+/** The PublicDomain's binding, as much of it as setReviewClock calls. */
+interface PublicNamespace {
+  idFromName(name: string): unknown;
+  get(id: unknown): { setReviewClock(at: number | null): Promise<void> };
+}
+
+/**
+ * The person objects' binding, as much of it as setLimitClock calls:
+ * the tests' project leaves Workers' types out (r2-bucket.d.ts).
+ */
+interface PersonNamespace {
+  idFromName(name: string): unknown;
+  get(id: unknown): { setLimitClock(at: number | null): Promise<void> };
+}
+
 /** Someone signed in to Claude's side and to the viewer's, in one browser. */
 export async function person(
   s: Stack,

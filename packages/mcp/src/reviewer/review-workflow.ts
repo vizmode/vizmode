@@ -10,7 +10,7 @@
  *    kept in R2; its digest, and an earlier verdict for exactly that
  *    input to reuse.
  * 2. gate: the mode, the person's daily cap, the monthly ceiling. Past
- *    the cap, it sleeps until the person's next day and asks again,
+ *    the cap, it waits until the person's next day and asks again,
  *    while the submission is still in review at this revision.
  * 3. render: the pictures, drawn in the engine and raster isolates from
  *    the frozen content, kept in R2 for the maintainer.
@@ -40,6 +40,7 @@ import * as PublicationR2 from "../publication/publication-r2.ts";
 import { canonicalJson, digestOf } from "../util/digest.ts";
 import { guardNetwork } from "../util/net.ts";
 import type * as Verdict from "../verdict/verdict.ts";
+import { DAY_TURNED } from "../verdict/verdict.ts";
 import type { Begun, Gate, Settle, Settled } from "../verdict/verdict-ops.ts";
 import type { PictureRef } from "../verdict/verdict-r2.ts";
 import * as VerdictR2 from "../verdict/verdict-r2.ts";
@@ -84,6 +85,24 @@ const RETRY_MS = 30_000;
  * refusal is.
  */
 const CAP_WAITS = 7;
+
+/** The least a step may wait for an event, in ms: a second. */
+const WAIT_MIN_MS = 1000;
+
+/**
+ * How long a review past the daily cap waits for the person's next day:
+ * from when the gate was asked until the day turns, on the clock that
+ * counts the days, and at least the second a Workflow's wait must be
+ * (a turn less than a second off waits that much past it). A gate kept
+ * from before it recorded when it was asked waits from now.
+ */
+function untilTurn(gate: {
+  readonly retryAt: number;
+  readonly at?: number;
+}): number {
+  const ms = gate.retryAt - (gate.at ?? Date.now());
+  return Math.max(WAIT_MIN_MS, ms);
+}
 
 /**
  * The digest of exactly what the agent is sent: the input document,
@@ -284,7 +303,19 @@ export class ReviewWorkflow extends WorkflowEntrypoint<
         !gate.go && gate.why === "daily-cap" && day <= CAP_WAITS;
         day++
       ) {
-        await step.sleepUntil(`wait for day ${day}`, gate.retryAt);
+        // The wait times out as the day turns, and waitForEvent throws
+        // when it times out: that is the turn, not a failure. A test
+        // that turns the day on its own clock sends DAY_TURNED instead,
+        // and is not kept waiting for the wall clock's. Either way the
+        // gate is asked again, and decides.
+        try {
+          await step.waitForEvent(`wait for day ${day}`, {
+            type: DAY_TURNED,
+            timeout: untilTurn(gate),
+          });
+        } catch {
+          // The day turned.
+        }
         const still = await step.do(
           `still in review on day ${day}`,
           async () => (await pd.reviewBegin(p)) !== null,

@@ -366,6 +366,7 @@ void suite("the review agent's records", () => {
       go: false,
       why: "daily-cap",
       retryAt: Date.parse("2026-12-08T00:00:00Z"),
+      at: NOW,
     });
     assert.ok(
       VerdictOps.gate(access, ask, Date.parse("2026-12-08T00:00:00Z")).go,
@@ -490,6 +491,7 @@ void suite("the review agent's records", () => {
       go: false,
       why: "daily-cap",
       retryAt: tomorrow,
+      at: NOW,
     });
     assert.equal(VerdictOps.room(access, ask, NOW).room, 0);
     // The fourth is withdrawn while it waits; waking, its review ends.
