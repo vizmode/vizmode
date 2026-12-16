@@ -3805,3 +3805,44 @@ Tests that matched a commit's answer word for word now allow its time; model-tex
 Run: the new file with host-local's drafts, mcp, story-edits, reach, after-commit, series, pictures, check-moments and fork tests and core's guides, and mcp's clients, first-reply, after-commit, narration-retry, pictures, worker and model-text: all pass. One worker test's request timed out once at 60 s while other sessions loaded the computer, and passed when run again. `pnpm check` and `pnpm lint` are clean.
 
 **Fixed on the way:** `committedWhat`'s doc comment sat above `setWhat`.
+
+## The frame-cost check counts what a frame builds, by identity (#240; 2026-12-16)
+
+Found while posing a coral's polyp from kept shapes (notebooks/assets.md, 2026-12-16): the check (#199, above) read about nothing for a drawing that builds thousands of new numbers each frame.
+
+**The defect.** A render's size was the size of its whole drawing less the sizes of its parts kept apart (`keptPart`, #217). Map's world is a part beside the territories, so subtracting it left the territories. A coral's close view or section is different: the polyp, drawn all the way out once, is a kept part, and each frame the render returns the same drawing with some shapes swapped for new ones, posed for `extend`. The posed drawing holds most of the part's shapes, so subtracting the part's size from it netted the swapped shapes out against the ones they replaced. A section read 0 numbers while it built 9,500 a frame, 3 ms of a phone's 4. A check that reads nothing for real work passes the next costly component too, so the count is fixed, not the coral.
+
+**What is counted now** (scene's `made.ts`): the numbers a render's drawing holds that are not already held, by identity, by a part kept apart or by what the node drew in the frame before. The count walks the drawing and stops at each object already held. It counts an object the drawing holds twice once, since it was built once. Text still counts a word to 8 letters, but only in an object built anew: a string has no identity to compare, and a shape built anew holds its own. `RenderCost` carries the drawing, and its `size` is what the render builds with no frame before: everything its parts do not hold. `frame-cost.ts` refines that with `madeEachFrame`.
+- **The frame before.** The check draws a beat's states, not the frames between them. So the nearest state that drew the node otherwise stands for the frame before: the nearest earlier one, or else the one after. A shape a render keeps from one value to another it keeps from one frame to the next. The first state is weighed against the one after it, so a node added in the beat is weighed by what it builds every frame, not by the frame it first appears in. Where every state draws the node alike, as when a clock reads the same in each, only its parts are held: that counts at least what a frame builds.
+- **The same everywhere.** The count depends only on the frames the check draws, never on what a process drew before. So it is the same on every run and on both hosts, which the parity suite requires.
+- **Only renders that run again are walked**, after the check has found which do, since each walk costs time. On 60 of the heaviest cases (100,000 to 350,000 numbers a drawing) the count took about 5 ms a node a frame on the M1 Max, against about 2.4 ms for the old sizes uncached.
+
+**Measured before and after** (eb156f9b against this change; scratchpad `porifera-work/r4/`):
+- **The library:** every standard component with each of its number props carried by a param from 0.2 to 0.8, or from 2 to 4 for a whole number; every species in each of its plan's shows, the same way; and #217's three Map cases. 5,466 cases, 2,573 of which draw (the rest are props that need others beside them).
+- **Every guide example** that moves alone: each `add` written on one line in the manual, the guides and the body-plan pages whose expressions read params, the params carried from 0.2 to 0.8. 26 cases, 24 drawn.
+- **The local stories:** every committed beat of the 43, 238 beats, checked as an edit checks them. The real check ran there, with the old count computed beside it from the same drawings. On the library the old count from the drawings matched the base's readings in all 2,302 cases drawn, which shows the side-by-side count is the old one.
+
+**Whose reading changed:**
+
+| component | cases changed | how | why |
+|---|---|---|---|
+| Coral | 70 of 70 | up 50, down 20 | the defect. `extend`, before against after: a colony 0 against 6 to 2,844 numbers (staghorn's, 0.9 ms); a close view 2 against 472 to 1,656 (0.15 to 0.53 ms); a section 0 against 8,780 to 9,202 (2.8 to 2.9 ms). `bleach` was over the budget before and after: a section 7.1–9.5 ms against 9.9–12.3, a close view 22.7–65.8 against 7.9–25.3 |
+| Fish | 67 of 67 | down 6 to 24% | shapes the drawing holds twice. The bluefin tuna, 4.6 ms against 3.7, and the Atlantic salmon's `finlets`, 4.3 against 3.9, now pass |
+| Annelid | 56 of 76 | down to 11% | the same; the 54 cases over the budget stay over (19.4 ms at worst) |
+| Cnidarian | 27 of 86 | down to 7% | the same; the 79 over stay over |
+| Avian, Primate, Quadruped, Rodent | 81, 136, 108, 3 | down to 14, 13, 5, 5% | the same; none was over |
+| Gastropod, Serpent | 23, 29 | down by 24 numbers or fewer | the same; those over stay over |
+| PitchClock, Dot, Bar | 4, 1, 1 | down by 24 numbers or fewer | the same |
+| Map | 1 of 7 | the plate, 2,922 against 2,662 | the same |
+| Planet | 8 of 8 | down 1% | the frame before: the only component the library shows keeping shapes across frames outside a part |
+
+Unchanged: the 39 other components that drew, among them Anuran, Reptile, Crustacean, Bivalve, Cetacean, Arachnid, Sponge, Cephalopod, Echinoderm, Insect and Chelonian.
+
+In the stories, 107 of the 238 beats have renders that run again; 27 read lower, for authored components among others: Owl 2,610 against 1,124 numbers, Plot's 3,622 against 2,619 on one beat, and Tract, Brood, Gut, Machine, Sandbox, PitchClock and Dog by a few numbers each. None reads higher. The relativity story's 4 beats (8049) warn before and after, and no other beat does either.
+
+**Nothing is newly over the budget.** Coral's `extend` reads honestly now and stays under: a section at 2.9 ms is the costliest. Already over before and after are whole body plans redrawn when a pose prop moves: 1,436 library cases, among them Sponge's `flow` and `pump` (up to 63 ms; the barrel in its guide example, 4.5 ms), Echinoderm's `crawl` (32 ms in its guide example), Cephalopod's `camouflage` (19 ms), Gastropod's `glide` (15 ms), Annelid's `crawl` (9.6 ms), Cnidarian's `pulse` (9.3 ms), Anuran's `stage` (9.3 ms) and Crustacean's `flip` (6.1 ms), all in their guide examples. The check warns of them as it did, and for each the fix is the coral's: keep the body apart and pose it.
+
+**Tests:**
+- scene/test/memo.test.ts: a body of 200 squares kept apart and posed by swapping 40 costs the 40 squares, not nothing and not the 160 it borrows; a body the frame before held is not built again; a shape held twice counts once.
+- scene/test/coral.test.ts: the colony test and the close-and-section test count with the check's own `madeEachFrame`, so the two cannot drift. A colony builds under the 3,125 numbers at which the check names a node. A close view or a section builds at least its tentacles and under 12,500, both ways round.
+- host-local/test/frame-cost.test.ts: one brain coral's section extending is not warned of; two are, each at about 3.0 ms (9,528 numbers), 6.1 ms together. The old count read 0 for both.

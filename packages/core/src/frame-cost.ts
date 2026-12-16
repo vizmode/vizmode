@@ -13,7 +13,9 @@
  *
  * The cost is counted, never timed: the loop iterations and calls a
  * component's own code runs (scene's guard.ts), the raster cells it
- * colors and the size of the drawing it returns (memo.ts's `Work`). A
+ * colors and the numbers of the drawing it returns that it built anew,
+ * held neither by a part kept apart nor, by identity, by what the node
+ * drew in the frame before (memo.ts's `Work`, made.ts). A
  * count is the same on every host and under any load, so the warning
  * never shows on a busy machine and not on an idle one, and on Workers,
  * whose clocks stand still while code runs, it is the only measure
@@ -30,6 +32,7 @@
 import type { Folded, Frame, RenderCost, Work } from "@vizmode/scene";
 import {
   isClock,
+  madeEachFrame,
   paramsReadBy,
   paramsReadByProps,
   withSources,
@@ -92,7 +95,7 @@ export function slowRenders(
     folded.cues.flatMap((c) => c.params ?? []).map((p) => p.split(".")[0]!),
   );
   let worst: { total: number; again: Again[] } | undefined;
-  for (const { frame, scene } of frames) {
+  for (const [i, { frame, scene }] of frames.entries()) {
     const moving = new Set(
       Object.keys(scene.params).filter(
         (name) => isClock(scene.params[name]) || animated.has(name),
@@ -118,9 +121,9 @@ export function slowRenders(
         ...paramsReadBy(node, new Map()),
         ...costs.filter((c) => c.own).flatMap((c) => c.params),
       ]);
-      const run: RenderCost[] = [];
+      const run = new Set<number>();
       const by = new Set<string>();
-      for (const c of costs) {
+      for (const [k, c] of costs.entries()) {
         const because =
           c.own && c.part !== undefined
             ? reading([...paramsReadByProps(node, c.props ?? []), ...c.params])
@@ -128,18 +131,23 @@ export function slowRenders(
               ? ownBy
               : [...ownBy, ...reading(c.params)];
         if (because.length > 0) {
-          run.push(c);
+          run.add(k);
           for (const n of because) {
             by.add(n);
           }
         }
       }
-      if (run.length === 0) {
+      if (run.size === 0) {
         continue;
       }
-      const ticks = run.reduce((s, c) => s + c.ticks, 0);
-      const cells = run.reduce((s, c) => s + c.cells, 0);
-      const size = run.reduce((s, c) => s + c.size, 0);
+      // Each weighed by what it builds anew: only those that run again
+      // are counted, as the count walks their drawings.
+      const made = madeEachFrame(costs, otherDrawing(frames, i, id)).filter(
+        (_, k) => run.has(k),
+      );
+      const ticks = made.reduce((s, c) => s + c.ticks, 0);
+      const cells = made.reduce((s, c) => s + c.cells, 0);
+      const size = made.reduce((s, c) => s + c.size, 0);
       again.push({
         node: id,
         use: node.use,
@@ -163,6 +171,40 @@ export function slowRenders(
     .filter((a) => a.ms >= RENDER_BUDGET_MS / 4)
     .sort((a, b) => b.ms - a.ms)
     .map((a) => slowLine(a, total, folded));
+}
+
+/**
+ * The node's renders in the frame nearest frame `i` that drew it
+ * otherwise, before it or else after it: what a render that runs again
+ * may take from the frame before rather than build. The check draws
+ * the beat's states, not the frames between them, so a state drawn at
+ * another value stands for the frame before, as a shape a render keeps
+ * from one value to another it keeps from one frame to the next. The
+ * first state is weighed against the one after it, so that a node added
+ * in the beat is weighed by what it builds every frame, not by the
+ * frame it first appears in.
+ */
+function otherDrawing(
+  frames: readonly { readonly frame: Frame }[],
+  i: number,
+  id: string,
+): readonly RenderCost[] | undefined {
+  const now = new Set(frames[i]!.frame.renders?.get(id)?.map((c) => c.drawing));
+  const order = [
+    ...frames
+      .keys()
+      .filter((j) => j < i)
+      .toArray()
+      .reverse(),
+    ...frames.keys().filter((j) => j > i),
+  ];
+  for (const j of order) {
+    const costs = frames[j]!.frame.renders?.get(id);
+    if (costs?.some((c) => !now.has(c.drawing)) === true) {
+      return costs;
+    }
+  }
+  return undefined;
 }
 
 function slowLine(a: Again, total: number, folded: Folded): string {

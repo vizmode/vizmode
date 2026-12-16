@@ -41,6 +41,7 @@ export { suggest } from "./suggest.ts";
 // functions of them, without loading the components.
 export { isCiteMark } from "./cite.ts";
 export { isRingMark } from "./parts.ts";
+export { madeEachFrame } from "./made.ts";
 export { paramsReadBy, paramsReadByProps, withSources } from "./param-use.ts";
 export { SPECIES_PROP, formOf, isBodyPlan } from "./species.ts";
 export { partShares } from "./atlas.ts";

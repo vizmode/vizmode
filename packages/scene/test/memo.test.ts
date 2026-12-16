@@ -7,6 +7,8 @@ import { rect, text } from "../src/draw.ts";
 import type { EvaluateOptions } from "../src/evaluate.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import type { Frame } from "../src/mark.ts";
+import type { Element } from "../src/element.ts";
+import { heldBy, madeAnew, madeEachFrame } from "../src/made.ts";
 import { keepRenders, keptPart, memoStats } from "../src/memo.ts";
 import { raster } from "../src/raster.ts";
 import type { ParamDef, Scene, SceneNode } from "../src/scene.ts";
@@ -105,9 +107,29 @@ const Layered = component({
   },
 });
 
+/**
+ * A body of 200 squares kept apart, posed each frame by swapping its
+ * first 40 for squares moved by "mover": what a polyp drawn from a kept
+ * one does (coral.ts).
+ */
+const Posed = component({
+  props: z.object({ mover: z.number().default(0) }),
+  render: (p, ctx) => {
+    const body = keptPart("body", {}, ctx, () => squares(200, 0));
+    return [...squares(40, p.mover), ...body.slice(40)];
+  },
+});
+
+function squares(n: number, at: number): Element[] {
+  return Array.from({ length: n }, (_, i) =>
+    rect(0.1, 0.1, { key: `s${i}`, at: [at + i / 10, 0] }),
+  );
+}
+
 const library = new Map([
   ...STANDARD_COMPONENTS,
   ["Layered", Layered],
+  ["Posed", Posed],
   ["Bar", Bar],
   ["Dot", Dot],
   ["Framed", Framed],
@@ -364,7 +386,7 @@ void suite("parts of a render kept apart", () => {
       const f = evaluateScene(s, library, shaper, { params: { m, h: 1 } });
       const costs = f.renders?.get("l3") ?? [];
       assert.deepEqual(
-        costs.map(({ size, ...c }) => ({ ...c, size })),
+        costs.map(({ size, drawing: _, ...c }) => ({ ...c, size })),
         [
           {
             use: "Layered",
@@ -399,6 +421,33 @@ void suite("parts of a render kept apart", () => {
     assert.ok(part!.size > 0);
     assert.ok(Math.abs(own!.size - dot.size) <= 2, `${own!.size} ${dot.size}`);
   });
+
+  void test("a drawing posed from a kept part costs the shapes it builds anew", () => {
+    const s = scene(
+      [{ id: "posed", use: "Posed", props: { mover: { $: "m" } } }],
+      { m: { value: 0 } },
+    );
+    const costs = (m: number) =>
+      evaluateScene(s, library, shaper, { params: { m } }).renders!.get(
+        "posed",
+      )!;
+    const before = costs(1);
+    const now = costs(2);
+    const [own, body] = madeEachFrame(now, before);
+    // The 40 squares swapped in, not the 160 the body lends it, nor
+    // nothing, as subtracting the body's size from the drawing's read.
+    const forty = madeAnew(squares(40, 2));
+    assert.equal(own!.size, forty);
+    assert.equal(now[0]!.size, forty);
+    assert.equal(body!.part, "body");
+    assert.equal(now[1]!.size, madeAnew(squares(200, 0)));
+    // What the frame before holds is not built again: the body, here.
+    assert.equal(body!.size, 0);
+    // A shape the drawing holds twice was built once.
+    const square = rect(0.1, 0.1, { key: "s" });
+    assert.equal(madeAnew([square, square]), madeAnew([square]));
+    assert.equal(madeAnew([square], heldBy([[square]])), 0);
+  });
 });
 
 void suite("the cost of renders", () => {
@@ -411,7 +460,10 @@ void suite("the cost of renders", () => {
       const f = evaluateScene(s, library, shaper, { params: { t } });
       const costs = f.renders?.get("field");
       assert.deepEqual(
-        costs?.map(({ size, ...c }) => ({ ...c, sized: size > 0 })),
+        costs?.map(({ size, drawing: _, ...c }) => ({
+          ...c,
+          sized: size > 0,
+        })),
         [
           {
             use: "Field",

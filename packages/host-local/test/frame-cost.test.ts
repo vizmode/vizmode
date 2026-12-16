@@ -378,3 +378,42 @@ void suite("a map whose territories or lines move (#217)", () => {
     );
   });
 });
+
+/** Polyps cut open, extending as "e" goes from 0 to 1 over the line. */
+function polyps(n: number): object {
+  return {
+    params: { e: { value: 0, min: 0, max: 1 } },
+    script: [
+      ...Array.from({ length: n }, (_, i) => ({
+        add: {
+          id: `polyp${i}`,
+          use: "Coral",
+          props: {
+            form: "brain",
+            section: true,
+            mood: "night",
+            extend: { $: "e" },
+          },
+          place: { at: "center", offset: [-3 + 6 * i, 0] },
+        },
+      })),
+      { say: "At night each polyp reaches its tentacles out of its cup." },
+      { animate: "e", to: 1, over: "line" },
+    ],
+  };
+}
+
+void suite("a drawing posed each frame from kept shapes", () => {
+  void test("is weighed by the shapes it builds anew, so one polyp passes and two do not", async () => {
+    assert.deepEqual(slow(await warned(polyps(1))), []);
+    const lines = slow(await warned(polyps(2)));
+    assert.equal(lines.length, 2, lines.join("\n"));
+    for (const line of lines) {
+      assert.match(
+        line,
+        /^node "polyp[01]": Coral renders again every frame while an animate carries "e"/,
+      );
+      assert.match(line, /a drawing of [\d,]+ numbers/);
+    }
+  });
+});

@@ -1,0 +1,98 @@
+/**
+ * What a frame's renders build anew, counted in numbers.
+ *
+ * A render that runs every frame costs what it builds, not what its
+ * drawing holds: a drawing may take most of its shapes, by identity,
+ * from a part kept apart (memo.ts's `keptPart`) or from what the same
+ * render drew the frame before, and only its other shapes are built
+ * each frame. So the count walks the drawing and stops at every object
+ * already held, and an object the drawing holds twice counts once, as
+ * it was built once. Subtracting the sizes of whole drawings would
+ * instead read near nothing for a drawing posed each frame from a kept
+ * one, however much of it is new.
+ */
+
+import type { RenderCost } from "./memo.ts";
+
+/** Every object the drawings hold, at any depth. */
+export function heldBy(
+  drawings: Iterable<unknown>,
+  into: Set<object> = new Set(),
+): Set<object> {
+  const stack: unknown[] = [...drawings];
+  while (stack.length > 0) {
+    const v = stack.pop();
+    if (v === null || typeof v !== "object" || into.has(v)) {
+      continue;
+    }
+    into.add(v);
+    if (!ArrayBuffer.isView(v)) {
+      for (const x of Array.isArray(v) ? v : Object.values(v)) {
+        if (x !== null && typeof x === "object") {
+          stack.push(x);
+        }
+      }
+    }
+  }
+  return into;
+}
+
+/**
+ * The numbers a drawing holds that no object of `held` holds: its
+ * points and sizes, and its text by the word, 8 letters to one, each
+ * object counted once. Raster colors count as cells, not here.
+ */
+export function madeAnew(
+  drawing: unknown,
+  held: ReadonlySet<object> = new Set(),
+): number {
+  const seen = new Set<object>();
+  let n = 0;
+  const stack: unknown[] = [drawing];
+  while (stack.length > 0) {
+    const v = stack.pop();
+    if (typeof v === "number") {
+      n += 1;
+    } else if (typeof v === "string") {
+      n += Math.ceil(v.length / 8);
+    } else if (
+      v !== null &&
+      typeof v === "object" &&
+      !held.has(v) &&
+      !seen.has(v) &&
+      !ArrayBuffer.isView(v)
+    ) {
+      seen.add(v);
+      for (const x of Array.isArray(v) ? v : Object.values(v)) {
+        stack.push(x);
+      }
+    }
+  }
+  return n;
+}
+
+/**
+ * A node's renders in a frame, each with the size it builds anew when
+ * the frame before it is `before`, the node's renders then: what none
+ * of those drawings holds, and for a render's own drawing, what no part
+ * kept apart holds either, as a part's cost is told apart. With no
+ * frame before, a render builds whatever its parts do not hold, as
+ * `size` already says.
+ */
+export function madeEachFrame(
+  now: readonly RenderCost[],
+  before: readonly RenderCost[] | undefined,
+): RenderCost[] {
+  if (before === undefined || before.length === 0) {
+    return [...now];
+  }
+  const held = heldBy(before.map((c) => c.drawing));
+  const parts = heldBy(
+    now.filter((c) => c.part !== undefined).map((c) => c.drawing),
+    new Set(held),
+  );
+  return now.map((c) => ({
+    ...c,
+    size: madeAnew(c.drawing, c.part === undefined ? parts : held),
+  }));
+}

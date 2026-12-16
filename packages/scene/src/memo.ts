@@ -39,6 +39,7 @@
 import type { Component, RenderContext } from "./component.ts";
 import type { Element, Rendered } from "./element.ts";
 import { loopsSpent } from "./guard.ts";
+import { heldBy, madeAnew } from "./made.ts";
 import type { Shaper } from "./shape.ts";
 
 /**
@@ -46,7 +47,9 @@ import type { Shaper } from "./shape.ts";
  * same on every host and under any load: the loop iterations and calls
  * a component's own code ran (`guard.ts`; standard components' code is
  * not counted), the raster cells it colored, and the size of the
- * drawing it returned, in numbers, a word of text counting as one.
+ * drawing it returned, in numbers, a word of text counting as one: the
+ * numbers it built, leaving out what its parts kept apart hold, each
+ * shape counted once however often the drawing holds it (made.ts).
  */
 export interface Work {
   readonly ticks: number;
@@ -74,6 +77,11 @@ export interface RenderCost extends Work {
    * only when one of them or a param it read changes.
    */
   readonly props?: readonly string[];
+  /**
+   * The drawing it returned, so that a check can tell what a frame
+   * builds anew from what the frame before it held (made.ts).
+   */
+  readonly drawing: Rendered;
 }
 
 type Read =
@@ -445,12 +453,9 @@ function told(use: string, own: boolean, e: Entry): void {
   if (sink !== undefined) {
     const parts = e.parts ?? [];
     for (const q of parts) {
-      q.entry.size ??= sizeOf(q.entry.rendered);
+      q.entry.size ??= madeAnew(q.entry.rendered);
     }
-    e.size ??= Math.max(
-      0,
-      sizeOf(e.rendered) - parts.reduce((n, q) => n + q.entry.size!, 0),
-    );
+    e.size ??= madeAnew(e.rendered, heldBy(parts.map((q) => q.entry.rendered)));
     sink({
       use,
       own,
@@ -458,6 +463,7 @@ function told(use: string, own: boolean, e: Entry): void {
       cells: e.cells,
       size: e.size,
       params: paramsOf(e.reads),
+      drawing: e.rendered,
     });
     for (const q of parts) {
       const props = q.entry.reads.flatMap((r) =>
@@ -472,6 +478,7 @@ function told(use: string, own: boolean, e: Entry): void {
         cells: q.entry.cells,
         size: q.entry.size!,
         params: paramsOf(q.entry.reads),
+        drawing: q.entry.rendered,
       });
     }
   }
@@ -723,27 +730,6 @@ function cellsIn(r: Rendered): number {
     for (const c of el.children as readonly Rendered[]) {
       n += cellsIn(c);
     }
-  }
-  return n;
-}
-
-/**
- * The size of a drawing: the numbers in it, its points and sizes, and
- * its text by the word, 8 letters to one. Raster colors count as cells.
- */
-function sizeOf(v: unknown): number {
-  if (typeof v === "number") {
-    return 1;
-  }
-  if (typeof v === "string") {
-    return Math.ceil(v.length / 8);
-  }
-  if (v === null || typeof v !== "object" || ArrayBuffer.isView(v)) {
-    return 0;
-  }
-  let n = 0;
-  for (const x of Array.isArray(v) ? v : Object.values(v)) {
-    n += sizeOf(x);
   }
   return n;
 }
