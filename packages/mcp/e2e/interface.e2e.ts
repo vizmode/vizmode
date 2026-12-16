@@ -1216,11 +1216,20 @@ async function pressBeforeLoad(
     )?.contentFrame();
     assert.ok(frame !== null && frame !== undefined);
     if (!sounds) {
-      // The story is under way, waiting on its Play for sound.
+      // The story is under way, waiting on its Play for sound. Without
+      // it, the failure says what the player did instead, twice a
+      // second apart: playing with sound, playing silent, or held.
       const start = frame.locator(".start");
-      await (keys
-        ? start.press("Enter", { timeout: 30_000 })
-        : start.click({ timeout: 30_000 }));
+      await start.waitFor({ timeout: 30_000 }).catch(async (error: unknown) => {
+        const first = await playerNow(frame);
+        await new Promise((done) => setTimeout(done, 1000));
+        const second = await playerNow(frame);
+        throw new Error(
+          `no Play for sound. The player: ${first}; a second later: ${second}`,
+          { cause: error },
+        );
+      });
+      await (keys ? start.press("Enter") : start.click());
     }
     await frame
       .locator('.transport button[aria-label^="Pause"]')
@@ -1247,6 +1256,35 @@ async function pressBeforeLoad(
     release();
     await context.close();
   }
+}
+
+/**
+ * What a story page's player shows and sounds now, for a failure to
+ * say: its play button, the Play over the scene, its status, its place
+ * on the timeline, and its audio (the narration sources started, and
+ * each audio context's state, as pressBeforeLoad's init script keeps
+ * them).
+ */
+async function playerNow(frame: Frame): Promise<string> {
+  return frame
+    .evaluate(() => {
+      const { heard } = window as unknown as {
+        heard?: { started: number; contexts: AudioContext[] };
+      };
+      const scrubber = document.querySelector(".scrubber [role=slider]");
+      return JSON.stringify({
+        button: document
+          .querySelector(".transport .play-button")
+          ?.getAttribute("aria-label"),
+        start: document.querySelectorAll(".start").length,
+        cover: document.querySelector(".cover") !== null,
+        status: document.querySelector(".overlay .status")?.textContent,
+        at: scrubber?.getAttribute("aria-valuetext"),
+        started: heard?.started,
+        audio: heard?.contexts.map((c) => c.state),
+      });
+    })
+    .catch((error: unknown) => `unread (${String(error)})`);
 }
 
 /**

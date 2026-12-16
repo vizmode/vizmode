@@ -1014,3 +1014,23 @@ The probe after the fix (run 49884866238, 40 rounds each, the same load, whether
 - interface.e2e's press on the frame before the story has come (`pressBeforeLoad`, `frame`) presses the player as soon as its page has loaded. It is left as it is: a press the frame misses there is held by the page, which is what the test asserts.
 
 **Verified:** the probe rounds above. `share-asked.test.ts` fails before the fix and passes after. The browser lane ran on the fix four times, on GitHub's runner: the mcp job passed in all four (49764193660, 49764204432, 49819166971, 49819174118). host-local and auth passed in the one full run (49764193660). In 49819166971, auth passed and host-local got no runner. After the fix for a missed press, the mcp job passed again (49884999381). Five runs can't prove a failure seen three times in some dozens of runs is gone. What carries the weight is the mechanism, each step measured above.
+
+## 2026-12-16: a press on the poster in WebKit, and no Play for sound after it
+
+`interface.e2e.ts`, "a press on Play before the player has loaded is held, said, and played with its narration", failed once, in run 49765527164, attempt 2. It failed in its last case: WebKit, Enter on the page's poster before the player's own page has loaded (`pressBeforeLoad`, `poster`, `sounds: false`). The page said "Starting the story…", the player drew (`.player.loaded`), and then the Play that asks for sound (`.start`) never appeared in 30 s. The call log holds only "waiting for locator('.start')": it was never there.
+
+**Not the captions popover's causes** (the entry above). No page sheet was open, so no late hand-back of the focus. The press was the page's own, from the keyboard on its poster button, so nothing was clicked in the frame.
+
+**What should happen, measured** (branch `captions-probe`, 30 rounds of this press in WebKit on GitHub's runner, three busy processes of load, the story's narration a decodable WAV; 0 of 30 failed). A round runs like this:
+1. Enter on the poster.
+2. The frame's page arrives about 0.7 s later, and its bar 0.9 s after that.
+3. The audio context is made suspended. The Play over the poster shows, and the held press starts the story (Pause).
+4. 0.5 s later the first line's source starts, on a context that still won't run.
+5. After the one-second wait for a resume that never comes (audio.ts's RESUME_WAIT), the story locks: the button reads Play, and the Play for sound shows 0.3 s later (viewer.ts's SOUND_GRACE).
+
+**What can leave no Play for sound for 30 s**, from the code:
+- the audio context ran after all: the story plays with sound, which is right, and the test's expectation of WebKit is wrong;
+- the first chapter is held before it starts, waiting for its narration to arrive and decode (playback.ts's `#awaitNarration`). It shows Pause, and nothing moves;
+- the narration fails to load or decode: by design the story plays silent with captions and reaches its end without asking for sound. The probe met this first. The stack's test voice stores a line's text as its "audio", which WebKit can't decode, so with it no round ever showed the Play.
+
+The run's record can't tell these apart, so which of them happened is not known. Playing with sound and being stuck look the same to that test. It now says which, if it fails again: in place of a bare timeout, it gives the player's state twice, a second apart. The state is the play button, the Play over the scene, the status, the place on the timeline, the narration sources started, and each audio context's state. No wait is longer and nothing is retried.
