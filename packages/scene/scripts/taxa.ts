@@ -128,6 +128,10 @@ const PLAIN_CLASSES: ReadonlySet<string> = new Set([
  * "Limacidae", "Nudibranch", "Buccinidae", "Mytilidae", "Pectinidae",
  * "Quahog"). A slug is a gastropod and a land snail to NCBI, a sea
  * lemon a gastropod, so "snails" is left to the snails' own names.
+ * NCBI names the echinoderms' classes as English does, but for the
+ * urchins, as a sea urchin is called short, and the brittle stars'
+ * other names, brittlestars and serpent stars (Wikipedia, "Sea
+ * urchin", "Brittle star").
  */
 const PLAIN: Readonly<Record<string, readonly string[]>> = {
   Accipitriformes: ["birds of prey", "raptors"],
@@ -178,6 +182,8 @@ const PLAIN: Readonly<Record<string, readonly string[]>> = {
   Mercenaria: ["quahogs", "hard clams"],
   Mytilidae: ["mussels"],
   Pectinidae: ["scallops"],
+  Echinoidea: ["urchins"],
+  Ophiuroidea: ["brittlestars", "serpent stars"],
 };
 
 const PLAIN_WHY = "NCBI's plain name";

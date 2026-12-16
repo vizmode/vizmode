@@ -1,0 +1,66 @@
+{
+  "name": "ochre_star",
+  "title": "Ochre star",
+  "plan": "Echinoderm",
+  "build": {
+    "form": "star",
+    "arms": 5,
+    "pattern": "net",
+    "rows": 4,
+    "proportions": {
+      "disc": 0.286,
+      "arm": 0.286,
+      "tip": 0.5,
+      "height": 0.26,
+      "feet": 0.06,
+      "madreporite": 0.33
+    },
+    "color": "#68395e",
+    "oralColor": "#d9a35a",
+    "spineColor": "#f2eef2",
+    "footColor": "#eed9a0",
+    "madreporiteColor": "#efe6ee"
+  },
+  "terms": {
+    "common": [
+      "ochre star",
+      "ochre sea star",
+      "purple sea star",
+      "purple starfish",
+      "starfish",
+      "sea star"
+    ],
+    "scientific": ["Pisaster ochraceus"],
+    "ncbitaxon": ["NCBITaxon:7612"]
+  },
+  "sources": ["fisher_1930", "hiebert_2015", "adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "fisher_1930",
+      "url": "https://archive.org/details/asteroideaofnort0000unse",
+      "facts": "pp. 165-169: an average specimen from Monterey Bay R 140 mm, r 40 mm, breadth of ray at base 40 mm; usually thick-rayed, the rays arched, subcircular in section; small whitish spines in a very irregular reticulate pattern, or in detached groups; madreporic body conspicuous, about one third r from the center of the disc; tube feet pale yellow; three color phases: yellowish brown to dull sepia, brownish purple to dull purple, and bright ochraceous yellow"
+    },
+    {
+      "source": "hiebert_2015",
+      "url": "https://scholarsbank.uoregon.edu/xmlui/bitstream/handle/1794/12925/P_ochraceus_2015_final.pdf?sequence=3",
+      "facts": "no straight mid-dorsal row of spines; the rays thick, tapering, broadest where they join the disc; the oral surface ochre; tube feet in four rows down each groove; the madreporite about a third of the radius from the disc's center"
+    },
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Pisaster_ochraceus/",
+      "facts": "short white spines in a pentagonal pattern on its upper side"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Pisaster_ochraceus",
+      "facts": "five stout rays; most purple, others orange, ochre, yellow, reddish or brown"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-16",
+      "how": "drawn by Echinoderm with every listed part labeled, calm, alert and feeding, through its crawl, from above, from the side and from below, cut along, facing either way, in both themes, against photographs of the purple phase from above, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

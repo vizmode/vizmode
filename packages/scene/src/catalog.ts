@@ -363,6 +363,90 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "bay scallops' shells measured, with Clarke's 1965 measures of the subspecies",
   },
+  mortensen_1927: {
+    id: "mortensen_1927",
+    title: "Handbook of the Echinoderms of the British Isles",
+    by: "Th. Mortensen, Oxford University Press, 1927",
+    url: "https://archive.org/details/handbookofechino00mort",
+    license: "facts cited",
+    note: "sea stars and brittle stars measured and described",
+  },
+  burgaard_2023: {
+    id: "burgaard_2023",
+    title: "Morphology and Settling Velocity of Sea Stars (Asterias rubens)",
+    by: "Karen B. Burgaard and others, Journal of Marine Science and Engineering 11(2): 296, 2023",
+    url: "https://doi.org/10.3390/jmse11020296",
+    license: "CC BY 4.0",
+    note: "common starfish measured; facts cited",
+  },
+  deridoux_2026: {
+    id: "deridoux_2026",
+    title: "Tube feet dynamics drive adaptation in sea star locomotion",
+    by: "Amandine Deridoux and others, PNAS 123: e2509681123, 2026",
+    url: "https://doi.org/10.1073/pnas.2509681123",
+    license: "facts cited",
+    note: "a sea star's crawl and its tube feet's steps measured",
+  },
+  heydari_2020: {
+    id: "heydari_2020",
+    title: "Sea star inspired crawling and bouncing",
+    by: "Sina Heydari, Amy Johnson, Olaf Ellers, Matthew J. McHenry and Eva Kanso, arXiv 1912.05700",
+    url: "https://arxiv.org/abs/1912.05700",
+    license: "facts cited",
+    note: "a sea star's tube feet counted, measured and their stepping described",
+  },
+  fisher_1930: {
+    id: "fisher_1930",
+    title: "Asteroidea of the North Pacific and Adjacent Waters, part 3",
+    by: "Walter K. Fisher, Bulletin of the United States National Museum 76, 1930",
+    url: "https://archive.org/details/asteroideaofnort0000unse",
+    license: "public domain",
+    note: "sea stars measured and described; facts cited",
+  },
+  hiebert_2015: {
+    id: "hiebert_2015",
+    title:
+      "Pisaster ochraceus, in Oregon Estuarine Invertebrates, third edition",
+    by: "University of Oregon, 2015",
+    url: "https://scholarsbank.uoregon.edu/xmlui/bitstream/handle/1794/12925/P_ochraceus_2015_final.pdf?sequence=3",
+    license: "facts cited",
+    note: "the ochre star described",
+  },
+  grupe_2006: {
+    id: "grupe_2006",
+    title:
+      "Purple Sea Urchins (Strongylocentrotus purpuratus) in and out of Pits: the Effects of Microhabitat on Population Structure, Morphology, Growth, and Mortality",
+    by: "Benjamin M. Grupe, master's thesis, University of Oregon, 2006",
+    url: "https://scholarsbank.uoregon.edu//bitstreams/37e4ac2d-804f-49dc-8c20-4301cba5a0c3/download",
+    license: "facts cited",
+    note: "purple sea urchins measured",
+  },
+  sease_lane: {
+    id: "sease_lane",
+    title:
+      "Urchent Mission: How Environmental Factors Influence Spine Length in Strongylocentrotus purpuratus",
+    by: "M. Anna Sease and Ackley C. Lane, student report, University of Oregon",
+    url: "https://scholarsbank.uoregon.edu//bitstreams/68d3ee96-6604-4930-80ae-e1267fa3b4c8/download",
+    license: "facts cited",
+    note: "purple sea urchins' spines measured",
+  },
+  astley_2012: {
+    id: "astley_2012",
+    title:
+      "Getting around when you're round: quantitative analysis of the locomotion of the blunt-spined brittle star, Ophiocoma echinata",
+    by: "Henry C. Astley, Journal of Experimental Biology 215: 1923-1929, 2012",
+    url: "https://doi.org/10.1242/jeb.068460",
+    license: "facts cited",
+    note: "a brittle star's rowing gait measured",
+  },
+  fox_iao_echinoderms: {
+    id: "fox_iao_echinoderms",
+    title: "Invertebrate Anatomy OnLine",
+    by: "Richard Fox, Lander University",
+    url: "https://lanwebs.lander.edu/faculty/rsfox/invertebrates/",
+    license: "facts cited",
+    note: "the sea stars' and sea urchins' inner anatomy, from its dissection guides",
+  },
   chesapeake_bay_program: {
     id: "chesapeake_bay_program",
     title: "Chesapeake Bay Program field guide",
@@ -397,6 +481,7 @@ export const ASSET_PROPS: Readonly<Record<string, string>> = {
   Annelid: "asset",
   Gastropod: "asset",
   Bivalve: "asset",
+  Echinoderm: "asset",
 };
 
 /**

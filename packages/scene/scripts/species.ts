@@ -242,6 +242,26 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     excurrentSiphon: "excurrent siphon",
     byssus: "byssal threads",
   },
+  Echinoderm: {
+    disc: "middle of the disc",
+    arm: "middle of the leading arm",
+    tip: "tip of the leading arm",
+    test: "the test",
+    ambulacra: "a near ambulacrum",
+    madreporite: "madreporite",
+    spines: "spines",
+    armSpines: "spines along an arm",
+    eyespot: "eyespot under the leading arm's tip",
+    tubeFeet: "tube feet",
+    mouth: "mouth",
+    peristome: "peristome",
+    teeth: "teeth",
+    periproct: "periproct",
+    apicalDisc: "apical disc",
+    radialShields: "radial shields",
+    jaws: "jaws",
+    bursalSlits: "bursal slits",
+  },
   Cnidarian: {
     bell: "top of the bell",
     margin: "margin of the bell",
@@ -274,6 +294,7 @@ const VIEWS: Readonly<Record<string, readonly string[]>> = {
   Annelid: ["lateral", "top"],
   Gastropod: ["lateral", "top", "section"],
   Bivalve: ["lateral", "top", "front", "section"],
+  Echinoderm: ["top", "lateral", "section"],
 };
 
 /**

@@ -1,0 +1,57 @@
+{
+  "name": "common_brittle_star",
+  "title": "Common brittle star",
+  "plan": "Echinoderm",
+  "build": {
+    "form": "brittle",
+    "proportions": {
+      "disc": 0.091,
+      "arm": 0.055,
+      "feet": 0.02,
+      "spines": 1.1
+    },
+    "color": "#9a7470",
+    "spineColor": "#c2a29c",
+    "bandColor": "#e0b4b4"
+  },
+  "terms": {
+    "common": [
+      "common brittle star",
+      "brittle star",
+      "brittlestar",
+      "serpent star"
+    ],
+    "scientific": ["Ophiothrix fragilis"],
+    "ncbitaxon": ["NCBITaxon:70180"]
+  },
+  "sources": ["mortensen_1927", "marlin", "wikipedia", "astley_2012"],
+  "cites": [
+    {
+      "source": "mortensen_1927",
+      "url": "https://archive.org/details/handbookofechino00mort",
+      "facts": "pp. 174-176: disc up to about 20 mm across, the arms about five times its diameter; generally seven arm spines; from dark violet to almost white or reddish, often with the arms banded"
+    },
+    {
+      "source": "marlin",
+      "url": "https://www.marlin.ac.uk/species/detail/1198",
+      "facts": "a pentagonal disc up to 2 cm across, arms about five times its diameter, seven glassy, serrated spines on each segment; commonly brown or grey, banded, particularly on the arms"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Ophiothrix_fragilis",
+      "facts": "the arms usually white or grey with pink bands; it moves by jerking a pair of limbs forward and pulling itself along"
+    },
+    {
+      "source": "astley_2012",
+      "url": "https://doi.org/10.1242/jeb.068460",
+      "facts": "in Ophiocoma echinata, a brittle star moves along the axis of one limb, the pair beside it rowing together, the rest trailing; a moving phase and a still phase, each about half the cycle"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-16",
+      "how": "drawn by Echinoderm with every listed part labeled, calm and feeding, through its rowing, from above, from the side and from below, facing either way, in both themes, against photographs from above, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

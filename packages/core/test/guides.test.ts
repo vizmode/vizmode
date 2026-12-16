@@ -423,6 +423,17 @@ void suite("bodies", () => {
       "mytilus",
       "bay scallop",
       "argopecten",
+      // Nor "sea star", "brittle star" or "sea urchin", the forms
+      // Echinoderm draws.
+      "common starfish",
+      "asterias",
+      "rubens",
+      "ochre",
+      "pisaster",
+      "strongylocentrotus",
+      "purpuratus",
+      "ophiothrix",
+      "fragilis",
     ]) {
       assert.doesNotMatch(words, new RegExp(`\\b${kind}s?\\b`, "i"), kind);
     }

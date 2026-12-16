@@ -865,6 +865,48 @@ void suite("the catalog", () => {
         query,
       );
     }
+    // The echinoderms, by their classes' plain names and the urchins'
+    // and brittle stars' others.
+    for (const [query, names] of [
+      [
+        "echinoderms",
+        [
+          "common_brittle_star",
+          "common_starfish",
+          "ochre_star",
+          "purple_sea_urchin",
+        ],
+      ],
+      ["starfish", ["common_starfish", "ochre_star"]],
+      ["urchins", ["purple_sea_urchin"]],
+    ] as const) {
+      assert.deepEqual(await sorted(query), [...names], query);
+    }
+    // "Sea" finds every animal of the sea, the sea stars first.
+    for (const query of ["sea star", "sea stars"]) {
+      const found = (await both.search(query, { limit: 2 })).map((c) => c.name);
+      assert.deepEqual(found.sort(), ["common_starfish", "ochre_star"], query);
+    }
+    for (const [query, name] of [
+      ["common starfish", "common_starfish"],
+      ["ochre star", "ochre_star"],
+      ["sea urchin", "purple_sea_urchin"],
+      ["purple urchin", "purple_sea_urchin"],
+      ["brittle star", "common_brittle_star"],
+      ["brittle stars", "common_brittle_star"],
+      ["brittlestar", "common_brittle_star"],
+      ["serpent star", "common_brittle_star"],
+      ["Asterias rubens", "common_starfish"],
+      ["Pisaster ochraceus", "ochre_star"],
+      ["Strongylocentrotus purpuratus", "purple_sea_urchin"],
+      ["Ophiothrix fragilis", "common_brittle_star"],
+    ]) {
+      assert.equal(
+        (await both.search(query!, { limit: 1 }))[0]?.name,
+        name,
+        query,
+      );
+    }
     const prey = await both.search("bird of prey", { limit: 5 });
     assert.deepEqual(
       prey

@@ -47,7 +47,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod" or "Bivalve". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve" or "Echinoderm". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -474,6 +474,21 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "eyeColor",
     "byssusColor",
     "ligamentColor",
+  ],
+  Echinoderm: [
+    "form",
+    "arms",
+    "pattern",
+    "rows",
+    "proportions",
+    "color",
+    "oralColor",
+    "spineColor",
+    "footColor",
+    "madreporiteColor",
+    "eyeColor",
+    "stomachColor",
+    "bandColor",
   ],
 };
 
@@ -1192,6 +1207,59 @@ export const PLAN_PARTS: Readonly<
     ["heart", "heart"],
     ["teeth", "hinge teeth"],
   ],
+  Echinoderm: [
+    ["arms", "arms"],
+    ["disc", "central disc"],
+    ["test", "test"],
+    ["ambulacra", "ambulacra"],
+    ["madreporite", "madreporite"],
+    ["spines", "spines"],
+    ["armSpines", "arm spines"],
+    ["eyespots", "eyespots"],
+    ["tubeFeet", "tube feet"],
+    ["ambulacralGroove", "ambulacral groove"],
+    ["grooveSpines", "groove spines"],
+    ["oralSurface", "oral surface"],
+    ["mouth", "mouth"],
+    ["peristome", "peristome"],
+    ["oralSpines", "oral spines"],
+    ["stomach", "stomach"],
+    ["apicalDisc", "apical disc"],
+    ["periproct", "periproct"],
+    ["teeth", "teeth"],
+    ["gills", "gills"],
+    ["buccalFeet", "buccal tube feet"],
+    ["armPlates", "arm plates"],
+    ["ventralPlates", "ventral arm plates"],
+    ["bands", "bands"],
+    ["radialShields", "radial shields"],
+    ["spinelets", "spinelets"],
+    ["jaws", "jaws"],
+    ["oralShields", "oral shields"],
+    ["bursalSlits", "bursal slits"],
+    ["bodyWall", "body wall"],
+    ["ossicles", "ossicles"],
+    ["coelom", "coelom"],
+    ["stoneCanal", "stone canal"],
+    ["axialGland", "axial gland"],
+    ["ringCanal", "ring canal"],
+    ["tiedemannBodies", "Tiedemann's bodies"],
+    ["radialCanal", "radial canal"],
+    ["radialNerve", "radial nerve"],
+    ["ampullae", "ampullae"],
+    ["cardiacStomach", "cardiac stomach"],
+    ["pyloricStomach", "pyloric stomach"],
+    ["pyloricCeca", "pyloric ceca"],
+    ["intestine", "intestine"],
+    ["rectalCeca", "rectal ceca"],
+    ["rectum", "rectum"],
+    ["anus", "anus"],
+    ["gonad", "gonad"],
+    ["gonopore", "gonopore"],
+    ["lantern", "Aristotle's lantern"],
+    ["lanternMuscles", "lantern muscles"],
+    ["esophagus", "esophagus"],
+  ],
 };
 
 /**
@@ -1241,6 +1309,14 @@ export const PLAN_SHOWS: Readonly<
   ],
   Gastropod: [{ view: "aperture" }, { section: "along" }],
   Bivalve: [{ section: "open" }],
+  Echinoderm: [
+    { view: "above" },
+    { view: "side" },
+    { view: "below" },
+    { view: "below", mood: "feeding" },
+    { mood: "feeding" },
+    { section: "along" },
+  ],
 };
 
 /** Every key an element tree holds, at any depth. */

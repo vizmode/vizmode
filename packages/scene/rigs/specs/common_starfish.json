@@ -1,0 +1,83 @@
+{
+  "name": "common_starfish",
+  "title": "Common starfish",
+  "plan": "Echinoderm",
+  "build": {
+    "form": "star",
+    "arms": 5,
+    "pattern": "row",
+    "rows": 4,
+    "proportions": {
+      "disc": 0.222,
+      "arm": 0.23,
+      "tip": 0.45,
+      "height": 0.2,
+      "feet": 0.06,
+      "madreporite": 0.5
+    },
+    "color": "#d6782e",
+    "oralColor": "#f0b27a",
+    "spineColor": "#f4dcbc",
+    "footColor": "#ecd3a0",
+    "madreporiteColor": "#f0e2a8",
+    "eyeColor": "#c42a2a"
+  },
+  "terms": {
+    "common": [
+      "common starfish",
+      "common sea star",
+      "starfish",
+      "sea star",
+      "northern sea star"
+    ],
+    "scientific": ["Asterias rubens"],
+    "ncbitaxon": ["NCBITaxon:7604"]
+  },
+  "sources": [
+    "mortensen_1927",
+    "burgaard_2023",
+    "marlin",
+    "deridoux_2026",
+    "heydari_2020",
+    "fox_iao_echinoderms"
+  ],
+  "cites": [
+    {
+      "source": "mortensen_1927",
+      "url": "https://archive.org/details/handbookofechino00mort",
+      "facts": "p. 139: R mostly 4 to 5 r, exceptionally 3.5 or 7 r; spines along the midline of the arm in a more or less distinct series, not much larger than the other spines of the back; pp. 42-43: a red pigment spot, an eye, under the unpaired tentacle at each arm's point, the point always bent upward; the madreporite about half-way between the edge and the center of the disc, finely striate; tube feet in four series; p. 47: over a mussel it raises its back and protrudes its stomach"
+    },
+    {
+      "source": "burgaard_2023",
+      "url": "https://doi.org/10.3390/jmse11020296",
+      "facts": "arm width at its widest over the length from the disc's middle to an arm's tip, W/L = 0.23; the thickness at the disc, T/L = 0.20"
+    },
+    {
+      "source": "marlin",
+      "url": "https://www.marlin.ac.uk/species/detail/1194",
+      "facts": "five tapering arms, broad at the base, often slightly turned up at the tip when active; usually orange, pale brown or violet; up to 52 cm across, commonly 10-30 cm; major spines often in one or more rows along the arms"
+    },
+    {
+      "source": "deridoux_2026",
+      "url": "https://doi.org/10.1073/pnas.2509681123",
+      "facts": "tube feet in four rows under each arm; crawls about 1 mm a second, an arm leading, each foot attaching, holding and letting go in its own time"
+    },
+    {
+      "source": "heydari_2020",
+      "url": "https://arxiv.org/abs/1912.05700",
+      "facts": "about 1000 tube feet, 1.25-8 mm long, in a star 10-30 cm across; all step the same way, with no fixed phase between them"
+    },
+    {
+      "source": "fox_iao_echinoderms",
+      "url": "https://lanwebs.lander.edu/faculty/rsfox/invertebrates/asterias.html",
+      "facts": "the anatomy of Asterias (A. forbesi): a stone canal with calcareous rings from the madreporite to the ring canal round the mouth, Tiedemann's bodies on it and no Polian vesicles; the radial canal under the ambulacral ossicles, an ampulla over them for each tube foot; the cardiac stomach filling the disc, the pyloric stomach over it, two pyloric ceca in the aboral half of each arm, the gonads in the oral half; a short intestine with a rectal cecum to an anus near the middle of the back"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-16",
+      "how": "drawn by Echinoderm with every listed part labeled, calm, alert and feeding, through its crawl, from above, from the side and from below, cut along, facing either way, in both themes, against photographs from above and of the oral face and Hillewaert's dissection, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

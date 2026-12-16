@@ -180,6 +180,37 @@ export function towardOn(g: Grid, u: number, v: number): number {
 export type Field = (at: number, u: number, v: number) => number;
 
 /**
+ * Each run matched to the open piece it overlaps, the largest overlaps
+ * first, so a sliver of a run cannot take a piece from the run that
+ * carries it on.
+ */
+function mostFirst<R extends { lo: number; hi: number }>(
+  runs: readonly R[],
+  open: readonly R[][],
+): Map<R, R[]> {
+  const pairs: { run: R; piece: R[]; over: number }[] = [];
+  for (const run of runs) {
+    for (const piece of open) {
+      const last = piece.at(-1)!;
+      const over = Math.min(run.hi, last.hi) - Math.max(run.lo, last.lo);
+      if (over > 0) {
+        pairs.push({ run, piece, over });
+      }
+    }
+  }
+  pairs.sort((x, y) => y.over - x.over);
+  const matched = new Map<R, R[]>();
+  const taken = new Set<R[]>();
+  for (const { run, piece } of pairs) {
+    if (!matched.has(run) && !taken.has(piece)) {
+      matched.set(run, piece);
+      taken.add(piece);
+    }
+  }
+  return matched;
+}
+
+/**
  * The pieces of a sampled surface where `field` is positive, as the
  * camera sees them: in each column, every run of samples where it
  * holds, its ends set where the field crosses zero between samples;
@@ -188,8 +219,20 @@ export type Field = (at: number, u: number, v: number) => number;
  * broken where an end jumps. A column with two runs, a whorl's top and
  * its base both facing the viewer, keeps both. Each outline is
  * counterclockwise, so a path of several fills their union.
+ *
+ * `match` says how a column's runs carry on the pieces before them.
+ * "first": each run in turn, low to high, takes the piece it overlaps
+ * most. "most": the largest overlaps are matched first, so a sliver of a
+ * run at a column's end cannot take a piece from the run that carries it
+ * on and leave a gap a column wide. The shells are drawn and checked by
+ * "first"; Echinoderm's sheets, whose margins fold under, need "most".
  */
-export function regions(g: Grid, field: Field, jump = 0.3): Vec[][] {
+export function regions(
+  g: Grid,
+  field: Field,
+  jump = 0.3,
+  match: "first" | "most" = "first",
+): Vec[][] {
   const { rows, sheet, k } = g;
   type Run = { u: number; lo: number; hi: number };
   const columns: Run[][] = [];
@@ -259,11 +302,12 @@ export function regions(g: Grid, field: Field, jump = 0.3): Vec[][] {
   for (const runs of columns) {
     const next: Run[][] = [];
     const taken = new Set<Run[]>();
+    const matched = match === "most" ? mostFirst(runs, open) : null;
     for (const run of runs) {
       // The open piece whose last run this one overlaps most.
-      let best: Run[] | null = null;
+      let best: Run[] | null = matched?.get(run) ?? null;
       let most = 0;
-      for (const piece of open) {
+      for (const piece of matched === null ? open : []) {
         if (taken.has(piece)) {
           continue;
         }

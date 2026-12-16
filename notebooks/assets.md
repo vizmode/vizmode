@@ -1861,3 +1861,117 @@ A second look, each against a photograph or a plate:
 "Snails" is not given to the gastropods as a whole: a sea lemon would then be found as a snail. A slug is a land snail to NCBI, so it comes second, after the garden snail. Two catalog tests changed on purpose. Mollusks are now the cephalopods and these seven. "Ape" still finds the four apes first, but a garden snail's "aperture" begins with the word, so the test asks for the first four.
 
 **The guide.** A page of its own, figures/snails ("SNAILS AND CLAMS"), naming no species. The manual did not change.
+
+## 2026-12-16: Echinoderm, sea stars, sea urchins and brittle stars (step 5b)
+
+Echinoderm (`scene/src/echinoderm.ts`) draws a sea star, a brittle star or a sea urchin (`form`). The species are the common starfish (_Asterias rubens_), the ochre star (_Pisaster ochraceus_), the purple sea urchin (_Strongylocentrotus purpuratus_) and the common brittle star (_Ophiothrix fragilis_).
+
+**One component.** The three are one plan, five-part radial symmetry built round the water vascular system. Five ambulacra run from the mouth on the oral face toward the aboral face. Along each runs a radial canal, and its tube feet come out in rows. The system opens to the sea through one sieve plate, the madreporite. A sea star's ambulacra run out along its arms. A brittle star's arms are slender and jointed, set off from a small disc. An urchin's ambulacra are folded up over a globe of plates, the test. So the views, the madreporite, the tube feet, the moods' numbers, the crawl and the section's canals are shared, and each form draws its own body. One guide page covers all three, figures/echinoderms ("SEA STARS AND URCHINS").
+
+**Left out: the sea cucumbers.** A sea cucumber is the same plan stretched along its oral-aboral axis and laid on its side. It would need a form of its own: a soft cylinder that lengthens and contracts, a crown of branched tentacles round the mouth, tube feet in bands along a sole, no test and no spines, and inside, a madreporite that opens into the body cavity rather than to the sea, and respiratory trees. None of the star's sheets, the urchin's test or the brittle star's arms would carry over. It is a plan for later.
+
+**The drawings.**
+
+- _A sea star_ is a height field over five sectors, one per arm, each drawn as two sampled sheets, its aboral face and its oral face, shaded by how each faces the light. An arm keeps its measured width where it leaves the disc, narrows slowly and then faster toward its tip (its width falls with the square of the distance along it, as photographs from above show), and ends in a rounded cap. Between two arms its margin flares square into the interradius, so the two arms' margins meet in one smooth curve. Its thickness follows its width, and the disc swells above the arms to its measured height. The spines are raised knobs placed by `pattern`: scattered, with a row down each arm (_Asterias_), or in lines that join into a net (_Pisaster_). The madreporite lies on the disc in the interradius behind the leading arm, at its measured distance from the center. From below: the oral face, an ambulacral groove down each arm lined with groove spines, the tube feet in two or four rows, the mouth in its peristome ringed by oral spines, and a red eyespot under each upturned tip.
+- _A sea urchin_ is a test of revolution, its height measured above and below the ambitus, under 640 spines whose length falls toward the apex, as measured, and toward the mouth. Each spine is shaded in one of three tones by how its base faces the light, and drawn in depth bands, the far ones behind the test. The five ambulacra are lanes of tube feet. From above: the apical disc, its genital plates (one the madreporite) round the periproct and anus. From below: the peristome, with the five teeth at its middle, the gills at its edge and the buccal feet.
+- _A brittle star_ is a small disc with five arms that keep their length, each a curve bent along it. The arms carry joints, arm plates, pale bands and spines along their sides. The disc has its radial shields above, and below, the jaws, the oral shields (one the madreporite) and the bursal slits.
+
+**Sections.** `"section": "along"` cuts the animal and draws it from the side, at its true proportions:
+
+- _A sea star_ is cut down one arm and on through the disc to the interradius opposite, where the madreporite lies, so the cut shows the whole water vascular system: madreporite, the stone canal with its rings, the axial gland beside it, the ring canal round the mouth with Tiedemann's bodies, and the radial canal along the arm with its ampullae over the ambulacral ossicles and its tube feet under them. Outside them lies the radial nerve. Round them: the body wall and its ossicles, the coelom, the cardiac stomach filling the disc, the pyloric stomach over it, the pyloric ceca along the aboral half of the arm, the gonad in its oral half, the intestine, its olive rectal ceca and the anus. An even number of arms has an arm opposite each arm, so the cut is refused.
+- _An urchin_ is cut down its axis through an ambulacrum (on the right) and the interambulacrum opposite (on the left, with the madreporite). Aristotle's lantern stands over the mouth, its teeth and muscles drawn, the ring canal at its top with Tiedemann's bodies. The radial canal runs down the outside of the lantern, under the peristome and up the inner wall of the test, ampullae along it, with the radial nerve between it and the test. Also drawn: the esophagus, the stomach and intestine looping round the inside, the rectum up to the anus in the periproct, the gonad and its gonopore, the stone canal and axial gland, the gills and the buccal feet.
+
+A star is long and low, about five and a half times as long as it is thick at its disc, so at story size its inside is fine. The guide says to label it with the camera close.
+
+**Movement.** Each count is at rest on whole numbers, and each animal is carried on within its node and set back at each whole count:
+
+- `crawl`, a star: the tube feet step all the same way, each in its own time, with no fixed phase between them (Heydari and others 2020, after Kerkut; Deridoux and others 2026, an arm leading). The star is carried a thirtieth of its drawn width a count. It crawls on its feet as the mood holds them, so `"mood": "alert"` creeps with its leading arm raised, feeling ahead.
+- `crawl`, a brittle star: it rows (Astley 2012). The pair of arms beside the leading one sweep back together, pressed to the ground, then swing forward raised, and the trailing pair drag. A stroke starts and ends at rest. It is carried a fifteenth of its width a count, in the stroke's first half.
+- `crawl`, an urchin: its tube feet step, the leading ones reaching ahead, and its oral spines walk, each its own step.
+- `chew`, an urchin: its teeth close and part.
+
+Carried motion goes along the animal's heading, so it moves the way it faces.
+
+**The contract.**
+
+- _Props by form._ A star takes `arms` (5 to 24), `pattern`, `rows`, and `proportions`: disc, arm, height, tip, feet, madreporite. A brittle star takes `proportions`: disc, arm, feet, spines. An urchin takes `proportions`: height, spines, peristome, feet. Colors: color, oralColor, spineColor, footColor, madreporiteColor, eyeColor (a star's), stomachColor (a star's and an urchin's), bandColor (a brittle star's).
+- _Moods,_ each made of numbers that are also props (feet, lift, hump, evert, raise, erect, bite):
+  - a star: calm, alert (its leading arm raised), feeding (humped, its cardiac stomach turned out through its mouth, after Mortensen p. 47 and Fox);
+  - a brittle star: calm, feeding (two arms raised into the water);
+  - an urchin: calm, alert (spines raised), feeding (teeth parted, tube feet out).
+- _Refusals,_ each in words naming the prop:
+  - arms, a pattern, rows, a lifted arm, a hump or an everted stomach on any form but a star;
+  - a chew, a bite or raised spines on any but an urchin;
+  - arms raised to feed on any but a brittle star;
+  - an eyespot's color on any but a star, a stomach's on a brittle star, bands on any but a brittle star;
+  - a proportion another form owns;
+  - a section of a brittle star, a section from above or below, and a section that moves, takes a mood or a pose;
+  - a section of a star with an even number of arms;
+  - a misspelled mood, with a suggestion.
+
+**Reference, then drawn.** The measures are read off the drawing (`echinodermMeasures`): a star's over its reach R, from the center to a tip; an urchin's over its test's width; a brittle star's arm over its disc's diameter.
+
+| species              | NCBI  | measure                                 | reference                                        | drawn          |
+| -------------------- | ----- | --------------------------------------- | ------------------------------------------------ | -------------- |
+| common starfish      | 7604  | disc r over R                           | 0.222 (R mostly 4 to 5 r)                        | 0.222          |
+|                      |       | arm width at its widest over R          | 0.23 (W/L)                                       | 0.231          |
+|                      |       | thickness at the disc over R            | 0.20 (T/L)                                       | 0.198          |
+| ochre star           | 7612  | disc r over R                           | 0.286 (R 140, r 40 mm)                           | 0.286          |
+|                      |       | arm width at its base over R            | 0.286 (40 mm)                                    | 0.289          |
+|                      |       | madreporite from the center             | about a third of r                               | 0.33 r         |
+| purple sea urchin    | 7668  | height over width                       | 0.51–0.54                                        | 0.525          |
+|                      |       | ambitus spine over width                | 0.164–0.181 (0.92–1.03 of 5.6–5.7 cm)            | 0.165          |
+|                      |       | aboral spine over lateral               | about 0.66 (0.58–0.77 over 0.87–1.24 cm)         | 0.67           |
+|                      |       | peristome over width                    | 0.339 (1.90 of 5.6 cm)                           | 0.34           |
+| common brittle star  | 70180 | arm over disc diameter                  | about 5                                          | 5.03           |
+
+The tests hold each to its reference: within 0.01 of R for the stars, 0.02 of the width for the urchin, and 0.15 for the brittle star's ratio.
+
+The references:
+
+- _Common starfish:_
+  - Mortensen 1927, _Handbook of the Echinoderms of the British Isles_ (archive.org), pp. 42–43, 47 and 139: R mostly 4 to 5 r; spines along the midline of each arm; the red eyespot under each upturned tip; the madreporite about halfway between the disc's edge and its center; tube feet in four series; over a mussel it raises its back and turns out its stomach;
+  - Burgaard and others 2023 (Journal of Marine Science and Engineering 11:296, CC BY 4.0) for arm width (W/L 0.23, at the widest) and thickness at the disc (T/L 0.20);
+  - MarLIN species 1194 for its colors and its arms turned up at the tip when active;
+  - Deridoux and others 2026 (PNAS 123: e2509681123) for four rows of tube feet and the crawl, an arm leading;
+  - Heydari and others 2020 (arXiv 1912.05700) for the tube feet's number and length, and their stepping without a fixed phase;
+  - Fox, Invertebrate Anatomy OnLine, "Asterias forbesi", for the section: _A. forbesi_, the nearest dissection described.
+- _Ochre star:_ Fisher 1930 (Asteroidea of the North Pacific, part 3, pp. 165–169) for R, r and the arm's breadth at its base, the reticulate spines, the madreporite a third of r from the center, and the purple phase; Hiebert and Hiebert 2015 (Oregon Estuarine Invertebrates) for the ochre oral face and four rows of tube feet; ADW and Wikipedia for its colors. Hiebert reads Fisher's R as a diameter, so Fisher was followed.
+- _Purple sea urchin:_ Grupe 2006 (MS thesis, University of Oregon), Table 2, 169 urchins, for height over diameter, ambitus spines and the peristome; Sease and Lane (University of Oregon) for aboral against lateral spines; ADW for the bright purple spines; Fox, "Strongylocentrotus droebachiensis", for the section.
+- _Common brittle star:_ Mortensen 1927, pp. 174–176, and MarLIN species 1198 for arms five times the disc, seven arm spines, glassy and serrated, and banded arms; Wikipedia for white or gray arms with pink bands; Astley 2012 (Journal of Experimental Biology 215:1923, on _Ophiocoma echinata_) for rowing.
+
+**Judged, not measured:**
+
+- the ochre star's thickness (0.26 R), from photographs;
+- a star's tip (0.45 and 0.5 of the arm's width) and the cap that rounds it (1.6 times its half width);
+- how an arm narrows along it (its width falling with the square of the distance), from the photographs below;
+- a star's arm a little lower at its base than the disc (0.8 of it);
+- the brittle star's arm width (0.055 R) and its spines' length (1.1 arm widths); it draws three spines a side at each joint, where the species has seven, which at story size read as one fringe either way;
+- the urchin's tube feet's color (no source gives it), and its spine length toward the mouth;
+- every stride (a star's 0.06 R, an urchin's 0.06 of its width, a brittle star's 0.12 R), and each mood's numbers;
+- the places of the organs in each section, and every inside color, from dissections and plates;
+- each color's exact hex.
+
+**What looking changed.** Every species was drawn through the component with resvg, labeled with Callouts, in dark and light, in each mood, through its counts, from above, the side and below, facing either way, and cut; then each was drawn enlarged where an arm meets the disc, at a tip, at the center and at the apex.
+
+- _A seam ran down the near arm's root,_ a gap a column wide. Where a column of a sampled sheet held a long run and a sliver, the sliver came first and took the piece the long run carried on. `regions` in `shell.ts` now takes `match`. With "most", the largest overlaps are matched first. Echinoderm passes "most". The shells keep "first": as "most" they would change 15 drawings of snails and bivalves, which the rule against changing existing drawings forbids, so whether they take it is left to their plan.
+- _The interradius was a crease, and from the side a slit._ The margin there was a corner of two widths. It now flares square into the interradius, so the two arms' margins meet in one curve.
+- _A star's height at its very center was a twentieth of the disc's,_ its arch test missing the point on the axis.
+- _A pinhole showed the background at a star's center,_ where the five sectors' sheets meet a hair from the axis. A cap of the disc's skin lies behind them there.
+- _The arms read as spidery_ beside Commons "Asterias rubens.jpg" (Hans Hillewaert): they narrowed in a straight line from the disc. They now hold their width and narrow toward the tip, as photographed.
+- _The urchin's apical disc was drawn over its spines from the side, and the test had a hole at its apex._ The disc is drawn from above only, and the test is sampled through the apex.
+- _The urchin's spines read as a flat purple mat._ Each is shaded by its base's facing, in three tones, drawn in depth bands, and their length falls toward the apex, as Sease and Lane measured.
+- _Everything crawled to the right_ whichever way the animal faced. Carried motion goes along the heading.
+- _A whole crawl was not the animal at rest:_ a crawling star stood up on its feet, and a brittle star's strokes ran either side of rest. A star crawls on its feet as its mood holds them, and a stroke starts and ends at rest.
+- _The eyespots were drawn only from the side,_ inside the aboral face's drawing; they show from below, where they are.
+- _The brittle star's glassy spines vanished on white._ Their color is a pale rose-gray that shows on both themes.
+- _The brittle star's madreporite anchor lay on a different oral shield_ from the one drawn as the madreporite.
+- _In the cuts, outlines drawn with an unscaled pen did not scale with the drawing,_ the urchin's gut sat at the center of the test, and a gap opened under its coelom. Widths scale, the gut follows the inner wall, and the coelom is closed by the peristome's membrane.
+- _The urchin's radial nerve lay on its radial canal._ It runs between the canal and the test, as Fox describes.
+- _The rectal ceca were brown;_ Fox describes them olive green.
+
+**Labels.** Labeling every part a species lists, through `scripts/callouts-corpus.ts`, takes at most a quarter of a second of processor time at rest, on a loaded computer, with two to four warnings a figure, where a leader to the disc crosses an arm or one into the test crosses the spines. A section is another matter. Labeled all at once, a star's cut, 23 parts in a long, low figure, draws up to 18 warnings, and the urchin's, 27 parts packed round its lantern, up to 25: leaders that run through other parts, along their edges, or cross. Each label still reaches its part. A story labels a few at a time, with the camera close, as the guide says.
+
+**Shared files.** `shell.ts` (`regions` takes `match`, "first" by default), the catalog's sources, the species tables, the standard components, the taxa script and table. Callouts is unchanged: `callouts-corpus.ts compare` finds main's 409 layouts at 79206de5 drawn identically. 738 drawings by `drawingDigest` match main's: every species at rest, facing left, alert, from above and in its plan's shows, and every standard component with no props.
+
+**Search.** NCBI names the four classes: echinoderms, sea stars and starfish, sea urchins, brittle stars. The taxa table adds, each cited to Wikipedia, "urchins" for Echinoidea, and "brittlestars" and "serpent stars" for Ophiuroidea. "Sea star" and "sea stars" find the two stars first; "sea" alone finds every animal of the sea.

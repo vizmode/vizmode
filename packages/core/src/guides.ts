@@ -349,6 +349,12 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Gastropod", "Bivalve"],
   },
   {
+    name: "echinoderms",
+    when: "sea stars, brittle stars and sea urchins composed from their build, creeping on their tube feet, rowing, feeding and chewing, or cut open to the water vascular system",
+    sections: ["SEA STARS AND URCHINS"],
+    components: ["Echinoderm"],
+  },
+  {
     name: "things",
     when: "growing things, everyday things and signs as icons, the sky, photographs and pictures",
     sections: [
@@ -1351,6 +1357,7 @@ PITFALLS
       "Annelid",
       "Gastropod",
       "Bivalve",
+      "Echinoderm",
       "Stem",
       "Bubble",
       "Icon",
@@ -1478,6 +1485,13 @@ Counts, at rest on whole numbers: "glide" (a snail or a slug moves on a tenth of
 A clam opens to show its gills:
   {"add": {"id": "clam", "use": "Bivalve", "props": {"form": "clam", "section": "open"}}}
 Parts: "snail.shell", "snail.spire", "snail.bodyWhorl", "snail.suture", "snail.aperture", "snail.foot", "snail.tentacles", "snail.eyes", "snail.pneumostome", "snail.mantle"; on a sea snail "snail.siphon", "snail.operculum"; on a nudibranch "snail.rhinophores", "snail.gills"; cut "snail.columella", "snail.digestiveGland", "snail.gonad", "snail.heart", "snail.kidney", "snail.mantleCavity", "snail.radula"; on a bivalve "clam.rightValve", "clam.umbo", "clam.hinge", "clam.ligament", "clam.growthLines", "clam.mantle", "clam.foot", "clam.incurrentSiphon", "clam.byssus", "clam.eyes"; opened "clam.anteriorAdductor", "clam.posteriorAdductor", "clam.gills", "clam.labialPalps", "clam.pallialLine", "clam.heart". "snail.apex" and "clam.umbo" point at the shell's first growth.
+
+SEA STARS AND URCHINS
+Echinoderm draws a sea star, a brittle star or a sea urchin ("form"), each built on five: five ambulacra run from the mouth on its underside toward its top, along each a radial canal of the water vascular system whose tube feet come out in rows, and the system opens to the sea through one sieve plate on top, the madreporite. A sea star's ambulacra run along its arms, the tube feet in a groove under each and an eyespot under each tip; a brittle star's arms are slender and jointed, set off from a small disc; an urchin's are folded up over a globe of plates, the test, spines all over it and five teeth in its mouth below. A species is a few measures: a star's disc, arm width and thickness over its reach and where its madreporite lies; an urchin's height and spines over its width, and its peristome. A star takes 5 to 24 "arms", its spines scattered with a row down each arm or in a net ("pattern"). Views: "above" (a star's and a brittle star's own), "side" (an urchin's) and "below", the oral face. Counts, at rest on whole numbers: "crawl" (a star creeps on its tube feet, each stepping in its own time, a thirtieth of its width a count; a brittle star rows on the pair of arms beside the one leading, a fifteenth; an urchin walks on its tube feet and oral spines, about a thirtieth), and "chew" (an urchin's teeth close and part). A crawl moves the animal on within its node and sets it back at each whole count, so move the node along by as much. Moods: calm; alert (a star feels ahead with its leading arm raised, an urchin raises its spines); feeding (a star humps over its food and turns its stomach out through its mouth, a brittle star lifts two arms into the water, an urchin parts its teeth). "section": "along" cuts a star down one arm and on through the disc to the madreporite, or an urchin down its axis, seen from the side: the madreporite, stone canal and ring canal, the radial canal with its ampullae and tube feet, and the gut and gonads round them. A star is cut at its true thickness, long and low: label its inside with the camera close. What a form doesn't have is refused in words. A sea star creeps, its leading arm raised, then is cut:
+  {"add": {"id": "star", "use": "Echinoderm", "props": {"view": "side", "mood": "alert", "crawl": {"$": "s"}}, "place": [{"center": [{"$": "-1 + 0.19 * s"}, 0]}, {"width": 6}]}}
+  {"animate": "s", "from": 0, "to": 3, "at": "creeps", "over": "line", "ease": "linear"}
+  {"set": "star", "props": {"section": "along", "mood": null, "crawl": null}, "at": "inside"}
+Parts: "star.arms", "star.disc", "star.madreporite", "star.spines", "star.eyespots"; below "star.tubeFeet", "star.ambulacralGroove", "star.mouth"; feeding "star.stomach"; on a brittle star "star.armSpines", "star.radialShields", "star.bursalSlits"; on an urchin "star.test", "star.ambulacra", "star.periproct", "star.teeth", "star.gills"; cut "star.stoneCanal", "star.ringCanal", "star.radialCanal", "star.ampullae", "star.cardiacStomach", "star.pyloricCeca", "star.gonad", an urchin's "star.lantern", "star.intestine". "star.tip" points at the leading arm's tip.
 
 GROWING THINGS
 Stem draws anything that grows along a line and tapers: a root, a shoot, a leaf, a tendril, also a river or a nerve. One prop, grow (0 to 1), grows it; a root grows from its tip along a path that stays put, and "growth": "whole" grows a shoot's whole shape, so its hook stays at its tip. Root hairs keep their keys as the root lengthens, and grow in behind a bare tip:

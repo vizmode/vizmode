@@ -82,6 +82,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "Annelid",
   "Gastropod",
   "Bivalve",
+  "Echinoderm",
   "Bubble",
   "Icon",
   "Dimension",
