@@ -283,7 +283,7 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "animals",
-    when: "four-legged animals, fish, snakes, lizards, crocodilians, whales and turtles composed from their build, whose bodies show how they feel",
+    when: "four-legged animals, fish, snakes, lizards, crocodilians, whales and turtles from their build, whose bodies show how they feel",
     sections: ["FOUR LEGS AND FINS"],
     components: [
       "Quadruped",
@@ -296,75 +296,81 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "birds",
-    when: "birds composed from their build, perching, flying, wading and swimming, whose bodies show how they feel",
+    when: "birds from their build, perching, flying, wading and swimming, whose bodies show how they feel",
     sections: ["BIRDS"],
     components: ["Avian"],
   },
   {
     name: "insects",
-    when: "insects, spiders and scorpions composed from their build as jointed plates, whose bodies show how they feel",
+    when: "insects, spiders and scorpions from their build as jointed plates, whose bodies show how they feel",
     sections: ["SIX LEGS AND EIGHT"],
     components: ["Insect", "Arachnid"],
   },
   {
     name: "frogs",
-    when: "frogs and toads composed from their build, from spawn and tadpole to adult, whose bodies show how they feel",
+    when: "frogs and toads from their build, from spawn and tadpole to adult, whose bodies show how they feel",
     sections: ["FROGS AND TOADS"],
     components: ["Anuran"],
   },
   {
     name: "primates",
-    when: "apes, monkeys and lemurs composed from their build, on all fours, upright, sitting, hanging and climbing, whose bodies show how they feel",
+    when: "apes, monkeys and lemurs from their build, on all fours, upright, sitting, hanging and climbing, whose bodies show how they feel",
     sections: ["APES AND MONKEYS"],
     components: ["Primate"],
   },
   {
     name: "cephalopods",
-    when: "octopuses, squid, cuttlefish and the nautilus composed from their build, crawling, jetting, swimming and striking, whose skin and bodies show how they feel",
+    when: "octopuses, squid, cuttlefish and the nautilus from their build, crawling, jetting, swimming and striking, whose skin and bodies show how they feel",
     sections: ["OCTOPUSES AND SQUID"],
     components: ["Cephalopod"],
   },
   {
     name: "crustaceans",
-    when: "crabs, lobsters, crayfish and shrimp composed from their build, walking, sidling, swimming, waving a claw and flipping away, whose claws and bodies show how they feel",
+    when: "crabs, lobsters, crayfish and shrimp from their build, walking, sidling, swimming, waving a claw and flipping away, whose claws and bodies show how they feel",
     sections: ["CRABS AND LOBSTERS"],
     components: ["Crustacean"],
   },
   {
     name: "jellyfish",
-    when: "jellyfish, box jellyfish, sea anemones and hydras composed from their build, pulsing, feeding and drawing in, or cut in half",
+    when: "jellyfish, box jellyfish, sea anemones and hydras from their build, pulsing, feeding and drawing in, or cut in half",
     sections: ["JELLYFISH AND ANEMONES"],
     components: ["Cnidarian"],
   },
   {
     name: "worms",
-    when: "earthworms, leeches, ragworms, lugworms and fan worms composed from their build, crawling, looping, swimming, pumping and drawing in, or cut across and along",
+    when: "earthworms, leeches, ragworms, lugworms and fan worms from their build, crawling, looping, swimming, pumping and drawing in, or cut across and along",
     sections: ["WORMS"],
     components: ["Annelid"],
   },
   {
     name: "snails",
-    when: "snails, slugs, nudibranchs, clams, mussels and scallops composed from their build, gliding, withdrawing, digging and swimming, their shells drawn from the rule they grow by, or cut open",
+    when: "snails, slugs, nudibranchs, clams, mussels and scallops from their build, gliding, withdrawing, digging and swimming, their shells grown by their rule, or cut open",
     sections: ["SNAILS AND CLAMS"],
     components: ["Gastropod", "Bivalve"],
   },
   {
     name: "echinoderms",
-    when: "sea stars, brittle stars and sea urchins composed from their build, creeping on their tube feet, rowing, feeding and chewing, or cut open to the water vascular system",
+    when: "sea stars, brittle stars and sea urchins from their build, creeping on their tube feet, rowing, feeding and chewing, or cut to the water vascular system",
     sections: ["SEA STARS AND URCHINS"],
     components: ["Echinoderm"],
   },
   {
     name: "sponges",
-    when: "sponges composed from their growth form, vases, barrels, tubes, crusts and branches, pumping water in at their pores and out at their oscula, cut to their canals or magnified to their cells",
+    when: "sponges from their growth form, vases, barrels, tubes, crusts and branches, pumping water in at their pores and out at their oscula, cut to their canals or magnified to their cells",
     sections: ["SPONGES"],
     components: ["Sponge"],
   },
   {
     name: "corals",
-    when: "stony corals composed from their growth form, branching, massive, brain and plate, their polyps out by night and in by day, bleached, seen close at true size, or a polyp cut open in its corallite",
+    when: "stony corals from their growth form, branching, massive, brain and plate, polyps out by night and in by day, bleached, close at true size, or a polyp cut in its corallite",
     sections: ["CORALS"],
     components: ["Coral"],
+  },
+  {
+    name: "plants",
+    when: "herbs and trees from their organs, from seed to fruit, flowers opening by day, swaying, a tree's year, an organ close or cut open",
+    sections: ["PLANTS"],
+    components: ["Plant"],
   },
   {
     name: "things",
@@ -1372,6 +1378,7 @@ PITFALLS
       "Echinoderm",
       "Sponge",
       "Coral",
+      "Plant",
       "Stem",
       "Bubble",
       "Icon",
@@ -1519,6 +1526,15 @@ Coral draws a stony coral, a colony of small polyps joined by a sheet of living 
   {"add": {"id": "coral", "use": "Coral", "props": {"form": "massive", "section": true, "extend": {"$": "e"}}}}
   {"animate": "e", "from": 0, "to": 1, "at": "night", "over": "line"}
 Parts: "coral.colony", "coral.corallites", "coral.polyps", "coral.branches", "coral.axial", "coral.valleys", "coral.ridges"; close "coral.septa", "coral.tentacles", "coral.mouths"; cut "coral.tentacles", "coral.mouth", "coral.pharynx", "coral.mesenteries", "coral.cavity", "coral.gastrodermis", "coral.zooxanthellae", "coral.calicodermis", "coral.skeleton", "coral.septa", "coral.coenosarc".
+
+PLANTS
+Plant draws a plant from its growth form ("form") and the organs every plant shares: root, stem, leaf, flower, fruit and seed. A herb has a soft stem, its leaves along it or from its base, its flowers at its top or in the axils of its leaves; a tree has a trunk, limbs forking in a crown and the leaves in masses round its last forks. A species is a few measures of each organ, from the floras: a leaf's length, width, base, apex, margin and veins, simple or compound with leaflets, tendrils and stipules; a flower's type (cup, head, pea or catkin), its parts and colors; the fruit (capsule, achenes, pod or acorn), the seed and how it germinates (epigeal, lifting its seed leaves into the light; hypogeal, leaving them underground; or from a bulb); the root (taproot, fibrous or bulb), and a tree's trunk and crown. Counts, at rest on whole numbers: "grow" takes a plant from seed (0) to its root out (1), its shoot up (2), its first leaves (3), leafy (4), in flower (5) and in fruit (6), a tree from seedling to grown, and while a plant is too small to see in its grown frame a lens beside it shows its seed and seedling up close, until the shoot is up; "days" turns the plant through days, midday on each whole number, and a flower that "closes" shuts each night; "sway" bends it in a gust ("wind", 0 to 1, how hard); "year" takes a tree through its year from midsummer, a deciduous one tinting, dropping its leaves, bare in winter and leafing out in spring, or name a "season". "open" (0 to 1) opens a flower (a catkin has nothing to open, and refuses it), "wilt" (0 to 1) wilts it, its leaves hanging and folding; moods: day, night (its flowers closed), wilted. "roots": true cuts the soil away to show the roots, a bulb or the nodules on them. "organ" draws one organ alone up close: a leaf, a flower, a fruit or a seed, and a seed's "grow" from 0 to 3 germinates it. "section": true with an organ cuts it, magnified: a leaf across to its cuticle, epidermis, palisade, spongy mesophyll and air spaces, a vein's xylem and phloem in their sheath, the stomata and their guard cells; a herb's stem across to its ring of vascular bundles round the pith, a tree's trunk to its bark, cambium, sapwood, heartwood, rings and rays, cut young enough that its rings read at their measured width, twenty at most; a flower down its middle to its ovary and ovules; a seed down its middle to its coat, inside an achene's or acorn's wall at their measured thickness, and its two seed leaves filling it with the embryo's axis between them, or its endosperm with the embryo in it. A species is cut only through the tissues measured for it, and refuses a section it has none for. "size" is its height in centimeters; the drawing fits the node, so say how tall it is. A seed grows into a flowering plant, then a tree turns through its year:
+  {"add": {"id": "plant", "use": "Plant", "props": {"roots": true, "grow": {"$": "g"}}}}
+  {"animate": "g", "from": 0, "to": 5, "at": "grows", "over": "line", "ease": "linear"}
+  {"set": "plant", "props": {"organ": "leaf", "section": true, "roots": null, "grow": null}, "at": "inside"}
+  {"add": {"id": "tree", "use": "Plant", "props": {"form": "tree", "deciduous": true, "year": {"$": "y"}}}}
+  {"animate": "y", "from": 0, "to": 1, "at": "year", "over": "line", "ease": "linear"}
+Parts: "plant.stem", "plant.leaves", "plant.blade", "plant.petiole", "plant.veins", "plant.leaflets", "plant.tendrils", "plant.flower", "plant.outerTepal", "plant.anther", "plant.ovary", "plant.head", "plant.rays", "plant.standard", "plant.keel", "plant.fruit", "plant.pod", "plant.seeds", "plant.roots", "plant.bulb", "plant.nodules"; a tree's "tree.trunk", "tree.limbs", "tree.crown"; cut "plant.palisade", "plant.spongy", "plant.stomata", "plant.guardCells", "plant.xylem", "plant.phloem", "plant.bundles", "plant.pith", "plant.cambium", "plant.sapwood", "plant.heartwood", "plant.ovules", "plant.staminalTube", "plant.cotyledons", "plant.endosperm", "plant.embryoAxis". "plant.top" and "plant.leaf" are anchors too.
 
 GROWING THINGS
 Stem draws anything that grows along a line and tapers: a root, a shoot, a leaf, a tendril, also a river or a nerve. One prop, grow (0 to 1), grows it; a root grows from its tip along a path that stays put, and "growth": "whole" grows a shoot's whole shape, so its hook stays at its tip. Root hairs keep their keys as the root lengthens, and grow in behind a bare tip:

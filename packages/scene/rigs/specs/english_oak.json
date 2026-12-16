@@ -1,0 +1,178 @@
+{
+  "name": "english_oak",
+  "title": "English oak",
+  "plan": "Plant",
+  "build": {
+    "form": "tree",
+    "size": 2400,
+    "deciduous": true,
+    "stem": {
+      "width": 100,
+      "color": "#6b6258"
+    },
+    "trunk": {
+      "width": 100,
+      "clear": 380,
+      "color": "#6b6258",
+      "furrowed": true,
+      "anatomy": {
+        "rings": 0.8,
+        "porous": "ring",
+        "rays": "broad",
+        "heartwood": "#8a6440",
+        "sapwoodColor": "#d6bc8e"
+      }
+    },
+    "crown": {
+      "width": 2600,
+      "shape": "spreading",
+      "limbs": 5,
+      "tortuous": 0.6,
+      "seed": 11
+    },
+    "leaf": {
+      "length": 10,
+      "width": 6,
+      "widest": 0.62,
+      "base": "auriculate",
+      "apex": "rounded",
+      "margin": "lobed",
+      "lobes": 5,
+      "sinus": 0.45,
+      "ears": 0.08,
+      "venation": "pinnate",
+      "veins": 6,
+      "petiole": 0.4,
+      "arrangement": "spiral",
+      "color": "#4a7a32",
+      "under": "#86a07a",
+      "autumn": "#b8862e",
+      "anatomy": {
+        "thickness": 143,
+        "epidermis": 17,
+        "palisade": 1,
+        "palisadeShare": 0.46,
+        "stomata": "lower",
+        "lowerDensity": 596,
+        "upperDensity": 0
+      }
+    },
+    "flower": {
+      "type": "catkin",
+      "length": 4,
+      "width": 0.4,
+      "color": "#c8c25a",
+      "where": "axillary"
+    },
+    "fruit": {
+      "type": "acorn",
+      "length": 2.3,
+      "width": 1.6,
+      "color": "#8a6a32",
+      "cup": 0.3,
+      "cupColor": "#9a8a5a",
+      "stalk": 6,
+      "count": 2
+    },
+    "seed": {
+      "length": 2.3,
+      "width": 1.6,
+      "color": "#8a6a32",
+      "stripeColor": "#6e7a3a",
+      "germination": "hypogeal",
+      "cotyledons": 2,
+      "endosperm": false,
+      "inner": "#e8d8a8",
+      "hull": 490,
+      "testa": 110
+    },
+    "root": {
+      "type": "taproot",
+      "depth": 180,
+      "spread": 2600,
+      "color": "#9a7a5a"
+    }
+  },
+  "terms": {
+    "common": [
+      "English oak",
+      "pedunculate oak",
+      "common oak",
+      "oak",
+      "oak tree",
+      "tree"
+    ],
+    "scientific": ["Quercus robur"],
+    "ncbitaxon": ["NCBITaxon:38942"]
+  },
+  "sources": [
+    "woodland_trust",
+    "eaton_2016",
+    "nzflora",
+    "vicflora",
+    "natures_calendar",
+    "usda_seed_manual",
+    "valladares_2002",
+    "wood_anatomy",
+    "digimorph_wood",
+    "popovic_2020",
+    "nikolic_2010"
+  ],
+  "cites": [
+    {
+      "source": "woodland_trust",
+      "url": "https://www.woodlandtrust.org.uk/trees-woods-and-wildlife/british-trees/a-z-of-british-trees/english-oak/",
+      "facts": "a large deciduous tree, 20-40 m, a broad and spreading crown with sturdy branches; leaves around 10 cm with 4-5 deep lobes with smooth edges, almost no stalk, in bunches, turning yellow and red in autumn; long yellow hanging catkins; acorns 2-2.5 cm on long stalks"
+    },
+    {
+      "source": "eaton_2016",
+      "url": "https://forest.jrc.ec.europa.eu/media/atlas/Quercus_robur_petraea.pdf",
+      "facts": "more usually 30 m tall and up to 1 m across; the trunk disappears in the crown in irregular boughs with twisting branches; bark grey, fissured into rectangular, elongate blocks; a short leaf stalk, 2-7 mm; male catkins about 5 cm; acorns with olive-green stripes when fresh"
+    },
+    {
+      "source": "nzflora",
+      "url": "https://floraseries.landcareresearch.co.nz/taxa/33c4fa06-52c8-48f9-bb3e-4b5bdbf150aa",
+      "facts": "lamina 4.5-18 x 3-9 cm, obovate, lyrate-pinnatifid with 3-7 pairs of obtuse lobes, the base cordate or auriculate; male catkins 3-9 cm; acorn 2-4 cm, a quarter to a third in its cup, the cup 1.5-2 cm across; fruiting peduncles 3-13 cm with 1-3 acorns"
+    },
+    {
+      "source": "vicflora",
+      "url": "https://vicflora.rbg.vic.gov.au/flora/taxon/b7415528-aa5c-435d-a13c-a2b33d726385",
+      "facts": "a spreading tree; leaves 6-12 x 6-8 cm with 3-7 rounded lobes a side, auriculate at the base, mid green above and grey-green beneath; catkins in early spring, just before the leaves; the cupule up to a third of the acorn"
+    },
+    {
+      "source": "natures_calendar",
+      "url": "https://naturescalendar.woodlandtrust.org.uk/what-we-record-and-why/species-we-record/trees/oak-pedunculate/",
+      "facts": "in Britain: budburst late March to early May; first leaf early April to mid May; flowering mid April to late May; first ripe acorns mid August to mid October; first autumn tinting late August to early November, full tinting mid October to late November; leaves falling late September to late November; bare early November to late December"
+    },
+    {
+      "source": "usda_seed_manual",
+      "url": "https://www.fs.usda.gov/nsl/Wpsm/Quercus.pdf",
+      "facts": "germination is hypogeal; the embryo has 2 fleshy cotyledons and there is no endosperm"
+    },
+    {
+      "source": "valladares_2002",
+      "url": "https://old.valladares.info/pdfs/Fagus%20Q%20robur%20plasticity%20high%20light%20Valladares%20Tree%202002.pdf",
+      "facts": "a leaf in full sun 143 um thick, epidermis 17% and palisade 38% of it; 596 stomata a square millimeter, each 25 um long"
+    },
+    {
+      "source": "popovic_2020",
+      "url": "https://www.mdpi.com/1999-4907/11/2/153/htm",
+      "facts": "the lamina 112-154 um thick, the upper epidermis 17-21 um, palisade 37-52 um, spongy mesophyll 48-62 um; 298-416 stomata a square millimeter, their guard cells 22-25 um long"
+    },
+    {
+      "source": "wood_anatomy",
+      "url": "https://www-archiv.fdm.uni-hamburg.de/b-online/wood/english/fagqu-wh.htm",
+      "facts": "white oaks' wood ring-porous; rays of two sizes, the large 10-30 cells wide and over 1 mm high, 1-2 a millimeter; heartwood brown, the sapwood distinct"
+    },
+    {
+      "source": "digimorph_wood",
+      "url": "https://www2.geo.utexas.edu/specimens/Quercus_robur",
+      "facts": "growth rings 6-11 mm wide; wide rays; earlywood vessels up to about 400 um across"
+    },
+    {
+      "source": "nikolic_2010",
+      "url": "https://doi.org/10.2298/ZMSPN1018047N",
+      "facts": "acorns of 17 genotypes: the pericarp 418-559 um thick, a third of it the exocarp, three fifths the mesocarp; the seed coat 71-157 um"
+    }
+  ]
+}

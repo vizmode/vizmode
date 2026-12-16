@@ -798,6 +798,41 @@ void suite("the catalog", () => {
         query,
       );
     }
+    // Plants, by the kinds NCBI names (Viridiplantae's "plants" and
+    // "green plants", Magnoliopsida's "flowering plants") and the
+    // English it lacks for the oaks, tulips and legumes.
+    const plants = [
+      "common_sunflower",
+      "english_oak",
+      "garden_pea",
+      "garden_tulip",
+    ];
+    for (const query of ["plants", "plant", "flowering plants"]) {
+      assert.deepEqual(await sorted(query, 4), plants, query);
+    }
+    assert.deepEqual(await sorted("green plants", 4), plants);
+    for (const [query, name] of [
+      ["oak", "english_oak"],
+      ["oaks", "english_oak"],
+      ["oak tree", "english_oak"],
+      ["Quercus robur", "english_oak"],
+      ["pedunculate oak", "english_oak"],
+      ["sunflower", "common_sunflower"],
+      ["Helianthus annuus", "common_sunflower"],
+      ["daisy family", "common_sunflower"],
+      ["tulip", "garden_tulip"],
+      ["tulips", "garden_tulip"],
+      ["Tulipa gesneriana", "garden_tulip"],
+      ["pea", "garden_pea"],
+      ["legumes", "garden_pea"],
+      ["Pisum sativum", "garden_pea"],
+    ]) {
+      assert.equal(
+        (await both.search(query!, { limit: 1 }))[0]?.name,
+        name,
+        query,
+      );
+    }
     // Segmented worms, by the kinds NCBI names and the English it lacks.
     const worms = [
       "common_earthworm",

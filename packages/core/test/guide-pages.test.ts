@@ -128,8 +128,8 @@ void suite("guide pages", () => {
     const under = new Map<string, string>();
     let page = "";
     for (const line of index.split("\n").slice(2)) {
-      // Every animal's one entry, which the next test reads.
-      if (/^animals \(|^ {2}Any animal /.test(line)) {
+      // The one entry for every animal and plant, which the next test reads.
+      if (/^animals and plants \(|^ {2}Any animal or plant /.test(line)) {
         continue;
       }
       const heading = /^([a-z0-9/]+):$/.exec(line);
@@ -154,16 +154,17 @@ void suite("guide pages", () => {
     assert.equal(under.get("Plot"), "math");
   });
 
-  void test("the manual has one entry for every animal, whose length no body plan adds to, and which leads to each plan's page", () => {
+  void test("the manual has one entry for every animal and plant, whose length no body plan adds to, and which leads to each plan's page", () => {
     const m = manual(STANDARD_COMPONENTS);
-    const entry = /\nanimals \((.*)\):\n {2}(Any animal .*)\n/.exec(m);
-    assert.ok(entry !== null, "the manual's entry for animals");
+    const entry =
+      /\nanimals and plants \((.*)\):\n {2}(Any animal or plant .*)\n/.exec(m);
+    assert.ok(entry !== null, "the manual's entry for animals and plants");
     assert.ok(m.indexOf(entry[0]) > m.indexOf("\nfigures/people:"));
     assert.ok(m.indexOf(entry[0]) < m.indexOf("\nfigures/things:"));
     // It says how one is found, and where each plan is taught.
     assert.match(entry[2]!, /scene_library \{"assets": "horse"\}/);
     assert.match(entry[1]!, /scene_guide \{"topic": "figures"\}/);
-    assert.match(m, /Animals and the body's organs do: [^\n]*"assets"/);
+    assert.match(m, /Animals, plants and the body's organs do: [^\n]*"assets"/);
     const contents = page("figures");
     const plans = offered(STANDARD_COMPONENTS).filter(isBodyPlan);
     assert.ok(plans.length >= 13);
@@ -184,7 +185,7 @@ void suite("guide pages", () => {
     const one = new Map(
       [...STANDARD_COMPONENTS].filter(([n]) => !isBodyPlan(n)),
     );
-    assert.doesNotMatch(manual(one), /\nanimals \(/);
+    assert.doesNotMatch(manual(one), /\nanimals and plants \(/);
     one.set("Quadruped", STANDARD_COMPONENTS.get("Quadruped")!);
     assert.equal(manual(one).length, m.length);
   });

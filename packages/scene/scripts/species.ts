@@ -300,6 +300,16 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     ridge: "a ridge",
     groove: "a groove",
   },
+  Plant: {
+    base: "base of the stem",
+    stem: "the stem",
+    top: "top of the stem",
+    leaf: "a leaf",
+    flower: "the flower",
+    roots: "the roots",
+    trunk: "the trunk",
+    crown: "the crown",
+  },
 };
 
 /**
@@ -324,6 +334,7 @@ const VIEWS: Readonly<Record<string, readonly string[]>> = {
   Echinoderm: ["top", "lateral", "section"],
   Sponge: ["lateral", "top", "section"],
   Coral: ["lateral", "top", "section"],
+  Plant: ["lateral", "section"],
 };
 
 /**

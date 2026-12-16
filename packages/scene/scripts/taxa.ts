@@ -134,10 +134,16 @@ const PLAIN_CLASSES: ReadonlySet<string> = new Set([
  * urchin", "Brittle star"). NCBI calls the Scleractinia "stony corals", which English also calls
  * hard corals and, most often, corals; and it names the demosponges
  * and the calcareous sponges only in Latin (Wikipedia, "Scleractinia",
- * "Demosponge", "Calcareous sponge").
+ * "Demosponge", "Calcareous sponge"). Among the plants, NCBI names
+ * the oaks and the tulips only in Latin, and calls the Fabaceae the pea
+ * family, which English calls the legumes too (Wikipedia, "Oak",
+ * "Tulip", "Legume").
  */
 const PLAIN: Readonly<Record<string, readonly string[]>> = {
   Accipitriformes: ["birds of prey", "raptors"],
+  Quercus: ["oaks"],
+  Tulipa: ["tulips"],
+  Fabaceae: ["legumes"],
   Falconiformes: ["birds of prey", "raptors"],
   Strigiformes: ["birds of prey", "raptors"],
   Cyprinidae: ["carp family", "carps"],

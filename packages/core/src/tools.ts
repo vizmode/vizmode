@@ -1666,7 +1666,7 @@ export function registerTools(
           .max(200)
           .optional()
           .describe(
-            'Finds assets: an animal by its name or kind, "octopus", "birds of prey", and the figures an Anatomy draws by what they show, "left femur side view", "heart chambers", "knee". A few come back, best first, each with its name, the component that draws it, views, sides and parts.',
+            'Finds assets: an animal or plant by its name or kind, "octopus", "birds of prey", "oak", and the figures an Anatomy draws by what they show, "left femur side view", "heart chambers", "knee". A few come back, best first, each with its name, the component that draws it, views, sides and parts.',
           ),
         name: z
           .string()

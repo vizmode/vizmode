@@ -1,0 +1,115 @@
+{
+  "name": "garden_tulip",
+  "title": "Garden tulip",
+  "plan": "Plant",
+  "build": {
+    "form": "herb",
+    "size": 55,
+    "stem": {
+      "width": 0.8,
+      "color": "#6f9a6a",
+      "nodes": 3
+    },
+    "leaf": {
+      "length": 22,
+      "width": 7,
+      "widest": 0.3,
+      "base": "sheathing",
+      "apex": "acute",
+      "margin": "wavy",
+      "venation": "parallel",
+      "veins": 9,
+      "petiole": 0,
+      "arrangement": "basal",
+      "color": "#6e9a86",
+      "under": "#8aae9c"
+    },
+    "flower": {
+      "type": "cup",
+      "parts": 6,
+      "length": 6.5,
+      "width": 4,
+      "color": "#c62a2c",
+      "inner": "#d0302f",
+      "blotch": "#2a1d33",
+      "stamens": 6,
+      "filament": 1.4,
+      "anther": 0.9,
+      "antherColor": "#2b2530",
+      "pollenColor": "#4a3a5c",
+      "ovary": 2.2,
+      "ovaryWidth": 0.8,
+      "style": 0,
+      "stigma": 0.6,
+      "locules": 3,
+      "ovules": 16,
+      "pistilColor": "#9fb06a",
+      "stigmaColor": "#e3dfb4",
+      "closes": true,
+      "where": "terminal"
+    },
+    "fruit": {
+      "type": "capsule",
+      "length": 4.5,
+      "width": 2.2,
+      "color": "#8a9a52",
+      "seeds": 120
+    },
+    "seed": {
+      "length": 0.8,
+      "width": 0.6,
+      "color": "#9a7a52",
+      "germination": "bulb",
+      "cotyledons": 1,
+      "endosperm": true,
+      "testa": 30
+    },
+    "root": {
+      "type": "bulb",
+      "bulb": 4,
+      "depth": 12,
+      "spread": 10,
+      "color": "#e6dcc4",
+      "tunic": "#a8764a"
+    }
+  },
+  "terms": {
+    "common": ["garden tulip", "tulip", "Didier's tulip"],
+    "scientific": ["Tulipa gesneriana"],
+    "ncbitaxon": ["NCBITaxon:13306"]
+  },
+  "sources": [
+    "hortflora",
+    "go_botany",
+    "wikipedia",
+    "uf_ifas",
+    "van_doorn_2003"
+  ],
+  "cites": [
+    {
+      "source": "hortflora",
+      "url": "https://hortflora.rbg.vic.gov.au/taxon/ada74138-5340-11e7-b82b-005056b0018f",
+      "facts": "to about 60 cm; leaves 2-7, green, hairless; flower cup-shaped opening to star-shaped; tepals to 8 x 5 cm, tips reflexed; red, orange, yellow or purple, the blotch dark purple or yellow; filaments yellow or purple; anthers black or yellow; pollen purple or yellow"
+    },
+    {
+      "source": "go_botany",
+      "url": "https://gobotany.nativeplanttrust.org/species/tulipa/gesneriana/",
+      "facts": "leaves alternate, one per node, without a stalk, the lateral veins parallel; petals 38-82 mm long, the inner 21-41 mm wide; 6 stamens; the style about 0 mm; the carpels fused; the capsule of 3 locules"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Tulip",
+      "facts": "a single terminal flower; six tepals in two whorls of three; filaments shorter than the tepals; a superior ovary of three chambers, the style short or absent, the stigma three-lobed; leaves strap-shaped, waxy, often bluish-green; the bulb 1 to 5 cm across; seeds flat, in two rows a chamber"
+    },
+    {
+      "source": "uf_ifas",
+      "url": "https://propg.ifas.ufl.edu/07-geophytes/01-bulbs/02-geophytes-bulbs.html",
+      "facts": "a tunicate bulb: a papery outer layer over storage scales; the basal plate a compact stem, the roots adventitious from it; the stem with its leaves and flower comes up through the bulb's center"
+    },
+    {
+      "source": "van_doorn_2003",
+      "url": "https://academic.oup.com/jxb/article/54/389/1801/496770",
+      "facts": "the tulip opens in the morning's warmth and closes in the evening's cold: the inner side of its tepals grows fastest about 10 C warmer than the outer; a rise of 1 C is enough"
+    }
+  ]
+}

@@ -716,6 +716,14 @@ export const PREFIX_SHARE =
   Math.max(...Object.values(WEIGHTS));
 
 /**
+ * How much a word of the query counts as met when it is met only as the
+ * start of words, never whole: less than met, so "plants" finds the
+ * plants, which are of its kind, before the figures whose "plantar"
+ * muscles and arteries it only begins.
+ */
+const PREFIX_MATCH = 0.9;
+
+/**
  * What a figure wholly of the parts a query names gains over one they
  * are only in: the forearm's figure, for "radius and ulna", over the
  * elbow's, which has them too.
@@ -903,6 +911,7 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
       }
       continue;
     }
+    let wholly = false;
     for (const alt of group) {
       const altWords = wordsOf(alt);
       for (const [col, weight] of Object.entries(WEIGHTS) as [
@@ -923,11 +932,12 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
             words[col].some((w) => meet(w, a) && whole(w, a)),
           );
           best = Math.max(best, met ? weight : weight * PREFIX_SHARE);
+          wholly ||= met;
         }
       }
     }
     if (best > 0) {
-      matched += 1;
+      matched += wholly ? 1 : PREFIX_MATCH;
       found += best;
     }
   }

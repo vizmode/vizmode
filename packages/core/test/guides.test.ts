@@ -463,6 +463,20 @@ void suite("bodies", () => {
       "faveolata",
       "table coral",
       "hyacinthus",
+      // Nor a herb or a tree, the forms Plant draws, by its species.
+      "tulip",
+      "gesneriana",
+      "sunflower",
+      "helianthus",
+      "annuus",
+      "garden pea",
+      "pisum",
+      "sativum",
+      "lathyrus",
+      "oleraceus",
+      "oak",
+      "quercus",
+      "robur",
     ]) {
       assert.doesNotMatch(words, new RegExp(`\\b${kind}s?\\b`, "i"), kind);
     }
