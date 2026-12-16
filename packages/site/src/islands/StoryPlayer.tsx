@@ -60,7 +60,13 @@ import { announceName } from "../named.ts";
 import { LIGHT_MEDIA, lightPoster } from "../poster.ts";
 import { keepPrefs } from "../prefs.ts";
 import { STORY_ALLOW, STORY_SANDBOX } from "../security.ts";
-import { askToShare, backToPlayer, besideShare } from "../share-asked.ts";
+import {
+  askToShare,
+  backToPlayer,
+  besideShare,
+  keepInSheet,
+  onBlurFrom,
+} from "../share-asked.ts";
 import type { VideoDownload } from "../video.ts";
 import { relayVideo } from "../video.ts";
 import { viewCounter } from "../views.ts";
@@ -363,6 +369,31 @@ export default function StoryPlayer({
       seen.disconnect();
     };
   }, [loaded, painted]);
+  // The captions sheet keeps the focus the press on the player's
+  // captions button may move into the player only after the sheet has
+  // taken it (share-asked.ts's keepInSheet). Over the player, scrim and
+  // all, it leaves no press there to move the focus otherwise.
+  const sheetOpen = captions !== null;
+  useEffect(() => {
+    if (!sheetOpen) {
+      return undefined;
+    }
+    const timers = new Set<ReturnType<typeof setTimeout>>();
+    const stop = onBlurFrom((leaving) => {
+      const back = keepInSheet(leaving);
+      const timer = setTimeout(() => {
+        timers.delete(timer);
+        back();
+      }, 0);
+      timers.add(timer);
+    });
+    return () => {
+      stop();
+      for (const timer of timers) {
+        clearTimeout(timer);
+      }
+    };
+  }, [sheetOpen]);
   return (
     <div
       ref={root}

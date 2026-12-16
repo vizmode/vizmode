@@ -126,6 +126,60 @@ export function backToPlayer(): void {
   }
 }
 
+/**
+ * Keeps the focus in a sheet a press in the player opened. The press
+ * moves the focus into the player's frame, and the browser can settle
+ * that after the sheet has opened and taken the focus: then the frame
+ * holds it, behind the sheet, and Escape and every other key go to the
+ * player, not the sheet. The page hears it only as its window's blur,
+ * which no sheet's focus trap sees, and by then the page's own focus is
+ * already on the frame (notebooks/ci.md, 2026-12-16). Call this as the
+ * window blurs, while such a sheet is open, with the control the focus
+ * last left in the page (`leaving`); it returns what to do once the
+ * browser has settled where the focus went: if it went into the player
+ * from a control in a sheet, back to that control.
+ */
+export function keepInSheet(leaving: Element | null): () => void {
+  const active = document.activeElement;
+  const was = (
+    active !== null && active === playerFrame() ? leaving : active
+  ) as HTMLElement | null;
+  return () => {
+    if (
+      was !== null &&
+      was.closest('[role="dialog"]') !== null &&
+      focusNow().player
+    ) {
+      was.focus();
+    }
+  };
+}
+
+/**
+ * Follows the page's focus for keepInSheet: calls `blurred`, as the
+ * page's window blurs, with the control the focus last left in the page.
+ * Returns what stops it.
+ */
+export function onBlurFrom(
+  blurred: (leaving: Element | null) => void,
+): () => void {
+  let leaving: Element | null = null;
+  const out = (event: FocusEvent) => {
+    leaving = event.target instanceof Element ? event.target : null;
+  };
+  const blur = (event: FocusEvent) => {
+    if (event.target === window) {
+      blurred(leaving);
+    }
+  };
+  window.addEventListener("focusout", out, true);
+  window.addEventListener("blur", blur);
+  return () => {
+    window.removeEventListener("focusout", out, true);
+    window.removeEventListener("blur", blur);
+  };
+}
+
 /** The share sheet's open state, as PlayerSheet reads and sets it. */
 export interface Sheet {
   /** Whether it is open, as last drawn. */
@@ -191,19 +245,25 @@ export class PlayerSheet {
    * The page's window lost the focus. Where it went is known only once
    * the browser has settled it, so this returns what to do then, given
    * the focus as it is then: if it went into the player, close the
-   * sheet that was open when it left.
+   * sheet that was open when it left. That returns true if the sheet
+   * stays open, the focus having gone into the player by the press that
+   * opened it, which the focus should be taken back from (keepInSheet).
    */
-  left(): (focus: Focus) => void {
+  left(): (focus: Focus) => boolean {
     const opened = this.#opened;
     return (focus) => {
       if (this.#blurOwed) {
         this.#blurOwed = false;
-        return;
+        return focus.player && this.#sheet.open();
       }
-      if (this.#opened === opened && this.#sheet.open() && focus.player) {
+      if (this.#opened !== opened) {
+        return focus.player && this.#sheet.open();
+      }
+      if (this.#sheet.open() && focus.player) {
         this.#leftAt = this.#now();
         this.#sheet.set(false);
       }
+      return false;
     };
   }
 }
@@ -233,15 +293,20 @@ export function useAskedToShare(
     };
     // Where the focus went is read in a task after the blur, once the
     // browser has settled it.
-    const left = () => {
+    const left = (leaving: Element | null) => {
       const settled = sheet.left();
-      setTimeout(() => settled(focusNow()), 0);
+      const back = keepInSheet(leaving);
+      setTimeout(() => {
+        if (settled(focusNow())) {
+          back();
+        }
+      }, 0);
     };
     window.addEventListener(EVENT, asked);
-    window.addEventListener("blur", left);
+    const stop = onBlurFrom(left);
     return () => {
       window.removeEventListener(EVENT, asked);
-      window.removeEventListener("blur", left);
+      stop();
     };
   }, []);
   return anchor;

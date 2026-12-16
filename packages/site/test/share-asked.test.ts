@@ -2,14 +2,20 @@
  * The player's Share on a story's page: whether a Share is the press
  * that just closed the page's sheet, which leaves it closed, or a new
  * press, which opens it; whether the focus going into the player
- * closes the sheet, in each order the browser may deliver the two; and
- * where the focus goes as a sheet closes (share-asked.ts).
+ * closes the sheet, in each order the browser may deliver the two; where
+ * the focus goes as a sheet closes; and a sheet keeping the focus that
+ * its opening press moved into the player late (share-asked.ts).
  */
 
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import type { Focus } from "../src/share-asked.ts";
-import { PlayerSheet, backToPlayer, samePress } from "../src/share-asked.ts";
+import {
+  PlayerSheet,
+  backToPlayer,
+  keepInSheet,
+  samePress,
+} from "../src/share-asked.ts";
 
 /** A time, in ms since the Unix epoch. */
 const CLOSED = 1_800_000_000_000;
@@ -169,10 +175,20 @@ void suite(
  */
 function storyPage(): {
   frame: { focused: number; focus(): void };
-  focusIn(where: "page" | "player"): void;
+  /** A control in an open sheet, which counts the times it is focused. */
+  control: { focused: number; focus(): void };
+  focusIn(where: "page" | "player" | "sheet"): void;
   restore(): void;
 } {
-  const body = {};
+  const body = { closest: () => null };
+  const control = {
+    focused: 0,
+    closest: (selector: string) => (selector === '[role="dialog"]' ? {} : null),
+    focus() {
+      control.focused++;
+      page.activeElement = control;
+    },
+  };
   const frame = {
     focused: 0,
     focus() {
@@ -193,8 +209,10 @@ function storyPage(): {
     frame,
     // The page's own document has the focus, or the player's frame
     // does, as the page's `activeElement` says either.
+    control,
     focusIn: (where) => {
-      page.activeElement = where === "player" ? frame : body;
+      page.activeElement =
+        where === "player" ? frame : where === "sheet" ? control : body;
     },
     restore: () => {
       g.document = before;
@@ -229,3 +247,53 @@ void suite("the focus, back into the player as a sheet closes", () => {
     }
   });
 });
+
+void suite(
+  "the focus a sheet's opening press moves into the player late",
+  () => {
+    void test("the sheet took the focus, then the press's focus reached the player: it comes back to the sheet", () => {
+      // In Chromium, the press on the player's button focuses it in the
+      // frame, its word opens the page's sheet, which focuses its Close,
+      // and only then does the browser settle the frame's focus: the
+      // page's own focus moves from the Close to the frame, and then its
+      // window blurs.
+      const p = storyPage();
+      try {
+        p.focusIn("sheet");
+        p.focusIn("player");
+        const settled = keepInSheet(p.control as unknown as Element);
+        settled();
+        assert.equal(p.control.focused, 1);
+      } finally {
+        p.restore();
+      }
+    });
+
+    void test("the focus leaving for another window, or from the page itself, stays where it went", () => {
+      const p = storyPage();
+      try {
+        p.focusIn("sheet");
+        const away = keepInSheet(null);
+        away();
+        assert.equal(p.control.focused, 0, "another window");
+        p.focusIn("player");
+        const settled = keepInSheet(null);
+        settled();
+        assert.equal(p.control.focused, 0, "from no sheet");
+      } finally {
+        p.restore();
+      }
+    });
+
+    void test("the Share sheet asks for it only when its own opening press moved the focus", () => {
+      const t = { now: CLOSED };
+      const { sheet } = sheetAt(t);
+      // Heard after its Share: the page had the focus as the sheet opened.
+      assert.equal(sheet.asked(CLOSED - 20, PAGE), true);
+      assert.equal(sheet.left()(PLAYER), true);
+      // A later press in the player closes it, and asks for nothing.
+      t.now += 2000;
+      assert.equal(sheet.left()(PLAYER), false);
+    });
+  },
+);
