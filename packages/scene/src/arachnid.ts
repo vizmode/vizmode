@@ -29,7 +29,6 @@ import {
 import type { Limb, Placed, Plate } from "./arthropod.ts";
 import {
   chain,
-  chainStyles,
   drawChain,
   drawLimb,
   ellipsoid,
@@ -53,23 +52,19 @@ import { turning } from "./posing.ts";
 import { keptPart } from "./memo.ts";
 import { Slots, lastOf } from "./slots.ts";
 import { suggest } from "./suggest.ts";
-import type { Camera, Piece, Station, V3, Waves } from "./tube.ts";
+import type { Camera, Piece, Station, V3 } from "./tube.ts";
 import {
   VIEWS,
   add3,
   cameraOf,
   cross3,
   dot3,
-  drawAhead,
-  keepWaves,
   norm3,
   project,
   scale3,
   sub3,
   toViewer,
   tonerOf,
-  waveAt,
-  wavesOf,
 } from "./tube.ts";
 import * as libm from "./libm.ts";
 
@@ -1003,15 +998,14 @@ function fuzz(
   );
 }
 
-/** What moves only the legs, the palps or the fangs, or the body whole. */
+/** What moves only the legs or the fangs. */
 interface Counts {
   readonly stride: number;
-  readonly raise: number;
   readonly fangs: number;
 }
 
 function countsOf(b: ArachnidBuild): Counts {
-  return { stride: b.stride, raise: b.feeling.raise, fangs: b.feeling.fangs };
+  return { stride: b.stride, fangs: b.feeling.fangs };
 }
 
 /** A build at other counts. */
@@ -1019,7 +1013,7 @@ function atCounts(b: ArachnidBuild, at: Counts): ArachnidBuild {
   return {
     ...b,
     stride: at.stride,
-    feeling: { ...b.feeling, raise: at.raise, fangs: at.fangs },
+    feeling: { ...b.feeling, fangs: at.fangs },
   };
 }
 
@@ -1027,33 +1021,14 @@ function atCounts(b: ArachnidBuild, at: Counts): ArachnidBuild {
 interface Drawn {
   readonly els: Element[];
   readonly slots: Slots<Counts>;
-  /** How high the body stands, raised as it was drawn. */
-  readonly height: number;
-}
-
-/** How high the body stands: where its chain begins. */
-function heightOf(body: Body): number {
-  return body.ch.plates[0]!.front[2];
-}
-
-/** Each plate's color. */
-function skinOf(b: ArachnidBuild): (p: Placed) => string {
-  const c = b.colors;
-  return (p) =>
-    p.plate.part === "cephalothorax" || p.plate.part === "pedicel"
-      ? c.carapace
-      : c.abdomen;
 }
 
 /**
  * An arachnid's elements at rest, with each leg, the palps and the
  * chelicerae as slots drawn at the counts: a walk moves only the legs
- * and baring the fangs only the chelicerae. Raised, the body moves up
- * whole, the feet on the ground: the drawing is moved up (`drawPosed`)
- * and the legs and palps are drawn from where it was. Reared, the
- * plates are carried from points of the rear (`waves`).
+ * and baring the fangs only the chelicerae.
  */
-function drawnOf(b: ArachnidBuild, waves?: Waves): Drawn {
+function drawnOf(b: ArachnidBuild): Drawn {
   const { cam, body, eyes, front } = solve(b);
   const slots = new Slots<Counts>();
   const f = b.feeling;
@@ -1062,7 +1037,12 @@ function drawnOf(b: ArachnidBuild, waves?: Waves): Drawn {
   const above = cam.sin > 0.9;
   const mid = onPlate(body.pro, 0.9);
   const tone = toneBy(cam, mid, 0.45 * body.pl.L);
-  const skin = skinOf(b);
+  const skin = (p: Placed): string =>
+    p.plate.part === "cephalothorax"
+      ? c.carapace
+      : p.plate.part === "pedicel"
+        ? c.carapace
+        : c.abdomen;
   const chainEls = drawChain(
     cam,
     body.ch,
@@ -1071,14 +1051,7 @@ function drawnOf(b: ArachnidBuild, waves?: Waves): Drawn {
     tone,
     toner,
     b.outline,
-    {
-      keep: true,
-      ...(waves === undefined ? {} : { rest: waveAt(waves, [f.rear]) }),
-    },
   );
-  if (waves !== undefined) {
-    drawAhead(waves, [f.rear]);
-  }
   const hairs = b.hairs ? { color: c.hair, len: body.pl.R * 0.16 } : undefined;
   const far = (side: -1 | 1): boolean => !above && side === 1;
   const legEl = (l: Limb): Element =>
@@ -1091,125 +1064,99 @@ function drawnOf(b: ArachnidBuild, waves?: Waves): Drawn {
       b.outline,
       hairs,
     );
-  // The body at other counts, and how far down to take what is drawn
-  // from it to the body as drawn.
-  const bodyAt = lastOf(
-    (raise: number) => {
-      if (raise === f.raise) {
-        return { now: body, down: [0, 0, 0] as V3 };
-      }
-      const now = bodyOf(atCounts(b, { ...countsOf(b), raise }));
-      return { now, down: [0, 0, heightOf(now) - heightOf(body)] as V3 };
-    },
-    (x, y) => x === y,
-  );
-  const lowered = (l: Limb, down: V3): Limb =>
-    down[2] === 0 ? l : { ...l, joints: l.joints.map((j) => sub3(j, down)) };
   const back: Element[] = [];
   const fore: Element[] = [];
-  const legsAt = lastOf(
-    (at: Counts) => {
-      if (at.stride === b.stride && at.raise === f.raise) {
-        return body.legs.map(legEl);
-      }
-      const { now, down } = bodyAt(at.raise);
-      return legsOf(atCounts(b, at), now.pl, now.pro).map((l) =>
-        legEl(lowered(l, down)),
-      );
-    },
-    (x, y) => x.stride === y.stride && x.raise === y.raise,
+  const legsAt = lastOf((stride: number) =>
+    (stride === b.stride
+      ? body.legs
+      : legsOf({ ...b, stride }, body.pl, body.pro)
+    ).map(legEl),
   );
   for (const [i, l] of body.legs.entries()) {
     (above || far(l.side) ? back : fore).push(
-      slots.slot((at) => legsAt(at)[i], [legsAt(countsOf(b))[i]!]),
+      slots.slot((at) => legsAt(at.stride)[i], [legsAt(b.stride)[i]!]),
     );
   }
-  const frontAt = lastOf(
-    (at: Counts) => {
-      if (at.raise === f.raise && at.fangs === f.fangs) {
-        return { front, down: [0, 0, 0] as V3 };
-      }
-      const { now, down } = bodyAt(at.raise);
-      return { front: frontOf(atCounts(b, at), now), down };
-    },
-    (x, y) => x.raise === y.raise && x.fangs === y.fangs,
-  );
-  // The chelicerae at the fangs, the palps and pincers at the raise,
-  // each list a slot, far and near.
-  const headAt = lastOf(
-    (at: Counts) => {
-      const { front: fr, down } = frontAt(at);
-      const headBack: Element[] = [];
-      const headFore: Element[] = [];
-      for (const ch of fr.chelicerae) {
-        const k = far(ch.side) ? -0.4 : 0.05;
-        const fill = toner(c.chelicerae, k);
-        const fang = toner(
-          toned(c.chelicerae, isDark(c.chelicerae) ? 0.2 : -0.35),
-          k,
-        );
-        const r = radiiAt(body.pro, 0)[0] * 0.07 * b.q.chelicerae;
-        const at3 = (p: V3): Vec => project(cam, sub3(p, down));
-        (far(ch.side) ? headBack : headFore).push(
-          group({ key: `chelicera${ch.side === 1 ? "Far" : ""}` }, [
-            polygon(ellipsoid(cam, sub3(ch.center, down), ch.axes, 18), {
-              key: "base",
-              ...painted(b.outline)(fill),
-            }),
-            path(P.polyline([at3(ch.tip), at3(ch.fang)]), {
-              key: "fang",
-              color: fang,
-              width: Math.max(0.012, r),
-              cap: "round",
-            }),
-          ]),
-        );
-      }
-      for (const l of fr.palps) {
-        (above || !far(l.side) ? headFore : headBack).push(
-          drawLimb(
-            cam,
-            lowered(l, down),
-            c.pedipalps,
-            toner,
-            far(l.side) ? -0.45 : 0.1,
-            b.outline,
-            hairs,
-          ),
-        );
-      }
-      for (const h of fr.hands) {
-        const k = far(h.side) ? -0.45 : 0.1;
-        const fill = toner(c.pedipalps, k);
-        const finger = (pts: V3[], key: string): Element => {
-          const q = pts.map((p) => project(cam, sub3(p, down)));
-          const r = body.pl.R * 0.11 * b.q.thick;
-          return path(P.polyline(q), {
-            key,
-            color: fill,
-            width: 2 * r,
+  // The chelicerae at the fangs, the palps and pincers with them, each
+  // list a slot, far and near.
+  const headAt = lastOf((fangs: number) => {
+    const fr =
+      fangs === f.fangs
+        ? front
+        : frontOf(atCounts(b, { stride: b.stride, fangs }), body);
+    const headBack: Element[] = [];
+    const headFore: Element[] = [];
+    for (const ch of fr.chelicerae) {
+      const k = far(ch.side) ? -0.4 : 0.05;
+      const fill = toner(c.chelicerae, k);
+      const fang = toner(
+        toned(c.chelicerae, isDark(c.chelicerae) ? 0.2 : -0.35),
+        k,
+      );
+      const r = radiiAt(body.pro, 0)[0] * 0.07 * b.q.chelicerae;
+      const at3 = (p: V3): Vec => project(cam, p);
+      (far(ch.side) ? headBack : headFore).push(
+        group({ key: `chelicera${ch.side === 1 ? "Far" : ""}` }, [
+          polygon(ellipsoid(cam, ch.center, ch.axes, 18), {
+            key: "base",
+            ...painted(b.outline)(fill),
+          }),
+          path(P.polyline([at3(ch.tip), at3(ch.fang)]), {
+            key: "fang",
+            color: fang,
+            width: Math.max(0.012, r),
             cap: "round",
-            join: "round",
-          });
-        };
-        (far(h.side) ? headBack : headFore).push(
-          group({ key: `pincer${h.side === 1 ? "Far" : ""}` }, [
-            finger(h.fixed, "finger"),
-            finger(h.moving, "movingFinger"),
-            polygon(ellipsoid(cam, sub3(h.center, down), h.axes, 20), {
-              key: "hand",
-              ...painted(b.outline)(fill),
-            }),
-          ]),
-        );
-      }
-      return { headBack, headFore };
-    },
-    (x, y) => x.raise === y.raise && x.fangs === y.fangs,
-  );
-  const head = headAt(countsOf(b));
-  const headBack = [slots.slot((at) => headAt(at).headBack, head.headBack)];
-  const headFore = [slots.slot((at) => headAt(at).headFore, head.headFore)];
+          }),
+        ]),
+      );
+    }
+    for (const l of fr.palps) {
+      (above || !far(l.side) ? headFore : headBack).push(
+        drawLimb(
+          cam,
+          l,
+          c.pedipalps,
+          toner,
+          far(l.side) ? -0.45 : 0.1,
+          b.outline,
+          hairs,
+        ),
+      );
+    }
+    for (const h of fr.hands) {
+      const k = far(h.side) ? -0.45 : 0.1;
+      const fill = toner(c.pedipalps, k);
+      const finger = (pts: V3[], key: string): Element => {
+        const q = pts.map((p) => project(cam, p));
+        const r = body.pl.R * 0.11 * b.q.thick;
+        return path(P.polyline(q), {
+          key,
+          color: fill,
+          width: 2 * r,
+          cap: "round",
+          join: "round",
+        });
+      };
+      (far(h.side) ? headBack : headFore).push(
+        group({ key: `pincer${h.side === 1 ? "Far" : ""}` }, [
+          finger(h.fixed, "finger"),
+          finger(h.moving, "movingFinger"),
+          polygon(ellipsoid(cam, h.center, h.axes, 20), {
+            key: "hand",
+            ...painted(b.outline)(fill),
+          }),
+        ]),
+      );
+    }
+    return { headBack, headFore };
+  });
+  const head = headAt(f.fangs);
+  const headBack = [
+    slots.slot((at) => headAt(at.fangs).headBack, head.headBack),
+  ];
+  const headFore = [
+    slots.slot((at) => headAt(at.fangs).headFore, head.headFore),
+  ];
   const eyeEls = [
     group(
       { key: "eyes" },
@@ -1271,7 +1218,6 @@ function drawnOf(b: ArachnidBuild, waves?: Waves): Drawn {
       ...fore,
     ],
     slots,
-    height: heightOf(body),
   };
 }
 
@@ -1282,10 +1228,7 @@ export function drawArachnid(
   return drawPosed(b, drawnOf(b), rootKey);
 }
 
-/**
- * A drawing at rest posed at the build's counts, in its root group,
- * moved up by as much as the body stands higher than it was drawn.
- */
+/** A drawing at rest posed at the build's counts, in its root group. */
 function drawPosed(
   b: ArachnidBuild,
   d: Drawn,
@@ -1294,15 +1237,6 @@ function drawPosed(
   const out = d.slots.posed(d.els, countsOf(b));
   const flip = b.facing === "left" ? -1 : 1;
   const q = b.turn?.squash ?? 1;
-  const rise = heightOf(bodyOf(b)) - d.height;
-  let up: Vec = [0, 0];
-  if (rise !== 0) {
-    const cam = cameraOf(b.view);
-    const [x0, y0] = project(cam, [0, 0, 0]);
-    const [x1, y1] = project(cam, [0, 0, rise]);
-    up = [flip * q * (x1 - x0), y1 - y0];
-  }
-  const x = (b.turn === undefined ? 0 : turnedX(b.turn, 0)) + up[0];
   return [
     group(
       {
@@ -1310,7 +1244,7 @@ function drawPosed(
         trueColor: true,
         scaleWidth: true,
         ...(flip === 1 && q === 1 ? {} : { scale: [flip * q, 1] as Vec }),
-        ...(x === 0 && up[1] === 0 ? {} : { at: [x, up[1]] as Vec }),
+        ...(b.turn === undefined ? {} : { at: [turnedX(b.turn, 0), 0] as Vec }),
       },
       b.outline === undefined ? out : [silhouette(out, b.outline), ...out],
     ),
@@ -1576,61 +1510,22 @@ function buildIn(p: Props, ctx: RenderContext | undefined): ArachnidBuild {
 const KEPT = new WeakMap<readonly Element[], Drawn>();
 
 /**
- * The body's plates kept at points of the rear (`Waves`), apart from it
- * and the counts. Rearing pitches the whole body, which no map in the
- * plane draws exactly, so each frame carries each plate's segments from
- * the nearest point wherever they land within a thousandth of the
- * length, and draws the rest anew.
- */
-function chainWaves(rb: ArachnidBuild): Waves {
-  return {
-    waves: [{ per: 8 }],
-    props: ["rear"],
-    from: [rb.feeling.rear],
-    body: ([rear]) => {
-      const nb = { ...rb, feeling: { ...rb.feeling, rear: rear! } };
-      const { cam, body } = solve(nb);
-      const tone = toneBy(cam, onPlate(body.pro, 0.9), 0.45 * body.pl.L);
-      return {
-        c: cam,
-        st: body.ch.st,
-        styles: chainStyles(body.ch, piecesOf(nb, body), skinOf(nb), tone),
-      };
-    },
-    tone: tonerOf(),
-    outline: rb.outline,
-    tol: 0,
-    fit: planOf(rb).L / 1000,
-    at: new Map(),
-    els: [],
-    spent: 0,
-  };
-}
-
-/**
  * An arachnid's render. A walk moves only its legs, so it is drawn at
  * rest, kept apart from the stride, and posed at it.
  */
 function renderArachnid(p: Props, ctx: RenderContext): Element[] {
   const b = buildIn(p, ctx);
-  const plates = keptPart(
-    "plates",
-    { ...p, stride: 0, raise: undefined, fangs: undefined, rear: undefined },
-    ctx,
-    (q, c) => keepWaves(chainWaves(buildIn(q, c))),
-  );
-  const waves = wavesOf(plates);
   const kept = keptPart(
     "arachnid",
-    { ...p, stride: 0, raise: undefined, fangs: undefined },
+    { ...p, stride: 0, fangs: undefined },
     ctx,
     (q, c) => {
-      const d = drawnOf(buildIn(q, c), waves);
+      const d = drawnOf(buildIn(q, c));
       KEPT.set(d.els, d);
       return d.els;
     },
   );
-  return drawPosed(b, KEPT.get(kept) ?? drawnOf(b, waves));
+  return drawPosed(b, KEPT.get(kept) ?? drawnOf(b));
 }
 
 export const Arachnid = component({

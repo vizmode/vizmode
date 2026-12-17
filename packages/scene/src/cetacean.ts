@@ -1818,7 +1818,6 @@ export function drawCetacean(
     b.outline,
     {
       tol: TOL,
-      keep: true,
     },
   );
   const behind: Element[] = [];

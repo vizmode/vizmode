@@ -43,7 +43,6 @@ import {
   polygon as exactly,
 } from "./draw.ts";
 import { RenderError } from "./flatten.ts";
-import { keptPart } from "./memo.ts";
 import type { Vec } from "./geometry.ts";
 import { clamp, cycle, lerp, smoothstep } from "./kit.ts";
 import * as P from "./path.ts";
@@ -57,8 +56,6 @@ import type {
   SegmentStyle,
   Station,
   V3,
-  Wave,
-  Waves,
 } from "./tube.ts";
 import {
   VIEWS,
@@ -67,9 +64,7 @@ import {
   capsule,
   depthOf,
   drawOrder,
-  drawAhead,
   drawSegments,
-  keepWaves,
   facingAt,
   framed,
   norm3,
@@ -85,8 +80,6 @@ import {
   surface,
   tonerOf,
   twoBone3,
-  waveAt,
-  wavesOf,
 } from "./tube.ts";
 import * as libm from "./libm.ts";
 
@@ -1215,101 +1208,7 @@ function toneAt(cam: Camera, body: Body, p: V3): number {
   return clamp((depthOf(cam, p) - ground) / (0.16 * body.pl.L), -1, 1);
 }
 
-/** Each segment's part, skin, markings and tone. */
-function stylesOf(b: ReptileBuild, cam: Camera, body: Body): SegmentStyle[] {
-  const { st, pl } = body;
-  const styles: SegmentStyle[] = [];
-  for (let j = 0; j < st.length - 1; j++) {
-    const s = (pl.s[j]! + pl.s[j + 1]!) / 2;
-    styles.push({
-      part: s >= pl.hip ? "tail" : "body",
-      skin: b.colors.skin,
-      pieces: [
-        ...piecesBetween(
-          stripsAt(b, pl, pl.s[j]!, s),
-          stripsAt(b, pl, pl.s[j + 1]!, s),
-        ),
-        ...bandsIn(b, pl, pl.s[j]!, pl.s[j + 1]!),
-      ],
-      tone: toneAt(cam, body, st[j]!.p),
-    });
-  }
-  return styles;
-}
-
-/**
- * What bends the body, and the points of each kept: the walk's cycle,
- * and how far it is raised, its head lifted and its display puffed.
- */
-const BENDS: readonly Wave[] = [
-  { per: 32, cycle: true },
-  { per: 8 },
-  { per: 8 },
-  { per: 8 },
-];
-
-/** Where the build holds what bends it, in BENDS's order. */
-function bendsOf(b: ReptileBuild): number[] {
-  const f = b.feeling;
-  return [b.stride, f.raise, f.head, f.display];
-}
-
-function renderReptile(p: Props, ctx: RenderContext): Element[] {
-  const b = buildIn(p, ctx);
-  // The walk's cycle kept apart from it: each point drawn once.
-  const kept = keptPart(
-    "reptile",
-    {
-      ...p,
-      stride: 0,
-      raise: undefined,
-      lift: undefined,
-      display: undefined,
-    },
-    ctx,
-    (q, c) => {
-      const rb = buildIn(q, c);
-      const w: Waves = {
-        waves: BENDS,
-        props: ["stride", "raise", "lift", "display"],
-        from: bendsOf(rb),
-        body: ([stride, raise, head, display]) => {
-          const { cam, body } = solve({
-            ...rb,
-            stride: stride!,
-            feeling: {
-              ...rb.feeling,
-              raise: raise!,
-              head: head!,
-              display: display!,
-            },
-          });
-          return { c: cam, st: body.st, styles: stylesOf(rb, cam, body) };
-        },
-        tone: tonerOf(),
-        outline: rb.outline,
-        tol: TOL,
-        at: new Map(),
-        els: [],
-        spent: 0,
-      };
-      return keepWaves(w);
-    },
-  );
-  return drawReptile(b, "reptile", wavesOf(kept));
-}
-
-/**
- * The lizard drawn. Given the points of its walk's cycle kept for its
- * build, each segment of its trunk and tail is that segment at the
- * nearest point carried to where it lies now, wherever it lands within
- * the outline's tolerance (tube.ts's `drawSegments`).
- */
-export function drawReptile(
-  b: ReptileBuild,
-  rootKey = "reptile",
-  waves?: Waves,
-): Element[] {
+export function drawReptile(b: ReptileBuild, rootKey = "reptile"): Element[] {
   const { cam, mo, body } = solve(b);
   const { st, pl } = body;
   const tone = tonerOf();
@@ -1332,7 +1231,22 @@ export function drawReptile(
   }
   const { order, over } = drawOrder(items);
   const which = (i: number): number => i + HEAD;
-  const styles = stylesOf(b, cam, body);
+  const styles: SegmentStyle[] = [];
+  for (let j = 0; j < n - 1; j++) {
+    const s = (pl.s[j]! + pl.s[j + 1]!) / 2;
+    styles.push({
+      part: s >= pl.hip ? "tail" : "body",
+      skin: b.colors.skin,
+      pieces: [
+        ...piecesBetween(
+          stripsAt(b, pl, pl.s[j]!, s),
+          stripsAt(b, pl, pl.s[j + 1]!, s),
+        ),
+        ...bandsIn(b, pl, pl.s[j]!, pl.s[j + 1]!),
+      ],
+      tone: toneAt(cam, body, st[j]!.p),
+    });
+  }
   const under = new Map<number, number[]>();
   for (const [i, list] of over) {
     under.set(which(i), list.map(which));
@@ -1340,12 +1254,7 @@ export function drawReptile(
   const segOrder = order.map(which);
   const segs = drawSegments(cam, st, styles, segOrder, under, tone, b.outline, {
     tol: TOL,
-    keep: true,
-    ...(waves === undefined ? {} : { rest: waveAt(waves, bendsOf(b)) }),
   });
-  if (waves !== undefined) {
-    drawAhead(waves, bendsOf(b));
-  }
   const above = cam.sin > 0.9;
   const legEl = (leg: Leg) =>
     drawLeg(
@@ -1716,7 +1625,7 @@ export const Reptile = component({
   presets: "asset",
   fixes: { outline: "outline" },
   blends: ["facing"],
-  render: renderReptile,
+  render: (p: Props, ctx) => drawReptile(buildIn(p, ctx)),
   anchors: (p: Props, ctx) => reptileAnchors(buildIn(p, ctx)),
   bounds: (p: Props) => reptileBounds(buildOf(p)),
 });

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { suite, test } from "node:test";
-import { builtAcross, builtByCount, testShaper } from "./fixtures.ts";
+import { testShaper } from "./fixtures.ts";
 import type { Asset, AssetTable } from "../src/catalog.ts";
 import { ASSET_PROPS, assetNames, encodeAsset } from "../src/catalog.ts";
 import { setAssetLoader } from "../src/catalog-load.ts";
@@ -248,34 +248,19 @@ void suite("Arachnid", () => {
       assert.deepEqual(box(f), box(calm));
     }
     assert.deepEqual(box(sThreat), box(sCalm));
-    // A number given wins over the mood's. The body drawn at the
-    // threat's height is then moved down to the one given, its legs
-    // drawn reaching from it, so each mark lies where calm's does but
-    // for rounding.
-    const given = draw({
-      ...SCORPION,
-      mood: "threat",
-      raise: 0.4,
-      rear: 0,
-      fangs: 0,
-      sting: 0,
-      open: 0,
-    }).marks;
+    // A number given wins over the mood's.
     assert.deepEqual(
-      given.map((m) => m.key),
-      sCalm.marks.map((m) => m.key),
+      draw({
+        ...SCORPION,
+        mood: "threat",
+        raise: 0.4,
+        rear: 0,
+        fangs: 0,
+        sting: 0,
+        open: 0,
+      }).marks,
+      sCalm.marks,
     );
-    for (const [i, m] of given.entries()) {
-      const a = markBox(m);
-      const b = markBox(sCalm.marks[i]!);
-      const off = Math.max(
-        Math.abs(a.x0 - b.x0),
-        Math.abs(a.y0 - b.y0),
-        Math.abs(a.x1 - b.x1),
-        Math.abs(a.y1 - b.y1),
-      );
-      assert.ok(off < 1e-9, `${m.key}: ${off}`);
-    }
   });
 
   void test("facing left mirrors it", () => {
@@ -388,67 +373,6 @@ void suite("Arachnid", () => {
       "facing",
     ]) {
       assert.ok(!BUILD_PROPS.Arachnid!.includes(k), k);
-    }
-  });
-
-  void test("a frame of a walk builds the legs, the body kept", async () => {
-    // A walk moves only the legs: the body is kept apart from the stride
-    // and a frame builds the eight legs, under a phone's 12,500.
-    for (const asset of ARACHNIDS) {
-      for (const view of ["side", "above"]) {
-        const { made, errors } = await builtByCount(
-          "Arachnid",
-          { asset, view },
-          "stride",
-          PINS,
-        );
-        const name = `${asset} ${view}`;
-        assert.deepEqual(errors, [], name);
-        assert.ok(made < 12500, `${name}: ${made}`);
-      }
-    }
-  });
-
-  void test("a scorpion's rear played over a second carries its plates", async () => {
-    // Rearing pitches the whole body, so a frame draws the legs, eyes and
-    // pincers; the plates are carried from the body kept at the nearest
-    // of eight points of the rear (tube.ts's Waves), and a shadow cast
-    // over them is cut to where it falls. Seen from above, the tail's
-    // shadows over the back each built the whole back's outline, 66,000
-    // numbers a frame. A frame that lands on a point draws its shadows
-    // exactly, as at rest, and builds them.
-    for (const view of ["side", "above"]) {
-      const { each, errors } = await builtAcross(
-        "Arachnid",
-        { asset: "emperor_scorpion", view },
-        "rear",
-        PINS,
-        1,
-        60,
-      );
-      assert.deepEqual(errors, [], view);
-      const median = [...each].sort((a, b) => a - b)[each.length >> 1]!;
-      assert.ok(median < 12500, `${view}: ${median}`);
-    }
-  });
-
-  void test("a frame of rising or baring the fangs builds the legs or the chelicerae, the body moved", async () => {
-    // Rising moves the body up whole, the drawing kept and moved, the
-    // legs and palps drawn reaching from it; the fangs are a slot.
-    for (const asset of ARACHNIDS) {
-      for (const view of ["side", "above"]) {
-        for (const drive of ["raise", "fangs"]) {
-          const { made, errors } = await builtByCount(
-            "Arachnid",
-            { asset, view },
-            drive,
-            PINS,
-          );
-          const name = `${asset} ${view} ${drive}`;
-          assert.deepEqual(errors, [], name);
-          assert.ok(made < 12500, `${name}: ${made}`);
-        }
-      }
     }
   });
 });

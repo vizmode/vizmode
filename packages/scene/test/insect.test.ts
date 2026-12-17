@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { suite, test } from "node:test";
-import { builtByCount, testShaper } from "./fixtures.ts";
+import { testShaper } from "./fixtures.ts";
 import type { Asset, AssetTable } from "../src/catalog.ts";
 import { ASSET_PROPS, assetNames, encodeAsset } from "../src/catalog.ts";
 import { setAssetLoader } from "../src/catalog-load.ts";
@@ -10,6 +10,7 @@ import { evaluateScene } from "../src/evaluate.ts";
 import type { Vec } from "../src/geometry.ts";
 import type { Frame } from "../src/mark.ts";
 import { formatIssue, markBox } from "../src/mark.ts";
+import { keepRenders } from "../src/memo.ts";
 import type { Scene } from "../src/scene.ts";
 import type { SpeciesBody } from "../src/species.ts";
 import {
@@ -413,51 +414,29 @@ void suite("Insect", () => {
     }
   });
 
-  void test("a frame of a walk or a wingbeat builds the legs or the wings, the body kept", async () => {
-    // A walk moves only the legs and a wingbeat only the wings and
-    // halteres: the head, thorax and abdomen are kept apart from both
-    // counts and a frame builds what moves, well under a phone's 12,500.
-    for (const asset of INSECTS) {
-      for (const view of ["side", "above"]) {
-        // A worker ant has no wings to beat.
-        for (const count of asset === "red_wood_ant"
-          ? ["stride"]
-          : ["stride", "flap"]) {
-          const { made, errors } = await builtByCount(
-            "Insect",
-            { asset, view },
-            count,
-            PINS,
-          );
-          const name = `${asset} ${view} ${count}`;
-          assert.deepEqual(errors, [], name);
-          assert.ok(made < 6000, `${name}: ${made}`);
-        }
-      }
-    }
-  });
-
-  void test("a frame of flying, spreading, rising or curling builds the legs, wings or plates, the body moved", async () => {
-    // Flying or spreading moves only the legs and wings, which are slots;
-    // rising moves the body up whole, the drawing kept and moved, and the
-    // legs reach down from it to the ground; curling moves only the
-    // plates, carried from points of the curl, and the sting.
-    for (const asset of INSECTS) {
-      for (const view of ["side", "above"]) {
-        for (const drive of asset === "red_wood_ant"
-          ? ["raise", "curl"]
-          : ["fly", "spread", "raise", "curl"]) {
-          const { made, errors } = await builtByCount(
-            "Insect",
-            { asset, view },
-            drive,
-            PINS,
-          );
-          const name = `${asset} ${view} ${drive}`;
-          assert.deepEqual(errors, [], name);
-          assert.ok(made < 12500, `${name}: ${made}`);
-        }
-      }
+  void test("a frame of a walk, a wingbeat, a spread or the fangs is the animal drawn alone", async () => {
+    // These move only the legs, the wings or the fangs, so the body is
+    // kept apart from them and they are drawn in its place: a frame
+    // drawn after another is the frame drawn with nothing kept. Flight
+    // is not among them.
+    for (const [props, use, prop] of [
+      [{ asset: "seven_spot_ladybird" }, "Insect", "stride"],
+      [{ asset: "seven_spot_ladybird", fly: 1 }, "Insect", "flap"],
+      [{ asset: "monarch_butterfly", view: "above" }, "Insect", "spread"],
+      // Flying lifts a beetle's elytra off its back, so it draws the
+      // body anew.
+      [{ asset: "seven_spot_ladybird" }, "Insect", "fly"],
+      [{ asset: "emperor_scorpion" }, "Arachnid", "stride"],
+      [{ asset: "emperor_scorpion" }, "Arachnid", "fangs"],
+    ] as const) {
+      const name = `${use} ${JSON.stringify(props)} ${prop}`;
+      await drawn({ ...props, [prop]: 0.8 }, use);
+      const after = draw({ ...props, [prop]: 0.3 }, use);
+      assert.deepEqual(errors(after), [], name);
+      keepRenders(false);
+      const alone = await drawn({ ...props, [prop]: 0.3 }, use);
+      keepRenders(true);
+      assert.deepEqual(after.marks, alone.marks, name);
     }
   });
 });

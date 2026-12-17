@@ -14,7 +14,7 @@ import {
 } from "../src/echinoderm.ts";
 import type { EchinodermForm } from "../src/echinoderm.ts";
 import { evaluateScene } from "../src/evaluate.ts";
-import { madeEachFrame } from "../src/made.ts";
+import { keepRenders } from "../src/memo.ts";
 import type { Frame, Mark } from "../src/mark.ts";
 import { exactMarkBox, formatIssue, markBox } from "../src/mark.ts";
 import type { Scene } from "../src/scene.ts";
@@ -484,13 +484,11 @@ void suite("echinoderm", () => {
     }
   });
 
-  void test("a frame of a crawl or a chew builds only what steps, carrying the rest", async () => {
-    // A crawl carries a star, an urchin or a brittle star on whole and
-    // steps its feet (an urchin's oral spines, a brittle star's rowing
-    // and trailing arms); a chew moves the teeth. The animal is kept
-    // apart from the counts and a frame draws what moves, under the
-    // 12,500 numbers a phone's frame leaves for renders (core's
-    // frame-cost.ts).
+  void test("a frame of a crawl or a chew is the animal drawn directly, and a prop added later is drawn", async () => {
+    // A chew moves only an urchin's teeth, so the rest is kept apart
+    // from it and the teeth are drawn at it; a crawl draws the animal
+    // anew where it has gone. A frame drawn after another is the frame
+    // drawn alone.
     const at = async (
       props: Record<string, unknown>,
       count: "crawl" | "chew",
@@ -520,88 +518,33 @@ void suite("echinoderm", () => {
     const cases = [
       ...["side", "above", "below"].flatMap((view) => [
         [{ asset: "common_starfish", view, mood: "alert" }, "crawl"] as const,
-        [{ asset: "ochre_star", view }, "crawl"] as const,
         [{ asset: "purple_sea_urchin", view }, "crawl"] as const,
-        [{ asset: "purple_sea_urchin", view }, "chew"] as const,
+        [{ asset: "purple_sea_urchin", view, crawl: 0.4 }, "chew"] as const,
         [{ asset: "common_brittle_star", view }, "crawl"] as const,
       ]),
     ];
     for (const [props, count] of cases) {
-      const a = await at(props, count, 0.2);
-      const b = await at(props, count, 0.8);
       const name = `${JSON.stringify(props)} ${count}`;
+      await at(props, count, 0.8);
+      const after = await at(props, count, 0.2);
       assert.deepEqual(
-        b.issues.filter((i) => i.severity === "error").map(formatIssue),
+        after.issues.filter((i) => i.severity === "error").map(formatIssue),
         [],
         name,
       );
-      for (const [now, before] of [
-        [b, a],
-        [a, b],
-      ] as const) {
-        const own = madeEachFrame(
-          now.renders!.get("n")!,
-          before.renders!.get("n"),
-        ).filter((c) => c.part === undefined);
-        const made = own.reduce((n, c) => n + c.size + c.ticks + c.cells, 0);
-        assert.ok(made < 12500, `${name}: ${made}`);
-      }
+      keepRenders(false);
+      const alone = await at(props, count, 0.2);
+      keepRenders(true);
+      assert.deepEqual(after.marks, alone.marks, name);
     }
     // The part kept apart reads its props through, never a copy: a view
     // the first frame lacked, given in a later one, draws it anew.
-    await at({ asset: "common_starfish" }, "crawl", 0.2);
-    const side = await at(
-      { asset: "common_starfish", view: "side" },
-      "crawl",
+    await at({ asset: "purple_sea_urchin" }, "chew", 0.2);
+    const above = await at(
+      { asset: "purple_sea_urchin", view: "above" },
+      "chew",
       0.2,
     );
-    assert.ok(side.marks.some((m) => m.key.split("/").includes("tubeFeet")));
-    // Carried on whole: at rest and half a step on, the star's arms are
-    // the same shapes, moved.
-    const still = await at(
-      { asset: "common_starfish", view: "side" },
-      "crawl",
-      0,
-    );
-    const on = await at(
-      { asset: "common_starfish", view: "side" },
-      "crawl",
-      0.5,
-    );
-    const arms = (f: Frame) =>
-      f.marks.filter((m) => m.key.split("/").at(-1) === "arms");
-    assert.deepEqual(
-      arms(on).map((m) => m.path),
-      arms(still).map((m) => m.path),
-    );
-    assert.notDeepEqual(
-      arms(on).map((m) => m.matrix),
-      arms(still).map((m) => m.matrix),
-    );
-    // A brittle star's leading arm and its disc are carried on whole;
-    // the arms beside it row.
-    const brittle = async (c: number) =>
-      at({ asset: "common_brittle_star" }, "crawl", c);
-    const [rest, rowing] = [await brittle(0), await brittle(0.3)];
-    const of = (f: Frame, arm: string) =>
-      f.marks.filter((m) => m.key.split("/").includes(arm));
-    for (const [arm, same] of [
-      ["arm0", true],
-      ["discParts", true],
-      ["arm1", false],
-    ] as const) {
-      const paths = (f: Frame) => of(f, arm).map((m) => m.path);
-      assert.ok(of(rest, arm).length > 0, arm);
-      if (same) {
-        assert.deepEqual(paths(rowing), paths(rest), arm);
-        assert.notDeepEqual(
-          of(rowing, arm).map((m) => m.matrix),
-          of(rest, arm).map((m) => m.matrix),
-          arm,
-        );
-      } else {
-        assert.notDeepEqual(paths(rowing), paths(rest), arm);
-      }
-    }
+    assert.ok(above.marks.some((m) => m.key.split("/").includes("apicalDisc")));
   });
 });

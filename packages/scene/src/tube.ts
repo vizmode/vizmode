@@ -28,8 +28,6 @@
 
 import { INTERIOR, painted, toned, tonesOf } from "./anatomy.ts";
 import type { Element } from "./draw.ts";
-import { madeBy, makerOf } from "./element.ts";
-import { madeAnew } from "./made.ts";
 import { group, mix, path, polygon } from "./draw.ts";
 import type { Vec } from "./geometry.ts";
 import { clamp, lerp } from "./kit.ts";
@@ -695,102 +693,6 @@ function ccw(pts: Vec[]): Vec[] {
   return area < 0 ? pts.slice().reverse() : pts;
 }
 
-/** Segments drawn lately, by what they were drawn from (`segmentKey`). */
-const DRAWN = new Map<string, Element>();
-
-/** As many segments as a few bodies have, drawn at two frames. */
-const KEPT_SEGMENTS = 4096;
-
-/** Keeps a segment drawn, or drawn again, as the last one to let go. */
-function keepDrawn(key: string, el: Element): void {
-  DRAWN.delete(key);
-  DRAWN.set(key, el);
-  if (DRAWN.size > KEPT_SEGMENTS) {
-    DRAWN.delete(DRAWN.keys().next().value!);
-  }
-}
-
-/**
- * A digest of everything segment j is drawn from: two 32-bit hashes
- * over the bits of every number and the characters of every name, so
- * two segments drawn from the same things share it, and two drawn from
- * different things, as near as matters, never do.
- */
-function segmentKey(
-  c: Camera,
-  st: readonly Station[],
-  styles: readonly SegmentStyle[],
-  j: number,
-  lies: readonly number[],
-  outline: string | undefined,
-  tol: number,
-): string {
-  const h = new Digest();
-  h.num(c.cos)
-    .num(c.sin)
-    .num(tol)
-    .text(outline ?? "");
-  for (const x of [st[j], st[j + 1], st[j + 2]]) {
-    h.station(x);
-  }
-  for (const s of [styles[j]!, styles[j + 1]]) {
-    if (s === undefined) {
-      h.num(-1);
-      continue;
-    }
-    h.text(s.part).text(s.skin).num(s.tone).num(s.pieces.length);
-    for (const p of s.pieces) {
-      h.text(p.part).text(p.id).text(p.color).num(p.at.length);
-      for (const [t, theta] of p.at) {
-        h.num(t).num(theta);
-      }
-    }
-  }
-  h.num(lies.length);
-  for (const k of lies) {
-    h.station(st[k]).station(st[k + 1]);
-  }
-  return h.key();
-}
-
-/** Two running 32-bit hashes, FNV-1a and a multiply-rotate. */
-class Digest {
-  #a = 0x811c9dc5;
-  #b = 0x9e3779b9;
-  readonly #f = new Float64Array(1);
-  readonly #u = new Uint32Array(this.#f.buffer);
-  #word(w: number): void {
-    this.#a = Math.imul(this.#a ^ w, 0x01000193) >>> 0;
-    this.#b = Math.imul((this.#b ^ w) >>> 0, 0x85ebca6b);
-    this.#b = ((this.#b << 13) | (this.#b >>> 19)) >>> 0;
-  }
-  num(x: number): this {
-    this.#f[0] = x;
-    this.#word(this.#u[0]!);
-    this.#word(this.#u[1]!);
-    return this;
-  }
-  text(s: string): this {
-    this.#word(s.length);
-    for (let i = 0; i < s.length; i++) {
-      this.#word(s.charCodeAt(i));
-    }
-    return this;
-  }
-  station(x: Station | undefined): this {
-    if (x === undefined) {
-      return this.num(-2);
-    }
-    for (const v of [x.p, x.t, x.u, x.l]) {
-      this.num(v[0]).num(v[1]).num(v[2]);
-    }
-    return this.num(x.rx).num(x.ry);
-  }
-  key(): string {
-    return `${this.#a.toString(36)}.${this.#b.toString(36)}`;
-  }
-}
-
 /** How far each segment reaches into the one drawn before it, as a share of it. */
 const SEAM = 0.15;
 
@@ -801,15 +703,11 @@ const SEAM = 0.15;
  * over: it shades them along its edges, clipped to them, a shadow where
  * one pass of the body rests on another.
  *
- * Two things keep what a frame builds small where a count moves the
- * body (#240). With `fine.tol` above 0, each outline keeps only the
- * points that stand more than `tol` off the chord between the points
- * kept beside them, a ring round the body seen nearly edge on being
- * close to a line, and a shadow is clipped to each run of segments it
- * falls on as one outline (`bandOutline`). With `fine.keep`, a segment
- * drawn from the same stations, style and segments under it as a
- * segment drawn before is the element drawn then, so a count that moves
- * part of the body builds that part.
+ * With `fine.tol` above 0, each outline keeps only the points that
+ * stand more than `tol` off the chord between the points kept beside
+ * them, a ring round the body seen nearly edge on being close to a
+ * line, and a shadow is clipped to each run of segments it falls on as
+ * one outline (`bandOutline`).
  */
 export function drawSegments(
   c: Camera,
@@ -819,82 +717,57 @@ export function drawSegments(
   under: ReadonlyMap<number, readonly number[]>,
   tone: (color: string, k: number) => string,
   outline?: string,
-  fine: {
-    readonly tol?: number;
-    readonly keep?: boolean;
-    readonly rest?: Rest;
-  } = {},
+  fine: { readonly tol?: number } = {},
 ): Map<number, Element> {
   const tol = fine.tol ?? 0;
   const out = new Map<number, Element>();
-  const fit = (pts: Vec[], within = tol): Vec[] =>
-    within > 0 ? P.simplifiedLoop(pts, within) : pts;
+  const fit = (pts: Vec[]): Vec[] =>
+    tol > 0 ? P.simplifiedLoop(pts, tol) : pts;
   const shape = (pts: Vec[], opts: Parameters<typeof polygon>[1]): Element =>
     polygon(tol > 0 ? P.simplifiedLoop(pts, tol) : pts, opts);
-  /**
-   * What segment j's shadow is clipped to: the segments it lies over, its
-   * points mapped by `to`, its outlines kept `within` of where they are.
-   */
-  const clipOf = (
-    st: readonly Station[],
-    lies: readonly number[],
-    to: (q: Vec) => Vec = (q) => q,
-    within = tol,
-    box?: Bounds,
-  ): P.Path => {
-    // Finely, each run of segments it lies over is one outline.
-    const runs: [number, number][] = [];
-    for (const k of tol > 0 ? [...lies].sort((a, b) => a - b) : lies) {
-      const last = runs[runs.length - 1];
-      if (tol > 0 && last?.[1] === k - 1) {
-        last[1] = k;
-      } else {
-        runs.push([k, k]);
-      }
-    }
-    return runs.flatMap(([k, m]) => {
-      const run = ccw(
-        k === m ? skinOutline(c, st[k]!, st[k + 1]!) : bandOutline(c, st, k, m),
-      );
-      const kept = box === undefined ? run : inBox(run, box);
-      return kept.length < 3 ? [] : P.polyline(fit(kept, within).map(to), true);
-    });
-  };
-  /** Segment j's shadow: its outline grown, dark, to lie on what is under it. */
-  const fillOf = (st: readonly Station[], j: number): Element =>
-    shape(skinOutline(c, st[j]!, st[j + 1]!, undefined, 0, 1.32), {
-      key: "fill",
-      fill: "#0d0a08",
-      stroke: null,
-      opacity: 0.3,
-    });
-  const drawn = (
-    st: readonly Station[],
-    styles: readonly SegmentStyle[],
-    j: number,
-    lies: readonly number[],
-  ): Element => {
+  for (const j of order) {
     const s = styles[j]!;
     const s0 = st[j]!;
     const s1 = st[j + 1]!;
     const s2 = st[j + 2];
-    const key =
-      fine.keep === true
-        ? segmentKey(c, st, styles, j, lies, outline, tol)
-        : undefined;
-    const was = key === undefined ? undefined : DRAWN.get(key);
-    if (was !== undefined) {
-      keepDrawn(key!, was);
-      return was;
-    }
     // The same marking on the segment behind, where it goes on.
     const behind = new Map(
       (styles[j + 1]?.pieces ?? []).map((p) => [p.id, p] as const),
     );
     const els: Element[] = [];
+    const lies = under.get(j) ?? [];
     if (lies.length > 0) {
+      // Finely, each run of segments it lies over is one outline.
+      const runs: [number, number][] = [];
+      for (const k of tol > 0 ? [...lies].sort((a, b) => a - b) : lies) {
+        const last = runs[runs.length - 1];
+        if (tol > 0 && last?.[1] === k - 1) {
+          last[1] = k;
+        } else {
+          runs.push([k, k]);
+        }
+      }
+      const clip: P.Path = runs.flatMap(([k, m]) =>
+        P.polyline(
+          fit(
+            ccw(
+              k === m
+                ? skinOutline(c, st[k]!, st[k + 1]!)
+                : bandOutline(c, st, k, m),
+            ),
+          ),
+          true,
+        ),
+      );
       els.push(
-        group({ key: "shadow", clip: clipOf(st, lies) }, [fillOf(st, j)]),
+        group({ key: "shadow", clip }, [
+          shape(skinOutline(c, s0, s1, undefined, 0, 1.32), {
+            key: "fill",
+            fill: "#0d0a08",
+            stroke: null,
+            opacity: 0.3,
+          }),
+        ]),
       );
     }
     els.push(
@@ -906,10 +779,11 @@ export function drawSegments(
     );
     // A segment seen end on, a neck reared toward the viewer, shows its
     // cross-section.
-    const end = endOn(c, s0, s1);
-    if (end !== undefined) {
+    const a = project(c, s0.p);
+    const b = project(c, s1.p);
+    if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.35 * len3(sub3(s1.p, s0.p))) {
       els.push(
-        shape(capOutline(c, end === 0 ? s0 : s1), {
+        shape(capOutline(c, depthOf(c, s0.p) >= depthOf(c, s1.p) ? s0 : s1), {
           key: "cap",
           fill: tone(s.skin, s.tone),
           stroke: null,
@@ -987,655 +861,9 @@ export function drawSegments(
     const el = group({ key: `s${j}`, container: false }, [
       group({ key: s.part }, els),
     ]);
-    if (key !== undefined) {
-      keepDrawn(key, el);
-    }
-    return el;
-  };
-  const rest = fine.rest;
-  for (const j of order) {
-    const lies = under.get(j) ?? [];
-    const el =
-      rest !== undefined
-        ? carried(
-            c,
-            st,
-            styles,
-            rest,
-            j,
-            tone,
-            () => segmentAt(rest, j),
-            lies.length === 0
-              ? undefined
-              : {
-                  lies,
-                  clip: (to, box) =>
-                    clipOf(st, lies, to, Math.max(tol, rest.tol), box),
-                  atRest: (box) =>
-                    clipOf(
-                      rest.st,
-                      lies,
-                      undefined,
-                      Math.max(tol, rest.tol),
-                      box,
-                    ),
-                  fill: () => fillOf(rest.st, j),
-                  bounds: () =>
-                    boundsOf(
-                      skinOutline(
-                        c,
-                        rest.st[j]!,
-                        rest.st[j + 1]!,
-                        undefined,
-                        0,
-                        1.32,
-                      ),
-                    ),
-                },
-          )
-        : undefined;
-    out.set(j, el ?? drawn(st, styles, j, lies));
+    out.set(j, el);
   }
   return out;
-}
-
-/**
- * A body at rest, its stations and styles, to carry its segments from
- * (`drawSegments`), and how far a segment may stray from where it is
- * drawn afresh.
- */
-export interface Rest {
-  readonly st: readonly Station[];
-  readonly styles: readonly SegmentStyle[];
-  readonly tol: number;
-  /** Each segment as drawn at rest, drawn when first asked (`segmentAt`). */
-  readonly els: (Element | undefined)[];
-  /** Each segment's shadow fill at rest, drawn when first carried. */
-  readonly fills: (Element | undefined)[];
-  /** Where each segment's shadow fill lies at rest. */
-  readonly bounds: (Bounds | undefined)[];
-  /** Each segment's shadow at rest, by what it lies over, drawn when first carried whole. */
-  readonly shades: Map<string, Element | undefined>;
-  /** Segment j drawn at rest, alone. */
-  readonly draw: (j: number) => Element;
-  /** What holds what is drawn at rest, and counts it. */
-  readonly of: Waves;
-}
-
-/** Segment j of a body at rest, drawn the first time it is asked for. */
-function segmentAt(r: Rest, j: number): Element {
-  let el = r.els[j];
-  if (el === undefined) {
-    el = r.draw(j);
-    r.els[j] = el;
-    r.of.els.push(el);
-    r.of.spent += madeAnew(el);
-  }
-  return el;
-}
-
-/** A body at rest whose segments are drawn as they are asked for. */
-export function restOf(
-  c: Camera,
-  st: readonly Station[],
-  styles: readonly SegmentStyle[],
-  tone: (color: string, k: number) => string,
-  outline: string | undefined,
-  tol: number,
-  of: Waves,
-): Rest {
-  const none = new Map<number, number[]>();
-  return {
-    st,
-    styles,
-    tol: of.fit ?? tol,
-    els: [],
-    fills: [],
-    bounds: [],
-    shades: new Map(),
-    of,
-    draw: (j) =>
-      drawSegments(c, st, styles, [j], none, tone, outline, {
-        tol,
-        keep: true,
-      }).get(j)!,
-  };
-}
-
-/**
- * A value that bends a body, and the points of it kept (`Waves`): a
- * count's cycle, `per` points to a cycle, or a drive's range, a point
- * every 1 / `per` from the value the body is kept at, so that body is
- * one of them.
- */
-export interface Wave {
-  readonly per: number;
-  readonly cycle?: boolean;
-}
-
-/** The point of `wave` nearest `v`, the body being kept at `from`. */
-function nearestPoint(wave: Wave, v: number, from: number): number {
-  if (wave.cycle === true) {
-    const k = Math.round((v - Math.floor(v)) * wave.per) % wave.per;
-    return k / wave.per;
-  }
-  return clamp(from + Math.round((v - from) * wave.per) / wave.per);
-}
-
-/**
- * The bodies drawn so far for one build at points of the values that
- * bend it (`Wave`), kept apart from those values by the plan. A body's
- * segments are drawn the first time a frame carries them, so a count's
- * cycle repeated draws nothing new, and each frame draws a few of those
- * of the next point a moving value is coming to, so no frame draws a
- * whole body. `els` holds every segment drawn, so a frame that carries
- * them holds them (#240).
- */
-export interface Waves {
-  /**
-   * The values that bend the body, the prop that sets each (its value
-   * the prop's own, a count or a drive from 0 to 1), and where the build
-   * holds each when its prop is not given.
-   */
-  readonly waves: readonly Wave[];
-  readonly props: readonly string[];
-  readonly from: readonly number[];
-  readonly body: (at: readonly number[]) => {
-    readonly c: Camera;
-    readonly st: readonly Station[];
-    readonly styles: readonly SegmentStyle[];
-  };
-  readonly tone: (color: string, k: number) => string;
-  readonly outline: string | undefined;
-  /** The outlines' tolerance, as the body is drawn (`drawSegments`' `fine.tol`). */
-  readonly tol: number;
-  /**
-   * How far a carried segment may stray, where it differs from `tol`: a
-   * body drawn exactly is still carried within a tolerance.
-   */
-  readonly fit?: number;
-  readonly at: Map<string, Rest>;
-  readonly els: Element[];
-  /** The numbers drawn at rest since the frame began (`waveAt`). */
-  spent: number;
-}
-
-/** How many bodies a `Waves` keeps, the least recently used let go. */
-const KEPT_BODIES = 72;
-
-/**
- * How many numbers a frame draws at rest, those it carries first and
- * then those of the points to come: with what the frame builds itself,
- * within a phone's 4 ms.
- */
-const AHEAD = 7000;
-
-function bodyAt(w: Waves, at: readonly number[]): Rest {
-  const key = at.join(" ");
-  const was = w.at.get(key);
-  if (was !== undefined) {
-    w.at.delete(key);
-    w.at.set(key, was);
-    return was;
-  }
-  const { c, st, styles } = w.body(at);
-  const r = restOf(c, st, styles, w.tone, w.outline, w.tol, w);
-  w.at.set(key, r);
-  if (w.at.size > KEPT_BODIES) {
-    w.at.delete(w.at.keys().next().value!);
-    w.els.length = 0;
-    for (const b of w.at.values()) {
-      for (const el of [...b.els, ...b.fills, ...b.shades.values()]) {
-        if (el !== undefined) {
-          w.els.push(el);
-        }
-      }
-    }
-  }
-  return r;
-}
-
-/** Every `Waves` a kept part returned, by the elements it returned. */
-const WAVES = new WeakMap<readonly Element[], Waves>();
-
-/** Registers `w` as what its kept part returned, for `wavesOf`. */
-export function keepWaves(w: Waves): readonly Element[] {
-  WAVES.set(w.els, w);
-  return w.els;
-}
-
-/** The `Waves` a kept part returned, if it returned one. */
-export function wavesOf(kept: unknown): Waves | undefined {
-  return Array.isArray(kept) ? WAVES.get(kept) : undefined;
-}
-
-/** Where the values `v` are, each at its nearest point. */
-function pointsOf(w: Waves, v: readonly number[]): number[] {
-  return v.map((x, i) => nearestPoint(w.waves[i]!, x, w.from[i]!));
-}
-
-/** The body at the point nearest the values `v`, to carry a frame's segments from. */
-export function waveAt(w: Waves, v: readonly number[]): Rest {
-  w.spent = 0;
-  return bodyAt(w, pointsOf(w, v));
-}
-
-/**
- * After a frame is carried (`waveAt`), segments drawn ahead at the
- * points either side of each value that lies off its points, so moving,
- * the nearer first, as many as the frame has left of `AHEAD`.
- */
-export function drawAhead(w: Waves, v: readonly number[]): void {
-  const at = pointsOf(w, v);
-  for (let i = 0; i < at.length && w.spent < AHEAD; i++) {
-    const wave = w.waves[i]!;
-    const off = (v[i]! - at[i]!) * wave.per;
-    const lap = wave.cycle === true ? off - Math.round(off) : off;
-    if (Math.abs(lap) < 1e-9) {
-      continue;
-    }
-    const side = lap > 0 ? 1 : -1;
-    for (const d of [side, -side]) {
-      const to = at.with(i, at[i]! + d / wave.per);
-      const step = to[i]!;
-      if (wave.cycle !== true && (step < -1e-9 || step > 1 + 1e-9)) {
-        continue;
-      }
-      // The neighbor as `nearestPoint` gives it, number for number, so
-      // that it is the point a frame there asks for.
-      const near = bodyAt(w, to.with(i, nearestPoint(wave, step, w.from[i]!)));
-      for (let j = 0; j < near.st.length - 1 && w.spent < AHEAD; j++) {
-        segmentAt(near, j);
-      }
-    }
-  }
-  // The frame's own body stays the most recently used.
-  bodyAt(w, at);
-}
-
-/** Which end of segment s0-s1 shows its cross-section, seen end on: 0, 1 or none. */
-function endOn(c: Camera, s0: Station, s1: Station): 0 | 1 | undefined {
-  const a = project(c, s0.p);
-  const b = project(c, s1.p);
-  if (Math.hypot(a[0] - b[0], a[1] - b[1]) >= 0.35 * len3(sub3(s1.p, s0.p))) {
-    return undefined;
-  }
-  return depthOf(c, s0.p) >= depthOf(c, s1.p) ? 0 : 1;
-}
-
-/** Whether two stations are the same, number for number. */
-function sameStation(a: Station, b: Station): boolean {
-  return (
-    a.rx === b.rx &&
-    a.ry === b.ry &&
-    [0, 1, 2].every(
-      (i) =>
-        a.p[i] === b.p[i] &&
-        a.t[i] === b.t[i] &&
-        a.u[i] === b.u[i] &&
-        a.l[i] === b.l[i],
-    )
-  );
-}
-
-/** Angles either side of where a ring faces the camera that a fit is taken at. */
-const FACING = [-80, -50, -25, 0, 25, 50, 80];
-
-/** A box: its least x and y, then its greatest. */
-type Bounds = readonly [number, number, number, number];
-
-/** The box round some points, grown by a hair so what lies on its edge lies inside. */
-function boundsOf(pts: readonly Vec[]): Bounds {
-  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const [x, y] of pts) {
-    x0 = Math.min(x0, x);
-    y0 = Math.min(y0, y);
-    x1 = Math.max(x1, x);
-    y1 = Math.max(y1, y);
-  }
-  const e = 1e-6 * Math.max(1, x1 - x0, y1 - y0);
-  return [x0 - e, y0 - e, x1 + e, y1 + e];
-}
-
-/**
- * The part of a closed outline inside a box (Sutherland and Hodgman's
- * clipping, an edge of the box at a time): what it covers in the box,
- * the same; nothing outside.
- */
-function inBox(pts: readonly Vec[], [x0, y0, x1, y1]: Bounds): Vec[] {
-  const edges: [(q: Vec) => number][] = [
-    [(q) => q[0] - x0],
-    [(q) => x1 - q[0]],
-    [(q) => q[1] - y0],
-    [(q) => y1 - q[1]],
-  ];
-  let out: Vec[] = [...pts];
-  for (const [inside] of edges) {
-    const was = out;
-    out = [];
-    for (let i = 0; i < was.length; i++) {
-      const a = was[i]!;
-      const b = was[(i + 1) % was.length]!;
-      const da = inside(a);
-      const db = inside(b);
-      if (da >= 0) {
-        out.push(a);
-      }
-      if (da >= 0 !== db >= 0) {
-        const t = da / (da - db);
-        out.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]);
-      }
-    }
-    if (out.length === 0) {
-      return out;
-    }
-  }
-  return out;
-}
-
-/** Where a segment's outline is checked, carried: round each ring from where it faces the eye. */
-const RIM = [-90, -60, -30, 30, 60, 90];
-
-/**
- * Segment j as drawn at rest, carried to where it lies now by the plane
- * map that takes its rings at rest nearest to its rings now, its paint
- * toned as it is now: when every point of its rings lands within the
- * rest's `tol` of where it is, and it shows its cross-section as it did
- * at rest. Otherwise nothing, and the segment is drawn afresh.
- *
- * A segment is short and holds its shape as the body bends, and seen
- * from where the camera is a short stretch of tube turned or moved is
- * very nearly the same stretch mapped in the plane. So a crawl, whose
- * every segment moves each frame, builds a placement for each segment
- * and not its outlines.
- */
-function carried(
-  c: Camera,
-  st: readonly Station[],
-  styles: readonly SegmentStyle[],
-  rest: Rest,
-  j: number,
-  tone: (color: string, k: number) => string,
-  draw: () => Element,
-  shadow?: {
-    /** The segments it lies over. */
-    readonly lies: readonly number[];
-    /**
-     * Its clip now, as near as the carry and cut to `box`, its points
-     * mapped by `to`.
-     */
-    readonly clip: (to: (q: Vec) => Vec, box: Bounds) => P.Path;
-    /** Its clip at rest, as near as the carry and cut to `box`. */
-    readonly atRest: (box: Bounds) => P.Path;
-    readonly fill: () => Element;
-    /** Where its fill lies at rest. */
-    readonly bounds: () => Bounds;
-  },
-): Element | undefined {
-  if ((st[j + 2] === undefined) !== (rest.st[j + 2] === undefined)) {
-    return undefined;
-  }
-  if (
-    [j, j + 1, j + 2].every(
-      (k) => st[k] === undefined || sameStation(st[k], rest.st[k]!),
-    )
-  ) {
-    // Where it lies at rest, it is drawn as at rest, unless it shades.
-    return shadow === undefined ? draw() : undefined;
-  }
-  const from: Vec[] = [];
-  const to: Vec[] = [];
-  for (const k of [j, j + 1]) {
-    const v = facingAngle(c, st[k]!);
-    for (const theta of FACING.map((d) => v + d)) {
-      from.push(project(c, surface(rest.st[k]!, theta)));
-      to.push(project(c, surface(st[k]!, theta)));
-    }
-  }
-  const m = planeFit(from, to);
-  if (m === undefined || m.err > rest.tol) {
-    return undefined;
-  }
-  // The map carries the skin's markings, which lie where they lie on it;
-  // its outline is where the surface turns away from the eye, which
-  // slides round it as the segment turns. Carried, the outline at rest
-  // must land on the outline now as near: a segment turned towards the
-  // eye, or turned about its length, is drawn anew.
-  const lands = (k: number): boolean => {
-    const vr = facingAngle(c, rest.st[k]!);
-    const vn = facingAngle(c, st[k]!);
-    return RIM.every((d) => {
-      const [x, y] = project(c, surface(rest.st[k]!, vr + d));
-      const [u, v] = project(c, surface(st[k]!, vn + d));
-      return (
-        Math.hypot(m.p * x + m.q * y + m.e - u, m.r * x + m.s * y + m.f - v) <=
-        rest.tol
-      );
-    });
-  };
-  if (!lands(j) || !lands(j + 1)) {
-    return undefined;
-  }
-  const was = draw();
-  const s = styles[j]!;
-  const r = rest.styles[j]!;
-  const paint = new Map<string, string>();
-  if (s.tone !== r.tone) {
-    paint.set(tone(r.skin, r.tone), tone(s.skin, s.tone));
-    for (const p of r.pieces) {
-      paint.set(tone(p.color, r.tone), tone(p.color, s.tone));
-    }
-  }
-  const repaint = (e: Element): Element => {
-    if (e.kind === "group") {
-      const children = e.children.map(repaint);
-      return children.every((x, i) => x === e.children[i])
-        ? e
-        : madeBy({ ...e, children }, makerOf(e) ?? e.kind);
-    }
-    const fill = (e as { readonly fill?: unknown }).fill;
-    const now = typeof fill === "string" ? paint.get(fill) : undefined;
-    return now === undefined
-      ? e
-      : madeBy({ ...e, fill: now } as Element, makerOf(e) ?? e.kind);
-  };
-  if (was.kind !== "group" || was.children.length !== 1) {
-    return undefined;
-  }
-  const inner = was.children[0]!;
-  if (inner.kind !== "group") {
-    return undefined;
-  }
-  // A shadow falls where it falls now, under the carried skin: its fill
-  // is the segment's own, drawn at rest and carried with it. Where what
-  // it lies over lands by the same map as near, its clip at rest is its
-  // clip now, and the shadow is kept whole; otherwise what it is clipped
-  // to now is taken back through the map to the segment at rest.
-  let shade: Element | undefined;
-  if (shadow !== undefined) {
-    let fill = rest.fills[j];
-    if (fill === undefined) {
-      fill = shadow.fill();
-      rest.fills[j] = fill;
-      rest.of.els.push(fill);
-    }
-    // Only what lies under the fill clips it: the clip is cut to the box
-    // the fill lies in, and where nothing of it lies there the shadow
-    // falls on nothing.
-    let b = rest.bounds[j];
-    if (b === undefined) {
-      b = shadow.bounds();
-      rest.bounds[j] = b;
-    }
-    const shaded = (clip: P.Path): Element | undefined =>
-      clip.length === 0 ? undefined : group({ key: "shadow", clip }, [fill]);
-    if (shadow.lies.every((k) => lands(k) && lands(k + 1))) {
-      const id = `${j}:${shadow.lies.join(",")}`;
-      if (!rest.shades.has(id)) {
-        const kept = shaded(shadow.atRest(b));
-        rest.shades.set(id, kept);
-        if (kept !== undefined) {
-          rest.of.els.push(kept);
-          rest.of.spent += madeAnew(kept);
-        }
-      }
-      shade = rest.shades.get(id);
-    } else {
-      const corners: Vec[] = [
-        [b[0], b[1]],
-        [b[2], b[1]],
-        [b[2], b[3]],
-        [b[0], b[3]],
-      ];
-      const det = m.p * m.s - m.q * m.r;
-      shade = shaded(
-        shadow.clip(
-          ([x, y]) => [
-            (m.s * (x - m.e) - m.q * (y - m.f)) / det,
-            (m.p * (y - m.f) - m.r * (x - m.e)) / det,
-          ],
-          boundsOf(
-            corners.map(([x, y]) => [
-              m.p * x + m.q * y + m.e,
-              m.r * x + m.s * y + m.f,
-            ]),
-          ),
-        ),
-      );
-    }
-  }
-  const part = repaint(inner) as typeof inner;
-  // The map as a turn, a stretch along two axes and a turn: the outer
-  // two on the segment's group, the inner on the group of its part.
-  return madeBy(
-    {
-      ...was,
-      at: [m.e, m.f],
-      rotate: m.outer,
-      scale: [m.sx, m.sy],
-      children: [
-        madeBy(
-          {
-            ...part,
-            rotate: m.inner,
-            ...(shade === undefined
-              ? {}
-              : { children: [shade, ...part.children] }),
-          },
-          makerOf(inner) ?? inner.kind,
-        ),
-      ],
-    },
-    makerOf(was) ?? was.kind,
-  );
-}
-
-/**
- * The plane map nearest to taking each point of `from` to the point of
- * `to` beside it, by least squares, as a turn by `inner` degrees, a
- * stretch by sx along x and sy along y, a turn by `outer` and a move by
- * (e, f); and the farthest any point lands from where it should. None
- * where the map would mirror or flatten.
- */
-function planeFit(
-  from: readonly Vec[],
-  to: readonly Vec[],
-):
-  | {
-      readonly p: number;
-      readonly q: number;
-      readonly r: number;
-      readonly s: number;
-      readonly e: number;
-      readonly f: number;
-      readonly outer: number;
-      readonly inner: number;
-      readonly sx: number;
-      readonly sy: number;
-      readonly err: number;
-    }
-  | undefined {
-  const n = from.length;
-  let fx = 0;
-  let fy = 0;
-  let tx = 0;
-  let ty = 0;
-  for (let i = 0; i < n; i++) {
-    fx += from[i]![0];
-    fy += from[i]![1];
-    tx += to[i]![0];
-    ty += to[i]![1];
-  }
-  [fx, fy, tx, ty] = [fx / n, fy / n, tx / n, ty / n];
-  let sxx = 0;
-  let sxy = 0;
-  let syy = 0;
-  let ux = 0;
-  let uy = 0;
-  let vx = 0;
-  let vy = 0;
-  for (let i = 0; i < n; i++) {
-    const x = from[i]![0] - fx;
-    const y = from[i]![1] - fy;
-    const u = to[i]![0] - tx;
-    const v = to[i]![1] - ty;
-    sxx += x * x;
-    sxy += x * y;
-    syy += y * y;
-    ux += u * x;
-    uy += u * y;
-    vx += v * x;
-    vy += v * y;
-  }
-  const det = sxx * syy - sxy * sxy;
-  if (!(Math.abs(det) > 1e-18)) {
-    return undefined;
-  }
-  // x' = p x + q y, y' = r x + s y.
-  const p = (ux * syy - uy * sxy) / det;
-  const q = (uy * sxx - ux * sxy) / det;
-  const r = (vx * syy - vy * sxy) / det;
-  const s = (vy * sxx - vx * sxy) / det;
-  if (!(p * s - q * r > 0)) {
-    return undefined;
-  }
-  let err = 0;
-  for (let i = 0; i < n; i++) {
-    const x = from[i]![0] - fx;
-    const y = from[i]![1] - fy;
-    err = Math.max(
-      err,
-      Math.hypot(
-        p * x + q * y + tx - to[i]![0],
-        r * x + s * y + ty - to[i]![1],
-      ),
-    );
-  }
-  // A = R(phi) diag(sx, sy) R(theta).
-  const E = (p + s) / 2;
-  const F = (p - s) / 2;
-  const G = (r + q) / 2;
-  const H = (r - q) / 2;
-  const Q = Math.hypot(E, H);
-  const R = Math.hypot(F, G);
-  const a1 = libm.atan2(G, F);
-  const a2 = libm.atan2(H, E);
-  const theta = (a2 - a1) / 2;
-  const phi = (a2 + a1) / 2;
-  const deg = 180 / Math.PI;
-  return {
-    p,
-    q,
-    r,
-    s,
-    e: tx - (p * fx + q * fy),
-    f: ty - (r * fx + s * fy),
-    outer: phi * deg,
-    inner: theta * deg,
-    sx: Q + R,
-    sy: Q - R,
-    err,
-  };
 }
 
 /** The outline of a run of stations between two angles, as far as each shows. */

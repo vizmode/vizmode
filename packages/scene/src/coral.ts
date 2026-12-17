@@ -262,45 +262,8 @@ function posedEl(e: Element, pose: Pose, at: string): Element | null {
   );
 }
 
-/** The last pose each rig was put in, for a render and its anchors at one extension. */
-const POSES = new WeakMap<Drawing, { extend: number; pose: Pose }>();
-
-/**
- * The anchors of the last few extensions each rig was posed at. A frame
- * whose render is kept, at an extension drawn frames before, still asks
- * its anchors, and they are a pose's few points, not the pose drawn
- * again.
- */
-const POSED_ANCHORS = new WeakMap<
-  Drawing,
-  Map<number, Readonly<Record<string, Vec>>>
->();
-
-function poseOf(rig: Drawing, extend: number): Pose {
-  const last = POSES.get(rig);
-  if (last?.extend === extend) {
-    return last.pose;
-  }
-  const pose = rig.poseAt!(extend);
-  POSES.set(rig, { extend, pose });
-  let anchors = POSED_ANCHORS.get(rig);
-  if (anchors === undefined) {
-    anchors = new Map();
-    POSED_ANCHORS.set(rig, anchors);
-  }
-  anchors.set(extend, pose.anchors);
-  if (anchors.size > 64) {
-    anchors.delete(anchors.keys().next().value!);
-  }
-  return pose;
-}
-
-/** A pose's anchors, as `poseOf(rig, extend)` gives them. */
-const poseAnchorsOf = (
-  rig: Drawing,
-  extend: number,
-): Readonly<Record<string, Vec>> =>
-  POSED_ANCHORS.get(rig)?.get(extend) ?? poseOf(rig, extend).anchors;
+/** A rig's pose at `extend`. */
+const poseOf = (rig: Drawing, extend: number): Pose => rig.poseAt!(extend);
 
 /** A drawing posed at `extend`, from its rig drawn at full extension; `els` the rig's, as kept. */
 function posedDrawing(
@@ -1190,17 +1153,6 @@ const DISC = (e: number): number => lerp(0.45, 0.75, e);
 const REACH = (e: number): number => lerp(0.25, 1.5, e);
 const GIRTH = (e: number): number => lerp(0.16, 0.11, e);
 
-/**
- * The extension a tentacle's kept shape is drawn at. A tapered capsule
- * scaled along and across its length keeps its silhouette within 0.034
- * of the calice's radius of the capsule drawn afresh at any extension,
- * the least of any reference.
- */
-const SHAPED_AT = 0.3;
-
-/** The same for a brain coral's tentacles, which grow from nothing. */
-const BRAIN_SHAPED_AT = 0.5;
-
 /** A tentacle's length over its neighbor's: every other one is shorter. */
 const TENTACLE_K = { long: 1, short: 0.78 } as const;
 
@@ -1253,15 +1205,14 @@ function polypFromAbove(
 }
 
 /**
- * The polyps of a close view as kept shapes that `extend` moves. Every
- * polyp is the same crown turned, moved and scaled to its corallite: its
- * oral disc a ring that `extend` scales, its tentacles capsules that it
- * slides out and stretches, the knobs of stinging cells at their tips
- * rings that it carries out with them. In the calice's radius, round the
- * polyp's middle. `crowns(e)` makes the crown at `e`, which the pose puts
- * in every polyp, so a frame of `extend` makes one crown and not a crown
- * a polyp (#240). By day the tentacles are a ring of stubs on the disc,
- * by night spread past the rim.
+ * The polyps of a close view. Every polyp is the same crown turned,
+ * moved and scaled to its corallite: its oral disc a ring that `extend`
+ * scales, its tentacles capsules drawn as far out as `extend` says, the
+ * knobs of stinging cells at their tips rings carried out with them. In
+ * the calice's radius, round the polyp's middle. `crowns(e)` makes the
+ * crown at `e`, which the pose puts in every polyp (#240). By day the
+ * tentacles are a ring of stubs on the disc, by night spread past the
+ * rim.
  */
 function polypsFromAbove(
   polyps: readonly PolypPlace[],
@@ -1272,18 +1223,6 @@ function polypsFromAbove(
   discs: Element[];
   crowns: (e: number) => { crown: Element; knobs: Element; disc: Element };
 } {
-  const wr = GIRTH(SHAPED_AT);
-  const capsule = (k: number): P.Path => {
-    const L = REACH(SHAPED_AT) * k;
-    return P.polyline(
-      ccwOf(capsulePts([wr, 0], [wr + L, 0], wr, wr * 0.8, 4)),
-      true,
-    );
-  };
-  const shapes = {
-    long: path(capsule(TENTACLE_K.long), { key: "shape" }),
-    short: path(capsule(TENTACLE_K.short), { key: "shape" }),
-  };
   const knob = path(P.polyline(ccwOf(ringAt([0, 0], 1, 8)), true), {
     key: "shape",
   });
@@ -1293,6 +1232,17 @@ function polypsFromAbove(
   const crowns = (e: number) => {
     const f = 0.85 * DISC(e);
     const w = GIRTH(e);
+    const shapes = {
+      long: capsuleAt(REACH(e) * TENTACLE_K.long),
+      short: capsuleAt(REACH(e) * TENTACLE_K.short),
+    };
+    /** A tentacle `L` long out of the disc's edge, along x. */
+    function capsuleAt(L: number): Element {
+      return path(
+        P.polyline(ccwOf(capsulePts([f, 0], [f + L, 0], w, w * 0.8, 4)), true),
+        { key: "shape" },
+      );
+    }
     const crownOf = (kind: "crown" | "knobs"): Element =>
       group(
         { key: kind },
@@ -1301,18 +1251,7 @@ function polypsFromAbove(
           const L = REACH(e) * TENTACLE_K[k];
           return group({ key: `t${j}`, rotate: ((j + 0.5) / T) * 360 }, [
             kind === "crown"
-              ? group(
-                  {
-                    key: k,
-                    at: [f - w, 0],
-                    scale: [
-                      (L + 1.8 * w) /
-                        (REACH(SHAPED_AT) * TENTACLE_K[k] + 1.8 * wr),
-                      w / wr,
-                    ],
-                  },
-                  [shapes[k]],
-                )
+              ? group({ key: k }, [shapes[k]])
               : group({ key: k, at: [f + L, 0], scale: w * 1.15 }, [knob]),
           ]);
         }),
@@ -1483,32 +1422,26 @@ function closeDrawing(b: CoralBuild): Drawing {
         }),
       );
     }
-    // Each tentacle a kept capsule that `extend` stretches out of its
-    // wall, its knob a ring carried to its tip.
+    // Each tentacle a capsule out of its wall as far as `extend` says,
+    // its knob a ring carried to its tip.
     const tw = 0.15 * mm;
     const reach = (e: number): number => b.polyps.valley * mm * 0.42 * e;
-    const lr = reach(BRAIN_SHAPED_AT);
-    const shape = P.polyline(
-      ccwOf(capsulePts([tw, 0], [tw + lr, 0], tw, tw * 0.8, 3)),
-      true,
-    );
     const knob = path(P.polyline(ccwOf(ringAt([0, 0], tw * 1.2, 7)), true), {
       key: "shape",
     });
-    const capsule = path(shape, { key: "shape" });
-    // Every tentacle is the same one out of its own root, so a frame of
-    // `extend` makes one tentacle and one knob for them all.
+    // Every tentacle is the same one out of its own root, set in place.
     const out = (e: number): { reach: Element; tipAt: Element } => {
       const l = reach(e);
       return {
-        reach: group(
-          {
-            key: "reach",
-            at: [-tw, 0],
-            scale: [(l + 1.8 * tw) / (lr + 1.8 * tw), 1],
-          },
-          [capsule],
-        ),
+        reach: group({ key: "reach" }, [
+          path(
+            P.polyline(
+              ccwOf(capsulePts([0, 0], [l, 0], tw, tw * 0.8, 3)),
+              true,
+            ),
+            { key: "shape" },
+          ),
+        ]),
         tipAt: group({ key: "tipAt", at: [l, 0] }, [knob]),
       };
     };
@@ -2744,7 +2677,7 @@ function anchorsAt(b: CoralBuild): Readonly<Record<string, Vec>> {
   const rig = drawingOf({ ...b, state: { ...b.state, extend: 1 } });
   return isColony(b)
     ? rig.anchors
-    : { ...rig.anchors, ...poseAnchorsOf(rig, b.state.extend) };
+    : { ...rig.anchors, ...poseOf(rig, b.state.extend).anchors };
 }
 
 const BOUNDS = new Map<string, readonly [number, number, number, number]>();

@@ -2,12 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { suite, test } from "node:test";
-import {
-  builtAcross,
-  builtByCount,
-  builtPlayed,
-  testShaper,
-} from "./fixtures.ts";
+import { testShaper } from "./fixtures.ts";
 import type { Asset, AssetTable } from "../src/catalog.ts";
 import { ASSET_PROPS, assetNames, encodeAsset } from "../src/catalog.ts";
 import { setAssetLoader } from "../src/catalog-load.ts";
@@ -333,76 +328,6 @@ void suite("Serpent", () => {
       "facing",
     ]) {
       assert.ok(!BUILD_PROPS.Serpent!.includes(k), k);
-    }
-  });
-
-  void test("a frame of a flick or a gape builds the head, the body as it was", async () => {
-    // A tongue's flick or the mouth opening leaves the body where it was:
-    // each segment drawn from the same stations is the segment drawn
-    // before (tube.ts's drawSegments, finely), so a frame builds the head.
-    for (const asset of SNAKES) {
-      for (const count of ["flick", "mouth"]) {
-        const { made, errors } = await builtByCount(
-          "Serpent",
-          { asset },
-          count,
-          PINS,
-        );
-        const name = `${asset} ${count}`;
-        assert.deepEqual(errors, [], name);
-        assert.ok(made < 2500, `${name}: ${made}`);
-      }
-    }
-  });
-
-  void test("a crawl played over six seconds builds a few segments a frame", async () => {
-    // Each segment is carried from the body kept at the nearest of 32
-    // points of the crawl's wave, those bodies drawn a few segments a
-    // frame ahead of the crawl (tube.ts's Waves): no frame draws a whole
-    // body but the first to leave rest, which has had no frame to draw
-    // ahead, and once round, a crawl draws nothing new.
-    const { each, errors } = await builtAcross(
-      "Serpent",
-      { asset: "ball_python" },
-      "crawl",
-      PINS,
-      3,
-      360,
-    );
-    assert.deepEqual(errors, []);
-    const over = each.flatMap((n, i) =>
-      n > 12500 ? [`frame ${i + 1}: ${n}`] : [],
-    );
-    assert.ok(over.length <= 1, over.join(", "));
-    const laps = each.slice(120);
-    assert.ok(Math.max(...laps) < 5000, `${Math.max(...laps)}`);
-  });
-
-  // Warming is removed (notebooks/authoring.md, 2026-12-17), and with it
-  // what this measured; tube.ts's Waves go next.
-  void test.skip("a coil or a strike played after the beat is drawn builds no frame past a phone's", async () => {
-    // The player draws the bodies at every point a beat's values pass
-    // before it plays (warm.ts, tube.ts's keepWaves): 65 of the coil and
-    // 33 of the strike, so near that a frame carries its segments from
-    // the nearest. Coiling, a python built 33,000 numbers in a frame with
-    // 17; striking from the defensive pose, a cobra 17,000 with 9. After
-    // the crawl, which measures the python's build drawn afresh.
-    for (const [asset, mood, drive] of [
-      ["ball_python", "calm", "coil"],
-      ["king_cobra", "defensive", "strike"],
-    ] as const) {
-      const { each, errors } = await builtPlayed(
-        "Serpent",
-        { asset, mood },
-        drive,
-        PINS,
-        1,
-      );
-      assert.deepEqual(errors, [], asset);
-      const over = each.flatMap((n, i) =>
-        n > 12500 ? [`frame ${i + 1}: ${n}`] : [],
-      );
-      assert.deepEqual(over, [], `${asset} ${drive}`);
     }
   });
 });

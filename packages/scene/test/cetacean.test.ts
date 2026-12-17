@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { suite, test } from "node:test";
-import { builtByCount, testShaper } from "./fixtures.ts";
+import { testShaper } from "./fixtures.ts";
 import type { Asset, AssetTable } from "../src/catalog.ts";
 import { ASSET_PROPS, assetNames, encodeAsset } from "../src/catalog.ts";
 import { setAssetLoader } from "../src/catalog-load.ts";
@@ -407,26 +407,6 @@ void suite("Cetacean", () => {
       "facing",
     ]) {
       assert.ok(!BUILD_PROPS.Cetacean!.includes(k), k);
-    }
-  });
-
-  void test("a frame of a swim builds within a phone's frame", async () => {
-    // The body bends with every beat of the flukes, so each segment is
-    // drawn anew, to the points the eye can tell apart (tube.ts's
-    // drawSegments, finely): under the 12,500 numbers a phone's frame
-    // leaves for renders.
-    for (const asset of WHALES) {
-      for (const view of ["side", "above"]) {
-        const { made, errors } = await builtByCount(
-          "Cetacean",
-          { asset, view },
-          "swim",
-          PINS,
-        );
-        const name = `${asset} ${view}`;
-        assert.deepEqual(errors, [], name);
-        assert.ok(made < 12500, `${name}: ${made}`);
-      }
     }
   });
 });

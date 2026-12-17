@@ -2134,7 +2134,7 @@ interface Feeder {
   ) => Thread;
   readonly open: (u: number) => number;
   readonly side: (u: number) => number;
-  /** The angles it points at bent right over, found the first time. */
+  /** The angles it points at bent right over the mouth. */
   readonly over: () => (u: number) => number;
 }
 
@@ -2327,7 +2327,6 @@ function fasting(b: CnidarianBuild): Fasting {
         (u: number): number =>
           lerp(open(0), out, Math.min(1, 4 * u)) -
           bend * smoothstep((u - 0.04) / 0.92);
-      let found: ((u: number) => number) | undefined;
       bending.push({
         i,
         share: i === feeder ? 1 : 0.5 * (1 - apart(a) / 70),
@@ -2335,15 +2334,9 @@ function fasting(b: CnidarianBuild): Fasting {
         open,
         side,
         over: () => {
-          if (found === undefined) {
-            const lip: V3 = [mouth[0], mouth[1], mouth[2] + 0.02];
-            const [out, bend] = bendTo(
-              (x, y) => make(over(x, y), () => 0),
-              lip,
-            );
-            found = over(out, bend);
-          }
-          return found;
+          const lip: V3 = [mouth[0], mouth[1], mouth[2] + 0.02];
+          const [out, bend] = bendTo((x, y) => make(over(x, y), () => 0), lip);
+          return over(out, bend);
         },
       });
     }

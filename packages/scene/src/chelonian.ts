@@ -37,7 +37,6 @@ import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element } from "./draw.ts";
 import { circle, group, mix, named, path, polygon } from "./draw.ts";
-import { madeBy, makerOf } from "./element.ts";
 import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import { clamp, cycle, lerp, smoothstep } from "./kit.ts";
@@ -1515,7 +1514,7 @@ interface Drawn {
  * counts: a walk or a stroke moves only the legs, and the shell, the
  * head and the tail hold still.
  */
-function drawnOf(b: ChelonianBuild, shell?: (sv: Solved) => Element): Drawn {
+function drawnOf(b: ChelonianBuild, shell?: Element): Drawn {
   const sv = solve(b);
   const { cam, s, tail } = sv;
   const tone = tonerOf();
@@ -1607,7 +1606,7 @@ function drawnOf(b: ChelonianBuild, shell?: (sv: Solved) => Element): Drawn {
   if (hinge !== null) {
     out.push(hinge);
   }
-  out.push(shell?.(sv) ?? drawCarapace(b, sv, tone));
+  out.push(shell ?? drawCarapace(b, sv, tone));
   out.push(slots.slot((at) => legsAt(at).over, rest.over));
   return { els: out, slots };
 }
@@ -1928,17 +1927,12 @@ function buildIn(p: Props, ctx: RenderContext | undefined): ChelonianBuild {
 /** The drawings a render keeps apart from the counts, by their elements. */
 const KEPT = new WeakMap<readonly Element[], Drawn>();
 
-/** The carapace a render keeps apart from the drives, and the height of the shell it was drawn at. */
-const CARAPACES = new WeakMap<readonly Element[], number>();
-
 /**
  * A turtle's render. A walk or a stroke moves only its legs, so it is
- * drawn at rest, kept apart from the counts, and posed at them. The
- * drives move the head, the legs and the tail, and standing or
- * splaying raises or lowers the shell whole: its carapace, with every
- * scute and mark, most of what a turtle draws, is kept apart from them
- * too and moved up or down, which under the camera's parallel view is
- * exactly the carapace drawn at that height.
+ * drawn at rest, kept apart from the counts, and posed at them. Most
+ * drives move only the head, the legs and the tail: the carapace, with
+ * every scute and mark, most of what a turtle draws, is kept apart from
+ * them too. Standing or splaying moves the shell, and draws it again.
  */
 function renderChelonian(p: Props, ctx: RenderContext): Element[] {
   const b = buildIn(p, ctx);
@@ -1951,32 +1945,15 @@ function renderChelonian(p: Props, ctx: RenderContext): Element[] {
       neckOut: undefined,
       lift: undefined,
       legs: undefined,
-      stand: undefined,
-      splay: undefined,
       swim: undefined,
     },
     ctx,
     (q, c) => {
       const rb = buildIn(q, c);
-      const sv = solve(rb);
-      const els = [drawCarapace(rb, sv, tonerOf())];
-      CARAPACES.set(els, sv.s.base);
-      return els;
+      return [drawCarapace(rb, solve(rb), tonerOf())];
     },
   );
-  const shell = (sv: Solved): Element => {
-    const el = carapace[0]!;
-    const rise = sv.s.base - (CARAPACES.get(carapace) ?? sv.s.base);
-    if (rise === 0) {
-      return el;
-    }
-    const [x0, y0] = project(sv.cam, [0, 0, 0]);
-    const [x1, y1] = project(sv.cam, [0, 0, rise]);
-    return madeBy(
-      { ...el, at: [x1 - x0, y1 - y0] as Vec },
-      makerOf(el) ?? el.kind,
-    );
-  };
+  const shell = carapace[0]!;
   const kept = keptPart(
     "chelonian",
     { ...p, stride: 0, stroke: 0 },

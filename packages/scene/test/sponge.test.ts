@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { testShaper } from "./fixtures.ts";
 import { evaluateScene } from "../src/evaluate.ts";
-import { madeEachFrame } from "../src/made.ts";
+import { keepRenders } from "../src/memo.ts";
 import type { Frame } from "../src/mark.ts";
 import { formatIssue } from "../src/mark.ts";
 import type { Scene } from "../src/scene.ts";
@@ -168,11 +168,10 @@ void suite("Sponge", () => {
     assert.ok(up / n > 0.4 && up / n < 0.6, String(up / n));
   });
 
-  void test("a frame of the flow builds only the water, and a prop added later is drawn", () => {
+  void test("a frame of the flow is the sponge drawn alone, and a prop added later is drawn", () => {
     // The flow and the pump move only the water (and the flagella), so
-    // the sponge is kept apart from them and a frame draws the water
-    // alone, well under the 12,500 numbers a phone's frame leaves for
-    // renders (core's frame-cost.ts).
+    // the sponge is kept apart from them and a frame draws the water:
+    // the frame drawn with nothing kept.
     const at = (props: Record<string, unknown>, f: number): Frame =>
       evaluateScene(
         {
@@ -198,23 +197,13 @@ void suite("Sponge", () => {
       { form: "vase", canals: "syconoid", section: "wall" },
       { form: "barrel", section: "wall", outline: "#222222" },
     ]) {
-      const a = at(props, 0.2);
-      const b = at(props, 0.8);
-      assert.deepEqual(errors(b), [], JSON.stringify(props));
-      for (const [now, before] of [
-        [b, a],
-        [a, b],
-      ] as const) {
-        const own = madeEachFrame(
-          now.renders!.get("n")!,
-          before.renders!.get("n"),
-        ).filter((c) => c.part === undefined);
-        const made = own.reduce((n, c) => n + c.size + c.ticks + c.cells, 0);
-        assert.ok(
-          made > 0 && made < 12500,
-          `${JSON.stringify(props)}: ${made}`,
-        );
-      }
+      at(props, 0.8);
+      const after = at(props, 0.2);
+      assert.deepEqual(errors(after), [], JSON.stringify(props));
+      keepRenders(false);
+      const alone = at(props, 0.2);
+      keepRenders(true);
+      assert.deepEqual(after.marks, alone.marks, JSON.stringify(props));
     }
     // The part kept apart reads its props through, never a copy: a prop
     // the first frame lacked, given in a later one, draws it anew.

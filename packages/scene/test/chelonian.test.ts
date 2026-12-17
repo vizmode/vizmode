@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { suite, test } from "node:test";
-import { builtByCount, testShaper } from "./fixtures.ts";
+import { testShaper } from "./fixtures.ts";
 import type { Asset, AssetTable } from "../src/catalog.ts";
 import { ASSET_PROPS, assetNames, encodeAsset } from "../src/catalog.ts";
 import { setAssetLoader } from "../src/catalog-load.ts";
@@ -10,6 +10,7 @@ import { evaluateScene } from "../src/evaluate.ts";
 import type { Vec } from "../src/geometry.ts";
 import type { Frame } from "../src/mark.ts";
 import { formatIssue, markBox } from "../src/mark.ts";
+import { keepRenders } from "../src/memo.ts";
 import type { Scene } from "../src/scene.ts";
 import type { SpeciesBody } from "../src/species.ts";
 import {
@@ -390,43 +391,26 @@ void suite("Chelonian", () => {
     }
   });
 
-  void test("a frame of a walk or a stroke builds the legs, the shell kept", async () => {
-    // A walk or a stroke moves only the legs: the shell, head and tail
-    // are kept apart from the counts and a frame builds the legs, well
-    // under a phone's 12,500.
-    for (const asset of TURTLES) {
-      const count = asset === "green_sea_turtle" ? "stroke" : "stride";
-      for (const view of ["side", "above"]) {
-        const { made, errors } = await builtByCount(
-          "Chelonian",
-          { asset, view },
-          count,
-          PINS,
-        );
-        const name = `${asset} ${view} ${count}`;
-        assert.deepEqual(errors, [], name);
-        assert.ok(made < 4000, `${name}: ${made}`);
-      }
-    }
-  });
-
-  void test("a frame of a drive builds the head, legs and tail, the carapace kept", async () => {
-    // The carapace, most of what a turtle draws, is kept apart from the
-    // drives and moved up or down as the shell stands or splays.
-    for (const asset of TURTLES) {
-      for (const view of ["side", "above"]) {
-        for (const drive of ["neckOut", "lift", "legs", "stand", "splay"]) {
-          const { made, errors } = await builtByCount(
-            "Chelonian",
-            { asset, view },
-            drive,
-            PINS,
-          );
-          const name = `${asset} ${view} ${drive}`;
-          assert.deepEqual(errors, [], name);
-          assert.ok(made < 12500, `${name}: ${made}`);
-        }
-      }
+  void test("a frame of a walk, a stroke or a drive that moves no shell is the turtle drawn alone", async () => {
+    // These move the head, the legs or the tail, so the carapace is kept
+    // apart from them: a frame drawn after another is the frame drawn
+    // with nothing kept. Standing and splaying move the shell, and are
+    // drawn anew.
+    for (const [asset, prop] of [
+      ["galapagos_tortoise", "stride"],
+      ["green_sea_turtle", "stroke"],
+      ["galapagos_tortoise", "neckOut"],
+      ["galapagos_tortoise", "legs"],
+      ["galapagos_tortoise", "stand"],
+    ] as const) {
+      const props = { asset };
+      await drawn({ ...props, [prop]: 0.8 });
+      const after = draw({ ...props, [prop]: 0.3 });
+      assert.deepEqual(errors(after), [], prop);
+      keepRenders(false);
+      const alone = await drawn({ ...props, [prop]: 0.3 });
+      keepRenders(true);
+      assert.deepEqual(after.marks, alone.marks, prop);
     }
   });
 });

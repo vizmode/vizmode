@@ -30,7 +30,7 @@ import { evaluateScene } from "../src/evaluate.ts";
 import type { Vec } from "../src/geometry.ts";
 import type { Frame, Mark } from "../src/mark.ts";
 import { exactMarkBox, formatIssue, markBox } from "../src/mark.ts";
-import { madeEachFrame } from "../src/made.ts";
+import { keepRenders } from "../src/memo.ts";
 import type { Scene } from "../src/scene.ts";
 import type { SpeciesBody } from "../src/species.ts";
 import { BUILD_PROPS, PLAN_PARTS, speciesProblems } from "../src/species.ts";
@@ -419,12 +419,10 @@ void suite("cnidarian", () => {
     assert.ok(flinchAt(0.14) === 1 && flinchAt(0.6) > 0.5);
   });
 
-  void test("a frame of a meal draws only what bends, and the guide's jelly pulses within a frame", async () => {
+  void test("a frame of a meal draws only what bends, and is the polyp drawn alone", async () => {
     // A polyp is kept apart from its meal: a frame of it solves and draws
-    // again only the tentacles that bend, the mouth and the morsel. A
-    // pulse moves all of a medusa, drawn to the points the eye can tell
-    // apart; the guide's jelly is under the 12,500 numbers a phone's
-    // frame leaves for renders (core's frame-cost.ts).
+    // again only the tentacles that bend, the mouth and the morsel, and
+    // is the frame drawn with nothing kept.
     const at = (props: Record<string, unknown>, count: string, c: number) => {
       const scene: Scene = {
         name: "t",
@@ -442,35 +440,22 @@ void suite("cnidarian", () => {
         assets: PINS,
       });
     };
-    const made = (now: Frame, before: Frame): number =>
-      madeEachFrame(now.renders!.get("n")!, before.renders!.get("n"))
-        .filter((c) => c.part === undefined)
-        .reduce((n, c) => n + c.size + c.ticks + c.cells, 0);
-    const cases: [Record<string, unknown>, string, number][] = [
-      ...POLYPS.flatMap((asset) =>
-        [{}, { view: "above" }, { section: true }].map(
-          (more): [Record<string, unknown>, string, number] => [
-            { asset, ...more },
-            "feed",
-            2000,
-          ],
-        ),
-      ),
-      [{}, "pulse", 12500],
-    ];
-    for (const [props, count, most] of cases) {
+    const cases = POLYPS.flatMap((asset) =>
+      [{}, { view: "above" }, { section: true }].map((more) => ({
+        asset,
+        ...more,
+      })),
+    );
+    for (const props of cases) {
       await drawn(props);
-      const a = at(props, count, 0.2);
-      const b = at(props, count, 0.8);
-      const name = `${JSON.stringify(props)} ${count}`;
-      assert.deepEqual(errors(b), [], name);
-      for (const [now, before] of [
-        [b, a],
-        [a, b],
-      ] as const) {
-        const n = made(now, before);
-        assert.ok(n < most, `${name}: ${n}`);
-      }
+      at(props, "feed", 0.8);
+      const after = at(props, "feed", 0.2);
+      const name = JSON.stringify(props);
+      assert.deepEqual(errors(after), [], name);
+      keepRenders(false);
+      const alone = at(props, "feed", 0.2);
+      keepRenders(true);
+      assert.deepEqual(after.marks, alone.marks, name);
     }
     // At a meal the column is the same shape, and only the feeder bends.
     const [rest, meal] = [
