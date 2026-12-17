@@ -24,15 +24,20 @@ import {
 } from "./plant-close.ts";
 import { cactusHeightAt } from "./plant-cactus.ts";
 import { fernHeightAt } from "./plant-fern.ts";
+import { WATER } from "./plant-aquatic.ts";
 import { grassHeightAt } from "./plant-grass.ts";
+import { kelpHeightAt, ROCK, ROCK_TOP } from "./plant-kelp.ts";
 import { mossHeightAt } from "./plant-moss.ts";
 import { rosetteHeightAt } from "./plant-rosette.ts";
 
 /** The young plant a spore grows into, its height at stage 3, in centimeters. */
 function youngHeight(b: PlantBuild): number {
-  return b.form === "moss"
-    ? Math.max(b.size * 0.12, 1)
-    : Math.max(b.frond.length * 0.06, 3);
+  // A kelp's young sporophyte is microscopic (133 µm at 24 days, Celis Plá and Alveal 2012).
+  return b.form === "kelp"
+    ? 0.0133
+    : b.form === "moss"
+      ? Math.max(b.size * 0.12, 1)
+      : Math.max(b.frond.length * 0.06, 3);
 }
 import { heightAt } from "./plant-herb.ts";
 import { SOIL, filled, stroked } from "./plant-organs.ts";
@@ -71,11 +76,13 @@ export function small(
   // the soil cut away, the seed or bulb.
   const under = !roots
     ? 0
-    : earlyOrgan(b) === "spores"
-      ? b.spores.size / 10000
-      : b.root.type === "bulb"
-        ? b.root.bulb
-        : Math.max(b.seed.length, b.seed.width);
+    : b.form === "kelp"
+      ? b.thallus.zoospore / 10000
+      : earlyOrgan(b) === "spores"
+        ? b.spores.size / 10000
+        : b.root.type === "bulb"
+          ? b.root.bulb
+          : Math.max(b.seed.length, b.seed.width);
   return (Math.max(grown * b.size, under) * k) / (box[3] - box[1]) < LEGIBLE;
 }
 
@@ -96,6 +103,8 @@ function heightOf(b: PlantBuild): (g: number) => number {
       return grassHeightAt;
     case "rosette":
       return rosetteHeightAt;
+    case "kelp":
+      return kelpHeightAt;
     default:
       return heightAt;
   }
@@ -235,6 +244,8 @@ export function drawInset(
     { ...st, grow: Math.min(st.grow, 3) },
     true,
   );
+  // A kelp's starts on the rock under the sea, the rest on the soil.
+  const sea = b.form === "kelp";
   const back: Element[] = [
     filled(
       [
@@ -243,7 +254,7 @@ export function drawInset(
         [c1, d0],
         [c0, d0],
       ],
-      SOIL,
+      sea ? ROCK : SOIL,
     ),
     filled(
       [
@@ -252,8 +263,22 @@ export function drawInset(
         [c1, -0.04],
         [c0, -0.04],
       ],
-      "#8a6a4a",
+      sea ? ROCK_TOP : "#8a6a4a",
     ),
+    ...(sea
+      ? [
+          filled(
+            [
+              [c0, 0],
+              [c1, 0],
+              [c1, d1],
+              [c0, d1],
+            ],
+            WATER,
+            { opacity: 0.12 },
+          ),
+        ]
+      : []),
   ];
   // The lens closes in on what there is to see at the stage: the seed
   // alone fills a third of it, and it draws back as the root and shoot

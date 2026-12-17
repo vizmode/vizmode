@@ -583,6 +583,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "deciduous",
     "frond",
     "spores",
+    "thallus",
   ],
 };
 
@@ -1508,7 +1509,8 @@ export const PLAN_PARTS: Readonly<
     ["crown", "crown"],
     ["leaves", "leaves"],
     ["petiole", "leaf stalk (petiole)"],
-    ["blade", "leaf blade"],
+    // A kelp's blade is no leaf's: a brown alga's lamina.
+    ["blade", "leaf blade", { haptera: "blade (lamina)" }],
     ["veins", "veins"],
     ["rachis", "rachis"],
     ["leaflets", "leaflets"],
@@ -1633,7 +1635,7 @@ export const PLAN_PARTS: Readonly<
     ["plumule", "plumule"],
     ["frond", "frond"],
     ["pinnae", "pinnae"],
-    ["stipe", "stipe (frond stalk)"],
+    ["stipe", "stipe (frond stalk)", { haptera: "stipe" }],
     ["crozier", "fiddlehead (crozier)"],
     ["rhizome", "rhizome"],
     ["scales", "scales"],
@@ -1644,7 +1646,7 @@ export const PLAN_PARTS: Readonly<
     ["sporangia", "sporangia"],
     ["annulus", "annulus"],
     ["stalks", "sporangium stalks"],
-    ["spores", "spores"],
+    ["spores", "spores", { haptera: "zoospores" }],
     ["spore", "spore"],
     ["prothallus", "prothallus (gametophyte)"],
     ["rhizoids", "rhizoids"],
@@ -1844,6 +1846,35 @@ export const PLAN_PARTS: Readonly<
     ["laticifers", "laticifers (latex)"],
     ["upperHypodermis", "upper hypodermis"],
     ["lowerHypodermis", "lower hypodermis"],
+    // A kelp's: a brown alga, not a plant, so none of its parts takes a
+    // plant's name. A holdfast of haptera on the rock, a primary stipe
+    // forking into the fronds' stipes, blades on gas bladders, an
+    // apical scimitar blade at each growing tip, sporophylls with sori
+    // at the base; cut, meristoderm, cortex, medulla and the trumpet
+    // hyphae that carry its sugars.
+    ["holdfast", "holdfast"],
+    ["haptera", "haptera"],
+    ["primaryStipe", "primary stipe"],
+    ["dichotomies", "basal dichotomies (forks)"],
+    ["stipes", "fronds' stipes"],
+    ["blades", "blades (laminae)"],
+    ["pneumatocysts", "pneumatocysts (gas bladders)"],
+    ["pneumatocyst", "pneumatocyst (gas bladder)"],
+    ["apicalBlade", "apical scimitar blade"],
+    ["splitting", "young blades (splitting off)"],
+    ["sporophylls", "sporophylls"],
+    ["canopy", "canopy"],
+    ["rock", "rock"],
+    ["corrugations", "corrugations"],
+    ["meristoderm", "meristoderm"],
+    ["medulla", "medulla"],
+    ["trumpetHyphae", "trumpet hyphae (sieve elements)"],
+    ["maleGametophyte", "male gametophyte"],
+    ["femaleGametophyte", "female gametophyte"],
+    ["oogonium", "oogonium"],
+    ["egg", "egg"],
+    ["antherozoids", "antherozoids (sperm)"],
+    ["youngSporophyte", "young sporophyte"],
   ],
 };
 
@@ -1939,6 +1970,13 @@ export const PLAN_SHOWS: Readonly<
     { organ: "petiole", section: true },
     { organ: "root" },
     { organ: "fruit", section: true },
+    { organ: "blade" },
+    { organ: "holdfast" },
+    { organ: "apex" },
+    { organ: "stipe", section: true },
+    { organ: "blade", section: true },
+    { organ: "spores", grow: 1 },
+    { organ: "spores", grow: 2 },
   ],
 };
 

@@ -476,6 +476,7 @@ export function floatingPoints(b: PlantBuild, wind: number): Vec[] {
         open: 1,
         wilt: 0,
         bend,
+        swing: 0,
         day: 0,
         year: 0,
         light: null,

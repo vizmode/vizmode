@@ -61,6 +61,7 @@ import {
 import { drawPadClose, stalked } from "./plant-aquatic.ts";
 import { drawFloatingOrgan, floats } from "./plant-floating.ts";
 import { drawRosetteOrgan } from "./plant-rosette-close.ts";
+import { drawKelpOrgan } from "./plant-kelp-close.ts";
 import { drawPseudostemOrgan } from "./plant-pseudostem-close.ts";
 import { drawBerries, drawHip, drawUrnFlowers } from "./plant-shrub-close.ts";
 import {
@@ -540,6 +541,7 @@ function drawFruit(b: PlantBuild): Whole {
         open: 0,
         wilt: 0,
         bend: 0,
+        swing: 0,
         day: 0,
         year: 0,
         light: null,
@@ -1260,6 +1262,9 @@ export function drawOrgan(
   if (b.form === "pseudostem") {
     return drawPseudostemOrgan(organ, b, st);
   }
+  if (b.form === "kelp") {
+    return drawKelpOrgan(organ, b, st, growing);
+  }
   if (b.form === "aquatic" && organ !== "leaf") {
     // Its stem is its rhizome: an organ up close is on its own stalk.
     b = stalked(b);
@@ -1336,7 +1341,10 @@ export function drawOrgan(
 
 /** The organ a plant's first stages grow from: a seed, or a spore. */
 export function earlyOrgan(b: PlantBuild): Organ {
-  return b.form === "fern" || b.form === "moss" ? "spores" : "seed";
+  // A kelp's start is a zoospore, from the sori on its sporophylls.
+  return b.form === "fern" || b.form === "moss" || b.form === "kelp"
+    ? "spores"
+    : "seed";
 }
 
 /** The box of an organ up close: the open flower's, the grown seedling's. */
@@ -1350,6 +1358,7 @@ export function organBounds(
     open: 1,
     wilt: 0,
     bend: 0,
+    swing: 0,
     day: 0,
     year: 0,
     light: null,

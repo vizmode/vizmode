@@ -827,7 +827,9 @@ void suite("the catalog", () => {
       "venus_flytrap",
       "white_water_lily",
     ];
-    // A pine bears seeds but no flowers.
+    // A pine bears seeds but no flowers. The giant kelp is drawn by
+    // Plant but is a brown alga, not a plant: no search for plants
+    // finds it.
     const plants = [
       ...flowering,
       "common_haircap_moss",
@@ -908,6 +910,13 @@ void suite("the catalog", () => {
       ["Musa acuminata", "banana"],
       ["Musaceae", "banana"],
       ["banana family", "banana"],
+      ["giant kelp", "giant_kelp"],
+      ["kelp", "giant_kelp"],
+      ["bladder kelp", "giant_kelp"],
+      ["Macrocystis pyrifera", "giant_kelp"],
+      ["brown algae", "giant_kelp"],
+      ["Phaeophyceae", "giant_kelp"],
+      ["seaweed", "giant_kelp"],
     ]) {
       assert.equal(
         (await both.search(query!, { limit: 1 }))[0]?.name,

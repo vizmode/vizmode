@@ -137,13 +137,18 @@ const PLAIN_CLASSES: ReadonlySet<string> = new Set([
  * "Demosponge", "Calcareous sponge"). Among the plants, NCBI names
  * the oaks and the tulips only in Latin, and calls the Fabaceae the pea
  * family, which English calls the legumes too (Wikipedia, "Oak",
- * "Tulip", "Legume").
+ * "Tulip", "Legume"). Beside them, not among them, NCBI names the
+ * kelps, the Laminariales, only in Latin, and the brown algae it names
+ * are seaweeds, as English calls the large algae of the sea, no one
+ * clade (Wikipedia, "Kelp", "Seaweed", "Brown algae").
  */
 const PLAIN: Readonly<Record<string, readonly string[]>> = {
   Accipitriformes: ["birds of prey", "raptors"],
   Quercus: ["oaks"],
   Tulipa: ["tulips"],
   Fabaceae: ["legumes"],
+  Laminariales: ["kelps"],
+  Phaeophyceae: ["seaweeds", "brown seaweeds"],
   Falconiformes: ["birds of prey", "raptors"],
   Strigiformes: ["birds of prey", "raptors"],
   Cyprinidae: ["carp family", "carps"],

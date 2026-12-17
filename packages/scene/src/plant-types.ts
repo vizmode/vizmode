@@ -17,6 +17,7 @@ export const PLANT_FORMS = [
   "aquatic",
   "rosette",
   "pseudostem",
+  "kelp",
 ] as const;
 export type PlantForm = (typeof PLANT_FORMS)[number];
 
@@ -29,6 +30,10 @@ export const ORGANS = [
   "root",
   "spores",
   "petiole",
+  "blade",
+  "holdfast",
+  "stipe",
+  "apex",
 ] as const;
 export type Organ = (typeof ORGANS)[number];
 
@@ -559,6 +564,71 @@ export interface Crown {
   readonly seed: number;
 }
 
+/**
+ * A kelp's body, its thallus: a brown alga's (Phaeophyceae, a
+ * stramenopile), not a plant's. It has no roots, stem, leaves,
+ * flowers, fruit or seeds: a holdfast of branching haptera grips the
+ * rock; a primary stipe forks near its base (its dichotomies) into
+ * fronds, each a stipe carrying blades, each blade buoyed by a gas
+ * bladder (pneumatocyst), and growing at its tip from an apical
+ * scimitar blade that splits off new blades; sporophylls near the base
+ * bear sori of sporangia that release zoospores. Sizes in centimeters.
+ */
+export interface Thallus {
+  /** The holdfast, cm across at the rock and tall. */
+  readonly holdfast: number;
+  readonly holdfastHeight: number;
+  /** A hapteron's thickness where it leaves the holdfast, cm. */
+  readonly haptera: number;
+  /** The primary stipe, from the holdfast to its first fork, cm; how many times it forks near the base. */
+  readonly primary: number;
+  readonly dichotomies: number;
+  /** Fronds a grown kelp holds. */
+  readonly fronds: number;
+  /** A frond's stipe across, cm. */
+  readonly stipe: number;
+  /** How far a grown frond trails along the surface past where it reaches it, cm. */
+  readonly canopy: number;
+  /** A blade's length and width, its marginal teeth's length and the stipe between blades, cm. */
+  readonly blade: number;
+  readonly bladeWidth: number;
+  readonly tooth: number;
+  readonly spacing: number;
+  /**
+   * Where the gas bladders are: one at the base of each blade, joining
+   * it to the stipe; or one bulb at the stipe's top, the blades
+   * streaming from it.
+   */
+  readonly bladder: "each" | "terminal";
+  /** A terminal bulb's blades, streaming from it; where each blade has its bladder, `spacing` sets how many a frond carries. */
+  readonly blades: number;
+  readonly bladderLength: number;
+  readonly bladderWidth: number;
+  /** The apical scimitar blade at a growing frond's tip, cm, and the young blades still splitting off its inner margin. */
+  readonly apex: number;
+  readonly laterals: number;
+  /** The sporophylls near the base, and one's length and width, cm. */
+  readonly sporophylls: number;
+  readonly sporophyll: number;
+  readonly sporophyllWidth: number;
+  /** A blade's color, its shadowed face's, the stipes' and bladders', the holdfast's and the sori's. */
+  readonly color: string;
+  readonly shade: string;
+  readonly stipeColor: string;
+  readonly holdfastColor: string;
+  readonly soriColor: string;
+  /** A zoospore's length, µm. */
+  readonly zoospore: number;
+  readonly anatomy?: Partial<ThallusAnatomy>;
+}
+
+/** A kelp's tissues, cut: its stipe's and its blade's. */
+export interface ThallusAnatomy {
+  /** A stipe cut across: its meristoderm and its medulla, each a share of its radius; its cortex the rest. */
+  readonly meristoderm: number;
+  readonly medulla: number;
+}
+
 export interface PlantBuild {
   readonly form: PlantForm;
   /** The grown plant's height, cm. */
@@ -573,6 +643,7 @@ export interface PlantBuild {
   readonly crown: Crown;
   readonly frond: Frond;
   readonly spores: Spores;
+  readonly thallus: Thallus;
   readonly deciduous: boolean;
 }
 
@@ -586,6 +657,12 @@ export interface PlantState {
   readonly wilt: number;
   /** The stem's or crown's bend in the wind, -1 to 1, and the wind. */
   readonly bend: number;
+  /**
+   * The sway a quarter cycle on, less its value at rest: (cos(2π sway)
+   * − 1) × wind, 0 at rest. With `bend` it lets a part swing in its own
+   * phase and still stand where it does at rest.
+   */
+  readonly swing: number;
   /** The time of day, 0 at midday, 0.5 at midnight. */
   readonly day: number;
   /** The time of year, 0 at midsummer. */

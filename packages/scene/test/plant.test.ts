@@ -45,6 +45,7 @@ const SPECIES = [
   "common_duckweed",
   "aloe_vera",
   "banana",
+  "giant_kelp",
 ];
 const FORM: Readonly<Record<string, string>> = {
   garden_tulip: "herb",
@@ -65,6 +66,7 @@ const FORM: Readonly<Record<string, string>> = {
   common_duckweed: "aquatic",
   aloe_vera: "rosette",
   banana: "pseudostem",
+  giant_kelp: "kelp",
 };
 
 /** Whether a species floats free on the water, its roots hanging in it. */
@@ -79,11 +81,14 @@ const still = (asset: string): boolean =>
 
 /** Whether a species wilts: not a cactus or anything in water. */
 const wilts = (asset: string): boolean =>
-  FORM[asset] !== "cactus" && FORM[asset] !== "aquatic";
+  FORM[asset] !== "cactus" && FORM[asset] !== "aquatic" && !alga(asset);
 
-/** The poses that show its roots: a floating plant's always hang in sight. */
+/** Whether a species is a kelp: a brown alga Plant draws, not a plant. */
+const alga = (asset: string): boolean => FORM[asset] === "kelp";
+
+/** The poses that show its roots: a floating plant's always hang in sight, and a kelp has none. */
 const rootsShown = (asset: string): Record<string, unknown>[] =>
-  floating(asset) ? [] : [{ roots: true }];
+  floating(asset) || alga(asset) ? [] : [{ roots: true }];
 
 /** Whether a tree keeps its leaves the year round. */
 const evergreen = (asset: string): boolean => asset === "scots_pine";
@@ -101,19 +106,21 @@ const seedCut = (asset: string): boolean =>
   FORM[asset] !== "pseudostem" &&
   asset !== "scots_pine";
 
-/** Whether a species makes spores, not flowers and seeds. */
+/** Whether a species makes spores, not flowers and seeds: a fern, a moss, a kelp's zoospores. */
 const spores = (asset: string): boolean =>
-  FORM[asset] === "fern" || FORM[asset] === "moss";
+  FORM[asset] === "fern" || FORM[asset] === "moss" || alga(asset);
 
 /** The organs a species' close views draw, and the one its first stages grow from. */
 const organsOf = (asset: string): string[] =>
-  spores(asset)
-    ? ["leaf", "spores"]
-    : floating(asset)
-      ? ["leaf", "flower", "fruit", "seed", "root"]
-      : seedless(asset)
-        ? ["leaf", "flower", "fruit"]
-        : ["leaf", "flower", "fruit", "seed"];
+  alga(asset)
+    ? ["blade", "holdfast", "apex", "spores"]
+    : spores(asset)
+      ? ["leaf", "spores"]
+      : floating(asset)
+        ? ["leaf", "flower", "fruit", "seed", "root"]
+        : seedless(asset)
+          ? ["leaf", "flower", "fruit"]
+          : ["leaf", "flower", "fruit", "seed"];
 /** A water plant and a pseudostem herb grown from a sucker draw no first stages up close. */
 const earlyOf = (asset: string): string | null =>
   FORM[asset] === "aquatic" || FORM[asset] === "pseudostem"
@@ -206,8 +213,8 @@ void suite("Plant", () => {
         // by the water; each says so (below).
         ...(still(asset) ? [] : [{ sway: 0.25, wind: 1 }]),
         ...(wilts(asset) ? [{ mood: "wilted" }] : []),
-        { days: 0.5 },
-        { mood: "night" },
+        // A kelp has no flowers to shut, and refuses the night (below).
+        ...(alga(asset) ? [] : [{ days: 0.5 }, { mood: "night" }]),
         { outline: "ink" },
         ...organsOf(asset).map((organ) => ({ organ })),
         // A catkin and a cone have nothing to open, and a spore plant no flower.
@@ -773,6 +780,89 @@ void suite("Plant", () => {
       ["hand", "finger", "pedicel", "floralRelic"],
       ["seeds"],
     );
+    // A kelp, a brown alga: a holdfast of haptera on the rock, fronds
+    // rising through the water to trail along its surface, blades on
+    // gas bladders; none of a plant's parts.
+    const plantParts = [
+      "stem",
+      "leaves",
+      "roots",
+      "flowers",
+      "fruit",
+      "seeds",
+      "soil",
+      "trunk",
+      "crown",
+    ];
+    await has(
+      { asset: "giant_kelp" },
+      [
+        "rock",
+        "holdfast",
+        "haptera",
+        "stipes",
+        "blades",
+        "pneumatocysts",
+        "apicalBlade",
+        "canopy",
+        "sporophylls",
+        "sori",
+        "water",
+        "waterSurface",
+      ],
+      plantParts,
+    );
+    // Its microscopic life, in the lens: zoospores, then gametophytes,
+    // an egg on the female, and the young sporophyte.
+    await has(
+      { asset: "giant_kelp", grow: 0 },
+      ["spores", "rock"],
+      ["maleGametophyte", "blades", "canopy"],
+    );
+    await has(
+      { asset: "giant_kelp", grow: 1 },
+      ["maleGametophyte", "femaleGametophyte"],
+      ["spores", "egg"],
+    );
+    await has({ asset: "giant_kelp", grow: 2 }, [
+      "egg",
+      "oogonium",
+      "antherozoids",
+      "femaleGametophyte",
+    ]);
+    await has(
+      { asset: "giant_kelp", grow: 3 },
+      ["youngSporophyte", "femaleGametophyte"],
+      ["egg", "canopy"],
+    );
+    // Its fronds reach the surface at 4, before its sporophylls.
+    await has(
+      { asset: "giant_kelp", grow: 4 },
+      ["stipes", "blades", "pneumatocysts", "apicalBlade"],
+      ["sporophylls", "sori"],
+    );
+    await has(
+      { asset: "giant_kelp", organ: "blade" },
+      ["blade", "pneumatocyst", "stipe", "corrugations", "marginalTeeth"],
+      ["leaf", "petiole", "veins", "midrib"],
+    );
+    await has(
+      { asset: "giant_kelp", organ: "holdfast" },
+      ["rock", "holdfast", "haptera", "primaryStipe", "dichotomies", "stipe"],
+      ["roots", "soil"],
+    );
+    await has(
+      { asset: "giant_kelp", organ: "spores" },
+      ["sporophylls", "sori", "sporangia", "spores", "stipe"],
+      ["indusium", "annulus", "capsule"],
+    );
+    await has({ asset: "giant_kelp", organ: "apex" }, [
+      "apicalBlade",
+      "splitting",
+      "pneumatocysts",
+      "blades",
+      "stipe",
+    ]);
   });
 
   void test("a rosette's leaf cut keeps CAM's hours and gives its water up in a drought", async () => {
@@ -1184,6 +1274,21 @@ void suite("Plant", () => {
       ],
       ["hairs"],
     );
+    // A kelp's stipe: meristoderm, cortex, the trumpet hyphae that
+    // carry its sugars where the cortex meets the medulla; no phloem,
+    // xylem or bundles, which are a plant's.
+    await cut(
+      "giant_kelp",
+      "stipe",
+      ["meristoderm", "cortex", "trumpetHyphae", "medulla"],
+      ["phloem", "xylem", "bundles", "epidermis", "pith"],
+    );
+    await cut(
+      "giant_kelp",
+      "blade",
+      ["meristoderm", "cortex", "medulla"],
+      ["phloem", "xylem", "palisade", "spongy", "stomata"],
+    );
     await cut("white_water_lily", "petiole", [
       "epidermis",
       "airCanals",
@@ -1420,6 +1525,50 @@ void suite("Plant", () => {
         "organ",
         /not cut here/,
       ],
+      // A kelp: a brown alga, not a plant; each plant part refused,
+      // naming the kelp's own to ask for.
+      [{ asset: "giant_kelp", organ: "leaf" }, "organ", /"organ": "blade"/],
+      [{ asset: "giant_kelp", organ: "stem" }, "organ", /"organ": "stipe"/],
+      [{ asset: "giant_kelp", organ: "root" }, "organ", /"organ": "holdfast"/],
+      [{ asset: "giant_kelp", organ: "flower" }, "organ", /"organ": "spores"/],
+      [{ asset: "giant_kelp", organ: "fruit" }, "organ", /"organ": "spores"/],
+      [{ asset: "giant_kelp", organ: "seed" }, "organ", /zoospore/],
+      [{ asset: "giant_kelp", organ: "petiole" }, "organ", /pneumatocyst/],
+      [{ asset: "giant_kelp", roots: true }, "roots", /holdfast/],
+      [{ asset: "giant_kelp", wilt: 0.5 }, "wilt", /does not wilt/],
+      [{ asset: "giant_kelp", mood: "wilted" }, "mood", /does not wilt/],
+      [{ asset: "giant_kelp", year: 0.3 }, "year", /fronds? lives?/],
+      [{ asset: "giant_kelp", season: "winter" }, "season", /"grow"/],
+      [{ asset: "giant_kelp", days: 0.5 }, "days", /no flowers/],
+      [{ asset: "giant_kelp", mood: "night" }, "mood", /no flowers/],
+      [{ asset: "giant_kelp", light: 1 }, "light", /pneumatocysts/],
+      [{ asset: "giant_kelp", open: 0.5 }, "open", /sori/],
+      [{ asset: "giant_kelp", leaf: { length: 30 } }, "leaf", /"thallus"/],
+      [{ asset: "giant_kelp", stem: { width: 2 } }, "stem", /stipes/],
+      [{ asset: "giant_kelp", root: { depth: 20 } }, "root", /holdfast/],
+      [{ asset: "giant_kelp", spores: { size: 9 } }, "spores", /zoospore/],
+      [{ asset: "giant_kelp", organ: "stipe" }, "organ", /"section": true/],
+      [{ asset: "giant_kelp", section: true }, "section", /"stipe" or "blade"/],
+      [
+        { asset: "giant_kelp", organ: "spores", grow: 5 },
+        "grow",
+        /young sporophyte/,
+      ],
+      [
+        { asset: "giant_kelp", thallus: { bladder: "terminal" } },
+        "thallus",
+        /"blades"/,
+      ],
+      [
+        { asset: "giant_kelp", organ: "holdfast", section: true },
+        "section",
+        /not cut here.*"organ": "stipe"/,
+      ],
+      // A kelp's parts, and its thallus, no plant's.
+      [{ asset: "garden_tulip", organ: "blade" }, "organ", /brown alga/],
+      [{ asset: "garden_tulip", organ: "holdfast" }, "organ", /"roots": true/],
+      [{ asset: "english_oak", organ: "stipe" }, "organ", /"organ": "stem"/],
+      [{ asset: "garden_tulip", thallus: { fronds: 3 } }, "thallus", /kelp/],
       [{ asset: "garden_tulip", stem: { corm: 30 } }, "stem", /pseudostem/],
       [{ asset: "garden_tulip", leaf: { tears: 4 } }, "leaf", /pseudostem/],
       [
@@ -1479,11 +1628,13 @@ void suite("Plant", () => {
       }
     };
     const organs = ["leaf", "stem", "flower", "seed", "root", "spores"];
+    // A kelp's parts, which no plant has.
+    const alga = ["stipe", "blade", "holdfast", "apex"];
     for (const asset of SPECIES) {
-      const cut = [...organs, "petiole", "fruit"].filter(
+      const cut = [...organs, "petiole", "fruit", ...alga].filter(
         (o) => refusal(asset, o) === undefined,
       );
-      for (const organ of [...organs, "fruit", "petiole"]) {
+      for (const organ of [...organs, "fruit", "petiole", ...alga]) {
         const why = refusal(asset, organ);
         if (
           why === undefined ||
@@ -1835,7 +1986,8 @@ void suite("Plant", () => {
           // A head opening rises tallest before it nods; a young one
           // following the sun, tallest at dusk.
           { grow: 4.7 },
-          { grow: 4.6, days: 0.25 },
+          // A kelp, which has no days to keep, its fronds reaching the surface.
+          ...(alga(asset) ? [{ grow: 4 }] : [{ grow: 4.6, days: 0.25 }]),
         ]) {
           if ("organ" in extra) {
             continue;

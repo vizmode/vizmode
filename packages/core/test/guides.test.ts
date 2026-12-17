@@ -555,6 +555,12 @@ void suite("bodies", () => {
       "musa",
       "acuminata",
       "cavendish",
+      // Nor a kelp, the brown alga Plant draws, by its species.
+      "giant kelp",
+      "macrocystis",
+      "pyrifera",
+      "bladder kelp",
+      "huiro",
     ]) {
       assert.doesNotMatch(words, new RegExp(`\\b${kind}s?\\b`, "i"), kind);
     }

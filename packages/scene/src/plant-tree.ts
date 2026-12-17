@@ -964,6 +964,7 @@ export function treeBounds(
     open: 1,
     wilt: 0,
     bend: 0,
+    swing: 0,
     day: 0,
     year: 0,
     light: null,
