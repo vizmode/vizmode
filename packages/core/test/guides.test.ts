@@ -566,6 +566,11 @@ void suite("bodies", () => {
       "pyrifera",
       "bladder kelp",
       "huiro",
+      "bull kelp",
+      "bullwhip kelp",
+      "ribbon kelp",
+      "nereocystis",
+      "luetkeana",
     ]) {
       assert.doesNotMatch(words, new RegExp(`\\b${kind}s?\\b`, "i"), kind);
     }

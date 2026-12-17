@@ -1,0 +1,143 @@
+{
+  "name": "bull_kelp",
+  "title": "Bull kelp (a brown alga)",
+  "plan": "Plant",
+  "build": {
+    "form": "kelp",
+    "size": 1200,
+    "thallus": {
+      "holdfast": 20,
+      "holdfastHeight": 10,
+      "haptera": 0.6,
+      "primary": 0,
+      "dichotomies": 0,
+      "fronds": 1,
+      "stipe": 0.9,
+      "canopy": 0,
+      "hollow": 0.33,
+      "apophysis": 5,
+      "blade": 200,
+      "bladeWidth": 7,
+      "tooth": 0,
+      "surface": "smooth",
+      "ruffle": 1.1,
+      "bladder": "terminal",
+      "blades": 40,
+      "clusters": 2,
+      "bladderLength": 11.5,
+      "bladderWidth": 10.5,
+      "sporophylls": 0,
+      "sorus": 20,
+      "color": "#71602b",
+      "shade": "#4e371c",
+      "stipeColor": "#8a601a",
+      "holdfastColor": "#2e2014",
+      "soriColor": "#3e2a14",
+      "zoospore": 6.5,
+      "anatomy": {
+        "meristoderm": 0.03,
+        "medulla": 0.42,
+        "wall": 0.45
+      }
+    }
+  },
+  "terms": {
+    "common": ["bull kelp", "bullwhip kelp", "ribbon kelp"],
+    "scientific": ["Nereocystis luetkeana"],
+    "ncbitaxon": ["NCBITaxon:117523"]
+  },
+  "sources": [
+    "springer_2010",
+    "liggan_martone_2020",
+    "liggan_2016",
+    "breitkreutz_2022",
+    "coleman_2020",
+    "dobkowski_2021",
+    "eflora_bc_nereocystis",
+    "simon_bull_kelp",
+    "eflora_ca_nereocystis",
+    "weigel_2023",
+    "fmib_nereocystis_bulb",
+    "commons_bull_kelp_victoria",
+    "commons_bull_kelp_ashore",
+    "celis_2012",
+    "ncbi_taxonomy"
+  ],
+  "cites": [
+    {
+      "source": "springer_2010",
+      "url": "https://farallones.org/wp-content/uploads/2018/09/Ecosystem-Based-Management-of-Bull-Kelp.pdf",
+      "facts": "a hapterous holdfast, small beside the giant kelp's; a single stipe in a lifetime, which cannot regrow; a long, slim stipe about 1/3 inch (8.5 mm) across ending in a gas-filled spherical pneumatocyst; up to the upper third of the stipe hollow; bedrock and boulders 3-20 m deep; canopy 10-17 m by midsummer; 30-60 blades up to 4 m; sori on the blades, over 30 cm long, made near the blade's base and ripening toward its tip, abscising whole and releasing their spores within 1-4 h; essentially annual; young sporophytes in spring at the canopy by midsummer; growth up to 6 cm a day; biflagellate zoospores, microscopic male and female gametophytes; photosynthate carried by sieve elements in the medulla; judged from it: one stipe (no dichotomies, no primary stipe apart from it), the upper 0.33 of it hollow; sori on the floating blades and no sporophylls; the sori 20 cm, within 'more than 30 cm', two on each fertile blade at 0.55 and 0.75 of its length, the count and places unmeasured; the blades fertile from stage 4.4, their sori ripe by 5; the stipe cut's meristoderm 0.03 and medulla 0.42 of its radius, schematic, the medulla larger than the giant kelp's where it tears open into the cavity"
+    },
+    {
+      "source": "liggan_martone_2020",
+      "url": "https://www3.botany.ubc.ca/martone/Liggan%20Martone%202020%20Nereocystis%20gas%20composition.pdf",
+      "facts": "a single gas-filled float (pneumatocyst) a thallus; pneumatocysts begin at the stipe-blade transition once the sporophyte is 15 cm; gas below atmospheric pressure, about 79 kPa; O2 59.9%, CO 1.2%, CO2 0.6%, the rest probably mostly N2; walls thick and resisting compression"
+    },
+    {
+      "source": "liggan_2016",
+      "url": "https://themarinedetective.com/wp-content/uploads/2019/06/ubc_2016_may_liggan_lauran-1.pdf",
+      "facts": "pneumatocysts 3 cm3 at depth to 1,200 cm3 near the surface, 200-1,200 cm3 only above 2 m; older ones a cylindrical hollow stipe and a spherical end; they buckle at about 35 m; growth up to 6 cm a day; judged from it: the bulb drawn growing from 0.14 of its width at depth, (3/1200)^(1/3), to full width at the surface"
+    },
+    {
+      "source": "breitkreutz_2022",
+      "url": "https://www3.botany.ubc.ca/martone/Breitkreutz%20Martone%202022%20JPhycol%20Blade%20clustering%20Nereocystis%20kelp.pdf",
+      "facts": "a sporophyte begins with one blade that splits lengthwise as it grows; up to 100 blades, up to 4 m; blades 58-187.5 cm (mean 92) and 2.4-15.8 cm wide (mean 7.5) at Stanley Park, 7-225.5 cm and 0.1-18.9 cm at Bamfield; ruffle index 1.00-1.37, means 1.10 and 1.04; the stipe may exceed 36 m; judged from it: the blade 200 cm by 7 cm, between the measured means and the 4 m maximum, its width the Stanley Park mean; its ruffle index 1.1; one blade at first, splitting into more until all are grown at stage 5"
+    },
+    {
+      "source": "coleman_2020",
+      "url": "https://www3.botany.ubc.ca/martone/Coleman%20Martone%202020%20Nereocystis%20morphological%20plasticity.pdf",
+      "facts": "a young blade 0.6 mm thick at its midline, its margins thinner; calm-water blades wide with wavy margins, exposed-water blades narrow, flat and strap-like; judged from it: the blade smooth, its margin gently ruffled, not corrugated across"
+    },
+    {
+      "source": "dobkowski_2021",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8363980",
+      "facts": "the stipe's hollow region nearest the surface, its oldest tissue; the narrow stipe above the holdfast the most extensible; growth up to 6 cm a day"
+    },
+    {
+      "source": "eflora_bc_nereocystis",
+      "url": "https://linnet.geog.ubc.ca/Atlas/Atlas.aspx?sciname=Nereocystis+luetkeana&NoTransfer=1",
+      "facts": "holdfast up to 40 cm across, usually much smaller; stipe usually about 10 m, to 36 m, about 1 cm across at its base and wider above; two bunches of up to 64 blades at the pneumatocyst; subtidal to about 17 m; judged from it: the kelp standing in 1200 cm of water, its stipe grown to reach the surface; the holdfast 20 cm across and 10 cm tall, between SIMoN's 10 cm and the 40 cm maximum, its height half its width from the FMIB holdfast plates; the stipe 0.9 cm at its base, widening over its hollow top to 5 cm under the bulb, the end width unmeasured (about 8 cm on the large specimen in the FMIB plate); 40 blades in two clusters, 20 each, inside the cited 30-60"
+    },
+    {
+      "source": "simon_bull_kelp",
+      "url": "https://sanctuarysimon.org/dbtools/species-database/species-info-ajax.php?sID=75",
+      "facts": "haptera finger-like, the holdfast about 10 cm across; stipe 10-20 m, 1 cm across at its base, thickening toward the surface; the float up to 15 cm across; two clusters of long, narrow blades from the float, up to 64 each; judged from it: the haptera 6 mm thick where they leave the holdfast, unmeasured, a little under the giant kelp's 7 mm for a smaller holdfast"
+    },
+    {
+      "source": "eflora_ca_nereocystis",
+      "url": "https://ucjeps.berkeley.edu/seaweedflora/eflora_display.php?tid=12",
+      "facts": "seen only as search excerpts: the stipe solid and cylindrical through most of its length, its upper portion an elongate hollow apophysis ending in an ovoid to spherical pneumatocyst 9-15 cm; blades in 2-4 clusters from short (0.5 cm) dichotomous branches at its top; sori rectangular, May to December; judged from it: the bulb 10.5 cm across and 11.5 cm along the stipe, slightly ovoid, the middle of 9-15 cm and inside the cited volumes; the blades' short forks at its top in two clusters on opposite sides"
+    },
+    {
+      "source": "weigel_2023",
+      "url": "https://par.nsf.gov/servlets/purl/10483971",
+      "facts": "the fertilized egg in its oogonium grows into the young sporophyte; gametophytes at 5-21 C, sporophyte production peaking at 10-14 C"
+    },
+    {
+      "source": "fmib_nereocystis_bulb",
+      "url": "https://commons.wikimedia.org/wiki/File:FMIB_48468_Longitudinal_section_of_the_Bulf_of_Nereosystis.jpeg",
+      "facts": "two bulbs cut lengthwise beside a ruler (S. M. Zeller, USDA Report 100, 1915, plate IV, public domain): the hollow stipe's cavity open into the bulb's, the stipe flaring smoothly into it; measured on it, the ruler taken as 6 inches: the hollow stipe about 8 cm across with a wall 1.7 cm, 0.45 of its radius; the bulb 11 cm across with a wall 1.5 cm; judged from it: the hollow stipe's wall 0.45 of its radius"
+    },
+    {
+      "source": "commons_bull_kelp_victoria",
+      "url": "https://commons.wikimedia.org/wiki/File:Nereocystis_Luetkeana,_Victoria_BC,_2013-Oct-27.jpg",
+      "facts": "sunlit beach-cast stipes sampled #8A601A and blades #71602B (CC BY-SA 4.0); judged from it: the stipe and bulb #8a601a, the blade #71602b"
+    },
+    {
+      "source": "commons_bull_kelp_ashore",
+      "url": "https://commons.wikimedia.org/wiki/File:Nereocystis_luetkeana_washed_ashore.jpg",
+      "facts": "a whole top washed ashore, its stipe, bulb and two clusters of blades; blades on wet sand sampled #4E371C, the stipe #362515 (CC BY 3.0); judged from it: the blade's shadowed face #4e371c; the holdfast #2e2014 and the sori #3e2a14, darker, unsampled; the lower stipe drawn darker toward the holdfast"
+    },
+    {
+      "source": "celis_2012",
+      "url": "https://www.redalyc.org/pdf/1750/175024254005.pdf",
+      "facts": "the giant kelp's zoospores, gametophytes and young sporophyte, measured; taken for the bull kelp, of the same order, whose microscopic stages no source measured; judged from it: the zoospore 6.5 um, within the giant kelp's 6-8, and the gametophytes drawn at the giant kelp's sizes"
+    },
+    {
+      "source": "ncbi_taxonomy",
+      "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=taxonomy&id=117523&retmode=xml",
+      "facts": "NCBITaxon 117523, Nereocystis luetkeana (K.Mertens) Postels & Ruprecht 1840, basionym Fucus luetkeanus K.Mertens 1829: Eukaryota, Sar, Stramenopiles, Ochrophyta, Phaeophyceae, Laminariales, Laminariaceae"
+    }
+  ]
+}

@@ -9,7 +9,9 @@
  * forks near its base (its dichotomies) into fronds. Each frond is a
  * stipe carrying blades at intervals, each blade joined to the stipe by
  * its gas bladder (pneumatocyst), or, in a kelp whose bladder is one
- * terminal bulb, its blades streaming from that bulb. A frond grows at
+ * terminal bulb, its blades streaming in clusters from that bulb, the
+ * stipe solid below and hollow at its top, widening into the bulb, and
+ * the sori on the blades themselves (`bulbFrond`). A frond grows at
  * its tip, where an apical scimitar blade splits off new blades; it
  * rises through the water and, reaching the surface, trails along it,
  * the fronds together a canopy. Sporophylls near the base bear sori.
@@ -149,6 +151,8 @@ export interface FrondSlot {
   readonly sway: number;
   /** Where it is in the surge's cycle, radians: each frond swings in its own. */
   readonly phase: number;
+  /** Which way it trails at the surface, radians round the vertical. */
+  readonly trail: number;
 }
 
 /** A cubic curve's point at `u`. */
@@ -229,7 +233,9 @@ export function frondsOf(b: PlantBuild): FrondSlot[] {
       path.push(cubic(base, p1, p2, s, q / 28));
     }
     const canopy = t.canopy * (0.45 + 0.55 * hashed(i, 4));
-    const steps = Math.max(2, Math.ceil(canopy / (depth * 0.03)));
+    // A kelp whose stipe ends at the surface, in its bulb, trails none.
+    const steps =
+      canopy > 0 ? Math.max(2, Math.ceil(canopy / (depth * 0.03))) : 0;
     for (let q = 1; q <= steps; q++) {
       const along = (canopy * q) / steps;
       const wave = libm.sin(along / Math.max(1, t.canopy * 0.35) + i) * 0.03;
@@ -252,6 +258,7 @@ export function frondsOf(b: PlantBuild): FrondSlot[] {
       full: at.at(-1)!,
       sway: 0.85 + 0.3 * hashed(i, 5),
       phase: TAU * hashed(i, 8),
+      trail,
     });
   }
   return out;
@@ -581,7 +588,7 @@ export function drawKelp(b: PlantBuild, st: PlantState): Whole {
   // The sporophylls, grown from 4.4 to 5, their sori darkening from
   // 4.7 to ripe at 5 (judged: fertile once grown).
   const fertile = smoothstep(clamp((g - 4.4) / 0.6));
-  if (fertile > 0) {
+  if (fertile > 0 && t.sporophylls > 0) {
     const leaves: Vec[][] = [];
     const sori: Vec[][] = [];
     for (const s of sporophyllsOf(t, hold)) {
@@ -634,6 +641,17 @@ export function drawKelp(b: PlantBuild, st: PlantState): Whole {
   const bladdersOn: Vec[][] = [];
   const apices: Vec[][] = [];
   const apicesOn: Vec[][] = [];
+  const term: BulbParts = {
+    stipes: [],
+    hollows: [],
+    bulbs: [],
+    lights: [],
+    lit: [],
+    shade: [],
+    sori: [],
+    surfaced: false,
+    anchors: {},
+  };
   const fronds = frondsOf(b);
   const canopyColor = mix(t.color, t.stipeColor, 0.3);
   let longest: { f: FrondSlot; L: number } | undefined;
@@ -648,6 +666,10 @@ export function drawKelp(b: PlantBuild, st: PlantState): Whole {
     }
     if (L < f.full && (growing === undefined || L > growing.L)) {
       growing = { f, L };
+    }
+    if (t.bladder === "terminal") {
+      bulbFrond(w, b, st, f, L, term);
+      continue;
     }
     const moved = (p: V3): V3 => surged(p, depth, swingOf(st, f), f.sway);
     // Its stipe, split where it reaches the surface.
@@ -673,10 +695,7 @@ export function drawKelp(b: PlantBuild, st: PlantState): Whole {
       stipesOn.push(above);
     }
     // Its blades.
-    const blades =
-      t.bladder === "terminal"
-        ? terminalBlades(t, L, f)
-        : bladesOf(t, L).map((x) => ({ ...x, at: x.s }));
+    const blades = bladesOf(t, L).map((x) => ({ ...x, at: x.s }));
     for (const bl of blades) {
       const here = along(f, bl.at);
       const p = moved(here.p);
@@ -729,22 +748,8 @@ export function drawKelp(b: PlantBuild, st: PlantState): Whole {
       const isLit = hashed(bl.j, f.i + 11) < 0.55;
       (surface ? (isLit ? litOn : shadeOn) : isLit ? lit : shade).push(outline);
     }
-    // A terminal bulb at the top of its stipe.
-    if (t.bladder === "terminal") {
-      const bulb = moved(end.p);
-      (L > f.rise ? bladdersOn : bladders).push(
-        bladderOn(
-          w,
-          sub3(bulb, scale3(end.d, t.bladderLength)),
-          end.d,
-          norm3(cross3(end.d, [0, 1, 0])),
-          t.bladderLength,
-          t.bladderWidth / 2,
-        ),
-      );
-    }
     // The apical scimitar blade, on a frond still growing.
-    if (L < f.full && t.bladder === "each") {
+    if (L < f.full) {
       const grownA = smoothstep(clamp(L / (t.apex * 2)));
       const d = end.d;
       const flatSide = cross3(d, UP);
@@ -828,6 +833,10 @@ export function drawKelp(b: PlantBuild, st: PlantState): Whole {
       ]),
     );
   }
+  if (t.bladder === "terminal") {
+    emitBulbFronds(t, k, term, under, on);
+    Object.assign(anchors, term.anchors);
+  }
   // The water over the rock, clear; its surface the canopy lies on.
   const water = block(w, sea, 0, depth);
   const surface = top(w, sea, depth);
@@ -846,10 +855,12 @@ export function drawKelp(b: PlantBuild, st: PlantState): Whole {
     const { f, L } = longest;
     const moved = (p: V3): V3 => surged(p, depth, swingOf(st, f), f.sway);
     anchors["stipe"] = pageOf(w, moved(along(f, Math.min(L, f.rise) * 0.4).p));
-    anchors["fronds"] = pageOf(
-      w,
-      moved(along(f, Math.min(L, f.rise) * 0.62).p),
-    );
+    if (t.bladder === "each") {
+      anchors["fronds"] = pageOf(
+        w,
+        moved(along(f, Math.min(L, f.rise) * 0.62).p),
+      );
+    }
     const mid = bladesOf(t, L).find((x) => x.s > Math.min(L, f.rise) * 0.5);
     if (mid !== undefined && t.bladder === "each") {
       const p = moved(along(f, mid.s).p);
@@ -880,19 +891,303 @@ export function drawKelp(b: PlantBuild, st: PlantState): Whole {
   return { els, pts, anchors };
 }
 
-/** A terminal bulb's blades, all streaming from it at the stipe's top. */
-function terminalBlades(
-  t: Thallus,
-  length: number,
+// ----- A stipe ending in one bulb ---------------------------------------------------------
+
+/** A terminal bulb's fronds as drawn: their stipes, bulbs and blades, gathered to be drawn as parts. */
+interface BulbParts {
+  /** The solid lower stipes, lines; the hollow upper stipes widening to their bulbs, outlines. */
+  readonly stipes: Vec[][];
+  readonly hollows: Vec[][];
+  readonly bulbs: Vec[][];
+  readonly lights: Vec[][];
+  readonly lit: Vec[][];
+  readonly shade: Vec[][];
+  readonly sori: Vec[][];
+  /** Whether a bulb has reached the surface, its blades drawn over the water's. */
+  surfaced: boolean;
+  readonly anchors: Record<string, Vec>;
+}
+
+/**
+ * How small a bulb is at depth, a share of its grown width: a young
+ * bulb holds some 3 cm³ of gas and a grown one at the surface up to
+ * 1,200 (Liggan 2016), so its width grows from (3/1200)^(1/3), 0.14.
+ */
+const BULB_YOUNG = 0.14;
+
+/** A blade's full width is reached this share along it from its narrow foot (judged: within 10 to 20 cm of a 2 m blade). */
+const STRAP_FOOT = 0.075;
+
+/**
+ * A frond whose stipe ends in one bulb (`bladder: "terminal"`): its
+ * stipe rising from the holdfast, solid and slim below, hollow over its
+ * top `hollow` share and widening there to `apophysis` under the bulb;
+ * the bulb (its pneumatocyst) floating with its top at the surface once
+ * the stipe reaches it, small at depth and growing as it rises; its
+ * blades in `clusters` on opposite sides of the bulb's top, each a long
+ * strap streaming in the water with the swell, narrow at its foot, full
+ * width within some 15 cm, tapering at its tip (judged), its outer part
+ * sinking a little under the surface. Sori lie on the blades (`sorus`
+ * cm long), two on each fertile blade over its middle and outer part,
+ * the ripest outermost (judged from "maturity increases toward the
+ * distal edge", Springer 2010).
+ */
+function bulbFrond(
+  w: View,
+  b: PlantBuild,
+  st: PlantState,
   f: FrondSlot,
-): { at: number; j: number; grown: number; bladder: number }[] {
-  const grown = smoothstep(clamp(length / f.full));
-  return Array.from({ length: t.blades }, (_, j) => ({
-    at: length,
-    j,
-    grown,
-    bladder: 0,
-  }));
+  L: number,
+  out: BulbParts,
+): void {
+  const t = b.thallus;
+  const k = w.k;
+  const g = st.grow;
+  const depth = b.size;
+  const swing = swingOf(st, f);
+  const moved = (p: V3): V3 => surged(p, depth, swing, f.sway);
+  // The bulb, its size grown with the stipe's length toward the surface.
+  const grown = smoothstep(clamp(L / f.full));
+  const bf = lerp(BULB_YOUNG, 1, grown);
+  const R = (t.bladderWidth / 2) * bf;
+  const Lb = t.bladderLength * bf;
+  const end = along(f, L);
+  const center = along(f, Math.max(0, L - Lb * 0.5)).p;
+  // The stipe, to inside the bulb: solid below, widening over its hollow top.
+  const stop = Math.max(0, L - Lb * 0.6);
+  const s0 = stop * (1 - t.hollow);
+  const wide = lerp(t.stipe, Math.max(t.stipe, t.apophysis), bf);
+  const radius = (s: number): number =>
+    t.hollow > 0 && s > s0
+      ? lerp(t.stipe, wide, libm.pow(clamp((s - s0) / (stop - s0)), 1.4)) / 2
+      : t.stipe / 2;
+  const at: number[] = [];
+  for (let q = 0; q < f.at.length && f.at[q]! < stop; q++) {
+    at.push(f.at[q]!);
+  }
+  at.push(stop);
+  // Close enough along its hollow top that its widening reads.
+  const s1 = t.hollow > 0 ? s0 : stop;
+  const fine: number[] = [];
+  for (const s of at) {
+    if (s < s1) {
+      fine.push(s);
+    }
+  }
+  if (t.hollow > 0) {
+    for (let q = 0; q <= 12; q++) {
+      fine.push(lerp(s0, stop, q / 12));
+    }
+  }
+  const mids = fine.map((s) => pageOf(w, moved(along(f, s).p)));
+  const lower = mids.filter((_, i) => fine[i]! <= s1);
+  if (lower.length > 1) {
+    out.stipes.push(lower);
+  }
+  if (t.hollow > 0) {
+    const left: Vec[] = [];
+    const right: Vec[] = [];
+    fine.forEach((s, i) => {
+      if (s < s0) {
+        return;
+      }
+      const a = mids[Math.max(0, i - 1)]!;
+      const z = mids[Math.min(mids.length - 1, i + 1)]!;
+      const dx = z[0] - a[0];
+      const dy = z[1] - a[1];
+      const n = Math.hypot(dx, dy) || 1;
+      const r = radius(s) * k;
+      const c = mids[i]!;
+      left.push([c[0] - (dy / n) * r, c[1] + (dx / n) * r]);
+      right.push([c[0] + (dy / n) * r, c[1] - (dx / n) * r]);
+    });
+    if (left.length > 1) {
+      out.hollows.push([...left, ...right.reverse()]);
+      out.anchors["apophysis"] = pageOf(
+        w,
+        moved(along(f, lerp(s0, stop, 0.55)).p),
+      );
+    }
+  }
+  // The bulb: round, a little longer along the stipe, lit from above.
+  const pc = pageOf(w, moved(center));
+  const up = pageOf(w, moved(add3(center, end.d)));
+  const turn = libm.atan2(up[1] - pc[1], up[0] - pc[0]);
+  out.bulbs.push(oval(pc, (Lb / 2) * k, R * k, 20, turn));
+  out.lights.push(
+    oval(
+      [pc[0] - R * k * 0.3, pc[1] + R * k * 0.3],
+      R * k * 0.35,
+      R * k * 0.25,
+      12,
+      0.6,
+    ),
+  );
+  out.anchors["pneumatocyst"] = [pc[0] + R * k * 0.4, pc[1] - R * k * 0.2];
+  if (L >= f.full * 0.98) {
+    out.surfaced = true;
+  }
+  // The blades: one at first, splitting lengthwise into more as it
+  // grows (Breitkreutz 2022), all of them grown by stage 5.
+  const bg = smoothstep(clamp((g - 3) / 2));
+  const count = Math.max(1, Math.round(t.blades * bg));
+  const len = t.blade * lerp(0.1, 1, bg);
+  const half = (t.bladeWidth / 2) * lerp(0.4, 1, bg);
+  const apex = end.p;
+  const fertile = smoothstep(clamp((g - 4.4) / 0.6));
+  const ripe = smoothstep(clamp((g - 4.7) / 0.3));
+  const nc = Math.min(t.clusters, count);
+  let shown = false;
+  for (let j = 0; j < count; j++) {
+    const c = j % nc;
+    const inC = Math.floor(j / nc);
+    const per = Math.ceil(count / nc);
+    // Clusters round the bulb's top, two on opposite sides, each
+    // streaming out from its own side and fanning half a radian either
+    // way of its course (judged: the blades spread from the bulb in
+    // slack water, in a current all trail down it).
+    const course = f.trail + (TAU * c) / nc;
+    const side: V3 = [libm.cos(course), libm.sin(course), 0];
+    const foot = add3(apex, scale3(side, R * 0.3));
+    const fan = lerp(-0.5, 0.5, (inC + 0.5) / per);
+    const a = course + fan + (hashed(j, 21) - 0.5) * 0.2;
+    const dir: V3 = [libm.cos(a), libm.sin(a), 0];
+    const flat: V3 = [-dir[1], dir[0], 0];
+    // Its outer part hangs into the water (judged: by 15 to 40% of its length).
+    const dip = lerp(0.15, 0.4, hashed(j, 30));
+    const twist = 0.35 + 0.8 * hashed(j, 40);
+    const curl = (hashed(j, 50) - 0.5) * 1.2;
+    const left: Vec[] = [];
+    const right: Vec[] = [];
+    const mid: V3[] = [];
+    const n = 14;
+    const pointAt = (u: number): { p: V3; x: V3 } => {
+      const s = len * u;
+      const sway = libm.sin(u * 4 + j * 1.7 + swing * 2) * len * 0.03 * u;
+      const p = add3(
+        add3(foot, scale3(dir, s * (1 - 0.25 * dip * u))),
+        add3(scale3(flat, sway), [0, 0, -len * dip * libm.pow(u, 1.6)]),
+      );
+      const tw = twist + curl * u;
+      const x = add3(scale3(flat, libm.cos(tw)), scale3(UP, libm.sin(tw)));
+      return { p: moved(p), x };
+    };
+    const width = (u: number): number =>
+      half *
+      lerp(0.15, 1, smoothstep(clamp(u / STRAP_FOOT))) *
+      (1 - 0.9 * smoothstep(clamp((u - 0.86) / 0.14)));
+    for (let q = 0; q <= n; q++) {
+      const u = q / n;
+      const { p, x } = pointAt(u);
+      mid.push(p);
+      const h = width(u);
+      left.push(pageOf(w, add3(p, scale3(x, h))));
+      right.push(pageOf(w, add3(p, scale3(x, -h))));
+    }
+    const outline = [...left, ...right.reverse()];
+    (hashed(j, 11) < 0.55 ? out.lit : out.shade).push(outline);
+    if (j === 0) {
+      out.anchors["blades"] = pageOf(w, mid[Math.round(n * 0.55)]!);
+    }
+    // Its sori, on a fertile blade.
+    if (t.sorus > 0 && fertile > 0 && hashed(j, 60) < 0.4) {
+      const span = Math.min(0.2, (t.sorus * lerp(0.4, 1, ripe)) / len);
+      for (const uc of [0.55, 0.75]) {
+        const l2: Vec[] = [];
+        const r2: Vec[] = [];
+        for (let q = 0; q <= 4; q++) {
+          const u = uc + (q / 4 - 0.5) * span;
+          const { p, x } = pointAt(u);
+          const h = width(u) * 0.8 * fertile;
+          l2.push(pageOf(w, add3(p, scale3(x, h))));
+          r2.push(pageOf(w, add3(p, scale3(x, -h))));
+        }
+        out.sori.push([...l2, ...r2.reverse()]);
+        if (!shown) {
+          out.anchors["sori"] = pageOf(w, pointAt(uc).p);
+          shown = true;
+        }
+      }
+    }
+  }
+}
+
+/** A terminal bulb's fronds drawn: the stipes under the water, the bulbs and their blades on it once surfaced. */
+function emitBulbFronds(
+  t: Thallus,
+  k: number,
+  parts: BulbParts,
+  under: Element[],
+  on: Element[],
+): void {
+  const thin = 0.004;
+  // The solid lower stipe a little darker toward the holdfast, as it
+  // is seen (judged: not so dark that it is lost in deep water).
+  const lower = mix(t.stipeColor, t.holdfastColor, 0.15);
+  const stipe: Element[] = [];
+  if (parts.stipes.length > 0) {
+    stipe.push(
+      path(
+        parts.stipes.flatMap((l) => lined(l)),
+        {
+          fill: null,
+          stroke: lower,
+          width: Math.max(t.stipe * k, thin),
+          cap: "round",
+          join: "round",
+        },
+      ),
+    );
+  }
+  if (parts.hollows.length > 0) {
+    stipe.push(
+      path(
+        parts.hollows.flatMap((l) => lined(l, true)),
+        { fill: t.stipeColor, stroke: null, key: "apophysis" },
+      ),
+    );
+  }
+  if (stipe.length > 0) {
+    under.push(group({ key: "stipe" }, stipe));
+  }
+  const top: Element[] = [];
+  if (parts.lit.length + parts.shade.length > 0) {
+    top.push(
+      group({ key: "blades" }, [
+        path(
+          parts.shade.flatMap((l) => lined(l, true)),
+          { fill: t.shade, stroke: null },
+        ),
+        path(
+          parts.lit.flatMap((l) => lined(l, true)),
+          { fill: t.color, stroke: null },
+        ),
+      ]),
+    );
+  }
+  if (parts.sori.length > 0) {
+    top.push(
+      path(
+        parts.sori.flatMap((l) => lined(l, true)),
+        { fill: t.soriColor, stroke: null, key: "sori" },
+      ),
+    );
+  }
+  if (parts.bulbs.length > 0) {
+    top.push(
+      group({ key: "pneumatocyst" }, [
+        path(
+          parts.bulbs.flatMap((l) => lined(l, true)),
+          { fill: t.stipeColor, stroke: null },
+        ),
+        path(
+          parts.lights.flatMap((l) => lined(l, true)),
+          { fill: tonesOf(t.stipeColor).lit, stroke: null, opacity: 0.6 },
+        ),
+      ]),
+    );
+  }
+  (parts.surfaced ? on : under).push(...top);
 }
 
 // ----- Its microscopic life ----------------------------------------------------------------

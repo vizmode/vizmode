@@ -439,6 +439,12 @@ const thallusSchema = z.object({
   spacing: z.number().min(1).max(500).optional(),
   bladder: z.enum(["each", "terminal"]).optional(),
   blades: z.number().int().min(1).max(200).optional(),
+  clusters: z.number().int().min(1).max(8).optional(),
+  hollow: z.number().min(0).max(0.9).optional(),
+  apophysis: cm.optional(),
+  surface: z.enum(["corrugated", "smooth"]).optional(),
+  ruffle: z.number().min(1).max(2).optional(),
+  sorus: cm.optional(),
   bladderLength: cm.optional(),
   bladderWidth: cm.optional(),
   apex: cm.optional(),
@@ -456,6 +462,7 @@ const thallusSchema = z.object({
     .object({
       meristoderm: z.number().min(0.005).max(0.2).optional(),
       medulla: z.number().min(0.05).max(0.7).optional(),
+      wall: z.number().min(0.05).max(0.95).optional(),
     })
     .optional(),
 });
@@ -559,6 +566,12 @@ const THALLUS: PlantBuild["thallus"] = {
   spacing: 15,
   bladder: "each",
   blades: 0,
+  clusters: 1,
+  hollow: 0,
+  apophysis: 0,
+  surface: "corrugated",
+  ruffle: 1,
+  sorus: 0,
   bladderLength: 5,
   bladderWidth: 1.6,
   apex: 40,
@@ -1453,7 +1466,7 @@ const CROWN_SHAPES: Readonly<Record<"tree" | "shrub", readonly string[]>> = {
 const SPORES_IN: Readonly<Partial<Record<PlantForm, string>>> = {
   fern: "in the sori under its fronds",
   moss: "in the capsule its sporophyte holds up on a stalk",
-  kelp: "in the sori on its sporophylls",
+  kelp: "in its sori",
 };
 
 /**
@@ -1877,30 +1890,95 @@ const PLANT_FOR: Readonly<Record<(typeof KELP_ORGANS)[number], string>> = {
   apex: `"organ": "leaf"`,
 };
 
+/** Where a kelp bears its sori: on sporophylls near its base, on its floating blades, or both. */
+function soriOn(t: PlantBuild["thallus"]): string {
+  return t.sporophylls > 0 && t.sorus > 0
+    ? "on its sporophylls and its blades"
+    : t.sporophylls > 0
+      ? "on its sporophylls"
+      : "on its blades";
+}
+
 /** A plant's organs, and what a kelp has in their place. */
-const KELP_FOR: Readonly<Record<string, string>> = {
-  leaf: `a kelp has no leaves: its flat blades (laminae), each buoyed on its pneumatocyst along a stipe, do their work; give "organ": "blade"`,
-  stem: `a kelp has no stem: its stalks are stipes, a primary stipe forking near the holdfast into a stipe for each frond; give "organ": "stipe" with "section": true to cut one, or "organ": "holdfast" to see the primary stipe`,
-  root: `a kelp has no roots: its holdfast's branching haptera grip the rock; give "organ": "holdfast"`,
-  petiole: `a kelp's blades have no stalks: each joins its stipe through its pneumatocyst; give "organ": "blade"`,
-  flower: `a kelp bears no flowers, fruit or seeds: it makes zoospores in the sori on its sporophylls; give "organ": "spores"`,
-  fruit: `a kelp bears no flowers, fruit or seeds: it makes zoospores in the sori on its sporophylls; give "organ": "spores"`,
-  seed: `a kelp bears no flowers, fruit or seeds: it makes zoospores in the sori on its sporophylls; give "organ": "spores", with "grow" 0 to 3 for a zoospore growing`,
-};
+function kelpFor(organ: string, t: PlantBuild["thallus"]): string | undefined {
+  const bulb = t.bladder === "terminal";
+  const sori = `it makes zoospores in the sori ${soriOn(t)}`;
+  switch (organ) {
+    case "leaf":
+      return bulb
+        ? `a kelp has no leaves: its flat blades (laminae), streaming from the bulb at its stipe's top, do their work; give "organ": "blade"`
+        : `a kelp has no leaves: its flat blades (laminae), each buoyed on its pneumatocyst along a stipe, do their work; give "organ": "blade"`;
+    case "stem":
+      return t.dichotomies === 0
+        ? `a kelp has no stem: its stalk is its stipe, rising unbranched from its holdfast; give "organ": "stipe" with "section": true to cut it, or "organ": "holdfast" to see its foot`
+        : `a kelp has no stem: its stalks are stipes, a primary stipe forking near the holdfast into a stipe for each frond; give "organ": "stipe" with "section": true to cut one, or "organ": "holdfast" to see the primary stipe`;
+    case "root":
+      return `a kelp has no roots: its holdfast's branching haptera grip the rock; give "organ": "holdfast"`;
+    case "petiole":
+      return bulb
+        ? `a kelp's blades have no stalks: they rise from short forks at the top of its bulb; give "organ": "blade"`
+        : `a kelp's blades have no stalks: each joins its stipe through its pneumatocyst; give "organ": "blade"`;
+    case "flower":
+    case "fruit":
+      return `a kelp bears no flowers, fruit or seeds: ${sori}; give "organ": "spores"`;
+    case "seed":
+      return `a kelp bears no flowers, fruit or seeds: ${sori}; give "organ": "spores", with "grow" 0 to 3 for a zoospore growing`;
+    default:
+      return undefined;
+  }
+}
 
 /** A plant's parts given on a kelp, and the thallus's part to shape instead. */
-const KELP_PART: Readonly<Record<string, string>> = {
-  stem: `a kelp has no stem: its stalks are stipes; shape them in "thallus" (stipe, primary, dichotomies, fronds)`,
-  leaf: `a kelp has no leaves: its flat blades do their work; shape them in "thallus" (blade, bladeWidth, tooth, spacing, color, shade)`,
-  flower: `a kelp bears no flowers: it makes zoospores in sori on its sporophylls; shape them in "thallus" (sporophylls, sporophyll, sporophyllWidth, soriColor)`,
-  fruit: `a kelp bears no fruit: it makes zoospores in sori on its sporophylls; shape them in "thallus" (sporophylls, sporophyll, soriColor)`,
-  seed: `a kelp bears no seeds: it makes zoospores; give their length in "thallus" ("zoospore", µm)`,
-  root: `a kelp has no roots: its holdfast grips the rock; shape it in "thallus" (holdfast, holdfastHeight, haptera)`,
-  trunk: `a kelp has no trunk: its fronds rise from a primary stipe; shape them in "thallus" (primary, dichotomies, fronds, stipe)`,
-  crown: `a kelp has no crown: its fronds trail along the surface as its canopy; shape it in "thallus" (fronds, canopy)`,
-  frond: `"frond" shapes a fern's fronds; a kelp's fronds are its stipes carrying blades; shape them in "thallus" (fronds, stipe, blade, spacing, canopy)`,
-  spores: `"spores" shapes a fern's or a moss's spores; a kelp's zoospores are sized in "thallus" ("zoospore", µm)`,
-};
+function kelpPart(key: string, t: PlantBuild["thallus"]): string | undefined {
+  const sori =
+    t.sporophylls > 0
+      ? `sporophylls, sporophyll, sporophyllWidth, soriColor`
+      : `sorus, soriColor`;
+  switch (key) {
+    case "stem":
+      return `a kelp has no stem: its stalks are stipes; shape them in "thallus" (stipe, primary, dichotomies, fronds)`;
+    case "leaf":
+      return t.bladder === "terminal"
+        ? `a kelp has no leaves: its flat blades do their work; shape them in "thallus" (blade, bladeWidth, blades, clusters, color, shade)`
+        : `a kelp has no leaves: its flat blades do their work; shape them in "thallus" (blade, bladeWidth, tooth, spacing, color, shade)`;
+    case "flower":
+      return t.sporophylls > 0
+        ? `a kelp bears no flowers: it makes zoospores in sori on its sporophylls; shape them in "thallus" (sporophylls, sporophyll, sporophyllWidth, soriColor)`
+        : `a kelp bears no flowers: it makes zoospores in sori ${soriOn(t)}; shape them in "thallus" (${sori})`;
+    case "fruit":
+      return t.sporophylls > 0
+        ? `a kelp bears no fruit: it makes zoospores in sori on its sporophylls; shape them in "thallus" (sporophylls, sporophyll, soriColor)`
+        : `a kelp bears no fruit: it makes zoospores in sori ${soriOn(t)}; shape them in "thallus" (${sori})`;
+    case "seed":
+      return `a kelp bears no seeds: it makes zoospores; give their length in "thallus" ("zoospore", µm)`;
+    case "root":
+      return `a kelp has no roots: its holdfast grips the rock; shape it in "thallus" (holdfast, holdfastHeight, haptera)`;
+    case "trunk":
+      return `a kelp has no trunk: its fronds rise from a primary stipe; shape them in "thallus" (primary, dichotomies, fronds, stipe)`;
+    case "crown":
+      return `a kelp has no crown: its fronds trail along the surface as its canopy; shape it in "thallus" (fronds, canopy)`;
+    case "frond":
+      return `"frond" shapes a fern's fronds; a kelp's fronds are its stipes carrying blades; shape them in "thallus" (fronds, stipe, blade, spacing, canopy)`;
+    case "spores":
+      return `"spores" shapes a fern's or a moss's spores; a kelp's zoospores are sized in "thallus" ("zoospore", µm)`;
+    default:
+      return undefined;
+  }
+}
+
+/** The plant's parts a kelp refuses given, in the order they are checked. */
+const KELP_PARTS = [
+  "stem",
+  "leaf",
+  "flower",
+  "fruit",
+  "seed",
+  "root",
+  "trunk",
+  "crown",
+  "frond",
+  "spores",
+] as const;
 
 /**
  * What a kelp refuses, and what is a kelp's alone. A kelp is a brown
@@ -1923,13 +2001,13 @@ function refuseKelp(p: Props, b: PlantBuild, called: string): void {
     }
     return;
   }
-  for (const key of Object.keys(KELP_PART)) {
-    const given = p[key as keyof Props] as Record<string, unknown>;
+  const t = b.thallus;
+  for (const key of KELP_PARTS) {
+    const given = p[key] as Record<string, unknown>;
     if (Object.values(given).some((v) => v !== undefined)) {
-      throw new RenderError(`${KELP_PART[key]!}; leave "${key}" out`, key);
+      throw new RenderError(`${kelpPart(key, t)!}; leave "${key}" out`, key);
     }
   }
-  const t = b.thallus;
   if (t.bladder === "terminal" && t.blades < 1) {
     throw new RenderError(
       `a terminal bulb carries the blades streaming from it: give their count as "blades" in "thallus"`,
@@ -1942,14 +2020,52 @@ function refuseKelp(p: Props, b: PlantBuild, called: string): void {
       "thallus",
     );
   }
+  const given = p.thallus;
+  if (t.bladder === "terminal") {
+    for (const key of ["apex", "laterals", "spacing"] as const) {
+      if (given[key] !== undefined) {
+        throw new RenderError(
+          `"${key}" shapes a frond that grows at its tip, its blades spaced along it each on its own bladder, and here the stipe ends in one bulb, the blades streaming from its top; leave "${key}" out of "thallus", or give "bladder": "each"`,
+          "thallus",
+        );
+      }
+    }
+  } else if (given.clusters !== undefined) {
+    throw new RenderError(
+      `"clusters" groups the blades streaming from a terminal bulb, and here each blade has its own bladder along the stipe; leave "clusters" out of "thallus", or give "bladder": "terminal"`,
+      "thallus",
+    );
+  }
+  if (
+    t.hollow === 0 &&
+    (given.apophysis !== undefined || given.anatomy?.wall !== undefined)
+  ) {
+    throw new RenderError(
+      `${given.apophysis !== undefined ? `"apophysis" is a hollow stipe's width under its bulb` : `"wall" in "anatomy" is a hollow stipe's wall`}, and this stipe is solid throughout; give "hollow", the share of the stipe from its top that is hollow, in "thallus", or leave ${given.apophysis !== undefined ? `"apophysis"` : `"wall"`} out`,
+      "thallus",
+    );
+  }
+  if (t.sporophylls === 0 && t.sorus === 0) {
+    throw new RenderError(
+      `a kelp bears its sori, where its zoospores are made, on sporophylls near its base or on its floating blades: give "sporophylls" or "sorus" (a sorus's length on a blade, cm) in "thallus"`,
+      "thallus",
+    );
+  }
   if (p.deciduous !== undefined) {
     throw new RenderError(
       `"deciduous" drops a tree's leaves in winter, and a kelp has no leaves; leave "deciduous" out`,
       "deciduous",
     );
   }
-  if (organ !== undefined && KELP_FOR[organ] !== undefined) {
-    throw new RenderError(KELP_FOR[organ], "organ");
+  const instead = organ === undefined ? undefined : kelpFor(organ, t);
+  if (instead !== undefined) {
+    throw new RenderError(instead, "organ");
+  }
+  if (organ === "apex" && t.bladder === "terminal") {
+    throw new RenderError(
+      `a kelp whose stipe ends in one bulb has no apical scimitar blade: its blades split lengthwise from short forks at the bulb's top; give "organ": "blade" to see the bulb and its blades`,
+      "organ",
+    );
   }
   if (p.roots !== undefined) {
     throw new RenderError(
@@ -1959,14 +2075,14 @@ function refuseKelp(p: Props, b: PlantBuild, called: string): void {
   }
   if (p.wilt !== undefined || p.mood === "wilted") {
     throw new RenderError(
-      `a kelp lives under water and does not wilt: the gas in its pneumatocysts holds its fronds up; leave ${p.wilt !== undefined ? `"wilt"` : `"mood": "wilted"`} out`,
+      `a kelp lives under water and does not wilt: ${t.bladder === "terminal" ? "the gas in its bulb holds its stipe up" : "the gas in its pneumatocysts holds its fronds up"}; leave ${p.wilt !== undefined ? `"wilt"` : `"mood": "wilted"`} out`,
       p.wilt !== undefined ? "wilt" : "mood",
     );
   }
   if (p.year !== 0 || p.season !== undefined) {
     const key = p.year !== 0 ? "year" : "season";
     throw new RenderError(
-      `"${key}" turns a deciduous tree or shrub through its year, and a kelp is drawn without one: each frond lives some six to eight months and is replaced by new ones; drive "grow" from 0 to 6 through its life instead; leave "${key}" out`,
+      `"${key}" turns a deciduous tree or shrub through its year, and a kelp is drawn without one: ${t.fronds === 1 && t.dichotomies === 0 ? "it grows one stipe in its life, which cannot grow again once lost" : "each frond lives some six to eight months and is replaced by new ones"}; drive "grow" from 0 to 6 through its life instead; leave "${key}" out`,
       key,
     );
   }
@@ -1979,13 +2095,13 @@ function refuseKelp(p: Props, b: PlantBuild, called: string): void {
   }
   if (p.light !== undefined) {
     throw new RenderError(
-      `"light" turns a herb's leaves toward a light from one side, and a kelp is drawn without that turn: its fronds rise to the surface, held up by their pneumatocysts; leave "light" out`,
+      `"light" turns a herb's leaves toward a light from one side, and a kelp is drawn without that turn: ${t.bladder === "terminal" ? "its stipe rises to the surface, held up by its bulb" : "its fronds rise to the surface, held up by their pneumatocysts"}; leave "light" out`,
       "light",
     );
   }
   if (p.open !== undefined) {
     throw new RenderError(
-      `a kelp has no flowers to open: it makes zoospores in the sori on its sporophylls; leave "open" out`,
+      `a kelp has no flowers to open: it makes zoospores in the sori ${soriOn(t)}; leave "open" out`,
       "open",
     );
   }
@@ -4350,7 +4466,7 @@ export function plantState(given: Record<string, unknown>): PlantState {
 
 export const Plant = component({
   describe:
-    "A plant, built from its growth form and the organs every plant shares: root, stem, leaf, flower, fruit and seed. asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. form: herb (a soft stem, its leaves along it or from its base, its flowers at its top or in the axils of its leaves), tree (a trunk, its limbs and a crown of leaf masses), grass (a jointed stem, leaves in two ranks of sheath and strap blade, spikelets in a tassel and an ear, brace roots), fern (a crown of fronds from a rhizome, sori under them), moss (a carpet of leafy shoots, sporophytes with capsules on setae), cactus (a ribbed column of water storage, spines in areoles, arms, flowers and fruit at the tips), aquatic (rooted in the mud from a rhizome, its leaves floating on long stalks, its flowers at the surface, its fruit drawn under) rosette (stemless, thick water-storing leaves toothed at their margins in a spiral at the ground, offsets round its base, a scape from its middle carrying a raceme of hanging tube flowers, then capsules) or pseudostem (a giant herb with no wood: a corm at the ground, its leaf sheaths rolled into a pseudostem, a crown of broad leaves torn along their veins, a cigar leaf unrolling at its middle, suckers round its base; a hanging inflorescence from its top, hands of fingers under purple bracts, a bare rachis to the male bud; grow 0 is its planting sucker, 4 to 5 its flowering, 6 its ripe bunch as it dies back and its follower grows; it refuses year and season, and a seed where it sets none), or kelp (a brown alga, not a plant, filed with the plants as seaweeds are: a holdfast of haptera on a rock, a primary stipe forking near it into fronds that rise through the water and trail along its surface as a canopy, blades along each on gas bladders (pneumatocysts), an apical scimitar blade splitting off new blades at each growing tip, sporophylls with sori at its base; size is the depth it stands in; grow 0 to 3 its microscopic life in the lens: zoospores, male and female gametophytes, an egg fertilized, a young sporophyte; its fronds at the surface by 4, its canopy and sori by 5; sway is the swell's surge; it refuses wilt, year, season, days, light, roots and every plant organ, naming its own). size: its height in centimeters. stem: width, color, hairs, nodes, climbs; a cactus's ribs, ribDepth, areoles (cm apart), spines, spine (cm), spineColor, arms, armsAt; a rosette's offsets and offset (cm across), color (its scape's); a pseudostem's height (cm), corm (cm across), sheaths (across it), suckers, sucker (the tallest, cm), blotches and blotchColor. leaf: kind (simple, compound, trap: two hinged lobes edged with cilia, trigger hairs inside, on a winged stalk; needle: a conifer's, in fascicles), length, width, widest (along it, 0 to 1), base (cuneate, rounded, cordate, auriculate, sheathing), apex (acute, acuminate, obtuse, rounded), margin (entire, serrate, lobed, wavy), teeth, lobes, sinus, venation (pinnate, triple, parallel), veins, petiole, arrangement (alternate, spiral, opposite, basal), leaflets (pairs), leaflet, tendrils, stipules, color, under, autumn; a trap's wing (its stalk's width), inner (its face's color), cilia, triggers (hairs a lobe), hair (cm), rise (degrees off the ground); a needle's fascicle (needles to a bundle), sheath (cm); an aquatic's wing (its round stalk's width) and canals (air canals in it); a rosette's count, thickness (cm, at its middle), dry (its thickness short of water), channel (its upper face's hollow, of its thickness), tooth, toothSpacing (cm), toothColor, spots, spotColor, bloom (0 to 1) and bloomColor, and in anatomy its chlorenchyma (mm a face), rindCell and rindCellWidth, storageCell (µm), latex (its color) and a CAM leaf's acidDusk and acidDawn (mmol H+ a kilogram); a pseudostem's count, rise (degrees), tears (along its veins), and in anatomy upperHypodermis and lowerHypodermis (rows, hypodermis deep). flower: type (cup, head, pea, catkin, spikelet, cone, tube: a rosette's, with scape and raceme in cm), parts, length, color, inner, blotch, stamens, ovary, stigma, locules, ovules, closes (shuts at night), where (terminal, axillary), count, disc and florets (of a head), discColor, tracks (a young head follows the sun), spread (degrees: a cup opening flat, its sepals outside its petals), male and maleColor (a conifer's pollen cones; its seed cones are its flowers); bracted (a pseudostem's), with maleLength, bud and budWidth (its male bud), peduncle, rachis (cm), bractColor and bractInnerColor. fruit: type (capsule, achenes, pod, acorn, ear, berry, cone), length, width, color, seeds, cup, stalk, rows (an ear's), husk, inner; a cone's scales and unripe (its green color); a pseudostem's hands, fingers (on its largest hand) and peel (cm), seeds 0 where it sets none. seed: length, width, color, germination (epigeal, hypogeal, bulb), cotyledons (1, 2, or a conifer's whorl of more), endosperm (true where it stores its food there), hilum, hull (the wall of an achene or acorn, micrometers), testa (the seed coat, micrometers), wing and wingColor (a conifer's seed's), aleurone (a grain's, micrometers), embryo (its share of the grain). root: type (taproot, fibrous, bulb, rhizome), depth, spread, bulb, nodules, brace (a grass's whorls of brace roots), anatomy (a root tip: diameter mm, cap µm, meristem, elongation and hairs mm from the tip, hairLength, cortex layers). frond (a fern's): length, stipe (its share), width, pinnae (pairs), segments, count, color, under, scales. spores (a fern's or a moss's): size (µm), color, sorus (mm), sori, indusium (reniform, none), sporangium (µm), annulus, count, prothallus (mm), seta, capsule, capsuleWidth, capsuleColor, calyptra, teeth. thallus (a kelp's): holdfast, holdfastHeight, haptera (cm), primary (the primary stipe, cm), dichotomies (its forks), fronds, stipe (cm across), canopy (cm trailing on the surface), blade, bladeWidth, tooth, spacing (cm along a frond), bladder (each: one at every blade; terminal: one bulb at each stipe's top) with blades (a terminal bulb's), bladderLength, bladderWidth, apex (the apical blade, cm), laterals (blades splitting off it), sporophylls, sporophyll, sporophyllWidth, color, shade, stipeColor, holdfastColor, soriColor, zoospore (micrometers), and in anatomy a stipe cut's meristoderm and medulla (shares of its radius). trunk: width, clear (to the first limb), furrowed, color, upper (the upper bole's color, where it differs). crown: width, shape (spreading, oval, round, flat), limbs, tortuous (0 to 1). deciduous: true drops the leaves of a tree in winter. roots: true cuts the soil away to show them. Counts that rest on whole numbers: grow (0 seed, 1 the root out, 2 the shoot up, 3 its first leaves, 4 leafy, 5 in flower, 6 in fruit; a tree from seedling to grown; while the plant is too small to see whole, a lens shows its seed and seedling up close), open (of a flower, 0 to 1; a catkin has nothing to open and refuses it), days (a day a count, midday on whole numbers; a flower that closes shuts each night; on a rosette's leaf cut, CAM's hours: its stomata open by night, its vacuoles filling with malic acid), sway (a gust a count; wind, 0 to 1, how hard; a cactus and a rosette refuse it), light (-1 left, 0 above, 1 right: a herb's or a grass's leaves turn to face it and its top bends to it), year (a year of a tree a count from midsummer; or season: summer, autumn, winter, spring), wilt (0 to 1), catch (a trap's prey, by its rule: 0 set, 1 a trigger hair touched once, remembered, nothing moves; 2 touched again within the half minute it remembers, so it snaps; 3 shut, its cilia a cage; 4 sealed round the prey; 5 digesting; 6 open again on the remains; on the whole plant the nearest trap, or up close). An aquatic neither sways nor wilts. mood: day, night (its flowers closed) or wilted. organ: leaf, flower, fruit or seed, drawn alone up close; grow 0 to 3 on a seed germinates it, on a cone grows it over its two seasons (0 at pollination, 1 a year on, 2 full size, 3 ripe and open, its winged seeds flying); spores on a fern or a moss, the sori or the capsules, grow 0 to 3 a spore growing; root, with section, a root tip cut along; on a kelp blade (on its pneumatocyst), holdfast, apex (a frond's growing tip) and spores (a sporophyll's sori; grow 0 to 3 its life from zoospore to young sporophyte). section: true with organ cuts it, magnified: leaf (cuticle, upper epidermis, palisade, spongy mesophyll and its air spaces, chloroplasts, a vein with its xylem, phloem and bundle sheath, stomata and their guard cells, lower epidermis), stem (of a herb: epidermis, collenchyma, cortex, the ring of vascular bundles with xylem, cambium, phloem and fibers, pith or its hollow; of a tree, a young trunk, its rings at their measured width, twenty at most: bark, cambium, sapwood, heartwood, the yearly rings, rays, pores), flower (cut down its middle: tepals, stamens, ovary, locules, ovules, stigma; the receptacle of a head, its florets with their ovaries, anthers and chaff; the standard, wings, keel, calyx, the staminal tube of nine stamens with the free tenth, ovary, ovules, style and stigma), seed (seed coat, cotyledons or endosperm and embryo, the axis of the embryo, radicle and plumule, hilum, the pericarp of an achene or acorn); a trap's lobes (outer and inner epidermis, mesophyll, digestive glands, a trigger hair on its sensory cells); a needle (epidermis, hypodermis, folded mesophyll, resin canals and their epithelium, sunken stomata, endodermis, transfusion tissue, two bundles); a floating leaf, its stomata on top; petiole, an aquatic's leaf stalk across its air canals; a pseudostem's stem (its sheaths, their air chambers, the peduncle at the middle, diaphragms, laticifers), fruit (a finger: peel, pulp, locules, aborted ovules) and leaf (a hypodermis under each epidermis); a kelp's stipe (meristoderm, cortex, medulla, and the trumpet hyphae, its sieve elements, where they meet) and blade. A section refuses an organ its species has no measures for, and names what of the species is cut. A part is named only while it is drawn to read: under the lens, the seedling's; a name for one not drawn yet is refused with the stage it shows at. Anchors: base, stem, top, leaf, flower, roots; on a tree, trunk and crown; up close: blade, midrib, rachis, tip, disc, ray, tepal, pistil, standard, keel, pod, capsule, achene, seeds, radicle, shoot, cotyledons, firstLeaves; cut: each part named above. Keyed parts: stem, leaves (leavesNear in front of the stem), blade, petiole, veins, rachis, leaflets, tendrils, stipules, cane, flower or flowers, outerTepal, innerTepal, blotch, filament, anther, ovary, stigma, head, rays, discFlorets, openFlorets, bracts, standard, wings, keel, calyx, pedicel, fruit, pod, capsule, seeds, cotyledons, seed, radicle, roots, nodules, bulb, tunic, basalPlate, soil, ground; on a tree, trunk, limbs, crown, falling; up close: midrib, catkins, femaleFlower, acorns, nut, cup, achene, openPod, hypocotyl, epicotyl, firstLeaves, hilum; a trap's trap, lobe, trapFace, triggerHairs, cilia, glands, prey, remains; a conifer's upperBark, fascicles, needles, sheath, pollenCones, seedCones, seedCone, scales, umbo, wing; an aquatic's mud, water, waterSurface, rhizome, scars, underside, peduncle, coil, petal, sepal; a rosette's offsets, scape, raceme, buds, floralBracts, capsules, up close marginalTeeth, spots, bloom, axis, floralBract, perianthTube, valves, cut hydrenchyma, rindCells, vacuoles, pore, substomatal, pericyclic, storageCells; a pseudostem's pseudostem, corm, cigarLeaf, lamina, suckers, follower, bunch, hand, finger, neutralFlowers, maleBud, up close sheath, tears, femaleFlower, maleFlower, compoundTepal, freeTepal, staminodes, inferiorOvary, floralRelic, cut sheaths, airChambers, diaphragms, laticifers, peel, exocarp, mesocarp, locules, abortedOvules, upperHypodermis, lowerHypodermis; a kelp's rock, holdfast, haptera, stipes, blades, pneumatocysts, apicalBlade, canopy, sporophylls, sori, up close blade, pneumatocyst, corrugations, primaryStipe, dichotomies, splitting, sporangia, in the lens spores, maleGametophyte, femaleGametophyte, oogonium, egg, antherozoids, youngSporophyte, cut meristoderm, medulla, trumpetHyphae; cut, under section: each part named above.",
+    "A plant, built from its growth form and the organs every plant shares: root, stem, leaf, flower, fruit and seed. asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. form: herb (a soft stem, its leaves along it or from its base, its flowers at its top or in the axils of its leaves), tree (a trunk, its limbs and a crown of leaf masses), grass (a jointed stem, leaves in two ranks of sheath and strap blade, spikelets in a tassel and an ear, brace roots), fern (a crown of fronds from a rhizome, sori under them), moss (a carpet of leafy shoots, sporophytes with capsules on setae), cactus (a ribbed column of water storage, spines in areoles, arms, flowers and fruit at the tips), aquatic (rooted in the mud from a rhizome, its leaves floating on long stalks, its flowers at the surface, its fruit drawn under) rosette (stemless, thick water-storing leaves toothed at their margins in a spiral at the ground, offsets round its base, a scape from its middle carrying a raceme of hanging tube flowers, then capsules) or pseudostem (a giant herb with no wood: a corm at the ground, its leaf sheaths rolled into a pseudostem, a crown of broad leaves torn along their veins, a cigar leaf unrolling at its middle, suckers round its base; a hanging inflorescence from its top, hands of fingers under purple bracts, a bare rachis to the male bud; grow 0 is its planting sucker, 4 to 5 its flowering, 6 its ripe bunch as it dies back and its follower grows; it refuses year and season, and a seed where it sets none), or kelp (a brown alga, not a plant, filed with the plants as seaweeds are: a holdfast of haptera on a rock, a primary stipe forking near it into fronds that rise through the water and trail along its surface as a canopy, blades along each on gas bladders (pneumatocysts), an apical scimitar blade splitting off new blades at each growing tip, sporophylls with sori at its base; or one unbranched stipe rising to a single bulb at the surface, hollow at its top, its blades streaming in clusters from the bulb with their sori on them; size is the depth it stands in; grow 0 to 3 its microscopic life in the lens: zoospores, male and female gametophytes, an egg fertilized, a young sporophyte; its fronds at the surface by 4, its canopy and sori by 5; sway is the swell's surge; it refuses wilt, year, season, days, light, roots and every plant organ, naming its own). size: its height in centimeters. stem: width, color, hairs, nodes, climbs; a cactus's ribs, ribDepth, areoles (cm apart), spines, spine (cm), spineColor, arms, armsAt; a rosette's offsets and offset (cm across), color (its scape's); a pseudostem's height (cm), corm (cm across), sheaths (across it), suckers, sucker (the tallest, cm), blotches and blotchColor. leaf: kind (simple, compound, trap: two hinged lobes edged with cilia, trigger hairs inside, on a winged stalk; needle: a conifer's, in fascicles), length, width, widest (along it, 0 to 1), base (cuneate, rounded, cordate, auriculate, sheathing), apex (acute, acuminate, obtuse, rounded), margin (entire, serrate, lobed, wavy), teeth, lobes, sinus, venation (pinnate, triple, parallel), veins, petiole, arrangement (alternate, spiral, opposite, basal), leaflets (pairs), leaflet, tendrils, stipules, color, under, autumn; a trap's wing (its stalk's width), inner (its face's color), cilia, triggers (hairs a lobe), hair (cm), rise (degrees off the ground); a needle's fascicle (needles to a bundle), sheath (cm); an aquatic's wing (its round stalk's width) and canals (air canals in it); a rosette's count, thickness (cm, at its middle), dry (its thickness short of water), channel (its upper face's hollow, of its thickness), tooth, toothSpacing (cm), toothColor, spots, spotColor, bloom (0 to 1) and bloomColor, and in anatomy its chlorenchyma (mm a face), rindCell and rindCellWidth, storageCell (µm), latex (its color) and a CAM leaf's acidDusk and acidDawn (mmol H+ a kilogram); a pseudostem's count, rise (degrees), tears (along its veins), and in anatomy upperHypodermis and lowerHypodermis (rows, hypodermis deep). flower: type (cup, head, pea, catkin, spikelet, cone, tube: a rosette's, with scape and raceme in cm), parts, length, color, inner, blotch, stamens, ovary, stigma, locules, ovules, closes (shuts at night), where (terminal, axillary), count, disc and florets (of a head), discColor, tracks (a young head follows the sun), spread (degrees: a cup opening flat, its sepals outside its petals), male and maleColor (a conifer's pollen cones; its seed cones are its flowers); bracted (a pseudostem's), with maleLength, bud and budWidth (its male bud), peduncle, rachis (cm), bractColor and bractInnerColor. fruit: type (capsule, achenes, pod, acorn, ear, berry, cone), length, width, color, seeds, cup, stalk, rows (an ear's), husk, inner; a cone's scales and unripe (its green color); a pseudostem's hands, fingers (on its largest hand) and peel (cm), seeds 0 where it sets none. seed: length, width, color, germination (epigeal, hypogeal, bulb), cotyledons (1, 2, or a conifer's whorl of more), endosperm (true where it stores its food there), hilum, hull (the wall of an achene or acorn, micrometers), testa (the seed coat, micrometers), wing and wingColor (a conifer's seed's), aleurone (a grain's, micrometers), embryo (its share of the grain). root: type (taproot, fibrous, bulb, rhizome), depth, spread, bulb, nodules, brace (a grass's whorls of brace roots), anatomy (a root tip: diameter mm, cap µm, meristem, elongation and hairs mm from the tip, hairLength, cortex layers). frond (a fern's): length, stipe (its share), width, pinnae (pairs), segments, count, color, under, scales. spores (a fern's or a moss's): size (µm), color, sorus (mm), sori, indusium (reniform, none), sporangium (µm), annulus, count, prothallus (mm), seta, capsule, capsuleWidth, capsuleColor, calyptra, teeth. thallus (a kelp's): holdfast, holdfastHeight, haptera (cm), primary (the primary stipe, cm), dichotomies (its forks), fronds, stipe (cm across), canopy (cm trailing on the surface), blade, bladeWidth, tooth, spacing (cm along a frond), bladder (each: one at every blade; terminal: one bulb at each stipe's top) with blades (a terminal bulb's) and clusters (they grow in), bladderLength, bladderWidth, apex (the apical blade, cm), laterals (blades splitting off it), hollow (the share of the stipe hollow at its top) and apophysis (its width under the bulb, cm), surface (corrugated, smooth), ruffle (the margin's length over the blade's), sporophylls, sporophyll, sporophyllWidth, sorus (a sorus's length on a blade, cm, where the sori are on the blades), color, shade, stipeColor, holdfastColor, soriColor, zoospore (micrometers), and in anatomy a stipe cut's meristoderm and medulla (shares of its radius) and a hollow stipe's wall. trunk: width, clear (to the first limb), furrowed, color, upper (the upper bole's color, where it differs). crown: width, shape (spreading, oval, round, flat), limbs, tortuous (0 to 1). deciduous: true drops the leaves of a tree in winter. roots: true cuts the soil away to show them. Counts that rest on whole numbers: grow (0 seed, 1 the root out, 2 the shoot up, 3 its first leaves, 4 leafy, 5 in flower, 6 in fruit; a tree from seedling to grown; while the plant is too small to see whole, a lens shows its seed and seedling up close), open (of a flower, 0 to 1; a catkin has nothing to open and refuses it), days (a day a count, midday on whole numbers; a flower that closes shuts each night; on a rosette's leaf cut, CAM's hours: its stomata open by night, its vacuoles filling with malic acid), sway (a gust a count; wind, 0 to 1, how hard; a cactus and a rosette refuse it), light (-1 left, 0 above, 1 right: a herb's or a grass's leaves turn to face it and its top bends to it), year (a year of a tree a count from midsummer; or season: summer, autumn, winter, spring), wilt (0 to 1), catch (a trap's prey, by its rule: 0 set, 1 a trigger hair touched once, remembered, nothing moves; 2 touched again within the half minute it remembers, so it snaps; 3 shut, its cilia a cage; 4 sealed round the prey; 5 digesting; 6 open again on the remains; on the whole plant the nearest trap, or up close). An aquatic neither sways nor wilts. mood: day, night (its flowers closed) or wilted. organ: leaf, flower, fruit or seed, drawn alone up close; grow 0 to 3 on a seed germinates it, on a cone grows it over its two seasons (0 at pollination, 1 a year on, 2 full size, 3 ripe and open, its winged seeds flying); spores on a fern or a moss, the sori or the capsules, grow 0 to 3 a spore growing; root, with section, a root tip cut along; on a kelp blade (on its pneumatocyst, or a terminal bulb and its blades' bases), holdfast, apex (a frond's growing tip) and spores (a sporophyll's sori, or a blade's, one dropping off; grow 0 to 3 its life from zoospore to young sporophyte). section: true with organ cuts it, magnified: leaf (cuticle, upper epidermis, palisade, spongy mesophyll and its air spaces, chloroplasts, a vein with its xylem, phloem and bundle sheath, stomata and their guard cells, lower epidermis), stem (of a herb: epidermis, collenchyma, cortex, the ring of vascular bundles with xylem, cambium, phloem and fibers, pith or its hollow; of a tree, a young trunk, its rings at their measured width, twenty at most: bark, cambium, sapwood, heartwood, the yearly rings, rays, pores), flower (cut down its middle: tepals, stamens, ovary, locules, ovules, stigma; the receptacle of a head, its florets with their ovaries, anthers and chaff; the standard, wings, keel, calyx, the staminal tube of nine stamens with the free tenth, ovary, ovules, style and stigma), seed (seed coat, cotyledons or endosperm and embryo, the axis of the embryo, radicle and plumule, hilum, the pericarp of an achene or acorn); a trap's lobes (outer and inner epidermis, mesophyll, digestive glands, a trigger hair on its sensory cells); a needle (epidermis, hypodermis, folded mesophyll, resin canals and their epithelium, sunken stomata, endodermis, transfusion tissue, two bundles); a floating leaf, its stomata on top; petiole, an aquatic's leaf stalk across its air canals; a pseudostem's stem (its sheaths, their air chambers, the peduncle at the middle, diaphragms, laticifers), fruit (a finger: peel, pulp, locules, aborted ovules) and leaf (a hypodermis under each epidermis); a kelp's stipe (meristoderm, cortex, medulla, and the trumpet hyphae, its sieve elements, where they meet; a hollow stipe under its bulb round its gas-filled cavity, the solid lower stipe beside it) and blade. A section refuses an organ its species has no measures for, and names what of the species is cut. A part is named only while it is drawn to read: under the lens, the seedling's; a name for one not drawn yet is refused with the stage it shows at. Anchors: base, stem, top, leaf, flower, roots; on a tree, trunk and crown; up close: blade, midrib, rachis, tip, disc, ray, tepal, pistil, standard, keel, pod, capsule, achene, seeds, radicle, shoot, cotyledons, firstLeaves; cut: each part named above. Keyed parts: stem, leaves (leavesNear in front of the stem), blade, petiole, veins, rachis, leaflets, tendrils, stipules, cane, flower or flowers, outerTepal, innerTepal, blotch, filament, anther, ovary, stigma, head, rays, discFlorets, openFlorets, bracts, standard, wings, keel, calyx, pedicel, fruit, pod, capsule, seeds, cotyledons, seed, radicle, roots, nodules, bulb, tunic, basalPlate, soil, ground; on a tree, trunk, limbs, crown, falling; up close: midrib, catkins, femaleFlower, acorns, nut, cup, achene, openPod, hypocotyl, epicotyl, firstLeaves, hilum; a trap's trap, lobe, trapFace, triggerHairs, cilia, glands, prey, remains; a conifer's upperBark, fascicles, needles, sheath, pollenCones, seedCones, seedCone, scales, umbo, wing; an aquatic's mud, water, waterSurface, rhizome, scars, underside, peduncle, coil, petal, sepal; a rosette's offsets, scape, raceme, buds, floralBracts, capsules, up close marginalTeeth, spots, bloom, axis, floralBract, perianthTube, valves, cut hydrenchyma, rindCells, vacuoles, pore, substomatal, pericyclic, storageCells; a pseudostem's pseudostem, corm, cigarLeaf, lamina, suckers, follower, bunch, hand, finger, neutralFlowers, maleBud, up close sheath, tears, femaleFlower, maleFlower, compoundTepal, freeTepal, staminodes, inferiorOvary, floralRelic, cut sheaths, airChambers, diaphragms, laticifers, peel, exocarp, mesocarp, locules, abortedOvules, upperHypodermis, lowerHypodermis; a kelp's rock, holdfast, haptera, stipes (or its one stipe and its apophysis), blades, pneumatocysts (or its one pneumatocyst), apicalBlade, canopy, sporophylls, sori, up close blade, pneumatocyst, corrugations, primaryStipe, dichotomies, splitting, bladeBases, fallingSorus, sporangia, in the lens spores, maleGametophyte, femaleGametophyte, oogonium, egg, antherozoids, youngSporophyte, cut meristoderm, medulla, trumpetHyphae, lumen, lowerStipe; cut, under section: each part named above.",
   props,
   presets: "asset",
   fixes: { outline: "outline" },

@@ -514,30 +514,35 @@ function drawHoldfastClose(b: PlantBuild): Whole {
   const primary = forks.filter((f) => f.level === 0);
   const arms = forks.filter((f) => f.level > 0);
   const stipeTones = tonesOf(t.stipeColor);
-  els.push(
-    path(
-      primary.flatMap((f) => lined([pg(f.from), pg(f.to)])),
-      {
-        fill: null,
-        stroke: t.stipeColor,
-        width: Math.max(primary[0]!.r * 2 * k, 0.02),
-        cap: "round",
-        key: "primaryStipe",
-      },
-    ),
-  );
-  els.push(
-    path(
-      arms.flatMap((f) => lined([pg(f.from), pg(f.to)])),
-      {
-        fill: null,
-        stroke: stipeTones.base,
-        width: Math.max(t.stipe * 0.9 * k * 2 * 0.5, 0.015),
-        cap: "round",
-        key: "dichotomies",
-      },
-    ),
-  );
+  // A kelp whose one stipe never forks has no primary stipe apart from it.
+  if (t.primary > 0) {
+    els.push(
+      path(
+        primary.flatMap((f) => lined([pg(f.from), pg(f.to)])),
+        {
+          fill: null,
+          stroke: t.stipeColor,
+          width: Math.max(primary[0]!.r * 2 * k, 0.02),
+          cap: "round",
+          key: "primaryStipe",
+        },
+      ),
+    );
+  }
+  if (arms.length > 0) {
+    els.push(
+      path(
+        arms.flatMap((f) => lined([pg(f.from), pg(f.to)])),
+        {
+          fill: null,
+          stroke: stipeTones.base,
+          width: Math.max(t.stipe * 0.9 * k * 2 * 0.5, 0.015),
+          cap: "round",
+          key: "dichotomies",
+        },
+      ),
+    );
+  }
   const top = tall * 1.15;
   const ups = tips.map((p, i): Vec[] => {
     const lean = (hashed(i, 3) - 0.5) * 0.25;
@@ -555,13 +560,17 @@ function drawHoldfastClose(b: PlantBuild): Whole {
       },
     ),
   );
-  anchors["primaryStipe"] = pg(
-    primary[0]!.to.map(
-      (v, i) => (v + primary[0]!.from[i]!) / 2,
-    ) as unknown as V3,
-  );
-  const arm = arms.find((f) => f.level === 2) ?? arms[0]!;
-  anchors["dichotomies"] = pg(arm.from);
+  if (t.primary > 0) {
+    anchors["primaryStipe"] = pg(
+      primary[0]!.to.map(
+        (v, i) => (v + primary[0]!.from[i]!) / 2,
+      ) as unknown as V3,
+    );
+  }
+  const arm = arms.find((f) => f.level === 2) ?? arms[0];
+  if (arm !== undefined) {
+    anchors["dichotomies"] = pg(arm.from);
+  }
   anchors["stipe"] = onLine(ups[3] ?? ups[0]!, 0.6).p;
   const pts: Vec[] = [...rock, ...ups.flat(), ...cone];
   return { els, pts, anchors };
@@ -744,6 +753,392 @@ function drawSporophyllClose(b: PlantBuild): Whole {
   anchors["sporangia"] = [x0 + sw2 * 2.5, surf + 0.3];
   anchors["spores"] = [topOpen[0] + 0.25, topOpen[1] + 0.25];
   const pts: Vec[] = [...blades.flat(), ...base, [x0, y0], [x1, y1]];
+  return { els, pts, anchors };
+}
+
+// ----- A bulb and its blades ---------------------------------------------------------------
+
+/** A ruffled margin's wavelength, cm (judged: no source measured it). */
+const RUFFLE_WAVE = 4;
+
+/**
+ * A margin's waves for a ruffle index (its length over the blade's): a
+ * wave of amplitude A and wavelength λ lengthens a margin by about
+ * (πA/λ)², so A = λ√(index − 1)/π.
+ */
+const ruffleOf = (index: number): number =>
+  (RUFFLE_WAVE * Math.sqrt(Math.max(0, index - 1))) / Math.PI;
+
+/** A strap of a blade along a midline: narrow at its foot, full width a share `foot` along, its margins waving by `amp` every `wave` units. */
+function strapAlong(
+  mid: readonly Vec[],
+  half: number,
+  foot: number,
+  amp: number,
+  wave: number,
+): Vec[] {
+  const left: Vec[] = [];
+  const right: Vec[] = [];
+  let run = 0;
+  let last: Vec | undefined;
+  const n = 64;
+  for (let q = 0; q <= n; q++) {
+    const u = q / n;
+    const { p, d } = onLine(mid, u);
+    if (last !== undefined) {
+      run += Math.hypot(p[0] - last[0], p[1] - last[1]);
+    }
+    last = p;
+    const nrm: Vec = [-d[1], d[0]];
+    const h = half * lerp(0.15, 1, smoothstep(clamp(u / foot)));
+    const ripple = wave > 0 ? amp * libm.sin((run / wave) * TAU) : 0;
+    left.push([p[0] + nrm[0] * (h + ripple), p[1] + nrm[1] * (h + ripple)]);
+    right.push([p[0] - nrm[0] * (h - ripple), p[1] - nrm[1] * (h - ripple)]);
+  }
+  return [...left, ...right.reverse()];
+}
+
+/**
+ * The top of a stipe that ends in one bulb: its hollow upper stipe (the
+ * apophysis) widening into the bulb, the pneumatocyst, a sphere a little
+ * longer than wide; on opposite sides of its top the blades' short
+ * forked bases (0.5 cm, eFlora's dichotomous branches), a cluster on
+ * each, and the blades streaming from them, narrow at their feet, full
+ * width some 15 cm out (judged), smooth, their margins waving by their
+ * ruffle index; they run out of the picture.
+ */
+function drawBulbClose(b: PlantBuild): Whole {
+  const t = b.thallus;
+  // Some 80 cm across: the bulb, its blades' first stretch.
+  const k = SIZE / 80;
+  const els: Element[] = [];
+  const anchors: Record<string, Vec> = {};
+  const box: [number, number, number, number] = [-2, -2, 2, 2];
+  // The bulb, low in the middle; the apophysis below it to the frame's foot.
+  const R = (t.bladderWidth / 2) * k;
+  const Lb = t.bladderLength * k;
+  const c: Vec = [0, 0.2];
+  const bulb = oval(c, R, Lb / 2, 32, 0);
+  const wide = Math.max(t.stipe, t.apophysis) * k;
+  const narrow = lerp(t.stipe, Math.max(t.stipe, t.apophysis), 0.7) * k;
+  const neck = c[1] - Lb * 0.38;
+  const stipe: Vec[] = [
+    [-narrow / 2, -2],
+    [narrow / 2, -2],
+    [wide / 2, neck - 0.25],
+    [wide * 0.62, neck],
+    [-wide * 0.62, neck],
+    [-wide / 2, neck - 0.25],
+  ];
+  if (t.hollow > 0) {
+    els.push(
+      path(lined(stipe, true), {
+        fill: toned(t.stipeColor, -0.06),
+        stroke: edgeOf(t.stipeColor),
+        width: 0.008,
+        key: "apophysis",
+      }),
+    );
+    anchors["apophysis"] = [wide * 0.35, -1.55];
+  } else {
+    els.push(
+      stroked(
+        [
+          [0, -2],
+          [0, neck],
+        ],
+        t.stipeColor,
+        t.stipe * k,
+        { key: "stipe" },
+      ),
+    );
+    anchors["stipe"] = [0, -1.55];
+  }
+  // The blades' bases: a cluster on each side of the bulb's top, each a
+  // short stalk forking twice, a blade from each tip.
+  const top: Vec = [c[0], c[1] + Lb / 2];
+  const fork = 0.5 * k;
+  const bases: Vec[][] = [];
+  const blades: Vec[][] = [];
+  const shaded: Vec[][] = [];
+  // A few of each cluster's blades, so each reads apart.
+  const per = Math.min(4, Math.max(1, Math.round(t.blades / t.clusters)));
+  const amp = ruffleOf(t.ruffle) * k;
+  const wave = RUFFLE_WAVE * k;
+  for (let cl = 0; cl < Math.min(2, t.clusters); cl++) {
+    const sgn = cl === 0 ? 1 : -1;
+    const a0 = Math.PI / 2 - sgn * 0.55;
+    const foot: Vec = [top[0] + sgn * R * 0.32, top[1] - R * 0.08];
+    const stem: Vec = [
+      foot[0] + libm.cos(a0) * fork,
+      foot[1] + libm.sin(a0) * fork,
+    ];
+    bases.push([foot, stem]);
+    for (let j = 0; j < per; j++) {
+      // Forked twice: each blade's own short branch off the stalk.
+      const u = (j + 0.5) / per;
+      const a1 = a0 - sgn * lerp(-0.45, 0.75, u);
+      const tip: Vec = [
+        stem[0] + libm.cos(a1) * fork * 0.8,
+        stem[1] + libm.sin(a1) * fork * 0.8,
+      ];
+      bases.push([stem, tip]);
+      // The blade, curving outward and over as it streams away.
+      const len = 6;
+      const mid: Vec[] = [tip];
+      let ang = a1;
+      let p = tip;
+      for (let q = 1; q <= 10; q++) {
+        ang -= sgn * (0.16 + 0.05 * hashed(j, cl + 3));
+        p = [
+          p[0] + (libm.cos(ang) * len) / 10,
+          p[1] + (libm.sin(ang) * len) / 10,
+        ];
+        mid.push(p);
+      }
+      const half = (t.bladeWidth / 2) * k * lerp(0.75, 1, hashed(j, cl + 7));
+      const strap = strapAlong(mid, half, (15 * k) / len, amp, wave);
+      (j % 2 === 0 ? blades : shaded).push(boxed(strap, box));
+      if (cl === 0 && j === Math.floor(per / 2)) {
+        anchors["blades"] = onLine(mid, 0.18).p;
+      }
+    }
+  }
+  els.push(
+    group({ key: "blades", clip: box }, [
+      path(
+        shaded.flatMap((s) => lined(s, true)),
+        { fill: t.shade, stroke: edgeOf(t.shade), width: 0.006 },
+      ),
+      path(
+        blades.flatMap((s) => lined(s, true)),
+        { fill: t.color, stroke: edgeOf(t.color), width: 0.006 },
+      ),
+    ]),
+  );
+  const bt = tonesOf(t.stipeColor);
+  els.push(
+    group({ key: "pneumatocyst" }, [
+      path(lined(bulb, true), {
+        fill: t.stipeColor,
+        stroke: edgeOf(t.stipeColor),
+        width: 0.01,
+      }),
+      filled(
+        oval([c[0] - R * 0.35, c[1] + Lb * 0.18], R * 0.32, Lb * 0.2, 16, 0.5),
+        bt.lit,
+        {
+          opacity: 0.6,
+        },
+      ),
+    ]),
+  );
+  anchors["pneumatocyst"] = [c[0] + R * 0.55, c[1] - Lb * 0.15];
+  els.push(
+    path(
+      bases.flatMap((l) => lined(l)),
+      {
+        fill: null,
+        stroke: toned(t.stipeColor, -0.1),
+        width: 0.045,
+        cap: "round",
+        key: "bladeBases",
+      },
+    ),
+  );
+  anchors["bladeBases"] = bases[0]![1]!;
+  const pts: Vec[] = [
+    [box[0], box[1]],
+    [box[2], box[3]],
+  ];
+  return { els, pts, anchors };
+}
+
+// ----- Sori on a blade ----------------------------------------------------------------------
+
+/**
+ * A stretch of a floating blade bearing its sori, where a kelp bears
+ * them on its blades and has no sporophylls: dark patches nearly the
+ * blade's width, `sorus` long, the ripest toward its tip; nearest the
+ * tip one has dropped whole from the blade, leaving a hole, and sinks
+ * releasing its zoospores (Springer 2010: ripe sori abscise from the
+ * blade and release virtually all their spores within 1 to 4 hours).
+ * A frame magnifies a sorus to its sporangia, one open, its zoospores
+ * swimming out.
+ */
+function drawSoriClose(b: PlantBuild): Whole {
+  const t = b.thallus;
+  const span = t.sorus * 3.4;
+  const k = SIZE / span;
+  const els: Element[] = [];
+  const anchors: Record<string, Vec> = {};
+  // The blade across the top, its foot off the left edge, toward its tip at the right.
+  const y = 1.15;
+  const mid: Vec[] = [];
+  for (let q = 0; q <= 12; q++) {
+    const x = lerp(-2.05, 2.05, q / 12);
+    mid.push([x, y + libm.sin(q * 0.5) * 0.06]);
+  }
+  const half = (t.bladeWidth / 2) * k;
+  const amp = ruffleOf(t.ruffle) * k;
+  const strap = strapAlong(mid, half, 0.001, amp, RUFFLE_WAVE * k);
+  // Two sori: one still on the blade; one, nearer the tip, dropped.
+  const L = t.sorus * k;
+  const patch = (x0: number): Vec[] => {
+    const out: Vec[] = [];
+    const h = half * 0.78;
+    for (let q = 0; q <= 6; q++) {
+      const p = onLine(mid, clamp((x0 + (L * q) / 6 + 2.05) / 4.1)).p;
+      out.push([p[0], p[1] + h]);
+    }
+    for (let q = 6; q >= 0; q--) {
+      const p = onLine(mid, clamp((x0 + (L * q) / 6 + 2.05) / 4.1)).p;
+      out.push([p[0], p[1] - h]);
+    }
+    return out;
+  };
+  const kept = patch(-1.75);
+  const gone = patch(0.45);
+  els.push(
+    path([...lined(strap, true), ...lined(gone.slice().reverse(), true)], {
+      fill: t.color,
+      stroke: edgeOf(t.color),
+      width: 0.008,
+      key: "blade",
+    }),
+  );
+  anchors["blade"] = onLine(mid, 0.38).p;
+  els.push(
+    path(lined(kept, true), {
+      fill: t.soriColor,
+      stroke: null,
+      key: "sori",
+    }),
+  );
+  anchors["sori"] = [kept[3]![0], kept[3]![1]];
+  // The dropped sorus, sinking below its hole, turned a little.
+  const drop = 1.25;
+  const turn = -0.22;
+  const cx = -1.75 + 0.45 + 1.75 + L / 2;
+  const fallen = gone.map(([px, py]): Vec => {
+    const dx = px - cx;
+    const dy = py - y;
+    return [
+      cx + dx * libm.cos(turn) - dy * libm.sin(turn) + 0.15,
+      y - drop + dx * libm.sin(turn) + dy * libm.cos(turn),
+    ];
+  });
+  els.push(
+    path(lined(fallen, true), {
+      fill: t.soriColor,
+      stroke: edgeOf(t.soriColor),
+      width: 0.008,
+      key: "fallingSorus",
+    }),
+  );
+  anchors["fallingSorus"] = blobMid(fallen);
+  // Its zoospores leaving it as it sinks.
+  const spores: Vec[][] = [];
+  const zc = mix(t.color, t.stipeColor, 0.35);
+  for (let q = 0; q < 12; q++) {
+    const a = -Math.PI * (0.1 + 0.8 * hashed(q, 2));
+    const r = 0.18 + 0.35 * hashed(q, 3);
+    const at = fallen[Math.floor(hashed(q, 4) * fallen.length)]!;
+    spores.push(
+      oval(
+        [at[0] + libm.cos(a) * r, at[1] + libm.sin(a) * r],
+        0.03,
+        0.02,
+        10,
+        a,
+      ),
+    );
+  }
+  els.push(
+    path(
+      spores.flatMap((s) => lined(s, true)),
+      { fill: zc, stroke: edgeOf(zc), width: 0.004, key: "spores" },
+    ),
+  );
+  anchors["spores"] = blobMid(spores[2]!);
+  // A frame magnifying the sorus still on the blade: its sporangia, one open.
+  const look = kept[3]!;
+  const box: [number, number, number, number] = [-2.0, -1.95, -0.35, -0.2];
+  const [x0, y0, x1] = box;
+  const inner: Element[] = [];
+  const surf = y0 + 0.45;
+  const blade = mix(t.color, t.shade, 0.25);
+  inner.push(
+    filled(
+      [
+        [x0, y0],
+        [x1, y0],
+        [x1, surf],
+        [x0, surf],
+      ],
+      blade,
+    ),
+  );
+  const sporangia: Vec[][] = [];
+  const nSp = 11;
+  const sw = (x1 - x0) / nSp;
+  let open: Vec[] | undefined;
+  for (let i = 0; i < nSp; i++) {
+    const sx = x0 + (i + 0.5) * sw;
+    const h = 0.62 + 0.12 * hashed(i, 4);
+    const shape: Vec[] = [];
+    for (let q = 0; q <= 8; q++) {
+      const u = q / 8;
+      shape.push([
+        sx + sw * 0.4 * (0.3 + 0.7 * Math.sqrt(libm.sin((Math.PI * u) / 2))),
+        surf + h * u,
+      ]);
+    }
+    for (let q = 8; q >= 0; q--) {
+      const u = q / 8;
+      shape.push([
+        sx - sw * 0.4 * (0.3 + 0.7 * Math.sqrt(libm.sin((Math.PI * u) / 2))),
+        surf + h * u,
+      ]);
+    }
+    sporangia.push(shape);
+    if (i === 6) {
+      open = shape;
+    }
+  }
+  inner.push(
+    group({ key: "sporangia" }, [
+      many(sporangia, t.soriColor),
+      walls(sporangia, toned(t.soriColor, -0.12), 0.008),
+    ]),
+  );
+  const freed: Vec[][] = [];
+  const topOpen = open![8]!;
+  for (let q = 0; q < 7; q++) {
+    const a = 0.6 + q * 0.32;
+    const r = 0.12 + 0.07 * q;
+    freed.push(
+      oval(
+        [
+          topOpen[0] + libm.cos(a) * r,
+          topOpen[1] + 0.05 + libm.sin(a) * r * 0.8,
+        ],
+        0.035,
+        0.022,
+        10,
+        a,
+      ),
+    );
+  }
+  inner.push(
+    path(
+      freed.flatMap((s) => lined(s, true)),
+      { fill: zc, stroke: edgeOf(zc), width: 0.004 },
+    ),
+  );
+  els.push(frameOf(box, inner, look, "magnified"));
+  anchors["sporangia"] = [x0 + sw * 2.5, surf + 0.3];
+  const pts: Vec[] = [...strap, ...fallen, [x0, y0], [2.05, 2.0]];
   return { els, pts, anchors };
 }
 
@@ -953,16 +1348,27 @@ const TRUMPET_WALL = "#8f733a";
  * measured them. A frame shows the trumpet hyphae along their length,
  * swollen where each meets the next, as the name says.
  */
-function stipeCut(b: PlantBuild): Whole {
-  const a = b.thallus.anatomy ?? {};
-  const mShare = a.meristoderm ?? 0.025;
-  const medShare = a.medulla ?? 0.35;
-  const R = SIZE * 0.36;
-  const c: Vec = [-SIZE * 0.2, 0];
+/**
+ * A stipe's disc cut across, at `c`, `R` across: meristoderm, cortex,
+ * medulla and the trumpet hyphae ring where the cortex meets the
+ * medulla; round a gas-filled cavity where `cavity` (a share of the
+ * radius) is more than 0, the medulla then a thin lining round it.
+ * Its tissues keyed when `keyed`.
+ */
+function stipeDisc(
+  c: Vec,
+  R: number,
+  mShare: number,
+  medShare: number,
+  cavity: number,
+  keyed: boolean,
+): { els: Element[]; anchors: Record<string, Vec>; rmed: number } {
   const els: Element[] = [];
   const anchors: Record<string, Vec> = {};
   const rm = R * (1 - mShare);
-  const rmed = R * medShare;
+  const rc = R * cavity;
+  // A hollow stipe's medulla lines its cavity, 0.15 of its wall (judged).
+  const rmed = rc > 0 ? rc + (R - rc) * 0.15 : R * medShare;
   const ring = (r0: number, r1: number, fill: string, key?: string): Element =>
     path(
       [
@@ -1000,7 +1406,7 @@ function stipeCut(b: PlantBuild): Whole {
   const outerCells = cortexCells.filter((x) => x.t < 0.5).map((x) => x.shape);
   const innerCells = cortexCells.filter((x) => x.t >= 0.5).map((x) => x.shape);
   els.push(
-    group({ key: "cortex" }, [
+    group(keyed ? { key: "cortex" } : {}, [
       ring(rmed, rm, mix(CORTEX_OUTER, CORTEX_INNER, 0.5)),
       many(outerCells, CORTEX_OUTER),
       many(innerCells, CORTEX_INNER),
@@ -1026,7 +1432,7 @@ function stipeCut(b: PlantBuild): Whole {
     );
   }
   els.push(
-    group({ key: "meristoderm" }, [
+    group(keyed ? { key: "meristoderm" } : {}, [
       ring(rm, R, toned(MERISTODERM, 0.05)),
       many(merCells, MERISTODERM),
     ]),
@@ -1036,7 +1442,10 @@ function stipeCut(b: PlantBuild): Whole {
   const web: Vec[][] = [];
   for (let i = 0; i < 70; i++) {
     const a0 = hashed(i, 1) * TAU;
-    const r0 = rmed * 0.92 * Math.sqrt(hashed(i, 2));
+    const r0 =
+      rc > 0
+        ? lerp(rc * 1.06, rmed * 0.92, hashed(i, 2))
+        : rmed * 0.92 * Math.sqrt(hashed(i, 2));
     const p0: Vec = [c[0] + libm.cos(a0) * r0, c[1] + libm.sin(a0) * r0];
     const dir = hashed(i, 3) * TAU;
     const line: Vec[] = [p0];
@@ -1047,7 +1456,8 @@ function stipeCut(b: PlantBuild): Whole {
         prev[0] + libm.cos(dd) * rmed * 0.12,
         prev[1] + libm.sin(dd) * rmed * 0.12,
       ];
-      if (Math.hypot(next[0] - c[0], next[1] - c[1]) > rmed * 0.93) {
+      const far = Math.hypot(next[0] - c[0], next[1] - c[1]);
+      if (far > rmed * 0.93 || (rc > 0 && far < rc * 1.04)) {
         break;
       }
       line.push(next);
@@ -1057,15 +1467,30 @@ function stipeCut(b: PlantBuild): Whole {
     }
   }
   els.push(
-    group({ key: "medulla" }, [
-      filled(oval(c, rmed, rmed, 72), MEDULLA),
+    group(keyed ? { key: "medulla" } : {}, [
+      rc > 0
+        ? ring(rc, rmed, MEDULLA)
+        : filled(oval(c, rmed, rmed, 72), MEDULLA),
       path(
         web.flatMap((l) => lined(l)),
         { fill: null, stroke: HYPHA, width: 0.01, cap: "round", join: "round" },
       ),
     ]),
   );
-  anchors["medulla"] = [c[0] + rmed * 0.15, c[1] - rmed * 0.25];
+  anchors["medulla"] =
+    rc > 0
+      ? [c[0] + (rc + rmed) * 0.5 * 0.6, c[1] - (rc + rmed) * 0.5 * 0.8]
+      : [c[0] + rmed * 0.15, c[1] - rmed * 0.25];
+  // A hollow stipe's cavity, gas-filled: drawn as the page.
+  if (rc > 0) {
+    els.push(
+      path(lined(oval(c, rc, rc, 72), true), {
+        ...PAGE,
+        ...(keyed ? { key: "lumen" } : {}),
+      }),
+    );
+    anchors["lumen"] = [c[0] - rc * 0.2, c[1] + rc * 0.25];
+  }
   // The trumpet hyphae, cut across: a ring of round, thick-walled cells
   // where the cortex meets the medulla.
   const trumpets: Vec[][] = [];
@@ -1083,7 +1508,7 @@ function stipeCut(b: PlantBuild): Whole {
     );
   }
   els.push(
-    group({ key: "trumpetHyphae" }, [
+    group(keyed ? { key: "trumpetHyphae" } : {}, [
       many(trumpets, TRUMPET),
       walls(trumpets, TRUMPET_WALL, 0.01),
     ]),
@@ -1092,6 +1517,28 @@ function stipeCut(b: PlantBuild): Whole {
     c[0] - rmed * 1.05 * 0.7,
     c[1] - rmed * 1.05 * 0.7,
   ];
+  return { els, anchors, rmed };
+}
+
+function stipeCut(b: PlantBuild): Whole {
+  const t = b.thallus;
+  const a = t.anatomy ?? {};
+  const mShare = a.meristoderm ?? 0.025;
+  const medShare = a.medulla ?? 0.35;
+  const R = SIZE * 0.36;
+  const c: Vec = [-SIZE * 0.2, 0];
+  const hollow = t.hollow > 0;
+  const disc = stipeDisc(
+    c,
+    R,
+    mShare,
+    medShare,
+    hollow ? 1 - (a.wall ?? 0.45) : 0,
+    true,
+  );
+  const els = disc.els;
+  const anchors = disc.anchors;
+  const rmed = disc.rmed;
   // A frame: the trumpet hyphae along their length, between the cortex
   // and the medulla's filaments.
   const box: [number, number, number, number] = [
@@ -1195,23 +1642,34 @@ function stipeCut(b: PlantBuild): Whole {
     [x0, y0],
     [x1, y1],
   ];
+  // A hollow stipe is cut under its bulb; beside it, at the same scale,
+  // the solid lower stipe, slim, its medulla whole.
+  if (hollow) {
+    const R2 = (R * t.stipe) / Math.max(t.stipe, t.apophysis);
+    const c2: Vec = [(x0 + x1) / 2, y0 - R2 - SIZE * 0.08];
+    const low = stipeDisc(c2, R2, mShare, medShare, 0, false);
+    els.push(group({ key: "lowerStipe" }, low.els));
+    anchors["lowerStipe"] = [c2[0] + R2 * 0.7, c2[1] - R2 * 0.7];
+    pts.push([c2[0] - R2, c2[1] - R2], [c2[0] + R2, c2[1] + R2]);
+  }
   return { els: [group({ key: "section" }, els)], pts, anchors };
 }
 
 /**
  * A blade cut across: a sheet some 1 mm thick (judged: Strong-Wright
- * and Taylor assume 1 mm, unmeasured), wrinkled into its corrugations,
- * the meristoderm on both faces, cortex inside each, the medulla's
+ * and Taylor assume 1 mm, unmeasured), wrinkled into its corrugations
+ * where its face is corrugated and flat where smooth (a bull kelp's,
+ * 0.6 mm, Coleman 2020), the meristoderm on both faces, cortex inside each, the medulla's
  * filaments between. The shares are judged, unmeasured:
  * the meristoderm 8% of the thickness a face, the medulla 22%.
  */
-function bladeCut(): Whole {
+function bladeCut(corrugated: boolean): Whole {
   const els: Element[] = [];
   const anchors: Record<string, Vec> = {};
   const x0 = -SIZE * 0.48;
   const x1 = SIZE * 0.48;
   const T = 0.75;
-  const amp = T * 0.3;
+  const amp = corrugated ? T * 0.3 : 0;
   const wave = (x: number): number =>
     amp * libm.sin(((x - x0) / (x1 - x0)) * TAU * 2.5);
   // The sheet's layers, each a band between two offsets from its midline.
@@ -1301,8 +1759,10 @@ function bladeCut(): Whole {
   anchors["cortex"] = [xb, wave(xb) + T * ((c0 + c1) / 2 - 0.5)];
   const xc = lerp(x0, x1, 0.75);
   anchors["medulla"] = [xc, wave(xc)];
-  const xd = lerp(x0, x1, 0.1);
-  anchors["corrugations"] = [xd, wave(xd) + T * 0.5];
+  if (corrugated) {
+    const xd = lerp(x0, x1, 0.1);
+    anchors["corrugations"] = [xd, wave(xd) + T * 0.5];
+  }
   const pts: Vec[] = [
     [x0, -amp - T / 2 - 0.1],
     [x1, amp + T / 2 + 0.1],
@@ -1321,7 +1781,9 @@ export function drawKelpOrgan(
 ): Whole {
   switch (organ) {
     case "blade":
-      return drawBladeClose(b);
+      return b.thallus.bladder === "terminal"
+        ? drawBulbClose(b)
+        : drawBladeClose(b);
     case "holdfast":
       return drawHoldfastClose(b);
     case "apex":
@@ -1329,7 +1791,9 @@ export function drawKelpOrgan(
     case "spores":
       return growing
         ? drawKelpEarly(b, clamp(st.grow, 0, 3))
-        : drawSporophyllClose(b);
+        : b.thallus.sporophylls > 0
+          ? drawSporophyllClose(b)
+          : drawSoriClose(b);
     default:
       return { els: [], pts: [], anchors: {} };
   }
@@ -1348,7 +1812,7 @@ export function kelpCut(organ: Organ, b: PlantBuild): Whole {
     case "stipe":
       return stipeCut(b);
     case "blade":
-      return bladeCut();
+      return bladeCut(b.thallus.surface === "corrugated");
     default:
       throw new RenderError(
         UNCUT[organ] ?? `a kelp's ${organ} is not cut here`,

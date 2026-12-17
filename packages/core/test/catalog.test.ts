@@ -929,16 +929,25 @@ void suite("the catalog", () => {
       ["Musaceae", "banana"],
       ["banana family", "banana"],
       ["giant kelp", "giant_kelp"],
-      ["kelp", "giant_kelp"],
       ["bladder kelp", "giant_kelp"],
       ["Macrocystis pyrifera", "giant_kelp"],
-      ["brown algae", "giant_kelp"],
-      ["Phaeophyceae", "giant_kelp"],
-      ["seaweed", "giant_kelp"],
+      ["bull kelp", "bull_kelp"],
+      ["bullwhip kelp", "bull_kelp"],
+      ["ribbon kelp", "bull_kelp"],
+      ["Nereocystis luetkeana", "bull_kelp"],
+      ["Nereocystis", "bull_kelp"],
     ]) {
       assert.equal(
         (await both.search(query!, { limit: 1 }))[0]?.name,
         name,
+        query,
+      );
+    }
+    // The kelps, by the words for their kind: both, first.
+    for (const query of ["kelp", "brown algae", "Phaeophyceae", "seaweed"]) {
+      assert.deepEqual(
+        (await both.search(query, { limit: 2 })).map((a) => a.name).sort(),
+        ["bull_kelp", "giant_kelp"],
         query,
       );
     }

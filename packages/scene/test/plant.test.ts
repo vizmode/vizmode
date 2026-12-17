@@ -46,6 +46,7 @@ const SPECIES = [
   "aloe_vera",
   "banana",
   "giant_kelp",
+  "bull_kelp",
 ];
 const FORM: Readonly<Record<string, string>> = {
   garden_tulip: "herb",
@@ -67,6 +68,7 @@ const FORM: Readonly<Record<string, string>> = {
   aloe_vera: "rosette",
   banana: "pseudostem",
   giant_kelp: "kelp",
+  bull_kelp: "kelp",
 };
 
 /** Whether a species floats free on the water, its roots hanging in it. */
@@ -111,9 +113,16 @@ const spores = (asset: string): boolean =>
   FORM[asset] === "fern" || FORM[asset] === "moss" || alga(asset);
 
 /** The organs a species' close views draw, and the one its first stages grow from. */
+/** Whether a kelp's stipe ends in one bulb, its blades streaming from it: it has no apical blade. */
+const bulb = (asset: string): boolean =>
+  (body(asset).build.thallus as { bladder?: string } | undefined)?.bladder ===
+  "terminal";
+
 const organsOf = (asset: string): string[] =>
   alga(asset)
-    ? ["blade", "holdfast", "apex", "spores"]
+    ? bulb(asset)
+      ? ["blade", "holdfast", "spores"]
+      : ["blade", "holdfast", "apex", "spores"]
     : spores(asset)
       ? ["leaf", "spores"]
       : floating(asset)
@@ -863,6 +872,53 @@ void suite("Plant", () => {
       "blades",
       "stipe",
     ]);
+    // A bull kelp: one stipe for life, hollow at its top and widening
+    // into one bulb, two clusters of blades streaming from it, its sori
+    // on the blades; no forks, fronds, apical blade or sporophylls.
+    await has(
+      { asset: "bull_kelp" },
+      [
+        "rock",
+        "holdfast",
+        "haptera",
+        "stipe",
+        "apophysis",
+        "pneumatocyst",
+        "blades",
+        "sori",
+        "water",
+        "waterSurface",
+      ],
+      [
+        ...plantParts,
+        "stipes",
+        "pneumatocysts",
+        "apicalBlade",
+        "canopy",
+        "sporophylls",
+        "dichotomies",
+      ],
+    );
+    await has(
+      { asset: "bull_kelp", grow: 4 },
+      ["stipe", "pneumatocyst", "blades"],
+      ["sori"],
+    );
+    await has(
+      { asset: "bull_kelp", organ: "blade" },
+      ["apophysis", "pneumatocyst", "bladeBases", "blades"],
+      ["marginalTeeth", "corrugations", "leaf", "petiole"],
+    );
+    await has(
+      { asset: "bull_kelp", organ: "holdfast" },
+      ["rock", "holdfast", "haptera", "stipe"],
+      ["primaryStipe", "dichotomies", "roots"],
+    );
+    await has(
+      { asset: "bull_kelp", organ: "spores" },
+      ["blade", "sori", "fallingSorus", "sporangia", "spores"],
+      ["sporophylls"],
+    );
   });
 
   void test("a rosette's leaf cut keeps CAM's hours and gives its water up in a drought", async () => {
@@ -1289,6 +1345,22 @@ void suite("Plant", () => {
       ["meristoderm", "cortex", "medulla"],
       ["phloem", "xylem", "palisade", "spongy", "stomata"],
     );
+    // A bull kelp's stipe cut under its bulb: a wall round the gas-filled
+    // cavity, the solid lower stipe beside it; its blade smooth, flat.
+    await cut(
+      "bull_kelp",
+      "stipe",
+      [
+        "meristoderm",
+        "cortex",
+        "trumpetHyphae",
+        "medulla",
+        "lumen",
+        "lowerStipe",
+      ],
+      ["phloem", "xylem", "pith"],
+    );
+    await cut("bull_kelp", "blade", ["meristoderm", "cortex", "medulla"]);
     await cut("white_water_lily", "petiole", [
       "epidermis",
       "airCanals",
@@ -1563,6 +1635,36 @@ void suite("Plant", () => {
         { asset: "giant_kelp", organ: "holdfast", section: true },
         "section",
         /not cut here.*"organ": "stipe"/,
+      ],
+      // A kelp whose one stipe ends in a bulb: no apical blade or
+      // spaced blades, its sori on its blades, its stipe one for life.
+      [{ asset: "bull_kelp", organ: "apex" }, "organ", /"organ": "blade"/],
+      [{ asset: "bull_kelp", thallus: { apex: 30 } }, "thallus", /one bulb/],
+      [
+        { asset: "bull_kelp", thallus: { spacing: 20 } },
+        "thallus",
+        /"bladder": "each"/,
+      ],
+      [{ asset: "bull_kelp", organ: "flower" }, "organ", /on its blades/],
+      [{ asset: "bull_kelp", open: 0.5 }, "open", /on its blades/],
+      [{ asset: "bull_kelp", year: 0.3 }, "year", /one stipe/],
+      [{ asset: "bull_kelp", wilt: 0.5 }, "wilt", /its bulb/],
+      [{ asset: "bull_kelp", organ: "petiole" }, "organ", /bulb/],
+      [{ asset: "bull_kelp", leaf: { length: 30 } }, "leaf", /clusters/],
+      [
+        { asset: "bull_kelp", thallus: { sorus: 0 } },
+        "thallus",
+        /"sporophylls" or "sorus"/,
+      ],
+      [
+        { asset: "giant_kelp", thallus: { clusters: 2 } },
+        "thallus",
+        /"bladder": "terminal"/,
+      ],
+      [
+        { asset: "giant_kelp", thallus: { apophysis: 5 } },
+        "thallus",
+        /"hollow"/,
       ],
       // A kelp's parts, and its thallus, no plant's.
       [{ asset: "garden_tulip", organ: "blade" }, "organ", /brown alga/],

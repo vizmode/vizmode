@@ -572,7 +572,10 @@ export interface Crown {
  * fronds, each a stipe carrying blades, each blade buoyed by a gas
  * bladder (pneumatocyst), and growing at its tip from an apical
  * scimitar blade that splits off new blades; sporophylls near the base
- * bear sori of sporangia that release zoospores. Sizes in centimeters.
+ * bear sori of sporangia that release zoospores. Or one unbranched
+ * stipe, hollow at its top, ends in a single bulb, its blades in
+ * clusters on the bulb's top bearing the sori themselves. Sizes in
+ * centimeters.
  */
 export interface Thallus {
   /** The holdfast, cm across at the rock and tall. */
@@ -602,6 +605,21 @@ export interface Thallus {
   readonly bladder: "each" | "terminal";
   /** A terminal bulb's blades, streaming from it; where each blade has its bladder, `spacing` sets how many a frond carries. */
   readonly blades: number;
+  /** The clusters a terminal bulb's blades grow in, on opposite sides of its top. */
+  readonly clusters: number;
+  /**
+   * The share of a stipe's length, from its top, that is hollow, a tube
+   * round a gas-filled cavity open to the bulb; 0 where it is solid
+   * throughout. Over it the stipe widens to `apophysis`, cm across just
+   * under the bulb.
+   */
+  readonly hollow: number;
+  readonly apophysis: number;
+  /** A blade's face: corrugated across, or smooth; its ruffle index, its margin's length over the blade's (1 flat). */
+  readonly surface: "corrugated" | "smooth";
+  readonly ruffle: number;
+  /** A sorus on a floating blade, cm long; 0 where the sori are borne only on sporophylls. */
+  readonly sorus: number;
   readonly bladderLength: number;
   readonly bladderWidth: number;
   /** The apical scimitar blade at a growing frond's tip, cm, and the young blades still splitting off its inner margin. */
@@ -627,6 +645,8 @@ export interface ThallusAnatomy {
   /** A stipe cut across: its meristoderm and its medulla, each a share of its radius; its cortex the rest. */
   readonly meristoderm: number;
   readonly medulla: number;
+  /** A hollow stipe's wall, a share of its radius round its cavity. */
+  readonly wall: number;
 }
 
 export interface PlantBuild {

@@ -2194,6 +2194,118 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "a giant kelp's blades, their color sampled",
   },
+  springer_2010: {
+    id: "springer_2010",
+    title:
+      "Toward ecosystem-based management of marine macroalgae: the bull kelp, Nereocystis luetkeana",
+    by: "Y. Springer, C. Hays, M. Carr and M. Mackey, Oceanography and Marine Biology: An Annual Review 48, 2010",
+    url: "https://farallones.org/wp-content/uploads/2018/09/Ecosystem-Based-Management-of-Bull-Kelp.pdf",
+    license: "facts cited",
+    note: "the bull kelp reviewed: its one stipe and bulb, its blades and sori, its season and life cycle",
+  },
+  liggan_martone_2020: {
+    id: "liggan_martone_2020",
+    title:
+      "Gas composition of developing pneumatocysts in bull kelp Nereocystis luetkeana",
+    by: "L. Liggan and P. Martone, Journal of Phycology 56, 2020",
+    url: "https://www3.botany.ubc.ca/martone/Liggan%20Martone%202020%20Nereocystis%20gas%20composition.pdf",
+    license: "facts cited",
+    note: "the bull kelp's one pneumatocyst, its gases and pressure measured",
+  },
+  liggan_2016: {
+    id: "liggan_2016",
+    title:
+      "Under pressure: biomechanics of buoyancy in bull kelp (Nereocystis luetkeana)",
+    by: "L. Liggan, MSc thesis, University of British Columbia, 2016",
+    url: "https://themarinedetective.com/wp-content/uploads/2019/06/ubc_2016_may_liggan_lauran-1.pdf",
+    license: "facts cited",
+    note: "the bull kelp's pneumatocyst measured: its volume with depth and its wall",
+  },
+  breitkreutz_2022: {
+    id: "breitkreutz_2022",
+    title:
+      "Less than the sum of its parts: blade clustering reduces drag in the bull kelp",
+    by: "A. Breitkreutz and P. Martone, Journal of Phycology, 2022",
+    url: "https://www3.botany.ubc.ca/martone/Breitkreutz%20Martone%202022%20JPhycol%20Blade%20clustering%20Nereocystis%20kelp.pdf",
+    license: "facts cited",
+    note: "the bull kelp's blades measured: their length, width and ruffle",
+  },
+  coleman_2020: {
+    id: "coleman_2020",
+    title:
+      "Morphological plasticity in the kelp Nereocystis luetkeana is sensitive to the magnitude, direction, and location of mechanical loading",
+    by: "L. Coleman and P. Martone, Journal of Phycology 56, 2020",
+    url: "https://www3.botany.ubc.ca/martone/Coleman%20Martone%202020%20Nereocystis%20morphological%20plasticity.pdf",
+    license: "facts cited",
+    note: "the bull kelp's blade thickness, and its shape in calm and exposed water",
+  },
+  dobkowski_2021: {
+    id: "dobkowski_2021",
+    title:
+      "Scaling and structural properties of juvenile bull kelp (Nereocystis luetkeana)",
+    by: "K. Dobkowski and S. Crofts, Integrative Organismal Biology 3, 2021",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC8363980",
+    license: "facts cited",
+    note: "the young bull kelp's stipe, its hollow region and its growth",
+  },
+  eflora_bc_nereocystis: {
+    id: "eflora_bc_nereocystis",
+    title: "Nereocystis luetkeana",
+    by: "E-Flora BC, after North Pacific Seaweeds (O'Clair and Lindstrom)",
+    url: "https://linnet.geog.ubc.ca/Atlas/Atlas.aspx?sciname=Nereocystis+luetkeana&NoTransfer=1",
+    license: "facts cited",
+    note: "the bull kelp's holdfast, stipe, blades and depth",
+  },
+  simon_bull_kelp: {
+    id: "simon_bull_kelp",
+    title: "Bull kelp, Nereocystis luetkeana",
+    by: "Sanctuary Integrated Monitoring Network (SIMoN)",
+    url: "https://sanctuarysimon.org/dbtools/species-database/species-info-ajax.php?sID=75",
+    license: "facts cited",
+    note: "the bull kelp's holdfast, stipe, float and two clusters of blades",
+  },
+  eflora_ca_nereocystis: {
+    id: "eflora_ca_nereocystis",
+    title: "Nereocystis luetkeana",
+    by: "California Seaweed eFlora, University of California, Berkeley",
+    url: "https://ucjeps.berkeley.edu/seaweedflora/eflora_display.php?tid=12",
+    license: "facts cited",
+    note: "seen as search excerpts: the bull kelp's hollow apophysis, its pneumatocyst and its blades' short forks",
+  },
+  weigel_2023: {
+    id: "weigel_2023",
+    title:
+      "Effects of temperature and nutrients on microscopic stages of the bull kelp (Nereocystis luetkeana)",
+    by: "B. Weigel, S. Small, H. Berry and M. Dethier, Journal of Phycology, 2023",
+    url: "https://par.nsf.gov/servlets/purl/10483971",
+    license: "facts cited",
+    note: "the bull kelp's gametophytes and young sporophytes",
+  },
+  fmib_nereocystis_bulb: {
+    id: "fmib_nereocystis_bulb",
+    title:
+      "Longitudinal section of the bulb of Nereocystis (FMIB 48468, after USDA Report 100, 1915)",
+    by: "S. M. Zeller, Wikimedia Commons, public domain",
+    url: "https://commons.wikimedia.org/wiki/File:FMIB_48468_Longitudinal_section_of_the_Bulf_of_Nereosystis.jpeg",
+    license: "facts cited",
+    note: "two bull kelp bulbs cut lengthwise, their walls measured against the ruler",
+  },
+  commons_bull_kelp_victoria: {
+    id: "commons_bull_kelp_victoria",
+    title: "Nereocystis luetkeana, Victoria BC, 2013-Oct-27",
+    by: "SoftwareSimian, Wikimedia Commons, CC BY-SA 4.0",
+    url: "https://commons.wikimedia.org/wiki/File:Nereocystis_Luetkeana,_Victoria_BC,_2013-Oct-27.jpg",
+    license: "facts cited",
+    note: "sunlit bull kelp stipes and blades, their color sampled",
+  },
+  commons_bull_kelp_ashore: {
+    id: "commons_bull_kelp_ashore",
+    title: "Nereocystis luetkeana washed ashore",
+    by: "Xerantheum, Wikimedia Commons, CC BY 3.0",
+    url: "https://commons.wikimedia.org/wiki/File:Nereocystis_luetkeana_washed_ashore.jpg",
+    license: "facts cited",
+    note: "a bull kelp's stipe, bulb and two clusters of blades, their color sampled",
+  },
   fishes_of_australia: {
     id: "fishes_of_australia",
     title: "Fishes of Australia",
