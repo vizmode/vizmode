@@ -220,24 +220,157 @@ export function contains(region: Region, x: number, y: number): boolean {
   ) {
     return false;
   }
+  const rings = region.rings;
+  const grid = rings.length < GRID_MIN ? null : gridOf(rings);
+  if (grid === null) {
+    let winding = 0;
+    for (const r of rings) {
+      winding += windingOf(r, x, y);
+    }
+    return winding !== 0;
+  }
+  const cell = grid.cell(x, y);
+  if (cell === undefined) {
+    return false;
+  }
+  const boxes = grid.boxes;
   let winding = 0;
-  for (const r of region.rings) {
-    const n = r.length;
-    for (let i = 0; i < n; i += 2) {
-      const ax = r[i]!;
-      const ay = r[i + 1]!;
-      const bx = r[(i + 2) % n]!;
-      const by = r[(i + 3) % n]!;
-      if (ay <= y) {
-        if (by > y && (bx - ax) * (y - ay) - (x - ax) * (by - ay) > 0) {
-          winding++;
-        }
-      } else if (by <= y && (bx - ax) * (y - ay) - (x - ax) * (by - ay) < 0) {
-        winding--;
-      }
+  for (const k of cell) {
+    if (
+      x >= boxes[4 * k]! &&
+      x <= boxes[4 * k + 2]! &&
+      y >= boxes[4 * k + 1]! &&
+      y <= boxes[4 * k + 3]!
+    ) {
+      winding += windingOf(rings[k]!, x, y);
     }
   }
   return winding !== 0;
+}
+
+/**
+ * How many times a ring winds around a point: the edges crossing the
+ * point's row to its right, counted up and down, each vertex taken as
+ * above or below the row by a half-open test.
+ */
+function windingOf(r: Float64Array, x: number, y: number): number {
+  let winding = 0;
+  const n = r.length;
+  for (let i = 0; i < n; i += 2) {
+    const ax = r[i]!;
+    const ay = r[i + 1]!;
+    const bx = r[(i + 2) % n]!;
+    const by = r[(i + 3) % n]!;
+    if (ay <= y) {
+      if (by > y && (bx - ax) * (y - ay) - (x - ax) * (by - ay) > 0) {
+        winding++;
+      }
+    } else if (by <= y && (bx - ax) * (y - ay) - (x - ax) * (by - ay) < 0) {
+      winding--;
+    }
+  }
+  return winding;
+}
+
+/**
+ * Rings from which a region is worth indexing: a mark that draws a
+ * whole kelp's blades as one path holds over a thousand, and every
+ * point asked of it would otherwise walk every edge of all of them.
+ */
+const GRID_MIN = 16;
+/** The most cells along either side of a ring index. */
+const GRID_SIDE = 64;
+/** How far a ring's box reaches left of it, over its width. */
+const LEFT = 1e-9;
+
+/**
+ * A region's rings filed by the cells of a grid their bounding boxes
+ * meet, so a point is tested against the rings whose boxes hold it.
+ * Leaving out a ring whose box does not hold the point changes no
+ * answer, in floating point as well as in exact arithmetic:
+ * - a point above or below the ring meets none of its edges, by the
+ *   half-open test;
+ * - a point to its right finds every edge crossing its row on its
+ *   left, and so counts none of them: the cross product's two terms
+ *   keep their order through rounding;
+ * - a point to its left finds every such edge on its right, so the
+ *   ring's edges up and down cancel, as they do across any closed
+ *   ring. Here rounding could zero a cross product for a point within
+ *   about 1e-15 of the ring's width of its left side, so a box reaches
+ *   LEFT of its width further left, a million times that.
+ */
+interface RingGrid {
+  /** Each ring's box, x0, y0, x1, y1, in turn, x0 reaching LEFT further. */
+  readonly boxes: Float64Array;
+  /** The rings whose boxes meet the cell holding a point, if any does. */
+  cell(x: number, y: number): readonly number[] | undefined;
+}
+
+const grids = new WeakMap<readonly Float64Array[], RingGrid | null>();
+
+/** The rings' grid, or null where a ring's points are not all finite. */
+function gridOf(rings: readonly Float64Array[]): RingGrid | null {
+  let grid = grids.get(rings);
+  if (grid === undefined) {
+    grid = buildGrid(rings);
+    grids.set(rings, grid);
+  }
+  return grid;
+}
+
+function buildGrid(rings: readonly Float64Array[]): RingGrid | null {
+  const boxes = new Float64Array(4 * rings.length);
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  rings.forEach((r, k) => {
+    let rx0 = Infinity;
+    let ry0 = Infinity;
+    let rx1 = -Infinity;
+    let ry1 = -Infinity;
+    for (let i = 0; i < r.length; i += 2) {
+      rx0 = Math.min(rx0, r[i]!);
+      rx1 = Math.max(rx1, r[i]!);
+      ry0 = Math.min(ry0, r[i + 1]!);
+      ry1 = Math.max(ry1, r[i + 1]!);
+    }
+    rx0 -= LEFT * (rx1 - rx0);
+    boxes.set([rx0, ry0, rx1, ry1], 4 * k);
+    x0 = Math.min(x0, rx0);
+    y0 = Math.min(y0, ry0);
+    x1 = Math.max(x1, rx1);
+    y1 = Math.max(y1, ry1);
+  });
+  if (!Number.isFinite(x0 + y0 + x1 + y1 + boxes.reduce((a, b) => a + b, 0))) {
+    return null;
+  }
+  const side = Math.min(GRID_SIDE, Math.ceil(Math.sqrt(rings.length)));
+  const cols = x1 > x0 ? side : 1;
+  const rows = y1 > y0 ? side : 1;
+  const cw = (x1 - x0) / cols;
+  const ch = (y1 - y0) / rows;
+  // A cell's column and row; the same arithmetic files a ring's box
+  // and finds a point, so a point in a box finds the box's cells.
+  const col = (x: number): number =>
+    cw > 0 ? Math.min(cols - 1, Math.floor((x - x0) / cw)) : 0;
+  const row = (y: number): number =>
+    ch > 0 ? Math.min(rows - 1, Math.floor((y - y0) / ch)) : 0;
+  const cells: number[][] = Array.from({ length: cols * rows }, () => []);
+  for (let k = 0; k < rings.length; k++) {
+    for (let r = row(boxes[4 * k + 1]!); r <= row(boxes[4 * k + 3]!); r++) {
+      for (let c = col(boxes[4 * k]!); c <= col(boxes[4 * k + 2]!); c++) {
+        cells[r * cols + c]!.push(k);
+      }
+    }
+  }
+  return {
+    boxes,
+    cell: (x, y) =>
+      x >= x0 && x <= x1 && y >= y0 && y <= y1
+        ? cells[row(y) * cols + col(x)]
+        : undefined,
+  };
 }
 
 /** The distance from a point to the nearest edge of a region. */

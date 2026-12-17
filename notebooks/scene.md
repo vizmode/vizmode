@@ -1322,3 +1322,34 @@ It applies only to a component that declares `ownKind` (ComponentSpec), and only
 ## 2026-12-15: a beak grows from the face
 
 The generic Rig's winged plan rooted its beak at the middle of the head (`along: 0.5`), a little below the eye, and drew it over the head, so the beak's wide base sat on the cheek and only its tip reached past the face. A beak grows from the front of the face at about the eye's height, its base meeting the feathers. Its root is now at `along: 0.86` of the head, level with the eye, and it is drawn before the head, so the head's outline covers its base. No test looked at the plan's geometry, so `rig.test.ts` now holds where a beak belongs in every pose: its root in the face's front (beyond 0.6 of the head's radius forward of its middle, and inside the head) and its tip well past the face. It fails on the old placement. Avian draws its own beaks and was right.
+
+## 2026-12-17: a region's rings indexed, so the lint's point tests stop walking every edge
+
+A whole giant kelp took 594 ms to evaluate, nearly all of it in `contains` (region.ts), called from the contrast lint's probes. Every beat runs the lint on the server, so this is latency the model writing a story waits through, not a modeled cost. The cause is the shape of the marks, not the number of comparisons the lint makes. A drawing that paints many like shapes as one mark (a kelp's 1,399 blades, a coral's polyps, a map's coastlines) gives that mark one region of hundreds or thousands of rings. The mark's bounding box covers the whole drawing, so it rejects nothing, and every point asked of the region walked every edge of every ring: four probes at each of up to 400 outline points, against the part's own region and each region under it.
+
+**The fix.** A region of 16 rings or more files its rings by their bounding boxes in a grid of at most 64 × 64 cells, built once per region and kept by the region's rings. A point is tested against only the rings whose boxes hold it. Leaving out the other rings changes no answer, in floating point as in exact arithmetic:
+- **A point above or below a ring** meets none of its edges, by the half-open test the winding count already uses.
+- **A point to a ring's right** finds every crossing edge on its left. The two terms of the cross product keep their order through rounding, so no edge is counted.
+- **A point to a ring's left** finds every crossing edge on its right. The ring's edges up and down then cancel, as they do across any closed ring. Here rounding could zero one cross product, for a point within about 1e-15 of the ring's width of its left side, which would break the cancelling. So a ring's box reaches 1e-9 of its width further left, a million times that bound.
+
+Small regions still walk their rings, and so does a region with a point that is not finite, where a box means nothing.
+
+**Proof of the same results.**
+- **Unit test:** `region.test.ts` compares the indexed answer with the full walk at 24,000 points over 480 rings. The rings include self-crossing ones, reversed copies that cancel, long thin ones and one 1e-7 tall. The points include ring corners, points 1e-300 to 1e-6 either side of every box edge, and NaN and infinite points.
+- **Digest:** every species on every show and every standard component, 1,553 drawings with their warnings, is identical before and after.
+- **Callouts corpus:** 493 of 493 layouts are drawn identically, with the same 962 warnings.
+
+**Before and after.** Every species' default view and every standard component at its defaults, the base and the change loaded in one process and interleaved, median of 5:
+
+| Figure | Before | After |
+|---|---|---|
+| giant kelp | 594 ms | 22 ms |
+| Map (component) | 416 ms | 79 ms |
+| table coral | 381 ms | 44 ms |
+| chambered nautilus | 213 ms | 71 ms |
+| Coral (component) | 168 ms | 25 ms |
+| mountainous star coral | 164 ms | 26 ms |
+| ochre star | 126 ms | 45 ms |
+| all 262 together | 3,989 ms | 1,860 ms |
+
+None is slower by more than 20% plus a millisecond. The highbush blueberry, 296 ms before and 250 ms after, is now the heaviest. Its time is elsewhere and is left for its own look.

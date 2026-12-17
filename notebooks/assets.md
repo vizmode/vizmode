@@ -2830,7 +2830,7 @@ An eleventh form, `"kelp"`, and the first thing Plant draws that is not a plant.
 
 **Known limits.**
 
-- A whole kelp evaluates in about 0.6 s on this computer, most of it the contrast lint testing its 16 fronds' blades and bladders (some 85,000 numbers) against one another; its render is a small part. Its outlines are already cut to five and four points a blade and a bladder.
+- A whole kelp evaluated in about 0.6 s on this computer, nearly all of it the contrast lint's point tests walking every edge of its blades' and bladders' marks. With a region's rings indexed by their boxes (notebooks/scene.md, 2026-12-17) it takes about 22 ms. Its outlines are cut to five and four points a blade and a bladder.
 - The canopy's fronds trail as lines of blades; a real canopy is a mat several fronds deep.
 - The magnified frames are schematic: the trumpet hyphae drawn as a few flared filaments, the sorus as a row of sporangia.
 - One species; a bull kelp (one terminal float, `bladder: "terminal"`) or a Laminaria (a single stipe and blade) would be its next.
