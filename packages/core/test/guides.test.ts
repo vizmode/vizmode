@@ -489,6 +489,14 @@ void suite("bodies", () => {
       "saguaro",
       "carnegiea",
       "gigantea",
+      "scots pine",
+      "pinus",
+      "sylvestris",
+      "flytrap",
+      "dionaea",
+      "muscipula",
+      "water lily",
+      "nymphaea",
     ]) {
       assert.doesNotMatch(words, new RegExp(`\\b${kind}s?\\b`, "i"), kind);
     }

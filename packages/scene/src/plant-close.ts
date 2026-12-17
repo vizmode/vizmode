@@ -51,6 +51,14 @@ import {
   drawGrassLeaf,
 } from "./plant-grass.ts";
 import { leafYear } from "./plant-tree.ts";
+import { drawTrapClose } from "./plant-trap.ts";
+import {
+  drawConeClose,
+  drawConeFlowers,
+  drawNeedles,
+  drawWingedSeed,
+} from "./plant-conifer.ts";
+import { drawPadClose, stalked } from "./plant-aquatic.ts";
 import {
   drawBulb,
   drawCup,
@@ -92,6 +100,7 @@ function flatBlade(
   k: number,
   color: string,
   key: string,
+  ribbed = true,
 ): { els: Element[]; pts: Vec[] } {
   const on = flat(blade, o, a, k);
   const outline = bladeOutline(blade, 64).map(on);
@@ -115,15 +124,20 @@ function flatBlade(
       group({ key }, [
         filled(outline, t.base, { key: "lamina" }),
         filled(half, t.shade, { opacity: 0.35 }),
-        path([...lined(mid), ...veins.flatMap((l) => lined(l))], {
-          key: "veins",
-          fill: null,
-          stroke: toned(color, 0.1),
-          width: wd,
-          cap: "round",
-          join: "round",
-        }),
-        stroked(mid, toned(color, 0.12), wd * 2.2, { key: "midrib" }),
+        // A needle shows no veins: its one bundle runs hidden inside it.
+        ...(ribbed
+          ? [
+              path([...lined(mid), ...veins.flatMap((l) => lined(l))], {
+                key: "veins",
+                fill: null,
+                stroke: toned(color, 0.1),
+                width: wd,
+                cap: "round",
+                join: "round",
+              }),
+              stroked(mid, toned(color, 0.12), wd * 2.2, { key: "midrib" }),
+            ]
+          : []),
       ]),
     ],
     pts: outline,
@@ -480,7 +494,16 @@ function drawFruit(b: PlantBuild): Whole {
       w,
       slotOf([0, 0, 0], [0, -0.75, 0.66], 0, 1),
       b,
-      { grow: 6, open: 0, wilt: 0, bend: 0, day: 0, year: 0, light: null },
+      {
+        grow: 6,
+        open: 0,
+        wilt: 0,
+        bend: 0,
+        day: 0,
+        year: 0,
+        light: null,
+        catch: null,
+      },
       true,
     );
     els.push(...d.els);
@@ -576,7 +599,7 @@ function drawFruit(b: PlantBuild): Whole {
       ...d.els,
     );
     pts.push(...d.pts, ...stalk);
-    anchors["capsule"] = [0, 0];
+    anchors[b.fruit.type === "berry" ? "berry" : "capsule"] = [0, 0];
   }
   return { els: [group({ key: "fruit" }, els)], pts, anchors };
 }
@@ -920,16 +943,24 @@ function drawSeed(b: PlantBuild, st: PlantState, growing: boolean): Whole {
       anchors["shoot"] = line[Math.round(line.length * 0.7)]!;
       const open = smoothstep(clamp((g - 1.8) / 0.5));
       if (epigeal) {
-        const L = sd.length * 2.6 * k * lerp(0.4, 1, open);
+        // Two seed leaves; or a conifer's whorl of several, narrow.
+        const whorl = sd.cotyledons > 2;
+        const L = sd.length * (whorl ? 4.5 : 2.6) * k * lerp(0.4, 1, open);
         const cots: Element[] = [];
-        for (const s of [1, -1]) {
-          const a = (90 - s * lerp(10, 62, open)) * DEG;
+        const sides = whorl
+          ? Array.from(
+              { length: sd.cotyledons },
+              (_, i) => ((i + 0.5) / sd.cotyledons) * 2 - 1,
+            )
+          : [1, -1];
+        for (const s of sides) {
+          const a = (90 - s * lerp(10, whorl ? 70 : 62, open)) * DEG;
           const blade: Blade = {
             length: L / k,
-            width: (L / k) * 0.45,
+            width: (L / k) * (whorl ? 0.1 : 0.45),
             widest: 0.5,
             base: "cuneate",
-            apex: "obtuse",
+            apex: whorl ? "acute" : "obtuse",
             margin: "entire",
             teeth: 0,
             lobes: 0,
@@ -943,7 +974,10 @@ function drawSeed(b: PlantBuild, st: PlantState, growing: boolean): Whole {
             a,
             k,
             toned(b.leaf.color, 0.06),
-            `cotyledon${s > 0 ? "a" : "b"}`,
+            whorl
+              ? `cotyledon${sides.indexOf(s)}`
+              : `cotyledon${s > 0 ? "a" : "b"}`,
+            !whorl,
           );
           cots.push(...f.els);
           pts.push(...f.pts);
@@ -955,7 +989,46 @@ function drawSeed(b: PlantBuild, st: PlantState, growing: boolean): Whole {
         ];
       }
       const leaves = smoothstep(clamp((g - 2.2) / 0.8));
-      if (leaves > 0) {
+      if (leaves > 0 && b.leaf.kind === "needle") {
+        // A pine's first leaves are single needles, a tuft of them up
+        // out of the whorl of seed leaves, before any grow in pairs.
+        const L = Math.min(b.leaf.length, sd.length * 5) * leaves;
+        const lb: Blade = {
+          length: L,
+          width: L * 0.07,
+          widest: 0.4,
+          base: "cuneate",
+          apex: "acute",
+          margin: "entire",
+          teeth: 0,
+          lobes: 0,
+          sinus: 0,
+          ears: 0,
+        };
+        const at: Vec = [tip[0], tip[1] + sd.length * k * 0.8 * leaves];
+        els.push(
+          stroked([tip, at], tonesOf(b.stem.color).lit, sd.width * k * 0.12),
+        );
+        const first: Element[] = [];
+        const n = 7;
+        for (let i = 0; i < n; i++) {
+          const s = (i / (n - 1)) * 2 - 1;
+          const f = flatBlade(
+            b,
+            lb,
+            at,
+            (90 - s * 30) * DEG,
+            k,
+            b.leaf.color,
+            `firstLeaf${i}`,
+            false,
+          );
+          first.push(...f.els);
+          pts.push(...f.pts);
+        }
+        els.push(group({ key: "firstLeaves" }, first));
+        anchors["firstLeaves"] = [at[0], at[1] + L * k * 0.7];
+      } else if (leaves > 0) {
         const lb: Blade =
           b.leaf.kind === "compound"
             ? leafletBlade(b.leaf, 0.7 * leaves)
@@ -1131,6 +1204,10 @@ export function drawOrgan(
   growing: boolean,
   ctx?: RenderContext,
 ): Whole {
+  if (b.form === "aquatic" && organ !== "leaf") {
+    // Its stem is its rhizome: an organ up close is on its own stalk.
+    b = stalked(b);
+  }
   switch (organ) {
     case "leaf":
       return b.form === "fern"
@@ -1141,20 +1218,35 @@ export function drawOrgan(
             ? drawMossLeaf(b)
             : b.form === "cactus"
               ? drawAreole(b)
-              : drawLeaf(b, st, b.deciduous);
+              : b.leaf.kind === "trap"
+                ? drawTrapClose(b, st)
+                : b.leaf.kind === "needle"
+                  ? drawNeedles(b)
+                  : b.form === "aquatic"
+                    ? drawPadClose(b)
+                    : drawLeaf(b, st, b.deciduous);
     case "flower":
+      if (b.flower.type === "cone") {
+        return drawConeFlowers(b);
+      }
       return b.form === "grass"
         ? drawGrassFlower(b, st.open)
         : b.form === "cactus"
           ? drawCactusFlower(b, st.open)
           : drawFlower(b, st, ctx);
     case "fruit":
+      if (b.fruit.type === "cone") {
+        return drawConeClose(b, growing ? clamp(st.grow, 0, 3) : 3);
+      }
       return b.form === "grass"
         ? drawEarClose(b)
         : b.form === "cactus"
           ? drawCactusFruit(b)
           : drawFruit(b);
     case "seed":
+      if (b.seed.wing > 0 && !growing) {
+        return drawWingedSeed(b);
+      }
       if (b.form === "cactus" && growing) {
         return drawCactusEarly(b, clamp(st.grow, 0, 3));
       }
@@ -1197,12 +1289,24 @@ export function organBounds(
     day: 0,
     year: 0,
     light: null,
+    catch: null,
   };
   const pts = [...drawOrgan(organ, b, st, growing).pts];
   if (organ === "flower") {
     pts.push(...drawOrgan(organ, b, { ...st, open: 0 }, growing).pts);
   }
-  if ((organ === "seed" || organ === "spores") && growing) {
+  if (organ === "leaf" && b.leaf.kind === "trap") {
+    // A trap shut and sealed, and the prey on it while it is set.
+    for (const c of [0, 1, 3, 4, 6]) {
+      pts.push(...drawOrgan(organ, b, { ...st, catch: c }, growing).pts);
+    }
+  }
+  if (
+    (organ === "seed" ||
+      organ === "spores" ||
+      (organ === "fruit" && b.fruit.type === "cone")) &&
+    growing
+  ) {
     for (const g of [0, 1, 2]) {
       pts.push(...drawOrgan(organ, b, { ...st, grow: g }, growing).pts);
     }

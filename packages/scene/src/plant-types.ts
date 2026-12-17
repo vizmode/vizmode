@@ -13,6 +13,7 @@ export const PLANT_FORMS = [
   "fern",
   "moss",
   "cactus",
+  "aquatic",
 ] as const;
 export type PlantForm = (typeof PLANT_FORMS)[number];
 
@@ -24,6 +25,7 @@ export const ORGANS = [
   "stem",
   "root",
   "spores",
+  "petiole",
 ] as const;
 export type Organ = (typeof ORGANS)[number];
 
@@ -37,8 +39,10 @@ export interface LeafAnatomy {
   readonly palisade: number;
   /** The palisade's share of the mesophyll's thickness. */
   readonly palisadeShare: number;
-  /** Which surfaces carry stomata. */
-  readonly stomata: "lower" | "both";
+  /** Which surfaces carry stomata: a floating leaf's, only its upper. */
+  readonly stomata: "lower" | "both" | "upper";
+  /** A needle's hypodermis under its epidermis, its cells' height, µm. */
+  readonly hypodermis: number;
   /** Stomata a square millimeter, on the lower and the upper surface. */
   readonly lowerDensity: number;
   readonly upperDensity: number;
@@ -57,10 +61,18 @@ export interface LeafAnatomy {
   readonly lamellae: number;
   readonly lamellaCells: number;
   readonly notched: boolean;
+  /** A needle's resin canals, as a cut across it meets them, and its rows of stomata on each face. */
+  readonly resin: number;
+  readonly rows: number;
 }
 
 export interface Leaf extends Blade {
-  readonly kind: "simple" | "compound";
+  /**
+   * A blade; a compound leaf of leaflets; a snap trap, two lobes hinged
+   * on the midrib, its blade (the Venus flytrap's); or a conifer's
+   * needles, in bundles (fascicles).
+   */
+  readonly kind: "simple" | "compound" | "trap" | "needle";
   readonly venation: "pinnate" | "triple" | "parallel";
   /** Secondary veins a side, or parallel veins across. */
   readonly veins: number;
@@ -75,6 +87,20 @@ export interface Leaf extends Blade {
   readonly color: string;
   readonly under: string;
   readonly autumn: string;
+  /** A leaf from the base's rise above level, degrees. */
+  readonly rise: number;
+  /** A leaf stalk's width where it is flat and winged, or round, as an aquatic's leaves' and flowers' stalks are, cm. */
+  readonly wing: number;
+  /** A trap's lobes' inner face; its cilia (its marginal teeth, `teeth` a lobe) long, cm; its trigger hairs, a lobe, and long, cm. */
+  readonly inner: string;
+  readonly cilia: number;
+  readonly triggers: number;
+  readonly hair: number;
+  /** A conifer's needles a bundle, and the sheath round a bundle's base, cm. */
+  readonly fascicle: number;
+  readonly sheath: number;
+  /** Its stalk's large air canals, as a cut across it meets them: an aquatic's. */
+  readonly canals: number;
   readonly anatomy?: Partial<LeafAnatomy>;
 }
 
@@ -125,10 +151,19 @@ export interface Stem {
   readonly anatomy?: Partial<StemAnatomy>;
 }
 
-export type FlowerType = "cup" | "head" | "pea" | "catkin" | "spikelet";
+/** A conifer's cones: its seed cones (the flower's measures) and its pollen cones (`male`). */
+export type FlowerType =
+  | "cup"
+  | "head"
+  | "pea"
+  | "catkin"
+  | "spikelet"
+  | "cone";
 
 export interface Flower {
   readonly type: FlowerType;
+  /** How far a cup that opens flat spreads, its petals' tips off its axis, degrees; 0 for a goblet. */
+  readonly spread: number;
   /** Tepals or petals, and their length and width, cm; a head's rays. */
   readonly parts: number;
   readonly length: number;
@@ -170,6 +205,9 @@ export interface Flower {
   readonly keelColor: string;
   /** A young head that follows the sun by day and turns back east by night. */
   readonly tracks: boolean;
+  /** A conifer's pollen cones: each one's length, cm, and their color; `count` of them in a cluster. */
+  readonly male: number;
+  readonly maleColor: string;
 }
 
 export type FruitType =
@@ -178,7 +216,8 @@ export type FruitType =
   | "pod"
   | "acorn"
   | "ear"
-  | "berry";
+  | "berry"
+  | "cone";
 
 export interface Fruit {
   readonly type: FruitType;
@@ -195,6 +234,9 @@ export interface Fruit {
   readonly rows: number;
   readonly husk: string;
   readonly inner: string;
+  /** A cone's scales, and its color while it grows, green. */
+  readonly scales: number;
+  readonly unripe: string;
 }
 
 export interface Seed {
@@ -204,7 +246,8 @@ export interface Seed {
   /** Stripes on a hull, where it has them. */
   readonly stripeColor: string;
   readonly germination: "epigeal" | "hypogeal" | "bulb";
-  readonly cotyledons: 1 | 2;
+  /** One or two, or a conifer's whorl of several. */
+  readonly cotyledons: number;
   readonly endosperm: boolean;
   /** The inside: its cotyledons' color. */
   readonly inner: string;
@@ -216,10 +259,14 @@ export interface Seed {
   /** A grain's aleurone, the layer of cells round its endosperm, µm; its embryo's length over the grain's. */
   readonly aleurone: number;
   readonly embryo: number;
+  /** A winged seed's wing, its length, cm, and its color. */
+  readonly wing: number;
+  readonly wingColor: string;
 }
 
 export interface Root {
-  readonly type: "taproot" | "fibrous" | "bulb";
+  /** A taproot, fibrous roots, a bulb, or a rhizome, a stem creeping in the ground or the mud with roots along it. */
+  readonly type: "taproot" | "fibrous" | "bulb" | "rhizome";
   readonly depth: number;
   readonly spread: number;
   readonly color: string;
@@ -310,13 +357,16 @@ export interface Trunk {
   /** The bole, from the ground to the first limbs, cm. */
   readonly clear: number;
   readonly color: string;
+  /** The bark up the trunk into the crown, where it differs from the bole's. */
+  readonly upper: string;
   readonly furrowed: boolean;
   readonly anatomy?: Partial<WoodAnatomy>;
 }
 
 export interface Crown {
   readonly width: number;
-  readonly shape: "spreading" | "oval" | "round";
+  /** Spreading, oval or round; flat, an old pine's, high on a long bole. */
+  readonly shape: "spreading" | "oval" | "round" | "flat";
   readonly limbs: number;
   readonly tortuous: number;
   readonly seed: number;
@@ -353,6 +403,8 @@ export interface PlantState {
   readonly day: number;
   /** The time of year, 0 at midsummer. */
   readonly year: number;
+  /** A snap trap's catch, 0 set to 6 open again; null where none is caught. */
+  readonly catch: number | null;
   /** Where a light from one side stands, -1 (left) to 1 (right); null where none is given. */
   readonly light: number | null;
 }

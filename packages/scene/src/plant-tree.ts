@@ -32,6 +32,7 @@ import {
   pageOf,
   seeded,
 } from "./plant-geom.ts";
+import { tuftPath, tufted } from "./plant-conifer.ts";
 import { drawRoots, filled, SOIL, stroked } from "./plant-organs.ts";
 import type { PlantBuild, PlantState } from "./plant-types.ts";
 import type { V3 } from "./tube.ts";
@@ -83,6 +84,7 @@ const RISE: Readonly<Record<string, readonly [number, number]>> = {
   spreading: [4, 26],
   round: [38, 62],
   oval: [58, 76],
+  flat: [12, 34],
 };
 
 /** The tree's wood and its leaves' masses at a stage of its growth, in the world. */
@@ -98,11 +100,18 @@ export function skeletonOf(b: PlantBuild, grow: number): Skeleton {
   );
   // A young tree is narrow, and branches higher and fewer times.
   const W = Math.max(b.crown.width * q * lerp(0.4, 1, m), H * 0.2);
-  const clear = Math.min(b.trunk.clear * q, H * 0.5);
+  // An old pine's flat crown sits high on a bole longer than half the
+  // tree.
+  const clear = Math.min(
+    b.trunk.clear * q,
+    H * (b.crown.shape === "flat" ? 0.74 : 0.5),
+  );
   const levels = g < 2.5 ? 1 : g < 3.5 ? 2 : g < 4.4 ? 3 : 5;
   const limbs = levels <= 1 ? 2 : b.crown.limbs;
   const tort = b.crown.tortuous;
-  const spreading = b.crown.shape === "spreading";
+  // A flat crown grows as a spreading one does, high on its bole: its
+  // leader lost, its limbs out level.
+  const spreading = b.crown.shape === "spreading" || b.crown.shape === "flat";
   const [lo, hi] = RISE[b.crown.shape] ?? RISE["round"]!;
   const top: V3 = [0, 0, clear];
   // The bole leans as little as a grown tree does.
@@ -458,6 +467,13 @@ function blob(c: Vec, r: number, seed: number, fill: string, n = 7): Element {
   return path(P.smooth(scalloped(c, r, seed, n), true), { fill, stroke: null });
 }
 
+/** A mass of needles: a bristling round, flat beneath. */
+function tuft(c: Vec, r: number, seed: number, fill: string): Element {
+  // Ten points, five spikes: as many as a frame can afford to draw
+  // again for every mass while the tree grows.
+  return path(tuftPath(tufted(c, r, seed, 10)), { fill, stroke: null });
+}
+
 /** A mass of leaves's outline: a round with bumps. */
 function scalloped(c: Vec, r: number, seed: number, n = 22): Vec[] {
   const rand = seeded(seed);
@@ -536,11 +552,42 @@ function foliage(
     }
     const c = pageOf(w, m.at);
     const r = m.r * w.k * lerp(0.9, 1, own);
-    const els: Element[] = [
-      blob([c[0] + r * 0.12, c[1] - r * 0.14], r, m.seed, t.shade),
-      blob([c[0] - r * 0.05, c[1] + r * 0.05], r * 0.84, m.seed + 7, t.base),
-      blob([c[0] - r * 0.3, c[1] + r * 0.3], r * 0.48, m.seed + 13, t.lit, 6),
-    ];
+    const els: Element[] =
+      b.leaf.kind === "needle"
+        ? [
+            // A conifer's needles in tufts, bristling, apart enough to
+            // show the sky and the branches between them.
+            tuft([c[0] + r * 0.1, c[1] - r * 0.1], r * 0.82, m.seed, t.shade),
+            tuft(
+              [c[0] - r * 0.06, c[1] + r * 0.06],
+              r * 0.66,
+              m.seed + 7,
+              t.base,
+            ),
+            blob(
+              [c[0] - r * 0.24, c[1] + r * 0.2],
+              r * 0.3,
+              m.seed + 13,
+              t.lit,
+              5,
+            ),
+          ]
+        : [
+            blob([c[0] + r * 0.12, c[1] - r * 0.14], r, m.seed, t.shade),
+            blob(
+              [c[0] - r * 0.05, c[1] + r * 0.05],
+              r * 0.84,
+              m.seed + 7,
+              t.base,
+            ),
+            blob(
+              [c[0] - r * 0.3, c[1] + r * 0.3],
+              r * 0.48,
+              m.seed + 13,
+              t.lit,
+              6,
+            ),
+          ];
     out[slotOf(m.limb, out.length)]!.push(
       group(own < 1 ? { opacity: smoothstep(own) } : {}, els),
     );
@@ -654,15 +701,36 @@ function woodOf(
   // the branches past them and the twigs, each too thin to show a
   // taper, as lines, one path a limb and a rank, so the drawing a
   // growing tree carries each frame stays small.
+  // A pine's bark is orange up into its crown.
+  const upper = b.trunk.upper !== "" ? tonesOf(b.trunk.upper) : t;
   for (const s of order) {
     if (s.depth <= 2) {
-      out[slotOf(s.limb, out.length)]!.push(filled(woodShape(w, s), t.base));
+      out[slotOf(s.limb, out.length)]!.push(
+        filled(woodShape(w, s), upper.base),
+      );
     }
   }
   out.forEach((els, i) => els.push(...twigsOf(w, b, sk, out.length, i, 3, 3)));
 
   const boleShape = woodShape(w, sk.bole);
   const bole: Element[] = [filled(boleShape, t.base, { key: "trunk" })];
+  if (b.trunk.upper !== "") {
+    // The upper bole thin and flaking, orange, the lower thick and
+    // plated, grey-brown: the change two fifths of the way up (judged).
+    const [p0, p1] = [sk.bole.line[0]!, sk.bole.line.at(-1)!];
+    const from = add3(p0, scale3(add3(p1, scale3(p0, -1)), 0.4));
+    bole.push(
+      filled(
+        woodShape(w, {
+          ...sk.bole,
+          line: [from, add3(scale3(from, 0.5), scale3(p1, 0.5)), p1],
+          r0: lerp(sk.bole.r0, sk.bole.r1, 0.4),
+        }),
+        upper.base,
+        { key: "upperBark" },
+      ),
+    );
+  }
   // The bark: a shaded side away from the light, and furrows up it.
   const [a, c] = [pageOf(w, sk.bole.line[0]!), pageOf(w, sk.bole.line.at(-1)!)];
   const r0 = sk.bole.r0 * w.k;
@@ -899,6 +967,7 @@ export function treeBounds(
     day: 0,
     year: 0,
     light: null,
+    catch: null,
   };
   drawTree(b, st, roots, undefined).pts.forEach(add);
   // A gust turns the crown about its limbs' bases by at most this much.

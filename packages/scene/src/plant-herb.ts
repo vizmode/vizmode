@@ -118,7 +118,9 @@ function nodeAt(b: PlantBuild, i: number): number {
 /** A leaf's size by where it is: the grown leaf's measures are the largest. */
 function sizeAt(b: PlantBuild, f: number, i: number): number {
   if (b.leaf.arrangement === "basal") {
-    return 1 - 0.18 * i;
+    // Each smaller inward, the innermost of a large rosette under half
+    // the outermost.
+    return 1 - 0.18 * i * Math.min(1, 3 / Math.max(1, b.stem.nodes - 1));
   }
   // An upright herb's lower leaves, the first grown, are its largest,
   // the leaves above smaller toward its top; a climber's are as large
@@ -261,7 +263,7 @@ export function layoutHerb(b: PlantBuild, st: PlantState): HerbLayout {
     for (let j = 0; j < pairs; j++) {
       const az =
         0.35 + Math.floor(i) * div + j * Math.PI + (hashed(i, 3) - 0.5) * 0.25;
-      const up = b.leaf.arrangement === "basal" ? 66 : lerp(8, 42, f);
+      const up = b.leaf.arrangement === "basal" ? b.leaf.rise : lerp(8, 42, f);
       leaves.push({
         index: leaves.length,
         s,
@@ -281,7 +283,36 @@ export function layoutHerb(b: PlantBuild, st: PlantState): HerbLayout {
   if (bud > 0) {
     const opening = smoothstep(clamp((g - 4.5) / 0.5)) * st.open;
     const fruit = smoothstep(clamp(g - 5));
-    if (b.flower.where === "terminal") {
+    if (b.flower.where === "terminal" && b.flower.count > 1) {
+      // An umbel-like cyme: its flowers on stalks from the stem's top,
+      // opening one after another.
+      const top = stem[n]!;
+      const m = b.flower.count;
+      const stalk = Math.max(b.flower.pedicel, b.flower.length * 1.6);
+      for (let i = 0; i < m; i++) {
+        const own = clamp(bud * 1.6 - (i / m) * 0.6);
+        if (own <= 0) {
+          continue;
+        }
+        const az = i * 137.5 * DEG + 0.4;
+        const tilt = (25 + 30 * ((i * 0.618) % 1)) * DEG;
+        const axis: V3 = [
+          Math.cos(az) * Math.sin(tilt),
+          Math.sin(az) * Math.sin(tilt),
+          Math.cos(tilt),
+        ];
+        flowers.push({
+          index: i,
+          s: 1,
+          at: add3(top, scale3(axis, stalk * lerp(0.5, 1, own))),
+          axis,
+          size: lerp(0.4, 1, own),
+          open: opening * clamp(own * 1.5 - 0.3),
+          fruit: clamp(fruit * 1.4 - (i / m) * 0.4),
+          green: 1 - own,
+        });
+      }
+    } else if (b.flower.where === "terminal") {
       const top = stem[n]!;
       const tan = norm3(sub3(stem[n]!, stem[n - 2]!));
       flowers.push({

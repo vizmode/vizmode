@@ -1,0 +1,157 @@
+{
+  "name": "scots_pine",
+  "title": "Scots pine",
+  "plan": "Plant",
+  "build": {
+    "form": "tree",
+    "size": 2500,
+    "deciduous": false,
+    "stem": {
+      "width": 40,
+      "color": "#6e6458"
+    },
+    "trunk": {
+      "width": 55,
+      "clear": 1800,
+      "color": "#6e6458",
+      "upper": "#c0643a",
+      "furrowed": true
+    },
+    "crown": {
+      "width": 1100,
+      "shape": "flat",
+      "limbs": 5,
+      "tortuous": 0.45,
+      "seed": 11
+    },
+    "leaf": {
+      "kind": "needle",
+      "length": 5,
+      "width": 0.15,
+      "fascicle": 2,
+      "sheath": 0.6,
+      "color": "#4f7a5a",
+      "anatomy": {
+        "thickness": 650,
+        "epidermis": 18,
+        "hypodermis": 8,
+        "resin": 8,
+        "rows": 8,
+        "stomata": "both"
+      }
+    },
+    "flower": {
+      "type": "cone",
+      "length": 0.65,
+      "width": 0.5,
+      "color": "#a8405a",
+      "male": 1.0,
+      "maleColor": "#e0c25a",
+      "count": 14
+    },
+    "fruit": {
+      "type": "cone",
+      "length": 4.5,
+      "width": 2.2,
+      "color": "#9a8a6c",
+      "unripe": "#5f7a3a",
+      "scales": 40
+    },
+    "seed": {
+      "length": 0.45,
+      "width": 0.25,
+      "color": "#2b2420",
+      "wing": 1.6,
+      "wingColor": "#c8a47a",
+      "germination": "epigeal",
+      "cotyledons": 6
+    },
+    "root": {
+      "type": "taproot",
+      "depth": 200,
+      "spread": 800,
+      "color": "#8a6a4a"
+    }
+  },
+  "terms": {
+    "common": ["Scots pine", "Scotch pine"],
+    "scientific": ["Pinus sylvestris"],
+    "ncbitaxon": ["NCBITaxon:3349"]
+  },
+  "sources": [
+    "gymnodb",
+    "jrc_atlas",
+    "silvics",
+    "feis",
+    "usda_seed_manual",
+    "bozkurt_2023",
+    "galdina_2019",
+    "danusevicius_2012",
+    "liesche_2011",
+    "bonline_hamburg",
+    "dyshko_2024",
+    "tfl_scots_pine"
+  ],
+  "cites": [
+    {
+      "source": "gymnodb",
+      "url": "https://www.conifers.org/pi/Pinus_sylvestris.php",
+      "facts": "to about 40 m; young crowns ovoid-conic, old ones broadly domed or flat-topped; the lower bark thick, plated, grey-brown, the upper thin, flaking, orange-red; needles 2 a fascicle, 2.5-9 cm (typically 4-6), 1.5-2 mm wide, slightly twisted, blue-green or grey-green; sheath grey, 5-8 mm; pollen cones 8-12 mm, yellow or pink; seed cones (2.5-)3-6(-7.5) cm, green ripening grey-buff, scales rhombic with a small umbo, ripe about 20 months after pollination; seed 4-5 mm, black, its wing 12-20 mm"
+    },
+    {
+      "source": "jrc_atlas",
+      "url": "https://forest.jrc.ec.europa.eu/media/atlas/Pinus_sylvestris.pdf",
+      "facts": "23-27 m on average; the upper stem distinctly reddish-orange, the lower furrowed brown to grey-brown; female cones rose-purple at the tips of new shoots, male cones clustered at the base of new shoots; mature cones 5-8 cm; stomata imbedded"
+    },
+    {
+      "source": "silvics",
+      "url": "https://research.fs.usda.gov/silvics/scotch-pine",
+      "facts": "male cones 0.6-0.7 cm at pollen shed, at the base of new shoots; conelets 0.6-0.7 cm at pollination, turning back on their stalks after; they grow little for 12 months, then elongate fast to full size by early summer, ripening in early October; one whorl of branches a year; taproot 1.5-3 m, most horizontal roots within 20 cm of the surface; 66 cm dbh at about 102 years"
+    },
+    {
+      "source": "feis",
+      "url": "https://www.fs.usda.gov/database/feis/plants/tree/pinsyl/all.html",
+      "facts": "needles 4.5-9 cm; fertilization about 12 months after pollination; ripening Sept-Oct"
+    },
+    {
+      "source": "usda_seed_manual",
+      "url": "https://www.fs.usda.gov/nsl/Wpsm%202008/Pinus.pdf",
+      "facts": "a pine's cone one-eighth to one-fifth of its grown length at the end of its first season; fertilization about 13 months after pollination; P. sylvestris mature 24-40 m"
+    },
+    {
+      "source": "bozkurt_2023",
+      "url": "https://hrcak.srce.hr/file/439005",
+      "facts": "needle cuts, 8 populations: thickness 570-726 um, width 1309-1587 um; epidermis 6.6-8.1 um high; hypodermis 5.2-6.4 um; mesophyll 153-184 um; 6.2-9.1 resin canals 47-63 um across; the endodermis of 45-54 cells round the central cylinder"
+    },
+    {
+      "source": "galdina_2019",
+      "url": "https://iopscience.iop.org/article/10.1088/1755-1315/316/1/012002/pdf",
+      "facts": "needles 520-648 um thick; epidermis 18.6-21.6 um, hypodermis 7.7-8.6 um; folded mesophyll; 8-12 resin canals round the edge against the hypodermis, each ringed by epithelial cells"
+    },
+    {
+      "source": "danusevicius_2012",
+      "url": "https://doi.org/10.1100/2012/172407",
+      "facts": "stomatal rows on both faces: 8.5 on the curved face, 8.2 on the flat"
+    },
+    {
+      "source": "liesche_2011",
+      "url": "https://doi.org/10.1007/s00709-010-0239-0",
+      "facts": "the bundles in an endodermis with Casparian strips, round them transfusion tissue of tracheids and parenchyma; a schematic cut of a P. sylvestris needle"
+    },
+    {
+      "source": "bonline_hamburg",
+      "url": "https://www-archiv.fdm.uni-hamburg.de/b-online/e05/24.htm",
+      "facts": "a pine needle cut: a hypodermis of sclerenchyma, arm-palisade parenchyma, resin ducts lined with epithelial cells, the endodermis round transfusion parenchyma and two vascular bundles"
+    },
+    {
+      "source": "dyshko_2024",
+      "url": "https://www.mdpi.com/1999-4907/15/10/1789/htm",
+      "facts": "seedlings with 3-9 cotyledons, slightly under six on average, at 30 days"
+    },
+    {
+      "source": "tfl_scots_pine",
+      "url": "https://treesforlife.org.uk/into-the-forest/trees-plants-animals/trees/scots-pine/scots-pine-facts/",
+      "facts": "young trees conical, mature ones flat- or round-topped; young bark papery and orange-red; females at the tips of high branches, males just below"
+    }
+  ]
+}

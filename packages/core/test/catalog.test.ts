@@ -809,12 +809,20 @@ void suite("the catalog", () => {
       "garden_tulip",
       "maize",
       "saguaro",
+      "venus_flytrap",
+      "white_water_lily",
     ];
-    const plants = [...flowering, "common_haircap_moss", "male_fern"].sort();
+    // A pine bears seeds but no flowers.
+    const plants = [
+      ...flowering,
+      "common_haircap_moss",
+      "male_fern",
+      "scots_pine",
+    ].sort();
     for (const query of ["plants", "plant", "green plants"]) {
-      assert.deepEqual(await sorted(query, 8), plants, query);
+      assert.deepEqual(await sorted(query, 11), plants, query);
     }
-    assert.deepEqual(await sorted("flowering plants", 6), flowering);
+    assert.deepEqual(await sorted("flowering plants", 8), flowering);
     for (const [query, name] of [
       ["oak", "english_oak"],
       ["oaks", "english_oak"],
@@ -830,6 +838,13 @@ void suite("the catalog", () => {
       ["pea", "garden_pea"],
       ["legumes", "garden_pea"],
       ["Pisum sativum", "garden_pea"],
+      ["Scots pine", "scots_pine"],
+      ["Pinus sylvestris", "scots_pine"],
+      ["conifers", "scots_pine"],
+      ["Venus flytrap", "venus_flytrap"],
+      ["Dionaea muscipula", "venus_flytrap"],
+      ["water lily", "white_water_lily"],
+      ["Nymphaea alba", "white_water_lily"],
     ]) {
       assert.equal(
         (await both.search(query!, { limit: 1 }))[0]?.name,

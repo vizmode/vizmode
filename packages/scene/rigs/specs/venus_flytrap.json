@@ -1,0 +1,169 @@
+{
+  "name": "venus_flytrap",
+  "title": "Venus flytrap",
+  "plan": "Plant",
+  "build": {
+    "form": "herb",
+    "size": 25,
+    "stem": {
+      "width": 0.3,
+      "color": "#7a9a5a",
+      "nodes": 6
+    },
+    "leaf": {
+      "kind": "trap",
+      "length": 2.3,
+      "width": 2.25,
+      "petiole": 4,
+      "wing": 0.6,
+      "teeth": 15,
+      "cilia": 0.6,
+      "triggers": 3,
+      "hair": 0.15,
+      "rise": 20,
+      "arrangement": "basal",
+      "venation": "pinnate",
+      "veins": 6,
+      "color": "#6aa84f",
+      "inner": "#b8322a",
+      "anatomy": {
+        "thickness": 500,
+        "epidermis": 40
+      }
+    },
+    "flower": {
+      "type": "cup",
+      "parts": 5,
+      "length": 1.1,
+      "width": 0.55,
+      "spread": 80,
+      "color": "#f6f6f0",
+      "inner": "#f6f6f0",
+      "blotch": "#f6f6f0",
+      "stamens": 12,
+      "antherColor": "#e8e0b0",
+      "sepals": 5,
+      "sepalColor": "#6a9a4a",
+      "where": "terminal",
+      "count": 6,
+      "pedicel": 1.5,
+      "filament": 0.4,
+      "anther": 0.1,
+      "ovary": 0.3,
+      "ovaryWidth": 0.35
+    },
+    "fruit": {
+      "type": "capsule",
+      "length": 0.4,
+      "width": 0.5,
+      "color": "#2b2a22"
+    },
+    "seed": {
+      "length": 0.15,
+      "width": 0.1,
+      "color": "#1a1a1a",
+      "germination": "epigeal",
+      "cotyledons": 2,
+      "endosperm": true
+    },
+    "root": {
+      "type": "fibrous",
+      "depth": 4,
+      "spread": 4,
+      "color": "#3a2a1a"
+    }
+  },
+  "terms": {
+    "common": ["Venus flytrap", "flytrap", "Venus's flytrap"],
+    "scientific": ["Dionaea muscipula"],
+    "ncbitaxon": ["NCBITaxon:4362"]
+  },
+  "sources": [
+    "usfws_dionaea_2022",
+    "ncsu_plants",
+    "poppinga_2016",
+    "durak_2022",
+    "darwin_1875",
+    "saikia_2020",
+    "bohm_2016",
+    "suda_2020",
+    "burri_2020",
+    "forterre_2005",
+    "davis_2019",
+    "libiakova_2014",
+    "williams_scholl_2021",
+    "gergely_2018"
+  ],
+  "cites": [
+    {
+      "source": "usfws_dionaea_2022",
+      "url": "https://ecosphere-documents-production-public.s3.amazonaws.com/sams/public_docs/publication/5029.pdf",
+      "facts": "a small, low perennial herb, its basal rosette of leaves on a short rhizome; two somewhat kidney-shaped, hinged lobes up to 25 mm long; stiff marginal hairs up to 8 mm"
+    },
+    {
+      "source": "ncsu_plants",
+      "url": "https://plants.ces.ncsu.edu/plants/dionaea-muscipula/",
+      "facts": "a low basal rosette of up to 8 leaves; six trigger hairs a leaf; trap interiors dark red or green with sun; the flower 0.7 in across, white and cup-shaped, 5 sepals, 5 petals, 10-12 stamens, in May-June; a black capsule"
+    },
+    {
+      "source": "poppinga_2016",
+      "url": "https://www.beilstein-journals.org/bjnano/articles/7/59",
+      "facts": "adult traps median 2 cm long (1.2-3.1, n=60); the lobes about 82 degrees apart when set; the snap median 0.37 s (0.17-3.1 s), as fast under water; lobes about 500 um thick (after Skotheim and Mahadevan) to about 1 mm"
+    },
+    {
+      "source": "durak_2022",
+      "url": "https://doi.org/10.1002/advs.202201362",
+      "facts": "traps (clone N, n=50) median 23 mm long and 11.23 mm high; 3-5 trigger hairs a lobe; empty traps reopen in 16-44 h (median about 28 h); after digestion in 5-7 days on average; sealing locks the cilia, flattens the lobes and seals them"
+    },
+    {
+      "source": "darwin_1875",
+      "url": "https://www.gutenberg.org/cache/epub/5765/pg5765.txt",
+      "facts": "three trigger hairs a lobe, placed triangularly, a little over 1/20 inch long, jointed near the base so they fold flat when the lobes close; the upper surface thick with minute reddish or purplish glands, the rest of the leaf green; the spikes cross first at their tips, a loose cage through which small insects escape; lobes over prey press flat"
+    },
+    {
+      "source": "saikia_2020",
+      "url": "https://doi.org/10.3390/ijms22010280",
+      "facts": "a trigger hair 1500 um tall in its model: a podium, a constriction holding about 16 sensory cells, a lever tapering to a point; the lever's base at 0.174 and the notch at 0.049 of its height"
+    },
+    {
+      "source": "bohm_2016",
+      "url": "https://doi.org/10.1016/j.cub.2015.11.057",
+      "facts": "two action potentials within about 15-30 s snap the trap; more than three needed to begin digestion, five for its enzymes; a trapped cricket fired 63 +/- 13 in its first hour; about 37,000 glands on the trap's inner face; sealed into a green stomach over hours"
+    },
+    {
+      "source": "suda_2020",
+      "url": "https://doi.org/10.1038/s41477-020-00773-1",
+      "facts": "calcium rises with the first touch and decays, so a second touch within about 30 s crosses the threshold and closes the trap"
+    },
+    {
+      "source": "burri_2020",
+      "url": "https://doi.org/10.1371/journal.pbio.3000740",
+      "facts": "the hair bends mainly at its constriction; short-term memory decays with a time constant of 39.7 s; closure begins 0.6 +/- 0.3 s after the stimulus"
+    },
+    {
+      "source": "forterre_2005",
+      "url": "https://doi.org/10.1038/nature03185",
+      "facts": "the trap snaps in about 100 ms, a snap-buckling instability: each lobe's curvature flips"
+    },
+    {
+      "source": "davis_2019",
+      "url": "https://ib.berkeley.edu/labs/martin/papers/Davis2019AmNat.pdf",
+      "facts": "the marginal spikes form a cage that holds moderate-sized prey: clipping them cut captures of crickets by 90%"
+    },
+    {
+      "source": "libiakova_2014",
+      "url": "https://doi.org/10.1371/journal.pone.0104424",
+      "facts": "touches every 10-15 min for at least 3 h narrow (seal) the trap; closed traps not stimulated further reopen within 24 h"
+    },
+    {
+      "source": "williams_scholl_2021",
+      "url": "https://cpn.carnivorousplants.org/articles/CPNv50n1p16_23.pdf",
+      "facts": "an umbelliform cyme of 2-14 flowers, on average six, on a scape about 20-30 cm long; five white petals"
+    },
+    {
+      "source": "gergely_2018",
+      "url": "https://doi.org/10.1186/s40709-018-0082-6",
+      "facts": "digestive glands about 0.1 mm across, mounds of about 32 cells, their red anthocyanin in the vacuoles"
+    }
+  ]
+}

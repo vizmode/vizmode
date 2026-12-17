@@ -282,7 +282,15 @@ export function tendrilLine(
 // ----- A cup of tepals ---------------------------------------------------------
 
 /** One tepal's side profile: its angle from the axis at its base and tip, degrees. */
-function tepalAngles(open: number, inner: boolean): readonly [number, number] {
+function tepalAngles(
+  open: number,
+  inner: boolean,
+  spread = 0,
+): readonly [number, number] {
+  if (spread > 0) {
+    // A flower that opens flat, its tips `spread` degrees off its axis.
+    return [lerp(14, spread * 0.6, open), lerp(-10, spread, open ** 1.2)];
+  }
   // Closed, a goblet: out at the base, in at the tip. Open, spread.
   const base = lerp(14, 34, open) - (inner ? 3 : 0);
   const tip = lerp(-10, 52, open ** 1.2) - (inner ? 6 : 0);
@@ -326,9 +334,18 @@ function tepalSurface(
   k: number,
   open: number,
   inner: boolean,
+  whorl = -1,
 ): TepalSurface {
-  const b = tepalBlade(fl, k, inner);
-  const [b0, b1] = tepalAngles(open, inner);
+  // A flat-opening flower's petals in whorls, each within the one
+  // outside it a little shorter and more upright.
+  const b0b = tepalBlade(fl, k, inner);
+  const b =
+    whorl > 0 ? { ...b0b, length: b0b.length * (1 - 0.08 * whorl) } : b0b;
+  const [b0, b1] = tepalAngles(
+    open,
+    inner,
+    whorl < 0 ? 0 : fl.spread - 8 * whorl,
+  );
   const n = 16;
   const rz: [number, number][] = [[0.12 * fl.ovaryWidth * k, 0]];
   for (let i = 0; i < n; i++) {
@@ -391,10 +408,21 @@ export function drawCup(
   const pts: Vec[] = [];
   const n = Math.max(3, fl.parts);
   const tint = (c: string) => (green > 0 ? hueMix(c, BUD, green) : c);
-  for (let i = 0; i < n; i++) {
-    const inner = n === 6 && i % 2 === 1;
-    const psi = (i / n) * TAU + 0.35;
-    const t = tepalSurface(o, axis, ref, psi, fl, k, open, inner);
+  // A flower that opens flat shows its sepals, outside its petals.
+  const flat = fl.spread > 0;
+  const sepals = flat ? fl.sepals : 0;
+  // Petals stand in one ring of up to eight; more stand in rings inside
+  // one another, each a little more upright (judged).
+  const rings = Math.min(3, Math.ceil(n / 8));
+  for (let i = 0; i < n + sepals; i++) {
+    const sepal = i < sepals;
+    const j = i - sepals;
+    const inner = !flat && n === 6 && i % 2 === 1;
+    const whorl = !flat ? -1 : sepal ? 0 : 1 + (j % rings);
+    const psi = sepal
+      ? (i / sepals) * TAU + 0.35 + Math.PI / sepals
+      : (j / n) * TAU + 0.35;
+    const t = tepalSurface(o, axis, ref, psi, fl, k, open, inner, whorl);
     const hw = (s: number) => halfWidth(t.blade, s);
     const steps = 18;
     const left: Vec[] = [];
@@ -418,12 +446,20 @@ export function drawCup(
     const outsideN = outward ? nm : scale3(nm, -1);
     const seesOutside = dot3(outsideN, w.look.v) > 0;
     const faceN = seesOutside ? outsideN : scale3(outsideN, -1);
-    const base = seesOutside ? fl.color : fl.inner;
+    const base = seesOutside ? (sepal ? fl.sepalColor : fl.color) : fl.inner;
     const lit = litness(faceN) * 0.8;
     // A bud is green, its color flushing down from its tip as it opens.
     const fill = shadeOf(green > 0 ? BUD : base, lit);
     const parts: Element[] = [
-      filled(outline, fill, { key: inner ? "innerTepal" : "outerTepal" }),
+      filled(outline, fill, {
+        key: flat
+          ? sepal
+            ? "sepal"
+            : "petal"
+          : inner
+            ? "innerTepal"
+            : "outerTepal",
+      }),
     ];
     if (green > 0 && green < 1) {
       const from = Math.round(green * steps);
@@ -482,6 +518,12 @@ export function drawCup(
     const f0 = add3(o, scale3(rad, ow * 0.55));
     const f1 = add3(f0, scale3(dir, fl.filament * k));
     const a1 = add3(f1, scale3(dir, fl.anther * k));
+    // Past the petals of a flower opened flat, the stamens bound it too.
+    if (flat) {
+      const r = fl.anther * k * w.k * 0.14;
+      const [x, y] = pageOf(w, a1);
+      pts.push([x - r, y - r], [x + r, y + r]);
+    }
     stamens.push(
       group({ key: `stamen${i}` }, [
         stroked(

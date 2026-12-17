@@ -1,0 +1,142 @@
+{
+  "name": "white_water_lily",
+  "title": "White water lily",
+  "plan": "Plant",
+  "build": {
+    "form": "aquatic",
+    "size": 100,
+    "stem": {
+      "width": 4,
+      "color": "#9a8058",
+      "nodes": 7
+    },
+    "leaf": {
+      "length": 25,
+      "width": 24,
+      "veins": 14,
+      "wing": 0.8,
+      "canals": 4,
+      "color": "#3f6e34",
+      "under": "#8a3b3a",
+      "anatomy": {
+        "thickness": 500,
+        "stomata": "upper",
+        "palisade": 3,
+        "palisadeShare": 0.4
+      }
+    },
+    "flower": {
+      "type": "cup",
+      "parts": 20,
+      "length": 6,
+      "width": 2.5,
+      "spread": 75,
+      "color": "#f6f4ee",
+      "inner": "#f6f4ee",
+      "blotch": "#f6f4ee",
+      "stamens": 80,
+      "antherColor": "#e8c43a",
+      "sepals": 4,
+      "sepalColor": "#4f7a3a",
+      "closes": true,
+      "count": 2
+    },
+    "fruit": {
+      "type": "berry",
+      "length": 3,
+      "width": 3,
+      "color": "#5b7a3a"
+    },
+    "seed": {
+      "length": 0.25,
+      "width": 0.2,
+      "color": "#4a5a2a",
+      "endosperm": false
+    },
+    "root": {
+      "type": "rhizome",
+      "depth": 30,
+      "color": "#d8cfb8"
+    }
+  },
+  "terms": {
+    "common": [
+      "white water lily",
+      "white water-lily",
+      "European white water lily",
+      "water lily"
+    ],
+    "scientific": ["Nymphaea alba"],
+    "ncbitaxon": ["NCBITaxon:34301"]
+  },
+  "sources": [
+    "nzflora_nymphaea",
+    "niva_nymphaea",
+    "muntendam_1996",
+    "catian_2013",
+    "shtein_2017",
+    "bercu_2003",
+    "richards_2012",
+    "dacey_1980",
+    "bsbi_fermanagh",
+    "vicflora",
+    "uppsala_horologium"
+  ],
+  "cites": [
+    {
+      "source": "nzflora_nymphaea",
+      "url": "https://nzflora.info/factsheet/taxon/Nymphaea-alba.html",
+      "facts": "floating blades leathery and glossy, dark green above, deeply heart-shaped at the base; the rhizome creeping in deep mud or silt; petioles round; flowers 70-140 mm across, 4 sepals, petals white; the fruit drawn under to ripen, fleshy and berry-like; seeds 2-3 x 2 mm, dark olive green"
+    },
+    {
+      "source": "niva_nymphaea",
+      "url": "https://www.niva.no/omradesider/fotoflora-for-norske-vannplanter/nymphaeider-flytebladplanter",
+      "facts": "leaves to 30-40 cm long, two deep lobes where the petiole attaches, red beneath when young; petioles to 10 mm thick with 4-5 large and many small air canals; the rhizome up to a meter long, scarred by old stalks; grows down to 3-4 m; flowers to 20 cm, 20-30 petals"
+    },
+    {
+      "source": "muntendam_1996",
+      "url": "https://natuurtijdschriften.nl/pub/541052/ABN1996045003003.pdf",
+      "facts": "Dutch plants: blades 181-343 mm across, the gap between lobe tips 25-131 mm; petioles 5.8-9.8 mm thick, four main air canals typical; peduncles 5.5-9.0 mm; 17-28 petals, outer petals 27-68 mm long; 75-131 stamens; 4-5 sepals; leaves red beneath in 36%"
+    },
+    {
+      "source": "catian_2013",
+      "url": "https://doi.org/10.1590/S1519-69842013000400018",
+      "facts": "Nymphaea leaves epistomatic, their stomata level with the epidermis; palisade of 2-5 layers by species; spongy columns round very large air chambers; star-shaped astrosclereids reaching into them; hydropotes beneath"
+    },
+    {
+      "source": "shtein_2017",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5586356/",
+      "facts": "floating leaves usually epistomatous; N. alba's stomata in its upper epidermis, permanently open"
+    },
+    {
+      "source": "bercu_2003",
+      "url": "https://contributii_botanice.reviste.ubbcluj.ro/materiale/2003(1)/Contrib_Bot_vol_38(1)_pp_127-134.pdf",
+      "facts": "N. alba: stomata break the upper epidermis over cavities; its petiole's ground tissue aerenchyma round large air channels, held open by very many star-shaped sclereids at their edges"
+    },
+    {
+      "source": "richards_2012",
+      "url": "https://doi.org/10.3732/ajb.1200269",
+      "facts": "N. odorata's petioles: two central pairs of air canals, smaller pairs toward the edge, the canals 24% of the cut; air flows in through young leaves and out through old"
+    },
+    {
+      "source": "dacey_1980",
+      "url": "https://doi.org/10.1126/science.210.4473.1017",
+      "facts": "a pressurized flow of air into young leaves, down their petioles to the rhizome at up to 50 cm a minute, and out through old leaves"
+    },
+    {
+      "source": "bsbi_fermanagh",
+      "url": "https://fermanagh.bsbi.org/nymphaea-alba-subsp-occidentalis-hyl",
+      "facts": "flowers close at night and in rain, each lasting 4-7 days; after pollination the stalk draws the flower about 30 cm under the surface, where the fruit ripens; survives to 5 m deep"
+    },
+    {
+      "source": "vicflora",
+      "url": "https://vicflora.rbg.vic.gov.au/flora/taxon/82074df0-b24f-49f6-a703-b8fc63f32e42",
+      "facts": "leaves to about 30 cm, paler and reddish beneath; the rhizome rooting along its length; flowers floating, 4 sepals green outside, 20-25 petals; fruit 1.8-4 cm"
+    },
+    {
+      "source": "uppsala_horologium",
+      "url": "https://www.uu.se/en/linnaeus-garden/our-plants-and-attractions/our-plants/linnaeuss-floral-clock/philosophica-botanica",
+      "facts": "N. alba opens shortly after 7 h and closes shortly after 17 h, at Uppsala (Linnaeus 1751)"
+    }
+  ]
+}

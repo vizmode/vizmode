@@ -733,7 +733,9 @@ export function drawCapsule(w: View, f: FlowerSlot, b: PlantBuild): Drawn {
   const stigma = on(oval([L * 1.02, 0], W * 0.12, W * 0.3, 10));
   return {
     els: [
-      filled(outline, tone.base, { key: "capsule" }),
+      filled(outline, tone.base, {
+        key: fr0.type === "berry" ? "berry" : "capsule",
+      }),
       filled(lit, tone.lit, { opacity: 0.7 }),
       stroked(ridge, tone.shade, W * w.k * 0.06),
       filled(stigma, toned(b.flower.stigmaColor, -0.25), { key: "stigma" }),
