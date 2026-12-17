@@ -1033,7 +1033,10 @@ if (dryRun) {
         reference,
       );
       const found = [
-        ...scriptProblems(meta),
+        // The metafile names modules from the Worker's directory.
+        ...scriptProblems(meta, (input) =>
+          fs.readFileSync(path.resolve(w.dir, input), "utf8"),
+        ),
         ...startupProblems(w.name, startup),
       ];
       if (found.length > 0) {

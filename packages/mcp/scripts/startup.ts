@@ -11,9 +11,10 @@
  * - `scriptProblems`, on the bundle's esbuild metafile: the script
  *   within its size, the scene's share of it within its own, and none
  *   of what the hosted seam leaves to the engine's isolate (core's
- *   hosted.ts), each named with the imports that brought it in. A test
- *   runs it on every `pnpm test` (test/worker-script.test.ts), and the
- *   deploy's dry run on wrangler's own bundle.
+ *   hosted.ts): no component, and nothing that grows with the library,
+ *   each named with the imports that brought it in. A test runs it on
+ *   every `pnpm test` (test/worker-script.test.ts), and the deploy's
+ *   dry run on wrangler's own bundle.
  * - `measureStartup`, `wrangler check startup` on the bundle as it
  *   would be uploaded, the least of a few runs, beside a reference
  *   Worker measured on the same machine (`referenceScript`). Their
@@ -86,6 +87,10 @@ export const ENGINE_ONLY: readonly {
     what: "the scene's evaluator, which only the engine's isolate runs",
   },
   {
+    pattern: /(^|\/)scene\/src\/sources\.ts$/,
+    what: "the catalog's sources (scene's sources.ts), which grow with every species; the Worker reads pins by their form (catalog.ts's isAssetTable)",
+  },
+  {
     pattern: /\/node_modules\/(\.pnpm\/[^/]+\/node_modules\/)?fontkit\//,
     what: "fontkit, which only the engine's and the card's isolates load",
   },
@@ -94,6 +99,19 @@ export const ENGINE_ONLY: readonly {
     what: "MathJax, which only the engine's isolate loads",
   },
 ];
+
+/**
+ * The most a module esbuild shook out takes in the script: none, or the
+ * empty wrapper that runs its imports (`var init_sources = __esm({…})`,
+ * about 100 bytes). Over it, a module holds something of its own.
+ */
+const SHAKEN_BYTES = 256;
+
+/**
+ * A component's definition in a module's source, as every component of
+ * the scene is made: `component({ … })`.
+ */
+const DEFINES_COMPONENT = /\bcomponent(?:<[^>]*>)?\(\s*\{/;
 
 /** What esbuild's metafile says, as far as these checks read it. */
 export interface Metafile {
@@ -190,9 +208,15 @@ function chainTo(meta: Metafile, entry: string, target: string): string[] {
 /**
  * What is wrong with a Worker's script, by its metafile, in words that
  * say what grew or what came in, and through which imports; [] for
- * nothing.
+ * nothing. With `read`, a module's source by its path in the metafile,
+ * it also names any of the scene's modules that defines a component: a
+ * body plan, say, which belongs to the engine's isolate, and which
+ * would make every cold start slower as the library grows.
  */
-export function scriptProblems(meta: Metafile): string[] {
+export function scriptProblems(
+  meta: Metafile,
+  read?: (input: string) => string,
+): string[] {
   const script = scriptOf(meta);
   const entry =
     script.entryPoint ??
@@ -207,12 +231,28 @@ export function scriptProblems(meta: Metafile): string[] {
       scene.set(shortPath(input), bytesInOutput);
     }
   }
+  const held = Object.entries(script.inputs)
+    .filter(([, { bytesInOutput }]) => bytesInOutput > SHAKEN_BYTES)
+    .map(([input]) => input);
   const problems: string[] = [];
   for (const { pattern, what } of ENGINE_ONLY) {
-    const found = Object.keys(script.inputs).filter((k) => pattern.test(k));
+    const found = held.filter((k) => pattern.test(k));
     if (found.length > 0) {
       problems.push(
         `the Worker's script holds ${what}: ${found.length === 1 ? shortPath(found[0]!) : `${found.length} modules`}, imported by ${chainTo(meta, entry, found[0]!).join(" → ")}`,
+      );
+    }
+  }
+  if (read !== undefined) {
+    const components = held.filter(
+      (k) => groupOf(k) === "@vizmode/scene" && DEFINES_COMPONENT.test(read(k)),
+    );
+    if (components.length > 0) {
+      problems.push(
+        [
+          `the Worker's script holds ${components.length === 1 ? "a component" : `${components.length} components`}, which belong to the engine's isolate: each one there makes every cold start slower, and the library grows. Each, with the imports that brought it:`,
+          ...components.map((k) => chainTo(meta, entry, k).join(" → ")),
+        ].join("\n  "),
       );
     }
   }

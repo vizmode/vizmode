@@ -100,7 +100,8 @@ Each decision in the brief held against the numbers above; the measurements chos
 
 **Credit** stays per asset and per source. A pin carries its version's source ids, and `assetCredits(entries)` gives the sources a story owes by its pins, never by a list compiled into the build. The viewer's sources and every export read it.
 
-- An id must be one `SOURCES` knows, and the contract check holds an asset's sources to `SOURCES`' entries. So a new source is a change to `scene` first, then its assets.
+- An id must be one `SOURCES` knows (`scene/src/sources.ts`), and the contract check holds an asset's sources to `SOURCES`' entries. So a new source is a change to `scene` first, then its assets.
+- A story's pins are checked by their ids' form (`SOURCE_ID`), not against `SOURCES`. The table grows with every species, and vizmode-mcp's Worker, which reads pins when a story forks, doesn't hold it, so its startup doesn't grow with the catalog (notebooks/ci.md, "2026-12-16: the Worker's startup"). A credit lists only the sources known where it is shown.
 
 **Loading.** Each host says once how an asset version reaches it (`setAssetLoader`, `scene/src/catalog-load.ts`). A version asked for before it has come makes the picture wait (PendingError); one that failed is asked again at the next real need, as fonts are. Nothing of the library is in any bundle; `FIGURES` and `atlas-index.ts` are gone.
 
