@@ -1185,9 +1185,10 @@ if (site !== undefined) {
     }
     // Every page that plays a story frames this build's player. The
     // edge may serve its copy of the home page until it revalidates, a
-    // moment after the deploy, so this asks again for up to 30 seconds.
+    // moment after the deploy and at times over a minute, so this asks
+    // again every 3 seconds for up to 2 minutes.
     let framed = false;
-    for (let tries = 0; tries < 10 && !framed; tries += 1) {
+    for (let tries = 0; tries < 40 && !framed; tries += 1) {
       if (tries > 0) {
         await new Promise((resolve) => setTimeout(resolve, 3_000));
       }
