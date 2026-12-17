@@ -93,6 +93,7 @@ void suite("guide pages", () => {
 
   void test("a page's former name answers as the page, and is listed nowhere", () => {
     assert.equal(GUIDE_ALIASES["figures/birds"], "figures/birds-and-bats");
+    assert.equal(GUIDE_ALIASES["figures/frogs"], "figures/amphibians");
     for (const [old, now] of Object.entries(GUIDE_ALIASES)) {
       assert.ok(GUIDE_PAGES.includes(now), now);
       assert.ok(!GUIDE_PAGES.includes(old), old);

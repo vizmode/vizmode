@@ -47,7 +47,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Sponge", "Coral" or "Plant". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Sponge", "Coral" or "Plant". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -501,6 +501,22 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "membrane",
     "skin",
     "collar",
+  ],
+  Salamander: [
+    "fin",
+    "wavy",
+    "gills",
+    "parotoids",
+    "grooves",
+    "markings",
+    "marks",
+    "proportions",
+    "color",
+    "belly",
+    "accent",
+    "gillColor",
+    "finColor",
+    "iris",
   ],
   Sponge: [
     "form",
@@ -1298,6 +1314,25 @@ export const PLAN_PARTS: Readonly<
     ["collar", "collar"],
     ["call", "echolocation call"],
     ["echo", "echo"],
+  ],
+  Salamander: [
+    ["head", "head"],
+    ["eye", "eye"],
+    ["nostril", "nostril"],
+    ["mouth", "mouth"],
+    ["parotoids", "parotoid glands"],
+    ["gills", "external gills"],
+    ["fin", "fin"],
+    ["body", "trunk"],
+    ["grooves", "costal grooves"],
+    ["belly", "belly"],
+    ["pattern", "markings"],
+    ["foreleg", "near foreleg"],
+    ["hindleg", "near hind leg"],
+    ["forelegFar", "far foreleg"],
+    ["hindlegFar", "far hind leg"],
+    ["toes", "toes"],
+    ["tail", "tail"],
   ],
   Echinoderm: [
     ["arms", "arms"],

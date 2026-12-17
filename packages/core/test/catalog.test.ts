@@ -504,13 +504,18 @@ void suite("the catalog", () => {
       "red_eyed_tree_frog",
       "strawberry_poison_frog",
     ];
-    for (const query of ["frog", "frogs", "amphibian", "tadpole"]) {
+    for (const query of ["frog", "frogs", "tadpole"]) {
       assert.deepEqual(
         (await both.search(query, { limit: 12 })).map((c) => c.name).sort(),
         frogs,
         query,
       );
     }
+    // Every amphibian, the salamanders with the frogs.
+    assert.deepEqual(
+      (await both.search("amphibian", { limit: 15 })).map((c) => c.name).sort(),
+      [...frogs, "axolotl", "fire_salamander", "smooth_newt"].sort(),
+    );
     for (const [query, name] of [
       ["toad", "common_toad"],
       ["tree frog", "red_eyed_tree_frog"],
@@ -1055,6 +1060,34 @@ void suite("the catalog", () => {
       ["fruit bat", "egyptian_fruit_bat"],
       ["Egyptian rousette", "egyptian_fruit_bat"],
       ["Rousettus aegyptiacus", "egyptian_fruit_bat"],
+    ]) {
+      assert.equal(
+        (await both.search(query!, { limit: 1 }))[0]?.name,
+        name,
+        query,
+      );
+    }
+    // Salamanders and newts, by the order's names and the families'.
+    for (const [query, names] of [
+      ["salamanders", ["axolotl", "fire_salamander", "smooth_newt"]],
+      ["caudata", ["axolotl", "fire_salamander", "smooth_newt"]],
+      ["newts", ["smooth_newt"]],
+      ["salamandridae", ["fire_salamander", "smooth_newt"]],
+    ] as const) {
+      const first = (await both.search(query, { limit: names.length }))
+        .map((c) => c.name)
+        .sort();
+      assert.deepEqual(first, [...names], query);
+    }
+    for (const [query, name] of [
+      ["fire salamander", "fire_salamander"],
+      ["Salamandra salamandra", "fire_salamander"],
+      ["smooth newt", "smooth_newt"],
+      ["common newt", "smooth_newt"],
+      ["Lissotriton vulgaris", "smooth_newt"],
+      ["axolotl", "axolotl"],
+      ["Mexican salamander", "axolotl"],
+      ["Ambystoma mexicanum", "axolotl"],
     ]) {
       assert.equal(
         (await both.search(query!, { limit: 1 }))[0]?.name,

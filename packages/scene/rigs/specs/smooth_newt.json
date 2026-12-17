@@ -1,0 +1,55 @@
+{
+  "name": "smooth_newt",
+  "title": "Smooth newt",
+  "plan": "Salamander",
+  "build": {
+    "fin": "back",
+    "wavy": true,
+    "markings": "spots",
+    "marks": 8,
+    "grooves": 0,
+    "proportions": {
+      "head": 0.16,
+      "width": 0.151,
+      "girth": 0.13,
+      "interlimb": 0.523,
+      "tail": 1.071,
+      "foreleg": 0.36,
+      "hindleg": 0.374,
+      "eye": 0.05,
+      "fin": 0.094,
+      "crest": 0.06,
+      "marks": 1.1
+    },
+    "color": "#6e5c3c",
+    "belly": "#e0903a",
+    "accent": "#2a2218",
+    "finColor": "#7a6848",
+    "iris": "#c9a64a"
+  },
+  "terms": {
+    "common": ["smooth newt", "common newt", "newt"],
+    "scientific": ["Lissotriton vulgaris"],
+    "ncbitaxon": ["NCBITaxon:8324"]
+  },
+  "sources": ["djorovic_kalezic_1996", "wikipedia"],
+  "cites": [
+    {
+      "source": "djorovic_kalezic_1996",
+      "url": "https://archive.org/details/biostor-52604",
+      "facts": "Appendix Tab. 1, metamorphic males of population V2 (n 25), mean mm: total length 76.24, snout-vent length 39.15, tail 41.92, head width 5.92, snout to the jaws' angle 5.20, forelimb 14.08, hindlimb 14.66, axilla to groin 20.46, tail height 9.73 (females 5.46); population V1 also holds paedomorphic adults, which keep their gills"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Smooth_newt",
+      "facts": "7 to 11 cm long; brown above with dark spots, the belly orange with dark spots; in the breeding season males grow a continuous, wavy crest down the back and tail"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Salamander with its crest, legs and spots labeled, calm, walking and swimming, from the side and from above, facing either way, in both themes, against photographs of breeding male smooth newts, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

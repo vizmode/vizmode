@@ -1636,4 +1636,39 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "Egyptian fruit bats' forearms and third and fifth fingers measured",
   },
+  kalezic_2000: {
+    id: "kalezic_2000",
+    title:
+      "Body size, age and sexual dimorphism in the genus Salamandra. A study of the Balkan species",
+    by: "Kalezić, Džukić, Djorović and Aleksić, Spixiana 23, 2000",
+    url: "https://archive.org/details/biostor-52683",
+    license: "facts cited",
+    note: "fire salamanders measured, sixteen characters a body, by population and sex",
+  },
+  djorovic_kalezic_1996: {
+    id: "djorovic_kalezic_1996",
+    title:
+      "Paedomorphosis and morphometric variability: ontogenetic allometry in European newts of the genus Triturus",
+    by: "Ana Djorović and Miloš L. Kalezić, Spixiana 19(3), 1996",
+    url: "https://archive.org/details/biostor-52604",
+    license: "facts cited",
+    note: "smooth newts measured from larva to adult, metamorphic and paedomorphic",
+  },
+  sdzwa_axolotl: {
+    id: "sdzwa_axolotl",
+    title: "Axolotl (Ambystoma mexicanum) Fact Sheet: Physical Characteristics",
+    by: "San Diego Zoo Wildlife Alliance Library",
+    url: "https://ielc.libguides.com/sdzg/factsheets/axolotl/characteristics",
+    license: "facts cited",
+    note: "the axolotl's size, colors, gills and fin",
+  },
+  veith_figiel_2022: {
+    id: "veith_figiel_2022",
+    title:
+      "Sex hormones in the Axolotl, Ambystoma mexicanum: potential method for sex determination",
+    by: "Isabella A. Veith and Charles R. Figiel Jr., Amphibian & Reptile Conservation 16(1), 2022",
+    url: "https://www.amphibian-reptile-conservation.org/pdfs/Volume/Vol_16_no_1/ARC_16_1_[General_Section]_71-75_e302_high_res.pdf",
+    license: "facts cited",
+    note: "adult axolotls' snout-vent lengths, by sex",
+  },
 };

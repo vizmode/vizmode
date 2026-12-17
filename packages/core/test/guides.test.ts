@@ -441,6 +441,15 @@ void suite("bodies", () => {
       "rousette",
       "rousettus",
       "aegyptiacus",
+      // Nor "salamander" or "newt", the plan Salamander draws.
+      "fire salamander",
+      "salamandra salamandra",
+      "smooth newt",
+      "lissotriton",
+      "vulgaris",
+      "axolotl",
+      "ambystoma",
+      "mexicanum",
       "fragilis",
       // Nor a vase, barrel, tubes, crust or branches, the forms Sponge
       // draws, nor branching, massive, brain or plate, Coral's.

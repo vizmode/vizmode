@@ -1,0 +1,62 @@
+{
+  "name": "axolotl",
+  "title": "Axolotl",
+  "plan": "Salamander",
+  "build": {
+    "fin": "back",
+    "gills": true,
+    "markings": "speckles",
+    "marks": 16,
+    "grooves": 12,
+    "proportions": {
+      "head": 0.3,
+      "width": 0.25,
+      "girth": 0.2,
+      "interlimb": 0.48,
+      "tail": 0.78,
+      "foreleg": 0.26,
+      "hindleg": 0.28,
+      "eye": 0.03,
+      "fin": 0.08,
+      "crest": 0.02,
+      "gills": 0.2,
+      "marks": 0.8
+    },
+    "color": "#45402f",
+    "belly": "#6e6650",
+    "accent": "#b9a052",
+    "gillColor": "#8e4a58",
+    "finColor": "#575040",
+    "iris": "#bfa04a"
+  },
+  "terms": {
+    "common": ["axolotl", "Mexican salamander"],
+    "scientific": ["Ambystoma mexicanum"],
+    "ncbitaxon": ["NCBITaxon:8296"]
+  },
+  "sources": ["sdzwa_axolotl", "veith_figiel_2022", "wikipedia"],
+  "cites": [
+    {
+      "source": "sdzwa_axolotl",
+      "url": "https://ielc.libguides.com/sdzg/factsheets/axolotl/characteristics",
+      "facts": "head length 40 to 46 mm, tail 97 to 120 mm, total up to 30 cm; wild animals black to dark brown with black spots; feathery external gills and a prominent tail fin kept as adults (paedomorphosis); metamorphosis possible under some conditions"
+    },
+    {
+      "source": "veith_figiel_2022",
+      "url": "https://www.amphibian-reptile-conservation.org/pdfs/Volume/Vol_16_no_1/ARC_16_1_[General_Section]_71-75_e302_high_res.pdf",
+      "facts": "snout-vent length 145.7 mm in five males and 138.0 mm in eight females"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Axolotl",
+      "facts": "three pairs of external gill stalks behind the head, fringed with filaments; a caudal fin from behind the head to the vent; a wide head and lidless eyes; underdeveloped limbs with long thin digits; the wild type brown or tan with gold speckles"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Salamander with its gills, fin, legs and costal grooves labeled, calm, walking and swimming, through metamorphosis, from the side and from above, facing either way, in both themes, against photographs of wild-type axolotls, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

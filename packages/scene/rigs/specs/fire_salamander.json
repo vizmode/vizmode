@@ -1,0 +1,52 @@
+{
+  "name": "fire_salamander",
+  "title": "Fire salamander",
+  "plan": "Salamander",
+  "build": {
+    "markings": "blotches",
+    "marks": 6,
+    "parotoids": true,
+    "grooves": 0,
+    "proportions": {
+      "head": 0.221,
+      "width": 0.184,
+      "girth": 0.18,
+      "interlimb": 0.544,
+      "tail": 0.626,
+      "foreleg": 0.3,
+      "hindleg": 0.318,
+      "eye": 0.051,
+      "parotoid": 0.116,
+      "marks": 1
+    },
+    "color": "#1c1a1b",
+    "belly": "#2f2b2a",
+    "accent": "#f1c02c",
+    "iris": "#1a1614"
+  },
+  "terms": {
+    "common": ["fire salamander", "European fire salamander", "salamander"],
+    "scientific": ["Salamandra salamandra"],
+    "ncbitaxon": ["NCBITaxon:57571"]
+  },
+  "sources": ["kalezic_2000", "wikipedia"],
+  "cites": [
+    {
+      "source": "kalezic_2000",
+      "url": "https://archive.org/details/biostor-52683",
+      "facts": "Table 3, females from Despotovac (n 14), mean mm: total length 182.38, snout-vent length 116.86, head to the gular fold 25.84, tail 73.10, head width 21.56, head height 14.78, axilla to groin 63.62, forelimb 35.02, hindlimb 37.17, eye 5.99, parotoid gland 13.53, manus 12.73, pes 15.22; males (n 5): snout-vent length 119.83, tail 86.77, forelimb 40.12, hindlimb 39.70"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Fire_salamander",
+      "facts": "15 to 25 cm long; black with yellow spots or stripes; skin glands concentrated on the head and back, the parotoid glands behind the eyes"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Salamander with its head, parotoid glands, legs and blotches labeled, calm, alert and walking, from the side and from above, facing either way, in both themes, against photographs of fire salamanders on the forest floor, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

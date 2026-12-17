@@ -313,10 +313,11 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Insect", "Arachnid"],
   },
   {
-    name: "frogs",
-    when: "frogs and toads from their build, from spawn and tadpole to adult, whose bodies show how they feel",
-    sections: ["FROGS AND TOADS"],
-    components: ["Anuran"],
+    name: "amphibians",
+    formerly: ["frogs"],
+    when: "frogs, toads, salamanders and newts from their build, larva to adult, whose bodies show how they feel",
+    sections: ["FROGS AND TOADS", "SALAMANDERS AND NEWTS"],
+    components: ["Anuran", "Salamander"],
   },
   {
     name: "primates",
@@ -362,13 +363,13 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "sponges",
-    when: "sponges from their growth form, vases, barrels, tubes, crusts and branches, pumping water in at their pores and out at their oscula, cut to their canals or magnified to their cells",
+    when: "sponges from their growth form, vase to crust, pumping water in at their pores and out at their oscula, cut or magnified to their cells",
     sections: ["SPONGES"],
     components: ["Sponge"],
   },
   {
     name: "corals",
-    when: "stony corals from their growth form, branching, massive, brain and plate, polyps out by night and in by day, bleached, close at true size, or a polyp cut in its corallite",
+    when: "stony corals from their growth form, branching to plate, polyps out by night, bleached, close at true size, or a polyp cut in its corallite",
     sections: ["CORALS"],
     components: ["Coral"],
   },
@@ -1383,6 +1384,7 @@ PITFALLS
       "Bivalve",
       "Echinoderm",
       "Bat",
+      "Salamander",
       "Sponge",
       "Coral",
       "Plant",
@@ -1473,6 +1475,14 @@ Anuran draws a frog or a toad from its parts, from either view: a short stiff bo
   {"add": {"id": "frog", "use": "Anuran", "props": {"stage": {"$": "s"}}}}
   {"animate": "s", "from": 1, "to": 4, "at": "change", "over": "line"}
 Each stage is drawn at one size, not to scale. Parts: "frog.tail", "frog.gills", "frog.hindleg", "frog.tympanum", "frog.vocalSac", "frog.spawn".
+
+SALAMANDERS AND NEWTS
+Salamander draws a salamander or a newt from its parts, from the side or "above": a long trunk on four short legs sprawled to the sides, four fingers and five toes, unclawed, a broad flat head and a long tail. A species is its lengths over its snout-vent length, with its "fin" (none; tail, above and below it; or back, from behind the head down the back and round the tail, "wavy" for a breeding male's notched crest), "gills" (three stalks either side of the head, fringed with filaments), "parotoids" (a poison gland behind each eye), costal "grooves" down its flanks, and its markings. "stride" counts steps: the trunk bends from side to side as a standing wave, its still points at the shoulders and hips, so each girdle swings forward with its feet, the feet in diagonal pairs. With mood "swimming", the legs fold back along the body and "swim" counts tail beats, a wave travelling from the head down the tail, growing as it goes. An animal with gills may keep them all its life, breeding as a larva (neoteny); "metamorphose", 0 to 1, takes it through the change it can be brought to, the gills and the fin shrinking away, and once they are gone they are not named. A salamander walks, then a gilled one turns adult:
+  {"add": {"id": "sal", "use": "Salamander", "props": {"stride": {"$": "w"}}}}
+  {"animate": "w", "from": 0, "to": 3, "at": "walks", "over": "line", "ease": "linear"}
+  {"add": {"id": "larva", "use": "Salamander", "props": {"gills": true, "fin": "back", "metamorphose": {"$": "m"}}}}
+  {"animate": "m", "from": 0, "to": 1, "at": "changes", "over": "line"}
+Parts: "sal.head", "sal.eye", "sal.nostril", "sal.mouth", "sal.parotoids", "sal.gills", "sal.fin", "sal.body", "sal.grooves", "sal.belly", "sal.pattern", "sal.foreleg", "sal.hindleg", "sal.forelegFar", "sal.hindlegFar", "sal.toes", "sal.tail". "sal.nose", "sal.back", "sal.flank", "sal.foot" and "sal.vent" are points on it.
 
 APES AND MONKEYS
 Primate draws an ape, a monkey or a lemur from its parts, from the side, or from the front upright, sitting, lying or hanging: arms as long as the legs or longer ("proportions": {"index": arm over leg, times 100, "chest": its girth over the height}), grasping hands and feet with an opposable first toe, a face looking forward over a "muzzle" (flat to long) under a brow ridge, and a "tail" (none, hanging, broken, prehensile or question). "pose" is stand (on all fours, on its knuckles, fists or palms: "walk"), upright, sit, lie, hang (from a branch) or climb (a trunk); "stride" counts steps, swings arm over arm along the branch, or moves up the trunk, and "beat" counts chest beats, upright in display. Its "mood" (calm, alert, display, grooming, feeding, resting) raises it, bares its teeth and bristles its hair, bends it over its arm to groom, or brings food to its mouth; "reach" puts a hand or foot on a point. Parts: "ape.hand", "ape.toe", "ape.tail", "ape.brow", "ape.branch".
