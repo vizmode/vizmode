@@ -44,6 +44,7 @@ const SPECIES = [
   "rice",
   "common_duckweed",
   "aloe_vera",
+  "banana",
 ];
 const FORM: Readonly<Record<string, string>> = {
   garden_tulip: "herb",
@@ -63,6 +64,7 @@ const FORM: Readonly<Record<string, string>> = {
   rice: "grass",
   common_duckweed: "aquatic",
   aloe_vera: "rosette",
+  banana: "pseudostem",
 };
 
 /** Whether a species floats free on the water, its roots hanging in it. */
@@ -86,12 +88,17 @@ const rootsShown = (asset: string): Record<string, unknown>[] =>
 /** Whether a tree keeps its leaves the year round. */
 const evergreen = (asset: string): boolean => asset === "scots_pine";
 
-/** Whether a species' seed is cut: not a cactus's, a water lily's or a conifer's, none measured. */
+/** Whether a species sets seed: a seedless banana's fruit grows without. */
+const seedless = (asset: string): boolean =>
+  (body(asset).build.fruit as { seeds?: number } | undefined)?.seeds === 0;
+
+/** Whether a species' seed is cut: not a cactus's, a water lily's, a rosette's, a pseudostem herb's or a conifer's, none measured. */
 const seedCut = (asset: string): boolean =>
   !spores(asset) &&
   FORM[asset] !== "cactus" &&
   FORM[asset] !== "aquatic" &&
   FORM[asset] !== "rosette" &&
+  FORM[asset] !== "pseudostem" &&
   asset !== "scots_pine";
 
 /** Whether a species makes spores, not flowers and seeds. */
@@ -104,9 +111,16 @@ const organsOf = (asset: string): string[] =>
     ? ["leaf", "spores"]
     : floating(asset)
       ? ["leaf", "flower", "fruit", "seed", "root"]
-      : ["leaf", "flower", "fruit", "seed"];
+      : seedless(asset)
+        ? ["leaf", "flower", "fruit"]
+        : ["leaf", "flower", "fruit", "seed"];
+/** A water plant and a pseudostem herb grown from a sucker draw no first stages up close. */
 const earlyOf = (asset: string): string | null =>
-  FORM[asset] === "aquatic" ? null : spores(asset) ? "spores" : "seed";
+  FORM[asset] === "aquatic" || FORM[asset] === "pseudostem"
+    ? null
+    : spores(asset)
+      ? "spores"
+      : "seed";
 
 const PINS: AssetTable = Object.fromEntries(
   SPECIES.map((n) => [
@@ -681,6 +695,84 @@ void suite("Plant", () => {
       "cotyledon",
       "firstLeaves",
     ]);
+    // A pseudostem herb: its leaf sheaths rolled into a pseudostem over
+    // a corm, a crown of torn leaves, suckers round its foot; no wood.
+    await has(
+      { asset: "banana", roots: true },
+      [
+        "pseudostem",
+        "leaves",
+        "petiole",
+        "lamina",
+        "midrib",
+        "suckers",
+        "follower",
+        "corm",
+        "roots",
+        "soil",
+      ],
+      ["stem", "trunk", "crown", "bark", "limbs", "taproot"],
+    );
+    // Its planting sucker, the cigar leaf unrolling at its middle.
+    await has(
+      { asset: "banana", grow: 0 },
+      ["pseudostem", "leaves", "cigarLeaf"],
+      ["follower", "bunch"],
+    );
+    await has(
+      { asset: "banana", grow: 3 },
+      ["cigarLeaf", "follower"],
+      ["bunch"],
+    );
+    // Its bunch: female hands nearest the plant, neutral flowers, the
+    // bare rachis and the male bud at its end, bracts lifting.
+    await has(
+      { asset: "banana" },
+      [
+        "bunch",
+        "peduncle",
+        "hand",
+        "finger",
+        "neutralFlowers",
+        "rachis",
+        "maleBud",
+        "bracts",
+      ],
+      ["cigarLeaf"],
+    );
+    await has(
+      { asset: "banana", grow: 4.1 },
+      ["peduncle", "maleBud"],
+      ["hand", "rachis"],
+    );
+    await has({ asset: "banana", grow: 6 }, ["bunch", "hand", "finger"]);
+    await has(
+      { asset: "banana", organ: "leaf" },
+      ["sheath", "petiole", "midrib", "lamina", "veins", "tears"],
+      ["blade", "teeth"],
+    );
+    await has(
+      { asset: "banana", organ: "flower" },
+      [
+        "femaleFlower",
+        "maleFlower",
+        "bracts",
+        "compoundTepal",
+        "freeTepal",
+        "stamens",
+        "anthers",
+        "staminodes",
+        "inferiorOvary",
+        "style",
+        "stigma",
+      ],
+      ["petal", "sepal", "perianthTube"],
+    );
+    await has(
+      { asset: "banana", organ: "fruit" },
+      ["hand", "finger", "pedicel", "floralRelic"],
+      ["seeds"],
+    );
   });
 
   void test("a rosette's leaf cut keeps CAM's hours and gives its water up in a drought", async () => {
@@ -1042,6 +1134,56 @@ void suite("Plant", () => {
       ],
       ["parenchyma", "woodyRods", "stoma", "raphides", "palisade", "spongy"],
     );
+    // A pseudostem: its sheaths rolled one inside the next, each with a
+    // row of air chambers, the peduncle at the middle.
+    await cut(
+      "banana",
+      "stem",
+      [
+        "sheaths",
+        "airChambers",
+        "diaphragms",
+        "laticifers",
+        "bundles",
+        "epidermis",
+        "peduncle",
+      ],
+      ["pith", "cambium", "rings", "bark"],
+    );
+    // A finger: its peel and pulp, three locules, its ovules aborted.
+    await cut(
+      "banana",
+      "fruit",
+      [
+        "peel",
+        "exocarp",
+        "mesocarp",
+        "pulp",
+        "locules",
+        "abortedOvules",
+        "laticifers",
+      ],
+      ["seeds"],
+    );
+    // Its lamina: a hypodermis under each epidermis, stomata on both faces.
+    await cut(
+      "banana",
+      "leaf",
+      [
+        "upperEpidermis",
+        "upperHypodermis",
+        "palisade",
+        "spongy",
+        "lowerHypodermis",
+        "lowerEpidermis",
+        "stomata",
+        "guardCells",
+        "vein",
+        "xylem",
+        "phloem",
+      ],
+      ["hairs"],
+    );
     await cut("white_water_lily", "petiole", [
       "epidermis",
       "airCanals",
@@ -1257,6 +1399,46 @@ void suite("Plant", () => {
         "section",
         /not cut here/,
       ],
+      // A pseudostem herb: evergreen, seedless here, grown from a sucker;
+      // its own measures off it.
+      [{ asset: "banana", year: 0.3 }, "year", /evergreen/],
+      [{ asset: "banana", season: "winter" }, "season", /evergreen/],
+      [{ asset: "banana", organ: "seed" }, "organ", /aborted ovules/],
+      [{ asset: "banana", stem: { nodes: 3 } }, "stem", /pseudostem/],
+      [{ asset: "banana", leaf: { kind: "compound" } }, "leaf", /simple/],
+      [{ asset: "banana", leaf: { margin: "serrate" } }, "leaf", /entire|tear/],
+      [{ asset: "banana", flower: { type: "cup" } }, "flower", /bracted/],
+      [{ asset: "banana", fruit: { type: "capsule" } }, "fruit", /berry/],
+      [{ asset: "banana", root: { type: "taproot" } }, "root", /fibrous/],
+      [
+        { asset: "banana", organ: "flower", section: true },
+        "section",
+        /not cut here/,
+      ],
+      [
+        { asset: "banana", organ: "petiole", section: true },
+        "organ",
+        /not cut here/,
+      ],
+      [{ asset: "garden_tulip", stem: { corm: 30 } }, "stem", /pseudostem/],
+      [{ asset: "garden_tulip", leaf: { tears: 4 } }, "leaf", /pseudostem/],
+      [
+        { asset: "garden_tulip", flower: { rachis: 50 } },
+        "flower",
+        /pseudostem/,
+      ],
+      [
+        { asset: "garden_tulip", flower: { type: "bracted" } },
+        "flower",
+        /pseudostem/,
+      ],
+      [{ asset: "garden_tulip", fruit: { hands: 5 } }, "fruit", /pseudostem/],
+      [{ asset: "garden_tulip", fruit: { seeds: 0 } }, "fruit", /pseudostem/],
+      [
+        { asset: "garden_tulip", leaf: { anatomy: { upperHypodermis: 2 } } },
+        "leaf",
+        /pseudostem/,
+      ],
       [{ asset: "garden_tulip", leaf: { tooth: 0.2 } }, "leaf", /rosette/],
       [{ asset: "garden_tulip", stem: { offsets: 2 } }, "stem", /rosette/],
       [{ asset: "garden_tulip", flower: { scape: 50 } }, "flower", /rosette/],
@@ -1298,7 +1480,7 @@ void suite("Plant", () => {
     };
     const organs = ["leaf", "stem", "flower", "seed", "root", "spores"];
     for (const asset of SPECIES) {
-      const cut = [...organs, "petiole"].filter(
+      const cut = [...organs, "petiole", "fruit"].filter(
         (o) => refusal(asset, o) === undefined,
       );
       for (const organ of [...organs, "fruit", "petiole"]) {

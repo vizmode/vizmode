@@ -116,7 +116,13 @@ function leafSection(b: PlantBuild): Whole {
   const eu = a.epidermis ?? T * 0.08;
   const el = eu * 0.8;
   const cut = Math.max(a.cuticle ?? 0, T * 0.008);
-  const meso = T - eu - el;
+  // A hypodermis under either epidermis, its rows of large clear cells
+  // `hypodermis` µm deep in all; none where no rows are given.
+  const hRowsUp = a.upperHypodermis ?? 0;
+  const hRowsDown = a.lowerHypodermis ?? 0;
+  const hu = hRowsUp > 0 ? (a.hypodermis ?? 0) : 0;
+  const hl = hRowsDown > 0 ? (a.hypodermis ?? 0) : 0;
+  const meso = T - eu - el - hu - hl;
   const pal = (a.palisade ?? 1) > 0 ? meso * (a.palisadeShare ?? 0.45) : 0;
   const yTop = T / 2;
   const y = (v: number) => v * k;
@@ -182,7 +188,7 @@ function leafSection(b: PlantBuild): Whole {
   // The palisade: columns of cells, packed with chloroplasts along their walls.
   const vein = {
     x: W * 0.5,
-    y: yTop - eu - pal,
+    y: yTop - eu - hu - pal,
     r: Math.min(meso * 0.32, T * 0.2),
   };
   if (pal > 0) {
@@ -194,7 +200,7 @@ function leafSection(b: PlantBuild): Whole {
       let x = cw * 0.15 * (r % 2);
       while (x < W - cw * 0.5) {
         const w = cw * (0.85 + rand() * 0.2);
-        const top = yTop - eu - r * h - h * 0.03;
+        const top = yTop - eu - hu - r * h - h * 0.03;
         const cx = x + w / 2;
         if (Math.abs(cx - vein.x) > vein.r * 1.15 || r < rows - 1) {
           cells.push(
@@ -235,7 +241,7 @@ function leafSection(b: PlantBuild): Whole {
         walls(cells, green.base, 0.01),
       ]),
     );
-    anchors["palisade"] = [x0 + SIZE * 0.25, y(yTop - eu - pal / 2)];
+    anchors["palisade"] = [x0 + SIZE * 0.25, y(yTop - eu - hu - pal / 2)];
   }
   // The spongy mesophyll: loose, rounded cells about air spaces, and
   // the chambers inside the stomata kept clear.
@@ -255,8 +261,8 @@ function leafSection(b: PlantBuild): Whole {
   );
   const spongy: Vec[][] = [];
   const size = Math.max(T * 0.07, Math.min(sp / 3, T * 0.11));
-  const bottom = -yTop + el;
-  const top = yTop - eu - pal;
+  const bottom = -yTop + el + hl;
+  const top = yTop - eu - hu - pal;
   for (let yy = bottom + size * 0.7; yy < top - size * 0.4; yy += size * 1.05) {
     for (
       let x = size * 0.6 * rand();
@@ -311,7 +317,50 @@ function leafSection(b: PlantBuild): Whole {
   anchors["spongy"] = [x0 + SIZE * 0.7, y(bottom + sp * 0.45)];
   anchors["airSpaces"] = [x0 + SIZE * 0.66, y(bottom + sp * 0.2)];
   els.push(many(dots, CHLOROPLAST, "chloroplasts"));
-  anchors["chloroplasts"] = [x0 + SIZE * 0.1, y(yTop - eu - pal * 0.3)];
+  anchors["chloroplasts"] = [x0 + SIZE * 0.1, y(yTop - eu - hu - pal * 0.3)];
+  // The hypodermis: its clear cells, parted where a stoma's chamber
+  // opens through them.
+  const hypo = (
+    top: number,
+    h: number,
+    rows: number,
+    gaps: readonly number[],
+    key: string,
+  ): Element => {
+    const cells: Vec[][] = [];
+    const ch = h / rows;
+    for (let r = 0; r < rows; r++) {
+      let x = (r % 2) * ch * 0.6;
+      while (x < W - ch * 0.3) {
+        const w = Math.min(ch * (1.1 + rand() * 0.5), W - x);
+        const mid = x + w / 2;
+        if (!gaps.some((g) => Math.abs(g - mid) < el * 1.4)) {
+          cells.push(
+            cell(
+              x0 + (x + w * 0.04) * k,
+              y(top - (r + 1) * ch + ch * 0.04),
+              w * 0.92 * k,
+              ch * 0.92 * k,
+              ch * 0.3 * k,
+            ),
+          );
+        }
+        x += w;
+      }
+    }
+    return group({ key }, [
+      many(cells, mix(b.leaf.color, "#f6f8ee", 0.9)),
+      walls(cells, toned(b.leaf.color, 0.05), 0.01),
+    ]);
+  };
+  if (hu > 0) {
+    els.push(hypo(yTop - eu, hu, hRowsUp, [W * 0.78], "upperHypodermis"));
+    anchors["upperHypodermis"] = [x0 + SIZE * 0.4, y(yTop - eu - hu / 2)];
+  }
+  if (hl > 0) {
+    els.push(hypo(-yTop + el + hl, hl, hRowsDown, pores, "lowerHypodermis"));
+    anchors["lowerHypodermis"] = [x0 + SIZE * 0.3, y(-yTop + el + hl / 2)];
+  }
   // The stomata: two guard cells about the pore through the lower
   // epidermis (and the upper, where it has them).
   const stoma = (x: number, yy: number, up: boolean): Element => {

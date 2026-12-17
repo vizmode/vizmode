@@ -812,6 +812,7 @@ void suite("the catalog", () => {
     // moss are plants that do not flower.
     const flowering = [
       "aloe_vera",
+      "banana",
       "common_duckweed",
       "common_sunflower",
       "common_wheat",
@@ -901,6 +902,12 @@ void suite("the catalog", () => {
       ["Barbados aloe", "aloe_vera"],
       ["true aloe", "aloe_vera"],
       ["Asphodelaceae", "aloe_vera"],
+      ["banana", "banana"],
+      ["Cavendish banana", "banana"],
+      ["Grand Nain", "banana"],
+      ["Musa acuminata", "banana"],
+      ["Musaceae", "banana"],
+      ["banana family", "banana"],
     ]) {
       assert.equal(
         (await both.search(query!, { limit: 1 }))[0]?.name,

@@ -61,6 +61,7 @@ import {
 import { drawPadClose, stalked } from "./plant-aquatic.ts";
 import { drawFloatingOrgan, floats } from "./plant-floating.ts";
 import { drawRosetteOrgan } from "./plant-rosette-close.ts";
+import { drawPseudostemOrgan } from "./plant-pseudostem-close.ts";
 import { drawBerries, drawHip, drawUrnFlowers } from "./plant-shrub-close.ts";
 import {
   drawCerealGrain,
@@ -1255,6 +1256,9 @@ export function drawOrgan(
   }
   if (b.form === "rosette") {
     return drawRosetteOrgan(organ, b, st, growing);
+  }
+  if (b.form === "pseudostem") {
+    return drawPseudostemOrgan(organ, b, st);
   }
   if (b.form === "aquatic" && organ !== "leaf") {
     // Its stem is its rhizome: an organ up close is on its own stalk.

@@ -16,6 +16,7 @@ export const PLANT_FORMS = [
   "cactus",
   "aquatic",
   "rosette",
+  "pseudostem",
 ] as const;
 export type PlantForm = (typeof PLANT_FORMS)[number];
 
@@ -98,6 +99,12 @@ export interface LeafAnatomy {
    */
   readonly acidDusk: number;
   readonly acidDawn: number;
+  /**
+   * Rows of the hypodermis's cells under each face, upper and lower,
+   * where a leaf has one on both (`hypodermis` its thickness, µm).
+   */
+  readonly upperHypodermis: number;
+  readonly lowerHypodermis: number;
 }
 
 export interface Leaf extends Blade {
@@ -165,6 +172,12 @@ export interface Leaf extends Blade {
   /** A waxy bloom over its faces (glaucous): how strongly it shows, 0 to 1, and its color. */
   readonly bloom: number;
   readonly bloomColor: string;
+  /**
+   * A broad blade with parallel veins torn by the wind along its veins,
+   * each tear from its margin to its midrib: how many a grown leaf's
+   * two halves have between them.
+   */
+  readonly tears: number;
   readonly anatomy?: Partial<LeafAnatomy>;
 }
 
@@ -222,6 +235,20 @@ export interface Stem {
   /** A rosette's offsets (pups) round its base, each a small rosette, and an offset's height grown, cm. */
   readonly offsets: number;
   readonly offset: number;
+  /**
+   * A pseudostem's: its height from the ground to where its flowering
+   * stalk comes out of it, cm; the corm (a rhizome, the true stem) at
+   * its foot, cm across; the leaf sheaths rolled round one another
+   * that make it, counted across; its suckers round the corm and the
+   * tallest's height, cm; and the dark blotches on it, and their color.
+   */
+  readonly height: number;
+  readonly corm: number;
+  readonly sheaths: number;
+  readonly suckers: number;
+  readonly sucker: number;
+  readonly blotches: number;
+  readonly blotchColor: string;
   readonly anatomy?: Partial<StemAnatomy>;
 }
 
@@ -235,14 +262,18 @@ export type FlowerType =
   | "cone"
   | "urn"
   | "spathe"
-  | "tube";
+  | "tube"
+  | "bracted";
 
 /**
  * A duckweed's flower is a `spathe`: a membranous sac in a budding
  * pouch, open at its top, round two stamens and a pistil, with no
  * petals or sepals. A rosette's is a `tube`: six tepals joined into a
  * tube, hanging from its pedicel in a raceme, its stamens and style
- * out of its mouth.
+ * out of its mouth. A pseudostem herb's is `bracted`: its flowers in
+ * clusters (hands), each under a bract, along a hanging stalk; each
+ * flower a compound tepal of five tepals fused and one free, over an
+ * inferior ovary, the female flowers nearest the plant.
  */
 export interface Flower {
   readonly type: FlowerType;
@@ -307,6 +338,19 @@ export interface Flower {
   /** A rosette's flowering stalk: its height from the ground, and its raceme's length at its top, cm. */
   readonly scape: number;
   readonly raceme: number;
+  /**
+   * A bracted spike's: the male flower's length (the female's is
+   * `length`), cm; the male bud (bell) at its end, its length and width,
+   * cm; its stalk (peduncle) from where it leaves the plant to the
+   * first hand, and its bare rachis below the hands, grown, cm; the
+   * bracts' inner face's color (`bractColor` their outer face's).
+   */
+  readonly maleLength: number;
+  readonly bud: number;
+  readonly budWidth: number;
+  readonly peduncle: number;
+  readonly rachis: number;
+  readonly bractInnerColor: string;
 }
 
 export type FruitType =
@@ -342,6 +386,14 @@ export interface Fruit {
   readonly unripe: string;
   /** Whether its calyx's lobes stay on at its tip, as on a fruit from an inferior ovary. */
   readonly calyx: boolean;
+  /**
+   * A bunch's hands (each a cluster of fruit in two rows) and the
+   * fingers (fruits) on the largest hand; the peel's thickness, cm.
+   * A fruit with `seeds` 0 is seedless, set without pollination.
+   */
+  readonly hands: number;
+  readonly fingers: number;
+  readonly peel: number;
 }
 
 export interface Seed {

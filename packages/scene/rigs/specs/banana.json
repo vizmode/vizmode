@@ -1,0 +1,235 @@
+{
+  "name": "banana",
+  "title": "Banana (Cavendish)",
+  "plan": "Plant",
+  "build": {
+    "form": "pseudostem",
+    "size": 400,
+    "stem": {
+      "width": 25,
+      "color": "#87a04e",
+      "height": 298,
+      "corm": 30,
+      "sheaths": 18,
+      "suckers": 3,
+      "sucker": 90,
+      "blotches": 14,
+      "blotchColor": "#4a3426"
+    },
+    "leaf": {
+      "length": 210,
+      "width": 75,
+      "base": "rounded",
+      "apex": "rounded",
+      "margin": "entire",
+      "venation": "parallel",
+      "veins": 48,
+      "petiole": 50,
+      "arrangement": "spiral",
+      "color": "#4e6c2f",
+      "under": "#7f9261",
+      "rise": 55,
+      "count": 10,
+      "tears": 6,
+      "anatomy": {
+        "thickness": 153,
+        "epidermis": 6.7,
+        "hypodermis": 26,
+        "upperHypodermis": 2,
+        "lowerHypodermis": 1,
+        "palisade": 1,
+        "palisadeShare": 0.33,
+        "stomata": "both",
+        "lowerDensity": 73.3,
+        "upperDensity": 15.9,
+        "hairs": false
+      }
+    },
+    "flower": {
+      "type": "bracted",
+      "length": 7.8,
+      "width": 1.1,
+      "color": "#efe6cc",
+      "stamens": 5,
+      "filament": 3.3,
+      "anther": 1.6,
+      "antherColor": "#d8c48a",
+      "style": 3,
+      "stigma": 0.5,
+      "locules": 3,
+      "ovules": 250,
+      "bractColor": "#6d3354",
+      "bractInnerColor": "#952c3d",
+      "maleLength": 4.9,
+      "bud": 16,
+      "budWidth": 8,
+      "peduncle": 60,
+      "rachis": 70
+    },
+    "fruit": {
+      "type": "berry",
+      "length": 17.6,
+      "width": 3.44,
+      "color": "#e1c648",
+      "unripe": "#64802c",
+      "inner": "#e6d3a5",
+      "seeds": 0,
+      "stalk": 2,
+      "hands": 12,
+      "fingers": 18,
+      "peel": 0.3
+    },
+    "root": {
+      "type": "fibrous",
+      "depth": 150,
+      "spread": 490,
+      "color": "#d8ccad"
+    }
+  },
+  "terms": {
+    "common": [
+      "banana",
+      "Cavendish banana",
+      "Grand Nain",
+      "Grande Naine",
+      "Dwarf Cavendish",
+      "dessert banana"
+    ],
+    "scientific": ["Musa acuminata"],
+    "ncbitaxon": ["NCBITaxon:4641"]
+  },
+  "sources": [
+    "promusa",
+    "morton_1987",
+    "edis_mg040",
+    "elingold_2022",
+    "tak_2015",
+    "madail_2022",
+    "sumardi_2010",
+    "ennos_2000",
+    "simmonds_1953",
+    "pereira_2014",
+    "khandaker_2018",
+    "ringer_blanke_2021",
+    "codex_205",
+    "delta_families",
+    "ena_taxonomy"
+  ],
+  "cites": [
+    {
+      "source": "promusa",
+      "url": "https://www.promusa.org/Morphology+of+banana+plant",
+      "facts": "the corm is botanically a rhizome, the true stem; the pseudostem is the leaf sheaths, tightly packed and overlapping, with no woody tissue; each sheath continues into the petiole, which continues as the midrib; the veins run parallel in a long S from the midrib, unbranched, so the blade tears easily between them; the cigar leaf comes up rolled, whitish and fragile; the aerial stem carries the inflorescence up inside the pseudostem and is the peduncle where it comes out; the male rachis ends in the male bud (bell); female flowers in two rows to a bract; fruit parthenocarpic; after fruiting the stem dies and the follower (ratoon) replaces it; judged from it: the cigar leaf #c9d6a2, drawn from 'whitish', 0.4 of a lamina long; 18 sheaths across the pseudostem (15-20 judged to hold 10-15 living leaves and the unexpanded ones inside them)"
+    },
+    {
+      "source": "promusa",
+      "url": "https://www.promusa.org/Banana+flowers",
+      "facts": "female flowers at the base of the inflorescence, opening first; neutral (intermediate) flowers between; male flowers toward its end, usually falling soon after they open; the male flower a tubular compound tepal of five tepals fused and one free tepal, five stamens; the female flower's stamens reduced to staminodes, its ovary of three locules with 200-300 ovules, the female flower about 60% longer than the male; judged from it: 250 ovules, the middle of the range; the male flower 4.9 cm, the female's 7.8 over 1.6; two nodes of neutral flowers"
+    },
+    {
+      "source": "promusa",
+      "url": "https://www.promusa.org/Banana+leaf",
+      "facts": "descriptor classes for the third leaf: the blade under 170 to over 261 cm long and under 70 to over 91 cm wide, the petiole under 50 to over 71 cm; a leaf unrolls in about 7 days, 15-20 in poor conditions; judged from it: the lamina 210 cm by 75 cm and the petiole 50 cm, inside the Cavendish's judged 2.0-2.2 m by 0.7-0.8 m and 40-60 cm"
+    },
+    {
+      "source": "promusa",
+      "url": "https://www.promusa.org/Banana+sucker",
+      "facts": "6-40% of lateral buds grow into suckers; sword suckers with a large rhizome, water suckers with a small one; the fruiting stem replaced by a sucker, the follower"
+    },
+    {
+      "source": "promusa",
+      "url": "https://www.promusa.org/Cavendish+subgroup",
+      "facts": "10 or more hands; fruits long and slightly curved, a persistent floral relic at their tip; Dwarf Cavendish the shortest of the subgroup and Lacatan the tallest"
+    },
+    {
+      "source": "promusa",
+      "url": "https://www.promusa.org/Musa+acuminata+ssp.+malaccensis",
+      "facts": "wild M. acuminata ssp. malaccensis (after Nasution 1991): lamina 2.5-3.25 m by 60-70 cm, petiole 45-55 cm; male bud 9-16 cm by 5-8 cm, dark purple; female flower 7.5-8.0 cm; male compound tepal 3.2-3.3 cm, pink with a bright yellow tip; free tepal 1.5-1.6 cm, translucent; stamens 3.2-3.5 cm; 14-16 male flowers a hand; seeds 60-70 a fruit, angular, 6-7 mm, brown; judged from it, no Cavendish figure being found: the male bud 16 cm by 8 cm, the wild range's top; the female flower 7.8 cm; the stamens 3.3 cm, their anthers 1.6 cm; the compound tepal 0.42 of the female flower's length and the free tepal 0.47 of the compound tepal's"
+    },
+    {
+      "source": "promusa",
+      "url": "https://www.promusa.org/Musa+acuminata+ssp.+banksii",
+      "facts": "wild M. acuminata ssp. banksii (after Argent 1976 and Simmonds 1956): pseudostem to 6 m, 80 cm round at its base, chocolate brown; fruits strongly negatively geotropic and rigidly erect; seeds 4-5 mm, dark brown; judged from it: the fingers drawn turning up from the ground as they grow, their tips most"
+    },
+    {
+      "source": "promusa",
+      "url": "https://www.promusa.org/The+banana+seed",
+      "facts": "wild seeds generally under 1 cm, their coat hard and wrinkled; judged from it: the form's seed, for a seeded species, 6.5 mm by 5 mm, #423126"
+    },
+    {
+      "source": "promusa",
+      "url": "https://www.promusa.org/Banana+pseudostem",
+      "facts": "the pseudostem bears a bunch of 50 kg or more; sap watery or milky by cultivar"
+    },
+    {
+      "source": "morton_1987",
+      "url": "https://hort.purdue.edu/newcrop/morton/banana.html",
+      "facts": "Dwarf Cavendish 1.2-2.1 m; Giant Cavendish ('Grand Naine' filed under it) 2.7-4.9 m; 4 or 5 to 15 leaves present, to 2.75 m by 60 cm; about a leaf a week in warm weather; the inflorescence bends down and hangs until the bunch is upside down; female flowers in the lower 5-15 rows; bracts purple outside, deep red within, waxy and hood-like; flowers white, tubular and toothed; the peel deep green to yellow; the pulp ivory-white to yellow; aborted ovules show as brown specks; Cavendish sets no seed; judged from it: the flower #efe6cc, cream-white; the bracts #6d3354 outside and #952c3d inside; the pulp #e6d3a5; the specks #7a5634; the plant 4 m, its 2.98 m pseudostem and its crown, inside the judged 3.5-4 m"
+    },
+    {
+      "source": "edis_mg040",
+      "url": "https://ask.ifas.ufl.edu/publication/MG040/pdf",
+      "facts": "200-500 fibrous roots, to 1.5 m deep and 4.9 m sideways; sword suckers and water suckers 12-48 inches, water suckers broad-leaved and weakly attached, peepers 1-12 inches; 26-32 leaves by shooting, more than 40 in a life; the inflorescence comes out 10-15 months after planting; 10-20 flowers a cluster; bracts purplish to greenish and fleshy; a pseudostem fruits once; wind tears the blade; the fruit a berry, parthenocarpic; 9-20 months from planting to harvest; judged from it: the roots 150 cm deep and their spread 490 cm across, drawn as the reach of the longest, most of them level under the surface; three suckers: a sword sucker 90 cm, the follower, growing on to 1.6 times that after its parent fruits; a water sucker 0.55 of it, broad-leaved; a peeper 0.18 of it; the root #d8ccad; the corm 30 cm across, half its height under the ground, unmeasured"
+    },
+    {
+      "source": "elingold_2022",
+      "url": "https://www.mdpi.com/2311-7524/8/7/619",
+      "facts": "Grand Naine: the pseudostem from its base to the peduncle 298 cm on average (290-304), 70.5 cm round at 1 m; 12.3 hands; a finger 164 g; judged from it: 12 hands; the pseudostem 25 cm across at its base, its 22.4 cm at 1 m flaring wider at the ground, tapering to 0.62 of that at its top; green #87a04e with 14 dark blotches #4a3426, judged from 'green with dark brown blotches'"
+    },
+    {
+      "source": "tak_2015",
+      "url": "https://jpds.co.in/correlation-of-banana-cv-grand-naine-with-growthand-yield-aspect/",
+      "facts": "Grand Naine: 7.0-13.3 functional leaves; 11.4 hands, 203 fingers, 17.8 fingers on the 2nd hand; a finger 17.6 cm long and 10.8 cm round; 374 days from planting to harvest, about 102 from shooting; judged from it: 10 leaves in the crown; 18 fingers on the largest hand in two rows, fewer on the lower hands (0.65 as many on the last, judged); the finger 3.44 cm across, its 10.8 cm round; 6 tears a grown leaf, more on the old, judged"
+    },
+    {
+      "source": "madail_2022",
+      "url": "https://www.scielo.br/j/asagr/a/wPS9LzkZRSk6RrtHB7Dk8cC/?lang=en",
+      "facts": "the AAA cultivar 'Caipira': the lamina 151-155 um thick; epidermis 6.3 um below and 6.7 um above; hypodermis 26 um on both faces; palisade 29.3 um; spongy mesophyll 20.9 um; stomata 73.3 a square millimeter below and 15.9 above; judged from it: the lamina 153 um; the palisade in one row, 0.33 of the mesophyll between the hypodermises (its 29.3 um of the 89 um left there); the hypodermis in two rows above and one below (unverified layer counts fitting its thickness); the spongy mesophyll drawn as the rest of the thickness, the measured layers adding to 115 um of 153"
+    },
+    {
+      "source": "sumardi_2010",
+      "url": "https://www.smujo.id/biodiv/article/download/246/261/258",
+      "facts": "the AAA cultivar 'Ambon warangan': stomata on both faces, 125.6 a square millimeter below and 37.3 above; no hairs; the petiole's large air spaces with star-shaped parenchyma cells and laticifers; laticifers in the root, rhizome and leaf; the authority of M. acuminata Colla"
+    },
+    {
+      "source": "ennos_2000",
+      "url": "https://academic.oup.com/jxb/article/51/353/2085/531467",
+      "facts": "the Musa textilis petiole has longitudinal partitions and transverse plates of stellate parenchyma across its air spaces; judged from it, the leaf sheaths being continuous with the petioles: each sheath of the pseudostem cut across shows a row of large air chambers between its faces, some crossed by a diaphragm of stellate cells, laticifers in the partitions"
+    },
+    {
+      "source": "simmonds_1953",
+      "url": "https://academic.oup.com/jxb/article/4/1/87/526476",
+      "facts": "the pulp is starchy parenchyma grown mostly from the locule's outer lining, the innermost layer of the pericarp; judged from it: the peel the exocarp and the mesocarp, the pulp the endocarp's growth and the septa, three locules meeting in a Y at the axis, the aborted ovules along it; the peel 3 mm, unmeasured"
+    },
+    {
+      "source": "pereira_2014",
+      "url": "https://bioresources.cnr.ncsu.edu/BioRes_09/BioRes_09_4_7749_Pereira_NSCMPRF_Banana_Pseudostem_Fibers_Present_Different_5534.pdf",
+      "facts": "the 'Pacovan' (AAB) pseudostem: outer sheaths green, the middle pale yellow-brown, the inner paler, its core white, with no sheath"
+    },
+    {
+      "source": "khandaker_2018",
+      "url": "https://www.cropj.com/khandakar2_12_11_2018_1788_1795.pdf",
+      "facts": "peel hue 119.87 degrees with chroma 47.31 unripe, 106.2 with 54.59 turning, 93.46 with 63.79 ripe; judged from it, its lightness not given as a number: unripe #64802c (L* 50), turning #979b32 (L* 62), ripe #e1c648 (L* 80); the turning color lies on the line between the other two, so the peel is drawn mixing from the unripe to the ripe"
+    },
+    {
+      "source": "ringer_blanke_2021",
+      "url": "https://www.tropentag.de/2021/abstracts/full/458.pdf",
+      "facts": "peel hue at the fruit's middle 98.7 degrees at ripening stage 2 down to 82.0 at stage 7; b* 56-72, which the judged ripe #e1c648 matches"
+    },
+    {
+      "source": "codex_205",
+      "url": "https://www.fao.org/input/download/standards/329/CXS_205e.pdf",
+      "facts": "a finger's length measured along its outer curve, at least 14.0 cm, and its grade at least 2.7 cm; the outer row of the hand measured"
+    },
+    {
+      "source": "delta_families",
+      "url": "https://www-archiv.fdm.uni-hamburg.de/b-online/delta/angio/www/musaceae.htm",
+      "facts": "very large herbs with pseudostems; leaves pinnately veined, the laterals parallel; perianth of six tepals, five united and one free; five or six stamens; the ovary inferior; the fruit a berry"
+    },
+    {
+      "source": "ena_taxonomy",
+      "url": "https://www.ebi.ac.uk/ena/taxonomy/rest/tax-id/4641",
+      "facts": "NCBITaxon 4641, Musa acuminata: Liliopsida, Zingiberales, Musaceae"
+    }
+  ]
+}

@@ -550,6 +550,11 @@ void suite("bodies", () => {
       "aloe",
       "vera",
       "barbadensis",
+      // Nor a pseudostem herb by its species.
+      "banana",
+      "musa",
+      "acuminata",
+      "cavendish",
     ]) {
       assert.doesNotMatch(words, new RegExp(`\\b${kind}s?\\b`, "i"), kind);
     }
