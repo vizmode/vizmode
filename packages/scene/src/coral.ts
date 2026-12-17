@@ -265,6 +265,17 @@ function posedEl(e: Element, pose: Pose, at: string): Element | null {
 /** The last pose each rig was put in, for a render and its anchors at one extension. */
 const POSES = new WeakMap<Drawing, { extend: number; pose: Pose }>();
 
+/**
+ * The anchors of the last few extensions each rig was posed at. A frame
+ * whose render is kept, at an extension drawn frames before, still asks
+ * its anchors, and they are a pose's few points, not the pose drawn
+ * again.
+ */
+const POSED_ANCHORS = new WeakMap<
+  Drawing,
+  Map<number, Readonly<Record<string, Vec>>>
+>();
+
 function poseOf(rig: Drawing, extend: number): Pose {
   const last = POSES.get(rig);
   if (last?.extend === extend) {
@@ -272,8 +283,24 @@ function poseOf(rig: Drawing, extend: number): Pose {
   }
   const pose = rig.poseAt!(extend);
   POSES.set(rig, { extend, pose });
+  let anchors = POSED_ANCHORS.get(rig);
+  if (anchors === undefined) {
+    anchors = new Map();
+    POSED_ANCHORS.set(rig, anchors);
+  }
+  anchors.set(extend, pose.anchors);
+  if (anchors.size > 64) {
+    anchors.delete(anchors.keys().next().value!);
+  }
   return pose;
 }
+
+/** A pose's anchors, as `poseOf(rig, extend)` gives them. */
+const poseAnchorsOf = (
+  rig: Drawing,
+  extend: number,
+): Readonly<Record<string, Vec>> =>
+  POSED_ANCHORS.get(rig)?.get(extend) ?? poseOf(rig, extend).anchors;
 
 /** A drawing posed at `extend`, from its rig drawn at full extension; `els` the rig's, as kept. */
 function posedDrawing(
@@ -687,9 +714,11 @@ function reliefOf(d: Dome, lab: Labyrinth, pitch: number): Float64Array {
         (2 * e);
       const down = norm3(sub3(d.sheet.at(u, v + dd), d.sheet.at(u, v - dd)));
       const round = norm3(sub3(d.sheet.at(u + dd, v), d.sheet.at(u - dd, v)));
+      const cos = libm.cos(a);
+      const sin = libm.sin(a);
       const slope = add3(
-        scale3(down, gx * libm.cos(a) + gy * libm.sin(a)),
-        scale3(round, -gx * libm.sin(a) + gy * libm.cos(a)),
+        scale3(down, gx * cos + gy * sin),
+        scale3(round, -gx * sin + gy * cos),
       );
       out[j * cols + i] = -dot3(slope, light) / Math.PI;
     }
@@ -2697,10 +2726,25 @@ function framed(b: CoralBuild, d: Drawing, rootKey = "coral"): Element[] {
 }
 
 export function coralAnchors(b: CoralBuild): Record<string, Vec> {
-  const d = drawingOf(b);
   return Object.fromEntries(
-    Object.entries(d.anchors).map(([k, p]) => [k, placed(b, p)]),
+    Object.entries(anchorsAt(b)).map(([k, p]) => [k, placed(b, p)]),
   );
+}
+
+/**
+ * The anchors `drawingOf(b)` gives, without drawing what moves: a
+ * colony's polyps coming out move none, and a posed polyp's pose says
+ * its own. Anchors drew a colony's polyps again every frame extend
+ * moved, as many numbers as the render (notebooks/authoring.md).
+ */
+function anchorsAt(b: CoralBuild): Readonly<Record<string, Vec>> {
+  if (b.state.extend === 1) {
+    return drawingOf(b).anchors;
+  }
+  const rig = drawingOf({ ...b, state: { ...b.state, extend: 1 } });
+  return isColony(b)
+    ? rig.anchors
+    : { ...rig.anchors, ...poseAnchorsOf(rig, b.state.extend) };
 }
 
 const BOUNDS = new Map<string, readonly [number, number, number, number]>();

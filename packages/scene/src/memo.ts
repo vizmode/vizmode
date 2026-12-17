@@ -42,6 +42,7 @@
 
 import type { Component, RenderContext } from "./component.ts";
 import type { Element, Rendered } from "./element.ts";
+import { recordMade } from "./element.ts";
 import { loopsSpent } from "./guard.ts";
 import { heldBy, madeAnew } from "./made.ts";
 import type { Shaper } from "./shape.ts";
@@ -76,6 +77,14 @@ export interface RenderCost extends Work {
    * own cost then leaves the part's out.
    */
   readonly part?: string;
+  /**
+   * For a hook of the node's component that the evaluator calls with
+   * each drawing of it, as `anchors` or `parts`, its name. It runs
+   * whenever the node is drawn, kept render or not, and costs what its
+   * code runs and the elements it makes (`measureHook`); its drawing is
+   * those elements.
+   */
+  readonly hook?: string;
   /**
    * For a part, the props it read, by top-level name: it is drawn again
    * only when one of them or a param it read changes.
@@ -224,6 +233,48 @@ export function withCosts<T>(to: (cost: RenderCost) => void, f: () => T): T {
   } finally {
     sink = outer;
   }
+}
+
+/**
+ * Runs a hook of a node's component, `anchors`, `parts`, `bounds` or
+ * another the evaluator calls each time it draws the node, telling the
+ * cost sink, while one is set, what it cost as a render's is told: the
+ * steps its own code ran, and the elements it made that no render it
+ * ran holds. A hook that draws the node again to find its points costs
+ * a frame what a render does, and is not kept as a render is. Tells
+ * nothing of a hook that ran no counted step and made nothing.
+ */
+export function measureHook<T>(use: string, hook: string, f: () => T): T {
+  const to = sink;
+  if (to === undefined) {
+    return f();
+  }
+  const nested: RenderCost[] = [];
+  const before = loopsSpent();
+  const { value, made } = recordMade(() =>
+    withCosts((c) => {
+      nested.push(c);
+      to(c);
+    }, f),
+  );
+  const ticks = Math.max(
+    0,
+    loopsSpent() - before - nested.reduce((n, c) => n + c.ticks, 0),
+  );
+  const size = madeAnew(made, heldBy(nested.map((c) => c.drawing)));
+  if (ticks > 0 || size > 0) {
+    to({
+      use,
+      own: true,
+      hook,
+      ticks,
+      cells: 0,
+      size,
+      params: [],
+      drawing: made as Rendered,
+    });
+  }
+  return value;
 }
 
 /**

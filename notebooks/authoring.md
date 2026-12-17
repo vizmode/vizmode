@@ -3961,7 +3961,7 @@ The 475 cases over in both are the whole-body drives the earlier rounds measured
   - no wilt or bend for an aquatic;
   - no bend for a cactus;
   - no bend for any plant without wind.
-- **`absent`** becomes a question asked on demand. `NodeInfo.absent` is now a function from a part's name to why it is not drawn. The evaluator asks the hook only the first time a name reaches into the node (a label, a focus, a place or an expression), on a loop budget of its own (`withLoopBudget`), and keeps the answer. A hook that throws then says nothing, rather than failing whatever asked. Plant is the only component with the hook.
+- **`absent`** becomes a question asked on demand. `NodeInfo.absent` is now a function from a part's name to why it is not drawn. The evaluator asks the hook only the first time a name reaches into the node (a label, a focus, a place or an expression), on a loop budget of its own (`withLoopBudget`), and keeps the answer. A hook that throws is the component's own error, written for the model and naming the component and its `absent` hook; it fails nothing else, and the name that asked is judged as any other, drawn or not. Plant is the only component with the hook.
 - **`nowOf`** keys the drawing by its props alone, plus whether it is drawn in a frame. A plant's drawing reads nothing else of its context, which it holds only to keep its parts apart. The render stores its drawing there, and the anchors, parts and `absent` of that frame read it.
 
 **Checked:** for every plant species (11), in seven states, the box, parts, anchors, every reason `absent` gives, the marks and the issues are the same before and after (77 cases, compared byte for byte). The states are:
@@ -3984,15 +3984,15 @@ The 475 cases over in both are the whole-body drives the earlier rounds measured
 
 On a mid phone (times 4) that is about 300 ms to 140 ms for the first arrival, and 37 ms to 15 ms a frame. The frame was not the question, but its anchors were three fifths of it.
 
-**A blind spot in the frame-cost check, found on the way.** The check counts what renders build. Plant's anchors drew the whole plant each frame, 4.8 ms of the 7.9 ms this frame took, and the check never saw it. A hook that draws costs a frame what a render does. No other plan's anchors draw: they read their build (`buildIn`). But nothing stops a component from drawing in one, so the check could count hooks as renders.
+**A blind spot in the frame-cost check, found on the way.** The check counted what renders build. Plant's anchors drew the whole plant each frame, 4.8 ms of the 7.9 ms this frame took, and the check never saw it. A hook that draws costs a frame what a render does. The next section makes the check count hooks, and finds Coral's and Gastropod's anchors drawing too.
 
-**The arrivals that remain** (each species added alone, its plan compiled first, the M1 Max):
+**The arrivals that remained** (each species added alone, its plan compiled first, the M1 Max; the next section cuts both):
 
 - **Grooved brain coral: 410–450 ms the first time in a process, 125–135 ms after**, by far the costliest.
   - The first time pays for its labyrinth: 19 filterings of 256 × 256 noise, each a forward and an inverse 2D FFT. That is about 110 ms, kept by seed.
   - Each new build pays for its relief and the fronts of its zones (`reliefOf`, `frontWhere`, `contourLoops`).
-  - The FFT is already about 4 ns a butterfly. A real-input transform, or a smaller square, would cut it but change the pattern drawn, so it is left as a decision about the drawing, not made here.
-- **Herbs, 40–60 ms** (garden pea, sunflower, Venus flytrap). Their box takes 12 to 16 drawings of the plant. They do sway and wilt, so the states differ. A box from points alone, without drawing the elements, would cut it.
+  - The FFT is about 4 ns a butterfly. A real-input transform, or a smaller square, would cut it but change the pattern drawn.
+- **Herbs, 40–60 ms** (garden pea, sunflower, Venus flytrap). Their box takes 12 to 16 drawings of the plant. They do sway and wilt, so the states differ.
 
 **Tests:** `scene/test/plant.test.ts`:
 
@@ -4000,3 +4000,85 @@ On a mid phone (times 4) that is about 300 ms to 140 ms for the first arrival, a
 - a label that names a part it does not draw yet asks once, and gets the reason, as before;
 - the reasons tests read `info.absent(name)`.
 
+
+## The frame-cost check counts hooks; the brain coral and herbs arrive sooner, every drawing the same (2026-12-17)
+
+**Hooks counted.** The evaluator calls a component's hooks with each drawing of a node: `anchors`, `parts`, `shown`, `absent`, `control`, `sound`, `keys`, `link`, `lens` and `bounds`. A hook that draws costs a frame what a render does, and is not kept as a render is. The check now counts them:
+
+- `recordMade` (element.ts) gathers the elements the drawing functions make while a function runs; `madeBy`, which every one of them calls, is where they are told.
+- `measureHook` (memo.ts) runs a hook and tells the cost sink the steps its own code ran and the elements it made that no render inside it holds, as a `RenderCost` with `hook` set. It tells nothing of a hook that ran no counted step and made nothing. The evaluator wraps every hook it calls with it, in `draw` and in `flattenVersions`.
+- `madeEachFrame` (made.ts) counts what a hook made that no render of the frame holds, so a hook that returns its render's own drawing makes nothing. A hook that worked nothing out in the frame before costs nothing: what it works out once and keeps, as a box by its build, is the node's arrival, which the player makes before the beat plays.
+- `worstFrame` (core's frame-cost.ts) counts a hook in every frame while anything in the beat moves, as every frame then draws every node, and the warning names it: "its anchors worked out again with each drawing".
+
+**What it found.** Every species of every plan, each numeric prop of its component carried by a param, the frame at 0.3 against the frame at 0.6 and back (886 cases):
+
+- Gastropod's `anchors`, up to 4.5 ms of a phone's frame (a sea lemon extending). Each new value of `extend` drew the animal again for its anchors, though the render had just drawn it. A glide, which the render draws by carrying the animal at rest, drew it again too.
+- Coral's `anchors`, up to 0.9 ms (a staghorn coral's polyps coming out). A colony's anchors drew its polyps out again, though polyps move no anchor.
+- Coral's `anchors` again, 5.8 ms, for a polyp cut open as it extends, which host-local's frame-cost test found (the survey above showed no section). The check's frames revisit extensions drawn before, where the render is kept and only the hooks run. A rig kept its last pose only, so the anchors posed the whole polyp again for its few points.
+
+The scene's own tests failed on the same two: a branching colony's polyps came out at 4,118 numbers a frame, 2,058 of them its anchors, and a garden snail extending, seen from above, at 13,842. After the fixes no hook costs a frame anything in those 886 cases. Re-checking every beat of the 43 stories on this computer gives the same four warnings as before, all renders of one story's Spacetime and StrainMap, none from a hook.
+
+**The fixes, at those causes:**
+
+- **Gastropod.** A render that draws a posed animal keeps that drawing's anchors for its build, unless it turns, and the anchors take them. An animal that only glides, withdraws or retracts with its pose as at rest has the anchors at rest, carried as far as its render carries the drawing.
+- **Coral.** A colony's anchors are those of its drawing with the polyps out (`anchorsAt`). A posed polyp's come from that drawing and its pose, as `posedDrawing` merges them. A rig keeps the anchors of its last 64 poses (`poseAnchorsOf`), so a frame whose render is kept takes them without posing again.
+
+**Checked:** 224 coral cases (4 species, 7 shows, `extend` and `bleach` at four values) are the same byte for byte: box, parts, anchors, marks and issues. In 384 gastropod cases (4 species, 4 shows, 6 poses, four values), all but the anchors are the same byte for byte. The anchors are the same in 360, and within 9e-16 in 24: a glide's, now carried as the render carries the drawing rather than worked out afresh.
+
+**The grooved brain coral's arrival.** The labyrinth is 19 filterings of 256 × 256 noise, each a forward and an inverse 2D FFT, and 18 passes of `tanh` over the field. It is kept by seed. Three ways were measured:
+
+- **Data in the asset.** The seed is a prop, 0 to 9999, 5 unless given. The labyrinth's two fields are 2 × 256² doubles, 1 MiB a seed, against the species asset's 3.8 KB. Only the seeds chosen ahead would load, so it was not done.
+- **A real-input transform.** Two rows packed into one complex transform, and the columns of the half spectrum only, built in a scratch script. Over 12 seeds the field moves by at most 6e-13, and no cell changes side of a ridge. In one process it takes 108 ms against the exact transform's 124 (medians), 13% less. For so little, a pattern that is no longer the same to the last bit was not taken.
+- **The exact transform, rearranged.**
+  - Each stage's twiddles are tabulated once, by the same recurrence each block stepped through, and the bit reversal is a table of swaps.
+  - Rows are transformed where they lie. Columns are transformed a whole row at a time, rather than each gathered out of the grid and put back.
+  - Every number sees the same operations in the same order. The two fields hash the same for six seeds.
+
+The build after the labyrinth was half the arrival:
+
+- `contourLoops` asked the field at each corner once for each of the four cells that meet there. It now asks once, into a grid, and passes over a cell with no crossing without allocating.
+- `reliefOf` worked each sample's cosine and sine out twice; now once.
+
+Measured on the M1 Max, before and after alternated (the "before" is this branch's start):
+
+|                                             | before     | after      |
+| ------------------------------------------- | ---------- | ---------- |
+| the labyrinth, the first in a process       | 183–190 ms | 150–161 ms |
+| the labyrinth, warm (median of 15 seeds)    | 159–164 ms | 123–128 ms |
+| the arrival, the first in a process         | 482–523 ms | 391–406 ms |
+| the arrival of a new seed                   | 323–341 ms | 260–263 ms |
+| the arrival again, at another size          | 154–169 ms | 131–145 ms |
+
+The 410–450 ms recorded above was measured under another load. Every coral drawing is the same byte for byte (the 224 cases above, with a new size and a new seed among the shows), and so is every arachnid drawing, which uses `frontWhere` too (360 cases).
+
+What remains:
+
+- **A build**, about 130 ms: the relief about 40, the zones' fronts about 37, and the contrast lint about 27 where the check runs.
+- **A new seed's labyrinth**, about 125 ms: the FFT about half, `tanh` about a third.
+
+**Herb boxes.** `bounds` drew the herb 12 to 16 times, once for each state the box must hold. It reads only the drawings' points. Two causes of repeated work, each keeping every box the same:
+
+- **A sway moves only the stem's points.** `layoutHerb` does not read the bend. The leaves', flowers' and ground's points are taken unbent, and only `stemShape` bends. A state bent either way is at `grow` 5 on day 0, and the same state at bend 0 is among those drawn. So a bent state adds only its stem, and the 4 bent drawings become 4 stems.
+- **A leaf or the ground the same in two states is drawn once** within a box, kept by the props a frame keeps them by (`keptPart`). A frame already relies on those props deciding the drawing. Leaves drawn for one box:
+
+  | species        | before | after |
+  | -------------- | ------ | ----- |
+  | sunflower      | 240    | 56    |
+  | garden pea     | 144    | 52    |
+  | Venus flytrap  | 48     | 24    |
+  | tulip          | 24     | 10    |
+
+`bounds` over 13 winds, by CPU profile:
+
+- garden pea: 596 ms before, 252 ms after;
+- Venus flytrap: 449 ms before, 285 ms after.
+
+An arrival at another size went from about 59 to 32 ms (pea) and 37 to 25 ms (flytrap). The flytrap's remainder is its flowers, which differ in every state. No drawing that makes points without elements was built. The two changes keep every box the same with one drawing to maintain, not two.
+
+**Checked:** every plant species (11), 6 shows by 8 poses by four values (2,112 cases): box, parts, anchors, marks and issues the same byte for byte.
+
+**Tests:**
+
+- `scene/test/memo.test.ts`: a hook that draws is counted with each drawing, and one that keeps what it worked out is counted only where it works it out.
+- `core/test/frame-cost.test.ts`: a hook's cost runs every frame while anything moves, though the node's render is kept, and the warning names the hook. It costs nothing while nothing moves.
+- `scene/test/plant.test.ts`: an `absent` hook that throws is the component's error, naming the component and the hook. The label that asked is judged without it.

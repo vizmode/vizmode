@@ -1962,16 +1962,45 @@ function groundAt(q: Ground): Drawn {
   };
 }
 
-/** The whole herb at its state. */
+/**
+ * How far a herb's stem sways in a state. A climber is held to its
+ * support by its tendrils: a gust stirs it a fifth as far as a free stem.
+ */
+const swayOf = (b: PlantBuild, st: PlantState): number =>
+  st.bend * (b.stem.climbs ? 0.2 : 1);
+
+/**
+ * A herb drawn in a state. In a frame, its ground and leaves are kept
+ * apart through `ctx`; alone, `drawn` keeps them by the same props
+ * across the drawings made together, as a box's are.
+ */
 function drawHerb(
   b: PlantBuild,
   st: PlantState,
   roots: boolean,
   ctx: RenderContext | undefined,
+  drawn?: Map<string, Drawn>,
 ): Whole {
   const w = viewOf(b);
   const lay = layoutHerb(b, st);
   const pts: Vec[] = [];
+  const once = <Q extends object>(
+    name: string,
+    q: Q,
+    draw: (q: Q) => Drawn,
+  ): Drawn => {
+    if (drawn === undefined) {
+      return draw(q);
+    }
+    const key = `${name}\u0000${JSON.stringify(q)}`;
+    const hit = drawn.get(key);
+    if (hit !== undefined) {
+      return hit;
+    }
+    const d = draw(q);
+    drawn.set(key, d);
+    return d;
+  };
   // The ground, and each leaf about its node, drawn once and kept while
   // the sway, the day and the flowers move, and a leaf grown while the
   // stem carries it on up.
@@ -1981,7 +2010,7 @@ function drawHerb(
     draw: (q: Q) => Drawn,
   ): Element[] => {
     if (ctx === undefined) {
-      const d = draw(q);
+      const d = once(name, q, draw);
       pts.push(...d.pts);
       return d.els;
     }
@@ -2007,7 +2036,7 @@ function drawHerb(
       i === catcher ? st.catch : null,
     );
     if (ctx === undefined) {
-      const d = leafAt(q);
+      const d = once("leaf", q, leafAt);
       pts.push(...d.pts.map(([x, y]): Vec => [x + node[0], y + node[1]]));
       return group({ at: node }, d.els);
     }
@@ -2031,9 +2060,7 @@ function drawHerb(
     ]);
   });
   const order = leafOrder(w, b, lay);
-  // A climber is held to its support by its tendrils: a gust stirs it
-  // a fifth as far as a free stem.
-  const bend = st.bend * (b.stem.climbs ? 0.2 : 1);
+  const bend = swayOf(b, st);
   const els: Element[] = [...ground];
   if (b.stem.climbs) {
     const cane = drawSupport(w, b, roots);
@@ -2674,7 +2701,7 @@ function inked(els: readonly Element[], c: string): Element[] {
 function render(p: Props, ctx: RenderContext | undefined): Element[] {
   const b = buildOf(p);
   const whole = wholeOf(p, b, stateOf(p, b), ctx);
-  now = { key: drawnKey(p, ctx), whole };
+  drew(drawnKey(p, ctx), whole);
   const { els } = whole;
   const outline = p.outline === undefined ? undefined : named(p.outline, {});
   const all =
@@ -2763,6 +2790,8 @@ function bounds(p: Props): readonly [number, number, number, number] {
       // A head rises tallest as it opens, before it nods; a young one
       // that follows the sun, tallest leaning west at dusk.
       const days = b.flower.tracks ? [0, 0.25] : [0];
+      // A leaf or the ground the same in two states is drawn once.
+      const drawn = new Map<string, Drawn>();
       for (const wilt of [0, 1]) {
         for (const bend of bendsIn(p.wind)) {
           for (const grow of bend === 0 ? [4.5, 4.75, 5, 6] : [5]) {
@@ -2778,7 +2807,14 @@ function bounds(p: Props): readonly [number, number, number, number] {
                 // A trap with its prey on it.
                 catch: b.leaf.kind === "trap" ? 0 : null,
               };
-              pts.push(...drawHerb(b, st, p.roots ?? false, undefined).pts);
+              // A sway moves only the stem's points: the rest are taken
+              // unbent, as they stand at bend 0 in this state, which is
+              // drawn too.
+              pts.push(
+                ...(bend === 0
+                  ? drawHerb(b, st, p.roots ?? false, undefined, drawn).pts
+                  : stemShape(viewOf(b), layoutHerb(b, st), swayOf(b, st))),
+              );
             }
           }
         }
@@ -2800,8 +2836,22 @@ function anchorsOf(
   return { ...nowOf(p, ctx).anchors };
 }
 
-/** The plant last drawn, by `drawnKey`. */
-let now: { key: string; whole: Whole } | undefined;
+/**
+ * The plants last drawn, by `drawnKey`, the newest last: a few, so that
+ * plants side by side, whose renders a frame keeps, do not each draw the
+ * other out between their render and their anchors.
+ */
+const DRAWN = new Map<string, Whole>();
+
+/** Keeps a plant's drawing for its anchors and parts. */
+function drew(key: string, whole: Whole): Whole {
+  DRAWN.delete(key);
+  DRAWN.set(key, whole);
+  if (DRAWN.size > 8) {
+    DRAWN.delete(DRAWN.keys().next().value!);
+  }
+  return whole;
+}
 
 /**
  * What names a plant's drawing: its props, and whether it is drawn in
@@ -2821,11 +2871,12 @@ const drawnKey = (p: Props, ctx: RenderContext | undefined): string =>
  */
 function nowOf(p: Props, ctx: RenderContext | undefined): Whole {
   const key = drawnKey(p, ctx);
-  if (now?.key !== key) {
-    const b = buildOf(p);
-    now = { key, whole: wholeOf(p, b, stateOf(p, b), ctx) };
+  const kept = DRAWN.get(key);
+  if (kept !== undefined) {
+    return kept;
   }
-  return now.whole;
+  const b = buildOf(p);
+  return drew(key, wholeOf(p, b, stateOf(p, b), ctx));
 }
 
 /** The names a drawing shows: the keys of what it draws and its anchors, but what is too small to read. */

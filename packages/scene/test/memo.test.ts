@@ -9,6 +9,7 @@ import { evaluateScene } from "../src/evaluate.ts";
 import type { Frame } from "../src/mark.ts";
 import type { Element } from "../src/element.ts";
 import { heldBy, madeAnew, madeEachFrame } from "../src/made.ts";
+import type { RenderCost } from "../src/memo.ts";
 import { keepRenders, keptPart, memoStats } from "../src/memo.ts";
 import { raster } from "../src/raster.ts";
 import type { ParamDef, Scene, SceneNode } from "../src/scene.ts";
@@ -543,6 +544,73 @@ void suite("the cost of renders", () => {
       );
     }
     assert.equal(ran.get("Field"), 1);
+  });
+
+  void test("count what a hook works out with each drawing, unless it kept it from the frame before", () => {
+    // Its anchors found by drawing it again, as a figure's were: 40
+    // squares each time; or once, kept by its props.
+    const kept = new Map<string, Record<string, readonly [number, number]>>();
+    const Redrawn = component({
+      props: z.object({ at: z.number(), keep: z.boolean().default(false) }),
+      render: (p) => rect(1, 1, { key: "body", at: [p.at, 0] }),
+      anchors: (p) => {
+        const key = JSON.stringify(p);
+        const hit = p.keep ? kept.get(key) : undefined;
+        if (hit !== undefined) {
+          return hit;
+        }
+        const drawn = squares(40, p.at);
+        const anchors = { tip: [drawn.length / 10 + p.at, 0] as const };
+        kept.set(key, anchors);
+        return anchors;
+      },
+    });
+    const lib = new Map([...library, ["Redrawn", Redrawn]]);
+    const frame = (keep: boolean, at: number) =>
+      evaluateScene(
+        scene(
+          [
+            {
+              id: `r${String(keep)}`,
+              use: "Redrawn",
+              props: { at: { $: "a" }, keep },
+            },
+          ],
+          { a: { value: at } },
+        ),
+        lib,
+        shaper,
+        { params: { a: at } },
+      ).renders!.get(`r${String(keep)}`)!;
+    const hookOf = (costs: readonly RenderCost[]) =>
+      costs.filter((c) => c.hook !== undefined);
+    for (const keep of [false, true]) {
+      const [a, b, again] = [frame(keep, 0), frame(keep, 1), frame(keep, 0)];
+      // Each drawing tells what its anchors made: 40 squares' numbers.
+      assert.deepEqual(
+        hookOf(b).map((c) => [c.hook, c.own, c.size > 40 * 8]),
+        [["anchors", true, true]],
+      );
+      // Worked out in both frames, as each is first drawn here, it costs
+      // the frame. Kept, a frame that takes it tells nothing, and one
+      // that made it costs nothing against one that took it: that was
+      // the node's arrival.
+      const each = madeEachFrame(b, a).filter((c) => c.hook !== undefined);
+      assert.equal(each.length, 1);
+      assert.ok(each[0]!.size > 40 * 8, String(keep));
+      if (keep) {
+        assert.deepEqual(hookOf(again), [], "taken from what it kept");
+        const made = madeEachFrame(b, again).filter(
+          (c) => c.hook !== undefined,
+        );
+        assert.deepEqual(
+          made.map((c) => c.size),
+          [0],
+        );
+      } else {
+        assert.ok(hookOf(again)[0]!.size > 40 * 8);
+      }
+    }
   });
 
   void test("are not gathered for a frame only shown", () => {

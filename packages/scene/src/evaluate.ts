@@ -72,7 +72,7 @@ import type { FlattenEnv, Flattened } from "./flatten.ts";
 import { group, text } from "./draw.ts";
 import { refillLoopBudget, withLoopBudget } from "./guard.ts";
 import type { RenderCost } from "./memo.ts";
-import { memoRender, withCosts } from "./memo.ts";
+import { measureHook, memoRender, withCosts } from "./memo.ts";
 import type { ResolvedChord } from "./sound.ts";
 import { SoundError, noteFrequency, resolveChord } from "./sound.ts";
 import { RenderError, contextFor, flatten, messageOf } from "./flatten.ts";
@@ -1734,15 +1734,28 @@ function evaluatePass(
         named = made.named;
         return made.flat;
       };
-      // What the node's renders cost, for the check (`Frame.renders`).
+      // What the node's renders and its component's hooks cost, for
+      // the check (`Frame.renders`).
+      const costs: RenderCost[] | undefined =
+        options.lint === false ? undefined : [];
+      const tell =
+        costs === undefined
+          ? undefined
+          : (c: RenderCost): void => {
+              costs.push(c);
+            };
       let flat: Flattened;
-      if (options.lint === false) {
+      if (tell === undefined) {
         flat = drawing();
       } else {
-        const costs: RenderCost[] = [];
-        flat = withCosts((c) => costs.push(c), drawing);
-        renders.set(id, costs);
+        flat = withCosts(tell, drawing);
+        renders.set(id, costs!);
       }
+      /** Runs a hook of the node's component, its cost told with the node's. */
+      const hooked = <T>(hook: string, f: () => T): T =>
+        tell === undefined
+          ? f()
+          : withCosts(tell, () => measureHook(node.use, hook, f));
       // Parts a remove took away are not drawn, but the box keeps them,
       // so nothing placed against the node moves when one goes.
       const hidden = node.hidden ?? [];
@@ -1754,7 +1767,7 @@ function evaluatePass(
             );
       let anchors: Record<string, Vec> = { ...named?.anchors };
       if (comp.anchors !== undefined && d.versions === undefined) {
-        anchors = anchorsOf(node, comp, props, ctx);
+        anchors = hooked("anchors", () => anchorsOf(node, comp, props, ctx));
       }
       if (options.lint !== false && !isStandard(node.use, library)) {
         sharedNames(
@@ -1771,9 +1784,9 @@ function evaluatePass(
       let shown: Record<string, number> | undefined = named?.shown;
       if (comp.shown !== undefined && d.versions === undefined) {
         refillLoopBudget();
-        const partly = Object.entries(comp.shown(props, ctx)).filter(
-          ([, v]) => v < 1,
-        );
+        const partly = Object.entries(
+          hooked("shown", () => comp.shown?.(props, ctx) ?? {}),
+        ).filter(([, v]) => v < 1);
         if (partly.length > 0) {
           shown = Object.fromEntries(
             partly.map(([k, v]) => [k, Math.max(0, v)]),
@@ -1788,11 +1801,18 @@ function evaluatePass(
         absent = (part) => {
           if (named === undefined) {
             try {
-              named = withLoopBudget(() => comp.absent?.(props, ctx) ?? {});
-            } catch {
-              // A message that cannot say why says less, and fails
-              // nothing.
+              named = withLoopBudget(() =>
+                hooked("absent", () => comp.absent?.(props, ctx) ?? {}),
+              );
+            } catch (err) {
+              // The component's fault, said as its own; the name that
+              // asked is then judged as any other, drawn or not.
               named = {};
+              issues.push({
+                severity: "error",
+                node: id,
+                message: `${node.use} threw working out which of its parts it does not draw now (its absent hook), asked because a name reaches into "${id}": ${messageOf(err)}`,
+              });
             }
           }
           return Object.hasOwn(named, part) ? named[part] : undefined;
@@ -1802,7 +1822,7 @@ function evaluatePass(
       if (comp.control !== undefined) {
         try {
           refillLoopBudget();
-          control = comp.control(props, ctx);
+          control = hooked("control", () => comp.control?.(props, ctx));
         } catch (err) {
           if (err instanceof RenderError) {
             throw err;
@@ -1841,7 +1861,7 @@ function evaluatePass(
       if (comp.sound !== undefined) {
         try {
           refillLoopBudget();
-          sound = comp.sound(props, ctx);
+          sound = hooked("sound", () => comp.sound?.(props, ctx));
         } catch (err) {
           if (err instanceof RenderError) {
             throw err;
@@ -1855,20 +1875,22 @@ function evaluatePass(
       let keys: readonly PlayableKey[] | undefined;
       if (node.click?.play !== undefined && comp.keys !== undefined) {
         refillLoopBudget();
-        keys = comp.keys(props, ctx);
+        keys = hooked("keys", () => comp.keys?.(props, ctx));
       }
       // The node's own link wins over one its component makes, as a
       // Code panel's to the file it shows.
       let link = node.link;
       if (link === undefined && comp.link !== undefined) {
         refillLoopBudget();
-        link = comp.link(props, ctx);
+        link = hooked("link", () => comp.link?.(props, ctx));
       }
       // A layout's box is the one its arrangement gives; a node drawn
       // as versions is boxed by its versions' layout boxes side by side.
       const laid =
         layoutBox === undefined && d.versions === undefined
-          ? layoutBoxOf(node.use, comp, props, ctx, flat.box)
+          ? hooked("bounds", () =>
+              layoutBoxOf(node.use, comp, props, ctx, flat.box),
+            )
           : undefined;
       const box = layoutBox ?? laid?.box ?? flat.box;
       if (
@@ -1881,13 +1903,15 @@ function evaluatePass(
       let lens: Lens | undefined;
       if (comp.lens !== undefined && d.versions === undefined) {
         refillLoopBudget();
-        lens = comp.lens(props, ctx);
+        lens = hooked("lens", () => comp.lens?.(props, ctx));
       }
       let parts: Record<string, Box> = flat.parts;
       if (comp.parts !== undefined && d.versions === undefined) {
         refillLoopBudget();
         parts = { ...parts };
-        for (const [name, b] of Object.entries(comp.parts(props, ctx))) {
+        for (const [name, b] of Object.entries(
+          hooked("parts", () => comp.parts?.(props, ctx) ?? {}),
+        )) {
           parts[name] = { x0: b[0], y0: b[1], x1: b[2], y1: b[3] };
         }
       }
@@ -3471,7 +3495,9 @@ function flattenVersions(
       ]),
       v.env,
     );
-    const { box } = layoutBoxOf(node.use, comp, v.props, v.ctx, flat.box);
+    const { box } = measureHook(node.use, "bounds", () =>
+      layoutBoxOf(node.use, comp, v.props, v.ctx, flat.box),
+    );
     // The label, written about the origin and moved over the drawing
     // once the drawings are spaced.
     const said = v.version.label;
@@ -3491,11 +3517,21 @@ function flattenVersions(
             v.env,
           );
     const anchors =
-      comp.anchors === undefined ? {} : anchorsOf(node, comp, v.props, v.ctx);
+      comp.anchors === undefined
+        ? {}
+        : measureHook(node.use, "anchors", () =>
+            anchorsOf(node, comp, v.props, v.ctx),
+          );
     let parts: Record<string, Box> = { ...flat.parts };
     if (comp.parts !== undefined) {
       refillLoopBudget();
-      for (const [name, b] of Object.entries(comp.parts(v.props, v.ctx))) {
+      for (const [name, b] of Object.entries(
+        measureHook(
+          node.use,
+          "parts",
+          () => comp.parts?.(v.props, v.ctx) ?? {},
+        ),
+      )) {
         parts[name] = { x0: b[0], y0: b[1], x1: b[2], y1: b[3] };
       }
     }
@@ -3503,7 +3539,13 @@ function flattenVersions(
     if (comp.shown !== undefined) {
       refillLoopBudget();
       shown = Object.fromEntries(
-        Object.entries(comp.shown(v.props, v.ctx))
+        Object.entries(
+          measureHook(
+            node.use,
+            "shown",
+            () => comp.shown?.(v.props, v.ctx) ?? {},
+          ),
+        )
           .filter(([, k]) => k < 1)
           .map(([k, n]) => [k, Math.max(0, n)]),
       );

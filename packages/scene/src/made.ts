@@ -81,7 +81,9 @@ export function madeAnew(
  * A node's renders in a frame, each with the size it builds anew when
  * the frame before it is `before`, the node's renders then: what none
  * of those drawings holds, and for a render's own drawing, what no part
- * kept apart holds either, as a part's cost is told apart. With no
+ * kept apart holds either, as a part's cost is told apart; for a hook's
+ * (memo.ts's `measureHook`), what no render of this frame holds either,
+ * and nothing if it worked nothing out in the frame before. With no
  * frame before, a render builds whatever its parts do not hold, as
  * `size` already says.
  */
@@ -97,10 +99,26 @@ export function madeEachFrame(
     now.filter((c) => c.part !== undefined).map((c) => c.drawing),
     new Set(held),
   );
-  return now.map((c) => ({
-    ...c,
-    size: madeAnew(c.drawing, c.part === undefined ? parts : held),
-  }));
+  // A hook makes anew what no render of the frame holds either. One
+  // that worked nothing out in the frame before keeps what it works out,
+  // as a component's box is kept by its build: that is the node's
+  // arrival, which the player makes before the beat plays, not a
+  // frame's work.
+  const drawn = heldBy(
+    now.filter((c) => c.hook === undefined).map((c) => c.drawing),
+    new Set(parts),
+  );
+  const ran = new Set(before.map((c) => c.hook));
+  return now.map((c) =>
+    c.hook !== undefined
+      ? ran.has(c.hook)
+        ? { ...c, size: madeAnew(c.drawing, drawn) }
+        : { ...c, ticks: 0, size: 0 }
+      : {
+          ...c,
+          size: madeAnew(c.drawing, c.part === undefined ? parts : held),
+        },
+  );
 }
 
 /**

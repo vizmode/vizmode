@@ -1053,6 +1053,39 @@ void suite("Plant", () => {
     assert.equal(asked, 1, "asked once, by the label's name");
   });
 
+  void test("a hook that throws saying what it does not draw is its own fault, and the name is judged without it", async () => {
+    const plant = STANDARD_COMPONENTS.get("Plant")!;
+    const broken = new Map(STANDARD_COMPONENTS);
+    broken.set("Plant", {
+      ...plant,
+      absent: () => {
+        throw new Error("no stages here");
+      },
+    });
+    const lily = { asset: "white_water_lily", grow: 3 };
+    const nodes = (to: string): Scene["nodes"] => [
+      { id: "n", use: "Plant", props: lily },
+      { id: "c", use: "Callouts", props: { labels: [{ to, text: "it" }] } },
+    ];
+    const frame = (to: string) =>
+      evaluateScene({ ...scene(lily), nodes: nodes(to) }, broken, shaper, {
+        assets: PINS,
+      });
+    await frame("n.petal").pending;
+    const said = errors(frame("n.petal"));
+    assert.ok(
+      said.some((e) =>
+        /Plant threw working out which of its parts it does not draw now \(its absent hook\), asked because a name reaches into "n": no stages here/.test(
+          e,
+        ),
+      ),
+      said.join("\n"),
+    );
+    // The label is refused as a name of no part, not with a stage.
+    const label = said.find((e) => e.includes('"n.petal"'));
+    assert.ok(label !== undefined && !/grow/.test(label), label);
+  });
+
   void test("the motion counts rest on whole numbers", () => {
     const tulip = (days: number) =>
       plantState({ flower: { closes: true }, days });

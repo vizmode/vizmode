@@ -446,7 +446,29 @@ const makers = new WeakMap<object, string>();
 
 export function madeBy<T extends Element>(el: T, maker: string): T {
   makers.set(el, maker);
+  making?.push(el);
   return el;
+}
+
+/** The elements made while `recordMade` runs, or undefined. */
+let making: object[] | undefined;
+
+/**
+ * Runs `f`, and gives the elements the drawing functions made while it
+ * ran (`path`, `group`, `text` and the rest): what code that draws, and
+ * returns no drawing, built. For the frame-cost check, of a hook such
+ * as `anchors` that draws a node again to find its points.
+ */
+export function recordMade<T>(f: () => T): { value: T; made: object[] } {
+  const outer = making;
+  const made: object[] = [];
+  making = made;
+  try {
+    return { value: f(), made };
+  } finally {
+    making = outer;
+    outer?.push(...made);
+  }
 }
 
 export function makerOf(el: Element): string | undefined {

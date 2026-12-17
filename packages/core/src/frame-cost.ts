@@ -86,6 +86,12 @@ export interface Again {
   readonly by: readonly string[];
   /** The parts it keeps apart that the frame draws, or draws into, and their props hold still. */
   readonly first: readonly string[];
+  /**
+   * Its component's hooks that the frame runs, as `anchors`: run with
+   * every drawing of the node while anything in the beat moves, kept
+   * render or not, and counted when they run code or make elements.
+   */
+  readonly hooks: readonly string[];
 }
 
 /**
@@ -163,7 +169,18 @@ export function worstFrame(
       const moved = new Set<number>();
       const runsAgain = (k: number) => moved.has(k);
       const by = new Set<string>();
+      const hooks = new Set<string>();
       for (const [k, c] of costs.entries()) {
+        // A hook runs whenever the node is drawn, and while anything in
+        // the beat moves, every frame draws every node.
+        if (c.hook !== undefined) {
+          if (moving.size > 0) {
+            run.add(k);
+            moved.add(k);
+            hooks.add(c.hook);
+          }
+          continue;
+        }
         const because =
           c.own && c.part !== undefined
             ? reading([...paramsReadByProps(node, c.props ?? []), ...c.params])
@@ -212,6 +229,7 @@ export function worstFrame(
         size,
         by: [...by].sort(),
         first: first.map((k) => costs[k]!.part!),
+        hooks: [...hooks].sort(),
       });
     }
     const total = again.reduce((s, a) => s + a.ms, 0);
@@ -275,6 +293,9 @@ function slowLine(a: Again, total: number, folded: Folded): string {
     { ms: phoneMs({ ticks: 0, cells: 0, size: a.size }), n: a.size },
   ];
   const work = [
+    ...(a.hooks.length > 0
+      ? [`its ${a.hooks.join(" and ")} worked out again with each drawing`]
+      : []),
     ...(a.ticks > 0 ? [`${count(a.ticks)} steps of its code`] : []),
     ...(a.cells > 0 ? [`${count(a.cells)} raster cells`] : []),
     ...(parts[2]!.ms >= a.ms / 10
@@ -305,6 +326,9 @@ function slowLine(a: Again, total: number, folded: Folded): string {
       : `draws the part${a.first.length > 1 ? "s" : ""} it keeps apart ${quoted(a.first)} in a frame partway through the beat, more than the player draws before the beat plays`;
   const fewer =
     "animate fewer things in this beat, or spread them over beats, so that the player draws what they need before the beat plays";
+  if (a.by.length === 0 && first === "") {
+    return `node "${a.node}": ${a.use} is drawn again every frame while the beat moves, and that takes about ${ms(a.ms)} on a mid phone (${work})${share}, ${past}; show it in a beat where less moves, or move less while it shows`;
+  }
   if (a.by.length === 0) {
     return `node "${a.node}": ${a.use} ${first}, and that frame takes about ${ms(a.ms)} on a mid phone (${work})${share}, ${past}; ${fewer}`;
   }

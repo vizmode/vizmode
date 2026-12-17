@@ -2544,7 +2544,15 @@ function posedEls(ref: Drawn, b: GastropodBuild): Element[] {
     st.tentacles !== st0.tentacles ||
     st.raise !== st0.raise
   ) {
-    return drawWhole(b, rig).els;
+    const whole = drawWhole(b, rig);
+    // Its anchors are the ones a frame asks for next (`anchorsOf`),
+    // drawn here already: drawing the animal again for them cost a frame
+    // as much again (notebooks/authoring.md). Not while it turns, which
+    // they are placed through after.
+    if (b.turn === undefined) {
+      keepAnchors(JSON.stringify(b), whole.anchors);
+    }
+    return whole.els;
   }
   const bd = solveBody(b);
   if (bd.carried === 0) {
@@ -2592,15 +2600,47 @@ function anchorsOf(b: GastropodBuild): Record<string, Vec> {
   }
   const { turn: _turn, ...rest } = b;
   const key = JSON.stringify(rest);
-  let a = ANCHORS.get(key);
-  if (a === undefined) {
-    a = drawWhole(rest, undefined, false).anchors;
-    if (ANCHORS.size > 48) {
-      ANCHORS.clear();
-    }
-    ANCHORS.set(key, a);
+  const hit = ANCHORS.get(key);
+  if (hit !== undefined) {
+    return hit;
   }
-  return a;
+  // A glide, a withdrawal or a retraction that leaves its pose as at
+  // rest only carries the animal at rest, as its render draws it
+  // (`posedEls`): its anchors are carried with it, not drawn again.
+  const atRest = { ...rest, glide: 0, withdraw: 0, retract: 0 };
+  const [s0, s1] = [liveState(atRest), liveState(rest)];
+  if (
+    key !== JSON.stringify(atRest) &&
+    s0.extend === s1.extend &&
+    s0.tentacles === s1.tentacles &&
+    s0.raise === s1.raise
+  ) {
+    const still = anchorsOf(atRest);
+    const { carried } = solveBody(rest);
+    if (carried === 0) {
+      return keepAnchors(key, still);
+    }
+    const [dx, dy] = page(worldLook(rest), [carried, 0, 0]);
+    return keepAnchors(
+      key,
+      Object.fromEntries(
+        Object.entries(still).map(([k, [x, y]]) => [k, [x + dx, y + dy]]),
+      ),
+    );
+  }
+  return keepAnchors(key, drawWhole(rest, undefined, false).anchors);
+}
+
+/** Keeps a build's anchors, by the build without its turn as JSON. */
+function keepAnchors(
+  key: string,
+  anchors: Record<string, Vec>,
+): Record<string, Vec> {
+  if (ANCHORS.size > 48) {
+    ANCHORS.clear();
+  }
+  ANCHORS.set(key, anchors);
+  return anchors;
 }
 
 export function gastropodAnchors(b: GastropodBuild): Record<string, Vec> {

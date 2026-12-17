@@ -361,12 +361,29 @@ export function contourLoops(
   const crossing = new Map<number, Vec>();
   const next = new Map<number, number>();
   const [i0, i1] = wrap ? [0, cols - 1] : [-1, cols];
+  // The field at each corner, asked once, not once for each of the four
+  // cells that meet there.
+  const across = i1 - i0 + 2;
+  const field = new Float64Array(across * (rows + 3));
+  for (let j = -1; j <= rows + 1; j++) {
+    for (let i = i0; i <= i1 + 1; i++) {
+      field[(j + 1) * across + i - i0] = at(i, j);
+    }
+  }
   for (let j = -1; j <= rows; j++) {
     for (let i = i0; i <= i1; i++) {
-      const corner = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
-      if (corner.every((v) => v <= 0) || corner.every((v) => v > 0)) {
+      const o = (j + 1) * across + i - i0;
+      const c0 = field[o]!;
+      const c1 = field[o + 1]!;
+      const c2 = field[o + across + 1]!;
+      const c3 = field[o + across]!;
+      if (
+        (c0 <= 0 && c1 <= 0 && c2 <= 0 && c3 <= 0) ||
+        (c0 > 0 && c1 > 0 && c2 > 0 && c3 > 0)
+      ) {
         continue;
       }
+      const corner = [c0, c1, c2, c3];
       const p = [pos(i, j), pos(i + 1, j), pos(i + 1, j + 1), pos(i, j + 1)];
       const edges = [
         horizontal(i, j),
@@ -777,8 +794,29 @@ const N = 256;
 /** Its stripes' wavelength, a valley and a ridge, in samples. */
 export const LABYRINTH_WAVE = 9;
 
-function fft(re: Float64Array, im: Float64Array, inverse: boolean): void {
-  const n = re.length;
+/**
+ * The radix-2 transform's tables for `n` points one way, made once for
+ * every row and column: the pairs the bit reversal swaps, and each
+ * stage's twiddles in the order its butterflies take them. A stage's
+ * twiddles are stepped by a recurrence from 1, the same numbers a
+ * block's own loop would step through, so the pattern a seed grows is
+ * the same to the last bit however the work is ordered.
+ */
+interface FftPlan {
+  readonly swaps: Uint32Array;
+  readonly wr: Float64Array;
+  readonly wi: Float64Array;
+}
+
+const FFT_PLANS = new Map<string, FftPlan>();
+
+function fftPlan(n: number, inverse: boolean): FftPlan {
+  const key = `${n} ${inverse}`;
+  const hit = FFT_PLANS.get(key);
+  if (hit !== undefined) {
+    return hit;
+  }
+  const swaps: number[] = [];
   for (let i = 1, j = 0; i < n; i++) {
     let bit = n >> 1;
     for (; j & bit; bit >>= 1) {
@@ -786,40 +824,116 @@ function fft(re: Float64Array, im: Float64Array, inverse: boolean): void {
     }
     j ^= bit;
     if (i < j) {
-      const r = re[i]!;
-      re[i] = re[j]!;
-      re[j] = r;
-      const m = im[i]!;
-      im[i] = im[j]!;
-      im[j] = m;
+      swaps.push(i, j);
     }
   }
+  const wr = new Float64Array(n - 1);
+  const wi = new Float64Array(n - 1);
+  let o = 0;
   for (let len = 2; len <= n; len <<= 1) {
     const a = ((inverse ? 2 : -2) * Math.PI) / len;
-    const wr = libm.cos(a);
-    const wi = libm.sin(a);
-    for (let i = 0; i < n; i += len) {
-      let cr = 1;
-      let ci = 0;
-      for (let k = 0; k < len / 2; k++) {
-        const xr = re[i + k + len / 2]! * cr - im[i + k + len / 2]! * ci;
-        const xi = re[i + k + len / 2]! * ci + im[i + k + len / 2]! * cr;
-        re[i + k + len / 2] = re[i + k]! - xr;
-        im[i + k + len / 2] = im[i + k]! - xi;
-        re[i + k] = re[i + k]! + xr;
-        im[i + k] = im[i + k]! + xi;
-        const t = cr * wr - ci * wi;
-        ci = cr * wi + ci * wr;
-        cr = t;
+    const sr = libm.cos(a);
+    const si = libm.sin(a);
+    let cr = 1;
+    let ci = 0;
+    for (let k = 0; k < len / 2; k++) {
+      wr[o + k] = cr;
+      wi[o + k] = ci;
+      const t = cr * sr - ci * si;
+      ci = cr * si + ci * sr;
+      cr = t;
+    }
+    o += len / 2;
+  }
+  const plan = { swaps: Uint32Array.from(swaps), wr, wi };
+  FFT_PLANS.set(key, plan);
+  return plan;
+}
+
+/**
+ * The transform of the `n` rows of an `n` by `n` grid in place, then of
+ * its columns: the same butterflies on every number of each, in the
+ * same order, so each comes out as it would transformed alone, to the
+ * last bit. A row is worked where it lies, and the columns a whole row
+ * at a time, so no column is copied out of the grid and back.
+ */
+function fft2(
+  re: Float64Array,
+  im: Float64Array,
+  n: number,
+  inverse: boolean,
+): void {
+  const { swaps, wr, wi } = fftPlan(n, inverse);
+  // An inverse transform divides by n, each row's and each column's.
+  const divided = (): void => {
+    if (inverse) {
+      for (let i = 0; i < n * n; i++) {
+        re[i] = re[i]! / n;
+        im[i] = im[i]! / n;
+      }
+    }
+  };
+  for (let row = 0; row < n * n; row += n) {
+    for (let s = 0; s < swaps.length; s += 2) {
+      swap(re, im, row + swaps[s]!, row + swaps[s + 1]!);
+    }
+    for (let len = 2, o = 0; len <= n; o += len / 2, len <<= 1) {
+      const half = len / 2;
+      for (let i = row; i < row + n; i += len) {
+        for (let k = 0; k < half; k++) {
+          butterfly(re, im, i + k, i + k + half, wr[o + k]!, wi[o + k]!);
+        }
       }
     }
   }
-  if (inverse) {
-    for (let i = 0; i < n; i++) {
-      re[i] = re[i]! / n;
-      im[i] = im[i]! / n;
+  divided();
+  for (let s = 0; s < swaps.length; s += 2) {
+    const a = swaps[s]! * n;
+    const b = swaps[s + 1]! * n;
+    for (let x = 0; x < n; x++) {
+      swap(re, im, a + x, b + x);
     }
   }
+  for (let len = 2, o = 0; len <= n; o += len / 2, len <<= 1) {
+    const half = len / 2;
+    for (let i = 0; i < n; i += len) {
+      for (let k = 0; k < half; k++) {
+        const cr = wr[o + k]!;
+        const ci = wi[o + k]!;
+        const a = (i + k) * n;
+        const b = a + half * n;
+        for (let x = 0; x < n; x++) {
+          butterfly(re, im, a + x, b + x, cr, ci);
+        }
+      }
+    }
+  }
+  divided();
+}
+
+function swap(re: Float64Array, im: Float64Array, i: number, j: number): void {
+  const r = re[i]!;
+  re[i] = re[j]!;
+  re[j] = r;
+  const m = im[i]!;
+  im[i] = im[j]!;
+  im[j] = m;
+}
+
+function butterfly(
+  re: Float64Array,
+  im: Float64Array,
+  a: number,
+  b: number,
+  cr: number,
+  ci: number,
+): void {
+  const xr = re[b]! * cr - im[b]! * ci;
+  const xi = re[b]! * ci + im[b]! * cr;
+  re[b] = re[a]! - xr;
+  im[b] = im[a]! - xi;
+  re[a] = re[a]! + xr;
+  im[a] = im[a]! + xi;
 }
 
 /** A filter's gain at each frequency, from `gain(k)`, k in cycles across the square. */
@@ -839,38 +953,12 @@ function gains(gain: (k: number) => number): Float64Array {
 function filtered(f: Float64Array, gain: Float64Array): Float64Array {
   const re = Float64Array.from(f);
   const im = new Float64Array(N * N);
-  const row = new Float64Array(N);
-  const rowI = new Float64Array(N);
-  const pass = (inverse: boolean): void => {
-    for (let y = 0; y < N; y++) {
-      for (let x = 0; x < N; x++) {
-        row[x] = re[y * N + x]!;
-        rowI[x] = im[y * N + x]!;
-      }
-      fft(row, rowI, inverse);
-      for (let x = 0; x < N; x++) {
-        re[y * N + x] = row[x]!;
-        im[y * N + x] = rowI[x]!;
-      }
-    }
-    for (let x = 0; x < N; x++) {
-      for (let y = 0; y < N; y++) {
-        row[y] = re[y * N + x]!;
-        rowI[y] = im[y * N + x]!;
-      }
-      fft(row, rowI, inverse);
-      for (let y = 0; y < N; y++) {
-        re[y * N + x] = row[y]!;
-        im[y * N + x] = rowI[y]!;
-      }
-    }
-  };
-  pass(false);
+  fft2(re, im, N, false);
   for (let i = 0; i < N * N; i++) {
     re[i] = re[i]! * gain[i]!;
     im[i] = im[i]! * gain[i]!;
   }
-  pass(true);
+  fft2(re, im, N, true);
   return re;
 }
 
