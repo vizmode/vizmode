@@ -55,7 +55,7 @@ interface Whole {
 }
 
 /** Water, drawn clear over what is under it. */
-const WATER = "#5aa6d6";
+export const WATER = "#5aa6d6";
 const MUD = "#4a3a2c";
 
 /** How far its stalk draws a fruit under the surface to ripen, cm (BSBI Fermanagh Flora). */
@@ -223,14 +223,14 @@ function padOnWater(b: PlantBuild, c: V3, toward: number, k: number): V3[] {
 }
 
 /** The pond's measures, cm: half its width, half its depth front to back, and the mud's depth. */
-interface PondSize {
+export interface PondSize {
   readonly x: number;
   readonly y: number;
   readonly mud: number;
 }
 
 /** A block of the pond seen from in front and above: its front face and its top, as one outline. */
-function block(w: View, s: PondSize, z0: number, z1: number): Vec[] {
+export function block(w: View, s: PondSize, z0: number, z1: number): Vec[] {
   return (
     [
       [-s.x, -s.y, z0],
@@ -244,7 +244,7 @@ function block(w: View, s: PondSize, z0: number, z1: number): Vec[] {
 }
 
 /** The pond's top, at height `z`. */
-function top(w: View, s: PondSize, z: number): Vec[] {
+export function top(w: View, s: PondSize, z: number): Vec[] {
   return (
     [
       [-s.x, -s.y, z],

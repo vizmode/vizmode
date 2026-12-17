@@ -542,6 +542,10 @@ void suite("bodies", () => {
       "rice",
       "oryza",
       "sativa",
+      // Nor a floating plant by its species.
+      "duckweed",
+      "lemna",
+      "minor",
     ]) {
       assert.doesNotMatch(words, new RegExp(`\\b${kind}s?\\b`, "i"), kind);
     }

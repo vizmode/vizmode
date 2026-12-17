@@ -811,6 +811,7 @@ void suite("the catalog", () => {
     // English it lacks for the oaks, tulips and legumes. A fern and a
     // moss are plants that do not flower.
     const flowering = [
+      "common_duckweed",
       "common_sunflower",
       "common_wheat",
       "dog_rose",
@@ -841,7 +842,13 @@ void suite("the catalog", () => {
         `${query}: ${got.join(", ")}`,
       );
     }
-    assert.deepEqual(await sorted("flowering plants", 12), flowering);
+    // More flowering plants than a search returns, too.
+    const flowered = await sorted("flowering plants", 12);
+    assert.equal(flowered.length, 12);
+    assert.ok(
+      flowered.every((n) => flowering.includes(n)),
+      flowered.join(", "),
+    );
     // The cereals, by the family NCBI names.
     for (const query of ["grass family", "Poaceae"]) {
       assert.deepEqual(
@@ -882,6 +889,11 @@ void suite("the catalog", () => {
       ["Triticum aestivum", "common_wheat"],
       ["rice", "rice"],
       ["Oryza sativa", "rice"],
+      ["duckweed", "common_duckweed"],
+      ["common duckweed", "common_duckweed"],
+      ["lesser duckweed", "common_duckweed"],
+      ["Lemna minor", "common_duckweed"],
+      ["arum family", "common_duckweed"],
     ]) {
       assert.equal(
         (await both.search(query!, { limit: 1 }))[0]?.name,
@@ -1267,7 +1279,11 @@ void suite("the catalog", () => {
       "yellow_fever_mosquito",
     ]);
     assert.deepEqual(await found("songbirds"), ["american_robin"]);
-    assert.deepEqual(await found("ducks"), ["mallard"]);
+    // "Ducks" begins "duckweed" too, which answers after the duck itself.
+    assert.deepEqual(
+      (await both.search("ducks", { limit: 5 })).map((c) => c.name),
+      ["mallard", "common_duckweed"],
+    );
     assert.deepEqual(await found("penguin"), [
       "adelie_penguin",
       "african_penguin",

@@ -59,6 +59,7 @@ import {
   drawWingedSeed,
 } from "./plant-conifer.ts";
 import { drawPadClose, stalked } from "./plant-aquatic.ts";
+import { drawFloatingOrgan, floats } from "./plant-floating.ts";
 import { drawBerries, drawHip, drawUrnFlowers } from "./plant-shrub-close.ts";
 import {
   drawCerealGrain,
@@ -1247,6 +1248,9 @@ export function drawOrgan(
   growing: boolean,
   ctx?: RenderContext,
 ): Whole {
+  if (floats(b)) {
+    return drawFloatingOrgan(organ, b, st);
+  }
   if (b.form === "aquatic" && organ !== "leaf") {
     // Its stem is its rhizome: an organ up close is on its own stalk.
     b = stalked(b);

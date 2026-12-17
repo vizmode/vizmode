@@ -72,15 +72,24 @@ export interface LeafAnatomy {
   /** A needle's resin canals, as a cut across it meets them, and its rows of stomata on each face. */
   readonly resin: number;
   readonly rows: number;
+  /** A frond's air chambers across its width, in the one layer under its green tissue. */
+  readonly chambers: number;
+  /** Cells holding bundles of crystal needles (raphides) of calcium oxalate. */
+  readonly raphides: boolean;
 }
 
 export interface Leaf extends Blade {
   /**
    * A blade; a compound leaf of leaflets; a snap trap, two lobes hinged
-   * on the midrib, its blade (the Venus flytrap's); or a conifer's
-   * needles, in bundles (fascicles).
+   * on the midrib, its blade (the Venus flytrap's); a conifer's
+   * needles, in bundles (fascicles); or a frond, a floating plant's
+   * whole body, stem and leaf in one (a thallus), flat on the water,
+   * budding daughters from a pouch on each side of its base, a duckweed's.
+   * A frond is a kind of leaf rather than a stem because it is drawn,
+   * cut and measured as a blade is: a length, a width, veins, two faces
+   * and a section through its green tissue.
    */
-  readonly kind: "simple" | "compound" | "trap" | "needle";
+  readonly kind: "simple" | "compound" | "trap" | "needle" | "frond";
   readonly venation: "pinnate" | "triple" | "parallel";
   /** Secondary veins a side, or parallel veins across. */
   readonly veins: number;
@@ -107,6 +116,12 @@ export interface Leaf extends Blade {
   /** A conifer's needles a bundle, and the sheath round a bundle's base, cm. */
   readonly fascicle: number;
   readonly sheath: number;
+  /**
+   * A frond's colony: the fronds held together by their stalks
+   * (stipes) when grown, mother and daughters budded from its two side
+   * pouches, the youngest still budding.
+   */
+  readonly colony: number;
   /** Its stalk's large air canals, as a cut across it meets them: an aquatic's. */
   readonly canals: number;
   readonly anatomy?: Partial<LeafAnatomy>;
@@ -174,8 +189,14 @@ export type FlowerType =
   | "catkin"
   | "spikelet"
   | "cone"
-  | "urn";
+  | "urn"
+  | "spathe";
 
+/**
+ * A duckweed's flower is a `spathe`: a membranous sac in a budding
+ * pouch, open at its top, round two stamens and a pistil, with no
+ * petals or sepals.
+ */
 export interface Flower {
   readonly type: FlowerType;
   /** How far a cup that opens flat spreads, its petals' tips off its axis, degrees; 0 for a goblet. */
@@ -247,8 +268,10 @@ export type FruitType =
   | "berry"
   | "cone"
   | "hip"
-  | "grain";
+  | "grain"
+  | "utricle";
 
+/** A utricle is a small fruit whose thin wall sits loose round its seed, a duckweed's. */
 export interface Fruit {
   readonly type: FruitType;
   readonly length: number;
@@ -297,11 +320,25 @@ export interface Seed {
   /** A grain's crease down its face (wheat's); a grain shed in its hull, its lemma and palea (rice's). */
   readonly crease: boolean;
   readonly hulled: boolean;
+  /** A seed's ribs running from end to end, and the lid (operculum) at its end where the seedling breaks out. */
+  readonly ribs: number;
+  readonly operculum: boolean;
 }
 
 export interface Root {
-  /** A taproot, fibrous roots, a bulb, or a rhizome, a stem creeping in the ground or the mud with roots along it. */
-  readonly type: "taproot" | "fibrous" | "bulb" | "rhizome";
+  /**
+   * A taproot, fibrous roots, a bulb, or a rhizome, a stem creeping in
+   * the ground or the mud with roots along it; or `free`, a root
+   * hanging free in the water from a plant afloat at the surface, one
+   * from each frond, sheathed at its base and capped at its tip. A
+   * floating aquatic is told from a rooted one by its root, because
+   * that is where the two differ: one is anchored in the mud by a
+   * rhizome and holds its leaves up on stalks; the other has nothing
+   * under it but water, so it has no stalks, and its body lies on the
+   * surface.
+   */
+  readonly type: "taproot" | "fibrous" | "bulb" | "rhizome" | "free";
+  /** Its depth, or a free root's length, cm. */
   readonly depth: number;
   readonly spread: number;
   readonly color: string;

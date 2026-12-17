@@ -42,6 +42,7 @@ const SPECIES = [
   "highbush_blueberry",
   "common_wheat",
   "rice",
+  "common_duckweed",
 ];
 const FORM: Readonly<Record<string, string>> = {
   garden_tulip: "herb",
@@ -59,11 +60,24 @@ const FORM: Readonly<Record<string, string>> = {
   highbush_blueberry: "shrub",
   common_wheat: "grass",
   rice: "grass",
+  common_duckweed: "aquatic",
 };
 
-/** Whether a species neither sways nor wilts: a cactus is stiff, a water plant held up by the water. */
+/** Whether a species floats free on the water, its roots hanging in it. */
+const floating = (asset: string): boolean =>
+  (body(asset).build.root as { type?: string } | undefined)?.type === "free";
+
+/** Whether a species neither sways nor wilts: a cactus is stiff, a rooted water plant held up by the water. */
 const still = (asset: string): boolean =>
-  FORM[asset] === "cactus" || FORM[asset] === "aquatic";
+  FORM[asset] === "cactus" || (FORM[asset] === "aquatic" && !floating(asset));
+
+/** Whether a species wilts: not a cactus or anything in water. */
+const wilts = (asset: string): boolean =>
+  FORM[asset] !== "cactus" && FORM[asset] !== "aquatic";
+
+/** The poses that show its roots: a floating plant's always hang in sight. */
+const rootsShown = (asset: string): Record<string, unknown>[] =>
+  floating(asset) ? [] : [{ roots: true }];
 
 /** Whether a tree keeps its leaves the year round. */
 const evergreen = (asset: string): boolean => asset === "scots_pine";
@@ -81,7 +95,11 @@ const spores = (asset: string): boolean =>
 
 /** The organs a species' close views draw, and the one its first stages grow from. */
 const organsOf = (asset: string): string[] =>
-  spores(asset) ? ["leaf", "spores"] : ["leaf", "flower", "fruit", "seed"];
+  spores(asset)
+    ? ["leaf", "spores"]
+    : floating(asset)
+      ? ["leaf", "flower", "fruit", "seed", "root"]
+      : ["leaf", "flower", "fruit", "seed"];
 const earlyOf = (asset: string): string | null =>
   FORM[asset] === "aquatic" ? null : spores(asset) ? "spores" : "seed";
 
@@ -160,14 +178,15 @@ void suite("Plant", () => {
       const early = earlyOf(asset);
       const poses: Record<string, unknown>[] = [
         {},
-        { roots: true },
+        ...rootsShown(asset),
         { grow: 0 },
         { grow: 2.5 },
         { grow: 4 },
         { grow: 6 },
         // A cactus is too stiff to sway, and a water plant is held up
         // by the water; each says so (below).
-        ...(still(asset) ? [] : [{ sway: 0.25, wind: 1 }, { mood: "wilted" }]),
+        ...(still(asset) ? [] : [{ sway: 0.25, wind: 1 }]),
+        ...(wilts(asset) ? [{ mood: "wilted" }] : []),
         { days: 0.5 },
         { mood: "night" },
         { outline: "ink" },
@@ -555,6 +574,47 @@ void suite("Plant", () => {
     ]);
     await has({ asset: "common_wheat", organ: "seed" }, ["crease", "brush"]);
     await has({ asset: "rice", organ: "seed" }, ["paddyHull"]);
+    // A floating plant: a colony of fronds on the water, each with one
+    // root hanging free, no mud, rhizome or stalks; one frond at grow 0.
+    await has(
+      { asset: "common_duckweed" },
+      ["frond", "daughters", "roots", "rootCap", "water", "waterSurface"],
+      ["mud", "rhizome", "petiole", "peduncle", "flower", "stem"],
+    );
+    await has({ asset: "common_duckweed", grow: 0 }, ["frond"], ["daughters"]);
+    // Its rare flower only when a story opens it; a wind ripples the water.
+    await has({ asset: "common_duckweed", open: 1 }, ["flower"]);
+    await has({ asset: "common_duckweed", sway: 0.25, wind: 1 }, ["ripples"]);
+    await has(
+      { asset: "common_duckweed", organ: "leaf" },
+      ["frond", "veins", "node", "pouch", "daughter", "stipe", "freeRoot"],
+      ["petiole", "blade"],
+    );
+    // The root's sheath at its base and its cap at its tip, two parts.
+    await has({ asset: "common_duckweed", organ: "root" }, [
+      "rootSheath",
+      "freeRoot",
+      "rootCap",
+    ]);
+    await has(
+      { asset: "common_duckweed", organ: "flower" },
+      [
+        "spathe",
+        "stamens",
+        "anthers",
+        "filaments",
+        "pistil",
+        "ovary",
+        "stigma",
+      ],
+      ["petal", "sepal", "tepal"],
+    );
+    await has({ asset: "common_duckweed", organ: "fruit" }, [
+      "utricle",
+      "seed",
+      "ribs",
+      "operculum",
+    ]);
   });
 
   void test("the sections are cut through the tissues their species measured", async () => {
@@ -835,6 +895,24 @@ void suite("Plant", () => {
       "sclereids",
       "lowerEpidermis",
     ]);
+    // A frond: stomata above only, green cells over one layer of air
+    // chambers, a strand with no xylem.
+    await cut(
+      "common_duckweed",
+      "leaf",
+      [
+        "upperEpidermis",
+        "stomata",
+        "guardCells",
+        "chlorenchyma",
+        "chloroplasts",
+        "airChambers",
+        "raphides",
+        "strand",
+        "lowerEpidermis",
+      ],
+      ["xylem", "palisade", "spongy"],
+    );
     await cut("white_water_lily", "petiole", [
       "epidermis",
       "airCanals",
@@ -987,6 +1065,49 @@ void suite("Plant", () => {
         /ear/,
       ],
       [{ asset: "dog_rose", fruit: { type: "grain" } }, "fruit", /grass/],
+      // A floating plant: no rooted aquatic's stem, stalks or canals, no
+      // roots to uncover, no wilt and no year; and its own parts off it.
+      [{ asset: "common_duckweed", stem: { nodes: 4 } }, "stem", /frond/],
+      [{ asset: "common_duckweed", leaf: { wing: 0.5 } }, "leaf", /stalks/],
+      [{ asset: "common_duckweed", leaf: { canals: 4 } }, "leaf", /stalks/],
+      [
+        { asset: "common_duckweed", organ: "petiole", section: true },
+        "organ",
+        /no stalks/,
+      ],
+      [{ asset: "common_duckweed", roots: true }, "roots", /always drawn/],
+      [{ asset: "common_duckweed", wilt: 0.5 }, "wilt", /./],
+      [
+        { asset: "common_duckweed", year: 0.3 },
+        "year",
+        /fronds at the surface/,
+      ],
+      [{ asset: "common_duckweed", organ: "seed", grow: 1 }, "grow", /budding/],
+      [{ asset: "common_duckweed", leaf: { kind: "simple" } }, "leaf", /frond/],
+      [
+        { asset: "common_duckweed", flower: { type: "cup" } },
+        "flower",
+        /spathe/,
+      ],
+      [
+        { asset: "common_duckweed", organ: "stem", section: true },
+        "section",
+        /one frond/,
+      ],
+      [
+        { asset: "common_duckweed", organ: "flower", section: true },
+        "section",
+        /not cut here/,
+      ],
+      [{ asset: "white_water_lily", leaf: { kind: "frond" } }, "leaf", /free/],
+      [{ asset: "white_water_lily", leaf: { colony: 3 } }, "leaf", /colony/],
+      [{ asset: "garden_tulip", root: { type: "free" } }, "root", /aquatic/],
+      [
+        { asset: "garden_tulip", fruit: { type: "utricle" } },
+        "fruit",
+        /floating/,
+      ],
+      [{ asset: "garden_tulip", seed: { ribs: 10 } }, "seed", /floating/],
     ] as const) {
       const e = errors(await drawn(props));
       assert.equal(e.length, 1, `${JSON.stringify(props)}: ${e.join("; ")}`);
@@ -1337,7 +1458,7 @@ void suite("Plant", () => {
     for (const asset of SPECIES) {
       for (const extra of [
         {},
-        { roots: true },
+        ...rootsShown(asset),
         ...organsOf(asset).map((organ) => ({ organ })),
         ...(earlyOf(asset) === null
           ? []
@@ -1360,9 +1481,8 @@ void suite("Plant", () => {
         }
         // The box holds still while the plant sways, wilts or grows.
         for (const pose of [
-          ...(still(asset)
-            ? []
-            : [{ sway: 0.25 }, { sway: 0.75 }, { mood: "wilted" }]),
+          ...(still(asset) ? [] : [{ sway: 0.25 }, { sway: 0.75 }]),
+          ...(wilts(asset) ? [{ mood: "wilted" }] : []),
           // A trap shutting, sealed and open again.
           ...(asset === "venus_flytrap"
             ? [{ catch: 2.6 }, { catch: 3 }, { catch: 4 }, { catch: 6 }]

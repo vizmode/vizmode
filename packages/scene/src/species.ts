@@ -1774,6 +1774,21 @@ export const PLAN_PARTS: Readonly<
     ["epithelium", "resin canal lining (epithelium)"],
     ["stomatalPits", "stomatal pits"],
     ["transfusion", "transfusion tissue"],
+    // A floating plant's: a frond is stem and leaf in one, budding
+    // daughters from its pouches; one root hangs free from its node.
+    ["daughters", "daughter fronds"],
+    ["daughter", "daughter frond"],
+    ["node", "node"],
+    ["pouch", "budding pouch"],
+    ["freeRoot", "root"],
+    ["rootSheath", "root sheath"],
+    ["spathe", "spathe"],
+    ["ovule", "ovule"],
+    ["utricle", "fruit (utricle)"],
+    ["ribs", "ribs"],
+    ["airChambers", "air chambers (aerenchyma)"],
+    ["raphides", "raphides (calcium oxalate)"],
+    ["strand", "vascular strand (no tracheids)"],
   ],
 };
 
@@ -1867,6 +1882,7 @@ export const PLAN_SHOWS: Readonly<
     { catch: 5 },
     { organ: "fruit", grow: 0 },
     { organ: "petiole", section: true },
+    { organ: "root" },
   ],
 };
 

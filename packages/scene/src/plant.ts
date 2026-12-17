@@ -86,6 +86,12 @@ import {
   floatingLeafSection,
   petioleSection,
 } from "./plant-aquatic.ts";
+import {
+  drawFloating,
+  floatingCut,
+  floatingPoints,
+  floats,
+} from "./plant-floating.ts";
 import { drawTree, treeBounds } from "./plant-tree.ts";
 import type {
   Organ,
@@ -127,10 +133,12 @@ const leafAnatomy = z.object({
   hypodermis: z.number().min(0).max(200).optional(),
   resin: z.number().int().min(0).max(30).optional(),
   rows: z.number().int().min(0).max(30).optional(),
+  chambers: z.number().int().min(1).max(60).optional(),
+  raphides: z.boolean().optional(),
 });
 
 const leafSchema = z.object({
-  kind: z.enum(["simple", "compound", "trap", "needle"]).optional(),
+  kind: z.enum(["simple", "compound", "trap", "needle", "frond"]).optional(),
   length: cm.optional(),
   width: cm.optional(),
   widest: z.number().min(0.08).max(0.92).optional(),
@@ -164,6 +172,7 @@ const leafSchema = z.object({
   fascicle: z.number().int().min(1).max(8).optional(),
   sheath: cm.optional(),
   canals: z.number().int().min(0).max(12).optional(),
+  colony: z.number().int().min(1).max(8).optional(),
   anatomy: leafAnatomy.optional(),
 });
 
@@ -207,7 +216,7 @@ const stemSchema = z.object({
 
 const flowerSchema = z.object({
   type: z
-    .enum(["cup", "head", "pea", "catkin", "spikelet", "cone", "urn"])
+    .enum(["cup", "head", "pea", "catkin", "spikelet", "cone", "urn", "spathe"])
     .optional(),
   spread: z.number().min(0).max(90).optional(),
   parts: z.number().int().min(3).max(60).optional(),
@@ -261,6 +270,7 @@ const fruitSchema = z.object({
       "cone",
       "hip",
       "grain",
+      "utricle",
     ])
     .optional(),
   length: cm.optional(),
@@ -297,10 +307,12 @@ const seedSchema = z.object({
   wingColor: color.optional(),
   crease: z.boolean().optional(),
   hulled: z.boolean().optional(),
+  ribs: z.number().int().min(0).max(30).optional(),
+  operculum: z.boolean().optional(),
 });
 
 const rootSchema = z.object({
-  type: z.enum(["taproot", "fibrous", "bulb", "rhizome"]).optional(),
+  type: z.enum(["taproot", "fibrous", "bulb", "rhizome", "free"]).optional(),
   depth: cm.optional(),
   spread: cm.optional(),
   color: color.optional(),
@@ -489,6 +501,7 @@ const HERB: PlantBuild = {
     fascicle: 0,
     sheath: 0,
     canals: 0,
+    colony: 1,
   },
   flower: {
     type: "cup",
@@ -566,6 +579,8 @@ const HERB: PlantBuild = {
     wingColor: "#c9a878",
     crease: false,
     hulled: false,
+    ribs: 0,
+    operculum: false,
   },
   root: {
     type: "taproot",
@@ -900,6 +915,83 @@ const AQUATIC: PlantBuild = {
   },
 };
 
+/**
+ * A floating aquatic with no species: a duckweed's kind, a colony of
+ * fronds on the water, each with one root hanging free under it. Its
+ * size is its height from the frond to its root's tip. Its measures are
+ * the common duckweed's (rigs/specs/common_duckweed.json, where each is
+ * cited); its flower's are judged, none being measured, to sit in its
+ * pouch under a millimeter.
+ */
+const FLOATING: PlantBuild = {
+  ...AQUATIC,
+  size: 4,
+  leaf: {
+    ...HERB.leaf,
+    kind: "frond",
+    length: 0.3,
+    width: 0.2,
+    widest: 0.55,
+    base: "rounded",
+    apex: "rounded",
+    margin: "entire",
+    teeth: 0,
+    veins: 3,
+    petiole: 0,
+    arrangement: "basal",
+    color: "#4f9a2e",
+    under: "#8db86a",
+    colony: 4,
+  },
+  flower: {
+    ...HERB.flower,
+    type: "spathe",
+    parts: 3,
+    length: 0.07,
+    width: 0.045,
+    color: "#e4ecd6",
+    stamens: 2,
+    filament: 0.085,
+    anther: 0.02,
+    antherColor: "#e6c84a",
+    ovary: 0.025,
+    ovaryWidth: 0.02,
+    style: 0.04,
+    stigma: 0.01,
+    locules: 1,
+    ovules: 1,
+    pistilColor: "#a8c07a",
+    stigmaColor: "#eef0dc",
+    sepals: 0,
+    closes: false,
+    count: 1,
+  },
+  fruit: {
+    ...HERB.fruit,
+    type: "utricle",
+    length: 0.09,
+    width: 0.065,
+    color: "#d8dfbf",
+    seeds: 1,
+  },
+  seed: {
+    ...HERB.seed,
+    length: 0.07,
+    width: 0.045,
+    color: "#b89a62",
+    stripeColor: "#b89a62",
+    ribs: 12,
+    operculum: true,
+  },
+  root: {
+    ...HERB.root,
+    type: "free",
+    depth: 4,
+    spread: 0,
+    color: "#e9ebdd",
+  },
+};
+
 const DEFAULTS: Readonly<Record<PlantForm, PlantBuild>> = {
   herb: HERB,
   tree: TREE,
@@ -984,9 +1076,131 @@ const SPORES_IN: Readonly<Partial<Record<PlantForm, string>>> = {
   moss: "in the capsule its sporophyte holds up on a stalk",
 };
 
+/**
+ * What a floating plant (a duckweed's kind) refuses, and what is a
+ * floating plant's alone: its body is a frond, stem and leaf in one,
+ * and its root hangs free, so a rooted aquatic's stem (its rhizome),
+ * its leaves' stalks and their air canals have no place on it; and its
+ * frond, colony, spathe, utricle and ribbed seed none off it.
+ */
+function refuseFloating(p: Props, b: PlantBuild, called: string): void {
+  const floating = floats(b);
+  if (b.root.type === "free" && b.form !== "aquatic") {
+    throw new RenderError(
+      `a free root hangs in the water from a plant afloat at the surface, and ${called} is rooted in the ground: give another "type" in "root", or give "form": "aquatic"`,
+      "root",
+    );
+  }
+  if (!floating) {
+    const rooted =
+      b.form === "aquatic"
+        ? `an aquatic rooted in the mud holds its leaves up on stalks: give "root": {"type": "free"} for a plant afloat`
+        : `give "form": "aquatic" and "root": {"type": "free"}`;
+    const own: readonly (readonly [string, boolean, string])[] = [
+      [
+        "leaf",
+        b.leaf.kind === "frond",
+        `a frond, stem and leaf in one, is the body of a plant afloat on the water, and ${called}'s leaves are no fronds: give another "kind" in "leaf", or ${rooted}`,
+      ],
+      [
+        "leaf",
+        p.leaf.colony !== undefined,
+        `"colony" counts the fronds of a floating plant held together as they bud, and ${called} has no fronds; leave "colony" out of "leaf", or ${rooted}`,
+      ],
+      [
+        "leaf",
+        p.leaf.anatomy?.chambers !== undefined ||
+          p.leaf.anatomy?.raphides !== undefined,
+        `"chambers" and "raphides" shape a floating frond's section, and ${called} has no fronds; leave them out of the leaf's "anatomy", or ${rooted}`,
+      ],
+      [
+        "flower",
+        b.flower.type === "spathe",
+        `a spathe, a sac round two stamens and a pistil in a frond's pouch, is a floating plant's flower, and ${called}'s is not: give another "type" in "flower", or ${rooted}`,
+      ],
+      [
+        "fruit",
+        b.fruit.type === "utricle",
+        `a utricle, a thin loose wall round one seed, is a floating plant's fruit here, and ${called}'s is not: give another "type" in "fruit", or ${rooted}`,
+      ],
+      [
+        "seed",
+        p.seed.ribs !== undefined || p.seed.operculum !== undefined,
+        `"ribs" and "operculum" shape a floating plant's seed, ribbed with a lid at its end, and ${called}'s seed is drawn without them; leave them out of "seed", or ${rooted}`,
+      ],
+    ];
+    const hit = own.find(([, given]) => given);
+    if (hit !== undefined) {
+      throw new RenderError(hit[2], hit[0]);
+    }
+    return;
+  }
+  const given = (o: object): string | undefined =>
+    Object.entries(o).find(([, v]) => v !== undefined)?.[0];
+  const stem = given(p.stem);
+  if (stem !== undefined) {
+    throw new RenderError(
+      `a floating plant's stem and leaf are one frond, so it has no stem apart from it: shape the frond in "leaf" (length, width, veins, colony); leave "${stem}" and "stem" out`,
+      "stem",
+    );
+  }
+  for (const key of ["wing", "canals"] as const) {
+    if (p.leaf[key] !== undefined) {
+      throw new RenderError(
+        `"${key}" shapes a rooted aquatic's leaf stalks, and a floating plant's fronds lie on the water with no stalks; leave "${key}" out of "leaf"`,
+        "leaf",
+      );
+    }
+  }
+  if (b.leaf.kind !== "frond") {
+    throw new RenderError(
+      `a floating plant's body is a frond, stem and leaf in one, lying on the water: leave "kind" out of "leaf", or give "frond"`,
+      "leaf",
+    );
+  }
+  if (b.flower.type !== "spathe") {
+    throw new RenderError(
+      `a floating plant flowers in a spathe, a sac in a frond's pouch round two stamens and a pistil: leave "type" out of "flower", or give "spathe"`,
+      "flower",
+    );
+  }
+  if (b.fruit.type !== "utricle") {
+    throw new RenderError(
+      `a floating plant's fruit is a utricle, a thin wall loose round one seed: leave "type" out of "fruit", or give "utricle"`,
+      "fruit",
+    );
+  }
+  if (p.organ === "petiole") {
+    throw new RenderError(
+      `"organ": "petiole" cuts a rooted aquatic's leaf stalk, and a floating plant's fronds have no stalks${cutInstead(p, "petiole")}`,
+      "organ",
+    );
+  }
+  if (p.roots !== undefined) {
+    throw new RenderError(
+      `a floating plant's roots hang in the open water under its fronds and are always drawn; leave "roots" out`,
+      "roots",
+    );
+  }
+  if (p.year !== 0 || p.season !== undefined) {
+    const key = p.year !== 0 ? "year" : "season";
+    throw new RenderError(
+      `"${key}" turns a deciduous tree or shrub through its year, and a floating plant is drawn without one: it buds new fronds while it is warm and rests the winter as fronds at the surface; drive "grow" from 0 to 6 to bud its colony, and leave "${key}" out`,
+      key,
+    );
+  }
+  if ((p.organ === "seed" || p.organ === "root") && p.grow !== undefined) {
+    throw new RenderError(
+      `a floating plant is drawn budding its colony from a frond, not growing from a seed: drive "grow" on the whole plant, leaving "organ" out`,
+      "grow",
+    );
+  }
+}
+
 function refuse(p: Props, b: PlantBuild): void {
   const form = b.form;
   const called = CALLED[form];
+  refuseFloating(p, b, called);
   for (const [key, forms] of Object.entries(SHAPES) as [
     keyof typeof SHAPES,
     readonly PlantForm[],
@@ -1178,7 +1392,7 @@ function refuse(p: Props, b: PlantBuild): void {
     }
   }
   if (form === "aquatic") {
-    if (p.sway !== 0) {
+    if (p.sway !== 0 && !floats(b)) {
       throw new RenderError(
         `an aquatic's leaves float flat on the water, and its stalks are held by it: nothing sways in the wind; leave "sway" out`,
         "sway",
@@ -1310,7 +1524,7 @@ function refuse(p: Props, b: PlantBuild): void {
       "organ",
     );
   }
-  if (p.organ === "root" && !p.section) {
+  if (p.organ === "root" && !p.section && !floats(b)) {
     throw new RenderError(
       `"organ": "root" draws a root's tip cut along its length: give "section": true with it, or "roots": true on the whole plant to show its roots`,
       "organ",
@@ -1427,7 +1641,11 @@ function colored(k: string, v: unknown): unknown {
 
 /** A node's props over its form's defaults, every organ merged key by key. */
 function buildOf(p: Props): PlantBuild {
-  const d = DEFAULTS[p.form];
+  // An aquatic whose root hangs free floats: a duckweed's kind.
+  const d =
+    p.form === "aquatic" && p.root.type === "free"
+      ? FLOATING
+      : DEFAULTS[p.form];
   const pick = <T extends object>(over: T, given: object): T => {
     const out: Record<string, unknown> = {
       ...(over as Record<string, unknown>),
@@ -2419,7 +2637,7 @@ function wholeOf(
     return organOf(p, p.organ, b, st, ctx);
   }
   const roots = p.roots ?? false;
-  const whole = formOf(b, st, roots, ctx);
+  const whole = formOf(b, st, roots, ctx, p.open !== undefined);
   // Its first stages, too small to read at the grown plant's scale, inset.
   const box = bounds(p);
   const k = HEIGHT / b.size;
@@ -2598,7 +2816,12 @@ function formOf(
   st: PlantState,
   roots: boolean,
   ctx: RenderContext | undefined,
+  flowering = false,
 ): Whole {
+  if (floats(b)) {
+    // Its rare flower is drawn when a story opens it.
+    return drawFloating(b, st, flowering);
+  }
   switch (b.form) {
     case "tree":
       return drawTree(b, st, roots, ctx);
@@ -2706,7 +2929,11 @@ function cutCalled(organ: Organ, b: PlantBuild): string {
     case "petiole":
       return "a leaf stalk";
     case "leaf":
-      return b.leaf.kind === "needle" ? "a needle" : "its leaf";
+      return b.leaf.kind === "needle"
+        ? "a needle"
+        : b.leaf.kind === "frond"
+          ? "its frond"
+          : "its leaf";
     default:
       return `its ${organ}`;
   }
@@ -2797,6 +3024,9 @@ function cutOf(
 ): Whole {
   if (organ === "root") {
     return rootTipSection(b);
+  }
+  if (floats(b)) {
+    return floatingCut(organ, b);
   }
   const unmeasured = UNCUT[b.form]?.[organ];
   if (unmeasured !== undefined) {
@@ -2932,6 +3162,8 @@ function bounds(p: Props): readonly [number, number, number, number] {
         : organBounds(p.organ, b, p.grow !== undefined);
     } else if (b.form === "tree") {
       box = treeBounds(b, p.roots ?? false, p.wind);
+    } else if (floats(b)) {
+      box = boxOf(floatingPoints(b, p.wind));
     } else if (b.form !== "herb") {
       const pts: Vec[] = [];
       // Only the states that draw it otherwise: an aquatic neither
