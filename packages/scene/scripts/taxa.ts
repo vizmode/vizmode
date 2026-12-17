@@ -140,7 +140,9 @@ const PLAIN_CLASSES: ReadonlySet<string> = new Set([
  * "Tulip", "Legume"). Beside them, not among them, NCBI names the
  * kelps, the Laminariales, only in Latin, and the brown algae it names
  * are seaweeds, as English calls the large algae of the sea, no one
- * clade (Wikipedia, "Kelp", "Seaweed", "Brown algae").
+ * clade (Wikipedia, "Kelp", "Seaweed", "Brown algae"). NCBI names the
+ * Batoidea, the rays and skates that English calls rays or batoids,
+ * only in Latin (Wikipedia, "Batoidea").
  */
 const PLAIN: Readonly<Record<string, readonly string[]>> = {
   Accipitriformes: ["birds of prey", "raptors"],
@@ -201,6 +203,7 @@ const PLAIN: Readonly<Record<string, readonly string[]>> = {
   Scleractinia: ["corals", "hard corals"],
   Demospongiae: ["demosponges"],
   Calcarea: ["calcareous sponges"],
+  Batoidea: ["rays", "batoids", "skates and rays"],
 };
 
 const PLAIN_WHY = "NCBI's plain name";

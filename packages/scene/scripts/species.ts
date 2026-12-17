@@ -91,6 +91,8 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     pectoral: "tip of the pectoral fin",
     tail: "tip of the tail fin",
     belly: "belly",
+    spiracle: "spiracle",
+    sting: "sting",
   },
   Serpent: {
     nose: "tip of the snout",
@@ -390,9 +392,22 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
 
 /**
  * The views a body plan draws: in profile, and those drawn whole in 3D
- * from above as well.
+ * from above as well. Fish draws a ray's disc from above (and below),
+ * and cuts a shark open.
  */
-const VIEWS: Readonly<Record<string, readonly string[]>> = {
+const VIEWS: Readonly<
+  Record<
+    string,
+    | readonly string[]
+    | ((build: Readonly<Record<string, unknown>>) => readonly string[])
+  >
+> = {
+  Fish: (build) =>
+    build.body === "disc"
+      ? ["top"]
+      : build.gills === "slits"
+        ? ["lateral", "section"]
+        : ["lateral"],
   Serpent: ["lateral", "top"],
   Reptile: ["lateral", "top"],
   Insect: ["lateral", "top"],
@@ -416,6 +431,14 @@ const VIEWS: Readonly<Record<string, readonly string[]>> = {
   Coral: ["lateral", "top", "section"],
   Plant: ["lateral", "section"],
 };
+
+function viewsOf(
+  plan: string,
+  build: Readonly<Record<string, unknown>>,
+): readonly string[] {
+  const v = VIEWS[plan] ?? ["lateral"];
+  return typeof v === "function" ? v(build) : v;
+}
 
 /**
  * What a body plan's render reads of its context at rest: nothing of
@@ -452,7 +475,7 @@ export function speciesAsset(
     family: SPECIES_FAMILY,
     kind: SPECIES_KIND,
     title: spec.title,
-    views: VIEWS[spec.plan] ?? ["lateral"],
+    views: viewsOf(spec.plan, spec.build),
     terms: spec.terms,
     parts,
     ...(anchors.length === 0 ? {} : { anchors }),

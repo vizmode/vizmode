@@ -1210,10 +1210,41 @@ void suite("the catalog", () => {
         "great_white_shark",
         "leafy_seadragon",
         "lined_seahorse",
+        "southern_stingray",
+        "spiny_dogfish",
         "zebrafish",
       ],
     );
-    assert.deepEqual(await found("sharks"), ["great_white_shark"]);
+    assert.deepEqual(await found("sharks"), [
+      "great_white_shark",
+      "spiny_dogfish",
+    ]);
+    // The cartilaginous fish, the rays by their English name, and a
+    // shark's insides by theirs.
+    assert.deepEqual(await found("elasmobranchs"), [
+      "great_white_shark",
+      "southern_stingray",
+      "spiny_dogfish",
+    ]);
+    assert.deepEqual(await found("batoids"), ["southern_stingray"]);
+    assert.equal(
+      (await both.search("skates and rays", { limit: 1 }))[0]?.name,
+      "southern_stingray",
+    );
+    assert.deepEqual(await found("stingray"), ["southern_stingray"]);
+    assert.deepEqual(await found("dogfish"), ["spiny_dogfish"]);
+    assert.deepEqual(
+      (await both.search("spiral valve", { limit: 2 }))
+        .map((c) => c.name)
+        .sort(),
+      ["great_white_shark", "spiny_dogfish"],
+    );
+    assert.deepEqual(
+      (await both.search("ampullae of Lorenzini", { limit: 3 }))
+        .map((c) => c.name)
+        .sort(),
+      ["great_white_shark", "southern_stingray", "spiny_dogfish"],
+    );
     assert.deepEqual(await found("salmonid"), ["atlantic_salmon"]);
     assert.deepEqual(await found("flatfish"), ["european_plaice"]);
     assert.deepEqual(await found("damselfish"), ["clownfish"]);

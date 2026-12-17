@@ -1,0 +1,41 @@
+{
+  "name": "southern_stingray",
+  "title": "Southern stingray",
+  "plan": "Fish",
+  "build": {
+    "body": "disc",
+    "dorsal": "none",
+    "anal": "none",
+    "gills": "slits",
+    "mouthAt": "under",
+    "rays": false,
+    "sting": true,
+    "ampullae": true,
+    "color": "#6e6a52",
+    "belly": "#f1efe8",
+    "fins": "#6a654d"
+  },
+  "terms": {
+    "common": ["southern stingray", "stingray"],
+    "scientific": ["Hypanus americanus"],
+    "ncbitaxon": ["NCBITaxon:2484686"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Dasyatis_americana/",
+      "facts": "a broad, flat disc of the body, pectoral fins and head; a diamond-shaped disc about 1.2 times as broad as it is long; a tail up to twice as long as the body, carrying a sharp, serrated, venomous spine; the gills on the underside; the eyes on top of the head, with spiracles to take in water from above; dark gray, green or brown"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Southern_stingray",
+      "facts": "a flattened, diamond-shaped body, more angular than other rays'; olive brown to green on top in adults, the underside white; a slender tail with a long, serrated, venomous spine at its base; the eyes on top of the head with the spiracles"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Ampullae_of_Lorenzini",
+      "facts": "electroreceptors whose pores are concentrated in the skin round the snout and mouth of sharks and rays"
+    }
+  ]
+}
