@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { suite, test } from "node:test";
-import { testShaper } from "./fixtures.ts";
+import { builtByCount, testShaper } from "./fixtures.ts";
 import type { Asset, AssetTable } from "../src/catalog.ts";
 import { ASSET_PROPS, assetNames, encodeAsset } from "../src/catalog.ts";
 import { setAssetLoader } from "../src/catalog-load.ts";
@@ -373,6 +373,24 @@ void suite("Arachnid", () => {
       "facing",
     ]) {
       assert.ok(!BUILD_PROPS.Arachnid!.includes(k), k);
+    }
+  });
+
+  void test("a frame of a walk builds the legs, the body kept", async () => {
+    // A walk moves only the legs: the body is kept apart from the stride
+    // and a frame builds the eight legs, under a phone's 12,500.
+    for (const asset of ARACHNIDS) {
+      for (const view of ["side", "above"]) {
+        const { made, errors } = await builtByCount(
+          "Arachnid",
+          { asset, view },
+          "stride",
+          PINS,
+        );
+        const name = `${asset} ${view}`;
+        assert.deepEqual(errors, [], name);
+        assert.ok(made < 12500, `${name}: ${made}`);
+      }
     }
   });
 });

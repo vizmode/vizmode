@@ -90,3 +90,23 @@ export class Slots<A> {
     return out;
   }
 }
+
+/**
+ * `f`, asked again at the value it was last asked at, giving what it
+ * gave then: the slots of one drawing that a count moves together, its
+ * legs, are drawn from one solve of the count.
+ */
+export function lastOf<A, T>(
+  f: (x: A) => T,
+  same: (a: A, b: A) => boolean = Object.is,
+): (x: A) => T {
+  let at: A | undefined;
+  let was: T | undefined;
+  return (x) => {
+    if (was === undefined || at === undefined || !same(x, at)) {
+      at = x;
+      was = f(x);
+    }
+    return was;
+  };
+}

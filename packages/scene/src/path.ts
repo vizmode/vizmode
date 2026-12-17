@@ -348,6 +348,32 @@ export function simplified(
   return pts.filter((_, i) => keep[i] === 1);
 }
 
+/**
+ * A closed outline's points with those dropped that lie within `tol` of
+ * the chord between the points kept beside them (`simplified`, to the
+ * chord), taken as two lines from its first point to the point farthest
+ * from it and back, so that both ends of a sliver, a tooth or a spike,
+ * are kept however narrow it is.
+ */
+export function simplifiedLoop(pts: readonly Vec[], tol: number): Vec[] {
+  const n = pts.length;
+  if (n < 4) {
+    return [...pts];
+  }
+  const [x0, y0] = pts[0]!;
+  let far = 0;
+  let m = 0;
+  for (let i = 1; i < n; i++) {
+    const d = Math.hypot(pts[i]![0] - x0, pts[i]![1] - y0);
+    if (d > far) {
+      [far, m] = [d, i];
+    }
+  }
+  const there = simplified(pts.slice(0, m + 1), tol, true);
+  const back = simplified([...pts.slice(m), pts[0]!], tol, true);
+  return [...there, ...back.slice(1, -1)];
+}
+
 /** Points a cubic is measured by, as a line through them. */
 const SAMPLES = 12;
 

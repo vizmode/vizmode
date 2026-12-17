@@ -49,6 +49,8 @@ import type { Vec } from "./geometry.ts";
 import { clamp, lerp } from "./kit.ts";
 import * as P from "./path.ts";
 import { turning } from "./posing.ts";
+import { keptPart } from "./memo.ts";
+import { Slots, lastOf } from "./slots.ts";
 import { suggest } from "./suggest.ts";
 import type { Camera, Piece, Station, V3 } from "./tube.ts";
 import {
@@ -995,11 +997,19 @@ function fuzz(
   );
 }
 
-export function drawArachnid(
-  b: ArachnidBuild,
-  rootKey = "arachnid",
-): Element[] {
+/** A drawing with the legs left as slots, drawn at a stride. */
+interface Drawn {
+  readonly els: Element[];
+  readonly slots: Slots<number>;
+}
+
+/**
+ * An arachnid's elements at rest, with each leg a slot drawn at the
+ * stride: a walk moves only the legs, and the body holds still.
+ */
+function drawnOf(b: ArachnidBuild): Drawn {
   const { cam, body, eyes, front } = solve(b);
+  const slots = new Slots<number>();
   const c = b.colors;
   const toner = tonerOf();
   const above = cam.sin > 0.9;
@@ -1019,6 +1029,7 @@ export function drawArachnid(
     tone,
     toner,
     b.outline,
+    { keep: true },
   );
   const hairs = b.hairs ? { color: c.hair, len: body.pl.R * 0.16 } : undefined;
   const far = (side: -1 | 1): boolean => !above && side === 1;
@@ -1034,8 +1045,16 @@ export function drawArachnid(
     );
   const back: Element[] = [];
   const fore: Element[] = [];
-  for (const l of body.legs) {
-    (above || far(l.side) ? back : fore).push(legEl(l));
+  const legsAt = lastOf((stride: number) =>
+    (stride === b.stride
+      ? body.legs
+      : legsOf({ ...b, stride }, body.pl, body.pro)
+    ).map(legEl),
+  );
+  for (const [i, l] of body.legs.entries()) {
+    (above || far(l.side) ? back : fore).push(
+      slots.slot((stride) => legsAt(stride)[i], [legsAt(b.stride)[i]!]),
+    );
   }
   const headBack: Element[] = [];
   const headFore: Element[] = [];
@@ -1149,16 +1168,35 @@ export function drawArachnid(
         ]),
       ]
     : [];
-  const out: Element[] = [
-    ...back,
-    ...headBack,
-    ...fuzzEls,
-    ...chainEls,
-    ...eyeEls,
-    ...extra,
-    ...headFore,
-    ...fore,
-  ];
+  return {
+    els: [
+      ...back,
+      ...headBack,
+      ...fuzzEls,
+      ...chainEls,
+      ...eyeEls,
+      ...extra,
+      ...headFore,
+      ...fore,
+    ],
+    slots,
+  };
+}
+
+export function drawArachnid(
+  b: ArachnidBuild,
+  rootKey = "arachnid",
+): Element[] {
+  return drawPosed(b, drawnOf(b), rootKey);
+}
+
+/** A drawing at rest posed at the build's stride, in its root group. */
+function drawPosed(
+  b: ArachnidBuild,
+  d: Drawn,
+  rootKey = "arachnid",
+): Element[] {
+  const out = d.slots.posed(d.els, b.stride);
   const flip = b.facing === "left" ? -1 : 1;
   const q = b.turn?.squash ?? 1;
   return [
@@ -1430,6 +1468,23 @@ function buildIn(p: Props, ctx: RenderContext | undefined): ArachnidBuild {
   };
 }
 
+/** The drawings a render keeps apart from the stride, by their elements. */
+const KEPT = new WeakMap<readonly Element[], Drawn>();
+
+/**
+ * An arachnid's render. A walk moves only its legs, so it is drawn at
+ * rest, kept apart from the stride, and posed at it.
+ */
+function renderArachnid(p: Props, ctx: RenderContext): Element[] {
+  const b = buildIn(p, ctx);
+  const kept = keptPart("arachnid", { ...p, stride: 0 }, ctx, (q, c) => {
+    const d = drawnOf(buildIn(q, c));
+    KEPT.set(d.els, d);
+    return d.els;
+  });
+  return drawPosed(b, KEPT.get(kept) ?? drawnOf(b));
+}
+
 export const Arachnid = component({
   describe:
     "A spider or scorpion. Built from its parts, its body jointed plates: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. view: side (the default) or above. eyes: cluster (a tarantula's), rows (an orb weaver's), jumping (two great eyes ahead) or scorpion; palps: short or pincers; abdomen: oval, round or segmented (a scorpion's), with tail: true for its tail and sting; spinnerets, hairs: true. markings: none, cross (a garden spider's), spots, chevrons or hourglass (a widow's, under the abdomen, with red spots on top), in accent. proportions scales length, girth, cephalothorax, abdomen, legs, leg1 to leg4 (each pair's length), thick (the legs), eye, chelicerae, palps, tail and marks from 1. color, carapace, abdomenColor, legs, knees, rings (pale bands at the joints), chelicerae, pedipalps, eye, hair, border (the carapace's margin). mood: calm, alert (raised), threat (reared, first legs or pincers up, fangs out, sting forward); or drive raise, rear, fangs, sting and open (a scorpion's pincers) from 0 to 1, each winning over the mood. stride counts strides of the walk, four legs stepping at a time: animate a param from 0 to 3 for three. facing: right or left. Anchors: carapace, eye, fangs, palp, abdomen, tail, foot. Keyed parts: cephalothorax, pedicel, abdomen, pattern, eyes, chelicera, fang, pedipalp, pincer, leg1 to leg4 (each with Far), femur, patella, tibia, metatarsus, tarsus, spinnerets, tail, sting.",
@@ -1437,7 +1492,7 @@ export const Arachnid = component({
   presets: "asset",
   fixes: { outline: "outline" },
   blends: ["facing"],
-  render: (p: Props, ctx) => drawArachnid(buildIn(p, ctx)),
+  render: renderArachnid,
   anchors: (p: Props, ctx) => arachnidAnchors(buildIn(p, ctx)),
   bounds: (p: Props) => arachnidBounds(buildOf(p)),
 });

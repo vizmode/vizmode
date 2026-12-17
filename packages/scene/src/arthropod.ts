@@ -190,7 +190,8 @@ export function radiiAt(p: Placed, u: number): [number, number] {
  * in the order they are drawn: far to near where the body passes over
  * itself (a scorpion's tail over its back), else tail end first.
  * `pieces` gives a segment's markings, `tone` its step into light or
- * shade.
+ * shade, and `fine` how finely its outlines are drawn and whether a
+ * segment drawn as before is kept (`drawSegments`).
  */
 export function drawChain(
   cam: Camera,
@@ -200,6 +201,7 @@ export function drawChain(
   tone: (p: V3) => number,
   toner: (color: string, k: number) => string,
   outline?: string,
+  fine: Parameters<typeof drawSegments>[7] = {},
 ): Element[] {
   const { st } = ch;
   const n = st.length;
@@ -233,7 +235,7 @@ export function drawChain(
       tone: tone(st[j]!.p),
     });
   }
-  const segs = drawSegments(cam, st, styles, order, over, toner, outline);
+  const segs = drawSegments(cam, st, styles, order, over, toner, outline, fine);
   return order.map((j) => segs.get(j)!);
 }
 

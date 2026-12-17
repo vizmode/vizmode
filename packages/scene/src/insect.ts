@@ -50,6 +50,8 @@ import type { Vec } from "./geometry.ts";
 import { clamp, cycle, lerp } from "./kit.ts";
 import * as P from "./path.ts";
 import { turning } from "./posing.ts";
+import { keptPart } from "./memo.ts";
+import { Slots, lastOf } from "./slots.ts";
 import { suggest } from "./suggest.ts";
 import type { Camera, Piece, Station, V3 } from "./tube.ts";
 import {
@@ -1650,8 +1652,26 @@ function solve(b: InsectBuild) {
   return { cam, mo, body, head, wings };
 }
 
-export function drawInsect(b: InsectBuild, rootKey = "insect"): Element[] {
+/** What a walk and a wingbeat move: the legs, the wings and halteres. */
+interface Counts {
+  readonly stride: number;
+  readonly flap: number;
+}
+
+/** A drawing with what the counts move left as slots. */
+interface Drawn {
+  readonly els: Element[];
+  readonly slots: Slots<Counts>;
+}
+
+/**
+ * An insect's elements at rest, with each leg, haltere and the wings as
+ * slots drawn at the counts: a walk moves only the legs, a wingbeat only
+ * the wings and halteres, and the head, thorax and abdomen hold still.
+ */
+function drawnOf(b: InsectBuild): Drawn {
   const { cam, mo, body, head, wings } = solve(b);
+  const slots = new Slots<Counts>();
   const c = b.colors;
   const toner = tonerOf();
   const above = cam.sin > 0.9;
@@ -1673,6 +1693,7 @@ export function drawInsect(b: InsectBuild, rootKey = "insect"): Element[] {
     tone,
     toner,
     b.outline,
+    { keep: true },
   );
   const rings = c.rings;
   const legEl = (l: Limb): Element =>
@@ -1699,27 +1720,51 @@ export function drawInsect(b: InsectBuild, rootKey = "insect"): Element[] {
   const far = (side: -1 | 1): boolean => !above && side === 1;
   const back: Element[] = [];
   const front: Element[] = [];
-  for (const l of body.legs) {
-    (above || far(l.side) ? back : front).push(legEl(l));
+  const legsAt = lastOf((stride: number) =>
+    stride === b.stride
+      ? body.legs.map(legEl)
+      : legsOf({ ...b, stride }, body.pl, body.thorax).map(legEl),
+  );
+  for (const [i, l] of body.legs.entries()) {
+    (above || far(l.side) ? back : front).push(
+      slots.slot((at) => legsAt(at.stride)[i], [legsAt(b.stride)[i]!]),
+    );
   }
-  for (const h of halteresOf(b, body, mo)) {
-    (above || far(h.side) ? back : front).push(drawHaltere(b, cam, h, toner));
+  const motion = lastOf((flap: number) =>
+    flap === b.flap ? mo : motionOf({ ...b, flap }),
+  );
+  const halteresAt = lastOf((flap: number) =>
+    halteresOf(b, body, motion(flap)).map((h) => drawHaltere(b, cam, h, toner)),
+  );
+  for (const [i, h] of halteresOf(b, body, mo).entries()) {
+    (above || far(h.side) ? back : front).push(
+      slots.slot((at) => halteresAt(at.flap)[i], [halteresAt(b.flap)[i]!]),
+    );
   }
   // The wings, by how near their middles are: far ones before the body,
   // near ones and those over the back after it.
   const bodyDepth = depth(cam, mid);
-  const wingEls = wings
-    .map((w) => ({ w, d: depth(cam, wingPoint(w, 0.5, 0.1)) }))
-    .sort((x, y) => x.d - y.d);
-  const behind: Element[] = [];
-  const over: Element[] = [];
-  for (const { w, d } of wingEls) {
-    const el = drawWing(b, cam, w, toner);
-    (d < bodyDepth - 1e-6 && !(above && d > bodyDepth - 0.3 * body.pl.L)
-      ? behind
-      : over
-    ).push(el);
-  }
+  const wingsAt = lastOf((flap: number) => {
+    const ws = flap === b.flap ? wings : wingsOf(b, body, motion(flap));
+    const behind: Element[] = [];
+    const over: Element[] = [];
+    for (const { w, d } of ws
+      .map((w) => ({ w, d: depth(cam, wingPoint(w, 0.5, 0.1)) }))
+      .sort((x, y) => x.d - y.d)) {
+      const el = drawWing(b, cam, w, toner);
+      (d < bodyDepth - 1e-6 && !(above && d > bodyDepth - 0.3 * body.pl.L)
+        ? behind
+        : over
+      ).push(el);
+    }
+    return { behind, over };
+  });
+  const behind = [
+    slots.slot((at) => wingsAt(at.flap).behind, wingsAt(b.flap).behind),
+  ];
+  const over = [
+    slots.slot((at) => wingsAt(at.flap).over, wingsAt(b.flap).over),
+  ];
   const headFar: Element[] = [];
   const headNear: Element[] = [];
   for (const e of head.eyes) {
@@ -1789,16 +1834,28 @@ export function drawInsect(b: InsectBuild, rootKey = "insect"): Element[] {
         ]),
       ]
     : [];
-  const out: Element[] = [
-    ...behind,
-    ...back,
-    ...headFar,
-    ...hair,
-    ...chainEls,
-    ...headNear,
-    ...front,
-    ...over,
-  ];
+  return {
+    els: [
+      ...behind,
+      ...back,
+      ...headFar,
+      ...hair,
+      ...chainEls,
+      ...headNear,
+      ...front,
+      ...over,
+    ],
+    slots,
+  };
+}
+
+export function drawInsect(b: InsectBuild, rootKey = "insect"): Element[] {
+  return drawPosed(b, drawnOf(b), rootKey);
+}
+
+/** A drawing at rest posed at the build's counts, in its root group. */
+function drawPosed(b: InsectBuild, d: Drawn, rootKey = "insect"): Element[] {
+  const out = d.slots.posed(d.els, { stride: b.stride, flap: b.flap });
   const flip = b.facing === "left" ? -1 : 1;
   const q = b.turn?.squash ?? 1;
   return [
@@ -2129,6 +2186,24 @@ function buildIn(p: Props, ctx: RenderContext | undefined): InsectBuild {
   };
 }
 
+/** The drawings a render keeps apart from the counts, by their elements. */
+const KEPT = new WeakMap<readonly Element[], Drawn>();
+
+/**
+ * An insect's render. A walk moves only its legs and a wingbeat only
+ * its wings, so it is drawn at rest, kept apart from the counts, and
+ * posed at them.
+ */
+function renderInsect(p: Props, ctx: RenderContext): Element[] {
+  const b = buildIn(p, ctx);
+  const kept = keptPart("insect", { ...p, stride: 0, flap: 0 }, ctx, (q, c) => {
+    const d = drawnOf(buildIn(q, c));
+    KEPT.set(d.els, d);
+    return d.els;
+  });
+  return drawPosed(b, KEPT.get(kept) ?? drawnOf(b));
+}
+
 export const Insect = component({
   describe:
     "An insect. Built from its parts, head, thorax and abdomen as jointed plates: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. view: side (the default) or above. antennae: thread, elbowed (an ant's or a bee's), clubbed (a butterfly's) or bristle (a dragonfly's); mouth: mandibles, lapping (a bee's tongue, put out to feed), proboscis (a butterfly's, coiled until it feeds), piercing (a mosquito's, straight) or sponging (a fly's, a pad put down to feed). wings: none, membranous (two clear pairs), net (a dragonfly's four, densely veined), scaled (a butterfly's, patterned), elytra (a beetle's hard covers, lifted only to fly on clear hind wings) or halteres (a fly's one clear pair, the hind pair knobbed stalks); rest: folded (flat over the back), spread (out to the sides) or upright (closed over the back). waist: broad, narrow or node (an ant's); abdomen: oval, pointed, long or round (a ladybird's dome). forelegs: walking or tucked (a butterfly's). markings: none, bands, spots (marks counts them) or stripe, in accent; sting, hairs, ocelli: true. proportions scales length, girth, head, thorax, abdomen, legs, antennae, eye, wings, mandibles and marks from 1. color, head, thorax, abdomenColor, legs, eye, wing, underside, veins, border, dots (a butterfly's margin), elytra, collar (pale patches on the thorax), hair, rings (pale bands on the legs). mood: calm, alert (raised, antennae up), flying (legs drawn up, wings out), defensive (reared, mandibles open, abdomen curled, wings flashed), feeding (head down, mouthparts out); or drive raise, fly, spread, gape, curl and feed (0 to 1), each winning over the mood. stride counts strides of the alternating-tripod walk: animate a param from 0 to 3 for three. flap counts wingbeats of spread wings. facing: right or left. Anchors: head, eye, antenna, mouth, thorax, wing, abdomen, foot. Keyed parts: head, eye, ocelli, antenna, mandible, proboscis, thorax, waist, abdomen, sting, pattern, forewing, hindwing, haltere, elytra, foreleg, midleg, hindleg (each with Far), coxa, femur, tibia, tarsus.",
@@ -2136,7 +2211,7 @@ export const Insect = component({
   presets: "asset",
   fixes: { outline: "outline" },
   blends: ["facing"],
-  render: (p: Props, ctx) => drawInsect(buildIn(p, ctx)),
+  render: renderInsect,
   anchors: (p: Props, ctx) => insectAnchors(buildIn(p, ctx)),
   bounds: (p: Props) => insectBounds(buildOf(p)),
 });

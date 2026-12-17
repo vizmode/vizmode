@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { suite, test } from "node:test";
-import { testShaper } from "./fixtures.ts";
+import { builtByCount, testShaper } from "./fixtures.ts";
 import type { Asset, AssetTable } from "../src/catalog.ts";
 import { ASSET_PROPS, assetNames, encodeAsset } from "../src/catalog.ts";
 import { setAssetLoader } from "../src/catalog-load.ts";
@@ -410,6 +410,30 @@ void suite("Insect", () => {
       "facing",
     ]) {
       assert.ok(!BUILD_PROPS.Insect!.includes(k), k);
+    }
+  });
+
+  void test("a frame of a walk or a wingbeat builds the legs or the wings, the body kept", async () => {
+    // A walk moves only the legs and a wingbeat only the wings and
+    // halteres: the head, thorax and abdomen are kept apart from both
+    // counts and a frame builds what moves, well under a phone's 12,500.
+    for (const asset of INSECTS) {
+      for (const view of ["side", "above"]) {
+        // A worker ant has no wings to beat.
+        for (const count of asset === "red_wood_ant"
+          ? ["stride"]
+          : ["stride", "flap"]) {
+          const { made, errors } = await builtByCount(
+            "Insect",
+            { asset, view },
+            count,
+            PINS,
+          );
+          const name = `${asset} ${view} ${count}`;
+          assert.deepEqual(errors, [], name);
+          assert.ok(made < 6000, `${name}: ${made}`);
+        }
+      }
     }
   });
 });

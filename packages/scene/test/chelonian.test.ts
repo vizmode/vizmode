@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { suite, test } from "node:test";
-import { testShaper } from "./fixtures.ts";
+import { builtByCount, testShaper } from "./fixtures.ts";
 import type { Asset, AssetTable } from "../src/catalog.ts";
 import { ASSET_PROPS, assetNames, encodeAsset } from "../src/catalog.ts";
 import { setAssetLoader } from "../src/catalog-load.ts";
@@ -387,6 +387,26 @@ void suite("Chelonian", () => {
       "facing",
     ]) {
       assert.ok(!BUILD_PROPS.Chelonian!.includes(k), k);
+    }
+  });
+
+  void test("a frame of a walk or a stroke builds the legs, the shell kept", async () => {
+    // A walk or a stroke moves only the legs: the shell, head and tail
+    // are kept apart from the counts and a frame builds the legs, well
+    // under a phone's 12,500.
+    for (const asset of TURTLES) {
+      const count = asset === "green_sea_turtle" ? "stroke" : "stride";
+      for (const view of ["side", "above"]) {
+        const { made, errors } = await builtByCount(
+          "Chelonian",
+          { asset, view },
+          count,
+          PINS,
+        );
+        const name = `${asset} ${view} ${count}`;
+        assert.deepEqual(errors, [], name);
+        assert.ok(made < 4000, `${name}: ${made}`);
+      }
     }
   });
 });

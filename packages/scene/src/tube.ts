@@ -474,6 +474,41 @@ export function skinOutline(
   return [...ring(s0, s1, 0, v0, 1), ...far];
 }
 
+/**
+ * The outline of the run of segments k to m whole, as `skinOutline`
+ * draws each: the near half of station k's ring, the run's side through
+ * each station between, the near half of station m + 1's ring, and its
+ * other side back. Neighboring segments share the ring between them, so
+ * this is the outline of all of them together where no segment of the
+ * run folds over another.
+ */
+export function bandOutline(
+  c: Camera,
+  st: readonly Station[],
+  k: number,
+  m: number,
+): Vec[] {
+  const v: number[] = [facingAngle(c, st[k]!)];
+  for (let i = k + 1; i <= m + 1; i++) {
+    v.push(near(facingAngle(c, st[i]!), v[v.length - 1]!));
+  }
+  const ring = (i: number, dir: 1 | -1): Vec[] =>
+    Array.from({ length: 13 }, (_, n) =>
+      project(c, surface(st[i]!, v[i - k]! + dir * (-90 + 15 * n))),
+    );
+  const side = (i: number, sd: 1 | -1): Vec =>
+    project(c, surface(st[i]!, v[i - k]! + sd * 90));
+  const out = ring(k, 1);
+  for (let i = k + 1; i <= m; i++) {
+    out.push(side(i, 1));
+  }
+  out.push(...ring(m + 1, -1));
+  for (let i = m; i > k; i--) {
+    out.push(side(i, -1));
+  }
+  return out;
+}
+
 /** The silhouette of a station's cross-section where the body points at the viewer. */
 export function capOutline(c: Camera, st: Station, grow = 1): Vec[] {
   return Array.from({ length: 16 }, (_, i) =>
@@ -657,6 +692,100 @@ function ccw(pts: Vec[]): Vec[] {
   return area < 0 ? pts.slice().reverse() : pts;
 }
 
+/** Segments drawn lately, by what they were drawn from (`segmentKey`). */
+const DRAWN = new Map<string, Element>();
+
+/** As many segments as a few bodies have, drawn at two frames. */
+const KEPT_SEGMENTS = 4096;
+
+function keepDrawn(key: string, el: Element): void {
+  DRAWN.set(key, el);
+  if (DRAWN.size > KEPT_SEGMENTS) {
+    DRAWN.delete(DRAWN.keys().next().value!);
+  }
+}
+
+/**
+ * A digest of everything segment j is drawn from: two 32-bit hashes
+ * over the bits of every number and the characters of every name, so
+ * two segments drawn from the same things share it, and two drawn from
+ * different things, as near as matters, never do.
+ */
+function segmentKey(
+  c: Camera,
+  st: readonly Station[],
+  styles: readonly SegmentStyle[],
+  j: number,
+  lies: readonly number[],
+  outline: string | undefined,
+  tol: number,
+): string {
+  const h = new Digest();
+  h.num(c.cos)
+    .num(c.sin)
+    .num(tol)
+    .text(outline ?? "");
+  for (const x of [st[j], st[j + 1], st[j + 2]]) {
+    h.station(x);
+  }
+  for (const s of [styles[j]!, styles[j + 1]]) {
+    if (s === undefined) {
+      h.num(-1);
+      continue;
+    }
+    h.text(s.part).text(s.skin).num(s.tone).num(s.pieces.length);
+    for (const p of s.pieces) {
+      h.text(p.part).text(p.id).text(p.color).num(p.at.length);
+      for (const [t, theta] of p.at) {
+        h.num(t).num(theta);
+      }
+    }
+  }
+  h.num(lies.length);
+  for (const k of lies) {
+    h.station(st[k]).station(st[k + 1]);
+  }
+  return h.key();
+}
+
+/** Two running 32-bit hashes, FNV-1a and a multiply-rotate. */
+class Digest {
+  #a = 0x811c9dc5;
+  #b = 0x9e3779b9;
+  readonly #f = new Float64Array(1);
+  readonly #u = new Uint32Array(this.#f.buffer);
+  #word(w: number): void {
+    this.#a = Math.imul(this.#a ^ w, 0x01000193) >>> 0;
+    this.#b = Math.imul((this.#b ^ w) >>> 0, 0x85ebca6b);
+    this.#b = ((this.#b << 13) | (this.#b >>> 19)) >>> 0;
+  }
+  num(x: number): this {
+    this.#f[0] = x;
+    this.#word(this.#u[0]!);
+    this.#word(this.#u[1]!);
+    return this;
+  }
+  text(s: string): this {
+    this.#word(s.length);
+    for (let i = 0; i < s.length; i++) {
+      this.#word(s.charCodeAt(i));
+    }
+    return this;
+  }
+  station(x: Station | undefined): this {
+    if (x === undefined) {
+      return this.num(-2);
+    }
+    for (const v of [x.p, x.t, x.u, x.l]) {
+      this.num(v[0]).num(v[1]).num(v[2]);
+    }
+    return this.num(x.rx).num(x.ry);
+  }
+  key(): string {
+    return `${this.#a.toString(36)}.${this.#b.toString(36)}`;
+  }
+}
+
 /** How far each segment reaches into the one drawn before it, as a share of it. */
 const SEAM = 0.15;
 
@@ -666,6 +795,16 @@ const SEAM = 0.15;
  * `s<j>/<part>`. `under` lists, for a segment, the segments it lies
  * over: it shades them along its edges, clipped to them, a shadow where
  * one pass of the body rests on another.
+ *
+ * Two things keep what a frame builds small where a count moves the
+ * body (#240). With `fine.tol` above 0, each outline keeps only the
+ * points that stand more than `tol` off the chord between the points
+ * kept beside them, a ring round the body seen nearly edge on being
+ * close to a line, and a shadow is clipped to each run of segments it
+ * falls on as one outline (`bandOutline`). With `fine.keep`, a segment
+ * drawn from the same stations, style and segments under it as a
+ * segment drawn before is the element drawn then, so a count that moves
+ * part of the body builds that part.
  */
 export function drawSegments(
   c: Camera,
@@ -675,13 +814,28 @@ export function drawSegments(
   under: ReadonlyMap<number, readonly number[]>,
   tone: (color: string, k: number) => string,
   outline?: string,
+  fine: { readonly tol?: number; readonly keep?: boolean } = {},
 ): Map<number, Element> {
+  const tol = fine.tol ?? 0;
   const out = new Map<number, Element>();
+  const fit = (pts: Vec[]): Vec[] =>
+    tol > 0 ? P.simplifiedLoop(pts, tol) : pts;
+  const shape = (pts: Vec[], opts: Parameters<typeof polygon>[1]): Element =>
+    polygon(tol > 0 ? P.simplifiedLoop(pts, tol) : pts, opts);
   for (const j of order) {
     const s = styles[j]!;
     const s0 = st[j]!;
     const s1 = st[j + 1]!;
     const s2 = st[j + 2];
+    const key =
+      fine.keep === true
+        ? segmentKey(c, st, styles, j, under.get(j) ?? [], outline, tol)
+        : undefined;
+    const was = key === undefined ? undefined : DRAWN.get(key);
+    if (was !== undefined) {
+      out.set(j, was);
+      continue;
+    }
     // The same marking on the segment behind, where it goes on.
     const behind = new Map(
       (styles[j + 1]?.pieces ?? []).map((p) => [p.id, p] as const),
@@ -689,12 +843,31 @@ export function drawSegments(
     const els: Element[] = [];
     const lies = under.get(j) ?? [];
     if (lies.length > 0) {
-      const clip: P.Path = lies.flatMap((k) =>
-        P.polyline(ccw(skinOutline(c, st[k]!, st[k + 1]!)), true),
+      // Finely, each run of segments it lies over is one outline.
+      const runs: [number, number][] = [];
+      for (const k of tol > 0 ? [...lies].sort((a, b) => a - b) : lies) {
+        const last = runs[runs.length - 1];
+        if (tol > 0 && last?.[1] === k - 1) {
+          last[1] = k;
+        } else {
+          runs.push([k, k]);
+        }
+      }
+      const clip: P.Path = runs.flatMap(([k, m]) =>
+        P.polyline(
+          fit(
+            ccw(
+              k === m
+                ? skinOutline(c, st[k]!, st[k + 1]!)
+                : bandOutline(c, st, k, m),
+            ),
+          ),
+          true,
+        ),
       );
       els.push(
         group({ key: "shadow", clip }, [
-          polygon(skinOutline(c, s0, s1, undefined, 0, 1.32), {
+          shape(skinOutline(c, s0, s1, undefined, 0, 1.32), {
             key: "fill",
             fill: "#0d0a08",
             stroke: null,
@@ -704,7 +877,7 @@ export function drawSegments(
       );
     }
     els.push(
-      polygon(skinOutline(c, s0, s1, s2, s2 === undefined ? 0 : SEAM), {
+      shape(skinOutline(c, s0, s1, s2, s2 === undefined ? 0 : SEAM), {
         key: "skin",
         fill: tone(s.skin, s.tone),
         stroke: null,
@@ -716,7 +889,7 @@ export function drawSegments(
     const b = project(c, s1.p);
     if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.35 * len3(sub3(s1.p, s0.p))) {
       els.push(
-        polygon(capOutline(c, depthOf(c, s0.p) >= depthOf(c, s1.p) ? s0 : s1), {
+        shape(capOutline(c, depthOf(c, s0.p) >= depthOf(c, s1.p) ? s0 : s1), {
           key: "cap",
           fill: tone(s.skin, s.tone),
           stroke: null,
@@ -754,7 +927,11 @@ export function drawSegments(
       }
       const list = byPart.get(p.part) ?? [];
       list.push(
-        polygon(o, { key: p.id, fill: tone(p.color, s.tone), stroke: null }),
+        shape(o, {
+          key: p.id,
+          fill: tone(p.color, s.tone),
+          stroke: null,
+        }),
       );
       byPart.set(p.part, list);
     }
@@ -787,10 +964,13 @@ export function drawSegments(
     }
     // A segment's skin and markings hold no text: they are pieces of one
     // body, overlapping on purpose so no seam shows.
-    out.set(
-      j,
-      group({ key: `s${j}`, container: false }, [group({ key: s.part }, els)]),
-    );
+    const el = group({ key: `s${j}`, container: false }, [
+      group({ key: s.part }, els),
+    ]);
+    out.set(j, el);
+    if (key !== undefined) {
+      keepDrawn(key, el);
+    }
   }
   return out;
 }

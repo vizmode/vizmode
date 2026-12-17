@@ -42,6 +42,8 @@ import type { Vec } from "./geometry.ts";
 import { clamp, cycle, lerp, smoothstep } from "./kit.ts";
 import * as P from "./path.ts";
 import { turning } from "./posing.ts";
+import { keptPart } from "./memo.ts";
+import { Slots, lastOf } from "./slots.ts";
 import { suggest } from "./suggest.ts";
 import type { Blade, Camera, V3 } from "./tube.ts";
 import {
@@ -1494,17 +1496,30 @@ function drawLeg(
   return group({ key: leg.key }, els);
 }
 
-export function drawChelonian(
-  b: ChelonianBuild,
-  rootKey = "chelonian",
-): Element[] {
+/** What a walk and a swimming stroke move: the legs. */
+interface Counts {
+  readonly stride: number;
+  readonly stroke: number;
+}
+
+/** A drawing with the legs left as slots, drawn at the counts. */
+interface Drawn {
+  readonly els: Element[];
+  readonly slots: Slots<Counts>;
+}
+
+/**
+ * A turtle's elements at rest, with its legs as slots drawn at the
+ * counts: a walk or a stroke moves only the legs, and the shell, the
+ * head and the tail hold still.
+ */
+function drawnOf(b: ChelonianBuild): Drawn {
   const sv = solve(b);
-  const { cam, s, legs, tail } = sv;
+  const { cam, s, tail } = sv;
   const tone = tonerOf();
   const c = b.colors;
+  const slots = new Slots<Counts>();
   const out: Element[] = [];
-  const far = legs.filter((l) => l.side === 1);
-  const near = legs.filter((l) => l.side === -1);
   // A flipper raised above the shell's rim on the near side is in front of it.
   const rimZ = s.base + s.zr + 0.05;
   const overShell = (l: Leg): boolean =>
@@ -1524,21 +1539,41 @@ export function drawChelonian(
       pts.every((q) =>
         shapes.some((sh) => sh.length > 2 && insidePolygon(sh, q)),
       );
-  // A near leg hides a far one too: its two segments, each as narrow as
-  // it is drawn at its narrower end.
   const tp = tail.map((p) => project(cam, p));
-  const nearShapes = [
-    ...near.flatMap((l) => legShapes(b, sv, l)),
-    hull([
-      ...ring(tp[0]!, 0.9 * 0.06 * b.q.tail),
-      ...ring(tp[1]!, 0.9 * 0.012),
-    ]),
-  ];
-  out.push(
-    ...far
-      .filter((l) => !hiddenBy(inside, ...nearShapes)(legReach(b, sv, l)))
-      .map((l) => drawLeg(b, sv, l, tone)),
+  const tailShape = hull([
+    ...ring(tp[0]!, 0.9 * 0.06 * b.q.tail),
+    ...ring(tp[1]!, 0.9 * 0.012),
+  ]);
+  // The legs at the counts: the far ones, the near ones under the
+  // shell's rim and those raised over it.
+  const legsAt = lastOf(
+    (at: Counts) => {
+      const now =
+        at.stride === b.stride && at.stroke === b.stroke
+          ? sv
+          : solve({ ...b, ...at });
+      const far = now.legs.filter((l) => l.side === 1);
+      const near = now.legs.filter((l) => l.side === -1);
+      // A near leg hides a far one too: its two segments, each as narrow
+      // as it is drawn at its narrower end.
+      const nearShapes = [
+        ...near.flatMap((l) => legShapes(b, now, l)),
+        tailShape,
+      ];
+      return {
+        far: far
+          .filter((l) => !hiddenBy(inside, ...nearShapes)(legReach(b, now, l)))
+          .map((l) => drawLeg(b, now, l, tone)),
+        under: near
+          .filter((l) => !overShell(l))
+          .map((l) => drawLeg(b, now, l, tone)),
+        over: near.filter(overShell).map((l) => drawLeg(b, now, l, tone)),
+      };
+    },
+    (x, y) => x.stride === y.stride && x.stroke === y.stroke,
   );
+  const rest = legsAt({ stride: b.stride, stroke: b.stroke });
+  out.push(slots.slot((at) => legsAt(at).far, rest.far));
   if (!hiddenBy(inside)(tp)) {
     out.push(
       capsule(
@@ -1561,9 +1596,7 @@ export function drawChelonian(
     }),
   );
   out.push(...drawHead(b, sv, tone, hiddenBy(shellShape, bridgeShape)));
-  out.push(
-    ...near.filter((l) => !overShell(l)).map((l) => drawLeg(b, sv, l, tone)),
-  );
+  out.push(slots.slot((at) => legsAt(at).under, rest.under));
   const bridge = drawBridge(b, sv, tone);
   if (bridge !== null) {
     out.push(bridge);
@@ -1573,7 +1606,24 @@ export function drawChelonian(
     out.push(hinge);
   }
   out.push(drawCarapace(b, sv, tone));
-  out.push(...near.filter(overShell).map((l) => drawLeg(b, sv, l, tone)));
+  out.push(slots.slot((at) => legsAt(at).over, rest.over));
+  return { els: out, slots };
+}
+
+export function drawChelonian(
+  b: ChelonianBuild,
+  rootKey = "chelonian",
+): Element[] {
+  return drawPosed(b, drawnOf(b), rootKey);
+}
+
+/** A drawing at rest posed at the build's counts, in its root group. */
+function drawPosed(
+  b: ChelonianBuild,
+  d: Drawn,
+  rootKey = "chelonian",
+): Element[] {
+  const out = d.slots.posed(d.els, { stride: b.stride, stroke: b.stroke });
   const flip = b.facing === "left" ? -1 : 1;
   const q = b.turn?.squash ?? 1;
   return [
@@ -1873,6 +1923,28 @@ function buildIn(p: Props, ctx: RenderContext | undefined): ChelonianBuild {
   };
 }
 
+/** The drawings a render keeps apart from the counts, by their elements. */
+const KEPT = new WeakMap<readonly Element[], Drawn>();
+
+/**
+ * A turtle's render. A walk or a stroke moves only its legs, so it is
+ * drawn at rest, kept apart from the counts, and posed at them.
+ */
+function renderChelonian(p: Props, ctx: RenderContext): Element[] {
+  const b = buildIn(p, ctx);
+  const kept = keptPart(
+    "chelonian",
+    { ...p, stride: 0, stroke: 0 },
+    ctx,
+    (q, c) => {
+      const d = drawnOf(buildIn(q, c));
+      KEPT.set(d.els, d);
+      return d.els;
+    },
+  );
+  return drawPosed(b, KEPT.get(kept) ?? drawnOf(b));
+}
+
 export const Chelonian = component({
   describe:
     "A turtle or tortoise. Built from its parts, a rigid shell of horn scutes, a domed carapace over a flat plastron, the head, legs and tail coming out of its openings: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. shell: domed (a tortoise's), flat (a pond turtle's) or sea (a teardrop); feet: columns (a tortoise's), claws, webbed or flippers, by shell if left out. neck: hidden (drawn straight back), side (folded sideways under the rim) or fixed (a sea turtle's, never drawn in). hinge: a box turtle's plastron, closing the shell when withdrawn. scutes: rings (growth rings), rays, lines or spots, in accent; headMarks: stripes (on head, neck and legs), spots or plates, in headAccent. proportions scales width, height, neck, head, legs, tail, eye and flippers from 1. color (the carapace), seams, accent, plastron, skin, beak, ear (a patch behind the eye), iris, headAccent. mood: calm, alert (head up, standing tall), withdrawn (head and legs drawn in), basking (stretched out, head raised) or swimming; or drive neckOut, lift, legs, stand, splay and swim (0 to 1), each winning over the mood. stride counts steps of the walk, diagonal legs together, and stroke swimming strokes, a sea turtle's flippers beating together: animate a param from 0 to 3 for three. Anchors: nose, mouth, eye, head, shell, foot, tail. Keyed parts: head, eye, beak, ear, mouth, neck, carapace, scutes, vertebral, costal, marginal, pattern, plastron, hinge, foreleg, hindleg (each with Far), flipper, flipperFar, tail.",
@@ -1880,7 +1952,7 @@ export const Chelonian = component({
   presets: "asset",
   fixes: { outline: "outline" },
   blends: ["facing"],
-  render: (p: Props, ctx) => drawChelonian(buildIn(p, ctx)),
+  render: renderChelonian,
   anchors: (p: Props, ctx) => chelonianAnchors(buildIn(p, ctx)),
   bounds: (p: Props) => chelonianBounds(buildOf(p)),
 });
