@@ -16,6 +16,7 @@ import type { SpeciesBody } from "../src/species.ts";
 import {
   BUILD_PROPS,
   PLAN_PARTS,
+  PLAN_SHOWS,
   overBuild,
   speciesProblems,
 } from "../src/species.ts";
@@ -38,6 +39,8 @@ const FISH = [
   "clownfish",
   "great_white_shark",
   "european_plaice",
+  "spiny_dogfish",
+  "southern_stingray",
 ];
 
 const PINS: AssetTable = Object.fromEntries(
@@ -90,6 +93,9 @@ function marks(f: Frame): Set<string> {
 function anchor(f: Frame, name: string): Vec {
   return f.nodes.get("n")!.anchors[name]!;
 }
+
+/** A ray's build: a disc, its gills slits, no fins on its back. */
+const RAY = { body: "disc", gills: "slits", rays: false, dorsal: "none" };
 
 const SHARK = {
   rays: false,
@@ -304,9 +310,283 @@ void suite("Fish", () => {
       e!,
       /prop "adipose": an adipose fin sits between the dorsal fin and the tail/,
     );
+    for (const [props, said] of [
+      [
+        { section: true },
+        /prop "section": the cut shows a cartilaginous fish inside.*give "gills": "slits"/,
+      ],
+      [
+        { ...SHARK, body: "disc", section: true },
+        /prop "section": the cut is drawn for a shark in profile, not a ray's disc/,
+      ],
+      [
+        { view: "above" },
+        /prop "view": only a ray's disc is drawn from above; this fish's body is fusiform/,
+      ],
+      [
+        { ...RAY, view: "side" },
+        /prop "view": a ray's disc is drawn from above or below/,
+      ],
+      [
+        { ...RAY, gills: "cover" },
+        /prop "gills": a ray's gills are five pairs of slits under its disc/,
+      ],
+      [
+        { ...RAY, dorsal: "long" },
+        /prop "dorsal": a ray's dorsal fins are small ones on its tail/,
+      ],
+      [
+        { ...RAY, markings: "bars" },
+        /prop "markings": a ray's disc takes "markings": "spots"/,
+      ],
+      [{ sting: true }, /prop "sting": a sting is a ray's/],
+      [
+        { spines: true, dorsal: "none" },
+        /prop "spines": "spines" stand before the dorsal fins, and this fish has none/,
+      ],
+    ] as const) {
+      [e] = errors(draw(props));
+      assert.match(e!, said, JSON.stringify(props));
+    }
     [e] = errors(draw({ tail: "fan" }));
     assert.match(e!, /prop "tail"/);
     assert.match(e!, /forked/);
+  });
+
+  void test("a shark's spines, pores and second dorsal fin, and fins it lacks", () => {
+    const dogfish = { ...SHARK, tail: "heterocercal", anal: "none" };
+    const plain = draw(dogfish);
+    const k = keys(draw({ ...dogfish, spines: true, ampullae: true }));
+    assert.ok(k.has("spines") && k.has("spine0") && k.has("spine1"));
+    assert.ok(k.has("ampullae") && k.has("pore0"));
+    assert.ok(!keys(plain).has("spines") && !keys(plain).has("ampullae"));
+    assert.ok(!keys(plain).has("analFin") && keys(draw(SHARK)).has("analFin"));
+    // The second dorsal fin grows with its own proportion, alone.
+    const tall = (f: Frame) => {
+      const b = markBox(f.marks.find((m) => m.key.endsWith("dorsalFin2/fin"))!);
+      return b.y1 - b.y0;
+    };
+    const bigger = draw({ ...dogfish, proportions: { dorsal2: 2.4 } });
+    assert.ok(tall(bigger) > 2 * tall(plain));
+    assert.deepEqual(anchor(bigger, "dorsal"), anchor(plain, "dorsal"));
+    // No dorsal fin, no dorsal anchor.
+    const bare = draw({ dorsal: "none" });
+    assert.deepEqual(errors(bare), []);
+    assert.ok(!keys(bare).has("dorsalFin"));
+    assert.equal(bare.nodes.get("n")!.anchors.dorsal, undefined);
+  });
+
+  void test("a shark cut down its middle shows its cartilage and organs", () => {
+    const whole = draw(SHARK);
+    const cut = draw({ ...SHARK, section: true });
+    assert.deepEqual(errors(cut), []);
+    const k = keys(cut);
+    for (const part of [
+      "chondrocranium",
+      "brain",
+      "olfactorySac",
+      "jaws",
+      "pharynx",
+      "gillArches",
+      "gillFilaments",
+      "heart",
+      "sinusVenosus",
+      "atrium",
+      "ventricle",
+      "conusArteriosus",
+      "ventralAorta",
+      "dorsalAorta",
+      "vertebralColumn",
+      "tailColumn",
+      "spinalCord",
+      "esophagus",
+      "stomach",
+      "liver",
+      "spleen",
+      "spiralValve",
+      "rectalGland",
+      "colon",
+      "cloaca",
+      "kidney",
+      "ampullae",
+    ]) {
+      assert.ok(k.has(part), part);
+    }
+    // The slits' insides show in place of the slits, and the near
+    // paired fins are cut away: the far ones show behind the body.
+    assert.ok(!k.has("gillSlits"));
+    const order = cut.marks.map((m) => m.key);
+    const at = (end: string) => order.findIndex((key) => key.endsWith(end));
+    assert.ok(at("pectoralFin/fin") < at("body/shape"));
+    assert.ok(at("pelvicFin/fin") < at("body/shape"));
+    // Its box and anchors are the whole fish's, so a story can cut it
+    // open where it stands.
+    assert.deepEqual(cut.nodes.get("n")!.box, whole.nodes.get("n")!.box);
+    assert.deepEqual(
+      cut.nodes.get("n")!.anchors,
+      whole.nodes.get("n")!.anchors,
+    );
+    // Swimming and feeding, it keeps its parts.
+    const moving = draw({
+      ...SHARK,
+      section: true,
+      swim: 0.3,
+      mood: "feeding",
+    });
+    assert.deepEqual(errors(moving), []);
+    for (const key of marks(cut)) {
+      if (!key.includes("/teeth/") && !key.includes("/mouth/")) {
+        assert.ok(marks(moving).has(key), key);
+      }
+    }
+  });
+
+  void test("a shark's gill filaments are named only while it is cut open", async () => {
+    const label = (props: Record<string, unknown>, part: string): Frame =>
+      evaluateScene(
+        {
+          name: "t",
+          nodes: [
+            { id: "n", use: "Fish", props },
+            {
+              id: "c",
+              use: "Callouts",
+              props: { labels: [{ to: `n.${part}`, text: part }] },
+            },
+          ],
+          params: {},
+          camera: {},
+        },
+        STANDARD_COMPONENTS,
+        shaper,
+        { assets: PINS },
+      );
+    const named = async (props: Record<string, unknown>, part: string) => {
+      await label(props, part).pending;
+      return errors(label(props, part));
+    };
+    const shark = { asset: "great_white_shark" };
+    const e = await named(shark, "gillFilaments");
+    assert.equal(e.length, 1, e.join(" "));
+    assert.match(
+      e[0]!,
+      /"n\.gillFilaments" is not drawn now: .*give "section": true/,
+    );
+    assert.deepEqual(
+      await named({ ...shark, section: true }, "gillFilaments"),
+      [],
+    );
+    // The gills' place is a point on any fish, whole or cut.
+    assert.deepEqual(await named(shark, "gills"), []);
+    assert.deepEqual(await named({ ...shark, section: true }, "gills"), []);
+  });
+
+  void test("a ray's disc, from above and below", () => {
+    const above = draw({ ...RAY, sting: true });
+    const below = draw({ ...RAY, sting: true, ampullae: true, view: "below" });
+    assert.deepEqual([...errors(above), ...errors(below)], []);
+    const a = keys(above);
+    const b = keys(below);
+    for (const part of [
+      "body",
+      "head",
+      "eye",
+      "spiracle",
+      "pectoralFin",
+      "pelvicFin",
+      "tail",
+      "sting",
+    ]) {
+      assert.ok(a.has(part), part);
+    }
+    for (const part of [
+      "body",
+      "mouth",
+      "nostril",
+      "gillSlits",
+      "cloaca",
+      "ampullae",
+      "pectoralFin",
+      "pelvicFin",
+      "tail",
+    ]) {
+      assert.ok(b.has(part), part);
+    }
+    // Each side shows only what is on it.
+    for (const part of ["mouth", "gillSlits", "nostril", "cloaca"]) {
+      assert.ok(!a.has(part), part);
+    }
+    for (const part of ["eye", "spiracle", "sting"]) {
+      assert.ok(!b.has(part), part);
+    }
+    assert.ok(!keys(draw(RAY)).has("sting"));
+    // Broader than long, as a southern stingray's disc is.
+    const box = markBox(above.marks.find((m) => m.key.endsWith("body/shape"))!);
+    const [w, h] = [box.x1 - box.x0, box.y1 - box.y0];
+    assert.ok(h > 1.1 * w && h < 1.3 * w, `${w} ${h}`);
+    // Its anchors: the wingtip is the pectoral fin's, the sting on the tail.
+    const an = above.nodes.get("n")!.anchors;
+    assert.ok(Math.abs(an.pectoral![1]) > 0.6 && an.sting![0] < an.belly![0]);
+    // Of each pair, the key without a number is the ray's right one from
+    // above and from below alike, so turned over it lies across the
+    // middle, and its anchors with it.
+    const middle = (f: Frame, key: string): number => {
+      const box = markBox(
+        f.marks.find(
+          (m) => m.key.includes(`/${key}/`) || m.key.endsWith(`/${key}`),
+        )!,
+      );
+      return (box.y0 + box.y1) / 2;
+    };
+    const across = (key: string): void => {
+      const [ya, yb] = [middle(above, key), middle(below, key)];
+      assert.ok(
+        Math.sign(ya - middle(above, "body/shape")) ===
+          -Math.sign(yb - middle(below, "body/shape")),
+        key,
+      );
+    };
+    for (const key of [
+      "pelvicFin",
+      "pelvicFin2",
+      "pectoralFin",
+      "pectoralFin2",
+    ]) {
+      across(key);
+    }
+    const bn = below.nodes.get("n")!.anchors;
+    assert.ok(Math.sign(an.pectoral![1]) === -Math.sign(bn.pectoral![1]));
+    // The eye's twins and the spiracle's from above, the nostril's and
+    // the gill slits' from below: each unnumbered one on the right side.
+    const right = (f: Frame, key: string): boolean =>
+      middle(f, key) < middle(f, `${key}2`) ===
+      middle(f, "pelvicFin") < middle(f, "pelvicFin2");
+    for (const key of ["eye", "spiracle"]) {
+      assert.ok(right(above, key), key);
+    }
+    for (const key of ["nostril", "gillSlits"]) {
+      assert.ok(right(below, key), key);
+    }
+    // Swimming, waves run back along the wings; flat on whole waves,
+    // and its parts the same from one moment to the next.
+    assert.deepEqual(draw({ ...RAY, swim: 2 }).marks, draw(RAY).marks);
+    const w1 = draw({ ...RAY, swim: 0.3 });
+    const w2 = draw({ ...RAY, swim: 0.55 });
+    assert.notDeepEqual(w1.marks, draw(RAY).marks);
+    assert.deepEqual(marks(w1), marks(w2));
+    // Alert, its tail rises over its back, shorter seen from above.
+    const alert = draw({ ...RAY, mood: "alert" });
+    assert.ok(anchor(alert, "tail")[0] > anchor(draw(RAY), "tail")[0] + 0.3);
+    // Facing left mirrors it.
+    const left = draw({ ...RAY, sting: true, facing: "left" });
+    for (const key of ["nose", "eye", "tail", "pectoral", "sting"]) {
+      const p = anchor(above, key);
+      const q = anchor(left, key);
+      assert.ok(
+        Math.abs(p[0] + q[0]) < 1e-9 && Math.abs(p[1] - q[1]) < 1e-9,
+        key,
+      );
+    }
   });
 
   void test("its species round-trip: pinned, drawn by Fish alone, and the node's props over the build", async () => {
@@ -327,8 +607,15 @@ void suite("Fish", () => {
       assert.ok(TAXA[taxon] !== undefined, name);
       const f = await drawn({ asset: name, mood: "feeding", swim: 0.4 });
       assert.deepEqual(errors(f), [], name);
-      // What the species says it has, it draws.
-      const k = keys(await drawn({ asset: name }));
+      // What the species says it has, it draws, at rest or in a show:
+      // a ray's underside, a shark cut open.
+      const k = new Set<string>();
+      for (const shown of [{}, ...PLAN_SHOWS.Fish!]) {
+        const f = await drawn({ asset: name, ...shown });
+        if (errors(f).length === 0) {
+          keys(f).forEach((key) => k.add(key));
+        }
+      }
       for (const p of s.parts) {
         assert.ok(k.has(p.key), `${name}.${p.key}`);
       }
