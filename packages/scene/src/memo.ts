@@ -319,6 +319,9 @@ export interface Held {
   readonly parts: readonly {
     readonly part: string;
     readonly drawing: Rendered;
+    /** The props it read, by top-level name, and the params: what draws it again when they move. */
+    readonly reads: readonly string[];
+    readonly params: readonly string[];
   }[];
 }
 
@@ -617,6 +620,8 @@ function told(
     parts: (e.parts ?? []).map((q) => ({
       part: q.name,
       drawing: q.entry.rendered,
+      reads: inputsRead(q.entry.reads),
+      params: paramsOf(q.entry.reads),
     })),
   });
   if (sink !== undefined) {
@@ -637,9 +642,7 @@ function told(
       drawing: e.rendered,
     });
     for (const q of parts) {
-      const props = q.entry.reads.flatMap((r) =>
-        r.kind === "input" ? [r.name] : [],
-      );
+      const props = inputsRead(q.entry.reads);
       sink({
         use,
         own,
@@ -675,6 +678,11 @@ function keep(store: Kept, key: string, entry: Entry): void {
     }
     store.entries.delete(oldest);
   }
+}
+
+/** The props a part read, by top-level name. */
+function inputsRead(reads: readonly Read[]): string[] {
+  return reads.flatMap((r) => (r.kind === "input" ? [r.name] : []));
 }
 
 /** The params a render read, in the order it first read them. */

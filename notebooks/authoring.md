@@ -4082,3 +4082,60 @@ An arrival at another size went from about 59 to 32 ms (pea) and 37 to 25 ms (fl
 - `scene/test/memo.test.ts`: a hook that draws is counted with each drawing, and one that keeps what it worked out is counted only where it works it out.
 - `core/test/frame-cost.test.ts`: a hook's cost runs every frame while anything moves, though the node's render is kept, and the warning names the hook. It costs nothing while nothing moves.
 - `scene/test/plant.test.ts`: an `absent` hook that throws is the component's error, naming the component and the hook. The label that asked is judged without it.
+
+## Warming within bounds: a step a still page absorbs, a figure a phone can hold (#240; 2026-12-17)
+
+**The cost moved.** Warming a beat (warm.ts) takes what a beat's frames would draw and draws it before the beat plays, one moment a tick while the picture is still. That moves the cost from dropped frames to a frozen page. A freeze is worse than a choppy animation: while a moment draws, nothing scrolls, presses or captions. Kept drawings also stay in memory as long as their figure does.
+
+**The bounds:**
+
+- **A step: 50 ms on a mid phone**, 12.5 ms of the M1 Max at the check's fourfold slowdown. 50 ms is the long-task threshold, past which a page visibly stops answering a scroll or a press.
+- **A figure: 16 MB of kept drawings**, 1,500,000 numbers at the 10.2–10.6 bytes a number the heap was measured to hold. A phone tab is killed at a few hundred MB, often less on iOS. A story of a dozen figures keeping 16 MB each holds about 200 MB of drawings.
+
+Both are counted, never timed (`scene/test/warm-cost.ts`), as the frame-cost check counts a frame, so a test holds the same on a shared CI runner and on a busy computer. `scene/test/warm-bounds.test.ts` holds each plan's costliest warming to them. The first moment, the figure's arrival, is left out: it is drawn as the beat's start is, warmed or not.
+
+**What a step costs, counted.** The numbers a moment builds anew, as made.ts counts them, are only part of it. A figure's drawing spends most of its time in the scene's transcendental functions (libm.ts), which build no numbers. A lion's mane jellyfish's drawing makes 2.78 million libm calls for 28,600 numbers, and a sea star's 2.46 million for 128,000. So libm.ts now counts its calls (`libmCalls`). A moment costs 155 ns of the M1 Max a number and 116 ns a call, fitted by least squares to 113 timed moments of 22 beats across the plans, warmed one at a time on this computer:
+
+| beat | numbers | libm calls | model, ms | measured, ms |
+| --- | --- | --- | --- | --- |
+| lion's mane jellyfish, `clarity` | 28,574 | 2,781,530 | 327 | 569 |
+| moon jelly, `flat` | 6,520 | 1,056,509 | 124 | 82 |
+| ochre star, `lift` | 128,476 | 2,457,692 | 305 | 319 |
+| bay scallop, `gape` | 67,699 | 982,074 | 124 | 73 |
+| staghorn coral, `bleach` | 353,049 | 279,855 | 87 | 261 |
+| king cobra, `crawl` | 22,135 | 102,337 | 15 | 49 |
+| sunflower's flower, `open` | 50,901 | 102,553 | 20 | 51 |
+| common octopus, `crawl` | 69,305 | 53,280 | 17 | 16 |
+| American lobster, `stride` | 18,865 | 18,397 | 5 | 5 |
+| emperor scorpion, `stride` | 18,199 | 7,848 | 4 | 3 |
+
+Each row is the beat's slowest moment. Over the 106 moments the model puts at 2 ms or more, or that took 10 ms or more, measured over modeled is 0.96 at the first quartile, 1.41 at the median and 2.11 at the third. Single moments are timed once, so a collection or a first compile adds to some.
+
+**What the count still misses.** The worst misses are a figure's first drawing in a process, where code compiles. Apart from those:
+
+- a grooved brain coral's `extend` took 21 ms with almost nothing counted: its labyrinth's FFTs, which call no libm;
+- a beadlet anemone's `contract`, 33 ms for 7.6 modeled;
+- a peacock worm's `withdraw`, 39 ms for 10.7.
+
+The frame-cost check does not count libm calls either. A frame that calls libm heavily, as these figures' drawings do, costs more than the check says. That is a change to the check's rates and readings across the library, so it is left for its own change.
+
+**Warming drew motions that keep nothing.** It drew every motion at eighths, so that a part a frame draws partway would be made first. But a part that reads nothing the motion moves is the same along it. A lion's mane jellyfish's `clarity` drew eight 300–570 ms frames that kept nothing. A motion is now drawn only where it can make a part:
+
+- where a part a state held reads a param the motion carries, or a prop that moves;
+- or where a node it moves holds other parts, by identity, at one state than at another, as a plant's leaves come as it grows and a sunflower's florets open.
+
+A part that changes along a motion without reading it says its steps (memo.ts's `keepWarm`). To tell this, memo.ts's `Held` now gives each part's reads and params.
+
+**Checked.** Every species of 15 plans, in every show, each prop carried from rest (5,102 cases, on the drawings of the branch with #240's plans). Every part warmed before is still warmed, by count and by numbers. Warming draws about 36,000 moments where it drew 68,000.
+
+**Still over the bounds on main**, and left to each plan:
+
+| beat | step, ms of the M1 Max | held, numbers |
+| --- | --- | --- |
+| lion's mane jellyfish, `pulse` or `clarity` | 22–327 | 0 |
+| king cobra and ball python, `crawl` | 15–20 | within |
+| staghorn coral, `bleach` | 88 | 3,171,015 |
+| ochre star, `lift` | 308 | within |
+| bay scallop, `gape` | 124 | 0 |
+
+The lion's mane's step is its end state drawn again, 2.78 million libm calls.

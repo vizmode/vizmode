@@ -109,6 +109,14 @@ const PIO2 = [
 ];
 
 /** The tables, for the tests to check against 2/π and π computed. */
+/**
+ * The calls made to these functions, a nested one counted too: what a
+ * drawing computes beyond the numbers it returns, counted rather than
+ * timed (scene's test/warm-cost.ts). A software sine or power takes
+ * about 100 ns on the M1 Max, more than building a number does.
+ */
+export const libmCalls = { n: 0 };
+
 export const REDUCTION_TABLES = { TWO_OVER_PI, PIO2 } as const;
 
 const two24 = 1.6777216e7;
@@ -502,6 +510,7 @@ function kernelTan(x0: number, y0: number, iy: number): number {
 const reduced = [0, 0];
 
 export function sin(x: number): number {
+  libmCalls.n++;
   const ix = high(x) & 0x7fffffff;
   if (ix <= 0x3fe921fb) {
     return kernelSin(x, 0, 0);
@@ -524,6 +533,7 @@ export function sin(x: number): number {
 }
 
 export function cos(x: number): number {
+  libmCalls.n++;
   const ix = high(x) & 0x7fffffff;
   if (ix <= 0x3fe921fb) {
     return kernelCos(x, 0);
@@ -546,6 +556,7 @@ export function cos(x: number): number {
 }
 
 export function tan(x: number): number {
+  libmCalls.n++;
   const ix = high(x) & 0x7fffffff;
   if (ix <= 0x3fe921fb) {
     return kernelTan(x, 0, 1);
@@ -579,6 +590,7 @@ const pOf = (t: number) =>
 const qOf = (t: number) => 1 + t * (qS1 + t * (qS2 + t * (qS3 + t * qS4)));
 
 export function asin(x: number): number {
+  libmCalls.n++;
   const hx = high(x);
   const ix = hx & 0x7fffffff;
   if (ix >= 0x3ff00000) {
@@ -613,6 +625,7 @@ export function asin(x: number): number {
 }
 
 export function acos(x: number): number {
+  libmCalls.n++;
   const hx = high(x);
   const ix = hx & 0x7fffffff;
   if (ix >= 0x3ff00000) {
@@ -663,6 +676,7 @@ const aT = [
 ] as const;
 
 export function atan(x0: number): number {
+  libmCalls.n++;
   let x = x0;
   const hx = high(x);
   const ix = hx & 0x7fffffff;
@@ -716,6 +730,7 @@ const pi_o_2 = 1.570796326794896558;
 const pi_lo = 1.2246467991473532e-16;
 
 export function atan2(y: number, x: number): number {
+  libmCalls.n++;
   if (x !== x || y !== y) {
     return x + y;
   }
@@ -807,6 +822,7 @@ const P4 = -1.6533902205465251539e-6;
 const P5 = 4.13813679705723846039e-8;
 
 export function exp(x0: number): number {
+  libmCalls.n++;
   let x = x0;
   let hx = high(x);
   const xsb = (hx >>> 31) & 1;
@@ -864,6 +880,7 @@ const Q4 = 4.00821782732936239552e-6;
 const Q5 = -2.01099218183624371326e-7;
 
 export function expm1(x0: number): number {
+  libmCalls.n++;
   let x = x0;
   let hx = high(x);
   const xsb = hx & 0x80000000;
@@ -958,6 +975,7 @@ const Lg6 = 1.531383769920937332e-1;
 const Lg7 = 1.479819860511658591e-1;
 
 export function log(x0: number): number {
+  libmCalls.n++;
   let x = x0;
   let hx = high(x);
   const lx = low(x);
@@ -1011,6 +1029,7 @@ export function log(x0: number): number {
 }
 
 export function log1p(x: number): number {
+  libmCalls.n++;
   const hx = high(x);
   const ax = hx & 0x7fffffff;
   let k = 1;
@@ -1098,6 +1117,7 @@ const ivln2lo = 1.67517131648865118353e-10;
 
 /** FreeBSD's e_log2.c: exact at every power of two. */
 export function log2(x0: number): number {
+  libmCalls.n++;
   let x = x0;
   let hx = high(x);
   const lx = low(x);
@@ -1144,6 +1164,7 @@ const log10_2lo = 3.69423907715893078616e-13;
 
 /** fdlibm's e_log10.c: log10(10ⁿ) is n for n from 0 to 22. */
 export function log10(x0: number): number {
+  libmCalls.n++;
   let x = x0;
   let hx = high(x);
   const lx = low(x);
@@ -1182,6 +1203,7 @@ const FB = 1.6071428571428572063;
 const GB = 3.57142857142857150787e-1;
 
 export function cbrt(x0: number): number {
+  libmCalls.n++;
   let x = x0;
   let hx = high(x);
   const sign = hx & 0x80000000;
@@ -1215,6 +1237,7 @@ export function cbrt(x0: number): number {
 const shuge = 1e307;
 
 export function sinh(x: number): number {
+  libmCalls.n++;
   const jx = high(x);
   const ix = jx & 0x7fffffff;
   if (ix >= 0x7ff00000) {
@@ -1243,6 +1266,7 @@ export function sinh(x: number): number {
 }
 
 export function cosh(x: number): number {
+  libmCalls.n++;
   const ix = high(x) & 0x7fffffff;
   if (ix >= 0x7ff00000) {
     return x * x;
@@ -1271,6 +1295,7 @@ export function cosh(x: number): number {
 }
 
 export function tanh(x: number): number {
+  libmCalls.n++;
   const jx = high(x);
   const ix = jx & 0x7fffffff;
   if (ix >= 0x7ff00000) {
@@ -1350,6 +1375,7 @@ function integerPower(x: number, y: number): number | undefined {
  * integer power is exact wherever the result is representable.
  */
 export function pow(x: number, y: number): number {
+  libmCalls.n++;
   const hx = high(x);
   const lx = low(x);
   const hy = high(y);

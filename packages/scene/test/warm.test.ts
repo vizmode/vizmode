@@ -77,53 +77,67 @@ void suite("a beat's drawings made before it plays", () => {
     assert.deepEqual(played(p), { grew: 0, drawn: 0 });
   });
 
-  void test("draws each state, then each motion at eighths, then the steps a part says", () => {
+  void test("draws each state, then each motion at eighths where a part reads what it moves, then the steps a part says", () => {
     const folded = foldBeat(
       EMPTY_SCENE,
       withdrawn("count"),
       STANDARD_COMPONENTS,
     );
-    const part: object = [];
-    const steps: string[] = [];
-    const ranges: (readonly [number, number] | undefined)[] = [];
-    keepWarm(part, (range) => {
-      ranges.push(range("withdraw"), range("other"));
-      return [() => steps.push("a"), () => steps.push("b")];
-    });
-    const moments = warming(folded);
-    const kinds: string[] = [];
-    let r = moments.next();
-    while (r.done !== true) {
-      const m = r.value;
-      kinds.push(
-        "step" in m ? "step" : m.params === undefined ? "state" : "way",
-      );
-      if ("step" in m) {
-        m.step();
+    // The worm holds the part in every moment, as far withdrawn as w,
+    // reading `reads` of its props.
+    const kindsWith = (reads: string[]) => {
+      const part: object = [];
+      const steps: string[] = [];
+      const ranges: (readonly [number, number] | undefined)[] = [];
+      keepWarm(part, (range) => {
+        ranges.push(range("withdraw"), range("other"));
+        return [() => steps.push("a"), () => steps.push("b")];
+      });
+      const moments = warming(folded);
+      const kinds: string[] = [];
+      let r = moments.next();
+      let state = 0;
+      while (r.done !== true) {
+        const m = r.value;
+        kinds.push(
+          "step" in m ? "step" : m.params === undefined ? "state" : "way",
+        );
+        if ("step" in m) {
+          m.step();
+        }
+        const w = "step" in m ? 0 : (m.params?.w ?? state++);
+        r = moments.next(
+          "step" in m
+            ? []
+            : [
+                {
+                  use: "Annelid",
+                  node: "count",
+                  props: { withdraw: w },
+                  parts: [
+                    { part: "p", drawing: part as never, reads, params: [] },
+                  ],
+                },
+              ],
+        );
       }
-      // The worm holds the part at each eighth, as far withdrawn as w.
-      r = moments.next(
-        "step" in m || m.params === undefined
-          ? []
-          : [
-              {
-                use: "Annelid",
-                node: "count",
-                props: { withdraw: m.params.w },
-                parts: [{ part: "p", drawing: part as never }],
-              },
-            ],
-      );
-    }
-    assert.deepEqual(kinds, [
+      return { kinds, ranges, steps };
+    };
+    const reading = kindsWith(["withdraw"]);
+    assert.deepEqual(reading.kinds, [
       "state",
       "state",
       ...Array<string>(9).fill("way"),
       "step",
       "step",
     ]);
-    assert.deepEqual(ranges, [[0, 1], undefined]);
-    assert.deepEqual(steps, ["a", "b"]);
-    assert.ok(kinds.length <= WARM_MOMENTS);
+    assert.deepEqual(reading.ranges, [[0, 1], undefined]);
+    assert.deepEqual(reading.steps, ["a", "b"]);
+    assert.ok(reading.kinds.length <= WARM_MOMENTS);
+    // A part that reads nothing the motion moves is the same along it:
+    // the motion is not drawn, and the part's steps still are.
+    const apart = kindsWith(["form"]);
+    assert.deepEqual(apart.kinds, ["state", "state", "step", "step"]);
+    assert.deepEqual(apart.ranges, [[0, 1], undefined]);
   });
 });

@@ -190,6 +190,10 @@ export function* warming(
   // and the parts its renders held.
   const ranges = new Map<string, Map<string, [number, number]>>();
   const held = new Map<object, string>();
+  // The props, by node, and the params, that a part held reads: a
+  // motion that moves none of them makes no part.
+  const partReads = new Map<string, Set<string>>();
+  const partParams = new Set<string>();
   const hold = (renders: readonly Held[] | undefined) => {
     for (const { node, props, parts } of renders ?? []) {
       let r = ranges.get(node);
@@ -210,13 +214,28 @@ export function* warming(
           );
         }
       }
-      for (const { drawing } of parts) {
+      for (const { drawing, reads, params } of parts) {
         if (typeof drawing === "object" && drawing !== null) {
           held.set(drawing, node);
+        }
+        let read = partReads.get(node);
+        if (read === undefined) {
+          read = new Set();
+          partReads.set(node, read);
+        }
+        for (const name of reads) {
+          read.add(name);
+        }
+        for (const name of params) {
+          partParams.add(name);
         }
       }
     }
   };
+  // The parts each node holds at each state, and the nodes that hold
+  // other parts at one state than at another.
+  const atState = new Map<string, Set<object>>();
+  const changing = new Set<string>();
   const states = [...new Set([folded.start, ...folded.states, folded.end])];
   for (const scene of states) {
     if (scene.nodes.length === 0) {
@@ -225,9 +244,56 @@ export function* warming(
     if (left-- <= 0) {
       return;
     }
-    hold(yield { scene });
+    const renders = yield { scene };
+    hold(renders);
+    const here = new Map<string, Set<object>>(
+      scene.nodes.map((n) => [n.id, new Set()]),
+    );
+    for (const { node, parts } of renders ?? []) {
+      for (const { drawing } of parts) {
+        if (typeof drawing === "object" && drawing !== null) {
+          here.get(node)?.add(drawing);
+        }
+      }
+    }
+    for (const [node, drawings] of here) {
+      const was = atState.get(node);
+      if (
+        was !== undefined &&
+        (was.size !== drawings.size || [...was].some((d) => !drawings.has(d)))
+      ) {
+        changing.add(node);
+      }
+      atState.set(node, drawings);
+    }
   }
+  // A motion is drawn only where it makes a part: where a part a state
+  // held reads a param it carries or a prop that moves, or where a node
+  // it moves holds other parts at one state than at another, as a
+  // plant's leaves come as it grows and a sunflower's florets open. A
+  // part that reads none of what moves is otherwise the same along the
+  // motion, so its moments would only stall a still page for frames
+  // that keep nothing. A part that changes along a motion without
+  // reading it says its steps (memo.ts's `keepWarm`).
+  const moves = (way: Way, node: string): boolean =>
+    way.nodes === undefined || way.nodes.includes(node);
+  const makesParts = (way: Way): boolean =>
+    way.params.some((name) => partParams.has(name)) ||
+    [...changing].some((node) => moves(way, node)) ||
+    [...partReads].some(([node, reads]) => {
+      const r = ranges.get(node);
+      return (
+        moves(way, node) &&
+        [...reads].some((name) => {
+          const range = r?.get(name);
+          return range !== undefined && range[0] !== range[1];
+        })
+      );
+    });
   for (const way of waysOf(folded)) {
+    if (!makesParts(way)) {
+      continue;
+    }
     for (let k = 0; k <= way.grid; k++) {
       if (left-- <= 0) {
         return;
@@ -250,6 +316,10 @@ export function* warming(
 interface Way {
   readonly at: (f: number) => Moment;
   readonly grid: number;
+  /** The params it carries. */
+  readonly params: readonly string[];
+  /** The nodes it moves, where it knows them: a set's. */
+  readonly nodes?: readonly string[];
 }
 
 /** The beat's motions: each leg of each animate, and each set's nodes on their way. */
@@ -271,6 +341,7 @@ function waysOf(folded: Folded): Way[] {
         }),
         // A snap shows only the values it turns at, the ends of its legs.
         grid: a.snap ? 1 : GRID,
+        params: a.params.map(({ name }) => name),
       });
     }
   }
@@ -298,6 +369,8 @@ function waysOf(folded: Folded): Way[] {
           ),
         }),
         grid: GRID,
+        params: [],
+        nodes: changed.map((n) => n.id),
       });
     }
   }
