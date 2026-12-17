@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { suite, test } from "node:test";
-import { builtAcross, builtByCount, testShaper } from "./fixtures.ts";
+import {
+  builtAcross,
+  builtByCount,
+  builtPlayed,
+  testShaper,
+} from "./fixtures.ts";
 import type { Asset, AssetTable } from "../src/catalog.ts";
 import { ASSET_PROPS, assetNames, encodeAsset } from "../src/catalog.ts";
 import { setAssetLoader } from "../src/catalog-load.ts";
@@ -371,5 +376,31 @@ void suite("Serpent", () => {
     assert.ok(over.length <= 1, over.join(", "));
     const laps = each.slice(120);
     assert.ok(Math.max(...laps) < 5000, `${Math.max(...laps)}`);
+  });
+
+  void test("a coil or a strike played after the beat is drawn builds no frame past a phone's", async () => {
+    // The player draws the bodies at every point a beat's values pass
+    // before it plays (warm.ts, tube.ts's keepWaves): 65 of the coil and
+    // 33 of the strike, so near that a frame carries its segments from
+    // the nearest. Coiling, a python built 33,000 numbers in a frame with
+    // 17; striking from the defensive pose, a cobra 17,000 with 9. After
+    // the crawl, which measures the python's build drawn afresh.
+    for (const [asset, mood, drive] of [
+      ["ball_python", "calm", "coil"],
+      ["king_cobra", "defensive", "strike"],
+    ] as const) {
+      const { each, errors } = await builtPlayed(
+        "Serpent",
+        { asset, mood },
+        drive,
+        PINS,
+        1,
+      );
+      assert.deepEqual(errors, [], asset);
+      const over = each.flatMap((n, i) =>
+        n > 12500 ? [`frame ${i + 1}: ${n}`] : [],
+      );
+      assert.deepEqual(over, [], `${asset} ${drive}`);
+    }
   });
 });

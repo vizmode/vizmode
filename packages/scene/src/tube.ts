@@ -30,6 +30,7 @@ import { INTERIOR, painted, toned, tonesOf } from "./anatomy.ts";
 import type { Element } from "./draw.ts";
 import { madeBy, makerOf } from "./element.ts";
 import { madeAnew } from "./made.ts";
+import { keepWarm } from "./memo.ts";
 import { group, mix, path, polygon } from "./draw.ts";
 import type { Vec } from "./geometry.ts";
 import { clamp, lerp } from "./kit.ts";
@@ -827,15 +828,20 @@ export function drawSegments(
 ): Map<number, Element> {
   const tol = fine.tol ?? 0;
   const out = new Map<number, Element>();
-  const fit = (pts: Vec[]): Vec[] =>
-    tol > 0 ? P.simplifiedLoop(pts, tol) : pts;
+  const fit = (pts: Vec[], within = tol): Vec[] =>
+    within > 0 ? P.simplifiedLoop(pts, within) : pts;
   const shape = (pts: Vec[], opts: Parameters<typeof polygon>[1]): Element =>
     polygon(tol > 0 ? P.simplifiedLoop(pts, tol) : pts, opts);
-  /** What segment j's shadow is clipped to: the segments it lies over, its points mapped by `to`. */
+  /**
+   * What segment j's shadow is clipped to: the segments it lies over, its
+   * points mapped by `to`, its outlines kept `within` of where they are.
+   */
   const clipOf = (
     st: readonly Station[],
     lies: readonly number[],
     to: (q: Vec) => Vec = (q) => q,
+    within = tol,
+    box?: Bounds,
   ): P.Path => {
     // Finely, each run of segments it lies over is one outline.
     const runs: [number, number][] = [];
@@ -847,18 +853,13 @@ export function drawSegments(
         runs.push([k, k]);
       }
     }
-    return runs.flatMap(([k, m]) =>
-      P.polyline(
-        fit(
-          ccw(
-            k === m
-              ? skinOutline(c, st[k]!, st[k + 1]!)
-              : bandOutline(c, st, k, m),
-          ),
-        ).map(to),
-        true,
-      ),
-    );
+    return runs.flatMap(([k, m]) => {
+      const run = ccw(
+        k === m ? skinOutline(c, st[k]!, st[k + 1]!) : bandOutline(c, st, k, m),
+      );
+      const kept = box === undefined ? run : inBox(run, box);
+      return kept.length < 3 ? [] : P.polyline(fit(kept, within).map(to), true);
+    });
   };
   /** Segment j's shadow: its outline grown, dark, to lie on what is under it. */
   const fillOf = (st: readonly Station[], j: number): Element =>
@@ -1008,8 +1009,29 @@ export function drawSegments(
             lies.length === 0
               ? undefined
               : {
-                  clip: (to) => clipOf(st, lies, to),
+                  lies,
+                  clip: (to, box) =>
+                    clipOf(st, lies, to, Math.max(tol, rest.tol), box),
+                  atRest: (box) =>
+                    clipOf(
+                      rest.st,
+                      lies,
+                      undefined,
+                      Math.max(tol, rest.tol),
+                      box,
+                    ),
                   fill: () => fillOf(rest.st, j),
+                  bounds: () =>
+                    boundsOf(
+                      skinOutline(
+                        c,
+                        rest.st[j]!,
+                        rest.st[j + 1]!,
+                        undefined,
+                        0,
+                        1.32,
+                      ),
+                    ),
                 },
           )
         : undefined;
@@ -1031,6 +1053,10 @@ export interface Rest {
   readonly els: (Element | undefined)[];
   /** Each segment's shadow fill at rest, drawn when first carried. */
   readonly fills: (Element | undefined)[];
+  /** Where each segment's shadow fill lies at rest. */
+  readonly bounds: (Bounds | undefined)[];
+  /** Each segment's shadow at rest, by what it lies over, drawn when first carried whole. */
+  readonly shades: Map<string, Element | undefined>;
   /** Segment j drawn at rest, alone. */
   readonly draw: (j: number) => Element;
   /** What holds what is drawn at rest, and counts it. */
@@ -1063,9 +1089,11 @@ export function restOf(
   return {
     st,
     styles,
-    tol,
+    tol: of.fit ?? tol,
     els: [],
     fills: [],
+    bounds: [],
+    shades: new Map(),
     of,
     draw: (j) =>
       drawSegments(c, st, styles, [j], none, tone, outline, {
@@ -1120,7 +1148,13 @@ export interface Waves {
   };
   readonly tone: (color: string, k: number) => string;
   readonly outline: string | undefined;
+  /** The outlines' tolerance, as the body is drawn (`drawSegments`' `fine.tol`). */
   readonly tol: number;
+  /**
+   * How far a carried segment may stray, where it differs from `tol`: a
+   * body drawn exactly is still carried within a tolerance.
+   */
+  readonly fit?: number;
   readonly at: Map<string, Rest>;
   readonly els: Element[];
   /** The numbers drawn at rest since the frame began (`waveAt`). */
@@ -1128,7 +1162,7 @@ export interface Waves {
 }
 
 /** How many bodies a `Waves` keeps, the least recently used let go. */
-const KEPT_BODIES = 48;
+const KEPT_BODIES = 72;
 
 /**
  * How many numbers a frame draws at rest, those it carries first and
@@ -1152,7 +1186,7 @@ function bodyAt(w: Waves, at: readonly number[]): Rest {
     w.at.delete(w.at.keys().next().value!);
     w.els.length = 0;
     for (const b of w.at.values()) {
-      for (const el of [...b.els, ...b.fills]) {
+      for (const el of [...b.els, ...b.fills, ...b.shades.values()]) {
         if (el !== undefined) {
           w.els.push(el);
         }
@@ -1165,10 +1199,19 @@ function bodyAt(w: Waves, at: readonly number[]): Rest {
 /** Every `Waves` a kept part returned, by the elements it returned. */
 const WAVES = new WeakMap<readonly Element[], Waves>();
 
-/** Registers `w` as what its kept part returned, for `wavesOf`. */
+/**
+ * Registers `w` as what its kept part returned, for `wavesOf`, and says
+ * what a beat will ask of it (memo.ts's `keepWarm`).
+ */
 export function keepWaves(w: Waves): readonly Element[] {
   WAVES.set(w.els, w);
-  return w.els;
+  // Before a beat plays, each point its frames will be carried from,
+  // over the range each value runs, is drawn whole, a point a step.
+  return keepWarm(w.els, (range) => {
+    const lo = w.props.map((p, i) => range(p)?.[0] ?? w.from[i]!);
+    const hi = w.props.map((p, i) => range(p)?.[1] ?? w.from[i]!);
+    return wavePoints(w, lo, hi).map((at) => () => warmWave(w, at));
+  });
 }
 
 /** The `Waves` a kept part returned, if it returned one. */
@@ -1252,10 +1295,9 @@ export function drawAhead(w: Waves, v: readonly number[]): void {
       if (wave.cycle !== true && (step < -1e-9 || step > 1 + 1e-9)) {
         continue;
       }
-      const near = bodyAt(
-        w,
-        wave.cycle === true ? to.with(i, nearestPoint(wave, step, 0)) : to,
-      );
+      // The neighbor as `nearestPoint` gives it, number for number, so
+      // that it is the point a frame there asks for.
+      const near = bodyAt(w, to.with(i, nearestPoint(wave, step, w.from[i]!)));
       for (let j = 0; j < near.st.length - 1 && w.spent < AHEAD; j++) {
         segmentAt(near, j);
       }
@@ -1293,6 +1335,58 @@ function sameStation(a: Station, b: Station): boolean {
 /** Angles either side of where a ring faces the camera that a fit is taken at. */
 const FACING = [-80, -50, -25, 0, 25, 50, 80];
 
+/** A box: its least x and y, then its greatest. */
+type Bounds = readonly [number, number, number, number];
+
+/** The box round some points, grown by a hair so what lies on its edge lies inside. */
+function boundsOf(pts: readonly Vec[]): Bounds {
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [x, y] of pts) {
+    x0 = Math.min(x0, x);
+    y0 = Math.min(y0, y);
+    x1 = Math.max(x1, x);
+    y1 = Math.max(y1, y);
+  }
+  const e = 1e-6 * Math.max(1, x1 - x0, y1 - y0);
+  return [x0 - e, y0 - e, x1 + e, y1 + e];
+}
+
+/**
+ * The part of a closed outline inside a box (Sutherland and Hodgman's
+ * clipping, an edge of the box at a time): what it covers in the box,
+ * the same; nothing outside.
+ */
+function inBox(pts: readonly Vec[], [x0, y0, x1, y1]: Bounds): Vec[] {
+  const edges: [(q: Vec) => number][] = [
+    [(q) => q[0] - x0],
+    [(q) => x1 - q[0]],
+    [(q) => q[1] - y0],
+    [(q) => y1 - q[1]],
+  ];
+  let out: Vec[] = [...pts];
+  for (const [inside] of edges) {
+    const was = out;
+    out = [];
+    for (let i = 0; i < was.length; i++) {
+      const a = was[i]!;
+      const b = was[(i + 1) % was.length]!;
+      const da = inside(a);
+      const db = inside(b);
+      if (da >= 0) {
+        out.push(a);
+      }
+      if (da >= 0 !== db >= 0) {
+        const t = da / (da - db);
+        out.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]);
+      }
+    }
+    if (out.length === 0) {
+      return out;
+    }
+  }
+  return out;
+}
+
 /** Where a segment's outline is checked, carried: round each ring from where it faces the eye. */
 const RIM = [-90, -60, -30, 30, 60, 90];
 
@@ -1318,8 +1412,18 @@ function carried(
   tone: (color: string, k: number) => string,
   draw: () => Element,
   shadow?: {
-    readonly clip: (to: (q: Vec) => Vec) => P.Path;
+    /** The segments it lies over. */
+    readonly lies: readonly number[];
+    /**
+     * Its clip now, as near as the carry and cut to `box`, its points
+     * mapped by `to`.
+     */
+    readonly clip: (to: (q: Vec) => Vec, box: Bounds) => P.Path;
+    /** Its clip at rest, as near as the carry and cut to `box`. */
+    readonly atRest: (box: Bounds) => P.Path;
     readonly fill: () => Element;
+    /** Where its fill lies at rest. */
+    readonly bounds: () => Bounds;
   },
 ): Element | undefined {
   if ((st[j + 2] === undefined) !== (rest.st[j + 2] === undefined)) {
@@ -1351,20 +1455,20 @@ function carried(
   // slides round it as the segment turns. Carried, the outline at rest
   // must land on the outline now as near: a segment turned towards the
   // eye, or turned about its length, is drawn anew.
-  for (const k of [j, j + 1]) {
+  const lands = (k: number): boolean => {
     const vr = facingAngle(c, rest.st[k]!);
     const vn = facingAngle(c, st[k]!);
-    for (const d of RIM) {
+    return RIM.every((d) => {
       const [x, y] = project(c, surface(rest.st[k]!, vr + d));
       const [u, v] = project(c, surface(st[k]!, vn + d));
-      const off = Math.hypot(
-        m.p * x + m.q * y + m.e - u,
-        m.r * x + m.s * y + m.f - v,
+      return (
+        Math.hypot(m.p * x + m.q * y + m.e - u, m.r * x + m.s * y + m.f - v) <=
+        rest.tol
       );
-      if (off > rest.tol) {
-        return undefined;
-      }
-    }
+    });
+  };
+  if (!lands(j) || !lands(j + 1)) {
+    return undefined;
   }
   const was = draw();
   const s = styles[j]!;
@@ -1397,27 +1501,62 @@ function carried(
     return undefined;
   }
   // A shadow falls where it falls now, under the carried skin: its fill
-  // is the segment's own, drawn at rest and carried with it, and what it
-  // is clipped to is taken back through the map to the segment at rest.
+  // is the segment's own, drawn at rest and carried with it. Where what
+  // it lies over lands by the same map as near, its clip at rest is its
+  // clip now, and the shadow is kept whole; otherwise what it is clipped
+  // to now is taken back through the map to the segment at rest.
   let shade: Element | undefined;
   if (shadow !== undefined) {
-    const det = m.p * m.s - m.q * m.r;
     let fill = rest.fills[j];
     if (fill === undefined) {
       fill = shadow.fill();
       rest.fills[j] = fill;
       rest.of.els.push(fill);
     }
-    shade = group(
-      {
-        key: "shadow",
-        clip: shadow.clip(([x, y]) => [
-          (m.s * (x - m.e) - m.q * (y - m.f)) / det,
-          (m.p * (y - m.f) - m.r * (x - m.e)) / det,
-        ]),
-      },
-      [fill],
-    );
+    // Only what lies under the fill clips it: the clip is cut to the box
+    // the fill lies in, and where nothing of it lies there the shadow
+    // falls on nothing.
+    let b = rest.bounds[j];
+    if (b === undefined) {
+      b = shadow.bounds();
+      rest.bounds[j] = b;
+    }
+    const shaded = (clip: P.Path): Element | undefined =>
+      clip.length === 0 ? undefined : group({ key: "shadow", clip }, [fill]);
+    if (shadow.lies.every((k) => lands(k) && lands(k + 1))) {
+      const id = `${j}:${shadow.lies.join(",")}`;
+      if (!rest.shades.has(id)) {
+        const kept = shaded(shadow.atRest(b));
+        rest.shades.set(id, kept);
+        if (kept !== undefined) {
+          rest.of.els.push(kept);
+          rest.of.spent += madeAnew(kept);
+        }
+      }
+      shade = rest.shades.get(id);
+    } else {
+      const corners: Vec[] = [
+        [b[0], b[1]],
+        [b[2], b[1]],
+        [b[2], b[3]],
+        [b[0], b[3]],
+      ];
+      const det = m.p * m.s - m.q * m.r;
+      shade = shaded(
+        shadow.clip(
+          ([x, y]) => [
+            (m.s * (x - m.e) - m.q * (y - m.f)) / det,
+            (m.p * (y - m.f) - m.r * (x - m.e)) / det,
+          ],
+          boundsOf(
+            corners.map(([x, y]) => [
+              m.p * x + m.q * y + m.e,
+              m.r * x + m.s * y + m.f,
+            ]),
+          ),
+        ),
+      );
+    }
   }
   const part = repaint(inner) as typeof inner;
   // The map as a turn, a stretch along two axes and a turn: the outer

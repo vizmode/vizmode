@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { suite, test } from "node:test";
-import { builtByCount, testShaper } from "./fixtures.ts";
+import { builtAcross, builtByCount, testShaper } from "./fixtures.ts";
 import type { Asset, AssetTable } from "../src/catalog.ts";
 import { ASSET_PROPS, assetNames, encodeAsset } from "../src/catalog.ts";
 import { setAssetLoader } from "../src/catalog-load.ts";
@@ -406,6 +406,29 @@ void suite("Arachnid", () => {
         assert.deepEqual(errors, [], name);
         assert.ok(made < 12500, `${name}: ${made}`);
       }
+    }
+  });
+
+  void test("a scorpion's rear played over a second carries its plates", async () => {
+    // Rearing pitches the whole body, so a frame draws the legs, eyes and
+    // pincers; the plates are carried from the body kept at the nearest
+    // of eight points of the rear (tube.ts's Waves), and a shadow cast
+    // over them is cut to where it falls. Seen from above, the tail's
+    // shadows over the back each built the whole back's outline, 66,000
+    // numbers a frame. A frame that lands on a point draws its shadows
+    // exactly, as at rest, and builds them.
+    for (const view of ["side", "above"]) {
+      const { each, errors } = await builtAcross(
+        "Arachnid",
+        { asset: "emperor_scorpion", view },
+        "rear",
+        PINS,
+        1,
+        60,
+      );
+      assert.deepEqual(errors, [], view);
+      const median = [...each].sort((a, b) => a - b)[each.length >> 1]!;
+      assert.ok(median < 12500, `${view}: ${median}`);
     }
   });
 

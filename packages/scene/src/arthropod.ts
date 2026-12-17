@@ -194,6 +194,30 @@ export function radiiAt(p: Placed, u: number): [number, number] {
  * shade, and `fine` how finely its outlines are drawn and whether a
  * segment drawn as before is kept (`drawSegments`).
  */
+/** Each segment's part, skin, markings and tone, as `drawChain` styles them. */
+export function chainStyles(
+  ch: Chain,
+  pieces: (j: number, plate: Placed) => Piece[],
+  skin: (plate: Placed) => string,
+  tone: (p: V3) => number,
+): SegmentStyle[] {
+  const { st } = ch;
+  const plateOf = (j: number): Placed =>
+    ch.plates.find((p) => j >= p.from && j < p.to) ??
+    ch.plates.find((p) => j === p.to)!;
+  const styles: SegmentStyle[] = [];
+  for (let j = 0; j < st.length - 1; j++) {
+    const p = plateOf(j);
+    styles.push({
+      part: p.plate.part,
+      skin: skin(p),
+      pieces: pieces(j, p),
+      tone: tone(st[j]!.p),
+    });
+  }
+  return styles;
+}
+
 export function drawChain(
   cam: Camera,
   ch: Chain,
@@ -206,9 +230,6 @@ export function drawChain(
 ): Element[] {
   const { st } = ch;
   const n = st.length;
-  const plateOf = (j: number): Placed =>
-    ch.plates.find((p) => j >= p.from && j < p.to) ??
-    ch.plates.find((p) => j === p.to)!;
   const items: Drawn[] = [];
   const R = Math.max(...st.map((x) => Math.max(x.rx, x.ry)));
   for (let j = 0; j < n - 1; j++) {
@@ -226,16 +247,7 @@ export function drawChain(
     });
   }
   const { order, over } = drawOrder(items);
-  const styles: SegmentStyle[] = [];
-  for (let j = 0; j < n - 1; j++) {
-    const p = plateOf(j);
-    styles.push({
-      part: p.plate.part,
-      skin: skin(p),
-      pieces: pieces(j, p),
-      tone: tone(st[j]!.p),
-    });
-  }
+  const styles = chainStyles(ch, pieces, skin, tone);
   const segs = drawSegments(cam, st, styles, order, over, toner, outline, fine);
   return order.map((j) => segs.get(j)!);
 }

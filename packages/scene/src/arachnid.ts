@@ -29,6 +29,7 @@ import {
 import type { Limb, Placed, Plate } from "./arthropod.ts";
 import {
   chain,
+  chainStyles,
   drawChain,
   drawLimb,
   ellipsoid,
@@ -52,19 +53,23 @@ import { turning } from "./posing.ts";
 import { keptPart } from "./memo.ts";
 import { Slots, lastOf } from "./slots.ts";
 import { suggest } from "./suggest.ts";
-import type { Camera, Piece, Station, V3 } from "./tube.ts";
+import type { Camera, Piece, Station, V3, Waves } from "./tube.ts";
 import {
   VIEWS,
   add3,
   cameraOf,
   cross3,
   dot3,
+  drawAhead,
+  keepWaves,
   norm3,
   project,
   scale3,
   sub3,
   toViewer,
   tonerOf,
+  waveAt,
+  wavesOf,
 } from "./tube.ts";
 import * as libm from "./libm.ts";
 
@@ -1031,14 +1036,24 @@ function heightOf(body: Body): number {
   return body.ch.plates[0]!.front[2];
 }
 
+/** Each plate's color. */
+function skinOf(b: ArachnidBuild): (p: Placed) => string {
+  const c = b.colors;
+  return (p) =>
+    p.plate.part === "cephalothorax" || p.plate.part === "pedicel"
+      ? c.carapace
+      : c.abdomen;
+}
+
 /**
  * An arachnid's elements at rest, with each leg, the palps and the
  * chelicerae as slots drawn at the counts: a walk moves only the legs
  * and baring the fangs only the chelicerae. Raised, the body moves up
  * whole, the feet on the ground: the drawing is moved up (`drawPosed`)
- * and the legs and palps are drawn from where it was.
+ * and the legs and palps are drawn from where it was. Reared, the
+ * plates are carried from points of the rear (`waves`).
  */
-function drawnOf(b: ArachnidBuild): Drawn {
+function drawnOf(b: ArachnidBuild, waves?: Waves): Drawn {
   const { cam, body, eyes, front } = solve(b);
   const slots = new Slots<Counts>();
   const f = b.feeling;
@@ -1047,12 +1062,7 @@ function drawnOf(b: ArachnidBuild): Drawn {
   const above = cam.sin > 0.9;
   const mid = onPlate(body.pro, 0.9);
   const tone = toneBy(cam, mid, 0.45 * body.pl.L);
-  const skin = (p: Placed): string =>
-    p.plate.part === "cephalothorax"
-      ? c.carapace
-      : p.plate.part === "pedicel"
-        ? c.carapace
-        : c.abdomen;
+  const skin = skinOf(b);
   const chainEls = drawChain(
     cam,
     body.ch,
@@ -1061,8 +1071,14 @@ function drawnOf(b: ArachnidBuild): Drawn {
     tone,
     toner,
     b.outline,
-    { keep: true },
+    {
+      keep: true,
+      ...(waves === undefined ? {} : { rest: waveAt(waves, [f.rear]) }),
+    },
   );
+  if (waves !== undefined) {
+    drawAhead(waves, [f.rear]);
+  }
   const hairs = b.hairs ? { color: c.hair, len: body.pl.R * 0.16 } : undefined;
   const far = (side: -1 | 1): boolean => !above && side === 1;
   const legEl = (l: Limb): Element =>
@@ -1560,22 +1576,61 @@ function buildIn(p: Props, ctx: RenderContext | undefined): ArachnidBuild {
 const KEPT = new WeakMap<readonly Element[], Drawn>();
 
 /**
+ * The body's plates kept at points of the rear (`Waves`), apart from it
+ * and the counts. Rearing pitches the whole body, which no map in the
+ * plane draws exactly, so each frame carries each plate's segments from
+ * the nearest point wherever they land within a thousandth of the
+ * length, and draws the rest anew.
+ */
+function chainWaves(rb: ArachnidBuild): Waves {
+  return {
+    waves: [{ per: 8 }],
+    props: ["rear"],
+    from: [rb.feeling.rear],
+    body: ([rear]) => {
+      const nb = { ...rb, feeling: { ...rb.feeling, rear: rear! } };
+      const { cam, body } = solve(nb);
+      const tone = toneBy(cam, onPlate(body.pro, 0.9), 0.45 * body.pl.L);
+      return {
+        c: cam,
+        st: body.ch.st,
+        styles: chainStyles(body.ch, piecesOf(nb, body), skinOf(nb), tone),
+      };
+    },
+    tone: tonerOf(),
+    outline: rb.outline,
+    tol: 0,
+    fit: planOf(rb).L / 1000,
+    at: new Map(),
+    els: [],
+    spent: 0,
+  };
+}
+
+/**
  * An arachnid's render. A walk moves only its legs, so it is drawn at
  * rest, kept apart from the stride, and posed at it.
  */
 function renderArachnid(p: Props, ctx: RenderContext): Element[] {
   const b = buildIn(p, ctx);
+  const plates = keptPart(
+    "plates",
+    { ...p, stride: 0, raise: undefined, fangs: undefined, rear: undefined },
+    ctx,
+    (q, c) => keepWaves(chainWaves(buildIn(q, c))),
+  );
+  const waves = wavesOf(plates);
   const kept = keptPart(
     "arachnid",
     { ...p, stride: 0, raise: undefined, fangs: undefined },
     ctx,
     (q, c) => {
-      const d = drawnOf(buildIn(q, c));
+      const d = drawnOf(buildIn(q, c), waves);
       KEPT.set(d.els, d);
       return d.els;
     },
   );
-  return drawPosed(b, KEPT.get(kept) ?? drawnOf(b));
+  return drawPosed(b, KEPT.get(kept) ?? drawnOf(b, waves));
 }
 
 export const Arachnid = component({

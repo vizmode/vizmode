@@ -437,15 +437,16 @@ void suite("Insect", () => {
     }
   });
 
-  void test("a frame of flying, spreading or rising builds the legs and wings, the body moved", async () => {
+  void test("a frame of flying, spreading, rising or curling builds the legs, wings or plates, the body moved", async () => {
     // Flying or spreading moves only the legs and wings, which are slots;
     // rising moves the body up whole, the drawing kept and moved, and the
-    // legs reach down from it to the ground.
+    // legs reach down from it to the ground; curling moves only the
+    // plates, carried from points of the curl, and the sting.
     for (const asset of INSECTS) {
       for (const view of ["side", "above"]) {
         for (const drive of asset === "red_wood_ant"
-          ? ["raise"]
-          : ["fly", "spread", "raise"]) {
+          ? ["raise", "curl"]
+          : ["fly", "spread", "raise", "curl"]) {
           const { made, errors } = await builtByCount(
             "Insect",
             { asset, view },

@@ -1124,8 +1124,8 @@ const BENDS: readonly Wave[] = [
   { per: 32, cycle: true },
   { per: 32, cycle: true },
   { per: 8 },
-  { per: 16 },
-  { per: 8 },
+  { per: 64 },
+  { per: 32 },
   { per: 8 },
 ];
 

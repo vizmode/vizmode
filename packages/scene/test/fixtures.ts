@@ -2,8 +2,11 @@ import fs from "node:fs";
 import type { AssetTable } from "../src/catalog.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import { heldBy, madeAnew, madeEachFrame } from "../src/made.ts";
+import type { RenderCost } from "../src/memo.ts";
+import { withCosts, withParts } from "../src/memo.ts";
 import type { Frame } from "../src/mark.ts";
 import { formatIssue } from "../src/mark.ts";
+import { Player } from "../src/player.ts";
 import type { Scene } from "../src/scene.ts";
 import { createShaper, FONT_FILES } from "../src/shape.ts";
 import type { Shaper } from "../src/shape.ts";
@@ -120,6 +123,15 @@ export async function builtAcross(
   };
   const drawings = (f: Frame) => f.renders!.get("n")!.map((c) => c.drawing);
   const held = heldBy(drawings(await at(0)));
+  // The parts kept apart as they stand before the first frame: a render
+  // at rest may be one kept whole from earlier, holding a part since
+  // drawn again, and a value a hair from rest is rendered afresh.
+  heldBy(
+    (await at(1e-12 * to))
+      .renders!.get("n")!
+      .flatMap((c) => (c.part === undefined ? [] : [c.drawing])),
+    held,
+  );
   const each: number[] = [];
   const errors: string[] = [];
   for (let i = 1; i <= frames; i++) {
@@ -133,6 +145,74 @@ export async function builtAcross(
     for (const o of heldBy(drawings(now))) {
       held.add(o);
     }
+  }
+  return { each, errors };
+}
+
+/**
+ * Each frame of a beat that animates `prop` of a node from its value at
+ * rest to `to` over a line, played at 60 frames a second by the player
+ * once it has drawn what the beat will ask for (warm.ts), as a viewer
+ * does while the picture holds still: the numbers a frame builds that
+ * neither the frames before it nor that drawing held. Errors are the
+ * frames' own, formatted.
+ */
+export async function builtPlayed(
+  use: string,
+  props: Record<string, unknown>,
+  prop: string,
+  assets: AssetTable,
+  to: number,
+): Promise<{
+  readonly each: readonly number[];
+  readonly errors: readonly string[];
+}> {
+  const p = new Player(await testShaper());
+  p.assets = assets;
+  p.push({
+    id: "b1",
+    library: STANDARD_COMPONENTS,
+    beat: {
+      params: { v: { value: 0, min: 0, max: Math.max(1, to) } },
+      script: [
+        { add: { id: "n", use, props: { ...props, [prop]: { $: "v" } } } },
+        { say: "Watch it move, from one pose to the other." },
+        { animate: "v", to, over: "line" },
+      ],
+    },
+  });
+  const drawn = (t: number) => {
+    const costs: RenderCost[] = [];
+    const frame = withCosts(
+      (c) => costs.push(c),
+      () => p.frame(0, t, "alone"),
+    );
+    return { frame, drawings: costs.map((c) => c.drawing) };
+  };
+  while (true) {
+    const { pending } = drawn(0).frame;
+    if (pending === undefined) {
+      break;
+    }
+    await pending;
+  }
+  // What the player drew before the beat plays is held: every part kept
+  // apart that a render drew or took then.
+  const warmed: unknown[] = [];
+  withParts(
+    (h) => warmed.push(...h.parts.map((q) => q.drawing)),
+    () => p.warmAll(0),
+  );
+  const held = heldBy([...warmed, ...drawn(0).drawings]);
+  const each: number[] = [];
+  const errors: string[] = [];
+  for (let t = 1 / 60; t <= p.duration(0, "alone"); t += 1 / 60) {
+    const { frame, drawings } = drawn(t);
+    errors.push(
+      ...frame.issues.filter((x) => x.severity === "error").map(formatIssue),
+    );
+    each.push(madeAnew(drawings, held));
+    heldBy(drawings, held);
   }
   return { each, errors };
 }
