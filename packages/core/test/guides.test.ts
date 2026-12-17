@@ -446,6 +446,11 @@ void suite("bodies", () => {
       "hippocampus erectus",
       "leafy seadragon",
       "phycodurus",
+      // Nor a monotreme species: "platypus" and "echidna" are Monotreme's forms.
+      "duck-billed",
+      "ornithorhynchus",
+      "short-beaked",
+      "tachyglossus",
       // Nor "centipede" or "millipede", the forms Myriapod draws.
       "brown centipede",
       "lithobius",

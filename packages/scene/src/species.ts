@@ -47,7 +47,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Syngnathid", "Sponge", "Coral" or "Plant". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Syngnathid", "Monotreme", "Sponge", "Coral" or "Plant". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -524,6 +524,15 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "leafColor",
     "eggColor",
     "iris",
+  ],
+  Monotreme: [
+    "form",
+    "proportions",
+    "color",
+    "belly",
+    "billColor",
+    "spineColor",
+    "tipColor",
   ],
   Myriapod: [
     "form",
@@ -1431,6 +1440,26 @@ export const PLAN_PARTS: Readonly<
     ["eggs", "eggs"],
     ["young", "young"],
   ],
+  Monotreme: [
+    ["bill", "bill"],
+    ["snout", "snout"],
+    ["electroreceptors", "electroreceptors"],
+    ["nostrils", "nostrils"],
+    ["eye", "eye"],
+    ["mouth", "mouth"],
+    ["head", "head"],
+    ["body", "body"],
+    ["belly", "belly"],
+    ["tail", "tail"],
+    ["spines", "spines"],
+    ["legs", "legs"],
+    ["claws", "claws"],
+    ["web", "webbing"],
+    ["spur", "ankle spur"],
+    ["tongue", "tongue"],
+    ["pouch", "pouch"],
+    ["eggs", "eggs"],
+  ],
   Myriapod: [
     ["head", "head"],
     ["antennae", "antennae"],
@@ -2088,6 +2117,7 @@ export const PLAN_SHOWS: Readonly<
   Bivalve: [{ section: "open" }],
   Myriapod: [{ view: "side" }],
   Syngnathid: [{ brood: 0.5 }, { brood: 1.5 }],
+  Monotreme: [{ sex: "female", lay: 0.5 }, { mood: "swimming" }, { feed: 0.4 }],
   Bat: [
     { view: "side", mood: "roosting" },
     { call: 0.7, prey: 3 },

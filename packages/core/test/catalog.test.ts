@@ -1090,6 +1090,8 @@ void suite("the catalog", () => {
       ["seahorses", ["lined_seahorse"]],
       ["seadragons", ["leafy_seadragon"]],
       ["syngnathidae", ["leafy_seadragon", "lined_seahorse"]],
+      ["monotremes", ["platypus", "short_beaked_echidna"]],
+      ["echidnas", ["short_beaked_echidna"]],
       ["myriapods", ["brown_centipede", "white_legged_snake_millipede"]],
       ["centipedes", ["brown_centipede"]],
       ["millipedes", ["white_legged_snake_millipede"]],
@@ -1129,6 +1131,12 @@ void suite("the catalog", () => {
       ["Hippocampus erectus", "lined_seahorse"],
       ["leafy seadragon", "leafy_seadragon"],
       ["Phycodurus eques", "leafy_seadragon"],
+      ["platypus", "platypus"],
+      ["duck-billed platypus", "platypus"],
+      ["Ornithorhynchus anatinus", "platypus"],
+      ["short-beaked echidna", "short_beaked_echidna"],
+      ["spiny anteater", "short_beaked_echidna"],
+      ["Tachyglossus aculeatus", "short_beaked_echidna"],
       ["brown centipede", "brown_centipede"],
       ["stone centipede", "brown_centipede"],
       ["Lithobius forficatus", "brown_centipede"],
@@ -1382,10 +1390,11 @@ void suite("the catalog", () => {
       "yellow_fever_mosquito",
     ]);
     assert.deepEqual(await found("songbirds"), ["american_robin"]);
-    // "Ducks" begins "duckweed" too, which answers after the duck itself.
+    // "Ducks" begins "duckweed" too, which answers after the duck itself,
+    // and the duck-billed platypus between them.
     assert.deepEqual(
       (await both.search("ducks", { limit: 5 })).map((c) => c.name),
-      ["mallard", "common_duckweed"],
+      ["mallard", "platypus", "common_duckweed"],
     );
     assert.deepEqual(await found("penguin"), [
       "adelie_penguin",

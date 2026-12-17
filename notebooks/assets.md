@@ -3074,3 +3074,75 @@ The callouts corpus's 26 layouts of these species: 18 are drawn identically, and
 - A part hidden by the view, not the moment: the mouth from above (Serpent, Anuran, Chelonian, Salamander; Reptile's is on its branch), the belly from above (Serpent, Reptile), a whale's eye, mouth and belly from above, the sperm whale's blowhole from its right, a nautilus's funnel from above. One rule for every plan's views, not a part at a time.
 - A beetle's elytra shut: `wing` is the thorax's point though the elytra, its forewings, are drawn. It should move onto them, which moves an anchor.
 - A coral's `polyp` is its corallite by day, the polyp drawn in: Coral's own choice. A frog's `tail` and a primate's are the vent and the rump without one, as their assets name them.
+
+
+## 2026-12-17: Monotreme, the platypus and the echidna (encyclopedia)
+
+Monotreme (`scene/src/monotreme.ts`) draws a platypus or an echidna, the mammals that lay eggs, from the side or from above. The two species are the platypus (_Ornithorhynchus anatinus_) and the short-beaked echidna (_Tachyglossus aculeatus_).
+
+**Why a plan of its own.** A species belongs to a plan when that plan's drawing makes its body honestly. Quadruped is a mammal in profile with its legs under it, ears, and a mane or horns; it has no sprawled legs, no bill, no web that folds and no spines. Reptile sprawls, but its body is a reptile's: scales, scutes, a crest. What the two monotremes share is a plan of its own: a low body on short legs held out to the sides, electroreceptors in the skin of the snout, a male's spur on each hind ankle, and eggs. The platypus's bill and webs and the echidna's spines and tongue are form-level parts on that one plan, as a seadragon's leaves are on Syngnathid. So the echidna is held honestly, and both are drawn.
+
+**The plan.** The body is a tube in 3D, as Salamander's is, along a midline from the tip of the snout to the tip of the tail, bent by the head's raise, a platypus's bill sweeping, and the curl: an echidna's down, in the body's own plane, a platypus's sideways, in the ground's.
+
+- **The platypus's bill** is soft skin over the snout and lower jaw, broad and flat as a duck's, with a shield at its base. About 40,000 electroreceptors lie in the skin of the upper and lower bill (a review of monotreme sensory receptors, Philosophical Transactions B, 1998), in rows from front to back (Wikipedia). They are drawn as eight rows, five on top and three below. The nostrils are near the tip, on top. The eyes and ears lie in a groove behind the bill that closes underwater (Australian Museum).
+- **The echidna's snout** is a narrow tube, the mouth and nostrils at its tip. Its electroreceptors are at the tip (the same review: receptive fields restricted to the tip of the snout), drawn as a ring of pale pores. Spines cover its back and sides, cream with dark tips (sampled), up to 50 mm (Wikipedia), with fur between them. They sweep back at rest and rise as it curls.
+- **Sprawled legs.** Each leg runs from the shoulder or hip out to the side and down to a foot planted beside the body, the elbow out and back and the knee out and forward. A treadmill study (Journal of Experimental Biology, 2001) found walking gaits in a sprawled posture. From the side the legs read as short legs beside the body; from above, the sprawl shows plainly. `stride` steps the near fore with the far hind.
+- **The feet.** Five digits with claws. A platypus's forefoot is webbed, the web reaching past the claws (Wikipedia, and the same study: "extensive webbing"). Swimming, the digits reach out and down and the web spreads across the stroke. On land the web folds back under the knuckles and the claws stand out: it walks on its knuckles so the web does not interfere (the 2001 study; Wikipedia: "knuckle-walking ... to protect the webbing"). The hind feet are partly webbed, to the claws' bases (Australian Museum, ADW). An echidna's claws are heavy, for digging, the hind ones turned back (Wikipedia).
+- **The spur.** A male has one on the inside of each hind ankle, pointing back. A platypus's is about 12 mm and venomous (Australian Museum); an echidna's is small and not (Wikipedia). A female has none, and a label on hers says so.
+- **The tail.** A platypus's is broad and flat, lying on the ground behind it (Wikipedia: like a beaver's); an echidna's is a short stub.
+
+**Motion.**
+
+- **Swimming.** Mood "swimming" lifts the platypus off the ground and shuts its eyes, as it dives with eyes, ears and nostrils shut (Australian Museum). `swim` counts strokes of the forefeet, which are the main propulsion, rowing by turns (Australian Museum; Wikipedia: alternating strokes), while the hind feet trail as rudders. `sweep` counts the side-to-side sweeps of its bill as it hunts (Wikipedia). `swim` and `sweep` are refused on land, and for an echidna, in words.
+- **Feeding.** `feed` counts an echidna's licks, its tongue reaching 180 mm out (Wikipedia) and back. The platypus's tongue stays in its bill, and `feed` is refused for it.
+- **Curling.** Mood "defensive" rolls an echidna into a ball, its spines raised and its legs tucked in (Wikipedia). Mood "incubating" lays a female platypus on the nest floor, curled sideways round her eggs, holding them between her belly and her tail (Australian Museum: "pressed against her belly with her tail while curled up"). Her head and tail both turn to her right, so the ring's opening faces the viewer: from above she is a ring round the eggs, from the side a low body on the ground with the eggs at its foot, seen between her bill and her tail. The legs fold in first, as the body begins to curl, under the platypus and against the echidna's belly.
+
+**Laying.** `lay` runs from 0 to 1 and is a female's.
+
+- **The platypus** lays two eggs (Australian Museum: 1 to 3, usually 2), out of the cloaca onto the ground behind her. Mood "incubating" curls her round them, and with it, they show even when `lay` is not given.
+- **The echidna** lays one egg (Wikipedia; Australian Museum) into a pouch on her belly. As `lay` runs, she curls a little so it passes from the cloaca to the pouch, and the pouch swells. Once it is in, it is out of sight, and a label on it says so.
+
+The box is the pose's: it holds still through a step, a stroke, a sweep and a lick, and takes in the eggs and the tongue only while they are drawn. A mood is a pose, so a curled platypus's box is its ring's: from the side lower and shorter than standing, from above about as deep as it is long.
+
+**Judged values.**
+
+- The sweep, 28 degrees to each side, and an alert head's raise, 22 degrees.
+- The curl: 340 degrees end to end for a platypus round her eggs, 310 for an echidna's ball.
+- The echidna's curl while laying, 0.35 of a full one.
+- How far a swimming forefoot's web reaches: 1.45 times its digits, past the claws.
+- An echidna's spur, half a platypus's.
+- The platypus's proportions, from a photograph: a bill 0.14 of its length and a tail 0.25. Its width is 0.17 of its length.
+- The echidna's proportions: a snout 0.17, a width 0.3, and spines 0.12 of its length (50 mm on 300 to 450).
+- The colors, sampled from one photograph of each. The platypus's fur is #7c5f52 and its bill #8b767b; the photograph is of a wet animal, darker than ADW's "medium to dark brown". The echidna's fur is #5e3328, its snout #979da8, and its spines cream with dark tips.
+
+**Disagreements between the sources.**
+
+- The echidna's length: 30 to 45 cm (Wikipedia), 40 to 55 (Australian Museum). Nothing drawn depends on it; the spines' share uses the first.
+- A platypus's clutch: 1 to 3, usually 2 (Australian Museum); 2 or 3 (ADW). Two are drawn.
+
+**The catalog.** "Ducks" now finds the duck-billed platypus between the mallard and duckweed, and a test holds that order. "monotremes" finds both species.
+
+**Taught.** The figures guide has a page of its own, "monotremes", and the contents a line for it. The animals page holds 21,174 characters, and the section with the component's description would have taken it past 24,500.
+
+**Vetted.** Both species, labeled, in both themes, against the photographs:
+
+- calm, alert, walking and swimming, from the side and above;
+- incubating, from the side and above;
+- feeding, defensive and laying;
+- facing left.
+
+Zoomed views covered the platypus's forefoot on land and swimming, its spur and its head. The sheets found:
+
+- A platypus too flat to read as one. Its trunk is now 0.85 as deep as it is wide.
+- A head that drooped when alert. The raise had the wrong sign.
+- An incubating platypus curled in the body's plane, as the echidna does: from the side an arch, its eggs in the air under it and its legs gone; from above a straight oval. She now lies on the nest floor curled sideways, a ring round her eggs from above and a low body with the eggs at its foot from the side.
+- Legs left in the air midway through a curl. They now fold in first.
+- An eye's groove that read as a dark stripe. It is now narrower, and closer to the fur's tone.
+- Pale eggs that hardly read on the light theme's ground, in the ring's hollow from above. Each shell is now toned down at its edge, its lit face within: fills, as no part is outlined unless the author asks.
+
+**Left out.** Not drawn:
+
+- the long-beaked echidnas;
+- a platypus's cheek pouches, and the horny pads that replace its teeth;
+- the young: a puggle in the pouch, or a nursing platypus, which has no teats;
+- digging in, the echidna's other defense, and the platypus's burrow.
