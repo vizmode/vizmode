@@ -46,6 +46,7 @@ import {
   polygon as exactly,
 } from "./draw.ts";
 import { RenderError } from "./flatten.ts";
+import { keptPart } from "./memo.ts";
 import type { Vec } from "./geometry.ts";
 import { clamp, cycle, lerp, smoothstep } from "./kit.ts";
 import * as P from "./path.ts";
@@ -59,6 +60,8 @@ import type {
   Station,
   V3,
   View,
+  Wave,
+  Waves,
 } from "./tube.ts";
 import { piecesBetween, profile, runOutline, strip } from "./tube.ts";
 import {
@@ -67,7 +70,9 @@ import {
   cameraOf,
   depthOf,
   drawOrder,
+  drawAhead,
   drawSegments,
+  keepWaves,
   facingAngle,
   facingAt,
   framed,
@@ -79,6 +84,8 @@ import {
   sub3,
   surface,
   tonerOf,
+  waveAt,
+  wavesOf,
 } from "./tube.ts";
 import * as libm from "./libm.ts";
 
@@ -1083,7 +1090,112 @@ function toneAt(cam: Camera, sp: Spine, p: V3): number {
   return clamp((depthOf(cam, p) - ground) / (0.16 * sp.pl.L), -1, 1);
 }
 
-export function drawSerpent(b: SerpentBuild, rootKey = "serpent"): Element[] {
+/** Each segment's part, skin, markings and tone. */
+function stylesOf(b: SerpentBuild, cam: Camera, sp: Spine): SegmentStyle[] {
+  const { st, pl } = sp;
+  const styles: SegmentStyle[] = [];
+  for (let j = 0; j < st.length - 1; j++) {
+    const s = (pl.s[j]! + pl.s[j + 1]!) / 2;
+    const hood =
+      b.head === "hooded" && s > pl.hl && s < pl.hl + 0.13 * b.q.hood;
+    styles.push({
+      part: hood ? "hood" : s >= pl.vent ? "tail" : "body",
+      skin: b.colors.skin,
+      pieces: [
+        ...piecesBetween(
+          stripsAt(b, pl, pl.s[j]!, s),
+          stripsAt(b, pl, pl.s[j + 1]!, s),
+        ),
+        ...bandsIn(b, pl, pl.s[j]!, pl.s[j + 1]!),
+      ],
+      tone: toneAt(cam, sp, st[j]!.p),
+    });
+  }
+  return styles;
+}
+
+/**
+ * What bends the body, and the points of each kept: the crawl's and the
+ * rattle's cycles, and the drives. Between two points, every segment of
+ * a ball python lies within the outline's tolerance of the nearer one
+ * carried in the plane, as measured.
+ */
+const BENDS: readonly Wave[] = [
+  { per: 32, cycle: true },
+  { per: 32, cycle: true },
+  { per: 8 },
+  { per: 16 },
+  { per: 8 },
+  { per: 8 },
+];
+
+/** Where the build holds what bends it, in BENDS's order. */
+function bendsOf(b: SerpentBuild): number[] {
+  const f = b.feeling;
+  return [b.crawl, b.buzz, f.rear, f.coil, f.strike, f.spread];
+}
+
+function renderSerpent(p: Props, ctx: RenderContext): Element[] {
+  const b = buildIn(p, ctx);
+  // The body kept apart from what bends it, drawn at points of each.
+  const kept = keptPart(
+    "serpent",
+    {
+      ...p,
+      crawl: 0,
+      buzz: 0,
+      rear: undefined,
+      coil: undefined,
+      strike: undefined,
+      spread: undefined,
+    },
+    ctx,
+    (q, c) => {
+      const rb = buildIn(q, c);
+      const w: Waves = {
+        waves: BENDS,
+        props: ["crawl", "buzz", "rear", "coil", "strike", "spread"],
+        from: bendsOf(rb),
+        body: ([crawl, buzz, rear, coil, strike, spread]) => {
+          const { cam, sp } = solve({
+            ...rb,
+            crawl: crawl!,
+            buzz: buzz!,
+            feeling: {
+              ...rb.feeling,
+              rear: rear!,
+              coil: coil!,
+              strike: strike!,
+              spread: spread!,
+            },
+          });
+          return { c: cam, st: sp.st, styles: stylesOf(rb, cam, sp) };
+        },
+        tone: tonerOf(),
+        outline: rb.outline,
+        tol: TOL,
+        at: new Map(),
+        els: [],
+        spent: 0,
+      };
+      return keepWaves(w);
+    },
+  );
+  return drawSerpent(b, "serpent", wavesOf(kept));
+}
+
+/**
+ * The snake drawn. Given the points of its crawl's cycle kept for its
+ * build, each segment is that segment at the nearest point carried to
+ * where it lies now, wherever it lands within the outline's tolerance
+ * (tube.ts's `drawSegments`): a crawl moves every segment each frame
+ * and reshapes none beyond that.
+ */
+export function drawSerpent(
+  b: SerpentBuild,
+  rootKey = "serpent",
+  waves?: Waves,
+): Element[] {
   const { cam, mo, sp } = solve(b);
   const { st, pl } = sp;
   const tone = tonerOf();
@@ -1138,24 +1250,7 @@ export function drawSerpent(b: SerpentBuild, rootKey = "serpent"): Element[] {
     which.push("rattle");
   }
   const { order, over } = drawOrder(items);
-  const styles: SegmentStyle[] = [];
-  for (let j = 0; j < n - 1; j++) {
-    const s = (pl.s[j]! + pl.s[j + 1]!) / 2;
-    const hood =
-      b.head === "hooded" && s > pl.hl && s < pl.hl + 0.13 * b.q.hood;
-    styles.push({
-      part: hood ? "hood" : s >= pl.vent ? "tail" : "body",
-      skin: b.colors.skin,
-      pieces: [
-        ...piecesBetween(
-          stripsAt(b, pl, pl.s[j]!, s),
-          stripsAt(b, pl, pl.s[j + 1]!, s),
-        ),
-        ...bandsIn(b, pl, pl.s[j]!, pl.s[j + 1]!),
-      ],
-      tone: toneAt(cam, sp, st[j]!.p),
-    });
-  }
+  const styles = stylesOf(b, cam, sp);
   const segOrder = order
     .map((i) => which[i])
     .filter((w): w is number => typeof w === "number");
@@ -1174,7 +1269,15 @@ export function drawSerpent(b: SerpentBuild, rootKey = "serpent"): Element[] {
   const segs = drawSegments(cam, st, styles, segOrder, under, tone, b.outline, {
     tol: TOL,
     keep: true,
+    ...(waves === undefined
+      ? {}
+      : {
+          rest: waveAt(waves, bendsOf(b)),
+        }),
   });
+  if (waves !== undefined) {
+    drawAhead(waves, bendsOf(b));
+  }
   const out: Element[] = [];
   for (const i of order) {
     const w = which[i]!;
@@ -1424,7 +1527,7 @@ export const Serpent = component({
   presets: "asset",
   fixes: { outline: "outline" },
   blends: ["facing"],
-  render: (p: Props, ctx) => drawSerpent(buildIn(p, ctx)),
+  render: renderSerpent,
   anchors: (p: Props, ctx) => serpentAnchors(buildIn(p, ctx)),
   bounds: (p: Props) => serpentBounds(buildOf(p)),
 });

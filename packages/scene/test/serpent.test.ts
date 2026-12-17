@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { suite, test } from "node:test";
-import { builtByCount, testShaper } from "./fixtures.ts";
+import { builtAcross, builtByCount, testShaper } from "./fixtures.ts";
 import type { Asset, AssetTable } from "../src/catalog.ts";
 import { ASSET_PROPS, assetNames, encodeAsset } from "../src/catalog.ts";
 import { setAssetLoader } from "../src/catalog-load.ts";
@@ -348,5 +348,28 @@ void suite("Serpent", () => {
         assert.ok(made < 2500, `${name}: ${made}`);
       }
     }
+  });
+
+  void test("a crawl played over six seconds builds a few segments a frame", async () => {
+    // Each segment is carried from the body kept at the nearest of 32
+    // points of the crawl's wave, those bodies drawn a few segments a
+    // frame ahead of the crawl (tube.ts's Waves): no frame draws a whole
+    // body but the first to leave rest, which has had no frame to draw
+    // ahead, and once round, a crawl draws nothing new.
+    const { each, errors } = await builtAcross(
+      "Serpent",
+      { asset: "ball_python" },
+      "crawl",
+      PINS,
+      3,
+      360,
+    );
+    assert.deepEqual(errors, []);
+    const over = each.flatMap((n, i) =>
+      n > 12500 ? [`frame ${i + 1}: ${n}`] : [],
+    );
+    assert.ok(over.length <= 1, over.join(", "));
+    const laps = each.slice(120);
+    assert.ok(Math.max(...laps) < 5000, `${Math.max(...laps)}`);
   });
 });

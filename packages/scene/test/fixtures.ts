@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import type { AssetTable } from "../src/catalog.ts";
 import { evaluateScene } from "../src/evaluate.ts";
-import { madeEachFrame } from "../src/made.ts";
+import { heldBy, madeAnew, madeEachFrame } from "../src/made.ts";
 import type { Frame } from "../src/mark.ts";
 import { formatIssue } from "../src/mark.ts";
 import type { Scene } from "../src/scene.ts";
@@ -78,4 +78,61 @@ export async function builtByCount(
     );
   }
   return { made, errors };
+}
+
+/**
+ * What each frame builds as a count or a drive runs from 0 to `to` over
+ * `frames` frames, played in order as a viewer plays them: the numbers
+ * node `n`'s renders make, parts kept apart included, that no frame
+ * before it in the play held, taken before the frame is drawn, so a
+ * part that grows as it is played (tube.ts's `Waves`) is charged on the
+ * frame that grows it, and a drawing shown again is not built again: a
+ * frame that matches one drawn earlier, as by another test, is that
+ * render, with the parts it held then. The frame-cost check compares two frames far apart, and
+ * a part kept for every frame is not weighed there; this is the work a
+ * phone does on each frame in turn.
+ */
+export async function builtAcross(
+  use: string,
+  props: Record<string, unknown>,
+  prop: string,
+  assets: AssetTable,
+  to: number,
+  frames: number,
+): Promise<{
+  readonly each: readonly number[];
+  readonly errors: readonly string[];
+}> {
+  const shaper = await testShaper();
+  const at = async (v: number): Promise<Frame> => {
+    const scene: Scene = {
+      name: "t",
+      nodes: [{ id: "n", use, props: { ...props, [prop]: { $: "v" } } }],
+      params: { v: { value: v, min: 0, max: to } },
+      camera: {},
+    };
+    let f = evaluateScene(scene, STANDARD_COMPONENTS, shaper, { assets });
+    while (f.pending !== undefined) {
+      await f.pending;
+      f = evaluateScene(scene, STANDARD_COMPONENTS, shaper, { assets });
+    }
+    return f;
+  };
+  const drawings = (f: Frame) => f.renders!.get("n")!.map((c) => c.drawing);
+  const held = heldBy(drawings(await at(0)));
+  const each: number[] = [];
+  const errors: string[] = [];
+  for (let i = 1; i <= frames; i++) {
+    const now = await at((i / frames) * to);
+    errors.push(
+      ...now.issues.filter((x) => x.severity === "error").map(formatIssue),
+    );
+    each.push(madeAnew(drawings(now), held));
+    // Walked afresh: a kept part grows in place, and what is in it now
+    // was not in it when an earlier frame held it.
+    for (const o of heldBy(drawings(now))) {
+      held.add(o);
+    }
+  }
+  return { each, errors };
 }

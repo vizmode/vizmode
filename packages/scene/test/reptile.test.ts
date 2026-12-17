@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { suite, test } from "node:test";
-import { testShaper } from "./fixtures.ts";
+import { builtAcross, testShaper } from "./fixtures.ts";
 import type { Asset, AssetTable } from "../src/catalog.ts";
 import { ASSET_PROPS, assetNames, encodeAsset } from "../src/catalog.ts";
 import { setAssetLoader } from "../src/catalog-load.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import type { Vec } from "../src/geometry.ts";
 import type { Frame } from "../src/mark.ts";
-import { formatIssue } from "../src/mark.ts";
+import { formatIssue, markBox } from "../src/mark.ts";
 import type { Scene } from "../src/scene.ts";
 import type { SpeciesBody } from "../src/species.ts";
 import {
@@ -236,17 +236,33 @@ void suite("Reptile", () => {
     for (const f of [alert, basking, threatening]) {
       assert.deepEqual(box(f), box(calm));
     }
-    // A number given wins over the mood's.
+    // A number given wins over the mood's. The trunk and tail are then
+    // carried from the bodies the alert lizard keeps (tube.ts's Waves),
+    // within a thousandth of the length, and each outline is drawn to a
+    // thousandth: each mark lies where calm's does within three.
+    const given = draw({
+      ...opts,
+      mood: "alert",
+      raise: 0.35,
+      lift: 0.15,
+      display: 0,
+    }).marks.filter((m) => !/tongue/.test(m.key));
     assert.deepEqual(
-      draw({
-        ...opts,
-        mood: "alert",
-        raise: 0.35,
-        lift: 0.15,
-        display: 0,
-      }).marks.filter((m) => !/tongue/.test(m.key)),
-      calm.marks,
+      given.map((m) => m.key),
+      calm.marks.map((m) => m.key),
     );
+    for (const [i, m] of given.entries()) {
+      const a = markBox(m);
+      const b = markBox(calm.marks[i]!);
+      const off = Math.max(
+        Math.abs(a.x0 - b.x0),
+        Math.abs(a.y0 - b.y0),
+        Math.abs(a.x1 - b.x1),
+        Math.abs(a.y1 - b.y1),
+      );
+      // The lizard is 4 long (reptile.ts LENGTH).
+      assert.ok(off <= (3 * 4) / 1000, `${m.key}: ${off}`);
+    }
   });
 
   void test("facing left mirrors it", () => {
@@ -355,5 +371,22 @@ void suite("Reptile", () => {
     ]) {
       assert.ok(!BUILD_PROPS.Reptile!.includes(k), k);
     }
+  });
+
+  void test("a walk played over six seconds builds a few segments a frame", async () => {
+    // The trunk and tail carried as a snake's crawl is (serpent.test.ts).
+    const { each, errors } = await builtAcross(
+      "Reptile",
+      { asset: "nile_crocodile", mood: "alert" },
+      "stride",
+      PINS,
+      3,
+      360,
+    );
+    assert.deepEqual(errors, []);
+    const over = each.flatMap((n, i) =>
+      n > 12500 ? [`frame ${i + 1}: ${n}`] : [],
+    );
+    assert.ok(over.length <= 1, over.join(", "));
   });
 });
