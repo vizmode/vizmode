@@ -40,7 +40,7 @@ import {
 import { parseColor, formatColor, withAlpha } from "./color.ts";
 import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
-import { keptPart } from "./memo.ts";
+
 import type { Element } from "./draw.ts";
 import { group, mix, named, path, turn } from "./draw.ts";
 import type { Opts } from "./draw.ts";
@@ -50,6 +50,16 @@ import type { Vec } from "./geometry.ts";
 import { linear, radial } from "./gradient.ts";
 import { clamp, cycle, lerp, smoothstep, wrap } from "./kit.ts";
 import * as P from "./path.ts";
+import type { Pointed } from "./points.ts";
+import {
+  drivePoint,
+  driveSteps,
+  keptPoints,
+  lapPoint,
+  lapSteps,
+  pointAt,
+  pointsOf,
+} from "./points.ts";
 import { turning } from "./posing.ts";
 import type { Thread } from "./strand.ts";
 import { ccw, ribbonPath, sweptPath, thread } from "./strand.ts";
@@ -1247,7 +1257,84 @@ const farFirst = (els: readonly Depthed[]): Element[] =>
 const middleY = (pts: readonly V3[]): number =>
   pts.reduce((t, p) => t + p[1], 0) / pts.length;
 
-function drawMedusa(b: CnidarianBuild, md: Medusa): Element[] {
+/** What hangs from a medusa's bell: its tentacles and pedalia, those beyond the bell and those before it. */
+interface Hanging {
+  readonly far: readonly Element[];
+  readonly near: readonly Element[];
+  /** Its mouth arms, each with how near it is. */
+  readonly arms: readonly Depthed[];
+}
+
+/** Whether the bell's wall that faces `a` is the one nearer the eye. */
+const nearer = (b: CnidarianBuild, a: number): boolean =>
+  b.view === "above" || libm.sin(a * DEG) < 0.02;
+
+/** A medusa's tentacles and pedalia, as drawn. */
+function hangingOf(b: CnidarianBuild, md: Medusa): Hanging {
+  const { cam } = md;
+  const c = b.colors;
+  const paint = filler(b.outline);
+  const near = (a: number): boolean => nearer(b, a);
+  // Tentacles, the far ones behind the bell and the near ones before it.
+  const tone = tonesOf(c.tentacles);
+  const pads = (want: boolean): Element[] =>
+    md.pedalia
+      .filter((t) => near(t.a) === want)
+      .map((t) =>
+        paint(
+          threadPath(cam, t),
+          t.key,
+          want
+            ? mix(c.body, c.organs, 0.25)
+            : toned(mix(c.body, c.organs, 0.25), -0.08),
+        ),
+      );
+  const hung = (want: boolean): Element[] =>
+    fringe(
+      md.tentacles.filter((t) => near(t.a) === want),
+      md.tentacles.length,
+      cam,
+      isHair(b) ? filler(undefined) : paint,
+      (t, by) => toned(near(t.a) ? tone.base : tone.shade, by),
+      isHair(b) || b.outline === undefined,
+    );
+  const layers = (want: boolean): Element[] => {
+    const own = hung(want);
+    const p = pads(want);
+    return [
+      ...(own.length === 0
+        ? []
+        : [group({ key: want ? "tentacles" : "tentaclesFar" }, own)]),
+      ...(p.length === 0
+        ? []
+        : [group({ key: want ? "pedalia" : "pedaliaFar" }, p)]),
+    ];
+  };
+  return { far: layers(false), near: layers(true), arms: armsOf(b, md) };
+}
+
+/** A medusa's mouth arms, as drawn, each with how near it is. */
+function armsOf(b: CnidarianBuild, md: Medusa): readonly Depthed[] {
+  const c = b.colors;
+  const armTone = { base: tonesOf(c.arms).base, shade: toned(c.arms, -0.07) };
+  return md.arms.map((arm, k): Depthed => ({
+    y: middleY(arm.pts),
+    el: armEl(
+      b,
+      md.cam,
+      arm,
+      k,
+      nearer(b, arm.a) ? armTone.base : armTone.shade,
+    ),
+  }));
+}
+
+function drawMedusa(
+  b: CnidarianBuild,
+  md: Medusa,
+  hangs: Hanging = hangingOf(b, md),
+): Element[] {
+  const { arms } = hangs;
   const { cam, round, outer, inner } = md;
   const c = b.colors;
   const paint = filler(b.outline);
@@ -1274,31 +1361,7 @@ function drawMedusa(b: CnidarianBuild, md: Medusa): Element[] {
             [1, veil(rim, a1)],
           ],
         );
-  const near = (a: number): boolean => above || libm.sin(a * DEG) < 0.02;
-
-  // Tentacles, the far ones behind the bell and the near ones before it.
-  const tone = tonesOf(c.tentacles);
-  const pads = (want: boolean): Element[] =>
-    md.pedalia
-      .filter((t) => near(t.a) === want)
-      .map((t) =>
-        paint(
-          threadPath(cam, t),
-          t.key,
-          want
-            ? mix(c.body, c.organs, 0.25)
-            : toned(mix(c.body, c.organs, 0.25), -0.08),
-        ),
-      );
-  const hung = (want: boolean): Element[] =>
-    fringe(
-      md.tentacles.filter((t) => near(t.a) === want),
-      md.tentacles.length,
-      cam,
-      isHair(b) ? filler(undefined) : paint,
-      (t, by) => toned(near(t.a) ? tone.base : tone.shade, by),
-      isHair(b) || b.outline === undefined,
-    );
+  const near = (a: number): boolean => nearer(b, a);
 
   // Within: the stomach and what it holds, seen through the bell.
   const floor = (s: number, a: number): Vec =>
@@ -1413,10 +1476,6 @@ function drawMedusa(b: CnidarianBuild, md: Medusa): Element[] {
   // The mouth on its stalk, and the arms round it.
   // A pale arm's shade as tones have it is gray beside its own warm light.
   const armTone = { base: tonesOf(c.arms).base, shade: toned(c.arms, -0.07) };
-  const arms = md.arms.map((arm, k): Depthed => ({
-    y: middleY(arm.pts),
-    el: armEl(b, cam, arm, k, near(arm.a) ? armTone.base : armTone.shade),
-  }));
   const mouthAt = project(cam, md.stalk.pts.at(-1)!);
   const mr = md.stalk.r.at(-1)!;
   const stalk = [
@@ -1614,18 +1673,8 @@ function drawMedusa(b: CnidarianBuild, md: Medusa): Element[] {
         ),
       ];
   const rimWidth = 0.021;
-  const tentacleLayers = (want: boolean): Element[] => {
-    const own = hung(want);
-    const p = pads(want);
-    return [
-      ...(own.length === 0
-        ? []
-        : [group({ key: want ? "tentacles" : "tentaclesFar" }, own)]),
-      ...(p.length === 0
-        ? []
-        : [group({ key: want ? "pedalia" : "pedaliaFar" }, p)]),
-    ];
-  };
+  const tentacleLayers = (want: boolean): readonly Element[] =>
+    want ? hangs.near : hangs.far;
   const back = path(cavity, {
     key: "subumbrella",
     fill: veiled(toned(c.body, -0.1), 0.1 + 0.34 * solid, 0.16 + 0.42 * solid),
@@ -3098,10 +3147,10 @@ const pivotOf = (b: CnidarianBuild): Vec => [0, b.q.bell];
  * A drawing's elements, before it is tipped or turned; a polyp's from it
  * fasting, as kept, when that is given.
  */
-function drawn(b: CnidarianBuild, rest?: Fasting): Element[] {
+function drawn(b: CnidarianBuild, rest?: Fasting, hangs?: Hanging): Element[] {
   if (isMedusa(b.form)) {
     const md = solveMedusa(b);
-    return b.section ? cutMedusa(b, md) : drawMedusa(b, md);
+    return b.section ? cutMedusa(b, md) : drawMedusa(b, md, hangs);
   }
   const y = fed(b, rest ?? fasting(b));
   return b.section ? cutPolyp(b, y) : drawPolyp(b, y);
@@ -3173,8 +3222,9 @@ export function drawCnidarian(
   b: CnidarianBuild,
   rootKey = "cnidarian",
   rest?: Fasting,
+  hangs?: Hanging,
 ): Element[] {
-  const els = drawn(b, rest);
+  const els = drawn(b, rest, hangs);
   const all =
     b.outline === undefined ? els : [ringed(b, els, b.outline), ...els];
   const flip = b.facing === "left" ? -1 : 1;
@@ -3830,30 +3880,189 @@ function buildIn(p: Props, ctx: RenderContext | undefined): CnidarianBuild {
   };
 }
 
-/** Each polyp's drawing as kept, fasting, by the elements kept. */
-const FASTING = new WeakMap<readonly Element[], Fasting>();
+/**
+ * The points what hangs from a medusa's bell, and a polyp, are kept at
+ * (points.ts): to a cycle of a pulse or a contraction, and to the whole
+ * of each drive. Off a point, a drive is off by at most 1/128, and a
+ * count by 1/128 of its cycle, about the time a frame lasts at a cycle
+ * a second.
+ */
+const PER = 64;
 
 /**
- * A polyp is drawn from itself fasting, kept apart while every prop but
- * `feed` holds: a frame of a meal solves and draws again only the
- * tentacles that bend, the mouth and the morsel. A medusa's pulse moves
- * all of it, so it is drawn whole.
+ * The points to a turn of a medusa's arms' coil, finer, as a turn more
+ * or less winds the whole length of an arm.
+ */
+const COIL_PER = 256;
+
+/**
+ * A medusa's point: its pulse's step round the cycle, each drive's in
+ * `PER`ths, and the arms' coil's in `COIL_PER`ths of a turn.
+ */
+const hangingPoint = (b: CnidarianBuild): number[] => [
+  lapPoint(b.pulse, PER),
+  drivePoint(b.state.spread, PER),
+  drivePoint(b.state.trail, PER),
+  drivePoint(b.state.flat, PER),
+  drivePoint(b.coil, COIL_PER),
+];
+
+/**
+ * A medusa's tentacles, pedalia and mouth arms at points of its pulse,
+ * drives and coil, kept apart from them: a frame draws the bell and
+ * what is in it, and takes these, so a lap of a pulse draws each point
+ * once.
+ */
+function hangings(q: Partial<Props>): Pointed<Hanging> {
+  const held = buildOf({ ...q, pulse: 0 } as Props);
+  return {
+    draw: ([k, spread, trail, flat, coil]) => {
+      const b = buildOf({
+        ...q,
+        pulse: k! / PER,
+        spread: spread! / PER,
+        trail: trail! / PER,
+        flat: flat! / PER,
+        coil: coil! / COIL_PER,
+      } as Props);
+      return hangingOf(b, solveMedusa(b));
+    },
+    elements: (h) => [...h.far, ...h.near, ...h.arms.map((d) => d.el)],
+    steps: (range) => {
+      const [p0, p1] = range("pulse") ?? [0, 0];
+      const drive = (name: "spread" | "trail" | "flat"): number[] => {
+        const [a, z] = range(name) ?? [held.state[name], held.state[name]];
+        return driveSteps(clamp(a), clamp(z), PER);
+      };
+      const [c0, c1] = range("coil") ?? [held.coil, held.coil];
+      return pointsOf([
+        lapSteps(p0, p1, PER),
+        drive("spread"),
+        drive("trail"),
+        drive("flat"),
+        driveSteps(c0, c1, COIL_PER),
+      ]);
+    },
+  };
+}
+
+/** A polyp fasting, and its drawing, which holds what draws it. */
+interface Fasted {
+  readonly rest: Fasting;
+  readonly els: readonly Element[];
+}
+
+/**
+ * The points to the whole of how far in a polyp is drawn, finer, as a
+ * hydra's long tentacles shrink to a fourteenth as it draws in.
+ */
+const IN_PER = 96;
+
+/** How far in a polyp is drawn: its withdraw, or the flinch of its contraction, if further. */
+const drawnIn = (b: CnidarianBuild): number =>
+  Math.max(
+    b.state.withdraw,
+    b.contract === 0 ? 0 : flinchAt(cycle(b.contract).phase),
+  );
+
+/** A polyp's point: how far in it is drawn, in `IN_PER`ths, then how far it spreads, in `PER`ths. */
+const fastingPoint = (b: CnidarianBuild): number[] => [
+  drivePoint(drawnIn(b), IN_PER),
+  drivePoint(b.state.spread, PER),
+];
+
+/**
+ * A polyp fasting at points of how far in it is drawn and how far its
+ * tentacles spread, kept apart from its withdraw, contract, spread and
+ * meal. Drawn in, whether withdrawn or contracting, is one value
+ * (`drawnIn`), so a contraction's lap and a withdraw pass the same
+ * points. What draws a polyp is drawn once for the objects it is drawn
+ * from, so a frame drawn from a point's holds that point's drawing.
+ */
+function fastings(q: Partial<Props>): Pointed<Fasted> {
+  const held = buildOf({ ...q, contract: 0, feed: 0 } as Props);
+  return {
+    draw: ([w, spread]) => {
+      const b = buildOf({
+        ...q,
+        withdraw: w! / IN_PER,
+        spread: spread! / PER,
+        contract: 0,
+        feed: 0,
+      } as Props);
+      const rest = fasting(b);
+      return { rest, els: drawCnidarian(b, "cnidarian", rest) };
+    },
+    elements: (f) => f.els,
+    steps: (range) => {
+      const [w0, w1] = (
+        range("withdraw") ?? [held.state.withdraw, held.state.withdraw]
+      ).map((w) => clamp(w));
+      const [c0, c1] = range("contract") ?? [0, 0];
+      const flinches: number[] = [];
+      const n = Math.min(256, Math.ceil((c1 - c0) * PER));
+      for (let k = 0; k <= n; k++) {
+        const c = n === 0 ? c0 : c0 + ((c1 - c0) * k) / n;
+        flinches.push(c === 0 ? 0 : flinchAt(cycle(c).phase));
+      }
+      const [s0, s1] = range("spread") ?? [
+        held.state.spread,
+        held.state.spread,
+      ];
+      return pointsOf([
+        driveSteps(
+          Math.max(w0!, Math.min(...flinches)),
+          Math.max(w1!, Math.max(...flinches)),
+          IN_PER,
+        ),
+        driveSteps(clamp(s0), clamp(s1), PER),
+      ]);
+    },
+  };
+}
+
+/**
+ * A polyp is drawn from itself fasting, at the point nearest its pose
+ * (`fastings`): a frame of a meal solves and draws again only the
+ * tentacles that bend, the mouth and the morsel. A medusa's bell is
+ * drawn each frame, and what hangs from it kept at points (`hangings`).
  */
 function renderCnidarian(p: Props, ctx: RenderContext): Element[] {
   const b = buildIn(p, ctx);
   if (isMedusa(b.form)) {
-    return drawCnidarian(b);
+    if (b.section) {
+      return drawCnidarian(b);
+    }
+    const {
+      pulse: _pulse,
+      spread: _spread,
+      trail: _trail,
+      flat: _flat,
+      coil: _coil,
+      lean: _lean,
+      clarity: _clarity,
+      facing: _facing,
+      ...still
+    } = p;
+    const set = keptPoints("hanging", still, ctx, hangings);
+    return drawCnidarian(
+      b,
+      "cnidarian",
+      undefined,
+      pointAt(set, hangingPoint(b)),
+    );
   }
-  const { feed: _feed, ...still } = p;
-  const kept = keptPart("cnidarian", still, ctx, (q, c) => {
-    // It has no meal.
-    const at = { ...buildIn(q as Props, c), feed: 0 };
-    const rest = fasting(at);
-    const els = drawCnidarian(at, "cnidarian", rest);
-    FASTING.set(els, rest);
-    return els;
-  });
-  return drawCnidarian(b, "cnidarian", FASTING.get(kept) ?? fasting(b));
+  const {
+    feed: _feed,
+    contract: _contract,
+    withdraw: _withdraw,
+    spread: _spread,
+    lean: _lean,
+    facing: _facing,
+    ...still
+  } = p;
+  const set = keptPoints("cnidarian", still, ctx, fastings);
+  return drawCnidarian(b, "cnidarian", pointAt(set, fastingPoint(b)).rest);
 }
 
 export const Cnidarian = component({

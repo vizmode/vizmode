@@ -3866,7 +3866,7 @@ A part's size is measured afresh each time a check is told of it (memo.ts), sinc
 
 The third uses the one interface for parts that grow, `keepWarm(drawing, warm)` in memo.ts, registered beside the kept part's returned value. `warm` is given each prop's range over the beat's moments: the least and the most the node's resolved prop took, or undefined. It returns one thunk per drawing to make. The fan worm's crowns return each step of opening between its most and least open, from `withdraw` and `retract` (`crownSteps`). The snake's `Waves` (Serpent and Reptile, in their own commit) returns its points. Plan code drives none of this; a plan only says what it will draw.
 
-The moments are bounded at `WARM_MOMENTS`, 96 a beat, with states first and steps last, so a beat that moves too much leaves its last steps to its frames, and the check counts them there. The check draws the same moments with the same function, first, as the player does (`warmedParts` in `validateStates`), so what it credits is what the player made.
+The moments are bounded at `WARM_MOMENTS`, 160 a beat (96 at first; raised for points kept to a lap, below), with states first and steps last, so a beat that moves too much leaves its last steps to its frames, and the check counts them there. The check draws the same moments with the same function, first, as the player does (`warmedParts` in `validateStates`), so what it credits is what the player made.
 
 **When the player draws them** (viewer's `playback.ts`, `Player.warm`, `still`): one moment a tick, never a batch, from the moment a beat arrives:
 - while the picture holds still, at rest or paused: the turn on screen, then the one after it, which is the beat just arrived;
@@ -4000,3 +4000,14 @@ On a mid phone (times 4) that is about 300 ms to 140 ms for the first arrival, a
 - a label that names a part it does not draw yet asks once, and gets the reason, as before;
 - the reasons tests read `info.absent(name)`.
 
+## Drawings kept at points of the values that pose a figure (#240; 2026-12-17)
+
+A figure whose pose moves all of it has nothing a frame can carry from the frame before. A jellyfish's pulse trails every tentacle with a lag down its length, a flinch shortens a polyp's column and every tentacle with it, a clam's gape turns both domed valves. Such a figure is kept instead at points of the values that pose it, in scene's `points.ts`: a count `per` points to a lap of its cycle, a drive `per` to its whole. A frame takes the point nearest it, so a lap repeated draws nothing new. A point is drawn the first time a frame asks for it, or before the beat plays: the plan says which points a beat's frames take from how far each prop goes (`Pointed.steps`), and they are warmed through memo.ts's `keepWarm`, as the fan worm's crowns are (above).
+
+`keptPoints(name, still, ctx, make)` keeps the points as a part kept apart (memo.ts's `keptPart`) while `still` holds, the props that do not pose the figure; `make` is given a copy of them, every one read, so the part is keyed by all of them. `pointAt(set, point)` gives a point's drawing. A plan gives what to draw at a point, its elements, and its steps, with `lapPoint`, `drivePoint`, `lapSteps`, `driveSteps` and `pointsOf` for the arithmetic. At most `MOST_POINTS`, 128, are kept for a build, the least recently used let go.
+
+**The rule a plan keeps:** every rest is a point, so a drawing at rest is what it was. A whole count is a lap's first point, and each mood's drives are multiples of 1/`per`. Off a point, a drive is off by at most half a step, and a count by half a step of its cycle. At 64 to a lap and a cycle a second, that is under the time a frame lasts. A plan picks `per` against the silhouettes: the drawing at every 0.05 of a drive, against the drawing drawn exactly, within about 2 pixels at 800 wide.
+
+**Warming takes more moments.** A lap of 64 points, or a polyp's 97 steps of how far in, did not fit 96 moments with a beat's states and motions, so `WARM_MOMENTS` is 160. A moment is still one tick of a still picture; only the number of ticks grows. The check draws the moments too, so a beat that pulses checks 0.5 to 1.7 s longer on the M1 Max.
+
+**Cnidarian is the first plan to use it** (notebooks/assets.md). Its frames read at most 2.6 ms, where the medusas read 7 to 9.4.

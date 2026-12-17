@@ -171,9 +171,10 @@ const GRID = 8;
 /**
  * The most moments drawn for one beat: a beat of six states and three
  * motions draws 33, and a part's steps take the rest, a fan worm's
- * crown its nine steps of opening and a snake's crawl its 32 points.
+ * crown its nine steps of opening, a snake's crawl its 32 points, a
+ * jellyfish's pulse its 64 to a lap and a hydra's contraction its 97.
  */
-export const WARM_MOMENTS = 96;
+export const WARM_MOMENTS = 160;
 
 /**
  * The moments to draw before a beat plays, in the order to draw them:

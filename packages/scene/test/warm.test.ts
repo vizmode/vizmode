@@ -36,12 +36,34 @@ function withdrawn(id: string): Beat {
   };
 }
 
+/** A jellyfish pulsing once over a line, by "p" from 0 to 1. */
+function pulsing(id: string): Beat {
+  return {
+    params: { p: { value: 0, min: 0, max: 1 } },
+    script: [
+      {
+        add: {
+          id,
+          use: "Cnidarian",
+          props: {
+            form: "jellyfish",
+            tentacles: 16,
+            pulse: { $: "p" },
+          },
+        },
+      },
+      { say: "The bell squeezes, and the tentacles trail behind it." },
+      { animate: "p", to: 1, over: "line" },
+    ],
+  };
+}
+
 /**
  * Plays chapter 0 at 60 frames a second, and gives the most numbers a
  * frame added to the worm's crowns after the first that held them, and
  * the parts drawn meanwhile.
  */
-function played(p: Player): { grew: number; drawn: number } {
+function played(p: Player, part = "crowns"): { grew: number; drawn: number } {
   const drawn = memoStats.partsDrawn;
   let was: number | undefined;
   let grew = 0;
@@ -52,7 +74,7 @@ function played(p: Player): { grew: number; drawn: number } {
       (c) => costs.push(c),
       () => p.frame(0, t, "alone"),
     );
-    const crowns = costs.find((c) => c.part === "crowns");
+    const crowns = costs.find((c) => c.part === part);
     if (crowns !== undefined) {
       grew = Math.max(grew, crowns.size - (was ?? crowns.size));
       was = crowns.size;
@@ -75,6 +97,20 @@ void suite("a beat's drawings made before it plays", () => {
     p.warmAll(0);
     assert.equal(p.warm(0), false);
     assert.deepEqual(played(p), { grew: 0, drawn: 0 });
+  });
+
+  void test("a jellyfish's tentacles and arms, kept at 64 points of a pulse's lap, are made first and taken as played", () => {
+    const cold = new Player(shaper);
+    cold.push({
+      id: "b1",
+      library: STANDARD_COMPONENTS,
+      beat: pulsing("cold"),
+    });
+    assert.ok(played(cold, "hanging").grew > 0);
+    const p = new Player(shaper);
+    p.push({ id: "b1", library: STANDARD_COMPONENTS, beat: pulsing("warm") });
+    p.warmAll(0);
+    assert.deepEqual(played(p, "hanging"), { grew: 0, drawn: 0 });
   });
 
   void test("draws each state, then each motion at eighths, then the steps a part says", () => {
