@@ -11,6 +11,7 @@ import {
   COUNTS,
   LEECH_ANNULI,
   LENGTH,
+  annelidBounds,
   annelidBuild,
   bodyRings,
   drawAnnelid,
@@ -661,16 +662,6 @@ void suite("annelid", () => {
       madeEachFrame(now.renders!.get("n")!, before.renders!.get("n"))
         .filter((c: RenderCost) => c.part === undefined)
         .reduce((n, c) => n + c.size, 0);
-    // Where a whole fan of bristles or of pinnules moves, every one of
-    // its strokes is drawn again: each is a line of its own, and the
-    // fan one shape, so no placement carries part of it. These stay
-    // over, held here at what they build now; their notes say why.
-    const over: Readonly<Record<string, number>> = {
-      "ragworm swim": 19_500,
-      "ragworm wave": 19_500,
-      "peacock_worm withdraw": 23_000,
-      "peacock_worm retract": 23_000,
-    };
     for (const name of SPECIES) {
       for (const show of SHOWS) {
         for (const pose of POSES) {
@@ -697,17 +688,31 @@ void suite("annelid", () => {
             POSES.every((p) => !worm.props!.includes(p)),
             `${what}: ${worm.props!.join(", ")}`,
           );
-          const most = over[`${name} ${pose}`] ?? 12_500;
           for (const [now, before] of [
             [half, quarter],
             [quarter, half],
           ] as const) {
             const made = built(now, before);
-            assert.ok(made < most, `${what}: ${made} numbers`);
+            assert.ok(made < 12_500, `${what}: ${made} numbers`);
           }
         }
       }
     }
+  });
+
+  void test("its layout box is the same whichever pose was measured first", () => {
+    // Two builds alike but for a color, so each is measured afresh: one
+    // at rest first, the other waving with its parapodia still first.
+    const still = (b: AnnelidBuild): AnnelidBuild => ({
+      ...b,
+      state: { ...b.state, wave: 0 },
+    });
+    const a = buildOf("ragworm", { color: "#8a4a30" });
+    const b = buildOf("ragworm", { color: "#8a4a31" });
+    const restFirst = [annelidBounds(a), annelidBounds(still(a))];
+    const poseFirst = [annelidBounds(still(b)), annelidBounds(b)].toReversed();
+    assert.deepEqual(restFirst, poseFirst);
+    assert.deepEqual(restFirst[0], restFirst[1]);
   });
 
   void test("every part a species lists is one the plan names", () => {

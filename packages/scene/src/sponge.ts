@@ -3291,8 +3291,6 @@ export function drawSponge(b: SpongeBuild, rootKey = "sponge"): Element[] {
 function renderSponge(p: Props, ctx: RenderContext): Element[] {
   const { flow: _flow, pump: _pump, ...still } = p;
   const kept = keptPart("sponge", still, ctx, (q, c) => {
-    // Read through `q`, never spread: a prop it lacks is still read, and
-    // so is weighed when a later frame gives it.
     const rig = rigOf(buildIn(q as Props, c), "sponge");
     KEPT.set(rig.els, rig);
     return rig.els;

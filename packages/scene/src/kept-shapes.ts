@@ -92,3 +92,102 @@ export function carry<T extends Element>(e: T, c: Carry): T {
     scale: c.scale,
   });
 }
+
+/** A placement as a fit gives it: a scale along the drawing's own axes, a turn, a move. */
+export interface Fit {
+  readonly at: Vec;
+  /** Degrees, counterclockwise. */
+  readonly rotate: number;
+  readonly scale: Vec;
+}
+
+/**
+ * The placement nearest to taking each point of `from` to the point of
+ * `to` at the same index, by least squares: `at` + R(rotate)·S(scale)·p,
+ * about the origin. A shape kept and drawn again a little bent or
+ * foreshortened, a fan worm's radiole opening wider than the crown it
+ * was kept from, is carried by it within what the points stray. The turn starts from the
+ * closed form for the nearest such map and is refined against the
+ * points, since the nearest map and the nearest points differ where the
+ * shape is thin.
+ */
+export function fitted(from: readonly Vec[], to: readonly Vec[]): Fit {
+  const n = from.length;
+  let fx = 0;
+  let fy = 0;
+  let tx = 0;
+  let ty = 0;
+  for (let i = 0; i < n; i++) {
+    fx += from[i]![0] / n;
+    fy += from[i]![1] / n;
+    tx += to[i]![0] / n;
+    ty += to[i]![1] / n;
+  }
+  let sxx = 0;
+  let sxy = 0;
+  let syy = 0;
+  let a11 = 0;
+  let a12 = 0;
+  let a21 = 0;
+  let a22 = 0;
+  for (let i = 0; i < n; i++) {
+    const x = from[i]![0] - fx;
+    const y = from[i]![1] - fy;
+    const u = to[i]![0] - tx;
+    const v = to[i]![1] - ty;
+    sxx += x * x;
+    sxy += x * y;
+    syy += y * y;
+    a11 += u * x;
+    a12 += u * y;
+    a21 += v * x;
+    a22 += v * y;
+  }
+  // Each scale, for a turn: what the turned points give along each axis.
+  const scales = (th: number): { sx: number; sy: number; e: number } => {
+    const c = Math.cos(th);
+    const s = Math.sin(th);
+    const ax = c * a11 + s * a21;
+    const ay = -s * a12 + c * a22;
+    const sx = sxx > 1e-24 ? ax / sxx : 1;
+    const sy = syy > 1e-24 ? ay / syy : 1;
+    return { sx, sy, e: -(sx * ax + sy * ay) };
+  };
+  // The nearest linear map, then the turn of R·S nearest it.
+  const det = sxx * syy - sxy * sxy;
+  let th: number;
+  if (det > 1e-12 * sxx * syy) {
+    const m11 = (a11 * syy - a12 * sxy) / det;
+    const m12 = (a12 * sxx - a11 * sxy) / det;
+    const m21 = (a21 * syy - a22 * sxy) / det;
+    const m22 = (a22 * sxx - a21 * sxy) / det;
+    th =
+      Math.atan2(
+        m11 * m21 - m12 * m22,
+        (m11 * m11 - m21 * m21 + m22 * m22 - m12 * m12) / 2,
+      ) / 2;
+  } else {
+    th = Math.atan2(a21 - a12, a11 + a22);
+  }
+  // Refined: the error is smooth in the turn near its least.
+  let lo = th - 0.35;
+  let hi = th + 0.35;
+  for (let k = 0; k < 24; k++) {
+    const a = lo + (hi - lo) / 3;
+    const c = hi - (hi - lo) / 3;
+    if (scales(a).e < scales(c).e) {
+      hi = c;
+    } else {
+      lo = a;
+    }
+  }
+  th = (lo + hi) / 2;
+  const { sx, sy } = scales(th);
+  const c = Math.cos(th);
+  const s = Math.sin(th);
+  return {
+    at: [tx - (c * sx * fx - s * sy * fy), ty - (s * sx * fx + c * sy * fy)],
+    rotate: (th * 180) / Math.PI,
+    scale: [sx, sy],
+  };
+}

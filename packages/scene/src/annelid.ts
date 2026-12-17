@@ -45,7 +45,7 @@ import * as P from "./path.ts";
 import { turning } from "./posing.ts";
 import type { Thread } from "./strand.ts";
 import { ccw, ribbonPath, thread } from "./strand.ts";
-import { carry } from "./kept-shapes.ts";
+import { carry, fitted, restyled } from "./kept-shapes.ts";
 import { keptPart } from "./memo.ts";
 import { suggest } from "./suggest.ts";
 import type { Camera, Station, V3, View } from "./tube.ts";
@@ -1244,9 +1244,11 @@ function stroke(
   r1: number,
   steps = 6,
 ): Vec[] | P.Path {
-  if (fine === 0) {
-    return capsule(a, c, r0, r1, steps);
-  }
+  return fine === 0 ? capsule(a, c, r0, r1, steps) : tapered(a, c, r0, r1);
+}
+
+/** A tapered stroke as a pose draws it: two cubics, out along one flank and back along the other. */
+function tapered(a: Vec, c: Vec, r0: number, r1: number): P.Path {
   const l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1;
   const d: Vec = [(c[0] - a[0]) / l, (c[1] - a[1]) / l];
   const n: Vec = [-d[1], d[0]];
@@ -1382,17 +1384,31 @@ function setaeEl(b: AnnelidBuild, bd: Body): Element | null {
       });
 }
 
-/** A ragworm's parapodia either side, paddling in its wave. */
-function parapodiaEls(b: AnnelidBuild, bd: Body): Sides {
+/** A lobe of a parapodium on the page: a tapered stroke, and the chaetae fanning from it. */
+export interface Lobe {
+  readonly root: Vec;
+  readonly tip: Vec;
+  readonly r0: number;
+  readonly r1: number;
+  readonly chaetae: readonly (readonly [Vec, Vec])[];
+}
+
+/** A ragworm's parapodium on the page: its ring, its side, and its two lobes. */
+export interface Parapodium {
+  readonly ring: number;
+  readonly side: 1 | -1;
+  readonly near: boolean;
+  /** The notopodium above, the neuropodium below. */
+  readonly lobes: readonly [Lobe, Lobe];
+}
+
+/** A ragworm's parapodia either side of every ring but the first and last, paddling in its wave. */
+export function parapodiaOf(b: AnnelidBuild, bd: Body): Parapodium[] {
   const { cam } = bd;
   const n = bodyRings(b);
   const phase = b.swim === 0 ? 0 : cycle(b.swim).phase;
-  const lobes: Record<"far" | "near", (Vec[] | P.Path)[]> = {
-    far: [],
-    near: [],
-  };
-  const bristles: Record<"far" | "near", P.Path[]> = { far: [], near: [] };
   const reach = b.q.parapodia * b.q.width * LENGTH;
+  const out: Parapodium[] = [];
   for (let k = 1; k < n - 1; k++) {
     const x = k + 0.5;
     const s = stationAt(bd, x);
@@ -1407,56 +1423,247 @@ function parapodiaEls(b: AnnelidBuild, bd: Body): Sides {
       const theta = side * 90;
       const out0 = normalAt(s, theta);
       const sweep = (8 + 22 * b.state.wave) * side * wave - 12;
-      const out = norm3(rotate3(out0, s.u, sweep * side));
-      const near = dot3(out0, toViewer(cam)) > 0 ? "near" : "far";
+      const dirOut = norm3(rotate3(out0, s.u, sweep * side));
       const len = reach * size;
       // The notopodium above, the neuropodium below, each a lobe with
       // its fan of chaetae.
-      for (const [lift, grow] of [
-        [0.34, 0.85],
-        [-0.3, 1],
-      ] as const) {
+      const lobe = (lift: number, grow: number): Lobe => {
         const root = add3(surface(s, theta, 0.8), scale3(s.u, lift * s.ry));
-        const dir = norm3(add3(out, scale3(s.u, lift * 0.35)));
+        const dir = norm3(add3(dirOut, scale3(s.u, lift * 0.35)));
         const tip = add3(root, scale3(dir, len * grow));
-        lobes[near].push(
-          // A lobe a few hundredths of the worm across: four steps to
-          // each round end draw it smooth, and keep the hundreds of them
-          // light for what lays labels out against them.
-          stroke(project(cam, root), project(cam, tip), 0.19 * r, 0.08 * r, 4),
-        );
-        for (const fan of [-16, 0, 16]) {
-          const d = rotate3(dir, s.u, fan);
-          const from = add3(root, scale3(dir, len * grow * 0.8));
-          bristles[near].push(
-            lined([
-              project(cam, from),
-              project(cam, add3(from, scale3(d, len * 0.55))),
-            ]),
-          );
-        }
-      }
+        const from = add3(root, scale3(dir, len * grow * 0.8));
+        return {
+          root: project(cam, root),
+          tip: project(cam, tip),
+          r0: LOBE_ROOT * r,
+          r1: LOBE_TIP * LOBE_ROOT * r,
+          chaetae: FAN.map((fan) => [
+            project(cam, from),
+            project(
+              cam,
+              add3(from, scale3(rotate3(dir, s.u, fan), len * 0.55)),
+            ),
+          ]),
+        };
+      };
+      out.push({
+        ring: k,
+        side,
+        near: dot3(out0, toViewer(cam)) > 0,
+        lobes: [lobe(0.34, 0.85), lobe(-0.3, 1)],
+      });
     }
   }
-  const lobe = toned(b.colors.body, 0.06);
+  return out;
+}
+
+/** A lobe's root radius, over the body's at its ring. */
+const LOBE_ROOT = 0.19;
+
+/** A lobe's tip radius over its root's. */
+const LOBE_TIP = 0.08 / 0.19;
+
+/** A chaeta's width, as the drawing at rest strokes it. */
+const CHAETA = 0.0028;
+
+/** The turns of a fan's chaetae from its middle one, as `parapodiaOf` spreads them, in degrees. */
+const FAN = [-16, 0, 16] as const;
+
+/** How far apart the turns of the fans drawn once are, in degrees. */
+const FAN_STEP = 1;
+
+/**
+ * Fans of chaetae as a pose draws them, each drawn once when first
+ * asked, by turn: the chaetae of unit length from the origin, spread as
+ * `FAN`, turned by a whole number of `FAN_STEP`s under 180 degrees.
+ */
+const FANS = new Map<number, P.Path>();
+
+/**
+ * A posed fan of chaetae, all from one root: a fan drawn once, placed
+ * at the root, turned, and scaled along its own axes, which together
+ * make any linear map. The map is the one that takes the unit fan to
+ * this one's chaetae; a fan seen at a slant is that fan sheared, as its
+ * chaetae lie in a plane, near enough (a fortieth of a pixel). Its turn
+ * before the scale is the nearest of the fans drawn once, a half step
+ * at most, which moves a chaeta's end by under a hundredth of its length.
+ * Its width undoes the scale's, as the drawing strokes a chaeta.
+ */
+function placedFan(chaetae: Lobe["chaetae"]): {
+  readonly d: P.Path;
+  readonly at: Vec;
+  readonly rotate: number;
+  readonly scale: Vec;
+  readonly width: number;
+} {
+  const at = chaetae[0]![0];
+  // The 2x2 map M nearest the unit fan's ends to these, by least squares.
+  let [a, b, c, d, e, f, g] = [0, 0, 0, 0, 0, 0, 0];
+  chaetae.forEach(([, end], i) => {
+    const [u, v] = [Math.cos(FAN[i]! * DEG), Math.sin(FAN[i]! * DEG)];
+    const [x, y] = [end[0] - at[0], end[1] - at[1]];
+    [a, b, c] = [a + u * u, b + u * v, c + v * v];
+    [d, e, f, g] = [d + x * u, e + x * v, f + y * u, g + y * v];
+  });
+  const det = a * c - b * b;
+  const m = [
+    (d * c - e * b) / det,
+    (e * a - d * b) / det,
+    (f * c - g * b) / det,
+    (g * a - f * b) / det,
+  ] as const;
+  // M = R(phi) diag(s1, s2) R(theta).
+  const E = (m[0] + m[3]) / 2;
+  const F = (m[0] - m[3]) / 2;
+  const G = (m[2] + m[1]) / 2;
+  const H = (m[2] - m[1]) / 2;
+  const [Q, R] = [Math.hypot(E, H), Math.hypot(F, G)];
+  const [a1, a2] = [Math.atan2(G, F), Math.atan2(H, E)];
+  const theta = (a2 - a1) / 2 / DEG;
+  const phi = (a2 + a1) / 2 / DEG;
+  let [s1, s2] = [Q + R, Q - R];
+  // A fan turned half round is the one drawn once negated.
+  let k = Math.round(theta / FAN_STEP);
+  const half = Math.round(180 / FAN_STEP);
+  const turns = Math.floor(k / half);
+  k -= turns * half;
+  if (turns % 2 !== 0) {
+    [s1, s2] = [-s1, -s2];
+  }
+  // Seen edge on, a fan is a line; kept a hair open, so its width holds.
+  const least = 1e-3 * Math.max(Math.abs(s1), 1e-9);
+  s2 = Math.sign(s2 || 1) * Math.max(Math.abs(s2), least);
+  let shape = FANS.get(k);
+  if (shape === undefined) {
+    const t = k * FAN_STEP * DEG;
+    shape = FAN.flatMap((turn) =>
+      P.polyline(
+        [
+          [0, 0],
+          [Math.cos(turn * DEG + t), Math.sin(turn * DEG + t)],
+        ],
+        false,
+      ),
+    );
+    FANS.set(k, shape);
+  }
+  return {
+    d: shape,
+    at,
+    rotate: phi,
+    scale: [s1, s2],
+    width: CHAETA / Math.sqrt(Math.abs(s1 * s2)),
+  };
+}
+
+/** How far apart the aspects of the lobes drawn once are, as a ratio. */
+const ASPECT_STEP = 1.1;
+
+/**
+ * Lobes as a pose draws them, each drawn once when first asked, by
+ * aspect: a tapered stroke from a root of radius 1 at the origin along
+ * +x, as long as a whole power of `ASPECT_STEP`, its tip as much
+ * narrower as a parapodium's is.
+ */
+const LOBES = new Map<number, P.Path>();
+
+/**
+ * A posed lobe from root to tip, tapering from radius r0: the lobe drawn
+ * once nearest its length over r0, placed at its root, turned along its
+ * axis, scaled to r0 and stretched along the axis to its length. The
+ * stretch, under a twentieth, moves each end by under a twentieth of r0.
+ */
+function placedLobe(
+  root: Vec,
+  tip: Vec,
+  r0: number,
+): { readonly d: P.Path; readonly rotate: number; readonly scale: Vec } {
+  const len = Math.hypot(tip[0] - root[0], tip[1] - root[1]);
+  const k = Math.round(
+    Math.log(Math.max(len / r0, 1e-3)) / Math.log(ASPECT_STEP),
+  );
+  const aspect = ASPECT_STEP ** k;
+  let d = LOBES.get(k);
+  if (d === undefined) {
+    d = tapered([0, 0], [aspect, 0], 1, LOBE_TIP);
+    LOBES.set(k, d);
+  }
+  return {
+    d,
+    rotate: (Math.atan2(tip[1] - root[1], tip[0] - root[0]) * 180) / Math.PI,
+    scale: [len / aspect, r0],
+  };
+}
+
+/**
+ * A ragworm's parapodia either side, paddling in its wave: each lobe an
+ * element of its own, under parapodia, and its fan of chaetae under
+ * chaetae, keyed by its side, ring and lobe ("r12n" is the right
+ * notopodium of ring 12, "l12v" the left neuropodium). Posed, each is
+ * one drawn once and placed (`placedLobe`, `placedFan`), so a frame
+ * makes only where each goes.
+ */
+function parapodiaEls(b: AnnelidBuild, bd: Body): Sides {
+  const lobes: Record<"far" | "near", Element[]> = { far: [], near: [] };
+  const fans: Record<"far" | "near", Element[]> = { far: [], near: [] };
+  const fill = toned(b.colors.body, 0.06);
+  const fills = { near: fill, far: toned(fill, -0.12) };
+  for (const pp of parapodiaOf(b, bd)) {
+    const side = pp.near ? "near" : "far";
+    pp.lobes.forEach((l, j) => {
+      const key = `${pp.side > 0 ? "r" : "l"}${pp.ring}${j === 0 ? "n" : "v"}`;
+      // At rest, as the drawing always was: a lobe a few hundredths of
+      // the worm across, four steps to each round end draw it smooth and
+      // keep the hundreds of them light for what lays labels out against
+      // them. Posed, a lobe and a fan drawn once, placed.
+      if (fine === 0) {
+        lobes[side].push(
+          path(pieces([stroke(l.root, l.tip, l.r0, l.r1, 4)]), {
+            key,
+            fill: fills[side],
+            stroke: null,
+          }),
+        );
+        fans[side].push(
+          path(
+            l.chaetae.flatMap(([a, c]) => lined([a, c])),
+            { key },
+          ),
+        );
+        return;
+      }
+      const shape = placedLobe(l.root, l.tip, l.r0);
+      lobes[side].push(
+        path(shape.d, {
+          key,
+          fill: fills[side],
+          stroke: null,
+          at: l.root,
+          rotate: shape.rotate,
+          scale: shape.scale,
+        }),
+      );
+      const { d, ...placed } = placedFan(l.chaetae);
+      fans[side].push(path(d, { key, ...placed }));
+    });
+  }
   const make = (side: "far" | "near"): Element[] => [
     group({ key: side === "far" ? "parapodiaFar" : "parapodia" }, [
-      path(pieces(lobes[side]), {
-        key: side,
-        fill: side === "far" ? toned(lobe, -0.12) : lobe,
-        stroke: null,
-      }),
+      group({ key: side }, lobes[side]),
     ]),
     group({ key: side === "far" ? "chaetaeFar" : "chaetae" }, [
-      path(bristles[side].flat(), {
-        key: side,
-        fill: null,
-        stroke:
-          side === "far" ? toned(b.colors.chaetae, -0.15) : b.colors.chaetae,
-        width: 0.0028,
-        cap: "round",
-        opacity: 0.85,
-      }),
+      group(
+        {
+          key: side,
+          fill: null,
+          stroke:
+            side === "far" ? toned(b.colors.chaetae, -0.15) : b.colors.chaetae,
+          width: CHAETA,
+          cap: "round",
+          opacity: 0.85,
+        },
+        fans[side],
+      ),
     ]),
   ];
   return { far: make("far"), near: make("near") };
@@ -2214,73 +2421,196 @@ export function crownOf(
   return { radioles, base, axis, open };
 }
 
-/** The crown drawn, far radioles and near, with pinnules and bands. */
-function crownEls(b: AnnelidBuild, cam: Camera, cr: Crown): Sides {
+/** A radiole's key under its part: its fan, right or left, and its place in it. */
+const radioleKey = (i: number, m: number): string =>
+  `${i < m ? "r" : "l"}${i % m}`;
+
+/** A pinnule's width, as the drawing at rest strokes it. */
+const PINNULE = 0.0035;
+
+/** A radiole's three parts on the page: its pinnules, its shaft and its bands. */
+function radioleParts(
+  b: AnnelidBuild,
+  cam: Camera,
+  t: Thread,
+  open: number,
+): {
+  readonly pinnules: P.Path;
+  readonly shaft: P.Path;
+  readonly bands: P.Path;
+} {
   const len = b.q.crown * LENGTH;
+  const q = t.pts.map((p) => project(cam, p));
+  const steps = q.length - 1;
+  // Bands of the darker color, every other eighth of its length.
+  const bands: Vec[][] = [];
+  for (let band = 1; band < 8; band += 2) {
+    const i0 = Math.round((band / 8) * steps);
+    const i1 = Math.round(((band + 0.7) / 8) * steps);
+    bands.push(ribbonPathPts(q.slice(i0, i1 + 1), (i) => t.r[i0 + i]! * 1.08));
+  }
+  // Pinnules in two rows along it, folded in as the crown closes.
+  const pinnules: P.Path[] = [];
+  const spread = 0.12 + 0.88 * open;
+  for (let i = 2; i < steps; i++) {
+    const a = q[i - 1]!;
+    const c = q[i + 1]!;
+    const l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1;
+    const way: Vec = [(c[0] - a[0]) / l, (c[1] - a[1]) / l];
+    const u = i / steps;
+    const reach = 0.075 * len * (1 - 0.55 * u) * spread;
+    for (const sd of [1, -1]) {
+      const nrm: Vec = [-way[1] * sd, way[0] * sd];
+      const tip: Vec = [
+        q[i]![0] + (nrm[0] * 0.85 + way[0] * 0.5) * reach,
+        q[i]![1] + (nrm[1] * 0.85 + way[1] * 0.5) * reach,
+      ];
+      pinnules.push(lined([q[i]!, tip]));
+    }
+  }
+  return {
+    pinnules: pinnules.flat(),
+    shaft: threadPath(cam, t),
+    bands: pieces(bands),
+  };
+}
+
+/** A radiole as a crown drawn once keeps it: its parts, and the points of its shaft on the page. */
+interface KeptRadiole {
+  readonly pinnules: Element;
+  readonly shaft: Element;
+  readonly bands: Element;
+  readonly marks: readonly Vec[];
+}
+
+/**
+ * How many steps a crown's opening is kept at between shut and open:
+ * a posed crown carries each radiole from the crown drawn once at the
+ * opening nearest its own.
+ */
+const CROWN_STEPS = 8;
+
+/** The crowns drawn once a drawing under way carries its radioles from, by step. */
+let crownsFrom: ((step: number) => readonly KeptRadiole[]) | undefined;
+
+/** Draws `f` with every posed crown's radioles carried from `crowns`. */
+function carryingCrowns<T>(
+  crowns: ((step: number) => readonly KeptRadiole[]) | undefined,
+  f: () => T,
+): T {
+  const was = crownsFrom;
+  crownsFrom = crowns;
+  try {
+    return f();
+  } finally {
+    crownsFrom = was;
+  }
+}
+
+/**
+ * The points a radiole is fitted by: its shaft's edges either side of
+ * each point along it, on the page, so its breadth is fitted as well as
+ * its length, as along a radiole seen end on its points nearly line up.
+ */
+function radioleMarks(cam: Camera, t: Thread): Vec[] {
+  const q = t.pts.map((p) => project(cam, p));
+  return q.flatMap((p, i): Vec[] => {
+    const a = q[Math.max(0, i - 1)]!;
+    const c = q[Math.min(q.length - 1, i + 1)]!;
+    const l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1;
+    const [nx, ny] = [(a[1] - c[1]) / l, (c[0] - a[0]) / l];
+    const r = t.r[i]!;
+    return [
+      [p[0] + nx * r, p[1] + ny * r],
+      [p[0] - nx * r, p[1] - ny * r],
+    ];
+  });
+}
+
+/** A crown drawn once, at an opening: each radiole's parts, as `crownEls` draws them, with its marks. */
+function keptCrown(b: AnnelidBuild, cam: Camera, cr: Crown): KeptRadiole[] {
+  return cr.radioles.map(({ t }) => {
+    const parts = radioleParts(b, cam, t, cr.open);
+    return {
+      pinnules: path(parts.pinnules, {}),
+      shaft: path(parts.shaft, {}),
+      bands: path(parts.bands, {}),
+      marks: radioleMarks(cam, t),
+    };
+  });
+}
+
+/**
+ * The crown drawn, far radioles and near, with pinnules and bands, each
+ * radiole's own under each: posed, as carried from the crown drawn once
+ * at the nearest opening by the turn and scale nearest taking its shaft
+ * there.
+ */
+function crownEls(b: AnnelidBuild, cam: Camera, cr: Crown): Sides {
+  const m = b.radioles;
+  const kept =
+    fine > 0 && crownsFrom !== undefined
+      ? crownsFrom(Math.round(cr.open * CROWN_STEPS))
+      : undefined;
   const sorted = cr.radioles
-    .map((r) => ({
+    .map((r, i) => ({
       ...r,
+      i,
       d: depthOf(cam, r.t.pts.at(-1)!) - depthOf(cam, cr.base),
     }))
     .toSorted((p, q) => p.d - q.d);
-  const make = (list: typeof sorted, key: "far" | "near"): Element[] => {
+  const make = (list: typeof sorted, side: "far" | "near"): Element[] => {
     if (list.length === 0) {
       return [];
     }
-    const shafts: P.Path[] = [];
-    const bands: Vec[][] = [];
-    const pinnules: P.Path[] = [];
-    for (const { t } of list) {
-      shafts.push(threadPath(cam, t));
-      const q = t.pts.map((p) => project(cam, p));
-      const steps = q.length - 1;
-      // Bands of the darker color, every other eighth of its length.
-      for (let band = 1; band < 8; band += 2) {
-        const i0 = Math.round((band / 8) * steps);
-        const i1 = Math.round(((band + 0.7) / 8) * steps);
-        bands.push(
-          ribbonPathPts(q.slice(i0, i1 + 1), (i) => t.r[i0 + i]! * 1.08),
+    const dim = side === "far" ? -0.12 : 0;
+    const paint = {
+      pinnules: toned(b.colors.crown, 0.12 + dim),
+      shaft: toned(b.colors.crown, dim),
+      bands: toned(b.colors.crownBand, dim),
+    };
+    const pinnules: Element[] = [];
+    const shafts: Element[] = [];
+    const bands: Element[] = [];
+    for (const { t, i } of list) {
+      const key = radioleKey(i, m);
+      const was = kept?.[i];
+      if (was !== undefined) {
+        const f = fitted(was.marks, radioleMarks(cam, t));
+        const det = Math.abs(f.scale[0] * f.scale[1]);
+        pinnules.push(
+          restyled(was.pinnules, {
+            ...f,
+            key,
+            ...(det > 1e-9 && Math.abs(det - 1) > 1e-6
+              ? { width: PINNULE / Math.sqrt(det) }
+              : {}),
+          }),
         );
+        shafts.push(restyled(was.shaft, { ...f, key, fill: paint.shaft }));
+        bands.push(restyled(was.bands, { ...f, key, fill: paint.bands }));
+        continue;
       }
-      // Pinnules in two rows along it, folded in as the crown closes.
-      const spread = 0.12 + 0.88 * cr.open;
-      for (let i = 2; i < steps; i++) {
-        const a = q[i - 1]!;
-        const c = q[i + 1]!;
-        const l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1;
-        const way: Vec = [(c[0] - a[0]) / l, (c[1] - a[1]) / l];
-        const u = i / steps;
-        const reach = 0.075 * len * (1 - 0.55 * u) * spread;
-        for (const sd of [1, -1]) {
-          const nrm: Vec = [-way[1] * sd, way[0] * sd];
-          const tip: Vec = [
-            q[i]![0] + (nrm[0] * 0.85 + way[0] * 0.5) * reach,
-            q[i]![1] + (nrm[1] * 0.85 + way[1] * 0.5) * reach,
-          ];
-          pinnules.push(lined([q[i]!, tip]));
-        }
-      }
+      const parts = radioleParts(b, cam, t, cr.open);
+      pinnules.push(path(parts.pinnules, { key }));
+      shafts.push(path(parts.shaft, { key, fill: paint.shaft }));
+      bands.push(path(parts.bands, { key, fill: paint.bands }));
     }
-    const dim = key === "far" ? -0.12 : 0;
+    const far = side === "far" ? "Far" : "";
     return [
-      group({ key: key === "far" ? "radiolesFar" : "radioles" }, [
-        path(pinnules.flat(), {
-          key: `pinnules${key === "far" ? "Far" : ""}`,
-          fill: null,
-          stroke: toned(b.colors.crown, 0.12 + dim),
-          width: 0.0035,
-          cap: "round",
-        }),
-        path(shafts.flat(), {
-          key,
-          fill: toned(b.colors.crown, dim),
-          stroke: null,
-        }),
-        path(pieces(bands), {
-          key: `${key}Bands`,
-          fill: toned(b.colors.crownBand, dim),
-          stroke: null,
-        }),
+      group({ key: `radioles${far}` }, [
+        group(
+          {
+            key: `pinnules${far}`,
+            fill: null,
+            stroke: paint.pinnules,
+            width: PINNULE,
+            cap: "round",
+          },
+          pinnules,
+        ),
+        group({ key: side, stroke: null }, shafts),
+        group({ key: `${side}Bands`, stroke: null }, bands),
       ]),
     ];
   };
@@ -2301,12 +2631,12 @@ export function tubeOf(b: AnnelidBuild): {
 }
 
 /** Where a fan worm's crown rises from, in its tube: at the rim, or down in it. */
-export function fanwormCrown(b: AnnelidBuild): Crown {
+export function fanwormCrown(b: AnnelidBuild, open = openOf(b)): Crown {
   const { h } = tubeOf(b);
   const w = retreatOf(b);
   const len = b.q.crown * LENGTH;
   const base: V3 = [0, 0, h + 0.03 - w * (len + 0.12)];
-  return crownOf(b, base, [0, 0, 1], [1, 0, 0], 1 - smoothstep(clamp(w * 2.2)));
+  return crownOf(b, base, [0, 0, 1], [1, 0, 0], open);
 }
 
 /**
@@ -2432,17 +2762,7 @@ function drawFanworm(
 
 /** A fan worm out of its tube, lying, its crown ahead of it. */
 function drawFanwormBare(b: AnnelidBuild, bd: Body): Element[] {
-  const head = bd.st[0]!;
-  const base = add3(head.p, scale3(head.t, -0.02));
-  const axis = norm3(add3(head.t, scale3(head.u, 0.35)));
-  const cr = crownOf(
-    b,
-    base,
-    axis,
-    head.u,
-    1 - smoothstep(clamp(retreatOf(b) * 2.2)),
-  );
-  const sides = crownEls(b, bd.cam, cr);
+  const sides = crownEls(b, bd.cam, bareCrownOf(b, bd));
   const body = drawBody(b, bd);
   const n = bodyRings(b);
   const thorax = patch(bd, 0, b.thorax, -360, 360, 1.0);
@@ -3676,7 +3996,12 @@ const countsOf = (b: AnnelidBuild): readonly AnnelidCount[] =>
 
 /**
  * The layout box: every mood the build can take, through every count it
- * can make, so it holds the animal whatever it does and never moves.
+ * can make, so it holds the animal in each and never moves. It is the
+ * same for every pose of a build: a pose prop driven past every mood (a
+ * ragworm's wave at 0) may reach a little past it, as a box measured
+ * from that pose would move as the prop does. Measured from the moods
+ * alone, and kept by everything else it reads, it is one box however
+ * the build was first drawn.
  */
 export function annelidBounds(
   b: AnnelidBuild,
@@ -3697,7 +4022,7 @@ export function annelidBounds(
   if (box === undefined) {
     const pts: Vec[] = [];
     const moods = Object.values(ANNELID_MOODS[b.form]);
-    for (const state of [...moods, b.state]) {
+    for (const state of moods) {
       extent({ ...base, state }, pts);
       for (const count of countsOf(b)) {
         for (let i = 1; i < 12; i++) {
@@ -4239,18 +4564,11 @@ const AT_REST = {
   retract: 0,
 };
 
-/**
- * Props without a pose, as AT_REST has it: the rest read through, not
- * copied, so that a kept part records every prop the build reads, given
- * or not, and none of the pose's.
- */
-const atRestProps = (q: Omit<Props, keyof typeof AT_REST>): Props =>
-  new Proxy(q, {
-    get: (t, k): unknown =>
-      typeof k === "string" && Object.hasOwn(AT_REST, k)
-        ? AT_REST[k as keyof typeof AT_REST]
-        : (t as Readonly<Record<PropertyKey, unknown>>)[k],
-  }) as Props;
+/** Props without a pose, as AT_REST has it. */
+const atRestProps = (q: Omit<Props, keyof typeof AT_REST>): Props => ({
+  ...q,
+  ...AT_REST,
+});
 
 /** The build each kept drawing was drawn from. */
 const RESTS = new WeakMap<readonly Element[], AnnelidBuild>();
@@ -4410,18 +4728,35 @@ const shutOf = (b: AnnelidBuild): AnnelidBuild => ({
   retract: 0,
 });
 
-/** A bare fan worm's crown, ahead of its head. */
-function bareCrown(b: AnnelidBuild, bd: Body): Sides {
+/** A bare fan worm's crown, ahead of its head, as open as `open`. */
+function bareCrownOf(b: AnnelidBuild, bd: Body, open = openOf(b)): Crown {
   const head = bd.st[0]!;
-  const cr = crownOf(
+  return crownOf(
     b,
     add3(head.p, scale3(head.t, -0.02)),
     norm3(add3(head.t, scale3(head.u, 0.35))),
     head.u,
-    openOf(b),
+    open,
   );
-  return crownEls(b, bd.cam, cr);
 }
+
+/** A bare fan worm's crown drawn, ahead of its head. */
+function bareCrown(b: AnnelidBuild, bd: Body): Sides {
+  return crownEls(b, bd.cam, bareCrownOf(b, bd));
+}
+
+/** A fan worm's crown drawn once at a step of its opening, where it is at rest. */
+function crownAt(b: AnnelidBuild, step: number): KeptRadiole[] {
+  const open = step / CROWN_STEPS;
+  if (b.tube) {
+    return keptCrown(b, cameraFor(b.form, b.view), fanwormCrown(b, open));
+  }
+  const bd = solveBody(b);
+  return keptCrown(b, bd.cam, bareCrownOf(b, bd, open));
+}
+
+/** The radioles of each crown drawn once, by its drawing. */
+const CROWNS = new WeakMap<readonly Element[], readonly KeptRadiole[]>();
 
 /** A fan worm's crown drawn shut: in its tube, or ahead of its head. */
 function shutCrown(rest: AnnelidBuild): Sides {
@@ -4506,7 +4841,19 @@ export const Annelid = component({
       const far = FARS.get(shut) ?? 0;
       return { far: shut.slice(0, far), near: shut.slice(far) };
     };
-    return posedAnnelid(b, rest, els, closed);
+    // A posed crown's radioles, carried from crowns drawn once at steps
+    // of its opening, each kept apart too.
+    const crowns = (step: number): readonly KeptRadiole[] => {
+      const drawing = keptPart(`crown${step}`, still, ctx, (q, c) => {
+        const at = buildIn(atRestProps(q), c);
+        const radioles = leanly(fineFor(at), () => crownAt(at, step));
+        const parts = radioles.flatMap((r) => [r.pinnules, r.shaft, r.bands]);
+        CROWNS.set(parts, radioles);
+        return parts;
+      });
+      return CROWNS.get(drawing) ?? [];
+    };
+    return carryingCrowns(crowns, () => posedAnnelid(b, rest, els, closed));
   },
   anchors: (p: Props, ctx) => annelidAnchors(buildIn(p, ctx)),
   bounds: (p: Props) => annelidBounds(buildOf(p)),

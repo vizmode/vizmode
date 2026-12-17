@@ -120,6 +120,43 @@ const Posed = component({
   },
 });
 
+/**
+ * A part that spreads the props it is given, so it reads each one
+ * present and which are present: a tint an earlier show lacked must
+ * draw it anew.
+ */
+const Spread = component({
+  props: z.object({
+    width: z.number().default(1),
+    tint: z.string().optional(),
+  }),
+  render: (p, ctx) =>
+    keptPart("all", p, ctx, (q) => {
+      count("spread");
+      const o = { ...q };
+      return [rect(o.width, 1, { key: "r", fill: o.tint ?? "#000000" })];
+    }),
+});
+
+/**
+ * A part that spreads a view over its props, the view answering
+ * "mover" itself, as a body plan's kept drawing answers its pose props.
+ */
+const Viewed = component({
+  props: z.object({
+    width: z.number().default(1),
+    mover: z.number().default(0),
+  }),
+  render: (p, ctx) =>
+    keptPart("all", p, ctx, (q) => {
+      const view = new Proxy(q, {
+        get: (t, name) => (name === "mover" ? 0 : t[name as keyof typeof t]),
+      });
+      const o = { ...view };
+      return [rect(o.width, 1, { key: "r", at: [o.mover, 0] })];
+    }),
+});
+
 function squares(n: number, at: number): Element[] {
   return Array.from({ length: n }, (_, i) =>
     rect(0.1, 0.1, { key: `s${i}`, at: [at + i / 10, 0] }),
@@ -130,6 +167,8 @@ const library = new Map([
   ...STANDARD_COMPONENTS,
   ["Layered", Layered],
   ["Posed", Posed],
+  ["Spread", Spread],
+  ["Viewed", Viewed],
   ["Bar", Bar],
   ["Dot", Dot],
   ["Framed", Framed],
@@ -420,6 +459,33 @@ void suite("parts of a render kept apart", () => {
     ).renders!.get("c")![0]!;
     assert.ok(part!.size > 0);
     assert.ok(Math.abs(own!.size - dot.size) <= 2, `${own!.size} ${dot.size}`);
+  });
+
+  void test("a part that spreads its props is drawn again for a prop an earlier show lacked", () => {
+    const fill = (props: Record<string, unknown>) =>
+      JSON.stringify(
+        draw(scene([{ id: "spread", use: "Spread", props }], {})).marks.map(
+          (m) => (m as unknown as { fill?: unknown }).fill,
+        ),
+      );
+    const black = fill({});
+    const red = fill({ tint: "#ff0000" });
+    assert.equal(black, JSON.stringify([[0, 0, 0, 1]]));
+    assert.equal(red, JSON.stringify([[1, 0, 0, 1]]));
+    assert.equal(fill({}), black);
+    // Each show drawn once, and taken again when it comes back.
+    assert.equal(fill({ tint: "#ff0000" }), red);
+    assert.equal(ran.get("spread"), 2);
+  });
+
+  void test("which props are given names none, so a view that answers one keeps it unread", () => {
+    const s = scene(
+      [{ id: "viewed", use: "Viewed", props: { mover: { $: "m" } } }],
+      { m: { value: 0 } },
+    );
+    const f = evaluateScene(s, library, shaper, { params: { m: 1 } });
+    const part = f.renders!.get("viewed")!.find((c) => c.part === "all")!;
+    assert.deepEqual(part.props, ["width"]);
   });
 
   void test("a drawing posed from a kept part costs the shapes it builds anew", () => {

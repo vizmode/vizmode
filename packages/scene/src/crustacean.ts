@@ -4827,11 +4827,6 @@ function buildIn(p: Props, ctx: RenderContext | undefined): CrustaceanBuild {
   };
 }
 
-/** The props a crustacean is drawn by that are not pose props. */
-const STILL = Object.keys(props.shape).filter(
-  (k) => !(POSE as readonly string[]).includes(k),
-);
-
 /** The build a set of props makes, as the component reads them. */
 export const crustaceanBuild = (
   given: z.input<typeof props>,
@@ -4853,12 +4848,8 @@ export const Crustacean = component({
         ([k]) => !(POSE as readonly string[]).includes(k),
       ),
     );
-    // Each prop but the pose props is read by name, so that one given
-    // in one story and not another tells their kept drawings apart.
     const rest = (q: Record<string, unknown>): Props => ({
-      ...(Object.fromEntries(
-        STILL.flatMap((k) => (q[k] === undefined ? [] : [[k, q[k]]])),
-      ) as Props),
+      ...(q as Props),
       stride: 0,
       sidle: 0,
       swim: 0,

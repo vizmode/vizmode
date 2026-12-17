@@ -88,6 +88,11 @@ type Read =
   | { readonly kind: "param"; readonly name: string; readonly value: unknown }
   /** A part's read of one of the props it was given, by top-level name. */
   | { readonly kind: "input"; readonly name: string; readonly value: unknown }
+  /**
+   * A part's read of which props it was given, as a spread or a loop
+   * over them reads it: one given later that it lacked then draws anew.
+   */
+  | { readonly kind: "inputKeys"; readonly value: string }
   | { readonly kind: "has"; readonly name: string; readonly value: boolean }
   | { readonly kind: "keys"; readonly value: string }
   | { readonly kind: "prop"; readonly name: string; readonly value: unknown }
@@ -347,7 +352,9 @@ export function keptPart<P extends object, R extends Rendered>(
       const holds = e.reads.every((r) =>
         r.kind === "input"
           ? equal(r.value, comparable(given[r.name]))
-          : same(r, ctx),
+          : r.kind === "inputKeys"
+            ? r.value === namesOf(given)
+            : same(r, ctx),
       );
       if (holds) {
         if (k > 0) {
@@ -405,7 +412,12 @@ export function keptPart<P extends object, R extends Rendered>(
 
 /**
  * `props` as a part sees them: each top-level prop it reads is written
- * to `reads`, once.
+ * to `reads`, once, by name or by `in`. Asking which are given, as a
+ * spread, a loop over them or `Object.hasOwn` does, reads the names of
+ * all of them together, so a show that gives one an earlier show lacked
+ * draws the part anew rather than taking the drawing made without it.
+ * That read names no prop, so a view a part puts over its props, which
+ * answers some itself, still keeps them from being read.
  */
 function inputs<P extends object>(props: P, reads: Read[]): P {
   const seen = new Set<string>();
@@ -413,6 +425,13 @@ function inputs<P extends object>(props: P, reads: Read[]): P {
     if (!seen.has(name)) {
       seen.add(name);
       reads.push({ kind: "input", name, value: comparable(value) });
+    }
+  };
+  let listed = false;
+  const list = (target: object) => {
+    if (!listed) {
+      listed = true;
+      reads.push({ kind: "inputKeys", value: namesOf(target) });
     }
   };
   return new Proxy(props, {
@@ -429,7 +448,22 @@ function inputs<P extends object>(props: P, reads: Read[]): P {
       }
       return name in target;
     },
+    getOwnPropertyDescriptor(target, name) {
+      list(target);
+      return Reflect.getOwnPropertyDescriptor(target, name);
+    },
+    ownKeys(target) {
+      list(target);
+      return Reflect.ownKeys(target);
+    },
   });
+}
+
+/** The names of the props given, in order, as one string to compare. */
+function namesOf(props: object): string {
+  return Reflect.ownKeys(props)
+    .filter((k) => typeof k === "string")
+    .join("\u0000");
 }
 
 /**
@@ -570,6 +604,7 @@ function equal(a: unknown, b: unknown): boolean {
 function same(r: Read, ctx: RenderContext): boolean {
   switch (r.kind) {
     case "input":
+    case "inputKeys":
       // A part's props, which `keptPart` compares itself.
       return true;
     case "param":

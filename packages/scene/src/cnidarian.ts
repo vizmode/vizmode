@@ -3827,8 +3827,7 @@ function renderCnidarian(p: Props, ctx: RenderContext): Element[] {
   }
   const { feed: _feed, ...still } = p;
   const kept = keptPart("cnidarian", still, ctx, (q, c) => {
-    // Read through `q`, never spread: a prop it lacks is still read, and
-    // so is weighed when a later frame gives it. It has no meal.
+    // It has no meal.
     const at = { ...buildIn(q as Props, c), feed: 0 };
     const rest = fasting(at);
     const els = drawCnidarian(at, "cnidarian", rest);

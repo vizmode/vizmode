@@ -4309,8 +4309,7 @@ function renderEchinoderm(p: Props, ctx: RenderContext): Element[] {
   }
   const { crawl: _crawl, chew: _chew, ...still } = p;
   const kept = keptPart("echinoderm", still, ctx, (q, c) => {
-    // Read through `q`, never spread: a prop it lacks is still read, and
-    // so is weighed when a later frame gives it. It has no counts.
+    // It has no counts.
     const d = drawnOf(buildIn(q as Props, c));
     KEPT.set(d.els, d);
     return d.els;

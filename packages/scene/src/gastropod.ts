@@ -2561,16 +2561,6 @@ function posedEls(ref: Drawn, b: GastropodBuild): Element[] {
   );
 }
 
-/** The props that pose the animal: kept apart from its drawing at rest. */
-const POSE = new Set([
-  "extend",
-  "tentacles",
-  "raise",
-  "glide",
-  "withdraw",
-  "retract",
-]);
-
 /** What a render keeps of a drawing at rest, by the elements it returned. */
 const RIGS = new WeakMap<
   readonly Element[],
@@ -3105,9 +3095,6 @@ function buildIn(p: Props, ctx: RenderContext | undefined): GastropodBuild {
   };
 }
 
-/** Every other prop, which the drawing at rest is drawn from. */
-const STILL = Object.keys(props.shape).filter((k) => !POSE.has(k));
-
 export const Gastropod = component({
   describe:
     "A snail or a slug: a land snail, a sea snail, a slug or a nudibranch, a head and a muscular foot it glides on, under a visceral mass in a mantle that in a snail has grown a coiled shell. Built from its parts, from the side, from above (\"view\": \"above\"), or a snail's shell held apex up, its aperture toward you (\"view\": \"aperture\"); facing left shows its left side, so a right-handed shell stays right-handed. asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. form: snail (a land snail: two pairs of tentacles, eyes at the tips of the upper, a pneumostome in the mantle's collar on its right), seasnail (one pair of tentacles with eyes at their bases, a siphon out of the shell's canal, an operculum on its foot), slug (a mantle shield on its back, the pneumostome on the shield's right, a keel on its tail) or nudibranch (a dorid: no shell, two rhinophores and a ring of gills on its back). shell, a snail's, is drawn from the rule it grows by, from measures: whorls, shape (height over width), aperture (its height over the shell's), spire (its angle, degrees) or expansion (the growth in a whorl), canal (a siphonal canal's length over the height), oblique (degrees the lip leans ahead), ribs and cords (sculpture across and along the whorls), coil (right or left). bands ([from, to] up the body whorl, each 0 to 1) and flecked; a slug's spots and stripes; a nudibranch's tubercles, spots and gills (its plumes). section: \"along\" cuts a snail's shell down its axis: the shell wall and columella, the gonad in the apex, the digestive gland in the whorls, the stomach, the mantle cavity with the heart, kidney and a sea snail's gill, the head-foot drawn in with its columellar muscle and radula. proportions: shell (its height over the animal's length), width, height, mantle (a slug's, over its length), tentacles, siphon and gills (over its length). color, soleColor, shellColor, bandColor, lipColor, insideColor, mantleColor, markColor, gillColor, tipColor, operculumColor. mood: a snail's or sea snail's calm, alert or withdrawn (into its shell, a sea snail closing its operculum); a slug's calm, alert or contracted; a nudibranch's calm or contracted; or drive extend, tentacles and raise (0 to 1), each winning over the mood. Counts, each at rest on whole numbers, animated from 0 to 3 for three: glide (waves pass forward along a land snail's or slug's sole and it moves on), withdraw (a snail draws into its shell fast and comes out slowly), retract (a land snail's or slug's tentacles roll in and out; a nudibranch draws in its rhinophores and gills). The shell never changes shape. Anchors: head, mouth, tail, shell, apex, aperture, tentacles, eye, pneumostome, siphon, operculum, mantle, gills, rhinophores; cut, apex, columella, gonad, digestiveGland, stomach, mantleCavity, heart, kidney, gill, columellarMuscle, radula, foot, shellWall. Keyed parts: shell, spire, bodyWhorl, suture, aperture, lip, callus, siphonalCanal, bands, operculum, foot, sole, pedalWaves, head, mouth, tentacles, lowerTentacles, eyes, siphon, mantle, pneumostome, body, keel, spots, stripes, tubercles, rhinophores, gills; cut, section, shellWall, columella, gonad, digestiveGland, stomach, mantleCavity, kidney, heart, gill, columellarMuscle, radula.",
@@ -3127,22 +3114,8 @@ export const Gastropod = component({
       retract: _retract,
       ...still
     } = p;
-    // Each prop read by its name, given or not: a part is drawn again
-    // when a prop it read changes, and one it never asked for, absent
-    // when it was drawn, would never be.
-    const atRest = (q: typeof still, c: RenderContext | undefined) => {
-      const given: Record<string, unknown> = {};
-      for (const name of STILL) {
-        const v = (q as Record<string, unknown>)[name];
-        if (v !== undefined) {
-          given[name] = v;
-        }
-      }
-      return buildIn(
-        { ...given, glide: 0, withdraw: 0, retract: 0 } as Props,
-        c,
-      );
-    };
+    const atRest = (q: typeof still, c: RenderContext | undefined) =>
+      buildIn({ ...q, glide: 0, withdraw: 0, retract: 0 }, c);
     const kept = keptPart("body", still, ctx, (q, c) => {
       const b0 = atRest(q, c);
       const ref = drawnOf(b0);

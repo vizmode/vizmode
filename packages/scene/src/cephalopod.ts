@@ -2745,9 +2745,8 @@ function drawNautilus(b: CephalopodBuild): Element[] {
   const flesh: Element[] = [];
   let funnel: Element[] = [];
   const eyes: Element[] = [];
-  if (open) {
-    // The tentacles come from round the mouth, so the head's own front,
-    // and the hood over it, hide where they start.
+  // The head, round the mouth the tentacles grow from.
+  const headEl = (): Element => {
     const skinStyle = painted(b.outline)(tone(b.colors.skin, k));
     const crown = ellipsoid(
       cam,
@@ -2763,6 +2762,19 @@ function drawNautilus(b: CephalopodBuild): Element[] {
       ...head.map((h) => rim(cam, h, 1)).toReversed(),
       ...head.map((h) => rim(cam, h, -1)),
     ];
+    return keptGroup("head", { key: "head" }, [
+      // The crown the tentacles grow from, round the mouth.
+      site("head/crown", crown, [], skinStyle, () =>
+        path(P.smooth(crown, true), { key: "crown", ...skinStyle }),
+      )!,
+      site("head/face", face, [], skinStyle, () =>
+        path(P.smooth(face, true), { key: "face", ...skinStyle }),
+      )!,
+    ]);
+  };
+  if (open) {
+    // The tentacles come from round the mouth, so the head's own front,
+    // and the hood over it, hide where they start.
     flesh.push(
       keptGroup(
         "tentacles",
@@ -2796,15 +2808,7 @@ function drawNautilus(b: CephalopodBuild): Element[] {
           .sort((a, c) => a.depth - c.depth)
           .map((c) => c.el),
       ),
-      keptGroup("head", { key: "head" }, [
-        // The crown the tentacles grow from, round the mouth.
-        site("head/crown", crown, [], skinStyle, () =>
-          path(P.smooth(crown, true), { key: "crown", ...skinStyle }),
-        )!,
-        site("head/face", face, [], skinStyle, () =>
-          path(P.smooth(face, true), { key: "face", ...skinStyle }),
-        )!,
-      ]),
+      headEl(),
     );
     // The funnel, under the head, hidden from above.
     if (b.view === "side") {
@@ -2879,11 +2883,13 @@ function drawNautilus(b: CephalopodBuild): Element[] {
       [floor[20]![0], 20],
       [40, 20],
     ];
+    // Cut open, the head drawn in behind the closed hood still shows in
+    // the body chamber, and fills it up to the hood.
     return [
       cut.body,
       ...jet,
       keptGroup("body", { key: "body", clip: inside }, [
-        ...flesh,
+        ...(open ? flesh : [headEl()]),
         keptGroup("over", { key: "over", clip: ahead }, [
           ...funnel,
           ...eyes,
