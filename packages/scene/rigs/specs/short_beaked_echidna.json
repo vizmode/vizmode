@@ -1,0 +1,61 @@
+{
+  "name": "short_beaked_echidna",
+  "title": "Short-beaked echidna",
+  "plan": "Monotreme",
+  "build": {
+    "form": "echidna",
+    "proportions": {
+      "snout": 0.17,
+      "head": 0.1,
+      "tail": 0.05,
+      "girth": 0.3,
+      "legs": 0.13,
+      "spines": 0.12
+    },
+    "color": "#5e3328",
+    "belly": "#7a4a3a",
+    "billColor": "#979da8",
+    "spineColor": "#e9d9b0",
+    "tipColor": "#2b2526"
+  },
+  "terms": {
+    "common": ["short-beaked echidna", "echidna", "spiny anteater"],
+    "scientific": ["Tachyglossus aculeatus"],
+    "ncbitaxon": ["NCBITaxon:9261"]
+  },
+  "sources": [
+    "wikipedia",
+    "australian_museum",
+    "proske_1998",
+    "commons_echidna"
+  ],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Short-beaked_echidna",
+      "facts": "30 to 45 cm; cream spines up to 50 mm over the back and sides, fur between them; a wedge-shaped snout, the mouth at its tip, with electroreceptors; a tongue reaching 180 mm out; short, strong limbs with large claws for digging, the hind claws long and curved back; a small spur on each hind leg of the male, not venomous; a single egg of 13 to 17 mm laid into a pouch; it rolls into a ball when threatened"
+    },
+    {
+      "source": "australian_museum",
+      "url": "https://australian.museum/learn/animals/mammals/short-beaked-echidna/",
+      "facts": "40 to 55 cm; sharp spines; a long snout and a long sticky tongue for ants and termites; one egg at a time, hatching in about 10 days, the young in the mother's pouch"
+    },
+    {
+      "source": "proske_1998",
+      "url": "https://doi.org/10.1098/rstb.1998.0275",
+      "facts": "the echidna's electroreceptors in the skin of the snout, at its tip"
+    },
+    {
+      "source": "commons_echidna",
+      "url": "https://commons.wikimedia.org/wiki/File:Wild_shortbeak_echidna.jpg",
+      "facts": "fur #5e3328 and snout #979da8 sampled; cream spines with dark tips"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Monotreme with its snout, electroreceptors, spines, claws, spur, tongue, pouch and egg labeled, calm, alert, walking, feeding, defensive and laying, from the side and above, facing either way, in both themes, against photographs, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

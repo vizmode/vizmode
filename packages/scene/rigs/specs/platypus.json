@@ -1,0 +1,70 @@
+{
+  "name": "platypus",
+  "title": "Platypus",
+  "plan": "Monotreme",
+  "build": {
+    "form": "platypus",
+    "proportions": {
+      "snout": 0.14,
+      "head": 0.08,
+      "tail": 0.25,
+      "girth": 0.17,
+      "legs": 0.13
+    },
+    "color": "#7c5f52",
+    "belly": "#a99282",
+    "billColor": "#8b767b"
+  },
+  "terms": {
+    "common": ["platypus", "duck-billed platypus", "duckbill"],
+    "scientific": ["Ornithorhynchus anatinus"],
+    "ncbitaxon": ["NCBITaxon:9258"]
+  },
+  "sources": [
+    "wikipedia",
+    "adw",
+    "australian_museum",
+    "proske_1998",
+    "fish_2001",
+    "commons_platypus"
+  ],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Platypus",
+      "facts": "males about 50 cm and females 43 cm; dense brown fur; a broad flat tail like a beaver's that stores fat; a bill of soft skin, its 40,000 electroreceptors in rows from front to back, the nostrils near its tip; the eyes and ears in a groove that closes underwater; short legs held out to the sides; the forefeet's web folded up in knuckle-walking on land; a venomous calcaneus spur on each hind ankle of the male; the female lays two leathery eggs about 17 mm across and curls round them; it hunts with side-to-side motions of its head"
+    },
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Ornithorhynchus_anatinus/",
+      "facts": "390 to 600 mm, 465 on average; the back medium to dark brown, the belly brown to silver-gray; forefeet webbed, hind feet partly; 2 or 3 eggs pressed to the belly with the tail"
+    },
+    {
+      "source": "australian_museum",
+      "url": "https://australian.museum/learn/animals/mammals/platypus/",
+      "facts": "males 400 to 630 mm, females 370 to 550; the front limbs webbed and the main propulsion, the partly webbed hind feet rudders; a spur about 12 mm long on each ankle of the male, joined to a venom gland in the upper leg; eyes, ears and nostrils closed underwater; usually 2 eggs, incubated about 10 days, held against her belly with her tail while she is curled up"
+    },
+    {
+      "source": "proske_1998",
+      "url": "https://doi.org/10.1098/rstb.1998.0275",
+      "facts": "about 40,000 mucous sensory glands, the electroreceptors, in the skin of the upper and lower bill, with push-rod mechanoreceptors among them"
+    },
+    {
+      "source": "fish_2001",
+      "url": "https://doi.org/10.1242/jeb.204.4.797",
+      "facts": "on land, walking gaits with a sprawled posture, on the knuckles of the forefeet, so their extensive webbing does not interfere"
+    },
+    {
+      "source": "commons_platypus",
+      "url": "https://commons.wikimedia.org/wiki/File:Duck-billed_platypus_(Ornithorhynchus_anatinus)_Scottsdale.jpg",
+      "facts": "fur #7c5f52 and bill #8b767b sampled; the bill about 0.14 of the length and the tail about 0.25"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Monotreme with its bill, electroreceptors, eye, webs, claws, spur and eggs labeled, calm, alert, walking, swimming and incubating, from the side and above, facing either way, in both themes, against photographs, read as itself (notebooks/assets.md)"
+    }
+  ]
+}
