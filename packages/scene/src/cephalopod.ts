@@ -2752,6 +2752,10 @@ export function cephalopodAnchors(b: CephalopodBuild): Record<string, Vec> {
     out.beak = project(cam, add3(nt.mouth, [0.09, 0, -0.02]));
     const c = nt.cirri[0]!;
     out.tentacles = project(cam, c.pts[c.pts.length - 1]!);
+    // Withdrawn, what the hood closes over has no anchor (absentOf).
+    for (const away of Object.keys(withdrawnOf(b, nt))) {
+      delete out[away];
+    }
   } else {
     const { pose, body, arms, siphon } = solve(b);
     const { st } = body;
@@ -2804,6 +2808,40 @@ export function cephalopodAnchors(b: CephalopodBuild): Record<string, Vec> {
       ];
     }),
   );
+}
+
+/**
+ * What a nautilus withdrawn into its shell does not draw, each with
+ * when it shows: once the hood closes over the aperture, the head, its
+ * eyes, the funnel and the tentacles are out of sight, but for the
+ * head drawn in, which a section shows in the body chamber.
+ */
+function withdrawnOf(b: CephalopodBuild, nt: Nautilus): Record<string, string> {
+  if (nt.withdraw < 0.9) {
+    return {};
+  }
+  const out: Record<string, string> = {};
+  const parts: Record<string, string> = {
+    eye: "eyes are",
+    siphon: "funnel is",
+    tentacles: "tentacles are",
+    ...(b.section && b.view === "side" ? {} : { head: "head is" }),
+  };
+  // Drawn in by its mood, or by a jet's pulse between whole counts.
+  const comesOut =
+    b.feeling.curl >= 0.9
+      ? `give a mood other than "resting" or "threatened", or "curl" under 0.9`
+      : `a jet draws it in, and it is out again on whole counts of "jet"`;
+  for (const [key, what] of Object.entries(parts)) {
+    out[key] =
+      `the nautilus has drawn into its shell and closed its hood over the aperture, so its ${what} out of sight until it comes out: ${comesOut}`;
+  }
+  return out;
+}
+
+/** The parts the animal draws at other moments but not now. */
+function absentOf(b: CephalopodBuild): Record<string, string> {
+  return b.form === "nautilus" ? withdrawnOf(b, nautilusOf(b)) : {};
 }
 
 /** Every point a drawing reaches. */
@@ -3221,12 +3259,13 @@ function buildIn(p: Props, ctx: RenderContext | undefined): CephalopodBuild {
 
 export const Cephalopod = component({
   describe:
-    'An octopus, squid, cuttlefish or nautilus. Built from its parts, from the side or straight above ("view": "above"): asset names a species, as scene_library {"assets": "…"} finds them; props beside it change its build. form: octopus (eight arms on the bottom, webbed at their roots), squid (a slender mantle, rhombic fins at its back, two long tentacles with clubs), cuttlefish (a broad flat mantle, a fin round its edge, tentacles) or nautilus (a coiled, chambered shell, about 90 small tentacles, a hood). Arms bend anywhere along their length and keep their length; rows counts their suckers across. section: true cuts a nautilus\'s shell open, chambers walled by septa and the siphuncle through them. pupil: bar, round, w or pinhole. markings: mottled (marks counts the patches); eyespots: true puts a ringed false eye under each eye. proportions, over the mantle\'s length (a nautilus\'s shell): arms (the longest), tentacles, fin (the share of the mantle the fins run), finWidth, eye (its diameter), web, girth, coil (how much the shell widens each quarter turn), marks. color, belly, dark, accent, pale, camo (the bottom it matches), sucker, iris, inkColor, eyespot, shell, stripes, hood. mood: calm, resting (arms curled and folded; a nautilus withdrawn), alert, camouflaged (chromatophores open, skin textured, body flat: animate the param camouflage 0 to 1 to watch the skin change), threatened (paled, ink let out as a cloud; a nautilus closed behind its hood), display (a startle display: an octopus pale with dark rings round its eyes, a cuttlefish with false eyes on its mantle) or hunting (arms spread to seize); or drive rise, curl, spread, raise, paling, camouflage, ink, display and flat (0 to 1), each winning over the mood. Counts, each at rest on whole numbers, animated from 0 to 3 for three: jet (the mantle fills and squeezes, water jets from the siphon, the body goes mantle first, arms trailing), crawl (an octopus walking on its arms), swim (fin beats), strike (the tentacles shooting out, stretched, and back), clouds (dark bands passing down an octopus\'s or cuttlefish\'s skin). Anchors: eye, head, mantle, apex, siphon, beak (hidden at the center of the arms), arm, tentacle, fin, shell, umbilicus, hood, tentacles. Keyed parts: head, mantle, eye, eyeFar, siphon, arm1-arm4 and arm1Far-arm4Far (I dorsal to IV ventral), suckers, web, tentacle, tentacleFar, club, clubFar, fin, finFar, belly, pattern, papillae, eyespot, display, ink, jet, shell, stripes, umbilicus, whorls, wall, septa, siphuncle, bodyChamber, hood, tentacles.',
+    'An octopus, squid, cuttlefish or nautilus. Built from its parts, from the side or straight above ("view": "above"): asset names a species, as scene_library {"assets": "…"} finds them; props beside it change its build. form: octopus (eight arms on the bottom, webbed at their roots), squid (a slender mantle, rhombic fins at its back, two long tentacles with clubs), cuttlefish (a broad flat mantle, a fin round its edge, tentacles) or nautilus (a coiled, chambered shell, about 90 small tentacles, a hood). Arms bend anywhere along their length and keep their length; rows counts their suckers across. section: true cuts a nautilus\'s shell open, chambers walled by septa and the siphuncle through them. pupil: bar, round, w or pinhole. markings: mottled (marks counts the patches); eyespots: true puts a ringed false eye under each eye. proportions, over the mantle\'s length (a nautilus\'s shell): arms (the longest), tentacles, fin (the share of the mantle the fins run), finWidth, eye (its diameter), web, girth, coil (how much the shell widens each quarter turn), marks. color, belly, dark, accent, pale, camo (the bottom it matches), sucker, iris, inkColor, eyespot, shell, stripes, hood. mood: calm, resting (arms curled and folded; a nautilus withdrawn), alert, camouflaged (chromatophores open, skin textured, body flat: animate the param camouflage 0 to 1 to watch the skin change), threatened (paled, ink let out as a cloud; a nautilus closed behind its hood), display (a startle display: an octopus pale with dark rings round its eyes, a cuttlefish with false eyes on its mantle) or hunting (arms spread to seize); or drive rise, curl, spread, raise, paling, camouflage, ink, display and flat (0 to 1), each winning over the mood. Counts, each at rest on whole numbers, animated from 0 to 3 for three: jet (the mantle fills and squeezes, water jets from the siphon, the body goes mantle first, arms trailing), crawl (an octopus walking on its arms), swim (fin beats), strike (the tentacles shooting out, stretched, and back), clouds (dark bands passing down an octopus\'s or cuttlefish\'s skin). Anchors: eye, head, mantle, apex, siphon, beak (hidden at the center of the arms), arm, tentacle, fin, shell, umbilicus, hood, tentacles; a nautilus drawn in names none of what its hood hides. Keyed parts: head, mantle, eye, eyeFar, siphon, arm1-arm4 and arm1Far-arm4Far (I dorsal to IV ventral), suckers, web, tentacle, tentacleFar, club, clubFar, fin, finFar, belly, pattern, papillae, eyespot, display, ink, jet, shell, stripes, umbilicus, whorls, wall, septa, siphuncle, bodyChamber, hood, tentacles.',
   props,
   presets: "asset",
   fixes: { outline: "outline" },
   blends: ["facing"],
   render: (p: Props, ctx) => drawCephalopod(buildIn(p, ctx)),
   anchors: (p: Props, ctx) => cephalopodAnchors(buildIn(p, ctx)),
+  absent: (p: Props, ctx) => absentOf(buildIn(p, ctx)),
   bounds: (p: Props) => cephalopodBounds(buildOf(p)),
 });

@@ -253,6 +253,62 @@ void suite("annelid", () => {
     );
   });
 
+  void test("names a fan worm's head and crown only while they are out of its tube", async () => {
+    const label = (props: Record<string, unknown>, part: string): Frame =>
+      evaluateScene(
+        {
+          name: "t",
+          nodes: [
+            { id: "n", use: "Annelid", props },
+            {
+              id: "c",
+              use: "Callouts",
+              props: { labels: [{ to: `n.${part}`, text: part }] },
+            },
+          ],
+          params: {},
+          camera: {},
+        },
+        STANDARD_COMPONENTS,
+        shaper,
+        { assets: PINS },
+      );
+    const named = async (props: Record<string, unknown>, part: string) => {
+      await label(props, part).pending;
+      return errors(label(props, part));
+    };
+    const refused = async (
+      props: Record<string, unknown>,
+      part: string,
+      says: RegExp,
+    ) => {
+      const e = await named(props, part);
+      assert.equal(
+        e.length,
+        1,
+        `${part} ${JSON.stringify(props)} ${e.join(" ")}`,
+      );
+      assert.match(e[0]!, new RegExp(`"n\\.${part}" is not drawn now`));
+      assert.match(e[0]!, says);
+      // A part not drawn has no anchor for a label to end on.
+      assert.equal(
+        (await drawn(props)).nodes.get("n")!.anchors[part],
+        undefined,
+      );
+    };
+    const fan = { asset: "peacock_worm" };
+    assert.deepEqual(await named(fan, "crown"), []);
+    assert.deepEqual(await named(fan, "head"), []);
+    await refused({ ...fan, mood: "withdrawn" }, "crown", /out of sight/);
+    await refused({ ...fan, mood: "withdrawn" }, "head", /"withdraw" lower/);
+    await refused({ ...fan, retract: 0.3 }, "crown", /counts of "retract"/);
+    // From above, the crown drawn in still shows down the tube.
+    assert.deepEqual(
+      await named({ ...fan, mood: "withdrawn", view: "above" }, "crown"),
+      [],
+    );
+  });
+
   void test("the species keep their cited proportions as drawn", () => {
     // Length over width at rest, the widest diameter's.
     const cited: [string, number, number][] = [

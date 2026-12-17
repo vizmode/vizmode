@@ -1229,6 +1229,10 @@ export function serpentAnchors(b: SerpentBuild): Record<string, Vec> {
     belly: project(cam, surface(mid, 180)),
     tail: project(cam, last.p),
   };
+  // A part not drawn now has no anchor (absentOf says when it shows).
+  for (const away of Object.keys(absentOf(b))) {
+    delete out[away];
+  }
   const flip = b.facing === "left" ? -1 : 1;
   const q = b.turn?.squash ?? 1;
   return Object.fromEntries(
@@ -1416,14 +1420,40 @@ function buildIn(p: Props, ctx: RenderContext | undefined): SerpentBuild {
   };
 }
 
+/**
+ * The parts the snake draws at other moments but not now, each with
+ * when it shows. The tongue is drawn only while it is out, alert or
+ * flicked; the fangs, folded back against the roof of the mouth, only
+ * once the mouth opens past a quarter, swinging down as it opens.
+ */
+function absentOf(b: SerpentBuild): Record<string, string> {
+  const mo = motionOf(b);
+  const out: Record<string, string> = {};
+  if (mo.tongue <= 0.02) {
+    out["tongue"] =
+      b.flick !== 0
+        ? `a snake's tongue is out over each count of "flick" and in on whole counts, and flick is ${Math.round(b.flick * 100) / 100} here`
+        : `a snake's tongue is drawn while it is out: count flicks with "flick", or give "mood": "alert"`;
+  }
+  if (!b.fangs) {
+    out["fangs"] =
+      `this snake is drawn without fangs; a viper's or a cobra's are drawn with "fangs": true`;
+  } else if (mo.open <= 0.25) {
+    out["fangs"] =
+      `the fangs fold back against the roof of the mouth and swing down once it opens past a quarter: give "mood": "striking", or "mouth" over 0.25`;
+  }
+  return out;
+}
+
 export const Serpent = component({
   describe:
-    "A snake. Built from its parts: asset names a species, a ready build, as scene_library {\"assets\": \"…\"} finds them; the props given beside it change its build. view: side (from the side and a little above, the default) or above (straight down, its pattern whole). head: narrow, triangular (a viper's broad jowls on a slender neck) or hooded (a cobra's; spread opens the hood); pupil: round or slit; pits: none, loreal (a pit viper's, between eye and nostril) or labial (a python's, along the lip); fangs, rattle: true. markings: none, bands, diamonds, blotches, stripes, with marks (how many) in accent, fringe a color edging them; eyeStripe a color from the eye to the jaw; tailBands: two colors ringing the tail. proportions scales length, girth, head, headWidth, eye, tail (its share of the length), hood and marks from 1. color is its skin, belly its belly scales; iris; tongue (a color). mood: calm (stretched in an S), alert (head raised, tongue out, hood half open), defensive (coiled, forebody reared in an S or a cobra's column, hood spread, a rattle raised and buzzing), striking (forebody shot forward, mouth agape, fangs out); or drive rear, coil, strike and spread (0 to 1), each winning over the mood. crawl counts waves of lateral undulation along the body: animate a param from 0 to 3 for three, as stride counts steps. flick counts tongue flicks, buzz shakes of the rattle; mouth (0 to 1) opens the jaw. facing: right or left. Anchors: nose, mouth, eye, head (its top), tongue (its tip), neck, belly, tail (its tip, or the rattle's). Keyed parts: head, eye, jaw, mouth, tongue, fangs, nostrils, hood, body, belly (its scales), pattern, tail, rattle.",
+    "A snake. Built from its parts: asset names a species, a ready build, as scene_library {\"assets\": \"…\"} finds them; the props given beside it change its build. view: side (from the side and a little above, the default) or above (straight down, its pattern whole). head: narrow, triangular (a viper's broad jowls on a slender neck) or hooded (a cobra's; spread opens the hood); pupil: round or slit; pits: none, loreal (a pit viper's, between eye and nostril) or labial (a python's, along the lip); fangs, rattle: true. markings: none, bands, diamonds, blotches, stripes, with marks (how many) in accent, fringe a color edging them; eyeStripe a color from the eye to the jaw; tailBands: two colors ringing the tail. proportions scales length, girth, head, headWidth, eye, tail (its share of the length), hood and marks from 1. color is its skin, belly its belly scales; iris; tongue (a color). mood: calm (stretched in an S), alert (head raised, tongue out, hood half open), defensive (coiled, forebody reared in an S or a cobra's column, hood spread, a rattle raised and buzzing), striking (forebody shot forward, mouth agape, fangs out); or drive rear, coil, strike and spread (0 to 1), each winning over the mood. crawl counts waves of lateral undulation along the body: animate a param from 0 to 3 for three, as stride counts steps. flick counts tongue flicks, buzz shakes of the rattle; mouth (0 to 1) opens the jaw. facing: right or left. Anchors: nose, mouth, eye, head (its top), tongue (its tip), neck, belly, tail (its tip, or the rattle's). Keyed parts: head, eye, jaw, mouth, tongue, fangs, nostrils, hood, body, belly (its scales), pattern, tail, rattle. The tongue is named only while it is out (alert or flicking), the fangs only while the mouth is open past a quarter.",
   props,
   presets: "asset",
   fixes: { outline: "outline" },
   blends: ["facing"],
   render: (p: Props, ctx) => drawSerpent(buildIn(p, ctx)),
   anchors: (p: Props, ctx) => serpentAnchors(buildIn(p, ctx)),
+  absent: (p: Props, ctx) => absentOf(buildIn(p, ctx)),
   bounds: (p: Props) => serpentBounds(buildOf(p)),
 });

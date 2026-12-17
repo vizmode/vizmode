@@ -1925,12 +1925,18 @@ export function insectAnchors(b: InsectBuild): Record<string, Vec> {
     antenna: project(cam, ant.joints[ant.joints.length - 1]!),
     mouth: project(cam, add3(head.mouth, [0, -radiiAt(h, 0.1)[0] * 0.5, 0])),
     thorax: project(cam, onPlate(body.thorax, 0.5, ty)),
-    wing: project(
-      cam,
-      wing === undefined
-        ? onPlate(body.thorax, 0.5, ty)
-        : wingPoint(wing, 0.6, 0.12),
-    ),
+    // A wingless insect has no wing to name (absentOf); a beetle's
+    // elytra shut, its wing is named on the thorax.
+    ...(b.wings === "none"
+      ? {}
+      : {
+          wing: project(
+            cam,
+            wing === undefined
+              ? onPlate(body.thorax, 0.5, ty)
+              : wingPoint(wing, 0.6, 0.12),
+          ),
+        }),
     abdomen: project(cam, onPlate(last, 1)),
     foot: project(cam, leg.joints[leg.joints.length - 1]!),
   };
@@ -2240,14 +2246,24 @@ function renderInsect(p: Props, ctx: RenderContext): Element[] {
   return drawPosed(b, KEPT.get(kept) ?? drawnOf(b));
 }
 
+/** The parts the insect draws at other moments but not now. */
+function absentOf(b: InsectBuild): Record<string, string> {
+  return b.wings === "none"
+    ? {
+        wing: `this insect is drawn without wings ("wings": "none", as a worker ant is): give "wings" (membranous, net, scaled, elytra or halteres) to draw them`,
+      }
+    : {};
+}
+
 export const Insect = component({
   describe:
-    "An insect. Built from its parts, head, thorax and abdomen as jointed plates: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. view: side (the default) or above. antennae: thread, elbowed (an ant's or a bee's), clubbed (a butterfly's) or bristle (a dragonfly's); mouth: mandibles, lapping (a bee's tongue, put out to feed), proboscis (a butterfly's, coiled until it feeds), piercing (a mosquito's, straight) or sponging (a fly's, a pad put down to feed). wings: none, membranous (two clear pairs), net (a dragonfly's four, densely veined), scaled (a butterfly's, patterned), elytra (a beetle's hard covers, lifted only to fly on clear hind wings) or halteres (a fly's one clear pair, the hind pair knobbed stalks); rest: folded (flat over the back), spread (out to the sides) or upright (closed over the back). waist: broad, narrow or node (an ant's); abdomen: oval, pointed, long or round (a ladybird's dome). forelegs: walking or tucked (a butterfly's). markings: none, bands, spots (marks counts them) or stripe, in accent; sting, hairs, ocelli: true. proportions scales length, girth, head, thorax, abdomen, legs, antennae, eye, wings, mandibles and marks from 1. color, head, thorax, abdomenColor, legs, eye, wing, underside, veins, border, dots (a butterfly's margin), elytra, collar (pale patches on the thorax), hair, rings (pale bands on the legs). mood: calm, alert (raised, antennae up), flying (legs drawn up, wings out), defensive (reared, mandibles open, abdomen curled, wings flashed), feeding (head down, mouthparts out); or drive raise, fly, spread, gape, curl and feed (0 to 1), each winning over the mood. stride counts strides of the alternating-tripod walk: animate a param from 0 to 3 for three. flap counts wingbeats of spread wings. facing: right or left. Anchors: head, eye, antenna, mouth, thorax, wing, abdomen, foot. Keyed parts: head, eye, ocelli, antenna, mandible, proboscis, thorax, waist, abdomen, sting, pattern, forewing, hindwing, haltere, elytra, foreleg, midleg, hindleg (each with Far), coxa, femur, tibia, tarsus.",
+    "An insect. Built from its parts, head, thorax and abdomen as jointed plates: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. view: side (the default) or above. antennae: thread, elbowed (an ant's or a bee's), clubbed (a butterfly's) or bristle (a dragonfly's); mouth: mandibles, lapping (a bee's tongue, put out to feed), proboscis (a butterfly's, coiled until it feeds), piercing (a mosquito's, straight) or sponging (a fly's, a pad put down to feed). wings: none, membranous (two clear pairs), net (a dragonfly's four, densely veined), scaled (a butterfly's, patterned), elytra (a beetle's hard covers, lifted only to fly on clear hind wings) or halteres (a fly's one clear pair, the hind pair knobbed stalks); rest: folded (flat over the back), spread (out to the sides) or upright (closed over the back). waist: broad, narrow or node (an ant's); abdomen: oval, pointed, long or round (a ladybird's dome). forelegs: walking or tucked (a butterfly's). markings: none, bands, spots (marks counts them) or stripe, in accent; sting, hairs, ocelli: true. proportions scales length, girth, head, thorax, abdomen, legs, antennae, eye, wings, mandibles and marks from 1. color, head, thorax, abdomenColor, legs, eye, wing, underside, veins, border, dots (a butterfly's margin), elytra, collar (pale patches on the thorax), hair, rings (pale bands on the legs). mood: calm, alert (raised, antennae up), flying (legs drawn up, wings out), defensive (reared, mandibles open, abdomen curled, wings flashed), feeding (head down, mouthparts out); or drive raise, fly, spread, gape, curl and feed (0 to 1), each winning over the mood. stride counts strides of the alternating-tripod walk: animate a param from 0 to 3 for three. flap counts wingbeats of spread wings. facing: right or left. Anchors: head, eye, antenna, mouth, thorax, wing (none without wings), abdomen, foot. Keyed parts: head, eye, ocelli, antenna, mandible, proboscis, thorax, waist, abdomen, sting, pattern, forewing, hindwing, haltere, elytra, foreleg, midleg, hindleg (each with Far), coxa, femur, tibia, tarsus.",
   props,
   presets: "asset",
   fixes: { outline: "outline" },
   blends: ["facing"],
   render: renderInsect,
   anchors: (p: Props, ctx) => insectAnchors(buildIn(p, ctx)),
+  absent: (p: Props, ctx) => absentOf(buildIn(p, ctx)),
   bounds: (p: Props) => insectBounds(buildOf(p)),
 });

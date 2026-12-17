@@ -2834,3 +2834,24 @@ An eleventh form, `"kelp"`, and the first thing Plant draws that is not a plant.
 - The canopy's fronds trail as lines of blades; a real canopy is a mat several fronds deep.
 - The magnified frames are schematic: the trumpet hyphae drawn as a few flared filaments, the sorus as a row of sporangia.
 - One species; a bull kelp (one terminal float, `bladder: "terminal"`) or a Laminaria (a single stipe and blade) would be its next.
+
+## 2026-12-17: a part is named only while it is drawn, in six more plans (#240)
+
+Plant, Bat, Myriapod, Salamander and Echinoderm said which parts they draw at other moments (`absent`, 2026-12-16); Fish and Reptile do on their branch (the gill filaments, a reptile's tongue). Six more plans listed an anchor for a part they did not draw, so a label naming it ended on whatever point stood in for it. Each now has the hook, its absent parts' anchors go with them, and a name reaching for one is refused with when it shows.
+
+- _Serpent_: the tongue while it is in (calm, striking, whole counts of `flick`), whose anchor was the snout's tip; the fangs, a keyed part, while folded back (the mouth open a quarter or less) or on a snake drawn without them.
+- _Anuran_: a spawn of eggs had all nine anchors on its middle egg; it has none now. A tadpole has no `foot` until its hind legs are drawn (stage 1.38, derived from `growthOf`) and no `hand` until its forelegs break out (2.5); before, they sat on the vent and the belly. An adult's `tail` stays at the vent, as its asset says.
+- _Chelonian_: the head's four anchors while the head is wholly behind the shell, withdrawn or with `neckOut` low, and the tail's from above when withdrawn: the drawing's own test (`coverOf`, `hiddenBy`, now shared by both).
+- _Cephalopod_: a nautilus with its hood closed (`withdraw` 0.9 or more, by mood, `curl` or a jet's pulse) names no eye, funnel or tentacles, nor its head unless cut open, where the head drawn in shows in the body chamber.
+- _Insect_: a wingless insect (`"wings": "none"`, the red wood ant) has no `wing`, which was the thorax.
+- _Annelid_: a fan worm down in its tube has no `head` once its collar is below the rim, and from the side no `crown` once wholly inside.
+
+**What changed of what was there.** 1,225 drawings of every species of the six plans, plain, facing left, in each mood and view, each plan's shows, and at fractions of the drives and counts that move these parts, drawn by origin/main's scene package (e2f241f6) and by this branch: every mark, box and refusal is the same, and no anchor moved or was added. 338 have fewer anchors, each exactly the absent parts: Serpent 92 of 120 (the tongue), Anuran 170 of 355 (35 spawns all nine, 65 the hand and foot, 70 the hand), Chelonian 17 of 120, Cephalopod 12 of 205, Insect 26 of 216, Annelid 21 of 209. The four snakes' assets are written again without `tongue`, and the red wood ant's without `wing`.
+
+The callouts corpus's 26 layouts of these species: 18 are drawn identically, and the eight snakes' (rest and striking) drop "tongue", which main labeled at the snout's tip. Warnings 25 to 24, leaders 260.5 to 247.8 in all. Three read worse by the measure: the garter snake at rest sets "body" right of the head, its leader running back along the body (max 1.06 to 2.48); the ball python's rest runs a little more inside other parts (0.41 to 0.61); the rattlesnake striking's longest leader grows (1.46 to 1.69). That is Callouts' choice of where a label stands, the leader-end work of #242.
+
+**Left, and why.**
+
+- A part hidden by the view, not the moment: the mouth from above (Serpent, Anuran, Chelonian, Salamander; Reptile's is on its branch), the belly from above (Serpent, Reptile), a whale's eye, mouth and belly from above, the sperm whale's blowhole from its right, a nautilus's funnel from above. One rule for every plan's views, not a part at a time.
+- A beetle's elytra shut: `wing` is the thorax's point though the elytra, its forewings, are drawn. It should move onto them, which moves an anchor.
+- A coral's `polyp` is its corallite by day, the polyp drawn in: Coral's own choice. A frog's `tail` and a primate's are the vent and the rump without one, as their assets name them.

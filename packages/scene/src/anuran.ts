@@ -2096,22 +2096,6 @@ function drawSpawn(b: AnuranBuild, cam: Camera, tone: Tone): Element[] {
   return out;
 }
 
-/** The egg nearest the middle of the view, which the anchors name. */
-function middleEgg(b: AnuranBuild, cam: Camera): Egg {
-  const { eggs } = eggsOf(b);
-  let best = eggs[0]!;
-  let score = -Infinity;
-  for (const egg of eggs) {
-    const p = project(cam, egg.c);
-    const s = depthOf(cam, egg.c) - 2 * Math.hypot(p[0], p[1] - 0.3);
-    if (s > score) {
-      score = s;
-      best = egg;
-    }
-  }
-  return best;
-}
-
 // ----- The whole --------------------------------------------------------------
 
 export function drawAnuran(b: AnuranBuild, rootKey = "anuran"): Element[] {
@@ -2293,50 +2277,35 @@ function turnedX(turn: NonNullable<AnuranBuild["turn"]>, x: number): number {
 // ----- Anchors and the layout box -------------------------------------------
 
 export function anuranAnchors(b: AnuranBuild): Record<string, Vec> {
-  const cam = cameraOf(b.view);
-  let out: Record<string, Vec>;
+  // A spawn has none of a frog's parts yet (absentOf).
   if (b.stage < 1) {
-    const egg = middleEgg(b, cam);
-    const c = project(cam, egg.c);
-    const top: Vec = [c[0], c[1] + egg.r];
-    out = {
-      nose: c,
-      mouth: c,
-      eye: c,
-      head: top,
-      back: top,
-      throat: c,
-      hand: c,
-      foot: c,
-      tail: c,
-    };
-  } else {
-    const sv = solve(b);
-    const { head, snout, hip, eyes, legs, arms, tail } = sv;
-    const pr = (p: V3): Vec => project(cam, p);
-    const vent = pr(inFrame(sv.pel, [-0.4, 0, -0.02]));
-    const mouth = lerp3(
-      ellAt(snout, 0.86, -160),
-      ellAt(head, 0.1, -112),
-      sv.g.meta,
-    );
-    const hindFoot = legs.find((l) => l.side === -1);
-    const hand = arms.find((l) => l.side === -1);
-    out = {
-      nose: pr(ellAt(snout, 1, 0)),
-      mouth: pr(mouth),
-      eye: pr(eyes[0]![0]),
-      head: pr(ellAt(head, 0.1, 0)),
-      back: pr(ellAt(hip, 0.82, 0)),
-      throat: pr(ellAt(head, 0.25, 180)),
-      hand:
-        hand === undefined
-          ? pr(ellAt(sv.trunk, 0.5, 180))
-          : pr(hand.toes[2]![1]),
-      foot: hindFoot === undefined ? vent : pr(hindFoot.toes[3]![1]),
-      tail: tail === null ? vent : pr(tail.spine[tail.spine.length - 1]!),
-    };
+    return {};
   }
+  const cam = cameraOf(b.view);
+  const sv = solve(b);
+  const { head, snout, hip, eyes, legs, arms, tail } = sv;
+  const pr = (p: V3): Vec => project(cam, p);
+  const vent = pr(inFrame(sv.pel, [-0.4, 0, -0.02]));
+  const mouth = lerp3(
+    ellAt(snout, 0.86, -160),
+    ellAt(head, 0.1, -112),
+    sv.g.meta,
+  );
+  const hindFoot = legs.find((l) => l.side === -1);
+  const hand = arms.find((l) => l.side === -1);
+  const out: Record<string, Vec> = {
+    nose: pr(ellAt(snout, 1, 0)),
+    mouth: pr(mouth),
+    eye: pr(eyes[0]![0]),
+    head: pr(ellAt(head, 0.1, 0)),
+    back: pr(ellAt(hip, 0.82, 0)),
+    throat: pr(ellAt(head, 0.25, 180)),
+    // A tadpole's legs not grown yet have no anchor (absentOf); a frog's
+    // tail, absorbed, is named at the vent.
+    ...(hand === undefined ? {} : { hand: pr(hand.toes[2]![1]) }),
+    ...(hindFoot === undefined ? {} : { foot: pr(hindFoot.toes[3]![1]) }),
+    tail: tail === null ? vent : pr(tail.spine[tail.spine.length - 1]!),
+  };
   const flip = b.facing === "left" ? -1 : 1;
   const q = b.turn?.squash ?? 1;
   return Object.fromEntries(
@@ -2691,9 +2660,67 @@ function buildIn(p: Props, ctx: RenderContext | undefined): AnuranBuild {
   };
 }
 
+/** The stage from which a tadpole's hind legs are drawn (solve's legs). */
+const HIND_SHOWS = (() => {
+  let lo = 1;
+  let hi = 2;
+  for (let i = 0; i < 30; i++) {
+    const mid = (lo + hi) / 2;
+    if (growthOf(mid).hind > 0.02) {
+      hi = mid;
+    } else {
+      lo = mid;
+    }
+  }
+  return hi;
+})();
+
+/**
+ * The parts the frog draws at other stages but not at this one, each
+ * with when it shows: a spawn of eggs has none of a frog's parts yet,
+ * and a tadpole grows its hind legs, then its forelegs.
+ */
+function absentOf(b: AnuranBuild): Record<string, string> {
+  const at = Math.round(b.stage * 100) / 100;
+  const legs = `"stage" ${Math.ceil(HIND_SHOWS * 100) / 100}`;
+  if (b.stage < 1) {
+    const hatches = `the tadpole hatches at "stage" 1 ("tadpole"), and stage is ${at} here`;
+    const parts: Record<string, string> = {
+      nose: "snout",
+      mouth: "mouth",
+      eye: "eyes",
+      head: "head",
+      back: "back",
+      throat: "throat",
+      tail: "tail",
+    };
+    return {
+      ...Object.fromEntries(
+        Object.entries(parts).map(([k, what]) => [
+          k,
+          `a spawn of eggs has no ${what} yet: ${hatches}`,
+        ]),
+      ),
+      hand: `a spawn of eggs has no forelegs yet: they break out at "stage" 2.5, and stage is ${at} here`,
+      foot: `a spawn of eggs has no hind legs yet: they are drawn from ${legs}, and stage is ${at} here`,
+    };
+  }
+  const g = growthOf(b.stage);
+  const out: Record<string, string> = {};
+  if (!g.fore) {
+    out["hand"] =
+      `a tadpole's forelegs grow under its skin and break out at "stage" 2.5, and stage is ${at} here`;
+  }
+  if (g.hind <= 0.02) {
+    out["foot"] =
+      `a tadpole's hind legs are drawn from ${legs}, as they bud, and stage is ${at} here`;
+  }
+  return out;
+}
+
 export const Anuran = component({
   describe:
-    "A frog or toad, egg to adult. Built from its parts, a short stiff body hinged at the hips: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. view: side (the default) or above. stage: egg, tadpole (external gills at first), hindlegs, froglet (four legs, the tail shrinking) or adult, or a number 0 to 4: animate it, or set a stage name over a few seconds, and the stages between are metamorphosis, the tail absorbed as the legs grow; each stage is drawn at one size, not to scale. spawn: clump, film (a floating sheet), strings, single or clutch (on a leaf), eggs counts them. skin: smooth or warty; parotoids (a toad's glands), fold (round the eardrum), lateralLine (an aquatic frog's stitches): true. pupil: horizontal, vertical or round. vocalSac: none, throat or pair. webbing: none, half or full; toes: plain or pads (a tree frog's); claws: true (on three hind toes). aquatic: true lives in the water, floating at rest. markings: spots, blotches, bars (down the flanks) or flecks, in accent. proportions scales width, depth, head, eye, tympanum (its diameter over the eye's), legs, arms, foot, sac, tail (a tadpole's) and marks from 1. color, belly, flank, accent, legs, feet, iris, sac, tympanumColor, tadpole, egg (the embryo). mood: calm, alert (sitting up), calling (the sac filled), defensive (puffed up, hindquarters raised, head down) or swimming; or drive rise, tilt (-1 to 1), puff and inflate (0 to 1), each winning over the mood. hop counts jumps, in place, the hind legs unfolding and folding again; swim counts kicks of both hind legs, or a tadpole's tail beats; call counts calls, the sac swelling: animate a param from 0 to 3 for three. Anchors: nose, mouth, eye, head, back, throat, hand, foot, tail. Keyed parts: head, eye, nostril, mouth, tympanum, vocalSac, parotoid, fold, body, belly, flank, pattern, warts, lateralLine, foreleg, hindleg (each with Far), web, pads, claws, tail, tailFin, gills, spiracle, spawn, jelly, embryo, leaf.",
+    "A frog or toad, egg to adult. Built from its parts, a short stiff body hinged at the hips: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. view: side (the default) or above. stage: egg, tadpole (external gills at first), hindlegs, froglet (four legs, the tail shrinking) or adult, or a number 0 to 4: animate it, or set a stage name over a few seconds, and the stages between are metamorphosis, the tail absorbed as the legs grow; each stage is drawn at one size, not to scale. spawn: clump, film (a floating sheet), strings, single or clutch (on a leaf), eggs counts them. skin: smooth or warty; parotoids (a toad's glands), fold (round the eardrum), lateralLine (an aquatic frog's stitches): true. pupil: horizontal, vertical or round. vocalSac: none, throat or pair. webbing: none, half or full; toes: plain or pads (a tree frog's); claws: true (on three hind toes). aquatic: true lives in the water, floating at rest. markings: spots, blotches, bars (down the flanks) or flecks, in accent. proportions scales width, depth, head, eye, tympanum (its diameter over the eye's), legs, arms, foot, sac, tail (a tadpole's) and marks from 1. color, belly, flank, accent, legs, feet, iris, sac, tympanumColor, tadpole, egg (the embryo). mood: calm, alert (sitting up), calling (the sac filled), defensive (puffed up, hindquarters raised, head down) or swimming; or drive rise, tilt (-1 to 1), puff and inflate (0 to 1), each winning over the mood. hop counts jumps, in place, the hind legs unfolding and folding again; swim counts kicks of both hind legs, or a tadpole's tail beats; call counts calls, the sac swelling: animate a param from 0 to 3 for three. Anchors: nose, mouth, eye, head, back, throat, hand, foot, tail (the vent, once absorbed); a spawn has none, and a tadpole's hand and foot come with its legs. Keyed parts: head, eye, nostril, mouth, tympanum, vocalSac, parotoid, fold, body, belly, flank, pattern, warts, lateralLine, foreleg, hindleg (each with Far), web, pads, claws, tail, tailFin, gills, spiracle, spawn, jelly, embryo, leaf.",
   props,
   presets: "asset",
   fixes: { outline: "outline" },
@@ -2721,5 +2748,6 @@ export const Anuran = component({
     return rooted(b, spawnAt(kept, b));
   },
   anchors: (p: Props, ctx) => anuranAnchors(buildIn(p, ctx)),
+  absent: (p: Props, ctx) => absentOf(buildIn(p, ctx)),
   bounds: (p: Props) => anuranBounds(buildOf(p)),
 });
