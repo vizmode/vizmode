@@ -387,7 +387,7 @@ export function isGone(err: unknown): boolean {
 
 /**
  * Discards the story if nothing was made in it and it lay idle, or if
- * it never showed a beat and lay idle for `draftIdleMs`.
+ * it never showed a beat and lay idle for `draftIdleMs`, as of `now`.
  */
 export async function discardIfEmpty(
   env: Pick<Env, "StoryDomain">,
@@ -395,8 +395,9 @@ export async function discardIfEmpty(
   caller: Story.Caller,
   idleMs: number,
   draftIdleMs: number,
+  now: number,
 ): Promise<"discarded" | "recent" | "shown" | "kept"> {
-  return story(env, ref).discardIfEmpty(caller, idleMs, draftIdleMs);
+  return story(env, ref).discardIfEmpty(caller, idleMs, draftIdleMs, now);
 }
 
 /** Headers the Worker adds to a request it passes into a story. */

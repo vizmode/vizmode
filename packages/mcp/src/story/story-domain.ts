@@ -597,19 +597,16 @@ export class StoryDomain extends DurableObject<Env> {
    * its own, and holds no asset but what a refused copy may have. A
    * draft that never showed a beat and lay idle for `draftIdleMs` is
    * deleted whole, as the person deleting a story would (deleteStory).
+   * Idle as of `now`, its studio's time (studio-domain.ts's sweepNow).
    */
   async discardIfEmpty(
     caller: Story.Caller,
     idleMs: number,
     draftIdleMs: number,
+    now: number,
   ): Promise<"discarded" | Exclude<StoryOps.Emptiness, "empty" | "abandoned">> {
     const context = this.#check(caller);
-    const verdict = StoryOps.emptiness(
-      { context },
-      Date.now(),
-      idleMs,
-      draftIdleMs,
-    );
+    const verdict = StoryOps.emptiness({ context }, now, idleMs, draftIdleMs);
     if (verdict === "abandoned") {
       await this.deleteStory(caller);
       return "discarded";

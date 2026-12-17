@@ -26,6 +26,7 @@ import type { Stack } from "./stack.ts";
 import {
   AUTH,
   BEAT,
+  DRAFT_IDLE_MS,
   MCP,
   MCP_URL,
   RING,
@@ -33,6 +34,7 @@ import {
   call,
   refused,
   sessionOf,
+  setSweepClock,
   stack,
 } from "./stack.ts";
 
@@ -519,16 +521,12 @@ void suite(
     const h = harness(() => s);
 
     before(async () => {
-      // A second's idleness instead of a day's, fifteen seconds instead
-      // of thirty days' for a draft, and a last sweep that fails once and
-      // is tried again a moment later instead of a minute. The draft's
-      // must outlast the count read just after it is drafted: at three
-      // seconds a loaded computer's clean-up deleted it first.
+      // A last sweep that fails once and is tried again a moment later
+      // instead of a minute. The clean-up's idle times are the real
+      // ones, counted on a clock the test moves (setSweepClock).
       s = await stack({
         mcpVars: {
           VIZMODE_REVIEW_TOKEN: TOKEN,
-          VIZMODE_EMPTY_IDLE_MS: "1000",
-          VIZMODE_DRAFT_IDLE_MS: "15000",
           VIZMODE_TEST_FAULTS: "last-sweep:1",
           VIZMODE_CLOSE_RETRY_MS: "300",
         },
@@ -557,8 +555,9 @@ void suite(
       const counted = await h.stats();
       assert.ok(counted.stories.stories >= before.stories.stories + 2);
       assert.equal(counted.stories.shown, before.stories.shown + 1);
-      // Past fifteen idle seconds, the clean-up deletes the draft (and any
-      // empty explainer), and the studio tells the census.
+      // Past thirty idle days, on the clean-up's clock, it deletes the
+      // draft (and any empty explainer), and the studio tells the census.
+      await setSweepClock(s, eve.personId, Date.now() + DRAFT_IDLE_MS + 60_000);
       const now = await h.until(
         (x) => x.stories.stories === before.stories.stories + 1,
         "the draft's deletion",

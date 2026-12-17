@@ -1074,3 +1074,23 @@ The page hears focus going into a cross-origin frame only as a `focusout` from i
 The first try read the focused control as the window blurred. It still left 5 of 40 sheets open in the same probe (run 49927923968). By the time of the blur, Chromium had already moved the page's own focus from the sheet's Close to the frame, with a `focusout` from the Close just before. So the control the focus left is taken from that `focusout`. `share-asked.test.ts` gives the page's focus in that order. Its test of the focus coming back fails with the first try and passes now. Its other tests check that a focus that went elsewhere stays there, and the Share sheet's choice.
 
 **Verified:** the same probe after the fix (run 49932475000, 40 rounds, the same load): 0 of 40 sheets stayed open, and before each Escape the sheet's Close had the focus. It stuck 8 of 40 times before the fix, and 5 of 40 with the first try, so 0 of 40 would be unlikely by chance if the defect remained. This doesn't prove the narration test's failure, seen once, is gone; the mechanism, measured step by step, carries the weight.
+
+## 2026-12-17: two Worker tests whose explainers the clean-up took first
+
+The full `pnpm test` on 2026-12-16 failed two Worker tests that pass alone:
+- `census.test.ts`, "a draft never shown leaves the counts when the clean-up deletes it";
+- `exports.test.ts`, "are deleted once idle long enough, through the story's own deletion".
+
+Both failed with the same message, "no explainer of yours is named 20261216-…", from the tool call right after the test had made an explainer. In census it was the first beat of a newly connected client, whose explainer the connection made. In exports it was the draft into the explainer `scene_new` had just made.
+
+**Cause: a real clock racing a one-second deadline.** Both suites ran the studio's clean-up with `VIZMODE_EMPTY_IDLE_MS` at 1000 (a second's idleness in place of a day's), and with drafts kept for 15 and 6 seconds in place of thirty days. The clean-up discards an explainer nothing was made in once it has lain idle that long, by the wall clock (studio-ops.ts's `sweep`, story-ops.ts's `emptiness`). Each test made such an explainer and then, in its next call, made something in it. On a loaded computer more than a second can pass between the two calls, and then the clean-up has already taken the explainer. That is the product's behavior, and right: a call naming an explainer gone that way is told to start anew, and loses nothing. The census suite had met the same race once already, with its draft time, which was raised from three seconds to fifteen. A longer wait only moves the race.
+
+**Reproduced on this computer.** The old census and exports test files ran beside the new code, which still honors the short idle times, with every core kept busy by a spinning process. The two files alone passed 3 times of 3. Run with the whole mcp test directory, as the full suite runs them, the old census test failed in 1 of 3 runs. This time it failed the other way round: the draft was still counted when the test's 60 s wait for its deletion ran out, the clean-up's pace on the wall clock no longer matching what the test expected of it.
+
+**The fix: the clean-up's clock is one the tests move.** StudioDomain gains `setSweepClock(at)`, the same kind of seam as the review's and the limits' clocks (2026-12-15). It is for the tests alone, reached through the harness's bindings, and refuses without the network guard (`VIZMODE_NO_NETWORK`). The clean-up counts idle time as of that clock, its studio's and its stories' alike (`sweep(access, now)`, `discardIfEmpty(…, now)`), and setting it has the clean-up look at once. The three suites now keep the real idle times, a day and thirty days. Nothing a test makes can go before the test is ready. Once it is ready, the test moves the person's clock past the idle time and waits for what the clean-up does:
+- the empty explainers, a day and a minute on;
+- the never-shown drafts, thirty days and a minute on, while the empties suite checks a draft is still kept a day on.
+
+No wait is longer and nothing is retried.
+
+**Verified:** the three suites pass alone. Under the same load, run with the whole mcp test directory, the three tests passed in each of 3 runs. In those runs two other tests failed, which these changes don't touch. In one run of the old files, account.test.ts and billing.test.ts timed out starting their engines and SDK calls; in one run of the new, view-limit.test.ts's "more view reads than MCP_LIMIT allows in a minute…" failed with `fetch failed`. Both are this artificial load's, and not looked into here.

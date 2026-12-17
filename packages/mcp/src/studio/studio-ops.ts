@@ -595,7 +595,7 @@ const SWEEP_AT = "sweep-at";
 
 /**
  * Discards the person's explainers that nothing was made in and that
- * lay idle (EMPTY_IDLE_MS), on the studio's alarm. The listing only
+ * lay idle (EMPTY_IDLE_MS), as of `now`, on the studio's alarm. The listing only
  * nominates those never listed: each explainer decides for itself, from
  * its own storage, and keeps anything holding a beat ever committed, a
  * component, a pending check, a picture, narration or a name
@@ -610,10 +610,13 @@ const SWEEP_AT = "sweep-at";
  * explainer it asks about still reaches the end. At the end, the
  * alarm is set again while any explainer is still empty.
  */
-export async function sweep(access: StudioContextAccess): Promise<void> {
+export async function sweep(
+  access: StudioContextAccess,
+  now: number,
+): Promise<void> {
   const { context } = access;
   const idle = emptyIdleMs(context.env);
-  const before = Date.now() - idle;
+  const before = now - idle;
   let after = await context.storage.get<StudioSql.IdlePlace>(SWEEP_AT);
   let asked = 0;
   while (true) {
@@ -625,7 +628,7 @@ export async function sweep(access: StudioContextAccess): Promise<void> {
       SWEEP_BATCH,
     );
     for (const e of batch) {
-      await sweepOne(access, e, idle);
+      await sweepOne(access, e, idle, now);
     }
     asked += batch.length;
     const last = batch.at(-1);
@@ -656,6 +659,7 @@ async function sweepOne(
   access: StudioContextAccess,
   e: Studio.ExplainerVal,
   idle: number,
+  now: number,
 ): Promise<void> {
   const { context } = access;
   const studioId = context.entity.studioId;
@@ -666,6 +670,7 @@ async function sweepOne(
       { studioId },
       idle,
       draftIdleMs(context.env),
+      now,
     );
     if (verdict === "discarded") {
       StudioSql.deleteExplainer(context.storage, e);

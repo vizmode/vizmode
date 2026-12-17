@@ -93,7 +93,7 @@ interface Ops {
     access: Access,
     ask: { cursor?: unknown; limit?: unknown },
   ): Page;
-  sweep(access: Access): Promise<void>;
+  sweep(access: Access, now: number): Promise<void>;
 }
 const load = async <T>(path: string): Promise<T> =>
   (await import(new URL(path, import.meta.url).href)) as T;
@@ -439,6 +439,7 @@ void suite("a conversation's explainer", () => {
     verdict = () => "discarded";
     await StudioOps.sweep(
       as(ADA, { VIZMODE_EMPTY_IDLE_MS: String(60 * 60 * 1000) }),
+      Date.now(),
     );
     assert.equal(row(own), undefined);
     const after = await ask("c1", { binds: false });
@@ -588,7 +589,10 @@ void suite("the clean-up", () => {
     );
   }
   const run = () =>
-    StudioOps.sweep(as(ADA, { VIZMODE_EMPTY_IDLE_MS: String(60 * 60 * 1000) }));
+    StudioOps.sweep(
+      as(ADA, { VIZMODE_EMPTY_IDLE_MS: String(60 * 60 * 1000) }),
+      Date.now(),
+    );
   const left = () =>
     (
       sql.exec("SELECT storyId FROM Explainer ORDER BY storyId").toArray() as {

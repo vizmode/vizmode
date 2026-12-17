@@ -453,10 +453,46 @@ export class StudioDomain extends DurableObject<Env> {
     }
     const context = initStudioDomain(this);
     if (context !== undefined) {
-      await StudioOps.sweep({ context });
+      await StudioOps.sweep({ context }, this.#sweepNow());
       await this.#tellCensus();
       await this.#drain();
     }
+  }
+
+  /**
+   * Sets the clock the clean-up of explainers nothing was made in counts
+   * their idle time on (studio-ops.ts's sweep) to `at`, where it stays
+   * until set again, and has the clean-up look at once; null gives it
+   * the wall clock back. For the tests alone, which reach this object
+   * through their harness's bindings: an explainer they make stays,
+   * however slowly a loaded computer runs them, until they move the
+   * clock past its idle time (notebooks/ci.md, 2026-12-17). No route or
+   * caller of this Worker reaches it, and it refuses unless the network
+   * guard is on (VIZMODE_NO_NETWORK), which only the tests set.
+   */
+  async setSweepClock(at: number | null): Promise<void> {
+    if (this.env.VIZMODE_NO_NETWORK === undefined) {
+      throw new Error("the clean-up's clock is set only by the tests");
+    }
+    if (at === null) {
+      this.ctx.storage.kv.delete(SWEEP_CLOCK);
+    } else if (Number.isFinite(at)) {
+      this.ctx.storage.kv.put(SWEEP_CLOCK, at);
+      await alarmBy(this.ctx.storage, Date.now());
+    } else {
+      throw new Error("not a time");
+    }
+  }
+
+  /** Now, as the clean-up counts idle time: the wall clock's, unless a test set theirs. */
+  #sweepNow(): number {
+    if (this.env.VIZMODE_NO_NETWORK !== undefined) {
+      const set = this.ctx.storage.kv.get<number>(SWEEP_CLOCK);
+      if (set !== undefined) {
+        return set;
+      }
+    }
+    return Date.now();
   }
 
   /** Runs the last sweep; set to run again, later each time, if it fails. */
@@ -539,6 +575,9 @@ export class StudioDomain extends DurableObject<Env> {
     return { changed: await this.#syncCensus() };
   }
 }
+
+/** Where a test's time for the clean-up is kept (setSweepClock). */
+const SWEEP_CLOCK = "test-sweep-clock";
 
 /** Where a deleted account's last sweep waits (closeLater). */
 const CLOSING = "closing";

@@ -36,6 +36,8 @@ import {
 } from "./narration.ts";
 import type { Stack } from "./stack.ts";
 import {
+  DRAFT_IDLE_MS,
+  EMPTY_IDLE_MS,
   MCP,
   RING,
   built,
@@ -43,6 +45,7 @@ import {
   person,
   refused,
   sessionOf,
+  setSweepClock,
   stack,
   viewPage,
 } from "./stack.ts";
@@ -430,8 +433,9 @@ void suite(
     let s: Stack;
 
     before(async () => {
-      // A second's idleness instead of a week's.
-      s = await stack({ mcpVars: { VIZMODE_EMPTY_IDLE_MS: "1000" } });
+      // The real idle times, counted on a clock the test moves
+      // (setSweepClock): nothing it makes goes before it is ready.
+      s = await stack();
     });
 
     after(async () => {
@@ -510,8 +514,11 @@ void suite(
               "SELECT storyId FROM Explainer",
             )
           ).map((e) => String(e["storyId"]));
-        // Watched until the clean-up has run past both empty ones: what
-        // it does decides, never how long the test has waited.
+        // A day and a minute later, on the clean-up's clock, and short
+        // of a draft's thirty days. Watched until the clean-up has run
+        // past both empty ones: what it does decides, never how long the
+        // test has waited.
+        await setSweepClock(s, personId, Date.now() + EMPTY_IDLE_MS + 60_000);
         let ids = await studioKeeps();
         for (
           let i = 0;
@@ -562,15 +569,9 @@ void suite(
     let s: Stack;
 
     before(async () => {
-      // A second's idleness instead of a day's, and six seconds
-      // instead of thirty days' for a draft that never showed a beat:
-      // far enough apart that a busy machine still checks between them.
-      s = await stack({
-        mcpVars: {
-          VIZMODE_EMPTY_IDLE_MS: "1000",
-          VIZMODE_DRAFT_IDLE_MS: "6000",
-        },
-      });
+      // The real idle times, counted on a clock the test moves
+      // (setSweepClock): nothing it makes goes before it is ready.
+      s = await stack();
     });
 
     after(async () => {
@@ -625,7 +626,9 @@ void suite(
             )
           ).map((e) => String(e["storyId"]));
         // That it outlives an empty one's idle time is the suite above's
-        // to show, by the clean-up's own work; here it goes in the end.
+        // to show, by the clean-up's own work; here it goes, thirty days
+        // and a minute later on the clean-up's clock.
+        await setSweepClock(s, personId, Date.now() + DRAFT_IDLE_MS + 60_000);
         let ids = await studioKeeps();
         for (let i = 0; i < 600 && ids.includes(draft); i++) {
           await new Promise((r) => setTimeout(r, 50));

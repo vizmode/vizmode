@@ -272,6 +272,37 @@ export async function setReviewClock(
   await PublicDomain.get(PublicDomain.idFromName("public")).setReviewClock(at);
 }
 
+/** How long an empty explainer is kept idle: studio-ops.ts's EMPTY_IDLE_MS. */
+export const EMPTY_IDLE_MS = 24 * 60 * 60 * 1000;
+
+/** How long a draft never shown is kept idle: studio-ops.ts's DRAFT_IDLE_MS. */
+export const DRAFT_IDLE_MS = 30 * 24 * 60 * 60 * 1000;
+
+/**
+ * Sets the clock a person's clean-up counts their explainers' idle time
+ * on to `at`, and has it look at once, or gives it the wall clock back
+ * (null): their StudioDomain's setSweepClock, reached through the
+ * harness's bindings. A test keeps what it makes for as long as it
+ * runs, however slowly a loaded computer runs it, and moves the clock
+ * past an idle time when it is ready (notebooks/ci.md, 2026-12-17).
+ */
+export async function setSweepClock(
+  s: Stack,
+  personId: string,
+  at: number | null,
+): Promise<void> {
+  const { StudioDomain } = await s.server
+    .getWorker<{ StudioDomain: StudioNamespace }>("vizmode-mcp")
+    .getEnv();
+  await StudioDomain.get(StudioDomain.idFromName(personId)).setSweepClock(at);
+}
+
+/** The studios' binding, as much of it as setSweepClock calls. */
+interface StudioNamespace {
+  idFromName(name: string): unknown;
+  get(id: unknown): { setSweepClock(at: number | null): Promise<void> };
+}
+
 /** The PublicDomain's binding, as much of it as setReviewClock calls. */
 interface PublicNamespace {
   idFromName(name: string): unknown;
