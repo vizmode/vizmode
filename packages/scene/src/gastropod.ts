@@ -35,15 +35,11 @@ import { hull } from "./chelonian.ts";
 import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element } from "./draw.ts";
-import type { GroupElement, PathElement } from "./element.ts";
 import { group, named, path } from "./draw.ts";
 import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import { linear } from "./gradient.ts";
-import type { Carry } from "./kept-shapes.ts";
-import { carry, restyled } from "./kept-shapes.ts";
 import { clamp, cycle, lerp, smoothstep } from "./kit.ts";
-import { keptPart } from "./memo.ts";
 import * as P from "./path.ts";
 import { turning } from "./posing.ts";
 import type { CoilDrawing, CoilPaint, CoilShape, Coil, Look } from "./shell.ts";
@@ -423,18 +419,31 @@ const lines = (ps: readonly Vec[][]): P.Path =>
   ps.flatMap((p) => P.polyline(p));
 
 /**
- * The aperture of a shell open toward the viewer: its opening, filled
- * by the body when the animal is out, `occupied` its color, or else a
- * tube going in, lit near the lip; and the callus over it.
+ * The shell's elements: its pieces far to near, its aperture, its lip.
+ * With the animal out, its body fills the opening, `occupied` its color;
+ * empty, the opening is a tube going in, lit near the lip.
  */
-function openingEls(
+function shellEls(
   b: GastropodBuild,
-  d: CoilDrawing,
-  at: (p: Vec) => Vec,
+  k: Look,
+  c: Carried,
+  sink: Vec[],
   occupied?: string | ReturnType<typeof linear>,
 ): Element[] {
+  const { d, at } = shellSeen(b, k, c);
   const paint = paintOf(b);
-  return [
+  const pen = 0.012;
+  const map = (ps: readonly Vec[][]): Vec[][] => ps.map((p) => p.map(at));
+  const out: Element[] = [];
+  const rim = map(d.rim);
+  for (const p of rim) {
+    sink.push(...p);
+  }
+  const lip = (): Element[] =>
+    rim.length === 0
+      ? []
+      : [path(outlines(rim), { key: "lip", fill: paint.lip, stroke: null })];
+  const opening = (): Element[] => [
     path(outlines([d.opening.map(at)]), {
       key: "aperture",
       fill: occupied ?? toned(paint.inside, 0.1),
@@ -460,44 +469,6 @@ function openingEls(
       opacity: 0.85,
     }),
   ];
-}
-
-/**
- * The shell's elements: its pieces far to near, its aperture, its lip.
- * With the animal out, its body fills the opening, `occupied` its color;
- * empty, the opening is a tube going in, lit near the lip. With `tol`,
- * each outline and line leaves out the points it can do without within
- * that distance, as a shell turned every frame is drawn.
- */
-function shellEls(
-  b: GastropodBuild,
-  k: Look,
-  c: Carried,
-  sink: Vec[],
-  occupied?: string | ReturnType<typeof linear>,
-  tol = 0,
-): Element[] {
-  const { d, at } = shellSeen(b, k, c);
-  const paint = paintOf(b);
-  const pen = 0.012;
-  // Lines and edges inside the shell's outline may stray further than
-  // the outline, which is its silhouette: they move no edge of it.
-  const map = (ps: readonly Vec[][], inside = false): Vec[][] =>
-    ps.map((p) =>
-      tol > 0
-        ? P.simplified(p.map(at), inside ? tol * INSIDE : tol, true)
-        : p.map(at),
-    );
-  const out: Element[] = [];
-  const rim = map(d.rim);
-  for (const p of rim) {
-    sink.push(...p);
-  }
-  const lip = (): Element[] =>
-    rim.length === 0
-      ? []
-      : [path(outlines(rim), { key: "lip", fill: paint.lip, stroke: null })];
-  const opening = (): Element[] => openingEls(b, d, at, occupied);
   let lipDrawn = false;
   for (const piece of d.pieces) {
     if (!d.open && !lipDrawn && piece.side === "front") {
@@ -515,12 +486,12 @@ function shellEls(
         fill: paint.shell,
         stroke: null,
       }),
-      path(outlines(map(L.shade, true)), {
+      path(outlines(map(L.shade)), {
         fill: paint.shade,
         stroke: null,
         opacity: 0.85,
       }),
-      path(outlines(map(L.light, true)), {
+      path(outlines(map(L.light)), {
         fill: paint.light,
         stroke: null,
         opacity: 0.8,
@@ -528,7 +499,7 @@ function shellEls(
     ];
     if (L.bands.length > 0) {
       parts.push(
-        path(outlines(map(L.bands, true)), {
+        path(outlines(map(L.bands)), {
           key: "bands",
           fill: paint.band,
           stroke: null,
@@ -538,7 +509,7 @@ function shellEls(
     }
     if (L.canal.length > 0) {
       parts.push(
-        path(outlines(map(L.canal, true)), {
+        path(outlines(map(L.canal)), {
           key: "siphonalCanal",
           fill: toned(paint.shell, 0.02),
           stroke: null,
@@ -547,26 +518,26 @@ function shellEls(
       );
     }
     parts.push(
-      path(outlines(map(L.groove, true)), {
+      path(outlines(map(L.groove)), {
         fill: paint.groove,
         stroke: null,
         opacity: 0.45,
       }),
-      path(lines(map(L.growth, true)), {
+      path(lines(map(L.growth)), {
         fill: null,
         stroke: paint.line,
         width: 0,
         pen: pen * 0.6,
         opacity: 0.45,
       }),
-      path(lines(map(L.cords, true)), {
+      path(lines(map(L.cords)), {
         fill: null,
         stroke: paint.line,
         width: 0,
         pen: pen * 0.5,
         opacity: 0.4,
       }),
-      path(lines(map(L.suture, true)), {
+      path(lines(map(L.suture)), {
         key: "suture",
         fill: null,
         stroke: paint.line,
@@ -701,9 +672,6 @@ export interface Body {
   readonly carried: number;
 }
 
-/** Where along the body, from the tail, a raised head starts to lift it. */
-const LIFTED_FROM = 0.72;
-
 /** The ends rounded: a half ellipse over the last `r` of the length at each end. */
 const capped = (s: number, r0: number, r1: number): number =>
   Math.sqrt(clamp(1 - libm.pow((r0 - Math.min(s, r0)) / r0, 2))) *
@@ -741,8 +709,7 @@ export function solveBody(b: GastropodBuild): Body {
     length,
     halfWidth: (s) => w * girth * along(prof.width, s) * capped(s, r0, r1),
     height: (s) => h * girth * along(prof.height, s) * capped(s, r0, r1 * 0.8),
-    lift: (s) =>
-      lifted * smoothstep(clamp((s - LIFTED_FROM) / (1 - LIFTED_FROM))),
+    lift: (s) => lifted * smoothstep(clamp((s - 0.72) / 0.28)),
     state: st,
     carried: carriedBy,
   };
@@ -947,47 +914,18 @@ interface Drawn {
   /** Every point drawn, for the box. */
   readonly pts: Vec[];
   readonly anchors: Record<string, Vec>;
-  /** For a whole animal drawn afresh, what posing it keeps. */
-  readonly kept?: Kept;
-}
-
-/**
- * What a whole animal drawn at its rest pose keeps for posing (#240):
- * its build and body, the shell's carriage and the shell, and a
- * nudibranch's marks and gills, each the element drawn.
- */
-interface Kept {
-  readonly b: GastropodBuild;
-  readonly bd: Body;
-  readonly cr?: Carried;
-  readonly shell?: Element;
-  readonly tubercles?: Element;
-  readonly spots?: Element;
-  readonly gills?: {
-    readonly el: Element;
-    /** How far the plumes are out, and each one's root on the page. */
-    readonly out: number;
-    readonly roots: readonly Vec[];
-    /** The plumes by index, farthest first, as drawn. */
-    readonly order: readonly number[];
-  };
 }
 
 function bodyFill(
   b: GastropodBuild,
   bd: Body,
   k: Look,
-  shift: Vec = [0, 0],
 ): ReturnType<typeof linear> {
   const near = nearOf(b);
   const top = page(k, skin(bd, 0.6, Math.PI / 2, near));
   const bot = page(k, skin(bd, 0.6, 0, near));
   const c = b.colors.body;
-  return linear(
-    [top[0] + shift[0], top[1] + shift[1]],
-    [bot[0] + shift[0], bot[1] + shift[1]],
-    [toned(c, 0.06), c, toned(c, -0.08)],
-  );
+  return linear(top, bot, [toned(c, 0.06), c, toned(c, -0.08)]);
 }
 
 /** Where on the head the tentacles grow, and which way they point. */
@@ -1048,199 +986,7 @@ function tentacleRoots(
   return out;
 }
 
-// ----- Posing a drawing kept at rest (#240) --------------------------------------------
-
-/**
- * How far a shell redrawn every frame, turning as it settles, may stray
- * from the outlines it stands for, in the drawing's units, the animal 4
- * long: nine tenths of a pixel with the animal 600 pixels long.
- */
-const TURNED = 0.006;
-
-/**
- * How far an outline of the soft body, drawn again every frame it moves,
- * may stray from the points it is drawn through: a quarter of a pixel
- * with the animal 600 pixels long.
- */
-const SOFT = 0.0015;
-
-/**
- * The points a smoothed outline can do without: those Douglas-Peucker
- * leaves out at `tol`, but for each kept point's neighbors. The spline
- * through the points takes its tangent at each from its neighbors, so
- * kept with them it bends there as it did; without them, a long straight
- * run beside a tight turn, as a tube's side meets its tip, swings wide.
- */
-function fewerSmooth(ps: readonly Vec[], tol: number): readonly Vec[] {
-  const kept = new Set(P.simplified(ps, tol, true));
-  return ps.filter(
-    (p, i) => kept.has(p) || kept.has(ps[i - 1]!) || kept.has(ps[i + 1]!),
-  );
-}
-
-/**
- * How much further than its outline the lines and edges inside a
- * turning shell may stray: 1.8 pixels with the animal 600 long.
- */
-const INSIDE = 2;
-
-/** Whether two carriages hold the shell turned alike, so one drawing of it serves both. */
-function sameTurn(a: Carried, c: Carried): boolean {
-  const near = (u: V3, v: V3) =>
-    Math.abs(u[0] - v[0]) + Math.abs(u[1] - v[1]) + Math.abs(u[2] - v[2]) <
-    1e-12;
-  return (
-    a.co === c.co &&
-    a.scale === c.scale &&
-    near(a.ax, c.ax) &&
-    near(a.ay, c.ay) &&
-    near(a.az, c.az)
-  );
-}
-
-/**
- * The shell where carriage `cr` puts it. Turned as it was at rest, it
- * is the shell kept then, carried, its opening alone drawn again, since
- * the body fills it or leaves it as the animal is out or in. Turned
- * otherwise, as a land snail seen from its left or from above sets its
- * shell down withdrawing, it is drawn again, with only the points its
- * outlines need.
- */
-function shellPosed(
-  b: GastropodBuild,
-  k: Look,
-  bd: Body,
-  cr: Carried,
-  rig: Kept,
-  occupied: boolean,
-): Element[] {
-  const was = rig.cr;
-  const kept = rig.shell;
-  if (was === undefined || kept === undefined || !sameTurn(was, cr)) {
-    return shellEls(
-      b,
-      k,
-      cr,
-      [],
-      occupied ? bodyFill(b, bd, k) : undefined,
-      TURNED,
-    );
-  }
-  const o0 = page(k, was.apex);
-  const o1 = page(k, cr.apex);
-  const { d, at } = shellSeen(b, k, was);
-  let el = kept;
-  if (d.open) {
-    // Drawn where the kept shell lies, which then moves: its fill the
-    // body's, moved back by as much.
-    const children = (kept as GroupElement).children;
-    const i = children.findIndex((e) => e.key === "aperture");
-    const j = children.findIndex((e) => e.key === "callus");
-    const fresh = openingEls(
-      b,
-      d,
-      at,
-      occupied ? bodyFill(b, bd, k, [o0[0] - o1[0], o0[1] - o1[1]]) : undefined,
-    );
-    el = restyled(kept, {
-      children: [...children.slice(0, i), ...fresh, ...children.slice(j + 1)],
-    });
-  }
-  return [carry(el, { pivot: o0, to: o1, rotate: 0, scale: 1 })];
-}
-
-/**
- * How a nudibranch's marks move from the body kept at rest to `bd`:
- * carried, the body the same shape, slid along by its glide; stretched
- * with it, contracting with neither head lifted, as its every point
- * then moves by one stretch of the page; or, the same length and girth
- * with its head lifted otherwise, those behind the lift kept and those
- * on the head drawn again on `still`, the body where the kept one lay,
- * and carried. Else drawn again.
- */
-type SkinMove =
-  | { readonly kind: "fresh" }
-  | { readonly kind: "carry"; readonly c: Carry }
-  | {
-      readonly kind: "stretch";
-      readonly pivot: Vec;
-      readonly to: Vec;
-      readonly scale: Vec;
-    }
-  | { readonly kind: "lift"; readonly c: Carry; readonly still: Body };
-
-const FRESH: SkinMove = { kind: "fresh" };
-
-function skinMove(rig: Kept, bd: Body, k: Look): SkinMove {
-  const r = rig.bd;
-  const shift = page(k, [bd.x0 - r.x0, 0, 0]);
-  const c: Carry = { pivot: [0, 0], to: shift, rotate: 0, scale: 1 };
-  const shaped =
-    r.length === bd.length &&
-    r.halfWidth(0.5) === bd.halfWidth(0.5) &&
-    r.height(0.5) === bd.height(0.5);
-  if (shaped && r.lift(1) === bd.lift(1)) {
-    return { kind: "carry", c };
-  }
-  if (r.lift(1) === 0 && bd.lift(1) === 0) {
-    // x from the tail scales with the length; across and up, every
-    // point of the skin with the girth, about the ground under the
-    // axis, which the page sees as its own y = 0.
-    return {
-      kind: "stretch",
-      pivot: [k.r[0] * r.x0, 0],
-      to: [k.r[0] * bd.x0, 0],
-      scale: [bd.length / r.length, bd.halfWidth(0.5) / r.halfWidth(0.5)],
-    };
-  }
-  if (shaped) {
-    return { kind: "lift", c, still: { ...bd, x0: r.x0 } };
-  }
-  return FRESH;
-}
-
-/** A kept element stretched along the page's axes by a skin move. */
-function stretched<T extends Element>(
-  e: T,
-  m: { readonly pivot: Vec; readonly to: Vec; readonly scale: Vec },
-): T {
-  return restyled(e, {
-    pivot: m.pivot,
-    at: [m.to[0] - m.pivot[0], m.to[1] - m.pivot[1]],
-    scale: m.scale,
-  });
-}
-
-/** The waves on a land snail's or slug's sole, as far through a count of gliding as it is. */
-function pedalWaves(b: GastropodBuild, bd: Body, k: Look): Element {
-  const near = nearOf(b);
-  const p = cycle(b.glide).phase;
-  const waves: Vec[][] = [];
-  for (let i = 0; i < WAVES; i++) {
-    const s = ((i + PASSING * p) / WAVES) % 1;
-    if (s > 0.06 && s < 0.9) {
-      waves.push(skinOval(bd, k, near, s, 0.15, 0.016, 0.11, 16));
-    }
-  }
-  return path(
-    waves.flatMap((w) => P.smooth(ccw(w), true)),
-    {
-      key: "pedalWaves",
-      fill: toned(b.colors.sole, -0.12),
-      stroke: null,
-      opacity: 0.75,
-    },
-  );
-}
-
-/**
- * The whole animal. Drawn afresh, it says what posing keeps of it; with
- * `rig`, what a drawing at rest kept, its shell is that one carried
- * where it now rides, and a nudibranch's marks and gills are those
- * carried or stretched with its body where they can be, the rest drawn
- * again. With `shell` false, no shell is drawn: for the anchors alone.
- */
-function drawWhole(b: GastropodBuild, rig?: Kept, shell = true): Drawn {
+function drawWhole(b: GastropodBuild): Drawn {
   const k = worldLook(b);
   const near = nearOf(b);
   const bd = solveBody(b);
@@ -1256,15 +1002,6 @@ function drawWhole(b: GastropodBuild, rig?: Kept, shell = true): Drawn {
     pts.push(...ps);
     return ps;
   };
-  // Posed, the soft body is drawn again every frame, with only the
-  // points its outlines need.
-  const fit = (ps: readonly Vec[]): readonly Vec[] =>
-    rig === undefined ? ps : fewerSmooth(ps, SOFT);
-  let keptCr: Carried | undefined;
-  let keptShell: Element | undefined;
-  let keptTubercles: Element | undefined;
-  let keptSpots: Element | undefined;
-  let keptGills: Kept["gills"];
   const side = b.view === "side";
   // The body.
   const shown = st.extend > 0.02 || !shelled(b.form);
@@ -1274,14 +1011,12 @@ function drawWhole(b: GastropodBuild, rig?: Kept, shell = true): Drawn {
   const onFoot = side && shown && shelled(b.form) && st.extend > 0.3;
   if (shown) {
     const bodyKey = shelled(b.form) ? "foot" : "body";
-    mid.push(
-      path(smoothPath(fit(outline)), { key: bodyKey, fill, stroke: null }),
-    );
+    mid.push(path(smoothPath(outline), { key: bodyKey, fill, stroke: null }));
     const headFrom = b.form === "nudibranch" ? 0.88 : 0.84;
     // The sole and its waves, drawn after the shell where the shell
     // rests on the foot.
     mid.push(
-      path(smoothPath(fit(skinPatch(bd, k, near, headFrom, 1, 0, Math.PI))), {
+      path(smoothPath(skinPatch(bd, k, near, headFrom, 1, 0, Math.PI)), {
         key: "head",
         fill,
         stroke: null,
@@ -1293,7 +1028,7 @@ function drawWhole(b: GastropodBuild, rig?: Kept, shell = true): Drawn {
     if (side) {
       // The sole's edge, the foot's fringe, with its waves.
       soleEls.push(
-        path(smoothPath(fit(skinPatch(bd, k, near, 0.02, 0.97, 0, 0.32))), {
+        path(smoothPath(skinPatch(bd, k, near, 0.02, 0.97, 0, 0.32)), {
           key: "sole",
           fill: c.sole,
           stroke: null,
@@ -1301,7 +1036,25 @@ function drawWhole(b: GastropodBuild, rig?: Kept, shell = true): Drawn {
         }),
       );
       if (b.form === "snail" || b.form === "slug") {
-        soleEls.push(pedalWaves(b, bd, k));
+        const p = cycle(b.glide).phase;
+        const waves: Vec[][] = [];
+        for (let i = 0; i < WAVES; i++) {
+          const s = ((i + PASSING * p) / WAVES) % 1;
+          if (s > 0.06 && s < 0.9) {
+            waves.push(skinOval(bd, k, near, s, 0.15, 0.016, 0.11, 16));
+          }
+        }
+        soleEls.push(
+          path(
+            waves.flatMap((w) => P.smooth(ccw(w), true)),
+            {
+              key: "pedalWaves",
+              fill: toned(c.sole, -0.12),
+              stroke: null,
+              opacity: 0.75,
+            },
+          ),
+        );
       }
     }
     if (!onFoot) {
@@ -1333,7 +1086,7 @@ function drawWhole(b: GastropodBuild, rig?: Kept, shell = true): Drawn {
     const nearSide = Math.sign(t.root[1]) === near;
     const col = t.key === "rhinophores" ? c.tip : toned(c.body, -0.03);
     const els: Element[] = [
-      path(smoothPath(fit(shape)), { key: t.key, fill: col, stroke: null }),
+      path(smoothPath(shape), { key: t.key, fill: col, stroke: null }),
     ];
     if (t.key === "rhinophores") {
       // The rhinophore's lamellae: rings round its club.
@@ -1491,7 +1244,7 @@ function drawWhole(b: GastropodBuild, rig?: Kept, shell = true): Drawn {
       );
       const layer = shows ? front : under ? late : mid;
       layer.push(
-        path(P.smooth(fit(collar)), {
+        path(P.smooth(collar), {
           key: "mantle",
           fill: null,
           stroke: c.mantle,
@@ -1563,13 +1316,7 @@ function drawWhole(b: GastropodBuild, rig?: Kept, shell = true): Drawn {
       );
       anchors["operculum"] = at;
     }
-    const shellEl = !shell
-      ? []
-      : rig === undefined
-        ? shellEls(b, k, cr, pts, st.extend > 0.3 ? fill : undefined)
-        : shellPosed(b, k, bd, cr, rig, st.extend > 0.3);
-    keptCr = cr;
-    keptShell = shellEl[0];
+    const shellEl = shellEls(b, k, cr, pts, st.extend > 0.3 ? fill : undefined);
     front.unshift(...shellEl);
     if (onFoot) {
       // The shell rests on the foot's back: the near flank of the foot,
@@ -1586,7 +1333,7 @@ function drawWhole(b: GastropodBuild, rig?: Kept, shell = true): Drawn {
       front.splice(
         shellEl.length,
         0,
-        path(smoothPath(fit(flank)), { fill, stroke: null }),
+        path(smoothPath(flank), { fill, stroke: null }),
         ...soleEls,
         ...late,
       );
@@ -1604,7 +1351,7 @@ function drawWhole(b: GastropodBuild, rig?: Kept, shell = true): Drawn {
       const len = b.q.siphon * L * st.extend;
       const tube = tubeFrom(canal, dir, len, 0.03 * L, 0.026 * L, [0, 0, 0.35]);
       front.push(
-        path(smoothPath(fit(keep(tubeOutline(k, tube)))), {
+        path(smoothPath(keep(tubeOutline(k, tube))), {
           key: "siphon",
           fill: toned(c.body, -0.04),
           stroke: null,
@@ -1631,7 +1378,7 @@ function drawWhole(b: GastropodBuild, rig?: Kept, shell = true): Drawn {
       ),
     );
     const shield: Element[] = [
-      path(P.smooth(ccw(fit(mantle)), true), { fill: c.mantle, stroke: null }),
+      path(P.smooth(ccw(mantle), true), { fill: c.mantle, stroke: null }),
     ];
     // Its fine concentric ridges, round a point near its back.
     const ridges: Vec[][] = [];
@@ -1718,7 +1465,7 @@ function drawWhole(b: GastropodBuild, rig?: Kept, shell = true): Drawn {
       page(k, skin(bd, lerp(0.02, m0 - 0.02, i / 15), Math.PI / 2, near)),
     );
     mid.push(
-      path(P.smooth(fit(keel)), {
+      path(P.smooth(keel), {
         key: "keel",
         fill: null,
         stroke: toned(c.body, 0.1),
@@ -1745,109 +1492,47 @@ function drawWhole(b: GastropodBuild, rig?: Kept, shell = true): Drawn {
     }
   }
   if (b.form === "nudibranch") {
-    // Its marks ride its skin: kept and moved with it where its body
-    // only slides or stretches, and where its head lifts, those on the
-    // head drawn again.
-    const move = rig === undefined ? FRESH : skinMove(rig, bd, k);
     if (b.tubercles) {
-      const was = rig?.tubercles;
-      if (was !== undefined && move.kind === "carry") {
-        keptTubercles = carry(was, move.c);
-      } else if (was !== undefined && move.kind === "stretch") {
-        keptTubercles = stretched(was, move);
-      } else {
-        const on = move.kind === "lift" ? move.still : bd;
-        const held =
-          was !== undefined && move.kind === "lift"
-            ? (was as GroupElement).children.map(
-                (e) => (e as PathElement).d as P.Path,
-              )
-            : undefined;
-        const bumps: P.Subpath[] = [];
-        const lights: P.Subpath[] = [];
-        for (const [u, v] of scattered(90)) {
-          const s = lerp(0.08, 0.92, u);
-          const a = lerp(0.15, Math.PI - 0.15, v);
-          if (facesViewer(on, k, near, s, a + 0.12)) {
-            const j = bumps.length;
-            bumps.push(
-              held !== undefined && s + 0.014 <= LIFTED_FROM
-                ? held[0]![j]!
-                : P.smooth(
-                    ccw(skinOval(on, k, near, s, a, 0.014, 0.1, 10)),
-                    true,
-                  )[0]!,
-            );
-            lights.push(
-              held !== undefined && s + 0.009 <= LIFTED_FROM
-                ? held[1]![j]!
-                : P.smooth(
-                    ccw(
-                      skinOval(
-                        on,
-                        k,
-                        near,
-                        s + 0.003,
-                        a + 0.03,
-                        0.006,
-                        0.04,
-                        8,
-                      ),
-                    ),
-                    true,
-                  )[0]!,
-            );
-          }
+      const bumps: Vec[][] = [];
+      const lights: Vec[][] = [];
+      for (const [u, v] of scattered(90)) {
+        const s = lerp(0.08, 0.92, u);
+        const a = lerp(0.15, Math.PI - 0.15, v);
+        if (facesViewer(bd, k, near, s, a + 0.12)) {
+          bumps.push(skinOval(bd, k, near, s, a, 0.014, 0.1, 10));
+          lights.push(
+            skinOval(bd, k, near, s + 0.003, a + 0.03, 0.006, 0.04, 8),
+          );
         }
-        const drawnNow = group({ key: "tubercles" }, [
-          path(bumps, { fill: toned(c.body, -0.05), stroke: null }),
-          path(lights, {
-            fill: toned(c.body, 0.1),
-            stroke: null,
-            opacity: 0.8,
-          }),
-        ]);
-        keptTubercles =
-          move.kind === "lift" ? carry(drawnNow, move.c) : drawnNow;
       }
-      mid.push(keptTubercles);
+      mid.push(
+        group({ key: "tubercles" }, [
+          path(
+            bumps.flatMap((s) => P.smooth(ccw(s), true)),
+            { fill: toned(c.body, -0.05), stroke: null },
+          ),
+          path(
+            lights.flatMap((s) => P.smooth(ccw(s), true)),
+            { fill: toned(c.body, 0.1), stroke: null, opacity: 0.8 },
+          ),
+        ]),
+      );
     }
     if (b.spots) {
-      const was = rig?.spots;
-      if (was !== undefined && move.kind === "carry") {
-        keptSpots = carry(was, move.c);
-      } else if (was !== undefined && move.kind === "stretch") {
-        keptSpots = stretched(was, move);
-      } else {
-        const on = move.kind === "lift" ? move.still : bd;
-        const held =
-          was !== undefined && move.kind === "lift"
-            ? ((was as PathElement).d as P.Path)
-            : undefined;
-        const blotches: P.Subpath[] = [];
-        for (const [u, v] of scattered(14)) {
-          const s = lerp(0.12, 0.88, u);
-          const a = lerp(0.35, Math.PI - 0.35, v);
-          if (facesViewer(on, k, near, s, a + 0.2)) {
-            blotches.push(
-              held !== undefined && s + 0.035 <= LIFTED_FROM
-                ? held[blotches.length]!
-                : P.smooth(
-                    ccw(skinOval(on, k, near, s, a, 0.035, 0.22, 14)),
-                    true,
-                  )[0]!,
-            );
-          }
+      const blotches: Vec[][] = [];
+      for (const [u, v] of scattered(14)) {
+        const s = lerp(0.12, 0.88, u);
+        const a = lerp(0.35, Math.PI - 0.35, v);
+        if (facesViewer(bd, k, near, s, a + 0.2)) {
+          blotches.push(skinOval(bd, k, near, s, a, 0.035, 0.22, 14));
         }
-        const drawnNow = path(blotches, {
-          key: "spots",
-          fill: c.mark,
-          stroke: null,
-          opacity: 0.55,
-        });
-        keptSpots = move.kind === "lift" ? carry(drawnNow, move.c) : drawnNow;
       }
-      mid.push(keptSpots);
+      mid.push(
+        path(
+          blotches.flatMap((s) => P.smooth(ccw(s), true)),
+          { key: "spots", fill: c.mark, stroke: null, opacity: 0.55 },
+        ),
+      );
     }
     anchors["mantle"] = page(k, skin(bd, 0.5, Math.PI / 2, near));
     // The gills: a ring of plumes round the anus, near the back.
@@ -1855,8 +1540,8 @@ function drawWhole(b: GastropodBuild, rig?: Kept, shell = true): Drawn {
     const centre = skin(bd, 0.2, Math.PI / 2, near);
     const g = b.gills;
     if (out > 0.04) {
-      // Each plume's stem, from its root out as far as the gills are.
-      const stems = Array.from({ length: g }, (_, i) => {
+      const plumes: { d: number; mid: Vec; els: Element[] }[] = [];
+      for (let i = 0; i < g; i++) {
         const t = (i / g) * TAU;
         const dir = norm3([libm.cos(t) * 0.75, libm.sin(t) * 0.75, 1]);
         const root = add3(centre, [
@@ -1873,57 +1558,31 @@ function drawWhole(b: GastropodBuild, rig?: Kept, shell = true): Drawn {
           scale3(dir, 0.4),
         );
         const q = tube.pts.map((p) => page(k, p));
+        // Each plume a stem with branches either side, longest at its
+        // middle: a feather, filled where its branches lie.
+        const barbs: Vec[][] = [];
+        const vane: Vec[] = [];
+        const other: Vec[] = [];
+        for (let j = 1; j < q.length; j++) {
+          const [p0, p1] = [q[j - 1]!, q[j]!];
+          const w: Vec = [p1[0] - p0[0], p1[1] - p0[1]];
+          const l = Math.hypot(w[0], w[1]) || 1;
+          const f = libm.sin((Math.PI * j) / q.length);
+          const reach = 0.045 * L * out * f;
+          const [nx, ny] = [(-w[1] / l) * reach, (w[0] / l) * reach];
+          vane.push([p1[0] + nx * 0.8, p1[1] + ny * 0.8]);
+          other.push([p1[0] - nx * 0.8, p1[1] - ny * 0.8]);
+          barbs.push([
+            [p1[0] + nx + w[0] * 0.6, p1[1] + ny + w[1] * 0.6],
+            p1,
+            [p1[0] - nx + w[0] * 0.6, p1[1] - ny + w[1] * 0.6],
+          ]);
+        }
         keep(q);
-        return { d: nearness(k, tube.pts.at(-1)!), q };
-      });
-      const order = stems
-        .map((_, i) => i)
-        .sort((i, j) => stems[i]!.d - stems[j]!.d);
-      const roots = stems.map((p) => p.q[0]!);
-      const was = rig?.gills;
-      let plumeEls: Element[];
-      if (
-        was !== undefined &&
-        was.out > 0.04 &&
-        order.every((i, n) => was.order[n] === i)
-      ) {
-        // A plume's every point lies out from its root as far as the
-        // gills are out: the kept plumes, each carried to its root and
-        // sized.
-        const kept = (was.el as GroupElement).children;
-        plumeEls = kept.map((e, n) => {
-          const i = order[Math.floor(n / 3)]!;
-          return carry(e, {
-            pivot: was.roots[i]!,
-            to: roots[i]!,
-            rotate: 0,
-            scale: out / was.out,
-          });
-        });
-      } else {
-        plumeEls = order.flatMap((i) => {
-          const { q } = stems[i]!;
-          // Each plume a stem with branches either side, longest at its
-          // middle: a feather, filled where its branches lie.
-          const barbs: Vec[][] = [];
-          const vane: Vec[] = [];
-          const other: Vec[] = [];
-          for (let j = 1; j < q.length; j++) {
-            const [p0, p1] = [q[j - 1]!, q[j]!];
-            const w: Vec = [p1[0] - p0[0], p1[1] - p0[1]];
-            const l = Math.hypot(w[0], w[1]) || 1;
-            const f = libm.sin((Math.PI * j) / q.length);
-            const reach = 0.045 * L * out * f;
-            const [nx, ny] = [(-w[1] / l) * reach, (w[0] / l) * reach];
-            vane.push([p1[0] + nx * 0.8, p1[1] + ny * 0.8]);
-            other.push([p1[0] - nx * 0.8, p1[1] - ny * 0.8]);
-            barbs.push([
-              [p1[0] + nx + w[0] * 0.6, p1[1] + ny + w[1] * 0.6],
-              p1,
-              [p1[0] - nx + w[0] * 0.6, p1[1] - ny + w[1] * 0.6],
-            ]);
-          }
-          return [
+        plumes.push({
+          d: nearness(k, tube.pts.at(-1)!),
+          mid: q[Math.floor(q.length / 2)]!,
+          els: [
             path(smoothPath([q[0]!, ...vane, ...other.toReversed()]), {
               fill: c.gill,
               stroke: null,
@@ -1943,19 +1602,16 @@ function drawWhole(b: GastropodBuild, rig?: Kept, shell = true): Drawn {
               pen: 0.012,
               cap: "round",
             }),
-          ];
+          ],
         });
       }
-      const gillsEl =
-        was === undefined
-          ? group({ key: "gills" }, plumeEls)
-          : restyled(was.el, { children: plumeEls });
-      keptGills = { el: gillsEl, out, roots, order };
-      front.push(gillsEl);
-      const plumes = order.map((i) => {
-        const q = stems[i]!.q;
-        return { mid: q[Math.floor(q.length / 2)]! };
-      });
+      plumes.sort((p, q) => p.d - q.d);
+      front.push(
+        group(
+          { key: "gills" },
+          plumes.flatMap((p) => p.els),
+        ),
+      );
       // On the nearest plume, halfway along it.
       anchors["gills"] = plumes.at(-1)?.mid ?? page(k, centre);
     } else {
@@ -1972,26 +1628,7 @@ function drawWhole(b: GastropodBuild, rig?: Kept, shell = true): Drawn {
   for (const [name, els] of Object.entries(nearBy)) {
     front.push(group({ key: name }, els));
   }
-  return {
-    els: [...back, ...mid, ...front],
-    pts,
-    anchors,
-    ...(rig === undefined
-      ? {
-          kept: {
-            b,
-            bd,
-            ...(keptCr === undefined ? {} : { cr: keptCr }),
-            ...(keptShell === undefined ? {} : { shell: keptShell }),
-            ...(keptTubercles === undefined
-              ? {}
-              : { tubercles: keptTubercles }),
-            ...(keptSpots === undefined ? {} : { spots: keptSpots }),
-            ...(keptGills === undefined ? {} : { gills: keptGills }),
-          },
-        }
-      : {}),
-  };
+  return { els: [...back, ...mid, ...front], pts, anchors };
 }
 
 // ----- The shell alone, held to its aperture, and cut along its axis ---------------------
@@ -2380,115 +2017,40 @@ function drawnOf(b: GastropodBuild): Drawn {
   return d;
 }
 
-/** Elements as `inked` made each, by the element and its outline's color. */
-const INKED = new WeakMap<Element, Map<string, Element>>();
-
-/**
- * The parts with a skin of their own: the outline goes round them, and
- * inside the figure, thin, over what they lie on. Each element is inked
- * once, so a posed drawing takes the inked copies of the shapes it
- * keeps.
- */
+/** The parts with a skin of their own: the outline goes round them, and inside the figure, thin, over what they lie on. */
 function inked(els: readonly Element[], color: string): Element[] {
-  return els.map((e) => inkedOne(e, color));
-}
-
-function inkedOne(e: Element, color: string): Element {
-  const hit = INKED.get(e)?.get(color);
-  if (hit !== undefined) {
-    return hit;
-  }
-  let out: Element = e;
-  if (e.kind === "group") {
-    out = { ...e, children: inked(e.children, color) };
-  } else if (
-    e.kind === "path" &&
-    e.fill !== null &&
-    e.fill !== undefined &&
-    e.opacity === undefined &&
-    e.key !== undefined
-  ) {
-    out = { ...e, stroke: color, width: 0, pen: INTERIOR };
-  }
-  let byColor = INKED.get(e);
-  if (byColor === undefined) {
-    byColor = new Map();
-    INKED.set(e, byColor);
-  }
-  byColor.set(color, out);
-  return out;
-}
-
-/** What `silhouette` makes of each element, by the element and the outline's color. */
-const WIDENED = new WeakMap<Element, Map<string, Element[]>>();
-
-/**
- * The silhouette's own shapes for one element, as `silhouette` widens
- * it: a group's children each widened once, so a posed drawing takes
- * the widened copies of the shapes it keeps.
- */
-function widenedOne(e: Element, color: string): Element[] {
-  const hit = WIDENED.get(e)?.get(color);
-  if (hit !== undefined) {
-    return hit;
-  }
-  let out: Element[];
-  if (e.kind === "group") {
-    if ((e.opacity !== undefined && e.opacity < 0.99) || e.clip !== undefined) {
-      out = [];
-    } else {
-      const inner = e.children.flatMap((c) => widenedOne(c, color));
-      out =
-        inner.length === 0
-          ? []
-          : [
-              group(
-                {
-                  ...(e.key === undefined ? {} : { key: e.key }),
-                  ...(e.at === undefined ? {} : { at: e.at }),
-                  ...(e.rotate === undefined ? {} : { rotate: e.rotate }),
-                  ...(e.scale === undefined ? {} : { scale: e.scale }),
-                  ...(e.pivot === undefined ? {} : { pivot: e.pivot }),
-                },
-                inner,
-              ),
-            ];
+  return els.map((e): Element => {
+    if (e.kind === "group") {
+      return { ...e, children: inked(e.children, color) };
     }
-  } else {
-    out = [...(silhouette([e], color) as GroupElement).children];
-  }
-  let byColor = WIDENED.get(e);
-  if (byColor === undefined) {
-    byColor = new Map();
-    WIDENED.set(e, byColor);
-  }
-  byColor.set(color, out);
-  return out;
+    if (
+      e.kind === "path" &&
+      e.fill !== null &&
+      e.fill !== undefined &&
+      e.opacity === undefined &&
+      e.key !== undefined
+    ) {
+      return { ...e, stroke: color, width: 0, pen: INTERIOR };
+    }
+    return e;
+  });
 }
 
-/** The drawing's elements, outlined when an outline is given. */
-function outlined(b: GastropodBuild, els: readonly Element[]): Element[] {
-  if (b.outline === undefined) {
-    return els as Element[];
-  }
-  const color = b.outline;
-  return [
-    group(
-      { key: "silhouette" },
-      els
-        .filter((e) => e.kind !== "path" || e.fill !== null)
-        .flatMap((e) => widenedOne(e, color)),
-    ),
-    ...inked(els, color),
-  ];
-}
-
-/** The drawing placed: turned and facing. */
-function rooted(
+export function drawGastropod(
   b: GastropodBuild,
-  all: readonly Element[],
   rootKey = "gastropod",
 ): Element[] {
+  const { els } = drawnOf(b);
+  const all =
+    b.outline === undefined
+      ? els
+      : [
+          silhouette(
+            els.filter((e) => e.kind !== "path" || e.fill !== null),
+            b.outline,
+          ),
+          ...inked(els, b.outline),
+        ];
   const squash = b.turn?.squash ?? 1;
   return [
     group(
@@ -2511,71 +2073,6 @@ function rooted(
   ];
 }
 
-export function drawGastropod(
-  b: GastropodBuild,
-  rootKey = "gastropod",
-): Element[] {
-  return rooted(b, outlined(b, drawnOf(b).els), rootKey);
-}
-
-/**
- * The drawing of build `b` posed from `ref`, the same animal drawn at
- * rest, `b0` its build (#240). A shell held to its aperture or cut
- * holds still whatever the animal does, but that a sea snail's
- * operculum leaves the aperture once it is half out. A whole animal
- * that only glides is the one at rest slid along, the waves on its
- * sole drawn again; one that moves otherwise is drawn again, but for
- * its shell and a nudibranch's marks and gills, which move with it.
- */
-function posedEls(ref: Drawn, b: GastropodBuild): Element[] {
-  if (b.section === "along") {
-    return ref.els;
-  }
-  if (b.view === "aperture") {
-    return liveState(b).extend < 0.5
-      ? ref.els
-      : ref.els.filter((e) => e.key !== "operculum");
-  }
-  const rig = ref.kept!;
-  const st0 = liveState(rig.b);
-  const st = liveState(b);
-  if (
-    st.extend !== st0.extend ||
-    st.tentacles !== st0.tentacles ||
-    st.raise !== st0.raise
-  ) {
-    const whole = drawWhole(b, rig);
-    // Its anchors are the ones a frame asks for next (`anchorsOf`),
-    // drawn here already: drawing the animal again for them cost a frame
-    // as much again (notebooks/authoring.md). Not while it turns, which
-    // they are placed through after.
-    if (b.turn === undefined) {
-      keepAnchors(JSON.stringify(b), whole.anchors);
-    }
-    return whole.els;
-  }
-  const bd = solveBody(b);
-  if (bd.carried === 0) {
-    return ref.els;
-  }
-  const k = worldLook(b);
-  const c: Carry = {
-    pivot: [0, 0],
-    to: page(k, [bd.carried, 0, 0]),
-    rotate: 0,
-    scale: 1,
-  };
-  return ref.els.map((e) =>
-    e.key === "pedalWaves" ? pedalWaves(b, bd, k) : carry(e, c),
-  );
-}
-
-/** What a render keeps of a drawing at rest, by the elements it returned. */
-const RIGS = new WeakMap<
-  readonly Element[],
-  { b: GastropodBuild; ref: Drawn }
->();
-
 function placed(b: GastropodBuild, p: Vec): Vec {
   if (b.turn === undefined) {
     return p;
@@ -2587,64 +2084,8 @@ function placed(b: GastropodBuild, p: Vec): Vec {
   ];
 }
 
-const ANCHORS = new Map<string, Record<string, Vec>>();
-
-/**
- * Where a build's parts are: a whole animal's found as it is drawn, but
- * for its shell, whose anchors its carriage gives, so a frame that asks
- * where the parts are draws no shell to tell.
- */
-function anchorsOf(b: GastropodBuild): Record<string, Vec> {
-  if (b.section === "along" || b.view === "aperture") {
-    return drawnOf(b).anchors;
-  }
-  const { turn: _turn, ...rest } = b;
-  const key = JSON.stringify(rest);
-  const hit = ANCHORS.get(key);
-  if (hit !== undefined) {
-    return hit;
-  }
-  // A glide, a withdrawal or a retraction that leaves its pose as at
-  // rest only carries the animal at rest, as its render draws it
-  // (`posedEls`): its anchors are carried with it, not drawn again.
-  const atRest = { ...rest, glide: 0, withdraw: 0, retract: 0 };
-  const [s0, s1] = [liveState(atRest), liveState(rest)];
-  if (
-    key !== JSON.stringify(atRest) &&
-    s0.extend === s1.extend &&
-    s0.tentacles === s1.tentacles &&
-    s0.raise === s1.raise
-  ) {
-    const still = anchorsOf(atRest);
-    const { carried } = solveBody(rest);
-    if (carried === 0) {
-      return keepAnchors(key, still);
-    }
-    const [dx, dy] = page(worldLook(rest), [carried, 0, 0]);
-    return keepAnchors(
-      key,
-      Object.fromEntries(
-        Object.entries(still).map(([k, [x, y]]) => [k, [x + dx, y + dy]]),
-      ),
-    );
-  }
-  return keepAnchors(key, drawWhole(rest, undefined, false).anchors);
-}
-
-/** Keeps a build's anchors, by the build without its turn as JSON. */
-function keepAnchors(
-  key: string,
-  anchors: Record<string, Vec>,
-): Record<string, Vec> {
-  if (ANCHORS.size > 48) {
-    ANCHORS.clear();
-  }
-  ANCHORS.set(key, anchors);
-  return anchors;
-}
-
 export function gastropodAnchors(b: GastropodBuild): Record<string, Vec> {
-  const anchors = anchorsOf(b);
+  const { anchors } = drawnOf(b);
   return Object.fromEntries(
     Object.entries(anchors).map(([k, v]) => [k, placed(b, v)]),
   );
@@ -3143,32 +2584,7 @@ export const Gastropod = component({
   presets: "asset",
   fixes: { outline: "outline" },
   blends: ["facing"],
-  render: (p: Props, ctx) => {
-    // The animal is drawn at rest, kept apart from what poses it, and
-    // posed from that drawing every frame (#240).
-    const {
-      extend: _extend,
-      tentacles: _tentacles,
-      raise: _raise,
-      glide: _glide,
-      withdraw: _withdraw,
-      retract: _retract,
-      ...still
-    } = p;
-    const atRest = (q: typeof still, c: RenderContext | undefined) =>
-      buildIn({ ...q, glide: 0, withdraw: 0, retract: 0 }, c);
-    const kept = keptPart("body", still, ctx, (q, c) => {
-      const b0 = atRest(q, c);
-      const ref = drawnOf(b0);
-      const all = outlined(b0, ref.els);
-      RIGS.set(all, { b: b0, ref });
-      return all;
-    });
-    const b = buildIn(p, ctx);
-    const ref = RIGS.get(kept)?.ref ?? drawnOf(atRest(still, ctx));
-    const els = posedEls(ref, b);
-    return rooted(b, els === ref.els ? kept : outlined(b, els));
-  },
+  render: (p: Props, ctx) => drawGastropod(buildIn(p, ctx)),
   anchors: (p: Props, ctx) => gastropodAnchors(buildIn(p, ctx)),
   bounds: (p: Props) => gastropodBounds(buildOf(p)),
 });

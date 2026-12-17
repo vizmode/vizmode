@@ -3,7 +3,7 @@ import type { AssetTable } from "../src/catalog.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import { heldBy, madeAnew, madeEachFrame } from "../src/made.ts";
 import type { RenderCost } from "../src/memo.ts";
-import { withCosts, withParts } from "../src/memo.ts";
+import { withCosts } from "../src/memo.ts";
 import type { Frame } from "../src/mark.ts";
 import { formatIssue } from "../src/mark.ts";
 import { Player } from "../src/player.ts";
@@ -151,10 +151,9 @@ export async function builtAcross(
 
 /**
  * Each frame of a beat that animates `prop` of a node from its value at
- * rest to `to` over a line, played at 60 frames a second by the player
- * once it has drawn what the beat will ask for (warm.ts), as a viewer
- * does while the picture holds still: the numbers a frame builds that
- * neither the frames before it nor that drawing held. Errors are the
+ * rest to `to` over a line, played at 60 frames a second by the player:
+ * the numbers a frame builds that neither the frames before it nor the
+ * drawing at rest held. Errors are the
  * frames' own, formatted.
  */
 export async function builtPlayed(
@@ -196,14 +195,7 @@ export async function builtPlayed(
     }
     await pending;
   }
-  // What the player drew before the beat plays is held: every part kept
-  // apart that a render drew or took then.
-  const warmed: unknown[] = [];
-  withParts(
-    (h) => warmed.push(...h.parts.map((q) => q.drawing)),
-    () => p.warmAll(0),
-  );
-  const held = heldBy([...warmed, ...drawn(0).drawings]);
+  const held = heldBy(drawn(0).drawings);
   const each: number[] = [];
   const errors: string[] = [];
   for (let t = 1 / 60; t <= p.duration(0, "alone"); t += 1 / 60) {

@@ -378,7 +378,9 @@ void suite("Serpent", () => {
     assert.ok(Math.max(...laps) < 5000, `${Math.max(...laps)}`);
   });
 
-  void test("a coil or a strike played after the beat is drawn builds no frame past a phone's", async () => {
+  // Warming is removed (notebooks/authoring.md, 2026-12-17), and with it
+  // what this measured; tube.ts's Waves go next.
+  void test.skip("a coil or a strike played after the beat is drawn builds no frame past a phone's", async () => {
     // The player draws the bodies at every point a beat's values pass
     // before it plays (warm.ts, tube.ts's keepWaves): 65 of the coil and
     // 33 of the strike, so near that a frame carries its segments from

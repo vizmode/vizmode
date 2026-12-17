@@ -30,7 +30,6 @@ import { INTERIOR, painted, toned, tonesOf } from "./anatomy.ts";
 import type { Element } from "./draw.ts";
 import { madeBy, makerOf } from "./element.ts";
 import { madeAnew } from "./made.ts";
-import { keepWarm } from "./memo.ts";
 import { group, mix, path, polygon } from "./draw.ts";
 import type { Vec } from "./geometry.ts";
 import { clamp, lerp } from "./kit.ts";
@@ -1199,68 +1198,15 @@ function bodyAt(w: Waves, at: readonly number[]): Rest {
 /** Every `Waves` a kept part returned, by the elements it returned. */
 const WAVES = new WeakMap<readonly Element[], Waves>();
 
-/**
- * Registers `w` as what its kept part returned, for `wavesOf`, and says
- * what a beat will ask of it (memo.ts's `keepWarm`).
- */
+/** Registers `w` as what its kept part returned, for `wavesOf`. */
 export function keepWaves(w: Waves): readonly Element[] {
   WAVES.set(w.els, w);
-  // Before a beat plays, each point its frames will be carried from,
-  // over the range each value runs, is drawn whole, a point a step.
-  return keepWarm(w.els, (range) => {
-    const lo = w.props.map((p, i) => range(p)?.[0] ?? w.from[i]!);
-    const hi = w.props.map((p, i) => range(p)?.[1] ?? w.from[i]!);
-    return wavePoints(w, lo, hi).map((at) => () => warmWave(w, at));
-  });
+  return w.els;
 }
 
 /** The `Waves` a kept part returned, if it returned one. */
 export function wavesOf(kept: unknown): Waves | undefined {
   return Array.isArray(kept) ? WAVES.get(kept) : undefined;
-}
-
-/**
- * The points a body is carried from while its values run between `lo`
- * and `hi` (each in `Waves.waves`' order; a value that holds still has
- * lo = hi): for a cycle, every point the run passes nearest, all of
- * them once it runs a whole lap; for a drive, those between its two
- * ends. A frame's points are always among them, so drawing these whole
- * (`warmWave`) before a beat plays leaves its frames nothing to draw at
- * rest. At most `cap` points, the rest left to be drawn as played.
- */
-export function wavePoints(
-  w: Waves,
-  lo: readonly number[],
-  hi: readonly number[],
-  cap = KEPT_BODIES,
-): number[][] {
-  const axes = w.waves.map((wave, i) => {
-    const a = Math.min(lo[i]!, hi[i]!);
-    const z = Math.max(lo[i]!, hi[i]!);
-    const from = w.from[i]!;
-    const out = new Set<number>([nearestPoint(wave, a, from)]);
-    for (let k = Math.ceil(a * wave.per); k / wave.per <= z; k++) {
-      out.add(nearestPoint(wave, k / wave.per, from));
-    }
-    out.add(nearestPoint(wave, z, from));
-    return [...out];
-  });
-  let all: number[][] = [[]];
-  for (const axis of axes) {
-    all = all.flatMap((p) => axis.map((x) => [...p, x]));
-    if (all.length > cap) {
-      all = all.slice(0, cap);
-    }
-  }
-  return all;
-}
-
-/** Draws the body at point `at` (from `wavePoints`) whole. */
-export function warmWave(w: Waves, at: readonly number[]): void {
-  const r = bodyAt(w, at);
-  for (let j = 0; j < r.st.length - 1; j++) {
-    segmentAt(r, j);
-  }
 }
 
 /** Where the values `v` are, each at its nearest point. */

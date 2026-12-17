@@ -17,8 +17,6 @@ import {
   solveBody,
 } from "../src/gastropod.ts";
 import type { GastropodForm } from "../src/gastropod.ts";
-import { madeEachFrame } from "../src/made.ts";
-import { keepRenders } from "../src/memo.ts";
 import type { Frame, Mark } from "../src/mark.ts";
 import { exactMarkBox, formatIssue, markBox } from "../src/mark.ts";
 import type { Scene } from "../src/scene.ts";
@@ -74,44 +72,6 @@ async function drawn(props: Record<string, unknown>): Promise<Frame> {
   await draw(props).pending;
   return draw(props);
 }
-
-/** The pose props, and the value of each that is at rest in a mood. */
-const POSES = ["extend", "tentacles", "raise"] as const;
-
-/** Each pose prop a species takes, at two points a frame apart. */
-const posesOf = (asset: string): [string, number, number][] => [
-  ...POSES.map((p): [string, number, number] => [p, 0.25, 0.5]),
-  ...COUNTS[FORM[asset]!].map((c): [string, number, number] => [c, 0.25, 0.6]),
-];
-
-/** Node "n" with `pose` driven by the param `e`, from 0 to 2. */
-function posed(
-  props: Record<string, unknown>,
-  pose: string,
-): (e: number) => Frame {
-  const scene: Scene = {
-    name: "t",
-    nodes: [
-      { id: "n", use: "Gastropod", props: { ...props, [pose]: { $: "e" } } },
-    ],
-    params: { e: { value: 0, min: 0, max: 2 } },
-    camera: {},
-  };
-  return (e) =>
-    evaluateScene(scene, STANDARD_COMPONENTS, shaper, {
-      assets: PINS,
-      params: { e },
-    });
-}
-
-/**
- * The numbers node "n" builds in frame `now`, as the check weighs them:
- * what neither a part kept apart nor `before` holds.
- */
-const builtEachFrame = (now: Frame, before: Frame): number =>
-  madeEachFrame(now.renders!.get("n")!, before.renders!.get("n"))
-    .filter((c) => c.part === undefined)
-    .reduce((n, c) => n + c.size + c.ticks + c.cells, 0);
 
 const errors = (f: Frame): string[] =>
   f.issues.filter((i) => i.severity === "error").map(formatIssue);
@@ -568,87 +528,6 @@ void suite("gastropod", () => {
       errors(draw({ form: "slug", withdraw: 0, flecked: false })),
       [],
     );
-  });
-
-  void test("every pose is posed from a drawing kept apart from it, and a frame of it builds what a phone draws in time", async () => {
-    for (const asset of SPECIES) {
-      await drawn({ asset });
-      for (const show of [{}, { view: "above" }, { facing: "left" }]) {
-        for (const [pose, from, to] of posesOf(asset)) {
-          const what = `${asset} ${JSON.stringify(show)} ${pose}`;
-          const at = posed({ asset, ...show }, pose);
-          const a = at(from);
-          const b = at(to);
-          assert.deepEqual(errors(b), [], what);
-          // The animal at rest is drawn apart, reading no pose prop, so
-          // no pose draws it again.
-          const kept = b.renders!.get("n")!.find((c) => c.part === "body")!;
-          assert.ok(kept !== undefined, what);
-          for (const p of [...POSES, ...COUNTS[FORM[asset]!]]) {
-            assert.ok(!kept.props!.includes(p), `${what}: reads ${p}`);
-          }
-          // A frame builds less than a phone draws in time, 12,500 numbers
-          // to the check's 4 ms (core's frame-cost.ts), either way.
-          for (const [now, before] of [
-            [b, a],
-            [a, b],
-          ] as const) {
-            const made = builtEachFrame(now, before);
-            assert.ok(made < 12_500, `${what}: ${made} numbers`);
-          }
-        }
-      }
-    }
-  });
-
-  void test("posed at rest, it is the drawing drawn afresh", async () => {
-    for (const asset of SPECIES) {
-      const moods = GASTROPOD_MOODS[FORM[asset]!];
-      for (const mood of Object.keys(moods)) {
-        for (const show of [{}, { view: "above" }, { facing: "left" }]) {
-          const props = { asset, mood, ...show };
-          const fresh = JSON.stringify((await drawn(props)).marks);
-          const rest: Record<string, number> = {
-            ...moods[mood]!,
-            glide: 0,
-            withdraw: 0,
-            retract: 0,
-          };
-          for (const [pose] of posesOf(asset)) {
-            const at = posed(props, pose);
-            // Through a pose and back to rest.
-            assert.deepEqual(errors(at(0.4)), [], `${asset} ${mood} ${pose}`);
-            assert.equal(
-              JSON.stringify(at(rest[pose]!).marks),
-              fresh,
-              `${asset} ${mood} ${JSON.stringify(show)} ${pose}`,
-            );
-          }
-        }
-      }
-    }
-  });
-
-  void test("a prop given that the drawing kept at rest was drawn without draws it again", async () => {
-    for (const asset of SPECIES) {
-      const [, mood] = Object.keys(GASTROPOD_MOODS[FORM[asset]!]);
-      for (const [name, value] of [
-        ["mood", mood],
-        ["soleColor", "#c04020"],
-      ] as const) {
-        const props = { asset, [name]: value };
-        // Drawn afresh, keeping nothing, so no kept drawing has read it.
-        keepRenders(false);
-        const fresh = JSON.stringify((await drawn(props)).marks);
-        keepRenders(true);
-        assert.deepEqual(errors(posed({ asset }, "glide")(0.4)), [], asset);
-        assert.equal(
-          JSON.stringify(posed(props, "glide")(0).marks),
-          fresh,
-          `${asset} ${name}`,
-        );
-      }
-    }
   });
 
   void test("every part a species lists is one the plan names", () => {

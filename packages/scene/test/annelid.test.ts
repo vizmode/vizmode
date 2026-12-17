@@ -14,7 +14,6 @@ import {
   annelidBounds,
   annelidBuild,
   bodyRings,
-  drawAnnelid,
   cutState,
   fanwormCrown,
   loopAt,
@@ -25,9 +24,7 @@ import {
 } from "../src/annelid.ts";
 import type { AnnelidBuild, AnnelidForm } from "../src/annelid.ts";
 import { evaluateScene } from "../src/evaluate.ts";
-import { madeEachFrame } from "../src/made.ts";
 import type { Frame, Mark } from "../src/mark.ts";
-import type { RenderCost } from "../src/memo.ts";
 import { exactMarkBox, formatIssue, markBox } from "../src/mark.ts";
 import type { Scene } from "../src/scene.ts";
 import type { SpeciesBody } from "../src/species.ts";
@@ -89,29 +86,6 @@ async function drawn(props: Record<string, unknown>): Promise<Frame> {
   await draw(props).pending;
   return draw(props);
 }
-
-/** The pose props, every one a frame may move. */
-const POSES = [
-  "shorten",
-  "raise",
-  "evert",
-  "withdraw",
-  "wave",
-  "crawl",
-  "loop",
-  "swim",
-  "irrigate",
-  "retract",
-];
-
-/** The ways it is shown, each kept apart from its pose. */
-const SHOWS: readonly Record<string, unknown>[] = [
-  {},
-  { section: "across" },
-  { section: "along" },
-  { view: "above" },
-  { tube: false },
-];
 
 const errors = (f: Frame): string[] =>
   f.issues.filter((i) => i.severity === "error").map(formatIssue);
@@ -622,82 +596,6 @@ void suite("annelid", () => {
       errors(draw({ form: "leech", crawl: 0, bands: false })),
       [],
     );
-  });
-
-  void test("at rest it is the drawing it keeps, drawn as afresh", async () => {
-    for (const name of SPECIES) {
-      const moods = Object.keys(ANNELID_MOODS[FORM[name]!]).map((mood) => ({
-        mood,
-      }));
-      for (const show of [...SHOWS, ...moods]) {
-        for (const more of [{}, { [COUNTS[FORM[name]!]]: 1 }]) {
-          const props = { asset: name, ...show, ...more };
-          const f = await drawn(props);
-          const what = JSON.stringify(props);
-          if (errors(f).length > 0) {
-            continue; // A show the form lacks, refused.
-          }
-          const costs = f.renders!.get("n")!;
-          const own = costs.find((c) => c.part === undefined)!;
-          const worm = costs.find((c) => c.part === "worm")!;
-          // Whole counts are the pose at rest: the kept drawing itself.
-          assert.equal(own.drawing, worm.drawing, what);
-          if (Object.keys(more).length === 0) {
-            assert.deepEqual(
-              own.drawing,
-              drawAnnelid(buildOf(name, show)),
-              what,
-            );
-          }
-        }
-      }
-    }
-  });
-
-  void test("posed, it builds each frame what a phone draws in time", async () => {
-    // A frame's own render, as the check weighs it: what it builds that
-    // neither a part kept apart nor the frame before holds, 12,500
-    // numbers to the check's 4 ms (core's frame-cost.ts).
-    const built = (now: Frame, before: Frame): number =>
-      madeEachFrame(now.renders!.get("n")!, before.renders!.get("n"))
-        .filter((c: RenderCost) => c.part === undefined)
-        .reduce((n, c) => n + c.size, 0);
-    for (const name of SPECIES) {
-      for (const show of SHOWS) {
-        for (const pose of POSES) {
-          const props = { asset: name, ...show, [pose]: { $: "e" } };
-          const scene: Scene = {
-            name: "t",
-            nodes: [{ id: "n", use: "Annelid", props }],
-            params: { e: { value: 0, min: 0, max: 2 } },
-            camera: {},
-          };
-          const at = (e: number): Frame =>
-            evaluateScene(scene, STANDARD_COMPONENTS, shaper, {
-              assets: PINS,
-              params: { e },
-            });
-          await at(0.25).pending;
-          const [quarter, half] = [at(0.25), at(0.5)];
-          if (errors(half).length > 0) {
-            continue; // A prop the form lacks, refused.
-          }
-          const what = `${name} ${pose} ${JSON.stringify(show)}`;
-          const worm = half.renders!.get("n")!.find((c) => c.part === "worm")!;
-          assert.ok(
-            POSES.every((p) => !worm.props!.includes(p)),
-            `${what}: ${worm.props!.join(", ")}`,
-          );
-          for (const [now, before] of [
-            [half, quarter],
-            [quarter, half],
-          ] as const) {
-            const made = built(now, before);
-            assert.ok(made < 12_500, `${what}: ${made} numbers`);
-          }
-        }
-      }
-    }
   });
 
   void test("its layout box is the same whichever pose was measured first", () => {

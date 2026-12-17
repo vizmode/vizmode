@@ -34,7 +34,6 @@ import { INTERIOR, mirrored, silhouette, toned } from "./anatomy.ts";
 import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element } from "./draw.ts";
-import type { GroupElement } from "./element.ts";
 import { group, mix, named, path } from "./draw.ts";
 import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
@@ -45,8 +44,6 @@ import * as P from "./path.ts";
 import { turning } from "./posing.ts";
 import type { Thread } from "./strand.ts";
 import { ccw, ribbonPath, thread } from "./strand.ts";
-import { carry, fitted, restyled } from "./kept-shapes.ts";
-import { keepWarm, keptPart } from "./memo.ts";
 import { suggest } from "./suggest.ts";
 import type { Camera, Station, V3, View } from "./tube.ts";
 import {
@@ -69,159 +66,6 @@ import {
 import * as libm from "./libm.ts";
 
 const DEG = Math.PI / 180;
-
-/**
- * How far an outline drawn again for a pose may stray from the one it
- * stands for, in the drawing's units; 0 at rest, where every point is
- * drawn. Set only while a posed drawing is made (`leanly`).
- */
-let fine = 0;
-
-/**
- * What a posed figure strays by, at most, before it is smoothed: a worm
- * 4.4 long fills a frame 800 pixels wide at about 180 to a unit, so
- * about half a pixel.
- */
-const FINE = 0.003;
-
-/** Points as an outline keeps them: all at rest, else only those its shape needs. */
-const kept = (pts: readonly Vec[], closed: boolean): readonly Vec[] =>
-  fine > 0 && pts.length > 3 ? thinned(pts, closed) : pts;
-
-/**
- * How many tolerances across an outline must be to be thinned: one
- * smaller, a leech's eye a pixel across, keeps every point, as the
- * tolerance would take a third of it, and it costs little.
- */
-const SMALL = 8;
-
-/**
- * The points an outline needs, to the tolerance. A ring is split at the
- * point farthest from its first and each half thinned apart: thinned
- * whole, from its first point round to its last beside it, a ring's
- * chord is next to nothing, and a small one (an eye, a dot) would keep
- * only its first point and the one opposite, and vanish.
- */
-function thinned(pts: readonly Vec[], closed: boolean): Vec[] {
-  const xs = pts.map((p) => p[0]);
-  const ys = pts.map((p) => p[1]);
-  const size = Math.max(
-    Math.max(...xs) - Math.min(...xs),
-    Math.max(...ys) - Math.min(...ys),
-  );
-  if (size < SMALL * fine) {
-    return [...pts];
-  }
-  if (!closed) {
-    return P.simplified(pts, fine, true);
-  }
-  const [x, y] = pts[0]!;
-  let far = 0;
-  for (let i = 1; i < pts.length; i++) {
-    const d = Math.hypot(pts[i]![0] - x, pts[i]![1] - y);
-    if (d > Math.hypot(pts[far]![0] - x, pts[far]![1] - y)) {
-      far = i;
-    }
-  }
-  return [
-    ...P.simplified(pts.slice(0, far + 1), fine, true),
-    ...P.simplified(pts.slice(far), fine, true).slice(1),
-  ];
-}
-
-/**
- * Points as a smooth outline keeps them: those its shape needs, and
- * the neighbor beside each where the curve through them would leave it
- * along another tangent than the full outline's: at a sharp turn, and
- * where a long stretch kept as one meets short ones. A curve through
- * the needed points alone would bow out past either, far past the
- * tolerance; along an even curve they hold it.
- */
-function keptSmooth(pts: readonly Vec[], closed: boolean): readonly Vec[] {
-  if (fine === 0 || pts.length <= 3) {
-    return pts;
-  }
-  const n = pts.length;
-  const need = new Set(thinned(pts, closed));
-  const ks = pts.flatMap((p, i) => (need.has(p) ? [i] : []));
-  const keep = new Uint8Array(n);
-  const len = (i: number, j: number): number =>
-    Math.hypot(pts[j]![0] - pts[i]![0], pts[j]![1] - pts[i]![1]);
-  const turn = (i: number): number => {
-    const a = pts[(i - 1 + n) % n]!;
-    const p = pts[i]!;
-    const c = pts[(i + 1) % n]!;
-    const t =
-      libm.atan2(c[1] - p[1], c[0] - p[0]) -
-      libm.atan2(p[1] - a[1], p[0] - a[0]);
-    return Math.abs(libm.atan2(libm.sin(t), libm.cos(t)));
-  };
-  for (let m = 0; m < ks.length; m++) {
-    const i = ks[m]!;
-    keep[i] = 1;
-    const end = !closed && (i === 0 || i === n - 1);
-    const before = m > 0 ? len(ks[m - 1]!, i) : closed ? len(ks.at(-1)!, i) : 0;
-    const after =
-      m < ks.length - 1 ? len(i, ks[m + 1]!) : closed ? len(i, ks[0]!) : 0;
-    const sharp = !end && turn(i) > SHARP;
-    if (sharp || after > UNEVEN * before) {
-      keep[(i + 1) % n] = 1;
-    }
-    if (sharp || before > UNEVEN * after) {
-      keep[(i - 1 + n) % n] = 1;
-    }
-  }
-  return pts.filter((_, i) => keep[i] === 1);
-}
-
-/** A turn of the outline at a point sharp enough to keep its neighbors: 25 degrees. */
-const SHARP = 25 * DEG;
-
-/** How much longer one stretch kept whole may be than the next before the point between keeps its neighbor. */
-const UNEVEN = 2.5;
-
-const smoothed = (pts: readonly Vec[], closed = false): P.Path =>
-  P.smooth(keptSmooth(pts, closed), closed);
-
-const lined = (pts: readonly Vec[], closed = false): P.Path =>
-  P.polyline(kept(pts, closed), closed);
-
-/** A thread's ribbon, as strand.ts draws it, leaner where a pose is drawn. */
-function ribboned(
-  q: readonly Vec[],
-  half: (i: number, side: -1 | 1) => number,
-): P.Path {
-  if (fine === 0) {
-    return ribbonPath(q, half);
-  }
-  const pts = ribbonPathPts(q, (i) => half(i, 1));
-  // As ribbonPath, rounded past its last point.
-  const n = q.length - 1;
-  const a = q[Math.max(0, n - 1)]!;
-  const end = q[n]!;
-  const l = Math.hypot(end[0] - a[0], end[1] - a[1]) || 1;
-  const tip = half(n, 1);
-  const way: Vec = [(end[0] - a[0]) / l, (end[1] - a[1]) / l];
-  return smoothed(
-    [
-      ...pts.slice(0, n + 1),
-      [end[0] + way[0] * tip, end[1] + way[1] * tip],
-      ...pts.slice(n + 1),
-    ],
-    true,
-  );
-}
-
-/** Draws with outlines kept to `tol` (scaled into the drawing's own units). */
-function leanly<T>(tol: number, f: () => T): T {
-  const was = fine;
-  fine = tol;
-  try {
-    return f();
-  } finally {
-    fine = was;
-  }
-}
 
 /** The body's length at rest, in the drawing's units. */
 export const LENGTH = 4;
@@ -1021,94 +865,6 @@ function arcPts(
   );
 }
 
-/** A closed outline as points, or as a path drawn already. */
-type Shape = Vec[] | P.Path;
-
-/**
- * A patch of skin as `patch` draws it lean: its sides through the
- * points they need, its ends the exact arcs round their rings, one
- * outline turning as `ccw` turns its points.
- */
-function patchPath(
-  cam: Camera,
-  lo: readonly Vec[],
-  hi: readonly Vec[],
-  first: readonly [Station, number, number],
-  last: readonly [Station, number, number],
-  grow: number,
-): P.Path {
-  const poly = [
-    ...lo,
-    ...arcPts(cam, last[0], last[1], last[2], grow).slice(1, -1),
-    ...hi.toReversed(),
-    ...arcPts(cam, first[0], first[2], first[1], grow).slice(1, -1),
-  ];
-  let a = 0;
-  for (let i = 0; i < poly.length; i++) {
-    const p = poly[i]!;
-    const q = poly[(i + 1) % poly.length]!;
-    a += p[0] * q[1] - q[0] * p[1];
-  }
-  const legs =
-    a >= 0
-      ? [
-          smoothed(lo),
-          ringArc(cam, last[0], last[1], last[2], grow),
-          smoothed(hi.toReversed()),
-          ringArc(cam, first[0], first[2], first[1], grow),
-        ]
-      : [
-          ringArc(cam, first[0], first[1], first[2], grow),
-          smoothed(hi),
-          ringArc(cam, last[0], last[2], last[1], grow),
-          smoothed(lo.toReversed()),
-        ];
-  const pts = legs.flatMap((leg, i) =>
-    i === 0 ? leg[0]!.pts : leg[0]!.pts.slice(2),
-  );
-  return [{ closed: true, pts }];
-}
-
-/**
- * An arc round a station's surface from angle a to b, as it shows, in
- * cubics of at most 120 degrees each: an ellipse's arc, as the surface's
- * ring is, within two thousandths of its radius, a tenth of a pixel on
- * the thickest worm filling a frame 800 wide.
- */
-function ringArc(
-  cam: Camera,
-  s: Station,
-  a: number,
-  b: number,
-  grow = 1,
-): P.Path {
-  const c = project(cam, s.p);
-  const f = (t: number): Vec => pt(cam, s, t, grow);
-  // The ring's derivative, a radian on: its point a quarter turn on.
-  const df = (t: number): Vec => {
-    const q = f(t + 90);
-    return [q[0] - c[0], q[1] - c[1]];
-  };
-  const n = Math.max(1, Math.ceil(Math.abs(b - a) / 120 - 1e-9));
-  const h = (b - a) / n;
-  const k = (4 / 3) * libm.tan((h * DEG) / 4);
-  const out = new P.PathBuilder().moveTo(...f(a));
-  for (let i = 0; i < n; i++) {
-    const t0 = a + h * i;
-    const t1 = t0 + h;
-    const [p0, p1, d0, d1] = [f(t0), f(t1), df(t0), df(t1)];
-    out.cubicTo(
-      p0[0] + k * d0[0],
-      p0[1] + k * d0[1],
-      p1[0] - k * d1[0],
-      p1[1] - k * d1[1],
-      p1[0],
-      p1[1],
-    );
-  }
-  return out.build();
-}
-
 /**
  * The piece of skin between material places x0 and x1 and angles a to
  * b, as much as shows: its edges along the body and, where it ends, the
@@ -1122,7 +878,7 @@ function patch(
   a: number,
   b: number,
   grow = 1.02,
-): Shape[] {
+): Vec[][] {
   const { cam, sigma } = bd;
   const xs = [x0];
   for (const x of sigma) {
@@ -1131,15 +887,13 @@ function patch(
     }
   }
   xs.push(x1);
-  const out: Shape[] = [];
+  const out: Vec[][] = [];
   let lo: Vec[] = [];
   let hi: Vec[] = [];
   let first: [Station, number, number] | null = null;
   let last: [Station, number, number] | null = null;
   const flush = (): void => {
-    if (first !== null && last !== null && lo.length >= 2 && fine > 0) {
-      out.push(patchPath(cam, lo, hi, first, last, grow));
-    } else if (first !== null && last !== null && lo.length >= 2) {
+    if (first !== null && last !== null && lo.length >= 2) {
       out.push([
         ...lo,
         ...arcPts(cam, last[0], last[1], last[2], grow).slice(1, -1),
@@ -1168,18 +922,8 @@ function patch(
   return out;
 }
 
-/**
- * Closed outlines as one smooth path, filled as their union; a shape
- * given as a path already (a lean `stroke`) is taken as it is.
- */
-const pieces = (polys: readonly Shape[]): P.Path =>
-  polys.flatMap((q): P.Path => {
-    if (q.length > 0 && !Array.isArray(q[0])) {
-      return q as P.Path;
-    }
-    const pts = q as Vec[];
-    return pts.length >= 3 ? smoothed(ccw(pts), true) : [];
-  });
+const pieces = (polys: readonly Vec[][]): P.Path =>
+  polys.flatMap((q) => (q.length >= 3 ? P.smooth(ccw(q), true) : []));
 
 /** The body's outline: one smooth shape round its tip and its end. */
 function outlineOf(bd: Body, upTo?: number): Vec[] {
@@ -1232,43 +976,6 @@ function domePts(cam: Camera, s: Station, v: number): Vec[] {
 const onBody = (bd: Body, x: number, theta: number, grow = 1): V3 =>
   surface(stationAt(bd, x), theta, grow);
 
-/**
- * A short tapered stroke from a to c, as `pieces` takes it: a capsule's
- * outline at rest; drawn lean, two cubics, one either side, through its
- * ends and bulging to its flanks, a lens within a third of its end's
- * radius of the capsule (for parapodia and gill twigs, under a pixel).
- */
-function stroke(
-  a: Vec,
-  c: Vec,
-  r0: number,
-  r1: number,
-  steps = 6,
-): Vec[] | P.Path {
-  return fine === 0 ? capsule(a, c, r0, r1, steps) : tapered(a, c, r0, r1);
-}
-
-/** A tapered stroke as a pose draws it: two cubics, out along one flank and back along the other. */
-function tapered(a: Vec, c: Vec, r0: number, r1: number): P.Path {
-  const l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1;
-  const d: Vec = [(c[0] - a[0]) / l, (c[1] - a[1]) / l];
-  const n: Vec = [-d[1], d[0]];
-  const k = 4 / 3;
-  const at = (p: Vec, along: number, across: number): Vec => [
-    p[0] + d[0] * along + n[0] * across,
-    p[1] + d[1] * along + n[1] * across,
-  ];
-  const A = at(a, -r0, 0);
-  const C = at(c, r1, 0);
-  // Counterclockwise: out along the right flank, back along the left.
-  return new P.PathBuilder()
-    .moveTo(...A)
-    .cubicTo(...at(a, 0, -k * r0), ...at(c, 0, -k * r1), ...C)
-    .cubicTo(...at(c, 0, k * r1), ...at(a, 0, k * r0), ...A)
-    .close()
-    .build();
-}
-
 /** A short tapered stroke as an outline: a capsule from a to b. */
 function capsule(a: Vec, c: Vec, r0: number, r1: number, steps = 6): Vec[] {
   const ang = libm.atan2(c[1] - a[1], c[0] - a[0]);
@@ -1287,7 +994,7 @@ function capsule(a: Vec, c: Vec, r0: number, r1: number, steps = 6): Vec[] {
 /** A thread drawn as a smooth tapered ribbon. */
 function threadPath(cam: Camera, t: Thread): P.Path {
   const q = t.pts.map((p) => project(cam, p));
-  return ribboned(q, (i) => t.r[i]!);
+  return ribbonPath(q, (i) => t.r[i]!);
 }
 
 /** A disc in space, by its center, its normal and radius, as it shows. */
@@ -1326,9 +1033,7 @@ function grooves(
   const d: P.Path = places.flatMap((x) => {
     const s = stationAt(bd, x);
     const v = facingAngle(cam, s);
-    return fine > 0
-      ? ringArc(cam, s, v - 84, v + 84)
-      : smoothed(arcPts(cam, s, v - 84, v + 84), false);
+    return P.smooth(arcPts(cam, s, v - 84, v + 84), false);
   });
   return d.length === 0
     ? null
@@ -1370,7 +1075,10 @@ function setaeEl(b: AnnelidBuild, bd: Body): Element | null {
       const base = surface(s, theta, 0.98);
       const out = norm3(add3(normalAt(s, theta), scale3(s.t, -0.6)));
       d.push(
-        lined([project(cam, base), project(cam, add3(base, scale3(out, len)))]),
+        P.polyline([
+          project(cam, base),
+          project(cam, add3(base, scale3(out, len))),
+        ]),
       );
     }
   }
@@ -1470,139 +1178,11 @@ const CHAETA = 0.0028;
 /** The turns of a fan's chaetae from its middle one, as `parapodiaOf` spreads them, in degrees. */
 const FAN = [-16, 0, 16] as const;
 
-/** How far apart the turns of the fans drawn once are, in degrees. */
-const FAN_STEP = 1;
-
-/**
- * Fans of chaetae as a pose draws them, each drawn once when first
- * asked, by turn: the chaetae of unit length from the origin, spread as
- * `FAN`, turned by a whole number of `FAN_STEP`s under 180 degrees.
- */
-const FANS = new Map<number, P.Path>();
-
-/**
- * A posed fan of chaetae, all from one root: a fan drawn once, placed
- * at the root, turned, and scaled along its own axes, which together
- * make any linear map. The map is the one that takes the unit fan to
- * this one's chaetae; a fan seen at a slant is that fan sheared, as its
- * chaetae lie in a plane, near enough (a fortieth of a pixel). Its turn
- * before the scale is the nearest of the fans drawn once, a half step
- * at most, which moves a chaeta's end by under a hundredth of its length.
- * Its width undoes the scale's, as the drawing strokes a chaeta.
- */
-function placedFan(chaetae: Lobe["chaetae"]): {
-  readonly d: P.Path;
-  readonly at: Vec;
-  readonly rotate: number;
-  readonly scale: Vec;
-  readonly width: number;
-} {
-  const at = chaetae[0]![0];
-  // The 2x2 map M nearest the unit fan's ends to these, by least squares.
-  let [a, b, c, d, e, f, g] = [0, 0, 0, 0, 0, 0, 0];
-  chaetae.forEach(([, end], i) => {
-    const [u, v] = [libm.cos(FAN[i]! * DEG), libm.sin(FAN[i]! * DEG)];
-    const [x, y] = [end[0] - at[0], end[1] - at[1]];
-    [a, b, c] = [a + u * u, b + u * v, c + v * v];
-    [d, e, f, g] = [d + x * u, e + x * v, f + y * u, g + y * v];
-  });
-  const det = a * c - b * b;
-  const m = [
-    (d * c - e * b) / det,
-    (e * a - d * b) / det,
-    (f * c - g * b) / det,
-    (g * a - f * b) / det,
-  ] as const;
-  // M = R(phi) diag(s1, s2) R(theta).
-  const E = (m[0] + m[3]) / 2;
-  const F = (m[0] - m[3]) / 2;
-  const G = (m[2] + m[1]) / 2;
-  const H = (m[2] - m[1]) / 2;
-  const [Q, R] = [Math.hypot(E, H), Math.hypot(F, G)];
-  const [a1, a2] = [libm.atan2(G, F), libm.atan2(H, E)];
-  const theta = (a2 - a1) / 2 / DEG;
-  const phi = (a2 + a1) / 2 / DEG;
-  let [s1, s2] = [Q + R, Q - R];
-  // A fan turned half round is the one drawn once negated.
-  let k = Math.round(theta / FAN_STEP);
-  const half = Math.round(180 / FAN_STEP);
-  const turns = Math.floor(k / half);
-  k -= turns * half;
-  if (turns % 2 !== 0) {
-    [s1, s2] = [-s1, -s2];
-  }
-  // Seen edge on, a fan is a line; kept a hair open, so its width holds.
-  const least = 1e-3 * Math.max(Math.abs(s1), 1e-9);
-  s2 = Math.sign(s2 || 1) * Math.max(Math.abs(s2), least);
-  let shape = FANS.get(k);
-  if (shape === undefined) {
-    const t = k * FAN_STEP * DEG;
-    shape = FAN.flatMap((turn) =>
-      P.polyline(
-        [
-          [0, 0],
-          [libm.cos(turn * DEG + t), libm.sin(turn * DEG + t)],
-        ],
-        false,
-      ),
-    );
-    FANS.set(k, shape);
-  }
-  return {
-    d: shape,
-    at,
-    rotate: phi,
-    scale: [s1, s2],
-    width: CHAETA / Math.sqrt(Math.abs(s1 * s2)),
-  };
-}
-
-/** How far apart the aspects of the lobes drawn once are, as a ratio. */
-const ASPECT_STEP = 1.1;
-
-/**
- * Lobes as a pose draws them, each drawn once when first asked, by
- * aspect: a tapered stroke from a root of radius 1 at the origin along
- * +x, as long as a whole power of `ASPECT_STEP`, its tip as much
- * narrower as a parapodium's is.
- */
-const LOBES = new Map<number, P.Path>();
-
-/**
- * A posed lobe from root to tip, tapering from radius r0: the lobe drawn
- * once nearest its length over r0, placed at its root, turned along its
- * axis, scaled to r0 and stretched along the axis to its length. The
- * stretch, under a twentieth, moves each end by under a twentieth of r0.
- */
-function placedLobe(
-  root: Vec,
-  tip: Vec,
-  r0: number,
-): { readonly d: P.Path; readonly rotate: number; readonly scale: Vec } {
-  const len = Math.hypot(tip[0] - root[0], tip[1] - root[1]);
-  const k = Math.round(
-    libm.log(Math.max(len / r0, 1e-3)) / libm.log(ASPECT_STEP),
-  );
-  const aspect = libm.pow(ASPECT_STEP, k);
-  let d = LOBES.get(k);
-  if (d === undefined) {
-    d = tapered([0, 0], [aspect, 0], 1, LOBE_TIP);
-    LOBES.set(k, d);
-  }
-  return {
-    d,
-    rotate: (libm.atan2(tip[1] - root[1], tip[0] - root[0]) * 180) / Math.PI,
-    scale: [len / aspect, r0],
-  };
-}
-
 /**
  * A ragworm's parapodia either side, paddling in its wave: each lobe an
  * element of its own, under parapodia, and its fan of chaetae under
  * chaetae, keyed by its side, ring and lobe ("r12n" is the right
- * notopodium of ring 12, "l12v" the left neuropodium). Posed, each is
- * one drawn once and placed (`placedLobe`, `placedFan`), so a frame
- * makes only where each goes.
+ * notopodium of ring 12, "l12v" the left neuropodium).
  */
 function parapodiaEls(b: AnnelidBuild, bd: Body): Sides {
   const lobes: Record<"far" | "near", Element[]> = { far: [], near: [] };
@@ -1613,39 +1193,22 @@ function parapodiaEls(b: AnnelidBuild, bd: Body): Sides {
     const side = pp.near ? "near" : "far";
     pp.lobes.forEach((l, j) => {
       const key = `${pp.side > 0 ? "r" : "l"}${pp.ring}${j === 0 ? "n" : "v"}`;
-      // At rest, as the drawing always was: a lobe a few hundredths of
-      // the worm across, four steps to each round end draw it smooth and
-      // keep the hundreds of them light for what lays labels out against
-      // them. Posed, a lobe and a fan drawn once, placed.
-      if (fine === 0) {
-        lobes[side].push(
-          path(pieces([stroke(l.root, l.tip, l.r0, l.r1, 4)]), {
-            key,
-            fill: fills[side],
-            stroke: null,
-          }),
-        );
-        fans[side].push(
-          path(
-            l.chaetae.flatMap(([a, c]) => lined([a, c])),
-            { key },
-          ),
-        );
-        return;
-      }
-      const shape = placedLobe(l.root, l.tip, l.r0);
+      // A lobe a few hundredths of the worm across: four steps to each
+      // round end draw it smooth and keep the hundreds of them light for
+      // what lays labels out against them.
       lobes[side].push(
-        path(shape.d, {
+        path(pieces([capsule(l.root, l.tip, l.r0, l.r1, 4)]), {
           key,
           fill: fills[side],
           stroke: null,
-          at: l.root,
-          rotate: shape.rotate,
-          scale: shape.scale,
         }),
       );
-      const { d, ...placed } = placedFan(l.chaetae);
-      fans[side].push(path(d, { key, ...placed }));
+      fans[side].push(
+        path(
+          l.chaetae.flatMap(([a, c]) => P.polyline([a, c])),
+          { key },
+        ),
+      );
     });
   }
   const make = (side: "far" | "near"): Element[] => [
@@ -1673,10 +1236,7 @@ function parapodiaEls(b: AnnelidBuild, bd: Body): Sides {
 /** A lugworm's gills and its bristles, on its trunk. */
 function lugEls(b: AnnelidBuild, bd: Body): Sides {
   const { cam } = bd;
-  const gills: Record<"far" | "near", (Vec[] | P.Path)[]> = {
-    far: [],
-    near: [],
-  };
+  const gills: Record<"far" | "near", Vec[][]> = { far: [], near: [] };
   const bristles: Record<"far" | "near", P.Path[]> = { far: [], near: [] };
   const first = 2;
   for (let c = 1; c <= b.chaetigers; c++) {
@@ -1694,7 +1254,7 @@ function lugEls(b: AnnelidBuild, bd: Body): Sides {
       for (const fan of [-14, -4, 6, 16]) {
         const dir = rotate3(out, s.l, fan);
         bristles[near].push(
-          lined([
+          P.polyline([
             project(cam, base),
             project(cam, add3(base, scale3(dir, 0.32 * r))),
           ]),
@@ -1712,7 +1272,7 @@ function lugEls(b: AnnelidBuild, bd: Body): Sides {
       const h = b.q.gills * 2 * r;
       const stem = add3(gb, scale3(up, 0.3 * h));
       const twig = (a: V3, c2: V3, r0: number, r1: number): void => {
-        gills[near].push(stroke(project(cam, a), project(cam, c2), r0, r1));
+        gills[near].push(capsule(project(cam, a), project(cam, c2), r0, r1));
       };
       twig(gb, stem, 0.14 * h, 0.12 * h);
       for (const lean of [-50, -18, 18, 50]) {
@@ -1907,7 +1467,7 @@ function pharynxEls(b: AnnelidBuild, bd: Body, evert: number): Element[] {
   const tip = add3(root, scale3(out, len));
   const r = (b.form === "ragworm" ? 0.3 : 0.32) * w;
   const body = path(
-    smoothed(
+    P.smooth(
       ccw(capsule(project(cam, root), project(cam, tip), r * 0.8, r)),
       true,
     ),
@@ -2016,18 +1576,18 @@ function suckerEls(b: AnnelidBuild, bd: Body): Element[] {
   const fc = add3(front.p, scale3(front.u, -0.7 * front.ry));
   return [
     group({ key: "posteriorSucker" }, [
-      path(smoothed(ccw(rim), true), {
+      path(P.smooth(ccw(rim), true), {
         key: "rim",
         fill: toned(b.colors.body, -0.12),
         stroke: null,
       }),
-      path(smoothed(ccw(hind), true), {
+      path(P.smooth(ccw(hind), true), {
         key: "disc",
         fill: toned(b.colors.belly, -0.05),
         stroke: null,
       }),
     ]),
-    path(smoothed(ccw(discPts(cam, fc, cupN, cupR)), true), {
+    path(P.smooth(ccw(discPts(cam, fc, cupN, cupR)), true), {
       key: "anteriorSucker",
       fill: toned(b.colors.belly, -0.08),
       stroke: null,
@@ -2046,10 +1606,10 @@ function drawBody(b: AnnelidBuild, bd: Body): Element[] {
   const under: Element[] = [];
   const above: Element[] = [];
   const outline = outlineOf(bd);
-  const edge = smoothed(ccw(outline), true);
+  const edge = P.smooth(ccw(outline), true);
   // What the skin carries, clipped to its outline.
   const skin: Element[] = [];
-  const fill = (key: string, polys: Shape[], color: string): void => {
+  const fill = (key: string, polys: Vec[][], color: string): void => {
     if (polys.length > 0) {
       skin.push(path(pieces(polys), { key, fill: color, stroke: null }));
     }
@@ -2093,7 +1653,7 @@ function drawBody(b: AnnelidBuild, bd: Body): Element[] {
     );
   }
   if (b.bands) {
-    const polys: Shape[] = [];
+    const polys: Vec[][] = [];
     for (let k = 1; k < n - 1; k++) {
       polys.push(...patch(bd, k + 0.06, k + 0.7, -112, 112));
     }
@@ -2120,7 +1680,7 @@ function drawBody(b: AnnelidBuild, bd: Body): Element[] {
     );
   }
   if (b.stripes > 0) {
-    const polys: Shape[] = [];
+    const polys: Vec[][] = [];
     const at = [10, 28, 48].slice(0, Math.ceil(b.stripes / 2));
     for (const a of at) {
       for (const side of [1, -1]) {
@@ -2209,7 +1769,7 @@ function drawBody(b: AnnelidBuild, bd: Body): Element[] {
     }
     if (pts.length > 2) {
       skin.push(
-        path(smoothed(pts, false), {
+        path(P.smooth(pts, false), {
           key: "dorsalVessel",
           fill: null,
           stroke: c.vessel,
@@ -2226,7 +1786,7 @@ function drawBody(b: AnnelidBuild, bd: Body): Element[] {
   const mr = shownRange(cam, mouthS, -205, -125);
   if (mr !== null && b.form !== "fanworm") {
     skin.push(
-      path(smoothed(arcPts(cam, mouthS, mr[0], mr[1]), false), {
+      path(P.smooth(arcPts(cam, mouthS, mr[0], mr[1]), false), {
         key: "mouth",
         fill: null,
         stroke: "#1a0f0a",
@@ -2241,7 +1801,7 @@ function drawBody(b: AnnelidBuild, bd: Body): Element[] {
     const r = Math.max(0.3 * Math.min(s.rx, s.ry), 0.12 * bd.radius);
     // Clipped to the body, so its edge-on opening ends at the outline.
     skin.push(
-      path(smoothed(ccw(discPts(cam, s.p, toViewer(cam), r, 12)), true), {
+      path(P.smooth(ccw(discPts(cam, s.p, toViewer(cam), r, 12)), true), {
         key: "anus",
         fill: "#1a0f0a",
         stroke: null,
@@ -2253,7 +1813,7 @@ function drawBody(b: AnnelidBuild, bd: Body): Element[] {
     const s = stationAt(bd, n - 0.35);
     if (facing(cam, s, 0) > 0) {
       above.push(
-        path(smoothed(ccw(dotPts(bd, n - 0.35, 0, 0.12 * s.ry)), true), {
+        path(P.smooth(ccw(dotPts(bd, n - 0.35, 0, 0.12 * s.ry)), true), {
           key: "anus",
           fill: "#1a0f0a",
           stroke: null,
@@ -2466,7 +2026,7 @@ function radioleParts(
         q[i]![0] + (nrm[0] * 0.85 + way[0] * 0.5) * reach,
         q[i]![1] + (nrm[1] * 0.85 + way[1] * 0.5) * reach,
       ];
-      pinnules.push(lined([q[i]!, tip]));
+      pinnules.push(P.polyline([q[i]!, tip]));
     }
   }
   return {
@@ -2476,83 +2036,12 @@ function radioleParts(
   };
 }
 
-/** A radiole as a crown drawn once keeps it: its parts, and the points of its shaft on the page. */
-interface KeptRadiole {
-  readonly pinnules: Element;
-  readonly shaft: Element;
-  readonly bands: Element;
-  readonly marks: readonly Vec[];
-}
-
-/**
- * How many steps a crown's opening is kept at between shut and open:
- * a posed crown carries each radiole from the crown drawn once at the
- * opening nearest its own.
- */
-const CROWN_STEPS = 8;
-
-/** The crowns drawn once a drawing under way carries its radioles from, by step. */
-let crownsFrom: ((step: number) => readonly KeptRadiole[]) | undefined;
-
-/** Draws `f` with every posed crown's radioles carried from `crowns`. */
-function carryingCrowns<T>(
-  crowns: ((step: number) => readonly KeptRadiole[]) | undefined,
-  f: () => T,
-): T {
-  const was = crownsFrom;
-  crownsFrom = crowns;
-  try {
-    return f();
-  } finally {
-    crownsFrom = was;
-  }
-}
-
-/**
- * The points a radiole is fitted by: its shaft's edges either side of
- * each point along it, on the page, so its breadth is fitted as well as
- * its length, as along a radiole seen end on its points nearly line up.
- */
-function radioleMarks(cam: Camera, t: Thread): Vec[] {
-  const q = t.pts.map((p) => project(cam, p));
-  return q.flatMap((p, i): Vec[] => {
-    const a = q[Math.max(0, i - 1)]!;
-    const c = q[Math.min(q.length - 1, i + 1)]!;
-    const l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1;
-    const [nx, ny] = [(a[1] - c[1]) / l, (c[0] - a[0]) / l];
-    const r = t.r[i]!;
-    return [
-      [p[0] + nx * r, p[1] + ny * r],
-      [p[0] - nx * r, p[1] - ny * r],
-    ];
-  });
-}
-
-/** A crown drawn once, at an opening: each radiole's parts, as `crownEls` draws them, with its marks. */
-function keptCrown(b: AnnelidBuild, cam: Camera, cr: Crown): KeptRadiole[] {
-  return cr.radioles.map(({ t }) => {
-    const parts = radioleParts(b, cam, t, cr.open);
-    return {
-      pinnules: path(parts.pinnules, {}),
-      shaft: path(parts.shaft, {}),
-      bands: path(parts.bands, {}),
-      marks: radioleMarks(cam, t),
-    };
-  });
-}
-
 /**
  * The crown drawn, far radioles and near, with pinnules and bands, each
- * radiole's own under each: posed, as carried from the crown drawn once
- * at the nearest opening by the turn and scale nearest taking its shaft
- * there.
+ * radiole's own under each.
  */
 function crownEls(b: AnnelidBuild, cam: Camera, cr: Crown): Sides {
   const m = b.radioles;
-  const kept =
-    fine > 0 && crownsFrom !== undefined
-      ? crownsFrom(Math.round(cr.open * CROWN_STEPS))
-      : undefined;
   const sorted = cr.radioles
     .map((r, i) => ({
       ...r,
@@ -2575,23 +2064,6 @@ function crownEls(b: AnnelidBuild, cam: Camera, cr: Crown): Sides {
     const bands: Element[] = [];
     for (const { t, i } of list) {
       const key = radioleKey(i, m);
-      const was = kept?.[i];
-      if (was !== undefined) {
-        const f = fitted(was.marks, radioleMarks(cam, t));
-        const det = Math.abs(f.scale[0] * f.scale[1]);
-        pinnules.push(
-          restyled(was.pinnules, {
-            ...f,
-            key,
-            ...(det > 1e-9 && Math.abs(det - 1) > 1e-6
-              ? { width: PINNULE / Math.sqrt(det) }
-              : {}),
-          }),
-        );
-        shafts.push(restyled(was.shaft, { ...f, key, fill: paint.shaft }));
-        bands.push(restyled(was.bands, { ...f, key, fill: paint.bands }));
-        continue;
-      }
       const parts = radioleParts(b, cam, t, cr.open);
       pinnules.push(path(parts.pinnules, { key }));
       shafts.push(path(parts.shaft, { key, fill: paint.shaft }));
@@ -2640,20 +2112,11 @@ export function fanwormCrown(b: AnnelidBuild, open = openOf(b)): Crown {
   return crownOf(b, base, [0, 0, 1], [1, 0, 0], open);
 }
 
-/**
- * A fan worm in its tube. `keep` gives parts already drawn that hold
- * still, by key: the tube's, as the crown moves; `crown`, its crown
- * drawn already.
- */
-function drawFanworm(
-  b: AnnelidBuild,
-  keep: ReadonlyMap<string, Element> = new Map(),
-  crown?: Sides,
-): Element[] {
+function drawFanworm(b: AnnelidBuild): Element[] {
   const cam = cameraFor(b.form, b.view);
   const { r, h } = tubeOf(b);
   const cr = fanwormCrown(b);
-  const sides = crown ?? crownEls(b, cam, cr);
+  const sides = crownEls(b, cam, cr);
   const ring = (z: number, from: number, to: number, n = 24, rr = r): Vec[] =>
     Array.from({ length: n + 1 }, (_, i) => {
       const a = lerp(from, to, i / n) * DEG;
@@ -2665,19 +2128,18 @@ function drawFanworm(
   const els: Element[] = [];
   // The opening: the tube's wall round a dark inside.
   els.push(
-    keep.get("tubeTop") ??
-      group({ key: "tubeTop" }, [
-        path(smoothed(ccw(mouth), true), {
-          key: "rim",
-          fill: toned(tube, 0.06),
-          stroke: null,
-        }),
-        path(smoothed(ccw(inner), true), {
-          key: "opening",
-          fill: mix(tube, "#0c0806", 0.72),
-          stroke: null,
-        }),
-      ]),
+    group({ key: "tubeTop" }, [
+      path(P.smooth(ccw(mouth), true), {
+        key: "rim",
+        fill: toned(tube, 0.06),
+        stroke: null,
+      }),
+      path(P.smooth(ccw(inner), true), {
+        key: "opening",
+        fill: mix(tube, "#0c0806", 0.72),
+        stroke: null,
+      }),
+    ]),
   );
   // The worm's neck, from inside the tube up to its collar, where the
   // crown grows from: the radioles' roots stand round its top.
@@ -2691,7 +2153,7 @@ function drawFanworm(
           ]
         : ring(cr.base[2], 0, 360, 28, rn).slice(0, -1);
     els.push(
-      path(smoothed(ccw(neck), true), {
+      path(P.smooth(ccw(neck), true), {
         key: "collar",
         fill: toned(b.colors.body, 0.04),
         stroke: null,
@@ -2727,10 +2189,7 @@ function drawFanworm(
   } else {
     els.push(...sides.far, ...sides.near);
   }
-  const keptTube = keep.get("tube");
-  if (keptTube !== undefined) {
-    els.push(keptTube);
-  } else if (b.view === "side") {
+  if (b.view === "side") {
     // The tube's front: from the rim's near half down to the ground's.
     const front = [...ring(h, 180, 360, 24), ...ring(0, 360, 180, 24)];
     const x0 = -r;
@@ -2743,11 +2202,11 @@ function drawFanworm(
     // A few growth lines, the edges where mud was added.
     const lines: P.Path[] = [];
     for (const f of [0.18, 0.37, 0.55, 0.71, 0.86]) {
-      lines.push(smoothed(ring(h * f, 196, 344, 16), false));
+      lines.push(P.smooth(ring(h * f, 196, 344, 16), false));
     }
     els.push(
       group({ key: "tube" }, [
-        path(smoothed(front, true), { key: "wall", fill: shade, stroke: null }),
+        path(P.smooth(front, true), { key: "wall", fill: shade, stroke: null }),
         path(lines.flat(), {
           key: "growth",
           fill: null,
@@ -2759,6 +2218,18 @@ function drawFanworm(
     );
   }
   return els;
+}
+
+/** A bare fan worm's crown, ahead of its head, as open as `open`. */
+function bareCrownOf(b: AnnelidBuild, bd: Body, open = openOf(b)): Crown {
+  const head = bd.st[0]!;
+  return crownOf(
+    b,
+    add3(head.p, scale3(head.t, -0.02)),
+    norm3(add3(head.t, scale3(head.u, 0.35))),
+    head.u,
+    open,
+  );
 }
 
 /** A fan worm out of its tube, lying, its crown ahead of it. */
@@ -2782,7 +2253,7 @@ function drawFanwormBare(b: AnnelidBuild, bd: Body): Element[] {
       stroke: null,
       opacity: 0.35,
     }),
-    path(smoothed(ccw(arcPts(bd.cam, stationAt(bd, 0.6), -170, 170)), false), {
+    path(P.smooth(ccw(arcPts(bd.cam, stationAt(bd, 0.6), -170, 170)), false), {
       key: "collar",
       fill: null,
       stroke: toned(b.colors.body, -0.12),
@@ -2818,7 +2289,7 @@ const ellipsePts = (c: Vec, rx: number, ry: number, n = 48): Vec[] =>
     return [c[0] + rx * libm.cos(a), c[1] + ry * libm.sin(a)] as Vec;
   });
 
-const blob = (pts: readonly Vec[]): P.Path => smoothed(ccw(pts), true);
+const blob = (pts: readonly Vec[]): P.Path => P.smooth(ccw(pts), true);
 
 /** A ring between two ellipses, as one shape. */
 function annulus(
@@ -2828,8 +2299,8 @@ function annulus(
   rx1: number,
   ry1: number,
 ): P.Path {
-  const outer = lined(ccw(ellipsePts(c, rx0, ry0, 72)), true);
-  const inner = lined(ccw(ellipsePts(c, rx1, ry1, 72)).toReversed(), true);
+  const outer = P.polyline(ccw(ellipsePts(c, rx0, ry0, 72)), true);
+  const inner = P.polyline(ccw(ellipsePts(c, rx1, ry1, 72)).toReversed(), true);
   return [...outer, ...inner];
 }
 
@@ -2897,7 +2368,7 @@ function drawAcross(b: AnnelidBuild): Element[] {
         const tip: Vec = [side * (0.8 * R + reach * grow), (y + down) * ry];
         lobes.push(capsule(root, tip, 0.2 * ry, 0.11 * ry));
         aciculae.push(
-          lined([
+          P.polyline([
             [side * 0.55 * R, (y - 0.02) * ry],
             [tip[0] - side * 0.1 * reach, tip[1]],
           ]),
@@ -2906,7 +2377,7 @@ function drawAcross(b: AnnelidBuild): Element[] {
           const a = (fan + (y > 0 ? 8 : -8)) * DEG;
           const len = 0.9 * reach;
           chaetae.push(
-            lined([
+            P.polyline([
               [tip[0] - side * 0.05 * reach, tip[1]],
               [tip[0] + side * len * libm.cos(a), tip[1] + len * libm.sin(a)],
             ]),
@@ -3033,7 +2504,7 @@ function drawAcross(b: AnnelidBuild): Element[] {
       line(
         "obliqueMuscle",
         [1, -1].flatMap((sx) =>
-          smoothed(
+          P.smooth(
             [
               [sx * 0.12 * R, -(ry - 0.12 * R)],
               [sx * 0.45 * R, -0.55 * ry],
@@ -3060,7 +2531,7 @@ function drawAcross(b: AnnelidBuild): Element[] {
     for (let i = 0; i < 64; i++) {
       const a = (2 * Math.PI * i) / 64;
       fibers.push(
-        lined([
+        P.polyline([
           [
             R * (inner - 0.01) * libm.cos(a),
             (ry - (1 - inner + 0.01) * R) * libm.sin(a),
@@ -3113,7 +2584,7 @@ function drawAcross(b: AnnelidBuild): Element[] {
     for (const x of [-0.62, -0.5, -0.38, 0.38, 0.5, 0.62]) {
       const h = iy(0.72) * Math.sqrt(1 - libm.pow(x / 0.72, 2));
       dv.push(
-        lined([
+        P.polyline([
           [x * R, h],
           [x * R, -h],
         ]),
@@ -3160,7 +2631,7 @@ function drawAcross(b: AnnelidBuild): Element[] {
       line(
         "nephridia",
         [1, -1].flatMap((sx) =>
-          smoothed(coil([sx * 0.5 * R, -0.3 * ry], 0.08), false),
+          P.smooth(coil([sx * 0.5 * R, -0.3 * ry], 0.08), false),
         ),
         TISSUE.nephridia,
         0.018,
@@ -3202,10 +2673,10 @@ function drawAcross(b: AnnelidBuild): Element[] {
     ];
     els.push(
       group({ key: "typhlosole" }, [
-        fillEl("fold", smoothed(fold, true), TISSUE.gut),
+        fillEl("fold", P.smooth(fold, true), TISSUE.gut),
         fillEl(
           "core",
-          smoothed(
+          P.smooth(
             fold.map(([x, y]): Vec => [
               x * 0.55,
               lerp(g[1] + 0.7 * gy, y, 0.75),
@@ -3236,7 +2707,7 @@ function drawAcross(b: AnnelidBuild): Element[] {
     line(
       "nephridia",
       [1, -1].flatMap((sx) =>
-        smoothed(coil([sx * 0.52 * R, -0.36 * ry], 0.09 * R), false),
+        P.smooth(coil([sx * 0.52 * R, -0.36 * ry], 0.09 * R), false),
       ),
       TISSUE.nephridia,
       0.022,
@@ -3255,7 +2726,7 @@ function drawAcross(b: AnnelidBuild): Element[] {
         const from: Vec = [0.8 * R * dir[0], iy(0.8) * dir[1]];
         const to: Vec = [(1 + out) * R * dir[0], (ry + out * R) * dir[1]];
         d.push(
-          smoothed(
+          P.smooth(
             [
               from,
               [lerp(from[0], to[0], 0.5) + 0.01, lerp(from[1], to[1], 0.5)],
@@ -3385,7 +2856,7 @@ function drawAlong(b: AnnelidBuild): Element[] {
     width: number,
   ): Element =>
     path(d, { key, fill: null, stroke, width, cap: "round", join: "round" });
-  const outline = smoothed(
+  const outline = P.smooth(
     ccw(alongOutline(bd, cam, n < all ? bd.ring[n] : undefined)),
     true,
   );
@@ -3488,8 +2959,8 @@ function drawAlong(b: AnnelidBuild): Element[] {
     for (let k = 1; k < Math.min(n, all - 1); k++) {
       const top = inside(k);
       const g = gutR(k);
-      d.push(lined([at(k, top), at(k, gutY(k) + g)]));
-      d.push(lined([at(k, gutY(k) - g), at(k, -top)]));
+      d.push(P.polyline([at(k, top), at(k, gutY(k) + g)]));
+      d.push(P.polyline([at(k, gutY(k) - g), at(k, -top)]));
     }
     els.push(lineEl("septa", d.flat(), toned(TISSUE.coelom, -0.28), 0.0065));
   }
@@ -3627,13 +3098,13 @@ function drawAlong(b: AnnelidBuild): Element[] {
   els.push(
     lineEl(
       "dorsalVessel",
-      smoothed(run(above, 0.6, Math.min(n, all - 0.8)), false),
+      P.smooth(run(above, 0.6, Math.min(n, all - 0.8)), false),
       TISSUE.blood,
       0.075 * r,
     ),
     lineEl(
       "ventralVessel",
-      smoothed(run(below, 0.8, Math.min(n, all - 0.8)), false),
+      P.smooth(run(below, 0.8, Math.min(n, all - 0.8)), false),
       TISSUE.blood,
       0.06 * r,
     ),
@@ -3645,7 +3116,7 @@ function drawAlong(b: AnnelidBuild): Element[] {
     for (let k = 6; k <= 10; k++) {
       const x = k + 0.5;
       d.push(
-        smoothed(
+        P.smooth(
           [at(x, above(x)), at(x + 0.28, gutY(x)), at(x, below(x))],
           false,
         ),
@@ -3678,14 +3149,14 @@ function drawAlong(b: AnnelidBuild): Element[] {
     group({ key: "nerveCord" }, [
       lineEl(
         "cord",
-        smoothed(run(cordF, 1, Math.min(n, all - 0.6)), false),
+        P.smooth(run(cordF, 1, Math.min(n, all - 0.6)), false),
         TISSUE.nerve,
         0.05 * r,
       ),
       fillEl("ganglia", gang, TISSUE.nerve),
       lineEl(
         "connectives",
-        smoothed(
+        P.smooth(
           [
             at(brainX, brainF),
             at(brainX + 0.6, gutY(brainX) + 0.05),
@@ -3719,7 +3190,7 @@ function drawAlong(b: AnnelidBuild): Element[] {
   for (let k = n0; k < n1; k++) {
     const x = k + 0.5;
     neph.push(
-      smoothed(coil(at(x, -0.52), 0.13 * (LENGTH / (all + pro)), 2), false),
+      P.smooth(coil(at(x, -0.52), 0.13 * (LENGTH / (all + pro)), 2), false),
     );
   }
   els.push(lineEl("nephridia", neph.flat(), TISSUE.nephridia, 0.022 * r));
@@ -3799,20 +3270,7 @@ function inked(els: readonly Element[], color: string): Element[] {
 }
 
 export function drawAnnelid(b: AnnelidBuild, rootKey = "annelid"): Element[] {
-  const els = drawn(b);
-  return rooted(
-    b,
-    b.outline === undefined ? els : inked(els, b.outline),
-    rootKey,
-  );
-}
-
-/** Parts drawn and inked, under the root that faces and turns them, with the silhouette an outline rings. */
-function rooted(
-  b: AnnelidBuild,
-  els: readonly Element[],
-  rootKey = "annelid",
-): Element[] {
+  const els = b.outline === undefined ? drawn(b) : inked(drawn(b), b.outline);
   const flip = b.facing === "left" ? -1 : 1;
   const squash = b.turn?.squash ?? 1;
   return [
@@ -4549,309 +4007,9 @@ function buildIn(p: Props, ctx: RenderContext | undefined): AnnelidBuild {
   };
 }
 
-// ----- Posed from the drawing at rest -----------------------------------------------
-
-/**
- * The pose props as a kept drawing is drawn: its counts at rest and its
- * state the mood's own.
- */
-const AT_REST = {
-  shorten: undefined,
-  raise: undefined,
-  evert: undefined,
-  withdraw: undefined,
-  wave: undefined,
-  crawl: 0,
-  loop: 0,
-  swim: 0,
-  irrigate: 0,
-  retract: 0,
-};
-
-/** Props without a pose, as AT_REST has it. */
-const atRestProps = (q: Omit<Props, keyof typeof AT_REST>): Props => ({
-  ...q,
-  ...AT_REST,
-});
-
-/** The build each kept drawing was drawn from. */
-const RESTS = new WeakMap<readonly Element[], AnnelidBuild>();
-
-/** How many of a kept shut crown's parts are on its far side. */
-const FARS = new WeakMap<readonly Element[], number>();
-
-/** Each build's body, solved once while its drawing is kept. */
-const BODIES = new WeakMap<AnnelidBuild, Body>();
-
-function restBody(rest: AnnelidBuild, flat: boolean): Body {
-  let bd = BODIES.get(rest);
-  if (bd === undefined) {
-    bd = solveBody(rest, flat);
-    BODIES.set(rest, bd);
-  }
-  return bd;
-}
-
-/** Whether two bodies are solved alike, station for station. */
-function sameBody(a: Body, c: Body): boolean {
-  if (a.st.length !== c.st.length || a.cam.sin !== c.cam.sin) {
-    return false;
-  }
-  for (let i = 0; i < a.st.length; i++) {
-    const s = a.st[i]!;
-    const t = c.st[i]!;
-    if (
-      s.p[0] !== t.p[0] ||
-      s.p[1] !== t.p[1] ||
-      s.p[2] !== t.p[2] ||
-      s.rx !== t.rx ||
-      s.ry !== t.ry
-    ) {
-      return false;
-    }
-  }
-  return true;
-}
-
-const phaseOf = (n: number): number => (n === 0 ? 0 : cycle(n).phase);
-
-/** Whether a build is posed as its rest is: its mood's state, its counts at whole numbers. */
-function atRest(b: AnnelidBuild, rest: AnnelidBuild): boolean {
-  const s = b.state;
-  const r = rest.state;
-  return (
-    s.shorten === r.shorten &&
-    s.raise === r.raise &&
-    s.evert === r.evert &&
-    s.withdraw === r.withdraw &&
-    s.wave === r.wave &&
-    phaseOf(b.crawl) === 0 &&
-    phaseOf(b.loop) === 0 &&
-    phaseOf(b.swim) === 0 &&
-    phaseOf(b.irrigate) === 0 &&
-    phaseOf(b.retract) === 0
-  );
-}
-
-/** How far a lean outline may stray, in the units of the drawing it is drawn in. */
-const fineFor = (b: AnnelidBuild): number =>
-  b.section === "along" ? FINE / alongScale(b) : FINE;
-
-/**
- * The kept drawing at rest, `els`, posed as `b` is: the same drawing
- * where the pose is its rest's; where the body holds still, the rest of
- * it the kept shapes, and only a pharynx turned out or a crown drawn in
- * drawn again; and where the body moves, all of it drawn again, lean.
- */
-function posedAnnelid(
-  b: AnnelidBuild,
-  rest: AnnelidBuild,
-  els: readonly Element[],
-  closed: () => Sides,
-): Element[] {
-  if (atRest(b, rest)) {
-    return els as Element[];
-  }
-  const tol = fineFor(b);
-  const lean = (): Element[] => leanly(tol, () => drawAnnelid(b));
-  if (b.section === "across") {
-    const [x, y] = [cutState(b), cutState(rest)];
-    const still =
-      x.scale === y.scale &&
-      x.grip === y.grip &&
-      (b.form !== "ragworm" || phaseOf(b.swim) === phaseOf(rest.swim));
-    return still ? (els as Element[]) : lean();
-  }
-  if (b.section === "along") {
-    return sameBody(solveBody(b, true), restBody(rest, true))
-      ? (els as Element[])
-      : lean();
-  }
-  const root = els[0] as GroupElement;
-  // A crown drawn all the way in is one shape wherever it is: kept.
-  const shut =
-    b.form === "fanworm" && b.section === "none" && openOf(b) === 0
-      ? closed()
-      : undefined;
-  if (b.form === "fanworm" && b.tube) {
-    if (retreatOf(b) === retreatOf(rest)) {
-      return els as Element[];
-    }
-    // The tube holds still; the crown and the neck under it move.
-    const keep = new Map(
-      shown(b, root)
-        .filter((e) => e.key === "tube" || e.key === "tubeTop")
-        .map((e) => [e.key!, e]),
-    );
-    const crown =
-      shut === undefined
-        ? undefined
-        : carriedCrown(shut, sunk(b) - sunk(shutOf(b)));
-    return rooted(
-      b,
-      inkedIf(
-        b,
-        leanly(tol, () => drawFanworm(b, keep, crown)),
-      ),
-    );
-  }
-  const bd = solveBody(b);
-  if (!sameBody(bd, restBody(rest, false))) {
-    return lean();
-  }
-  // The body holds still: only what turns out of the mouth or opens
-  // round it is drawn again.
-  const held = shown(b, root);
-  if (b.form === "fanworm") {
-    const sides = shut ?? leanly(tol, () => bareCrown(b, bd));
-    const crown = new Set(["radiolesFar", "radioles"]);
-    return rooted(b, [
-      ...inkedIf(b, sides.far),
-      ...held.filter((e) => !crown.has(e.key ?? "")),
-      ...inkedIf(b, sides.near),
-    ]);
-  }
-  const mouth = new Set(["pharynx", "jaws", "proboscis"]);
-  return rooted(b, [
-    ...inkedIf(
-      b,
-      leanly(tol, () => pharynxEls(b, bd, b.state.evert)),
-    ),
-    ...held.filter((e) => !mouth.has(e.key ?? "")),
-  ]);
-}
-
 /** How open a fan worm's crown is, 0 drawn all the way in. */
-const openOf = (b: AnnelidBuild): number => openAt(retreatOf(b));
-
-/** How open a crown is, drawn back as far as `retreat`. */
-const openAt = (retreat: number): number =>
-  1 - smoothstep(clamp(retreat * 2.2));
-
-/** A fan worm as it is drawn shut: far enough in that its crown is closed, and no further. */
-const shutOf = (b: AnnelidBuild): AnnelidBuild => ({
-  ...b,
-  state: { ...b.state, withdraw: 0.5 },
-  retract: 0,
-});
-
-/** A bare fan worm's crown, ahead of its head, as open as `open`. */
-function bareCrownOf(b: AnnelidBuild, bd: Body, open = openOf(b)): Crown {
-  const head = bd.st[0]!;
-  return crownOf(
-    b,
-    add3(head.p, scale3(head.t, -0.02)),
-    norm3(add3(head.t, scale3(head.u, 0.35))),
-    head.u,
-    open,
-  );
-}
-
-/** A bare fan worm's crown drawn, ahead of its head. */
-function bareCrown(b: AnnelidBuild, bd: Body): Sides {
-  return crownEls(b, bd.cam, bareCrownOf(b, bd));
-}
-
-/** A fan worm's crown drawn once at a step of its opening, where it is at rest. */
-function crownAt(b: AnnelidBuild, step: number): KeptRadiole[] {
-  const open = step / CROWN_STEPS;
-  if (b.tube) {
-    return keptCrown(b, cameraFor(b.form, b.view), fanwormCrown(b, open));
-  }
-  const bd = solveBody(b);
-  return keptCrown(b, bd.cam, bareCrownOf(b, bd, open));
-}
-
-/**
- * A fan worm's crowns drawn once at steps of their opening, as frames
- * ask for them, for one build at rest: kept apart while it holds, and
- * growing as a beat plays, or drawn before it plays (`crownSteps`).
- */
-interface Crowns {
-  readonly at: AnnelidBuild;
-  readonly drawn: Map<number, readonly KeptRadiole[]>;
-  /** Every crown's parts drawn so far, what the kept part holds. */
-  readonly els: Element[];
-}
-
-/** Each build's crowns, by the elements its kept part returned. */
-const CROWNS = new WeakMap<readonly Element[], Crowns>();
-
-/** The crown at a step of its opening, drawn the first time it is asked for. */
-function crownStep(set: Crowns, step: number): readonly KeptRadiole[] {
-  let radioles = set.drawn.get(step);
-  if (radioles === undefined) {
-    radioles = leanly(fineFor(set.at), () => crownAt(set.at, step));
-    set.drawn.set(step, radioles);
-    set.els.push(...radioles.flatMap((r) => [r.pinnules, r.shaft, r.bands]));
-  }
-  return radioles;
-}
-
-/**
- * The steps of opening a fan worm's crown passes through while its
- * withdraw and its retract run over their ranges in a beat: every step
- * between the most open and the least, as the crown closes and opens
- * through each. A withdraw not given holds the mood's, and a retract
- * not given holds still at 0.
- */
-function crownSteps(
-  at: AnnelidBuild,
-  range: (prop: string) => readonly [number, number] | undefined,
-): number[] {
-  if (at.form !== "fanworm") {
-    return [];
-  }
-  const [w0, w1] = range("withdraw")?.map((w) => clamp(w)) ?? [
-    at.state.withdraw,
-    at.state.withdraw,
-  ];
-  const [r0, r1] = range("retract") ?? [0, 0];
-  // A retract snaps the crown back and opens it again each cycle.
-  const backs: number[] = [];
-  const n = Math.min(256, Math.ceil((r1 - r0) * 64));
-  for (let k = 0; k <= n; k++) {
-    const r = n === 0 ? r0 : r0 + ((r1 - r0) * k) / n;
-    backs.push(r === 0 ? 0 : retreatAt(cycle(r).phase));
-  }
-  const stepAt = (retreat: number) => Math.round(openAt(retreat) * CROWN_STEPS);
-  const most = stepAt(Math.max(w0!, Math.min(...backs)));
-  const least = stepAt(Math.max(w1!, Math.max(...backs)));
-  return Array.from({ length: most - least + 1 }, (_, k) => most - k);
-}
-
-/** A fan worm's crown drawn shut: in its tube, or ahead of its head. */
-function shutCrown(rest: AnnelidBuild): Sides {
-  const b = shutOf(rest);
-  return b.tube
-    ? crownEls(b, cameraFor(b.form, b.view), fanwormCrown(b))
-    : bareCrown(b, solveBody(b));
-}
-
-/** How far down its tube a fan worm's crown is, on the page. */
-const sunk = (b: AnnelidBuild): number =>
-  project(cameraFor(b.form, b.view), fanwormCrown(b).base)[1];
-
-/** A shut crown carried down its tube by `dy` on the page. */
-function carriedCrown(shut: Sides, dy: number): Sides {
-  const c = { pivot: [0, 0] as Vec, to: [0, dy] as Vec, rotate: 0, scale: 1 };
-  const move = (els: readonly Element[]): Element[] =>
-    els.map((e) => carry(e, c));
-  return { far: move(shut.far), near: move(shut.near) };
-}
-
-/** A drawing's parts as the root holds them, its outline's silhouette aside. */
-const shown = (b: AnnelidBuild, root: GroupElement): readonly Element[] =>
-  b.outline === undefined ? root.children : root.children.slice(1);
-
-/** Parts drawn anew as an outline draws them. */
-const inkedIf = (b: AnnelidBuild, els: readonly Element[]): Element[] =>
-  b.outline === undefined
-    ? [...els]
-    : els.map((e) => (INKED.has(e) ? e : inked([e], b.outline!)[0]!));
-
-/** Parts kept as an outline inked them already. */
-const INKED = new WeakSet<Element>();
+const openOf = (b: AnnelidBuild): number =>
+  1 - smoothstep(clamp(retreatOf(b) * 2.2));
 
 export const Annelid = component({
   describe:
@@ -4860,71 +4018,7 @@ export const Annelid = component({
   presets: "asset",
   fixes: { outline: "outline" },
   blends: ["facing"],
-  render: (p: Props, ctx) => {
-    // Drawn whole at its mood's own pose, in a part kept apart from the
-    // pose props, and posed from it: only what a pose moves is drawn
-    // again, and lean (#240).
-    const b = buildIn(p, ctx);
-    const {
-      shorten: _shorten,
-      raise: _raise,
-      evert: _evert,
-      withdraw: _withdraw,
-      wave: _wave,
-      crawl: _crawl,
-      loop: _loop,
-      swim: _swim,
-      irrigate: _irrigate,
-      retract: _retract,
-      ...still
-    } = p;
-    const els = keptPart("worm", still, ctx, (q, c) => {
-      const rest = buildIn(atRestProps(q), c);
-      const drawing = drawAnnelid(rest);
-      RESTS.set(drawing, rest);
-      for (const e of (drawing[0] as GroupElement).children) {
-        INKED.add(e);
-      }
-      return drawing;
-    });
-    const rest = RESTS.get(els) ?? buildIn(atRestProps(still), ctx);
-    // A fan worm's crown drawn shut, kept too, for as long as it is shut.
-    const closed = (): Sides => {
-      const shut = keptPart("shut", still, ctx, (q, c) => {
-        const shut = buildIn(atRestProps(q), c);
-        const sides = shutCrown(shut);
-        const drawing = inkedIf(shut, [...sides.far, ...sides.near]);
-        for (const e of drawing) {
-          INKED.add(e);
-        }
-        FARS.set(drawing, sides.far.length);
-        return drawing;
-      });
-      const far = FARS.get(shut) ?? 0;
-      return { far: shut.slice(0, far), near: shut.slice(far) };
-    };
-    // A posed crown's radioles, carried from crowns drawn once at steps
-    // of its opening, kept apart too: each drawn as a frame first asks
-    // for it, or before the beat plays, each step it passes through.
-    const crowns = (step: number): readonly KeptRadiole[] => {
-      const drawn = keptPart("crowns", still, ctx, (q, c) => {
-        const set: Crowns = {
-          at: buildIn(atRestProps(q), c),
-          drawn: new Map(),
-          els: [],
-        };
-        CROWNS.set(set.els, set);
-        return keepWarm(set.els, (range) =>
-          crownSteps(set.at, range).map((k) => () => {
-            crownStep(set, k);
-          }),
-        );
-      });
-      const set = CROWNS.get(drawn);
-      return set === undefined ? [] : crownStep(set, step);
-    };
-    return carryingCrowns(crowns, () => posedAnnelid(b, rest, els, closed));
-  },
+  render: (p: Props, ctx) => drawAnnelid(buildIn(p, ctx)),
   anchors: (p: Props, ctx) => annelidAnchors(buildIn(p, ctx)),
   bounds: (p: Props) => annelidBounds(buildOf(p)),
 });

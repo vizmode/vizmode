@@ -13,7 +13,6 @@ import { COMPONENT_DIFFERENCES, sharedFunctions } from "./functions.ts";
 import type { PictureReach } from "./images.ts";
 import { MAX_IMAGE_BYTES, pictureError } from "./images.ts";
 import { signature } from "./signature.ts";
-import { RENDER_BUDGET_MS } from "./frame-cost.ts";
 import { MAX_ARGUMENTS } from "./arguments.ts";
 
 /**
@@ -566,7 +565,7 @@ Arrangements: "hemicycle", seats on arcs taken by angle, left to right, so each 
 "sampled" draws unit k as the k-th sample of a stream seeded by "seed", so each unit keeps its place at every n. "distribution" is a density in x over "x" (default [-3, 3]): any formula 0 or more, which may read params. The units are strewn over "width" by "height", or with "bins", piled up in columns, a histogram of the samples drawn:
   {"arrangement": "sampled", "n": {"$": "hits"}, "total": 2000, "distribution": "cos(4 * x)^2 * exp(-x^2 / 2)", "width": 10, "height": 4, "color": "teal"}
 Parts: each group by its "name" ("votes.no"), "threshold" (threshold1, … for several): {"focus": "votes.no"}, {"pulse": "votes.yes"}. Units are anchors in order, unit1, unit2, …: @votes.unit290 or @votes.unit(k) in an expression, "votes.unit290" for a Connector or Callouts, and a focus or pulse rings it.
-While "n" moves, every unit is drawn again each frame: up to about 1,500 dots keep a phone smooth, and a pile's columns cost little at any count.
+While "n" moves, every unit is drawn again each frame; a pile's columns cost little at any count.
 
 GROWING A LAYOUT
 "into" adds nodes to the end of a Row, Column, Grid, Group or Graph, or of a level of a Tiers ("into": "levels.low"), in the step that adds them; they arrive in their places while the rest make room. For a Graph, "edges" adds edges with them:
@@ -964,7 +963,7 @@ A Raster colors every cell by a value: a formula in x and y, or "values", rows o
   {"animate": "t", "to": 2, "over": "line", "ease": "linear"}
 Colormaps: "viridis" and "magma" for amounts, low to high; "diverging" for signed values, a wave's troughs and crests: blue below zero, orange above, clear at zero and more opaque the larger the value, so where the field is nothing the page shows, in either theme. Whatever lies beneath shows there too: to give the field a ground of its own, place a panel (a filled Box) behind it. Or your own: "colors": [[-1, "#3b6fd1"], [0, "transparent"], [1, "#ffb347"]] puts each color at its value, a clear one fading with its neighbor's hue, and a Colorbar given the same colors follows them. Give "range": without it the colors rescale to each moment's values, so a field that cools never looks cooler. @heat.probe is a point given in the data's x and y, to mark or point at; a Colorbar "marker" reading a param shows a value on the bar.
 RESOLUTION AND COST
-A field is sampled again each frame a param f reads moves, every frame for a clock, at about 0.7 microseconds a cell on a phone, and the renders a frame runs again share about ${RENDER_BUDGET_MS} ms: 120 by 80 cells under a clock take 7 ms, and stutter. Smooth, a field needs about 6 cells across its finest ripple or fringe; with fewer, the ripples beat into false patterns. So a field under a clock should show few ripples, or be small; a still one, or one moved only by a slider, such as a wave's intensity, is drawn only when it changes, and may have up to 200 cells a side. The check warns of a field that costs too much.`,
+A field is sampled again each frame a param f reads moves, every frame for a clock. Smooth, a field needs about 6 cells across its finest ripple or fringe; with fewer, the ripples beat into false patterns. So a field under a clock should show few ripples, or be small; a still one, or one moved only by a slider, such as a wave's intensity, is drawn only when it changes, and may have up to 200 cells a side. The check warns of a field that costs too much.`,
   },
   interaction: {
     when: "letting the user change things: sliders and their named stops, a scale between two named opposites with a neutral middle (a rating from disagree to agree, where someone stands between two extremes), switches, dragging a point along a curve, clicking a thing to top up a param that drains, a button that sets off a moment, a measure the story runs on that the user drags to move through it across scenes, reacting to what they did; the same thing side by side under different params, a counterfactual or a before and after",
@@ -1782,7 +1781,7 @@ ctx.zoom is how magnified the node is on screen: the camera's zoom times the nod
 Detail that a camera step brings arrives while the camera moves in.
 
 HOW OFTEN RENDER RUNS
-render runs again only when its props or what it reads through ctx change; otherwise its last drawing is reused. One that reads a clock, or takes a prop computed from one, renders every frame; one that reads a slider, only while it moves. So draw from props and ctx alone, and keep the heavy part, a field or a solve, off the clock: give what the clock moves a node of its own. The renders a frame runs again share about ${RENDER_BUDGET_MS} ms of a mid phone's frame at 60 fps; the check names one that takes more, and what it reads. A raster cell costs about 0.7 microseconds on a phone each time it is computed: smooth: true blends a sampled field, which then needs about 6 cells across its finest ripple; leave it off where each cell is a thing, a matrix entry or a square of a board.
+render runs again only when its props or what it reads through ctx change; otherwise its last drawing is reused. One that reads a clock, or takes a prop computed from one, renders every frame; one that reads a slider, only while it moves. So draw from props and ctx alone, and keep the heavy part, a field or a solve, off the clock: give what the clock moves a node of its own. The check names renders that take longer than a whole frame at 60 fps, and what they read. A raster cell is computed again each time its field is sampled: smooth: true blends a sampled field, which then needs about 6 cells across its finest ripple; leave it off where each cell is a thing, a matrix entry or a square of a board.
 
 CHANGING A COMMITTED COMPONENT
 To change a few lines of one, send edits instead of the whole source:

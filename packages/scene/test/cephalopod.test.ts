@@ -16,7 +16,6 @@ import {
 } from "../src/cephalopod.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import type { Vec } from "../src/geometry.ts";
-import { heldBy, madeAnew, madeEachFrame } from "../src/made.ts";
 import type { Frame, Mark } from "../src/mark.ts";
 import { exactMarkBox, formatIssue, markBox } from "../src/mark.ts";
 import { transformPath } from "../src/path.ts";
@@ -77,29 +76,6 @@ function draw(props: Record<string, unknown>): Frame {
 async function drawn(props: Record<string, unknown>): Promise<Frame> {
   await draw(props).pending;
   return draw(props);
-}
-
-/** Frames of a node whose props give `prop` from the param `e`, at each value of it. */
-async function moving(
-  props: Record<string, unknown>,
-  prop: string,
-  values: readonly number[],
-): Promise<Frame[]> {
-  const scene: Scene = {
-    name: "t",
-    nodes: [
-      { id: "n", use: "Cephalopod", props: { ...props, [prop]: { $: "e" } } },
-    ],
-    params: { e: { value: 0, min: 0, max: 3 } },
-    camera: {},
-  };
-  const at = (e: number) =>
-    evaluateScene(scene, STANDARD_COMPONENTS, shaper, {
-      assets: PINS,
-      params: { e },
-    });
-  await at(values[0]!).pending;
-  return values.map(at);
 }
 
 function errors(f: Frame): string[] {
@@ -770,92 +746,6 @@ void suite("Cephalopod", () => {
         }
       }
     }
-  });
-
-  void test("a pose prop moving poses a drawing kept apart from it, drawing again only what bends", async () => {
-    const moves: [Record<string, unknown>, string, number, number][] = [
-      [{ asset: "common_octopus" }, "curl", 0.3, 0.55],
-      [{ asset: "common_octopus", mood: "threatened" }, "jet", 0.3, 0.55],
-      [{ asset: "common_octopus", view: "above" }, "spread", 0.3, 0.55],
-      [{ asset: "california_two_spot_octopus" }, "crawl", 0.3, 0.55],
-      [{ asset: "california_two_spot_octopus", jet: 0.45 }, "ink", 0.3, 0.55],
-      [{ asset: "common_octopus", jet: 0.45 }, "camouflage", 0.3, 0.55],
-      [{ asset: "longfin_inshore_squid" }, "strike", 0.3, 0.55],
-      [{ asset: "longfin_inshore_squid" }, "rise", 0.3, 0.55],
-      [{ asset: "common_cuttlefish" }, "swim", 0.3, 0.55],
-      [{ asset: "common_cuttlefish" }, "display", 0.3, 0.55],
-      [{ asset: "common_cuttlefish", view: "above" }, "flat", 0.3, 0.55],
-      [{ asset: "chambered_nautilus" }, "curl", 0.3, 0.55],
-      [{ asset: "chambered_nautilus" }, "jet", 0.3, 0.55],
-      [{ asset: "chambered_nautilus", section: true }, "spread", 0.3, 0.55],
-      [{ asset: "chambered_nautilus", view: "above" }, "rise", 0.3, 0.55],
-    ];
-    for (const [props, prop, a, b] of moves) {
-      const what = `${JSON.stringify(props)} ${prop}`;
-      const [one, two] = await moving(props, prop, [a, b]);
-      assert.deepEqual(errors(one!), [], what);
-      assert.notDeepEqual(one!.marks, two!.marks, what);
-      // The animal at its mood's own pose is drawn in a part that reads
-      // none of the pose props, and a frame posing it builds what a phone
-      // draws in time, as the check counts it: the numbers neither the
-      // kept drawing nor the frame before holds, under 12,500, the check's
-      // 4 ms (core's frame-cost.ts), by a clear margin.
-      const kept = one!.renders!.get("n")!.find((c) => c.part === "animal")!;
-      assert.ok(!kept.props!.includes(prop), what);
-      for (const [now, before] of [
-        [two!, one!],
-        [one!, two!],
-      ] as const) {
-        const own = madeEachFrame(
-          now.renders!.get("n")!,
-          before.renders!.get("n"),
-        ).filter((c) => c.part === undefined);
-        const made = own.reduce((n, c) => n + c.size, 0);
-        assert.ok(made < 11_000, `${what}: ${made} numbers`);
-      }
-    }
-  });
-
-  void test("posed at its mood's own pose, it is the drawing at rest, shape for shape", async () => {
-    for (const [props, prop, rest] of [
-      [{ asset: "common_octopus", mood: "resting" }, "curl", 1],
-      [{ asset: "common_octopus", mood: "threatened" }, "jet", 1],
-      [{ asset: "common_cuttlefish", mood: "display" }, "display", 1],
-      [{ asset: "longfin_inshore_squid" }, "strike", 2],
-      [{ asset: "chambered_nautilus", section: true }, "rise", 0],
-      [{ asset: "chambered_nautilus", outline: "#203040" }, "jet", 1],
-    ] as const) {
-      const what = `${JSON.stringify(props)} ${prop}`;
-      const [posed] = await moving(props, prop, [rest]);
-      const fresh = await drawn(props);
-      assert.deepEqual(posed!.marks, fresh.marks, what);
-      // Not a shape of it is drawn again: each is the kept one.
-      const costs = posed!.renders!.get("n")!;
-      const held = heldBy(
-        costs.filter((c) => c.part !== undefined).map((c) => c.drawing),
-      );
-      const own = costs.find((c) => c.part === undefined)!;
-      assert.equal(madeAnew(own.drawing, held), 0, what);
-    }
-  });
-
-  void test("a kept drawing is drawn again for a prop an earlier show lacked", async () => {
-    // The first show gives no mood; the second, for the same node, does.
-    // The part must have recorded that it reads mood though it was not
-    // given, or the second would reuse the first's calm drawing.
-    const [calm] = await moving({ asset: "common_octopus" }, "curl", [0.3]);
-    const [threatened] = await moving(
-      { asset: "common_octopus", mood: "threatened" },
-      "curl",
-      [0.3],
-    );
-    const part = (f: Frame) =>
-      f.renders!.get("n")!.find((c) => c.part === "animal")!;
-    assert.ok(part(threatened!).props!.includes("mood"));
-    assert.notEqual(part(threatened!).drawing, part(calm!).drawing);
-    const inked = (f: Frame) =>
-      JSON.stringify(part(f).drawing).includes('"key":"ink"');
-    assert.ok(!inked(calm!) && inked(threatened!));
   });
 
   void test("refuses in words, naming the prop", () => {

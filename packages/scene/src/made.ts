@@ -10,12 +10,6 @@
  * it was built once. Subtracting the sizes of whole drawings would
  * instead read near nothing for a drawing posed each frame from a kept
  * one, however much of it is new.
- *
- * A part kept apart is drawn in the first frame that needs it, whatever
- * it reads, and taken after: that frame builds the whole part, and a
- * part that grows as frames ask builds in each what it gains, unless
- * it was made before the beat played (warm.ts), so a check counts it
- * there (`partsBuilt`).
  */
 
 import type { RenderCost } from "./memo.ts";
@@ -119,37 +113,4 @@ export function madeEachFrame(
           size: madeAnew(c.drawing, c.part === undefined ? parts : held),
         },
   );
-}
-
-/**
- * What each part kept apart among a node's renders in a frame builds
- * there, the beat's frames taken in the order they play: all of it the
- * first time a frame holds it, and otherwise what it gained, as a part
- * that draws as frames ask for it grows (memo.ts's `keepWarm`); none
- * where it holds no more. `held` gives the numbers each part held, by
- * its drawing, after the frames before and what was made before the
- * beat played, and takes this frame's. By index in `now`.
- */
-export function partsBuilt(
-  now: readonly RenderCost[],
-  held: Map<object, number>,
-): Map<number, { readonly first: boolean; readonly size: number }> {
-  const built = new Map<number, { first: boolean; size: number }>();
-  for (const [k, c] of now.entries()) {
-    if (
-      c.part === undefined ||
-      typeof c.drawing !== "object" ||
-      c.drawing === null
-    ) {
-      continue;
-    }
-    const was = held.get(c.drawing);
-    if (was === undefined) {
-      built.set(k, { first: true, size: c.size });
-    } else if (c.size > was) {
-      built.set(k, { first: false, size: c.size - was });
-    }
-    held.set(c.drawing, Math.max(was ?? 0, c.size));
-  }
-  return built;
 }

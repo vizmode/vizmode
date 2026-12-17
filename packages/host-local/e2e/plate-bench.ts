@@ -163,8 +163,8 @@ function timed(c: Case, n: number): number {
 
 /**
  * What the check counts of the renders that run again as "a" moves, and
- * the phone time it models (frame-cost.ts's rates: 100 ns a step, 180 a
- * cell, 80 a number, times 4).
+ * the time it models (frame-cost.ts's rates: 100 ns a step, 180 a cell,
+ * 80 a number).
  */
 function modeled(c: Case): string {
   const nodes = c.nodes({ $: "a" });
@@ -184,7 +184,7 @@ function modeled(c: Case): string {
           ? paramsReadBy(node, new Map())
           : paramsReadByProps(node, k.props ?? []);
       const again = reads.has("a") || k.params.includes("a");
-      const t = (4 * (k.ticks * 100 + k.cells * 180 + k.size * 80)) / 1e6;
+      const t = (k.ticks * 100 + k.cells * 180 + k.size * 80) / 1e6;
       const what = k.part === undefined ? id : `${id}/${k.part}`;
       each.push(`${what} ${k.size}${again ? " again" : ""}`);
       if (again) {
@@ -194,7 +194,7 @@ function modeled(c: Case): string {
     }
   }
   const total = size.toLocaleString("en-US");
-  return `${total} numbers drawn again, ${ms.toFixed(1)} ms on a mid phone (${each.join("; ")})`;
+  return `${total} numbers drawn again, ${ms.toFixed(1)} ms at the check's rates (${each.join("; ")})`;
 }
 
 for (const [name, c] of Object.entries(CASES)) {

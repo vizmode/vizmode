@@ -1,9 +1,12 @@
 /**
  * The check's warning of renders too costly to run every frame (#199),
- * on the two cases the reports met, rebuilt: a two-slit field of 9,600
- * cells computed in a component's render, and a truss solved in one.
- * The cost is counted, not timed, so the warning says the same on
- * every run, however busy the machine.
+ * on the two cases the reports met, rebuilt: a two-slit field computed
+ * in a component's render, and a truss solved in one. The warning
+ * shows only past a whole frame at 60 frames a second, so the field is
+ * three times as fine each way as the report's 120 by 80 cells, which
+ * takes about 3 ms and is not warned of. The cost is counted, not
+ * timed, so the warning says the same on every run, however busy the
+ * machine.
  */
 
 import assert from "node:assert/strict";
@@ -33,17 +36,17 @@ async function warned(beat: object): Promise<readonly string[]> {
 const slow = (lines: readonly string[]) =>
   lines.filter((l) => l.includes("renders again every frame"));
 
-/** Two slits' waves, 120 by 80 cells, computed in render. */
+/** Two slits' waves, 360 by 240 cells, computed in render. */
 const SLIT_FIELD = `import { component, z, raster } from "vizmode";
 export default component({
   props: z.object({ d: z.number().default(1.2), phase: z.number().default(0) }),
   render(p) {
     const values = [];
-    for (let j = 0; j < 80; j++) {
-      const y = 2 - (j + 0.5) / 20;
+    for (let j = 0; j < 240; j++) {
+      const y = 2 - (j + 0.5) / 60;
       const row = [];
-      for (let i = 0; i < 120; i++) {
-        const x = (i + 0.5) / 20 + 0.3;
+      for (let i = 0; i < 360; i++) {
+        const x = (i + 0.5) / 60 + 0.3;
         const r1 = Math.hypot(x, y - p.d / 2);
         const r2 = Math.hypot(x, y + p.d / 2);
         row.push(Math.cos(18 * r1 - p.phase) + Math.cos(18 * r2 - p.phase));
@@ -214,10 +217,10 @@ void suite("renders too costly for every frame", () => {
       line,
       /^node "field": SlitField renders again every frame because it reads the clock "t"/,
     );
-    assert.match(line, /9,600 raster cells/);
+    assert.match(line, /86,400 raster cells/);
     assert.match(line, /steps of its code/);
-    assert.match(line, /on a mid phone/);
-    assert.match(line, /4\.0 ms a frame leaves for renders/);
+    assert.match(line, /longer than a whole frame at 60 frames a second/);
+    assert.doesNotMatch(line, /phone/);
     assert.match(line, /sample fewer cells/);
     assert.match(line, /give what changes every frame a node of its own/);
   });
@@ -233,12 +236,14 @@ void suite("renders too costly for every frame", () => {
   });
 
   void test("a standard Raster a clock moves is weighed by its cells", async () => {
-    const ripple = (grid: [number, number]) => ({
+    // Rasters of 200 by 200, the most a side may have, three of them
+    // together past a whole frame.
+    const ripple = (grid: [number, number], n: number) => ({
       params: { t: { value: 0, clock: true } },
       script: [
-        {
+        ...Array.from({ length: n }, (_, i) => ({
           add: {
-            id: "ripple",
+            id: `ripple${i}`,
             use: "Raster",
             props: {
               f: "cos(6 * sqrt(x^2 + y^2) - 4 * t)",
@@ -250,18 +255,21 @@ void suite("renders too costly for every frame", () => {
               range: [-1, 1],
             },
           },
-        },
+        })),
         { say: "A ripple spreads out from the middle, ring after ring." },
       ],
     });
-    const fine = slow(await warned(ripple([120, 80])));
-    assert.equal(fine.length, 1, fine.join("\n"));
-    assert.match(
-      fine[0]!,
-      /^node "ripple": Raster renders again every frame because it reads the clock "t"/,
-    );
-    assert.doesNotMatch(fine[0]!, /steps of its code/);
-    assert.deepEqual(slow(await warned(ripple([48, 32]))), []);
+    const fine = slow(await warned(ripple([200, 200], 3)));
+    assert.equal(fine.length, 3, fine.join("\n"));
+    for (const line of fine) {
+      assert.match(
+        line,
+        /^node "ripple\d": Raster renders again every frame because it reads the clock "t"/,
+      );
+      assert.match(line, /40,000 raster cells/);
+      assert.doesNotMatch(line, /steps of its code/);
+    }
+    assert.deepEqual(slow(await warned(ripple([200, 200], 1))), []);
   });
 
   void test("a param an animate carries counts while it moves", async () => {
@@ -359,15 +367,14 @@ void suite("a map whose territories or lines move (#217)", () => {
     assert.deepEqual(lines, []);
   });
 
-  void test("a globe turning with rivers and a grid is still weighed whole", async () => {
+  void test("a flat world map panned by an animate is still weighed whole", async () => {
     const lines = slow(
       await warned(
         moved({
-          projection: "globe",
-          width: 7,
+          width: 12,
           center: [{ $: "a" }, 20],
+          scale: 0.034,
           rivers: true,
-          grid: 15,
         }),
       ),
     );
@@ -376,44 +383,5 @@ void suite("a map whose territories or lines move (#217)", () => {
       lines[0]!,
       /^node "world": Map renders again every frame while an animate carries "a", which it reads/,
     );
-  });
-});
-
-/** Polyps cut open, extending as "e" goes from 0 to 1 over the line. */
-function polyps(n: number): object {
-  return {
-    params: { e: { value: 0, min: 0, max: 1 } },
-    script: [
-      ...Array.from({ length: n }, (_, i) => ({
-        add: {
-          id: `polyp${i}`,
-          use: "Coral",
-          props: {
-            form: "brain",
-            section: true,
-            mood: "night",
-            extend: { $: "e" },
-          },
-          place: { at: "center", offset: [-3 + 6 * i, 0] },
-        },
-      })),
-      { say: "At night each polyp reaches its tentacles out of its cup." },
-      { animate: "e", to: 1, over: "line" },
-    ],
-  };
-}
-
-void suite("a drawing posed each frame from kept shapes", () => {
-  void test("is weighed by the shapes it builds anew, so one polyp passes and two do not", async () => {
-    assert.deepEqual(slow(await warned(polyps(1))), []);
-    const lines = slow(await warned(polyps(2)));
-    assert.equal(lines.length, 2, lines.join("\n"));
-    for (const line of lines) {
-      assert.match(
-        line,
-        /^node "polyp[01]": Coral renders again every frame while an animate carries "e"/,
-      );
-      assert.match(line, /a drawing of [\d,]+ numbers/);
-    }
   });
 });

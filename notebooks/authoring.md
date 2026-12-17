@@ -2772,7 +2772,18 @@ The truss is not the problem: its solve is about 7,500 loop steps of plain sums,
   - StrainMap's 74,531 numbers: 6.0 against 6.2;
   - the ripple: 1.7 against 1.7.
 - **The phone:** times 4, Lighthouse's CPU slowdown for a mid-tier phone.
-- **The budget: 4 ms of a phone's frame** for the renders a frame runs again, between them. A frame at 60 fps is 16.7 ms. The rest of the evaluation takes 1.1 ms on the M1 Max in the median local story and 2.1 at the 75th percentile (the alternating run), so 4.5 and 8.5 ms on the phone, and drawing and the browser take most of the remainder.
+- **The budget: 4 ms of a phone's frame** for the renders a frame runs again, between them.
+- **Never measured on a device; replaced** (2026-12-17). Neither the factor of 4 nor the 4 ms was measured on a phone:
+  - the rates were timed on the M1 Max;
+  - the 4 is Lighthouse's convention for a mid-tier phone, not a device;
+  - the 4 ms is a share of the frame that was chosen, not found.
+
+  Recent phones run JavaScript about as fast as the M1, and no stutter on a real device was ever measured. The warning told models to simplify stories that would play fine, and speed work against the budget took plans apart for nothing. So until real devices are measured, the check warns only where stutter is certain:
+  - there is no slowdown factor, and the time is the fitted rates' own (frame-cost.ts's `renderMs`);
+  - it warns only when a frame's renders alone take longer than a whole frame at 60 fps (`RENDER_BUDGET_MS`, 16.7 ms), and then of each node taking a quarter of that or more;
+  - the warning claims no phone: `…, and each render takes about 24 ms (…), longer than a whole frame at 60 frames a second, so playback stutters; …`.
+
+  The guides lost their phone figures: the field's 0.7 µs a cell and 7 ms for 120 by 80, UnitChart's 1,500 dots, and the components guide's 4 ms. The report's 120-by-80 slit field (about 3 ms at the rates) and a globe with rivers and a grid (1.4 ms) no longer warn. Every test that held a plan to the 12,500 numbers the old budget left a frame is removed. A frame at 60 fps is 16.7 ms. The rest of the evaluation takes 1.1 ms on the M1 Max in the median local story and 2.1 at the 75th percentile (the alternating run), so 4.5 and 8.5 ms on the phone, and drawing and the browser take most of the remainder.
 - **The warning.** Once the total is over, one warning per node taking a quarter of the budget or more, from the frame (state or end) where the renders cost most. It names the node, the component, what it reads that makes it render again (a clock, or a param while an animate carries it), its cost on a phone, what was counted, the budget, and what to cut, by which count is large:
   - `node "field": SlitField renders again every frame because it reads the clock "t", and each render takes about 11 ms on a mid phone (9,681 steps of its code, 9,600 raster cells), past the 4.0 ms a frame leaves for renders at 60 frames a second, so playback stutters; sample fewer cells (a smooth field needs about 6 across its finest ripple, so show fewer ripples or a smaller field), or give what changes every frame a node of its own, so the rest is drawn once`
 - **On the local stories** it warns of 4 beats of one story, the relativity one ("8049"): Spacetime (10 ms modeled, about 19 measured) while an animate turns the view, and StrainMap (about 25 either way). Nothing else. A first fit at 100 ns a number also warned of the eggs' pan (4.3 ms modeled), though all of its story's renders together took 0.8 ms a frame on main, under 3.2 on a phone; the fitted 80 ns leaves it at 3.4, under.
@@ -3849,6 +3860,13 @@ In the stories, 107 of the 238 beats have renders that run again; 27 read lower,
 - host-local/test/frame-cost.test.ts: one brain coral's section extending is not warned of; two are, each at about 3.0 ms (9,528 numbers), 6.1 ms together. The old count read 0 for both.
 
 ## Parts kept apart are counted in the frame that draws them, and drawn before a beat plays (#240; 2026-12-16)
+
+**Removed (2026-12-17).** Everything this section describes is gone from main:
+- warming (scene's `warm.ts`, memo.ts's `keepWarm` and `withParts`, the Player's `warm`, `warmAll` and `still`, the viewer's warming in `playback.ts`);
+- the check's counting of a part in the frame that first holds it or grows it (`partsBuilt`, the warming credit, `warmedParts`, the frames sampled between states);
+- the fan worm's growing `crowns` part, and with it posing from kept shapes in Cephalopod, Gastropod, Annelid, Anuran and Crustacean (`kept-shapes.ts`'s carries, fitted radioles, lean outlines, fans and lobes drawn once and placed): a pose is drawn whole and exact again (notebooks/assets.md, under each plan).
+
+The only reason for any of it was the phone budget, which was never measured on a device (above, under the budget), so it was machinery without a measured reason. Its own costs were real, though: a still page stalled by warming, and figures holding many megabytes of drawings. The check counts what a frame's renders build again, as before, and a component's hooks (below), which found work repeated in every frame. The text below is the record of what was built.
 
 **The blind spot.** The check (#199, #217, above) counted a part kept apart only when the props it read moved. A part that reads none of them was never counted, even in the frame that first drew it. The peacock worm shows the cost: its crown is kept at nine steps of opening, each about 22,000 numbers (7 ms of a phone's 4) the first time `withdraw` passes through it. A part that grows as frames ask for it was missed the same way, as each frame's addition went into what the part held: the fan worm's crowns, and the snake's crawl and drives (`Waves` in tube.ts, kept at points of each value that bends the body).
 

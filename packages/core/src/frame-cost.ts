@@ -1,6 +1,6 @@
 /**
  * What the renders a frame runs again cost, and the warning when they
- * cost more than a phone can draw at 60 frames a second (#199).
+ * take longer than a whole frame at 60 frames a second (#199).
  *
  * A render runs again only when its props or what it reads changes
  * (scene's memo.ts). In a beat, what changes every frame is a clock, a
@@ -9,12 +9,7 @@
  * expressions or `ctx.params`, renders again every frame: that is the
  * cost the check weighs. A part of a render kept apart (memo.ts's
  * `keptPart`), as a map's world beneath a turning territory, is weighed
- * only when the props it touched or what it read move (#217), and in
- * the frame that draws it, whatever it reads: whole in the first frame
- * that holds it, and in a frame that adds to it, as a fan worm's crowns
- * grow a step of opening at a time, what it gained. The player draws a
- * beat's moments before it plays (scene's warm.ts), so what those left
- * a part holding is credited, and no more (#240).
+ * only when the props it touched or what it read move (#217).
  *
  * The cost is counted, never timed: the loop iterations and calls a
  * component's own code runs (scene's guard.ts), the raster cells it
@@ -26,9 +21,11 @@
  * whose clocks stand still while code runs, it is the only measure
  * there is. The counts are turned into time by rates fitted to the
  * renders of the local stories and the reports' cases on an Apple M1
- * Max, then slowed four times, as Lighthouse slows a desktop's processor
- * to stand for a mid-tier phone (notebooks/authoring.md, 2026-12-11).
- * A count cannot see what a step does, so the time is right within a
+ * Max. They stand for no phone: none was measured, and a recent phone
+ * runs JavaScript about as fast as the M1, so the check warns only of
+ * renders that take longer than a whole frame there, where playback
+ * stutters for certain (notebooks/authoring.md, 2026-12-17). A count
+ * cannot see what a step does, so the time is right within a
  * factor of about 3 either way: a loop of heavy arithmetic (the slit
  * field's, 0.7 µs a step) runs slower than it says, and one of plain
  * sums (the truss's, 0.03 µs) faster.
@@ -40,7 +37,6 @@ import {
   madeEachFrame,
   paramsReadBy,
   paramsReadByProps,
-  partsBuilt,
   withSources,
 } from "@vizmode/scene/fold";
 
@@ -53,24 +49,17 @@ const CELL_NS = 180;
 /** Nanoseconds a number of a returned drawing takes to build on the M1 Max. */
 const SIZE_NS = 80;
 
-/** How much slower a mid phone runs JavaScript: Lighthouse's mid-tier slowdown. */
-const PHONE_SLOWDOWN = 4;
-
 /**
- * Milliseconds of a mid phone's frame that the renders run again in it
- * may take between them: of the 16.7 ms a frame lasts at 60 frames a
- * second, the rest of the evaluation takes 4.5 ms in the median local
- * story and 8.5 ms at the 75th percentile (1.1 and 2.1 ms on the M1
- * Max), and the drawing and the browser's own work most of the rest.
+ * Milliseconds the renders a frame runs again may take between them
+ * before the warning: the whole of a frame at 60 frames a second. Past
+ * it, nothing else of the frame has time.
  */
-export const RENDER_BUDGET_MS = 4;
+export const RENDER_BUDGET_MS = 1000 / 60;
 
-/** What a render costs on a mid phone, in milliseconds. */
-export function phoneMs(work: Work): number {
+/** What a render costs at the fitted rates, in milliseconds. */
+export function renderMs(work: Work): number {
   return (
-    (PHONE_SLOWDOWN *
-      (work.ticks * TICK_NS + work.cells * CELL_NS + work.size * SIZE_NS)) /
-    1e6
+    (work.ticks * TICK_NS + work.cells * CELL_NS + work.size * SIZE_NS) / 1e6
   );
 }
 
@@ -84,8 +73,6 @@ export interface Again {
   readonly size: number;
   /** The params that change every frame and that it reads. */
   readonly by: readonly string[];
-  /** The parts it keeps apart that the frame draws, or draws into, and their props hold still. */
-  readonly first: readonly string[];
   /**
    * Its component's hooks that the frame runs, as `anchors`: run with
    * every drawing of the node while anything in the beat moves, kept
@@ -100,16 +87,13 @@ export interface Again {
  * takes a quarter of it or more, from the frame where the renders cost
  * most. `frames` are the beat's drawn states, the values its animates
  * pass through and its end, in the order they play, drawn for the
- * check, so they carry `renders`. `warmed` gives the parts the player
- * draws before the beat plays, by their drawings, with the numbers each
- * held then (scene's warm.ts).
+ * check, so they carry `renders`.
  */
 export function slowRenders(
   folded: Folded,
   frames: readonly { readonly frame: Frame; readonly scene: Folded["end"] }[],
-  warmed: ReadonlyMap<object, number> = new Map(),
 ): string[] {
-  const worst = worstFrame(folded, frames, warmed);
+  const worst = worstFrame(folded, frames);
   if (worst === undefined || worst.total <= RENDER_BUDGET_MS) {
     return [];
   }
@@ -122,19 +106,16 @@ export function slowRenders(
 
 /**
  * The frame of `frames` whose renders cost most, as `slowRenders`
- * weighs them: its cost on a mid phone, and each node's renders in it
- * that run again or draw a part. Undefined when none do.
+ * weighs them: its cost, and each node's renders in it
+ * that run again. Undefined when none do.
  */
 export function worstFrame(
   folded: Folded,
   frames: readonly { readonly frame: Frame; readonly scene: Folded["end"] }[],
-  warmed: ReadonlyMap<object, number> = new Map(),
 ): { readonly total: number; readonly again: readonly Again[] } | undefined {
   const animated = new Set(
     folded.cues.flatMap((c) => c.params ?? []).map((p) => p.split(".")[0]!),
   );
-  // What each part held after the frames before, and before the beat.
-  const held = new Map(warmed);
   let worst: { total: number; again: Again[] } | undefined;
   for (const [i, { frame, scene }] of frames.entries()) {
     if (frame.renders === undefined) {
@@ -151,9 +132,6 @@ export function worstFrame(
       if (node === undefined || costs.length === 0) {
         continue;
       }
-      // The parts it draws here, whatever they read: the first time a
-      // frame holds one, and what one that grows gains.
-      const drawn = partsBuilt(costs, held);
       const reading = (names: Iterable<string>) =>
         [...withSources(names, scene.params)].filter((n) => moving.has(n));
       // The node's own renders run again when their props or their
@@ -166,8 +144,6 @@ export function worstFrame(
         ...costs.filter((c) => c.own).flatMap((c) => c.params),
       ]);
       const run = new Set<number>();
-      const moved = new Set<number>();
-      const runsAgain = (k: number) => moved.has(k);
       const by = new Set<string>();
       const hooks = new Set<string>();
       for (const [k, c] of costs.entries()) {
@@ -176,7 +152,6 @@ export function worstFrame(
         if (c.hook !== undefined) {
           if (moving.size > 0) {
             run.add(k);
-            moved.add(k);
             hooks.add(c.hook);
           }
           continue;
@@ -188,9 +163,6 @@ export function worstFrame(
               ? ownBy
               : [...ownBy, ...reading(c.params)];
         if (because.length > 0) {
-          moved.add(k);
-        }
-        if (because.length > 0 || (c.own && drawn.has(k))) {
           run.add(k);
           for (const n of because) {
             by.add(n);
@@ -201,34 +173,21 @@ export function worstFrame(
         continue;
       }
       // Each weighed by what it builds anew: only those that run again
-      // are counted, as the count walks their drawings. A part drawn
-      // for the first time builds all of it, and one that grew what it
-      // gained.
-      const first = [...drawn.keys()].filter(
-        (k) => costs[k]!.own && run.has(k) && !runsAgain(k),
+      // are counted, as the count walks their drawings.
+      const built = madeEachFrame(costs, otherDrawing(frames, i, id)).filter(
+        (_, k) => run.has(k),
       );
-      const built = madeEachFrame(costs, otherDrawing(frames, i, id))
-        .map((c, k) => {
-          const d = drawn.get(k);
-          return d === undefined || !first.includes(k)
-            ? c
-            : d.first
-              ? costs[k]!
-              : { ...c, ticks: 0, cells: 0, size: d.size };
-        })
-        .filter((_, k) => run.has(k));
       const ticks = built.reduce((s, c) => s + c.ticks, 0);
       const cells = built.reduce((s, c) => s + c.cells, 0);
       const size = built.reduce((s, c) => s + c.size, 0);
       again.push({
         node: id,
         use: node.use,
-        ms: phoneMs({ ticks, cells, size }),
+        ms: renderMs({ ticks, cells, size }),
         ticks,
         cells,
         size,
         by: [...by].sort(),
-        first: first.map((k) => costs[k]!.part!),
         hooks: [...hooks].sort(),
       });
     }
@@ -288,9 +247,9 @@ function slowLine(a: Again, total: number, folded: Folded): string {
       : [`while an animate carries ${quoted(carried)}, which it reads`]),
   ].join(", and ");
   const parts = [
-    { ms: phoneMs({ ticks: a.ticks, cells: 0, size: 0 }), n: a.ticks },
-    { ms: phoneMs({ ticks: 0, cells: a.cells, size: 0 }), n: a.cells },
-    { ms: phoneMs({ ticks: 0, cells: 0, size: a.size }), n: a.size },
+    { ms: renderMs({ ticks: a.ticks, cells: 0, size: 0 }), n: a.ticks },
+    { ms: renderMs({ ticks: 0, cells: a.cells, size: 0 }), n: a.cells },
+    { ms: renderMs({ ticks: 0, cells: 0, size: a.size }), n: a.size },
   ];
   const work = [
     ...(a.hooks.length > 0
@@ -317,22 +276,11 @@ function slowLine(a: Again, total: number, folded: Folded): string {
     Math.abs(total - a.ms) < 0.05
       ? ""
       : `, ${ms(total)} with the other nodes drawn again`;
-  const past = `past the ${ms(RENDER_BUDGET_MS)} a frame leaves for renders at 60 frames a second, so playback stutters`;
-  // A part first drawn partway through: the player draws a beat's
-  // moments before it plays, as many as it may, and this one it did not.
-  const first =
-    a.first.length === 0
-      ? ""
-      : `draws the part${a.first.length > 1 ? "s" : ""} it keeps apart ${quoted(a.first)} in a frame partway through the beat, more than the player draws before the beat plays`;
-  const fewer =
-    "animate fewer things in this beat, or spread them over beats, so that the player draws what they need before the beat plays";
-  if (a.by.length === 0 && first === "") {
-    return `node "${a.node}": ${a.use} is drawn again every frame while the beat moves, and that takes about ${ms(a.ms)} on a mid phone (${work})${share}, ${past}; show it in a beat where less moves, or move less while it shows`;
-  }
+  const past = `longer than a whole frame at 60 frames a second, so playback stutters`;
   if (a.by.length === 0) {
-    return `node "${a.node}": ${a.use} ${first}, and that frame takes about ${ms(a.ms)} on a mid phone (${work})${share}, ${past}; ${fewer}`;
+    return `node "${a.node}": ${a.use} is drawn again every frame while the beat moves, and that takes about ${ms(a.ms)} (${work})${share}, ${past}; show it in a beat where less moves, or move less while it shows`;
   }
-  return `node "${a.node}": ${a.use} renders again every frame ${when}${first === "" ? "" : `, and ${first}`}, and each render takes about ${ms(a.ms)} on a mid phone (${work})${share}, ${past}; ${cut}, or give what changes every frame a node of its own, so the rest is drawn once${first === "" ? "" : `, or ${fewer}`}`;
+  return `node "${a.node}": ${a.use} renders again every frame ${when}, and each render takes about ${ms(a.ms)} (${work})${share}, ${past}; ${cut}, or give what changes every frame a node of its own, so the rest is drawn once`;
 }
 
 function quoted(names: readonly string[]): string {

@@ -39,10 +39,10 @@ import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element } from "./draw.ts";
 import { circle, group, mix, named, path, polygon } from "./draw.ts";
+import { madeBy, makerOf } from "./element.ts";
 import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import { clamp, cycle, lerp, smoothstep } from "./kit.ts";
-import { restyled } from "./kept-shapes.ts";
 import { keptPart } from "./memo.ts";
 import * as P from "./path.ts";
 import { turning } from "./posing.ts";
@@ -2122,6 +2122,14 @@ export function drawAnuran(b: AnuranBuild, rootKey = "anuran"): Element[] {
     b.stage < 1 ? drawSpawn(b, cam, tone) : drawAnimal(b, solve(b), tone),
     rootKey,
   );
+}
+
+/** A copy of an element with some of its props changed, made by what made it. */
+function restyled<T extends Element>(
+  e: T,
+  set: Readonly<Partial<Record<string, unknown>>>,
+): T {
+  return madeBy({ ...e, ...set }, makerOf(e) ?? e.kind);
 }
 
 /**

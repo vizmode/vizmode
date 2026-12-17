@@ -4,10 +4,10 @@
  */
 
 import type {
-  Animation as Moving,
   Audience,
   Box,
   ChangeStep,
+  Cue,
   EvaluateOptions,
   FlowStep,
   Folded,
@@ -50,10 +50,9 @@ import {
   movedPulses,
   nameBox,
   STANDARD_COMPONENTS,
-  animationsOf as animated,
+  animateTargets,
+  moveOf,
   paramMoves,
-  pathAt,
-  warmedParts,
   arrangedItems,
   flowPacket,
   flowTagScene,
@@ -249,11 +248,6 @@ export async function validateStates(
       }
     }
   };
-  // What the player draws before the beat plays (scene's warm.ts),
-  // drawn first, as there, so that the frames below draw only what it
-  // leaves them: a part a frame first holds, or that grows in one, is
-  // weighed there.
-  const warmed = warmedParts(folded, library, shaper, base);
   // A library change can break nodes already in the scene. Those errors
   // are reported once, at the start.
   const opening =
@@ -424,9 +418,6 @@ export async function validateStates(
   // Broken partway through an animation: a value the param passes
   // through on its way, though it neither starts nor lands there.
   const midway: string[] = [];
-  // The values each animate passes through, drawn, by the state it lands
-  // in: frames the viewer shows on the way there, for what they cost.
-  const passed = new Map<Scene, { scene: Scene; frame: Frame }[]>();
   const end = await settle(folded.end, library, shaper, base);
   const warnings = new Warnings();
   // A layout warning names the node another node's change pushed, so
@@ -485,7 +476,7 @@ export async function validateStates(
           // Each param's leg too, as the viewer carries labels along it.
           const travel: Record<string, readonly [number, number]> = {};
           for (const { name, path } of a.params) {
-            params[name] = pathAt(path, (leg + t) / legs);
+            params[name] = along(path, (leg + t) / legs);
             travel[name] = legAlong(path, (leg + t) / legs);
           }
           const frame = await settle(state, library, shaper, {
@@ -493,10 +484,6 @@ export async function validateStates(
             params,
             travel,
           });
-          passed.set(state, [
-            ...(passed.get(state) ?? []),
-            { scene: state, frame },
-          ]);
           if (t === 1) {
             report(a.label, frame);
           }
@@ -556,21 +543,12 @@ export async function validateStates(
     }
   }
   lines.push(...briefChanges(folded));
-  // Renders that run again every frame, weighed against a phone's frame,
-  // in the order they play, and the parts they keep apart, in the frame
-  // that draws them, unless the player drew them before the beat played.
+  // Renders that run again every frame, weighed against a phone's frame.
   lines.push(
-    ...slowRenders(
-      folded,
-      [
-        ...[...drawn].flatMap(([scene, frame]) => [
-          ...(passed.get(scene) ?? []),
-          { scene, frame },
-        ]),
-        { scene: folded.end, frame: end },
-      ],
-      warmed,
-    ),
+    ...slowRenders(folded, [
+      ...[...drawn].map(([scene, frame]) => ({ scene, frame })),
+      { scene: folded.end, frame: end },
+    ]),
   );
   if (errors.length === 0) {
     lines.push(...(await labelsThatShake(folded.end, library, shaper, base)));
@@ -1190,26 +1168,105 @@ function round(v: number): number {
   return Math.round(v * 100) / 100;
 }
 
-/** Params that animate together, the step after which they land, and when. */
-interface Animation extends Moving {
+/** Params that animate together, and the step after which they land. */
+interface Animation {
+  readonly params: readonly {
+    readonly name: string;
+    /**
+     * The values it passes through in order: where it starts, where it
+     * turns or stops on the way, and where it lands.
+     */
+    readonly path: readonly number[];
+  }[];
+  readonly last: number;
   /** When it happens, for warnings: `while yaw animates to 65 (step 4)`. */
   readonly label: string;
+  /** Whether every value jumps ("ease": "snap"), with no values between. */
+  readonly snap: boolean;
 }
 
-/** The beat's numeric param animations (scene's warm.ts), each labeled. */
+/**
+ * The beat's numeric param animations. Consecutive animate steps with
+ * the same timing run at once, as yaw and pitch turning a camera
+ * together, so they are sampled together: the frames between them are
+ * the frames the viewer sees.
+ */
 function animationsOf(folded: Folded): Animation[] {
-  return animated(folded).map((a) => {
-    const moves = a.params
+  const groups: Cue[][] = [];
+  for (const cue of folded.cues) {
+    if (cue.params === undefined) {
+      continue;
+    }
+    const group = groups.at(-1);
+    const prior = group?.at(-1);
+    if (
+      group !== undefined &&
+      prior !== undefined &&
+      cue.step === prior.step + 1 &&
+      cue.line === prior.line &&
+      JSON.stringify([cue.start, cue.span]) ===
+        JSON.stringify([prior.start, prior.span])
+    ) {
+      group.push(cue);
+    } else {
+      groups.push([cue]);
+    }
+  }
+  const out: Animation[] = [];
+  for (const group of groups) {
+    const params: { name: string; path: number[]; words: string }[] = [];
+    for (const [cue, name] of group.flatMap((c) =>
+      c.params!.map((p) => [c, p] as const),
+    )) {
+      const step = moveOf(folded.script[cue.step], name);
+      if (step === undefined) {
+        continue;
+      }
+      const before = paramValue(
+        (folded.states[cue.step - 1] ?? folded.start).params[name],
+      );
+      const after = paramValue(folded.states[cue.step]!.params[name]);
+      if (typeof before !== "number" || typeof after !== "number") {
+        continue;
+      }
+      const there = animateTargets(step).at(-1);
+      const path =
+        typeof step.to === "object"
+          ? [before, ...step.to]
+          : cue.times !== undefined && typeof there === "number"
+            ? [before, there, before]
+            : [before, after];
+      if (path.every((v) => v === before)) {
+        continue;
+      }
+      params.push({
+        name,
+        path,
+        words:
+          typeof step.to === "object"
+            ? `through ${step.to.join(", ")}`
+            : cue.times !== undefined
+              ? `to ${there} and back`
+              : `to ${after}`,
+      });
+    }
+    if (params.length === 0) {
+      continue;
+    }
+    const moves = params
       .map((p, i) =>
         i === 0 ? `${p.name} animates ${p.words}` : `${p.name} ${p.words}`,
       )
       .join(" and ");
-    const steps = a.steps.map((s) => s + 1);
-    return {
-      ...a,
+    const steps = group.map((c) => c.step + 1);
+    out.push({
+      params,
+      snap: group.every((c) => c.ease === "snap"),
+      last: group.at(-1)!.step,
       label: `while ${moves} (step${steps.length > 1 ? "s" : ""} ${steps.join(", ")})`,
-    };
-  });
+    });
+  }
+  return out;
 }
 
 /**
@@ -1227,6 +1284,17 @@ function playIn(step: PlayStep): ReturnType<typeof playOf> | undefined {
 /** The names a play step pulses with its notes; none if it is wrong. */
 function pulsesOf(step: PlayStep): string[] {
   return [...new Set(playIn(step)?.pulses.flat() ?? [])];
+}
+
+/**
+ * The value `u` of the way along a path of values, from 0 at its first
+ * to 1 at its last, each leg between two values taking an equal share.
+ */
+function along(path: readonly number[], u: number): number {
+  const legs = path.length - 1;
+  const x = Math.max(0, Math.min(1, u)) * legs;
+  const k = Math.min(legs - 1, Math.floor(x));
+  return path[k]! + (path[k + 1]! - path[k]!) * (x - k);
 }
 
 /**

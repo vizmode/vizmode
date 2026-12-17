@@ -37,10 +37,7 @@ import type { Element } from "./draw.ts";
 import { group, mix, named, path, polygon } from "./draw.ts";
 import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
-import type { Carry } from "./kept-shapes.ts";
-import { carried, carry, restyled } from "./kept-shapes.ts";
 import { clamp, cycle, lerp, smoothstep } from "./kit.ts";
-import { keptPart } from "./memo.ts";
 import * as P from "./path.ts";
 import { turning } from "./posing.ts";
 import { suggest } from "./suggest.ts";
@@ -2029,11 +2026,9 @@ interface Pen {
   readonly edge: (fill: string) => string;
   /** How far into shade a part on this side of the body is drawn. */
   readonly shade: (side: Side) => number;
-  /** For a drawing kept or posed from kept shapes: see `piece`. */
-  readonly poser?: Poser;
 }
 
-function penOf(b: CrustaceanBuild, s: Sight, poser?: Poser): Pen {
+function penOf(b: CrustaceanBuild, s: Sight): Pen {
   const tone = tonerOf();
   const deep = b.view === "side" && b.facing !== "front";
   return {
@@ -2042,459 +2037,7 @@ function penOf(b: CrustaceanBuild, s: Sight, poser?: Poser): Pen {
     tone,
     edge: (fill) => toned(fill, isDark(fill) ? 0.1 : -0.13),
     shade: (side) => (deep && side === 1 ? -0.55 : 0.1),
-    ...(poser === undefined ? {} : { poser }),
   };
-}
-
-// ----- Kept shapes, posed -------------------------------------------------------------------
-
-/*
- * A crustacean is drawn once at its mood's own pose, in a part kept apart
- * from the pose props (memo.ts's `keptPart`), and each frame of a pose
- * prop is that drawing posed (#240). Every part of the drawing is a
- * piece with what its drawing reads (`sig`) and the points of the plane
- * its shape is pinned to (`probes`), told for the solve it is drawn
- * from. Posed, a piece whose drawing reads the same is the kept element
- * itself; one whose pins all move by one turn, size and shift of the
- * plane, within the tolerance, is the kept element carried there; any
- * other is drawn again, its own pieces posed the same way. So a crab
- * rising carries its shell up, and a lobster striding draws again only
- * the leg segments whose foreshortening a carry cannot follow.
- */
-
-/** What a piece's drawing reads, and where its shape is pinned. */
-interface PieceInfo {
-  /** Everything its drawing reads, written out: the same means the same drawing. */
-  readonly sig: string;
-  /** Points of the drawing the piece's outline is pinned to. */
-  readonly probes: readonly Vec[];
-  /**
-   * The radius of round ends drawn about the probes, which a carry
-   * sizes with the distance between them though they keep their size.
-   */
-  readonly round: number;
-  /**
-   * How far its outline strays per radian it is turned: a circle drawn
-   * as a polygon whose corners stay put on the page, which a turn moves,
-   * strays by its radius times the sine of half a corner's angle.
-   */
-  readonly facet?: number;
-}
-
-interface Poser {
-  /** Drawing the kept drawing and noting its pieces, or posing it. */
-  readonly mode: "keep" | "pose";
-  /** Each piece of the kept drawing by its key path, with its element. */
-  readonly rig: Map<string, { readonly info: PieceInfo; readonly el: Element }>;
-  /** The key path being drawn. */
-  readonly at: string[];
-  /** How far a carried piece's pins may stray from where they are drawn. */
-  readonly tol: number;
-}
-
-/** Data written out for a piece's `sig`: a plate's shape by its values along it. */
-function sigOf(...data: readonly unknown[]): string {
-  return JSON.stringify(data, (_k, v: unknown) =>
-    typeof v === "function"
-      ? [0, 0.25, 0.5, 0.75, 1].map((u) => (v as (u: number) => number)(u))
-      : v,
-  );
-}
-
-/**
- * The carry that takes the pins `from` nearest `to` (least squares), if
- * it leaves none farther than `tol` from where it is drawn, round ends
- * counted.
- */
-function carryTo(
-  from: readonly Vec[],
-  to: readonly Vec[],
-  round: number,
-  facet: number,
-  tol: number,
-): Carry | undefined {
-  const n = from.length;
-  if (n === 0 || n !== to.length) {
-    return undefined;
-  }
-  const mean = (q: readonly Vec[]): Vec => [
-    q.reduce((a, p) => a + p[0], 0) / n,
-    q.reduce((a, p) => a + p[1], 0) / n,
-  ];
-  const c0 = mean(from);
-  const c1 = mean(to);
-  // The complex ratio of the two pin sets about their middles.
-  let re = 0;
-  let im = 0;
-  let norm = 0;
-  for (let i = 0; i < n; i++) {
-    const x0 = from[i]![0] - c0[0];
-    const y0 = from[i]![1] - c0[1];
-    const x1 = to[i]![0] - c1[0];
-    const y1 = to[i]![1] - c1[1];
-    re += x0 * x1 + y0 * y1;
-    im += x0 * y1 - y0 * x1;
-    norm += x0 * x0 + y0 * y0;
-  }
-  const scale = norm > 0 ? Math.hypot(re, im) / norm : 1;
-  const rotate = norm > 0 ? (libm.atan2(im, re) * 180) / Math.PI : 0;
-  const c: Carry = { pivot: c0, to: c1, rotate, scale };
-  let worst =
-    round * Math.abs(scale - 1) + facet * Math.abs((rotate * Math.PI) / 180);
-  for (let i = 0; i < n; i++) {
-    const q = carried(c, from[i]!);
-    worst = Math.max(worst, Math.hypot(q[0] - to[i]![0], q[1] - to[i]![1]));
-  }
-  return worst <= tol ? c : undefined;
-}
-
-/**
- * One piece of the drawing under `key`: drawn by `draw`, or, posed, the
- * kept piece, carried or as it is, where `info` allows. A piece made of
- * pieces (`whole`) is only ever kept as it is or drawn again, its own
- * pieces then posed each by itself: its pins would have to be all of
- * theirs for a carry of the whole to be safe.
- */
-function piece(
-  pen: Pen,
-  key: string,
-  info: () => PieceInfo,
-  draw: () => Element,
-  whole = false,
-): Element {
-  const po = pen.poser;
-  if (po === undefined) {
-    return draw();
-  }
-  const at = [...po.at, key].join("/");
-  const drawn = (): Element => {
-    po.at.push(key);
-    try {
-      return draw();
-    } finally {
-      po.at.pop();
-    }
-  };
-  if (po.mode === "keep") {
-    const el = drawn();
-    po.rig.set(at, { info: info(), el });
-    return el;
-  }
-  const kept = po.rig.get(at);
-  if (kept !== undefined) {
-    const now = info();
-    if (now.sig === kept.info.sig) {
-      return kept.el;
-    }
-    const c = whole
-      ? undefined
-      : carryTo(
-          kept.info.probes,
-          now.probes,
-          now.round,
-          now.facet ?? 0,
-          po.tol,
-        );
-    if (c !== undefined) {
-      return carry(kept.el, c);
-    }
-  }
-  // A whole's own pieces are leaned each by itself, and once.
-  return whole ? drawn() : leanPiece(drawn(), po.tol / 2, new Map());
-}
-
-// ----- Outlines drawn again, fitted ---------------------------------------------------
-
-type Cubic = readonly [Vec, Vec, Vec, Vec];
-
-const sub2 = (a: Vec, b: Vec): Vec => [a[0] - b[0], a[1] - b[1]];
-const dot2 = (a: Vec, b: Vec): number => a[0] * b[0] + a[1] * b[1];
-const along = (p: Vec, t: Vec, k: number): Vec => [
-  p[0] + t[0] * k,
-  p[1] + t[1] * k,
-];
-
-/** How far `p` lies from the side from `a` to `b`. */
-function toSide(p: Vec, a: Vec, b: Vec): number {
-  const dx = b[0] - a[0];
-  const dy = b[1] - a[1];
-  const l2 = dx * dx + dy * dy;
-  const t =
-    l2 > 0
-      ? Math.min(1, Math.max(0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2))
-      : 0;
-  return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
-}
-
-function unit2(v: Vec): Vec {
-  const l = Math.hypot(v[0], v[1]);
-  return l > 0 ? [v[0] / l, v[1] / l] : [0, 0];
-}
-
-function bezier(c: Cubic, u: number): Vec {
-  const v = 1 - u;
-  const a = v * v * v;
-  const b = 3 * v * v * u;
-  const d = 3 * v * u * u;
-  const e = u * u * u;
-  return [
-    a * c[0][0] + b * c[1][0] + d * c[2][0] + e * c[3][0],
-    a * c[0][1] + b * c[1][1] + d * c[2][1] + e * c[3][1],
-  ];
-}
-
-/**
- * The cubic from `pts[i]` to `pts[j]`, leaving along `t1` and arriving
- * back along `t2`, nearest each point between at its parameter in `us`.
- */
-function cubicThrough(
-  pts: readonly Vec[],
-  i: number,
-  j: number,
-  us: Float64Array,
-  t1: Vec,
-  t2: Vec,
-): Cubic {
-  const p0 = pts[i]!;
-  const p3 = pts[j]!;
-  let c00 = 0;
-  let c01 = 0;
-  let c11 = 0;
-  let x0 = 0;
-  let x1 = 0;
-  for (let k = i; k <= j; k++) {
-    const p = pts[k]!;
-    const u = us[k - i]!;
-    const v = 1 - u;
-    const b1 = 3 * v * v * u;
-    const b2 = 3 * v * u * u;
-    const k0 = v * v * v + b1;
-    const k3 = b2 + u * u * u;
-    const rx = p[0] - p0[0] * k0 - p3[0] * k3;
-    const ry = p[1] - p0[1] * k0 - p3[1] * k3;
-    c00 += b1 * b1;
-    c01 += b1 * b2 * dot2(t1, t2);
-    c11 += b2 * b2;
-    x0 += b1 * (t1[0] * rx + t1[1] * ry);
-    x1 += b2 * (t2[0] * rx + t2[1] * ry);
-  }
-  const det = c00 * c11 - c01 * c01;
-  const chord = Math.hypot(p3[0] - p0[0], p3[1] - p0[1]);
-  let l = det === 0 ? 0 : (x0 * c11 - x1 * c01) / det;
-  let r = det === 0 ? 0 : (c00 * x1 - c01 * x0) / det;
-  if (!(l > 1e-6 * chord && r > 1e-6 * chord)) {
-    l = chord / 3;
-    r = chord / 3;
-  }
-  return [p0, along(p0, t1, l), along(p3, t2, r), p3];
-}
-
-/** Each point's parameter moved, by a step of Newton's, to where the cubic comes nearest it. */
-function nearer(
-  c: Cubic,
-  pts: readonly Vec[],
-  i: number,
-  us: Float64Array,
-): void {
-  const d: Vec[] = [0, 1, 2].map((k) => [
-    3 * (c[k + 1]![0] - c[k]![0]),
-    3 * (c[k + 1]![1] - c[k]![1]),
-  ]);
-  const [d0, d1, d2] = d as [Vec, Vec, Vec];
-  for (let k = 1; k < us.length - 1; k++) {
-    const u = us[k]!;
-    const v = 1 - u;
-    const q = sub2(bezier(c, u), pts[i + k]!);
-    const q1: Vec = [
-      v * v * d0[0] + 2 * v * u * d1[0] + u * u * d2[0],
-      v * v * d0[1] + 2 * v * u * d1[1] + u * u * d2[1],
-    ];
-    const q2: Vec = [
-      2 * (v * (d1[0] - d0[0]) + u * (d2[0] - d1[0])),
-      2 * (v * (d1[1] - d0[1]) + u * (d2[1] - d1[1])),
-    ];
-    const den = dot2(q1, q1) + dot2(q, q2);
-    if (den !== 0) {
-      us[k] = Math.min(1, Math.max(0, u - dot2(q, q1) / den));
-    }
-  }
-}
-
-/**
- * Cubics within `tol` of every point from `pts[i]` to `pts[j]`, leaving
- * along `t1` and arriving back along `t2`, split where they stray most.
- * `run` holds the length along the points to each.
- */
-function fitRun(
-  pts: readonly Vec[],
-  run: Float64Array,
-  i: number,
-  j: number,
-  t1: Vec,
-  t2: Vec,
-  tol: number,
-  out: Cubic[],
-): void {
-  const p0 = pts[i]!;
-  const p3 = pts[j]!;
-  if (j === i + 1) {
-    const k = Math.hypot(p3[0] - p0[0], p3[1] - p0[1]) / 3;
-    out.push([p0, along(p0, t1, k), along(p3, t2, k), p3]);
-    return;
-  }
-  const span = run[j]! - run[i]!;
-  const us = new Float64Array(j - i + 1);
-  for (let k = i; k <= j; k++) {
-    us[k - i] = (run[k]! - run[i]!) / span;
-  }
-  let at = (i + j) >> 1;
-  for (let pass = 0; pass < 4; pass++) {
-    const c = cubicThrough(pts, i, j, us, t1, t2);
-    let worst = 0;
-    for (let k = i + 1; k < j; k++) {
-      const [x, y] = bezier(c, us[k - i]!);
-      const d = Math.hypot(x - pts[k]![0], y - pts[k]![1]);
-      if (d >= worst) {
-        worst = d;
-        at = k;
-      }
-    }
-    // Between the points too: a cubic can loop or bow between two it
-    // passes near, so it is held to each side at the middle of its span.
-    let bows = false;
-    for (let k = i; k < j && !bows; k++) {
-      const u0 = us[k - i]!;
-      const u1 = us[k + 1 - i]!;
-      bows =
-        u1 <= u0 ||
-        toSide(bezier(c, (u0 + u1) / 2), pts[k]!, pts[k + 1]!) > tol;
-    }
-    if (bows) {
-      worst = Math.max(worst, 2 * tol);
-    }
-    if (worst <= tol) {
-      out.push(c);
-      return;
-    }
-    if (worst > 4 * tol) {
-      break;
-    }
-    nearer(c, pts, i, us);
-  }
-  const t = unit2(sub2(pts[at + 1]!, pts[at - 1]!));
-  fitRun(pts, run, i, at, t1, [-t[0], -t[1]], tol, out);
-  fitRun(pts, run, at, j, t, t2, tol, out);
-}
-
-/**
- * A straight-sided closed subpath as the fewest cubics within `tol` of
- * its corners, its sharp corners kept sharp; a curved or open one, or
- * one no shorter so, as it is. The rest drawing keeps its corners to be
- * exact; a posed frame draws the same outline as curves, within the
- * tolerance, for a third of the numbers.
- */
-function leanSub(sub: P.Subpath, tol: number): P.Subpath {
-  const q = sub.pts;
-  const n = (q.length - 2) / 6;
-  if (!sub.closed || n < 6) {
-    return sub;
-  }
-  // The ring of corners, without the start again, each long side marked
-  // along its length, so no cubic bows away from it unseen.
-  const ring: Vec[] = [];
-  const long = 24 * tol;
-  for (let i = 0; i < n; i++) {
-    const o = 2 + 6 * i;
-    const x0 = q[o - 2]!;
-    const y0 = q[o - 1]!;
-    const x = q[o + 4]!;
-    const y = q[o + 5]!;
-    const slack =
-      1e-9 * (1 + Math.abs(x0) + Math.abs(x) + Math.abs(y0) + Math.abs(y));
-    if (
-      Math.abs(q[o]! - (x0 + (x - x0) / 3)) > slack ||
-      Math.abs(q[o + 1]! - (y0 + (y - y0) / 3)) > slack ||
-      Math.abs(q[o + 2]! - (x0 + ((x - x0) * 2) / 3)) > slack ||
-      Math.abs(q[o + 3]! - (y0 + ((y - y0) * 2) / 3)) > slack
-    ) {
-      return sub;
-    }
-    ring.push([x0, y0]);
-    const k = Math.ceil(Math.hypot(x - x0, y - y0) / long);
-    for (let j = 1; j < k; j++) {
-      ring.push([lerp(x0, x, j / k), lerp(y0, y, j / k)]);
-    }
-  }
-  const r = ring.length;
-  const ways = ring.map((a, i) => unit2(sub2(ring[(i + 1) % r]!, a)));
-  // Turned by more than 45°.
-  const sharp = ways.flatMap((w, i) =>
-    dot2(ways[(i + r - 1) % r]!, w) < Math.SQRT1_2 ? [i] : [],
-  );
-  const starts = sharp.length > 0 ? sharp : [0];
-  // The ring from its first start, once around and back to it.
-  const from = starts[0]!;
-  const pts = Array.from({ length: r + 1 }, (_, i) => ring[(from + i) % r]!);
-  const run = new Float64Array(r + 1);
-  for (let i = 1; i <= r; i++) {
-    run[i] =
-      run[i - 1]! +
-      Math.hypot(pts[i]![0] - pts[i - 1]![0], pts[i]![1] - pts[i - 1]![1]);
-  }
-  const out: Cubic[] = [];
-  const ends = [...starts.map((x) => x - from), r];
-  for (let k = 0; k + 1 < ends.length; k++) {
-    const i = ends[k]!;
-    const j = ends[k + 1]!;
-    const smooth = sharp.length === 0;
-    const t1 = smooth
-      ? unit2(sub2(pts[1]!, pts[r - 1]!))
-      : ways[(from + i) % r]!;
-    const t2: Vec = smooth
-      ? [-t1[0], -t1[1]]
-      : (() => {
-          const w = ways[(from + j - 1) % r]!;
-          return [-w[0], -w[1]];
-        })();
-    fitRun(pts, run, i, j, t1, t2, tol, out);
-  }
-  if (out.length >= n) {
-    return sub;
-  }
-  const flat: number[] = [out[0]![0][0], out[0]![0][1]];
-  for (const c of out) {
-    flat.push(c[1][0], c[1][1], c[2][0], c[2][1], c[3][0], c[3][1]);
-  }
-  return { closed: true, pts: flat };
-}
-
-/**
- * A piece drawn again while posing, its straight-sided outlines with only
- * the corners they need, within `tol`: what a frame builds is what the
- * pose asks for, not the points a rest drawing kept to be exact. An
- * outline its fill and edge share stays shared.
- */
-function leanPiece(
-  e: Element,
-  tol: number,
-  done: Map<unknown, unknown>,
-): Element {
-  if (e.kind === "group") {
-    const children = e.children.map((c) => leanPiece(c, tol, done));
-    return children.every((c, i) => c === e.children[i])
-      ? e
-      : restyled(e, { children });
-  }
-  if (e.kind !== "path" || typeof e.d === "string") {
-    return e;
-  }
-  let d = done.get(e.d) as P.Path | undefined;
-  if (d === undefined) {
-    const subs = e.d.map((sub) => leanSub(sub, tol));
-    d = subs.every((sub, i) => sub === (e.d as P.Path)[i]) ? e.d : subs;
-    done.set(e.d, d);
-  }
-  return d === e.d ? e : restyled(e, { d });
 }
 
 /** A closed shape in a plane of the body: `o` its origin, X and Y its axes. */
@@ -2640,94 +2183,40 @@ function drawClaw(pen: Pen, c: Claw): Element {
       : "Minor";
   const [r0, r1, r2] = c.radii;
   const turnTeeth = cut.biteMoving.map((p) => turnAbout(p, cut.hinge, gape));
-  // The plane the claw lies in, where it is held.
-  const plane = sigOf(wrist, c.A, c.V, L, c.name);
   return group({ key: c.key }, [
-    piece(
-      pen,
-      "merus",
-      () => ({
-        sig: sigOf(hip, elbow, r0, r1),
-        probes: [s.at(hip), s.at(elbow)],
-        round: Math.max(r0, r1),
-        facet: Math.max(r0, r1) * libm.sin(Math.PI / 12),
+    limb("merus", hip, elbow, r0, r1),
+    limb("carpus", elbow, wrist, r1, r2),
+    group({ key: `movableFinger${mark}` }, [
+      ...teeth(turnTeeth, -1, "teeth"),
+      ...solid("shell", [P.polyline(ccw(at(moving)), true)], lit, outline),
+      ...tipOf(moving, "tip"),
+    ]),
+    group({ key: "palm" }, [
+      ...solid(
+        "shell",
+        [
+          P.polyline(ccw(hand), true),
+          P.smooth(ccw(belly), true),
+          P.smooth(ccw(ring(s.at(wrist), r2 * 0.95)), true),
+        ],
+        base,
+        outline,
+      ),
+    ]),
+    group({ key: `fixedFinger${mark}` }, [
+      path(P.polyline(at(cut.slit)), {
+        key: "bite",
+        color: pen.edge(still),
+        width: 0.012 * L,
+        cap: "round",
+        join: "round",
       }),
-      () => limb("merus", hip, elbow, r0, r1),
-    ),
-    piece(
-      pen,
-      "carpus",
-      () => ({
-        sig: sigOf(elbow, wrist, r1, r2),
-        probes: [s.at(elbow), s.at(wrist)],
-        round: Math.max(r1, r2),
-        facet: Math.max(r1, r2) * libm.sin(Math.PI / 12),
-      }),
-      () => limb("carpus", elbow, wrist, r1, r2),
-    ),
-    piece(
-      pen,
-      `movableFinger${mark}`,
-      () => ({ sig: sigOf(plane, gape), probes: at(moving), round: 0 }),
-      () =>
-        group({ key: `movableFinger${mark}` }, [
-          ...teeth(turnTeeth, -1, "teeth"),
-          ...solid("shell", [P.polyline(ccw(at(moving)), true)], lit, outline),
-          ...tipOf(moving, "tip"),
-        ]),
-    ),
-    piece(
-      pen,
-      "palm",
-      () => ({
-        sig: sigOf(plane, c.N, r2),
-        probes: [s.at(wrist), ...hand, ...belly],
-        round: r2,
-      }),
-      () =>
-        group({ key: "palm" }, [
-          ...solid(
-            "shell",
-            [
-              P.polyline(ccw(hand), true),
-              P.smooth(ccw(belly), true),
-              P.smooth(ccw(ring(s.at(wrist), r2 * 0.95)), true),
-            ],
-            base,
-            outline,
-          ),
-        ]),
-    ),
-    piece(
-      pen,
-      `fixedFinger${mark}`,
-      () => ({ sig: plane, probes: at(fixed), round: 0 }),
-      () =>
-        group({ key: `fixedFinger${mark}` }, [
-          path(P.polyline(at(cut.slit)), {
-            key: "bite",
-            color: pen.edge(still),
-            width: 0.012 * L,
-            cap: "round",
-            join: "round",
-          }),
-          ...teeth(cut.biteFixed, 1, "teeth"),
-          polygon(at(fixed), { key: "shell", fill: still, stroke: null }),
-          ...tipOf(cut.hand, "tip"),
-        ]),
-    ),
+      ...teeth(cut.biteFixed, 1, "teeth"),
+      polygon(at(fixed), { key: "shell", fill: still, stroke: null }),
+      ...tipOf(cut.hand, "tip"),
+    ]),
   ]);
 }
-
-/** A claw as a piece, its own pieces posed apart when it is drawn again. */
-const clawPiece = (pen: Pen, c: Claw): Element =>
-  piece(
-    pen,
-    c.key,
-    () => ({ sig: sigOf(c), probes: [], round: 0 }),
-    () => drawClaw(pen, c),
-    true,
-  );
 
 /** A circle's outline as points. */
 function ring(c: Vec, r: number, n = 12): Vec[] {
@@ -2745,46 +2234,35 @@ function drawLeg(pen: Pen, l: Leg): Element {
   // that leg would end on the arm that hides them.
   const front = b.form === "crab" && b.view === "side" && b.facing === "front";
   const from = front && l.key.startsWith("leg1") ? 1 : 0;
-  const last = l.paddle === undefined ? 5 : 4;
-  const bands =
-    b.markings === "bands"
-      ? [undefined, b.colors.accent, undefined, b.colors.accent, undefined]
-      : undefined;
-  // Each segment a piece of its own, pinned to its two joints, as the
-  // limb draws it.
-  const segments: Element[] = [];
-  for (let i = from; i < last; i++) {
-    segments.push(
-      piece(
-        pen,
-        l.segments[i]!,
-        () => ({
-          sig: sigOf(l.joints[i], l.joints[i + 1], l.radii[i], l.radii[i + 1]),
-          probes: [s.at(l.joints[i]!), s.at(l.joints[i + 1]!)],
-          round: Math.max(l.radii[i]!, l.radii[i + 1]!) * 1.02,
-        }),
-        () => {
-          const one = drawLimb(
-            s.cam,
-            {
-              key: l.key,
-              side: l.side,
-              joints: [l.joints[i]!, l.joints[i + 1]!].map(s.turned),
-              segments: [l.segments[i]!],
-              radii: [l.radii[i]!, l.radii[i + 1]!],
-              // The limb is drawn from its first segment shown, and its
-              // bands counted from there.
-              ...(bands === undefined ? {} : { bands: [bands[i - from]] }),
-            },
-            b.colors.legs,
-            tone,
-            k,
-            b.outline,
-          );
-          return one.kind === "group" ? one.children[0]! : one;
-        },
-      ),
-    );
+  const limb = drawLimb(
+    s.cam,
+    {
+      key: l.key,
+      side: l.side,
+      joints: l.joints
+        .slice(from, l.paddle === undefined ? 6 : 5)
+        .map(s.turned),
+      segments: l.segments.slice(from, l.paddle === undefined ? 5 : 4),
+      radii: l.radii.slice(from),
+      ...(b.markings === "bands"
+        ? {
+            bands: [
+              undefined,
+              b.colors.accent,
+              undefined,
+              b.colors.accent,
+              undefined,
+            ],
+          }
+        : {}),
+    },
+    b.colors.legs,
+    tone,
+    k,
+    b.outline,
+  );
+  if (limb.kind !== "group") {
+    return limb;
   }
   const extra: Element[] = [];
   if (l.paddle !== undefined) {
@@ -2803,68 +2281,33 @@ function drawLeg(pen: Pen, l: Leg): Element {
       [0.25, -0.2],
       [0.05, -0.12],
     ];
-    const paddle = l.paddle;
     extra.push(
-      piece(
-        pen,
-        `paddle${l.side === 1 ? "Far" : ""}`,
-        () => ({
-          sig: sigOf(o, d, paddle),
-          probes: inPlane(s, o, norm3(d), paddle, n, oval),
-          round: 0,
+      group({ key: `paddle${l.side === 1 ? "Far" : ""}` }, [
+        path(P.smooth(inPlane(s, o, norm3(d), l.paddle, n, oval), true), {
+          key: "shell",
+          ...painted(b.outline)(tone(b.colors.tail, k + 0.1)),
         }),
-        () =>
-          group({ key: `paddle${l.side === 1 ? "Far" : ""}` }, [
-            path(P.smooth(inPlane(s, o, norm3(d), paddle, n, oval), true), {
-              key: "shell",
-              ...painted(b.outline)(tone(b.colors.tail, k + 0.1)),
-            }),
-          ]),
-      ),
+      ]),
     );
   }
   if (l.pincer) {
     // A finger beside the last segment: a small pincer.
     const [p, d] = [l.joints[4]!, l.joints[5]!];
+    const along = sub3(d, p);
+    const side = norm3(cross3(along, s.v), [0, 0, 1]);
     const r = l.radii[4]!;
+    const a = s.at(add3(p, scale3(side, r * 0.9)));
+    const e = s.at(add3(add3(p, scale3(along, 0.9)), scale3(side, r * 1.25)));
     extra.push(
-      piece(
-        pen,
-        "finger",
-        () => ({
-          sig: sigOf(p, d, r),
-          probes: [s.at(p), s.at(d)],
-          round: r * 1.25,
-          facet: r * 0.6 * libm.sin(Math.PI / 12),
-        }),
-        () => {
-          const along = sub3(d, p);
-          const side = norm3(cross3(along, s.v), [0, 0, 1]);
-          const a = s.at(add3(p, scale3(side, r * 0.9)));
-          const e = s.at(
-            add3(add3(p, scale3(along, 0.9)), scale3(side, r * 1.25)),
-          );
-          return path(round([...ring(a, r * 0.6), ...ring(e, r * 0.16)]), {
-            key: "finger",
-            fill,
-            stroke: null,
-          });
-        },
-      ),
+      path(round([...ring(a, r * 0.6), ...ring(e, r * 0.16)]), {
+        key: "finger",
+        fill,
+        stroke: null,
+      }),
     );
   }
-  return group({ key: l.key }, [...segments, ...extra]);
+  return group({ key: l.key }, [...limb.children, ...extra]);
 }
-
-/** A leg as a piece: pinned to its joints, its segments posed apart when it is drawn again. */
-const legPiece = (pen: Pen, l: Leg): Element =>
-  piece(
-    pen,
-    l.key,
-    () => ({ sig: sigOf(l), probes: [], round: 0 }),
-    () => drawLeg(pen, l),
-    true,
-  );
 
 function drawEye(pen: Pen, e: Eye): Element {
   const { b, s, tone } = pen;
@@ -2918,43 +2361,6 @@ function drawEye(pen: Pen, e: Eye): Element {
   ]);
 }
 
-/** An eye as a piece, pinned to its stalk and the axes of its ball. */
-const eyePiece = (pen: Pen, e: Eye): Element =>
-  piece(
-    pen,
-    `eye${e.side === 1 ? "Far" : ""}`,
-    () => {
-      const [a1, a2, a3] = axesAbout(e.axis);
-      const at = (v: V3, k: number): Vec =>
-        pen.s.at(add3(e.ball, scale3(v, k)));
-      return {
-        sig: sigOf(e),
-        probes: [
-          pen.s.at(e.root),
-          pen.s.at(e.ball),
-          at(a1, e.long),
-          at(a1, -e.long),
-          at(a2, e.r),
-          at(a2, -e.r),
-          at(a3, e.r),
-          at(a3, -e.r),
-        ],
-        round: e.stalk * 1.15,
-        facet: e.stalk * 1.15 * libm.sin(Math.PI / 12),
-      };
-    },
-    () => drawEye(pen, e),
-  );
-
-/** A whisker as a piece, pinned along its length. */
-const whiskerPiece = (pen: Pen, w: Whisker): Element =>
-  piece(
-    pen,
-    w.key,
-    () => ({ sig: sigOf(w), probes: w.pts.map(pen.s.at), round: w.r }),
-    () => drawWhisker(pen, w),
-  );
-
 /** A whisker tapering to its tip, as one filled shape. */
 function drawWhisker(pen: Pen, w: Whisker): Element {
   const { b, s, tone } = pen;
@@ -2982,36 +2388,6 @@ function drawWhisker(pen: Pen, w: Whisker): Element {
 }
 
 // ----- Drawing a crab ------------------------------------------------------------------------
-
-/** A piece of a crab's body, pinned to its carapace: where its rim, dome and belly are. */
-function crabPiece(
-  pen: Pen,
-  key: string,
-  c: Crab,
-  more: readonly unknown[],
-  draw: () => Element,
-): Element {
-  return piece(
-    pen,
-    key,
-    () => ({
-      sig: sigOf(c, ...more),
-      probes: (
-        [
-          [c.front, 0, c.z],
-          [c.back, 0, c.z],
-          [0, c.W / 2, c.z],
-          [0, -c.W / 2, c.z],
-          [0, 0, c.z + c.H],
-          [0, 0, c.z - c.D],
-          [c.front, 0, c.z - c.D],
-        ] as const
-      ).map((p) => pen.s.at(p)),
-      round: 0,
-    }),
-    draw,
-  );
-}
 
 /** A crab's shell from outside: its rim with its teeth, the dome over it, and the grooves across it. */
 function drawShell(pen: Pen, c: Crab): Element {
@@ -3127,16 +2503,9 @@ function drawUnder(pen: Pen, c: Crab, mouth: V3): Element[] {
     }
   }
   const out: Element[] = [
-    crabPiece(pen, "underside", c, [], () =>
-      group(
-        { key: "underside" },
-        solid(
-          "shell",
-          [round(pts)],
-          tone(b.colors.underside, -0.35),
-          b.outline,
-        ),
-      ),
+    group(
+      { key: "underside" },
+      solid("shell", [round(pts)], tone(b.colors.underside, -0.35), b.outline),
     ),
   ];
   if (b.view === "below" || dot3(s.v, [1, 0, 0]) < -0.1) {
@@ -3144,30 +2513,28 @@ function drawUnder(pen: Pen, c: Crab, mouth: V3): Element[] {
   }
   const L = c.L;
   out.push(
-    crabPiece(pen, "mouthparts", c, [mouth], () =>
-      group(
-        { key: "mouthparts" },
-        ([1, -1] as const).map((side) =>
-          path(
-            P.smooth(
-              (
-                [
-                  [0.006, 0.06],
-                  [0.06, 0.075],
-                  [0.108, 0.06],
-                  [0.112, -0.01],
-                  [0.085, -0.07],
-                  [0.04, -0.085],
-                  [0.006, -0.07],
-                ] as const
-              ).map(([y, z0]) => s.at(add3(mouth, [0, side * y * L, z0 * L]))),
-              true,
-            ),
-            {
-              key: side === 1 ? "maxillipedFar" : "maxilliped",
-              ...painted(b.outline)(tone(b.colors.underside, -0.7)),
-            },
+    group(
+      { key: "mouthparts" },
+      ([1, -1] as const).map((side) =>
+        path(
+          P.smooth(
+            (
+              [
+                [0.006, 0.06],
+                [0.06, 0.075],
+                [0.108, 0.06],
+                [0.112, -0.01],
+                [0.085, -0.07],
+                [0.04, -0.085],
+                [0.006, -0.07],
+              ] as const
+            ).map(([y, z0]) => s.at(add3(mouth, [0, side * y * L, z0 * L]))),
+            true,
           ),
+          {
+            key: side === 1 ? "maxillipedFar" : "maxilliped",
+            ...painted(b.outline)(tone(b.colors.underside, -0.7)),
+          },
         ),
       ),
     ),
@@ -3203,31 +2570,25 @@ function drawBelly(pen: Pen, c: Crab): Element[] {
   ];
   const on = (pts: readonly Vec[]): Vec[] =>
     pts.map(([x, y]) => s.at([x * L, y * L, z0]));
-  const sternum = (): Element =>
-    group({ key: "sternum" }, [
-      path(P.smooth(ccw(on(dense(both, true, 2))), true), {
-        key: "shell",
-        ...painted(b.outline)(base),
-      }),
-      path(
-        [0.16, 0.02, -0.12].flatMap((x) =>
-          [-1, 1].flatMap((sd) =>
-            P.polyline(
-              on([
-                [x + 0.015, sd * 0.1],
-                [x - 0.03, sd * 0.3],
-              ]),
-            ),
+  const sternum = group({ key: "sternum" }, [
+    path(P.smooth(ccw(on(dense(both, true, 2))), true), {
+      key: "shell",
+      ...painted(b.outline)(base),
+    }),
+    path(
+      [0.16, 0.02, -0.12].flatMap((x) =>
+        [-1, 1].flatMap((sd) =>
+          P.polyline(
+            on([
+              [x + 0.015, sd * 0.1],
+              [x - 0.03, sd * 0.3],
+            ]),
           ),
         ),
-        {
-          key: "sutures",
-          color: pen.edge(base),
-          width: 0.012 * L,
-          cap: "round",
-        },
       ),
-    ]);
+      { key: "sutures", color: pen.edge(base), width: 0.012 * L, cap: "round" },
+    ),
+  ]);
   // Each segment's two ends [ahead, half width], back to front, then the telson.
   const male = [
     [-0.45, 0.2],
@@ -3251,85 +2612,75 @@ function drawBelly(pen: Pen, c: Crab): Element[] {
   ];
   const ends = b.sex === "male" ? male : female;
   const skin = tone(mix(b.colors.underside, b.colors.carapace, 0.3), 0.2);
-  const segments = (): Element[] => {
-    const segs: Element[] = [];
-    for (let i = 0; i + 1 < ends.length; i++) {
-      const [x0, w0] = ends[i]!;
-      const [x1, w1] = ends[i + 1]!;
-      const tip = i === ends.length - 2;
-      const pts: Mark[] = tip
-        ? [
-            [x0!, w0!],
-            [x0! + 0.6 * (x1! - x0!), 0.62 * w0!],
-            [x1!, 0],
-            [x0! + 0.6 * (x1! - x0!), -0.62 * w0!],
-            [x0!, -w0!],
-          ]
-        : [
-            [x0!, w0!],
-            [x1!, w1!],
-            [x1!, -w1!],
-            [x0!, -w0!],
-          ];
-      segs.push(
-        group({ key: tip ? "telson" : `segment${i + 1}` }, [
-          tip
-            ? path(P.smooth(on(pts.map(([x, y]) => [x, y])), true), {
-                key: "shell",
-                ...painted(b.outline)(skin),
-              })
-            : polygon(on(pts.map(([x, y]) => [x, y])), {
-                key: "shell",
-                ...painted(b.outline)(skin),
-              }),
-          path(
-            P.polyline(
-              on([pts[0]!, pts[pts.length - 1]!].map(([x, y]) => [x, y])),
-            ),
-            {
-              key: "joint",
-              color: pen.edge(skin),
-              width: 0.014 * L,
-              cap: "round",
-            },
+  const segs: Element[] = [];
+  for (let i = 0; i + 1 < ends.length; i++) {
+    const [x0, w0] = ends[i]!;
+    const [x1, w1] = ends[i + 1]!;
+    const tip = i === ends.length - 2;
+    const pts: Mark[] = tip
+      ? [
+          [x0!, w0!],
+          [x0! + 0.6 * (x1! - x0!), 0.62 * w0!],
+          [x1!, 0],
+          [x0! + 0.6 * (x1! - x0!), -0.62 * w0!],
+          [x0!, -w0!],
+        ]
+      : [
+          [x0!, w0!],
+          [x1!, w1!],
+          [x1!, -w1!],
+          [x0!, -w0!],
+        ];
+    segs.push(
+      group({ key: tip ? "telson" : `segment${i + 1}` }, [
+        tip
+          ? path(P.smooth(on(pts.map(([x, y]) => [x, y])), true), {
+              key: "shell",
+              ...painted(b.outline)(skin),
+            })
+          : polygon(on(pts.map(([x, y]) => [x, y])), {
+              key: "shell",
+              ...painted(b.outline)(skin),
+            }),
+        path(
+          P.polyline(
+            on([pts[0]!, pts[pts.length - 1]!].map(([x, y]) => [x, y])),
           ),
-        ]),
-      );
-    }
-    return segs;
-  };
-  return [
-    crabPiece(pen, "sternum", c, [], sternum),
-    crabPiece(pen, "abdomen", c, [], () =>
-      group({ key: "abdomen" }, segments()),
-    ),
-  ];
+          {
+            key: "joint",
+            color: pen.edge(skin),
+            width: 0.014 * L,
+            cap: "round",
+          },
+        ),
+      ]),
+    );
+  }
+  return [sternum, group({ key: "abdomen" }, segs)];
 }
 
 function drawCrab(pen: Pen, g: Solved): Element[] {
   const { b, s } = pen;
   const c = g.crab!;
-  const eyes = g.eyes.map((e) => eyePiece(pen, e));
-  const whiskers = g.whiskers.map((w) => whiskerPiece(pen, w));
+  const eyes = g.eyes.map((e) => drawEye(pen, e));
+  const whiskers = g.whiskers.map((w) => drawWhisker(pen, w));
   const legs = [...g.legs].sort((x, y) => deep(s, x) - deep(s, y));
   const legEls = (which: (l: Leg) => boolean): Element[] =>
-    legs.filter(which).map((l) => legPiece(pen, l));
+    legs.filter(which).map((l) => drawLeg(pen, l));
   const claw = (side: Side): Element[] =>
-    g.claws.filter((x) => x.side === side).map((x) => clawPiece(pen, x));
+    g.claws.filter((x) => x.side === side).map((x) => drawClaw(pen, x));
   const all = (): Element[] =>
     [...g.claws]
       .sort((x, y) => s.depth(x.joints[2]) - s.depth(y.joints[2]))
-      .map((x) => clawPiece(pen, x));
+      .map((x) => drawClaw(pen, x));
   if (b.view === "below") {
-    const shell = crabPiece(pen, "carapace", c, [], () =>
-      group(
-        { key: "carapace" },
-        solid(
-          "shell",
-          [P.polyline(ccw(c.rim.map(([x, y]) => s.at([x, y, c.z]))), true)],
-          pen.tone(b.colors.underside, -0.75),
-          b.outline,
-        ),
+    const shell = group(
+      { key: "carapace" },
+      solid(
+        "shell",
+        [P.polyline(ccw(c.rim.map(([x, y]) => s.at([x, y, c.z]))), true)],
+        pen.tone(b.colors.underside, -0.75),
+        b.outline,
       ),
     );
     return [
@@ -3346,7 +2697,7 @@ function drawCrab(pen: Pen, g: Solved): Element[] {
       ...legEls(() => true),
       ...all(),
       ...whiskers,
-      crabPiece(pen, "carapace", c, [], () => drawShell(pen, c)),
+      drawShell(pen, c),
       ...eyes,
     ];
   }
@@ -3354,7 +2705,7 @@ function drawCrab(pen: Pen, g: Solved): Element[] {
     return [
       ...legEls(() => true),
       ...drawUnder(pen, c, g.mouth),
-      crabPiece(pen, "carapace", c, [], () => drawShell(pen, c)),
+      drawShell(pen, c),
       ...whiskers,
       ...eyes,
       ...all(),
@@ -3367,7 +2718,7 @@ function drawCrab(pen: Pen, g: Solved): Element[] {
     ...drawUnder(pen, c, g.mouth),
     ...whiskers.slice(0, 1),
     ...eyes.slice(0, 1),
-    crabPiece(pen, "carapace", c, [], () => drawShell(pen, c)),
+    drawShell(pen, c),
     ...whiskers.slice(1),
     ...eyes.slice(1),
     ...claw(-1),
@@ -3409,55 +2760,6 @@ function jointed(s: Sight, p: Placed, before: Placed): P.Path {
     }
   }
   return P.polyline(ccw(hull(pts)), true);
-}
-
-/** Points that pin a plate: its axis and its skin above, below and to each side, along it. */
-function plateProbes(s: Sight, p: Placed): Vec[] {
-  return [0, 0.5, 1].flatMap((u) => {
-    const [rx, ry] = radiiAt(p, u);
-    return [
-      onPlate(p, u),
-      onPlate(p, u, ry),
-      onPlate(p, u, -ry),
-      onPlate(p, u, 0, rx),
-      onPlate(p, u, 0, -rx),
-    ].map(s.at);
-  });
-}
-
-/** A piece of a long body's front, pinned to its carapace. */
-const caraPiece = (
-  pen: Pen,
-  key: string,
-  l: Long,
-  draw: () => Element,
-  more: readonly Vec[] = [],
-): Element =>
-  piece(
-    pen,
-    key,
-    () => ({
-      sig: sigOf(l.cara, l.rostrum),
-      probes: [...plateProbes(pen.s, l.cara), ...more],
-      round: 0,
-    }),
-    draw,
-  );
-
-/** Where a segment's flaps hang to, which the tail flip draws up. */
-function flapTips(pen: Pen, p: Placed, flex: number, i: number): Vec[] {
-  const shrimp = pen.b.form === "shrimp";
-  const [, ry] = radiiAt(p, 0.5);
-  const long =
-    (shrimp ? 0.85 : 0.6) * ry * (i === 5 ? 0.7 : 1) * (1 - 0.6 * flex);
-  return ([1, -1] as const).map((side) =>
-    pen.s.at(
-      add3(
-        add3(skinAt(p, 0.62, side * 118), scale3(p.up, -long)),
-        scale3(p.dir, 0.05 * p.plate.len),
-      ),
-    ),
-  );
 }
 
 /** One segment of the abdomen: its hoop, the flap hanging from its near side, and its edge over the next. */
@@ -3807,7 +3109,6 @@ function drawFan(pen: Pen, l: Long): Element {
   const k = p.plate.len * b.q.tail;
   const color = b.colors.tail;
   const blade = (
-    within: string,
     key: string,
     shape: readonly Vec[],
     root: V3,
@@ -3825,100 +3126,67 @@ function drawFan(pen: Pen, l: Long): Element {
       ),
     );
     const Y = norm3(add3(scale3(p.dir, -libm.sin(a)), [0, libm.cos(a), 0]));
-    const at = (x: number, y: number, n: number): Vec =>
-      s.at(
-        add3(
-          root,
-          add3(
-            add3(scale3(X, x * len), scale3(Y, y * narrow * len)),
-            scale3(p.up, n * len),
-          ),
-        ),
-      );
-    const drawBlade = (): Element => {
-      const flat = inPlane(
-        s,
-        root,
-        X,
-        Y,
-        len,
-        shape.map(([x, y]) => [x, y * narrow]),
-      );
-      const body = ellipsoid(
-        s.cam,
-        s.turned(add3(root, scale3(X, 0.5 * len))),
-        axesOf(
-          s,
-          scale3(X, 0.5 * len),
-          scale3(Y, 0.16 * narrow * len),
-          scale3(p.up, 0.05 * len),
-        ),
-        20,
-      );
-      const fill = tone(color, shade);
-      const vein = P.polyline([
-        s.at(add3(root, scale3(X, 0.1 * len))),
-        s.at(add3(root, scale3(X, 0.8 * len))),
-      ]);
-      return group({ key }, [
-        ...solid(
-          "shell",
-          [P.smooth(ccw(flat), true), P.smooth(ccw(body), true)],
-          fill,
-          b.outline,
-        ),
-        ...(b.markings === "bands"
-          ? [
-              polygon(
-                inPlane(
-                  s,
-                  root,
-                  X,
-                  Y,
-                  len,
-                  clipWhere<Vec>(
-                    dense(
-                      shape.map(([x, y]) => [x, y * narrow]),
-                      true,
-                      3,
-                    ),
-                    (q) => q[0] - 0.62,
-                    (q, r, t) => [lerp(q[0], r[0], t), lerp(q[1], r[1], t)],
-                  ),
-                ),
-                {
-                  key: "band",
-                  fill: tone(b.colors.accent, shade),
-                  stroke: null,
-                },
-              ),
-            ]
-          : []),
-        path(vein, {
-          key: "rib",
-          color: pen.edge(fill),
-          width: 0.005 * l.T,
-          cap: "round",
-        }),
-      ]);
-    };
-    return piece(
-      pen,
-      within === "" ? key : `${within}/${key}`,
-      () => ({
-        sig: sigOf(root, X, Y, len, narrow, p.up, shade),
-        probes: [
-          at(0, 0, 0),
-          at(1, 0, 0),
-          at(0.5, 0.3, 0),
-          at(0.5, -0.3, 0),
-          at(0.5, 0, 0.05),
-          at(0.5, 0, -0.05),
-        ],
-        round: 0,
-      }),
-      () => drawBlade(),
+    const flat = inPlane(
+      s,
+      root,
+      X,
+      Y,
+      len,
+      shape.map(([x, y]) => [x, y * narrow]),
     );
+    const body = ellipsoid(
+      s.cam,
+      s.turned(add3(root, scale3(X, 0.5 * len))),
+      axesOf(
+        s,
+        scale3(X, 0.5 * len),
+        scale3(Y, 0.16 * narrow * len),
+        scale3(p.up, 0.05 * len),
+      ),
+      20,
+    );
+    const fill = tone(color, shade);
+    const vein = P.polyline([
+      s.at(add3(root, scale3(X, 0.1 * len))),
+      s.at(add3(root, scale3(X, 0.8 * len))),
+    ]);
+    return group({ key }, [
+      ...solid(
+        "shell",
+        [P.smooth(ccw(flat), true), P.smooth(ccw(body), true)],
+        fill,
+        b.outline,
+      ),
+      ...(b.markings === "bands"
+        ? [
+            polygon(
+              inPlane(
+                s,
+                root,
+                X,
+                Y,
+                len,
+                clipWhere<Vec>(
+                  dense(
+                    shape.map(([x, y]) => [x, y * narrow]),
+                    true,
+                    3,
+                  ),
+                  (q) => q[0] - 0.62,
+                  (q, r, t) => [lerp(q[0], r[0], t), lerp(q[1], r[1], t)],
+                ),
+              ),
+              { key: "band", fill: tone(b.colors.accent, shade), stroke: null },
+            ),
+          ]
+        : []),
+      path(vein, {
+        key: "rib",
+        color: pen.edge(fill),
+        width: 0.005 * l.T,
+        cap: "round",
+      }),
+    ]);
   };
   const els: Element[] = [];
   const end = l.abd[5]!;
@@ -3927,10 +3195,8 @@ function drawFan(pen: Pen, l: Long): Element {
     const root = onPlate(end, 0.96, 0, side * 0.55 * rx);
     const u = shrimp ? 1.35 : 1.5;
     els.push(
-      // A plain group: its blades are pieces.
       group({ key: `uropod${side === 1 ? "Far" : ""}` }, [
         blade(
-          `uropod${side === 1 ? "Far" : ""}`,
           "exopod",
           BLADES.exopod,
           root,
@@ -3941,7 +3207,6 @@ function drawFan(pen: Pen, l: Long): Element {
           shrimp ? 0.72 : 1,
         ),
         blade(
-          `uropod${side === 1 ? "Far" : ""}`,
           "endopod",
           BLADES.endopod,
           root,
@@ -3956,7 +3221,6 @@ function drawFan(pen: Pen, l: Long): Element {
   }
   els.push(
     blade(
-      "",
       "telson",
       BLADES.telson,
       onPlate(end, 0.94, 0.2 * radiiAt(end, 1)[1]),
@@ -4017,55 +3281,31 @@ function drawPleopods(pen: Pen, l: Long, side: Side): Element {
       [0, -0.07],
     ];
     els.push(
-      piece(
-        pen,
-        `pleopod${i + 1}`,
-        () => ({
-          sig: sigOf(root, X, Y, len, color),
-          probes: inPlane(s, root, X, Y, len, leaf),
-          round: 0,
+      group({ key: `pleopod${i + 1}` }, [
+        path(P.smooth(inPlane(s, root, X, Y, len, leaf), true), {
+          key: "shell",
+          ...painted(b.outline)(color),
         }),
-        () =>
-          group({ key: `pleopod${i + 1}` }, [
-            path(P.smooth(inPlane(s, root, X, Y, len, leaf), true), {
-              key: "shell",
-              ...painted(b.outline)(color),
-            }),
-            path(
-              P.polyline([
-                s.at(add3(root, scale3(X, 0.36 * len))),
-                s.at(add3(root, scale3(X, 0.92 * len))),
-              ]),
-              {
-                key: "fringe",
-                color:
-                  b.markings === "bands"
-                    ? tone(b.colors.accent, 0)
-                    : pen.edge(color),
-                width: 0.005 * l.T,
-                cap: "round",
-              },
-            ),
+        path(
+          P.polyline([
+            s.at(add3(root, scale3(X, 0.36 * len))),
+            s.at(add3(root, scale3(X, 0.92 * len))),
           ]),
-      ),
+          {
+            key: "fringe",
+            color:
+              b.markings === "bands"
+                ? tone(b.colors.accent, 0)
+                : pen.edge(color),
+            width: 0.005 * l.T,
+            cap: "round",
+          },
+        ),
+      ]),
     );
   }
   return group({ key: `pleopods${side === 1 ? "Far" : ""}` }, els);
 }
-
-/** A side's pleopods as a piece, pinned to the segments they hang from. */
-const pleopodsPiece = (pen: Pen, l: Long, side: Side): Element =>
-  piece(
-    pen,
-    `pleopods${side === 1 ? "Far" : ""}`,
-    () => ({
-      sig: sigOf(l.abd.slice(0, 5), l.flex, cycle(pen.b.swim).phase),
-      probes: [],
-      round: 0,
-    }),
-    () => drawPleopods(pen, l, side),
-    true,
-  );
 
 /** One beat of a pleopod: forward, then hard back, 0 at either end. */
 function stroke(u: number): number {
@@ -4076,20 +3316,15 @@ function stroke(u: number): number {
 }
 
 /** A shrimp's antennal scales: a broad flat blade under each eye, the length of its rostrum. */
-function scaleOf(pen: Pen, l: Long, side: Side) {
+function drawScale(pen: Pen, l: Long, side: Side): Element {
+  const { b, s } = pen;
   const p = l.cara;
   const [rx, ry] = radiiAt(p, 0.02);
   const len = 0.14 * l.T;
   const root = onPlate(p, 0.06, -0.42 * ry, side * 0.5 * rx);
   const X = norm3([1, side * 0.12, -0.04]);
   // Turned flat to the viewer, as the claws are.
-  const Y = norm3(cross3(pen.s.v, X));
-  return { root, X, Y, len };
-}
-
-function drawScale(pen: Pen, l: Long, side: Side): Element {
-  const { b, s } = pen;
-  const { root, X, Y, len } = scaleOf(pen, l, side);
+  const Y = norm3(cross3(s.v, X));
   return group({ key: `antennalScale${side === 1 ? "Far" : ""}` }, [
     path(
       P.smooth(
@@ -4115,11 +3350,12 @@ function drawScale(pen: Pen, l: Long, side: Side): Element {
 }
 
 /** The last mouthparts, a short pair of legs folded forward under the head. */
-function mouthOf(pen: Pen, l: Long, side: Side) {
+function drawMouth(pen: Pen, l: Long, side: Side): Element {
+  const { b, s, tone } = pen;
   const p = l.cara;
   const [rx, ry] = radiiAt(p, 0.1);
   const T = l.T;
-  const shrimp = pen.b.form === "shrimp";
+  const shrimp = b.form === "shrimp";
   const a = onPlate(
     p,
     shrimp ? 0.24 : 0,
@@ -4133,13 +3369,7 @@ function mouthOf(pen: Pen, l: Long, side: Side) {
     side * 0.4 * rx,
   );
   const e = add3(m, [(shrimp ? 0.035 : 0.06) * T, 0, -0.012 * T]);
-  return { a, m, e };
-}
-
-function drawMouth(pen: Pen, l: Long, side: Side): Element {
-  const { b, s, tone } = pen;
-  const { a, m, e } = mouthOf(pen, l, side);
-  const r = l.T * (b.form === "shrimp" ? 0.007 : 0.011);
+  const r = T * (shrimp ? 0.007 : 0.011);
   return group({ key: `maxilliped${side === 1 ? "Far" : ""}` }, [
     path(
       [
@@ -4155,43 +3385,6 @@ function drawMouth(pen: Pen, l: Long, side: Side): Element {
   ]);
 }
 
-const rostrumPiece = (pen: Pen, l: Long): Element =>
-  caraPiece(pen, "rostrum", l, () => drawRostrum(pen, l), [
-    pen.s.at(
-      onPlate(
-        l.cara,
-        -l.rostrum / l.cara.plate.len,
-        0.45 * radiiAt(l.cara, 0.06)[1],
-      ),
-    ),
-  ]);
-
-/** A shrimp's antennal scale as a piece, pinned to its carapace and its own blade. */
-function scalePiece(pen: Pen, l: Long, side: Side): Element {
-  const { root, X, Y, len } = scaleOf(pen, l, side);
-  return caraPiece(
-    pen,
-    `antennalScale${side === 1 ? "Far" : ""}`,
-    l,
-    () => drawScale(pen, l, side),
-    [root, add3(root, scale3(X, len)), add3(root, scale3(Y, 0.14 * len))].map(
-      pen.s.at,
-    ),
-  );
-}
-
-/** A maxilliped as a piece, pinned to its carapace and its own joints. */
-function mouthPiece(pen: Pen, l: Long, side: Side): Element {
-  const { a, m, e } = mouthOf(pen, l, side);
-  return caraPiece(
-    pen,
-    `maxilliped${side === 1 ? "Far" : ""}`,
-    l,
-    () => drawMouth(pen, l, side),
-    [a, m, e].map(pen.s.at),
-  );
-}
-
 function drawLong(pen: Pen, g: Solved): Element[] {
   const { b } = pen;
   const l = g.long!;
@@ -4200,96 +3393,63 @@ function drawLong(pen: Pen, g: Solved): Element[] {
     side: Side,
     draw: (pen: Pen, x: T) => Element,
   ): Element[] => of.filter((x) => x.side === side).map((x) => draw(pen, x));
-  const s = pen.s;
-  const segment = (p: Placed, i: number): Element => {
-    const before = i === 0 ? l.cara : l.abd[i - 1]!;
-    return piece(
-      pen,
-      p.plate.part,
-      () => ({
-        sig: sigOf(p, before, l.flex, i),
-        probes: [
-          ...plateProbes(s, p),
-          ...plateProbes(s, before).slice(10),
-          ...flapTips(pen, p, l.flex, i),
-        ],
-        round: 0,
-      }),
-      () => drawSegment(pen, p, before, l.flex, i),
-    );
-  };
-  const abdomen = piece(
-    pen,
-    "abdomen",
-    () => ({ sig: sigOf(l.cara, l.abd, l.flex), probes: [], round: 0 }),
-    () =>
-      group(
-        { key: "abdomen" },
-        l.abd.map((p, i) => segment(p, i)).toReversed(),
-      ),
-    true,
+  const abdomen = group(
+    { key: "abdomen" },
+    l.abd
+      .map((p, i) =>
+        drawSegment(pen, p, i === 0 ? l.cara : l.abd[i - 1]!, l.flex, i),
+      )
+      .toReversed(),
   );
-  const tail = piece(
-    pen,
-    "tail",
-    () => ({
-      sig: sigOf(l.fan, l.abd[5], l.flex, b.feeling.sense),
-      probes: [],
-      round: 0,
-    }),
-    () => drawFan(pen, l),
-    true,
-  );
-  const body = [tail, abdomen];
+  const body = [drawFan(pen, l), abdomen];
   const long = (w: Whisker): boolean =>
     w.key.startsWith("antenna") && !w.key.startsWith("antennule");
   const short = g.whiskers.filter((w) => !long(w));
   const lashes = g.whiskers.filter(long);
   if (b.view === "above") {
     return [
-      ...lashes.map((w) => whiskerPiece(pen, w)),
-      ...g.legs.map((x) => legPiece(pen, x)),
-      ...g.claws.map((x) => clawPiece(pen, x)),
+      ...lashes.map((w) => drawWhisker(pen, w)),
+      ...g.legs.map((x) => drawLeg(pen, x)),
+      ...g.claws.map((x) => drawClaw(pen, x)),
       ...body,
       ...(b.form === "shrimp"
-        ? [scalePiece(pen, l, 1), scalePiece(pen, l, -1)]
+        ? [drawScale(pen, l, 1), drawScale(pen, l, -1)]
         : []),
-      ...short.map((w) => whiskerPiece(pen, w)),
-      caraPiece(pen, "carapace", l, () => drawCara(pen, l)),
-      ...g.eyes.map((e) => eyePiece(pen, e)),
-      rostrumPiece(pen, l),
+      ...short.map((w) => drawWhisker(pen, w)),
+      drawCara(pen, l),
+      ...g.eyes.map((e) => drawEye(pen, e)),
+      drawRostrum(pen, l),
     ];
   }
   return [
-    ...on(lashes, 1, whiskerPiece),
-    ...on(g.legs, 1, legPiece),
-    ...on(g.claws, 1, clawPiece),
-    pleopodsPiece(pen, l, 1),
-    pleopodsPiece(pen, l, -1),
-    ...on(g.legs, -1, legPiece),
+    ...on(lashes, 1, drawWhisker),
+    ...on(g.legs, 1, drawLeg),
+    ...on(g.claws, 1, drawClaw),
+    drawPleopods(pen, l, 1),
+    drawPleopods(pen, l, -1),
+    ...on(g.legs, -1, drawLeg),
     ...body,
-    mouthPiece(pen, l, 1),
-    ...(b.form === "shrimp" ? [scalePiece(pen, l, 1)] : []),
+    drawMouth(pen, l, 1),
+    ...(b.form === "shrimp" ? [drawScale(pen, l, 1)] : []),
     // The far eye is behind the rostrum, all but a sliver of it.
-    ...on(short, 1, whiskerPiece),
-    ...on(short, -1, whiskerPiece),
-    rostrumPiece(pen, l),
-    ...(b.form === "shrimp" ? [scalePiece(pen, l, -1)] : []),
-    caraPiece(pen, "carapace", l, () => drawCara(pen, l)),
-    mouthPiece(pen, l, -1),
-    ...on(lashes, -1, whiskerPiece),
-    ...on(g.eyes, -1, eyePiece),
-    ...on(g.claws, -1, clawPiece),
+    ...on(short, 1, drawWhisker),
+    ...on(short, -1, drawWhisker),
+    drawRostrum(pen, l),
+    ...(b.form === "shrimp" ? [drawScale(pen, l, -1)] : []),
+    drawCara(pen, l),
+    drawMouth(pen, l, -1),
+    ...on(lashes, -1, drawWhisker),
+    ...on(g.eyes, -1, drawEye),
+    ...on(g.claws, -1, drawClaw),
   ];
 }
 
 export function drawCrustacean(
   b: CrustaceanBuild,
   rootKey = "crustacean",
-  poser?: Poser,
 ): Element[] {
   const g = solve(b);
-  const pen = penOf(b, g.s, poser);
+  const pen = penOf(b, g.s);
   const out = b.form === "crab" ? drawCrab(pen, g) : drawLong(pen, g);
   const flip = b.facing === "left" ? -1 : 1;
   const q = b.turn?.squash ?? 1;
@@ -4305,82 +3465,6 @@ export function drawCrustacean(
       b.outline === undefined ? out : [silhouette(out, b.outline), ...out],
     ),
   ];
-}
-
-/** The props that pose a crustacean: what a frame of an animation moves. */
-const POSE = [
-  "rise",
-  "lift",
-  "spread",
-  "open",
-  "eyes",
-  "feed",
-  "sense",
-  "curl",
-  "float",
-  "stride",
-  "sidle",
-  "swim",
-  "flip",
-  "pinch",
-  "wave",
-] as const;
-
-/** A crustacean drawn at its mood's own pose, with its pieces, for posing. */
-interface Rig {
-  readonly b: CrustaceanBuild;
-  readonly els: Element[];
-  readonly rig: Poser["rig"];
-  readonly tol: number;
-}
-
-const RIGS = new WeakMap<readonly Element[], Rig>();
-
-/**
- * How far a carried piece's pins may stray: a thousandth of the figure's
- * box, its width or its height times 16/9, whichever is longer, which is
- * three quarters of a pixel when the box fills a frame 800 pixels wide.
- */
-function toleranceOf(b: CrustaceanBuild): number {
-  const [x0, y0, x1, y1] = crustaceanBounds(b);
-  return 0.001 * Math.max(x1 - x0, ((y1 - y0) * 16) / 9);
-}
-
-function rigOf(b: CrustaceanBuild): Rig {
-  const rig: Poser["rig"] = new Map();
-  const tol = toleranceOf(b);
-  const els = drawCrustacean(b, "crustacean", {
-    mode: "keep",
-    rig,
-    at: [],
-    tol,
-  });
-  return { b, els, rig, tol };
-}
-
-/**
- * The build drawn by posing the kept one: its own drawing where every
- * piece reads as the kept one's, else the kept pieces held, carried or
- * drawn again.
- */
-function posedCrustacean(b: CrustaceanBuild, rig: Rig): Element[] {
-  if (sigOf(b) === sigOf(rig.b)) {
-    return rig.els;
-  }
-  const out = drawCrustacean(b, "crustacean", {
-    mode: "pose",
-    rig: rig.rig,
-    at: [],
-    tol: rig.tol,
-  });
-  const now = out[0]!;
-  const was = rig.els[0]!;
-  return now.kind === "group" &&
-    was.kind === "group" &&
-    now.children.length === was.children.length &&
-    now.children.every((c, i) => c === was.children[i])
-    ? rig.els
-    : out;
 }
 
 function turnedX(
@@ -4844,34 +3928,7 @@ export const Crustacean = component({
   presets: "asset",
   fixes: { outline: "outline" },
   blends: ["facing"],
-  render: (p: Props, ctx) => {
-    // Drawn once at its mood's own pose, kept apart from the pose props,
-    // and posed each frame: a frame of a pose prop builds only what moves.
-    const b = buildIn(p, ctx);
-    const still = Object.fromEntries(
-      Object.entries(p).filter(
-        ([k]) => !(POSE as readonly string[]).includes(k),
-      ),
-    );
-    const rest = (q: Record<string, unknown>): Props => ({
-      ...(q as Props),
-      stride: 0,
-      sidle: 0,
-      swim: 0,
-      flip: 0,
-      pinch: 0,
-      wave: 0,
-    });
-    const kept = keptPart("body", still, ctx, (q, c) => {
-      const rig = rigOf(buildIn(rest(q), c));
-      RIGS.set(rig.els, rig);
-      return rig.els;
-    });
-    return posedCrustacean(
-      b,
-      RIGS.get(kept) ?? rigOf(buildIn(rest(still), ctx)),
-    );
-  },
+  render: (p: Props, ctx) => drawCrustacean(buildIn(p, ctx)),
   anchors: (p: Props, ctx) => crustaceanAnchors(buildIn(p, ctx)),
   bounds: (p: Props) => crustaceanBounds(buildOf(p)),
 });
