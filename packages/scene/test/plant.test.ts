@@ -75,6 +75,8 @@ const spores = (asset: string): boolean =>
 /** The organs a species' close views draw, and the one its first stages grow from. */
 const organsOf = (asset: string): string[] =>
   spores(asset) ? ["leaf", "spores"] : ["leaf", "flower", "fruit", "seed"];
+/** Every organ a close view or a cut may ask for. */
+const ORGANS = ["leaf", "stem", "root", "flower", "fruit", "seed", "spores"];
 const earlyOf = (asset: string): string | null =>
   FORM[asset] === "aquatic" ? null : spores(asset) ? "spores" : "seed";
 
@@ -1301,6 +1303,30 @@ void suite("Plant", () => {
       ["white_water_lily", {}, "grow", 5.5],
       ["white_water_lily", {}, "days", 0.6],
     );
+    // Every organ up close and cut through the drives a whole plant
+    // shows: a wind, a wilt, a flower opening. Most move none of it.
+    for (const asset of SPECIES) {
+      for (const organ of ORGANS) {
+        for (const section of [false, true]) {
+          for (const prop of ["wind", "wilt", "open"]) {
+            const props = { asset, organ, section, [prop]: 0.5 };
+            const f = evaluateScene(scene(props), STANDARD_COMPONENTS, shaper, {
+              assets: PINS,
+            });
+            await f.pending;
+            const drawn = evaluateScene(
+              scene(props),
+              STANDARD_COMPONENTS,
+              shaper,
+              { assets: PINS },
+            );
+            if (errors(drawn).length === 0) {
+              cases.push([asset, { organ, section }, prop, 0.5]);
+            }
+          }
+        }
+      }
+    }
     for (const [asset, extra, prop, value] of cases) {
       const ms = await costOf({ asset, ...extra }, prop, value);
       assert.ok(

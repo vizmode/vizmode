@@ -2458,3 +2458,23 @@ Sheets of every lens species at grow 0, 0.5, 1, 1.5, 2, 2.5 and 2.75, roots and 
 The callouts corpus before (14f357ae) and after: 26 of 459 layouts changed, all with clipped parts (birds' wings and markings, snakes', worms' and fish bands, two primates' bodies and a rodent's haunch); warnings 861 to 858, leader length 5756.7 to 5756.0, crossing leaders 512 to 514. Seventeen are longer or cross more by some measure, as a leader that ended on a hidden line now reaches what shows: the great blue heron at rest gains a warning, its far wing showing only behind the near one, where its old leader ended on the hidden part. Five more draw differently with the same leaders (bald eagle in flight, barn owl, earthworm, emperor penguin), by under a pixel but for the owl's "breast", which stands a little lower. Before-and-after sheets of every changed layout looked at. The plant layouts in the corpus are drawn identically, at stages past the lens. A test labels a band seen through a window, at its edge, inside and beside, and expects each leader to end within the window; it fails before the change.
 
 **Through the hosted engine.** The engine's isolate holds each body plan as a stand-in until a story draws one (scene's lazy.ts), answering its keys and its data without its code. `absent` and `parts` are Plant's code, among its keys, so a stand-in asked for either before its plan has loaded loads it, as it does for `render`; the evaluator asks for them only after the render, so the plan is there. The hosted catalog test now labels a pine's crown at grow 1.5 through the stack's engine, after the catalog is published, and expects the refusal with the stage it reads from; at grow 4 the label commits.
+
+## 2026-12-17: an organ up close or cut, kept through the drives that move none of it (step 6)
+
+The frame-cost check that plays a beat's frames in order (29e20e50) found 44 Plant cases over the 4 ms budget, all through `wilt`, `wind` or `open`, and every one an organ view: leaf sections (21), stem sections (11), the maize's root section (3), the sunflower's fruit (3), the male fern's frond and sorus up close (4), and its spores cut (2). Each read the same on all three drives, from 29 to 32 ms for the oak's and maize's stems and the pea's leaf down to 4.2. Nothing in those views moves: a section is a section in a wind, and a frond up close does not wilt. The render drew the whole view again only because the props had changed.
+
+Kept parts, `keepWarm` and the cycle's kept points are the toolkit. The first is enough here, because none of these views moves with the drive. An organ view is now a kept part, `organ`, when it reads none of the plant's state. Its state reaches the drawing field by field, with getters for a close view and as a function for a cut's wilt, which only the cactus stem asks for. So the reads of the first drawing say whether a view moves. That drawing is made once per view (keyed by its props, with only whether each motion is given, as a given `grow` germinates a seed) with nothing kept. From then on a view is drawn one way. A still view is a kept part from its first frame. A view that reads the state is drawn with the render as before, keeping its own parts: a flower opening keeps its florets, a cactus stem cut in a wilt keeps its interior and skin, and a trap closing, a cone or a seed growing are unchanged. Deciding inside the kept part was tried first and failed: a part nested in another only draws, and the evaluator's memo brought back a frame drawn the other way.
+
+Survey on every species, view and drive, frames played in order with warming credited (2090 cases):
+
+- **Over 4 ms:** 0, from 44.
+- **The views' drive frames:** 0 ms, from 7.7 to 31.7. Their first drawing costs what it did.
+- **Faster:** 155 cases. None slower, and no refusal changes.
+- **The heaviest now:** whole plants, under budget. The pea's wilt reads 3.9 ms and its light 3.7.
+
+What is drawn is unchanged:
+
+- `drawingDigest` on every plan's shows: 1121 of 1121 identical.
+- Every plant in every show, through `wilt`, `wind`, `open`, `sway`, `days` and `light` in steps, played in one process so kept parts are taken as a viewer takes them: 4557 drawings identical, anchors, parts and absences included.
+
+The budget test now covers every organ close and cut that a drive accepts, under `wind`, `wilt` and `open`. It fails before the change (the sunflower's leaf section in a wind, 10.9 ms).

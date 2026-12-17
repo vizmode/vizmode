@@ -2094,6 +2094,130 @@ function drawHerb(
 
 // ----- Drawing ----------------------------------------------------------------------------
 
+/** What an organ up close or cut is drawn from: its build, and its state value by value. */
+interface OrganView extends PlantState {
+  readonly organ: Organ;
+  readonly section: boolean;
+  readonly growing: boolean;
+  readonly b: PlantBuild;
+}
+
+/** The whole each kept organ drawing was drawn with, by the drawing. */
+const ORGAN_WHOLES = new WeakMap<object, Whole>();
+
+/**
+ * Whether an organ's view, by its props but its motions' values, reads
+ * none of the plant's state: found the first time it is drawn.
+ */
+const STILL_VIEWS = new Map<string, boolean>();
+
+/**
+ * An organ up close or cut. Most of a plant's motions move none of it:
+ * a leaf's section is the same in a wind, a wilt or a flower's opening.
+ * A view that reads none of the plant's state is kept apart from the
+ * render, so a drive the whole plant would show costs it nothing. One
+ * that reads the state, a flower opening or a cactus's stem wilting,
+ * is drawn with the render and keeps what does not move apart itself.
+ */
+function organOf(
+  p: Props,
+  organ: Organ,
+  b: PlantBuild,
+  st: PlantState,
+  ctx: RenderContext | undefined,
+): Whole {
+  const draw = (
+    v: OrganView,
+    c: RenderContext | undefined,
+    read: () => void = () => {},
+  ): Whole => {
+    if (v.section) {
+      return sectionOf(
+        p,
+        v.organ,
+        v.b,
+        () => {
+          read();
+          return v.wilt;
+        },
+        c,
+      );
+    }
+    // Read field by field, as the drawing asks for each.
+    const field = <K extends keyof PlantState>(k: K): PlantState[K] => {
+      read();
+      return v[k];
+    };
+    const state: PlantState = {
+      get grow() {
+        return field("grow");
+      },
+      get open() {
+        return field("open");
+      },
+      get wilt() {
+        return field("wilt");
+      },
+      get bend() {
+        return field("bend");
+      },
+      get day() {
+        return field("day");
+      },
+      get year() {
+        return field("year");
+      },
+      get catch() {
+        return field("catch");
+      },
+      get light() {
+        return field("light");
+      },
+    };
+    return drawOrgan(v.organ, v.b, state, v.growing, c);
+  };
+  const view: OrganView = {
+    ...st,
+    organ,
+    section: p.section ?? false,
+    growing: p.grow !== undefined,
+    b,
+  };
+  // By its props but its motions' values: which are given counts, as a
+  // seed's "grow" given germinates it.
+  const given: Record<string, unknown> = { ...p };
+  for (const m of MOTIONS) {
+    given[m] = p[m] !== undefined;
+  }
+  const key = JSON.stringify(given);
+  if (ctx === undefined) {
+    return draw(view, ctx);
+  }
+  let still = STILL_VIEWS.get(key);
+  if (still === undefined) {
+    // Found by drawing it once with nothing kept, so that from its first
+    // frame a view is drawn one way.
+    let reads = false;
+    draw(view, undefined, () => {
+      reads = true;
+    });
+    still = !reads;
+    if (STILL_VIEWS.size > 256) {
+      STILL_VIEWS.clear();
+    }
+    STILL_VIEWS.set(key, still);
+  }
+  if (!still) {
+    return draw(view, ctx);
+  }
+  const els = keptPart("organ", view, ctx, (v, c) => {
+    const whole = draw(v, c);
+    ORGAN_WHOLES.set(whole.els, whole);
+    return whole.els;
+  });
+  return ORGAN_WHOLES.get(els) ?? draw(view, ctx);
+}
+
 function wholeOf(
   p: Props,
   b: PlantBuild,
@@ -2101,9 +2225,7 @@ function wholeOf(
   ctx: RenderContext | undefined,
 ): Whole {
   if (p.organ !== undefined) {
-    return p.section
-      ? sectionOf(p, p.organ, b, st.wilt, ctx)
-      : drawOrgan(p.organ, b, st, p.grow !== undefined, ctx);
+    return organOf(p, p.organ, b, st, ctx);
   }
   const roots = p.roots ?? false;
   const whole = formOf(b, st, roots, ctx);
@@ -2352,7 +2474,7 @@ function sectionOf(
   p: Props,
   organ: Organ,
   b: PlantBuild,
-  wilt = 0,
+  wilt: () => number = () => 0,
   ctx?: RenderContext,
 ): Whole {
   try {
@@ -2465,11 +2587,15 @@ function cutInstead(p: Props, organ: Organ | "fruit"): string {
   return whole ? `, or cut ${list}` : `; cut ${list} instead`;
 }
 
-/** An organ cut, by the organ and the plant's form. */
+/**
+ * An organ cut, by the organ and the plant's form. `wilt` is asked only
+ * by a cut a wilt changes, a cactus's stem, so a kept cut of another
+ * holds through one.
+ */
 function cutOf(
   organ: Organ,
   b: PlantBuild,
-  wilt = 0,
+  wilt: () => number = () => 0,
   ctx?: RenderContext,
 ): Whole {
   if (organ === "root") {
@@ -2510,7 +2636,7 @@ function cutOf(
     return floatingLeafSection(b);
   }
   if (organ === "stem" && b.form === "cactus") {
-    return cactusStemSection(b, wilt, ctx);
+    return cactusStemSection(b, wilt(), ctx);
   }
   if (b.form === "grass") {
     switch (organ) {
