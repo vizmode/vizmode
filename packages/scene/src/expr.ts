@@ -42,6 +42,7 @@ import {
 import { UnitError, convertUnits, dualUnits } from "./units.ts";
 import * as Kit from "./kit.ts";
 import type { Ease } from "./beat.ts";
+import * as libm from "./libm.ts";
 
 /** The easings a window() takes, the beat's own. */
 const EASES: readonly Ease[] = ["smooth", "linear", "in", "out", "snap"];
@@ -302,25 +303,25 @@ const special =
   };
 
 const FUNCTIONS: Readonly<Record<string, Fn>> = {
-  sin: unary("sin", Math.sin),
-  cos: unary("cos", Math.cos),
-  tan: unary("tan", Math.tan),
-  asin: unary("asin", Math.asin),
-  acos: unary("acos", Math.acos),
-  atan: unary("atan", Math.atan),
+  sin: unary("sin", libm.sin),
+  cos: unary("cos", libm.cos),
+  tan: unary("tan", libm.tan),
+  asin: unary("asin", libm.asin),
+  acos: unary("acos", libm.acos),
+  atan: unary("atan", libm.atan),
   sqrt: unary("sqrt", Math.sqrt),
   abs: unary("abs", Math.abs),
-  exp: unary("exp", Math.exp),
-  log: unary("log", Math.log),
-  log10: unary("log10", Math.log10),
+  exp: unary("exp", libm.exp),
+  log: unary("log", libm.log),
+  log10: unary("log10", libm.log10),
   floor: unary("floor", Math.floor),
   ceil: unary("ceil", Math.ceil),
   round: unary("round", Math.round),
   sign: unary("sign", Math.sign),
   deg: unary("deg", (r) => (r * 180) / Math.PI),
   rad: unary("rad", (d) => (d * Math.PI) / 180),
-  atan2: (y, x) => Math.atan2(num(y, "atan2"), num(x, "atan2")),
-  pow: (a, b) => num(a, "pow") ** num(b, "pow"),
+  atan2: (y, x) => libm.atan2(num(y, "atan2"), num(x, "atan2")),
+  pow: (a, b) => libm.pow(num(a, "pow"), num(b, "pow")),
   min: (...a) => Math.min(...a.map((v) => num(v, "min"))),
   max: (...a) => Math.max(...a.map((v) => num(v, "max"))),
   // The component kit's (kit.ts), 0..1 unless given bounds: a bound
@@ -394,7 +395,7 @@ const FUNCTIONS: Readonly<Record<string, Fn>> = {
   polar: (r, a) => {
     const rr = num(r, "polar");
     const aa = num(a, "polar");
-    return [rr * Math.cos(aa), rr * Math.sin(aa)];
+    return [rr * libm.cos(aa), rr * libm.sin(aa)];
   },
   // A complex number is a point [re, im], as a parametric curve takes
   // one, so zeta([0.5, t]) traces the image of the critical line.
@@ -1203,7 +1204,7 @@ export function evaluate(e: Expr, env: Env): Value {
         case "%":
           return combine(l, r, (p, q) => ((p % q) + q) % q, "%");
         case "^":
-          return combine(l, r, (p, q) => p ** q, "^");
+          return combine(l, r, (p, q) => libm.pow(p, q), "^");
         case "==":
           return JSON.stringify(l) === JSON.stringify(r);
         case "!=":
@@ -1286,25 +1287,25 @@ function same(p: number, q: number): boolean {
 
 /** Math functions of numbers alone, as FUNCTIONS computes them. */
 const NUMERIC: Readonly<Record<string, (...a: number[]) => number>> = {
-  sin: Math.sin,
-  cos: Math.cos,
-  tan: Math.tan,
-  asin: Math.asin,
-  acos: Math.acos,
-  atan: Math.atan,
+  sin: libm.sin,
+  cos: libm.cos,
+  tan: libm.tan,
+  asin: libm.asin,
+  acos: libm.acos,
+  atan: libm.atan,
   sqrt: Math.sqrt,
   abs: Math.abs,
-  exp: Math.exp,
-  log: Math.log,
-  log10: Math.log10,
+  exp: libm.exp,
+  log: libm.log,
+  log10: libm.log10,
   floor: Math.floor,
   ceil: Math.ceil,
   round: Math.round,
   sign: Math.sign,
   deg: (r) => (r * 180) / Math.PI,
   rad: (d) => (d * Math.PI) / 180,
-  atan2: (y, x) => Math.atan2(y, x),
-  pow: (a, b) => a ** b,
+  atan2: (y, x) => libm.atan2(y, x),
+  pow: (a, b) => libm.pow(a, b),
   min: (...a) => Math.min(...a),
   max: (...a) => Math.max(...a),
   clamp: (x, lo, hi) => Kit.clamp(x, lo, hi),
@@ -1316,7 +1317,7 @@ const ARITHMETIC: Readonly<Record<string, (p: number, q: number) => number>> = {
   "*": (p, q) => p * q,
   "/": (p, q) => p / q,
   "%": (p, q) => ((p % q) + q) % q,
-  "^": (p, q) => p ** q,
+  "^": (p, q) => libm.pow(p, q),
 };
 
 /**

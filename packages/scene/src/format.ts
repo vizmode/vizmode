@@ -16,6 +16,7 @@
  */
 
 import type { Value } from "./expr.ts";
+import * as libm from "./libm.ts";
 
 export type NumberStyle = "number" | "currency" | "percent";
 
@@ -179,7 +180,7 @@ export function stepDigits(
 /** How many digits after the point a value needs, up to 6. */
 export function decimalsOf(v: number): number {
   for (let d = 0; d < 6; d++) {
-    const scaled = Math.abs(v) * 10 ** d;
+    const scaled = Math.abs(v) * libm.pow(10, d);
     if (Math.abs(scaled - Math.round(scaled)) < 1e-9 * Math.max(1, scaled)) {
       return d;
     }

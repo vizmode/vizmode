@@ -81,6 +81,7 @@ import {
   tonerOf,
   twoBone3,
 } from "./tube.ts";
+import * as libm from "./libm.ts";
 
 const DARK = "#17120f";
 const SCLERA = "#fbfaf7";
@@ -341,7 +342,7 @@ function widthAt(b: ReptileBuild, pl: Plan, s: number): number {
   }
   const u = (s - pl.hip) / (1 - pl.hip);
   const base = crocodilian(b) ? 0.55 : 0.7;
-  return lerp(base, 0.03, Math.pow(u, 0.85));
+  return lerp(base, 0.03, libm.pow(u, 0.85));
 }
 
 /** The half depth at s, in R. */
@@ -374,13 +375,13 @@ interface Motion {
 function motionOf(b: ReptileBuild): Motion {
   const f = b.feeling;
   const flick = cycle(b.flick).phase;
-  const out = b.flick === 0 ? 0 : Math.sin(Math.PI * flick);
+  const out = b.flick === 0 ? 0 : libm.sin(Math.PI * flick);
   return {
     phase: cycle(b.stride).phase,
     walking: b.stride === 0 ? 0 : 1,
     open: clamp(b.open ?? f.gape),
     tongue: Math.max(b.head === "monitor" ? f.tongue : 0, out),
-    lash: b.flick === 0 ? 0 : Math.sin(4 * Math.PI * flick),
+    lash: b.flick === 0 ? 0 : libm.sin(4 * Math.PI * flick),
   };
 }
 
@@ -425,7 +426,7 @@ function bodyOf(b: ReptileBuild, mo: Motion): Body {
   // The walk: a standing wave across the trunk, its nodes past the
   // girdles, so the trunk bows to one side and then the other, and a
   // wave travelling down the tail a quarter step behind.
-  const swing = Math.sin(2 * Math.PI * mo.phase);
+  const swing = libm.sin(2 * Math.PI * mo.phase);
   const bend = 9 * (1 - 0.4 * f.raise);
   const yaw: number[] = s.map((x) => {
     if (x <= pl.sh) {
@@ -436,13 +437,13 @@ function bodyOf(b: ReptileBuild, mo: Motion): Body {
     }
     if (x <= pl.hip) {
       const u = (x - pl.sh) / (pl.hip - pl.sh);
-      return bend * swing * Math.cos(Math.PI * u);
+      return bend * swing * libm.cos(Math.PI * u);
     }
     const u = (x - pl.hip) / (1 - pl.hip);
     // The tail's swing travels down it, so it is never straight.
     return (
       -bend * swing -
-      20 * u * Math.sin(2 * Math.PI * (mo.phase - 0.25) - 2.4 * u)
+      20 * u * libm.sin(2 * Math.PI * (mo.phase - 0.25) - 2.4 * u)
     );
   });
   // The line on the ground, integrated from the snout back.
@@ -451,7 +452,7 @@ function bodyOf(b: ReptileBuild, mo: Motion): Body {
     const a = (((yaw[i - 1]! + yaw[i]!) / 2) * Math.PI) / 180;
     const ds = (s[i]! - s[i - 1]!) * L;
     const [px, py] = xy[i - 1]!;
-    xy.push([px - ds * Math.cos(a), py - ds * Math.sin(a)]);
+    xy.push([px - ds * libm.cos(a), py - ds * libm.sin(a)]);
   }
   const headUp = f.head * 0.9 * R;
   const zAt = (x: number, i: number): number => {
@@ -508,9 +509,9 @@ function legsOf(
     for (const side of [-1, 1] as const) {
       const pair = (name === "fore") === (side === -1) ? 0 : 0.5;
       const a = 2 * Math.PI * (mo.phase + pair);
-      const along = 0.5 * step * Math.sin(a);
+      const along = 0.5 * step * libm.sin(a);
       const lift =
-        0.35 * pl.leg * Math.max(0, Math.sin(a) * Math.cos(a)) * 2 * mo.walking;
+        0.35 * pl.leg * Math.max(0, libm.sin(a) * libm.cos(a)) * 2 * mo.walking;
       const root = add3(
         at.p,
         add3(scale3(at.l, side * 0.72 * at.rx), scale3(at.u, -0.25 * at.ry)),
@@ -622,7 +623,7 @@ function spotsIn(b: ReptileBuild, pl: Plan, s0: number, s1: number): Piece[] {
         color: b.colors.accent,
         at: Array.from({ length: 16 }, (_, i): Corner => {
           const a = (i / 16) * 2 * Math.PI;
-          return [t(at + halfLen * Math.cos(a)), center + w * Math.sin(a)];
+          return [t(at + halfLen * libm.cos(a)), center + w * libm.sin(a)];
         }),
       });
     }
@@ -876,7 +877,7 @@ function drawHead(
     const squash = Math.max(0.4, Math.sqrt(fa));
     const c0 = project(cam, st[i]!.p);
     const up = project(cam, add3(st[i]!.p, st[i]!.u));
-    const upAng = (Math.atan2(up[1] - c0[1], up[0] - c0[0]) * 180) / Math.PI;
+    const upAng = (libm.atan2(up[1] - c0[1], up[0] - c0[0]) * 180) / Math.PI;
     const parts: Element[] = [];
     if (crocodilian(b)) {
       // The raised bony orbit it looks out from.
@@ -1013,8 +1014,8 @@ function drawRidge(
     const half = (0.5 * (to - from) * pl.L) / count;
     const up = norm3(
       add3(
-        scale3(x.u, Math.cos((theta * Math.PI) / 180)),
-        scale3(x.l, Math.sin((theta * Math.PI) / 180)),
+        scale3(x.u, libm.cos((theta * Math.PI) / 180)),
+        scale3(x.l, libm.sin((theta * Math.PI) / 180)),
       ),
     );
     const a = add3(base, scale3(x.t, half));
@@ -1049,7 +1050,7 @@ function drawDewlap(
     const x = stationAt(pl, st, lerp(from, to, u));
     const p = surface(x, 180, 0.9);
     // A rounded flap, deepest a little ahead of its middle.
-    const hang = size * Math.pow(Math.sin(Math.PI * Math.pow(u, 1.3)), 1.4);
+    const hang = size * libm.pow(libm.sin(Math.PI * libm.pow(u, 1.3)), 1.4);
     top.push(project(cam, p));
     bottom.push(project(cam, add3(p, scale3(x.u, -hang))));
   }
@@ -1081,9 +1082,9 @@ function drawFrill(
     const a = (Math.PI * 2 * i) / 24;
     const p = add3(
       x.p,
-      add3(scale3(x.u, r * Math.cos(a)), scale3(x.l, r * Math.sin(a))),
+      add3(scale3(x.u, r * libm.cos(a)), scale3(x.l, r * libm.sin(a))),
     );
-    rim.push(project(cam, add3(p, scale3(x.t, -0.15 * r * (1 - Math.cos(a))))));
+    rim.push(project(cam, add3(p, scale3(x.t, -0.15 * r * (1 - libm.cos(a))))));
     if (i % 3 === 0 && i < 24) {
       ribs.push(
         path(P.polyline([project(cam, x.p), rim[i]!]), {
@@ -1131,8 +1132,8 @@ function drawLeg(
     const ahead = leg.ahead;
     const dir = norm3(
       add3(
-        scale3(ahead, Math.cos(a)),
-        scale3([-ahead[1], ahead[0], 0], Math.sin(a)),
+        scale3(ahead, libm.cos(a)),
+        scale3([-ahead[1], ahead[0], 0], libm.sin(a)),
       ),
     );
     const tip3 = add3(leg.foot, scale3(dir, toeLen * lens[i]!));

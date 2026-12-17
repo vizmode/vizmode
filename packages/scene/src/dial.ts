@@ -21,6 +21,7 @@ import { RenderError } from "./flatten.ts";
 import type { Box, Vec } from "./geometry.ts";
 import { union } from "./geometry.ts";
 import * as P from "./path.ts";
+import * as libm from "./libm.ts";
 
 const stageSchema = z.union([
   z.string(),
@@ -158,8 +159,8 @@ function layout(p: DialProps, ctx: RenderContext): Layout {
   const start = (p.start * Math.PI) / 180;
   const turn = p.clockwise ? -2 * Math.PI : 2 * Math.PI;
   const at = (t: number, radius: number): Vec => [
-    radius * Math.cos(start + turn * t),
-    radius * Math.sin(start + turn * t),
+    radius * libm.cos(start + turn * t),
+    radius * libm.sin(start + turn * t),
   ];
   const labels = p.stages.map((s) => (typeof s === "string" ? s : s.label));
   const colors = p.stages.map((s, i) =>

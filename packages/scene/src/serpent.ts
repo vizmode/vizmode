@@ -80,6 +80,7 @@ import {
   surface,
   tonerOf,
 } from "./tube.ts";
+import * as libm from "./libm.ts";
 
 const DARK = "#17120f";
 const SCLERA = "#fbfaf7";
@@ -297,7 +298,7 @@ function widthAt(b: SerpentBuild, pl: Plan, s: number): number {
   }
   const u = (s - pl.vent) / (1 - pl.vent);
   const tip = b.rattle ? 0.46 : 0.05;
-  return lerp(0.76, tip, Math.pow(u, b.rattle ? 1.3 : 0.85));
+  return lerp(0.76, tip, libm.pow(u, b.rattle ? 1.3 : 0.85));
 }
 
 /** The hood's spread at s: how much wider than the neck. */
@@ -311,7 +312,7 @@ function hoodAt(b: SerpentBuild, pl: Plan, s: number, spread: number): number {
     return 0;
   }
   const u = (s - a) / (z - a);
-  return spread * 2.3 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.75)), 0.9);
+  return spread * 2.3 * libm.pow(libm.sin(Math.PI * libm.pow(u, 0.75)), 0.9);
 }
 
 /** What the moods and counts ask of the body, now. */
@@ -334,15 +335,15 @@ interface Motion {
 function motionOf(b: SerpentBuild): Motion {
   const f = b.feeling;
   const flick = cycle(b.flick).phase;
-  const out = b.flick === 0 ? 0 : Math.sin(Math.PI * flick);
-  const shake = b.buzz === 0 ? 0 : Math.sin(2 * Math.PI * cycle(b.buzz).phase);
+  const out = b.flick === 0 ? 0 : libm.sin(Math.PI * flick);
+  const shake = b.buzz === 0 ? 0 : libm.sin(2 * Math.PI * cycle(b.buzz).phase);
   return {
     rear: f.rear,
     coil: f.coil,
     strike: f.strike,
     spread: f.spread,
     tongue: Math.max(f.tongue, out),
-    lash: b.flick === 0 ? 0 : Math.sin(4 * Math.PI * flick),
+    lash: b.flick === 0 ? 0 : libm.sin(4 * Math.PI * flick),
     tail: f.tail,
     open: clamp(b.open ?? f.strike),
     phase: cycle(b.crawl).phase,
@@ -393,7 +394,7 @@ function spineOf(b: SerpentBuild, mo: Motion, cam: Camera): Spine {
     const amp =
       smoothstep(clamp((x - 0.02) / 0.3)) *
       (1 - 0.35 * smoothstep(clamp((x - 0.82) / 0.18)));
-    const wave = 30 * amp * Math.sin(2 * Math.PI * (1.35 * x - mo.phase));
+    const wave = 30 * amp * libm.sin(2 * Math.PI * (1.35 * x - mo.phase));
     // The forebody: reared, turned a little toward the viewer from the
     // side, so its S or its hood shows; or shot forward in a strike.
     // The head held level and straight; the neck behind it rears.
@@ -418,7 +419,7 @@ function spineOf(b: SerpentBuild, mo: Motion, cam: Camera): Spine {
     if (x > coilFrom && i < n - 1) {
       const dz = coilZ(s[i + 1]!) - coilZ(x);
       const ds = (s[i + 1]! - x) * L;
-      p += mo.coil * ((Math.atan2(-dz, ds) * 180) / Math.PI);
+      p += mo.coil * ((libm.atan2(-dz, ds) * 180) / Math.PI);
     }
     // The tail's end raised, the rattle held up; shaken.
     const end = smoothstep(clamp((x - 0.92) / 0.08));
@@ -450,12 +451,12 @@ function spineOf(b: SerpentBuild, mo: Motion, cam: Camera): Spine {
   const body = pts.filter((_, i) => s[i]! > 0.3);
   const head = pts[0]!;
   const tail = body[body.length - 1]!;
-  const axis = Math.atan2(head[1] - tail[1], head[0] - tail[0]);
+  const axis = libm.atan2(head[1] - tail[1], head[0] - tail[0]);
   const turn = -(1 - mo.coil) * (1 - mo.rear * 0.6) * axis;
   const cx = body.reduce((a, p) => a + p[0], 0) / body.length;
   const cy = body.reduce((a, p) => a + p[1], 0) / body.length;
-  const c = Math.cos(turn);
-  const sn = Math.sin(turn);
+  const c = libm.cos(turn);
+  const sn = libm.sin(turn);
   let placed: V3[] = pts.map((p): V3 => {
     const x = p[0] - cx;
     const y = p[1] - cy;
@@ -511,7 +512,7 @@ function stripsAt(b: SerpentBuild, pl: Plan, s: number, mid: number): Piece[] {
   } else if (b.markings === "blotches") {
     // Blotches on the back and, between them, on each side.
     const blot = (g: number, center: number, wide: number, id: string) => {
-      const e = 1 - Math.pow((g - 0.5) / (0.36 * size), 2);
+      const e = 1 - libm.pow((g - 0.5) / (0.36 * size), 2);
       if (e <= 0) {
         return;
       }
@@ -828,8 +829,8 @@ function drawHead(
         scale3(
           norm3(
             add3(
-              scale3(st[i]!.l, Math.sin((th * Math.PI) / 180)),
-              scale3(st[i]!.u, Math.cos((th * Math.PI) / 180)),
+              scale3(st[i]!.l, libm.sin((th * Math.PI) / 180)),
+              scale3(st[i]!.u, libm.cos((th * Math.PI) / 180)),
             ),
           ),
           1,
@@ -837,10 +838,10 @@ function drawHead(
       ),
     );
     const c0 = project(cam, st[i]!.p);
-    const ang = (Math.atan2(nrm[1] - c0[1], nrm[0] - c0[0]) * 180) / Math.PI;
+    const ang = (libm.atan2(nrm[1] - c0[1], nrm[0] - c0[0]) * 180) / Math.PI;
     const squash = Math.max(0.35, Math.sqrt(f));
     const up = project(cam, add3(st[i]!.p, st[i]!.u));
-    const upAng = (Math.atan2(up[1] - c0[1], up[0] - c0[0]) * 180) / Math.PI;
+    const upAng = (libm.atan2(up[1] - c0[1], up[0] - c0[0]) * 180) / Math.PI;
     // An iris as dark or as light as the head around it is ringed by
     // the scales round the eye in a tone apart, so the eye shows.
     const ring =
@@ -968,7 +969,7 @@ function rattleStations(sp: Spine): Station[] {
   for (let i = 0; i <= n; i++) {
     const u = i / n;
     const lobe =
-      0.8 + 0.2 * Math.abs(Math.sin(Math.PI * RATTLE * u + Math.PI / 2));
+      0.8 + 0.2 * Math.abs(libm.sin(Math.PI * RATTLE * u + Math.PI / 2));
     const taper = 1 - 0.3 * u;
     const close = i === n ? 0.45 : 1;
     out.push({

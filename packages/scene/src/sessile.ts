@@ -57,6 +57,7 @@ import {
   sub3,
   tonerOf,
 } from "./tube.ts";
+import * as libm from "./libm.ts";
 
 const DEG = Math.PI / 180;
 const TAU = 2 * Math.PI;
@@ -69,16 +70,16 @@ const TAU = 2 * Math.PI;
  */
 export function lookFrom(elevation: number): Look {
   const e = elevation * DEG;
-  const c = Math.abs(Math.cos(e)) < 1e-12 ? 0 : Math.cos(e);
-  return { r: [1, 0, 0], u: [0, Math.sin(e), c], v: [0, -c, Math.sin(e)] };
+  const c = Math.abs(libm.cos(e)) < 1e-12 ? 0 : libm.cos(e);
+  return { r: [1, 0, 0], u: [0, libm.sin(e), c], v: [0, -c, libm.sin(e)] };
 }
 
 /** tube.ts's camera for the same elevation. */
 export function cameraFrom(elevation: number): Camera {
   const e = elevation * DEG;
   return {
-    cos: Math.abs(Math.cos(e)) < 1e-12 ? 0 : Math.cos(e),
-    sin: Math.sin(e),
+    cos: Math.abs(libm.cos(e)) < 1e-12 ? 0 : libm.cos(e),
+    sin: libm.sin(e),
   };
 }
 
@@ -181,7 +182,7 @@ export function revolved(
       const a = u * TAU;
       const [r0, z] = m(v);
       const r = r0 * swell(a, v);
-      return inFrame(f, [r * Math.cos(a), r * Math.sin(a), z]);
+      return inFrame(f, [r * libm.cos(a), r * libm.sin(a), z]);
     },
   };
 }
@@ -205,8 +206,8 @@ export function crust(
       const a = u * TAU;
       const R = reach(a);
       const rho = v * R;
-      const x = rho * Math.cos(a);
-      const y = rho * Math.sin(a);
+      const x = rho * libm.cos(a);
+      const y = rho * libm.sin(a);
       // A rounded edge: the thickness rises over the outer share.
       const t = clamp((1 - v) / edge);
       const lift = Math.sqrt(1 - (1 - t) * (1 - t));
@@ -547,7 +548,7 @@ export function discOn(
     const t = (i / steps) * TAU;
     return onPage(
       k,
-      add3(p, add3(scale3(a, r * Math.cos(t)), scale3(b, r * Math.sin(t)))),
+      add3(p, add3(scale3(a, r * libm.cos(t)), scale3(b, r * libm.sin(t)))),
     );
   });
   return { pts: ccwOf(pts), facing };
@@ -610,10 +611,10 @@ export function grow(rule: TreeRule): Limb[] {
     const b = az * DEG;
     return norm3(
       add3(
-        scale3(d, Math.cos(a)),
+        scale3(d, libm.cos(a)),
         add3(
-          scale3(f.x, Math.sin(a) * Math.cos(b)),
-          scale3(f.y, Math.sin(a) * Math.sin(b)),
+          scale3(f.x, libm.sin(a) * libm.cos(b)),
+          scale3(f.y, libm.sin(a) * libm.sin(b)),
         ),
       ),
     );
@@ -634,8 +635,8 @@ export function grow(rule: TreeRule): Limb[] {
       rule.flat > 0.5
         ? [a * rule.root, 0, 0]
         : [
-            rule.root * Math.cos(a * DEG) * (0.4 + 0.6 * rnd()),
-            rule.root * Math.sin(a * DEG) * (0.4 + 0.6 * rnd()),
+            rule.root * libm.cos(a * DEG) * (0.4 + 0.6 * rnd()),
+            rule.root * libm.sin(a * DEG) * (0.4 + 0.6 * rnd()),
             0,
           ];
     const d =
@@ -795,8 +796,8 @@ function fft(re: Float64Array, im: Float64Array, inverse: boolean): void {
   }
   for (let len = 2; len <= n; len <<= 1) {
     const a = ((inverse ? 2 : -2) * Math.PI) / len;
-    const wr = Math.cos(a);
-    const wi = Math.sin(a);
+    const wr = libm.cos(a);
+    const wi = libm.sin(a);
     for (let i = 0; i < n; i += len) {
       let cr = 1;
       let ci = 0;
@@ -902,7 +903,7 @@ export function labyrinth(seed: number): Labyrinth {
     f[i] = rnd() - 0.5;
   }
   const k0 = N / LABYRINTH_WAVE;
-  const band = gains((k) => Math.exp(-Math.pow((k - k0) / (0.22 * k0), 2)));
+  const band = gains((k) => libm.exp(-libm.pow((k - k0) / (0.22 * k0), 2)));
   for (let it = 0; it < 18; it++) {
     f = filtered(f, band);
     let m = 0;
@@ -910,14 +911,14 @@ export function labyrinth(seed: number): Labyrinth {
       m = Math.max(m, Math.abs(f[i]!));
     }
     for (let i = 0; i < N * N; i++) {
-      f[i] = Math.tanh((5 * f[i]!) / (m || 1));
+      f[i] = libm.tanh((5 * f[i]!) / (m || 1));
     }
   }
   // The stripes' middles: the field blurred over a quarter wave.
   const sigma = k0 * 1.7;
   const mid = filtered(
     f,
-    gains((k) => Math.exp(-(k * k) / (2 * sigma * sigma))),
+    gains((k) => libm.exp(-(k * k) / (2 * sigma * sigma))),
   );
   let m = 0;
   for (let i = 0; i < N * N; i++) {
@@ -1067,8 +1068,8 @@ export const outlinesWithin =
 /** A ring of points round `c`. */
 export const ringAt = (c: Vec, r: number, n = 10): Vec[] =>
   Array.from({ length: n }, (_, i): Vec => [
-    c[0] + r * Math.cos((i / n) * TAU),
-    c[1] + r * Math.sin((i / n) * TAU),
+    c[0] + r * libm.cos((i / n) * TAU),
+    c[1] + r * libm.sin((i / n) * TAU),
   ]);
 
 /** A band `half(t)` wide either side of a line, t from 0 at its start to 1 at its end. */
@@ -1204,7 +1205,7 @@ export function drawLimbs(
   const d0 = Math.min(...depths);
   const d1 = Math.max(...depths);
   const ang = (s: Station): number =>
-    Math.atan2(dot3(L, s.l), dot3(L, s.u)) / DEG;
+    libm.atan2(dot3(L, s.l), dot3(L, s.u)) / DEG;
   const styles = stations.map((st, limb) =>
     st.slice(0, -1).map((s0, j) => {
       const s1 = st[j + 1]!;
@@ -1290,8 +1291,8 @@ export function limbStations(l: Limb, thin = 1): Station[] {
   const rr = r.at(-1)!;
   for (let i = 1; i <= 4; i++) {
     const t = (i / 4) * (Math.PI / 2);
-    pts.push(add3(last, scale3(d, rr * Math.sin(t) * 0.85)));
-    r.push(Math.max(rr * 0.08, rr * Math.cos(t)));
+    pts.push(add3(last, scale3(d, rr * libm.sin(t) * 0.85)));
+    r.push(Math.max(rr * 0.08, rr * libm.cos(t)));
   }
   return framed(
     pts,

@@ -44,6 +44,7 @@ import { ccw } from "./strand.ts";
 import { suggest } from "./suggest.ts";
 import type { V3 } from "./tube.ts";
 import { add3, dot3, norm3, scale3 } from "./tube.ts";
+import * as libm from "./libm.ts";
 
 const DEG = Math.PI / 180;
 const TAU = 2 * Math.PI;
@@ -229,7 +230,7 @@ function liveState(b: BivalveBuild): BivalveState & {
       : b.form === "clam"
         ? DIG_STRIDE * LENGTH * dig.pull
         : 0,
-    lift: swimming ? 0.25 * LENGTH * Math.sin(Math.PI * sp) : 0,
+    lift: swimming ? 0.25 * LENGTH * libm.sin(Math.PI * sp) : 0,
   };
 }
 
@@ -247,12 +248,12 @@ function worldLook(b: BivalveBuild): Look {
     // From in front: the animal's left on the page's right.
     return {
       r: [0, 1, 0],
-      u: [-Math.sin(e), 0, Math.cos(e)],
-      v: [Math.cos(e), 0, Math.sin(e)],
+      u: [-libm.sin(e), 0, libm.cos(e)],
+      v: [libm.cos(e), 0, libm.sin(e)],
     };
   }
   const e = (b.form === "scallop" ? 22 : 8) * DEG;
-  const [c, s] = [Math.cos(e), Math.sin(e)];
+  const [c, s] = [libm.cos(e), libm.sin(e)];
   return b.facing === "left"
     ? { r: [-1, 0, 0], u: [0, -s, c], v: [0, c, s] }
     : { r: [1, 0, 0], u: [0, s, c], v: [0, -c, s] };
@@ -263,14 +264,14 @@ const page = (k: Look, p: V3): Vec => [dot3(p, k.r), dot3(p, k.u)];
 /** A rotation about x by `a`. */
 const aboutX = (p: V3, a: number): V3 => [
   p[0],
-  p[1] * Math.cos(a) - p[2] * Math.sin(a),
-  p[1] * Math.sin(a) + p[2] * Math.cos(a),
+  p[1] * libm.cos(a) - p[2] * libm.sin(a),
+  p[1] * libm.sin(a) + p[2] * libm.cos(a),
 ];
 /** A rotation about y by `a`, x toward z. */
 const aboutY = (p: V3, a: number): V3 => [
-  p[0] * Math.cos(a) - p[2] * Math.sin(a),
+  p[0] * libm.cos(a) - p[2] * libm.sin(a),
   p[1],
-  p[0] * Math.sin(a) + p[2] * Math.cos(a),
+  p[0] * libm.sin(a) + p[2] * libm.cos(a),
 ];
 
 /** The shell's frame in the world: the valve frame (x forward, z to the hinge) turned as the animal lies, then placed. */
@@ -353,10 +354,10 @@ const lines = (ps: readonly Vec[][]): P.Path =>
 const ovalPts = (c: Vec, rx: number, ry: number, n = 18, turn = 0): Vec[] =>
   Array.from({ length: n }, (_, i) => {
     const t = (i / n) * TAU;
-    const [x, y] = [rx * Math.cos(t), ry * Math.sin(t)];
+    const [x, y] = [rx * libm.cos(t), ry * libm.sin(t)];
     return [
-      c[0] + x * Math.cos(turn) - y * Math.sin(turn),
-      c[1] + x * Math.sin(turn) + y * Math.cos(turn),
+      c[0] + x * libm.cos(turn) - y * libm.sin(turn),
+      c[1] + x * libm.sin(turn) + y * libm.cos(turn),
     ];
   });
 
@@ -378,8 +379,8 @@ function tubePts(q: readonly Vec[], r: readonly number[]): Vec[] {
   const end = q[n]!;
   const tip: Vec[] = Array.from({ length: 7 }, (_, j) => {
     const a =
-      Math.atan2(way[1], way[0]) + Math.PI / 2 - (Math.PI * (j + 1)) / 8;
-    return [end[0] + r[n]! * Math.cos(a), end[1] + r[n]! * Math.sin(a)];
+      libm.atan2(way[1], way[0]) + Math.PI / 2 - (Math.PI * (j + 1)) / 8;
+    return [end[0] + r[n]! * libm.cos(a), end[1] + r[n]! * libm.sin(a)];
   });
   return [...left, ...tip, ...right.toReversed()];
 }
@@ -403,7 +404,7 @@ function drawWhole(b: BivalveBuild): Drawn {
   const gape = st.gape * GAPE[b.form] * DEG;
   const rock =
     b.form === "clam"
-      ? 8 * DEG * Math.sin(Math.PI * st.pull) * (st.reach > 0 ? 1 : 0)
+      ? 8 * DEG * libm.sin(Math.PI * st.pull) * (st.reach > 0 ? 1 : 0)
       : 0;
   const shift: V3 =
     b.form === "clam"
@@ -718,13 +719,13 @@ function drawWhole(b: BivalveBuild): Drawn {
         pose.turn([
           lerp(-0.55, 0.45, t) * L * 0.35,
           lerp(-0.1, 0.1, t) * L,
-          -0.22 * L - 0.04 * L * Math.sin(i * 2.3),
+          -0.22 * L - 0.04 * L * libm.sin(i * 2.3),
         ]),
       );
       const q: Vec[] = Array.from({ length: 8 }, (_, j) => {
         const s = j / 7;
         const p = add3(scale3(root, 1 - s), scale3(end, s));
-        return P2(add3(p, [0, 0, 0.03 * L * Math.sin(Math.PI * s)]));
+        return P2(add3(p, [0, 0, 0.03 * L * libm.sin(Math.PI * s)]));
       });
       threads.push(q);
       plaques.push(ovalPts(q.at(-1)!, 0.018 * L, 0.009 * L, 10));
@@ -913,8 +914,8 @@ function drawOpen(b: BivalveBuild): Drawn {
   const at = (p: Vec): Vec => {
     const [x, zz] = [p[0] - cx, p[1] - cz];
     const [x2, z2] = [
-      x * Math.cos(tilt) + zz * Math.sin(tilt),
-      -x * Math.sin(tilt) + zz * Math.cos(tilt),
+      x * libm.cos(tilt) + zz * libm.sin(tilt),
+      -x * libm.sin(tilt) + zz * libm.cos(tilt),
     ];
     return [flip * x2 * L, z2 * L];
   };
@@ -1037,7 +1038,7 @@ function drawOpen(b: BivalveBuild): Drawn {
       if (u > 0.14 && u < 0.86) {
         let f = 0.84;
         if (b.form === "clam") {
-          f -= 0.12 * Math.exp(-(((u - 0.72) / 0.05) ** 2));
+          f -= 0.12 * libm.exp(-libm.pow((u - 0.72) / 0.05, 2));
         }
         line.push([
           lerp(centre[0], margin[i]![0], f),
@@ -1137,7 +1138,7 @@ function drawOpen(b: BivalveBuild): Drawn {
       gill.push(
         V(
           lerp(g0, g1, i / 20),
-          gz + lerp(0.5, 0.66, Math.sin((Math.PI * i) / 20)),
+          gz + lerp(0.5, 0.66, libm.sin((Math.PI * i) / 20)),
         ),
       );
     }
@@ -1145,14 +1146,14 @@ function drawOpen(b: BivalveBuild): Drawn {
       gill.push(
         V(
           lerp(g0 + 0.06, g1 - 0.02, i / 20),
-          gz + lerp(0.38, 0.38 + sag, Math.sin((Math.PI * i) / 20)),
+          gz + lerp(0.38, 0.38 + sag, libm.sin((Math.PI * i) / 20)),
         ),
       );
     }
     const fil: Vec[][] = [];
     for (let i = 0; i <= 26; i++) {
       const f = lerp(g0 + 0.03, g1 - 0.02, i / 26);
-      const arc = Math.sin(Math.PI * ((f - g0) / (g1 - g0)));
+      const arc = libm.sin(Math.PI * ((f - g0) / (g1 - g0)));
       fil.push([
         V(f, gz + lerp(0.4, 0.4 + (sag * 5) / 6, arc)),
         V(f - 0.01, gz + lerp(0.5, 0.65, arc)),

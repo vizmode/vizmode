@@ -68,6 +68,7 @@ import {
   tonerOf,
   twoBone3,
 } from "./tube.ts";
+import * as libm from "./libm.ts";
 
 const PUPIL = "#120f0c";
 const D = Math.PI / 180;
@@ -511,8 +512,8 @@ function pitched(o: V3, deg: number): Frame {
   const a = deg * D;
   return {
     o,
-    f: [Math.cos(a), 0, Math.sin(a)],
-    u: [-Math.sin(a), 0, Math.cos(a)],
+    f: [libm.cos(a), 0, libm.sin(a)],
+    u: [-libm.sin(a), 0, libm.cos(a)],
     l: [0, 1, 0],
   };
 }
@@ -617,7 +618,11 @@ interface Solved {
 function bottomOf(e: Ell): number {
   return (
     e.c[2] -
-    Math.sqrt((e.a * e.f[2]) ** 2 + (e.h * e.u[2]) ** 2 + (e.w * e.l[2]) ** 2)
+    Math.sqrt(
+      libm.pow(e.a * e.f[2], 2) +
+        libm.pow(e.h * e.u[2], 2) +
+        libm.pow(e.w * e.l[2], 2),
+    )
   );
 }
 
@@ -818,17 +823,17 @@ function solve(b: AnuranBuild): Solved {
       const ph = cycle(b.swim).phase;
       const wave =
         0.2 *
-        u ** 1.6 *
-        Math.sin(Math.PI * ph) *
-        Math.sin(2 * Math.PI * (ph - 0.7 * u));
+        libm.pow(u, 1.6) *
+        libm.sin(Math.PI * ph) *
+        libm.sin(2 * Math.PI * (ph - 0.7 * u));
       spine.push(add3(root, add3(scale3(pel.f, -tl * u), [0, wave * tl, 0])));
       r.push(
         0.075 * Math.min(1, tl / 0.6) * (1 - 0.85 * u) * (u < 0.98 ? 1 : 0.4),
       );
       const fin = g.fins * Math.min(1, tl / 1.2);
-      const body = Math.sin(Math.PI * Math.min(1, (u + 0.12) / 1.12));
-      top.push(fin * 0.2 * body * (1 - u ** 3));
-      bottom.push(fin * 0.15 * body * (1 - u ** 2.5));
+      const body = libm.sin(Math.PI * Math.min(1, (u + 0.12) / 1.12));
+      top.push(fin * 0.2 * body * (1 - libm.pow(u, 3)));
+      bottom.push(fin * 0.15 * body * (1 - libm.pow(u, 2.5)));
     }
     tail = { spine, r, top, bottom, up: pel.u };
   }
@@ -840,7 +845,8 @@ function solve(b: AnuranBuild): Solved {
         (f.sac +
           (b.call === 0
             ? 0
-            : (1 - f.sac) * Math.sin(Math.PI * cycle(b.call).phase) ** 2));
+            : (1 - f.sac) *
+              libm.pow(libm.sin(Math.PI * cycle(b.call).phase), 2)));
   return {
     cam,
     g,
@@ -899,8 +905,8 @@ function ellNormal(e: Ell, along: number, round: number): V3 {
     add3(
       scale3(e.f, along / e.a),
       add3(
-        scale3(e.u, (r * Math.cos(t)) / e.h),
-        scale3(e.l, (r * Math.sin(t)) / e.w),
+        scale3(e.u, (r * libm.cos(t)) / e.h),
+        scale3(e.l, (r * libm.sin(t)) / e.w),
       ),
     ),
   );
@@ -968,14 +974,14 @@ function discOn(
   const t2 = norm3(cross3(nrm, t1));
   return Array.from({ length: n }, (_, i) => {
     const a = (2 * Math.PI * i) / n;
-    const wob = 1 + 0.12 * Math.sin(3 * a + along * 9 + round * 0.05);
+    const wob = 1 + 0.12 * libm.sin(3 * a + along * 9 + round * 0.05);
     return project(
       cam,
       add3(
         c,
         add3(
-          scale3(t2, r * stretch * wob * Math.cos(a)),
-          scale3(t1, r * wob * Math.sin(a)),
+          scale3(t2, r * stretch * wob * libm.cos(a)),
+          scale3(t1, r * wob * libm.sin(a)),
         ),
       ),
     );
@@ -1492,7 +1498,7 @@ function drawSac(b: AnuranBuild, sv: Solved, tone: Tone): Element | null {
   if (sac < 0.04 || b.vocalSac === "none") {
     return null;
   }
-  const k = Math.pow(sac, 0.6);
+  const k = libm.pow(sac, 0.6);
   const color = tone(b.colors.sac, 0);
   if (b.vocalSac === "throat") {
     const at = add3(ellAt(head, 0.05, 180), scale3(fore.u, -0.07 * k));
@@ -1865,17 +1871,17 @@ function eggsOf(b: AnuranBuild): { eggs: Egg[]; cords: V3[][]; leaf: boolean } {
     case "clump":
     case "clutch": {
       const R = b.spawn === "clump" ? 0.62 : 0.42;
-      const r = R * Math.cbrt(0.55 / n);
+      const r = R * libm.cbrt(0.55 / n);
       const base = b.spawn === "clutch" ? 0.06 : 0;
       for (let i = 0; i < n; i++) {
-        const rad = R * Math.cbrt((i + 0.5) / n) * 0.9;
+        const rad = R * libm.cbrt((i + 0.5) / n) * 0.9;
         const zc = 1 - (2 * (i + 0.5)) / n;
         const rr = Math.sqrt(1 - zc * zc);
         const th = golden * i;
         eggs.push({
           c: [
-            rad * rr * Math.cos(th) * 1.15,
-            rad * rr * Math.sin(th),
+            rad * rr * libm.cos(th) * 1.15,
+            rad * rr * libm.sin(th),
             base + R * 0.62 + rad * zc * 0.62,
           ],
           r,
@@ -1891,8 +1897,8 @@ function eggsOf(b: AnuranBuild): { eggs: Egg[]; cords: V3[][]; leaf: boolean } {
         const th = golden * i;
         eggs.push({
           c: [
-            rad * Math.cos(th) * 1.25 + 0.02 * (u - 0.5),
-            rad * Math.sin(th) * 0.9 + 0.02 * (v - 0.5),
+            rad * libm.cos(th) * 1.25 + 0.02 * (u - 0.5),
+            rad * libm.sin(th) * 0.9 + 0.02 * (v - 0.5),
             0.05,
           ],
           r,
@@ -1907,8 +1913,8 @@ function eggsOf(b: AnuranBuild): { eggs: Egg[]; cords: V3[][]; leaf: boolean } {
         const t = i / 24;
         cord.push([
           -1.05 + 2.1 * t,
-          0.35 * Math.sin(2 * Math.PI * t * 1.2),
-          0.18 + 0.08 * Math.cos(2 * Math.PI * t),
+          0.35 * libm.sin(2 * Math.PI * t * 1.2),
+          0.18 + 0.08 * libm.cos(2 * Math.PI * t),
         ]);
       }
       cords.push(cord);
@@ -1932,8 +1938,8 @@ function eggsOf(b: AnuranBuild): { eggs: Egg[]; cords: V3[][]; leaf: boolean } {
         eggs.push({
           c: [
             -0.6 + 1.2 * t,
-            0.15 * Math.sin(5 * t),
-            0.3 + 0.18 * Math.sin(3 * t + 1),
+            0.15 * libm.sin(5 * t),
+            0.3 + 0.18 * libm.sin(3 * t + 1),
           ],
           r: 0.16,
         });
@@ -1986,7 +1992,7 @@ function drawEmbryo(
   for (let i = 0; i <= 10; i++) {
     const a = -curl / 2 + (curl * i) / 10;
     const rr = (r * len) / curl;
-    pts.push([rr * Math.sin(a), -rr * Math.cos(a) + rr * 0.85]);
+    pts.push([rr * libm.sin(a), -rr * libm.cos(a) + rr * 0.85]);
   }
   const els: Element[] = [];
   for (let i = 0; i < pts.length - 1; i++) {
@@ -2015,9 +2021,9 @@ function drawSpawn(b: AnuranBuild, cam: Camera, tone: Tone): Element[] {
     const pts: Vec[] = [];
     for (let i = 0; i < 24; i++) {
       const a = (2 * Math.PI * i) / 24;
-      const x = Math.cos(a);
+      const x = libm.cos(a);
       const y =
-        Math.sin(a) *
+        libm.sin(a) *
         0.45 *
         (1 - 0.3 * x) *
         (x > 0.7 ? ((1 - x) / 0.3) * 0.9 + 0.1 : 1);

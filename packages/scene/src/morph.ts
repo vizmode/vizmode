@@ -11,6 +11,7 @@
 
 import type { Path, Subpath } from "./path.ts";
 import { segmentCount, splitCubic } from "./path.ts";
+import * as libm from "./libm.ts";
 
 /** Two paths with identical structure, ready to interpolate. */
 export interface Aligned {
@@ -167,7 +168,7 @@ function bestRotation(sub: Subpath, target: Subpath): Subpath {
     for (let k = 0; k < n; k++) {
       const [x, y] = anchor(sub, (k + r) % n);
       const [tx, ty] = anchor(target, k);
-      cost += (x - tx) ** 2 + (y - ty) ** 2;
+      cost += libm.pow(x - tx, 2) + libm.pow(y - ty, 2);
     }
     if (cost < bestCost) {
       bestCost = cost;

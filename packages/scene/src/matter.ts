@@ -33,6 +33,7 @@ import type { Stop } from "./mark.ts";
 import { stopColor } from "./mark.ts";
 import type { Painted } from "./organic.ts";
 import * as P from "./path.ts";
+import * as libm from "./libm.ts";
 
 // ----- Particles --------------------------------------------------------------
 
@@ -633,7 +634,7 @@ function particle(o: Resolved, k: number, born: number): Element | null {
       ? 1
       : o.fade === "out"
         ? 1 - u * u
-        : Math.sin(Math.PI * Math.min(1, u * 1.4 + 0.0001) ** 0.8);
+        : libm.sin(Math.PI * libm.pow(Math.min(1, u * 1.4 + 0.0001), 0.8));
   const key = `p${k}`;
   switch (o.shape) {
     case "dot":
@@ -668,7 +669,7 @@ function particle(o: Resolved, k: number, born: number): Element | null {
         d: P.rect(-radius, -radius / 2, radius * 2, radius, 0),
         at: p,
         rotate: spin * age,
-        scale: [1, Math.cos(((spin * age) / 180) * Math.PI * 1.7) || 0.05],
+        scale: [1, libm.cos(((spin * age) / 180) * Math.PI * 1.7) || 0.05],
         fill: color,
         stroke: null,
         opacity,
@@ -702,10 +703,10 @@ function particle(o: Resolved, k: number, born: number): Element | null {
           ? P.smooth(
               Array.from({ length: 7 }, (_, j): Vec => {
                 const a = (2 * Math.PI * j) / 7;
-                const w = 1 + 0.18 * Math.sin(3 * a + sway * 3);
+                const w = 1 + 0.18 * libm.sin(3 * a + sway * 3);
                 return [
-                  Math.cos(a) * radius * w,
-                  Math.sin(a) * radius * 0.8 * w,
+                  libm.cos(a) * radius * w,
+                  libm.sin(a) * radius * 0.8 * w,
                 ];
               }),
               true,
@@ -729,7 +730,7 @@ function particle(o: Resolved, k: number, born: number): Element | null {
         rotate: turn,
         // A coin flips through its face as it turns.
         ...(o.shape === "coin"
-          ? { scale: [1, Math.cos((turn / 180) * Math.PI) || 0.05] as Vec }
+          ? { scale: [1, libm.cos((turn / 180) * Math.PI) || 0.05] as Vec }
           : {}),
         fill: color,
         ...edge,
@@ -786,17 +787,17 @@ function position(
     // Going round `from` at the radius it was born at, drifting out at
     // its speed, as matter stirred in a pot.
     const r0 = Math.hypot(offset[0], offset[1]);
-    const a0 = Math.atan2(offset[1], offset[0]);
+    const a0 = libm.atan2(offset[1], offset[0]);
     const r = r0 + speed * a;
     const turn = a0 + 2 * Math.PI * o.swirl * a;
-    return [fx + r * Math.cos(turn), fy + r * Math.sin(turn)];
+    return [fx + r * libm.cos(turn), fy + r * libm.sin(turn)];
   }
   const k = o.drag;
   // Distance covered by a unit of launch speed, and by a unit of
   // gravity, after `a` of `t` under drag k.
-  const travel = (s: number) => (k > 1e-9 ? (1 - Math.exp(-k * s)) / k : s);
+  const travel = (s: number) => (k > 1e-9 ? (1 - libm.exp(-k * s)) / k : s);
   const fall = (s: number) =>
-    k > 1e-9 ? (s - (1 - Math.exp(-k * s)) / k) / k : (s * s) / 2;
+    k > 1e-9 ? (s - (1 - libm.exp(-k * s)) / k) / k : (s * s) / 2;
   let vx: number;
   let vy: number;
   if (o.to !== undefined) {
@@ -810,12 +811,12 @@ function position(
       speed > 0 && o.speed[1] > 0 ? speed / ((o.speed[0] + o.speed[1]) / 2) : 1;
     const ax = (dx / f) * scale;
     const ay = (dy / f) * scale;
-    vx = ax * Math.cos(turn) - ay * Math.sin(turn);
-    vy = ax * Math.sin(turn) + ay * Math.cos(turn);
+    vx = ax * libm.cos(turn) - ay * libm.sin(turn);
+    vy = ax * libm.sin(turn) + ay * libm.cos(turn);
   } else {
     const rad = (angle * Math.PI) / 180;
-    vx = speed * Math.cos(rad);
-    vy = speed * Math.sin(rad);
+    vx = speed * libm.cos(rad);
+    vy = speed * libm.sin(rad);
   }
   let x = fx + offset[0] + vx * travel(a);
   let y = fy + offset[1] + vy * travel(a) - o.gravity * fall(a);
@@ -823,7 +824,7 @@ function position(
     // A sway across the way it goes, two or three times in its life.
     const w =
       o.wobble *
-      Math.sin(sway + (5 * a) / life) *
+      libm.sin(sway + (5 * a) / life) *
       Math.min(1, a / (0.3 * life));
     const norm = Math.hypot(vx, vy) || 1;
     x += (-vy / norm) * w;
@@ -844,7 +845,7 @@ function spawnOffset(
     // Evenly over a disc of that radius.
     const r = spawn * Math.sqrt(r1);
     const a = 2 * Math.PI * r2;
-    return [r * Math.cos(a), r * Math.sin(a)];
+    return [r * libm.cos(a), r * libm.sin(a)];
   }
   return [(r1 - 0.5) * spawn[0], (r2 - 0.5) * spawn[1]];
 }
@@ -1034,7 +1035,7 @@ export function stream(o: StreamOptions): Element[] {
       const w =
         (o.width / 2) *
         (1 - o.taper * s) *
-        (1 + 0.06 * Math.sin(17 * s + o.seed));
+        (1 + 0.06 * libm.sin(17 * s + o.seed));
       left.push([q[0] - (dy / l) * w, q[1] + (dx / l) * w]);
       right.push([q[0] + (dy / l) * w, q[1] - (dx / l) * w]);
     }
@@ -1283,17 +1284,17 @@ export const Liquid: Component = component({
     }
     const surface = y0 + (y1 - y0) * p.level;
     const cx = (x0 + x1) / 2;
-    const slope = Math.tan((p.tilt * Math.PI) / 180);
+    const slope = libm.tan((p.tilt * Math.PI) / 180);
     const top = (x: number) =>
       surface +
       slope * (x - cx) +
       p.wave *
-        (Math.sin(
+        (libm.sin(
           ((x - x0) / (x1 - x0 || 1)) * 2 * Math.PI * 1.5 +
             2 * Math.PI * p.phase,
         ) *
           0.7 +
-          Math.sin(
+          libm.sin(
             ((x - x0) / (x1 - x0 || 1)) * 2 * Math.PI * 3.2 -
               2 * Math.PI * 1.3 * p.phase,
           ) *
@@ -1360,7 +1361,7 @@ export const Liquid: Component = component({
         children.push({
           kind: "path",
           key: `bubble${i}`,
-          d: P.circle(x + 0.06 * Math.sin(10 * u + 6 * rng()), y, r),
+          d: P.circle(x + 0.06 * libm.sin(10 * u + 6 * rng()), y, r),
           fill: "#ffffff22",
           stroke: "white",
           width: 0.012,
@@ -1422,7 +1423,7 @@ export function pilePieces(o: PileOptions): PathElement[] {
   const rng = random(o.seed);
   const half = o.width / 2;
   const placed: { x: number; y: number; r: number }[] = [];
-  const roof = (x: number) => o.height * Math.max(0, 1 - (x / half) ** 2);
+  const roof = (x: number) => o.height * Math.max(0, 1 - libm.pow(x / half, 2));
   const tries = 24;
   const size = o.size;
   const radius =
@@ -1481,8 +1482,8 @@ export function pilePieces(o: PileOptions): PathElement[] {
           d: P.smooth(
             Array.from({ length: 7 }, (_, k): Vec => {
               const a = (2 * Math.PI * k) / 7;
-              const w = 1 + 0.18 * Math.sin(3 * a + prng() * 6);
-              return [Math.cos(a) * q.r * w, Math.sin(a) * q.r * 0.8 * w];
+              const w = 1 + 0.18 * libm.sin(3 * a + prng() * 6);
+              return [libm.cos(a) * q.r * w, libm.sin(a) * q.r * 0.8 * w];
             }),
             true,
           ),

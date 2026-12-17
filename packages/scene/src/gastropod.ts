@@ -67,6 +67,7 @@ import {
   scale3,
   sub3,
 } from "./tube.ts";
+import * as libm from "./libm.ts";
 
 const DEG = Math.PI / 180;
 const TAU = 2 * Math.PI;
@@ -246,7 +247,7 @@ function liveState(b: GastropodBuild): GastropodState {
 /** The world as the build's view sees it: page right, page up, toward the viewer. */
 function worldLook(b: GastropodBuild): Look {
   const e = (ELEVATION[b.view === "above" ? "above" : "side"] * Math.PI) / 180;
-  const [c, s] = [Math.cos(e), Math.sin(e)];
+  const [c, s] = [libm.cos(e), libm.sin(e)];
   return b.facing === "left"
     ? { r: [-1, 0, 0], u: [0, -s, c], v: [0, c, s] }
     : { r: [1, 0, 0], u: [0, s, c], v: [0, -c, s] };
@@ -355,9 +356,9 @@ export function carried(
   const yaw = lerp(how.shut.yaw, out.yaw, extend);
   const lift = lerp(how.shut.lift, out.lift, extend);
   const az = norm3([
-    -Math.sin(yaw * DEG) * Math.cos(lift * DEG),
-    -Math.cos(yaw * DEG) * Math.cos(lift * DEG),
-    Math.sin(lift * DEG),
+    -libm.sin(yaw * DEG) * libm.cos(lift * DEG),
+    -libm.cos(yaw * DEG) * libm.cos(lift * DEG),
+    libm.sin(lift * DEG),
   ]);
   const down: V3 = [0, 0, -1];
   const d = norm3(sub3(down, scale3(az, dot3(down, az))));
@@ -705,8 +706,8 @@ const LIFTED_FROM = 0.72;
 
 /** The ends rounded: a half ellipse over the last `r` of the length at each end. */
 const capped = (s: number, r0: number, r1: number): number =>
-  Math.sqrt(clamp(1 - ((r0 - Math.min(s, r0)) / r0) ** 2)) *
-  Math.sqrt(clamp(1 - ((r1 - Math.min(1 - s, r1)) / r1) ** 2));
+  Math.sqrt(clamp(1 - libm.pow((r0 - Math.min(s, r0)) / r0, 2))) *
+  Math.sqrt(clamp(1 - libm.pow((r1 - Math.min(1 - s, r1)) / r1, 2)));
 
 export function solveBody(b: GastropodBuild): Body {
   const st = liveState(b);
@@ -757,8 +758,8 @@ const xOf = (bd: Body, s: number): number => bd.x0 + s * bd.length;
 function skin(bd: Body, s: number, a: number, near: -1 | 1): V3 {
   return [
     xOf(bd, s),
-    near * bd.halfWidth(s) * Math.cos(a),
-    bd.lift(s) + bd.height(s) * Math.sin(a),
+    near * bd.halfWidth(s) * libm.cos(a),
+    bd.lift(s) + bd.height(s) * libm.sin(a),
   ];
 }
 
@@ -770,7 +771,7 @@ function rimAngle(bd: Body, k: Look, s: number, near: -1 | 1): number {
   // The page height of the skin at a is lift u_z + w cos a (near u_y) + h sin a u_z, greatest at:
   const w = bd.halfWidth(s) * near * k.u[1];
   const h = bd.height(s) * k.u[2];
-  return Math.atan2(h, w);
+  return libm.atan2(h, w);
 }
 
 /** The neck's upper section just ahead of the aperture, on the page. */
@@ -799,8 +800,8 @@ function bodyOutline(bd: Body, k: Look, near: -1 | 1, n = 72): Vec[] {
     const a2 = a + Math.PI;
     const under = page(k, [
       xOf(bd, s),
-      near * bd.halfWidth(s) * Math.cos(a2),
-      bd.lift(s) + Math.max(0, bd.height(s) * Math.sin(a2)),
+      near * bd.halfWidth(s) * libm.cos(a2),
+      bd.lift(s) + Math.max(0, bd.height(s) * libm.sin(a2)),
     ]);
     const lo = [e0, e1, under].reduce((m, p) => (p[1] < m[1] ? p : m));
     bottom.push(lo);
@@ -847,8 +848,8 @@ function skinOval(
   const pts: Vec[] = [];
   for (let i = 0; i < n; i++) {
     const t = (i / n) * TAU;
-    const si = s + ds * Math.cos(t);
-    const ai = Math.min(a + da * Math.sin(t), rimAngle(bd, k, si, near));
+    const si = s + ds * libm.cos(t);
+    const ai = Math.min(a + da * libm.sin(t), rimAngle(bd, k, si, near));
     pts.push(page(k, skin(bd, si, Math.max(0, ai), near)));
   }
   return pts;
@@ -912,8 +913,8 @@ function tubeOutline(k: Look, t: Tube): Vec[] {
   const end = q[n]!;
   const tip: Vec[] = Array.from({ length: 7 }, (_, j) => {
     const a =
-      Math.atan2(way[1], way[0]) + Math.PI / 2 - (Math.PI * (j + 1)) / 8;
-    return [end[0] + t.r[n]! * Math.cos(a), end[1] + t.r[n]! * Math.sin(a)];
+      libm.atan2(way[1], way[0]) + Math.PI / 2 - (Math.PI * (j + 1)) / 8;
+    return [end[0] + t.r[n]! * libm.cos(a), end[1] + t.r[n]! * libm.sin(a)];
   });
   return [...left, ...tip, ...right.toReversed()];
 }
@@ -923,10 +924,10 @@ const smoothPath = (pts: readonly Vec[]): P.Path => P.smooth(ccw(pts), true);
 const ovalPts = (c: Vec, rx: number, ry: number, n = 20, turn = 0): Vec[] =>
   Array.from({ length: n }, (_, i) => {
     const t = (i / n) * TAU;
-    const [x, y] = [rx * Math.cos(t), ry * Math.sin(t)];
+    const [x, y] = [rx * libm.cos(t), ry * libm.sin(t)];
     return [
-      c[0] + x * Math.cos(turn) - y * Math.sin(turn),
-      c[1] + x * Math.sin(turn) + y * Math.cos(turn),
+      c[0] + x * libm.cos(turn) - y * libm.sin(turn),
+      c[1] + x * libm.sin(turn) + y * libm.cos(turn),
     ];
   });
 
@@ -1001,8 +1002,8 @@ function tentacleRoots(
     const a = Math.PI / 2 - up;
     return [
       xOf(bd, s),
-      side * bd.halfWidth(s) * Math.cos(a) * 0.9,
-      bd.lift(s) + bd.height(s) * Math.sin(a) * 0.92,
+      side * bd.halfWidth(s) * libm.cos(a) * 0.9,
+      bd.lift(s) + bd.height(s) * libm.sin(a) * 0.92,
     ];
   };
   const out1 = st.tentacles * st.extend;
@@ -1857,10 +1858,10 @@ function drawWhole(b: GastropodBuild, rig?: Kept, shell = true): Drawn {
       // Each plume's stem, from its root out as far as the gills are.
       const stems = Array.from({ length: g }, (_, i) => {
         const t = (i / g) * TAU;
-        const dir = norm3([Math.cos(t) * 0.75, Math.sin(t) * 0.75, 1]);
+        const dir = norm3([libm.cos(t) * 0.75, libm.sin(t) * 0.75, 1]);
         const root = add3(centre, [
-          Math.cos(t) * 0.05 * L,
-          Math.sin(t) * 0.05 * L,
+          libm.cos(t) * 0.05 * L,
+          libm.sin(t) * 0.05 * L,
           -0.01 * L,
         ]);
         const tube = tubeFrom(
@@ -1911,7 +1912,7 @@ function drawWhole(b: GastropodBuild, rig?: Kept, shell = true): Drawn {
             const [p0, p1] = [q[j - 1]!, q[j]!];
             const w: Vec = [p1[0] - p0[0], p1[1] - p0[1]];
             const l = Math.hypot(w[0], w[1]) || 1;
-            const f = Math.sin((Math.PI * j) / q.length);
+            const f = libm.sin((Math.PI * j) / q.length);
             const reach = 0.045 * L * out * f;
             const [nx, ny] = [(-w[1] / l) * reach, (w[0] / l) * reach];
             vane.push([p1[0] + nx * 0.8, p1[1] + ny * 0.8]);
@@ -2013,7 +2014,7 @@ function drawHeld(b: GastropodBuild): Drawn {
     b.facing === "left"
       ? { r: [-1, 0, 0], u: [0, 0, 1], v: [0, 1, 0] }
       : { r: [1, 0, 0], u: [0, 0, 1], v: [0, -1, 0] };
-  const [tc, ts] = [Math.cos(HELD_TIP * DEG), Math.sin(HELD_TIP * DEG)];
+  const [tc, ts] = [libm.cos(HELD_TIP * DEG), libm.sin(HELD_TIP * DEG)];
   // Tipped back about the page's horizontal: up the axis leans away.
   const c: Carried = {
     co,
@@ -2120,18 +2121,18 @@ function drawCut(b: GastropodBuild): Drawn {
   // columella, which the inner walls make. Traced round from its
   // middle, which the turn before never covers.
   const ring = (theta: number, side: number, inset: number): Vec[] => {
-    const g = Math.exp(co.k * theta);
+    const g = libm.exp(co.k * theta);
     const cx = g * co.c;
     const cz = -g * co.h;
     const A = g * (co.a - inset);
     const B = g * (co.b - inset);
-    const g0 = Math.exp(co.k * (theta - TAU));
+    const g0 = libm.exp(co.k * (theta - TAU));
     const before = theta - TAU > co.start;
     const wallX = 0.5 * colW + inset * g;
     return Array.from({ length: 72 }, (_, i) => {
       const phi = (i / 72) * TAU;
-      const dx = Math.cos(phi);
-      const dz = Math.sin(phi);
+      const dx = libm.cos(phi);
+      const dz = libm.sin(phi);
       let r = 1 / Math.hypot(dx / A, dz / B);
       if (dx < 0) {
         r = Math.min(r, (wallX - cx) / dx);
@@ -2184,7 +2185,7 @@ function drawCut(b: GastropodBuild): Drawn {
     .map((s, i) => ({ s, i }))
     .toSorted((p, q) => q.s.theta - p.s.theta);
   for (const { s } of order) {
-    const g = Math.exp(co.k * s.theta);
+    const g = libm.exp(co.k * s.theta);
     const outer = ring(s.theta, s.side, 0);
     const inner = ring(s.theta, s.side, thick * co.a);
     const core = ring(s.theta, s.side, 2.2 * thick * co.a);
@@ -2255,7 +2256,7 @@ function drawCut(b: GastropodBuild): Drawn {
   // In the body whorl, a turn back from the aperture: the heart beside
   // the kidney at the top of the mantle cavity, and a sea snail's gill
   // hanging from its roof.
-  const g1 = Math.exp(co.k * -Math.PI);
+  const g1 = libm.exp(co.k * -Math.PI);
   const at = (rho: number, zz: number, g: number): Vec =>
     pt(-m * g * rho, g * zz);
   const kidney = ovalPts(
@@ -2294,7 +2295,7 @@ function drawCut(b: GastropodBuild): Drawn {
       gill.push(
         at(
           co.c + co.a * lerp(0.55, -0.1, t),
-          -co.h + co.b * (0.15 + 0.06 * Math.sin(t * 20)),
+          -co.h + co.b * (0.15 + 0.06 * libm.sin(t * 20)),
           g1,
         ),
       );
@@ -2333,8 +2334,8 @@ function drawCut(b: GastropodBuild): Drawn {
   const radula: Vec[] = Array.from({ length: 9 }, (_, i) => {
     const t = i / 8;
     return [
-      head[0] + flip * m * (0.1 - 0.25 * Math.cos(t * 2.4)) * co.a * scale,
-      head[1] - 0.22 * Math.sin(t * 2.4) * co.b * scale,
+      head[0] + flip * m * (0.1 - 0.25 * libm.cos(t * 2.4)) * co.a * scale,
+      head[1] - 0.22 * libm.sin(t * 2.4) * co.b * scale,
     ];
   });
   els.push(

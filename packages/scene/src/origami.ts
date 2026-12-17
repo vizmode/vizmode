@@ -32,6 +32,8 @@
  * for the same folds, so facets keep their keys from frame to frame.
  */
 
+import * as libm from "./libm.ts";
+
 export type V2 = readonly [number, number];
 export type V3 = readonly [number, number, number];
 
@@ -137,8 +139,8 @@ function then(a: Rigid, b: Rigid): Rigid {
 
 /** A turn by `angle` radians about the axis through `o` along unit `u`. */
 function turnAbout(o: V3, u: V3, angle: number): Rigid {
-  const c = Math.cos(angle);
-  const s = Math.sin(angle);
+  const c = libm.cos(angle);
+  const s = libm.sin(angle);
   const k = 1 - c;
   const [x, y, z] = u;
   const r = [

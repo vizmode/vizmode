@@ -14,6 +14,7 @@ import type { Vec } from "./geometry.ts";
 import { lerp } from "./geometry.ts";
 import type { ScheduledChange } from "./schedule.ts";
 import { ease } from "./ease.ts";
+import * as libm from "./libm.ts";
 
 /**
  * The value an animate gives its param at time `t`, from `from`, the
@@ -169,7 +170,7 @@ export function envelope(
 export function shakeOffset(local: number): Vec {
   const tau = 2 * Math.PI * local;
   return [
-    (Math.sin(tau * 13) + 0.6 * Math.sin(tau * 19.3 + 1.1)) / 1.6,
-    (Math.sin(tau * 11.7 + 2.3) + 0.6 * Math.sin(tau * 17.1 + 0.4)) / 1.6,
+    (libm.sin(tau * 13) + 0.6 * libm.sin(tau * 19.3 + 1.1)) / 1.6,
+    (libm.sin(tau * 11.7 + 2.3) + 0.6 * libm.sin(tau * 17.1 + 0.4)) / 1.6,
   ];
 }

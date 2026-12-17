@@ -58,6 +58,7 @@ import {
 import type { PlantBuild, PlantState } from "./plant-types.ts";
 import type { V3 } from "./tube.ts";
 import { add3, cross3, dot3, norm3, scale3 } from "./tube.ts";
+import * as libm from "./libm.ts";
 
 interface Whole {
   readonly els: Element[];
@@ -82,7 +83,7 @@ export const STEM_SHARE = 0.85;
 
 /** Where node `i` of `n` stands, over the stem's height: the lowest internodes short, lengthening upward. */
 function nodeAt(i: number, n: number): number {
-  return LEAFY * ((i + 1) / n) ** 1.25;
+  return LEAFY * libm.pow((i + 1) / n, 1.25);
 }
 
 /** The stem's leafy share; above it the top internode holds the tassel up clear of the leaves. */
@@ -143,7 +144,7 @@ function bladeOf(q: BladeKey): {
   const z = nodeAt(i, n) * H;
   const collar: V3 = [0, 0, Math.min(z + lf.petiole * q.grow.grown, H)];
   const az = azimuthOf(i);
-  const out: V3 = [Math.cos(az), Math.sin(az), 0];
+  const out: V3 = [libm.cos(az), libm.sin(az), 0];
   const L =
     lf.length * bladeShare(i, n) * q.grow.grown * (0.9 + 0.2 * hashed(i, 7));
   const N = 18;
@@ -155,8 +156,8 @@ function bladeOf(q: BladeKey): {
   let p = collar;
   for (let j = 0; j < N; j++) {
     const u = (j + 0.5) / N;
-    const h = lerp(h0, h1, u ** 1.5);
-    const d = add3(scale3(out, Math.cos(h)), [0, 0, Math.sin(h)]);
+    const h = lerp(h0, h1, libm.pow(u, 1.5));
+    const d = add3(scale3(out, libm.cos(h)), [0, 0, libm.sin(h)]);
     p = add3(p, scale3(d, L / N));
     line.push([p[0], p[1], Math.max(p[2], 0.3)]);
   }
@@ -166,9 +167,9 @@ function bladeOf(q: BladeKey): {
       ? face0
       : norm3(
           add3(scale3(face0, 0.3), [
-            Math.sin(q.light * 70 * DEG),
+            libm.sin(q.light * 70 * DEG),
             -0.3,
-            Math.cos(q.light * 70 * DEG),
+            libm.cos(q.light * 70 * DEG),
           ]),
         );
   const side: V3[] = [];
@@ -191,7 +192,7 @@ function strap(u: number): number {
     ? lerp(0.6, 0.92, u / 0.1)
     : u < 0.38
       ? lerp(0.92, 1, (u - 0.1) / 0.28)
-      : lerp(1, 0, ((u - 0.38) / 0.62) ** 1.5);
+      : lerp(1, 0, libm.pow((u - 0.38) / 0.62, 1.5));
 }
 
 function drawBlade(w: View, q: BladeKey): Drawn {
@@ -258,9 +259,9 @@ function drawTassel(
       const u = j / 5;
       pts.push(
         pageOf(w, [
-          top[0] + Math.cos(az) * Math.sin(a) * len * u,
-          top[1] + Math.sin(az) * Math.sin(a) * len * u,
-          z + Math.cos(a) * len * u - u * u * 0.3 * len,
+          top[0] + libm.cos(az) * libm.sin(a) * len * u,
+          top[1] + libm.sin(az) * libm.sin(a) * len * u,
+          z + libm.cos(a) * len * u - u * u * 0.3 * len,
         ]),
       );
     }
@@ -318,13 +319,13 @@ function drawEar(
   const W = fr.width * 1.2 * grown;
   const a = 25 * DEG;
   const d: V3 = [
-    Math.cos(az) * Math.sin(a),
-    Math.sin(az) * Math.sin(a),
-    Math.cos(a),
+    libm.cos(az) * libm.sin(a),
+    libm.sin(az) * libm.sin(a),
+    libm.cos(a),
   ];
   const base = add3(
     at,
-    scale3([Math.cos(az), Math.sin(az), 0], b.stem.width * 0.6),
+    scale3([libm.cos(az), libm.sin(az), 0], b.stem.width * 0.6),
   );
   const p0 = pageOf(w, base);
   const p1 = pageOf(w, add3(base, scale3(d, L)));
@@ -334,7 +335,8 @@ function drawEar(
   const edge = (s: number): Vec[] =>
     Array.from({ length: 9 }, (_, j): Vec => {
       const u = j / 8;
-      const h = W * w.k * 0.5 * Math.sin(Math.PI * clamp(0.1 + u * 0.9)) ** 0.6;
+      const h =
+        W * w.k * 0.5 * libm.pow(libm.sin(Math.PI * clamp(0.1 + u * 0.9)), 0.6);
       return [p0[0] + dx * u + nrm[0] * h * s, p0[1] + dy * u + nrm[1] * h * s];
     });
   const shape = through([...edge(1), ...edge(-1).reverse()], 2, true);
@@ -343,17 +345,17 @@ function drawEar(
   if (silk > 0) {
     const silks: Vec[][] = [];
     const sl = Math.min(b.flower.style, fr.length) * 0.6 * silk * w.k;
-    const a0 = Math.atan2(dy, dx);
+    const a0 = libm.atan2(dy, dx);
     for (let s = 0; s < 7; s++) {
       const a2 = a0 + (s - 3) * 0.14;
       silks.push(
         through(
           [
             p1,
-            [p1[0] + Math.cos(a2) * sl * 0.5, p1[1] + Math.sin(a2) * sl * 0.5],
+            [p1[0] + libm.cos(a2) * sl * 0.5, p1[1] + libm.sin(a2) * sl * 0.5],
             [
-              p1[0] + Math.cos(a2 - 0.6) * sl,
-              p1[1] + Math.sin(a2 - 0.6) * sl - sl * 0.4,
+              p1[0] + libm.cos(a2 - 0.6) * sl,
+              p1[1] + libm.sin(a2 - 0.6) * sl - sl * 0.4,
             ],
           ],
           3,
@@ -378,7 +380,7 @@ function drawEar(
 
 /** How far a gust moves a point at height `z` on a stem `H` tall, sideways, cm. */
 function swayAt(z: number, H: number, bend: number): number {
-  return bend * H * 0.14 * (z / Math.max(H, 1e-6)) ** 2;
+  return bend * H * 0.14 * libm.pow(z / Math.max(H, 1e-6), 2);
 }
 
 /** The whole grass at its state. */
@@ -406,9 +408,10 @@ export function drawGrass(
   const n = b.stem.nodes;
   const H = b.size * STEM_SHARE * grassHeightAt(g);
   // A light bends the top toward it.
-  const toward = st.light === null ? 0 : Math.sin(25 * DEG * st.light);
+  const toward = st.light === null ? 0 : libm.sin(25 * DEG * st.light);
   const shift = (z: number): number =>
-    swayAt(z, H, st.bend) + toward * H * 0.35 * (z / Math.max(H, 1e-6)) ** 2.5;
+    swayAt(z, H, st.bend) +
+    toward * H * 0.35 * libm.pow(z / Math.max(H, 1e-6), 2.5);
   // Leaves out in order up the stem, as many as its stage has shown.
   const shown = clamp((g - 1.7) / 3.1) * n;
   const dry = smoothstep(clamp((g - 5.4) / 0.6));
@@ -508,14 +511,14 @@ export function drawGrass(
     // A blade moves with the stem at its collar.
     const dx = shift(top) * w.k;
     const angle =
-      -Math.atan(st.bend * 0.28 * (top / Math.max(H, 1e-6))) * (180 / Math.PI);
+      -libm.atan(st.bend * 0.28 * (top / Math.max(H, 1e-6))) * (180 / Math.PI);
     const el =
       dx === 0 && angle === 0
         ? group({}, blade)
         : group({ at: [dx, 0] }, [
             group({ pivot: pageOf(w, [0, 0, top]), rotate: angle }, blade),
           ]);
-    (Math.sin(azimuthOf(i)) > 0 ? back : front).push(el);
+    (libm.sin(azimuthOf(i)) > 0 ? back : front).push(el);
     if (i === Math.floor(n * 0.45)) {
       const p = pageOf(w, bladeOf(q).line[9]!);
       bladeAnchor = [p[0] + dx, p[1]];
@@ -549,7 +552,7 @@ export function drawGrass(
       for (let s = 0; s < 6; s++) {
         const az = (s / 6) * TAU + k;
         const out = (b.stem.width * 1.2 + z * 1.1) * braceGrown;
-        const c: V3 = [Math.cos(az), Math.sin(az), 0];
+        const c: V3 = [libm.cos(az), libm.sin(az), 0];
         braces.push(
           through(
             [
@@ -672,7 +675,7 @@ export function drawGrassLeaf(b: PlantBuild): Whole {
     const u = j / n;
     const h = lf.width * k * 0.5 * strap(u);
     // Its margins ripple, as a maize blade's do.
-    const wave = u > 0.1 && u < 0.85 ? Math.sin(u * 70) * h * 0.05 : 0;
+    const wave = u > 0.1 && u < 0.85 ? libm.sin(u * 70) * h * 0.05 : 0;
     const y = ys + u * lf.length * k;
     left.push([-h - wave, y]);
     right.push([h + wave, y]);
@@ -838,10 +841,10 @@ export function drawGrassFlower(b: PlantBuild, open: number): Whole {
       through(
         [
           [ex, 0.95],
-          [ex + Math.cos(a) * len * 0.5, 0.95 + Math.sin(a) * len * 0.5],
+          [ex + libm.cos(a) * len * 0.5, 0.95 + libm.sin(a) * len * 0.5],
           [
-            ex + Math.cos(a) * len + (s - 6.5) * 0.03,
-            0.95 + Math.sin(a) * len * 0.7 - 0.25,
+            ex + libm.cos(a) * len + (s - 6.5) * 0.03,
+            0.95 + libm.sin(a) * len * 0.7 - 0.25,
           ],
         ],
         4,
@@ -907,22 +910,24 @@ export function drawEarClose(b: PlantBuild): Whole {
   const side: Vec[][] = [];
   for (let r = 0; r < rows; r++) {
     const th = -Math.PI / 2 + ((r + 0.5) / rows) * TAU;
-    if (Math.cos(th) <= 0.1) {
+    if (libm.cos(th) <= 0.1) {
       continue;
     }
     for (let j = 0; j < down; j++) {
       const u = (j + 0.5) / down;
       const taper =
-        u > 0.78 ? Math.sqrt(Math.max(0, 1 - ((u - 0.78) / 0.24) ** 2)) : 1;
+        u > 0.78
+          ? Math.sqrt(Math.max(0, 1 - libm.pow((u - 0.78) / 0.24, 2)))
+          : 1;
       const rr = R * taper;
-      const wd = ((TAU * rr) / rows) * Math.cos(th) * 0.88;
+      const wd = ((TAU * rr) / rows) * libm.cos(th) * 0.88;
       if (wd < 0.01) {
         continue;
       }
       const y = y0 + u * L;
       (Math.abs(th) < 0.75 ? near : side).push(
         cell(
-          Math.sin(th) * rr - wd / 2,
+          libm.sin(th) * rr - wd / 2,
           y - kernelL * 0.44,
           wd,
           kernelL * 0.88,
@@ -1244,7 +1249,7 @@ export function grassLeafSection(b: PlantBuild): Whole {
       const th = (i / ring) * TAU;
       sheath.push(
         oval(
-          [x + Math.cos(th) * r * 0.8, Math.sin(th) * r * 0.8],
+          [x + libm.cos(th) * r * 0.8, libm.sin(th) * r * 0.8],
           r * 0.26,
           r * 0.2,
           10,
@@ -1256,7 +1261,7 @@ export function grassLeafSection(b: PlantBuild): Whole {
           const tt = th + (m - 1) * 0.13;
           chloro.push(
             oval(
-              [x + Math.cos(tt) * r * 0.92, Math.sin(tt) * r * 0.92],
+              [x + libm.cos(tt) * r * 0.92, libm.sin(tt) * r * 0.92],
               r * 0.045,
               r * 0.032,
               6,
@@ -1264,7 +1269,7 @@ export function grassLeafSection(b: PlantBuild): Whole {
             ),
           );
         }
-        const wc: Vec = [x + Math.cos(th) * r * 1.22, Math.sin(th) * r * 1.22];
+        const wc: Vec = [x + libm.cos(th) * r * 1.22, libm.sin(th) * r * 1.22];
         if (Math.abs(wc[1]) < top - ep - r * 0.12) {
           wreath.push(oval(wc, r * 0.2, r * 0.12, 8, th));
         }
@@ -1379,7 +1384,7 @@ export function grassStemSection(b: PlantBuild): Whole {
     for (let i = 0; i < m; i++) {
       const th = (i + hashed(i, Math.round(r * 100)) * 0.5) * (TAU / m);
       cells.push(
-        oval([r * Math.cos(th), r * Math.sin(th)], 0.038, 0.034, 8, th),
+        oval([r * libm.cos(th), r * libm.sin(th)], 0.038, 0.034, 8, th),
       );
     }
   }
@@ -1392,11 +1397,11 @@ export function grassStemSection(b: PlantBuild): Whole {
   for (let i = 0; i < shown; i++) {
     // A spiral scatter, pushed toward the rind.
     const f = (i + 0.5) / shown;
-    const r = (R - rind * 0.6) * f ** 0.4;
+    const r = (R - rind * 0.6) * libm.pow(f, 0.4);
     const th = i * 137.508 * DEG;
-    const size = lerp(0.1, 0.05, f ** 1.5);
-    const c: Vec = [r * Math.cos(th), r * Math.sin(th)];
-    const out: Vec = [Math.cos(th), Math.sin(th)];
+    const size = lerp(0.1, 0.05, libm.pow(f, 1.5));
+    const c: Vec = [r * libm.cos(th), r * libm.sin(th)];
+    const out: Vec = [libm.cos(th), libm.sin(th)];
     const at = (u: number, v: number): Vec => [
       c[0] + out[0] * u - out[1] * v,
       c[1] + out[1] * u + out[0] * v,

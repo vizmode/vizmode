@@ -37,6 +37,7 @@ import { Field, key, onSegment, same } from "./circuit-route.ts";
 import * as P from "./path.ts";
 import { transformPath } from "./path.ts";
 import { suggest } from "./suggest.ts";
+import * as libm from "./libm.ts";
 
 const NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
@@ -1146,8 +1147,8 @@ function drawSymbol(part: Placed, pen: Pen): Element[] {
       const post = 0.045;
       lead(-0.5, -0.25 - post);
       lead(0.25 + post, 0.5);
-      const c = Math.cos(angle);
-      const sn = Math.sin(angle);
+      const c = libm.cos(angle);
+      const sn = libm.sin(angle);
       out.push(
         stroke(
           pen,

@@ -45,6 +45,7 @@ import {
   strip,
   sub3,
 } from "./tube.ts";
+import * as libm from "./libm.ts";
 
 // ----- Plates -----------------------------------------------------------------
 
@@ -94,11 +95,11 @@ export interface Chain {
 
 const dirOf = (pitch: number): V3 => {
   const a = (pitch * Math.PI) / 180;
-  return [-Math.cos(a), 0, -Math.sin(a)];
+  return [-libm.cos(a), 0, -libm.sin(a)];
 };
 const upOf = (pitch: number): V3 => {
   const a = (pitch * Math.PI) / 180;
-  return [-Math.sin(a), 0, Math.cos(a)];
+  return [-libm.sin(a), 0, libm.cos(a)];
 };
 
 /**
@@ -143,7 +144,7 @@ export function chain(
     const l: V3 = [0, 1, 0];
     const from = st.length;
     for (let i = 0; i < pl.n; i++) {
-      const u = (1 - Math.cos((Math.PI * i) / (pl.n - 1))) / 2;
+      const u = (1 - libm.cos((Math.PI * i) / (pl.n - 1))) / 2;
       const w = Math.max(0.05, pl.shape(u));
       const d = Math.max(0.05, (pl.deep ?? pl.shape)(u));
       st.push({
@@ -244,7 +245,7 @@ export function drawChain(
 /** Each station's place along its plate, 0 its front to 1 its back. */
 export function stationU(p: Placed, j: number): number {
   const n = p.to - p.from;
-  return n === 0 ? 0 : (1 - Math.cos((Math.PI * (j - p.from)) / n)) / 2;
+  return n === 0 ? 0 : (1 - libm.cos((Math.PI * (j - p.from)) / n)) / 2;
 }
 
 /** A patch on a plate from u0 to u1 along it, as a piece on segment j, or null where it misses. */
@@ -265,7 +266,7 @@ export function patch(
   const snap = (u: number): number =>
     stationU(
       p,
-      p.from + Math.round((Math.acos(1 - 2 * clamp(u)) / Math.PI) * n),
+      p.from + Math.round((libm.acos(1 - 2 * clamp(u)) / Math.PI) * n),
     );
   const s0 = stationU(p, j);
   const s1 = stationU(p, j + 1);
@@ -313,7 +314,7 @@ export function spotOn(
     color,
     at: Array.from({ length: 14 }, (_, m): Corner => {
       const a = (m / 14) * 2 * Math.PI;
-      return [t(at + half * Math.cos(a)), theta + wide * Math.sin(a)];
+      return [t(at + half * libm.cos(a)), theta + wide * libm.sin(a)];
     }),
   };
 }
@@ -355,8 +356,8 @@ export function ellipsoid(
   return Array.from({ length: n }, (_, i) => {
     const t = (2 * Math.PI * i) / n;
     return [
-      o[0] + e1[0] * r1 * Math.cos(t) + e2[0] * r2 * Math.sin(t),
-      o[1] + e1[1] * r1 * Math.cos(t) + e2[1] * r2 * Math.sin(t),
+      o[0] + e1[0] * r1 * libm.cos(t) + e2[0] * r2 * libm.sin(t),
+      o[1] + e1[1] * r1 * libm.cos(t) + e2[1] * r2 * libm.sin(t),
     ];
   });
 }
@@ -505,7 +506,7 @@ export function knob(
   return polygon(
     Array.from({ length: 12 }, (_, i): Vec => {
       const t = (2 * Math.PI * i) / 12;
-      return [at[0] + r * Math.cos(t), at[1] + r * Math.sin(t)];
+      return [at[0] + r * libm.cos(t), at[1] + r * libm.sin(t)];
     }),
     { key, ...painted(outline)(fill) },
   );
@@ -599,7 +600,7 @@ export function stepOf(
     const e = smoothstep(u);
     return {
       along: set === 0 ? 0.5 * e : -0.5 + 0.5 * e,
-      lift: Math.sin(Math.PI * u),
+      lift: libm.sin(Math.PI * u),
     };
   }
   return { along: set === 0 ? 0.5 * (1 - u) : -0.5 * u, lift: 0 };

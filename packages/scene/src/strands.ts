@@ -24,6 +24,7 @@ import type { Vec } from "./geometry.ts";
 import * as P from "./path.ts";
 import type { Vec3 } from "./three.ts";
 import { camera3d, formula, view, yawBox } from "./three.ts";
+import * as libm from "./libm.ts";
 
 // ----- Crossings ------------------------------------------------------------
 
@@ -329,9 +330,9 @@ function passes(p: [Vec, Vec] | null, q: [Vec, Vec] | null): boolean {
   if (p === null || q === null) {
     return false;
   }
-  const base = Math.atan2(p[0][1], p[0][0]);
+  const base = libm.atan2(p[0][1], p[0][0]);
   const turn = (v: Vec) => {
-    const a = Math.atan2(v[1], v[0]) - base;
+    const a = libm.atan2(v[1], v[0]) - base;
     return a - 2 * Math.PI * Math.floor(a / (2 * Math.PI));
   };
   const end = turn(p[1]);

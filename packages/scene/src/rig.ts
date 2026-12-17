@@ -65,6 +65,7 @@ import type {
 } from "./skeleton.ts";
 import { between, bone, forward, posed, solve } from "./skeleton.ts";
 import { suggest } from "./suggest.ts";
+import * as libm from "./libm.ts";
 
 const EDGE = 0.03;
 const DARK = "#1d1512";
@@ -609,16 +610,16 @@ function capsule(length: number, r0: number, r1: number): P.Path {
   }
   // The tangents touch each circle where its normal makes this angle
   // with the line between them.
-  const beta = Math.acos((r0 - r1) / length);
+  const beta = libm.acos((r0 - r1) / length);
   const pts: Vec[] = [];
   const n = 10;
   for (let i = 0; i <= n; i++) {
     const a = -beta + (2 * beta * i) / n;
-    pts.push([length + r1 * Math.cos(a), r1 * Math.sin(a)]);
+    pts.push([length + r1 * libm.cos(a), r1 * libm.sin(a)]);
   }
   for (let i = 0; i <= n; i++) {
     const a = beta + ((2 * Math.PI - 2 * beta) * i) / n;
-    pts.push([r0 * Math.cos(a), r0 * Math.sin(a)]);
+    pts.push([r0 * libm.cos(a), r0 * libm.sin(a)]);
   }
   return P.smooth(pts, true);
 }
@@ -627,8 +628,8 @@ function capsule(length: number, r0: number, r1: number): P.Path {
 function eyeOf(key: string, at: Placed, w: number, rim: string): Element {
   const r = w / 2;
   const center = add(at.root, [
-    (at.length - r) * Math.cos((at.angle * Math.PI) / 180),
-    (at.length - r) * Math.sin((at.angle * Math.PI) / 180),
+    (at.length - r) * libm.cos((at.angle * Math.PI) / 180),
+    (at.length - r) * libm.sin((at.angle * Math.PI) / 180),
   ]);
   return group({ key, at: center, rotate: at.angle }, [
     circle(r, { key: "white", fill: SCLERA, stroke: rim, width: EDGE }),
@@ -838,7 +839,7 @@ function drawRig(
 function extentOf(b: RigBone, at: Placed): Vec[] {
   const [w0, w1] = b.look.width;
   const a = (at.angle * Math.PI) / 180;
-  const u: Vec = [Math.cos(a), Math.sin(a)];
+  const u: Vec = [libm.cos(a), libm.sin(a)];
   const n: Vec = [-u[1], u[0]];
   const pt = (x: number, y: number): Vec => [
     at.root[0] + u[0] * x + n[0] * y,
@@ -925,12 +926,12 @@ function rigAnchors(
     out[k] = [
       at.root[0] +
         (at.end[0] - at.root[0]) * pt.at +
-        along * Math.cos(a) -
-        across * Math.sin(a),
+        along * libm.cos(a) -
+        across * libm.sin(a),
       at.root[1] +
         (at.end[1] - at.root[1]) * pt.at +
-        along * Math.sin(a) +
-        across * Math.cos(a),
+        along * libm.sin(a) +
+        across * libm.cos(a),
     ];
   }
   for (const b of r.bones) {

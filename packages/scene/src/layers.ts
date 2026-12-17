@@ -19,6 +19,7 @@ import { path } from "./draw.ts";
 import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import * as P from "./path.ts";
+import * as libm from "./libm.ts";
 
 const layerSchema = z.object({
   /** The layer's name, which keys it: "egg.shell". */
@@ -58,14 +59,14 @@ function outline(p: Props, r: number): Vec[] {
   for (let i = 0; i < N; i++) {
     const t = (i / N) * Math.PI * 2;
     if (p.shape === "circle") {
-      out.push([r * Math.sin(t), r * Math.cos(t)]);
+      out.push([r * libm.sin(t), r * libm.cos(t)]);
     } else if (p.shape === "ellipse") {
-      out.push([r * Math.sin(t), r * p.aspect * Math.cos(t)]);
+      out.push([r * libm.sin(t), r * p.aspect * libm.cos(t)]);
     } else {
       // Narrower toward the pointed bottom, as a hen's egg is.
       out.push([
-        r * Math.sin(t) * (1 + 0.13 * Math.cos(t)),
-        r * p.aspect * Math.cos(t),
+        r * libm.sin(t) * (1 + 0.13 * libm.cos(t)),
+        r * p.aspect * libm.cos(t),
       ]);
     }
   }

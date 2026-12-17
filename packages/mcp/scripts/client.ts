@@ -14,6 +14,7 @@ import type {
   EngineTransport,
   ValidateJob,
 } from "@vizmode/core";
+import { createHash } from "node:crypto";
 import { RemoteEngine } from "@vizmode/core";
 import { wire } from "../src/engine/wire.ts";
 
@@ -39,6 +40,12 @@ export class Harness {
   readonly base: string;
   /** The timing of every call, in order, for the measurements. */
   readonly timings: { readonly what: string; readonly timing: Timing }[] = [];
+  /**
+   * The cached engine isolates the calls have reached, by a digest of
+   * their versions, as the harness names each (engine/isolates.ts):
+   * workerd keeps every one, about 100 MB each, for as long as it runs.
+   */
+  readonly isolates = new Set<string>();
 
   constructor(base: string) {
     this.base = base;
@@ -80,6 +87,11 @@ export class Harness {
     job?: unknown,
     fresh?: Fresh,
   ): Promise<{ out: T; timing: Timing }> {
+    if (fresh === undefined) {
+      this.isolates.add(
+        createHash("sha256").update(JSON.stringify(versions)).digest("hex"),
+      );
+    }
     const { res, timing } = await this.#post(
       `engine ${method}`,
       `/engine/${method}`,

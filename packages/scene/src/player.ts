@@ -138,6 +138,7 @@ import {
   tweenMembership,
   writeOrder,
 } from "./tween.ts";
+import * as libm from "./libm.ts";
 
 /** What to draw at a moment, and what is being said. */
 export interface PlayFrame {
@@ -919,7 +920,7 @@ export class Player extends Timeline {
     // Emphasis that changes nothing: drawn only while its step runs.
     const pings: Mark[] = [];
     const swellAt = (name: string, q: number) => {
-      const k = 1 + PULSE * Math.sin(Math.PI * q);
+      const k = 1 + PULSE * libm.sin(Math.PI * q);
       const swell = pulseOf(name, targetFrame);
       if (swell === null) {
         const ping = pingOf(name, q, targetFrame);
@@ -1288,7 +1289,10 @@ function zoomThrough(
       ? undefined
       : windowClip(
           window,
-          windowGrowth(window.path, viewBox(inside)) ** ramp(depth, 0.45, 1),
+          libm.pow(
+            windowGrowth(window.path, viewBox(inside)),
+            ramp(depth, 0.45, 1),
+          ),
         );
   const nested = inner.marks.map((m) => {
     if (m.fixed) {
@@ -1489,7 +1493,7 @@ function zoomView(a: View, b: View, t: number): View {
   if (Math.abs(1 - r) < 1e-6) {
     return lerpView(a, b, t);
   }
-  const grow = r ** t;
+  const grow = libm.pow(r, t);
   const zoom = a.zoom * grow;
   // The fixed point, in screen units: the point of the screen that the
   // move from a to b maps onto itself.
@@ -1934,7 +1938,7 @@ function lerpView(a: View, b: View, t: number): View {
       lerp(a.center[0], b.center[0], t),
       lerp(a.center[1], b.center[1], t),
     ],
-    zoom: a.zoom * (b.zoom / a.zoom) ** t,
+    zoom: a.zoom * libm.pow(b.zoom / a.zoom, t),
     rotate:
       (lerpAngle((a.rotate * Math.PI) / 180, (b.rotate * Math.PI) / 180, t) *
         180) /
@@ -1986,7 +1990,7 @@ function pingOf(name: string, q: number, frame: Frame): Mark | null {
   ) {
     return null;
   }
-  const k = Math.sin(Math.PI * q);
+  const k = libm.sin(Math.PI * q);
   return anchorRing(
     node,
     part,

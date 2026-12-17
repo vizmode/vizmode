@@ -21,6 +21,7 @@ import { DEG, lined, oval, seeded, TAU, through } from "./plant-geom.ts";
 import { filled, stroked } from "./plant-organs.ts";
 import { cell, many, PHLOEM, WALL, walls, XYLEM } from "./plant-sections.ts";
 import type { PlantBuild } from "./plant-types.ts";
+import * as libm from "./libm.ts";
 
 interface Whole {
   readonly els: Element[];
@@ -41,12 +42,12 @@ export function tufted(c: Vec, r: number, seed: number, n = 44): Vec[] {
   const ph = rand() * TAU;
   return Array.from({ length: n }, (_, i) => {
     const t = (i / n) * TAU;
-    const lump = 1 + 0.1 * Math.sin(3 * t + ph);
+    const lump = 1 + 0.1 * libm.sin(3 * t + ph);
     const tip = i % 2 === 0 ? 1 : 0.86;
-    const under = Math.sin(t) < 0 ? 0.62 : 0.8;
+    const under = libm.sin(t) < 0 ? 0.62 : 0.8;
     return [
-      c[0] + r * lump * tip * Math.cos(t),
-      c[1] + r * lump * tip * Math.sin(t) * under,
+      c[0] + r * lump * tip * libm.cos(t),
+      c[1] + r * lump * tip * libm.sin(t) * under,
     ];
   });
 }
@@ -64,22 +65,22 @@ function needle(
   const n = 12;
   for (let j = 0; j <= n; j++) {
     const t = j / n;
-    const th = ang + bend * Math.sin(Math.PI * t);
+    const th = ang + bend * libm.sin(Math.PI * t);
     const c: Vec = [
       a[0] +
-        Math.cos(ang) * len * t +
-        Math.cos(th + Math.PI / 2) * bend * len * 0.08 * Math.sin(Math.PI * t),
+        libm.cos(ang) * len * t +
+        libm.cos(th + Math.PI / 2) * bend * len * 0.08 * libm.sin(Math.PI * t),
       a[1] +
-        Math.sin(ang) * len * t +
-        Math.sin(th + Math.PI / 2) * bend * len * 0.08 * Math.sin(Math.PI * t),
+        libm.sin(ang) * len * t +
+        libm.sin(th + Math.PI / 2) * bend * len * 0.08 * libm.sin(Math.PI * t),
     ];
     // Its width as it twists, narrowing to the point.
     const hw =
       (w / 2) *
       (t < 0.85 ? 1 - 0.25 * t : ((1 - t) / 0.15) * 0.79) *
-      (0.75 + 0.25 * Math.cos(TAU * t));
-    const nx = -Math.sin(ang);
-    const ny = Math.cos(ang);
+      (0.75 + 0.25 * libm.cos(TAU * t));
+    const nx = -libm.sin(ang);
+    const ny = libm.cos(ang);
     left.push([c[0] + nx * hw, c[1] + ny * hw]);
     right.push([c[0] - nx * hw, c[1] - ny * hw]);
   }
@@ -116,25 +117,25 @@ export function drawNeedles(b: PlantBuild): Whole {
     const sh = Math.max(leaf.sheath, 0.2) * k;
     const shw = leaf.width * k * 1.5;
     const top: Vec = [
-      base[0] + Math.cos(ang) * sh,
-      base[1] + Math.sin(ang) * sh,
+      base[0] + libm.cos(ang) * sh,
+      base[1] + libm.sin(ang) * sh,
     ];
     const sheath: Vec[] = [
       [
-        base[0] - Math.sin(ang) * shw * 0.5,
-        base[1] + Math.cos(ang) * shw * 0.5,
+        base[0] - libm.sin(ang) * shw * 0.5,
+        base[1] + libm.cos(ang) * shw * 0.5,
       ],
       [
-        top[0] - Math.sin(ang) * shw * 0.45,
-        top[1] + Math.cos(ang) * shw * 0.45,
+        top[0] - libm.sin(ang) * shw * 0.45,
+        top[1] + libm.cos(ang) * shw * 0.45,
       ],
       [
-        top[0] + Math.sin(ang) * shw * 0.45,
-        top[1] - Math.cos(ang) * shw * 0.45,
+        top[0] + libm.sin(ang) * shw * 0.45,
+        top[1] - libm.cos(ang) * shw * 0.45,
       ],
       [
-        base[0] + Math.sin(ang) * shw * 0.5,
-        base[1] - Math.cos(ang) * shw * 0.5,
+        base[0] + libm.sin(ang) * shw * 0.5,
+        base[1] - libm.cos(ang) * shw * 0.5,
       ],
     ];
     const blades: Element[] = [];
@@ -154,8 +155,8 @@ export function drawNeedles(b: PlantBuild): Whole {
       for (let q = 1; q < 10; q++) {
         const s = q / 10;
         mid.push([
-          top[0] + Math.cos(ang + spread) * len * k * s * 0.97,
-          top[1] + Math.sin(ang + spread) * len * k * s * 0.97,
+          top[0] + libm.cos(ang + spread) * len * k * s * 0.97,
+          top[1] + libm.sin(ang + spread) * len * k * s * 0.97,
         ]);
       }
       blades.push(
@@ -174,8 +175,8 @@ export function drawNeedles(b: PlantBuild): Whole {
     if (i === 1) {
       anchors["sheath"] = [(base[0] + top[0]) / 2, (base[1] + top[1]) / 2];
       anchors["needles"] = [
-        top[0] + Math.cos(ang) * len * k * 0.6,
-        top[1] + Math.sin(ang) * len * k * 0.6,
+        top[0] + libm.cos(ang) * len * k * 0.6,
+        top[1] + libm.sin(ang) * len * k * 0.6,
       ];
       anchors["fascicle"] = top;
     }
@@ -212,7 +213,7 @@ export function needleSection(b: PlantBuild): Whole {
     const ht = (T - inset * 2) * k;
     for (let i = 0; i <= n; i++) {
       const th = Math.PI + (i / n) * Math.PI;
-      out.push([hw * Math.cos(th), y0 - inset * k + ht * Math.sin(th)]);
+      out.push([hw * libm.cos(th), y0 - inset * k + ht * libm.sin(th)]);
     }
     return out;
   };
@@ -244,8 +245,8 @@ export function needleSection(b: PlantBuild): Whole {
   els.push(filled(edge(ep), mix(WALL, "#c9b98a", 0.3), { key: "hypodermis" }));
   els.push(filled(edge(ep + hy), green.lit, { key: "mesophyll" }));
   anchors["epidermis"] = [
-    W * 0.45 * k * Math.cos(-0.5),
-    y0 - T * k * 0.98 * Math.sin(0.5) + 0.0,
+    W * 0.45 * k * libm.cos(-0.5),
+    y0 - T * k * 0.98 * libm.sin(0.5) + 0.0,
   ];
   anchors["epidermis"] = edge(ep * 0.5)[40]!;
   anchors["hypodermis"] = edge(ep + hy * 0.5)[52]!;
@@ -278,8 +279,8 @@ export function needleSection(b: PlantBuild): Whole {
         continue;
       }
       if (
-        ((xx - cyl.cx) / (cyl.rx * 1.12)) ** 2 +
-          ((y - cyl.cy) / (cyl.ry * 1.18)) ** 2 <
+        libm.pow((xx - cyl.cx) / (cyl.rx * 1.12), 2) +
+          libm.pow((y - cyl.cy) / (cyl.ry * 1.18), 2) <
         1
       ) {
         continue;
@@ -288,8 +289,8 @@ export function needleSection(b: PlantBuild): Whole {
       meso.push(oval([xx, y], r, r * 0.92, 10, rand()));
       const fa = rand() * TAU;
       folds.push([
-        [xx + Math.cos(fa) * r, y + Math.sin(fa) * r],
-        [xx + Math.cos(fa) * r * 0.35, y + Math.sin(fa) * r * 0.35],
+        [xx + libm.cos(fa) * r, y + libm.sin(fa) * r],
+        [xx + libm.cos(fa) * r * 0.35, y + libm.sin(fa) * r * 0.35],
       ]);
     }
   }
@@ -321,8 +322,8 @@ export function needleSection(b: PlantBuild): Whole {
       lining.push(
         oval(
           [
-            c[0] + Math.cos(th) * canalR * 1.25,
-            c[1] + Math.sin(th) * canalR * 1.25,
+            c[0] + libm.cos(th) * canalR * 1.25,
+            c[1] + libm.sin(th) * canalR * 1.25,
           ],
           canalR * 0.32,
           canalR * 0.28,
@@ -351,11 +352,11 @@ export function needleSection(b: PlantBuild): Whole {
   for (let i = 1; i < back.length - 1; i += 2) {
     const p = back[i]!;
     const q = back[i + 1]!;
-    sites.push([p, Math.atan2(q[1] - p[1], q[0] - p[0]) + Math.PI / 2]);
+    sites.push([p, libm.atan2(q[1] - p[1], q[0] - p[0]) + Math.PI / 2]);
   }
   for (const [p, n] of sites.slice(0, rows * 2)) {
     // `n` points inward.
-    const d: Vec = [Math.cos(n), Math.sin(n)];
+    const d: Vec = [libm.cos(n), libm.sin(n)];
     const s: Vec = [-d[1], d[0]];
     const g = ep * k * 0.55;
     const bottom: Vec = [
@@ -391,7 +392,7 @@ export function needleSection(b: PlantBuild): Whole {
     const th = (i / ne) * TAU;
     endo.push(
       oval(
-        [cyl.cx + Math.cos(th) * cyl.rx, cyl.cy + Math.sin(th) * cyl.ry],
+        [cyl.cx + libm.cos(th) * cyl.rx, cyl.cy + libm.sin(th) * cyl.ry],
         cyl.rx * 0.075,
         cyl.ry * 0.12,
         8,
@@ -417,7 +418,11 @@ export function needleSection(b: PlantBuild): Whole {
       x < cyl.cx + cyl.rx * 0.9;
       x += cyl.rx * 0.16
     ) {
-      if (((x - cyl.cx) / cyl.rx) ** 2 + ((y - cyl.cy) / cyl.ry) ** 2 < 0.78) {
+      if (
+        libm.pow((x - cyl.cx) / cyl.rx, 2) +
+          libm.pow((y - cyl.cy) / cyl.ry, 2) <
+        0.78
+      ) {
         trans.push(cell(x, y, cyl.rx * 0.13, cyl.ry * 0.22, cyl.rx * 0.03));
       }
     }
@@ -470,7 +475,7 @@ function coneBody(
   color: string,
   open: number,
 ): { els: Element[]; pts: Vec[]; tip: Vec } {
-  const d: Vec = [Math.cos(ang), Math.sin(ang)];
+  const d: Vec = [libm.cos(ang), libm.sin(ang)];
   const s: Vec = [-d[1], d[0]];
   const at = (u: number, v: number): Vec => [
     o[0] + d[0] * u + s[0] * v,
@@ -481,8 +486,8 @@ function coneBody(
     (wid / 2) *
     swell *
     (t < 0.35
-      ? 0.35 + 0.65 * Math.sin((Math.PI / 2) * (t / 0.35))
-      : Math.cos((Math.PI / 2) * ((t - 0.35) / 0.65)) ** 0.7);
+      ? 0.35 + 0.65 * libm.sin((Math.PI / 2) * (t / 0.35))
+      : libm.pow(libm.cos((Math.PI / 2) * ((t - 0.35) / 0.65)), 0.7));
   const side: Vec[] = [];
   const back: Vec[] = [];
   for (let j = 0; j <= 20; j++) {
@@ -503,17 +508,17 @@ function coneBody(
   for (let i = 0; i < rows; i++) {
     for (let j = 0; j < around; j++) {
       const a = ((j + 0.5 * (i % 2)) / around) * TAU;
-      if (Math.cos(a) > -0.05) {
+      if (libm.cos(a) > -0.05) {
         shown.push({ t: (i + 0.5) / rows, a });
       }
     }
   }
-  shown.sort((p, q) => Math.cos(p.a) - Math.cos(q.a));
+  shown.sort((p, q) => libm.cos(p.a) - libm.cos(q.a));
   const gap = lerp(1, 0.72, open);
   for (const { t, a } of shown) {
     const r = half(t);
-    const v = Math.sin(a);
-    const f = Math.cos(a);
+    const v = libm.sin(a);
+    const f = libm.cos(a);
     const c = at(t * len, v * r);
     // Its height along the cone, and its width round it, foreshortened.
     const h = (len / rows) * 0.62 * gap;
@@ -582,14 +587,14 @@ export function drawConeFlowers(b: PlantBuild): Whole {
   for (let i = 0; i < n; i++) {
     const a = i * 137.5 * DEG;
     const u = 0.05 + (i / n) * 0.3;
-    const p: Vec = [Math.sin(a) * fl.male * k * 0.35, base[1] + u * shoot * k];
-    const ang = Math.PI / 2 - Math.sin(a) * 0.7;
+    const p: Vec = [libm.sin(a) * fl.male * k * 0.35, base[1] + u * shoot * k];
+    const ang = Math.PI / 2 - libm.sin(a) * 0.7;
     const L = fl.male * k;
     const c: Vec = [
-      p[0] + Math.cos(ang) * L * 0.5,
-      p[1] + Math.sin(ang) * L * 0.5,
+      p[0] + libm.cos(ang) * L * 0.5,
+      p[1] + libm.sin(ang) * L * 0.5,
     ];
-    males.push({ near: Math.cos(a), el: oval(c, L * 0.5, L * 0.2, 14, ang) });
+    males.push({ near: libm.cos(a), el: oval(c, L * 0.5, L * 0.2, 14, ang) });
   }
   males.sort((p, q) => p.near - q.near);
   const mt = tonesOf(fl.maleColor);
@@ -613,8 +618,8 @@ export function drawConeFlowers(b: PlantBuild): Whole {
   for (const sd of [-1, 1]) {
     const ang = Math.PI / 2 + sd * 0.3;
     const o: Vec = [
-      top[0] + Math.cos(ang) * fl.length * k * 0.3,
-      top[1] + Math.sin(ang) * fl.length * k * 0.3,
+      top[0] + libm.cos(ang) * fl.length * k * 0.3,
+      top[1] + libm.sin(ang) * fl.length * k * 0.3,
     ];
     const c = coneBody(o, ang, fl.length * k, fl.width * k, 14, fl.color, 0);
     seedCones.push(group({ key: sd < 0 ? "seedCone" : "seedCone2" }, c.els));
@@ -675,7 +680,7 @@ export function drawConeClose(b: PlantBuild, g: number): Whole {
   const ang = lerp(40, -100, smoothstep(clamp(g))) * DEG;
   const o: Vec = [0, SIZE * 0.4];
   const stalk = fr.length * k * 0.12;
-  const so: Vec = [o[0] + Math.cos(ang) * stalk, o[1] + Math.sin(ang) * stalk];
+  const so: Vec = [o[0] + libm.cos(ang) * stalk, o[1] + libm.sin(ang) * stalk];
   els.push(
     stroked([o, so], toned(bark, 0.1), fr.length * k * 0.05, { key: "stalk" }),
   );
@@ -719,7 +724,7 @@ function wingedSeed(
   k: number,
 ): { els: Element[]; pts: Vec[] } {
   const sd = b.seed;
-  const d: Vec = [Math.cos(ang), Math.sin(ang)];
+  const d: Vec = [libm.cos(ang), libm.sin(ang)];
   const s: Vec = [-d[1], d[0]];
   const at = (u: number, v: number): Vec => [
     c[0] + d[0] * u * k + s[0] * v * k,

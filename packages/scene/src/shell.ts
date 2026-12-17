@@ -32,6 +32,7 @@ import type { Vec } from "./geometry.ts";
 import { clamp, lerp } from "./kit.ts";
 import type { V3 } from "./tube.ts";
 import { add3, cross3, dot3, norm3, scale3, sub3 } from "./tube.ts";
+import * as libm from "./libm.ts";
 
 const DEG = Math.PI / 180;
 
@@ -462,15 +463,15 @@ function edgeAt(
   phi: number,
   canal: number,
 ): [number, number] {
-  const rho = c + a * Math.cos(phi);
-  let z = -h + b * Math.sin(phi);
+  const rho = c + a * libm.cos(phi);
+  let z = -h + b * libm.sin(phi);
   if (canal > 0) {
     // The canal leaves the base on its inner side, as the aperture
     // narrows into it: a smooth lobe down from the lowest point.
     const d = wrapAngle(phi - (1.5 * Math.PI - 0.32));
     const w = 0.85;
     if (Math.abs(d) < w) {
-      const s = Math.cos((d / w) * (Math.PI / 2));
+      const s = libm.cos((d / w) * (Math.PI / 2));
       z -= canal * s * s;
     }
   }
@@ -611,7 +612,7 @@ function measure(
   // Its width across, as an aperture view sees it: the farthest the
   // shell reaches either side of the axis, through the aperture's
   // meridian and the one opposite.
-  const width = (c + a) * (1 + Math.pow(W, -0.5));
+  const width = (c + a) * (1 + libm.pow(W, -0.5));
   const zTop = edgeAt(c, h, a, b, top, 0)[1];
   const aperture = zTop + h + b + L;
   let tan = 0;
@@ -625,7 +626,7 @@ function measure(
     height,
     width,
     aperture: aperture / height,
-    spire: (2 * Math.atan(tan)) / DEG,
+    spire: (2 * libm.atan(tan)) / DEG,
     top,
     bottom,
     columella,
@@ -653,22 +654,22 @@ export function coilOf(s: CoilShape): Coil {
   const want = (x: Solved) => {
     const m = measure(s, x.W, x.h, x.b);
     const r = [
-      Math.log(m.height / m.width / s.shape),
-      Math.log(m.aperture / s.aperture),
+      libm.log(m.height / m.width / s.shape),
+      libm.log(m.aperture / s.aperture),
     ];
     if (given === null) {
       r.push(
-        Math.log(
-          Math.tan((m.spire * DEG) / 2) / Math.tan(((s.spire ?? 90) * DEG) / 2),
+        libm.log(
+          libm.tan((m.spire * DEG) / 2) / libm.tan(((s.spire ?? 90) * DEG) / 2),
         ),
       );
     }
     return r;
   };
   const toX = (q: readonly number[]): Solved => ({
-    W: given ?? 1 + Math.exp(q[2]!),
-    h: Math.exp(q[0]!),
-    b: Math.exp(q[1]!),
+    W: given ?? 1 + libm.exp(q[2]!),
+    h: libm.exp(q[0]!),
+    b: libm.exp(q[1]!),
   });
   // Start from the best of a coarse grid, then refine.
   let q: number[] = [];
@@ -676,7 +677,7 @@ export function coilOf(s: CoilShape): Coil {
   for (const h of [0.5, 0.8, 1.2, 1.8, 2.6, 3.8, 5.5, 8]) {
     for (const b of [0.4, 0.6, 0.9, 1.3, 1.9, 2.8]) {
       for (const W of given === null ? [1.4, 1.8, 2.4, 3.2, 4.5, 7] : [given]) {
-        const t = [Math.log(h), Math.log(b), Math.log(W - 1)].slice(
+        const t = [libm.log(h), libm.log(b), libm.log(W - 1)].slice(
           0,
           given === null ? 3 : 2,
         );
@@ -725,7 +726,7 @@ export function coilOf(s: CoilShape): Coil {
   const coil: Coil = {
     shape: s,
     W: x.W,
-    k: Math.log(x.W) / TAU,
+    k: libm.log(x.W) / TAU,
     c,
     h: x.h,
     a,
@@ -807,25 +808,25 @@ export function canalAt(theta: number): number {
  * round it, each a small swell of the surface.
  */
 export function coilPoint(co: Coil, theta: number, phi: number, swell = 1): V3 {
-  const g = Math.exp(co.k * theta);
+  const g = libm.exp(co.k * theta);
   const canal = co.canalLength * canalAt(theta);
   let [rho, z] = edgeAt(co.c, co.h, co.a, co.b, phi, canal / g);
   const s = co.shape;
   if (swell > 0 && (s.ribs > 0 || s.cords > 0)) {
     // Outward from the edge's center, so a fold stands up from the whorl.
-    const nx = Math.cos(phi);
-    const nz = Math.sin(phi);
+    const nx = libm.cos(phi);
+    const nz = libm.sin(phi);
     const bump =
       (s.ribs > 0
-        ? 0.035 * Math.pow(0.5 + 0.5 * Math.cos(s.ribs * theta), 3)
+        ? 0.035 * libm.pow(0.5 + 0.5 * libm.cos(s.ribs * theta), 3)
         : 0) +
-      (s.cords > 0 ? 0.012 * (0.5 + 0.5 * Math.cos(s.cords * phi)) : 0);
+      (s.cords > 0 ? 0.012 * (0.5 + 0.5 * libm.cos(s.cords * phi)) : 0);
     rho += swell * bump * co.a * nx;
     z += swell * bump * co.b * nz;
   }
   const az = -theta;
-  const x = g * rho * Math.cos(az);
-  const y = g * rho * Math.sin(az);
+  const x = g * rho * libm.cos(az);
+  const y = g * rho * libm.sin(az);
   const p: V3 = [x, y, g * z];
   return s.coil === "left" ? [-p[0], p[1], p[2]] : p;
 }
@@ -967,7 +968,7 @@ export interface LayerPaths {
 
 /** The meridian's way out from the axis at turn `theta`, in the shell's frame. */
 export function meridian(co: Coil, theta: number): V3 {
-  const r: V3 = [Math.cos(-theta), Math.sin(-theta), 0];
+  const r: V3 = [libm.cos(-theta), libm.sin(-theta), 0];
   return co.shape.coil === "left" ? [-r[0], r[1], 0] : r;
 }
 
@@ -980,7 +981,7 @@ export function lipTurn(co: Coil, phi: number): number {
   const top = co.sutureTop;
   const low = co.columella - TAU;
   const t = clamp((phi - low) / (top - low));
-  return co.shape.oblique * DEG * Math.sin(Math.PI * t);
+  return co.shape.oblique * DEG * libm.sin(Math.PI * t);
 }
 
 /** The angles round the edge that the shell reaches at turn `theta`, the lip's run past the aperture included. */
@@ -996,13 +997,13 @@ export function reached(
     return null;
   }
   const low = co.columella - TAU;
-  const t = Math.asin(theta / most) / Math.PI;
+  const t = libm.asin(theta / most) / Math.PI;
   return [lerp(low, co.sutureTop, t), lerp(low, co.sutureTop, 1 - t)];
 }
 
 /** Where the edge's center is at turn `theta`. */
 function centerAt(co: Coil, theta: number): V3 {
-  const g = Math.exp(co.k * theta);
+  const g = libm.exp(co.k * theta);
   const m = meridian(co, theta);
   return [g * co.c * m[0], g * co.c * m[1], -g * co.h];
 }
@@ -1036,7 +1037,7 @@ export function drawCoil(co: Coil, k: Look, paint: CoilPaint): CoilDrawing {
   if (side > 0.05) {
     // The meridian (cos t, -sin t) is square to the view where
     // vx cos t = vy sin t.
-    const base = Math.atan2(vx, vy);
+    const base = libm.atan2(vx, vy);
     for (let m = -40; m <= 40; m++) {
       const t = base + m * Math.PI;
       if (t > co.start && t < most) {
@@ -1073,8 +1074,8 @@ export function drawCoil(co: Coil, k: Look, paint: CoilPaint): CoilDrawing {
       part: mid > -TAU ? "bodyWhorl" : "spire",
       paths: L,
     });
-    const grows = Math.exp((co.k * (u0 + u1)) / 2);
-    const cols = Math.max(8, Math.ceil((u1 - u0) * 48 * Math.pow(grows, 0.75)));
+    const grows = libm.exp((co.k * (u0 + u1)) / 2);
+    const cols = Math.max(8, Math.ceil((u1 - u0) * 48 * libm.pow(grows, 0.75)));
     const g = sampled(k, sheet, u0, u1, cols, span, 32);
     const R = (field: Field): Vec[][] =>
       regions(g, field).map((p) => thinned(p, tol));
@@ -1095,7 +1096,7 @@ export function drawCoil(co: Coil, k: Look, paint: CoilPaint): CoilDrawing {
           const f = share(v);
           // Each band's edges wander a little as the whorl grows.
           const wander =
-            0.012 * Math.sin(13 * u + 1.1) + 0.008 * Math.sin(31 * u);
+            0.012 * libm.sin(13 * u + 1.1) + 0.008 * libm.sin(31 * u);
           let inside = -1;
           for (const [a, b] of paint.bands) {
             inside = Math.max(inside, Math.min(f - a - wander, b - f + wander));
@@ -1110,9 +1111,9 @@ export function drawCoil(co: Coil, k: Look, paint: CoilPaint): CoilDrawing {
           // wanders a little across the whorl and some crossing one
           // band and not the next.
           const w =
-            Math.sin(11 * u + 1.3) +
-            0.7 * Math.sin(17.3 * u + 0.4 + 0.5 * Math.sin(9 * f)) +
-            0.5 * Math.sin(27.7 * u + 2.1 + 2.4 * f);
+            libm.sin(11 * u + 1.3) +
+            0.7 * libm.sin(17.3 * u + 0.4 + 0.5 * libm.sin(9 * f)) +
+            0.5 * libm.sin(27.7 * u + 2.1 + 2.4 * f);
           return Math.min(g.toward[at]!, inside, (1.5 - w) * 0.05);
         }),
       );
@@ -1195,7 +1196,7 @@ export function drawCoil(co: Coil, k: Look, paint: CoilPaint): CoilDrawing {
         k,
         coilPoint(
           co,
-          -TAU + 0.35 * Math.sin(Math.PI * t),
+          -TAU + 0.35 * libm.sin(Math.PI * t),
           lerp(to, from, t),
           0,
         ),
@@ -1211,7 +1212,7 @@ export function drawCoil(co: Coil, k: Look, paint: CoilPaint): CoilDrawing {
     const t = lipTurn(co, lipAt(i));
     const p = lipPts[i]!;
     const c = centerAt(co, t);
-    const w = (paint.rim * scale) / (co.a * Math.exp(co.k * t));
+    const w = (paint.rim * scale) / (co.a * libm.exp(co.k * t));
     outer.push(onPage(k, add3(p, scale3(sub3(p, c), w))));
   }
   const lip = lipPts.map((p) => onPage(k, p));
@@ -1370,7 +1371,7 @@ function marginPoints(s: ValveShape): Vec[] {
     const fan: Vec[] = [];
     for (let i = 0; i <= 12; i++) {
       const a = lerp(-0.2, Math.PI + 0.2, i / 12);
-      fan.push([0.5 * Math.cos(a), -r * 0.52 - r * 0.48 * Math.sin(a)]);
+      fan.push([0.5 * libm.cos(a), -r * 0.52 - r * 0.48 * libm.sin(a)]);
     }
     const front: Vec[] = s.notch
       ? [
@@ -1432,15 +1433,15 @@ export function valvePoint(
   const mx = lerp(a[0], b[0], t) * lambda;
   const mz = lerp(a[1], b[1], t) * lambda;
   // Each earlier edge is turned about the hinge by how much less it had grown.
-  const turn = -Math.log(Math.max(lambda, 1e-9)) / v.k;
+  const turn = -libm.log(Math.max(lambda, 1e-9)) / v.k;
   const rib =
     RIB_RELIEF *
     lambda *
     lerp(v.relief[i % n] ?? 0, v.relief[(i + 1) % n] ?? 0, t);
   return [
     mx,
-    side * (-mz * Math.sin(turn) * v.swell + rib),
-    mz * Math.cos(turn),
+    side * (-mz * libm.sin(turn) * v.swell + rib),
+    mz * libm.cos(turn),
   ];
 }
 
@@ -1475,13 +1476,13 @@ export function valveOf(s: ValveShape): Valve {
   let tilt = 0;
   for (const [x, z] of pts) {
     if (x < -0.02) {
-      tilt = Math.max(tilt, Math.atan2(z, -x));
+      tilt = Math.max(tilt, libm.atan2(z, -x));
     }
   }
-  const [c, sn] = [Math.cos(tilt), Math.sin(tilt)];
+  const [c, sn] = [libm.cos(tilt), libm.sin(tilt)];
   pts = pts.map(([x, z]) => [x * c - z * sn, x * sn + z * c]);
   // Ribs: the margin crenulated, a rib to each crest, across the fan.
-  const angles = pts.map(([x, z]) => Math.atan2(z, x));
+  const angles = pts.map(([x, z]) => libm.atan2(z, x));
   const below = (s.outline === "pectinate" ? 0.24 : 0.04) * s.height;
   const disc = angles.filter((_, i) => pts[i]![1] < -below);
   const lo = Math.min(...disc);
@@ -1493,7 +1494,7 @@ export function valveOf(s: ValveShape): Valve {
     }
     const f = (angles[i]! - lo) / (hi - lo);
     const ease = Math.min(1, f / 0.03, (1 - f) / 0.03);
-    return Math.max(0, ease) * Math.cos(f * s.ribs * TAU);
+    return Math.max(0, ease) * libm.cos(f * s.ribs * TAU);
   });
   if (s.ribs > 0) {
     // The margin lobed where the crests reach it.
@@ -1507,8 +1508,8 @@ export function valveOf(s: ValveShape): Valve {
     for (const [, z] of pts) {
       for (let j = 1; j < 40; j++) {
         const lam = j / 40;
-        const turn = -Math.log(lam) / k;
-        d = Math.max(d, -z * lam * Math.sin(Math.min(turn, Math.PI / 2)));
+        const turn = -libm.log(lam) / k;
+        d = Math.max(d, -z * lam * libm.sin(Math.min(turn, Math.PI / 2)));
       }
     }
     return d;
@@ -1525,7 +1526,7 @@ export function valveOf(s: ValveShape): Valve {
   }
   // No slower than a half turn from a hundredth of the size, so the
   // beak curls but never coils.
-  const least = Math.log(100) / Math.PI;
+  const least = libm.log(100) / Math.PI;
   const k = Math.max(least, Math.sqrt(a * b));
   const v: Valve = {
     shape: s,
@@ -1584,7 +1585,7 @@ const VALVE_DRAWN = new Map<string, ValveDrawing>();
 /** A valve's surface as a sheet: columns round its margin, rows out from the umbo. */
 export function valveSheet(v: Valve, side: -1 | 1, ribbed = true): Sheet {
   const as = ribbed ? v : { ...v, relief: [] };
-  return { at: (u, w) => valvePoint(as, u, Math.pow(LAMBDA, 1 - w), side) };
+  return { at: (u, w) => valvePoint(as, u, libm.pow(LAMBDA, 1 - w), side) };
 }
 
 export function drawValve(
@@ -1637,7 +1638,7 @@ export function drawValve(
   const [lo, hi] = v.fan;
   const angleOf = (u: number): number => {
     const p = valvePoint(v, u, 1, side);
-    return Math.atan2(p[2], p[0]);
+    return libm.atan2(p[2], p[0]);
   };
   const ribPhase = (u: number): number =>
     ((angleOf(u) - lo) / (hi - lo)) * v.shape.ribs;
@@ -1653,7 +1654,7 @@ export function drawValve(
   const ribs =
     v.shape.ribs > 0
       ? R((i, u, w) =>
-          Math.min(g.toward[i]!, w - 0.3, Math.cos(TAU * ribPhase(u)) - 0.8),
+          Math.min(g.toward[i]!, w - 0.3, libm.cos(TAU * ribPhase(u)) - 0.8),
         )
       : [];
   const ears =
@@ -1668,8 +1669,8 @@ export function drawValve(
     // Growth lines crowd toward the margin, as growth slows with age.
     const w =
       1 -
-      Math.pow(j / (paint.growth + 1), 1.6) * 0.75 +
-      0.012 * Math.sin(j * 7.1);
+      libm.pow(j / (paint.growth + 1), 1.6) * 0.75 +
+      0.012 * libm.sin(j * 7.1);
     growth.push(
       ...curveOn(
         k,

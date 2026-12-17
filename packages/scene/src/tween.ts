@@ -58,6 +58,7 @@ import {
   trimPath,
 } from "./path.ts";
 import { editDistance } from "./suggest.ts";
+import * as libm from "./libm.ts";
 
 // Where it was before the timeline needed it without the rest of this.
 export { ease } from "./ease.ts";
@@ -1452,7 +1453,7 @@ export function carryHeads(
       }
       const p = apply(mark.matrix, a[0], a[1]);
       const q = apply(mark.matrix, b[0], b[1]);
-      return [p, Math.atan2(p[1] - q[1], p[0] - q[0])];
+      return [p, libm.atan2(p[1] - q[1], p[0] - q[0])];
     };
     const was = at(whole, end === "head" ? 1 : 0);
     const now = at(drawn, end === "head" ? 1 : 0);

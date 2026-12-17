@@ -28,6 +28,7 @@ import {
 } from "./plant-geom.ts";
 import { filled, stroked } from "./plant-organs.ts";
 import type { Organ, PlantBuild } from "./plant-types.ts";
+import * as libm from "./libm.ts";
 
 /** The section's width in the drawing, in units. */
 const SIZE = 4.4;
@@ -67,7 +68,7 @@ export function cell(
   for (const [cx, cy, a0] of corners) {
     for (let i = 0; i <= 3; i++) {
       const a = (a0 + i * 30) * DEG;
-      out.push([cx + rr * Math.cos(a), cy + rr * Math.sin(a)]);
+      out.push([cx + rr * libm.cos(a), cy + rr * libm.sin(a)]);
     }
   }
   return out;
@@ -349,7 +350,7 @@ function leafSection(b: PlantBuild): Whole {
     const t = (i / ns) * TAU;
     sheath.push(
       oval(
-        [vx + Math.cos(t) * R * 0.86, vy + Math.sin(t) * R * 0.86],
+        [vx + libm.cos(t) * R * 0.86, vy + libm.sin(t) * R * 0.86],
         R * 0.2,
         R * 0.17,
         10,
@@ -363,7 +364,7 @@ function leafSection(b: PlantBuild): Whole {
     const t = (i / 6 - 0.5) * 1.6;
     xylem.push(
       oval(
-        [vx + t * R * 0.36, vy + R * (0.18 + 0.2 * Math.cos(t))],
+        [vx + t * R * 0.36, vy + R * (0.18 + 0.2 * libm.cos(t))],
         R * 0.12 * (1.1 - Math.abs(t) * 0.3),
         R * 0.12 * (1.1 - Math.abs(t) * 0.3),
         10,
@@ -374,7 +375,7 @@ function leafSection(b: PlantBuild): Whole {
     const t = (i / 8 - 0.5) * 1.7;
     phloem.push(
       oval(
-        [vx + t * R * 0.34, vy - R * (0.32 + 0.1 * Math.cos(t * 2))],
+        [vx + t * R * 0.34, vy - R * (0.32 + 0.1 * libm.cos(t * 2))],
         R * 0.06,
         R * 0.06,
         8,
@@ -463,8 +464,8 @@ function stemSection(b: PlantBuild): Whole {
   const torn: Vec[] | undefined = hollow
     ? Array.from({ length: 40 }, (_, i) => {
         const t = (i / 40) * TAU;
-        const r = pithR * (0.7 + 0.06 * Math.sin(t * 7) + 0.04 * rand());
-        return [r * Math.cos(t), r * Math.sin(t)];
+        const r = pithR * (0.7 + 0.06 * libm.sin(t * 7) + 0.04 * rand());
+        return [r * libm.cos(t), r * libm.sin(t)];
       })
     : undefined;
   // A disc of tissue, round the hollow where there is one.
@@ -494,7 +495,7 @@ function stemSection(b: PlantBuild): Whole {
     for (let i = 0; i < m; i++) {
       const t = (i + rand() * 0.3) * (TAU / m);
       cells.push(
-        oval([r * Math.cos(t), r * Math.sin(t)], R * 0.024, R * 0.022, 8, t),
+        oval([r * libm.cos(t), r * libm.sin(t)], R * 0.024, R * 0.022, 8, t),
       );
     }
   }
@@ -529,7 +530,7 @@ function stemSection(b: PlantBuild): Whole {
       for (let i = 0; i < m; i++) {
         const t = (i + rand() * 0.4) * (TAU / m);
         pc.push(
-          oval([r * Math.cos(t), r * Math.sin(t)], R * 0.04, R * 0.036, 8, t),
+          oval([r * libm.cos(t), r * libm.sin(t)], R * 0.04, R * 0.036, 8, t),
         );
       }
     }
@@ -552,8 +553,8 @@ function stemSection(b: PlantBuild): Whole {
     const at = (u: number, v: number): Vec => {
       const r = ring + u;
       return [
-        r * Math.cos(t) - v * Math.sin(t),
-        r * Math.sin(t) + v * Math.cos(t),
+        r * libm.cos(t) - v * libm.sin(t),
+        r * libm.sin(t) + v * libm.cos(t),
       ];
     };
     const wedge = (u0: number, u1: number, w0: number, w1: number): Vec[] =>
@@ -607,9 +608,9 @@ function stemSection(b: PlantBuild): Whole {
     for (let i = 0; i < 18; i++) {
       const t = (i / 18) * TAU + rand() * 0.2;
       hairs.push([
-        [R * Math.cos(t), R * Math.sin(t)],
-        [R * 1.08 * Math.cos(t + 0.03), R * 1.08 * Math.sin(t + 0.03)],
-        [R * 1.12 * Math.cos(t + 0.09), R * 1.12 * Math.sin(t + 0.09)],
+        [R * libm.cos(t), R * libm.sin(t)],
+        [R * 1.08 * libm.cos(t + 0.03), R * 1.08 * libm.sin(t + 0.03)],
+        [R * 1.12 * libm.cos(t + 0.09), R * 1.12 * libm.sin(t + 0.09)],
       ]);
     }
     els.push(
@@ -673,15 +674,15 @@ function woodSection(b: PlantBuild): Whole {
     Array.from({ length: n }, (_, i) => {
       const t = (i / n) * TAU;
       const q =
-        r * (1 + amp * (Math.sin(t * 3 + 1) * 0.6 + Math.sin(t * 7) * 0.4));
-      return [q * Math.cos(t), q * Math.sin(t)];
+        r * (1 + amp * (libm.sin(t * 3 + 1) * 0.6 + libm.sin(t * 7) * 0.4));
+      return [q * libm.cos(t), q * libm.sin(t)];
     });
   const bark: Vec[] = Array.from({ length: 96 }, (_, i) => {
     const t = (i / 96) * TAU;
     const q =
-      R * (1 + 0.012 * Math.sin(t * 3 + 1)) -
+      R * (1 + 0.012 * libm.sin(t * 3 + 1)) -
       (b.trunk.furrowed && i % 4 === 0 ? barkCm * k * 0.6 : 0);
-    return [q * Math.cos(t), q * Math.sin(t)];
+    return [q * libm.cos(t), q * libm.sin(t)];
   });
   const barkT = tonesOf(b.trunk.color);
   els.push(filled(bark, barkT.base, { key: "bark" }));
@@ -734,7 +735,7 @@ function woodSection(b: PlantBuild): Whole {
         const t = ((j + rand() * 0.5) / n) * TAU;
         const q = r + step * 0.2;
         pores.push(
-          oval([q * Math.cos(t), q * Math.sin(t)], step * 0.1, step * 0.1, 6),
+          oval([q * libm.cos(t), q * libm.sin(t)], step * 0.1, step * 0.1, 6),
         );
       }
     }
@@ -752,15 +753,15 @@ function woodSection(b: PlantBuild): Whole {
     const t = (i / nr) * TAU + (rand() - 0.5) * 0.04;
     const r0 = inner * Math.max(0.04, Math.sqrt(rand()));
     rays.push([
-      [r0 * Math.cos(t), r0 * Math.sin(t)],
-      [inner * Math.cos(t), inner * Math.sin(t)],
+      [r0 * libm.cos(t), r0 * libm.sin(t)],
+      [inner * libm.cos(t), inner * libm.sin(t)],
     ]);
     if (broad) {
       const tf = t + (TAU / nr) * (0.35 + rand() * 0.3);
       const f0 = inner * Math.max(0.04, Math.sqrt(rand()));
       fine.push([
-        [f0 * Math.cos(tf), f0 * Math.sin(tf)],
-        [inner * Math.cos(tf), inner * Math.sin(tf)],
+        [f0 * libm.cos(tf), f0 * libm.sin(tf)],
+        [inner * libm.cos(tf), inner * libm.sin(tf)],
       ]);
     }
   }
@@ -793,15 +794,15 @@ function woodSection(b: PlantBuild): Whole {
       [R * 1.04, R * 1.04],
     ],
     anchors: {
-      bark: [R * 0.98 * Math.cos(0.6), R * 0.98 * Math.sin(0.6)],
-      cambium: [inner * Math.cos(1.2), inner * Math.sin(1.2)],
+      bark: [R * 0.98 * libm.cos(0.6), R * 0.98 * libm.sin(0.6)],
+      cambium: [inner * libm.cos(1.2), inner * libm.sin(1.2)],
       sapwood: [
-        (inner * 0.5 + heartR * 0.5) * Math.cos(2.2),
-        (inner * 0.5 + heartR * 0.5) * Math.sin(2.2),
+        (inner * 0.5 + heartR * 0.5) * libm.cos(2.2),
+        (inner * 0.5 + heartR * 0.5) * libm.sin(2.2),
       ],
       heartwood: [heartR * 0.5, -heartR * 0.4],
-      rings: [heartR * 0.75 * Math.cos(-2.4), heartR * 0.75 * Math.sin(-2.4)],
-      rays: [inner * 0.62 * Math.cos(-0.7), inner * 0.62 * Math.sin(-0.7)],
+      rings: [heartR * 0.75 * libm.cos(-2.4), heartR * 0.75 * libm.sin(-2.4)],
+      rays: [inner * 0.62 * libm.cos(-0.7), inner * 0.62 * libm.sin(-0.7)],
       pith: [0, 0],
     },
   };
@@ -843,7 +844,7 @@ function flowerSection(b: PlantBuild): Whole {
     for (let i = 0; i <= 16; i++) {
       const u = i / 16;
       const x =
-        s * (ow * 0.55 + Math.sin(u * 1.35) * L * 0.5 + u * u * L * 0.06);
+        s * (ow * 0.55 + libm.sin(u * 1.35) * L * 0.5 + u * u * L * 0.06);
       const yy = rec + u * L * 0.95;
       const th = L * 0.035 * (1 - u * 0.6);
       outer.push([x + s * th, yy]);
@@ -874,7 +875,7 @@ function flowerSection(b: PlantBuild): Whole {
   ];
   els.push(filled(back, toned(fl.inner, -0.12), { key: "innerFace" }), ...cut);
   anchors["tepal"] = [
-    -(ow * 0.55 + Math.sin(0.6 * 1.35) * L * 0.5),
+    -(ow * 0.55 + libm.sin(0.6 * 1.35) * L * 0.5),
     rec + 0.6 * L * 0.95,
   ];
   // The blotch at the tepals' bases inside.
@@ -1023,7 +1024,7 @@ function headSection(b: PlantBuild): Whole {
   const R = (D / 2) * k;
   const els: Element[] = [];
   const anchors: Record<string, Vec> = {};
-  const dome = (x: number): number => R * 0.16 * (1 - (x / R) ** 2);
+  const dome = (x: number): number => R * 0.16 * (1 - libm.pow(x / R, 2));
   const depth = R * 0.22;
   const rec: Vec[] = [];
   for (let i = 0; i <= 30; i++) {
@@ -1316,7 +1317,7 @@ function peaSection(b: PlantBuild): Whole {
   let ovule: Vec = at(0.6, -0.06);
   for (let i = 0; i < n; i++) {
     const u = 0.4 + (0.36 * (i + 0.5)) / n;
-    const y = -0.03 - 0.04 * Math.sin(((u - 0.4) / 0.36) * Math.PI * 0.8);
+    const y = -0.03 - 0.04 * libm.sin(((u - 0.4) / 0.36) * Math.PI * 0.8);
     if (i === n - 2) {
       ovule = at(u, y);
     }

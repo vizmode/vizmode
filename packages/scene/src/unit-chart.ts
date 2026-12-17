@@ -33,6 +33,7 @@ import {
 } from "./stages.ts";
 import type { Threshold } from "./stages.ts";
 import { formula } from "./three.ts";
+import * as libm from "./libm.ts";
 
 const ARRANGEMENTS = ["hemicycle", "grid", "stack", "sampled"] as const;
 
@@ -253,7 +254,7 @@ function hemicycle(total: number, width: number): Places {
   const cy = -outer / 2;
   const at = all.map(({ angle, row }): Vec => {
     const r = radii[row]! * k;
-    return [r * Math.cos(angle), cy + r * Math.sin(angle)];
+    return [r * libm.cos(angle), cy + r * libm.sin(angle)];
   });
   return {
     total,
@@ -663,8 +664,8 @@ function rayLabel(
   size: number,
   ctx: RenderContext,
 ): Label {
-  const c = Math.cos(angle);
-  const s = Math.sin(angle);
+  const c = libm.cos(angle);
+  const s = libm.sin(angle);
   const el = text(
     value,
     [tip[0] + 0.08 * c, tip[1] + 0.08 * s],
@@ -731,8 +732,8 @@ function chartOf(p: Props, ctx: RenderContext): Chart {
   if (arc !== undefined) {
     const [cx, cy] = arc.center;
     const ray = (angle: number, r: number): Vec => [
-      cx + r * Math.cos(angle),
-      cy + r * Math.sin(angle),
+      cx + r * libm.cos(angle),
+      cy + r * libm.sin(angle),
     ];
     list.forEach((t: Threshold, j) => {
       // Out from the middle between the seats taken and the rest, row

@@ -44,6 +44,7 @@ import { filled, SOIL, stroked } from "./plant-organs.ts";
 import { cell, many, walls } from "./plant-sections.ts";
 import type { PlantBuild, PlantState } from "./plant-types.ts";
 import type { V3 } from "./tube.ts";
+import * as libm from "./libm.ts";
 
 interface Whole {
   readonly els: Element[];
@@ -84,9 +85,9 @@ function shootsOf(b: PlantBuild): Shoot[] {
     const r = Math.sqrt(hashed(i, 1));
     const th = hashed(i, 2) * TAU;
     out.push({
-      at: [Math.cos(th) * r * W * 0.5, Math.sin(th) * r * W * 0.22, 0],
+      at: [libm.cos(th) * r * W * 0.5, libm.sin(th) * r * W * 0.22, 0],
       height: b.size * lerp(0.62, 1, hashed(i, 3)) * (1 - r * 0.25),
-      lean: (hashed(i, 4) - 0.5) * 14 * DEG + Math.cos(th) * r * 10 * DEG,
+      lean: (hashed(i, 4) - 0.5) * 14 * DEG + libm.cos(th) * r * 10 * DEG,
       female: hashed(i, 5) < 0.45,
       male: hashed(i, 5) > 0.8,
     });
@@ -120,9 +121,9 @@ function drawCarpet(w: View, q: CarpetKey): Drawn {
       continue;
     }
     const top: V3 = [
-      s.at[0] + Math.sin(s.lean) * h,
+      s.at[0] + libm.sin(s.lean) * h,
       s.at[1],
-      Math.cos(s.lean) * h,
+      libm.cos(s.lean) * h,
     ];
     const line = [pageOf(w, s.at), pageOf(w, top)];
     stems.push(line);
@@ -133,17 +134,17 @@ function drawCarpet(w: View, q: CarpetKey): Drawn {
       const u = 0.12 + (0.88 * j) / LEAVES;
       const az = j * 137.5 * DEG + n;
       const base: V3 = [
-        s.at[0] + Math.sin(s.lean) * h * u,
+        s.at[0] + libm.sin(s.lean) * h * u,
         s.at[1],
-        Math.cos(s.lean) * h * u,
+        libm.cos(s.lean) * h * u,
       ];
       // Leaves near the tip still young and erect.
       const open = spread * lerp(1, 0.45, smoothstep(clamp((u - 0.8) / 0.2)));
       const len = L * lerp(0.7, 1, u);
       const dir: V3 = [
-        Math.sin(open) * Math.cos(az) + Math.sin(s.lean) * Math.cos(open),
-        Math.sin(open) * Math.sin(az),
-        Math.cos(open) * Math.cos(s.lean),
+        libm.sin(open) * libm.cos(az) + libm.sin(s.lean) * libm.cos(open),
+        libm.sin(open) * libm.sin(az),
+        libm.cos(open) * libm.cos(s.lean),
       ];
       const tip: V3 = [
         base[0] + dir[0] * len,
@@ -219,7 +220,7 @@ function capsuleAt(
   const sp = b.spores;
   const L = sp.capsule * w.k * scale;
   const R = sp.capsuleWidth * w.k * scale * 0.5;
-  const [c, s] = [Math.cos(angle), Math.sin(angle)];
+  const [c, s] = [libm.cos(angle), libm.sin(angle)];
   const on = ([x, y]: Vec): Vec => [
     top[0] + x * c - y * s,
     top[1] + x * s + y * c,
@@ -308,16 +309,16 @@ function drawSporophytes(
     }
     const h = s.height * grown;
     const top: V3 = [
-      s.at[0] + Math.sin(s.lean) * h,
+      s.at[0] + libm.sin(s.lean) * h,
       s.at[1],
-      Math.cos(s.lean) * h,
+      libm.cos(s.lean) * h,
     ];
     const len = sp.seta * rise * lerp(0.85, 1.1, hashed(n, 7));
     const a0 = s.lean * 0.6 + bend * 6 * DEG * lerp(0.6, 1, hashed(n, 8));
     const end: V3 = [
-      top[0] + Math.sin(a0) * len,
+      top[0] + libm.sin(a0) * len,
       top[1],
-      top[2] + Math.cos(a0) * len,
+      top[2] + libm.cos(a0) * len,
     ];
     const from = pageOf(w, top);
     const to = pageOf(w, end);
@@ -376,9 +377,9 @@ function topOf(w: View, b: PlantBuild, grown: number): Vec {
   for (const s of shootsOf(b)) {
     const h = s.height * grown;
     const p = pageOf(w, [
-      s.at[0] + Math.sin(s.lean) * h,
+      s.at[0] + libm.sin(s.lean) * h,
       s.at[1],
-      Math.cos(s.lean) * h,
+      libm.cos(s.lean) * h,
     ]);
     if (p[1] > top[1]) {
       top = p;
@@ -445,12 +446,12 @@ export function drawMoss(
     const female = shootsOf(b).find((x) => x.female && x.at[1] < 0)!;
     const h = female.height * grown;
     anchors["seta"] = pageOf(w, [
-      female.at[0] + Math.sin(female.lean) * h,
+      female.at[0] + libm.sin(female.lean) * h,
       female.at[1],
       h + b.spores.seta * rise * 0.5,
     ]);
     anchors["capsule"] = pageOf(w, [
-      female.at[0] + Math.sin(female.lean) * h,
+      female.at[0] + libm.sin(female.lean) * h,
       female.at[1],
       h + b.spores.seta * rise,
     ]);
@@ -518,7 +519,8 @@ export function drawMossLeaf(b: PlantBuild): Whole {
     const line: Vec[] = [];
     for (let j = 0; j <= 10; j++) {
       const u = 0.04 + j * 0.088;
-      const half = Wd * 0.35 * Math.sin(Math.PI * Math.min(1, 0.15 + u)) ** 0.6;
+      const half =
+        Wd * 0.35 * libm.pow(libm.sin(Math.PI * Math.min(1, 0.15 + u)), 0.6);
       line.push(on([u * L * (1 - sheath), f * half * 2 * (1 - u * 0.6)]));
     }
     lines.push(line);
@@ -660,8 +662,8 @@ export function drawCapsulesClose(b: PlantBuild): Whole {
         teeth.push([
           p,
           [
-            p[0] + Math.cos(angles[2]!) * 0.07,
-            p[1] + Math.sin(angles[2]!) * 0.07,
+            p[0] + libm.cos(angles[2]!) * 0.07,
+            p[1] + libm.sin(angles[2]!) * 0.07,
           ],
         ]);
       }
@@ -745,8 +747,8 @@ export function drawMossEarly(b: PlantBuild, g: number): Whole {
       let h = a;
       for (let i = 0; i < n; i++) {
         h += (hashed(i, seed) - 0.5) * 0.5;
-        x += (len / n) * Math.cos(h);
-        y += (len / n) * Math.sin(h) * 0.25;
+        x += (len / n) * libm.cos(h);
+        y += (len / n) * libm.sin(h) * 0.25;
         line.push([x, y]);
       }
       threads.push(line);

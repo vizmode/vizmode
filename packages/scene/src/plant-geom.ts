@@ -17,6 +17,7 @@ import { clamp, lerp, smoothstep } from "./kit.ts";
 import type { Look } from "./shell.ts";
 import type { V3 } from "./tube.ts";
 import { add3, cross3, dot3, norm3, scale3, sub3 } from "./tube.ts";
+import * as libm from "./libm.ts";
 
 export const DEG = Math.PI / 180;
 export const TAU = 2 * Math.PI;
@@ -28,8 +29,8 @@ export function lookAt(elevation: number): Look {
   const e = elevation * DEG;
   return {
     r: [1, 0, 0],
-    u: [0, Math.sin(e), Math.cos(e)],
-    v: [0, -Math.cos(e), Math.sin(e)],
+    u: [0, libm.sin(e), libm.cos(e)],
+    v: [0, -libm.cos(e), libm.sin(e)],
   };
 }
 
@@ -79,7 +80,7 @@ export function seeded(seed: number): () => number {
 
 /** A smooth hash of an integer to [0, 1), for jitter that stays put. */
 export function hashed(i: number, salt = 0): number {
-  const x = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453;
+  const x = libm.sin(i * 127.1 + salt * 311.7) * 43758.5453;
   return x - Math.floor(x);
 }
 
@@ -146,10 +147,10 @@ export function acornOutline(c: Vec, rx: number, ry: number, per = 6): Vec[] {
 
 /** An ellipse's points, `n` of them, turned `turn` radians about its center. */
 export function oval(c: Vec, rx: number, ry: number, n = 16, turn = 0): Vec[] {
-  const [cs, sn] = [Math.cos(turn), Math.sin(turn)];
+  const [cs, sn] = [libm.cos(turn), libm.sin(turn)];
   return Array.from({ length: n }, (_, i) => {
     const t = (i / n) * TAU;
-    const [x, y] = [rx * Math.cos(t), ry * Math.sin(t)];
+    const [x, y] = [rx * libm.cos(t), ry * libm.sin(t)];
     return [c[0] + x * cs - y * sn, c[1] + x * sn + y * cs];
   });
 }
@@ -158,8 +159,8 @@ export function oval(c: Vec, rx: number, ry: number, n = 16, turn = 0): Vec[] {
 export function turned(p: Vec, a: number, c: Vec = [0, 0]): Vec {
   const [x, y] = [p[0] - c[0], p[1] - c[1]];
   return [
-    c[0] + x * Math.cos(a) - y * Math.sin(a),
-    c[1] + x * Math.sin(a) + y * Math.cos(a),
+    c[0] + x * libm.cos(a) - y * libm.sin(a),
+    c[1] + x * libm.sin(a) + y * libm.cos(a),
   ];
 }
 
@@ -186,15 +187,15 @@ export function band(line: readonly Vec[], w0: number, w1: number): Vec[] {
     right.push([line[i]![0] - nx * h, line[i]![1] - ny * h]);
   }
   const cap = (c: Vec, from: Vec, to: Vec, steps = 4): Vec[] => {
-    const a0 = Math.atan2(from[1] - c[1], from[0] - c[0]);
-    let a1 = Math.atan2(to[1] - c[1], to[0] - c[0]);
+    const a0 = libm.atan2(from[1] - c[1], from[0] - c[0]);
+    let a1 = libm.atan2(to[1] - c[1], to[0] - c[0]);
     if (a1 > a0) {
       a1 -= TAU;
     }
     const r = Math.hypot(from[0] - c[0], from[1] - c[1]);
     return Array.from({ length: steps - 1 }, (_, i) => {
       const a = lerp(a0, a1, (i + 1) / steps);
-      return [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)];
+      return [c[0] + r * libm.cos(a), c[1] + r * libm.sin(a)];
     });
   };
   return [
@@ -276,15 +277,15 @@ export interface Blade {
 /** The blade's half width at `s` along it (0 at its base, 1 at its tip), before its margin. */
 export function halfWidth(b: Blade, s: number): number {
   const a = clamp(b.widest, 0.08, 0.92);
-  const alpha = Math.log(0.5) / Math.log(a);
+  const alpha = libm.log(0.5) / libm.log(a);
   const u = clamp(s);
-  let g = Math.sin(Math.PI * u ** alpha);
+  let g = libm.sin(Math.PI * libm.pow(u, alpha));
   if (u < a) {
     const near = 1 - u / a;
     if (b.base === "rounded" || b.base === "cordate") {
-      g = g ** 0.55;
+      g = libm.pow(g, 0.55);
     } else if (b.base === "auriculate") {
-      g = g ** 0.7;
+      g = libm.pow(g, 0.7);
     } else if (b.base === "sheathing") {
       g = Math.max(g, 0.55 * (1 - near) + 0.45 * near * 0.9);
     } else if (b.base === "clawed") {
@@ -294,13 +295,13 @@ export function halfWidth(b: Blade, s: number): number {
   } else {
     const t = (u - a) / (1 - a);
     if (b.apex === "obtuse") {
-      g = g ** 0.65;
+      g = libm.pow(g, 0.65);
     } else if (b.apex === "rounded") {
-      g = g ** 0.4;
+      g = libm.pow(g, 0.4);
     } else if (b.apex === "acuminate") {
-      g *= 1 - 0.55 * smoothstep(clamp((t - 0.25) / 0.75)) ** 0.8;
+      g *= 1 - 0.55 * libm.pow(smoothstep(clamp((t - 0.25) / 0.75)), 0.8);
     } else if (b.apex === "aristate") {
-      g = g ** 0.7 * (1 - 0.8 * smoothstep(clamp((t - 0.7) / 0.3)));
+      g = libm.pow(g, 0.7) * (1 - 0.8 * smoothstep(clamp((t - 0.7) / 0.3)));
     }
   }
   return (b.width / 2) * Math.max(0, g);
@@ -317,7 +318,7 @@ function marginAt(b: Blade, s: number): readonly [number, number] {
     return [1 + 0.09 * (tooth - 0.5) * fade, 0];
   }
   if (b.margin === "wavy") {
-    return [1 + 0.05 * Math.sin(s * TAU * 4), 0];
+    return [1 + 0.05 * libm.sin(s * TAU * 4), 0];
   }
   if (b.margin === "lobed" && b.lobes > 0) {
     // Rounded lobes between narrow sinuses, set between 8% and 92% of
@@ -328,8 +329,8 @@ function marginAt(b: Blade, s: number): readonly [number, number] {
       return [1, 0];
     }
     const u = ((s - s0) / (s1 - s0)) * b.lobes;
-    const c = Math.cos(Math.PI * u) ** 2;
-    return [1 - b.sinus * c ** 3, 0];
+    const c = libm.pow(libm.cos(Math.PI * u), 2);
+    return [1 - b.sinus * libm.pow(c, 3), 0];
   }
   return [1, 0];
 }
@@ -414,7 +415,7 @@ export function levelFrame(o: V3, d: V3): Frame3 {
 
 /** A frame rolled `a` radians about its `along`. */
 export function rolled(f: Frame3, a: number): Frame3 {
-  const [c, s] = [Math.cos(a), Math.sin(a)];
+  const [c, s] = [libm.cos(a), libm.sin(a)];
   return {
     ...f,
     across: add3(scale3(f.across, c), scale3(f.out, s)),
@@ -425,7 +426,7 @@ export function rolled(f: Frame3, a: number): Frame3 {
 /** A direction turned `a` radians about `axis`. */
 export function about(v: V3, axis: V3, a: number): V3 {
   const k = norm3(axis);
-  const [c, s] = [Math.cos(a), Math.sin(a)];
+  const [c, s] = [libm.cos(a), libm.sin(a)];
   const kv = cross3(k, v);
   const kd = dot3(k, v);
   return add3(add3(scale3(v, c), scale3(kv, s)), scale3(k, kd * (1 - c)));
@@ -466,7 +467,7 @@ export function bladeInWorld(
     );
     return [base, dirs[Math.round(t)]!, ups[Math.round(t)]!];
   };
-  const [cf, sf] = [Math.cos(fold), Math.sin(fold)];
+  const [cf, sf] = [libm.cos(fold), libm.sin(fold)];
   return {
     at: (x, y) => {
       const [m, , up] = pick(x);

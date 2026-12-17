@@ -15,6 +15,7 @@ import type { Vec } from "./geometry.ts";
 import type { Bone, Effector, Skeleton } from "./skeleton.ts";
 import { bone, gaitPhase } from "./skeleton.ts";
 import { clamp } from "./kit.ts";
+import * as libm from "./libm.ts";
 
 /** A biped's proportions, in scene units. */
 export interface BipedBuild {
@@ -509,7 +510,7 @@ export function bipedGround(b: BipedBuild): { y: number; lift: number } {
 export function headCenter(b: BipedBuild, root: Vec, angle: number): Vec {
   const a = (angle * Math.PI) / 180;
   const d = b.neck + b.r;
-  return [root[0] + d * Math.cos(a), root[1] + d * Math.sin(a)];
+  return [root[0] + d * libm.cos(a), root[1] + d * libm.sin(a)];
 }
 
 /**
@@ -527,10 +528,10 @@ export function bipedStride(
   }
   const a = 2 * Math.PI * gaitPhase(count);
   const ease = clamp(Math.abs(count) * 4);
-  const s = Math.sin(a) * ease;
+  const s = libm.sin(a) * ease;
   if (facing === "front") {
-    const liftR = Math.max(0, Math.sin(a)) * ease;
-    const liftL = Math.max(0, -Math.sin(a)) * ease;
+    const liftR = Math.max(0, libm.sin(a)) * ease;
+    const liftL = Math.max(0, -libm.sin(a)) * ease;
     return {
       thighR: 6 * liftR,
       shinR: -16 * liftR,
@@ -542,8 +543,8 @@ export function bipedStride(
   }
   // The near (right) leg swings forward as the far one swings back; the
   // left bones are mirrored, so one number moves both that way.
-  const swingR = Math.max(0, Math.cos(a)) * ease;
-  const swingL = Math.max(0, -Math.cos(a)) * ease;
+  const swingR = Math.max(0, libm.cos(a)) * ease;
+  const swingL = Math.max(0, -libm.cos(a)) * ease;
   return {
     thighR: 24 * s,
     thighL: 24 * s,

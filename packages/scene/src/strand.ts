@@ -26,6 +26,7 @@ import {
   scale3,
   sub3,
 } from "./tube.ts";
+import * as libm from "./libm.ts";
 
 const DEG = Math.PI / 180;
 
@@ -157,10 +158,10 @@ export function blendCurves(
     return q.pts.slice(1).map((p, i) => {
       const d = sub3(p, q.pts[i]!);
       const l = len3(d);
-      const h = Math.atan2(d[across], d[0]);
+      const h = libm.atan2(d[across], d[0]);
       last =
         i === 0 ? h : h + 2 * Math.PI * Math.round((last - h) / (2 * Math.PI));
-      return [last, Math.asin(clamp(d[up] / Math.max(l, 1e-9), -1, 1)), l];
+      return [last, libm.asin(clamp(d[up] / Math.max(l, 1e-9), -1, 1)), l];
     });
   };
   const from = angles(a);
@@ -175,8 +176,8 @@ export function blendCurves(
     const h = lerp(h0, h1, t);
     const e = lerp(e0, e1, t);
     const l = lerp(l0, l1, t);
-    const flat = l * Math.cos(e);
-    const [x, y, z] = [flat * Math.cos(h), flat * Math.sin(h), l * Math.sin(e)];
+    const flat = l * libm.cos(e);
+    const [x, y, z] = [flat * libm.cos(h), flat * libm.sin(h), l * libm.sin(e)];
     p = add3(p, about === "z" ? [x, y, z] : [x, z, y]);
     pts.push(p);
   }
@@ -274,7 +275,7 @@ export function softened(pts: readonly Vec[], r: number): Vec[] {
 export function ringPts(c: Vec, r: number, n = 14): Vec[] {
   return Array.from({ length: n }, (_, i) => {
     const a = (2 * Math.PI * i) / n;
-    return [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)] as Vec;
+    return [c[0] + r * libm.cos(a), c[1] + r * libm.sin(a)] as Vec;
   });
 }
 
@@ -286,15 +287,15 @@ export function capsulePts(
   r1: number,
   n = 6,
 ): Vec[] {
-  const ang = Math.atan2(c[1] - a[1], c[0] - a[0]);
+  const ang = libm.atan2(c[1] - a[1], c[0] - a[0]);
   const pts: Vec[] = [];
   for (let i = 0; i <= n; i++) {
     const t = ang + Math.PI / 2 + (Math.PI * i) / n;
-    pts.push([a[0] + r0 * Math.cos(t), a[1] + r0 * Math.sin(t)]);
+    pts.push([a[0] + r0 * libm.cos(t), a[1] + r0 * libm.sin(t)]);
   }
   for (let i = 0; i <= n; i++) {
     const t = ang - Math.PI / 2 + (Math.PI * i) / n;
-    pts.push([c[0] + r1 * Math.cos(t), c[1] + r1 * Math.sin(t)]);
+    pts.push([c[0] + r1 * libm.cos(t), c[1] + r1 * libm.sin(t)]);
   }
   return pts;
 }
@@ -422,8 +423,8 @@ export function sweptPath(
     for (let k = i + 1; k < j; k++) {
       const t = at[k - i]! / at.at(-1)!;
       const [h0, h1, h2, h3] = [
-        (1 + 2 * t) * (1 - t) ** 2,
-        t * (1 - t) ** 2,
+        (1 + 2 * t) * libm.pow(1 - t, 2),
+        t * libm.pow(1 - t, 2),
         t * t * (3 - 2 * t),
         t * t * (t - 1),
       ];

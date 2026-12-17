@@ -96,6 +96,7 @@ import {
 import type { Miss, Placed, Skeleton, Solved } from "./skeleton.ts";
 import { forward, posed, solve, wrapDegrees } from "./skeleton.ts";
 import { suggest } from "./suggest.ts";
+import * as libm from "./libm.ts";
 
 // ----- Colors -------------------------------------------------------------
 
@@ -684,7 +685,7 @@ function hairShape(
   const cap: Vec[] = [];
   for (let i = 0; i <= 12; i++) {
     const a = ((a0 + ((a1 - a0) * i) / 12) * Math.PI) / 180;
-    cap.push([1.08 * r * Math.cos(a), 1.08 * r * Math.sin(a)]);
+    cap.push([1.08 * r * libm.cos(a), 1.08 * r * libm.sin(a)]);
   }
   // Back from the left temple to the right, along the hairline, which
   // climbs with the years, most in the middle.
@@ -890,7 +891,7 @@ function hairShape(
     curls.push(
       circle(0.3 * r, {
         key: `curl${i}`,
-        at: [shift + 0.98 * r * Math.cos(a), 0.06 * k + 0.98 * r * Math.sin(a)],
+        at: [shift + 0.98 * r * libm.cos(a), 0.06 * k + 0.98 * r * libm.sin(a)],
         ...(tint === 0 || age.temples === 0
           ? o
           : paint(mix(color, silver, tint))),
@@ -979,7 +980,9 @@ function drawLines(
   if (brow > 0) {
     for (const [i, y] of [0.25, 0.3].entries()) {
       // Within the head at its height, turned or not.
-      const half = Math.sqrt(Math.max(0, (0.95 * r) ** 2 - (y * k) ** 2));
+      const half = Math.sqrt(
+        Math.max(0, libm.pow(0.95 * r, 2) - libm.pow(y * k, 2)),
+      );
       const x0 = Math.max(-0.1 * k, -half - dx);
       const x1 = Math.min(0.1 * k, half - dx);
       if (x1 - x0 < 0.04 * k) {
@@ -1394,7 +1397,9 @@ export const Person = component({
       const w = g.torsoW;
       const round = w * 0.28;
       const x = w * 0.42;
-      const drop = round - Math.sqrt(round ** 2 - (x - (w / 2 - round)) ** 2);
+      const drop =
+        round -
+        Math.sqrt(libm.pow(round, 2) - libm.pow(x - (w / 2 - round), 2));
       return add(g.pelvis, turn([side * x, b.shoulders + 0.04 - drop], g.lean));
     };
     return {

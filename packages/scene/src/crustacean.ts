@@ -62,6 +62,7 @@ import {
   tonerOf,
   twoBone3,
 } from "./tube.ts";
+import * as libm from "./libm.ts";
 
 // ----- The build ------------------------------------------------------------
 
@@ -516,11 +517,12 @@ function crabOf(b: CrustaceanBuild): Crab {
   const { wide, full, narrow } = ROUNDS[b.shell];
   const smooth = Array.from({ length: 56 }, (_, i): Vec => {
     const a = (2 * Math.PI * i) / 56;
-    const pow = (v: number): number => Math.sign(v) * Math.abs(v) ** (2 / full);
-    const x = pow(Math.cos(a));
+    const pow = (v: number): number =>
+      Math.sign(v) * libm.pow(Math.abs(v), 2 / full);
+    const x = pow(libm.cos(a));
     return [
       x * (x >= 0 ? front * 0.97 : -back),
-      pow(Math.sin(a)) * wide * W * (x < 0 ? lerp(1, narrow, -x) : 1),
+      pow(libm.sin(a)) * wide * W * (x < 0 ? lerp(1, narrow, -x) : 1),
     ];
   });
   return {
@@ -540,19 +542,19 @@ function crabOf(b: CrustaceanBuild): Crab {
 const domeAt = (c: Crab, [x, y]: Vec, r: number): V3 => [
   x * r,
   y * r,
-  c.z + c.H * (1 - r ** 2.6),
+  c.z + c.H * (1 - libm.pow(r, 2.6)),
 ];
 
 /** The dome's point over [x, y] of the ground plan. */
 function overhead(c: Crab, x: number, y: number): V3 {
-  const a = Math.atan2(y, x);
+  const a = libm.atan2(y, x);
   let edge = 0.5 * c.L;
   let best = Infinity;
   for (const [px, py] of c.smooth) {
     const d = Math.abs(
-      Math.atan2(
-        Math.sin(Math.atan2(py, px) - a),
-        Math.cos(Math.atan2(py, px) - a),
+      libm.atan2(
+        libm.sin(libm.atan2(py, px) - a),
+        libm.cos(libm.atan2(py, px) - a),
       ),
     );
     if (d < best) {
@@ -561,7 +563,7 @@ function overhead(c: Crab, x: number, y: number): V3 {
     }
   }
   const r = clamp(Math.hypot(x, y) / edge, 0, 1);
-  return [x, y, c.z + c.H * (1 - r ** 2.6)];
+  return [x, y, c.z + c.H * (1 - libm.pow(r, 2.6))];
 }
 
 // ----- A long body ---------------------------------------------------------------------
@@ -754,22 +756,22 @@ function longOf(b: CrustaceanBuild): Long {
 function skinAt(p: Placed, u: number, theta: number, grow = 1): V3 {
   const [rx, ry] = radiiAt(p, u);
   const a = (theta * Math.PI) / 180;
-  return onPlate(p, u, grow * ry * Math.cos(a), grow * rx * Math.sin(a));
+  return onPlate(p, u, grow * ry * libm.cos(a), grow * rx * libm.sin(a));
 }
 
 /** The angles round a plate at `u` from which its skin faces the viewer. */
 function facingOf(s: Sight, p: Placed, u: number): readonly [number, number] {
   const [rx, ry] = radiiAt(p, u);
   const mid =
-    (Math.atan2(dot3([0, 1, 0], s.v) / rx, dot3(p.up, s.v) / ry) * 180) /
+    (libm.atan2(dot3([0, 1, 0], s.v) / rx, dot3(p.up, s.v) / ry) * 180) /
     Math.PI;
   // A quarter turn either side on a circle; on an ellipse, where the
   // normal lies across the view.
   const edge = (sd: Side): number => {
     const a = (mid * Math.PI) / 180;
-    const x = Math.sin(a) * rx;
-    const y = Math.cos(a) * ry;
-    const t = Math.atan2((sd * y) / ry, (-sd * x) / rx);
+    const x = libm.sin(a) * rx;
+    const y = libm.cos(a) * ry;
+    const t = libm.atan2((sd * y) / ry, (-sd * x) / rx);
     return mid + sd * Math.abs((((t * 180) / Math.PI - mid + 540) % 360) - 180);
   };
   return [edge(-1), edge(1)];
@@ -1175,8 +1177,8 @@ const turnAbout = (p: Vec, o: Vec, degrees: number): Vec => {
   const x = p[0] - o[0];
   const y = p[1] - o[1];
   return [
-    o[0] + x * Math.cos(a) - y * Math.sin(a),
-    o[1] + x * Math.sin(a) + y * Math.cos(a),
+    o[0] + x * libm.cos(a) - y * libm.sin(a),
+    o[1] + x * libm.sin(a) + y * libm.cos(a),
   ];
 };
 
@@ -1202,7 +1204,7 @@ function cutOf(name: ChelaName): Cut {
   ];
   // Shut: the moving finger's tip brought to the fixed finger's.
   const ang = (p: Vec): number =>
-    (Math.atan2(p[1] - hinge[1], p[0] - hinge[0]) * 180) / Math.PI;
+    (libm.atan2(p[1] - hinge[1], p[0] - hinge[0]) * 180) / Math.PI;
   const shut =
     ang(c.outer[c.outer.length - 1]!) - ang(c.bite[c.bite.length - 1]!) + 1.5;
   const t = (p: Vec): Vec => turnAbout(p, hinge, shut);
@@ -1211,7 +1213,7 @@ function cutOf(name: ChelaName): Cut {
   const a0 = ang(t(c.back[0]!));
   const heel = Array.from({ length: 5 }, (_, i): Vec => {
     const a = ((a0 + 30 * (i + 1)) * Math.PI) / 180;
-    return [hinge[0] + root * Math.cos(a), hinge[1] + root * Math.sin(a)];
+    return [hinge[0] + root * libm.cos(a), hinge[1] + root * libm.sin(a)];
   });
   const cut: Cut = {
     c,
@@ -1351,12 +1353,12 @@ const SEGMENTS = ["coxa", "merus", "carpus", "propodus", "dactyl"] as const;
 function lowerLeg(c: number, p: number, d: number) {
   const up = (34 * Math.PI) / 180;
   const down = (-16 * Math.PI) / 180;
-  const mid = Math.asin(
-    clamp(-(c * Math.sin(up) + d * Math.sin(down)) / p, -0.9, 0.9),
+  const mid = libm.asin(
+    clamp(-(c * libm.sin(up) + d * libm.sin(down)) / p, -0.9, 0.9),
   );
-  const a: Vec = [c * Math.cos(up), c * Math.sin(up)];
-  const e: Vec = [a[0] + p * Math.cos(mid), a[1] + p * Math.sin(mid)];
-  return { chord: e[0] + d * Math.cos(down), wrist: a, ankle: e };
+  const a: Vec = [c * libm.cos(up), c * libm.sin(up)];
+  const e: Vec = [a[0] + p * libm.cos(mid), a[1] + p * libm.sin(mid)];
+  return { chord: e[0] + d * libm.cos(down), wrist: a, ankle: e };
 }
 
 /**
@@ -1492,7 +1494,7 @@ function clawsOf(
       (crab ? 1 : 0.5) *
       (tiny || (uneven && !isMajor) ? b.q.claws * b.q.minor : b.q.claws);
     // The arm in step with its claw, a fiddler's as long as it must be.
-    const arm = fiddler || tiny ? 1 : b.q.claws ** 0.5;
+    const arm = fiddler || tiny ? 1 : libm.pow(b.q.claws, 0.5);
     const a = unit * (crab ? (fiddler ? 0.58 : tiny ? 0.5 : 0.64) : 0.19) * arm;
     const w = unit * (crab ? (fiddler ? 0.4 : tiny ? 0.24 : 0.27) : 0.14) * arm;
     const rest: Hold = !crab
@@ -1531,8 +1533,8 @@ function clawsOf(
       return eats
         ? v
         : [
-            v[0] * Math.cos(r) - v[1] * Math.sin(r),
-            v[0] * Math.sin(r) + v[1] * Math.cos(r),
+            v[0] * libm.cos(r) - v[1] * libm.sin(r),
+            v[0] * libm.sin(r) + v[1] * libm.cos(r),
             v[2],
           ];
     };
@@ -1583,7 +1585,7 @@ function feeding(
 ): Hold {
   const fold = (24 * Math.PI) / 180;
   const run = Math.sqrt(
-    wrist * wrist + len * len + 2 * wrist * len * Math.cos(fold),
+    wrist * wrist + len * len + 2 * wrist * len * libm.cos(fold),
   );
   const pole: V3 = [1, side * 0.5, -1.6];
   // A claw longer than its arm can't fold back to the mouth: its tips stop
@@ -1599,8 +1601,8 @@ function feeding(
   const along = norm3(sub3(end, joint));
   const off = norm3(sub3(pole, scale3(along, dot3(pole, along))));
   const turn = (a: number): V3 =>
-    add3(scale3(along, Math.cos(a)), scale3(off, Math.sin(a)));
-  const a1 = Math.asin(clamp((len * Math.sin(fold)) / run));
+    add3(scale3(along, libm.cos(a)), scale3(off, libm.sin(a)));
+  const a1 = libm.asin(clamp((len * libm.sin(fold)) / run));
   const local = (v: V3): Dir => [v[0], side * v[1], v[2]];
   return {
     arm: local(norm3(sub3(joint, hip))),
@@ -1628,7 +1630,7 @@ function solveCrab(b: CrustaceanBuild, s: Sight): Solved {
     for (const side of [-1, 1] as const) {
       const key = `leg${i + 1}${side === 1 ? "Far" : ""}`;
       const a = (ways[i]! * Math.PI) / 180;
-      const way: V3 = [Math.sin(a), side * Math.cos(a), 0];
+      const way: V3 = [libm.sin(a), side * libm.cos(a), 0];
       const x = L * (0.2 - 0.17 * i);
       const hip: V3 = [x, side * 0.3 * L, hipZ];
       const coxa: V3 = add3(hip, scale3(way, 0.22 * L));
@@ -1637,7 +1639,9 @@ function solveCrab(b: CrustaceanBuild, s: Sight): Solved {
         continue;
       }
       const set = (i + (side === 1 ? 1 : 0)) % 2 === 0 ? 0 : 1;
-      const reach = Math.sqrt((0.83 * (lens[0] + low)) ** 2 - calmZ ** 2);
+      const reach = Math.sqrt(
+        libm.pow(0.83 * (lens[0] + low), 2) - libm.pow(calmZ, 2),
+      );
       const walk = stepOf(b.stride, set);
       const slide = stepOf(b.sidle, set);
       const stance = add3(coxa, scale3(way, reach));
@@ -1747,8 +1751,8 @@ function paddle(
 ): Leg {
   const p = cycle(b.swim).phase;
   const a = 2 * Math.PI * p;
-  const out = Math.sin(a);
-  const lift = (1 - Math.cos(a)) / 2;
+  const out = libm.sin(a);
+  const lift = (1 - libm.cos(a)) / 2;
   const f = b.feeling;
   const dirs: Dir[] = [
     [-0.72 + 0.1 * out, 0.7, 0.18 + 0.25 * lift + 0.1 * f.float],
@@ -1795,7 +1799,7 @@ function solveLong(b: CrustaceanBuild, s: Sight): Solved {
   for (let i = 0; i < n; i++) {
     for (const side of [-1, 1] as const) {
       const a = (ways[i]! * Math.PI) / 180;
-      const way: V3 = [Math.sin(a), side * Math.cos(a), 0];
+      const way: V3 = [libm.sin(a), side * libm.cos(a), 0];
       const u = along[i]!;
       const [rx, ry] = radiiAt(cara, u);
       const hip = onPlate(cara, u, -0.72 * ry, side * 0.4 * rx);
@@ -1821,8 +1825,8 @@ function solveLong(b: CrustaceanBuild, s: Sight): Solved {
       const drop = Math.min(calmZ * 0.9, (shrimp ? 0.9 : 0.8) * full);
       const reach = Math.sqrt(
         Math.max(
-          (0.12 * full) ** 2,
-          ((shrimp ? 0.91 : 0.86) * full) ** 2 - drop ** 2,
+          libm.pow(0.12 * full, 2),
+          libm.pow((shrimp ? 0.91 : 0.86) * full, 2) - libm.pow(drop, 2),
         ),
       );
       const walk = stepOf(b.stride, set);
@@ -1958,9 +1962,9 @@ function trail(
         pts[i]!,
         scale3(
           [
-            Math.cos(p) * Math.cos(y),
-            side * Math.cos(p) * Math.sin(y),
-            Math.sin(p),
+            libm.cos(p) * libm.cos(y),
+            side * libm.cos(p) * libm.sin(y),
+            libm.sin(p),
           ],
           len / n,
         ),
@@ -2133,7 +2137,7 @@ function carryTo(
     norm += x0 * x0 + y0 * y0;
   }
   const scale = norm > 0 ? Math.hypot(re, im) / norm : 1;
-  const rotate = norm > 0 ? (Math.atan2(im, re) * 180) / Math.PI : 0;
+  const rotate = norm > 0 ? (libm.atan2(im, re) * 180) / Math.PI : 0;
   const c: Carry = { pivot: c0, to: c1, rotate, scale };
   let worst =
     round * Math.abs(scale - 1) + facet * Math.abs((rotate * Math.PI) / 180);
@@ -2583,7 +2587,7 @@ function drawClaw(pen: Pen, c: Claw): Element {
         ];
         const crown = Array.from({ length: 9 }, (_, j2) => {
           const a = Math.PI * (1 - j2 / 8);
-          return cusp(1.5 * Math.cos(a), 1.05 * Math.sin(a));
+          return cusp(1.5 * libm.cos(a), 1.05 * libm.sin(a));
         });
         ds.push(
           P.polyline(at([cusp(-1.5, -0.5), ...crown, cusp(1.5, -0.5)]), true),
@@ -2646,7 +2650,7 @@ function drawClaw(pen: Pen, c: Claw): Element {
         sig: sigOf(hip, elbow, r0, r1),
         probes: [s.at(hip), s.at(elbow)],
         round: Math.max(r0, r1),
-        facet: Math.max(r0, r1) * Math.sin(Math.PI / 12),
+        facet: Math.max(r0, r1) * libm.sin(Math.PI / 12),
       }),
       () => limb("merus", hip, elbow, r0, r1),
     ),
@@ -2657,7 +2661,7 @@ function drawClaw(pen: Pen, c: Claw): Element {
         sig: sigOf(elbow, wrist, r1, r2),
         probes: [s.at(elbow), s.at(wrist)],
         round: Math.max(r1, r2),
-        facet: Math.max(r1, r2) * Math.sin(Math.PI / 12),
+        facet: Math.max(r1, r2) * libm.sin(Math.PI / 12),
       }),
       () => limb("carpus", elbow, wrist, r1, r2),
     ),
@@ -2729,7 +2733,7 @@ const clawPiece = (pen: Pen, c: Claw): Element =>
 function ring(c: Vec, r: number, n = 12): Vec[] {
   return Array.from({ length: n }, (_, i) => {
     const a = (2 * Math.PI * i) / n;
-    return [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)] as Vec;
+    return [c[0] + r * libm.cos(a), c[1] + r * libm.sin(a)] as Vec;
   });
 }
 
@@ -2831,7 +2835,7 @@ function drawLeg(pen: Pen, l: Leg): Element {
           sig: sigOf(p, d, r),
           probes: [s.at(p), s.at(d)],
           round: r * 1.25,
-          facet: r * 0.6 * Math.sin(Math.PI / 12),
+          facet: r * 0.6 * libm.sin(Math.PI / 12),
         }),
         () => {
           const along = sub3(d, p);
@@ -2936,7 +2940,7 @@ const eyePiece = (pen: Pen, e: Eye): Element =>
           at(a3, -e.r),
         ],
         round: e.stalk * 1.15,
-        facet: e.stalk * 1.15 * Math.sin(Math.PI / 12),
+        facet: e.stalk * 1.15 * libm.sin(Math.PI / 12),
       };
     },
     () => drawEye(pen, e),
@@ -3604,8 +3608,8 @@ function backLight(pen: Pen, p: Placed, before?: Placed): Element {
         add3(
           mid,
           add3(
-            scale3(skin, 0.985 * Math.cos(a)),
-            scale3(p.dir, -NOSE * p.plate.len * Math.sin(a)),
+            scale3(skin, 0.985 * libm.cos(a)),
+            scale3(p.dir, -NOSE * p.plate.len * libm.sin(a)),
           ),
         ),
       );
@@ -3668,7 +3672,7 @@ function drawCara(pen: Pen, l: Long): Element {
     const neck = arc(
       s,
       p,
-      (t) => 0.56 - 0.2 * (Math.abs(t) / 90) ** 1.6,
+      (t) => 0.56 - 0.2 * libm.pow(Math.abs(t) / 90, 1.6),
       -100,
       100,
       1,
@@ -3715,11 +3719,12 @@ function drawRostrum(pen: Pen, l: Long): Element {
         p.up,
         shrimp
           ? -0.42 * ry * smoothstep(u * 1.2) +
-              0.5 * ry * Math.max(0, u - 0.45) ** 1.3
+              0.5 * ry * libm.pow(Math.max(0, u - 0.45), 1.3)
           : -0.5 * ry * u + 0.16 * ry * u * u,
       ),
     );
-  const half = (u: number): number => seen * (1 - u) ** (shrimp ? 0.8 : 1.05);
+  const half = (u: number): number =>
+    seen * libm.pow(1 - u, shrimp ? 0.8 : 1.05);
   const top: Mark[] = [];
   const low: Mark[] = [];
   const n = shrimp ? 7 : 4;
@@ -3815,11 +3820,11 @@ function drawFan(pen: Pen, l: Long): Element {
     const a = (yaw * Math.PI) / 180;
     const X = norm3(
       add3(
-        add3(scale3(p.dir, Math.cos(a)), [0, Math.sin(a), 0]),
+        add3(scale3(p.dir, libm.cos(a)), [0, libm.sin(a), 0]),
         scale3(p.up, -drop),
       ),
     );
-    const Y = norm3(add3(scale3(p.dir, -Math.sin(a)), [0, Math.cos(a), 0]));
+    const Y = norm3(add3(scale3(p.dir, -libm.sin(a)), [0, libm.cos(a), 0]));
     const at = (x: number, y: number, n: number): Vec =>
       s.at(
         add3(
@@ -3993,7 +3998,7 @@ function drawPleopods(pen: Pen, l: Long, side: Side): Element {
       l.T * (shrimp ? 0.12 : 0.062) * (i === 4 ? 0.86 : 1) * b.q.abdomen;
     const down = scale3(p.up, -1);
     const X = norm3(
-      add3(add3(scale3(down, Math.cos(a)), scale3(p.dir, Math.sin(a))), [
+      add3(add3(scale3(down, libm.cos(a)), scale3(p.dir, libm.sin(a))), [
         0,
         side * 0.28,
         0,
@@ -4067,7 +4072,7 @@ function stroke(u: number): number {
   return u < 0.45
     ? smoothstep(u / 0.45)
     : lerp(1, 0, smoothstep((u - 0.45) / 0.4)) -
-        0.35 * Math.sin(Math.PI * clamp((u - 0.6) / 0.4));
+        0.35 * libm.sin(Math.PI * clamp((u - 0.6) / 0.4));
 }
 
 /** A shrimp's antennal scales: a broad flat blade under each eye, the length of its rostrum. */

@@ -17,6 +17,7 @@ import type { Painted } from "./organic.ts";
 import type { ParamDef } from "./scene.ts";
 import type { Voice } from "./sound.ts";
 import type { InSteps } from "./steps.ts";
+import * as libm from "./libm.ts";
 
 /**
  * What makes a node a control the viewer lets the user move: which param
@@ -784,7 +785,7 @@ export function arrangedProp(comp: ComponentSpec<unknown>): string | undefined {
  */
 export function niceStep(span: number): number {
   const raw = span / 100;
-  const p = 10 ** Math.floor(Math.log10(raw));
+  const p = libm.pow(10, Math.floor(libm.log10(raw)));
   const m = raw / p;
   return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p;
 }

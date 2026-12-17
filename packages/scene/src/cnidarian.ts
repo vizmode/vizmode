@@ -56,6 +56,7 @@ import { ccw, ribbonPath, sweptPath, thread } from "./strand.ts";
 import { suggest } from "./suggest.ts";
 import type { Camera, V3, View } from "./tube.ts";
 import { VIEWS, lerp3, project } from "./tube.ts";
+import * as libm from "./libm.ts";
 
 const DEG = Math.PI / 180;
 
@@ -277,13 +278,13 @@ interface Round {
 
 /** How far the surface facing `a` degrees is from the axis, for a radius of 1. */
 const support = (o: Round, a: number): number =>
-  1 - o.corner * Math.cos(4 * (a - o.yaw) * DEG);
+  1 - o.corner * libm.cos(4 * (a - o.yaw) * DEG);
 
 /** Where the surface facing `a` degrees is, for a radius of 1. */
 function around(o: Round, a: number): Vec {
   const h = support(o, a);
-  const d = 4 * o.corner * Math.sin(4 * (a - o.yaw) * DEG);
-  const [c, s] = [Math.cos(a * DEG), Math.sin(a * DEG)];
+  const d = 4 * o.corner * libm.sin(4 * (a - o.yaw) * DEG);
+  const [c, s] = [libm.cos(a * DEG), libm.sin(a * DEG)];
   return [h * c - d * s, h * s + d * c];
 }
 
@@ -355,7 +356,7 @@ function outlineOf(
     let [lo, hi] = [-90, 90];
     for (let j = 0; j < 24; j++) {
       const a = (lo + hi) / 2;
-      if (Math.sin(a * DEG) < k * support(o, side === 1 ? a : 180 - a)) {
+      if (libm.sin(a * DEG) < k * support(o, side === 1 ? a : 180 - a)) {
         lo = a;
       } else {
         hi = a;
@@ -454,10 +455,11 @@ export function fineness(m: Meridian, form: CnidarianForm): number {
 /** The bell at rest, 1 in radius, its height `tall` times its diameter. */
 function restingBell(form: "jellyfish" | "box", tall: number): Vec[] {
   const { power, reach } = BELL[form];
-  const pow = (v: number): number => Math.sign(v) * Math.abs(v) ** power;
+  const pow = (v: number): number =>
+    Math.sign(v) * libm.pow(Math.abs(v), power);
   const raw = Array.from({ length: 241 }, (_, i): Vec => {
     const t = ((reach * i) / 240) * DEG;
-    return [pow(Math.sin(t)), pow(Math.cos(t))];
+    return [pow(libm.sin(t)), pow(libm.cos(t))];
   });
   const wide = Math.max(...raw.map(([r]) => r));
   const deep = raw[0]![1] - raw.at(-1)![1];
@@ -488,14 +490,14 @@ export function bellOf(b: CnidarianBuild, tall: number): Vec[] {
   }
   const ways = rest
     .slice(1)
-    .map((p, i) => Math.atan2(p[1] - rest[i]![1], p[0] - rest[i]![0]));
+    .map((p, i) => libm.atan2(p[1] - rest[i]![1], p[0] - rest[i]![0]));
   const step = Math.hypot(rest[1]![0] - rest[0]![0], rest[1]![1] - rest[0]![1]);
   const bent = (k: number): Vec[] => {
     const out: Vec[] = [[0, 0]];
     ways.forEach((w, i) => {
-      const a = w - k * ((i + 0.5) / ways.length) ** BELL[form].bend;
+      const a = w - k * libm.pow((i + 0.5) / ways.length, BELL[form].bend);
       const p = out[i]!;
-      out.push([p[0] + step * Math.cos(a), p[1] + step * Math.sin(a)]);
+      out.push([p[0] + step * libm.cos(a), p[1] + step * libm.sin(a)]);
     });
     return out;
   };
@@ -519,7 +521,7 @@ function underside(b: CnidarianBuild, outer: Meridian): Vec[] {
   return outer.map((p, i) => {
     const s = i / (outer.length - 1);
     const [dr, dz] = slope(outer, i);
-    const t = lerp(thin, 2 * b.q.jelly, (1 - s * s) ** 1.3);
+    const t = lerp(thin, 2 * b.q.jelly, libm.pow(1 - s * s, 1.3));
     return [Math.max(0, p[0] + dz * t), p[1] - dr * t];
   });
 }
@@ -565,13 +567,13 @@ function speck(n: number): number {
 /** The direction that leans `out` degrees from straight down, away from the axis where it faces `a`, and `side` degrees round it. */
 function hanging(a: number, out: number, side: number): V3 {
   const [o, s] = [out * DEG, side * DEG];
-  const flat = Math.sin(o) * Math.cos(s);
-  const round = Math.sin(s);
-  const [c, n] = [Math.cos(a * DEG), Math.sin(a * DEG)];
+  const flat = libm.sin(o) * libm.cos(s);
+  const round = libm.sin(s);
+  const [c, n] = [libm.cos(a * DEG), libm.sin(a * DEG)];
   return [
     flat * c - round * n,
     flat * n + round * c,
-    -Math.cos(o) * Math.cos(s),
+    -libm.cos(o) * libm.cos(s),
   ];
 }
 
@@ -582,13 +584,14 @@ function marginOf(b: CnidarianBuild, round: Round): (a: number) => number {
   }
   const lobe = (count: number, a: number, from: number): number => {
     const v = wrap(((a - round.yaw - from) * count) / 360);
-    return Math.sqrt(Math.max(0, 1 - (2 * v - 1) ** 2));
+    return Math.sqrt(Math.max(0, 1 - libm.pow(2 * v - 1, 2)));
   };
   const from = b.senses === "lobes" ? 180 / b.lobes : 0;
   const depth = 2 * b.q.lobes;
   return (a) =>
     depth *
-    (0.62 * lobe(b.lobes, a, from) ** 0.7 + 0.38 * lobe(b.lappets, a, 0));
+    (0.62 * libm.pow(lobe(b.lobes, a, from), 0.7) +
+      0.38 * lobe(b.lappets, a, 0));
 }
 
 /** A point moved to a share of its distance from the axis. */
@@ -603,7 +606,7 @@ export function solveMedusa(b: CnidarianBuild): Medusa {
   const e = (above ? 90 : b.section ? 0 : ELEVATION[form]) * DEG;
   const cam: Camera = above
     ? { cos: 0, sin: 1 }
-    : { cos: Math.cos(e), sin: Math.sin(e) };
+    : { cos: libm.cos(e), sin: libm.sin(e) };
   // From the side its four quarters are turned so none hides another.
   const round: Round = {
     corner: form === "box" ? 0.05 : 0,
@@ -626,7 +629,7 @@ export function solveMedusa(b: CnidarianBuild): Medusa {
     return [r * x, r * y, outer[n]![1] + mz * l];
   };
   /** How far out the margin opens, degrees from straight down. */
-  const opens = Math.atan2(mr, -mz) / DEG;
+  const opens = libm.atan2(mr, -mz) / DEG;
   const trailing = (
     key: string,
     root: V3,
@@ -657,8 +660,8 @@ export function solveMedusa(b: CnidarianBuild): Medusa {
         root,
         (u) => {
           const c = at(u);
-          const lead = Math.exp(-7 * u);
-          const ease = 1 - Math.exp(-5 * u);
+          const lead = libm.exp(-7 * u);
+          const ease = 1 - libm.exp(-5 * u);
           const spread = lerp(o.out, o.wide * (1 - 0.45 * u), st.spread);
           const set = lerp(spread, -4, st.trail);
           const wave = o.wave * held * ease * (1 - 0.35 * c);
@@ -669,11 +672,11 @@ export function solveMedusa(b: CnidarianBuild): Medusa {
             a,
             lerp(set, o.start, lead) -
               30 * c * (1 - 0.5 * u) * (1 - 0.8 * st.trail) +
-              wave * Math.sin(turn) +
-              coil * Math.cos(helix),
+              wave * libm.sin(turn) +
+              coil * libm.cos(helix),
             (o.fan ?? 0) * (1 - 0.6 * st.trail) +
-              0.7 * wave * Math.cos(turn * 0.83 + 1) +
-              coil * Math.sin(helix),
+              0.7 * wave * libm.cos(turn * 0.83 + 1) +
+              coil * libm.sin(helix),
           );
         },
         o.length,
@@ -707,7 +710,8 @@ export function solveMedusa(b: CnidarianBuild): Medusa {
         i,
         {
           length: 0.36,
-          radius: (u) => 0.1 * Math.sin(Math.PI * lerp(0.06, 0.88, u)) ** 0.6,
+          radius: (u) =>
+            0.1 * libm.pow(libm.sin(Math.PI * lerp(0.06, 0.88, u)), 0.6),
           start: lerp(34, 50, st.spread) - 14 * st.trail,
           out: 24,
           wide: 60,
@@ -726,8 +730,8 @@ export function solveMedusa(b: CnidarianBuild): Medusa {
         const t = f - m;
         const across = 0.05 * ((j % 3) - 1);
         const root: V3 = [
-          lerp(p[0], q[0], t) - across * Math.sin(a * DEG),
-          lerp(p[1], q[1], t) + across * Math.cos(a * DEG),
+          lerp(p[0], q[0], t) - across * libm.sin(a * DEG),
+          lerp(p[1], q[1], t) + across * libm.cos(a * DEG),
           lerp(p[2], q[2], t),
         ];
         tentacles.push(
@@ -798,7 +802,7 @@ export function solveMedusa(b: CnidarianBuild): Medusa {
               length: 2 * b.q.arms,
               radius: (u) =>
                 wide *
-                (1 - (b.arms === "curtains" ? 0.68 : 0.8) * u ** 1.4) *
+                (1 - (b.arms === "curtains" ? 0.68 : 0.8) * libm.pow(u, 1.4)) *
                 Math.min(1, 0.5 + 2.4 * u),
               start: 30,
               out: b.q.arms > 0.7 ? 9 : 30,
@@ -1152,7 +1156,7 @@ function armEl(
   };
   const edge = (i: number, side: -1 | 1): number => {
     const u = i / last;
-    const fold = Math.sin(
+    const fold = libm.sin(
       2 * Math.PI * (many * u + k * 0.37 + (side === 1 ? 0.4 : 0)),
     );
     return width(u) * 0.8 * (1 + deep * fold * Math.min(1, 5 * u));
@@ -1168,7 +1172,7 @@ function armEl(
       const w =
         width(u) *
         0.8 *
-        (share + 0.1 * Math.sin(2 * Math.PI * (2.4 * u + share * 2 + k)));
+        (share + 0.1 * libm.sin(2 * Math.PI * (2.4 * u + share * 2 + k)));
       const p = fine[i]!;
       pts.push([
         p[0] - ((c[1] - a[1]) / l) * w,
@@ -1218,8 +1222,8 @@ function gonadRing(
   const pts: V3[] = [];
   for (let i = 0; i <= 24; i++) {
     const t = a + 180 + open + ((360 - 2 * open) * i) / 24;
-    const x = c * Math.cos(a * DEG) + r * Math.cos(t * DEG);
-    const y = c * Math.sin(a * DEG) + r * Math.sin(t * DEG);
+    const x = c * libm.cos(a * DEG) + r * libm.cos(t * DEG);
+    const y = c * libm.sin(a * DEG) + r * libm.sin(t * DEG);
     const away = Math.hypot(x, y);
     // On the underside's surface, as far from the axis as it is.
     let k = 0;
@@ -1270,7 +1274,7 @@ function drawMedusa(b: CnidarianBuild, md: Medusa): Element[] {
             [1, veil(rim, a1)],
           ],
         );
-  const near = (a: number): boolean => above || Math.sin(a * DEG) < 0.02;
+  const near = (a: number): boolean => above || libm.sin(a * DEG) < 0.02;
 
   // Tentacles, the far ones behind the bell and the near ones before it.
   const tone = tonesOf(c.tentacles);
@@ -1316,11 +1320,11 @@ function drawMedusa(b: CnidarianBuild, md: Medusa): Element[] {
           a,
           0.2,
           0.9,
-          (t) => 30 * Math.sin(Math.PI * clamp(0.12 + 0.84 * t)) ** 0.5,
+          (t) => 30 * libm.pow(libm.sin(Math.PI * clamp(0.12 + 0.84 * t)), 0.5),
         ),
       );
       return {
-        y: Math.sin(a * DEG),
+        y: libm.sin(a * DEG),
         el: paint(curve(ccw(pts), true), `pouch${i + 1}`, veil(c.organs, 0.26)),
       };
     });
@@ -1332,10 +1336,15 @@ function drawMedusa(b: CnidarianBuild, md: Medusa): Element[] {
           cam,
           inner,
           round,
-          wedge(a, 0.34, 0.84, (t) => 6.5 * Math.sin(Math.PI * t) ** 0.6),
+          wedge(
+            a,
+            0.34,
+            0.84,
+            (t) => 6.5 * libm.pow(libm.sin(Math.PI * t), 0.6),
+          ),
         );
         return {
-          y: Math.sin(a * DEG),
+          y: libm.sin(a * DEG),
           el: paint(
             curve(ccw(pts), true),
             `gonad${2 * i + j + 1}`,
@@ -1369,7 +1378,7 @@ function drawMedusa(b: CnidarianBuild, md: Medusa): Element[] {
           wedge(a, s0 * 0.96, 0.86, () => 9.2),
         );
         return {
-          y: Math.sin(a * DEG),
+          y: libm.sin(a * DEG),
           el: paint(
             closed(pts),
             `pouch${i + 1}`,
@@ -1423,14 +1432,14 @@ function drawMedusa(b: CnidarianBuild, md: Medusa): Element[] {
           const a = (round.yaw + quarter) * DEG;
           const e = md.stalk.pts.at(-1)!;
           const lip = thread(
-            [e[0] + 0.05 * Math.cos(a), e[1] + 0.05 * Math.sin(a), e[2] + 0.06],
+            [e[0] + 0.05 * libm.cos(a), e[1] + 0.05 * libm.sin(a), e[2] + 0.06],
             (u) => hanging(round.yaw + quarter, 10 + 40 * u, 0),
             0.2,
             (u) => 0.055 * (1 - 0.6 * u),
             8,
           );
           return {
-            y: Math.sin(a),
+            y: libm.sin(a),
             el: paint(
               threadPath(cam, lip),
               `lip${i + 1}`,
@@ -1516,7 +1525,7 @@ function drawMedusa(b: CnidarianBuild, md: Medusa): Element[] {
         wedge(a, 0.2, 0.93, (t) => half * lerp(0.75, 1, t)),
       );
       return {
-        y: Math.sin(a * DEG),
+        y: libm.sin(a * DEG),
         el: paint(
           closed(pts),
           `ray${i + 1}`,
@@ -1540,7 +1549,7 @@ function drawMedusa(b: CnidarianBuild, md: Medusa): Element[] {
     const p = project(cam, on(outer, round, s, a));
     const tilt = above ? 1 : 0.8;
     return {
-      y: Math.sin(a * DEG),
+      y: libm.sin(a * DEG),
       el: group({ key: `rhopalium${i + 1}` }, [
         ...(b.form === "box"
           ? [
@@ -1592,7 +1601,7 @@ function drawMedusa(b: CnidarianBuild, md: Medusa): Element[] {
                 cam,
                 outer,
                 round,
-                wedge(212, 0.24, 0.66, (t) => 7 * Math.sin(Math.PI * t)),
+                wedge(212, 0.24, 0.66, (t) => 7 * libm.sin(Math.PI * t)),
               ),
             ),
             true,
@@ -1736,7 +1745,7 @@ function beyondCut(b: CnidarianBuild, md: Medusa): Hung[] {
         ? i % 6 === 0
         : i % Math.max(1, Math.round(b.tentacles / 24)) === 0,
   );
-  return shown.filter((t) => Math.sin(t.a * DEG) >= -0.05);
+  return shown.filter((t) => libm.sin(t.a * DEG) >= -0.05);
 }
 
 function cutMedusa(b: CnidarianBuild, md: Medusa): Element[] {
@@ -1833,14 +1842,14 @@ function cutMedusa(b: CnidarianBuild, md: Medusa): Element[] {
     const ridge = shares(s0, s1, 28).map((s, j) => {
       const [lo, hi] = deepOf(s);
       const t = j / 28;
-      const swell = Math.sin(Math.PI * t) ** 0.6;
+      const swell = libm.pow(libm.sin(Math.PI * t), 0.6);
       return within(
         md,
         s,
         lerp(
           hi,
           lo,
-          swell * (box ? 0.8 : 0.6 + 0.16 * Math.cos(t * Math.PI * 6)),
+          swell * (box ? 0.8 : 0.6 + 0.16 * libm.cos(t * Math.PI * 6)),
         ),
         side,
       );
@@ -1921,7 +1930,7 @@ function cutMedusa(b: CnidarianBuild, md: Medusa): Element[] {
           group(
             { key: "pedalia" },
             md.pedalia
-              .filter((t) => Math.sin(t.a * DEG) >= -0.05)
+              .filter((t) => libm.sin(t.a * DEG) >= -0.05)
               .map((t) =>
                 paint(threadPath(cam, t), t.key, mix(c.body, c.organs, 0.25)),
               ),
@@ -1935,7 +1944,7 @@ function cutMedusa(b: CnidarianBuild, md: Medusa): Element[] {
     }),
     ...farFirst(
       md.arms
-        .filter((arm) => Math.sin(arm.a * DEG) > 0)
+        .filter((arm) => libm.sin(arm.a * DEG) > 0)
         .map((arm, k) => ({
           y: middleY(arm.pts),
           el: armEl(b, cam, arm, k, armTone.base),
@@ -2022,8 +2031,8 @@ function columnOf(
     for (let i = 0; i <= 10; i++) {
       const t = (i / 10) * 90 * DEG;
       pts.push([
-        0.9 * radius * Math.sin(t),
-        height + cone * (Math.cos(t) ** 0.85 || 0),
+        0.9 * radius * libm.sin(t),
+        height + cone * (libm.pow(libm.cos(t), 0.85) || 0),
       ]);
     }
     for (let i = 1; i <= n; i++) {
@@ -2032,12 +2041,12 @@ function columnOf(
       const belly = smoothstep((v - 0.2) / 0.2);
       const slim =
         lerp(0.6, 1, belly) *
-        (1 + 0.1 * Math.sin(Math.PI * clamp((v - 0.3) / 0.7)));
-      const foot = 0.42 * Math.exp(-((v / 0.045) ** 2));
-      const round = Math.sqrt(1 - clamp((0.12 - v) / 0.12) ** 2 * w);
+        (1 + 0.1 * libm.sin(Math.PI * clamp((v - 0.3) / 0.7)));
+      const foot = 0.42 * libm.exp(-libm.pow(v / 0.045, 2));
+      const round = Math.sqrt(1 - libm.pow(clamp((0.12 - v) / 0.12), 2) * w);
       pts.push([
         radius *
-          lerp(slim + foot, (1.12 - 0.2 * (2 * v - 1) ** 2) * round, w) *
+          lerp(slim + foot, (1.12 - 0.2 * libm.pow(2 * v - 1, 2)) * round, w) *
           lerp(0.9, 1, clamp((1 - v) * 14)),
         height * v,
       ]);
@@ -2050,12 +2059,15 @@ function columnOf(
   for (let i = 0; i <= n; i++) {
     const v = 1 - i / n;
     const open =
-      1 + 0.14 * (1 - v) ** 5 - 0.07 * Math.sin(Math.PI * v) + 0.05 * v ** 10;
+      1 +
+      0.14 * libm.pow(1 - v, 5) -
+      0.07 * libm.sin(Math.PI * v) +
+      0.05 * libm.pow(v, 10);
     // Drawn in, the rim closes over the disc like a purse.
     const shut =
       v < 0.35
-        ? 1 + 0.16 * (1 - v / 0.35) ** 2.2
-        : Math.sqrt(Math.max(0.02, 1 - ((v - 0.35) / 0.652) ** 2.3));
+        ? 1 + 0.16 * libm.pow(1 - v / 0.35, 2.2)
+        : Math.sqrt(Math.max(0.02, 1 - libm.pow((v - 0.35) / 0.652, 2.3)));
     pts.push([radius * lerp(open, shut, w), height * v]);
   }
   return { column: even(pts, 48), radius, height };
@@ -2189,7 +2201,7 @@ function fasting(b: CnidarianBuild): Fasting {
   const e = (above ? 90 : b.section ? 0 : ELEVATION[b.form]) * DEG;
   const cam: Camera = above
     ? { cos: 0, sin: 1 }
-    : { cos: Math.cos(e), sin: Math.sin(e) };
+    : { cos: libm.cos(e), sin: libm.sin(e) };
   const round: Round = { corner: 0, yaw: 0 };
   const st = b.state;
   const flinch = b.contract === 0 ? 0 : flinchAt(cycle(b.contract).phase);
@@ -2221,8 +2233,8 @@ function fasting(b: CnidarianBuild): Fasting {
       roots.push({
         a,
         root: [
-          r * Math.cos(a * DEG),
-          r * Math.sin(a * DEG),
+          r * libm.cos(a * DEG),
+          r * libm.sin(a * DEG),
           height + 0.1 * radius,
         ],
         row: 0,
@@ -2239,7 +2251,7 @@ function fasting(b: CnidarianBuild): Fasting {
         const a = (360 * (i + (j % 2) / 2 + (b.section ? 0 : 0.13 * j))) / per;
         roots.push({
           a,
-          root: [r * Math.cos(a * DEG), r * Math.sin(a * DEG), height],
+          root: [r * libm.cos(a * DEG), r * libm.sin(a * DEG), height],
           row: t,
           length:
             full * lerp(1, 0.86, t) * lerp(0.92, 1.04, scatter(j * per + i)),
@@ -2267,14 +2279,18 @@ function fasting(b: CnidarianBuild): Fasting {
       hydra
         ? // Drawn in, it is a round bud.
           thick * lerp(1 - 0.5 * u, 1.1, w)
-        : thick * (1 - 0.62 * u ** 1.5);
+        : thick * (1 - 0.62 * libm.pow(u, 1.5));
     // Degrees from upright, at each share of its way.
     const open = (u: number): number =>
       hydra
-        ? lerp(lerp(62, 78, spread) + lerp(92, 22, spread) * u ** 0.8, 38, w) +
+        ? lerp(
+            lerp(62, 78, spread) + lerp(92, 22, spread) * libm.pow(u, 0.8),
+            38,
+            w,
+          ) +
           (1 - w) *
             lerp(15, 9, spread) *
-            Math.sin(2 * Math.PI * (1.1 * u + p1)) *
+            libm.sin(2 * Math.PI * (1.1 * u + p1)) *
             Math.min(1, 3 * u)
         : lerp(
             lerp(lerp(58, 84, spread), lerp(16, 36, spread), row) +
@@ -2282,11 +2298,11 @@ function fasting(b: CnidarianBuild): Fasting {
             -34 * u,
             w,
           ) +
-          (1 - w) * 8 * Math.sin(2 * Math.PI * (0.6 * u + p1));
+          (1 - w) * 8 * libm.sin(2 * Math.PI * (0.6 * u + p1));
     const side = (u: number): number =>
       (1 - w) *
       (hydra ? 16 : 12) *
-      Math.sin(2 * Math.PI * (0.8 * u + p1 * 3.1)) *
+      libm.sin(2 * Math.PI * (0.8 * u + p1 * 3.1)) *
       Math.min(1, 2 * u + 0.2);
     const make = (
       way: (u: number) => number,
@@ -2351,7 +2367,7 @@ function fasting(b: CnidarianBuild): Fasting {
       0.5 * k,
       (u) =>
         radius *
-        lerp(0.66, 0.74, Math.sin(Math.PI * u)) *
+        lerp(0.66, 0.74, libm.sin(Math.PI * u)) *
         lerp(1, 0.62, u) *
         lerp(1, 0.7, w),
       14,
@@ -2366,7 +2382,7 @@ function fasting(b: CnidarianBuild): Fasting {
           reaching(
             (360 * (j + 0.4)) / 5,
             48 + 46 * u,
-            14 * Math.sin(5 * u + j),
+            14 * libm.sin(5 * u + j),
           ),
         0.3 * lerp(1, 0.16, w),
         (u) => thick * 0.72 * (1 - 0.5 * u),
@@ -2458,7 +2474,7 @@ function drawBody(b: CnidarianBuild, y: Polyp): Body {
         way(i / n),
       ]);
     const belly = (t: number): number =>
-      half * Math.sin(Math.PI * lerp(0.1, 0.9, t)) ** 0.5;
+      half * libm.pow(libm.sin(Math.PI * lerp(0.1, 0.9, t)), 0.5);
     return path(
       curve(
         ccw(
@@ -2555,7 +2571,10 @@ function drawBody(b: CnidarianBuild, y: Polyp): Body {
     const core = Array.from({ length: 21 }, (_, i): Vec => {
       const t = i / 20;
       const [r, h] = along(column, lerp(share(0.95), share(0.36), t));
-      return [r * 0.5 * Math.sin(Math.PI * lerp(0.04, 0.96, t)) ** 0.4, h];
+      return [
+        r * 0.5 * libm.pow(libm.sin(Math.PI * lerp(0.04, 0.96, t)), 0.4),
+        h,
+      ];
     });
     out.push(
       path(
@@ -2578,7 +2597,7 @@ function drawBody(b: CnidarianBuild, y: Polyp): Body {
         const k = i * 13 + j;
         const a = (360 * (i + 0.9 * speck(k) + 0.5 * (j % 2))) / 44;
         const s = 0.07 + 0.066 * (j + 0.9 * (speck(k + 997) - 0.5));
-        const facing = above ? 0.9 - 0.8 * s : -Math.sin(a * DEG);
+        const facing = above ? 0.9 - 0.8 * s : -libm.sin(a * DEG);
         if (facing < 0.2) {
           continue;
         }
@@ -2596,8 +2615,8 @@ function drawBody(b: CnidarianBuild, y: Polyp): Body {
     );
   }
   for (const [i, bud] of y.buds.entries()) {
-    const far = bud.tentacles.filter((t) => Math.sin(t.a * DEG) >= 0);
-    const near = bud.tentacles.filter((t) => Math.sin(t.a * DEG) < 0);
+    const far = bud.tentacles.filter((t) => libm.sin(t.a * DEG) >= 0);
+    const near = bud.tentacles.filter((t) => libm.sin(t.a * DEG) < 0);
     const arm = (t: Hung): Element =>
       paint(limbPath(b, cam, t), t.key, toned(c.tentacles, -0.02));
     out.unshift(
@@ -2639,7 +2658,7 @@ function drawBody(b: CnidarianBuild, y: Polyp): Body {
       const a = (360 * i) / 44;
       const p = project(cam, on(column, round, 0.02, a));
       return {
-        y: Math.sin(a * DEG),
+        y: libm.sin(a * DEG),
         el: path(
           shape("bead", () => P.circle(0, 0, 0.026)),
           {
@@ -2669,7 +2688,7 @@ function drawPolyp(b: CnidarianBuild, y: Polyp): Element[] {
   const { out, cone } = bodyOf(b, y);
   // The disc, its mouth and its tentacles, far ones first.
   const tone = tonesOf(c.tentacles);
-  const farOff = (t: Hung): boolean => Math.sin(t.a * DEG) > 0.1 && !above;
+  const farOff = (t: Hung): boolean => libm.sin(t.a * DEG) > 0.1 && !above;
   const strandEl = (t: Hung): Depthed => ({
     y: t.pts[0]![1],
     el: paint(limbPath(b, cam, t), t.key, farOff(t) ? tone.shade : tone.base),
@@ -2805,8 +2824,8 @@ function cutPolyp(b: CnidarianBuild, y: Polyp): Element[] {
   const l1 = layer(skin);
   const l2 = layer(skin + gel);
   const l3 = layer(skin + gel + gut);
-  const far = y.tentacles.filter((t) => Math.sin(t.a * DEG) > 0.05);
-  const cut = y.tentacles.filter((t) => Math.abs(Math.sin(t.a * DEG)) <= 0.05);
+  const far = y.tentacles.filter((t) => libm.sin(t.a * DEG) > 0.05);
+  const cut = y.tentacles.filter((t) => Math.abs(libm.sin(t.a * DEG)) <= 0.05);
   const tone = tonesOf(c.tentacles);
   const els: Element[] = [];
   const slim = (t: Thread, k: number): Thread => ({
@@ -3010,15 +3029,15 @@ function cutPolyp(b: CnidarianBuild, y: Polyp): Element[] {
                 pts.push([
                   side *
                     (R * 0.8 -
-                      0.035 * Math.sin(t * Math.PI * 7) ** 2 -
-                      0.05 * Math.sin(Math.PI * t)),
+                      0.035 * libm.pow(libm.sin(t * Math.PI * 7), 2) -
+                      0.05 * libm.sin(Math.PI * t)),
                   lerp(t0 * 0.6, t0 * 0.24, t),
                 ]);
               }
               for (let k = 20; k >= 0; k--) {
                 const t = k / 20;
                 pts.push([
-                  side * (R * 0.82 + 0.06 * Math.sin(Math.PI * t)),
+                  side * (R * 0.82 + 0.06 * libm.sin(Math.PI * t)),
                   lerp(t0 * 0.6, t0 * 0.24, t),
                 ]);
               }

@@ -24,6 +24,7 @@ import { group, path, polygon } from "./draw.ts";
 import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import * as P from "./path.ts";
+import * as libm from "./libm.ts";
 
 const props = z.object({
   /** The radius across; with squash under 1, the ellipse's wider radius. */
@@ -100,14 +101,14 @@ function pathOf(g: Ring): P.Path {
 /** A point on the orbit at a share of the way round by angle. */
 function pointOn(g: Ring, t: number): Vec {
   const a = g.a0 + g.sweep * t;
-  return [g.rx * Math.cos(a), g.ry * Math.sin(a)];
+  return [g.rx * libm.cos(a), g.ry * libm.sin(a)];
 }
 
 /** The direction of travel there, as a unit vector. */
 function headingOn(g: Ring, t: number): Vec {
   const a = g.a0 + g.sweep * t;
   const s = Math.sign(g.sweep);
-  const d: Vec = [-g.rx * Math.sin(a) * s, g.ry * Math.cos(a) * s];
+  const d: Vec = [-g.rx * libm.sin(a) * s, g.ry * libm.cos(a) * s];
   const n = Math.hypot(d[0], d[1]) || 1;
   return [d[0] / n, d[1] / n];
 }
@@ -162,8 +163,8 @@ export const Orbit = component({
     // equinoxes and solstices, and how a Planet riding it reads its
     // depth (planet.ts).
     const at = (deg: number): Vec => [
-      g.rx * Math.cos((deg * Math.PI) / 180),
-      g.ry * Math.sin((deg * Math.PI) / 180),
+      g.rx * libm.cos((deg * Math.PI) / 180),
+      g.ry * libm.sin((deg * Math.PI) / 180),
     ];
     return {
       start: pointOn(g, 0),

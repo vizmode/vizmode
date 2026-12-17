@@ -5,6 +5,7 @@
 
 import { settle } from "./geometry.ts";
 import { suggest } from "./suggest.ts";
+import * as libm from "./libm.ts";
 
 /** Gamma-encoded sRGB components in [0, 1], then alpha. */
 export type RGBA = readonly [number, number, number, number];
@@ -218,21 +219,21 @@ export function lerpColor(a: RGBA, b: RGBA, t: number): RGBA {
 }
 
 function toLinear(v: number): number {
-  return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  return v <= 0.04045 ? v / 12.92 : libm.pow((v + 0.055) / 1.055, 2.4);
 }
 
 function fromLinear(v: number): number {
   const c = Math.max(0, Math.min(1, v));
-  return c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055;
+  return c <= 0.0031308 ? 12.92 * c : 1.055 * libm.pow(c, 1 / 2.4) - 0.055;
 }
 
 export function toOklab(c: RGBA): [number, number, number] {
   const r = toLinear(c[0]);
   const g = toLinear(c[1]);
   const b = toLinear(c[2]);
-  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
-  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
-  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const l = libm.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = libm.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = libm.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
   return [
     0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
     1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
@@ -244,9 +245,9 @@ export function toOklab(c: RGBA): [number, number, number] {
 export function fromOklab(
   lab: [number, number, number],
 ): [number, number, number] {
-  const l = (lab[0] + 0.3963377774 * lab[1] + 0.2158037573 * lab[2]) ** 3;
-  const m = (lab[0] - 0.1055613458 * lab[1] - 0.0638541728 * lab[2]) ** 3;
-  const s = (lab[0] - 0.0894841775 * lab[1] - 1.291485548 * lab[2]) ** 3;
+  const l = libm.pow(lab[0] + 0.3963377774 * lab[1] + 0.2158037573 * lab[2], 3);
+  const m = libm.pow(lab[0] - 0.1055613458 * lab[1] - 0.0638541728 * lab[2], 3);
+  const s = libm.pow(lab[0] - 0.0894841775 * lab[1] - 1.291485548 * lab[2], 3);
   return [
     fromLinear(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
     fromLinear(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),

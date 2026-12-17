@@ -17,6 +17,7 @@ import type { Element, PathElement } from "./element.ts";
 import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import * as P from "./path.ts";
+import * as libm from "./libm.ts";
 
 // ----- Helpers ----------------------------------------------------------------
 
@@ -56,8 +57,8 @@ export function bend(
   const phase = o.phase ?? 0;
   const heading = (u: number) =>
     a0 +
-    (a1 - a0) * u ** (1 + curl) +
-    wave * Math.sin(2 * Math.PI * (waves * u + phase));
+    (a1 - a0) * libm.pow(u, 1 + curl) +
+    wave * libm.sin(2 * Math.PI * (waves * u + phase));
   const ds = length / n;
   const out: Vec[] = [from];
   let x = from[0];
@@ -66,8 +67,8 @@ export function bend(
     // The heading at the middle of each step, so an arc closes on
     // itself rather than drifting outward.
     const a = (heading((k + 0.5) / n) * Math.PI) / 180;
-    x += ds * Math.cos(a);
-    y += ds * Math.sin(a);
+    x += ds * libm.cos(a);
+    y += ds * libm.sin(a);
     out.push([x, y]);
   }
   return out;
@@ -241,8 +242,8 @@ export function hairs(points: readonly Vec[], o: HairOptions): Hair[] {
       // Square to the line, on its side, then leaning back toward the start.
       const nx = -uy * sign;
       const ny = ux * sign;
-      const dx = nx * Math.cos(lean) - ux * Math.sin(lean);
-      const dy = ny * Math.cos(lean) - uy * Math.sin(lean);
+      const dx = nx * libm.cos(lean) - ux * libm.sin(lean);
+      const dy = ny * libm.cos(lean) - uy * libm.sin(lean);
       const off =
         typeof o.offset === "function" ? o.offset(t) : (o.offset ?? 0);
       const from: Vec = [q[0] + nx * off, q[1] + ny * off];

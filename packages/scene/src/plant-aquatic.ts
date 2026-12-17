@@ -46,6 +46,7 @@ import { cell, many, PHLOEM, WALL, walls, XYLEM } from "./plant-sections.ts";
 import type { PlantBuild, PlantState } from "./plant-types.ts";
 import type { V3 } from "./tube.ts";
 import { add3, scale3 } from "./tube.ts";
+import * as libm from "./libm.ts";
 
 interface Whole {
   readonly els: Element[];
@@ -165,8 +166,8 @@ const DEPTH = 0.5;
 /** A point on the water, `reach` out from the tip at azimuth `az`, at height `z`. */
 function out(tip: V3, az: number, reach: number, z: number): V3 {
   return [
-    tip[0] + Math.cos(az) * reach,
-    tip[1] + Math.sin(az) * reach * DEPTH,
+    tip[0] + libm.cos(az) * reach,
+    tip[1] + libm.sin(az) * reach * DEPTH,
     z,
   ];
 }
@@ -205,7 +206,7 @@ function padOutline(length: number, width: number): Vec[] {
   const n = 28;
   for (let j = 0; j <= n; j++) {
     const a = half + (j / n) * (TAU - 2 * half);
-    pts.push([(Math.cos(a) * length) / 2, (Math.sin(a) * width) / 2]);
+    pts.push([(libm.cos(a) * length) / 2, (libm.sin(a) * width) / 2]);
   }
   return pts;
 }
@@ -213,7 +214,7 @@ function padOutline(length: number, width: number): Vec[] {
 /** A pad on the water: its outline in the world, its slit toward `toward` (radians). */
 function padOnWater(b: PlantBuild, c: V3, toward: number, k: number): V3[] {
   const leaf = b.leaf;
-  const [ca, sa] = [Math.cos(toward), Math.sin(toward)];
+  const [ca, sa] = [libm.cos(toward), libm.sin(toward)];
   return padOutline(leaf.length * k, leaf.width * k).map(([x, y]): V3 => [
     c[0] + x * ca - y * sa,
     c[1] + x * sa + y * ca,
@@ -361,7 +362,7 @@ function drawPad(
 ): Drawn & { under: Element[] } {
   const { tip } = rhizomeOf(b);
   const D = b.size;
-  const base = add3(tip, [Math.cos(p.az) * 0.5, Math.sin(p.az) * 0.5, 0]);
+  const base = add3(tip, [libm.cos(p.az) * 0.5, libm.sin(p.az) * 0.5, 0]);
   const c = out(
     tip,
     p.az,
@@ -419,7 +420,7 @@ function drawBloom(
 ): Drawn & { under: Element[] } {
   const { tip } = rhizomeOf(b);
   const D = b.size;
-  const base = add3(tip, [Math.cos(f.az) * 0.5, Math.sin(f.az) * 0.5, 0]);
+  const base = add3(tip, [libm.cos(f.az) * 0.5, libm.sin(f.az) * 0.5, 0]);
   const sunk = Math.min(DRAWN_UNDER, D * 0.4) * f.fruit;
   const c = out(tip, f.az, f.reach, lerp(D * 0.1, D, f.rise) - sunk);
   const stalk = stalkTo(base, c, 0).map((q) => pageOf(w, q));
@@ -438,8 +439,8 @@ function drawBloom(
       const t = j / 30;
       const a = t * turns * TAU;
       coil.push([
-        top[0] + Math.sin(a) * r,
-        top[1] - (1 - t) * sunk * w.k * 0.5 - Math.cos(a) * r * 0.3,
+        top[0] + libm.sin(a) * r,
+        top[1] - (1 - t) * sunk * w.k * 0.5 - libm.cos(a) * r * 0.3,
       ]);
     }
     under.push(stroked(coil, color, width, { key: "coil" }));
@@ -487,8 +488,8 @@ function pondOf(b: PlantBuild, roots: boolean): PondSize {
     ...bloomsOf(b, 6, 1).map((f) => [f.az, f.reach + b.flower.length * 1.2]),
   ];
   for (const [az, r] of reach) {
-    x = Math.max(x, Math.abs(Math.cos(az!)) * r!);
-    y = Math.max(y, Math.abs(Math.sin(az!)) * r! * DEPTH + b.leaf.width * 0.5);
+    x = Math.max(x, Math.abs(libm.cos(az!)) * r!);
+    y = Math.max(y, Math.abs(libm.sin(az!)) * r! * DEPTH + b.leaf.width * 0.5);
   }
   return {
     x: x * 1.08,
@@ -632,8 +633,8 @@ export function drawPadClose(b: PlantBuild): Whole {
   for (let i = 0; i < n; i++) {
     const a = half + ((i + 0.5) / n) * (TAU - 2 * half);
     const end: Vec = [
-      (Math.cos(a) * leaf.length * k) / 2,
-      (Math.sin(a) * leaf.width * k) / 2,
+      (libm.cos(a) * leaf.length * k) / 2,
+      (libm.sin(a) * leaf.width * k) / 2,
     ];
     const mid: Vec = [end[0] * 0.6, end[1] * 0.6];
     veins.push([pageOf(w, [0, 0, 0]), pageOf(w, flat(mid))]);
@@ -644,8 +645,8 @@ export function drawPadClose(b: PlantBuild): Whole {
         pageOf(
           w,
           flat([
-            ((Math.cos(b2) * leaf.length * k) / 2) * 0.95,
-            ((Math.sin(b2) * leaf.width * k) / 2) * 0.95,
+            ((libm.cos(b2) * leaf.length * k) / 2) * 0.95,
+            ((libm.sin(b2) * leaf.width * k) / 2) * 0.95,
           ]),
         ),
       ]);
@@ -865,13 +866,13 @@ export function floatingLeafSection(b: PlantBuild): Whole {
       const len = (j % 2 === 0 ? 0.42 : 0.3) * chamber * k;
       stars.push([
         [
-          cx + Math.cos(ang + 1.4) * cs * 0.12 * k,
-          cy + Math.sin(ang + 1.4) * cs * 0.12 * k,
+          cx + libm.cos(ang + 1.4) * cs * 0.12 * k,
+          cy + libm.sin(ang + 1.4) * cs * 0.12 * k,
         ],
-        [cx + Math.cos(ang) * len, cy + Math.sin(ang) * len],
+        [cx + libm.cos(ang) * len, cy + libm.sin(ang) * len],
         [
-          cx + Math.cos(ang - 1.4) * cs * 0.12 * k,
-          cy + Math.sin(ang - 1.4) * cs * 0.12 * k,
+          cx + libm.cos(ang - 1.4) * cs * 0.12 * k,
+          cy + libm.sin(ang - 1.4) * cs * 0.12 * k,
         ],
       ]);
     }
@@ -968,7 +969,7 @@ export function petioleSection(b: PlantBuild): Whole {
   for (let i = 0; i < canals; i++) {
     const a = (i / canals) * TAU + Math.PI / 4;
     const c: Vec =
-      canals === 1 ? [0, 0] : [Math.cos(a) * R * 0.3, Math.sin(a) * R * 0.3];
+      canals === 1 ? [0, 0] : [libm.cos(a) * R * 0.3, libm.sin(a) * R * 0.3];
     centers.push(c);
     big.push(oval(c, rb, rb * 0.92, 24, a));
   }
@@ -978,7 +979,7 @@ export function petioleSection(b: PlantBuild): Whole {
     const rr = R * (i % 2 === 0 ? 0.09 : 0.065);
     small.push(
       oval(
-        [Math.cos(a) * R * 0.66, Math.sin(a) * R * 0.66],
+        [libm.cos(a) * R * 0.66, libm.sin(a) * R * 0.66],
         rr,
         rr * 0.9,
         14,
@@ -990,20 +991,20 @@ export function petioleSection(b: PlantBuild): Whole {
   els.push(many(small, mix(WATER, "#f4f7fb", 0.75), "smallCanals"));
   anchors["airCanals"] = centers[0]!;
   anchors["smallCanals"] = [
-    Math.cos(Math.PI / 4 + TAU / ring / 2) * R * 0.66,
-    Math.sin(Math.PI / 4 + TAU / ring / 2) * R * 0.66,
+    libm.cos(Math.PI / 4 + TAU / ring / 2) * R * 0.66,
+    libm.sin(Math.PI / 4 + TAU / ring / 2) * R * 0.66,
   ];
   // Sclereids, star-shaped, at the canals' edges, their arms reaching in.
   const stars: Vec[][] = [];
   centers.forEach((c, i) => {
     const a = (i / canals) * TAU + Math.PI / 4 + 0.9;
-    const s: Vec = [c[0] + Math.cos(a) * rb, c[1] + Math.sin(a) * rb];
+    const s: Vec = [c[0] + libm.cos(a) * rb, c[1] + libm.sin(a) * rb];
     for (let j = 0; j < 5; j++) {
       const b2 = (j / 5) * TAU;
       stars.push([
-        [s[0] + Math.cos(b2 + 1.3) * 0.02, s[1] + Math.sin(b2 + 1.3) * 0.02],
-        [s[0] + Math.cos(b2) * rb * 0.45, s[1] + Math.sin(b2) * rb * 0.45],
-        [s[0] + Math.cos(b2 - 1.3) * 0.02, s[1] + Math.sin(b2 - 1.3) * 0.02],
+        [s[0] + libm.cos(b2 + 1.3) * 0.02, s[1] + libm.sin(b2 + 1.3) * 0.02],
+        [s[0] + libm.cos(b2) * rb * 0.45, s[1] + libm.sin(b2) * rb * 0.45],
+        [s[0] + libm.cos(b2 - 1.3) * 0.02, s[1] + libm.sin(b2 - 1.3) * 0.02],
       ]);
     }
     if (i === 0) {
@@ -1019,7 +1020,7 @@ export function petioleSection(b: PlantBuild): Whole {
       continue;
     }
     const a = ((i + 1) / ring) * TAU + Math.PI / 4;
-    const c: Vec = [Math.cos(a) * R * 0.52, Math.sin(a) * R * 0.52];
+    const c: Vec = [libm.cos(a) * R * 0.52, libm.sin(a) * R * 0.52];
     xy.push(oval([c[0] * 0.97, c[1] * 0.97], R * 0.035, R * 0.03, 10));
     ph.push(
       oval(
@@ -1034,8 +1035,8 @@ export function petioleSection(b: PlantBuild): Whole {
   els.push(many(xy, XYLEM, "xylem"));
   els.push(many(ph, PHLOEM, "phloem"));
   const b0 = (1 / ring) * TAU + Math.PI / 4;
-  anchors["xylem"] = [Math.cos(b0) * R * 0.5, Math.sin(b0) * R * 0.5];
-  anchors["phloem"] = [Math.cos(b0) * R * 0.55, Math.sin(b0) * R * 0.55];
+  anchors["xylem"] = [libm.cos(b0) * R * 0.5, libm.sin(b0) * R * 0.5];
+  anchors["phloem"] = [libm.cos(b0) * R * 0.55, libm.sin(b0) * R * 0.55];
   anchors["epidermis"] = [R * 0.97, -R * 0.2];
   anchors["collenchyma"] = [-R * 0.9, R * 0.3];
   anchors["groundTissue"] = [0, 0];

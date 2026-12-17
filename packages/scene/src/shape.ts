@@ -32,6 +32,7 @@ import { PathBuilder, parseSvgPath, transformPath } from "./path.ts";
 import type { FontFamily, FontWeight } from "./element.ts";
 import type { LiteElement } from "@mathjax/src/js/adaptors/lite/Element.js";
 import type { MathEngine } from "./math-engine.ts";
+import * as libm from "./libm.ts";
 
 /** One glyph: its key among its siblings, the text it renders, its outline. */
 export interface ShapedGlyph {
@@ -1408,7 +1409,7 @@ function parseTransform(s: string): Affine {
         break;
       case "rotate": {
         const r = ((v[0] ?? 0) * Math.PI) / 180;
-        n = [Math.cos(r), Math.sin(r), -Math.sin(r), Math.cos(r), 0, 0];
+        n = [libm.cos(r), libm.sin(r), -libm.sin(r), libm.cos(r), 0, 0];
         break;
       }
       default:

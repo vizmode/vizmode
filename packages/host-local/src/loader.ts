@@ -10,7 +10,13 @@
 import vm from "node:vm";
 import type { ModuleLoader } from "@vizmode/core";
 import type { Library } from "@vizmode/scene";
-import { linkLibrary, refillLoopBudget } from "@vizmode/scene";
+import { componentMath, linkLibrary, refillLoopBudget } from "@vizmode/scene";
+
+/**
+ * Math as a component sees it, as the engine's isolate gives it: random
+ * refused, and the scene's own transcendental functions (libm.ts).
+ */
+const COMPONENT_MATH = componentMath();
 
 const PRELUDE = `
   Math.random = () => { throw new Error("Math.random is not allowed in a component; use ctx.random(seed)"); };
@@ -36,6 +42,7 @@ export class VmLoader implements ModuleLoader {
       this.#context.module = module;
       this.#context.exports = module.exports;
       this.#context.require = require;
+      this.#context.Math = COMPONENT_MATH;
       // Module bodies run guarded loops too (esbuild's helpers have one).
       refillLoopBudget();
       // Each module runs inside its own function, so its top-level
@@ -43,7 +50,7 @@ export class VmLoader implements ModuleLoader {
       // "const" becomes a global of the shared context, and loading the
       // same module twice (check, then commit) collides with itself.
       vm.runInContext(
-        `(function (module, exports, require) {\n${code}\n})(module, exports, require);`,
+        `(function (module, exports, require, Math) {\n${code}\n})(module, exports, require, Math);`,
         this.#context,
         { filename: `${name}.js`, timeout: LOAD_TIMEOUT, lineOffset: -1 },
       );

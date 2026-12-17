@@ -29,6 +29,7 @@
 
 import type { RGBA } from "./color.ts";
 import { fromOklab, toOklab } from "./color.ts";
+import * as libm from "./libm.ts";
 
 export const COLORMAPS = ["viridis", "magma", "diverging"] as const;
 
@@ -120,7 +121,7 @@ function diverging(): Uint8Array {
     const size = Math.abs(k - half) / half;
     const end = k < half ? low : high;
     put(out, k, [end[0], end[1], end[2], 1]);
-    out[4 * k + 3] = Math.floor(size ** DIVERGING_POWER * 255 + 1e-9);
+    out[4 * k + 3] = Math.floor(libm.pow(size, DIVERGING_POWER) * 255 + 1e-9);
   }
   return out;
 }

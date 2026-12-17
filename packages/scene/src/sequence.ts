@@ -44,6 +44,7 @@ import {
 import { CAPTION_ROOM, EDGE_ROOM } from "./lint.ts";
 import * as P from "./path.ts";
 import { suggest } from "./suggest.ts";
+import * as libm from "./libm.ts";
 
 /**
  * A name for a piece of the diagram, so "node.name" reaches it: a
@@ -1885,7 +1886,7 @@ function drawLagged(
     });
   } else {
     // The level head, turned to lie along the slant.
-    const angle = (Math.atan2(dir[1], dir[0]) * 180) / Math.PI;
+    const angle = (libm.atan2(dir[1], dir[0]) * 180) / Math.PI;
     const level = arrowhead([0, 0], 1, m.type !== "call", m.color);
     out.push({ ...level, at: [x1, y1], rotate: angle });
   }

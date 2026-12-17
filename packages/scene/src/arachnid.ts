@@ -66,6 +66,7 @@ import {
   toViewer,
   tonerOf,
 } from "./tube.ts";
+import * as libm from "./libm.ts";
 
 const LENGTH = 2;
 const SCLERA = "#fbfaf7";
@@ -297,7 +298,7 @@ function platesOf(b: ArachnidBuild, pl: Plan): Plate[] {
       rx: pl.L * 0.15 * g,
       ry: pl.L * 0.07 * g,
       bend: 0,
-      shape: (u) => meso(lerp(u0, u1, u)) * (1 - 0.06 * Math.pow(2 * u - 1, 8)),
+      shape: (u) => meso(lerp(u0, u1, u)) * (1 - 0.06 * libm.pow(2 * u - 1, 8)),
       n: 4,
     });
   }
@@ -368,7 +369,7 @@ function bodyOf(b: ArachnidBuild): Body {
   const front: V3 = [
     pl.pro * 0.55,
     0,
-    height + 0.3 * pl.pro * Math.sin((-pitch * Math.PI) / 180),
+    height + 0.3 * pl.pro * libm.sin((-pitch * Math.PI) / 180),
   ];
   const ch = chain(plates, 0, front, pitch);
   const pro = ch.plates[0]!;
@@ -396,7 +397,7 @@ function legsOf(b: ArachnidBuild, pl: Plan, pro: Placed): Limb[] {
       const len = pl.leg * share[i]!;
       const seg = leg.segs.map((s) => s * len);
       const yaw = ((leg.yaw * Math.PI) / 180) * 1;
-      const outward: V3 = [Math.cos(yaw), side * Math.sin(yaw), 0];
+      const outward: V3 = [libm.cos(yaw), side * libm.sin(yaw), 0];
       const set: 0 | 1 = (i % 2 === 0) === (side === -1) ? 0 : 1;
       const st = stepOf(b.stride, set);
       const S = 0.32 * pl.leg;
@@ -642,9 +643,9 @@ function eyesOf(b: ArachnidBuild, body: Body): Eye[] {
     const [rx, ry] = radiiAt(p, u);
     const t = (theta * Math.PI) / 180;
     const n = norm3(
-      add3(scale3(p.up, Math.cos(t) / ry), [0, Math.sin(t) / rx, 0]),
+      add3(scale3(p.up, libm.cos(t) / ry), [0, libm.sin(t) / rx, 0]),
     );
-    return { at: onPlate(p, u, ry * Math.cos(t), rx * Math.sin(t)), n };
+    return { at: onPlate(p, u, ry * libm.cos(t), rx * libm.sin(t)), n };
   };
   const E = p.plate.rx * b.q.eye;
   const place = (
@@ -924,8 +925,8 @@ function frontOf(b: ArachnidBuild, body: Body): Front {
     const finger = (sgn: number, fixed: boolean): V3[] => {
       const d0 = norm3(
         add3(
-          scale3(hd, Math.cos(fixed ? 0.08 : open)),
-          scale3(across, -side * sgn * Math.sin(fixed ? 0.08 : open)),
+          scale3(hd, libm.cos(fixed ? 0.08 : open)),
+          scale3(across, -side * sgn * libm.sin(fixed ? 0.08 : open)),
         ),
       );
       const m = add3(base, scale3(d0, H * 0.45));
@@ -967,7 +968,7 @@ function fuzz(
     if (i === 0 || i === st.length - 1) {
       continue;
     }
-    const a = Math.atan2(dot3(x.l, v) / x.rx, dot3(x.u, v) / x.ry);
+    const a = libm.atan2(dot3(x.l, v) / x.rx, dot3(x.u, v) / x.ry);
     for (const sd of [-1, 1] as const) {
       for (const d of [-0.18, 0.18]) {
         const th = a + sd * (Math.PI / 2) + d;
@@ -976,8 +977,8 @@ function fuzz(
           add3(
             x.p,
             add3(
-              scale3(x.l, x.rx * Math.sin(th)),
-              scale3(x.u, x.ry * Math.cos(th)),
+              scale3(x.l, x.rx * libm.sin(th)),
+              scale3(x.u, x.ry * libm.cos(th)),
             ),
           ),
         );

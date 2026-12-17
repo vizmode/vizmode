@@ -75,6 +75,7 @@ import { markLines } from "./region.ts";
 import { BOX_POINTS, splitPart } from "./scene.ts";
 import type { Steps } from "./steps.ts";
 import { InSteps, atOnce } from "./steps.ts";
+import * as libm from "./libm.ts";
 
 type Side = "left" | "right" | "above" | "below";
 
@@ -291,7 +292,7 @@ function narrowestOf(ink: Ink): number {
     out = Infinity;
     for (let i = 0; i < 12; i++) {
       const a = (i * Math.PI) / 12;
-      const [ux, uy] = [Math.cos(a), Math.sin(a)];
+      const [ux, uy] = [libm.cos(a), libm.sin(a)];
       let lo = Infinity;
       let hi = -Infinity;
       for (const [x, y] of points) {
@@ -4191,7 +4192,7 @@ function defaultLeader(end: End, side: Side, b: Box): Vec[] {
 /** Directions to try leaving a part by, a twelfth of a turn apart. */
 const DIRECTIONS = Array.from({ length: 12 }, (_, i): Vec => {
   const a = (i * Math.PI) / 6;
-  return [Math.cos(a), Math.sin(a)];
+  return [libm.cos(a), libm.sin(a)];
 });
 
 /**
@@ -4378,8 +4379,8 @@ function measureAxis(end: End): Axis | undefined {
     xy += dx * dy;
     yy += dy * dy;
   });
-  const theta = 0.5 * Math.atan2(2 * xy, xx - yy);
-  const dir: Vec = [Math.cos(theta), Math.sin(theta)];
+  const theta = 0.5 * libm.atan2(2 * xy, xx - yy);
+  const dir: Vec = [libm.cos(theta), libm.sin(theta)];
   let a0 = Infinity;
   let a1 = -Infinity;
   let c0 = Infinity;
@@ -4495,7 +4496,7 @@ function slanted(
       axis.along < LONG ||
       axis.covers < COVERS ||
       axis.across > STRAIGHT * axis.along ||
-      cos < Math.cos((ALONG_DEGREES * Math.PI) / 180)
+      cos < libm.cos((ALONG_DEGREES * Math.PI) / 180)
     ) {
       return undefined;
     }
@@ -4511,8 +4512,8 @@ function slanted(
   for (const s of [1, -1]) {
     for (const t of [1, -1]) {
       const a: Vec = [axis.dir[0] * s, axis.dir[1] * s];
-      const cr = Math.cos(t * r);
-      const sr = Math.sin(t * r);
+      const cr = libm.cos(t * r);
+      const sr = libm.sin(t * r);
       const d: Vec = [a[0] * cr - a[1] * sr, a[0] * sr + a[1] * cr];
       const o = d[0] * out[0] + d[1] * out[1];
       const g = d[0] * alongDir[0] + d[1] * alongDir[1];
@@ -4862,7 +4863,7 @@ function widthOf(mark: InkMark): number {
   let out = Infinity;
   for (let i = 0; i < 12; i++) {
     const a = (i * Math.PI) / 12;
-    const [ux, uy] = [Math.cos(a), Math.sin(a)];
+    const [ux, uy] = [libm.cos(a), libm.sin(a)];
     let lo = Infinity;
     let hi = -Infinity;
     for (const [x, y] of points) {

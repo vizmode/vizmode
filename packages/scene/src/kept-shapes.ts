@@ -20,6 +20,7 @@
 import type { Element } from "./element.ts";
 import { madeBy, makerOf } from "./element.ts";
 import type { Vec } from "./geometry.ts";
+import * as libm from "./libm.ts";
 
 /** A copy of an element with some of its props changed, made by what made it. */
 export function restyled<T extends Element>(
@@ -46,8 +47,8 @@ export function carried(c: Carry, p: Vec): Vec {
   const x = (p[0] - c.pivot[0]) * c.scale;
   const y = (p[1] - c.pivot[1]) * c.scale;
   return [
-    c.to[0] + x * Math.cos(r) - y * Math.sin(r),
-    c.to[1] + x * Math.sin(r) + y * Math.cos(r),
+    c.to[0] + x * libm.cos(r) - y * libm.sin(r),
+    c.to[1] + x * libm.sin(r) + y * libm.cos(r),
   ];
 }
 
@@ -145,8 +146,8 @@ export function fitted(from: readonly Vec[], to: readonly Vec[]): Fit {
   }
   // Each scale, for a turn: what the turned points give along each axis.
   const scales = (th: number): { sx: number; sy: number; e: number } => {
-    const c = Math.cos(th);
-    const s = Math.sin(th);
+    const c = libm.cos(th);
+    const s = libm.sin(th);
     const ax = c * a11 + s * a21;
     const ay = -s * a12 + c * a22;
     const sx = sxx > 1e-24 ? ax / sxx : 1;
@@ -162,12 +163,12 @@ export function fitted(from: readonly Vec[], to: readonly Vec[]): Fit {
     const m21 = (a21 * syy - a22 * sxy) / det;
     const m22 = (a22 * sxx - a21 * sxy) / det;
     th =
-      Math.atan2(
+      libm.atan2(
         m11 * m21 - m12 * m22,
         (m11 * m11 - m21 * m21 + m22 * m22 - m12 * m12) / 2,
       ) / 2;
   } else {
-    th = Math.atan2(a21 - a12, a11 + a22);
+    th = libm.atan2(a21 - a12, a11 + a22);
   }
   // Refined: the error is smooth in the turn near its least.
   let lo = th - 0.35;
@@ -183,8 +184,8 @@ export function fitted(from: readonly Vec[], to: readonly Vec[]): Fit {
   }
   th = (lo + hi) / 2;
   const { sx, sy } = scales(th);
-  const c = Math.cos(th);
-  const s = Math.sin(th);
+  const c = libm.cos(th);
+  const s = libm.sin(th);
   return {
     at: [tx - (c * sx * fx - s * sy * fy), ty - (s * sx * fx + c * sy * fy)],
     rotate: (th * 180) / Math.PI,

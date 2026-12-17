@@ -7,6 +7,8 @@
  */
 
 /** How a series is read between its points and past its ends. */
+import * as libm from "./libm.ts";
+
 export interface SeriesOptions {
   /** Straight in log x between points, as on a log x axis. */
   readonly xLog?: boolean;
@@ -56,9 +58,9 @@ export function readSeries(
   x: number,
   o: SeriesOptions = {},
 ): number {
-  const tx = (v: number) => (o.xLog === true ? Math.log10(v) : v);
-  const ty = (v: number) => (o.yLog === true ? Math.log10(v) : v);
-  const fy = (v: number) => (o.yLog === true ? 10 ** v : v);
+  const tx = (v: number) => (o.xLog === true ? libm.log10(v) : v);
+  const ty = (v: number) => (o.yLog === true ? libm.log10(v) : v);
+  const fy = (v: number) => (o.yLog === true ? libm.pow(10, v) : v);
   const pts = points
     .map(([px, py]) => [tx(px), ty(py)] as const)
     .filter(([px, py]) => Number.isFinite(px) && Number.isFinite(py))

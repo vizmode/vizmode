@@ -44,6 +44,7 @@ import { cell, many, PHLOEM, walls } from "./plant-sections.ts";
 import type { PlantBuild, PlantState } from "./plant-types.ts";
 import type { V3 } from "./tube.ts";
 import { add3, cross3, norm3, scale3 } from "./tube.ts";
+import * as libm from "./libm.ts";
 
 interface Whole {
   readonly els: Element[];
@@ -109,24 +110,24 @@ function ribbedTube(
   const facets: { pts: Vec[]; tone: string }[] = [];
   const crests: Vec[][] = [];
   const at = (i: number, th: number, r: number): Vec => {
-    const s = Math.sin(th) * r * w.k;
+    const s = libm.sin(th) * r * w.k;
     return [page[i]![0] + side[i]![0] * s, page[i]![1] + side[i]![1] * s];
   };
   for (let j = 0; j < shown; j++) {
     const th0 = -Math.PI / 2 + (j / shown) * TAU;
     const th1 = th0 + TAU / shown;
     // Only the facets facing the viewer.
-    if (Math.cos((th0 + th1) / 2) <= 0) {
+    if (libm.cos((th0 + th1) / 2) <= 0) {
       continue;
     }
     const mid = (th0 + th1) / 2;
     const fold =
-      Math.atan2(depth * 2, (TAU / shown) * Math.max(...radius)) * 0.5;
+      libm.atan2(depth * 2, (TAU / shown) * Math.max(...radius)) * 0.5;
     const tone = (th: number): string => {
       const nrm = norm3(
         add3(
-          scale3(toward, Math.cos(th)),
-          scale3(side3[Math.floor(n / 2)]!, Math.sin(th)),
+          scale3(toward, libm.cos(th)),
+          scale3(side3[Math.floor(n / 2)]!, libm.sin(th)),
         ),
       );
       return shadeOf(color, litness(nrm));
@@ -194,7 +195,7 @@ function columnRadii(h: number, r: number, n: number): number[] {
     const top = h - z;
     return top >= cap
       ? r
-      : r * Math.sqrt(Math.max(0, 1 - ((cap - top) / cap) ** 2));
+      : r * Math.sqrt(Math.max(0, 1 - libm.pow((cap - top) / cap, 2)));
   });
 }
 
@@ -220,7 +221,7 @@ function armLine(
   R: number,
 ): V3[] {
   const az = armAzimuth(j);
-  const d: V3 = [Math.cos(az), Math.sin(az), 0];
+  const d: V3 = [libm.cos(az), libm.sin(az), 0];
   // Where it leaves the trunk: at its own height above the ground, as
   // a grown saguaro's arms start a few meters up, whatever its height.
   const z0 = Math.min(
@@ -239,8 +240,8 @@ function armLine(
     let z: number;
     if (u < bendU) {
       const a = (u / bendU) * (Math.PI / 2);
-      x = out * Math.sin(a);
-      z = out * (1 - Math.cos(a));
+      x = out * libm.sin(a);
+      z = out * (1 - libm.cos(a));
     } else {
       x = out;
       z = out + ((u - bendU) / (1 - bendU)) * Math.max(0, up - out);
@@ -285,7 +286,7 @@ function drawBody(w: View, q: BodyKey): Drawn {
       const cap = 0.12;
       return top >= cap
         ? r
-        : r * Math.sqrt(Math.max(0, 1 - ((cap - top) / cap) ** 2));
+        : r * Math.sqrt(Math.max(0, 1 - libm.pow((cap - top) / cap, 2)));
     });
     const arm = ribbedTube(
       w,
@@ -297,7 +298,7 @@ function drawBody(w: View, q: BodyKey): Drawn {
       st.spineColor,
       `arm${j}`,
     );
-    const nearAz = Math.sin(armAzimuth(j));
+    const nearAz = libm.sin(armAzimuth(j));
     (nearAz < 0 ? front : back).push(...arm.els);
     pts.push(...arm.pts);
   }
@@ -418,8 +419,8 @@ export function drawCactus(
         const az = (m / count) * TAU + t;
         const r = b.stem.width * 0.32;
         const p: V3 = [
-          tip[0] + Math.cos(az) * r,
-          tip[1] + Math.sin(az) * r,
+          tip[0] + libm.cos(az) * r,
+          tip[1] + libm.sin(az) * r,
           tip[2] - b.stem.width * 0.06,
         ];
         const c = pageOf(w, p);
@@ -526,8 +527,8 @@ export function drawAreole(b: PlantBuild): Whole {
       const th = (s / radial) * TAU + 0.2;
       const len = L * k * lerp(0.25, 0.45, hashed(s + a * 40, 3));
       spines.push([
-        [c[0] + Math.cos(th) * gap * 0.15, c[1] + Math.sin(th) * gap * 0.18],
-        [c[0] + Math.cos(th) * len, c[1] + Math.sin(th) * len],
+        [c[0] + libm.cos(th) * gap * 0.15, c[1] + libm.sin(th) * gap * 0.18],
+        [c[0] + libm.cos(th) * len, c[1] + libm.sin(th) * len],
       ]);
     }
     for (let s = 0; s < Math.min(4, st.spines - radial); s++) {
@@ -536,7 +537,7 @@ export function drawAreole(b: PlantBuild): Whole {
       const len = L * k * (s === 0 ? 1 : 0.6);
       centrals.push([
         c,
-        [c[0] + Math.cos(th) * len, c[1] + Math.sin(th) * len],
+        [c[0] + libm.cos(th) * len, c[1] + libm.sin(th) * len],
       ]);
     }
     if (a === 0) {
@@ -623,9 +624,9 @@ export function cactusStemSection(
     const n = ribs * 12;
     for (let i = 0; i < n; i++) {
       const th = (i / n) * TAU;
-      const f = Math.abs(Math.cos((th * ribs) / 2));
-      const rr = r - d * (1 - f ** 0.6);
-      out.push([c[0] + rr * Math.cos(th), c[1] + rr * Math.sin(th)]);
+      const f = Math.abs(libm.cos((th * ribs) / 2));
+      const rr = r - d * (1 - libm.pow(f, 0.6));
+      out.push([c[0] + rr * libm.cos(th), c[1] + rr * libm.sin(th)]);
     }
     return out;
   };
@@ -667,7 +668,7 @@ export function cactusStemSection(
       for (let i = 0; i < m; i++) {
         const th = (i + hashed(i, Math.round(r * 100)) * 0.4) * (TAU / m);
         cells.push(
-          oval([r * Math.cos(th), r * Math.sin(th)], 0.034, 0.03, 8, th),
+          oval([r * libm.cos(th), r * libm.sin(th)], 0.034, 0.03, 8, th),
         );
       }
     }
@@ -677,7 +678,7 @@ export function cactusStemSection(
       const th = (i / (n * 2)) * TAU;
       bundles.push(
         oval(
-          [ringR0 * Math.cos(th), ringR0 * Math.sin(th)],
+          [ringR0 * libm.cos(th), ringR0 * libm.sin(th)],
           0.022,
           0.016,
           8,
@@ -695,7 +696,7 @@ export function cactusStemSection(
         const th = (i / n) * TAU;
         const rr = ringR0 * 0.86;
         rods.push(
-          oval([rr * Math.cos(th), rr * Math.sin(th)], 0.045, 0.03, 10, th),
+          oval([rr * libm.cos(th), rr * libm.sin(th)], 0.045, 0.03, 10, th),
         );
       }
       out.push(many(rods, "#c9a86a", "woodyRods"));
@@ -719,8 +720,8 @@ export function cactusStemSection(
   const ringR = ringR0 * shrink;
   anchors["pith"] = c;
   anchors["bundles"] = inside([
-    ringR0 * Math.cos(TAU / (ribs * 2)),
-    ringR0 * Math.sin(TAU / (ribs * 2)),
+    ringR0 * libm.cos(TAU / (ribs * 2)),
+    ringR0 * libm.sin(TAU / (ribs * 2)),
   ]);
   anchors["parenchyma"] = [
     c[0] - ((ringR + R - chl) / 2) * 0.75,
@@ -731,8 +732,8 @@ export function cactusStemSection(
   const spines: Vec[][] = [];
   for (let i = 0; i < ribs; i++) {
     const th = (i / ribs) * TAU;
-    const p: Vec = [c[0] + R * Math.cos(th), c[1] + R * Math.sin(th)];
-    spines.push([p, [p[0] + Math.cos(th) * 0.12, p[1] + Math.sin(th) * 0.12]]);
+    const p: Vec = [c[0] + R * libm.cos(th), c[1] + R * libm.sin(th)];
+    spines.push([p, [p[0] + libm.cos(th) * 0.12, p[1] + libm.sin(th) * 0.12]]);
   }
   els.push(
     path(
@@ -749,8 +750,8 @@ export function cactusStemSection(
   // The magnified skin, from a rib's flank, in a frame to the right.
   const flank = (TAU / ribs) * 0.5 + 0.02;
   const from: Vec = [
-    c[0] + (R - depth * 0.5) * Math.cos(flank),
-    c[1] + (R - depth * 0.5) * Math.sin(flank),
+    c[0] + (R - depth * 0.5) * libm.cos(flank),
+    c[1] + (R - depth * 0.5) * libm.sin(flank),
   ];
   const fx0 = 0.55;
   const fx1 = 2.15;
@@ -984,7 +985,7 @@ export function drawCactusFlower(b: PlantBuild, open: number): Whole {
     const u = (i + 0.5) / 14;
     const y = y0 + L * 0.06 + u * (rim - y0 - L * 0.06);
     const side = i % 2 === 0 ? -1 : 1;
-    const half = lerp(0.16, 0.24, u ** 2) * W;
+    const half = lerp(0.16, 0.24, libm.pow(u, 2)) * W;
     const s = lerp(0.04, 0.09, u) * W;
     scales.push([
       [side * half * 0.4, y - s],
@@ -1005,14 +1006,14 @@ export function drawCactusFlower(b: PlantBuild, open: number): Whole {
   const n = 12;
   for (let i = 0; i < n; i++) {
     const th = (i / n) * TAU + 0.1;
-    const s = Math.cos(th);
-    const front = Math.sin(th) < 0;
+    const s = libm.cos(th);
+    const front = libm.sin(th) < 0;
     if (!front && i % 2 === 1) {
       continue;
     }
     const tip: Vec = [
       s * spread,
-      top - (1 - Math.abs(Math.sin(th))) * 0.05 + Math.sin(th) * spread * 0.3,
+      top - (1 - Math.abs(libm.sin(th))) * 0.05 + libm.sin(th) * spread * 0.3,
     ];
     const base: Vec = [s * W * 0.22, rim + L * 0.02];
     const nx = -(tip[1] - base[1]);
@@ -1061,8 +1062,8 @@ export function drawCactusFlower(b: PlantBuild, open: number): Whole {
     dots.push(
       oval(
         [
-          Math.cos(th) * rr * spread * 0.6,
-          top - spread * 0.05 + Math.sin(th) * rr * spread * 0.22,
+          libm.cos(th) * rr * spread * 0.6,
+          top - spread * 0.05 + libm.sin(th) * rr * spread * 0.22,
         ],
         W * 0.018,
         W * 0.018,
@@ -1077,8 +1078,8 @@ export function drawCactusFlower(b: PlantBuild, open: number): Whole {
     stigma.push(
       oval(
         [
-          Math.cos(th) * W * 0.045,
-          top + spread * 0.08 + Math.sin(th) * W * 0.02,
+          libm.cos(th) * W * 0.045,
+          top + spread * 0.08 + libm.sin(th) * W * 0.02,
         ],
         W * 0.03,
         W * 0.012,
@@ -1142,8 +1143,8 @@ export function drawCactusFruit(b: PlantBuild): Whole {
   // Each flap from the mouth's rim, curled back and out, as long as
   // the fruit is wide.
   for (const a of [-1.15, -0.4, 0.4, 1.15]) {
-    const base: Vec = [Math.sin(a) * R * 0.8, mouth + Math.cos(a) * R * 0.08];
-    const dir: Vec = [Math.sin(a * 1.25), Math.cos(a * 1.25)];
+    const base: Vec = [libm.sin(a) * R * 0.8, mouth + libm.cos(a) * R * 0.08];
+    const dir: Vec = [libm.sin(a * 1.25), libm.cos(a * 1.25)];
     const len = R * 1.5;
     const tip: Vec = [base[0] + dir[0] * len, base[1] + dir[1] * len];
     const nrm: Vec = [-dir[1], dir[0]];
@@ -1176,8 +1177,8 @@ export function drawCactusFruit(b: PlantBuild): Whole {
     seeds.push(
       oval(
         [
-          Math.cos(th) * rr * R * 0.8,
-          mouth + L * 0.06 + Math.sin(th) * rr * L * 0.11,
+          libm.cos(th) * rr * R * 0.8,
+          mouth + L * 0.06 + libm.sin(th) * rr * L * 0.11,
         ],
         R * 0.05,
         R * 0.035,
@@ -1290,8 +1291,8 @@ export function drawCactusEarly(b: PlantBuild, g: number): Whole {
       for (let i = 0; i < 9; i++) {
         const th = Math.PI * (0.05 + (0.9 * i) / 8);
         const p: Vec = [
-          c[0] + Math.cos(th) * r * 0.85,
-          c[1] + Math.sin(th) * r * 0.85,
+          c[0] + libm.cos(th) * r * 0.85,
+          c[1] + libm.sin(th) * r * 0.85,
         ];
         areoles.push(oval(p, r * 0.08, r * 0.08, 8));
         for (let j = 0; j < 5; j++) {
@@ -1299,8 +1300,8 @@ export function drawCactusEarly(b: PlantBuild, g: number): Whole {
           spines.push([
             p,
             [
-              p[0] + Math.cos(a) * r * 0.45 * globe,
-              p[1] + Math.sin(a) * r * 0.45 * globe,
+              p[0] + libm.cos(a) * r * 0.45 * globe,
+              p[1] + libm.sin(a) * r * 0.45 * globe,
             ],
           ]);
         }

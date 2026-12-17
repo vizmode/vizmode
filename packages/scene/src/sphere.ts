@@ -7,6 +7,7 @@
  */
 
 import type { Vec } from "./geometry.ts";
+import * as libm from "./libm.ts";
 
 export const RAD = Math.PI / 180;
 
@@ -21,16 +22,16 @@ export function viewFrom(
   lon0: number,
   lat0: number,
 ): (lon: number, lat: number) => Point3 {
-  const s0 = Math.sin(lat0 * RAD);
-  const c0 = Math.cos(lat0 * RAD);
+  const s0 = libm.sin(lat0 * RAD);
+  const c0 = libm.cos(lat0 * RAD);
   return (lon, lat) => {
     const dl = (lon - lon0) * RAD;
-    const cl = Math.cos(lat * RAD);
-    const sl = Math.sin(lat * RAD);
+    const cl = libm.cos(lat * RAD);
+    const sl = libm.sin(lat * RAD);
     return [
-      cl * Math.sin(dl),
-      c0 * sl - s0 * cl * Math.cos(dl),
-      s0 * sl + c0 * cl * Math.cos(dl),
+      cl * libm.sin(dl),
+      c0 * sl - s0 * cl * libm.cos(dl),
+      s0 * sl + c0 * cl * libm.cos(dl),
     ];
   };
 }
@@ -44,15 +45,15 @@ export function unviewFrom(
   lon0: number,
   lat0: number,
 ): (x: number, y: number) => Vec {
-  const s0 = Math.sin(lat0 * RAD);
-  const c0 = Math.cos(lat0 * RAD);
+  const s0 = libm.sin(lat0 * RAD);
+  const c0 = libm.cos(lat0 * RAD);
   return (x0, y0) => {
     const d = Math.hypot(x0, y0);
     const [x, y] = d > 1 ? [x0 / d, y0 / d] : [x0, y0];
     const z = Math.sqrt(Math.max(0, 1 - x * x - y * y));
     const sl = c0 * y + s0 * z;
-    const lat = Math.asin(Math.max(-1, Math.min(1, sl))) / RAD;
-    const lon = lon0 + Math.atan2(x, -s0 * y + c0 * z) / RAD;
+    const lat = libm.asin(Math.max(-1, Math.min(1, sl))) / RAD;
+    const lon = lon0 + libm.atan2(x, -s0 * y + c0 * z) / RAD;
     return [lon - 360 * Math.round(lon / 360), lat];
   };
 }
@@ -61,12 +62,12 @@ export function unviewFrom(
 export function toUnit(lon: number, lat: number): Point3 {
   const l = lon * RAD;
   const f = lat * RAD;
-  return [Math.cos(f) * Math.cos(l), Math.cos(f) * Math.sin(l), Math.sin(f)];
+  return [libm.cos(f) * libm.cos(l), libm.cos(f) * libm.sin(l), libm.sin(f)];
 }
 
 /** A point on the unit sphere (z north) as longitude and latitude. */
 export function fromUnit([x, y, z]: Point3): Vec {
-  return [Math.atan2(y, x) / RAD, Math.atan2(z, Math.hypot(x, y)) / RAD];
+  return [libm.atan2(y, x) / RAD, libm.atan2(z, Math.hypot(x, y)) / RAD];
 }
 
 /**
@@ -77,8 +78,8 @@ export function fromUnit([x, y, z]: Point3): Vec {
  */
 export function rotationAbout(pole: Vec, angle: number): (p: Point3) => Point3 {
   const [kx, ky, kz] = toUnit(pole[0], pole[1]);
-  const c = Math.cos(angle * RAD);
-  const s = Math.sin(angle * RAD);
+  const c = libm.cos(angle * RAD);
+  const s = libm.sin(angle * RAD);
   return ([x, y, z]) => {
     const dot = (kx * x + ky * y + kz * z) * (1 - c);
     return [
@@ -110,7 +111,7 @@ function limbArc(from: number, turn: number, out: Vec[]): void {
   const steps = Math.ceil(turn / (4 * RAD));
   for (let i = 1; i < steps; i++) {
     const a = from + (turn * i) / steps;
-    out.push([Math.cos(a), Math.sin(a)]);
+    out.push([libm.cos(a), libm.sin(a)]);
   }
 }
 
@@ -157,13 +158,13 @@ export function clipToDisc(
       if (!seen(prev)) {
         const c = limbCrossing(pts[i]!, pts[prev]!);
         cur = [c];
-        enter = Math.atan2(c[1], c[0]);
+        enter = libm.atan2(c[1], c[0]);
       }
       cur!.push([pts[i]![0], pts[i]![1]]);
       if (!seen(next)) {
         const c = limbCrossing(pts[i]!, pts[next]!);
         cur!.push(c);
-        runs.push({ pts: cur!, enter, exit: Math.atan2(c[1], c[0]) });
+        runs.push({ pts: cur!, enter, exit: libm.atan2(c[1], c[0]) });
         cur = undefined;
       }
     }
@@ -341,7 +342,7 @@ export function ringArea(ring: Float64Array): number {
   const n = ring.length / 2;
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n;
-    const k = Math.cos(((ring[2 * i + 1]! + ring[2 * j + 1]!) / 2) * RAD);
+    const k = libm.cos(((ring[2 * i + 1]! + ring[2 * j + 1]!) / 2) * RAD);
     sum +=
       (ring[2 * i]! * ring[2 * j + 1]! - ring[2 * j]! * ring[2 * i + 1]!) * k;
   }

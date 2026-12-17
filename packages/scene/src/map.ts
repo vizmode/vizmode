@@ -54,6 +54,7 @@ import {
   viewFrom,
 } from "./sphere.ts";
 import { suggest } from "./suggest.ts";
+import * as libm from "./libm.ts";
 
 // ----- The bundled world ----------------------------------------------------
 
@@ -145,12 +146,12 @@ type Projection = "equirect" | "mercator";
 /** Mercator's northing of a latitude, in radians of the equator. */
 function mercatorY(lat: number): number {
   const phi = (Math.max(-85, Math.min(85, lat)) * Math.PI) / 180;
-  return Math.log(Math.tan(Math.PI / 4 + phi / 2));
+  return libm.log(libm.tan(Math.PI / 4 + phi / 2));
 }
 
 /** The latitude at a Mercator northing. */
 function mercatorLat(y: number): number {
-  return ((2 * Math.atan(Math.exp(y)) - Math.PI / 2) * 180) / Math.PI;
+  return ((2 * libm.atan(libm.exp(y)) - Math.PI / 2) * 180) / Math.PI;
 }
 
 /**
@@ -166,7 +167,7 @@ interface Projector {
 
 function projector(kind: Projection, center: Vec, scale: number): Projector {
   const [lon0, lat0] = center;
-  const kx = scale * Math.cos((lat0 * Math.PI) / 180);
+  const kx = scale * libm.cos((lat0 * Math.PI) / 180);
   if (kind === "equirect") {
     return {
       center,
@@ -587,7 +588,7 @@ export function mapProjection(props: unknown): {
   }
   const [lon0, lat0] = frame.proj.center;
   const scale = frame.proj.scale;
-  const kx = scale * Math.cos((lat0 * Math.PI) / 180);
+  const kx = scale * libm.cos((lat0 * Math.PI) / 180);
   const mercator = parsed.data.projection === "mercator";
   const ky = (kx * 180) / Math.PI;
   const y0 = mercatorY(lat0);
@@ -831,7 +832,7 @@ function flatTerritory(
     }
     // It holds the pole on the side where most of it lies, whichever way
     // it is wound: an outline round Antarctica holds the south.
-    const north = ring.reduce((s, [, lat]) => s + Math.sin(lat * RAD), 0) > 0;
+    const north = ring.reduce((s, [, lat]) => s + libm.sin(lat * RAD), 0) > 0;
     const pole = north ? 90 : -90;
     // Once round is `-step` degrees of longitude; the turn before, this
     // one and the next, end to end.
@@ -1189,7 +1190,7 @@ function limbOf(g: Globe): Vec[] {
   const limb: Vec[] = [];
   for (let i = 0; i < 180; i++) {
     const a = (2 * Math.PI * i) / 180;
-    limb.push([g.r * Math.cos(a), g.r * Math.sin(a)]);
+    limb.push([g.r * libm.cos(a), g.r * libm.sin(a)]);
   }
   return limb;
 }
@@ -1227,7 +1228,7 @@ function globeWorld(r: number): GlobeWorld {
   }
   const w = theWorld();
   // Land and lakes smaller than a few times the detail kept are dropped.
-  const least = (3 * tolerance) ** 2;
+  const least = libm.pow(3 * tolerance, 2);
   const thin = (pts: Float64Array): Float64Array | undefined => {
     const out = simplify(pts, tolerance);
     return out.length >= 8 && ringArea(out) >= least ? out : undefined;
@@ -1675,7 +1676,7 @@ function trimCourse(course: readonly Vec[], f: number): Vec[] {
   const legs = pts.slice(1).map((q, i) => {
     const a = pts[i]!;
     const dot = a[0] * q[0] + a[1] * q[1] + a[2] * q[2];
-    return Math.acos(Math.max(-1, Math.min(1, dot)));
+    return libm.acos(Math.max(-1, Math.min(1, dot)));
   });
   let left = f * legs.reduce((s, x) => s + x, 0);
   const out: Vec[] = [course[0]!];
@@ -1752,7 +1753,7 @@ function greatCircle(a: Vec, b: Vec): Vec[] | null {
   const unit = ([lon, lat]: Vec): [number, number, number] => {
     const l = (lon * Math.PI) / 180;
     const f = (lat * Math.PI) / 180;
-    return [Math.cos(f) * Math.cos(l), Math.cos(f) * Math.sin(l), Math.sin(f)];
+    return [libm.cos(f) * libm.cos(l), libm.cos(f) * libm.sin(l), libm.sin(f)];
   };
   const u = unit(a);
   const v = unit(b);
@@ -1765,19 +1766,19 @@ function greatCircle(a: Vec, b: Vec): Vec[] | null {
   if (cross < 1e-9) {
     return dot > 0 ? [a, b] : null;
   }
-  const angle = Math.atan2(cross, dot);
+  const angle = libm.atan2(cross, dot);
   const steps = Math.max(1, Math.ceil((angle * 180) / Math.PI));
   const out: Vec[] = [];
   for (let k = 0; k <= steps; k++) {
     const t = k / steps;
-    const s0 = Math.sin((1 - t) * angle) / Math.sin(angle);
-    const s1 = Math.sin(t * angle) / Math.sin(angle);
+    const s0 = libm.sin((1 - t) * angle) / libm.sin(angle);
+    const s1 = libm.sin(t * angle) / libm.sin(angle);
     const x = s0 * u[0] + s1 * v[0];
     const y = s0 * u[1] + s1 * v[1];
     const z = s0 * u[2] + s1 * v[2];
     out.push([
-      (Math.atan2(y, x) * 180) / Math.PI,
-      (Math.atan2(z, Math.hypot(x, y)) * 180) / Math.PI,
+      (libm.atan2(y, x) * 180) / Math.PI,
+      (libm.atan2(z, Math.hypot(x, y)) * 180) / Math.PI,
     ]);
   }
   // The ends exactly as given, not as the sphere gives them back.

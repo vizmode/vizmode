@@ -6,6 +6,8 @@
  */
 
 /** A point or vector `[x, y]`. */
+import * as libm from "./libm.ts";
+
 export type Vec = readonly [number, number];
 
 /**
@@ -82,8 +84,8 @@ export function scale(sx: number, sy: number = sx): Matrix {
 
 /** A counter-clockwise rotation by `radians`, as scene space is y-up. */
 export function rotate(radians: number): Matrix {
-  const c = Math.cos(radians);
-  const s = Math.sin(radians);
+  const c = libm.cos(radians);
+  const s = libm.sin(radians);
   return [c, s, -s, c, 0, 0];
 }
 
@@ -120,9 +122,9 @@ export interface Decomposed {
 export function decompose(m: Matrix): Decomposed {
   const [a, b, c, d, e, f] = m;
   const sx = Math.hypot(a, b);
-  const rotation = Math.atan2(b, a);
-  const cos = Math.cos(-rotation);
-  const sin = Math.sin(-rotation);
+  const rotation = libm.atan2(b, a);
+  const cos = libm.cos(-rotation);
+  const sin = libm.sin(-rotation);
   // Undo the rotation to read the shear and the y scale.
   const c1 = cos * c - sin * d;
   const d1 = sin * c + cos * d;
@@ -258,8 +260,8 @@ export function lerpRigid(m: Matrix, n: Matrix, t: number): Matrix {
   }
   // The turn takes p's origin to q's: x ↦ R (x - p) + q. The point it
   // leaves in place, c = R (c - p) + q, solves (I - R) c = q - R p.
-  const cos = Math.cos(turn);
-  const sin = Math.sin(turn);
+  const cos = libm.cos(turn);
+  const sin = libm.sin(turn);
   const rx = q.tx - (cos * p.tx - sin * p.ty);
   const ry = q.ty - (sin * p.tx + cos * p.ty);
   const k = 1 - cos;
@@ -268,8 +270,8 @@ export function lerpRigid(m: Matrix, n: Matrix, t: number): Matrix {
   const cy = (sin * rx + k * ry) / det;
   // p's origin carried part of the way round c.
   const a = turn * t;
-  const ca = Math.cos(a);
-  const sa = Math.sin(a);
+  const ca = libm.cos(a);
+  const sa = libm.sin(a);
   const dx = p.tx - cx;
   const dy = p.ty - cy;
   return compose({

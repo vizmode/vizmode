@@ -19,6 +19,7 @@ import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import * as P from "./path.ts";
 import { crossings, cut } from "./strands.ts";
+import * as libm from "./libm.ts";
 
 const pulleySchema = z
   .object({
@@ -108,9 +109,9 @@ export function route(
         "pulleys",
       );
     }
-    const alpha = Math.atan2(dy, dx) + Math.acos(k / len);
-    const nx = Math.cos(alpha);
-    const ny = Math.sin(alpha);
+    const alpha = libm.atan2(dy, dx) + libm.acos(k / len);
+    const nx = libm.cos(alpha);
+    const ny = libm.sin(alpha);
     spans.push([
       [pi.at[0] - senses[i]! * pi.r * nx, pi.at[1] - senses[i]! * pi.r * ny],
       [pj.at[0] - senses[j]! * pj.r * nx, pj.at[1] - senses[j]! * pj.r * ny],
@@ -127,17 +128,17 @@ export function route(
     const h = i === 0 ? 1 : 0;
     points.push(span[0]);
     heights.push(h);
-    const from = Math.atan2(span[1][1] - pj.at[1], span[1][0] - pj.at[0]);
+    const from = libm.atan2(span[1][1] - pj.at[1], span[1][0] - pj.at[0]);
     const leave = spans[j]![0];
-    const to = Math.atan2(leave[1] - pj.at[1], leave[0] - pj.at[0]);
+    const to = libm.atan2(leave[1] - pj.at[1], leave[0] - pj.at[0]);
     let sweep = (to - from) * senses[j]!;
     sweep = ((sweep % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
     const steps = Math.max(1, Math.ceil(sweep * ARC_STEPS));
     for (let k = 0; k < steps; k++) {
       const a = from + (senses[j]! * sweep * k) / steps;
       points.push([
-        pj.at[0] + pj.r * Math.cos(a),
-        pj.at[1] + pj.r * Math.sin(a),
+        pj.at[0] + pj.r * libm.cos(a),
+        pj.at[1] + pj.r * libm.sin(a),
       ]);
       heights.push(k === 0 ? h : 0);
     }
@@ -196,7 +197,7 @@ export const Belt = component({
         for (let k = 0; k < p.spokes; k++) {
           const a = angle + (2 * Math.PI * k) / p.spokes;
           b.moveTo(0, 0);
-          b.lineTo(q.r * 0.82 * Math.cos(a), q.r * 0.82 * Math.sin(a));
+          b.lineTo(q.r * 0.82 * libm.cos(a), q.r * 0.82 * libm.sin(a));
         }
         parts.push({
           kind: "path",

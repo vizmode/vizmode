@@ -17,6 +17,7 @@ import { DEG, TAU, hashed, pageOf } from "./plant-geom.ts";
 import type { PlantBuild, PlantState } from "./plant-types.ts";
 import type { V3 } from "./tube.ts";
 import { add3, norm3, scale3, sub3 } from "./tube.ts";
+import * as libm from "./libm.ts";
 
 /** A stage's share of the grown stem's height. */
 export function heightAt(g: number): number {
@@ -112,7 +113,7 @@ function nodeAt(b: PlantBuild, i: number): number {
   // Internodes longest in the middle of the stem.
   const u = (i + 0.6) / (n + 0.4);
   const top = b.flower.where === "terminal" ? 0.86 : 0.96;
-  return 0.03 + (top - 0.03) * (u + 0.08 * Math.sin(u * Math.PI));
+  return 0.03 + (top - 0.03) * (u + 0.08 * libm.sin(u * Math.PI));
 }
 
 /** A leaf's size by where it is: the grown leaf's measures are the largest. */
@@ -128,9 +129,12 @@ function sizeAt(b: PlantBuild, f: number, i: number): number {
   if (!b.stem.climbs) {
     return f < 0.22
       ? lerp(0.8, 1, f / 0.22)
-      : lerp(1, 0.3, ((f - 0.22) / 0.78) ** 1.1);
+      : lerp(1, 0.3, libm.pow((f - 0.22) / 0.78, 1.1));
   }
-  const bell = Math.sin(Math.PI * clamp(0.18 + 0.82 * Math.sqrt(f))) ** 0.8;
+  const bell = libm.pow(
+    libm.sin(Math.PI * clamp(0.18 + 0.82 * Math.sqrt(f))),
+    0.8,
+  );
   return clamp(0.35 + 0.65 * bell, 0.3, 1);
 }
 
@@ -170,7 +174,7 @@ export function trackOf(
   const t = (((day - 0.75) % 1) + 1) % 1;
   // How far on its way west: the day's half out, the night's half back.
   const west = t <= 0.5 ? t / 0.5 : 1 - (t - 0.5) / 0.5;
-  return { east: Math.cos(Math.PI * west), share };
+  return { east: libm.cos(Math.PI * west), share };
 }
 
 /**
@@ -203,7 +207,7 @@ export function layoutHerb(b: PlantBuild, st: PlantState): HerbLayout {
   let p: V3 = [0, 0, 0];
   for (let i = 0; i < n; i++) {
     const t = (i + 0.5) / n;
-    const bow = nod * DEG * smoothstep(clamp((t - 0.55) / 0.45)) ** 1.5;
+    const bow = nod * DEG * libm.pow(smoothstep(clamp((t - 0.55) / 0.45)), 1.5);
     // A head bows toward the morning sun, which the view puts in front
     // and to the right; anything else leans to the right.
     const lean =
@@ -218,11 +222,11 @@ export function layoutHerb(b: PlantBuild, st: PlantState): HerbLayout {
         : PHOTO_BOW * st.light * smoothstep(clamp((t - 0.35) / 0.65));
     const d: V3 =
       toward === 0
-        ? [hx * Math.sin(lean), hy * Math.sin(lean), Math.cos(lean)]
+        ? [hx * libm.sin(lean), hy * libm.sin(lean), libm.cos(lean)]
         : norm3([
-            hx * Math.sin(lean) + Math.sin(toward),
-            hy * Math.sin(lean),
-            Math.cos(lean) * Math.cos(toward),
+            hx * libm.sin(lean) + libm.sin(toward),
+            hy * libm.sin(lean),
+            libm.cos(lean) * libm.cos(toward),
           ]);
     p = add3(p, scale3(d, standing / n));
     stem.push(p);
@@ -297,9 +301,9 @@ export function layoutHerb(b: PlantBuild, st: PlantState): HerbLayout {
         const az = i * 137.5 * DEG + 0.4;
         const tilt = (25 + 30 * ((i * 0.618) % 1)) * DEG;
         const axis: V3 = [
-          Math.cos(az) * Math.sin(tilt),
-          Math.sin(az) * Math.sin(tilt),
-          Math.cos(tilt),
+          libm.cos(az) * libm.sin(tilt),
+          libm.sin(az) * libm.sin(tilt),
+          libm.cos(tilt),
         ];
         flowers.push({
           index: i,
@@ -339,7 +343,7 @@ export function layoutHerb(b: PlantBuild, st: PlantState): HerbLayout {
           index: flowers.length,
           s,
           at: at(s),
-          axis: norm3([Math.cos(az) * 0.8, Math.sin(az) * 0.8, 0.5]),
+          axis: norm3([libm.cos(az) * 0.8, libm.sin(az) * 0.8, 0.5]),
           size: lerp(0.4, 1, own),
           open: opening * clamp(own * 1.5 - 0.3),
           fruit: clamp(fruit * 1.4 - born * 0.4),
@@ -402,13 +406,13 @@ export function swayAt(
     const a = pageOf(w, lay.stem[j]!);
     const c = pageOf(w, lay.stem[j + 1]!);
     const share = j < i ? 1 : f;
-    angle = -bend * most * ((j + 0.5 * share) / n) ** 2;
+    angle = -bend * most * libm.pow((j + 0.5 * share) / n, 2);
     const dx = (c[0] - a[0]) * share;
     const dy = (c[1] - a[1]) * share;
-    x += dx * Math.cos(angle) - dy * Math.sin(angle);
-    y += dx * Math.sin(angle) + dy * Math.cos(angle);
+    x += dx * libm.cos(angle) - dy * libm.sin(angle);
+    y += dx * libm.sin(angle) + dy * libm.cos(angle);
   }
-  angle = -bend * most * clamp(s) ** 2;
+  angle = -bend * most * libm.pow(clamp(s), 2);
   return { from, to: [x, y], angle };
 }
 

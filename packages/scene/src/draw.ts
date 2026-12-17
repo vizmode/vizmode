@@ -19,6 +19,7 @@ import type {
 import { elementsOf, madeBy } from "./element.ts";
 import type { Vec } from "./geometry.ts";
 import * as P from "./path.ts";
+import * as libm from "./libm.ts";
 
 export type Opts = Style & Placement;
 
@@ -111,8 +112,8 @@ export function named(
 /** A point turned about the origin by degrees, counter-clockwise. */
 export function turn(v: Vec, degrees: number): Vec {
   const a = (degrees * Math.PI) / 180;
-  const c = Math.cos(a);
-  const s = Math.sin(a);
+  const c = libm.cos(a);
+  const s = libm.sin(a);
   return [v[0] * c - v[1] * s, v[0] * s + v[1] * c];
 }
 

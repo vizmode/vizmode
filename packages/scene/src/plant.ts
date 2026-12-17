@@ -95,6 +95,7 @@ import { ORGANS, PLANT_FORMS } from "./plant-types.ts";
 import { suggest } from "./suggest.ts";
 import type { V3 } from "./tube.ts";
 import { add3, dot3, norm3, scale3 } from "./tube.ts";
+import * as libm from "./libm.ts";
 
 export { HEIGHT, viewOf } from "./plant-geom.ts";
 
@@ -1245,7 +1246,7 @@ function stateOf(p: Props, b: PlantBuild): PlantState {
     grow: clamp(p.grow ?? 5, 0, 6),
     open: clamp(p.open ?? 1) * (1 - closes),
     wilt,
-    bend: Math.sin(2 * Math.PI * p.sway) * p.wind,
+    bend: libm.sin(2 * Math.PI * p.sway) * p.wind,
     day,
     year: (((at + p.year) % 1) + 1) % 1,
     light: p.light ?? null,
@@ -1360,9 +1361,9 @@ const TYPICAL = {
 /** A leaf's direction out from its node. */
 function leafDir(slot: HerbLayout["leaves"][number]): V3 {
   return [
-    Math.cos(slot.rise) * Math.cos(slot.azimuth),
-    Math.cos(slot.rise) * Math.sin(slot.azimuth),
-    Math.sin(slot.rise),
+    libm.cos(slot.rise) * libm.cos(slot.azimuth),
+    libm.cos(slot.rise) * libm.sin(slot.azimuth),
+    libm.sin(slot.rise),
   ];
 }
 
@@ -1373,7 +1374,7 @@ function leafDir(slot: HerbLayout["leaves"][number]): V3 {
  */
 function lightFrom(light: number): V3 {
   const a = light * 70 * DEG;
-  return norm3([Math.sin(a), -0.3, Math.cos(a)]);
+  return norm3([libm.sin(a), -0.3, libm.cos(a)]);
 }
 
 /**
@@ -1411,7 +1412,7 @@ function leafNear(w: View, b: PlantBuild, lay: HerbLayout, i: number): number {
 
 /** A blade's frame rolled about its midrib `share` of the way to face `eye`. */
 function facing(f: Frame3, eye: V3, share: number): Frame3 {
-  const a = Math.atan2(-dot3(f.across, eye), dot3(f.out, eye));
+  const a = libm.atan2(-dot3(f.across, eye), dot3(f.out, eye));
   return rolled(f, a * share);
 }
 
@@ -1631,7 +1632,7 @@ function drawHerbLeaf(
     // Tendrils from the rachis's tip, branched, each curling.
     const tip = line.at(-1)!;
     const prev = line.at(-3)!;
-    const a = Math.atan2(tip[1] - prev[1], tip[0] - prev[0]);
+    const a = libm.atan2(tip[1] - prev[1], tip[0] - prev[0]);
     const tl: P.Subpath[] = [];
     for (let j = 0; j < leaf.tendrils; j++) {
       const off = (j - (leaf.tendrils - 1) / 2) * 0.5;

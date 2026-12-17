@@ -28,6 +28,7 @@ import {
   signatureOf,
   spell,
 } from "./theory.ts";
+import * as libm from "./libm.ts";
 
 // ----- Names ----------------------------------------------------------------
 
@@ -1019,7 +1020,7 @@ function clockAngle(pc: number, fifths: number): number {
 /** A point on a circle of radius `r` at `deg` degrees. */
 function polar(r: number, deg: number): Vec {
   const a = (deg * Math.PI) / 180;
-  return [r * Math.cos(a), r * Math.sin(a)];
+  return [r * libm.cos(a), r * libm.sin(a)];
 }
 
 function clockPoint(pc: number, p: ClockProps): Vec {
@@ -1600,7 +1601,7 @@ function stepArcs(
     out.push(
       text(label, {
         key: `step${name}`,
-        at: [(r + 0.22) * Math.cos(mid), (r + 0.22) * Math.sin(mid)],
+        at: [(r + 0.22) * libm.cos(mid), (r + 0.22) * libm.sin(mid)],
         size: 0.26,
         align: "center",
         valign: "middle",
@@ -1716,7 +1717,7 @@ function placeLine(p: NumberLineProps): {
     );
   }
   const t = (v: number) =>
-    p.log ? Math.log(v / lo) / Math.log(hi / lo) : (v - lo) / (hi - lo);
+    p.log ? libm.log(v / lo) / libm.log(hi / lo) : (v - lo) / (hi - lo);
   const at = (v: number) => -p.width / 2 + t(v) * p.width;
   const keys = new Set<string>();
   const placed = p.points.map((pt, i) => {
@@ -1844,7 +1845,7 @@ function gapBars(shown: readonly Placed[], p: NumberLineProps): Element {
     const color = GAP_COLORS[Math.min(i, GAP_COLORS.length - 1)]!;
     const label =
       p.gaps === "cents"
-        ? String(Math.round(1200 * Math.log2(g.size)))
+        ? String(Math.round(1200 * libm.log2(g.size)))
         : p.gaps === "ratio"
           ? fraction(g.size)
           : String(Number(g.size.toPrecision(4)));

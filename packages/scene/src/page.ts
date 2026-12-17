@@ -26,6 +26,7 @@ import type { Element, PathElement, TextElement } from "./element.ts";
 import { RenderError } from "./flatten.ts";
 import * as P from "./path.ts";
 import { suggest } from "./suggest.ts";
+import * as libm from "./libm.ts";
 
 const NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
@@ -930,7 +931,7 @@ function squiggle(
 ): PathElement {
   const pts: [number, number][] = [];
   for (let x = x0; x <= x1 + 1e-9; x += 0.03) {
-    pts.push([x, y + 0.025 * Math.sin(((x - x0) / 0.12) * 2 * Math.PI)]);
+    pts.push([x, y + 0.025 * libm.sin(((x - x0) / 0.12) * 2 * Math.PI)]);
   }
   return {
     kind: "path",

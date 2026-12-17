@@ -8,6 +8,7 @@
 
 import type { Box, Matrix, Vec } from "./geometry.ts";
 import { EMPTY_BOX, apply, settle, union } from "./geometry.ts";
+import * as libm from "./libm.ts";
 
 /**
  * One connected run of cubic segments. `pts` holds the start point
@@ -244,19 +245,19 @@ export function arcSegments(
 ): void {
   const n = Math.max(1, Math.ceil(Math.abs(a1 - a0) / (Math.PI / 2) - 1e-9));
   const step = (a1 - a0) / n;
-  const k = (4 / 3) * Math.tan(step / 4);
+  const k = (4 / 3) * libm.tan(step / 4);
   if (move) {
-    b.moveTo(cx + rx * Math.cos(a0), cy + ry * Math.sin(a0));
+    b.moveTo(cx + rx * libm.cos(a0), cy + ry * libm.sin(a0));
   } else {
-    b.lineTo(cx + rx * Math.cos(a0), cy + ry * Math.sin(a0));
+    b.lineTo(cx + rx * libm.cos(a0), cy + ry * libm.sin(a0));
   }
   for (let i = 0; i < n; i++) {
     const t0 = a0 + i * step;
     const t1 = t0 + step;
-    const c0 = Math.cos(t0);
-    const s0 = Math.sin(t0);
-    const c1 = Math.cos(t1);
-    const s1 = Math.sin(t1);
+    const c0 = libm.cos(t0);
+    const s0 = libm.sin(t0);
+    const c1 = libm.cos(t1);
+    const s1 = libm.sin(t1);
     b.cubicTo(
       cx + rx * (c0 - k * s0),
       cy + ry * (s0 + k * c0),
@@ -819,8 +820,8 @@ function svgArc(
     b.lineTo(x2, Y(y2));
     return;
   }
-  const cos = Math.cos(phi);
-  const sin = Math.sin(phi);
+  const cos = libm.cos(phi);
+  const sin = libm.sin(phi);
   const dx = (x1 - x2) / 2;
   const dy = (y1 - y2) / 2;
   const x1p = cos * dx + sin * dy;
@@ -838,7 +839,7 @@ function svgArc(
   const cx = cos * cxp - sin * cyp + (x1 + x2) / 2;
   const cy = sin * cxp + cos * cyp + (y1 + y2) / 2;
   const angle = (ux: number, uy: number, vx: number, vy: number) =>
-    Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy);
+    libm.atan2(ux * vy - uy * vx, ux * vx + uy * vy);
   const a0 = angle(1, 0, (x1p - cxp) / rx, (y1p - cyp) / ry);
   let da = angle(
     (x1p - cxp) / rx,
@@ -853,15 +854,15 @@ function svgArc(
   }
   const n = Math.max(1, Math.ceil(Math.abs(da) / (Math.PI / 2) - 1e-9));
   const step = da / n;
-  const k = (4 / 3) * Math.tan(step / 4);
+  const k = (4 / 3) * libm.tan(step / 4);
   const pt = (a: number): Vec => {
-    const ex = rx * Math.cos(a);
-    const ey = ry * Math.sin(a);
+    const ex = rx * libm.cos(a);
+    const ey = ry * libm.sin(a);
     return [cos * ex - sin * ey + cx, sin * ex + cos * ey + cy];
   };
   const dpt = (a: number): Vec => {
-    const ex = -rx * Math.sin(a);
-    const ey = ry * Math.cos(a);
+    const ex = -rx * libm.sin(a);
+    const ey = ry * libm.cos(a);
     return [cos * ex - sin * ey, sin * ex + cos * ey];
   };
   for (let i = 0; i < n; i++) {
@@ -884,7 +885,7 @@ function svgArc(
 
 /** Serializes a path as SVG path data, rounding to `digits` decimals. */
 export function toSvgPath(path: Path, digits = 3): string {
-  const f = 10 ** digits;
+  const f = libm.pow(10, digits);
   const r = (v: number) => String(Math.round(settle(v) * f) / f);
   const parts: string[] = [];
   for (const sub of path) {

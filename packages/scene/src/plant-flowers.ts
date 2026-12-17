@@ -40,6 +40,7 @@ import {
 import type { PlantBuild, PlantState } from "./plant-types.ts";
 import type { V3 } from "./tube.ts";
 import { add3, cross3, dot3, norm3, scale3 } from "./tube.ts";
+import * as libm from "./libm.ts";
 
 /** A ray's outline: a strap, widest past its middle, its tip notched-acute. */
 function rayBlade(length: number, width: number): Blade {
@@ -81,7 +82,7 @@ export function drawHead(
   const k = f.size;
   const R = (fl.disc / 2) * k;
   const radial = (psi: number): V3 =>
-    add3(scale3(r1, Math.cos(psi)), scale3(r2, Math.sin(psi)));
+    add3(scale3(r1, libm.cos(psi)), scale3(r2, libm.sin(psi)));
   // The head sits on its stalk: its back a shallow dome below the disc.
   const c = add3(f.at, scale3(a, R * 0.32));
   const ring = (r: number, lift: number, n = 40): Vec[] =>
@@ -158,11 +159,11 @@ export function drawHead(
         : fl.color;
   const L = fl.length * k * (1 - fruit * 0.35);
   for (let i = 0; i < n; i++) {
-    const psi = (i / n) * TAU + 0.07 * Math.sin(i * 2.3);
+    const psi = (i / n) * TAU + 0.07 * libm.sin(i * 2.3);
     const d = radial(psi);
     const side = norm3(cross3(a, d));
     const out = norm3(
-      add3(scale3(d, Math.cos(lift)), scale3(a, Math.sin(lift))),
+      add3(scale3(d, libm.cos(lift)), scale3(a, libm.sin(lift))),
     );
     const base = add3(c, scale3(d, R * 0.96));
     const bl = rayBlade(L, fl.width * k * (1 - fruit * 0.5));
@@ -297,7 +298,7 @@ function florets(
   const n = Math.min(fl.florets, 1400);
   const r0 = lerp(1, 0.55, open);
   // The florets out past r0 are open: those numbered past n r0^2.
-  const shut = Math.ceil(n * (r0 / 0.97) ** 2);
+  const shut = Math.ceil(n * libm.pow(r0 / 0.97, 2));
   const per = Math.ceil(n / BANDS);
   const bands: Element[] = [];
   for (let j = 0; j < BANDS; j++) {
@@ -328,8 +329,8 @@ function florets(
         const r = R * Math.sqrt(i / n) * 0.97;
         const t = i * GOLDEN;
         const p = add3(
-          add3(c, scale3(a, R * 0.07 + R * 0.03 * (1 - (r / R) ** 2))),
-          add3(scale3(r1, r * Math.cos(t)), scale3(r2, r * Math.sin(t))),
+          add3(c, scale3(a, R * 0.07 + R * 0.03 * (1 - libm.pow(r / R, 2)))),
+          add3(scale3(r1, r * libm.cos(t)), scale3(r2, r * libm.sin(t))),
         );
         const page = pageOf({ look: q.look, k }, p);
         const list = q.seeds ? seeds : i > q.to - q.lit ? lit : dark;
@@ -656,11 +657,13 @@ export function drawPod(
   for (let i = 0; i <= 24; i++) {
     const s = i / 24;
     const x = s * L;
-    const bend = -Math.sin(s * Math.PI) * L * 0.06;
+    const bend = -libm.sin(s * Math.PI) * L * 0.06;
     const swell =
-      1 + 0.08 * grown * Math.cos(s * n * TAU) * Math.sin(s * Math.PI);
+      1 + 0.08 * grown * libm.cos(s * n * TAU) * libm.sin(s * Math.PI);
     const h =
-      (W / 2) * Math.sin(Math.PI * clamp(s * 0.95 + 0.04)) ** 0.45 * swell;
+      (W / 2) *
+      libm.pow(libm.sin(Math.PI * clamp(s * 0.95 + 0.04)), 0.45) *
+      swell;
     top.push([x, bend + h]);
     bot.push([x, bend - h]);
   }

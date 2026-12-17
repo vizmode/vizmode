@@ -10,6 +10,7 @@
 import type { Ease } from "./beat.ts";
 import type { Vec } from "./geometry.ts";
 import { ease } from "./ease.ts";
+import * as libm from "./libm.ts";
 
 /** Holds `x` between `lo` and `hi`, 0 and 1 unless told otherwise. */
 export function clamp(x: number, lo = 0, hi = 1): number {
@@ -114,5 +115,5 @@ export function square(phase: number, duty = 0.5): number {
 /** The point at distance `r` and `degrees` counter-clockwise from +x. */
 export function polar(r: number, degrees: number, center: Vec = [0, 0]): Vec {
   const a = (degrees * Math.PI) / 180;
-  return [center[0] + r * Math.cos(a), center[1] + r * Math.sin(a)];
+  return [center[0] + r * libm.cos(a), center[1] + r * libm.sin(a)];
 }

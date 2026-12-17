@@ -41,6 +41,7 @@ import { Slots } from "./slots.ts";
 import { suggest } from "./suggest.ts";
 import type { V3 } from "./tube.ts";
 import { add3, cross3, dot3, norm3, scale3, sub3 } from "./tube.ts";
+import * as libm from "./libm.ts";
 
 const DEG = Math.PI / 180;
 const TAU = 2 * Math.PI;
@@ -201,20 +202,20 @@ function worldLook(b: EchinodermBuild): Look {
     return { r: [1, 0, 0], u: [0, -1, 0], v: [0, 0, -1] };
   }
   const e = ELEVATION[b.form] * DEG;
-  const [c, s] = [Math.cos(e), Math.sin(e)];
+  const [c, s] = [libm.cos(e), libm.sin(e)];
   return { r: [1, 0, 0], u: [0, s, c], v: [0, -c, s] };
 }
 
 /** A way `d` long along `heading`, on the ground. */
 const aheadBy = (heading: number, d: number): V3 => [
-  d * Math.cos(heading),
-  d * Math.sin(heading),
+  d * libm.cos(heading),
+  d * libm.sin(heading),
   0,
 ];
 
 const aboutZ = (p: V3, a: number): V3 => [
-  p[0] * Math.cos(a) - p[1] * Math.sin(a),
-  p[0] * Math.sin(a) + p[1] * Math.cos(a),
+  p[0] * libm.cos(a) - p[1] * libm.sin(a),
+  p[0] * libm.sin(a) + p[1] * libm.cos(a),
   p[2],
 ];
 
@@ -255,10 +256,10 @@ const simple = (pts: readonly Vec[], close = false): P.Path =>
 const ovalPts = (c: Vec, rx: number, ry: number, n = 12, turn = 0): Vec[] =>
   Array.from({ length: n }, (_, i) => {
     const t = (i / n) * TAU;
-    const [x, y] = [rx * Math.cos(t), ry * Math.sin(t)];
+    const [x, y] = [rx * libm.cos(t), ry * libm.sin(t)];
     return [
-      c[0] + x * Math.cos(turn) - y * Math.sin(turn),
-      c[1] + x * Math.sin(turn) + y * Math.cos(turn),
+      c[0] + x * libm.cos(turn) - y * libm.sin(turn),
+      c[1] + x * libm.sin(turn) + y * libm.cos(turn),
     ];
   });
 
@@ -270,7 +271,7 @@ function ringOn(k: Look, c: V3, n: V3, r: number, m = 14): Vec[] {
     const t = (i / m) * TAU;
     return onPage(
       k,
-      add3(c, add3(scale3(a, r * Math.cos(t)), scale3(bb, r * Math.sin(t)))),
+      add3(c, add3(scale3(a, r * libm.cos(t)), scale3(bb, r * libm.sin(t)))),
     );
   });
 }
@@ -431,15 +432,15 @@ function starOf(b: EchinodermBuild): Star {
   const n = Math.round(sh.arms);
   const beta = Math.PI / n;
   const r = sh.disc * R;
-  const sIr = r * Math.cos(beta);
-  const wIr = r * Math.sin(beta);
+  const sIr = r * libm.cos(beta);
+  const wIr = r * libm.sin(beta);
   const wa = Math.min((sh.arm * R) / 2, wIr * 0.97);
   const wt = Math.max(0.02, wa * sh.tip);
   // The arm is measured where it leaves the disc, and tapers from there.
   const span = Math.max(0.1, R - TIP_CAP * wt - r);
   // The margin leaves the interradius square to the line between the
   // arms, so the two arms' margins meet in one smooth curve.
-  const slope = 1 / Math.tan(beta);
+  const slope = 1 / libm.tan(beta);
   const flare = Math.max(0, wIr - wa);
   const fillet = Math.max(1e-4, flare / slope);
   // The thickness is measured at the disc; an arm at its base is judged
@@ -483,7 +484,7 @@ function halfWidth(g: Star, s: number): number {
   const out =
     g.wt +
     (g.wa - g.wt) * (1 - x * x) +
-    g.flare * Math.exp(-(s - g.sIr) / g.fillet);
+    g.flare * libm.exp(-(s - g.sIr) / g.fillet);
   return Math.min(g.wIr, out);
 }
 
@@ -496,7 +497,7 @@ function smin(a: number, c: number, k: number): number {
 /** The arm's height along its axis at `s`. */
 function armHeight(g: Star, s: number): number {
   const w = halfWidth(g, s);
-  return g.ha * Math.max(0, smin(1, w / g.wa, 0.25)) ** 0.75;
+  return g.ha * libm.pow(Math.max(0, smin(1, w / g.wa, 0.25)), 0.75);
 }
 
 /** A smooth maximum, rounding the crease where two arms meet. */
@@ -521,14 +522,14 @@ function starHeight(g: Star, x: number, y: number): number {
   // The disc rises over the arms where they meet as a smooth swell that
   // flattens to nothing at its edge, so the arms run into it without a
   // crease and its edge sits on theirs.
-  const u2 = Math.min(1, (rho / g.r) ** 2);
-  const swell = (1 - u2) ** 2;
-  const k0 = Math.round(Math.atan2(y, x) / (2 * g.beta));
+  const u2 = Math.min(1, libm.pow(rho / g.r, 2));
+  const swell = libm.pow(1 - u2, 2);
+  const k0 = Math.round(libm.atan2(y, x) / (2 * g.beta));
   const arches: number[] = [];
   for (const k of [k0 - 1, k0, k0 + 1]) {
     const a = k * 2 * g.beta;
-    const s = x * Math.cos(a) + y * Math.sin(a);
-    const t = -x * Math.sin(a) + y * Math.cos(a);
+    const s = x * libm.cos(a) + y * libm.sin(a);
+    const t = -x * libm.sin(a) + y * libm.cos(a);
     const q = s < 0 ? 1 : Math.abs(t) / halfWidth(g, s);
     arches.push(q < 1 ? armHeight(g, s) * Math.sqrt(1 - q * q) : 0);
   }
@@ -559,7 +560,7 @@ function bendOf(g: Star, k: number, st: EchinodermState): Bend {
   const a = new Float64Array(BEND_STEPS + 1);
   const angle = (si: number): number =>
     curl * smoothstep(clamp((si - curlFrom) / (g.R - curlFrom))) +
-    lift * clamp((si - liftFrom) / (g.R - liftFrom)) ** 1.2;
+    lift * libm.pow(clamp((si - liftFrom) / (g.R - liftFrom)), 1.2);
   for (let i = 0; i <= BEND_STEPS; i++) {
     const si = (g.R * 1.02 * i) / BEND_STEPS;
     s[i] = si;
@@ -569,8 +570,8 @@ function bendOf(g: Star, k: number, st: EchinodermState): Bend {
     }
     const ds = si - s[i - 1]!;
     const am = (a[i]! + a[i - 1]!) / 2;
-    x[i] = x[i - 1]! + ds * Math.cos(am);
-    zz[i] = zz[i - 1]! + ds * Math.sin(am);
+    x[i] = x[i - 1]! + ds * libm.cos(am);
+    zz[i] = zz[i - 1]! + ds * libm.sin(am);
   }
   return { s, x, z: zz, a };
 }
@@ -630,13 +631,14 @@ function starWorld(
   const { g } = pose;
   const ak = k * 2 * g.beta;
   const rho = Math.hypot(s, t);
-  const raised = pose.hump * (1 - smoothstep(clamp(rho / (0.92 * g.R)))) ** 1.4;
+  const raised =
+    pose.hump * libm.pow(1 - smoothstep(clamp(rho / (0.92 * g.R))), 1.4);
   const z0 = zz + raised;
   let p: V3 = [s, t, z0];
   if (s > 0) {
     const c = bentAt(pose.bends[k]!, s);
     if (c.a !== 0 || c.x !== s) {
-      p = [c.x - z0 * Math.sin(c.a), t, c.z + z0 * Math.cos(c.a)];
+      p = [c.x - z0 * libm.sin(c.a), t, c.z + z0 * libm.cos(c.a)];
     }
   }
   const w = aboutZ(p, ak + pose.heading);
@@ -649,7 +651,7 @@ function starDown(pose: StarPose, k: number, s: number): V3 {
   const c = bentAt(pose.bends[k]!, Math.max(0, s));
   return norm3(
     aboutZ(
-      [Math.sin(c.a), 0, -Math.cos(c.a)],
+      [libm.sin(c.a), 0, -libm.cos(c.a)],
       k * 2 * pose.g.beta + pose.heading,
     ),
   );
@@ -658,7 +660,7 @@ function starDown(pose: StarPose, k: number, s: number): V3 {
 /** The sector's lateral reach at `s`: the arm's margin, or past the disc the line midway to the next arm, a little over. */
 function sectorHalf(g: Star, s: number): number {
   const over = 1.2 * DEG * (1 - smoothstep(clamp((s / g.sIr - 0.45) / 0.4)));
-  return Math.min(halfWidth(g, s), s * Math.tan(g.beta + over));
+  return Math.min(halfWidth(g, s), s * libm.tan(g.beta + over));
 }
 
 /** Arm `k`'s sector as a surface: u along the arm, v across it; its top (aboral) or its underside. */
@@ -668,14 +670,14 @@ function sectorSheet(pose: StarPose, k: number, top: boolean): Sheet {
   // Across the arm, samples crowd toward its margin, where its side turns down.
   const across = (u: number, v: number): readonly [number, number] => {
     const s = u * g.R;
-    return [s, (top ? -1 : 1) * Math.sin((v * Math.PI) / 2) * sectorHalf(g, s)];
+    return [s, (top ? -1 : 1) * libm.sin((v * Math.PI) / 2) * sectorHalf(g, s)];
   };
   const at3 = (s: number, t: number): V3 => {
     if (!top) {
       return starWorld(pose, k, s, t, 0);
     }
-    const x = s * Math.cos(ak) - t * Math.sin(ak);
-    const y = s * Math.sin(ak) + t * Math.cos(ak);
+    const x = s * libm.cos(ak) - t * libm.sin(ak);
+    const y = s * libm.sin(ak) + t * libm.cos(ak);
     return starWorld(pose, k, s, t, starHeight(g, x, y));
   };
   return {
@@ -699,8 +701,8 @@ function onTop(pose: StarPose, k: number, s: number, q: number): V3 {
   const { g } = pose;
   const ak = k * 2 * g.beta;
   const t = q * sectorHalf(g, s);
-  const x = s * Math.cos(ak) - t * Math.sin(ak);
-  const y = s * Math.sin(ak) + t * Math.cos(ak);
+  const x = s * libm.cos(ak) - t * libm.sin(ak);
+  const y = s * libm.sin(ak) + t * libm.cos(ak);
   return starWorld(pose, k, s, t, starHeight(g, x, y));
 }
 
@@ -793,8 +795,8 @@ function starSpines(
     }
     for (let m = 0; m <= 5; m++) {
       const ang = (m / 5) * g.beta;
-      const rr = (0.85 * g.r * Math.cos(g.beta)) / Math.cos(g.beta - ang);
-      add(rr * Math.cos(ang), rr * Math.sin(ang), true);
+      const rr = (0.85 * g.r * libm.cos(g.beta)) / libm.cos(g.beta - ang);
+      add(rr * libm.cos(ang), rr * libm.sin(ang), true);
     }
   }
   return out;
@@ -834,7 +836,7 @@ function stepOf(
   const stepped = smoothstep(prog);
   return {
     drift: stepped - p,
-    up: Math.sin(Math.PI * prog),
+    up: libm.sin(Math.PI * prog),
     /** How far through its step it is: 0 before, 1 once it has stepped. */
     prog,
   };
@@ -1087,7 +1089,7 @@ function drawStar(b: EchinodermBuild): Drawn {
             ? 0.92 * g.r -
               Math.hypot(
                 u * g.R,
-                Math.sin((v * Math.PI) / 2) * sectorHalf(g, u * g.R),
+                libm.sin((v * Math.PI) / 2) * sectorHalf(g, u * g.R),
               )
             : -1,
         0.3,
@@ -1116,7 +1118,7 @@ function drawStar(b: EchinodermBuild): Drawn {
           const rr =
             (sp.big ? 0.011 : 0.0085) *
             g.R *
-            Math.min(1, halfWidth(g, sp.s) / g.wa) ** 0.4;
+            libm.pow(Math.min(1, halfWidth(g, sp.s) / g.wa), 0.4);
           (sp.big ? big : small).push(
             ringOn(k, add3(at, scale3(n, 0.004)), n, rr, 8),
           );
@@ -1164,8 +1166,8 @@ function drawStar(b: EchinodermBuild): Drawn {
     if (i === madSector && !below) {
       const s = b.shape.madreporite * g.r;
       const off = madAngle - i * 2 * g.beta;
-      const ss = s * Math.cos(off);
-      const tt = s * Math.sin(off);
+      const ss = s * libm.cos(off);
+      const tt = s * libm.sin(off);
       const q = tt / sectorHalf(g, ss);
       const at = onTop(pose, i, ss, -q);
       const n = topNormal(pose, i, ss, -q);
@@ -1173,7 +1175,7 @@ function drawStar(b: EchinodermBuild): Drawn {
         const rr = 0.115 * g.r;
         const grooves: Vec[][] = [];
         for (let j = -2; j <= 2; j++) {
-          const a = add3(at, scale3([Math.cos(1), Math.sin(1), 0], 0));
+          const a = add3(at, scale3([libm.cos(1), libm.sin(1), 0], 0));
           const off2 = (j / 2.6) * rr;
           const ax = norm3(cross3(n, [0, 0, 1]));
           const ay = cross3(n, ax);
@@ -1217,8 +1219,8 @@ function drawStar(b: EchinodermBuild): Drawn {
     const rim: Vec[] = [];
     for (let j = 0; j < 40; j++) {
       const a = (j / 40) * TAU + pose.heading;
-      const rr = 0.34 * g.r * (1 + 0.1 * Math.cos(g.n * (a - pose.heading)));
-      rim.push(P2(add3(hub, [rr * Math.cos(a), rr * Math.sin(a), 0])));
+      const rr = 0.34 * g.r * (1 + 0.1 * libm.cos(g.n * (a - pose.heading)));
+      rim.push(P2(add3(hub, [rr * libm.cos(a), rr * libm.sin(a), 0])));
     }
     mouthEls.push(
       path(P.smooth(ccwOf(rim), true), {
@@ -1233,13 +1235,13 @@ function drawStar(b: EchinodermBuild): Drawn {
       for (let m = -2; m <= 2; m++) {
         const aa = a + m * 0.09;
         const p0 = add3(hub, [
-          0.3 * g.r * Math.cos(aa),
-          0.3 * g.r * Math.sin(aa),
+          0.3 * g.r * libm.cos(aa),
+          0.3 * g.r * libm.sin(aa),
           0,
         ]);
         const p1 = add3(hub, [
-          0.17 * g.r * Math.cos(a + m * 0.05),
-          0.17 * g.r * Math.sin(a + m * 0.05),
+          0.17 * g.r * libm.cos(a + m * 0.05),
+          0.17 * g.r * libm.sin(a + m * 0.05),
           0,
         ]);
         jaws.push([P2(p0), P2(p1)]);
@@ -1273,11 +1275,11 @@ function drawStar(b: EchinodermBuild): Drawn {
       const a = (j / 60) * TAU;
       const rr =
         reach *
-        (0.78 + 0.22 * Math.cos(g.n * a + 0.6) + 0.06 * Math.sin(13 * a));
+        (0.78 + 0.22 * libm.cos(g.n * a + 0.6) + 0.06 * libm.sin(13 * a));
       const p: V3 = add3(hub, [
-        rr * Math.cos(a),
-        rr * Math.sin(a),
-        -drop * (0.15 + 0.85 * (rr / reach) ** 0.5) + (side ? 0 : 0),
+        rr * libm.cos(a),
+        rr * libm.sin(a),
+        -drop * (0.15 + 0.85 * libm.pow(rr / reach, 0.5)) + (side ? 0 : 0),
       ]);
       lobes.push(P2(p));
     }
@@ -1294,9 +1296,9 @@ function drawStar(b: EchinodermBuild): Drawn {
         [0.25, 0.5, 0.75].map((f): Vec =>
           P2(
             add3(hub, [
-              f * reach * Math.cos(a),
-              f * reach * Math.sin(a),
-              side ? -drop * (0.15 + 0.85 * f ** 0.5) : 0,
+              f * reach * libm.cos(a),
+              f * reach * libm.sin(a),
+              side ? -drop * (0.15 + 0.85 * libm.pow(f, 0.5)) : 0,
             ]),
           ),
         ),
@@ -1415,15 +1417,15 @@ function urchinOf(b: EchinodermBuild): Urchin {
 
 /** The test's profile at `th` from the oral pole (0) to the aboral (π): its radius out from the axis and its height. */
 function profileAt(u: Urchin, th: number): readonly [number, number] {
-  const s = Math.abs(Math.sin(th)) ** SQUARE;
-  const c = Math.abs(Math.cos(th)) ** SQUARE;
+  const s = libm.pow(Math.abs(libm.sin(th)), SQUARE);
+  const c = libm.pow(Math.abs(libm.cos(th)), SQUARE);
   return [u.a * s, th < Math.PI / 2 ? u.bL * (1 - c) : u.bL + u.bU * c];
 }
 
 /** Where the peristome's edge and the apical disc's edge fall, from the oral pole. */
 function polesOf(u: Urchin): readonly [number, number] {
-  const p = Math.asin(clamp(u.peri / u.a) ** (1 / SQUARE));
-  const q = Math.PI - Math.asin(clamp(u.apex / u.a) ** (1 / SQUARE));
+  const p = libm.asin(libm.pow(clamp(u.peri / u.a), 1 / SQUARE));
+  const q = Math.PI - libm.asin(libm.pow(clamp(u.apex / u.a), 1 / SQUARE));
   return [p, q];
 }
 
@@ -1443,8 +1445,8 @@ function testAt(pose: UrchinPose, th: number, phi: number): V3 {
   const [rho, zz] = profileAt(pose.u, th);
   const a = phi + pose.heading;
   return [
-    rho * Math.cos(a) + pose.carried * Math.cos(pose.heading),
-    rho * Math.sin(a) + pose.carried * Math.sin(pose.heading),
+    rho * libm.cos(a) + pose.carried * libm.cos(pose.heading),
+    rho * libm.sin(a) + pose.carried * libm.sin(pose.heading),
     zz + pose.lift,
   ];
 }
@@ -1456,7 +1458,7 @@ function testNormal(pose: UrchinPose, th: number, phi: number): V3 {
   const dr = r1 - r0;
   const dz = z1 - z0;
   const a = phi + pose.heading;
-  return norm3([dz * Math.cos(a), dz * Math.sin(a), -dr], [0, 0, 1]);
+  return norm3([dz * libm.cos(a), dz * libm.sin(a), -dr], [0, 0, 1]);
 }
 
 /** A fraction of the way round the test from an ambulacrum's middle (0) to the next interambulacrum's (1). */
@@ -1468,7 +1470,7 @@ function offAmbulacrum(phi: number): number {
 
 /** A small number from a whole one, the same each time: 0 to 1. */
 function hashed(i: number, salt = 0): number {
-  const x = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453;
+  const x = libm.sin(i * 12.9898 + salt * 78.233) * 43758.5453;
   return x - Math.floor(x);
 }
 
@@ -1499,7 +1501,7 @@ function urchinSpines(u: Urchin): Spine[] {
   const N = 640;
   for (let i = 0; i < N; i++) {
     const zz = 1 - (2 * (i + 0.5)) / N;
-    const th = Math.acos(-zz);
+    const th = libm.acos(-zz);
     if (th < p + 0.06 || th > q - 0.02) {
       continue;
     }
@@ -1533,11 +1535,11 @@ function spineWay(
   const n = testNormal(pose, s.th, s.phi);
   const a = s.phi + pose.heading;
   const merid: V3 = norm3([
-    -Math.cos(a) * n[2],
-    -Math.sin(a) * n[2],
+    -libm.cos(a) * n[2],
+    -libm.sin(a) * n[2],
     Math.hypot(n[0], n[1]),
   ]);
-  const around: V3 = [-Math.sin(a), Math.cos(a), 0];
+  const around: V3 = [-libm.sin(a), libm.cos(a), 0];
   const lean = (1 - erect) * 0.32;
   const j1 = (hashed(s.i, 1) - 0.5) * 2;
   const j2 = (hashed(s.i, 2) - 0.5) * 2;
@@ -1591,7 +1593,7 @@ function drawUrchin(b: EchinodermBuild): Drawn {
   const [thP, thA] = polesOf(u);
   // The test as a surface: u round it from the side turned away, v from
   // the peristome to the apical disc.
-  const away = Math.atan2(k.v[1], k.v[0]) + Math.PI - pose.heading;
+  const away = libm.atan2(k.v[1], k.v[0]) + Math.PI - pose.heading;
   const sheet: Sheet = {
     at: (uu, vv) => testAt(pose, vv, away + uu * TAU),
     normal: (uu, vv) => testNormal(pose, vv, away + uu * TAU),
@@ -1729,7 +1731,7 @@ function drawUrchin(b: EchinodermBuild): Drawn {
           const n = testNormal(pose, th, phi);
           const reach = u.foot * feetOut * (0.7 + 0.4 * hashed(i, 5));
           // A foot on the leading side reaches ahead as it steps.
-          const lead = Math.max(0, Math.cos(phi));
+          const lead = Math.max(0, libm.cos(phi));
           const footAt = (up: number): Piece => {
             const len = up === 0 ? reach : reach * (1 + 0.35 * lead * up);
             let way = norm3(add3(n, [0, 0, -0.15]));
@@ -1904,13 +1906,13 @@ function drawUrchin(b: EchinodermBuild): Drawn {
       const ag = ((2 * j + 1) * Math.PI) / 5 + pose.heading;
       const ao = (2 * j * Math.PI) / 5 + pose.heading;
       const pg = add3(top, [
-        0.62 * u.apex * Math.cos(ag),
-        0.62 * u.apex * Math.sin(ag),
+        0.62 * u.apex * libm.cos(ag),
+        0.62 * u.apex * libm.sin(ag),
         -0.01,
       ]);
       const po = add3(top, [
-        0.86 * u.apex * Math.cos(ao),
-        0.86 * u.apex * Math.sin(ao),
+        0.86 * u.apex * libm.cos(ao),
+        0.86 * u.apex * libm.sin(ao),
         -0.02,
       ]);
       const ring = ringOn(k, pg, topN, (j === 2 ? 0.36 : 0.3) * u.apex, 12);
@@ -1960,8 +1962,8 @@ function drawUrchin(b: EchinodermBuild): Drawn {
     const ag = (5 * Math.PI) / 5 + pose.heading;
     anchors["madreporite"] = P2(
       add3(top, [
-        0.62 * u.apex * Math.cos(ag),
-        0.62 * u.apex * Math.sin(ag),
+        0.62 * u.apex * libm.cos(ag),
+        0.62 * u.apex * libm.sin(ag),
         0,
       ]),
     );
@@ -1979,8 +1981,8 @@ function drawUrchin(b: EchinodermBuild): Drawn {
     for (let j = 0; j < 10; j++) {
       const a = ((j + 0.5) * Math.PI) / 5 + pose.heading;
       const at = add3(bottom, [
-        u.peri * 0.98 * Math.cos(a),
-        u.peri * 0.98 * Math.sin(a),
+        u.peri * 0.98 * libm.cos(a),
+        u.peri * 0.98 * libm.sin(a),
         0,
       ]);
       for (let m = 0; m < 5; m++) {
@@ -1989,8 +1991,8 @@ function drawUrchin(b: EchinodermBuild): Drawn {
           ringOn(
             k,
             add3(at, [
-              0.08 * u.peri * Math.cos(aa),
-              0.08 * u.peri * Math.sin(aa),
+              0.08 * u.peri * libm.cos(aa),
+              0.08 * u.peri * libm.sin(aa),
               0,
             ]),
             downN,
@@ -2008,8 +2010,8 @@ function drawUrchin(b: EchinodermBuild): Drawn {
         ringOn(
           k,
           add3(bottom, [
-            0.62 * u.peri * Math.cos(a),
-            0.62 * u.peri * Math.sin(a),
+            0.62 * u.peri * libm.cos(a),
+            0.62 * u.peri * libm.sin(a),
             0,
           ]),
           downN,
@@ -2020,27 +2022,27 @@ function drawUrchin(b: EchinodermBuild): Drawn {
     }
     const teethAt = (count: number): Element[] => {
       const chew =
-        count === 0 ? 0 : Math.sin(Math.PI * cycle(count).phase) ** 2;
+        count === 0 ? 0 : libm.pow(libm.sin(Math.PI * cycle(count).phase), 2);
       const gape = Math.abs(st.bite - chew);
       const teeth: Vec[][] = [];
       for (let j = 0; j < 5; j++) {
         const a = ((2 * j + 1) * Math.PI) / 5 + pose.heading;
         const out = 0.06 * u.peri + 0.16 * u.peri * gape;
-        const o: V3 = [out * Math.cos(a), out * Math.sin(a), 0];
+        const o: V3 = [out * libm.cos(a), out * libm.sin(a), 0];
         const tipP = add3(bottom, o);
         const l = add3(
           bottom,
           add3(o, [
-            0.3 * u.peri * Math.cos(a - 0.32),
-            0.3 * u.peri * Math.sin(a - 0.32),
+            0.3 * u.peri * libm.cos(a - 0.32),
+            0.3 * u.peri * libm.sin(a - 0.32),
             0,
           ]),
         );
         const r = add3(
           bottom,
           add3(o, [
-            0.3 * u.peri * Math.cos(a + 0.32),
-            0.3 * u.peri * Math.sin(a + 0.32),
+            0.3 * u.peri * libm.cos(a + 0.32),
+            0.3 * u.peri * libm.sin(a + 0.32),
             0,
           ]),
         );
@@ -2073,11 +2075,11 @@ function drawUrchin(b: EchinodermBuild): Drawn {
     /** Where the first tooth's tip is at a count of a chew. */
     const teethAnchor = (count: number): Vec => {
       const chew =
-        count === 0 ? 0 : Math.sin(Math.PI * cycle(count).phase) ** 2;
+        count === 0 ? 0 : libm.pow(libm.sin(Math.PI * cycle(count).phase), 2);
       const gape = Math.abs(st.bite - chew);
       const a = Math.PI / 5 + pose.heading;
       const out = 0.06 * u.peri + 0.16 * u.peri * gape;
-      return P2(add3(bottom, [out * Math.cos(a), out * Math.sin(a), 0]));
+      return P2(add3(bottom, [out * libm.cos(a), out * libm.sin(a), 0]));
     };
     mouthEls.push(
       path(P.smooth(ccwOf(membrane), true), {
@@ -2117,7 +2119,7 @@ function drawUrchin(b: EchinodermBuild): Drawn {
     testAt(pose, 0.55 * Math.PI, -Math.PI / 2 - pose.heading + 0.4),
   );
   // The ambulacrum nearest the viewer, at the ambitus.
-  const facing = Math.atan2(-k.v[1], -k.v[0]) - pose.heading;
+  const facing = libm.atan2(-k.v[1], -k.v[0]) - pose.heading;
   const lane = Math.round(facing / (TAU / 5)) * (TAU / 5);
   anchors["ambulacra"] = P2(
     testAt(
@@ -2189,7 +2191,7 @@ function brittleOf(b: EchinodermBuild): Brittle {
 }
 
 const brittleHalf = (g: Brittle, s: number): number =>
-  g.w0 * (1 - 0.78 * clamp(s / g.len) ** 1.1);
+  g.w0 * (1 - 0.78 * libm.pow(clamp(s / g.len), 1.1));
 
 /** Arm `k`'s centerline in the world, and the way each point heads, at `n + 1` points from the disc out. */
 interface ArmLine {
@@ -2239,7 +2241,7 @@ function armLine(
     if (role === "row") {
       const side = k === 1 ? 1 : -1;
       base = side * 0.55 * p;
-      lift = power ? 0 : Math.sin(Math.PI * ((phase - 0.5) / 0.5)) * 0.35;
+      lift = power ? 0 : libm.sin(Math.PI * ((phase - 0.5) / 0.5)) * 0.35;
     } else if (role === "trail") {
       base = (k === 2 ? -1 : 1) * 0.1 * p;
     }
@@ -2252,7 +2254,7 @@ function armLine(
   const ss: number[] = [];
   let heading = a0 + base;
   let climb = 0.08 + raised * 0.9 + lift;
-  const start: V3 = [0.86 * g.rd * Math.cos(a0), 0.86 * g.rd * Math.sin(a0), 0];
+  const start: V3 = [0.86 * g.rd * libm.cos(a0), 0.86 * g.rd * libm.sin(a0), 0];
   let p: V3 = start;
   const ds = g.len / n;
   for (let i = 0; i <= n; i++) {
@@ -2267,13 +2269,13 @@ function armLine(
     const turn =
       (bendAmp *
         bend *
-        (Math.cos(Math.PI * f * 1.2 + k) +
+        (libm.cos(Math.PI * f * 1.2 + k) +
           2.2 * smoothstep(clamp((f - 0.72) / 0.28)))) /
       g.len;
     const d: V3 = [
-      Math.cos(heading) * Math.cos(climb),
-      Math.sin(heading) * Math.cos(climb),
-      Math.sin(climb),
+      libm.cos(heading) * libm.cos(climb),
+      libm.sin(heading) * libm.cos(climb),
+      libm.sin(climb),
     ];
     const ground = r;
     const q: V3 = [p[0], p[1], Math.max(ground, p[2])];
@@ -2295,7 +2297,7 @@ function armLine(
 
 /** The disc's margin at azimuth `a`, from the leading arm: round, a little fuller between the arms. */
 const discEdge = (g: Brittle, a: number): number =>
-  g.rd * (1 + (0.05 * (1 - Math.cos(5 * a))) / 2);
+  g.rd * (1 + (0.05 * (1 - libm.cos(5 * a))) / 2);
 
 function drawBrittle(b: EchinodermBuild): Drawn {
   const k = worldLook(b);
@@ -2326,8 +2328,8 @@ function drawBrittle(b: EchinodermBuild): Drawn {
     const rr = discEdge(g, a) * f;
     const h = under
       ? lift * 0.7
-      : lift * 0.7 + g.hd * Math.sqrt(Math.max(0, 1 - f * f)) ** 1.2;
-    return aboutZ([rr * Math.cos(a), rr * Math.sin(a), h], b.heading);
+      : lift * 0.7 + g.hd * libm.pow(Math.sqrt(Math.max(0, 1 - f * f)), 1.2);
+    return aboutZ([rr * libm.cos(a), rr * libm.sin(a), h], b.heading);
   };
   const toLight: Vec = [-0.55, 0.83];
   /** An arm on its line, with the points it reaches and its anchors. */
@@ -2580,7 +2582,7 @@ function drawBrittle(b: EchinodermBuild): Drawn {
                 a +
                   side *
                     (0.07 * (m / 8) +
-                      0.16 * Math.sin((Math.PI * m) / 8) +
+                      0.16 * libm.sin((Math.PI * m) / 8) +
                       0.05),
                 f,
               ),
@@ -2642,7 +2644,7 @@ function drawBrittle(b: EchinodermBuild): Drawn {
       for (let m = 0; m < 12; m++) {
         const t = (m / 12) * TAU;
         sh.push(
-          P2(discAt(a + 0.16 * Math.cos(t), 0.64 + 0.09 * Math.sin(t), true)),
+          P2(discAt(a + 0.16 * libm.cos(t), 0.64 + 0.09 * libm.sin(t), true)),
         );
       }
       shields.push(sh);
@@ -2730,8 +2732,8 @@ function tubeOutline(q: readonly Vec[], r: readonly number[]): Vec[] {
   const end = q[n]!;
   const tip: Vec[] = Array.from({ length: 7 }, (_, j) => {
     const a =
-      Math.atan2(way[1], way[0]) + Math.PI / 2 - (Math.PI * (j + 1)) / 8;
-    return [end[0] + r[n]! * Math.cos(a), end[1] + r[n]! * Math.sin(a)];
+      libm.atan2(way[1], way[0]) + Math.PI / 2 - (Math.PI * (j + 1)) / 8;
+    return [end[0] + r[n]! * libm.cos(a), end[1] + r[n]! * libm.sin(a)];
   });
   return [...left, ...tip, ...right.toReversed()];
 }
@@ -2876,7 +2878,7 @@ function drawStarCut(b: EchinodermBuild): Drawn {
   const pose = starPose(b);
   const { g } = pose;
   const c = b.colors;
-  const flip = Math.cos(b.heading) >= 0 ? 1 : -1;
+  const flip = libm.cos(b.heading) >= 0 ? 1 : -1;
   const y0 = pose.clear;
   const pt = (s: number, y: number): Vec => [flip * s, y];
   const H = (s: number): number => starHeight(g, s, 0);
@@ -2992,8 +2994,8 @@ function drawStarCut(b: EchinodermBuild): Drawn {
         const a = (Math.PI * j) / 8;
         const along: Vec = [n[1], -n[0]];
         return [
-          base[0] + along[0] * rS * Math.cos(a) + n[0] * rS * 1.1 * Math.sin(a),
-          base[1] + along[1] * rS * Math.cos(a) + n[1] * rS * 1.1 * Math.sin(a),
+          base[0] + along[0] * rS * libm.cos(a) + n[0] * rS * 1.1 * libm.sin(a),
+          base[1] + along[1] * rS * libm.cos(a) + n[1] * rS * 1.1 * libm.sin(a),
         ];
       }),
     );
@@ -3015,7 +3017,7 @@ function drawStarCut(b: EchinodermBuild): Drawn {
   for (let j = 0; j <= 12; j++) {
     const f = j / 12;
     const sx = sM + madW * (2 * f - 1);
-    mad.push(pt(sx, y0 + H(sx) + 0.35 * tw * Math.sin(Math.PI * f)));
+    mad.push(pt(sx, y0 + H(sx) + 0.35 * tw * libm.sin(Math.PI * f)));
   }
   for (let j = 12; j >= 0; j--) {
     const sx = sM + madW * ((2 * j) / 12 - 1);
@@ -3083,10 +3085,10 @@ function drawStarCut(b: EchinodermBuild): Drawn {
   const cTop = y0 + 0.52 * H0;
   for (let j = 0; j < 40; j++) {
     const a = (j / 40) * TAU;
-    const lobe = 1 + 0.06 * Math.sin(7 * a);
-    const rx = cw * lobe * (Math.cos(a) > 0 ? 1.12 : 1);
+    const lobe = 1 + 0.06 * libm.sin(7 * a);
+    const rx = cw * lobe * (libm.cos(a) > 0 ? 1.12 : 1);
     const ry = ((cTop - cBot) / 2) * lobe;
-    card.push(pt(cx + rx * Math.cos(a), (cTop + cBot) / 2 + ry * Math.sin(a)));
+    card.push(pt(cx + rx * libm.cos(a), (cTop + cBot) / 2 + ry * libm.sin(a)));
   }
   const folds: Vec[][] = [];
   for (let j = 0; j < 5; j++) {
@@ -3159,12 +3161,12 @@ function drawStarCut(b: EchinodermBuild): Drawn {
   for (let j = 0; j < 40; j++) {
     const a = (j / 40) * TAU;
     // Sacculated, five pouches round it, flatter below.
-    const lobe = 1 + 0.08 * Math.cos(5 * a) + 0.05 * Math.sin(9 * a);
-    const sq = Math.sin(a) < 0 ? 0.8 : 1;
+    const lobe = 1 + 0.08 * libm.cos(5 * a) + 0.05 * libm.sin(9 * a);
+    const sq = libm.sin(a) < 0 ? 0.8 : 1;
     pyl.push(
       pt(
-        0.04 * g.r + 0.48 * g.r * lobe * Math.cos(a),
-        (pTop + pBot) / 2 + ((pTop - pBot) / 2) * lobe * sq * Math.sin(a),
+        0.04 * g.r + 0.48 * g.r * lobe * libm.cos(a),
+        (pTop + pBot) / 2 + ((pTop - pBot) / 2) * lobe * sq * libm.sin(a),
       ),
     );
   }
@@ -3190,7 +3192,7 @@ function drawStarCut(b: EchinodermBuild): Drawn {
   for (let i = 120; i >= 0; i--) {
     const s = lerp(c0, c1, i / 120);
     const scallop =
-      0.25 * Math.abs(Math.sin((Math.PI * lobes * (s - c0)) / (c1 - c0)));
+      0.25 * Math.abs(libm.sin((Math.PI * lobes * (s - c0)) / (c1 - c0)));
     const end =
       smoothstep(clamp((c1 - s) / (0.06 * g.R))) *
       smoothstep(clamp((s - c0) / (0.06 * g.R)));
@@ -3227,13 +3229,13 @@ function drawStarCut(b: EchinodermBuild): Drawn {
   const rect: Vec[] = [];
   for (let j = 0; j < 18; j++) {
     const a = (j / 18) * TAU;
-    const lobe = 1 + 0.18 * Math.sin(4 * a);
+    const lobe = 1 + 0.18 * libm.sin(4 * a);
     rect.push(
       pt(
-        -0.05 * g.r + 0.1 * g.r * lobe * Math.cos(a),
+        -0.05 * g.r + 0.1 * g.r * lobe * libm.cos(a),
         pTop +
           0.45 * (hi(0) - pTop) +
-          0.3 * (hi(0) - pTop) * lobe * Math.sin(a),
+          0.3 * (hi(0) - pTop) * lobe * libm.sin(a),
       ),
     );
   }
@@ -3415,7 +3417,7 @@ function drawStarCut(b: EchinodermBuild): Drawn {
 function drawUrchinCut(b: EchinodermBuild): Drawn {
   const u = urchinOf(b);
   const c = b.colors;
-  const flip = Math.cos(b.heading) >= 0 ? 1 : -1;
+  const flip = libm.cos(b.heading) >= 0 ? 1 : -1;
   const [thP] = polesOf(u);
   const tw = 0.045 * u.a;
   // The profile's outward normal at `th`, on the right side.
@@ -3521,7 +3523,7 @@ function drawUrchinCut(b: EchinodermBuild): Drawn {
     const a = P2(1, rho, zz);
     const e = P2(1, rho + d[0] * len, zz + d[1] * len);
     stalks.push([a, e]);
-    const turn = Math.atan2(d[1], flip * d[0]) + Math.PI / 2;
+    const turn = libm.atan2(d[1], flip * d[0]) + Math.PI / 2;
     suckers.push(ovalPts(e, 0.03 * u.a, 0.013 * u.a, 10, turn));
     pts.push(e);
   }
@@ -3656,7 +3658,7 @@ function drawUrchinCut(b: EchinodermBuild): Drawn {
       P2(
         1,
         x,
-        top + 0.012 * u.a * Math.cos((x / (0.36 * u.apex)) * (Math.PI / 2)),
+        top + 0.012 * u.a * libm.cos((x / (0.36 * u.apex)) * (Math.PI / 2)),
       ),
     );
   }
@@ -3836,8 +3838,8 @@ function drawUrchinCut(b: EchinodermBuild): Drawn {
       gills.push(
         ovalPts(
           [
-            c0[0] + flip * side * rr * Math.cos(a) * 1.2,
-            c0[1] + rr * Math.sin(a),
+            c0[0] + flip * side * rr * libm.cos(a) * 1.2,
+            c0[1] + rr * libm.sin(a),
           ],
           0.02 * u.a,
           0.016 * u.a,
@@ -4001,7 +4003,7 @@ function drawUrchinCut(b: EchinodermBuild): Drawn {
         0.042 * u.a,
         0.016 * u.a,
         12,
-        Math.atan2(e[1] - a[1], e[0] - a[0]),
+        libm.atan2(e[1] - a[1], e[0] - a[0]),
       ),
     );
   }
@@ -4152,8 +4154,8 @@ function drawUrchinCut(b: EchinodermBuild): Drawn {
     const depth =
       0.3 *
       u.a *
-      Math.sin(Math.PI * clamp(0.08 + 0.9 * f)) *
-      (1 + 0.12 * Math.sin(f * 40));
+      libm.sin(Math.PI * clamp(0.08 + 0.9 * f)) *
+      (1 + 0.12 * libm.sin(f * 40));
     gon.push(innerAt(-1, th, tw + 0.006 * u.a + depth));
   }
   els.push(path(blob(gon), { key: "gonad", fill: INSIDE.gonad, stroke: null }));

@@ -37,6 +37,7 @@ import { drawRoots, filled, SOIL, stroked } from "./plant-organs.ts";
 import type { PlantBuild, PlantState } from "./plant-types.ts";
 import type { V3 } from "./tube.ts";
 import { add3, cross3, norm3, scale3 } from "./tube.ts";
+import * as libm from "./libm.ts";
 
 /** The grown tree's height in the drawing, in units. */
 const HEIGHT = 4;
@@ -94,7 +95,7 @@ export function skeletonOf(b: PlantBuild, grow: number): Skeleton {
   const m = clamp((g - 2) / 3);
   const H = Math.max(b.size * q, 1);
   const trunkR = Math.max(
-    (b.trunk.width / 2) * m ** 1.4,
+    (b.trunk.width / 2) * libm.pow(m, 1.4),
     b.stem.width * 0.05,
     0.3,
   );
@@ -211,7 +212,7 @@ export function skeletonOf(b: PlantBuild, grow: number): Skeleton {
         const spread = (spreading ? 34 + rand() * 12 : 28 + rand() * 22) * DEG;
         const around = (j / kids) * TAU + rand() * 1.2;
         const side = norm3(
-          cross3(d, [Math.cos(around), Math.sin(around), 0.3]),
+          cross3(d, [libm.cos(around), libm.sin(around), 0.3]),
         );
         branch(
           p,
@@ -278,12 +279,12 @@ export function skeletonOf(b: PlantBuild, grow: number): Skeleton {
           const up = (50 + rand() * 20) * DEG;
           const out = about(flat, [0, 0, 1], swing);
           const bd: V3 = [
-            Math.cos(up) * out[0],
-            Math.cos(up) * out[1],
-            Math.sin(up),
+            libm.cos(up) * out[0],
+            libm.cos(up) * out[1],
+            libm.sin(up),
           ];
           const room = Math.max(domeAt(p) - p[2], crownH * 0.15);
-          branch(p, bd, (room / Math.sin(up)) * 0.6, rr * 0.62, 2, i);
+          branch(p, bd, (room / libm.sin(up)) * 0.6, rr * 0.62, 2, i);
           rr *= 0.9;
         }
       }
@@ -312,9 +313,9 @@ export function skeletonOf(b: PlantBuild, grow: number): Skeleton {
       const riseDeg = lerp(lo, hi, rand()) + (levels <= 2 ? 20 : 0);
       const rise = riseDeg * DEG;
       const dir: V3 = [
-        Math.cos(rise) * Math.cos(az),
-        Math.cos(rise) * Math.sin(az),
-        Math.sin(rise),
+        libm.cos(rise) * libm.cos(az),
+        libm.cos(rise) * libm.sin(az),
+        libm.sin(rise),
       ];
       // The limbs leave the trunk one above another as it goes on up
       // into the crown, the lowest the thickest.
@@ -481,8 +482,8 @@ function scalloped(c: Vec, r: number, seed: number, n = 22): Vec[] {
   const ph2 = rand() * TAU;
   return Array.from({ length: n }, (_, i) => {
     const t = (i / n) * TAU;
-    const k = 1 + 0.09 * Math.sin(5 * t + ph) + 0.07 * Math.sin(3 * t + ph2);
-    return [c[0] + r * k * Math.cos(t), c[1] + r * k * Math.sin(t) * 0.86];
+    const k = 1 + 0.09 * libm.sin(5 * t + ph) + 0.07 * libm.sin(3 * t + ph2);
+    return [c[0] + r * k * libm.cos(t), c[1] + r * k * libm.sin(t) * 0.86];
   });
 }
 
@@ -614,7 +615,7 @@ function falling(
     const z0 = sk.height * (0.35 + 0.5 * rand());
     const phase = (f * 3 + rand()) % 1;
     const at: V3 = [
-      x0 + Math.sin(phase * 9 + i) * sk.width * 0.03,
+      x0 + libm.sin(phase * 9 + i) * sk.width * 0.03,
       -sk.width * 0.3,
       z0 * (1 - phase),
     ];
@@ -632,7 +633,7 @@ function falling(
       ),
     );
   }
-  return [group({ key: "falling", opacity: Math.sin(Math.PI * f) }, els)];
+  return [group({ key: "falling", opacity: libm.sin(Math.PI * f) }, els)];
 }
 
 /**
@@ -899,7 +900,7 @@ export function drawTree(
     }
     const base = pageOf(w, sk.bases[i - 1]!);
     // Each limb in its own time, so the crown does not move as one.
-    const own = bend * (0.7 + 0.3 * Math.sin(i * 1.7));
+    const own = bend * (0.7 + 0.3 * libm.sin(i * 1.7));
     return group(
       { pivot: base, rotate: (-own * SWAY_MOST * 180) / Math.PI },
       els,

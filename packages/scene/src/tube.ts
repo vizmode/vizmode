@@ -32,6 +32,7 @@ import { group, mix, path, polygon } from "./draw.ts";
 import type { Vec } from "./geometry.ts";
 import { clamp, lerp } from "./kit.ts";
 import * as P from "./path.ts";
+import * as libm from "./libm.ts";
 
 export type V3 = readonly [number, number, number];
 
@@ -78,8 +79,8 @@ export const lerp3 = (a: V3, b: V3, t: number): V3 => [
 /** `v` turned `degrees` about the unit `axis` (right-handed). */
 export function rotate3(v: V3, axis: V3, degrees: number): V3 {
   const a = (degrees * Math.PI) / 180;
-  const c = Math.cos(a);
-  const s = Math.sin(a);
+  const c = libm.cos(a);
+  const s = libm.sin(a);
   const k = dot3(axis, v) * (1 - c);
   const x = cross3(axis, v);
   return [
@@ -93,7 +94,7 @@ export function rotate3(v: V3, axis: V3, degrees: number): V3 {
 export function heading3(yaw: number, pitch: number): V3 {
   const y = (yaw * Math.PI) / 180;
   const p = (pitch * Math.PI) / 180;
-  return [Math.cos(p) * Math.cos(y), Math.cos(p) * Math.sin(y), Math.sin(p)];
+  return [libm.cos(p) * libm.cos(y), libm.cos(p) * libm.sin(y), libm.sin(p)];
 }
 
 // ----- The camera -------------------------------------------------------------
@@ -110,7 +111,7 @@ export interface Camera {
 
 export function cameraOf(view: View): Camera {
   const e = (ELEVATION[view] * Math.PI) / 180;
-  return { cos: Math.cos(e), sin: Math.sin(e) };
+  return { cos: libm.cos(e), sin: libm.sin(e) };
 }
 
 export const project = (c: Camera, p: V3): Vec => [
@@ -185,8 +186,8 @@ export function surface(st: Station, theta: number, grow = 1): V3 {
   return add3(
     st.p,
     add3(
-      scale3(st.l, st.rx * grow * Math.sin(a)),
-      scale3(st.u, st.ry * grow * Math.cos(a)),
+      scale3(st.l, st.rx * grow * libm.sin(a)),
+      scale3(st.u, st.ry * grow * libm.cos(a)),
     ),
   );
 }
@@ -195,7 +196,7 @@ export function surface(st: Station, theta: number, grow = 1): V3 {
 export function facingAt(c: Camera, st: Station, theta: number): number {
   const a = (theta * Math.PI) / 180;
   const nrm = norm3(
-    add3(scale3(st.l, Math.sin(a) / st.rx), scale3(st.u, Math.cos(a) / st.ry)),
+    add3(scale3(st.l, libm.sin(a) / st.rx), scale3(st.u, libm.cos(a) / st.ry)),
   );
   return dot3(nrm, toViewer(c));
 }
@@ -204,7 +205,7 @@ export function facingAt(c: Camera, st: Station, theta: number): number {
 export function facingAngle(c: Camera, st: Station): number {
   const v = toViewer(c);
   return (
-    (Math.atan2(dot3(st.l, v) / st.rx, dot3(st.u, v) / st.ry) * 180) / Math.PI
+    (libm.atan2(dot3(st.l, v) / st.rx, dot3(st.u, v) / st.ry) * 180) / Math.PI
   );
 }
 
@@ -1022,7 +1023,7 @@ export function profile(pts: readonly (readonly [number, number])[]) {
       const [u1, v1] = pts[i]!;
       if (u <= u1) {
         const k = (u - u0) / (u1 - u0);
-        return v0 + (v1 - v0) * ((1 - Math.cos(Math.PI * k)) / 2);
+        return v0 + (v1 - v0) * ((1 - libm.cos(Math.PI * k)) / 2);
       }
     }
     return pts[pts.length - 1]![1];
@@ -1068,15 +1069,15 @@ export function capsule(
 ): Element {
   const dx = z[0] - a[0];
   const dy = z[1] - a[1];
-  const ang = Math.atan2(dy, dx);
+  const ang = libm.atan2(dy, dx);
   const pts: Vec[] = [];
   for (let i = 0; i <= 8; i++) {
     const t = ang + Math.PI / 2 + (Math.PI * i) / 8;
-    pts.push([a[0] + r0 * Math.cos(t), a[1] + r0 * Math.sin(t)]);
+    pts.push([a[0] + r0 * libm.cos(t), a[1] + r0 * libm.sin(t)]);
   }
   for (let i = 0; i <= 8; i++) {
     const t = ang - Math.PI / 2 + (Math.PI * i) / 8;
-    pts.push([z[0] + r1 * Math.cos(t), z[1] + r1 * Math.sin(t)]);
+    pts.push([z[0] + r1 * libm.cos(t), z[1] + r1 * libm.sin(t)]);
   }
   return polygon(pts, { key, ...painted(outline)(fill) });
 }

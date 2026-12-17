@@ -31,6 +31,7 @@ import type { Painted } from "./organic.ts";
 import * as P from "./path.ts";
 import { contains } from "./region.ts";
 import { splitPart } from "./scene.ts";
+import * as libm from "./libm.ts";
 
 type Side = "above" | "left" | "right" | "below";
 
@@ -401,12 +402,12 @@ export function speechOutline(
     // The quarter turn into the next edge, about the corner's center.
     const a0 = (e * Math.PI) / 2 - Math.PI / 2;
     const a1 = a0 + Math.PI / 2;
-    const q: Vec = [center[0] + r * Math.cos(a1), center[1] + r * Math.sin(a1)];
+    const q: Vec = [center[0] + r * libm.cos(a1), center[1] + r * libm.sin(a1)];
     out.cubicTo(
-      end[0] - KAPPA * r * Math.sin(a0),
-      end[1] + KAPPA * r * Math.cos(a0),
-      q[0] + KAPPA * r * Math.sin(a1),
-      q[1] - KAPPA * r * Math.cos(a1),
+      end[0] - KAPPA * r * libm.sin(a0),
+      end[1] + KAPPA * r * libm.cos(a0),
+      q[0] + KAPPA * r * libm.sin(a1),
+      q[1] - KAPPA * r * libm.cos(a1),
       q[0],
       q[1],
     );
@@ -438,7 +439,7 @@ export function cloudOutline(b: Box): P.Path {
   const pts: Vec[] = [];
   for (let i = 0; i < n; i++) {
     const a = (2 * Math.PI * i) / n - Math.PI / 2;
-    pts.push([cx + 0.86 * rx * Math.cos(a), cy + 0.86 * ry * Math.sin(a)]);
+    pts.push([cx + 0.86 * rx * libm.cos(a), cy + 0.86 * ry * libm.sin(a)]);
   }
   const out = new P.PathBuilder();
   out.moveTo(pts[0]![0], pts[0]![1]);

@@ -18,6 +18,7 @@ import { RenderError } from "./flatten.ts";
 import type { Box, Vec } from "./geometry.ts";
 import { EMPTY_BOX, FRAME, isEmpty, union } from "./geometry.ts";
 import * as P from "./path.ts";
+import * as libm from "./libm.ts";
 
 const colorSchema = z.string();
 
@@ -319,8 +320,8 @@ function ring(p: CycleProps, sizes: readonly Size[]): Ring {
       const a = sizes[k]!;
       const b = sizes[(k + 1) % n]!;
       const next = angles[(k + 1) % n]!;
-      const dx = Math.abs(Math.cos(next) - Math.cos(angles[k]!));
-      const dy = Math.abs(Math.sin(next) - Math.sin(angles[k]!));
+      const dx = Math.abs(libm.cos(next) - libm.cos(angles[k]!));
+      const dy = Math.abs(libm.sin(next) - libm.sin(angles[k]!));
       const needX =
         dx < 1e-9 ? Infinity : ((a.width + b.width) / 2 + p.gap) / dx;
       const needY =
@@ -336,8 +337,8 @@ function ring(p: CycleProps, sizes: readonly Size[]): Ring {
     }
   }
   const at = (k: number): Vec => [
-    r * Math.cos(angles[k]!),
-    r * Math.sin(angles[k]!),
+    r * libm.cos(angles[k]!),
+    r * libm.sin(angles[k]!),
   ];
   const boxes = sizes.map((s, k): Box => {
     const [x, y] = at(k);
@@ -386,9 +387,9 @@ function liveRing(g: Ring, centers: readonly Vec[]): Ring {
     centers.reduce((s, q) => s + Math.hypot(q[0] - c[0], q[1] - c[1]), 0) / n;
   const angles = centers.map((q, k) => {
     const end = g.angles[k]!;
-    const now = Math.atan2(q[1] - c[1], q[0] - c[0]);
+    const now = libm.atan2(q[1] - c[1], q[0] - c[0]);
     const turn = now - end;
-    return end + Math.atan2(Math.sin(turn), Math.cos(turn));
+    return end + libm.atan2(libm.sin(turn), libm.cos(turn));
   });
   return { ...g, c, r, angles, centers };
 }
@@ -418,8 +419,8 @@ function clearArc(
   const inside = (q: Vec, j: number) => {
     const s = sizes[j]!;
     return (
-      Math.abs(q[0] - r * Math.cos(angles[j]!)) < s.width / 2 + ARC_CLEAR &&
-      Math.abs(q[1] - r * Math.sin(angles[j]!)) < s.height / 2 + ARC_CLEAR
+      Math.abs(q[0] - r * libm.cos(angles[j]!)) < s.width / 2 + ARC_CLEAR &&
+      Math.abs(q[1] - r * libm.sin(angles[j]!)) < s.height / 2 + ARC_CLEAR
     );
   };
   const samples = 240;
@@ -427,7 +428,7 @@ function clearArc(
   let end: number | null = null;
   for (let i = 0; i <= samples; i++) {
     const a = a0 + ((a1 - a0) * i) / samples;
-    const q: Vec = [r * Math.cos(a), r * Math.sin(a)];
+    const q: Vec = [r * libm.cos(a), r * libm.sin(a)];
     if (!inside(q, k) && !inside(q, next)) {
       start ??= a;
       end = a;
@@ -536,8 +537,8 @@ export const Cycle = component({
       const sign = Math.sign(e - s);
       // The shaft stops where the head begins.
       const back = e - (sign * size) / g.r;
-      const tip: Vec = [g.c[0] + g.r * Math.cos(e), g.c[1] + g.r * Math.sin(e)];
-      const dir: Vec = [-Math.sin(e) * sign, Math.cos(e) * sign];
+      const tip: Vec = [g.c[0] + g.r * libm.cos(e), g.c[1] + g.r * libm.sin(e)];
+      const dir: Vec = [-libm.sin(e) * sign, libm.cos(e) * sign];
       out.push({
         kind: "group",
         key: `arc${k + 1}`,

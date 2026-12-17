@@ -21,6 +21,7 @@ import type { Path } from "./path.ts";
 import { PathBuilder, circle } from "./path.ts";
 import type { Confidence, SceneNode } from "./scene.ts";
 import { citationOf } from "./scene.ts";
+import * as libm from "./libm.ts";
 
 /** What a badge's keys carry after the node id: "claim/~cite/ring". */
 export const CITE_KEY = "~cite";
@@ -109,8 +110,8 @@ export function citeMarks(node: SceneNode, box: Box, opacity: number): Mark[] {
     const steps = 10;
     for (let k = 0; k <= steps; k++) {
       const a = Math.PI * (1.05 - (1.55 * k) / steps);
-      const x = cx + R * 0.36 * Math.cos(a);
-      const y = cy + R * 0.22 + R * 0.3 * Math.sin(a);
+      const x = cx + R * 0.36 * libm.cos(a);
+      const y = cy + R * 0.22 + R * 0.3 * libm.sin(a);
       if (k === 0) {
         b.moveTo(x, y);
       } else {

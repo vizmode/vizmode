@@ -66,6 +66,7 @@ import {
 import type { Miss } from "./skeleton.ts";
 import { gaitPhase, twoBone } from "./skeleton.ts";
 import { suggest } from "./suggest.ts";
+import * as libm from "./libm.ts";
 
 const D = Math.PI / 180;
 
@@ -259,10 +260,10 @@ const lerp3 = (a: V3, b: V3, t: number): V3 => [
   lerp(a[2], b[2], t),
 ];
 /** A direction in the upright plane, degrees from forward. */
-const dir = (deg: number): V3 => [Math.cos(deg * D), Math.sin(deg * D), 0];
+const dir = (deg: number): V3 => [libm.cos(deg * D), libm.sin(deg * D), 0];
 const at = (deg: number, r: number): Vec => [
-  r * Math.cos(deg * D),
-  r * Math.sin(deg * D),
+  r * libm.cos(deg * D),
+  r * libm.sin(deg * D),
 ];
 
 export const PRIMATE_LIMBS = ["hand", "handFar", "foot", "footFar"] as const;
@@ -340,7 +341,7 @@ export function sequenced(
   if (w === i) {
     return {
       along: lerp(start, end, smoothstep(u)),
-      lift: Math.sin(Math.PI * u),
+      lift: libm.sin(Math.PI * u),
     };
   }
   return { along: end - (w - i - 1 + u) * slide, lift: 0 };
@@ -491,11 +492,11 @@ function stanceOf(b: PrimateBuild, front: boolean): Stance {
       const hipY = ANKLE + legExt * leg;
       const wrist = wristHeight(b);
       const armExt = 0.95 + 0.04 * f.rise;
-      const shoulderY = wrist + armExt * arm * Math.cos(lean * D);
-      const trunk = Math.asin(clamp((shoulderY - hipY) / 1, -0.6, 0.97)) / D;
+      const shoulderY = wrist + armExt * arm * libm.cos(lean * D);
+      const trunk = libm.asin(clamp((shoulderY - hipY) / 1, -0.6, 0.97)) / D;
       const hip: V3 = [0, hipY, 0];
       const sh = shoulderOf(hip, trunk);
-      const handX = sh[0] + armExt * arm * Math.sin(lean * D);
+      const handX = sh[0] + armExt * arm * libm.sin(lean * D);
       const footX = 0.1 * leg;
       const hand = plantedHand(b);
       const head = trunk * 0.4 + 34 + 30 * f.look;
@@ -690,7 +691,7 @@ function stanceOf(b: PrimateBuild, front: boolean): Stance {
           0.9,
         );
       }
-      const trunk = Math.max(2, Math.asin(rise) / D);
+      const trunk = Math.max(2, libm.asin(rise) / D);
       const hip: V3 = [-0.5, s.hipD, 0];
       const sh = shoulderOf(hip, trunk);
       const fold = (lat: number): V3 => [
@@ -734,7 +735,10 @@ function stanceOf(b: PrimateBuild, front: boolean): Stance {
       // the hip, and the shin lies back from it along the ground.
       const kneeY = s.leg[1] + 0.01;
       const tuck =
-        0.97 * Math.sqrt(Math.max(0, s.thigh ** 2 - (hip[1] - kneeY) ** 2)) -
+        0.97 *
+          Math.sqrt(
+            Math.max(0, libm.pow(s.thigh, 2) - libm.pow(hip[1] - kneeY, 2)),
+          ) -
         0.93 * s.shin;
       return {
         ...base,
@@ -771,8 +775,8 @@ function stanceOf(b: PrimateBuild, front: boolean): Stance {
     case "hang": {
       const reachArm = 0.97 * arm;
       const bar = hangBar(b);
-      const spread = Math.sin(HANG_SPREAD * D) * reachArm;
-      const shoulderY = bar - Math.cos(HANG_SPREAD * D) * reachArm;
+      const spread = libm.sin(HANG_SPREAD * D) * reachArm;
+      const shoulderY = bar - libm.cos(HANG_SPREAD * D) * reachArm;
       let hand: V3 = front ? [0, bar, spread] : [spread, bar, s.sx * 0.4];
       let handFar: V3 = front ? [0, bar, -spread] : [-spread, bar, -s.sx * 0.4];
       let shY = shoulderY;
@@ -907,7 +911,7 @@ function gaited(b: PrimateBuild, st: Stance, front: boolean): Stance {
           const lift = (k.startsWith("hand") ? 0.1 * arm : 0.12 * leg) * g.lift;
           ends[k] = add3(st.ends[k], [front ? 0 : g.along, lift, 0]);
         }
-        const bob = 0.012 * Math.sin(4 * Math.PI * gaitPhase(b.stride));
+        const bob = 0.012 * libm.sin(4 * Math.PI * gaitPhase(b.stride));
         return { ...st, ends, hip: add3(st.hip, [0, bob, 0]) };
       }
       case "upright": {
@@ -933,7 +937,7 @@ function gaited(b: PrimateBuild, st: Stance, front: boolean): Stance {
           ends.hand = along(st.ends.hand, -0.3 * swing);
           ends.handFar = along(st.ends.handFar, 0.3 * swing);
         }
-        const bob = 0.02 * Math.sin(4 * Math.PI * gaitPhase(b.stride));
+        const bob = 0.02 * libm.sin(4 * Math.PI * gaitPhase(b.stride));
         return { ...st, ends, hip: add3(st.hip, [0, bob, 0]) };
       }
       case "hang":
@@ -966,7 +970,7 @@ function brachiating(b: PrimateBuild, st: Stance, front: boolean): Stance {
   const arm = s.upper + s.fore;
   const reachArm = 0.97 * arm;
   const bar = st.support.bar!;
-  const d = Math.sin(HANG_SPREAD * D) * reachArm;
+  const d = libm.sin(HANG_SPREAD * D) * reachArm;
   const span = 4 * d;
   // The far hand, behind at rest, swings first.
   const swingFar = sequenced(b.stride, 0, 2, span);
@@ -979,10 +983,10 @@ function brachiating(b: PrimateBuild, st: Stance, front: boolean): Stance {
   const both = swingFar.lift === 0 && swingNear.lift === 0;
   const hx = both ? 0 : holding;
   const shY = both
-    ? bar - Math.cos(HANG_SPREAD * D) * reachArm
+    ? bar - libm.cos(HANG_SPREAD * D) * reachArm
     : bar - Math.sqrt(Math.max(0, reachArm * reachArm - hx * hx));
   // The body swings with the arm it hangs from, the legs trailing.
-  const swing = both ? 0 : -Math.asin(clamp(hx / reachArm, -1, 1)) / D;
+  const swing = both ? 0 : -libm.asin(clamp(hx / reachArm, -1, 1)) / D;
   const trunk = 90 + 0.8 * swing;
   const hip = add3(shoulderOf([0, 0, 0], trunk), [0, 0, 0]);
   const hipAt: V3 = [-hip[0], shY - hip[1], 0];
@@ -1161,7 +1165,7 @@ function gripping(b: PrimateBuild, st: Stance, bar: number): V3[] {
   const turn = Math.min(wrap / ring, 1.6 * Math.PI);
   for (let i = 1; i <= n - k; i++) {
     const a = -Math.PI / 2 - (turn * i) / (n - k);
-    pts.push([grip[0] + ring * Math.cos(a), bar + ring * Math.sin(a), grip[2]]);
+    pts.push([grip[0] + ring * libm.cos(a), bar + ring * libm.sin(a), grip[2]]);
   }
   return pts;
 }
@@ -1243,7 +1247,7 @@ export function solvePrimate(b: PrimateBuild): PrimateSolved {
       a += st.tail.bend[i]!;
       let next = add3(p, mul3(dir(a), s.tail / n));
       if (next[1] < floor) {
-        a = Math.cos(a * D) >= 0 ? 0 : 180;
+        a = libm.cos(a * D) >= 0 ? 0 : 180;
         next = add3(p, mul3(dir(a), s.tail / n));
         next = [next[0], Math.max(next[1], floor), next[2]];
       }
@@ -1289,17 +1293,17 @@ function capsule(a: Vec, ra: number, c: Vec, rc: number): P.Path {
   if (d < Math.abs(ra - rc) + 1e-6) {
     return ra >= rc ? P.circle(a[0], a[1], ra) : P.circle(c[0], c[1], rc);
   }
-  const base = Math.atan2(dy, dx);
-  const off = Math.acos(clamp((ra - rc) / d, -1, 1));
+  const base = libm.atan2(dy, dx);
+  const off = libm.acos(clamp((ra - rc) / d, -1, 1));
   const pts: Vec[] = [];
   const steps = 10;
   for (let i = 0; i <= steps; i++) {
     const t = base + off + ((2 * Math.PI - 2 * off) * i) / steps;
-    pts.push([a[0] + ra * Math.cos(t), a[1] + ra * Math.sin(t)]);
+    pts.push([a[0] + ra * libm.cos(t), a[1] + ra * libm.sin(t)]);
   }
   for (let i = 0; i <= steps; i++) {
     const t = base - off + (2 * off * i) / steps;
-    pts.push([c[0] + rc * Math.cos(t), c[1] + rc * Math.sin(t)]);
+    pts.push([c[0] + rc * libm.cos(t), c[1] + rc * libm.sin(t)]);
   }
   return P.polyline(pts, true);
 }
@@ -1329,9 +1333,9 @@ function digitsVec(l: LimbAt): V3 {
 
 /** A direction turned about the body's across axis, keeping its across part. */
 function pitched(v: V3, deg: number): V3 {
-  const a = Math.atan2(v[1], v[0]) + deg * D;
+  const a = libm.atan2(v[1], v[0]) + deg * D;
   const h = Math.hypot(v[0], v[1]);
-  return [h * Math.cos(a), h * Math.sin(a), v[2]];
+  return [h * libm.cos(a), h * libm.sin(a), v[2]];
 }
 
 /** A point moved along a direction, as drawn. */
@@ -1546,15 +1550,15 @@ function drawBody(b: PrimateBuild, sv: PrimateSolved, p: Paint): Layer {
   const sh = proj(sv, sv.shoulder);
   // From the front a trunk shows its width upright and its depth lying
   // end on.
-  const up = Math.abs(Math.sin(sv.trunk * D));
+  const up = Math.abs(libm.sin(sv.trunk * D));
   const rh = (sv.front ? lerp(s.hipD, s.hipW, up) : s.hipD) * bristle;
   const rc = (sv.front ? lerp(s.chestD, s.chestW, up) : s.chestD) * bristle;
   // The chest's middle sits a little below the shoulder joint.
   const chest: Vec = sv.front
     ? [sh[0], sh[1] - rc * 0.35 * up]
     : [
-        sh[0] - Math.cos(sv.trunk * D) * rc * 0.3,
-        sh[1] - Math.sin(sv.trunk * D) * rc * 0.3,
+        sh[0] - libm.cos(sv.trunk * D) * rc * 0.3,
+        sh[1] - libm.sin(sv.trunk * D) * rc * 0.3,
       ];
   // Wider than deep from the front, the rump still sits on the ground
   // where it does from the side.
@@ -1774,17 +1778,17 @@ function drawHead(b: PrimateBuild, sv: PrimateSolved, p: Paint): Layer {
       // The mane falls from the crown onto the shoulders, wherever they
       // are: behind and below the head standing, along the back lying.
       const sh = proj(sv, sv.shoulder);
-      const a = Math.atan2(sh[1] - c[1], sh[0] - c[0]) - sv.tilt * D;
+      const a = libm.atan2(sh[1] - c[1], sh[0] - c[0]) - sv.tilt * D;
       let fall: Vec = [
-        -0.2 * r + 1.25 * r * Math.cos(a),
-        0.1 * r + 1.25 * r * Math.sin(a),
+        -0.2 * r + 1.25 * r * libm.cos(a),
+        0.1 * r + 1.25 * r * libm.sin(a),
       ];
       // Lying, it rests on the ground: its end no lower than its width.
       const t = sv.tilt * D;
-      const y = c[1] + Math.sin(t) * fall[0] + Math.cos(t) * fall[1];
+      const y = c[1] + libm.sin(t) * fall[0] + libm.cos(t) * fall[1];
       if (y < 0.9 * r) {
         const lift = 0.9 * r - y;
-        fall = [fall[0] + Math.sin(t) * lift, fall[1] + Math.cos(t) * lift];
+        fall = [fall[0] + libm.sin(t) * lift, fall[1] + libm.cos(t) * lift];
       }
       kids.push(
         path(capsule([-0.2 * r, 0.1 * r], r * 1.05, fall, r * 0.9), {
@@ -2329,8 +2333,8 @@ function placing(el: Element): (p: Vec) => Vec {
   const sc = el.scale ?? 1;
   const [sx, sy] = typeof sc === "number" ? [sc, sc] : sc;
   const a = (el.rotate ?? 0) * D;
-  const c = Math.cos(a);
-  const n = Math.sin(a);
+  const c = libm.cos(a);
+  const n = libm.sin(a);
   return (p) => {
     const x = (p[0] - pivot[0]) * sx;
     const y = (p[1] - pivot[1]) * sy;
@@ -2625,7 +2629,7 @@ export function sizesOf(q: Props["proportions"]): Sizes {
 }
 
 /** The chimpanzee's mass over head-and-body cubed, kg/m³: 35 kg, 0.78 m. */
-const CHIMP_BULK = 35 / 0.78 ** 3;
+const CHIMP_BULK = 35 / libm.pow(0.78, 3);
 /** Soft tissue's density, kg/m³. */
 const TISSUE = 1050;
 

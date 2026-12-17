@@ -73,6 +73,7 @@ import {
 import type { Organ, PlantBuild, PlantState } from "./plant-types.ts";
 import type { V3 } from "./tube.ts";
 import { norm3 } from "./tube.ts";
+import * as libm from "./libm.ts";
 
 /** The organ's largest measure in the drawing, in units. */
 const SIZE = 4;
@@ -87,7 +88,7 @@ interface Whole {
 
 /** A blade laid flat on the page, its base at `o`, pointing `a` radians, `k` units a centimeter. */
 function flat(b: Blade, o: Vec, a: number, k: number): (p: Vec) => Vec {
-  const [c, s] = [Math.cos(a), Math.sin(a)];
+  const [c, s] = [libm.cos(a), libm.sin(a)];
   return ([x, y]) => [o[0] + (x * c - y * s) * k, o[1] + (x * s + y * c) * k];
 }
 
@@ -202,8 +203,8 @@ function drawLeaf(b: PlantBuild, st: PlantState, colored: boolean): Whole {
       for (let i = 0; i < 40; i++) {
         const u = (i + 0.5) / 40;
         h += (j % 2 === 0 ? 1 : -1) * u * u * 0.55;
-        x += (len / 40) * Math.cos(h);
-        y += (len / 40) * Math.sin(h);
+        x += (len / 40) * libm.cos(h);
+        y += (len / 40) * libm.sin(h);
         line.push([x, y]);
       }
       tendrils.push(
@@ -618,7 +619,8 @@ function podOpen(
   for (let i = 0; i <= 24; i++) {
     const s = i / 24;
     const x = -L * 0.55 + s * L;
-    const h = H * 0.62 * Math.sin(Math.PI * clamp(s * 0.95 + 0.04)) ** 0.45;
+    const h =
+      H * 0.62 * libm.pow(libm.sin(Math.PI * clamp(s * 0.95 + 0.04)), 0.45);
     top.push([x, y0 + h]);
     bot.push([x, y0 - h]);
   }
@@ -678,10 +680,10 @@ function drawAcorns(b: PlantBuild): Whole {
     const W = fr.width * k;
     const on: Vec = [end[0], end[1] + i * W * 0.8];
     const base: Vec = [
-      on[0] + Math.cos(a) * W * 0.3,
-      on[1] + Math.sin(a) * W * 0.3,
+      on[0] + libm.cos(a) * W * 0.3,
+      on[1] + libm.sin(a) * W * 0.3,
     ];
-    const u: Vec = [Math.cos(a), Math.sin(a)];
+    const u: Vec = [libm.cos(a), libm.sin(a)];
     const v: Vec = [-u[1], u[0]];
     const at = (x: number, y: number): Vec => [
       base[0] + u[0] * x + v[0] * y,

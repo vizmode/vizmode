@@ -72,6 +72,7 @@ import {
   surface,
   toViewer,
 } from "./tube.ts";
+import * as libm from "./libm.ts";
 
 const DEG = Math.PI / 180;
 const SCLERA = "#fbfaf7";
@@ -469,7 +470,7 @@ function jetSqueeze(p: number): {
     const t = smoothstep((p - 0.3) / 0.25);
     return {
       squeeze: lerp(1.06, JET_SQUEEZE, t),
-      flow: Math.sin(Math.PI * ((p - 0.3) / 0.25)),
+      flow: libm.sin(Math.PI * ((p - 0.3) / 0.25)),
     };
   }
   return {
@@ -484,7 +485,7 @@ function poseOf(b: CephalopodBuild): Pose {
   const { squeeze, flow } = jetSqueeze(jp);
   // The arms gather behind as the jet drives the body mantle first, and
   // come back by the count's end.
-  const trail = jp === 0 ? 0 : Math.pow(Math.sin(Math.PI * jp), 0.7);
+  const trail = jp === 0 ? 0 : libm.pow(libm.sin(Math.PI * jp), 0.7);
   const steps = [stepOf(b.crawl, 0), stepOf(b.crawl, 1)] as const;
   const sp = b.strike === 0 ? 0 : cycle(b.strike).phase;
   // Out in a quarter, held, drawn back by the count's end.
@@ -495,7 +496,7 @@ function poseOf(b: CephalopodBuild): Pose {
         ? 1
         : 1 - smoothstep((sp - 0.4) / 0.6);
   const swim = b.swim === 0 ? 0 : cycle(b.swim).phase;
-  const finBeat = Math.sin(2 * Math.PI * swim);
+  const finBeat = libm.sin(2 * Math.PI * swim);
   const finWave = swim;
   if (b.form === "octopus") {
     const bob =
@@ -581,7 +582,7 @@ function bodyOf(b: CephalopodBuild, pose: Pose): Body {
       const t = smoothstep((mid - shape.head * 0.55) / 0.45);
       const a = lerp(pose.headPitch, pose.mantlePitch, t) * DEG;
       const step = d[i]! - d[i - 1]!;
-      p = add3(p, [-Math.cos(a) * step, 0, Math.sin(a) * step]);
+      p = add3(p, [-libm.cos(a) * step, 0, libm.sin(a) * step]);
     }
     pts.push(p);
     // The mantle narrows in a jet; the head does not.
@@ -632,13 +633,13 @@ function crownRoot(
 ): { readonly p: V3; readonly out: V3 } {
   const x = body.st[0]!;
   const a = theta * DEG;
-  const out = add3(scale3(x.l, Math.sin(a)), scale3(x.u, Math.cos(a)));
+  const out = add3(scale3(x.l, libm.sin(a)), scale3(x.u, libm.cos(a)));
   return {
     p: add3(
       x.p,
       add3(
-        scale3(x.l, 0.8 * x.rx * Math.sin(a)),
-        scale3(x.u, 0.8 * x.ry * Math.cos(a)),
+        scale3(x.l, 0.8 * x.rx * libm.sin(a)),
+        scale3(x.u, 0.8 * x.ry * libm.cos(a)),
       ),
     ),
     out: norm3(out),
@@ -647,7 +648,7 @@ function crownRoot(
 
 /** An arm's radius along it: stout at its root, tapering to a fine tip. */
 function armRadius(r0: number): (u: number) => number {
-  return (u) => r0 * (0.06 + 0.94 * Math.pow(1 - u, 1.15));
+  return (u) => r0 * (0.06 + 0.94 * libm.pow(1 - u, 1.15));
 }
 
 /**
@@ -721,7 +722,7 @@ function groundArm(
   // steps' length, and at most half the arm, can drop through.
   const ground = radius(0.25);
   const drop = Math.max(0.005, root.p[2] - ground);
-  const arcOf = (a: number): number => (drop * a) / (1 - Math.cos(a));
+  const arcOf = (a: number): number => (drop * a) / (1 - libm.cos(a));
   const wanted =
     (42 + 22 * f.curl - 18 * f.spread - 10 * f.flat - 22 * step.lift) * DEG;
   const dipA = clamp(
@@ -730,11 +731,11 @@ function groundArm(
     angleFor(arcOf, (3 * L) / STRAND_STEPS),
   );
   const dip = dipA / DEG;
-  const heading: V3 = [Math.cos(yaw * DEG), side * Math.sin(yaw * DEG), 0];
+  const heading: V3 = [libm.cos(yaw * DEG), side * libm.sin(yaw * DEG), 0];
   const d0 = norm3(
-    add3(scale3(heading, Math.cos(dip * DEG)), [0, 0, -Math.sin(dip * DEG)]),
+    add3(scale3(heading, libm.cos(dip * DEG)), [0, 0, -libm.sin(dip * DEG)]),
   );
-  const rho = drop / (1 - Math.cos(dipA));
+  const rho = drop / (1 - libm.cos(dipA));
   const s1 = rho * dipA;
   const sign = -1;
   const share = CURL_SHARE[side < 0 ? 0 : 1]![pair]!;
@@ -746,7 +747,7 @@ function groundArm(
   const lift = (3 + 9 * step.lift) * DEG;
   const hp = norm3(cross3(heading, [0, 0, 1]), [0, 1, 0]);
   const tilted = (h: V3): V3 =>
-    add3(scale3([0, 0, 1], sign * Math.cos(lift)), scale3(h, Math.sin(lift)));
+    add3(scale3([0, 0, 1], sign * libm.cos(lift)), scale3(h, libm.sin(lift)));
   // The curl turns toward axis × heading: that way must rise.
   const axis =
     cross3(tilted(hp), heading)[2] >= 0 ? tilted(hp) : tilted(scale3(hp, -1));
@@ -764,7 +765,7 @@ function groundArm(
     const k =
       ((2 * Math.PI) / Math.max(1e-6, L - s1)) *
       share *
-      (turns0 + turns1 * 3.5 * Math.pow(v, 2.5));
+      (turns0 + turns1 * 3.5 * libm.pow(v, 2.5));
     // An arm curls toward its suckers, so lying on the bottom it turns
     // them from the bottom to the inside of its curl, a quarter twist
     // over the first third of its run along it.
@@ -814,7 +815,7 @@ function waterArm(
   const sag = (pair - 1.5) * -0.06 - 0.1;
   const T0 = norm3(
     add3(
-      add3(scale3(x0.t, Math.cos(out)), scale3(root.out, Math.sin(out))),
+      add3(scale3(x0.t, libm.cos(out)), scale3(root.out, libm.sin(out))),
       scale3(x0.u, sag * (1 - f.spread)),
     ),
   );
@@ -872,7 +873,7 @@ function tentacleOf(
   const out = (4 + 18 * f.spread) * DEG * (1 - pose.strike);
   const T0 = norm3(
     add3(
-      add3(scale3(x0.t, Math.cos(out)), scale3(root.out, Math.sin(out))),
+      add3(scale3(x0.t, libm.cos(out)), scale3(root.out, libm.sin(out))),
       scale3(x0.u, -0.12 * (1 - pose.strike)),
     ),
   );
@@ -1002,7 +1003,7 @@ function oval(
 ): [number, number][] {
   return Array.from({ length: n }, (_, i) => {
     const a = (2 * Math.PI * i) / n;
-    return [kAt(body, x + half * Math.cos(a)), theta + wide * Math.sin(a)];
+    return [kAt(body, x + half * libm.cos(a)), theta + wide * libm.sin(a)];
   });
 }
 
@@ -1012,7 +1013,7 @@ function oval(
  * fades, where square ends would read as a plate set into the side.
  */
 function underside(from: number, to: number): (readonly [number, number])[] {
-  const half = (u: number): number => 36 * Math.sqrt(Math.sin(Math.PI * u));
+  const half = (u: number): number => 36 * Math.sqrt(libm.sin(Math.PI * u));
   const us = Array.from({ length: 17 }, (_, i) => i / 16);
   return [
     ...us.map((u) => [lerp(from, to, u), 180 - half(u)] as const),
@@ -1083,12 +1084,12 @@ function ovalOf(o: readonly Vec[], tol: number): P.Subpath | undefined {
   }
   // Points even round an ellipse spread as half the sum of its axes' squares.
   const half = (sxx + syy) / 2;
-  const root = Math.sqrt(((sxx - syy) / 2) ** 2 + sxy * sxy);
+  const root = Math.sqrt(libm.pow((sxx - syy) / 2, 2) + sxy * sxy);
   const big = Math.sqrt(2 * (half + root));
   const small = Math.sqrt(2 * Math.max(0, half - root));
-  const turn = 0.5 * Math.atan2(2 * sxy, sxx - syy);
-  const ux = Math.cos(turn);
-  const uy = Math.sin(turn);
+  const turn = 0.5 * libm.atan2(2 * sxy, sxx - syy);
+  const ux = libm.cos(turn);
+  const uy = libm.sin(turn);
   if (small < 1e-9) {
     return undefined;
   }
@@ -1223,9 +1224,9 @@ function rigidFit(
     dot += px * qx + py * qy;
     crs += px * qy - py * qx;
   }
-  const turn = n === 1 ? 0 : Math.atan2(crs, dot);
-  const c = Math.cos(turn);
-  const s = Math.sin(turn);
+  const turn = n === 1 ? 0 : libm.atan2(crs, dot);
+  const c = libm.cos(turn);
+  const s = libm.sin(turn);
   for (let i = 0; i < n; i++) {
     const px = a[i]![0] - ax;
     const py = a[i]![1] - ay;
@@ -1544,7 +1545,7 @@ function tubeOutline(
       i === a || i === c
         ? 0
         : Math.abs(
-            Math.atan2(
+            libm.atan2(
               (v[0] - u[0]) * (w[1] - v[1]) - (v[1] - u[1]) * (w[0] - v[0]),
               (v[0] - u[0]) * (w[0] - v[0]) + (v[1] - u[1]) * (w[1] - v[1]),
             ),
@@ -1703,7 +1704,7 @@ function eyeFrame(
   const x = body.st[at(body, ed)]!;
   const a = theta * DEG;
   const n = norm3(
-    add3(scale3(x.l, Math.sin(a) / x.rx), scale3(x.u, Math.cos(a) / x.ry)),
+    add3(scale3(x.l, libm.sin(a) / x.rx), scale3(x.u, libm.cos(a) / x.ry)),
   );
   const a1 = norm3(sub3(x.t, scale3(n, dot3(x.t, n))));
   const a2 = cross3(n, a1);
@@ -1725,13 +1726,13 @@ function pupilShape(
     const k = kind === "round" ? 0.42 + 0.2 * dilate : 0.6;
     return Array.from({ length: n }, (_, i) => {
       const a = (2 * Math.PI * i) / n;
-      return [k * r * Math.cos(a), k * r * Math.sin(a)];
+      return [k * r * libm.cos(a), k * r * libm.sin(a)];
     });
   }
   if (kind === "pinhole") {
     return Array.from({ length: n }, (_, i) => {
       const a = (2 * Math.PI * i) / n;
-      return [0.16 * r * Math.cos(a), 0.16 * r * Math.sin(a)];
+      return [0.16 * r * libm.cos(a), 0.16 * r * libm.sin(a)];
     });
   }
   if (kind === "bar") {
@@ -1740,9 +1741,9 @@ function pupilShape(
     const h = (0.17 + 0.25 * dilate) * r;
     return Array.from({ length: n }, (_, i) => {
       const a = (2 * Math.PI * i) / n;
-      const cx = Math.cos(a);
-      const sy = Math.sin(a);
-      return [w * Math.sign(cx) * Math.pow(Math.abs(cx), 0.45), h * sy];
+      const cx = libm.cos(a);
+      const sy = libm.sin(a);
+      return [w * Math.sign(cx) * libm.pow(Math.abs(cx), 0.45), h * sy];
     });
   }
   // A cuttlefish's W: a band dipping twice, its arms rising at either end.
@@ -1750,7 +1751,7 @@ function pupilShape(
   const bot: [number, number][] = [];
   for (let i = 0; i <= 12; i++) {
     const x = lerp(-0.78, 0.78, i / 12);
-    const y = 0.28 * Math.cos((x / 0.78) * 2 * Math.PI) * r + 0.06 * r;
+    const y = 0.28 * libm.cos((x / 0.78) * 2 * Math.PI) * r + 0.06 * r;
     const thick = (0.16 + 0.06 * Math.abs(x)) * r;
     top.push([x * r, y + thick / 2]);
     bot.push([x * r, y - thick / 2]);
@@ -2101,7 +2102,7 @@ function ellipseOn(
     const t = (2 * Math.PI * i) / 10;
     return project(
       cam,
-      add3(c, add3(scale3(a, ra * Math.cos(t)), scale3(bb, rb * Math.sin(t)))),
+      add3(c, add3(scale3(a, ra * libm.cos(t)), scale3(bb, rb * libm.sin(t)))),
     );
   });
 }
@@ -2199,12 +2200,12 @@ export function finPts(
       beat = 26 * pose.finBeat * DEG;
     } else {
       // A skirt the mantle's length, rippling in waves along it.
-      span = b.q.finWidth * Math.pow(Math.sin(Math.PI * clamp(f * 1.02)), 0.35);
-      const env = Math.sin(Math.PI * pose.finWave);
+      span = b.q.finWidth * libm.pow(libm.sin(Math.PI * clamp(f * 1.02)), 0.35);
+      const env = libm.sin(Math.PI * pose.finWave);
       beat =
-        38 * DEG * env * Math.sin(2 * Math.PI * (2.5 * f - pose.finWave * 2));
+        38 * DEG * env * libm.sin(2 * Math.PI * (2.5 * f - pose.finWave * 2));
     }
-    const dir = add3(scale3(l, Math.cos(beat)), scale3(u, Math.sin(beat)));
+    const dir = add3(scale3(l, libm.cos(beat)), scale3(u, libm.sin(beat)));
     inner.push(root);
     outer.push(add3(root, scale3(dir, span)));
   }
@@ -2235,11 +2236,11 @@ const SHELL_STEPS = 88;
  */
 function lipAt(shell: Shell, theta: number, e = 1): V3 {
   const ap = shell.st[shell.st.length - 1]!;
-  const s = Math.sin(theta * DEG);
+  const s = libm.sin(theta * DEG);
   return add3(
     add3(ap.p, scale3(ap.l, ap.rx * s * Math.sqrt(1 - 0.2 * e * e))),
     add3(
-      scale3(ap.u, ap.ry * Math.cos(theta * DEG)),
+      scale3(ap.u, ap.ry * libm.cos(theta * DEG)),
       scale3(ap.t, 0.12 * e * s * s),
     ),
   );
@@ -2309,9 +2310,9 @@ function coilArc(
     const a = lerp(a0, a1, i / n);
     const r = share * shell.rOut(a);
     return project(cam, [
-      shell.center[0] + r * Math.cos(a),
+      shell.center[0] + r * libm.cos(a),
       0,
-      shell.center[2] + r * Math.sin(a),
+      shell.center[2] + r * libm.sin(a),
     ]);
   });
 }
@@ -2357,11 +2358,11 @@ function shellPath(cam: Camera, view: View, shell: Shell): P.Path {
 
 /** The aperture's angle round the coil: where the whorl's growth runs level, below the center. */
 export function shellOf(b: CephalopodBuild): Shell {
-  const growth = Math.log(b.q.coil) / (Math.PI / 2);
-  const end = -Math.atan(1 / growth);
-  const W = Math.exp(2 * Math.PI * growth);
+  const growth = libm.log(b.q.coil) / (Math.PI / 2);
+  const end = -libm.atan(1 / growth);
+  const W = libm.exp(2 * Math.PI * growth);
   const center: V3 = [-0.42, 0, 1.0];
-  const rOut = (a: number): number => Math.exp(growth * (a - end));
+  const rOut = (a: number): number => libm.exp(growth * (a - end));
   const n = SHELL_STEPS;
   const pts: V3[] = [];
   const xs: number[] = [];
@@ -2376,16 +2377,16 @@ export function shellOf(b: CephalopodBuild): Shell {
     const rc = (ro + ri) / 2;
     const h = (ro - ri) / 2;
     const p: V3 = [
-      center[0] + rc * Math.cos(a),
+      center[0] + rc * libm.cos(a),
       0,
-      center[2] + rc * Math.sin(a),
+      center[2] + rc * libm.sin(a),
     ];
     const t = norm3([
-      growth * Math.cos(a) - Math.sin(a),
+      growth * libm.cos(a) - libm.sin(a),
       0,
-      growth * Math.sin(a) + Math.cos(a),
+      growth * libm.sin(a) + libm.cos(a),
     ]);
-    const radial: V3 = [Math.cos(a), 0, Math.sin(a)];
+    const radial: V3 = [libm.cos(a), 0, libm.sin(a)];
     const u = norm3(sub3(radial, scale3(t, dot3(radial, t))));
     pts.push(p);
     xs.push(h * 0.82);
@@ -2434,10 +2435,10 @@ function dome(
   const xs: number[] = [];
   const ys: number[] = [];
   for (let i = 0; i <= n; i++) {
-    const x = lerp(front, back, Math.pow(i / n, 1.8));
+    const x = lerp(front, back, libm.pow(i / n, 1.8));
     const e = 1 - clamp((front - x) / round);
-    const taper = Math.max(0.02, Math.pow(1 - Math.pow(e, 2.2), 1 / 2.2));
-    pts.push(add3(ap.p, [x, 0, -0.5 * Math.pow(Math.max(0, x), 1.6)]));
+    const taper = Math.max(0.02, libm.pow(1 - libm.pow(e, 2.2), 1 / 2.2));
+    pts.push(add3(ap.p, [x, 0, -0.5 * libm.pow(Math.max(0, x), 1.6)]));
     xs.push(ap.rx * rx * taper);
     ys.push(ap.ry * ry * taper);
   }
@@ -2449,10 +2450,10 @@ function nautilusOf(b: CephalopodBuild): Nautilus {
   const shell = shellOf(b);
   const ap = shell.st[shell.st.length - 1]!;
   const jp = b.jet === 0 ? 0 : cycle(b.jet).phase;
-  const pulse = Math.sin(Math.PI * jp);
+  const pulse = libm.sin(Math.PI * jp);
   const withdraw = clamp(f.curl + 0.2 * pulse);
   const flow =
-    jp > 0.2 && jp < 0.75 ? Math.sin(Math.PI * ((jp - 0.2) / 0.55)) : 0;
+    jp > 0.2 && jp < 0.75 ? libm.sin(Math.PI * ((jp - 0.2) / 0.55)) : 0;
   // Out of the shell, the head fills the aperture and the hood lies over
   // it. Drawn in, the hood comes down over all the rest and closes it.
   const drawn = clamp(withdraw / 0.9);
@@ -2475,11 +2476,11 @@ function nautilusOf(b: CephalopodBuild): Nautilus {
     // Rings round the mouth, golden-angle spaced.
     const g = i * 137.508 * DEG;
     const rr = Math.sqrt((i + 0.5) / count);
-    const outward: V3 = [0, Math.sin(g), Math.cos(g)];
+    const outward: V3 = [0, libm.sin(g), libm.cos(g)];
     const root = add3(mouth, [
       0,
-      0.6 * ap.rx * rr * Math.sin(g),
-      0.42 * ap.ry * rr * Math.cos(g),
+      0.6 * ap.rx * rr * libm.sin(g),
+      0.42 * ap.ry * rr * libm.cos(g),
     ]);
     const T0 = norm3(add3([1, 0, 0], scale3(outward, fan * rr)));
     const L = Math.max(0.004, len * (0.62 + 0.38 * ((i * 0.618034) % 1)));
@@ -2544,8 +2545,8 @@ function nautilusEye(
   const th = -side * NAUTILUS_EYE;
   const n = norm3(
     add3(
-      scale3(x.l, Math.sin(th * DEG) / x.rx),
-      scale3(x.u, Math.cos(th * DEG) / x.ry),
+      scale3(x.l, libm.sin(th * DEG) / x.rx),
+      scale3(x.u, libm.cos(th * DEG) / x.ry),
     ),
   );
   const a1 = norm3(sub3(x.t, scale3(n, dot3(x.t, n))));
@@ -2587,15 +2588,15 @@ function stripesOf(
     // Each stripe a flame: waving as it runs from the inner wall out.
     for (let s = 0; s <= turn; s++) {
       const th = lerp(-150, 150, s / turn);
-      const wave = per * 0.5 * Math.sin((s / turn) * Math.PI * 3 + j);
-      pts.push([k0 + wave + per * 1.2 * (th / 150) ** 2, th]);
+      const wave = per * 0.5 * libm.sin((s / turn) * Math.PI * 3 + j);
+      pts.push([k0 + wave + per * 1.2 * libm.pow(th / 150, 2), th]);
     }
     for (let s = turn; s >= 0; s--) {
       const th = lerp(-150, 150, s / turn);
-      const wave = per * 0.5 * Math.sin((s / turn) * Math.PI * 3 + j);
+      const wave = per * 0.5 * libm.sin((s / turn) * Math.PI * 3 + j);
       // Each runs out to a point toward the umbilicus.
-      const broad = w * Math.sqrt(1 - (th / 150) ** 4);
-      pts.push([k0 + broad + wave + per * 1.2 * (th / 150) ** 2, th]);
+      const broad = w * Math.sqrt(1 - libm.pow(th / 150, 4));
+      pts.push([k0 + broad + wave + per * 1.2 * libm.pow(th / 150, 2), th]);
     }
     const o = patchOn(cam, st, pts);
     if (o !== null) {
@@ -2626,19 +2627,19 @@ function sectionOf(
   k: number,
 ): { readonly body: Element; readonly shell: Element } {
   const { center, rOut, end } = nt.shell;
-  const W = Math.exp(2 * Math.PI * nt.shell.b);
+  const W = libm.exp(2 * Math.PI * nt.shell.b);
   const arc = (a0: number, a1: number, share: number, n: number): Vec[] =>
     coilArc(cam, nt.shell, a0, a1, share, n);
   // A septum from the inner wall out, bowed back from the aperture.
   const bow = (a: number, s: number): Vec => {
     const ro = rOut(a);
     const r = lerp(ro / W, ro, s);
-    const back = 0.16 * Math.sin(Math.PI * s) * (ro - ro / W);
+    const back = 0.16 * libm.sin(Math.PI * s) * (ro - ro / W);
     const at = a - back / Math.max(0.05, r);
     return project(cam, [
-      center[0] + r * Math.cos(at),
+      center[0] + r * libm.cos(at),
       0,
-      center[2] + r * Math.sin(at),
+      center[2] + r * libm.sin(at),
     ]);
   };
   const septum = (a: number): Vec[] =>
@@ -3083,8 +3084,8 @@ function inkEl(
       const r = B * share * (0.34 + 0.14 * ((i * 0.618034 + turn) % 1));
       out.push(
         P.ellipse(
-          c[0] + (share * A - r * 1.15) * Math.cos(a),
-          c[1] + (share * B - r) * Math.sin(a),
+          c[0] + (share * A - r * 1.15) * libm.cos(a),
+          c[1] + (share * B - r) * libm.sin(a),
           r * 1.15,
           r,
         ),
@@ -3348,7 +3349,7 @@ function drawColeoid(b: CephalopodBuild): Element[] {
   const cloud = cycle(b.clouds).phase;
   if (cloud > 0) {
     const p = cloud;
-    const env = Math.sin(Math.PI * p);
+    const env = libm.sin(Math.PI * p);
     const total = body.d[n]!;
     for (const [j, off] of [0, 0.5].entries()) {
       const x = lerp(total + 0.15, -0.1, (p + off) % 1);
@@ -3379,7 +3380,7 @@ function drawColeoid(b: CephalopodBuild): Element[] {
       const pnt = surface(s, th);
       const a = th * DEG;
       const nrm = norm3(
-        add3(scale3(s.l, Math.sin(a) / s.rx), scale3(s.u, Math.cos(a) / s.ry)),
+        add3(scale3(s.l, libm.sin(a) / s.rx), scale3(s.u, libm.cos(a) / s.ry)),
       );
       if (dot3(nrm, v) < 0.15) {
         continue;
@@ -3601,9 +3602,9 @@ export function cephalopodAnchors(b: CephalopodBuild): Record<string, Vec> {
       const a = end - 70 * DEG;
       const r = 0.72 * rOut(a);
       out.bodyChamber = project(cam, [
-        center[0] + r * Math.cos(a),
+        center[0] + r * libm.cos(a),
         0,
-        center[2] + r * Math.sin(a),
+        center[2] + r * libm.sin(a),
       ]);
     }
     out.siphon = project(cam, nt.siphon.pts[nt.siphon.pts.length - 1]!);

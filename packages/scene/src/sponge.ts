@@ -87,6 +87,7 @@ import {
   tonerOf,
 } from "./tube.ts";
 import type { Drawn } from "./tube.ts";
+import * as libm from "./libm.ts";
 
 const DEG = Math.PI / 180;
 const TAU = 2 * Math.PI;
@@ -240,7 +241,7 @@ function knotted(knots: readonly Vec[], z: number): number {
     const [z1, r1] = knots[i + 1]!;
     if (z <= z1 || i + 2 === knots.length) {
       const t = clamp((z - z0) / (z1 - z0 || 1));
-      return lerp(r0, r1, (1 - Math.cos(Math.PI * t)) / 2);
+      return lerp(r0, r1, (1 - libm.cos(Math.PI * t)) / 2);
     }
   }
   return knots.at(-1)![1];
@@ -275,7 +276,7 @@ export function cupOf(form: SpongeForm, q: SpongeProportions, h = H): Cup {
   const mid = ro + half;
   const rim: Vec[] = Array.from({ length: 13 }, (_, i): Vec => {
     const t = (i / 12) * Math.PI;
-    return [mid + half * Math.cos(t), h + half * 0.8 * Math.sin(t)];
+    return [mid + half * libm.cos(t), h + half * 0.8 * libm.sin(t)];
   });
   const floor = Math.max(0.06 * h, h - q.depth * H);
   // A vase's wall thickens toward its floor; a barrel's and a tube's
@@ -297,7 +298,7 @@ export function cupOf(form: SpongeForm, q: SpongeProportions, h = H): Cup {
   const r0 = ri(floor + bowl);
   for (let i = 1; i <= 10; i++) {
     const t = (i / 10) * (Math.PI / 2);
-    inner.push([r0 * Math.cos(t), floor + bowl * (1 - Math.sin(t))]);
+    inner.push([r0 * libm.cos(t), floor + bowl * (1 - libm.sin(t))]);
   }
   return { outer, rim, inner, h, lip, ro, floor };
 }
@@ -315,10 +316,10 @@ function swellOf(
       const fade =
         smoothstep(clamp(v / 0.12)) * smoothstep(clamp((1 - v) / 0.1));
       const wob =
-        0.35 * Math.sin(3.1 * v + phase[0]!) +
-        0.2 * Math.sin(7.3 * v + phase[1]!);
-      const c = Math.cos(n * (a + wob / n));
-      return 1 + 0.07 * fade * (Math.pow(Math.max(0, c), 2.5) - 0.3);
+        0.35 * libm.sin(3.1 * v + phase[0]!) +
+        0.2 * libm.sin(7.3 * v + phase[1]!);
+      const c = libm.cos(n * (a + wob / n));
+      return 1 + 0.07 * fade * (libm.pow(Math.max(0, c), 2.5) - 0.3);
     };
   }
   if (b.surface === "knobby") {
@@ -330,7 +331,7 @@ function swellOf(
       for (const [ka, kv] of knobs) {
         const da = Math.abs(((a / TAU - ka + 1.5) % 1) - 0.5) * n * 1.1;
         const dv = (v - (0.1 + 0.8 * kv)) * n * 0.55;
-        s += Math.exp(-(da * da + dv * dv) * 2.2);
+        s += libm.exp(-(da * da + dv * dv) * 2.2);
       }
       return 1 + 0.06 * fade * Math.min(1.4, s);
     };
@@ -358,12 +359,12 @@ export function cupsOf(b: SpongeBuild): Placed[] {
     // Round a small base, each leaning out a little, the middle ones tallest.
     const a = (i / n) * TAU + rnd() * 0.8;
     const ring = n === 1 ? 0 : rm * (0.9 + 0.5 * rnd());
-    const o: V3 = [ring * Math.cos(a), ring * Math.sin(a) * 0.8, 0];
+    const o: V3 = [ring * libm.cos(a), ring * libm.sin(a) * 0.8, 0];
     const lean = n === 1 ? 0 : 6 + 10 * rnd();
     const axis = norm3([
-      Math.sin(lean * DEG) * Math.cos(a),
-      Math.sin(lean * DEG) * Math.sin(a),
-      Math.cos(lean * DEG),
+      libm.sin(lean * DEG) * libm.cos(a),
+      libm.sin(lean * DEG) * libm.sin(a),
+      libm.cos(lean * DEG),
     ]);
     const h = H * (i === 0 ? 1 : 0.55 + 0.4 * rnd());
     out.push({ f: frameAlong(o, axis), h, seed: b.seed + 17 * i });
@@ -528,8 +529,8 @@ function inflowOn(
     const r = 0.016 * (0.55 + 0.45 * (1 - ph));
     specks.push(
       Array.from({ length: 8 }, (_, j): Vec => [
-        c[0] + r * Math.cos((j / 8) * TAU),
-        c[1] + r * Math.sin((j / 8) * TAU),
+        c[0] + r * libm.cos((j / 8) * TAU),
+        c[1] + r * libm.sin((j / 8) * TAU),
       ]),
     );
   }
@@ -550,7 +551,7 @@ function plumeExtent(
     const a = (j / 8) * TAU;
     const w = radius * 0.55 * 1.9 + 0.014;
     extent.push(
-      onPage(k, inFrame(f0, [w * Math.cos(a), w * Math.sin(a), reach + 0.02])),
+      onPage(k, inFrame(f0, [w * libm.cos(a), w * libm.sin(a), reach + 0.02])),
     );
   }
 }
@@ -576,8 +577,8 @@ function outflowFrom(
     const spread = 1 + 0.9 * ph;
     const at = (t: number): V3 =>
       inFrame(f, [
-        off * spread * Math.cos(a),
-        off * spread * Math.sin(a),
+        off * spread * libm.cos(a),
+        off * spread * libm.sin(a),
         reach * t,
       ]);
     // A streak as long as the water runs in a moment: the jet is fast.
@@ -647,7 +648,7 @@ function cupDrawing(b: SpongeBuild): Drawing {
                 const a = (j / 32) * TAU;
                 return onPage(
                   k,
-                  inFrame(c.f, [r * Math.cos(a), r * Math.sin(a), z]),
+                  inFrame(c.f, [r * libm.cos(a), r * libm.sin(a), z]),
                 );
               }),
               true,
@@ -695,8 +696,8 @@ function cupDrawing(b: SpongeBuild): Drawing {
       onPage(
         k,
         inFrame(c.f, [
-          cup.ro * Math.cos((j / 48) * TAU),
-          cup.ro * Math.sin((j / 48) * TAU),
+          cup.ro * libm.cos((j / 48) * TAU),
+          cup.ro * libm.sin((j / 48) * TAU),
           cup.h,
         ]),
       ),
@@ -716,15 +717,15 @@ function cupDrawing(b: SpongeBuild): Drawing {
         const a = ((j + 0.5 * (j % 2)) / crown) * TAU;
         const len = b.q.fringe * H * (0.8 + 0.4 * ((j * 0.618) % 1));
         const base = inFrame(c.f, [
-          cup.ro * 1.05 * Math.cos(a),
-          cup.ro * 1.05 * Math.sin(a),
+          cup.ro * 1.05 * libm.cos(a),
+          cup.ro * 1.05 * libm.sin(a),
           cup.h,
         ]);
         const tip = add3(
           base,
           inFrame({ ...c.f, o: [0, 0, 0] }, [
-            0.22 * len * Math.cos(a),
-            0.22 * len * Math.sin(a),
+            0.22 * len * libm.cos(a),
+            0.22 * len * libm.sin(a),
             len,
           ]),
         );
@@ -830,7 +831,7 @@ function reachOf(b: SpongeBuild): (a: number) => number {
   return (a) =>
     (H / 2) *
     0.86 *
-    (1 + waves.reduce((s, w) => s + w.amp * Math.cos(w.k * a + w.ph), 0)) *
+    (1 + waves.reduce((s, w) => s + w.amp * libm.cos(w.k * a + w.ph), 0)) *
     // Wider than deep, as a crust is seen spread on a stone.
     1;
 }
@@ -845,7 +846,7 @@ function chimneysOf(b: SpongeBuild): { at: Vec; h: number; r: number }[] {
     const a = u * TAU;
     const rho = Math.sqrt(v) * 0.72 * reach(a);
     out.push({
-      at: [rho * Math.cos(a), rho * Math.sin(a)],
+      at: [rho * libm.cos(a), rho * libm.sin(a)],
       h: b.q.chimney * H * (0.6 + 0.7 * rnd()),
       r: ((b.q.osculum * H) / 2) * (0.75 + 0.5 * rnd()),
     });
@@ -862,7 +863,7 @@ function reliefOf(b: SpongeBuild): (x: number, y: number) => number {
     for (const [bx, by] of bumps) {
       const dx = x - (bx - 0.5) * H;
       const dy = y - (by - 0.5) * H;
-      s += Math.exp(-(dx * dx + dy * dy) / (0.02 * H * H));
+      s += libm.exp(-(dx * dx + dy * dy) / (0.02 * H * H));
     }
     return t * 0.45 * Math.min(1.3, s);
   };
@@ -884,7 +885,7 @@ function heightOver(
   relief: (x: number, y: number) => number,
 ): (x: number, y: number) => number {
   return (x, y) => {
-    const v = Math.hypot(x, y) / reach(Math.atan2(y, x));
+    const v = Math.hypot(x, y) / reach(libm.atan2(y, x));
     if (v >= 1) {
       return 0;
     }
@@ -906,7 +907,7 @@ function chimneyCup(
   sheet: Sheet,
   reach: (a: number) => number,
 ): { base: V3; cup: Cup; f: Frame } {
-  const a = Math.atan2(c.at[1], c.at[0]);
+  const a = libm.atan2(c.at[1], c.at[0]);
   const base = sheet.at(
     a / TAU + (c.at[1] < 0 ? 1 : 0),
     Math.hypot(c.at[0], c.at[1]) / reach(a),
@@ -1134,8 +1135,8 @@ function branchDrawing(b: SpongeBuild): Drawing {
     const rr = r.at(-1)!;
     for (let i = 1; i <= 4; i++) {
       const t = (i / 4) * (Math.PI / 2);
-      pts.push(add3(last, scale3(d, rr * Math.sin(t) * 0.8)));
-      r.push(Math.max(0.004, rr * Math.cos(t)));
+      pts.push(add3(last, scale3(d, rr * libm.sin(t) * 0.8)));
+      r.push(Math.max(0.004, rr * libm.cos(t)));
     }
     return framed(
       pts,
@@ -1152,7 +1153,7 @@ function branchDrawing(b: SpongeBuild): Drawing {
     st.slice(0, -1).map((s0, j) => {
       const s1 = st[j + 1]!;
       const ang = (s: Station): number =>
-        Math.atan2(dot3(L, s.l), dot3(L, s.u)) / DEG;
+        libm.atan2(dot3(L, s.l), dot3(L, s.u)) / DEG;
       const a0 = ang(s0);
       const a1 = ang(s1);
       const near = ((depthOf(cam, s0.p) - d0) / (d1 - d0 || 1)) * 2 - 1;
@@ -1234,13 +1235,13 @@ function branchDrawing(b: SpongeBuild): Drawing {
       for (const side of [-1, 1] as const) {
         const off = side * 0.45;
         const n = norm3(
-          add3(scale3(s.l, Math.cos(off)), scale3(s.u, Math.sin(off))),
+          add3(scale3(s.l, libm.cos(off)), scale3(s.u, libm.sin(off))),
         );
         const p = add3(
           s.p,
           add3(
-            scale3(s.l, s.rx * 0.98 * Math.cos(off)),
-            scale3(s.u, s.ry * 0.98 * Math.sin(off)),
+            scale3(s.l, s.rx * 0.98 * libm.cos(off)),
+            scale3(s.u, s.ry * 0.98 * libm.sin(off)),
           ),
         );
         jets.push({ p, n });
@@ -1413,8 +1414,8 @@ function canalOutline(
 
 const ringAt = (c: Vec, r: number, n = 10): Vec[] =>
   Array.from({ length: n }, (_, i): Vec => [
-    c[0] + r * Math.cos((i / n) * TAU),
-    c[1] + r * Math.sin((i / n) * TAU),
+    c[0] + r * libm.cos((i / n) * TAU),
+    c[1] + r * libm.sin((i / n) * TAU),
   ]);
 
 /** The canals of a band of wall, by the system. */
@@ -1537,7 +1538,7 @@ function canalsIn(
         const rr = big * (0.9 + 0.6 * rnd());
         out.chambers.push(
           ringAt(
-            [e[0] + rr * Math.cos(a), e[1] + rr * Math.sin(a)],
+            [e[0] + rr * libm.cos(a), e[1] + rr * libm.sin(a)],
             Math.max(0.006, big * 0.32),
             8,
           ),
@@ -1573,7 +1574,7 @@ function cupSection(b: SpongeBuild): Drawing {
   const cup = cupOf(b.form, b.q, H);
   const k = lookFrom(ELEVATION[b.form]);
   // A point (x, z) of the cut face is (x, 0, z) in space.
-  const ce = Math.cos(ELEVATION[b.form] * DEG);
+  const ce = libm.cos(ELEVATION[b.form] * DEG);
   const pg = (p: Vec): Vec => [p[0], p[1] * ce];
   const on = (ps: readonly (readonly Vec[])[]): Vec[][] =>
     ps.map((l) => l.map(pg));
@@ -1823,18 +1824,18 @@ function cupSection(b: SpongeBuild): Drawing {
     const many = Math.round(56 * (cup.ro / 0.12));
     for (let j = 0; j < many; j++) {
       const a = ((j + 0.5 * (j % 2)) / many) * TAU;
-      if (Math.sin(a) < 0) {
+      if (libm.sin(a) < 0) {
         continue;
       }
       const len = b.q.fringe * H * (0.8 + 0.4 * ((j * 0.618) % 1));
       const base: V3 = [
-        cup.ro * 1.05 * Math.cos(a),
-        cup.ro * 1.05 * Math.sin(a),
+        cup.ro * 1.05 * libm.cos(a),
+        cup.ro * 1.05 * libm.sin(a),
         cup.h,
       ];
       const tip = add3(base, [
-        0.22 * len * Math.cos(a),
-        0.22 * len * Math.sin(a),
+        0.22 * len * libm.cos(a),
+        0.22 * len * libm.sin(a),
         len,
       ]);
       crown.push(P.polyline([onPage(k, base), onPage(k, tip)]));
@@ -1963,7 +1964,7 @@ function crustSection(b: SpongeBuild): Drawing {
     return lo;
   };
   const within = (r: (a: number) => number) => (x: number) =>
-    Math.hypot(x, y0) < r(Math.atan2(y0, x));
+    Math.hypot(x, y0) < r(libm.atan2(y0, x));
   const [xl, xr] = [-1, 1].map((sd) =>
     edge(within(reach), first.at[0], sd as 1 | -1),
   ) as [number, number];
@@ -2263,7 +2264,7 @@ function canalsAcross(
       const rr = big * (0.8 + 0.6 * rnd());
       c.chambers.push(
         ringAt(
-          [e[0] + rr * Math.cos(a), e[1] + rr * Math.sin(a)],
+          [e[0] + rr * libm.cos(a), e[1] + rr * libm.sin(a)],
           Math.max(0.006, big * 0.3),
           8,
         ),
@@ -2309,7 +2310,7 @@ function branchSection(b: SpongeBuild): Drawing {
   // A rounded tip.
   const tip: Vec[] = Array.from({ length: 9 }, (_, i) => {
     const a = (i / 8) * Math.PI;
-    return [half * 0.85 * Math.cos(a), len + half * 0.85 * Math.sin(a) * 0.9];
+    return [half * 0.85 * libm.cos(a), len + half * 0.85 * libm.sin(a) * 0.9];
   });
   const face = [...right, ...tip.slice(1, -1), ...mirror(right)];
   const paint = filled(b);
@@ -2553,8 +2554,8 @@ function wallDrawing(b: SpongeBuild): Drawing {
       Array.from({ length: 10 }, (_, i): Vec => {
         const a = (i / 10) * TAU;
         return [
-          p[0] + r * 1.15 * Math.cos(a) * uy + r * 0.9 * Math.sin(a) * ux,
-          p[1] - r * 1.15 * Math.cos(a) * ux + r * 0.9 * Math.sin(a) * uy,
+          p[0] + r * 1.15 * libm.cos(a) * uy + r * 0.9 * libm.sin(a) * ux,
+          p[1] - r * 1.15 * libm.cos(a) * ux + r * 0.9 * libm.sin(a) * uy,
         ];
       }),
     );
@@ -2580,7 +2581,7 @@ function wallDrawing(b: SpongeBuild): Drawing {
         Array.from({ length: 14 }, (_, i): Vec => {
           const s = i / 13;
           const amp = r * 0.55 * s * w.pump;
-          const off = amp * Math.sin(TAU * (1.2 * s - w.flow * 3) + n);
+          const off = amp * libm.sin(TAU * (1.2 * s - w.flow * 3) + n);
           return [
             c0[0] + ux * fl * s - uy * off,
             c0[1] + uy * fl * s + ux * off,
@@ -2593,17 +2594,17 @@ function wallDrawing(b: SpongeBuild): Drawing {
   const chamber = (c: Vec, out: Vec, n: number): void => {
     const R = (CELLS.chamber / 2) * um;
     chambers.push(ringAt(c, R * 1.05, 24));
-    const a0 = Math.atan2(out[1] - c[1], out[0] - c[0]);
+    const a0 = libm.atan2(out[1] - c[1], out[0] - c[0]);
     const count = 16;
     for (let i = 0; i < count; i++) {
       const a = a0 + ((i + 1) / (count + 1)) * TAU;
       // The apopyle: a gap in the ring facing the excurrent canal.
-      if (Math.abs(Math.atan2(Math.sin(a - a0), Math.cos(a - a0))) < 0.45) {
+      if (Math.abs(libm.atan2(libm.sin(a - a0), libm.cos(a - a0))) < 0.45) {
         continue;
       }
       const p: Vec = [
-        c[0] + R * 0.82 * Math.cos(a),
-        c[1] + R * 0.82 * Math.sin(a),
+        c[0] + R * 0.82 * libm.cos(a),
+        c[1] + R * 0.82 * libm.sin(a),
       ];
       choanocyte(p, c, n + i);
     }
@@ -2627,12 +2628,12 @@ function wallDrawing(b: SpongeBuild): Drawing {
       pinacocytes.push(
         Array.from({ length: 16 }, (_, i): Vec => {
           const a = (i / 16) * TAU;
-          const deep = Math.abs(Math.cos(a)) < 0.3 ? 1.6 : 1;
+          const deep = Math.abs(libm.cos(a)) < 0.3 ? 1.6 : 1;
           return [
-            m + (w / 2) * 0.96 * Math.cos(a),
-            Math.sin(a) > 0
-              ? y - t * 0.1 * (1 - Math.sin(a))
-              : y - t * 0.1 + 2 * t * deep * Math.sin(a),
+            m + (w / 2) * 0.96 * libm.cos(a),
+            libm.sin(a) > 0
+              ? y - t * 0.1 * (1 - libm.sin(a))
+              : y - t * 0.1 + 2 * t * deep * libm.sin(a),
           ];
         }),
       );
@@ -2644,8 +2645,8 @@ function wallDrawing(b: SpongeBuild): Drawing {
       Array.from({ length: 14 }, (_, i): Vec => {
         const a = (i / 14) * TAU;
         const k =
-          1 + 0.35 * Math.sin(3 * a + s) + 0.2 * Math.sin(5 * a + 2 * s);
-        return [c[0] + r * k * Math.cos(a), c[1] + r * k * 0.8 * Math.sin(a)];
+          1 + 0.35 * libm.sin(3 * a + s) + 0.2 * libm.sin(5 * a + 2 * s);
+        return [c[0] + r * k * libm.cos(a), c[1] + r * k * 0.8 * libm.sin(a)];
       }),
     );
     nuclei.push(ringAt(c, r * 0.35, 8));
@@ -2653,15 +2654,15 @@ function wallDrawing(b: SpongeBuild): Drawing {
   const oxea = (c: Vec, ang: number, len: number): void => {
     const L = len * um;
     const w = (CELLS.oxeaWidth / 2) * um;
-    const ux = Math.cos(ang);
-    const uy = Math.sin(ang);
+    const ux = libm.cos(ang);
+    const uy = libm.sin(ang);
     spicules.push(
       Array.from({ length: 14 }, (_, i): Vec => {
         const t = i < 7 ? i / 6 : (13 - i) / 6;
         const s = (t - 0.5) * L;
         const ww =
           w *
-          Math.sqrt(Math.max(0, 1 - Math.pow(2 * t - 1, 6))) *
+          Math.sqrt(Math.max(0, 1 - libm.pow(2 * t - 1, 6))) *
           (i < 7 ? 1 : -1);
         return [c[0] + ux * s - uy * ww, c[1] + uy * s + ux * ww];
       }),
@@ -2675,7 +2676,7 @@ function wallDrawing(b: SpongeBuild): Drawing {
       spicules.push(
         capsulePts(
           c,
-          [c[0] + L * Math.cos(a), c[1] + L * Math.sin(a)],
+          [c[0] + L * libm.cos(a), c[1] + L * libm.sin(a)],
           w,
           w * 0.2,
           4,

@@ -24,6 +24,7 @@ import {
 import type { Bone, Effector } from "./skeleton.ts";
 import { bone, gaitPhase } from "./skeleton.ts";
 import { clamp } from "./kit.ts";
+import * as libm from "./libm.ts";
 
 /** The shapes a bone can wear, each laid along it from root to end. */
 export const SHAPES = [
@@ -425,12 +426,12 @@ function quadruped(): Plan {
       };
       for (const [tag, lead] of Object.entries(leads)) {
         const a = 2 * Math.PI * gaitPhase(count + lead);
-        const swing = Math.max(0, Math.sin(a));
-        out[`leg${tag}`] = 20 * Math.cos(a) * ease;
+        const swing = Math.max(0, libm.sin(a));
+        out[`leg${tag}`] = 20 * libm.cos(a) * ease;
         out[`shin${tag}`] = (tag.startsWith("Back") ? 36 : -40) * swing * ease;
       }
-      out.tail = 8 * Math.sin(2 * Math.PI * gaitPhase(count)) * ease;
-      out.neck = 3 * Math.sin(4 * Math.PI * gaitPhase(count)) * ease;
+      out.tail = 8 * libm.sin(2 * Math.PI * gaitPhase(count)) * ease;
+      out.neck = 3 * libm.sin(4 * Math.PI * gaitPhase(count)) * ease;
       return out;
     },
     ground: true,
@@ -576,11 +577,11 @@ function winged(): Plan {
       const a = 2 * Math.PI * gaitPhase(count);
       const ease = easeIn(count);
       return {
-        leg: 18 * Math.sin(a) * ease,
-        legFar: -18 * Math.sin(a) * ease,
-        foot: -24 * Math.max(0, Math.cos(a)) * ease,
-        footFar: -24 * Math.max(0, -Math.cos(a)) * ease,
-        neck: 8 * Math.sin(2 * a) * ease,
+        leg: 18 * libm.sin(a) * ease,
+        legFar: -18 * libm.sin(a) * ease,
+        foot: -24 * Math.max(0, libm.cos(a)) * ease,
+        footFar: -24 * Math.max(0, -libm.cos(a)) * ease,
+        neck: 8 * libm.sin(2 * a) * ease,
       };
     },
     flap: (count) => {
@@ -590,8 +591,8 @@ function winged(): Plan {
       // Down and up again each beat, the tip trailing the stroke.
       const a = 2 * Math.PI * gaitPhase(count);
       const ease = easeIn(count);
-      const down = 50 * Math.sin(a) * ease;
-      const lag = 26 * Math.sin(a - 0.9) * ease;
+      const down = 50 * libm.sin(a) * ease;
+      const lag = 26 * libm.sin(a - 0.9) * ease;
       return {
         wing: down,
         wingTip: lag,
@@ -726,11 +727,11 @@ function legs(pairs: number): Plan {
           const a = 2 * Math.PI * gaitPhase(count + set / 2);
           const tag = `${i}${isFar ? "Far" : ""}`;
           out[`leg${tag}`] =
-            -16 * Math.cos(a) * ease + 14 * Math.max(0, Math.sin(a)) * ease;
-          out[`shin${tag}`] = 10 * Math.max(0, Math.sin(a)) * ease;
+            -16 * libm.cos(a) * ease + 14 * Math.max(0, libm.sin(a)) * ease;
+          out[`shin${tag}`] = 10 * Math.max(0, libm.sin(a)) * ease;
         }
       }
-      out.feeler = 6 * Math.sin(4 * Math.PI * gaitPhase(count)) * ease;
+      out.feeler = 6 * libm.sin(4 * Math.PI * gaitPhase(count)) * ease;
       return out;
     },
     ground: true,

@@ -6,6 +6,7 @@
  */
 
 import type { Ease } from "./beat.ts";
+import * as libm from "./libm.ts";
 
 /** Maps linear progress to eased progress. */
 export function ease(kind: Ease, t: number): number {
@@ -16,7 +17,7 @@ export function ease(kind: Ease, t: number): number {
     case "in":
       return x * x * x;
     case "out":
-      return 1 - (1 - x) ** 3;
+      return 1 - libm.pow(1 - x, 3);
     case "snap":
       // At once, on the word the change starts at, not when its span ends.
       return x > 0 ? 1 : 0;

@@ -12,6 +12,7 @@
 import type { Ink, InkMark } from "./component.ts";
 import type { Box, Vec } from "./geometry.ts";
 import { EMPTY_BOX, boxHeight, boxWidth, union } from "./geometry.ts";
+import * as libm from "./libm.ts";
 
 /**
  * The marks that make a drawing's outline: those that enclose area and
@@ -120,7 +121,7 @@ export function lengthWithin(m: InkMark, points: readonly Vec[]): number {
 /** The ways out tried, every tenth of a right angle. */
 const WAYS = Array.from({ length: 40 }, (_, i): Vec => {
   const a = (i * Math.PI) / 20;
-  return [Math.cos(a), Math.sin(a)];
+  return [libm.cos(a), libm.sin(a)];
 });
 
 const waysOut = new WeakMap<InkMark, Map<string, number>>();
@@ -625,7 +626,7 @@ export function runAlong(
 }
 
 /** How near parallel, as a cosine, a line runs along another: 25°. */
-const ALONG = Math.cos((25 * Math.PI) / 180);
+const ALONG = libm.cos((25 * Math.PI) / 180);
 
 /**
  * The pieces of a mark's lines that reach into a box, in order, as

@@ -66,6 +66,7 @@ import {
   surface,
   toViewer,
 } from "./tube.ts";
+import * as libm from "./libm.ts";
 
 const DEG = Math.PI / 180;
 
@@ -151,9 +152,9 @@ function keptSmooth(pts: readonly Vec[], closed: boolean): readonly Vec[] {
     const p = pts[i]!;
     const c = pts[(i + 1) % n]!;
     const t =
-      Math.atan2(c[1] - p[1], c[0] - p[0]) -
-      Math.atan2(p[1] - a[1], p[0] - a[0]);
-    return Math.abs(Math.atan2(Math.sin(t), Math.cos(t)));
+      libm.atan2(c[1] - p[1], c[0] - p[0]) -
+      libm.atan2(p[1] - a[1], p[0] - a[0]);
+    return Math.abs(libm.atan2(libm.sin(t), libm.cos(t)));
   };
   for (let m = 0; m < ks.length; m++) {
     const i = ks[m]!;
@@ -254,7 +255,7 @@ const ELEVATION: Readonly<Record<AnnelidForm, number>> = {
 
 export const cameraFor = (form: AnnelidForm, view: View): Camera => {
   const e = (view === "above" ? 90 : ELEVATION[form]) * DEG;
-  return { cos: Math.cos(e), sin: Math.sin(e) };
+  return { cos: libm.cos(e), sin: libm.sin(e) };
 };
 
 // ----- Moods ----------------------------------------------------------------------
@@ -482,7 +483,7 @@ function girth(b: AnnelidBuild, u: number, sigma: number): number {
     case "lugworm": {
       const trunk = 2 + b.chaetigers;
       const head = lerp(0.55, 1, ss(clamp(sigma / 4)));
-      const fat = 1 - 0.1 * Math.pow((sigma - 10) / 10, 2);
+      const fat = 1 - 0.1 * libm.pow((sigma - 10) / 10, 2);
       const tail = ss(clamp((sigma - trunk + 1.5) / 3));
       return head * lerp(clamp(fat, 0.85, 1), 0.46, tail);
     }
@@ -528,7 +529,7 @@ export function waveAt(
     return 0;
   }
   // Toward the head short, toward the tail long.
-  return -STRAIN * envelope(p) * Math.sin(2 * Math.PI * x);
+  return -STRAIN * envelope(p) * libm.sin(2 * Math.PI * x);
 }
 
 /** Where a peristaltic wave's anchor is, the middle of its squeeze. */
@@ -617,7 +618,7 @@ function poseOf(b: AnnelidBuild): Pose {
       const bend = b.form === "earthworm" ? 7 : 5;
       return {
         yaw: (u) =>
-          bend * Math.sin(Math.PI * (1.3 * u + 0.1)) +
+          bend * libm.sin(Math.PI * (1.3 * u + 0.1)) +
           18 * s.raise * (1 - smoothstep(clamp(u / 0.2))),
         pitch: (u) => 40 * s.raise * (1 - smoothstep(clamp(u / 0.18))),
       };
@@ -629,7 +630,7 @@ function poseOf(b: AnnelidBuild): Pose {
         yaw: () => 0,
         // Going back from the head: up the arch, then down it.
         pitch: (u) =>
-          -(top * Math.sin(2 * Math.PI * u)) / DEG +
+          -(top * libm.sin(2 * Math.PI * u)) / DEG +
           // Questing: standing on its hind sucker, the body reaching up
           // and forward, curving over at its head.
           s.raise *
@@ -645,13 +646,13 @@ function poseOf(b: AnnelidBuild): Pose {
         yaw: (u) =>
           amp *
           lerp(0.35, 1, smoothstep(clamp(u / 0.3))) *
-          Math.sin(2 * Math.PI * (SWIM_WAVES * u + phase)),
+          libm.sin(2 * Math.PI * (SWIM_WAVES * u + phase)),
         pitch: () => 0,
       };
     }
     case "fanworm":
       return {
-        yaw: (u) => 6 * Math.sin(Math.PI * u),
+        yaw: (u) => 6 * libm.sin(Math.PI * u),
         pitch: () => 0,
       };
   }
@@ -771,13 +772,13 @@ export function solveBody(b: AnnelidBuild, flat = false): Body {
     if (x < 0) {
       // The prostomium, rounded to a tip.
       const t = 1 - x / -pro;
-      r = girth(b, 0, 0) * Math.sqrt(clamp(1 - Math.pow(1 - t, 2)));
+      r = girth(b, 0, 0) * Math.sqrt(clamp(1 - libm.pow(1 - t, 2)));
     } else {
       r = girth(b, u, x) / Math.sqrt(stretch[i]!);
       // The last rings rounded to the end.
       const end = n - x;
       if (end < round) {
-        r *= Math.sqrt(clamp(1 - Math.pow(1 - end / round, 2), 0.02, 1));
+        r *= Math.sqrt(clamp(1 - libm.pow(1 - end / round, 2), 0.02, 1));
       }
     }
     r = Math.max(r, 0.015) * radius;
@@ -803,8 +804,8 @@ export function solveBody(b: AnnelidBuild, flat = false): Body {
     };
     const f = low(0, ring[1]! + 1);
     const h = low(ring.at(-2)!, pts.length);
-    const a = -Math.atan((h[2] - f[2]) / (h[0] - f[0]));
-    const [c, sn] = [Math.cos(a), Math.sin(a)];
+    const a = -libm.atan((h[2] - f[2]) / (h[0] - f[0]));
+    const [c, sn] = [libm.cos(a), libm.sin(a)];
     for (let i = 0; i < pts.length; i++) {
       const [x, y, zz] = pts[i]!;
       pts[i] = [x * c - zz * sn, y, x * sn + zz * c];
@@ -927,7 +928,7 @@ function loopReach(b: AnnelidBuild): number {
   const steps = 200;
   for (let k = 0; k < steps; k++) {
     const u = (k + 0.5) / steps;
-    j += Math.cos(top * Math.sin(2 * Math.PI * u)) / steps;
+    j += libm.cos(top * libm.sin(2 * Math.PI * u)) / steps;
   }
   return j * LENGTH * (1 - SHORTEN * b.state.shorten);
 }
@@ -978,7 +979,7 @@ function stationAt(bd: Body, x: number): Station {
 function normalAt(s: Station, theta: number): V3 {
   const a = theta * DEG;
   return norm3(
-    add3(scale3(s.l, Math.sin(a) / s.rx), scale3(s.u, Math.cos(a) / s.ry)),
+    add3(scale3(s.l, libm.sin(a) / s.rx), scale3(s.u, libm.cos(a) / s.ry)),
   );
 }
 
@@ -1090,7 +1091,7 @@ function ringArc(
   };
   const n = Math.max(1, Math.ceil(Math.abs(b - a) / 120 - 1e-9));
   const h = (b - a) / n;
-  const k = (4 / 3) * Math.tan((h * DEG) / 4);
+  const k = (4 / 3) * libm.tan((h * DEG) / 4);
   const out = new P.PathBuilder().moveTo(...f(a));
   for (let i = 0; i < n; i++) {
     const t0 = a + h * i;
@@ -1219,10 +1220,10 @@ function domePts(cam: Camera, s: Station, v: number): Vec[] {
   for (let i = 0; i <= steps; i++) {
     const f = (Math.PI * i) / steps;
     const side = add3(
-      scale3(l, (1 + Math.cos(f)) / 2),
-      scale3(r, (1 - Math.cos(f)) / 2),
+      scale3(l, (1 + libm.cos(f)) / 2),
+      scale3(r, (1 - libm.cos(f)) / 2),
     );
-    out.push(project(cam, add3(add3(s.p, side), scale3(back, Math.sin(f)))));
+    out.push(project(cam, add3(add3(s.p, side), scale3(back, libm.sin(f)))));
   }
   return out;
 }
@@ -1270,15 +1271,15 @@ function tapered(a: Vec, c: Vec, r0: number, r1: number): P.Path {
 
 /** A short tapered stroke as an outline: a capsule from a to b. */
 function capsule(a: Vec, c: Vec, r0: number, r1: number, steps = 6): Vec[] {
-  const ang = Math.atan2(c[1] - a[1], c[0] - a[0]);
+  const ang = libm.atan2(c[1] - a[1], c[0] - a[0]);
   const out: Vec[] = [];
   for (let i = 0; i <= steps; i++) {
     const t = ang + Math.PI / 2 + (Math.PI * i) / steps;
-    out.push([a[0] + r0 * Math.cos(t), a[1] + r0 * Math.sin(t)]);
+    out.push([a[0] + r0 * libm.cos(t), a[1] + r0 * libm.sin(t)]);
   }
   for (let i = 0; i <= steps; i++) {
     const t = ang - Math.PI / 2 + (Math.PI * i) / steps;
-    out.push([c[0] + r1 * Math.cos(t), c[1] + r1 * Math.sin(t)]);
+    out.push([c[0] + r1 * libm.cos(t), c[1] + r1 * libm.sin(t)]);
   }
   return out;
 }
@@ -1297,7 +1298,7 @@ function discPts(cam: Camera, c: V3, nrm: V3, r: number, n = 28): Vec[] {
     const t = (2 * Math.PI * i) / n;
     return project(
       cam,
-      add3(c, add3(scale3(a, r * Math.cos(t)), scale3(b2, r * Math.sin(t)))),
+      add3(c, add3(scale3(a, r * libm.cos(t)), scale3(b2, r * libm.sin(t)))),
     );
   });
 }
@@ -1418,7 +1419,7 @@ export function parapodiaOf(b: AnnelidBuild, bd: Body): Parapodium[] {
     // The stroke: swept back on the convex side of a bend, the power
     // stroke, and forward on the other, so a wave of them runs with the
     // body's.
-    const wave = Math.cos(2 * Math.PI * (SWIM_WAVES * u + phase));
+    const wave = libm.cos(2 * Math.PI * (SWIM_WAVES * u + phase));
     for (const side of [1, -1] as const) {
       const theta = side * 90;
       const out0 = normalAt(s, theta);
@@ -1500,7 +1501,7 @@ function placedFan(chaetae: Lobe["chaetae"]): {
   // The 2x2 map M nearest the unit fan's ends to these, by least squares.
   let [a, b, c, d, e, f, g] = [0, 0, 0, 0, 0, 0, 0];
   chaetae.forEach(([, end], i) => {
-    const [u, v] = [Math.cos(FAN[i]! * DEG), Math.sin(FAN[i]! * DEG)];
+    const [u, v] = [libm.cos(FAN[i]! * DEG), libm.sin(FAN[i]! * DEG)];
     const [x, y] = [end[0] - at[0], end[1] - at[1]];
     [a, b, c] = [a + u * u, b + u * v, c + v * v];
     [d, e, f, g] = [d + x * u, e + x * v, f + y * u, g + y * v];
@@ -1518,7 +1519,7 @@ function placedFan(chaetae: Lobe["chaetae"]): {
   const G = (m[2] + m[1]) / 2;
   const H = (m[2] - m[1]) / 2;
   const [Q, R] = [Math.hypot(E, H), Math.hypot(F, G)];
-  const [a1, a2] = [Math.atan2(G, F), Math.atan2(H, E)];
+  const [a1, a2] = [libm.atan2(G, F), libm.atan2(H, E)];
   const theta = (a2 - a1) / 2 / DEG;
   const phi = (a2 + a1) / 2 / DEG;
   let [s1, s2] = [Q + R, Q - R];
@@ -1540,7 +1541,7 @@ function placedFan(chaetae: Lobe["chaetae"]): {
       P.polyline(
         [
           [0, 0],
-          [Math.cos(turn * DEG + t), Math.sin(turn * DEG + t)],
+          [libm.cos(turn * DEG + t), libm.sin(turn * DEG + t)],
         ],
         false,
       ),
@@ -1580,9 +1581,9 @@ function placedLobe(
 ): { readonly d: P.Path; readonly rotate: number; readonly scale: Vec } {
   const len = Math.hypot(tip[0] - root[0], tip[1] - root[1]);
   const k = Math.round(
-    Math.log(Math.max(len / r0, 1e-3)) / Math.log(ASPECT_STEP),
+    libm.log(Math.max(len / r0, 1e-3)) / libm.log(ASPECT_STEP),
   );
-  const aspect = ASPECT_STEP ** k;
+  const aspect = libm.pow(ASPECT_STEP, k);
   let d = LOBES.get(k);
   if (d === undefined) {
     d = tapered([0, 0], [aspect, 0], 1, LOBE_TIP);
@@ -1590,7 +1591,7 @@ function placedLobe(
   }
   return {
     d,
-    rotate: (Math.atan2(tip[1] - root[1], tip[0] - root[0]) * 180) / Math.PI,
+    rotate: (libm.atan2(tip[1] - root[1], tip[0] - root[0]) * 180) / Math.PI,
     scale: [len / aspect, r0],
   };
 }
@@ -1860,8 +1861,8 @@ function ragwormThreads(b: AnnelidBuild, bd: Body): HeadThreads {
             norm3(
               add3(
                 add3(
-                  scale3(s.t, Math.cos(lerp(0.35, 1.25, u))),
-                  scale3(s.l, side * Math.sin(lerp(0.35, 1.25, u))),
+                  scale3(s.t, libm.cos(lerp(0.35, 1.25, u))),
+                  scale3(s.l, side * libm.sin(lerp(0.35, 1.25, u))),
                 ),
                 scale3(s.u, lift),
               ),
@@ -1926,8 +1927,8 @@ function pharynxEls(b: AnnelidBuild, bd: Body, evert: number): Element[] {
       const c = add3(
         lerp3v(root, tip, t),
         add3(
-          scale3(s.l, Math.cos(a) * r * 0.75),
-          scale3(s.u, Math.sin(a) * r * 0.75),
+          scale3(s.l, libm.cos(a) * r * 0.75),
+          scale3(s.u, libm.sin(a) * r * 0.75),
         ),
       );
       if (dot3(sub3(c, lerp3v(root, tip, t)), toViewer(cam)) < 0) {
@@ -1960,7 +1961,7 @@ function pharynxEls(b: AnnelidBuild, bd: Body, evert: number): Element[] {
     const pts: V3[] = [from];
     let at = from;
     for (let i = 1; i <= 6; i++) {
-      const bend = rotate3(dir, s.u, -side * 95 * (i / 6) ** 1.5);
+      const bend = rotate3(dir, s.u, -side * 95 * libm.pow(i / 6, 1.5));
       at = add3(at, scale3(bend, (1.3 * r) / 6));
       pts.push(at);
     }
@@ -2395,7 +2396,7 @@ export function crownOf(
       // Each fan a half circle, the gaps at the back and the front.
       const a = fan * lerp(16, 164, m === 1 ? 0.5 : j / (m - 1));
       const rho = norm3(
-        add3(scale3(back, Math.cos(a * DEG)), scale3(side, Math.sin(a * DEG))),
+        add3(scale3(back, libm.cos(a * DEG)), scale3(side, libm.sin(a * DEG))),
       );
       const root = add3(base, scale3(rho, rb));
       const tilt = (u: number): number =>
@@ -2407,8 +2408,8 @@ export function crownOf(
           (u) =>
             norm3(
               add3(
-                scale3(axis, Math.cos(tilt(u))),
-                scale3(rho, Math.sin(tilt(u))),
+                scale3(axis, libm.cos(tilt(u))),
+                scale3(rho, libm.sin(tilt(u))),
               ),
             ),
           len,
@@ -2656,7 +2657,7 @@ function drawFanworm(
   const ring = (z: number, from: number, to: number, n = 24, rr = r): Vec[] =>
     Array.from({ length: n + 1 }, (_, i) => {
       const a = lerp(from, to, i / n) * DEG;
-      return project(cam, [rr * Math.cos(a), rr * Math.sin(a), z]);
+      return project(cam, [rr * libm.cos(a), rr * libm.sin(a), z]);
     });
   const tube = b.colors.tube;
   const mouth = ring(h, 0, 360, 36).slice(0, -1);
@@ -2814,7 +2815,7 @@ const TISSUE = {
 const ellipsePts = (c: Vec, rx: number, ry: number, n = 48): Vec[] =>
   Array.from({ length: n }, (_, i) => {
     const a = (2 * Math.PI * i) / n;
-    return [c[0] + rx * Math.cos(a), c[1] + ry * Math.sin(a)] as Vec;
+    return [c[0] + rx * libm.cos(a), c[1] + ry * libm.sin(a)] as Vec;
   });
 
 const blob = (pts: readonly Vec[]): P.Path => smoothed(ccw(pts), true);
@@ -2853,8 +2854,8 @@ function coil(c: Vec, r: number, turns = 3): Vec[] {
   for (let i = 0; i <= n; i++) {
     const t = (i / n) * turns * 2 * Math.PI;
     pts.push([
-      c[0] + r * (0.55 * Math.cos(t) + (i / n - 0.5) * 1.4),
-      c[1] + r * 0.55 * Math.sin(t) + r * 0.2 * Math.sin(t * 0.5),
+      c[0] + r * (0.55 * libm.cos(t) + (i / n - 0.5) * 1.4),
+      c[1] + r * 0.55 * libm.sin(t) + r * 0.2 * libm.sin(t * 0.5),
     ]);
   }
   return pts;
@@ -2881,8 +2882,8 @@ function drawAcross(b: AnnelidBuild): Element[] {
   if (b.form === "ragworm") {
     // Parapodia first, each ramus with its acicula and its chaetae.
     const phase = b.swim === 0 ? 0 : cycle(b.swim).phase;
-    const sweep = 30 * Math.cos(2 * Math.PI * (SWIM_WAVES * 0.5 + phase));
-    const reach = b.q.parapodia * 2 * R * Math.cos(sweep * DEG);
+    const sweep = 30 * libm.cos(2 * Math.PI * (SWIM_WAVES * 0.5 + phase));
+    const reach = b.q.parapodia * 2 * R * libm.cos(sweep * DEG);
     const lobes: Vec[][] = [];
     const cirri: Vec[][] = [];
     const aciculae: P.Path[] = [];
@@ -2907,7 +2908,7 @@ function drawAcross(b: AnnelidBuild): Element[] {
           chaetae.push(
             lined([
               [tip[0] - side * 0.05 * reach, tip[1]],
-              [tip[0] + side * len * Math.cos(a), tip[1] + len * Math.sin(a)],
+              [tip[0] + side * len * libm.cos(a), tip[1] + len * libm.sin(a)],
             ]),
           );
         }
@@ -2960,7 +2961,7 @@ function drawAcross(b: AnnelidBuild): Element[] {
       const a = (20 + (140 * i) / 25) * DEG;
       dots.push(
         ellipsePts(
-          [R * 0.915 * Math.cos(a), (ry - 0.065 * R) * Math.sin(a)],
+          [R * 0.915 * libm.cos(a), (ry - 0.065 * R) * libm.sin(a)],
           0.018,
           0.012,
           8,
@@ -3006,14 +3007,14 @@ function drawAcross(b: AnnelidBuild): Element[] {
         const to = sx > 0 ? a1 : 180 - a0 + (sy > 0 ? 0 : 360);
         for (let i = 0; i <= 12; i++) {
           const a = lerp(from, to, i / 12) * DEG;
-          pts.push([0.905 * R * Math.cos(a), (ry - 0.095 * R) * Math.sin(a)]);
+          pts.push([0.905 * R * libm.cos(a), (ry - 0.095 * R) * libm.sin(a)]);
         }
         for (let i = 12; i >= 0; i--) {
           const a = lerp(from, to, i / 12) * DEG;
-          const t = Math.sin((Math.PI * i) / 12);
+          const t = libm.sin((Math.PI * i) / 12);
           pts.push([
-            (0.905 - 0.25 * t) * R * Math.cos(a),
-            (ry - (0.095 + 0.25 * t) * R) * Math.sin(a),
+            (0.905 - 0.25 * t) * R * libm.cos(a),
+            (ry - (0.095 + 0.25 * t) * R) * libm.sin(a),
           ]);
         }
         bundles.push(pts);
@@ -3061,12 +3062,12 @@ function drawAcross(b: AnnelidBuild): Element[] {
       fibers.push(
         lined([
           [
-            R * (inner - 0.01) * Math.cos(a),
-            (ry - (1 - inner + 0.01) * R) * Math.sin(a),
+            R * (inner - 0.01) * libm.cos(a),
+            (ry - (1 - inner + 0.01) * R) * libm.sin(a),
           ],
           [
-            R * (lo + 0.01) * Math.cos(a),
-            (ry - (1 - lo - 0.01) * R) * Math.sin(a),
+            R * (lo + 0.01) * libm.cos(a),
+            (ry - (1 - lo - 0.01) * R) * libm.sin(a),
           ],
         ]),
       );
@@ -3101,7 +3102,7 @@ function drawAcross(b: AnnelidBuild): Element[] {
     for (let i = 0; i < 90; i++) {
       const x = (((i * 0.618034) % 1) * 2 - 1) * 0.66 * R;
       const y = (((i * 0.754878) % 1) * 2 - 1) * iy(0.68);
-      if ((x / (0.68 * R)) ** 2 + (y / iy(0.68)) ** 2 > 0.9) {
+      if (libm.pow(x / (0.68 * R), 2) + libm.pow(y / iy(0.68), 2) > 0.9) {
         continue;
       }
       cells.push(ellipsePts([x, y], 0.03, 0.03, 8));
@@ -3110,7 +3111,7 @@ function drawAcross(b: AnnelidBuild): Element[] {
     // Dorsoventral muscles span it, keeping the body flat.
     const dv: P.Path[] = [];
     for (const x of [-0.62, -0.5, -0.38, 0.38, 0.5, 0.62]) {
-      const h = iy(0.72) * Math.sqrt(1 - (x / 0.72) ** 2);
+      const h = iy(0.72) * Math.sqrt(1 - libm.pow(x / 0.72, 2));
       dv.push(
         lined([
           [x * R, h],
@@ -3123,8 +3124,8 @@ function drawAcross(b: AnnelidBuild): Element[] {
     const crop: Vec[] = [];
     for (let i = 0; i < 64; i++) {
       const a = (2 * Math.PI * i) / 64;
-      const lobe = 1 + 0.32 * Math.pow(Math.abs(Math.cos(a)), 3);
-      crop.push([0.42 * R * lobe * Math.cos(a), 0.2 * ry * 1.6 * Math.sin(a)]);
+      const lobe = 1 + 0.32 * libm.pow(Math.abs(libm.cos(a)), 3);
+      crop.push([0.42 * R * lobe * libm.cos(a), 0.2 * ry * 1.6 * libm.sin(a)]);
     }
     els.push(
       group({ key: "crop" }, [
@@ -3250,7 +3251,7 @@ function drawAcross(b: AnnelidBuild): Element[] {
     for (const a of [158, 147, 112, 101]) {
       for (const side of [1, -1]) {
         const t = (90 - side * a) * DEG;
-        const dir: Vec = [Math.cos(t), Math.sin(t)];
+        const dir: Vec = [libm.cos(t), libm.sin(t)];
         const from: Vec = [0.8 * R * dir[0], iy(0.8) * dir[1]];
         const to: Vec = [(1 + out) * R * dir[0], (ry + out * R) * dir[1]];
         d.push(
@@ -3337,7 +3338,7 @@ function alongOutline(bd: Body, cam: Camera, upTo: number | undefined): Vec[] {
   const wave: Vec[] = [];
   for (let k = 1; k < 12; k++) {
     const t = k / 12;
-    const off = reach * Math.sin(2 * Math.PI * 1.5 * t);
+    const off = reach * libm.sin(2 * Math.PI * 1.5 * t);
     wave.push([lerp(a[0], c[0], t) + off, lerp(a[1], c[1], t)]);
   }
   return [...left, ...wave, ...right.toReversed()];
@@ -3390,7 +3391,7 @@ function drawAlong(b: AnnelidBuild): Element[] {
   );
   const wallF = 0.78;
   const inside = (x: number): number =>
-    wallF * clamp(Math.min(x + 0.15, all - x) / 0.5, 0, 1) ** 0.4;
+    wallF * libm.pow(clamp(Math.min(x + 0.15, all - x) / 0.5, 0, 1), 0.4);
   const depth = (x: number): number => stationAt(bd, x).ry;
   const r = bd.radius;
 
@@ -3473,7 +3474,10 @@ function drawAlong(b: AnnelidBuild): Element[] {
       return 0.2;
     }
     // Rounded where one region gives way to the next.
-    const ease = clamp(Math.min(x - g.from, g.to - x) / 0.6, 0.25, 1) ** 0.5;
+    const ease = libm.pow(
+      clamp(Math.min(x - g.from, g.to - x) / 0.6, 0.25, 1),
+      0.5,
+    );
     return g.r * ease;
   };
   const gutY = (x: number): number =>
@@ -3927,8 +3931,8 @@ function extent(b: AnnelidBuild, out: Vec[]): void {
     const { r, h } = tubeOf(b);
     for (let i = 0; i < 16; i++) {
       const a = (2 * Math.PI * i) / 16;
-      add(project(cam, [r * Math.cos(a), r * Math.sin(a), 0]));
-      add(project(cam, [r * Math.cos(a), r * Math.sin(a), h]));
+      add(project(cam, [r * libm.cos(a), r * libm.sin(a), 0]));
+      add(project(cam, [r * libm.cos(a), r * libm.sin(a), h]));
     }
     for (const { t } of fanwormCrown(b).radioles) {
       t.pts.forEach((p, i) =>

@@ -36,6 +36,7 @@ import {
 import type { Flower, Leaf, Root } from "./plant-types.ts";
 import type { V3 } from "./tube.ts";
 import { add3, cross3, dot3, norm3, scale3, sub3 } from "./tube.ts";
+import * as libm from "./libm.ts";
 
 /** A drawn organ: its elements, the points it covers and how near it is. */
 export interface Drawn {
@@ -272,8 +273,8 @@ export function tendrilLine(
   for (let i = 0; i < n; i++) {
     const t = (i + 0.5) / n;
     h += side * curl * t * t * (TAU / n) * 2.2;
-    x += (length / n) * Math.cos(h);
-    y += (length / n) * Math.sin(h);
+    x += (length / n) * libm.cos(h);
+    y += (length / n) * libm.sin(h);
     out.push([x, y]);
   }
   return out;
@@ -289,11 +290,14 @@ function tepalAngles(
 ): readonly [number, number] {
   if (spread > 0) {
     // A flower that opens flat, its tips `spread` degrees off its axis.
-    return [lerp(14, spread * 0.6, open), lerp(-10, spread, open ** 1.2)];
+    return [
+      lerp(14, spread * 0.6, open),
+      lerp(-10, spread, libm.pow(open, 1.2)),
+    ];
   }
   // Closed, a goblet: out at the base, in at the tip. Open, spread.
   const base = lerp(14, 34, open) - (inner ? 3 : 0);
-  const tip = lerp(-10, 52, open ** 1.2) - (inner ? 6 : 0);
+  const tip = lerp(-10, 52, libm.pow(open, 1.2)) - (inner ? 6 : 0);
   return [base, tip];
 }
 
@@ -352,13 +356,13 @@ function tepalSurface(
     const beta = lerp(b0, b1, (i + 0.5) / n) * DEG;
     const [r, z] = rz[i]!;
     rz.push([
-      r + (b.length / n) * Math.sin(beta),
-      z + (b.length / n) * Math.cos(beta),
+      r + (b.length / n) * libm.sin(beta),
+      z + (b.length / n) * libm.cos(beta),
     ]);
   }
   const side = norm3(cross3(a, ref));
   const radial = (ang: number): V3 =>
-    add3(scale3(ref, Math.cos(ang)), scale3(side, Math.sin(ang)));
+    add3(scale3(ref, libm.cos(ang)), scale3(side, libm.sin(ang)));
   const at = (s: number, y: number): V3 => {
     const t = clamp(s) * n;
     const i = Math.min(n - 1, Math.floor(t));
@@ -512,9 +516,9 @@ export function drawCup(
   for (let i = 0; i < fl.stamens; i++) {
     const psi = (i / fl.stamens) * TAU + 0.35;
     const side = norm3(cross3(axis, ref));
-    const rad = add3(scale3(ref, Math.cos(psi)), scale3(side, Math.sin(psi)));
+    const rad = add3(scale3(ref, libm.cos(psi)), scale3(side, libm.sin(psi)));
     const lean = lerp(6, 16, open) * DEG;
-    const dir = add3(scale3(axis, Math.cos(lean)), scale3(rad, Math.sin(lean)));
+    const dir = add3(scale3(axis, libm.cos(lean)), scale3(rad, libm.sin(lean)));
     const f0 = add3(o, scale3(rad, ow * 0.55));
     const f1 = add3(f0, scale3(dir, fl.filament * k));
     const a1 = add3(f1, scale3(dir, fl.anther * k));
@@ -546,7 +550,7 @@ export function drawCup(
   for (let i = 0; i < 3; i++) {
     const psi = (i / 3) * TAU;
     const side = norm3(cross3(axis, ref));
-    const rad = add3(scale3(ref, Math.cos(psi)), scale3(side, Math.sin(psi)));
+    const rad = add3(scale3(ref, libm.cos(psi)), scale3(side, libm.sin(psi)));
     const c = add3(top, scale3(rad, ow * 0.3));
     const pc = pageOf(w, c);
     lobes.push(
@@ -556,7 +560,7 @@ export function drawCup(
           fl.stigma * k * 0.5 * w.k,
           fl.stigma * k * 0.28 * w.k,
           10,
-          Math.atan2(pc[1] - pageOf(w, top)[1], pc[0] - pageOf(w, top)[0]),
+          libm.atan2(pc[1] - pageOf(w, top)[1], pc[0] - pageOf(w, top)[0]),
         ),
         fl.stigmaColor,
       ),
@@ -623,8 +627,8 @@ export function drawRoots(
       h += (hashed(i, seed) - 0.5) * wav;
       // Roots turn down as they go.
       h = lerp(h, -Math.PI / 2, 0.06);
-      x += (len / n) * Math.cos(h);
-      y += (len / n) * Math.sin(h);
+      x += (len / n) * libm.cos(h);
+      y += (len / n) * libm.sin(h);
       out.push([x, y]);
     }
     return out;
@@ -646,7 +650,7 @@ export function drawRoots(
         const t = j / 16;
         line.push([
           base[0] + side * (stem * k * 0.4 + len * t),
-          base[1] - drop * Math.sqrt(t) - depth * 0.04 * Math.sin(t * 9 + i),
+          base[1] - drop * Math.sqrt(t) - depth * 0.04 * libm.sin(t * 9 + i),
         ]);
       }
       lines.push({

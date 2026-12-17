@@ -14,6 +14,7 @@ import { EMPTY_BOX, IDENTITY, isEmpty, union } from "./geometry.ts";
 import * as P from "./path.ts";
 import type { Region } from "./region.ts";
 import { contains, edgeDistance, pathRegion } from "./region.ts";
+import * as libm from "./libm.ts";
 
 export interface BlobOptions extends Style, Placement {
   /** Which wobble: each seed gives a different, equally smooth outline. */
@@ -67,10 +68,10 @@ export function blobOutline(
     const t = (2 * Math.PI * i) / n;
     let w = 0;
     for (const h of harmonics) {
-      w += h.a * Math.cos(h.k * t + h.phase);
+      w += h.a * libm.cos(h.k * t + h.phase);
     }
     const r = 1 + (wobble * w) / total;
-    out.push([rx * r * Math.cos(t), ry * r * Math.sin(t)]);
+    out.push([rx * r * libm.cos(t), ry * r * libm.sin(t)]);
   }
   return out;
 }

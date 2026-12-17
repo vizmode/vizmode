@@ -32,6 +32,7 @@ import { compileNumeric, dependencies, parse } from "./expr.ts";
 import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import { formula } from "./three.ts";
+import * as libm from "./libm.ts";
 
 /** The most cells a raster has along a side. */
 export const MAX_CELLS = 200;
@@ -529,7 +530,10 @@ export function niceTicks(lo: number, hi: number, count: number): number[] {
     }
     return out;
   };
-  const p = 10 ** Math.floor(Math.log10((hi - lo) / Math.max(1, count)));
+  const p = libm.pow(
+    10,
+    Math.floor(libm.log10((hi - lo) / Math.max(1, count))),
+  );
   let best: number[] = [];
   for (const m of [1, 2, 5, 10, 20, 50]) {
     const ticks = at(m * p);

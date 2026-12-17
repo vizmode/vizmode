@@ -11,6 +11,7 @@ import type { Rendered } from "./element.ts";
 import type { Vec } from "./geometry.ts";
 import { RenderError } from "./flatten.ts";
 import { suggest } from "./suggest.ts";
+import * as libm from "./libm.ts";
 
 /** The languages Code highlights; "text" is plain. */
 export const LANGS = [
@@ -908,7 +909,7 @@ function stroke(
   for (let x = b.x0; x <= b.x1 + 1e-9; x += 0.03) {
     pts.push([
       x,
-      b.y0 + 0.035 + 0.025 * Math.sin(((x - b.x0) / 0.12) * 2 * Math.PI),
+      b.y0 + 0.035 + 0.025 * libm.sin(((x - b.x0) / 0.12) * 2 * Math.PI),
     ]);
   }
   return {

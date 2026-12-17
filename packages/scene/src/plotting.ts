@@ -23,6 +23,7 @@ import { apply } from "./geometry.ts";
 import { readSeries } from "./interp.ts";
 import type { Path } from "./path.ts";
 import * as P from "./path.ts";
+import * as libm from "./libm.ts";
 
 /** How an axis turns data into axis space and back. */
 export interface Scale {
@@ -37,8 +38,8 @@ const LINEAR: Scale = { log: false, to: (v) => v, from: (u) => u };
 // sampler here treats as a gap.
 const LOG: Scale = {
   log: true,
-  to: (v) => (v > 0 ? Math.log10(v) : NaN),
-  from: (u) => 10 ** u,
+  to: (v) => (v > 0 ? libm.log10(v) : NaN),
+  from: (u) => libm.pow(10, u),
 };
 
 export function scaleOf(log: boolean): Scale {
@@ -136,21 +137,21 @@ export interface LogTick {
 export function logTicks(lo: number, hi: number): LogTick[] {
   const a = Math.min(lo, hi);
   const b = Math.max(lo, hi);
-  const k0 = Math.floor(Math.log10(a) + 1e-9);
-  const k1 = Math.ceil(Math.log10(b) - 1e-9);
+  const k0 = Math.floor(libm.log10(a) + 1e-9);
+  const k1 = Math.ceil(libm.log10(b) - 1e-9);
   const within = (v: number) => v >= a * (1 - 1e-9) && v <= b * (1 + 1e-9);
   const powers: number[] = [];
   for (let k = k0; k <= k1; k++) {
-    if (within(10 ** k)) {
-      powers.push(10 ** k);
+    if (within(libm.pow(10, k))) {
+      powers.push(libm.pow(10, k));
     }
   }
-  const decades = Math.log10(b / a);
+  const decades = libm.log10(b / a);
   const out: LogTick[] = [];
   if (powers.length < 2) {
     for (let k = k0; k <= k1; k++) {
       for (const m of [1, 2, 5]) {
-        const v = m * 10 ** k;
+        const v = m * libm.pow(10, k);
         if (within(v)) {
           out.push({ value: v, major: true });
         }
@@ -160,7 +161,7 @@ export function logTicks(lo: number, hi: number): LogTick[] {
   }
   for (let k = k0; k <= k1; k++) {
     for (let m = 1; m <= 9; m++) {
-      const v = m * 10 ** k;
+      const v = m * libm.pow(10, k);
       if (!within(v) || (m > 1 && decades > 4)) {
         continue;
       }
@@ -182,8 +183,8 @@ export function logLabel(v: number): string {
   if (v >= 1e-3 && v < 1e4) {
     return String(Number(v.toPrecision(6)));
   }
-  const k = Math.floor(Math.log10(v) + 1e-9);
-  const m = Number((v / 10 ** k).toPrecision(3));
+  const k = Math.floor(libm.log10(v) + 1e-9);
+  const m = Number((v / libm.pow(10, k)).toPrecision(3));
   const power = `10${k < 0 ? "⁻" : ""}${Array.from(String(Math.abs(k)), (d) => SUPERSCRIPT[Number(d)]).join("")}`;
   return m === 1 ? power : `${m}×${power}`;
 }

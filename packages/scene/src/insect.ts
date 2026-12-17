@@ -68,6 +68,7 @@ import {
   toViewer,
   tonerOf,
 } from "./tube.ts";
+import * as libm from "./libm.ts";
 
 const LENGTH = 2;
 const SCLERA = "#fbfaf7";
@@ -341,7 +342,7 @@ interface Motion {
 
 function motionOf(b: InsectBuild): Motion {
   return {
-    beat: b.flap === 0 ? 0 : Math.sin(2 * Math.PI * cycle(b.flap).phase),
+    beat: b.flap === 0 ? 0 : libm.sin(2 * Math.PI * cycle(b.flap).phase),
   };
 }
 
@@ -430,7 +431,7 @@ function platesOf(b: InsectBuild, pl: Plan): Plate[] {
     const u1 = (i + 1) / k;
     // Each ring a little narrower at its joints, where the plates meet.
     const ring = (u: number): number =>
-      shape(lerp(u0, u1, u)) * (k > 2 ? 1 - 0.07 * Math.pow(2 * u - 1, 8) : 1);
+      shape(lerp(u0, u1, u)) * (k > 2 ? 1 - 0.07 * libm.pow(2 * u - 1, 8) : 1);
     out.push({
       part: "abdomen",
       len: pl.abdomen / k,
@@ -492,7 +493,7 @@ function bodyOf(b: InsectBuild): Body {
   const front: V3 = [
     pl.thorax / 2,
     0,
-    height + 0.25 * pl.thorax * Math.sin((pitch * Math.PI) / 180),
+    height + 0.25 * pl.thorax * libm.sin((pitch * Math.PI) / 180),
   ];
   const ch = chain(plates, 1, front, pitch);
   const head = ch.plates[0]!;
@@ -1022,7 +1023,7 @@ function drawHaltere(
     polygon(
       Array.from({ length: 12 }, (_, i): Vec => {
         const t = (2 * Math.PI * i) / 12;
-        return [z[0] + h.r * Math.cos(t), z[1] + h.r * Math.sin(t)];
+        return [z[0] + h.r * libm.cos(t), z[1] + h.r * libm.sin(t)];
       }),
       { key: "knob", ...painted(b.outline)(color) },
     ),
@@ -1036,7 +1037,7 @@ function piercingOf(b: InsectBuild, body: Body): [V3, V3] {
   // Held forward and a little down, tipped down to bite.
   const a = ((28 + 42 * b.feeling.feed) * Math.PI) / 180;
   const dir = norm3(
-    add3(scale3(h.dir, -Math.cos(a)), scale3(h.up, -Math.sin(a))),
+    add3(scale3(h.dir, -libm.cos(a)), scale3(h.up, -libm.sin(a))),
   );
   const root = onPlate(h, 0.06, -hy * 0.4);
   return [root, add3(root, scale3(dir, body.pl.L * 0.3 * b.q.mandibles))];
@@ -1143,7 +1144,7 @@ function drawWing(
           polygon(
             Array.from({ length: 12 }, (_, m) => {
               const a = (2 * Math.PI * m) / 12;
-              return toP(s + r * Math.cos(a), ch + r * 0.8 * Math.sin(a));
+              return toP(s + r * libm.cos(a), ch + r * 0.8 * libm.sin(a));
             }),
             { key: `spot${i}`, fill: tone(c.accent, k), stroke: null },
           ),
@@ -1188,8 +1189,8 @@ function drawWing(
         dots.push(
           polygon(
             Array.from({ length: 8 }, (_, q): Vec => [
-              m[0] + r * Math.cos((q * Math.PI) / 4),
-              m[1] + r * Math.sin((q * Math.PI) / 4),
+              m[0] + r * libm.cos((q * Math.PI) / 4),
+              m[1] + r * libm.sin((q * Math.PI) / 4),
             ]),
             { key: `dot${d++}`, fill: tone(c.dots, k), stroke: null },
           ),
@@ -1273,13 +1274,13 @@ function headPartsOf(b: InsectBuild, body: Body): HeadParts {
     const theta = ((net ? 48 : 78) * Math.PI) / 180;
     const along = net ? 0.42 : 0.42;
     const out = norm3(
-      add3(scale3(h.up, Math.cos(theta)), [0, side * Math.sin(theta), 0]),
+      add3(scale3(h.up, libm.cos(theta)), [0, side * libm.sin(theta), 0]),
     );
     const center = add3(
       onPlate(h, along),
-      add3(scale3(h.up, hy * Math.cos(theta) * 0.72), [
+      add3(scale3(h.up, hy * libm.cos(theta) * 0.72), [
         0,
-        side * hx * Math.sin(theta) * 0.72,
+        side * hx * libm.sin(theta) * 0.72,
         0,
       ]),
     );
@@ -1492,8 +1493,8 @@ function drawMouth(
       const coil = add3(
         root,
         add3(
-          scale3(fwd, rr * Math.sin(a) + P0 * 0.03),
-          scale3(down, rr * (1 - Math.cos(a))),
+          scale3(fwd, rr * libm.sin(a) + P0 * 0.03),
+          scale3(down, rr * (1 - libm.cos(a))),
         ),
       );
       const p =
@@ -1527,15 +1528,15 @@ function drawMouth(
 }
 
 function capsulePts(a: Vec, z: Vec, r0: number, r1: number): Vec[] {
-  const ang = Math.atan2(z[1] - a[1], z[0] - a[0]);
+  const ang = libm.atan2(z[1] - a[1], z[0] - a[0]);
   const pts: Vec[] = [];
   for (let i = 0; i <= 6; i++) {
     const t = ang + Math.PI / 2 + (Math.PI * i) / 6;
-    pts.push([a[0] + r0 * Math.cos(t), a[1] + r0 * Math.sin(t)]);
+    pts.push([a[0] + r0 * libm.cos(t), a[1] + r0 * libm.sin(t)]);
   }
   for (let i = 0; i <= 6; i++) {
     const t = ang - Math.PI / 2 + (Math.PI * i) / 6;
-    pts.push([z[0] + r1 * Math.cos(t), z[1] + r1 * Math.sin(t)]);
+    pts.push([z[0] + r1 * libm.cos(t), z[1] + r1 * libm.sin(t)]);
   }
   return pts;
 }
@@ -1613,15 +1614,15 @@ function fuzz(
       continue;
     }
     const v = toViewer(cam);
-    const a = Math.atan2(dot3(x.l, v) / x.rx, dot3(x.u, v) / x.ry);
+    const a = libm.atan2(dot3(x.l, v) / x.rx, dot3(x.u, v) / x.ry);
     for (const sd of [-1, 1] as const) {
       for (const d of [-25, 0, 25]) {
         const th = a + sd * (Math.PI / 2) + ((d * Math.PI) / 180) * 0.4;
         const p3 = add3(
           x.p,
           add3(
-            scale3(x.l, x.rx * Math.sin(th)),
-            scale3(x.u, x.ry * Math.cos(th)),
+            scale3(x.l, x.rx * libm.sin(th)),
+            scale3(x.u, x.ry * libm.cos(th)),
           ),
         );
         const p = project(cam, p3);

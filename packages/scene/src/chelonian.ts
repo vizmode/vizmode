@@ -68,6 +68,7 @@ import {
   tonerOf,
   twoBone3,
 } from "./tube.ts";
+import * as libm from "./libm.ts";
 
 const SCLERA = "#efe6cf";
 const PUPIL = "#16120f";
@@ -213,7 +214,7 @@ interface Shell {
 function overDome(sh: ShellShape, H: number): (sigma: number) => number {
   const n = 64;
   const z = (r: number): number =>
-    H * Math.pow(1 - Math.pow(Math.min(1, r), sh.p), sh.e);
+    H * libm.pow(1 - libm.pow(Math.min(1, r), sh.p), sh.e);
   const arc = [0];
   for (let i = 1; i <= n; i++) {
     const r0 = (i - 1) / n;
@@ -253,14 +254,14 @@ function shellAt(s: Shell, X: number, Y: number): V3 {
   return [
     X,
     s.b * Y,
-    s.base + s.zr + s.H * Math.pow(1 - Math.pow(r, s.sh.p), s.sh.e),
+    s.base + s.zr + s.H * libm.pow(1 - libm.pow(r, s.sh.p), s.sh.e),
   ];
 }
 
 /** A point of the plan ρ out at angle φ, 0 the front, toward the left. */
 function ringAt(s: Shell, rho: number, phi: number): [number, number] {
-  const X = rho * Math.cos(phi);
-  return [X, s.sh.w(X) * rho * Math.sin(phi)];
+  const X = rho * libm.cos(phi);
+  return [X, s.sh.w(X) * rho * libm.sin(phi)];
 }
 
 /** How squarely the carapace over (X, Y) faces the viewer. */
@@ -328,7 +329,7 @@ function onShell(
 function vertebralEdge(X: number): number {
   const k = ((clamp(X, -RIM, RIM) + RIM) / (2 * RIM)) * 5;
   const f = k - Math.floor(k);
-  return 0.3 * (0.78 + 0.22 * Math.sin(Math.PI * f));
+  return 0.3 * (0.78 + 0.22 * libm.sin(Math.PI * f));
 }
 
 /** The seams between costal scutes, front to back. */
@@ -437,8 +438,8 @@ export function ellAt(e: Ell, along: number, round: number, grow = 1): V3 {
     add3(
       scale3(e.f, e.a * along * grow),
       add3(
-        scale3(e.u, e.h * r * Math.cos(t) * grow),
-        scale3(e.l, e.w * r * Math.sin(t) * grow),
+        scale3(e.u, e.h * r * libm.cos(t) * grow),
+        scale3(e.l, e.w * r * libm.sin(t) * grow),
       ),
     ),
   );
@@ -456,8 +457,8 @@ export function ellFacing(
     add3(
       scale3(e.f, along / e.a),
       add3(
-        scale3(e.u, (r * Math.cos(t)) / e.h),
-        scale3(e.l, (r * Math.sin(t)) / e.w),
+        scale3(e.u, (r * libm.cos(t)) / e.h),
+        scale3(e.l, (r * libm.sin(t)) / e.w),
       ),
     ),
   );
@@ -518,12 +519,12 @@ function solve(b: ChelonianBuild): Solved {
   const hw = 0.19 * q.head * (b.shell === "sea" ? 1.12 : 1);
   const N0: V3 = [0.62, 0, mid + 0.04];
   const alpha = ((-6 + 58 * f.lift) * Math.PI) / 180;
-  const dir: V3 = [Math.cos(alpha), 0, Math.sin(alpha)];
+  const dir: V3 = [libm.cos(alpha), 0, libm.sin(alpha)];
   // Drawn in, the head's back lies inside the shell behind the opening.
   const reach = lerp(-0.12, NL, ext);
   let E = add3(N0, scale3(dir, reach));
   const beta = ((-14 + 30 * f.lift) * Math.PI) / 180;
-  let hd: V3 = norm3([Math.cos(beta), 0, Math.sin(beta)]);
+  let hd: V3 = norm3([libm.cos(beta), 0, libm.sin(beta)]);
   // A side-necked turtle folds its neck sideways under the rim's front.
   const fold = b.neck === "side" ? smoothstep((0.4 - ext) / 0.4) : 0;
   if (fold > 0) {
@@ -647,8 +648,8 @@ function flipperOf(
   const f = b.feeling;
   const p = cycle(b.stroke).phase;
   // The fore flippers beat together, down and back, then up and forward.
-  const beat = b.stroke === 0 ? 0 : Math.sin(2 * Math.PI * p);
-  const sweep = b.stroke === 0 ? 0 : (1 - Math.cos(2 * Math.PI * p)) / 2;
+  const beat = b.stroke === 0 ? 0 : libm.sin(2 * Math.PI * p);
+  const sweep = b.stroke === 0 ? 0 : (1 - libm.cos(2 * Math.PI * p)) / 2;
   let S: V3 = fore
     ? norm3([-0.5 - 0.35 * sweep + 0.25 * f.swim, side, -0.16 + 0.12 * f.swim])
     : norm3([-1, side * 0.55, -0.12]);
@@ -917,7 +918,7 @@ function scuteMarks(
           [x + w, -e],
         ]);
       } else {
-        const ph = Math.atan2(ay, ax);
+        const ph = libm.atan2(ay, ax);
         bars.push([
           ringAt(s, RIM + 0.02, ph - 0.03),
           ringAt(s, 0.99, ph - 0.03),
@@ -951,15 +952,15 @@ function scuteMarks(
         const cy = lerp(ay, ey, far);
         const r = sc.group === "marginal" ? 0.026 : 0.022 + 0.03 * h(0.7);
         const stretch = 1 + 1.4 * h(0.9);
-        const ang = Math.atan2(ey - ay, ex - ax);
+        const ang = libm.atan2(ey - ay, ex - ax);
         const spot = Array.from({ length: 9 }, (_, k) => {
           const a = (2 * Math.PI * k) / 9;
           const rr = r * (0.8 + 0.35 * h(k * 0.13));
-          const u = rr * stretch * Math.cos(a);
-          const v = rr * Math.sin(a);
+          const u = rr * stretch * libm.cos(a);
+          const v = rr * libm.sin(a);
           return [
-            cx + u * Math.cos(ang) - v * Math.sin(ang),
-            cy + u * Math.sin(ang) + v * Math.cos(ang),
+            cx + u * libm.cos(ang) - v * libm.sin(ang),
+            cy + u * libm.sin(ang) + v * libm.cos(ang),
           ] as const;
         });
         const o = onShell(cam, s, spot, sc.inner);
@@ -1017,7 +1018,7 @@ function legReach(b: ChelonianBuild, sv: Solved, leg: Leg): Vec[] {
     const c = project(sv.cam, p);
     return Array.from({ length: 8 }, (_, i) => {
       const a = (2 * Math.PI * i) / 8;
-      return [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)] as Vec;
+      return [c[0] + r * libm.cos(a), c[1] + r * libm.sin(a)] as Vec;
     });
   };
   return [
@@ -1071,7 +1072,7 @@ function legShapes(b: ChelonianBuild, sv: Solved, leg: Leg): Vec[][] {
 export function ring(c: Vec, r: number): Vec[] {
   return Array.from({ length: 12 }, (_, i) => {
     const t = (2 * Math.PI * i) / 12;
-    return [c[0] + r * Math.cos(t), c[1] + r * Math.sin(t)] as Vec;
+    return [c[0] + r * libm.cos(t), c[1] + r * libm.sin(t)] as Vec;
   });
 }
 
@@ -1149,8 +1150,8 @@ function drawHead(
     Array.from({ length: 8 }, (_, k) => {
       const a = (2 * Math.PI * k) / 8;
       return [
-        p[0] + neckR[i]! * Math.cos(a),
-        p[1] + neckR[i]! * Math.sin(a),
+        p[0] + neckR[i]! * libm.cos(a),
+        p[1] + neckR[i]! * libm.sin(a),
       ] as Vec;
     }),
   );
@@ -1298,8 +1299,8 @@ function drawHead(
       const ring = Array.from({ length: 10 }, (_, i) => {
         const a = (2 * Math.PI * i) / 10;
         return [
-          -0.4 + 0.36 * Math.cos(a),
-          side * (86 - 24 * Math.sin(a)),
+          -0.4 + 0.36 * libm.cos(a),
+          side * (86 - 24 * libm.sin(a)),
         ] as const;
       });
       if (ring.every(([u, r]) => ellFacing(cam, cranium, u, r) < 0.05)) {

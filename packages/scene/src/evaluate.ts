@@ -179,6 +179,7 @@ import { InSteps, SearchPending, atOnce } from "./steps.ts";
 import { OPAQUE } from "./composite.ts";
 import { inDrawOrder } from "./space.ts";
 import { suggest, suggestProp } from "./suggest.ts";
+import * as libm from "./libm.ts";
 
 export { suggest };
 
@@ -3111,7 +3112,7 @@ function edgePoint(
   let target: Vec;
   if (typeof toward === "number") {
     const a = (toward * Math.PI) / 180;
-    target = [center[0] + Math.cos(a), center[1] + Math.sin(a)];
+    target = [center[0] + libm.cos(a), center[1] + libm.sin(a)];
   } else if (
     Array.isArray(toward) &&
     toward.length === 2 &&
@@ -4986,7 +4987,7 @@ function resolveAlong(
   }
   return {
     point,
-    angle: (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI,
+    angle: (libm.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI,
   };
 }
 

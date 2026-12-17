@@ -287,8 +287,9 @@ It reads `feedback/` a hundred objects per request: it indexes each report the i
 - It also runs `test/production.test.ts`: the deploy script's checks on both production configs, as committed and with each mistake they exist to catch.
 - `node scripts/exports.ts` exports every story on disk, from copies of `~/.vizmode`, the hosted way and the local way, which must make the same page byte for byte; `--out <dir>` keeps the pages and posters.
 - `node scripts/export-memory.ts` measures what exporting the story with the most narration costs the shared isolate and the story's exporter isolate, under `wrangler dev` on its own ports and state, since the test harness starts no inspector.
+- `test/parity.test.ts`, in `pnpm test`, checks and draws two beats in Node and in workerd, through the harness below, which must give the same SVG byte for byte, and fails any module of the scene that computes a sine, a logarithm or a power with the runtime's own Math or `**`, which Node and workerd round differently (`scene/src/libm.ts`).
+- `node scripts/parity.ts`: every committed beat on disk, from copies of `~/.vizmode`, checked and drawn the local way and the hosted way, which must match exactly. It starts the harness itself, and again every few stories, since workerd keeps every isolate it has made; under 3.5 GB for the 43 stories on this computer.
 - `pnpm harness` runs `wrangler.harness.jsonc`, the isolates alone over plain HTTP, for the scripts:
-  - `node scripts/parity.ts`: every committed beat on disk, from copies of `~/.vizmode`, checked and drawn the local way and the hosted way, which must match exactly;
   - `node scripts/measure.ts`: the isolates' sizes, cold starts, memory and job times;
   - `node scripts/memory.ts`: the service's own isolate after load and after a beat, beside its engine isolate (needs `pnpm dev` too).
 - `node scripts/drive.ts` drives a running `pnpm dev` as Claude Code would, signing in through the stand-in with the MCP SDK's OAuth support, and writes the pictures it is sent to a folder.

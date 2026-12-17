@@ -49,6 +49,7 @@ import { cell, many, walls } from "./plant-sections.ts";
 import type { PlantBuild, PlantState } from "./plant-types.ts";
 import type { V3 } from "./tube.ts";
 import { add3, cross3, dot3, norm3, scale3 } from "./tube.ts";
+import * as libm from "./libm.ts";
 
 interface Whole {
   readonly els: Element[];
@@ -115,8 +116,8 @@ function frondShape(
   const n = fr.count;
   const f = n > 1 ? i / (n - 1) : 0;
   const az = (i * 137.5 + 20) * DEG;
-  const a: V3 = [Math.cos(az), Math.sin(az), 0];
-  const c: V3 = [-Math.sin(az), Math.cos(az), 0];
+  const a: V3 = [libm.cos(az), libm.sin(az), 0];
+  const c: V3 = [-libm.sin(az), libm.cos(az), 0];
   const L = fr.length * at.ext;
   const s0 = fr.stipe;
   const U = lerp(s0 * 0.8, 1, at.unroll);
@@ -126,20 +127,20 @@ function frondShape(
     (lerp(-6, 22, f) - wilt * 50) * DEG,
     at.unroll,
   );
-  const coilTurn = TAU * 1.4 * (1 - at.unroll) ** 0.6;
+  const coilTurn = TAU * 1.4 * libm.pow(1 - at.unroll, 0.6);
   const N = 24;
   const line: V3[] = [];
   let p: V3 = add3(scale3(a, 2 + 1.5 * (1 - f)), [0, 0, 1]);
   line.push(p);
   let h = th0;
-  const hU = th0 - (th0 - th1) * U ** 1.4;
+  const hU = th0 - (th0 - th1) * libm.pow(U, 1.4);
   for (let j = 0; j < N; j++) {
     const u = (j + 0.5) / N;
     h =
       u < U
-        ? th0 - (th0 - th1) * u ** 1.4
-        : hU + coilTurn * ((u - U) / Math.max(1 - U, 1e-6)) ** 1.7;
-    const d = add3(scale3(a, Math.cos(h)), [0, 0, Math.sin(h)]);
+        ? th0 - (th0 - th1) * libm.pow(u, 1.4)
+        : hU + coilTurn * libm.pow((u - U) / Math.max(1 - U, 1e-6), 1.7);
+    const d = add3(scale3(a, libm.cos(h)), [0, 0, libm.sin(h)]);
     p = add3(p, scale3(d, L / N));
     // A frond that hangs to the ground lies along it.
     p = [p[0], p[1], Math.max(p[2], 0.5)];
@@ -170,7 +171,7 @@ function frondShape(
     }
     // Behind the unrolling front a pinna is still opening.
     const open = smoothstep(clamp((U - u) / 0.12 + 0.15));
-    const shape = Math.sin(Math.PI * v ** 0.75) ** 0.85;
+    const shape = libm.pow(libm.sin(Math.PI * libm.pow(v, 0.75)), 0.85);
     const len = (fr.width / 2) * at.ext * shape * open;
     if (len <= 0) {
       continue;
@@ -181,7 +182,7 @@ function frondShape(
       const along = 62 * DEG;
       const dir = norm3(
         add3(
-          add3(scale3(t, Math.cos(along)), scale3(c, side * Math.sin(along))),
+          add3(scale3(t, libm.cos(along)), scale3(c, side * libm.sin(along))),
           [0, 0, -0.12 - wilt * 0.5],
         ),
       );
@@ -453,7 +454,7 @@ function segmentBlade(len: number, wide: number): Blade {
 
 /** A blade laid flat on the page: base at `o`, pointing `a` radians. */
 function laid(o: Vec, a: number, k: number): (p: Vec) => Vec {
-  const [c, s] = [Math.cos(a), Math.sin(a)];
+  const [c, s] = [libm.cos(a), libm.sin(a)];
   return ([x, y]) => [o[0] + (x * c - y * s) * k, o[1] + (x * s + y * c) * k];
 }
 
@@ -474,7 +475,8 @@ export function drawFrondFlat(b: PlantBuild): Whole {
   for (let j = 0; j < P; j++) {
     const v = (j + 0.5) / P;
     const y = y0 + (s0 + (1 - s0) * v) * L * k;
-    const len = (fr.width / 2) * Math.sin(Math.PI * v ** 0.75) ** 0.85;
+    const len =
+      (fr.width / 2) * libm.pow(libm.sin(Math.PI * libm.pow(v, 0.75)), 0.85);
     if (len * k < 0.02) {
       continue;
     }
@@ -538,7 +540,7 @@ export function drawFrondFlat(b: PlantBuild): Whole {
   // The scales along the stipe, pale brown, thickest at its base.
   const scales: Vec[][] = [];
   for (let i = 0; i < 16; i++) {
-    const u = (i / 16) ** 1.4;
+    const u = libm.pow(i / 16, 1.4);
     const y = y0 + u * s0 * L * k;
     const s = i % 2 === 0 ? 1 : -1;
     const len = w * (2.2 - u * 1.4);
@@ -605,10 +607,10 @@ export function drawSoriClose(b: PlantBuild): Whole {
             for (let q = 0; q <= 20; q++) {
               const th = (q / 20) * TAU;
               const notch =
-                1 - 0.35 * Math.exp(-(((th - Math.PI) / 0.45) ** 2));
+                1 - 0.35 * libm.exp(-libm.pow((th - Math.PI) / 0.45, 2));
               kidney.push([
-                c[0] + r * 0.92 * notch * Math.cos(th + side * 0.3),
-                c[1] + r * 0.92 * notch * Math.sin(th + side * 0.3),
+                c[0] + r * 0.92 * notch * libm.cos(th + side * 0.3),
+                c[1] + r * 0.92 * notch * libm.sin(th + side * 0.3),
               ]);
             }
             indusia.push(kidney);
@@ -703,10 +705,11 @@ export function drawFernEarly(b: PlantBuild, g: number): Whole {
     const heart: Vec[] = [];
     for (let q = 0; q <= 32; q++) {
       const th = (q / 32) * TAU;
-      const notch = 1 - 0.45 * Math.exp(-(((th - Math.PI / 2) / 0.35) ** 2));
+      const notch =
+        1 - 0.45 * libm.exp(-libm.pow((th - Math.PI / 2) / 0.35, 2));
       heart.push([
-        pr * 0.55 * notch * Math.cos(th),
-        pr * 0.22 * notch * Math.sin(th) + pr * 0.05,
+        pr * 0.55 * notch * libm.cos(th),
+        pr * 0.22 * notch * libm.sin(th) + pr * 0.05,
       ]);
     }
     const rh: Vec[][] = [];
@@ -770,7 +773,7 @@ export function drawFernEarly(b: PlantBuild, g: number): Whole {
       }
       const h = tall * k * (q === 0 ? 0.45 : 0.75 - q * 0.1) * own;
       const a = (90 + (q === 0 ? 8 : q === 1 ? -22 : 26)) * DEG;
-      const tip: Vec = [notch[0] + Math.cos(a) * h, notch[1] + Math.sin(a) * h];
+      const tip: Vec = [notch[0] + libm.cos(a) * h, notch[1] + libm.sin(a) * h];
       fronds.push(stroked([notch, tip], mix(fr.scales, fr.color, 0.4), 0.012));
       // A first frond's blade: a little fan, lobed once grown.
       const r = h * 0.32;
@@ -844,10 +847,11 @@ export function drawFernEarly(b: PlantBuild, g: number): Whole {
       const shape: Vec[] = [];
       for (let q = 0; q <= 40; q++) {
         const th = (q / 40) * TAU;
-        const notch = 1 - 0.5 * Math.exp(-(((th - Math.PI / 2) / 0.32) ** 2));
+        const notch =
+          1 - 0.5 * libm.exp(-libm.pow((th - Math.PI / 2) / 0.32, 2));
         shape.push([
-          c[0] + h * 0.62 * notch * Math.cos(th),
-          c[1] + h * 0.5 * notch * Math.sin(th) + h * 0.05,
+          c[0] + h * 0.62 * notch * libm.cos(th),
+          c[1] + h * 0.5 * notch * libm.sin(th) + h * 0.05,
         ]);
       }
       const roots: Vec[][] = [];
@@ -983,12 +987,12 @@ export function sorusSection(b: PlantBuild): Whole {
     const stalkLen = um(S * (1.1 + 0.35 * rand(i, 3)));
     const from: Vec = [f * recW * 1.3, yLeaf + um(70) * (1 - Math.abs(f))];
     const c: Vec = [
-      from[0] + Math.cos(a) * (stalkLen + um(S / 2)),
-      from[1] + Math.sin(a) * (stalkLen + um(S / 2)),
+      from[0] + libm.cos(a) * (stalkLen + um(S / 2)),
+      from[1] + libm.sin(a) * (stalkLen + um(S / 2)),
     ];
     stalks.push([
       from,
-      [from[0] + Math.cos(a) * stalkLen, from[1] + Math.sin(a) * stalkLen],
+      [from[0] + libm.cos(a) * stalkLen, from[1] + libm.sin(a) * stalkLen],
     ]);
     const torn = i === n - 2;
     const rx = um(S / 2);
@@ -1009,8 +1013,8 @@ export function sorusSection(b: PlantBuild): Whole {
       const at = (t: number, rr: number): Vec => {
         const tt = t - flip * (t - (a + Math.PI));
         return [
-          c[0] + Math.cos(tt) * rr * (1 + flip * 0.2),
-          c[1] + Math.sin(tt) * rr * (1 + flip * 0.2),
+          c[0] + libm.cos(tt) * rr * (1 + flip * 0.2),
+          c[1] + libm.sin(tt) * rr * (1 + flip * 0.2),
         ];
       };
       annulusCells.push([
@@ -1027,7 +1031,7 @@ export function sorusSection(b: PlantBuild): Whole {
         const th = rand(i * 20 + m, 11) * TAU;
         spores.push(
           oval(
-            [c[0] + Math.cos(th) * rr, c[1] + Math.sin(th) * rr],
+            [c[0] + libm.cos(th) * rr, c[1] + libm.sin(th) * rr],
             sporeR,
             sporeR * 0.68,
             10,
@@ -1041,7 +1045,7 @@ export function sorusSection(b: PlantBuild): Whole {
         const th = a + (rand(m, 17) - 0.3) * 1.6;
         spores.push(
           oval(
-            [c[0] + Math.cos(th) * d, c[1] + Math.sin(th) * d],
+            [c[0] + libm.cos(th) * d, c[1] + libm.sin(th) * d],
             sporeR,
             sporeR * 0.68,
             10,
@@ -1049,13 +1053,13 @@ export function sorusSection(b: PlantBuild): Whole {
           ),
         );
       }
-      anchors["stomium"] = [c[0] + Math.cos(a) * rx, c[1] + Math.sin(a) * rx];
+      anchors["stomium"] = [c[0] + libm.cos(a) * rx, c[1] + libm.sin(a) * rx];
     }
     if (i === 2) {
       anchors["sporangium"] = c;
       anchors["annulus"] = [
-        c[0] + Math.cos(a + Math.PI / 2) * rx * 0.9,
-        c[1] + Math.sin(a + Math.PI / 2) * rx * 0.9,
+        c[0] + libm.cos(a + Math.PI / 2) * rx * 0.9,
+        c[1] + libm.sin(a + Math.PI / 2) * rx * 0.9,
       ];
     }
   }

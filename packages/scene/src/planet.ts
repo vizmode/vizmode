@@ -40,6 +40,7 @@ import * as P from "./path.ts";
 import { splitPart } from "./scene.ts";
 import type { Polygon } from "./sphere.ts";
 import { RAD, clipToDisc, ringArea, simplify, viewFrom } from "./sphere.ts";
+import * as libm from "./libm.ts";
 
 // ----- Surfaces -------------------------------------------------------------
 
@@ -115,22 +116,22 @@ function patch(
 ): Float64Array {
   const out: number[] = [];
   const n = 36;
-  const c = Math.cos(turn * RAD);
-  const s = Math.sin(turn * RAD);
+  const c = libm.cos(turn * RAD);
+  const s = libm.sin(turn * RAD);
   for (let i = 0; i < n; i++) {
     const t = (2 * Math.PI * i) / n;
     const w =
       1 +
-      0.12 * Math.sin(3 * t + seed) +
-      0.07 * Math.sin(5 * t + 2.3 * seed) +
-      0.04 * Math.sin(9 * t + 0.7 * seed);
-    const e = rx * w * Math.cos(t);
-    const nn = ry * w * Math.sin(t);
+      0.12 * libm.sin(3 * t + seed) +
+      0.07 * libm.sin(5 * t + 2.3 * seed) +
+      0.04 * libm.sin(9 * t + 0.7 * seed);
+    const e = rx * w * libm.cos(t);
+    const nn = ry * w * libm.sin(t);
     const east = e * c - nn * s;
     const north = e * s + nn * c;
     // East degrees widen toward the poles; a patch past a pole is not
     // needed by any surface here.
-    out.push(lon + east / Math.max(0.2, Math.cos(lat * RAD)), lat + north);
+    out.push(lon + east / Math.max(0.2, libm.cos(lat * RAD)), lat + north);
   }
   return Float64Array.from(out);
 }
@@ -141,7 +142,7 @@ function northCap(down: number, seed: number): Float64Array {
   const n = 48;
   for (let i = 0; i < n; i++) {
     const lon = -180 + (360 * i) / n;
-    out.push(lon, down + 1.6 * Math.sin(3 * lon * RAD + seed));
+    out.push(lon, down + 1.6 * libm.sin(3 * lon * RAD + seed));
   }
   return Float64Array.from(out);
 }
@@ -260,7 +261,7 @@ function lightOf(p: Props, ctx: RenderContext): Light {
     return { angle: 0, elevation: 90 };
   }
   return {
-    angle: (Math.atan2(local[1], local[0]) * 180) / Math.PI,
+    angle: (libm.atan2(local[1], local[0]) * 180) / Math.PI,
     elevation:
       p.elevation === undefined
         ? (orbitElevation(
@@ -318,7 +319,7 @@ function orbitElevation(
     return undefined;
   }
   return (
-    (Math.asin((-deep * Math.sqrt(1 - squash * squash)) / n) * 180) / Math.PI
+    (libm.asin((-deep * Math.sqrt(1 - squash * squash)) / n) * 180) / Math.PI
   );
 }
 
@@ -337,7 +338,7 @@ const SHADE: readonly (readonly [number, string])[] = Array.from(
   { length: 13 },
   (_, i) => {
     const t = i / 12;
-    const light = 0.14 * Math.max(0, 1 - t / 0.3) ** 2;
+    const light = 0.14 * libm.pow(Math.max(0, 1 - t / 0.3), 2);
     const u = Math.min(1, Math.max(0, (t - 0.2) / 0.8));
     const dark = 0.5 * u * u * (3 - 2 * u);
     return [
@@ -444,7 +445,7 @@ function nightPath(r: number, elevation: number): P.Path {
   b.lineTo(0, far);
   P.arcSegments(b, 0, 0, far, far, Math.PI / 2, (3 * Math.PI) / 2, false);
   b.lineTo(0, -r);
-  const bow = -r * Math.sin(elevation * RAD);
+  const bow = -r * libm.sin(elevation * RAD);
   P.arcSegments(b, 0, 0, bow, r, -Math.PI / 2, Math.PI / 2, false);
   return b.close().build();
 }
@@ -466,8 +467,8 @@ interface Poles {
 function polesOf(p: Props, latitude: number): Poles {
   const lat = (p.latitude ?? latitude) * RAD;
   const t = p.tilt * RAD;
-  const up: Vec = [-Math.sin(t), Math.cos(t)];
-  const k = p.r * Math.cos(lat);
+  const up: Vec = [-libm.sin(t), libm.cos(t)];
+  const k = p.r * libm.cos(lat);
   return {
     north: [up[0] * k, up[1] * k],
     south: [-up[0] * k, -up[1] * k],
@@ -590,8 +591,8 @@ function drawPlanet(p: Props, ctx: RenderContext): Element[] {
   // Roundness: brighter toward the point under the light, darker toward
   // the limb, whatever the surface.
   const a = light.angle * RAD;
-  const toward = Math.cos(light.elevation * RAD);
-  const under: Vec = [r * toward * Math.cos(a), r * toward * Math.sin(a)];
+  const toward = libm.cos(light.elevation * RAD);
+  const under: Vec = [r * toward * libm.cos(a), r * toward * libm.sin(a)];
   out.push(
     circle(r, {
       key: "shade",
@@ -675,8 +676,8 @@ export const Planet = component({
     const a = lightOf(p, ctx).angle * RAD;
     const poles = polesOf(p, SURFACES[p.kind]!.latitude);
     return {
-      day: [p.r * Math.cos(a), p.r * Math.sin(a)],
-      night: [-p.r * Math.cos(a), -p.r * Math.sin(a)],
+      day: [p.r * libm.cos(a), p.r * libm.sin(a)],
+      night: [-p.r * libm.cos(a), -p.r * libm.sin(a)],
       north: poles.north,
       south: poles.south,
     };

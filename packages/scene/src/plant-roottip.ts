@@ -27,6 +27,7 @@ import { lined, oval, seeded, through } from "./plant-geom.ts";
 import { filled, stroked } from "./plant-organs.ts";
 import { cell, many, PHLOEM, walls, WALL, XYLEM } from "./plant-sections.ts";
 import type { PlantBuild } from "./plant-types.ts";
+import * as libm from "./libm.ts";
 
 interface Whole {
   readonly els: Element[];
@@ -109,7 +110,7 @@ export function rootTipSection(b: PlantBuild): Whole {
   // The root's half width at a point: a blunt dome over its cap.
   const dome = C + r * 0.9;
   const rad = (mm: number): number =>
-    mm >= dome ? r : r * Math.sqrt(Math.max(0, mm / dome)) ** 0.85;
+    mm >= dome ? r : r * libm.pow(Math.sqrt(Math.max(0, mm / dome)), 0.85);
   const rand = seeded(11);
   const els: Element[] = [];
   const anchors: Record<string, Vec> = {};
@@ -158,7 +159,7 @@ export function rootTipSection(b: PlantBuild): Whole {
       : lerp(1, 9, smoothstep(clamp((mm - C - M) / Math.max(E, 1e-6))));
   // The cap's boundary with the root body: at the center just over the
   // tip's dome, rising up the flanks as the lateral cap covers them.
-  const capTop = (x: number): number => C + (x / r) ** 2 * M * 0.45;
+  const capTop = (x: number): number => C + libm.pow(x / r, 2) * M * 0.45;
   // The outline of each piece, filled, and the film of slime round the
   // cap.
   const outline = (p: Piece, grow = 0): Vec[] => {
@@ -441,7 +442,7 @@ export function rootTipSection(b: PlantBuild): Whole {
     const wavy = (y: number): Vec[] =>
       Array.from({ length: 13 }, (_, i): Vec => {
         const x = (-r * 1.25 + (r * 2.5 * i) / 12) * k;
-        return [x, y + Math.sin(i * 1.3) * gap * k * 0.08];
+        return [x, y + libm.sin(i * 1.3) * gap * k * 0.08];
       });
     els.push(
       group({ key: "break" }, [

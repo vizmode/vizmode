@@ -25,6 +25,7 @@ import type { Element, Opts } from "./draw.ts";
 import { group, mix, path } from "./draw.ts";
 import type { Vec } from "./geometry.ts";
 import type * as P from "./path.ts";
+import * as libm from "./libm.ts";
 
 export function add(a: Vec, b: Vec): Vec {
   return [a[0] + b[0], a[1] + b[1]];
@@ -171,7 +172,7 @@ export function litBand(
       path(shape, { key: "light", fill: tones.lit, stroke: null }),
       path(shape, {
         key: "rest",
-        at: [-depth * Math.sin(a), -depth * Math.cos(a)],
+        at: [-depth * libm.sin(a), -depth * libm.cos(a)],
         fill: tones.base,
         stroke: null,
       }),

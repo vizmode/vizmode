@@ -68,6 +68,7 @@ import { clamp, cycle, lerp } from "./kit.ts";
 import * as P from "./path.ts";
 import type { PoseFrom } from "./quadruped.ts";
 import { suggest } from "./suggest.ts";
+import * as libm from "./libm.ts";
 
 const EDGE = 0.03;
 const DARK = "#1d1512";
@@ -360,8 +361,8 @@ function solve(b: AvianBuild, who = "Avian") {
     tilt -= 12 * crouch;
   }
   const rad = (tilt * Math.PI) / 180;
-  const u: Vec = [Math.cos(rad), Math.sin(rad)];
-  const n: Vec = [-Math.sin(rad), Math.cos(rad)];
+  const u: Vec = [libm.cos(rad), libm.sin(rad)];
+  const n: Vec = [-libm.sin(rad), libm.cos(rad)];
   const at = (a: number, c: number): Vec =>
     add(body, add(scaled(u, a), scaled(n, c)));
   const step = stepOf(b);
@@ -370,7 +371,7 @@ function solve(b: AvianBuild, who = "Avian") {
     // Underwater, the body rides at the middle of the height it stands.
     const up = (b.tilt * Math.PI) / 180;
     const middle =
-      GROUND + (b.rise + b.along * Math.abs(Math.sin(up)) + 1.6 * b.head) / 2;
+      GROUND + (b.rise + b.along * Math.abs(libm.sin(up)) + 1.6 * b.head) / 2;
     lift = lerp(lift, middle, pose.under);
   }
   if (pose.belly !== undefined) {
@@ -380,7 +381,7 @@ function solve(b: AvianBuild, who = "Avian") {
     lift -= 0.06 * crouch * b.rise;
   }
   if (step !== null) {
-    lift += 0.025 * Math.sin(Math.PI * step.p);
+    lift += 0.025 * libm.sin(Math.PI * step.p);
   }
   const body: Vec = [0, lift];
   // The head sits on the front of the body, a little above its axis;
@@ -441,19 +442,19 @@ function solve(b: AvianBuild, who = "Avian") {
   if (b.flap !== 0) {
     const { phase } = cycle(b.flap);
     if (spread > 0.5) {
-      raise = rest + 50 * Math.sin(2 * Math.PI * phase);
+      raise = rest + 50 * libm.sin(2 * Math.PI * phase);
     } else {
-      raise = rest + 40 * (1 - Math.cos(2 * Math.PI * phase));
-      spread = Math.max(spread, Math.sin(Math.PI * phase));
+      raise = rest + 40 * (1 - libm.cos(2 * Math.PI * phase));
+      spread = Math.max(spread, libm.sin(Math.PI * phase));
     }
   }
   const shoulder = at(b.along * 0.3, b.across * 0.42);
   const rump = at(-b.along * 0.86, -b.across * 0.1);
   // The legs come from the lowest point of the body, set back a little
   // under its weight, whichever way the body tilts.
-  const low = Math.atan2(-b.across * n[1], -b.along * u[1]);
+  const low = libm.atan2(-b.across * n[1], -b.along * u[1]);
   const hips: Vec = add(
-    at(b.along * Math.cos(low) - 0.08, b.across * Math.sin(low)),
+    at(b.along * libm.cos(low) - 0.08, b.across * libm.sin(low)),
     [0, 0.06],
   );
   // A step rolls the body over the standing foot, the more the shorter
@@ -465,7 +466,7 @@ function solve(b: AvianBuild, who = "Avian") {
     // Legs that show three tenths of the body's length or less rock it
     // fully, a penguin's or a duck's; a songbird's, two thirds, barely.
     const waddle = clamp(1.6 - (2 * (hips[1] - GROUND)) / b.along, 0, 1);
-    roll = (step.near ? 1 : -1) * 22 * waddle * Math.sin(Math.PI * step.p);
+    roll = (step.near ? 1 : -1) * 22 * waddle * libm.sin(Math.PI * step.p);
   }
   return {
     b,
@@ -523,13 +524,13 @@ function neckChain(base: Vec, length: number, lay: NeckLay): Vec[] {
     const s = (i + 0.5) / count;
     const a =
       ((lay.angle +
-        lay.fold * S_BEND * Math.sin(2 * Math.PI * s) -
+        lay.fold * S_BEND * libm.sin(2 * Math.PI * s) -
         lay.arc * (s - 0.5)) *
         Math.PI) /
       180;
     at = [
-      at[0] + (length / count) * Math.cos(a),
-      at[1] + (length / count) * Math.sin(a),
+      at[0] + (length / count) * libm.cos(a),
+      at[1] + (length / count) * libm.sin(a),
     ];
     pts.push(at);
   }
@@ -585,8 +586,8 @@ function hooked(
 ): NeckLay {
   const rad = Math.PI / 180;
   const endY = (t: number): number => {
-    const chord = t === 0 ? length : (length * Math.sin(t / 2)) / (t / 2);
-    return base[1] + chord * Math.sin(start * rad - t / 2);
+    const chord = t === 0 ? length : (length * libm.sin(t / 2)) / (t / 2);
+    return base[1] + chord * libm.sin(start * rad - t / 2);
   };
   // The lowest end, then the least turn down to the water before it.
   let low = 0;
@@ -681,7 +682,7 @@ function longNeckOf(
     water,
   ];
   const toward =
-    (Math.atan2(target[1] - base[1], target[0] - base[0]) * 180) / Math.PI;
+    (libm.atan2(target[1] - base[1], target[0] - base[0]) * 180) / Math.PI;
   const chord = Math.hypot(target[0] - base[0], target[1] - base[1]);
   const reach: NeckLay = bent
     ? hookedTo(base, length, tilt, [base[0] + 2 * b.head, water])
@@ -697,7 +698,7 @@ function longNeckOf(
   const lay: NeckLay = {
     // Walking, the head bobs forward with each step.
     angle:
-      mixed("angle") - (step === null ? 0 : 6 * Math.sin(Math.PI * step.p)),
+      mixed("angle") - (step === null ? 0 : 6 * libm.sin(Math.PI * step.p)),
     fold: mixed("fold"),
     arc: mixed("arc"),
     look: mixed("look"),
@@ -737,7 +738,7 @@ function wingPath(length: number, spread: number, chord = length): P.Path {
   for (let i = 1; i <= feathers; i++) {
     const t = i / feathers;
     const x = lerp(tip[0], -0.1 * length, t);
-    const y = lerp(tip[1], -w * 0.7, Math.sin((t * Math.PI) / 2));
+    const y = lerp(tip[1], -w * 0.7, libm.sin((t * Math.PI) / 2));
     const dip = (0.06 + 0.1 * spread) * w;
     pts.push([x + 0.05 * length, y - dip]);
     pts.push([x, y]);
@@ -1521,8 +1522,8 @@ interface LegLay {
 
 /** Where a stepping foot is, against where it stands: up, forward, down. */
 function stepOffset(p: number, forward: number, up: number): Vec {
-  const s = Math.sin(Math.PI * p);
-  return [forward * s * (2 * p - 0.6), up * Math.pow(s, 0.8)];
+  const s = libm.sin(Math.PI * p);
+  return [forward * s * (2 * p - 0.6), up * libm.pow(s, 0.8)];
 }
 
 /**
@@ -2001,10 +2002,10 @@ function tailDirOf(r: Rig, dir: number, length: number): number {
   }
   const off = Math.max(pose.under ?? 0, pose.belly ?? 0);
   const sin = (GROUND - r.rump[1]) / length;
-  if (off >= 1 || sin <= -1 || Math.sin((dir * Math.PI) / 180) >= sin) {
+  if (off >= 1 || sin <= -1 || libm.sin((dir * Math.PI) / 180) >= sin) {
     return dir;
   }
-  const rest = 180 - (Math.asin(Math.max(sin, -1)) * 180) / Math.PI;
+  const rest = 180 - (libm.asin(Math.max(sin, -1)) * 180) / Math.PI;
   return dir + (rest - dir) * (1 - off);
 }
 
@@ -2036,9 +2037,9 @@ function extentOf(r: Rig): [number, number, number, number] {
   const pts: [Vec, number][] = [];
   const rad = (r.tilt * Math.PI) / 180;
   const ex =
-    Math.abs(b.along * Math.cos(rad)) + Math.abs(b.across * Math.sin(rad));
+    Math.abs(b.along * libm.cos(rad)) + Math.abs(b.across * libm.sin(rad));
   const ey =
-    Math.abs(b.along * Math.sin(rad)) + Math.abs(b.across * Math.cos(rad));
+    Math.abs(b.along * libm.sin(rad)) + Math.abs(b.across * libm.cos(rad));
   pts.push(
     [r.body, 0],
     [add(r.body, [ex, ey]), 0],
@@ -2132,7 +2133,7 @@ export function avianBounds(
   });
   const rad = (r.tilt * Math.PI) / 180;
   const ext = (a: number) => Math.abs(b.along * a) + 0.04;
-  const bodyX = ext(Math.cos(rad)) + Math.abs(b.across * Math.sin(rad));
+  const bodyX = ext(libm.cos(rad)) + Math.abs(b.across * libm.sin(rad));
   const tailEnd = add(
     r.rump,
     turn([b.tail, 0], r.tilt + 194 - (b.tailUp ?? 0)),

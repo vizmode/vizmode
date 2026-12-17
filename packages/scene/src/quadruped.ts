@@ -73,6 +73,7 @@ import * as P from "./path.ts";
 import { checkReaches, reachPoints, reachProp, turning } from "./posing.ts";
 import { gaitPhase, twoBone } from "./skeleton.ts";
 import { suggest } from "./suggest.ts";
+import * as libm from "./libm.ts";
 
 // ----- Colors ---------------------------------------------------------------
 
@@ -548,7 +549,7 @@ function step(count: number, lead: number, span: number): Vec {
     const s = u * u * (3 - 2 * u);
     return [
       span * (2 * s - 1) * ease,
-      0.5 * span * Math.sin(Math.PI * u) * ease,
+      0.5 * span * libm.sin(Math.PI * u) * ease,
     ];
   }
   const u = (phase - swing) / (1 - swing);
@@ -583,7 +584,7 @@ function pawAt(
 
 function twitchOf(b: Build): number {
   const { phase } = cycle(b.sniff);
-  return b.sniff === 0 ? 0 : Math.sin(2 * Math.PI * phase * 2);
+  return b.sniff === 0 ? 0 : libm.sin(2 * Math.PI * phase * 2);
 }
 
 /** Where the ground is for a build: lower as its legs lengthen. */
@@ -609,7 +610,7 @@ function solveLong(b: Build) {
       : 0.03 *
         H *
         clamp(Math.abs(b.stride) * 4) *
-        Math.cos(4 * Math.PI * gaitPhase(b.stride));
+        libm.cos(4 * Math.PI * gaitPhase(b.stride));
   const shoulderH =
     st.shoulderH * H - 0.12 * u * (st.shoulderH > 0.5 ? 1 : 0.3) + bob;
   // Hind legs shorter than the fore slope the back down to the rump,
@@ -629,7 +630,7 @@ function solveLong(b: Build) {
   );
   const { phase: wagPhase } = cycle(b.wag);
   const wag =
-    b.wag === 0 ? 0 : 24 * Math.sin(2 * Math.PI * wagPhase) * (1 - 0.6 * u);
+    b.wag === 0 ? 0 : 24 * libm.sin(2 * Math.PI * wagPhase) * (1 - 0.6 * u);
   const tailAngle =
     st.tail + lerp(0, 95, u) - 30 * al + wag - (b.joints.tail ?? 0);
   const earsBack = lerp(-6, 80, u) - 22 * al + (b.joints.ears ?? 0);
@@ -692,7 +693,7 @@ function solveShort(b: Build) {
   const look = st.look + 4 * twitch + 12 * al - 10 * u + (b.joints.head ?? 0);
   const tailRoot = add(hip, turn([-0.34, 0.02], 0));
   const { phase: wagPhase } = cycle(b.wag);
-  const wag = b.wag === 0 ? 0 : 20 * Math.sin(2 * Math.PI * wagPhase);
+  const wag = b.wag === 0 ? 0 : 20 * libm.sin(2 * Math.PI * wagPhase);
   const raise = (b.joints.tail ?? 0) + wag + 25 * al - 30 * u;
   const earsBack = lerp(-6, 80, u) - 22 * al + (b.joints.ears ?? 0);
   return {
@@ -761,7 +762,7 @@ function bodyOf(
   ];
   const span = Math.hypot(shoulder[0] - hip[0], shoulder[1] - hip[1]);
   const tilt =
-    (Math.atan2(shoulder[1] - hip[1], shoulder[0] - hip[0]) * 180) / Math.PI;
+    (libm.atan2(shoulder[1] - hip[1], shoulder[0] - hip[0]) * 180) / Math.PI;
   return long
     ? { mid, rx: span / 2 + 0.42, ry: 0.42 * b.girth, tilt }
     : { mid, rx: span / 2 + 0.3, ry: 0.27 * b.girth, tilt };
@@ -776,7 +777,7 @@ function saddleOf(b: Build, r: Skeleton): Vec {
   const { mid, rx, ry, tilt } = bodyOf(b, r);
   const x = 0.16 * rx;
   const e = b.legs === "long" ? 2 + 4 * b.boxy : 2;
-  const y = ry * (1 - Math.abs(x / rx) ** e) ** (1 / e);
+  const y = ry * libm.pow(1 - libm.pow(Math.abs(x / rx), e), 1 / e);
   return add(mid, turn([x, y], tilt));
 }
 
@@ -1006,7 +1007,7 @@ function roundHead(
   const soft = (b.content ?? 0) * (1 - u);
   const { phase } = cycle(b.lick);
   const flick =
-    b.lick > 0 && phase < 0.4 ? Math.sin((Math.PI * phase) / 0.4) : 0;
+    b.lick > 0 && phase < 0.4 ? libm.sin((Math.PI * phase) / 0.4) : 0;
   // At ease, the back of the mouth turns up. On a long snout the
   // mouth stays at the muzzle's end, as long as a dog's and no longer:
   // a horse's or a giraffe's lips meet far forward of the eye.
@@ -1224,7 +1225,7 @@ function horns(b: Build, h: HeadFrame): Element {
       const a = ((100 + 330 * t) * Math.PI) / 180;
       const rad = 0.22 * (1 - 0.55 * t);
       pts.push(
-        hp([center[0] + rad * Math.cos(a), center[1] + rad * Math.sin(a)]),
+        hp([center[0] + rad * libm.cos(a), center[1] + rad * libm.sin(a)]),
       );
     }
     return path(P.smooth(ribbon(pts, [0.13 * k, 0.09 * k, 0.03 * k]), true), {
@@ -1701,9 +1702,9 @@ function wholeCoat(
         const c = at(u, v);
         const R = 0.5 * Math.min(w / cols, (h / rows) * 1.15) * 0.96;
         const pts: Vec[] = Array.from({ length: 6 }, (_, q) => {
-          const a = (Math.PI / 3) * q + 0.3 + 0.5 * Math.sin(i * 2.1);
-          const rr = R * (0.86 + 0.14 * Math.sin(i * 1.7 + q * 2.3));
-          return [c[0] + rr * Math.cos(a), c[1] + rr * Math.sin(a)];
+          const a = (Math.PI / 3) * q + 0.3 + 0.5 * libm.sin(i * 2.1);
+          const rr = R * (0.86 + 0.14 * libm.sin(i * 1.7 + q * 2.3));
+          return [c[0] + rr * libm.cos(a), c[1] + rr * libm.sin(a)];
         });
         out.push(
           polygon(pts, {
@@ -1826,7 +1827,7 @@ function drawTail(b: Build, r: Skeleton, coat: string, edge: number): Element {
       const tip = line[line.length - 1]!;
       const before = line[line.length - 2]!;
       const angle =
-        (Math.atan2(tip[1] - before[1], tip[0] - before[0]) * 180) / Math.PI;
+        (libm.atan2(tip[1] - before[1], tip[0] - before[0]) * 180) / Math.PI;
       return group({ key: "tail" }, [
         path(P.smooth(ribbon(line, [w, w * 0.8, w * 0.6]), true), {
           key: "stalk",
@@ -1881,8 +1882,8 @@ function drawTail(b: Build, r: Skeleton, coat: string, edge: number): Element {
       return ellipse(len, len * 0.7, {
         key: "tail",
         at: add(r.tailRoot, [
-          Math.cos(dir) * len * 0.5,
-          Math.sin(dir) * len * 0.5,
+          libm.cos(dir) * len * 0.5,
+          libm.sin(dir) * len * 0.5,
         ]),
         rotate: (dir * 180) / Math.PI,
         ...filled(b.accent === coat ? coat : b.accent),
@@ -1900,7 +1901,7 @@ function stubOf(b: Build, r: Skeleton): { dir: number; len: number } {
   const root = r.tailRoot;
   const toward = r.tail[1]!;
   return {
-    dir: Math.atan2(toward[1] - root[1], toward[0] - root[0]),
+    dir: libm.atan2(toward[1] - root[1], toward[0] - root[0]),
     len: (b.legs === "long" ? 0.22 : 0.1) * b.tailLength,
   };
 }
@@ -2386,11 +2387,11 @@ function boxBody(rx: number, ry: number, boxy: number): P.Path {
   const n = 48;
   for (let i = 0; i < n; i++) {
     const a = (2 * Math.PI * i) / n;
-    const c = Math.cos(a);
-    const s = Math.sin(a);
+    const c = libm.cos(a);
+    const s = libm.sin(a);
     pts.push([
-      rx * Math.sign(c) * Math.abs(c) ** e,
-      ry * Math.sign(s) * Math.abs(s) ** e,
+      rx * Math.sign(c) * libm.pow(Math.abs(c), e),
+      ry * Math.sign(s) * libm.pow(Math.abs(s), e),
     ]);
   }
   return P.smooth(pts, true);
@@ -2404,8 +2405,8 @@ function ruff(b: Build, h: HeadFrame): Element {
     const a = (Math.PI * i) / n;
     const rad = (i % 2 === 0 ? 0.56 : 0.46) * h.k;
     pts.push([
-      h.at[0] - 0.06 * h.k + rad * Math.cos(a),
-      h.at[1] + rad * Math.sin(a),
+      h.at[0] - 0.06 * h.k + rad * libm.cos(a),
+      h.at[1] + rad * libm.sin(a),
     ]);
   }
   return path(P.smooth(pts, true), {
@@ -2645,8 +2646,8 @@ export function quadrupedAnchors(b: Build): Record<string, Vec> {
   if (b.tail === "stub") {
     const { dir, len } = stubOf(b, r);
     out.tail = add(r.tailRoot, [
-      Math.cos(dir) * len * 1.5,
-      Math.sin(dir) * len * 1.5,
+      libm.cos(dir) * len * 1.5,
+      libm.sin(dir) * len * 1.5,
     ]);
   } else {
     out.tail = r.tail[r.tail.length - 1]!;

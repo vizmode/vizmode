@@ -18,6 +18,7 @@ import {
   linkLibrary,
   refillLoopBudget,
   assetFile,
+  componentMath,
   lazyNamed,
   lazyNames,
   loadComponents,
@@ -51,18 +52,11 @@ const FONTS: Readonly<Record<string, ArrayBuffer>> = {
 };
 
 /**
- * Math with a random that refuses, as a component sees it: rendering
- * must give the same picture everywhere, so randomness is seeded.
+ * Math as a component sees it: random refused, and the transcendental
+ * functions the scene's own, so it draws the same here as in Node
+ * (scene's libm.ts).
  */
-const SAFE_MATH: Math = Object.create(Math, {
-  random: {
-    value: () => {
-      throw new Error(
-        "Math.random is not allowed in a component; use ctx.random(seed)",
-      );
-    },
-  },
-}) as Math;
+const SAFE_MATH: Math = componentMath();
 
 /**
  * The player's chunks of the scripts' fonts, by family, as this build

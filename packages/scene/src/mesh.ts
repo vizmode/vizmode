@@ -36,6 +36,7 @@ import { dependencies, parse } from "./expr.ts";
 import * as P from "./path.ts";
 import type { Vec3, View } from "./three.ts";
 import { camera3d, formula, view, yawBox } from "./three.ts";
+import * as libm from "./libm.ts";
 
 // ----- Props ------------------------------------------------------------------
 
@@ -685,10 +686,10 @@ interface Frame3 {
 function frameOf(v: View): Frame3 {
   const a = (v.yaw * Math.PI) / 180;
   const e = (v.pitch * Math.PI) / 180;
-  const ca = Math.cos(a);
-  const sa = Math.sin(a);
-  const ce = Math.cos(e);
-  const se = Math.sin(e);
+  const ca = libm.cos(a);
+  const sa = libm.sin(a);
+  const ce = libm.cos(e);
+  const se = libm.sin(e);
   // These follow camera3d: screen x is p·right, screen y is p·up and
   // depth is p·away, before perspective; the eye sits at depth -dist.
   const away: Vec3 = [sa * ce, ca * ce, -se];
@@ -736,7 +737,7 @@ function lit(c: RGBA, n: Vec3, light: Vec3, ambient: number): RGBA {
 function shade(c: RGBA, cos: number, ambient: number): RGBA {
   const lambert = Math.round(Math.max(0, cos) * LEVELS) / LEVELS;
   const b = ambient + (1 - ambient) * lambert;
-  const shine = 0.14 * lambert ** 8;
+  const shine = 0.14 * libm.pow(lambert, 8);
   return [
     c[0] * b + (1 - c[0] * b) * shine,
     c[1] * b + (1 - c[1] * b) * shine,

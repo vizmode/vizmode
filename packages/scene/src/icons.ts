@@ -42,6 +42,7 @@ import type { Matrix, Vec } from "./geometry.ts";
 import { multiply, rotate, scale, translate } from "./geometry.ts";
 import * as P from "./path.ts";
 import { editDistance } from "./suggest.ts";
+import * as libm from "./libm.ts";
 
 // ----- Drawing on the grid ------------------------------------------------
 
@@ -525,8 +526,8 @@ const ICONS: Readonly<Record<string, Def>> = {
       const r = 8;
       // Clockwise from twelve o'clock on the y-down grid.
       const at = (t: number): Vec => [
-        c[0] + r * 0.78 * Math.sin(2 * Math.PI * t),
-        c[1] - r * 0.78 * Math.cos(2 * Math.PI * t),
+        c[0] + r * 0.78 * libm.sin(2 * Math.PI * t),
+        c[1] - r * 0.78 * libm.cos(2 * Math.PI * t),
       ];
       const gone = Math.min(Math.max(level, 0), 1);
       const wedge: Piece[] = [];
@@ -660,7 +661,7 @@ const ICONS: Readonly<Record<string, Def>> = {
       for (let i = 0; i < 8; i++) {
         const a = (i * Math.PI) / 4;
         const p = (r: number) =>
-          `${(12 + r * Math.cos(a)).toFixed(2)} ${(12 + r * Math.sin(a)).toFixed(2)}`;
+          `${(12 + r * libm.cos(a)).toFixed(2)} ${(12 + r * libm.sin(a)).toFixed(2)}`;
         rays.push(`M${p(7)} L${p(9.6)}`);
       }
       return [
@@ -770,7 +771,7 @@ const ICONS: Readonly<Record<string, Def>> = {
     draw: () => {
       const arms: string[] = [];
       const p = (r: number, a: number) =>
-        `${(12 + r * Math.cos(a)).toFixed(2)} ${(12 + r * Math.sin(a)).toFixed(2)}`;
+        `${(12 + r * libm.cos(a)).toFixed(2)} ${(12 + r * libm.sin(a)).toFixed(2)}`;
       for (let i = 0; i < 6; i++) {
         const a = -Math.PI / 2 + (i * Math.PI) / 3;
         arms.push(`M${p(0, a)} L${p(9.5, a)}`);
@@ -781,10 +782,10 @@ const ICONS: Readonly<Record<string, Def>> = {
         ] as const) {
           for (const side of [-1, 1]) {
             const b = a + (side * Math.PI) / 3.6;
-            const x = 12 + at * Math.cos(a);
-            const y = 12 + at * Math.sin(a);
+            const x = 12 + at * libm.cos(a);
+            const y = 12 + at * libm.sin(a);
             arms.push(
-              `M${x.toFixed(2)} ${y.toFixed(2)} L${(x + len * Math.cos(b)).toFixed(2)} ${(y + len * Math.sin(b)).toFixed(2)}`,
+              `M${x.toFixed(2)} ${y.toFixed(2)} L${(x + len * libm.cos(b)).toFixed(2)} ${(y + len * libm.sin(b)).toFixed(2)}`,
             );
           }
         }
@@ -1291,7 +1292,7 @@ const ICONS: Readonly<Record<string, Def>> = {
       for (let i = 0; i < 8; i++) {
         const a = (i * Math.PI) / 4 + Math.PI / 8;
         const p = (r: number) =>
-          `${(12 + r * Math.cos(a)).toFixed(2)} ${(12 + r * Math.sin(a)).toFixed(2)}`;
+          `${(12 + r * libm.cos(a)).toFixed(2)} ${(12 + r * libm.sin(a)).toFixed(2)}`;
         spokes.push(`M${p(2.2)} L${p(6.8)}`);
       }
       return [
@@ -1473,8 +1474,8 @@ const ICONS: Readonly<Record<string, Def>> = {
     level: (10 + 10 / 60) / 12,
     draw: (level) => {
       const at = (turns: number, r: number): Vec => [
-        12 + r * Math.sin(2 * Math.PI * turns),
-        12 - r * Math.cos(2 * Math.PI * turns),
+        12 + r * libm.sin(2 * Math.PI * turns),
+        12 - r * libm.cos(2 * Math.PI * turns),
       ];
       const ticks: string[] = [];
       for (let i = 0; i < 12; i++) {
@@ -1579,7 +1580,7 @@ const ICONS: Readonly<Record<string, Def>> = {
       for (let i = 0; i < 5; i++) {
         const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
         petals.push(
-          circle(12 + 3.4 * Math.cos(a), 8.6 + 3.4 * Math.sin(a), 2.9),
+          circle(12 + 3.4 * libm.cos(a), 8.6 + 3.4 * libm.sin(a), 2.9),
         );
       }
       return [

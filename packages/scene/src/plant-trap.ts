@@ -36,6 +36,7 @@ import { cell, many, PHLOEM, WALL, XYLEM } from "./plant-sections.ts";
 import type { Leaf, PlantBuild, PlantState } from "./plant-types.ts";
 import type { V3 } from "./tube.ts";
 import { add3, cross3, dot3, norm3, scale3, sub3 } from "./tube.ts";
+import * as libm from "./libm.ts";
 
 /** The angle between a trap's lobes when it is set, open, degrees: about 82 in adult traps (Poppinga 2016). */
 const OPEN_ANGLE = 82;
@@ -165,9 +166,9 @@ function trapGeom(
 ): TrapGeom {
   const alpha = lerp(90 - OPEN_ANGLE / 2, 90, pose.shut) * DEG;
   const across = (sd: number): V3 =>
-    add3(scale3(side, sd * Math.cos(alpha)), scale3(up, Math.sin(alpha)));
+    add3(scale3(side, sd * libm.cos(alpha)), scale3(up, libm.sin(alpha)));
   const inner = (sd: number): V3 =>
-    add3(scale3(side, -sd * Math.sin(alpha)), scale3(up, Math.cos(alpha)));
+    add3(scale3(side, -sd * libm.sin(alpha)), scale3(up, libm.cos(alpha)));
   // Set, each lobe bulges toward the other; shut, it cups round the
   // space between them; sealed, they press flat on the prey, which
   // swells them where it lies.
@@ -181,16 +182,17 @@ function trapGeom(
         k *
           BULGE *
           s.lobe *
-          Math.sin((Math.PI * x) / s.length) *
-          Math.sin(Math.PI * u) -
+          libm.sin((Math.PI * x) / s.length) *
+          libm.sin(Math.PI * u) -
         (preyPlace === null
           ? 0
           : pose.sealed *
             0.22 *
             s.lobe *
-            Math.exp(
+            libm.exp(
               -(
-                ((x / s.length - preyPlace[0]) ** 2 + (u - preyPlace[1]) ** 2) /
+                (libm.pow(x / s.length - preyPlace[0], 2) +
+                  libm.pow(u - preyPlace[1], 2)) /
                 0.035
               ),
             ));
@@ -210,7 +212,7 @@ function insect(c: Vec, dir: Vec, len: number, husk: number): Element[] {
     c[0] + dx * x - dy * y,
     c[1] + dy * x + dx * y,
   ];
-  const turn = Math.atan2(dy, dx);
+  const turn = libm.atan2(dy, dx);
   const body = husk > 0 ? mix("#2b2622", "#6b5a48", husk) : "#2b2622";
   const els: Element[] = [];
   const legs: Vec[][] = [];
@@ -222,7 +224,7 @@ function insect(c: Vec, dir: Vec, len: number, husk: number): Element[] {
     ] as const) {
       legs.push([
         at(x * len, 0),
-        at((x - 0.2 * Math.cos(a)) * len, sd * 0.32 * len),
+        at((x - 0.2 * libm.cos(a)) * len, sd * 0.32 * len),
       ]);
     }
   }
@@ -381,8 +383,8 @@ export function drawTrapLeaf(
               : 0;
         const a = bend * 50 * DEG;
         const d = add3(
-          scale3(g.inner(sd), Math.cos(a)),
-          scale3(along, Math.sin(a)),
+          scale3(g.inner(sd), libm.cos(a)),
+          scale3(along, libm.sin(a)),
         );
         hairs.push([pageOf(w, base), pageOf(w, add3(base, scale3(d, s.hair)))]);
       });
@@ -422,15 +424,15 @@ export function drawTrapLeaf(
     const mesh = pose.shut * (1 - pose.sealed);
     const bend = (mesh * 55 - pose.sealed * 25) * DEG;
     const dir = add3(
-      scale3(g.across(sd), Math.cos(bend)),
-      scale3(g.inner(sd), Math.sin(bend)),
+      scale3(g.across(sd), libm.cos(bend)),
+      scale3(g.inner(sd), libm.sin(bend)),
     );
     const cilia: Vec[][] = [];
     for (let i = 0; i < n; i++) {
       const x = ((i + (sd > 0 ? 0.35 : 0.85)) / (n + 0.2)) * s.length;
       const base = g.at(sd, x, 1);
       // Longest in the middle of the margin.
-      const l = s.cilium * (0.55 + 0.45 * Math.sin((Math.PI * x) / s.length));
+      const l = s.cilium * (0.55 + 0.45 * libm.sin((Math.PI * x) / s.length));
       cilia.push([pageOf(w, base), pageOf(w, add3(base, scale3(dir, l)))]);
     }
     const fringe = path(
@@ -549,7 +551,7 @@ export function trapSection(b: PlantBuild): {
   // open trap's lean, and the drawing about four units high.
   const arm = 3.5 * thick;
   const lean = (OPEN_ANGLE / 2) * DEG;
-  const k = 4 / (arm * Math.cos(lean) + thick);
+  const k = 4 / (arm * libm.cos(lean) + thick);
   const T = thick * k;
   const e = cellUm * k;
   const A = arm * k;
@@ -568,8 +570,8 @@ export function trapSection(b: PlantBuild): {
   // it from its middle toward its inner face.
   const s0 = T * 0.55;
   for (const sd of [1, -1]) {
-    const d: Vec = [sd * Math.sin(lean), Math.cos(lean)];
-    const n: Vec = [-sd * Math.cos(lean), Math.sin(lean)];
+    const d: Vec = [sd * libm.sin(lean), libm.cos(lean)];
+    const n: Vec = [-sd * libm.cos(lean), libm.sin(lean)];
     const at = (u: number, q: number): Vec => [
       u * d[0] + q * n[0],
       T * 0.35 + u * d[1] + q * n[1],

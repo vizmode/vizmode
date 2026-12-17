@@ -20,6 +20,7 @@
 
 import type { Vec } from "./geometry.ts";
 import { clamp } from "./kit.ts";
+import * as libm from "./libm.ts";
 
 /** A bone as declared. */
 export interface Bone {
@@ -174,13 +175,13 @@ function add(a: Vec, b: Vec): Vec {
 
 function rotated(v: Vec, degrees: number): Vec {
   const a = (degrees * Math.PI) / 180;
-  const c = Math.cos(a);
-  const s = Math.sin(a);
+  const c = libm.cos(a);
+  const s = libm.sin(a);
   return [v[0] * c - v[1] * s, v[0] * s + v[1] * c];
 }
 
 function heading(from: Vec, to: Vec): number {
-  return (Math.atan2(to[1] - from[1], to[0] - from[0]) * 180) / Math.PI;
+  return (libm.atan2(to[1] - from[1], to[0] - from[0]) * 180) / Math.PI;
 }
 
 /** Degrees brought into (-180, 180]. */
@@ -281,9 +282,9 @@ export function twoBone(
   const ux = far < 1e-9 ? 0 : dx / far;
   const uy = far < 1e-9 ? -1 : dy / far;
   const cos = clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1);
-  const angle = bend * Math.acos(cos);
-  const c = Math.cos(angle);
-  const s = Math.sin(angle);
+  const angle = bend * libm.acos(cos);
+  const c = libm.cos(angle);
+  const s = libm.sin(angle);
   const joint: Vec = [
     root[0] + a * (ux * c - uy * s),
     root[1] + a * (ux * s + uy * c),

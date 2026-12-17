@@ -79,6 +79,7 @@ import { capsulePts } from "./strand.ts";
 import { suggest } from "./suggest.ts";
 import type { V3 } from "./tube.ts";
 import { add3, dot3, norm3, project, scale3, sub3 } from "./tube.ts";
+import * as libm from "./libm.ts";
 
 const TAU = 2 * Math.PI;
 
@@ -321,7 +322,7 @@ function phaseAt(lab: Labyrinth, x: number, y: number): number {
   const e = 0.03;
   const gx = (lab.middle(x + e, y) - lab.middle(x - e, y)) / (2 * e);
   const gy = (lab.middle(x, y + e) - lab.middle(x, y - e)) / (2 * e);
-  return Math.atan2(Math.hypot(gx, gy) / TAU, m) / Math.PI;
+  return libm.atan2(Math.hypot(gx, gy) / TAU, m) / Math.PI;
 }
 
 /**
@@ -441,14 +442,14 @@ function branchingDrawing(b: CoralBuild): Drawing {
             const t = rnd();
             const a = rnd() * TAU;
             const nrm = add3(
-              scale3(s0.l, Math.cos(a)),
-              scale3(s0.u, Math.sin(a)),
+              scale3(s0.l, libm.cos(a)),
+              scale3(s0.u, libm.sin(a)),
             );
             const p = add3(
               add3(s0.p, scale3(sub3(s1.p, s0.p), t)),
               add3(
-                scale3(s0.l, s0.rx * Math.cos(a) * 1.02),
-                scale3(s0.u, s0.ry * Math.sin(a) * 1.02),
+                scale3(s0.l, s0.rx * libm.cos(a) * 1.02),
+                scale3(s0.u, s0.ry * libm.sin(a) * 1.02),
               ),
             );
             const d = discOn(k, p, nrm, cr, 7);
@@ -626,8 +627,8 @@ function domeOf(
     length += Math.hypot(r1 - r0, z1 - z0);
   }
   const plan = (u: number, v: number): Vec => [
-    v * length * Math.cos(u * TAU),
-    v * length * Math.sin(u * TAU),
+    v * length * libm.cos(u * TAU),
+    v * length * libm.sin(u * TAU),
   ];
   // Lobes, for a massive colony. A brain coral's ridges are drawn in
   // light and shade over a smooth dome, not in its outline.
@@ -636,9 +637,9 @@ function domeOf(
       return 1;
     }
     const lobe =
-      Math.cos(b.lobes * a + 0.7) * 0.5 +
-      Math.cos((b.lobes + 2) * a + 2.1) * 0.25;
-    return 1 + 0.06 * lobe * Math.sin(Math.PI * clamp(v * 1.3));
+      libm.cos(b.lobes * a + 0.7) * 0.5 +
+      libm.cos((b.lobes + 2) * a + 2.1) * 0.25;
+    return 1 + 0.06 * lobe * libm.sin(Math.PI * clamp(v * 1.3));
   };
   const sheet = revolved(UPRIGHT, m, swell);
   // A labyrinth wants some eight samples to a wave, round and down.
@@ -687,8 +688,8 @@ function reliefOf(d: Dome, lab: Labyrinth, pitch: number): Float64Array {
       const down = norm3(sub3(d.sheet.at(u, v + dd), d.sheet.at(u, v - dd)));
       const round = norm3(sub3(d.sheet.at(u + dd, v), d.sheet.at(u - dd, v)));
       const slope = add3(
-        scale3(down, gx * Math.cos(a) + gy * Math.sin(a)),
-        scale3(round, -gx * Math.sin(a) + gy * Math.cos(a)),
+        scale3(down, gx * libm.cos(a) + gy * libm.sin(a)),
+        scale3(round, -gx * libm.sin(a) + gy * libm.cos(a)),
       );
       out[j * cols + i] = -dot3(slope, light) / Math.PI;
     }
@@ -953,15 +954,15 @@ function plateDrawing(b: CoralBuild): Drawing {
   const top = height;
   const reach = (a: number): number =>
     1 +
-    0.05 * Math.sin(3 * a + 0.4) +
-    0.035 * Math.sin(5 * a + 1.7) +
-    0.02 * Math.sin(9 * a + 0.3);
+    0.05 * libm.sin(3 * a + 0.4) +
+    0.035 * libm.sin(5 * a + 1.7) +
+    0.02 * libm.sin(9 * a + 0.3);
   const sheet: Sheet = {
     at: (u, v) => {
       const a = u * TAU;
       const rho = v * reach(a);
       // Flat, its rim turned a little up, as a table grows out.
-      return [rho * Math.cos(a), rho * Math.sin(a), top + 0.05 * v * v * v];
+      return [rho * libm.cos(a), rho * libm.sin(a), top + 0.05 * v * v * v];
     },
     normal: () => [0, 0, 1],
   };
@@ -986,12 +987,12 @@ function plateDrawing(b: CoralBuild): Drawing {
     const stalk: Vec[] = [];
     for (let i = 0; i <= 16; i++) {
       const a = Math.PI + (i / 16) * Math.PI;
-      stalk.push(onPage(k, [sr * Math.cos(a) * 1.25, sr * Math.sin(a), 0]));
+      stalk.push(onPage(k, [sr * libm.cos(a) * 1.25, sr * libm.sin(a), 0]));
     }
     for (let i = 0; i <= 16; i++) {
       const a = (i / 16) * Math.PI;
       stalk.push(
-        onPage(k, [sr * Math.cos(a) * 0.8, sr * Math.sin(a), top - thick]),
+        onPage(k, [sr * libm.cos(a) * 0.8, sr * libm.sin(a), top - thick]),
       );
     }
     els.push(
@@ -1002,7 +1003,7 @@ function plateDrawing(b: CoralBuild): Drawing {
     pts.push(...stalk);
     // The stalk shows under the table only below the line of sight that
     // grazes the table's near edge: its anchor is halfway down that.
-    const slope = Math.tan(ELEVATION.plate * (Math.PI / 180));
+    const slope = libm.tan(ELEVATION.plate * (Math.PI / 180));
     const shows = top - thick - (reach(0.75 * TAU) - sr) * slope;
     anchors.stalk = onPage(k, [0, -sr, Math.max(0.02, shows * 0.45)]);
     // The rim: the edge seen side on, its branchlets standing in a row.
@@ -1013,10 +1014,10 @@ function plateDrawing(b: CoralBuild): Drawing {
     for (let i = 0; i <= n; i++) {
       const a = Math.PI + (i / n) * Math.PI;
       const rr = reach(a);
-      const up: V3 = [rr * Math.cos(a), rr * Math.sin(a), top + 0.05];
+      const up: V3 = [rr * libm.cos(a), rr * libm.sin(a), top + 0.05];
       const dn: V3 = [
-        rr * 0.97 * Math.cos(a),
-        rr * 0.97 * Math.sin(a),
+        rr * 0.97 * libm.cos(a),
+        rr * 0.97 * libm.sin(a),
         top + 0.05 - thick,
       ];
       edge.push(onPage(k, up));
@@ -1047,8 +1048,8 @@ function plateDrawing(b: CoralBuild): Drawing {
     );
     pts.push(...rim);
     anchors.margin = onPage(k, [
-      reach(-Math.PI / 2 - 0.5) * Math.cos(-Math.PI / 2 - 0.5),
-      reach(-Math.PI / 2 - 0.5) * Math.sin(-Math.PI / 2 - 0.5),
+      reach(-Math.PI / 2 - 0.5) * libm.cos(-Math.PI / 2 - 0.5),
+      reach(-Math.PI / 2 - 0.5) * libm.sin(-Math.PI / 2 - 0.5),
       top + 0.05 - thick / 2,
     ]);
   }
@@ -1078,7 +1079,7 @@ function plateDrawing(b: CoralBuild): Drawing {
       const [jx, jy] = r2(i * 131 + j * 17 + 4000);
       const x = (i + (j % 2 === 0 ? 0 : 0.5) + (jx - 0.5) * 0.3) * pitch;
       const y = (j * 0.866 + (jy - 0.5) * 0.3) * pitch;
-      const a = Math.atan2(y, x);
+      const a = libm.atan2(y, x);
       const v = Math.hypot(x, y) / reach(a);
       if (v > 0.97) {
         continue;
@@ -1199,8 +1200,8 @@ function polypFromAbove(
     const w = r * 0.07;
     out.septa.push(
       capsulePts(
-        [c[0] + r * inner * Math.cos(a), c[1] + r * inner * Math.sin(a)],
-        [c[0] + r * 1.3 * Math.cos(a), c[1] + r * 1.3 * Math.sin(a)],
+        [c[0] + r * inner * libm.cos(a), c[1] + r * inner * libm.sin(a)],
+        [c[0] + r * 1.3 * libm.cos(a), c[1] + r * 1.3 * libm.sin(a)],
         w,
         w * 0.6,
         2,
@@ -1214,8 +1215,8 @@ function polypFromAbove(
     Array.from({ length: 10 }, (_, i): Vec => {
       const a = (i / 10) * TAU;
       return [
-        c[0] + r * 0.16 * Math.cos(a + n),
-        c[1] + r * 0.07 * Math.sin(a + n),
+        c[0] + r * 0.16 * libm.cos(a + n),
+        c[1] + r * 0.07 * libm.sin(a + n),
       ];
     }),
   );
@@ -1406,7 +1407,7 @@ function closeDrawing(b: CoralBuild): Drawing {
           );
           // Which walls carry tentacles holds however far they are out.
           if (f < valleyFrom + 0.12 && rnd() < 0.7) {
-            roots.push({ at: [px, py], a: Math.atan2(uy, ux) });
+            roots.push({ at: [px, py], a: libm.atan2(uy, ux) });
           }
         } else if (f > 0.95 && rnd() < 0.12) {
           mouths.push(
@@ -1414,9 +1415,9 @@ function closeDrawing(b: CoralBuild): Drawing {
               const a = (i / 10) * TAU;
               return [
                 px +
-                  0.4 * mm * Math.cos(a) * -uy +
-                  0.18 * mm * Math.sin(a) * ux,
-                py + 0.4 * mm * Math.cos(a) * ux + 0.18 * mm * Math.sin(a) * uy,
+                  0.4 * mm * libm.cos(a) * -uy +
+                  0.18 * mm * libm.sin(a) * ux,
+                py + 0.4 * mm * libm.cos(a) * ux + 0.18 * mm * libm.sin(a) * uy,
               ];
             }),
           );
@@ -1542,8 +1543,8 @@ function closeDrawing(b: CoralBuild): Drawing {
                   capsulePts(
                     third.at,
                     [
-                      third.at[0] + l * Math.cos(third.a),
-                      third.at[1] + l * Math.sin(third.a),
+                      third.at[0] + l * libm.cos(third.a),
+                      third.at[1] + l * libm.sin(third.a),
                     ],
                     tw,
                     tw * 0.8,
@@ -1598,7 +1599,7 @@ function closeDrawing(b: CoralBuild): Drawing {
           const a = (k / 6) * TAU + i;
           polypFromAbove(
             b,
-            [c[0] + R * 0.68 * Math.cos(a), c[1] + R * 0.68 * Math.sin(a)],
+            [c[0] + R * 0.68 * libm.cos(a), c[1] + R * 0.68 * libm.sin(a)],
             (b.polyps.corallite / 2) * mm * 0.38,
             i + k,
             out,
@@ -1908,11 +1909,11 @@ function sectionDrawing(b: CoralBuild): Drawing {
       return 0;
     }
     if (t >= 1) {
-      return 0.05 * Math.sin(((1.35 - t) / 0.35) * Math.PI * 0.5);
+      return 0.05 * libm.sin(((1.35 - t) / 0.35) * Math.PI * 0.5);
     }
-    const floor = -depth * Math.pow(1 - t * t, 0.7);
+    const floor = -depth * libm.pow(1 - t * t, 0.7);
     const col = b.polyps.columella
-      ? 0.15 * depth * Math.exp(-Math.pow(t / 0.18, 2))
+      ? 0.15 * depth * libm.exp(-libm.pow(t / 0.18, 2))
       : 0;
     return 0.05 * smoothstep(clamp((t - 0.75) / 0.25)) + floor + col;
   };
@@ -1926,7 +1927,7 @@ function sectionDrawing(b: CoralBuild): Drawing {
       // The groove along each ridge, midway between valleys.
       for (const c of [-pitch / 2, pitch / 2]) {
         const g = Math.max(0.02, (b.polyps.groove / 2) * mm);
-        y -= 0.06 * Math.exp(-Math.pow((x - c) / g, 2));
+        y -= 0.06 * libm.exp(-libm.pow((x - c) / g, 2));
       }
     }
     return y;
@@ -1996,7 +1997,7 @@ function sectionDrawing(b: CoralBuild): Drawing {
       for (let y = ys - depth - 0.06; y > 0.04; y -= 0.075) {
         const xs = Array.from({ length: 9 }, (_, i): Vec => [
           c - R * 0.92 + (i / 8) * R * 1.84,
-          y + 0.025 * Math.sin((i / 8) * Math.PI),
+          y + 0.025 * libm.sin((i / 8) * Math.PI),
         ]);
         for (const run of clipPolyline(xs, {
           u0: -X,
@@ -2013,7 +2014,7 @@ function sectionDrawing(b: CoralBuild): Drawing {
           const x1 = c + s * (pitch / 2);
           const run = Array.from({ length: 5 }, (_, i): Vec => [
             lerp(x0, x1, i / 4),
-            y + 0.015 * Math.sin((i / 4) * Math.PI),
+            y + 0.015 * libm.sin((i / 4) * Math.PI),
           ]);
           for (const part of clipPolyline(run, {
             u0: -X,
@@ -2065,8 +2066,8 @@ function sectionDrawing(b: CoralBuild): Drawing {
     for (let i = 0; i <= 12; i++) {
       const a = Math.PI * (i / 12);
       col.push([
-        0.1 * R * Math.cos(a),
-        ys - depth * 0.85 + 0.12 * depth * Math.sin(a),
+        0.1 * R * libm.cos(a),
+        ys - depth * 0.85 + 0.12 * depth * libm.sin(a),
       ]);
     }
     col.push([-0.1 * R, 0], [0.1 * R, 0]);
@@ -2321,7 +2322,7 @@ function sectionDrawing(b: CoralBuild): Drawing {
       const free: Vec[] = Array.from({ length: 16 }, (_, i): Vec => {
         const t = i / 15;
         return [
-          s * lerp(mouthR * 1.4, colX * 0.55, Math.sin(t * Math.PI * 0.5)),
+          s * lerp(mouthR * 1.4, colX * 0.55, libm.sin(t * Math.PI * 0.5)),
           lerp(discY - pharynx, ys - depth * 0.6, t),
         ];
       });
@@ -2357,8 +2358,8 @@ function sectionDrawing(b: CoralBuild): Drawing {
         const t = i / 9;
         const curl = s * 0.3 * t * t * ext;
         return [
-          base[0] + Math.cos(a - curl) * l * t,
-          base[1] + Math.sin(a - curl) * l * t,
+          base[0] + libm.cos(a - curl) * l * t,
+          base[1] + libm.sin(a - curl) * l * t,
         ];
       });
     for (const s of [-1, 1] as const) {

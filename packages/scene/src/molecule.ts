@@ -36,6 +36,7 @@ import { ELEMENTS, symbolFor } from "./periodic.ts";
 import { suggest } from "./suggest.ts";
 import type { Vec3 } from "./three.ts";
 import { camera3d, yawBox } from "./three.ts";
+import * as libm from "./libm.ts";
 
 const NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
@@ -154,7 +155,7 @@ function unit(a: Vec3): Vec3 {
 /** The angle between two directions, in degrees. */
 function between(a: Vec3, b: Vec3): number {
   const c = dot(unit(a), unit(b));
-  return Math.acos(Math.max(-1, Math.min(1, c))) / DEG;
+  return libm.acos(Math.max(-1, Math.min(1, c))) / DEG;
 }
 
 /** Some direction square to `a`. */
@@ -189,20 +190,20 @@ const ELECTRON = [
 ];
 
 /** The tetrahedral angle, 109.47°. */
-const TETRA = Math.acos(-1 / 3) / DEG;
+const TETRA = libm.acos(-1 / 3) / DEG;
 
 /** A direction in the x-z plane, `deg` from up toward the right. */
 function plane(deg: number): Vec3 {
-  return [Math.sin(deg * DEG), 0, Math.cos(deg * DEG)];
+  return [libm.sin(deg * DEG), 0, libm.cos(deg * DEG)];
 }
 
 /** A direction `polar` degrees from up, turned `azimuth` from +x toward +y. */
 function polarDir(polar: number, azimuth: number): Vec3 {
-  const s = Math.sin(polar * DEG);
+  const s = libm.sin(polar * DEG);
   return [
-    s * Math.cos(azimuth * DEG),
-    s * Math.sin(azimuth * DEG),
-    Math.cos(polar * DEG),
+    s * libm.cos(azimuth * DEG),
+    s * libm.sin(azimuth * DEG),
+    libm.cos(polar * DEG),
   ];
 }
 
@@ -303,10 +304,10 @@ export function vsepr(nL: number, nE: number, angle?: number): Shape {
   if (turn === 0 && tilt === 0) {
     return s;
   }
-  const ct = Math.cos(turn * DEG);
-  const st = Math.sin(turn * DEG);
-  const cl = Math.cos(tilt * DEG);
-  const sl = Math.sin(tilt * DEG);
+  const ct = libm.cos(turn * DEG);
+  const st = libm.sin(turn * DEG);
+  const cl = libm.cos(tilt * DEG);
+  const sl = libm.sin(tilt * DEG);
   const orient = (v: Vec3): Vec3 => {
     const x = v[0] * ct - v[1] * st;
     const y = v[0] * st + v[1] * ct;
@@ -345,15 +346,15 @@ function rawShape(nL: number, nE: number, angle?: number): Shape {
         [[-1, 0, 0]],
         [plane(-30), plane(-150)],
         [0, 120, 240].map((a): Vec3 => {
-          const c = Math.cos((180 - TETRA) * DEG);
-          const s = Math.sin((180 - TETRA) * DEG);
-          return [-c, s * Math.cos(a * DEG), s * Math.sin(a * DEG)];
+          const c = libm.cos((180 - TETRA) * DEG);
+          const s = libm.sin((180 - TETRA) * DEG);
+          return [-c, s * libm.cos(a * DEG), s * libm.sin(a * DEG)];
         }),
         [
           [-1, 0, 0],
           [0, 0, 1],
-          [0, Math.sin(120 * DEG), Math.cos(120 * DEG)],
-          [0, Math.sin(240 * DEG), Math.cos(240 * DEG)],
+          [0, libm.sin(120 * DEG), libm.cos(120 * DEG)],
+          [0, libm.sin(240 * DEG), libm.cos(240 * DEG)],
         ],
         [
           [-1, 0, 0],
@@ -393,8 +394,8 @@ function rawShape(nL: number, nE: number, angle?: number): Shape {
         // Three bonds at `polar` from up meet each other at `a`:
         // cos a = 1 - 1.5 sin² polar.
         const want = a ?? TETRA;
-        const s2 = (1 - Math.cos(want * DEG)) / 1.5;
-        const polar = 180 - Math.asin(Math.sqrt(Math.min(1, s2))) / DEG;
+        const s2 = (1 - libm.cos(want * DEG)) / 1.5;
+        const polar = 180 - libm.asin(Math.sqrt(Math.min(1, s2))) / DEG;
         return shape(
           "trigonal pyramidal",
           TRIPOD.map((az) => polarDir(polar, az)),
@@ -410,8 +411,8 @@ function rawShape(nL: number, nE: number, angle?: number): Shape {
         "bent",
         [plane(180 + want / 2), plane(180 - want / 2)],
         [
-          [0, -Math.sin((spread / 2) * DEG), Math.cos((spread / 2) * DEG)],
-          [0, Math.sin((spread / 2) * DEG), Math.cos((spread / 2) * DEG)],
+          [0, -libm.sin((spread / 2) * DEG), libm.cos((spread / 2) * DEG)],
+          [0, libm.sin((spread / 2) * DEG), libm.cos((spread / 2) * DEG)],
         ],
       );
     }
@@ -419,8 +420,8 @@ function rawShape(nL: number, nE: number, angle?: number): Shape {
       const up: Vec3 = [0, 0, 1];
       const down: Vec3 = [0, 0, -1];
       const eq = (az: number): Vec3 => [
-        Math.cos(az * DEG),
-        Math.sin(az * DEG),
+        libm.cos(az * DEG),
+        libm.sin(az * DEG),
         0,
       ];
       if (nE === 0) {
@@ -445,9 +446,9 @@ function rawShape(nL: number, nE: number, angle?: number): Shape {
         return shape(
           "T-shaped",
           [
-            [Math.cos(t * DEG), 0, Math.sin(t * DEG)],
+            [libm.cos(t * DEG), 0, libm.sin(t * DEG)],
             [1, 0, 0],
-            [Math.cos(t * DEG), 0, -Math.sin(t * DEG)],
+            [libm.cos(t * DEG), 0, -libm.sin(t * DEG)],
           ],
           [eq(120), eq(240)],
         );
@@ -467,8 +468,8 @@ function rawShape(nL: number, nE: number, angle?: number): Shape {
       }
       if (nE === 1) {
         const t = (a ?? 90) * DEG;
-        const s = Math.sin(t);
-        const c = Math.cos(t);
+        const s = libm.sin(t);
+        const c = libm.cos(t);
         return shape(
           "square pyramidal",
           [[-s, 0, c], [s, 0, c], [0, -s, c], [0, s, c], zz],
@@ -483,9 +484,9 @@ function rawShape(nL: number, nE: number, angle?: number): Shape {
         return shape(
           "T-shaped",
           [
-            [Math.cos(t * DEG), 0, Math.sin(t * DEG)],
+            [libm.cos(t * DEG), 0, libm.sin(t * DEG)],
             x,
-            [Math.cos(t * DEG), 0, -Math.sin(t * DEG)],
+            [libm.cos(t * DEG), 0, -libm.sin(t * DEG)],
           ],
           [nx, ny, y],
         );
@@ -958,7 +959,7 @@ export function placePairs(bonds: readonly Vec3[], n: number): Vec3[] {
     }
     const t = (2 * Math.PI * k) / n;
     return unit(
-      add(base, add(mul(u, 0.8 * Math.cos(t)), mul(v, 0.8 * Math.sin(t)))),
+      add(base, add(mul(u, 0.8 * libm.cos(t)), mul(v, 0.8 * libm.sin(t)))),
     );
   });
   for (let step = 0; step < 800; step++) {
@@ -1327,17 +1328,17 @@ function drawPair(d: Drawn, pr: Pair, color: string): Element {
   if (far <= R * 1.02) {
     ring = Array.from({ length: 48 }, (_, k): Vec => {
       const a = (2 * Math.PI * k) / 48;
-      return [C[0] + R * Math.cos(a), C[1] + R * Math.sin(a)];
+      return [C[0] + R * libm.cos(a), C[1] + R * libm.sin(a)];
     });
     across2 = [1, 0];
   } else {
-    const toward = Math.atan2(dy, dx);
-    const half = Math.acos(R / far);
+    const toward = libm.atan2(dy, dx);
+    const half = libm.acos(R / far);
     const n = 40;
     ring = [P0];
     for (let k = 0; k <= n; k++) {
       const a = toward + half + ((2 * Math.PI - 2 * half) * k) / n;
-      ring.push([C[0] + R * Math.cos(a), C[1] + R * Math.sin(a)]);
+      ring.push([C[0] + R * libm.cos(a), C[1] + R * libm.sin(a)]);
     }
     across2 = [-dy / far, dx / far];
   }
@@ -1538,7 +1539,7 @@ function drawAngle(
   w = unit(w);
   const point = (frac: number, r: number): Vec3 => {
     const a = theta * DEG * frac;
-    return add(M.at, add(mul(u, r * Math.cos(a)), mul(w, r * Math.sin(a))));
+    return add(M.at, add(mul(u, r * libm.cos(a)), mul(w, r * libm.sin(a))));
   };
   const steps = Math.max(8, Math.ceil(theta / 6));
   const arc = Array.from({ length: steps + 1 }, (_, s) =>
@@ -1846,11 +1847,11 @@ function clearSide(
   let bestScore = -Infinity;
   for (let k = 0; k < 16; k++) {
     const a = (k * Math.PI) / 8;
-    const c: Vec = [Math.cos(a), Math.sin(a)];
+    const c: Vec = [libm.cos(a), libm.sin(a)];
     const clear = Math.min(
       Math.PI,
       ...ways.map((w) =>
-        Math.acos(Math.max(-1, Math.min(1, c[0] * w[0] + c[1] * w[1]))),
+        libm.acos(Math.max(-1, Math.min(1, c[0] * w[0] + c[1] * w[1]))),
       ),
     );
     const score = clear + 0.25 * (c[0] * ox + c[1] * oy);

@@ -12,6 +12,7 @@ import { madeBy } from "./element.ts";
 import type { Vec } from "./geometry.ts";
 import type { Path, Subpath } from "./path.ts";
 import { parseSvgPath } from "./path.ts";
+import * as libm from "./libm.ts";
 
 /** Where a sweeping tool is, and what it has covered. */
 export interface Swept {
@@ -76,7 +77,7 @@ export function sweep(t: number, route: unknown, width: number): Swept {
   const seg = lengths[k]! - lengths[k - 1]!;
   const u = seg > 0 ? (distance - lengths[k - 1]!) / seg : 0;
   const at: Vec = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
-  const angle = (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI;
+  const angle = (libm.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI;
   const half = width / 2;
   const subpaths: Subpath[] = [];
   // A band over each stretch passed, and a wedge at each corner turned,

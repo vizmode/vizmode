@@ -30,6 +30,7 @@ import {
 } from "./geometry.ts";
 import { CAPTION_ROOM, EDGE_ROOM } from "./lint.ts";
 import * as P from "./path.ts";
+import * as libm from "./libm.ts";
 
 const colorSchema = z.string();
 
@@ -1179,7 +1180,7 @@ function spreadRow(
 function readoutText(p: ScaleProps, v: number, lo: number, hi: number): string {
   const range = Math.abs(hi - lo);
   const digits =
-    range > 0 ? Math.min(3, Math.max(0, 2 - Math.floor(Math.log10(range)))) : 0;
+    range > 0 ? Math.min(3, Math.max(0, 2 - Math.floor(libm.log10(range)))) : 0;
   if (p.readout === "year") {
     const y = Math.round(v);
     const era = Math.min(lo, hi) < 0;
@@ -2071,7 +2072,7 @@ const STACK_COLORS = ["blue", "teal", "purple", "orange", "pink", "green"];
 /** A tick step that gives the scale about five intervals: 1, 2 or 5 times a power of ten. */
 function tickStep(span: number): number {
   const raw = span / 5;
-  const p = 10 ** Math.floor(Math.log10(raw));
+  const p = libm.pow(10, Math.floor(libm.log10(raw)));
   const m = raw / p;
   return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p;
 }
@@ -2462,8 +2463,8 @@ export const Timer = component({
         kind: "path",
         key: `tick${i}`,
         d: P.polyline([
-          [inner * Math.cos(a), inner * Math.sin(a)],
-          [r * 0.94 * Math.cos(a), r * 0.94 * Math.sin(a)],
+          [inner * libm.cos(a), inner * libm.sin(a)],
+          [r * 0.94 * libm.cos(a), r * 0.94 * libm.sin(a)],
         ]),
         width: i % 3 === 0 ? 0.035 : 0.022,
         fill: null,
@@ -2473,7 +2474,7 @@ export const Timer = component({
     if (t > 0) {
       P.arcSegments(sweep, 0, 0, r, r, Math.PI / 2, angle, false);
     }
-    const hand: Vec = [r * 0.82 * Math.cos(angle), r * 0.82 * Math.sin(angle)];
+    const hand: Vec = [r * 0.82 * libm.cos(angle), r * 0.82 * libm.sin(angle)];
     const done = clamp01((t - 0.97) / 0.03);
     const out: Element[] = [
       {

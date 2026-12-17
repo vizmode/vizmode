@@ -65,6 +65,7 @@ import { clamp, cycle, lerp } from "./kit.ts";
 import * as P from "./path.ts";
 import { turning } from "./posing.ts";
 import { suggest } from "./suggest.ts";
+import * as libm from "./libm.ts";
 
 const DARK = "#1d1512";
 const SCLERA = "#fbfaf7";
@@ -288,19 +289,19 @@ function fullness(o: Outline, t: number): number {
   const m = o.s.deepest;
   if (t <= m) {
     const u = 1 - clamp(t / m);
-    return Math.pow(Math.max(0, 1 - u * u), o.snout);
+    return libm.pow(Math.max(0, 1 - u * u), o.snout);
   }
   const u = clamp((t - m) / (1 - m));
   return (
     o.stalk +
-    (1 - o.stalk) * Math.pow((1 + Math.cos(Math.PI * u)) / 2, o.s.fall)
+    (1 - o.stalk) * libm.pow((1 + libm.cos(Math.PI * u)) / 2, o.s.fall)
   );
 }
 
 /** The midline's lift at t: the snout raised over an underslung mouth. */
 function rise(o: Outline, t: number): number {
   const m = o.s.deepest;
-  return t >= m ? 0 : o.lift * o.D * Math.pow(1 - t / m, 2);
+  return t >= m ? 0 : o.lift * o.D * libm.pow(1 - t / m, 2);
 }
 
 const X = (o: Outline, t: number): number => o.nose - o.S * t;
@@ -389,7 +390,7 @@ function profile(pts: readonly (readonly [number, number])[], sharp = false) {
       const [u1, v1] = pts[i]!;
       if (u <= u1) {
         const k = u1 === u0 ? 1 : (u - u0) / (u1 - u0);
-        const e = sharp ? k : (1 - Math.cos(Math.PI * k)) / 2;
+        const e = sharp ? k : (1 - libm.cos(Math.PI * k)) / 2;
         return v0 + (v1 - v0) * e;
       }
     }
@@ -501,8 +502,8 @@ function pairedFin(
         ],
       );
   const a = (angle * Math.PI) / 180;
-  const c = Math.cos(a);
-  const s = Math.sin(a);
+  const c = libm.cos(a);
+  const s = libm.sin(a);
   const place = (v: Vec): Vec => [
     root[0] + L * (v[0] * c - v[1] * s),
     root[1] + L * (v[0] * s + v[1] * c),
@@ -671,9 +672,9 @@ function motionOf(b: FishBuild): Motion {
   const { alert, flee, feed } = b.feeling;
   const phase = cycle(b.swim).phase;
   // Swimming, the tail swings either side of straight, further in flight.
-  const swing = Math.sin(2 * Math.PI * phase);
+  const swing = libm.sin(2 * Math.PI * phase);
   const sweep = (34 + 22 * flee) * swing;
-  const bite = b.gulp === 0 ? 0 : Math.sin(Math.PI * cycle(b.gulp).phase);
+  const bite = b.gulp === 0 ? 0 : libm.sin(Math.PI * cycle(b.gulp).phase);
   return {
     sweep,
     phase,
@@ -702,8 +703,8 @@ function solve(b: FishBuild) {
       ? () => 0
       : (u: number) =>
           0.12 *
-          Math.sin(Math.PI * mo.phase) *
-          Math.sin(2 * Math.PI * (2 * mo.phase - u));
+          libm.sin(Math.PI * mo.phase) *
+          libm.sin(2 * Math.PI * (2 * mo.phase - u));
   const flat = b.body === "flat";
   // Midline fins, as each kind runs along the back.
   const dorsalH = b.q.dorsal * (0.32 * D + 0.07 * S) * mo.erect;
@@ -893,7 +894,7 @@ function solve(b: FishBuild) {
   const T = b.q.tail * o.s.tail * S;
   const H = b.q.tail * Math.max(o.s.fan * D, 0.085 * S);
   // The fin turns further than the stalk that carries it.
-  const squash = Math.max(0.42, Math.cos((1.5 * mo.sweep * Math.PI) / 180));
+  const squash = Math.max(0.42, libm.cos((1.5 * mo.sweep * Math.PI) / 180));
   const root: Vec = [X(o, 1), 0];
   const placeTail = (v: Vec): Vec => [root[0] + v[0] * squash, v[1]];
   const tailPts = tailLocal(b.tail, T, H, up, down).map(placeTail);
@@ -935,7 +936,7 @@ function solve(b: FishBuild) {
       (rayed ? (flat ? 0.15 : 0.35) : 0.62) * (mid(o, pecT) - bottom(o, pecT)),
   ];
   const row =
-    mo.phase === 0 ? 0 : (rayed ? 16 : 4) * Math.sin(2 * Math.PI * mo.phase);
+    mo.phase === 0 ? 0 : (rayed ? 16 : 4) * libm.sin(2 * Math.PI * mo.phase);
   const pecAngle = rayed
     ? 196 + mo.pectoral + row
     : 232 + 0.3 * mo.pectoral + row;
@@ -1194,8 +1195,8 @@ function drawHead(r: Solved, ink: string): Element {
     const a = (-gape * Math.PI) / 180;
     const d: Vec = [v[0] - m.hinge[0], v[1] - m.hinge[1]];
     return [
-      m.hinge[0] + d[0] * Math.cos(a) - d[1] * Math.sin(a),
-      m.hinge[1] + d[0] * Math.sin(a) + d[1] * Math.cos(a),
+      m.hinge[0] + d[0] * libm.cos(a) - d[1] * libm.sin(a),
+      m.hinge[1] + d[0] * libm.sin(a) + d[1] * libm.cos(a),
     ];
   };
   const mouth: Element[] = [];
@@ -1494,7 +1495,7 @@ export function drawFish(b: FishBuild, rootKey = "fish"): Element[] {
     );
   }
   out.push(drawFin(r, "analFin", r.analFin, finTones.base));
-  const swing = Math.sin((r.sweep * Math.PI) / 180);
+  const swing = libm.sin((r.sweep * Math.PI) / 180);
   out.push(
     drawFin(
       r,
@@ -1660,8 +1661,8 @@ export function fishAnchors(b: FishBuild): Record<string, Vec> {
   const q = b.turn?.squash ?? 1;
   return Object.fromEntries(
     Object.entries(out).map(([k, v]) => {
-      const x = v[0] * Math.cos(a) - v[1] * Math.sin(a);
-      const y = v[0] * Math.sin(a) + v[1] * Math.cos(a);
+      const x = v[0] * libm.cos(a) - v[1] * libm.sin(a);
+      const y = v[0] * libm.sin(a) + v[1] * libm.cos(a);
       const fx = flip * x * q;
       return [
         k,

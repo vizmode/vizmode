@@ -25,6 +25,7 @@ import type { Recede, Stroke } from "./strands.ts";
 import { crossings, cutRuns, fogged } from "./strands.ts";
 import type { Vec3 } from "./three.ts";
 import { camera3d, view, yawBox } from "./three.ts";
+import * as libm from "./libm.ts";
 
 const keyName = z
   .string()
@@ -245,7 +246,7 @@ function build(p: HelixProps): Built {
   // helix it never winds back on itself.
   const middle = unzip === undefined ? 0 : (unzip.from + unzip.to) / 2;
   const facing = base("a", sOf(middle));
-  const flat = facing - 0.5 * Math.asin(Math.sin(2 * facing));
+  const flat = facing - 0.5 * libm.asin(libm.sin(2 * facing));
   const perRung = twist * step;
   const reach = unzip === undefined ? 0 : (unzip.to - unzip.from) / 2;
   const untwist =
@@ -286,8 +287,8 @@ function build(p: HelixProps): Built {
     const { angle, r } = placeOf(side, s);
     return [
       s - L / 2 + shift(side, uOf(s)),
-      r * Math.sin(angle),
-      r * Math.cos(angle),
+      r * libm.sin(angle),
+      r * libm.cos(angle),
     ];
   };
   const sides: Side[] = p.strands === 2 ? ["a", "b"] : ["a"];
@@ -331,20 +332,20 @@ function build(p: HelixProps): Built {
       // of the rung, or with one strand, to the axis. It turns as its
       // strand turns away from there, so it keeps pointing inward.
       const own = base(side, s);
-      const zipped: Vec = [R * Math.sin(own), R * Math.cos(own)];
+      const zipped: Vec = [R * libm.sin(own), R * libm.cos(own)];
       let inward: Vec;
       if (p.strands === 2) {
         const other = base(side === "a" ? "b" : "a", s);
         inward = [
-          (R * Math.sin(other) - zipped[0]) / 2,
-          (R * Math.cos(other) - zipped[1]) / 2,
+          (R * libm.sin(other) - zipped[0]) / 2,
+          (R * libm.cos(other) - zipped[1]) / 2,
         ];
       } else {
         inward = [-zipped[0], -zipped[1]];
       }
       const turn = placeOf(side, s).angle - own;
-      const c = Math.cos(turn);
-      const sn = Math.sin(turn);
+      const c = libm.cos(turn);
+      const sn = libm.sin(turn);
       const v: Vec = [
         inward[0] * c + inward[1] * sn,
         -inward[0] * sn + inward[1] * c,
@@ -566,7 +567,7 @@ export const Helix = component({
     for (const x of [-ends, ends]) {
       for (let k = 0; k < 24; k++) {
         const a = (2 * Math.PI * k) / 24;
-        box.add(x, reach * Math.sin(a), reach * Math.cos(a));
+        box.add(x, reach * libm.sin(a), reach * libm.cos(a));
       }
     }
     return box.box(Math.max(p.width, p.rungWidth) / 2);
@@ -592,7 +593,7 @@ function band(a: Vec, b: Vec, half: number): P.Path {
   const corner = (cs: number, cv: number, from: number) => {
     for (let k = 0; k <= 6; k++) {
       const ang = from + (k / 6) * (Math.PI / 2);
-      points.push(at(cs + r * Math.cos(ang), cv + r * Math.sin(ang)));
+      points.push(at(cs + r * libm.cos(ang), cv + r * libm.sin(ang)));
     }
   };
   corner(len - r, half - r, 0);

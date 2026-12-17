@@ -21,6 +21,7 @@ import type { Element } from "./draw.ts";
 import { line, path, text } from "./draw.ts";
 import type { Vec } from "./geometry.ts";
 import * as P from "./path.ts";
+import * as libm from "./libm.ts";
 
 const props = z.object({
   /** A point on one side: [x, y], or a node, its anchor or its part. */
@@ -106,11 +107,11 @@ export function angleGeometry(
   if (la < 1e-9 || lb < 1e-9) {
     return undefined;
   }
-  const a0 = Math.atan2(ay, ax);
-  const a1 = Math.atan2(by, bx);
+  const a0 = libm.atan2(ay, ax);
+  const a1 = libm.atan2(by, bx);
   // The signed angle from one side to the other, the cross and dot
   // products' arctangent: exact at 0 and 180°, where acos is not.
-  const sweep = Math.atan2(ax * by - ay * bx, ax * bx + ay * by);
+  const sweep = libm.atan2(ax * by - ay * bx, ax * bx + ay * by);
   return {
     a0,
     a1,
@@ -141,8 +142,8 @@ export function arcRadius(g: AngleGeometry): number {
 function squareSides(p: Props, g: AngleGeometry): [Vec, Vec] {
   const side = Math.min(p.radius ?? SQUARE, 0.4 * g.shorter);
   return [
-    [Math.cos(g.a0) * side, Math.sin(g.a0) * side],
-    [Math.cos(g.a1) * side, Math.sin(g.a1) * side],
+    [libm.cos(g.a0) * side, libm.sin(g.a0) * side],
+    [libm.cos(g.a1) * side, libm.sin(g.a1) * side],
   ];
 }
 
@@ -178,14 +179,14 @@ function labelPlaces(
   h: number,
 ): LabelPlaces {
   const mid = g.a0 + g.sweep / 2;
-  const u: Vec = [Math.cos(mid), Math.sin(mid)];
+  const u: Vec = [libm.cos(mid), libm.sin(mid)];
   const d = out + LABEL_GAP + reach(w, h, u);
   const c: Vec = [vertex[0] + u[0] * d, vertex[1] + u[1] * d];
   // Each side's normal pointing into the angle.
   const s = Math.sign(g.sweep) || 1;
   const inward = (a: number, toward: number): Vec => [
-    -Math.sin(a) * toward,
-    Math.cos(a) * toward,
+    -libm.sin(a) * toward,
+    libm.cos(a) * toward,
   ];
   const n0 = inward(g.a0, s);
   const n1 = inward(g.a1, -s);
@@ -195,8 +196,8 @@ function labelPlaces(
   const beyond = (a: number, n: Vec): Vec => {
     const off = reach(w, h, n) + LABEL_GAP;
     return [
-      vertex[0] + Math.cos(a) * out + n[0] * off,
-      vertex[1] + Math.sin(a) * out + n[1] * off,
+      vertex[0] + libm.cos(a) * out + n[0] * off,
+      vertex[1] + libm.sin(a) * out + n[1] * off,
     ];
   };
   return {
@@ -221,12 +222,12 @@ function around(c: Vec, a: Vec, b: Vec, t: number): Vec {
   }
   const ra = Math.hypot(a[0] - c[0], a[1] - c[1]);
   const rb = Math.hypot(b[0] - c[0], b[1] - c[1]);
-  const fa = Math.atan2(a[1] - c[1], a[0] - c[0]);
-  const fb = Math.atan2(b[1] - c[1], b[0] - c[0]);
-  const turn = Math.atan2(Math.sin(fb - fa), Math.cos(fb - fa));
+  const fa = libm.atan2(a[1] - c[1], a[0] - c[0]);
+  const fb = libm.atan2(b[1] - c[1], b[0] - c[0]);
+  const turn = libm.atan2(libm.sin(fb - fa), libm.cos(fb - fa));
   const f = fa + turn * t;
   const r = ra + (rb - ra) * t;
-  return [c[0] + r * Math.cos(f), c[1] + r * Math.sin(f)];
+  return [c[0] + r * libm.cos(f), c[1] + r * libm.sin(f)];
 }
 
 export const Angle = component({
@@ -363,7 +364,7 @@ export const Angle = component({
     const mid = g.a0 + g.sweep / 2;
     return {
       vertex: v,
-      mid: [v[0] + Math.cos(mid) * r, v[1] + Math.sin(mid) * r],
+      mid: [v[0] + libm.cos(mid) * r, v[1] + libm.sin(mid) * r],
     };
   },
 });

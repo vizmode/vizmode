@@ -25,6 +25,7 @@ import { ExprError, dependencies, evaluate, parse } from "./expr.ts";
 import { RenderError, messageOf } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import * as P from "./path.ts";
+import * as libm from "./libm.ts";
 
 export type Vec3 = readonly [number, number, number];
 
@@ -48,10 +49,10 @@ export function camera3d(
   const e = ((o.pitch ?? 25) * Math.PI) / 180;
   const dist = o.dist ?? 20;
   const scale = o.scale ?? 1;
-  const ca = Math.cos(a);
-  const sa = Math.sin(a);
-  const ce = Math.cos(e);
-  const se = Math.sin(e);
+  const ca = libm.cos(a);
+  const sa = libm.sin(a);
+  const ce = libm.cos(e);
+  const se = libm.sin(e);
   const scaleAt = (depth: number) =>
     (dist / Math.max(0.05, dist + depth)) * scale;
   const project = (p: Vec3): [number, number, number] => {
@@ -89,8 +90,8 @@ export function yawBox(view: View): {
   box(pad: number): [number, number, number, number];
 } {
   const e = (view.pitch * Math.PI) / 180;
-  const ce = Math.cos(e);
-  const se = Math.sin(e);
+  const ce = libm.cos(e);
+  const se = libm.sin(e);
   const s = (depth: number) => view.dist / Math.max(0.05, view.dist + depth);
   let w = 0;
   let v = 0;

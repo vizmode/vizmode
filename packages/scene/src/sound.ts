@@ -20,6 +20,8 @@
  */
 
 /** The pitch the others are tuned from. */
+import * as libm from "./libm.ts";
+
 export const A4 = 440;
 
 /** The lowest and highest frequencies a note or Tone may have, in Hz. */
@@ -122,7 +124,7 @@ export function noteNumber(name: string): number {
 
 /** A MIDI number's frequency in equal temperament, from A4 = 440 Hz. */
 export function equalFrequency(midi: number): number {
-  return A4 * 2 ** ((midi - 69) / 12);
+  return A4 * libm.pow(2, (midi - 69) / 12);
 }
 
 /**
@@ -199,11 +201,11 @@ export function noteFrequency(
   }
   // The root's own name is not known here, only its frequency: the
   // interval counts from the nearest equal-tempered note to it.
-  const rootMidi = Math.round(69 + 12 * Math.log2(tuning.root / A4));
+  const rootMidi = Math.round(69 + 12 * libm.log2(tuning.root / A4));
   const d = midi - rootMidi;
   const octave = Math.floor(d / 12);
   return checkFrequency(
-    tuning.root * JUST_RATIOS[d - 12 * octave]! * 2 ** octave,
+    tuning.root * JUST_RATIOS[d - 12 * octave]! * libm.pow(2, octave),
     `"${note}"`,
   );
 }
@@ -572,7 +574,7 @@ export function pluckLevel(t: number, ring: number, k: number): number {
   if (t <= 0) {
     return 0;
   }
-  return Math.min(1, t / PLUCK_ATTACK) * Math.exp(-t / partialRing(ring, k));
+  return Math.min(1, t / PLUCK_ATTACK) * libm.exp(-t / partialRing(ring, k));
 }
 
 /**
@@ -609,8 +611,8 @@ export function renderNote(
     const tau = partialRing(ring, k);
     for (let i = 0; i < out.length; i++) {
       const t = i / rate;
-      const decay = pluck ? Math.exp(-t / tau) : 1;
-      out[i]! += amp * decay * Math.sin(w * i);
+      const decay = pluck ? libm.exp(-t / tau) : 1;
+      out[i]! += amp * decay * libm.sin(w * i);
     }
   });
   for (let i = 0; i < out.length; i++) {
@@ -641,7 +643,7 @@ export function envelope(
     }
     return pluck
       ? 1
-      : SUSTAIN + (1 - SUSTAIN) * Math.exp(-(u - attack) / DECAY);
+      : SUSTAIN + (1 - SUSTAIN) * libm.exp(-(u - attack) / DECAY);
   };
   if (t < held) {
     return level(t);
@@ -727,7 +729,7 @@ export function limit(x: number): number {
   const y =
     a <= LIMIT_KNEE
       ? a
-      : LIMIT_KNEE + room * Math.tanh((a - LIMIT_KNEE) / room);
+      : LIMIT_KNEE + room * libm.tanh((a - LIMIT_KNEE) / room);
   return x < 0 ? -y : y;
 }
 
@@ -837,7 +839,7 @@ export class ToneRenderer {
               s +=
                 partials[p]! *
                 (pluck ? pluckLevel(since, ring, p) : 1) *
-                Math.sin(phase);
+                libm.sin(phase);
             }
             phases[p] =
               (phase + (2 * Math.PI * fp) / this.#rate) % (2 * Math.PI);

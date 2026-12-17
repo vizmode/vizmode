@@ -14,6 +14,8 @@
  */
 
 /** A complex number as a point, [re, im]. */
+import * as libm from "./libm.ts";
+
 export type Complex = readonly [number, number];
 
 /** Why a special function refused its argument, for the author. */
@@ -55,9 +57,9 @@ function factorial(n: number): number {
 
 /** n^(-s) for a whole n ≥ 1 and complex s. */
 function powNeg(n: number, re: number, im: number): [number, number] {
-  const ln = Math.log(n);
-  const mag = Math.exp(-re * ln);
-  return [mag * Math.cos(im * ln), -mag * Math.sin(im * ln)];
+  const ln = libm.log(n);
+  const mag = libm.exp(-re * ln);
+  return [mag * libm.cos(im * ln), -mag * libm.sin(im * ln)];
 }
 
 function mul(a: Complex, b: Complex): [number, number] {
@@ -129,16 +131,16 @@ function reflect(s: Complex): [number, number] {
   const z = zeta(one);
   const g = gamma(one);
   // 2^s π^(s−1) = exp(s ln 2 + (s − 1) ln π).
-  const lr = re * Math.LN2 + (re - 1) * Math.log(Math.PI);
-  const li = im * Math.LN2 + im * Math.log(Math.PI);
+  const lr = re * Math.LN2 + (re - 1) * libm.log(Math.PI);
+  const li = im * Math.LN2 + im * libm.log(Math.PI);
   const pre: Complex = [
-    Math.exp(lr) * Math.cos(li),
-    Math.exp(lr) * Math.sin(li),
+    libm.exp(lr) * libm.cos(li),
+    libm.exp(lr) * libm.sin(li),
   ];
   // sin(x + iy) = sin x cosh y + i cos x sinh y.
   const x = (Math.PI * re) / 2;
   const y = (Math.PI * im) / 2;
-  const sin: Complex = [Math.sin(x) * Math.cosh(y), Math.cos(x) * Math.sinh(y)];
+  const sin: Complex = [libm.sin(x) * libm.cosh(y), libm.cos(x) * libm.sinh(y)];
   return mul(mul(pre, sin), mul(g, z));
 }
 
@@ -160,13 +162,13 @@ function gamma(s: Complex): [number, number] {
   const t: Complex = [z[0] + 7.5, z[1]];
   // t^(z + 1/2) e^(−t) √(2π) x, through logarithms.
   const lnT: Complex = [
-    Math.log(Math.hypot(t[0], t[1])),
-    Math.atan2(t[1], t[0]),
+    libm.log(Math.hypot(t[0], t[1])),
+    libm.atan2(t[1], t[0]),
   ];
   const e = mul([z[0] + 0.5, z[1]], lnT);
-  const re = e[0] - t[0] + 0.5 * Math.log(2 * Math.PI);
+  const re = e[0] - t[0] + 0.5 * libm.log(2 * Math.PI);
   const im = e[1] - t[1];
-  return mul([Math.exp(re) * Math.cos(im), Math.exp(re) * Math.sin(im)], x);
+  return mul([libm.exp(re) * libm.cos(im), libm.exp(re) * libm.sin(im)], x);
 }
 
 // ----- The primes ----------------------------------------------------------
@@ -176,7 +178,7 @@ function gamma(s: Complex): [number, number] {
  * tables take some 5 MB at most. Past it the counting functions refuse,
  * rather than freeze a viewer sieving.
  */
-export const PRIME_LIMIT = 2 ** 22;
+export const PRIME_LIMIT = libm.pow(2, 22);
 
 interface Tables {
   /** Every n up to `limit` is in the tables. */
@@ -216,7 +218,7 @@ function tablesTo(n: number, fn: string): Tables {
   }
   const powers: [number, number][] = [];
   for (const p of primes) {
-    const lp = Math.log(p);
+    const lp = libm.log(p);
     for (let q = p; q <= limit; q *= p) {
       powers.push([q, lp]);
     }
@@ -317,7 +319,7 @@ export function logIntegral(x: number): number {
   if (!Number.isFinite(x)) {
     return x;
   }
-  const L = Math.log(x);
+  const L = libm.log(x);
   let sum = 0;
   let term = 1;
   let inner = 0;
@@ -326,11 +328,11 @@ export function logIntegral(x: number): number {
     if ((n - 1) % 2 === 0) {
       inner += 1 / n;
     }
-    const add = ((n % 2 === 1 ? 1 : -1) * term * inner) / 2 ** (n - 1);
+    const add = ((n % 2 === 1 ? 1 : -1) * term * inner) / libm.pow(2, n - 1);
     sum += add;
     if (Math.abs(add) < 1e-17 * Math.abs(sum)) {
       break;
     }
   }
-  return EULER_GAMMA + Math.log(Math.abs(L)) + Math.sqrt(x) * sum;
+  return EULER_GAMMA + libm.log(Math.abs(L)) + Math.sqrt(x) * sum;
 }

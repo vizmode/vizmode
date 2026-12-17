@@ -86,6 +86,7 @@ import {
   toViewer,
   tonerOf,
 } from "./tube.ts";
+import * as libm from "./libm.ts";
 
 const LENGTH = 4;
 /** How far an outline may stray from its sampled points, a thousandth of the length: a third of a pixel on an animal 330 px long (#240). */
@@ -433,7 +434,7 @@ function planOf(b: CetaceanBuild): Plan {
   const h = headOf(b);
   // Stations close together at the snout, where its shape turns fastest.
   const s = Array.from({ length: STATIONS + 1 }, (_, i) =>
-    Math.pow(i / STATIONS, 1.25),
+    libm.pow(i / STATIONS, 1.25),
   );
   const HEAD = s.findIndex((x) => x >= h.hl);
   const CORNER = s.findIndex((x) => x >= h.corner);
@@ -487,7 +488,7 @@ function bodyOf(b: CetaceanBuild, mo: Motion): Body {
     b.grooves
       ? f.throat *
         0.55 *
-        Math.pow(Math.sin(Math.PI * clamp((x - 0.03) / 0.45)), 1.2)
+        libm.pow(libm.sin(Math.PI * clamp((x - 0.03) / 0.45)), 1.2)
       : 0;
   const pts: V3[] = [];
   const rx: number[] = [];
@@ -502,11 +503,11 @@ function bodyOf(b: CetaceanBuild, mo: Motion): Body {
     // The stroke: a wave down the tail, spent at whole counts.
     const tail = clamp((x - 0.4) / 0.6);
     const amp = 0.06 * L * tail * tail;
-    zc += amp * (Math.sin(w - k * (1 - x)) + Math.sin(k * (1 - x)));
-    zc -= 0.006 * L * Math.sin(w) * Math.pow(clamp(1 - x / 0.4), 2);
+    zc += amp * (libm.sin(w - k * (1 - x)) + libm.sin(k * (1 - x)));
+    zc -= 0.006 * L * libm.sin(w) * libm.pow(clamp(1 - x / 0.4), 2);
     // The arch, humping the back; the droop, letting the tail hang.
-    zc += f.arch * 0.07 * L * Math.sin(Math.PI * x);
-    zc -= f.droop * 0.09 * L * Math.pow(clamp((x - 0.55) / 0.45), 2);
+    zc += f.arch * 0.07 * L * libm.sin(Math.PI * x);
+    zc -= f.droop * 0.09 * L * libm.pow(clamp((x - 0.55) / 0.45), 2);
     pts.push([(0.42 - x) * L, 0, zc]);
   }
   // Pitched about its middle, head down for a positive pitch.
@@ -859,7 +860,7 @@ function stripsAt(b: CetaceanBuild, s: number): Piece[] {
   const belly = lerp(104, 150, smoothstep((s - 0.3) / 0.7));
   const out: Piece[] = [];
   if (c.cape !== undefined && s > 0.14 && s < 0.62) {
-    const w = 46 * Math.sin(Math.PI * clamp((s - 0.14) / 0.48));
+    const w = 46 * libm.sin(Math.PI * clamp((s - 0.14) / 0.48));
     if (w > 4) {
       out.push(strip("pattern", "cape", c.cape, -w, w));
     }
@@ -953,10 +954,10 @@ function oval(
 ): [number, number][] {
   return Array.from({ length: 18 }, (_, i) => {
     const a = (2 * Math.PI * i) / 18;
-    const ds = half * Math.cos(a);
+    const ds = half * libm.cos(a);
     return [
       kAt(pl, s + ds),
-      theta + wide * Math.sin(a) + (tilt * ds) / half,
+      theta + wide * libm.sin(a) + (tilt * ds) / half,
     ] as [number, number];
   });
 }
@@ -1524,7 +1525,7 @@ function spoutOutline(
   const n0 = 9;
   for (let i = 0; i < n0; i++) {
     const t = i / (n0 - 1);
-    const r = lerp(sp.w0, sp.w1, Math.pow(t, 0.7));
+    const r = lerp(sp.w0, sp.w1, libm.pow(t, 0.7));
     puffs.push([
       (i % 2 === 0 ? 0.32 : -0.32) * r * t,
       len * (0.06 + 0.8 * t),
@@ -1617,7 +1618,7 @@ function sprayOf(
         const ring: Vec[] = [];
         for (let m = 0; m < 10; m++) {
           const q = (m / 10) * Math.PI * 2;
-          ring.push(at(cx + r * Math.cos(q), cy + r * Math.sin(q)));
+          ring.push(at(cx + r * libm.cos(q), cy + r * libm.sin(q)));
         }
         spray.push(ring);
       }
@@ -1645,7 +1646,7 @@ function drawWrinkles(
         const ss = s + (m / 6) * 0.085;
         const kk = kAt(pl, ss);
         const i = Math.floor(kk);
-        const th = theta + 2 * Math.sin(m * 1.3 + r);
+        const th = theta + 2 * libm.sin(m * 1.3 + r);
         if (facingAt(cam, st[i]!, th) < 0.15) {
           pts.length = 0;
           break;

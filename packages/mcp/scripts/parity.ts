@@ -19,8 +19,14 @@
  * renderer, so their PNGs are compared by pixel and reported, not
  * required to match: see the tolerance below.
  *
- * Run `pnpm build` in this package and `pnpm harness` first, then
- *   node scripts/parity.ts [--harness http://localhost:8799] [--json out.json]
+ * Run `pnpm build` in this package first, then
+ *   node scripts/parity.ts [--only id,id] [--json out.json] [--harness URL]
+ * It starts the harness Worker itself (wrangler's test harness), and
+ * starts it again between stories once it holds MAX_ISOLATES engine
+ * isolates: workerd keeps every isolate it has made, about 100 MB each,
+ * and the stories on disk name about forty, one per story and library
+ * version, so a harness kept for all of them passed 6 GB. `--harness`
+ * drives one already running (`pnpm harness`) instead, never restarted.
  * Stories are read from copies; ~/.vizmode is never written.
  */
 
@@ -31,6 +37,7 @@ import { isDeepStrictEqual } from "node:util";
 import type { Checked, Libraries } from "@vizmode/core";
 import { loadShaper } from "@vizmode/host-local";
 import { EMPTY_SCENE, foldBeat } from "@vizmode/scene";
+import { createTestHarness } from "wrangler";
 import { Harness } from "./client.ts";
 import { decodePng, pixelDiff } from "./png.ts";
 import {
@@ -51,7 +58,7 @@ const TOLERANCE = { level: 8, share: 0.001 };
 
 const { values } = parseArgs({
   options: {
-    harness: { type: "string", default: "http://localhost:8799" },
+    harness: { type: "string" },
     json: { type: "string" },
     only: { type: "string" },
   },
@@ -66,9 +73,35 @@ interface BeatResult {
   readonly ms: { local: number; remote: number };
 }
 
-const harness = new Harness(values.harness);
+/**
+ * The engine isolates a harness this script started may hold before it
+ * is started again, between stories: about 800 MB of workerd beyond
+ * the 700 MB it starts at.
+ */
+const MAX_ISOLATES = 8;
+
+/** A harness, and how to stop it if this script started it. */
+interface Running {
+  readonly harness: Harness;
+  readonly close?: () => Promise<void>;
+}
+
+async function startHarness(): Promise<Running> {
+  if (values.harness !== undefined) {
+    return { harness: new Harness(values.harness) };
+  }
+  const server = createTestHarness({
+    workers: [
+      { configPath: new URL("../wrangler.harness.jsonc", import.meta.url) },
+    ],
+  });
+  const { url } = await server.listen();
+  return { harness: new Harness(url.origin), close: () => server.close() };
+}
+
+let running = await startHarness();
 const shaper = await loadShaper();
-const remote = harness.engineFor();
+let remote = running.harness.engineFor();
 const copies = await copyStories();
 const only =
   values.only === undefined ? undefined : new Set(values.only.split(","));
@@ -79,6 +112,14 @@ try {
   for (const id of copies.ids) {
     if (only !== undefined && !only.has(id)) {
       continue;
+    }
+    if (
+      running.close !== undefined &&
+      running.harness.isolates.size >= MAX_ISOLATES
+    ) {
+      await running.close();
+      running = await startHarness();
+      remote = running.harness.engineFor();
     }
     const record = await readRecord(copies, id);
     const here = new SvgCapture();
@@ -126,7 +167,7 @@ try {
       const pngA = (
         await renderAsync(here.last, { font: { loadSystemFonts: false } })
       ).asPng();
-      const pngB = (await harness.png(there.last)).png;
+      const pngB = (await running.harness.png(there.last)).png;
       const same = Buffer.from(pngA).equals(Buffer.from(pngB));
       const diff = same
         ? { pixels: 0, max: 0 }
@@ -163,6 +204,7 @@ try {
   }
 } finally {
   await copies.remove();
+  await running.close?.();
 }
 
 const bad = results.filter((r) => r.validate !== "same" || r.svg !== "same");

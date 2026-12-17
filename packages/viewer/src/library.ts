@@ -7,28 +7,21 @@
  * generating code, so components run in a JavaScript interpreter written
  * in JavaScript instead: slower, but permitted everywhere.
  *
- * Either way components get a Math without randomness and no clock, as
- * on the server.
+ * Either way components get a Math without randomness and no clock, its
+ * transcendental functions the scene's own (libm.ts), as on the server.
  */
 
 import type { LibraryVersion } from "@vizmode/core";
 import type { Component, Library } from "@vizmode/scene";
 import {
   STANDARD_COMPONENTS,
+  componentMath,
   linkLibrary,
   refillLoopBudget,
 } from "@vizmode/scene";
 import Sval from "sval";
 
-const DETERMINISTIC_MATH: Math = Object.freeze(
-  Object.assign(Object.create(Math) as Math, {
-    random: () => {
-      throw new Error(
-        "Math.random is not allowed in a component; use ctx.random(seed)",
-      );
-    },
-  }),
-);
+const DETERMINISTIC_MATH: Math = Object.freeze(componentMath());
 
 /** How components run here: natively, or in the interpreter. */
 export type Execution = "native" | "interpreted";

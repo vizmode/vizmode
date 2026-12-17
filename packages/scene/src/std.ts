@@ -195,6 +195,7 @@ import {
   plotSpace,
 } from "./plotting.ts";
 import { LEGEND_CORNERS, grow, plotLabels, samplePath } from "./plot-labels.ts";
+import * as libm from "./libm.ts";
 
 export { camera3d };
 
@@ -696,15 +697,15 @@ export const vec = {
   rotate: (a: Vec, degrees: number): Vec => {
     const r = (degrees * Math.PI) / 180;
     return [
-      a[0] * Math.cos(r) - a[1] * Math.sin(r),
-      a[0] * Math.sin(r) + a[1] * Math.cos(r),
+      a[0] * libm.cos(r) - a[1] * libm.sin(r),
+      a[0] * libm.sin(r) + a[1] * libm.cos(r),
     ];
   },
   /** Degrees counter-clockwise from +x. */
-  angle: (a: Vec): number => (Math.atan2(a[1], a[0]) * 180) / Math.PI,
+  angle: (a: Vec): number => (libm.atan2(a[1], a[0]) * 180) / Math.PI,
   polar: (r: number, degrees: number): Vec => [
-    r * Math.cos((degrees * Math.PI) / 180),
-    r * Math.sin((degrees * Math.PI) / 180),
+    r * libm.cos((degrees * Math.PI) / 180),
+    r * libm.sin((degrees * Math.PI) / 180),
   ],
 };
 
@@ -879,7 +880,7 @@ export function axes(o: AxesOptions): {
     const [lo, hi] = axis === "x" ? o.x : o.y;
     for (const { value, major } of logTicks(lo, hi)) {
       // Keyed by value, so a tick keeps its identity as the range moves.
-      const key = `${axis}L${Math.round(Math.log10(value) * 1000)}`;
+      const key = `${axis}L${Math.round(libm.log10(value) * 1000)}`;
       const p = axis === "x" ? map(value, ay) : map(ax, value);
       const t = major ? 0.08 : 0.045;
       ticks.push(
@@ -1690,8 +1691,8 @@ const Arc = component({
       );
     }
     const r = (ra + rb) / 2;
-    const a0 = Math.atan2(a.at[1] - c[1], a.at[0] - c[0]);
-    const a1 = Math.atan2(b.at[1] - c[1], b.at[0] - c[0]);
+    const a0 = libm.atan2(a.at[1] - c[1], a.at[0] - c[0]);
+    const a1 = libm.atan2(b.at[1] - c[1], b.at[0] - c[0]);
     // The sweep from a0 to a1, negative going clockwise (y is up).
     const cw = -((((a0 - a1) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI));
     const ccw = cw + 2 * Math.PI;
@@ -1713,8 +1714,8 @@ const Arc = component({
     const half = Math.max(a.half, b.half);
     const out = p.side === "outside" ? 1 : -1;
     const at = (radius: number, angle: number): Vec => [
-      c[0] + radius * Math.cos(angle),
-      c[1] + radius * Math.sin(angle),
+      c[0] + radius * libm.cos(angle),
+      c[1] + radius * libm.sin(angle),
     ];
     const children: Element[] = [];
     // The label beyond the middle of the arc, set off from it on the
@@ -1724,8 +1725,8 @@ const Arc = component({
         return;
       }
       const mid = a0 + sweep / 2;
-      const cos = Math.cos(mid) * out;
-      const sin = Math.sin(mid) * out;
+      const cos = libm.cos(mid) * out;
+      const sin = libm.sin(mid) * out;
       children.push(
         text(p.label, {
           key: "label",
@@ -1815,7 +1816,7 @@ const Arc = component({
     }
     const tip = at(radius, s1);
     // Along the ring at the tip, the way the arrow goes.
-    const along: Vec = [-Math.sin(s1) * dir, Math.cos(s1) * dir];
+    const along: Vec = [-libm.sin(s1) * dir, libm.cos(s1) * dir];
     const base: Vec = [
       tip[0] - along[0] * head * 1.1,
       tip[1] - along[1] * head * 1.1,
