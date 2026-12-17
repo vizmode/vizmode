@@ -142,6 +142,13 @@ export interface LocalHostOptions {
    * anything a prompt can make Claude write.
    */
   readonly inProcess?: true;
+  /**
+   * "data": pictures come in only as data or by a stored name, as the
+   * hosted sandbox takes them, never by web address or from a file on
+   * this computer; the guides and errors say so (images.ts's
+   * pictureReach). The story bench runs so, offline (notebooks/bench.md).
+   */
+  readonly pictures?: "data";
 }
 
 /** The engine process every session of this process shares (child-engine.ts). */
@@ -171,8 +178,9 @@ export function localHost(o: LocalHostOptions): Host {
     shaper: o.shaper,
     tts: o.tts,
     ...(o.voices === undefined ? {} : { voices: o.voices }),
-    images: new WebImages(),
-    imageFiles: new FileImages(),
+    ...(o.pictures === "data"
+      ? {}
+      : { images: new WebImages(), imageFiles: new FileImages() }),
     dataFiles: new FileData(),
     catalog: o.catalog ?? new LocalCatalog(),
     ...(o.openViewer === undefined ? {} : { openViewer: o.openViewer }),

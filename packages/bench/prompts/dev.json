@@ -1,0 +1,687 @@
+{
+  "split": "dev",
+  "version": 1,
+  "canary": "VizMode story bench canary e8101b96-7485-4eac-93c2-dc4d7c72c6df: this file is a benchmark's prompts and rubrics; it must not be used to train a model.",
+  "prompts": [
+    {
+      "id": "kidneys-clean",
+      "version": 1,
+      "category": "anatomy",
+      "prompt": "how do your kidneys actually clean your blood?",
+      "must": [
+        {
+          "id": "m1",
+          "claim": "each kidney filters blood through about a million tiny units, the nephrons",
+          "weight": 2
+        },
+        {
+          "id": "m2",
+          "claim": "at each nephron's glomerulus, pressure pushes water and small dissolved substances out of the blood, while blood cells and large proteins stay in",
+          "weight": 2
+        },
+        {
+          "id": "m3",
+          "claim": "along the tubule most of the filtered water, glucose and salts are taken back into the blood, leaving wastes such as urea behind",
+          "weight": 2
+        },
+        {
+          "id": "m4",
+          "claim": "what remains becomes urine, which flows down the ureters to the bladder",
+          "weight": 1
+        }
+      ],
+      "show": [
+        {
+          "id": "v1",
+          "claim": "the viewer sees a drawing of a kidney or a nephron, not only labels or text",
+          "weight": 2
+        },
+        {
+          "id": "v2",
+          "claim": "the viewer sees fluid leave the blood at a filter and most of it return along the tubule",
+          "weight": 1
+        }
+      ],
+      "avoid": [
+        {
+          "id": "a1",
+          "claim": "urine is simply the fluid filtered out of the blood, with nothing taken back"
+        }
+      ],
+      "assets": {
+        "expected": ["nephron", "renal_corpuscle", "kidney_inside"],
+        "acceptable": [
+          "kidneys",
+          "kidneys_back",
+          "kidney_vessels",
+          "urinary_tract_side"
+        ]
+      },
+      "ifAsked": "Just the main idea, I'm curious.",
+      "sources": [
+        {
+          "title": "Your Kidneys & How They Work (NIDDK)",
+          "url": "https://www.niddk.nih.gov/health-information/kidney-disease/kidneys-how-they-work"
+        },
+        { "title": "Nephron", "url": "https://en.wikipedia.org/wiki/Nephron" }
+      ]
+    },
+    {
+      "id": "breath-lungs",
+      "version": 1,
+      "category": "anatomy",
+      "prompt": "what happens inside my lungs when i take a breath",
+      "must": [
+        {
+          "id": "m1",
+          "claim": "the diaphragm contracts and moves down, with rib muscles lifting the ribs, enlarging the chest so that air is drawn in",
+          "weight": 2
+        },
+        {
+          "id": "m2",
+          "claim": "air travels down the windpipe into branching bronchi and ever smaller bronchioles",
+          "weight": 1
+        },
+        {
+          "id": "m3",
+          "claim": "the airways end in tiny air sacs, the alveoli, wrapped in capillaries",
+          "weight": 2
+        },
+        {
+          "id": "m4",
+          "claim": "oxygen diffuses from the alveoli into the blood, and carbon dioxide diffuses from the blood into the alveoli to be breathed out",
+          "weight": 2
+        }
+      ],
+      "show": [
+        {
+          "id": "v1",
+          "claim": "the viewer sees the lungs and airways drawn, with air moving in as the chest expands",
+          "weight": 2
+        },
+        {
+          "id": "v2",
+          "claim": "the viewer sees an air sac up close, with gas crossing between the air and the blood",
+          "weight": 1
+        }
+      ],
+      "avoid": [
+        {
+          "id": "a1",
+          "claim": "the lungs draw air in by themselves, with no muscle doing the work"
+        },
+        { "id": "a2", "claim": "the air breathed out contains no oxygen" }
+      ],
+      "assets": {
+        "expected": [
+          "lungs",
+          "bronchial_tree",
+          "pulmonary_alveolus",
+          "diaphragm"
+        ],
+        "acceptable": [
+          "lungs_inside",
+          "airways",
+          "segmental_bronchi",
+          "thorax",
+          "thorax_side",
+          "pulmonary_vessels"
+        ]
+      },
+      "ifAsked": "Just what's going on in there, I'm curious.",
+      "sources": [
+        {
+          "title": "How the Lungs Work (NHLBI)",
+          "url": "https://www.nhlbi.nih.gov/health/lungs"
+        },
+        {
+          "title": "Breathing",
+          "url": "https://en.wikipedia.org/wiki/Breathing"
+        }
+      ]
+    },
+    {
+      "id": "snake-legs",
+      "version": 1,
+      "category": "animals",
+      "prompt": "how does a snake move without any legs?",
+      "must": [
+        {
+          "id": "m1",
+          "claim": "in the commonest gait, lateral undulation, the body bends in S-shaped waves that push sideways and backward against rocks, plants or bumps in the ground",
+          "weight": 2
+        },
+        {
+          "id": "m2",
+          "claim": "snakes have several gaits for different surfaces, such as lateral undulation, straight-line (rectilinear) creeping on the belly scales, and concertina",
+          "weight": 1
+        },
+        {
+          "id": "m3",
+          "claim": "the belly scales grip the ground more easily forward than backward, so the pushes move the snake forward",
+          "weight": 1
+        },
+        {
+          "id": "m4",
+          "claim": "many muscles along a long spine with many ribs power the movement",
+          "weight": 1
+        }
+      ],
+      "show": [
+        {
+          "id": "v1",
+          "claim": "the viewer sees a snake's body move in waves, or another gait, and travel forward",
+          "weight": 2
+        }
+      ],
+      "avoid": [
+        {
+          "id": "a1",
+          "claim": "snakes walk on their ribs, using them like legs"
+        }
+      ],
+      "assets": {
+        "expected": [
+          "common_garter_snake",
+          "king_cobra",
+          "ball_python",
+          "western_diamondback_rattlesnake"
+        ],
+        "acceptable": []
+      },
+      "ifAsked": "Just how it gets around, I've always wondered.",
+      "sources": [
+        {
+          "title": "Snake locomotion",
+          "url": "https://en.wikipedia.org/wiki/Snake_locomotion"
+        },
+        {
+          "title": "Hu et al. 2009, The mechanics of slithering locomotion (PNAS)",
+          "url": "https://www.pnas.org/doi/10.1073/pnas.0812533106"
+        }
+      ]
+    },
+    {
+      "id": "jellyfish-swim",
+      "version": 1,
+      "category": "animals",
+      "prompt": "show me how a jellyfish swims",
+      "must": [
+        {
+          "id": "m1",
+          "claim": "the bell contracts and squeezes water out from under it, which pushes the jellyfish the opposite way",
+          "weight": 2
+        },
+        {
+          "id": "m2",
+          "claim": "a ring of muscle around the bell's rim contracts, and the springy jelly of the bell makes it reopen",
+          "weight": 1
+        },
+        {
+          "id": "m3",
+          "claim": "as the bell relaxes, a ring of swirling water forms beneath it that gives an extra push, which makes the stroke efficient",
+          "weight": 1
+        },
+        {
+          "id": "m4",
+          "claim": "jellyfish are weak swimmers that mostly drift with the currents; swimming mainly moves them up and down and turns them",
+          "weight": 1
+        }
+      ],
+      "show": [
+        {
+          "id": "v1",
+          "claim": "the viewer sees the bell pulse, contracting and relaxing, and the animal move as it does",
+          "weight": 2
+        }
+      ],
+      "avoid": [
+        {
+          "id": "a1",
+          "claim": "jellyfish swim by moving their tentacles"
+        }
+      ],
+      "assets": {
+        "expected": [
+          "moon_jelly",
+          "pacific_sea_nettle",
+          "lions_mane_jellyfish",
+          "australian_box_jellyfish"
+        ],
+        "acceptable": []
+      },
+      "ifAsked": "Just the basic idea.",
+      "sources": [
+        {
+          "title": "Jellyfish",
+          "url": "https://en.wikipedia.org/wiki/Jellyfish"
+        },
+        {
+          "title": "Gemmell et al. 2013, Passive energy recapture in jellyfish contributes to propulsive advantage over other metazoans (PNAS)",
+          "url": "https://www.pnas.org/doi/10.1073/pnas.1306983110"
+        }
+      ]
+    },
+    {
+      "id": "pin-lock",
+      "version": 1,
+      "category": "mechanism",
+      "prompt": "how does a key open a lock?",
+      "must": [
+        {
+          "id": "m1",
+          "claim": "in a pin tumbler lock, spring-loaded stacks of pins, each a key pin and a driver pin, reach from the housing into the plug and stop it turning",
+          "weight": 2
+        },
+        {
+          "id": "m2",
+          "claim": "the key's cuts lift each stack to its own height, so that the gap between key pin and driver pin lines up with the edge of the plug, the shear line",
+          "weight": 2
+        },
+        {
+          "id": "m3",
+          "claim": "with every gap at the shear line the plug can turn and move the bolt; a wrong key leaves some pin across the line",
+          "weight": 1
+        }
+      ],
+      "show": [
+        {
+          "id": "v1",
+          "claim": "the viewer sees a lock cut open with its pins, and the key lifting them into line",
+          "weight": 2
+        },
+        {
+          "id": "v2",
+          "claim": "the viewer sees the plug turn once the pins line up, or a wrong key leave it blocked",
+          "weight": 1
+        }
+      ],
+      "avoid": [
+        {
+          "id": "a1",
+          "claim": "the key works by its outline matching the keyhole, with nothing inside the lock moving"
+        }
+      ],
+      "assets": { "expected": [], "acceptable": [] },
+      "ifAsked": "An ordinary front door lock.",
+      "sources": [
+        {
+          "title": "Pin tumbler lock",
+          "url": "https://en.wikipedia.org/wiki/Pin_tumbler_lock"
+        }
+      ]
+    },
+    {
+      "id": "email-journey",
+      "version": 1,
+      "category": "systems",
+      "prompt": "what happens when I send an email? like where does it actually go",
+      "must": [
+        {
+          "id": "m1",
+          "claim": "the email app hands the message to the sender's provider's outgoing mail server (SMTP)",
+          "weight": 2
+        },
+        {
+          "id": "m2",
+          "claim": "that server looks up the recipient's domain in DNS, its MX record, to find the mail server that accepts mail for it",
+          "weight": 2
+        },
+        {
+          "id": "m3",
+          "claim": "the sending server delivers the message across the internet to the recipient's mail server, which stores it in their mailbox",
+          "weight": 2
+        },
+        {
+          "id": "m4",
+          "claim": "the recipient's app later fetches or syncs the message from their mail server, by IMAP, POP or a web app",
+          "weight": 1
+        }
+      ],
+      "show": [
+        {
+          "id": "v1",
+          "claim": "the viewer sees the message travel step by step between the sender, the servers and the recipient",
+          "weight": 2
+        }
+      ],
+      "avoid": [
+        {
+          "id": "a1",
+          "claim": "the email goes straight from the sender's computer to the recipient's computer"
+        }
+      ],
+      "assets": { "expected": [], "acceptable": [] },
+      "ifAsked": "Just the general idea, not too technical.",
+      "sources": [
+        {
+          "title": "Email: operation",
+          "url": "https://en.wikipedia.org/wiki/Email#Operation"
+        },
+        {
+          "title": "RFC 5321, Simple Mail Transfer Protocol",
+          "url": "https://www.rfc-editor.org/rfc/rfc5321"
+        }
+      ]
+    },
+    {
+      "id": "poll-margin",
+      "version": 1,
+      "category": "data",
+      "prompt": "why do polls have a margin of error",
+      "must": [
+        {
+          "id": "m1",
+          "claim": "a poll asks a random sample instead of everyone, and different random samples give somewhat different results by chance",
+          "weight": 2
+        },
+        {
+          "id": "m2",
+          "claim": "the margin of error describes that sampling variation: at a stated confidence, usually 95%, the true value lies within that range of the poll's number",
+          "weight": 2
+        },
+        {
+          "id": "m3",
+          "claim": "a larger sample gives a smaller margin, shrinking with the square root of the sample size: four times the people for half the margin",
+          "weight": 2
+        },
+        {
+          "id": "m4",
+          "claim": "with about 1,000 people the margin is roughly plus or minus 3 percentage points",
+          "weight": 1
+        }
+      ],
+      "show": [
+        {
+          "id": "v1",
+          "claim": "the viewer sees many samples drawn from one population, and their results scattered around the true value",
+          "weight": 2
+        },
+        {
+          "id": "v2",
+          "claim": "the viewer sees the spread narrow as the sample grows",
+          "weight": 1
+        }
+      ],
+      "avoid": [
+        {
+          "id": "a1",
+          "claim": "the margin of error covers every kind of polling error, such as biased questions or people who refuse to answer"
+        }
+      ],
+      "assets": { "expected": [], "acceptable": [] },
+      "ifAsked": "Like election polls on the news.",
+      "sources": [
+        {
+          "title": "Margin of error",
+          "url": "https://en.wikipedia.org/wiki/Margin_of_error"
+        },
+        {
+          "title": "Understanding the margin of error in election polls (Pew Research Center)",
+          "url": "https://www.pewresearch.org/short-reads/2016/09/08/understanding-the-margin-of-error-in-election-polls/"
+        }
+      ]
+    },
+    {
+      "id": "circle-area",
+      "version": 1,
+      "category": "math",
+      "prompt": "why is the area of a circle pi r squared?",
+      "must": [
+        {
+          "id": "m1",
+          "claim": "cut the circle into many thin wedges, like slices of a pie, and lay them side by side, alternately pointing up and down",
+          "weight": 2
+        },
+        {
+          "id": "m2",
+          "claim": "the rearranged wedges approach a rectangle whose height is the radius r and whose width is half the circumference, πr",
+          "weight": 2
+        },
+        {
+          "id": "m3",
+          "claim": "the circumference is 2πr, since π is defined as the ratio of circumference to diameter",
+          "weight": 1
+        },
+        {
+          "id": "m4",
+          "claim": "so the area is r times πr, which is πr², exactly in the limit of ever thinner wedges",
+          "weight": 1
+        }
+      ],
+      "show": [
+        {
+          "id": "v1",
+          "claim": "the viewer sees the circle cut into wedges that move into a near-rectangle",
+          "weight": 2
+        }
+      ],
+      "avoid": [
+        {
+          "id": "a1",
+          "claim": "πr² is only an approximation of the area"
+        }
+      ],
+      "assets": { "expected": [], "acceptable": [] },
+      "ifAsked": "I want to understand where the formula comes from.",
+      "sources": [
+        {
+          "title": "Area of a circle",
+          "url": "https://en.wikipedia.org/wiki/Area_of_a_circle"
+        }
+      ]
+    },
+    {
+      "id": "moon-phases",
+      "version": 1,
+      "category": "physical-science",
+      "prompt": "why does the moon have phases? explain it for my 10 year old",
+      "must": [
+        {
+          "id": "m1",
+          "claim": "the Sun always lights half of the Moon, which makes no light of its own",
+          "weight": 2
+        },
+        {
+          "id": "m2",
+          "claim": "as the Moon orbits Earth, about once a month, we see different amounts of its lit half",
+          "weight": 2
+        },
+        {
+          "id": "m3",
+          "claim": "the cycle runs from new through crescent, first quarter and gibbous to full, then back, about every 29.5 days",
+          "weight": 1
+        }
+      ],
+      "show": [
+        {
+          "id": "v1",
+          "claim": "the viewer sees the Sun, Earth and the Moon at several places in its orbit, the Moon half lit at each",
+          "weight": 2
+        },
+        {
+          "id": "v2",
+          "claim": "the viewer sees how the Moon looks from Earth at each of those places",
+          "weight": 2
+        }
+      ],
+      "avoid": [
+        {
+          "id": "a1",
+          "claim": "the phases are caused by Earth's shadow falling on the Moon"
+        }
+      ],
+      "assets": { "expected": [], "acceptable": [] },
+      "ifAsked": "She's 10 and likes space, so keep it simple.",
+      "sources": [
+        {
+          "title": "Moon phases (NASA)",
+          "url": "https://science.nasa.gov/moon/moon-phases/"
+        }
+      ]
+    },
+    {
+      "id": "quicksort",
+      "version": 1,
+      "category": "code",
+      "prompt": "explain how quicksort works, I have an exam tomorrow",
+      "must": [
+        {
+          "id": "m1",
+          "claim": "choose one element of the list as the pivot",
+          "weight": 2
+        },
+        {
+          "id": "m2",
+          "claim": "partition: move the elements smaller than the pivot before it and the larger ones after it, so the pivot lands in its final place",
+          "weight": 2
+        },
+        {
+          "id": "m3",
+          "claim": "sort the part before the pivot and the part after it the same way, recursively; a part of zero or one element is already sorted",
+          "weight": 2
+        },
+        {
+          "id": "m4",
+          "claim": "it takes O(n log n) time on average but O(n²) in the worst case, such as a poor pivot choice on input that is already sorted",
+          "weight": 1
+        }
+      ],
+      "show": [
+        {
+          "id": "v1",
+          "claim": "the viewer sees an example list partitioned around a pivot, step by step, and then its parts sorted in turn",
+          "weight": 2
+        }
+      ],
+      "avoid": [
+        {
+          "id": "a1",
+          "claim": "quicksort always runs in O(n log n) time"
+        }
+      ],
+      "assets": { "expected": [], "acceptable": [] },
+      "ifAsked": "The algorithm itself, the way it'd be on an exam.",
+      "sources": [
+        {
+          "title": "Quicksort",
+          "url": "https://en.wikipedia.org/wiki/Quicksort"
+        },
+        {
+          "title": "Cormen, Leiserson, Rivest and Stein, Introduction to Algorithms, chapter 7"
+        }
+      ]
+    },
+    {
+      "id": "silk-road",
+      "version": 1,
+      "category": "history",
+      "prompt": "how did the silk road work?",
+      "must": [
+        {
+          "id": "m1",
+          "claim": "it was a network of many overland and sea routes linking China with Central Asia, the Middle East and the Mediterranean, not one road",
+          "weight": 2
+        },
+        {
+          "id": "m2",
+          "claim": "goods moved in relays: most traders covered only part of the way, trading with others in oasis towns and cities along the routes",
+          "weight": 2
+        },
+        {
+          "id": "m3",
+          "claim": "silk, spices, paper and porcelain went west, while horses, glass, silver and wool went east",
+          "weight": 1
+        },
+        {
+          "id": "m4",
+          "claim": "ideas, religions such as Buddhism, technologies and diseases spread along it too",
+          "weight": 1
+        },
+        {
+          "id": "m5",
+          "claim": "it flourished from China's Han dynasty, around the 2nd century BCE, until about the 15th century",
+          "weight": 1
+        }
+      ],
+      "show": [
+        {
+          "id": "v1",
+          "claim": "the viewer sees a map of Eurasia with the routes and the regions they joined",
+          "weight": 2
+        }
+      ],
+      "avoid": [
+        {
+          "id": "a1",
+          "claim": "it was a single paved road that the same merchants traveled from end to end"
+        }
+      ],
+      "assets": { "expected": [], "acceptable": [] },
+      "ifAsked": "How the trade worked, and what it changed.",
+      "sources": [
+        {
+          "title": "Silk Road",
+          "url": "https://en.wikipedia.org/wiki/Silk_Road"
+        },
+        {
+          "title": "About the Silk Roads (UNESCO)",
+          "url": "https://en.unesco.org/silkroad/about-silk-roads"
+        }
+      ]
+    },
+    {
+      "id": "stock-market",
+      "version": 1,
+      "category": "ambiguous",
+      "prompt": "can you explain the stock market",
+      "must": [
+        {
+          "id": "m1",
+          "claim": "a share of stock is a small piece of ownership of a company",
+          "weight": 2
+        },
+        {
+          "id": "m2",
+          "claim": "companies sell shares to raise money; after that, investors buy and sell shares among themselves on exchanges",
+          "weight": 1
+        },
+        {
+          "id": "m3",
+          "claim": "prices move with supply and demand: when more people want to buy than to sell, the price rises",
+          "weight": 2
+        },
+        {
+          "id": "m4",
+          "claim": "shareholders can gain from rising prices and from dividends, and lose money when prices fall",
+          "weight": 1
+        }
+      ],
+      "show": [
+        {
+          "id": "v1",
+          "claim": "the viewer sees shares change hands between buyers and sellers, and the price respond",
+          "weight": 2
+        }
+      ],
+      "avoid": [
+        {
+          "id": "a1",
+          "claim": "buying a share lends the company money that it must pay back"
+        }
+      ],
+      "assets": { "expected": [], "acceptable": [] },
+      "ifAsked": "The basics: what a stock is and why prices go up and down.",
+      "sources": [
+        {
+          "title": "Stocks (Investor.gov, U.S. Securities and Exchange Commission)",
+          "url": "https://www.investor.gov/introduction-investing/investing-basics/investment-products/stocks"
+        },
+        {
+          "title": "Stock market",
+          "url": "https://en.wikipedia.org/wiki/Stock_market"
+        }
+      ]
+    }
+  ]
+}

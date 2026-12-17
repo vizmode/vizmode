@@ -295,6 +295,28 @@ importers:
         specifier: 'catalog:'
         version: 4.173.1(@types/node@26.6.12)
 
+  packages/bench:
+    dependencies:
+      '@anthropic-ai/sdk':
+        specifier: ^1.20.0
+        version: 1.20.0(zod@4.6.7)
+      '@modelcontextprotocol/client':
+        specifier: 'catalog:'
+        version: 2.5.0
+      '@resvg/resvg-js':
+        specifier: 'catalog:'
+        version: 2.6.2
+      '@vizmode/core':
+        specifier: workspace:*
+        version: link:../core
+      '@vizmode/host-local':
+        specifier: workspace:*
+        version: link:../host-local
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+
   packages/core:
     dependencies:
       '@modelcontextprotocol/server':

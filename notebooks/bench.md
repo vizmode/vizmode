@@ -1,6 +1,6 @@
-# The story bench: a plan for #241
+# The story bench (#241)
 
-Drafted 2026-12-15. Nothing here is built, no model was run, and nothing was spent. It rests on:
+Drafted 2026-12-15 as a plan. Phase 0 and a first slice of phase 1 were built and run on 2026-12-17, in `packages/bench`: "The bench as built" says what, and where it departs from the plan, and "The first run" gives its results. The rest is still the plan. The plan rests on:
 
 - the code on `main` at `dd2f587f`:
   - the three evals in `packages/mcp/scripts/` (`manual-eval.ts`, `review-eval.ts`, `series-eval.ts`) and their notebook entries (`notebooks/authoring.md`, "The eval: `pnpm --filter @vizmode/mcp manual-eval`" and "The series eval, run"; `notebooks/review-agent.md`, step 8 on);
@@ -30,6 +30,145 @@ Two facts about the platform shape the runner:
 
 - **Sampling can't be fixed.** On API version `2026-10-21` a Messages request carrying `temperature`, `top_p` or `top_k` is refused on every Claude model, and thinking can't be turned off on Opus 5.5 or Sonnet 5.5 ([API version 2026-10-21](https://platform.claude.com/docs/en/api/migration-2026-10-21); [the Opus 5.5 migration guide](https://platform.claude.com/docs/en/models/opus-5-5/migration-guide)). So nondeterminism is handled by repeats and statistics, never by a seed.
 - **Forced tool choice is refused** on Opus 5.5 and Sonnet 5.5, so the reviewer answers through structured outputs (`output_config.format`), as the review agent does, and never through a forced tool, as `series-eval`'s judge did.
+
+## The bench as built
+
+`packages/bench`, a workspace package of its own, as section 2 asks:
+
+```
+pnpm --filter @vizmode/bench bench [--models fable,opus,sonnet,haiku] [--runs 1]
+    [--prompts …] [--categories …] [--split dev|<file>] [--effort high]
+    [--judges opus] [--samples 1] [--no-judge] [--budget 300]
+    [--parallel 3] [--judge-parallel 8] [--out <dir>] [--dry-run] [--yes]
+pnpm --filter @vizmode/bench judge <run> [--judges …] [--samples 2] [--dry-run] [--yes]
+pnpm --filter @vizmode/bench report <run>
+```
+
+| File | What it does |
+|---|---|
+| `prompts/dev.json` | the dev split with its rubrics and canary |
+| `src/prompts.ts` | the prompt rules (`promptProblems`) and the leakage check (`leaks`, 5-word shingles) |
+| `src/model-text.ts` | every text a model reads before it writes: instructions, tool and argument descriptions, the manual, every page of every guide, from a running server |
+| `src/author.ts` | one story: the server, the client, the loop, the stops, the record |
+| `src/draw.ts` | the story drawn once for its judges and for people, in a process of its own |
+| `src/measures.ts` | the objective measures, from the record alone |
+| `src/judge.ts` | the reviewer: its brief, the two calls, the schemas, the evidence rule, the scores |
+| `src/report.ts`, `src/stats.ts` | report.md and results.json; Spearman's ρ, Krippendorff's α, the cluster bootstrap |
+| `src/fake.ts` | the fake Messages API of a dry run, as author and as judge |
+| `src/cli.ts` | the commands, the estimate and `--yes`, the budget, the queue, carrying on a run |
+| `test/bench.test.ts` | the rules, the leakage check against a live server, the scoring, the statistics, the measures, and a whole dry run |
+
+A run writes to `~/.vizmode/bench/<run>/`: `run.json`, `results.json`, `report.md`, and a folder a story, `<prompt>/<author>-<n>/`, holding `meta.json`, `transcript.jsonl`, `mcp.jsonl`, `pictures/` (each picture a tool answered with, by content hash), `server.log`, `network.log` (empty unless something was refused), `home/` (the server's home as it left it, the session among it), `review/` (what the judges see, with `input.json` and `pictures.json`), `sheet-dark-N.png` and `sheet-light-N.png`, `story.html`, and `judge/<judge>-<sample>.json`. A run given a folder that holds one carries it on: stories already written are kept, but those the infrastructure failed, and verdicts already given are not asked again.
+
+**As the plan has it:**
+- the server: `vizmode serve` from the checkout, a temporary home, `VIZMODE_TTS=off`, both keys removed, preloaded with `e2e/offline.ts`'s guard, its log the story's `network.log`;
+- the client: MCP over stdio, the MCP Apps capability advertised under the neutral name `vizmode-bench`, the tools only the view calls (`visibility: ["app"]`) hidden, as a host that renders views hides them;
+- the system prompt, the prompt alone as the first turn, tool calls one after another in order, pictures in tool results sent as images;
+- the stops: done, one `ifAsked` reply, the four caps (80 calls, 60 requests, 45 minutes, and 64,000 output tokens a request since harness 2; 32,000 in harness 1, which cut Fable off twice), a dollar breaker at about four times the plan's cost a story, refusal, context, and three failed requests in a row as the infrastructure's;
+- the record, the objective measures, the version of the harness (2) and of the reviewer (1) on every row;
+- the reviewer: its brief (890 words, about 1,200 tokens), the rubric shuffled on every call by a seed of the story, judge and sample, the words from `reviewInput`, the pictures from `drawReview` plus a storyboard a chapter, two calls sharing a cached prefix, structured output with one item under `$defs`, the evidence rule in code, the story score;
+- `--yes`, `--budget`, `--dry-run`; a run checks the split's rules and its distance from the guides before it asks anything, and refuses to run on either.
+
+**Built for it outside the package:** `VIZMODE_PICTURES=data` (host-local's `localHost` option `pictures: "data"`), under which a local server fetches no picture by address and reads none from a file, and the guides and errors say so, as on the hosted sandbox. The catalog is the seed: `VIZMODE_SITE` points at port 9 on this computer, where nothing listens, and the catalog falls back to the seed without a word in the server's log.
+
+**Where it departs from the plan, and why:**
+- **12 dev prompts, not 40.** The smoke size of section 8, one or two a category: kidneys-clean and breath-lungs (anatomy, asset traps), snake-legs and jellyfish-swim (animals, asset traps), pin-lock (mechanism), email-journey (systems), poll-margin (data), circle-area (math), moon-phases (physical science), silk-road (history), quicksort (code), stock-market (ambiguous). No near misses yet: the catalog now draws cephalopods (`common_octopus`, `longfin_inshore_squid`, `chambered_nautilus`), the plan's example of one. The held-out split isn't written. The other 28 dev prompts and the 40 held out are owed before any A/B decides a change.
+- **The rubrics had one writer.** Opus 5.5 wrote every claim from the cited sources; the cross-family critique and the maintainer's approval are owed. Read them as draft rubrics.
+- **The storyboard comes in sheets of nine lines.** `scene_frame` takes at most 11 moments, so a chapter of more lines gets two or more sheets, each line's tile then the end. A line whose first word the beat names otherwise (a word the frame can't find) is left out of its sheet.
+- **Pictures in order:** the poster, then a chapter's storyboard, end frame and six moments, then the story's own pictures, as drawReview orders them with the storyboard first.
+- **Judges at effort `high`, every one,** with adaptive thinking; authors at their default, as users get them. No server-side fallback for either: a refusal is recorded as the run's ending, and a fallback would quietly put another model in the author's chair.
+- **Not built yet:** the asset funnel's oracle recall; the warnings re-check against a draft of each final beat (warnings standing are read from each beat's last commit); the runner's own allowlist of API hosts (its process talks to the API and to the server over stdio only); asking again a dimension at an end of the scale with no chapter (it is flagged instead); pairwise judging; the Batch API; `bench audit`; the A/A and ablation tests. The headline judges' own-model rule needs the A/A noise floor, so the report shows both judges' gaps and doesn't yet pick a judge per author.
+- **The prompts' distance from the guides** is held by a test against a live server (every text in `model-text.ts`) and by every run. Error templates aren't in it: a model meets one only after writing.
+
+## The first run, 2026-12-17
+
+The smoke size of the plan: the 12 dev prompts, one run, the four Claude authors at their default effort, and every story judged by all four Claude models twice, to measure the judges. The run is `<a local run>`; its `report.md` links every story (`story.html` plays it with captions) and its contact sheets. 46 of the 48 stories were written under harness 1 (32,000 output tokens a request). The other two are owed: see Fable below.
+
+### The board
+
+The headline is the mean of the Fable 5.2 and Opus 5.5 judges. The interval is 95%, by a bootstrap over prompts.
+
+| Author | Stories | Score | Interval | Coverage | Accuracy | Medium | Clarity | Sync | Visual | A story | Minutes |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Fable 5.2 | 10 | **84** | 80–88 | 95 | 4.5 | 4.5 | 4.5 | 4.0 | 3.8 | $4.28 | 10.5 |
+| Opus 5.5 | 12 | **82** | 78–85 | 95 | 4.4 | 4.3 | 4.4 | 3.8 | 4.0 | $1.06 | 4.2 |
+| Sonnet 5.5 | 12 | **78** | 74–81 | 86 | 4.2 | 4.1 | 4.3 | 3.8 | 3.9 | $0.58 | 3.7 |
+| Haiku 5.5 | 12 | **56** | 43–65 | 71 | 3.5 | 2.9 | 3.3 | 2.7 | 3.2 | $0.01 | 1.1 |
+
+Paired by prompt, by the same bootstrap:
+
+| Comparison | Mean difference | 95% interval | Prompts the first author won |
+|---|---|---|---|
+| Fable − Opus | +2.1 | −1.2 to +5.5 | 6 of 10 |
+| Opus − Sonnet | +3.9 | −0.3 to +8.2 | 7 of 12 |
+| Sonnet − Haiku | +21.8 | +11.2 to +35.7 | 11 of 12 |
+
+One run of 12 prompts separates Haiku from the rest and nothing else, as section 6's power analysis says it would. The order of the top three is a lead, not a finding.
+
+### What the authors did
+
+These readings come from the record, with no model.
+
+- **Fable 5.2** looked hardest at its own work: 17.9 frames and films a story, against Opus's 8.8, Sonnet's 7.5 and Haiku's 1.1. It read 4.8 guide topics a story and wrote the longest stories (390 words, about 134 seconds). Its first commit came at a median of 276 seconds.
+  - Twice, on snake-legs and poll-margin, it thought for all of a request's 32,000 output tokens before its first beat and was cut off. Harness 1 read that as the end of the turn, so those stories have no beats.
+  - Harness 2 doubles the cap to 64,000 and records such an ending as `cap-output`, not `done`. The two stories were set aside, not scored as zero.
+  - Writing them again under harness 2 failed at the account's usage limit (below). They stand in the report as the infrastructure's failures, out of every number, so Fable's row covers 10 prompts.
+- **Opus 5.5** left no warning standing in any story. On all four prompts whose subject the catalog draws, it found the catalog's asset and drew it.
+- **Sonnet 5.5** was refused most often: 2.7 times a story, 11 of them for references to things that don't exist. It left the most warnings standing: 1.6 a story, mostly slow, wrapping and "other" kinds.
+  - On two of the four asset prompts it drew its own subject in place of the catalog's: the lungs, without searching, and the jellyfish.
+- **Haiku 5.5** wrote short stories: 2.3 beats and about 47 seconds. It barely looked at its work (1.1 times a story). On poll-margin it answered in text, having judged that a picture didn't suit. Its medium score, 2.9, is the lowest of any cell. It cost a cent a story.
+- **Every author:**
+  - No author asked a clarifying question, even on stock-market, the deliberately vague prompt, so `ifAsked` never fired.
+  - Refusals were almost always recovered from: none were abandoned, but for Sonnet's 0.2 a story.
+  - Every story with a beat called `scene_show` exactly once.
+  - No server tried to reach another computer.
+
+### Choosing the judge
+
+Each judge is measured as section 5 plans, against itself and against the others, with no human labels yet. Each pairing below compares two means of two samples, so every judge stands on the same footing. Agreement with the mean of two judges, as the report's first draft computed it, flatters a small judge.
+
+| Judge | A story | Itself, \|Δ\| | With Fable, α and \|Δ\| | With Opus, α and \|Δ\| | Accuracy, ρ with the strong | Its board: Fable / Opus / Sonnet / Haiku |
+|---|---|---|---|---|---|---|
+| Haiku 5.5 | $0.01 | 4.7 | 0.71, 10.4 | 0.79, 8.6 | 0.49 | 71 / 70 / 68 / 54 |
+| Sonnet 5.5 | $0.08 | 3.3 | 0.85, 7.3 | 0.89, 5.8 | 0.43 | 77 / 77 / 72 / 53 |
+| Opus 5.5 | $0.20 | 3.0 | 0.95, 3.7 | – | 0.76 | 83 / 81 / 76 / 54 |
+| Fable 5.2 | $0.48 | 2.5 | – | 0.95, 3.7 | 0.76 | 85 / 82 / 79 / 57 |
+
+|Δ| is in points of 100 on the story score. α is Krippendorff's α (interval).
+
+- **Coverage** is the narrow judgment, read claim by claim, and every judge makes it alike. Each pair's α is 0.96 to 0.98, |Δ| is 2 to 4 points, and 90 to 95% of claims are credited alike. Haiku reads coverage as well as Sonnet does.
+- **The five dimensions** are where the small judges fall away:
+  - On accuracy, Sonnet and Haiku rank stories unlike either strong judge (ρ 0.43 and 0.49), and the strong judges agree with each other at 0.76.
+  - On sync, Haiku and Fable barely agree (α 0.34).
+- **The board.** Every judge ranks the authors in the same order, but the small judges compress it. Under Haiku the top three sit within 3 points of each other. Under Sonnet, Fable and Opus tie. Telling those authors apart is the bench's whole purpose.
+- **Self-preference.** On its own model's stories, Fable outscores Opus by 0.2 points more than on the others' stories, and Opus outscores Fable by 0.8 points more. Neither shows a preference at this size. Fable is simply about 2 points more generous on everyone's stories. The A/A noise floor is owed before self-preference is ruled out.
+
+**The decision.** Opus 5.5, at effort `high` with one sample, is now the bench's default judge (`--judges opus`), for these reasons:
+- It differs from Fable by 3.7 points a story, about as much as either differs from itself on a second reading (2.5 to 3.0).
+- It ranks the authors in the same order, with about the same gaps.
+- It costs 40% as much as Fable.
+
+Sonnet and Haiku don't measure well enough for the headline. A run that asks for Fable as well gets the mean of the two (`--judges fable,opus`). `--judges haiku,sonnet,opus,fable --samples 2` measures the choice again.
+
+**Not yet measured:**
+- whether Opus agrees with people: section 5's human calibration is owed, and it decides whether agreeing with Fable is agreeing with a viewer;
+- a judge below effort `high`;
+- a split reviewer, with Haiku reading coverage and Opus the rest. Haiku measures well enough for the coverage call, but the saving would be about $0.10 a story, so it isn't built.
+
+The evidence rule flagged 10 of 368 verdicts. All 10 gave scores to a story with no beats, and the score sets such a story to 0 regardless.
+
+### What it cost
+
+- **Writing:** $62.63 for the 46 stories, plus $3.44 for Fable's two cut-off stories, which were set aside.
+- **Judging:** $70.48 for 368 verdicts.
+- **In all:** about $138 at list prices, with the pilot's verdicts that were redone after the storyboard fix.
+
+Section 8 has the measured profile.
+
+**The run ended at the account's usage limit.** The last two Fable verdicts, on stock-market/fable-1, failed with the API's "You have reached your specified API usage limits", which says access returns on 2027-01-01. So did the attempt to write Fable's two stories again. A spend limit on the account binds where section 8 assumed nothing would. What remains of this run waits on that limit:
+- the two Fable stories;
+- two verdicts;
+- runs 2 and 3 for the variance within a prompt.
 
 ## 1. The prompt set
 
@@ -331,7 +470,7 @@ Judges score their own outputs higher. Panickssery et al. found models tell thei
 
 ### Which models, and what judging costs
 
-**Fable 5.2 and Opus 5.5 both judge every story, at effort `high`, with adaptive thinking.** Cost does not choose the judge. On the calibration set (section 5), both are held to the agreement thresholds; a judge that fails them on a call stops judging that call until it is recalibrated, and the other judges it alone. Haiku 5.5 and Sonnet 5.5 judge the calibration set too, for the record: coverage, a narrow yes or no per claim, may well be within a small model's reach, as `series-eval`'s judge and RocketEval's small grader were, and a small judge that agrees is worth knowing for quick checks. Craft, read from pictures, likely needs a larger model, since vision judges miss overlaps and near shapes: "VLMs are blind" measured 58.6% on overlapping primitives people get every time ([Rahmanzadehgervi et al. 2024](https://arxiv.org/abs/2407.06581)). That is also why warnings standing are measured in code.
+**The plan was for Fable 5.2 and Opus 5.5 both to judge every story, at effort `high`, with adaptive thinking.** The first run measured that choice ("Choosing the judge"): Opus 5.5 alone agrees with Fable as closely as either agrees with itself, and now judges by default. Fable joins it when a run asks. Below is the plan as written. On the calibration set (section 5), both are held to the agreement thresholds; a judge that fails them on a call stops judging that call until it is recalibrated, and the other judges it alone. Haiku 5.5 and Sonnet 5.5 judge the calibration set too, for the record: coverage, a narrow yes or no per claim, may well be within a small model's reach, as `series-eval`'s judge and RocketEval's small grader were, and a small judge that agrees is worth knowing for quick checks. Craft, read from pictures, likely needs a larger model, since vision judges miss overlaps and near shapes: "VLMs are blind" measured 58.6% on overlapping primitives people get every time ([Rahmanzadehgervi et al. 2024](https://arxiv.org/abs/2407.06581)). That is also why warnings standing are measured in code.
 
 **Cost per story**, kept for planning, 8 chapters, two calls, about 23,000 input tokens shared and cached, about 5,000 output tokens a call with thinking:
 
@@ -341,7 +480,7 @@ Judges score their own outputs higher. Panickssery et al. found models tell thei
 | Sonnet 5.5 ($2 / $10; write $2.50, read $0.10) | $0.058 + $0.002 | $0.002 + $0.002 | $0.100 | **$0.16** | **$0.08** |
 | Haiku 5.5 ($0.10 / $0.50) | $0.003 | $0.000 | $0.005 | **$0.01** | **$0.005** |
 
-Fable 5.2's price is read at the run, not assumed. Judging is not interactive, so it runs through the Batch API except in the pilot, where speed matters more.
+Fable 5.2's price is read at the run, not assumed. Measured on the first slate, at about 4 chapters a story, a story cost $0.48 to judge by Fable 5.2, $0.20 by Opus 5.5, $0.08 by Sonnet 5.5 and $0.01 by Haiku 5.5, unbatched. Judging is not interactive, so it runs through the Batch API except in the pilot, where speed matters more.
 
 ## 5. Reviewing the reviewer
 
@@ -519,9 +658,24 @@ Cross-check: manual-eval's first beat cost about $0.25 on Sonnet (about 4 reques
 
 The range is ±50%, until the pilot measures it. Prices: Haiku 5.5 $0.10 / $0.50 per million (prompts up to 100,000 tokens; $0.50 / $2.50 beyond), Sonnet 5.5 $2 / $10 (cache reads $0.10), Opus 5.5 $4 / $20 (cache reads $0.20), cache writes at 1.25 times input. Authoring is interactive, so it can't use the Batch API.
 
+### A story, measured
+
+Measured on the first slate (means over the 46 stories, at each author's default effort):
+
+| Author | A story | Minutes | Requests | Input tokens | Output tokens | A verdict as judge |
+|---|---|---|---|---|---|---|
+| Fable 5.2 | $4.28 | 10.5 | 27 | 2.9M | 57,000 | $0.48 |
+| Opus 5.5 | $1.06 | 4.2 | 19 | 1.1M | 25,000 | $0.20 |
+| Sonnet 5.5 | $0.58 | 3.7 | 21 | 1.4M | 27,000 | $0.08 |
+| Haiku 5.5 | $0.01 | 1.1 | 8 | 0.3M | 13,000 | $0.01 |
+
+Stories are shorter than the assumed profile: 2 to 5 beats, not 8. The assumed costs above were about three times too high for Opus and Sonnet, and 26 times too high for Haiku. Input counts every token sent, almost all of it read from the cache.
+
+With Opus as the judge at one sample, a smoke run of 48 stories costs about $71 to write and $10 to judge, and takes about 2 hours at three at a time. `cli.ts` estimates from these means.
+
 ### Runs on Claude models
 
-Cost does not bind on Claude models, so runs are sized by statistics and by time. What binds is wall time and the API's rate limits, which the pilot measures; every run still prints its estimate, in stories, dollars and hours, before `--yes`.
+Runs on Claude models are sized by statistics and by time. What binds is wall time, the API's rate limits, and the account's own spend limit: the first slate stopped at the account's limit, at about $138. Every run prints its estimate before `--yes`, in stories, dollars and hours, from the measured means.
 
 All four Claude authors run in every A/B, since a guide change can help one model and hurt another.
 
@@ -665,5 +819,5 @@ A change to the guides, tools or components that aims at quality runs a targeted
 - **Where the public stories live.** Static exports under the bench's page, or unlisted stories on the hosted service. Static exports keep them out of the gallery, review and accounts entirely, and are the likely choice.
 - **The stand-in costs.** Whether the assumed $2.00 a story and $0.25 a judge hold for other vendors, read from their price pages at the run.
 - **Weights.** Whether equal weights are right, or whether coverage and accuracy should outweigh craft. The calibration set's human overall scores can fit the weights, at the risk of fitting one person's taste.
-- **The data-only picture setting.** Whether it should stay a bench-only setting, or become how every unvoiced local host behaves.
-- **`scene_show` in the local server.** Whether it behaves sensibly with no view attached. It must, for the bench to list it; phase 0 checks it.
+- **The data-only picture setting.** Built as `VIZMODE_PICTURES=data` (host-local's `pictures: "data"`) and kept a bench setting: the local product's pictures by address and by file are features, and the bench needs only the hosted rule, not a change to the product.
+- **`scene_show` in the local server.** Answered: with no view attached it answers `ok`, names the session, and says each beat committed plays in order. Every story with a beat called it exactly once, as a chat app's model would, and nothing broke.

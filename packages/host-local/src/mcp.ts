@@ -144,6 +144,10 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
       catalog,
       log: logLine,
       fault: logFault,
+      // VIZMODE_PICTURES=data: no picture by address or file (localHost).
+      ...(process.env.VIZMODE_PICTURES === "data"
+        ? { pictures: "data" as const }
+        : {}),
       ...(options.open === false
         ? {}
         : { openViewer: () => openBrowser(viewer(sid)) }),
