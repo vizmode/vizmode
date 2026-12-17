@@ -4008,6 +4008,8 @@ A figure whose pose moves all of it has nothing a frame can carry from the frame
 
 **The rule a plan keeps:** every rest is a point, so a drawing at rest is what it was. A whole count is a lap's first point, and each mood's drives are multiples of 1/`per`. Off a point, a drive is off by at most half a step, and a count by half a step of its cycle. At 64 to a lap and a cycle a second, that is under the time a frame lasts. A plan picks `per` against the silhouettes: the drawing at every 0.05 of a drive, against the drawing drawn exactly, within about 2 pixels at 800 wide.
 
+**A mood's change is warmed first.** A mood moves several drives together, so its frames take the points along the line from where they start to where they end. The product of every axis's steps would not fit `MOST_POINTS` for even two drives. `pointsOf` gives the points along that line first, each axis taken from its first step to its last together (`driveSteps` gives them in the order a drive takes them), and then the rest of the product (2026-12-17).
+
 **Warming takes more moments.** A lap of 64 points, or a polyp's 97 steps of how far in, did not fit 96 moments with a beat's states and motions, so `WARM_MOMENTS` is 160. A moment is still one tick of a still picture; only the number of ticks grows. The check draws the moments too, so a beat that pulses checks 0.5 to 1.7 s longer on the M1 Max.
 
 **Cnidarian is the first plan to use it** (notebooks/assets.md). Its frames read at most 2.6 ms, where the medusas read 7 to 9.4.

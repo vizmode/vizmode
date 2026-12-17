@@ -32,6 +32,14 @@ import { group, named, path } from "./draw.ts";
 import { madeBy, makerOf } from "./element.ts";
 import { RenderError } from "./flatten.ts";
 import { keptPart } from "./memo.ts";
+import type { Pointed } from "./points.ts";
+import {
+  drivePoint,
+  driveSteps,
+  keptPoints,
+  pointAt,
+  pointsOf,
+} from "./points.ts";
 import type { Vec } from "./geometry.ts";
 import { clamp, cycle, lerp, smoothstep } from "./kit.ts";
 import * as P from "./path.ts";
@@ -206,18 +214,34 @@ function worldLook(b: EchinodermBuild): Look {
   return { r: [1, 0, 0], u: [0, s, c], v: [0, -c, s] };
 }
 
-/** A way `d` long along `heading`, on the ground. */
-const aheadBy = (heading: number, d: number): V3 => [
-  d * libm.cos(heading),
-  d * libm.sin(heading),
-  0,
-];
+/**
+ * An angle's cosine and sine, the last few kept: a figure turns most
+ * of its points through the same few angles, an arm's and its heading.
+ */
+const TURNS = new Map<number, readonly [number, number]>();
 
-const aboutZ = (p: V3, a: number): V3 => [
-  p[0] * libm.cos(a) - p[1] * libm.sin(a),
-  p[0] * libm.sin(a) + p[1] * libm.cos(a),
-  p[2],
-];
+function turnOf(a: number): readonly [number, number] {
+  let cs = TURNS.get(a);
+  if (cs === undefined) {
+    cs = [libm.cos(a), libm.sin(a)];
+    if (TURNS.size >= 256) {
+      TURNS.clear();
+    }
+    TURNS.set(a, cs);
+  }
+  return cs;
+}
+
+/** A way `d` long along `heading`, on the ground. */
+const aheadBy = (heading: number, d: number): V3 => {
+  const [c, s] = turnOf(heading);
+  return [d * c, d * s, 0];
+};
+
+const aboutZ = (p: V3, a: number): V3 => {
+  const [c, s] = turnOf(a);
+  return [p[0] * c - p[1] * s, p[0] * s + p[1] * c, p[2]];
+};
 
 interface Drawn {
   /** Its elements, with what its counts move as slots (`slots`). */
@@ -527,9 +551,9 @@ function starHeight(g: Star, x: number, y: number): number {
   const k0 = Math.round(libm.atan2(y, x) / (2 * g.beta));
   const arches: number[] = [];
   for (const k of [k0 - 1, k0, k0 + 1]) {
-    const a = k * 2 * g.beta;
-    const s = x * libm.cos(a) + y * libm.sin(a);
-    const t = -x * libm.sin(a) + y * libm.cos(a);
+    const [ca, sa] = turnOf(k * 2 * g.beta);
+    const s = x * ca + y * sa;
+    const t = -x * sa + y * ca;
     const q = s < 0 ? 1 : Math.abs(t) / halfWidth(g, s);
     arches.push(q < 1 ? armHeight(g, s) * Math.sqrt(1 - q * q) : 0);
   }
@@ -4243,17 +4267,20 @@ const DRAWN = new Map<string, Drawn>();
  */
 const rigged = (b: EchinodermBuild): boolean => b.section === "none";
 
+/** A build's drawing, the least recently used of 48 let go, so a frame's anchors are read off the point its drawing is taken from. */
 function drawnOf(given: EchinodermBuild): Drawn {
   const b = rigged(given) ? { ...given, crawl: 0, chew: 0 } : given;
   const key = JSON.stringify(b);
   let d = DRAWN.get(key);
   if (d === undefined) {
     d = drawn(b);
-    if (DRAWN.size > 48) {
-      DRAWN.clear();
+    if (DRAWN.size >= 48) {
+      DRAWN.delete(DRAWN.keys().next().value!);
     }
-    DRAWN.set(key, d);
+  } else {
+    DRAWN.delete(key);
   }
+  DRAWN.set(key, d);
   return d;
 }
 
@@ -4304,19 +4331,82 @@ const KEPT = new WeakMap<readonly Element[], Drawn>();
  * only its feet, so the star is drawn at rest, kept apart from the
  * counts, and posed at them.
  */
+/** Points to the whole of each drive: every mood's value, each a multiple of 0.05, is one. */
+const PER = 40;
+
+const DRIVES = [
+  "feet",
+  "lift",
+  "hump",
+  "evert",
+  "raise",
+  "erect",
+  "bite",
+] as const satisfies readonly (keyof EchinodermState)[];
+
+/** The drives' state at a point. */
+const stateAt = (point: readonly number[]): EchinodermState =>
+  Object.fromEntries(
+    DRIVES.map((k, i) => [k, point[i]! / PER]),
+  ) as unknown as EchinodermState;
+
+/** The point nearest a build's drives. */
+const posePoint = (b: EchinodermBuild): number[] =>
+  DRIVES.map((k) => drivePoint(b.state[k], PER));
+
+/** The build at the point nearest its drives, as a frame draws it. */
+const pointed = (b: EchinodermBuild): EchinodermBuild =>
+  rigged(b) ? { ...b, state: stateAt(posePoint(b)) } : b;
+
+/** An animal drawn at points of its drives, apart from them and from its counts, which its slots pose. */
+function poses(q: Partial<Props>): Pointed<Drawn> {
+  const rest = buildOf(q as Props);
+  return {
+    draw: (point) => drawnOf({ ...rest, state: stateAt(point) }),
+    elements: (d) => d.els,
+    steps: (range) =>
+      pointsOf(
+        DRIVES.map((k) => {
+          const [a, z] = range(k) ?? [rest.state[k], rest.state[k]];
+          return driveSteps(clamp(a), clamp(z), PER);
+        }),
+      ),
+  };
+}
+
 function renderEchinoderm(p: Props, ctx: RenderContext): Element[] {
   const b = buildIn(p, ctx);
   if (!rigged(b)) {
     return drawEchinoderm(b);
   }
-  const { crawl: _crawl, chew: _chew, ...still } = p;
-  const kept = keptPart("echinoderm", still, ctx, (q, c) => {
-    // It has no counts.
-    const d = drawnOf(buildIn(q as Props, c));
-    KEPT.set(d.els, d);
-    return d.els;
-  });
-  return drawPosed(b, KEPT.get(kept) ?? drawnOf(b));
+  const turning =
+    ctx.between !== undefined &&
+    (ctx.between.from as Props).facing !== p.facing;
+  if (turning) {
+    // Turned through a facing between beats: drawn at its heading.
+    const { crawl: _crawl, chew: _chew, ...still } = p;
+    const kept = keptPart("echinoderm", still, ctx, (q, c) => {
+      // It has no counts.
+      const d = drawnOf(buildIn(q as Props, c));
+      KEPT.set(d.els, d);
+      return d.els;
+    });
+    return drawPosed(b, KEPT.get(kept) ?? drawnOf(b));
+  }
+  const {
+    crawl: _crawl,
+    chew: _chew,
+    feet: _feet,
+    lift: _lift,
+    hump: _hump,
+    evert: _evert,
+    raise: _raise,
+    erect: _erect,
+    bite: _bite,
+    ...still
+  } = p;
+  const set = keptPoints("echinoderm", still, ctx, poses);
+  return drawPosed(b, pointAt(set, posePoint(b)));
 }
 
 function drawPosed(
@@ -4339,7 +4429,7 @@ function drawPosed(
 }
 
 export function echinodermAnchors(b: EchinodermBuild): Record<string, Vec> {
-  const d = drawnOf(b);
+  const d = drawnOf(pointed(b));
   const [dx, dy] = d.carried?.(b.crawl) ?? [0, 0];
   const moved = d.anchorsAt?.({ crawl: b.crawl, chew: b.chew }) ?? {};
   return Object.fromEntries(

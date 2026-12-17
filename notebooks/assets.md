@@ -2095,6 +2095,13 @@ A star is long and low, about five and a half times as long as it is thick at it
 
 Carried motion goes along the animal's heading, so it moves the way it faces.
 
+**Drives kept at points** (2026-12-17, #240). Each drive (`feet`, `lift`, `hump`, `evert`, `raise`, `erect`, `bite`) drew the whole animal anew each frame. The counts already pose a kept drawing. Under the check that counts what a frame draws (notebooks/authoring.md, 2026-12-16), a star's drive read 9.6 to 41.6 ms of a phone's 4, an urchin's about 12.4 to 13.1, and a brittle star's 3.8 to 6.4. A star's feet raise its whole body, and its lift and hump bend its arms, so most of the drawing moves. Each animal is now kept at points of its drives (scene's `points.ts`), 40 to the whole of each, so every mood's value is a point. A point's drawing keeps the slots its counts pose. A frame takes the nearest point and reads its anchors off it.
+
+- _Readings_, warmed (each species in each show, each drive from rest to 1): every drive reads 0 ms. Of the counts, a brittle star's and a star's `crawl` read 2.2 to 2.7, as before. An urchin's walk from below reads 4.12 under this check, where the earlier check read 3.95: its walking oral spines and feet, drawn each frame. That is just over the 4, and is left as it is.
+- _Silhouettes_, measured on origin/main's drawings, between each point and halfway to the next, from the side, above and below: within 2.24 px at 800 wide. One exception is a brittle star's `raise` between 0 and 0.0125. The drawing steps 5 to 8 px there when its arms first rise, and steps the same way now.
+- _Warming and memory._ A star is the costly one, at 128,000 numbers a drawing. Warming one drive from 0 to 1 takes 41 points, 7 to 11 s on the M1 Max at 150 to 250 ms a point, and holds up to 53 MB. An urchin or a brittle star warms in about a second. A star's points are drawn 15 percent faster: the cosines of its few angles are computed once (`turnOf`), with the same values. A star kept in parts would warm faster and hold less. Its arms would be kept apart from its feet and stomach, and its `clear` (how high its feet hold it) would be a page offset. That needs its drawing split by what poses each part, and is not done.
+- _Rests_: the 1,121 drawings at rest digest as on origin/main.
+
 **The contract.**
 
 - _Props by form._ A star takes `arms` (5 to 24), `pattern`, `rows`, and `proportions`: disc, arm, height, tip, feet, madreporite. A brittle star takes `proportions`: disc, arm, feet, spines. An urchin takes `proportions`: height, spines, peristome, feet. Colors: color, oralColor, spineColor, footColor, madreporiteColor, eyeColor (a star's), stomachColor (a star's and an urchin's), bandColor (a brittle star's).

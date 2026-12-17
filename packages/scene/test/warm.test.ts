@@ -167,6 +167,30 @@ void suite("a beat's drawings made before it plays", () => {
     assert.deepEqual(played(p, "bivalve", 15), { grew: 0, drawn: 0 });
   });
 
+  void test("an urchin raising its spines, kept at points of its drives, is made first and taken as played", () => {
+    const p = new Player(shaper);
+    p.push({
+      id: "b1",
+      library: STANDARD_COMPONENTS,
+      beat: {
+        params: { g: { value: 0, min: 0, max: 1 } },
+        script: [
+          {
+            add: {
+              id: "urchin",
+              use: "Echinoderm",
+              props: { form: "urchin", erect: { $: "g" } },
+            },
+          },
+          { say: "The urchin raises its spines." },
+          { animate: "g", to: 1, over: "line" },
+        ],
+      },
+    });
+    p.warmAll(0);
+    assert.deepEqual(played(p, "echinoderm", 15), { grew: 0, drawn: 0 });
+  });
+
   void test("draws each state, then each motion at eighths, then the steps a part says", () => {
     const folded = foldBeat(
       EMPTY_SCENE,

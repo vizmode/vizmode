@@ -136,20 +136,31 @@ export function lapSteps(c0: number, c1: number, per: number): number[] {
   return [...out];
 }
 
-/** The steps of a drive running from `v0` to `v1`. */
+/** The steps of a drive running from `v0` to `v1`, in the order it takes them. */
 export function driveSteps(v0: number, v1: number, per: number): number[] {
   const [a, z] = [drivePoint(v0, per), drivePoint(v1, per)];
-  return Array.from(
-    { length: Math.abs(z - a) + 1 },
-    (_, i) => Math.min(a, z) + i,
-  );
+  const way = z < a ? -1 : 1;
+  return Array.from({ length: Math.abs(z - a) + 1 }, (_, i) => a + way * i);
 }
 
-/** Every point of the axes' steps, at most `MOST_POINTS`, the first axis's first. */
+/**
+ * Every point of the axes' steps, at most `MOST_POINTS`. First those a
+ * mood's change takes, every axis moving from its first step to its
+ * last together, then the rest, the first axis's first.
+ */
 export function pointsOf(axes: readonly (readonly number[])[]): number[][] {
+  const n = Math.max(0, ...axes.map((a) => a.length - 1));
+  const out = new Map<string, number[]>();
+  for (let k = 0; k <= n; k++) {
+    const p = axes.map((a) => a[Math.round((k * (a.length - 1)) / (n || 1))]!);
+    out.set(p.join(" "), p);
+  }
   let all: number[][] = [[]];
   for (const axis of axes) {
     all = all.flatMap((p) => axis.map((x) => [...p, x])).slice(0, MOST_POINTS);
   }
-  return all;
+  for (const p of all) {
+    out.set(p.join(" "), p);
+  }
+  return [...out.values()].slice(0, MOST_POINTS);
 }
