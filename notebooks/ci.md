@@ -1052,7 +1052,7 @@ So a plan's first use costs 1–10 ms over the eager engine, and a story's first
 
 Importing Fish into the entry directly fails the first with "fish.ts is compiled at the engine's start, in chunk-….js".
 
-**Not done:** a manifest could be answered without loading the plans, from descriptions made at build. A species still adds its row to `species.ts`, which the start holds; rows are data.
+**Since:** a manifest is answered from descriptions made at build and loads no plan, and the start was measured to hold nothing that grows with the species ("2026-12-17: a manifest loads no plan; nothing at the start grows with the species", below).
 
 ## 2026-12-17: one picture, two runtimes
 
@@ -1110,6 +1110,49 @@ Importing Fish into the entry directly fails the first with "fish.ts is compiled
 **A stale build is named as one.** The parity test's hosted half runs the isolates `pnpm build` wrote to `dist/`, and its Node half runs the sources, so after a rebase with an old `dist/` it reported an SVG difference that was no difference in the code. It now first builds the three isolates it runs (engine, rasterizer, compiler) in memory, as `scripts/build.ts` builds them (`isolate-options.ts`'s `engineModules` and `isolateCode`, which `build.ts` now writes from, its output byte-identical to before), and fails unless `dist/` holds the same bytes: "dist/engine.modules.bin in packages/mcp is not what its sources build to now: it is stale, … run `pnpm build`". It checks rather than rebuilds, since other suites read `dist/` while it runs and must not see it rewritten under them. Cost: 195–205 ms warm, 652 ms on a first build in the process, for the engine; 17–29 ms for the other two. Changing one string in `libm.ts` without building fails it with that message. Its first run in the full `pnpm test` found the engine and the compiler stale when they were not: esbuild writes paths relative to its working directory into a bundle (a CommonJS module's key), and `pnpm test` runs from the repository's root while `pnpm build` runs in `packages/mcp`. `isolateOptions` now sets `absWorkingDir`, so the same sources build to the same bytes from anywhere; `dist/` came out byte-identical.
 
 **The result.** `parity.ts` over every story on disk, 43 stories, 238 beats: every check, SVG and PNG byte-identical between the local and the hosted way, including the two stories whose components use `**`; peak 3.3 GB.
+
+## 2026-12-17: a manifest loads no plan; nothing at the start grows with the species
+
+**Species at the start: measured, nothing to move.** The cold-start entry above said a species adds a row to `species.ts`, which the start holds. Measured, it does not:
+
+- **What the start holds of `species.ts`:** the engine's start takes 2,017 bytes of it, the functions that apply a species' build. That is the same for 135 species as for one.
+- **Species themselves:** a species is a file in `scene/rigs/species/`. The catalog publishes each one to R2, and D1 indexes it. A job's asset table pins the species it uses, and the engine loads one only when it draws it (`catalog-load.ts`). No species file is an input to the engine's build.
+- **What a new species adds to code:** rows of its plan's parts in `species.ts`'s `PLAN_PARTS` and `PLAN_SHOWS`, which nothing at run time reads, so no chunk holds them. The only other per-species data is NCBI groups in `taxa.ts`, which only the catalog's publish and the local host's index read (core's `catalog.ts` `entryOf`).
+- **The Worker:** its bundle (`wrangler deploy --dry-run --outdir`) holds no taxon and no species row. The search runs over D1. The only species' names in it are words in the plans' descriptions ("a ragworm, a lugworm or a fan worm").
+
+So the guard `test/engine-modules.test.ts` holds this rather than a move:
+
+- no input to the engine's build is a species file, a figure, `taxa.ts` or `fma-classes.ts`;
+- with 40 fake part rows grafted into `species.ts`, the start keeps the same bytes and holds none of them.
+
+**A manifest loaded every plan.** `describeLibrary` reads each component's props to write its signature. That is code, so the engine loaded all 26 stand-ins' modules (21 plans and 5 retired names) before answering.
+
+**The fix:**
+
+- The build writes each stand-in's description as a manifest writes it, from the real component (core's new `describeComponent`, which `describeLibrary` uses), into one chunk of its own (`lazy-plans.ts`'s `vizmode:plan-descriptions`): 127 KB of JSON.
+- A stand-in answers its description under `DESCRIBED` (scene's `component.ts`) once that chunk is loaded (`loadDescriptions`). `describeLibrary` takes it in place of describing from code.
+- The engine loads the chunk before a manifest and no plan.
+- The start gained 534 bytes, the loader of that chunk; the chunk is not at the start.
+- If a description is missing, it is described from the code as before, which loads that plan.
+
+**Measured** through the harness: seven new isolates each, one isolate per measurement. Both engines were built from this tree, the before one with the change reverted, and runs alternated before, after, before, after. The computer was loaded by other sessions, so the first calls vary widely. The figures are medians, the two runs' in brackets:
+
+|                                  | before            | after             |
+| -------------------------------- | ----------------- | ----------------- |
+| a manifest, after the ping       | 120–152 ms        | 36–44 ms          |
+| a second manifest                | 42–46 ms          | 16–19 ms          |
+| first call (ping)                | 168–232 ms        | 129–136 ms        |
+| first readout drawing a Box      | 90–111 ms         | 80–95 ms          |
+| first readout drawing a Fish     | 143–161 ms        | 130–137 ms        |
+
+- **The manifest** is the change: it no longer compiles the plans, and a second manifest no longer writes 26 signatures from zod schemas.
+- **The first call and the first readouts** should not change, since the start differs by 534 bytes. Their medians fell, but that is within this load's spread. Measured earlier on a quiet computer, the ping took 89–110 ms and the Fish readout 76–83.
+
+**Tests:**
+
+- `mcp/test/parity.test.ts`: a manifest on a new isolate equals Node's `describeLibrary` of the standard library. The isolate then reports no plan loaded (`ping` now says which have), and after it draws a Fish, only Fish.
+- `engine-modules.test.ts`: the descriptions are in one chunk, not at the start, with every plan and retired name.
+- `scene/test/lazy.test.ts`: a stand-in's description is there once loaded, asks nothing of its code and notes no miss.
 
 ## 2026-12-16: the captions popover that never opened, two causes
 

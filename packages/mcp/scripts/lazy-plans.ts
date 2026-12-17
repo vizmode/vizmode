@@ -13,14 +13,17 @@
  * library by its name (scene's lazy.ts), its module imported on first
  * use. What the stand-in answers without its code, its keys and the
  * values among them that are data, is read here from the components
- * themselves, so it cannot drift from them. Node and the browser import
- * std.ts as it is written.
+ * themselves, so it cannot drift from them; and so is each one's
+ * description as a manifest writes it, kept in a chunk of its own
+ * (DESCRIPTIONS) that a manifest loads in place of every plan. Node and
+ * the browser import std.ts as it is written.
  */
 
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "esbuild";
+import { describeComponent } from "@vizmode/core";
 import type { Component } from "@vizmode/scene";
 
 const scene = fileURLToPath(new URL("../../scene/src/", import.meta.url));
@@ -58,6 +61,9 @@ export function standIn(name: string, comp: Component, load: string): string {
   return `lazyComponent(${JSON.stringify(name)}, ${JSON.stringify(keys)}, { ${statics.join(", ")} }, () => ${load})`;
 }
 
+/** The module the stand-ins' descriptions are imported from. */
+export const DESCRIPTIONS = "vizmode:plan-descriptions";
+
 /** The names std.ts gives a stand-in: every body plan, then every retired name. */
 export interface LazyNames {
   readonly plans: readonly string[];
@@ -93,6 +99,26 @@ export async function stdSource(): Promise<StdSource> {
     components: STANDARD_COMPONENTS,
     aliases: ALIASES,
   };
+}
+
+/**
+ * Every stand-in's description, as a manifest writes it of the real
+ * component (core's describeComponent), by name.
+ */
+export function descriptionsOf(
+  source: StdSource,
+): Record<string, ReturnType<typeof describeComponent>> {
+  const out: Record<string, ReturnType<typeof describeComponent>> = {};
+  for (const plan of source.plans) {
+    const comp = source.components.get(plan);
+    if (comp !== undefined) {
+      out[plan] = describeComponent(plan, comp);
+    }
+  }
+  for (const [name, comp] of source.aliases) {
+    out[name] = describeComponent(name, comp);
+  }
+  return out;
 }
 
 /** std.ts as the engine's isolate takes it, and the names it defers. */
@@ -132,17 +158,27 @@ export function lazyStd(source: StdSource): { code: string; names: LazyNames } {
       .join(", ")}]);`,
   );
   return {
-    code: `import { lazyComponent } from "./lazy.ts";\n${code}`,
+    code: `import { describedBy, lazyComponent } from "./lazy.ts";\ndescribedBy(() => import(${JSON.stringify(DESCRIPTIONS)}).then((m) => m.default));\n${code}`,
     names: { plans, aliases },
   };
 }
 
 /** The plugin that gives the engine's isolate its rewritten std.ts. */
 export async function lazyPlans(source?: StdSource): Promise<Plugin> {
-  const { code } = lazyStd(source ?? (await stdSource()));
+  const from = source ?? (await stdSource());
+  const { code } = lazyStd(from);
+  const descriptions = JSON.stringify(descriptionsOf(from));
   return {
     name: "lazy-plans",
     setup(b) {
+      b.onResolve({ filter: /^vizmode:plan-descriptions$/ }, (args) => ({
+        path: args.path,
+        namespace: "plan-descriptions",
+      }));
+      b.onLoad({ filter: /.*/, namespace: "plan-descriptions" }, () => ({
+        contents: `export default ${descriptions};\n`,
+        loader: "js",
+      }));
       b.onLoad({ filter: /[\\/]scene[\\/]src[\\/]std\.ts$/ }, () => ({
         contents: code,
         loader: "ts",

@@ -15,6 +15,7 @@ export * from "./schedule.ts";
 export * from "./timeline.ts";
 export type * from "./component.ts";
 export {
+  DESCRIBED,
   arrangedItems,
   component,
   isComponent,

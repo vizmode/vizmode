@@ -24,7 +24,7 @@ import type {
   IndexedFamily,
   Library,
 } from "@vizmode/scene/fold";
-import { BeatError, component } from "@vizmode/scene/fold";
+import { BeatError, DESCRIBED, component } from "@vizmode/scene/fold";
 import { KEY_PROPS_LINE, keyProps } from "./key-props.ts";
 import { SIGNATURE, signature } from "./signature.ts";
 
@@ -112,25 +112,39 @@ const PENDING: Readonly<Record<HookName, unknown>> = {
   addTo: "(being checked)",
 };
 
-/** Writes down what a fold reads of every component of a library. */
+/** Writes down what a fold reads of one component. */
+export function describeComponent(
+  name: string,
+  c: Component,
+): ComponentManifest {
+  const key = keyProps(name, c);
+  return {
+    signature: signature(name, c),
+    ...(key === undefined ? {} : { keyProps: key }),
+    ...(c.describe === undefined ? {} : { describe: c.describe }),
+    ...(c.arranges === undefined ? {} : { arranges: c.arranges }),
+    ...(c.holds === undefined ? {} : { holds: c.holds }),
+    ...(c.structure === undefined ? {} : { structure: [...c.structure] }),
+    ...(c.indexed === undefined ? {} : { indexed: { ...c.indexed } }),
+    ...(c.nodeProps === undefined ? {} : { nodeProps: [...c.nodeProps] }),
+    ...(c.neighbors === undefined ? {} : { neighbors: c.neighbors }),
+    ...(c.backdrop === undefined ? {} : { backdrop: c.backdrop }),
+    ...(c.aliasOf === undefined ? {} : { aliasOf: c.aliasOf }),
+    hooks: HOOKS.filter((h) => typeof c[h] === "function"),
+  };
+}
+
+/**
+ * Writes down what a fold reads of every component of a library: a
+ * component standing in before its code is loaded, as the engine's
+ * body plans do, by the description made of it at build, so a manifest
+ * loads none of them.
+ */
 export function describeLibrary(library: Library): LibraryManifest {
   const out: Record<string, ComponentManifest> = {};
   for (const [name, c] of library) {
-    const key = keyProps(name, c);
-    out[name] = {
-      signature: signature(name, c),
-      ...(key === undefined ? {} : { keyProps: key }),
-      ...(c.describe === undefined ? {} : { describe: c.describe }),
-      ...(c.arranges === undefined ? {} : { arranges: c.arranges }),
-      ...(c.holds === undefined ? {} : { holds: c.holds }),
-      ...(c.structure === undefined ? {} : { structure: [...c.structure] }),
-      ...(c.indexed === undefined ? {} : { indexed: { ...c.indexed } }),
-      ...(c.nodeProps === undefined ? {} : { nodeProps: [...c.nodeProps] }),
-      ...(c.neighbors === undefined ? {} : { neighbors: c.neighbors }),
-      ...(c.backdrop === undefined ? {} : { backdrop: c.backdrop }),
-      ...(c.aliasOf === undefined ? {} : { aliasOf: c.aliasOf }),
-      hooks: HOOKS.filter((h) => typeof c[h] === "function"),
-    };
+    const described = (c as { [DESCRIBED]?: ComponentManifest })[DESCRIBED];
+    out[name] = described ?? describeComponent(name, c);
   }
   return out;
 }

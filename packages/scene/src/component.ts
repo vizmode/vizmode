@@ -805,6 +805,15 @@ export function makesSteady(
   return steady === true || (typeof steady === "function" && steady(props));
 }
 
+/**
+ * Where a component that stands in before its code is loaded (lazy.ts)
+ * holds its description as a manifest writes it (core's manifest.ts),
+ * made at build from the component itself, so a manifest needs none of
+ * its code. Any other component has none here, and is described as it
+ * is.
+ */
+export const DESCRIBED: unique symbol = Symbol.for("vizmode.described");
+
 /** Declares a component. Every library module's default export is one. */
 export function component<P>(spec: ComponentSpec<P>): Component<P> {
   return { ...spec, [BRAND]: true };

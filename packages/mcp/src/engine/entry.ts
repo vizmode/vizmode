@@ -20,8 +20,9 @@ import {
   assetFile,
   componentMath,
   lazyNamed,
-  lazyNames,
   loadComponents,
+  loadDescriptions,
+  loadedNames,
   scriptChunkName,
   setAssetLoader,
   takeMissed,
@@ -160,12 +161,13 @@ let ownPlans: string[] | undefined;
  * The body plans a call may draw, loaded before it runs: each stands in
  * the standard library by its name until a story names it, and its
  * module is compiled and run only then (scripts/lazy-plans.ts). A
- * manifest describes every component, so it loads them all; any other
- * call, the plans its job or the library's code names.
+ * manifest describes them from their descriptions, made at build
+ * (loadDescriptions), and loads none; any other call, the plans its job
+ * or the library's code names.
  */
 function plansFor(method: keyof EngineCalls, job: unknown): string[] {
   if (method === "manifest") {
-    return lazyNames();
+    return [];
   }
   ownPlans ??= lazyNamed(
     versions
@@ -178,9 +180,13 @@ function plansFor(method: keyof EngineCalls, job: unknown): string[] {
 export default class Engine extends WorkerEntrypoint<{
   readonly FONTS?: ScriptFontsBinding;
 }> {
-  /** Answers at once: a load of the isolate, and nothing else. */
-  ping(): { versions: number[] } {
-    return { versions: versions.map(([v]) => v) };
+  /**
+   * Answers at once: a load of the isolate, and nothing else. Says the
+   * library versions it holds and the body plans it has loaded so far,
+   * for the tests and measurements.
+   */
+  ping(): { versions: number[]; loaded: string[] } {
+    return { versions: versions.map(([v]) => v), loaded: loadedNames() };
   }
 
   /** Makes the shaper, typesetting MathJax's warm-up, and nothing else. */
@@ -197,6 +203,9 @@ export default class Engine extends WorkerEntrypoint<{
     // fonts or MathJax: tried again now, and never by a clock.
     if (shaper !== undefined) {
       (await shaper).retryFailed();
+    }
+    if (method === "manifest") {
+      await loadDescriptions();
     }
     await loadComponents(plansFor(method, job));
     takeMissed();

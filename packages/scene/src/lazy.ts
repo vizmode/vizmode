@@ -7,7 +7,8 @@
  *
  * It answers what the build read of the real component without its
  * code: its keys, and the values that are data (`aliasOf`, `arranges`,
- * `describe`). That is what reads every component of a library, as an
+ * `describe`), and, once loaded, its description as a manifest writes
+ * it (`DESCRIBED`, `loadDescriptions`). That is what reads every component of a library, as an
  * unknown name's suggestions do, needs. Anything else, its props or its
  * render, is the real component's once it has loaded. Asked before,
  * it starts loading and throws a PendingError, which a picture waits
@@ -19,6 +20,7 @@
  */
 
 import type { Component } from "./component.ts";
+import { DESCRIBED } from "./component.ts";
 import { PendingError } from "./pending.ts";
 
 const BRAND = Symbol.for("vizmode.component");
@@ -26,8 +28,39 @@ const BRAND = Symbol.for("vizmode.component");
 /** Each stand-in's loading, by name. */
 const loads = new Map<string, () => Promise<void>>();
 
+/** Stand-ins whose code has loaded, in the order it did. */
+const loaded = new Set<string>();
+
+/** The stand-ins whose code has loaded. */
+export function loadedNames(): string[] {
+  return [...loaded];
+}
+
 /** Stand-ins asked for what only their code has, since last taken. */
 const missed = new Set<string>();
+
+/**
+ * Every stand-in's description as a manifest writes it, by name, made
+ * at build from the components themselves (scripts/lazy-plans.ts): one
+ * chunk of data, loaded when a manifest is first asked for, so that a
+ * manifest loads no plan. Undefined until then.
+ */
+let descriptions: Readonly<Record<string, unknown>> | undefined;
+let describe: (() => Promise<Readonly<Record<string, unknown>>>) | undefined;
+
+/** Where the stand-ins' descriptions are loaded from. */
+export function describedBy(
+  load: () => Promise<Readonly<Record<string, unknown>>>,
+): void {
+  describe = load;
+}
+
+/** Loads the stand-ins' descriptions, once. */
+export async function loadDescriptions(): Promise<void> {
+  if (descriptions === undefined && describe !== undefined) {
+    descriptions = await describe();
+  }
+}
 
 /**
  * A component known by `name`, its `keys` and the data among them
@@ -45,6 +78,7 @@ export function lazyComponent(
     loading ??= load().then(
       (c) => {
         real = c;
+        loaded.add(name);
       },
       (err: unknown) => {
         // Asked again at the next need, as a font that failed is.
@@ -57,6 +91,9 @@ export function lazyComponent(
   loads.set(name, start);
   const known = new Set<string | symbol>([...keys, BRAND]);
   const get = (key: string | symbol): unknown => {
+    if (key === DESCRIBED) {
+      return descriptions?.[name];
+    }
     if (real !== undefined) {
       return Reflect.get(real, key);
     }

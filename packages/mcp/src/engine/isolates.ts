@@ -76,7 +76,7 @@ const FONTS: Readonly<Record<string, ArrayBuffer>> = {
 
 /** RPC methods of the isolates, as the service calls them. */
 export interface EngineRpc {
-  ping(): Promise<{ versions: number[] }>;
+  ping(): Promise<{ versions: number[]; loaded: string[] }>;
   warm(): Promise<void>;
   call<M extends keyof EngineCalls>(
     method: M,

@@ -26,7 +26,12 @@ import { transform } from "esbuild";
 import type { TestHarness } from "wrangler";
 import { createTestHarness } from "wrangler";
 import type { Compiler, LibraryVersion } from "@vizmode/core";
-import { compileLibrary, runCall, withStandard } from "@vizmode/core";
+import {
+  compileLibrary,
+  describeLibrary,
+  runCall,
+  withStandard,
+} from "@vizmode/core";
 import {
   EsbuildCompiler,
   ResvgRasterizer,
@@ -233,6 +238,48 @@ void suite("one picture, two runtimes", () => {
       after(async () => {
         rasterizer.close();
         await server?.close();
+      });
+
+      void test("describes the library as Node does, on a new isolate, loading no body plan", async () => {
+        const fresh = `manifest-${Date.now()}`;
+        const { out } = await harness.engine<{ manifest: unknown }>(
+          "manifest",
+          {},
+          { version: 0 },
+          fresh,
+        );
+        assert.deepEqual(
+          out.manifest,
+          JSON.parse(JSON.stringify(describeLibrary(STANDARD_COMPONENTS))),
+        );
+        const loaded = async () =>
+          (
+            await harness.engine<{ loaded: string[] }>(
+              "ping",
+              {},
+              undefined,
+              fresh,
+            )
+          ).out.loaded;
+        assert.deepEqual(await loaded(), [], "the manifest loaded no plan");
+        // A plan a beat draws is loaded then, and only it.
+        const fish = foldBeat(
+          EMPTY_SCENE,
+          {
+            script: [
+              { say: "A fish." },
+              { add: [{ id: "f", use: "Fish", props: {} }] },
+            ],
+          },
+          STANDARD_COMPONENTS,
+        );
+        await harness.engine(
+          "draw",
+          {},
+          { tiles: [{ state: fish.end, library: 0 }], width: 640 },
+          fresh,
+        );
+        assert.deepEqual(await loaded(), ["Fish"]);
       });
 
       void test("rasterizes to the same PNG, byte for byte, an edge resvg's native build draws otherwise", async () => {

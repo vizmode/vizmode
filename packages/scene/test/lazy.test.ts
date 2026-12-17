@@ -1,12 +1,15 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import type { Component } from "../src/component.ts";
-import { component, z } from "../src/component.ts";
+import { DESCRIBED, component, z } from "../src/component.ts";
 import {
+  describedBy,
   lazyComponent,
   lazyNamed,
   lazyNames,
   loadComponents,
+  loadDescriptions,
+  loadedNames,
   takeMissed,
 } from "../src/lazy.ts";
 import { PendingError } from "../src/pending.ts";
@@ -103,5 +106,26 @@ void suite("a stand-in component", () => {
     assert.ok(lazyNames().includes("Delta"));
     assert.deepEqual(lazyNamed('{"use":"Delta","props":{}}'), ["Delta"]);
     assert.deepEqual(lazyNamed('{"use":"Deltas","id":"aDelta"}'), []);
+  });
+
+  void test("is described by its description made at build, once loaded, asking nothing of its code", async () => {
+    const { lazy, loads } = standIn("Described");
+    const c = lazy as unknown as Record<symbol, unknown>;
+    assert.equal(c[DESCRIBED], undefined, "not before the descriptions load");
+    let fetched = 0;
+    describedBy(() => {
+      fetched++;
+      return Promise.resolve({ Described: { signature: "Described()" } });
+    });
+    await loadDescriptions();
+    await loadDescriptions();
+    assert.equal(fetched, 1, "loaded once");
+    assert.deepEqual(c[DESCRIBED], { signature: "Described()" });
+    assert.equal(loads(), 0);
+    assert.deepEqual(takeMissed(), []);
+    assert.ok(!loadedNames().includes("Described"));
+    await loadComponents(["Described"]);
+    assert.ok(loadedNames().includes("Described"));
+    assert.deepEqual(c[DESCRIBED], { signature: "Described()" });
   });
 });

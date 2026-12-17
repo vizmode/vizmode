@@ -16,7 +16,12 @@ import { suite, test } from "node:test";
 import { build } from "esbuild";
 import type { Metafile, OutputFile, Plugin } from "esbuild";
 import { engineOptions } from "../scripts/isolate-options.ts";
-import { lazyStd, standIn, stdSource } from "../scripts/lazy-plans.ts";
+import {
+  descriptionsOf,
+  lazyStd,
+  standIn,
+  stdSource,
+} from "../scripts/lazy-plans.ts";
 import type { StdSource } from "../scripts/lazy-plans.ts";
 import { pack, unpack } from "../src/engine/modules.ts";
 
@@ -227,6 +232,71 @@ void suite("the engine's isolate", () => {
       added <= allowed,
       `6 plans added ${added} bytes to the engine's start, past their stand-ins' ${allowed}`,
     );
+  });
+
+  void test("holds nothing that grows with the species: no species, taxon or part row at its start", async () => {
+    const source = await stdSource();
+    const before = await engine(source);
+    // Species are data a job pins and the isolate loads when drawn
+    // (catalog-load.ts): no species file, and not the taxa the catalog
+    // indexes them under, is any part of the engine.
+    const inputs = Object.keys(before.meta.inputs);
+    const grown = inputs.filter((i) =>
+      /scene\/(?:rigs|anatomy)\/|scene\/src\/(?:taxa|fma-classes)\.ts$/.test(i),
+    );
+    assert.deepEqual(grown, [], "the engine is built from no species data");
+    // What a species adds to the scene's own code, rows of the parts its
+    // plan draws (species.ts's PLAN_PARTS), may not reach the start.
+    const n = 40;
+    const markers = Array.from(
+      { length: n },
+      (_, i) => `FAKE_SPECIES_PART_${i}`,
+    );
+    const row = `["berry", "berry"],`;
+    const species = path.join(root, "../scene/src/species.ts");
+    const code = await import("node:fs/promises").then((fs) =>
+      fs.readFile(species, "utf8"),
+    );
+    assert.ok(code.includes(row), "species.ts has Plant's berry row");
+    const plugin: Plugin = {
+      name: "fake-species",
+      setup(b) {
+        b.onLoad({ filter: /[\\/]scene[\\/]src[\\/]species\.ts$/ }, () => ({
+          contents: code.replace(
+            row,
+            `${row}\n${markers.map((m) => `["${m}", "${m} part"],`).join("\n")}`,
+          ),
+          loader: "ts",
+        }));
+      },
+    };
+    const after = await engine(source, [plugin]);
+    const start = [...after.eager].map((o) => textOf(after, o)).join("\n");
+    for (const m of markers) {
+      assert.ok(!start.includes(m), `${m} is not at the start`);
+    }
+    assert.equal(eagerBytes(after), eagerBytes(before));
+  });
+
+  void test("describes its plans for a manifest from one chunk made at build, not their code", async () => {
+    const source = await stdSource();
+    const built = await engine(source);
+    const descriptions = descriptionsOf(source);
+    assert.deepEqual(Object.keys(descriptions), [
+      ...source.plans,
+      ...source.aliases.keys(),
+    ]);
+    // Plant's signature, as describeLibrary writes it from the component,
+    // is in one chunk, which the start does not hold.
+    // A run of it with no quote, which minifying leaves as it is.
+    const plant = /\([a-z|]+\), size\?: number, stem=\{\}/.exec(
+      descriptions["Plant"]!.signature,
+    )?.[0];
+    assert.ok(plant !== undefined, "Plant's signature lists its forms");
+    const holders = built.files.filter((f) => f.text.includes(plant));
+    assert.equal(holders.length, 1, "one chunk holds the descriptions");
+    const output = path.relative(root, holders[0]!.path);
+    assert.ok(!built.eager.has(output), "the start does not hold them");
   });
 
   void test("names a body plan std.ts does not import alone", async () => {
