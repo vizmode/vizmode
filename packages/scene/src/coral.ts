@@ -41,6 +41,14 @@ import { clamp, lerp, smoothstep } from "./kit.ts";
 import * as P from "./path.ts";
 import { clipPolyline } from "./plotting.ts";
 import { keptPart } from "./memo.ts";
+import type { Pointed } from "./points.ts";
+import {
+  drivePoint,
+  driveSteps,
+  keptPoints,
+  pointAt,
+  pointsOf as pointsAcross,
+} from "./points.ts";
 import { turning } from "./posing.ts";
 import type { Labyrinth, SheetSamples, Surface } from "./sessile.ts";
 import {
@@ -2547,6 +2555,165 @@ const DRAWINGS = new Map<string, Drawing>();
 /** The rig each kept polyp's elements were drawn from, to pose them by. */
 const RIGS = new WeakMap<readonly Element[], Drawing>();
 
+/** A paint `t` of the way from `a` to `b`: colors mixed, numbers and lists between, the rest as `a`. */
+function blendedPaint(a: unknown, b: unknown, t: number): unknown {
+  if (a === b) {
+    return a;
+  }
+  if (typeof a === "string" && typeof b === "string") {
+    return mix(a, b, t);
+  }
+  if (typeof a === "number" && typeof b === "number") {
+    return a + (b - a) * t;
+  }
+  if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) {
+    return a.map((x, i) => blendedPaint(x, b[i], t));
+  }
+  if (
+    typeof a === "object" &&
+    a !== null &&
+    typeof b === "object" &&
+    b !== null
+  ) {
+    return Object.fromEntries(
+      Object.entries(a).map(([k, v]) => [
+        k,
+        blendedPaint(v, (b as Record<string, unknown>)[k], t),
+      ]),
+    );
+  }
+  return a;
+}
+
+/** What of an element is its paint, which a blend mixes. */
+const PAINTS = new Set(["fill", "stroke", "color"]);
+
+/** A drawing blended to `t`. */
+type Blend = (t: number) => Element[];
+
+/**
+ * Two drawings of the same shapes in other paints, as one blended `t`
+ * of the way from `a` to `b`: each element whose paints differ drawn
+ * again with them mixed, holding `a`'s shapes, and every other one
+ * `a`'s own. Undefined where their shapes differ, as anything but a
+ * paint that differs. What differs is found once.
+ */
+function blender(
+  a: readonly Element[],
+  b: readonly Element[],
+): Blend | undefined {
+  if (a.length !== b.length) {
+    return undefined;
+  }
+  const parts: Blend[] = [];
+  for (let i = 0; i < a.length; i++) {
+    const [x, y] = [a[i]!, b[i]!];
+    if (x === y) {
+      parts.push(() => [x]);
+      continue;
+    }
+    if (x.kind !== y.kind) {
+      return undefined;
+    }
+    const paints: [string, unknown, unknown][] = [];
+    let kids: Blend | undefined;
+    for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) {
+      const [u, v] = [
+        (x as unknown as Record<string, unknown>)[k],
+        (y as unknown as Record<string, unknown>)[k],
+      ];
+      if (u === v) {
+        continue;
+      }
+      if (k === "children" && x.kind === "group" && y.kind === "group") {
+        kids = blender(x.children, y.children);
+        if (kids === undefined) {
+          return undefined;
+        }
+      } else if (PAINTS.has(k)) {
+        paints.push([k, u, v]);
+      } else if (JSON.stringify(u) !== JSON.stringify(v)) {
+        return undefined;
+      }
+    }
+    const maker = makerOf(x) ?? x.kind;
+    parts.push(
+      paints.length === 0 && kids === undefined
+        ? () => [x]
+        : (t) => [
+            madeBy(
+              {
+                ...x,
+                ...Object.fromEntries(
+                  paints.map(([k, u, v]) => [k, blendedPaint(u, v, t)]),
+                ),
+                ...(kids === undefined ? {} : { children: kids(t) }),
+              },
+              maker,
+            ),
+          ],
+    );
+  }
+  return (t) => parts.flatMap((f) => f(t));
+}
+
+/** A cut polyp's points to the whole of bleach: as its algae go, each 1/40 loses a fortieth of them. */
+const BLEACH_PER = 40;
+
+/** A polyp cut, all the way out, kept at points of bleach. */
+function cutAt(q: Partial<Props>): Pointed<readonly Element[]> {
+  const held = stateOf(q as Props).bleach;
+  return {
+    draw: ([k]) => {
+      const d = drawingOf(
+        buildOf({ ...q, bleach: k! / BLEACH_PER } as Props, 1),
+      );
+      RIGS.set(d.els, d);
+      return d.els;
+    },
+    elements: (els) => els,
+    steps: (range) => {
+      const [a, z] = range("bleach") ?? [held, held];
+      return pointsAcross([driveSteps(clamp(a), clamp(z), BLEACH_PER)]);
+    },
+  };
+}
+
+/**
+ * A coral's drawings kept to the whole of bleach, apart from it. Its
+ * tissue's paints are mixed and toned from its color, not mixed
+ * straight from unbleached to bleached: a blend of those two lies up to
+ * 15/255 from the coral drawn partway (0.042 in Oklab, past what an eye
+ * tells apart, about 0.02), and of two a quarter apart within 5/255
+ * (0.015).
+ */
+const BLENDS_PER = 4;
+
+/** Each kept drawing's blend with the one bleached further. */
+const BLENDS = new WeakMap<
+  readonly Element[],
+  WeakMap<readonly Element[], Blend | null>
+>();
+
+/** `a` blended `t` of the way to `b` (`blender`), what differs found once for the pair. */
+function blendedPaints(
+  a: readonly Element[],
+  b: readonly Element[],
+  t: number,
+): Element[] | undefined {
+  let byB = BLENDS.get(a);
+  if (byB === undefined) {
+    byB = new WeakMap();
+    BLENDS.set(a, byB);
+  }
+  let f = byB.get(b);
+  if (f === undefined) {
+    f = blender(a, b) ?? null;
+    byB.set(b, f);
+  }
+  return f === null ? undefined : f(t);
+}
+
 /**
  * A colony's polyps: a ring round each corallite, its tentacles. `reach`
  * is its width and `opacity` theirs, at full extension, where the ring
@@ -3029,25 +3196,55 @@ export const Coral = component({
     // colony's polyps it only narrows and fades, and a polyp close or cut
     // is kept shapes that it moves. Polyps coming out at dusk draw the
     // coral once.
-    const { extend: _, ...still } = p;
-    const e = stateOf(p).extend;
-    if (isColony({ section: sectionOf(p), view: p.view })) {
-      return polypsOut(
-        keptPart("colony", still, ctx, (q, c) =>
-          drawCoral(buildIn(q as Props, c, 1)),
-        ),
-        e,
-      );
-    }
-    const kept = keptPart("polyp", still, ctx, (q, c) => {
+    const { bleach, extend } = stateOf(p);
+    const colony = isColony({ section: sectionOf(p), view: p.view });
+    const drawIt = (q: Props, c: RenderContext): readonly Element[] => {
+      if (colony) {
+        return drawCoral(buildIn(q, c, 1));
+      }
       const d = drawingOf(buildIn(q, c, 1));
       RIGS.set(d.els, d);
       return d.els;
-    });
+    };
+    const { extend: _extend, bleach: _bleach, ...apart } = p;
+    // Bleaching only lightens the tissue: a coral is kept at each
+    // quarter of bleach, apart from it, and between two of them it is
+    // the two blended, its colors mixed and its shapes the
+    // same objects. Cut, it loses its algae as it bleaches, so it has
+    // other shapes partway, and is kept at points of bleach.
+    const cut = sectionOf(p) !== "none";
+    const at = (to: number): readonly Element[] =>
+      keptPart(
+        to === 0 ? (colony ? "colony" : "polyp") : `bleached ${to}`,
+        apart,
+        ctx,
+        (q, c) => drawIt({ ...q, bleach: to }, c),
+      );
+    const exactly = (): readonly Element[] =>
+      keptPart(colony ? "colony" : "polyp", { ...apart, bleach }, ctx, (q, c) =>
+        drawIt(q as Props, c),
+      );
+    const lo =
+      Math.min(Math.floor(bleach * BLENDS_PER), BLENDS_PER - 1) / BLENDS_PER;
+    const t = (bleach - lo) * BLENDS_PER;
+    const base = !cut
+      ? at(t === 1 ? 1 : lo)
+      : ctx.between === undefined
+        ? pointAt(keptPoints("polyp", apart, ctx, cutAt), [
+            drivePoint(bleach, BLEACH_PER),
+          ])
+        : exactly();
+    const els =
+      cut || t === 0 || t === 1
+        ? base
+        : (blendedPaints(base, at(lo + 1 / BLENDS_PER), t) ?? exactly());
+    if (colony) {
+      return polypsOut(els, extend);
+    }
     const b = buildIn(p, ctx);
     const rig =
-      RIGS.get(kept) ?? drawingOf({ ...b, state: { ...b.state, extend: 1 } });
-    return framed(b, posedDrawing(rig, e, kept));
+      RIGS.get(base) ?? drawingOf({ ...b, state: { ...b.state, extend: 1 } });
+    return framed(b, posedDrawing(rig, extend, els));
   },
   anchors: (p: Props, ctx) => coralAnchors(buildIn(p, ctx)),
   bounds: (p: Props) => coralBounds(buildOf(p)),

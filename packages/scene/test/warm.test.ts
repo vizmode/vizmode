@@ -59,16 +59,20 @@ function pulsing(id: string): Beat {
 }
 
 /**
- * Plays chapter 0 at 60 frames a second, and gives the most numbers a
+ * Plays chapter 0 at `fps` frames a second, and gives the most numbers a
  * frame added to the worm's crowns after the first that held them, and
  * the parts drawn meanwhile.
  */
-function played(p: Player, part = "crowns"): { grew: number; drawn: number } {
+function played(
+  p: Player,
+  part = "crowns",
+  fps = 60,
+): { grew: number; drawn: number } {
   const drawn = memoStats.partsDrawn;
   let was: number | undefined;
   let grew = 0;
   const end = p.duration(0, "alone");
-  for (let t = 0; t <= end; t += 1 / 60) {
+  for (let t = 0; t <= end; t += 1 / fps) {
     const costs: RenderCost[] = [];
     withCosts(
       (c) => costs.push(c),
@@ -111,6 +115,31 @@ void suite("a beat's drawings made before it plays", () => {
     p.push({ id: "b1", library: STANDARD_COMPONENTS, beat: pulsing("warm") });
     p.warmAll(0);
     assert.deepEqual(played(p, "hanging"), { grew: 0, drawn: 0 });
+  });
+
+  void test("a coral bleaching, kept at quarters of bleach and blended between, is made first and taken as played", () => {
+    const p = new Player(shaper);
+    p.push({
+      id: "b1",
+      library: STANDARD_COMPONENTS,
+      beat: {
+        params: { g: { value: 0, min: 0, max: 1 } },
+        script: [
+          {
+            add: {
+              id: "coral",
+              use: "Coral",
+              props: { form: "plate", bleach: { $: "g" } },
+            },
+          },
+          { say: "The coral pales as it loses its algae." },
+          { animate: "g", to: 1, over: "line" },
+        ],
+      },
+    });
+    p.warmAll(0);
+    // Measuring what a frame holds walks every drawing kept: 15 a second.
+    assert.deepEqual(played(p, "bleached 0.5", 15), { grew: 0, drawn: 0 });
   });
 
   void test("draws each state, then each motion at eighths, then the steps a part says", () => {
