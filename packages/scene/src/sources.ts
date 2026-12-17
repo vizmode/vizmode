@@ -2194,4 +2194,29 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "a giant kelp's blades, their color sampled",
   },
+  fishes_of_australia: {
+    id: "fishes_of_australia",
+    title: "Fishes of Australia",
+    by: "Museums Victoria",
+    url: "https://fishesofaustralia.net.au",
+    license: "facts cited",
+    note: "seahorses' and seadragons' rings, fins and brooding",
+  },
+  ashley_ross_2002: {
+    id: "ashley_ross_2002",
+    title:
+      "Mechanical properties of the dorsal fin muscle of seahorse (Hippocampus) and pipefish (Syngnathus)",
+    by: "Ashley-Ross, Journal of Experimental Zoology 293, 2002",
+    url: "https://doi.org/10.1002/jez.10183",
+    license: "facts cited",
+    note: "how fast a seahorse's dorsal fin beats, and the wave running down it",
+  },
+  van_wassenbergh_2009: {
+    id: "van_wassenbergh_2009",
+    title: "Suction is kid's play: extremely fast suction in newborn seahorses",
+    by: "Van Wassenbergh, Roos, Genbrugge and others, Biology Letters 5, 2009",
+    url: "https://doi.org/10.1098/rsbl.2008.0765",
+    license: "facts cited",
+    note: "a seahorse's pivot feeding: the head flicked up, the snout drawing in the prey",
+  },
 };

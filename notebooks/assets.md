@@ -2834,3 +2834,71 @@ An eleventh form, `"kelp"`, and the first thing Plant draws that is not a plant.
 - The canopy's fronds trail as lines of blades; a real canopy is a mat several fronds deep.
 - The magnified frames are schematic: the trumpet hyphae drawn as a few flared filaments, the sorus as a row of sporangia.
 - One species; a bull kelp (one terminal float, `bladder: "terminal"`) or a Laminaria (a single stipe and blade) would be its next.
+## 2026-12-17: Syngnathid, seahorses and seadragons (encyclopedia)
+
+Syngnathid (`scene/src/syngnathid.ts`) draws a seahorse or a seadragon, from the side. The fish plan rejected the seahorse on 2026-12-14: an upright body, a curled tail and no tail fin are not that plan's outline. The two species are the lined seahorse (_Hippocampus erectus_) and the leafy seadragon (_Phycodurus eques_).
+
+**The plan.** The body is a tube in 3D, as Salamander's and Myriapod's are, along a midline laid in the plane of the picture by its heading at each point. From the back of the skull, the midline runs both ways, so the head can turn on the neck while the body holds still.
+
+- **Rings, not scales.** The body is bony rings, each a line across it at its rear: 11 trunk rings and 36 tail rings on the lined seahorse (11 and 34 to 39, Wikipedia), and 18 and 43 on the leafy seadragon (18 and 41 to 44, Fishes of Australia). The tail's rings shorten toward its tip.
+- **The snout.** A thin tube with a tiny mouth at its end. The lined seahorse's snout is half its head's length (Wikipedia: "approximately half"); a test holds it.
+- **The seahorse** stands upright. Its head is at an angle to the trunk on a flexible neck, with a coronet of spines on top (Fishes of Australia, genus _Hippocampus_). Its tail curls forward under it; `curl` tightens it.
+- **The seadragon** lies along the water, its head bent down on an arched neck and its tail trailing. Fishes of Australia says the head is "at right angle to body"; the head is drawn 45 degrees down from the trunk (judged from photographs, where the trunk's axis is not one line).
+- **The fins.** No tail fin. The dorsal fin is a fan of rays with a membrane: over the trunk's last three rings and the tail's first two on a seahorse ("much closer to the head than to the tip of the tail"), and over a dozen rings at the tail's start on a seadragon (12 subdorsal rings). It has 18 rays on the seahorse (16 to 20) and 36 on the seadragon (34 to 38). Small pectoral fins sit behind the eyes, and a tiny anal fin of four rays under the trunk's end.
+- **The leafy seadragon's leaves** are lobes of skin on its spines: on the head, along the back and belly of the trunk and down the tail, paired left and right (placed from photographs). The far ones are drawn behind the body, darker. `proportions.leaves` sizes them, so a seadragon with fewer, smaller lobes is the same plan.
+
+**Motion.**
+
+- **Swimming.** `swim` counts beats of the dorsal fin. A seahorse's dorsal fin beats at 30 to 42 Hz, a sinusoidal wave travelling down it from front to back (Ashley-Ross 2002). Each ray swings to the side in that wave, foreshortened and lit or shaded as it turns, 50 degrees each way with 1.4 waves along the fin (judged). It is drawn slowed, as every plan draws its strokes. It does not carry the node: seahorses hover and "swim extremely poorly" (Wikipedia), so a scene moves the node.
+- **Feeding.** `strike` counts pivot-feeding strikes. The head flicks up about the back of the skull and the snout takes in a small crustacean, drawn until the top of the flick (Van Wassenbergh and others 2009: a rapid upward rotation of head and snout, then suction; an adult's head turns about 25 degrees, which is what is drawn).
+- **Holding.** Mood "holding" winds the tail round a stem of seagrass standing upright: from a fifth of the way down the tail, it runs down a little straighter, then winds round the stem in a helix. In front of the stem, the tail is drawn over it; behind, under it. The stem is drawn only while the tail holds it.
+- **Courting.** Mood "courting" points the head up 32 degrees (judged; Wikipedia: "an oblique angle with her body") and brightens the colors.
+
+**Brooding.** `brood` runs from 0 through 1 to 2, and is the male's.
+
+- **The seahorse.** As it goes from 0 to 1, a string of eggs passes into the pouch's opening from in front and the pouch swells. The female's ovipositor delivers them; she is not drawn. Between 1 and 2, the pouch empties and young seahorses come out of the opening and drift off. Nine eggs and nine young are drawn for the hundreds there are (97 to 1,552 in a lined seahorse's pouch).
+- **The seadragon** has no pouch. Its eggs are placed, front to back, in two rows on the underside of the tail just behind the anal fin (Fishes of Australia), pink (Wikipedia). Between 1 and 2 they hatch, front to back, the young drifting off.
+
+The pouch is named only on a male seahorse, and the eggs only while they are seen: a label on them inside the pouch says they show going in. The box takes in the young only once born, and the stem only while held. It holds still through a fin beat, a strike and every mood.
+
+**Judged values.**
+
+- The head flick's timing: up in 0.3 of a strike, back in 0.7.
+- The young's spread.
+- The pouch's swell: 0.35 to 1.5 of the tail's depth.
+- The body's depth profile, from photographs: the trunk 0.15 of the length deep on the seahorse, 0.11 on the seadragon.
+- The lined seahorse's colors. The species ranges "from dark shades to bright oranges, reds, and yellows"; it is drawn a warm brown, the front paler.
+- The leafy seadragon's colors: greenish to yellowish or brownish-yellow (Fishes of Australia), with thin dark-edged pale lines crossing the trunk.
+
+**Disagreements between the sources.**
+
+- Wikipedia says the leafy seadragon's tail cannot "coil or grasp"; the Fishes of Australia genus account calls it prehensile. It is drawn trailing, and "holding" and `grip` are refused for a seadragon in words.
+- No source found describes a seadragon's courtship, so "courting" is the seahorse's alone.
+
+**The catalog.** "hippocampus" is the seahorses' genus and a part of the brain. A test holds the brain figures first in a search for it, the lined seahorse after.
+
+**Taught.** The figures guide has a page of its own, "seahorses", and the contents a line for it. On the animals page, the component's description alone took the page to 24,832 characters, too near the 25,000 a page may hold.
+
+**Vetted.** Both species, labeled, in both themes, against photographs:
+
+- calm, holding and courting;
+- swimming and striking;
+- brooding at 0.5, 1, 1.4 and 1.6;
+- facing left.
+
+The sheets found:
+
+- A pouch too slight to read at full term. It now swells to 1.5 of the tail's depth.
+- Pale lines broken into dashes. Each line kept one id along the body, so the seams carry it.
+- A pouch outlined across the body where it joins it. Only its outer edge is drawn now.
+- A seadragon tilted on a diagonal. Its trunk now lies along the water and its head bends down.
+- An outline on the coronet and the eggs when none was asked for. A part is outlined only when the author gives an outline.
+
+**Left out.** Not drawn:
+
+- pipefishes;
+- a pygmy seahorse's form;
+- the weedy seadragon, though a seadragon with smaller leaves is one prop away;
+- the male's pumping and the pair's dance in courtship;
+- the eyes moving independently;
+- color change beyond brightening.

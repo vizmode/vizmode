@@ -1053,6 +1053,9 @@ void suite("the catalog", () => {
       ],
       ["starfish", ["common_starfish", "ochre_star"]],
       ["urchins", ["purple_sea_urchin"]],
+      ["seahorses", ["lined_seahorse"]],
+      ["seadragons", ["leafy_seadragon"]],
+      ["syngnathidae", ["leafy_seadragon", "lined_seahorse"]],
       ["myriapods", ["brown_centipede", "white_legged_snake_millipede"]],
       ["centipedes", ["brown_centipede"]],
       ["millipedes", ["white_legged_snake_millipede"]],
@@ -1088,6 +1091,10 @@ void suite("the catalog", () => {
       ["Pisaster ochraceus", "ochre_star"],
       ["Strongylocentrotus purpuratus", "purple_sea_urchin"],
       ["Ophiothrix fragilis", "common_brittle_star"],
+      ["lined seahorse", "lined_seahorse"],
+      ["Hippocampus erectus", "lined_seahorse"],
+      ["leafy seadragon", "leafy_seadragon"],
+      ["Phycodurus eques", "leafy_seadragon"],
       ["brown centipede", "brown_centipede"],
       ["stone centipede", "brown_centipede"],
       ["Lithobius forficatus", "brown_centipede"],
@@ -1185,7 +1192,13 @@ void suite("the catalog", () => {
     ]) {
       assert.equal((await both.search(query!, { limit: 1 }))[0]?.name, name);
     }
-    // Fish, by the ranks NCBI gives them, sharks and bony fish alike.
+    // The brain's hippocampus first, the seahorses' genus after it.
+    assert.deepEqual(
+      (await both.search("hippocampus", { limit: 3 })).map((c) => c.name),
+      ["brain_deep", "brain_deep_top", "lined_seahorse"],
+    );
+    // Fish, by the ranks NCBI gives them, sharks and bony fish alike,
+    // seahorses among them.
     assert.deepEqual(
       (await both.search("fish", { limit: 12 })).map((c) => c.name).sort(),
       [
@@ -1195,6 +1208,8 @@ void suite("the catalog", () => {
         "european_plaice",
         "goldfish",
         "great_white_shark",
+        "leafy_seadragon",
+        "lined_seahorse",
         "zebrafish",
       ],
     );

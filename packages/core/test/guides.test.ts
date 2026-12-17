@@ -441,6 +441,11 @@ void suite("bodies", () => {
       "rousette",
       "rousettus",
       "aegyptiacus",
+      // Nor a seahorse species, Syngnathid's.
+      "lined seahorse",
+      "hippocampus erectus",
+      "leafy seadragon",
+      "phycodurus",
       // Nor "centipede" or "millipede", the forms Myriapod draws.
       "brown centipede",
       "lithobius",

@@ -1,0 +1,67 @@
+{
+  "name": "lined_seahorse",
+  "title": "Lined seahorse",
+  "plan": "Syngnathid",
+  "build": {
+    "form": "seahorse",
+    "trunkRings": 11,
+    "tailRings": 36,
+    "coronet": true,
+    "markings": ["lines", "dots"],
+    "proportions": {
+      "snout": 0.085,
+      "head": 0.085,
+      "trunk": 0.25,
+      "depth": 0.15,
+      "fin": 0.07
+    },
+    "color": "#b9783a",
+    "belly": "#d6a15c",
+    "markColor": "#f3efe6"
+  },
+  "terms": {
+    "common": ["lined seahorse", "northern seahorse", "spotted seahorse"],
+    "scientific": ["Hippocampus erectus"],
+    "ncbitaxon": ["NCBITaxon:109281"]
+  },
+  "sources": [
+    "wikipedia",
+    "fishes_of_australia",
+    "ashley_ross_2002",
+    "van_wassenbergh_2009"
+  ],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Lined_seahorse",
+      "facts": "12 to 17 cm, to 19; dark to bright orange, red or yellow, the front paler; white lines outlining the neck and tiny white dots on the tail; 11 trunk rings and 34 to 39 tail rings; 16 to 20 dorsal fin rays; a star-like coronet; the snout about half the head's length; 97 to 1,552 eggs in the male's pouch, carried 20 to 21 days"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Seahorse",
+      "facts": "upright, the head and neck suggesting a horse's, a coronet on the head; thin skin over bony plates in rings, not scales; a curled prehensile tail and no tail fin, most often found resting with it wound round something; propelled by the dorsal fin, steering with the pectoral fins behind the eyes; pivot feeding with the long snout; the female's ovipositor puts the eggs into the male's brood pouch on the front of his tail, and he expels the young with muscular contractions; courting, they brighten and the head is raised to an oblique angle with the body"
+    },
+    {
+      "source": "fishes_of_australia",
+      "url": "https://fishesofaustralia.net.au/home/genus/674",
+      "facts": "the head at an angle to the body on a flexible neck; a coronet of spines on top of the head; a tiny mouth at the end of a tubular snout; bony plates in rings; a prehensile tail without a caudal fin; the dorsal fin much closer to the head than to the tip of the tail"
+    },
+    {
+      "source": "ashley_ross_2002",
+      "url": "https://doi.org/10.1002/jez.10183",
+      "facts": "seahorse dorsal fins beat at 30 to 42 Hz, a sinusoidal wave travelling down the fin from front to back; a fin of 16 to 20 rays joined by a membrane"
+    },
+    {
+      "source": "van_wassenbergh_2009",
+      "url": "https://doi.org/10.1098/rsbl.2008.0765",
+      "facts": "pivot feeding: a rapid upward rotation of the head and snout brings the mouth to the prey, then the snout widens to draw it in; adult seahorses take prey in under 5 ms; an adult's head turns about 25 degrees"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Syngnathid with its snout, eye, coronet, rings, fins, pouch, eggs and young labeled, calm, holding and courting, swimming, striking and brooding, facing either way, in both themes, against photographs, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

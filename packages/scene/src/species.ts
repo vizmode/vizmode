@@ -47,7 +47,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Sponge", "Coral" or "Plant". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Syngnathid", "Sponge", "Coral" or "Plant". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -506,6 +506,21 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "membrane",
     "skin",
     "collar",
+  ],
+  Syngnathid: [
+    "form",
+    "trunkRings",
+    "tailRings",
+    "coronet",
+    "markings",
+    "proportions",
+    "color",
+    "belly",
+    "finColor",
+    "markColor",
+    "leafColor",
+    "eggColor",
+    "iris",
   ],
   Myriapod: [
     "form",
@@ -1330,6 +1345,25 @@ export const PLAN_PARTS: Readonly<
     ["call", "echolocation call"],
     ["echo", "echo"],
   ],
+  Syngnathid: [
+    ["snout", "snout"],
+    ["head", "head"],
+    ["eye", "eye"],
+    ["coronet", "coronet"],
+    ["body", "trunk"],
+    ["tail", "tail"],
+    ["rings", "bony rings"],
+    ["lines", "pale lines"],
+    ["dots", "pale dots"],
+    ["bands", "pale bands"],
+    ["dorsalFin", "dorsal fin"],
+    ["pectoralFin", "pectoral fin"],
+    ["analFin", "anal fin"],
+    ["leaves", "leafy appendages"],
+    ["pouch", "brood pouch"],
+    ["eggs", "eggs"],
+    ["young", "young"],
+  ],
   Myriapod: [
     ["head", "head"],
     ["antennae", "antennae"],
@@ -1926,6 +1960,7 @@ export const PLAN_SHOWS: Readonly<
   Gastropod: [{ view: "aperture" }, { section: "along" }],
   Bivalve: [{ section: "open" }],
   Myriapod: [{ view: "side" }],
+  Syngnathid: [{ brood: 0.5 }, { brood: 1.5 }],
   Bat: [
     { view: "side", mood: "roosting" },
     { call: 0.7, prey: 3 },

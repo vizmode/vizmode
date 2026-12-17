@@ -308,6 +308,13 @@ const FIGURE_PARTS: readonly Part[] = [
     ],
   },
   {
+    name: "seahorses",
+    when: "seahorses and seadragons from their build, holding on, swimming, feeding and the male brooding, whose bodies show how they feel",
+    holds: "seahorses and seadragons",
+    sections: ["SEAHORSES AND SEADRAGONS"],
+    components: ["Syngnathid"],
+  },
+  {
     name: "birds-and-bats",
     formerly: ["birds"],
     when: "birds and bats from their build, perching, flying, wading, swimming and roosting, whose bodies show how they feel",
@@ -1426,6 +1433,7 @@ PITFALLS
       "Bat",
       "Salamander",
       "Myriapod",
+      "Syngnathid",
       "Sponge",
       "Coral",
       "Plant",
@@ -1497,6 +1505,13 @@ Serpent draws a snake the same way, from the side or straight above ("view": "ab
 Reptile draws a lizard or a crocodilian, legs sprawled, from either view: a "head" (lizard, monitor, crocodile or gecko), a "crest", "scutes", a "dewlap" or a "frill"; "stride" counts steps of its walk, the feet in diagonal pairs and the trunk bending side to side, and its "mood" (calm, alert, basking, threatening) lifts it, lays it flat or opens its mouth.
 Cetacean draws a whale or dolphin the same way, from either view, its body bending up and down: a "head" (beak, blunt, broad or block), teeth or baleen, fins, flukes, "grooves" and a "spout"; "swim" counts beats of its flukes, up and down, never side to side as a fish's tail beats, "blow" counts breaths, and its "mood" (calm, diving, feeding, resting) dives it, opens its mouth or lets its tail hang.
 Chelonian draws a turtle or tortoise the same way: a rigid "shell" (domed, flat, or a sea turtle's) of scutes, head, legs and tail coming out of it; "stride" counts its steps and "stroke" swimming strokes, and its "mood" (calm, alert, withdrawn, basking, swimming) raises it on its legs, draws it into its shell or stretches it out.
+
+SEAHORSES AND SEADRAGONS
+Syngnathid draws a seahorse or a seadragon ("form"), from the side: bony plates in rings instead of scales, a tubular snout with a tiny mouth at its end, and no tail fin. A seahorse stands upright, its head at an angle on a flexible neck, a coronet on top; its tail is prehensile, and mood "holding" winds it round a stem of seagrass. A seadragon lies along the water, its tail trailing; "proportions": {"leaves": 1} hangs leaf-like lobes of skin from its spines. "swim" counts beats of the dorsal fin, a wave running down it from front to back; it hovers, so move the node to travel. "strike" counts pivot-feeding strikes: the head flicks up and the snout sucks in a small crustacean. The male broods: "brood" runs from 0 through 1, the eggs passed to him (into a seahorse's pouch, glued under a seadragon's tail), to 2, the young born:
+  {"add": {"id": "sh", "use": "Syngnathid", "props": {"brood": {"$": "b"}}}}
+  {"animate": "b", "from": 0, "to": 1, "at": "eggs", "over": "line"}
+  {"animate": "b", "from": 1, "to": 2, "at": "birth", "over": "line"}
+Parts: "sh.snout", "sh.eye", "sh.coronet", "sh.rings", "sh.dorsalFin", "sh.pectoralFin", "sh.pouch", "sh.eggs", "sh.young", "sh.leaves", "sh.holdfast".
 
 BIRDS
 Avian draws a bird from its build, in profile, as Quadruped draws a four-legged animal (figures/animals): "asset" names a species, and props given beside it change only what they name. Some builds: dark all over ("color" and every "plumage" color near black) with a square tail and a longer beak; a hooked beak, a brow, talons and "posture": 58; "beak": "flat"; or "beak": "long" with a tall "height". "face": "front" turns a disc of a face to you. "comb" (a color) gives a comb and wattles, "tailUp" carries the tail up by degrees, and "plumage": {"tail"} colors it. "flap" counts wingbeats, and "span", wingspan over length as references give both, sets how far open wings reach; mouth, eyes and neck open the beak, shut the eyes and stretch the neck; "pose" (perch, peck, fly, and the three below) takes "amount". Every bird has a "gullet", a path from prey held before its beak down to its belly, so prey placed along it is swallowed head first:
