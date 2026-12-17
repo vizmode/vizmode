@@ -4139,3 +4139,21 @@ A part that changes along a motion without reading it says its steps (memo.ts's 
 | bay scallop, `gape` | 124 | 0 |
 
 The lion's mane's step is its end state drawn again, 2.78 million libm calls.
+
+## Drawings kept at points of the values that pose a figure, and shapes kept apart from paints (#240; 2026-12-17)
+
+**Points.** A figure whose pose moves all of it has nothing a frame can carry from the frame before. Such a figure is kept instead at points of the values that pose it, in scene's `points.ts`: a count `per` points to a lap of its cycle, a drive `per` to its whole. A frame takes the point nearest it, so a lap repeated draws nothing new. A point is drawn the first time a frame asks for it, or before the beat plays: the plan says which points a beat's frames take from how far each prop goes (`Pointed.steps`), and they are warmed through memo.ts's `keepWarm`, one a step, as the fan worm's crowns are (above).
+
+- `keptPoints(name, still, ctx, make)` keeps the points as a part kept apart (memo.ts's `keptPart`) while `still` holds, the props that do not pose the figure. `make` is given a copy of them, every one read, so the part is keyed by all of them, and the part's context, so what it asks of it is read too.
+- `pointAt(set, point)` gives a point's drawing. A plan gives what to draw at a point, its elements, and its steps, with `lapPoint`, `drivePoint`, `lapSteps`, `driveSteps` and `pointsOf` for the arithmetic. At most `MOST_POINTS`, 128, are kept for a build, the least recently used let go.
+- **The rule a plan keeps:** every rest is a point, so a drawing at rest is what it was. A whole count is a lap's first point, and each mood's drives are multiples of 1/`per`. Off a point, a drive is off by at most half a step, and a count by half a step of its cycle.
+- **A mood's change is warmed first.** A mood moves several drives together, so its frames take the points along the line from where they start to where they end. `pointsOf` gives the points along that line first, each axis taken from its first step to its last together (`driveSteps` gives them in the order a drive takes them), and then the rest of the product.
+
+**Points must be cheap, in time and in memory.** A point is a warming step, held to 50 ms of a phone, and every point a figure keeps counts toward its 16 MB (above). A point that is the whole figure drawn again costs what a frame of it did, and holds as much: Coral's bleach drew a staghorn whole at 88 ms of the M1 Max, and 41 of them would hold 14 million numbers. What a value does not move must be shared between the points.
+
+**Shapes kept apart from paints.** A coral bleaching changes only its paints. Its shapes are kept once, and a point builds new elements over them, worked out in that point's paints by the same code that always painted them, so each point is the coral drawn there exactly:
+
+- sessile's `outlinesOf(ps)` is `outlines(ps)`, the same path while the same list is given. A shape kept already (`kept`) builds its path once; `shadedEls` and `toneEls` use it when they map no points.
+- sessile's `drawLimbs` keeps its tubes' shapes while the same stations are given (`limbShapes`): the draw order, each segment drawn by tube.ts's `drawSegments` with its paints left as roles (skin, lit, shade), and how far each is toned. Each drawing tones the roles in its colors, once for each color and step of tone.
+
+A colony's point then builds a few thousand elements and no path: 2.3 ms of the M1 Max at most by the count, where it was 88.

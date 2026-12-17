@@ -35,6 +35,7 @@
 import { INTERIOR, tonesOf } from "./anatomy.ts";
 import type { Element } from "./draw.ts";
 import { group, path } from "./draw.ts";
+import { madeBy, makerOf } from "./element.ts";
 import type { Vec } from "./geometry.ts";
 import { clamp, lerp } from "./kit.ts";
 import * as P from "./path.ts";
@@ -1099,6 +1100,23 @@ export const pointsOf = (outlines: readonly (readonly Vec[])[]): Vec[] =>
 export const outlines = (ps: readonly (readonly Vec[])[]): P.Path =>
   ps.flatMap((p) => P.polyline(ccwOf([...p]), true));
 
+const OUTLINED = new WeakMap<readonly (readonly Vec[])[], P.Path>();
+
+/**
+ * `outlines(ps)`, the same path while the same list is given: a drawing
+ * whose shapes are kept (`kept`) and that is drawn again only in other
+ * paints, as a coral bleaching is, builds its paths once (#240). The
+ * list must not change once given.
+ */
+export function outlinesOf(ps: readonly (readonly Vec[])[]): P.Path {
+  let o = OUTLINED.get(ps);
+  if (o === undefined) {
+    o = outlines(ps);
+    OUTLINED.set(ps, o);
+  }
+  return o;
+}
+
 /**
  * A polygon cut to a box, by Sutherland-Hodgman: what of it lies inside,
  * its edges along the box's where it was cut.
@@ -1197,15 +1215,16 @@ export const lightIn = (k: Look): V3 =>
 export function toneEls(
   s: Pick<Surface, "shade" | "light">,
   color: string,
-  at: (p: Vec) => Vec = (p) => p,
+  at?: (p: Vec) => Vec,
 ): Element[] {
   const t = tonesOf(color);
-  const map = (ps: Vec[][]): Vec[][] => ps.map((p) => p.map(at));
+  const outlined = (ps: Vec[][]): P.Path =>
+    at === undefined ? outlinesOf(ps) : outlines(ps.map((p) => p.map(at)));
   const els: Element[] = [];
   s.shade.forEach((step, i) => {
     if (step.length > 0) {
       els.push(
-        path(outlines(map(step)), {
+        path(outlined(step), {
           key: `shade${i}`,
           fill: t.shade,
           stroke: null,
@@ -1217,7 +1236,7 @@ export function toneEls(
   s.light.forEach((step, i) => {
     if (step.length > 0) {
       els.push(
-        path(outlines(map(step)), {
+        path(outlined(step), {
           key: `light${i}`,
           fill: t.lit,
           stroke: null,
@@ -1238,22 +1257,26 @@ export function shadedEls(
   s: Pick<Surface, "body" | "shade" | "light">,
   color: string,
   line?: string,
-  at: (p: Vec) => Vec = (p) => p,
+  at?: (p: Vec) => Vec,
 ): Element[] {
   if (s.body.length === 0) {
     return [];
   }
   const t = tonesOf(color);
-  const map = (ps: Vec[][]): Vec[][] => ps.map((p) => p.map(at));
   return [
     group({ key }, [
-      path(outlines(map(s.body)), {
-        key: "skin",
-        fill: t.base,
-        ...(line === undefined
-          ? { stroke: null }
-          : { stroke: line, width: 0, pen: INTERIOR }),
-      }),
+      path(
+        at === undefined
+          ? outlinesOf(s.body)
+          : outlines(s.body.map((p) => p.map(at))),
+        {
+          key: "skin",
+          fill: t.base,
+          ...(line === undefined
+            ? { stroke: null }
+            : { stroke: line, width: 0, pen: INTERIOR }),
+        },
+      ),
       ...toneEls(s, color, at),
     ]),
   ];
@@ -1273,6 +1296,10 @@ export interface LimbDrawing {
  * shaded on the other. `skin(limb, j)` is a segment's color; `extra`
  * adds marks on a segment, drawn with it so what lies in front covers
  * them too.
+ *
+ * Their shapes are kept while the same stations are given
+ * (`limbShapes`), so limbs drawn again in other colors, as a coral
+ * bleaches, work out only their paints (#240).
  */
 export function drawLimbs(
   cam: Camera,
@@ -1284,8 +1311,84 @@ export function drawLimbs(
   outline: string | undefined,
   extra: (limb: number, j: number) => Element[] = () => [],
 ): LimbDrawing {
+  const shapes = limbShapes(
+    cam,
+    k,
+    stations,
+    parents,
+    stations.map((st, limb) =>
+      st
+        .slice(0, -1)
+        .map((_, j) => (typeof part === "string" ? part : part(limb, j))),
+    ),
+    outline,
+  );
+  // A segment's paints, by its color and its tone, which the toner
+  // takes in 32nds: the same for many segments.
+  const toner = tonerOf();
+  const toned = new Map<string, Readonly<Record<string, string>>>();
+  const els: Element[] = [];
+  for (const { limb, j } of shapes.order) {
+    const c = skin(limb, j);
+    const near = Math.round(clamp(shapes.tones[limb]![j]!, -1, 1) * 32) / 32;
+    const at = `${c}\u0000${near}`;
+    let paints = toned.get(at);
+    if (paints === undefined) {
+      const t = tonesOf(c);
+      paints = {
+        [`${ROLE}skin`]: toner(c, near),
+        [`${ROLE}lit`]: toner(t.lit, near),
+        [`${ROLE}shade`]: toner(t.shade, near),
+      };
+      toned.set(at, paints);
+    }
+    els.push(
+      group({ key: `b${limb}s${j}` }, [
+        painted(shapes.drawn[limb]![j]!, paints),
+        ...extra(limb, j),
+      ]),
+    );
+  }
+  return {
+    els,
+    pts: [...shapes.pts],
+    stations: stations.map((s) => [...s]),
+  };
+}
+
+/** What marks a paint `limbShapes` leaves to be worked out: `${ROLE}skin`, `lit` or `shade`. */
+const ROLE = "\u0001";
+
+/** Limbs' shapes, their paints left as roles: each segment drawn, the order they are drawn in, and how far each is toned toward light or shade. */
+interface LimbShapes {
+  readonly order: readonly { readonly limb: number; readonly j: number }[];
+  readonly drawn: readonly (readonly Element[])[];
+  readonly tones: readonly (readonly number[])[];
+  readonly pts: readonly Vec[];
+}
+
+/** Each set of stations' limb shapes, by how they are seen and named. */
+const LIMB_SHAPES = new WeakMap<
+  readonly (readonly Station[])[],
+  Map<string, LimbShapes>
+>();
+
+/** `drawLimbs`'s shapes, kept while the same stations are given. */
+function limbShapes(
+  cam: Camera,
+  k: Look,
+  stations: readonly Station[][],
+  parents: readonly number[],
+  parts: readonly (readonly string[])[],
+  outline: string | undefined,
+): LimbShapes {
+  const key = JSON.stringify([cam, k, parents, parts, outline ?? null]);
+  let byKey = LIMB_SHAPES.get(stations);
+  const hit = byKey?.get(key);
+  if (hit !== undefined) {
+    return hit;
+  }
   const L = lightIn(k);
-  const tone = tonerOf();
   const items: Drawn[] = [];
   const all: { limb: number; j: number }[] = [];
   const depths: number[] = [];
@@ -1300,18 +1403,16 @@ export function drawLimbs(
       const a0 = ang(s0);
       const a1 = a0 + (((ang(s1) - a0 + 540) % 360) - 180);
       const near = ((depthOf(cam, s0.p) - d0) / (d1 - d0 || 1)) * 2 - 1;
-      const c = skin(limb, j);
-      const t = tonesOf(c);
       return {
-        part: typeof part === "string" ? part : part(limb, j),
-        skin: c,
+        part: parts[limb]![j]!,
+        skin: `${ROLE}skin`,
         tone: 0.35 * near,
         pieces: [
-          strip("lit", "lit", t.lit, a0 - 50, a0 + 35, a1 - 50, a1 + 35),
+          strip("lit", "lit", `${ROLE}lit`, a0 - 50, a0 + 35, a1 - 50, a1 + 35),
           strip(
             "shade",
             "shade",
-            t.shade,
+            `${ROLE}shade`,
             a0 + 125,
             a0 + 235,
             a1 + 125,
@@ -1340,34 +1441,61 @@ export function drawLimbs(
     }
   });
   const { order } = drawOrder(items);
-  const drawnBy = stations.map((st, limb) =>
-    drawSegments(
+  // Each paint is left as its role, toned in `drawLimbs`.
+  const drawn = stations.map((st, limb) => {
+    const by = drawSegments(
       cam,
       st,
       styles[limb]!,
       st.slice(0, -1).map((_, j) => j),
       new Map(),
-      tone,
+      (role) => role,
       outline,
-    ),
-  );
-  const els: Element[] = [];
+    );
+    return st.slice(0, -1).map((_, j) => by.get(j)!);
+  });
   const pts: Vec[] = [];
   for (const i of order) {
     const { limb, j } = all[i]!;
-    els.push(
-      group({ key: `b${limb}s${j}` }, [
-        drawnBy[limb]!.get(j)!,
-        ...extra(limb, j),
-      ]),
-    );
     for (const s of [stations[limb]![j]!, stations[limb]![j + 1]!]) {
       const c = project(cam, s.p);
       const r = Math.max(s.rx, s.ry);
       pts.push([c[0] - r, c[1] - r], [c[0] + r, c[1] + r]);
     }
   }
-  return { els, pts, stations: stations.map((s) => [...s]) };
+  const shapes: LimbShapes = {
+    order: order.map((i) => all[i]!),
+    drawn,
+    tones: styles.map((st) => st.map((s) => s.tone)),
+    pts,
+  };
+  if (byKey === undefined) {
+    byKey = new Map();
+    LIMB_SHAPES.set(stations, byKey);
+  }
+  byKey.set(key, shapes);
+  return shapes;
+}
+
+/** An element with each paint that names a role in `paints` given it, what holds none kept. */
+function painted(
+  e: Element,
+  paints: Readonly<Record<string, string>>,
+): Element {
+  if (e.kind === "group") {
+    let changed = false;
+    const children = e.children.map((c) => {
+      const p = painted(c, paints);
+      changed ||= p !== c;
+      return p;
+    });
+    return changed ? madeBy({ ...e, children }, makerOf(e) ?? "group") : e;
+  }
+  const fill = "fill" in e ? e.fill : undefined;
+  if (typeof fill === "string" && fill.startsWith(ROLE)) {
+    return madeBy({ ...e, fill: paints[fill]! }, makerOf(e) ?? e.kind);
+  }
+  return e;
 }
 
 /** A limb's stations, its tip rounded over a half disc; `thin` its width over its depth. */

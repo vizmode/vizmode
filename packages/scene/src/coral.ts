@@ -40,7 +40,14 @@ import type { Vec } from "./geometry.ts";
 import { clamp, lerp, smoothstep } from "./kit.ts";
 import * as P from "./path.ts";
 import { clipPolyline } from "./plotting.ts";
-import { keptPart } from "./memo.ts";
+import type { Pointed } from "./points.ts";
+import {
+  drivePoint,
+  driveSteps,
+  keptPoints,
+  pointAt,
+  pointsOf as pointsAcross,
+} from "./points.ts";
 import { turning } from "./posing.ts";
 import type { Labyrinth, SheetSamples, Surface } from "./sessile.ts";
 import {
@@ -59,7 +66,7 @@ import {
   limbStations,
   lookFrom,
   meridianThrough,
-  outlines,
+  outlinesOf,
   outlinesWithin,
   pointsOf,
   r2,
@@ -464,7 +471,7 @@ function branchingDrawing(b: CoralBuild): Drawing {
           );
           const around = (TAU * s0.rx) / pitch;
           const n = Math.max(0, Math.round((len / pitch) * around));
-          const out: { pts: Vec[]; p: V3; nrm: V3 }[] = [];
+          const out = { calices: [] as Vec[][], rings: [] as Vec[][] };
           for (let i = 0; i < n; i++) {
             const t = rnd();
             const a = rnd() * TAU;
@@ -481,7 +488,11 @@ function branchingDrawing(b: CoralBuild): Drawing {
             );
             const d = discOn(k, p, nrm, cr, 7);
             if (d !== null && d.facing >= 0.3) {
-              out.push({ pts: d.pts, p, nrm });
+              out.calices.push(d.pts);
+              const ring = discOn(k, p, nrm, cr * 1.35, 9);
+              if (ring !== null) {
+                out.rings.push(ring.pts);
+              }
             }
           }
           return out;
@@ -489,38 +500,25 @@ function branchingDrawing(b: CoralBuild): Drawing {
       ),
   );
   const calices: Vec[][] = [];
+  const cups = { tip: toned(tip, -0.22), body: toned(body, -0.22) };
+  const tentacles = tissueOf(b, b.colors.tentacle);
   const marks = (limb: number, j: number): Element[] => {
-    const here: Vec[][] = [];
-    const rings: Vec[][] = [];
-    for (const c of lying[limb]![j]!) {
-      here.push(c.pts);
-      calices.push(c.pts);
-      const ring = discOn(k, c.p, c.nrm, cr * 1.35, 9);
-      if (ring !== null) {
-        rings.push(ring.pts);
-      }
-    }
+    const { calices: here, rings } = lying[limb]![j]!;
+    calices.push(...here);
     const els: Element[] = [];
     if (here.length > 0) {
       els.push(
         filled(b)(
           "corallites",
-          outlines(here),
-          toned(isTip(limb, j) ? tip : body, -0.22),
+          outlinesOf(here),
+          isTip(limb, j) ? cups.tip : cups.body,
         ),
       );
     }
     if (rings.length > 0) {
       // Each polyp's tentacles, out round its corallite's rim to 2.6
       // times its radius at night.
-      els.push(
-        polypRings(
-          outlines(rings),
-          tissueOf(b, b.colors.tentacle),
-          2.5 * cr,
-          0.75,
-        ),
-      );
+      els.push(polypRings(outlinesOf(rings), tentacles, 2.5 * cr, 0.75));
     }
     return els;
   };
@@ -803,7 +801,7 @@ function domeDrawing(b: CoralBuild): Drawing {
     );
     if (z.valleys.length > 0) {
       els.push(
-        path(outlines(z.valleys), {
+        path(outlinesOf(z.valleys), {
           key: "valleys",
           fill: tissueOf(b, b.colors.valley),
           stroke: null,
@@ -814,7 +812,7 @@ function domeDrawing(b: CoralBuild): Drawing {
       // At night the tentacles, out from each side of each valley, all
       // but fill it.
       els.push(
-        path(outlines(z.valleys), {
+        path(outlinesOf(z.valleys), {
           key: "polyps",
           fill: tissueOf(b, b.colors.tentacle),
           stroke: null,
@@ -824,7 +822,7 @@ function domeDrawing(b: CoralBuild): Drawing {
     }
     if (z.tops.length > 0) {
       els.push(
-        path(outlines(z.tops), {
+        path(outlinesOf(z.tops), {
           key: "ridges",
           fill: tones.lit,
           stroke: null,
@@ -834,7 +832,7 @@ function domeDrawing(b: CoralBuild): Drawing {
     }
     if (z.grooves.length > 0) {
       els.push(
-        path(outlines(z.grooves), {
+        path(outlinesOf(z.grooves), {
           key: "grooves",
           fill: toned(body, -0.16),
           stroke: null,
@@ -850,7 +848,7 @@ function domeDrawing(b: CoralBuild): Drawing {
         ...toneEls({ shade: surface.shade, light: [] }, body),
         ...(z.shaded.length > 0
           ? [
-              path(outlines(z.shaded), {
+              path(outlinesOf(z.shaded), {
                 key: "shadow",
                 fill: tones.shade,
                 stroke: null,
@@ -860,7 +858,7 @@ function domeDrawing(b: CoralBuild): Drawing {
           : []),
         ...(z.lit.length > 0
           ? [
-              path(outlines(z.lit), {
+              path(outlinesOf(z.lit), {
                 key: "sheen",
                 fill: tones.lit,
                 stroke: null,
@@ -915,7 +913,7 @@ function domeDrawing(b: CoralBuild): Drawing {
       },
     );
     els.push(
-      path(outlines(rims), {
+      path(outlinesOf(rims), {
         key: "corallites",
         fill: tonesOf(body).lit,
         stroke: null,
@@ -923,7 +921,7 @@ function domeDrawing(b: CoralBuild): Drawing {
       }),
     );
     els.push(
-      path(outlines(calices), {
+      path(outlinesOf(calices), {
         key: "calices",
         fill: toned(body, -0.25),
         stroke: null,
@@ -934,7 +932,7 @@ function domeDrawing(b: CoralBuild): Drawing {
       // at night.
       els.push(
         polypRings(
-          outlines(rings),
+          outlinesOf(rings),
           tissueOf(b, b.colors.tentacle),
           2.4 * cr,
           0.7,
@@ -977,6 +975,96 @@ function visibleNear(
 
 function plateDrawing(b: CoralBuild): Drawing {
   const above = b.view === "above";
+  const body = tissueOf(b, b.colors.body);
+  const tip = tissueOf(b, b.colors.tip);
+  // Its shapes hold while it bleaches and its polyps come and go.
+  const {
+    surface,
+    stalk,
+    rim,
+    ticks,
+    margin,
+    tips,
+    calices,
+    br,
+    pts,
+    anchors,
+  } = kept(
+    JSON.stringify(["plate", b.q, b.seed, b.polyps, b.size, above]),
+    () => plateShapes(b),
+  );
+  const els: Element[] = [];
+  if (stalk !== undefined && rim !== undefined) {
+    els.push(
+      group({ key: "stalk" }, [filled(b)("skin", stalk, toned(body, -0.18))]),
+    );
+    els.push(
+      group({ key: "margin" }, [
+        filled(b)("skin", rim, toned(tip, -0.12)),
+        path(outlinesOf(ticks), {
+          key: "branchlets",
+          fill: toned(tip, -0.3),
+          stroke: null,
+          opacity: 0.6,
+        }),
+      ]),
+    );
+  }
+  els.push(...shadedEls("plate", surface, body, b.outline));
+  if (margin.length > 0) {
+    els.push(
+      path(outlinesOf(margin), {
+        key: above ? "margin" : "marginTop",
+        fill: tip,
+        stroke: null,
+        opacity: 0.85,
+      }),
+    );
+  }
+  els.push(
+    path(outlinesOf(tips), {
+      key: "branchlets",
+      fill: tonesOf(body).lit,
+      stroke: null,
+      opacity: 0.6,
+    }),
+  );
+  els.push(
+    path(outlinesOf(calices), {
+      key: "corallites",
+      fill: toned(body, -0.25),
+      stroke: null,
+    }),
+  );
+  if (tips.length > 0) {
+    // Each branchlet's polyp, its tentacles out round the branchlet's
+    // end to 1.4 times its radius at night.
+    els.push(
+      polypRings(
+        outlinesOf(tips),
+        tissueOf(b, b.colors.tentacle),
+        0.8 * br,
+        0.65,
+      ),
+    );
+  }
+  return { els, pts, anchors };
+}
+
+/** A plate coral's shapes, in no paint. */
+function plateShapes(b: CoralBuild): {
+  surface: Surface;
+  stalk?: P.Path;
+  rim?: P.Path;
+  ticks: Vec[][];
+  margin: Vec[][];
+  tips: Vec[][];
+  calices: Vec[][];
+  br: number;
+  pts: Vec[];
+  anchors: Record<string, Vec>;
+} {
+  const above = b.view === "above";
   const k = lookFrom(above ? 90 : ELEVATION.plate);
   const height = b.q.height * H;
   const thick = Math.max(0.03, Math.min(0.08, height * 0.14));
@@ -1005,11 +1093,11 @@ function plateDrawing(b: CoralBuild): Drawing {
     -0.006,
     1.006,
   );
-  const els: Element[] = [];
   const anchors: Record<string, Vec> = {};
-  const body = tissueOf(b, b.colors.body);
-  const tip = tissueOf(b, b.colors.tip);
   const pts: Vec[] = [];
+  let stalkPath: P.Path | undefined;
+  let rimPath: P.Path | undefined;
+  const ticks: Vec[][] = [];
   if (!above) {
     // The stalk, under the middle, and the colony's underside.
     const sr = (b.q.stalk * H) / 2;
@@ -1024,11 +1112,7 @@ function plateDrawing(b: CoralBuild): Drawing {
         onPage(k, [sr * libm.cos(a) * 0.8, sr * libm.sin(a), top - thick]),
       );
     }
-    els.push(
-      group({ key: "stalk" }, [
-        filled(b)("skin", P.polyline(ccwOf(stalk), true), toned(body, -0.18)),
-      ]),
-    );
+    stalkPath = P.polyline(ccwOf(stalk), true);
     pts.push(...stalk);
     // The stalk shows under the table only below the line of sight that
     // grazes the table's near edge: its anchor is halfway down that.
@@ -1038,7 +1122,6 @@ function plateDrawing(b: CoralBuild): Drawing {
     // The rim: the edge seen side on, its branchlets standing in a row.
     const edge: Vec[] = [];
     const low: Vec[] = [];
-    const ticks: Vec[][] = [];
     const n = 160;
     for (let i = 0; i <= n; i++) {
       const a = Math.PI + (i / n) * Math.PI;
@@ -1064,17 +1147,7 @@ function plateDrawing(b: CoralBuild): Drawing {
       }
     }
     const rim = [...edge, ...low.toReversed()];
-    els.push(
-      group({ key: "margin" }, [
-        filled(b)("skin", P.polyline(ccwOf(rim), true), toned(tip, -0.12)),
-        path(outlines(ticks), {
-          key: "branchlets",
-          fill: toned(tip, -0.3),
-          stroke: null,
-          opacity: 0.6,
-        }),
-      ]),
-    );
+    rimPath = P.polyline(ccwOf(rim), true);
     pts.push(...rim);
     anchors.margin = onPage(k, [
       reach(-Math.PI / 2 - 0.5) * libm.cos(-Math.PI / 2 - 0.5),
@@ -1082,20 +1155,9 @@ function plateDrawing(b: CoralBuild): Drawing {
       top + 0.05 - thick / 2,
     ]);
   }
-  els.push(...shadedEls("plate", surface, body, b.outline));
   pts.push(...pointsOf(surface.body));
   // Its growing margin, paler or another color.
   const margin = where(surface, (_i, _u, v) => v - 0.9);
-  if (margin.length > 0) {
-    els.push(
-      path(outlines(margin), {
-        key: above ? "margin" : "marginTop",
-        fill: tip,
-        stroke: null,
-        opacity: 0.85,
-      }),
-    );
-  }
   // The branchlets' ends, packed over the top, each with its axial
   // corallite.
   const pitch = pitchOf(b, b.polyps.branchlet * 1.15, 0.06);
@@ -1122,33 +1184,6 @@ function plateDrawing(b: CoralBuild): Drawing {
       calices.push(discOn(k, c, [0, 0, 1], br * 0.32, 6)!.pts);
     }
   }
-  els.push(
-    path(outlines(tips), {
-      key: "branchlets",
-      fill: tonesOf(body).lit,
-      stroke: null,
-      opacity: 0.6,
-    }),
-  );
-  els.push(
-    path(outlines(calices), {
-      key: "corallites",
-      fill: toned(body, -0.25),
-      stroke: null,
-    }),
-  );
-  if (tips.length > 0) {
-    // Each branchlet's polyp, its tentacles out round the branchlet's
-    // end to 1.4 times its radius at night.
-    els.push(
-      polypRings(
-        outlines(tips),
-        tissueOf(b, b.colors.tentacle),
-        0.8 * br,
-        0.65,
-      ),
-    );
-  }
   anchors.colony = onPage(k, [0.2, -0.3, top]);
   anchors.plate = onPage(k, [-0.35, -0.15, top]);
   anchors.branchlet =
@@ -1162,7 +1197,18 @@ function plateDrawing(b: CoralBuild): Drawing {
   anchors.polyp = anchors.corallite;
   anchors.margin ??= onPage(k, [0, -reach(-Math.PI / 2) * 0.95, top]);
   anchors.base = onPage(k, [0, 0, 0]);
-  return { els, pts, anchors };
+  return {
+    surface,
+    ...(stalkPath === undefined ? {} : { stalk: stalkPath }),
+    ...(rimPath === undefined ? {} : { rim: rimPath }),
+    ticks,
+    margin,
+    tips,
+    calices,
+    br,
+    pts,
+    anchors,
+  };
 }
 
 // ----- Close: a patch of its surface at true size ---------------------------------------
@@ -1341,7 +1387,189 @@ function polypsFromAbove(
   return { tentacles, tips, discs, crowns };
 }
 
+/** A close patch's shapes, in no paint: kept while it bleaches. */
+interface CloseShapes {
+  readonly clip: P.Path;
+  readonly box: Vec[];
+  readonly pores?: P.Path;
+  readonly brain?: {
+    readonly valleys: P.Path;
+    readonly grooves: P.Path;
+    readonly septa: P.Path;
+    readonly mouths?: P.Path;
+    readonly tentacles: Element[];
+    readonly tips: Element[];
+  };
+  readonly lattice?: {
+    readonly branchlets?: P.Path;
+    readonly rims: P.Path;
+    readonly calices: P.Path;
+    readonly septa: P.Path;
+    readonly columellae?: P.Path;
+    readonly tentacles: Element[];
+    readonly tips: Element[];
+    readonly discs: Element[];
+    readonly mouths: P.Path;
+  };
+  readonly anchors: Record<string, Vec>;
+  readonly poseAt: (e: number) => Pose;
+}
+
 function closeDrawing(b: CoralBuild): Drawing {
+  // Its shapes hold while it bleaches and its polyps come and go.
+  const { clip, box, pores, brain, lattice, anchors, poseAt } = kept(
+    JSON.stringify(["close", b.form, b.seed, b.polyps]),
+    () => closeShapes(b),
+  );
+  const body = tissueOf(b, b.colors.body);
+  const inner: Element[] = [filled(b)("coenosteum", clip, body)];
+  if (pores !== undefined) {
+    inner.push(
+      path(pores, {
+        key: "pores",
+        fill: toned(body, -0.18),
+        stroke: null,
+        opacity: 0.7,
+      }),
+    );
+  }
+  if (brain !== undefined) {
+    inner.push(
+      path(brain.valleys, {
+        key: "valleys",
+        fill: tissueOf(b, b.colors.valley),
+        stroke: null,
+      }),
+    );
+    inner.push(
+      path(brain.grooves, {
+        key: "grooves",
+        fill: toned(body, -0.12),
+        stroke: null,
+      }),
+    );
+    inner.push(
+      path(brain.septa, {
+        key: "septa",
+        fill: mix(b.colors.skeleton, body, 0.62),
+        stroke: null,
+      }),
+    );
+    if (brain.mouths !== undefined) {
+      inner.push(
+        path(brain.mouths, {
+          key: "mouths",
+          fill: toned(tissueOf(b, b.colors.oral), -0.4),
+          stroke: null,
+        }),
+      );
+    }
+    inner.push(
+      group(
+        {
+          key: "tentacles",
+          fill: tissueOf(b, b.colors.tentacle),
+          stroke: null,
+          opacity: 0.85,
+        },
+        brain.tentacles,
+      ),
+    );
+    inner.push(
+      group(
+        {
+          key: "tentacleTips",
+          fill: mix(b.colors.tentacle, "#ffffff", 0.5),
+          stroke: null,
+        },
+        brain.tips,
+      ),
+    );
+  }
+  if (lattice !== undefined) {
+    if (lattice.branchlets !== undefined) {
+      inner.push(
+        path(lattice.branchlets, {
+          key: "branchlets",
+          fill: tonesOf(body).lit,
+          stroke: null,
+        }),
+      );
+    }
+    inner.push(
+      path(lattice.rims, {
+        key: "corallites",
+        fill: tonesOf(body).lit,
+        stroke: null,
+        opacity: 0.8,
+      }),
+    );
+    inner.push(
+      path(lattice.calices, {
+        key: "calices",
+        fill: toned(body, -0.12),
+        stroke: null,
+      }),
+    );
+    inner.push(
+      path(lattice.septa, {
+        key: "septa",
+        fill: mix(b.colors.skeleton, body, 0.4),
+        stroke: null,
+      }),
+    );
+    if (lattice.columellae !== undefined) {
+      inner.push(
+        path(lattice.columellae, {
+          key: "columella",
+          fill: mix(b.colors.skeleton, body, 0.5),
+          stroke: null,
+        }),
+      );
+    }
+    inner.push(
+      group(
+        {
+          key: "tentacles",
+          fill: tissueOf(b, b.colors.tentacle),
+          stroke: null,
+        },
+        lattice.tentacles,
+      ),
+    );
+    inner.push(
+      group(
+        {
+          key: "tentacleTips",
+          fill: mix(b.colors.tentacle, "#ffffff", 0.5),
+          stroke: null,
+        },
+        lattice.tips,
+      ),
+    );
+    inner.push(
+      group(
+        { key: "oralDiscs", fill: tissueOf(b, b.colors.oral), stroke: null },
+        lattice.discs,
+      ),
+    );
+    inner.push(
+      path(lattice.mouths, {
+        key: "mouths",
+        fill: toned(tissueOf(b, b.colors.oral), -0.4),
+        stroke: null,
+      }),
+    );
+  }
+  return {
+    els: [group({ key: "magnified", clip }, inner)],
+    pts: box,
+    anchors,
+    poseAt,
+  };
+}
+
+function closeShapes(b: CoralBuild): CloseShapes {
   const mm = H / PATCH[b.form];
   const W = H;
   const Ht = W * 0.62;
@@ -1353,8 +1581,6 @@ function closeDrawing(b: CoralBuild): Drawing {
   ];
   const clip = P.polyline(ccwOf(box), true);
   const outlines = outlinesWithin(-W / 2, 0, W / 2, Ht);
-  const body = tissueOf(b, b.colors.body);
-  const els: Element[] = [];
   const anchors: Record<string, Vec> = {};
   const out = {
     calices: [] as Vec[][],
@@ -1365,7 +1591,8 @@ function closeDrawing(b: CoralBuild): Drawing {
     polyps: [] as PolypPlace[],
   };
   let poseAt: (e: number) => Pose = () => ({ swap: {}, set: {}, anchors: {} });
-  const inner: Element[] = [filled(b)("coenosteum", clip, body)];
+  let brain: CloseShapes["brain"];
+  let lattice: CloseShapes["lattice"];
   const pores: Vec[][] = [];
   if (isPorous(b)) {
     // An acroporid's coenosteum is a porous mesh under its tissue.
@@ -1376,16 +1603,7 @@ function closeDrawing(b: CoralBuild): Drawing {
       );
     }
   }
-  if (pores.length > 0) {
-    inner.push(
-      path(outlines(pores), {
-        key: "pores",
-        fill: toned(body, -0.18),
-        stroke: null,
-        opacity: 0.7,
-      }),
-    );
-  }
+  const porous = pores.length > 0 ? outlines(pores) : undefined;
   if (b.form === "brain") {
     const lab = labyrinth(b.seed);
     const pitch = (b.polyps.valley + b.polyps.ridge) * mm;
@@ -1453,36 +1671,6 @@ function closeDrawing(b: CoralBuild): Drawing {
         }
       }
     }
-    inner.push(
-      path(wound(valleys), {
-        key: "valleys",
-        fill: tissueOf(b, b.colors.valley),
-        stroke: null,
-      }),
-    );
-    inner.push(
-      path(wound(grooves), {
-        key: "grooves",
-        fill: toned(body, -0.12),
-        stroke: null,
-      }),
-    );
-    inner.push(
-      path(outlines(septa), {
-        key: "septa",
-        fill: mix(b.colors.skeleton, body, 0.62),
-        stroke: null,
-      }),
-    );
-    if (mouths.length > 0) {
-      inner.push(
-        path(outlines(mouths), {
-          key: "mouths",
-          fill: toned(tissueOf(b, b.colors.oral), -0.4),
-          stroke: null,
-        }),
-      );
-    }
     // Each tentacle a kept capsule that `extend` stretches out of its
     // wall, its knob a ring carried to its tip.
     const tw = 0.15 * mm;
@@ -1517,27 +1705,14 @@ function closeDrawing(b: CoralBuild): Drawing {
       roots.map(({ at, a }, j) =>
         group({ key: `t${j}`, at, rotate: (a * 180) / Math.PI }, [at1[kind]]),
       );
-    inner.push(
-      group(
-        {
-          key: "tentacles",
-          fill: tissueOf(b, b.colors.tentacle),
-          stroke: null,
-          opacity: 0.85,
-        },
-        rooted("reach"),
-      ),
-    );
-    inner.push(
-      group(
-        {
-          key: "tentacleTips",
-          fill: mix(b.colors.tentacle, "#ffffff", 0.5),
-          stroke: null,
-        },
-        rooted("tipAt"),
-      ),
-    );
+    brain = {
+      valleys: wound(valleys),
+      grooves: wound(grooves),
+      septa: outlines(septa),
+      ...(mouths.length > 0 ? { mouths: outlines(mouths) } : {}),
+      tentacles: rooted("reach"),
+      tips: rooted("tipAt"),
+    };
     anchors.valley = findIn(grid, (f) => f > 0.9, W, Ht, 0.3, 0.5);
     anchors.ridge = findIn(
       grid,
@@ -1604,6 +1779,7 @@ function closeDrawing(b: CoralBuild): Drawing {
         centers.push([x, y]);
       }
     }
+    let branchlets: P.Path | undefined;
     if (b.form === "plate") {
       // Each branchlet's end, its axial corallite in the middle and its
       // radial corallites round it in a rosette.
@@ -1635,13 +1811,7 @@ function closeDrawing(b: CoralBuild): Drawing {
           );
         }
       }
-      inner.push(
-        path(outlines(ends), {
-          key: "branchlets",
-          fill: tonesOf(body).lit,
-          stroke: null,
-        }),
-      );
+      branchlets = outlines(ends);
       anchors.branchlet = bl.reduce((best, c) =>
         Math.hypot(c[0] + 0.3, c[1] - Ht / 2) <
         Math.hypot(best[0] + 0.3, best[1] - Ht / 2)
@@ -1651,37 +1821,6 @@ function closeDrawing(b: CoralBuild): Drawing {
     } else {
       centers.forEach((c, i) => polypFromAbove(b, c, r, i * 0.9, out));
     }
-    inner.push(
-      path(outlines(out.rims), {
-        key: "corallites",
-        fill: tonesOf(body).lit,
-        stroke: null,
-        opacity: 0.8,
-      }),
-    );
-    inner.push(
-      path(outlines(out.calices), {
-        key: "calices",
-        fill: toned(body, -0.12),
-        stroke: null,
-      }),
-    );
-    inner.push(
-      path(outlines(out.septa), {
-        key: "septa",
-        fill: mix(b.colors.skeleton, body, 0.4),
-        stroke: null,
-      }),
-    );
-    if (out.columellae.length > 0) {
-      inner.push(
-        path(outlines(out.columellae), {
-          key: "columella",
-          fill: mix(b.colors.skeleton, body, 0.5),
-          stroke: null,
-        }),
-      );
-    }
     // Only the polyps whose tentacles reach into the patch.
     const shown = out.polyps.filter(
       ({ c, r }) =>
@@ -1690,39 +1829,19 @@ function closeDrawing(b: CoralBuild): Drawing {
         c[1] < Ht + 2.3 * r,
     );
     const crowns = polypsFromAbove(shown, b.polyps.tentacles);
-    inner.push(
-      group(
-        {
-          key: "tentacles",
-          fill: tissueOf(b, b.colors.tentacle),
-          stroke: null,
-        },
-        crowns.tentacles,
-      ),
-    );
-    inner.push(
-      group(
-        {
-          key: "tentacleTips",
-          fill: mix(b.colors.tentacle, "#ffffff", 0.5),
-          stroke: null,
-        },
-        crowns.tips,
-      ),
-    );
-    inner.push(
-      group(
-        { key: "oralDiscs", fill: tissueOf(b, b.colors.oral), stroke: null },
-        crowns.discs,
-      ),
-    );
-    inner.push(
-      path(outlines(out.mouths), {
-        key: "mouths",
-        fill: toned(tissueOf(b, b.colors.oral), -0.4),
-        stroke: null,
-      }),
-    );
+    lattice = {
+      ...(branchlets === undefined ? {} : { branchlets }),
+      rims: outlines(out.rims),
+      calices: outlines(out.calices),
+      septa: outlines(out.septa),
+      ...(out.columellae.length > 0
+        ? { columellae: outlines(out.columellae) }
+        : {}),
+      tentacles: crowns.tentacles,
+      tips: crowns.tips,
+      discs: crowns.discs,
+      mouths: outlines(out.mouths),
+    };
     const mid = out.calices.findIndex((p) => {
       const c = centerOf(p);
       return Math.abs(c[0] + 0.25) < pitch && Math.abs(c[1] - Ht / 2) < pitch;
@@ -1756,11 +1875,18 @@ function closeDrawing(b: CoralBuild): Drawing {
       anchors.columella = calice;
     }
   }
-  els.push(group({ key: "magnified", clip }, inner));
   anchors.coenosteum = [W * 0.42, Ht * 0.08];
   anchors.colony = [0, Ht / 2];
   anchors.magnified = [0, Ht / 2];
-  return { els, pts: box, anchors, poseAt };
+  return {
+    clip,
+    box,
+    ...(porous === undefined ? {} : { pores: porous }),
+    ...(brain === undefined ? {} : { brain }),
+    ...(lattice === undefined ? {} : { lattice }),
+    anchors,
+    poseAt,
+  };
 }
 
 /** A field sampled over a plane, for its contours. */
@@ -2577,6 +2703,40 @@ const DRAWINGS = new Map<string, Drawing>();
 const RIGS = new WeakMap<readonly Element[], Drawing>();
 
 /**
+ * A coral's points to the whole of bleach. Off a point, its tissue is
+ * at most 0.88 / 80 of the way off toward its skeleton's color, about
+ * 2/255 from a deep brown to white; a cut polyp's algae, a fortieth.
+ */
+const BLEACH_PER = 40;
+
+/** A coral built with its polyps out, kept at points of bleach: a colony whole, a polyp close or cut as the rig it is posed from. */
+function bleachedAt(
+  b: CoralBuild,
+  colony: boolean,
+): Pointed<readonly Element[]> {
+  const held = b.state.bleach;
+  const at = (k: number): CoralBuild => ({
+    ...b,
+    state: { ...b.state, bleach: k / BLEACH_PER },
+  });
+  return {
+    draw: ([k]) => {
+      if (colony) {
+        return drawCoral(at(k!));
+      }
+      const d = drawingOf(at(k!));
+      RIGS.set(d.els, d);
+      return d.els;
+    },
+    elements: (els) => els,
+    steps: (range) => {
+      const [a, z] = range("bleach") ?? [held, held];
+      return pointsAcross([driveSteps(clamp(a), clamp(z), BLEACH_PER)]);
+    },
+  };
+}
+
+/**
  * A colony's polyps: a ring round each corallite, its tentacles. `reach`
  * is its width and `opacity` theirs, at full extension, where the ring
  * all but closes over the corallite's middle, its mouth; `polypsOut`
@@ -2738,11 +2898,15 @@ export function coralAnchors(b: CoralBuild): Record<string, Vec> {
  * moved, as many numbers as the render (notebooks/authoring.md).
  */
 function anchorsAt(b: CoralBuild): Readonly<Record<string, Vec>> {
-  if (b.state.extend === 1) {
-    return drawingOf(b).anchors;
-  }
-  const rig = drawingOf({ ...b, state: { ...b.state, extend: 1 } });
-  return isColony(b)
+  // Bleaching moves no shape but a cut's algae, so the anchors are the
+  // unbleached coral's, or a cut's at the point of bleach it is drawn at
+  // (`bleachedAt`): a frame of bleach asks for a drawing already made.
+  const bleach =
+    b.section === "none"
+      ? 0
+      : drivePoint(b.state.bleach, BLEACH_PER) / BLEACH_PER;
+  const rig = drawingOf({ ...b, state: { extend: 1, bleach } });
+  return b.state.extend === 1 || isColony(b)
     ? rig.anchors
     : { ...rig.anchors, ...poseAnchorsOf(rig, b.state.extend) };
 }
@@ -3073,25 +3237,27 @@ export const Coral = component({
     // colony's polyps it only narrows and fades, and a polyp close or cut
     // is kept shapes that it moves. Polyps coming out at dusk draw the
     // coral once.
-    const { extend: _, ...still } = p;
-    const e = stateOf(p).extend;
-    if (isColony({ section: sectionOf(p), view: p.view })) {
-      return polypsOut(
-        keptPart("colony", still, ctx, (q, c) =>
-          drawCoral(buildIn(q as Props, c, 1)),
-        ),
-        e,
-      );
+    //
+    // Bleaching only clears the tissue over the skeleton, so a coral is
+    // kept apart from bleach too, at points of it (points.ts): each a
+    // drawing of its own whose shapes are the coral's, kept once
+    // (`keptShapes`), and whose paints are worked out at that point, as
+    // the coral drawn there paints them. A polyp cut loses its algae as
+    // it bleaches, so each of its points is drawn whole.
+    const { extend: _e, bleach: _b, ...apart } = p;
+    const { bleach, extend } = stateOf(p);
+    const colony = isColony({ section: sectionOf(p), view: p.view });
+    const set = keptPoints(colony ? "colony" : "polyp", apart, ctx, (q, c) =>
+      bleachedAt(buildIn(q as Props, c, 1), colony),
+    );
+    const els = pointAt(set, [drivePoint(bleach, BLEACH_PER)]);
+    if (colony) {
+      return polypsOut(els, extend);
     }
-    const kept = keptPart("polyp", still, ctx, (q, c) => {
-      const d = drawingOf(buildIn(q, c, 1));
-      RIGS.set(d.els, d);
-      return d.els;
-    });
     const b = buildIn(p, ctx);
     const rig =
-      RIGS.get(kept) ?? drawingOf({ ...b, state: { ...b.state, extend: 1 } });
-    return framed(b, posedDrawing(rig, e, kept));
+      RIGS.get(els) ?? drawingOf({ ...b, state: { ...b.state, extend: 1 } });
+    return framed(b, posedDrawing(rig, extend, els));
   },
   anchors: (p: Props, ctx) => coralAnchors(buildIn(p, ctx)),
   bounds: (p: Props) => coralBounds(buildOf(p)),
