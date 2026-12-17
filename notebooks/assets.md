@@ -2154,6 +2154,98 @@ The references:
 
 **Search.** NCBI names the four classes: echinoderms, sea stars and starfish, sea urchins, brittle stars. The taxa table adds, each cited to Wikipedia, "urchins" for Echinoidea, and "brittlestars" and "serpent stars" for Ophiuroidea. "Sea star" and "sea stars" find the two stars first; "sea" alone finds every animal of the sea.
 
+### 2026-12-17: Sea cucumbers, a fourth form (encyclopedia)
+
+`"form": "cucumber"` (`scene/src/sea-cucumber.ts`, reached through Echinoderm) draws a sea cucumber (Holothuroidea). Its five ambulacra are drawn out along a soft body from the mouth in front to the anus behind, and the animal lies on its side: two ambulacra along its back (the bivium), three along its underside (the trivium). The species are the Japanese sea cucumber (_Apostichopus japonicus_, Aspidochirotida) and the orange-footed sea cucumber (_Cucumaria frondosa_, Dendrochirotida). Between them they show the class's two ways of living: one crawls on a sole and shovels sediment, the other sits and filters the current.
+
+**The form.** The body is a tube in 3D, as Salamander's is. Its outline is a superellipse along the length, square at the ends, and rounder as it draws in. The build has:
+
+- `tentacles` (8 to 30) and `tentacleShape`. Dendritic tentacles go in five pairs and branch twice, a bush held out into the current. Peltate ones are short stalks with a shield at the tip, turned down to the sediment from a subventral mouth.
+- `sole`, a flat underside where the tube feet walk in three rows. Without a sole, the feet run in ten rows down all five ambulacra.
+- `papillae`, cones in a zigzag down the back and a row along each edge of the sole.
+- `eviscerates`: `back` (through the anus), `front` (through the torn front, the tentacles going with the gut) or `none`.
+- The proportions are width over length, height over width, and feet, papillae and tentacles over length.
+
+**Motion.** The moods are:
+
+- calm: tentacles half out;
+- feeding: tentacles out;
+- contracted: drawn in, about 0.58 of its length and 1.4 of its width, the tentacles in, as the orange-footed one goes almost to a sphere when handled (Purcell and others 2012).
+
+`crawl` creeps the body on its feet, a wave of steps running back along it. `feed` pushes tentacle n into the mouth and draws it out over count n, then the next one, as Singh and others (1999) watched the orange-footed sea cucumber insert one tentacle at a time. `eviscerate` (0 to 1) throws out the gut and the respiratory trees, which lie in a tangle by the opening they came through. Both are named only once out. Before that, a label on either is refused, saying they are inside until it eviscerates and that a cut along shows them. From above, a sole and its feet are named nowhere, and a label on either says they show from the side or from below.
+
+**Evisceration, by species.** Su, Yang and Sun (2022) review which sea cucumbers eviscerate and how:
+
+- Holothuriids, synallactids and _A. japonicus_ eviscerate through the cloaca. _A. japonicus_ loses the gut from the esophagus to the cloaca, one or two respiratory trees, and sometimes the gonads; its new gut digests within 15 days.
+- Most dendrochirotids that regenerate eviscerate through the front, but two cannot eviscerate at all, and one eviscerates through the cloaca.
+- The review names no evisceration in _C. frondosa_. Its own sources describe its feeding and gut, not evisceration, so it is built with `"eviscerates": "none"`. `eviscerate` on it is refused in words that say why, and its asset cites the review for the reason. Drawing its order's usual habit as its own would be a guess.
+
+**The cut.** `section: "along"` cuts the body down its middle, mouth to the right. It shows:
+
+- the body wall, the epidermis and the coelom;
+- the ventral longitudinal muscle band, radial canal and radial nerve along the middle ambulacrum;
+- at the front, the calcareous ring of ten plates round the pharynx, the ring canal, one Polian vesicle and the tentacle ampullae;
+- the intestine looping three times;
+- the cloaca and anus, with the two respiratory trees branching from the cloaca;
+- the gonad as tufts on the dorsal mesentery, its gonoduct opening at a gonopore on top near the tentacles.
+
+The layout follows Wikipedia's account of the class and Woo and others (2017) on _A. japonicus_ (two gonad tufts, twenty tentacle ampullae, one Polian vesicle).
+
+**The species and what was judged.**
+
+- _Japanese sea cucumber._ Purcell and others (2012):
+  - squarish in section and tapered at both ends;
+  - large conical papillae in two loose rows on the back and a row at each edge of the underside;
+  - the ventral podia in three irregular rows;
+  - a ventral mouth with 20 tentacles;
+  - about 20 cm long.
+
+  Woo and others (2017) give peltate tentacles, the zigzag dorsal papillae and the flattened ventral side. Judged from photographs:
+  - width 0.24 of the length and height 0.8 of the width;
+  - papillae 0.06, feet 0.03 and tentacles 0.09.
+- _Orange-footed sea cucumber._ Purcell and others (2012):
+  - stout and barrel-shaped, tapering gently at both ends;
+  - podia over most of the body in five wide rows;
+  - a terminal mouth with five pairs of dendritic tentacles, held into currents;
+  - light or dark brown, yellowish at the mouth;
+  - 25 to 30 cm.
+
+  Judged from photographs:
+  - width 0.34 and height 1;
+  - tentacles reaching 0.3 of the length when out;
+  - feet 0.035, orange.
+
+  "Pumpkin", its Canadian name in the FAO catalog, is left out of its names, because a search for a pumpkin would find a sea cucumber.
+
+**Taught.** A SEA CUCUMBERS section joins the echinoderms page, and its line in the contents names the four forms.
+
+**The contents.** Every figures page took one line in the figures contents, and the header that opens the page repeated the same text. The contents had to stay under 3,000 characters, so each new group shortened other groups' lines (bats, salamanders), and that does not scale. A part now has `holds`, a short line naming what it holds, printed in the contents. Its header keeps the full `when`, since what a page can draw is read once it is open. The contents route a model to a page by the animal it wants. The shortened lines got back their words. The contents went from 2,939 characters to about 1,800.
+
+**Vetted.** Both species were checked:
+
+- from the side, above and below;
+- calm, feeding and contracted;
+- crawling and feeding at quarters;
+- the Japanese sea cucumber eviscerating at 0.6, 0.7 and 1, and the default through the front at 1;
+- cut along;
+- facing either way, labeled, in both themes, against photographs.
+
+The first sheet found three problems:
+
+- The tube feet on the lower flanks stood on the ground from halfway up the side, like legs. Only feet within reach of the ground now stand on it; the rest reach out.
+- A thrown-out gut ran out straight to 1.2 body lengths. It now lies in loops within 0.7.
+- A drawn-in body's square ends made points at mid-height. Its ends now round as it draws in.
+- The box took in a gut thrown out at full length even at `eviscerate` 0, which left the animal off-center with empty space beside it. The box is what it draws: it takes in the gut only as far as it is thrown out, and a test holds the box at 0 to the body's and tentacles'.
+
+**Left out.** Not drawn:
+
+- the sea pigs' and other deep-sea sea cucumbers' sails and legs;
+- the apodids' missing tube feet;
+- Cuvierian tubules (sticky threads a few holothuriids shoot from the anus);
+- a tentacle's papillae and a shield's fringe.
+
+None of the species here needs them.
+
 ## 2026-12-16: Sponge and Coral, sponges and stony corals (step 5b)
 
 Two components: Sponge (`scene/src/sponge.ts`) and Coral (`scene/src/coral.ts`), with what they share in `scene/src/sessile.ts`. The sponges are _Sycon ciliatum_, _Leucosolenia botryoides_, the giant barrel sponge (_Xestospongia muta_), the yellow tube sponge (_Aplysina fistularis_), the breadcrumb sponge (_Halichondria panicea_) and the mermaid's glove (_Haliclona oculata_). The corals are the staghorn coral (_Acropora cervicornis_), the grooved brain coral (_Diploria labyrinthiformis_), the mountainous star coral (_Orbicella faveolata_) and a table coral (_Acropora hyacinthus_).

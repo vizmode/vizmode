@@ -1,0 +1,59 @@
+{
+  "name": "japanese_sea_cucumber",
+  "title": "Japanese sea cucumber",
+  "plan": "Echinoderm",
+  "build": {
+    "form": "cucumber",
+    "tentacles": 20,
+    "tentacleShape": "peltate",
+    "sole": true,
+    "papillae": true,
+    "eviscerates": "back",
+    "proportions": {
+      "width": 0.24,
+      "height": 0.8,
+      "feet": 0.03,
+      "papillae": 0.06,
+      "tentacles": 0.09
+    },
+    "color": "#5e4c36",
+    "oralColor": "#7a6650",
+    "footColor": "#8a7458",
+    "stomachColor": "#d9b48f"
+  },
+  "terms": {
+    "common": ["Japanese sea cucumber", "sea cucumber", "manamako"],
+    "scientific": ["Apostichopus japonicus"],
+    "ncbitaxon": ["NCBITaxon:307972"]
+  },
+  "sources": ["purcell_2012", "woo_2017", "su_2022", "wikipedia"],
+  "cites": [
+    {
+      "source": "purcell_2012",
+      "url": "https://www.fao.org/4/i1918e/i1918e.pdf",
+      "facts": "the dorsal surface brown to grey or olive green, the ventral brown to grey; the body squarish in cross-section and tapered somewhat at both ends; large conical papillae in two loose rows on the back and two rows at the edges of the ventral surface; the ventral podia in three irregular rows; the mouth ventral with 20 tentacles, the anus terminal; average fresh length 20 cm, weight 200 g"
+    },
+    {
+      "source": "woo_2017",
+      "url": "https://doi.org/10.11646/zootaxa.4350.1.7",
+      "facts": "twenty peltate tentacles; two rows of dorsal papillae in a zigzag along each dorso-lateral radius, and a row of larger conical papillae along each ventro-lateral radius; the ventral side flattened; tube feet in 5 to 6 rows in the central ambulacrum and 4 to 5 in each lateral one; the mouth subventral; the gonads in two tufts either side of the dorsal mesentery; twenty free-hanging tentacular ampullae; a single Polian vesicle"
+    },
+    {
+      "source": "su_2022",
+      "url": "https://doi.org/10.3390/biology11081095",
+      "facts": "Apostichopus japonicus eviscerates posteriorly: the digestive tract between the oesophagus and the cloaca, the haemal vessels, one or two respiratory trees and sometimes the gonads are ejected through the cloaca; the new intestine digests again within 15 days and the animal is restored in about 45"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Sea_cucumber",
+      "facts": "five ambulacra, two dorsal (the bivium) and three ventral (the trivium); the ventral tube feet crawl and the dorsal ones are papillae; peltate tentacles, shaped like shovels, in deposit feeders; the intestine loops three times through the body; a pair of respiratory trees branch in the cloaca; the pharynx is ringed by ten calcareous plates; a single gonad, its duct opening on top close to the tentacles"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Echinoderm as a sea cucumber with its tentacles, papillae, sole, tube feet, mouth and anus labeled, calm, feeding and contracted, crawling, feeding a tentacle at a time and eviscerating through its anus, cut along, from the side, above and below, facing either way, in both themes, against photographs, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

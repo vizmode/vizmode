@@ -307,6 +307,11 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     radialShields: "radial shields",
     jaws: "jaws",
     bursalSlits: "bursal slits",
+    body: "middle of the body",
+    anus: "anus",
+    tentacles: "feeding tentacles",
+    papillae: "papillae",
+    sole: "sole",
   },
   Cnidarian: {
     bell: "top of the bell",

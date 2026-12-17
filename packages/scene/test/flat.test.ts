@@ -287,6 +287,13 @@ const FIGURES: [string, Record<string, unknown>][] = [
   ["Echinoderm", { form: "brittle", crawl: 0.3 }],
   ["Echinoderm", { form: "urchin", chew: 0.5, view: "below" }],
   ["Echinoderm", { form: "urchin", section: "along" }],
+  ["Echinoderm", { form: "cucumber" }],
+  ["Echinoderm", { form: "cucumber", sole: true, papillae: true, crawl: 0.4 }],
+  [
+    "Echinoderm",
+    { form: "cucumber", mood: "feeding", feed: 0.5, eviscerate: 0.6 },
+  ],
+  ["Echinoderm", { form: "cucumber", section: "along" }],
   ["Bat", {}],
   ["Bat", { view: "side", flap: 0.3 }],
   ["Bat", { view: "front", mood: "roosting" }],

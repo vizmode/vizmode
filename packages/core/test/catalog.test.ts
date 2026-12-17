@@ -1007,12 +1007,15 @@ void suite("the catalog", () => {
         [
           "common_brittle_star",
           "common_starfish",
+          "japanese_sea_cucumber",
           "ochre_star",
+          "orange_footed_sea_cucumber",
           "purple_sea_urchin",
         ],
       ],
       ["starfish", ["common_starfish", "ochre_star"]],
       ["urchins", ["purple_sea_urchin"]],
+      ["holothurians", ["japanese_sea_cucumber", "orange_footed_sea_cucumber"]],
     ] as const) {
       assert.deepEqual(await sorted(query), [...names], query);
     }
@@ -1020,6 +1023,14 @@ void suite("the catalog", () => {
     for (const query of ["sea star", "sea stars"]) {
       const found = (await both.search(query, { limit: 2 })).map((c) => c.name);
       assert.deepEqual(found.sort(), ["common_starfish", "ochre_star"], query);
+    }
+    for (const query of ["sea cucumber", "sea cucumbers"]) {
+      const found = (await both.search(query, { limit: 2 })).map((c) => c.name);
+      assert.deepEqual(
+        found.sort(),
+        ["japanese_sea_cucumber", "orange_footed_sea_cucumber"],
+        query,
+      );
     }
     for (const [query, name] of [
       ["common starfish", "common_starfish"],
@@ -1034,6 +1045,12 @@ void suite("the catalog", () => {
       ["Pisaster ochraceus", "ochre_star"],
       ["Strongylocentrotus purpuratus", "purple_sea_urchin"],
       ["Ophiothrix fragilis", "common_brittle_star"],
+      ["Japanese sea cucumber", "japanese_sea_cucumber"],
+      ["manamako", "japanese_sea_cucumber"],
+      ["Apostichopus japonicus", "japanese_sea_cucumber"],
+      ["orange-footed sea cucumber", "orange_footed_sea_cucumber"],
+      ["northern sea cucumber", "orange_footed_sea_cucumber"],
+      ["Cucumaria frondosa", "orange_footed_sea_cucumber"],
     ]) {
       assert.equal(
         (await both.search(query!, { limit: 1 }))[0]?.name,

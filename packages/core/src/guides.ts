@@ -100,8 +100,14 @@ interface Guide {
 /** A part of a guide: some of its sections, with their components. */
 interface Part {
   readonly name: string;
-  /** One short line for the contents. */
+  /** What it covers, heading the part. */
   readonly when: string;
+  /**
+   * What it holds, for the contents, where that line would be shorter
+   * than `when`: the groups of animals a page teaches, say. The
+   * contents route to the page; what the page can draw is read there.
+   */
+  readonly holds?: string;
   /** The body's section headings it holds, as written there. */
   readonly sections: readonly string[];
   readonly components: readonly string[];
@@ -289,6 +295,8 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "animals",
     when: "four-legged animals, fish, snakes, lizards, crocodilians, whales and turtles from their build, whose bodies show how they feel",
+    holds:
+      "four-legged animals, fish, snakes, lizards, crocodilians, whales and turtles",
     sections: ["FOUR LEGS AND FINS"],
     components: [
       "Quadruped",
@@ -303,73 +311,85 @@ const FIGURE_PARTS: readonly Part[] = [
     name: "birds-and-bats",
     formerly: ["birds"],
     when: "birds and bats from their build, perching, flying, wading, swimming and roosting, whose bodies show how they feel",
+    holds: "birds and bats",
     sections: ["BIRDS", "BATS"],
     components: ["Avian", "Bat"],
   },
   {
     name: "insects",
     when: "insects, spiders and scorpions from their build as jointed plates, whose bodies show how they feel",
+    holds: "insects, spiders and scorpions",
     sections: ["SIX LEGS AND EIGHT"],
     components: ["Insect", "Arachnid"],
   },
   {
     name: "amphibians",
     formerly: ["frogs"],
-    when: "frogs, toads, salamanders and newts from their build, larva to adult, whose bodies show how they feel",
+    when: "frogs, toads, salamanders and newts from their build, from spawn, tadpole or larva to adult, whose bodies show how they feel",
+    holds: "frogs, toads, salamanders and newts",
     sections: ["FROGS AND TOADS", "SALAMANDERS AND NEWTS"],
     components: ["Anuran", "Salamander"],
   },
   {
     name: "primates",
-    when: "apes, monkeys and lemurs from their build, walking, sitting, hanging and climbing, whose bodies show how they feel",
+    when: "apes, monkeys and lemurs from their build, on all fours, upright, sitting, hanging and climbing, whose bodies show how they feel",
+    holds: "apes, monkeys and lemurs",
     sections: ["APES AND MONKEYS"],
     components: ["Primate"],
   },
   {
     name: "cephalopods",
     when: "octopuses, squid, cuttlefish and the nautilus from their build, crawling, jetting, swimming and striking, whose skin and bodies show how they feel",
+    holds: "octopuses, squid, cuttlefish and the nautilus",
     sections: ["OCTOPUSES AND SQUID"],
     components: ["Cephalopod"],
   },
   {
     name: "crustaceans",
-    when: "crabs, lobsters, crayfish and shrimp from their build, walking, sidling, swimming, waving a claw and flipping away, whose bodies show how they feel",
+    when: "crabs, lobsters, crayfish and shrimp from their build, walking, sidling, swimming, waving a claw and flipping away, whose claws and bodies show how they feel",
+    holds: "crabs, lobsters, crayfish and shrimp",
     sections: ["CRABS AND LOBSTERS"],
     components: ["Crustacean"],
   },
   {
     name: "jellyfish",
     when: "jellyfish, box jellyfish, sea anemones and hydras from their build, pulsing, feeding and drawing in, or cut in half",
+    holds: "jellyfish, box jellyfish, sea anemones and hydras",
     sections: ["JELLYFISH AND ANEMONES"],
     components: ["Cnidarian"],
   },
   {
     name: "worms",
     when: "earthworms, leeches, ragworms, lugworms and fan worms from their build, crawling, looping, swimming, pumping and drawing in, or cut across and along",
+    holds: "earthworms, leeches, ragworms, lugworms and fan worms",
     sections: ["WORMS"],
     components: ["Annelid"],
   },
   {
     name: "snails",
     when: "snails, slugs, nudibranchs, clams, mussels and scallops from their build, gliding, withdrawing, digging and swimming, their shells grown by their rule, or cut open",
+    holds: "snails, slugs, nudibranchs, clams, mussels and scallops",
     sections: ["SNAILS AND CLAMS"],
     components: ["Gastropod", "Bivalve"],
   },
   {
     name: "echinoderms",
-    when: "sea stars, brittle stars and sea urchins from their build, creeping on their tube feet, rowing, feeding and chewing, or cut to their canals",
-    sections: ["SEA STARS AND URCHINS"],
+    when: "sea stars, brittle stars, sea urchins and sea cucumbers from their build, creeping on their tube feet, rowing, feeding, chewing and throwing out the gut, or cut to the water vascular system and the organs",
+    holds: "sea stars, brittle stars, sea urchins and sea cucumbers",
+    sections: ["SEA STARS AND URCHINS", "SEA CUCUMBERS"],
     components: ["Echinoderm"],
   },
   {
     name: "sponges",
-    when: "sponges from their growth form, vase to crust, pumping water in at their pores and out at their oscula, cut or magnified to their cells",
+    when: "sponges from their growth form, vases, barrels, tubes, crusts and branches, pumping water in at their pores and out at their oscula, cut to their canals or magnified to their cells",
+    holds: "sponges, vase to crust",
     sections: ["SPONGES"],
     components: ["Sponge"],
   },
   {
     name: "corals",
-    when: "stony corals from their growth form, branching to plate, polyps out by night, bleached, close at true size, or a polyp cut in its corallite",
+    when: "stony corals from their growth form, branching, massive, brain and plate, polyps out by night and in by day, bleached, close at true size, or a polyp cut in its corallite",
+    holds: "stony corals, branching to plate",
     sections: ["CORALS"],
     components: ["Coral"],
   },
@@ -1531,6 +1551,13 @@ Echinoderm draws a sea star, a brittle star or a sea urchin ("form"), each built
   {"set": "star", "props": {"section": "along", "mood": null, "crawl": null}, "at": "inside"}
 Parts: "star.arms", "star.disc", "star.madreporite", "star.spines", "star.eyespots"; below "star.tubeFeet", "star.ambulacralGroove", "star.mouth"; feeding "star.stomach"; on a brittle star "star.armSpines", "star.radialShields", "star.bursalSlits"; on an urchin "star.test", "star.ambulacra", "star.periproct", "star.teeth", "star.gills"; cut "star.stoneCanal", "star.ringCanal", "star.radialCanal", "star.ampullae", "star.cardiacStomach", "star.pyloricCeca", "star.gonad", an urchin's "star.lantern", "star.intestine". "star.tip" points at the leading arm's tip.
 
+SEA CUCUMBERS
+"form": "cucumber" draws a sea cucumber: the same five ambulacra drawn out along a soft body from the mouth in front to the anus behind, the animal lying on its side, two ambulacra along its back and three along its underside. Tube feet run down them; on a species with a sole (a flat underside) they walk in rows across it, and those on its back are papillae. Round the mouth, its feeding tentacles are tube feet too: branched and held into the current to catch food, or short and shield-tipped, shoveling sediment. "feed" counts it pushing one tentacle into its mouth and drawing it out, then the next; "crawl" creeps it on its feet; "contracted" draws it in, short and round. Some species throw out their gut when attacked and grow it again: "eviscerate" from 0 to 1 does it, through the anus or the torn front as the species does, and the gut and respiratory trees are named only then. "section": "along" cuts it down its middle:
+  {"add": {"id": "cuke", "use": "Echinoderm", "props": {"form": "cucumber", "mood": "feeding", "crawl": {"$": "s"}, "eviscerate": {"$": "e"}}}}
+  {"animate": "s", "from": 0, "to": 2, "at": "creeps", "over": "line", "ease": "linear"}
+  {"animate": "e", "from": 0, "to": 1, "at": "threat", "over": "line"}
+Parts: "cuke.body", "cuke.tentacles", "cuke.tubeFeet", "cuke.papillae", "cuke.sole", "cuke.mouth", "cuke.anus"; eviscerating "cuke.gut", "cuke.respiratoryTrees"; cut "cuke.bodyWall", "cuke.muscleBand", "cuke.radialCanal", "cuke.calcareousRing", "cuke.pharynx", "cuke.ringCanal", "cuke.polianVesicle", "cuke.ampullae", "cuke.intestine", "cuke.cloaca", "cuke.respiratoryTrees", "cuke.gonad", "cuke.gonopore".
+
 BATS
 Bat draws a bat, its wing a hand: the humerus, the forearm, a short clawed thumb free of the wing, and four long fingers, each a metacarpal and its phalanges. Skin stretches between them: before the arm (the propatagium), between the fingers (the dactylopatagium), from the fifth finger to the body and the ankle (the plagiopatagium), and between the legs and the tail (the uropatagium), held out by a spur from the ankle, the calcar. A species is its bones' lengths over its forearm, so the wing spans what was measured, with its ears, its tragus, a claw on the second finger (a fruit bat's) and a long or short tail. Views: "below" (the wing as a field guide shows it), "above", "side" and "front". "flap" counts wingbeats, at rest on whole numbers: the wings swing down, then up, folding a little on the way up. Moods: flying, gliding, or roosting, hanging head down by its feet, wings folded, drawn from the side or the front. "call" counts echolocation calls: each spreads from the mouth over the first half of a count, and with "prey", an insect that many forearms ahead, its echo comes back over the second; "clicks" makes them pairs of tongue clicks. A call and its echo are named only while they are drawn. A bat beats its wings, then calls to a moth ahead:
   {"add": {"id": "bat", "use": "Bat", "props": {"view": "side", "flap": {"$": "w"}, "call": {"$": "c"}, "prey": 3}}}
@@ -2022,7 +2049,8 @@ export function guidePage(page: string, library: Library): string {
   return [
     `GUIDE: ${topic}, in parts, each with its components' full props. This answer is the contents: read the parts you need by name, starting with scene_guide {"topic": "${topic}/${first.name}"}, which the rest build on.`,
     ...parts.map(
-      (p) => `  ${topic}/${p.name}: ${p.when} (${p.components.join(", ")})`,
+      (p) =>
+        `  ${topic}/${p.name}: ${p.holds ?? p.when} (${p.components.join(", ")})`,
     ),
     ...(intro === "" ? [] : ["", intro]),
   ].join("\n");

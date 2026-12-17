@@ -41,6 +41,13 @@ import { suggest } from "./suggest.ts";
 import type { V3 } from "./tube.ts";
 import { add3, cross3, dot3, norm3, scale3, sub3 } from "./tube.ts";
 import * as libm from "./libm.ts";
+import {
+  CUCUMBER_ELEVATION,
+  cucumberAbsent,
+  cucumberMeasures,
+  drawCucumber,
+  drawCucumberCut,
+} from "./sea-cucumber.ts";
 
 const DEG = Math.PI / 180;
 const TAU = 2 * Math.PI;
@@ -50,7 +57,12 @@ export const REACH = 2;
 /** An urchin's test, across. */
 export const TEST = 2;
 
-export const ECHINODERM_FORMS = ["star", "brittle", "urchin"] as const;
+export const ECHINODERM_FORMS = [
+  "star",
+  "brittle",
+  "urchin",
+  "cucumber",
+] as const;
 export type EchinodermForm = (typeof ECHINODERM_FORMS)[number];
 
 export const ECHINODERM_VIEWS = ["side", "above", "below"] as const;
@@ -60,6 +72,7 @@ const CALLED: Readonly<Record<EchinodermForm, string>> = {
   star: "a sea star",
   brittle: "a brittle star",
   urchin: "a sea urchin",
+  cucumber: "a sea cucumber",
 };
 
 /** The view each form is drawn from unless told: a star from above, as a field guide shows it; an urchin from the side. */
@@ -67,6 +80,7 @@ const DEFAULT_VIEW: Readonly<Record<EchinodermForm, EchinodermView>> = {
   star: "above",
   brittle: "above",
   urchin: "side",
+  cucumber: "side",
 };
 
 /** Degrees above the ground the side view looks from: judged, as each is photographed. */
@@ -74,6 +88,7 @@ const ELEVATION: Readonly<Record<EchinodermForm, number>> = {
   star: 28,
   brittle: 30,
   urchin: 14,
+  cucumber: CUCUMBER_ELEVATION,
 };
 
 // ----- Moods and counts -------------------------------------------------------------------
@@ -93,6 +108,12 @@ export interface EchinodermState {
   readonly erect: number;
   /** An urchin's teeth parted. */
   readonly bite: number;
+  /** A sea cucumber's tentacles out of its mouth. */
+  readonly extend: number;
+  /** A sea cucumber drawn in, short and round. */
+  readonly contract: number;
+  /** A sea cucumber's gut thrown out. */
+  readonly eviscerate: number;
 }
 
 const REST: EchinodermState = {
@@ -103,6 +124,9 @@ const REST: EchinodermState = {
   raise: 0,
   erect: 0,
   bite: 0,
+  extend: 0,
+  contract: 0,
+  eviscerate: 0,
 };
 
 export const ECHINODERM_MOODS: Readonly<
@@ -122,9 +146,14 @@ export const ECHINODERM_MOODS: Readonly<
     alert: { ...REST, feet: 0.2, erect: 1 },
     feeding: { ...REST, feet: 1, erect: 0.2, bite: 1 },
   },
+  cucumber: {
+    calm: { ...REST, feet: 0.6, extend: 0.55 },
+    feeding: { ...REST, feet: 0.5, extend: 1 },
+    contracted: { ...REST, feet: 0.15, contract: 1 },
+  },
 };
 
-export type EchinodermCount = "crawl" | "chew";
+export type EchinodermCount = "crawl" | "chew" | "feed";
 
 export const COUNTS: Readonly<
   Record<EchinodermForm, readonly EchinodermCount[]>
@@ -132,6 +161,7 @@ export const COUNTS: Readonly<
   star: ["crawl"],
   brittle: ["crawl"],
   urchin: ["crawl", "chew"],
+  cucumber: ["crawl", "feed"],
 };
 
 // ----- The build --------------------------------------------------------------------------
@@ -167,6 +197,12 @@ export interface EchinodermShape {
   readonly spines: number;
   /** An urchin's peristome, over the test's width. */
   readonly peristome: number;
+  /** A sea cucumber's width, over its length. */
+  readonly width: number;
+  /** A sea cucumber's papillae, their length over its length. */
+  readonly papillae: number;
+  /** A sea cucumber's tentacles, their reach over its length. */
+  readonly tentacles: number;
 }
 
 export type Pattern = "row" | "net";
@@ -187,6 +223,16 @@ export interface EchinodermBuild {
   /** Radians the animal is turned about its axis from heading right. */
   readonly heading: number;
   readonly section: Section;
+  /** A sea cucumber's tentacles: how many, and their shape. */
+  readonly tentacles: number;
+  readonly tentacleShape: "dendritic" | "peltate";
+  /** A sea cucumber's flat underside, its tube feet in rows across it. */
+  readonly sole: boolean;
+  /** A sea cucumber's papillae, down its back and along its sole's edges. */
+  readonly papillae: boolean;
+  /** Where a sea cucumber throws out its gut: through its anus, its torn front, or not drawn. */
+  readonly eviscerates: "back" | "front" | "none";
+  readonly feed: number;
 }
 
 // ----- Frames -----------------------------------------------------------------------------
@@ -4054,6 +4100,9 @@ function drawUrchinCut(b: EchinodermBuild): Drawn {
  * or its test's width (an urchin's): what the species cite.
  */
 export function echinodermMeasures(b: EchinodermBuild): Record<string, number> {
+  if (b.form === "cucumber") {
+    return cucumberMeasures(b);
+  }
   if (b.form === "star") {
     const g = starOf(b);
     let widest = 0;
@@ -4095,6 +4144,9 @@ export function echinodermMeasures(b: EchinodermBuild): Record<string, number> {
 // ----- Drawing ---------------------------------------------------------------------------
 
 function drawn(b: EchinodermBuild): Drawn {
+  if (b.form === "cucumber") {
+    return b.section === "along" ? drawCucumberCut(b) : drawCucumber(b);
+  }
   if (b.section === "along") {
     return b.form === "urchin" ? drawUrchinCut(b) : drawStarCut(b);
   }
@@ -4208,13 +4260,20 @@ const BOUNDS = new Map<string, readonly [number, number, number, number]>();
 export function echinodermBounds(
   b: EchinodermBuild,
 ): readonly [number, number, number, number] {
-  const base: EchinodermBuild = { ...b, crawl: 0, chew: 0 };
-  const key = JSON.stringify({ ...base, state: null });
+  const base: EchinodermBuild = { ...b, crawl: 0, chew: 0, feed: 0 };
+  // A sea cucumber's box takes in the gut only as far as it is thrown
+  // out: the box is what it draws.
+  const thrown = b.form === "cucumber" ? b.state.eviscerate : 0;
+  const key = JSON.stringify({ ...base, state: null, thrown });
   let box = BOUNDS.get(key);
   if (box === undefined) {
     const pts: Vec[] = [];
     const whole = b.section === "none";
-    const moods = whole ? Object.values(ECHINODERM_MOODS[b.form]) : [b.state];
+    const moods = whole
+      ? Object.values(ECHINODERM_MOODS[b.form]).map((m) =>
+          thrown === 0 ? m : { ...m, eviscerate: thrown },
+        )
+      : [b.state];
     for (const state of [...moods, b.state]) {
       const rest = drawn({ ...base, state }).pts;
       pts.push(...rest);
@@ -4273,6 +4332,9 @@ const DEFAULT_SHAPE: Readonly<Record<EchinodermForm, EchinodermShape>> = {
     spines: 0,
     peristome: 0,
     madreporite: 0.5,
+    width: 0,
+    papillae: 0,
+    tentacles: 0,
   },
   brittle: {
     arms: 5,
@@ -4284,6 +4346,9 @@ const DEFAULT_SHAPE: Readonly<Record<EchinodermForm, EchinodermShape>> = {
     spines: 1.1,
     peristome: 0,
     madreporite: 0,
+    width: 0,
+    papillae: 0,
+    tentacles: 0,
   },
   urchin: {
     arms: 5,
@@ -4295,6 +4360,23 @@ const DEFAULT_SHAPE: Readonly<Record<EchinodermForm, EchinodermShape>> = {
     spines: 0.17,
     peristome: 0.34,
     madreporite: 0,
+    width: 0,
+    papillae: 0,
+    tentacles: 0,
+  },
+  cucumber: {
+    arms: 5,
+    disc: 0,
+    arm: 0,
+    tip: 0,
+    height: 0.85,
+    feet: 0.03,
+    spines: 0,
+    peristome: 0,
+    madreporite: 0,
+    width: 0.28,
+    papillae: 0.05,
+    tentacles: 0.18,
   },
 };
 
@@ -4302,6 +4384,7 @@ const DEFAULT_COLOR: Readonly<Record<EchinodermForm, string>> = {
   star: "#d6782e",
   brittle: "#a0605a",
   urchin: "#5a2e6a",
+  cucumber: "#6b4f3a",
 };
 
 const props = z.object({
@@ -4320,6 +4403,9 @@ const props = z.object({
       spines: z.number().min(0.05).max(2.5).optional(),
       peristome: z.number().min(0.1).max(0.6).optional(),
       madreporite: z.number().min(0.1).max(0.9).optional(),
+      width: z.number().min(0.08).max(0.8).optional(),
+      papillae: z.number().min(0.005).max(0.3).optional(),
+      tentacles: z.number().min(0.03).max(0.8).optional(),
     })
     .prefault({}),
   section: z.enum(["none", "along"]).default("none"),
@@ -4340,8 +4426,17 @@ const props = z.object({
   raise: z.number().optional(),
   erect: z.number().optional(),
   bite: z.number().optional(),
+  tentacles: z.number().int().min(8).max(30).optional(),
+  tentacleShape: z.enum(["dendritic", "peltate"]).optional(),
+  sole: z.boolean().optional(),
+  papillae: z.boolean().optional(),
+  eviscerates: z.enum(["back", "front", "none"]).optional(),
+  extend: z.number().optional(),
+  contract: z.number().optional(),
+  eviscerate: z.number().optional(),
   crawl: z.number().default(0),
   chew: z.number().default(0),
+  feed: z.number().default(0),
   view: z.enum(ECHINODERM_VIEWS).optional(),
   facing: z.enum(["right", "left"]).default("right"),
 });
@@ -4366,7 +4461,20 @@ const OWNED: readonly (readonly [
   ["chew", ["urchin"], "counts a sea urchin's bites"],
   ["bandColor", ["brittle"], "bands a brittle star's arms"],
   ["eyeColor", ["star"], "colors the eyespots under a sea star's arm tips"],
-  ["stomachColor", ["star", "urchin"], "colors the stomach"],
+  ["stomachColor", ["star", "urchin", "cucumber"], "colors the stomach"],
+  ["tentacles", ["cucumber"], "counts a sea cucumber's tentacles"],
+  ["tentacleShape", ["cucumber"], "shapes a sea cucumber's tentacles"],
+  ["sole", ["cucumber"], "flattens a sea cucumber's underside into a sole"],
+  ["papillae", ["cucumber"], "sets papillae down a sea cucumber's back"],
+  ["eviscerates", ["cucumber"], "says where a sea cucumber throws out its gut"],
+  ["eviscerate", ["cucumber"], "throws out a sea cucumber's gut"],
+  ["extend", ["cucumber"], "puts out a sea cucumber's tentacles"],
+  ["contract", ["cucumber"], "draws a sea cucumber in"],
+  [
+    "feed",
+    ["cucumber"],
+    "counts a sea cucumber's tentacles pushed into its mouth",
+  ],
 ];
 
 function refuse(p: Props): void {
@@ -4385,6 +4493,7 @@ function refuse(p: Props): void {
     star: ["disc", "arm", "tip", "height", "feet", "madreporite"],
     brittle: ["disc", "arm", "feet", "spines"],
     urchin: ["height", "feet", "spines", "peristome"],
+    cucumber: ["width", "height", "feet", "papillae", "tentacles"],
   };
   for (const [key, v] of Object.entries(p.proportions)) {
     if (v !== undefined && !owns[form].includes(key)) {
@@ -4397,7 +4506,7 @@ function refuse(p: Props): void {
   if (p.section === "along") {
     if (form === "brittle") {
       throw new RenderError(
-        `"section" cuts a sea star or a sea urchin open to its water vascular system, and a brittle star is not cut here; give "form": "star" or "urchin", or leave "section" out`,
+        `"section" cuts a sea star, a sea urchin or a sea cucumber open, and a brittle star is not cut here; give "form": "star", "urchin" or "cucumber", or leave "section" out`,
         "section",
       );
     }
@@ -4414,10 +4523,21 @@ function refuse(p: Props): void {
       );
     }
     const moving =
-      (["crawl", "chew"] as const).find((c) => p[c] !== 0) ??
+      (["crawl", "chew", "feed"] as const).find((c) => p[c] !== 0) ??
       (p.mood !== undefined ? "mood" : undefined) ??
       (
-        ["feet", "lift", "hump", "evert", "raise", "erect", "bite"] as const
+        [
+          "feet",
+          "lift",
+          "hump",
+          "evert",
+          "raise",
+          "erect",
+          "bite",
+          "extend",
+          "contract",
+          "eviscerate",
+        ] as const
       ).find((c) => p[c] !== undefined);
     if (moving !== undefined) {
       throw new RenderError(
@@ -4425,6 +4545,20 @@ function refuse(p: Props): void {
         moving,
       );
     }
+  }
+}
+
+function refuseGut(p: Props): void {
+  if (
+    p.form === "cucumber" &&
+    p.eviscerates === "none" &&
+    p.eviscerate !== undefined &&
+    p.eviscerate !== 0
+  ) {
+    throw new RenderError(
+      `"eviscerate" throws out a sea cucumber's gut, and this one is built with "eviscerates": "none": not every sea cucumber eviscerates, and its species is not drawn doing it without a source that saw it. Leave "eviscerate" out, or give "eviscerates": "back" (through the anus) or "front" (through the torn front) for one that does`,
+      "eviscerate",
+    );
   }
 }
 
@@ -4454,11 +4588,15 @@ function stateOf(p: Props): EchinodermState {
     raise: clamp(p.raise ?? m.raise),
     erect: clamp(p.erect ?? m.erect),
     bite: clamp(p.bite ?? m.bite),
+    extend: clamp(p.extend ?? m.extend),
+    contract: clamp(p.contract ?? m.contract),
+    eviscerate: clamp(p.eviscerate ?? m.eviscerate),
   };
 }
 
 function buildOf(p: Props, heading?: number): EchinodermBuild {
   refuse(p);
+  refuseGut(p);
   const { form } = p;
   const d = DEFAULT_SHAPE[form];
   const given = Object.fromEntries(
@@ -4489,6 +4627,12 @@ function buildOf(p: Props, heading?: number): EchinodermBuild {
     view: p.section === "along" ? "side" : (p.view ?? DEFAULT_VIEW[form]),
     heading: heading ?? (p.facing === "left" ? Math.PI : 0),
     section: p.section,
+    tentacles: p.tentacles ?? 10,
+    tentacleShape: p.tentacleShape ?? "dendritic",
+    sole: p.sole ?? false,
+    papillae: p.papillae ?? false,
+    eviscerates: p.eviscerates ?? "back",
+    feed: p.feed,
   };
 }
 
@@ -4515,12 +4659,16 @@ function buildIn(p: Props, ctx: RenderContext | undefined): EchinodermBuild {
 
 export const Echinoderm = component({
   describe:
-    "A sea star, a brittle star or a sea urchin: an animal built on five, five ambulacra running from the mouth on its underside (the oral face) toward its top (the aboral face), along each a radial canal of the water vascular system whose tube feet come out in rows; the system opens through one sieve plate on top, the madreporite. From above (a star's and a brittle star's view), from the side (an urchin's) or from below. asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. form: star (tapering arms off a disc, spines over its back, the tube feet in a groove under each arm, an eyespot under each tip), brittle (slender jointed arms off a small disc, spines along their sides) or urchin (a globe of plates, the test, under spines, the tube feet in five bands, five teeth). arms (a star's, 5 to 24), pattern (a star's spines: row, scattered with a row down each arm, or net, in lines that join into a mesh), rows (a star's rows of tube feet: 2 or 4). proportions: a star's disc (its radius), arm (its width at the widest) and height (its thickness at the disc), each over its reach, tip (over the arm's width), feet, madreporite (from the center toward the disc's edge); a brittle star's disc, arm, feet, spines; an urchin's height, spines (their length round its widest) and peristome (its width), each over the test's width, and feet. section: \"along\" cuts a star down one arm and on through the disc to the madreporite, or an urchin down its axis through an ambulacrum and the interambulacrum opposite, seen from the side: the body wall and its ossicles, the coelom, madreporite, stone canal, axial gland, ring canal and Tiedemann's bodies, the radial canal and nerve, ampullae and tube feet; a star's cardiac and pyloric stomachs, pyloric ceca, intestine, rectal ceca, anus and gonad; an urchin's lantern, its teeth and muscles, esophagus, stomach, intestine, rectum, anus in the periproct, gonad and gonopore, gills and buccal feet. color, oralColor, spineColor, footColor, madreporiteColor, eyeColor, stomachColor, bandColor (a brittle star's arm bands). mood: a star's calm, alert (its leading arm raised, feeling ahead) or feeding (humped, its stomach turned out through its mouth); a brittle star's calm or feeding (two arms raised into the water); an urchin's calm, alert (spines raised) or feeding (teeth parted); or drive feet, lift, hump, evert, raise, erect and bite (0 to 1), each winning over the mood. Counts, each at rest on whole numbers, animated from 0 to 3 for three: crawl (a star creeps on its tube feet, each stepping in its own time; a brittle star rows on the two arms beside the one leading; an urchin walks on its tube feet and oral spines; each moves on within its node and is set back at each whole count), chew (an urchin's teeth close and part). Arms and test never change shape. Anchors: center, disc, arm, tip, eyespot, madreporite, spines, tubeFeet, mouth, stomach, test, ambulacra, periproct, apicalDisc, peristome, teeth, gills, buccalFeet, armSpines, radialShields, jaws, bursalSlits; cut, every part of the cut. Keyed parts: arms, disc, test, ambulacra, madreporite, spines, armSpines, eyespots, tubeFeet, ambulacralGroove, grooveSpines, oralSurface, mouth, peristome, oralSpines, stomach, apicalDisc, periproct, teeth, gills, buccalFeet, armPlates, ventralPlates, bands, radialShields, spinelets, jaws, oralShields, bursalSlits; cut, section, bodyWall, ossicles, coelom, stoneCanal, axialGland, ringCanal, tiedemannBodies, radialCanal, radialNerve, ampullae, cardiacStomach, pyloricStomach, pyloricCeca, intestine, rectalCeca, rectum, anus, gonad, gonopore, lantern, lanternMuscles, esophagus.",
+    "A sea star, a brittle star, a sea urchin or a sea cucumber: an animal built on five, five ambulacra running from the mouth on its underside (the oral face) toward its top (the aboral face), along each a radial canal of the water vascular system whose tube feet come out in rows; the system opens through one sieve plate on top, the madreporite. From above (a star's and a brittle star's view), from the side (an urchin's) or from below. asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. form: star (tapering arms off a disc, spines over its back, the tube feet in a groove under each arm, an eyespot under each tip), brittle (slender jointed arms off a small disc, spines along their sides), urchin (a globe of plates, the test, under spines, the tube feet in five bands, five teeth) or cucumber (the five drawn out along a soft body from the mouth in front to the anus behind, lying on its side: tube feet down its ambulacra, feeding tentacles round the mouth; from the side by default). arms (a star's, 5 to 24), pattern (a star's spines: row, scattered with a row down each arm, or net, in lines that join into a mesh), rows (a star's rows of tube feet: 2 or 4); a sea cucumber's tentacles (8 to 30) and tentacleShape (dendritic, branched and held into the current, or peltate, short and shield-tipped, shovelling sediment), sole (a flat underside, its tube feet in three rows across it), papillae (cones down the back and along the sole's edges), eviscerates (back, its gut, respiratory trees and all, thrown out through the anus; front, through the torn front with the tentacles; none). proportions: a star's disc (its radius), arm (its width at the widest) and height (its thickness at the disc), each over its reach, tip (over the arm's width), feet, madreporite (from the center toward the disc's edge); a brittle star's disc, arm, feet, spines; an urchin's height, spines (their length round its widest) and peristome (its width), each over the test's width, and feet; a sea cucumber's width (over its length), height (over its width), feet, papillae and tentacles (their reach), each over its length. section: \"along\" cuts a star down one arm and on through the disc to the madreporite, or an urchin down its axis through an ambulacrum and the interambulacrum opposite, seen from the side: the body wall and its ossicles, the coelom, madreporite, stone canal, axial gland, ring canal and Tiedemann's bodies, the radial canal and nerve, ampullae and tube feet; a star's cardiac and pyloric stomachs, pyloric ceca, intestine, rectal ceca, anus and gonad; an urchin's lantern, its teeth and muscles, esophagus, stomach, intestine, rectum, anus in the periproct, gonad and gonopore, gills and buccal feet; a sea cucumber's body wall, coelom, ventral muscle band, radial canal and nerve, calcareous ring, pharynx, ring canal, Polian vesicle, tentacle ampullae, intestine looping three times, cloaca, anus, respiratory trees, gonad, gonoduct and gonopore. color, oralColor, spineColor, footColor, madreporiteColor, eyeColor, stomachColor, bandColor (a brittle star's arm bands). mood: a star's calm, alert (its leading arm raised, feeling ahead) or feeding (humped, its stomach turned out through its mouth); a brittle star's calm or feeding (two arms raised into the water); an urchin's calm, alert (spines raised) or feeding (teeth parted); a sea cucumber's calm, feeding (tentacles out) or contracted (drawn in, the tentacles in); or drive feet, lift, hump, evert, raise, erect, bite, extend, contract and eviscerate (0 to 1), each winning over the mood; eviscerate animated from 0 to 1 throws the gut out, and the gut and respiratory trees are named only then. Counts, each at rest on whole numbers, animated from 0 to 3 for three: crawl (a star creeps on its tube feet, each stepping in its own time; a brittle star rows on the two arms beside the one leading; an urchin walks on its tube feet and oral spines; each moves on within its node and is set back at each whole count), chew (an urchin's teeth close and part), feed (a sea cucumber pushes one tentacle into its mouth and draws it out, the next on the next count; it creeps on its tube feet with crawl). Arms and test never change shape. Anchors: center, body, mouth, anus, tentacles, papillae, sole, gut, respiratoryTrees, disc, arm, tip, eyespot, madreporite, spines, tubeFeet, mouth, stomach, test, ambulacra, periproct, apicalDisc, peristome, teeth, gills, buccalFeet, armSpines, radialShields, jaws, bursalSlits; cut, every part of the cut. Keyed parts: body, sole, tentacles, papillae, gut, respiratoryTrees, arms, disc, test, ambulacra, madreporite, spines, armSpines, eyespots, tubeFeet, ambulacralGroove, grooveSpines, oralSurface, mouth, peristome, oralSpines, stomach, apicalDisc, periproct, teeth, gills, buccalFeet, armPlates, ventralPlates, bands, radialShields, spinelets, jaws, oralShields, bursalSlits; cut, section, bodyWall, ossicles, coelom, stoneCanal, axialGland, ringCanal, tiedemannBodies, radialCanal, radialNerve, ampullae, cardiacStomach, pyloricStomach, pyloricCeca, intestine, rectalCeca, rectum, anus, gonad, gonopore, lantern, lanternMuscles, esophagus, muscleBand, calcareousRing, pharynx, polianVesicle, cloaca, gonoduct.",
   props,
   presets: "asset",
   fixes: { outline: "outline" },
   blends: ["facing"],
   render: renderEchinoderm,
   anchors: (p: Props, ctx) => echinodermAnchors(buildIn(p, ctx)),
+  absent: (p: Props, ctx) => {
+    const b = buildIn(p, ctx);
+    return b.form === "cucumber" ? cucumberAbsent(b) : {};
+  },
   bounds: (p: Props) => echinodermBounds(buildOf(p)),
 });

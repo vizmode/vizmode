@@ -441,6 +441,14 @@ void suite("bodies", () => {
       "rousette",
       "rousettus",
       "aegyptiacus",
+      // Nor "sea cucumber", a form Echinoderm draws.
+      "japanese sea cucumber",
+      "apostichopus",
+      "japonicus",
+      "manamako",
+      "orange-footed",
+      "cucumaria",
+      "frondosa",
       // Nor "salamander" or "newt", the plan Salamander draws.
       "fire salamander",
       "salamandra salamandra",

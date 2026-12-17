@@ -1671,4 +1671,39 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "adult axolotls' snout-vent lengths, by sex",
   },
+  purcell_2012: {
+    id: "purcell_2012",
+    title: "Commercially important sea cucumbers of the world",
+    by: "Purcell, Samyn and Conand, FAO Species Catalogue for Fishery Purposes No. 6, 2012",
+    url: "https://www.fao.org/4/i1918e/i1918e.pdf",
+    license: "facts cited",
+    note: "each species' shape, color, tentacles, papillae, podia and size",
+  },
+  woo_2017: {
+    id: "woo_2017",
+    title:
+      "A taxonomic revision of the genus Apostichopus (Holothuroidea: Stichopodidae) from Japan",
+    by: "Woo, Ogawa, Tan, Yasin, Kajihara and Fujita, Zootaxa 4350(1), 2017",
+    url: "https://doi.org/10.11646/zootaxa.4350.1.7",
+    license: "facts cited",
+    note: "the Japanese sea cucumber's tentacles, papillae, rows of tube feet and inner organs",
+  },
+  su_2022: {
+    id: "su_2022",
+    title:
+      "A review of histocytological events and molecular mechanisms involved in intestine regeneration in holothurians",
+    by: "Su, Yang and Sun, Biology 11(8), 2022",
+    url: "https://doi.org/10.3390/biology11081095",
+    license: "facts cited",
+    note: "which sea cucumbers eviscerate, through which end, what they lose and how soon it grows back",
+  },
+  singh_1999: {
+    id: "singh_1999",
+    title:
+      "Patterns of seasonal and tidal feeding activity in the dendrochirote sea cucumber Cucumaria frondosa (Echinodermata: Holothuroidea) in the Bay of Fundy, Canada",
+    by: "Singh, MacDonald, Thomas and Lawton, Marine Ecology Progress Series 187, 1999",
+    url: "https://doi.org/10.3354/meps187133",
+    license: "facts cited",
+    note: "the orange-footed sea cucumber feeding, one tentacle into the mouth at a time",
+  },
 };

@@ -1,0 +1,60 @@
+{
+  "name": "orange_footed_sea_cucumber",
+  "title": "Orange-footed sea cucumber",
+  "plan": "Echinoderm",
+  "build": {
+    "form": "cucumber",
+    "tentacles": 10,
+    "tentacleShape": "dendritic",
+    "eviscerates": "none",
+    "proportions": {
+      "width": 0.34,
+      "height": 1,
+      "feet": 0.035,
+      "tentacles": 0.3
+    },
+    "color": "#5a3d2b",
+    "oralColor": "#c8955a",
+    "footColor": "#d9822b",
+    "stomachColor": "#d9b48f"
+  },
+  "terms": {
+    "common": [
+      "orange-footed sea cucumber",
+      "northern sea cucumber",
+      "Atlantic sea cucumber"
+    ],
+    "scientific": ["Cucumaria frondosa"],
+    "ncbitaxon": ["NCBITaxon:36326"]
+  },
+  "sources": ["purcell_2012", "singh_1999", "su_2022", "wikipedia"],
+  "cites": [
+    {
+      "source": "purcell_2012",
+      "url": "https://www.fao.org/4/i1918e/i1918e.pdf",
+      "facts": "mostly light or dark brown, yellowish near the mouth and tentacles; the body cylindrical, stout and barrel-shaped, slightly curved dorsally and tapering gently at both ends; podia over most of the body, primarily in five wide rows; the body contracts to almost a sphere when handled; the mouth terminal with 5 pairs of dendritic tentacles, extended into currents for suspension feeding; the anus terminal; maximum length 50 cm, average fresh length 25 to 30 cm"
+    },
+    {
+      "source": "singh_1999",
+      "url": "https://doi.org/10.3354/meps187133",
+      "facts": "a passive suspension feeder that extends its tentacles into the current and inserts them into its mouth one complete insertion and withdrawal at a time, faster as the seston grows richer and slower as the current grows faster"
+    },
+    {
+      "source": "su_2022",
+      "url": "https://doi.org/10.3390/biology11081095",
+      "facts": "most dendrochirotids that regenerate eviscerate through the front, but some, Cladolabes schmeltzii and Colochirus robustus, cannot eviscerate at all, and one, Pseudocolochirus violaceus, eviscerates through the cloaca; the review names no evisceration in Cucumaria frondosa, so it is not drawn eviscerating (\"eviscerates\": \"none\")"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Sea_cucumber",
+      "facts": "Dendrochirotida have eight to 30 branched tentacles; filter feeders hold arborescent tentacles into the current; the tentacles can be drawn back inside the body"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Echinoderm as a sea cucumber with its tentacles, tube feet, mouth and anus labeled, calm, feeding and contracted, crawling and feeding a tentacle at a time, cut along, its evisceration left undrawn for want of a source, from the side, above and below, facing either way, in both themes, against photographs, read as itself (notebooks/assets.md)"
+    }
+  ]
+}
