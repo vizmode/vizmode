@@ -37,7 +37,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { Resvg } from "@resvg/resvg-js";
+import { renderAsync } from "@resvg/resvg-js";
 import type { Asset, AssetTable } from "../src/catalog.ts";
 import { setAssetLoader } from "../src/catalog-load.ts";
 import { BACKGROUND, LIGHT_BACKGROUND } from "../src/color.ts";
@@ -641,14 +641,14 @@ function measure(c: Case, f: Frame, ms: number, cpu: number): Measured {
   };
 }
 
-function png(f: Frame, light: boolean, width = 960): Buffer {
+async function png(f: Frame, light: boolean, width = 960): Promise<Buffer> {
   const svg = frameToSvg(f, {
     width,
     ...(light
       ? { look: LIGHT, background: LIGHT_BACKGROUND }
       : { background: BACKGROUND }),
   });
-  return new Resvg(svg).render().asPng();
+  return (await renderAsync(svg)).asPng();
 }
 
 const safe = (name: string) => name.replace(/[^a-z0-9_+-]/gi, "_");
@@ -710,11 +710,14 @@ async function measureAll(args: string[]): Promise<void> {
     }
     fs.writeFileSync(out, JSON.stringify(results, null, 1));
     if (dir !== undefined) {
-      fs.writeFileSync(path.join(dir, `${safe(c.name)}.png`), png(f, false));
+      fs.writeFileSync(
+        path.join(dir, `${safe(c.name)}.png`),
+        await png(f, false),
+      );
       if (light) {
         fs.writeFileSync(
           path.join(dir, `${safe(c.name)}.light.png`),
-          png(f, true),
+          await png(f, true),
         );
       }
     }
@@ -792,7 +795,7 @@ function compare(args: string[]): void {
 }
 
 /** A sheet of pictures, one row per case, one column per directory. */
-function sheet(args: string[]): void {
+async function sheet(args: string[]): Promise<void> {
   const [out, ...rest] = args;
   const dirs = rest.filter(
     (r) => fs.existsSync(r) && fs.statSync(r).isDirectory(),
@@ -827,9 +830,9 @@ function sheet(args: string[]): void {
   );
   fs.writeFileSync(
     out!,
-    new Resvg(svg, { font: { fontFiles, loadSystemFonts: false } })
-      .render()
-      .asPng(),
+    (
+      await renderAsync(svg, { font: { fontFiles, loadSystemFonts: false } })
+    ).asPng(),
   );
 }
 
@@ -839,7 +842,7 @@ if (command === "measure") {
 } else if (command === "compare") {
   compare(args);
 } else if (command === "sheet") {
-  sheet(args);
+  await sheet(args);
 } else if (command === "list") {
   for (const c of await corpus()) {
     console.log(c.name, c.parts.length);

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs/promises";
 import { suite, test } from "node:test";
 import { ResvgRasterizer } from "../src/rasterizer.ts";
@@ -46,5 +47,40 @@ void suite("ResvgRasterizer", () => {
     // draws a picture of its own.
     const distinct = new Set(pngs.map((p) => Buffer.from(p).toString("hex")));
     assert.equal(distinct.size, 4);
+  });
+
+  void test("holds its memory however many pictures it draws, however many arrive at once", async () => {
+    // Frames of a 1080p video, 8 MB of pixels each, 30 asked for at
+    // once, as a video's export asks ahead. Drawn one at a time, each
+    // sent before the next, the child peaked at 271 MB; drawn as they
+    // came, it held all 30 until the burst was done, 781 MB
+    // (notebooks/ci.md, "resvg's memory").
+    const svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080"><rect width="1920" height="1080" fill="#202020"/><circle cx="960" cy="540" r="400" fill="#58a6e8"/></svg>';
+    const BOUND_MB = 400;
+    const r = new ResvgRasterizer();
+    try {
+      let peak = 0;
+      for (let burst = 0; burst < 4; burst++) {
+        const drawn = await Promise.all(
+          Array.from({ length: 30 }, () => r.pixels(svg)),
+        );
+        assert.equal(drawn[29]!.length, 1920 * 1080 * 4);
+        const rss =
+          Number(
+            execFileSync("ps", ["-o", "rss=", "-p", String(r.pid)], {
+              encoding: "utf8",
+            }).trim(),
+          ) / 1024;
+        peak = Math.max(peak, rss);
+        assert.ok(
+          rss < BOUND_MB,
+          `after ${(burst + 1) * 30} pictures the child holds ${Math.round(rss)} MB`,
+        );
+      }
+      console.log(`rasterizer child: peak ${Math.round(peak)} MB`);
+    } finally {
+      r.close();
+    }
   });
 });

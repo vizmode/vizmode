@@ -1091,16 +1091,16 @@ function contextPart(
 }
 
 /** One side's structures, each drawn as a part of its own, to measure. */
-function measure(
+async function measure(
   def: FigureDef,
   src: Source,
   side: Side | null,
-): {
+): Promise<{
   side: Side | null;
   drawn: Structure[];
   shown: Map<string, Shown>;
   size: number;
-} {
+}> {
   const drawn = drawnOn(src, def, side);
   const frame =
     def.frame === undefined
@@ -1125,7 +1125,7 @@ function measure(
       ...(context === null ? [] : [context]),
     ],
   };
-  const figure = drawFigure(def.name, spec, src.data);
+  const figure = await drawFigure(def.name, spec, src.data);
   const shown = new Map(figure.parts.map((p) => [p.key, shownOf(p)]));
   return {
     side,
@@ -1295,10 +1295,13 @@ function keying(
  * enough to point at, else part of its whole; and the skeleton behind it
  * where it asks for one.
  */
-export function specOf(def: FigureDef, src: Source): FigureSpec {
+export async function specOf(def: FigureDef, src: Source): Promise<FigureSpec> {
   const sides: (Side | null)[] =
     def.sides === true ? ["right", "left"] : [null];
-  const measured = sides.map((side) => measure(def, src, side));
+  const measured: Awaited<ReturnType<typeof measure>>[] = [];
+  for (const side of sides) {
+    measured.push(await measure(def, src, side));
+  }
   // A share of what the figure shows, its parts' area together, or a
   // reach along the figure's longer side of that share's square root, so
   // a long thin vessel is keyed as a broad organ of its area would be.
@@ -2609,9 +2612,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       continue;
     }
     const file = path.join(ROOT, "specs", `${def.name}.json`);
-    let spec = withFacts(specOf(def, src), file, checking);
+    let spec = withFacts(await specOf(def, src), file, checking);
     if (drawing >= 0) {
-      const figure = drawFigure(def.name, spec, data);
+      const figure = await drawFigure(def.name, spec, data);
       const hidden = unseen(spec, figure);
       if (hidden.length > 0) {
         spec = {

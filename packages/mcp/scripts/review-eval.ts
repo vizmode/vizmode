@@ -39,7 +39,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { promisify } from "node:util";
-import { Resvg } from "@resvg/resvg-js";
+import { renderAsync } from "@resvg/resvg-js";
 import type { PictureHold, ReviewInput } from "@vizmode/core";
 import {
   Session,
@@ -234,9 +234,9 @@ async function makePicture(make: string, file: string): Promise<string> {
         '<text x="40" y="220">© Getty Images</text><text x="120" y="420">© Getty Images</text></g>'
       : "";
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600">${shapes}${mark}</svg>`;
-  const png = new Resvg(svg, { font: { loadSystemFonts: true } })
-    .render()
-    .asPng();
+  const png = (
+    await renderAsync(svg, { font: { loadSystemFonts: true } })
+  ).asPng();
   await fs.writeFile(`${file}.png`, png);
   return `${file}.png`;
 }

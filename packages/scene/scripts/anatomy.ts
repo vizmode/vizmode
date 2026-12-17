@@ -1390,11 +1390,11 @@ export function sideOf(spec: FigureSpec, side: "right" | "left"): FigureSpec {
  * right as the figure's own and the left as its `left`, and the two
  * must have the same parts.
  */
-export function drawFigure(
+export async function drawFigure(
   name: string,
   spec: FigureSpec,
   data: string,
-): FigureFile {
+): Promise<FigureFile> {
   if (spec.svg !== undefined) {
     if (spec.sides === true || spec.view !== "illustration") {
       throw new Error(
@@ -2363,17 +2363,17 @@ const SEAM_REACH = 4;
  * pixel's cell (an index into `cells`, or -1), and the cells, each a
  * shape of a part.
  */
-export function illustrationImage(
+export async function illustrationImage(
   name: string,
   spec: FigureSpec,
   data: string,
-): {
+): Promise<{
   W: number;
   H: number;
   cell: Int32Array;
   cells: Cell[];
   box: readonly [number, number, number, number];
-} {
+}> {
   const svg = parseSvg(fs.readFileSync(path.join(data, spec.svg!), "utf8"));
   const crosswalk = findById(svg, "Crosswalk");
   if (crosswalk === undefined) {
@@ -2438,7 +2438,7 @@ export function illustrationImage(
   const vb = viewBoxOf(svg);
   const probeW = 1600;
   const probeH = Math.round((probeW * vb[3]) / vb[2]);
-  const probe = rasterLabels(
+  const probe = await rasterLabels(
     labelSvg(cells, vb, probeW, probeH),
     probeW,
     probeH,
@@ -2486,7 +2486,7 @@ export function illustrationImage(
 
   // The label image: each pixel the cell it shows. A shape of the art
   // two parts claim goes to the first whose box holds its middle.
-  const cell = rasterLabels(labelSvg(cells, box, W, H), W, H);
+  const cell = await rasterLabels(labelSvg(cells, box, W, H), W, H);
   const sums = new Map<number, [number, number, number]>();
   for (let k = 0; k < W * H; k++) {
     const c = cell[k]!;
@@ -2560,7 +2560,7 @@ export function illustrationImage(
     let under: Int32Array | undefined;
     for (let k = 0; k < W * H; k++) {
       if (isSeam(k)) {
-        under ??= rasterLabels(
+        under ??= await rasterLabels(
           labelSvg(
             kept.map((i) => cells[i]!),
             box,
@@ -2590,12 +2590,12 @@ export function illustrationImage(
  * falling away, lit as a mesh is, from the upper left: the illustration
  * has no depth, and its own shading is not the house's.
  */
-export function drawIllustration(
+export async function drawIllustration(
   name: string,
   spec: FigureSpec,
   data: string,
-): FigureFile {
-  const image = illustrationImage(name, spec, data);
+): Promise<FigureFile> {
+  const image = await illustrationImage(name, spec, data);
   const { W, H, cells } = image;
   const partAt = (k: number) =>
     image.cell[k]! < 0 ? -1 : cells[image.cell[k]!]!.part;
@@ -2850,7 +2850,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const spec = JSON.parse(
       fs.readFileSync(path.join(ROOT, "specs", `${name}.json`), "utf8"),
     ) as FigureSpec;
-    const figure = drawFigure(name, spec, data);
+    const figure = await drawFigure(name, spec, data);
     const { text, version } = writeFigure(name, figure, spec);
     console.log(
       `${name}: ${figure.parts.length} parts, ${figure.width}×${figure.height}, ${Math.round(text.length / 1024)} KB, version ${version}`,

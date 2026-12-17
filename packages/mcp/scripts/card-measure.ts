@@ -67,7 +67,9 @@ for (const [i, story] of stories.entries()) {
   const a = performance.now();
   const svg = cardSvg(story, poster, kit);
   const b = performance.now();
-  const image = new Resvg(svg, { font: { loadSystemFonts: false } }).render();
+  const resvg = new Resvg(svg, { font: { loadSystemFonts: false } });
+  const image = resvg.render();
+  resvg.free();
   const png = image.asPng();
   image.free();
   const c = performance.now();

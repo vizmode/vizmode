@@ -1,14 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "ignorePatterns": [
-    "**/*.js",
-    "**/dist/",
-    "**/.wrangler/"
-  ],
-  "plugins": [
-    "typescript",
-    "oxc"
-  ],
+  "ignorePatterns": ["**/*.js", "**/dist/", "**/.wrangler/"],
+  "plugins": ["typescript", "oxc"],
   "options": {
     "typeAware": true
   },
@@ -72,11 +65,27 @@
       }
     ],
     "typescript/prefer-promise-reject-errors": "error",
-    "typescript/return-await": [
-      "error",
-      "error-handling-correctness-only"
-    ],
+    "typescript/return-await": ["error", "error-handling-correctness-only"],
     "typescript/strict-boolean-expressions": "error",
     "typescript/use-unknown-in-catch-callback-variable": "error"
-  }
+  },
+  "overrides": [
+    {
+      "files": ["packages/*/src/**/*.ts", "packages/*/scripts/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@resvg/resvg-js",
+                "importNames": ["Resvg"],
+                "message": "Draw with renderAsync, one picture at a time: a synchronous Resvg frees its memory only when the event loop turns, so a loop of them grows without bound (notebooks/ci.md, \"resvg's memory\")."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }

@@ -114,7 +114,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         ...(checked === undefined ? {} : { checked }),
       };
       if (drawing >= 0) {
-        const figure = drawFigure(fig.name, spec, data);
+        const figure = await drawFigure(fig.name, spec, data);
         const hidden = unseen(spec, figure);
         if (hidden.length > 0) {
           spec = {

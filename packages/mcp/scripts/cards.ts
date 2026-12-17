@@ -10,7 +10,7 @@
  * is written to `<out-dir>/<name>.png`, with how long it took to draw.
  */
 
-import { Resvg } from "@resvg/resvg-js";
+import { renderAsync } from "@resvg/resvg-js";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -56,9 +56,9 @@ for (const story of stories) {
   const t0 = performance.now();
   const svg = cardSvg(story, poster, kit);
   const t1 = performance.now();
-  const png = new Resvg(svg, { font: { loadSystemFonts: false } })
-    .render()
-    .asPng();
+  const png = (
+    await renderAsync(svg, { font: { loadSystemFonts: false } })
+  ).asPng();
   const t2 = performance.now();
   await fs.writeFile(path.join(out, `${story.name}.png`), png);
   console.log(

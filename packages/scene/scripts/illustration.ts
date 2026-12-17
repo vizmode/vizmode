@@ -18,7 +18,7 @@
  * by this script, with no styles, links, images or text of the file's.
  */
 
-import { Resvg } from "@resvg/resvg-js";
+import { renderAsync } from "@resvg/resvg-js";
 
 /** An element of an SVG: its tag, attributes and children. */
 export interface SvgNode {
@@ -331,13 +331,16 @@ export function labelSvg(
  * Draws a label SVG (labelSvg) with resvg and reads each pixel back as
  * the index of the cell it shows, or -1.
  */
-export function rasterLabels(svg: string, W: number, H: number): Int32Array {
-  const r = new Resvg(svg, {
+export async function rasterLabels(
+  svg: string,
+  W: number,
+  H: number,
+): Promise<Int32Array> {
+  const img = await renderAsync(svg, {
     fitTo: { mode: "width", value: W },
     shapeRendering: 0,
     font: { loadSystemFonts: false },
   });
-  const img = r.render();
   if (img.width !== W || img.height !== H) {
     throw new Error(`resvg drew ${img.width}×${img.height}, not ${W}×${H}`);
   }

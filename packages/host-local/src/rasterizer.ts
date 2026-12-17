@@ -42,6 +42,11 @@ export class ResvgRasterizer implements Rasterizer {
     return this.#pending.size;
   }
 
+  /** The child process's id, while there is one. */
+  get pid(): number | undefined {
+    return this.#child?.pid;
+  }
+
   /** Ends the child process; a later picture starts another. */
   close(): void {
     this.#child?.kill();

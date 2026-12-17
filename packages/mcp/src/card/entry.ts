@@ -51,7 +51,11 @@ export default class Carder extends WorkerEntrypoint {
       symbols: new Uint8Array(symbols),
       lockup,
     });
-    const image = new Resvg(cardSvg(facts, poster, kit), OPTIONS).render();
+    // Both freed at once, as the rasterizer isolate frees its own, not
+    // left to finalizers that run only between calls.
+    const resvg = new Resvg(cardSvg(facts, poster, kit), OPTIONS);
+    const image = resvg.render();
+    resvg.free();
     try {
       return image.asPng();
     } finally {

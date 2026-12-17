@@ -20,7 +20,7 @@
  * outlined with the site's faces (`Typeface`, as the story cards are).
  */
 
-import { Resvg } from "@resvg/resvg-js";
+import { renderAsync } from "@resvg/resvg-js";
 import * as fontkit from "fontkit";
 import fs from "node:fs";
 import path from "node:path";
@@ -60,7 +60,7 @@ export interface Planned {
   /** The SVG a bitmap is rendered from. */
   readonly svg?: () => string;
   /** Its bytes. */
-  readonly make: () => Uint8Array;
+  readonly make: () => Promise<Uint8Array>;
 }
 
 /** A master's text. */
@@ -132,13 +132,12 @@ function mono(svg: string, color: string): string {
 }
 
 /** The SVG at `width` pixels wide, with no fonts but its own outlines. */
-function png(svg: string, width: number): Uint8Array {
-  return new Resvg(svg, {
+async function png(svg: string, width: number): Promise<Uint8Array> {
+  const image = await renderAsync(svg, {
     fitTo: { mode: "width", value: width },
     font: { loadSystemFonts: false },
-  })
-    .render()
-    .asPng();
+  });
+  return image.asPng();
 }
 
 /** The height resvg gives the SVG at `width`. */
@@ -268,7 +267,7 @@ export function plan(): Planned[] {
     });
   };
   const copy = (file: string, name: string): void => {
-    out.push({ file, make: () => utf8(master(name)) });
+    out.push({ file, make: () => Promise.resolve(utf8(master(name))) });
   };
 
   // Tiles, rounded and square, at the standard sizes.
@@ -332,13 +331,13 @@ export function plan(): Planned[] {
   bitmap("favicon/favicon-32.png", () => tile("dark", 32), 32);
   out.push({
     file: "favicon/favicon.ico",
-    make: () =>
-      ico(
-        [16, 32, 48].map((size) => ({
-          size,
-          png: png(tile("dark", size), size),
-        })),
-      ),
+    make: async () => {
+      const images = [];
+      for (const size of [16, 32, 48]) {
+        images.push({ size, png: await png(tile("dark", size), size) });
+      }
+      return ico(images);
+    },
   });
   bitmap(
     "favicon/apple-touch-icon.png",
@@ -425,7 +424,7 @@ if (import.meta.main) {
     }
   }
   for (const f of files) {
-    const bytes = f.make();
+    const bytes = await f.make();
     if (f.size !== undefined) {
       const [w, h] = pngSize(bytes);
       if (w !== f.size[0] || h !== f.size[1]) {

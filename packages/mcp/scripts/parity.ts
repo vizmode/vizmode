@@ -26,7 +26,7 @@
 
 import fs from "node:fs/promises";
 import { parseArgs } from "node:util";
-import { Resvg } from "@resvg/resvg-js";
+import { renderAsync } from "@resvg/resvg-js";
 import { isDeepStrictEqual } from "node:util";
 import type { Checked, Libraries } from "@vizmode/core";
 import { loadShaper } from "@vizmode/host-local";
@@ -123,11 +123,9 @@ try {
       const remoteMs = performance.now() - t0;
       await mine.frame({ beat: entry.id });
       await theirs.frame({ beat: entry.id });
-      const pngA = new Resvg(here.last, {
-        font: { loadSystemFonts: false },
-      })
-        .render()
-        .asPng();
+      const pngA = (
+        await renderAsync(here.last, { font: { loadSystemFonts: false } })
+      ).asPng();
       const pngB = (await harness.png(there.last)).png;
       const same = Buffer.from(pngA).equals(Buffer.from(pngB));
       const diff = same

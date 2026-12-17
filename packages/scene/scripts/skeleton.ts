@@ -1337,7 +1337,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const file = path.join(ROOT, "specs", `${def.name}.json`);
     let spec = withFacts(specOf(def, lists, bones), file);
     if (drawing >= 0) {
-      const figure = drawFigure(def.name, spec, data);
+      const figure = await drawFigure(def.name, spec, data);
       // A part that shows nowhere is left out of the spec: hidden behind
       // others, it hid nothing, so the drawing is the same without it.
       const hidden = unseen(spec, figure);

@@ -51,11 +51,11 @@ void suite("the brand kit", () => {
     }
   });
 
-  void test("its copies of masters are the masters", () => {
+  void test("its copies of masters are the masters", async () => {
     for (const p of planned.filter((x) => x.file.endsWith(".svg"))) {
       assert.equal(
         file(p.file).toString("utf8"),
-        new TextDecoder().decode(p.make()),
+        new TextDecoder().decode(await p.make()),
         p.file,
       );
     }

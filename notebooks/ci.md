@@ -1094,3 +1094,65 @@ Both failed with the same message, "no explainer of yours is named 20261216-…"
 No wait is longer and nothing is retried.
 
 **Verified:** the three suites pass alone. Under the same load, run with the whole mcp test directory, the three tests passed in each of 3 runs. In those runs two other tests failed, which these changes don't touch. In one run of the old files, account.test.ts and billing.test.ts timed out starting their engines and SDK calls; in one run of the new, view-limit.test.ts's "more view reads than MCP_LIMIT allows in a minute…" failed with `fetch failed`. Both are this artificial load's, and not looked into here.
+
+## 2026-12-16: resvg's memory
+
+Scratch scripts that rendered thousands of frames in one process grew to about 100 GB each, four at once, and another reached 396 GB; each time the computer went down. One loop reproduces it: the same 85 KB SVG, a frame 800 × 450, drawn 300 times with `new Resvg(svg, { fitTo: { mode: "width", value: 800 } }).render()`, its `.pixels` read, `global.gc()` called every 30 renders. The process grew from 222 MB to 1,159 MB, 3.1 MB a render. The V8 heap stayed at 4 MB, and `external` and `arrayBuffers` stayed flat, so the memory is native and V8 is not told of it. Every run below went under the memory cap (`capped.ts`, below), one at a time, at 4 GB or less.
+
+**The mechanism: not a leak, but frees that wait for the event loop.** resvg-js 2.6.2 is a napi-rs addon. Its `Resvg` (the parsed tree) and `RenderedImage` (the pixmap) give their memory back only in their finalizers, and neither has a `free()` or a dispose. Node runs a Node-API addon's finalizers from the event loop, not during garbage collection. A loop that draws without letting the event loop turn keeps every picture it has drawn until it ends, whatever `gc()` does. Yield once a render and the same loop holds flat.
+
+Synchronous loops, 300 renders of the 800 × 450 frame, RSS before and after:
+
+| variant | start | end | each render |
+|---|---|---|---|
+| `new Resvg()` only, system fonts loaded (resvg's default) | 222 MB | 230 MB | none; 125 ms each, loading fonts |
+| render, `.pixels`, system fonts | 222 MB | 1,159 MB | 3.1 MB |
+| render, `.pixels`, `loadSystemFonts: false` (VizMode's) | 20 MB | 946 MB | 3.1 MB; 2.6 ms each |
+| render, nothing read | 20 MB | 624 MB | 2.0 MB |
+| render, `.asPng()` | 20 MB | 537 MB | 1.7 MB |
+| one `Resvg` reused, render, `.pixels` | 20 MB | 923 MB | 3.0 MB |
+| one `Resvg` reused, render, nothing read | 20 MB | 472 MB | 1.5 MB, the pixmap (1.44 MB) |
+| render, `.pixels`, 400 wide | 18 MB | 268 MB | 0.83 MB |
+| render, `.pixels`, 1600 wide | 28 MB | 3,360 MB | 11.1 MB |
+
+What is held is the pixels: the pixmap, plus the copy `.pixels` makes, about twice the picture's bytes, whatever the SVG. It does not plateau: 1,000 renders 400 wide reached 434 MB at 500 and 850 MB at 1,000.
+
+The same loops with `await new Promise(setImmediate)` after each render:
+
+| variant | RSS |
+|---|---|
+| render, `.pixels`, `gc()` every 30 | 142 MB at 150 and at 300 |
+| one `Resvg` reused, `.pixels` | 139 MB at 150 and at 300 |
+| render, `.asPng()` | 77 MB at 150 and at 300 |
+| render, `.pixels`, no `gc()`, 3,000 renders | 174 MB from 300 to 3,000 |
+| render, `.pixels`, 1600 wide, no `gc()`, 1,000 renders | 180 MB, flat |
+| `await renderAsync()`, no yield of its own, no `gc()`, 1,000 renders | 201 MB at 500 and at 1,000 |
+
+V8 collects the wrappers on its own: the pixel buffers report their bytes. `renderAsync` draws on libuv's thread pool and answers in a later turn of the loop, so a loop of it, one at a time, needs no yield of its own.
+
+**The alternatives measured.**
+- **resvg-wasm 2.6.2**, already the hosted Worker's, initialized once in Node: drawn synchronously without `free()`, 52 MB to 585 MB over 300, since wasm-bindgen's finalizers wait for the event loop too. With `free()` on both the `Resvg` and the image, 52 MB to 154 MB, its linear memory grown to the largest picture and kept. With a yield and no `free()`, 222 MB. It draws in 5.4 ms where the native build takes 2.6 ms.
+- **A newer resvg-js:** `latest` is still 2.6.2; `next` is 2.7.0-alpha.2 (January 2026). It behaves the same: synchronously 19 MB to 871 MB over 300, with a yield 81 MB, flat. Its API has no `free()` either. An alpha that changes nothing here is not taken.
+
+**The local rasterizer child** (`ResvgRasterizer`, reused across a session) was never unbounded: each picture arrives as an IPC message, and between messages the loop turns. What it held grew with the pictures in flight. Node hands over the messages that arrive together in one turn, and the child drew each straight away, synchronously, so a burst held every picture until it ended; and drawing is faster than the parent reads 8 MB answers, so the answers queued in the child as well. Child RSS, the 85 KB SVG drawn as raw pixels:
+
+| child | 1600 wide, one at a time | 1600 wide, bursts of 50 | 1920 wide, bursts of 30, 120 frames |
+|---|---|---|---|
+| synchronous, as it was | 188 MB | 543 MB, flat over 3,000 | 545 MB, 12.4 s |
+| `renderAsync` for each message as it came | 233 MB | 762 MB, 887 MB over 2,000 | |
+| one at a time, synchronous, `setImmediate` before each | 189 MB | 496 MB | |
+| one at a time, `renderAsync` | 233 MB | 264 MB, 267 MB over 3,000 | 506 MB, 10.1 s |
+| one at a time, `renderAsync`, each answer sent before the next is drawn | | | 293 MB, 11.1 s |
+
+The last is the child now (`rasterizer-child.ts`): it holds about one picture, however many are asked for at once. One at a time, 120 frames 1920 wide took 17.3 s against 20.5 s as it was: 8 MB through the IPC channel is most of a frame's cost, and nothing waits on it longer than before.
+
+**The rule, from the mechanism:** in Node, VizMode draws with resvg-js's `renderAsync`, one picture at a time, never with a synchronous `Resvg` in a loop. Each picture's memory is then given back before the next one is drawn, and nothing has to remember to yield. With the WebAssembly build, both the `Resvg` and its image are freed explicitly. This removes the cause, so no process needs retiring by its RSS or its count of renders. oxlint holds the rule (`no-restricted-imports` on `Resvg` from `@resvg/resvg-js`) in every package's `src` and `scripts`. Tests are exempt: each draws a few pictures fixed by its source, never a loop over data.
+
+**Every path that rasterizes:**
+- **The local host:** `rasterizer-child.ts` is the only place it draws. Core draws only through the host's `Rasterizer` (`session.ts`; `review.ts` through host-local's `review.ts`), and the video export's frame loop (host-local `video.ts`) through `RasterizerPool`'s children; both are this child. Core and scene never rasterize themselves: scene writes the SVG and its PNG encoder (`png.ts`, `raster.ts`) works on pixels it is given.
+- **The hosted Worker:** resvg-wasm, already freeing both in the rasterizer isolate (`raster/entry.ts`) and recycling it past 64 MB of linear memory (`engine/isolates.ts`). The card isolate (`card/entry.ts`) freed the image but left the tree to its finalizer; it now frees both. The harness (`harness.ts`) only routes to those isolates.
+- **Scripts:** `scene/scripts/illustration.ts` (the label images `anatomy.ts`, `body.ts`, `skeleton.ts` and `systems.ts` draw figures from, now async down the chain), `callouts-corpus.ts`, and mcp's `brand.ts`, `cards.ts`, `parity.ts` and `review-eval.ts` use `renderAsync`; `card-measure.ts` frees both in its wasm loop.
+
+**The test:** `rasterizer.test.ts` asks one `ResvgRasterizer` for 120 frames of a 1080p picture, 8 MB of pixels each, 30 at a time. After each burst it asserts the child's RSS is under 400 MB. The child as it was failed after the first burst, at 781 MB; now it peaks at 271 MB.
+
+**The cap.** The scratch watchdog these runs went under watched its command's process group, and pnpm starts a script in a group of its own, so a run through pnpm escaped it. `packages/host-local/test/capped.ts` finds the command's processes by parent pid, every tenth of a second, and kills them all once their RSS together passes the cap. `capped.test.ts` checks exactly that case: a hog that its parent starts in a process group and session of its own is counted and killed. Long render loops, benches and scripts that draw many pictures run under it (CLAUDE.md). It cannot follow a process whose parent exits first, since that one is reparented to launchd.
