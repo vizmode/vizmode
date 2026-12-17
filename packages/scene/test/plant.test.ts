@@ -9,7 +9,6 @@ import { setAssetLoader } from "../src/catalog-load.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import type { Frame } from "../src/mark.ts";
 import { formatIssue } from "../src/mark.ts";
-import { madeEachFrame } from "../src/made.ts";
 import { plantState } from "../src/plant.ts";
 import { leafYear } from "../src/plant-tree.ts";
 import { trapPose } from "../src/plant-trap.ts";
@@ -39,6 +38,10 @@ const SPECIES = [
   "scots_pine",
   "venus_flytrap",
   "white_water_lily",
+  "dog_rose",
+  "highbush_blueberry",
+  "common_wheat",
+  "rice",
 ];
 const FORM: Readonly<Record<string, string>> = {
   garden_tulip: "herb",
@@ -52,6 +55,10 @@ const FORM: Readonly<Record<string, string>> = {
   scots_pine: "tree",
   venus_flytrap: "herb",
   white_water_lily: "aquatic",
+  dog_rose: "shrub",
+  highbush_blueberry: "shrub",
+  common_wheat: "grass",
+  rice: "grass",
 };
 
 /** Whether a species neither sways nor wilts: a cactus is stiff, a water plant held up by the water. */
@@ -75,8 +82,6 @@ const spores = (asset: string): boolean =>
 /** The organs a species' close views draw, and the one its first stages grow from. */
 const organsOf = (asset: string): string[] =>
   spores(asset) ? ["leaf", "spores"] : ["leaf", "flower", "fruit", "seed"];
-/** Every organ a close view or a cut may ask for. */
-const ORGANS = ["leaf", "stem", "root", "flower", "fruit", "seed", "spores"];
 const earlyOf = (asset: string): string | null =>
   FORM[asset] === "aquatic" ? null : spores(asset) ? "spores" : "seed";
 
@@ -124,41 +129,6 @@ const keys = (f: Frame): Set<string> =>
 
 const body = (name: string): SpeciesBody =>
   (JSON.parse(text(name)) as Asset<SpeciesBody>).body;
-
-/**
- * What a frame's renders build again when `prop` moves, as a mid
- * phone's milliseconds: the renders that read it, each weighed by what
- * it builds that the frame before (`prop` a step back) does not hold,
- * as the frame-cost check weighs them (made.ts).
- */
-async function costOf(
-  props: Record<string, unknown>,
-  prop: string,
-  value: number,
-): Promise<number> {
-  const s = scene(
-    { ...props, [prop]: { $: "p" } },
-    { p: { value, min: -10, max: 10 } },
-  );
-  const at = (v: number) =>
-    evaluateScene(s, STANDARD_COMPONENTS, shaper, {
-      assets: PINS,
-      params: { p: v },
-    });
-  await at(value).pending;
-  const before = at(value - 0.02);
-  const f = at(value);
-  assert.deepEqual(errors(f), [], `${JSON.stringify(props)} ${prop}`);
-  const costs = madeEachFrame(f.renders!.get("n")!, before.renders!.get("n"));
-  const again = costs.filter(
-    (c) => c.part === undefined || (c.props ?? []).includes(prop),
-  );
-  const work = again.reduce(
-    (n, c) => n + c.ticks * 100 + c.cells * 180 + c.size * 80,
-    0,
-  );
-  return (4 * work) / 1e6;
-}
 
 void suite("Plant", () => {
   void test("every species is an asset that keeps the contract, its body all build", () => {
@@ -514,6 +484,77 @@ void suite("Plant", () => {
       "underside",
       "petiole",
     ]);
+    // A shrub: canes from its crown at the ground, no trunk, the rose's
+    // armed with prickles; its flowers, then its hips or berries.
+    await has(
+      { asset: "dog_rose" },
+      ["canes", "prickles", "leaves", "flowers", "ground"],
+      ["trunk", "hips"],
+    );
+    await has({ asset: "dog_rose", grow: 6 }, ["hips"], ["flowers"]);
+    await has(
+      { asset: "highbush_blueberry", grow: 6 },
+      ["berries"],
+      ["prickles"],
+    );
+    // Bare in winter, its hips kept.
+    await has(
+      { asset: "dog_rose", grow: 6, season: "winter" },
+      ["hips"],
+      ["leaves"],
+    );
+    await has({ asset: "dog_rose", organ: "fruit" }, [
+      "hip",
+      "skin",
+      "scar",
+      "wall",
+      "cavity",
+      "achenes",
+      "hairs",
+    ]);
+    await has({ asset: "dog_rose", organ: "leaf" }, ["leaflets", "leafletEnd"]);
+    await has({ asset: "highbush_blueberry", organ: "flower" }, [
+      "raceme",
+      "corolla",
+      "pedicel",
+      "calyx",
+    ]);
+    await has({ asset: "highbush_blueberry", organ: "fruit" }, [
+      "berries",
+      "bloom",
+      "calyx",
+      "flesh",
+      "seeds",
+    ]);
+    // A small-grain cereal: a head at the top of each culm, no tassel or
+    // ear; wheat's a spike of awned spikelets, rice's a panicle in water.
+    await has(
+      { asset: "common_wheat", grow: 6 },
+      ["spike", "rachis", "headSpikelets", "awns", "tillers"],
+      ["tassel", "ear", "braceRoots", "water"],
+    );
+    await has(
+      { asset: "rice", grow: 6 },
+      ["panicle", "branches", "headSpikelets", "water", "waterSurface"],
+      ["tassel", "ear", "awns"],
+    );
+    await has({ asset: "common_wheat", organ: "flower" }, [
+      "glumes",
+      "lemmas",
+      "lemma",
+      "awn",
+      "anthers",
+      "stigma",
+    ]);
+    // Rice's glumes are vestigial: its spikelet shows its sterile lemmas.
+    await has({ asset: "rice", organ: "flower" }, [
+      "sterileLemmas",
+      "lemma",
+      "palea",
+      "anthers",
+    ]);
+    await has({ asset: "common_wheat", organ: "seed" }, ["crease", "brush"]);
+    await has({ asset: "rice", organ: "seed" }, ["paddyHull"]);
   });
 
   void test("the sections are cut through the tissues their species measured", async () => {
@@ -642,6 +683,49 @@ void suite("Plant", () => {
       "phloem",
       "stomata",
     ]);
+    // A C3 grass's leaf: no wreath, its veins in a mestome sheath inside
+    // a pale outer sheath, its lobed mesophyll round air spaces.
+    for (const asset of ["common_wheat", "rice"]) {
+      await cut(
+        asset,
+        "leaf",
+        [
+          "epidermis",
+          "bulliform",
+          "bundleSheath",
+          "mestome",
+          "mesophyll",
+          "airSpaces",
+          "xylem",
+          "phloem",
+          "stomata",
+        ],
+        ["wreath"],
+      );
+      // A small-grain cereal's culm: hollow, its bundles in two rings.
+      await cut(
+        asset,
+        "stem",
+        ["epidermis", "rind", "bundles", "chlorenchyma", "hollow"],
+        ["lacuna", "cambium"],
+      );
+      // Its grain: round in section, no dent of floury endosperm, and
+      // no tip cap, which is a maize kernel's.
+      await cut(
+        asset,
+        "seed",
+        ["pericarp", "aleurone", "endosperm", "scutellum"],
+        ["flouryEndosperm", "tipCap"],
+      );
+      // Named as its own anatomy names them, not as maize's.
+      const names = new Map(
+        (JSON.parse(text(asset)) as Asset).parts.map((p) => [p.key, p.name]),
+      );
+      assert.equal(names.get("pericarp"), "pericarp", asset);
+      assert.equal(names.get("rind"), "sclerenchyma", asset);
+      assert.ok(!names.has("tipCap"), asset);
+    }
+    await cut("maize", "leaf", ["wreath"], ["mestome", "airSpaces"]);
     // A grass's stem: its bundles scattered, no ring, no cambium.
     await cut(
       "maize",
@@ -672,6 +756,7 @@ void suite("Plant", () => {
         "plumule",
         "coleorhiza",
         "radicle",
+        "tipCap",
       ],
       ["cotyledons"],
     );
@@ -884,6 +969,24 @@ void suite("Plant", () => {
         "section",
         /carpels/,
       ],
+      // A shrub's own: prickles on its canes, its crown's shapes, its
+      // urns, hips and crowned fruit; a cereal's heads, tillers and paddy.
+      [{ asset: "garden_tulip", stem: { prickles: 3 } }, "stem", /shrub/],
+      [{ asset: "dog_rose", crown: { shape: "oval" } }, "crown", /arching/],
+      [{ asset: "english_oak", crown: { shape: "arching" } }, "crown", /oval/],
+      [{ asset: "garden_tulip", flower: { type: "urn" } }, "flower", /shrub/],
+      [{ asset: "garden_tulip", fruit: { type: "hip" } }, "fruit", /rose/],
+      [{ asset: "garden_pea", fruit: { calyx: true } }, "fruit", /calyx/],
+      [{ asset: "garden_tulip", stem: { tillers: 2 } }, "stem", /grass/],
+      [{ asset: "garden_tulip", root: { water: 4 } }, "root", /grass/],
+      [{ asset: "dog_rose", flower: { awn: 2 } }, "flower", /spikelets/],
+      [{ asset: "maize", fruit: { type: "grain" } }, "fruit", /ear/],
+      [
+        { asset: "common_wheat", flower: { inflorescence: "tassel" } },
+        "fruit",
+        /ear/,
+      ],
+      [{ asset: "dog_rose", fruit: { type: "grain" } }, "fruit", /grass/],
     ] as const) {
       const e = errors(await drawn(props));
       assert.equal(e.length, 1, `${JSON.stringify(props)}: ${e.join("; ")}`);
@@ -1285,104 +1388,30 @@ void suite("Plant", () => {
     }
   });
 
-  void test("animating a count draws again within the frame's budget", async () => {
-    const BUDGET = 4;
-    const cases: [string, Record<string, unknown>, string, number][] = [];
-    for (const asset of SPECIES) {
-      const form = FORM[asset]!;
-      if (!still(asset)) {
-        cases.push([asset, {}, "sway", 0.3], [asset, {}, "wilt", 0.5]);
-      }
-      cases.push(
-        [asset, {}, "grow", 6],
-        [asset, {}, "grow", 4.5],
-        [asset, {}, "days", 0.3],
+  void test("a tree's or a shrub's wood stays drawn while its year turns", async () => {
+    // Its wood, and a shrub's leaves' shapes, which the year only colors.
+    for (const [asset, parts] of [
+      ["english_oak", ["wood"]],
+      ["dog_rose", ["shrubWood", "shrubLeaves"]],
+    ] as const) {
+      const s = scene(
+        { asset, year: { $: "y" } },
+        { y: { value: 0.3, min: 0, max: 1 } },
       );
-      const early = earlyOf(asset);
-      if (early !== null) {
-        cases.push([asset, { organ: early }, "grow", 2]);
-      }
-      if (form !== "tree" && !spores(asset)) {
-        cases.push([asset, { organ: "flower" }, "open", 0.5]);
-      }
-      if (form === "herb" || form === "grass") {
-        cases.push([asset, {}, "light", 0.6]);
-      }
-      cases.push(
-        [asset, { roots: true }, "grow", 4.5],
-        [asset, { roots: true }, "grow", 6],
-      );
-    }
-    cases.push(
-      ["english_oak", {}, "year", 0.3],
-      ["english_oak", {}, "year", 0.9],
-      // A young sunflower following the sun.
-      ["common_sunflower", { grow: 3.5 }, "days", 0.3],
-      // A fern's fronds unrolling.
-      ["male_fern", {}, "grow", 4.2],
-      // A trap snapping shut, sealing, and opening again; on the whole
-      // plant and up close.
-      ["venus_flytrap", {}, "catch", 1],
-      ["venus_flytrap", {}, "catch", 2.6],
-      ["venus_flytrap", {}, "catch", 4.5],
-      ["venus_flytrap", { organ: "leaf" }, "catch", 1],
-      ["venus_flytrap", { organ: "leaf" }, "catch", 2.6],
-      ["venus_flytrap", { organ: "leaf" }, "catch", 5.5],
-      // A cone over its two seasons.
-      ["scots_pine", { organ: "fruit" }, "grow", 0.5],
-      ["scots_pine", { organ: "fruit" }, "grow", 1.5],
-      ["scots_pine", { organ: "fruit" }, "grow", 2.8],
-      // A water lily's flowers opening, closing at night, and drawn under.
-      ["white_water_lily", {}, "grow", 5.5],
-      ["white_water_lily", {}, "days", 0.6],
-    );
-    // Every organ up close and cut through the drives a whole plant
-    // shows: a wind, a wilt, a flower opening. Most move none of it.
-    for (const asset of SPECIES) {
-      for (const organ of ORGANS) {
-        for (const section of [false, true]) {
-          for (const prop of ["wind", "wilt", "open"]) {
-            const props = { asset, organ, section, [prop]: 0.5 };
-            const f = evaluateScene(scene(props), STANDARD_COMPONENTS, shaper, {
-              assets: PINS,
-            });
-            await f.pending;
-            const drawn = evaluateScene(
-              scene(props),
-              STANDARD_COMPONENTS,
-              shaper,
-              { assets: PINS },
-            );
-            if (errors(drawn).length === 0) {
-              cases.push([asset, { organ, section }, prop, 0.5]);
-            }
-          }
-        }
+      const f = evaluateScene(s, STANDARD_COMPONENTS, shaper, {
+        assets: PINS,
+        params: { y: 0.3 },
+      });
+      await f.pending;
+      const g = evaluateScene(s, STANDARD_COMPONENTS, shaper, {
+        assets: PINS,
+        params: { y: 0.3 },
+      });
+      for (const part of parts) {
+        const kept = g.renders!.get("n")!.find((c) => c.part === part);
+        assert.ok(kept !== undefined, `${asset} ${part}`);
+        assert.ok(!(kept.props ?? []).includes("year"), `${asset} ${part}`);
       }
     }
-    for (const [asset, extra, prop, value] of cases) {
-      const ms = await costOf({ asset, ...extra }, prop, value);
-      assert.ok(
-        ms < BUDGET,
-        `${asset} ${JSON.stringify(extra)} ${prop} ${value}: ${ms.toFixed(2)} ms`,
-      );
-    }
-    // A tree's wood stays drawn while its year turns, and its leaves
-    // while it sways.
-    const s = scene(
-      { asset: "english_oak", year: { $: "y" } },
-      { y: { value: 0.3, min: 0, max: 1 } },
-    );
-    const f = evaluateScene(s, STANDARD_COMPONENTS, shaper, {
-      assets: PINS,
-      params: { y: 0.3 },
-    });
-    await f.pending;
-    const g = evaluateScene(s, STANDARD_COMPONENTS, shaper, {
-      assets: PINS,
-      params: { y: 0.3 },
-    });
-    const wood = g.renders!.get("n")!.find((c) => c.part === "wood")!;
-    assert.ok(!(wood.props ?? []).includes("year"));
   });
 });

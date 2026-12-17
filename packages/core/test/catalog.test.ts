@@ -804,10 +804,14 @@ void suite("the catalog", () => {
     // moss are plants that do not flower.
     const flowering = [
       "common_sunflower",
+      "common_wheat",
+      "dog_rose",
       "english_oak",
       "garden_pea",
       "garden_tulip",
+      "highbush_blueberry",
       "maize",
+      "rice",
       "saguaro",
       "venus_flytrap",
       "white_water_lily",
@@ -819,10 +823,25 @@ void suite("the catalog", () => {
       "male_fern",
       "scots_pine",
     ].sort();
+    // More plants than a search returns (ASSETS_MAX): every one it
+    // returns is a plant, none a "plantar" figure.
     for (const query of ["plants", "plant", "green plants"]) {
-      assert.deepEqual(await sorted(query, 11), plants, query);
+      const got = await sorted(query, 12);
+      assert.equal(got.length, 12, query);
+      assert.ok(
+        got.every((n) => plants.includes(n)),
+        `${query}: ${got.join(", ")}`,
+      );
     }
-    assert.deepEqual(await sorted("flowering plants", 8), flowering);
+    assert.deepEqual(await sorted("flowering plants", 12), flowering);
+    // The cereals, by the family NCBI names.
+    for (const query of ["grass family", "Poaceae"]) {
+      assert.deepEqual(
+        await sorted(query, 3),
+        ["common_wheat", "maize", "rice"],
+        query,
+      );
+    }
     for (const [query, name] of [
       ["oak", "english_oak"],
       ["oaks", "english_oak"],
@@ -845,6 +864,16 @@ void suite("the catalog", () => {
       ["Dionaea muscipula", "venus_flytrap"],
       ["water lily", "white_water_lily"],
       ["Nymphaea alba", "white_water_lily"],
+      ["rose", "dog_rose"],
+      ["rose hip", "dog_rose"],
+      ["Rosa canina", "dog_rose"],
+      ["blueberry", "highbush_blueberry"],
+      ["Vaccinium corymbosum", "highbush_blueberry"],
+      ["wheat", "common_wheat"],
+      ["bread wheat", "common_wheat"],
+      ["Triticum aestivum", "common_wheat"],
+      ["rice", "rice"],
+      ["Oryza sativa", "rice"],
     ]) {
       assert.equal(
         (await both.search(query!, { limit: 1 }))[0]?.name,

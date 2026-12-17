@@ -1,0 +1,234 @@
+{
+  "name": "rice",
+  "title": "Rice",
+  "plan": "Plant",
+  "build": {
+    "form": "grass",
+    "size": 90,
+    "stem": {
+      "width": 0.57,
+      "color": "#8fb45e",
+      "nodes": 13,
+      "tillers": 4,
+      "anatomy": {
+        "bundles": "ring",
+        "count": 60,
+        "diameter": 5.7,
+        "hollow": true,
+        "pith": 0.92
+      }
+    },
+    "leaf": {
+      "length": 40,
+      "width": 1.2,
+      "petiole": 20,
+      "venation": "parallel",
+      "veins": 60,
+      "arrangement": "alternate",
+      "margin": "entire",
+      "color": "#5a9a48",
+      "under": "#78ae62",
+      "anatomy": {
+        "thickness": 100,
+        "veinSpacing": 152,
+        "kranz": false,
+        "mesophyll": 7,
+        "mestome": true,
+        "bulliform": true,
+        "stomata": "both",
+        "upperDensity": 540,
+        "lowerDensity": 686
+      }
+    },
+    "flower": {
+      "type": "spikelet",
+      "inflorescence": "panicle",
+      "length": 22,
+      "width": 0.77,
+      "parts": 10,
+      "spikelets": 143,
+      "florets": 1,
+      "awn": 0,
+      "stamens": 6,
+      "anther": 0.25,
+      "color": "#9cbc68",
+      "antherColor": "#f0ecc8",
+      "stigmaColor": "#f4f0e8"
+    },
+    "fruit": {
+      "type": "grain",
+      "length": 0.55,
+      "width": 0.29,
+      "color": "#c8a060",
+      "seeds": 143
+    },
+    "seed": {
+      "length": 0.55,
+      "width": 0.29,
+      "color": "#b98a5a",
+      "germination": "hypogeal",
+      "cotyledons": 1,
+      "endosperm": true,
+      "testa": 7,
+      "aleurone": 20,
+      "embryo": 0.25,
+      "hulled": true
+    },
+    "root": {
+      "type": "fibrous",
+      "depth": 20,
+      "spread": 25,
+      "color": "#e6dcc0",
+      "brace": 0,
+      "water": 4
+    }
+  },
+  "terms": {
+    "common": [
+      "rice",
+      "Asian rice",
+      "Asian cultivated rice",
+      "rice plant",
+      "paddy rice",
+      "paddy"
+    ],
+    "scientific": ["Oryza sativa"],
+    "ncbitaxon": ["NCBITaxon:4530"]
+  },
+  "sources": [
+    "nsw_flora",
+    "nwta_grasses",
+    "grass_genera",
+    "arkansas_rice",
+    "liu_2022",
+    "sasahara_1999",
+    "chonan_1974",
+    "chatterjee_2016",
+    "smillie_2012",
+    "karki_2013",
+    "wang_2017",
+    "ouyang_2017",
+    "du_2022",
+    "bai_2021",
+    "rebolledo_2016",
+    "bhat_riar_2016",
+    "fao_rice",
+    "liang_2025",
+    "ecfr_seedlings",
+    "arai_sanoh_2014",
+    "lucob_agustin_2021",
+    "zhang_2012"
+  ],
+  "cites": [
+    {
+      "source": "nsw_flora",
+      "url": "https://plantnet.rbgsyd.nsw.gov.au/cgi-bin/NSWfl.pl?page=nswfl&lvl=sp&name=Oryza~sativa",
+      "facts": "tufted semi-aquatic annuals to short-lived perennials to 1.2 m high; culms erect, smooth, 3-4 nodes; ligule membranous, 3-16 mm, triangular; auricles membranous, curved, usually hairy; blade 6-11 mm wide; panicle open, nodding, 8-21 cm long and to 5 cm wide; spikelets solitary, c. 7 mm long excluding the awn and 3 mm wide; florets 3, the lowest 2 sterile; glumes scale-like, c. 0.25 mm; sterile lemmas c. 2 mm, awnless, without a palea; fertile lemma 6-7 mm, 5-nerved, awned, the awn terminal, straight, to 46 mm; palea nearly as long as the lemma; judged from it: 1 floret a spikelet, its fertile one, the two sterile lemmas below it vestigial; awnless: the species is described awned to 46 mm, but the rice most grown is awnless, and is drawn so"
+    },
+    {
+      "source": "nwta_grasses",
+      "url": "https://grasses-africa.linnaeus.naturalis.nl/linnaeus_ng/app/views/species/taxon.php?id=54110",
+      "facts": "an annual with spongy culms 0.4-1 m high; leaves papery, bright green, the lower ones 30-40 cm long and up to 12 mm broad; ligule up to 4 cm; panicle 20-30 cm long, its lower branches up to 12 cm; spikelets elliptic, green, 9 mm long and 3 mm broad; two basal sterile lemmas 2.5-3 mm; anthers pale yellow-white; judged from it: the blade 40 cm long and 1.2 cm wide, the top of its 30-40 cm and its 12 mm; the leaves bright green, paler beneath, and the culm a yellower green; the sheath 20 cm long, which no source measures; the stigmas white, their color unrecorded"
+    },
+    {
+      "source": "grass_genera",
+      "url": "https://www.delta-intkey.com/grass/www/oryza.htm",
+      "facts": "(the genus Oryza) culms 30-300 cm, internodes hollow; spikelets 4-12 mm, strongly compressed; glumes minute or a two-lobed cupule; two sterile florets, vestigial, without paleas; one fertile floret; awns when present apical; palea one-keeled; lodicules 2; stamens 6; anthers 2-3 mm; stigmas 2; embryo small; endosperm hard, compound starch grains; leaf blade C3, a mestome sheath (XyMS+), mesophyll not radiate, of arm cells; bulliforms in regular adaxial groups; sclerenchyma girders in most bundles; stomata 24-28.5 µm long; culm bundles in one or two rings; judged from it: the anther 0.25 cm long, the middle of the genus's 2-3 mm, as no measure of the species' was found"
+    },
+    {
+      "source": "arkansas_rice",
+      "url": "https://www.uaex.uada.edu/publications/pdf/mp192/chapter-2.pdf",
+      "facts": "an annual grass with round, hollow, jointed culms; narrow, flat leaf blades on sheaths, sickle-shaped hairy auricles, small ligules; terminal panicles; 10-20 leaves on the main culm by cultivar, 13 on its example plant; tillering begins at the fifth leaf; two to five panicle-bearing tillers a plant in direct-seeded fields, 10 to 30 transplanted; the top five internodes with the final five leaves; nodal roots from the coleoptile's node, lateral roots off the radicle; anthesis lasts 1 to 2½ hours, generally between 9 a.m. and 3 p.m.: the lemma and palea open, the filaments elongate, the anthers exsert, the feathery stigma shows and the spikelet closes with the anthers left outside; mostly self-pollinating, about 1% crossed; a panicle flowers from its branch tips downward over 4 to 7 days; judged from it: 13 leaves on the main culm, its example's; 4 tillers beside the main culm, toward the top of its two to five, as in a flooded drill-seeded field"
+    },
+    {
+      "source": "liu_2022",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9681888/",
+      "facts": "four cultivars: the fresh culm 2.1-2.8 mm across at its top, 4.2-4.7 mm at its middle and 4.7-6.2 mm at its bottom, between the lowest node and the root (averages 5.6-5.8 mm); the fresh basal culm's wall 232-251 µm thick (Table 2, T (µm) fresh), the dried wall uneven, 203-222 µm at its bulges and 61-118 µm at its depressions; culms 59-68 cm long, with 3-4 nodes; judged from it: the culm cut at its base, 5.7 mm across with a 0.24 mm wall, so the hollow 0.92 of the radius (1 − 0.24/2.85), drawn 0.57 cm wide; the plant 90 cm tall, its 59-68 cm culm with a 22 cm panicle above it"
+    },
+    {
+      "source": "sasahara_1999",
+      "url": "https://www.jstage.jst.go.jp/article/jsbbr1999/1/2/1_2_77/_article/-char/en",
+      "facts": "29 japonica varieties: 9.6 to 18.9 large bundles in the peduncle; the bundles to primary branches about 1.2; judged from it: 60 bundles in both rings at the culm's base, which no source counts, more than the peduncle's large and small together, as the base is more than twice as wide (liu_2022)"
+    },
+    {
+      "source": "chonan_1974",
+      "url": "https://www.jstage.jst.go.jp/article/jcs1927/43/3/43_3_425/_article/-char/en",
+      "facts": "large bundles run down from the blade through the sheath and two internodes; small bundles lie midway between large ones in the blade, some running through the sheath and one internode, the rest ending at the blade's base"
+    },
+    {
+      "source": "chatterjee_2016",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5085062",
+      "facts": "IR64's leaf 74 µm thick (53.7-375.7 µm across Oryza); O. sativa about 5 veins a millimeter of leaf width; a typical Oryza leaf 7-8 mesophyll cells between veins, elliptical, flattened and profusely lobed; 12-13 bundle sheath cells round an IR64 minor vein; bulliform cells midway between veins, large ones only on the upper side; judged from it: 7 lobed mesophyll cells across between two veins, of its 7-8; 60 veins across the 1.2 cm blade at its 5 a millimeter"
+    },
+    {
+      "source": "smillie_2012",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3421994/",
+      "facts": "wild-type IR64: 152.4 ± 7.7 µm between adjacent minor veins and 146 µm from a minor vein to a major one; 4.8 veins a millimeter of leaf width; most interveinal regions four to eight mesophyll cells; the leaf 133.5 ± 8.8 µm thick at a major vein; judged from it: the veins 152 µm apart, though it does not say whether center to center, and its 4.8 veins a millimeter would set them 208 µm apart; the blade 100 µm thick between its veins, between IR64's 74 µm (chatterjee_2016) and this 133.5 µm at a major vein, the 70-92 µm of mesophyll (ouyang_2017) and two epidermises, which no source measures"
+    },
+    {
+      "source": "karki_2013",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4883725/",
+      "facts": "in rice more than 90% of the chloroplasts are in the mesophyll cells, where a C4 leaf's bundle sheath cells are enlarged and hold as many; C4 leaves about 2 mesophyll cells between veins; rice fewer than 6 veins a millimeter"
+    },
+    {
+      "source": "wang_2017",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5678070/",
+      "facts": "little bundle sheath to mesophyll in a rice leaf; only small undifferentiated plastids in wild-type rice's mestome sheath cells"
+    },
+    {
+      "source": "ouyang_2017",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5853379/",
+      "facts": "six O. sativa genotypes: 460.0-621.0 stomata a square millimeter above and 639.4-732.7 below; mesophyll 70.1-91.6 µm thick; judged from it: 540 above and 686 below, the middles of its ranges"
+    },
+    {
+      "source": "du_2022",
+      "url": "https://www.mdpi.com/2073-4395/12/8/1814",
+      "facts": "173 accessions: flag leaves 12.83-43.35 cm long and 1.08-2.44 cm wide"
+    },
+    {
+      "source": "bai_2021",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8421479/",
+      "facts": "340 accessions: panicles 11.5-37.1 cm long (means 22.1 and 20.1 cm), with 4.8-17.0 primary branches (means 10.7 and 9.0) and 7.6-61.0 secondary ones; judged from it: the panicle 22 cm long, with 10 primary branches"
+    },
+    {
+      "source": "rebolledo_2016",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5029283/",
+      "facts": "225 indica accessions: 73-258 spikelets a panicle transplanted (mean 143.11), 51-169 direct-seeded (mean 102.57); panicles 13.1-37.9 cm; 6-22 primary branches; judged from it: 143 spikelets a panicle, and a grain in each, as no source counts the unfilled"
+    },
+    {
+      "source": "bhat_riar_2016",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5223260/",
+      "facts": "Kashmir cultivars: paddy (the grain in its hull) 6.87-8.57 mm long, 2.89-3.92 mm wide and 2.02-2.44 mm thick; brown rice 5.06-5.88 mm long, 2.46-3.25 mm wide and 1.78-2.20 mm thick; judged from it: the hull, the spikelet's lemma and palea, 0.77 cm long, the middle of its paddy's lengths; the brown rice 0.55 × 0.29 cm, the middles of its"
+    },
+    {
+      "source": "fao_rice",
+      "url": "https://www.fao.org/4/t0567e/t0567e07.htm",
+      "facts": "the hull about 20% of rough rice's weight (16-28%); brown rice 1-2% pericarp, 4-6% aleurone with the nucellus and seed coat, 1% germ, 2% scutellum and 90-91% endosperm; the aleurone one to five layers of cells; judged from it: the pericarp 7 µm thick and the aleurone 20 µm, which no source measures: 1.5% of the grain spread as a shell round a 5.5 × 2.9 × 2.0 mm grain is about 7 µm, and its 4-6% about 24 µm, most of it aleurone; the embryo 0.25 of the grain's length, as it is small (grass_genera) and with its scutellum 3% of the grain; the brown rice light brown and its hull straw, their tones unrecorded"
+    },
+    {
+      "source": "liang_2025",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12010395/",
+      "facts": "in rice the aleurone's layers vary round the grain, thicker on its dorsal side than its ventral; the subaleurone four to six layers of cells"
+    },
+    {
+      "source": "ecfr_seedlings",
+      "url": "https://www.govinfo.gov/content/pkg/CFR-2012-title7-vol3/pdf/CFR-2012-title7-vol3-sec201-56-5.pdf",
+      "facts": "rice: germination hypogeal; the food reserve the endosperm, the scutellum staying inside the seed; the coleoptile elongates and pushes through the soil or the water's surface, the mesocotyl elongating by variety and conditions; a primary root and seminal roots, hard to tell apart"
+    },
+    {
+      "source": "arai_sanoh_2014",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4080195",
+      "facts": "paddy cores from the surface to the plow pan, about 200 mm deep; IR64's roots 20.3 cm a cubic centimeter at 0-5 cm, 6.5 at 5-10 cm and 2.9 at 10-20 cm, 20 days after heading; in upland fields IR64's roots about 20 cm deep; 13.5 panicles a hill; judged from it: the roots 20 cm deep, to the plow pan, and 25 cm across, which no source measures"
+    },
+    {
+      "source": "lucob_agustin_2021",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7973496/",
+      "facts": "rainfed lowland fields have a hardpan about 20 cm under the surface; S-type lateral roots short, unbranched and thin, L-type long, branched and thick"
+    },
+    {
+      "source": "zhang_2012",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3539349/",
+      "facts": "continuously flooded rice: water kept 3-5 cm deep from 7 days after transplanting until 7 days before maturity; judged from it: 4 cm of water standing over the paddy, the middle of its 3-5 cm"
+    }
+  ]
+}

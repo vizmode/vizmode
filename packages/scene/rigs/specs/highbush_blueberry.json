@@ -1,0 +1,203 @@
+{
+  "name": "highbush_blueberry",
+  "title": "Highbush blueberry",
+  "plan": "Plant",
+  "build": {
+    "form": "shrub",
+    "size": 230,
+    "deciduous": true,
+    "stem": {
+      "width": 2.5,
+      "color": "#7d6a5a"
+    },
+    "crown": {
+      "width": 230,
+      "shape": "upright",
+      "limbs": 18
+    },
+    "leaf": {
+      "kind": "simple",
+      "length": 6,
+      "width": 2.5,
+      "widest": 0.45,
+      "base": "cuneate",
+      "apex": "acute",
+      "margin": "entire",
+      "petiole": 0.6,
+      "arrangement": "alternate",
+      "color": "#4f7f3f",
+      "under": "#8fae80",
+      "autumn": "#b0302a",
+      "anatomy": {
+        "thickness": 178,
+        "epidermis": 18,
+        "palisade": 1,
+        "palisadeShare": 0.36,
+        "stomata": "lower",
+        "lowerDensity": 355,
+        "hairs": false
+      }
+    },
+    "flower": {
+      "type": "urn",
+      "parts": 5,
+      "length": 0.9,
+      "width": 0.8,
+      "color": "#f6f2ea",
+      "stamens": 10,
+      "style": 0.75,
+      "locules": 5,
+      "ovules": 50,
+      "sepals": 5,
+      "sepalColor": "#9ab87a",
+      "count": 9,
+      "pedicel": 1,
+      "where": "axillary"
+    },
+    "fruit": {
+      "type": "berry",
+      "length": 0.8,
+      "width": 0.8,
+      "color": "#4a5f8f",
+      "unripe": "#8aa860",
+      "inner": "#e4ead8",
+      "seeds": 50,
+      "calyx": true
+    },
+    "seed": {
+      "length": 0.075,
+      "width": 0.053,
+      "color": "#5e3c26",
+      "germination": "epigeal",
+      "cotyledons": 2,
+      "endosperm": true
+    },
+    "root": {
+      "type": "fibrous",
+      "depth": 60,
+      "spread": 60,
+      "anatomy": {
+        "hairLength": 0
+      }
+    }
+  },
+  "terms": {
+    "common": [
+      "highbush blueberry",
+      "northern highbush blueberry",
+      "American blueberry",
+      "swamp blueberry",
+      "blueberry",
+      "blueberries",
+      "blueberry bush"
+    ],
+    "scientific": ["Vaccinium corymbosum"],
+    "ncbitaxon": ["NCBITaxon:69266"]
+  },
+  "sources": [
+    "nrcs_blueberry",
+    "usda_seed_manual",
+    "go_botany",
+    "vt_dendrology",
+    "uconn_plants",
+    "ncsu_plants",
+    "illinois_wildflowers",
+    "osu_blueberry",
+    "umass_blueberry",
+    "uvm_blueberry",
+    "la_rosa_2017",
+    "el_horri_2025",
+    "blanke_2024",
+    "kim_2015",
+    "arrington_2018",
+    "doi_2018",
+    "gunther_2020"
+  ],
+  "cites": [
+    {
+      "source": "nrcs_blueberry",
+      "url": "https://plants.sc.egov.usda.gov/DocumentLibrary/plantguide/pdf/pg_vaco.pdf",
+      "facts": "shrubs 2-3(-4) m tall, crown-forming; twigs warty and yellow-green; leaves deciduous, alternate, simple, narrow to broadly elliptic or ovate, 3.8-8.2 cm long, edges smooth and ciliate to toothed; flowers 8-10 in a cluster, 6-12 mm long, urn-shaped, white, 5 petals; berries 5-12 mm wide, blue to blue-black, many-seeded; judged from it: 9 flowers to a cluster, the middle of its 8-10; the leaf 6 cm long, the middle of its 3.8-8.2 cm, widest a little below its middle (0.45 of its length), between elliptic and ovate, tapering to a cuneate base and an acute tip"
+    },
+    {
+      "source": "usda_seed_manual",
+      "url": "https://fs.usda.gov/nsl/Wpsm 2008/VWYZ genera.pdf",
+      "facts": "V. corymbosum: height 230 ± 60 cm; mature fruit dull black to blue and glaucous; berry 8 ± 1 mm across; flowers white, occasionally tinged pink; berries many-seeded with a persistent calyx; judged from it: 2 cotyledons, a eudicot's, and germination epigeal, which no source here states"
+    },
+    {
+      "source": "go_botany",
+      "url": "https://gobotany.nativeplanttrust.org/species/vaccinium/corymbosum/",
+      "facts": "several stems from the base; leaves simple, alternate, deciduous, blade 38-80 x 20-30 mm, entire or serrulate, ciliate; flowers in a raceme, white or pink; corolla 5-10 mm; berry blue or black, 6-12 mm across"
+    },
+    {
+      "source": "vt_dendrology",
+      "url": "https://dendro.cnre.vt.edu/dendrology/syllabus/factsheet.cfm?ID=583",
+      "facts": "leaves alternate, simple, deciduous, elliptical, entire or serrated, green above, paler below; flowers small, white, bell-shaped, in clusters; fruit a small (1/3 inch) dark blue berry; bark gray-brown to reddish brown, very shreddy; an upright shrub with several main stems; judged from it: the canes gray-brown"
+    },
+    {
+      "source": "uconn_plants",
+      "url": "https://plantdatabase.uconn.edu/detail.php?pid=517",
+      "facts": "a multistemmed shrub, 6' to 12' tall with equal width; old stems gray-brown; leaves dark green above, lighter beneath, red, orange, purple and yellow in fall; flowers urn-shaped, white to very light pink, in groups in the leaf axils; berry blue-black; judged from it: the crown as wide as the shrub is tall, 230 cm"
+    },
+    {
+      "source": "ncsu_plants",
+      "url": "https://plants.ces.ncsu.edu/plants/vaccinium-corymbosum/",
+      "facts": "height 6-12 ft, width 6-10 ft; erect, multi-stemmed; leaves blue-green in summer with lighter undersides; fruit from green to pink to ripe"
+    },
+    {
+      "source": "illinois_wildflowers",
+      "url": "https://illinoiswildflowers.info/trees/plants/hb_blueberry.html",
+      "facts": "petiole about 1/4 in.; upper surface dark green, lower pale green; pedicels up to 1/2 in.; flowers about 1/3 in. (8 mm) long, the corolla white to pinkish white with 5 short recurved teeth; calyx light green with 5 short broad teeth; 10 included stamens; one style; berries about 1/3 in. (8 mm) across, blue to blue-black with a white bloom; leaves red in autumn; judged from it: the pedicel 1 cm, under its 1/2 in.; the leaf's colors, dark green above, pale beneath, red in autumn; the calyx light green; the berry a glaucous blue, green before"
+    },
+    {
+      "source": "osu_blueberry",
+      "url": "https://extension.oregonstate.edu/crop-production/berries/how-blueberry-plants-develop-grow",
+      "facts": "roots fine and shallow; 50% to 60% of roots in the top foot of soil; most roots within 8 to 12 inches of the crown; about seven to ten flowers a bud by cultivar; about 10 stamens; the calyx ends up at the tip of the berry; judged from it: the roots 60 cm deep, twice the top foot that holds half of them, and 60 cm across, 30 cm a side of the crown"
+    },
+    {
+      "source": "umass_blueberry",
+      "url": "https://www.umass.edu/agriculture-food-environment/fruit/ne-small-fruit-management-guide/highbush-blueberries",
+      "facts": "a root system primarily of fine, fibrous roots near the soil surface; these roots lack root hairs"
+    },
+    {
+      "source": "uvm_blueberry",
+      "url": "https://www.uvm.edu/news/extension/pruning-highbush-blueberries",
+      "facts": "a full-size bush at about eight years has 15 to 20 canes; canes removed before they reach one inch across; judged from it: 18 canes, and a cane 2.5 cm across at its base"
+    },
+    {
+      "source": "la_rosa_2017",
+      "url": "https://www.redalyc.org/journal/1803/180353882006/html/",
+      "facts": "leaf bifacial, palisade over spongy parenchyma; stomata entirely on the abaxial side; no trichomes on either side; seeds 0.49-1.02 mm long and 0.44-0.61 mm wide, dark brown when ripe; the seed coat of sclerenchyma, cells with walls 13.41 um thick; endosperm, storing lipids; judged from it: the seed 0.75 x 0.53 mm, the middle of its ranges; one row of palisade, the rows uncounted"
+    },
+    {
+      "source": "el_horri_2025",
+      "url": "https://www.mdpi.com/2073-4395/15/7/1708",
+      "facts": "'Duke', control leaves: sectioned leaf 177.8 um thick, upper epidermis 10.10%, palisade 28.38%, spongy parenchyma 50.21%, lower epidermis 8.22% of it; the upper epidermis 18 um (10.10% of 177.8) and the palisade's share of the mesophyll 0.36 (28.38 / 78.59)"
+    },
+    {
+      "source": "blanke_2024",
+      "url": "https://www.mdpi.com/2311-7524/10/6/606",
+      "facts": "'Elliott': five white petals and five sepals; the sepals persist, green, at the berry's tip; leaves 330-380 abaxial stomata a square millimeter (355 their middle)"
+    },
+    {
+      "source": "kim_2015",
+      "url": "https://koreascience.kr/article/JAKO201525966607259.pdf",
+      "facts": "stamens 10.0-10.8 by cultivar, 5.5-7.3 mm long; style 7.5-9.8 mm; pistil of five carpels; ovules an ovary 39-67 on average by cultivar; judged from it: the style 0.75 cm, the shortest of its means, toward arrington_2018's shorter ones; 50 ovules"
+    },
+    {
+      "source": "arrington_2018",
+      "url": "https://www.longdom.org/open-access/floral-morphology-differs-among-new-northern-highbush-blueberry-cultivars-17099.html",
+      "facts": "corolla length 9.2, 7.8, 8.1 and 8.4 mm, width 8.9, 7.0, 7.3 and 7.3 mm, style 6.0, 4.9, 4.8 and 5.7 mm ('Duke', 'Blue Ribbon', 'Top Shelf', 'Cargo'); judged from it: the corolla 0.9 cm long and 0.8 cm wide"
+    },
+    {
+      "source": "doi_2018",
+      "url": "https://www.mdpi.com/2223-7747/7/4/96",
+      "facts": "blueberries contain many (about 50) small seeds a berry"
+    },
+    {
+      "source": "gunther_2020",
+      "url": "https://www.frontiersin.org/article/10.3389/fpls.2020.00545/full",
+      "facts": "anthocyanins confined to the fruit's skin, its flesh colorless; judged from it: the flesh a pale greenish white"
+    }
+  ]
+}

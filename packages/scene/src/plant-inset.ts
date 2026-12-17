@@ -36,6 +36,7 @@ function youngHeight(b: PlantBuild): number {
 import { heightAt } from "./plant-herb.ts";
 import { SOIL, filled, stroked } from "./plant-organs.ts";
 import { heightAt as treeHeightAt } from "./plant-tree.ts";
+import { shrubHeightAt } from "./plant-shrub.ts";
 import type { PlantBuild, PlantState } from "./plant-types.ts";
 
 interface Whole {
@@ -82,6 +83,8 @@ function heightOf(b: PlantBuild): (g: number) => number {
   switch (b.form) {
     case "tree":
       return treeHeightAt;
+    case "shrub":
+      return shrubHeightAt;
     case "fern":
       return fernHeightAt;
     case "moss":

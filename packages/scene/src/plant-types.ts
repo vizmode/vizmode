@@ -9,6 +9,7 @@ import type { Blade } from "./plant-geom.ts";
 export const PLANT_FORMS = [
   "herb",
   "tree",
+  "shrub",
   "grass",
   "fern",
   "moss",
@@ -55,6 +56,13 @@ export interface LeafAnatomy {
   readonly kranz: boolean;
   /** Between a parallel-veined leaf's veins, center to center, µm. */
   readonly veinSpacing: number;
+  /**
+   * A C3 grass's mesophyll cells across between two veins' sheaths,
+   * lobed (arm cells); and its inner, mestome sheath of small
+   * thick-walled cells without chloroplasts inside the outer one.
+   */
+  readonly mesophyll: number;
+  readonly mestome: boolean;
   /** A grass's bulliform cells, large and clear, in the upper epidermis between its veins. */
   readonly bulliform: boolean;
   /** A moss leaf's lamellae, ridges of cells along its upper face: how many across it, how many cells tall, their top cells notched. */
@@ -148,6 +156,13 @@ export interface Stem {
   /** Its arms, and where up the stem they start, over its height. */
   readonly arms: number;
   readonly armsAt: number;
+  /** A shrub's prickles: how many to 10 cm of cane, a prickle's length, cm, and whether it hooks back. */
+  readonly prickles: number;
+  readonly prickle: number;
+  readonly hooked: boolean;
+  readonly prickleColor: string;
+  /** A grass's tillers: the shoots from its base beside the main one, each a culm with its own leaves and head. */
+  readonly tillers: number;
   readonly anatomy?: Partial<StemAnatomy>;
 }
 
@@ -158,7 +173,8 @@ export type FlowerType =
   | "pea"
   | "catkin"
   | "spikelet"
-  | "cone";
+  | "cone"
+  | "urn";
 
 export interface Flower {
   readonly type: FlowerType;
@@ -208,6 +224,18 @@ export interface Flower {
   /** A conifer's pollen cones: each one's length, cm, and their color; `count` of them in a cluster. */
   readonly male: number;
   readonly maleColor: string;
+  /**
+   * How a grass bears its spikelets: a tassel of male ones at its top,
+   * its female ones in an ear in an axil (maize's); a spike of them
+   * stalkless up its axis (wheat's); a panicle on branching stalks
+   * (rice's). `length` is the tassel's, spike's or panicle's, `width` a
+   * spikelet's length, `parts` a tassel's or a panicle's branches.
+   */
+  readonly inflorescence: "tassel" | "spike" | "panicle";
+  /** A spike's or a panicle's spikelets, and each one's florets (in `florets`). */
+  readonly spikelets: number;
+  /** The bristle off a grass floret's lemma, cm; 0 where it has none. */
+  readonly awn: number;
 }
 
 export type FruitType =
@@ -217,7 +245,9 @@ export type FruitType =
   | "acorn"
   | "ear"
   | "berry"
-  | "cone";
+  | "cone"
+  | "hip"
+  | "grain";
 
 export interface Fruit {
   readonly type: FruitType;
@@ -237,6 +267,8 @@ export interface Fruit {
   /** A cone's scales, and its color while it grows, green. */
   readonly scales: number;
   readonly unripe: string;
+  /** Whether its calyx's lobes stay on at its tip, as on a fruit from an inferior ovary. */
+  readonly calyx: boolean;
 }
 
 export interface Seed {
@@ -262,6 +294,9 @@ export interface Seed {
   /** A winged seed's wing, its length, cm, and its color. */
   readonly wing: number;
   readonly wingColor: string;
+  /** A grain's crease down its face (wheat's); a grain shed in its hull, its lemma and palea (rice's). */
+  readonly crease: boolean;
+  readonly hulled: boolean;
 }
 
 export interface Root {
@@ -277,6 +312,8 @@ export interface Root {
   readonly nodules: boolean;
   /** A grass's brace roots: the whorls of them from its lowest nodes above the ground. */
   readonly brace: number;
+  /** Water standing over the ground it grows in, cm, as in a rice paddy; 0 where none. */
+  readonly water: number;
   readonly anatomy?: Partial<RootAnatomy>;
 }
 
@@ -365,8 +402,19 @@ export interface Trunk {
 
 export interface Crown {
   readonly width: number;
-  /** Spreading, oval or round; flat, an old pine's, high on a long bole. */
-  readonly shape: "spreading" | "oval" | "round" | "flat";
+  /**
+   * A tree's spreading, oval or round; flat, an old pine's, high on a
+   * long bole. A shrub's canes arching over (a rose's), standing up in
+   * a vase (a blueberry's), or round.
+   */
+  readonly shape:
+    | "spreading"
+    | "oval"
+    | "round"
+    | "flat"
+    | "arching"
+    | "upright";
+  /** A tree's limbs, or a shrub's canes from its crown. */
   readonly limbs: number;
   readonly tortuous: number;
   readonly seed: number;

@@ -59,6 +59,7 @@ import type { PlantBuild, PlantState } from "./plant-types.ts";
 import type { V3 } from "./tube.ts";
 import { add3, cross3, dot3, norm3, scale3 } from "./tube.ts";
 import * as libm from "./libm.ts";
+import { drawCerealHead } from "./plant-cereal.ts";
 
 interface Whole {
   readonly els: Element[];
@@ -383,6 +384,77 @@ function swayAt(z: number, H: number, bend: number): number {
   return bend * H * 0.14 * libm.pow(z / Math.max(H, 1e-6), 2);
 }
 
+/**
+ * A grass's tillers: shoots from the buds at its base beside the main
+ * one, each a culm with its own leaves and head. They are drawn as the
+ * main culm is, behind it, a little shorter, leaning out either side
+ * and turned so their leaves face another way.
+ */
+function tillered(
+  els: Element[],
+  pts: Vec[],
+  anchors: Record<string, Vec>,
+  ground: number,
+  b: PlantBuild,
+): void {
+  const culm = els.splice(ground);
+  const shoots: Element[] = [];
+  const main = [...pts];
+  const n = b.stem.tillers;
+  for (let i = 0; i < n; i++) {
+    const side = i % 2 === 0 ? 1 : -1;
+    const step = Math.floor(i / 2) + 1;
+    const lean = side * (7 + 6 * (step - 1)) * DEG;
+    const s = Math.max(0.7, 0.95 - 0.05 * step);
+    // Every other one mirrored, its leaves the other way round.
+    const flip = i % 4 < 2 ? -1 : 1;
+    shoots.push(
+      group({ rotate: -lean / DEG, scale: [flip * s, s] }, [group({}, culm)]),
+    );
+    const [c, sn] = [libm.cos(-lean), libm.sin(-lean)];
+    for (const [x, y] of main) {
+      const [px, py] = [flip * s * x, s * y];
+      pts.push([px * c - py * sn, px * sn + py * c]);
+    }
+    if (i === 0) {
+      const top = anchors["top"]!;
+      const [px, py] = [flip * s * top[0], s * top[1]];
+      anchors["tillers"] = [(px * c - py * sn) * 0.6, (px * sn + py * c) * 0.6];
+    }
+  }
+  els.push(group({ key: "tillers" }, shoots), ...culm);
+}
+
+/** Water standing over the ground, a paddy's, `root.water` deep: clear, the stems' feet seen through it. */
+function flooded(els: Element[], pts: Vec[], b: PlantBuild, w: View): void {
+  let [x0, x1] = [Infinity, -Infinity];
+  for (const [x] of pts) {
+    x0 = Math.min(x0, x);
+    x1 = Math.max(x1, x);
+  }
+  const side = Math.max(Math.abs(x0), Math.abs(x1), b.size * 0.2 * w.k) * 1.05;
+  const d = b.root.water * w.k;
+  const sheet: Vec[] = [
+    [-side, 0],
+    [side, 0],
+    [side, d],
+    [-side, d],
+  ];
+  els.push(filled(sheet, "#6f9fc0", { key: "water", opacity: 0.45 }));
+  els.push(
+    stroked(
+      [
+        [-side, d],
+        [side, d],
+      ],
+      "#9cc4dc",
+      Math.max(d * 0.08, 0.004),
+      { key: "waterSurface" },
+    ),
+  );
+  pts.push(...sheet);
+}
+
 /** The whole grass at its state. */
 export function drawGrass(
   w: View,
@@ -466,6 +538,7 @@ export function drawGrass(
       },
     ),
   );
+  const ground = els.length;
   const anchors: Record<string, Vec> = { base: [0, 0] };
   if (H * w.k < 0.003) {
     return { els, pts, anchors };
@@ -586,7 +659,8 @@ export function drawGrass(
     anchors["braceRoots"] = braces[1]!.at(-3)!;
   }
   // The ear, from stage 4, silked by 5, ripe at 6.
-  const eg = smoothstep(clamp((g - 4.2) / 1.0));
+  const tasseled = b.flower.inflorescence === "tassel";
+  const eg = tasseled ? smoothstep(clamp((g - 4.2) / 1.0)) : 0;
   if (eg > 0) {
     const e = earNode(n);
     const z = nodeAt(e, n) * H;
@@ -612,7 +686,23 @@ export function drawGrass(
   }
   // The tassel, out of the top from 4.3, shedding pollen at 5.
   const tg = smoothstep(clamp((g - 4.3) / 0.6));
-  if (tg > 0) {
+  if (tg > 0 && !tasseled) {
+    // A small-grain cereal's head instead: out of the flag leaf's sheath
+    // (heading) from 4.3, in flower at 5, filling and nodding after,
+    // ripe and dry at 6.
+    const head = drawCerealHead(w, b, pageOf(w, [shift(H), 0, H]), {
+      grown: tg,
+      shed:
+        smoothstep(clamp((g - 4.8) / 0.3)) *
+        (1 - smoothstep(clamp((g - 5.2) / 0.3))),
+      fill: smoothstep(clamp((g - 5) / 0.8)),
+      dry,
+    });
+    els.push(...head.els);
+    pts.push(...head.pts);
+    anchors[b.flower.inflorescence] =
+      head.pts[Math.floor(head.pts.length * 0.4)]!;
+  } else if (tg > 0) {
     const t = drawTassel(
       w,
       b,
@@ -635,6 +725,12 @@ export function drawGrass(
     0,
     H + (tg > 0 ? b.flower.length * tg : 0),
   ]);
+  if (b.stem.tillers > 0) {
+    tillered(els, pts, anchors, ground, b);
+  }
+  if (b.root.water > 0) {
+    flooded(els, pts, b, w);
+  }
   if (bladeAnchor !== undefined) {
     anchors["blade"] = bladeAnchor;
   }
@@ -674,8 +770,11 @@ export function drawGrassLeaf(b: PlantBuild): Whole {
   for (let j = 0; j <= n; j++) {
     const u = j / n;
     const h = lf.width * k * 0.5 * strap(u);
-    // Its margins ripple, as a maize blade's do.
-    const wave = u > 0.1 && u < 0.85 ? libm.sin(u * 70) * h * 0.05 : 0;
+    // Its margins ripple where they are wavy, as a maize blade's are.
+    const wave =
+      lf.margin === "wavy" && u > 0.1 && u < 0.85
+        ? libm.sin(u * 70) * h * 0.05
+        : 0;
     const y = ys + u * lf.length * k;
     left.push([-h - wave, y]);
     right.push([h + wave, y]);
@@ -1195,6 +1294,9 @@ export function grassLeafSection(b: PlantBuild): Whole {
   const els: Element[] = [];
   const anchors: Record<string, Vec> = {};
   const t = tonesOf(b.leaf.color);
+  // A C3 grass's mesophyll is cells, lobed, with air between them; a C4
+  // grass's is drawn as the tissue its wreaths sit in.
+  const c3 = a.kranz !== true && (a.mesophyll ?? 0) > 0;
   els.push(
     filled(
       [
@@ -1203,8 +1305,8 @@ export function grassLeafSection(b: PlantBuild): Whole {
         [-x0, top],
         [x0, top],
       ],
-      mix(b.leaf.color, "#ffffff", 0.55),
-      { key: "mesophyll" },
+      mix(b.leaf.color, "#ffffff", c3 ? 0.78 : 0.55),
+      { key: c3 ? "airSpaces" : "mesophyll" },
     ),
   );
   const epi = a.epidermis ?? 15;
@@ -1228,6 +1330,7 @@ export function grassLeafSection(b: PlantBuild): Whole {
   const xylem: Vec[][] = [];
   const phloem: Vec[][] = [];
   const bulliform: Vec[][] = [];
+  const mestome: Vec[][] = [];
   const half = (T - 2 * epi) / 2;
   for (let v = 0; v < 4; v++) {
     const x = x0 + X(S * (v + 0.5));
@@ -1275,6 +1378,26 @@ export function grassLeafSection(b: PlantBuild): Whole {
         }
       }
     }
+    if (a.mestome === true) {
+      // The mestome sheath: small thick-walled cells, no chloroplasts,
+      // inside the outer sheath round the vein.
+      const m = big ? 16 : 11;
+      for (let i = 0; i < m; i++) {
+        const th = (i / m) * TAU;
+        mestome.push(
+          oval(
+            [x + libm.cos(th) * r * 0.56, libm.sin(th) * r * 0.56],
+            r * 0.1,
+            r * 0.08,
+            8,
+            th,
+          ),
+        );
+      }
+      if (v === 1) {
+        anchors["mestome"] = [x, -r * 0.56];
+      }
+    }
     if (v === 1) {
       anchors["bundleSheath"] = [x + r * 0.8, 0];
       anchors["xylem"] = [x - vr * 0.42, vr * 0.25];
@@ -1294,6 +1417,11 @@ export function grassLeafSection(b: PlantBuild): Whole {
       }
     }
   }
+  if (c3) {
+    const arms = c3Mesophyll(b, x0, top - ep, bot + ep, X, S, half);
+    els.push(...arms.els);
+    Object.assign(anchors, arms.anchors);
+  }
   if (wreath.length > 0) {
     els.push(
       group({ key: "wreath" }, [
@@ -1305,12 +1433,21 @@ export function grassLeafSection(b: PlantBuild): Whole {
   }
   els.push(
     group({ key: "bundleSheath" }, [
-      many(sheath, mix(b.leaf.color, "#ffffff", 0.15)),
+      // A C4 sheath green with its chloroplasts; a C3 one pale, few.
+      many(sheath, mix(b.leaf.color, "#ffffff", c3 ? 0.62 : 0.15)),
       walls(sheath, t.shade, 0.006),
     ]),
   );
   if (chloro.length > 0) {
     els.push(many(chloro, CHLOROPLAST, "chloroplasts"));
+  }
+  if (mestome.length > 0) {
+    els.push(
+      group({ key: "mestome" }, [
+        many(mestome, "#efe6c4"),
+        walls(mestome, "#b8a66a", 0.012),
+      ]),
+    );
   }
   els.push(many(xylem, XYLEM, "xylem"));
   els.push(many(phloem, PHLOEM, "phloem"));
@@ -1332,12 +1469,100 @@ export function grassLeafSection(b: PlantBuild): Whole {
   }
   els.push(many(stomata, "#7aa04a", "stomata"));
   anchors["stomata"] = [x0 + X(S * 2.0) + cw * 0.35, bot + ep * 0.5];
-  anchors["mesophyll"] = [x0 + X(S * 3.0), 0];
+  anchors["mesophyll"] ??= [x0 + X(S * 3.0), 0];
   return {
     els: [group({ key: "section" }, els)],
     pts: [
       [x0, bot - 0.1],
       [-x0, top + 0.1],
+    ],
+    anchors,
+  };
+}
+
+/**
+ * A C3 grass's mesophyll between its veins: `a.mesophyll` lobed cells
+ * across from one vein's sheath to the next's, stacked through the
+ * blade's thickness, each with its chloroplasts round its edge and air
+ * between them; the cells the veins' sheaths take are left out.
+ */
+function c3Mesophyll(
+  b: PlantBuild,
+  x0: number,
+  top: number,
+  bot: number,
+  X: (v: number) => number,
+  S: number,
+  half: number,
+): { els: Element[]; anchors: Record<string, Vec> } {
+  const a = b.leaf.anatomy!;
+  const across = Math.max(1, a.mesophyll ?? 1);
+  const pitch = X(S) / (across + 1.6);
+  const rc = pitch * 0.46;
+  const rows = Math.max(1, Math.round((top - bot) / (pitch * 0.92)));
+  const dy = (top - bot) / rows;
+  const cells: Vec[][] = [];
+  const chloro: Vec[][] = [];
+  const anchors: Record<string, Vec> = {};
+  for (let v = -1; v <= 4; v++) {
+    const xv = x0 + X(S * (v + 0.5));
+    const big = ((v % 2) + 2) % 2 === 0;
+    const r = X(big ? half * 0.95 : Math.min(half * 0.7, S * 0.28));
+    for (let j = 0; j < across; j++) {
+      const x = xv + X(S) * ((j + 0.8) / (across + 1.6));
+      if (x < x0 + rc * 0.6 || x > -x0 - rc * 0.6) {
+        continue;
+      }
+      for (let i = 0; i < rows; i++) {
+        const y = bot + dy * (i + 0.5);
+        const dl = Math.hypot(x - xv, y);
+        const dr = Math.hypot(x - (xv + X(S)), y);
+        if (Math.min(dl, dr) < r + rc * 0.55) {
+          continue;
+        }
+        const seed = v * 97 + j * 13 + i;
+        const ph = hashed(seed, 4) * TAU;
+        const ry = Math.min(rc, dy * 0.48);
+        cells.push(
+          Array.from({ length: 14 }, (_, q) => {
+            const th = (q / 14) * TAU;
+            const lobe = 1 + 0.16 * libm.cos(4 * th + ph);
+            return [
+              x + libm.cos(th) * rc * lobe,
+              y + libm.sin(th) * ry * lobe,
+            ] as Vec;
+          }),
+        );
+        for (let m = 0; m < 5; m++) {
+          const th = (m / 5) * TAU + ph;
+          chloro.push(
+            oval(
+              [x + libm.cos(th) * rc * 0.72, y + libm.sin(th) * ry * 0.72],
+              rc * 0.16,
+              rc * 0.1,
+              6,
+              th + Math.PI / 2,
+            ),
+          );
+        }
+        if (
+          v === 1 &&
+          j === Math.floor(across / 2) &&
+          anchors["mesophyll"] === undefined
+        ) {
+          anchors["mesophyll"] = [x, y];
+        }
+      }
+    }
+  }
+  const t = tonesOf(b.leaf.color);
+  return {
+    els: [
+      group({ key: "mesophyll" }, [
+        many(cells, mix(b.leaf.color, "#ffffff", 0.42)),
+        walls(cells, t.shade, 0.006),
+      ]),
+      many(chloro, CHLOROPLAST, "chloroplasts"),
     ],
     anchors,
   };
@@ -1467,17 +1692,32 @@ export function grainSection(b: PlantBuild): Whole {
   const L = 4.2;
   const W = sd.width * 1e4 * k * 0.95;
   const y0 = -L / 2;
+  // A dent grain, maize's, dented at its crown as its soft middle
+  // shrank; a wheat or rice grain rounded at both ends, its endosperm
+  // one starchy store.
+  const dent = !sd.crease && !sd.hulled;
   const outline = through(
-    [
-      [0, y0],
-      [W * 0.32, y0 + L * 0.12],
-      [W * 0.5, y0 + L * 0.72],
-      [W * 0.4, y0 + L],
-      [0, y0 + L * 0.96],
-      [-W * 0.4, y0 + L],
-      [-W * 0.5, y0 + L * 0.72],
-      [-W * 0.32, y0 + L * 0.12],
-    ],
+    dent
+      ? [
+          [0, y0],
+          [W * 0.32, y0 + L * 0.12],
+          [W * 0.5, y0 + L * 0.72],
+          [W * 0.4, y0 + L],
+          [0, y0 + L * 0.96],
+          [-W * 0.4, y0 + L],
+          [-W * 0.5, y0 + L * 0.72],
+          [-W * 0.32, y0 + L * 0.12],
+        ]
+      : [
+          [0, y0],
+          [W * 0.36, y0 + L * 0.1],
+          [W * 0.5, y0 + L * 0.5],
+          [W * 0.38, y0 + L * 0.9],
+          [0, y0 + L],
+          [-W * 0.38, y0 + L * 0.9],
+          [-W * 0.5, y0 + L * 0.5],
+          [-W * 0.36, y0 + L * 0.1],
+        ],
     6,
     true,
   );
@@ -1498,11 +1738,13 @@ export function grainSection(b: PlantBuild): Whole {
       key: "endosperm",
     }),
   );
-  els.push(
-    filled(oval([0, y0 + L * 0.66], W * 0.22, L * 0.22, 24), "#fbf6e6", {
-      key: "flouryEndosperm",
-    }),
-  );
+  if (dent) {
+    els.push(
+      filled(oval([0, y0 + L * 0.66], W * 0.22, L * 0.22, 24), "#fbf6e6", {
+        key: "flouryEndosperm",
+      }),
+    );
+  }
   const eL = L * sd.embryo;
   els.push(
     filled(
@@ -1575,24 +1817,32 @@ export function grainSection(b: PlantBuild): Whole {
       },
     ),
   );
-  els.push(
-    filled(
-      oval([0, y0 + um(150)], W * 0.1, um(220), 12),
-      toned(sd.color, -0.3),
-      {
-        key: "tipCap",
-      },
-    ),
-  );
+  // A maize kernel keeps the tip cap, its pedicel's end, where it was
+  // borne on the cob; a wheat or rice grain has none.
+  if (dent) {
+    els.push(
+      filled(
+        oval([0, y0 + um(150)], W * 0.1, um(220), 12),
+        toned(sd.color, -0.3),
+        {
+          key: "tipCap",
+        },
+      ),
+    );
+  }
   anchors["pericarp"] = [-W * 0.5, y0 + L * 0.7];
   anchors["aleurone"] = [-W * 0.42, y0 + L * 0.9];
   anchors["endosperm"] = [-W * 0.25, y0 + L * 0.45];
-  anchors["flouryEndosperm"] = [0, y0 + L * 0.66];
+  if (dent) {
+    anchors["flouryEndosperm"] = [0, y0 + L * 0.66];
+  }
   anchors["scutellum"] = [W * 0.27, y0 + eL * 0.55];
   anchors["coleoptile"] = [ax + W * 0.06, colTop - W * 0.08];
   anchors["plumule"] = [ax, (colTop + colBot) / 2];
   anchors["coleorhiza"] = [ax + W * 0.07, radBot + (radTop - radBot) * 0.3];
   anchors["radicle"] = [ax, (radTop + radBot) / 2];
-  anchors["tipCap"] = [0, y0];
+  if (dent) {
+    anchors["tipCap"] = [0, y0];
+  }
   return { els: [group({ key: "section" }, els)], pts: outline, anchors };
 }

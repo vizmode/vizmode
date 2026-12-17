@@ -30,6 +30,8 @@ import { keptPart } from "./memo.ts";
 import * as P from "./path.ts";
 import { LEGIBLE, drawInset, insetShown, small } from "./plant-inset.ts";
 import { drawOrgan, organBounds } from "./plant-close.ts";
+import { drawShrub } from "./plant-shrub.ts";
+import { hollowCulmSection } from "./plant-cereal.ts";
 import {
   drawCapsule,
   drawCotyledons,
@@ -116,6 +118,8 @@ const leafAnatomy = z.object({
   hairs: z.boolean().optional(),
   kranz: z.boolean().optional(),
   veinSpacing: z.number().min(20).max(5000).optional(),
+  mesophyll: z.number().int().min(1).max(20).optional(),
+  mestome: z.boolean().optional(),
   bulliform: z.boolean().optional(),
   lamellae: z.number().int().min(0).max(120).optional(),
   lamellaCells: z.number().int().min(1).max(20).optional(),
@@ -177,12 +181,17 @@ const stemSchema = z.object({
   spineColor: color.optional(),
   arms: z.number().int().min(0).max(12).optional(),
   armsAt: z.number().min(0.1).max(0.9).optional(),
+  prickles: z.number().min(0).max(100).optional(),
+  prickle: cm.optional(),
+  hooked: z.boolean().optional(),
+  prickleColor: color.optional(),
+  tillers: z.number().int().min(0).max(30).optional(),
   anatomy: z
     .object({
       bundles: z.enum(["ring", "scattered"]).optional(),
       count: z.number().int().min(3).max(1000).optional(),
       diameter: z.number().min(0.2).max(1000).optional(),
-      pith: z.number().min(0).max(0.9).optional(),
+      pith: z.number().min(0).max(0.95).optional(),
       hollow: z.boolean().optional(),
       collenchyma: z.number().int().min(0).max(10).optional(),
       rind: z.number().min(0).max(5000).optional(),
@@ -197,7 +206,9 @@ const stemSchema = z.object({
 });
 
 const flowerSchema = z.object({
-  type: z.enum(["cup", "head", "pea", "catkin", "spikelet", "cone"]).optional(),
+  type: z
+    .enum(["cup", "head", "pea", "catkin", "spikelet", "cone", "urn"])
+    .optional(),
   spread: z.number().min(0).max(90).optional(),
   parts: z.number().int().min(3).max(60).optional(),
   length: cm.optional(),
@@ -233,11 +244,24 @@ const flowerSchema = z.object({
   tracks: z.boolean().optional(),
   male: cm.optional(),
   maleColor: color.optional(),
+  inflorescence: z.enum(["tassel", "spike", "panicle"]).optional(),
+  spikelets: z.number().int().min(1).max(400).optional(),
+  awn: cm.optional(),
 });
 
 const fruitSchema = z.object({
   type: z
-    .enum(["capsule", "achenes", "pod", "acorn", "ear", "berry", "cone"])
+    .enum([
+      "capsule",
+      "achenes",
+      "pod",
+      "acorn",
+      "ear",
+      "berry",
+      "cone",
+      "hip",
+      "grain",
+    ])
     .optional(),
   length: cm.optional(),
   width: cm.optional(),
@@ -252,6 +276,7 @@ const fruitSchema = z.object({
   inner: color.optional(),
   scales: z.number().int().min(0).max(200).optional(),
   unripe: color.optional(),
+  calyx: z.boolean().optional(),
 });
 
 const seedSchema = z.object({
@@ -270,6 +295,8 @@ const seedSchema = z.object({
   embryo: z.number().min(0.05).max(0.9).optional(),
   wing: cm.optional(),
   wingColor: color.optional(),
+  crease: z.boolean().optional(),
+  hulled: z.boolean().optional(),
 });
 
 const rootSchema = z.object({
@@ -281,6 +308,7 @@ const rootSchema = z.object({
   tunic: color.optional(),
   nodules: z.boolean().optional(),
   brace: z.number().int().min(0).max(6).optional(),
+  water: cm.optional(),
   anatomy: z
     .object({
       diameter: z.number().min(0.05).max(20).optional(),
@@ -347,8 +375,10 @@ const trunkSchema = z.object({
 
 const crownSchema = z.object({
   width: cm.optional(),
-  shape: z.enum(["spreading", "oval", "round", "flat"]).optional(),
-  limbs: z.number().int().min(2).max(8).optional(),
+  shape: z
+    .enum(["spreading", "oval", "round", "flat", "arching", "upright"])
+    .optional(),
+  limbs: z.number().int().min(2).max(24).optional(),
   tortuous: z.number().min(0).max(1).optional(),
   seed: z.number().int().min(0).max(9999).optional(),
 });
@@ -420,6 +450,11 @@ const HERB: PlantBuild = {
     spineColor: "#e6dcc2",
     arms: 0,
     armsAt: 0.5,
+    prickles: 0,
+    prickle: 0,
+    hooked: false,
+    prickleColor: "#a8543a",
+    tillers: 0,
   },
   leaf: {
     kind: "simple",
@@ -492,6 +527,9 @@ const HERB: PlantBuild = {
     tracks: false,
     male: 0,
     maleColor: "#e0c25a",
+    inflorescence: "tassel",
+    spikelets: 0,
+    awn: 0,
   },
   fruit: {
     type: "capsule",
@@ -508,6 +546,7 @@ const HERB: PlantBuild = {
     inner: "#c8323a",
     scales: 0,
     unripe: "#6f8a3a",
+    calyx: false,
   },
   seed: {
     length: 0.4,
@@ -525,6 +564,8 @@ const HERB: PlantBuild = {
     embryo: 0.35,
     wing: 0,
     wingColor: "#c9a878",
+    crease: false,
+    hulled: false,
   },
   root: {
     type: "taproot",
@@ -535,6 +576,7 @@ const HERB: PlantBuild = {
     tunic: "#a5774e",
     nodules: false,
     brace: 0,
+    water: 0,
   },
   trunk: { width: 0, clear: 0, color: "#6f5a48", upper: "", furrowed: false },
   crown: { width: 0, shape: "round", limbs: 3, tortuous: 0.3, seed: 7 },
@@ -617,6 +659,38 @@ const TREE: PlantBuild = {
   deciduous: true,
 };
 
+/**
+ * A shrub with no species: a deciduous shrub of a few canes from its
+ * crown, rounded, its simple leaves along their side shoots, cup
+ * flowers at their tips and berries after.
+ */
+const SHRUB: PlantBuild = {
+  ...HERB,
+  form: "shrub",
+  size: 150,
+  stem: { ...HERB.stem, width: 1.5, color: "#7a6a52", nodes: 1 },
+  leaf: { ...HERB.leaf, length: 6, width: 3, petiole: 0.6, autumn: "#c8862e" },
+  flower: {
+    ...HERB.flower,
+    spread: 70,
+    parts: 5,
+    length: 1.5,
+    width: 1.2,
+    count: 3,
+    color: "#f4eef0",
+  },
+  fruit: {
+    ...HERB.fruit,
+    type: "berry",
+    length: 1,
+    width: 1,
+    color: "#3a3f6a",
+  },
+  root: { ...HERB.root, type: "fibrous", depth: 50, spread: 120 },
+  crown: { width: 150, shape: "round", limbs: 6, tortuous: 0.3, seed: 7 },
+  deciduous: true,
+};
+
 /** A grass with no species: a cereal's culm, two ranks of strap leaves, a tassel and an ear. */
 const GRASS: PlantBuild = {
   ...HERB,
@@ -631,6 +705,8 @@ const GRASS: PlantBuild = {
     venation: "parallel",
     veins: 60,
     arrangement: "alternate",
+    // A maize blade's margins ripple.
+    margin: "wavy",
     color: "#4f8a3a",
     under: "#6f9f55",
   },
@@ -827,6 +903,7 @@ const AQUATIC: PlantBuild = {
 const DEFAULTS: Readonly<Record<PlantForm, PlantBuild>> = {
   herb: HERB,
   tree: TREE,
+  shrub: SHRUB,
   grass: GRASS,
   fern: FERN,
   moss: MOSS,
@@ -862,6 +939,7 @@ const FLOWER_TYPE: Readonly<Record<string, Partial<PlantBuild["flower"]>>> = {
 const CALLED: Readonly<Record<PlantForm, string>> = {
   herb: "a herb",
   tree: "a tree",
+  shrub: "a shrub",
   grass: "a grass",
   fern: "a fern",
   moss: "a moss",
@@ -874,7 +952,7 @@ const SHAPES: Readonly<
   Partial<Record<"trunk" | "crown" | "frond" | "spores", readonly PlantForm[]>>
 > = {
   trunk: ["tree"],
-  crown: ["tree"],
+  crown: ["tree", "shrub"],
   frond: ["fern"],
   spores: ["fern", "moss"],
 };
@@ -890,6 +968,15 @@ const CACTUS_STEM = [
   "arms",
   "armsAt",
 ] as const;
+
+/** A shrub's stem measures, which no other form's stem has. */
+const SHRUB_STEM = ["prickles", "prickle", "hooked", "prickleColor"] as const;
+
+/** The shapes of a tree's crown, and of a shrub's. */
+const CROWN_SHAPES: Readonly<Record<"tree" | "shrub", readonly string[]>> = {
+  tree: ["spreading", "oval", "round", "flat"],
+  shrub: ["arching", "upright", "round"],
+};
 
 /** What a plant that makes spores has instead of flowers, fruit and seeds. */
 const SPORES_IN: Readonly<Partial<Record<PlantForm, string>>> = {
@@ -922,6 +1009,86 @@ function refuse(p: Props, b: PlantBuild): void {
         "stem",
       );
     }
+  }
+  if (form !== "shrub") {
+    const given = SHRUB_STEM.find((k) => p.stem[k] !== undefined);
+    if (given !== undefined) {
+      throw new RenderError(
+        `"${given}" arms a shrub's canes with prickles, and ${called}'s stem has none; leave it out of "stem", or give "form": "shrub"`,
+        "stem",
+      );
+    }
+  }
+  if (form === "tree" || form === "shrub") {
+    const shapes = CROWN_SHAPES[form];
+    if (!shapes.includes(b.crown.shape)) {
+      throw new RenderError(
+        `${called}'s crown is ${shapes.map((x) => `"${x}"`).join(", ")}, and "${b.crown.shape}" is not one; give one of them as "shape" in "crown"`,
+        "crown",
+      );
+    }
+  }
+  if (form !== "grass") {
+    const grassOnly =
+      p.stem.tillers !== undefined
+        ? (["stem", "tillers"] as const)
+        : p.root.water !== undefined
+          ? (["root", "water"] as const)
+          : p.seed.crease !== undefined
+            ? (["seed", "crease"] as const)
+            : p.seed.hulled !== undefined
+              ? (["seed", "hulled"] as const)
+              : undefined;
+    if (grassOnly !== undefined) {
+      const [organ, key] = grassOnly;
+      throw new RenderError(
+        `"${key}" shapes a grass, and ${called} has no such thing; leave it out of "${organ}", or give "form": "grass"`,
+        organ,
+      );
+    }
+  }
+  const head = (["inflorescence", "spikelets", "awn"] as const).find(
+    (k) => p.flower[k] !== undefined,
+  );
+  if (head !== undefined && b.flower.type !== "spikelet") {
+    throw new RenderError(
+      `"${head}" shapes how a grass bears its spikelets, and this plant's flowers are no spikelets; leave "${head}" out of "flower", or give "form": "grass"`,
+      "flower",
+    );
+  }
+  if (b.flower.type === "urn" && form !== "shrub") {
+    throw new RenderError(
+      `an urn flower is drawn on a shrub's racemes here, and ${called}'s is not: give another "type" in "flower", or give "form": "shrub"`,
+      "flower",
+    );
+  }
+  if (b.fruit.type === "hip" && form !== "shrub") {
+    throw new RenderError(
+      `a hip is a rose's fruit, its achenes inside a fleshy cup, and ${called} bears none: give another "type" in "fruit", or give "form": "shrub"`,
+      "fruit",
+    );
+  }
+  if (p.fruit.calyx !== undefined && form !== "shrub") {
+    throw new RenderError(
+      `"calyx" crowns a shrub's berries and hips with their calyx's lobes, and ${called}'s fruit is drawn without one; leave "calyx" out of "fruit"`,
+      "fruit",
+    );
+  }
+  if (form === "grass") {
+    const tassel = b.flower.inflorescence === "tassel";
+    if (tassel !== (b.fruit.type === "ear")) {
+      throw new RenderError(
+        tassel
+          ? `a grass with a tassel bears its grains on an ear, maize's: give "fruit": {"type": "ear"}, or give "inflorescence": "spike" or "panicle" in "flower"`
+          : `an ear is the fruit of a grass whose male flowers are in a tassel, maize's; a grass with a ${b.flower.inflorescence} ripens its grains in it: give "fruit": {"type": "grain"}`,
+        "fruit",
+      );
+    }
+  } else if (b.fruit.type === "grain") {
+    throw new RenderError(
+      `"grain" is a grass's fruit, ripening in its spike or panicle, and ${called} bears none: give another "type" in "fruit", or give "form": "grass"`,
+      "fruit",
+    );
   }
   if (form !== "grass" && p.root.brace !== undefined) {
     throw new RenderError(
@@ -981,21 +1148,18 @@ function refuse(p: Props, b: PlantBuild): void {
       "flower",
     );
   }
-  if (form !== "tree" && (p.year !== 0 || p.season !== undefined)) {
+  const woody = form === "tree" || form === "shrub";
+  if (!woody && (p.year !== 0 || p.season !== undefined)) {
     const key = p.year !== 0 ? "year" : "season";
     throw new RenderError(
-      `"${key}" turns a deciduous tree through its year, and ${called}'s year is its life: drive "grow" from 0 to 6 instead; leave "${key}" out`,
+      `"${key}" turns a deciduous tree or shrub through its year, and ${called}'s year is its life: drive "grow" from 0 to 6 instead; leave "${key}" out`,
       key,
     );
   }
-  if (
-    form === "tree" &&
-    !b.deciduous &&
-    (p.year !== 0 || p.season !== undefined)
-  ) {
+  if (woody && !b.deciduous && (p.year !== 0 || p.season !== undefined)) {
     const key = p.year !== 0 ? "year" : "season";
     throw new RenderError(
-      `"${key}" turns a deciduous tree through its year, and this tree keeps its leaves: give "deciduous": true, or leave "${key}" out`,
+      `"${key}" turns a deciduous tree or shrub through its year, and this ${form} keeps its leaves: give "deciduous": true, or leave "${key}" out`,
       key,
     );
   }
@@ -2438,6 +2602,8 @@ function formOf(
   switch (b.form) {
     case "tree":
       return drawTree(b, st, roots, ctx);
+    case "shrub":
+      return drawShrub(b, st, roots, ctx);
     case "fern":
       return drawFern(viewOf(b), b, st, roots, ctx);
     case "moss":
@@ -2490,6 +2656,10 @@ const UNCUT: Readonly<
   },
   grass: {
     flower: `a grass's flowers, its spikelets, are not cut here; leave "section" out to see the spikelets whole`,
+  },
+  shrub: {
+    stem: `a shrub's cane is not cut here: its wood and bark are unmeasured; leave "section" out to see the shrub whole`,
+    flower: `a shrub's flower is not cut here: its ovary sunk in the flower's cup (a rose's hypanthium, a blueberry's inferior ovary) is unmeasured; leave "section" out to see the flower whole`,
   },
 };
 
@@ -2670,7 +2840,10 @@ function cutOf(
       case "leaf":
         return grassLeafSection(b);
       case "stem":
-        return grassStemSection(b);
+        return b.stem.anatomy?.bundles === "ring" &&
+          b.stem.anatomy.hollow === true
+          ? hollowCulmSection(b)
+          : grassStemSection(b);
       case "seed":
         return grainSection(b);
       default:

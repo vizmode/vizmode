@@ -1,0 +1,195 @@
+{
+  "name": "dog_rose",
+  "title": "Dog rose",
+  "plan": "Plant",
+  "build": {
+    "form": "shrub",
+    "size": 200,
+    "deciduous": true,
+    "stem": {
+      "width": 1.5,
+      "color": "#6d7444",
+      "prickles": 36.5,
+      "prickle": 0.9,
+      "hooked": true
+    },
+    "crown": {
+      "width": 250,
+      "shape": "arching",
+      "limbs": 7
+    },
+    "leaf": {
+      "kind": "compound",
+      "length": 6,
+      "petiole": 1.6,
+      "leaflets": 3,
+      "leaflet": 2.5,
+      "leafletWidth": 1.4,
+      "margin": "serrate",
+      "teeth": 29,
+      "stipules": 1,
+      "venation": "pinnate",
+      "arrangement": "alternate",
+      "color": "#5a7d50",
+      "under": "#8aa880",
+      "autumn": "#9a6e3e",
+      "anatomy": {
+        "thickness": 163,
+        "palisade": 2,
+        "palisadeShare": 0.54,
+        "stomata": "lower",
+        "lowerDensity": 134,
+        "hairs": false
+      }
+    },
+    "flower": {
+      "type": "cup",
+      "spread": 80,
+      "parts": 5,
+      "length": 1.9,
+      "width": 1.9,
+      "color": "#f2c4cf",
+      "inner": "#f2c4cf",
+      "blotch": "#f4ecc8",
+      "stamens": 60,
+      "filament": 0.8,
+      "anther": 0.2,
+      "antherColor": "#e0b030",
+      "ovary": 0.26,
+      "ovaryWidth": 0.4,
+      "sepals": 5,
+      "sepalColor": "#5f7f45",
+      "count": 3,
+      "pedicel": 1.4,
+      "where": "terminal"
+    },
+    "fruit": {
+      "type": "hip",
+      "length": 1.8,
+      "width": 1.4,
+      "color": "#d2381e",
+      "unripe": "#6f8a3a",
+      "seeds": 20,
+      "calyx": false
+    },
+    "seed": {
+      "length": 0.5,
+      "width": 0.25,
+      "color": "#d8c08a",
+      "germination": "epigeal",
+      "cotyledons": 2,
+      "endosperm": false
+    },
+    "root": {
+      "type": "taproot",
+      "depth": 60,
+      "spread": 120
+    }
+  },
+  "terms": {
+    "common": [
+      "dog rose",
+      "dog briar",
+      "briar rose",
+      "common briar",
+      "dog berry",
+      "witches' briar",
+      "wild rose",
+      "rose",
+      "roses",
+      "rose bush",
+      "rosehip",
+      "rose hip"
+    ],
+    "scientific": ["Rosa canina"],
+    "ncbitaxon": ["NCBITaxon:74635"]
+  },
+  "sources": [
+    "nzflora",
+    "nsw_flora",
+    "weeds_australia",
+    "umich_climbers",
+    "tso",
+    "vt_dendrology",
+    "go_botany",
+    "woodland_trust_flowers",
+    "natures_calendar",
+    "ben_cheikh_2015",
+    "fatemi_2008",
+    "alp_2016",
+    "usda_seed_manual",
+    "ebben"
+  ],
+  "cites": [
+    {
+      "source": "nzflora",
+      "url": "https://www.nzflora.info/factsheet/Taxon/Rosa-canina.html",
+      "facts": "a deciduous, spreading and sometimes semi-scrambling shrub to 3.5 m, often with suckers; stems suberect to spreading, arching in young plants; prickles uniform, flattened and slightly curved; leaves with 2-3(-4) pairs of leaflets; petiole 15-35(-40) mm; leaflets (15-)18-40(-50) x 8-27(-30) mm, elliptic, dull green and glabrous above, usually glabrous beneath, sharply serrate; flowers 1-4(-5), 30-55 mm across; sepals deciduous; petals 13-23(-28) mm, usually white, rarely pale pink, with a yellowish base when young; fruit 12-23 mm across, globose to ellipsoid, orange-red or red; judged from it and the others: the petals pale pink, among the white to bright pink the floras give, with a pale yellow blotch at their base; the leaf dull green above; the hip 1.4 cm wide, within its 12-23 mm, narrower than its 1.8 cm length as an oval hip is"
+    },
+    {
+      "source": "nsw_flora",
+      "url": "https://plantnet.rbgsyd.nsw.gov.au/cgi-bin/NSWfl.pl?page=nswfl&lvl=sp&name=Rosa~canina",
+      "facts": "an erect shrub 1-3 m high; leaves pinnate, 5-7-foliolate; leaflets 15-40 x 10-20 mm, toothed, glabrous; flowers 1-few together, 20-40 mm across, white or pinkish; the hip globose to ovoid, c. 10 mm long; judged from it: the shrub 200 cm tall, the middle of its 1-3 m"
+    },
+    {
+      "source": "weeds_australia",
+      "url": "https://keyserver.lucidcentral.org/weeds/data/media/Html/rosa_canina.htm",
+      "facts": "a prickly shrub usually 1-3 m tall; upright or arching stems 3-5 m long, green or reddish-brown when young, older ones grayish-brown; prickles up to 10 mm; leaves alternate, pinnate, 5-7 leaflets; flowers 2-5 cm across in small clusters at the tips of the branches; five pale to bright pink petals, numerous stamens, five sepals; hip green turning orange or scarlet, 1-2 cm long; seeds yellowish, 4.5-6 mm long; judged from it: the canes olive green, between green and reddish-brown; the hip scarlet, green before; the achene 0.5 cm long, within its 4.5-6 mm, and yellowish; 60 stamens for its 'numerous'"
+    },
+    {
+      "source": "umich_climbers",
+      "url": "https://climbers.lsa.umich.edu/rosa-canina",
+      "facts": "a deciduous shrub to 3 m; broad-based, hooked thorns 3-8 mm; leaflets 5-7, 1.5-4 x 1-2.5 cm, serrate; flowers terminal, 4-5 cm broad; petals 2-2.5 cm; many stamens, 1 cm long; hips 1.5-2 cm long, bright red; seeds yellowish to light brown, about 2-3 mm across at the widest; judged from it: each stamen's 1 cm drawn as 0.8 cm of filament and a 0.2 cm anther, the anther yellow; the achene 0.25 cm wide, the middle of its 2-3 mm"
+    },
+    {
+      "source": "tso",
+      "url": "https://www.treesandshrubsonline.org/articles/rosa/rosa-canina/",
+      "facts": "prickles scattered, uniform, hooked; leaflets usually five or seven, glabrous or almost so on both sides; flowers white or pinkish; pedicels to about 1 in."
+    },
+    {
+      "source": "vt_dendrology",
+      "url": "https://dendro.cnre.vt.edu/dendrology/syllabus/factsheet.cfm?ID=984",
+      "facts": "leaves alternate, pinnately compound, deciduous; flowers white to pink, 1 1/2 to 2 1/2 inches across, 5-petaled, opening flat; fruit a shiny orange-red hip, to 3/4 inch long; twig green, turning red-brown or gray; a thicket-forming shrub, 3 to 12 feet; judged from it: the flower opened flat, its petals spread 80 degrees off its axis"
+    },
+    {
+      "source": "go_botany",
+      "url": "https://gobotany.nativeplanttrust.org/species/rosa/canina/",
+      "facts": "stout, curving thorns; leaflet undersides pale green; 13 or more stamens; irritating hairs surround the achenes in the fruit"
+    },
+    {
+      "source": "woodland_trust_flowers",
+      "url": "https://www.woodlandtrust.org.uk/trees-woods-and-wildlife/plants/wild-flowers/dog-rose/",
+      "facts": "common names dog rose, dog berry, witches' briar; up to 3 m tall when supported; strongly hooked or curved prickles; leaves alternate, 2-3 pairs of toothed leaflets; five pink or white petals, many stamens; red, oval hips 15-20 mm"
+    },
+    {
+      "source": "natures_calendar",
+      "url": "https://naturescalendar.woodlandtrust.org.uk/what-we-record-and-why/species-we-record/shrubs/dog-rose",
+      "facts": "strong arching stems up to 3 m; flowers 1-4 together, 4-5 cm across; oval red hips; the sepals fall before the fruit ripens"
+    },
+    {
+      "source": "ben_cheikh_2015",
+      "url": "https://hrcak.srce.hr/file/203086",
+      "facts": "R. canina (accession Zagh2): branch diameter 0.7 cm; prickles 36.5 per 10 cm of branch, 9.2 mm long; leaflets 6.7 a leaf; leaf 6.9 x 4.3 cm, its rachis 4.4 cm, petiole 1.6 cm, stipule 1.0 cm; leaflet 2.5 x 1.4 cm, doubly serrate, 9.3 teeth per cm of margin; flowers 3.0 a corymb; pedicel 1.4 cm; stylar column 2.6 mm long, 4.0 mm wide; petal 1.9 x 1.9 cm; judged from it: the leaf drawn 6.0 cm from its base to its end leaflet, its petiole and rachis together; the cane 1.5 cm across at its base, wider than the 0.7 cm branch measured; 29 teeth a side of a leaflet, 9.3 a cm along the 3.1 cm side of a 2.5 x 1.4 cm ellipse; the stylar column drawn as the ovary, 0.26 x 0.4 cm, since the ovaries are sunk in the hypanthium"
+    },
+    {
+      "source": "fatemi_2008",
+      "url": "https://ijb.areeo.ac.ir/article_102783_2808f13cce851e0eecae51a6b0e08c99.pdf",
+      "facts": "a dorsiventral mesophyll; five R. canina forms: palisade of 2 layers (2-3 in one), 100, 66, 80, 45 and 69 um thick (mean 72); spongy parenchyma 70, 45, 50, 48 and 90 um (mean 61); the palisade's share of the mesophyll 72/133 = 0.54; judged from it: the leaf 163 um thick, the 133 um of mesophyll measured and about 15 um for each epidermis, which no source measures"
+    },
+    {
+      "source": "alp_2016",
+      "url": "https://dergipark.org.tr/en/download/article-file/225583",
+      "facts": "stomata mostly on the lower surface (hypostomatic); R. canina 134.30 stomata a square millimeter"
+    },
+    {
+      "source": "usda_seed_manual",
+      "url": "https://research.fs.usda.gov/download/treesearch/32658.pdf",
+      "facts": "Rosa: 5 sepals, many stamens on the hypanthium's rim, many pistils within its cup; the hypanthium ripens into the fleshy hip, the pistils into one-seeded achenes with a bony wall; the embryo fills the seed cavity (no endosperm); germination is epigeal; judged from it: 2 cotyledons, a eudicot's; no endosperm, since the embryo fills the seed; 20 achenes a hip, since no source counts them"
+    },
+    {
+      "source": "ebben",
+      "url": "https://www.ebben.nl/en/treeebb/rocanina-rosa-canina/",
+      "facts": "height 2-5 m, width 1-3 m; root system a slightly branched taproot; leaves blue-green; autumn color brown; judged from it: 7 canes from the crown, which no source counts; the crown 250 cm across, toward the top of its 1-3 m since the canes arch over; the taproot 60 cm deep and 120 cm across, which no source measures; the leaf's underside pale green (go_botany) and brown in autumn; the sepals green, their color unrecorded"
+    }
+  ]
+}

@@ -23,6 +23,7 @@
       "leaflets": 2,
       "leaflet": 4.5,
       "leafletWidth": 2.8,
+      "margin": "entire",
       "tendrils": 5,
       "stipules": 6,
       "venation": "pinnate",
@@ -95,7 +96,7 @@
     {
       "source": "nzflora",
       "url": "https://nzflora.info/factsheet/Taxon/Pisum-sativum.html",
-      "facts": "a scrambling, glabrous, glaucous annual; leaflets in 1-3 opposite pairs, ovate to obovate, 20-60 mm; tendrils branched; stipules ovate, cordate and toothed at the base, usually larger than the leaflets, 30-70 mm; 1-3 flowers; corolla white to purplish, 15-25 mm; pod 40-60 mm, 2-10 seeds; seeds globose, the hilum 1/20-1/14 of the circumference"
+      "facts": "a scrambling, glabrous, glaucous annual; leaflets in 1-3 opposite pairs, ovate to obovate, acute to obtuse, sometimes irregularly and finely serrate, 20-60 mm; tendrils branched; stipules ovate, cordate and toothed at the base, usually larger than the leaflets, 30-70 mm; 1-3 flowers; corolla white to purplish, 15-25 mm; pod 40-60 mm, 2-10 seeds; seeds globose, the hilum 1/20-1/14 of the circumference"
     },
     {
       "source": "umich_climbers",

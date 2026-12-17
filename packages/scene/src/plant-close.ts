@@ -59,6 +59,12 @@ import {
   drawWingedSeed,
 } from "./plant-conifer.ts";
 import { drawPadClose, stalked } from "./plant-aquatic.ts";
+import { drawBerries, drawHip, drawUrnFlowers } from "./plant-shrub-close.ts";
+import {
+  drawCerealGrain,
+  drawHeadClose,
+  drawSpikeletClose,
+} from "./plant-cereal.ts";
 import {
   drawBulb,
   drawCup,
@@ -170,12 +176,23 @@ function drawLeaf(b: PlantBuild, st: PlantState, colored: boolean): Whole {
       ].map(([x, y]) => [x! * k, y! * k] as Vec),
       6,
     );
-    els.push(stroked(rachis, stem, b.stem.width * k * 0.5, { key: "rachis" }));
+    els.push(stroked(rachis, stem, shootWidth(b) * k * 0.5, { key: "rachis" }));
     const leaflets: Element[] = [];
     const lb = leafletBlade(leaf, 1);
     const pairs = Math.max(1, leaf.leaflets);
     for (let j = 0; j < pairs; j++) {
-      const t = pairs === 1 ? 0.5 : 0.25 + (0.4 * j) / (pairs - 1);
+      // The pairs up the rachis to where its end begins: its tendrils,
+      // or its end leaflet a little beyond the last pair.
+      const end =
+        leaf.tendrils > 0
+          ? 0.65
+          : 1 - Math.min(0.3, (leaf.leafletWidth * 0.9) / leaf.length);
+      // From the petiole's end, a quarter of the way up at least.
+      const start = Math.max(0.25, leaf.petiole / leaf.length);
+      const t =
+        pairs === 1
+          ? Math.min(0.5, end)
+          : start + ((end - start) * j) / (pairs - 1);
       const at = rachis[Math.round(t * (rachis.length - 1))]!;
       for (const side of [1, -1]) {
         const f = flatBlade(
@@ -191,8 +208,14 @@ function drawLeaf(b: PlantBuild, st: PlantState, colored: boolean): Whole {
         pts.push(...f.pts);
       }
     }
-    els.push(group({ key: "leaflets" }, leaflets));
     const tip = rachis.at(-1)!;
+    // Without tendrils the rachis ends in a leaflet of its own.
+    if (leaf.tendrils === 0) {
+      const f = flatBlade(b, lb, tip, a, k, color, "leafletEnd");
+      leaflets.push(...f.els);
+      pts.push(...f.pts);
+    }
+    els.push(group({ key: "leaflets" }, leaflets));
     const tendrils: Element[] = [];
     for (let j = 0; j < leaf.tendrils; j++) {
       const off = (j - (leaf.tendrils - 1) / 2) * 0.45;
@@ -212,7 +235,9 @@ function drawLeaf(b: PlantBuild, st: PlantState, colored: boolean): Whole {
       );
       pts.push(...line);
     }
-    els.push(group({ key: "tendrils" }, tendrils));
+    if (tendrils.length > 0) {
+      els.push(group({ key: "tendrils" }, tendrils));
+    }
     if (leaf.stipules > 0) {
       const sb = stipuleBlade(leaf, 1);
       const st2: Element[] = [];
@@ -238,7 +263,7 @@ function drawLeaf(b: PlantBuild, st: PlantState, colored: boolean): Whole {
           [0, 0],
         ],
         stem,
-        b.stem.width * k,
+        shootWidth(b) * k,
         { key: "stem" },
       ),
     );
@@ -272,6 +297,16 @@ function drawLeaf(b: PlantBuild, st: PlantState, colored: boolean): Whole {
   anchors["midrib"] = [0, (leaf.petiole + leaf.length * 0.4) * k];
   anchors["tip"] = [0, total * k];
   return { els: [group({ key: "leaf" }, els)], pts, anchors };
+}
+
+/**
+ * The width of the stem an organ up close is drawn on: an herb's stem,
+ * and a shrub's young shoot, whose cane is many times thicker.
+ */
+function shootWidth(b: PlantBuild): number {
+  return b.form === "shrub"
+    ? Math.min(b.stem.width, b.leaf.length * 0.06, b.flower.length * 0.12)
+    : b.stem.width;
 }
 
 /** A view from `elevation` degrees, `k` units a centimeter. */
@@ -338,6 +373,8 @@ function drawFlower(
     anchors["keel"] = pageOf(w, [fl.length * 0.2, 0, -fl.length * 0.08]);
   } else if (fl.type === "catkin") {
     return drawCatkins(b);
+  } else if (fl.type === "urn") {
+    return drawUrnFlowers(b, st);
   } else {
     const w = viewAt(24, SIZE / (fl.length * 1.9));
     const d = drawCup(w, [0, 0, 0], [0, 0, 1], fl, st.open, 1, 0);
@@ -346,7 +383,7 @@ function drawFlower(
       pageOf(w, [0, 0, -fl.length * 0.9]),
     ];
     els.push(
-      stroked(stalk, tonesOf(b.stem.color).base, b.stem.width * w.k, {
+      stroked(stalk, tonesOf(b.stem.color).base, shootWidth(b) * w.k, {
         key: "stem",
       }),
       ...d.els,
@@ -582,6 +619,10 @@ function drawFruit(b: PlantBuild): Whole {
     anchors["seeds"] = valve.seed;
   } else if (fr.type === "acorn") {
     return drawAcorns(b);
+  } else if (fr.type === "hip") {
+    return drawHip(b);
+  } else if (fr.type === "berry" && fr.calyx) {
+    return drawBerries(b);
   } else {
     const w = viewAt(12, SIZE / (fr.length * 1.4));
     const d = drawCapsule(
@@ -1231,6 +1272,9 @@ export function drawOrgan(
       if (b.flower.type === "cone") {
         return drawConeFlowers(b);
       }
+      if (b.form === "grass" && b.flower.inflorescence !== "tassel") {
+        return drawSpikeletClose(b, st.open);
+      }
       return b.form === "grass"
         ? drawGrassFlower(b, st.open)
         : b.form === "cactus"
@@ -1239,6 +1283,9 @@ export function drawOrgan(
     case "fruit":
       if (b.fruit.type === "cone") {
         return drawConeClose(b, growing ? clamp(st.grow, 0, 3) : 3);
+      }
+      if (b.fruit.type === "grain") {
+        return drawHeadClose(b);
       }
       return b.form === "grass"
         ? drawEarClose(b)
@@ -1255,7 +1302,9 @@ export function drawOrgan(
       if (b.form === "grass") {
         return growing
           ? drawGrassEarly(b, clamp(st.grow, 0, 3), depthOf(b))
-          : drawGrain(b);
+          : b.seed.crease || b.seed.hulled
+            ? drawCerealGrain(b)
+            : drawGrain(b);
       }
       return drawSeed(b, st, growing);
     case "spores":

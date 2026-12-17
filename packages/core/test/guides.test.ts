@@ -497,6 +497,20 @@ void suite("bodies", () => {
       "muscipula",
       "water lily",
       "nymphaea",
+      // Nor a shrub or a cereal by its species.
+      "dog rose",
+      "rosa",
+      "canina",
+      "blueberry",
+      "blueberries",
+      "vaccinium",
+      "corymbosum",
+      "wheat",
+      "triticum",
+      "aestivum",
+      "rice",
+      "oryza",
+      "sativa",
     ]) {
       assert.doesNotMatch(words, new RegExp(`\\b${kind}s?\\b`, "i"), kind);
     }

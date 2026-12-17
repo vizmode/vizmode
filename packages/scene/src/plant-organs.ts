@@ -225,14 +225,17 @@ export function drawBlade(
 
 /** A leaflet's blade: an ovate, entire blade of its own measures. */
 export function leafletBlade(leaf: Leaf, k: number): Blade {
+  // A leaflet has the leaf's margin: a compound leaf's teeth are its
+  // leaflets', `teeth` of them a side.
+  const toothed = leaf.margin === "serrate";
   return {
     length: leaf.leaflet * k,
     width: leaf.leafletWidth * k,
     widest: 0.42,
     base: "rounded",
-    apex: "obtuse",
-    margin: "entire",
-    teeth: 0,
+    apex: toothed ? "acute" : "obtuse",
+    margin: toothed ? "serrate" : "entire",
+    teeth: toothed ? leaf.teeth : 0,
     lobes: 0,
     sinus: 0,
     ears: 0,
