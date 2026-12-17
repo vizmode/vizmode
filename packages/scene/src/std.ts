@@ -119,6 +119,7 @@ import { Echinoderm } from "./echinoderm.ts";
 import { Bat } from "./bat.ts";
 import { Myriapod } from "./myriapod.ts";
 import { Syngnathid } from "./syngnathid.ts";
+import { Monotreme } from "./monotreme.ts";
 import { Salamander } from "./salamander.ts";
 import { Sponge } from "./sponge.ts";
 import { Coral } from "./coral.ts";
@@ -5018,6 +5019,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Salamander", Salamander],
   ["Myriapod", Myriapod],
   ["Syngnathid", Syngnathid],
+  ["Monotreme", Monotreme],
   ["Sponge", Sponge],
   ["Coral", Coral],
   ["Plant", Plant],

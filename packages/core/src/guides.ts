@@ -315,6 +315,13 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Syngnathid"],
   },
   {
+    name: "monotremes",
+    when: "the platypus and echidnas from their build, walking, swimming, feeding, curling up and laying eggs",
+    holds: "the platypus and echidnas",
+    sections: ["MONOTREMES"],
+    components: ["Monotreme"],
+  },
+  {
     name: "birds-and-bats",
     formerly: ["birds"],
     when: "birds and bats from their build, perching, flying, wading, swimming and roosting, whose bodies show how they feel",
@@ -1434,6 +1441,7 @@ PITFALLS
       "Salamander",
       "Myriapod",
       "Syngnathid",
+      "Monotreme",
       "Sponge",
       "Coral",
       "Plant",
@@ -1512,6 +1520,13 @@ Syngnathid draws a seahorse or a seadragon ("form"), from the side: bony plates 
   {"animate": "b", "from": 0, "to": 1, "at": "eggs", "over": "line"}
   {"animate": "b", "from": 1, "to": 2, "at": "birth", "over": "line"}
 Parts: "sh.snout", "sh.eye", "sh.coronet", "sh.rings", "sh.dorsalFin", "sh.pectoralFin", "sh.pouch", "sh.eggs", "sh.young", "sh.leaves", "sh.holdfast".
+
+MONOTREMES
+Monotreme draws a platypus or an echidna ("form"), the mammals that lay eggs, low on short legs held out to the sides, from the side or "above". Both find their prey with electroreceptors in the skin of the snout. A platypus's snout is a bill, broad, flat and soft, its electroreceptors in rows from front to back, its eyes and ears in a groove behind it that shuts underwater. Its forefeet are webbed: mood "swimming" spreads the web past the claws, "swim" counting strokes of the forefeet, rowing by turns, and "sweep" the side-to-side sweeps of the bill as it hunts; on land the web folds back and it walks on its knuckles, "stride" counting steps. An echidna's snout is a narrow tube, spines cover its back and sides, "feed" counts licks of its long tongue, and mood "defensive" rolls it into a ball. A male has a spur on the inside of each hind ankle, a platypus's venomous. A female ("sex": "female") lays: "lay" runs from 0 to 1, a platypus's two eggs onto the ground, an echidna's one into her pouch, and mood "incubating" curls a platypus round hers:
+  {"add": {"id": "pl", "use": "Monotreme", "props": {"sex": "female", "lay": {"$": "l"}}}}
+  {"animate": "l", "from": 0, "to": 1, "at": "eggs", "over": "line"}
+  {"set": "pl", "props": {"mood": "incubating"}, "at": "curls"}
+Parts: "pl.bill", "pl.electroreceptors", "pl.eye", "pl.web", "pl.claws", "pl.eggs"; a male's "spur"; an echidna's "snout", "spines", "tongue" and "pouch".
 
 BIRDS
 Avian draws a bird from its build, in profile, as Quadruped draws a four-legged animal (figures/animals): "asset" names a species, and props given beside it change only what they name. Some builds: dark all over ("color" and every "plumage" color near black) with a square tail and a longer beak; a hooked beak, a brow, talons and "posture": 58; "beak": "flat"; or "beak": "long" with a tall "height". "face": "front" turns a disc of a face to you. "comb" (a color) gives a comb and wattles, "tailUp" carries the tail up by degrees, and "plumage": {"tail"} colors it. "flap" counts wingbeats, and "span", wingspan over length as references give both, sets how far open wings reach; mouth, eyes and neck open the beak, shut the eyes and stretch the neck; "pose" (perch, peck, fly, and the three below) takes "amount". Every bird has a "gullet", a path from prey held before its beak down to its belly, so prey placed along it is swallowed head first:
