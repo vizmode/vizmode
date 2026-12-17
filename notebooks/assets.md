@@ -2963,6 +2963,67 @@ The sheets found:
 - color change beyond brightening.
 
 
+## 2026-12-17: Marsupial, kangaroos and koalas (encyclopedia)
+
+Marsupial (`scene/src/marsupial.ts`) draws a kangaroo or a koala, from the side. Its two species are the red kangaroo (_Osphranter rufus_) and the koala (_Phascolarctos cinereus_). Neither fits Quadruped, which draws a mammal on four legs of one kind: a kangaroo sits and moves on long hind legs and its tail, and a koala grips a tree with hands of two digits against three. Neither fits Primate, whose figure stands on a pelvis over two legs.
+
+**The plan.** The body is a tube in 3D, as Salamander's and Syngnathid's are: head, neck, trunk and, on a kangaroo, a tail of 26 stations. Its midline lies in the picture's plane, turned at four knots (head, neck, trunk, tail base) by each stance. The legs are two-bone limbs solved to goals for each foot and hand (`twoBone3`), rooted at the shoulder and the hip. The side camera looks from 10 degrees up, as Salamander's does, so the far legs show under the belly beside the near ones, darker, and none stands above the back.
+
+- **The kangaroo**: a long thick tail, long hind feet, small forepaws, long ears. The red kangaroo's tail is 0.82 of the head and body (Wikipedia: males 1.3 to 1.6 m with a tail of 1.2 m; ADW: females 850 to 1,050 mm, tails 650 to 850 mm, so 0.62 to 1.0; a test holds 0.7 to 0.92). Cheek markings (`cheeks`) draw the black and white patches and the white stripe from the corner of the mouth to the ear (Australian Museum). Males are red-brown and females blue-grey (ADW, Australian Museum, Wikipedia); the species asset carries the female's color under `sexes.female`, so `"sex": "female"` alone makes her grey.
+- **The koala**: a round head, round ears fringed with long white hairs (ADW), a broad dark nose, long arms, and on each forepaw two digits against three (ADW, Wikipedia), drawn as `thumbs` against `claws`. Its tail is a stub in the fur of the rump, 0.03 of the head and body, and is named nowhere (`absent`). Its first hind toe is drawn apart from the others; the grooming claw on the joined second and third toes is too small to draw, and is named nowhere on a koala.
+
+**Motion.**
+
+- **The hop.** `hop` counts hops in mood "hopping". Both hind feet push off together and land together, in the air from 0.36 of a hop on, the tail swinging down and up against the body's pitch to balance (duty 0.36, height 0.16 of the body, judged from film). A test holds the feet higher mid-hop.
+- **The slow walk on five.** `walk` in mood "grazing" counts steps of the pentapedal walk. The forefeet and tail are planted together and carry the body while both hind feet swing forward past them, then the hind feet are planted while the forefeet and tail move on (O'Connor, Dawson, Kram and Donelan 2014: the tail planted in sequence with the legs, giving as much propulsive force as the front and hind legs together). Phases, judged from their figure: forefeet planted 0 to 0.55 of a step, hind feet swinging 0.18 to 0.42, the tail planted 0.2 to 0.7. A test holds the tail near the ground through the step.
+- **The koala's walk.** `walk` in mood "walking" is a lateral-sequence walk on the ground, each foot planted 0.65 of a step (judged).
+- **Moods.** A kangaroo: calm (sitting back on its heels and tail), alert (up on its toes, the tail a prop), grazing, hopping. A koala: calm (in a fork of a tree, its hands round the trunk), sleeping (curled, eyes shut; Wikipedia: 20 hours a day), clinging (on a bare trunk), walking. The tree is drawn only in the three moods that hold one, and named only then.
+
+**The pouch.** A female has one. `opening` sets which way it opens: forward toward her head on a kangaroo (ADW: "a forward facing pouch"), backward toward her rear on a koala (ADW: "opens to the rear"); each form takes its own by default and either can take the other. The pouch is a swelling of the belly between the flank and the belly lines, its lip at the open end, swelling with the joey it holds. `section` cuts its near wall away: the lining, pink, and the teats on the body wall, two drawn on a kangaroo (ADW: four mammae; Wikipedia: the newborn fastens onto one of two teats) and one on a koala.
+
+**The joey.** `joey` runs from 0 (none) through 1 (a newborn on a teat), 2 (furred, inside), 3 (its head out of the lip) to 4 (out of the pouch: a kangaroo's young at her foot, a koala's on her back, ADW and Wikipedia). It is her own form drawn small and young, its keys stripped so a label on "head" names hers alone, its fur mixing from pink to a shade paler than hers.
+
+- **Its length** over hers, judged from the cited stages: a kangaroo's 0.026 at birth (ADW: about 2.5 cm on a mother about 95 cm), 0.3, 0.38 and 0.46 at 2, 3 and 4; a koala's 0.028, 0.24, 0.3 and 0.36. A test holds the newborn and that it only grows.
+- **Shown only when drawn.** Inside the pouch it is not drawn, and a label on it says to cut the pouch open or to give its head out. Its nose reaches the lip at 2.6, from which it shows; until then nothing of it is drawn. From 3.5 it is out. A kangaroo's young out of the pouch cannot keep up with her hops, so a hop with `joey` from 3.5 is refused in words.
+- **Its box** is taken in only while it is drawn: the young at her foot widens it.
+
+**Judged values.** The proportions of head, neck, girth, limbs, feet and ears, from photographs; the joey's lengths at 2 to 4; the hop's duty and height; the walk's phases read from O'Connor's figure; the pouch's swell (0.02 of the body empty, plus 0.45 of the joey's length); the tree's girth and branch; the colors, judged from photographs (the female kangaroo `#8c8a94`, a blue-grey with brown; the male `#a4603c`).
+
+**Disagreements between the sources.** The red kangaroo is _Osphranter rufus_ in NCBI and Wikipedia, _Macropus rufus_ in ADW, which NCBI keeps as a synonym; a species holds one scientific name, so only the first is searched. Its total length differs: ADW gives a male's "total body length" as 1,300 to 1,600 mm, the figure Wikipedia gives for head and body; the head-and-body reading agrees with the tail lengths both give. "Koala bear" was left out of the koala's names: a search for "bears" found it beside the polar bear, and the koala is no bear.
+
+**Beside Monotreme.** Monotreme landed first, and both plans cite the Australian Museum. It is one source, `australian_museum`, whose note now covers both: "the monotremes' and the red kangaroo's sizes, markings, spurs, eggs and young". An asset carries its sources' notes, so the platypus and the short-beaked echidna are written again for that note alone, each following main's version (`e3c29494d0cf3c67` after `b359155cc4518a1d`, `5cb07683ebb4c24f` after `ae21dbb9f8b762e1`); their drawings are unchanged. taxa.ts was written again by `scripts/taxa.ts` over both plans' species.
+
+**Taught.** The figures guide has a page of its own, "marsupials", and the contents a line for it. The example grows a red kangaroo's joey from 1 to 3 with her pouch cut open, then shuts it on the joey's head looking out. Search finds the species by "marsupials", "kangaroos", "koalas" and their names.
+
+**Vetted.** Both species, labeled, in both themes, against photographs on Wikimedia Commons (two red kangaroos, one at Madrid's zoo, and the koala climbing a tree that leads Wikipedia's article):
+
+- the kangaroo calm, alert, walking on five and through a hop;
+- the female with a joey at 1, 2, 2.4, 2.5, 3 and 4, the pouch cut and whole;
+- the koala calm, asleep, clinging and walking;
+- the female koala with a joey at 2 cut, 3 and 4;
+- facing left.
+
+The sheets found:
+
+- A pouch drawn as a flat pale sheet over the thigh with a jagged edge. It is drawn now between the belly and flank lines, smoothed, after the near thigh, swelling less.
+- A joey's head hidden at 3, its clip set wrong, and a joey half outside the lining when cut. It lies now along the pouch from its bottom to its nose, clipped to the pouch and what is past its lip.
+- A joey lost against its mother's fur. A dark rim round it was tried and dropped, since no part is outlined unless the author asks; its fur is a shade paler than hers.
+- A koala's ear whose dark center read as an eye. Its center is now a darker fur, toward the head, inside a tufted white fringe.
+- Teats drawn as rings, outlined. They are filled shapes now.
+- A joey drawn, clipped away, while hidden in the pouch, so its marks were in the drawing. It is now not drawn until it shows.
+- After review: a hind foot's claws past the bottom of the box at a fifth of a hop. As the feet left the ground the toes turned 40 degrees down at once, so the claws dug into the ground, between the eighths the box is measured at. The toes now leave the ground flat and hang down only as the foot rises, `sin(pi tau)` of the way. Every mark, its stroke included, lies in the box at every hundredth of a hop and a step, in each walking mood, both sexes, with a joey, facing either way; a test holds it at every twentieth.
+- After review: the foot anchor midway along the foot, near the heel in a hop. It is now at the ball, where the toes start (0.7 of the foot on a kangaroo, 0.55 on a koala, the same point the toes are drawn from and the ball a foot is planted on); a test holds it on the near hind foot in every mood and through each motion. A Callouts label on "foot" names both hind feet, near and far, as "claws" names all the claws.
+
+**Left out.** Not drawn:
+
+- the koala's chest gland and the male's broader face;
+- other kangaroos and wallabies, though `proportions` and `color` reach some;
+- a kangaroo's boxing and a joey diving head first into the pouch;
+- the elongated teat a young-at-foot suckles from;
+- a view from above or the front.
+
+**What changed of what was there.** Nothing drawn. Every drawing on main, 1,692 (each species plain, facing left, alert, from above and in its plan's shows, and every standard component with no props), is identical, marks, box, issues and anchors, digested with `drawingDigest` by main's scene package at e702351a and by this branch. The new ones are the two species' 12 and the component's. The platypus's and the echidna's assets are written again for their source's note (above).
+
 ## 2026-12-17: cartilaginous fish: a ray's disc and a shark cut open (#240)
 
 **What the encyclopedia lacked.** The catalog holds 139 species on 21 plans. Besides the bats, salamanders, sea cucumbers and myriapods another session is building, the groups a lesson asks for that no species draws are the rays and skates (the batoids: Fish draws only a profile), the marsupials (a kangaroo's hop, the pouch), the seahorses (an upright body with no tail fin, left for a plan of its own on 2026-12-14), the monotremes and the jawless fish. And of the vertebrates, none is drawn inside: Fish, Reptile and Quadruped have no cut. Crocodilians are not missing: the Nile crocodile and the American alligator are drawn and vetted, though their heart, palate and high walk are not.

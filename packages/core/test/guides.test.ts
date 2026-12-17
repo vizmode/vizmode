@@ -441,6 +441,12 @@ void suite("bodies", () => {
       "rousette",
       "rousettus",
       "aegyptiacus",
+      // Nor a marsupial species: "kangaroo" and "koala" are Marsupial's forms.
+      "red kangaroo",
+      "osphranter",
+      "macropus",
+      "phascolarctos",
+      "cinereus",
       // Nor a seahorse species, Syngnathid's.
       "lined seahorse",
       "hippocampus erectus",

@@ -47,7 +47,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Syngnathid", "Monotreme", "Sponge", "Coral" or "Plant". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Syngnathid", "Monotreme", "Sponge", "Coral" or "Plant". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -509,6 +509,16 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "membrane",
     "skin",
     "collar",
+  ],
+  Marsupial: [
+    "form",
+    "sex",
+    "opening",
+    "cheeks",
+    "proportions",
+    "color",
+    "belly",
+    "noseColor",
   ],
   Syngnathid: [
     "form",
@@ -1421,6 +1431,30 @@ export const PLAN_PARTS: Readonly<
     ["call", "echolocation call"],
     ["echo", "echo"],
   ],
+  Marsupial: [
+    ["head", "head"],
+    ["nose", "nose"],
+    ["eye", "eye"],
+    ["mouth", "mouth"],
+    ["ear", "ear"],
+    ["cheeks", "cheek markings"],
+    ["body", "body"],
+    ["belly", "belly"],
+    ["tail", "tail"],
+    ["foreleg", "foreleg"],
+    ["hindleg", "hind leg"],
+    ["hand", "forepaw"],
+    ["thumbs", "opposable digits"],
+    ["foot", "hind foot"],
+    ["claws", "claws"],
+    ["groomingClaw", "grooming claw (joined toes)"],
+    ["pouch", "pouch"],
+    ["opening", "pouch opening"],
+    ["lining", "pouch lining"],
+    ["teats", "teats"],
+    ["joey", "joey"],
+    ["tree", "tree"],
+  ],
   Syngnathid: [
     ["snout", "snout"],
     ["head", "head"],
@@ -2116,6 +2150,10 @@ export const PLAN_SHOWS: Readonly<
   Gastropod: [{ view: "aperture" }, { section: "along" }],
   Bivalve: [{ section: "open" }],
   Myriapod: [{ view: "side" }],
+  Marsupial: [
+    { sex: "female", joey: 2, section: true },
+    { sex: "female", joey: 4 },
+  ],
   Syngnathid: [{ brood: 0.5 }, { brood: 1.5 }],
   Monotreme: [{ sex: "female", lay: 0.5 }, { mood: "swimming" }, { feed: 0.4 }],
   Bat: [

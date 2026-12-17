@@ -308,6 +308,13 @@ const FIGURE_PARTS: readonly Part[] = [
     ],
   },
   {
+    name: "marsupials",
+    when: "kangaroos and koalas from their build, hopping, walking on five, climbing and sleeping, and the pouch with a joey at every stage",
+    holds: "kangaroos and koalas",
+    sections: ["MARSUPIALS"],
+    components: ["Marsupial"],
+  },
+  {
     name: "seahorses",
     when: "seahorses and seadragons from their build, holding on, swimming, feeding and the male brooding, whose bodies show how they feel",
     holds: "seahorses and seadragons",
@@ -1440,6 +1447,7 @@ PITFALLS
       "Bat",
       "Salamander",
       "Myriapod",
+      "Marsupial",
       "Syngnathid",
       "Monotreme",
       "Sponge",
@@ -1513,6 +1521,13 @@ Serpent draws a snake the same way, from the side or straight above ("view": "ab
 Reptile draws a lizard or a crocodilian, legs sprawled, from either view: a "head" (lizard, monitor, crocodile or gecko), a "crest", "scutes", a "dewlap" or a "frill"; "stride" counts steps of its walk, the feet in diagonal pairs and the trunk bending side to side, and its "mood" (calm, alert, basking, threatening) lifts it, lays it flat or opens its mouth.
 Cetacean draws a whale or dolphin the same way, from either view, its body bending up and down: a "head" (beak, blunt, broad or block), teeth or baleen, fins, flukes, "grooves" and a "spout"; "swim" counts beats of its flukes, up and down, never side to side as a fish's tail beats, "blow" counts breaths, and its "mood" (calm, diving, feeding, resting) dives it, opens its mouth or lets its tail hang.
 Chelonian draws a turtle or tortoise the same way: a rigid "shell" (domed, flat, or a sea turtle's) of scutes, head, legs and tail coming out of it; "stride" counts its steps and "stroke" swimming strokes, and its "mood" (calm, alert, withdrawn, basking, swimming) raises it on its legs, draws it into its shell or stretches it out.
+
+MARSUPIALS
+Marsupial draws a kangaroo or a koala ("form"), the mammals whose young are born tiny and grow in a pouch, from the side. A kangaroo sits back on long hind feet and a thick tail, its forepaws small; "hop" counts hops (mood "hopping"), both feet pushing off together and the tail swinging to balance. Slow, it walks on five (mood "grazing"): forefeet and tail planted together carry it while the hind feet swing forward, the tail pushing as hard as both pairs of legs; "walk" counts those steps. A koala grips with two fingers against three: mood "calm" sits it in a fork of a tree, "sleeping" curls it there, "clinging" hugs a trunk and "walking" puts it on the ground, "walk" counting steps. A female ("sex": "female") has a pouch, opening toward her head on a kangaroo, toward her rear on a koala ("opening"). "joey" grows her young: 1 a newborn fixed to a teat, 2 furred inside, 3 its head out, 4 out of the pouch, at her foot or on her back; "section": true cuts the pouch's near wall away to show it inside:
+  {"add": {"id": "roo", "use": "Marsupial", "props": {"asset": "red_kangaroo", "sex": "female", "section": true, "joey": {"$": "j"}}}}
+  {"animate": "j", "from": 1, "to": 3, "at": "grows", "over": "line"}
+  {"set": "roo", "props": {"section": false}, "at": "peeks"}
+Parts: "roo.pouch", "roo.opening", "roo.joey", "roo.tail", "roo.foot"; inside the cut pouch "lining" and "teats"; a koala's "thumbs" and "tree".
 
 SEAHORSES AND SEADRAGONS
 Syngnathid draws a seahorse or a seadragon ("form"), from the side: bony plates in rings instead of scales, a tubular snout with a tiny mouth at its end, and no tail fin. A seahorse stands upright, its head at an angle on a flexible neck, a coronet on top; its tail is prehensile, and mood "holding" winds it round a stem of seagrass. A seadragon lies along the water, its tail trailing; "proportions": {"leaves": 1} hangs leaf-like lobes of skin from its spines. "swim" counts beats of the dorsal fin, a wave running down it from front to back; it hovers, so move the node to travel. "strike" counts pivot-feeding strikes: the head flicks up and the snout sucks in a small crustacean. The male broods: "brood" runs from 0 through 1, the eggs passed to him (into a seahorse's pouch, glued under a seadragon's tail), to 2, the young born:

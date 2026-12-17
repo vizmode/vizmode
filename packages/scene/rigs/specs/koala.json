@@ -1,0 +1,48 @@
+{
+  "name": "koala",
+  "title": "Koala",
+  "plan": "Marsupial",
+  "build": {
+    "form": "koala",
+    "opening": "backward",
+    "proportions": {
+      "head": 0.24,
+      "neck": 0.05,
+      "girth": 0.36,
+      "tail": 0.03,
+      "arm": 0.44,
+      "thigh": 0.22,
+      "shank": 0.22,
+      "foot": 0.13,
+      "ear": 0.075
+    },
+    "color": "#8d8b88",
+    "belly": "#e8e4dc",
+    "noseColor": "#2a2624"
+  },
+  "terms": {
+    "common": ["koala"],
+    "scientific": ["Phascolarctos cinereus"],
+    "ncbitaxon": ["NCBITaxon:38626"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Phascolarctos_cinereus/",
+      "facts": "southern males average a head-body length of 78 cm and females 72 cm; gray to brown above, the chin, chest and inner forelimbs white, the ears fringed with long white hairs; the forepaw's first and second digits oppose the other three; the hind foot's first digit short and broad, the second and third partly fused; the female's pouch opens to the rear; pouch life 5 to 7 months, the joey emerging at about 7 months and carried on the mother's back"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Koala",
+      "facts": "60 to 90 cm long; back fur light grey to chocolate brown, the belly whitish; a large head with round, fluffy ears and a broad, dark nose; two opposable digits on the forepaw; the young born weighing no more than 0.5 g, looking out of the pouch at 26 weeks, then riding on its mother's back; sleeps 20 hours a day"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Marsupial sitting in a fork, asleep, clinging to a trunk and walking, and as a female with a joey at every stage, the pouch opening backward, cut open and shut, facing either way, in both themes, against photographs of koalas, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

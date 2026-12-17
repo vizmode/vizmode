@@ -2507,7 +2507,7 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     by: "Australian Museum",
     url: "https://australian.museum/learn/animals/",
     license: "facts cited",
-    note: "the monotremes' sizes, spurs, swimming and eggs, from its animal pages",
+    note: "the monotremes' and the red kangaroo's sizes, markings, spurs, eggs and young, from its animal pages",
   },
   proske_1998: {
     id: "proske_1998",
@@ -2541,5 +2541,13 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     url: "https://commons.wikimedia.org/wiki/File:Wild_shortbeak_echidna.jpg",
     license: "facts cited",
     note: "a short-beaked echidna's fur, spines and snout, their color sampled",
+  },
+  oconnor_2014: {
+    id: "oconnor_2014",
+    title: "The kangaroo's tail propels and powers pentapedal locomotion",
+    by: "O'Connor, Dawson, Kram and Donelan, Biology Letters 10, 2014",
+    url: "https://doi.org/10.1098/rsbl.2014.0381",
+    license: "facts cited",
+    note: "a kangaroo's slow walk, the tail planted in turn with its forefeet and hind feet",
   },
 };
