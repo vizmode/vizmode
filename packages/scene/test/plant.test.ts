@@ -43,6 +43,7 @@ const SPECIES = [
   "common_wheat",
   "rice",
   "common_duckweed",
+  "aloe_vera",
 ];
 const FORM: Readonly<Record<string, string>> = {
   garden_tulip: "herb",
@@ -61,15 +62,18 @@ const FORM: Readonly<Record<string, string>> = {
   common_wheat: "grass",
   rice: "grass",
   common_duckweed: "aquatic",
+  aloe_vera: "rosette",
 };
 
 /** Whether a species floats free on the water, its roots hanging in it. */
 const floating = (asset: string): boolean =>
   (body(asset).build.root as { type?: string } | undefined)?.type === "free";
 
-/** Whether a species neither sways nor wilts: a cactus is stiff, a rooted water plant held up by the water. */
+/** Whether a species does not sway: a cactus and a rosette are stiff, a rooted water plant held up by the water. */
 const still = (asset: string): boolean =>
-  FORM[asset] === "cactus" || (FORM[asset] === "aquatic" && !floating(asset));
+  FORM[asset] === "cactus" ||
+  FORM[asset] === "rosette" ||
+  (FORM[asset] === "aquatic" && !floating(asset));
 
 /** Whether a species wilts: not a cactus or anything in water. */
 const wilts = (asset: string): boolean =>
@@ -87,6 +91,7 @@ const seedCut = (asset: string): boolean =>
   !spores(asset) &&
   FORM[asset] !== "cactus" &&
   FORM[asset] !== "aquatic" &&
+  FORM[asset] !== "rosette" &&
   asset !== "scots_pine";
 
 /** Whether a species makes spores, not flowers and seeds. */
@@ -615,6 +620,103 @@ void suite("Plant", () => {
       "ribs",
       "operculum",
     ]);
+    // A rosette: stemless, its leaves at the ground, offsets round its
+    // base, a scape from its middle flowering from the raceme's foot up.
+    await has(
+      { asset: "aloe_vera" },
+      [
+        "leaves",
+        "offsets",
+        "scape",
+        "raceme",
+        "flowers",
+        "buds",
+        "floralBracts",
+      ],
+      ["stem", "areoles", "spines", "rib", "capsules"],
+    );
+    await has(
+      { asset: "aloe_vera", grow: 4 },
+      ["leaves", "offsets"],
+      ["scape"],
+    );
+    await has({ asset: "aloe_vera", grow: 6 }, ["capsules"], ["flowers"]);
+    await has(
+      { asset: "aloe_vera", organ: "leaf" },
+      ["blade", "sheath", "spots", "bloom", "marginalTeeth"],
+      ["spines", "areoles"],
+    );
+    // Its tube hides its stamens until it opens.
+    await has(
+      { asset: "aloe_vera", organ: "flower" },
+      [
+        "axis",
+        "floralBract",
+        "pedicel",
+        "perianthTube",
+        "tepal",
+        "stamens",
+        "anthers",
+        "filaments",
+        "style",
+        "stigma",
+      ],
+      ["petal", "sepal"],
+    );
+    await has(
+      { asset: "aloe_vera", organ: "flower", open: 0 },
+      ["perianthTube"],
+      ["stamens", "style"],
+    );
+    await has({ asset: "aloe_vera", organ: "fruit" }, [
+      "capsule",
+      "valves",
+      "seeds",
+    ]);
+    // Its seed with neither wing nor aril.
+    await has({ asset: "aloe_vera", organ: "seed" }, ["seed"], ["wing"]);
+    await has({ asset: "aloe_vera", organ: "seed", grow: 3 }, [
+      "seed",
+      "radicle",
+      "cotyledon",
+      "firstLeaves",
+    ]);
+  });
+
+  void test("a rosette's leaf cut keeps CAM's hours and gives its water up in a drought", async () => {
+    const at = async (props: Record<string, unknown>) => {
+      const f = await drawn({
+        asset: "aloe_vera",
+        organ: "leaf",
+        section: true,
+        ...props,
+      });
+      assert.deepEqual(errors(f), [], JSON.stringify(props));
+      return f;
+    };
+    const fill = (f: Frame, key: string): string =>
+      JSON.stringify(f.marks.find((m) => m.key.endsWith(`/${key}`))!.fill);
+    const shape = (f: Frame, key: string): string =>
+      JSON.stringify(
+        f.marks.filter((m) => m.key.includes(`/${key}`)).map((m) => m.path),
+      );
+    // Its vacuoles fill with acid by night and spend it by day: least
+    // at dusk, most at dawn.
+    const dusk = await at({ days: 0.25 });
+    const dawn = await at({ days: 0.75 });
+    assert.notEqual(fill(dusk, "vacuoles"), fill(dawn, "vacuoles"));
+    // Its stomata stand open by night and shut at midday.
+    const noon = await at({});
+    const night = await at({ days: 0.5 });
+    assert.notEqual(shape(noon, "guardCells"), shape(night, "guardCells"));
+    // A drought thins it, its water store shrinking.
+    const dry = await at({ wilt: 1 });
+    assert.notEqual(shape(noon, "hydrenchyma"), shape(dry, "hydrenchyma"));
+    // The same hours on a day the next week.
+    assert.deepEqual(
+      fill(await at({ days: 7.75 }), "vacuoles"),
+      fill(dawn, "vacuoles"),
+    );
   });
 
   void test("the sections are cut through the tissues their species measured", async () => {
@@ -913,6 +1015,33 @@ void suite("Plant", () => {
       ],
       ["xylem", "palisade", "spongy"],
     );
+    // A rosette's leaf: a green rind round a colorless water store, one
+    // ring of bundles with latex in their pericyclic cells; no cactus's
+    // parts and no raphides.
+    await cut(
+      "aloe_vera",
+      "leaf",
+      [
+        "cuticle",
+        "epidermis",
+        "stomata",
+        "guardCells",
+        "pore",
+        "substomatal",
+        "chlorenchyma",
+        "rindCells",
+        "chloroplasts",
+        "vacuoles",
+        "bundles",
+        "xylem",
+        "phloem",
+        "pericyclic",
+        "hydrenchyma",
+        "storageCells",
+        "marginalTeeth",
+      ],
+      ["parenchyma", "woodyRods", "stoma", "raphides", "palisade", "spongy"],
+    );
     await cut("white_water_lily", "petiole", [
       "epidermis",
       "airCanals",
@@ -1108,6 +1237,39 @@ void suite("Plant", () => {
         /floating/,
       ],
       [{ asset: "garden_tulip", seed: { ribs: 10 } }, "seed", /floating/],
+      // A rosette: stemless, stiff and evergreen; its hours only on its
+      // leaf's cut; its own measures off it.
+      [{ asset: "aloe_vera", stem: { nodes: 3 } }, "stem", /stemless/],
+      [{ asset: "aloe_vera", sway: 0.25 }, "sway", /stiff/],
+      [{ asset: "aloe_vera", year: 0.3 }, "year", /evergreen/],
+      [{ asset: "aloe_vera", season: "winter" }, "season", /evergreen/],
+      [{ asset: "aloe_vera", organ: "flower", days: 0.5 }, "days", /section/],
+      [{ asset: "aloe_vera", leaf: { kind: "compound" } }, "leaf", /simple/],
+      [{ asset: "aloe_vera", flower: { type: "cup" } }, "flower", /tube/],
+      [{ asset: "aloe_vera", fruit: { type: "berry" } }, "fruit", /capsule/],
+      [
+        { asset: "aloe_vera", organ: "stem", section: true },
+        "section",
+        /stemless/,
+      ],
+      [
+        { asset: "aloe_vera", organ: "flower", section: true },
+        "section",
+        /not cut here/,
+      ],
+      [{ asset: "garden_tulip", leaf: { tooth: 0.2 } }, "leaf", /rosette/],
+      [{ asset: "garden_tulip", stem: { offsets: 2 } }, "stem", /rosette/],
+      [{ asset: "garden_tulip", flower: { scape: 50 } }, "flower", /rosette/],
+      [
+        { asset: "garden_tulip", flower: { type: "tube" } },
+        "flower",
+        /rosette/,
+      ],
+      [
+        { asset: "garden_tulip", leaf: { anatomy: { acidDawn: 40 } } },
+        "leaf",
+        /rosette/,
+      ],
     ] as const) {
       const e = errors(await drawn(props));
       assert.equal(e.length, 1, `${JSON.stringify(props)}: ${e.join("; ")}`);

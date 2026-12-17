@@ -15,6 +15,7 @@ export const PLANT_FORMS = [
   "moss",
   "cactus",
   "aquatic",
+  "rosette",
 ] as const;
 export type PlantForm = (typeof PLANT_FORMS)[number];
 
@@ -76,6 +77,27 @@ export interface LeafAnatomy {
   readonly chambers: number;
   /** Cells holding bundles of crystal needles (raphides) of calcium oxalate. */
   readonly raphides: boolean;
+  /**
+   * A succulent leaf's green rind (chlorenchyma) on each face, mm; its
+   * cells' length (into the leaf) and width, µm; and the cells of the
+   * water-storage parenchyma (hydrenchyma) inside it, µm across.
+   */
+  readonly chlorenchyma: number;
+  readonly rindCell: number;
+  readonly rindCellWidth: number;
+  readonly storageCell: number;
+  /**
+   * Pericyclic cells capping each bundle on its rind's side, holding a
+   * latex: its color; none where it is not given.
+   */
+  readonly latex: string;
+  /**
+   * A CAM leaf's titratable acidity at dusk and at dawn, mmol H+ a
+   * kilogram of fresh leaf: the malic acid its vacuoles store overnight
+   * and spend by day. Both given, its stomata keep CAM's hours.
+   */
+  readonly acidDusk: number;
+  readonly acidDawn: number;
 }
 
 export interface Leaf extends Blade {
@@ -124,6 +146,25 @@ export interface Leaf extends Blade {
   readonly colony: number;
   /** Its stalk's large air canals, as a cut across it meets them: an aquatic's. */
   readonly canals: number;
+  /**
+   * A rosette's leaves, fleshy and storing water: how many the grown
+   * rosette holds; a leaf's thickness at its middle, and after drought,
+   * cm; the hollow of its upper face, of its thickness (0 flat).
+   */
+  readonly count: number;
+  readonly thickness: number;
+  readonly dry: number;
+  readonly channel: number;
+  /** Its marginal teeth: their length and how far apart, cm, and their color. */
+  readonly tooth: number;
+  readonly toothSpacing: number;
+  readonly toothColor: string;
+  /** Pale spots on each face of a young leaf, fading as it ages, and their color. */
+  readonly spots: number;
+  readonly spotColor: string;
+  /** A waxy bloom over its faces (glaucous): how strongly it shows, 0 to 1, and its color. */
+  readonly bloom: number;
+  readonly bloomColor: string;
   readonly anatomy?: Partial<LeafAnatomy>;
 }
 
@@ -178,6 +219,9 @@ export interface Stem {
   readonly prickleColor: string;
   /** A grass's tillers: the shoots from its base beside the main one, each a culm with its own leaves and head. */
   readonly tillers: number;
+  /** A rosette's offsets (pups) round its base, each a small rosette, and an offset's height grown, cm. */
+  readonly offsets: number;
+  readonly offset: number;
   readonly anatomy?: Partial<StemAnatomy>;
 }
 
@@ -190,12 +234,15 @@ export type FlowerType =
   | "spikelet"
   | "cone"
   | "urn"
-  | "spathe";
+  | "spathe"
+  | "tube";
 
 /**
  * A duckweed's flower is a `spathe`: a membranous sac in a budding
  * pouch, open at its top, round two stamens and a pistil, with no
- * petals or sepals.
+ * petals or sepals. A rosette's is a `tube`: six tepals joined into a
+ * tube, hanging from its pedicel in a raceme, its stamens and style
+ * out of its mouth.
  */
 export interface Flower {
   readonly type: FlowerType;
@@ -257,6 +304,9 @@ export interface Flower {
   readonly spikelets: number;
   /** The bristle off a grass floret's lemma, cm; 0 where it has none. */
   readonly awn: number;
+  /** A rosette's flowering stalk: its height from the ground, and its raceme's length at its top, cm. */
+  readonly scape: number;
+  readonly raceme: number;
 }
 
 export type FruitType =

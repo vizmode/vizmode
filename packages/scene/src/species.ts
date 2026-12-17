@@ -1789,6 +1789,26 @@ export const PLAN_PARTS: Readonly<
     ["airChambers", "air chambers (aerenchyma)"],
     ["raphides", "raphides (calcium oxalate)"],
     ["strand", "vascular strand (no tracheids)"],
+    // A rosette's: fleshy leaves toothed at their margins round a
+    // stemless middle, offsets at its foot, a scape carrying a raceme
+    // of tubular flowers; cut, a green rind round a store of water.
+    ["offsets", "offsets (pups)"],
+    ["spots", "pale spots"],
+    ["marginalTeeth", "marginal teeth"],
+    ["scape", "flowering stalk (scape)"],
+    ["buds", "flower buds"],
+    ["floralBracts", "floral bracts"],
+    ["floralBract", "floral bract"],
+    ["axis", "raceme axis"],
+    ["perianthTube", "perianth tube (tepals joined)"],
+    ["valves", "valves, split down each locule"],
+    ["rindCells", "chlorenchyma cells"],
+    ["vacuoles", "vacuoles (malic acid by night)"],
+    ["pore", "stomatal pore"],
+    ["substomatal", "substomatal chamber"],
+    ["pericyclic", "pericyclic cells (latex)"],
+    ["hydrenchyma", "water-storage parenchyma (the gel)"],
+    ["storageCells", "water-storage cells"],
   ],
 };
 

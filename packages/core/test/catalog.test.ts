@@ -811,6 +811,7 @@ void suite("the catalog", () => {
     // English it lacks for the oaks, tulips and legumes. A fern and a
     // moss are plants that do not flower.
     const flowering = [
+      "aloe_vera",
       "common_duckweed",
       "common_sunflower",
       "common_wheat",
@@ -894,6 +895,12 @@ void suite("the catalog", () => {
       ["lesser duckweed", "common_duckweed"],
       ["Lemna minor", "common_duckweed"],
       ["arum family", "common_duckweed"],
+      ["aloe vera", "aloe_vera"],
+      ["aloe", "aloe_vera"],
+      ["Aloe vera", "aloe_vera"],
+      ["Barbados aloe", "aloe_vera"],
+      ["true aloe", "aloe_vera"],
+      ["Asphodelaceae", "aloe_vera"],
     ]) {
       assert.equal(
         (await both.search(query!, { limit: 1 }))[0]?.name,

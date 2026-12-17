@@ -26,6 +26,7 @@ import { cactusHeightAt } from "./plant-cactus.ts";
 import { fernHeightAt } from "./plant-fern.ts";
 import { grassHeightAt } from "./plant-grass.ts";
 import { mossHeightAt } from "./plant-moss.ts";
+import { rosetteHeightAt } from "./plant-rosette.ts";
 
 /** The young plant a spore grows into, its height at stage 3, in centimeters. */
 function youngHeight(b: PlantBuild): number {
@@ -93,6 +94,8 @@ function heightOf(b: PlantBuild): (g: number) => number {
       return cactusHeightAt;
     case "grass":
       return grassHeightAt;
+    case "rosette":
+      return rosetteHeightAt;
     default:
       return heightAt;
   }

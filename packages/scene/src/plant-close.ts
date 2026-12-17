@@ -60,6 +60,7 @@ import {
 } from "./plant-conifer.ts";
 import { drawPadClose, stalked } from "./plant-aquatic.ts";
 import { drawFloatingOrgan, floats } from "./plant-floating.ts";
+import { drawRosetteOrgan } from "./plant-rosette-close.ts";
 import { drawBerries, drawHip, drawUrnFlowers } from "./plant-shrub-close.ts";
 import {
   drawCerealGrain,
@@ -1139,8 +1140,9 @@ function drawSeed(b: PlantBuild, st: PlantState, growing: boolean): Whole {
 
 /** How deep a seed is sown, in centimeters: two or three times its size. */
 export function depthOf(b: PlantBuild): number {
-  // A cactus's seed germinates on the soil, in the light.
-  if (b.form === "cactus") {
+  // A cactus's seed germinates on the soil, in the light; a rosette's
+  // is barely covered (judged, as the cactus's).
+  if (b.form === "cactus" || b.form === "rosette") {
     return b.seed.length;
   }
   return b.root.type === "bulb"
@@ -1250,6 +1252,9 @@ export function drawOrgan(
 ): Whole {
   if (floats(b)) {
     return drawFloatingOrgan(organ, b, st);
+  }
+  if (b.form === "rosette") {
+    return drawRosetteOrgan(organ, b, st, growing);
   }
   if (b.form === "aquatic" && organ !== "leaf") {
     // Its stem is its rhizome: an organ up close is on its own stalk.

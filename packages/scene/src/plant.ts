@@ -92,6 +92,8 @@ import {
   floatingPoints,
   floats,
 } from "./plant-floating.ts";
+import { drawRosette } from "./plant-rosette.ts";
+import { rosetteLeafSection } from "./plant-rosette-close.ts";
 import { drawTree, treeBounds } from "./plant-tree.ts";
 import type {
   Organ,
@@ -135,6 +137,13 @@ const leafAnatomy = z.object({
   rows: z.number().int().min(0).max(30).optional(),
   chambers: z.number().int().min(1).max(60).optional(),
   raphides: z.boolean().optional(),
+  chlorenchyma: z.number().min(0.05).max(20).optional(),
+  rindCell: z.number().min(5).max(1000).optional(),
+  rindCellWidth: z.number().min(5).max(1000).optional(),
+  storageCell: z.number().min(10).max(3000).optional(),
+  latex: color.optional(),
+  acidDusk: z.number().min(0).max(1000).optional(),
+  acidDawn: z.number().min(0).max(1000).optional(),
 });
 
 const leafSchema = z.object({
@@ -173,6 +182,17 @@ const leafSchema = z.object({
   sheath: cm.optional(),
   canals: z.number().int().min(0).max(12).optional(),
   colony: z.number().int().min(1).max(8).optional(),
+  count: z.number().int().min(3).max(60).optional(),
+  thickness: cm.optional(),
+  dry: cm.optional(),
+  channel: z.number().min(0).max(0.5).optional(),
+  tooth: cm.optional(),
+  toothSpacing: z.number().min(0.1).max(100).optional(),
+  toothColor: color.optional(),
+  spots: z.number().int().min(0).max(60).optional(),
+  spotColor: color.optional(),
+  bloom: z.number().min(0).max(1).optional(),
+  bloomColor: color.optional(),
   anatomy: leafAnatomy.optional(),
 });
 
@@ -195,6 +215,8 @@ const stemSchema = z.object({
   hooked: z.boolean().optional(),
   prickleColor: color.optional(),
   tillers: z.number().int().min(0).max(30).optional(),
+  offsets: z.number().int().min(0).max(8).optional(),
+  offset: cm.optional(),
   anatomy: z
     .object({
       bundles: z.enum(["ring", "scattered"]).optional(),
@@ -216,7 +238,17 @@ const stemSchema = z.object({
 
 const flowerSchema = z.object({
   type: z
-    .enum(["cup", "head", "pea", "catkin", "spikelet", "cone", "urn", "spathe"])
+    .enum([
+      "cup",
+      "head",
+      "pea",
+      "catkin",
+      "spikelet",
+      "cone",
+      "urn",
+      "spathe",
+      "tube",
+    ])
     .optional(),
   spread: z.number().min(0).max(90).optional(),
   parts: z.number().int().min(3).max(60).optional(),
@@ -256,6 +288,8 @@ const flowerSchema = z.object({
   inflorescence: z.enum(["tassel", "spike", "panicle"]).optional(),
   spikelets: z.number().int().min(1).max(400).optional(),
   awn: cm.optional(),
+  scape: cm.optional(),
+  raceme: cm.optional(),
 });
 
 const fruitSchema = z.object({
@@ -467,6 +501,8 @@ const HERB: PlantBuild = {
     hooked: false,
     prickleColor: "#a8543a",
     tillers: 0,
+    offsets: 0,
+    offset: 0,
   },
   leaf: {
     kind: "simple",
@@ -502,6 +538,17 @@ const HERB: PlantBuild = {
     sheath: 0,
     canals: 0,
     colony: 1,
+    count: 0,
+    thickness: 0,
+    dry: 0,
+    channel: 0,
+    tooth: 0,
+    toothSpacing: 1,
+    toothColor: "#ede6cf",
+    spots: 0,
+    spotColor: "#e4eadf",
+    bloom: 0,
+    bloomColor: "#d6ddd2",
   },
   flower: {
     type: "cup",
@@ -543,6 +590,8 @@ const HERB: PlantBuild = {
     inflorescence: "tassel",
     spikelets: 0,
     awn: 0,
+    scape: 0,
+    raceme: 0,
   },
   fruit: {
     type: "capsule",
@@ -992,6 +1041,99 @@ const FLOATING: PlantBuild = {
   },
 };
 
+/**
+ * A rosette with no species: a succulent's fleshy leaves in a rosette
+ * at the ground, stemless, its offsets round it, a raceme of tubular
+ * flowers on a stalk from its middle. Its measures are the aloe's
+ * (rigs/specs/aloe_vera.json, where each is cited and the judged ones
+ * said so).
+ */
+const ROSETTE: PlantBuild = {
+  ...HERB,
+  form: "rosette",
+  size: 50,
+  stem: {
+    ...HERB.stem,
+    width: 2,
+    color: "#8a9f86",
+    nodes: 1,
+    offsets: 3,
+    offset: 18,
+  },
+  leaf: {
+    ...HERB.leaf,
+    length: 45,
+    width: 7,
+    base: "sheathing",
+    apex: "acute",
+    margin: "serrate",
+    teeth: 0,
+    venation: "parallel",
+    veins: 0,
+    petiole: 0,
+    arrangement: "basal",
+    color: "#8a9f86",
+    under: "#a4b59e",
+    rise: 62,
+    count: 16,
+    thickness: 2,
+    dry: 1.52,
+    channel: 0.15,
+    tooth: 0.2,
+    toothSpacing: 1.5,
+    toothColor: "#ede6cf",
+    spots: 12,
+    spotColor: "#e4eadf",
+    bloom: 0.35,
+    bloomColor: "#d6ddd2",
+  },
+  flower: {
+    ...HERB.flower,
+    type: "tube",
+    parts: 6,
+    length: 2.9,
+    width: 0.7,
+    color: "#f0c12e",
+    stamens: 6,
+    filament: 3.2,
+    anther: 0.25,
+    antherColor: "#d98a1c",
+    style: 3.3,
+    stigma: 0.05,
+    locules: 3,
+    sepals: 0,
+    count: 1,
+    pedicel: 0.45,
+    bractColor: "#e6e0c8",
+    scape: 80,
+    raceme: 35,
+  },
+  fruit: {
+    ...HERB.fruit,
+    type: "capsule",
+    length: 2,
+    width: 1,
+    color: "#9c8655",
+    unripe: "#7d9a4a",
+  },
+  seed: {
+    ...HERB.seed,
+    length: 0.57,
+    width: 0.43,
+    color: "#2b2826",
+    stripeColor: "#2b2826",
+    cotyledons: 1,
+    germination: "epigeal",
+  },
+  root: {
+    ...HERB.root,
+    type: "fibrous",
+    depth: 20,
+    spread: 50,
+    color: "#d9c39a",
+  },
+};
+
 const DEFAULTS: Readonly<Record<PlantForm, PlantBuild>> = {
   herb: HERB,
   tree: TREE,
@@ -1001,6 +1143,7 @@ const DEFAULTS: Readonly<Record<PlantForm, PlantBuild>> = {
   moss: MOSS,
   cactus: CACTUS,
   aquatic: AQUATIC,
+  rosette: ROSETTE,
 };
 
 /** The defaults a flower type takes, under what the build gives. */
@@ -1037,6 +1180,7 @@ const CALLED: Readonly<Record<PlantForm, string>> = {
   moss: "a moss",
   cactus: "a cactus",
   aquatic: "an aquatic plant",
+  rosette: "a rosette",
 };
 
 /** The forms each part of a build shapes, where not every form has it. */
@@ -1197,10 +1341,135 @@ function refuseFloating(p: Props, b: PlantBuild, called: string): void {
   }
 }
 
+/** A rosette's leaf measures, which no other form's leaf has. */
+const ROSETTE_LEAF = [
+  "count",
+  "thickness",
+  "dry",
+  "channel",
+  "tooth",
+  "toothSpacing",
+  "toothColor",
+  "spots",
+  "spotColor",
+  "bloom",
+  "bloomColor",
+] as const;
+
+/** A rosette's leaf tissues, which no other form's leaf is cut to. */
+const ROSETTE_TISSUES = [
+  "chlorenchyma",
+  "rindCell",
+  "rindCellWidth",
+  "storageCell",
+  "latex",
+  "acidDusk",
+  "acidDawn",
+] as const;
+
+/**
+ * What a rosette (an aloe's or an agave's kind) refuses, and what is a
+ * rosette's alone: it is stemless, its fleshy leaves at the ground, so
+ * a stem's measures have no place on it, but its offsets round its
+ * base; its flowers are tubes in a raceme, its fruit a capsule; its
+ * stiff leaves do not sway, and it keeps them the year round. Its
+ * leaves' fleshy measures, its tubes and its offsets none off it.
+ */
+function refuseRosette(p: Props, b: PlantBuild, called: string): void {
+  if (b.form !== "rosette") {
+    const leaf = ROSETTE_LEAF.find((k) => p.leaf[k] !== undefined);
+    if (leaf !== undefined) {
+      throw new RenderError(
+        `"${leaf}" shapes a rosette's fleshy leaves, and ${called}'s leaves are drawn without it; leave "${leaf}" out of "leaf", or give "form": "rosette"`,
+        "leaf",
+      );
+    }
+    const tissue = ROSETTE_TISSUES.find(
+      (k) => p.leaf.anatomy?.[k] !== undefined,
+    );
+    if (tissue !== undefined) {
+      throw new RenderError(
+        `"${tissue}" shapes a rosette's fleshy leaf in section, and ${called}'s leaf is cut without it; leave "${tissue}" out of the leaf's "anatomy", or give "form": "rosette"`,
+        "leaf",
+      );
+    }
+    const stem = (["offsets", "offset"] as const).find(
+      (k) => p.stem[k] !== undefined,
+    );
+    if (stem !== undefined) {
+      throw new RenderError(
+        `"${stem}" sets the offsets round a rosette's base, and ${called} makes none; leave "${stem}" out of "stem", or give "form": "rosette"`,
+        "stem",
+      );
+    }
+    const flower = (["scape", "raceme"] as const).find(
+      (k) => p.flower[k] !== undefined,
+    );
+    if (flower !== undefined) {
+      throw new RenderError(
+        `"${flower}" sizes the flowering stalk from a rosette's middle, and ${called}'s flowers are not borne on one; leave "${flower}" out of "flower", or give "form": "rosette"`,
+        "flower",
+      );
+    }
+    if (b.flower.type === "tube") {
+      throw new RenderError(
+        `a tube flower hangs in a rosette's raceme here, and ${called}'s flowers are not: give another "type" in "flower", or give "form": "rosette"`,
+        "flower",
+      );
+    }
+    return;
+  }
+  const stem = (Object.keys(p.stem) as (keyof Props["stem"])[]).find(
+    (k) =>
+      p.stem[k] !== undefined &&
+      k !== "color" &&
+      k !== "offsets" &&
+      k !== "offset",
+  );
+  if (stem !== undefined) {
+    throw new RenderError(
+      `a rosette is stemless: its leaves rise from the ground, their bases sheathing one another, so it has no stem to shape; leave "${stem}" out of "stem" ("offsets", "offset" and "color", its flowering stalk's, are its own)`,
+      "stem",
+    );
+  }
+  if (b.leaf.kind !== "simple") {
+    throw new RenderError(
+      `a rosette's leaves are simple, fleshy and undivided: leave "kind" out of "leaf", or give "simple"`,
+      "leaf",
+    );
+  }
+  if (b.flower.type !== "tube") {
+    throw new RenderError(
+      `a rosette flowers in a raceme of tubes, six tepals joined, hanging from their stalks: leave "type" out of "flower", or give "tube"`,
+      "flower",
+    );
+  }
+  if (b.fruit.type !== "capsule") {
+    throw new RenderError(
+      `a rosette's fruit is a capsule, three-angled, splitting down each of its three locules: leave "type" out of "fruit", or give "capsule"`,
+      "fruit",
+    );
+  }
+  if (p.sway !== 0) {
+    throw new RenderError(
+      `a rosette's leaves are stiff with the water they store and barely move in a wind: it is drawn without a sway; leave "sway" out`,
+      "sway",
+    );
+  }
+  if (p.year !== 0 || p.season !== undefined) {
+    const key = p.year !== 0 ? "year" : "season";
+    throw new RenderError(
+      `"${key}" turns a deciduous tree or shrub through its year, and a rosette is evergreen, keeping its leaves the year round: drive "grow" from 0 to 6 through its life instead, or "days" on its leaf's section for its hours; leave "${key}" out`,
+      key,
+    );
+  }
+}
+
 function refuse(p: Props, b: PlantBuild): void {
   const form = b.form;
   const called = CALLED[form];
   refuseFloating(p, b, called);
+  refuseRosette(p, b, called);
   for (const [key, forms] of Object.entries(SHAPES) as [
     keyof typeof SHAPES,
     readonly PlantForm[],
@@ -1537,7 +1806,18 @@ function refuse(p: Props, b: PlantBuild): void {
     );
   }
   if (p.organ !== undefined) {
-    for (const key of ["sway", "days", "year"] as const) {
+    // A rosette's leaf cut keeps its hours: CAM opens its stomata by
+    // night and stores the acid by night that it spends by day.
+    const hours = form === "rosette" && p.organ === "leaf" && p.section;
+    if (form === "rosette" && p.days !== 0 && !hours) {
+      throw new RenderError(
+        `"days" turns a rosette's leaf through its hours cut across, its stomata opening by night and its cells storing acid: give "organ": "leaf" with "section": true, or leave "days" out`,
+        "days",
+      );
+    }
+    for (const key of hours
+      ? (["sway", "year"] as const)
+      : (["sway", "days", "year"] as const)) {
       if (p[key] !== 0) {
         throw new RenderError(
           `"${key}" moves the whole plant, and "organ" draws one organ up close; leave "${key}" out, or leave "organ" out`,
@@ -1633,7 +1913,7 @@ function stateOf(p: Props, b: PlantBuild): PlantState {
 }
 
 const COLOR_KEYS =
-  /(?:^color$|Color$|^inner$|^under$|^autumn$|^blotch$|^tunic$|^heartwood$|^husk$|^scales$|^calyptra$|^unripe$|^upper$)/;
+  /(?:^color$|Color$|^inner$|^under$|^autumn$|^blotch$|^tunic$|^heartwood$|^husk$|^scales$|^calyptra$|^unripe$|^upper$|^latex$)/;
 
 function colored(k: string, v: unknown): unknown {
   return typeof v === "string" && COLOR_KEYS.test(k) ? named(v, {}) : v;
@@ -2550,6 +2830,10 @@ function organOf(
           return v.wilt;
         },
         c,
+        () => {
+          read();
+          return v.day;
+        },
       );
     }
     // Read field by field, as the drawing asks for each.
@@ -2837,6 +3121,8 @@ function formOf(
       return drawGrass(viewOf(b), b, st, roots, ctx);
     case "aquatic":
       return drawAquatic(b, st, roots, ctx);
+    case "rosette":
+      return drawRosette(b, st, roots);
     default:
       return drawHerb(b, st, roots, ctx);
   }
@@ -2880,6 +3166,11 @@ const UNCUT: Readonly<
   grass: {
     flower: `a grass's flowers, its spikelets, are not cut here; leave "section" out to see the spikelets whole`,
   },
+  rosette: {
+    stem: `a rosette is stemless: its stem is a short stump at the ground, hidden in its leaves' sheathing bases, and is not cut here`,
+    flower: `a rosette's flower is not cut here: its ovary inside the tube is unmeasured; leave "section" out to see the flower whole`,
+    seed: `a rosette's seed is not cut here, its inside unmeasured; leave "section" out to see the seed whole`,
+  },
   shrub: {
     stem: `a shrub's cane is not cut here: its wood and bark are unmeasured; leave "section" out to see the shrub whole`,
     flower: `a shrub's flower is not cut here: its ovary sunk in the flower's cup (a rose's hypanthium, a blueberry's inferior ovary) is unmeasured; leave "section" out to see the flower whole`,
@@ -2896,9 +3187,10 @@ function sectionOf(
   b: PlantBuild,
   wilt: () => number = () => 0,
   ctx?: RenderContext,
+  day: () => number = () => 0,
 ): Whole {
   try {
-    return cutOf(organ, b, wilt, ctx);
+    return cutOf(organ, b, wilt, ctx, day);
   } catch (err) {
     if (err instanceof RenderError && err.prop === "section") {
       throw new RenderError(`${err.message}${cutInstead(p, organ)}`, "section");
@@ -3013,14 +3305,16 @@ function cutInstead(p: Props, organ: Organ | "fruit"): string {
 
 /**
  * An organ cut, by the organ and the plant's form. `wilt` is asked only
- * by a cut a wilt changes, a cactus's stem, so a kept cut of another
- * holds through one.
+ * by a cut a wilt changes, a cactus's stem or a rosette's leaf, and
+ * `day` only by a rosette's leaf, whose stomata and acid keep CAM's
+ * hours, so a kept cut of another holds through either.
  */
 function cutOf(
   organ: Organ,
   b: PlantBuild,
   wilt: () => number = () => 0,
   ctx?: RenderContext,
+  day: () => number = () => 0,
 ): Whole {
   if (organ === "root") {
     return rootTipSection(b);
@@ -3031,6 +3325,9 @@ function cutOf(
   const unmeasured = UNCUT[b.form]?.[organ];
   if (unmeasured !== undefined) {
     throw new RenderError(unmeasured, "section");
+  }
+  if (organ === "leaf" && b.form === "rosette") {
+    return rosetteLeafSection(b, wilt(), day());
   }
   if (organ === "spores") {
     return b.form === "moss" ? capsuleSection(b) : sorusSection(b);
@@ -3171,7 +3468,9 @@ function bounds(p: Props): readonly [number, number, number, number] {
       // drawn again the same.
       const wilts = b.form === "aquatic" ? [0] : [0, 1];
       const bends =
-        b.form === "aquatic" || b.form === "cactus" ? [0] : bendsIn(p.wind);
+        b.form === "aquatic" || b.form === "cactus" || b.form === "rosette"
+          ? [0]
+          : bendsIn(p.wind);
       for (const wilt of wilts) {
         for (const bend of bends) {
           for (const grow of bend === 0 ? [5, 6] : [5]) {
@@ -3402,7 +3701,7 @@ export function plantState(given: Record<string, unknown>): PlantState {
 
 export const Plant = component({
   describe:
-    "A plant, built from its growth form and the organs every plant shares: root, stem, leaf, flower, fruit and seed. asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. form: herb (a soft stem, its leaves along it or from its base, its flowers at its top or in the axils of its leaves), tree (a trunk, its limbs and a crown of leaf masses), grass (a jointed stem, leaves in two ranks of sheath and strap blade, spikelets in a tassel and an ear, brace roots), fern (a crown of fronds from a rhizome, sori under them), moss (a carpet of leafy shoots, sporophytes with capsules on setae), cactus (a ribbed column of water storage, spines in areoles, arms, flowers and fruit at the tips) or aquatic (rooted in the mud from a rhizome, its leaves floating on long stalks, its flowers at the surface, its fruit drawn under). size: its height in centimeters. stem: width, color, hairs, nodes, climbs; a cactus's ribs, ribDepth, areoles (cm apart), spines, spine (cm), spineColor, arms, armsAt. leaf: kind (simple, compound, trap: two hinged lobes edged with cilia, trigger hairs inside, on a winged stalk; needle: a conifer's, in fascicles), length, width, widest (along it, 0 to 1), base (cuneate, rounded, cordate, auriculate, sheathing), apex (acute, acuminate, obtuse, rounded), margin (entire, serrate, lobed, wavy), teeth, lobes, sinus, venation (pinnate, triple, parallel), veins, petiole, arrangement (alternate, spiral, opposite, basal), leaflets (pairs), leaflet, tendrils, stipules, color, under, autumn; a trap's wing (its stalk's width), inner (its face's color), cilia, triggers (hairs a lobe), hair (cm), rise (degrees off the ground); a needle's fascicle (needles to a bundle), sheath (cm); an aquatic's wing (its round stalk's width) and canals (air canals in it). flower: type (cup, head, pea, catkin, spikelet, cone), parts, length, color, inner, blotch, stamens, ovary, stigma, locules, ovules, closes (shuts at night), where (terminal, axillary), count, disc and florets (of a head), discColor, tracks (a young head follows the sun), spread (degrees: a cup opening flat, its sepals outside its petals), male and maleColor (a conifer's pollen cones; its seed cones are its flowers). fruit: type (capsule, achenes, pod, acorn, ear, berry, cone), length, width, color, seeds, cup, stalk, rows (an ear's), husk, inner; a cone's scales and unripe (its green color). seed: length, width, color, germination (epigeal, hypogeal, bulb), cotyledons (1, 2, or a conifer's whorl of more), endosperm (true where it stores its food there), hilum, hull (the wall of an achene or acorn, micrometers), testa (the seed coat, micrometers), wing and wingColor (a conifer's seed's), aleurone (a grain's, micrometers), embryo (its share of the grain). root: type (taproot, fibrous, bulb, rhizome), depth, spread, bulb, nodules, brace (a grass's whorls of brace roots), anatomy (a root tip: diameter mm, cap µm, meristem, elongation and hairs mm from the tip, hairLength, cortex layers). frond (a fern's): length, stipe (its share), width, pinnae (pairs), segments, count, color, under, scales. spores (a fern's or a moss's): size (µm), color, sorus (mm), sori, indusium (reniform, none), sporangium (µm), annulus, count, prothallus (mm), seta, capsule, capsuleWidth, capsuleColor, calyptra, teeth. trunk: width, clear (to the first limb), furrowed, color, upper (the upper bole's color, where it differs). crown: width, shape (spreading, oval, round, flat), limbs, tortuous (0 to 1). deciduous: true drops the leaves of a tree in winter. roots: true cuts the soil away to show them. Counts that rest on whole numbers: grow (0 seed, 1 the root out, 2 the shoot up, 3 its first leaves, 4 leafy, 5 in flower, 6 in fruit; a tree from seedling to grown; while the plant is too small to see whole, a lens shows its seed and seedling up close), open (of a flower, 0 to 1; a catkin has nothing to open and refuses it), days (a day a count, midday on whole numbers; a flower that closes shuts each night), sway (a gust a count; wind, 0 to 1, how hard; a cactus refuses it), light (-1 left, 0 above, 1 right: a herb's or a grass's leaves turn to face it and its top bends to it), year (a year of a tree a count from midsummer; or season: summer, autumn, winter, spring), wilt (0 to 1), catch (a trap's prey, by its rule: 0 set, 1 a trigger hair touched once, remembered, nothing moves; 2 touched again within the half minute it remembers, so it snaps; 3 shut, its cilia a cage; 4 sealed round the prey; 5 digesting; 6 open again on the remains; on the whole plant the nearest trap, or up close). An aquatic neither sways nor wilts. mood: day, night (its flowers closed) or wilted. organ: leaf, flower, fruit or seed, drawn alone up close; grow 0 to 3 on a seed germinates it, on a cone grows it over its two seasons (0 at pollination, 1 a year on, 2 full size, 3 ripe and open, its winged seeds flying); spores on a fern or a moss, the sori or the capsules, grow 0 to 3 a spore growing; root, with section, a root tip cut along. section: true with organ cuts it, magnified: leaf (cuticle, upper epidermis, palisade, spongy mesophyll and its air spaces, chloroplasts, a vein with its xylem, phloem and bundle sheath, stomata and their guard cells, lower epidermis), stem (of a herb: epidermis, collenchyma, cortex, the ring of vascular bundles with xylem, cambium, phloem and fibers, pith or its hollow; of a tree, a young trunk, its rings at their measured width, twenty at most: bark, cambium, sapwood, heartwood, the yearly rings, rays, pores), flower (cut down its middle: tepals, stamens, ovary, locules, ovules, stigma; the receptacle of a head, its florets with their ovaries, anthers and chaff; the standard, wings, keel, calyx, the staminal tube of nine stamens with the free tenth, ovary, ovules, style and stigma), seed (seed coat, cotyledons or endosperm and embryo, the axis of the embryo, radicle and plumule, hilum, the pericarp of an achene or acorn); a trap's lobes (outer and inner epidermis, mesophyll, digestive glands, a trigger hair on its sensory cells); a needle (epidermis, hypodermis, folded mesophyll, resin canals and their epithelium, sunken stomata, endodermis, transfusion tissue, two bundles); a floating leaf, its stomata on top; petiole, an aquatic's leaf stalk across its air canals. A section refuses an organ its species has no measures for, and names what of the species is cut. A part is named only while it is drawn to read: under the lens, the seedling's; a name for one not drawn yet is refused with the stage it shows at. Anchors: base, stem, top, leaf, flower, roots; on a tree, trunk and crown; up close: blade, midrib, rachis, tip, disc, ray, tepal, pistil, standard, keel, pod, capsule, achene, seeds, radicle, shoot, cotyledons, firstLeaves; cut: each part named above. Keyed parts: stem, leaves (leavesNear in front of the stem), blade, petiole, veins, rachis, leaflets, tendrils, stipules, cane, flower or flowers, outerTepal, innerTepal, blotch, filament, anther, ovary, stigma, head, rays, discFlorets, openFlorets, bracts, standard, wings, keel, calyx, pedicel, fruit, pod, capsule, seeds, cotyledons, seed, radicle, roots, nodules, bulb, tunic, basalPlate, soil, ground; on a tree, trunk, limbs, crown, falling; up close: midrib, catkins, femaleFlower, acorns, nut, cup, achene, openPod, hypocotyl, epicotyl, firstLeaves, hilum; a trap's trap, lobe, trapFace, triggerHairs, cilia, glands, prey, remains; a conifer's upperBark, fascicles, needles, sheath, pollenCones, seedCones, seedCone, scales, umbo, wing; an aquatic's mud, water, waterSurface, rhizome, scars, underside, peduncle, coil, petal, sepal; cut, under section: each part named above.",
+    "A plant, built from its growth form and the organs every plant shares: root, stem, leaf, flower, fruit and seed. asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. form: herb (a soft stem, its leaves along it or from its base, its flowers at its top or in the axils of its leaves), tree (a trunk, its limbs and a crown of leaf masses), grass (a jointed stem, leaves in two ranks of sheath and strap blade, spikelets in a tassel and an ear, brace roots), fern (a crown of fronds from a rhizome, sori under them), moss (a carpet of leafy shoots, sporophytes with capsules on setae), cactus (a ribbed column of water storage, spines in areoles, arms, flowers and fruit at the tips), aquatic (rooted in the mud from a rhizome, its leaves floating on long stalks, its flowers at the surface, its fruit drawn under) or rosette (stemless, thick water-storing leaves toothed at their margins in a spiral at the ground, offsets round its base, a scape from its middle carrying a raceme of hanging tube flowers, then capsules). size: its height in centimeters. stem: width, color, hairs, nodes, climbs; a cactus's ribs, ribDepth, areoles (cm apart), spines, spine (cm), spineColor, arms, armsAt; a rosette's offsets and offset (cm across), color (its scape's). leaf: kind (simple, compound, trap: two hinged lobes edged with cilia, trigger hairs inside, on a winged stalk; needle: a conifer's, in fascicles), length, width, widest (along it, 0 to 1), base (cuneate, rounded, cordate, auriculate, sheathing), apex (acute, acuminate, obtuse, rounded), margin (entire, serrate, lobed, wavy), teeth, lobes, sinus, venation (pinnate, triple, parallel), veins, petiole, arrangement (alternate, spiral, opposite, basal), leaflets (pairs), leaflet, tendrils, stipules, color, under, autumn; a trap's wing (its stalk's width), inner (its face's color), cilia, triggers (hairs a lobe), hair (cm), rise (degrees off the ground); a needle's fascicle (needles to a bundle), sheath (cm); an aquatic's wing (its round stalk's width) and canals (air canals in it); a rosette's count, thickness (cm, at its middle), dry (its thickness short of water), channel (its upper face's hollow, of its thickness), tooth, toothSpacing (cm), toothColor, spots, spotColor, bloom (0 to 1) and bloomColor, and in anatomy its chlorenchyma (mm a face), rindCell and rindCellWidth, storageCell (µm), latex (its color) and a CAM leaf's acidDusk and acidDawn (mmol H+ a kilogram). flower: type (cup, head, pea, catkin, spikelet, cone, tube: a rosette's, with scape and raceme in cm), parts, length, color, inner, blotch, stamens, ovary, stigma, locules, ovules, closes (shuts at night), where (terminal, axillary), count, disc and florets (of a head), discColor, tracks (a young head follows the sun), spread (degrees: a cup opening flat, its sepals outside its petals), male and maleColor (a conifer's pollen cones; its seed cones are its flowers). fruit: type (capsule, achenes, pod, acorn, ear, berry, cone), length, width, color, seeds, cup, stalk, rows (an ear's), husk, inner; a cone's scales and unripe (its green color). seed: length, width, color, germination (epigeal, hypogeal, bulb), cotyledons (1, 2, or a conifer's whorl of more), endosperm (true where it stores its food there), hilum, hull (the wall of an achene or acorn, micrometers), testa (the seed coat, micrometers), wing and wingColor (a conifer's seed's), aleurone (a grain's, micrometers), embryo (its share of the grain). root: type (taproot, fibrous, bulb, rhizome), depth, spread, bulb, nodules, brace (a grass's whorls of brace roots), anatomy (a root tip: diameter mm, cap µm, meristem, elongation and hairs mm from the tip, hairLength, cortex layers). frond (a fern's): length, stipe (its share), width, pinnae (pairs), segments, count, color, under, scales. spores (a fern's or a moss's): size (µm), color, sorus (mm), sori, indusium (reniform, none), sporangium (µm), annulus, count, prothallus (mm), seta, capsule, capsuleWidth, capsuleColor, calyptra, teeth. trunk: width, clear (to the first limb), furrowed, color, upper (the upper bole's color, where it differs). crown: width, shape (spreading, oval, round, flat), limbs, tortuous (0 to 1). deciduous: true drops the leaves of a tree in winter. roots: true cuts the soil away to show them. Counts that rest on whole numbers: grow (0 seed, 1 the root out, 2 the shoot up, 3 its first leaves, 4 leafy, 5 in flower, 6 in fruit; a tree from seedling to grown; while the plant is too small to see whole, a lens shows its seed and seedling up close), open (of a flower, 0 to 1; a catkin has nothing to open and refuses it), days (a day a count, midday on whole numbers; a flower that closes shuts each night; on a rosette's leaf cut, CAM's hours: its stomata open by night, its vacuoles filling with malic acid), sway (a gust a count; wind, 0 to 1, how hard; a cactus and a rosette refuse it), light (-1 left, 0 above, 1 right: a herb's or a grass's leaves turn to face it and its top bends to it), year (a year of a tree a count from midsummer; or season: summer, autumn, winter, spring), wilt (0 to 1), catch (a trap's prey, by its rule: 0 set, 1 a trigger hair touched once, remembered, nothing moves; 2 touched again within the half minute it remembers, so it snaps; 3 shut, its cilia a cage; 4 sealed round the prey; 5 digesting; 6 open again on the remains; on the whole plant the nearest trap, or up close). An aquatic neither sways nor wilts. mood: day, night (its flowers closed) or wilted. organ: leaf, flower, fruit or seed, drawn alone up close; grow 0 to 3 on a seed germinates it, on a cone grows it over its two seasons (0 at pollination, 1 a year on, 2 full size, 3 ripe and open, its winged seeds flying); spores on a fern or a moss, the sori or the capsules, grow 0 to 3 a spore growing; root, with section, a root tip cut along. section: true with organ cuts it, magnified: leaf (cuticle, upper epidermis, palisade, spongy mesophyll and its air spaces, chloroplasts, a vein with its xylem, phloem and bundle sheath, stomata and their guard cells, lower epidermis), stem (of a herb: epidermis, collenchyma, cortex, the ring of vascular bundles with xylem, cambium, phloem and fibers, pith or its hollow; of a tree, a young trunk, its rings at their measured width, twenty at most: bark, cambium, sapwood, heartwood, the yearly rings, rays, pores), flower (cut down its middle: tepals, stamens, ovary, locules, ovules, stigma; the receptacle of a head, its florets with their ovaries, anthers and chaff; the standard, wings, keel, calyx, the staminal tube of nine stamens with the free tenth, ovary, ovules, style and stigma), seed (seed coat, cotyledons or endosperm and embryo, the axis of the embryo, radicle and plumule, hilum, the pericarp of an achene or acorn); a trap's lobes (outer and inner epidermis, mesophyll, digestive glands, a trigger hair on its sensory cells); a needle (epidermis, hypodermis, folded mesophyll, resin canals and their epithelium, sunken stomata, endodermis, transfusion tissue, two bundles); a floating leaf, its stomata on top; petiole, an aquatic's leaf stalk across its air canals. A section refuses an organ its species has no measures for, and names what of the species is cut. A part is named only while it is drawn to read: under the lens, the seedling's; a name for one not drawn yet is refused with the stage it shows at. Anchors: base, stem, top, leaf, flower, roots; on a tree, trunk and crown; up close: blade, midrib, rachis, tip, disc, ray, tepal, pistil, standard, keel, pod, capsule, achene, seeds, radicle, shoot, cotyledons, firstLeaves; cut: each part named above. Keyed parts: stem, leaves (leavesNear in front of the stem), blade, petiole, veins, rachis, leaflets, tendrils, stipules, cane, flower or flowers, outerTepal, innerTepal, blotch, filament, anther, ovary, stigma, head, rays, discFlorets, openFlorets, bracts, standard, wings, keel, calyx, pedicel, fruit, pod, capsule, seeds, cotyledons, seed, radicle, roots, nodules, bulb, tunic, basalPlate, soil, ground; on a tree, trunk, limbs, crown, falling; up close: midrib, catkins, femaleFlower, acorns, nut, cup, achene, openPod, hypocotyl, epicotyl, firstLeaves, hilum; a trap's trap, lobe, trapFace, triggerHairs, cilia, glands, prey, remains; a conifer's upperBark, fascicles, needles, sheath, pollenCones, seedCones, seedCone, scales, umbo, wing; an aquatic's mud, water, waterSurface, rhizome, scars, underside, peduncle, coil, petal, sepal; a rosette's offsets, scape, raceme, buds, floralBracts, capsules, up close marginalTeeth, spots, bloom, axis, floralBract, perianthTube, valves, cut hydrenchyma, rindCells, vacuoles, pore, substomatal, pericyclic, storageCells; cut, under section: each part named above.",
   props,
   presets: "asset",
   fixes: { outline: "outline" },
