@@ -164,6 +164,55 @@ void suite("Insect", () => {
     }
   });
 
+  void test("names a wing only on an insect that has wings", async () => {
+    const label = (props: Record<string, unknown>, part: string): Frame =>
+      evaluateScene(
+        {
+          name: "t",
+          nodes: [
+            { id: "n", use: "Insect", props },
+            {
+              id: "c",
+              use: "Callouts",
+              props: { labels: [{ to: `n.${part}`, text: part }] },
+            },
+          ],
+          params: {},
+          camera: {},
+        },
+        STANDARD_COMPONENTS,
+        shaper,
+        { assets: PINS },
+      );
+    const named = async (props: Record<string, unknown>, part: string) => {
+      await label(props, part).pending;
+      return errors(label(props, part));
+    };
+    const refused = async (
+      props: Record<string, unknown>,
+      part: string,
+      says: RegExp,
+    ) => {
+      const e = await named(props, part);
+      assert.equal(
+        e.length,
+        1,
+        `${part} ${JSON.stringify(props)} ${e.join(" ")}`,
+      );
+      assert.match(e[0]!, new RegExp(`"n\\.${part}" is not drawn now`));
+      assert.match(e[0]!, says);
+      // A part not drawn has no anchor for a label to end on.
+      assert.equal(
+        (await drawn(props)).nodes.get("n")!.anchors[part],
+        undefined,
+      );
+    };
+    await refused({ asset: "red_wood_ant" }, "wing", /give "wings"/);
+    assert.deepEqual(await named({ asset: "western_honey_bee" }, "wing"), []);
+    // A beetle's elytra shut, its wing is named on the thorax.
+    assert.deepEqual(await named({ asset: "seven_spot_ladybird" }, "wing"), []);
+  });
+
   void test("its options draw what varies across insects", () => {
     const plain = keys(draw({ wings: "none" }));
     for (const k of [

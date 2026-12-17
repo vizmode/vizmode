@@ -142,6 +142,66 @@ void suite("Anuran", () => {
     }
   });
 
+  void test("names a part only from the stage it grows at", async () => {
+    const label = (props: Record<string, unknown>, part: string): Frame =>
+      evaluateScene(
+        {
+          name: "t",
+          nodes: [
+            { id: "n", use: "Anuran", props },
+            {
+              id: "c",
+              use: "Callouts",
+              props: { labels: [{ to: `n.${part}`, text: part }] },
+            },
+          ],
+          params: {},
+          camera: {},
+        },
+        STANDARD_COMPONENTS,
+        shaper,
+        { assets: PINS },
+      );
+    const named = async (props: Record<string, unknown>, part: string) => {
+      await label(props, part).pending;
+      return errors(label(props, part));
+    };
+    const refused = async (
+      props: Record<string, unknown>,
+      part: string,
+      says: RegExp,
+    ) => {
+      const e = await named(props, part);
+      assert.equal(
+        e.length,
+        1,
+        `${part} ${JSON.stringify(props)} ${e.join(" ")}`,
+      );
+      assert.match(e[0]!, new RegExp(`"n\\.${part}" is not drawn now`));
+      assert.match(e[0]!, says);
+      // A part not drawn has no anchor for a label to end on.
+      assert.equal(
+        (await drawn(props)).nodes.get("n")!.anchors[part],
+        undefined,
+      );
+    };
+    const toad = { asset: "common_toad" };
+    // A spawn has none of a frog's parts.
+    for (const part of ["eye", "head", "tail", "foot", "hand"]) {
+      await refused({ ...toad, stage: "egg" }, part, /a spawn of eggs/);
+    }
+    await refused({ ...toad, stage: "egg" }, "eye", /"stage" 1 \("tadpole"\)/);
+    // A tadpole's legs come one pair at a time.
+    await refused({ ...toad, stage: "tadpole" }, "foot", /hind legs/);
+    await refused({ ...toad, stage: "tadpole" }, "hand", /"stage" 2\.5/);
+    await refused({ ...toad, stage: "hindlegs" }, "hand", /stage is 2 here/);
+    assert.deepEqual(await named({ ...toad, stage: "hindlegs" }, "foot"), []);
+    assert.deepEqual(await named({ ...toad, stage: "tadpole" }, "tail"), []);
+    assert.deepEqual(await named({ ...toad, stage: "froglet" }, "hand"), []);
+    // A frog's tail, absorbed, is named at the vent.
+    assert.deepEqual(await named(toad, "tail"), []);
+  });
+
   void test("draws a frog's parts at every stage, each keyed by its plain name", () => {
     const builds = [
       { fold: true, markings: "spots", mood: "calling" },
@@ -400,6 +460,11 @@ void suite("Anuran", () => {
         "foot",
         "tail",
       ]) {
+        // A tadpole's legs not grown yet have no anchor either way.
+        if (right.nodes.get("n")!.anchors[k] === undefined) {
+          assert.equal(left.nodes.get("n")!.anchors[k], undefined);
+          continue;
+        }
         const a = anchor(right, k);
         const b = anchor(left, k);
         assert.ok(

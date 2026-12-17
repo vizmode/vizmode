@@ -1098,6 +1098,37 @@ function drawHinge(
 }
 
 /** The neck and head. */
+/** The shapes that hide what lies behind them, as drawn. */
+function coverOf(sv: Solved): {
+  readonly inside: Vec[];
+  readonly shellShape: Vec[];
+  readonly bridgeShape: Vec[];
+} {
+  const { cam, s } = sv;
+  return {
+    // The shell's dark inside, seen through its openings.
+    inside: hull(
+      [...carapacePoints(s), ...plastronPoints(s)].map((p) => project(cam, p)),
+    ),
+    shellShape: hull(carapacePoints(s).map((p) => project(cam, p))),
+    bridgeShape: bridgeOutline(sv),
+  };
+}
+
+/** Whether every point lies inside one of the shapes. */
+const hiddenBy =
+  (...shapes: readonly Vec[][]) =>
+  (pts: readonly Vec[]): boolean =>
+    pts.every((q) =>
+      shapes.some((sh) => sh.length > 2 && insidePolygon(sh, q)),
+    );
+
+/** The head's outline, its cranium and snout. */
+function headOutline(sv: Solved): Vec[] {
+  const { cam, cranium, snout } = sv;
+  return hull([...ellOutline(cam, cranium), ...ellOutline(cam, snout)]);
+}
+
 function drawHead(
   b: ChelonianBuild,
   sv: Solved,
@@ -1155,7 +1186,7 @@ function drawHead(
       ] as Vec;
     }),
   );
-  const shape = hull([...ellOutline(cam, cranium), ...ellOutline(cam, snout)]);
+  const shape = headOutline(sv);
   // The neck may be hidden by the head drawn over it as well.
   const neckHidden = neckShape.every(
     (q) => insidePolygon(shape, q) || hidden([q]),
@@ -1529,17 +1560,7 @@ function drawnOf(b: ChelonianBuild, shell?: Element): Drawn {
     bladePoint(l.blade, 0.6, 0.1)[2] > rimZ;
   // A part wholly hidden behind what is drawn over it is left out: a
   // part that draws, never seen, would be named and found nowhere.
-  const inside = hull(
-    [...carapacePoints(s), ...plastronPoints(s)].map((p) => project(cam, p)),
-  );
-  const shellShape = hull(carapacePoints(s).map((p) => project(cam, p)));
-  const bridgeShape = bridgeOutline(sv);
-  const hiddenBy =
-    (...shapes: readonly Vec[][]) =>
-    (pts: readonly Vec[]): boolean =>
-      pts.every((q) =>
-        shapes.some((sh) => sh.length > 2 && insidePolygon(sh, q)),
-      );
+  const { inside, shellShape, bridgeShape } = coverOf(sv);
   const tp = tail.map((p) => project(cam, p));
   const tailShape = hull([
     ...ring(tp[0]!, 0.9 * 0.06 * b.q.tail),
@@ -1661,6 +1682,10 @@ export function chelonianAnchors(b: ChelonianBuild): Record<string, Vec> {
     foot: project(cam, foot.foot),
     tail: project(cam, tail[1]),
   };
+  // A part drawn into the shell has no anchor (absentOf says when it shows).
+  for (const away of Object.keys(absentIn(sv))) {
+    delete out[away];
+  }
   const flip = b.facing === "left" ? -1 : 1;
   const q = b.turn?.squash ?? 1;
   return Object.fromEntries(
@@ -1967,14 +1992,36 @@ function renderChelonian(p: Props, ctx: RenderContext): Element[] {
   return drawPosed(b, KEPT.get(kept) ?? drawnOf(b, shell));
 }
 
+/**
+ * The parts drawn into the shell now, each with when it shows: a part
+ * wholly behind the shell is left out of the drawing (drawnOf), so a
+ * name for it finds nothing.
+ */
+function absentIn(sv: Solved): Record<string, string> {
+  const { inside, shellShape, bridgeShape } = coverOf(sv);
+  const out: Record<string, string> = {};
+  if (hiddenBy(shellShape, bridgeShape)(headOutline(sv))) {
+    const why = `the head is drawn into the shell, out of sight, and shows as the neck comes out: raise "neckOut", or give a mood other than "withdrawn"`;
+    for (const part of ["head", "eye", "mouth", "nose"]) {
+      out[part] = why;
+    }
+  }
+  if (hiddenBy(inside)(sv.tail.map((p) => project(sv.cam, p)))) {
+    out["tail"] =
+      `the tail is drawn in under the shell, out of sight, and shows as the legs come out: raise "legs", or give a mood other than "withdrawn"`;
+  }
+  return out;
+}
+
 export const Chelonian = component({
   describe:
-    "A turtle or tortoise. Built from its parts, a rigid shell of horn scutes, a domed carapace over a flat plastron, the head, legs and tail coming out of its openings: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. shell: domed (a tortoise's), flat (a pond turtle's) or sea (a teardrop); feet: columns (a tortoise's), claws, webbed or flippers, by shell if left out. neck: hidden (drawn straight back), side (folded sideways under the rim) or fixed (a sea turtle's, never drawn in). hinge: a box turtle's plastron, closing the shell when withdrawn. scutes: rings (growth rings), rays, lines or spots, in accent; headMarks: stripes (on head, neck and legs), spots or plates, in headAccent. proportions scales width, height, neck, head, legs, tail, eye and flippers from 1. color (the carapace), seams, accent, plastron, skin, beak, ear (a patch behind the eye), iris, headAccent. mood: calm, alert (head up, standing tall), withdrawn (head and legs drawn in), basking (stretched out, head raised) or swimming; or drive neckOut, lift, legs, stand, splay and swim (0 to 1), each winning over the mood. stride counts steps of the walk, diagonal legs together, and stroke swimming strokes, a sea turtle's flippers beating together: animate a param from 0 to 3 for three. Anchors: nose, mouth, eye, head, shell, foot, tail. Keyed parts: head, eye, beak, ear, mouth, neck, carapace, scutes, vertebral, costal, marginal, pattern, plastron, hinge, foreleg, hindleg (each with Far), flipper, flipperFar, tail.",
+    "A turtle or tortoise. Built from its parts, a rigid shell of horn scutes, a domed carapace over a flat plastron, the head, legs and tail coming out of its openings: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. shell: domed (a tortoise's), flat (a pond turtle's) or sea (a teardrop); feet: columns (a tortoise's), claws, webbed or flippers, by shell if left out. neck: hidden (drawn straight back), side (folded sideways under the rim) or fixed (a sea turtle's, never drawn in). hinge: a box turtle's plastron, closing the shell when withdrawn. scutes: rings (growth rings), rays, lines or spots, in accent; headMarks: stripes (on head, neck and legs), spots or plates, in headAccent. proportions scales width, height, neck, head, legs, tail, eye and flippers from 1. color (the carapace), seams, accent, plastron, skin, beak, ear (a patch behind the eye), iris, headAccent. mood: calm, alert (head up, standing tall), withdrawn (head and legs drawn in), basking (stretched out, head raised) or swimming; or drive neckOut, lift, legs, stand, splay and swim (0 to 1), each winning over the mood. stride counts steps of the walk, diagonal legs together, and stroke swimming strokes, a sea turtle's flippers beating together: animate a param from 0 to 3 for three. Anchors: nose, mouth, eye, head, shell, foot, tail; the head's and the tail's only while they show out of the shell. Keyed parts: head, eye, beak, ear, mouth, neck, carapace, scutes, vertebral, costal, marginal, pattern, plastron, hinge, foreleg, hindleg (each with Far), flipper, flipperFar, tail.",
   props,
   presets: "asset",
   fixes: { outline: "outline" },
   blends: ["facing"],
   render: renderChelonian,
   anchors: (p: Props, ctx) => chelonianAnchors(buildIn(p, ctx)),
+  absent: (p: Props, ctx) => absentIn(solve(buildIn(p, ctx))),
   bounds: (p: Props) => chelonianBounds(buildOf(p)),
 });

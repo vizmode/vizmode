@@ -285,6 +285,75 @@ void suite("Cephalopod", () => {
     await has({ asset: "chambered_nautilus", jet: 0.45 }, ["jet"]);
   });
 
+  void test("names what a nautilus's hood closes over only while it is out", async () => {
+    const label = (props: Record<string, unknown>, part: string): Frame =>
+      evaluateScene(
+        {
+          name: "t",
+          nodes: [
+            { id: "n", use: "Cephalopod", props },
+            {
+              id: "c",
+              use: "Callouts",
+              props: { labels: [{ to: `n.${part}`, text: part }] },
+            },
+          ],
+          params: {},
+          camera: {},
+        },
+        STANDARD_COMPONENTS,
+        shaper,
+        { assets: PINS },
+      );
+    const named = async (props: Record<string, unknown>, part: string) => {
+      await label(props, part).pending;
+      return errors(label(props, part));
+    };
+    const refused = async (
+      props: Record<string, unknown>,
+      part: string,
+      says: RegExp,
+    ) => {
+      const e = await named(props, part);
+      assert.equal(
+        e.length,
+        1,
+        `${part} ${JSON.stringify(props)} ${e.join(" ")}`,
+      );
+      assert.match(e[0]!, new RegExp(`"n\\.${part}" is not drawn now`));
+      assert.match(e[0]!, says);
+      // A part not drawn has no anchor for a label to end on.
+      assert.equal(
+        (await drawn(props)).nodes.get("n")!.anchors[part],
+        undefined,
+      );
+    };
+    const nautilus = { asset: "chambered_nautilus" };
+    for (const part of ["eye", "head", "siphon", "tentacles"]) {
+      await refused(
+        { ...nautilus, mood: "threatened" },
+        part,
+        /closed its hood over the aperture.*"curl" under 0\.9/,
+      );
+      assert.deepEqual(await named(nautilus, part), []);
+    }
+    await refused(
+      { ...nautilus, curl: 0.8, jet: 0.5 },
+      "eye",
+      /whole counts of "jet"/,
+    );
+    // Cut open, the head drawn in shows in the body chamber.
+    assert.deepEqual(
+      await named({ ...nautilus, mood: "resting", section: true }, "head"),
+      [],
+    );
+    await refused(
+      { ...nautilus, mood: "resting", section: true },
+      "tentacles",
+      /out of sight/,
+    );
+  });
+
   void test("its options draw what varies across cephalopods", async () => {
     const count = (f: Frame, re: RegExp): number =>
       f.marks.filter((m) => re.test(m.key)).length;

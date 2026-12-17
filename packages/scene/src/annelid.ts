@@ -2112,6 +2112,34 @@ export function fanwormCrown(b: AnnelidBuild, open = openOf(b)): Crown {
   return crownOf(b, base, [0, 0, 1], [1, 0, 0], open);
 }
 
+/**
+ * What a fan worm drawn down into its tube does not draw, each with
+ * when it shows: its collar, the head, once below the rim, and from the
+ * side its crown, once wholly inside (drawFanworm).
+ */
+function inTubeOf(b: AnnelidBuild): Record<string, string> {
+  if (b.form !== "fanworm" || !b.tube || b.section !== "none") {
+    return {};
+  }
+  const { h } = tubeOf(b);
+  const cr = fanwormCrown(b);
+  const up =
+    b.state.withdraw > 0
+      ? `give "mood": "calm", or "withdraw" lower`
+      : `it is up again on whole counts of "retract"`;
+  const out: Record<string, string> = {};
+  if (cr.base[2] <= h - 0.01) {
+    out["head"] =
+      `the fan worm's head is down in its tube, below the rim, until it comes up: ${up}`;
+  }
+  const tips = Math.max(...cr.radioles.map((q) => q.t.pts.at(-1)![2]));
+  if (b.view === "side" && tips < h) {
+    out["crown"] =
+      `the fan worm's crown is drawn down inside its tube, out of sight from the side, until it comes up: ${up}`;
+  }
+  return out;
+}
+
 function drawFanworm(b: AnnelidBuild): Element[] {
   const cam = cameraFor(b.form, b.view);
   const { r, h } = tubeOf(b);
@@ -3332,6 +3360,10 @@ export function annelidAnchors(b: AnnelidBuild): Record<string, Vec> {
     const top = near[Math.floor(near.length / 2)]!;
     put("crown", project(cam, top.t.pts.at(-1)!));
     put("head", project(cam, cr.base));
+    // Drawn down into its tube, what the tube hides has no anchor.
+    for (const away of Object.keys(inTubeOf(b))) {
+      delete out[away];
+    }
     return out;
   }
   const along = b.section === "along";
@@ -4013,12 +4045,13 @@ const openOf = (b: AnnelidBuild): number =>
 
 export const Annelid = component({
   describe:
-    'A segmented worm: an earthworm, a leech, a ragworm, a lugworm or a fan worm, a tube of segments between the lobe over its mouth (the prostomium) and the last round its anus (the pygidium). Built from its parts, from the side or straight above ("view": "above"): asset names a species, as scene_library {"assets": "…"} finds them; props beside it change its build. form: earthworm (four pairs of setae to a segment, a saddle a third of the way back), leech (33 segments ringed by annuli, a sucker at each end), ragworm (a parapodium either side of every segment, a head with eyes, palps and cirri), lugworm (a thick trunk with bristles and gills, a thin tail) or fanworm (a crown of feathery radioles; in its tube unless "tube": false). segments counts them; an earthworm takes clitellum and tubercles (first and last segment, [32, 37]), prostomium (tanylobic or epilobic) and bands; a leech eyes (pairs), stripes and spots; a lugworm chaetigers, gills (which of them carry gills) and annuli; a fan worm thorax, radioles (in each of two fans) and tube. section: "across" cuts through one segment ("cut" picks it), its wall\'s muscles, its coelom, gut, vessels, nerve cord and nephridia, drawn large, for an earthworm, a leech or a ragworm; "along" cuts the front of an earthworm or a ragworm down its midline, to segment "cut", showing its septa, its gut by region, its hearts, brain and nerve cord. The number of segments and the body\'s length never change as it moves; a segment drawn longer is drawn thinner. proportions: width (its widest diameter over its length), depth (back to belly over width), tail (an earthworm\'s, flattened), trunk (a lugworm\'s tail\'s share of its length), parapodia, cirri, sucker and gills (over the width), crown and tube (a fan worm\'s, over its length). color, bellyColor, headColor, tailColor, clitellumColor, markColor, vesselColor, gillColor, chaetaeColor, crownColor, bandColor, tubeColor. mood: an earthworm\'s calm, probing or contracted; a leech\'s calm, questing or contracted; a ragworm\'s calm, swimming or feeding; a lugworm\'s calm, feeding or contracted; a fan worm\'s calm or withdrawn; or drive shorten, raise, evert, withdraw and wave (0 to 1), each winning over the mood. Counts, each at rest on whole numbers, animated from 0 to 3 for three: crawl (an earthworm: a wave of contraction runs back, each segment drawn long and thin, then short and thick and anchored by its setae, and the worm moves on), loop (a leech arches, bringing its hind sucker up to its front, then reaches on), swim (a ragworm: a wave runs forward along it, its parapodia paddling), irrigate (a lugworm pumps water with waves from tail to head), retract (a fan worm snaps its crown into its tube and slowly opens it again). Anchors: head, mouth, tail, clitellum, sucker, gills, parapodium, crown, tube; cut across, wall, gut, nerveCord. Keyed parts: body, prostomium, peristomium, pygidium, mouth, anus, segments, annuli, belly, dorsum, tail, bands, stripes, spots, clitellum, tubercles, setae, parapodia, chaetae, palps, antennae, cirri, analCirri, eyes, dorsalVessel, pharynx, jaws, proboscis, gills, head, anteriorSucker, posteriorSucker, radioles, collar, thorax, abdomen, tube; cut open, cuticle, epidermis, circularMuscle, longitudinalMuscle, obliqueMuscle, coelom, peritoneum, septa, intestine, typhlosole, chloragogen, crop, gizzard, esophagus, buccalCavity, calciferousGlands, ventralVessel, subneuralVessel, hearts, nerveCord, brain, nephridia, botryoidal, channels, dorsoventralMuscle, aciculae.',
+    'A segmented worm: an earthworm, a leech, a ragworm, a lugworm or a fan worm, a tube of segments between the lobe over its mouth (the prostomium) and the last round its anus (the pygidium). Built from its parts, from the side or straight above ("view": "above"): asset names a species, as scene_library {"assets": "…"} finds them; props beside it change its build. form: earthworm (four pairs of setae to a segment, a saddle a third of the way back), leech (33 segments ringed by annuli, a sucker at each end), ragworm (a parapodium either side of every segment, a head with eyes, palps and cirri), lugworm (a thick trunk with bristles and gills, a thin tail) or fanworm (a crown of feathery radioles; in its tube unless "tube": false). segments counts them; an earthworm takes clitellum and tubercles (first and last segment, [32, 37]), prostomium (tanylobic or epilobic) and bands; a leech eyes (pairs), stripes and spots; a lugworm chaetigers, gills (which of them carry gills) and annuli; a fan worm thorax, radioles (in each of two fans) and tube. section: "across" cuts through one segment ("cut" picks it), its wall\'s muscles, its coelom, gut, vessels, nerve cord and nephridia, drawn large, for an earthworm, a leech or a ragworm; "along" cuts the front of an earthworm or a ragworm down its midline, to segment "cut", showing its septa, its gut by region, its hearts, brain and nerve cord. The number of segments and the body\'s length never change as it moves; a segment drawn longer is drawn thinner. proportions: width (its widest diameter over its length), depth (back to belly over width), tail (an earthworm\'s, flattened), trunk (a lugworm\'s tail\'s share of its length), parapodia, cirri, sucker and gills (over the width), crown and tube (a fan worm\'s, over its length). color, bellyColor, headColor, tailColor, clitellumColor, markColor, vesselColor, gillColor, chaetaeColor, crownColor, bandColor, tubeColor. mood: an earthworm\'s calm, probing or contracted; a leech\'s calm, questing or contracted; a ragworm\'s calm, swimming or feeding; a lugworm\'s calm, feeding or contracted; a fan worm\'s calm or withdrawn; or drive shorten, raise, evert, withdraw and wave (0 to 1), each winning over the mood. Counts, each at rest on whole numbers, animated from 0 to 3 for three: crawl (an earthworm: a wave of contraction runs back, each segment drawn long and thin, then short and thick and anchored by its setae, and the worm moves on), loop (a leech arches, bringing its hind sucker up to its front, then reaches on), swim (a ragworm: a wave runs forward along it, its parapodia paddling), irrigate (a lugworm pumps water with waves from tail to head), retract (a fan worm snaps its crown into its tube and slowly opens it again). Anchors: head, mouth, tail, clitellum, sucker, gills, parapodium, crown, tube (the head and crown of a fan worm only while out of it); cut across, wall, gut, nerveCord. Keyed parts: body, prostomium, peristomium, pygidium, mouth, anus, segments, annuli, belly, dorsum, tail, bands, stripes, spots, clitellum, tubercles, setae, parapodia, chaetae, palps, antennae, cirri, analCirri, eyes, dorsalVessel, pharynx, jaws, proboscis, gills, head, anteriorSucker, posteriorSucker, radioles, collar, thorax, abdomen, tube; cut open, cuticle, epidermis, circularMuscle, longitudinalMuscle, obliqueMuscle, coelom, peritoneum, septa, intestine, typhlosole, chloragogen, crop, gizzard, esophagus, buccalCavity, calciferousGlands, ventralVessel, subneuralVessel, hearts, nerveCord, brain, nephridia, botryoidal, channels, dorsoventralMuscle, aciculae.',
   props,
   presets: "asset",
   fixes: { outline: "outline" },
   blends: ["facing"],
   render: (p: Props, ctx) => drawAnnelid(buildIn(p, ctx)),
   anchors: (p: Props, ctx) => annelidAnchors(buildIn(p, ctx)),
+  absent: (p: Props, ctx) => inTubeOf(buildIn(p, ctx)),
   bounds: (p: Props) => annelidBounds(buildOf(p)),
 });

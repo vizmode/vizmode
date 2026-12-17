@@ -232,8 +232,12 @@ void suite("Chelonian", () => {
     // Alert stands taller, the head raised.
     assert.ok(y(alert, "shell") > y(calm, "shell") + 0.02);
     assert.ok(y(alert, "head") > y(calm, "head") + 0.05);
-    // Withdrawn draws the head into the shell and sets it down.
-    assert.ok(x(withdrawn, "nose") < x(calm, "nose") - 0.2);
+    // Withdrawn draws the head into the shell, out of sight, and sets it
+    // down; part way, the head is drawn back.
+    assert.equal(withdrawn.nodes.get("n")!.anchors["nose"], undefined);
+    assert.ok(
+      x(draw({ ...opts, neckOut: 0.3 }), "nose") < x(calm, "nose") - 0.1,
+    );
     assert.ok(y(withdrawn, "shell") < y(calm, "shell"));
     // Basking lies on the plastron, its legs stretched out behind.
     assert.ok(y(basking, "shell") < y(calm, "shell"));
@@ -251,6 +255,64 @@ void suite("Chelonian", () => {
       ),
       anchor(calm, "nose"),
     );
+  });
+
+  void test("names the head and the tail only while they show out of the shell", async () => {
+    const label = (props: Record<string, unknown>, part: string): Frame =>
+      evaluateScene(
+        {
+          name: "t",
+          nodes: [
+            { id: "n", use: "Chelonian", props },
+            {
+              id: "c",
+              use: "Callouts",
+              props: { labels: [{ to: `n.${part}`, text: part }] },
+            },
+          ],
+          params: {},
+          camera: {},
+        },
+        STANDARD_COMPONENTS,
+        shaper,
+        { assets: PINS },
+      );
+    const named = async (props: Record<string, unknown>, part: string) => {
+      await label(props, part).pending;
+      return errors(label(props, part));
+    };
+    const refused = async (
+      props: Record<string, unknown>,
+      part: string,
+      says: RegExp,
+    ) => {
+      const e = await named(props, part);
+      assert.equal(
+        e.length,
+        1,
+        `${part} ${JSON.stringify(props)} ${e.join(" ")}`,
+      );
+      assert.match(e[0]!, new RegExp(`"n\\.${part}" is not drawn now`));
+      assert.match(e[0]!, says);
+      // A part not drawn has no anchor for a label to end on.
+      assert.equal(
+        (await drawn(props)).nodes.get("n")!.anchors[part],
+        undefined,
+      );
+    };
+    const turtle = { asset: "eastern_box_turtle" };
+    for (const part of ["head", "eye", "mouth", "nose"]) {
+      await refused({ ...turtle, mood: "withdrawn" }, part, /raise "neckOut"/);
+      assert.deepEqual(await named(turtle, part), []);
+    }
+    await refused({ ...turtle, neckOut: 0 }, "head", /drawn into the shell/);
+    // From above, withdrawn, the tail is under the shell too.
+    await refused(
+      { ...turtle, mood: "withdrawn", view: "above" },
+      "tail",
+      /raise "legs"/,
+    );
+    assert.deepEqual(await named({ ...turtle, mood: "withdrawn" }, "tail"), []);
   });
 
   void test("facing left mirrors it", () => {

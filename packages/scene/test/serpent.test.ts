@@ -150,6 +150,66 @@ void suite("Serpent", () => {
     }
   });
 
+  void test("names the tongue only while it is out, and the fangs only while the mouth is open", async () => {
+    const label = (props: Record<string, unknown>, part: string): Frame =>
+      evaluateScene(
+        {
+          name: "t",
+          nodes: [
+            { id: "n", use: "Serpent", props },
+            {
+              id: "c",
+              use: "Callouts",
+              props: { labels: [{ to: `n.${part}`, text: part }] },
+            },
+          ],
+          params: {},
+          camera: {},
+        },
+        STANDARD_COMPONENTS,
+        shaper,
+        { assets: PINS },
+      );
+    const named = async (props: Record<string, unknown>, part: string) => {
+      await label(props, part).pending;
+      return errors(label(props, part));
+    };
+    const refused = async (
+      props: Record<string, unknown>,
+      part: string,
+      says: RegExp,
+    ) => {
+      const e = await named(props, part);
+      assert.equal(
+        e.length,
+        1,
+        `${part} ${JSON.stringify(props)} ${e.join(" ")}`,
+      );
+      assert.match(e[0]!, new RegExp(`"n\\.${part}" is not drawn now`));
+      assert.match(e[0]!, says);
+      // A part not drawn has no anchor for a label to end on.
+      assert.equal(
+        (await drawn(props)).nodes.get("n")!.anchors[part],
+        undefined,
+      );
+    };
+    const cobra = { asset: "king_cobra" };
+    await refused(cobra, "tongue", /"flick", or give "mood": "alert"/);
+    await refused({ ...cobra, flick: 2 }, "tongue", /flick is 2 here/);
+    assert.deepEqual(await named({ ...cobra, mood: "alert" }, "tongue"), []);
+    assert.deepEqual(await named({ ...cobra, flick: 2.5 }, "tongue"), []);
+    // The fangs fold back until the mouth opens past a quarter.
+    await refused(cobra, "fangs", /give "mood": "striking"/);
+    await refused({ ...cobra, mouth: 0.2 }, "fangs", /past a quarter/);
+    assert.deepEqual(await named({ ...cobra, mood: "striking" }, "fangs"), []);
+    assert.deepEqual(await named({ ...cobra, mouth: 0.6 }, "fangs"), []);
+    await refused(
+      { asset: "ball_python", mood: "striking" },
+      "fangs",
+      /drawn without fangs/,
+    );
+  });
+
   void test("its options draw what varies across snakes", () => {
     const plain = keys(draw({}));
     for (const k of ["rattle", "hood", "fangs", "pattern", "eyeStripe"]) {
