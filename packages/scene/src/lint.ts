@@ -56,6 +56,7 @@ import { longestRoute, routeLength } from "./spread.ts";
 import {
   SKIM,
   SKIM_RUN,
+  anchorPart,
   crossings,
   encloses,
   inside,
@@ -1268,12 +1269,37 @@ function lintLeaders(
       l.to === undefined
         ? { node: undefined, part: undefined }
         : splitPart(l.to);
-    // A keyed element is its own part; a leader to a whole node, an
-    // anchor or a declared part, such as a TeX term, owns the node.
-    const own =
+    const info = target === undefined ? undefined : infos.get(target);
+    const anchor =
+      info !== undefined &&
+      info.parts[part!] === undefined &&
+      info.anchors[part!] !== undefined;
+    // A keyed element is its own part, and so is the element drawn at an
+    // anchor that keys none, as Callouts read it (callouts.ts,
+    // `End.under`); a leader to a whole node or a declared part, such as
+    // a TeX term, owns the node.
+    const element =
       part === undefined
         ? undefined
-        : marks.find((m) => m.node === target && inElement(m, part));
+        : marks.some((m) => m.node === target && inElement(m, part))
+          ? part
+          : anchor
+            ? anchorPart(
+                marks.flatMap((m, i) =>
+                  m.node === target &&
+                  shows(m) &&
+                  m.halo !== true &&
+                  m.spill !== true
+                    ? [inkAt(i)]
+                    : [],
+                ),
+                info.anchors[part]!,
+              )
+            : undefined;
+    const own =
+      element === undefined
+        ? undefined
+        : marks.find((m) => m.node === target && inElement(m, element));
     const keyed = own !== undefined;
     // The keys above the labeled part: a part beside it in the same
     // group, the intestine beside the gizzard, is named by its path to
@@ -1281,7 +1307,7 @@ function lintLeaders(
     const chain =
       own === undefined
         ? []
-        : elementKeys(own).slice(0, elementEnd(own, part!) + 1);
+        : elementKeys(own).slice(0, elementEnd(own, element!) + 1);
     const nameOf = (m: Mark): string => {
       if (m.node === target && chain.length > 0) {
         const ks = elementKeys(m);
@@ -1306,11 +1332,6 @@ function lintLeaders(
     // is drawn on, but what it points at. A part nothing of which shows
     // is warned of as unseen instead. An anchor is the point its node
     // names for itself, the middle of an eye, which Callouts keep.
-    const info = target === undefined ? undefined : infos.get(target);
-    const anchor =
-      info !== undefined &&
-      info.parts[part!] === undefined &&
-      info.anchors[part!] !== undefined;
     const on =
       keyed && !anchor
         ? endsOn(marks, bounds, inkAt, target!, part!, start)
@@ -1387,7 +1408,7 @@ function lintLeaders(
       backdrops.has(m.node) ||
       infos.get(m.node)?.component === "Callouts" ||
       isOpen(open, m.node, m.key.slice(m.node.length + 1)) ||
-      (m.node === target && (!keyed || inElement(m, part!))) ||
+      (m.node === target && (!keyed || inElement(m, element!))) ||
       // What a lens shows around the part labeled in it is the lens's
       // background, which the leader must cross to get out.
       (m.node === target && m.enlarged === true);
@@ -1819,6 +1840,11 @@ function asInk(m: Mark, box: Box): InkMark {
     width: m.stroke !== null && m.stroke[3] > 0 ? m.width : 0,
     text: m.glyph !== undefined,
     ...(m.opening === undefined ? {} : { opening: true }),
+    ...(m.glyph === undefined &&
+    m.fill !== null &&
+    m.fill[3] * m.opacity >= COVER_ALPHA
+      ? { cover: true }
+      : {}),
   };
 }
 

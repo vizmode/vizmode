@@ -57,6 +57,7 @@ import {
   HEAVY,
   SKIM,
   SKIM_RUN,
+  anchorPart,
   crossings,
   edgeHit,
   encloses,
@@ -597,17 +598,21 @@ function* spreadOut(
 ): Steps<Layout> {
   drawing.work.limit = drawing.work.done + BUDGET;
   // First as layouts were laid out before #242, each leader's end where
-  // it leaves its part, whatever is drawn over it there.
+  // it leaves its part, whatever is drawn over it there, and a label to
+  // an anchor that keys no element owning all its node.
   drawing.seeing = false;
-  const before = yield* spreadOutWithin(items, p, drawing);
+  const before = yield* spreadOutWithin(items.map(wholeAtAnchor), p, drawing);
   // Then seeing what is drawn over each part, a leader's end moved to
   // where its part shows (`Drawing.showing`), drawn from what the layout
-  // keeps (`seen`). Where that layout's places, priced so, are just as
-  // they were, no end of it lies under another part, and it stands.
-  // Elsewhere the search starts from it, within the same work: a search
-  // started afresh could end at a layout that misleads more than the one
-  // it started from, as the red swamp crayfish's did, 10 against 5
-  // (notebooks/callouts.md).
+  // keeps (`seen`), and such a label owning the element drawn at its
+  // anchor alone (`End.under`). Where that layout's places, priced so,
+  // are just as they were and mislead just as much, no end of it lies
+  // under another part, no leader from an anchor crosses the rest of its
+  // node, and it stands. Elsewhere the search starts from it, within the
+  // same work: a search started afresh could end at a layout that
+  // misleads more than the one it started from, as the red swamp
+  // crayfish's did, 10 against 5, and the threatening alligator's sent
+  // its scutes' label the length of its back (notebooks/callouts.md).
   drawing.seeing = true;
   const seen = items.map((it) => {
     const ends = it.ends.map((end): End => ({ ...end, drawing }));
@@ -619,10 +624,60 @@ function* spreadOut(
   });
   const shown = seen.filter((it) => it.shown);
   const priced = yield* arrange(shown, before.first.choices, p, drawing);
-  const layout = samePlaces(priced.placements, before.first.placements)
-    ? before.layout
-    : (yield* spreadOutWithin(seen, p, drawing, before.first.choices)).layout;
-  return toned(items, layout, p, drawing);
+  if (
+    samePlaces(priced.placements, before.first.placements) &&
+    misleadsBy(priced, before.first) === 0
+  ) {
+    return toned(items, before.layout, p, drawing);
+  }
+  const from = yield* spreadOutWithin(seen, p, drawing, before.first.choices);
+  // A label to an anchor whose leader ran across its whole figure may
+  // find its clear place only where several others move with it, which
+  // no move from that layout reaches: the alligator's "mouth", named
+  // from beyond its tail, clears it only on the right, among the head's
+  // labels. Searched afresh too, with what work is left, that layout
+  // stands only where it runs fewer leaders across the figure and is
+  // warned of no more. Its other gains are not taken: a fresh search
+  // moves every label, and traded the whelk's tidy rows for leaders
+  // twice as long to lose one warning (notebooks/callouts.md).
+  if (
+    from.first.near === 0 ||
+    !items.some((it) => it.ends.some((e) => e.under !== undefined))
+  ) {
+    return toned(items, from.layout, p, drawing);
+  }
+  const afresh = yield* spreadOutWithin(seen, p, drawing);
+  const a = afresh.first;
+  const b = from.first;
+  const better =
+    a.off <= b.off &&
+    a.cost <= b.cost &&
+    a.struck <= b.struck &&
+    a.near < b.near;
+  return toned(items, better ? afresh.layout : from.layout, p, drawing);
+}
+
+/**
+ * A label as laid out before its anchor's element was its own part: one
+ * to an anchor that keys no element owning all of its node.
+ */
+function wholeAtAnchor(it: Item): Item {
+  if (!it.ends.some((e) => e.under !== undefined)) {
+    return it;
+  }
+  const whole = (e: End): End => {
+    if (e.under === undefined) {
+      return e;
+    }
+    const { under: _, ...rest } = e;
+    return rest;
+  };
+  const ends = it.ends.map(whole);
+  return {
+    ...it,
+    end: it.ends[0] === it.end ? ends[0]! : whole(it.end),
+    ends,
+  };
 }
 
 /** Whether two arrangements place every label alike, to the last digit. */
@@ -3549,6 +3604,16 @@ interface End {
    */
   readonly drawn?: { readonly part: string; readonly ink: Ink };
   /**
+   * For an anchor that keys no element, the alligator's "mouth": the
+   * path of the part drawn at it, or nearest it where none is, its head,
+   * "reptile.skull.head", in which its lips are drawn (`anchorPart`).
+   * That part is the label's own for what its leader may cross, as the
+   * check reads it; the rest of the node, its jaw and its body, are
+   * other parts. Its leader ends on the anchor and its dot is whole, as
+   * for any anchor.
+   */
+  readonly under?: string;
+  /**
    * Where its leaders end, for a part whose way out lies under another
    * part drawn over it: the point its layout found it showing
    * (`Placement.seen`), whichever way its leaders come from.
@@ -3621,9 +3686,11 @@ function targetOf(
     return undefined;
   }
   const drawn = ctx.inkOf(`${node}.${part!}`);
-  return drawn === undefined
-    ? { point, node }
-    : { point, node, drawn: { part: part!, ink: drawn } };
+  if (drawn !== undefined) {
+    return { point, node, drawn: { part: part!, ink: drawn } };
+  }
+  const under = anchorPart(ctx.inkOf(node)?.marks ?? [], point);
+  return under === undefined ? { point, node } : { point, node, under };
 }
 
 /**
@@ -5524,7 +5591,7 @@ class Drawing {
    * the lens's background, which its leader must cross to get out.
    */
   blockers(points: readonly Vec[], end: End): Blockers {
-    const key = `${this.seeing} ${end.node}.${end.part ?? ""} ${end.edge === true} ${points.join(" ")}`;
+    const key = `${this.seeing} ${end.node}.${end.part ?? end.drawn?.part ?? end.under ?? ""} ${end.edge === true} ${points.join(" ")}`;
     let out = this.#blocked.get(key);
     if (out === undefined) {
       this.work.routes++;
@@ -5753,16 +5820,20 @@ function labelsOf(
 
 /**
  * Whether a mark is the labeled part's own: a mark of its keyed element,
- * or of the element an anchor's name keys, or any mark of a node
- * labeled whole or at an anchor that names no element.
+ * or of the element an anchor's name keys, or for an anchor that keys
+ * none, of the element drawn at it (`End.under`); any mark of a node
+ * labeled whole or at a declared part with nothing drawn of its own.
  */
 function owns(end: End, node: string, key: string): boolean {
+  if (node !== end.node) {
+    return false;
+  }
   const part = end.part ?? end.drawn?.part;
   const ink = end.ink ?? end.drawn?.ink;
-  return (
-    node === end.node &&
-    (part === undefined || ink === undefined || hasKey(key, part))
-  );
+  if (part !== undefined && ink !== undefined) {
+    return hasKey(key, part);
+  }
+  return end.under === undefined || hasKey(key, end.under);
 }
 
 /**
@@ -5798,7 +5869,7 @@ function hasKey(key: string, part: string): boolean {
  * What it draws tells them; a part that draws nothing is its own path.
  */
 function chainOf(end: End): string[] {
-  const path = (end.part ?? end.drawn?.part)?.split(".") ?? [];
+  const path = (end.part ?? end.drawn?.part ?? end.under)?.split(".") ?? [];
   const mark = (end.ink ?? end.drawn?.ink)?.marks[0];
   if (mark === undefined || path.length === 0) {
     return path;

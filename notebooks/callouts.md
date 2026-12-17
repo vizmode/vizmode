@@ -795,3 +795,69 @@ Sheets, drawn with resvg in dark and light (`*.light.png`), are in the session s
 - **Pieces and inside anchors.** A part drawn in scattered pieces, and an inside label's anchor that lies under another part, are priced and ordered, but not moved.
 - **A cover moved by a clock** is not seen at rest, since moving marks are left out of the layout, so the check may warn "ends on" mid-clock.
 - **The guide's advice.** The Crustacean guide's advice to aim at `foot` to keep clear of the claw is no longer needed for `leg1`, but it is not wrong.
+
+## 2026-12-17: a label to an anchor owns the part drawn at it, not its whole node (#242)
+
+**The defect.** On the American alligator at rest, every part labeled, "mouth" stood at the far left, beyond the tail. Its leader ran 5.75 the length of the body, 5.4 of it inside the body, and the check said nothing. "mouth" is an anchor of the Reptile plan that keys no element. For such an anchor, `owns` in callouts.ts counted every mark of the node as the label's own part, and the check (`lintLeaders`) skipped the whole node. A leader to it could cross anything of its figure for free.
+
+**The rule.** The label's own part is what is drawn at the anchor, or nearest it where nothing is (`anchorPart`, outline.ts). Callouts (`End.under`) and the check read it the same way.
+
+- **What is drawn at the anchor** (`drawnAt`): the topmost mark whose fill hides what lies beneath it (`cover`) and holds the point, or whose stroke runs over it. Failing both, the mark whose outline is nearest. Text, openings, faint marks and rings are not candidates.
+- **Tints are seen through.** The giant kelp's water is a fill at alpha 0.12 drawn over the whole frond. A first version, which took any fill, gave "blade" the water. Only a fill that hides what lies beneath it is drawn at a point.
+- **The part is the group the mark is drawn in.** The alligator's anchor falls on its lips, a stroke in `reptile.skull.head`. The part is the head, not `head.lips`. A first version took the mark's own key, such as `head.lips` or a sponge's `body.skin`. Then the head's tone bands and its shape counted as other parts: the saltwater crocodile's mouth "ran through head.shape". Where the mark's group is the whole node, as for a figure of loose marks, the mark's own key is the part.
+- **An anchor that keys an element** (`drawn`) is read as before. So is a node with nothing drawn at or near its anchor: it owns its node whole.
+
+**How the search reaches it** (`spreadOut`). The first pass lays the labels out as main did: each anchor's label owns its whole node (`wholeAtAnchor`). The second pass prices that layout with what lies over each part, and with each anchor's own part. It stands only if every place is the same and it misleads no more. Otherwise the search starts from it. Here that was not enough. The alligator's mouth clears its body only on the right, among the head's labels, and no move from main's layout reaches that. So where a leader of the layout found still runs across the figure (`near` > 0) and some label ends at an anchor read this way, the labels are also searched afresh, with the work that is left. That layout is taken only where it has fewer leaders across the figure and is no worse in labels off the camera, the check's count and words struck. It is taken for nothing else.
+
+- **Searched afresh in the first pass,** the change moved unrelated labels. On the threatening alligator, "scutes" went the length of its back.
+- **The fresh layout taken by the full price** (`misleadsBy`) moved the whelk's tidy rows into leaders twice as long to lose one warning the check did not see. Callouts priced the whelk's started layout 1 and the fresh one 0; the check warned both once. Taken only for a leader across the figure, the whelk is drawn as on main.
+
+**Measured like with like.** The corpus's results depend on the order it runs in. A full run and a run of a few cases from the same code differ: on main, the ball python at rest measured 7.94 in the full run and 6.63 in a short one. So each layout is judged by running the same short list on main (5b052a14) and on this change. That list is the 36 layouts whose drawings changed in an earlier full run of this change, less the snakes, which changed only with the order. Over them:
+
+| | main | this change |
+|---|---|---|
+| warnings | 71 | 82 |
+| leaders ending on another part (`on`) | 19 | 14 |
+| total leader length | 480.9 | 473.1 |
+| length inside other parts | 99.1 | 95.8 |
+| longest leader | 5.75 (alligator's mouth) | 4.23 (water lily) |
+
+**Drawn differently, 19 of the 36:**
+
+- **Better:**
+  - **The American alligator at rest.** "mouth" is on the right, among the head's labels. Its longest leader went from 5.75 to 2.82, and the total from 23.0 to 18.7. The eye is now warned of crossing the far eye, which main could not see.
+  - **The garden pea.** Warnings went from 4 to 2. Two "ends on" warnings are gone, and "stem" no longer crosses the cane.
+  - **The saltwater crocodile, threatening.** "eye" and "ear" no longer cross. In their place is one honest warning: the eye's leader crosses the far eye.
+  - **The breadcrumb sponge, the mermaid's glove, the zebra and the African clawed frog.** Shorter leaders, with the same warnings or fewer.
+- **Better, by the stricter rule for when a layout stands:** back muscles, the California two-spot octopus, the great blue heron flying and the yellow fever mosquito at rest. Each lost an "ends on" warning, because a layout that misleads more no longer stands just because its places are the same.
+- **Mixed:**
+  - **The banana.** "finger" and "fruit" move to the right column; 4 to 6 warnings, each naming fewer parts.
+  - **The Japanese sea cucumber.** "mouth" moves beside the tentacles and "papillae" leaves at its level; 2 to 3 warnings.
+  - **The yellow fever mosquito, alert.** "markings" moves above, and its leader crosses the forewing's; 4 to 4.
+  - **The two stingrays and the yellow tube sponge.** Labels change sides, with leaders a little longer.
+  - **The grooved brain coral.** "polyp" (an anchor on the valleys) comes in from the left across the ridges, 1.44 to 2.92, now warned of. On main it crossed them too, unwarned.
+- **Worse in one label: rice.** "leaf sheath" ends at the base of the stem, on `plant.sheaths`. On main its leader from the right crossed the tillers for free. Now the tillers are other parts, and the search sends it from below, through the water and the ground, warned of four parts. "water surface" traded places with it and is better: its leader went from three parts to one. Warnings went from 1 to 3.
+
+**Drawn the same, newly warned, 8:** common wheat's sheath, the whelk's aperture, the giant kelp's blade and pneumatocyst, the staghorn and table corals' polyp, the Venus flytrap's flower, the male fern's frond and the white water lily's flower. Each is an anchor whose leader on main crossed other parts of its node unwarned. These warnings are honest. The whelk's aperture is drawn as on main and is now warned of crossing the foot.
+
+**The whole corpus,** 507 layouts, main's full run against this change's, both with `--steps`:
+
+| | main | this change |
+|---|---|---|
+| warnings | 976 | 999 |
+| leaders ending on another part (`on`) | 217 | 209 |
+| total leader length | 6571.7 | 6546.2 |
+| leaders crossing a body | 580 | 587 |
+
+35 layouts differ: the 27 above and eight snakes. The ball python, the common garter snake, the king cobra and the western diamondback, at rest and striking, change only with the order. Measured alone, the eight are identical on main and with this change.
+
+**Test,** in callouts.test.ts, fails on main: a label to an anchor that keys no element, the mouth at the end of a long body, does not run the length of the body. Its "left" side is refused with a warning naming the body.
+
+Sheets of the 27 layouts that differ between the two short runs, main left and this change right, drawn with resvg in dark and light (`sheet-N.dark.png`, `sheet-N.light.png`), are in the session scratchpad, not the repository.
+
+**Still weak:**
+
+- **Rice's leaf sheath.** The search prefers the way through the water and ground to the way through the tillers. The check counts more parts on it.
+- **A fresh search is one more layout,** run for a figure with an anchor's leader across it. It takes the work the two passes leave.
+- **An anchor on a part drawn as loose marks** (a coral's polyp among its ridges) owns only the mark under it. Its leader warns of every ridge it crosses on the way in.
+- **The order-dependence of the corpus** is not understood. A layout's result depends on the layouts measured before it.

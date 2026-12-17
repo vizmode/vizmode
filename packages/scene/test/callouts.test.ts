@@ -130,6 +130,21 @@ const Mouthed = component({
 });
 
 /**
+ * A long body with a head at its right end, the line of its lips drawn
+ * on the head, and an anchor "mouth" on the lips that keys no element,
+ * as the alligator's is (#242).
+ */
+const Snouted = component({
+  props: z.object({}),
+  render: () => [
+    rect(5, 0.6, { key: "body", at: [-1.5, 0], fill: "#335", stroke: null }),
+    circle(0.5, { key: "head", at: [1.3, 0], fill: "#446", stroke: null }),
+    line([1.1, 0], [1.75, 0], { key: "lips", stroke: "#99f", width: 0.03 }),
+  ],
+  anchors: () => ({ mouth: [1.45, 0] }),
+});
+
+/**
  * A small bone the muscle drawn over it leaves bare only at an arc of
  * its right edge, where a leader to the right puts its dot, as a
  * vertebra shows between the back's muscles.
@@ -204,6 +219,7 @@ const LIBRARY = new Map<string, Component>([
   ["Lidded", Lidded],
   ["Foot", Foot],
   ["Mouthed", Mouthed],
+  ["Snouted", Snouted],
   ["Organ", Organ],
   ["Wide", Wide],
   ["Pair", Pair],
@@ -2611,6 +2627,31 @@ void suite(
       assert.match(
         warnings(f, "labels").join("\n"),
         /not on the left as its "side" asks: on the left its leader would run through "fish\.body"/,
+      );
+    });
+  },
+);
+
+void suite(
+  "Callouts read an anchor that keys no element as the part drawn at it (#242)",
+  () => {
+    void test("a label to the mouth does not run the length of the body", () => {
+      const f = run(
+        scene([
+          { id: "gator", use: "Snouted", place: { origin: [0, 0] } },
+          callouts([{ to: "gator.mouth", text: "mouth", side: "left" }], {
+            around: "gator",
+          }),
+        ]),
+      );
+      assert.deepEqual(errors(f), []);
+      // On the left its leader would run through the body, the head and
+      // the lips' own part aside; the label is refused there.
+      const text = boxOf(marksOf(f, "labels/mouth/text"));
+      assert.ok(text.x0 > 1.5, `the label stands at x = ${text.x0}`);
+      assert.match(
+        warnings(f, "labels").join("\n"),
+        /not on the left as its "side" asks: on the left its leader would run through "gator\.body"/,
       );
     });
   },

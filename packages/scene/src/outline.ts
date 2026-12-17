@@ -13,6 +13,7 @@ import type { Ink, InkMark } from "./component.ts";
 import type { Box, Vec } from "./geometry.ts";
 import { EMPTY_BOX, boxHeight, boxWidth, union } from "./geometry.ts";
 import * as libm from "./libm.ts";
+import { AUTO_KEY, RING_KEY } from "./parts.ts";
 
 /**
  * The marks that make a drawing's outline: those that enclose area and
@@ -759,6 +760,126 @@ function nearestPiece(
     }
   }
   return found ? best : undefined;
+}
+
+/**
+ * Which of a node's marks, given in the order drawn, is drawn at a
+ * point: the topmost whose fill hides what lies beneath it (`cover`)
+ * and holds the point, or whose stroke covers it; where none is, the
+ * one whose outline passes nearest, the first drawn of those as near.
+ * A tint, as water drawn over a kelp forest is, is seen through, not
+ * drawn at the point. -1 for no marks. A label to an anchor that keys
+ * no element is to the part so found (`anchorPart`): the alligator's
+ * "mouth" is to its head, where its lips are drawn, not to the whole
+ * animal (callouts.ts, lint.ts).
+ */
+export function drawnAt(marks: readonly InkMark[], [x, y]: Vec): number {
+  for (let i = marks.length - 1; i >= 0; i--) {
+    const m = marks[i]!;
+    if (m.cover === true && inside(m, x, y)) {
+      return i;
+    }
+    const r = m.width / 2;
+    if (
+      r > 0 &&
+      x >= m.box.x0 - r &&
+      x <= m.box.x1 + r &&
+      y >= m.box.y0 - r &&
+      y <= m.box.y1 + r &&
+      linesDistance(m.lines, x, y, Infinity) <= r &&
+      inClips(m, x, y)
+    ) {
+      return i;
+    }
+  }
+  let best = -1;
+  let near = Infinity;
+  for (const [i, m] of marks.entries()) {
+    const b = m.box;
+    const off = Math.hypot(
+      Math.max(b.x0 - x, 0, x - b.x1),
+      Math.max(b.y0 - y, 0, y - b.y1),
+    );
+    if (off >= near) {
+      continue;
+    }
+    // A clipped mark's outline may run past its box, where it is not
+    // drawn: it is as near as its box, at the nearest.
+    const d = Math.max(off, linesDistance(m.lines, x, y, near));
+    if (d < near) {
+      best = i;
+      near = d;
+    }
+  }
+  return best;
+}
+
+/**
+ * The path of keys, "reptile.skull.head", of a node's part drawn at a
+ * point that names none of its own, an anchor (`drawnAt`), of its marks
+ * given in the order drawn: those that show, not letters, a cutaway's
+ * window or a ring round an anchor. The part is the group the mark
+ * found is drawn in, as a mark keyed for its piece, the head's "lips"
+ * or a body's "skin", is a piece of its part; or the mark's own keys,
+ * where it is drawn in no group, or in the group of all the node draws.
+ * Undefined where it is keyed by none: an unkeyed node is one part.
+ */
+export function anchorPart(
+  marks: readonly InkMark[],
+  p: Vec,
+): string | undefined {
+  const drawn = marks.filter(
+    (m) =>
+      !m.text &&
+      m.opening !== true &&
+      m.faint !== true &&
+      !m.key.startsWith(`${RING_KEY}/`),
+  );
+  const found = drawn[drawnAt(drawn, p)];
+  if (found === undefined) {
+    return undefined;
+  }
+  const named = (keys: readonly string[]) =>
+    keys.filter((k) => !AUTO_KEY.test(k));
+  const raw = found.key.split("/");
+  const own = named(raw);
+  const group = named(raw.slice(0, -1));
+  const prefix = `${raw.slice(0, -1).join("/")}/`;
+  const whole =
+    group.length === 0 || drawn.every((m) => m.key.startsWith(prefix));
+  const keys = whole ? own : group;
+  return keys.length === 0 ? undefined : keys.join(".");
+}
+
+/**
+ * How far a point lies from polylines, `[x0, y0, x1, y1, …]`; at least
+ * `beyond` where none comes nearer than that.
+ */
+function linesDistance(
+  lines: readonly Float64Array[],
+  x: number,
+  y: number,
+  beyond: number,
+): number {
+  let best = beyond;
+  for (const l of lines) {
+    if (l.length === 2) {
+      best = Math.min(best, Math.hypot(l[0]! - x, l[1]! - y));
+    }
+    for (let i = 2; i + 1 < l.length; i += 2) {
+      const ax = l[i - 2]!;
+      const ay = l[i - 1]!;
+      const dx = l[i]! - ax;
+      const dy = l[i + 1]! - ay;
+      const len = dx * dx + dy * dy;
+      const t =
+        len === 0
+          ? 0
+          : Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / len));
+      best = Math.min(best, Math.hypot(ax + t * dx - x, ay + t * dy - y));
+    }
+  }
+  return best;
 }
 
 /** The middle of a box. */
