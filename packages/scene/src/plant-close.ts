@@ -62,6 +62,7 @@ import { drawPadClose, stalked } from "./plant-aquatic.ts";
 import { drawFloatingOrgan, floats } from "./plant-floating.ts";
 import { drawRosetteOrgan } from "./plant-rosette-close.ts";
 import { drawEpiphyteOrgan } from "./plant-epiphyte-close.ts";
+import { drawVineOrgan } from "./plant-vine-close.ts";
 import { drawKelpOrgan } from "./plant-kelp-close.ts";
 import { drawPseudostemOrgan } from "./plant-pseudostem-close.ts";
 import { drawBerries, drawHip, drawUrnFlowers } from "./plant-shrub-close.ts";
@@ -1149,6 +1150,10 @@ export function depthOf(b: PlantBuild): number {
   if (b.form === "cactus" || b.form === "rosette" || b.form === "epiphyte") {
     return b.seed.length;
   }
+  // A pitcher plant's thread of a seed lies on the surface, in the light.
+  if (b.form === "vine") {
+    return b.seed.width;
+  }
   return b.root.type === "bulb"
     ? b.root.bulb * 2
     : Math.max(b.seed.length * 2.5, 1.5);
@@ -1262,6 +1267,9 @@ export function drawOrgan(
   }
   if (b.form === "epiphyte") {
     return drawEpiphyteOrgan(organ, b, st, growing);
+  }
+  if (b.form === "vine") {
+    return drawVineOrgan(organ, b, st, growing);
   }
   if (b.form === "pseudostem") {
     return drawPseudostemOrgan(organ, b, st);

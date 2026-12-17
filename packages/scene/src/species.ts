@@ -621,6 +621,8 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "frond",
     "spores",
     "thallus",
+    "pitcher",
+    "sex",
   ],
 };
 
@@ -1824,7 +1826,7 @@ export const PLAN_PARTS: Readonly<
     ["capsules", "capsules"],
     ["operculum", "lid (operculum)"],
     ["calyptra", "hood (calyptra)"],
-    ["peristome", "peristome teeth"],
+    ["peristome", "peristome teeth", { lid: "peristome (ribbed rim)" }],
     ["epiphragm", "epiphragm"],
     ["sheath", "leaf sheath", { fascicles: "fascicle sheath" }],
     ["lamellae", "lamellae"],
@@ -1931,7 +1933,7 @@ export const PLAN_PARTS: Readonly<
       "flower stalk (peduncle)",
       { pseudostem: "peduncle (true stem)" },
     ],
-    ["coil", "coiled stalk"],
+    ["coil", "coiled stalk", { tendril: "coil of the tendril" }],
     ["sclereids", "star-shaped sclereids"],
     ["airCanals", "air canals"],
     ["smallCanals", "small air canals"],
@@ -2075,7 +2077,11 @@ export const PLAN_PARTS: Readonly<
     ["callus", "callus"],
     ["streaks", "red streaks"],
     ["cirri", "cirri (tendrils)"],
-    ["column", "column (gynostemium)"],
+    [
+      "column",
+      "column (gynostemium)",
+      { lid: "column (the rim's rise under the lid)" },
+    ],
     ["antherCap", "anther cap"],
     ["pollinia", "pollinia (2, cleft)"],
     ["pollinariumStipe", "stipe of the pollinarium"],
@@ -2093,6 +2099,42 @@ export const PLAN_PARTS: Readonly<
     ["velamenCells", "velamen cells (banded walls)"],
     ["exodermisCells", "exodermis cells"],
     ["cortexCells", "cortex cells (green)"],
+    // A vine's: a pitcher plant climbing a sapling, its leaves' tendrils
+    // ending in pitchers, a raceme at its top; up close a lower pitcher
+    // whole and cut down its middle, its inner surfaces magnified, a
+    // climbing leaf and its upper pitcher, a flower male or female, a
+    // capsule split into valves, a thread of a seed germinating; cut, a
+    // pitcher's wall and one gland magnified.
+    ["support", "support (a sapling)"],
+    ["upperPitchers", "upper pitchers (hanging, facing away)"],
+    ["lowerPitchers", "lower pitchers (on the ground, facing the stem)"],
+    ["pitcher", "pitcher"],
+    ["lid", "lid"],
+    ["spur", "spur"],
+    ["fringe", "fringe of the wings"],
+    ["mouth", "mouth"],
+    ["tendril", "tendril"],
+    ["waxyZone", "waxy zone"],
+    ["digestiveZone", "digestive zone"],
+    ["fluid", "digestive fluid"],
+    ["cutWall", "pitcher wall (cut)"],
+    ["nectarGlands", "nectar glands"],
+    ["lunateCells", "lunate cells"],
+    ["wax", "wax crystals"],
+    ["hoods", "hoods over the glands"],
+    ["hood", "hood"],
+    ["tepals", "tepals"],
+    ["androphore", "androphore (stamens joined)"],
+    ["antherHead", "anther head"],
+    ["stigmas", "stigmas (four, sessile)"],
+    ["seedBody", "seed body"],
+    ["appendages", "thread-like ends of the seed"],
+    ["firstPitchers", "first pitchers"],
+    ["spiralCells", "spirally thickened cells"],
+    ["headCells", "head cells (columnar)"],
+    ["secondLayer", "second layer of the gland"],
+    ["thirdLayer", "third layer of the gland"],
+    ["bundleEnd", "end of a vascular bundle"],
   ],
 };
 
@@ -2207,6 +2249,10 @@ export const PLAN_SHOWS: Readonly<
     { organ: "blade", section: true },
     { organ: "spores", grow: 1 },
     { organ: "spores", grow: 2 },
+    { organ: "pitcher" },
+    { organ: "pitcher", section: true },
+    { sex: "male" },
+    { sex: "male", organ: "flower" },
   ],
 };
 

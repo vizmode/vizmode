@@ -841,6 +841,7 @@ void suite("the catalog", () => {
       "highbush_blueberry",
       "maize",
       "moth_orchid",
+      "raffles_pitcher_plant",
       "rice",
       "saguaro",
       "venus_flytrap",
@@ -943,6 +944,11 @@ void suite("the catalog", () => {
       ["Phalaenopsis", "moth_orchid"],
       ["orchid", "moth_orchid"],
       ["Orchidaceae", "moth_orchid"],
+      ["pitcher plant", "raffles_pitcher_plant"],
+      ["Raffles' pitcher plant", "raffles_pitcher_plant"],
+      ["tropical pitcher plant", "raffles_pitcher_plant"],
+      ["Nepenthes rafflesiana", "raffles_pitcher_plant"],
+      ["Nepenthes", "raffles_pitcher_plant"],
     ]) {
       assert.equal(
         (await both.search(query!, { limit: 1 }))[0]?.name,

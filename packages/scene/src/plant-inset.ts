@@ -30,6 +30,7 @@ import { kelpHeightAt, ROCK, ROCK_TOP } from "./plant-kelp.ts";
 import { mossHeightAt } from "./plant-moss.ts";
 import { rosetteHeightAt } from "./plant-rosette.ts";
 import { BARK, epiphyteHeightAt } from "./plant-epiphyte.ts";
+import { vineHeightAt } from "./plant-vine.ts";
 import { toned } from "./anatomy.ts";
 
 /** The young plant a spore grows into, its height at stage 3, in centimeters. */
@@ -107,6 +108,8 @@ function heightOf(b: PlantBuild): (g: number) => number {
       return rosetteHeightAt;
     case "epiphyte":
       return epiphyteHeightAt;
+    case "vine":
+      return vineHeightAt;
     case "kelp":
       return kelpHeightAt;
     default:

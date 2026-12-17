@@ -48,6 +48,7 @@ const SPECIES = [
   "giant_kelp",
   "bull_kelp",
   "moth_orchid",
+  "raffles_pitcher_plant",
 ];
 const FORM: Readonly<Record<string, string>> = {
   garden_tulip: "herb",
@@ -71,17 +72,19 @@ const FORM: Readonly<Record<string, string>> = {
   giant_kelp: "kelp",
   bull_kelp: "kelp",
   moth_orchid: "epiphyte",
+  raffles_pitcher_plant: "vine",
 };
 
 /** Whether a species floats free on the water, its roots hanging in it. */
 const floating = (asset: string): boolean =>
   (body(asset).build.root as { type?: string } | undefined)?.type === "free";
 
-/** Whether a species does not sway: a cactus and a rosette are stiff, a rooted water plant held up by the water. */
+/** Whether a species does not sway: a cactus and a rosette are stiff, a rooted water plant held up by the water, a vine bound to its support. */
 const still = (asset: string): boolean =>
   FORM[asset] === "cactus" ||
   FORM[asset] === "rosette" ||
   FORM[asset] === "epiphyte" ||
+  FORM[asset] === "vine" ||
   (FORM[asset] === "aquatic" && !floating(asset));
 
 /** Whether a species wilts: not a cactus or anything in water. */
@@ -112,6 +115,7 @@ const seedCut = (asset: string): boolean =>
   FORM[asset] !== "rosette" &&
   FORM[asset] !== "pseudostem" &&
   FORM[asset] !== "epiphyte" &&
+  FORM[asset] !== "vine" &&
   asset !== "scots_pine";
 
 /** Whether a species makes spores, not flowers and seeds: a fern, a moss, a kelp's zoospores. */
@@ -133,9 +137,11 @@ const organsOf = (asset: string): string[] =>
       ? ["leaf", "spores"]
       : floating(asset)
         ? ["leaf", "flower", "fruit", "seed", "root"]
-        : seedless(asset)
-          ? ["leaf", "flower", "fruit"]
-          : ["leaf", "flower", "fruit", "seed"];
+        : FORM[asset] === "vine"
+          ? ["leaf", "flower", "fruit", "seed", "pitcher"]
+          : seedless(asset)
+            ? ["leaf", "flower", "fruit"]
+            : ["leaf", "flower", "fruit", "seed"];
 /** A water plant and a pseudostem herb grown from a sucker draw no first stages up close. */
 const earlyOf = (asset: string): string | null =>
   FORM[asset] === "aquatic" || FORM[asset] === "pseudostem"
@@ -1003,6 +1009,94 @@ void suite("Plant", () => {
       "midrib",
       "sheath",
     ]);
+    // Raffles' pitcher plant: a vine climbing its support from a
+    // rosette of leaves at the ground, each leaf's tendril ending in a
+    // pitcher, lower ones on the ground, upper ones hanging from coils.
+    await has(
+      { asset: "raffles_pitcher_plant" },
+      [
+        "support",
+        "stem",
+        "leaves",
+        "tendrils",
+        "upperPitchers",
+        "lowerPitchers",
+        "peduncle",
+        "flowers",
+      ],
+      ["soil", "roots", "capsules"],
+    );
+    await has(
+      { asset: "raffles_pitcher_plant", grow: 4 },
+      ["lowerPitchers", "leaves"],
+      ["flowers", "peduncle"],
+    );
+    // A female plant's flowers ripen into capsules; a male's are spent.
+    await has(
+      { asset: "raffles_pitcher_plant", grow: 6 },
+      ["capsules", "upperPitchers"],
+      ["spentFlowers"],
+    );
+    await has(
+      { asset: "raffles_pitcher_plant", grow: 5.6, sex: "male" },
+      ["spentFlowers"],
+      ["capsules"],
+    );
+    await has({ asset: "raffles_pitcher_plant", organ: "pitcher" }, [
+      "pitcher",
+      "lid",
+      "spur",
+      "peristome",
+      "column",
+      "wings",
+      "fringe",
+      "waxyZone",
+      "digestiveZone",
+      "fluid",
+      "cutWall",
+      "tendril",
+      "glands",
+      "lunateCells",
+      "wax",
+      "nectarGlands",
+    ]);
+    await has(
+      { asset: "raffles_pitcher_plant", organ: "flower" },
+      ["tepals", "nectarGlands", "ovary", "stigmas", "pedicel"],
+      ["androphore", "antherHead"],
+    );
+    await has(
+      { asset: "raffles_pitcher_plant", organ: "flower", sex: "male" },
+      ["tepals", "androphore", "antherHead"],
+      ["ovary", "stigmas"],
+    );
+    await has(
+      { asset: "raffles_pitcher_plant", organ: "flower", open: 0.1 },
+      ["tepals"],
+      ["ovary", "stigmas"],
+    );
+    await has({ asset: "raffles_pitcher_plant", organ: "fruit" }, [
+      "capsule",
+      "valves",
+      "seeds",
+    ]);
+    await has({ asset: "raffles_pitcher_plant", organ: "seed" }, [
+      "seedBody",
+      "appendages",
+    ]);
+    await has({ asset: "raffles_pitcher_plant", organ: "seed", grow: 3 }, [
+      "cotyledons",
+      "firstPitchers",
+      "radicle",
+    ]);
+    await has({ asset: "raffles_pitcher_plant", organ: "leaf" }, [
+      "blade",
+      "petiole",
+      "tendril",
+      "coil",
+      "pitcher",
+      "lid",
+    ]);
   });
 
   void test("a rosette's leaf cut keeps CAM's hours and gives its water up in a drought", async () => {
@@ -1473,6 +1567,30 @@ void suite("Plant", () => {
       ["cuticle", "upperHypodermis", "stomata"],
       ["palisade"],
     );
+    // A pitcher's wall cut through its digestive zone: the fluid on
+    // its inner face, the glands sunk in it under their hoods, the
+    // mesophyll with its spiral cells and bundles, the outer epidermis
+    // with its stomata; a gland magnified to its three layers.
+    await cut(
+      "raffles_pitcher_plant",
+      "pitcher",
+      [
+        "fluid",
+        "innerEpidermis",
+        "cuticle",
+        "glands",
+        "hoods",
+        "mesophyll",
+        "spiralCells",
+        "bundles",
+        "outerEpidermis",
+        "stomata",
+        "headCells",
+        "secondLayer",
+        "thirdLayer",
+      ],
+      ["palisade", "xylem"],
+    );
     await cut("white_water_lily", "petiole", [
       "epidermis",
       "airCanals",
@@ -1810,6 +1928,47 @@ void suite("Plant", () => {
         /epiphyte/,
       ],
       [{ asset: "garden_tulip", root: { type: "aerial" } }, "root", /epiphyte/],
+      // A vine: a pitcher plant, bound to its support, of one sex.
+      [{ asset: "raffles_pitcher_plant", sway: 1 }, "sway", /support/],
+      [
+        { asset: "raffles_pitcher_plant", leaf: { kind: "simple" } },
+        "leaf",
+        /"pitcher"/,
+      ],
+      [
+        { asset: "raffles_pitcher_plant", flower: { type: "cup" } },
+        "flower",
+        /"apetalous"/,
+      ],
+      [
+        { asset: "raffles_pitcher_plant", root: { type: "taproot" } },
+        "root",
+        /"fibrous"/,
+      ],
+      [
+        { asset: "raffles_pitcher_plant", stem: { hairs: true } },
+        "stem",
+        /width, color and nodes/,
+      ],
+      [
+        { asset: "raffles_pitcher_plant", organ: "leaf", section: true },
+        "section",
+        /"organ": "pitcher"/,
+      ],
+      [
+        { asset: "raffles_pitcher_plant", organ: "fruit", sex: "male" },
+        "sex",
+        /./,
+      ],
+      [{ asset: "garden_tulip", leaf: { kind: "pitcher" } }, "leaf", /vine/],
+      [{ asset: "garden_tulip", leaf: { climbing: 20 } }, "leaf", /vine/],
+      [
+        { asset: "garden_tulip", flower: { type: "apetalous" } },
+        "flower",
+        /vine/,
+      ],
+      [{ asset: "garden_tulip", sex: "male" }, "sex", /vine/],
+      [{ asset: "garden_tulip", organ: "pitcher" }, "organ", /vine/],
       [{ asset: "garden_tulip", stem: { length: 3 } }, "stem", /epiphyte/],
       [
         { asset: "garden_tulip", root: { anatomy: { velamen: 100 } } },
@@ -1879,7 +2038,15 @@ void suite("Plant", () => {
         return (err as Error).message;
       }
     };
-    const organs = ["leaf", "stem", "flower", "seed", "root", "spores"];
+    const organs = [
+      "leaf",
+      "stem",
+      "flower",
+      "seed",
+      "root",
+      "spores",
+      "pitcher",
+    ];
     // A kelp's parts, which no plant has.
     const alga = ["stipe", "blade", "holdfast", "apex"];
     for (const asset of SPECIES) {

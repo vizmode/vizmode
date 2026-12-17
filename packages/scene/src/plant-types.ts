@@ -19,6 +19,7 @@ export const PLANT_FORMS = [
   "pseudostem",
   "kelp",
   "epiphyte",
+  "vine",
 ] as const;
 export type PlantForm = (typeof PLANT_FORMS)[number];
 
@@ -35,6 +36,7 @@ export const ORGANS = [
   "holdfast",
   "stipe",
   "apex",
+  "pitcher",
 ] as const;
 export type Organ = (typeof ORGANS)[number];
 
@@ -122,9 +124,17 @@ export interface Leaf extends Blade {
    * budding daughters from a pouch on each side of its base, a duckweed's.
    * A frond is a kind of leaf rather than a stem because it is drawn,
    * cut and measured as a blade is: a length, a width, veins, two faces
-   * and a section through its green tissue.
+   * and a section through its green tissue. Or a pitcher plant's: a
+   * blade on its stalk whose midrib runs on past its tip as a tendril
+   * ending in a pitcher (the build's `pitcher`).
    */
-  readonly kind: "simple" | "compound" | "trap" | "needle" | "frond";
+  readonly kind:
+    | "simple"
+    | "compound"
+    | "trap"
+    | "needle"
+    | "frond"
+    | "pitcher";
   readonly venation: "pinnate" | "triple" | "parallel";
   /** Secondary veins a side, or parallel veins across. */
   readonly veins: number;
@@ -184,6 +194,9 @@ export interface Leaf extends Blade {
    * two halves have between them.
    */
   readonly tears: number;
+  /** A climbing stem's blades, where they differ from the rosette's (`length` and `width`), cm: a pitcher plant's. */
+  readonly climbing: number;
+  readonly climbingWidth: number;
   readonly anatomy?: Partial<LeafAnatomy>;
 }
 
@@ -272,7 +285,8 @@ export type FlowerType =
   | "spathe"
   | "tube"
   | "bracted"
-  | "orchid";
+  | "orchid"
+  | "apetalous";
 
 /**
  * A duckweed's flower is a `spathe`: a membranous sac in a budding
@@ -287,7 +301,11 @@ export type FlowerType =
  * and the third petal a lip (labellum) of side lobes and a midlobe
  * with a callus and cirri, round a column (gynostemium) of stamen and
  * pistil fused, its pollen in pollinia under an anther cap; its ovary
- * inferior, its pedicel twisted half a turn so the lip hangs lowest.
+ * inferior, its pedicel twisted half a turn so the lip hangs lowest. A
+ * pitcher plant's is `apetalous`: four tepals and no petals, the plant
+ * male or female (`sex`); a male flower's stamens joined into a column
+ * (androphore) carrying a head of anthers, a female's superior ovary
+ * of four carpels topped by four sessile stigmas; many in a raceme.
  */
 export interface Flower {
   readonly type: FlowerType;
@@ -393,6 +411,10 @@ export interface Flower {
   readonly callusColor: string;
   readonly streakColor: string;
   readonly columnColor: string;
+  /** A male apetalous flower's androphore, its anther head's height and width, cm. */
+  readonly androphore: number;
+  readonly antherHead: number;
+  readonly antherHeadWidth: number;
 }
 
 export type FruitType =
@@ -705,6 +727,80 @@ export interface ThallusAnatomy {
   readonly wall: number;
 }
 
+/**
+ * A pitcher plant's pitchers (Nepenthes): each the end of a leaf, its
+ * tendril's tip swollen into a hollow, lidded pitcher that traps and
+ * digests insects. A rosette's lower pitchers stand on the ground,
+ * squat, with two fringed wings down their fronts; a climbing stem's
+ * upper pitchers hang from a coiled tendril, funnel-shaped, the wings
+ * reduced to ridges. Inside, a waxy zone under the rim that insects
+ * cannot grip, and below it a digestive zone of glands, its fluid
+ * pooled in its foot. Sizes in centimeters; tissue in micrometers.
+ */
+export interface Pitcher {
+  /** A lower pitcher's length (its foot to the lid's hinge) and width, and its tendril's length, cm. */
+  readonly lower: number;
+  readonly lowerWidth: number;
+  readonly tendril: number;
+  /** An upper pitcher's length and width, and its tendril's, cm; the diameter of the tendril's coil. */
+  readonly upper: number;
+  readonly upperWidth: number;
+  readonly upperTendril: number;
+  readonly coil: number;
+  /** A lower pitcher's wings: how wide, cm, and the fringe's elements, how long and how far apart, cm. */
+  readonly wing: number;
+  readonly fringe: number;
+  readonly fringeSpacing: number;
+  /** The rim (peristome): how wide, and its ribs apart and its inner teeth long, cm. */
+  readonly peristome: number;
+  readonly ribs: number;
+  readonly teeth: number;
+  /** The column the peristome rises into at the rear, cm high: a lower pitcher's, an upper's. */
+  readonly column: number;
+  readonly upperColumn: number;
+  /** The lid's length and width, the nectar glands under it across, and the spur behind its hinge, cm. */
+  readonly lid: number;
+  readonly lidWidth: number;
+  readonly lidGlands: number;
+  readonly spur: number;
+  /** The share of the inside from the rim down that is waxy; the fluid's depth, a share of the pitcher's height. */
+  readonly waxy: number;
+  readonly fluid: number;
+  /** A lower pitcher's color and its blotches', its peristome's, inside it; an upper pitcher's, its peristome's and the stripes across it; the fluid's. */
+  readonly color: string;
+  readonly blotchColor: string;
+  readonly peristomeColor: string;
+  readonly innerColor: string;
+  readonly upperColor: string;
+  readonly upperPeristomeColor: string;
+  readonly stripeColor: string;
+  readonly fluidColor: string;
+  readonly anatomy?: Partial<PitcherAnatomy>;
+}
+
+/** A pitcher's wall cut through, in its digestive zone and its waxy zone, µm. */
+export interface PitcherAnatomy {
+  /** The wall's thickness in the digestive zone and the waxy zone. */
+  readonly wall: number;
+  readonly waxyWall: number;
+  /** Shares of the wall: the outer cuticle and epidermis, the inner epidermis and cuticle; the mesophyll the rest. */
+  readonly outerCuticle: number;
+  readonly outerEpidermis: number;
+  readonly innerEpidermis: number;
+  readonly innerCuticle: number;
+  /** A digestive gland across, how deep its pit, and how many a square millimeter. */
+  readonly gland: number;
+  readonly glandDepth: number;
+  readonly density: number;
+  /** A gland's three layers of cells, each one's height: its head cells', the second's, the third's. */
+  readonly head: number;
+  readonly second: number;
+  readonly third: number;
+  /** A lunate cell across, in the waxy zone, and its wax's depth. */
+  readonly lunate: number;
+  readonly wax: number;
+}
+
 export interface PlantBuild {
   readonly form: PlantForm;
   /** The grown plant's height, cm. */
@@ -720,7 +816,10 @@ export interface PlantBuild {
   readonly frond: Frond;
   readonly spores: Spores;
   readonly thallus: Thallus;
+  readonly pitcher: Pitcher;
   readonly deciduous: boolean;
+  /** A plant whose flowers are of one sex: male or female (a pitcher plant's). */
+  readonly sex: "male" | "female";
 }
 
 /** What the plant is doing: its state, from its mood and its counts. */
