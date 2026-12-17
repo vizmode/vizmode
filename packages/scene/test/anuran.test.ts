@@ -3,14 +3,22 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { suite, test } from "node:test";
 import { testShaper } from "./fixtures.ts";
-import { growthOf, stageNumber } from "../src/anuran.ts";
+import {
+  ANURAN_SPAWNS,
+  anuranBuild,
+  drawAnuran,
+  growthOf,
+  stageNumber,
+} from "../src/anuran.ts";
 import type { Asset, AssetTable } from "../src/catalog.ts";
 import { ASSET_PROPS, assetNames, encodeAsset } from "../src/catalog.ts";
 import { setAssetLoader } from "../src/catalog-load.ts";
 import { evaluateScene } from "../src/evaluate.ts";
+import { madeEachFrame } from "../src/made.ts";
 import type { Vec } from "../src/geometry.ts";
 import type { Frame } from "../src/mark.ts";
 import { formatIssue, markBox } from "../src/mark.ts";
+import type { RenderCost } from "../src/memo.ts";
 import type { Scene } from "../src/scene.ts";
 import type { SpeciesBody } from "../src/species.ts";
 import {
@@ -358,6 +366,98 @@ void suite("Anuran", () => {
       drawing(draw({ stage: 4 }, { from: { stage: "tadpole" }, t: 0.25 })),
       drawing(draw({ stage: 1.75 })),
     );
+  });
+
+  void test("a spawn's embryos grow inside eggs kept apart from stage, as drawn afresh", () => {
+    for (const spawn of ANURAN_SPAWNS) {
+      for (const view of ["side", "above"]) {
+        for (let i = 0; i < 20; i++) {
+          const props = { spawn, view, stage: i / 20 };
+          const f = draw(props);
+          assert.deepEqual(errors(f), []);
+          assert.equal(
+            JSON.stringify(f.renders!.get("n")![0]!.drawing),
+            JSON.stringify(drawAnuran(anuranBuild(props))),
+            JSON.stringify(props),
+          );
+        }
+      }
+    }
+  });
+
+  void test("animating stage or a pose builds what a phone draws in time, as the check counts it", () => {
+    /** What node "n" builds in frame `now` that neither a kept part nor `before` holds. */
+    const built = (now: Frame, before: Frame): number =>
+      madeEachFrame(now.renders!.get("n")!, before.renders!.get("n"))
+        .filter((c: RenderCost) => c.part === undefined)
+        .reduce((n, c) => n + c.size + c.ticks + c.cells, 0);
+    const carried = (
+      asset: string,
+      prop: string,
+      show: Record<string, unknown>,
+      max: number,
+    ) => {
+      const scene: Scene = {
+        name: "t",
+        nodes: [
+          {
+            id: "n",
+            use: "Anuran",
+            props: { asset, ...show, [prop]: { $: "e" } },
+          },
+        ],
+        params: { e: { value: 0, min: 0, max } },
+        camera: {},
+      };
+      return (e: number) =>
+        evaluateScene(scene, STANDARD_COMPONENTS, shaper, {
+          assets: PINS,
+          params: { e },
+        });
+    };
+    for (const asset of FROGS) {
+      // Through the spawn, the eggs are kept apart from stage and every
+      // pose, and a frame builds one embryo that every egg holds: less
+      // than the quarter of a phone's frame at which the check names a
+      // node (3,125 of its 12,500 numbers, core's frame-cost.ts).
+      const at = carried(asset, "stage", {}, 4);
+      const frames = [0.2, 0.5, 0.8].map(at);
+      const spawn = frames[1]!
+        .renders!.get("n")!
+        .find((c) => c.part === "spawn")!;
+      for (const k of [
+        "stage",
+        "rise",
+        "tilt",
+        "puff",
+        "inflate",
+        "hop",
+        "swim",
+        "call",
+      ]) {
+        assert.ok(!spawn.props!.includes(k), `${asset}: the spawn reads ${k}`);
+      }
+      for (const [i, j] of [
+        [1, 0],
+        [2, 1],
+        [0, 1],
+      ] as const) {
+        const n = built(frames[i]!, frames[j]!);
+        assert.ok(
+          n < 3125,
+          `${asset} stage ${[0.2, 0.5, 0.8][i]}: ${n} numbers`,
+        );
+      }
+      // The animal, from hatching to adult, is drawn afresh in time.
+      const animal = [1.2, 1.7, 2.2, 2.7, 3.2, 3.7].map(at);
+      for (const [i, f] of animal.entries()) {
+        const n = built(f, animal[i === 0 ? 1 : i - 1]!);
+        assert.ok(n < 12_500, `${asset} stage ${1.2 + i / 2}: ${n} numbers`);
+      }
+      // A pose carried over the spawn builds nothing but the figure's root.
+      const pose = carried(asset, "rise", { stage: "egg" }, 1);
+      assert.ok(built(pose(0.6), pose(0.3)) < 100, asset);
+    }
   });
 
   void test("facing left mirrors it", () => {

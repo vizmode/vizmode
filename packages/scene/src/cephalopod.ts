@@ -30,7 +30,11 @@ import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element } from "./draw.ts";
 import { group, mix, named, path, polygon } from "./draw.ts";
+import type { GroupElement } from "./element.ts";
 import { RenderError } from "./flatten.ts";
+import type { Carry } from "./kept-shapes.ts";
+import { carry, restyled } from "./kept-shapes.ts";
+import { keptPart } from "./memo.ts";
 import type { Vec } from "./geometry.ts";
 import { clamp, cycle, lerp, smoothstep } from "./kit.ts";
 import * as P from "./path.ts";
@@ -956,6 +960,15 @@ function bodyPath(cam: Camera, st: readonly Station[]): P.Path {
   return out.flat();
 }
 
+/** What places a run of stations on the page: each ring's middle and four points round it. */
+function ringFit(cam: Camera, st: readonly Station[]): Vec[] {
+  return st.flatMap((x) =>
+    [0, 90, 180, 270]
+      .map((a) => project(cam, surface(x, a)))
+      .concat([project(cam, x.p)]),
+  );
+}
+
 /** Every point a path passes through, for the layout box. */
 function pathPoints(d: P.Path): Vec[] {
   const out: Vec[] = [];
@@ -1016,9 +1029,643 @@ function patchEl(
   pts: readonly (readonly [number, number])[],
   key: string,
   fill: string,
+  at = key,
 ): Element | null {
   const o = patchOn(cam, st, pts);
-  return o === null ? null : polygon(o, { key, fill, stroke: null });
+  const style = { fill, stroke: null };
+  // A patch at the edge of the visible side is a sliver, and a small one
+  // a pixel across, which a fraction of a pixel shows or hides: a patch
+  // is carried only within a tenth of its breadth, and one under three
+  // times the pen's `fine` broad only where it holds exactly.
+  const broad = o === null ? 0 : breadthOf(o);
+  return site(
+    at,
+    o ?? [],
+    [o === null],
+    style,
+    () => {
+      if (o === null) {
+        return null;
+      }
+      // Only a patch some pixels broad, where an oval's few hundredths
+      // of a pixel cannot show or hide it.
+      const oval =
+        posing() && broad > 5 * pen!.fine ? ovalOf(o, broad / 10) : undefined;
+      return oval === undefined
+        ? polygon(o, { key, ...style })
+        : path([oval], { key, ...style });
+    },
+    broad > 3 * (pen?.fine ?? 0) ? broad / 10 : 0,
+  );
+}
+
+/**
+ * A patch's outline as an ellipse of two cubics, if one lies within
+ * `tol` of every corner, and within the pen's `fine`: an oval on the
+ * skin seen whole, rather than one the visible side clips. The ellipse is
+ * the one whose spread its corners share, round their middle.
+ */
+function ovalOf(o: readonly Vec[], tol: number): P.Subpath | undefined {
+  const n = o.length;
+  let cx = 0;
+  let cy = 0;
+  for (const [x, y] of o) {
+    cx += x / n;
+    cy += y / n;
+  }
+  let sxx = 0;
+  let sxy = 0;
+  let syy = 0;
+  for (const [x, y] of o) {
+    sxx += ((x - cx) * (x - cx)) / n;
+    sxy += ((x - cx) * (y - cy)) / n;
+    syy += ((y - cy) * (y - cy)) / n;
+  }
+  // Points even round an ellipse spread as half the sum of its axes' squares.
+  const half = (sxx + syy) / 2;
+  const root = Math.sqrt(((sxx - syy) / 2) ** 2 + sxy * sxy);
+  const big = Math.sqrt(2 * (half + root));
+  const small = Math.sqrt(2 * Math.max(0, half - root));
+  const turn = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+  const ux = Math.cos(turn);
+  const uy = Math.sin(turn);
+  if (small < 1e-9) {
+    return undefined;
+  }
+  const most = Math.min(tol, pen!.fine);
+  for (const [x, y] of o) {
+    const dx = x - cx;
+    const dy = y - cy;
+    const a = (dx * ux + dy * uy) / big;
+    const b = (-dx * uy + dy * ux) / small;
+    const k = Math.hypot(a, b);
+    if (Math.abs(k - 1) * (Math.hypot(dx, dy) / Math.max(k, 1e-12)) > most) {
+      return undefined;
+    }
+  }
+  return ovalPath([cx, cy], [ux * big, uy * big], [-uy * small, ux * small]);
+}
+
+// ----- Posed from kept shapes ----------------------------------------------------
+
+/**
+ * A pose prop moving every frame would draw the whole animal again, some
+ * 60,000 numbers a frame for an octopus and 300,000 for a nautilus's
+ * ninety tentacles, past what a phone draws in time (#240). So the animal
+ * is drawn once at its mood's own pose, in a part kept apart from the
+ * pose props, and each frame draws through the same code with a pen that
+ * remembers each shape of that drawing by its key path, with what it was
+ * drawn from: the points that place it, the numbers that size it, its
+ * paint.
+ *
+ * Posing, each shape whose points, sizes and paint hold is the kept shape
+ * itself; one whose paint alone changed is a copy that holds its outline;
+ * one whose points moved together, turned and shifted within `fine`, is
+ * the kept shape carried there. Only a shape that truly bends, an arm
+ * curling, a mantle squeezed, is drawn again, and then with only the
+ * points its outline needs: an arm's outline as a few curves along each
+ * side, where the drawing at rest unites a capsule for each of its forty
+ * steps; a sucker as two curves, where it is a ring of ten corners. What
+ * is drawn again strays from the drawing at rest by at most `fine`, half a
+ * pixel with the animal 800 pixels wide.
+ */
+interface Site {
+  readonly fit: readonly Vec[];
+  readonly shape: readonly unknown[];
+  readonly style: object;
+  readonly el: Element | null;
+}
+
+/** A group drawn, with the options it was drawn with. */
+interface Held {
+  readonly opts: string;
+  readonly g: GroupElement;
+}
+
+interface Pen {
+  /** The kept shapes by key path, and the groups, by "#" and theirs. */
+  readonly sites: Map<string, Site | Held>;
+  /**
+   * Posing, the shapes of the pose drawn last, and those of this one: a
+   * shape that holds from one frame to the next, a pose prop given and
+   * another moving, is the one drawn the frame before.
+   */
+  readonly last?: Map<string, Site | Held>;
+  readonly next?: Map<string, Site | Held>;
+  /** Whether it poses the kept shapes, rather than drawing and keeping them. */
+  readonly posing: boolean;
+  /** How far a shape drawn again or carried may stray, in the drawing's units. */
+  readonly fine: number;
+}
+
+/** The pen the drawing under way draws with, if any: none draws as at rest, keeping nothing. */
+let pen: Pen | undefined;
+
+/** Whether the drawing under way poses kept shapes, and draws what bends with fewer points. */
+const posing = (): boolean => pen?.posing === true;
+
+/** What a pen drawing the kept shapes of an animal of this box allows a shape to stray. */
+function fineOf(box: readonly [number, number, number, number]): number {
+  return (box[2] - box[0]) / 2000;
+}
+
+function sameNumbers(a: readonly unknown[], b: readonly unknown[]): boolean {
+  return a.length === b.length && a.every((x, i) => x === b[i]);
+}
+
+function samePoints(a: readonly Vec[], b: readonly Vec[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every((p, i) => p[0] === b[i]![0] && p[1] === b[i]![1])
+  );
+}
+
+function sameStyle(a: object, b: object): boolean {
+  const ka = Object.keys(a);
+  const ra = a as Record<string, unknown>;
+  const rb = b as Record<string, unknown>;
+  return (
+    ka.length === Object.keys(b).length &&
+    ka.every((k) => JSON.stringify(ra[k]) === JSON.stringify(rb[k]))
+  );
+}
+
+/**
+ * The turn and shift taking points `a` onto `b`, one for one, if it puts
+ * every point within `fine` of its place: the least-squares rigid fit.
+ */
+function rigidFit(
+  a: readonly Vec[],
+  b: readonly Vec[],
+  fine: number,
+): Carry | undefined {
+  const n = a.length;
+  if (n === 0 || n !== b.length) {
+    return undefined;
+  }
+  let ax = 0;
+  let ay = 0;
+  let bx = 0;
+  let by = 0;
+  for (let i = 0; i < n; i++) {
+    ax += a[i]![0] / n;
+    ay += a[i]![1] / n;
+    bx += b[i]![0] / n;
+    by += b[i]![1] / n;
+  }
+  let dot = 0;
+  let crs = 0;
+  for (let i = 0; i < n; i++) {
+    const px = a[i]![0] - ax;
+    const py = a[i]![1] - ay;
+    const qx = b[i]![0] - bx;
+    const qy = b[i]![1] - by;
+    dot += px * qx + py * qy;
+    crs += px * qy - py * qx;
+  }
+  const turn = n === 1 ? 0 : Math.atan2(crs, dot);
+  const c = Math.cos(turn);
+  const s = Math.sin(turn);
+  for (let i = 0; i < n; i++) {
+    const px = a[i]![0] - ax;
+    const py = a[i]![1] - ay;
+    const x = bx + c * px - s * py;
+    const y = by + s * px + c * py;
+    if (Math.hypot(x - b[i]![0], y - b[i]![1]) > fine) {
+      return undefined;
+    }
+  }
+  return { pivot: [ax, ay], to: [bx, by], rotate: turn / DEG, scale: 1 };
+}
+
+/**
+ * A shape of the drawing, kept or posed. Drawing the kept shapes, it
+ * draws it and keeps it, under `key`, with what it was drawn from: `fit`,
+ * the points on the page that place it, `shape`, the numbers that size
+ * it, and `style`, its paint. Posing, it gives the kept shape where those
+ * hold, a copy painted anew where only the paint changed, the kept shape
+ * carried where its points moved rigidly within the pen's `fine`, and
+ * otherwise draws it again. With no pen, it only draws.
+ */
+function site(
+  key: string,
+  fit: readonly Vec[],
+  shape: readonly unknown[],
+  style: object,
+  draw: () => Element | null,
+  fine?: number,
+): Element | null {
+  if (pen === undefined) {
+    return draw();
+  }
+  if (!pen.posing) {
+    const el = draw();
+    pen.sites.set(key, { fit, shape, style, el });
+    return el;
+  }
+  const before = pen.last?.get(key) as Site | undefined;
+  const el =
+    before !== undefined &&
+    sameNumbers(before.shape, shape) &&
+    samePoints(before.fit, fit) &&
+    sameStyle(before.style, style)
+      ? before.el
+      : posed(
+          pen.sites.get(key) as Site | undefined,
+          fit,
+          shape,
+          style,
+          draw,
+          Math.min(pen.fine, fine ?? Infinity),
+        );
+  pen.next?.set(key, { fit, shape, style, el });
+  return el;
+}
+
+/** A shape posed from the kept one: itself, painted anew, carried, or drawn again. */
+function posed(
+  kept: Site | undefined,
+  fit: readonly Vec[],
+  shape: readonly unknown[],
+  style: object,
+  draw: () => Element | null,
+  fine: number,
+): Element | null {
+  if (
+    kept !== undefined &&
+    kept.el !== null &&
+    sameNumbers(kept.shape, shape)
+  ) {
+    const restyle = (e: Element): Element =>
+      sameStyle(kept.style, style)
+        ? e
+        : restyled(e, style as Readonly<Record<string, unknown>>);
+    if (samePoints(kept.fit, fit)) {
+      return restyle(kept.el);
+    }
+    const c = rigidFit(kept.fit, fit, fine);
+    if (c !== undefined) {
+      return restyle(carry(kept.el, c));
+    }
+  }
+  return draw();
+}
+
+/**
+ * A group of the drawing: posing, the kept group itself when every child
+ * is the kept one, as each is by identity where nothing it holds moved.
+ */
+function keptGroup(
+  key: string,
+  opts: Parameters<typeof group>[0],
+  children: readonly Element[],
+): GroupElement {
+  if (pen === undefined) {
+    return group(opts, children);
+  }
+  const k = `#${key}`;
+  const sig = JSON.stringify(opts);
+  if (!pen.posing) {
+    const g = group(opts, children);
+    pen.sites.set(k, { opts: sig, g });
+    return g;
+  }
+  const holds = (h: Held | undefined): h is Held =>
+    h?.opts === sig &&
+    h.g.children.length === children.length &&
+    h.g.children.every((c, i) => c === children[i]);
+  const kept = pen.sites.get(k) as Held | undefined;
+  const before = pen.last?.get(k) as Held | undefined;
+  const g = holds(kept)
+    ? kept.g
+    : holds(before)
+      ? before.g
+      : group(opts, children);
+  pen.next?.set(k, { opts: sig, g });
+  return g;
+}
+
+/** How broad an outline is: twice its area over the way round it. */
+function breadthOf(o: readonly Vec[]): number {
+  let area = 0;
+  let around = 0;
+  for (let i = 0; i < o.length; i++) {
+    const p = o[i]!;
+    const q = o[(i + 1) % o.length]!;
+    area += p[0] * q[1] - q[0] * p[1];
+    around += Math.hypot(q[0] - p[0], q[1] - p[1]);
+  }
+  return Math.abs(area) / Math.max(around, 1e-12);
+}
+
+/**
+ * A small ellipse round `c` of conjugate half axes `a` and `b` in two
+ * cubics, counterclockwise: within 2 percent of its radius of the true one.
+ */
+function ovalPath(c: Vec, a: Vec, b: Vec): P.Subpath {
+  const flip = a[0] * b[1] - a[1] * b[0] < 0 ? -1 : 1;
+  const k = (4 / 3) * flip;
+  const [cx, cy] = c;
+  return {
+    closed: true,
+    pts: [
+      cx + a[0],
+      cy + a[1],
+      cx + a[0] + k * b[0],
+      cy + a[1] + k * b[1],
+      cx - a[0] + k * b[0],
+      cy - a[1] + k * b[1],
+      cx - a[0],
+      cy - a[1],
+      cx - a[0] - k * b[0],
+      cy - a[1] - k * b[1],
+      cx + a[0] - k * b[0],
+      cy + a[1] - k * b[1],
+      cx + a[0],
+      cy + a[1],
+    ],
+  };
+}
+
+/** A small circle in two cubics. */
+const dotPath = (c: Vec, r: number): P.Subpath => ovalPath(c, [r, 0], [0, r]);
+
+/**
+ * A small ellipse round `c` of conjugate half axes `a` and `b` in one
+ * cubic, a loop within 13 percent of its radius of the true one: for a
+ * sucker, a few pixels across, where the difference is a fraction of a
+ * pixel, at half the numbers of two cubics.
+ */
+function loopPath(c: Vec, a: Vec, b: Vec): P.Subpath {
+  const at = (u: number, v: number): [number, number] => [
+    c[0] + a[0] * u + b[0] * v,
+    c[1] + a[1] * u + b[1] * v,
+  ];
+  const tip = at(0, -1.1264);
+  return {
+    closed: true,
+    pts: [...tip, ...at(3.7675, 1.5555), ...at(-3.7675, 1.5555), ...tip],
+  };
+}
+
+/**
+ * Indices of `pts` that cubics through them, each leaving and reaching
+ * its points along the line's own direction there, keep within `tol` of
+ * every point between: greedy, from the first.
+ */
+function cubicKnots(pts: readonly Vec[], tol: number): number[] {
+  const n = pts.length;
+  const tan = tangentsOf(pts);
+  const s = [0];
+  for (let i = 1; i < n; i++) {
+    s.push(
+      s[i - 1]! +
+        Math.hypot(pts[i]![0] - pts[i - 1]![0], pts[i]![1] - pts[i - 1]![1]),
+    );
+  }
+  const fits = (a: number, b: number): boolean => {
+    const h = (s[b]! - s[a]!) / 3;
+    const p0 = pts[a]!;
+    const p3 = pts[b]!;
+    const p1: Vec = [p0[0] + tan[a]![0] * h, p0[1] + tan[a]![1] * h];
+    const p2: Vec = [p3[0] - tan[b]![0] * h, p3[1] - tan[b]![1] * h];
+    for (let k = a + 1; k < b; k++) {
+      const t = (s[k]! - s[a]!) / Math.max(1e-12, s[b]! - s[a]!);
+      const u = 1 - t;
+      const x =
+        u * u * u * p0[0] +
+        3 * u * u * t * p1[0] +
+        3 * u * t * t * p2[0] +
+        t * t * t * p3[0];
+      const y =
+        u * u * u * p0[1] +
+        3 * u * u * t * p1[1] +
+        3 * u * t * t * p2[1] +
+        t * t * t * p3[1];
+      if (Math.hypot(x - pts[k]![0], y - pts[k]![1]) > tol) {
+        return false;
+      }
+    }
+    return true;
+  };
+  const out = [0];
+  let a = 0;
+  while (a < n - 1) {
+    let b = a + 1;
+    while (b + 1 < n && fits(a, b + 1)) {
+      b++;
+    }
+    out.push(b);
+    a = b;
+  }
+  return out;
+}
+
+/** Each point's direction along a line, from its neighbors. */
+function tangentsOf(pts: readonly Vec[]): Vec[] {
+  const n = pts.length;
+  let last: Vec = [1, 0];
+  return pts.map((_, i) => {
+    const a = pts[Math.max(0, i - 1)]!;
+    const b = pts[Math.min(n - 1, i + 1)]!;
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (l > 1e-12) {
+      last = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+    }
+    return last;
+  });
+}
+
+/** Cubics along `pts` through the knots `cubicKnots` chose, from the builder's current point. */
+function alongKnots(b: P.PathBuilder, pts: readonly Vec[], tol: number): void {
+  const knots = cubicKnots(pts, tol);
+  const tan = tangentsOf(pts);
+  for (let j = 1; j < knots.length; j++) {
+    const a = knots[j - 1]!;
+    const c = knots[j]!;
+    let len = 0;
+    for (let k = a + 1; k <= c; k++) {
+      len += Math.hypot(
+        pts[k]![0] - pts[k - 1]![0],
+        pts[k]![1] - pts[k - 1]![1],
+      );
+    }
+    const h = len / 3;
+    const p0 = pts[a]!;
+    const p3 = pts[c]!;
+    b.cubicTo(
+      p0[0] + tan[a]![0] * h,
+      p0[1] + tan[a]![1] * h,
+      p3[0] - tan[c]![0] * h,
+      p3[1] - tan[c]![1] * h,
+      p3[0],
+      p3[1],
+    );
+  }
+}
+
+/**
+ * A round tube's outline along a curve, drawn again for a pose: the
+ * envelope of the discs its steps project to, as one outline of a few
+ * cubics along each side, rounded at both ends, within `tol` of the
+ * union of capsules `tubePath` draws at rest. Where a disc is not on the
+ * envelope, the tube running toward the viewer, the disc itself is added.
+ */
+function tubeOutline(
+  cam: Camera,
+  pts: readonly V3[],
+  r: readonly number[],
+  tol: number,
+): P.Path {
+  const q = pts.map((p) => project(cam, p));
+  const n = q.length;
+  const s = [0];
+  for (let i = 1; i < n; i++) {
+    s.push(
+      s[i - 1]! + Math.hypot(q[i]![0] - q[i - 1]![0], q[i]![1] - q[i - 1]![1]),
+    );
+  }
+  const tan = tangentsOf(q);
+  const left: Vec[] = [];
+  const right: Vec[] = [];
+  const at: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = Math.max(0, i - 1);
+    const c = Math.min(n - 1, i + 1);
+    const ds = s[c]! - s[a]!;
+    const raw = ds > 1e-12 ? (r[c]! - r[a]!) / ds : 2;
+    const rp = clamp(raw, -0.95, 0.95);
+    // Where the tube runs toward the viewer, or its outline turns
+    // tightly, a step's disc reaches past the sides: it is added whole.
+    const u = q[a]!;
+    const v = q[i]!;
+    const w = q[c]!;
+    const turn =
+      i === a || i === c
+        ? 0
+        : Math.abs(
+            Math.atan2(
+              (v[0] - u[0]) * (w[1] - v[1]) - (v[1] - u[1]) * (w[0] - v[0]),
+              (v[0] - u[0]) * (w[0] - v[0]) + (v[1] - u[1]) * (w[1] - v[1]),
+            ),
+          );
+    // Turning tighter than its own radius, the sides fold over at the
+    // turn and leave the disc's rim uncovered there.
+    const tight = turn > 0.35 && ds / 2 / turn < 1.5 * r[i]!;
+    if (Math.abs(raw) > 0.95 || tight) {
+      at.push(i);
+    }
+    const sq = Math.sqrt(1 - rp * rp);
+    const [tx, ty] = tan[i]!;
+    const ri = r[i]!;
+    left.push([
+      q[i]![0] + ri * (-rp * tx - sq * ty),
+      q[i]![1] + ri * (-rp * ty + sq * tx),
+    ]);
+    right.push([
+      q[i]![0] + ri * (-rp * tx + sq * ty),
+      q[i]![1] + ri * (-rp * ty - sq * tx),
+    ]);
+  }
+  // The sides meet each end's disc on its rim, so a straight line
+  // closes them there, and the disc, added whole, rounds the end.
+  const b = new P.PathBuilder();
+  b.moveTo(right[0]![0], right[0]![1]);
+  alongKnots(b, right, tol);
+  const Lf = left[n - 1]!;
+  b.lineTo(Lf[0], Lf[1]);
+  alongKnots(b, left.toReversed(), tol);
+  b.close();
+  // Each end's whole disc, as each capsule's is at rest: an end running
+  // toward the viewer shows more than the half the outline rounds.
+  // Of the discs, each end's and those above, only those no other
+  // holds: a tube drawn in, short beside its girth, nests most of them.
+  const whole = [0, ...at, n - 1].filter((i, k, all) => all.indexOf(i) === k);
+  const holds = (j: number, i: number): boolean =>
+    j !== i &&
+    Math.hypot(q[i]![0] - q[j]![0], q[i]![1] - q[j]![1]) + r[i]! <= r[j]! &&
+    (r[i]! < r[j]! || j < i);
+  return [
+    ...b.build(),
+    ...whole
+      .filter((i) => !whole.some((j) => holds(j, i)))
+      .map((i) => dotPath(q[i]!, r[i]!)),
+  ];
+}
+
+/**
+ * The outline of a run of stations drawn again for a pose: at rest it
+ * is the union of the hulls of each two neighboring rings, 39 of them;
+ * here it is the union of the hulls of longer runs of rings, each as
+ * long as its hull keeps within `tol` of the union it stands for, which
+ * a straight run keeps over many rings and a bend over few. Its corners
+ * are the rings' own, so it lies where the drawing at rest does
+ * whichever way the run is seen, end on included.
+ */
+function bodyOutline(cam: Camera, st: readonly Station[], tol: number): P.Path {
+  const rings = st.map((x) =>
+    Array.from({ length: 18 }, (_, i) =>
+      project(cam, surface(x, (360 * i) / 18)),
+    ),
+  );
+  const pairs = rings
+    .slice(0, -1)
+    .map((r, i) => ccw(hull([...r, ...rings[i + 1]!])));
+  const out: P.Path[] = [];
+  const run = (a: number, b: number): void => {
+    const h = ccw(hull(rings.slice(a, b + 1).flat()));
+    if (b - a === 1 || keeps(h, pairs.slice(a, b), tol)) {
+      out.push(P.polyline(h, true));
+      return;
+    }
+    const m = Math.floor((a + b) / 2);
+    run(a, m);
+    run(m, b);
+  };
+  run(0, rings.length - 1);
+  return out.flat();
+}
+
+/** Whether every edge of a hull keeps within `tol` of one of the convex polygons it covers. */
+function keeps(
+  h: readonly Vec[],
+  parts: readonly (readonly Vec[])[],
+  tol: number,
+): boolean {
+  for (let i = 0; i < h.length; i++) {
+    const p = h[i]!;
+    const q = h[(i + 1) % h.length]!;
+    for (const t of [0.2, 0.35, 0.5, 0.65, 0.8]) {
+      const x: Vec = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+      if (!parts.some((c) => awayFrom(c, x) <= tol)) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+/** How far a point lies outside a counterclockwise convex polygon, 0 inside. */
+function awayFrom(c: readonly Vec[], x: Vec): number {
+  let out = false;
+  let near = Infinity;
+  for (let i = 0; i < c.length; i++) {
+    const p = c[i]!;
+    const q = c[(i + 1) % c.length]!;
+    const ex = q[0] - p[0];
+    const ey = q[1] - p[1];
+    if (ex * (x[1] - p[1]) - ey * (x[0] - p[0]) < 0) {
+      out = true;
+    }
+    const l2 = ex * ex + ey * ey;
+    const t =
+      l2 > 0 ? clamp(((x[0] - p[0]) * ex + (x[1] - p[1]) * ey) / l2, 0, 1) : 0;
+    near = Math.min(
+      near,
+      Math.hypot(x[0] - p[0] - t * ex, x[1] - p[1] - t * ey),
+    );
+  }
+  return out ? near : 0;
 }
 
 // ----- Colors through a mood ----------------------------------------------------
@@ -1269,16 +1916,22 @@ function drawArm(
   const els: Element[] = [];
   const isClub = (i: number): boolean => i / (pts.length - 1) >= arm.club;
   const stalk = pts.length;
+  const q = pts.map((p) => project(cam, p));
+  const at = arm.key;
+  const skinStyle = painted(b.outline)(fill);
   els.push(
-    path(tubePath(cam, pts, r), {
-      key: "skin",
-      ...painted(b.outline)(fill),
-    }),
+    site(`${at}/skin`, q, r, skinStyle, () =>
+      path(
+        posing() ? tubeOutline(cam, pts, r, pen!.fine) : tubePath(cam, pts, r),
+        { key: "skin", ...skinStyle },
+      ),
+    )!,
   );
   // Patches of the open chromatophores along the arm's top: an
   // octopus's only, since on a short arm they would pass for suckers.
   if (sk.open > 0.05 && b.form === "octopus") {
-    const spots: P.Path[] = [];
+    const centers: Vec[] = [];
+    const radii: number[] = [];
     for (let j = 0; j < 9; j++) {
       const u = 0.06 + j * 0.1;
       const i = Math.round(u * (stalk - 1));
@@ -1287,18 +1940,27 @@ function drawArm(
       if (dot3(aboral, toViewer(cam)) < -0.1) {
         continue;
       }
-      const c = project(cam, add3(p, scale3(aboral, 0.45 * r[i]!)));
-      spots.push(
-        P.polyline(ringPts(c, r[i]! * (0.14 + 0.32 * sk.open), 10), true),
-      );
+      centers.push(project(cam, add3(p, scale3(aboral, 0.45 * r[i]!))));
+      radii.push(r[i]! * (0.14 + 0.32 * sk.open));
     }
-    if (spots.length > 0) {
+    if (centers.length > 0) {
+      const style = {
+        fill: mix(fill, b.colors.dark, 0.55 + 0.3 * sk.open),
+        stroke: null,
+      };
       els.push(
-        path(spots.flat(), {
-          key: "spots",
-          fill: mix(fill, b.colors.dark, 0.55 + 0.3 * sk.open),
-          stroke: null,
-        }),
+        site(`${at}/spots`, centers, radii, style, () =>
+          path(
+            posing()
+              ? centers.map((c, k) =>
+                  loopPath(c, [radii[k]!, 0], [0, radii[k]!]),
+                )
+              : centers.flatMap((c, k) =>
+                  P.polyline(ringPts(c, radii[k]!, 10), true),
+                ),
+            { key: "spots", ...style },
+          ),
+        )!,
       );
     }
   }
@@ -1307,18 +1969,23 @@ function drawArm(
     const from = Math.floor(arm.club * (pts.length - 1));
     const cp = pts.slice(from);
     const cr = r.slice(from).map((x) => x * 1.25);
+    const key = arm.side < 0 ? "club" : "clubFar";
+    const style = { fill: toned(fill, -0.04), stroke: null };
     els.push(
-      path(tubePath(cam, cp, cr), {
-        key: arm.side < 0 ? "club" : "clubFar",
-        fill: toned(fill, -0.04),
-        stroke: null,
-      }),
+      site(`${at}/${key}`, q.slice(from), cr, style, () =>
+        path(
+          posing()
+            ? tubeOutline(cam, cp, cr, pen!.fine)
+            : tubePath(cam, cp, cr),
+          { key, ...style },
+        ),
+      )!,
     );
   }
   // Suckers: in rows on the oral side, those turned toward the camera.
   const v = toViewer(cam);
-  const rims: P.Path[] = [];
-  const pits: P.Path[] = [];
+  const rims: { at3: V3; T: V3; B: V3; size: number; sq: number }[] = [];
+  const pits: { c: Vec; r: number }[] = [];
   let along = 0;
   const rows = arm.tentacle ? 1 : b.rows;
   for (let i = 1; i < pts.length; i++) {
@@ -1352,39 +2019,73 @@ function drawArm(
       const off =
         n === 1 ? 0 : lerp(-0.55, 0.55, row / (n - 1)) * ri * (club ? 1.1 : 1);
       const at3 = add3(add3(pts[i]!, scale3(O, 0.78 * ri)), scale3(B, off));
-      const c = project(cam, at3);
       const sq = Math.max(0.35, Math.sqrt(Math.max(0, face)));
-      const rim = ellipseOn(cam, at3, T, B, size, size * sq);
-      rims.push(P.polyline(rim.length > 0 ? rim : ringPts(c, size, 10), true));
+      rims.push({ at3, T, B, size, sq });
       if (size > 0.006) {
-        pits.push(P.polyline(ringPts(c, size * 0.38, 8), true));
+        pits.push({ c: project(cam, at3), r: size * 0.38 });
       }
     }
   }
   if (rims.length > 0) {
-    els.push(
-      group({ key: suckersKey }, [
-        path(rims.flat(), {
-          key: "rims",
-          fill:
-            sk.skin === fill
-              ? b.colors.sucker
-              : mix(b.colors.sucker, fill, 0.25),
-          stroke: null,
-        }),
-        ...(pits.length > 0
-          ? [
-              path(pits.flat(), {
-                key: "pits",
-                fill: toned(b.colors.sucker, -0.22),
-                stroke: null,
-              }),
-            ]
-          : []),
-      ]),
-    );
+    const centers = rims.map((m) => project(cam, m.at3));
+    const rimStyle = {
+      fill:
+        sk.skin === fill ? b.colors.sucker : mix(b.colors.sucker, fill, 0.25),
+      stroke: null,
+    };
+    const pitStyle = { fill: toned(b.colors.sucker, -0.22), stroke: null };
+    const sizes = rims.flatMap((m) => [m.size, m.sq]);
+    const kids = [
+      site(`${at}/${suckersKey}/rims`, centers, sizes, rimStyle, () => {
+        if (posing()) {
+          return path(
+            rims.map((m, k) => {
+              const c = centers[k]!;
+              const ax = project(cam, add3(m.at3, scale3(m.T, m.size)));
+              const bx = project(cam, add3(m.at3, scale3(m.B, m.size * m.sq)));
+              return loopPath(
+                c,
+                [ax[0] - c[0], ax[1] - c[1]],
+                [bx[0] - c[0], bx[1] - c[1]],
+              );
+            }),
+            { key: "rims", ...rimStyle },
+          );
+        }
+        return path(
+          rims.flatMap((m, k) => {
+            const rim = ellipseOn(cam, m.at3, m.T, m.B, m.size, m.size * m.sq);
+            return P.polyline(
+              rim.length > 0 ? rim : ringPts(centers[k]!, m.size, 10),
+              true,
+            );
+          }),
+          { key: "rims", ...rimStyle },
+        );
+      })!,
+      ...(pits.length > 0
+        ? [
+            site(
+              `${at}/${suckersKey}/pits`,
+              pits.map((m) => m.c),
+              pits.map((m) => m.r),
+              pitStyle,
+              () =>
+                path(
+                  posing()
+                    ? pits.map((m) => loopPath(m.c, [m.r, 0], [0, m.r]))
+                    : pits.flatMap((m) =>
+                        P.polyline(ringPts(m.c, m.r, 8), true),
+                      ),
+                  { key: "pits", ...pitStyle },
+                ),
+            )!,
+          ]
+        : []),
+    ];
+    els.push(keptGroup(`${at}/${suckersKey}`, { key: suckersKey }, kids));
   }
-  return group({ key: arm.key }, els);
+  return keptGroup(at, { key: arm.key }, els);
 }
 
 /** A small disc on a surface: its outline as the camera sees it. */
@@ -1436,16 +2137,24 @@ function webPieces(
       ...B.pts.slice(0, m + 1).reverse(),
     ];
     const depth = meanDepth(cam, pts3);
+    const pts2 = pts3.map((p) => project(cam, p));
+    const style = {
+      fill: tone(toned(fill, -0.03), toneAt(cam, mid, 0.6, midEdge)),
+      stroke: null,
+    };
     out.push({
       depth,
-      el: polygon(
-        pts3.map((p) => project(cam, p)),
-        {
-          key: `w${i}`,
-          fill: tone(toned(fill, -0.03), toneAt(cam, mid, 0.6, midEdge)),
-          stroke: null,
-        },
-      ),
+      // The web runs out to slivers along the arms, which a fraction of
+      // a pixel shows or hides along their length: a piece is the kept
+      // one where it holds, and otherwise drawn again, never carried.
+      el: site(
+        `w${i}`,
+        pts2,
+        [],
+        style,
+        () => polygon(pts2, { key: `w${i}`, ...style }),
+        0,
+      )!,
     });
   }
   return out;
@@ -1915,7 +2624,7 @@ function sectionOf(
   nt: Nautilus,
   tone: Tone,
   k: number,
-): { readonly body: Element; readonly shell: Element[] } {
+): { readonly body: Element; readonly shell: Element } {
   const { center, rOut, end } = nt.shell;
   const W = Math.exp(2 * Math.PI * nt.shell.b);
   const arc = (a0: number, a1: number, share: number, n: number): Vec[] =>
@@ -1942,54 +2651,69 @@ function sectionOf(
     Math.abs(x.p[0] - nt.eye.p[0]) < Math.abs(a.p[0] - nt.eye.p[0]) ? x : a,
   );
   const flesh = tone(b.colors.skin, k);
-  const body = polygon(
-    [
-      ...arc(last, end, 0.99, 40),
-      rim(cam, low, -1),
-      project(cam, low.p),
-      ...arc(end, last, 0.9 / W, 40),
-      ...septum(last),
-    ],
-    { key: "bodyChamber", fill: flesh, stroke: null },
-  );
-  const wall = tone(b.colors.shell, k);
-  const line = { color: wall, width: 0.02, cap: "round" as const };
-  const shell: Element[] = [
+  const lowPts = [rim(cam, low, -1), project(cam, low.p)];
+  const bodyStyle = { fill: flesh, stroke: null };
+  const body = site("bodyChamber", lowPts, [], bodyStyle, () =>
     polygon(
-      [...arc(last - 2 * Math.PI, last, 1, 120), ...septum(last).toReversed()],
-      {
-        key: "whorls",
-        fill: tone(mix(b.colors.shell, "#d9c9ad", 0.5), k - 0.3),
-        stroke: null,
-      },
+      [
+        ...arc(last, end, 0.99, 40),
+        ...lowPts,
+        ...arc(end, last, 0.9 / W, 40),
+        ...septum(last),
+      ],
+      { key: "bodyChamber", ...bodyStyle },
     ),
-    // The wall between the whorls, which is the outside's, coiled in.
-    path(P.smooth(arc(from, end, 1, 150)), { key: "wall", ...line }),
-  ];
-  // Septa, evenly round the coil, the last one against the body.
-  const span = last - from;
-  const septa: P.Path[] = [];
-  const holes: Vec[] = [];
-  for (let j = 0; j < b.chambers; j++) {
-    const a = last - (span * j) / b.chambers;
-    if (a < from + 0.4) {
-      break;
+  )!;
+  // The shell's cut holds still whatever the pose: kept whole.
+  return {
+    body,
+    shell: site("shell", [], [], {}, () =>
+      group({ key: "shell" }, cutShell()),
+    )!,
+  };
+  function cutShell(): Element[] {
+    const wall = tone(b.colors.shell, k);
+    const line = { color: wall, width: 0.02, cap: "round" as const };
+    const shell: Element[] = [
+      polygon(
+        [
+          ...arc(last - 2 * Math.PI, last, 1, 120),
+          ...septum(last).toReversed(),
+        ],
+        {
+          key: "whorls",
+          fill: tone(mix(b.colors.shell, "#d9c9ad", 0.5), k - 0.3),
+          stroke: null,
+        },
+      ),
+      // The wall between the whorls, which is the outside's, coiled in.
+      path(P.smooth(arc(from, end, 1, 150)), { key: "wall", ...line }),
+    ];
+    // Septa, evenly round the coil, the last one against the body.
+    const span = last - from;
+    const septa: P.Path[] = [];
+    const holes: Vec[] = [];
+    for (let j = 0; j < b.chambers; j++) {
+      const a = last - (span * j) / b.chambers;
+      if (a < from + 0.4) {
+        break;
+      }
+      septa.push(P.smooth(septum(a)));
+      holes.push(bow(a, 0.5));
     }
-    septa.push(P.smooth(septum(a)));
-    holes.push(bow(a, 0.5));
+    shell.push(path(septa.flat(), { key: "septa", ...line }));
+    // The siphuncle, a cord of the body's own, out of its back and
+    // through every septum.
+    shell.push(
+      path(P.smooth([bow(last + 0.05, 0.5), ...holes]), {
+        key: "siphuncle",
+        color: tone(toned(b.colors.hood, -0.1), k),
+        width: 0.018,
+        cap: "round",
+      }),
+    );
+    return shell;
   }
-  shell.push(path(septa.flat(), { key: "septa", ...line }));
-  // The siphuncle, a cord of the body's own, out of its back and
-  // through every septum.
-  shell.push(
-    path(P.smooth([bow(last + 0.05, 0.5), ...holes]), {
-      key: "siphuncle",
-      color: tone(toned(b.colors.hood, -0.1), k),
-      width: 0.018,
-      cap: "round",
-    }),
-  );
-  return { body, shell };
 }
 
 // ----- Drawing ------------------------------------------------------------------
@@ -2024,66 +2748,101 @@ function drawNautilus(b: CephalopodBuild): Element[] {
   if (open) {
     // The tentacles come from round the mouth, so the head's own front,
     // and the hood over it, hide where they start.
+    const skinStyle = painted(b.outline)(tone(b.colors.skin, k));
+    const crown = ellipsoid(
+      cam,
+      add3(nt.mouth, [-0.05, 0, -0.03]),
+      [
+        [0.15, 0, 0],
+        [0, 0.6 * ap.rx, 0],
+        [0, 0, 0.46 * ap.ry],
+      ],
+      24,
+    );
+    const face = [
+      ...head.map((h) => rim(cam, h, 1)).toReversed(),
+      ...head.map((h) => rim(cam, h, -1)),
+    ];
     flesh.push(
-      group(
+      keptGroup(
+        "tentacles",
         { key: "tentacles" },
         cirri
-          .map((c, i) => ({
-            depth: meanDepth(cam, c.pts),
-            el: path(tubePath(cam, c.pts, c.r), {
-              key: `t${i}`,
+          .map((c, i) => {
+            const style = {
               fill: tone(
                 mix(b.colors.skin, "#f2e8dc", 0.45),
                 toneAt(cam, mid, 1.2, c.pts[c.pts.length - 1]!),
               ),
               stroke: null,
-            }),
-          }))
+            };
+            return {
+              depth: meanDepth(cam, c.pts),
+              el: site(
+                `tentacles/t${i}`,
+                c.pts.map((x) => project(cam, x)),
+                c.r,
+                style,
+                () =>
+                  path(
+                    posing()
+                      ? tubeOutline(cam, c.pts, c.r, pen!.fine)
+                      : tubePath(cam, c.pts, c.r),
+                    { key: `t${i}`, ...style },
+                  ),
+              )!,
+            };
+          })
           .sort((a, c) => a.depth - c.depth)
           .map((c) => c.el),
       ),
-      group({ key: "head" }, [
+      keptGroup("head", { key: "head" }, [
         // The crown the tentacles grow from, round the mouth.
-        path(
-          P.smooth(
-            ellipsoid(
-              cam,
-              add3(nt.mouth, [-0.05, 0, -0.03]),
-              [
-                [0.15, 0, 0],
-                [0, 0.6 * ap.rx, 0],
-                [0, 0, 0.46 * ap.ry],
-              ],
-              24,
-            ),
-            true,
-          ),
-          { key: "crown", ...painted(b.outline)(tone(b.colors.skin, k)) },
-        ),
-        path(
-          P.smooth(
-            [
-              ...head.map((h) => rim(cam, h, 1)).toReversed(),
-              ...head.map((h) => rim(cam, h, -1)),
-            ],
-            true,
-          ),
-          { key: "face", ...painted(b.outline)(tone(b.colors.skin, k)) },
-        ),
+        site("head/crown", crown, [], skinStyle, () =>
+          path(P.smooth(crown, true), { key: "crown", ...skinStyle }),
+        )!,
+        site("head/face", face, [], skinStyle, () =>
+          path(P.smooth(face, true), { key: "face", ...skinStyle }),
+        )!,
       ]),
     );
     // The funnel, under the head, hidden from above.
     if (b.view === "side") {
+      const style = {
+        fill: tone(toned(b.colors.skin, -0.06), k),
+        stroke: null,
+      };
       funnel = [
-        path(tubePath(cam, siphon.pts, siphon.r, 14), {
-          key: "siphon",
-          fill: tone(toned(b.colors.skin, -0.06), k),
-          stroke: null,
-        }),
+        site(
+          "siphon",
+          siphon.pts.map((x) => project(cam, x)),
+          siphon.r,
+          style,
+          () =>
+            path(
+              posing()
+                ? tubeOutline(cam, siphon.pts, siphon.r, pen!.fine)
+                : tubePath(cam, siphon.pts, siphon.r, 14),
+              { key: "siphon", ...style },
+            ),
+        )!,
       ];
     }
     for (const side of [1, -1] as const) {
-      const e = nautilusEyeEl(b, cam, nt, side, tone, k);
+      const R = (b.q.eye * 1.56) / 2;
+      const { c, n, a1, a2 } = nautilusEye(nt, side, R);
+      const e = site(
+        side < 0 ? "eye" : "eyeFar",
+        [
+          c,
+          add3(c, scale3(a1, R)),
+          add3(c, scale3(a2, R)),
+          add3(c, scale3(n, R)),
+        ].map((x) => project(cam, x)),
+        [dot3(n, toViewer(cam)) < -0.3, dot3(n, toViewer(cam)) > 0.3],
+        {},
+        () => nautilusEyeEl(b, cam, nt, side, tone, k),
+      );
       if (e !== null) {
         eyes.push(e);
       }
@@ -2091,25 +2850,23 @@ function drawNautilus(b: CephalopodBuild): Element[] {
   }
   const E = nt.hoodEdge;
 
-  const hoodEl = path(
-    P.smooth(
-      softened(
-        [
-          ...hood
-            .map((h) =>
-              project(cam, surface(h, Math.min(E, facingAngle(cam, h) + 90))),
-            )
-            .toReversed(),
-          ...hood.map((h) =>
-            project(cam, surface(h, Math.max(-E, facingAngle(cam, h) - 90))),
-          ),
-        ],
-        0.07,
+  const hoodPts = softened(
+    [
+      ...hood
+        .map((h) =>
+          project(cam, surface(h, Math.min(E, facingAngle(cam, h) + 90))),
+        )
+        .toReversed(),
+      ...hood.map((h) =>
+        project(cam, surface(h, Math.max(-E, facingAngle(cam, h) - 90))),
       ),
-      true,
-    ),
-    { key: "hood", ...painted(b.outline)(tone(b.colors.hood, k)) },
+    ],
+    0.07,
   );
+  const hoodStyle = painted(b.outline)(tone(b.colors.hood, k));
+  const hoodEl = site("hood", hoodPts, [], hoodStyle, () =>
+    path(P.smooth(hoodPts, true), { key: "hood", ...hoodStyle }),
+  )!;
   const jet = nt.flow > 0.02 ? [jetEl(cam, siphon, nt.flow, 0.5)] : [];
   if (b.section && b.view === "side") {
     const cut = sectionOf(b, cam, nt, tone, k);
@@ -2125,39 +2882,52 @@ function drawNautilus(b: CephalopodBuild): Element[] {
     return [
       cut.body,
       ...jet,
-      group({ key: "body", clip: inside }, [
+      keptGroup("body", { key: "body", clip: inside }, [
         ...flesh,
-        group({ key: "over", clip: ahead }, [...funnel, ...eyes, hoodEl]),
+        keptGroup("over", { key: "over", clip: ahead }, [
+          ...funnel,
+          ...eyes,
+          hoodEl,
+        ]),
       ]),
-      group({ key: "shell" }, cut.shell),
+      cut.shell,
     ];
   }
-  const shellEls: Element[] = [
-    path(shellPath(cam, b.view, shell), {
-      key: "shape",
-      ...painted(b.outline)(tone(b.colors.shell, k)),
-    }),
-  ];
-  const stripes = stripesOf(b, cam, shell, tone, k);
-  if (stripes.length > 0) {
-    shellEls.push(group({ key: "stripes" }, stripes));
-  }
-  // The umbilicus, filled with a callus.
-  if (b.view === "side") {
-    const [x, y] = project(cam, add3(shell.center, [0, -0.02, 0]));
-    shellEls.push(
-      path(P.circle(x, y, 0.06), {
-        key: "umbilicus",
-        fill: tone(toned(b.colors.shell, -0.12), k),
-        stroke: null,
+  // The shell holds still whatever the pose: kept whole.
+  const shellEl = site("shell", [], [], {}, () => {
+    const shellEls: Element[] = [
+      path(shellPath(cam, b.view, shell), {
+        key: "shape",
+        ...painted(b.outline)(tone(b.colors.shell, k)),
       }),
-    );
-  }
+    ];
+    const stripes = stripesOf(b, cam, shell, tone, k);
+    if (stripes.length > 0) {
+      shellEls.push(group({ key: "stripes" }, stripes));
+    }
+    // The umbilicus, filled with a callus.
+    if (b.view === "side") {
+      const [x, y] = project(cam, add3(shell.center, [0, -0.02, 0]));
+      shellEls.push(
+        path(P.circle(x, y, 0.06), {
+          key: "umbilicus",
+          fill: tone(toned(b.colors.shell, -0.12), k),
+          stroke: null,
+        }),
+      );
+    }
+    return group({ key: "shell" }, shellEls);
+  })!;
   return [
     ...(b.view === "above" ? jet : []),
-    group({ key: "shell" }, shellEls),
+    shellEl,
     ...(b.view === "above" ? [] : jet),
-    group({ key: "body", clip: ahead }, [...flesh, ...funnel, ...eyes, hoodEl]),
+    keptGroup("body", { key: "body", clip: ahead }, [
+      ...flesh,
+      ...funnel,
+      ...eyes,
+      hoodEl,
+    ]),
   ];
 }
 
@@ -2335,13 +3105,27 @@ function inkEl(
   // Ink in water is thinner than in the sac, and paler than a dark ground.
   const thin = mix(b.colors.ink, "#8c7f78", 0.55);
   const dense = mix(b.colors.ink, "#8c7f78", 0.22);
-  const ink = (key: string, d: P.Path, fill: string): Element =>
-    path(d, { key, fill, stroke: null });
-  return group({ key: "ink" }, [
-    ink("stream", stream(1), thin),
-    ink("cloud", billow(1, 0.3), thin),
-    ink("thick", stream(0.5), dense),
-    ink("core", billow(0.72, 0.7), dense),
+  const ink = (key: string, d: () => P.Path, fill: string): Element =>
+    path(d(), { key, fill, stroke: null });
+  // The billows are drawn round the cloud's middle, so a cloud carried
+  // with the funnel is the kept one moved.
+  const puffs = (key: string, d: () => P.Path, fill: string): Element =>
+    site(`ink/${key}`, [c], [A, B, fill], {}, () => ink(key, d, fill))!;
+  // The stream runs through the funnel's tip, a bend and the cloud's
+  // middle, so it is carried where those are.
+  const flow = (key: string, share: number, fill: string): Element =>
+    site(
+      `ink/${key}`,
+      [from, bend, c],
+      [share, siphon.r[n - 1], B, fill],
+      {},
+      () => ink(key, () => stream(share), fill),
+    )!;
+  return keptGroup("ink", { key: "ink" }, [
+    flow("stream", 1, thin),
+    puffs("cloud", () => billow(1, 0.3), thin),
+    flow("thick", 0.5, dense),
+    puffs("core", () => billow(0.72, 0.7), dense),
   ]);
 }
 
@@ -2352,8 +3136,22 @@ export function drawCephalopod(
   const out = b.form === "nautilus" ? drawNautilus(b) : drawColeoid(b);
   const flip = b.facing === "left" ? -1 : 1;
   const q = b.turn?.squash ?? 1;
+  // The outline round the whole is the kept one while all it rounds is.
+  const kept = posing()
+    ? (pen!.sites.get(`#${rootKey}`) as Held | undefined)?.g
+    : undefined;
+  const sil =
+    b.outline === undefined
+      ? []
+      : [
+          kept?.children.length === out.length + 1 &&
+          out.every((e, i) => e === kept.children[i + 1])
+            ? kept.children[0]!
+            : silhouette(out, b.outline),
+        ];
   return [
-    group(
+    keptGroup(
+      rootKey,
       {
         key: rootKey,
         trueColor: true,
@@ -2361,7 +3159,7 @@ export function drawCephalopod(
         ...(flip === 1 && q === 1 ? {} : { scale: [flip * q, 1] as Vec }),
         ...(b.turn === undefined ? {} : { at: [turnedX(b.turn, 0), 0] as Vec }),
       },
-      b.outline === undefined ? out : [silhouette(out, b.outline), ...out],
+      [...sil, ...out],
     ),
   ];
 }
@@ -2417,16 +3215,25 @@ function drawColeoid(b: CephalopodBuild): Element[] {
       const pts = finPts(b, body, pose, side);
       const depth = meanDepth(cam, pts);
       const fp = pts.map((p) => project(cam, p));
+      const fin = side < 0 ? "fin" : "finFar";
+      const bladeStyle = painted(b.outline)(
+        tone(
+          mix(skin, sk.belly, 0.2),
+          toneAt(cam, mid, span, pts[Math.floor(pts.length / 4)]!) * 0.8,
+        ),
+      );
       const kids: Element[] = [
-        polygon(fp, {
-          key: "blade",
-          ...painted(b.outline)(
-            tone(
-              mix(skin, sk.belly, 0.2),
-              toneAt(cam, mid, span, pts[Math.floor(pts.length / 4)]!) * 0.8,
-            ),
-          ),
-        }),
+        // A fin seen edge on runs out to a sliver, which a fraction of a
+        // pixel shows or hides along its length: the kept fin where it
+        // holds, otherwise drawn again, never carried.
+        site(
+          `${fin}/blade`,
+          fp,
+          [],
+          bladeStyle,
+          () => polygon(fp, { key: "blade", ...bladeStyle }),
+          0,
+        )!,
       ];
       if (b.form === "cuttlefish" && f.display > 0.02) {
         // The deimatic display's dark line along the fin.
@@ -2435,19 +3242,22 @@ function drawColeoid(b: CephalopodBuild): Element[] {
           const o = pts[pts.length - 1 - i]!;
           return project(cam, add3(scale3(p, 0.45), scale3(o, 0.55)));
         });
+        const lineStyle = { opacity: f.display };
         kids.push(
-          path(P.polyline(line), {
-            key: "line",
-            color: "#16110f",
-            width: 0.022,
-            cap: "round",
-            opacity: f.display,
-          }),
+          site(`${fin}/line`, line, [], lineStyle, () =>
+            path(P.polyline(line), {
+              key: "line",
+              color: "#16110f",
+              width: 0.022,
+              cap: "round",
+              ...lineStyle,
+            }),
+          )!,
         );
       }
       finEls.push({
         depth,
-        el: group({ key: side < 0 ? "fin" : "finFar" }, kids),
+        el: keptGroup(fin, { key: fin }, kids),
       });
     }
   }
@@ -2456,21 +3266,17 @@ function drawColeoid(b: CephalopodBuild): Element[] {
   const mantleSt = st.slice(body.HEAD);
   const fillBody = tone(skin, k);
   const bodyEls: Element[] = [];
-  bodyEls.push(
-    group({ key: "head" }, [
-      path(bodyPath(cam, headSt), {
-        key: "shape",
-        ...painted(b.outline)(fillBody),
-      }),
-    ]),
-  );
-  const mantleKids: Element[] = [
-    path(bodyPath(cam, mantleSt), {
-      key: "shape",
-      ...painted(b.outline)(fillBody),
-    }),
-  ];
-  bodyEls.push(group({ key: "mantle" }, mantleKids));
+  const bodyStyle = painted(b.outline)(fillBody);
+  const run = (key: string, part: readonly Station[]): Element =>
+    keptGroup(key, { key }, [
+      site(`${key}/shape`, ringFit(cam, part), [], bodyStyle, () =>
+        path(
+          posing() ? bodyOutline(cam, part, pen!.fine) : bodyPath(cam, part),
+          { key: "shape", ...bodyStyle },
+        ),
+      )!,
+    ]);
+  bodyEls.push(run("head", headSt), run("mantle", mantleSt));
   // The paler underside, the length of the body.
   const n = st.length - 1;
   const belly = patchEl(
@@ -2525,6 +3331,7 @@ function drawColeoid(b: CephalopodBuild): Element[] {
         oval(body, x, th, r, Math.min(70, wide)),
         `p${i}`,
         tone(mix(skin, color, 0.35 + 0.6 * sk.open), k),
+        `pattern/p${i}`,
       );
       if (e !== null) {
         pattern.push(e);
@@ -2545,6 +3352,7 @@ function drawColeoid(b: CephalopodBuild): Element[] {
         oval(body, x, 0, 0.1, 125, 28),
         `cloud${j}`,
         tone(mix(skin, b.colors.dark, 0.75 * env), k),
+        `pattern/cloud${j}`,
       );
       if (e !== null) {
         pattern.push(e);
@@ -2552,11 +3360,11 @@ function drawColeoid(b: CephalopodBuild): Element[] {
     }
   }
   if (pattern.length > 0) {
-    bodyEls.push(group({ key: "pattern" }, pattern));
+    bodyEls.push(keptGroup("pattern", { key: "pattern" }, pattern));
   }
   // Texture: papillae raised as it matches the bottom. A squid has none.
   if (f.camo > 0.25 && b.form !== "squid") {
-    const bumps: P.Path[] = [];
+    const bumps: Vec[] = [];
     const total = body.d[n]!;
     for (let i = 0; i < 22; i++) {
       const x = lerp(0.1, total - 0.12, (i * 0.618034 + 0.2) % 1);
@@ -2570,17 +3378,23 @@ function drawColeoid(b: CephalopodBuild): Element[] {
       if (dot3(nrm, v) < 0.15) {
         continue;
       }
-      bumps.push(
-        P.polyline(ringPts(project(cam, pnt), 0.018 * (f.camo - 0.2), 8), true),
-      );
+      bumps.push(project(cam, pnt));
     }
     if (bumps.length > 0) {
+      const rb = 0.018 * (f.camo - 0.2);
+      const style = {
+        fill: tone(mix(skin, b.colors.pale, 0.4), k),
+        stroke: null,
+      };
       bodyEls.push(
-        path(bumps.flat(), {
-          key: "papillae",
-          fill: tone(mix(skin, b.colors.pale, 0.4), k),
-          stroke: null,
-        }),
+        // Each bump a pixel or less across, where any other outline
+        // shows or hides it: drawn as at rest.
+        site("papillae", bumps, [rb], style, () =>
+          path(
+            bumps.flatMap((c) => P.polyline(ringPts(c, rb, 8), true)),
+            { key: "papillae", ...style },
+          ),
+        )!,
       );
     }
   }
@@ -2595,13 +3409,14 @@ function drawColeoid(b: CephalopodBuild): Element[] {
         oval(body, x, side * 34, 0.075, 16),
         side < 0 ? "spot" : "spotFar",
         mix(skin, "#120d0b", f.display),
+        `display/${side < 0 ? "spot" : "spotFar"}`,
       );
       if (e !== null) {
         spots.push(e);
       }
     }
     if (spots.length > 0) {
-      bodyEls.push(group({ key: "display" }, spots));
+      bodyEls.push(keptGroup("display", { key: "display" }, spots));
     }
   }
   // Ocelli: a false eye under each real one.
@@ -2610,13 +3425,21 @@ function drawColeoid(b: CephalopodBuild): Element[] {
     for (const side of [-1, 1] as const) {
       const x = ed + 0.02;
       const th = side * (et + 44);
+      const spot = side < 0 ? "eyespot" : "eyespotFar";
       const ring = (
         r: number,
         w: number,
         key: string,
         color: string,
       ): Element | null =>
-        patchEl(cam, st, oval(body, x, th, r, w, 16), key, color);
+        patchEl(
+          cam,
+          st,
+          oval(body, x, th, r, w, 16),
+          key,
+          color,
+          `${spot}/${key}`,
+        );
       const outer = ring(0.06, 26, "rim", "#121010");
       if (outer === null) {
         continue;
@@ -2626,11 +3449,34 @@ function drawColeoid(b: CephalopodBuild): Element[] {
         ring(0.043, 19, "ring", b.colors.eyespot),
         ring(0.028, 12, "middle", "#121010"),
       ].filter((e): e is Element => e !== null);
-      bodyEls.push(group({ key: side < 0 ? "eyespot" : "eyespotFar" }, kids));
+      bodyEls.push(keptGroup(spot, { key: spot }, kids));
     }
   }
   for (const side of [-1, 1] as const) {
-    const e = drawEye(b, cam, body, side, skin, tone, k);
+    const { c, n: nn, a1, a2 } = eyeFrame(body, side);
+    const R = b.q.eye / 2;
+    // The pupil lies level whichever way the head turns, so the eye is
+    // carried only where its level is carried too.
+    const level = norm3(cross3(nn, [0, 0, 1]), a1);
+    const fit = [
+      c,
+      add3(c, scale3(a1, R)),
+      add3(c, scale3(a2, R)),
+      add3(c, scale3(nn, R)),
+      add3(c, scale3(dot3(level, a1) >= 0 ? level : scale3(level, -1), R)),
+    ].map((p) => project(cam, p));
+    const e = site(
+      side < 0 ? "eye" : "eyeFar",
+      fit,
+      [
+        skin,
+        b.feeling.display,
+        dot3(nn, toViewer(cam)) >= 0.08,
+        dot3(nn, toViewer(cam)) < -0.3,
+      ],
+      {},
+      () => drawEye(b, cam, body, side, skin, tone, k),
+    );
     if (e !== null) {
       bodyEls.push(e);
     }
@@ -2644,10 +3490,20 @@ function drawColeoid(b: CephalopodBuild): Element[] {
   // An octopus's funnel is on the near side of its head. A squid's and a
   // cuttlefish's are under theirs, so the head and its eye hide it.
   const siphonNear = b.form === "octopus" && b.view === "side";
-  const siphonEl = path(siphonPath, {
-    key: "siphon",
-    ...painted(b.outline)(tone(toned(skin, -0.05), 0.2)),
-  });
+  const siphonStyle = painted(b.outline)(tone(toned(skin, -0.05), 0.2));
+  const siphonEl = site(
+    "siphon",
+    siphon.pts.map((p) => project(cam, p)),
+    siphon.r,
+    siphonStyle,
+    () =>
+      path(
+        posing()
+          ? tubeOutline(cam, siphon.pts, siphon.r, pen!.fine)
+          : siphonPath,
+        { key: "siphon", ...siphonStyle },
+      ),
+  )!;
   const ink =
     f.ink > 0.01 && b.form !== "nautilus" ? inkEl(b, cam, siphon, f.ink) : null;
   // Back to front: what lies behind the body, the body, what lies before it.
@@ -2661,6 +3517,9 @@ function drawColeoid(b: CephalopodBuild): Element[] {
   // body, under the near arms, each one part.
   const farWeb = webs.filter((w) => w.depth < bodyDepth).map((w) => w.el);
   const nearWeb = webs.filter((w) => w.depth >= bodyDepth).map((w) => w.el);
+  // Each piece is kept under the half it was drawn in.
+  const webOf = (key: string, els: Element[]): Element =>
+    keptGroup(key, { key: "web" }, els);
   const out: Element[] = [];
   // Ink is left behind all of the animal, the far arms too.
   if (ink !== null) {
@@ -2671,7 +3530,7 @@ function drawColeoid(b: CephalopodBuild): Element[] {
     out.push(jetEl(cam, siphon, pose.flow, 1));
   }
   if (farWeb.length > 0) {
-    out.push(group({ key: "web" }, farWeb));
+    out.push(webOf("web", farWeb));
   }
   out.push(...behind.map((l) => l.el));
   if (siphonShows && !siphonNear) {
@@ -2682,7 +3541,7 @@ function drawColeoid(b: CephalopodBuild): Element[] {
     out.push(siphonEl);
   }
   if (nearWeb.length > 0) {
-    out.push(group({ key: "near" }, [group({ key: "web" }, nearWeb)]));
+    out.push(keptGroup("near", { key: "near" }, [webOf("near/web", nearWeb)]));
   }
   out.push(...before.map((l) => l.el));
   return out;
@@ -3194,6 +4053,44 @@ export function cephalopodBuild(
 
 const props_ = props;
 
+/** The pose props as the drawing kept apart from them reads them: the mood's own pose, each count at rest. */
+const AT_REST: Readonly<Record<string, unknown>> = {
+  rise: undefined,
+  curl: undefined,
+  spread: undefined,
+  raise: undefined,
+  paling: undefined,
+  camouflage: undefined,
+  ink: undefined,
+  display: undefined,
+  flat: undefined,
+  jet: 0,
+  crawl: 0,
+  swim: 0,
+  strike: 0,
+  clouds: 0,
+};
+
+/** The shapes kept with each kept drawing, and those of the pose drawn from it last. */
+const KEPT = new WeakMap<
+  readonly Element[],
+  {
+    readonly sites: Map<string, Site | Held>;
+    last: Map<string, Site | Held>;
+  }
+>();
+
+/** Draws with a pen, putting back the one before. */
+function drawWith<T>(with_: Pen, draw: () => T): T {
+  const was = pen;
+  pen = with_;
+  try {
+    return draw();
+  } finally {
+    pen = was;
+  }
+}
+
 function buildIn(p: Props, ctx: RenderContext | undefined): CephalopodBuild {
   const was = ctx?.between;
   if (was === undefined) {
@@ -3204,7 +4101,13 @@ function buildIn(p: Props, ctx: RenderContext | undefined): CephalopodBuild {
   if (squash === 1) {
     return buildOf(p);
   }
-  const b = buildOf({ ...p, facing });
+  // A view, not a copy, so a part reading through it records each read.
+  const b = buildOf(
+    new Proxy(p, {
+      get: (t, name) =>
+        name === "facing" ? facing : t[name as keyof typeof t],
+    }),
+  );
   const middle = (box: readonly number[]): number => (box[0]! + box[2]!) / 2;
   const about = middle(cephalopodBounds(buildOf(p)));
   return {
@@ -3220,7 +4123,46 @@ export const Cephalopod = component({
   presets: "asset",
   fixes: { outline: "outline" },
   blends: ["facing"],
-  render: (p: Props, ctx) => drawCephalopod(buildIn(p, ctx)),
+  render: (p: Props, ctx) => {
+    // Drawn at its mood's own pose in a part kept apart from the pose
+    // props, and posed from that each frame a pose prop moves.
+    const b = buildIn(p, ctx);
+    // The part reads the node's props through a view that answers each
+    // pose prop with the mood's own pose, so it is weighed by the others
+    // alone, each recorded as it is read, given or not.
+    const kept = keptPart("animal", p, ctx, (q, c) => {
+      const rest = buildIn(
+        new Proxy(q, {
+          get: (t, name) =>
+            typeof name === "string" && Object.hasOwn(AT_REST, name)
+              ? AT_REST[name]
+              : t[name as keyof typeof t],
+        }),
+        c,
+      );
+      const sites = new Map<string, Site | Held>();
+      const els = drawWith(
+        { sites, posing: false, fine: fineOf(cephalopodBounds(rest)) },
+        () => drawCephalopod(rest),
+      );
+      KEPT.set(els, { sites, last: new Map() });
+      return els;
+    });
+    const rig = KEPT.get(kept)!;
+    const next = new Map<string, Site | Held>();
+    const els = drawWith(
+      {
+        sites: rig.sites,
+        posing: true,
+        fine: fineOf(cephalopodBounds(b)),
+        last: rig.last,
+        next,
+      },
+      () => drawCephalopod(b),
+    );
+    rig.last = next;
+    return els;
+  },
   anchors: (p: Props, ctx) => cephalopodAnchors(buildIn(p, ctx)),
   bounds: (p: Props) => cephalopodBounds(buildOf(p)),
 });

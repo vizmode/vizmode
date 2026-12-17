@@ -34,6 +34,7 @@ import { INTERIOR, mirrored, silhouette, toned } from "./anatomy.ts";
 import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element } from "./draw.ts";
+import type { GroupElement } from "./element.ts";
 import { group, mix, named, path } from "./draw.ts";
 import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
@@ -44,6 +45,8 @@ import * as P from "./path.ts";
 import { turning } from "./posing.ts";
 import type { Thread } from "./strand.ts";
 import { ccw, ribbonPath, thread } from "./strand.ts";
+import { carry } from "./kept-shapes.ts";
+import { keptPart } from "./memo.ts";
 import { suggest } from "./suggest.ts";
 import type { Camera, Station, V3, View } from "./tube.ts";
 import {
@@ -65,6 +68,159 @@ import {
 } from "./tube.ts";
 
 const DEG = Math.PI / 180;
+
+/**
+ * How far an outline drawn again for a pose may stray from the one it
+ * stands for, in the drawing's units; 0 at rest, where every point is
+ * drawn. Set only while a posed drawing is made (`leanly`).
+ */
+let fine = 0;
+
+/**
+ * What a posed figure strays by, at most, before it is smoothed: a worm
+ * 4.4 long fills a frame 800 pixels wide at about 180 to a unit, so
+ * about half a pixel.
+ */
+const FINE = 0.003;
+
+/** Points as an outline keeps them: all at rest, else only those its shape needs. */
+const kept = (pts: readonly Vec[], closed: boolean): readonly Vec[] =>
+  fine > 0 && pts.length > 3 ? thinned(pts, closed) : pts;
+
+/**
+ * How many tolerances across an outline must be to be thinned: one
+ * smaller, a leech's eye a pixel across, keeps every point, as the
+ * tolerance would take a third of it, and it costs little.
+ */
+const SMALL = 8;
+
+/**
+ * The points an outline needs, to the tolerance. A ring is split at the
+ * point farthest from its first and each half thinned apart: thinned
+ * whole, from its first point round to its last beside it, a ring's
+ * chord is next to nothing, and a small one (an eye, a dot) would keep
+ * only its first point and the one opposite, and vanish.
+ */
+function thinned(pts: readonly Vec[], closed: boolean): Vec[] {
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const size = Math.max(
+    Math.max(...xs) - Math.min(...xs),
+    Math.max(...ys) - Math.min(...ys),
+  );
+  if (size < SMALL * fine) {
+    return [...pts];
+  }
+  if (!closed) {
+    return P.simplified(pts, fine, true);
+  }
+  const [x, y] = pts[0]!;
+  let far = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const d = Math.hypot(pts[i]![0] - x, pts[i]![1] - y);
+    if (d > Math.hypot(pts[far]![0] - x, pts[far]![1] - y)) {
+      far = i;
+    }
+  }
+  return [
+    ...P.simplified(pts.slice(0, far + 1), fine, true),
+    ...P.simplified(pts.slice(far), fine, true).slice(1),
+  ];
+}
+
+/**
+ * Points as a smooth outline keeps them: those its shape needs, and
+ * the neighbor beside each where the curve through them would leave it
+ * along another tangent than the full outline's: at a sharp turn, and
+ * where a long stretch kept as one meets short ones. A curve through
+ * the needed points alone would bow out past either, far past the
+ * tolerance; along an even curve they hold it.
+ */
+function keptSmooth(pts: readonly Vec[], closed: boolean): readonly Vec[] {
+  if (fine === 0 || pts.length <= 3) {
+    return pts;
+  }
+  const n = pts.length;
+  const need = new Set(thinned(pts, closed));
+  const ks = pts.flatMap((p, i) => (need.has(p) ? [i] : []));
+  const keep = new Uint8Array(n);
+  const len = (i: number, j: number): number =>
+    Math.hypot(pts[j]![0] - pts[i]![0], pts[j]![1] - pts[i]![1]);
+  const turn = (i: number): number => {
+    const a = pts[(i - 1 + n) % n]!;
+    const p = pts[i]!;
+    const c = pts[(i + 1) % n]!;
+    const t =
+      Math.atan2(c[1] - p[1], c[0] - p[0]) -
+      Math.atan2(p[1] - a[1], p[0] - a[0]);
+    return Math.abs(Math.atan2(Math.sin(t), Math.cos(t)));
+  };
+  for (let m = 0; m < ks.length; m++) {
+    const i = ks[m]!;
+    keep[i] = 1;
+    const end = !closed && (i === 0 || i === n - 1);
+    const before = m > 0 ? len(ks[m - 1]!, i) : closed ? len(ks.at(-1)!, i) : 0;
+    const after =
+      m < ks.length - 1 ? len(i, ks[m + 1]!) : closed ? len(i, ks[0]!) : 0;
+    const sharp = !end && turn(i) > SHARP;
+    if (sharp || after > UNEVEN * before) {
+      keep[(i + 1) % n] = 1;
+    }
+    if (sharp || before > UNEVEN * after) {
+      keep[(i - 1 + n) % n] = 1;
+    }
+  }
+  return pts.filter((_, i) => keep[i] === 1);
+}
+
+/** A turn of the outline at a point sharp enough to keep its neighbors: 25 degrees. */
+const SHARP = 25 * DEG;
+
+/** How much longer one stretch kept whole may be than the next before the point between keeps its neighbor. */
+const UNEVEN = 2.5;
+
+const smoothed = (pts: readonly Vec[], closed = false): P.Path =>
+  P.smooth(keptSmooth(pts, closed), closed);
+
+const lined = (pts: readonly Vec[], closed = false): P.Path =>
+  P.polyline(kept(pts, closed), closed);
+
+/** A thread's ribbon, as strand.ts draws it, leaner where a pose is drawn. */
+function ribboned(
+  q: readonly Vec[],
+  half: (i: number, side: -1 | 1) => number,
+): P.Path {
+  if (fine === 0) {
+    return ribbonPath(q, half);
+  }
+  const pts = ribbonPathPts(q, (i) => half(i, 1));
+  // As ribbonPath, rounded past its last point.
+  const n = q.length - 1;
+  const a = q[Math.max(0, n - 1)]!;
+  const end = q[n]!;
+  const l = Math.hypot(end[0] - a[0], end[1] - a[1]) || 1;
+  const tip = half(n, 1);
+  const way: Vec = [(end[0] - a[0]) / l, (end[1] - a[1]) / l];
+  return smoothed(
+    [
+      ...pts.slice(0, n + 1),
+      [end[0] + way[0] * tip, end[1] + way[1] * tip],
+      ...pts.slice(n + 1),
+    ],
+    true,
+  );
+}
+
+/** Draws with outlines kept to `tol` (scaled into the drawing's own units). */
+function leanly<T>(tol: number, f: () => T): T {
+  const was = fine;
+  fine = tol;
+  try {
+    return f();
+  } finally {
+    fine = was;
+  }
+}
 
 /** The body's length at rest, in the drawing's units. */
 export const LENGTH = 4;
@@ -864,6 +1020,94 @@ function arcPts(
   );
 }
 
+/** A closed outline as points, or as a path drawn already. */
+type Shape = Vec[] | P.Path;
+
+/**
+ * A patch of skin as `patch` draws it lean: its sides through the
+ * points they need, its ends the exact arcs round their rings, one
+ * outline turning as `ccw` turns its points.
+ */
+function patchPath(
+  cam: Camera,
+  lo: readonly Vec[],
+  hi: readonly Vec[],
+  first: readonly [Station, number, number],
+  last: readonly [Station, number, number],
+  grow: number,
+): P.Path {
+  const poly = [
+    ...lo,
+    ...arcPts(cam, last[0], last[1], last[2], grow).slice(1, -1),
+    ...hi.toReversed(),
+    ...arcPts(cam, first[0], first[2], first[1], grow).slice(1, -1),
+  ];
+  let a = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const p = poly[i]!;
+    const q = poly[(i + 1) % poly.length]!;
+    a += p[0] * q[1] - q[0] * p[1];
+  }
+  const legs =
+    a >= 0
+      ? [
+          smoothed(lo),
+          ringArc(cam, last[0], last[1], last[2], grow),
+          smoothed(hi.toReversed()),
+          ringArc(cam, first[0], first[2], first[1], grow),
+        ]
+      : [
+          ringArc(cam, first[0], first[1], first[2], grow),
+          smoothed(hi),
+          ringArc(cam, last[0], last[2], last[1], grow),
+          smoothed(lo.toReversed()),
+        ];
+  const pts = legs.flatMap((leg, i) =>
+    i === 0 ? leg[0]!.pts : leg[0]!.pts.slice(2),
+  );
+  return [{ closed: true, pts }];
+}
+
+/**
+ * An arc round a station's surface from angle a to b, as it shows, in
+ * cubics of at most 120 degrees each: an ellipse's arc, as the surface's
+ * ring is, within two thousandths of its radius, a tenth of a pixel on
+ * the thickest worm filling a frame 800 wide.
+ */
+function ringArc(
+  cam: Camera,
+  s: Station,
+  a: number,
+  b: number,
+  grow = 1,
+): P.Path {
+  const c = project(cam, s.p);
+  const f = (t: number): Vec => pt(cam, s, t, grow);
+  // The ring's derivative, a radian on: its point a quarter turn on.
+  const df = (t: number): Vec => {
+    const q = f(t + 90);
+    return [q[0] - c[0], q[1] - c[1]];
+  };
+  const n = Math.max(1, Math.ceil(Math.abs(b - a) / 120 - 1e-9));
+  const h = (b - a) / n;
+  const k = (4 / 3) * Math.tan((h * DEG) / 4);
+  const out = new P.PathBuilder().moveTo(...f(a));
+  for (let i = 0; i < n; i++) {
+    const t0 = a + h * i;
+    const t1 = t0 + h;
+    const [p0, p1, d0, d1] = [f(t0), f(t1), df(t0), df(t1)];
+    out.cubicTo(
+      p0[0] + k * d0[0],
+      p0[1] + k * d0[1],
+      p1[0] - k * d1[0],
+      p1[1] - k * d1[1],
+      p1[0],
+      p1[1],
+    );
+  }
+  return out.build();
+}
+
 /**
  * The piece of skin between material places x0 and x1 and angles a to
  * b, as much as shows: its edges along the body and, where it ends, the
@@ -877,7 +1121,7 @@ function patch(
   a: number,
   b: number,
   grow = 1.02,
-): Vec[][] {
+): Shape[] {
   const { cam, sigma } = bd;
   const xs = [x0];
   for (const x of sigma) {
@@ -886,13 +1130,15 @@ function patch(
     }
   }
   xs.push(x1);
-  const out: Vec[][] = [];
+  const out: Shape[] = [];
   let lo: Vec[] = [];
   let hi: Vec[] = [];
   let first: [Station, number, number] | null = null;
   let last: [Station, number, number] | null = null;
   const flush = (): void => {
-    if (first !== null && last !== null && lo.length >= 2) {
+    if (first !== null && last !== null && lo.length >= 2 && fine > 0) {
+      out.push(patchPath(cam, lo, hi, first, last, grow));
+    } else if (first !== null && last !== null && lo.length >= 2) {
       out.push([
         ...lo,
         ...arcPts(cam, last[0], last[1], last[2], grow).slice(1, -1),
@@ -921,9 +1167,18 @@ function patch(
   return out;
 }
 
-/** Closed outlines as one smooth path, filled as their union. */
-const pieces = (polys: readonly Vec[][]): P.Path =>
-  polys.flatMap((q) => (q.length >= 3 ? P.smooth(ccw(q), true) : []));
+/**
+ * Closed outlines as one smooth path, filled as their union; a shape
+ * given as a path already (a lean `stroke`) is taken as it is.
+ */
+const pieces = (polys: readonly Shape[]): P.Path =>
+  polys.flatMap((q): P.Path => {
+    if (q.length > 0 && !Array.isArray(q[0])) {
+      return q as P.Path;
+    }
+    const pts = q as Vec[];
+    return pts.length >= 3 ? smoothed(ccw(pts), true) : [];
+  });
 
 /** The body's outline: one smooth shape round its tip and its end. */
 function outlineOf(bd: Body, upTo?: number): Vec[] {
@@ -976,6 +1231,41 @@ function domePts(cam: Camera, s: Station, v: number): Vec[] {
 const onBody = (bd: Body, x: number, theta: number, grow = 1): V3 =>
   surface(stationAt(bd, x), theta, grow);
 
+/**
+ * A short tapered stroke from a to c, as `pieces` takes it: a capsule's
+ * outline at rest; drawn lean, two cubics, one either side, through its
+ * ends and bulging to its flanks, a lens within a third of its end's
+ * radius of the capsule (for parapodia and gill twigs, under a pixel).
+ */
+function stroke(
+  a: Vec,
+  c: Vec,
+  r0: number,
+  r1: number,
+  steps = 6,
+): Vec[] | P.Path {
+  if (fine === 0) {
+    return capsule(a, c, r0, r1, steps);
+  }
+  const l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1;
+  const d: Vec = [(c[0] - a[0]) / l, (c[1] - a[1]) / l];
+  const n: Vec = [-d[1], d[0]];
+  const k = 4 / 3;
+  const at = (p: Vec, along: number, across: number): Vec => [
+    p[0] + d[0] * along + n[0] * across,
+    p[1] + d[1] * along + n[1] * across,
+  ];
+  const A = at(a, -r0, 0);
+  const C = at(c, r1, 0);
+  // Counterclockwise: out along the right flank, back along the left.
+  return new P.PathBuilder()
+    .moveTo(...A)
+    .cubicTo(...at(a, 0, -k * r0), ...at(c, 0, -k * r1), ...C)
+    .cubicTo(...at(c, 0, k * r1), ...at(a, 0, k * r0), ...A)
+    .close()
+    .build();
+}
+
 /** A short tapered stroke as an outline: a capsule from a to b. */
 function capsule(a: Vec, c: Vec, r0: number, r1: number, steps = 6): Vec[] {
   const ang = Math.atan2(c[1] - a[1], c[0] - a[0]);
@@ -994,7 +1284,7 @@ function capsule(a: Vec, c: Vec, r0: number, r1: number, steps = 6): Vec[] {
 /** A thread drawn as a smooth tapered ribbon. */
 function threadPath(cam: Camera, t: Thread): P.Path {
   const q = t.pts.map((p) => project(cam, p));
-  return ribbonPath(q, (i) => t.r[i]!);
+  return ribboned(q, (i) => t.r[i]!);
 }
 
 /** A disc in space, by its center, its normal and radius, as it shows. */
@@ -1033,7 +1323,9 @@ function grooves(
   const d: P.Path = places.flatMap((x) => {
     const s = stationAt(bd, x);
     const v = facingAngle(cam, s);
-    return P.smooth(arcPts(cam, s, v - 84, v + 84), false);
+    return fine > 0
+      ? ringArc(cam, s, v - 84, v + 84)
+      : smoothed(arcPts(cam, s, v - 84, v + 84), false);
   });
   return d.length === 0
     ? null
@@ -1075,10 +1367,7 @@ function setaeEl(b: AnnelidBuild, bd: Body): Element | null {
       const base = surface(s, theta, 0.98);
       const out = norm3(add3(normalAt(s, theta), scale3(s.t, -0.6)));
       d.push(
-        P.polyline([
-          project(cam, base),
-          project(cam, add3(base, scale3(out, len))),
-        ]),
+        lined([project(cam, base), project(cam, add3(base, scale3(out, len)))]),
       );
     }
   }
@@ -1098,7 +1387,10 @@ function parapodiaEls(b: AnnelidBuild, bd: Body): Sides {
   const { cam } = bd;
   const n = bodyRings(b);
   const phase = b.swim === 0 ? 0 : cycle(b.swim).phase;
-  const lobes: Record<"far" | "near", Vec[][]> = { far: [], near: [] };
+  const lobes: Record<"far" | "near", (Vec[] | P.Path)[]> = {
+    far: [],
+    near: [],
+  };
   const bristles: Record<"far" | "near", P.Path[]> = { far: [], near: [] };
   const reach = b.q.parapodia * b.q.width * LENGTH;
   for (let k = 1; k < n - 1; k++) {
@@ -1131,13 +1423,13 @@ function parapodiaEls(b: AnnelidBuild, bd: Body): Sides {
           // A lobe a few hundredths of the worm across: four steps to
           // each round end draw it smooth, and keep the hundreds of them
           // light for what lays labels out against them.
-          capsule(project(cam, root), project(cam, tip), 0.19 * r, 0.08 * r, 4),
+          stroke(project(cam, root), project(cam, tip), 0.19 * r, 0.08 * r, 4),
         );
         for (const fan of [-16, 0, 16]) {
           const d = rotate3(dir, s.u, fan);
           const from = add3(root, scale3(dir, len * grow * 0.8));
           bristles[near].push(
-            P.polyline([
+            lined([
               project(cam, from),
               project(cam, add3(from, scale3(d, len * 0.55))),
             ]),
@@ -1173,7 +1465,10 @@ function parapodiaEls(b: AnnelidBuild, bd: Body): Sides {
 /** A lugworm's gills and its bristles, on its trunk. */
 function lugEls(b: AnnelidBuild, bd: Body): Sides {
   const { cam } = bd;
-  const gills: Record<"far" | "near", Vec[][]> = { far: [], near: [] };
+  const gills: Record<"far" | "near", (Vec[] | P.Path)[]> = {
+    far: [],
+    near: [],
+  };
   const bristles: Record<"far" | "near", P.Path[]> = { far: [], near: [] };
   const first = 2;
   for (let c = 1; c <= b.chaetigers; c++) {
@@ -1191,7 +1486,7 @@ function lugEls(b: AnnelidBuild, bd: Body): Sides {
       for (const fan of [-14, -4, 6, 16]) {
         const dir = rotate3(out, s.l, fan);
         bristles[near].push(
-          P.polyline([
+          lined([
             project(cam, base),
             project(cam, add3(base, scale3(dir, 0.32 * r))),
           ]),
@@ -1209,7 +1504,7 @@ function lugEls(b: AnnelidBuild, bd: Body): Sides {
       const h = b.q.gills * 2 * r;
       const stem = add3(gb, scale3(up, 0.3 * h));
       const twig = (a: V3, c2: V3, r0: number, r1: number): void => {
-        gills[near].push(capsule(project(cam, a), project(cam, c2), r0, r1));
+        gills[near].push(stroke(project(cam, a), project(cam, c2), r0, r1));
       };
       twig(gb, stem, 0.14 * h, 0.12 * h);
       for (const lean of [-50, -18, 18, 50]) {
@@ -1404,7 +1699,7 @@ function pharynxEls(b: AnnelidBuild, bd: Body, evert: number): Element[] {
   const tip = add3(root, scale3(out, len));
   const r = (b.form === "ragworm" ? 0.3 : 0.32) * w;
   const body = path(
-    P.smooth(
+    smoothed(
       ccw(capsule(project(cam, root), project(cam, tip), r * 0.8, r)),
       true,
     ),
@@ -1513,18 +1808,18 @@ function suckerEls(b: AnnelidBuild, bd: Body): Element[] {
   const fc = add3(front.p, scale3(front.u, -0.7 * front.ry));
   return [
     group({ key: "posteriorSucker" }, [
-      path(P.smooth(ccw(rim), true), {
+      path(smoothed(ccw(rim), true), {
         key: "rim",
         fill: toned(b.colors.body, -0.12),
         stroke: null,
       }),
-      path(P.smooth(ccw(hind), true), {
+      path(smoothed(ccw(hind), true), {
         key: "disc",
         fill: toned(b.colors.belly, -0.05),
         stroke: null,
       }),
     ]),
-    path(P.smooth(ccw(discPts(cam, fc, cupN, cupR)), true), {
+    path(smoothed(ccw(discPts(cam, fc, cupN, cupR)), true), {
       key: "anteriorSucker",
       fill: toned(b.colors.belly, -0.08),
       stroke: null,
@@ -1543,10 +1838,10 @@ function drawBody(b: AnnelidBuild, bd: Body): Element[] {
   const under: Element[] = [];
   const above: Element[] = [];
   const outline = outlineOf(bd);
-  const edge = P.smooth(ccw(outline), true);
+  const edge = smoothed(ccw(outline), true);
   // What the skin carries, clipped to its outline.
   const skin: Element[] = [];
-  const fill = (key: string, polys: Vec[][], color: string): void => {
+  const fill = (key: string, polys: Shape[], color: string): void => {
     if (polys.length > 0) {
       skin.push(path(pieces(polys), { key, fill: color, stroke: null }));
     }
@@ -1590,7 +1885,7 @@ function drawBody(b: AnnelidBuild, bd: Body): Element[] {
     );
   }
   if (b.bands) {
-    const polys: Vec[][] = [];
+    const polys: Shape[] = [];
     for (let k = 1; k < n - 1; k++) {
       polys.push(...patch(bd, k + 0.06, k + 0.7, -112, 112));
     }
@@ -1617,7 +1912,7 @@ function drawBody(b: AnnelidBuild, bd: Body): Element[] {
     );
   }
   if (b.stripes > 0) {
-    const polys: Vec[][] = [];
+    const polys: Shape[] = [];
     const at = [10, 28, 48].slice(0, Math.ceil(b.stripes / 2));
     for (const a of at) {
       for (const side of [1, -1]) {
@@ -1706,7 +2001,7 @@ function drawBody(b: AnnelidBuild, bd: Body): Element[] {
     }
     if (pts.length > 2) {
       skin.push(
-        path(P.smooth(pts, false), {
+        path(smoothed(pts, false), {
           key: "dorsalVessel",
           fill: null,
           stroke: c.vessel,
@@ -1723,7 +2018,7 @@ function drawBody(b: AnnelidBuild, bd: Body): Element[] {
   const mr = shownRange(cam, mouthS, -205, -125);
   if (mr !== null && b.form !== "fanworm") {
     skin.push(
-      path(P.smooth(arcPts(cam, mouthS, mr[0], mr[1]), false), {
+      path(smoothed(arcPts(cam, mouthS, mr[0], mr[1]), false), {
         key: "mouth",
         fill: null,
         stroke: "#1a0f0a",
@@ -1738,7 +2033,7 @@ function drawBody(b: AnnelidBuild, bd: Body): Element[] {
     const r = Math.max(0.3 * Math.min(s.rx, s.ry), 0.12 * bd.radius);
     // Clipped to the body, so its edge-on opening ends at the outline.
     skin.push(
-      path(P.smooth(ccw(discPts(cam, s.p, toViewer(cam), r, 12)), true), {
+      path(smoothed(ccw(discPts(cam, s.p, toViewer(cam), r, 12)), true), {
         key: "anus",
         fill: "#1a0f0a",
         stroke: null,
@@ -1750,7 +2045,7 @@ function drawBody(b: AnnelidBuild, bd: Body): Element[] {
     const s = stationAt(bd, n - 0.35);
     if (facing(cam, s, 0) > 0) {
       above.push(
-        path(P.smooth(ccw(dotPts(bd, n - 0.35, 0, 0.12 * s.ry)), true), {
+        path(smoothed(ccw(dotPts(bd, n - 0.35, 0, 0.12 * s.ry)), true), {
           key: "anus",
           fill: "#1a0f0a",
           stroke: null,
@@ -1962,7 +2257,7 @@ function crownEls(b: AnnelidBuild, cam: Camera, cr: Crown): Sides {
             q[i]![0] + (nrm[0] * 0.85 + way[0] * 0.5) * reach,
             q[i]![1] + (nrm[1] * 0.85 + way[1] * 0.5) * reach,
           ];
-          pinnules.push(P.polyline([q[i]!, tip]));
+          pinnules.push(lined([q[i]!, tip]));
         }
       }
     }
@@ -2014,11 +2309,20 @@ export function fanwormCrown(b: AnnelidBuild): Crown {
   return crownOf(b, base, [0, 0, 1], [1, 0, 0], 1 - smoothstep(clamp(w * 2.2)));
 }
 
-function drawFanworm(b: AnnelidBuild): Element[] {
+/**
+ * A fan worm in its tube. `keep` gives parts already drawn that hold
+ * still, by key: the tube's, as the crown moves; `crown`, its crown
+ * drawn already.
+ */
+function drawFanworm(
+  b: AnnelidBuild,
+  keep: ReadonlyMap<string, Element> = new Map(),
+  crown?: Sides,
+): Element[] {
   const cam = cameraFor(b.form, b.view);
   const { r, h } = tubeOf(b);
   const cr = fanwormCrown(b);
-  const sides = crownEls(b, cam, cr);
+  const sides = crown ?? crownEls(b, cam, cr);
   const ring = (z: number, from: number, to: number, n = 24, rr = r): Vec[] =>
     Array.from({ length: n + 1 }, (_, i) => {
       const a = lerp(from, to, i / n) * DEG;
@@ -2030,18 +2334,19 @@ function drawFanworm(b: AnnelidBuild): Element[] {
   const els: Element[] = [];
   // The opening: the tube's wall round a dark inside.
   els.push(
-    group({ key: "tubeTop" }, [
-      path(P.smooth(ccw(mouth), true), {
-        key: "rim",
-        fill: toned(tube, 0.06),
-        stroke: null,
-      }),
-      path(P.smooth(ccw(inner), true), {
-        key: "opening",
-        fill: mix(tube, "#0c0806", 0.72),
-        stroke: null,
-      }),
-    ]),
+    keep.get("tubeTop") ??
+      group({ key: "tubeTop" }, [
+        path(smoothed(ccw(mouth), true), {
+          key: "rim",
+          fill: toned(tube, 0.06),
+          stroke: null,
+        }),
+        path(smoothed(ccw(inner), true), {
+          key: "opening",
+          fill: mix(tube, "#0c0806", 0.72),
+          stroke: null,
+        }),
+      ]),
   );
   // The worm's neck, from inside the tube up to its collar, where the
   // crown grows from: the radioles' roots stand round its top.
@@ -2055,7 +2360,7 @@ function drawFanworm(b: AnnelidBuild): Element[] {
           ]
         : ring(cr.base[2], 0, 360, 28, rn).slice(0, -1);
     els.push(
-      path(P.smooth(ccw(neck), true), {
+      path(smoothed(ccw(neck), true), {
         key: "collar",
         fill: toned(b.colors.body, 0.04),
         stroke: null,
@@ -2091,7 +2396,10 @@ function drawFanworm(b: AnnelidBuild): Element[] {
   } else {
     els.push(...sides.far, ...sides.near);
   }
-  if (b.view === "side") {
+  const keptTube = keep.get("tube");
+  if (keptTube !== undefined) {
+    els.push(keptTube);
+  } else if (b.view === "side") {
     // The tube's front: from the rim's near half down to the ground's.
     const front = [...ring(h, 180, 360, 24), ...ring(0, 360, 180, 24)];
     const x0 = -r;
@@ -2104,11 +2412,11 @@ function drawFanworm(b: AnnelidBuild): Element[] {
     // A few growth lines, the edges where mud was added.
     const lines: P.Path[] = [];
     for (const f of [0.18, 0.37, 0.55, 0.71, 0.86]) {
-      lines.push(P.smooth(ring(h * f, 196, 344, 16), false));
+      lines.push(smoothed(ring(h * f, 196, 344, 16), false));
     }
     els.push(
       group({ key: "tube" }, [
-        path(P.smooth(front, true), { key: "wall", fill: shade, stroke: null }),
+        path(smoothed(front, true), { key: "wall", fill: shade, stroke: null }),
         path(lines.flat(), {
           key: "growth",
           fill: null,
@@ -2153,7 +2461,7 @@ function drawFanwormBare(b: AnnelidBuild, bd: Body): Element[] {
       stroke: null,
       opacity: 0.35,
     }),
-    path(P.smooth(ccw(arcPts(bd.cam, stationAt(bd, 0.6), -170, 170)), false), {
+    path(smoothed(ccw(arcPts(bd.cam, stationAt(bd, 0.6), -170, 170)), false), {
       key: "collar",
       fill: null,
       stroke: toned(b.colors.body, -0.12),
@@ -2189,7 +2497,7 @@ const ellipsePts = (c: Vec, rx: number, ry: number, n = 48): Vec[] =>
     return [c[0] + rx * Math.cos(a), c[1] + ry * Math.sin(a)] as Vec;
   });
 
-const blob = (pts: readonly Vec[]): P.Path => P.smooth(ccw(pts), true);
+const blob = (pts: readonly Vec[]): P.Path => smoothed(ccw(pts), true);
 
 /** A ring between two ellipses, as one shape. */
 function annulus(
@@ -2199,8 +2507,8 @@ function annulus(
   rx1: number,
   ry1: number,
 ): P.Path {
-  const outer = P.polyline(ccw(ellipsePts(c, rx0, ry0, 72)), true);
-  const inner = P.polyline(ccw(ellipsePts(c, rx1, ry1, 72)).toReversed(), true);
+  const outer = lined(ccw(ellipsePts(c, rx0, ry0, 72)), true);
+  const inner = lined(ccw(ellipsePts(c, rx1, ry1, 72)).toReversed(), true);
   return [...outer, ...inner];
 }
 
@@ -2268,7 +2576,7 @@ function drawAcross(b: AnnelidBuild): Element[] {
         const tip: Vec = [side * (0.8 * R + reach * grow), (y + down) * ry];
         lobes.push(capsule(root, tip, 0.2 * ry, 0.11 * ry));
         aciculae.push(
-          P.polyline([
+          lined([
             [side * 0.55 * R, (y - 0.02) * ry],
             [tip[0] - side * 0.1 * reach, tip[1]],
           ]),
@@ -2277,7 +2585,7 @@ function drawAcross(b: AnnelidBuild): Element[] {
           const a = (fan + (y > 0 ? 8 : -8)) * DEG;
           const len = 0.9 * reach;
           chaetae.push(
-            P.polyline([
+            lined([
               [tip[0] - side * 0.05 * reach, tip[1]],
               [tip[0] + side * len * Math.cos(a), tip[1] + len * Math.sin(a)],
             ]),
@@ -2404,7 +2712,7 @@ function drawAcross(b: AnnelidBuild): Element[] {
       line(
         "obliqueMuscle",
         [1, -1].flatMap((sx) =>
-          P.smooth(
+          smoothed(
             [
               [sx * 0.12 * R, -(ry - 0.12 * R)],
               [sx * 0.45 * R, -0.55 * ry],
@@ -2431,7 +2739,7 @@ function drawAcross(b: AnnelidBuild): Element[] {
     for (let i = 0; i < 64; i++) {
       const a = (2 * Math.PI * i) / 64;
       fibers.push(
-        P.polyline([
+        lined([
           [
             R * (inner - 0.01) * Math.cos(a),
             (ry - (1 - inner + 0.01) * R) * Math.sin(a),
@@ -2484,7 +2792,7 @@ function drawAcross(b: AnnelidBuild): Element[] {
     for (const x of [-0.62, -0.5, -0.38, 0.38, 0.5, 0.62]) {
       const h = iy(0.72) * Math.sqrt(1 - (x / 0.72) ** 2);
       dv.push(
-        P.polyline([
+        lined([
           [x * R, h],
           [x * R, -h],
         ]),
@@ -2531,7 +2839,7 @@ function drawAcross(b: AnnelidBuild): Element[] {
       line(
         "nephridia",
         [1, -1].flatMap((sx) =>
-          P.smooth(coil([sx * 0.5 * R, -0.3 * ry], 0.08), false),
+          smoothed(coil([sx * 0.5 * R, -0.3 * ry], 0.08), false),
         ),
         TISSUE.nephridia,
         0.018,
@@ -2573,10 +2881,10 @@ function drawAcross(b: AnnelidBuild): Element[] {
     ];
     els.push(
       group({ key: "typhlosole" }, [
-        fillEl("fold", P.smooth(fold, true), TISSUE.gut),
+        fillEl("fold", smoothed(fold, true), TISSUE.gut),
         fillEl(
           "core",
-          P.smooth(
+          smoothed(
             fold.map(([x, y]): Vec => [
               x * 0.55,
               lerp(g[1] + 0.7 * gy, y, 0.75),
@@ -2607,7 +2915,7 @@ function drawAcross(b: AnnelidBuild): Element[] {
     line(
       "nephridia",
       [1, -1].flatMap((sx) =>
-        P.smooth(coil([sx * 0.52 * R, -0.36 * ry], 0.09 * R), false),
+        smoothed(coil([sx * 0.52 * R, -0.36 * ry], 0.09 * R), false),
       ),
       TISSUE.nephridia,
       0.022,
@@ -2626,7 +2934,7 @@ function drawAcross(b: AnnelidBuild): Element[] {
         const from: Vec = [0.8 * R * dir[0], iy(0.8) * dir[1]];
         const to: Vec = [(1 + out) * R * dir[0], (ry + out * R) * dir[1]];
         d.push(
-          P.smooth(
+          smoothed(
             [
               from,
               [lerp(from[0], to[0], 0.5) + 0.01, lerp(from[1], to[1], 0.5)],
@@ -2756,7 +3064,7 @@ function drawAlong(b: AnnelidBuild): Element[] {
     width: number,
   ): Element =>
     path(d, { key, fill: null, stroke, width, cap: "round", join: "round" });
-  const outline = P.smooth(
+  const outline = smoothed(
     ccw(alongOutline(bd, cam, n < all ? bd.ring[n] : undefined)),
     true,
   );
@@ -2856,8 +3164,8 @@ function drawAlong(b: AnnelidBuild): Element[] {
     for (let k = 1; k < Math.min(n, all - 1); k++) {
       const top = inside(k);
       const g = gutR(k);
-      d.push(P.polyline([at(k, top), at(k, gutY(k) + g)]));
-      d.push(P.polyline([at(k, gutY(k) - g), at(k, -top)]));
+      d.push(lined([at(k, top), at(k, gutY(k) + g)]));
+      d.push(lined([at(k, gutY(k) - g), at(k, -top)]));
     }
     els.push(lineEl("septa", d.flat(), toned(TISSUE.coelom, -0.28), 0.0065));
   }
@@ -2995,13 +3303,13 @@ function drawAlong(b: AnnelidBuild): Element[] {
   els.push(
     lineEl(
       "dorsalVessel",
-      P.smooth(run(above, 0.6, Math.min(n, all - 0.8)), false),
+      smoothed(run(above, 0.6, Math.min(n, all - 0.8)), false),
       TISSUE.blood,
       0.075 * r,
     ),
     lineEl(
       "ventralVessel",
-      P.smooth(run(below, 0.8, Math.min(n, all - 0.8)), false),
+      smoothed(run(below, 0.8, Math.min(n, all - 0.8)), false),
       TISSUE.blood,
       0.06 * r,
     ),
@@ -3013,7 +3321,7 @@ function drawAlong(b: AnnelidBuild): Element[] {
     for (let k = 6; k <= 10; k++) {
       const x = k + 0.5;
       d.push(
-        P.smooth(
+        smoothed(
           [at(x, above(x)), at(x + 0.28, gutY(x)), at(x, below(x))],
           false,
         ),
@@ -3046,14 +3354,14 @@ function drawAlong(b: AnnelidBuild): Element[] {
     group({ key: "nerveCord" }, [
       lineEl(
         "cord",
-        P.smooth(run(cordF, 1, Math.min(n, all - 0.6)), false),
+        smoothed(run(cordF, 1, Math.min(n, all - 0.6)), false),
         TISSUE.nerve,
         0.05 * r,
       ),
       fillEl("ganglia", gang, TISSUE.nerve),
       lineEl(
         "connectives",
-        P.smooth(
+        smoothed(
           [
             at(brainX, brainF),
             at(brainX + 0.6, gutY(brainX) + 0.05),
@@ -3087,7 +3395,7 @@ function drawAlong(b: AnnelidBuild): Element[] {
   for (let k = n0; k < n1; k++) {
     const x = k + 0.5;
     neph.push(
-      P.smooth(coil(at(x, -0.52), 0.13 * (LENGTH / (all + pro)), 2), false),
+      smoothed(coil(at(x, -0.52), 0.13 * (LENGTH / (all + pro)), 2), false),
     );
   }
   els.push(lineEl("nephridia", neph.flat(), TISSUE.nephridia, 0.022 * r));
@@ -3168,10 +3476,19 @@ function inked(els: readonly Element[], color: string): Element[] {
 
 export function drawAnnelid(b: AnnelidBuild, rootKey = "annelid"): Element[] {
   const els = drawn(b);
-  const all =
-    b.outline === undefined
-      ? els
-      : [ringed(els, b.outline), ...inked(els, b.outline)];
+  return rooted(
+    b,
+    b.outline === undefined ? els : inked(els, b.outline),
+    rootKey,
+  );
+}
+
+/** Parts drawn and inked, under the root that faces and turns them, with the silhouette an outline rings. */
+function rooted(
+  b: AnnelidBuild,
+  els: readonly Element[],
+  rootKey = "annelid",
+): Element[] {
   const flip = b.facing === "left" ? -1 : 1;
   const squash = b.turn?.squash ?? 1;
   return [
@@ -3185,7 +3502,7 @@ export function drawAnnelid(b: AnnelidBuild, rootKey = "annelid"): Element[] {
           : { scale: [flip * squash, 1] as Vec }),
         ...(b.turn === undefined ? {} : { at: [turnedX(b.turn, 0), 0] as Vec }),
       },
-      all,
+      b.outline === undefined ? els : [ringed(els, b.outline), ...els],
     ),
   ];
 }
@@ -3903,6 +4220,242 @@ function buildIn(p: Props, ctx: RenderContext | undefined): AnnelidBuild {
   };
 }
 
+// ----- Posed from the drawing at rest -----------------------------------------------
+
+/**
+ * The pose props as a kept drawing is drawn: its counts at rest and its
+ * state the mood's own.
+ */
+const AT_REST = {
+  shorten: undefined,
+  raise: undefined,
+  evert: undefined,
+  withdraw: undefined,
+  wave: undefined,
+  crawl: 0,
+  loop: 0,
+  swim: 0,
+  irrigate: 0,
+  retract: 0,
+};
+
+/**
+ * Props without a pose, as AT_REST has it: the rest read through, not
+ * copied, so that a kept part records every prop the build reads, given
+ * or not, and none of the pose's.
+ */
+const atRestProps = (q: Omit<Props, keyof typeof AT_REST>): Props =>
+  new Proxy(q, {
+    get: (t, k): unknown =>
+      typeof k === "string" && Object.hasOwn(AT_REST, k)
+        ? AT_REST[k as keyof typeof AT_REST]
+        : (t as Readonly<Record<PropertyKey, unknown>>)[k],
+  }) as Props;
+
+/** The build each kept drawing was drawn from. */
+const RESTS = new WeakMap<readonly Element[], AnnelidBuild>();
+
+/** How many of a kept shut crown's parts are on its far side. */
+const FARS = new WeakMap<readonly Element[], number>();
+
+/** Each build's body, solved once while its drawing is kept. */
+const BODIES = new WeakMap<AnnelidBuild, Body>();
+
+function restBody(rest: AnnelidBuild, flat: boolean): Body {
+  let bd = BODIES.get(rest);
+  if (bd === undefined) {
+    bd = solveBody(rest, flat);
+    BODIES.set(rest, bd);
+  }
+  return bd;
+}
+
+/** Whether two bodies are solved alike, station for station. */
+function sameBody(a: Body, c: Body): boolean {
+  if (a.st.length !== c.st.length || a.cam.sin !== c.cam.sin) {
+    return false;
+  }
+  for (let i = 0; i < a.st.length; i++) {
+    const s = a.st[i]!;
+    const t = c.st[i]!;
+    if (
+      s.p[0] !== t.p[0] ||
+      s.p[1] !== t.p[1] ||
+      s.p[2] !== t.p[2] ||
+      s.rx !== t.rx ||
+      s.ry !== t.ry
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+const phaseOf = (n: number): number => (n === 0 ? 0 : cycle(n).phase);
+
+/** Whether a build is posed as its rest is: its mood's state, its counts at whole numbers. */
+function atRest(b: AnnelidBuild, rest: AnnelidBuild): boolean {
+  const s = b.state;
+  const r = rest.state;
+  return (
+    s.shorten === r.shorten &&
+    s.raise === r.raise &&
+    s.evert === r.evert &&
+    s.withdraw === r.withdraw &&
+    s.wave === r.wave &&
+    phaseOf(b.crawl) === 0 &&
+    phaseOf(b.loop) === 0 &&
+    phaseOf(b.swim) === 0 &&
+    phaseOf(b.irrigate) === 0 &&
+    phaseOf(b.retract) === 0
+  );
+}
+
+/** How far a lean outline may stray, in the units of the drawing it is drawn in. */
+const fineFor = (b: AnnelidBuild): number =>
+  b.section === "along" ? FINE / alongScale(b) : FINE;
+
+/**
+ * The kept drawing at rest, `els`, posed as `b` is: the same drawing
+ * where the pose is its rest's; where the body holds still, the rest of
+ * it the kept shapes, and only a pharynx turned out or a crown drawn in
+ * drawn again; and where the body moves, all of it drawn again, lean.
+ */
+function posedAnnelid(
+  b: AnnelidBuild,
+  rest: AnnelidBuild,
+  els: readonly Element[],
+  closed: () => Sides,
+): Element[] {
+  if (atRest(b, rest)) {
+    return els as Element[];
+  }
+  const tol = fineFor(b);
+  const lean = (): Element[] => leanly(tol, () => drawAnnelid(b));
+  if (b.section === "across") {
+    const [x, y] = [cutState(b), cutState(rest)];
+    const still =
+      x.scale === y.scale &&
+      x.grip === y.grip &&
+      (b.form !== "ragworm" || phaseOf(b.swim) === phaseOf(rest.swim));
+    return still ? (els as Element[]) : lean();
+  }
+  if (b.section === "along") {
+    return sameBody(solveBody(b, true), restBody(rest, true))
+      ? (els as Element[])
+      : lean();
+  }
+  const root = els[0] as GroupElement;
+  // A crown drawn all the way in is one shape wherever it is: kept.
+  const shut =
+    b.form === "fanworm" && b.section === "none" && openOf(b) === 0
+      ? closed()
+      : undefined;
+  if (b.form === "fanworm" && b.tube) {
+    if (retreatOf(b) === retreatOf(rest)) {
+      return els as Element[];
+    }
+    // The tube holds still; the crown and the neck under it move.
+    const keep = new Map(
+      shown(b, root)
+        .filter((e) => e.key === "tube" || e.key === "tubeTop")
+        .map((e) => [e.key!, e]),
+    );
+    const crown =
+      shut === undefined
+        ? undefined
+        : carriedCrown(shut, sunk(b) - sunk(shutOf(b)));
+    return rooted(
+      b,
+      inkedIf(
+        b,
+        leanly(tol, () => drawFanworm(b, keep, crown)),
+      ),
+    );
+  }
+  const bd = solveBody(b);
+  if (!sameBody(bd, restBody(rest, false))) {
+    return lean();
+  }
+  // The body holds still: only what turns out of the mouth or opens
+  // round it is drawn again.
+  const held = shown(b, root);
+  if (b.form === "fanworm") {
+    const sides = shut ?? leanly(tol, () => bareCrown(b, bd));
+    const crown = new Set(["radiolesFar", "radioles"]);
+    return rooted(b, [
+      ...inkedIf(b, sides.far),
+      ...held.filter((e) => !crown.has(e.key ?? "")),
+      ...inkedIf(b, sides.near),
+    ]);
+  }
+  const mouth = new Set(["pharynx", "jaws", "proboscis"]);
+  return rooted(b, [
+    ...inkedIf(
+      b,
+      leanly(tol, () => pharynxEls(b, bd, b.state.evert)),
+    ),
+    ...held.filter((e) => !mouth.has(e.key ?? "")),
+  ]);
+}
+
+/** How open a fan worm's crown is, 0 drawn all the way in. */
+const openOf = (b: AnnelidBuild): number =>
+  1 - smoothstep(clamp(retreatOf(b) * 2.2));
+
+/** A fan worm as it is drawn shut: far enough in that its crown is closed, and no further. */
+const shutOf = (b: AnnelidBuild): AnnelidBuild => ({
+  ...b,
+  state: { ...b.state, withdraw: 0.5 },
+  retract: 0,
+});
+
+/** A bare fan worm's crown, ahead of its head. */
+function bareCrown(b: AnnelidBuild, bd: Body): Sides {
+  const head = bd.st[0]!;
+  const cr = crownOf(
+    b,
+    add3(head.p, scale3(head.t, -0.02)),
+    norm3(add3(head.t, scale3(head.u, 0.35))),
+    head.u,
+    openOf(b),
+  );
+  return crownEls(b, bd.cam, cr);
+}
+
+/** A fan worm's crown drawn shut: in its tube, or ahead of its head. */
+function shutCrown(rest: AnnelidBuild): Sides {
+  const b = shutOf(rest);
+  return b.tube
+    ? crownEls(b, cameraFor(b.form, b.view), fanwormCrown(b))
+    : bareCrown(b, solveBody(b));
+}
+
+/** How far down its tube a fan worm's crown is, on the page. */
+const sunk = (b: AnnelidBuild): number =>
+  project(cameraFor(b.form, b.view), fanwormCrown(b).base)[1];
+
+/** A shut crown carried down its tube by `dy` on the page. */
+function carriedCrown(shut: Sides, dy: number): Sides {
+  const c = { pivot: [0, 0] as Vec, to: [0, dy] as Vec, rotate: 0, scale: 1 };
+  const move = (els: readonly Element[]): Element[] =>
+    els.map((e) => carry(e, c));
+  return { far: move(shut.far), near: move(shut.near) };
+}
+
+/** A drawing's parts as the root holds them, its outline's silhouette aside. */
+const shown = (b: AnnelidBuild, root: GroupElement): readonly Element[] =>
+  b.outline === undefined ? root.children : root.children.slice(1);
+
+/** Parts drawn anew as an outline draws them. */
+const inkedIf = (b: AnnelidBuild, els: readonly Element[]): Element[] =>
+  b.outline === undefined
+    ? [...els]
+    : els.map((e) => (INKED.has(e) ? e : inked([e], b.outline!)[0]!));
+
+/** Parts kept as an outline inked them already. */
+const INKED = new WeakSet<Element>();
+
 export const Annelid = component({
   describe:
     'A segmented worm: an earthworm, a leech, a ragworm, a lugworm or a fan worm, a tube of segments between the lobe over its mouth (the prostomium) and the last round its anus (the pygidium). Built from its parts, from the side or straight above ("view": "above"): asset names a species, as scene_library {"assets": "…"} finds them; props beside it change its build. form: earthworm (four pairs of setae to a segment, a saddle a third of the way back), leech (33 segments ringed by annuli, a sucker at each end), ragworm (a parapodium either side of every segment, a head with eyes, palps and cirri), lugworm (a thick trunk with bristles and gills, a thin tail) or fanworm (a crown of feathery radioles; in its tube unless "tube": false). segments counts them; an earthworm takes clitellum and tubercles (first and last segment, [32, 37]), prostomium (tanylobic or epilobic) and bands; a leech eyes (pairs), stripes and spots; a lugworm chaetigers, gills (which of them carry gills) and annuli; a fan worm thorax, radioles (in each of two fans) and tube. section: "across" cuts through one segment ("cut" picks it), its wall\'s muscles, its coelom, gut, vessels, nerve cord and nephridia, drawn large, for an earthworm, a leech or a ragworm; "along" cuts the front of an earthworm or a ragworm down its midline, to segment "cut", showing its septa, its gut by region, its hearts, brain and nerve cord. The number of segments and the body\'s length never change as it moves; a segment drawn longer is drawn thinner. proportions: width (its widest diameter over its length), depth (back to belly over width), tail (an earthworm\'s, flattened), trunk (a lugworm\'s tail\'s share of its length), parapodia, cirri, sucker and gills (over the width), crown and tube (a fan worm\'s, over its length). color, bellyColor, headColor, tailColor, clitellumColor, markColor, vesselColor, gillColor, chaetaeColor, crownColor, bandColor, tubeColor. mood: an earthworm\'s calm, probing or contracted; a leech\'s calm, questing or contracted; a ragworm\'s calm, swimming or feeding; a lugworm\'s calm, feeding or contracted; a fan worm\'s calm or withdrawn; or drive shorten, raise, evert, withdraw and wave (0 to 1), each winning over the mood. Counts, each at rest on whole numbers, animated from 0 to 3 for three: crawl (an earthworm: a wave of contraction runs back, each segment drawn long and thin, then short and thick and anchored by its setae, and the worm moves on), loop (a leech arches, bringing its hind sucker up to its front, then reaches on), swim (a ragworm: a wave runs forward along it, its parapodia paddling), irrigate (a lugworm pumps water with waves from tail to head), retract (a fan worm snaps its crown into its tube and slowly opens it again). Anchors: head, mouth, tail, clitellum, sucker, gills, parapodium, crown, tube; cut across, wall, gut, nerveCord. Keyed parts: body, prostomium, peristomium, pygidium, mouth, anus, segments, annuli, belly, dorsum, tail, bands, stripes, spots, clitellum, tubercles, setae, parapodia, chaetae, palps, antennae, cirri, analCirri, eyes, dorsalVessel, pharynx, jaws, proboscis, gills, head, anteriorSucker, posteriorSucker, radioles, collar, thorax, abdomen, tube; cut open, cuticle, epidermis, circularMuscle, longitudinalMuscle, obliqueMuscle, coelom, peritoneum, septa, intestine, typhlosole, chloragogen, crop, gizzard, esophagus, buccalCavity, calciferousGlands, ventralVessel, subneuralVessel, hearts, nerveCord, brain, nephridia, botryoidal, channels, dorsoventralMuscle, aciculae.',
@@ -3910,7 +4463,51 @@ export const Annelid = component({
   presets: "asset",
   fixes: { outline: "outline" },
   blends: ["facing"],
-  render: (p: Props, ctx) => drawAnnelid(buildIn(p, ctx)),
+  render: (p: Props, ctx) => {
+    // Drawn whole at its mood's own pose, in a part kept apart from the
+    // pose props, and posed from it: only what a pose moves is drawn
+    // again, and lean (#240).
+    const b = buildIn(p, ctx);
+    const {
+      shorten: _shorten,
+      raise: _raise,
+      evert: _evert,
+      withdraw: _withdraw,
+      wave: _wave,
+      crawl: _crawl,
+      loop: _loop,
+      swim: _swim,
+      irrigate: _irrigate,
+      retract: _retract,
+      ...still
+    } = p;
+    const els = keptPart("worm", still, ctx, (q, c) => {
+      const rest = buildIn(atRestProps(q), c);
+      const drawing = drawAnnelid(rest);
+      RESTS.set(drawing, rest);
+      for (const e of (drawing[0] as GroupElement).children) {
+        INKED.add(e);
+      }
+      return drawing;
+    });
+    const rest = RESTS.get(els) ?? buildIn(atRestProps(still), ctx);
+    // A fan worm's crown drawn shut, kept too, for as long as it is shut.
+    const closed = (): Sides => {
+      const shut = keptPart("shut", still, ctx, (q, c) => {
+        const shut = buildIn(atRestProps(q), c);
+        const sides = shutCrown(shut);
+        const drawing = inkedIf(shut, [...sides.far, ...sides.near]);
+        for (const e of drawing) {
+          INKED.add(e);
+        }
+        FARS.set(drawing, sides.far.length);
+        return drawing;
+      });
+      const far = FARS.get(shut) ?? 0;
+      return { far: shut.slice(0, far), near: shut.slice(far) };
+    };
+    return posedAnnelid(b, rest, els, closed);
+  },
   anchors: (p: Props, ctx) => annelidAnchors(buildIn(p, ctx)),
   bounds: (p: Props) => annelidBounds(buildOf(p)),
 });

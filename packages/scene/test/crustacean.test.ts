@@ -7,8 +7,15 @@ import type { Asset, AssetTable } from "../src/catalog.ts";
 import { ASSET_PROPS, assetNames, encodeAsset } from "../src/catalog.ts";
 import { setAssetLoader } from "../src/catalog-load.ts";
 import type { Leg } from "../src/crustacean.ts";
-import { CRUSTACEAN_MOODS, crustaceanBuild, solve } from "../src/crustacean.ts";
+import {
+  CRUSTACEAN_MOODS,
+  crustaceanBuild,
+  drawCrustacean,
+  solve,
+} from "../src/crustacean.ts";
 import { evaluateScene } from "../src/evaluate.ts";
+import { madeEachFrame } from "../src/made.ts";
+import type { RenderCost } from "../src/memo.ts";
 import type { Vec } from "../src/geometry.ts";
 import type { Frame } from "../src/mark.ts";
 import type { RGBA } from "../src/color.ts";
@@ -111,6 +118,25 @@ const corners = (sub: Subpath): Vec[] =>
     sub.pts[2 * i + 1]!,
   ]).filter((_, i) => i % 3 === 0);
 
+/** A subpath as a polygon: each of its cubics at eight points along it. */
+const flattened = (sub: Subpath): Vec[] => {
+  const q = sub.pts;
+  const out: Vec[] = [[q[0]!, q[1]!]];
+  for (let o = 2; o + 6 <= q.length; o += 6) {
+    const [x0, y0] = [q[o - 2]!, q[o - 1]!];
+    for (let k = 1; k <= 8; k++) {
+      const t = k / 8;
+      const u = 1 - t;
+      const [a, b, c, d] = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+      out.push([
+        a * x0 + b * q[o]! + c * q[o + 2]! + d * q[o + 4]!,
+        a * y0 + b * q[o + 1]! + c * q[o + 3]! + d * q[o + 5]!,
+      ]);
+    }
+  }
+  return out;
+};
+
 /** Whether a point lies in a polygon, by the sides a ray crosses. */
 const inside = (polygon: readonly Vec[], [x, y]: Vec): boolean =>
   polygon.filter((a, i) => {
@@ -145,6 +171,55 @@ const countsOf = (asset: string): string[] => [
   ...(asset === "giant_tiger_prawn" || asset === "blue_crab" ? ["swim"] : []),
   ...(asset === "atlantic_sand_fiddler_crab" ? ["wave"] : []),
 ];
+
+/** The props that pose a crustacean, each frame of an animation. */
+const POSE = [
+  "rise",
+  "lift",
+  "spread",
+  "open",
+  "eyes",
+  "feed",
+  "sense",
+  "curl",
+  "float",
+  "stride",
+  "sidle",
+  "swim",
+  "flip",
+  "pinch",
+  "wave",
+];
+
+/** A crustacean with one prop moved by param "e", at `e`. */
+function posedAt(
+  props: Record<string, unknown>,
+  prop: string,
+  e: number,
+): Frame {
+  const scene: Scene = {
+    name: "t",
+    nodes: [
+      { id: "n", use: "Crustacean", props: { ...props, [prop]: { $: "e" } } },
+    ],
+    params: { e: { value: 0, min: 0, max: 2 } },
+    camera: {},
+  };
+  return evaluateScene(scene, STANDARD_COMPONENTS, shaper, {
+    assets: PINS,
+    params: { e },
+  });
+}
+
+/**
+ * Node "n"'s own render in frame `now`, as the check weighs it: what it
+ * builds that neither a part kept apart nor `before` holds.
+ */
+function builtEachFrame(now: Frame, before: Frame): RenderCost[] {
+  return madeEachFrame(now.renders!.get("n")!, before.renders!.get("n")).filter(
+    (c) => c.part === undefined,
+  );
+}
 
 /** The moods each species takes. */
 const moodsOf = (asset: string): string[] =>
@@ -651,12 +726,75 @@ void suite("Crustacean", () => {
             const teeth = at(part, "teeth");
             const shell = at(part, "shell");
             assert.ok(teeth >= 0 && shell > teeth, `${what} ${part}`);
-            const finger = corners(f.marks[shell]!.path[0]!);
+            // A finger posed may be drawn again as curves.
+            const finger = flattened(f.marks[shell]!.path[0]!);
             for (const [i, tooth] of f.marks[teeth]!.path.entries()) {
               const rooted = corners(tooth).filter((p) => inside(finger, p));
               assert.ok(rooted.length >= 2, `${what} ${part} tooth ${i}`);
             }
           }
+        }
+      }
+    }
+  });
+
+  void test("every pose prop moves over a drawing kept apart from them all, building a fraction of a phone's frame", () => {
+    for (const asset of SPECIES) {
+      for (const view of [{}, { view: "above" }, { view: "below" }]) {
+        for (const prop of POSE) {
+          const what = `${asset} ${JSON.stringify(view)} ${prop}`;
+          const a = posedAt({ asset, ...view }, prop, 0.4);
+          if (errors(a).length > 0) {
+            // A prop the animal or the view has not, refused in words.
+            continue;
+          }
+          const b = posedAt({ asset, ...view }, prop, 0.45);
+          const costs = b.renders!.get("n")!;
+          const body = costs.find((c) => c.part === "body");
+          assert.ok(body !== undefined, what);
+          assert.deepEqual(
+            body.props!.filter((p) => POSE.includes(p)),
+            [],
+            what,
+          );
+          // What a frame builds is under three quarters of the numbers a
+          // phone draws in the check's 4 ms (12,500): the posed pieces,
+          // carried or drawn again, never the whole animal.
+          for (const [now, before] of [
+            [a, b],
+            [b, a],
+          ] as const) {
+            const made = builtEachFrame(now, before).reduce(
+              (n, c) => n + c.size + c.ticks + c.cells,
+              0,
+            );
+            assert.ok(made < 9375, `${what}: ${made} numbers`);
+          }
+        }
+      }
+    }
+  });
+
+  void test("posed at rest, it is the drawing drawn afresh, to the number", () => {
+    for (const asset of SPECIES) {
+      for (const view of [{}, { view: "above" }, { view: "below" }]) {
+        if (errors(draw({ asset, ...view })).length > 0) {
+          // A view the animal is not drawn in, refused in words.
+          continue;
+        }
+        const fresh = JSON.stringify(drawCrustacean(buildOf(asset, view)));
+        // Each count at a whole number is at rest, posed from the kept
+        // drawing; with no pose prop given it is the kept drawing.
+        const rest = [
+          draw({ asset, ...view }),
+          ...countsOf(asset).map((count) =>
+            posedAt({ asset, ...view }, count, 2),
+          ),
+        ].filter((f) => errors(f).length === 0);
+        assert.ok(rest.length > 0, asset);
+        for (const f of rest) {
+          const drawn = f.renders!.get("n")!.find((c) => c.own)!.drawing;
+          assert.equal(JSON.stringify(drawn), fresh, asset);
         }
       }
     }

@@ -42,6 +42,8 @@ import { circle, group, mix, named, path, polygon } from "./draw.ts";
 import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import { clamp, cycle, lerp, smoothstep } from "./kit.ts";
+import { restyled } from "./kept-shapes.ts";
+import { keptPart } from "./memo.ts";
 import * as P from "./path.ts";
 import { turning } from "./posing.ts";
 import { suggest } from "./suggest.ts";
@@ -1942,10 +1944,14 @@ function eggsOf(b: AnuranBuild): { eggs: Egg[]; cords: V3[][]; leaf: boolean } {
   return { eggs, cords, leaf: b.spawn === "clutch" };
 }
 
+/** The stage from which an embryo lengthens; before it, it is a ball. */
+const LENGTHENS = 0.35;
+
 /**
  * The embryo in its egg as it grows: a ball dark above and pale below,
  * lengthening, then curled with a tail bud, its eye showing, as it
- * readies to hatch.
+ * readies to hatch. It is drawn about the egg's middle, at `at`, so
+ * every egg of a spawn, all one size, holds the same embryo.
  */
 function drawEmbryo(
   cam: Camera,
@@ -1958,7 +1964,7 @@ function drawEmbryo(
   const at = project(cam, egg.c);
   const r = egg.r * 0.55;
   const dark = tone(color, 0);
-  if (e < 0.35) {
+  if (e < LENGTHENS) {
     return group({ key, at }, [
       circle(r, {
         key: "yolk",
@@ -2105,12 +2111,60 @@ function middleEgg(b: AnuranBuild, cam: Camera): Egg {
 export function drawAnuran(b: AnuranBuild, rootKey = "anuran"): Element[] {
   const cam = cameraOf(b.view);
   const tone = tonerOf();
-  let out: Element[];
-  if (b.stage < 1) {
-    out = drawSpawn(b, cam, tone);
-  } else {
-    out = drawAnimal(b, solve(b), tone);
+  return rooted(
+    b,
+    b.stage < 1 ? drawSpawn(b, cam, tone) : drawAnimal(b, solve(b), tone),
+    rootKey,
+  );
+}
+
+/**
+ * A spawn at its stage, from its drawing at stage 0, kept: the eggs, the
+ * jelly round them and what holds them hold still while the embryos
+ * grow, and every egg is one size, so a frame draws one embryo and each
+ * egg holds it, placed at its own middle (#240).
+ */
+function spawnAt(kept: readonly Element[], b: AnuranBuild): Element[] {
+  if (b.stage < LENGTHENS) {
+    // A ball, as at stage 0.
+    return kept as Element[];
   }
+  const { eggs } = eggsOf(b);
+  const grown = drawEmbryo(
+    cameraOf(b.view),
+    eggs[0]!,
+    b.stage,
+    b.colors.egg,
+    tonerOf(),
+    "embryo",
+  );
+  if (grown.kind !== "group") {
+    return kept as Element[];
+  }
+  const { children } = grown;
+  return kept.map((spawn) =>
+    spawn.key !== "spawn" || spawn.kind !== "group"
+      ? spawn
+      : restyled(spawn, {
+          children: spawn.children.map((egg) =>
+            egg.kind !== "group"
+              ? egg
+              : restyled(egg, {
+                  children: egg.children.map((e) =>
+                    e.key === "embryo" ? restyled(e, { children }) : e,
+                  ),
+                }),
+          ),
+        }),
+  );
+}
+
+/** A drawing put in the figure's root: outlined, turned and facing. */
+function rooted(
+  b: AnuranBuild,
+  out: readonly Element[],
+  rootKey = "anuran",
+): Element[] {
   const flip = b.facing === "left" ? -1 : 1;
   const q = b.turn?.squash ?? 1;
   return [
@@ -2583,6 +2637,23 @@ function buildOf(p: Props, stageOver?: number): AnuranBuild {
   return b;
 }
 
+/** The pose props as a spawn kept apart from them is built: unposed. */
+const POSE: Readonly<Record<string, number | undefined>> = {
+  stage: undefined,
+  rise: undefined,
+  tilt: undefined,
+  puff: undefined,
+  inflate: undefined,
+  hop: 0,
+  swim: 0,
+  call: 0,
+};
+
+/** A frog's build from its props, as the component reads them. */
+export function anuranBuild(given: Record<string, unknown>): AnuranBuild {
+  return buildOf(props.parse(given));
+}
+
 function buildIn(p: Props, ctx: RenderContext | undefined): AnuranBuild {
   const was = ctx?.between;
   if (was === undefined) {
@@ -2613,7 +2684,28 @@ export const Anuran = component({
   presets: "asset",
   fixes: { outline: "outline" },
   blends: ["facing", "stage"],
-  render: (p: Props, ctx) => drawAnuran(buildIn(p, ctx)),
+  render: (p: Props, ctx) => {
+    const b = buildIn(p, ctx);
+    if (b.stage >= 1) {
+      return drawAnuran(b);
+    }
+    // A spawn is drawn at stage 0, kept apart from its stage and every
+    // pose, and only its embryos grow (#240). A part is weighed by the
+    // node's props of the names it reads, so it reads none of the pose's.
+    const kept = keptPart("spawn", p, ctx, (q) => {
+      const k = buildOf(
+        new Proxy(q, {
+          get: (t, name) =>
+            typeof name === "string" && Object.hasOwn(POSE, name)
+              ? POSE[name]
+              : t[name as keyof typeof t],
+        }),
+        0,
+      );
+      return drawSpawn(k, cameraOf(k.view), tonerOf());
+    });
+    return rooted(b, spawnAt(kept, b));
+  },
   anchors: (p: Props, ctx) => anuranAnchors(buildIn(p, ctx)),
   bounds: (p: Props) => anuranBounds(buildOf(p)),
 });
