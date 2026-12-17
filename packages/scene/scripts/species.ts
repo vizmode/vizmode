@@ -393,7 +393,7 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
 /**
  * The views a body plan draws: in profile, and those drawn whole in 3D
  * from above as well. Fish draws a ray's disc from above (and below),
- * and cuts a shark open.
+ * and cuts a shark open; Reptile cuts a crocodilian's head open.
  */
 const VIEWS: Readonly<
   Record<
@@ -409,7 +409,10 @@ const VIEWS: Readonly<
         ? ["lateral", "section"]
         : ["lateral"],
   Serpent: ["lateral", "top"],
-  Reptile: ["lateral", "top"],
+  Reptile: (build) =>
+    build.head === "crocodile" || build.head === "alligator"
+      ? ["lateral", "top", "section"]
+      : ["lateral", "top"],
   Insect: ["lateral", "top"],
   Arachnid: ["lateral", "top"],
   Cetacean: ["lateral", "top"],
