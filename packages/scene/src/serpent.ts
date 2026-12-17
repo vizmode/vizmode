@@ -43,7 +43,7 @@ import {
   mix,
   named,
   path,
-  polygon,
+  polygon as exactly,
 } from "./draw.ts";
 import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
@@ -89,6 +89,18 @@ const KERATIN = "#cdbb98";
 /** A rattle's segments. */
 const RATTLE = 7;
 const PEN = 0.016;
+/** How far an outline may stray from its sampled points, a thousandth of the length (LENGTH): a third of a pixel on a snake 330 px long (#240). */
+const TOL = 0.004;
+
+/**
+ * A polygon through the points the eye can tell apart: those more than
+ * TOL off the chord between the points kept beside them. A count that
+ * moves the body draws what it moves anew each frame (#240).
+ */
+const polygon = (
+  pts: readonly Vec[],
+  opts?: Parameters<typeof exactly>[1],
+): ReturnType<typeof exactly> => exactly(P.simplifiedLoop(pts, TOL), opts);
 
 // ----- The build ------------------------------------------------------------
 
@@ -1158,7 +1170,10 @@ export function drawSerpent(b: SerpentBuild, rootKey = "serpent"): Element[] {
       );
     }
   }
-  const segs = drawSegments(cam, st, styles, segOrder, under, tone, b.outline);
+  const segs = drawSegments(cam, st, styles, segOrder, under, tone, b.outline, {
+    tol: TOL,
+    keep: true,
+  });
   const out: Element[] = [];
   for (const i of order) {
     const w = which[i]!;

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { suite, test } from "node:test";
-import { testShaper } from "./fixtures.ts";
+import { builtByCount, testShaper } from "./fixtures.ts";
 import type { Asset, AssetTable } from "../src/catalog.ts";
 import { ASSET_PROPS, assetNames, encodeAsset } from "../src/catalog.ts";
 import { setAssetLoader } from "../src/catalog-load.ts";
@@ -328,6 +328,25 @@ void suite("Serpent", () => {
       "facing",
     ]) {
       assert.ok(!BUILD_PROPS.Serpent!.includes(k), k);
+    }
+  });
+
+  void test("a frame of a flick or a gape builds the head, the body as it was", async () => {
+    // A tongue's flick or the mouth opening leaves the body where it was:
+    // each segment drawn from the same stations is the segment drawn
+    // before (tube.ts's drawSegments, finely), so a frame builds the head.
+    for (const asset of SNAKES) {
+      for (const count of ["flick", "mouth"]) {
+        const { made, errors } = await builtByCount(
+          "Serpent",
+          { asset },
+          count,
+          PINS,
+        );
+        const name = `${asset} ${count}`;
+        assert.deepEqual(errors, [], name);
+        assert.ok(made < 2500, `${name}: ${made}`);
+      }
     }
   });
 });

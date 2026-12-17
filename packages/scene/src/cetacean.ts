@@ -36,7 +36,15 @@ import { ribbon } from "./growth.ts";
 import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element } from "./draw.ts";
-import { circle, ellipse, group, mix, named, path, polygon } from "./draw.ts";
+import {
+  circle,
+  ellipse,
+  group,
+  mix,
+  named,
+  path,
+  polygon as exactly,
+} from "./draw.ts";
 import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import { clamp, cycle, lerp, smoothstep } from "./kit.ts";
@@ -80,6 +88,19 @@ import {
 } from "./tube.ts";
 
 const LENGTH = 4;
+/** How far an outline may stray from its sampled points, a thousandth of the length: a third of a pixel on an animal 330 px long (#240). */
+const TOL = LENGTH / 1000;
+
+/**
+ * A polygon through the points the eye can tell apart: those more than
+ * TOL off the chord between the points kept beside them. The body bends
+ * with every beat of the flukes, so what is drawn of it is drawn anew
+ * each frame (#240).
+ */
+const polygon = (
+  pts: readonly Vec[],
+  opts?: Parameters<typeof exactly>[1],
+): ReturnType<typeof exactly> => exactly(P.simplifiedLoop(pts, TOL), opts);
 const STATIONS = 72;
 const SCLERA = "#fbfaf7";
 const GAPE = "#c98d92";
@@ -1786,7 +1807,19 @@ export function drawCetacean(
       tone: kBody,
     });
   }
-  const segs = drawSegments(cam, st, styles, order, new Map(), tone, b.outline);
+  const segs = drawSegments(
+    cam,
+    st,
+    styles,
+    order,
+    new Map(),
+    tone,
+    b.outline,
+    {
+      tol: TOL,
+      keep: true,
+    },
+  );
   const behind: Element[] = [];
   const over: Element[] = [];
   // A fin behind the body is drawn only where some of it shows past the

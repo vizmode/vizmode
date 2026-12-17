@@ -33,7 +33,15 @@ import {
 import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element } from "./draw.ts";
-import { circle, ellipse, group, mix, named, path, polygon } from "./draw.ts";
+import {
+  circle,
+  ellipse,
+  group,
+  mix,
+  named,
+  path,
+  polygon as exactly,
+} from "./draw.ts";
 import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import { clamp, cycle, lerp, smoothstep } from "./kit.ts";
@@ -79,6 +87,18 @@ const SCLERA = "#fbfaf7";
 const GAPE = "#d9939a";
 const TOOTH = "#f4f0e2";
 const LENGTH = 4;
+/** How far an outline may stray from its sampled points, a thousandth of the length: a third of a pixel on an animal 330 px long (#240). */
+const TOL = LENGTH / 1000;
+
+/**
+ * A polygon through the points the eye can tell apart: those more than
+ * TOL off the chord between the points kept beside them. A count that
+ * moves the body draws what it moves anew each frame (#240).
+ */
+const polygon = (
+  pts: readonly Vec[],
+  opts?: Parameters<typeof exactly>[1],
+): ReturnType<typeof exactly> => exactly(P.simplifiedLoop(pts, TOL), opts);
 const STATIONS = 84;
 /** The head's stations, from the snout back to the jaw's angle. */
 const HEAD = 12;
@@ -1231,7 +1251,10 @@ export function drawReptile(b: ReptileBuild, rootKey = "reptile"): Element[] {
     under.set(which(i), list.map(which));
   }
   const segOrder = order.map(which);
-  const segs = drawSegments(cam, st, styles, segOrder, under, tone, b.outline);
+  const segs = drawSegments(cam, st, styles, segOrder, under, tone, b.outline, {
+    tol: TOL,
+    keep: true,
+  });
   const above = cam.sin > 0.9;
   const legEl = (leg: Leg) =>
     drawLeg(
