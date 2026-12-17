@@ -45,6 +45,11 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/American_flamingo",
       "facts": "120 to 145 cm tall; the wing coverts red, and the primary and secondary flight feathers black; the bill pink and white with an extensive black tip; the legs entirely pink; the unipedal stance"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Flamingo",
+      "facts": "the middle joint on their legs being their ankle, not their knee; usually stand on one leg with the other tucked beneath the body; the pink or reddish colour from carotenoids in their diet of animal and plant plankton, turning a pale pink if not fed carotene at levels comparable to the wild; bills used upside-down"
     }
   ],
   "checked": [
@@ -52,6 +57,11 @@
       "by": "VizMode's maintainers",
       "at": "2026-12-15",
       "how": "drawn by Avian with every listed part labeled, calm, alert, stalking and in display, walking at a half step, resting on one leg, feeding and in flight, in both themes, read as itself (notebooks/assets.md)"
+    },
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Avian resting on one leg, the tucked leg folded back at the ankle under the belly, and with the leg's bones drawn (bones), the knee inside the body above the ankle, labeled, in both themes (notebooks/assets.md, \"the flamingo's leg\")"
     }
   ]
 }

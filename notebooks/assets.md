@@ -3287,3 +3287,38 @@ Zoomed views covered the platypus's forefoot on land and swimming, its spur and 
 - a platypus's cheek pouches, and the horny pads that replace its teeth;
 - the young: a puggle in the pouch, or a nursing platypus, which has no teats;
 - digging in, the echidna's other defense, and the platypus's burrow.
+
+## 2026-12-17: the flamingo's leg, folded and its bones (#240)
+
+The species fleet left the American flamingo out until Avian grew for it, and Avian grew its waders the same day: the long neck in an S, the bent bill fed upside down, the long legs bending back at the ankle, pink, red wings and black flight feathers (penguins and waders, above). Asked again for the five things a flamingo is, the sheets showed two still missing.
+
+- _The tucked leg folded like a knee._ Resting on one leg, the near leg's foot was drawn to a point ahead of the hips, so the ankle hung forward and down: the bend people mistake for a knee, drawn as a knee. A flamingo stands "on one leg with the other tucked beneath the body" (Wikipedia, "Flamingo"), and the joint folds the one way it can, at the ankle, back.
+- _Nothing showed where the knee is._ The flamingo's "middle joint on their legs being their ankle, not their knee" (the same article) was its `ankle`, labeled; the knee it is mistaken for was nowhere, so a lesson could not point at it.
+
+**What grew** (`scene/src/avian.ts`), as data and parameters of every bird:
+
+- _The fold._ A long leg tucked up turns about its knee, which `legsOf` now keeps for every leg: the tibiotarsus swings back and down and the shank forward and up under the belly, each bone keeping its length as it turns. Folded into the feathers, the tucked leg is drawn behind the body. Judged from photographs of resting flamingos, herons and storks (`TUCK`): the shin turned to 128° below +x (52° below level, back), the shank to 34° above level, forward, and the knee drawn up a fifth of the body's half-depth.
+- _`bones: true`._ The near leg's bones above what shows, drawn through the feathers as an X-ray shows them: the hip joint, the femur running forward and down to the knee, inside the body, and the tibiotarsus from the knee down to where the leg leaves the feathers. On a long leg the bone runs on, bare, to the ankle, so the knee lies up the shin's own line; on a short leg the ankle is where the leg leaves the feathers, and the bone rises forward from it to the knee. `knee` is an anchor while the bones are drawn. Judged from bird skeletons, as shares of the body's half-depth (`BONES`): the knee 0.62 up from where the leg shows (a short leg's at 20° over the body's axis), the femur 0.5 long, rising back from the knee 55° off the axis. The femur is measured against the body's depth, not its length, so the hip joint stays inside the body: Avian sets a wader's legs where its tilted body is lowest, toward the rear, where the body is thin, and a femur of a flamingo's true share (about a third of the tibiotarsus) would stand out of its back.
+- _A part named only while it is drawn._ Avian gains the `absent` hook: without `bones`, `knee` and `femur` are refused with why and how, "a bird's knee and femur are inside its body, under the feathers; the joint that shows partway down the leg, bending back, is its ankle ("ankle" on a long leg): give "bones": true".
+
+The assets list the parts a bird draws at rest, so they do not list the knee; Avian has no `PLAN_SHOWS`, and adding `{ "bones": true }` would rewrite all thirteen birds' assets for a part drawn on request.
+
+**Pink.** The flamingo is drawn in the colors its sources give (#f08a9c, red coverts, black primaries). Its color "comes from carotenoids in their diet", and "they may turn a pale pink if they are not fed carotene" (Wikipedia, "Flamingo"); a lesson fades it by setting `color` and `plumage` from one beat to the next, so nothing grew for it.
+
+**The species.** The American flamingo's spec cites Wikipedia's "Flamingo" besides its own article (the ankle, the stance, the carotenoids, the bill used upside down) and records the check below. Its asset is written again: `b9b29cac2abf0ae1`, following `31689ce9c7f4a398`.
+
+**What changed of what was there.** 560 drawings of Avian, plain and every bird species, facing left, in each mood, in each pose whole, half in and in alert, through a step at four points, in flight at two points of a flap, perched, with wings raised, beak open and neck stretched, drawn by origin/main's scene package (89e50267) and by this branch, digested with `drawingDigest`:
+
+- the twelve resting drawings of the three long-legged birds (the American flamingo, the great blue heron and the white stork; plain, half in, alert, facing left), each on purpose: the tucked leg folds back;
+- the American flamingo's box in all its 36 drawings: the box of a grown build is the union of its standing poses, rest among them, and the folded ankle reaches 0.17 further behind (x0 −1.98 to −2.15). The heron's and the stork's boxes hold their fold already.
+
+Every other mark, box, anchor and refusal is the same; no anchor moved. The Callouts corpus's four wader layouts (the flamingo at rest and in flight, the heron and the stork at rest) measure the same, warnings, lengths and crossings; the flamingo's two are drawn a little smaller, by its wider box.
+
+**Looked at.** The flamingo calm, feeding, on one leg, with its bones standing and on one leg, and mid-step facing left, every listed part labeled, in both themes, with the leg and the bones zoomed; the heron and the stork on one leg; a robin, a mallard and a falcon with their bones. The sheets found:
+
+- the folded ankle at first stood out above the back, the shin drawn up by a share of its own length, longer than the body is deep: it is now drawn up by a share of the body's depth;
+- the hip joint stood out of the body behind, and then above it, the femur measured against the body's length: it is now measured against its depth;
+- the tibiotarsus drawn down to the ankle lay over the bare shin and hid its pink: it now stops where the leg leaves the feathers.
+
+**Left.** A grown bird's box does not hold its flight: the flamingo's spread wings and outstretched neck reach past it either side, as on main, since the box is the union of the poses that stand. Holding flight would move every drawing of the six grown birds; it is left for a change of its own.
+

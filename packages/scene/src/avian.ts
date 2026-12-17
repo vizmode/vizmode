@@ -221,6 +221,8 @@ export interface AvianBuild {
   readonly stride?: number;
   /** An open wing's length, shoulder to tip, from its wingspan. */
   readonly reach?: number;
+  /** The leg's bones drawn through the feathers: the femur and the knee. */
+  readonly bones?: boolean;
 }
 
 /** Each pose: how it tilts and where its wings and legs go. */
@@ -1513,6 +1515,8 @@ function drawHead(r: Rig, plumage: Plumage, back: Tones): Element {
 interface LegLay {
   readonly key: "leg" | "legFar";
   readonly hip: Vec;
+  /** The knee, in the feathers, where the tibiotarsus begins. */
+  readonly knee: Vec;
   /** A long leg's ankle, where it bends back; none on a short leg. */
   readonly ankle: Vec | null;
   readonly foot: Vec;
@@ -1560,15 +1564,33 @@ function legsOf(r: Rig): LegLay[] {
       if (stepping !== null) {
         target = add(target, stepOffset(stepping, 0.32 * h, 0.38 * h));
       }
-      // Tucked up at rest, the ankle forward and the foot folded back
-      // up into the belly; in flight, trailing straight behind.
-      target = lerp2(target, add(hip, [0.34 * h, 0.03 * h]), tucked);
+      // In flight, trailing straight behind.
       target = lerp2(
         target,
         add(hip, turn([-(shin + shank), 0], r.tilt - 8)),
         tuck,
       );
-      const { joint, end } = twoBone(hip, target, shin, shank, -1);
+      let { joint, end } = twoBone(hip, target, shin, shank, -1);
+      // The knee, in the feathers up the shin's own line: the
+      // tibiotarsus runs on from it to the ankle.
+      const hidden = BONES.knee * b.across;
+      let knee = add(
+        hip,
+        scaled(unit([hip[0] - joint[0], hip[1] - joint[1]]), hidden),
+      );
+      let top = hip;
+      if (tucked > 0) {
+        // Tucked up at rest, it folds as it bends, at the ankle, back:
+        // the knee drawn up a little, the tibiotarsus swung back and
+        // down about it, the ankle behind, the shank folded forward and
+        // up under the belly. Each bone keeps its length as it turns.
+        knee = add(knee, scaled(r.n, TUCK.lift * b.across * tucked));
+        const shinAt = lerp(angleOf(hip, joint), TUCK.shin, tucked);
+        const shankAt = lerp(angleOf(joint, end), TUCK.shank, tucked);
+        top = add(knee, turn([hidden, 0], shinAt));
+        joint = add(top, turn([shin, 0], shinAt));
+        end = add(joint, turn([shank, 0], shankAt));
+      }
       const lifted = end[1] - ground;
       const toes =
         tuck > 0.5
@@ -1580,7 +1602,7 @@ function legsOf(r: Rig): LegLay[] {
               : webbed
                 ? [-22, 12, 160]
                 : [-14, 8, 160];
-      out.push({ key, hip, ankle: joint, foot: end, toes });
+      out.push({ key, hip: top, knee, ankle: joint, foot: end, toes });
       continue;
     }
     // Standing, the foot is under the hip on the ground; tucked, it
@@ -1605,9 +1627,28 @@ function legsOf(r: Rig): LegLay[] {
         : webbed
           ? [-22, 12, 160]
           : [-14, 8, 160];
-    out.push({ key, hip, ankle: null, foot, toes });
+    // A short leg shows its shank alone, the ankle where it leaves the
+    // feathers and the knee hidden forward and up from it.
+    const knee = add(
+      hip,
+      turn([BONES.knee * b.across, 0], front ? 90 : r.tilt + BONES.short),
+    );
+    out.push({ key, hip, knee, ankle: null, foot, toes });
   }
   return out;
+}
+
+/**
+ * A long leg tucked up at rest (notebooks/assets.md, "the flamingo's
+ * leg"): how far the knee is drawn up, as a share of the body's
+ * half-depth, and the angles, in degrees from +x, the shin and the
+ * shank turn to, the ankle back and down, the shank forward and up.
+ */
+const TUCK = { lift: 0.2, shin: -128, shank: 34 } as const;
+
+/** The direction from `a` to `c`, in degrees from +x. */
+function angleOf(a: Vec, c: Vec): number {
+  return (libm.atan2(c[1] - a[1], c[0] - a[0]) * 180) / Math.PI;
 }
 
 /** The point `t` of the way from `a` to `c`; `a` itself at 0. */
@@ -1689,6 +1730,63 @@ function drawLegs(r: Rig, plumage: Plumage): Element[] {
   return out;
 }
 
+/**
+ * The near leg's bones above what shows, where the feathers hide them
+ * (notebooks/assets.md, "the flamingo's leg"): from the hip joint the
+ * femur runs forward and down to the knee, inside the body, and from
+ * the knee the tibiotarsus runs down to where the leg leaves the
+ * feathers. On a long leg it runs on, bare, to the ankle, the joint
+ * that bends back partway down, so the knee lies up the shin's own
+ * line; on a short leg the ankle is where the leg leaves the feathers,
+ * and the bone rises forward from it to the knee. Judged from bird
+ * skeletons: the knee BONES.knee of the body's half-depth up from where
+ * the leg shows (a short leg's at BONES.short degrees over the body's
+ * axis), and the femur BONES.femur of it too, rising back from the knee
+ * BONES.femurUp degrees off the axis, so it stays inside the body.
+ */
+const BONES = { knee: 0.62, short: 20, femur: 0.5, femurUp: 55 } as const;
+
+const BONE = "#efe6d2";
+
+/** The near leg's hip joint, knee and where its tibiotarsus leaves the feathers. */
+function bonesOf(r: Rig): { hip: Vec; knee: Vec; top: Vec } {
+  const { b } = r;
+  const leg = legsOf(r)[1]!;
+  // The femur runs back and up from the knee to the hip joint.
+  const hip = add(
+    leg.knee,
+    turn(
+      [BONES.femur * b.across, 0],
+      b.face === "front" ? 90 : r.tilt + 180 - BONES.femurUp,
+    ),
+  );
+  return { hip, knee: leg.knee, top: leg.hip };
+}
+
+function unit(v: Vec): Vec {
+  const d = Math.hypot(v[0], v[1]) || 1;
+  return [v[0] / d, v[1] / d];
+}
+
+/** The leg's hidden bones drawn through the feathers, as an X-ray shows them. */
+function drawBones(r: Rig): Element {
+  const { hip, knee, top } = bonesOf(r);
+  const edge = mix(BONE, DARK, 0.55);
+  const bone = (key: string, a: Vec, c: Vec): Element =>
+    group({ key }, [
+      line(a, c, { key: "edge", color: edge, width: 0.06, cap: "round" }),
+      line(a, c, { key: "shaft", color: BONE, width: 0.036, cap: "round" }),
+    ]);
+  const joint = (key: string, at: Vec, size: number): Element =>
+    circle(size, { key, at, fill: BONE, stroke: edge, width: 0.012 });
+  return group({ key: "bones" }, [
+    bone("femur", hip, knee),
+    bone("tibiotarsus", knee, top),
+    joint("hipJoint", hip, 0.04),
+    joint("knee", knee, 0.042),
+  ]);
+}
+
 /** Barred or spotted breast marks, upright however the body leans. */
 function breastMarks(r: Rig, plumage: Plumage): Element[] {
   const { b } = r;
@@ -1755,7 +1853,9 @@ export function drawAvian(
   const wingTones =
     b.plumage.wing === undefined ? tones : tonesOf(b.plumage.wing);
   out.push(drawWing(r, "wingFar", wingTones.shade, true));
-  out.push(...(tucked ? legs : front ? [] : legs.slice(0, 1)));
+  // A leg tucked up at rest is folded into the belly's feathers.
+  const folded = !tucked && b.legs === "long" && (r.pose.oneLeg ?? 0) > 0.5;
+  out.push(...(tucked ? legs : front ? [] : folded ? legs : legs.slice(0, 1)));
   // The tail: a wedge from the rump, back and down, its end notched,
   // square or drawn to a point.
   const tl = b.tail;
@@ -1842,8 +1942,11 @@ export function drawAvian(
       ),
     ]),
   );
-  out.push(...(tucked ? [] : front ? legs : legs.slice(1)));
+  out.push(...(tucked || folded ? [] : front ? legs : legs.slice(1)));
   out.push(drawWing(r, "wing", wingTones.lit, false));
+  if (b.bones === true) {
+    out.push(drawBones(r));
+  }
   // A long neck, from the front of the body to the head, narrowing.
   if (r.neck !== null) {
     out.push(
@@ -1981,6 +2084,7 @@ export function avianAnchors(
     feet: standingFoot(r),
     belly: r.body,
     ...(r.neck === null ? {} : { neck: r.neck[r.neck.length >> 1]! }),
+    ...(b.bones === true ? { knee: bonesOf(r).knee } : {}),
   };
   return b.facing === "left"
     ? Object.fromEntries(
@@ -2251,6 +2355,8 @@ const props = z.object({
   /** How low it crouches, poised to strike, 0 to 1. */
   crouch: z.number().optional(),
   stride: z.number().default(0),
+  /** The leg's bones drawn through the feathers. */
+  bones: z.boolean().default(false),
   perch: z.boolean().default(false),
   facing: z.enum(["right", "left"]).default("right"),
 });
@@ -2397,6 +2503,7 @@ function buildOf(p: Props): AvianBuild {
     ...(p.retract ? { retract: true } : {}),
     ...(crouch === 0 ? {} : { crouch }),
     ...(p.stride === 0 ? {} : { stride: p.stride }),
+    ...(p.bones ? { bones: true } : {}),
   };
   return p.span === undefined ? build : spanned(build, p.span);
 }
@@ -2429,12 +2536,22 @@ const LONG_LEGS = 2.2;
 
 export const Avian = component({
   describe:
-    'A bird. Built from its parts, in profile: asset names a species, a ready build, as scene_library {"assets": "…"} finds them; the props given beside it change its build. face: side, or front (a facial disc and both eyes turned to you, the beak pointing down, feet apart, whichever way its body faces); beak: short, hook, long, flat, bent (a filter bill, bent down at the middle); tail: notched, square, pointed; tufts: true (ear tufts on a front face, a crest on a side one); comb: a color for a comb and wattles; tailUp: degrees the tail is carried up; iris: a color, for a great round eye; brow (shading the eye) and talons (hooked claws): true; markings: none, bars, spots on the breast. legs: short, or long (a wader\'s, bending backward at the ankle); feet: perching, webbed; flippers: true (stiff, narrow wings, a penguin\'s); span: wingspan over length, bill to tail, as references give both, sets how far open wings reach in flight. posture: degrees the body leans up when perched (26, to 80 nearly upright). proportions scales length, girth, head, beak, wing, tail and height (legs) from 1, and neck from 1 to a long S (20); retract: true folds a long neck back in flight. color is its back and wings; plumage gives breast, face, legs, beak, tail and wing colors, each taken from the back unless given, and cheek (pale under a dark hood, parted by a dark stripe from the eye, a falcon\'s), throat (a hummingbird\'s gorget), collar (a ring at the neck, a drake mallard\'s), neck, ear (a patch behind the eye), eyeRing, stripe (from the beak round the eye to the throat), crown (from the beak over the eye to the nape), band (across the breast), primaries (the flight feathers), mandible (the lower) and billTip; outline: a color for a cartoon line, heavy round the bird and thin inside; without one, figures are flat, parts told apart by tone: use it sparingly, to stand a figure off a busy picture. pose: perch, peck (feeding, at the ground or the water), fly, swim (underwater), rest (on one leg), toboggan (on the belly, flippers only); amount (0 to 1) carries it in. mood: calm, alert, stalking, display; crouch (0 to 1) lowers it. stride counts steps (animate a param from 0 to 3 for three), a bird on short legs rocking side to side, its wings swinging out. wings (0 folded to 1 raised) and flap (count wingbeats: animate a param from 0 to 3 for three) move the wings; mouth (0 to 1) opens the beak; eyes (1 open, 0 shut); head tips the head up by degrees; neck (0 to 1) stretches it, as in a gulp; each given wins over the mood\'s. perch: true draws a branch under its feet. facing: right or left. Anchors: beak (its tip), mouth, eye, head (its top), wing, tail (its tip), feet, belly, and neck (its middle) on a long neck. Keyed parts include head, beak, eye, wing, tail, body, breast, leg, and as built neck, ankle, web, earPatch, eyeRing, stripe, crown, band, primaries. An invisible path keyed "gullet" runs from the mouth to the belly, so {"along": "bird.gullet", "param": "s", "orient": true} swallows prey head first.',
+    'A bird. Built from its parts, in profile: asset names a species, a ready build, as scene_library {"assets": "…"} finds them; the props given beside it change its build. face: side, or front (a facial disc and both eyes turned to you, the beak pointing down, feet apart, whichever way its body faces); beak: short, hook, long, flat, bent (a filter bill, bent down at the middle); tail: notched, square, pointed; tufts: true (ear tufts on a front face, a crest on a side one); comb: a color for a comb and wattles; tailUp: degrees the tail is carried up; iris: a color, for a great round eye; brow (shading the eye) and talons (hooked claws): true; markings: none, bars, spots on the breast. legs: short, or long (a wader\'s, bending backward at the ankle); feet: perching, webbed; flippers: true (stiff, narrow wings, a penguin\'s); span: wingspan over length, bill to tail, as references give both, sets how far open wings reach in flight. posture: degrees the body leans up when perched (26, to 80 nearly upright). proportions scales length, girth, head, beak, wing, tail and height (legs) from 1, and neck from 1 to a long S (20); retract: true folds a long neck back in flight. color is its back and wings; plumage gives breast, face, legs, beak, tail and wing colors, each taken from the back unless given, and cheek (pale under a dark hood, parted by a dark stripe from the eye, a falcon\'s), throat (a hummingbird\'s gorget), collar (a ring at the neck, a drake mallard\'s), neck, ear (a patch behind the eye), eyeRing, stripe (from the beak round the eye to the throat), crown (from the beak over the eye to the nape), band (across the breast), primaries (the flight feathers), mandible (the lower) and billTip; outline: a color for a cartoon line, heavy round the bird and thin inside; without one, figures are flat, parts told apart by tone: use it sparingly, to stand a figure off a busy picture. pose: perch, peck (feeding, at the ground or the water), fly, swim (underwater), rest (on one leg), toboggan (on the belly, flippers only); amount (0 to 1) carries it in. mood: calm, alert, stalking, display; crouch (0 to 1) lowers it. stride counts steps (animate a param from 0 to 3 for three), a bird on short legs rocking side to side, its wings swinging out. wings (0 folded to 1 raised) and flap (count wingbeats: animate a param from 0 to 3 for three) move the wings; mouth (0 to 1) opens the beak; eyes (1 open, 0 shut); head tips the head up by degrees; neck (0 to 1) stretches it, as in a gulp; each given wins over the mood\'s. perch: true draws a branch under its feet. bones: true draws the leg\'s bones through the feathers, the femur and the knee inside the body above the ankle. facing: right or left. Anchors: beak (its tip), mouth, eye, head (its top), wing, tail (its tip), feet, belly, neck (its middle) on a long neck, and knee with bones. Keyed parts include head, beak, eye, wing, tail, body, breast, leg, and as built neck, ankle, knee and femur (with bones), web, earPatch, eyeRing, stripe, crown, band, primaries. An invisible path keyed "gullet" runs from the mouth to the belly, so {"along": "bird.gullet", "param": "s", "orient": true} swallows prey head first.',
   props,
   presets: "asset",
   fixes: { outline: "outline" },
   blends: ["pose", "amount"],
   render: (p: Props, ctx) => drawAvian(buildIn(p, ctx), "bird", "Avian", true),
   anchors: (p: Props, ctx) => avianAnchors(buildIn(p, ctx)),
+  absent: (p: Props) =>
+    p.bones
+      ? {}
+      : {
+          knee: KNEE_HIDDEN,
+          femur: KNEE_HIDDEN,
+        },
   bounds: (p: Props) => avianBounds(buildOf(p)),
 });
+
+/** Why a bird's knee is not drawn, and how to draw it. */
+const KNEE_HIDDEN = `a bird's knee and femur are inside its body, under the feathers; the joint that shows partway down the leg, bending back, is its ankle ("ankle" on a long leg): give "bones": true to draw the leg's bones through the feathers`;

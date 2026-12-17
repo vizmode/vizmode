@@ -224,6 +224,98 @@ void suite("Avian's penguins and waders", () => {
     assert.ok(boxOf(heron, "head").x0 > boxOf(heron, "body").x1, "out ahead");
   });
 
+  void test("a wader's tucked leg folds back at the ankle, its foot under the belly", () => {
+    // Marks keyed under the near leg: its shin and shank, as lines.
+    const bone = (f: Frame, part: string): [Vec, Vec] => {
+      const m = f.marks.find((x) => x.key.endsWith(`/leg/${part}`))!;
+      const pts = m.path[0]!.pts;
+      return [
+        [pts[0]!, pts[1]!],
+        [pts.at(-2)!, pts.at(-1)!],
+      ];
+    };
+    const len = (s: [Vec, Vec]) =>
+      Math.hypot(s[1][0] - s[0][0], s[1][1] - s[0][1]);
+    for (const name of WADERS) {
+      const calm = draw({ asset: name });
+      const rest = draw({ asset: name, pose: "rest" });
+      const [top, ankle] = bone(rest, "shin");
+      const [, foot] = bone(rest, "shank");
+      const body = boxOf(rest, "body");
+      // The ankle is behind where the shin leaves the body and below
+      // the belly; the shank folds forward again, the foot ahead of the
+      // ankle, under the body.
+      assert.ok(ankle[0] < top[0] - 0.3, `${name} ankle back`);
+      assert.ok(ankle[1] < body.y0, `${name} ankle below`);
+      assert.ok(foot[0] > ankle[0] + 0.3, `${name} foot forward`);
+      assert.ok(foot[1] > ankle[1], `${name} foot up`);
+      // Each bone keeps its length folded.
+      for (const part of ["shin", "shank"]) {
+        assert.ok(
+          Math.abs(len(bone(rest, part)) - len(bone(calm, part))) < 1e-6,
+          `${name} ${part}`,
+        );
+      }
+      // Folded into the feathers, it is drawn behind the body.
+      const order = rest.marks.map((m) => m.key);
+      const first = (k: string) => order.findIndex((x) => x.includes(k));
+      assert.ok(first("/leg/") < first("/body"), name);
+    }
+  });
+
+  void test("bones draws the knee inside the body, above the ankle", async () => {
+    for (const name of [...WADERS, "mallard", "peregrine_falcon"]) {
+      const plain = draw({ asset: name });
+      assert.ok(!keys(plain).has("knee"), name);
+      assert.equal(plain.nodes.get("n")!.anchors["knee"], undefined, name);
+      const f = draw({ asset: name, bones: true });
+      for (const k of ["femur", "knee", "tibiotarsus", "hipJoint"]) {
+        assert.ok(keys(f).has(k), `${name} ${k}`);
+      }
+      const knee = anchor(f, "knee");
+      assert.ok(within(f, "body", knee), `${name} knee in the body`);
+      // Every other mark draws as without the bones.
+      assert.deepEqual(
+        f.marks.filter((m) => !m.key.includes("/bones/")),
+        plain.marks,
+        name,
+      );
+    }
+    // A long leg's knee lies above the ankle, up the shin's own line.
+    const flamingo = draw({ asset: "american_flamingo", bones: true });
+    const ankle = boxOf(flamingo, "ankle");
+    assert.ok(anchor(flamingo, "knee")[1] > ankle.y1 + 1, "above the ankle");
+    // Named only while drawn, and the refusal says where it is.
+    const label = (props: Record<string, unknown>) =>
+      evaluateScene(
+        {
+          name: "t",
+          nodes: [
+            { id: "n", use: "Avian", props },
+            {
+              id: "c",
+              use: "Callouts",
+              props: { labels: [{ to: "n.knee", text: "knee" }] },
+            },
+          ],
+          params: {},
+          camera: {},
+        },
+        STANDARD_COMPONENTS,
+        shaper,
+        { assets: PINS },
+      );
+    await label({ asset: "american_flamingo" }).pending;
+    const e = errors(label({ asset: "american_flamingo" }));
+    assert.equal(e.length, 1, e.join(" "));
+    assert.match(e[0]!, /"n\.knee" is not drawn now/);
+    assert.match(e[0]!, /is its ankle.*give "bones": true/);
+    assert.deepEqual(
+      errors(label({ asset: "american_flamingo", bones: true })),
+      [],
+    );
+  });
+
   void test("each mood changes the body as a bird's does, and a number given wins", () => {
     const y = (f: Frame, a: string) => anchor(f, a)[1];
     const calm = draw(WADER);
