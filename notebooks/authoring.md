@@ -3876,7 +3876,7 @@ Play pressed before a turn's moments are all drawn plays at once. A part not yet
 
 A first version drew what was left all at once as a turn began (`warmAll`). A beat's moments take up to 532 ms on the M1 Max, about 2 s on a phone, and pressing play could have frozen the page that long, a stall no check counts. `warmAll` remains for drawing that no one waits on, as in the tests.
 
-A moment costs about what a frame of it costs, plus what it makes. So one tick holds at most one frame's work and that moment's parts, on a picture standing still. One stall remains. The costliest moment is a state that brings a figure in, up to 168 ms on the M1 Max (a water lily's flower opening), about 670 ms on a phone, in one still tick. That moment is moved from the first played frame, where the figure would otherwise be drawn, not added.
+A moment costs about what a frame of it costs, plus what it makes. So one tick holds at most one frame's work and that moment's parts, on a picture standing still. One stall remains: a state that brings a figure in, drawn in one still tick. That moment is moved from the first played frame, where the figure would otherwise be drawn, not added. Its worst was measured at 168 ms on the M1 Max under load (a water lily's flower opening); the next section measures it again, finds why, and cuts it.
 
 **The library under the new count** (scratchpad `warm/`; each species in each of its plan's shows, each pose prop carried by a param from rest to 1, or to 1.3 for a count, in a beat of an add, a line and an animate). 3,046 cases drew, 21 plans. Columns:
 - **kept**: parts never counted, the count before;
@@ -3902,7 +3902,7 @@ The 475 cases over in both are the whole-body drives the earlier rounds measured
 **What warming costs**, on the M1 Max:
 - A beat with one motion draws 11 moments, or 20 for the fan worm with its nine steps.
 - All of them took at most 532 ms (a lion's mane jellyfish coiling) and typically 20 to 100 ms.
-- The costliest single moment took 168 ms (a water lily's flower opening, its state as it arrives), about 670 ms on a mid phone. That is a frame of that figure's arrival, moved to a tick on a still picture before the beat plays.
+- The costliest single moment took 168 ms (a water lily's flower opening, its state as it arrives), about 670 ms on a mid phone. That is a frame of that figure's arrival, moved to a tick on a still picture before the beat plays. It is now 34–37 ms in a new process and 11–14 ms once the code is compiled (next section).
 - The check now draws these moments too. A moving beat's check took 0.05 to 0.3 s longer (the peacock worm 0.31 to 0.37 s, a tiger's `wag` 0.02 to 0.28 s).
 
 **Limits:**
@@ -3914,3 +3914,89 @@ The 475 cases over in both are the whole-body drives the earlier rounds measured
 - scene/test/warm.test.ts:
   - a fan worm withdrawn and played at 60 frames a second draws crowns in frames, past 12,500 numbers, unless the turn was warmed first; warmed, it draws no part and adds to none;
   - the order of moments, the ranges a part is given and its steps.
+
+## A figure's arrival: not moved to a worker, cut at its cause (2026-12-17)
+
+**The question.** A figure's arrival is drawn in one tick on the viewer's main thread, the stall the warming section above leaves. Could the drawing (fold, evaluate, kept parts, warming) run in a Worker, so that the main thread only applies the result to the DOM?
+
+**Measured first**, in Node, on the viewer's own code paths. A white water lily's `open` is carried by a param from 0 to 1, in a beat of an add, a line and an animate. The scene's `Player` draws it as the viewer's playback does, the viewer's `Renderer` draws each frame into a stand-in DOM, and the M1 Max runs it under other sessions' load. The scripts were scratch, not kept.
+
+- **The arrival tick is all evaluation.** It is `Player.warm`'s first moment, which draws to no screen: no DOM work at all. In a new process it took 68–78 ms, and 36–47 ms once the plan's code was compiled. (The 168 ms recorded above was the same moment on a loaded computer.)
+- **A frame while it opened:**
+  - evaluate, 8–9 ms;
+  - the renderer's own work, 1.2–1.3 ms: 228 attribute writes over 436 elements. Style, layout and paint come after, and a browser is needed to measure them.
+- **What would cross.** A frame's marks, view and caption, structured-cloned: 205 KB a frame, 1.35–1.85 ms on the M1 Max for the clone alone, so about 6–7 ms a frame on a phone. An arrival would add nothing to that: its parts stay with the fold, where they are kept.
+
+**Constraints:**
+
+- **Everything that keeps state moves together.** Kept parts are keyed by node and live with the fold and evaluation, and warming is their making. So the worker would hold the whole `Player`, with:
+  - the fonts and the shaper;
+  - MathJax;
+  - the searches (`Player.ahead`);
+  - the pictures and assets, which the MCP view gets through the host's tool calls on the main thread;
+  - each library version's compiled components.
+
+  Playback asks the player synchronously, many times a tick: `frame`, `end`, `caption`, `duration`, `still`, `warm`, `ahead`, plus `scrub`, `#traced` and `held` under a drag. Each would become a message and an answer a frame later.
+- **Where a worker may start.** A worker's script must be same-origin, or a `blob:` or `data:` URL, and CSP governs it through `worker-src`, which falls back to `child-src`, then `script-src`, then `default-src`.
+  - **Claude Desktop and claude.ai:** the view is a `sandbox="allow-scripts"` frame with an opaque origin, so nothing is same-origin. The policy is `default-src 'none'; script-src 'unsafe-inline'`, plus the resource's `connectDomains` (`notebooks/foundations.md`, `e2e/app.e2e.ts`, `mcp/e2e/claude-view.ts`). That allows no `blob:` or `data:` script, so no worker can start. This comes from the hosts' documented policy, which the e2e emulates, not from a probe inside Claude, but it matches it in every respect a worker needs.
+  - **The hosted story frame:** our own `STORY_CSP` (`site/src/security.ts`) is the same policy, so no worker today. Adding `worker-src blob:` is ours to decide.
+  - **The local viewer:** served from `127.0.0.1` with no CSP, so a worker could start.
+
+**Decision: no worker.**
+
+- The hosts where most people see a story cannot start one, so they would fall back to the main thread, and the stall would stay exactly where it matters.
+- Where one could start, it would add the clone to every frame of every story, about 6–7 ms of a phone's 16.7, to save one tick per figure's arrival.
+- And the tick itself turned out to be mostly redundant work (below).
+
+**What a water lily's arrival spent**, by CPU profile, compiled, about 40 ms:
+
+1. **Its box, 18 ms.** `bounds` draws the whole plant in every state it may take, so that the box holds still: wilted or not, bent either way by the wind, grown and in fruit. That is 8 drawings. An aquatic neither sways nor wilts, and its drawing reads only `grow` and `open`, so 6 of them drew the same picture again. A cactus does not sway either, and any plant without wind (`wind: 0`) bends neither way.
+2. **What it does not draw, 10.6 ms.** The evaluator asked each node's `absent` hook on every evaluation, wanted or not. Plant answers it by drawing itself at every stage, `grow` 0 to 6: 7 more drawings. It is read only to say why a name that reaches for a part is refused.
+3. **Its anchors, 2.7 ms**, and on every frame after. Plant's `anchors` and `parts` drew the whole plant again, keyed by the context. But a render's context is the memo's recording wrapper, so the key never matched the render's own drawing. Outside a render, a kept part is not taken from the memo but drawn afresh, so this was the costlier drawing.
+4. **The drawing itself**, about 8 ms, most of it the flower's cup.
+
+**The fixes, at those causes:**
+
+- **`bounds`** draws only the states that draw differently:
+  - no wilt or bend for an aquatic;
+  - no bend for a cactus;
+  - no bend for any plant without wind.
+- **`absent`** becomes a question asked on demand. `NodeInfo.absent` is now a function from a part's name to why it is not drawn. The evaluator asks the hook only the first time a name reaches into the node (a label, a focus, a place or an expression), on a loop budget of its own (`withLoopBudget`), and keeps the answer. A hook that throws then says nothing, rather than failing whatever asked. Plant is the only component with the hook.
+- **`nowOf`** keys the drawing by its props alone, plus whether it is drawn in a frame. A plant's drawing reads nothing else of its context, which it holds only to keep its parts apart. The render stores its drawing there, and the anchors, parts and `absent` of that frame read it.
+
+**Checked:** for every plant species (11), in seven states, the box, parts, anchors, every reason `absent` gives, the marks and the issues are the same before and after (77 cases, compared byte for byte). The states are:
+
+- alone;
+- without wind;
+- in wind with roots;
+- under the lens at `grow` 0.5;
+- at `grow` 2;
+- opening at `grow` 5;
+- swaying and wilting.
+
+**Measured**, the same scripts, before and after alternated twice:
+
+|                                          | before         | after          |
+| ---------------------------------------- | -------------- | -------------- |
+| the arrival tick, in a new process       | 72.8–77.5 ms   | 33.8–36.5 ms   |
+| the arrival tick, code compiled (median) | 40.2–47.5 ms   | 11.4–13.6 ms   |
+| a frame while it opens (mean of 453)     | 9.1–9.2 ms     | 3.6–3.7 ms     |
+
+On a mid phone (times 4) that is about 300 ms to 140 ms for the first arrival, and 37 ms to 15 ms a frame. The frame was not the question, but its anchors were three fifths of it.
+
+**A blind spot in the frame-cost check, found on the way.** The check counts what renders build. Plant's anchors drew the whole plant each frame, 4.8 ms of the 7.9 ms this frame took, and the check never saw it. A hook that draws costs a frame what a render does. No other plan's anchors draw: they read their build (`buildIn`). But nothing stops a component from drawing in one, so the check could count hooks as renders.
+
+**The arrivals that remain** (each species added alone, its plan compiled first, the M1 Max):
+
+- **Grooved brain coral: 410–450 ms the first time in a process, 125–135 ms after**, by far the costliest.
+  - The first time pays for its labyrinth: 19 filterings of 256 × 256 noise, each a forward and an inverse 2D FFT. That is about 110 ms, kept by seed.
+  - Each new build pays for its relief and the fronts of its zones (`reliefOf`, `frontWhere`, `contourLoops`).
+  - The FFT is already about 4 ns a butterfly. A real-input transform, or a smaller square, would cut it but change the pattern drawn, so it is left as a decision about the drawing, not made here.
+- **Herbs, 40–60 ms** (garden pea, sunflower, Venus flytrap). Their box takes 12 to 16 drawings of the plant. They do sway and wilt, so the states differ. A box from points alone, without drawing the elements, would cut it.
+
+**Tests:** `scene/test/plant.test.ts`:
+
+- a water lily evaluated alone is never asked what it does not draw;
+- a label that names a part it does not draw yet asks once, and gets the reason, as before;
+- the reasons tests read `info.absent(name)`.
+

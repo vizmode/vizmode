@@ -2547,8 +2547,9 @@ function inked(els: readonly Element[], c: string): Element[] {
 
 function render(p: Props, ctx: RenderContext | undefined): Element[] {
   const b = buildOf(p);
-  const st = stateOf(p, b);
-  const { els } = wholeOf(p, b, st, ctx);
+  const whole = wholeOf(p, b, stateOf(p, b), ctx);
+  now = { key: drawnKey(p, ctx), whole };
+  const { els } = whole;
   const outline = p.outline === undefined ? undefined : named(p.outline, {});
   const all =
     outline === undefined
@@ -2579,6 +2580,10 @@ export function boxOf(
   return [x0 - pad, y0 - pad, x1 + pad, y1 + pad];
 }
 
+/** The ways a plant bends that its box is taken over: none without wind. */
+const bendsIn = (wind: number): readonly number[] =>
+  wind === 0 ? [0] : [-1, 0, 1];
+
 /** The box of the plant grown, wilted or not, in fruit, swaying either way: it holds still whatever the plant does. */
 function bounds(p: Props): readonly [number, number, number, number] {
   const b = buildOf(p);
@@ -2603,8 +2608,14 @@ function bounds(p: Props): readonly [number, number, number, number] {
       box = treeBounds(b, p.roots ?? false, p.wind);
     } else if (b.form !== "herb") {
       const pts: Vec[] = [];
-      for (const wilt of [0, 1]) {
-        for (const bend of [-1, 0, 1]) {
+      // Only the states that draw it otherwise: an aquatic neither
+      // sways nor wilts, and a cactus does not sway, so each would be
+      // drawn again the same.
+      const wilts = b.form === "aquatic" ? [0] : [0, 1];
+      const bends =
+        b.form === "aquatic" || b.form === "cactus" ? [0] : bendsIn(p.wind);
+      for (const wilt of wilts) {
+        for (const bend of bends) {
           for (const grow of bend === 0 ? [5, 6] : [5]) {
             const st: PlantState = {
               grow,
@@ -2627,7 +2638,7 @@ function bounds(p: Props): readonly [number, number, number, number] {
       // that follows the sun, tallest leaning west at dusk.
       const days = b.flower.tracks ? [0, 0.25] : [0];
       for (const wilt of [0, 1]) {
-        for (const bend of [-1, 0, 1]) {
+        for (const bend of bendsIn(p.wind)) {
           for (const grow of bend === 0 ? [4.5, 4.75, 5, 6] : [5]) {
             for (const day of grow < 5 ? days : [0]) {
               const st: PlantState = {
@@ -2663,14 +2674,30 @@ function anchorsOf(
   return { ...nowOf(p, ctx).anchors };
 }
 
-let now: { key: string; ctx: unknown; whole: Whole } | undefined;
+/** The plant last drawn, by `drawnKey`. */
+let now: { key: string; whole: Whole } | undefined;
 
-/** The plant as drawn now, kept from its anchors for what it leaves out. */
+/**
+ * What names a plant's drawing: its props, and whether it is drawn in
+ * a frame, where its parts are kept apart through the context. It reads
+ * nothing else of the context, so a frame's anchors and parts are its
+ * render's drawing.
+ */
+const drawnKey = (p: Props, ctx: RenderContext | undefined): string =>
+  `${ctx === undefined ? "alone" : "framed"}\u0000${JSON.stringify(p)}`;
+
+/**
+ * The plant as drawn now: its render's drawing, which its anchors, its
+ * parts and what it leaves out are read from. Drawn again only when
+ * nothing drew it with these props, as when a frame takes its render
+ * kept from an earlier one: anchors that drew it again each frame took
+ * three fifths of a water lily's frame as it opened.
+ */
 function nowOf(p: Props, ctx: RenderContext | undefined): Whole {
-  const key = JSON.stringify(p);
-  if (now?.key !== key || now.ctx !== ctx) {
+  const key = drawnKey(p, ctx);
+  if (now?.key !== key) {
     const b = buildOf(p);
-    now = { key, ctx, whole: wholeOf(p, b, stateOf(p, b), ctx) };
+    now = { key, whole: wholeOf(p, b, stateOf(p, b), ctx) };
   }
   return now.whole;
 }

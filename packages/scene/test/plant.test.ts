@@ -1004,7 +1004,7 @@ void suite("Plant", () => {
     const seed = await drawn({ asset: "scots_pine", grow: 0.5 });
     const info = seed.nodes.get("n")!;
     assert.equal(info.anchors["crown"], undefined);
-    assert.match(info.absent!["crown"]!, /reads from grow 3/);
+    assert.match(info.absent!("crown")!, /reads from grow 3/);
     const focused = evaluateScene(
       { ...scene({ asset: "scots_pine", grow: 0.5 }), focus: ["n.crown"] },
       STANDARD_COMPONENTS,
@@ -1012,6 +1012,43 @@ void suite("Plant", () => {
       { assets: PINS },
     );
     assert.match(errors(focused).join(), /"n\.crown" is not drawn now/);
+  });
+
+  void test("is asked what it does not draw only when a name reaches for it", async () => {
+    // A plant says why by drawing itself at every stage: seven drawings,
+    // a quarter of a water lily's arrival (notebooks/authoring.md).
+    let asked = 0;
+    const plant = STANDARD_COMPONENTS.get("Plant")!;
+    const counted = new Map(STANDARD_COMPONENTS);
+    counted.set("Plant", {
+      ...plant,
+      absent: (p: never, ctx: never) => {
+        asked++;
+        return plant.absent!(p, ctx);
+      },
+    });
+    const lily = { asset: "white_water_lily", grow: 3 };
+    const frame = (nodes: Scene["nodes"]) =>
+      evaluateScene({ ...scene(lily), nodes }, counted, shaper, {
+        assets: PINS,
+      });
+    const alone: Scene["nodes"] = [{ id: "n", use: "Plant", props: lily }];
+    await frame(alone).pending;
+    assert.deepEqual(errors(frame(alone)), []);
+    assert.equal(asked, 0, "no name reached into it, and it was not asked");
+    const labeled: Scene["nodes"] = [
+      ...alone,
+      {
+        id: "c",
+        use: "Callouts",
+        props: { labels: [{ to: "n.petal", text: "petal" }] },
+      },
+    ];
+    assert.match(
+      errors(frame(labeled)).join(),
+      /"n\.petal" is not drawn now.*from grow 4/,
+    );
+    assert.equal(asked, 1, "asked once, by the label's name");
   });
 
   void test("the motion counts rest on whole numbers", () => {

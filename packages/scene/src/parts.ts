@@ -573,7 +573,7 @@ export function elementNames(marks: readonly Mark[], node: string): string[] {
  */
 export function describeNames(info: NodeInfo, marks: readonly Mark[]): string {
   // What it draws at other moments is not what it has now.
-  const now = (n: string): boolean => info.absent?.[n] === undefined;
+  const now = (n: string): boolean => info.absent?.(n) === undefined;
   const parts = Object.keys(info.parts).filter(now);
   const anchors = Object.keys(info.anchors).filter(
     (a) => !BOX_POINT_NAMES.has(a) && now(a),

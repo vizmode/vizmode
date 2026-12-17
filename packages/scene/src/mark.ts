@@ -415,8 +415,13 @@ export interface NodeInfo {
    * 0 to 1, as a place behind a globe; see `Component.shown`.
    */
   readonly shown?: Readonly<Record<string, number>>;
-  /** Parts it draws at other moments but not now, each with why and when it shows; see `Component.absent`. */
-  readonly absent?: Readonly<Record<string, string>>;
+  /**
+   * Why it does not draw a part now, and when it does, or undefined
+   * when it does not say; see `Component.absent`. Asked only when a
+   * name reaches for a part, so what the component works out for it is
+   * worked out then, not with every frame.
+   */
+  readonly absent?: (part: string) => string | undefined;
   /**
    * Which parts are keyed elements of its drawing that other nodes name,
    * boxed as drawn; the rest are boxes laid over the drawing, as a Code

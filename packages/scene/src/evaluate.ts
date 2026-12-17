@@ -70,7 +70,7 @@ import {
 import type { Rendered } from "./element.ts";
 import type { FlattenEnv, Flattened } from "./flatten.ts";
 import { group, text } from "./draw.ts";
-import { refillLoopBudget } from "./guard.ts";
+import { refillLoopBudget, withLoopBudget } from "./guard.ts";
 import type { RenderCost } from "./memo.ts";
 import { memoRender, withCosts } from "./memo.ts";
 import type { ResolvedChord } from "./sound.ts";
@@ -1780,13 +1780,23 @@ function evaluatePass(
           );
         }
       }
-      let absent: Readonly<Record<string, string>> | undefined;
+      // Why a part is not drawn is asked only when a name reaches for
+      // one: a plant works it out by drawing itself at every stage.
+      let absent: ((part: string) => string | undefined) | undefined;
       if (comp.absent !== undefined && d.versions === undefined) {
-        refillLoopBudget();
-        const named = comp.absent(props, ctx);
-        if (Object.keys(named).length > 0) {
-          absent = named;
-        }
+        let named: Readonly<Record<string, string>> | undefined;
+        absent = (part) => {
+          if (named === undefined) {
+            try {
+              named = withLoopBudget(() => comp.absent?.(props, ctx) ?? {});
+            } catch {
+              // A message that cannot say why says less, and fails
+              // nothing.
+              named = {};
+            }
+          }
+          return Object.hasOwn(named, part) ? named[part] : undefined;
+        };
       }
       let control: Control | undefined;
       if (comp.control !== undefined) {
@@ -3238,8 +3248,8 @@ interface Drawn {
   readonly anchors: Record<string, Vec>;
   /** Anchors that do not wholly show, and how much of each does. */
   readonly shown?: Record<string, number>;
-  /** Parts not drawn now, with why and when they show. */
-  readonly absent?: Readonly<Record<string, string>>;
+  /** Why a part is not drawn now, and when it is, asked when a name reaches for it. */
+  readonly absent?: (part: string) => string | undefined;
   readonly control?: Control;
   readonly sound?: Sound;
   readonly link?: string;
@@ -3970,7 +3980,7 @@ function unresolved(
   if (info === undefined || part === undefined) {
     return undefined;
   }
-  const away = info.absent?.[part];
+  const away = info.absent?.(part);
   if (
     away === undefined &&
     (info.parts[part] !== undefined || info.anchors[part] !== undefined)
@@ -4137,7 +4147,7 @@ export function partMarks(
   info: NodeInfo,
   marks: readonly Mark[],
 ): Mark[] | string {
-  const away = info.absent?.[part];
+  const away = info.absent?.(part);
   if (away !== undefined) {
     return `${absentPart(id, part, away)}; ${describeNames(info, marks)}`;
   }
@@ -5290,7 +5300,7 @@ function place(
     parts: Record<string, Box>;
     anchors: Record<string, Vec>;
     shown?: Record<string, number>;
-    absent?: Readonly<Record<string, string>>;
+    absent?: (part: string) => string | undefined;
     control?: Control;
     sound?: Sound;
     link?: string;
@@ -5731,7 +5741,7 @@ export function nameBox(
     return info.box;
   }
   const name = id.slice(dot + 1);
-  const away = info.absent?.[name];
+  const away = info.absent?.(name);
   if (away !== undefined) {
     return `but ${absentPart(base, name, away)}; ${describeNames(info, marks)}`;
   }

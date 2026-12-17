@@ -38,6 +38,21 @@ export function refillLoopBudget(): void {
 }
 
 /**
+ * Runs `f`, a component call made while another may be under way, as
+ * a message asks a node why it does not draw a part, on a budget of its
+ * own, and gives the one under way back what it had left.
+ */
+export function withLoopBudget<T>(f: () => T): T {
+  const was = left;
+  left = LOOP_BUDGET;
+  try {
+    return f();
+  } finally {
+    left = was;
+  }
+}
+
+/**
  * Loop iterations and calls run since the budget was last refilled: a
  * count of the work compiled component code did, the same on every host.
  */
