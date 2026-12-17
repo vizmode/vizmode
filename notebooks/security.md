@@ -197,7 +197,7 @@ None was critical or high. Each fix in the repository is on the branch above, wi
    - Fix: a new `echo` option. The hosted Worker passes `echo: false`, and its refusals then repeat only ElevenLabs' status code (`quota_exceeded`, `voice_not_found`). The local host keeps the whole message. Retrying depends on the HTTP status, never the words, so it is unchanged. Tested in `core/test/speech.test.ts`.
 
 7. **Informational.**
-   - `review-eval` and `series-eval` fall back to production's Anthropic key, in `<private folder>`. A separate key for evals, with its own spend limit, could be revoked or capped without touching the review agent in production.
+   - No script reads production's Anthropic key. The evals and the story bench take only a key given for the run in `ANTHROPIC_API_KEY`, and refuse without one. Production's key, in `<private folder>`, pays for production's reviews and nothing else: a bench that once fell back to it spent the account to its limit, which stops production's reviews with it.
    - `sval`, the interpreter on the viewer's path, has one maintainer. So do `@lume/kiwi` (last published 2024-09), `sucrase`, `subset-font` and `vite-plugin-singlefile`. None looks abandoned or typo-squatted. They are worth a look at each upgrade.
 
 #### Dependencies

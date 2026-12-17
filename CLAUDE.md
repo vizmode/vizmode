@@ -49,7 +49,7 @@ pnpm e2e                   # the live loop in a real browser; a fake voice, neve
 ```
 
 - No test or e2e calls ElevenLabs or Anthropic, whatever keys are in the shell, and no bench but the story bench. The live e2e speaks through a fake voice on this computer (`host-local/e2e/fake-voice.ts`), strips the keys from every server it starts, and fails if anything reaches another computer (`offline.ts`). The hosted suites play recorded narration behind a network guard, and the reviewer runs as a fixture. A local host always states its voice (`localHost`'s `tts`); only `ttsFromEnv()` reads the key.
-- The deliberate runs against real models are the review agent's eval, `pnpm --filter @vizmode/mcp review-eval`, and the story bench, `pnpm --filter @vizmode/bench bench` (notebooks/bench.md), whose authors write on an offline local server with no voice. Each spends money, and stops for `--yes`; `--dry-run` spends nothing.
+- The deliberate runs against real models are the review agent's eval, `pnpm --filter @vizmode/mcp review-eval`, and the story bench, `pnpm --filter @vizmode/bench bench` (notebooks/bench.md), whose authors write on an offline local server with no voice. Each spends money, and stops for `--yes`; `--dry-run` spends nothing. They take only a key given for the run in `ANTHROPIC_API_KEY`, never production's key, and no script reads the production secrets file.
 
 - Browser tests, benches and scripts launch Playwright's own Chromium (Chrome for Testing, a separate app) and WebKit through `packages/host-local/e2e/launch.ts`, never the Google Chrome installed on the computer. Install them once with `pnpm e2e:browsers`.
 

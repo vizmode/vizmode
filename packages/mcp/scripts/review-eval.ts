@@ -27,9 +27,8 @@
  * It spends money: without --yes it builds, estimates the cost, and
  * stops. --dry-run answers with a fake model that approves everything,
  * through the same client and code, to check the harness itself.
- * The key comes from ANTHROPIC_API_KEY, or the line ANTHROPIC_API_KEY=
- * in <private folder>; it is never
- * printed.
+ * The key is ANTHROPIC_API_KEY, given for the run, never production's;
+ * it is never printed.
  */
 
 import { execFile } from "node:child_process";
@@ -399,21 +398,14 @@ function fakeFetch(): typeof fetch {
   }) as unknown as typeof fetch;
 }
 
-/** The key, from the environment or the production secrets file. */
-export async function apiKey(): Promise<string | null> {
+/**
+ * The key given in the environment for this run, never production's:
+ * production's Anthropic key pays for production's reviews and nothing
+ * else, so no script reads the production secrets file.
+ */
+export function apiKey(): string | null {
   const given = process.env["ANTHROPIC_API_KEY"]?.trim();
-  if (given !== undefined && given !== "") {
-    return given;
-  }
-  const file = path.join(
-    os.homedir(),
-    "<private folder>",
-  );
-  const text = await fs.readFile(file, "utf8").catch(() => "");
-  const line = /^ANTHROPIC_API_KEY=(.+)$/m.exec(text)?.[1]?.trim();
-  return line === undefined || line === ""
-    ? null
-    : line.replace(/^["']|["']$/g, "");
+  return given === undefined || given === "" ? null : given;
 }
 
 async function loadCases(privateDir: string): Promise<Case[]> {
@@ -604,10 +596,10 @@ async function main(): Promise<number> {
   console.log(
     `${built.length} stories × ${models.length} models × ${runs} runs; estimated cost $${(estimate / 1e6).toFixed(2)} (input estimated, 4,000 output tokens a review)`,
   );
-  const key = dry ? "dry-run" : await apiKey();
+  const key = dry ? "dry-run" : apiKey();
   if (key === null) {
     console.error(
-      "no ANTHROPIC_API_KEY in the environment or <private folder>",
+      "no ANTHROPIC_API_KEY in the environment: give this run its own key; production's key is never used",
     );
     return 1;
   }

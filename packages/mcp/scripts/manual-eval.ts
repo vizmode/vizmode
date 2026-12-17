@@ -32,8 +32,7 @@
  * It spends money: without --yes it estimates the cost and stops.
  * --dry-run answers with a fake model, through the same client, server
  * and grading, to check the harness itself; it spends nothing. The key
- * comes from ANTHROPIC_API_KEY, or the line ANTHROPIC_API_KEY= in
- * <private folder>; it is never printed,
+ * is ANTHROPIC_API_KEY, given for the run, never production's; it is never printed,
  * and never reaches the VizMode server.
  */
 
@@ -712,10 +711,10 @@ async function main(): Promise<number> {
   console.log(
     `${cases.length} cases × ${arms.length} arms × ${runs} ${runs === 1 ? "run" : "runs"} × ${models.length} ${models.length === 1 ? "model" : "models"} (${models.join(", ")}); estimated cost $${(cost.likely / 1e6).toFixed(2)}, at most $${(cost.worst / 1e6).toFixed(2)} if nothing caches and every run makes ${MAX_CALLS} calls`,
   );
-  const key = dry ? "dry-run" : await apiKey();
+  const key = dry ? "dry-run" : apiKey();
   if (key === null) {
     console.error(
-      "no ANTHROPIC_API_KEY in the environment or <private folder>",
+      "no ANTHROPIC_API_KEY in the environment: give this run its own key; production's key is never used",
     );
     return 1;
   }

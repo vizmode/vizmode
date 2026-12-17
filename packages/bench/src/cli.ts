@@ -28,9 +28,8 @@
  * --budget stops starting stories, and then verdicts, once spent.
  * --dry-run drives everything with a fake model (fake.ts) and spends
  * nothing; it is what the bench's test runs. Nothing in `pnpm test`
- * calls a model. The key comes from ANTHROPIC_API_KEY, or the line
- * ANTHROPIC_API_KEY= in <private folder>;
- * it is never printed and never reaches the VizMode server, which runs
+ * calls a model. The key is ANTHROPIC_API_KEY, given for the run, never
+ * production's; it is never printed and never reaches the VizMode server, which runs
  * offline.
  */
 
@@ -114,7 +113,7 @@ async function client(dry: boolean): Promise<Anthropic | null> {
       maxRetries: 0,
     });
   }
-  const key = await apiKey();
+  const key = apiKey();
   return key === null
     ? null
     : new Anthropic({ apiKey: key, maxRetries: 4, timeout: 30 * 60_000 });
@@ -428,7 +427,7 @@ async function runCommand(argv: string[]): Promise<number> {
   const anthropic = await client(dry);
   if (anthropic === null) {
     console.error(
-      "no ANTHROPIC_API_KEY in the environment or <private folder>",
+      "no ANTHROPIC_API_KEY in the environment: give this run its own key; production's key is never used",
     );
     return 1;
   }
