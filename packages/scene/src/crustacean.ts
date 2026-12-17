@@ -2491,10 +2491,14 @@ function drawShell(pen: Pen, c: Crab): Element {
 
 /**
  * Whether the mouthparts over the mouth are drawn: under the head, they
- * show from the side, not from above, nor, on a crab, from below or
- * from behind (drawUnder, drawLong).
+ * show from the side, not from above, nor on a crab from behind; and a
+ * crab's from below, its third maxillipeds closed over the mouth
+ * (drawUnder, drawLong, drawBelly).
  */
 function mouthpartsShow(b: CrustaceanBuild, s: Sight): boolean {
+  if (b.form === "crab" && b.view === "below") {
+    return true;
+  }
   return (
     b.view === "side" && (b.form !== "crab" || dot3(s.v, [1, 0, 0]) >= -0.1)
   );
@@ -2538,7 +2542,8 @@ function drawUnder(pen: Pen, c: Crab, mouth: V3): Element[] {
       solid("shell", [round(pts)], tone(b.colors.underside, -0.35), b.outline),
     ),
   ];
-  if (!mouthpartsShow(b, s)) {
+  // From below, the mouthparts are drawn on the breastplate (drawBelly).
+  if (b.view === "below" || !mouthpartsShow(b, s)) {
     return out;
   }
   const L = c.L;
@@ -2686,7 +2691,124 @@ function drawBelly(pen: Pen, c: Crab): Element[] {
       ]),
     );
   }
-  return [sternum, group({ key: "abdomen" }, segs)];
+  return [
+    sternum,
+    ...(mouthpartsShow(b, s) ? [drawDoors(pen, c, base)] : []),
+    group({ key: "abdomen" }, segs),
+  ];
+}
+
+/**
+ * A crab's third maxillipeds from below, closed over the mouth like a
+ * pair of doors in front of the breastplate, meeting down the middle and
+ * hiding the mouthparts beneath them: each a broad ischium, the merus
+ * ahead of it, the small palp folded in at the merus's inner front
+ * corner, and the narrow exopod along the outer edge (Fox, Invertebrate
+ * Anatomy OnLine, the blue crab; a shore crab photographed from below).
+ */
+function drawDoors(pen: Pen, c: Crab, base: string): Element {
+  const { b, s, tone } = pen;
+  const L = c.L;
+  const z0 = c.z - c.D;
+  // Back to front, from over the breastplate's front to the front's
+  // edge, as the shell turns in there, the mouth (solveCrab's, at 0.93
+  // of it) where the doors meet at the front. Each door
+  // is a little over a third as wide as the field is long, the exopod a
+  // narrow strip beside it, and a dark gap frames each piece.
+  const x0 = 0.21;
+  const x1 = (0.925 * c.front) / L;
+  const xm = x0 + 0.55 * (x1 - x0);
+  const w = 0.13;
+  const gap = 0.007;
+  const on = (pts: readonly Vec[], sd: Side): Vec[] =>
+    pts.map(([x, y]) => s.at([x * L, sd * y * L, z0]));
+  const shape = (pts: readonly Mark[], sd: Side): P.Path =>
+    P.polyline(ccw(on(dense(pts, true, 4), sd)), true);
+  const dark = pen.edge(base);
+  const field = (sd: Side): Mark[] =>
+    [
+      [x0 - gap, 0, 1],
+      [x1 + gap, 0, 1],
+      [x1 + gap, 0.45 * w],
+      [x1 - 0.02, w + 0.02],
+      [xm + 0.03, w + 0.03, 1],
+      [x0 - gap, w + 0.045, 1],
+    ].map(([x, y, k]): Mark => (k === 1 ? [x!, sd * y!, 1] : [x!, sd * y!]));
+  const door = (sd: Side): Element =>
+    group({ key: sd === 1 ? "maxillipedFar" : "maxilliped" }, [
+      path(
+        shape(
+          [
+            [x0, w + gap, 1],
+            [xm + 0.02, w + gap, 1],
+            [xm + 0.02, w + 0.022, 1],
+            [x0, w + 0.036, 1],
+          ],
+          sd,
+        ),
+        { key: "exopod", ...painted(b.outline)(tone(base, -0.08)) },
+      ),
+      path(
+        shape(
+          [
+            [x0, gap, 1],
+            [xm - gap / 2, gap, 1],
+            [xm - gap / 2, w, 1],
+            [x0 + 0.02, w - 0.01],
+            [x0, w - 0.03, 1],
+          ],
+          sd,
+        ),
+        { key: "ischium", ...painted(b.outline)(base) },
+      ),
+      path(
+        shape(
+          [
+            [xm + gap / 2, gap, 1],
+            [x1, gap, 1],
+            [x1, 0.45 * w],
+            [x1 - 0.022, 0.92 * w],
+            [xm + gap / 2, w, 1],
+          ],
+          sd,
+        ),
+        { key: "merus", ...painted(b.outline)(tone(base, 0.04)) },
+      ),
+      path(
+        P.polyline(
+          on(
+            [
+              [x1 - 0.016, 0.72 * w],
+              [x1 - 0.024, 0.42 * w],
+              [x1 - 0.038, 0.16 * w],
+            ],
+            sd,
+          ),
+        ),
+        {
+          key: "palp",
+          color: mix(base, dark, 0.45),
+          width: 0.026 * L,
+          cap: "round",
+        },
+      ),
+    ]);
+  return group({ key: "mouthparts" }, [
+    // The buccal frame: the mouth field's rim, in shadow round the doors.
+    path(
+      P.polyline(
+        ccw(
+          [...field(1), ...field(-1).toReversed()].map(([x, y]) =>
+            s.at([x * L, y * L, z0]),
+          ),
+        ),
+        true,
+      ),
+      { key: "buccalFrame", fill: dark, stroke: null },
+    ),
+    door(1),
+    door(-1),
+  ]);
 }
 
 function drawCrab(pen: Pen, g: Solved): Element[] {
@@ -3957,7 +4079,7 @@ export const crustaceanBuild = (
 
 export const Crustacean = component({
   describe:
-    "A crab, lobster, crayfish or shrimp. Built from its parts, from the side or straight above (\"view\": \"above\"), a crab also from below, its abdomen folded under it, narrow in a male and broad in a female: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. form: crab (a carapace wider than long, facing the front unless told), lobster (a crayfish too: a jointed abdomen and a tail fan behind a carapace with a rostrum, two large claws) or shrimp (a toothed rostrum, long antennae, small pincers, five pairs of pleopods that swim). shell, a crab's carapace: oval, spined or square. claws: stout, slender or fiddler (a male's one huge claw, a female's two small ones) on a crab; crusher (a blunt crusher and a toothed cutter) or long on a lobster; small on a shrimp. major: the side of the body the larger claw is on, right or left. sex: male or female. paddles: true gives a swimming crab's flat last legs. markings: none, bands or stripe (a long body), mottled (a crab). proportions, each times its form's own: length, width, depth, carapace, rostrum, abdomen, tail, claws, minor (the smaller claw over the larger), legs, thick, eye, stalks, gap (between the eyes), antennae. color, underside, clawColor, fingers and tips (of the claws, over clawColor), legs, tail, antennae, accent (markings), eye. mood: calm, resting (low, tail curled, eyes in), alert (high on its legs, eyes and antennae up), threatened (claws raised wide and open), feeding (a crab's claw, or a long body's first legs, brought to its mouth) or swimming (off the bottom, legs gathered: a shrimp, or a crab with paddles); or drive rise, lift, spread, open, eyes, feed, sense, curl and float (0 to 1), each winning over the mood. Counts, each at rest on whole numbers, animated from 0 to 3 for three: stride (steps forward), sidle (a crab's steps sideways), swim (a shrimp's pleopods beating in a wave from the back one forward, or a crab's paddles sculling), flip (a long body's escape: the abdomen snaps under and throws it backward; move the node backward with it), pinch (the claws opening and closing), wave (a male fiddler beckoning with its great claw). Anchors: eye, mouth, carapace, claw (its tip, the larger one's if they differ), foot; on a crab back, and abdomen from below; on a long body rostrum, abdomen, tail. Keyed parts, the near one plain and the other with Far after it: carapace, rostrum, eye, antenna, antennule, antennalScale, maxilliped, claw (or crusher and cutter, or majorClaw and minorClaw), in each merus, carpus, palm, movableFinger and fixedFinger (the smaller claw's end in Minor), leg1-leg4 (leg5 on a shrimp; with paddles leg4 is the swimming leg, its flat end paddle), sternum, abdomen, segment1-segment6, pleopods, pleopod1-pleopod5 (exopod, endopod), tail, telson, uropod, pattern, stripe.",
+    "A crab, lobster, crayfish or shrimp. Built from its parts, from the side or straight above (\"view\": \"above\"), a crab also from below, its abdomen folded under it, narrow in a male and broad in a female, its third maxillipeds closed over the mouth: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. form: crab (a carapace wider than long, facing the front unless told), lobster (a crayfish too: a jointed abdomen and a tail fan behind a carapace with a rostrum, two large claws) or shrimp (a toothed rostrum, long antennae, small pincers, five pairs of pleopods that swim). shell, a crab's carapace: oval, spined or square. claws: stout, slender or fiddler (a male's one huge claw, a female's two small ones) on a crab; crusher (a blunt crusher and a toothed cutter) or long on a lobster; small on a shrimp. major: the side of the body the larger claw is on, right or left. sex: male or female. paddles: true gives a swimming crab's flat last legs. markings: none, bands or stripe (a long body), mottled (a crab). proportions, each times its form's own: length, width, depth, carapace, rostrum, abdomen, tail, claws, minor (the smaller claw over the larger), legs, thick, eye, stalks, gap (between the eyes), antennae. color, underside, clawColor, fingers and tips (of the claws, over clawColor), legs, tail, antennae, accent (markings), eye. mood: calm, resting (low, tail curled, eyes in), alert (high on its legs, eyes and antennae up), threatened (claws raised wide and open), feeding (a crab's claw, or a long body's first legs, brought to its mouth) or swimming (off the bottom, legs gathered: a shrimp, or a crab with paddles); or drive rise, lift, spread, open, eyes, feed, sense, curl and float (0 to 1), each winning over the mood. Counts, each at rest on whole numbers, animated from 0 to 3 for three: stride (steps forward), sidle (a crab's steps sideways), swim (a shrimp's pleopods beating in a wave from the back one forward, or a crab's paddles sculling), flip (a long body's escape: the abdomen snaps under and throws it backward; move the node backward with it), pinch (the claws opening and closing), wave (a male fiddler beckoning with its great claw). Anchors: eye, mouth, carapace, claw (its tip, the larger one's if they differ), foot; on a crab back, and abdomen from below; on a long body rostrum, abdomen, tail. Keyed parts, the near one plain and the other with Far after it: carapace, rostrum, eye, antenna, antennule, antennalScale, maxilliped (a crab's from below in its buccalFrame, in each ischium, merus, palp and exopod), claw (or crusher and cutter, or majorClaw and minorClaw), in each merus, carpus, palm, movableFinger and fixedFinger (the smaller claw's end in Minor), leg1-leg4 (leg5 on a shrimp; with paddles leg4 is the swimming leg, its flat end paddle), sternum, abdomen, segment1-segment6, pleopods, pleopod1-pleopod5 (exopod, endopod), tail, telson, uropod, pattern, stripe.",
   props,
   presets: "asset",
   fixes: { outline: "outline" },

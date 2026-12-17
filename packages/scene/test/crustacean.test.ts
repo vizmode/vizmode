@@ -186,6 +186,27 @@ void suite("Crustacean", () => {
         for (const [name, part] of Object.entries(on)) {
           assert.ok(within(f, part, anchor(f, name)), `${what} ${name}`);
         }
+        // From below, a crab's mouth is named on the third maxillipeds
+        // closed over it, as a pair of doors.
+        if (CRABS.includes(asset) && at.view === "below") {
+          const k = keys(f);
+          for (const part of [
+            "mouthparts",
+            "buccalFrame",
+            "maxilliped",
+            "maxillipedFar",
+            "ischium",
+            "merus",
+            "palp",
+            "exopod",
+          ]) {
+            assert.ok(k.has(part), `${what} draws ${part}`);
+          }
+          assert.ok(
+            within(f, "mouthparts", anchor(f, "mouth"), 0),
+            `${what} mouth`,
+          );
+        }
         if (asset !== "giant_tiger_prawn") {
           const claw =
             asset === "american_lobster"
