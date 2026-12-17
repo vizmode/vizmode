@@ -182,8 +182,24 @@ const Lidded = component({
   ],
 });
 
+/**
+ * A band seen through a window: a group clips a band six wide to a
+ * window one wide, as a lens clips its soil to its frame, beside a
+ * stone that is not clipped.
+ */
+const Windowed = component({
+  props: z.object({}),
+  render: () => [
+    group({ key: "view", clip: [-0.5, -0.5, 0.5, 0.5] }, [
+      rect(6, 0.4, { key: "band", at: [0, -0.2], fill: "#a63", stroke: null }),
+    ]),
+    rect(0.3, 0.3, { key: "stone", at: [2, 1.5], fill: "#888", stroke: null }),
+  ],
+});
+
 const LIBRARY = new Map<string, Component>([
   ...STANDARD_COMPONENTS,
+  ["Windowed", Windowed],
   ["Covered", Covered],
   ["Lidded", Lidded],
   ["Foot", Foot],
@@ -291,6 +307,29 @@ const block = (id: string, x0: number, y0: number, x1: number, y1: number) =>
   }) satisfies SceneNode;
 
 void suite("Callouts stand off what is drawn", () => {
+  void test("a leader ends on what shows of its part, never on a line its clip cuts away", () => {
+    for (const label of [
+      { at: "edge", side: "left" },
+      { at: "edge", side: "below" },
+      { side: "inside" },
+      { side: "left" },
+    ]) {
+      const f = run(
+        scene([
+          { id: "w", use: "Windowed" },
+          callouts([{ to: "w.view.band", text: "band", ...label }], {
+            around: "w",
+          }),
+        ]),
+      );
+      assert.deepEqual(errors(f), [], JSON.stringify(label));
+      const [x, y] = leader(f, "view.band")[0]!;
+      const where = `${JSON.stringify(label)}: the leader ends at ${x}, ${y}`;
+      assert.ok(Math.abs(x) <= 0.5 + 1e-6, where);
+      assert.ok(y >= -0.4 - 1e-6 && y <= 1e-6, where);
+    }
+  });
+
   void test("a label clears the drawing, not a wider declared box", () => {
     const f = run(
       scene([

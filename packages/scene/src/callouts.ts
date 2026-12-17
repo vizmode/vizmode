@@ -67,6 +67,7 @@ import {
   longWayOut,
   outlineMarks,
   runAlong,
+  shownRuns,
 } from "./outline.ts";
 import type { Frame } from "./mark.ts";
 import { markBox } from "./mark.ts";
@@ -2814,14 +2815,12 @@ const PART_POINTS = new WeakMap<End, readonly Vec[]>();
 
 function measurePoints(end: End): Vec[] {
   // Pinned at a point by "at", or an anchor: that point alone.
-  const lines = (end.box === undefined ? [] : (end.ink?.marks ?? []))
-    .filter((m) => !m.text)
-    .flatMap((m) => m.lines);
   const segments: [Vec, Vec, number][] = [];
-  for (const line of lines) {
-    for (let i = 2; i + 1 < line.length; i += 2) {
-      const a: Vec = [line[i - 2]!, line[i - 1]!];
-      const b: Vec = [line[i]!, line[i + 1]!];
+  for (const m of end.box === undefined ? [] : (end.ink?.marks ?? [])) {
+    if (m.text) {
+      continue;
+    }
+    for (const [a, b] of shownSegments(m)) {
       const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
       if (l > 1e-9) {
         segments.push([a, b, l]);
@@ -4781,22 +4780,49 @@ function nearestOutline(end: End, to: Vec): Vec | undefined {
     if (m.text) {
       continue;
     }
-    for (const line of m.lines) {
-      for (let i = 2; i + 1 < line.length; i += 2) {
-        const at = nearestOn(
-          to,
-          [line[i - 2]!, line[i - 1]!],
-          [line[i]!, line[i + 1]!],
-        );
-        const d = Math.hypot(at[0] - to[0], at[1] - to[1]);
-        if (best === undefined || d < best.d) {
-          best = { at, d };
-        }
+    for (const [a, b] of shownSegments(m)) {
+      const at = nearestOn(to, a, b);
+      const d = Math.hypot(at[0] - to[0], at[1] - to[1]);
+      if (best === undefined || d < best.d) {
+        best = { at, d };
       }
     }
   }
   return best?.at;
 }
+
+/**
+ * The pieces of a mark's lines that are drawn, each a segment from one
+ * point to another: those inside its clips. A leader ends on ink that
+ * shows, never on a line its clip cuts away.
+ */
+function shownSegments(m: InkMark): [Vec, Vec][] {
+  let out = SHOWN.get(m);
+  if (out === undefined) {
+    out = [];
+    for (const line of m.lines) {
+      for (let i = 2; i + 1 < line.length; i += 2) {
+        const a: Vec = [line[i - 2]!, line[i - 1]!];
+        const b: Vec = [line[i]!, line[i + 1]!];
+        if (m.clip === undefined) {
+          out.push([a, b]);
+          continue;
+        }
+        for (const [t0, t1] of shownRuns(m, a, b)) {
+          out.push([
+            [a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0],
+            [a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1],
+          ]);
+        }
+      }
+    }
+    SHOWN.set(m, out);
+  }
+  return out;
+}
+
+/** Each mark's drawn segments, as `shownSegments` found them. */
+const SHOWN = new WeakMap<InkMark, [Vec, Vec][]>();
 
 /** One mark of a node the labels might meet, and the part it belongs to. */
 interface Piece {

@@ -300,6 +300,60 @@ export function crossings(
   return out;
 }
 
+/**
+ * The stretches of the segment from `a` to `b`, one of a mark's lines,
+ * that show through the mark's clips, as fractions of the way from `a`:
+ * the whole of it for a mark with no clip, none where it lies past
+ * them. A lens clips a band of soil wider than its frame, so only the
+ * soil inside the frame is drawn, and only that is a place to point at.
+ */
+export function shownRuns(
+  m: InkMark,
+  a: Vec,
+  b: Vec,
+): (readonly [number, number])[] {
+  if (m.clip === undefined) {
+    return [[0, 1]];
+  }
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const cuts = [0, 1];
+  for (const clip of m.clip) {
+    for (const r of clip) {
+      forEachNear(
+        r,
+        Math.min(a[0], b[0]),
+        Math.min(a[1], b[1]),
+        Math.max(a[0], b[0]),
+        Math.max(a[1], b[1]),
+        (i) => {
+          const t = segmentHit(a[0], a[1], dx, dy, r, i);
+          if (t !== undefined) {
+            cuts.push(t);
+          }
+        },
+      );
+    }
+  }
+  cuts.sort((p, q) => p - q);
+  const out: [number, number][] = [];
+  for (let i = 1; i < cuts.length; i++) {
+    const t0 = cuts[i - 1]!;
+    const t1 = cuts[i]!;
+    const t = (t0 + t1) / 2;
+    if (t1 - t0 < 1e-9 || !inClips(m, a[0] + dx * t, a[1] + dy * t)) {
+      continue;
+    }
+    const last = out.at(-1);
+    if (last?.[1] === t0) {
+      last[1] = t1;
+    } else {
+      out.push([t0, t1]);
+    }
+  }
+  return out;
+}
+
 /** How many of a polyline's edges share one box (`boxesOf`). */
 const RUN = 16;
 

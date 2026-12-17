@@ -47,7 +47,10 @@ interface Whole {
 /** The share of the box's height a thing must span to read: about 20 pixels of a story's frame. */
 export const LEGIBLE = 0.05;
 
-/** The stage the lens is fitted to: the root out and the shoot breaking the ground. */
+/**
+ * The stage the lens is fitted to at least: the root out and the shoot
+ * breaking the ground. It fits on through every stage it shows whole.
+ */
 const SHOOT = 1.25;
 
 /** The lens's rim, ring and lines: a mid gray that reads on light and dark. */
@@ -115,10 +118,12 @@ const REACH = new Map<string, readonly [number, number, number, number]>();
 
 /**
  * What the lens shows, in the close view's units: its box over the
- * stages before the shoot is up, the ground and a little sky above it
- * in view. The same at every stage, so the seed holds its size as it
- * grows; the shoot then rises out of the top of the frame as the plant
- * grows to read at its true size.
+ * stages it shows, those before the shoot is up and every one after
+ * that it shows whole, the ground and a little sky above it in view.
+ * The same at every stage, so the seed holds its size as it grows, and
+ * a seedling the lens still shows, a pine's whorl of seed leaves, is in
+ * it; the shoot rises out of the top of the frame only as the lens
+ * fades, the plant grown to read at its true size.
  */
 function reachOf(
   b: PlantBuild,
@@ -131,8 +136,11 @@ function reachOf(
   let out = REACH.get(key);
   if (out === undefined) {
     let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
-    for (let g = 0; g <= SHOOT; g += 0.25) {
-      if (g > 0 && insetShown(b, { ...st, grow: g }, box, k, roots) <= 0) {
+    // The close view holds at its first leaves, 3.
+    for (let g = 0; g <= 3; g += 0.25) {
+      const shown =
+        g > 0 ? insetShown(b, { ...st, grow: g }, box, k, roots) : 1;
+      if (g <= SHOOT ? shown <= 0 : shown < 1) {
         break;
       }
       const drawn = drawOrgan(earlyOrgan(b), b, { ...st, grow: g }, true);

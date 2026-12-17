@@ -198,5 +198,49 @@ void suite(
       }
       assert.deepEqual(refused(s.server), []);
     });
+
+    void test("a plant's part not drawn yet is refused through its plan's stand-in, as locally", async () => {
+      // The engine's isolate holds Plant as a stand-in until a story
+      // draws one (scripts/lazy-plans.ts): its `absent` and `parts` are
+      // the plan's code, read once it has loaded.
+      const ada = await person(s, "ada.plant@example.com", false, "claude-ai");
+      try {
+        const pine = (grow: number) => ({
+          story: { title: "A pine", description: "A pine from its seed." },
+          script: [
+            { say: "A pine, from its seed." },
+            {
+              add: {
+                id: "n",
+                use: "Plant",
+                props: { asset: "scots_pine", grow, roots: true, size: 5 },
+              },
+            },
+            {
+              add: {
+                id: "labels",
+                use: "Callouts",
+                props: {
+                  around: "n",
+                  labels: [{ to: "n.crown", text: "Crown" }],
+                },
+              },
+            },
+          ],
+          draft: true,
+        });
+        const early = await call(ada.client, "scene_beat", pine(1.5));
+        assert.equal(early.isError, true, early.text);
+        assert.match(
+          early.text,
+          /"n\.crown" is not drawn now: .*too small to read.*reads from grow 3/,
+        );
+        const grown = await call(ada.client, "scene_beat", pine(4));
+        assert.equal(grown.isError, false, grown.text);
+      } finally {
+        await ada.client.close();
+      }
+      assert.deepEqual(refused(s.server), []);
+    });
   },
 );
