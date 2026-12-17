@@ -48,6 +48,7 @@ import {
 import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import { clamp, cycle, lerp, smoothstep } from "./kit.ts";
+import { unseenIn } from "./unseen.ts";
 import * as libm from "./libm.ts";
 import * as P from "./path.ts";
 import { turning } from "./posing.ts";
@@ -562,6 +563,22 @@ type Tone = (color: string, k: number) => string;
 const sideOf = (cam: Camera, st: readonly Station[]): -1 | 1 =>
   facingAt(cam, st[6]!, -90) >= facingAt(cam, st[6]!, 90) ? -1 : 1;
 
+/**
+ * The mouth's line on the near side, round the snout to the jaws'
+ * angle, as far as it faces the camera; `st` the head's stations.
+ */
+function lipsLine(cam: Camera, st: readonly Station[]): Vec[] {
+  const side = sideOf(cam, st);
+  const lips: Vec[] = [];
+  for (let i = 1; i <= HEAD - 2; i++) {
+    const u = i / HEAD;
+    if (facingAt(cam, st[i]!, side * 104) > -0.2) {
+      lips.push(project(cam, onRun(st, u, side * 104)));
+    }
+  }
+  return lips;
+}
+
 /** The eyes, nostrils, mouth and parotoids, over the head's skin. */
 function drawFace(
   b: SalamanderBuild,
@@ -572,16 +589,9 @@ function drawFace(
 ): Element[] {
   const st = body.st.slice(0, HEAD + 1);
   const skin = tone(b.colors.skin, k);
-  const side = sideOf(cam, st);
   const out: Element[] = [];
   // The mouth's line, round the snout to the jaws' angle.
-  const lips: Vec[] = [];
-  for (let i = 1; i <= HEAD - 2; i++) {
-    const u = i / HEAD;
-    if (facingAt(cam, st[i]!, side * 104) > -0.2) {
-      lips.push(project(cam, onRun(st, u, side * 104)));
-    }
-  }
+  const lips = lipsLine(cam, st);
   if (lips.length > 1) {
     out.push(
       path(P.smooth(lips), {
@@ -780,6 +790,13 @@ function drawGills(
   return group({ key: sd > 0 ? "gillsFar" : "gills" }, stalks);
 }
 
+/** Whether the fin is drawn: not shrunk away, and not edge on from above. */
+function finShows(b: SalamanderBuild, cam: Camera): boolean {
+  return (
+    b.fin !== "none" && (b.gills ? larval(b) : 1) >= 0.02 && cam.sin <= 0.9
+  );
+}
+
 /** The fin or crest: a sheet standing on the back and under the tail, edge on from above. */
 function drawFin(
   b: SalamanderBuild,
@@ -788,7 +805,7 @@ function drawFin(
   tone: Tone,
 ): Element | null {
   const keep = b.gills ? larval(b) : 1;
-  if (b.fin === "none" || keep < 0.02 || cam.sin > 0.9) {
+  if (!finShows(b, cam)) {
     return null;
   }
   const { st, pl } = body;
@@ -865,9 +882,29 @@ function drawGrooves(
   side: -1 | 1,
   tone: Tone,
 ): Element | null {
-  if (b.grooves === 0) {
+  const lines = grooveLines(b, cam, body, side);
+  if (lines.length === 0) {
     return null;
   }
+  return path(
+    lines.flatMap((l) => P.polyline(l)),
+    {
+      key: "grooves",
+      color: tone(toned(b.colors.skin, -0.16), 0),
+      width: 0.012,
+      cap: "round",
+      opacity: 0.7,
+    },
+  );
+}
+
+/** The costal grooves' lines down the near flank, as far as each faces the camera. */
+function grooveLines(
+  b: SalamanderBuild,
+  cam: Camera,
+  body: Body,
+  side: -1 | 1,
+): Vec[][] {
   const { st, pl } = body;
   const lines: Vec[][] = [];
   for (let i = 0; i < b.grooves; i++) {
@@ -883,19 +920,7 @@ function drawGrooves(
       lines.push(run);
     }
   }
-  if (lines.length === 0) {
-    return null;
-  }
-  return path(
-    lines.flatMap((l) => P.polyline(l)),
-    {
-      key: "grooves",
-      color: tone(toned(b.colors.skin, -0.16), 0),
-      width: 0.012,
-      cap: "round",
-      opacity: 0.7,
-    },
-  );
+  return lines;
 }
 
 // ----- The legs -----------------------------------------------------------------
@@ -1130,7 +1155,7 @@ export function salamanderAnchors(b: SalamanderBuild): Record<string, Vec> {
       ),
     );
   }
-  if (b.fin !== "none" && (b.gills ? larval(b) : 1) >= 0.02 && cam.sin <= 0.9) {
+  if (finShows(b, cam)) {
     const x = stationAt(pl, st, lerp(pl.vent, 1, 0.3));
     out["fin"] = project(
       cam,
@@ -1139,6 +1164,11 @@ export function salamanderAnchors(b: SalamanderBuild): Record<string, Vec> {
   }
   if (b.parotoids) {
     out["parotoid"] = project(cam, onRun(head, 0.9, side * 52, 1.04));
+  }
+  // A part the view hides has no anchor (absentOf says where it shows).
+  const drawn = drawnIn(b);
+  for (const away of viewedOf(b).filter((p) => !drawn.has(p))) {
+    delete out[away];
   }
   const flip = b.facing === "left" ? -1 : 1;
   const q = b.turn?.squash ?? 1;
@@ -1213,8 +1243,56 @@ export function salamanderBounds(
   return b.facing === "left" ? mirrored(box) : box;
 }
 
-/** The parts drawn at other moments but not now, each with when it shows. */
+/** The parts of the build the view may hide. */
+function viewedOf(b: SalamanderBuild): string[] {
+  return [
+    "mouth",
+    ...(b.fin === "none" ? [] : ["fin"]),
+    ...(b.grooves === 0 ? [] : ["grooves"]),
+  ];
+}
+
+/**
+ * Which of the parts the view may hide the drawing draws, by its own
+ * tests: the mouth's line (drawFace), the fin standing on the back
+ * (drawFin), and the costal grooves down the near flank, which a body
+ * seen from above shows edge on (drawSalamander).
+ */
+function drawnIn(b: SalamanderBuild): Set<string> {
+  const { cam, body } = solve(b);
+  const head = body.st.slice(0, HEAD + 1);
+  const out = new Set<string>();
+  if (lipsLine(cam, head).length > 1) {
+    out.add("mouth");
+  }
+  if (finShows(b, cam)) {
+    out.add("fin");
+  }
+  if (
+    cam.sin <= 0.9 &&
+    grooveLines(b, cam, body, sideOf(cam, head)).length > 0
+  ) {
+    out.add("grooves");
+  }
+  return out;
+}
+
+/**
+ * The parts not drawn now, each with when it shows: those the view
+ * hides, and those drawn at other moments.
+ */
 function absentOf(b: SalamanderBuild): Record<string, string> {
+  return unseenIn(
+    viewedOf(b),
+    b.view,
+    VIEWS,
+    (view) => drawnIn({ ...b, view }),
+    momentAbsent(b),
+  );
+}
+
+/** The parts drawn at other moments but not now, each with when it shows. */
+function momentAbsent(b: SalamanderBuild): Record<string, string> {
   const out: Record<string, string> = {};
   if (b.gills && larval(b) < 0.02) {
     out["gills"] =
@@ -1223,14 +1301,6 @@ function absentOf(b: SalamanderBuild): Record<string, string> {
   if (b.fin !== "none" && b.gills && larval(b) < 0.02) {
     out["fin"] =
       `the fin is drawn until metamorphosis ends: it shrinks away with the gills as "metamorphose" goes from 0 to 1, and it is 1 here`;
-  }
-  if (b.fin !== "none" && salamanderCamera(b.view).sin > 0.9) {
-    out["fin"] =
-      `the fin stands edge on from above, so it is drawn from the side: give "view": "side"`;
-  }
-  if (b.grooves > 0 && salamanderCamera(b.view).sin > 0.9) {
-    out["grooves"] =
-      `the costal grooves run down the flanks, so they are drawn from the side: give "view": "side"`;
   }
   return out;
 }

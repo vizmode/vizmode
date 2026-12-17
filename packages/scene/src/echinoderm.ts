@@ -40,6 +40,7 @@ import { Slots } from "./slots.ts";
 import { suggest } from "./suggest.ts";
 import type { V3 } from "./tube.ts";
 import { add3, cross3, dot3, norm3, scale3, sub3 } from "./tube.ts";
+import { drawnKeys, unseenIn } from "./unseen.ts";
 import * as libm from "./libm.ts";
 import {
   CUCUMBER_ELEVATION,
@@ -4251,7 +4252,47 @@ function drawPosed(
 
 export function echinodermAnchors(b: EchinodermBuild): Record<string, Vec> {
   const d = drawnOf(b);
-  return { ...d.anchors, ...d.anchorsAt?.({ chew: b.chew }) };
+  const out = { ...d.anchors, ...d.anchorsAt?.({ chew: b.chew }) };
+  // A part the view hides has no anchor (absentOf says where it shows).
+  const drawn = drawnIn(b);
+  for (const away of viewedOf(b).filter((p) => !drawn.has(p))) {
+    delete out[away];
+  }
+  return out;
+}
+
+/**
+ * The parts of the whole animal the view may hide, each an anchor on
+ * the keyed part of its name: the mouth and the tube feet underneath,
+ * and a sea cucumber's anus at its end and its sole.
+ */
+function viewedOf(b: EchinodermBuild): string[] {
+  if (b.section !== "none") {
+    return [];
+  }
+  return b.form === "cucumber"
+    ? ["mouth", "anus", "tubeFeet", ...(b.sole ? ["sole"] : [])]
+    : ["mouth", "tubeFeet"];
+}
+
+/** Which of the parts the view may hide the drawing draws: those it keys. */
+function drawnIn(b: EchinodermBuild): Set<string> {
+  const keys = drawnKeys(drawnOf(b).els);
+  return new Set(viewedOf(b).filter((p) => keys.has(p)));
+}
+
+/**
+ * The parts not drawn now, each with when it shows: those the view
+ * hides, and a sea cucumber's drawn at other moments.
+ */
+function absentOf(b: EchinodermBuild): Record<string, string> {
+  return unseenIn(
+    viewedOf(b),
+    b.view,
+    ECHINODERM_VIEWS,
+    (view) => drawnIn({ ...b, view }),
+    b.form === "cucumber" ? cucumberAbsent(b) : {},
+  );
 }
 
 const BOUNDS = new Map<string, readonly [number, number, number, number]>();
@@ -4666,9 +4707,6 @@ export const Echinoderm = component({
   blends: ["facing"],
   render: renderEchinoderm,
   anchors: (p: Props, ctx) => echinodermAnchors(buildIn(p, ctx)),
-  absent: (p: Props, ctx) => {
-    const b = buildIn(p, ctx);
-    return b.form === "cucumber" ? cucumberAbsent(b) : {};
-  },
+  absent: (p: Props, ctx) => absentOf(buildIn(p, ctx)),
   bounds: (p: Props) => echinodermBounds(buildOf(p)),
 });

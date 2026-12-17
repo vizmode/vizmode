@@ -124,8 +124,13 @@ void suite("Cetacean", () => {
             within(f, "head", mouth, 0.02) || within(f, "jaw", mouth, 0.02),
             what,
           );
-          // The blowhole on top of the head, above the eye.
-          assert.ok(anchor(f, "blowhole")[1] > anchor(f, "eye")[1], what);
+          // The blowhole on top of the head, above the eye, where it is
+          // drawn: the sperm whale's is not, from the side.
+          const blowhole = f.nodes.get("n")!.anchors["blowhole"];
+          assert.equal(blowhole !== undefined, keys(f).has("blowhole"), what);
+          if (blowhole !== undefined) {
+            assert.ok(blowhole[1] > anchor(f, "eye")[1], what);
+          }
         }
       }
     }

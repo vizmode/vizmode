@@ -817,12 +817,6 @@ export function cucumberAbsent(b: EchinodermBuild): Record<string, string> {
   }
   const out: Record<string, string> = {};
   const pose = poseOf(b);
-  if (b.sole && b.view === "above") {
-    out["sole"] =
-      `it is under the body, out of sight from above: it shows from the side or from "below"`;
-    out["tubeFeet"] =
-      `they walk on the sole, under the body, out of sight from above: they show from the side or from "below"`;
-  }
   if (pose.extend < 0.04) {
     out["tentacles"] =
       b.eviscerates === "front" && pose.evisc > 0.02

@@ -56,6 +56,7 @@ import { ccw, ribbonPath, sweptPath, thread } from "./strand.ts";
 import { suggest } from "./suggest.ts";
 import type { Camera, V3, View } from "./tube.ts";
 import { VIEWS, lerp3, project } from "./tube.ts";
+import { unseenIn } from "./unseen.ts";
 import * as libm from "./libm.ts";
 
 const DEG = Math.PI / 180;
@@ -2430,6 +2431,26 @@ interface Body {
   readonly cone?: Element;
 }
 
+/**
+ * Whether a polyp's foot, the disc it stands on, is drawn: from the
+ * side, not from above, where the column hides it (drawBody).
+ */
+function footShows(b: CnidarianBuild): boolean {
+  return b.view !== "above";
+}
+
+/** The parts the view may hide: a polyp's foot, whole. */
+function viewedOf(b: CnidarianBuild): string[] {
+  return isMedusa(b.form) || b.section ? [] : ["foot"];
+}
+
+/** The parts the view hides now, each with the view that draws it. */
+function absentOf(b: CnidarianBuild): Record<string, string> {
+  return unseenIn(viewedOf(b), b.view, VIEWS, (view) =>
+    footShows({ ...b, view }) ? new Set(["foot"]) : new Set<string>(),
+  );
+}
+
 const bodyOf = (b: CnidarianBuild, y: Polyp): Body =>
   once(y.column, "body", () => drawBody(b, y));
 
@@ -2506,7 +2527,7 @@ function drawBody(b: CnidarianBuild, y: Polyp): Body {
     );
   }
   out.push(group({ key: "column" }, columnEls));
-  if (!above) {
+  if (footShows(b)) {
     // The disc it stands on, its color gathering toward the ground.
     const [from, to] = hydra ? [0.93, 0.97] : [0.84, 0.97];
     const level = (u: number): Vec => project(cam, on(column, round, u, -90));
@@ -3264,7 +3285,9 @@ export function cnidarianAnchors(b: CnidarianBuild): Record<string, Vec> {
       b.section ? [y.radius, 0, y.height * 0.5] : on(column, round, 0.55, -90),
     ),
   );
-  put("foot", project(cam, on(column, round, 1, b.section ? 0 : -90)));
+  if (b.section || footShows(b)) {
+    put("foot", project(cam, on(column, round, 1, b.section ? 0 : -90)));
+  }
   const t = nearest(y.tentacles, b.section ? 0 : -50);
   if (t !== undefined) {
     put("tentacle", project(cam, t.pts.at(-1)!));
@@ -3858,5 +3881,6 @@ export const Cnidarian = component({
   blends: ["facing"],
   render: renderCnidarian,
   anchors: (p: Props, ctx) => cnidarianAnchors(buildIn(p, ctx)),
+  absent: (p: Props, ctx) => absentOf(buildIn(p, ctx)),
   bounds: (p: Props) => cnidarianBounds(buildOf(p)),
 });

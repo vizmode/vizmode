@@ -63,6 +63,7 @@ import {
   scale3,
   sub3,
 } from "./tube.ts";
+import { drawnKeys, unseenIn } from "./unseen.ts";
 import * as libm from "./libm.ts";
 
 const DEG = Math.PI / 180;
@@ -1359,9 +1360,6 @@ function drawWhole(b: GastropodBuild): Drawn {
       );
       anchors["siphon"] = page(k, tube.pts.at(-1)!);
     }
-    if (b.form === "seasnail" && st.extend <= 0.12) {
-      anchors["operculum"] = anchors["aperture"]!;
-    }
   }
   if (b.form === "slug") {
     const m0 = 1 - b.q.mantle - 0.08;
@@ -2091,6 +2089,27 @@ export function gastropodAnchors(b: GastropodBuild): Record<string, Vec> {
   );
 }
 
+/**
+ * The parts of the build the view may hide: a sea snail's operculum, on
+ * its foot out of the shell and closing the aperture withdrawn.
+ */
+function viewedOf(b: GastropodBuild): string[] {
+  return b.section === "none" && b.form === "seasnail" ? ["operculum"] : [];
+}
+
+/** Which of the parts the view may hide the drawing draws: those it keys. */
+function drawnIn(b: GastropodBuild): Set<string> {
+  const keys = drawnKeys(drawnOf(b).els);
+  return new Set(viewedOf(b).filter((p) => keys.has(p)));
+}
+
+/** The parts the view hides now, each with the views that draw it. */
+function absentOf(b: GastropodBuild): Record<string, string> {
+  return unseenIn(viewedOf(b), b.view, GASTROPOD_VIEWS, (view) =>
+    drawnIn({ ...b, view }),
+  );
+}
+
 const BOUNDS = new Map<string, readonly [number, number, number, number]>();
 
 /**
@@ -2586,5 +2605,6 @@ export const Gastropod = component({
   blends: ["facing"],
   render: (p: Props, ctx) => drawGastropod(buildIn(p, ctx)),
   anchors: (p: Props, ctx) => gastropodAnchors(buildIn(p, ctx)),
+  absent: (p: Props, ctx) => absentOf(buildIn(p, ctx)),
   bounds: (p: Props) => gastropodBounds(buildOf(p)),
 });

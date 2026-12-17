@@ -68,6 +68,7 @@ import {
   tonerOf,
   twoBone3,
 } from "./tube.ts";
+import { unseenIn } from "./unseen.ts";
 import * as libm from "./libm.ts";
 
 const PUPIL = "#120f0c";
@@ -1378,6 +1379,38 @@ function eyeOf(
   return group({ key: side === -1 ? "eye" : "eyeFar", at }, els);
 }
 
+/** The throat under the head, as far as it shows; null where none does. */
+function throatOutline(cam: Camera, head: Ell): Vec[] | null {
+  return onEll(cam, head, [
+    [-0.98, 145],
+    [0.98, 145],
+    [0.98, 215],
+    [-0.98, 215],
+  ]);
+}
+
+/** Whether the mouth's line is drawn: from the side, not from above. */
+const mouthShows = (cam: Camera): boolean => cam.sin < 0.95;
+
+/** The parts the view may hide. */
+const VIEWED = ["mouth", "throat"];
+
+/**
+ * Which of the parts the view may hide the drawing draws, by its own
+ * tests (drawHead): the mouth's line, and the throat under the head.
+ */
+function drawnIn(b: AnuranBuild): Set<string> {
+  const sv = solve(b);
+  const out = new Set<string>();
+  if (mouthShows(sv.cam)) {
+    out.add("mouth");
+  }
+  if (throatOutline(sv.cam, sv.head) !== null) {
+    out.add("throat");
+  }
+  return out;
+}
+
 function drawHead(
   b: AnuranBuild,
   sv: Solved,
@@ -1392,12 +1425,7 @@ function drawHead(
       ...painted(b.outline)(fill),
     }),
   ];
-  const under = onEll(cam, head, [
-    [-0.98, 145],
-    [0.98, 145],
-    [0.98, 215],
-    [-0.98, 215],
-  ]);
+  const under = throatOutline(cam, head);
   if (under !== null) {
     els.push(
       polygon(under, {
@@ -1446,7 +1474,7 @@ function drawHead(
   }
   // The mouth: a tadpole's small disc of horny jaws, widening to a frog's,
   // its corner back under the eardrum.
-  if (cam.sin < 0.95) {
+  if (mouthShows(cam)) {
     const frog = [
       ellAt(snout, 0.97, -92),
       ellAt(snout, 0.35, -112),
@@ -2306,6 +2334,11 @@ export function anuranAnchors(b: AnuranBuild): Record<string, Vec> {
     ...(hindFoot === undefined ? {} : { foot: pr(hindFoot.toes[3]![1]) }),
     tail: tail === null ? vent : pr(tail.spine[tail.spine.length - 1]!),
   };
+  // A part the view hides has no anchor (absentOf says where it shows).
+  const drawn = drawnIn(b);
+  for (const away of VIEWED.filter((p) => !drawn.has(p))) {
+    delete out[away];
+  }
   const flip = b.facing === "left" ? -1 : 1;
   const q = b.turn?.squash ?? 1;
   return Object.fromEntries(
@@ -2676,11 +2709,27 @@ const HIND_SHOWS = (() => {
 })();
 
 /**
+ * The parts the frog does not draw now, each with when it shows: those
+ * the view hides, and those drawn at other stages.
+ */
+function absentOf(b: AnuranBuild): Record<string, string> {
+  return b.stage < 1
+    ? stageAbsent(b)
+    : unseenIn(
+        VIEWED,
+        b.view,
+        VIEWS,
+        (view) => drawnIn({ ...b, view }),
+        stageAbsent(b),
+      );
+}
+
+/**
  * The parts the frog draws at other stages but not at this one, each
  * with when it shows: a spawn of eggs has none of a frog's parts yet,
  * and a tadpole grows its hind legs, then its forelegs.
  */
-function absentOf(b: AnuranBuild): Record<string, string> {
+function stageAbsent(b: AnuranBuild): Record<string, string> {
   const at = Math.round(b.stage * 100) / 100;
   const legs = `"stage" ${Math.ceil(HIND_SHOWS * 100) / 100}`;
   if (b.stage < 1) {

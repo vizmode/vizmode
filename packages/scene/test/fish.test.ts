@@ -524,9 +524,15 @@ void suite("Fish", () => {
     const box = markBox(above.marks.find((m) => m.key.endsWith("body/shape"))!);
     const [w, h] = [box.x1 - box.x0, box.y1 - box.y0];
     assert.ok(h > 1.1 * w && h < 1.3 * w, `${w} ${h}`);
-    // Its anchors: the wingtip is the pectoral fin's, the sting on the tail.
+    // Its anchors: the wingtip is the pectoral fin's, the sting on the
+    // tail, behind the belly; the belly, the underside, is named from
+    // below only.
     const an = above.nodes.get("n")!.anchors;
-    assert.ok(Math.abs(an.pectoral![1]) > 0.6 && an.sting![0] < an.belly![0]);
+    const under = below.nodes.get("n")!.anchors;
+    assert.ok(
+      Math.abs(an.pectoral![1]) > 0.6 && an.sting![0] < under.belly![0],
+    );
+    assert.ok(an.belly === undefined && under.sting === undefined);
     // Of each pair, the key without a number is the ray's right one from
     // above and from below alike, so turned over it lies across the
     // middle, and its anchors with it.

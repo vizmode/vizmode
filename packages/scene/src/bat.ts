@@ -35,6 +35,7 @@ import { group, mix, named, path, polygon } from "./draw.ts";
 import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import { clamp, cycle, lerp } from "./kit.ts";
+import { unseenIn } from "./unseen.ts";
 import * as libm from "./libm.ts";
 import * as P from "./path.ts";
 import { turning } from "./posing.ts";
@@ -808,6 +809,13 @@ function drawHind(b: BatBuild, k: Camera, sv: Solved, paint: Paint): Element[] {
 }
 
 /** The trunk, head, ears, eyes and muzzle. */
+/** The eyes drawn: those not behind the head, as from below it hides them. */
+function eyesShown(k: Camera, sv: Solved): ("left" | "right")[] {
+  return (["left", "right"] as const).filter(
+    (s) => depth(k, sv.eyes[s]) >= depth(k, sv.centers.head) - sv.head.w * 0.2,
+  );
+}
+
 function drawBody(b: BatBuild, k: Camera, sv: Solved, paint: Paint): Element[] {
   const P2 = (p: V3): Vec => onPage(k, p);
   const fill = painted(b.outline);
@@ -866,9 +874,7 @@ function drawBody(b: BatBuild, k: Camera, sv: Solved, paint: Paint): Element[] {
     }),
   ];
   const eyeR = b.q.eye / 2;
-  const shown = (["left", "right"] as const).filter(
-    (s) => depth(k, sv.eyes[s]) >= depth(k, sv.centers.head) - sv.head.w * 0.2,
-  );
+  const shown = eyesShown(k, sv);
   if (shown.length > 0) {
     headEls.push(
       path(
@@ -1121,7 +1127,6 @@ export function batAnchors(b: BatBuild): Record<string, Vec> {
     head: P2(sv.centers.head),
     mouth: P2(sv.mouth),
     muzzle: P2(sv.centers.muzzle),
-    eye: P2(sv.eyes[s]),
     ear: centroid(sv.ears[s].map(P2)),
     body: P2(sv.centers.trunk),
     humerus: mid(P2(w.shoulder), P2(w.elbow)),
@@ -1154,6 +1159,13 @@ export function batAnchors(b: BatBuild): Record<string, Vec> {
     leg: mid(P2(leg.knee), P2(leg.ankle)),
     tail: P2(sv.tail[3]!),
   };
+  // The eye on the near side, or the other where only it is drawn; none
+  // where the head hides both (absentOf says where they show).
+  const eyes = eyesShown(k, sv);
+  const eye = eyes.includes(s) ? s : eyes[0];
+  if (eye !== undefined) {
+    anchors["eye"] = P2(sv.eyes[eye]);
+  }
   if (b.q.tragus > 0) {
     anchors["tragus"] = centroid(sv.tragi[s].map(P2));
   }
@@ -1402,8 +1414,28 @@ function buildIn(p: Props, ctx: RenderContext | undefined): BatBuild {
   };
 }
 
-/** The parts a bat draws at other moments but not now, each with when it shows. */
+/**
+ * The parts a bat draws at other moments but not now, each with when it
+ * shows, and its eyes where the view hides them.
+ */
 function absentOf(b: BatBuild): Record<string, string> {
+  return unseenIn(
+    ["eye"],
+    b.view,
+    // Hanging, it is drawn from the side or the front only.
+    b.feeling.hang > 0 ? (["side", "front"] as const) : BAT_VIEWS,
+    (view) =>
+      new Set(
+        eyesShown(cameraOf(view), solve({ ...b, view })).length > 0
+          ? ["eye"]
+          : [],
+      ),
+    momentAbsent(b),
+  );
+}
+
+/** The parts a bat draws at other moments but not now, each with when it shows. */
+function momentAbsent(b: BatBuild): Record<string, string> {
   const out: Record<string, string> = {};
   const now = soundOf(b);
   const at = Math.round(b.call * 100) / 100;

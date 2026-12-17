@@ -221,7 +221,7 @@ void suite("Reptile", () => {
     await refused(
       { ...croc, view: "above", mood: "threatening" },
       "mouth",
-      /drawn from the side/,
+      /seen from above, .*nothing of it is drawn; it shows from the side/,
     );
   });
 

@@ -1906,6 +1906,12 @@ function turnedX(turn: NonNullable<InsectBuild["turn"]>, x: number): number {
   return turn.squash * (x + turn.shift) + (1 - turn.squash) * turn.about;
 }
 
+/** The top of shut elytra, over the middle of the abdomen. */
+function onElytra(body: Body): V3 {
+  const mid = body.abdomen[Math.floor(body.abdomen.length / 2)]!;
+  return onPlate(mid, 0.5, radiiAt(mid, 0.5)[1]);
+}
+
 export function insectAnchors(b: InsectBuild): Record<string, Vec> {
   const { cam, body, head, wings } = solve(b);
   const h = body.head;
@@ -1926,15 +1932,14 @@ export function insectAnchors(b: InsectBuild): Record<string, Vec> {
     mouth: project(cam, add3(head.mouth, [0, -radiiAt(h, 0.1)[0] * 0.5, 0])),
     thorax: project(cam, onPlate(body.thorax, 0.5, ty)),
     // A wingless insect has no wing to name (absentOf); a beetle's
-    // elytra shut, its wing is named on the thorax.
+    // elytra shut, its wing is named on them, its forewings, on the top
+    // of the abdomen they cover (piecesOf).
     ...(b.wings === "none"
       ? {}
       : {
           wing: project(
             cam,
-            wing === undefined
-              ? onPlate(body.thorax, 0.5, ty)
-              : wingPoint(wing, 0.6, 0.12),
+            wing === undefined ? onElytra(body) : wingPoint(wing, 0.6, 0.12),
           ),
         }),
     abdomen: project(cam, onPlate(last, 1)),

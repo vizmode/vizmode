@@ -68,6 +68,7 @@ import {
   tonerOf,
   twoBone3,
 } from "./tube.ts";
+import { unseenIn } from "./unseen.ts";
 import * as libm from "./libm.ts";
 
 const SCLERA = "#efe6cf";
@@ -1347,7 +1348,7 @@ function drawHead(
       );
     }
   }
-  if (cam.sin < 0.95) {
+  if (mouthShows(cam)) {
     const line = mouthLine(-1).map((p) => project(cam, p));
     headEls.push(
       path(P.smooth(line), {
@@ -1682,8 +1683,13 @@ export function chelonianAnchors(b: ChelonianBuild): Record<string, Vec> {
     foot: project(cam, foot.foot),
     tail: project(cam, tail[1]),
   };
-  // A part drawn into the shell has no anchor (absentOf says when it shows).
-  for (const away of Object.keys(absentIn(sv))) {
+  // A part drawn into the shell or hidden by the view has no anchor
+  // (absentOf says when it shows).
+  const drawn = drawnIn(b);
+  for (const away of [
+    ...Object.keys(absentIn(sv)),
+    ...VIEWED.filter((p) => !drawn.has(p)),
+  ]) {
     delete out[away];
   }
   const flip = b.facing === "left" ? -1 : 1;
@@ -1992,15 +1998,50 @@ function renderChelonian(p: Props, ctx: RenderContext): Element[] {
   return drawPosed(b, KEPT.get(kept) ?? drawnOf(b, shell));
 }
 
+/** Whether the head is wholly behind the shell, and left out of the drawing. */
+function headHidden(sv: Solved): boolean {
+  const { shellShape, bridgeShape } = coverOf(sv);
+  return hiddenBy(shellShape, bridgeShape)(headOutline(sv));
+}
+
+/** Whether the mouth's line is drawn on the head: from the side, not from above. */
+const mouthShows = (cam: Camera): boolean => cam.sin < 0.95;
+
+/** The parts the view may hide. */
+const VIEWED = ["mouth"];
+
+/**
+ * Which of the parts the view may hide the drawing draws, by its own
+ * tests: the mouth's line, on a head that shows (drawHead).
+ */
+function drawnIn(b: ChelonianBuild): Set<string> {
+  const sv = solve(b);
+  return new Set(mouthShows(sv.cam) && !headHidden(sv) ? ["mouth"] : []);
+}
+
+/**
+ * The parts not drawn now, each with when it shows: those the view
+ * hides, and those drawn into the shell.
+ */
+function absentOf(b: ChelonianBuild): Record<string, string> {
+  return unseenIn(
+    VIEWED,
+    b.view,
+    VIEWS,
+    (view) => drawnIn({ ...b, view }),
+    absentIn(solve(b)),
+  );
+}
+
 /**
  * The parts drawn into the shell now, each with when it shows: a part
  * wholly behind the shell is left out of the drawing (drawnOf), so a
  * name for it finds nothing.
  */
 function absentIn(sv: Solved): Record<string, string> {
-  const { inside, shellShape, bridgeShape } = coverOf(sv);
+  const { inside } = coverOf(sv);
   const out: Record<string, string> = {};
-  if (hiddenBy(shellShape, bridgeShape)(headOutline(sv))) {
+  if (headHidden(sv)) {
     const why = `the head is drawn into the shell, out of sight, and shows as the neck comes out: raise "neckOut", or give a mood other than "withdrawn"`;
     for (const part of ["head", "eye", "mouth", "nose"]) {
       out[part] = why;
@@ -2022,6 +2063,6 @@ export const Chelonian = component({
   blends: ["facing"],
   render: renderChelonian,
   anchors: (p: Props, ctx) => chelonianAnchors(buildIn(p, ctx)),
-  absent: (p: Props, ctx) => absentIn(solve(buildIn(p, ctx))),
+  absent: (p: Props, ctx) => absentOf(buildIn(p, ctx)),
   bounds: (p: Props) => chelonianBounds(buildOf(p)),
 });

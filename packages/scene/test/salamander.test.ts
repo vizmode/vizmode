@@ -247,7 +247,7 @@ void suite("salamander", () => {
       assert.match(e[0]!, /"metamorphose"/);
     }
     const fin = await errs({ ...ax, view: "above" }, "fin");
-    assert.match(fin[0]!, /edge on from above/);
+    assert.match(fin[0]!, /seen from above, .*it shows from the side/);
     const half = keys(await drawn({ ...ax, metamorphose: 1 }));
     assert.ok(!half.has("gills") && !half.has("fin"));
     assert.ok(half.has("grooves"));

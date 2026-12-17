@@ -221,8 +221,10 @@ void suite("sea cucumber", () => {
       )!.anchors;
     const back = await at({ eviscerates: "back" });
     const front = await at({ eviscerates: "front" });
-    assert.ok(back["gut"]![0] < back["anus"]![0]);
-    assert.ok(front["gut"]![0] > front["anus"]![0]);
+    // Its body's middle, as the anus, facing away, is not drawn.
+    assert.ok(back["gut"]![0] < back["center"]![0]);
+    assert.ok(front["gut"]![0] > front["center"]![0]);
+    assert.ok(back["anus"] === undefined && front["anus"] === undefined);
     assert.ok(front["tentacles"] === undefined);
     const tentacles = await labelErrors(
       { form: "cucumber", eviscerates: "front", eviscerate: 1 },
@@ -237,7 +239,11 @@ void suite("sea cucumber", () => {
         { asset: "japanese_sea_cucumber", view: "above" },
         part,
       );
-      assert.match(e[0]!, /out of sight from above/, part);
+      assert.match(
+        e[0]!,
+        /seen from above, .*it shows from the side and from below/,
+        part,
+      );
     }
   });
 

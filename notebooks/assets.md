@@ -3132,9 +3132,50 @@ The callouts corpus's 26 layouts of these species: 18 are drawn identically, and
 
 **Left, and why.**
 
-- A part hidden by the view, not the moment: the mouth from above (Serpent, Anuran, Chelonian, Salamander; Reptile's is on its branch), the belly from above (Serpent, Reptile), a whale's eye, mouth and belly from above, the sperm whale's blowhole from its right, a nautilus's funnel from above. One rule for every plan's views, not a part at a time.
-- A beetle's elytra shut: `wing` is the thorax's point though the elytra, its forewings, are drawn. It should move onto them, which moves an anchor.
+- A part hidden by the view, not the moment: the mouth from above (Serpent, Anuran, Chelonian, Salamander; Reptile's is on its branch), the belly from above (Serpent, Reptile), a whale's eye, mouth and belly from above, the sperm whale's blowhole from its right, a nautilus's funnel from above. One rule for every plan's views, not a part at a time. Done in the next section.
+- A beetle's elytra shut: `wing` is the thorax's point though the elytra, its forewings, are drawn. It should move onto them, which moves an anchor. Done in the next section.
 - A coral's `polyp` is its corallite by day, the polyp drawn in: Coral's own choice. A frog's `tail` and a primate's are the vent and the rump without one, as their assets name them.
+
+## 2026-12-17: a part the view hides is not named (#240)
+
+The plans above said which parts they draw at other moments. A part the camera cannot see from this view had an anchor all the same: a snake's mouth from above, a whale's belly, a crab's mouth from above or below. A label on it ended on a point of the back. The rule is now one for every plan: a part not drawn in the current view has no anchor, and a name reaching for it is refused with the views that draw it. The message reads `seen from above, as it is posed here, nothing of it is drawn; it shows from the side: give "view": "side"`. A part no view draws in that pose says so, `nothing of it is drawn from the side or from above`.
+
+**How a plan knows.** Each plan already decides, as it draws, whether a part shows. That test is now a function the drawing and the anchors both call, so they cannot disagree, and no list of parts and views is kept beside it:
+
+- the tube's pieces (`tube.ts`'s `drawsPart`, the very test `drawSegments` makes) for a belly drawn as a band of the body's segments (Serpent, Reptile, Monotreme, Cetacean through `bandsOn`);
+- each plan's own line or facing test for the rest: the lips' line (Serpent, Reptile, Salamander, Cetacean), the throat's quad and the mouth's camera test (Anuran), the head hidden by the shell (Chelonian), the eye's facing (Cetacean, Monotreme), the blowhole's facing, a coleoid's funnel past the body and a nautilus's funnel and umbilicus from the side (Cephalopod), the worm's mouth range (Annelid), the mouthparts' view and facing (Crustacean), the foot's view (Cnidarian), the eyes not behind the head (Bat), a salamander's fin and grooves;
+- for a plan whose anchors already come from its kept drawing, the keys that drawing holds: Echinoderm (a star's tube feet and mouth underneath; a sea cucumber's mouth, anus, sole and tube feet, replacing its one view rule), Gastropod (a sea snail's operculum, which withdrawn stood on the aperture though only the view facing its aperture draws it), and a ray's disc (Fish: the eyes, spiracles and sting on top, the mouth, gill slits and underside below).
+
+`unseen.ts`'s `unseenIn` writes the reasons. `absent` is asked for every name that reaches a node, every frame, so it asks only the view drawn now. The other views are asked when a reason is read, which is when a name is refused. A platypus's mouth, a keyed part, said "out of sight from above" by hand; it is now the drawing's test (`platypusMouthShows`). Reptile's and Salamander's special cases (the mouth, the fin and grooves from above) are gone the same way.
+
+**A beetle's wing.** With its elytra shut, `wing` was the thorax's point. It is now on the elytra, the top of the abdomen's middle plate, inside the drawn elytra from the side and from above (`onElytra`; a test checks it lies in the elytra's box).
+
+**What changed of what was there.** The comparison drew every species of every plan with species, 27 plans, against origin/main (f29951d6). Each was drawn in every mood, view and facing, at 0.37 of each count, and cut where it can be. Of 6,808 builds, 2,771 are refused alike and 4,037 draw. Every mark, box and refusal is the same. No anchor was added. One anchor moved, the seven-spot ladybird's `wing` in its 40 drawings with the elytra shut. 1,144 drawings have fewer anchors, each exactly a part the drawing leaves out:
+
+| Plan | Drawings that lose anchors | Of | Which |
+| --- | ---: | ---: | --- |
+| Crustacean | 336 | 549 | mouth, from above and (a crab) below |
+| Cephalopod | 123 | 277 | siphon from above (103), umbilicus (11: from above, or cut), both (9) |
+| Anuran | 102 | 154 | mouth from above (36), mouth and throat from above (41), throat (25, from the side: swimming, and the African clawed frog, which has no vocal sac drawn) |
+| Cetacean | 96 | 160 | eye and belly from above (24), mouth too (56), the sperm whale's blowhole from the side (16) |
+| Echinoderm | 78 | 216 | a star's tube feet from above (12); a sea cucumber's mouth, anus and tube feet where its drawing leaves them out (66) |
+| Reptile | 76 | 152 | belly from above |
+| Serpent | 75 | 192 | belly and mouth from above (60), belly (15) |
+| Chelonian | 56 | 136 | mouth from above |
+| Cnidarian | 45 | 180 | a polyp's foot from above |
+| Annelid | 42 | 120 | mouth from above |
+| Fish | 40 | 208 | the southern stingray: belly, gills and mouth from above (20), eye, head, spiracle and sting from below (20) |
+| Salamander | 27 | 54 | mouth from above |
+| Monotreme | 20 | 40 | belly from above (17), the echidna's eye rolled into a ball, from above (3) |
+| Bat | 16 | 76 | eye from below, the Egyptian fruit bat and the little brown bat flying and gliding |
+| Gastropod | 12 | 98 | the common whelk's operculum, withdrawn (by mood, or partway through a count of `withdraw`), from the side and from above |
+
+Nine species assets lose an anchor, as their default views leave the part out: the African clawed frog's `throat`, the common starfish's and ochre star's `tubeFeet` (they also gain the `body` part the sea cucumbers' commit keyed and never wrote to them), the Japanese sea cucumber's `mouth`, the orange-footed sea cucumber's `anus`, both bats' `eye`, the southern stingray's `belly`, `gills` and `mouth`, and the sperm whale's `blowhole`. Ten other assets the species script writes differently on main (the common brittle star's and purple sea urchin's `body`, eight plants', a sponge's) are left to their own plans.
+
+**Left, and why.**
+
+- Kept as drawn: a starfish's `arm`, `disc` and `tip` from below, where the drawing keys the oral face's parts, not `arms` and `disc`. A peacock worm's `tube` from above, where its top is drawn (`tubeTop`). A coral's `colony` up close, the magnified patch of it. A massive coral's `crown`, the colony's top, not a polyp's. A stingray's `nose`, the disc's front, drawn from both sides. Each is the part seen another way, not a part missing.
+- A fan worm's crown inside its tube from the side keeps its own reason, which names the mood that brings it up.
 
 
 ## 2026-12-17: Monotreme, the platypus and the echidna (encyclopedia)

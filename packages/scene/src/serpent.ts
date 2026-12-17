@@ -68,6 +68,7 @@ import {
   depthOf,
   drawOrder,
   drawSegments,
+  drawsPart,
   facingAngle,
   facingAt,
   framed,
@@ -80,6 +81,7 @@ import {
   surface,
   tonerOf,
 } from "./tube.ts";
+import { unseenIn } from "./unseen.ts";
 import * as libm from "./libm.ts";
 
 const DARK = "#17120f";
@@ -658,7 +660,7 @@ function drawHead(
   const jaw = jawStations(st, gape);
   const out: Element[] = [];
   // Which side of the head faces the viewer.
-  const side = facingAt(cam, st[4]!, -90) >= facingAt(cam, st[4]!, 90) ? -1 : 1;
+  const side = nearSide(cam, st);
   // Inside the mouth, behind the jaw and the head.
   if (mo.open > 0.02) {
     const upper = jaw.map((_, i) => project(cam, surface(st[i]!, side * LIPS)));
@@ -768,7 +770,7 @@ function drawHead(
       project(cam, headPoint(st, lerp(0.03, 0.78, i / 8), side * LIPS)),
     );
   }
-  if (facingAt(cam, st[4]!, side * LIPS) > -0.2) {
+  if (mouthShows(cam, st)) {
     out.push(
       group({ key: "mouth" }, [
         path(P.smooth(lips), {
@@ -1083,6 +1085,64 @@ function toneAt(cam: Camera, sp: Spine, p: V3): number {
   return clamp((depthOf(cam, p) - ground) / (0.16 * sp.pl.L), -1, 1);
 }
 
+/** Each segment's part, skin and pieces, segment j from station j to j + 1. */
+function stylesOf(b: SerpentBuild, cam: Camera, sp: Spine): SegmentStyle[] {
+  const { st, pl } = sp;
+  const styles: SegmentStyle[] = [];
+  for (let j = 0; j < st.length - 1; j++) {
+    const s = (pl.s[j]! + pl.s[j + 1]!) / 2;
+    const hood =
+      b.head === "hooded" && s > pl.hl && s < pl.hl + 0.13 * b.q.hood;
+    styles.push({
+      part: hood ? "hood" : s >= pl.vent ? "tail" : "body",
+      skin: b.colors.skin,
+      pieces: [
+        ...piecesBetween(
+          stripsAt(b, pl, pl.s[j]!, s),
+          stripsAt(b, pl, pl.s[j + 1]!, s),
+        ),
+        ...bandsIn(b, pl, pl.s[j]!, pl.s[j + 1]!),
+      ],
+      tone: toneAt(cam, sp, st[j]!.p),
+    });
+  }
+  return styles;
+}
+
+/** The side of the head the camera sees, -1 or 1. */
+function nearSide(cam: Camera, st: readonly Station[]): -1 | 1 {
+  return facingAt(cam, st[4]!, -90) >= facingAt(cam, st[4]!, 90) ? -1 : 1;
+}
+
+/** Whether the mouth's line is drawn: the lips on the near side face the camera. */
+function mouthShows(cam: Camera, st: readonly Station[]): boolean {
+  return facingAt(cam, st[4]!, nearSide(cam, st) * LIPS) > -0.2;
+}
+
+/** The parts the view may hide. */
+const VIEWED = ["mouth", "belly"];
+
+/**
+ * Which of the parts the view may hide the drawing draws, by its own
+ * tests: the mouth's line, and the belly's scales on the body behind
+ * the head, as drawSerpent draws them.
+ */
+function drawnIn(b: SerpentBuild): Set<string> {
+  const { cam, sp } = solve(b);
+  const out = new Set<string>();
+  if (mouthShows(cam, sp.st)) {
+    out.add("mouth");
+  }
+  const body: number[] = [];
+  for (let j = HEAD_STATIONS; j < sp.st.length - 1; j++) {
+    body.push(j);
+  }
+  if (drawsPart(cam, sp.st, stylesOf(b, cam, sp), body, "belly")) {
+    out.add("belly");
+  }
+  return out;
+}
+
 export function drawSerpent(b: SerpentBuild, rootKey = "serpent"): Element[] {
   const { cam, mo, sp } = solve(b);
   const { st, pl } = sp;
@@ -1138,24 +1198,7 @@ export function drawSerpent(b: SerpentBuild, rootKey = "serpent"): Element[] {
     which.push("rattle");
   }
   const { order, over } = drawOrder(items);
-  const styles: SegmentStyle[] = [];
-  for (let j = 0; j < n - 1; j++) {
-    const s = (pl.s[j]! + pl.s[j + 1]!) / 2;
-    const hood =
-      b.head === "hooded" && s > pl.hl && s < pl.hl + 0.13 * b.q.hood;
-    styles.push({
-      part: hood ? "hood" : s >= pl.vent ? "tail" : "body",
-      skin: b.colors.skin,
-      pieces: [
-        ...piecesBetween(
-          stripsAt(b, pl, pl.s[j]!, s),
-          stripsAt(b, pl, pl.s[j + 1]!, s),
-        ),
-        ...bandsIn(b, pl, pl.s[j]!, pl.s[j + 1]!),
-      ],
-      tone: toneAt(cam, sp, st[j]!.p),
-    });
-  }
+  const styles = stylesOf(b, cam, sp);
   const segOrder = order
     .map((i) => which[i])
     .filter((w): w is number => typeof w === "number");
@@ -1218,7 +1261,7 @@ export function serpentAnchors(b: SerpentBuild): Record<string, Vec> {
   const tongueLen = mo.tongue * 1.15 * pl.hl * pl.L;
   // The mouth is on the lips' line on the side the camera sees, as
   // drawn: the far side's lips project onto the top of the head.
-  const side = facingAt(cam, st[4]!, -90) >= facingAt(cam, st[4]!, 90) ? -1 : 1;
+  const side = nearSide(cam, st);
   const out: Record<string, Vec> = {
     nose: project(cam, st[0]!.p),
     mouth: project(cam, headPoint(head, 0.35, side * LIPS)),
@@ -1230,7 +1273,11 @@ export function serpentAnchors(b: SerpentBuild): Record<string, Vec> {
     tail: project(cam, last.p),
   };
   // A part not drawn now has no anchor (absentOf says when it shows).
-  for (const away of Object.keys(absentOf(b))) {
+  const drawn = drawnIn(b);
+  for (const away of [
+    ...Object.keys(momentAbsent(b)),
+    ...VIEWED.filter((p) => !drawn.has(p)),
+  ]) {
     delete out[away];
   }
   const flip = b.facing === "left" ? -1 : 1;
@@ -1427,6 +1474,17 @@ function buildIn(p: Props, ctx: RenderContext | undefined): SerpentBuild {
  * once the mouth opens past a quarter, swinging down as it opens.
  */
 function absentOf(b: SerpentBuild): Record<string, string> {
+  return unseenIn(
+    VIEWED,
+    b.view,
+    VIEWS,
+    (view) => drawnIn({ ...b, view }),
+    momentAbsent(b),
+  );
+}
+
+/** The parts drawn only at other moments, each with when it shows. */
+function momentAbsent(b: SerpentBuild): Record<string, string> {
   const mo = motionOf(b);
   const out: Record<string, string> = {};
   if (mo.tongue <= 0.02) {

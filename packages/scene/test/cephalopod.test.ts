@@ -626,12 +626,17 @@ void suite("Cephalopod", () => {
           const last = Math.max(...ink.map((m) => f.marks.indexOf(m)));
           const first = Math.min(...face.map((m) => f.marks.indexOf(m)));
           assert.ok(last < first, `${what} order`);
-          const mouth = anchor(f, "siphon");
-          const stream = marksOf(f, "ink", "stream").flatMap(outlines);
-          assert.ok(
-            Math.min(...stream.map((l) => offLine(l, mouth))) < 0.03,
-            `${what} stream`,
-          );
+          // From the side, at the funnel's mouth as drawn; from above
+          // the funnel is under the mantle, not drawn and not named.
+          const mouth = f.nodes.get("n")!.anchors["siphon"];
+          assert.equal(mouth !== undefined, view === "side", what);
+          if (mouth !== undefined) {
+            const stream = marksOf(f, "ink", "stream").flatMap(outlines);
+            assert.ok(
+              Math.min(...stream.map((l) => offLine(l, mouth))) < 0.03,
+              `${what} stream`,
+            );
+          }
         }
       }
     }
@@ -750,8 +755,13 @@ void suite("Cephalopod", () => {
         );
         // Its own anchors, not the box's left and right, which swap.
         for (const k of ["eye", "head", "siphon", "beak"]) {
-          const a = anchor(r, k);
-          const b = anchor(l, k);
+          // Named facing either way, or neither: the funnel from above.
+          const a = r.nodes.get("n")!.anchors[k];
+          const b = l.nodes.get("n")!.anchors[k];
+          assert.equal(a === undefined, b === undefined, `${what} ${k}`);
+          if (a === undefined || b === undefined) {
+            continue;
+          }
           assert.ok(
             Math.abs(a[0] - mid + (b[0] - lmid)) < 1e-6,
             `${what} ${k}`,

@@ -38,6 +38,7 @@ import { circle, curve, group, mix, path, polygon } from "./draw.ts";
 import type { FishBuild } from "./fish.ts";
 import type { Vec } from "./geometry.ts";
 import { clamp, cycle, lerp } from "./kit.ts";
+import { drawnKeys, unseenIn } from "./unseen.ts";
 import * as libm from "./libm.ts";
 import * as P from "./path.ts";
 
@@ -686,12 +687,44 @@ export function drawDisc(b: FishBuild): {
   return { parts: b.view === "below" ? below(r) : above(r), tilt: b.tilt };
 }
 
-/** Where its anchors are, facing right. */
+/**
+ * The anchors a view may hide, each with the keyed part it names: the
+ * eyes, spiracles and sting on top, the mouth, gill slits and underside
+ * below.
+ */
+const VIEWED: Readonly<Record<string, string>> = {
+  eye: "eye",
+  head: "head",
+  spiracle: "spiracle",
+  sting: "sting",
+  mouth: "mouth",
+  gills: "gillSlits",
+  belly: "underside",
+};
+
+/** Which of the anchors a view may hide its drawing draws: those whose part it keys. */
+function drawnOf(b: FishBuild, r: Solved): Set<string> {
+  const keys = drawnKeys(b.view === "below" ? below(r) : above(r));
+  return new Set(Object.keys(VIEWED).filter((a) => keys.has(VIEWED[a]!)));
+}
+
+/** The anchors the view hides now, each with the view that draws it. */
+export function discAbsent(b: FishBuild): Record<string, string> {
+  return unseenIn(
+    Object.keys(VIEWED).filter((a) => a !== "sting" || b.sting),
+    b.view,
+    ["above", "below"] as const,
+    (view) => drawnOf({ ...b, view }, solve({ ...b, view })),
+  );
+}
+
+/** Where its anchors are, facing right: of those a view may hide, the ones it draws. */
 export function discAnchors(b: FishBuild): Record<string, Vec> {
   const r = solve(b);
   const { f } = r;
   const right = (p: Vec): Vec => [p[0], rightOf(b) * Math.abs(p[1])];
-  return {
+  const drawn = drawnOf(b, r);
+  const out: Record<string, Vec> = {
     nose: [f.x0, 0],
     mouth: [r.mouthX, 0],
     eye: right(r.eye),
@@ -703,6 +736,10 @@ export function discAnchors(b: FishBuild): Record<string, Vec> {
     spiracle: right(r.spiracle),
     ...(b.sting ? { sting: r.along(0.26) } : {}),
   };
+  for (const away of Object.keys(VIEWED).filter((a) => !drawn.has(a))) {
+    delete out[away];
+  }
+  return out;
 }
 
 /** The layout box: the calm ray's, at rest, facing right. */

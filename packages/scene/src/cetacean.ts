@@ -86,6 +86,7 @@ import {
   toViewer,
   tonerOf,
 } from "./tube.ts";
+import { unseenIn } from "./unseen.ts";
 import * as libm from "./libm.ts";
 
 const LENGTH = 4;
@@ -887,6 +888,7 @@ function bandsOn(
   lips: number,
   tone: Tone,
   k: number,
+  only?: string,
 ): Element[] {
   const runs = new Map<
     string,
@@ -901,6 +903,9 @@ function bandsOn(
         ];
   for (let i = from; i < run.length; i++) {
     for (const p of stripsAt(b, pl.s[i]!)) {
+      if (only !== undefined && p.part !== only) {
+        continue;
+      }
       const a = p.at[0]![1];
       const z = p.at[1]![1];
       // The strip's angles within the head above the lips, on either
@@ -1112,6 +1117,56 @@ function nearSide(cam: Camera, x: Station): -1 | 1 {
   return facingAt(cam, x, -90) >= facingAt(cam, x, 90) ? -1 : 1;
 }
 
+/**
+ * The jaw's and the head's outlines, whether the jaw shows past the
+ * head, and the mouth's line, upper lip over lower, as far as it faces
+ * the camera: from above a rod jaw lies under the head, and the lips
+ * of the rest along its sides.
+ */
+function lipsOf(
+  b: CetaceanBuild,
+  cam: Camera,
+  body: Body,
+  jaw: readonly Station[],
+): {
+  readonly jawShape: Vec[];
+  readonly headShape: Vec[];
+  readonly jawShows: boolean;
+  readonly line: Vec[];
+} {
+  const { st, pl } = body;
+  const h = pl.h;
+  const lips = h.lips;
+  const head = st.slice(0, pl.HEAD + 2);
+  const up = head.slice(0, pl.CORNER + 1);
+  const side = nearSide(cam, st[pl.CORNER]!);
+  const lipLine = (run: readonly Station[], theta: number): Vec[] =>
+    run.map((x) => project(cam, surface(x, theta)));
+  const jawShape = h.rod
+    ? runOutline(cam, jaw, -180, 180)
+    : runOutline(cam, jaw, lips - 14, 360 - lips + 14);
+  const headShape = h.rod
+    ? runOutline(cam, head, -180, 180)
+    : runOutline(cam, head, -lips, lips);
+  const jawShows =
+    jawShape.length > 2 && !jawShape.every((q) => insidePolygon(headShape, q));
+  const line = h.rod
+    ? jawShows
+      ? lipLine(jaw.slice(0, -1), 0)
+      : []
+    : lipLine(up.slice(1), side * lips).filter(
+        (_, i) => facingAt(cam, up[i + 1]!, side * lips) > -0.25,
+      );
+  return { jawShape, headShape, jawShows, line };
+}
+
+/** The jaw's stations at the build's gape, as drawHead opens them. */
+function gapedJaw(b: CetaceanBuild, body: Body): Station[] {
+  const open = b.feeling.gape;
+  const gape = (body.pl.h.rod ? 40 : b.mouth === "baleen" ? 30 : 24) * open;
+  return jawStations(b, body, gape);
+}
+
 function drawHead(
   b: CetaceanBuild,
   cam: Camera,
@@ -1123,8 +1178,7 @@ function drawHead(
   const h = pl.h;
   const c = b.colors;
   const open = b.feeling.gape;
-  const gape = (h.rod ? 40 : b.mouth === "baleen" ? 30 : 24) * open;
-  const jaw = jawStations(b, body, gape);
+  const jaw = gapedJaw(b, body);
   const head = st.slice(0, pl.HEAD + 2);
   const side = nearSide(cam, st[pl.CORNER]!);
   const lips = h.lips;
@@ -1211,19 +1265,13 @@ function drawHead(
     }
   }
   const chin = tone(c.chin, k);
-  const jawShape = h.rod
-    ? runOutline(cam, jaw, -180, 180)
-    : runOutline(cam, jaw, lips - 14, 360 - lips + 14);
-  const headShape = h.rod
-    ? runOutline(cam, head, -180, 180)
-    : runOutline(cam, head, -lips, lips);
+  const { jawShape, headShape, jawShows, line } = lipsOf(b, cam, body, jaw);
   // From above the jaw lies under the head, and nothing of it shows.
-  const jawEl =
-    jawShape.length > 2 && !jawShape.every((q) => insidePolygon(headShape, q))
-      ? group({ key: "jaw" }, [
-          polygon(jawShape, { key: "shape", ...painted(b.outline)(chin) }),
-        ])
-      : null;
+  const jawEl = jawShows
+    ? group({ key: "jaw" }, [
+        polygon(jawShape, { key: "shape", ...painted(b.outline)(chin) }),
+      ])
+    : null;
   const headEls: Element[] = [
     polygon(headShape, {
       key: "shape",
@@ -1286,13 +1334,6 @@ function drawHead(
     headEls.push(group({ key: "pattern" }, pattern));
   }
   // The mouth's line, upper lip over lower.
-  const line = h.rod
-    ? jawEl === null
-      ? []
-      : lipLine(jaw.slice(0, -1), 0)
-    : lipLine(up.slice(1), side * lips).filter(
-        (_, i) => facingAt(cam, up[i + 1]!, side * lips) > -0.25,
-      );
   const mouthEl =
     line.length > 1
       ? path(P.smooth(line), {
@@ -1315,6 +1356,13 @@ function drawHead(
   return out;
 }
 
+/** How squarely the eye on `side` faces the camera: it is drawn from 0.1. */
+function eyeFacing(cam: Camera, body: Body, side: -1 | 1): number {
+  const { st, pl } = body;
+  const [es, et] = pl.h.eye;
+  return facingAt(cam, st[indexAt(pl, es)]!, side * et);
+}
+
 /** The small dark eye, ringed where the skin round it is as dark. */
 function drawEye(
   b: CetaceanBuild,
@@ -1325,10 +1373,9 @@ function drawEye(
 ): Element[] {
   const { st, pl } = body;
   const [es, et] = pl.h.eye;
-  const i = indexAt(pl, es);
   const out: Element[] = [];
   for (const side of [-1, 1] as const) {
-    const fa = facingAt(cam, st[i]!, side * et);
+    const fa = eyeFacing(cam, body, side);
     if (fa < 0.1) {
       continue;
     }
@@ -1407,6 +1454,46 @@ function blowholeAt(body: Body): {
   return { p: surface(x, bt), x, theta: bt };
 }
 
+/** Whether the blowhole faces the camera enough to be drawn. */
+function blowholeShows(cam: Camera, body: Body): boolean {
+  const { x, theta } = blowholeAt(body);
+  return facingAt(cam, x, theta) >= 0.05;
+}
+
+/** The parts the view may hide. */
+const VIEWED = ["mouth", "eye", "blowhole", "belly"];
+
+/**
+ * Which of the parts the view may hide the drawing draws, by its own
+ * tests: the mouth's line (drawHead), the near eye (drawEye), the
+ * blowhole (drawBlowhole), and the belly's pale strip, on the body or
+ * the head (bandsOn).
+ */
+function drawnIn(b: CetaceanBuild): Set<string> {
+  const { cam, body } = solve(b);
+  const { st, pl } = body;
+  const out = new Set<string>();
+  if (lipsOf(b, cam, body, gapedJaw(b, body)).line.length > 1) {
+    out.add("mouth");
+  }
+  if (eyeFacing(cam, body, nearSide(cam, st[pl.CORNER]!)) >= 0.1) {
+    out.add("eye");
+  }
+  if (blowholeShows(cam, body)) {
+    out.add("blowhole");
+  }
+  const tone = tonerOf();
+  const head = st.slice(0, pl.HEAD + 2);
+  const lips = pl.h.rod ? 179 : pl.h.lips;
+  if (
+    bandsOn(b, cam, pl, st, pl.HEAD, 360, tone, 0, "belly").length > 0 ||
+    bandsOn(b, cam, pl, head, 0, lips, tone, 0, "belly").length > 0
+  ) {
+    out.add("belly");
+  }
+  return out;
+}
+
 function drawBlowhole(
   b: CetaceanBuild,
   cam: Camera,
@@ -1415,7 +1502,7 @@ function drawBlowhole(
   k: number,
 ): Element | null {
   const { x, theta } = blowholeAt(body);
-  if (facingAt(cam, x, theta) < 0.05) {
+  if (!blowholeShows(cam, body)) {
     return null;
   }
   const w = 0.13 * body.pl.R;
@@ -1995,6 +2082,11 @@ export function cetaceanAnchors(b: CetaceanBuild): Record<string, Vec> {
     fluke: finTip("fluke")!,
     belly: project(cam, surface(mid, 180)),
   };
+  // A part the view hides has no anchor (absentOf says where it shows).
+  const drawn = drawnIn(b);
+  for (const away of VIEWED.filter((p) => !drawn.has(p))) {
+    delete out[away];
+  }
   const flip = b.facing === "left" ? -1 : 1;
   const q = b.turn?.squash ?? 1;
   return Object.fromEntries(
@@ -2228,6 +2320,11 @@ function buildIn(p: Props, ctx: RenderContext | undefined): CetaceanBuild {
   };
 }
 
+/** The parts the view hides now, each with the views that draw it. */
+function absentOf(b: CetaceanBuild): Record<string, string> {
+  return unseenIn(VIEWED, b.view, VIEWS, (view) => drawnIn({ ...b, view }));
+}
+
 export const Cetacean = component({
   describe:
     "A whale or dolphin. Built from its parts, a streamlined body whose horizontal flukes beat up and down, never side to side as a fish's tail does: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. head: beak (a dolphin's, under its melon), blunt, broad (a rorqual's, flat and U-shaped) or block (a sperm whale's, a third of its length over a narrow jaw); mouth: teeth (one blowhole) or baleen (two). dorsal hump: a low hump and ridges. spout: puff, bushy (a spray in arcs), column or forward (angled forward and left), by mouth if left out. grooves (throat pleats), knobs (tubercles on the head and a long flipper's edge), wrinkles, eyePatch, saddle (a pale patch behind the dorsal fin), flank (a pale lobe up the flank): true. marks counts a mottled whale's pale spots. proportions scales length, girth, head, beak, flippers, dorsal, flukes, eye and marks from 1. color (the back), belly, flanks, cape (a dark band down the back), chin (the lower jaw), accent (the eye patch), saddleColor, flipper, iris, baleen. mood: calm, diving (head down, back arched), feeding (mouth open, a pleated throat filled) or resting (still, the tail hanging); or drive pitch (-1 to 1), arch, gape, throat and droop (0 to 1), each winning over the mood. swim counts fluke beats: animate a param from 0 to 3 for three; blow counts breaths, each a spout that rises and fades. Anchors: nose, mouth, eye, head, blowhole, dorsal, flipper, fluke, belly. Keyed parts: head, eye, mouth, jaw, teeth, baleen, blowhole, spout, spray, grooves, knobs, wrinkles, body, belly, pattern, eyePatch, saddle, flank, dorsalFin, flipper, flipperFar, tail, fluke, flukeFar.",
@@ -2237,5 +2334,6 @@ export const Cetacean = component({
   blends: ["facing"],
   render: (p: Props, ctx) => drawCetacean(buildIn(p, ctx)),
   anchors: (p: Props, ctx) => cetaceanAnchors(buildIn(p, ctx)),
+  absent: (p: Props, ctx) => absentOf(buildIn(p, ctx)),
   bounds: (p: Props) => cetaceanBounds(buildOf(p)),
 });

@@ -68,6 +68,7 @@ import {
   surface,
   toViewer,
 } from "./tube.ts";
+import { unseenIn } from "./unseen.ts";
 import * as libm from "./libm.ts";
 
 const DEG = Math.PI / 180;
@@ -2077,7 +2078,7 @@ function drawNautilus(b: CephalopodBuild): Element[] {
       headEl(),
     );
     // The funnel, under the head, hidden from above.
-    if (b.view === "side") {
+    if (nautilusSideShows(b)) {
       funnel = [
         path(tubePath(cam, siphon.pts, siphon.r, 14), {
           key: "siphon",
@@ -2149,7 +2150,7 @@ function drawNautilus(b: CephalopodBuild): Element[] {
     shellEls.push(group({ key: "stripes" }, stripes));
   }
   // The umbilicus, filled with a callus.
-  if (b.view === "side") {
+  if (nautilusSideShows(b)) {
     const [x, y] = project(cam, add3(shell.center, [0, -0.02, 0]));
     shellEls.push(
       path(P.circle(x, y, 0.06), {
@@ -2370,6 +2371,51 @@ export function drawCephalopod(
       b.outline === undefined ? out : [silhouette(out, b.outline), ...out],
     ),
   ];
+}
+
+/** Whether a coleoid's siphon shows past the body's outline, where it is drawn. */
+function siphonPastBody(
+  cam: Camera,
+  st: readonly Station[],
+  siphonPath: P.Path,
+): boolean {
+  const outline = outlineOf(cam, st);
+  return pathPoints(siphonPath).some((p) => !insidePolygon(outline, p));
+}
+
+/** Whether a nautilus's funnel and umbilicus are drawn: under the head and on the shell's side, from the side. */
+const nautilusSideShows = (b: CephalopodBuild): boolean => b.view === "side";
+
+/** The parts of the build the view may hide. */
+function viewedOf(b: CephalopodBuild): string[] {
+  return b.form === "nautilus" ? ["siphon", "umbilicus"] : ["siphon"];
+}
+
+/**
+ * Which of the parts the view may hide the drawing draws, by its own
+ * tests: a coleoid's siphon where it shows past the body (drawColeoid),
+ * a nautilus's funnel under its head, open, and its umbilicus on the
+ * shell whole (drawNautilus).
+ */
+function drawnIn(b: CephalopodBuild): Set<string> {
+  const out = new Set<string>();
+  if (b.form === "nautilus") {
+    if (nautilusSideShows(b)) {
+      // A section cuts the shell down its middle, through the umbilicus.
+      if (!b.section) {
+        out.add("umbilicus");
+      }
+      if (nautilusOf(b).withdraw < 0.9) {
+        out.add("siphon");
+      }
+    }
+    return out;
+  }
+  const { cam, body, siphon } = solve(b);
+  if (siphonPastBody(cam, body.st, tubePath(cam, siphon.pts, siphon.r, 14))) {
+    out.add("siphon");
+  }
+  return out;
 }
 
 function drawColeoid(b: CephalopodBuild): Element[] {
@@ -2642,11 +2688,8 @@ function drawColeoid(b: CephalopodBuild): Element[] {
     }
   }
   // The siphon: drawn where it shows past the body's outline.
-  const outline = outlineOf(cam, st);
   const siphonPath = tubePath(cam, siphon.pts, siphon.r, 14);
-  const siphonShows = pathPoints(siphonPath).some(
-    (p) => !insidePolygon(outline, p),
-  );
+  const siphonShows = siphonPastBody(cam, st, siphonPath);
   // An octopus's funnel is on the near side of its head. A squid's and a
   // cuttlefish's are under theirs, so the head and its eye hide it.
   const siphonNear = b.form === "octopus" && b.view === "side";
@@ -2797,6 +2840,11 @@ export function cephalopodAnchors(b: CephalopodBuild): Record<string, Vec> {
       out.fin = project(cam, pts[best]!);
     }
   }
+  // A part the view hides has no anchor (absentOf says where it shows).
+  const drawn = drawnIn(b);
+  for (const away of viewedOf(b).filter((p) => !drawn.has(p))) {
+    delete out[away];
+  }
   const flip = b.facing === "left" ? -1 : 1;
   const q = b.turn?.squash ?? 1;
   return Object.fromEntries(
@@ -2839,9 +2887,25 @@ function withdrawnOf(b: CephalopodBuild, nt: Nautilus): Record<string, string> {
   return out;
 }
 
-/** The parts the animal draws at other moments but not now. */
+/**
+ * The parts the animal does not draw now, each with when it shows:
+ * those the view hides, and those a nautilus's hood closes over.
+ */
 function absentOf(b: CephalopodBuild): Record<string, string> {
-  return b.form === "nautilus" ? withdrawnOf(b, nautilusOf(b)) : {};
+  return unseenIn(
+    viewedOf(b),
+    b.view,
+    VIEWS,
+    (view) => drawnIn({ ...b, view }),
+    {
+      ...(b.form === "nautilus" ? withdrawnOf(b, nautilusOf(b)) : {}),
+      ...(b.section
+        ? {
+            umbilicus: `the section cuts the shell down its middle, through the umbilicus, which shows on the shell whole: leave "section" out`,
+          }
+        : {}),
+    },
+  );
 }
 
 /** Every point a drawing reaches. */

@@ -792,30 +792,7 @@ export function drawSegments(
     }
     const byPart = new Map<string, Element[]>();
     for (const [layer, p] of s.pieces.entries()) {
-      const on = behind.get(p.id);
-      let at = p.at;
-      // Reaching into the same marking behind, each layer further than
-      // the one under it, so its edge lies inside that one's, never on it.
-      const r = SEAM * (1.6 + 0.3 * layer);
-      const isStrip = (q: Piece): boolean =>
-        q.at.length === 4 &&
-        q.at[0]![0] === 0 &&
-        q.at[1]![0] === 0 &&
-        q.at[2]![0] === 1 &&
-        q.at[3]![0] === 1;
-      if (on !== undefined && s2 !== undefined && isStrip(p) && isStrip(on)) {
-        const ext = (mine: Corner, to: Corner): Corner => [
-          1 + r,
-          lerp(mine[1], to[1], r),
-        ];
-        at = [
-          p.at[0]!,
-          p.at[1]!,
-          ext(p.at[2]!, on.at[2]!),
-          ext(p.at[3]!, on.at[3]!),
-        ];
-      }
-      const o = pieceOutline(c, s0, s1, s2, at, on === undefined ? 1 : 1 + r);
+      const o = drawnPiece(c, st, j, p, layer, behind.get(p.id));
       if (o === null) {
         continue;
       }
@@ -864,6 +841,84 @@ export function drawSegments(
     out.set(j, el);
   }
   return out;
+}
+
+/**
+ * The outline of piece `p`, the `layer`th of segment j's pieces, as
+ * drawSegments draws it, `on` the same marking on the segment behind;
+ * null where none of it shows.
+ */
+function drawnPiece(
+  c: Camera,
+  st: readonly Station[],
+  j: number,
+  p: Piece,
+  layer: number,
+  on: Piece | undefined,
+): Vec[] | null {
+  const s2 = st[j + 2];
+  let at = p.at;
+  // Reaching into the same marking behind, each layer further than
+  // the one under it, so its edge lies inside that one's, never on it.
+  const r = SEAM * (1.6 + 0.3 * layer);
+  const isStrip = (q: Piece): boolean =>
+    q.at.length === 4 &&
+    q.at[0]![0] === 0 &&
+    q.at[1]![0] === 0 &&
+    q.at[2]![0] === 1 &&
+    q.at[3]![0] === 1;
+  if (on !== undefined && s2 !== undefined && isStrip(p) && isStrip(on)) {
+    const ext = (mine: Corner, to: Corner): Corner => [
+      1 + r,
+      lerp(mine[1], to[1], r),
+    ];
+    at = [
+      p.at[0]!,
+      p.at[1]!,
+      ext(p.at[2]!, on.at[2]!),
+      ext(p.at[3]!, on.at[3]!),
+    ];
+  }
+  return pieceOutline(
+    c,
+    st[j]!,
+    st[j + 1]!,
+    s2,
+    at,
+    on === undefined ? 1 : 1 + r,
+  );
+}
+
+/**
+ * Whether drawSegments draws any piece of `part` on the segments
+ * `which` (each j, between stations j and j + 1): a belly's scales
+ * seen from above show on none.
+ */
+export function drawsPart(
+  c: Camera,
+  st: readonly Station[],
+  styles: readonly SegmentStyle[],
+  which: Iterable<number>,
+  part: string,
+): boolean {
+  for (const j of which) {
+    const pieces = styles[j]!.pieces;
+    if (!pieces.some((p) => p.part === part)) {
+      continue;
+    }
+    const behind = new Map(
+      (styles[j + 1]?.pieces ?? []).map((p) => [p.id, p] as const),
+    );
+    for (const [layer, p] of pieces.entries()) {
+      if (
+        p.part === part &&
+        drawnPiece(c, st, j, p, layer, behind.get(p.id)) !== null
+      ) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 /** The outline of a run of stations between two angles, as far as each shows. */

@@ -134,7 +134,13 @@ void suite("Anuran", () => {
           const what = `${asset} ${facing} ${mood}`;
           assert.ok(within(f, "eye", anchor(f, "eye")), what);
           assert.ok(within(f, "head", anchor(f, "mouth"), 0.01), what);
-          assert.ok(within(f, "head", anchor(f, "throat"), 0.02), what);
+          // The throat is named only where it is drawn: the African
+          // clawed frog has no vocal sac drawn.
+          const throat = f.nodes.get("n")!.anchors["throat"];
+          assert.equal(throat !== undefined, keys(f).has("throat"), what);
+          if (throat !== undefined) {
+            assert.ok(within(f, "head", throat, 0.02), what);
+          }
           // The head anchor is the head's top: above the mouth.
           assert.ok(anchor(f, "head")[1] > anchor(f, "mouth")[1], what);
         }

@@ -63,6 +63,7 @@ import {
   surface,
   toViewer,
 } from "./tube.ts";
+import { unseenIn } from "./unseen.ts";
 import * as libm from "./libm.ts";
 
 const DEG = Math.PI / 180;
@@ -1596,6 +1597,42 @@ function suckerEls(b: AnnelidBuild, bd: Body): Element[] {
 }
 
 /** The outside of any worm but a fan worm in its tube. */
+/**
+ * How much of the mouth, the dark gap under the prostomium, faces the
+ * camera: null where none does, as from above.
+ */
+function mouthRange(bd: Body): [number, number] | null {
+  return shownRange(bd.cam, stationAt(bd, 0.08), -205, -125);
+}
+
+/** The parts of the build the view may hide: a worm's mouth, under its head. */
+function viewedOf(b: AnnelidBuild): string[] {
+  return b.section === "none" && b.form !== "fanworm" ? ["mouth"] : [];
+}
+
+/** Which of the parts the view may hide the drawing draws, by its own test (drawBody). */
+function drawnIn(b: AnnelidBuild): Set<string> {
+  return new Set(
+    viewedOf(b).length > 0 && mouthRange(solveBody(b)) !== null
+      ? ["mouth"]
+      : [],
+  );
+}
+
+/**
+ * The parts not drawn now, each with when it shows: those the view
+ * hides, and what a fan worm's tube hides.
+ */
+function absentOf(b: AnnelidBuild): Record<string, string> {
+  return unseenIn(
+    viewedOf(b),
+    b.view,
+    VIEWS,
+    (view) => drawnIn({ ...b, view }),
+    inTubeOf(b),
+  );
+}
+
 function drawBody(b: AnnelidBuild, bd: Body): Element[] {
   const { cam } = bd;
   const n = bodyRings(b);
@@ -1783,7 +1820,7 @@ function drawBody(b: AnnelidBuild, bd: Body): Element[] {
   // The mouth: the dark gap under the prostomium, at the front of the
   // peristomium; the anus at the end, or above the hind sucker.
   const mouthS = stationAt(bd, 0.08);
-  const mr = shownRange(cam, mouthS, -205, -125);
+  const mr = mouthRange(bd);
   if (mr !== null && b.form !== "fanworm") {
     skin.push(
       path(P.smooth(arcPts(cam, mouthS, mr[0], mr[1]), false), {
@@ -3397,6 +3434,11 @@ export function annelidAnchors(b: AnnelidBuild): Record<string, Vec> {
   if (b.form === "fanworm") {
     at("crown", -PROSTOMIUM[b.form] - 0.3);
   }
+  // A part the view hides has no anchor (absentOf says where it shows).
+  const drawn = drawnIn(b);
+  for (const away of viewedOf(b).filter((p) => !drawn.has(p))) {
+    delete out[away];
+  }
   return out;
 }
 
@@ -4052,6 +4094,6 @@ export const Annelid = component({
   blends: ["facing"],
   render: (p: Props, ctx) => drawAnnelid(buildIn(p, ctx)),
   anchors: (p: Props, ctx) => annelidAnchors(buildIn(p, ctx)),
-  absent: (p: Props, ctx) => inTubeOf(buildIn(p, ctx)),
+  absent: (p: Props, ctx) => absentOf(buildIn(p, ctx)),
   bounds: (p: Props) => annelidBounds(buildOf(p)),
 });

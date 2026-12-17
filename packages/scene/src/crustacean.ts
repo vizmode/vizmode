@@ -59,6 +59,7 @@ import {
   tonerOf,
   twoBone3,
 } from "./tube.ts";
+import { unseenIn } from "./unseen.ts";
 import * as libm from "./libm.ts";
 
 // ----- The build ------------------------------------------------------------
@@ -2488,6 +2489,35 @@ function drawShell(pen: Pen, c: Crab): Element {
   return group({ key: "carapace" }, els);
 }
 
+/**
+ * Whether the mouthparts over the mouth are drawn: under the head, they
+ * show from the side, not from above, nor, on a crab, from below or
+ * from behind (drawUnder, drawLong).
+ */
+function mouthpartsShow(b: CrustaceanBuild, s: Sight): boolean {
+  return (
+    b.view === "side" && (b.form !== "crab" || dot3(s.v, [1, 0, 0]) >= -0.1)
+  );
+}
+
+/** The parts the view may hide: the mouth, under the mouthparts. */
+const VIEWED = ["mouth"];
+
+/** Which of the parts the view may hide the drawing draws, by its own test. */
+function drawnIn(b: CrustaceanBuild): Set<string> {
+  return new Set(mouthpartsShow(b, solve(b).s) ? ["mouth"] : []);
+}
+
+/** The parts the view hides now, each with the views that draw it. */
+function absentOf(b: CrustaceanBuild): Record<string, string> {
+  return unseenIn(
+    VIEWED,
+    b.view,
+    b.form === "crab" ? CRUSTACEAN_VIEWS : CRUSTACEAN_VIEWS.slice(0, 2),
+    (view) => drawnIn({ ...b, view }),
+  );
+}
+
 /** The body under the rim: the shell turned in, the breastplate, and the mouthparts over the mouth. */
 function drawUnder(pen: Pen, c: Crab, mouth: V3): Element[] {
   const { b, s, tone } = pen;
@@ -2508,7 +2538,7 @@ function drawUnder(pen: Pen, c: Crab, mouth: V3): Element[] {
       solid("shell", [round(pts)], tone(b.colors.underside, -0.35), b.outline),
     ),
   ];
-  if (b.view === "below" || dot3(s.v, [1, 0, 0]) < -0.1) {
+  if (!mouthpartsShow(b, s)) {
     return out;
   }
   const L = c.L;
@@ -3520,6 +3550,10 @@ export function crustaceanAnchors(b: CrustaceanBuild): Record<string, Vec> {
     at.abdomen = skinAt(l.abd[2]!, 0.5, turn);
     at.tail = onPlate(l.fan, 0.95);
   }
+  // A part the view hides has no anchor (absentOf says where it shows).
+  if (!mouthpartsShow(b, s)) {
+    delete at.mouth;
+  }
   const flip = b.facing === "left" ? -1 : 1;
   const q = b.turn?.squash ?? 1;
   return Object.fromEntries(
@@ -3930,5 +3964,6 @@ export const Crustacean = component({
   blends: ["facing"],
   render: (p: Props, ctx) => drawCrustacean(buildIn(p, ctx)),
   anchors: (p: Props, ctx) => crustaceanAnchors(buildIn(p, ctx)),
+  absent: (p: Props, ctx) => absentOf(buildIn(p, ctx)),
   bounds: (p: Props) => crustaceanBounds(buildOf(p)),
 });

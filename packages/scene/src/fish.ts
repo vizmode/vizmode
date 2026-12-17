@@ -72,7 +72,7 @@ import { turning } from "./posing.ts";
 import { suggest } from "./suggest.ts";
 import type { CutFrame } from "./fish-cut.ts";
 import { CUT, sectionOf } from "./fish-cut.ts";
-import { discAnchors, discBounds, drawDisc } from "./fish-disc.ts";
+import { discAbsent, discAnchors, discBounds, drawDisc } from "./fish-disc.ts";
 import * as libm from "./libm.ts";
 
 const DARK = "#1d1512";
@@ -2157,10 +2157,14 @@ function buildIn(p: Props, ctx: RenderContext | undefined): FishBuild {
 /**
  * The parts a fish draws at other moments but not now, each with when
  * it shows: a shark's gill filaments lie inside, behind its slits, and
- * are drawn only when it is cut open.
+ * are drawn only when it is cut open; a ray's parts on top or beneath
+ * show from that side.
  */
 function absentOf(b: FishBuild): Record<string, string> {
-  if (b.section || b.gills !== "slits" || b.body === "disc") {
+  if (b.body === "disc") {
+    return discAbsent(b);
+  }
+  if (b.section || b.gills !== "slits") {
     return {};
   }
   return {

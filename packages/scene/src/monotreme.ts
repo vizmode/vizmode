@@ -29,6 +29,7 @@ import { ellipse, group, line, named, path, polygon } from "./draw.ts";
 import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import { clamp, cycle, lerp, smoothstep, triangle } from "./kit.ts";
+import { unseenIn } from "./unseen.ts";
 import * as libm from "./libm.ts";
 import * as P from "./path.ts";
 import { turning } from "./posing.ts";
@@ -49,6 +50,7 @@ import {
   depthOf,
   drawOrder,
   drawSegments,
+  drawsPart,
   facingAt,
   framed,
   lerp3,
@@ -771,6 +773,27 @@ function drawSpur(
 }
 
 /** The face: the nostrils, the mouth's line, and the eye in its groove or the echidna's small eye. */
+/**
+ * The eye on side `sd`: its station, its angle round the head, and how
+ * squarely it faces the camera, drawn from 0.1.
+ */
+function eyeAt(
+  b: MonotremeBuild,
+  cam: Camera,
+  body: Body,
+  sd: -1 | 1,
+): { readonly x: Station; readonly th: number; readonly fa: number } {
+  const { pl, st } = body;
+  const platypus = b.form === "platypus";
+  const x = stationAt(
+    pl,
+    st,
+    pl.snout + (platypus ? 0.25 : 0.12) * (pl.head - pl.snout),
+  );
+  const th = sd * (platypus ? 62 : 70);
+  return { x, th, fa: facingAt(cam, x, th) };
+}
+
 function drawFace(
   b: MonotremeBuild,
   cam: Camera,
@@ -780,7 +803,6 @@ function drawFace(
   const { pl, st } = body;
   const out: Element[] = [];
   const platypus = b.form === "platypus";
-  const above = cam.sin > 0.9;
   // The nostrils, near the tip on top.
   const nos: Element[] = [];
   for (const sd of [-1, 1] as const) {
@@ -805,13 +827,7 @@ function drawFace(
   // The eye: a platypus's in the groove behind the bill, shut in the water.
   const eyes: Element[] = [];
   for (const sd of [-1, 1] as const) {
-    const x = stationAt(
-      pl,
-      st,
-      pl.snout + (platypus ? 0.25 : 0.12) * (pl.head - pl.snout),
-    );
-    const th = sd * (platypus ? 62 : 70);
-    const fa = facingAt(cam, x, th);
+    const { x, th, fa } = eyeAt(b, cam, body, sd);
     if (fa < 0.1) {
       continue;
     }
@@ -878,7 +894,7 @@ function drawFace(
     eyes.push(group({ key: sd === 1 ? "eyeFar" : "eye" }, els));
   }
   out.push(...eyes);
-  if (!above && platypus) {
+  if (platypusMouthShows(b, cam)) {
     // The mouth's line along the bill's side.
     const pts: Vec[] = [];
     for (let i = 1; i <= 8; i++) {
@@ -1146,6 +1162,61 @@ function solve(b: MonotremeBuild) {
   return { cam, body };
 }
 
+/** Each segment's part, skin and pieces, segment j from station j to j + 1. */
+function stylesOf(b: MonotremeBuild, cam: Camera, body: Body): SegmentStyle[] {
+  const { st, pl } = body;
+  const styles: SegmentStyle[] = [];
+  for (let j = 0; j < st.length - 1; j++) {
+    const s = (pl.s[j]! + pl.s[j + 1]!) / 2;
+    const part =
+      s < pl.snout
+        ? b.form === "platypus"
+          ? "bill"
+          : "snout"
+        : s < pl.head
+          ? "head"
+          : s >= pl.tail
+            ? "tail"
+            : "body";
+    styles.push({
+      part,
+      skin: s < pl.snout ? b.colors.bill : b.colors.fur,
+      pieces: piecesOf(b, pl, pl.s[j]!, pl.s[j + 1]!),
+      tone: toneAt(cam, body, st[j]!.p),
+    });
+  }
+  return styles;
+}
+
+/** Whether a platypus's mouth, its line along the bill's side, is drawn: not from above (drawFace). */
+function platypusMouthShows(b: MonotremeBuild, cam: Camera): boolean {
+  return b.form === "platypus" && cam.sin <= 0.9;
+}
+
+/** The parts the view may hide: the eye and belly, and a platypus's mouth, a keyed part. */
+const VIEWED = ["eye", "belly", "mouth"];
+
+/**
+ * Which of the parts the view may hide the drawing draws, by its own
+ * tests: the near eye (drawFace), and the belly's fur on the body's
+ * segments (drawMonotreme).
+ */
+function drawnIn(b: MonotremeBuild): Set<string> {
+  const { cam, body } = solve(b);
+  const out = new Set<string>();
+  if (eyeAt(b, cam, body, -1).fa >= 0.1) {
+    out.add("eye");
+  }
+  const segments = body.st.slice(1).map((_, j) => j);
+  if (drawsPart(cam, body.st, stylesOf(b, cam, body), segments, "belly")) {
+    out.add("belly");
+  }
+  if (platypusMouthShows(b, cam)) {
+    out.add("mouth");
+  }
+  return out;
+}
+
 export function drawMonotreme(b: MonotremeBuild): Element[] {
   const { cam, body } = solve(b);
   const { st, pl } = body;
@@ -1167,26 +1238,7 @@ export function drawMonotreme(b: MonotremeBuild): Element[] {
     });
   }
   const { order, over } = drawOrder(items);
-  const styles: SegmentStyle[] = [];
-  for (let j = 0; j < n - 1; j++) {
-    const s = (pl.s[j]! + pl.s[j + 1]!) / 2;
-    const part =
-      s < pl.snout
-        ? b.form === "platypus"
-          ? "bill"
-          : "snout"
-        : s < pl.head
-          ? "head"
-          : s >= pl.tail
-            ? "tail"
-            : "body";
-    styles.push({
-      part,
-      skin: s < pl.snout ? b.colors.bill : b.colors.fur,
-      pieces: piecesOf(b, pl, pl.s[j]!, pl.s[j + 1]!),
-      tone: toneAt(cam, body, st[j]!.p),
-    });
-  }
+  const styles = stylesOf(b, cam, body);
   const segs = drawSegments(cam, st, styles, order, over, tone, b.outline, {
     tol: TOL,
   });
@@ -1350,6 +1402,11 @@ export function monotremeAnchors(b: MonotremeBuild): Record<string, Vec> {
       out["spur"] = project(cam, lerp3(hind.joint, hind.foot, 0.82));
     }
   }
+  // A part the view hides has no anchor (absentOf says where it shows).
+  const drawn = drawnIn(b);
+  for (const away of VIEWED.filter((p) => !drawn.has(p))) {
+    delete out[away];
+  }
   const flip = b.facing === "left" ? -1 : 1;
   const q = b.turn?.squash ?? 1;
   return Object.fromEntries(
@@ -1443,7 +1500,22 @@ export function monotremeBounds(
   return b.facing === "left" ? mirrored(box) : box;
 }
 
+/**
+ * The parts not drawn now, each with when it shows: those the view
+ * hides, and those drawn at other moments or not on this animal.
+ */
 function absentOf(b: MonotremeBuild): Record<string, string> {
+  return unseenIn(
+    VIEWED,
+    b.view,
+    VIEWS,
+    (view) => drawnIn({ ...b, view }),
+    momentAbsent(b),
+  );
+}
+
+/** The parts drawn at other moments, or not on this animal, each with when it shows. */
+function momentAbsent(b: MonotremeBuild): Record<string, string> {
   const out: Record<string, string> = {};
   const platypus = b.form === "platypus";
   const tucked = b.state.curl >= 0.98;
@@ -1497,10 +1569,6 @@ function absentOf(b: MonotremeBuild): Record<string, string> {
     out["tongue"] =
       `the platypus's tongue stays in its bill: an echidna's reaches out, "form": "echidna" and "feed"`;
     out["snout"] = `a platypus's snout is its bill, "bill"`;
-    if (cameraOfView(b) > 0.9) {
-      out["mouth"] =
-        `the mouth's line runs along the bill's side, out of sight from above: give "view": "side"`;
-    }
   } else {
     out["bill"] = `an echidna's snout is a narrow tube, "snout", not a bill`;
     out["web"] = `an echidna's feet are not webbed: its claws are for digging`;

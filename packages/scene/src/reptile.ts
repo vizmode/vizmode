@@ -72,6 +72,7 @@ import {
   depthOf,
   drawOrder,
   drawSegments,
+  drawsPart,
   facingAt,
   framed,
   norm3,
@@ -88,6 +89,7 @@ import {
   tonerOf,
   twoBone3,
 } from "./tube.ts";
+import { unseenIn } from "./unseen.ts";
 import * as libm from "./libm.ts";
 import { closeAnchors, closeBounds, drawClose } from "./reptile-close.ts";
 
@@ -767,7 +769,7 @@ function drawHead(
   const skin = tone(c.skin, k);
   const gape = (crocodilian(b) ? 34 : 26) * mo.open;
   const jaw = jawStations(st, gape);
-  const side = facingAt(cam, st[6]!, -90) >= facingAt(cam, st[6]!, 90) ? -1 : 1;
+  const side = nearSide(cam, st);
   const out: Element[] = [];
   if (mo.open > 0.02) {
     const upper = jaw.map((_, i) => project(cam, surface(st[i]!, side * LIPS)));
@@ -812,13 +814,7 @@ function drawHead(
     );
   }
   // The line of the lips, upper over lower.
-  const lips: Vec[] = [];
-  for (let i = 0; i <= HEAD - 1; i++) {
-    const u = i / HEAD;
-    if (facingAt(cam, st[i]!, side * LIPS) > -0.2) {
-      lips.push(project(cam, onRun(st, u, side * LIPS)));
-    }
-  }
+  const lips = lipsLine(cam, st);
   if (lips.length > 1) {
     headEls.push(
       path(P.smooth(lips), {
@@ -1276,6 +1272,74 @@ function toneAt(cam: Camera, body: Body, p: V3): number {
   return clamp((depthOf(cam, p) - ground) / (0.16 * body.pl.L), -1, 1);
 }
 
+/** Each segment's part, skin and pieces, segment j from station j to j + 1. */
+function stylesOf(b: ReptileBuild, cam: Camera, body: Body): SegmentStyle[] {
+  const { st, pl } = body;
+  const styles: SegmentStyle[] = [];
+  for (let j = 0; j < st.length - 1; j++) {
+    const s = (pl.s[j]! + pl.s[j + 1]!) / 2;
+    styles.push({
+      part: s >= pl.hip ? "tail" : "body",
+      skin: b.colors.skin,
+      pieces: [
+        ...piecesBetween(
+          stripsAt(b, pl, pl.s[j]!, s),
+          stripsAt(b, pl, pl.s[j + 1]!, s),
+        ),
+        ...bandsIn(b, pl, pl.s[j]!, pl.s[j + 1]!),
+      ],
+      tone: toneAt(cam, body, st[j]!.p),
+    });
+  }
+  return styles;
+}
+
+/** The side of the head the camera sees, -1 or 1. */
+function nearSide(cam: Camera, st: readonly Station[]): -1 | 1 {
+  return facingAt(cam, st[6]!, -90) >= facingAt(cam, st[6]!, 90) ? -1 : 1;
+}
+
+/**
+ * The line of the lips on the near side, as far as it faces the camera;
+ * `st` the head's stations. From above the lips lie under the head.
+ */
+function lipsLine(cam: Camera, st: readonly Station[]): Vec[] {
+  const side = nearSide(cam, st);
+  const lips: Vec[] = [];
+  for (let i = 0; i <= HEAD - 1; i++) {
+    const u = i / HEAD;
+    if (facingAt(cam, st[i]!, side * LIPS) > -0.2) {
+      lips.push(project(cam, onRun(st, u, side * LIPS)));
+    }
+  }
+  return lips;
+}
+
+/** The parts the view may hide: the mouth is the lips' line. */
+const VIEWED = ["mouth", "belly"];
+
+/**
+ * Which of the parts the view may hide the whole animal's drawing draws,
+ * by its own tests: the lips' line, and the belly's scales on the body
+ * behind the head, as drawReptile draws them.
+ */
+function drawnIn(b: ReptileBuild): Set<string> {
+  const { cam, body } = solve(b);
+  const { st } = body;
+  const out = new Set<string>();
+  if (lipsLine(cam, st.slice(0, HEAD + 1)).length > 1) {
+    out.add("mouth");
+  }
+  const segments: number[] = [];
+  for (let j = HEAD; j < st.length - 1; j++) {
+    segments.push(j);
+  }
+  if (drawsPart(cam, st, stylesOf(b, cam, body), segments, "belly")) {
+    out.add("belly");
+  }
+  return out;
+}
+
 export function drawReptile(b: ReptileBuild, rootKey = "reptile"): Element[] {
   if (b.organ !== undefined) {
     return placed(b, rootKey, drawClose(b));
@@ -1302,22 +1366,7 @@ export function drawReptile(b: ReptileBuild, rootKey = "reptile"): Element[] {
   }
   const { order, over } = drawOrder(items);
   const which = (i: number): number => i + HEAD;
-  const styles: SegmentStyle[] = [];
-  for (let j = 0; j < n - 1; j++) {
-    const s = (pl.s[j]! + pl.s[j + 1]!) / 2;
-    styles.push({
-      part: s >= pl.hip ? "tail" : "body",
-      skin: b.colors.skin,
-      pieces: [
-        ...piecesBetween(
-          stripsAt(b, pl, pl.s[j]!, s),
-          stripsAt(b, pl, pl.s[j + 1]!, s),
-        ),
-        ...bandsIn(b, pl, pl.s[j]!, pl.s[j + 1]!),
-      ],
-      tone: toneAt(cam, body, st[j]!.p),
-    });
-  }
+  const styles = stylesOf(b, cam, body);
   const under = new Map<number, number[]>();
   for (const [i, list] of over) {
     under.set(which(i), list.map(which));
@@ -1478,7 +1527,7 @@ export function reptileAnchors(b: ReptileBuild): Record<string, Vec> {
     mo.tongue * (b.head === "monitor" ? 0.9 : 0.25) * h.len * pl.L;
   // The mouth is on the lips' line on the side the camera sees, as
   // drawn: the far side's lips project onto the top of the head.
-  const side = facingAt(cam, st[6]!, -90) >= facingAt(cam, st[6]!, 90) ? -1 : 1;
+  const side = nearSide(cam, st);
   const out: Record<string, Vec> = {
     nose: project(cam, st[0]!.p),
     mouth: project(cam, onRun(head, 0.45, side * LIPS)),
@@ -1491,7 +1540,11 @@ export function reptileAnchors(b: ReptileBuild): Record<string, Vec> {
     tail: project(cam, st[st.length - 1]!.p),
   };
   // A part not drawn now has no anchor (absentOf says when it shows).
-  for (const away of Object.keys(absentOf(b))) {
+  const drawn = drawnIn(b);
+  for (const away of [
+    ...Object.keys(momentAbsent(b)),
+    ...VIEWED.filter((p) => !drawn.has(p)),
+  ]) {
     delete out[away];
   }
   return placedAnchors(b, out);
@@ -1764,12 +1817,28 @@ function buildIn(p: Props, ctx: RenderContext | undefined): ReptileBuild {
 }
 
 /**
- * The parts the whole animal draws at other moments but not now, each
- * with when it shows. The tongue is drawn only while it is out, a
- * monitor's flicked; a gaping mouth shows its lining, not a tongue. The
- * mouth is drawn along the lips, which only the side view shows.
+ * The parts the whole animal does not draw now, each with when it
+ * shows: those the view hides, and those drawn at other moments.
  */
 function absentOf(b: ReptileBuild): Record<string, string> {
+  if (b.organ !== undefined) {
+    return {};
+  }
+  return unseenIn(
+    VIEWED,
+    b.view,
+    VIEWS,
+    (view) => drawnIn({ ...b, view }),
+    momentAbsent(b),
+  );
+}
+
+/**
+ * The parts drawn only at other moments, each with when it shows. The
+ * tongue is drawn only while it is out, a monitor's flicked; a gaping
+ * mouth shows its lining, not a tongue.
+ */
+function momentAbsent(b: ReptileBuild): Record<string, string> {
   if (b.organ !== undefined) {
     return {};
   }
@@ -1782,10 +1851,6 @@ function absentOf(b: ReptileBuild): Record<string, string> {
         : b.flick !== 0
           ? `a monitor's tongue is out over each count of "flick" and in on whole counts, and flick is ${Math.round(b.flick * 100) / 100} here`
           : `a monitor's tongue is drawn while it is out: count flicks with "flick", or give "mood": "alert"`;
-  }
-  if (b.view === "above") {
-    out["mouth"] =
-      `the mouth runs along the side of the head, under it from above, so it is drawn from the side: give "view": "side"`;
   }
   return out;
 }
