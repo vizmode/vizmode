@@ -2643,3 +2643,73 @@ Salamander (`scene/src/salamander.ts`) draws a salamander or a newt (Caudata). T
 **Vetted.** The three species from the side and above, calm, alert and swimming, walking and swimming at quarters, the axolotl through metamorphosis at 0, 0.5, 0.6 and 1, facing either way, labeled, in both themes, against photographs. A first sheet looked from 26 degrees up, the side view the other tube plans share: there the far elbows and knees crested the back as dark spikes, read as fins, and the far feet hid behind the body. A salamander is photographed nearly level, so its side view looks from 10 degrees up: the far feet show under the belly beside the near ones, darker, and nothing of a far leg stands over the back. A step's reach was cut too, the forefoot planting at most 0.4 of the leg ahead of the shoulder, where it had reached under the chin. The drawing measures its species: the tail and head width over the snout-vent length within 3 and 5 percent of the cited means (`salamander.test.ts`). Existing drawings are unchanged: 1,219 digests match 93831b28's.
 
 **Left out.** Lungless salamanders' nasolabial grooves, a hellbender's skin folds, the sirens' missing hind legs and an olm's reduced eyes would each be a build of their own; no species here needs them. Tongue projection is not drawn.
+
+## 2026-12-17: Myriapod, centipedes and millipedes (encyclopedia)
+
+Myriapod (`scene/src/myriapod.ts`) draws a centipede (Chilopoda) or a millipede (Diplopoda). The species are the brown centipede (_Lithobius forficatus_) and the white-legged snake millipede (_Tachypodoiulus niger_), a round-bodied julid.
+
+**The plan.** The body is a chain of rings, drawn as a tube in 3D, as Salamander's is. Each ring is a little narrower at its joint with the one before, and its rear margin is banded darker. Its parts:
+
+- **The centipede** is flat (depth 0.35 of the width). Its head carries long antennae of many articles and a cluster of ocelli. A short forcipular ring follows, whose legs are the venom claws, the forcipules, curved forward under the head to meet in front; `open` spreads them. Then come the leg-bearing rings.
+  - One pair of legs a ring, each pair a little longer than the one before, so they do not tread on each other (Wikipedia, "Centipede"). From above they fan forward at the front and back at the rear.
+  - The last pair trails long behind, off the ground, never walked on.
+  - On a stone centipede the tergites are long and short by turns, with the seventh and eighth both long (Wikipedia, "Lithobiomorpha"). `"tergites": "even"` makes them alike.
+- **The millipede** is a cylinder. A round head carries short, slightly clubbed antennae of seven articles. Then:
+  - the collum, wider, with no legs;
+  - three rings with one pair each;
+  - the rest with two pairs each, the diplosegments (Wikipedia, "Millipede");
+  - the last two rings without legs, and a pointed telson (judged from photographs; BMIG notes the projecting telson).
+- `segments` counts a centipede's leg pairs, always odd, drawn from 15 to 61, or a millipede's rings, from 20 to 90.
+
+**Motion.** `crawl` counts steps. Each leg's foot slides back planted for a share of the step, its duty factor, then swings forward lifted. The pairs keep time in a wave:
+
+- A centipede's wave runs back along the body, each pair after the one in front, with the left and right legs half a step apart. This is the retrograde wave with sides in antiphase of Yasui and others (2017) and Ambe and others (2021). Its duty factor is 0.5, and a pair steps 0.17 of a step after the one in front.
+- A millipede's wave runs forward from the tail, each pair before the one behind it, with left and right together. This is the direct wave with sides in phase. Each foot is down 0.8 of the step, and a pair steps 0.07 ahead of the one behind.
+
+The directions are cited; the shares (duty factors, lags and how far a foot reaches) are judged from films. The body moves on by what a planted foot slides back, carried within a step as the other plans carry theirs, so a scene moves the node by the stride. The figures guide gives it: 0.14 a count for the millipede at width 6.
+
+The moods are:
+
+- a centipede's calm, alert (the front raised, the claws a little open) and striking (raised, the claws spread);
+- a millipede's calm, alert and coiled.
+
+Coiling winds the body into an Archimedean spiral, head in the middle, each turn against the last, the legs folded in and the antennae laid back, as Wikipedia describes _T. niger_ coiling with its legs inside and head in the center. The legs are then named nowhere, and a label on them says they show as `coil` goes below 1. `crawl` while coiling is refused.
+
+**Names of parts.** From the side, the far legs, far last legs and far antenna are `legsFar`, `ultimateLegsFar` and `antennaeFar`, drawn before the body; the near ones are `legs`, `ultimateLegs` and `antennae`, drawn after it. From above there is no near or far: both sides' legs are `legs`, drawn under the body, and a label on a `…Far` part says so and how to tell them apart.
+
+**The species and what was judged.**
+
+- _Brown centipede._
+  - 18 to 30 mm long and up to 4 mm broad: width 0.13 of the length (Wikipedia).
+  - Chestnut brown; 15 pairs of legs (BMIG, Wikipedia).
+  - Judged from photographs: the head (0.07), the antennae (0.38), the legs (1.6 of the width) and the last legs (0.3).
+- _White-legged snake millipede._
+  - Shiny black, with contrasting white legs and a pointed projecting telson (BMIG, the Wildlife Trusts).
+  - Up to 6 cm long (the Wildlife Trusts).
+  - 41 to 56 rings and around 100 pairs of legs (Wikipedia). It is drawn with 50 rings, which gives 91 pairs.
+  - Judged from photographs: the width (0.075 of the length) and the legs (0.9 of the width).
+- Its name holds "snake", so a search for snakes finds it after the four snakes. Unlike "Mexican walking fish", it is the species' own name, and it stays.
+
+**Pale legs.** White legs vanished on a light page. An outline is the author's to ask for, so a pale leg instead gets a darker line down its shaded side, as a round leg shows. It reads on both themes.
+
+**Taught.** The insects page now teaches centipedes and millipedes too: "CENTIPEDES AND MILLIPEDES", beside "SIX LEGS AND EIGHT". Its contents line holds "insects, spiders, scorpions, centipedes and millipedes".
+
+**Vetted.** Both species, labeled, in both themes, against photographs:
+
+- from above and the side;
+- striking and coiled;
+- walking at 0.3 to 0.5 of a step.
+
+The tests also check every mood in both views, the box holding still through a step and every mood, and facing left. The sheets found two problems:
+
+- From above, both sides' legs were named as far legs. They are now `legs`.
+- The white legs vanished on a light page; see "Pale legs" above.
+
+**Left out.** Not drawn:
+
+- a house centipede's long legs and compound eyes;
+- a giant centipede's (Scolopendromorpha) 21 or 23 pairs, though `segments` gives them;
+- the flat-backed millipedes' paranota;
+- a pill millipede's ball;
+- a centipede's body waving from side to side at speed;
+- the ozopores' secretions.

@@ -441,6 +441,12 @@ void suite("bodies", () => {
       "rousette",
       "rousettus",
       "aegyptiacus",
+      // Nor "centipede" or "millipede", the forms Myriapod draws.
+      "brown centipede",
+      "lithobius",
+      "forficatus",
+      "snake millipede",
+      "tachypodoiulus",
       // Nor "sea cucumber", a form Echinoderm draws.
       "japanese sea cucumber",
       "apostichopus",

@@ -1,0 +1,66 @@
+{
+  "name": "brown_centipede",
+  "title": "Brown centipede",
+  "plan": "Myriapod",
+  "build": {
+    "form": "centipede",
+    "segments": 15,
+    "tergites": "alternating",
+    "proportions": {
+      "width": 0.13,
+      "height": 0.35,
+      "head": 0.07,
+      "antennae": 0.38,
+      "legs": 1.6,
+      "ultimate": 0.3
+    },
+    "color": "#7a4523",
+    "legColor": "#a0673a",
+    "antennaColor": "#9a6236"
+  },
+  "terms": {
+    "common": ["brown centipede", "stone centipede", "common centipede"],
+    "scientific": ["Lithobius forficatus"],
+    "ncbitaxon": ["NCBITaxon:7552"]
+  },
+  "sources": ["bmig", "yasui_2017", "ambe_2021", "wikipedia"],
+  "cites": [
+    {
+      "source": "bmig",
+      "url": "https://www.bmig.org.uk/species/lithobius-forficatus",
+      "facts": "the familiar large brown centipede, to 30 mm; strong projections on tergites 9, 11 and 13; found almost anywhere, most often under stones and dead wood"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Lithobius_forficatus",
+      "facts": "18 to 30 mm long and up to 4 mm broad; chestnut brown; at most 15 pairs of legs as an adult; front legs evolved to resemble fangs, with venom"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Lithobiomorpha",
+      "facts": "every leg-bearing segment has its own tergite, these alternating in length, with a pair of long tergites on segments 7 and 8; 15 trunk segments when mature; antennae and legs short beside a house centipede's; a single ocellus or a group of ocelli"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Centipede",
+      "facts": "one pair of legs a body segment, each pair slightly longer than the one before; the forcipules, the first legs, venomous; the last legs not used in walking, sensory or held in defense; antennae to seek out prey"
+    },
+    {
+      "source": "yasui_2017",
+      "url": "https://doi.org/10.1371/journal.pone.0171421",
+      "facts": "a centipede's leg tips form waves that propagate backward along the body as it walks"
+    },
+    {
+      "source": "ambe_2021",
+      "url": "https://doi.org/10.3389/fncir.2021.706064",
+      "facts": "centipedes use a retrograde-wave gait, the swing of the legs running from the front to the back, the left and right legs in antiphase"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Myriapod with its head, antennae, eyes, forcipules, tergites, legs and last legs labeled, calm, alert and striking, walking at quarters, from above and the side, facing either way, in both themes, against photographs, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

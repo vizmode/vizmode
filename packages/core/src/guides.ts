@@ -317,10 +317,10 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "insects",
-    when: "insects, spiders and scorpions from their build as jointed plates, whose bodies show how they feel",
-    holds: "insects, spiders and scorpions",
-    sections: ["SIX LEGS AND EIGHT"],
-    components: ["Insect", "Arachnid"],
+    when: "insects, spiders, scorpions, centipedes and millipedes from their build as jointed plates and rings, walking in their waves of steps, whose bodies show how they feel",
+    holds: "insects, spiders, scorpions, centipedes and millipedes",
+    sections: ["SIX LEGS AND EIGHT", "CENTIPEDES AND MILLIPEDES"],
+    components: ["Insect", "Arachnid", "Myriapod"],
   },
   {
     name: "amphibians",
@@ -1405,6 +1405,7 @@ PITFALLS
       "Echinoderm",
       "Bat",
       "Salamander",
+      "Myriapod",
       "Sponge",
       "Coral",
       "Plant",
@@ -1489,6 +1490,13 @@ Added before the bird, the prey goes in behind its face, and fades once it is ou
 SIX LEGS AND EIGHT
 Insect draws head, thorax and abdomen as rigid plates that turn only at their joints, from either view: its "antennae", "mouth" and "wings" (clear, netted, scaled, or a beetle's elytra); "stride" counts steps of the alternating-tripod walk and "flap" wingbeats, and its "mood" (calm, alert, flying, defensive, feeding) raises it, spreads its wings, curls its abdomen or puts out its mouthparts.
 Arachnid draws a spider, or a scorpion with "palps": "pincers" and "tail": true, the same way: its "eyes", "abdomen" and markings; "stride" counts steps of its eight-legged walk, and its "mood" (calm, alert, threat) rears it with forelegs or pincers raised, fangs out, sting forward.
+
+CENTIPEDES AND MILLIPEDES
+Myriapod draws a centipede or a millipede ("form"), a chain of rings on many legs, from "above" (the default) or the side. A centipede is flat, one pair of legs a ring, each pair a little longer than the one before so they never tread on each other; its first legs are venom claws, the forcipules, curved under the head, and its last trail long behind, never walked on. A millipede is a cylinder of rings: the collum behind the head has no legs, the next three one pair each, the rest two pairs each, fused in pairs. "crawl" counts steps, and the two walk the two ways many legs can: a centipede's wave of steps runs back along its body, its left legs half a step from its right; a millipede's runs forward from the tail, left and right together, each foot down most of the time. Disturbed, a millipede coils into a flat spiral, its head in the middle and its legs inside:
+  {"add": {"id": "mill", "use": "Myriapod", "props": {"form": "millipede", "crawl": {"$": "w"}}, "place": [{"center": [{"$": "-1 + 0.14 * w"}, 0]}, {"width": 6}]}}
+  {"animate": "w", "from": 0, "to": 3, "at": "walks", "over": "line", "ease": "linear"}
+  {"set": "mill", "props": {"mood": "coiled", "crawl": null}, "at": "threat"}
+Parts: "mill.head", "mill.antennae", "mill.eyes", "mill.body", "mill.rings", "mill.collum", "mill.telson", "mill.legs"; a centipede's "forcipules", "tergites", "ultimateLegs"; from the side, the far legs "legsFar".
 
 FROGS AND TOADS
 Anuran draws a frog or a toad from its parts, from either view: a short stiff body hinged at the hips, the hind legs folded in a Z beneath it, eyes on top of the head, an eardrum, a "vocalSac" (none, throat or pair), webbed or padded toes, smooth or warty skin and its markings. "hop" counts jumps, the hind legs unfolding and folding again, "swim" counts kicks, and "call" counts calls, the sac swelling; its "mood" (calm, alert, calling, defensive, swimming) sits it up, fills its sac, or puffs it up with its hindquarters raised. "stage" (egg, tadpole, hindlegs, froglet, adult, or a number 0 to 4) draws its life cycle: set it from one stage to the next, or animate it, and what lies between is metamorphosis, the gills gone, the legs grown and the tail absorbed:

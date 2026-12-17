@@ -412,11 +412,14 @@ void suite("the catalog", () => {
     // Snakes, the sprawling reptiles and the turtles, by the kinds a
     // person asks for: "reptile" and "lizard" name no one taxon, so
     // taxa.ts gives them to the groups they gather.
+    // The snakes, and the white-legged snake millipede, a snake by its
+    // name alone.
     assert.deepEqual(await found("snake"), [
       "ball_python",
       "common_garter_snake",
       "king_cobra",
       "western_diamondback_rattlesnake",
+      "white_legged_snake_millipede",
     ]);
     assert.deepEqual(await found("viper"), ["western_diamondback_rattlesnake"]);
     assert.deepEqual(await found("python"), ["ball_python"]);
@@ -1015,6 +1018,11 @@ void suite("the catalog", () => {
       ],
       ["starfish", ["common_starfish", "ochre_star"]],
       ["urchins", ["purple_sea_urchin"]],
+      ["myriapods", ["brown_centipede", "white_legged_snake_millipede"]],
+      ["centipedes", ["brown_centipede"]],
+      ["millipedes", ["white_legged_snake_millipede"]],
+      ["chilopoda", ["brown_centipede"]],
+      ["diplopoda", ["white_legged_snake_millipede"]],
       ["holothurians", ["japanese_sea_cucumber", "orange_footed_sea_cucumber"]],
     ] as const) {
       assert.deepEqual(await sorted(query), [...names], query);
@@ -1045,6 +1053,11 @@ void suite("the catalog", () => {
       ["Pisaster ochraceus", "ochre_star"],
       ["Strongylocentrotus purpuratus", "purple_sea_urchin"],
       ["Ophiothrix fragilis", "common_brittle_star"],
+      ["brown centipede", "brown_centipede"],
+      ["stone centipede", "brown_centipede"],
+      ["Lithobius forficatus", "brown_centipede"],
+      ["white-legged snake millipede", "white_legged_snake_millipede"],
+      ["Tachypodoiulus niger", "white_legged_snake_millipede"],
       ["Japanese sea cucumber", "japanese_sea_cucumber"],
       ["manamako", "japanese_sea_cucumber"],
       ["Apostichopus japonicus", "japanese_sea_cucumber"],

@@ -47,7 +47,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Sponge", "Coral" or "Plant". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Sponge", "Coral" or "Plant". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -506,6 +506,15 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "membrane",
     "skin",
     "collar",
+  ],
+  Myriapod: [
+    "form",
+    "segments",
+    "tergites",
+    "proportions",
+    "color",
+    "legColor",
+    "antennaColor",
   ],
   Salamander: [
     "fin",
@@ -1320,6 +1329,21 @@ export const PLAN_PARTS: Readonly<
     ["call", "echolocation call"],
     ["echo", "echo"],
   ],
+  Myriapod: [
+    ["head", "head"],
+    ["antennae", "antennae"],
+    ["eyes", "ocelli"],
+    ["forcipules", "forcipules (venom claws)"],
+    ["collum", "collum"],
+    ["body", "trunk"],
+    ["tergites", "tergites"],
+    ["rings", "rings"],
+    ["legs", "legs"],
+    ["legsFar", "far legs"],
+    ["ultimateLegs", "last legs"],
+    ["ultimateLegsFar", "far last legs"],
+    ["telson", "telson"],
+  ],
   Salamander: [
     ["head", "head"],
     ["eye", "eye"],
@@ -1800,6 +1824,7 @@ export const PLAN_SHOWS: Readonly<
   ],
   Gastropod: [{ view: "aperture" }, { section: "along" }],
   Bivalve: [{ section: "open" }],
+  Myriapod: [{ view: "side" }],
   Bat: [
     { view: "side", mood: "roosting" },
     { call: 0.7, prey: 3 },

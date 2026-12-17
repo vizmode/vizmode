@@ -242,6 +242,7 @@ export const ASSET_PROPS: Readonly<Record<string, string>> = {
   Echinoderm: "asset",
   Bat: "asset",
   Salamander: "asset",
+  Myriapod: "asset",
   Sponge: "asset",
   Coral: "asset",
   Plant: "asset",

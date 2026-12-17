@@ -1706,4 +1706,30 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "the orange-footed sea cucumber feeding, one tentacle into the mouth at a time",
   },
+  bmig: {
+    id: "bmig",
+    title: "Species accounts",
+    by: "British Myriapod and Isopod Group",
+    url: "https://www.bmig.org.uk",
+    license: "facts cited",
+    note: "British centipedes' and millipedes' size, color and marks",
+  },
+  yasui_2017: {
+    id: "yasui_2017",
+    title:
+      "Decentralized control scheme for myriapod robot inspired by adaptive and resilient centipede locomotion",
+    by: "Yasui, Sakai, Kano, Owaki and Ishiguro, PLoS ONE 12(2), 2017",
+    url: "https://doi.org/10.1371/journal.pone.0171421",
+    license: "facts cited",
+    note: "the waves of a walking centipede's legs, running back along the body",
+  },
+  ambe_2021: {
+    id: "ambe_2021",
+    title:
+      "Generation of direct-, retrograde-, and source-wave gaits in multi-legged locomotion in a decentralized manner via embodied sensorimotor interaction",
+    by: "Ambe, Aoi, Tsuchiya and Matsuno, Frontiers in Neural Circuits 15, 2021",
+    url: "https://doi.org/10.3389/fncir.2021.706064",
+    license: "facts cited",
+    note: "the direction of a centipede's and a millipede's waves of steps, and how their left and right legs keep time",
+  },
 };
