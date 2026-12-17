@@ -57,6 +57,7 @@ import {
   keptPoints,
   lapPoint,
   lapSteps,
+  lapValue,
   pointAt,
   pointsOf,
 } from "./points.ts";
@@ -3919,7 +3920,7 @@ function hangings(q: Partial<Props>): Pointed<Hanging> {
     draw: ([k, spread, trail, flat, coil]) => {
       const b = buildOf({
         ...q,
-        pulse: k! / PER,
+        pulse: lapValue(k!, PER),
         spread: spread! / PER,
         trail: trail! / PER,
         flat: flat! / PER,

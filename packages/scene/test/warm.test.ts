@@ -142,6 +142,31 @@ void suite("a beat's drawings made before it plays", () => {
     assert.deepEqual(played(p, "bleached 0.5", 15), { grew: 0, drawn: 0 });
   });
 
+  void test("a mussel opening, kept at points of its gape, is made first and taken as played", () => {
+    const p = new Player(shaper);
+    p.push({
+      id: "b1",
+      library: STANDARD_COMPONENTS,
+      beat: {
+        params: { g: { value: 0, min: 0, max: 1 } },
+        script: [
+          {
+            add: {
+              id: "mussel",
+              use: "Bivalve",
+              props: { form: "mussel", gape: { $: "g" } },
+            },
+          },
+          { say: "The mussel opens its valves to feed." },
+          { animate: "g", to: 1, over: "line" },
+        ],
+      },
+    });
+    p.warmAll(0);
+    // Measuring what a frame holds walks every point kept: 15 a second.
+    assert.deepEqual(played(p, "bivalve", 15), { grew: 0, drawn: 0 });
+  });
+
   void test("draws each state, then each motion at eighths, then the steps a part says", () => {
     const folded = foldBeat(
       EMPTY_SCENE,

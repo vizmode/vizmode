@@ -101,9 +101,18 @@ export function pointAt<T>(set: Points<T>, point: readonly number[]): T {
   return t;
 }
 
-/** A count's step round its cycle, `per` to a lap; a whole count is 0. */
+/**
+ * A count's step round its cycle, `per` to a lap: a whole count is 0,
+ * and the last half step of a lap is `per`, the lap's end, which a
+ * count that moves the figure on (a scallop's swim) draws apart from
+ * its start.
+ */
 export const lapPoint = (count: number, per: number): number =>
-  count === 0 ? 0 : Math.round(cycle(count).phase * per) % per;
+  count === 0 ? 0 : Math.round(cycle(count).phase * per);
+
+/** The count a lap's step `k` draws: `per`, its end, just short of a whole one. */
+export const lapValue = (k: number, per: number): number =>
+  k >= per ? 1 - 1e-9 : k / per;
 
 /** A drive's step, `per` to its whole. */
 export const drivePoint = (v: number, per: number): number =>
@@ -114,13 +123,15 @@ export function lapSteps(c0: number, c1: number, per: number): number[] {
   const out = new Set<number>();
   const [a, z] = [Math.min(c0, c1), Math.max(c0, c1)];
   if (z - a >= 1) {
-    for (let k = 0; k < per; k++) {
+    for (let k = 0; k <= per; k++) {
       out.add(k);
     }
     return [...out];
   }
   for (let k = Math.round(a * per); k <= Math.round(z * per); k++) {
-    out.add(((k % per) + per) % per);
+    const at = ((k % per) + per) % per;
+    // A lap's end, as a frame just short of a whole count takes it.
+    out.add(at === 0 && k > Math.round(a * per) ? per : at);
   }
   return [...out];
 }

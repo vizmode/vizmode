@@ -113,6 +113,13 @@ export interface Grid {
   readonly tone: Float64Array;
 }
 
+/**
+ * The normals a sheet was sampled at, by the sheet and where: a sheet
+ * kept and seen from another way (a valve turned on its hinge) is
+ * shaded from them again, not sampled again.
+ */
+const NORMALS = new WeakMap<Sheet, Map<string, Float64Array>>();
+
 export function sampled(
   k: Look,
   sheet: Sheet,
@@ -138,17 +145,44 @@ export function sampled(
     const u = lerp(u0, u1, i / cols);
     g.u[i] = u;
     const s = span(u);
-    if (s === null || s[1] - s[0] < 1e-9) {
-      g.lo[i] = NaN;
-      g.hi[i] = NaN;
+    const none = s === null || s[1] - s[0] < 1e-9;
+    g.lo[i] = none ? NaN : s[0];
+    g.hi[i] = none ? NaN : s[1];
+  }
+  let kept = NORMALS.get(sheet);
+  if (kept === undefined) {
+    kept = new Map();
+    NORMALS.set(sheet, kept);
+  }
+  const where = `${rows} ${g.u.join(" ")} ${g.lo.join(" ")} ${g.hi.join(" ")}`;
+  let normals = kept.get(where);
+  if (normals === undefined) {
+    normals = new Float64Array(3 * n);
+    for (let i = 0; i <= cols; i++) {
+      const [a, z] = [g.lo[i]!, g.hi[i]!];
+      if (Number.isNaN(a)) {
+        continue;
+      }
+      for (let j = 0; j <= rows; j++) {
+        const nn = normalOf(sheet, g.u[i]!, lerp(a, z, j / rows));
+        normals.set(nn, 3 * (i * (rows + 1) + j));
+      }
+    }
+    kept.set(where, normals);
+  }
+  for (let i = 0; i <= cols; i++) {
+    if (Number.isNaN(g.lo[i]!)) {
       continue;
     }
-    g.lo[i] = s[0];
-    g.hi[i] = s[1];
     for (let j = 0; j <= rows; j++) {
-      const nn = normalOf(sheet, u, lerp(s[0], s[1], j / rows));
-      g.toward[i * (rows + 1) + j] = dot3(nn, k.v);
-      g.tone[i * (rows + 1) + j] = litBy(k, nn);
+      const at = i * (rows + 1) + j;
+      const nn: V3 = [
+        normals[3 * at]!,
+        normals[3 * at + 1]!,
+        normals[3 * at + 2]!,
+      ];
+      g.toward[at] = dot3(nn, k.v);
+      g.tone[at] = litBy(k, nn);
     }
   }
   return g;
@@ -1588,6 +1622,47 @@ export function valveSheet(v: Valve, side: -1 | 1, ribbed = true): Sheet {
   return { at: (u, w) => valvePoint(as, u, libm.pow(LAMBDA, 1 - w), side) };
 }
 
+/** A valve's sheets, kept by its shape and side, so their samples are kept (`sampled`). */
+const SHEETS = new Map<
+  string,
+  { readonly oriented: Sheet; readonly smoothly: Sheet }
+>();
+
+/**
+ * A valve's sheet with its normal turned outward, and the same with the
+ * normal of the valve without its ribs.
+ */
+function sheetsOf(
+  v: Valve,
+  side: -1 | 1,
+): { readonly oriented: Sheet; readonly smoothly: Sheet } {
+  const key = JSON.stringify([v.shape, side]);
+  const hit = SHEETS.get(key);
+  if (hit !== undefined) {
+    return hit;
+  }
+  const sheet = valveSheet(v, side);
+  // The sheet's normal points out of the valve where it bulges out.
+  const probe = normalOf(sheet, 0.5, 0.6);
+  const out = probe[1] * side > 0 ? 1 : -1;
+  const smooth = valveSheet(v, side, false);
+  const made = {
+    oriented: {
+      at: sheet.at,
+      normal: (u: number, w: number) => scale3(normalOf(sheet, u, w), out),
+    },
+    smoothly: {
+      at: sheet.at,
+      normal: (u: number, w: number) => scale3(normalOf(smooth, u, w), out),
+    },
+  };
+  if (SHEETS.size > 64) {
+    SHEETS.clear();
+  }
+  SHEETS.set(key, made);
+  return made;
+}
+
 export function drawValve(
   v: Valve,
   k: Look,
@@ -1599,18 +1674,10 @@ export function drawValve(
   if (hit !== undefined) {
     return hit;
   }
-  const sheet = valveSheet(v, side);
-  // The sheet's normal points out of the valve where it bulges out.
-  const probe = normalOf(sheet, 0.5, 0.6);
-  const out = probe[1] * side > 0 ? 1 : -1;
-  const oriented: Sheet = {
-    at: sheet.at,
-    normal: (u, w) => scale3(normalOf(sheet, u, w), out),
-  };
+  const { oriented, smoothly } = sheetsOf(v, side);
   // Ribbed, finely enough round the margin that each rib is several columns.
   const fine = v.shape.ribs > 0 ? Math.max(144, v.shape.ribs * 20) : 144;
   const shaded = sampled(k, oriented, 0, 1, fine, () => [0, 1], 30);
-  const smooth = valveSheet(v, side, false);
   // Which side of the valve shows, outside or in, is the smooth valve's:
   // a rib's far flank turned from the viewer is hidden by the crest
   // before it, not a glimpse of the inside. The ribs shade it only.
@@ -1618,18 +1685,7 @@ export function drawValve(
     v.shape.ribs > 0
       ? {
           ...shaded,
-          toward: sampled(
-            k,
-            {
-              at: sheet.at,
-              normal: (u, w) => scale3(normalOf(smooth, u, w), out),
-            },
-            0,
-            1,
-            fine,
-            () => [0, 1],
-            30,
-          ).toward,
+          toward: sampled(k, smoothly, 0, 1, fine, () => [0, 1], 30).toward,
         }
       : shaded;
   const tol = 0.0006;

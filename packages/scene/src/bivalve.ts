@@ -37,6 +37,18 @@ import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import { clamp, cycle, lerp, smoothstep } from "./kit.ts";
 import * as P from "./path.ts";
+import type { Pointed } from "./points.ts";
+import {
+  drivePoint,
+  driveSteps,
+  keptPoints,
+  lapPoint,
+  lapSteps,
+  lapValue,
+  MOST_POINTS,
+  pointAt,
+  pointsOf,
+} from "./points.ts";
 import { turning } from "./posing.ts";
 import type { Look, Valve, ValvePaint, ValveShape } from "./shell.ts";
 import { drawValve, lookThrough, valveOf, valvePoint } from "./shell.ts";
@@ -1353,6 +1365,11 @@ function drawn(b: BivalveBuild): Drawn {
   return b.section === "open" ? drawOpen(b) : drawWhole(b);
 }
 
+/**
+ * Drawings by their build, the least recently used let go: as many as
+ * a bivalve keeps points (points.ts), so a frame's anchors are read off
+ * the point its drawing is taken from.
+ */
 const DRAWN = new Map<string, Drawn>();
 
 function drawnOf(b: BivalveBuild): Drawn {
@@ -1361,11 +1378,13 @@ function drawnOf(b: BivalveBuild): Drawn {
   let d = DRAWN.get(key);
   if (d === undefined) {
     d = drawn(rest);
-    if (DRAWN.size > 48) {
-      DRAWN.clear();
+    if (DRAWN.size >= MOST_POINTS) {
+      DRAWN.delete(DRAWN.keys().next().value!);
     }
-    DRAWN.set(key, d);
+  } else {
+    DRAWN.delete(key);
   }
+  DRAWN.set(key, d);
   return d;
 }
 
@@ -1387,8 +1406,11 @@ function inked(els: readonly Element[], color: string): Element[] {
   });
 }
 
-export function drawBivalve(b: BivalveBuild, rootKey = "bivalve"): Element[] {
-  const { els } = drawnOf(b);
+export function drawBivalve(
+  b: BivalveBuild,
+  rootKey = "bivalve",
+  els: readonly Element[] = drawnOf(b).els,
+): Element[] {
   const all =
     b.outline === undefined
       ? els
@@ -1433,7 +1455,7 @@ function placed(b: BivalveBuild, p: Vec): Vec {
 }
 
 export function bivalveAnchors(b: BivalveBuild): Record<string, Vec> {
-  const { anchors } = drawnOf(b);
+  const { anchors } = drawnOf(pointed(b));
   return Object.fromEntries(
     Object.entries(anchors).map(([k, v]) => [k, placed(b, v)]),
   );
@@ -1796,6 +1818,84 @@ function buildIn(p: Props, ctx: RenderContext | undefined): BivalveBuild {
   };
 }
 
+/**
+ * The points a bivalve is kept at (points.ts): 80 to the whole of each
+ * drive (gape, siphons, foot), so every mood's, a multiple of 0.05, is
+ * one, and 64 to a lap of each count (close, swim, dig). Its valves
+ * turn on their hinge and its foot and siphons reach out, so all of it
+ * moves.
+ */
+const PER = 80;
+const LAP = 64;
+
+/** A build's point: each drive's step, then each count's round its lap. */
+const posePoint = (b: BivalveBuild): number[] => [
+  drivePoint(b.state.gape, PER),
+  drivePoint(b.state.siphons, PER),
+  drivePoint(b.state.foot, PER),
+  lapPoint(b.close, LAP),
+  lapPoint(b.swim, LAP),
+  lapPoint(b.dig, LAP),
+];
+
+/** The build at a point (`posePoint`). */
+const atPoint = (
+  b: BivalveBuild,
+  [gape, siphons, foot, close, swim, dig]: readonly number[],
+): BivalveBuild => ({
+  ...b,
+  state: { gape: gape! / PER, siphons: siphons! / PER, foot: foot! / PER },
+  close: lapValue(close!, LAP),
+  swim: lapValue(swim!, LAP),
+  dig: lapValue(dig!, LAP),
+});
+
+/** A build at the point nearest it, as a frame draws it. */
+const pointed = (b: BivalveBuild): BivalveBuild => atPoint(b, posePoint(b));
+
+/** A bivalve drawn at points of its drives and counts, kept apart from them. */
+function poses(q: Partial<Props>): Pointed<readonly Element[]> {
+  const rest = buildOf({ ...q, close: 0, swim: 0, dig: 0 } as Props);
+  const held = rest.state;
+  return {
+    draw: (point) => drawnOf(atPoint(rest, point)).els,
+    elements: (els) => els,
+    steps: (range) => {
+      const drive = (name: keyof BivalveState): number[] => {
+        const [a, z] = range(name) ?? [held[name], held[name]];
+        return driveSteps(clamp(a), clamp(z), PER);
+      };
+      const count = (name: BivalveCount): number[] => {
+        const [a, z] = range(name) ?? [0, 0];
+        return lapSteps(a, z, LAP);
+      };
+      return pointsOf([
+        drive("gape"),
+        drive("siphons"),
+        drive("foot"),
+        count("close"),
+        count("swim"),
+        count("dig"),
+      ]);
+    },
+  };
+}
+
+function renderBivalve(p: Props, ctx: RenderContext): Element[] {
+  const b = buildIn(p, ctx);
+  const {
+    gape: _gape,
+    siphons: _siphons,
+    foot: _foot,
+    close: _close,
+    swim: _swim,
+    dig: _dig,
+    ...still
+  } = p;
+  const set = keptPoints("bivalve", still, ctx, poses);
+  return drawBivalve(b, "bivalve", pointAt(set, posePoint(b)));
+}
+
 export const Bivalve = component({
   describe:
     "A clam, a mussel or a scallop: a body between two valves, right and left, joined at the hinge by an elastic ligament that opens them and closed by adductor muscles. Each valve is drawn from the rule it grows by, its margin swept smaller and turned about the hinge, so its swell, beak (umbo) and growth lines are one. From the side (the right valve; facing left shows the left), from above (the hinge between the beaks) or end on (\"view\": \"end\", from in front). asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. form: clam (an oval shell, two siphons at its back, a foot it digs with), mussel (beaked at its front, held to rock by its byssus, a fringed incurrent aperture at its back) or scallop (a fan with ears and ribs, lying on its deeper right valve, tentacles and a row of eyes along its mantle). shell: height and width (over its length; width across both valves), umbo (a clam's beak along its length from the front), ribs, ears (a scallop's, front and back along the hinge), cup (a scallop's right valve's share of the width). eyes (a scallop's, all told), byssus (a mussel's threads), rays (a scallop's colored rays). proportions: siphons (a clam's, over the length), foot. section: \"open\" lays the animal in its left valve, the right lifted away, seen from its right: the inside, the mantle and pallial line, the adductors (a scallop's one, with its catch muscle), the gills, labial palps, foot, visceral mass or gonad, heart, siphons, hinge teeth and ligament. color, insideColor, stainColor (a stain inside near the beak), bodyColor, mantleColor, siphonColor, footColor, eyeColor, byssusColor, ligamentColor. mood: a clam's calm, feeding, digging or closed; a mussel's calm, feeding or closed; a scallop's calm or closed; or drive gape, siphons and foot (0 to 1), each winning over the mood. Counts, each at rest on whole numbers, animated from 0 to 3 for three: close (the valves snap shut and slowly open), dig (a clam: the foot probes down, swells to anchor and pulls the shell down to it, rocking), swim (a scallop claps its valves shut and moves off gape first). The valves never change shape. Anchors: rightValve, leftValve, umbo, hinge, ligament, mantle, eyes, foot, incurrentSiphon, excurrentSiphon, byssus; opened, inside, stain, pallialLine, anteriorAdductor, posteriorAdductor, adductor, catchMuscle, gills, labialPalps, visceralMass, gonad, digestiveGland, heart, teeth. Keyed parts: rightValve, leftValve, inside, umbo, hinge, ligament, growthLines, ribs, ears, margin, mantle, tentacles, eyes, foot, incurrentSiphon, excurrentSiphon, byssus; opened, section, stain, pallialLine, anteriorAdductor, posteriorAdductor, adductor, catchMuscle, gills, labialPalps, visceralMass, gonad, digestiveGland, heart, teeth.",
@@ -1803,7 +1903,7 @@ export const Bivalve = component({
   presets: "asset",
   fixes: { outline: "outline" },
   blends: ["facing"],
-  render: (p: Props, ctx) => drawBivalve(buildIn(p, ctx)),
+  render: renderBivalve,
   anchors: (p: Props, ctx) => bivalveAnchors(buildIn(p, ctx)),
   bounds: (p: Props) => bivalveBounds(buildOf(p)),
 });
