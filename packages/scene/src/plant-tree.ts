@@ -470,8 +470,7 @@ function blob(c: Vec, r: number, seed: number, fill: string, n = 7): Element {
 
 /** A mass of needles: a bristling round, flat beneath. */
 function tuft(c: Vec, r: number, seed: number, fill: string): Element {
-  // Ten points, five spikes: as many as a frame can afford to draw
-  // again for every mass while the tree grows.
+  // Ten points, five spikes.
   return path(tuftPath(tufted(c, r, seed, 10)), { fill, stroke: null });
 }
 

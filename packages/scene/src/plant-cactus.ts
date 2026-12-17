@@ -899,11 +899,7 @@ export function cactusStemSection(
           trueColor: false,
         },
       ),
-      ...(ctx === undefined
-        ? [group({ clip: [fx0, fy0, fx1, fy1] }, inner)]
-        : keptPart("cactusSkin", { b }, ctx, () => [
-            group({ clip: [fx0, fy0, fx1, fy1] }, inner),
-          ])),
+      group({ clip: [fx0, fy0, fx1, fy1] }, inner),
       path(
         lined(
           [
