@@ -107,7 +107,7 @@ The evidence for each point is in `notebooks/foundations.md` and `notebooks/view
 - **A voice for each story**, from VizMode's own catalog (`packages/core/src/voices.ts`), Elise the default.
 - **`scene_open`** finds the person's own stories by session name, link or title words from any conversation; another person's private story is indistinguishable from a missing one (notebooks/hosting.md).
 - **The sandbox, `/sandbox`** (`/unvoiced` before, removed): no ElevenLabs, no picture fetched, base64 pictures and recorded narration still play.
-- **Drawing:** the standard Circuit (#201) with labels clear of a light's glow; fields whose zero is clear in both themes, memoized renders and a slow-render warning (#199); data components import (#200); regions that no longer crash the renderer (#214); drawings identical on x86-64 and Arm, with a CI lane (#168).
+- **Drawing:** the standard Circuit (#201) with labels clear of a light's glow; fields whose zero is clear in both themes, memoized renders and a slow-render warning (#199), which counts a part kept apart in the frame that draws it or adds to it, while the player draws a beat's moments and the parts' declared steps before the beat plays, one a tick while the picture holds still (#240, notebooks/authoring.md); data components import (#200); regions that no longer crash the renderer (#214); drawings identical on x86-64 and Arm, with a CI lane (#168).
 - **Reliability:**
   - the hosted socket's races (#210);
   - one alarm for every concern of a Durable Object, the earliest winning (`packages/mcp/src/util/alarm.ts`): a view counted while the public alarm ran was put off to the day's end, and the poster pushed a story's whole alarm (notebooks/hosting.md, 2026-12-11);

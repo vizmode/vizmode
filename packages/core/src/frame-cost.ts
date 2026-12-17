@@ -9,7 +9,12 @@
  * expressions or `ctx.params`, renders again every frame: that is the
  * cost the check weighs. A part of a render kept apart (memo.ts's
  * `keptPart`), as a map's world beneath a turning territory, is weighed
- * only when the props it touched or what it read move (#217).
+ * only when the props it touched or what it read move (#217), and in
+ * the frame that draws it, whatever it reads: whole in the first frame
+ * that holds it, and in a frame that adds to it, as a fan worm's crowns
+ * grow a step of opening at a time, what it gained. The player draws a
+ * beat's moments before it plays (scene's warm.ts), so what those left
+ * a part holding is credited, and no more (#240).
  *
  * The cost is counted, never timed: the loop iterations and calls a
  * component's own code runs (scene's guard.ts), the raster cells it
@@ -35,6 +40,7 @@ import {
   madeEachFrame,
   paramsReadBy,
   paramsReadByProps,
+  partsBuilt,
   withSources,
 } from "@vizmode/scene/fold";
 
@@ -69,7 +75,7 @@ export function phoneMs(work: Work): number {
 }
 
 /** A node's renders that run again every frame, and why. */
-interface Again {
+export interface Again {
   readonly node: string;
   readonly use: string;
   readonly ms: number;
@@ -78,38 +84,70 @@ interface Again {
   readonly size: number;
   /** The params that change every frame and that it reads. */
   readonly by: readonly string[];
+  /** The parts it keeps apart that the frame draws, or draws into, and their props hold still. */
+  readonly first: readonly string[];
 }
 
 /**
  * Warnings for the renders the beat's frames run again every frame,
  * when they cost more than the budget between them: one per node that
  * takes a quarter of it or more, from the frame where the renders cost
- * most. `frames` are the beat's drawn states and its end, drawn for the
- * check, so they carry `renders`.
+ * most. `frames` are the beat's drawn states, the values its animates
+ * pass through and its end, in the order they play, drawn for the
+ * check, so they carry `renders`. `warmed` gives the parts the player
+ * draws before the beat plays, by their drawings, with the numbers each
+ * held then (scene's warm.ts).
  */
 export function slowRenders(
   folded: Folded,
   frames: readonly { readonly frame: Frame; readonly scene: Folded["end"] }[],
+  warmed: ReadonlyMap<object, number> = new Map(),
 ): string[] {
+  const worst = worstFrame(folded, frames, warmed);
+  if (worst === undefined || worst.total <= RENDER_BUDGET_MS) {
+    return [];
+  }
+  const { total } = worst;
+  return worst.again
+    .filter((a) => a.ms >= RENDER_BUDGET_MS / 4)
+    .sort((a, b) => b.ms - a.ms)
+    .map((a) => slowLine(a, total, folded));
+}
+
+/**
+ * The frame of `frames` whose renders cost most, as `slowRenders`
+ * weighs them: its cost on a mid phone, and each node's renders in it
+ * that run again or draw a part. Undefined when none do.
+ */
+export function worstFrame(
+  folded: Folded,
+  frames: readonly { readonly frame: Frame; readonly scene: Folded["end"] }[],
+  warmed: ReadonlyMap<object, number> = new Map(),
+): { readonly total: number; readonly again: readonly Again[] } | undefined {
   const animated = new Set(
     folded.cues.flatMap((c) => c.params ?? []).map((p) => p.split(".")[0]!),
   );
+  // What each part held after the frames before, and before the beat.
+  const held = new Map(warmed);
   let worst: { total: number; again: Again[] } | undefined;
   for (const [i, { frame, scene }] of frames.entries()) {
+    if (frame.renders === undefined) {
+      continue;
+    }
     const moving = new Set(
       Object.keys(scene.params).filter(
         (name) => isClock(scene.params[name]) || animated.has(name),
       ),
     );
-    if (moving.size === 0 || frame.renders === undefined) {
-      continue;
-    }
     const again: Again[] = [];
     for (const [id, costs] of frame.renders) {
       const node = scene.nodes.find((n) => n.id === id);
       if (node === undefined || costs.length === 0) {
         continue;
       }
+      // The parts it draws here, whatever they read: the first time a
+      // frame holds one, and what one that grows gains.
+      const drawn = partsBuilt(costs, held);
       const reading = (names: Iterable<string>) =>
         [...withSources(names, scene.params)].filter((n) => moving.has(n));
       // The node's own renders run again when their props or their
@@ -122,6 +160,8 @@ export function slowRenders(
         ...costs.filter((c) => c.own).flatMap((c) => c.params),
       ]);
       const run = new Set<number>();
+      const moved = new Set<number>();
+      const runsAgain = (k: number) => moved.has(k);
       const by = new Set<string>();
       for (const [k, c] of costs.entries()) {
         const because =
@@ -131,6 +171,9 @@ export function slowRenders(
               ? ownBy
               : [...ownBy, ...reading(c.params)];
         if (because.length > 0) {
+          moved.add(k);
+        }
+        if (because.length > 0 || (c.own && drawn.has(k))) {
           run.add(k);
           for (const n of because) {
             by.add(n);
@@ -141,13 +184,25 @@ export function slowRenders(
         continue;
       }
       // Each weighed by what it builds anew: only those that run again
-      // are counted, as the count walks their drawings.
-      const made = madeEachFrame(costs, otherDrawing(frames, i, id)).filter(
-        (_, k) => run.has(k),
+      // are counted, as the count walks their drawings. A part drawn
+      // for the first time builds all of it, and one that grew what it
+      // gained.
+      const first = [...drawn.keys()].filter(
+        (k) => costs[k]!.own && run.has(k) && !runsAgain(k),
       );
-      const ticks = made.reduce((s, c) => s + c.ticks, 0);
-      const cells = made.reduce((s, c) => s + c.cells, 0);
-      const size = made.reduce((s, c) => s + c.size, 0);
+      const built = madeEachFrame(costs, otherDrawing(frames, i, id))
+        .map((c, k) => {
+          const d = drawn.get(k);
+          return d === undefined || !first.includes(k)
+            ? c
+            : d.first
+              ? costs[k]!
+              : { ...c, ticks: 0, cells: 0, size: d.size };
+        })
+        .filter((_, k) => run.has(k));
+      const ticks = built.reduce((s, c) => s + c.ticks, 0);
+      const cells = built.reduce((s, c) => s + c.cells, 0);
+      const size = built.reduce((s, c) => s + c.size, 0);
       again.push({
         node: id,
         use: node.use,
@@ -156,6 +211,7 @@ export function slowRenders(
         cells,
         size,
         by: [...by].sort(),
+        first: first.map((k) => costs[k]!.part!),
       });
     }
     const total = again.reduce((s, a) => s + a.ms, 0);
@@ -163,14 +219,7 @@ export function slowRenders(
       worst = { total, again };
     }
   }
-  if (worst === undefined || worst.total <= RENDER_BUDGET_MS) {
-    return [];
-  }
-  const { total } = worst;
-  return worst.again
-    .filter((a) => a.ms >= RENDER_BUDGET_MS / 4)
-    .sort((a, b) => b.ms - a.ms)
-    .map((a) => slowLine(a, total, folded));
+  return worst;
 }
 
 /**
@@ -247,7 +296,19 @@ function slowLine(a: Again, total: number, folded: Folded): string {
     Math.abs(total - a.ms) < 0.05
       ? ""
       : `, ${ms(total)} with the other nodes drawn again`;
-  return `node "${a.node}": ${a.use} renders again every frame ${when}, and each render takes about ${ms(a.ms)} on a mid phone (${work})${share}, past the ${ms(RENDER_BUDGET_MS)} a frame leaves for renders at 60 frames a second, so playback stutters; ${cut}, or give what changes every frame a node of its own, so the rest is drawn once`;
+  const past = `past the ${ms(RENDER_BUDGET_MS)} a frame leaves for renders at 60 frames a second, so playback stutters`;
+  // A part first drawn partway through: the player draws a beat's
+  // moments before it plays, as many as it may, and this one it did not.
+  const first =
+    a.first.length === 0
+      ? ""
+      : `draws the part${a.first.length > 1 ? "s" : ""} it keeps apart ${quoted(a.first)} in a frame partway through the beat, more than the player draws before the beat plays`;
+  const fewer =
+    "animate fewer things in this beat, or spread them over beats, so that the player draws what they need before the beat plays";
+  if (a.by.length === 0) {
+    return `node "${a.node}": ${a.use} ${first}, and that frame takes about ${ms(a.ms)} on a mid phone (${work})${share}, ${past}; ${fewer}`;
+  }
+  return `node "${a.node}": ${a.use} renders again every frame ${when}${first === "" ? "" : `, and ${first}`}, and each render takes about ${ms(a.ms)} on a mid phone (${work})${share}, ${past}; ${cut}, or give what changes every frame a node of its own, so the rest is drawn once${first === "" ? "" : `, or ${fewer}`}`;
 }
 
 function quoted(names: readonly string[]): string {

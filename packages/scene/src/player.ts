@@ -122,6 +122,9 @@ import { fadeNode } from "./composite.ts";
 import type { Arrival } from "./tween.ts";
 import type { Holds, PlayMode } from "./timeline.ts";
 import { NO_HOLDS, Timeline } from "./timeline.ts";
+import type { Held } from "./memo.ts";
+import type { Moment } from "./warm.ts";
+import { partsOf, warming } from "./warm.ts";
 
 // The timeline's names, where they were before it was split out.
 export type { Chapter, Holds, PlayMode, UserCourse } from "./timeline.ts";
@@ -338,6 +341,83 @@ export class Player extends Timeline {
       return true;
     }
     return false;
+  }
+
+  /** The moments each chapter has still to draw before it plays, by chapter as folded. */
+  readonly #warming = new WeakMap<
+    object,
+    {
+      readonly moments: Generator<Moment, void, readonly Held[] | undefined>;
+      next: IteratorResult<Moment, void>;
+    }
+  >();
+
+  /**
+   * Draws the next moment chapter `index` needs drawn before it plays
+   * (warm.ts), no one seeing it, so that each part a render keeps
+   * apart that its frames will need is made then rather than in the
+   * frame that first needs it; answers true, or false when none is
+   * left. A moment costs about what a frame of it costs, and the parts
+   * it makes: call it while the picture holds still, one at a time.
+   */
+  warm(index: number): boolean {
+    const c = this.chapters[index];
+    if (c === undefined) {
+      return false;
+    }
+    let w = this.#warming.get(c.folded);
+    if (w === undefined) {
+      const moments = warming(c.folded);
+      w = { moments, next: moments.next() };
+      this.#warming.set(c.folded, w);
+    }
+    if (w.next.done === true) {
+      return false;
+    }
+    let parts: readonly Held[] | undefined;
+    try {
+      parts = partsOf(w.next.value, c.chapter.library, this.#shaper, {
+        images: this.images,
+        assets: this.assets,
+        ...(this.searches === undefined ? {} : { searches: "none" }),
+      });
+    } catch (err) {
+      if (!(err instanceof SearchPending)) {
+        throw err;
+      }
+    }
+    w.next = w.moments.next(parts);
+    return true;
+  }
+
+  /**
+   * Draws whatever chapter `index` has left to draw before it plays, at
+   * most `WARM_MOMENTS` moments, all at once: for drawing no one waits
+   * on, as a test does. A viewer never calls it, as it would hold the
+   * page still for as long as a beat's moments take; it calls `warm`
+   * one tick at a time while the picture holds still.
+   */
+  warmAll(index: number): void {
+    while (this.warm(index)) {
+      // Each draws one.
+    }
+  }
+
+  /**
+   * Whether nothing moves at time `t` into chapter `index`: no change
+   * under way, no clock counting and nothing relaxing, so that its
+   * frames take what was drawn, with time to spare for `warm`.
+   */
+  still(index: number, t: number, mode: PlayMode): boolean {
+    const c = this.chapters[index];
+    const local = this.#local(index, t, mode);
+    return (
+      c !== undefined &&
+      local !== null &&
+      !c.schedule.changes.some((s) => s.start <= local && local < s.end) &&
+      Object.keys(this.clocks(index, local)).length === 0 &&
+      Object.keys(this.levels(index, local)).length === 0
+    );
   }
 
   /** What is being said at time `t` into chapter `index`, as `frame` gives it. */

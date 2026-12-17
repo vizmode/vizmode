@@ -33,7 +33,11 @@
  * asked its context, so a part whose own reads hold is taken again
  * while the rest of the render runs afresh, as a map keeps its world
  * drawn while a territory on it turns. The part's elements go where the
- * render puts them, under the keys they always had.
+ * render puts them, under the keys they always had. A part may grow
+ * while it is kept, drawing what frames ask of it, as a fan worm's
+ * crowns at each step of their opening; it says what a beat will ask
+ * (`keepWarm`), so the player draws that before the beat plays
+ * (warm.ts), and the check counts what a frame adds to it.
  */
 
 import type { Component, RenderContext } from "./component.ts";
@@ -223,6 +227,71 @@ export function withCosts<T>(to: (cost: RenderCost) => void, f: () => T): T {
 }
 
 /**
+ * What a part kept apart will draw as a beat plays, made before it
+ * plays (warm.ts). A part that holds drawings it makes as frames ask
+ * for them, as a fan worm's crown at each step of its opening or a
+ * snake's body at each point of its crawl, grows while it is kept, and
+ * each frame that adds to it builds what it adds. Given the range each
+ * of the render's props runs over in the beat, by name (the least and
+ * the most it takes, or undefined when it is not a number in any of
+ * the beat's frames), it says each drawing those frames will ask for,
+ * as a step that draws it into the part: the player takes them one at a
+ * time before the beat plays, as many as it may.
+ */
+export type Warm = (
+  range: (prop: string) => readonly [number, number] | undefined,
+) => readonly (() => void)[];
+
+const WARMS = new WeakMap<object, Warm>();
+
+/**
+ * Says what the part kept apart that returned `drawing` will draw as a
+ * beat plays (`Warm`), and gives `drawing` back, to return.
+ */
+export function keepWarm<T extends object>(drawing: T, warm: Warm): T {
+  WARMS.set(drawing, warm);
+  return drawing;
+}
+
+/** What the part that returned `drawing` will draw as a beat plays, if it said. */
+export function warmOf(drawing: unknown): Warm | undefined {
+  return typeof drawing === "object" && drawing !== null
+    ? WARMS.get(drawing)
+    : undefined;
+}
+
+/** A render outside another: its node, the props it was given and the parts it kept apart. */
+export interface Held {
+  readonly use: string;
+  readonly node: string;
+  readonly props: unknown;
+  readonly parts: readonly {
+    readonly part: string;
+    readonly drawing: Rendered;
+  }[];
+}
+
+/** Told each render outside another, while set; see `withParts`. */
+let partSink: ((held: Held) => void) | undefined;
+
+/**
+ * Runs `f`, telling `to` each render it runs or takes outside another,
+ * with its node, its props and the parts kept apart (`keptPart`) its
+ * drawing holds, drawn or taken: what a beat made ready before it plays
+ * holds, and how far each node's props go (warm.ts). It costs nothing
+ * more than the telling, where `withCosts` measures every drawing.
+ */
+export function withParts<T>(to: (held: Held) => void, f: () => T): T {
+  const outer = partSink;
+  partSink = to;
+  try {
+    return f();
+  } finally {
+    partSink = outer;
+  }
+}
+
+/**
  * Renders `comp`, named `use`, with `props` in `ctx` for `node`, or
  * gives the result kept from a render that read the same, giving its
  * warnings again. `own` says it is the node's own render rather than
@@ -255,7 +324,7 @@ export function memoRender(
           ctx.warn(message, prop);
         }
         memoStats.kept += 1;
-        told(use, own, e);
+        told(use, own, e, props, node);
         return e.rendered;
       }
     }
@@ -294,7 +363,7 @@ export function memoRender(
     ...(parts.length === 0 ? {} : { parts }),
   };
   memoStats.rendered += 1;
-  told(use, own, entry);
+  told(use, own, entry, props, node);
   if (key !== undefined && state.keep) {
     keep((store ??= storeOf(scope, comp)), key, entry);
   }
@@ -470,7 +539,13 @@ function namesOf(props: object): string {
  * Says what a render read and cost: to the render it ran inside, which
  * read it too, or else to the sink.
  */
-function told(use: string, own: boolean, e: Entry): void {
+function told(
+  use: string,
+  own: boolean,
+  e: Entry,
+  props: unknown,
+  node: string,
+): void {
   if (active.length > 0) {
     // To a part under way, and to the render it is part of, which did
     // not read this through the context it gave the part.
@@ -484,10 +559,21 @@ function told(use: string, own: boolean, e: Entry): void {
     }
     return;
   }
+  partSink?.({
+    use,
+    node,
+    props,
+    parts: (e.parts ?? []).map((q) => ({
+      part: q.name,
+      drawing: q.entry.rendered,
+    })),
+  });
   if (sink !== undefined) {
     const parts = e.parts ?? [];
+    // A part is measured each time, as one may grow while it is kept
+    // (`keepWarm`): the check counts what it gained in the frame.
     for (const q of parts) {
-      q.entry.size ??= madeAnew(q.entry.rendered);
+      q.entry.size = madeAnew(q.entry.rendered);
     }
     e.size ??= madeAnew(e.rendered, heldBy(parts.map((q) => q.entry.rendered)));
     sink({

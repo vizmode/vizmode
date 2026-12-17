@@ -27,8 +27,15 @@ export { componentMath } from "./libm.ts";
 export * from "./link.ts";
 export * from "./lint.ts";
 export * from "./mark.ts";
-export { keepRenders, keptPart, memoStats } from "./memo.ts";
-export type { RenderCost, Work } from "./memo.ts";
+export {
+  keepRenders,
+  keepWarm,
+  keptPart,
+  memoStats,
+  warmOf,
+  withParts,
+} from "./memo.ts";
+export type { Held, RenderCost, Warm, Work } from "./memo.ts";
 export * from "./morph.ts";
 export * from "./organic.ts";
 export { isRingMark, listParts } from "./parts.ts";
@@ -49,3 +56,12 @@ export type { Turns } from "./steps.ts";
 export * from "./svg.ts";
 export * from "./tween.ts";
 export * from "./uses.ts";
+export type { Animation, Moment } from "./warm.ts";
+export {
+  WARM_MOMENTS,
+  animationsOf,
+  partsOf,
+  pathAt,
+  warmedParts,
+  warming,
+} from "./warm.ts";

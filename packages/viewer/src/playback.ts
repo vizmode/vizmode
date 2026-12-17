@@ -1757,7 +1757,9 @@ export class Playback {
     }
     if (draw !== null) {
       this.#show(draw);
-      this.#lookAhead();
+      if (!this.#lookAhead()) {
+        this.#warmAhead();
+      }
     }
     if (this.#waitingOn === null && this.#onSettled.length > 0) {
       for (const f of this.#onSettled.splice(0)) {
@@ -1786,30 +1788,60 @@ export class Playback {
    * brings labels finds them laid out. Only while a run plays or waits
    * for its voice: a page no one plays searches for nothing but what it
    * shows. And not at values the reader has set, which the pictures to
-   * come may not have.
+   * come may not have. True when it drew a moment.
    */
-  #lookAhead(): void {
+  #lookAhead(): boolean {
     const { player } = this;
     if (
       player.searches?.busy !== false ||
       this.#waitingOn !== null ||
       Object.keys(this.#overrides).length > 0
     ) {
+      return false;
+    }
+    const run = this.#run;
+    if (run === null) {
+      return (
+        this.#starting !== null &&
+        player.ahead(this.#held, this.#pausedAt ?? 0, "alone")
+      );
+    }
+    const mode = this.#modeOf(run.index);
+    return (
+      player.ahead(run.index, this.#at(run), mode, undefined, this.#holds) ||
+      (run.index < run.last &&
+        player.ahead(run.index + 1, 0, "sequence", undefined, this.#holds))
+    );
+  }
+
+  /**
+   * Draws a moment of what a turn's frames will draw before it plays
+   * (Player.warm), one a tick and only while the picture holds still:
+   * at rest or paused, the turn on screen and then the one after it,
+   * which is the beat that has just arrived; and while a run plays, in
+   * a tick where nothing moves, the turn playing and then the next.
+   * Never a batch: a play pressed before the moments are all drawn
+   * plays at once, and a frame draws what was not, as it would
+   * without warming, so the worst is a frame as it was before.
+   */
+  #warmAhead(): void {
+    const { player } = this;
+    if (this.#waitingOn !== null) {
       return;
     }
     const run = this.#run;
     if (run === null) {
-      if (this.#starting !== null) {
-        player.ahead(this.#held, this.#pausedAt ?? 0, "alone");
+      if (this.#held >= 0 && !player.warm(this.#held)) {
+        player.warm(this.#held + 1);
       }
       return;
     }
-    const mode = this.#modeOf(run.index);
     if (
-      !player.ahead(run.index, this.#at(run), mode, undefined, this.#holds) &&
+      player.still(run.index, this.#at(run), this.#modeOf(run.index)) &&
+      !player.warm(run.index) &&
       run.index < run.last
     ) {
-      player.ahead(run.index + 1, 0, "sequence", undefined, this.#holds);
+      player.warm(run.index + 1);
     }
   }
 

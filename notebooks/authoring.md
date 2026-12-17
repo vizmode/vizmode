@@ -3847,3 +3847,70 @@ In the stories, 107 of the 238 beats have renders that run again; 27 read lower,
 - scene/test/memo.test.ts: a body of 200 squares kept apart and posed by swapping 40 costs the 40 squares, not nothing and not the 160 it borrows; a body the frame before held is not built again; a shape held twice counts once.
 - scene/test/coral.test.ts: the colony test and the close-and-section test count with the check's own `madeEachFrame`, so the two cannot drift. A colony builds under the 3,125 numbers at which the check names a node. A close view or a section builds at least its tentacles and under 12,500, both ways round.
 - host-local/test/frame-cost.test.ts: one brain coral's section extending is not warned of; two are, each at about 3.0 ms (9,528 numbers), 6.1 ms together. The old count read 0 for both.
+
+## Parts kept apart are counted in the frame that draws them, and drawn before a beat plays (#240; 2026-12-16)
+
+**The blind spot.** The check (#199, #217, above) counted a part kept apart only when the props it read moved. A part that reads none of them was never counted, even in the frame that first drew it. The peacock worm shows the cost: its crown is kept at nine steps of opening, each about 22,000 numbers (7 ms of a phone's 4) the first time `withdraw` passes through it. A part that grows as frames ask for it was missed the same way, as each frame's addition went into what the part held: the fan worm's crowns, and the snake's crawl and drives (`Waves` in tube.ts, kept at points of each value that bends the body).
+
+**What is counted now** (core's `frame-cost.ts`, scene's `made.ts` `partsBuilt`): the beat's frames in the order they play, which are now its states and each animate at 0.25, 0.5 and 0.75 of the way before the state it lands in. In them, a part costs:
+- its whole drawing the first time a frame holds it;
+- in a later frame, what it gained since the most it held before;
+- nothing that the player drew before the beat played.
+
+A part's size is measured afresh each time a check is told of it (memo.ts), since it may have grown. The warning names the part: `node "n": Annelid draws the part it keeps apart "crowns" in a frame partway through the beat, more than the player draws before the beat plays, …`, with the advice to animate fewer things in the beat or spread them over beats.
+
+**Drawn before the beat plays** (scene's `warm.ts`). What a beat's frames draw is known once it is folded, whatever the narration's timing, which only says when. The player draws these moments while no one sees them:
+1. each state;
+2. each animate leg and each set's nodes at eighths of the way, ends included;
+3. the steps the parts held by those moments say their frames will draw.
+
+The third uses the one interface for parts that grow, `keepWarm(drawing, warm)` in memo.ts, registered beside the kept part's returned value. `warm` is given each prop's range over the beat's moments: the least and the most the node's resolved prop took, or undefined. It returns one thunk per drawing to make. The fan worm's crowns return each step of opening between its most and least open, from `withdraw` and `retract` (`crownSteps`). The snake's `Waves` (Serpent and Reptile, in their own commit) returns its points. Plan code drives none of this; a plan only says what it will draw.
+
+The moments are bounded at `WARM_MOMENTS`, 96 a beat, with states first and steps last, so a beat that moves too much leaves its last steps to its frames, and the check counts them there. The check draws the same moments with the same function, first, as the player does (`warmedParts` in `validateStates`), so what it credits is what the player made.
+
+**When the player draws them** (viewer's `playback.ts`, `Player.warm`, `still`): one moment a tick, never a batch, from the moment a beat arrives:
+- while the picture holds still, at rest or paused: the turn on screen, then the one after it, which is the beat just arrived;
+- during a run, in ticks where nothing moves (no change under way, no clock, nothing relaxing): the turn playing, then the next.
+
+Play pressed before a turn's moments are all drawn plays at once. A part not yet drawn is drawn in the frame that needs it, as before warming, and the check counts it there, since it credits only what warming would make. So warming adds no stall, and its worst case is the frame as it was without it.
+
+A first version drew what was left all at once as a turn began (`warmAll`). A beat's moments take up to 532 ms on the M1 Max, about 2 s on a phone, and pressing play could have frozen the page that long, a stall no check counts. `warmAll` remains for drawing that no one waits on, as in the tests.
+
+A moment costs about what a frame of it costs, plus what it makes. So one tick holds at most one frame's work and that moment's parts, on a picture standing still. One stall remains. The costliest moment is a state that brings a figure in, up to 168 ms on the M1 Max (a water lily's flower opening), about 670 ms on a phone, in one still tick. That moment is moved from the first played frame, where the figure would otherwise be drawn, not added.
+
+**The library under the new count** (scratchpad `warm/`; each species in each of its plan's shows, each pose prop carried by a param from rest to 1, or to 1.3 for a count, in a beat of an add, a line and an animate). 3,046 cases drew, 21 plans. Columns:
+- **kept**: parts never counted, the count before;
+- **cold**: parts counted, nothing drawn before the beat;
+- **motion**: the same, with the figure's arrival credited;
+- **warm**: as the check now counts.
+
+| over a phone's 4 ms | kept | cold | motion | warm |
+|---|---|---|---|---|
+| cases | 475 | 1,040 | 482 | 475 |
+
+- **Cold** is over in 565 more cases than kept. Almost every plan that keeps its body apart builds it whole in the frame that brings it in: a peacock worm 10 ms, a ragworm 21, a snail 39, a cuttlefish 106, a coral 146. Every warm reading credits this arrival.
+- **Motion** adds the hidden costs that come mid-beat:
+  - the fan worm's shut crown and its crowns, through `withdraw` and `retract`, 0.27 to 9.7 ms, in all six of its cases;
+  - a sunflower's florets through `open`, 1.9 to 5.6 ms;
+  - a water lily's pads through `grow`, 0 to 0.2 ms.
+
+  Warming credits each of these. The fan worm's crowns are one growing part since this change (Annelid, notebooks/assets.md).
+- **Warm** equals kept in every case but one: a threatened cuttlefish's `flat`, 0.87 against 0.96 ms. So nothing is newly over the budget.
+
+The 475 cases over in both are the whole-body drives the earlier rounds measured and recorded, plan by plan, in notebooks/assets.md: Bivalve, Echinoderm, Cnidarian, Coral's `bleach`, Plant's `wilt`, `wind` and `open`, Insect's `raise` and `curl`, Arachnid's `raise` and `rear`, Chelonian's drives, Serpent's `crawl`, `coil`, `strike` and `rear`, and Reptile's `stride` and `raise`. Serpent's and Reptile's are being drawn from `Waves` in their own commit.
+
+**What warming costs**, on the M1 Max:
+- A beat with one motion draws 11 moments, or 20 for the fan worm with its nine steps.
+- All of them took at most 532 ms (a lion's mane jellyfish coiling) and typically 20 to 100 ms.
+- The costliest single moment took 168 ms (a water lily's flower opening, its state as it arrives), about 670 ms on a mid phone. That is a frame of that figure's arrival, moved to a tick on a still picture before the beat plays.
+- The check now draws these moments too. A moving beat's check took 0.05 to 0.3 s longer (the peacock worm 0.31 to 0.37 s, a tiger's `wag` 0.02 to 0.28 s).
+
+**Limits:**
+- The check samples three values on an animate's way. A part that grows between samples is charged at the next sample, and its frame is weighed whole.
+- What a part grew in an earlier check, in the same process, counts as grown. The first build is told by identity, never by history, but growth is told by size. Past what warming draws, a later check of the same beat in the same process can read lower than the first. It differs only past the 96 moments.
+
+**Tests:**
+- core/test/frame-cost.test.ts: a part costs the frame that first holds it, is credited when warming made it, and a part that grows costs what it gains past what was made.
+- scene/test/warm.test.ts:
+  - a fan worm withdrawn and played at 60 frames a second draws crowns in frames, past 12,500 numbers, unless the turn was warmed first; warmed, it draws no part and adds to none;
+  - the order of moments, the ranges a part is given and its steps.
