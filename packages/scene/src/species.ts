@@ -47,7 +47,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Sponge", "Coral" or "Plant". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Sponge", "Coral" or "Plant". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -489,6 +489,18 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "eyeColor",
     "stomachColor",
     "bandColor",
+  ],
+  Bat: [
+    "ears",
+    "tail",
+    "indexClaw",
+    "clicks",
+    "proportions",
+    "color",
+    "belly",
+    "membrane",
+    "skin",
+    "collar",
   ],
   Sponge: [
     "form",
@@ -1259,6 +1271,34 @@ export const PLAN_PARTS: Readonly<
     ["heart", "heart"],
     ["teeth", "hinge teeth"],
   ],
+  Bat: [
+    ["leftWing", "left wing"],
+    ["rightWing", "right wing"],
+    ["humerus", "upper arm (humerus)"],
+    ["forearm", "forearm (radius)"],
+    ["thumb", "thumb"],
+    ["metacarpals", "hand bones (metacarpals)"],
+    ["phalanges", "finger bones (phalanges)"],
+    ["claws", "claws"],
+    ["propatagium", "membrane before the arm (propatagium)"],
+    ["dactylopatagium", "membrane between the fingers (dactylopatagium)"],
+    ["plagiopatagium", "wing membrane to the body (plagiopatagium)"],
+    ["uropatagium", "tail membrane (uropatagium)"],
+    ["calcar", "calcar"],
+    ["legs", "legs"],
+    ["feet", "feet"],
+    ["toeClaws", "toe claws"],
+    ["tail", "tail"],
+    ["body", "body"],
+    ["head", "head"],
+    ["muzzle", "muzzle"],
+    ["ears", "ears"],
+    ["tragus", "tragus"],
+    ["eyes", "eyes"],
+    ["collar", "collar"],
+    ["call", "echolocation call"],
+    ["echo", "echo"],
+  ],
   Echinoderm: [
     ["arms", "arms"],
     ["disc", "central disc"],
@@ -1707,6 +1747,10 @@ export const PLAN_SHOWS: Readonly<
   ],
   Gastropod: [{ view: "aperture" }, { section: "along" }],
   Bivalve: [{ section: "open" }],
+  Bat: [
+    { view: "side", mood: "roosting" },
+    { call: 0.7, prey: 3 },
+  ],
   Echinoderm: [
     { view: "above" },
     { view: "side" },

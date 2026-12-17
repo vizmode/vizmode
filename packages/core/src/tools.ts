@@ -70,7 +70,13 @@ import {
 import type { Carried } from "./fork.ts";
 import { carriedLine, originLabel } from "./fork.ts";
 import { beatText } from "./patch.ts";
-import { GUIDE_PAGES, guidePage, guidePageFor, localGuide } from "./guides.ts";
+import {
+  GUIDE_ALIASES,
+  GUIDE_PAGES,
+  guidePage,
+  guidePageFor,
+  localGuide,
+} from "./guides.ts";
 import { searchAnswer } from "./catalog.ts";
 import { SEARCH_MAX, searchGuides } from "./search.ts";
 import { unvoicedText } from "./unvoiced.ts";
@@ -1853,8 +1859,13 @@ export function registerTools(
       title: "Read the manual and guides",
       description: unvoiced ? GUIDE_PRIMER_UNVOICED : GUIDE_PRIMER,
       inputSchema: z.object({
+        // A page's former name is answered as the page, and the schema
+        // lists only the pages' names.
         topic: z
-          .enum(GUIDE_PAGES as [string, ...string[]])
+          .preprocess(
+            (v) => (typeof v === "string" ? (GUIDE_ALIASES[v] ?? v) : v),
+            z.enum(GUIDE_PAGES as [string, ...string[]]),
+          )
           .optional()
           .describe(TOPIC_PRIMER),
         search: z

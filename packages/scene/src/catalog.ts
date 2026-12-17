@@ -240,6 +240,7 @@ export const ASSET_PROPS: Readonly<Record<string, string>> = {
   Gastropod: "asset",
   Bivalve: "asset",
   Echinoderm: "asset",
+  Bat: "asset",
   Sponge: "asset",
   Coral: "asset",
   Plant: "asset",

@@ -1,0 +1,66 @@
+{
+  "name": "little_brown_bat",
+  "title": "Little brown bat",
+  "plan": "Bat",
+  "build": {
+    "ears": "pointed",
+    "tail": "long",
+    "proportions": {
+      "body": 1.3,
+      "head": 0.42,
+      "muzzle": 0.3,
+      "ear": 0.37,
+      "tragus": 0.22,
+      "eye": 0.05,
+      "humerus": 0.62,
+      "thumb": 0.166,
+      "digit2": 0.9,
+      "digit3": 1.669,
+      "digit4": 1.43,
+      "digit5": 1.336,
+      "leg": 0.45,
+      "foot": 0.25,
+      "calcar": 0.47,
+      "tail": 1.05
+    },
+    "color": "#8a6640",
+    "belly": "#b8976c",
+    "membrane": "#3a2a22",
+    "skin": "#3f2f27"
+  },
+  "terms": {
+    "common": ["little brown bat", "little brown myotis", "bat"],
+    "scientific": ["Myotis lucifugus"],
+    "ncbitaxon": ["NCBITaxon:59463"]
+  },
+  "sources": ["fenton_barclay_1980", "belinne_2024", "adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "fenton_barclay_1980",
+      "url": "https://zenodo.org/records/8204741",
+      "facts": "forearm 33 to 41 mm, ear 11.0 to 15.5, tragus 7 to 9, hind foot 8 to 10, greatest length of skull 14.0 to 15.9; the tragus medium in height and blunt; the hind foot about 55% of the tibia; the calcar about 17 mm, usually without a keel; the skull's rostrum relatively short; the fur glossy, the dorsum dark sooty brown through golden brown to yellowish or olive brown; calls frequency modulated, under 1 to about 5 ms, sweeping from about 80 to 40 kHz, most energy near 45 kHz, about 20 a second cruising and over 50 approaching prey"
+    },
+    {
+      "source": "belinne_2024",
+      "url": "https://par.nsf.gov/servlets/purl/10555416",
+      "facts": "Table 1, M. lucifugus females (n 7), mean mm: forearm 35.91, thumb 5.95, second metacarpal 30.76, third metacarpal 32.67 and its phalanges 11.57, 9.90 and 5.79, fourth 31.62, 9.48 and 10.24, fifth 30.86, 8.98 and 8.14"
+    },
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Myotis_lucifugus/",
+      "facts": "wingspan 222 to 269 mm; tail 28 to 65 mm; the ventral pelage lighter; the wing and tail membranes nearly hairless, dark brown or black; ears 11 to 15.5 mm, not past the nose laid forward; bats normally hang head down"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Little_brown_bat",
+      "facts": "total length 8.0 to 9.5 cm; forearm 36 to 40 mm; wingspan 22.2 to 26.9 cm; the belly fur lighter than the back's"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Bat with its bones, membranes and head labeled, flying, gliding and roosting, through its wingbeat, calling with prey ahead and its echo back, from below, above, the side and the front, facing either way, in both themes, against photographs of the spread wing and of bats hanging in a cave, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

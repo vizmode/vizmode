@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { STANDARD_COMPONENTS, isBodyPlan, offered } from "@vizmode/scene";
 import {
+  GUIDE_ALIASES,
   GUIDE_ANSWER_BUDGET,
   GUIDE_PAGES,
   MANUAL_BUDGET,
@@ -86,6 +87,21 @@ void suite("guide pages", () => {
           assert.match(text, new RegExp(`\\n {2}${name}\\(`), name);
           assert.equal(guidePageFor(name), `${t}/${p.name}`);
         }
+      }
+    }
+  });
+
+  void test("a page's former name answers as the page, and is listed nowhere", () => {
+    assert.equal(GUIDE_ALIASES["figures/birds"], "figures/birds-and-bats");
+    for (const [old, now] of Object.entries(GUIDE_ALIASES)) {
+      assert.ok(GUIDE_PAGES.includes(now), now);
+      assert.ok(!GUIDE_PAGES.includes(old), old);
+      assert.equal(page(old), page(now));
+      for (const listed of [
+        page(old.split("/")[0]!),
+        manual(STANDARD_COMPONENTS),
+      ]) {
+        assert.doesNotMatch(listed, new RegExp(`${old}\\b(?!-)`), old);
       }
     }
   });

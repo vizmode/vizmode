@@ -271,6 +271,29 @@ void suite("vizmode serve over MCP", () => {
       for (const t of [textOf(guide), graphs]) {
         assert.ok(t.length <= GUIDE_ANSWER_BUDGET, `${t.length}`);
       }
+      // A page's former name, as an older manual or a shared story's
+      // guide link may give it, is answered as the page, and the
+      // schema lists only the pages' names.
+      const formerly = await client.callTool({
+        name: "scene_guide",
+        arguments: { topic: "figures/birds" },
+      });
+      assert.notEqual(formerly.isError, true, textOf(formerly));
+      assert.equal(
+        textOf(formerly),
+        textOf(
+          await client.callTool({
+            name: "scene_guide",
+            arguments: { topic: "figures/birds-and-bats" },
+          }),
+        ),
+      );
+      assert.match(textOf(formerly), /^GUIDE: figures\/birds-and-bats, /);
+      const pages = JSON.stringify(
+        tools.find((t) => t.name === "scene_guide")!.inputSchema,
+      );
+      assert.match(pages, /"figures\/birds-and-bats"/);
+      assert.doesNotMatch(pages, /"figures\/birds"/);
 
       const beat = {
         script: [

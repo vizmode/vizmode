@@ -1610,4 +1610,30 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "the water standing over a rice paddy",
   },
+  fenton_barclay_1980: {
+    id: "fenton_barclay_1980",
+    title: "Myotis lucifugus",
+    by: "M. Brock Fenton and Robert M. R. Barclay, Mammalian Species 142: 1-8, 1980",
+    url: "https://doi.org/10.2307/3503792",
+    license: "facts cited",
+    note: "the little brown bat measured and described, its calls among them",
+  },
+  belinne_2024: {
+    id: "belinne_2024",
+    title:
+      "Wing Measurements for Differentiating Three Cryptic Species of Myotis (Mammalia: Chiroptera) that Co-occur in the Southeastern United States",
+    by: "Hannah G. Belinne and others, Occasional Papers, Museum of Texas Tech University 388, 2024",
+    url: "https://par.nsf.gov/servlets/purl/10555416",
+    license: "facts cited",
+    note: "the thirteen bones of the wing measured, finger by finger",
+  },
+  soliman_taha_2023: {
+    id: "soliman_taha_2023",
+    title:
+      "Dried eye lens weight as an indicator of age in Rousettus aegyptiacus: Comparison with some other tools of age determination in bats",
+    by: "Sohail Soliman and Ayat Taha, Lynx, n. s. (Praha) 54: 147-153, 2023",
+    url: "https://publikace.nm.cz/file/e7fe3bd050d80470ba8442639f929208/43927/147_153_Soliman.pdf",
+    license: "facts cited",
+    note: "Egyptian fruit bats' forearms and third and fifth fingers measured",
+  },
 };

@@ -105,6 +105,12 @@ interface Part {
   /** The body's section headings it holds, as written there. */
   readonly sections: readonly string[];
   readonly components: readonly string[];
+  /**
+   * Names it was published under before, still answered as this part
+   * but listed nowhere: an older manual, a cached tool schema or a
+   * shared story's guide link may still ask for one.
+   */
+  readonly formerly?: readonly string[];
 }
 
 /**
@@ -294,10 +300,11 @@ const FIGURE_PARTS: readonly Part[] = [
     ],
   },
   {
-    name: "birds",
-    when: "birds from their build, perching, flying, wading and swimming, whose bodies show how they feel",
-    sections: ["BIRDS"],
-    components: ["Avian"],
+    name: "birds-and-bats",
+    formerly: ["birds"],
+    when: "birds and bats from their build, perching, flying, wading, swimming and roosting, whose bodies show how they feel",
+    sections: ["BIRDS", "BATS"],
+    components: ["Avian", "Bat"],
   },
   {
     name: "insects",
@@ -313,7 +320,7 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "primates",
-    when: "apes, monkeys and lemurs from their build, on all fours, upright, sitting, hanging and climbing, whose bodies show how they feel",
+    when: "apes, monkeys and lemurs from their build, walking, sitting, hanging and climbing, whose bodies show how they feel",
     sections: ["APES AND MONKEYS"],
     components: ["Primate"],
   },
@@ -325,7 +332,7 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "crustaceans",
-    when: "crabs, lobsters, crayfish and shrimp from their build, walking, sidling, swimming, waving a claw and flipping away, whose claws and bodies show how they feel",
+    when: "crabs, lobsters, crayfish and shrimp from their build, walking, sidling, swimming, waving a claw and flipping away, whose bodies show how they feel",
     sections: ["CRABS AND LOBSTERS"],
     components: ["Crustacean"],
   },
@@ -349,7 +356,7 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "echinoderms",
-    when: "sea stars, brittle stars and sea urchins from their build, creeping on their tube feet, rowing, feeding and chewing, or cut to the water vascular system",
+    when: "sea stars, brittle stars and sea urchins from their build, creeping on their tube feet, rowing, feeding and chewing, or cut to their canals",
     sections: ["SEA STARS AND URCHINS"],
     components: ["Echinoderm"],
   },
@@ -1375,6 +1382,7 @@ PITFALLS
       "Gastropod",
       "Bivalve",
       "Echinoderm",
+      "Bat",
       "Sponge",
       "Coral",
       "Plant",
@@ -1512,6 +1520,13 @@ Echinoderm draws a sea star, a brittle star or a sea urchin ("form"), each built
   {"animate": "s", "from": 0, "to": 3, "at": "creeps", "over": "line", "ease": "linear"}
   {"set": "star", "props": {"section": "along", "mood": null, "crawl": null}, "at": "inside"}
 Parts: "star.arms", "star.disc", "star.madreporite", "star.spines", "star.eyespots"; below "star.tubeFeet", "star.ambulacralGroove", "star.mouth"; feeding "star.stomach"; on a brittle star "star.armSpines", "star.radialShields", "star.bursalSlits"; on an urchin "star.test", "star.ambulacra", "star.periproct", "star.teeth", "star.gills"; cut "star.stoneCanal", "star.ringCanal", "star.radialCanal", "star.ampullae", "star.cardiacStomach", "star.pyloricCeca", "star.gonad", an urchin's "star.lantern", "star.intestine". "star.tip" points at the leading arm's tip.
+
+BATS
+Bat draws a bat, its wing a hand: the humerus, the forearm, a short clawed thumb free of the wing, and four long fingers, each a metacarpal and its phalanges. Skin stretches between them: before the arm (the propatagium), between the fingers (the dactylopatagium), from the fifth finger to the body and the ankle (the plagiopatagium), and between the legs and the tail (the uropatagium), held out by a spur from the ankle, the calcar. A species is its bones' lengths over its forearm, so the wing spans what was measured, with its ears, its tragus, a claw on the second finger (a fruit bat's) and a long or short tail. Views: "below" (the wing as a field guide shows it), "above", "side" and "front". "flap" counts wingbeats, at rest on whole numbers: the wings swing down, then up, folding a little on the way up. Moods: flying, gliding, or roosting, hanging head down by its feet, wings folded, drawn from the side or the front. "call" counts echolocation calls: each spreads from the mouth over the first half of a count, and with "prey", an insect that many forearms ahead, its echo comes back over the second; "clicks" makes them pairs of tongue clicks. A call and its echo are named only while they are drawn. A bat beats its wings, then calls to a moth ahead:
+  {"add": {"id": "bat", "use": "Bat", "props": {"view": "side", "flap": {"$": "w"}, "call": {"$": "c"}, "prey": 3}}}
+  {"animate": "w", "from": 0, "to": 4, "at": "flies", "over": "line", "ease": "linear"}
+  {"animate": "c", "from": 0, "to": 2, "at": "calls", "over": "line", "ease": "linear"}
+Parts: "bat.humerus", "bat.forearm", "bat.thumb", "bat.metacarpals", "bat.phalanges", "bat.claws", "bat.propatagium", "bat.dactylopatagium", "bat.plagiopatagium", "bat.uropatagium", "bat.calcar", "bat.legs", "bat.feet", "bat.tail", "bat.body", "bat.head", "bat.muzzle", "bat.ears", "bat.tragus", "bat.eyes", "bat.leftWing", "bat.rightWing"; calling "bat.call", "bat.echo", "bat.prey"; roosting "bat.perch". "bat.wingtip" and "bat.digit2" to "bat.digit5" point at the fingertips, "bat.wrist" and "bat.elbow" at the joints.
 
 SPONGES
 Sponge draws a sponge from its growth form ("form"): a vase, a barrel or a cluster of "tubes", each a cup round its spongocoel opening at an osculum; a crust over rock, its oscula on chimneys; or flat branches, their oscula in rows. A sponge has no tissues or organs: it is cells round a system of canals, and the lesson is the water. "flow" counts it on, at rest on whole numbers: in slowly through pores all over the skin, out fast through the osculum. The mood "resting" stops the current, as sponges do for minutes or hours. "canals" is how the wall is built, which limits how big a sponge grows: asconoid, a thin tube round one cavity, a few millimeters; syconoid, the wall folded into radial canals; leuconoid, a thick body of canals and small chambers, the only one that grows large, and the only one a barrel, a crust or branches may have. "section": "along" cuts it down its axis to those canals; "section": "wall" magnifies a piece of the wall to its cells: pinacocytes and the pores between them, the mesohyl with its amoebocytes, the spicules ("spicules": calcareous, siliceous or none) and spongin that hold it up, and the choanocytes, whose flagella drive the water and whose collars sieve its food. "size" is its height (a crust's width) in centimeters. The current, and a closer look:
@@ -1864,6 +1879,19 @@ export const GUIDE_PAGES: readonly string[] = TOPICS.flatMap((t) => [
   ...(GUIDES[t].parts ?? []).map((p) => `${t}/${p.name}`),
 ]);
 
+/**
+ * The pages a part was published under before, each to the page that
+ * answers it now: accepted, and listed nowhere.
+ */
+export const GUIDE_ALIASES: Readonly<Record<string, string>> =
+  Object.fromEntries(
+    TOPICS.flatMap((t) =>
+      (GUIDES[t].parts ?? []).flatMap((p) =>
+        (p.formerly ?? []).map((old) => [`${t}/${old}`, `${t}/${p.name}`]),
+      ),
+    ),
+  );
+
 /** The guide and part a page names, or undefined for no such page. */
 function pageOf(
   page: string,
@@ -1876,7 +1904,9 @@ function pageOf(
   if (name === undefined) {
     return { topic: t, part: undefined };
   }
-  const part = GUIDES[t].parts?.find((p) => p.name === name);
+  const part = GUIDES[t].parts?.find(
+    (p) => p.name === name || (p.formerly ?? []).includes(name),
+  );
   return part === undefined ? undefined : { topic: t, part };
 }
 

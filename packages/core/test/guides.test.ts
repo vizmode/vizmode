@@ -433,6 +433,14 @@ void suite("bodies", () => {
       "strongylocentrotus",
       "purpuratus",
       "ophiothrix",
+      // Nor "bat", the plan Bat draws.
+      "little brown",
+      "myotis",
+      "lucifugus",
+      "egyptian",
+      "rousette",
+      "rousettus",
+      "aegyptiacus",
       "fragilis",
       // Nor a vase, barrel, tubes, crust or branches, the forms Sponge
       // draws, nor branching, massive, brain or plate, Coral's.

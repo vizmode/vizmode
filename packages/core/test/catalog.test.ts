@@ -1036,6 +1036,32 @@ void suite("the catalog", () => {
         query,
       );
     }
+    // The bats, by the order's plain name and the families'. "Bat"
+    // begins "Batrachia", the frogs' clade, so they follow, but after.
+    for (const [query, names] of [
+      ["bats", ["egyptian_fruit_bat", "little_brown_bat"]],
+      ["chiroptera", ["egyptian_fruit_bat", "little_brown_bat"]],
+      ["vesper bats", ["little_brown_bat"]],
+      ["megabats", ["egyptian_fruit_bat"]],
+    ] as const) {
+      const first = (await both.search(query, { limit: names.length }))
+        .map((c) => c.name)
+        .sort();
+      assert.deepEqual(first, [...names], query);
+    }
+    for (const [query, name] of [
+      ["little brown bat", "little_brown_bat"],
+      ["Myotis lucifugus", "little_brown_bat"],
+      ["fruit bat", "egyptian_fruit_bat"],
+      ["Egyptian rousette", "egyptian_fruit_bat"],
+      ["Rousettus aegyptiacus", "egyptian_fruit_bat"],
+    ]) {
+      assert.equal(
+        (await both.search(query!, { limit: 1 }))[0]?.name,
+        name,
+        query,
+      );
+    }
     const prey = await both.search("bird of prey", { limit: 5 });
     assert.deepEqual(
       prey
@@ -1206,7 +1232,7 @@ void suite("the catalog", () => {
       assert.match(
         answered,
         new RegExp(
-          `"${c.name}": [^\\n]* · drawn by Avian \\(guide: figures/birds\\)`,
+          `"${c.name}": [^\\n]* · drawn by Avian \\(guide: figures/birds-and-bats\\)`,
         ),
       );
     }
