@@ -46,7 +46,7 @@ import { turning } from "./posing.ts";
 import type { Thread } from "./strand.ts";
 import { ccw, ribbonPath, thread } from "./strand.ts";
 import { carry, fitted, restyled } from "./kept-shapes.ts";
-import { keptPart } from "./memo.ts";
+import { keepWarm, keptPart } from "./memo.ts";
 import { suggest } from "./suggest.ts";
 import type { Camera, Station, V3, View } from "./tube.ts";
 import {
@@ -4722,8 +4722,11 @@ function posedAnnelid(
 }
 
 /** How open a fan worm's crown is, 0 drawn all the way in. */
-const openOf = (b: AnnelidBuild): number =>
-  1 - smoothstep(clamp(retreatOf(b) * 2.2));
+const openOf = (b: AnnelidBuild): number => openAt(retreatOf(b));
+
+/** How open a crown is, drawn back as far as `retreat`. */
+const openAt = (retreat: number): number =>
+  1 - smoothstep(clamp(retreat * 2.2));
 
 /** A fan worm as it is drawn shut: far enough in that its crown is closed, and no further. */
 const shutOf = (b: AnnelidBuild): AnnelidBuild => ({
@@ -4759,8 +4762,63 @@ function crownAt(b: AnnelidBuild, step: number): KeptRadiole[] {
   return keptCrown(b, bd.cam, bareCrownOf(b, bd, open));
 }
 
-/** The radioles of each crown drawn once, by its drawing. */
-const CROWNS = new WeakMap<readonly Element[], readonly KeptRadiole[]>();
+/**
+ * A fan worm's crowns drawn once at steps of their opening, as frames
+ * ask for them, for one build at rest: kept apart while it holds, and
+ * growing as a beat plays, or drawn before it plays (`crownSteps`).
+ */
+interface Crowns {
+  readonly at: AnnelidBuild;
+  readonly drawn: Map<number, readonly KeptRadiole[]>;
+  /** Every crown's parts drawn so far, what the kept part holds. */
+  readonly els: Element[];
+}
+
+/** Each build's crowns, by the elements its kept part returned. */
+const CROWNS = new WeakMap<readonly Element[], Crowns>();
+
+/** The crown at a step of its opening, drawn the first time it is asked for. */
+function crownStep(set: Crowns, step: number): readonly KeptRadiole[] {
+  let radioles = set.drawn.get(step);
+  if (radioles === undefined) {
+    radioles = leanly(fineFor(set.at), () => crownAt(set.at, step));
+    set.drawn.set(step, radioles);
+    set.els.push(...radioles.flatMap((r) => [r.pinnules, r.shaft, r.bands]));
+  }
+  return radioles;
+}
+
+/**
+ * The steps of opening a fan worm's crown passes through while its
+ * withdraw and its retract run over their ranges in a beat: every step
+ * between the most open and the least, as the crown closes and opens
+ * through each. A withdraw not given holds the mood's, and a retract
+ * not given holds still at 0.
+ */
+function crownSteps(
+  at: AnnelidBuild,
+  range: (prop: string) => readonly [number, number] | undefined,
+): number[] {
+  if (at.form !== "fanworm") {
+    return [];
+  }
+  const [w0, w1] = range("withdraw")?.map((w) => clamp(w)) ?? [
+    at.state.withdraw,
+    at.state.withdraw,
+  ];
+  const [r0, r1] = range("retract") ?? [0, 0];
+  // A retract snaps the crown back and opens it again each cycle.
+  const backs: number[] = [];
+  const n = Math.min(256, Math.ceil((r1 - r0) * 64));
+  for (let k = 0; k <= n; k++) {
+    const r = n === 0 ? r0 : r0 + ((r1 - r0) * k) / n;
+    backs.push(r === 0 ? 0 : retreatAt(cycle(r).phase));
+  }
+  const stepAt = (retreat: number) => Math.round(openAt(retreat) * CROWN_STEPS);
+  const most = stepAt(Math.max(w0!, Math.min(...backs)));
+  const least = stepAt(Math.max(w1!, Math.max(...backs)));
+  return Array.from({ length: most - least + 1 }, (_, k) => most - k);
+}
 
 /** A fan worm's crown drawn shut: in its tube, or ahead of its head. */
 function shutCrown(rest: AnnelidBuild): Sides {
@@ -4846,16 +4904,24 @@ export const Annelid = component({
       return { far: shut.slice(0, far), near: shut.slice(far) };
     };
     // A posed crown's radioles, carried from crowns drawn once at steps
-    // of its opening, each kept apart too.
+    // of its opening, kept apart too: each drawn as a frame first asks
+    // for it, or before the beat plays, each step it passes through.
     const crowns = (step: number): readonly KeptRadiole[] => {
-      const drawing = keptPart(`crown${step}`, still, ctx, (q, c) => {
-        const at = buildIn(atRestProps(q), c);
-        const radioles = leanly(fineFor(at), () => crownAt(at, step));
-        const parts = radioles.flatMap((r) => [r.pinnules, r.shaft, r.bands]);
-        CROWNS.set(parts, radioles);
-        return parts;
+      const drawn = keptPart("crowns", still, ctx, (q, c) => {
+        const set: Crowns = {
+          at: buildIn(atRestProps(q), c),
+          drawn: new Map(),
+          els: [],
+        };
+        CROWNS.set(set.els, set);
+        return keepWarm(set.els, (range) =>
+          crownSteps(set.at, range).map((k) => () => {
+            crownStep(set, k);
+          }),
+        );
       });
-      return CROWNS.get(drawing) ?? [];
+      const set = CROWNS.get(drawn);
+      return set === undefined ? [] : crownStep(set, step);
     };
     return carryingCrowns(crowns, () => posedAnnelid(b, rest, els, closed));
   },

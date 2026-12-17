@@ -8,7 +8,9 @@ import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import type { Beat } from "../src/beat.ts";
 import { foldBeat } from "../src/beat.ts";
-import { keepWarm } from "../src/memo.ts";
+import type { RenderCost } from "../src/memo.ts";
+import { keepWarm, memoStats, withCosts } from "../src/memo.ts";
+import { Player } from "../src/player.ts";
 import { EMPTY_SCENE } from "../src/scene.ts";
 import { STANDARD_COMPONENTS } from "../src/std.ts";
 import { WARM_MOMENTS, warming } from "../src/warm.ts";
@@ -34,7 +36,47 @@ function withdrawn(id: string): Beat {
   };
 }
 
+/**
+ * Plays chapter 0 at 60 frames a second, and gives the most numbers a
+ * frame added to the worm's crowns after the first that held them, and
+ * the parts drawn meanwhile.
+ */
+function played(p: Player): { grew: number; drawn: number } {
+  const drawn = memoStats.partsDrawn;
+  let was: number | undefined;
+  let grew = 0;
+  const end = p.duration(0, "alone");
+  for (let t = 0; t <= end; t += 1 / 60) {
+    const costs: RenderCost[] = [];
+    withCosts(
+      (c) => costs.push(c),
+      () => p.frame(0, t, "alone"),
+    );
+    const crowns = costs.find((c) => c.part === "crowns");
+    if (crowns !== undefined) {
+      grew = Math.max(grew, crowns.size - (was ?? crowns.size));
+      was = crowns.size;
+    }
+  }
+  return { grew, drawn: memoStats.partsDrawn - drawn };
+}
+
 void suite("a beat's drawings made before it plays", () => {
+  void test("unmade, a fan worm withdrawn draws a crown in a frame, past a phone's 4 ms", () => {
+    const p = new Player(shaper);
+    p.push({ id: "b1", library: STANDARD_COMPONENTS, beat: withdrawn("cold") });
+    // 12,500 numbers are a phone's 4 ms (core's frame-cost.ts).
+    assert.ok(played(p).grew > 12_500);
+  });
+
+  void test("made first, no frame draws a part or adds to one", () => {
+    const p = new Player(shaper);
+    p.push({ id: "b1", library: STANDARD_COMPONENTS, beat: withdrawn("warm") });
+    p.warmAll(0);
+    assert.equal(p.warm(0), false);
+    assert.deepEqual(played(p), { grew: 0, drawn: 0 });
+  });
+
   void test("draws each state, then each motion at eighths, then the steps a part says", () => {
     const folded = foldBeat(
       EMPTY_SCENE,
