@@ -898,6 +898,7 @@ export function treeBounds(
     bend: 0,
     day: 0,
     year: 0,
+    light: null,
   };
   drawTree(b, st, roots, undefined).pts.forEach(add);
   // A gust turns the crown about its limbs' bases by at most this much.

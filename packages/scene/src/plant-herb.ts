@@ -132,6 +132,45 @@ function sizeAt(b: PlantBuild, f: number, i: number): number {
   return clamp(0.35 + 0.65 * bell, 0.3, 1);
 }
 
+/** How far a light from one side bends a herb's growing top toward it, at the most, radians. */
+export const PHOTO_BOW = 25 * DEG;
+
+/**
+ * How far a young sunflower's apex leans toward the sun at dawn and
+ * dusk, from upright, radians: Atamian et al. 2016 measure its angle to
+ * the horizon swinging between about 80° and 106° in young plants
+ * (read from their Fig. 3A; the text states no range), some 13° either
+ * side of upright.
+ */
+export const TRACK_BOW = 13 * DEG;
+
+/**
+ * How a young head that follows the sun leans at the time of day, and
+ * how much it follows at its stage. Its apex leans east at dawn, stands
+ * upright at midday and leans west at dusk, the stem's east side
+ * growing faster by day; by night the west side grows faster and turns
+ * it back, through the whole dark, to face east just before dawn
+ * (Atamian et al. 2016). It follows less as its stem stops lengthening
+ * and not at all once its flower opens, when it faces east for good.
+ * `day` is 0 at midday, 0.5 at midnight; `east` is the lean toward the
+ * east over the most, -1 west to 1 east.
+ */
+export function trackOf(
+  b: PlantBuild,
+  g: number,
+  day: number,
+): { readonly east: number; readonly share: number } {
+  const share = b.flower.tracks ? 1 - smoothstep(clamp((g - 4.4) / 0.6)) : 0;
+  if (share === 0) {
+    return { east: 0, share: 0 };
+  }
+  // From dawn (a quarter before midday) on through the day and night.
+  const t = (((day - 0.75) % 1) + 1) % 1;
+  // How far on its way west: the day's half out, the night's half back.
+  const west = t <= 0.5 ? t / 0.5 : 1 - (t - 0.5) / 0.5;
+  return { east: Math.cos(Math.PI * west), share };
+}
+
 /**
  * The herb's layout at its state: `grow` (0 a seed to 6 in fruit), its
  * flowers' opening, its wilt. The stem stands upright; a sway is put on
@@ -145,12 +184,17 @@ export function layoutHerb(b: PlantBuild, st: PlantState): HerbLayout {
   const wilt = st.wilt;
   // The stem: upright, a little lean, and its top bowed by a wilt or a
   // heavy head's nod.
+  // A young head that tracks the sun bows its tip toward it.
+  const track = trackOf(b, g, st.day);
   const nod =
     (b.flower.type === "head"
       ? 70 * smoothstep(clamp((g - 4.3) / 0.7)) + 30 * smoothstep(clamp(g - 5))
       : 0) +
     // A climber held to its support only bows its tip.
     wilt * (b.stem.climbs ? 12 : 75);
+  // The tracking lean, toward the east or (negative) the west.
+  const tracking =
+    TRACK_BOW * track.east * track.share * smoothstep(clamp((g - 2.5) / 1));
   const n = 24;
   const stem: V3[] = [[0, 0, 0]];
   const radius: number[] = [];
@@ -160,9 +204,24 @@ export function layoutHerb(b: PlantBuild, st: PlantState): HerbLayout {
     const bow = nod * DEG * smoothstep(clamp((t - 0.55) / 0.45)) ** 1.5;
     // A head bows toward the morning sun, which the view puts in front
     // and to the right; anything else leans to the right.
-    const lean = 2.5 * DEG + bow;
-    const [hx, hy] = b.flower.type === "head" ? [0.55, -0.84] : [1, -0.08];
-    const d: V3 = [hx * Math.sin(lean), hy * Math.sin(lean), Math.cos(lean)];
+    const lean =
+      2.5 * DEG +
+      bow +
+      (tracking === 0 ? 0 : tracking * smoothstep(clamp((t - 0.4) / 0.6)));
+    const [hx, hy] = b.flower.type !== "head" ? [1, -0.08] : [0.55, -0.84];
+    // A light from one side bends the growing top toward it.
+    const toward =
+      st.light === null
+        ? 0
+        : PHOTO_BOW * st.light * smoothstep(clamp((t - 0.35) / 0.65));
+    const d: V3 =
+      toward === 0
+        ? [hx * Math.sin(lean), hy * Math.sin(lean), Math.cos(lean)]
+        : norm3([
+            hx * Math.sin(lean) + Math.sin(toward),
+            hy * Math.sin(lean),
+            Math.cos(lean) * Math.cos(toward),
+          ]);
     p = add3(p, scale3(d, standing / n));
     stem.push(p);
   }

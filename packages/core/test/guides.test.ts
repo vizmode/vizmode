@@ -477,6 +477,18 @@ void suite("bodies", () => {
       "oak",
       "quercus",
       "robur",
+      "maize",
+      "zea",
+      "mays",
+      "male fern",
+      "dryopteris",
+      "filix-mas",
+      "haircap",
+      "polytrichum",
+      "commune",
+      "saguaro",
+      "carnegiea",
+      "gigantea",
     ]) {
       assert.doesNotMatch(words, new RegExp(`\\b${kind}s?\\b`, "i"), kind);
     }

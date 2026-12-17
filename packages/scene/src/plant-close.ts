@@ -31,6 +31,25 @@ import {
   through,
 } from "./plant-geom.ts";
 import type { FlowerSlot } from "./plant-herb.ts";
+import {
+  drawAreole,
+  drawCactusEarly,
+  drawCactusFlower,
+  drawCactusFruit,
+} from "./plant-cactus.ts";
+import { drawFernEarly, drawFrondFlat, drawSoriClose } from "./plant-fern.ts";
+import {
+  drawCapsulesClose,
+  drawMossEarly,
+  drawMossLeaf,
+} from "./plant-moss.ts";
+import {
+  drawEarClose,
+  drawGrain,
+  drawGrassEarly,
+  drawGrassFlower,
+  drawGrassLeaf,
+} from "./plant-grass.ts";
 import { leafYear } from "./plant-tree.ts";
 import {
   drawBulb,
@@ -461,7 +480,7 @@ function drawFruit(b: PlantBuild): Whole {
       w,
       slotOf([0, 0, 0], [0, -0.75, 0.66], 0, 1),
       b,
-      { grow: 6, open: 0, wilt: 0, bend: 0, day: 0, year: 0 },
+      { grow: 6, open: 0, wilt: 0, bend: 0, day: 0, year: 0, light: null },
       true,
     );
     els.push(...d.els);
@@ -1003,6 +1022,10 @@ function drawSeed(b: PlantBuild, st: PlantState, growing: boolean): Whole {
 
 /** How deep a seed is sown, in centimeters: two or three times its size. */
 export function depthOf(b: PlantBuild): number {
+  // A cactus's seed germinates on the soil, in the light.
+  if (b.form === "cactus") {
+    return b.seed.length;
+  }
   return b.root.type === "bulb"
     ? b.root.bulb * 2
     : Math.max(b.seed.length * 2.5, 1.5);
@@ -1110,16 +1133,54 @@ export function drawOrgan(
 ): Whole {
   switch (organ) {
     case "leaf":
-      return drawLeaf(b, st, b.deciduous);
+      return b.form === "fern"
+        ? drawFrondFlat(b)
+        : b.form === "grass"
+          ? drawGrassLeaf(b)
+          : b.form === "moss"
+            ? drawMossLeaf(b)
+            : b.form === "cactus"
+              ? drawAreole(b)
+              : drawLeaf(b, st, b.deciduous);
     case "flower":
-      return drawFlower(b, st, ctx);
+      return b.form === "grass"
+        ? drawGrassFlower(b, st.open)
+        : b.form === "cactus"
+          ? drawCactusFlower(b, st.open)
+          : drawFlower(b, st, ctx);
     case "fruit":
-      return drawFruit(b);
+      return b.form === "grass"
+        ? drawEarClose(b)
+        : b.form === "cactus"
+          ? drawCactusFruit(b)
+          : drawFruit(b);
     case "seed":
+      if (b.form === "cactus" && growing) {
+        return drawCactusEarly(b, clamp(st.grow, 0, 3));
+      }
+      if (b.form === "grass") {
+        return growing
+          ? drawGrassEarly(b, clamp(st.grow, 0, 3), depthOf(b))
+          : drawGrain(b);
+      }
       return drawSeed(b, st, growing);
+    case "spores":
+      if (b.form === "moss") {
+        return growing
+          ? drawMossEarly(b, clamp(st.grow, 0, 3))
+          : drawCapsulesClose(b);
+      }
+      return growing
+        ? drawFernEarly(b, clamp(st.grow, 0, 3))
+        : drawSoriClose(b);
     default:
       return { els: [], pts: [], anchors: {} };
   }
+}
+
+/** The organ a plant's first stages grow from: a seed, or a spore. */
+export function earlyOrgan(b: PlantBuild): Organ {
+  return b.form === "fern" || b.form === "moss" ? "spores" : "seed";
 }
 
 /** The box of an organ up close: the open flower's, the grown seedling's. */
@@ -1135,12 +1196,13 @@ export function organBounds(
     bend: 0,
     day: 0,
     year: 0,
+    light: null,
   };
   const pts = [...drawOrgan(organ, b, st, growing).pts];
   if (organ === "flower") {
     pts.push(...drawOrgan(organ, b, { ...st, open: 0 }, growing).pts);
   }
-  if (organ === "seed" && growing) {
+  if ((organ === "seed" || organ === "spores") && growing) {
     for (const g of [0, 1, 2]) {
       pts.push(...drawOrgan(organ, b, { ...st, grow: g }, growing).pts);
     }

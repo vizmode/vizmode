@@ -800,17 +800,21 @@ void suite("the catalog", () => {
     }
     // Plants, by the kinds NCBI names (Viridiplantae's "plants" and
     // "green plants", Magnoliopsida's "flowering plants") and the
-    // English it lacks for the oaks, tulips and legumes.
-    const plants = [
+    // English it lacks for the oaks, tulips and legumes. A fern and a
+    // moss are plants that do not flower.
+    const flowering = [
       "common_sunflower",
       "english_oak",
       "garden_pea",
       "garden_tulip",
+      "maize",
+      "saguaro",
     ];
-    for (const query of ["plants", "plant", "flowering plants"]) {
-      assert.deepEqual(await sorted(query, 4), plants, query);
+    const plants = [...flowering, "common_haircap_moss", "male_fern"].sort();
+    for (const query of ["plants", "plant", "green plants"]) {
+      assert.deepEqual(await sorted(query, 8), plants, query);
     }
-    assert.deepEqual(await sorted("green plants", 4), plants);
+    assert.deepEqual(await sorted("flowering plants", 6), flowering);
     for (const [query, name] of [
       ["oak", "english_oak"],
       ["oaks", "english_oak"],

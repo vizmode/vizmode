@@ -16,7 +16,23 @@ import { circle, group, path } from "./draw.ts";
 import type { Vec } from "./geometry.ts";
 import { clamp, smoothstep } from "./kit.ts";
 import * as P from "./path.ts";
-import { depthOf, drawOrgan, seedlingHeight } from "./plant-close.ts";
+import {
+  depthOf,
+  drawOrgan,
+  earlyOrgan,
+  seedlingHeight,
+} from "./plant-close.ts";
+import { cactusHeightAt } from "./plant-cactus.ts";
+import { fernHeightAt } from "./plant-fern.ts";
+import { grassHeightAt } from "./plant-grass.ts";
+import { mossHeightAt } from "./plant-moss.ts";
+
+/** The young plant a spore grows into, its height at stage 3, in centimeters. */
+function youngHeight(b: PlantBuild): number {
+  return b.form === "moss"
+    ? Math.max(b.size * 0.12, 1)
+    : Math.max(b.frond.length * 0.06, 3);
+}
 import { heightAt } from "./plant-herb.ts";
 import { SOIL, filled, stroked } from "./plant-organs.ts";
 import { heightAt as treeHeightAt } from "./plant-tree.ts";
@@ -45,15 +61,35 @@ function small(
   k: number,
   roots: boolean,
 ): boolean {
-  const grown = (b.form === "tree" ? treeHeightAt : heightAt)(grow);
+  const grown = heightOf(b)(grow);
   // What the view shows of it: above ground, the shoot; below, with
   // the soil cut away, the seed or bulb.
-  const under = roots
-    ? b.root.type === "bulb"
-      ? b.root.bulb
-      : Math.max(b.seed.length, b.seed.width)
-    : 0;
+  const under = !roots
+    ? 0
+    : earlyOrgan(b) === "spores"
+      ? b.spores.size / 10000
+      : b.root.type === "bulb"
+        ? b.root.bulb
+        : Math.max(b.seed.length, b.seed.width);
   return (Math.max(grown * b.size, under) * k) / (box[3] - box[1]) < LEGIBLE;
+}
+
+/** A stage's share of the grown plant's height, by its form. */
+function heightOf(b: PlantBuild): (g: number) => number {
+  switch (b.form) {
+    case "tree":
+      return treeHeightAt;
+    case "fern":
+      return fernHeightAt;
+    case "moss":
+      return mossHeightAt;
+    case "cactus":
+      return cactusHeightAt;
+    case "grass":
+      return grassHeightAt;
+    default:
+      return heightAt;
+  }
 }
 
 /**
@@ -99,7 +135,7 @@ function reachOf(
       if (g > 0 && insetShown(b, { ...st, grow: g }, box, k, roots) <= 0) {
         break;
       }
-      const drawn = drawOrgan("seed", b, { ...st, grow: g }, true);
+      const drawn = drawOrgan(earlyOrgan(b), b, { ...st, grow: g }, true);
       for (const [x, y] of drawn.ink ?? drawn.pts) {
         x0 = Math.min(x0, x);
         y0 = Math.min(y0, y);
@@ -141,12 +177,12 @@ export function drawInset(
   const rim = H * 0.004;
   // Where the seed lies, at the plant's true size: the seed at its
   // sowing depth, and the seedling it grows into.
-  const depth = depthOf(b) * k;
-  const rr = clamp(
-    ((seedlingHeight(b) + depthOf(b) * 2) * k) / 2,
-    H * 0.02,
-    H * 0.06,
-  );
+  // A spore lies on the soil, a seed is sown in it.
+  const spore = earlyOrgan(b) === "spores";
+  const sown = spore ? 0 : depthOf(b);
+  const young = spore ? youngHeight(b) : seedlingHeight(b);
+  const depth = sown * k;
+  const rr = clamp(((young + sown * 2) * k) / 2, H * 0.02, H * 0.06);
   const ring: Vec = [0, Math.max(-depth, y0 + rr + rim)];
   // The frame: what the lens shows, as large as the box allows: in the
   // sky above the ground, over the soil below it, or beside the seed,
@@ -180,7 +216,7 @@ export function drawInset(
   // its first leaves, over soil across the whole frame so it reads as a
   // window cut into the ground.
   const close = drawOrgan(
-    "seed",
+    earlyOrgan(b),
     b,
     { ...st, grow: Math.min(st.grow, 3) },
     true,

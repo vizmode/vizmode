@@ -39,6 +39,17 @@ export interface View {
   readonly k: number;
 }
 
+/** The grown plant's height in the drawing, in units. */
+export const HEIGHT = 4;
+
+/** The camera's elevation for the whole plant, degrees. */
+const ELEVATION = 14;
+
+/** The view of the whole plant: grown, its height `HEIGHT` units. */
+export function viewOf(b: { readonly size: number }): View {
+  return { look: lookAt(ELEVATION), k: HEIGHT / b.size };
+}
+
 /** A point of the world on the page, in units. */
 export const pageOf = (w: View, p: V3): Vec => [
   dot3(p, w.look.r) * w.k,

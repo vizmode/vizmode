@@ -38,18 +38,24 @@ interface Whole {
   readonly anchors: Record<string, Vec>;
 }
 
-const WALL = "#f3f0dc";
+export const WALL = "#f3f0dc";
 /** A leaf's hairs: the epidermis drawn out, a shade darker so they read on a white page. */
 const HAIR = "#d6ccab";
-const CHLOROPLAST = "#2f6a2a";
-const XYLEM = "#b4546a";
-const PHLOEM = "#e6d27a";
-const CAMBIUM = "#c9b45a";
+export const CHLOROPLAST = "#2f6a2a";
+export const XYLEM = "#b4546a";
+export const PHLOEM = "#e6d27a";
+export const CAMBIUM = "#c9b45a";
 /** The least a trunk's rings are apart on the page, in frame units, for them to read at story size. */
 const RING_LEGIBLE = 0.1;
 
 /** A cell: a rounded box, `r` its corner. */
-function cell(x: number, y: number, w: number, h: number, r: number): Vec[] {
+export function cell(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+): Vec[] {
   const rr = Math.min(r, w / 2, h / 2);
   const out: Vec[] = [];
   const corners: [number, number, number][] = [
@@ -68,7 +74,11 @@ function cell(x: number, y: number, w: number, h: number, r: number): Vec[] {
 }
 
 /** Many shapes as one path, filled. */
-function many(shapes: readonly Vec[][], fill: string, key?: string): Element {
+export function many(
+  shapes: readonly Vec[][],
+  fill: string,
+  key?: string,
+): Element {
   return path(
     shapes.flatMap((s) => lined(s, true)),
     { fill, stroke: null, ...(key === undefined ? {} : { key }) },
@@ -76,7 +86,7 @@ function many(shapes: readonly Vec[][], fill: string, key?: string): Element {
 }
 
 /** Many shapes as one path, outlined. */
-function walls(
+export function walls(
   shapes: readonly Vec[][],
   color: string,
   width: number,

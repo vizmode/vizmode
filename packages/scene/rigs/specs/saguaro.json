@@ -1,0 +1,130 @@
+{
+  "name": "saguaro",
+  "title": "Saguaro",
+  "plan": "Plant",
+  "build": {
+    "form": "cactus",
+    "size": 1000,
+    "stem": {
+      "width": 45,
+      "color": "#5d7a4a",
+      "ribs": 20,
+      "ribDepth": 4,
+      "areoles": 2,
+      "spines": 22,
+      "spine": 4,
+      "spineColor": "#bfb6a4",
+      "arms": 5,
+      "armsAt": 0.25,
+      "anatomy": {
+        "diameter": 450,
+        "chlorenchyma": 3,
+        "cuticle": 10,
+        "hypodermis": 960,
+        "pit": 60,
+        "rods": true
+      }
+    },
+    "flower": {
+      "type": "cup",
+      "length": 11.5,
+      "width": 5.5,
+      "color": "#f4f1e6",
+      "antherColor": "#e8c84a",
+      "count": 8,
+      "closes": false,
+      "where": "terminal"
+    },
+    "fruit": {
+      "type": "berry",
+      "length": 6.25,
+      "width": 3.5,
+      "color": "#8a3a4a",
+      "inner": "#c8323a",
+      "seeds": 2200
+    },
+    "seed": {
+      "length": 0.2,
+      "width": 0.13,
+      "color": "#1e1a18",
+      "germination": "epigeal",
+      "cotyledons": 2,
+      "endosperm": false
+    },
+    "root": {
+      "type": "taproot",
+      "depth": 100,
+      "spread": 3000,
+      "color": "#8a6a4a"
+    }
+  },
+  "terms": {
+    "common": ["saguaro", "giant cactus"],
+    "scientific": ["Carnegiea gigantea"],
+    "ncbitaxon": ["NCBITaxon:171969"]
+  },
+  "sources": [
+    "feis",
+    "usda_seed_manual",
+    "nrcs_plant_guide",
+    "nps_saguaro",
+    "llifle",
+    "mauseth_2006",
+    "mosco_2012",
+    "nobel_1986",
+    "delta_families",
+    "miravel_2024"
+  ],
+  "cites": [
+    {
+      "source": "feis",
+      "url": "https://research.fs.usda.gov/feis/species-reviews/cargig",
+      "facts": "commonly 10 m tall, to 15; mature stems 30-60 cm across; the woody skeleton a cylinder of 12-24 rods; areoles 1.2-3 cm apart with 15-30 spines 2.5-5 cm long; reproductive at about 2 m; branching from about 3.75-5 m tall, commonly 5-6 branches; flowers 10-13 cm long and 5-6 cm across, opening after dark and open until the next afternoon; fruit 5-7.5 x 2.5-4.4 cm with 2000-2500 seeds; seed about 2 x 1.3 mm, black; a taproot of about 1 m, horizontal roots in the top 15 cm reaching 30 m; plants can lose 23-54% of their fully hydrated weight"
+    },
+    {
+      "source": "usda_seed_manual",
+      "url": "https://www.fs.usda.gov/nsl/Wpsm/Carnegiea.pdf",
+      "facts": "flowers at the stem apices, opening in the evening and lasting until midday; fruits split open on the plant; seedlings grow only a few millimeters a year at first"
+    },
+    {
+      "source": "nrcs_plant_guide",
+      "url": "https://plants.sc.egov.usda.gov/DocumentLibrary/plantguide/pdf/pg_cagi7.pdf",
+      "facts": "ribs prominent, 12-30; gray spines; flowers' outer parts green, inner parts white, filled with many white stamens; fruit with a dark red interior and black seeds"
+    },
+    {
+      "source": "nps_saguaro",
+      "url": "https://www.nps.gov/sagu/learn/nature/saguaro.htm",
+      "facts": "the pleats as many as the internal woody ribs, expanding like an accordion as it takes up water and contracting as it dries; flowers at the tops of the trunk and arms; fruit bursting open when ripe"
+    },
+    {
+      "source": "llifle",
+      "url": "https://llifle.com/Encyclopedia/SUCCULENTS/Family/Cactaceae/6374/Carnegiea_gigantea",
+      "facts": "mature stems with shallow blunt ribs, often 19-25; branches from 2-3 m above the base; fruit splitting along 3-4 lines to show bright red pulp; seeds 1.8-2.1 mm"
+    },
+    {
+      "source": "mauseth_2006",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2803597",
+      "facts": "ribs let a cactus swell and shrink without its surface tearing, their bases spreading apart as it takes up water; cuticles often 1-10 µm; a hypodermis of several layers of thick, hard-walled cells in most species; palisade chlorenchyma 540-4845 µm in the species measured"
+    },
+    {
+      "source": "mosco_2012",
+      "url": "https://www.redalyc.org/pdf/425/42523421012.pdf",
+      "facts": "the saguaro's epidermis and hypodermis together about 1 mm thick, blocking ultraviolet and passing about 68% of visible light (Darling 1989)"
+    },
+    {
+      "source": "nobel_1986",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1075229",
+      "facts": "in the leafless cacti, the saguaro among them, all the shoot's carbon uptake is by the stem, at night"
+    },
+    {
+      "source": "delta_families",
+      "url": "https://www.delta-intkey.com/angio/www/cactacea.htm",
+      "facts": "cactus seeds without endosperm; cotyledons 2, freed from the seed coat at germination (phanerocotylar)"
+    },
+    {
+      "source": "miravel_2024",
+      "url": "https://www.mdpi.com/2223-7747/13/23/3406",
+      "facts": "saguaro seedlings' cotyledons nearly triangular; spines appear 9-12 days after germination"
+    }
+  ]
+}

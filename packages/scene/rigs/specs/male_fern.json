@@ -1,0 +1,114 @@
+{
+  "name": "male_fern",
+  "title": "Male fern",
+  "plan": "Plant",
+  "build": {
+    "form": "fern",
+    "size": 100,
+    "stem": {
+      "width": 0.4,
+      "color": "#6b5a3a"
+    },
+    "frond": {
+      "length": 100,
+      "stipe": 0.25,
+      "width": 25,
+      "pinnae": 28,
+      "segments": 20,
+      "count": 10,
+      "color": "#3f7a2e",
+      "under": "#6f9a55",
+      "scales": "#b08a5a"
+    },
+    "spores": {
+      "size": 53,
+      "color": "#a07a3a",
+      "sorus": 1,
+      "sori": 5,
+      "indusium": "reniform",
+      "indusiumColor": "#c9b48a",
+      "count": 64
+    },
+    "root": {
+      "type": "fibrous",
+      "depth": 30,
+      "spread": 40,
+      "color": "#a08462"
+    }
+  },
+  "terms": {
+    "common": ["male fern"],
+    "scientific": ["Dryopteris filix-mas"],
+    "ncbitaxon": ["NCBITaxon:3289"]
+  },
+  "sources": [
+    "britfe",
+    "uwgb_herbarium",
+    "nzflora",
+    "mickel_smith_2004",
+    "gorrer_2020",
+    "ekrt_2015",
+    "briggs_ferns",
+    "uvm_ferns",
+    "ncsu_plants",
+    "wildlife_trusts",
+    "kosakivska_2019"
+  ],
+  "cites": [
+    {
+      "source": "britfe",
+      "url": "https://www.delta-intkey.com/britfe/www/dryofili.htm",
+      "facts": "fronds (30-)50-150(-180) cm, the petiole 0.2-0.4 times the blade's length, with pale brown scales; once pinnate, the pinnae divided, 20-35 a side, the longest 5-15 cm at the blade's middle; sori about 1 mm across, 5-6 each side of the larger pinnules' midribs, under a reniform indusium; fronds usually dying in autumn"
+    },
+    {
+      "source": "uwgb_herbarium",
+      "url": "https://www.uwgb.edu/biodiversity-old/herbarium/pteridophytes/dryfil01.htm",
+      "facts": "fronds 30-120 cm long and 10-30 cm wide; the stipe under a quarter of the frond; the blade narrowed at its base, the lower pinnae under half as long as the longest"
+    },
+    {
+      "source": "nzflora",
+      "url": "https://floraseries.landcareresearch.co.nz/taxa/845d441f-8d9b-4fd9-bb90-e3eb60524aaf",
+      "facts": "rhizomes stout and erect, covered in old stipe bases; laminae 2-pinnate, 30-125 x 15-30 cm, dark green above, paler below; pinnules 15-30 pairs, oblong, serrate all round; sori round under flat reniform indusia"
+    },
+    {
+      "source": "mickel_smith_2004",
+      "url": "https://sweetgum.nybg.org/science/vh/monographs-details/?irn=26437",
+      "facts": "stipe about 15 cm x 4 mm; scales near its base 10-18 mm; pinnae 25-35 pairs; indusia tan, about 1 mm across"
+    },
+    {
+      "source": "gorrer_2020",
+      "url": "https://www.scielo.br/j/aabc/a/WJw3TyY4m3wwLvc8gNcQk7r/?lang=en",
+      "facts": "D. filix-mas spores monolete, light brown, 43-63 x 29-40 µm"
+    },
+    {
+      "source": "ekrt_2015",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4701151",
+      "facts": "64 spores to a sporangium in sexual Dryopteris; D. filix-mas a sexual species"
+    },
+    {
+      "source": "briggs_ferns",
+      "url": "https://bio.libretexts.org/Bookshelves/Botany/Inanimate_Life_(Briggs)/02%3A_Organisms/2.56%3A_Wood_Ferns",
+      "facts": "leaves emerge in spring as fiddleheads (circinate vernation); sporangia small and stalked, under a millimeter tall, the annulus round about 80% of the sporangium"
+    },
+    {
+      "source": "uvm_ferns",
+      "url": "https://www.uvm.edu/~cparis/PBIO108/PBIO108Labs/Lab_6_2023_Polypodiidae_Revised_031823.pdf",
+      "facts": "a leptosporangium on a long slender stalk, its annulus a single row of cells that tears it open as it dries and flings the spores; the gametophyte thin, green, heart-shaped, notched, its rhizoids at one end"
+    },
+    {
+      "source": "ncsu_plants",
+      "url": "https://plants.ces.ncsu.edu/plants/dryopteris-filix-mas",
+      "facts": "fronds 3-4 ft long and 8 in wide in a flattened vase; sori in two rows near the midrib; spores released August to November"
+    },
+    {
+      "source": "wildlife_trusts",
+      "url": "https://wildlifetrusts.org/node/319",
+      "facts": "up to 1.15 m tall; fresh fronds unfurl from scaly brown rhizomes in mid-spring and die back in autumn"
+    },
+    {
+      "source": "kosakivska_2019",
+      "url": "https://ukrbotj.co.ua/archive/76/3/260",
+      "facts": "gametophytes grown from spores spatulate at 60 days, with sex organs at 90 days, some bearing sporophytes by 120 days"
+    }
+  ]
+}

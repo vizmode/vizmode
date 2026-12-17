@@ -6,10 +6,25 @@
 
 import type { Blade } from "./plant-geom.ts";
 
-export const PLANT_FORMS = ["herb", "tree"] as const;
+export const PLANT_FORMS = [
+  "herb",
+  "tree",
+  "grass",
+  "fern",
+  "moss",
+  "cactus",
+] as const;
 export type PlantForm = (typeof PLANT_FORMS)[number];
 
-export const ORGANS = ["leaf", "flower", "fruit", "seed", "stem"] as const;
+export const ORGANS = [
+  "leaf",
+  "flower",
+  "fruit",
+  "seed",
+  "stem",
+  "root",
+  "spores",
+] as const;
 export type Organ = (typeof ORGANS)[number];
 
 export interface LeafAnatomy {
@@ -29,6 +44,19 @@ export interface LeafAnatomy {
   readonly upperDensity: number;
   /** Hairs on the surfaces. */
   readonly hairs: boolean;
+  /**
+   * A C4 leaf's Kranz anatomy: each vein in a sheath of large cells
+   * full of chloroplasts, ringed by a wreath of mesophyll.
+   */
+  readonly kranz: boolean;
+  /** Between a parallel-veined leaf's veins, center to center, µm. */
+  readonly veinSpacing: number;
+  /** A grass's bulliform cells, large and clear, in the upper epidermis between its veins. */
+  readonly bulliform: boolean;
+  /** A moss leaf's lamellae, ridges of cells along its upper face: how many across it, how many cells tall, their top cells notched. */
+  readonly lamellae: number;
+  readonly lamellaCells: number;
+  readonly notched: boolean;
 }
 
 export interface Leaf extends Blade {
@@ -61,6 +89,17 @@ export interface StemAnatomy {
   readonly hollow: boolean;
   /** Rows of collenchyma under the epidermis. */
   readonly collenchyma: number;
+  /** A grass stem's rind, its hard outer band of fibers, µm. */
+  readonly rind: number;
+  /** A succulent stem's skin: its cuticle and hypodermis, µm; its stomata a square millimeter and the pits they sit in, µm deep. */
+  readonly cuticle: number;
+  readonly hypodermis: number;
+  readonly stomata: number;
+  readonly pit: number;
+  /** A succulent stem's green outer cortex, mm. */
+  readonly chlorenchyma: number;
+  /** Woody rods, one under each rib, in a columnar cactus. */
+  readonly rods: boolean;
 }
 
 export interface Stem {
@@ -72,10 +111,21 @@ export interface Stem {
   readonly nodes: number;
   /** A climber, held up by what its tendrils grip. */
   readonly climbs: boolean;
+  /** A columnar cactus's ribs, and how deep they stand, cm. */
+  readonly ribs: number;
+  readonly ribDepth: number;
+  /** Its areoles along each rib's crest, cm apart; the spines each bears and the longest's length, cm. */
+  readonly areoles: number;
+  readonly spines: number;
+  readonly spine: number;
+  readonly spineColor: string;
+  /** Its arms, and where up the stem they start, over its height. */
+  readonly arms: number;
+  readonly armsAt: number;
   readonly anatomy?: Partial<StemAnatomy>;
 }
 
-export type FlowerType = "cup" | "head" | "pea" | "catkin";
+export type FlowerType = "cup" | "head" | "pea" | "catkin" | "spikelet";
 
 export interface Flower {
   readonly type: FlowerType;
@@ -118,9 +168,17 @@ export interface Flower {
   /** A pea flower's wings and keel. */
   readonly wingColor: string;
   readonly keelColor: string;
+  /** A young head that follows the sun by day and turns back east by night. */
+  readonly tracks: boolean;
 }
 
-export type FruitType = "capsule" | "achenes" | "pod" | "acorn";
+export type FruitType =
+  | "capsule"
+  | "achenes"
+  | "pod"
+  | "acorn"
+  | "ear"
+  | "berry";
 
 export interface Fruit {
   readonly type: FruitType;
@@ -133,6 +191,10 @@ export interface Fruit {
   readonly cupColor: string;
   readonly stalk: number;
   readonly count: number;
+  /** An ear's rows of kernels, and the husk round it; a berry's pulp. */
+  readonly rows: number;
+  readonly husk: string;
+  readonly inner: string;
 }
 
 export interface Seed {
@@ -151,6 +213,9 @@ export interface Seed {
   /** The seed coat's thickness, µm. */
   readonly testa: number;
   readonly hilum: number;
+  /** A grain's aleurone, the layer of cells round its endosperm, µm; its embryo's length over the grain's. */
+  readonly aleurone: number;
+  readonly embryo: number;
 }
 
 export interface Root {
@@ -163,6 +228,67 @@ export interface Root {
   readonly tunic: string;
   /** A legume's nodules. */
   readonly nodules: boolean;
+  /** A grass's brace roots: the whorls of them from its lowest nodes above the ground. */
+  readonly brace: number;
+  readonly anatomy?: Partial<RootAnatomy>;
+}
+
+/** A root's tip cut along its length. */
+export interface RootAnatomy {
+  /** Its diameter behind the tip, mm. */
+  readonly diameter: number;
+  /** Its cap's length, µm; its meristem's and its elongation zone's, mm. */
+  readonly cap: number;
+  readonly meristem: number;
+  readonly elongation: number;
+  /** Where its hairs start, mm from the tip, and their length, mm. */
+  readonly hairs: number;
+  readonly hairLength: number;
+  /** Layers of cells in its cortex. */
+  readonly cortex: number;
+}
+
+/** A fern's frond: a stalk (stipe) and a blade cut into pinnae, each cut into segments. */
+export interface Frond {
+  /** The whole frond's length, its stalk's share of it, the blade's width, cm. */
+  readonly length: number;
+  readonly stipe: number;
+  readonly width: number;
+  /** Pairs of pinnae; segments a side of a pinna. */
+  readonly pinnae: number;
+  readonly segments: number;
+  /** Fronds in a crown. */
+  readonly count: number;
+  readonly color: string;
+  readonly under: string;
+  /** The scales on its stalk and its fiddleheads. */
+  readonly scales: string;
+}
+
+/** What makes a fern's or a moss's spores, and the spores. */
+export interface Spores {
+  /** A spore's length, µm, and its color. */
+  readonly size: number;
+  readonly color: string;
+  /** A fern's sori: their diameter, mm, how many a segment, their cover. */
+  readonly sorus: number;
+  readonly sori: number;
+  readonly indusium: "reniform" | "none";
+  readonly indusiumColor: string;
+  /** A fern's sporangium, µm across, the thick-walled cells of its annulus and the spores it holds. */
+  readonly sporangium: number;
+  readonly annulus: number;
+  readonly count: number;
+  /** A fern's prothallus, mm across. */
+  readonly prothallus: number;
+  /** A moss's sporophyte: its stalk (seta), cm, its capsule's length and width, cm, the hood (calyptra) on it, and its peristome's teeth. */
+  readonly seta: number;
+  readonly setaColor: string;
+  readonly capsule: number;
+  readonly capsuleWidth: number;
+  readonly capsuleColor: string;
+  readonly calyptra: string;
+  readonly teeth: number;
 }
 
 export interface WoodAnatomy {
@@ -208,6 +334,8 @@ export interface PlantBuild {
   readonly root: Root;
   readonly trunk: Trunk;
   readonly crown: Crown;
+  readonly frond: Frond;
+  readonly spores: Spores;
   readonly deciduous: boolean;
 }
 
@@ -225,4 +353,6 @@ export interface PlantState {
   readonly day: number;
   /** The time of year, 0 at midsummer. */
   readonly year: number;
+  /** Where a light from one side stands, -1 (left) to 1 (right); null where none is given. */
+  readonly light: number | null;
 }

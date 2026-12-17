@@ -1,0 +1,97 @@
+{
+  "name": "common_haircap_moss",
+  "title": "Common haircap moss",
+  "plan": "Plant",
+  "build": {
+    "form": "moss",
+    "size": 10,
+    "stem": {
+      "width": 0.08,
+      "color": "#7a5a3a"
+    },
+    "leaf": {
+      "length": 0.8,
+      "width": 0.065,
+      "teeth": 10,
+      "margin": "serrate",
+      "color": "#3d6b2a",
+      "anatomy": {
+        "lamellae": 43,
+        "lamellaCells": 7,
+        "notched": true
+      }
+    },
+    "spores": {
+      "size": 8,
+      "color": "#9aa04a",
+      "seta": 7,
+      "setaColor": "#a5652e",
+      "capsule": 0.45,
+      "capsuleWidth": 0.25,
+      "capsuleColor": "#8a4a2a",
+      "calyptra": "#d2b06a",
+      "teeth": 64
+    },
+    "root": {
+      "type": "fibrous",
+      "depth": 2,
+      "spread": 4,
+      "color": "#7a5a3a"
+    }
+  },
+  "terms": {
+    "common": [
+      "common haircap moss",
+      "haircap moss",
+      "great golden maidenhair"
+    ],
+    "scientific": ["Polytrichum commune"],
+    "ncbitaxon": ["NCBITaxon:3213"]
+  },
+  "sources": [
+    "hyvonen_2012",
+    "sharp_1994",
+    "wikipedia",
+    "hilty_mosses",
+    "ubc_bryophytes",
+    "brodribb_2020",
+    "anbg_bryophytes"
+  ],
+  "cites": [
+    {
+      "source": "hyvonen_2012",
+      "url": "http://www.anbg.gov.au/abrs/Mosses_online/Polytrichaceae_Polytrichum.pdf",
+      "facts": "stems to 18 cm; leaves 6.1-10.2 mm, the lamina 0.5-0.8 mm wide, the margin serrate with large sharp teeth; leaves appressed when dry, squarrose when moist; lamellae 34-52, 5-10 cells high, their apical cells retuse; capsule box-like with 4 angles, the urn 3.1-6.2 x 1.6-3.5 mm; calyptra hairy; operculum short-beaked; peristome teeth 64, an epiphragm on their tips; spores 6-11 µm; dioicous"
+    },
+    {
+      "source": "sharp_1994",
+      "url": "https://sweetgum.nybg.org/science/vh/monographs-details/?irn=32085",
+      "facts": "seta stout, golden-brown, about 7 cm; capsule inclined to horizontal, sharply 4-angled, red-orange; the apophysis set off by a deep groove; calyptra hairy, covering the whole capsule; spores 5-8 µm, smooth, greenish"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Polytrichum_commune",
+      "facts": "(from Flora of North America) stems most often 5-10 cm; leaves 6-8 mm, to 12; seta 5-9 cm; capsule 3-6 mm, brown to dark reddish brown; calyptra golden yellow to brownish"
+    },
+    {
+      "source": "hilty_mosses",
+      "url": "https://illinoiswildflowers.info/mosses/plants/cm_haircap.html",
+      "facts": "leaves opaque dark green; the stem light green, red or brown; male plants hold their sperm in splash cups at their tips, rosettes of leaves; capsules formed in summer, their calyptra pale and conspicuously hairy"
+    },
+    {
+      "source": "ubc_bryophytes",
+      "url": "https://blogs.ubc.ca/biology321/?p=1092",
+      "facts": "dense tall dark green turfs; the lamellae on the leaf's upper face only, their top cells with a U-shaped notch; the protonema uniseriate and filamentous"
+    },
+    {
+      "source": "brodribb_2020",
+      "url": "https://par.nsf.gov/servlets/purl/10191639",
+      "facts": "in hydrated plants the lamellae stand apart; drying, the margins curl in over them and the leaves press to the stem"
+    },
+    {
+      "source": "anbg_bryophytes",
+      "url": "https://anbg.gov.au/bryophyte/splash-cups.html",
+      "facts": "(in Polytrichum) splash cups of stiff leaves about 4-5 mm across, the antheridia at their center; raindrops splash the sperm out"
+    }
+  ]
+}

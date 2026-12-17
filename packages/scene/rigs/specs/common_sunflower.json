@@ -53,7 +53,8 @@
       "discColor": "#5a2e1c",
       "pollenColor": "#e8a33a",
       "bractColor": "#4f7a2e",
-      "where": "terminal"
+      "where": "terminal",
+      "tracks": true
     },
     "fruit": {
       "type": "achenes",
@@ -127,7 +128,7 @@
     {
       "source": "atamian_2016",
       "url": "https://zenodo.org/record/889822/files/article.pdf",
-      "facts": "a young plant's shoot faces east at dawn and west at dusk, turning back by night; at flowering it stops and faces east for good"
+      "facts": "a young plant's apex leans east at dawn and west at dusk, the stem's east side growing faster by day and its west side by night, so it faces east again just before dawn; the angle swings about 80-106° to the horizon in young plants (read from Fig. 3A); at flowering it stops and faces east for good"
     },
     {
       "source": "roig_oliver_2020",
