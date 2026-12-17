@@ -242,6 +242,16 @@ const outlines = (ps: readonly Vec[][]): P.Path =>
 const lines = (ps: readonly Vec[][]): P.Path =>
   ps.flatMap((p) => P.polyline(p));
 
+/**
+ * How far, in the drawing's units, a drawn line may stray from the curve
+ * it was sampled from: a third of a pixel on a star 320 px across.
+ */
+const TOL = 0.004;
+
+/** A polyline through points, with those dropped the eye cannot tell are there. */
+const simple = (pts: readonly Vec[], close = false): P.Path =>
+  P.polyline(P.simplified(pts, TOL, true), close);
+
 const ovalPts = (c: Vec, rx: number, ry: number, n = 12, turn = 0): Vec[] =>
   Array.from({ length: n }, (_, i) => {
     const t = (i / n) * TAU;
@@ -1612,6 +1622,35 @@ function drawUrchin(b: EchinodermBuild): Drawn {
     pts.push(...o);
   }
   const testPts = pts.length;
+  const edges: (readonly [Vec, Vec])[] = test.outline.flatMap((o) =>
+    o.map((p, i) => [p, o[(i + 1) % o.length]!] as const),
+  );
+  const clear = 0.5 * 0.022 * u.a;
+  /**
+   * Whether points lie within the test's outline, half a spine's width
+   * in from it at least: a spine behind the test drawn there would be
+   * covered whole, its edges' blur with them.
+   */
+  const covered = (ps: readonly Vec[]): boolean =>
+    ps.every(([x, y]) => {
+      let inside = false;
+      for (const [p, q] of edges) {
+        if (p[1] > y !== q[1] > y) {
+          const cross = p[0] + ((y - p[1]) / (q[1] - p[1])) * (q[0] - p[0]);
+          inside = cross > x ? !inside : inside;
+        }
+        const [dx, dy] = [q[0] - p[0], q[1] - p[1]];
+        const t = clamp(
+          ((x - p[0]) * dx + (y - p[1]) * dy) / (dx * dx + dy * dy || 1),
+          0,
+          1,
+        );
+        if (Math.hypot(x - p[0] - t * dx, y - p[1] - t * dy) < clear) {
+          return false;
+        }
+      }
+      return inside;
+    });
   let teethAt0: ((count: number) => Vec) | undefined;
   // Spines and tube feet, each with its depth, the far ones behind the test.
   type Piece = {
@@ -1619,6 +1658,8 @@ function drawUrchin(b: EchinodermBuild): Drawn {
     tone?: number;
     spike?: P.Subpath;
     tipPart?: P.Subpath;
+    /** A spine the test covers whole, were it behind it. */
+    covered?: boolean;
     /** Where a spine's anchor is: midway across its base. */
     mid?: Vec;
     stalk?: P.Subpath;
@@ -1651,6 +1692,7 @@ function drawUrchin(b: EchinodermBuild): Drawn {
       tone: litBy(k, testNormal(pose, s.th, s.phi)),
       spike: ring(spike),
       tipPart: ring(spikePts(m, t, w0 * 0.62, w0 * 0.22)),
+      covered: covered(spike),
       mid: [
         (spike[0]![0] + spike[2]![0]) / 2,
         (spike[0]![1] + spike[2]![1]) / 2,
@@ -1702,7 +1744,7 @@ function drawUrchin(b: EchinodermBuild): Drawn {
             return {
               depth: nearness(k, base) + 0.25 * nearness(k, way) * len,
               stalk: P.polyline([P2(base), t])[0]!,
-              sucker: ring(ringOn(k, tip, way, 0.022 * u.a, 10)),
+              sucker: discOn(k, tip, way, 0.022 * u.a)[0]!,
               tip: t,
             };
           };
@@ -1769,7 +1811,14 @@ function drawUrchin(b: EchinodermBuild): Drawn {
           Math.floor(((band + 1) * spikes.length) / bands),
         );
         for (const [lo, hi, dL] of SPINE_TONES) {
-          const these = inBand.filter((p) => p.tone! >= lo && p.tone! < hi);
+          // Behind the test, one it covers whole is left out; the bands
+          // are taken first, so the rest are drawn in the order they were.
+          const these = inBand.filter(
+            (p) =>
+              p.tone! >= lo &&
+              p.tone! < hi &&
+              !(name === "far" && p.covered === true),
+          );
           if (these.length === 0) {
             continue;
           }
@@ -2020,6 +2069,7 @@ function drawUrchin(b: EchinodermBuild): Drawn {
         path(outlines(teeth), { key: "teeth", fill: "#f4efe2", stroke: null }),
       ];
     };
+    const teeth0 = teethAt(0);
     /** Where the first tooth's tip is at a count of a chew. */
     const teethAnchor = (count: number): Vec => {
       const chew =
@@ -2045,7 +2095,7 @@ function drawUrchin(b: EchinodermBuild): Drawn {
         fill: toned(c.foot, 0.08),
         stroke: null,
       }),
-      moved.slot((at) => teethAt(at.chew)),
+      moved.slot((at) => (at.chew === 0 ? teeth0 : teethAt(at.chew)), teeth0),
     );
     anchors["mouth"] = P2(bottom);
     anchors["gills"] = gills[2]![0]!;
@@ -2154,7 +2204,18 @@ const ROLE = ["lead", "row", "trail", "trail", "row"] as const;
 /** How far a stroke carries a brittle star, over its reach: judged. */
 const BRITTLE_STRIDE = 0.12;
 
-function armLine(b: EchinodermBuild, g: Brittle, k: number, n = 80): ArmLine {
+/**
+ * Arm `k` at the build's crawl: carried on with the disc, or with
+ * `carry` false where the stroke has left it, for a drawing carried on
+ * whole.
+ */
+function armLine(
+  b: EchinodermBuild,
+  g: Brittle,
+  k: number,
+  n = 80,
+  carry = true,
+): ArmLine {
   const st = b.state;
   const phase = cycle(b.crawl).phase;
   const rowing = b.crawl !== 0;
@@ -2184,9 +2245,8 @@ function armLine(b: EchinodermBuild, g: Brittle, k: number, n = 80): ArmLine {
     }
   }
   const raised = st.raise * (k === 0 || k === 2 ? 1 : 0);
-  const carried = rowing
-    ? BRITTLE_STRIDE * g.R * smoothstep(clamp(phase / 0.5))
-    : 0;
+  const carried =
+    rowing && carry ? BRITTLE_STRIDE * g.R * smoothstep(clamp(phase / 0.5)) : 0;
   const at: V3[] = [];
   const way: V3[] = [];
   const ss: number[] = [];
@@ -2245,35 +2305,45 @@ function drawBrittle(b: EchinodermBuild): Drawn {
   const anchors: Record<string, Vec> = {};
   const P2 = (p: V3): Vec => onPage(k, p);
   const below = b.view === "below";
-  const phase = cycle(b.crawl).phase;
-  const carried =
-    b.crawl === 0 ? 0 : BRITTLE_STRIDE * g.R * smoothstep(clamp(phase / 0.5));
+  // The body is drawn where it stands at the start of the count, and
+  // carried on whole (`carried`): the disc and the leading arm move with
+  // it and no more, and the other arms row and drag.
+  /** How far a crawl has carried it, in the world. */
+  const carriedAt = (crawl: number): V3 =>
+    aheadBy(
+      b.heading,
+      crawl === 0
+        ? 0
+        : BRITTLE_STRIDE * g.R * smoothstep(clamp(cycle(crawl).phase / 0.5)),
+    );
+  const origin = P2([0, 0, 0]);
+  const onPageBy = (d: V3): Vec => {
+    const [x, y] = P2(d);
+    return [x - origin[0], y - origin[1]];
+  };
   const lift = g.w0 * 1.6;
   const discAt = (a: number, f: number, under = false): V3 => {
     const rr = discEdge(g, a) * f;
     const h = under
       ? lift * 0.7
       : lift * 0.7 + g.hd * Math.sqrt(Math.max(0, 1 - f * f)) ** 1.2;
-    const w = aboutZ([rr * Math.cos(a), rr * Math.sin(a), h], b.heading);
-    const ahead = aheadBy(b.heading, carried);
-    return [w[0] + ahead[0], w[1] + ahead[1], w[2]];
+    return aboutZ([rr * Math.cos(a), rr * Math.sin(a), h], b.heading);
   };
-  // The arms, far to near.
-  const arms = Array.from({ length: 5 }, (_, i) => ({
-    i,
-    line: armLine(b, g, i),
-  }));
-  arms.sort(
-    (p, q) => nearness(k, p.line.at[30]!) - nearness(k, q.line.at[30]!),
-  );
-  const armEls: Element[] = [];
   const toLight: Vec = [-0.55, 0.83];
-  for (const { i, line } of arms) {
+  /** An arm on its line, with the points it reaches and its anchors. */
+  const armOf = (
+    i: number,
+    line: ArmLine,
+  ): {
+    el: Element;
+    q: Vec[];
+    feet?: Vec;
+    anchors: Record<string, Vec>;
+  } => {
+    const own: Record<string, Vec> = {};
+    let footAnchor: Vec | undefined;
     const els: Element[] = [];
     const q = line.at.map(P2);
-    for (const p of q) {
-      pts.push(p);
-    }
     const rr = line.s.map((s) => brittleHalf(g, s));
     // Spines first, under the arm: each joint's pair, out to either side
     // and toward the tip.
@@ -2358,7 +2428,7 @@ function drawBrittle(b: EchinodermBuild): Drawn {
       }),
     );
     if (feet.length > 0) {
-      anchors["tubeFeet"] ??= feet[Math.floor(feet.length / 3)]![1]!;
+      footAnchor = feet[Math.floor(feet.length / 3)]![1]!;
       els.push(
         path(lines(feet), {
           key: "tubeFeet",
@@ -2372,7 +2442,7 @@ function drawBrittle(b: EchinodermBuild): Drawn {
     // The arm: a tube along its centerline, lit along its upper side.
     const body: Vec[] = tubeOutline(q, rr);
     els.push(
-      path(P.polyline(ccwOf(body), true), {
+      path(simple(ccwOf(body), true), {
         key: "arms",
         fill: c.body,
         stroke: null,
@@ -2391,7 +2461,7 @@ function drawBrittle(b: EchinodermBuild): Drawn {
       rr.map((r) => r * 0.38),
     );
     els.push(
-      path(P.polyline(ccwOf(lit), true), {
+      path(simple(ccwOf(lit), true), {
         fill: toned(c.body, below ? 0.04 : 0.1),
         stroke: null,
         opacity: 0.45,
@@ -2406,13 +2476,65 @@ function drawBrittle(b: EchinodermBuild): Drawn {
         pen: 0.0035,
       }),
     );
-    armEls.push(group({ key: `arm${i}` }, els));
     if (i === 0) {
-      anchors["arm"] = q[Math.round(n * 0.45)]!;
-      anchors["tip"] = q[n]!;
-      anchors["armSpines"] = spines[Math.min(spines.length - 1, 40)]![1]!;
+      own["arm"] = q[Math.round(n * 0.45)]!;
+      own["tip"] = q[n]!;
+      own["armSpines"] = spines[Math.min(spines.length - 1, 40)]![1]!;
+    }
+    return {
+      el: group({ key: `arm${i}` }, els),
+      q,
+      ...(footAnchor === undefined ? {} : { feet: footAnchor }),
+      anchors: own,
+    };
+  };
+  // The leading arm holds its shape through a stroke: drawn once.
+  const leadLine = armLine({ ...b, crawl: 0 }, g, 0, 80, false);
+  const lead = armOf(0, leadLine);
+  /** The arms at a crawl, far to near. */
+  const armsAt = (crawl: number): ReturnType<typeof armOf>[] => {
+    const at = { ...b, crawl };
+    const lines = Array.from({ length: 5 }, (_, i) => ({
+      i,
+      line: i === 0 ? leadLine : armLine(at, g, i, 80, false),
+    }));
+    lines.sort(
+      (p, q) => nearness(k, p.line.at[30]!) - nearness(k, q.line.at[30]!),
+    );
+    return lines.map(({ i, line }) => (i === 0 ? lead : armOf(i, line)));
+  };
+  const still = armsAt(0);
+  const ARMS = new Map<number, ReturnType<typeof armOf>[]>();
+  /** The arms at a crawl, drawn once for its frame. */
+  const rowed = (crawl: number): ReturnType<typeof armOf>[] => {
+    if (crawl === 0) {
+      return still;
+    }
+    let a = ARMS.get(crawl);
+    if (a === undefined) {
+      ARMS.clear();
+      a = armsAt(crawl);
+      ARMS.set(crawl, a);
+    }
+    return a;
+  };
+  /** The first tube foot's anchor among the arms, far to near. */
+  const footOf = (arms: readonly ReturnType<typeof armOf>[]): Vec | undefined =>
+    arms.find((a) => a.feet !== undefined)?.feet;
+  Object.assign(anchors, lead.anchors);
+  const shift = onPageBy(carriedAt(b.crawl));
+  for (const a of rowed(b.crawl)) {
+    for (const [x, y] of a.q) {
+      pts.push([x + shift[0], y + shift[1]]);
     }
   }
+  const moved = new Slots<Counts>();
+  const armEls = [
+    moved.slot(
+      (at) => rowed(at.crawl).map((a) => a.el),
+      still.map((a) => a.el),
+    ),
+  ];
   // The disc: a low dome, its top set with spinelets and, at each arm's
   // base, a pair of bare radial shields.
   const ring = (f: number, under = false): Vec[] =>
@@ -2435,7 +2557,9 @@ function drawBrittle(b: EchinodermBuild): Drawn {
       }
     : shadedFace(grid, "disc", c.body);
   for (const o of face.outline) {
-    pts.push(...o);
+    for (const [x, y] of o) {
+      pts.push([x + shift[0], y + shift[1]]);
+    }
   }
   discEls.push(...face.els);
   if (!below) {
@@ -2569,12 +2693,22 @@ function drawBrittle(b: EchinodermBuild): Drawn {
   }
   anchors["disc"] = P2(discAt(0, 0, below));
   anchors["center"] = anchors["disc"]!;
+  const foot = footOf(still);
+  if (foot !== undefined) {
+    anchors["tubeFeet"] = foot;
+  }
   return {
     els: [
       group({ key: "body" }, [...armEls, group({ key: "discParts" }, discEls)]),
     ],
     pts,
     anchors,
+    slots: moved,
+    carried: (crawl) => onPageBy(carriedAt(crawl)),
+    anchorsAt: (at) => {
+      const f = footOf(rowed(at.crawl));
+      return f === undefined ? {} : { tubeFeet: f };
+    },
   };
 }
 
@@ -4105,8 +4239,7 @@ const DRAWN = new Map<string, Drawn>();
  * Whether a drawing is drawn at rest, with what its counts move as
  * slots, so that one drawing serves every frame of a count.
  */
-const rigged = (b: EchinodermBuild): boolean =>
-  b.section === "none" && b.form !== "brittle";
+const rigged = (b: EchinodermBuild): boolean => b.section === "none";
 
 function drawnOf(given: EchinodermBuild): Drawn {
   const b = rigged(given) ? { ...given, crawl: 0, chew: 0 } : given;

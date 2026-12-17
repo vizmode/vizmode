@@ -291,6 +291,155 @@ export function circle(cx: number, cy: number, r: number): Path {
 }
 
 /**
+ * A line with the points dropped that lie within `tol` of the line
+ * through their neighbors (Douglas and Peucker's simplification): a
+ * curve sampled finely for its shape keeps only the points the eye can
+ * tell apart, so the drawing a frame carries stays small. With `segment`,
+ * a point is measured to the chord between them and not the line it
+ * lies on, so a curve that comes back near where it set out keeps the
+ * far end it would otherwise lose; Plant's drawings were measured on
+ * the line.
+ */
+export function simplified(
+  pts: readonly Vec[],
+  tol: number,
+  segment = false,
+): Vec[] {
+  const n = pts.length;
+  if (n < 4) {
+    return [...pts];
+  }
+  const keep = new Uint8Array(n);
+  keep[0] = 1;
+  keep[n - 1] = 1;
+  const stack: [number, number][] = [[0, n - 1]];
+  while (stack.length > 0) {
+    const [i0, i1] = stack.pop()!;
+    const [ax, ay] = pts[i0]!;
+    const [bx, by] = pts[i1]!;
+    const dx = bx - ax;
+    const dy = by - ay;
+    const len = Math.hypot(dx, dy);
+    let worst = -1;
+    let far = 0;
+    for (let i = i0 + 1; i < i1; i++) {
+      const [px, py] = pts[i]!;
+      const t =
+        len < 1e-12 || !segment
+          ? 0
+          : Math.min(
+              1,
+              Math.max(0, ((px - ax) * dx + (py - ay) * dy) / (len * len)),
+            );
+      const d =
+        segment || len < 1e-12
+          ? Math.hypot(px - ax - t * dx, py - ay - t * dy)
+          : Math.abs((px - ax) * dy - (py - ay) * dx) / len;
+      if (d > far) {
+        far = d;
+        worst = i;
+      }
+    }
+    if (worst >= 0 && far > tol) {
+      keep[worst] = 1;
+      stack.push([i0, worst], [worst, i1]);
+    }
+  }
+  return pts.filter((_, i) => keep[i] === 1);
+}
+
+/** Points a cubic is measured by, as a line through them. */
+const SAMPLES = 12;
+
+/**
+ * A smooth curve through as few of the points as keep it within `tol` of
+ * every one, as `smooth` draws it through them: the points kept are
+ * Douglas and Peucker's to the chord (`simplified`), and more wherever
+ * the curve through those passes further than `tol` from a point
+ * between them.
+ */
+
+export function fitted(
+  points: readonly Vec[],
+  tol: number,
+  closed = false,
+): Path {
+  // Copies, so a point listed twice is still told apart by where it is.
+  const own = points.map(([x, y]): Vec => [x, y]);
+  const at = new Map(own.map((p, i) => [p, i]));
+  const keep = simplified(own, tol, true).map((p) => at.get(p)!);
+  while (true) {
+    const [d] = smooth(
+      keep.map((i) => points[i]!),
+      closed,
+    );
+    if (d === undefined || keep.length < 3) {
+      break;
+    }
+    const more: number[] = [];
+    for (let k = 0; k + 1 < keep.length; k++) {
+      const [i, j] = [keep[k]!, keep[k + 1]!];
+      if (j - i < 2) {
+        continue;
+      }
+      const c = d.pts.slice(6 * k, 6 * k + 8);
+      // The curve as a line through points along it, close enough that
+      // a point's distance to the line is its distance to the curve.
+      const line: Vec[] = Array.from({ length: SAMPLES + 1 }, (_, s) => {
+        const t = s / SAMPLES;
+        const u = 1 - t;
+        const [w0, w1, w2, w3] = [
+          u * u * u,
+          3 * u * u * t,
+          3 * u * t * t,
+          t * t * t,
+        ];
+        return [
+          w0 * c[0]! + w1 * c[2]! + w2 * c[4]! + w3 * c[6]!,
+          w0 * c[1]! + w1 * c[3]! + w2 * c[5]! + w3 * c[7]!,
+        ];
+      });
+      let [worst, far] = [-1, tol];
+      for (let m = i + 1; m < j; m++) {
+        const [px, py] = points[m]!;
+        let off = Infinity;
+        for (let s = 0; s < SAMPLES; s++) {
+          const [a, b] = [line[s]!, line[s + 1]!];
+          const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+          const l2 = dx * dx + dy * dy;
+          const t =
+            l2 < 1e-24
+              ? 0
+              : Math.min(
+                  1,
+                  Math.max(0, ((px - a[0]) * dx + (py - a[1]) * dy) / l2),
+                );
+          off = Math.min(
+            off,
+            Math.hypot(px - a[0] - t * dx, py - a[1] - t * dy),
+          );
+        }
+        if (off > far) {
+          [worst, far] = [m, off];
+        }
+      }
+      if (worst >= 0) {
+        more.push(worst);
+      }
+    }
+    if (more.length === 0) {
+      break;
+    }
+    keep.push(...more);
+    keep.sort((a, b) => a - b);
+  }
+  return smooth(
+    keep.map((i) => points[i]!),
+    closed,
+  );
+}
+
+/**
  * A smooth curve through every point: a centripetal Catmull-Rom spline
  * converted to cubics. Centripetal parameterization never overshoots
  * into cusps or loops between close points.

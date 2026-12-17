@@ -202,11 +202,13 @@ export function ccw(pts: readonly Vec[]): Vec[] {
  * A thin strand's outline as points already on the page, `half` wide
  * either side at each: one smooth shape rounded at its tip, where a
  * swept sphere would take hundreds of points and a jellyfish has
- * hundreds of tentacles.
+ * hundreds of tentacles. With `tol`, it is drawn through only as many
+ * of its points as keep it within that of every one (`P.fitted`).
  */
 export function ribbonPath(
   q: readonly Vec[],
   half: (i: number, side: -1 | 1) => number,
+  tol = 0,
 ): P.Path {
   const n = q.length - 1;
   const left: Vec[] = [];
@@ -226,14 +228,12 @@ export function ribbonPath(
   }
   const end = q[n]!;
   const tip = (half(n, -1) + half(n, 1)) / 2;
-  return P.smooth(
-    [
-      ...left,
-      [end[0] + way[0] * tip, end[1] + way[1] * tip] as Vec,
-      ...right.toReversed(),
-    ],
-    true,
-  );
+  const outline: Vec[] = [
+    ...left,
+    [end[0] + way[0] * tip, end[1] + way[1] * tip],
+    ...right.toReversed(),
+  ];
+  return tol > 0 ? P.fitted(outline, tol, true) : P.smooth(outline, true);
 }
 
 /** A closed outline with its corners rounded over about `r` either side, as flesh rounds them. */
@@ -321,4 +321,195 @@ export function tubePath(
     );
   }
   return out.flat();
+}
+
+/** The handle of a cubic that draws a quarter circle, over its radius. */
+const QUARTER = 0.5522847498;
+
+/**
+ * The steps of a tube kept where its middle or its radius stands more
+ * than `tol` off the line between the steps kept either side (Douglas
+ * and Peucker's simplification, with the radius as a third measure).
+ */
+function keptSteps(
+  q: readonly Vec[],
+  r: readonly number[],
+  tol: number,
+): number[] {
+  const n = q.length;
+  const keep = new Uint8Array(n);
+  keep[0] = 1;
+  keep[n - 1] = 1;
+  const stack: [number, number][] = [[0, n - 1]];
+  while (stack.length > 0) {
+    const [i0, i1] = stack.pop()!;
+    const [ax, ay] = q[i0]!;
+    const [dx, dy] = [q[i1]![0] - ax, q[i1]![1] - ay];
+    const len = Math.hypot(dx, dy);
+    let [worst, far] = [-1, 0];
+    for (let i = i0 + 1; i < i1; i++) {
+      const [px, py] = q[i]!;
+      // To the segment, not the line through it, as `P.simplified` does.
+      const along =
+        len < 1e-12
+          ? 0
+          : clamp(((px - ax) * dx + (py - ay) * dy) / (len * len), 0, 1);
+      const off = Math.hypot(px - ax - along * dx, py - ay - along * dy);
+      const t = (i - i0) / (i1 - i0);
+      const d = Math.max(off, Math.abs(r[i]! - lerp(r[i0]!, r[i1]!, t)));
+      if (d > far) {
+        [worst, far] = [i, d];
+      }
+    }
+    if (worst >= 0 && far > tol) {
+      keep[worst] = 1;
+      stack.push([i0, worst], [worst, i1]);
+    }
+  }
+  return [...keep.keys()].filter((i) => keep[i] === 1);
+}
+
+/**
+ * A round tube's outline along a curve, as `tubePath` draws it, whole
+ * however tightly it curls, in a tenth of the drawing. Its steps are kept
+ * only where they stand more than `tol` off the line through their
+ * neighbors. Between two kept steps it is a piece whose sides bend with
+ * the curve, set off from it either side along the way it heads at each
+ * end, and which ends in a true half circle, two cubics: so each piece
+ * meets the next on the same line across, heading the same way, with no
+ * corner. A piece shorter than the tube is wide, where it curls tighter
+ * than its sides could follow, is a capsule round at both ends, as
+ * `tubePath`'s are.
+ */
+export function sweptPath(
+  cam: Camera,
+  pts: readonly V3[],
+  r: readonly number[],
+  tol: number,
+): P.Path {
+  const q = pts.map((p) => project(cam, p));
+  const n = q.length - 1;
+  const steps = keptSteps(q, r, tol);
+  /** The way the curve heads at step `i`, on the page. */
+  const heading = (i: number, fallback: Vec): Vec => {
+    const [a, c] = [q[Math.max(0, i - 1)]!, q[Math.min(n, i + 1)]!];
+    const l = Math.hypot(c[0] - a[0], c[1] - a[1]);
+    return l < 1e-12 ? fallback : [(c[0] - a[0]) / l, (c[1] - a[1]) / l];
+  };
+  /** Whether the piece between kept steps bends with the curve: not where it curls tighter than it is wide. */
+  const bends = (i: number, j: number): boolean =>
+    Math.hypot(q[j]![0] - q[i]![0], q[j]![1] - q[i]![1]) >=
+    2 * Math.max(r[i]!, r[j]!);
+  /**
+   * The step between two kept ones that strays furthest past `tol` from
+   * the curve their piece bends along, or -1: the line between them is
+   * within `tol` of the steps, but a curve set off along the ways it
+   * heads at its ends need not be.
+   */
+  const strays = (i: number, j: number): number => {
+    const [a, b] = [q[i]!, q[j]!];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const chord: Vec = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
+    const [ua, ub] = [heading(i, chord), heading(j, chord)];
+    const at = [0];
+    for (let k = i + 1; k <= j; k++) {
+      at.push(
+        at.at(-1)! +
+          Math.hypot(q[k]![0] - q[k - 1]![0], q[k]![1] - q[k - 1]![1]),
+      );
+    }
+    let [worst, far] = [-1, tol];
+    for (let k = i + 1; k < j; k++) {
+      const t = at[k - i]! / at.at(-1)!;
+      const [h0, h1, h2, h3] = [
+        (1 + 2 * t) * (1 - t) ** 2,
+        t * (1 - t) ** 2,
+        t * t * (3 - 2 * t),
+        t * t * (t - 1),
+      ];
+      const x = h0 * a[0] + h1 * ua[0] * len + h2 * b[0] + h3 * ub[0] * len;
+      const y = h0 * a[1] + h1 * ua[1] * len + h2 * b[1] + h3 * ub[1] * len;
+      const d = Math.hypot(q[k]![0] - x, q[k]![1] - y);
+      if (d > far) {
+        [worst, far] = [k, d];
+      }
+    }
+    return worst;
+  };
+  for (let k = 0; k + 1 < steps.length;) {
+    const [i, j] = [steps[k]!, steps[k + 1]!];
+    const worst = bends(i, j) ? strays(i, j) : -1;
+    if (worst < 0) {
+      k++;
+    } else {
+      steps.splice(k + 1, 0, worst);
+    }
+  }
+  const out = new P.PathBuilder();
+  /** A quarter circle round `c` from the way `from` to the way `to`. */
+  const arc = (c: Vec, rad: number, from: Vec, to: Vec): void => {
+    out.cubicTo(
+      c[0] + rad * (from[0] + QUARTER * to[0]),
+      c[1] + rad * (from[1] + QUARTER * to[1]),
+      c[0] + rad * (to[0] + QUARTER * from[0]),
+      c[1] + rad * (to[1] + QUARTER * from[1]),
+      c[0] + rad * to[0],
+      c[1] + rad * to[1],
+    );
+  };
+  let smoothBefore = false;
+  for (let k = 0; k + 1 < steps.length; k++) {
+    const [i, j] = [steps[k]!, steps[k + 1]!];
+    const [a, b] = [q[i]!, q[j]!];
+    const [ra, rb] = [r[i]!, r[j]!];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const chord: Vec =
+      len < 1e-12 ? [1, 0] : [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
+    const smooth = bends(i, j);
+    // Its way at either end: the curve's where its sides bend with it,
+    // and the chord's for a capsule.
+    const [ua, ub] = smooth
+      ? [heading(i, chord), heading(j, chord)]
+      : [chord, chord];
+    const [na, nb]: [Vec, Vec] = [
+      [-ua[1], ua[0]],
+      [-ub[1], ub[0]],
+    ];
+    const side = (s: 1 | -1, back: boolean): void => {
+      const [p0, p1]: [Vec, Vec] = [
+        [a[0] + s * na[0] * ra, a[1] + s * na[1] * ra],
+        [b[0] + s * nb[0] * rb, b[1] + s * nb[1] * rb],
+      ];
+      if (!smooth) {
+        const to = back ? p0 : p1;
+        out.lineTo(to[0], to[1]);
+        return;
+      }
+      const c0: Vec = [p0[0] + (ua[0] * len) / 3, p0[1] + (ua[1] * len) / 3];
+      const c1: Vec = [p1[0] - (ub[0] * len) / 3, p1[1] - (ub[1] * len) / 3];
+      if (back) {
+        out.cubicTo(c1[0], c1[1], c0[0], c0[1], p0[0], p0[1]);
+      } else {
+        out.cubicTo(c0[0], c0[1], c1[0], c1[1], p1[0], p1[1]);
+      }
+    };
+    const [back, right]: [Vec, Vec] = [
+      [-ua[0], -ua[1]],
+      [-nb[0], -nb[1]],
+    ];
+    out.moveTo(a[0] - na[0] * ra, a[1] - na[1] * ra);
+    side(-1, false);
+    arc(b, rb, right, ub);
+    arc(b, rb, ub, nb);
+    side(1, true);
+    // A piece that meets a smooth one before it on the same line across
+    // starts flat; any other starts round.
+    if (!(smooth && smoothBefore)) {
+      arc(a, ra, na, back);
+      arc(a, ra, back, [-na[0], -na[1]]);
+    }
+    out.close();
+    smoothBefore = smooth;
+  }
+  return out.build();
 }

@@ -30,6 +30,7 @@ import { evaluateScene } from "../src/evaluate.ts";
 import type { Vec } from "../src/geometry.ts";
 import type { Frame, Mark } from "../src/mark.ts";
 import { exactMarkBox, formatIssue, markBox } from "../src/mark.ts";
+import { madeEachFrame } from "../src/made.ts";
 import type { Scene } from "../src/scene.ts";
 import type { SpeciesBody } from "../src/species.ts";
 import { BUILD_PROPS, PLAN_PARTS, speciesProblems } from "../src/species.ts";
@@ -416,6 +417,75 @@ void suite("cnidarian", () => {
     assert.equal(squeezeAt("jellyfish", squeeze), 1);
     assert.equal(squeezeAt("jellyfish", squeeze + refill + 0.01), 0);
     assert.ok(flinchAt(0.14) === 1 && flinchAt(0.6) > 0.5);
+  });
+
+  void test("a frame of a meal draws only what bends, and the guide's jelly pulses within a frame", async () => {
+    // A polyp is kept apart from its meal: a frame of it solves and draws
+    // again only the tentacles that bend, the mouth and the morsel. A
+    // pulse moves all of a medusa, drawn to the points the eye can tell
+    // apart; the guide's jelly is under the 12,500 numbers a phone's
+    // frame leaves for renders (core's frame-cost.ts).
+    const at = (props: Record<string, unknown>, count: string, c: number) => {
+      const scene: Scene = {
+        name: "t",
+        nodes: [
+          {
+            id: "n",
+            use: "Cnidarian",
+            props: { ...props, [count]: { $: "c" } },
+          },
+        ],
+        params: { c: { value: c, min: 0, max: 3 } },
+        camera: {},
+      };
+      return evaluateScene(scene, STANDARD_COMPONENTS, shaper, {
+        assets: PINS,
+      });
+    };
+    const made = (now: Frame, before: Frame): number =>
+      madeEachFrame(now.renders!.get("n")!, before.renders!.get("n"))
+        .filter((c) => c.part === undefined)
+        .reduce((n, c) => n + c.size + c.ticks + c.cells, 0);
+    const cases: [Record<string, unknown>, string, number][] = [
+      ...POLYPS.flatMap((asset) =>
+        [{}, { view: "above" }, { section: true }].map(
+          (more): [Record<string, unknown>, string, number] => [
+            { asset, ...more },
+            "feed",
+            2000,
+          ],
+        ),
+      ),
+      [{}, "pulse", 12500],
+    ];
+    for (const [props, count, most] of cases) {
+      await drawn(props);
+      const a = at(props, count, 0.2);
+      const b = at(props, count, 0.8);
+      const name = `${JSON.stringify(props)} ${count}`;
+      assert.deepEqual(errors(b), [], name);
+      for (const [now, before] of [
+        [b, a],
+        [a, b],
+      ] as const) {
+        const n = made(now, before);
+        assert.ok(n < most, `${name}: ${n}`);
+      }
+    }
+    // At a meal the column is the same shape, and only the feeder bends.
+    const [rest, meal] = [
+      at({ asset: "brown_hydra" }, "feed", 0),
+      at({ asset: "brown_hydra" }, "feed", 0.5),
+    ];
+    const paths = (f: Frame, part: string) =>
+      f.marks.filter((m) => m.key.split("/").includes(part)).map((m) => m.path);
+    assert.deepEqual(paths(meal, "column"), paths(rest, "column"));
+    assert.notDeepEqual(paths(meal, "tentacles"), paths(rest, "tentacles"));
+    // The part kept apart reads its props through, never a copy: a prop
+    // the first frame lacked, given in a later one, draws it anew.
+    const open = at({ asset: "brown_hydra" }, "feed", 0.2);
+    const shut = at({ asset: "brown_hydra", withdraw: 1 }, "feed", 0.2);
+    assert.notDeepEqual(paths(shut, "column"), paths(open, "column"));
   });
 
   void test("each mood changes how it holds itself, and a number given wins", async () => {

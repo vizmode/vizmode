@@ -485,12 +485,12 @@ void suite("echinoderm", () => {
   });
 
   void test("a frame of a crawl or a chew builds only what steps, carrying the rest", async () => {
-    // A crawl carries a star or an urchin on whole and steps its feet
-    // (and an urchin's oral spines); a chew moves the teeth. The animal
-    // is kept apart from the counts and a frame draws what moves, under
-    // the 12,500 numbers a phone's frame leaves for renders (core's
-    // frame-cost.ts), but for an urchin's walk. A brittle star rows on
-    // four of its five arms, all drawn anew (notebooks/assets.md).
+    // A crawl carries a star, an urchin or a brittle star on whole and
+    // steps its feet (an urchin's oral spines, a brittle star's rowing
+    // and trailing arms); a chew moves the teeth. The animal is kept
+    // apart from the counts and a frame draws what moves, under the
+    // 12,500 numbers a phone's frame leaves for renders (core's
+    // frame-cost.ts).
     const at = async (
       props: Record<string, unknown>,
       count: "crawl" | "chew",
@@ -523,6 +523,7 @@ void suite("echinoderm", () => {
         [{ asset: "ochre_star", view }, "crawl"] as const,
         [{ asset: "purple_sea_urchin", view }, "crawl"] as const,
         [{ asset: "purple_sea_urchin", view }, "chew"] as const,
+        [{ asset: "common_brittle_star", view }, "crawl"] as const,
       ]),
     ];
     for (const [props, count] of cases) {
@@ -543,14 +544,7 @@ void suite("echinoderm", () => {
           before.renders!.get("n"),
         ).filter((c) => c.part === undefined);
         const made = own.reduce((n, c) => n + c.size + c.ticks + c.cells, 0);
-        // An urchin's walk leans every oral spine, a third of its 640,
-        // and reads a little over (notebooks/assets.md); the rest of it
-        // holds still.
-        const most =
-          props.asset === "purple_sea_urchin" && count === "crawl"
-            ? 14000
-            : 12500;
-        assert.ok(made < most, `${name}: ${made}`);
+        assert.ok(made < 12500, `${name}: ${made}`);
       }
     }
     // The part kept apart reads its props through, never a copy: a view
@@ -584,5 +578,30 @@ void suite("echinoderm", () => {
       arms(on).map((m) => m.matrix),
       arms(still).map((m) => m.matrix),
     );
+    // A brittle star's leading arm and its disc are carried on whole;
+    // the arms beside it row.
+    const brittle = async (c: number) =>
+      at({ asset: "common_brittle_star" }, "crawl", c);
+    const [rest, rowing] = [await brittle(0), await brittle(0.3)];
+    const of = (f: Frame, arm: string) =>
+      f.marks.filter((m) => m.key.split("/").includes(arm));
+    for (const [arm, same] of [
+      ["arm0", true],
+      ["discParts", true],
+      ["arm1", false],
+    ] as const) {
+      const paths = (f: Frame) => of(f, arm).map((m) => m.path);
+      assert.ok(of(rest, arm).length > 0, arm);
+      if (same) {
+        assert.deepEqual(paths(rowing), paths(rest), arm);
+        assert.notDeepEqual(
+          of(rowing, arm).map((m) => m.matrix),
+          of(rest, arm).map((m) => m.matrix),
+          arm,
+        );
+      } else {
+        assert.notDeepEqual(paths(rowing), paths(rest), arm);
+      }
+    }
   });
 });

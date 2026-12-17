@@ -473,49 +473,6 @@ export const moved = (p: V3, d: V3): V3 => add3(p, d);
 export const between3 = (a: V3, b: V3): V3 => sub3(b, a);
 
 /**
- * A line with the points dropped that lie within `tol` of the line
- * through their neighbors (Douglas and Peucker's simplification): a
- * curve sampled finely for its shape keeps only the points the eye can
- * tell apart, so the drawing a frame carries stays small.
- */
-export function simplified(pts: readonly Vec[], tol: number): Vec[] {
-  const n = pts.length;
-  if (n < 4) {
-    return [...pts];
-  }
-  const keep = new Uint8Array(n);
-  keep[0] = 1;
-  keep[n - 1] = 1;
-  const stack: [number, number][] = [[0, n - 1]];
-  while (stack.length > 0) {
-    const [i0, i1] = stack.pop()!;
-    const [ax, ay] = pts[i0]!;
-    const [bx, by] = pts[i1]!;
-    const dx = bx - ax;
-    const dy = by - ay;
-    const len = Math.hypot(dx, dy);
-    let worst = -1;
-    let far = 0;
-    for (let i = i0 + 1; i < i1; i++) {
-      const [px, py] = pts[i]!;
-      const d =
-        len < 1e-12
-          ? Math.hypot(px - ax, py - ay)
-          : Math.abs((px - ax) * dy - (py - ay) * dx) / len;
-      if (d > far) {
-        far = d;
-        worst = i;
-      }
-    }
-    if (worst >= 0 && far > tol) {
-      keep[worst] = 1;
-      stack.push([i0, worst], [worst, i1]);
-    }
-  }
-  return pts.filter((_, i) => keep[i] === 1);
-}
-
-/**
  * How far, in units, a drawn line may stray from the curve it was
  * sampled from: a third of a pixel at a plant's story size.
  */
@@ -528,7 +485,7 @@ export const TOL = 0.004;
  * are a polygon, drawn straight.
  */
 export function lined(pts: readonly Vec[], closed = false): P.Path {
-  const kept = simplified(pts, TOL);
+  const kept = P.simplified(pts, TOL);
   return kept.length > 5 ? P.smooth(kept, closed) : P.polyline(kept, closed);
 }
 

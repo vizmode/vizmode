@@ -40,6 +40,7 @@ import {
 import { parseColor, formatColor, withAlpha } from "./color.ts";
 import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
+import { keptPart } from "./memo.ts";
 import type { Element } from "./draw.ts";
 import { group, mix, named, path, turn } from "./draw.ts";
 import type { Opts } from "./draw.ts";
@@ -51,7 +52,7 @@ import { clamp, cycle, lerp, smoothstep, wrap } from "./kit.ts";
 import * as P from "./path.ts";
 import { turning } from "./posing.ts";
 import type { Thread } from "./strand.ts";
-import { ccw, ribbonPath, thread, tubePath } from "./strand.ts";
+import { ccw, ribbonPath, sweptPath, thread } from "./strand.ts";
 import { suggest } from "./suggest.ts";
 import type { Camera, V3, View } from "./tube.ts";
 import { VIEWS, lerp3, project } from "./tube.ts";
@@ -868,7 +869,56 @@ const stroked = (
     ...more,
   });
 
-const closed = (pts: readonly Vec[]): P.Path => P.polyline(ccw(pts), true);
+/**
+ * How far, in the drawing's units, a drawn line may stray from the curve
+ * it was sampled from: a third of a pixel on a bell 160 px across.
+ */
+const TOL = 0.004;
+
+/** A polyline through points, with those dropped the eye cannot tell are there. */
+const line = (pts: readonly Vec[], close = false): P.Path =>
+  P.polyline(P.simplified(pts, TOL, true), close);
+
+/** A smooth curve through points, with those dropped the eye cannot tell are there. */
+const curve = (pts: readonly Vec[], close = false): P.Path =>
+  P.fitted(pts, TOL, close);
+
+const closed = (pts: readonly Vec[]): P.Path => line(ccw(pts), true);
+
+/**
+ * A small ellipse round `c` as two cubics, a half to each: within 2% of
+ * its radius, which a bump a few pixels across never shows, for half the
+ * drawing of four.
+ */
+function dot(c: Vec, rx: number, ry: number): P.Path {
+  const k = (4 / 3) * ry;
+  const [x, y] = c;
+  return [
+    {
+      closed: true,
+      pts: [
+        ...[x + rx, y],
+        ...[x + rx, y + k, x - rx, y + k, x - rx, y],
+        ...[x - rx, y - k, x + rx, y - k, x + rx, y],
+      ],
+    },
+  ];
+}
+
+/**
+ * Shapes many parts share, each drawn once round the origin and set in
+ * place: a bead or a sense organ is the same shape wherever it moves.
+ */
+const SHAPES = new Map<string, P.Path>();
+
+function shape(name: string, draw: () => P.Path): P.Path {
+  let d = SHAPES.get(name);
+  if (d === undefined) {
+    d = draw();
+    SHAPES.set(name, d);
+  }
+  return d;
+}
 
 /** A patch of a surface between two edges, each a share down the meridian at a facing. */
 function patch(
@@ -897,24 +947,56 @@ function wedge(
 }
 
 /** A tentacle's outline on the page. */
+/**
+ * What is drawn from a solved piece, by what it is, drawn once for it: a
+ * polyp at a meal solves again only the tentacles that bend, so its
+ * column and the rest are the same objects, and what is drawn from them
+ * is the same drawing.
+ */
+const DRAWN = new WeakMap<object, Map<string, unknown>>();
+
+function once<T>(of: object, what: string, draw: () => T): T {
+  let own = DRAWN.get(of);
+  if (own === undefined) {
+    own = new Map();
+    DRAWN.set(of, own);
+  }
+  if (!own.has(what)) {
+    own.set(what, draw());
+  }
+  return own.get(what) as T;
+}
+
+/** A thread's outline, drawn once for it from where it is seen. */
+const outlined = (
+  h: Thread,
+  how: string,
+  cam: Camera,
+  draw: () => P.Path,
+): P.Path => once(h, `${how} ${cam.cos} ${cam.sin}`, draw);
+
 const threadPath = (cam: Camera, h: Thread): P.Path =>
-  ribbonPath(
-    h.pts.map((p) => project(cam, p)),
-    (i) => h.r[i]!,
+  outlined(h, "ribbon", cam, () =>
+    ribbonPath(
+      h.pts.map((p) => project(cam, p)),
+      (i) => h.r[i]!,
+      TOL,
+    ),
   );
+
+/** A thread's middle on the page. */
+const middlePath = (cam: Camera, h: Thread): P.Path =>
+  outlined(h, "middle", cam, () => curve(h.pts.map((p) => project(cam, p))));
 
 /**
  * A limb's outline on the page, rounded at every step so that it holds
  * however tightly it bends. With a line drawn round it, its one edge
  * instead, since a line would go round every step.
  */
-const limbPath = (
-  b: CnidarianBuild,
-  cam: Camera,
-  h: Thread,
-  per?: number,
-): P.Path =>
-  b.outline === undefined ? tubePath(cam, h.pts, h.r, per) : threadPath(cam, h);
+const limbPath = (b: CnidarianBuild, cam: Camera, h: Thread): P.Path =>
+  b.outline === undefined
+    ? outlined(h, "swept", cam, () => sweptPath(cam, h.pts, h.r, TOL))
+    : threadPath(cam, h);
 
 /**
  * The thickest, from its middle, that a tentacle is a line of its own,
@@ -939,10 +1021,31 @@ const toneOf = (t: Hung): number =>
   Math.floor(TONES * scatter(Number(t.key.slice(1)), 0.4142));
 
 /**
- * Tentacles as filled marks: a few each on its own, and many as one mark
- * to a ring and tone. Hundreds of marks would each have to be reckoned
- * with by every label laid out beside them, and one thread of a fringe
- * is told from the next by nothing but its tone.
+ * The width of the line that draws tentacles within the tolerance of
+ * their taper, when they are drawn with no line round them: a line has
+ * one edge to a side where a filled thread has two, so it is half the
+ * drawing. Otherwise none.
+ */
+function lineWidth(own: readonly Hung[], bare: boolean): number | undefined {
+  if (!bare) {
+    return undefined;
+  }
+  let [lo, hi] = [Infinity, 0];
+  for (const t of own) {
+    for (const r of t.r) {
+      [lo, hi] = [Math.min(lo, r), Math.max(hi, r)];
+    }
+  }
+  return (hi - lo) / 2 <= TOL ? lo + hi : undefined;
+}
+
+/**
+ * Tentacles as marks: a few each on its own, and many as one mark to a
+ * ring and tone. Hundreds of marks would each have to be reckoned with
+ * by every label laid out beside them, and one thread of a fringe is
+ * told from the next by nothing but its tone. With no line round them
+ * (`bare`), threads that taper less than the tolerance are drawn as
+ * lines down their middles.
  */
 function fringe(
   list: readonly Hung[],
@@ -950,24 +1053,34 @@ function fringe(
   cam: Camera,
   paint: ReturnType<typeof filler>,
   fill: (t: Hung, tone: number) => string,
+  bare = false,
 ): Element[] {
   const shade = (t: Hung): string =>
     fill(t, 0.07 * ((toneOf(t) + 0.5) / TONES - 0.5));
+  const mark = (own: readonly Hung[], key: string): Element => {
+    const width = lineWidth(own, bare);
+    return width === undefined
+      ? paint(
+          own.flatMap((t) => threadPath(cam, t)),
+          key,
+          shade(own[0]!),
+        )
+      : stroked(
+          own.flatMap((t) => middlePath(cam, t)),
+          key,
+          shade(own[0]!),
+          width,
+        );
+  };
   if (all <= SINGLY) {
-    return list.map((t) => paint(threadPath(cam, t), t.key, shade(t)));
+    return list.map((t) => mark([t], t.key));
   }
   const tufts = new Map<string, Hung[]>();
   for (const t of list) {
     const key = `ring${(t.row ?? 0) + 1}tone${toneOf(t) + 1}`;
     tufts.set(key, [...(tufts.get(key) ?? []), t]);
   }
-  return [...tufts].map(([key, own]) =>
-    paint(
-      own.flatMap((t) => threadPath(cam, t)),
-      key,
-      shade(own[0]!),
-    ),
-  );
+  return [...tufts].map(([key, own]) => mark(own, key));
 }
 
 /** A curve's points with `per` to each step, rounded through them. */
@@ -1062,10 +1175,10 @@ function armEl(
         p[1] + ((c[0] - a[0]) / l) * w,
       ]);
     }
-    return P.smooth(pts);
+    return curve(pts);
   };
   return group({ key: arm.key }, [
-    paint(ribbonPath(fine, edge), "frill", fill),
+    paint(ribbonPath(fine, edge, TOL), "frill", fill),
     ...(b.arms === "curtains"
       ? [
           stroked(
@@ -1079,7 +1192,7 @@ function armEl(
         ]
       : [
           paint(
-            ribbonPath(fine, (i, side) => edge(i, side) * 0.46),
+            ribbonPath(fine, (i, side) => edge(i, side) * 0.46, TOL),
             "trough",
             toned(fill, 0.08 * light),
             bare,
@@ -1180,6 +1293,7 @@ function drawMedusa(b: CnidarianBuild, md: Medusa): Element[] {
       cam,
       isHair(b) ? filler(undefined) : paint,
       (t, by) => toned(near(t.a) ? tone.base : tone.shade, by),
+      isHair(b) || b.outline === undefined,
     );
 
   // Within: the stomach and what it holds, seen through the bell.
@@ -1207,11 +1321,7 @@ function drawMedusa(b: CnidarianBuild, md: Medusa): Element[] {
       );
       return {
         y: Math.sin(a * DEG),
-        el: paint(
-          P.smooth(ccw(pts), true),
-          `pouch${i + 1}`,
-          veil(c.organs, 0.26),
-        ),
+        el: paint(curve(ccw(pts), true), `pouch${i + 1}`, veil(c.organs, 0.26)),
       };
     });
     organs.push(group({ key: "pouches" }, farFirst(pockets)));
@@ -1227,7 +1337,7 @@ function drawMedusa(b: CnidarianBuild, md: Medusa): Element[] {
         return {
           y: Math.sin(a * DEG),
           el: paint(
-            P.smooth(ccw(pts), true),
+            curve(ccw(pts), true),
             `gonad${2 * i + j + 1}`,
             veil(c.gonads, 0.8),
           ),
@@ -1236,12 +1346,12 @@ function drawMedusa(b: CnidarianBuild, md: Medusa): Element[] {
     );
     organs.push(group({ key: "gonads" }, farFirst(leaves)));
     organs.push(
-      paint(P.smooth(ccw(loop(0.2)), true), "stomach", veil(c.organs, 0.55)),
+      paint(curve(ccw(loop(0.2)), true), "stomach", veil(c.organs, 0.55)),
     );
   } else {
     organs.push(
       paint(
-        P.smooth(ccw(loop(clamp(b.q.gonads * 1.12, 0.2, 0.5))), true),
+        curve(ccw(loop(clamp(b.q.gonads * 1.12, 0.2, 0.5))), true),
         "stomach",
         veil(c.organs, 0.2 + 0.25 * within),
       ),
@@ -1276,7 +1386,7 @@ function drawMedusa(b: CnidarianBuild, md: Medusa): Element[] {
       return {
         y: middleY(pts),
         el: stroked(
-          P.smooth(q),
+          curve(q),
           `gonad${i + 1}`,
           near(a) ? c.gonads : toned(c.gonads, -0.05),
           width * (above ? 1 : 0.7),
@@ -1351,11 +1461,8 @@ function drawMedusa(b: CnidarianBuild, md: Medusa): Element[] {
 
   // The bell over it all, its clefts drawn round.
   const step = 360 / (b.form === "box" ? 96 : Math.max(320, b.lappets * 12));
-  const bell = P.polyline(
-    ccw(outlineOf(cam, outer, round, md.hem, step)),
-    true,
-  );
-  const cavity = P.polyline(ccw(outlineOf(cam, inner, round)), true);
+  const bell = line(ccw(outlineOf(cam, outer, round, md.hem, step)), true);
+  const cavity = line(ccw(outlineOf(cam, inner, round)), true);
   const lobes: Element[] = [];
   const arcs = (from: number, to: number): number[] =>
     Array.from(
@@ -1367,7 +1474,7 @@ function drawMedusa(b: CnidarianBuild, md: Medusa): Element[] {
     const ring = arcs(a0, a1);
     lobes.push(
       paint(
-        P.polyline(
+        line(
           [
             ...ring.map((a) => project(cam, md.hem(a))),
             ...ring
@@ -1438,23 +1545,38 @@ function drawMedusa(b: CnidarianBuild, md: Medusa): Element[] {
         ...(b.form === "box"
           ? [
               paint(
-                P.ellipse(p[0], p[1] + 0.01, 0.055, 0.075 * tilt),
+                shape(`niche ${tilt}`, () =>
+                  P.ellipse(0, 0, 0.055, 0.075 * tilt),
+                ),
                 "niche",
                 veil(edge, 0.55),
-                b.outline === undefined ? {} : { stroke: null },
+                {
+                  ...(b.outline === undefined ? {} : { stroke: null }),
+                  at: [p[0], p[1] + 0.01],
+                },
               ),
-              path(P.ellipse(p[0], p[1] - 0.012, 0.024, 0.032), {
-                key: "eyes",
-                fill: "#2b1c18",
-                stroke: null,
-              }),
+              path(
+                shape("eyes", () => P.ellipse(0, 0, 0.024, 0.032)),
+                {
+                  key: "eyes",
+                  fill: "#2b1c18",
+                  stroke: null,
+                  at: [p[0], p[1] - 0.012],
+                },
+              ),
             ]
           : [
-              path(P.ellipse(p[0], p[1], 0.026, 0.026 * tilt), {
-                key: "club",
-                fill: toned(edgeOf(c.margin), -0.14),
-                stroke: null,
-              }),
+              path(
+                shape(`club ${tilt}`, () =>
+                  P.ellipse(0, 0, 0.026, 0.026 * tilt),
+                ),
+                {
+                  key: "club",
+                  fill: toned(edgeOf(c.margin), -0.14),
+                  stroke: null,
+                  at: p,
+                },
+              ),
             ]),
       ]),
     };
@@ -1464,7 +1586,7 @@ function drawMedusa(b: CnidarianBuild, md: Medusa): Element[] {
     ? []
     : [
         path(
-          P.smooth(
+          curve(
             ccw(
               patch(
                 cam,
@@ -1581,7 +1703,7 @@ function canalsEl(
       );
     }
   }
-  const ring = P.smooth(
+  const ring = curve(
     ccw(
       Array.from({ length: 60 }, (_, i) =>
         project(cam, on(inner, round, end, i * 6)),
@@ -1630,10 +1752,7 @@ function cutMedusa(b: CnidarianBuild, md: Medusa): Element[] {
     ...m.toReversed().map(([r, h]): Vec => [-r, h]),
     ...m.slice(1).map(([r, h]): Vec => [r, h]),
   ];
-  const wall = P.polyline(
-    [...across(outer), ...across(inner).toReversed()],
-    true,
-  );
+  const wall = line([...across(outer), ...across(inner).toReversed()], true);
   // The stomach, a room in the floor of the jelly, drawn out to the edge.
   const wide = clamp(box ? 0.24 : b.q.gonads * 1.15, 0.2, 0.46);
   const deepOf = (s: number): readonly [number, number] => {
@@ -1658,7 +1777,7 @@ function cutMedusa(b: CnidarianBuild, md: Medusa): Element[] {
     Math.min(0, lightnessOf(jelly) - 0.2 - lightnessOf(c.organs)),
   );
   const sides = [1, -1] as const;
-  const stomach = P.polyline(
+  const stomach = line(
     ccw([
       ...shares(0, wide)
         .toReversed()
@@ -1692,11 +1811,11 @@ function cutMedusa(b: CnidarianBuild, md: Medusa): Element[] {
     [side * lip, lerp(from, e, 0.9)],
     [side * lerp(throat, lip, 0.55), e - 0.02],
   ];
-  const stalkWall = P.smooth(
+  const stalkWall = curve(
     ccw([...wallSide(1), ...wallSide(-1).toReversed()]),
     true,
   );
-  const gullet = P.polyline(
+  const gullet = line(
     ccw([
       [-throat * 1.3, roof + 0.03],
       [throat * 1.3, roof + 0.03],
@@ -1730,7 +1849,7 @@ function cutMedusa(b: CnidarianBuild, md: Medusa): Element[] {
       .toReversed()
       .map((s) => within(md, s, deepOf(s)[1], side));
     return paint(
-      P.smooth(ccw([...ridge, ...base]), true),
+      curve(ccw([...ridge, ...base]), true),
       `gonad${i + 1}`,
       c.gonads,
     );
@@ -1748,7 +1867,7 @@ function cutMedusa(b: CnidarianBuild, md: Medusa): Element[] {
       ];
       return [
         paint(
-          P.smooth(ccw(shelf), true),
+          curve(ccw(shelf), true),
           `velarium${i + 1}`,
           mix(jelly, c.margin, 0.5),
         ),
@@ -1787,8 +1906,13 @@ function cutMedusa(b: CnidarianBuild, md: Medusa): Element[] {
   return [
     group(
       { key: "tentacles" },
-      fringe(beyond, beyond.length, cam, hair, (_t, by) =>
-        toned(tone.base, by),
+      fringe(
+        beyond,
+        beyond.length,
+        cam,
+        hair,
+        (_t, by) => toned(tone.base, by),
+        isHair(b) || b.outline === undefined,
       ),
     ),
     ...(md.pedalia.length === 0
@@ -1804,7 +1928,7 @@ function cutMedusa(b: CnidarianBuild, md: Medusa): Element[] {
           ),
         ]),
     // The far wall of the hollow under the bell.
-    path(P.polyline(across(inner), true), {
+    path(line(across(inner), true), {
       key: "subumbrella",
       fill: veil(toned(c.body, -0.12), 0.42),
       stroke: null,
@@ -1818,8 +1942,8 @@ function cutMedusa(b: CnidarianBuild, md: Medusa): Element[] {
         })),
     ),
     paint(wall, "mesoglea", jelly),
-    stroked(P.polyline(across(outer)), "exumbrella", skin, 0.034),
-    stroked(P.polyline(across(inner)), "lining", toned(skin, -0.1), 0.02),
+    stroked(line(across(outer)), "exumbrella", skin, 0.034),
+    stroked(line(across(inner)), "lining", toned(skin, -0.1), 0.02),
     group(
       { key: b.canals === "pouches" || box ? "pouches" : "canals" },
       branches,
@@ -1985,7 +2109,82 @@ function bendTo(
 /** Which way the feeding tentacle faces: toward the viewer, on the side the animal faces. */
 const FEEDER = -38;
 
+/**
+ * A tentacle that bends over to the mouth at a meal: its share of the
+ * feeder's bend, and how it is drawn at any angles it points at.
+ */
+interface Feeder {
+  readonly i: number;
+  readonly share: number;
+  readonly make: (
+    way: (u: number) => number,
+    beside: (u: number) => number,
+  ) => Thread;
+  readonly open: (u: number) => number;
+  readonly side: (u: number) => number;
+  /** The angles it points at bent right over, found the first time. */
+  readonly over: () => (u: number) => number;
+}
+
+/** A polyp with no meal under way, and what a meal moves. */
+interface Fasting {
+  readonly polyp: Polyp;
+  /** The tentacle that feeds. */
+  readonly feeder: number;
+  /** Those that bend, the feeder among them; none when it is drawn in. */
+  readonly bending: readonly Feeder[];
+}
+
 export function solvePolyp(b: CnidarianBuild): Polyp {
+  return fed(b, fasting(b));
+}
+
+/**
+ * A polyp at its meal's phase: from it fasting, only the tentacles that
+ * bend solved again, the mouth opened and the morsel carried. All else
+ * is the same object it was, so what draws it is drawn once.
+ */
+function fed(b: CnidarianBuild, f: Fasting): Polyp {
+  const meal = mealAt(b.feed === 0 ? 0 : cycle(b.feed).phase);
+  const rest = f.polyp;
+  const tentacles = [...rest.tentacles];
+  if (meal.bend > 0) {
+    for (const t of f.bending) {
+      const share = meal.bend * t.share;
+      const to = t.over();
+      const was = rest.tentacles[t.i]!;
+      tentacles[t.i] = {
+        key: was.key,
+        a: was.a,
+        ...(was.row === undefined ? {} : { row: was.row }),
+        ...t.make(
+          (u) => lerp(t.open(u), to(u), share),
+          (u) => t.side(u) * (1 - share),
+        ),
+      };
+    }
+  }
+  const tip = tentacles[f.feeder]?.pts.at(-1);
+  const food =
+    tip === undefined || meal.food <= 0.02
+      ? undefined
+      : {
+          // At the tip until it reaches the mouth, then taken in.
+          at: lerp3(tip, rest.mouth, meal.bend > 0.99 ? 1 - meal.food : 0),
+          size: (b.form === "hydra" ? 0.075 : 0.06) * meal.food,
+        };
+  if (meal.bend <= 0 && meal.gape === rest.gape && food === undefined) {
+    return rest;
+  }
+  return {
+    ...rest,
+    gape: meal.gape,
+    tentacles,
+    ...(food === undefined ? {} : { food }),
+  };
+}
+
+function fasting(b: CnidarianBuild): Fasting {
   const above = b.view === "above";
   const e = (above ? 90 : b.section ? 0 : ELEVATION[b.form]) * DEG;
   const cam: Camera = above
@@ -1995,7 +2194,6 @@ export function solvePolyp(b: CnidarianBuild): Polyp {
   const st = b.state;
   const flinch = b.contract === 0 ? 0 : flinchAt(cycle(b.contract).phase);
   const w = Math.max(st.withdraw, flinch);
-  const meal = mealAt(b.feed === 0 ? 0 : cycle(b.feed).phase);
   const { column, radius, height } = columnOf(b, w);
   const hydra = b.form === "hydra";
   const mouth: V3 = hydra
@@ -2004,7 +2202,7 @@ export function solvePolyp(b: CnidarianBuild): Polyp {
   const full = 2 * b.q.tentacles * lerp(1, hydra ? 0.07 : 0.22, w);
   const thick = b.q.thickness * lerp(1, hydra ? 1.5 : 0.8, w);
   const tentacles: Hung[] = [];
-  let food: Polyp["food"];
+  const bending: Feeder[] = [];
   const spread = st.spread;
 
   interface Root {
@@ -2101,9 +2299,8 @@ export function solvePolyp(b: CnidarianBuild): Polyp {
         radiusAt,
         steps,
       );
-    let shape = make(open, side);
+    const shape = make(open, side);
     if (
-      meal.bend > 0 &&
       w < 0.5 &&
       (i === feeder || (!hydra && row === inner && apart(a) < 70))
     ) {
@@ -2114,25 +2311,25 @@ export function solvePolyp(b: CnidarianBuild): Polyp {
         (u: number): number =>
           lerp(open(0), out, Math.min(1, 4 * u)) -
           bend * smoothstep((u - 0.04) / 0.92);
-      const lip: V3 = [mouth[0], mouth[1], mouth[2] + 0.02];
-      const [out, bend] = bendTo((x, y) => make(over(x, y), () => 0), lip);
-      const share = meal.bend * (i === feeder ? 1 : 0.5 * (1 - apart(a) / 70));
-      const to = over(out, bend);
-      shape = make(
-        (u) => lerp(open(u), to(u), share),
-        (u) => side(u) * (1 - share),
-      );
-    }
-    if (i === feeder && meal.food > 0.02) {
-      food = {
-        // At the tip until it reaches the mouth, then taken in.
-        at: lerp3(
-          shape.pts.at(-1)!,
-          mouth,
-          meal.bend > 0.99 ? 1 - meal.food : 0,
-        ),
-        size: (hydra ? 0.075 : 0.06) * meal.food,
-      };
+      let found: ((u: number) => number) | undefined;
+      bending.push({
+        i,
+        share: i === feeder ? 1 : 0.5 * (1 - apart(a) / 70),
+        make,
+        open,
+        side,
+        over: () => {
+          if (found === undefined) {
+            const lip: V3 = [mouth[0], mouth[1], mouth[2] + 0.02];
+            const [out, bend] = bendTo(
+              (x, y) => make(over(x, y), () => 0),
+              lip,
+            );
+            found = over(out, bend);
+          }
+          return found;
+        },
+      });
     }
     tentacles.push({
       key: `t${i + 1}`,
@@ -2179,18 +2376,20 @@ export function solvePolyp(b: CnidarianBuild): Polyp {
     return { stem, tentacles: small, side };
   });
   return {
-    cam,
-    round,
-    column,
-
-    radius,
-    height,
-    withdrawn: w,
-    gape: meal.gape,
-    tentacles,
-    ...(food === undefined ? {} : { food }),
-    mouth,
-    buds,
+    polyp: {
+      cam,
+      round,
+      column,
+      radius,
+      height,
+      withdrawn: w,
+      gape: 0,
+      tentacles,
+      mouth,
+      buds,
+    },
+    feeder,
+    bending,
   };
 }
 
@@ -2212,16 +2411,28 @@ function foodEl(cam: Camera, food: NonNullable<Polyp["food"]>): Element {
   ]);
 }
 
-function drawPolyp(b: CnidarianBuild, y: Polyp): Element[] {
+/**
+ * What of a polyp holds still at a meal, kept by its column, which a meal
+ * leaves as it was: all but its tentacles, its mouth and the morsel. A
+ * hydra's mouth cone stands apart, drawn over its far tentacles.
+ */
+interface Body {
+  readonly out: readonly Element[];
+  readonly cone?: Element;
+}
+
+const bodyOf = (b: CnidarianBuild, y: Polyp): Body =>
+  once(y.column, "body", () => drawBody(b, y));
+
+function drawBody(b: CnidarianBuild, y: Polyp): Body {
   const { cam, round, column } = y;
   const c = b.colors;
   const paint = filler(b.outline);
-  const bare = b.outline === undefined ? {} : { stroke: null };
   const above = b.view === "above";
   const hydra = b.form === "hydra";
   const body = tonesOf(c.body);
   const out: Element[] = [];
-  const fullEdge = P.polyline(ccw(outlineOf(cam, column, round)), true);
+  const fullEdge = line(ccw(outlineOf(cam, column, round)), true);
   // The column, with light down one side and its foot.
   const last = column.length - 1;
   const foot = column[last]![0];
@@ -2249,7 +2460,7 @@ function drawPolyp(b: CnidarianBuild, y: Polyp): Element[] {
     const belly = (t: number): number =>
       half * Math.sin(Math.PI * lerp(0.1, 0.9, t)) ** 0.5;
     return path(
-      P.smooth(
+      curve(
         ccw(
           patch(cam, column, round, [
             ...run(() => from),
@@ -2294,7 +2505,7 @@ function drawPolyp(b: CnidarianBuild, y: Polyp): Element[] {
     const down = Array.from({ length: 9 }, (_, i) => lerp(from, 1, i / 8));
     out.push(
       path(
-        P.polyline(
+        line(
           ccw(
             patch(cam, column, round, [
               ...across.map((a) => [from, a] as const),
@@ -2324,7 +2535,7 @@ function drawPolyp(b: CnidarianBuild, y: Polyp): Element[] {
     const level = (v: number): Vec => project(cam, [0, 0, v * y.height]);
     out.push(
       path(
-        P.polyline(
+        line(
           ccw(
             outlineOf(cam, column.slice(Math.round(share(0.36) * last)), round),
           ),
@@ -2348,7 +2559,7 @@ function drawPolyp(b: CnidarianBuild, y: Polyp): Element[] {
     });
     out.push(
       path(
-        P.smooth(
+        curve(
           ccw([
             ...core.map(([r, h]) => project(cam, [r, 0, h])),
             ...core.toReversed().map(([r, h]) => project(cam, [-r, 0, h])),
@@ -2373,7 +2584,7 @@ function drawPolyp(b: CnidarianBuild, y: Polyp): Element[] {
         }
         const p = project(cam, on(column, round, s, a));
         const r = 0.018 * lerp(0.6, 1.15, speck(k + 1999));
-        bumps.push(P.ellipse(p[0], p[1], r * lerp(0.45, 1, facing), r));
+        bumps.push(dot(p, r * lerp(0.45, 1, facing), r));
       }
     }
     out.push(
@@ -2392,34 +2603,82 @@ function drawPolyp(b: CnidarianBuild, y: Polyp): Element[] {
     out.unshift(
       group({ key: `bud${i + 1}` }, [
         ...far.map(arm),
-        paint(limbPath(b, cam, bud.stem, 10), "body", body.base),
+        paint(limbPath(b, cam, bud.stem), "body", body.base),
         ...near.map(arm),
       ]),
     );
   }
+  if (hydra) {
+    const cone = column.findIndex((p) => p[1] <= y.height + 1e-6);
+    const dome = column.slice(0, Math.max(3, cone + 1));
+    return {
+      out,
+      cone: paint(
+        line(ccw(outlineOf(cam, dome, round)), true),
+        "hypostome",
+        mix(c.body, c.disc, 0.6),
+      ),
+    };
+  }
+  const open = 1 - y.withdrawn;
+  const rim = column[0]![0];
+  const level = project(cam, [0, 0, y.height])[1];
+  const disc = P.ellipse(0, level, rim, rim * cam.sin);
+  out.push(
+    paint(disc, "crown", c.disc),
+    // Where no tentacle stands, round the mouth.
+    path(P.ellipse(0, level, rim * 0.44, rim * 0.44 * cam.sin), {
+      key: "oralDisc",
+      fill: toned(c.disc, 0.035),
+      stroke: null,
+    }),
+  );
+  if (b.beads) {
+    // A ring of bright beads just under the tentacles.
+    const beads: Depthed[] = Array.from({ length: 44 }, (_, i) => {
+      const a = (360 * i) / 44;
+      const p = project(cam, on(column, round, 0.02, a));
+      return {
+        y: Math.sin(a * DEG),
+        el: path(
+          shape("bead", () => P.circle(0, 0, 0.026)),
+          {
+            key: `bead${i + 1}`,
+            fill: c.beads,
+            stroke: null,
+            at: [p[0] * 1.005, p[1]],
+          },
+        ),
+      };
+    });
+    const shown = beads.filter(({ y: d }) => above || d < 0.15);
+    if (open > 0.35) {
+      out.push(group({ key: "beads" }, farFirst(shown)));
+    }
+  }
+  return { out };
+}
+
+function drawPolyp(b: CnidarianBuild, y: Polyp): Element[] {
+  const { cam, column } = y;
+  const c = b.colors;
+  const paint = filler(b.outline);
+  const bare = b.outline === undefined ? {} : { stroke: null };
+  const above = b.view === "above";
+  const hydra = b.form === "hydra";
+  const { out, cone } = bodyOf(b, y);
   // The disc, its mouth and its tentacles, far ones first.
   const tone = tonesOf(c.tentacles);
   const farOff = (t: Hung): boolean => Math.sin(t.a * DEG) > 0.1 && !above;
   const strandEl = (t: Hung): Depthed => ({
     y: t.pts[0]![1],
-    el: paint(
-      limbPath(b, cam, t, 8),
-      t.key,
-      farOff(t) ? tone.shade : tone.base,
-    ),
+    el: paint(limbPath(b, cam, t), t.key, farOff(t) ? tone.shade : tone.base),
   });
-  const open = 1 - y.withdrawn;
   const center = project(cam, y.mouth);
   if (hydra) {
     const strands = y.tentacles.map(strandEl);
-    const cone = column.findIndex((p) => p[1] <= y.height + 1e-6);
-    const dome = column.slice(0, Math.max(3, cone + 1));
     const coneEl = [
-      paint(
-        P.polyline(ccw(outlineOf(cam, dome, round)), true),
-        "hypostome",
-        mix(c.body, c.disc, 0.6),
-      ),
+      ...(cone === undefined ? [] : [cone]),
       paint(
         P.ellipse(
           center[0],
@@ -2453,36 +2712,6 @@ function drawPolyp(b: CnidarianBuild, y: Polyp): Element[] {
     ];
   }
   const rim = column[0]![0];
-  const level = project(cam, [0, 0, y.height])[1];
-  const disc = P.ellipse(0, level, rim, rim * cam.sin);
-  out.push(
-    paint(disc, "crown", c.disc),
-    // Where no tentacle stands, round the mouth.
-    path(P.ellipse(0, level, rim * 0.44, rim * 0.44 * cam.sin), {
-      key: "oralDisc",
-      fill: toned(c.disc, 0.035),
-      stroke: null,
-    }),
-  );
-  if (b.beads) {
-    // A ring of bright beads just under the tentacles.
-    const beads: Depthed[] = Array.from({ length: 44 }, (_, i) => {
-      const a = (360 * i) / 44;
-      const p = project(cam, on(column, round, 0.02, a));
-      return {
-        y: Math.sin(a * DEG),
-        el: path(P.circle(p[0] * 1.005, p[1], 0.026), {
-          key: `bead${i + 1}`,
-          fill: c.beads,
-          stroke: null,
-        }),
-      };
-    });
-    const shown = beads.filter(({ y: d }) => above || d < 0.15);
-    if (open > 0.35) {
-      out.push(group({ key: "beads" }, farFirst(shown)));
-    }
-  }
   const slit: Element[] = [
     paint(
       P.ellipse(
@@ -2591,7 +2820,7 @@ function cutPolyp(b: CnidarianBuild, y: Polyp): Element[] {
         ? farFirst(
             far.map((t) => ({
               y: t.pts[0]![1],
-              el: paint(limbPath(b, cam, t, 8), t.key, tone.shade),
+              el: paint(limbPath(b, cam, t), t.key, tone.shade),
             })),
           )
         : fringe(
@@ -2607,7 +2836,7 @@ function cutPolyp(b: CnidarianBuild, y: Polyp): Element[] {
   els.push(
     group(
       { key: "tentacles" },
-      cut.map((t) => paint(limbPath(b, cam, t, 8), t.key, tone.base)),
+      cut.map((t) => paint(limbPath(b, cam, t), t.key, tone.base)),
     ),
   );
   const hollow = toned(lining, lightnessOf(lining) > 0.5 ? -0.2 : 0.16);
@@ -2618,21 +2847,20 @@ function cutPolyp(b: CnidarianBuild, y: Polyp): Element[] {
     const hole = ccw(
       ring(inner.map(([r, h]): Vec => [Math.max(0, r - seam), h])),
     );
-    return [
-      ...P.polyline(ccw(ring(out)), true),
-      ...P.polyline(hole.toReversed(), true),
-    ];
+    return [...line(ccw(ring(out)), true), ...line(hole.toReversed(), true)];
   };
   els.push(
-    paint(wall(column, l1), "ectoderm", body.base),
-    paint(wall(l1, l2), "mesoglea", jelly, bare),
-    paint(wall(l2, l3), "endoderm", lining, bare),
-    paint(
-      P.polyline(ccw(ring(l3)), true),
-      hydra ? "cavity" : "inside",
-      hollow,
-      bare,
-    ),
+    ...once(column, "walls", () => [
+      paint(wall(column, l1), "ectoderm", body.base),
+      paint(wall(l1, l2), "mesoglea", jelly, bare),
+      paint(wall(l2, l3), "endoderm", lining, bare),
+      paint(
+        line(ccw(ring(l3)), true),
+        hydra ? "cavity" : "inside",
+        hollow,
+        bare,
+      ),
+    ]),
   );
   els.push(
     group(
@@ -2645,11 +2873,13 @@ function cutPolyp(b: CnidarianBuild, y: Polyp): Element[] {
           base[2] - (hydra ? 0.05 : skin + gel + gut + 0.02),
         ];
         return path(
-          tubePath(
-            cam,
-            [into, ...slim(t, 0.42).pts.slice(0, -1)],
-            [t.r[0]! * 0.42, ...slim(t, 0.42).r.slice(0, -1)],
-            6,
+          outlined(t, "hollow", cam, () =>
+            sweptPath(
+              cam,
+              [into, ...slim(t, 0.42).pts.slice(0, -1)],
+              [t.r[0]! * 0.42, ...slim(t, 0.42).r.slice(0, -1)],
+              TOL,
+            ),
           ),
           { key: t.key, fill: hollow, stroke: null },
         );
@@ -2661,7 +2891,7 @@ function cutPolyp(b: CnidarianBuild, y: Polyp): Element[] {
     const r = y.radius * lerp(0.1, 0.34, y.gape);
     els.push(
       path(
-        P.polyline(
+        line(
           ccw([
             [-r * 1.15, top - 0.004],
             [r * 1.15, top - 0.004],
@@ -2679,19 +2909,21 @@ function cutPolyp(b: CnidarianBuild, y: Polyp): Element[] {
           ...bud.tentacles.map((t) =>
             paint(limbPath(b, cam, t), t.key, tone.base),
           ),
-          paint(limbPath(b, cam, bud.stem, 10), "body", body.base),
+          paint(limbPath(b, cam, bud.stem), "body", body.base),
         ]),
       );
       els.push(
         path(
-          tubePath(
-            cam,
-            [
-              [bud.side * y.radius * 0.1, 0, bud.stem.pts[0]![2] - 0.02],
-              ...bud.stem.pts.slice(0, -2),
-            ],
-            [0.05, ...bud.stem.r.slice(0, -2)].map((v) => v * 0.45),
-            8,
+          outlined(bud.stem, "cavity", cam, () =>
+            sweptPath(
+              cam,
+              [
+                [bud.side * y.radius * 0.1, 0, bud.stem.pts[0]![2] - 0.02],
+                ...bud.stem.pts.slice(0, -2),
+              ],
+              [0.05, ...bud.stem.r.slice(0, -2)].map((v) => v * 0.45),
+              TOL,
+            ),
           ),
           { key: `budCavity${i + 1}`, fill: hollow, stroke: null },
         ),
@@ -2705,95 +2937,100 @@ function cutPolyp(b: CnidarianBuild, y: Polyp): Element[] {
     const deep = t0 * 0.46;
     const thr = y.radius * 0.2;
     const open = thr * lerp(0.34, 0.75, y.gape);
-    const sheet = mix(lining, "#ffffff", 0.3);
-    const panels: Element[] = [];
-    for (const side of [-1, 1] as const) {
-      const x0 = side * (R + 0.03);
-      panels.push(
-        // A whole one, joined to the throat above and free below it.
-        paint(
-          P.smooth(
-            ccw([
-              [x0, t0 - 0.13],
-              [side * thr * 1.2, t0 - 0.13],
-              [side * thr * 1.25, t0 - deep],
-              [side * (thr * 1.25 + 0.12 * R), t0 * 0.36],
-              [side * R * 0.62, t0 * 0.16],
-              [x0, t0 * 0.09],
-              [x0, t0 * 0.3],
-              [x0, t0 * 0.6],
-            ]),
-            true,
-          ),
-          side === 1 ? "mesentery1" : "mesentery2",
-          sheet,
-        ),
-        // One that stops short, nearer the viewer.
-        paint(
-          P.smooth(
-            ccw([
-              [x0, t0 * 0.78],
-              [side * R * 0.74, t0 * 0.68],
-              [side * R * 0.66, t0 * 0.45],
-              [side * R * 0.76, t0 * 0.22],
-              [x0, t0 * 0.12],
-              [x0, t0 * 0.4],
-            ]),
-            true,
-          ),
-          side === 1 ? "mesentery3" : "mesentery4",
-          toned(sheet, -0.06),
-        ),
-      );
-    }
-    els.push(group({ key: "mesenteries" }, panels));
-    // The room they leave in the middle, below the throat.
-    const room = [
-      [thr * 1.2, t0 - deep - 0.01],
-      [thr * 1.2 + 0.1 * R, t0 * 0.36],
-      [R * 0.58, t0 * 0.16],
-      [R * 0.8, t0 * 0.085],
-    ] as const;
     els.push(
-      path(
-        P.polyline(
-          ccw([
-            ...room.map(([x, h]): Vec => [x, h]),
-            ...room.toReversed().map(([x, h]): Vec => [-x, h]),
-          ]),
-          true,
-        ),
-        { key: "cavity", fill: hollow, stroke: null },
-      ),
-    );
-    els.push(
-      group(
-        { key: "gonads" },
-        ([-1, 1] as const).map((side, i) => {
-          const pts: Vec[] = [];
-          for (let k = 0; k <= 20; k++) {
-            const t = k / 20;
-            pts.push([
-              side *
-                (R * 0.8 -
-                  0.035 * Math.sin(t * Math.PI * 7) ** 2 -
-                  0.05 * Math.sin(Math.PI * t)),
-              lerp(t0 * 0.6, t0 * 0.24, t),
-            ]);
-          }
-          for (let k = 20; k >= 0; k--) {
-            const t = k / 20;
-            pts.push([
-              side * (R * 0.82 + 0.06 * Math.sin(Math.PI * t)),
-              lerp(t0 * 0.6, t0 * 0.24, t),
-            ]);
-          }
-          return paint(P.smooth(ccw(pts), true), `gonad${i + 1}`, c.gonads);
-        }),
-      ),
+      ...once(column, "inside", () => {
+        const sheet = mix(lining, "#ffffff", 0.3);
+        const panels: Element[] = [];
+        for (const side of [-1, 1] as const) {
+          const x0 = side * (R + 0.03);
+          panels.push(
+            // A whole one, joined to the throat above and free below it.
+            paint(
+              curve(
+                ccw([
+                  [x0, t0 - 0.13],
+                  [side * thr * 1.2, t0 - 0.13],
+                  [side * thr * 1.25, t0 - deep],
+                  [side * (thr * 1.25 + 0.12 * R), t0 * 0.36],
+                  [side * R * 0.62, t0 * 0.16],
+                  [x0, t0 * 0.09],
+                  [x0, t0 * 0.3],
+                  [x0, t0 * 0.6],
+                ]),
+                true,
+              ),
+              side === 1 ? "mesentery1" : "mesentery2",
+              sheet,
+            ),
+            // One that stops short, nearer the viewer.
+            paint(
+              curve(
+                ccw([
+                  [x0, t0 * 0.78],
+                  [side * R * 0.74, t0 * 0.68],
+                  [side * R * 0.66, t0 * 0.45],
+                  [side * R * 0.76, t0 * 0.22],
+                  [x0, t0 * 0.12],
+                  [x0, t0 * 0.4],
+                ]),
+                true,
+              ),
+              side === 1 ? "mesentery3" : "mesentery4",
+              toned(sheet, -0.06),
+            ),
+          );
+        }
+        const still: Element[] = [group({ key: "mesenteries" }, panels)];
+        // The room they leave in the middle, below the throat.
+        const room = [
+          [thr * 1.2, t0 - deep - 0.01],
+          [thr * 1.2 + 0.1 * R, t0 * 0.36],
+          [R * 0.58, t0 * 0.16],
+          [R * 0.8, t0 * 0.085],
+        ] as const;
+        still.push(
+          path(
+            line(
+              ccw([
+                ...room.map(([x, h]): Vec => [x, h]),
+                ...room.toReversed().map(([x, h]): Vec => [-x, h]),
+              ]),
+              true,
+            ),
+            { key: "cavity", fill: hollow, stroke: null },
+          ),
+        );
+        still.push(
+          group(
+            { key: "gonads" },
+            ([-1, 1] as const).map((side, i) => {
+              const pts: Vec[] = [];
+              for (let k = 0; k <= 20; k++) {
+                const t = k / 20;
+                pts.push([
+                  side *
+                    (R * 0.8 -
+                      0.035 * Math.sin(t * Math.PI * 7) ** 2 -
+                      0.05 * Math.sin(Math.PI * t)),
+                  lerp(t0 * 0.6, t0 * 0.24, t),
+                ]);
+              }
+              for (let k = 20; k >= 0; k--) {
+                const t = k / 20;
+                pts.push([
+                  side * (R * 0.82 + 0.06 * Math.sin(Math.PI * t)),
+                  lerp(t0 * 0.6, t0 * 0.24, t),
+                ]);
+              }
+              return paint(curve(ccw(pts), true), `gonad${i + 1}`, c.gonads);
+            }),
+          ),
+        );
+        return still;
+      }),
     );
     const wallOf = (side: 1 | -1): P.Path =>
-      P.smooth(
+      curve(
         ccw([
           [side * open, t0 + 0.02],
           [side * (thr + 0.1), t0 + 0.012],
@@ -2807,7 +3044,7 @@ function cutPolyp(b: CnidarianBuild, y: Polyp): Element[] {
       );
     els.push(
       path(
-        P.polyline(
+        line(
           ccw([
             [-open * 1.05, t0 + 0.005],
             [open * 1.05, t0 + 0.005],
@@ -2838,13 +3075,16 @@ const LEAN = 28;
 /** The middle a medusa tips about: partway down its bell. */
 const pivotOf = (b: CnidarianBuild): Vec => [0, b.q.bell];
 
-/** A drawing's elements, before it is tipped or turned. */
-function drawn(b: CnidarianBuild): Element[] {
+/**
+ * A drawing's elements, before it is tipped or turned; a polyp's from it
+ * fasting, as kept, when that is given.
+ */
+function drawn(b: CnidarianBuild, rest?: Fasting): Element[] {
   if (isMedusa(b.form)) {
     const md = solveMedusa(b);
     return b.section ? cutMedusa(b, md) : drawMedusa(b, md);
   }
-  const y = solvePolyp(b);
+  const y = fed(b, rest ?? fasting(b));
   return b.section ? cutPolyp(b, y) : drawPolyp(b, y);
 }
 
@@ -2913,8 +3153,9 @@ function ringed(
 export function drawCnidarian(
   b: CnidarianBuild,
   rootKey = "cnidarian",
+  rest?: Fasting,
 ): Element[] {
-  const els = drawn(b);
+  const els = drawn(b, rest);
   const all =
     b.outline === undefined ? els : [ringed(b, els, b.outline), ...els];
   const flip = b.facing === "left" ? -1 : 1;
@@ -3570,6 +3811,33 @@ function buildIn(p: Props, ctx: RenderContext | undefined): CnidarianBuild {
   };
 }
 
+/** Each polyp's drawing as kept, fasting, by the elements kept. */
+const FASTING = new WeakMap<readonly Element[], Fasting>();
+
+/**
+ * A polyp is drawn from itself fasting, kept apart while every prop but
+ * `feed` holds: a frame of a meal solves and draws again only the
+ * tentacles that bend, the mouth and the morsel. A medusa's pulse moves
+ * all of it, so it is drawn whole.
+ */
+function renderCnidarian(p: Props, ctx: RenderContext): Element[] {
+  const b = buildIn(p, ctx);
+  if (isMedusa(b.form)) {
+    return drawCnidarian(b);
+  }
+  const { feed: _feed, ...still } = p;
+  const kept = keptPart("cnidarian", still, ctx, (q, c) => {
+    // Read through `q`, never spread: a prop it lacks is still read, and
+    // so is weighed when a later frame gives it. It has no meal.
+    const at = { ...buildIn(q as Props, c), feed: 0 };
+    const rest = fasting(at);
+    const els = drawCnidarian(at, "cnidarian", rest);
+    FASTING.set(els, rest);
+    return els;
+  });
+  return drawCnidarian(b, "cnidarian", FASTING.get(kept) ?? fasting(b));
+}
+
 export const Cnidarian = component({
   describe:
     'A jellyfish, box jellyfish, sea anemone or hydra: a mouth ringed by stinging tentacles, hanging from a bell that swims or standing on a column. Built from its parts, from the side or straight above ("view": "above"): asset names a species, as scene_library {"assets": "…"} finds them; props beside it change its build. form: jellyfish (a see-through bell, four oral arms), box (a square bell, tentacles at its four corners), anemone (a broad column, rings of tentacles) or hydra (a thin column, a few long tentacles). section: true cuts it in half down its axis, showing its layers, stomach and mouth. Tentacles keep their length however they bend. A bell takes clarity (0 to 1, how see-through), lobes and lappets (its margin\'s), senses (clefts or lobes, where its sense organs sit), tentacles (how many to draw), clusters (gathers them in bunches under the bell), arms (tapered, frilled or curtains), coil (their turns), gonads (horseshoes or folds), canals (branched or pouches) and rays (stripes down it); an anemone tentacles, rows, tubercles and beads; a hydra tentacles and buds. proportions, over the bell\'s diameter: bell (its height), squeezed (that at the height of a pulse), jelly, lobes, tentacles, thickness, arms, gonads, manubrium; or over the column\'s height: width, tentacles, thickness. color, marginColor, markColor, tentacleColor, armColor, gonadColor, organColor, discColor, beadColor. mood: a bell\'s calm, swimming (tipped the way it faces, all streaming behind) or hunting (tentacles spread); a column\'s calm, hunting or withdrawn; or drive spread, trail, flat and lean, or spread and withdraw (0 to 1), each winning over the mood. Counts, each at rest on whole numbers, animated from 0 to 3 for three: pulse (the bell squeezes fast, refills slowly and coasts, its tentacles and arms trailing it); feed (a column\'s tentacle brings food to its mouth), contract (it pulls in fast and opens slowly). Anchors: bell, margin, mouth, arm, tentacle, pedalium, column, foot, bud (tips, for an arm or a tentacle). Keyed parts: exumbrella, subumbrella, margin, lappets, velarium, rhopalia, rays, arm1-arm4, manubrium, lips, pedalia, stomach, pouches, canals, gonads, column, tubercles, beads, stalk, pedalDisc, basalDisc, oralDisc, hypostome, mouth, tentacles, bud1, food; cut open, mesoglea, ringCanal, pharynx, mesenteries, ectoderm, endoderm, cavity.',
@@ -3577,7 +3845,7 @@ export const Cnidarian = component({
   presets: "asset",
   fixes: { outline: "outline" },
   blends: ["facing"],
-  render: (p: Props, ctx) => drawCnidarian(buildIn(p, ctx)),
+  render: renderCnidarian,
   anchors: (p: Props, ctx) => cnidarianAnchors(buildIn(p, ctx)),
   bounds: (p: Props) => cnidarianBounds(buildOf(p)),
 });
