@@ -602,7 +602,7 @@ export function cactusStemSection(
     a.pit === undefined
   ) {
     throw new RenderError(
-      `this cactus's stem has no measured section (its diameter, chlorenchyma, cuticle, hypodermis and stomatal pits); leave "section" out`,
+      `this cactus's stem has no measured section (its diameter, chlorenchyma, cuticle, hypodermis and stomatal pits)`,
       "section",
     );
   }

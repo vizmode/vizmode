@@ -939,7 +939,7 @@ export function petioleSection(b: PlantBuild): Whole {
   const canals = leaf.canals;
   if (canals <= 0) {
     throw new RenderError(
-      `this species' leaf stalk has no measured section (its air canals); cut its leaf ("organ": "leaf") instead`,
+      `this species' leaf stalk has no measured section (its air canals)`,
       "section",
     );
   }

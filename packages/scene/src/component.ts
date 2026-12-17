@@ -603,6 +603,13 @@ export interface ComponentSpec<P> {
    * so does a dot of Dots at one. An anchor left out shows whole.
    */
   shown?(props: P, ctx: RenderContext): Readonly<Record<string, number>>;
+  /**
+   * Parts the node draws at other moments but not now, each with why
+   * and when it shows: a plant still a seed has no crown yet. A name
+   * that reaches for one, a label's or a focus's, is refused with that,
+   * rather than with "no such part". A part drawn now is never listed.
+   */
+  absent?(props: P, ctx: RenderContext): Readonly<Record<string, string>>;
   /** Makes the node a control the user can move in the viewer. */
   control?(props: P, ctx: RenderContext): Control;
   /**

@@ -22,12 +22,13 @@ import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element } from "./draw.ts";
 import { group, named, path } from "./draw.ts";
-import { RenderError } from "./flatten.ts";
-import type { Vec } from "./geometry.ts";
+import { RenderError, placement } from "./flatten.ts";
+import type { Matrix, Vec } from "./geometry.ts";
+import { IDENTITY, apply, multiply } from "./geometry.ts";
 import { clamp, lerp, smoothstep } from "./kit.ts";
 import { keptPart } from "./memo.ts";
 import * as P from "./path.ts";
-import { drawInset, insetShown } from "./plant-inset.ts";
+import { LEGIBLE, drawInset, insetShown, small } from "./plant-inset.ts";
 import { drawOrgan, organBounds } from "./plant-close.ts";
 import {
   drawCapsule,
@@ -1000,7 +1001,7 @@ function refuse(p: Props, b: PlantBuild): void {
   if (p.organ === "petiole") {
     if (form !== "aquatic") {
       throw new RenderError(
-        `"organ": "petiole" cuts an aquatic's leaf stalk through its air canals, and ${called}'s stalks are not cut here; cut its leaf ("organ": "leaf") instead`,
+        `"organ": "petiole" cuts an aquatic's leaf stalk through its air canals, and ${called}'s stalks are not cut here${cutInstead(p, "petiole")}`,
         "organ",
       );
     }
@@ -1152,7 +1153,7 @@ function refuse(p: Props, b: PlantBuild): void {
   }
   if (p.organ === "fruit" && p.section) {
     throw new RenderError(
-      `a fruit is not cut here: cut its seed ("organ": "seed"), or leave "section" out to draw the fruit whole`,
+      `a fruit is not cut here; leave "section" out to draw the fruit whole${cutInstead(p, "fruit")}`,
       "section",
     );
   }
@@ -1925,6 +1926,15 @@ export interface Whole {
   readonly els: Element[];
   readonly pts: Vec[];
   readonly anchors: Record<string, Vec>;
+  /**
+   * Names its drawing keys that are there too small to read: no part
+   * to point at, though drawn so that it grows on from where it was.
+   */
+  readonly unseen?: ReadonlySet<string>;
+  /** Names it boxes itself: under the lens, the lens's of a name the plant draws too. */
+  readonly parts?: Readonly<
+    Record<string, readonly [number, number, number, number]>
+  >;
 }
 
 /** The ground under a herb, and with `roots` its roots in the soil cut away, as they are at `grow`. */
@@ -2091,7 +2101,7 @@ function wholeOf(
 ): Whole {
   if (p.organ !== undefined) {
     return p.section
-      ? sectionOf(p.organ, b, st.wilt, ctx)
+      ? sectionOf(p, p.organ, b, st.wilt, ctx)
       : drawOrgan(p.organ, b, st, p.grow !== undefined, ctx);
   }
   const roots = p.roots ?? false;
@@ -2106,11 +2116,166 @@ function wholeOf(
     return whole;
   }
   const inset = drawInset(b, st, box, k, roots, shown);
+  // While the lens shows, what the plant draws too small to read is no
+  // part to point at, but what the lens shows is.
+  const faint = unread(
+    whole,
+    LEGIBLE * (box[3] - box[1]),
+    small(b, st.grow, box, k, roots),
+  );
+  const lensBoxes = boxesOfKeys(inset.els);
+  const shows = new Set([
+    ...[...lensBoxes].filter(([, b]) => b !== undefined).map(([k]) => k),
+    ...Object.keys(inset.anchors),
+  ]);
+  const unseen = new Set([...faint].filter((name) => !shows.has(name)));
+  // A part the plant draws too faint to read is the lens's where it
+  // shows one of that name, as a seedling's roots.
+  const anchors = { ...inset.anchors };
+  for (const [name, at] of Object.entries(whole.anchors)) {
+    if (!faint.has(name)) {
+      anchors[name] = at;
+    }
+  }
+  // And a name both draw is the lens's, so that a label to the soil
+  // points at the lens's soil, not between it and the ground.
+  const plant = boxesOfKeys(whole.els);
+  const parts: Record<string, Rect> = {};
+  for (const [name, b] of lensBoxes) {
+    if (b !== undefined && plant.has(name)) {
+      parts[name] = b;
+    }
+  }
   return {
     els: [...whole.els, ...inset.els],
     pts: [...whole.pts, ...inset.pts],
-    anchors: { ...inset.anchors, ...whole.anchors },
+    anchors,
+    unseen,
+    parts,
   };
+}
+
+/** Places, not parts: a plant has a foot and a top at every stage. */
+const PLACES = new Set(["base", "top"]);
+
+/**
+ * The names of a plant's parts it draws too small to read: a keyed
+ * part none of whose drawing spans `legible` units, and a point on no
+ * drawing of its own, while the whole plant is `tiny`.
+ */
+function unread(whole: Whole, legible: number, tiny: boolean): Set<string> {
+  const reach = reachOfKeys(whole.els);
+  const out = new Set<string>();
+  for (const name of [...reach.keys(), ...Object.keys(whole.anchors)]) {
+    const span = reach.get(name);
+    if (!PLACES.has(name) && (span === undefined ? tiny : span < legible)) {
+      out.add(name);
+    }
+  }
+  return out;
+}
+
+/**
+ * Each key in a drawing, and the most any element so keyed spans: the
+ * longer side of its box, less what a window clips away, as a lens's.
+ */
+function reachOfKeys(els: readonly Element[]): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const [key, b] of boxesOfKeys(els)) {
+    out.set(key, b === undefined ? 0 : Math.max(b[2] - b[0], b[3] - b[1]));
+  }
+  return out;
+}
+
+type Rect = [number, number, number, number];
+
+/** Each key in a drawing, and the box of what it draws, less what a window clips away. */
+function boxesOfKeys(els: readonly Element[]): Map<string, Rect | undefined> {
+  const out = new Map<string, Rect | undefined>();
+  const visit = (e: Element, m: Matrix, window?: Rect): Rect | undefined => {
+    const at = multiply(m, placement(e));
+    let inside = window;
+    if (e.kind === "group" && Array.isArray(e.clip) && e.clip.length === 4) {
+      const [x0, y0, x1, y1] = e.clip as readonly number[];
+      const [p, q] = [apply(at, x0!, y0!), apply(at, x1!, y1!)];
+      const own: Rect = [
+        Math.min(p[0], q[0]),
+        Math.min(p[1], q[1]),
+        Math.max(p[0], q[0]),
+        Math.max(p[1], q[1]),
+      ];
+      // Windows that do not meet leave nothing to see.
+      inside =
+        window === undefined
+          ? own
+          : (cut(own, window) ?? [Infinity, Infinity, -Infinity, -Infinity]);
+    }
+    let box: Rect | undefined;
+    const take = (b: Rect | undefined): void => {
+      if (b !== undefined) {
+        box =
+          box === undefined
+            ? b
+            : [
+                Math.min(box[0], b[0]),
+                Math.min(box[1], b[1]),
+                Math.max(box[2], b[2]),
+                Math.max(box[3], b[3]),
+              ];
+      }
+    };
+    if (e.kind === "group") {
+      for (const c of e.children) {
+        take(visit(c, at, inside));
+      }
+    } else if (e.kind === "path" && typeof e.d !== "string") {
+      for (const sub of e.d) {
+        for (let i = 0; i < sub.pts.length; i += 2) {
+          const [x, y] = apply(at, sub.pts[i]!, sub.pts[i + 1]!);
+          take([x, y, x, y]);
+        }
+      }
+      if (box !== undefined && inside !== undefined) {
+        box = cut(box, inside);
+      }
+    }
+    if (e.key !== undefined) {
+      const was = out.get(e.key);
+      const b = box;
+      out.set(
+        e.key,
+        was === undefined
+          ? b
+          : b === undefined
+            ? was
+            : [
+                Math.min(was[0], b[0]),
+                Math.min(was[1], b[1]),
+                Math.max(was[2], b[2]),
+                Math.max(was[3], b[3]),
+              ],
+      );
+    }
+    return box;
+  };
+  for (const e of els) {
+    visit(e, IDENTITY);
+  }
+  return out;
+}
+
+/** Where two boxes overlap, or undefined where they do not. */
+function cut(
+  a: readonly [number, number, number, number],
+  b: readonly [number, number, number, number],
+): [number, number, number, number] | undefined {
+  const o: [number, number, number, number] = [
+    Math.max(a[0], b[0]),
+    Math.max(a[1], b[1]),
+    Math.min(a[2], b[2]),
+    Math.min(a[3], b[3]),
+  ];
+  return o[0] <= o[2] && o[1] <= o[3] ? o : undefined;
 }
 
 /** The whole plant by its form, without the lens over its first stages. */
@@ -2138,34 +2303,169 @@ function formOf(
   }
 }
 
-/** The organs a form's drawing does not cut, and what to cut instead. */
+/** Props that move a plant without changing what parts it has. */
+const MOTIONS = [
+  "grow",
+  "open",
+  "wilt",
+  "sway",
+  "wind",
+  "days",
+  "year",
+  "season",
+  "light",
+  "catch",
+] as const;
+
+/** The organs a form's drawing does not cut, and why. */
 const UNCUT: Readonly<
   Partial<Record<PlantForm, Partial<Record<Organ, string>>>>
 > = {
   aquatic: {
-    stem: `a water lily's stem is its rhizome, in the mud, and is not cut here: cut a leaf's stalk ("organ": "petiole") or its leaf ("organ": "leaf")`,
+    stem: `a water lily's stem is its rhizome, in the mud, and is not cut here`,
     flower: `an aquatic's flower is not cut here: its many carpels sunk in the receptacle are unmeasured; leave "section" out to draw the flower whole`,
     seed: `an aquatic's seed is not cut here: its store (a perisperm) is unmeasured; leave "section" out to draw the seed whole`,
   },
   fern: {
-    leaf: `a fern's frond is not cut here: cut a sorus under it ("organ": "spores"), or leave "section" out to lay the frond out whole`,
-    stem: `a fern's stem is its rhizome, at the ground, and is not cut here: cut a sorus ("organ": "spores")`,
+    leaf: `a fern's frond is not cut here; leave "section" out to lay the frond out whole`,
+    stem: `a fern's stem is its rhizome, at the ground, and is not cut here`,
   },
   moss: {
-    stem: `a moss's stem is not cut here: cut its leaf ("organ": "leaf") or its capsule ("organ": "spores")`,
+    stem: `a moss's stem is not cut here`,
   },
   cactus: {
-    leaf: `a cactus's leaves are its spines, too fine to cut here: cut its stem ("organ": "stem"), which does a leaf's work, or leave "section" out to see an areole and its spines`,
-    flower: `a cactus's flower is not cut here: cut its stem ("organ": "stem"), or leave "section" out to see the flower whole`,
-    seed: `a cactus's seed is not cut here, its inside unmeasured: cut its stem ("organ": "stem"), or leave "section" out to see the seed whole`,
+    leaf: `a cactus's leaves are its spines, too fine to cut here, and its stem does a leaf's work; leave "section" out to see an areole and its spines`,
+    flower: `a cactus's flower is not cut here; leave "section" out to see the flower whole`,
+    seed: `a cactus's seed is not cut here, its inside unmeasured; leave "section" out to see the seed whole`,
   },
   grass: {
-    flower: `a grass's flowers, its spikelets, are not cut here: cut its leaf, its stem or its grain, or leave "section" out to see the spikelets whole`,
+    flower: `a grass's flowers, its spikelets, are not cut here; leave "section" out to see the spikelets whole`,
   },
 };
 
-/** An organ cut, by the organ and the plant's form. */
+/**
+ * An organ cut. A cut refused for want of measures says what else of
+ * the species is cut, so it names only what is.
+ */
 function sectionOf(
+  p: Props,
+  organ: Organ,
+  b: PlantBuild,
+  wilt = 0,
+  ctx?: RenderContext,
+): Whole {
+  try {
+    return cutOf(organ, b, wilt, ctx);
+  } catch (err) {
+    if (err instanceof RenderError && err.prop === "section") {
+      throw new RenderError(`${err.message}${cutInstead(p, organ)}`, "section");
+    }
+    throw err;
+  }
+}
+
+/** The organs a section may cut, and how a message names each of a species. */
+const CUTS: readonly Organ[] = [
+  "leaf",
+  "stem",
+  "flower",
+  "seed",
+  "root",
+  "spores",
+  "petiole",
+];
+
+function cutCalled(organ: Organ, b: PlantBuild): string {
+  switch (organ) {
+    case "stem":
+      return b.form === "tree" ? "its trunk" : "its stem";
+    case "root":
+      return "a root tip";
+    case "spores":
+      return b.form === "moss" ? "its capsule" : "a sorus";
+    case "petiole":
+      return "a leaf stalk";
+    case "leaf":
+      return b.leaf.kind === "needle" ? "a needle" : "its leaf";
+    default:
+      return `its ${organ}`;
+  }
+}
+
+/** Props that do not change what of a species is cut. */
+const UNCUT_PROPS = [
+  ...MOTIONS,
+  "organ",
+  "section",
+  "roots",
+  "outline",
+  "mood",
+] as const;
+
+const CUTTABLE = new Map<string, readonly (readonly [Organ, string])[]>();
+let probing = false;
+
+/** The organs this species is cut through, as a message names them. */
+function cuttable(p: Props, but: Organ | "fruit"): readonly string[] {
+  const still: Record<string, unknown> = { ...p };
+  for (const k of UNCUT_PROPS) {
+    delete still[k];
+  }
+  const key = JSON.stringify(still);
+  let out = CUTTABLE.get(key);
+  if (out === undefined) {
+    probing = true;
+    try {
+      out = CUTS.flatMap((organ) => {
+        try {
+          const b = buildOf(props.parse({ ...still, organ, section: true }));
+          cutOf(organ, b);
+          return [
+            [organ, `${cutCalled(organ, b)} ("organ": "${organ}")`],
+          ] as const;
+        } catch (err) {
+          if (err instanceof RenderError) {
+            return [];
+          }
+          throw err;
+        }
+      });
+    } finally {
+      probing = false;
+    }
+    if (CUTTABLE.size > 64) {
+      CUTTABLE.clear();
+    }
+    CUTTABLE.set(key, out);
+  }
+  return out.filter(([o]) => o !== but).map(([, said]) => said);
+}
+
+/**
+ * The end of a refused cut's message: what else of this species is cut,
+ * after the refusal's own way out, or in its place where it has none, as
+ * a stem has no whole to draw instead.
+ */
+function cutInstead(p: Props, organ: Organ | "fruit"): string {
+  if (probing) {
+    return "";
+  }
+  const others = cuttable(p, organ);
+  const list =
+    others.length < 2
+      ? others.join("")
+      : `${others.slice(0, -1).join(", ")} or ${others.at(-1)!}`;
+  const whole = organ !== "stem" && organ !== "root" && organ !== "petiole";
+  if (list === "") {
+    return whole
+      ? ""
+      : `; nothing else of it is cut here: leave "organ" and "section" out to draw the whole plant`;
+  }
+  return whole ? `, or cut ${list}` : `; cut ${list} instead`;
+}
+
+/** An organ cut, by the organ and the plant's form. */
+function cutOf(
   organ: Organ,
   b: PlantBuild,
   wilt = 0,
@@ -2198,7 +2498,7 @@ function sectionOf(
   }
   if (organ === "flower" && b.flower.type === "cone") {
     throw new RenderError(
-      `a cone is not cut here: leave "section" out to draw the cones whole, or cut a needle ("organ": "leaf")`,
+      `a cone is not cut here; leave "section" out to draw the cones whole`,
       "section",
     );
   }
@@ -2296,7 +2596,7 @@ function bounds(p: Props): readonly [number, number, number, number] {
   if (box === undefined) {
     if (p.organ !== undefined) {
       box = p.section
-        ? boxOf(sectionOf(p.organ, b).pts, 0.05)
+        ? boxOf(sectionOf(p, p.organ, b).pts, 0.05)
         : organBounds(p.organ, b, p.grow !== undefined);
     } else if (b.form === "tree") {
       box = treeBounds(b, p.roots ?? false, p.wind);
@@ -2359,9 +2659,126 @@ function anchorsOf(
   p: Props,
   ctx: RenderContext | undefined,
 ): Record<string, Vec> {
-  const b = buildOf(p);
-  return { ...wholeOf(p, b, stateOf(p, b), ctx).anchors };
+  return { ...nowOf(p, ctx).anchors };
 }
+
+let now: { key: string; ctx: unknown; whole: Whole } | undefined;
+
+/** The plant as drawn now, kept from its anchors for what it leaves out. */
+function nowOf(p: Props, ctx: RenderContext | undefined): Whole {
+  const key = JSON.stringify(p);
+  if (now?.key !== key || now.ctx !== ctx) {
+    const b = buildOf(p);
+    now = { key, ctx, whole: wholeOf(p, b, stateOf(p, b), ctx) };
+  }
+  return now.whole;
+}
+
+/** The names a drawing shows: the keys of what it draws and its anchors, but what is too small to read. */
+function namesIn(w: Whole): Set<string> {
+  const out = new Set(Object.keys(w.anchors));
+  for (const [name, span] of reachOfKeys(w.els)) {
+    if (span > 0) {
+      out.add(name);
+    }
+  }
+  for (const name of w.unseen ?? []) {
+    out.delete(name);
+  }
+  return out;
+}
+
+const STAGES = new Map<string, ReadonlyMap<string, readonly number[]>>();
+
+/** Each name the whole plant shows at some stage at rest, and those stages. */
+function stagesOf(
+  p: Props,
+  ctx: RenderContext | undefined,
+): ReadonlyMap<string, readonly number[]> {
+  const still: Record<string, unknown> = { ...p };
+  for (const m of MOTIONS) {
+    delete still[m];
+  }
+  const key = JSON.stringify(still);
+  let out = STAGES.get(key);
+  if (out === undefined) {
+    const at = new Map<string, number[]>();
+    for (let g = 0; g <= 6; g++) {
+      let names: Set<string>;
+      try {
+        const q = props.parse({ ...still, grow: g });
+        const b = buildOf(q);
+        names = namesIn(wholeOf(q, b, stateOf(q, b), ctx));
+      } catch (err) {
+        if (err instanceof RenderError) {
+          continue;
+        }
+        throw err;
+      }
+      for (const name of names) {
+        at.set(name, [...(at.get(name) ?? []), g]);
+      }
+    }
+    out = at;
+    if (STAGES.size > 64) {
+      STAGES.clear();
+    }
+    STAGES.set(key, out);
+  }
+  return out;
+}
+
+/** Stages as a reader says them: "from grow 3", "at grow 0 to 2", "at grow 5". */
+function stagesSaid(stages: readonly number[]): string {
+  const runs: [number, number][] = [];
+  for (const g of stages) {
+    const last = runs.at(-1);
+    if (last?.[1] === g - 1) {
+      last[1] = g;
+    } else {
+      runs.push([g, g]);
+    }
+  }
+  return runs
+    .map(([a, z]) =>
+      z === 6 && a > 0
+        ? `from grow ${a}`
+        : a === z
+          ? `at grow ${a}`
+          : `at grow ${a} to ${z}`,
+    )
+    .join(" and ");
+}
+
+/**
+ * The parts the whole plant draws at other stages but not at this one,
+ * each with when it shows: a seed has no crown, and a lens shows a
+ * seedling's parts only while the plant is too small to see whole.
+ */
+function absentOf(
+  p: Props,
+  ctx: RenderContext | undefined,
+): Record<string, string> {
+  if (p.organ !== undefined) {
+    return {};
+  }
+  const whole = nowOf(p, ctx);
+  const shown = namesIn(whole);
+  const grow = stateOf(p, buildOf(p)).grow;
+  const out: Record<string, string> = {};
+  for (const [name, stages] of stagesOf(p, ctx)) {
+    if (shown.has(name) || PLACES.has(name)) {
+      continue;
+    }
+    out[name] =
+      whole.unseen?.has(name) === true
+        ? `at grow ${round2(grow)} the plant draws it too small to read, while a lens shows its first stages; it reads ${stagesSaid(stages)}`
+        : `the plant draws it ${stagesSaid(stages)}, and grow is ${round2(grow)} here`;
+  }
+  return out;
+}
+
+const round2 = (v: number): number => Math.round(v * 100) / 100;
 
 /** A node's props resolved, for tests and measures. */
 export function plantBuild(given: Record<string, unknown>): PlantBuild {
@@ -2375,11 +2792,13 @@ export function plantState(given: Record<string, unknown>): PlantState {
 
 export const Plant = component({
   describe:
-    "A plant, built from its growth form and the organs every plant shares: root, stem, leaf, flower, fruit and seed. asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. form: herb (a soft stem, its leaves along it or from its base, its flowers at its top or in the axils of its leaves), tree (a trunk, its limbs and a crown of leaf masses), grass (a jointed stem, leaves in two ranks of sheath and strap blade, spikelets in a tassel and an ear, brace roots), fern (a crown of fronds from a rhizome, sori under them), moss (a carpet of leafy shoots, sporophytes with capsules on setae), cactus (a ribbed column of water storage, spines in areoles, arms, flowers and fruit at the tips) or aquatic (rooted in the mud from a rhizome, its leaves floating on long stalks, its flowers at the surface, its fruit drawn under). size: its height in centimeters. stem: width, color, hairs, nodes, climbs; a cactus's ribs, ribDepth, areoles (cm apart), spines, spine (cm), spineColor, arms, armsAt. leaf: kind (simple, compound, trap: two hinged lobes edged with cilia, trigger hairs inside, on a winged stalk; needle: a conifer's, in fascicles), length, width, widest (along it, 0 to 1), base (cuneate, rounded, cordate, auriculate, sheathing), apex (acute, acuminate, obtuse, rounded), margin (entire, serrate, lobed, wavy), teeth, lobes, sinus, venation (pinnate, triple, parallel), veins, petiole, arrangement (alternate, spiral, opposite, basal), leaflets (pairs), leaflet, tendrils, stipules, color, under, autumn; a trap's wing (its stalk's width), inner (its face's color), cilia, triggers (hairs a lobe), hair (cm), rise (degrees off the ground); a needle's fascicle (needles to a bundle), sheath (cm); an aquatic's wing (its round stalk's width) and canals (air canals in it). flower: type (cup, head, pea, catkin, spikelet, cone), parts, length, color, inner, blotch, stamens, ovary, stigma, locules, ovules, closes (shuts at night), where (terminal, axillary), count, disc and florets (of a head), discColor, tracks (a young head follows the sun), spread (degrees: a cup opening flat, its sepals outside its petals), male and maleColor (a conifer's pollen cones; its seed cones are its flowers). fruit: type (capsule, achenes, pod, acorn, ear, berry, cone), length, width, color, seeds, cup, stalk, rows (an ear's), husk, inner; a cone's scales and unripe (its green color). seed: length, width, color, germination (epigeal, hypogeal, bulb), cotyledons (1, 2, or a conifer's whorl of more), endosperm (true where it stores its food there), hilum, hull (the wall of an achene or acorn, micrometers), testa (the seed coat, micrometers), wing and wingColor (a conifer's seed's), aleurone (a grain's, micrometers), embryo (its share of the grain). root: type (taproot, fibrous, bulb, rhizome), depth, spread, bulb, nodules, brace (a grass's whorls of brace roots), anatomy (a root tip: diameter mm, cap µm, meristem, elongation and hairs mm from the tip, hairLength, cortex layers). frond (a fern's): length, stipe (its share), width, pinnae (pairs), segments, count, color, under, scales. spores (a fern's or a moss's): size (µm), color, sorus (mm), sori, indusium (reniform, none), sporangium (µm), annulus, count, prothallus (mm), seta, capsule, capsuleWidth, capsuleColor, calyptra, teeth. trunk: width, clear (to the first limb), furrowed, color, upper (the upper bole's color, where it differs). crown: width, shape (spreading, oval, round, flat), limbs, tortuous (0 to 1). deciduous: true drops the leaves of a tree in winter. roots: true cuts the soil away to show them. Counts that rest on whole numbers: grow (0 seed, 1 the root out, 2 the shoot up, 3 its first leaves, 4 leafy, 5 in flower, 6 in fruit; a tree from seedling to grown; while the plant is too small to see whole, a lens shows its seed and seedling up close), open (of a flower, 0 to 1; a catkin has nothing to open and refuses it), days (a day a count, midday on whole numbers; a flower that closes shuts each night), sway (a gust a count; wind, 0 to 1, how hard; a cactus refuses it), light (-1 left, 0 above, 1 right: a herb's or a grass's leaves turn to face it and its top bends to it), year (a year of a tree a count from midsummer; or season: summer, autumn, winter, spring), wilt (0 to 1), catch (a trap's prey, by its rule: 0 set, 1 a trigger hair touched once, remembered, nothing moves; 2 touched again within the half minute it remembers, so it snaps; 3 shut, its cilia a cage; 4 sealed round the prey; 5 digesting; 6 open again on the remains; on the whole plant the nearest trap, or up close). An aquatic neither sways nor wilts. mood: day, night (its flowers closed) or wilted. organ: leaf, flower, fruit or seed, drawn alone up close; grow 0 to 3 on a seed germinates it, on a cone grows it over its two seasons (0 at pollination, 1 a year on, 2 full size, 3 ripe and open, its winged seeds flying); spores on a fern or a moss, the sori or the capsules, grow 0 to 3 a spore growing; root, with section, a root tip cut along. section: true with organ cuts it, magnified: leaf (cuticle, upper epidermis, palisade, spongy mesophyll and its air spaces, chloroplasts, a vein with its xylem, phloem and bundle sheath, stomata and their guard cells, lower epidermis), stem (of a herb: epidermis, collenchyma, cortex, the ring of vascular bundles with xylem, cambium, phloem and fibers, pith or its hollow; of a tree, a young trunk, its rings at their measured width, twenty at most: bark, cambium, sapwood, heartwood, the yearly rings, rays, pores), flower (cut down its middle: tepals, stamens, ovary, locules, ovules, stigma; the receptacle of a head, its florets with their ovaries, anthers and chaff; the standard, wings, keel, calyx, the staminal tube of nine stamens with the free tenth, ovary, ovules, style and stigma), seed (seed coat, cotyledons or endosperm and embryo, the axis of the embryo, radicle and plumule, hilum, the pericarp of an achene or acorn); a trap's lobes (outer and inner epidermis, mesophyll, digestive glands, a trigger hair on its sensory cells); a needle (epidermis, hypodermis, folded mesophyll, resin canals and their epithelium, sunken stomata, endodermis, transfusion tissue, two bundles); a floating leaf, its stomata on top; petiole, an aquatic's leaf stalk across its air canals. A section refuses an organ its species has no measures for. Anchors: base, stem, top, leaf, flower, roots; on a tree, trunk and crown; up close: blade, midrib, rachis, tip, disc, ray, tepal, pistil, standard, keel, pod, capsule, achene, seeds, radicle, shoot, cotyledons, firstLeaves; cut: each part named above. Keyed parts: stem, leaves (leavesNear in front of the stem), blade, petiole, veins, rachis, leaflets, tendrils, stipules, cane, flower or flowers, outerTepal, innerTepal, blotch, filament, anther, ovary, stigma, head, rays, discFlorets, openFlorets, bracts, standard, wings, keel, calyx, pedicel, fruit, pod, capsule, seeds, cotyledons, seed, radicle, roots, nodules, bulb, tunic, basalPlate, soil, ground; on a tree, trunk, limbs, crown, falling; up close: midrib, catkins, femaleFlower, acorns, nut, cup, achene, openPod, hypocotyl, epicotyl, firstLeaves, hilum; a trap's trap, lobe, trapFace, triggerHairs, cilia, glands, prey, remains; a conifer's upperBark, fascicles, needles, sheath, pollenCones, seedCones, seedCone, scales, umbo, wing; an aquatic's mud, water, waterSurface, rhizome, scars, underside, peduncle, coil, petal, sepal; cut, under section: each part named above.",
+    "A plant, built from its growth form and the organs every plant shares: root, stem, leaf, flower, fruit and seed. asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. form: herb (a soft stem, its leaves along it or from its base, its flowers at its top or in the axils of its leaves), tree (a trunk, its limbs and a crown of leaf masses), grass (a jointed stem, leaves in two ranks of sheath and strap blade, spikelets in a tassel and an ear, brace roots), fern (a crown of fronds from a rhizome, sori under them), moss (a carpet of leafy shoots, sporophytes with capsules on setae), cactus (a ribbed column of water storage, spines in areoles, arms, flowers and fruit at the tips) or aquatic (rooted in the mud from a rhizome, its leaves floating on long stalks, its flowers at the surface, its fruit drawn under). size: its height in centimeters. stem: width, color, hairs, nodes, climbs; a cactus's ribs, ribDepth, areoles (cm apart), spines, spine (cm), spineColor, arms, armsAt. leaf: kind (simple, compound, trap: two hinged lobes edged with cilia, trigger hairs inside, on a winged stalk; needle: a conifer's, in fascicles), length, width, widest (along it, 0 to 1), base (cuneate, rounded, cordate, auriculate, sheathing), apex (acute, acuminate, obtuse, rounded), margin (entire, serrate, lobed, wavy), teeth, lobes, sinus, venation (pinnate, triple, parallel), veins, petiole, arrangement (alternate, spiral, opposite, basal), leaflets (pairs), leaflet, tendrils, stipules, color, under, autumn; a trap's wing (its stalk's width), inner (its face's color), cilia, triggers (hairs a lobe), hair (cm), rise (degrees off the ground); a needle's fascicle (needles to a bundle), sheath (cm); an aquatic's wing (its round stalk's width) and canals (air canals in it). flower: type (cup, head, pea, catkin, spikelet, cone), parts, length, color, inner, blotch, stamens, ovary, stigma, locules, ovules, closes (shuts at night), where (terminal, axillary), count, disc and florets (of a head), discColor, tracks (a young head follows the sun), spread (degrees: a cup opening flat, its sepals outside its petals), male and maleColor (a conifer's pollen cones; its seed cones are its flowers). fruit: type (capsule, achenes, pod, acorn, ear, berry, cone), length, width, color, seeds, cup, stalk, rows (an ear's), husk, inner; a cone's scales and unripe (its green color). seed: length, width, color, germination (epigeal, hypogeal, bulb), cotyledons (1, 2, or a conifer's whorl of more), endosperm (true where it stores its food there), hilum, hull (the wall of an achene or acorn, micrometers), testa (the seed coat, micrometers), wing and wingColor (a conifer's seed's), aleurone (a grain's, micrometers), embryo (its share of the grain). root: type (taproot, fibrous, bulb, rhizome), depth, spread, bulb, nodules, brace (a grass's whorls of brace roots), anatomy (a root tip: diameter mm, cap µm, meristem, elongation and hairs mm from the tip, hairLength, cortex layers). frond (a fern's): length, stipe (its share), width, pinnae (pairs), segments, count, color, under, scales. spores (a fern's or a moss's): size (µm), color, sorus (mm), sori, indusium (reniform, none), sporangium (µm), annulus, count, prothallus (mm), seta, capsule, capsuleWidth, capsuleColor, calyptra, teeth. trunk: width, clear (to the first limb), furrowed, color, upper (the upper bole's color, where it differs). crown: width, shape (spreading, oval, round, flat), limbs, tortuous (0 to 1). deciduous: true drops the leaves of a tree in winter. roots: true cuts the soil away to show them. Counts that rest on whole numbers: grow (0 seed, 1 the root out, 2 the shoot up, 3 its first leaves, 4 leafy, 5 in flower, 6 in fruit; a tree from seedling to grown; while the plant is too small to see whole, a lens shows its seed and seedling up close), open (of a flower, 0 to 1; a catkin has nothing to open and refuses it), days (a day a count, midday on whole numbers; a flower that closes shuts each night), sway (a gust a count; wind, 0 to 1, how hard; a cactus refuses it), light (-1 left, 0 above, 1 right: a herb's or a grass's leaves turn to face it and its top bends to it), year (a year of a tree a count from midsummer; or season: summer, autumn, winter, spring), wilt (0 to 1), catch (a trap's prey, by its rule: 0 set, 1 a trigger hair touched once, remembered, nothing moves; 2 touched again within the half minute it remembers, so it snaps; 3 shut, its cilia a cage; 4 sealed round the prey; 5 digesting; 6 open again on the remains; on the whole plant the nearest trap, or up close). An aquatic neither sways nor wilts. mood: day, night (its flowers closed) or wilted. organ: leaf, flower, fruit or seed, drawn alone up close; grow 0 to 3 on a seed germinates it, on a cone grows it over its two seasons (0 at pollination, 1 a year on, 2 full size, 3 ripe and open, its winged seeds flying); spores on a fern or a moss, the sori or the capsules, grow 0 to 3 a spore growing; root, with section, a root tip cut along. section: true with organ cuts it, magnified: leaf (cuticle, upper epidermis, palisade, spongy mesophyll and its air spaces, chloroplasts, a vein with its xylem, phloem and bundle sheath, stomata and their guard cells, lower epidermis), stem (of a herb: epidermis, collenchyma, cortex, the ring of vascular bundles with xylem, cambium, phloem and fibers, pith or its hollow; of a tree, a young trunk, its rings at their measured width, twenty at most: bark, cambium, sapwood, heartwood, the yearly rings, rays, pores), flower (cut down its middle: tepals, stamens, ovary, locules, ovules, stigma; the receptacle of a head, its florets with their ovaries, anthers and chaff; the standard, wings, keel, calyx, the staminal tube of nine stamens with the free tenth, ovary, ovules, style and stigma), seed (seed coat, cotyledons or endosperm and embryo, the axis of the embryo, radicle and plumule, hilum, the pericarp of an achene or acorn); a trap's lobes (outer and inner epidermis, mesophyll, digestive glands, a trigger hair on its sensory cells); a needle (epidermis, hypodermis, folded mesophyll, resin canals and their epithelium, sunken stomata, endodermis, transfusion tissue, two bundles); a floating leaf, its stomata on top; petiole, an aquatic's leaf stalk across its air canals. A section refuses an organ its species has no measures for, and names what of the species is cut. A part is named only while it is drawn to read: under the lens, the seedling's; a name for one not drawn yet is refused with the stage it shows at. Anchors: base, stem, top, leaf, flower, roots; on a tree, trunk and crown; up close: blade, midrib, rachis, tip, disc, ray, tepal, pistil, standard, keel, pod, capsule, achene, seeds, radicle, shoot, cotyledons, firstLeaves; cut: each part named above. Keyed parts: stem, leaves (leavesNear in front of the stem), blade, petiole, veins, rachis, leaflets, tendrils, stipules, cane, flower or flowers, outerTepal, innerTepal, blotch, filament, anther, ovary, stigma, head, rays, discFlorets, openFlorets, bracts, standard, wings, keel, calyx, pedicel, fruit, pod, capsule, seeds, cotyledons, seed, radicle, roots, nodules, bulb, tunic, basalPlate, soil, ground; on a tree, trunk, limbs, crown, falling; up close: midrib, catkins, femaleFlower, acorns, nut, cup, achene, openPod, hypocotyl, epicotyl, firstLeaves, hilum; a trap's trap, lobe, trapFace, triggerHairs, cilia, glands, prey, remains; a conifer's upperBark, fascicles, needles, sheath, pollenCones, seedCones, seedCone, scales, umbo, wing; an aquatic's mud, water, waterSurface, rhizome, scars, underside, peduncle, coil, petal, sepal; cut, under section: each part named above.",
   props,
   presets: "asset",
   fixes: { outline: "outline" },
   render: (p: Props, ctx) => render(p, ctx),
   anchors: (p: Props, ctx) => anchorsOf(p, ctx),
+  absent: (p: Props, ctx) => absentOf(p, ctx),
+  parts: (p: Props, ctx) => ({ ...nowOf(p, ctx).parts }),
   bounds: (p: Props) => bounds(p),
 });

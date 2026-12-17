@@ -443,7 +443,7 @@ function stemSection(b: PlantBuild): Whole {
     a.count === undefined
   ) {
     throw new RenderError(
-      `this species' stem has no measured section (its bundles counted in a ring); leave "section" out, or cut its leaf or seed`,
+      `this species' stem has no measured section (its bundles counted in a ring)`,
       "section",
     );
   }
@@ -645,7 +645,7 @@ function woodSection(b: PlantBuild): Whole {
   const a = b.trunk.anatomy;
   if (a?.rings === undefined) {
     throw new RenderError(
-      `this tree's wood has no measured section (its rings); leave "section" out, or cut its leaf or seed`,
+      `this tree's wood has no measured section (its rings)`,
       "section",
     );
   }
@@ -813,7 +813,7 @@ function flowerSection(b: PlantBuild): Whole {
   const fl = b.flower;
   if (fl.type === "catkin") {
     throw new RenderError(
-      `a catkin's flowers are too small to cut here; draw them whole with "organ": "flower", or cut the leaf, stem or seed`,
+      `a catkin's flowers are too small to cut here; leave "section" out to draw them whole`,
       "section",
     );
   }

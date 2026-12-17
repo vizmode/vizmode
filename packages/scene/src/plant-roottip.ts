@@ -66,7 +66,7 @@ export function rootTipSection(b: PlantBuild): Whole {
     a.hairs === undefined
   ) {
     throw new RenderError(
-      `this species' root tip has no measured section (its diameter, cap, meristem, elongation zone and where its hairs start); leave "section" out, or cut its leaf, stem or seed`,
+      `this species' root tip has no measured section (its diameter, cap, meristem, elongation zone and where its hairs start)`,
       "section",
     );
   }

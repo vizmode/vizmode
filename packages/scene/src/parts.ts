@@ -572,12 +572,14 @@ export function elementNames(marks: readonly Mark[], node: string): string[] {
  * parts, its component's anchors and its keyed elements.
  */
 export function describeNames(info: NodeInfo, marks: readonly Mark[]): string {
-  const parts = Object.keys(info.parts);
+  // What it draws at other moments is not what it has now.
+  const now = (n: string): boolean => info.absent?.[n] === undefined;
+  const parts = Object.keys(info.parts).filter(now);
   const anchors = Object.keys(info.anchors).filter(
-    (a) => !BOX_POINT_NAMES.has(a),
+    (a) => !BOX_POINT_NAMES.has(a) && now(a),
   );
   const elements = elementNames(marks, info.id).filter(
-    (e) => !parts.includes(e) && !anchors.includes(e),
+    (e) => !parts.includes(e) && !anchors.includes(e) && now(e),
   );
   const lists = [
     parts.length > 0 ? `parts ${clip(parts)}` : "",

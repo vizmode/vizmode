@@ -45,7 +45,7 @@ interface Whole {
 }
 
 /** The share of the box's height a thing must span to read: about 20 pixels of a story's frame. */
-const LEGIBLE = 0.05;
+export const LEGIBLE = 0.05;
 
 /** The stage the lens is fitted to: the root out and the shoot breaking the ground. */
 const SHOOT = 1.25;
@@ -54,7 +54,7 @@ const SHOOT = 1.25;
 const RIM = "#8c8c8c";
 
 /** Whether the plant at a stage is too small to read at its true size. */
-function small(
+export function small(
   b: PlantBuild,
   grow: number,
   box: readonly [number, number, number, number],
@@ -307,9 +307,13 @@ export function drawInset(
       ...lines,
     ]),
   ];
+  // A point the frame clips away is on nothing drawn.
   const anchors: Record<string, Vec> = { inset: [fx, fy] };
   for (const [name, p] of Object.entries(close.anchors)) {
-    anchors[name] = at(p);
+    const [x, y] = at(p);
+    if (x >= frame[0] && x <= frame[2] && y >= frame[1] && y <= frame[3]) {
+      anchors[name] = [x, y];
+    }
   }
   return {
     els,

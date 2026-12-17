@@ -361,7 +361,10 @@ async function drawnParts(c: Case): Promise<Case["parts"]> {
     const missing = f.issues
       .filter((x) => x.severity === "error" && x.node === "c")
       .map(
-        (x) => /names "f\.([^"]+)", but "f" has no part/.exec(x.message)?.[1],
+        (x) =>
+          /names "f\.([^"]+)", but "f(?:" has no part|\.[^"]+" is not drawn now)/.exec(
+            x.message,
+          )?.[1],
       )
       .filter((k) => k !== undefined);
     if (missing.length === 0) {

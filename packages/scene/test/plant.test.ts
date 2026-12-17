@@ -894,6 +894,126 @@ void suite("Plant", () => {
     }
   });
 
+  void test("a refused cut names only what its species is cut through", () => {
+    const plant = STANDARD_COMPONENTS.get("Plant")!;
+    // Why a cut is refused, or undefined where it draws.
+    const refusal = (asset: string, organ: string): string | undefined => {
+      try {
+        plant.render(
+          plant.props.parse({ ...body(asset).build, organ, section: true }),
+          undefined as never,
+        );
+        return undefined;
+      } catch (err) {
+        return (err as Error).message;
+      }
+    };
+    const organs = ["leaf", "stem", "flower", "seed", "root", "spores"];
+    for (const asset of SPECIES) {
+      const cut = [...organs, "petiole"].filter(
+        (o) => refusal(asset, o) === undefined,
+      );
+      for (const organ of [...organs, "fruit", "petiole"]) {
+        const why = refusal(asset, organ);
+        if (
+          why === undefined ||
+          !/not cut here|no measured section/.test(why)
+        ) {
+          continue;
+        }
+        const named = [...why.matchAll(/\("organ": "(\w+)"\)/g)].map(
+          (m) => m[1]!,
+        );
+        assert.deepEqual(
+          named,
+          cut.filter((o) => o !== organ),
+          `${asset} ${organ}: ${why}`,
+        );
+      }
+    }
+  });
+
+  void test("a part is named only while it is drawn to read", async () => {
+    const label = (props: Record<string, unknown>, part: string) =>
+      evaluateScene(
+        {
+          ...scene(props),
+          nodes: [
+            { id: "n", use: "Plant", props },
+            {
+              id: "c",
+              use: "Callouts",
+              props: { labels: [{ to: `n.${part}`, text: part }] },
+            },
+          ],
+        },
+        STANDARD_COMPONENTS,
+        shaper,
+        { assets: PINS },
+      );
+    const refused = async (
+      props: Record<string, unknown>,
+      part: string,
+      says: RegExp,
+    ) => {
+      await label(props, part).pending;
+      const e = errors(label(props, part));
+      assert.equal(e.length, 1, `${part} ${JSON.stringify(props)}`);
+      assert.match(e[0]!, new RegExp(`"n\\.${part}" is not drawn now`));
+      assert.match(e[0]!, says, e[0]);
+    };
+    const named = async (props: Record<string, unknown>, part: string) => {
+      await label(props, part).pending;
+      assert.deepEqual(errors(label(props, part)), [], part);
+    };
+    // A tree still a seed in the lens has no trunk, limbs or crown to
+    // point at, though drawn so that it grows on from there; it reads
+    // once the lens is gone. A pine is slower to read than an oak.
+    for (const [asset, stages] of [
+      ["scots_pine", [0.5, 1.5, 2.5]],
+      ["english_oak", [0.5, 1.5]],
+    ] as const) {
+      for (const grow of stages) {
+        for (const part of ["trunk", "limbs", "crown"]) {
+          await refused(
+            { asset, grow, roots: true },
+            part,
+            /too small to read.*reads from grow 3/,
+          );
+        }
+      }
+      await named({ asset, grow: 3.5 }, "crown");
+    }
+    // A herb's stem the same, while its seed and root show in the lens.
+    await refused({ asset: "garden_pea", grow: 1 }, "stem", /from grow 3/);
+    await named({ asset: "garden_pea", grow: 1 }, "radicle");
+    await named({ asset: "garden_pea", grow: 1 }, "cane");
+    // The seedling's roots are the lens's while the plant's are too
+    // small to read, and the plant's once it is grown.
+    const roots = async (grow: number) => {
+      const f = await drawn({ asset: "scots_pine", grow, roots: true });
+      const info = f.nodes.get("n")!;
+      return info.anchors["roots"]!;
+    };
+    const [lens, grown] = [await roots(2.5), await roots(4)];
+    assert.ok(lens[1] > grown[1], "the lens's roots, above the ground");
+    // A part of another stage says when it shows.
+    await refused({ asset: "garden_tulip", grow: 3 }, "flower", /from grow 4/);
+    await refused({ asset: "scots_pine", grow: 4 }, "seed", /at grow 0 to 2/);
+    // An anchor goes with its part, and a focus on it is refused too.
+    const seed = await drawn({ asset: "scots_pine", grow: 0.5 });
+    const info = seed.nodes.get("n")!;
+    assert.equal(info.anchors["crown"], undefined);
+    assert.match(info.absent!["crown"]!, /reads from grow 3/);
+    const focused = evaluateScene(
+      { ...scene({ asset: "scots_pine", grow: 0.5 }), focus: ["n.crown"] },
+      STANDARD_COMPONENTS,
+      shaper,
+      { assets: PINS },
+    );
+    assert.match(errors(focused).join(), /"n\.crown" is not drawn now/);
+  });
+
   void test("the motion counts rest on whole numbers", () => {
     const tulip = (days: number) =>
       plantState({ flower: { closes: true }, days });

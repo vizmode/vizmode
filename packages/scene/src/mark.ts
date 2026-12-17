@@ -415,6 +415,8 @@ export interface NodeInfo {
    * 0 to 1, as a place behind a globe; see `Component.shown`.
    */
   readonly shown?: Readonly<Record<string, number>>;
+  /** Parts it draws at other moments but not now, each with why and when it shows; see `Component.absent`. */
+  readonly absent?: Readonly<Record<string, string>>;
   /**
    * Which parts are keyed elements of its drawing that other nodes name,
    * boxed as drawn; the rest are boxes laid over the drawing, as a Code

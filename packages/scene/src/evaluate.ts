@@ -1779,6 +1779,14 @@ function evaluatePass(
           );
         }
       }
+      let absent: Readonly<Record<string, string>> | undefined;
+      if (comp.absent !== undefined && d.versions === undefined) {
+        refillLoopBudget();
+        const named = comp.absent(props, ctx);
+        if (Object.keys(named).length > 0) {
+          absent = named;
+        }
+      }
       let control: Control | undefined;
       if (comp.control !== undefined) {
         try {
@@ -1878,6 +1886,7 @@ function evaluatePass(
         parts,
         anchors,
         ...(shown === undefined ? {} : { shown }),
+        ...(absent === undefined ? {} : { absent }),
         ...(control === undefined ? {} : { control }),
         ...(sound === undefined ? {} : { sound }),
         ...(link === undefined ? {} : { link }),
@@ -3228,6 +3237,8 @@ interface Drawn {
   readonly anchors: Record<string, Vec>;
   /** Anchors that do not wholly show, and how much of each does. */
   readonly shown?: Record<string, number>;
+  /** Parts not drawn now, with why and when they show. */
+  readonly absent?: Readonly<Record<string, string>>;
   readonly control?: Control;
   readonly sound?: Sound;
   readonly link?: string;
@@ -3958,7 +3969,11 @@ function unresolved(
   if (info === undefined || part === undefined) {
     return undefined;
   }
-  if (info.parts[part] !== undefined || info.anchors[part] !== undefined) {
+  const away = info.absent?.[part];
+  if (
+    away === undefined &&
+    (info.parts[part] !== undefined || info.anchors[part] !== undefined)
+  ) {
     return undefined;
   }
   // Expressions also read a node's size and one coordinate of a point.
@@ -3972,6 +3987,12 @@ function unresolved(
         ? `names "${ref.name}"`
         : `reads @${ref.name}`;
   const own = marks.get(node) ?? [];
+  if (away !== undefined) {
+    return {
+      ...(ref.prop === undefined ? {} : { prop: ref.prop }),
+      message: `${what}, but ${absentPart(node, part, away)}; ${describeNames(info, own)}`,
+    };
+  }
   const ambiguous = ambiguousPath(own, node, part);
   if (ambiguous !== undefined) {
     return {
@@ -4115,6 +4136,10 @@ export function partMarks(
   info: NodeInfo,
   marks: readonly Mark[],
 ): Mark[] | string {
+  const away = info.absent?.[part];
+  if (away !== undefined) {
+    return `${absentPart(id, part, away)}; ${describeNames(info, marks)}`;
+  }
   const ambiguous = ambiguousPath(marks, id, part);
   if (ambiguous !== undefined) {
     return ambiguous;
@@ -4136,6 +4161,11 @@ export function partMarks(
   }
   const names = [...Object.keys(info.parts), ...elementKeysOf(marks, id)];
   return `"${id}" has no part or keyed element "${part}"${suggest(part, names)}; ${describeNames(info, marks)}`;
+}
+
+/** Why a part a name reaches for is not there now, and when it shows. */
+function absentPart(id: string, part: string, why: string): string {
+  return `"${id}.${part}" is not drawn now: ${why}`;
 }
 
 /**
@@ -5259,6 +5289,7 @@ function place(
     parts: Record<string, Box>;
     anchors: Record<string, Vec>;
     shown?: Record<string, number>;
+    absent?: Readonly<Record<string, string>>;
     control?: Control;
     sound?: Sound;
     link?: string;
@@ -5288,6 +5319,7 @@ function place(
     scale,
     fixed: node.fixed === true,
     ...(d.shown === undefined ? {} : { shown: d.shown }),
+    ...(d.absent === undefined ? {} : { absent: d.absent }),
     ...(d.control === undefined ? {} : { control: d.control }),
     ...(d.sound === undefined ? {} : { sound: d.sound }),
     ...(d.link === undefined ? {} : { link: d.link }),
@@ -5698,6 +5730,10 @@ export function nameBox(
     return info.box;
   }
   const name = id.slice(dot + 1);
+  const away = info.absent?.[name];
+  if (away !== undefined) {
+    return `but ${absentPart(base, name, away)}; ${describeNames(info, marks)}`;
+  }
   const point = info.anchors[name];
   const part =
     info.parts[name] ??

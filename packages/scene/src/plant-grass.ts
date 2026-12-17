@@ -1354,7 +1354,7 @@ export function grassStemSection(b: PlantBuild): Whole {
     a.rind === undefined
   ) {
     throw new RenderError(
-      `this grass's stem has no measured section (its bundles counted, its diameter and its rind); leave "section" out`,
+      `this grass's stem has no measured section (its bundles counted, its diameter and its rind)`,
       "section",
     );
   }
