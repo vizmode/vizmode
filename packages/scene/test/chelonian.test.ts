@@ -409,4 +409,24 @@ void suite("Chelonian", () => {
       }
     }
   });
+
+  void test("a frame of a drive builds the head, legs and tail, the carapace kept", async () => {
+    // The carapace, most of what a turtle draws, is kept apart from the
+    // drives and moved up or down as the shell stands or splays.
+    for (const asset of TURTLES) {
+      for (const view of ["side", "above"]) {
+        for (const drive of ["neckOut", "lift", "legs", "stand", "splay"]) {
+          const { made, errors } = await builtByCount(
+            "Chelonian",
+            { asset, view },
+            drive,
+            PINS,
+          );
+          const name = `${asset} ${view} ${drive}`;
+          assert.deepEqual(errors, [], name);
+          assert.ok(made < 12500, `${name}: ${made}`);
+        }
+      }
+    }
+  });
 });

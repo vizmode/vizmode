@@ -1653,22 +1653,55 @@ function solve(b: InsectBuild) {
   return { cam, mo, body, head, wings };
 }
 
-/** What a walk and a wingbeat move: the legs, the wings and halteres. */
+/**
+ * What moves only the legs, the wings and halteres, or the body whole:
+ * the walk, the wingbeat, flying, spreading the wings and how high the
+ * body stands.
+ */
 interface Counts {
   readonly stride: number;
   readonly flap: number;
+  readonly fly: number;
+  readonly spread: number;
+  readonly raise: number;
+}
+
+function countsOf(b: InsectBuild): Counts {
+  const f = b.feeling;
+  return {
+    stride: b.stride,
+    flap: b.flap,
+    fly: f.fly,
+    spread: f.spread,
+    raise: f.raise,
+  };
+}
+
+/** A build at other counts. */
+function atCounts(b: InsectBuild, at: Counts): InsectBuild {
+  return {
+    ...b,
+    stride: at.stride,
+    flap: at.flap,
+    feeling: { ...b.feeling, fly: at.fly, spread: at.spread, raise: at.raise },
+  };
 }
 
 /** A drawing with what the counts move left as slots. */
 interface Drawn {
   readonly els: Element[];
   readonly slots: Slots<Counts>;
+  /** How high the body stands, raised as it was drawn. */
+  readonly height: number;
 }
 
 /**
  * An insect's elements at rest, with each leg, haltere and the wings as
- * slots drawn at the counts: a walk moves only the legs, a wingbeat only
- * the wings and halteres, and the head, thorax and abdomen hold still.
+ * slots drawn at the counts: a walk moves only the legs, a wingbeat,
+ * flying or spreading only the wings and halteres, and the head, thorax
+ * and abdomen hold still. Raised, the body moves up whole and the feet
+ * stay on the ground: the drawing is moved up (`drawPosed`) and the legs
+ * are drawn reaching down from where it was.
  */
 function drawnOf(b: InsectBuild): Drawn {
   const { cam, mo, body, head, wings } = solve(b);
@@ -1721,14 +1754,28 @@ function drawnOf(b: InsectBuild): Drawn {
   const far = (side: -1 | 1): boolean => !above && side === 1;
   const back: Element[] = [];
   const front: Element[] = [];
-  const legsAt = lastOf((stride: number) =>
-    stride === b.stride
-      ? body.legs.map(legEl)
-      : legsOf({ ...b, stride }, body.pl, body.thorax).map(legEl),
+  const f = b.feeling;
+  const legsAt = lastOf(
+    (at: Counts) => {
+      if (at.stride === b.stride && at.raise === f.raise && at.fly === f.fly) {
+        return body.legs.map(legEl);
+      }
+      const nb = atCounts(b, at);
+      if (at.raise === f.raise) {
+        return legsOf(nb, body.pl, body.thorax).map(legEl);
+      }
+      // Raised, in the frame of the body as drawn.
+      const now = bodyOf(nb);
+      const down: V3 = [0, 0, now.height - body.height];
+      return legsOf(nb, now.pl, now.thorax)
+        .map((l) => ({ ...l, joints: l.joints.map((j) => sub3(j, down)) }))
+        .map(legEl);
+    },
+    (x, y) => x.stride === y.stride && x.raise === y.raise && x.fly === y.fly,
   );
   for (const [i, l] of body.legs.entries()) {
     (above || far(l.side) ? back : front).push(
-      slots.slot((at) => legsAt(at.stride)[i], [legsAt(b.stride)[i]!]),
+      slots.slot((at) => legsAt(at)[i], [legsAt(countsOf(b))[i]!]),
     );
   }
   const motion = lastOf((flap: number) =>
@@ -1745,26 +1792,36 @@ function drawnOf(b: InsectBuild): Drawn {
   // The wings, by how near their middles are: far ones before the body,
   // near ones and those over the back after it.
   const bodyDepth = depth(cam, mid);
-  const wingsAt = lastOf((flap: number) => {
-    const ws = flap === b.flap ? wings : wingsOf(b, body, motion(flap));
-    const behind: Element[] = [];
-    const over: Element[] = [];
-    for (const { w, d } of ws
-      .map((w) => ({ w, d: depth(cam, wingPoint(w, 0.5, 0.1)) }))
-      .sort((x, y) => x.d - y.d)) {
-      const el = drawWing(b, cam, w, toner);
-      (d < bodyDepth - 1e-6 && !(above && d > bodyDepth - 0.3 * body.pl.L)
-        ? behind
-        : over
-      ).push(el);
-    }
-    return { behind, over };
-  });
+  const wingsAt = lastOf(
+    (at: Counts) => {
+      const ws =
+        at.flap === b.flap && at.fly === f.fly && at.spread === f.spread
+          ? wings
+          : wingsOf(
+              atCounts(b, { ...at, raise: f.raise }),
+              body,
+              motion(at.flap),
+            );
+      const behind: Element[] = [];
+      const over: Element[] = [];
+      for (const { w, d } of ws
+        .map((w) => ({ w, d: depth(cam, wingPoint(w, 0.5, 0.1)) }))
+        .sort((x, y) => x.d - y.d)) {
+        const el = drawWing(b, cam, w, toner);
+        (d < bodyDepth - 1e-6 && !(above && d > bodyDepth - 0.3 * body.pl.L)
+          ? behind
+          : over
+        ).push(el);
+      }
+      return { behind, over };
+    },
+    (x, y) => x.flap === y.flap && x.fly === y.fly && x.spread === y.spread,
+  );
   const behind = [
-    slots.slot((at) => wingsAt(at.flap).behind, wingsAt(b.flap).behind),
+    slots.slot((at) => wingsAt(at).behind, wingsAt(countsOf(b)).behind),
   ];
   const over = [
-    slots.slot((at) => wingsAt(at.flap).over, wingsAt(b.flap).over),
+    slots.slot((at) => wingsAt(at).over, wingsAt(countsOf(b)).over),
   ];
   const headFar: Element[] = [];
   const headNear: Element[] = [];
@@ -1847,6 +1904,7 @@ function drawnOf(b: InsectBuild): Drawn {
       ...over,
     ],
     slots,
+    height: body.height,
   };
 }
 
@@ -1854,11 +1912,23 @@ export function drawInsect(b: InsectBuild, rootKey = "insect"): Element[] {
   return drawPosed(b, drawnOf(b), rootKey);
 }
 
-/** A drawing at rest posed at the build's counts, in its root group. */
+/**
+ * A drawing at rest posed at the build's counts, in its root group,
+ * moved up by as much as the body stands higher than it was drawn.
+ */
 function drawPosed(b: InsectBuild, d: Drawn, rootKey = "insect"): Element[] {
-  const out = d.slots.posed(d.els, { stride: b.stride, flap: b.flap });
+  const out = d.slots.posed(d.els, countsOf(b));
   const flip = b.facing === "left" ? -1 : 1;
   const q = b.turn?.squash ?? 1;
+  const rise = bodyOf(b).height - d.height;
+  let up: Vec = [0, 0];
+  if (rise !== 0) {
+    const cam = cameraOf(b.view);
+    const [x0, y0] = project(cam, [0, 0, 0]);
+    const [x1, y1] = project(cam, [0, 0, rise]);
+    up = [flip * q * (x1 - x0), y1 - y0];
+  }
+  const x = (b.turn === undefined ? 0 : turnedX(b.turn, 0)) + up[0];
   return [
     group(
       {
@@ -1866,7 +1936,7 @@ function drawPosed(b: InsectBuild, d: Drawn, rootKey = "insect"): Element[] {
         trueColor: true,
         scaleWidth: true,
         ...(flip === 1 && q === 1 ? {} : { scale: [flip * q, 1] as Vec }),
-        ...(b.turn === undefined ? {} : { at: [turnedX(b.turn, 0), 0] as Vec }),
+        ...(x === 0 && up[1] === 0 ? {} : { at: [x, up[1]] as Vec }),
       },
       b.outline === undefined ? out : [silhouette(out, b.outline), ...out],
     ),
@@ -2197,11 +2267,23 @@ const KEPT = new WeakMap<readonly Element[], Drawn>();
  */
 function renderInsect(p: Props, ctx: RenderContext): Element[] {
   const b = buildIn(p, ctx);
-  const kept = keptPart("insect", { ...p, stride: 0, flap: 0 }, ctx, (q, c) => {
-    const d = drawnOf(buildIn(q, c));
-    KEPT.set(d.els, d);
-    return d.els;
-  });
+  const kept = keptPart(
+    "insect",
+    {
+      ...p,
+      stride: 0,
+      flap: 0,
+      fly: undefined,
+      spread: undefined,
+      raise: undefined,
+    },
+    ctx,
+    (q, c) => {
+      const d = drawnOf(buildIn(q, c));
+      KEPT.set(d.els, d);
+      return d.els;
+    },
+  );
   return drawPosed(b, KEPT.get(kept) ?? drawnOf(b));
 }
 

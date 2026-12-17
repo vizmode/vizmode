@@ -248,19 +248,34 @@ void suite("Arachnid", () => {
       assert.deepEqual(box(f), box(calm));
     }
     assert.deepEqual(box(sThreat), box(sCalm));
-    // A number given wins over the mood's.
+    // A number given wins over the mood's. The body drawn at the
+    // threat's height is then moved down to the one given, its legs
+    // drawn reaching from it, so each mark lies where calm's does but
+    // for rounding.
+    const given = draw({
+      ...SCORPION,
+      mood: "threat",
+      raise: 0.4,
+      rear: 0,
+      fangs: 0,
+      sting: 0,
+      open: 0,
+    }).marks;
     assert.deepEqual(
-      draw({
-        ...SCORPION,
-        mood: "threat",
-        raise: 0.4,
-        rear: 0,
-        fangs: 0,
-        sting: 0,
-        open: 0,
-      }).marks,
-      sCalm.marks,
+      given.map((m) => m.key),
+      sCalm.marks.map((m) => m.key),
     );
+    for (const [i, m] of given.entries()) {
+      const a = markBox(m);
+      const b = markBox(sCalm.marks[i]!);
+      const off = Math.max(
+        Math.abs(a.x0 - b.x0),
+        Math.abs(a.y0 - b.y0),
+        Math.abs(a.x1 - b.x1),
+        Math.abs(a.y1 - b.y1),
+      );
+      assert.ok(off < 1e-9, `${m.key}: ${off}`);
+    }
   });
 
   void test("facing left mirrors it", () => {
@@ -390,6 +405,26 @@ void suite("Arachnid", () => {
         const name = `${asset} ${view}`;
         assert.deepEqual(errors, [], name);
         assert.ok(made < 12500, `${name}: ${made}`);
+      }
+    }
+  });
+
+  void test("a frame of rising or baring the fangs builds the legs or the chelicerae, the body moved", async () => {
+    // Rising moves the body up whole, the drawing kept and moved, the
+    // legs and palps drawn reaching from it; the fangs are a slot.
+    for (const asset of ARACHNIDS) {
+      for (const view of ["side", "above"]) {
+        for (const drive of ["raise", "fangs"]) {
+          const { made, errors } = await builtByCount(
+            "Arachnid",
+            { asset, view },
+            drive,
+            PINS,
+          );
+          const name = `${asset} ${view} ${drive}`;
+          assert.deepEqual(errors, [], name);
+          assert.ok(made < 12500, `${name}: ${made}`);
+        }
       }
     }
   });

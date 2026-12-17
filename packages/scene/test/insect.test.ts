@@ -436,4 +436,27 @@ void suite("Insect", () => {
       }
     }
   });
+
+  void test("a frame of flying, spreading or rising builds the legs and wings, the body moved", async () => {
+    // Flying or spreading moves only the legs and wings, which are slots;
+    // rising moves the body up whole, the drawing kept and moved, and the
+    // legs reach down from it to the ground.
+    for (const asset of INSECTS) {
+      for (const view of ["side", "above"]) {
+        for (const drive of asset === "red_wood_ant"
+          ? ["raise"]
+          : ["fly", "spread", "raise"]) {
+          const { made, errors } = await builtByCount(
+            "Insect",
+            { asset, view },
+            drive,
+            PINS,
+          );
+          const name = `${asset} ${view} ${drive}`;
+          assert.deepEqual(errors, [], name);
+          assert.ok(made < 12500, `${name}: ${made}`);
+        }
+      }
+    }
+  });
 });
