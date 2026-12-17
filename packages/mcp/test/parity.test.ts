@@ -10,7 +10,11 @@
  * it to that (notebooks/ci.md, "2026-12-17: one picture, two
  * runtimes"). scripts/parity.ts does the same over every story on disk.
  *
- * The engine half needs `pnpm build`.
+ * The engine half runs what `pnpm build` wrote to dist/, and first
+ * builds it again in memory to check that dist/ holds what these
+ * sources build to: compared with stale isolates, a beat would differ
+ * for a reason that is no difference in the code. It checks rather than
+ * writes, since other suites read dist/ while this one runs.
  */
 
 import assert from "node:assert/strict";
@@ -21,11 +25,23 @@ import { after, before, suite, test } from "node:test";
 import { transform } from "esbuild";
 import type { TestHarness } from "wrangler";
 import { createTestHarness } from "wrangler";
-import { runCall } from "@vizmode/core";
-import { loadShaper } from "@vizmode/host-local";
+import type { Compiler, LibraryVersion } from "@vizmode/core";
+import { compileLibrary, runCall, withStandard } from "@vizmode/core";
+import {
+  EsbuildCompiler,
+  ResvgRasterizer,
+  VmLoader,
+  loadShaper,
+} from "@vizmode/host-local";
 import type { Beat } from "@vizmode/scene";
-import { EMPTY_SCENE, STANDARD_COMPONENTS, foldBeat } from "@vizmode/scene";
+import {
+  EMPTY_SCENE,
+  LIBM,
+  STANDARD_COMPONENTS,
+  foldBeat,
+} from "@vizmode/scene";
 import { Harness } from "../scripts/client.ts";
+import { engineModules, isolateCode } from "../scripts/isolate-options.ts";
 import { built } from "./stack.ts";
 
 const scene = fileURLToPath(new URL("../../scene/src/", import.meta.url));
@@ -110,6 +126,64 @@ const BEATS = [
   },
 ] as unknown as Beat[];
 
+/**
+ * A person's component that computes a power with ** and **=, on a
+ * value V8's pow and the scene's round to neighbors, and refuses to
+ * draw unless both give the scene's. Its triangle's corner is the
+ * power's last bit made wide, so a different bit is a different SVG.
+ */
+const POWER = `import { component, z, polygon } from "vizmode";
+export default component({
+  props: z.object({ want: z.number() }),
+  render: (p) => {
+    const e = 2.5;
+    const box = { v: 1049 / 997 };
+    box.v **= e;
+    const v = (1049 / 997) ** e;
+    if (v !== p.want || box.v !== p.want) {
+      throw new Error("the power gave " + v + " and " + box.v + ", not " + p.want);
+    }
+    const bit = (v - 1.13553578416883) * 1e15;
+    return polygon([[0, 0], [bit, 0], [0, 1]], { key: "t", fill: "teal" });
+  },
+});`;
+
+/**
+ * Fails, naming the command, unless the isolates in dist/ that this
+ * suite runs, the engine, the rasterizer and the compiler, are what
+ * these sources build to now.
+ */
+async function assertBuildCurrent(): Promise<void> {
+  const dist = new URL("../dist/", import.meta.url);
+  const now = {
+    "engine.modules.bin": await engineModules(),
+    "raster.isolate.js": await isolateCode("src/raster/entry.ts"),
+    "compiler.isolate.js": await isolateCode("src/compiler/entry.ts"),
+  };
+  const stale = Object.entries(now)
+    .filter(([file, code]) => {
+      const built = fs.readFileSync(new URL(file, dist));
+      const bytes =
+        typeof code === "string"
+          ? Buffer.from(code, "utf8")
+          : Buffer.from(code);
+      return !built.equals(bytes);
+    })
+    .map(([file]) => `dist/${file}`);
+  assert.deepEqual(
+    stale,
+    [],
+    `${stale.join(", ")} in packages/mcp is not what its sources build to now: it is stale, and this suite would compare these sources with other code; run \`pnpm build\` (or \`pnpm --filter @vizmode/mcp build\`) and run it again`,
+  );
+}
+
+/** The hosted compiler, Sucrase in its isolate, as the service compiles. */
+function hostedCompiler(harness: Harness): Compiler {
+  return {
+    compile: async (name, source) => (await harness.compile(name, source)).out,
+  };
+}
+
 void suite("one picture, two runtimes", () => {
   void test("the scene computes no transcendental function with Math's or **", async () => {
     const define = Object.fromEntries(
@@ -142,8 +216,10 @@ void suite("one picture, two runtimes", () => {
     () => {
       let server: TestHarness;
       let harness: Harness;
+      const rasterizer = new ResvgRasterizer();
 
       before(async () => {
+        await assertBuildCurrent();
         server = createTestHarness({
           workers: [
             {
@@ -155,7 +231,82 @@ void suite("one picture, two runtimes", () => {
       });
 
       after(async () => {
+        rasterizer.close();
         await server?.close();
+      });
+
+      void test("rasterizes to the same PNG, byte for byte, an edge resvg's native build draws otherwise", async () => {
+        // A straight segment written as a cubic, as the scene writes a
+        // polygon's sides, stroked: resvg 2.6.2's native build on Arm
+        // covers six of its edge pixels a step differently from its
+        // WebAssembly build. The local host draws with the latter.
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720"><rect width="1280" height="720" fill="#191919"/><path d="M448 504.93C378.67 384.84 309.33 264.76 240 144.67" fill="none" stroke="#9cc9f2" stroke-width="3.2"/></svg>`;
+        const local = await rasterizer.png(svg);
+        const hosted = (await harness.png(svg)).png;
+        assert.ok(Buffer.from(local).equals(Buffer.from(hosted)));
+      });
+
+      void test("a component's ** is the scene's pow, compiled either way and run in either runtime", async () => {
+        const want = LIBM.pow(1049 / 997, 2.5);
+        assert.notEqual(
+          (1049 / 997) ** 2.5,
+          want,
+          "V8 and the scene round this power alike now; choose another",
+        );
+        const compile = async (compiler: Compiler): Promise<LibraryVersion> => {
+          const out = await compileLibrary(
+            { Power: POWER },
+            undefined,
+            compiler,
+            STANDARD_COMPONENTS,
+          );
+          assert.ok("version" in out, JSON.stringify(out));
+          return { ...out.version, version: 1 };
+        };
+        const local = await compile(new EsbuildCompiler());
+        const hosted = await compile(hostedCompiler(harness));
+        for (const v of [local, hosted]) {
+          assert.doesNotMatch(v.compiled.Power!, /\*\*/);
+        }
+        const own = withStandard(
+          new VmLoader().load(new Map(Object.entries(local.compiled))),
+        );
+        const beat = {
+          script: [
+            { say: "A power." },
+            { add: [{ id: "p", use: "Power", props: { want } }] },
+          ],
+        } as unknown as Beat;
+        const folded = foldBeat(EMPTY_SCENE, beat, own);
+        const library = (n: number) => (n === 1 ? own : STANDARD_COMPONENTS);
+        const check = { folded, library: 1, inMotion: "warning" } as const;
+        const draw = {
+          tiles: [{ state: folded.end, library: 1 }],
+          width: 1280,
+        };
+        const here = await runCall("validate", check, library, loadShaper);
+        assert.deepEqual(here.errors, []);
+        const drawn = await runCall("draw", draw, library, loadShaper);
+        // The service's way: Sucrase's code, in the engine's isolate.
+        const versions = { 1: hosted.compiled };
+        const there = (await harness.engine("validate", versions, check)).out;
+        assert.deepEqual(there, JSON.parse(JSON.stringify(here)));
+        const remote = (
+          await harness.engine<{ svg: string }>("draw", versions, draw)
+        ).out;
+        assert.equal(remote.svg, drawn.svg);
+        // Stored before ** was lowered, the code is lowered as it loads.
+        const raw = await new EsbuildCompiler().compile("Power", POWER);
+        assert.ok("code" in raw);
+        assert.match(raw.code, /\*\*/);
+        const old = { 1: { Power: raw.code } };
+        const loaded = (await harness.engine("validate", old, check)).out;
+        assert.deepEqual(loaded, JSON.parse(JSON.stringify(here)));
+        const oldHere = withStandard(
+          new VmLoader().load(new Map(Object.entries(old[1]))),
+        );
+        const oldDrawn = await runCall("draw", draw, () => oldHere, loadShaper);
+        assert.equal(oldDrawn.svg, drawn.svg);
       });
 
       for (const [i, beat] of BEATS.entries()) {
@@ -185,6 +336,13 @@ void suite("one picture, two runtimes", () => {
               `the SVGs differ from byte ${at}: Node …${drawn.svg.slice(at - 80, at + 80)}… workerd …${remote.svg.slice(at - 80, at + 80)}…`,
             );
           }
+          // And the picture the model is given, local and hosted.
+          const local = await rasterizer.png(drawn.svg);
+          const hosted = (await harness.png(remote.svg)).png;
+          assert.ok(
+            Buffer.from(local).equals(Buffer.from(hosted)),
+            "the PNGs differ",
+          );
         });
       }
     },

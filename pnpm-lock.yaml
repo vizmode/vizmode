@@ -192,6 +192,9 @@ catalogs:
     '@resvg/resvg-js':
       specifier: ^2.6.2
       version: 2.6.2
+    '@resvg/resvg-wasm':
+      specifier: ^2.6.2
+      version: 2.6.2
     '@types/node':
       specifier: ^26.6.12
       version: 26.6.12
@@ -328,6 +331,9 @@ importers:
       '@resvg/resvg-js':
         specifier: 'catalog:'
         version: 2.6.2
+      '@resvg/resvg-wasm':
+        specifier: 'catalog:'
+        version: 2.6.2
       '@vizmode/core':
         specifier: workspace:*
         version: link:../core
@@ -375,7 +381,7 @@ importers:
         specifier: 'catalog:'
         version: 2.5.0
       '@resvg/resvg-wasm':
-        specifier: ^2.6.2
+        specifier: 'catalog:'
         version: 2.6.2
       '@vizmode/core':
         specifier: workspace:*

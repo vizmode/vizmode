@@ -121,6 +121,8 @@ export const STANDARD_NAMES: readonly string[] = [
 /** Every name the "vizmode" module exports (VIZMODE_MODULE), in its order. */
 export const VIZMODE_NAMES: readonly string[] = [
   "__loop",
+  "__pow",
+  "__powAssign",
   "component",
   "z",
   "path",

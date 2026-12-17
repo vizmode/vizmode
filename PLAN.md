@@ -28,7 +28,7 @@ A scene is evaluated by a single pure function: library code plus scene data plu
 - in the browser, so a dragged slider re-evaluates at 60 fps;
 - in a Cloudflare Dynamic Worker, for the hosted validation path.
 
-Text and math become vector paths inside the evaluator, so nothing in it depends on a DOM. Math is TeX rendered by MathJax 4 to SVG paths, with `\cssId{key}{…}` giving every term its key. Text is shaped by a bundled font through opentype.js. A frame is the primitive tree written as SVG and rasterized by resvg: `resvg-js` locally, `resvg-wasm` on Cloudflare.
+Text and math become vector paths inside the evaluator, so nothing in it depends on a DOM. Math is TeX rendered by MathJax 4 to SVG paths, with `\cssId{key}{…}` giving every term its key. Text is shaped by a bundled font through opentype.js. A frame is the primitive tree written as SVG and rasterized by resvg's WebAssembly build, `resvg-wasm`, on both hosts, so a picture the model judges is the same picture locally and hosted; the native build, `resvg-js`, rounds a few edge pixels otherwise, and draws only a local video's frames, which the service never draws (notebooks/ci.md, 2026-12-17).
 
 This answers the brief's §8 "where to dry-run" with neither of its options. There is no headless browser and no viewer round-trip. Validation needs no viewer, both hosts produce identical pixels, and video export later is just resvg frames fed to ffmpeg. The measurements behind this decision are in `notebooks/foundations.md`: MathJax renders keyed TeX to pure paths in 2–9 ms in Node, resvg renders it, and Worker Loader runs code loaded at runtime on Cloudflare. Playwright drops out of `host-local`.
 

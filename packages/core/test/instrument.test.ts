@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { guardLoops } from "../src/instrument.ts";
+import { parse } from "acorn";
+import type { Token } from "acorn";
+import { LIBM, powAssign, powOperator } from "@vizmode/scene";
+import { guardLoops, lowerPowers } from "../src/instrument.ts";
 
 /** Runs guarded code with a tick that counts, and returns its exports and the count. */
 function run(code: string, budget = Infinity) {
@@ -71,5 +74,132 @@ void suite("guardLoops", () => {
       exports.r = [o().a, add(1)(2)(3), strict() === undefined, exports.loose()];
     `);
     assert.deepEqual(exports.r, [1, 6, true, 1]);
+  });
+});
+
+/** Runs lowered code, its ** through the scene's helpers, and returns its exports. */
+function runLowered(code: string): Record<string, unknown> {
+  const require = (s: string) => {
+    assert.equal(s, "vizmode");
+    return { __pow: powOperator, __powAssign: powAssign, __loop: () => {} };
+  };
+  const module = { exports: {} as Record<string, unknown> };
+  // oxlint-disable-next-line typescript/no-implied-eval -- running lowered test code is the point
+  const body = new Function("module", "exports", "require", code);
+  (body as (...a: unknown[]) => void)(module, module.exports, require);
+  return module.exports;
+}
+
+/** Runs code as it is, ** and all. */
+function runNative(code: string): Record<string, unknown> {
+  const module = { exports: {} as Record<string, unknown> };
+  // oxlint-disable-next-line typescript/no-implied-eval -- running test code is the point
+  const body = new Function("module", "exports", code);
+  (body as (...a: unknown[]) => void)(module, module.exports);
+  return module.exports;
+}
+
+/** The ** and **= operators left in code. */
+function powTokens(code: string): string[] {
+  const tokens: Token[] = [];
+  parse(code, { ecmaVersion: "latest", sourceType: "script", onToken: tokens });
+  return tokens
+    .map((t) => (t as Token & { value?: unknown }).value ?? t.type.label)
+    .filter((v) => v === "**" || v === "**=") as string[];
+}
+
+void suite("lowerPowers", () => {
+  const FORMS = `
+    "use strict";
+    let x = 3, n = 0;
+    const o = { p: 2, q: { r: 5 }, list: [1, 2, 3] };
+    const f = () => (n++, o);
+    class C {
+      #v = 2;
+      w = 3;
+      bump() { this.#v **= 3; this.w **= 2; return [this.#v, this.w]; }
+    }
+    class D extends C { up() { return super.bump(); } }
+    let i = 0;
+    x **= 2;
+    o.p **= 3;
+    o["q"].r **= 2;
+    f().p **= 2;
+    o.list[i++] **= 3;
+    exports.r = [
+      2 ** 10, (-2) ** 3, 2 ** -1, 2 ** 3 ** 2, (2 ** 3) ** 2, -(2 ** 2),
+      x, o.p, o.q.r, n, o.list, i,
+      new D().up(),
+      "3" ** 2, ({ valueOf: () => 4 }) ** 0.5,
+      2n ** 64n, (-3n) ** 3n,
+      [1, 2, 3].map((v) => v ** 2),
+      \`\${2 ** 5}\`,
+      0 ** 0, NaN ** 0, 1 ** Infinity, (-0) ** -1,
+      "a ** b", /* 9 ** 9 */ 7,
+    ];
+  `;
+
+  void test("means what ** means, every form of it", () => {
+    const lowered = lowerPowers(FORMS);
+    assert.deepEqual(powTokens(lowered), []);
+    const want = runNative(FORMS).r as unknown[];
+    const got = runLowered(lowered).r as unknown[];
+    assert.equal(got.length, want.length);
+    want.forEach((w, k) => {
+      assert.deepEqual(got[k], w, `item ${k}`);
+    });
+    // f() ran once, and i++ once: each evaluated as the operator does.
+    assert.equal(got[9], 1);
+    assert.equal(got[11], 1);
+  });
+
+  void test("computes the power with the scene's pow, not the runtime's", () => {
+    // V8's pow and the scene's round this one to neighbors.
+    const [x, y] = [1049 / 997, 2.5];
+    assert.notEqual(x ** y, LIBM.pow(x, y));
+    const got = runLowered(
+      lowerPowers(`let v = 2.5; let b = { v: 1049 / 997 }; b.v **= v;
+        exports.r = [(1049 / 997) ** v, b.v];`),
+    ).r;
+    assert.deepEqual(got, [LIBM.pow(x, y), LIBM.pow(x, y)]);
+  });
+
+  void test("refuses BigInt mixed with a number, and a negative BigInt power", () => {
+    const code = lowerPowers(
+      `exports.mix = () => 2n ** 2; exports.neg = () => 2n ** -1n;`,
+    );
+    const r = runLowered(code) as Record<string, () => unknown>;
+    assert.throws(() => r.mix!(), TypeError);
+    assert.throws(() => r.neg!(), RangeError);
+  });
+
+  void test("leaves code with no ** as it was, and lowers once", () => {
+    const plain = `exports.a = 2 * 3; // a ** in a comment\nexports.b = "**";`;
+    assert.equal(lowerPowers(`exports.a = 2 * 3;`), `exports.a = 2 * 3;`);
+    assert.equal(lowerPowers(plain), plain);
+    const once = lowerPowers(FORMS);
+    assert.equal(lowerPowers(once), once);
+  });
+
+  void test("keeps the directive, and composes with the loop guard", () => {
+    const code = `"use strict";\nconst sq = (v) => v ** 2;\nexports.r = [1, 2].map(sq);`;
+    const both = guardLoops(lowerPowers(code));
+    assert.ok(both.startsWith(`"use strict";`));
+    const r = runLowered(both).r;
+    assert.deepEqual(r, [1, 4]);
+    // Strict still: an undeclared write throws.
+    assert.throws(() =>
+      runLowered(lowerPowers(`"use strict";\nundeclared = 2 ** 2;`)),
+    );
+  });
+
+  void test("names the one form it cannot lower", () => {
+    assert.throws(
+      () =>
+        lowerPowers(
+          `class K { #v = 1; static m(k) { (k || new K()).#v **= 2; } }`,
+        ),
+      /"\(k \|\| new K\(\)\)\.#v \*\*=": a power assigned to a private field/,
+    );
   });
 });

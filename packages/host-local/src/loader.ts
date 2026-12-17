@@ -9,8 +9,14 @@
 
 import vm from "node:vm";
 import type { ModuleLoader } from "@vizmode/core";
+import { lowerPowers } from "@vizmode/core";
 import type { Library } from "@vizmode/scene";
-import { componentMath, linkLibrary, refillLoopBudget } from "@vizmode/scene";
+import {
+  componentMath,
+  isDataName,
+  linkLibrary,
+  refillLoopBudget,
+} from "@vizmode/scene";
 
 /**
  * Math as a component sees it, as the engine's isolate gives it: random
@@ -49,8 +55,10 @@ export class VmLoader implements ModuleLoader {
       // declarations stay its own. Run at the context's top level, a
       // "const" becomes a global of the shared context, and loading the
       // same module twice (check, then commit) collides with itself.
+      // Code compiled before ** was lowered is lowered as it loads.
+      const run = isDataName(name) ? code : lowerPowers(code);
       vm.runInContext(
-        `(function (module, exports, require, Math) {\n${code}\n})(module, exports, require, Math);`,
+        `(function (module, exports, require, Math) {\n${run}\n})(module, exports, require, Math);`,
         this.#context,
         { filename: `${name}.js`, timeout: LOAD_TIMEOUT, lineOffset: -1 },
       );

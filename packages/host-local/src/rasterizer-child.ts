@@ -1,9 +1,24 @@
 /**
- * The rasterizer's own process. resvg is native code, and a panic in it
- * aborts whatever process it runs in; here, that is only this one.
+ * The rasterizer's own process: resvg's WebAssembly build for every
+ * picture the model or a page is given, and its native build for a
+ * video's frames. A panic in native code aborts whatever process it
+ * runs in, and one in WebAssembly leaves resvg unusable; here, either
+ * costs only this process.
+ *
+ * The WebAssembly build is the one the hosted service draws with (mcp's
+ * raster isolate), and it draws the same pixels here, so a picture the
+ * model judges is the same picture locally and hosted. The native build
+ * of the same release rounds a few edge pixels of some strokes
+ * differently (notebooks/ci.md, "2026-12-17: one rasterizer for what the
+ * model sees; a component's `**`"). A video is never drawn by the service, which leaves
+ * videos to the person's browser, so its frames keep the native build,
+ * which draws a frame in half the time.
  */
 
+import fs from "node:fs";
+import { createRequire } from "node:module";
 import { renderAsync } from "@resvg/resvg-js";
+import { Resvg, initWasm } from "@resvg/resvg-wasm";
 
 /**
  * VizMode writes every piece of text as outlines, so resvg needs no
@@ -11,6 +26,44 @@ import { renderAsync } from "@resvg/resvg-js";
  * picture, which took 150 ms of the 155 ms a 1920-wide frame costs.
  */
 const OPTIONS = { font: { loadSystemFonts: false } };
+
+/**
+ * The WebAssembly global, as this file uses it: the package's types
+ * (lib esnext and Node's) declare its types but not the value.
+ */
+interface Wasm {
+  instantiate(
+    module: object,
+    imports?: object,
+  ): Promise<{ readonly exports: Record<string, unknown> }>;
+  readonly Module: new (bytes: Uint8Array) => object;
+  readonly RuntimeError: new () => Error;
+}
+const wasm = (globalThis as unknown as { WebAssembly: Wasm }).WebAssembly;
+
+/**
+ * resvg's linear memory, caught as it is instantiated, since its glue
+ * does not export it: it only ever grows, and the parent replaces this
+ * process once it holds too much (rasterizer.ts).
+ */
+let memory: { readonly buffer: ArrayBuffer } | undefined;
+let ready: Promise<void> | undefined;
+
+function wasmReady(): Promise<void> {
+  if (ready === undefined) {
+    const instantiate = wasm.instantiate.bind(wasm);
+    wasm.instantiate = async (module, imports) => {
+      const instance = await instantiate(module, imports);
+      memory = instance.exports.memory as { buffer: ArrayBuffer };
+      return instance;
+    };
+    const bytes = fs.readFileSync(
+      createRequire(import.meta.url).resolve("@resvg/resvg-wasm/index_bg.wasm"),
+    );
+    ready = initWasm(new wasm.Module(bytes) as Parameters<typeof initWasm>[0]);
+  }
+  return ready;
+}
 
 interface Ask {
   readonly id: number;
@@ -56,18 +109,38 @@ async function drawAll(): Promise<void> {
 
 type Answer =
   | { id: number; pixels: Buffer }
-  | { id: number; png: Buffer }
+  | { id: number; png: Uint8Array; held: number }
   | { id: number; error: string };
 
 async function draw(m: Ask): Promise<Answer> {
   try {
-    const image = await renderAsync(m.svg, OPTIONS);
-    // Raw pixels go straight to a video encoder: encoding them as PNG
-    // costs more than drawing them.
-    return m.raw === true
-      ? { id: m.id, pixels: image.pixels }
-      : { id: m.id, png: image.asPng() };
+    if (m.raw === true) {
+      // Raw pixels go straight to a video encoder: encoding them as PNG
+      // costs more than drawing them.
+      return { id: m.id, pixels: (await renderAsync(m.svg, OPTIONS)).pixels };
+    }
+    await wasmReady();
+    const resvg = new Resvg(m.svg, OPTIONS);
+    const image = resvg.render();
+    resvg.free();
+    try {
+      return {
+        id: m.id,
+        png: image.asPng(),
+        held: memory?.buffer.byteLength ?? 0,
+      };
+    } finally {
+      image.free();
+    }
   } catch (err) {
+    if (err instanceof wasm.RuntimeError) {
+      // A panic trapped resvg midway, and it can draw no more. The
+      // process ends, as a native panic ends it: the parent reports the
+      // picture in the same words, with resvg's own (written to stderr
+      // as it panicked) as the cause, and starts another for the next.
+      console.error(err);
+      process.exit(1);
+    }
     return {
       id: m.id,
       error: err instanceof Error ? err.message : String(err),

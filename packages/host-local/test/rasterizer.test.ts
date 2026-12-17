@@ -24,11 +24,33 @@ void suite("ResvgRasterizer", () => {
         /^the picture could not be drawn: the renderer failed on this scene\./,
       );
       assert.doesNotMatch(err.message, /panicked|\.rs:\d/);
-      assert.match(String((err.cause as Error).message), /panicked at/);
+      assert.match(
+        String((err.cause as Error).message),
+        /panicked at|RuntimeError: unreachable/,
+      );
       return true;
     });
     const png = await r.png(SMALL);
     assert.deepEqual([...png.slice(1, 4)], [0x50, 0x4e, 0x47], "a PNG");
+  });
+
+  void test("replaces a child whose resvg grew large, once nothing is in hand", async () => {
+    const r = new ResvgRasterizer();
+    try {
+      await r.png(SMALL);
+      const first = r.pid;
+      await r.png(SMALL);
+      assert.equal(r.pid, first, "a small picture keeps its child");
+      // 4,500 square, 81 MB of pixels: resvg's memory grows past 64 MB.
+      await r.png(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="4500" height="4500"><rect width="4500" height="4500" fill="teal"/></svg>`,
+      );
+      assert.equal(r.pid, undefined, "the large picture's child is gone");
+      await r.png(SMALL);
+      assert.notEqual(r.pid, first);
+    } finally {
+      r.close();
+    }
   });
 
   void test("draws each stroke cap and join the scene asks for", async () => {

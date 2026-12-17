@@ -1592,3 +1592,50 @@ export function componentMath(): Math {
   }
   return Object.create(Math, props) as Math;
 }
+
+// ----- A component's ** -------------------------------------------------------
+
+/**
+ * A component's `a ** b`, as core's instrument.ts lowers it: the
+ * operator's own meaning, numbers through `pow` here, so that a person's
+ * component computes a power the same in every runtime. Unary minus
+ * coerces as the operator does (ToNumeric: valueOf, strings, BigInt
+ * kept), and twice gives the value back, -0 included.
+ */
+export function powOperator(a: unknown, b: unknown): number | bigint {
+  const x = -(-(a as number)) as number | bigint;
+  const y = -(-(b as number)) as number | bigint;
+  if (typeof x === "number" && typeof y === "number") {
+    return pow(x, y);
+  }
+  if (typeof x !== "bigint" || typeof y !== "bigint") {
+    throw new TypeError(
+      "Cannot mix BigInt and other types, use explicit conversions",
+    );
+  }
+  if (y < 0n) {
+    throw new RangeError("Exponent must be non-negative");
+  }
+  let result = 1n;
+  let base = x;
+  for (let e = y; e > 0n; e >>= 1n) {
+    if ((e & 1n) === 1n) {
+      result *= base;
+    }
+    base *= base;
+  }
+  return result;
+}
+
+/**
+ * A component's `object[key] **= b`, where the object is more than a
+ * name and so is evaluated once: the property set to the power, and
+ * that value returned, as the assignment's own.
+ */
+export function powAssign(
+  object: Record<PropertyKey, unknown>,
+  key: PropertyKey,
+  b: unknown,
+): number | bigint {
+  return (object[key] = powOperator(object[key], b));
+}

@@ -9,7 +9,9 @@ import { isDataName } from "@vizmode/scene/fold";
 import type { Compiler } from "./host.ts";
 import type { TextEdit } from "./edits.ts";
 import { applyEdits, editError, editFailures, isTextEdit } from "./edits.ts";
-import { guardLoops } from "./instrument.ts";
+import { guardLoops, lowerPowers } from "./instrument.ts";
+
+export { lowerPowers };
 import type { LibraryVersion } from "./session.ts";
 
 /**
@@ -167,7 +169,7 @@ export async function compileLibrary(
     }
     sources[name] = source;
     try {
-      compiled[name] = guardLoops(result.code);
+      compiled[name] = guardLoops(lowerPowers(result.code));
     } catch (err) {
       errors.push(
         `library ${name}: ${err instanceof Error ? err.message : String(err)}`,

@@ -2,7 +2,7 @@
  * Builds what the Worker loads besides its own code: the isolates it
  * loads at runtime (the engine, the rasterizer, the compiler, the
  * exporter, the share card's drawer and two measuring probes), each one
- * ES module in dist/ but the engine, built in modules (splitIsolate), resvg's and HarfBuzz's WebAssembly, a digest of each isolate's code in dist/builds.txt, and the viewer's
+ * ES module in dist/ but the engine, built in modules, resvg's and HarfBuzz's WebAssembly, a digest of each isolate's code in dist/builds.txt, and the viewer's
  * page, assets and fonts in dist/public, which the Worker serves as
  * static assets. Wrangler bundles the Worker itself, taking the
  * isolates as bytes to hand the Worker Loader.
@@ -11,15 +11,13 @@
  * the root `pnpm build` does.
  */
 
-import { build } from "esbuild";
-import type { BuildOptions, Plugin } from "esbuild";
+import type { Plugin } from "esbuild";
 import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { pack } from "../src/engine/modules.ts";
-import { engineOptions, isolateOptions } from "./isolate-options.ts";
+import { chunkDefines, engineModules, isolateCode } from "./isolate-options.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const dist = path.join(root, "dist");
@@ -31,77 +29,28 @@ async function isolate(
   plugins: Plugin[] = [],
   define: Record<string, string> = {},
 ): Promise<void> {
-  await build({
-    ...isolateOptions(plugins, define),
-    entryPoints: [path.join(root, entry)],
-    outfile: path.join(dist, `${name}.isolate.js`),
-  });
-  const file = path.join(dist, `${name}.isolate.js`);
-  await fs.writeFile(file, asciiOnly(await fs.readFile(file, "utf8")));
-}
-
-/**
- * An isolate built in modules: its entry, `<name>.js`, and the chunks
- * esbuild splits off at each `import()`, which the Worker Loader
- * compiles and runs only when first imported (scripts/lazy-plans.ts).
- * They are packed into one Data module, `<name>.modules.bin`
- * (src/engine/modules.ts).
- */
-async function splitIsolate(
-  name: string,
-  options: (out: string) => Promise<BuildOptions & { write: false }>,
-): Promise<void> {
-  const out = path.join(dist, `${name}.modules`);
-  const r = await build(await options(out));
-  const files = r.outputFiles
-    .filter((f) => f.path.endsWith(".js"))
-    .map((f) => ({ name: path.relative(out, f.path), code: asciiOnly(f.text) }))
-    // The entry first, then the chunks by name, so the same code packs
-    // to the same bytes.
-    .sort((a, b) =>
-      a.name === `${name}.js`
-        ? -1
-        : b.name === `${name}.js`
-          ? 1
-          : a.name.localeCompare(b.name),
-    );
-  await fs.writeFile(path.join(dist, `${name}.modules.bin`), pack(files));
-}
-
-/**
- * Escapes what esbuild's ASCII charset leaves alone, the characters in
- * regular expression literals, as \uXXXX, which means the same in a
- * string, a template, an identifier and a regular expression, with or
- * without the u flag. The parity suite checks that nothing changed.
- */
-function asciiOnly(code: string): string {
-  // Unit by unit: a character past the BMP becomes its surrogate pair.
-  return code.replace(
-    /[^\x00-\x7f]/g,
-    (u) => `\\u${u.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  await fs.writeFile(
+    path.join(dist, `${name}.isolate.js`),
+    await isolateCode(entry, plugins, define),
   );
 }
 
 await fs.mkdir(dist, { recursive: true });
 // The engine draws a script from the player's chunk of each face,
 // fetched once a story draws from it (src/engine/script-fonts.ts): it
-// is told this build's chunks, as the players are.
-const chunkManifest = await fs.readFile(
-  path.join(root, "../viewer/dist-chunks/manifest.json"),
-  "utf8",
-);
-await splitIsolate("engine", (out) =>
-  engineOptions(out, {
-    __VIZMODE_SCRIPT_CHUNKS__: JSON.stringify(JSON.parse(chunkManifest)),
-  }),
+// is told this build's chunks, as the players are. Built in modules: its
+// entry and the chunks esbuild splits off at each import(), which the
+// Worker Loader compiles and runs only when first imported
+// (scripts/lazy-plans.ts), packed into one Data module.
+await fs.writeFile(
+  path.join(dist, "engine.modules.bin"),
+  await engineModules(),
 );
 await isolate("raster", "src/raster/entry.ts");
 await isolate("compiler", "src/compiler/entry.ts");
 // The exporter carries the figures a story draws in its page, fetched
 // from the player's chunks by name, as the engine fetches them.
-await isolate("exporter", "src/exporter/entry.ts", [], {
-  __VIZMODE_SCRIPT_CHUNKS__: JSON.stringify(JSON.parse(chunkManifest)),
-});
+await isolate("exporter", "src/exporter/entry.ts", [], await chunkDefines());
 await isolate("card", "src/card/entry.ts");
 await isolate("core-probe", "src/probe/core.ts");
 await isolate("hosted-probe", "src/probe/hosted.ts");

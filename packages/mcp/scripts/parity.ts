@@ -14,10 +14,10 @@
  * here reached through the harness Worker. Each story's folded scene
  * and its readout are compared too.
  *
- * Pictures are also rasterized both ways, resvg-js here and resvg's
- * WebAssembly build in its isolate. Those are two builds of one
- * renderer, so their PNGs are compared by pixel and reported, not
- * required to match: see the tolerance below.
+ * Pictures are also rasterized both ways, by the local host's rasterizer
+ * and in the service's raster isolate, both resvg's WebAssembly build,
+ * and the PNGs must match byte for byte too: a picture the model judges
+ * is the same picture locally and hosted.
  *
  * Run `pnpm build` in this package first, then
  *   node scripts/parity.ts [--only id,id] [--json out.json] [--harness URL]
@@ -32,10 +32,9 @@
 
 import fs from "node:fs/promises";
 import { parseArgs } from "node:util";
-import { renderAsync } from "@resvg/resvg-js";
 import { isDeepStrictEqual } from "node:util";
 import type { Checked, Libraries } from "@vizmode/core";
-import { loadShaper } from "@vizmode/host-local";
+import { ResvgRasterizer, loadShaper } from "@vizmode/host-local";
 import { EMPTY_SCENE, foldBeat } from "@vizmode/scene";
 import { createTestHarness } from "wrangler";
 import { Harness } from "./client.ts";
@@ -47,14 +46,6 @@ import {
   readRecord,
   runnableVersions,
 } from "./stories.ts";
-
-/**
- * Two renderer builds may round a sub-pixel edge differently. A
- * difference of a few levels on a few edge pixels is invisible; a
- * picture that differs anywhere by more than this, or in more than
- * this share of its pixels, is reported as a mismatch.
- */
-const TOLERANCE = { level: 8, share: 0.001 };
 
 const { values } = parseArgs({
   options: {
@@ -100,6 +91,7 @@ async function startHarness(): Promise<Running> {
 }
 
 let running = await startHarness();
+const rasterizer = new ResvgRasterizer();
 const shaper = await loadShaper();
 let remote = running.harness.engineFor();
 const copies = await copyStories();
@@ -164,9 +156,7 @@ try {
       const remoteMs = performance.now() - t0;
       await mine.frame({ beat: entry.id });
       await theirs.frame({ beat: entry.id });
-      const pngA = (
-        await renderAsync(here.last, { font: { loadSystemFonts: false } })
-      ).asPng();
+      const pngA = await rasterizer.png(here.last);
       const pngB = (await running.harness.png(there.last)).png;
       const same = Buffer.from(pngA).equals(Buffer.from(pngB));
       const diff = same
@@ -185,9 +175,7 @@ try {
       };
       results.push(r);
       const flag =
-        r.validate === "same" &&
-        r.svg === "same" &&
-        withinTolerance(r.png, pngA)
+        r.validate === "same" && r.svg === "same" && r.png.same
           ? "ok"
           : "MISMATCH";
       console.log(
@@ -204,16 +192,19 @@ try {
   }
 } finally {
   await copies.remove();
+  rasterizer.close();
   await running.close?.();
 }
 
-const bad = results.filter((r) => r.validate !== "same" || r.svg !== "same");
+const bad = results.filter(
+  (r) => r.validate !== "same" || r.svg !== "same" || !r.png.same,
+);
 for (const s of storyOff) {
   console.log(`MISMATCH ${s}`);
 }
 const pngOff = results.filter((r) => !r.png.same);
 console.log(
-  `\n${results.length} beats in ${new Set(results.map((r) => r.session)).size} stories: ${bad.length} engine mismatches; ${pngOff.length} PNGs not byte-identical (largest: ${Math.max(0, ...pngOff.map((r) => r.png.pixels))} px, step ${Math.max(0, ...pngOff.map((r) => r.png.max))})`,
+  `\n${results.length} beats in ${new Set(results.map((r) => r.session)).size} stories: ${bad.length} mismatches; ${pngOff.length} PNGs not byte-identical (largest: ${Math.max(0, ...pngOff.map((r) => r.png.pixels))} px, step ${Math.max(0, ...pngOff.map((r) => r.png.max))})`,
 );
 if (values.json !== undefined) {
   await fs.writeFile(values.json, JSON.stringify(results, null, 2));
@@ -238,17 +229,4 @@ function firstDifference(a: string, b: string): string {
     i++;
   }
   return `lengths ${a.length}/${b.length}, first difference at ${i}: local …${a.slice(Math.max(0, i - 60), i + 60)}… remote …${b.slice(Math.max(0, i - 60), i + 60)}…`;
-}
-
-function withinTolerance(
-  png: { same: boolean; pixels: number; max: number },
-  sample: Uint8Array,
-): boolean {
-  if (png.same) {
-    return true;
-  }
-  const { width, height } = decodePng(sample);
-  return (
-    png.max <= TOLERANCE.level && png.pixels <= width * height * TOLERANCE.share
-  );
 }

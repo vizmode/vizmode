@@ -24,7 +24,7 @@
     "@cloudflare/workers-oauth-provider": "catalog:",
     "@modelcontextprotocol/ext-apps": "catalog:",
     "@modelcontextprotocol/server": "catalog:",
-    "@resvg/resvg-wasm": "^2.6.2",
+    "@resvg/resvg-wasm": "catalog:",
     "@vizmode/core": "workspace:*",
     "@vizmode/scene": "workspace:*",
     "@vizmode/site": "workspace:*",

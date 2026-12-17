@@ -5056,6 +5056,9 @@ setStandardLibrary(STANDARD_COMPONENTS);
 export const VIZMODE_MODULE = Object.freeze({
   /** Inserted into compiled loops; see guard.ts. Not for authors. */
   __loop: loopTick,
+  /** A component's ** and **=, as compiled (core's instrument.ts). Not for authors. */
+  __pow: libm.powOperator,
+  __powAssign: libm.powAssign,
   component,
   z,
   path,

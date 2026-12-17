@@ -1,10 +1,14 @@
 /**
- * esbuild's options for an isolate's code, as scripts/build.ts builds
- * each, and as the tests bundle the engine's to check what it loads at
- * startup (test/engine-modules.test.ts).
+ * esbuild's options for an isolate's code, and the code each builds to,
+ * as scripts/build.ts writes it to dist/, as the tests bundle the
+ * engine's to check what it loads at startup
+ * (test/engine-modules.test.ts), and as the parity suite builds them to
+ * check that dist/ holds them (test/parity.test.ts).
  */
 
+import { build } from "esbuild";
 import type { BuildOptions, Plugin } from "esbuild";
+import { pack } from "../src/engine/modules.ts";
 import fs from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -20,6 +24,10 @@ export function isolateOptions(
   define: Record<string, string>,
 ): BuildOptions {
   return {
+    // esbuild writes paths relative to this into the bundle (a CommonJS
+    // module's key, for one), so the same sources build to the same
+    // bytes from wherever the build is run.
+    absWorkingDir: root,
     bundle: true,
     format: "esm",
     platform: "neutral",
@@ -127,4 +135,70 @@ export async function engineOptions(
     [await mathFonts(), await lazyPlans(source)],
     define,
   );
+}
+
+/**
+ * Escapes what esbuild's ASCII charset leaves alone, the characters in
+ * regular expression literals, as \uXXXX, which means the same in a
+ * string, a template, an identifier and a regular expression, with or
+ * without the u flag. The parity suite checks that nothing changed.
+ */
+export function asciiOnly(code: string): string {
+  // Unit by unit: a character past the BMP becomes its surrogate pair.
+  return code.replace(
+    /[^\x00-\x7f]/g,
+    (u) => `\\u${u.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  );
+}
+
+/** An isolate's code, one ES module, as dist/<name>.isolate.js holds it. */
+export async function isolateCode(
+  entry: string,
+  plugins: Plugin[] = [],
+  define: Record<string, string> = {},
+): Promise<string> {
+  const r = await build({
+    ...isolateOptions(plugins, define),
+    entryPoints: [path.join(root, entry)],
+    outfile: path.join(root, "dist", "isolate.js"),
+    write: false,
+  });
+  return asciiOnly(r.outputFiles[0]!.text);
+}
+
+/**
+ * The defines an isolate that draws a script's figures is built with:
+ * this build of the viewer's chunks, which it fetches them from by
+ * name (src/engine/script-fonts.ts).
+ */
+export async function chunkDefines(): Promise<Record<string, string>> {
+  const manifest = await fs.readFile(
+    path.join(root, "../viewer/dist-chunks/manifest.json"),
+    "utf8",
+  );
+  return {
+    __VIZMODE_SCRIPT_CHUNKS__: JSON.stringify(JSON.parse(manifest)),
+  };
+}
+
+/**
+ * The engine's modules, its entry and the chunks esbuild splits off at
+ * each import(), packed as dist/engine.modules.bin holds them
+ * (src/engine/modules.ts): the entry first, then the chunks by name, so
+ * the same code packs to the same bytes.
+ */
+export async function engineModules(): Promise<Uint8Array> {
+  const out = path.join(root, "dist", "engine.modules");
+  const r = await build(await engineOptions(out, await chunkDefines()));
+  const files = r.outputFiles
+    .filter((f) => f.path.endsWith(".js"))
+    .map((f) => ({ name: path.relative(out, f.path), code: asciiOnly(f.text) }))
+    .sort((a, b) =>
+      a.name === "engine.js"
+        ? -1
+        : b.name === "engine.js"
+          ? 1
+          : a.name.localeCompare(b.name),
+    );
+  return pack(files);
 }

@@ -11,6 +11,9 @@
  * isolate, and a new version names a new one.
  */
 
+import { lowerPowers } from "@vizmode/core/hosted";
+import { isDataName } from "@vizmode/scene/fold";
+
 /** Compiled component modules by library version, then by name. */
 export type Versions = Readonly<
   Record<number, Readonly<Record<string, string>>>
@@ -27,7 +30,8 @@ export const LIBS_MODULE = "libs.js";
  * engine calls with the module scope a component gets locally (see
  * host-local's VmLoader): its own `module` and `exports`, a `require`
  * that knows only "vizmode" and the session's own modules (scene's
- * linkLibrary), and no clock or unseeded randomness. The
+ * linkLibrary), the scene's own Math and **, and no clock or unseeded
+ * randomness. The
  * function is left in sloppy mode, as node:vm runs it, since an ES
  * module would make the component's code strict.
  */
@@ -44,8 +48,10 @@ export function libraryModules(
       // A data entry's name, "data:coasts", has a colon, which no
       // module path takes; a component's or module's has no dot.
       const path = `lib/v${version}/${name.replace(":", ".")}.cjs`;
+      // Code compiled before ** was lowered is lowered as it loads.
+      const run = isDataName(name) ? code : lowerPowers(code);
       modules[path] = {
-        cjs: `module.exports = function (module, exports, require, Math, Date, setTimeout, setInterval) {\n${code}\n};`,
+        cjs: `module.exports = function (module, exports, require, Math, Date, setTimeout, setInterval) {\n${run}\n};`,
       };
       imports.push(`import m${n} from ${JSON.stringify(`./${path}`)};`);
       named.push(`[${JSON.stringify(name)}, m${n}]`);
