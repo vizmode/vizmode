@@ -15,7 +15,14 @@
  * to side between the shoulders and the hips as a standing wave, so the
  * shoulder and the hip of a stepping side swing forward with the feet,
  * and the tail swinging after it. stride counts steps, at rest on whole
- * counts.
+ * counts. A crocodilian has two walks besides (`gait`): the high walk,
+ * its usual walk on land, the legs held all but upright under the body
+ * and the belly and the tail's base lifted clear, the trunk hardly
+ * bending; and the belly run, sliding on its belly with the legs rowing
+ * wide at its sides, the body swimming from side to side.
+ *
+ * Up close (`organ`, reptile-close.ts) it draws a crocodilian's
+ * four-chambered heart and its head cut through the secondary palate.
  *
  * Four numbers carry its moods: raise (the belly lifted off the ground
  * on straighter legs), head (the head raised), gape (the mouth open)
@@ -82,6 +89,7 @@ import {
   twoBone3,
 } from "./tube.ts";
 import * as libm from "./libm.ts";
+import { closeAnchors, closeBounds, drawClose } from "./reptile-close.ts";
 
 const DARK = "#17120f";
 const SCLERA = "#fbfaf7";
@@ -107,6 +115,8 @@ const HEAD = 12;
 const LIPS = 104;
 /** The belly's scales, either side of the ventral midline. */
 const BELLY = 122;
+/** How high the high walk holds the shoulder's root, in leg lengths. */
+const HIGH = 1;
 
 // ----- The build ------------------------------------------------------------
 
@@ -124,7 +134,14 @@ export const REPTILE_MARKINGS = [
   "bands",
   "tailBands",
 ] as const;
-export const REPTILE_GAITS = ["sprawl"] as const;
+/**
+ * How it walks: sprawled, as every lizard does; or a crocodilian's two
+ * walks besides, the high walk on legs held under the body and the
+ * belly run, sliding on the belly with the legs rowing at its sides.
+ */
+export const REPTILE_GAITS = ["sprawl", "high", "belly"] as const;
+/** What a crocodilian shows up close: its heart, or its head cut down the middle. */
+export const REPTILE_ORGANS = ["heart", "palate"] as const;
 const PUPILS = ["round", "slit"] as const;
 
 /** A mood, as the numbers that make it. */
@@ -189,6 +206,11 @@ export interface ReptileBuild {
   readonly colors: ReptileColors;
   readonly outline?: string;
   readonly feeling: ReptileFeeling;
+  readonly gait: (typeof REPTILE_GAITS)[number];
+  /** Drawn up close, without the body (reptile-close.ts). */
+  readonly organ?: (typeof REPTILE_ORGANS)[number];
+  /** Up close, how far the heart has shunted its blood past the lungs, 0 to 1. */
+  readonly shunt: number;
   readonly stride: number;
   readonly flick: number;
   readonly open: number | undefined;
@@ -421,13 +443,24 @@ function bodyOf(b: ReptileBuild, mo: Motion): Body {
   const rx = w.map((x, i) => x * (s[i]! > pl.sh && s[i]! < pl.hip ? puff : 1));
   const ry = s.map((x, i) => depthAt(b, pl, x, w[i]!));
   const trunkRy = ry[Math.round(n * ((pl.sh + pl.hip) / 2))]!;
-  const lift = f.raise * 0.62 * pl.leg;
+  // The high walk stands the trunk on legs all but straight under it,
+  // the shoulder's root a quarter of its depth below its middle; the
+  // belly run lays it on the ground; a sprawl raises it with the mood.
+  const lift =
+    b.gait === "high"
+      ? HIGH * pl.leg - 0.75 * trunkRy
+      : b.gait === "belly"
+        ? 0
+        : f.raise * 0.62 * pl.leg;
   const H = trunkRy + lift;
   // The walk: a standing wave across the trunk, its nodes past the
   // girdles, so the trunk bows to one side and then the other, and a
   // wave travelling down the tail a quarter step behind.
   const swing = libm.sin(2 * Math.PI * mo.phase);
-  const bend = 9 * (1 - 0.4 * f.raise);
+  // Standing high, the trunk hardly bends; sliding on its belly, the
+  // body swims, as it does in the water.
+  const bend =
+    b.gait === "high" ? 3 : b.gait === "belly" ? 14 : 9 * (1 - 0.4 * f.raise);
   const yaw: number[] = s.map((x) => {
     if (x <= pl.sh) {
       // The head held to its line: the neck turns against the trunk.
@@ -499,7 +532,13 @@ function legsOf(
 ): Leg[] {
   const f = b.feeling;
   const out: Leg[] = [];
-  const step = 0.9 * pl.leg * (1 - 0.3 * f.raise);
+  const gait = b.gait;
+  const step =
+    gait === "high"
+      ? 0.8 * pl.leg
+      : gait === "belly"
+        ? 1.05 * pl.leg
+        : 0.9 * pl.leg * (1 - 0.3 * f.raise);
   for (const name of ["fore", "hind"] as const) {
     const at = stationAt(
       pl,
@@ -511,19 +550,35 @@ function legsOf(
       const a = 2 * Math.PI * (mo.phase + pair);
       const along = 0.5 * step * libm.sin(a);
       const lift =
-        0.35 * pl.leg * Math.max(0, libm.sin(a) * libm.cos(a)) * 2 * mo.walking;
+        (gait === "belly" ? 0.18 : 0.35) *
+        pl.leg *
+        Math.max(0, libm.sin(a) * libm.cos(a)) *
+        2 *
+        mo.walking;
       const root = add3(
         at.p,
         add3(scale3(at.l, side * 0.72 * at.rx), scale3(at.u, -0.25 * at.ry)),
       );
       // Sprawled: the foot well out to the side, the more so the lower
       // the belly; ahead of the shoulder, behind the hip.
-      const wide = at.rx * 0.3 + pl.leg * (1.05 - 0.38 * f.raise);
+      // In the high walk the feet are under the body, just outside its
+      // edge; in the belly run they row wide of it.
+      const wide =
+        gait === "high"
+          ? at.rx * 0.82
+          : gait === "belly"
+            ? at.rx * 0.3 + pl.leg * 1.15
+            : at.rx * 0.3 + pl.leg * (1.05 - 0.38 * f.raise);
       // The forefoot planted ahead and out, the hind foot behind, the
-      // more so the lower it lies, as a basking lizard's are.
+      // more so the lower it lies, as a basking lizard's are; standing
+      // high, each foot under its shoulder or hip.
       const low = 1 - f.raise;
       const lead =
-        (name === "fore" ? 0.5 + 0.2 * low : -0.45 - 0.35 * low) * pl.leg;
+        gait === "high"
+          ? (name === "fore" ? 0.12 : -0.08) * pl.leg
+          : gait === "belly"
+            ? (name === "fore" ? 0.35 : -0.75) * pl.leg
+            : (name === "fore" ? 0.5 + 0.2 * low : -0.45 - 0.35 * low) * pl.leg;
       const ahead = norm3([at.t[0], at.t[1], 0]);
       const outward = norm3([at.l[0] * side, at.l[1] * side, 0]);
       const foot = add3(
@@ -532,11 +587,24 @@ function legsOf(
       );
       const upper = 0.52 * pl.leg * 1.12;
       const lower = 0.48 * pl.leg * 1.12;
-      // The elbow out and back, the knee out and forward, both up.
-      const pole = add3(
-        add3(scale3(outward, 1), [0, 0, 0.9]),
-        scale3(ahead, name === "fore" ? -0.5 : 0.5),
-      );
+      // The elbow out and back, the knee out and forward, both up, and
+      // on the belly less, so they stay below the back; standing high, the elbow back and the knee forward, as a
+      // mammal's are, turned a little out.
+      const pole =
+        gait === "high"
+          ? add3(
+              add3(scale3(outward, 0.35), [0, 0, 0.1]),
+              scale3(ahead, name === "fore" ? -1 : 1),
+            )
+          : gait === "belly"
+            ? add3(
+                add3(scale3(outward, 1), [0, 0, 0.25]),
+                scale3(ahead, name === "fore" ? -0.5 : 0.5),
+              )
+            : add3(
+                add3(scale3(outward, 1), [0, 0, 0.9]),
+                scale3(ahead, name === "fore" ? -0.5 : 0.5),
+              );
       const ik = twoBone3(root, foot, upper, lower, pole);
       out.push({
         key: `${name}leg${side === 1 ? "Far" : ""}`,
@@ -1209,6 +1277,9 @@ function toneAt(cam: Camera, body: Body, p: V3): number {
 }
 
 export function drawReptile(b: ReptileBuild, rootKey = "reptile"): Element[] {
+  if (b.organ !== undefined) {
+    return placed(b, rootKey, drawClose(b));
+  }
   const { cam, mo, body } = solve(b);
   const { st, pl } = body;
   const tone = tonerOf();
@@ -1368,6 +1439,11 @@ export function drawReptile(b: ReptileBuild, rootKey = "reptile"): Element[] {
     }
   }
   out.push(...near.map(legEl));
+  return placed(b, rootKey, out);
+}
+
+/** Its parts under the root, facing its way and turned as it turns. */
+function placed(b: ReptileBuild, rootKey: string, out: Element[]): Element[] {
   const flip = b.facing === "left" ? -1 : 1;
   const q = b.turn?.squash ?? 1;
   return [
@@ -1389,6 +1465,9 @@ function turnedX(turn: NonNullable<ReptileBuild["turn"]>, x: number): number {
 }
 
 export function reptileAnchors(b: ReptileBuild): Record<string, Vec> {
+  if (b.organ !== undefined) {
+    return placedAnchors(b, closeAnchors(b));
+  }
   const { cam, mo, body } = solve(b);
   const { st, pl } = body;
   const h = HEADS[b.head];
@@ -1411,6 +1490,18 @@ export function reptileAnchors(b: ReptileBuild): Record<string, Vec> {
     foot: project(cam, fore.foot),
     tail: project(cam, st[st.length - 1]!.p),
   };
+  // A part not drawn now has no anchor (absentOf says when it shows).
+  for (const away of Object.keys(absentOf(b))) {
+    delete out[away];
+  }
+  return placedAnchors(b, out);
+}
+
+/** Anchors drawn facing right, placed as the drawing is. */
+function placedAnchors(
+  b: ReptileBuild,
+  out: Record<string, Vec>,
+): Record<string, Vec> {
   const flip = b.facing === "left" ? -1 : 1;
   const q = b.turn?.squash ?? 1;
   return Object.fromEntries(
@@ -1431,6 +1522,10 @@ export function reptileAnchors(b: ReptileBuild): Record<string, Vec> {
 export function reptileBounds(
   b: ReptileBuild,
 ): readonly [number, number, number, number] {
+  if (b.organ !== undefined) {
+    const box = closeBounds(b);
+    return b.facing === "left" ? mirrored(box) : box;
+  }
   const pts: Vec[] = [];
   for (const feeling of [
     REPTILE_MOOD_TABLE.basking!,
@@ -1507,6 +1602,8 @@ const props = z.object({
   gape: z.number().optional(),
   display: z.number().optional(),
   gait: z.enum(REPTILE_GAITS).default("sprawl"),
+  organ: z.enum(REPTILE_ORGANS).optional(),
+  shunt: z.number().optional(),
   stride: z.number().default(0),
   flick: z.number().default(0),
   view: z.enum(VIEWS).default("side"),
@@ -1553,6 +1650,51 @@ function buildOf(p: Props): ReptileBuild {
       "flick",
     );
   }
+  if (p.gait !== "sprawl" && !crocodilian(p)) {
+    throw new RenderError(
+      `"gait": "${p.gait}" is a crocodilian's walk, and a ${p.head}'s legs sprawl: give "head": "crocodile" or "alligator", or leave "gait" out`,
+      "gait",
+    );
+  }
+  if (p.gait !== "sprawl" && p.raise !== undefined) {
+    throw new RenderError(
+      `"raise" lifts a sprawling reptile's belly, and "gait": "${p.gait}" holds it ${p.gait === "high" ? "high on straight legs" : "on the ground"}: leave "raise" out, or leave "gait" out`,
+      "raise",
+    );
+  }
+  if (p.organ !== undefined) {
+    if (!crocodilian(p)) {
+      throw new RenderError(
+        p.organ === "heart"
+          ? `"organ": "heart" draws a crocodilian's heart, four-chambered with two aortas, and a ${p.head}'s has one ventricle, not drawn here: give "head": "crocodile" or "alligator"`
+          : `"organ": "palate" cuts a crocodilian's head down its middle through its secondary palate, which a ${p.head} lacks: give "head": "crocodile" or "alligator"`,
+        "organ",
+      );
+    }
+    for (const [key, given] of [
+      ["stride", p.stride !== 0],
+      ["gait", p.gait !== "sprawl"],
+      ["view", p.view !== "side"],
+    ] as const) {
+      if (given) {
+        throw new RenderError(
+          `"${key}" poses the whole animal, and "organ": "${p.organ}" draws ${p.organ === "heart" ? "its heart" : "its head cut open"} up close: leave "${key}" out, or leave "organ" out`,
+          key,
+        );
+      }
+    }
+    if (p.organ === "palate" && p.shunt !== undefined) {
+      throw new RenderError(
+        `"shunt" turns the heart's blood past the lungs, drawn with "organ": "heart": leave "shunt" out of the palate`,
+        "shunt",
+      );
+    }
+  } else if (p.shunt !== undefined) {
+    throw new RenderError(
+      `"shunt" turns a crocodilian's blood past its lungs, which its heart shows up close: give "organ": "heart" with it`,
+      "shunt",
+    );
+  }
   const skin = named(p.color, {});
   return {
     head: p.head,
@@ -1591,6 +1733,9 @@ function buildOf(p: Props): ReptileBuild {
     },
     ...(p.outline === undefined ? {} : { outline: named(p.outline, {}) }),
     feeling: reptileFeeling(p),
+    gait: p.gait,
+    ...(p.organ === undefined ? {} : { organ: p.organ }),
+    shunt: clamp(p.shunt ?? 0),
     stride: p.stride,
     flick: p.flick,
     open: p.gape,
@@ -1618,14 +1763,42 @@ function buildIn(p: Props, ctx: RenderContext | undefined): ReptileBuild {
   };
 }
 
+/**
+ * The parts the whole animal draws at other moments but not now, each
+ * with when it shows. The tongue is drawn only while it is out, a
+ * monitor's flicked; a gaping mouth shows its lining, not a tongue. The
+ * mouth is drawn along the lips, which only the side view shows.
+ */
+function absentOf(b: ReptileBuild): Record<string, string> {
+  if (b.organ !== undefined) {
+    return {};
+  }
+  const out: Record<string, string> = {};
+  if (motionOf(b).tongue <= 0.02) {
+    out["tongue"] = crocodilian(b)
+      ? `a crocodilian's tongue lies on the floor of its mouth, so it is not drawn from outside, even with the jaws open; the head cut open shows it: give "organ": "palate"`
+      : b.head !== "monitor"
+        ? `a ${b.head}'s tongue is not drawn from outside; only a monitor's forked tongue flicks out: give "head": "monitor"`
+        : b.flick !== 0
+          ? `a monitor's tongue is out over each count of "flick" and in on whole counts, and flick is ${Math.round(b.flick * 100) / 100} here`
+          : `a monitor's tongue is drawn while it is out: count flicks with "flick", or give "mood": "alert"`;
+  }
+  if (b.view === "above") {
+    out["mouth"] =
+      `the mouth runs along the side of the head, under it from above, so it is drawn from the side: give "view": "side"`;
+  }
+  return out;
+}
+
 export const Reptile = component({
   describe:
-    'A lizard or crocodilian. Built from its parts, its legs sprawled: asset names a species, as scene_library {"assets": "…"} finds them; props beside it change its build. view: side (the default) or above. head: lizard, monitor (long, a forked tongue), crocodile (a long flat snout, eyes on top), alligator (a crocodile\'s, its snout broad and rounded, its lower teeth hidden when shut) or gecko (broad, big-eyed); pupil: round or slit; feet: claws, pads or webbed; crest, scutes, dewlap, frill, teeth, shield (the cheek scale under an iguana\'s ear): true. markings: none, spots, bands, tailBands, with marks (how many) in accent. proportions scales length, girth, head, snout, legs, tail, eye, crest, dewlap and marks from 1. color, belly, crestColor, dewlapColor, iris, tongue, claws. mood: calm, alert (raised, head up), basking (belly down, legs out), threatening (high, mouth open, dewlap or frill out); or drive raise, lift (the head), gape and display (0 to 1), each winning over the mood. stride counts steps of the sprawling walk, the trunk bending side to side: animate a param from 0 to 3 for three. flick counts a monitor\'s tongue flicks. facing: right or left. Anchors: nose, mouth, eye, head, tongue, back, belly, foot, tail. Keyed parts: head, eye, jaw, teeth, tongue, ear, nostrils, body, belly, pattern, tail, foreleg, hindleg, forelegFar, hindlegFar, foot, crest, scutes, dewlap, frill.',
+    "A lizard or crocodilian. Built from its parts, its legs sprawled: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. view: side (the default) or above. head: lizard, monitor (long, a forked tongue), crocodile (a long flat snout, eyes on top), alligator (a crocodile's, its snout broad and rounded, its lower teeth hidden when shut) or gecko (broad, big-eyed); pupil: round or slit; feet: claws, pads or webbed; crest, scutes, dewlap, frill, teeth, shield (the cheek scale under an iguana's ear): true. markings: none, spots, bands, tailBands, with marks (how many) in accent. proportions scales length, girth, head, snout, legs, tail, eye, crest, dewlap and marks from 1. color, belly, crestColor, dewlapColor, iris, tongue, claws. mood: calm, alert (raised, head up), basking (belly down, legs out), threatening (high, mouth open, dewlap or frill out); or drive raise, lift (the head), gape and display (0 to 1), each winning over the mood. stride counts steps of the walk, the trunk bending side to side: animate a param from 0 to 3 for three. gait: sprawl (the default), or a crocodilian's high (the high walk, legs under the body, belly and tail's base off the ground) or belly (the belly run, sliding on the belly, legs rowing at its sides). organ draws a crocodilian up close instead: heart (from below and cut open, the animal's right on the left: four chambers; the pulmonary artery and the left aorta leave the right ventricle, the right aorta the left ventricle; where the aortas cross, the foramen of Panizza; the cog-tooth valve in the pulmonary artery's mouth; drive shunt 0 to 1 to close it and send the right ventricle's blood past the lungs, out the left aorta to the gut) or palate (the head cut down its middle: the nasal passage from the nostrils over the secondary palate to the internal nostrils behind the palatal valve, which stays shut however far gape opens the jaws). flick counts a monitor's tongue flicks. facing: right or left. Anchors: nose, mouth, eye, head, tongue, back, belly, foot, tail; the tongue is named only while it is out (a monitor's, flicked or alert), the mouth only from the side. Keyed parts: head, eye, jaw, teeth, tongue, ear, nostrils, body, belly, pattern, tail, foreleg, hindleg, forelegFar, hindlegFar, foot, crest, scutes, dewlap, frill. Up close, the heart's anchors are heart, lungs, head, gut, body, foramen and valve, its parts heart (the ventricles), rightAtrium, leftAtrium, rightVentricle, leftVentricle, septum, venaCava, pulmonaryVeins, pulmonaryArtery, cogToothValve, leftAorta, rightAorta, foramenOfPanizza, carotid, celiacArtery, dorsalAorta; the palate's anchors nose, mouth, eye, head, palate, throat and lungs, its parts head, jaw, skullBone, brain, eye, nostrils, nasalPassage, secondaryPalate, choana, mouth, teeth, tongue, palatalValve (velumPalati, gularValve), pharynx, glottis, trachea, esophagus, dentary, vertebrae, spinalCord.",
   props,
   presets: "asset",
   fixes: { outline: "outline" },
   blends: ["facing"],
   render: (p: Props, ctx) => drawReptile(buildIn(p, ctx)),
   anchors: (p: Props, ctx) => reptileAnchors(buildIn(p, ctx)),
+  absent: (p: Props, ctx) => absentOf(buildIn(p, ctx)),
   bounds: (p: Props) => reptileBounds(buildOf(p)),
 });

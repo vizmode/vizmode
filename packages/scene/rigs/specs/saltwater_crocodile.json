@@ -1,0 +1,72 @@
+{
+  "name": "saltwater_crocodile",
+  "title": "Saltwater crocodile",
+  "plan": "Reptile",
+  "build": {
+    "head": "crocodile",
+    "pupil": "slit",
+    "feet": "webbed",
+    "teeth": true,
+    "scutes": true,
+    "markings": "tailBands",
+    "marks": 9,
+    "proportions": {
+      "girth": 1.2,
+      "snout": 0.92,
+      "legs": 0.7,
+      "tail": 0.95,
+      "marks": 0.75
+    },
+    "color": "#4d5236",
+    "belly": "#ece4be",
+    "accent": "#2c3021",
+    "crestColor": "#454a31",
+    "iris": "#a39a45",
+    "claws": "#26261d"
+  },
+  "terms": {
+    "common": [
+      "saltwater crocodile",
+      "estuarine crocodile",
+      "saltie",
+      "crocodile"
+    ],
+    "scientific": ["Crocodylus porosus"],
+    "ncbitaxon": ["NCBITaxon:8502"]
+  },
+  "sources": ["adw", "wikipedia"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Crocodylus_porosus/",
+      "facts": "the species and its classification, Crocodylidae, Crocodylia"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Saltwater_crocodile",
+      "facts": "the largest living reptile, males typically 3.5 to 5 m; adults dark greenish-drab, with stripes on the lower sides that do not reach the belly; the belly white or yellow; the tail grey with dark bands; a broad snout, about twice as long as wide at its base; scutes small or absent on the neck"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Crocodilia",
+      "facts": "a four-chambered heart, the left and right aortas joined by the foramen of Panizza, cog-tooth valves that send blood to the left aorta and away from the lungs; the palatal valve at the back of the mouth, so the mouth opens under water without drowning; the internal nostrils opening at the back of the palate; the high walk, legs held almost vertically under the body, the usual walk on land, and the low walk"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Foramen_of_Panizza",
+      "facts": "the left aorta and the pulmonary artery leave the right ventricle, the right aorta the left; the foramen joins the two aortas as they leave the heart; an active valve at the pulmonary artery raises the right ventricle's pressure so its blood enters the left aorta"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Crocodile",
+      "facts": "after a dive the right aortic arch closes and the left aortic arch takes blood laden with carbon dioxide to the stomach; the palatal flap blocks water from the throat, and a path from the nostrils to the glottis bypasses the mouth; the belly run, the fastest way most species move"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Reptile with every listed part labeled, walking calm, alert, basking and threatening, in the high walk and the belly run, from the side and from above, its heart breathing and shunted and its head cut open shut and gaping, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

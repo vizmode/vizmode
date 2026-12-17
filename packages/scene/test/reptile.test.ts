@@ -9,12 +9,13 @@ import { setAssetLoader } from "../src/catalog-load.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import type { Vec } from "../src/geometry.ts";
 import type { Frame } from "../src/mark.ts";
-import { formatIssue } from "../src/mark.ts";
+import { formatIssue, markBox } from "../src/mark.ts";
 import type { Scene } from "../src/scene.ts";
 import type { SpeciesBody } from "../src/species.ts";
 import {
   BUILD_PROPS,
   PLAN_PARTS,
+  PLAN_SHOWS,
   overBuild,
   speciesProblems,
 } from "../src/species.ts";
@@ -36,6 +37,7 @@ const REPTILES = [
   "nile_crocodile",
   "komodo_dragon",
   "tokay_gecko",
+  "saltwater_crocodile",
 ];
 
 const PINS: AssetTable = Object.fromEntries(
@@ -125,20 +127,26 @@ void suite("Reptile", () => {
   void test("draws a sprawling reptile's parts, each keyed by its plain name", () => {
     const f = draw(EVERYTHING);
     assert.deepEqual(errors(f), []);
-    const k = keys(f);
+    // A crocodilian's heart and head are drawn up close.
+    const k = new Set([
+      ...keys(f),
+      ...keys(draw({ head: "crocodile", organ: "heart" })),
+      ...keys(draw({ head: "crocodile", organ: "palate" })),
+    ]);
     for (const [part] of PLAN_PARTS.Reptile!) {
       if (part === "tongue") {
         continue;
       }
       assert.ok(k.has(part), part);
     }
-    assert.ok(keys(draw({ head: "monitor", mood: "alert" })).has("tongue"));
+    const out = draw({ head: "monitor", mood: "alert" });
+    assert.ok(keys(out).has("tongue"));
+    assert.ok(anchor(out, "tongue") !== undefined);
     for (const a of [
       "nose",
       "mouth",
       "eye",
       "head",
-      "tongue",
       "back",
       "belly",
       "foot",
@@ -146,6 +154,75 @@ void suite("Reptile", () => {
     ]) {
       assert.ok(anchor(f, a) !== undefined, a);
     }
+  });
+
+  void test("the tongue is named only while it is out, and the mouth only from the side", async () => {
+    const label = (props: Record<string, unknown>, part: string): Frame =>
+      evaluateScene(
+        {
+          name: "t",
+          nodes: [
+            { id: "n", use: "Reptile", props },
+            {
+              id: "c",
+              use: "Callouts",
+              props: { labels: [{ to: `n.${part}`, text: part }] },
+            },
+          ],
+          params: {},
+          camera: {},
+        },
+        STANDARD_COMPONENTS,
+        shaper,
+        { assets: PINS },
+      );
+    const named = async (props: Record<string, unknown>, part: string) => {
+      await label(props, part).pending;
+      return errors(label(props, part));
+    };
+    const refused = async (
+      props: Record<string, unknown>,
+      part: string,
+      says: RegExp,
+    ) => {
+      const e = await named(props, part);
+      assert.equal(
+        e.length,
+        1,
+        `${part} ${JSON.stringify(props)} ${e.join(" ")}`,
+      );
+      assert.match(e[0]!, new RegExp(`"n\\.${part}" is not drawn now`));
+      assert.match(e[0]!, says);
+      // A part not drawn has no anchor for a label to end on.
+      assert.equal(draw(props).nodes.get("n")!.anchors[part], undefined);
+    };
+    const croc = { asset: "nile_crocodile" };
+    // A gaping mouth shows its lining, not a tongue.
+    await refused(croc, "tongue", /give "organ": "palate"/);
+    await refused({ ...croc, mood: "threatening" }, "tongue", /organ/);
+    await refused(
+      { asset: "green_iguana" },
+      "tongue",
+      /give "head": "monitor"/,
+    );
+    const komodo = { asset: "komodo_dragon" };
+    await refused(komodo, "tongue", /"flick", or give "mood": "alert"/);
+    await refused({ ...komodo, flick: 2 }, "tongue", /flick is 2 here/);
+    assert.deepEqual(await named({ ...komodo, mood: "alert" }, "tongue"), []);
+    assert.deepEqual(await named({ ...komodo, flick: 2.5 }, "tongue"), []);
+    assert.deepEqual(await named({ ...croc, organ: "palate" }, "tongue"), []);
+    // The mouth is the lips' line, shut or open, which only the side shows.
+    assert.deepEqual(await named(croc, "mouth"), []);
+    assert.deepEqual(
+      await named({ ...croc, mood: "threatening" }, "mouth"),
+      [],
+    );
+    await refused({ ...croc, view: "above" }, "mouth", /give "view": "side"/);
+    await refused(
+      { ...croc, view: "above", mood: "threatening" },
+      "mouth",
+      /drawn from the side/,
+    );
   });
 
   void test("its options draw what varies across lizards and crocodilians", () => {
@@ -288,6 +365,169 @@ void suite("Reptile", () => {
     [e] = errors(draw({ head: "snake" }));
     assert.match(e!, /prop "head"/);
     assert.match(e!, /crocodile/);
+    const croc = { head: "crocodile" };
+    for (const [props, said] of [
+      [
+        { gait: "high" },
+        /prop "gait": "gait": "high" is a crocodilian's walk, and a lizard's legs sprawl/,
+      ],
+      [
+        { ...croc, gait: "belly", raise: 0.5 },
+        /prop "raise": "raise" lifts a sprawling reptile's belly, and "gait": "belly" holds it on the ground/,
+      ],
+      [
+        { head: "gecko", organ: "heart" },
+        /prop "organ": "organ": "heart" draws a crocodilian's heart, four-chambered with two aortas, and a gecko's has one ventricle/,
+      ],
+      [
+        { organ: "palate" },
+        /prop "organ": "organ": "palate" cuts a crocodilian's head down its middle through its secondary palate, which a lizard lacks/,
+      ],
+      [
+        { ...croc, organ: "heart", stride: 1.5 },
+        /prop "stride": "stride" poses the whole animal, and "organ": "heart" draws its heart up close/,
+      ],
+      [{ ...croc, organ: "palate", view: "above" }, /prop "view": "view"/],
+      [{ ...croc, organ: "heart", gait: "high" }, /prop "gait": "gait"/],
+      [
+        { ...croc, shunt: 1 },
+        /prop "shunt": "shunt" turns a crocodilian's blood past its lungs, which its heart shows up close: give "organ": "heart"/,
+      ],
+      [
+        { ...croc, organ: "palate", shunt: 1 },
+        /prop "shunt": "shunt" turns the heart's blood past the lungs/,
+      ],
+    ] as const) {
+      [e] = errors(draw(props));
+      assert.match(e!, said, JSON.stringify(props));
+    }
+  });
+
+  void test("a crocodilian walks high on legs under it, or runs on its belly", async () => {
+    const croc = { asset: "nile_crocodile" };
+    const y = (f: Frame, a: string) => anchor(f, a)[1];
+    const sprawl = await drawn({ ...croc, stride: 0.25 });
+    const high = await drawn({ ...croc, gait: "high", stride: 0.25 });
+    const belly = await drawn({ ...croc, gait: "belly", stride: 0.25 });
+    for (const f of [high, belly]) {
+      assert.deepEqual(errors(f), []);
+      assert.deepEqual(marks(f), marks(sprawl));
+    }
+    // High, the belly is well off the ground; on the belly, lower than
+    // a calm sprawl's.
+    assert.ok(y(high, "belly") > y(sprawl, "belly") + 0.05);
+    assert.ok(y(belly, "belly") < y(sprawl, "belly") - 0.02);
+    // From above, the feet are under the body's edge standing high and
+    // wide of it on the belly.
+    const out = (f: Frame) => Math.abs(y(f, "foot") - y(f, "back"));
+    const above = { ...croc, view: "above", stride: 0.25 };
+    const wide = out(await drawn(above));
+    assert.ok(out(await drawn({ ...above, gait: "high" })) < 0.6 * wide);
+    assert.ok(out(await drawn({ ...above, gait: "belly" })) > wide);
+    // At rest on whole strides, as the sprawl is.
+    for (const gait of ["high", "belly"]) {
+      assert.deepEqual(
+        (await drawn({ ...croc, gait, stride: 2 })).marks,
+        (await drawn({ ...croc, gait })).marks,
+      );
+    }
+  });
+
+  void test("up close, a crocodilian's heart shunts its blood past the lungs", async () => {
+    const croc = { asset: "saltwater_crocodile", organ: "heart" };
+    const breathing = await drawn(croc);
+    const diving = await drawn({ ...croc, shunt: 1 });
+    assert.deepEqual(errors(breathing), []);
+    const k = keys(breathing);
+    for (const part of [
+      "rightAtrium",
+      "leftAtrium",
+      "rightVentricle",
+      "leftVentricle",
+      "septum",
+      "pulmonaryArtery",
+      "leftAorta",
+      "rightAorta",
+      "foramenOfPanizza",
+      "cogToothValve",
+      "celiacArtery",
+      "dorsalAorta",
+    ]) {
+      assert.ok(k.has(part), part);
+    }
+    // No body: the heart alone.
+    assert.ok(!k.has("tail") && !k.has("foreleg"));
+    // The same marks either way, so a shunt animates; the box holds.
+    assert.deepEqual(marks(diving), marks(breathing));
+    assert.deepEqual(box(diving), box(breathing));
+    const at = (f: Frame, key: string) =>
+      f.marks.find((m) => m.key.endsWith(`/${key}`))!;
+    // The left aorta carries the lungs' blood breathing, and the right
+    // ventricle's shunted: as red as the right aorta, then as blue as
+    // the pulmonary artery.
+    const fill = (f: Frame, key: string) => at(f, key).fill;
+    assert.deepEqual(
+      fill(breathing, "leftAorta"),
+      fill(breathing, "rightAorta"),
+    );
+    assert.deepEqual(
+      fill(diving, "leftAorta"),
+      fill(diving, "pulmonaryArtery"),
+    );
+    // The cog-tooth valve's nodules reach across the artery's mouth.
+    const reach = (f: Frame) => {
+      const b = markBox(at(f, "tooth0"));
+      return Math.hypot(b.x1 - b.x0, b.y1 - b.y0);
+    };
+    assert.ok(reach(diving) > 1.5 * reach(breathing));
+    // Breathing, blood flows to the lungs; shunted, it does not.
+    assert.ok(at(breathing, "pulmonaryFlow").opacity > 0.5);
+    assert.equal(at(diving, "pulmonaryFlow").opacity, 0);
+    for (const a of ["heart", "lungs", "gut", "body", "foramen", "valve"]) {
+      assert.ok(anchor(breathing, a) !== undefined, a);
+    }
+    const left = await drawn({ ...croc, facing: "left" });
+    const [r, l] = [anchor(breathing, "lungs"), anchor(left, "lungs")];
+    assert.ok(Math.abs(r[0] + l[0]) < 1e-9 && Math.abs(r[1] - l[1]) < 1e-9);
+  });
+
+  void test("up close, a crocodilian's head cut through its palate keeps its throat shut with the jaws open", async () => {
+    const croc = { asset: "saltwater_crocodile", organ: "palate" };
+    const shut = await drawn(croc);
+    const open = await drawn({ ...croc, gape: 1 });
+    assert.deepEqual(errors(shut), []);
+    const k = keys(shut);
+    for (const part of [
+      "nostrils",
+      "nasalPassage",
+      "secondaryPalate",
+      "choana",
+      "palatalValve",
+      "velumPalati",
+      "gularValve",
+      "glottis",
+      "trachea",
+      "tongue",
+      "teeth",
+    ]) {
+      assert.ok(k.has(part), part);
+    }
+    assert.deepEqual(marks(open), marks(shut));
+    assert.deepEqual(box(open), box(shut));
+    // The jaws open, and the gular valve still meets the velum.
+    assert.ok(anchor(open, "mouth")[1] < anchor(shut, "mouth")[1] - 0.2);
+    const top = (f: Frame, key: string) =>
+      markBox(f.marks.find((m) => m.key.endsWith(`/${key}`))!).y1;
+    const bottom = (f: Frame, key: string) =>
+      markBox(f.marks.find((m) => m.key.endsWith(`/${key}`))!).y0;
+    for (const f of [shut, open]) {
+      assert.ok(top(f, "gularValve") > bottom(f, "velumPalati"));
+    }
+    // A threatening mood's gape opens it too.
+    assert.ok(
+      anchor(await drawn({ ...croc, mood: "threatening" }), "mouth")[1] <
+        anchor(shut, "mouth")[1] - 0.2,
+    );
   });
 
   void test("its species round-trip: pinned, drawn by Reptile alone, and the node's props over the build", async () => {
@@ -302,7 +542,13 @@ void suite("Reptile", () => {
       const t = text(name);
       const s = JSON.parse(t) as Asset<SpeciesBody>;
       assert.equal(s.body.plan, "Reptile");
-      assert.deepEqual(s.views, ["lateral", "top"]);
+      // A crocodilian's head is cut open too, through its palate.
+      assert.deepEqual(
+        s.views,
+        s.body.build.head === "crocodile" || s.body.build.head === "alligator"
+          ? ["lateral", "top", "section"]
+          : ["lateral", "top"],
+      );
       assert.equal(encodeAsset(s), t, name);
       assert.deepEqual(speciesProblems(s, STANDARD_COMPONENTS), [], name);
       const taxon = s.terms!.ncbitaxon![0]!.slice("NCBITaxon:".length);
@@ -313,13 +559,17 @@ void suite("Reptile", () => {
           assert.deepEqual(errors(f), [], `${name} ${mood} ${view}`);
         }
       }
-      // What the species says it has, it draws, at rest or in a mood
-      // that shows it.
-      const k = new Set([
-        ...keys(await drawn({ asset: name })),
-        ...keys(await drawn({ asset: name, mood: "alert" })),
-        ...keys(await drawn({ asset: name, mood: "threatening" })),
-      ]);
+      // What the species says it has, it draws, at rest or in a show:
+      // a mood, or a crocodilian's organs up close.
+      const k = new Set(keys(await drawn({ asset: name })));
+      for (const show of PLAN_SHOWS.Reptile!) {
+        const f = await drawn({ asset: name, ...show });
+        if (errors(f).length === 0) {
+          for (const key of keys(f)) {
+            k.add(key);
+          }
+        }
+      }
       for (const p of s.parts) {
         assert.ok(k.has(p.key), `${name}.${p.key}`);
       }
@@ -352,6 +602,9 @@ void suite("Reptile", () => {
       "display",
       "view",
       "facing",
+      "gait",
+      "organ",
+      "shunt",
     ]) {
       assert.ok(!BUILD_PROPS.Reptile!.includes(k), k);
     }

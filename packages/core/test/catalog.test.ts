@@ -431,8 +431,25 @@ void suite("the catalog", () => {
     assert.deepEqual(await found("crocodilian"), [
       "american_alligator",
       "nile_crocodile",
+      "saltwater_crocodile",
     ]);
-    // Thirteen reptiles, more than one answer lists: each it lists is one.
+    // A crocodilian's heart and palate, by their parts' names.
+    for (const query of ["foramen of Panizza", "secondary palate"]) {
+      const first = await both.search(query, { limit: 3 });
+      assert.deepEqual(first.map((c) => c.name).sort(), [
+        "american_alligator",
+        "nile_crocodile",
+        "saltwater_crocodile",
+      ]);
+    }
+    for (const query of ["estuarine crocodile", "Crocodylus porosus"]) {
+      assert.equal(
+        (await both.search(query, { limit: 1 }))[0]?.name,
+        "saltwater_crocodile",
+        query,
+      );
+    }
+    // Fourteen reptiles, more than one answer lists: each it lists is one.
     const reptiles = new Set([
       "american_alligator",
       "ball_python",
@@ -445,6 +462,7 @@ void suite("the catalog", () => {
       "komodo_dragon",
       "nile_crocodile",
       "red_eared_slider",
+      "saltwater_crocodile",
       "tokay_gecko",
       "western_diamondback_rattlesnake",
     ]);
