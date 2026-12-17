@@ -1,0 +1,229 @@
+{
+  "name": "moth_orchid",
+  "title": "Moth orchid",
+  "plan": "Plant",
+  "build": {
+    "form": "epiphyte",
+    "size": 60,
+    "stem": {
+      "width": 1.5,
+      "length": 3,
+      "color": "#4a5e2e"
+    },
+    "leaf": {
+      "length": 22,
+      "width": 6.5,
+      "widest": 0.65,
+      "base": "sheathing",
+      "apex": "rounded",
+      "margin": "entire",
+      "venation": "parallel",
+      "arrangement": "alternate",
+      "color": "#2e5a2b",
+      "under": "#4c7a3e",
+      "count": 4,
+      "thickness": 0.15,
+      "anatomy": {
+        "thickness": 1500,
+        "cuticle": 12,
+        "epidermis": 30,
+        "palisade": 0,
+        "stomata": "lower",
+        "hypodermis": 180,
+        "upperHypodermis": 2
+      }
+    },
+    "flower": {
+      "type": "orchid",
+      "length": 2.7,
+      "width": 3.1,
+      "color": "#f6f5f1",
+      "sepalColor": "#fcfbf7",
+      "sepal": 2.7,
+      "sepalWidth": 2.1,
+      "lateral": 3.1,
+      "lateralWidth": 2,
+      "lip": 2.2,
+      "lipWidth": 3.5,
+      "cirri": 1,
+      "callus": 0.65,
+      "column": 0.8,
+      "pollinia": 2,
+      "pollinium": 0.1,
+      "spike": 60,
+      "branches": 2,
+      "count": 13,
+      "pedicel": 3,
+      "antherColor": "#f2e2e4",
+      "pollenColor": "#e2a23a",
+      "pistilColor": "#d9b8c2",
+      "lipColor": "#e4e1a3",
+      "callusColor": "#d6b556",
+      "streakColor": "#91505d",
+      "columnColor": "#f1efe6"
+    },
+    "fruit": {
+      "type": "capsule",
+      "length": 6,
+      "width": 1.2,
+      "color": "#a08f55",
+      "unripe": "#5f7f35",
+      "count": 2
+    },
+    "seed": {
+      "length": 0.0433,
+      "width": 0.0072,
+      "color": "#b08a5a",
+      "embryo": 0.43,
+      "endosperm": false
+    },
+    "root": {
+      "type": "aerial",
+      "depth": 40,
+      "spread": 25,
+      "color": "#c8ccc2",
+      "count": 10,
+      "tip": 1.5,
+      "tipColor": "#7ea556",
+      "anatomy": {
+        "diameter": 4,
+        "cortex": 12,
+        "velamen": 100,
+        "velamenLayers": 3,
+        "exodermis": 50,
+        "stele": 0.38,
+        "arches": 12,
+        "flat": 0.82
+      }
+    }
+  },
+  "terms": {
+    "common": ["moth orchid", "moon orchid", "Phalaenopsis"],
+    "scientific": ["Phalaenopsis amabilis"],
+    "ncbitaxon": ["NCBITaxon:148545"]
+  },
+  "sources": [
+    "fm_moth_orchid",
+    "fm_phalaenopsis",
+    "flora_taiwan_phalaenopsis",
+    "cpbr_phalaenopsis",
+    "aos_phalaenopsis",
+    "nparks_moth_orchid",
+    "llifle_moth_orchid",
+    "motomura_2008",
+    "rodriguez_quiel_2023",
+    "idris_2021",
+    "brunello_2024",
+    "martin_2010",
+    "wellcome_orchid_root",
+    "zhang_2018",
+    "hariyanto_2019",
+    "lee_2008",
+    "yeung_2017",
+    "pramanik_2020",
+    "jin_2012",
+    "commons_moth_orchid"
+  ],
+  "cites": [
+    {
+      "source": "fm_moth_orchid",
+      "url": "https://orchids.naturalis.nl/linnaeus_ng/app/views/species/taxon.php?id=17258",
+      "facts": "an epiphyte, rarely on rocks, in lowland forest at 50-900 m; roots many, extensive, flattened, branching, over 1 m long, usually 0.3-0.4 cm across, to 0.8; stem hidden by overlapping leaf sheaths, to 30 cm long and 1.5 cm wide in old plants; leaves 2-8, crowded, fleshy, in two ranks, usually about 20 x 6 cm, at most 30 x 7, oblong to obovate, the tip rounded and unequally two-lobed, green; 1-3 arching panicles to 75 cm, 1-3 branches, to 10 flowers a branch; peduncle 0.4-0.5 cm across, green to dark purple with white spots; flowers 5-7 cm across, white; pedicel with ovary 2-3.5 cm, white suffused with pink or green; dorsal sepal 2.7 x 2.1 cm, elliptic, erect; lateral sepals 3.1 x 2.0 cm, spreading obliquely; petals 2.7 x 3.1 cm, broad, almost square to angular-ovate, wider than long; lip three-lobed with a short claw, 2.2 x 3.5 cm flattened; side lobes erect, curved in round the column; midlobe broad at its base with triangular projecting arms, narrowing to a tip with two long wavy cirri; callus large, two-lobed, yellow, with reddish streaks and spots on the yellow parts and golden markings on the side lobes' bases; column about 0.8 cm long, hooded, white; anther white or pinkish; judged from it: the leaves 22 x 6.5 cm, 4 of them, widest at 0.65 of their length (obovate); the stem 1.5 cm wide and 3 cm long; the flower drawn at the flora's measures; the spike 60 cm with 2 branches and 13 flowers in all, opening in succession, the last one or two still in bud and the first spent at grow 5; the pedicel and ovary 3 cm; the shapes of the parts between these measures judged from its words and the photograph"
+    },
+    {
+      "source": "fm_phalaenopsis",
+      "url": "https://orchids.naturalis.nl/linnaeus_ng/app/views/species/taxon.php?id=17165",
+      "facts": "the genus: flowers resupinate, the lip lowermost; lip without a spur, not mobile; a bilobed or fringed callus at the midlobe's base; pollinia 2, incompletely cleft, solid, on a stipe to a viscidium, no caudicles; flowers opening in succession; judged from it: the pedicel and ovary drawn twisted half a turn behind the flower"
+    },
+    {
+      "source": "flora_taiwan_phalaenopsis",
+      "url": "https://tai2.ntu.edu.tw/family/Orchidaceae/Phalaenopsis",
+      "facts": "the genus: anther terminal, a lid (operculate), incumbent, two-celled; rostellum well developed, its apex bifid; pollinia 2, ovoid or globose, unequally cleft, attached by a long stipe to the viscidium, the stipe narrow at its base, widening upward; judged from it: the pollinia 0.1 cm each, the middle of hybrids' 0.06-0.13 cm, unmeasured for the species; the stipe drawn widening from the viscidium to the pollinia"
+    },
+    {
+      "source": "cpbr_phalaenopsis",
+      "url": "https://cpbr.gov.au/cpbr/cd-keys/RFKOrchids/key/rfkorchids/Media/Html/genera/Phalaenopsis.htm",
+      "facts": "the genus: inflorescence arcuate, multiflowered, the flowers opening in sequence and lasting many days; resupinate; column porrect from the ovary's apex; anther persistent with a large decurved beak; pollinia orange, hard, waxy; stipe broad; viscidium large, at an angle to the stipe; capsules dehiscent, elongate, glabrous, porrect; seeds numerous, light colored, winged (the loose testa); judged from it: the capsule held forward on its pedicel, 6 x 1.2 cm, ribbed, its size unmeasured for the species; its pollinia's orange"
+    },
+    {
+      "source": "aos_phalaenopsis",
+      "url": "https://www.aos.org/orchid-care/orchid-care-and-culture-sheets/phalaenopsis-culture-sheet/phalaenopsis-the-genus",
+      "facts": "growth monopodial, with a short stem; leaves deep glossy green; inflorescence lateral from near the stem's base; the lip joined to the column foot without a hinge; front lobe hastate with two auricles at its base and two curving tendrils at its apex; pollinia 2, waxy, on a fairly long stipe"
+    },
+    {
+      "source": "nparks_moth_orchid",
+      "url": "https://www.nparks.gov.sg/florafaunaweb/flora/5/8/5881",
+      "facts": "it often grows pendulous; side lobes rounded with a deep yellow margin; judged from it: the plant drawn hanging from the side of a branch, its leaves down"
+    },
+    {
+      "source": "llifle_moth_orchid",
+      "url": "https://www.llifle.com/Encyclopedia/PLANT/Family/Orchidaceae/24561/Epidendrum_amabile",
+      "facts": "leaves usually 4 (3-5), green on both faces; a raceme to about 80 cm from the leaf base, mature plants often with two spikes; the tendrils yellow-tipped; the callus yellow spotted with red; roots thick and fleshy from the stem's base; each flower lasting several weeks unless pollinated"
+    },
+    {
+      "source": "motomura_2008",
+      "url": "https://www.ps.ueb.cas.cz/pdfs/phs/2008/04/08.pdf",
+      "facts": "leaf tips 1.0-1.7 mm thick; aerial roots 3.1-6.0 mm across 3-7 cm behind the tip, most 3.5-4.5; leaf malate rising 30-36 mmol/kg overnight in August, a CAM leaf (d13C -11.7 to -13.6 per mil); judged from it: the leaf 0.15 cm (1500 um) thick at its middle, thicker than at its tip; the root 4 mm across"
+    },
+    {
+      "source": "rodriguez_quiel_2023",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10142026",
+      "facts": "the velamen: a spongy multiple epidermis, dead at maturity, bordered inside by an exodermis of thick-walled cells and passage cells; in four Phalaenopsis species (not this one) 69-136 um thick in 2-4 layers of cells, 4-7% of the root's diameter; judged from it: the velamen 100 um in 3 layers; the exodermis cells 50 um, a thin-walled passage cell among them"
+    },
+    {
+      "source": "idris_2021",
+      "url": "https://www.mdpi.com/2223-7747/10/7/1358/htm",
+      "facts": "a Phalaenopsis hybrid's velamen one or two cell layers thick, its cells smaller than the exodermis's, their outer walls banded with thickenings; the exodermis's walls thickened tangentially and partly radially; judged from it: the velamen's cells drawn with banded walls, smaller than the exodermis's"
+    },
+    {
+      "source": "brunello_2024",
+      "url": "https://connectsci.au/fp/article/51/3/FP23227/55691/",
+      "facts": "the aerial root's cortex green and photosynthetic, its oxygen near 15% in light; the tissue inside the endodermis hypoxic; judged from it: the cortex's outer layers drawn green with chloroplasts, fading inward"
+    },
+    {
+      "source": "martin_2010",
+      "url": "https://www.ps.ueb.cas.cz/pdfs/phs/2010/01/07.pdf",
+      "facts": "velamentous roots of epiphytic orchids carry chlorophyll; their green tips lack velamen; judged from it: each root's last 1.5 cm drawn green, without velamen"
+    },
+    {
+      "source": "wellcome_orchid_root",
+      "url": "https://wellcomecollection.org/works/dewpyqyw",
+      "facts": "a Phalaenopsis aerial root cut across: velamen, cortex and stele from outside in; judged from it: the vascular cylinder 0.38 of the root's radius, 12 xylem arches alternating with phloem strands, unmeasured for the species; the cortex 12 layers; the root flattened to 0.82 of its width, from the flora's 'flattened'"
+    },
+    {
+      "source": "zhang_2018",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6137271",
+      "facts": "epiphytic orchids' leaves succulent with thick cell walls and cuticles and sunken stomata; the velamen covering the root but its tip; an orchid seed has no endosperm and in nature germinates on nutrients from mycorrhizal fungi; judged from it: the leaf's cuticle 12 um and its epidermis 30 um, a colorless hypodermis of 2 rows, 180 um, under its upper face, its mesophyll all of one kind, stomata on its lower face only"
+    },
+    {
+      "source": "hariyanto_2019",
+      "url": "https://www.smujo.id/biodiv/article/view/4466/3529",
+      "facts": "the seed fusiform, brown and transparent, 0.433 x 0.072 mm; its embryo ovoid and yellowish brown, 0.187 x 0.072 mm; air space 13.6% of its volume; judged from it: the embryo 0.43 of the seed's length"
+    },
+    {
+      "source": "lee_2008",
+      "url": "https://ejournal.sinica.edu.tw/bbas/content/2008/2/Bot492-6/",
+      "facts": "in a close relative (P. aphrodite subsp. formosana, filed as P. amabilis var. formosa): no endosperm develops; the seed coat only the outer integument; the seed mature 150 days after pollination; judged from it: the capsule ripening from grow 5.1 to 6"
+    },
+    {
+      "source": "yeung_2017",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5544657",
+      "facts": "an orchid embryo swells into a protocorm made to take up a mycorrhizal fungus, whose coils (pelotons) form in its enlarged lower cells and are digested; its goal a shoot apex; protocorms green about a week after germination; judged from it: the germination in the lens, the hyphae entering at 1, the protocorm with pelotons and rhizoids at 2 greening from 1.6, the first leaf and root at 3, sizes unmeasured"
+    },
+    {
+      "source": "pramanik_2020",
+      "url": "https://scholarlypublications.universiteitleiden.nl/handle/1887/4105036",
+      "facts": "this species the example of a large callus; short stelidia and an inconspicuous mentum; such flowers thought pollinated by large bees (Xylocopa), citing monographs; the rostellum showing under the anther cap"
+    },
+    {
+      "source": "jin_2012",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3388949",
+      "facts": "in a relative (P. pulcherrima): the bee lands on the midlobe, backs out, and the viscidium sticks to it, pulling the pollinarium from under the anther cap; natural fruit set 11-13%; judged from it: 2 of the 13 flowers set fruit"
+    },
+    {
+      "source": "commons_moth_orchid",
+      "url": "https://commons.wikimedia.org/wiki/File:Phalaenopsis_amabilis_Orchi_198.jpg",
+      "facts": "colors sampled from its pixels: petals #fbfafa (drawn #f6f5f1 to read on a white page), dorsal sepal #fcfbf7, side-lobe streaks #91505d, callus #d6b556, midlobe #e4e1a3; judged from the floras' words: the column #f1efe6, the anther cap #f2e2e4, the pollinia #e2a23a, the pedicel and ovary #d9b8c2, the spike #4a5e2e, the leaf #2e5a2b and its underside #4c7a3e, the dry root #c8ccc2 and its tip #7ea556, the capsule #5f7f35 and ripe #a08f55, the seed #b08a5a; the plant's size 60 cm, its spike arching over and its leaves hanging, a judged frame; the aerial roots 40 cm hanging and 25 cm along the bark, 10 of them, judged from 'over 1 m long' and the photographs"
+    }
+  ]
+}

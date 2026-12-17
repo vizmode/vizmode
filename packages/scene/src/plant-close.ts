@@ -61,6 +61,7 @@ import {
 import { drawPadClose, stalked } from "./plant-aquatic.ts";
 import { drawFloatingOrgan, floats } from "./plant-floating.ts";
 import { drawRosetteOrgan } from "./plant-rosette-close.ts";
+import { drawEpiphyteOrgan } from "./plant-epiphyte-close.ts";
 import { drawKelpOrgan } from "./plant-kelp-close.ts";
 import { drawPseudostemOrgan } from "./plant-pseudostem-close.ts";
 import { drawBerries, drawHip, drawUrnFlowers } from "./plant-shrub-close.ts";
@@ -1144,8 +1145,8 @@ function drawSeed(b: PlantBuild, st: PlantState, growing: boolean): Whole {
 /** How deep a seed is sown, in centimeters: two or three times its size. */
 export function depthOf(b: PlantBuild): number {
   // A cactus's seed germinates on the soil, in the light; a rosette's
-  // is barely covered (judged, as the cactus's).
-  if (b.form === "cactus" || b.form === "rosette") {
+  // is barely covered (judged, as the cactus's); an epiphyte's on bark.
+  if (b.form === "cactus" || b.form === "rosette" || b.form === "epiphyte") {
     return b.seed.length;
   }
   return b.root.type === "bulb"
@@ -1258,6 +1259,9 @@ export function drawOrgan(
   }
   if (b.form === "rosette") {
     return drawRosetteOrgan(organ, b, st, growing);
+  }
+  if (b.form === "epiphyte") {
+    return drawEpiphyteOrgan(organ, b, st, growing);
   }
   if (b.form === "pseudostem") {
     return drawPseudostemOrgan(organ, b, st);

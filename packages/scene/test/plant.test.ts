@@ -47,6 +47,7 @@ const SPECIES = [
   "banana",
   "giant_kelp",
   "bull_kelp",
+  "moth_orchid",
 ];
 const FORM: Readonly<Record<string, string>> = {
   garden_tulip: "herb",
@@ -69,6 +70,7 @@ const FORM: Readonly<Record<string, string>> = {
   banana: "pseudostem",
   giant_kelp: "kelp",
   bull_kelp: "kelp",
+  moth_orchid: "epiphyte",
 };
 
 /** Whether a species floats free on the water, its roots hanging in it. */
@@ -79,6 +81,7 @@ const floating = (asset: string): boolean =>
 const still = (asset: string): boolean =>
   FORM[asset] === "cactus" ||
   FORM[asset] === "rosette" ||
+  FORM[asset] === "epiphyte" ||
   (FORM[asset] === "aquatic" && !floating(asset));
 
 /** Whether a species wilts: not a cactus or anything in water. */
@@ -88,9 +91,11 @@ const wilts = (asset: string): boolean =>
 /** Whether a species is a kelp: a brown alga Plant draws, not a plant. */
 const alga = (asset: string): boolean => FORM[asset] === "kelp";
 
-/** The poses that show its roots: a floating plant's always hang in sight, and a kelp has none. */
+/** The poses that show its roots: a floating plant's and an epiphyte's always hang in sight, and a kelp has none. */
 const rootsShown = (asset: string): Record<string, unknown>[] =>
-  floating(asset) || alga(asset) ? [] : [{ roots: true }];
+  floating(asset) || alga(asset) || FORM[asset] === "epiphyte"
+    ? []
+    : [{ roots: true }];
 
 /** Whether a tree keeps its leaves the year round. */
 const evergreen = (asset: string): boolean => asset === "scots_pine";
@@ -106,6 +111,7 @@ const seedCut = (asset: string): boolean =>
   FORM[asset] !== "aquatic" &&
   FORM[asset] !== "rosette" &&
   FORM[asset] !== "pseudostem" &&
+  FORM[asset] !== "epiphyte" &&
   asset !== "scots_pine";
 
 /** Whether a species makes spores, not flowers and seeds: a fern, a moss, a kelp's zoospores. */
@@ -919,6 +925,84 @@ void suite("Plant", () => {
       ["blade", "sori", "fallingSorus", "sporangia", "spores"],
       ["sporophylls"],
     );
+    // A moth orchid: an epiphyte on a branch, its aerial roots on the
+    // bark and in the air, an arching spike of orchid flowers.
+    await has(
+      { asset: "moth_orchid" },
+      [
+        "host",
+        "aerialRoots",
+        "rootTips",
+        "stem",
+        "leaves",
+        "flowerSpike",
+        "flowers",
+      ],
+      ["soil", "ground", "roots", "capsules"],
+    );
+    await has(
+      { asset: "moth_orchid", grow: 4 },
+      ["host", "aerialRoots", "leaves"],
+      ["flowerSpike", "flowers"],
+    );
+    await has(
+      { asset: "moth_orchid", grow: 6 },
+      ["flowerSpike", "capsules"],
+      ["flowers", "buds"],
+    );
+    await has(
+      { asset: "moth_orchid", organ: "flower" },
+      [
+        "pedicelOvary",
+        "dorsalSepal",
+        "lateralSepals",
+        "petals",
+        "lip",
+        "sideLobes",
+        "midlobe",
+        "callus",
+        "cirri",
+        "column",
+        "antherCap",
+        "pollinia",
+        "pollinariumStipe",
+        "viscidium",
+        "rostellum",
+        "stigma",
+      ],
+      ["outerTepal", "anther", "ovary"],
+    );
+    await has(
+      { asset: "moth_orchid", organ: "flower", open: 0.1 },
+      ["bud", "pedicelOvary"],
+      ["petals", "column"],
+    );
+    await has({ asset: "moth_orchid", organ: "fruit" }, [
+      "capsule",
+      "valves",
+      "dustSeeds",
+      "floralRelic",
+    ]);
+    await has(
+      { asset: "moth_orchid", organ: "seed" },
+      ["seedCoat", "embryo", "airSpace"],
+      ["endosperm", "cotyledons"],
+    );
+    await has(
+      { asset: "moth_orchid", organ: "seed", grow: 2 },
+      ["protocorm", "pelotons", "hyphae", "rhizoids", "bark"],
+      ["radicle", "cotyledons"],
+    );
+    await has({ asset: "moth_orchid", organ: "seed", grow: 3 }, [
+      "protocorm",
+      "firstLeaves",
+      "root",
+    ]);
+    await has({ asset: "moth_orchid", organ: "leaf" }, [
+      "blade",
+      "midrib",
+      "sheath",
+    ]);
   });
 
   void test("a rosette's leaf cut keeps CAM's hours and gives its water up in a drought", async () => {
@@ -1361,6 +1445,34 @@ void suite("Plant", () => {
       ["phloem", "xylem", "pith"],
     );
     await cut("bull_kelp", "blade", ["meristoderm", "cortex", "medulla"]);
+    // A moth orchid's aerial root across: velamen, exodermis, a green
+    // cortex, endodermis and pericycle round xylem arches and a pith;
+    // its leaf with a hypodermis under its upper face, stomata below.
+    await cut(
+      "moth_orchid",
+      "root",
+      [
+        "velamen",
+        "exodermis",
+        "cortex",
+        "chloroplasts",
+        "endodermis",
+        "pericycle",
+        "stele",
+        "xylem",
+        "phloem",
+        "pith",
+        "velamenCells",
+        "passageCells",
+      ],
+      ["rootCap", "meristem", "rootHairs"],
+    );
+    await cut(
+      "moth_orchid",
+      "leaf",
+      ["cuticle", "upperHypodermis", "stomata"],
+      ["palisade"],
+    );
     await cut("white_water_lily", "petiole", [
       "epidermis",
       "airCanals",
@@ -1665,6 +1777,44 @@ void suite("Plant", () => {
         { asset: "giant_kelp", thallus: { apophysis: 5 } },
         "thallus",
         /"hollow"/,
+      ],
+      // An epiphyte grows on bark: its roots aerial, always shown.
+      [{ asset: "moth_orchid", roots: true }, "roots", /always drawn/],
+      [{ asset: "moth_orchid", sway: 1 }, "sway", /stiff/],
+      [{ asset: "moth_orchid", year: 0.5 }, "year", /evergreen/],
+      [{ asset: "moth_orchid", root: { type: "taproot" } }, "root", /"aerial"/],
+      [{ asset: "moth_orchid", flower: { type: "cup" } }, "flower", /"orchid"/],
+      [
+        { asset: "moth_orchid", stem: { nodes: 4 } },
+        "stem",
+        /width, length and color/,
+      ],
+      [
+        { asset: "moth_orchid", organ: "stem", section: true },
+        "section",
+        /aerial root/,
+      ],
+      [
+        { asset: "moth_orchid", organ: "flower", section: true },
+        "section",
+        /inferior ovary/,
+      ],
+      [
+        { asset: "garden_tulip", flower: { lip: 2 } },
+        "flower",
+        /"form": "epiphyte"/,
+      ],
+      [
+        { asset: "garden_tulip", flower: { type: "orchid" } },
+        "flower",
+        /epiphyte/,
+      ],
+      [{ asset: "garden_tulip", root: { type: "aerial" } }, "root", /epiphyte/],
+      [{ asset: "garden_tulip", stem: { length: 3 } }, "stem", /epiphyte/],
+      [
+        { asset: "garden_tulip", root: { anatomy: { velamen: 100 } } },
+        "root",
+        /aerial root/,
       ],
       // A kelp's parts, and its thallus, no plant's.
       [{ asset: "garden_tulip", organ: "blade" }, "organ", /brown alga/],

@@ -29,6 +29,8 @@ import { grassHeightAt } from "./plant-grass.ts";
 import { kelpHeightAt, ROCK, ROCK_TOP } from "./plant-kelp.ts";
 import { mossHeightAt } from "./plant-moss.ts";
 import { rosetteHeightAt } from "./plant-rosette.ts";
+import { BARK, epiphyteHeightAt } from "./plant-epiphyte.ts";
+import { toned } from "./anatomy.ts";
 
 /** The young plant a spore grows into, its height at stage 3, in centimeters. */
 function youngHeight(b: PlantBuild): number {
@@ -103,6 +105,8 @@ function heightOf(b: PlantBuild): (g: number) => number {
       return grassHeightAt;
     case "rosette":
       return rosetteHeightAt;
+    case "epiphyte":
+      return epiphyteHeightAt;
     case "kelp":
       return kelpHeightAt;
     default:
@@ -254,7 +258,7 @@ export function drawInset(
         [c1, d0],
         [c0, d0],
       ],
-      sea ? ROCK : SOIL,
+      sea ? ROCK : b.form === "epiphyte" ? BARK : SOIL,
     ),
     filled(
       [
@@ -263,7 +267,7 @@ export function drawInset(
         [c1, -0.04],
         [c0, -0.04],
       ],
-      sea ? ROCK_TOP : "#8a6a4a",
+      sea ? ROCK_TOP : b.form === "epiphyte" ? toned(BARK, 0.1) : "#8a6a4a",
     ),
     ...(sea
       ? [

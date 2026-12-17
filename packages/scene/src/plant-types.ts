@@ -18,6 +18,7 @@ export const PLANT_FORMS = [
   "rosette",
   "pseudostem",
   "kelp",
+  "epiphyte",
 ] as const;
 export type PlantForm = (typeof PLANT_FORMS)[number];
 
@@ -254,6 +255,8 @@ export interface Stem {
   readonly sucker: number;
   readonly blotches: number;
   readonly blotchColor: string;
+  /** An epiphyte's stem, short and hidden by its leaf sheaths: its length, cm. */
+  readonly length: number;
   readonly anatomy?: Partial<StemAnatomy>;
 }
 
@@ -268,7 +271,8 @@ export type FlowerType =
   | "urn"
   | "spathe"
   | "tube"
-  | "bracted";
+  | "bracted"
+  | "orchid";
 
 /**
  * A duckweed's flower is a `spathe`: a membranous sac in a budding
@@ -278,7 +282,12 @@ export type FlowerType =
  * out of its mouth. A pseudostem herb's is `bracted`: its flowers in
  * clusters (hands), each under a bract, along a hanging stalk; each
  * flower a compound tepal of five tepals fused and one free, over an
- * inferior ovary, the female flowers nearest the plant.
+ * inferior ovary, the female flowers nearest the plant. An epiphyte's
+ * is an `orchid`: three sepals (one dorsal, two lateral), two petals
+ * and the third petal a lip (labellum) of side lobes and a midlobe
+ * with a callus and cirri, round a column (gynostemium) of stamen and
+ * pistil fused, its pollen in pollinia under an anther cap; its ovary
+ * inferior, its pedicel twisted half a turn so the lip hangs lowest.
  */
 export interface Flower {
   readonly type: FlowerType;
@@ -356,6 +365,34 @@ export interface Flower {
   readonly peduncle: number;
   readonly rachis: number;
   readonly bractInnerColor: string;
+  /**
+   * An orchid's: its dorsal sepal's length and width, its lateral
+   * sepals', and its lip's length and its width across its spread side
+   * lobes (its petals' are `length` and `width`), cm; each of the
+   * cirri, the two filaments at its midlobe's tip, cm; the callus on
+   * its disc, cm across; its column, cm; its pollinia, how many and
+   * each one's size, cm; its inflorescence (spike) from the plant,
+   * cm, and the branches it carries its flowers on (`count` the
+   * flowers on it in all); the colors of its lip's midlobe, its
+   * callus, the streaks on its side lobes, and its column.
+   */
+  readonly sepal: number;
+  readonly sepalWidth: number;
+  readonly lateral: number;
+  readonly lateralWidth: number;
+  readonly lip: number;
+  readonly lipWidth: number;
+  readonly cirri: number;
+  readonly callus: number;
+  readonly column: number;
+  readonly pollinia: number;
+  readonly pollinium: number;
+  readonly spike: number;
+  readonly branches: number;
+  readonly lipColor: string;
+  readonly callusColor: string;
+  readonly streakColor: string;
+  readonly columnColor: string;
 }
 
 export type FruitType =
@@ -442,10 +479,12 @@ export interface Root {
    * that is where the two differ: one is anchored in the mud by a
    * rhizome and holds its leaves up on stalks; the other has nothing
    * under it but water, so it has no stalks, and its body lies on the
-   * surface.
+   * surface. An epiphyte's are `aerial`: grown from its stem into the
+   * air, some clinging along the bark it grows on, some hanging free,
+   * sheathed in a velamen of dead cells but at their green tips.
    */
-  readonly type: "taproot" | "fibrous" | "bulb" | "rhizome" | "free";
-  /** Its depth, or a free root's length, cm. */
+  readonly type: "taproot" | "fibrous" | "bulb" | "rhizome" | "free" | "aerial";
+  /** Its depth, or a free root's or an aerial root's length, cm (an aerial root's `spread` how far it runs along the bark). */
   readonly depth: number;
   readonly spread: number;
   readonly color: string;
@@ -458,6 +497,10 @@ export interface Root {
   readonly brace: number;
   /** Water standing over the ground it grows in, cm, as in a rice paddy; 0 where none. */
   readonly water: number;
+  /** An epiphyte's aerial roots: how many show, the green tip each grows at with no velamen, cm, and its color. */
+  readonly count: number;
+  readonly tip: number;
+  readonly tipColor: string;
   readonly anatomy?: Partial<RootAnatomy>;
 }
 
@@ -474,6 +517,19 @@ export interface RootAnatomy {
   readonly hairLength: number;
   /** Layers of cells in its cortex. */
   readonly cortex: number;
+  /**
+   * An aerial root cut across: its velamen's thickness, µm, and its
+   * layers of dead cells; the exodermis's cells inside it, µm deep;
+   * the vascular cylinder's (stele's) share of the root's radius, and
+   * the arches of xylem in it, alternating with as many phloem
+   * strands; and how flat the root is, its narrow width over its broad.
+   */
+  readonly velamen: number;
+  readonly velamenLayers: number;
+  readonly exodermis: number;
+  readonly stele: number;
+  readonly arches: number;
+  readonly flat: number;
 }
 
 /** A fern's frond: a stalk (stipe) and a blade cut into pinnae, each cut into segments. */

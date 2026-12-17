@@ -571,6 +571,11 @@ void suite("bodies", () => {
       "ribbon kelp",
       "nereocystis",
       "luetkeana",
+      // Nor an epiphyte, by its species.
+      "moth orchid",
+      "moon orchid",
+      "phalaenopsis",
+      "amabilis",
     ]) {
       assert.doesNotMatch(words, new RegExp(`\\b${kind}s?\\b`, "i"), kind);
     }
