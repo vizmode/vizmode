@@ -18,8 +18,12 @@ import {
   linkLibrary,
   refillLoopBudget,
   assetFile,
+  lazyNamed,
+  lazyNames,
+  loadComponents,
   scriptChunkName,
   setAssetLoader,
+  takeMissed,
 } from "@vizmode/scene";
 import interBold from "./fonts/Inter-Bold.ttf";
 import interItalic from "./fonts/Inter-Italic.ttf";
@@ -155,6 +159,28 @@ function library(version: number): Library {
   return lib;
 }
 
+/** The body plans this isolate's own library versions' code names. */
+let ownPlans: string[] | undefined;
+
+/**
+ * The body plans a call may draw, loaded before it runs: each stands in
+ * the standard library by its name until a story names it, and its
+ * module is compiled and run only then (scripts/lazy-plans.ts). A
+ * manifest describes every component, so it loads them all; any other
+ * call, the plans its job or the library's code names.
+ */
+function plansFor(method: keyof EngineCalls, job: unknown): string[] {
+  if (method === "manifest") {
+    return lazyNames();
+  }
+  ownPlans ??= lazyNamed(
+    versions
+      .flatMap(([, components]) => components.map(([, init]) => String(init)))
+      .join("\n"),
+  );
+  return [...lazyNamed(JSON.stringify(job)), ...ownPlans];
+}
+
 export default class Engine extends WorkerEntrypoint<{
   readonly FONTS?: ScriptFontsBinding;
 }> {
@@ -178,6 +204,25 @@ export default class Engine extends WorkerEntrypoint<{
     if (shaper !== undefined) {
       (await shaper).retryFailed();
     }
-    return runCall(method, job, library, getShaper);
+    await loadComponents(plansFor(method, job));
+    takeMissed();
+    // A plan named only where no job could see it, as a name a
+    // component builds, is loaded when it is first asked for, and the
+    // call runs again with it: calls are pure, and nothing they made
+    // without it is kept.
+    for (let tries = 0; ; tries++) {
+      const outcome = await runCall(method, job, library, getShaper).then(
+        (answer) => ({ answer }),
+        (err: unknown) => ({ err }),
+      );
+      const missed = takeMissed();
+      if (missed.length === 0 || tries === 2) {
+        if ("err" in outcome) {
+          throw outcome.err;
+        }
+        return outcome.answer;
+      }
+      await loadComponents(missed);
+    }
   }
 }

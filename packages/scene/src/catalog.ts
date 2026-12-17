@@ -34,7 +34,7 @@ export const ASSET_FORMAT = 1;
 export const ASSET_NAME = /^[a-z][a-z0-9_]{0,63}$/;
 
 /** A source's id, as SOURCES keys it: an asset name's form. */
-export const SOURCE_ID = /^[a-z][a-z0-9_]{0,63}$/;
+export const SOURCE_ID = ASSET_NAME;
 
 /**
  * A part's key: an asset name's form, or the drawing's own camel case,

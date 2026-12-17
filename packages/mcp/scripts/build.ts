@@ -2,7 +2,7 @@
  * Builds what the Worker loads besides its own code: the isolates it
  * loads at runtime (the engine, the rasterizer, the compiler, the
  * exporter, the share card's drawer and two measuring probes), each one
- * ES module in dist/, resvg's and HarfBuzz's WebAssembly, a digest of each isolate's code in dist/builds.txt, and the viewer's
+ * ES module in dist/ but the engine, built in modules (splitIsolate), resvg's and HarfBuzz's WebAssembly, a digest of each isolate's code in dist/builds.txt, and the viewer's
  * page, assets and fonts in dist/public, which the Worker serves as
  * static assets. Wrangler bundles the Worker itself, taking the
  * isolates as bytes to hand the Worker Loader.
@@ -12,52 +12,18 @@
  */
 
 import { build } from "esbuild";
-import type { Plugin } from "esbuild";
+import type { BuildOptions, Plugin } from "esbuild";
 import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { pack } from "../src/engine/modules.ts";
+import { engineOptions, isolateOptions } from "./isolate-options.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const dist = path.join(root, "dist");
 const require = createRequire(import.meta.url);
-
-/**
- * MathJax loads its rarer glyphs by module name at runtime. A Dynamic
- * Worker has no network and no file system, so every font module is
- * bundled in, behind an import() esbuild can see, and runs only when
- * MathJax asks for it.
- */
-async function mathFonts(): Promise<Plugin> {
-  const scene = path.join(root, "../scene/package.json");
-  const font = path.dirname(
-    createRequire(scene).resolve("@mathjax/mathjax-newcm-font/package.json"),
-  );
-  const dir = path.join(font, "mjs/svg/dynamic");
-  const names = (await fs.readdir(dir))
-    .filter((f) => f.endsWith(".js"))
-    .map((f) => f.slice(0, -3));
-  const body = names
-    .map(
-      (n) =>
-        `  ${JSON.stringify(n)}: () => import(${JSON.stringify(path.join(dir, `${n}.js`))}),`,
-    )
-    .join("\n");
-  return {
-    name: "math-fonts",
-    setup(b) {
-      b.onResolve({ filter: /^vizmode:math-fonts$/ }, () => ({
-        path: "math-fonts",
-        namespace: "vizmode",
-      }));
-      b.onLoad({ filter: /.*/, namespace: "vizmode" }, () => ({
-        contents: `export const MATH_FONTS = {\n${body}\n};\n`,
-        resolveDir: dir,
-      }));
-    },
-  };
-}
 
 async function isolate(
   name: string,
@@ -66,39 +32,40 @@ async function isolate(
   define: Record<string, string> = {},
 ): Promise<void> {
   await build({
+    ...isolateOptions(plugins, define),
     entryPoints: [path.join(root, entry)],
     outfile: path.join(dist, `${name}.isolate.js`),
-    bundle: true,
-    format: "esm",
-    platform: "neutral",
-    target: "es2024",
-    mainFields: ["module", "main"],
-    conditions: ["workerd", "worker", "browser", "import"],
-    // Supplied by the Worker Loader as modules of the isolate.
-    external: [
-      "cloudflare:workers",
-      "node:*",
-      "./libs.js",
-      "./fonts/*",
-      "./resvg.wasm",
-      "./harfbuzz.wasm",
-      "./lockup.svg",
-    ],
-    plugins,
-    define,
-    logLevel: "warning",
-    legalComments: "none",
-    // An isolate's code is held as one string by the Worker that loads
-    // it. A single character outside Latin-1 makes V8 store the whole
-    // of it two bytes a character, so comments go and the rest is
-    // escaped (see asciiOnly). Names are kept: nothing here is worth a
-    // stack that cannot be read.
-    minifyWhitespace: true,
-    minifySyntax: true,
-    charset: "ascii",
   });
   const file = path.join(dist, `${name}.isolate.js`);
   await fs.writeFile(file, asciiOnly(await fs.readFile(file, "utf8")));
+}
+
+/**
+ * An isolate built in modules: its entry, `<name>.js`, and the chunks
+ * esbuild splits off at each `import()`, which the Worker Loader
+ * compiles and runs only when first imported (scripts/lazy-plans.ts).
+ * They are packed into one Data module, `<name>.modules.bin`
+ * (src/engine/modules.ts).
+ */
+async function splitIsolate(
+  name: string,
+  options: (out: string) => Promise<BuildOptions & { write: false }>,
+): Promise<void> {
+  const out = path.join(dist, `${name}.modules`);
+  const r = await build(await options(out));
+  const files = r.outputFiles
+    .filter((f) => f.path.endsWith(".js"))
+    .map((f) => ({ name: path.relative(out, f.path), code: asciiOnly(f.text) }))
+    // The entry first, then the chunks by name, so the same code packs
+    // to the same bytes.
+    .sort((a, b) =>
+      a.name === `${name}.js`
+        ? -1
+        : b.name === `${name}.js`
+          ? 1
+          : a.name.localeCompare(b.name),
+    );
+  await fs.writeFile(path.join(dist, `${name}.modules.bin`), pack(files));
 }
 
 /**
@@ -123,9 +90,11 @@ const chunkManifest = await fs.readFile(
   path.join(root, "../viewer/dist-chunks/manifest.json"),
   "utf8",
 );
-await isolate("engine", "src/engine/entry.ts", [await mathFonts()], {
-  __VIZMODE_SCRIPT_CHUNKS__: JSON.stringify(JSON.parse(chunkManifest)),
-});
+await splitIsolate("engine", (out) =>
+  engineOptions(out, {
+    __VIZMODE_SCRIPT_CHUNKS__: JSON.stringify(JSON.parse(chunkManifest)),
+  }),
+);
 await isolate("raster", "src/raster/entry.ts");
 await isolate("compiler", "src/compiler/entry.ts");
 // The exporter carries the figures a story draws in its page, fetched
@@ -235,7 +204,7 @@ const viewerBuild = (
 await fs.writeFile(
   path.join(dist, "builds.txt"),
   JSON.stringify({
-    engine: await digestOf(path.join(dist, "engine.isolate.js")),
+    engine: await digestOf(path.join(dist, "engine.modules.bin")),
     raster: await digestOf(path.join(dist, "raster.isolate.js")),
     compiler: await digestOf(path.join(dist, "compiler.isolate.js")),
     exporter: await digestOf(path.join(dist, "exporter.isolate.js")),

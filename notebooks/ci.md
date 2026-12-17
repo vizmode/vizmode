@@ -1000,7 +1000,7 @@ The least-of-five profile, after (before in brackets): 96 ms (104), of which abo
 
 **`import()` isn't a lever under wrangler.** wrangler bundles a dynamic `import()` into `worker.js`, not a module of its own: esbuild wraps it in a lazy initializer, so its body runs only when imported, but the script holds it and V8 compiles it at startup. A Worker with an 830 KB module imported dynamically started in 35–48 ms, one importing it statically in 38–63, and one without it in 1.2. What costs is the script's size, not what runs. So the lever, if startup needs one, stays a module uploaded beside the script (above), or data kept out of JavaScript.
 
-**The first request that draws.** Body plans load where they are drawn, in the engine's isolate, which a story's first check or picture starts. Measured through the harness (`scripts/measure.ts --phases cold`, five new isolates): the engine's first call takes 147–161 ms, then 52–56 ms to make its shaper, and a second call under 1 ms. In December's first measurement (notebooks/hosting.md), with a 12.2 MiB engine and fewer plans, it was 86–114 ms. That cold start does grow with the library, since the engine's `std.ts` loads every component, against a limit of 1 s; the Worker's startup doesn't.
+**The first request that draws.** Body plans load where they are drawn, in the engine's isolate, which a story's first check or picture starts. Measured through the harness (`scripts/measure.ts --phases cold`, five new isolates): the engine's first call took 147–161 ms, then 52–56 ms to make its shaper, and a second call under 1 ms. In December's first measurement (notebooks/hosting.md), with a 12.2 MiB engine and fewer plans, it was 86–114 ms. That cold start grew with the library, since the engine's `std.ts` loaded every component, against a limit of 1 s; the Worker's startup doesn't. The next section takes the plans out of it.
 
 **The guard** (`packages/mcp/scripts/startup.ts`), in three places:
 
@@ -1012,6 +1012,45 @@ The least-of-five profile, after (before in brackets): 96 ms (104), of which abo
 **Not verified:** the reference factor, which rests on two deploys of the old script. The fifteen deploys since read 110 to 300 ms per reference unit, so for this script the estimate errs high by between 1.6 and 4.4 times; it was left at 500 (`CLOUDFLARE_PER_REFERENCE`), since Cloudflare's figure is too noisy to set it lower with confidence. The deploy's report of the figure works ("vizmode-mcp starts in 352 ms on Cloudflare", run 49978521479). The site Worker's startup in the dry run (`cf deploy --prebuilt`, 2.97 MiB) is not measured; its deploys read 26 to 65 ms.
 
 If a runner ever shows one, the fix is a clock the test moves itself, not a longer time.
+
+## 2026-12-16: the engine's cold start
+
+**What grew.** The engine's isolate (`src/engine/entry.ts`, built by `scripts/build.ts`) compiled and ran every component when it started: a story's first check or picture paid for all 21 body plans whether it drew one or none. Its first call took 86–114 ms in early December and 147–161 ms on 1afdfdc9, then 52–56 ms more to make the shaper, against a limit of 1 s.
+
+**The profile.** The engine's code served as a Worker of its own (no bundling, its modules as found) under `wrangler check startup`, least of seven on this computer: 166 ms, of which 80 compiling (workerd's startup frame), 64 running module bodies and 20 collecting garbage. Built unminified, the engine was 18 MB: MathJax's fonts 11.2 MB (behind `import()` already), `@mathjax/src` 761 KB, zod 723 KB, fontkit 527 KB, acorn 187 KB, and the body plans about 1.3 MB (Echinoderm 106 KB, Crustacean 105, Annelid 103, Cephalopod 90, Cnidarian 89, Sponge 82, …). Stubbing 18 plans out of a split build saved 33 ms of startup, about 2 ms a plan, mostly compile.
+
+**`import()` is a lever here.** Wrangler inlines a dynamic `import()` into the script (previous section), but the Worker Loader takes an isolate's modules as a dictionary and compiles each when it is first imported. Measured in a loader under `wrangler dev`, with a 1.66 MB module: an isolate's first call took 2–4 ms without it, 26–30 ms importing it statically, and 3–4 ms importing it dynamically; that import's first use then cost 24–27 ms. Compilation and evaluation are both deferred.
+
+**The fix.**
+
+- The engine is built with esbuild's code splitting (`splitIsolate`): its entry, `engine.js`, and a chunk for each `import()`, packed into one Data module, `dist/engine.modules.bin`, a first line of names and byte lengths, then the code (`src/engine/modules.ts`). `engine/isolates.ts` unpacks it into the loader's modules.
+- For the engine alone, `scripts/lazy-plans.ts` rewrites `scene/src/std.ts`: each body plan (species.ts's `BUILD_PROPS`) and each retired name (`aliases.ts`) stands in the library by its name, its module imported on first use (`scene/src/lazy.ts`). Node, the browser and the viewer import `std.ts` as written.
+- A stand-in answers its keys and the values among them that are data (`aliasOf`, `arranges`, `describe`, …), read from the real component at build time, so it cannot drift. That is all a read of every component needs: an unknown name's suggestions (`offered`), the layouts' lists. Anything else, its props or its render, starts the load and throws a `PendingError`, which a picture already waits on, and notes the name.
+- The engine loads the plans a job names before running it: its JSON and the library versions' code, scanned for the plans' names by the whole word (under 1 ms for the largest beats on disk, 0.3 MB). A manifest describes every component, so it loads them all. A plan reached only by a name built at run time is loaded when first asked for, and the call runs again: calls are pure.
+
+**Measured** through the harness, five new isolates each, interleaved in one session on this computer, before (the same tree, built as one module) and after:
+
+|                                                                 | before     | after    |
+| --------------------------------------------------------------- | ---------- | -------- |
+| first call (ping), median of each group                         | 152–153 ms | 94–96 ms |
+| first readout drawing a Box, shaper included                    | 54 ms      | 57 ms    |
+| first readout of Fish, Quadruped, Echinoderm, Plant, Cephalopod | 53–54 ms   | 58–63 ms |
+| a manifest, first call after the ping                           | 36–39 ms   | 68–74 ms |
+| a second call                                                   | 0–1 ms     | 0–1 ms   |
+
+So a plan's first use costs 1–10 ms over the eager engine, and a story's first picture comes about 50 ms sooner: 206 ms to 156. A manifest, which loads every plan, costs 33 ms more on a new isolate, which is the plans' compile moved, not added; manifests are kept by the code they describe (core's `remote.ts`). Under `wrangler check startup`, least of seven, before (after in brackets): 166 ms (102), compiling 80 (45), module bodies 64 (48), garbage collection 20 (8). The start compiles 2.94 MB in eight modules, of 15.6 MB: zod 582 KB, fontkit 323, acorn 155, `std.ts` 149 (its stand-ins about 2.5 KB a plan), the map's data 122, brotli 105. The heaviest self times are now workerd's compile, brotli decoding fontkit's dictionary, and zod building schemas, none of which grows with the plans.
+
+**Exactness.** Through the harness: the manifest equals Node's `describeLibrary` of the standard library, all 107 components; an unknown component is refused with the same words as in Node, suggestions included ("uses unknown component \"Fsh\" (did you mean \"Fish\"?)"); a story of 23 beats adding every plan in turn checked and drew to byte-identical answers and SVGs with the eager and the lazy engine; and the parity suite (`scripts/parity.ts`) over the stories on disk matched for every beat it reached, 107 and 114, before the harness's isolates passed `capped.ts`'s 6 GB and it was stopped, the same with either engine. Not from this change: that 23-beat story's SVGs differ from Node's at b4 and after, in one path's coordinates (`C662.56 359.69` here, `C662.81 360.05` in workerd), with either engine.
+
+**The guard** (`test/engine-modules.test.ts`, in every `pnpm test`) builds the engine as `build.ts` does (`scripts/isolate-options.ts`) and follows the entry's static imports:
+
+- no body plan's module and not `aliases.ts` may give a byte to what the isolate compiles at its start, and each plan and retired name must stand in there by its name;
+- built again with six more plans, each a module of 64 KB found nowhere else, the start must not hold their code, each must be one chunk's, and it may grow by no more than their stand-ins (15,366 bytes against 15,774 allowed);
+- a plan that `std.ts` does not import alone is refused at build, by name.
+
+Importing Fish into the entry directly fails the first with "fish.ts is compiled at the engine's start, in chunk-….js".
+
+**Not done:** a manifest could be answered without loading the plans, from descriptions made at build. A species still adds its row to `species.ts`, which the start holds; rows are data.
 
 ## 2026-12-16: the captions popover that never opened, two causes
 

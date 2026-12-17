@@ -31,6 +31,15 @@ declare module "*.isolate.js" {
   export default code;
 }
 
+/**
+ * An isolate built in modules, packed as the bytes of one Data module
+ * (engine/isolates.ts's unpack).
+ */
+declare module "*.modules.bin" {
+  const bytes: ArrayBuffer;
+  export default bytes;
+}
+
 /** Text the build or the repository supplies: SQL, HTML, JSON. */
 declare module "*.txt" {
   const text: string;

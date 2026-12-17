@@ -29,10 +29,11 @@ import { WorkLimit, tooMuchWork } from "@vizmode/core/hosted";
 import lockupSvg from "../../../../brand/kit/svg/vizmode-lockup-dark.svg";
 import interDisplay from "../../../../brand/fonts/InterDisplay-SemiBold.woff2";
 import type { CardFacts } from "../card/card.ts";
+import { unpack } from "./modules.ts";
 import cardCode from "../../dist/card.isolate.js";
 import compilerCode from "../../dist/compiler.isolate.js";
-import engineCode from "../../dist/engine.isolate.js";
 import builds from "../../dist/builds.txt";
+import engineModules from "../../dist/engine.modules.bin";
 import exporterCode from "../../dist/exporter.isolate.js";
 import harfbuzzWasm from "../../dist/harfbuzz.wasm.bin";
 import rasterCode from "../../dist/raster.isolate.js";
@@ -153,7 +154,9 @@ export async function engine(
     compatibilityDate: COMPATIBILITY_DATE,
     mainModule: "engine.js",
     modules: {
-      "engine.js": text(engineCode),
+      // Its entry and the chunks it imports when first needed, a body
+      // plan's or MathJax's fonts (scripts/lazy-plans.ts).
+      ...unpack(engineModules),
       ...libraryModules(versions),
       ...fontModules(),
     },

@@ -54,6 +54,7 @@ async function bundled(
       "node:*",
       "*.isolate.js",
       "*.wasm.bin",
+      "*.modules.bin",
       "*.ttf",
       "*.otf",
       "*.woff2",
