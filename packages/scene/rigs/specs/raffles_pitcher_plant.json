@@ -1,0 +1,229 @@
+{
+  "name": "raffles_pitcher_plant",
+  "title": "Raffles' pitcher plant",
+  "plan": "Plant",
+  "build": {
+    "form": "vine",
+    "size": 250,
+    "stem": {
+      "width": 0.7,
+      "color": "#6b6a36",
+      "nodes": 14
+    },
+    "leaf": {
+      "kind": "pitcher",
+      "length": 27,
+      "width": 5.5,
+      "widest": 0.55,
+      "apex": "acute",
+      "margin": "entire",
+      "venation": "parallel",
+      "veins": 4,
+      "petiole": 10,
+      "arrangement": "alternate",
+      "color": "#4c804f",
+      "under": "#6f9a5e",
+      "count": 8,
+      "climbing": 15,
+      "climbingWidth": 4.5
+    },
+    "flower": {
+      "type": "apetalous",
+      "length": 0.65,
+      "width": 0.5,
+      "color": "#76312b",
+      "inner": "#8a3a30",
+      "ovary": 0.5,
+      "ovaryWidth": 0.25,
+      "locules": 4,
+      "pistilColor": "#a08a5c",
+      "stigmaColor": "#c9b46a",
+      "antherColor": "#bf9272",
+      "androphore": 0.53,
+      "antherHead": 0.14,
+      "antherHeadWidth": 0.23,
+      "count": 40,
+      "pedicel": 1.35,
+      "raceme": 15,
+      "peduncle": 14
+    },
+    "fruit": {
+      "type": "capsule",
+      "length": 4.1,
+      "width": 1,
+      "color": "#9a6a3c",
+      "unripe": "#6f7f3a",
+      "stalk": 0.6,
+      "seeds": 300
+    },
+    "seed": {
+      "length": 1.75,
+      "width": 0.03,
+      "color": "#b89a6a",
+      "germination": "epigeal",
+      "cotyledons": 2,
+      "endosperm": true,
+      "embryo": 0.1
+    },
+    "root": {
+      "type": "fibrous",
+      "depth": 30,
+      "spread": 40,
+      "color": "#8a6a4a"
+    },
+    "pitcher": {
+      "lower": 14,
+      "lowerWidth": 7,
+      "tendril": 15,
+      "upper": 15,
+      "upperWidth": 5,
+      "upperTendril": 25,
+      "coil": 2,
+      "wing": 2,
+      "fringe": 0.75,
+      "fringeSpacing": 0.25,
+      "peristome": 0.6,
+      "ribs": 0.085,
+      "teeth": 0.2,
+      "column": 4,
+      "upperColumn": 2,
+      "lid": 6.8,
+      "lidWidth": 5.4,
+      "lidGlands": 0.04,
+      "spur": 1.9,
+      "waxy": 0.33,
+      "fluid": 0.48,
+      "color": "#a3ad5b",
+      "blotchColor": "#5e2c27",
+      "peristomeColor": "#a9ae51",
+      "innerColor": "#a4ad56",
+      "upperColor": "#b7c27c",
+      "upperPeristomeColor": "#d6c45a",
+      "stripeColor": "#a33a2f",
+      "fluidColor": "#dcd9b0",
+      "anatomy": {
+        "wall": 630,
+        "waxyWall": 440,
+        "outerCuticle": 0.005,
+        "outerEpidermis": 0.028,
+        "innerEpidermis": 0.033,
+        "innerCuticle": 0.013,
+        "gland": 160,
+        "glandDepth": 63,
+        "density": 13.9,
+        "head": 19.1,
+        "second": 13,
+        "third": 9,
+        "lunate": 40,
+        "wax": 5
+      }
+    }
+  },
+  "sexes": {
+    "male": {
+      "flower": {
+        "count": 70,
+        "raceme": 25,
+        "peduncle": 9
+      }
+    }
+  },
+  "terms": {
+    "common": [
+      "Raffles' pitcher plant",
+      "pitcher plant",
+      "tropical pitcher plant",
+      "Nepenthes"
+    ],
+    "scientific": ["Nepenthes rafflesiana"],
+    "ncbitaxon": ["NCBITaxon:150990"]
+  },
+  "sources": [
+    "fm_raffles_pitcher_plant",
+    "fm_nepenthaceae",
+    "nparks_raffles_pitcher_plant",
+    "moran_2010",
+    "osunkoya_2017",
+    "andrew_2025",
+    "bauer_2011",
+    "schwallier_2020",
+    "scholz_2010",
+    "gorb_2004",
+    "bauer_2021_seedling",
+    "commons_raffles_pitcher_lower",
+    "commons_raffles_pitcher_raceme",
+    "commons_raffles_pitcher_fruit"
+  ],
+  "cites": [
+    {
+      "source": "fm_raffles_pitcher_plant",
+      "url": "https://repository.naturalis.nl/pub/532692/FM1S2001015001001.pdf",
+      "facts": "species 62, the typical form: a terrestrial climber 2-6 m tall; stems terete, a rosette's 7-9 mm across with internodes 0.5-1.5 cm, a climbing stem's 5-9(-12) mm with internodes 6-12 cm; leaves papery, distinctly petiolate, a rosette's or short stem's blades 17-37 x 4-7 cm, a climbing stem's 10-20 x 3.5-5.5 cm, the petiole 4-17 cm on the lower leaves and 6-14 cm on the upper, 3-4 longitudinal nerves each side, the pennate nerves patent; lower pitchers 8.5-25 x 5.5-9 cm with two fringed wings 1-3 cm wide, the fringe's elements 5-10 mm long and 2-3 mm apart, the mouth oblique, rising at the rear into a column 3-5 cm high, the peristome 4-8 mm wide, its ribs 0.7-1 mm apart, its inner teeth 2 mm, the lid 4-9.5 x 3.2-7.5 cm, its nectar glands 0.3-0.5 mm, the spur 13-25 mm; upper pitchers infundibulate, 9-34 x 3-8 cm, two ridges and no fringed wings, the column 1-3 cm, the peristome 2-8 mm; male inflorescence 18.5-49 cm, its peduncle 6-12 cm, 60-80 flowers, one to each partial peduncle, pedicels 12-15 mm, tepals elliptic 6-7 x 5 mm, androphore 4.5-6 mm, anther head 1.2-1.5 x 2-2.5 mm; infructescence 23-35 cm, its peduncle 12-16 cm, 30-50 fruits, their stipe 4-8 mm, the valves 32-50 x 6-10 mm; seed filiform, 17-18 x 0.2-0.4 mm; a white arachnoid indumentum; lower pitchers white strongly mottled with purplish red; upper pitchers pale green, the peristome striped yellow, green and red; tepals red or brown-red; judged from it: the plant drawn 250 cm, within its 2-6 m, flowering at the top of its support; the climbing stem 0.7 cm across with 14 leaves; the rosette's blades 27 x 5.5 cm, 8 of them, the climbing stem's 15 x 4.5, the petiole 10 cm; the lower pitcher 14 x 7 cm to its lid's hinge, its wings 2 cm, the fringe 0.75 cm long and 0.25 cm apart, the column 4 cm, the peristome 0.6 cm, its ribs 0.085 cm apart, its teeth 0.2 cm, the lid 6.8 x 5.4 cm, its glands 0.04 cm, the spur 1.9 cm; the upper pitcher 15 x 5 cm, its column 2 cm; a female's raceme 15 cm of 40 flowers on a 14 cm peduncle (the infructescence's middle less its peduncle's), a male's 25 cm of 70 on a 9 cm peduncle (the inflorescence's middle less its peduncle's); the tepals 0.65 x 0.5 cm, the pedicel 1.35 cm, the androphore 0.53 cm and the anther head 0.14 x 0.23 cm; the capsule 4.1 cm long, 1 cm across (two valves' width), on a 0.6 cm stalk; the seed 1.75 cm long and 0.03 cm across; the middle of each range wherever one value is drawn"
+    },
+    {
+      "source": "fm_nepenthaceae",
+      "url": "https://repository.naturalis.nl/pub/532692/FM1S2001015001001.pdf",
+      "facts": "the genus: dioecious; lower pitchers facing the stem, with two ventral fringed wings and a straight tendril, upper pitchers facing away from it, their wings reduced to ridges, their tendril coiled; the upper part of the inner wall waxy with a white bloom, the glandular zone below it glossy, the wax scales under 1 um and detachable; digestive glands dense at the ends of vascular bundles, in depressions partly enclosed above by an extension of the epidermis, each a small multicellular mass with a columnar outer layer; marginal nectar glands on the inner peristome between the ribs' ends; the peristome T-shaped in section, curving down and inward; nectar glands under the lid; the spur the leaf's true apex; flowers of 4 tepals, nectar glands over at least half their upper face; the male's filaments joined in an androphore, its anthers in a subspherical head; the female's ovary superior, 4-carpellate, with 4 sessile stigmas; the capsule loculicidal, 4 valves, 50-500 seeds; seeds filiform, 3-25 mm, with long appendages, the endosperm starchy or absent, the embryo minute; the inflorescence terminal, appearing lateral, its flowers opening from the foot up; the pitcher's epidermis thick-walled, with stomata on its outer surface, spirally thickened cells and many vascular bundles; judged from it: the waxy zone the upper 0.33 of the inside, from 'the upper part'; the seed's body a fifth of its length in its middle, its endosperm drawn present, its embryo 0.1 of it; 300 seeds a capsule; three glands where the section meets them, each at a bundle's end; four spirally thickened cells in the mesophyll, 90 x 24 um; the lid's glands in a band round its underside's edge"
+    },
+    {
+      "source": "nparks_raffles_pitcher_plant",
+      "url": "https://www.nparks.gov.sg/florafaunaweb/flora/1/4/1459",
+      "facts": "a climber with a rosette at its base; leaves 20-30 cm; lower pitchers to 20 x 7 cm with two hairy wings; upper pitchers to 30 x 9 cm, the tendril attached at the hind wall, green with sparse maroon speckles; racemes to 80 cm; dioecious; capsules explosive, green turning brown; seeds thread-like, wind-dispersed; judged from it: the upper pitcher hanging from its tendril at its hind wall, sparsely speckled; the capsule unripe green #6f7f3a, ripening brown; the lower tendril 15 cm, the upper 25 cm with a 2 cm coil, the support a sapling 3 cm across (none measured)"
+    },
+    {
+      "source": "moran_2010",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2837256",
+      "facts": "terrestrial (lower) pitchers of N. rafflesiana: glands 0.148 mm across at the base (zone A), 0.160 mm at zone B, 0.105 mm at the digestive zone's top (C); glands 0.148, 0.13 and 0.042 of the wall's area there; zones D and E above, conductive and waxy, with lunate cells (modified stomatal guard cells) whose apertures are about 5 um, and epicuticular wax crystals; the fluid's pH 2.55 (Clarke 1997); judged from it: the section cut at zone B, its glands 160 um; a lunate cell 40 um across, from its micrograph's 25 um bar, one about every 80 um, unmeasured"
+    },
+    {
+      "source": "osunkoya_2017",
+      "url": "https://era.daf.qld.gov.au/5637/1/BT16157.pdf",
+      "facts": "upper pitchers in Brunei, five species with this one: the pitcher wall's outer cuticle 0.5% of its thickness, outer epidermis 2.8%, mesophyll 92.4%, inner epidermis 3.3%, inner cuticle 1.3%; the mesophyll 0.58 mm thick in the digestive zone and 0.41 mm in the waxy zone, without air spaces; glands ovoid to spherical, of three layers of cells under hooded ridges, the head cells columnar with thick outer walls, 19.1 um, the second layer 13.0 um, the third 9.0 um; glands 0.044-0.082 mm deep; N. rafflesiana's glands 13.89 a square millimeter, fewer from the upper zone down; judged from it: the wall 630 um in the digestive zone and 440 um in the waxy (the mesophyll over its share); the gland's pit 63 um deep, the middle of its range; the mesophyll's cells 35 um, unmeasured"
+    },
+    {
+      "source": "andrew_2025",
+      "url": "https://academic.oup.com/aob/article/137/3/833/8321893",
+      "facts": "upper pitchers of N. rafflesiana in Brunei: the fluid's level 47.8 +/- 7.3% of the pitcher's height; the glands' visible size at the base 0.05 mm2; the glands in depressions under hoods, not visible from above 40-60 mm below the peristome; the upper wall in these pitchers without wax crystals or lunate cells; judged from it: the fluid drawn to 0.48 of the height of the mouth's front, in the lower pitcher too"
+    },
+    {
+      "source": "bauer_2011",
+      "url": "https://academic.oup.com/jxb/article/62/10/3683/485317",
+      "facts": "the typical form's upper pitchers 10-15 cm long and 3.6 cm wide at the peristome, usually without wax crystals; their fluid highly viscoelastic, drawn into threads over 30 cm; judged from it: the upper pitcher 15 cm, its body widening to its mouth; the fluid #dcd9b0, a clear pale yellow, unmeasured"
+    },
+    {
+      "source": "schwallier_2020",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7698951",
+      "facts": "lower pitchers mature with wax over their lunate cells; the digestive glands' envelopes form epidermal ridges; the peristome's teeth enclose nectar glands in pockets; four phases of the pitcher's growth; judged from it: the waxy zone's frame drawn on a lower pitcher, its lunate cells under a film of wax"
+    },
+    {
+      "source": "scholz_2010",
+      "url": "https://doi.org/10.1242/jeb.035618",
+      "facts": "in a relative (N. alata): the waxy zone's wax in two layers, a spongy upper layer about 3 um over a compact lower layer about 2 um, its crystals about one a square micrometer; judged from it: the wax 5 um deep, drawn as a pale film with a stipple, its crystals too small to draw one by one"
+    },
+    {
+      "source": "gorb_2004",
+      "url": "https://doi.org/10.1242/jeb.01128",
+      "facts": "in a hybrid of the genus (N. x ventrata): each gland of the digestive zone under a hood of the epidermis, the hoods directed downward, toward the pitcher's foot, the depressions sloping proximally; judged from it: each hood drawn from the gland's upper side, overhanging it toward the foot"
+    },
+    {
+      "source": "bauer_2021_seedling",
+      "url": "https://mechanicalecology.exeter.ac.uk/?p=584",
+      "facts": "seedlings of the genus (N. gracilis): the first proper leaf after the seed leaves is a pitcher, 2 mm tall; judged from it: the first pitchers 0.2 cm tall at grow 3 on narrow stalks 0.25 cm long; the seed leaves 3 x 1.2 mm and the hypocotyl 3-5 mm, unmeasured; the seed sown on the surface and germinating there"
+    },
+    {
+      "source": "commons_raffles_pitcher_lower",
+      "url": "https://commons.wikimedia.org/wiki/File:Nepenthes_rafflesiana_squat2.jpg",
+      "facts": "colors sampled from its pixels: the lower pitcher's body #a3ad5b (points #8d9049 and #b6b26c), its blotches between #745051 and #3c1b14, drawn #5e2c27, the peristome #a9ae51 (#acab59, a highlight #f4fabb), the inside #9e9850 to #a4b64a, drawn #a4ad56; judged: the upper pitcher #b7c27c (pale green, the flora's), its peristome #d6c45a and its stripes #a33a2f (yellow and red, the flora's), the stem #6b6a36, the root #8a6a4a, the seed #b89a6a"
+    },
+    {
+      "source": "commons_raffles_pitcher_raceme",
+      "url": "https://commons.wikimedia.org/wiki/File:Raffles%27_Pitcher_Plant_(Nepenthes_rafflesiana)_1.jpg",
+      "facts": "a male raceme; colors sampled from its pixels: the tepals #7f4237, #76312b and #663024, drawn #76312b, their inner face #8a3a30 (judged a shade lighter), the androphore #be6c6b, the anther heads #bf9272, the rachis #595324, the leaves #4c804f and #416339, drawn #4c804f, their underside #6f9a5e judged; judged: a female's ovary #a08a5c and stigmas #c9b46a, from the flora's words"
+    },
+    {
+      "source": "commons_raffles_pitcher_fruit",
+      "url": "https://commons.wikimedia.org/wiki/File:Nepenthes_rafflesiana_inflorescence.jpg",
+      "facts": "an infructescence of split capsules, their valves spreading, brown to orange-brown; judged from it: the ripe capsule #9a6a3c, its four valves curling out from its foot as it splits"
+    }
+  ]
+}
