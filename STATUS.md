@@ -417,7 +417,7 @@ The other eight species still run in the long trot or pace they had.
 - `scene_library` says what is known of a species and what is inferred, in `notes`, and that birds are the living dinosaurs. The extinct species that were here say it too.
 - Not drawn: Archaeopteryx and Diplodocus.
 
-**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 404 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 345 find the right species first with every part and motion asked of it, from 74; 31 ask for something not drawn, from 246. On 127 questions held out it is 90, from 23.
+**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 407 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 349 find the right species first with every part and motion asked of it, from 74; 30 ask for something not drawn, from 249. On 130 questions held out it is 91, from 23.
 - Each four-legged species walks in the true order of its feet, the fore after the hind of its own side, with its own timing (`walks`). Older versions keep the walk they had.
 - 26 species are new, among them the panda, the parrot, the peacock and the bumblebee, and four that are extinct, which say what is known and what is inferred.
 - A furry insect has a pile of hair over its body, a tail can be a plume, an animal with paws sits up to eat (pose `upright`), and a pale belly narrows away behind the legs.
@@ -559,6 +559,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 **Closed and open chromatin, 2026-12-18** (#240 step 7; notebooks/assets.md): a new component, `OpenChromatin`, and a drawing on it, `euchromatin_and_heterochromatin`: a nucleus with both kinds in it, and one chain of nucleosomes up close. One count, `open`, takes a gene's stretch from closed and silent through tagged and let apart to read, while what lies beside it stays closed. The guide is figures/packing, which says that a cell's type is largely which DNA it keeps open.
 
 **A virus in a helix, 2026-12-18** (#240 step 7; notebooks/assets.md): a fourth form of `Virus`, `helical`, and the tobacco mosaic virus on it: the whole rod, a stretch cut open to its RNA, and one turn from above. One count, `assemble`, builds it round its RNA. It refuses `infect`. The guide is figures/viruses.
+
+**Neither plant nor animal, 2026-12-18** (#240 step 7; notebooks/assets.md): Euglena, on a new form of `Cell`, `flagellate`. One count, `dark`, takes it from light, where it makes its food, to days without, where its chloroplasts shrink and it takes food in. The guide is figures/cells.
 
 **Where the missing structures could come from, 2026-12-18** (#240; notebooks/anatomy.md): a table of open sources, their licenses and sizes, for the structures no figure can draw yet. Nothing is downloaded. The islet and the skin's drawings come first, by the importer we have; then the tonsils, the thyroid and an ear, as meshes.
 

@@ -3606,29 +3606,29 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 404 things a child (144), a school student (159), a biology student (64), a farmer (23) and a pet or plant owner (14) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 407 things a child (144), a school student (161), a biology student (65), a farmer (23) and a pet or plant owner (14) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 74 | 345 |
+| found first, with every part and motion | 74 | 349 |
 | found, but not first | 22 | 12 |
 | drawn, but not found | 16 | 9 |
 | drawn, but without a part or a motion asked of it | 46 | 7 |
-| not drawn | 246 | 31 |
+| not drawn | 249 | 30 |
 
-Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), five for the garden plants ("Five garden plants", below), five for pollen and seed ("From pollen to seed", below), six for water in a plant ("Water up a plant, and why it wilts", below), six for photosynthesis ("How a leaf makes sugar", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below), eleven for how DNA is packed ("how DNA fits in a nucleus", below), eight for a cell in salt water and in fresh ("a whole cell in salt water and in fresh", below), eight for killer T cells ("a killer T cell and an infected cell", below), six for malaria ("a malaria parasite in a red cell", below), five for a phage that waits ("the lysogenic cycle", below), four for PCR ("PCR, three cycles of it", below), four for telomeres ("the end of a chromosome", below), four for closed and open chromatin ("closed and open chromatin", below), three for the tobacco mosaic virus ("a virus in a helix", below), four for jellyfish ("Jellyfish: the sting and the life", below) and four for the lives of a salmon and a sea turtle ("Two lives", below), each before what it asks for was drawn. One of the 345 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
+Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), five for the garden plants ("Five garden plants", below), five for pollen and seed ("From pollen to seed", below), six for water in a plant ("Water up a plant, and why it wilts", below), six for photosynthesis ("How a leaf makes sugar", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below), eleven for how DNA is packed ("how DNA fits in a nucleus", below), eight for a cell in salt water and in fresh ("a whole cell in salt water and in fresh", below), eight for killer T cells ("a killer T cell and an infected cell", below), six for malaria ("a malaria parasite in a red cell", below), five for a phage that waits ("the lysogenic cycle", below), four for PCR ("PCR, three cycles of it", below), four for telomeres ("the end of a chromosome", below), four for closed and open chromatin ("closed and open chromatin", below), three for the tobacco mosaic virus ("a virus in a helix", below), four for jellyfish ("Jellyfish: the sting and the life", below), four for the lives of a salmon and a sea turtle ("Two lives", below) and three for Euglena ("neither plant nor animal", below), each before what it asks for was drawn. One of the 349 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 345.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 127 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, two about garden plants, two about pollen and seed, four about water in a plant, four about photosynthesis, seven about viruses, four about the membrane, five about genes, four about antibodies, four about how DNA is packed, four about a cell in salt water and in fresh, four about killer T cells, three about malaria, three about a phage that waits, three about PCR, three about telomeres, three about closed and open chromatin, three about the tobacco mosaic virus, two about jellyfish and two about a salmon's and a sea turtle's lives, each written before what it asks for was drawn:
+**How far to trust the 349.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 130 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, two about garden plants, two about pollen and seed, four about water in a plant, four about photosynthesis, seven about viruses, four about the membrane, five about genes, four about antibodies, four about how DNA is packed, four about a cell in salt water and in fresh, four about killer T cells, three about malaria, three about a phage that waits, three about PCR, three about telomeres, three about closed and open chromatin, three about the tobacco mosaic virus, two about jellyfish, two about a salmon's and a sea turtle's lives and three about Euglena, each written before what it asks for was drawn:
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 23 | 90 |
-| found, but not first | 5 | 20 |
-| drawn, but not found | 2 | 9 |
+| found first, with every part and motion | 23 | 91 |
+| found, but not first | 5 | 21 |
+| drawn, but not found | 2 | 10 |
 | drawn, but without a part or a motion asked of it | 21 | 8 |
-| not drawn | 76 | 0 |
+| not drawn | 79 | 0 |
 
-That is 71% found first, against 85% on the questions it was tuned on, so the rate mostly holds, and the gain on new questions is smaller: 67 in 127, against 271 in 404. (One of the 67 came by the same later change to the search.)
+That is 70% found first, against 86% on the questions it was tuned on, so the rate mostly holds, and the gain on new questions is smaller: 68 in 130, against 275 in 407. (One of the 68 came by the same later change to the search.)
 
 **Search.** Most of what was drawn and not found was said in words no entry held.
 
@@ -3702,7 +3702,6 @@ Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach 
 | Needs | Would draw | Asked of it |
 | --- | --- | --- |
 | A bird's wing on a body with a long bony tail, teeth and clawed hands | Archaeopteryx | 1 |
-| One cell more on Cell's form (below) | euglena | 1 |
 | More viruses on Virus's forms (below), and a rod of RNA and protein | rabies, Ebola; tobacco mosaic virus | 3 |
 | A firefly's and a cockroach's broad pronotum, over the head; a cricket's wings, flat on its back, with the file and scraper it sings with; a mantis's raised foreleg | firefly, cockroach; cricket; mantis | 4 |
 | A small round body: a tick, all one piece; an aphid | tick, aphid | 2 |
@@ -5258,3 +5257,44 @@ From 1 to 2 nothing moves for a third of the count, and then everything does wit
 **Measured.** Of the 404 questions, 345 are found first, from 339 of 400: the four new ones, and the two that began this. Both of those held out are found first, 90 of 127 in all, in the seventh run of them. No search rule was added. The birds' hatching now answers to "life cycle" too, as every other plan's stages do.
 
 **Left out.** The mother digging, laying and covering, for either; the run up a fall; an alevin's single fin fold; a kelt, the thin, dark fish that goes back to the sea; a turtle's track on the sand; any Pacific salmon.
+
+## 2026-12-18: neither plant nor animal (#240 step 7)
+
+_Euglena gracilis_ is drawn on a new form of `Cell`, `flagellate`, in `cell-flagellate.ts`: a spindle with a plant's chloroplasts, an animal's lack of a wall, and one flagellum.
+
+**Why a form.** It is one cell cut open, with organelles `Cell` draws already. What is new is its outline and what stands at its front, and that is what a form is. Its mitochondria, its Golgi apparatus and its contractile vacuole are the other cells'.
+
+**What chose it.** "Euglena" was in the measure and not drawn. Three questions were added to it and three to those held out, before it was drawn.
+
+**`dark`, 0 to 1,** is the point of it: in the light it makes its food, and after days without it the chloroplasts have shrunk and paled and it takes food in. The sunlight and the food are drawn only while `dark` is given, as a membrane's ions are with their count, so that a plain Euglena fills its frame. `swim` beats its flagellum and `pump` empties its contractile vacuole, as they do for the other cells.
+
+**Cited.**
+
+| what | source |
+|---|---|
+| 31 to 70 micrometers long and 6 to 22 wide; 7 to 10 large chloroplasts, each with a pyrenoid; a flagellum about as long as the cell | Wikipedia, "Euglena gracilis" |
+| no wall, a pellicle of winding strips; two flagella in a pocket, one too short to come out; an eyespot that shades the sensor at the flagellum's base and is not itself the sensor; chloroplasts from a green alga; paramylon; that it takes in dissolved food without light; that it was placed with neither plants nor animals | Wikipedia, "Euglena" |
+| that its chloroplasts shrink and stop in the dark, and it takes in nutrients from round it | _Biology 2e_, 23.3 |
+| about ten small plastids without green pigment in the dark, and three days of light to make chloroplasts of them again | Chen et al., _Frontiers in Bioengineering and Biotechnology_, 2022 |
+| 50 to 100 micrometers a second, rolling once or twice a second | Tsang, Lam and Riedel-Kruse, 2018, from a search's quotation of the preprint, which would not open here |
+
+It is drawn 50 micrometers long, 15 wide, with 7 chloroplasts, and keeps all 7 in the dark.
+
+**Where sources disagree.** Wikipedia's page on the species says it feeds by photosynthesis or by engulfing; its page on the genus, and the textbook, say it absorbs what it needs. It is drawn absorbing, and the guide says it isn't shown swallowing.
+
+**Simplified,** and the guide says so: the path of its flagellum beside it, which in life is two loops thrown round as it rolls; its pellicle, far too thick, its strips too few; the food, far too large; and that it neither rolls nor changes its shape, which it can.
+
+_Judged:_ where each organelle lies but for those at its front; how small and how pale the chloroplasts get; the length of the second flagellum; and every color.
+
+**What read wrong, and the fix.**
+
+- _Its outline had a corner at the middle and crossed itself at the rear._ One curve makes it now, and the skin's inner edge is drawn in further at the fine end.
+- _A mitochondrion lay outside it._ The places were a list. They are found now, as in the other cells, so every count up to the most is drawn, smaller where it must be.
+- _A thin cell's nucleus stuck out of it and a wide one's flagellum ran across it._ What stands in it is drawn smaller in a thin cell, and the flagellum keeps clear of a wide one.
+- _It drew a nucleus when told to have none._
+- _"Chloroplasts" found it before the plant cell,_ as it has fewer parts beside them. "Cell" was taken out of its names: nobody calls it that alone, so it no longer stands for cells.
+- _Its food was first a part named `food`,_ which is what an amoeba's food vacuoles hold, and the amoeba's took its name. It is `nutrients`, and the amoeba is as it was.
+
+**A refusal put right for all.** Asked for a paramecium's nucleus, a cell said to give it one, when it has one under the name `macronucleus`. It gives the name now, and so for a Euglena's `flagellum`.
+
+**Measured.** All four are found first. Of the three held out, "mixotroph" is. "Single-celled creature that is part plant and part animal" finds the paramecium and the amoeba before it, and "what makes pond water green" finds the water lily and not this. Nothing was changed for them.

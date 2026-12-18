@@ -1402,6 +1402,7 @@ void suite("the catalog", () => {
       "dna",
       "e_coli",
       "euchromatin_and_heterochromatin",
+      "euglena_gracilis",
       "immune_response",
       "intestinal_epithelium",
       "killer_t_cell",
@@ -1475,7 +1476,7 @@ void suite("the catalog", () => {
       cells.filter((c) => c !== "sarcomere" && !close.includes(c)),
     );
     assert.deepEqual(
-      (await first("mitochondria", 9)).toSorted(),
+      (await first("mitochondria", 10)).toSorted(),
       cells.filter(
         (c) =>
           // Neither a bacterium nor a red blood cell has any, and in a
@@ -1508,6 +1509,8 @@ void suite("the catalog", () => {
       ["Saccharomyces cerevisiae", "budding_yeast"],
       ["paramecium", "paramecium"],
       ["ciliates", "paramecium"],
+      ["Euglena gracilis", "euglena_gracilis"],
+      ["flagellate", "euglena_gracilis"],
       ["amoeba", "amoeba"],
       ["pseudopods", "amoeba"],
       ["neurons", "neuron"],

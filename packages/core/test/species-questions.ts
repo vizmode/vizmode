@@ -1641,6 +1641,28 @@ export const QUESTIONS: readonly Question[] = [
     "euglena_gracilis",
     "flagellum chloroplasts eyespot",
   ),
+  q(
+    "school",
+    "microbes",
+    "is euglena a plant or an animal",
+    "euglena_gracilis",
+    "chloroplasts flagellum",
+  ),
+  q(
+    "school",
+    "microbes",
+    "how does euglena find light",
+    "euglena_gracilis",
+    "eyespot lightSensor",
+  ),
+  q(
+    "biology",
+    "microbes",
+    "how does euglena eat in the dark",
+    "euglena_gracilis",
+    "nutrients chloroplasts",
+    "dark",
+  ),
   q("child", "microbes", "tardigrade", "water_bear", "claws legs"),
 
   // ----- Viruses
@@ -3206,6 +3228,30 @@ export const HELD_OUT: readonly Question[] = [
     "tobacco_mosaic_virus adenovirus bacteriophage_t4",
     "capsid",
     "assemble|infect",
+  ),
+
+  // ----- A cell that feeds both ways, written before it was drawn
+  q(
+    "school",
+    "microbes",
+    "single-celled creature that is part plant and part animal",
+    "euglena_gracilis",
+    "chloroplasts",
+  ),
+  q(
+    "biology",
+    "microbes",
+    "mixotroph",
+    "euglena_gracilis",
+    "chloroplasts nutrients",
+    "dark",
+  ),
+  q(
+    "child",
+    "microbes",
+    "what makes pond water green",
+    "euglena_gracilis",
+    "chloroplasts",
   ),
   // ----- A cow's stomachs, written before they were drawn
   q(

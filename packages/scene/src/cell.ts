@@ -11,6 +11,8 @@
  * - budding: a yeast's, walled, its daughter growing from its side;
  * - ciliate: a slipper rowed by its cilia, an oral groove down one side;
  * - amoeboid: a body flowing into its pseudopods;
+ * - flagellate: a spindle drawn along by one flagellum, with a plant's
+ *   chloroplasts and no wall;
  * - neuron: a cell body with its dendrites, and an axon in its myelin
  *   out to its terminals;
  * - synapse: no whole cell, but the place two meet, an axon's terminal
@@ -29,7 +31,8 @@
  * synapse, and `engulf` takes an amoeboid cell's prey into it, each
  * coming round to rest. `osmosis` runs either way from the normal cell:
  * a red blood cell and a plant cell lose water below 0, and a red blood
- * cell takes it in above.
+ * cell takes it in above. `dark` takes a flagellate from the light to
+ * days without it.
  *
  * It is 2 long whatever its size; `size` is its length in micrometers.
  * Membranes and ribosomes are drawn far larger than they are, since at
@@ -53,6 +56,7 @@ import {
 } from "./cell-draw.ts";
 import { disk } from "./cell-disk.ts";
 import { ENGULF_STEPS } from "./cell-engulf.ts";
+import { flagellate } from "./cell-flagellate.ts";
 import { amoeboid, ciliate } from "./cell-motile.ts";
 import { OSMOSIS } from "./cell-osmosis.ts";
 import { RELEASE_STEPS, neuron, signalSteps, synapse } from "./cell-nerve.ts";
@@ -143,7 +147,13 @@ export const DIVISION: Readonly<
  * it, its rests in words, and whether it comes round to the first.
  */
 interface Course {
-  readonly prop: "divide" | "signal" | "release" | "engulf" | "osmosis";
+  readonly prop:
+    | "divide"
+    | "signal"
+    | "release"
+    | "engulf"
+    | "osmosis"
+    | "dark";
   /** The count of the first, where it isn't 0. */
   readonly from?: number;
   readonly steps: readonly string[];
@@ -161,6 +171,12 @@ function courseOf(b: CellBuild): Course | undefined {
     case "disk":
     case "walled":
       return { prop: "osmosis", ...OSMOSIS[b.form]!, round: false };
+    case "flagellate":
+      return {
+        prop: "dark",
+        steps: ["in the light", "in the dark"],
+        round: false,
+      };
     default: {
       const way = DIVISION[b.form];
       return way && { prop: "divide", steps: way.steps, round: false };
@@ -177,6 +193,7 @@ const DRAW: Readonly<Record<CellForm, (b: CellBuild) => Drawing>> = {
   budding: buddingCell,
   ciliate,
   amoeboid,
+  flagellate,
   neuron,
   synapse,
   disk,
@@ -288,6 +305,14 @@ function about([x, y]: Vec, ...boxes: readonly Box[]): Box {
 
 /** What else a form never has, beside its holdings, in words. */
 const LACKS: Readonly<Record<string, string>> = {
+  pellicle: "a pellicle",
+  flagellum: "a flagellum told apart",
+  shortFlagellum: "a second, short flagellum",
+  reservoir: "a pocket its flagella stand in",
+  lightSensor: "a light sensor",
+  pyrenoids: "pyrenoids",
+  sunlight: "sunlight",
+  nutrients: "food dissolved in the water",
   nucleolus: "a nucleolus",
   nuclearEnvelope: "a nuclear envelope",
   nuclearPores: "nuclear pores",
@@ -354,7 +379,17 @@ function absentOf(b: CellBuild): Record<string, string> {
   return out;
 }
 
+/** What a holding is drawn as where a form has its own name for it. */
+const DRAWN_AS: Readonly<Record<string, string>> = {
+  flagella: "flagellum",
+  nucleus: "macronucleus",
+};
+
 function whyAbsent(b: CellBuild, key: string, name: string): string {
+  const own = DRAWN_AS[key];
+  if (own !== undefined && drawnKeys(drawingOf(b).els).has(own)) {
+    return `${CALLED[b.form]} draws it as "${own}"`;
+  }
   if (b.whole) {
     const cut = drawnKeys(DRAW[b.form]({ ...b, whole: false }).els);
     if (cut.has(key)) {
@@ -374,7 +409,11 @@ function whyAbsent(b: CellBuild, key: string, name: string): string {
     if (at.length > 0) {
       const a = at[0]!;
       const z = at.at(-1)!;
-      return `this cell draws it ${a === z ? `at "${way.prop}" ${a}` : `from "${way.prop}" ${a} to ${z}`} (${way.steps[Math.floor(a - from)]}), and "${way.prop}" is ${Math.round(b[way.prop] * 100) / 100} here`;
+      const now = b[way.prop];
+      if (now === undefined) {
+        return `this cell draws it only while "${way.prop}" is given: give "${way.prop}" from 0, ${way.steps[0]}, to 1, ${way.steps[1]}`;
+      }
+      return `this cell draws it ${a === z ? `at "${way.prop}" ${a}` : `from "${way.prop}" ${a} to ${z}`} (${way.steps[Math.floor(a - from)]}), and "${way.prop}" is ${Math.round(now * 100) / 100} here`;
     }
   }
   if ((HOLDINGS as readonly string[]).includes(key)) {
@@ -435,6 +474,7 @@ const props = z.object({
   release: z.number().default(0),
   engulf: z.number().default(0),
   osmosis: z.number().default(0),
+  dark: z.number().optional(),
   prey: z.enum(["ciliate", "bacterium"]).optional(),
   whole: z.boolean().default(false),
   facing: z.enum(["right", "left"]).default("right"),
@@ -508,7 +548,7 @@ function buildOf(p: Props): CellBuild {
   }
   if (p.swim !== 0 && has.cilia === 0 && has.flagella === 0) {
     refuse(
-      `"swim" beats a ciliate's cilia or turns a rod's flagella, and this cell has neither; leave "swim" out`,
+      `"swim" beats a ciliate's cilia or a flagellate's flagellum, or turns a rod's flagella, and this cell has neither; leave "swim" out`,
       "swim",
     );
   }
@@ -564,6 +604,20 @@ function buildOf(p: Props): CellBuild {
       refuse(
         `"osmosis" runs from ${wet.from} to ${last} in ${CALLED[form]} (${wet.steps.map((s, i) => `${wet.from + i} ${s}`).join(", ")}), not ${p.osmosis}${form === "walled" && p.osmosis > 0 ? `; in fresh water its wall holds it, so it is never fuller than at 0` : ""}`,
         "osmosis",
+      );
+    }
+  }
+  if (p.dark !== undefined) {
+    if (form !== "flagellate") {
+      refuse(
+        `"dark" takes a flagellate from the light, where it makes its own food, to the dark, where it takes food in, and ${CALLED[form]}'s change is not drawn: give "form": "flagellate", or leave "dark" out`,
+        "dark",
+      );
+    }
+    if (p.dark < 0 || p.dark > 1) {
+      refuse(
+        `"dark" runs from 0, in the light, to 1, days in the dark, not ${p.dark}`,
+        "dark",
       );
     }
   }
@@ -648,6 +702,7 @@ function buildOf(p: Props): CellBuild {
     release: p.release,
     engulf: p.engulf,
     osmosis: p.osmosis,
+    ...(p.dark === undefined ? {} : { dark: p.dark }),
     prey,
     whole: p.whole,
     facing: p.facing,

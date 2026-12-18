@@ -62,6 +62,7 @@ const CELLS = [
   "budding_yeast",
   "paramecium",
   "amoeba",
+  "euglena_gracilis",
   "neuron",
   "synapse",
   "red_blood_cell",

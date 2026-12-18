@@ -477,6 +477,8 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     nucleoid: "nucleoid",
     bud: "bud",
     mouth: "mouth of the gullet",
+    reservoir: "the pocket its flagella stand in",
+    nutrients: "some of its food, in the water",
     front: "front end",
     back: "rear end",
     start: "start of the axon",

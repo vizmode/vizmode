@@ -14,6 +14,7 @@ export const CELL_FORMS = [
   "budding",
   "ciliate",
   "amoeboid",
+  "flagellate",
   "neuron",
   "synapse",
   "disk",
@@ -28,6 +29,7 @@ export const CALLED: Readonly<Record<CellForm, string>> = {
   budding: "a budding cell",
   ciliate: "a ciliate",
   amoeboid: "an amoeboid cell",
+  flagellate: "a flagellate",
   neuron: "a neuron",
   synapse: "a synapse",
   disk: "a disk-shaped blood cell",
@@ -68,6 +70,8 @@ export const HOLDINGS = [
   "foodVacuoles",
   "pseudopods",
   "crystals",
+  "eyespot",
+  "paramylon",
   "budScars",
   "dendrites",
   "myelin",
@@ -161,6 +165,17 @@ export const HELD: Readonly<Record<CellForm, Holdings>> = {
     pseudopods: 6,
     crystals: 60,
   },
+  flagellate: {
+    ...NONE,
+    nucleus: 1,
+    chloroplasts: 7,
+    flagella: 2,
+    eyespot: 1,
+    paramylon: 9,
+    contractileVacuoles: 1,
+    mitochondria: 3,
+    golgi: 4,
+  },
   neuron: {
     ...NONE,
     nucleus: 1,
@@ -213,6 +228,8 @@ export const MOST: Holdings = {
   foodVacuoles: 12,
   pseudopods: 8,
   crystals: 120,
+  eyespot: 1,
+  paramylon: 12,
   budScars: 5,
   dendrites: 9,
   myelin: 7,
@@ -240,6 +257,7 @@ const ALSO: Readonly<Record<CellForm, readonly Holding[]>> = {
     "golgi",
     "mitochondria",
   ],
+  flagellate: [],
   neuron: ["ribosomes"],
   synapse: [],
   disk: [],
@@ -278,6 +296,8 @@ export const NAMES: Readonly<Record<Holding, string>> = {
   foodVacuoles: "food vacuoles",
   pseudopods: "pseudopods",
   crystals: "crystals",
+  eyespot: "an eyespot",
+  paramylon: "grains of paramylon",
   budScars: "bud scars",
   dendrites: "dendrites",
   myelin: "a myelin sheath",
@@ -310,6 +330,7 @@ export interface CellSizes {
   readonly contractileVacuoles: number;
   readonly foodVacuoles: number;
   readonly granules: number;
+  readonly paramylon: number;
 }
 
 const SIZES: CellSizes = {
@@ -328,6 +349,7 @@ const SIZES: CellSizes = {
   contractileVacuoles: 0.08,
   foodVacuoles: 0.055,
   granules: 0.022,
+  paramylon: 0.045,
 };
 
 export const SIZED: Readonly<Record<CellForm, CellSizes>> = {
@@ -354,6 +376,17 @@ export const SIZED: Readonly<Record<CellForm, CellSizes>> = {
     nucleus: 0.11,
     contractileVacuoles: 0.1,
     foodVacuoles: 0.08,
+  },
+  flagellate: {
+    ...SIZES,
+    nucleus: 0.135,
+    nucleolus: 0.05,
+    chloroplasts: 0.15,
+    mitochondria: 0.11,
+    golgi: 0.075,
+    contractileVacuoles: 0.05,
+    // As long as the cell.
+    flagella: 1,
   },
   neuron: {
     ...SIZES,
@@ -414,6 +447,13 @@ export const SHAPED: Readonly<
     outerMembrane: false,
     capsule: 0,
   },
+  flagellate: {
+    width: 0.3,
+    size: 50,
+    wall: 0,
+    outerMembrane: false,
+    capsule: 0,
+  },
   // A neuron's cell body, and a synapse's view.
   neuron: { width: 0.92, size: 50, wall: 0, outerMembrane: false, capsule: 0 },
   synapse: { width: 0.76, size: 1, wall: 0, outerMembrane: false, capsule: 0 },
@@ -459,6 +499,11 @@ export const PAINTED = [
   "specificGranules",
   "hemoglobin",
   "prey",
+  "eyespot",
+  "lightSensor",
+  "paramylon",
+  "reservoir",
+  "sunlight",
 ] as const;
 export type Painted = (typeof PAINTED)[number];
 export type CellColors = Readonly<Record<Painted, string>>;
@@ -500,6 +545,11 @@ const PALETTE: CellColors = {
   specificGranules: "#d17f9b",
   hemoglobin: "#a32a22",
   prey: "#5a8f3c",
+  eyespot: "#d1331f",
+  lightSensor: "#3557c4",
+  paramylon: "#efe9cf",
+  reservoir: "#bcdcea",
+  sunlight: "#f2a900",
 };
 
 const NERVE: CellColors = {
@@ -536,6 +586,13 @@ export const COLORED: Readonly<Record<CellForm, CellColors>> = {
     membrane: "#5f8893",
     cytoplasm: "#bfd3bd",
     surface: "#e4eeea",
+  },
+  flagellate: {
+    ...PALETTE,
+    membrane: "#79a04a",
+    cytoplasm: "#e3efc4",
+    surface: "#5f7f45",
+    foodVacuoles: "#c2571f",
   },
   neuron: NERVE,
   synapse: NERVE,
@@ -582,6 +639,8 @@ export interface CellBuild {
   readonly engulf: number;
   /** The water it has lost (below 0) or taken in: a disk's and a walled cell's. */
   readonly osmosis: number;
+  /** From the light, 0, to days in the dark, 1: a flagellate's, whose light and food are drawn only while it is given. */
+  readonly dark?: number;
   readonly prey: Prey;
   /** Drawn from outside, uncut: a disk's. */
   readonly whole: boolean;

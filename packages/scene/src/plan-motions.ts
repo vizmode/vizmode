@@ -313,6 +313,11 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       set: { engulf: 2 },
       words: `engulf engulfing phagocytosis phagocytize swallow ingest ${FEED}`,
     },
+    {
+      set: { dark: 1 },
+      when: { form: "flagellate" },
+      words: `dark darkness light sunlight photosynthesis photosynthesize mixotroph mixotrophic mixotrophy autotroph heterotroph osmotrophy ${FEED}`,
+    },
     // By what becomes of the cell: "osmosis" alone is the membrane's, which
     // shows why the water moves.
     {

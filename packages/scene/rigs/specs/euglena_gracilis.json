@@ -1,0 +1,52 @@
+{
+  "name": "euglena_gracilis",
+  "title": "Euglena",
+  "plan": "Cell",
+  "build": { "form": "flagellate", "size": 50, "width": 0.3 },
+  "terms": {
+    "common": [
+      "euglena",
+      "single-celled organism",
+      "protist",
+      "flagellate",
+      "euglenoid"
+    ],
+    "scientific": ["Euglena gracilis"],
+    "ncbitaxon": ["NCBITaxon:3039"]
+  },
+  "sources": ["wikipedia", "openstax_biology", "chen_2022", "tsang_2018"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Euglena_gracilis",
+      "facts": "31 to 70 micrometers long and 6 to 22 wide, a spindle to a cylinder; 7 to 10 large chloroplasts, each a disk or a lens with a pyrenoid; one flagellum out of the pocket at its front, about as long as the cell; paramylon"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Euglena",
+      "facts": "no cell wall, but a pellicle of protein strips that wind round it over microtubules; two flagella rooted in a pocket at its front, one too short to come out; a red eyespot of carotenoid grains, not thought to sense light itself, that shades the sensor, a swelling at the base of the flagellum; a contractile vacuole; chloroplasts with three membranes, from a green alga taken in; it stores paramylon, and lives without light by taking in dissolved food (osmotrophy); early naturalists could place it with neither plants nor animals, and Haeckel gave such creatures a kingdom of their own"
+    },
+    {
+      "source": "openstax_biology",
+      "url": "https://openstax.org/books/biology-2e/pages/23-3-groups-of-protists",
+      "facts": "photosynthetic only in light; in the dark its chloroplasts shrink and stop for a time, and it takes in organic nutrients from round it; its chloroplast came from a green alga by secondary endosymbiosis"
+    },
+    {
+      "source": "chen_2022",
+      "url": "https://www.frontiersin.org/articles/10.3389/fbioe.2022.843414/full",
+      "facts": "kept in the dark it has about ten small, undeveloped plastids without green pigment; three days of light make them mature chloroplasts again; in the dark it makes and stores paramylon from organic compounds"
+    },
+    {
+      "source": "tsang_2018",
+      "url": "https://www.biorxiv.org/content/10.1101/292896v3",
+      "facts": "it swims 50 to 100 micrometers a second, rolling round its long axis once or twice a second, its flagellum beating 20 to 40 times a second; its photoreceptor is partly shaded by the eyespot as it rolls (the search's quotation of the preprint)"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Cell at story size and alone, in the light, in the dark and between, and through its motions, in both themes, with every part labeled and with none, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

@@ -3478,6 +3478,24 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "how many proteins a tobacco mosaic virus has, how many go to a turn, and how it is put together",
   },
+  chen_2022: {
+    id: "chen_2022",
+    title:
+      "Proteomic Responses of Dark-Adapted Euglena gracilis and Bleached Mutant Against Light Stimuli",
+    by: "Z. Chen et al., Frontiers in Bioengineering and Biotechnology 10: 843414, 2022",
+    url: "https://www.frontiersin.org/articles/10.3389/fbioe.2022.843414",
+    license: "facts cited",
+    note: "what becomes of Euglena's chloroplasts in the dark, and how long they take to come back",
+  },
+  tsang_2018: {
+    id: "tsang_2018",
+    title:
+      "Polygonal motion and adaptable phototaxis via flagellar beat switching in the microswimmer Euglena gracilis",
+    by: "A. C. H. Tsang, A. T. Lam and I. H. Riedel-Kruse, Nature Physics, 2018",
+    url: "https://www.biorxiv.org/content/10.1101/292896v3",
+    license: "facts cited",
+    note: "how fast Euglena swims and rolls, and how its eyespot shades its light sensor",
+  },
   namba_1989: {
     id: "namba_1989",
     title:
