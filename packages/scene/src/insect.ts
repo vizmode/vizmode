@@ -56,6 +56,44 @@ import {
   thigh,
   thrownAt,
 } from "./insect-jump.ts";
+import type { Gap, Lantern, Shield, WingSong } from "./insect-parts.ts";
+import {
+  HALO,
+  SILENT,
+  cerciOf,
+  drawCerci,
+  drawGap,
+  drawGrasp,
+  drawLight,
+  drawPipes,
+  drawPrey,
+  drawShield,
+  drawStem,
+  drawStylets,
+  gapAt,
+  gapReach,
+  glowAt,
+  graspingLeg,
+  honeydewAt,
+  lanternColor,
+  pipesOf,
+  pressed,
+  preyAt,
+  shieldOf,
+  shieldReach,
+  stemReach,
+  strikeAt,
+  tapAt,
+  wingSongAt,
+} from "./insect-parts.ts";
+import type { InsectClose } from "./insect-close.ts";
+import {
+  CLOSE_BOUNDS,
+  INSECT_CLOSE,
+  drawFile,
+  drawLantern,
+} from "./insect-close.ts";
+import { lined } from "./cell-draw.ts";
 import { caseShares, casesOf, drawCase, unfolded } from "./insect-cases.ts";
 import type { Element } from "./draw.ts";
 import { group, mix, named, path, polygon } from "./draw.ts";
@@ -125,7 +163,7 @@ export const INSECT_WINGS = [
   "halteres",
   "tegmina",
 ] as const;
-export const WING_RESTS = ["folded", "spread", "upright"] as const;
+export const WING_RESTS = ["folded", "spread", "upright", "flat"] as const;
 export const WAISTS = ["broad", "narrow", "node"] as const;
 export const ABDOMENS = [
   "oval",
@@ -136,12 +174,15 @@ export const ABDOMENS = [
   "oblong",
   "tapered",
   "deep",
+  "flat",
+  "pear",
+  "slender",
 ] as const;
 /** Where a coat of long soft hair covers it. */
 export const PILES = ["none", "thorax", "body"] as const;
 export const INSECT_MARKINGS = ["none", "bands", "spots", "stripe"] as const;
 export const INSECT_GAITS = ["tripod"] as const;
-const FORELEGS = ["walking", "tucked"] as const;
+const FORELEGS = ["walking", "tucked", "raptorial"] as const;
 
 /** A mood, as the numbers that make it. */
 export interface InsectFeeling {
@@ -246,6 +287,8 @@ export interface InsectColors {
   readonly elytra: string;
   readonly collar: string | undefined;
   readonly hair: string;
+  /** A pale margin round each of a beetle's shut elytra. */
+  readonly margin?: string;
   /** Pale bands at the ends of the femur, tibia and tarsus, as a mosquito's. */
   readonly rings?: string;
   /** The last two of the abdomen's rings, as a bumblebee's pale tail. */
@@ -282,6 +325,29 @@ export interface InsectBuild {
   /** Counts of jumps and of chirps, each at rest on a whole number. */
   readonly hop?: number;
   readonly chirp?: number;
+  /** Counts of chirps of one that sings with its forewings, as a cricket. */
+  readonly trill?: number;
+  /** The plate over its head and shoulders. */
+  readonly shield?: Shield;
+  /** The rings under its tail that light, and a count of their flashes. */
+  readonly lantern?: Lantern;
+  readonly glow?: number;
+  /** How long the two feelers at its tail are, over the body's length. */
+  readonly cerci?: number;
+  /** An aphid's two tubes on its back, and its tail. */
+  readonly cornicles?: boolean;
+  /** Its legs set with spines. */
+  readonly spiny?: boolean;
+  /** Counts of strikes of its grasping forelegs. */
+  readonly strike?: number;
+  /** The spots inside its grasping forelegs, black round white. */
+  readonly legSpots?: string;
+  /** On a stem it drinks from, with a count of the drops it lets fall. */
+  readonly sap?: number;
+  /** In a crack, from its antennae at the edge, 0, to all of it under, 1. */
+  readonly squeeze?: number;
+  /** One small part of it drawn large in its place. */
+  readonly close?: InsectClose;
   /** The abdomen's rings that are banded, the first 1; every one without. */
   readonly bandRings?: readonly number[];
   readonly sting: boolean;
@@ -430,6 +496,54 @@ const ABDOMEN = {
       [1, 0.14],
     ],
   },
+  // A cockroach's or a firefly's: long, broad and low, its sides even.
+  flat: {
+    rings: 8,
+    share: 0.64,
+    rx: 0.155,
+    ry: 0.068,
+    shape: [
+      [0, 0.84],
+      [0.15, 0.96],
+      [0.4, 1],
+      [0.7, 0.95],
+      [0.88, 0.76],
+      [0.97, 0.46],
+      [1, 0.16],
+    ],
+  },
+  // An aphid's: the most of it, small before and swelling behind.
+  pear: {
+    rings: 7,
+    share: 0.66,
+    rx: 0.2,
+    ry: 0.175,
+    shape: [
+      [0, 0.56],
+      [0.2, 0.78],
+      [0.45, 0.96],
+      [0.62, 1],
+      [0.8, 0.86],
+      [0.93, 0.55],
+      [1, 0.16],
+    ],
+  },
+  // A mantis's, with the part of the thorax its wings and back legs are on.
+  slender: {
+    rings: 9,
+    share: 0.58,
+    rx: 0.062,
+    ry: 0.058,
+    shape: [
+      [0, 0.62],
+      [0.12, 0.84],
+      [0.35, 0.9],
+      [0.62, 1],
+      [0.84, 0.82],
+      [0.96, 0.46],
+      [1, 0.14],
+    ],
+  },
 } as const;
 
 /** How many rings a domed beetle's own abdomen has, under its elytra. */
@@ -526,6 +640,41 @@ const HELMET_HEAD = rounded([
   [1, 1],
 ]);
 
+/** A mantis's: a triangle, broadest between the eyes. */
+const TRIANGLE_HEAD = rounded([
+  [0, 0.2],
+  [0.12, 0.34],
+  [0.45, 0.62],
+  [0.78, 0.98],
+  [0.92, 0.94],
+  [1, 0.4],
+]);
+
+/** Its neck: long and narrow, swelling a little over the forelegs. */
+const LONG_THORAX: readonly (readonly [number, number])[] = [
+  [0, 0.7],
+  [0.14, 0.98],
+  [0.3, 1],
+  [0.48, 0.72],
+  [0.85, 0.66],
+  [1, 0.8],
+];
+
+/** A flat insect's: a low plate as broad as the wings behind it. */
+const LOW_THORAX: readonly (readonly [number, number])[] = [
+  [0, 0.46],
+  [0.25, 0.78],
+  [0.6, 0.94],
+  [1, 0.92],
+];
+
+/** An aphid's: no wider than its head, running into the abdomen. */
+const PEAR_THORAX: readonly (readonly [number, number])[] = [
+  [0, 0.56],
+  [0.4, 0.78],
+  [1, 1],
+];
+
 /** A flea's: each of its rings a step deeper than the one before. */
 const WEDGE_THORAX: readonly (readonly [number, number])[] = [
   [0, 0.66],
@@ -545,14 +694,39 @@ interface Plan {
   readonly leg: number;
 }
 
-const JUMPER_HEAD: Partial<Record<(typeof ABDOMENS)[number], number>> = {
+const HEAD_SHARE: Partial<Record<(typeof ABDOMENS)[number], number>> = {
   tapered: 0.12,
   deep: 0.15,
+  flat: 0.1,
+  pear: 0.1,
+  slender: 0.075,
 };
-const JUMPER_THORAX: Partial<Record<(typeof ABDOMENS)[number], number>> = {
+const THORAX_SHARE: Partial<Record<(typeof ABDOMENS)[number], number>> = {
   tapered: 0.28,
   deep: 0.26,
+  flat: 0.24,
+  pear: 0.2,
+  slender: 0.34,
 };
+
+/** The low, the pear and the slender: how wide and deep a head and a thorax, over the length. */
+const FORMS: Partial<
+  Record<
+    (typeof ABDOMENS)[number],
+    {
+      readonly head: readonly [number, number];
+      readonly thorax: readonly [number, number];
+      readonly shape: readonly (readonly [number, number])[];
+    }
+  >
+> = {
+  flat: { head: [0.085, 0.052], thorax: [0.15, 0.066], shape: LOW_THORAX },
+  pear: { head: [0.085, 0.075], thorax: [0.112, 0.1], shape: PEAR_THORAX },
+  slender: { head: [0.07, 0.034], thorax: [0.034, 0.03], shape: LONG_THORAX },
+};
+
+/** How far up a mantis holds its long neck, in degrees. */
+const NECK = 38;
 
 function planOf(b: InsectBuild): Plan {
   const L = LENGTH * b.q.length;
@@ -560,11 +734,11 @@ function planOf(b: InsectBuild): Plan {
   const round = b.abdomen === "round";
   const flat = b.abdomen === "oblong";
   const head =
-    (JUMPER_HEAD[b.abdomen] ??
+    (HEAD_SHARE[b.abdomen] ??
       (flat ? 0.19 : round ? 0.11 : b.abdomen === "long" ? 0.12 : 0.19)) *
     b.q.head;
   const thorax =
-    (JUMPER_THORAX[b.abdomen] ??
+    (THORAX_SHARE[b.abdomen] ??
       (flat ? 0.163 : round ? 0.17 : b.abdomen === "long" ? 0.2 : 0.3)) *
     b.q.thorax;
   const waist = b.waist === "broad" ? 0 : b.waist === "narrow" ? 0.03 : 0.06;
@@ -601,33 +775,55 @@ function platesOf(b: InsectBuild, pl: Plan): Plate[] {
   const flat = b.abdomen === "oblong";
   const barrel = b.abdomen === "tapered";
   const deep = b.abdomen === "deep";
+  const form = FORMS[b.abdomen];
+  const grasps = b.forelegs === "raptorial";
   const out: Plate[] = [
     {
       part: "head",
       len: pl.head,
       rx:
         pl.L *
-        (round ? 0.1 : flat ? 0.12 : barrel ? 0.066 : deep ? 0.05 : 0.082) *
+        (form !== undefined
+          ? form.head[0]
+          : round
+            ? 0.1
+            : flat
+              ? 0.12
+              : barrel
+                ? 0.066
+                : deep
+                  ? 0.05
+                  : 0.082) *
         g *
         Math.sqrt(b.q.head),
       ry:
         pl.L *
-        (flat ? 0.062 : barrel ? 0.09 : deep ? 0.118 : 0.08) *
+        (form !== undefined
+          ? form.head[1]
+          : flat
+            ? 0.062
+            : barrel
+              ? 0.09
+              : deep
+                ? 0.118
+                : 0.08) *
         g *
         Math.sqrt(b.q.head),
       // Bowed to feed, raised when alert; a grasshopper's and a flea's
       // hang with the mouth below.
       bend:
-        (barrel ? 34 : deep ? 14 : 0) +
-        38 * f.feed * (barrel || deep ? 0.5 : 1) -
+        (grasps ? NECK + 48 : barrel ? 34 : deep ? 14 : 0) +
+        (grasps ? 12 : 38) * f.feed * (barrel || deep ? 0.5 : 1) -
         12 * f.antennae * (1 - f.feed),
-      shape: flat
-        ? FLAT_HEAD
-        : barrel
-          ? DEEP_HEAD
-          : deep
-            ? HELMET_HEAD
-            : HEAD_SHAPE,
+      shape: grasps
+        ? TRIANGLE_HEAD
+        : flat
+          ? FLAT_HEAD
+          : barrel
+            ? DEEP_HEAD
+            : deep
+              ? HELMET_HEAD
+              : HEAD_SHAPE,
       n: 10,
     },
     {
@@ -636,54 +832,60 @@ function platesOf(b: InsectBuild, pl: Plan): Plate[] {
       // Flight muscles fill a winged thorax; a wingless one is slender.
       rx:
         pl.L *
-        (round
-          ? 0.19
-          : b.abdomen === "long"
-            ? 0.075
-            : stout || flat
-              ? 0.15
-              : barrel
-                ? 0.078
-                : deep
-                  ? 0.075
-                  : 0.09) *
+        (form !== undefined
+          ? form.thorax[0]
+          : round
+            ? 0.19
+            : b.abdomen === "long"
+              ? 0.075
+              : stout || flat
+                ? 0.15
+                : barrel
+                  ? 0.078
+                  : deep
+                    ? 0.075
+                    : 0.09) *
         g *
-        (b.wings === "none" && !deep ? 0.7 : 1),
+        (b.wings === "none" && !deep && form === undefined ? 0.7 : 1),
       ry:
         pl.L *
-        (round
-          ? 0.13
-          : b.abdomen === "long"
-            ? 0.085
-            : stout
-              ? 0.15
-              : deep
-                ? 0.157
-                : 0.09) *
+        (form !== undefined
+          ? form.thorax[1]
+          : round
+            ? 0.13
+            : b.abdomen === "long"
+              ? 0.085
+              : stout
+                ? 0.15
+                : deep
+                  ? 0.157
+                  : 0.09) *
         g *
-        (b.wings === "none" && !deep ? 0.78 : 1),
+        (b.wings === "none" && !deep && form === undefined ? 0.78 : 1),
       bend: 0,
       shape: rounded(
-        flat
-          ? FLAT_THORAX
-          : barrel
-            ? SADDLE_THORAX
-            : deep
-              ? WEDGE_THORAX
-              : round
-                ? [
-                    [0, 0.5],
-                    [0.25, 0.85],
-                    [0.7, 1],
-                    [1, 0.96],
-                  ]
-                : [
-                    [0, stout ? 0.3 : 0.42],
-                    [stout ? 0.14 : 0.2, stout ? 0.78 : 0.88],
-                    [0.5, 1],
-                    [0.85, 0.9],
-                    [1, 0.55],
-                  ],
+        form !== undefined
+          ? form.shape
+          : flat
+            ? FLAT_THORAX
+            : barrel
+              ? SADDLE_THORAX
+              : deep
+                ? WEDGE_THORAX
+                : round
+                  ? [
+                      [0, 0.5],
+                      [0.25, 0.85],
+                      [0.7, 1],
+                      [1, 0.96],
+                    ]
+                  : [
+                      [0, stout ? 0.3 : 0.42],
+                      [stout ? 0.14 : 0.2, stout ? 0.78 : 0.88],
+                      [0.5, 1],
+                      [0.85, 0.9],
+                      [1, 0.55],
+                    ],
       ),
       n: 10,
     },
@@ -733,8 +935,15 @@ function platesOf(b: InsectBuild, pl: Plan): Plate[] {
       // The first ring sags a little from the waist; a curl spreads
       // over the rest.
       bend:
-        (i === 0 ? (deep ? 0 : b.waist === "broad" ? 4 : 18) : 0) +
-        (i === 0 ? 0 : curl / (k - 1)),
+        (i === 0
+          ? grasps
+            ? 2 - NECK
+            : deep || form !== undefined
+              ? 0
+              : b.waist === "broad"
+                ? 4
+                : 18
+          : 0) + (i === 0 ? 0 : curl / (k - 1)),
       shape: ring,
       n: !domed && round ? 9 : b.abdomen === "long" ? 4 : 6,
     });
@@ -788,11 +997,15 @@ function bodyOf(b: InsectBuild): Body {
   const height =
     standing * (1 - 0.18 * jump.landing) +
     (b.jumps === undefined ? 0 : liftOf(b, pl, jump));
-  const pitch = -16 * f.rear + pitchAt(jump);
+  const grasps = b.forelegs === "raptorial";
+  // A mantis holds its neck up; its wings and its back legs stay level.
+  const neck = grasps ? NECK + 8 * f.rear : 0;
+  const pitch = (grasps ? 0 : -16 * f.rear) + neck + pitchAt(jump);
   const front: V3 = [
     pl.thorax / 2,
     0,
-    height + 0.25 * pl.thorax * libm.sin((pitch * Math.PI) / 180),
+    height +
+      (grasps ? 1 : 0.25) * pl.thorax * libm.sin((pitch * Math.PI) / 180),
   ];
   const ch = chain(plates, 1, front, pitch);
   const head = ch.plates[0]!;
@@ -804,7 +1017,7 @@ function bodyOf(b: InsectBuild): Body {
     head,
     thorax,
     abdomen,
-    legs: legsOf(b, pl, thorax),
+    legs: legsOf(b, pl, thorax, abdomen),
     height,
   };
 }
@@ -960,7 +1173,12 @@ function jumpingLeg(b: InsectBuild, pl: Plan, th: Placed, side: -1 | 1): Limb {
  * the ground. In the walk the front and hind legs of one side step with
  * the middle leg of the other; in flight the legs are drawn up.
  */
-function legsOf(b: InsectBuild, pl: Plan, th: Placed): Limb[] {
+function legsOf(
+  b: InsectBuild,
+  pl: Plan,
+  front: Placed,
+  abdomen: readonly Placed[],
+): Limb[] {
   const f = b.feeling;
   const out: Limb[] = [];
   const S = 0.38 * pl.leg;
@@ -972,20 +1190,39 @@ function legsOf(b: InsectBuild, pl: Plan, th: Placed): Limb[] {
           f.fly,
           smoothstep(liftOf(b, pl, jumpOf(b)) / (0.22 * pl.leg + 0.02 * pl.L)),
         );
+  const grasps = b.forelegs === "raptorial";
   for (const [i, name] of LEG_NAMES.entries()) {
+    // A mantis's neck carries only its forelegs.
+    const th = !grasps || name === "fore" ? front : abdomen[i - 1]!;
     for (const side of [-1, 1] as const) {
+      if (grasps && name === "fore") {
+        const [rx, ry] = radiiAt(th, 0.2);
+        out.push({
+          key: `foreleg${side === 1 ? "Far" : ""}`,
+          side,
+          joints: graspingLeg(
+            onPlate(th, 0.2, -0.5 * ry, side * 0.7 * rx),
+            strikeAt(b.strike ?? 0),
+            pl.L * b.q.legs,
+            side,
+          ),
+          segments: ["coxa", "femur", "tibia", "tarsus"],
+          radii: [0.02, 0.024, 0.016, 0.012, 0.008].map((r) => r * pl.L),
+        });
+        continue;
+      }
       if (name === "hind" && b.jumps !== undefined) {
         out.push(jumpingLeg(b, pl, th, side));
         continue;
       }
       const key = `${name}leg${side === 1 ? "Far" : ""}`;
-      const u = [0.24, 0.52, 0.8][i]!;
+      const u = grasps ? 0.5 : [0.24, 0.52, 0.8][i]!;
       const [rx, ry] = radiiAt(th, u);
       const root = onPlate(th, u, -0.62 * ry, side * 0.42 * rx);
       const seg = SEGMENTS[name].map((s) => s * pl.leg);
       const r =
         pl.R *
-        (b.abdomen === "long" ? 0.12 : 0.15) *
+        (b.abdomen === "long" ? 0.12 : grasps ? 0.085 : 0.15) *
         (name === "hind" ? 1.08 : 1);
       const radii = [r, r * 0.95, r * 0.8, r * 0.45, r * 0.3, r * 0.22];
       const tucked = name === "fore" && b.forelegs === "tucked";
@@ -1009,7 +1246,8 @@ function legsOf(b: InsectBuild, pl: Plan, th: Placed): Limb[] {
       }
       const set: 0 | 1 = (name === "mid") === (side === -1) ? 1 : 0;
       const st = stepOf(b.stride, set);
-      const [ahead, outward] = STANCE[name];
+      const [ahead, outward] =
+        grasps && name === "mid" ? ([0.5, 0.62] as const) : STANCE[name];
       const ground: V3 = [
         root[0] + ahead * pl.leg + st.along * S,
         side * (Math.abs(root[1]) + outward * pl.leg * (1 - 0.18 * f.raise)),
@@ -1151,10 +1389,44 @@ function piecesOf(b: InsectBuild, body: Body) {
     if (k < 0) {
       return out;
     }
+    if (b.lantern !== undefined && k >= ab.length - b.lantern.rings) {
+      // Its last rings light underneath, and up their sides with the
+      // elytra off them.
+      for (const sd of [-1, 1] as const) {
+        const q = patch(
+          p,
+          j,
+          "lantern",
+          `light${sd > 0 ? "L" : "R"}${k}`,
+          lanternColor(b.lantern, glowAt(b.glow ?? 0)),
+          0,
+          1,
+          sd * (elytraShut ? 92 : 58),
+          sd * 180,
+        );
+        if (q !== null) {
+          out.push(q);
+        }
+      }
+    }
     if (elytraShut) {
-      const e = patch(p, j, "elytra", "elytra", c.elytra, 0, 1, -108, 108);
+      const wide = b.lantern === undefined ? 108 : 92;
+      const e = patch(p, j, "elytra", "elytra", c.elytra, 0, 1, -wide, wide);
       if (e !== null) {
         out.push(e);
+      }
+      if (c.margin !== undefined) {
+        // A pale margin round each, and down the seam where they meet.
+        for (const [id, a, z] of [
+          ["marginL", wide - 22, wide],
+          ["marginR", 22 - wide, -wide],
+          ["marginMid", -7, 7],
+        ] as const) {
+          const m = patch(p, j, "elytra", id, c.margin, 0, 1, a, z);
+          if (m !== null) {
+            out.push(m);
+          }
+        }
       }
       const s = patch(
         p,
@@ -1404,6 +1676,7 @@ const POSES: Readonly<
   folded: { fore: [10, 84], hind: [6, 87] },
   spread: { fore: [6, 4], hind: [4, 12] },
   upright: { fore: [84, 22], hind: [82, 34] },
+  flat: { fore: [0, 91], hind: [4, 88] },
   out: { fore: [12, -10], hind: [8, 24] },
 };
 
@@ -1446,6 +1719,18 @@ interface Wing {
   readonly fan?: number;
 }
 
+/**
+ * How far a cricket raises its wings to sing, and parts them, in degrees:
+ * never clear of each other, so the scraper stays on the file.
+ */
+const SING = { raise: 36, part: 7 } as const;
+/** How far up a pair laid flat tilts to its outer edge, in degrees. */
+const FLAT_LEAN = 13;
+
+/** A cricket's wings in their song; any other's silent. */
+const wingSongOf = (b: InsectBuild): WingSong =>
+  b.trill === undefined ? SILENT : wingSongAt(b.trill);
+
 function wingsOf(b: InsectBuild, body: Body, mo: Motion): Wing[] {
   if (b.wings === "none") {
     return [];
@@ -1458,6 +1743,10 @@ function wingsOf(b: InsectBuild, body: Body, mo: Motion): Wing[] {
   const domed = b.domed === true;
   const shares = caseShares(open);
   const tegmina = b.wings === "tegmina";
+  const laid = b.rest === "flat";
+  const song = wingSongOf(b);
+  // A mantis's wings are on the part its neck joins, over its back legs.
+  const base = b.forelegs === "raptorial" ? body.abdomen[0]! : th;
   for (const which of ["fore", "hind"] as const) {
     // A fly's hind pair is its halteres, drawn apart.
     if (b.wings === "halteres" && which === "hind") {
@@ -1489,19 +1778,24 @@ function wingsOf(b: InsectBuild, body: Body, mo: Motion): Wing[] {
     const amp = b.wings === "scaled" ? 62 : 55;
     const spread = domed ? shares.wings : open;
     const lift = lerp(r0, o0, spread) + amp * beat;
-    const sweep = lerp(r1, o1, spread);
+    const sings = which === "fore" ? song : SILENT;
+    const sweep = lerp(r1, o1, spread) - SING.part * sings.parted;
     // A domed beetle's stands on the part its elytra cover, and folded
     // lies low and narrow under them.
     const u = domed ? 0.97 : which === "fore" ? (elytra ? 0.9 : 0.36) : 0.64;
     const high = domed
       ? lerp(0.15, 0.72, spread)
       : tegmina
-        ? lerp(0.05, 0.72, spread)
+        ? lerp(laid ? (which === "fore" ? 0.92 : 0.8) : 0.05, 0.72, spread)
         : 0.72;
-    const wide = tegmina ? lerp(1.02, 0.45, spread) : 0.45;
-    const [rx, ry] = radiiAt(th, u);
+    const wide = tegmina ? lerp(laid ? 0.86 : 1.02, 0.45, spread) : 0.45;
+    const [rx, ry] = radiiAt(base, u);
+    // Laid flat, each wing is broad enough to lie across the other.
+    const across = laid
+      ? Math.max(rx, ...body.abdomen.map((p) => radiiAt(p, 0.5)[0]))
+      : 0;
     for (const side of [-1, 1] as const) {
-      const root = onPlate(th, u, high * ry, side * wide * rx);
+      const root = onPlate(base, u, high * ry, side * wide * rx);
       let S: V3 = [0, side, 0];
       let C: V3 = [-1, 0, 0];
       S = rotate3(S, [0, 0, 1], side * sweep);
@@ -1510,10 +1804,14 @@ function wingsOf(b: InsectBuild, body: Body, mo: Motion): Wing[] {
       C = rotate3(C, [1, 0, 0], side * lift);
       if (tegmina) {
         // Closed, they lean together like a roof over the back.
-        C = rotate3(C, S, side * 48 * (1 - spread));
+        C = rotate3(
+          C,
+          S,
+          side * (laid ? FLAT_LEAN * (1 - sings.raised) : 48) * (1 - spread),
+        );
       }
-      // Pitched with the thorax.
-      const pitch = th.pitch;
+      // Pitched with the thorax, and raised from it to sing.
+      const pitch = base.pitch - SING.raise * sings.raised;
       S = rotate3(S, [0, 1, 0], -pitch);
       C = rotate3(C, [0, 1, 0], -pitch);
       const span = domed
@@ -1522,6 +1820,13 @@ function wingsOf(b: InsectBuild, body: Body, mo: Motion): Wing[] {
           (which === "fore" ? shapes.span[0] : shapes.span[1]) *
           b.q.wings *
           (elytra && which === "fore" ? body.pl.abdomen / body.pl.L / 0.5 : 1);
+      if (elytra && which === "fore" && b.abdomen === "flat") {
+        // Long and narrow, as the body they cover is.
+        C = scale3(C, 0.62);
+      }
+      if (laid && which === "fore") {
+        C = scale3(C, lerp((1.42 * across) / (0.145 * span), 1.15, spread));
+      }
       out.push({
         key: `${elytra && which === "fore" ? "elytra" : `${which}wing`}${side === 1 ? "Far" : ""}`,
         which,
@@ -1679,6 +1984,11 @@ function drawHaltere(
 function piercingOf(b: InsectBuild, body: Body): [V3, V3] {
   const h = body.head;
   const [, hy] = radiiAt(h, 0.2);
+  if (b.sap !== undefined) {
+    // A beak, set down upright on the stem it drinks from.
+    const root = onPlate(h, 0.16, -hy * 0.7);
+    return [root, [root[0] - 0.015 * body.pl.L, 0, 0]];
+  }
   // Held forward and a little down, tipped down to bite.
   const down = b.abdomen === "deep" ? 34 : 0;
   const a = ((28 + down + (42 - 0.6 * down) * b.feeling.feed) * Math.PI) / 180;
@@ -2989,15 +3299,20 @@ function combsOf(
   ];
 }
 
-/** Rings of sound from the wing a leg rubs, spreading as it strokes. */
-function soundOf(b: InsectBuild, cam: Camera, from: V3): Element[] {
-  const { raised } = chirpAt(b.chirp ?? 0);
+/** Rings of sound from the wing that is rubbed, spreading as it is. */
+function soundOf(
+  b: InsectBuild,
+  cam: Camera,
+  from: V3,
+  raised: number,
+  chirp: number,
+): Element[] {
   if (raised < 0.5) {
     return [];
   }
   const L = LENGTH * b.q.length;
   const c = project(cam, from);
-  const t = cycle(b.chirp ?? 0).phase * 8;
+  const t = cycle(chirp).phase * 8;
   return [
     group(
       { key: "sound", opacity: smoothstep((raised - 0.5) / 0.4) },
@@ -3068,13 +3383,35 @@ function fuzz(
 
 // ----- Drawing ------------------------------------------------------------------
 
+/** The crack it is in, and where the floor of it ends behind. */
+function crackOf(
+  b: InsectBuild,
+  body: Body,
+): { readonly gap: Gap; readonly back: number } | undefined {
+  if (b.squeeze === undefined) {
+    return undefined;
+  }
+  const L = body.pl.L;
+  const tall = Math.max(...body.ch.st.map((x) => x.p[2] + x.ry));
+  const front = body.head.front[0] + 0.22 * L;
+  const tail = onPlate(body.abdomen.at(-1)!, 1)[0];
+  return {
+    gap: gapAt(b.squeeze, L, tall, front, tail - 0.04 * L),
+    back: tail - 0.2 * L,
+  };
+}
+
 function solve(b: InsectBuild) {
-  const cam = cameraOf(b.view);
   const mo = motionOf(b);
   const body = bodyOf(b);
+  const crack = crackOf(b, body);
+  const cam: Camera =
+    crack === undefined
+      ? cameraOf(b.view)
+      : { ...cameraOf(b.view), warp: pressed(crack.gap, body.pl.L) };
   const head = headPartsOf(b, body);
   const wings = wingsOf(b, body, mo);
-  return { cam, mo, body, head, wings };
+  return { cam, mo, body, head, wings, crack };
 }
 
 /**
@@ -3114,7 +3451,8 @@ interface Drawn {
  * abdomen hold still.
  */
 function drawnOf(b: InsectBuild): Drawn {
-  const { cam, mo, body, head, wings } = solve(b);
+  const { cam, mo, body, head, wings, crack } = solve(b);
+  const L = body.pl.L;
   const slots = new Slots<Counts>();
   const c = b.colors;
   const toner = tonerOf();
@@ -3142,6 +3480,19 @@ function drawnOf(b: InsectBuild): Drawn {
   const legEl = (l: Limb): Element => {
     const k =
       (l.side === 1 && !above ? -0.55 : 0.12) + 0.2 * tone(l.joints[1]!);
+    if (grasps && l.key.startsWith("fore")) {
+      return drawGrasp(
+        cam,
+        l.key,
+        l.joints,
+        L * b.q.legs,
+        toner(c.legs, k),
+        toner(toned(c.legs, -0.3), k),
+        // On the inner side, so only the far one's shows.
+        l.side === 1 && !above ? b.legSpots : undefined,
+        b.outline,
+      );
+    }
     return b.jumps === "knee" && l.key.startsWith("hind")
       ? drawKneeLeg(b, cam, l, toner, k, JUMP_LEG.knee[1] * body.pl.L)
       : walkingEl(l);
@@ -3156,8 +3507,13 @@ function drawnOf(b: InsectBuild): Drawn {
       toner,
       (l.side === 1 && !above ? -0.55 : 0.12) + 0.2 * tone(l.joints[2]!),
       b.outline,
-      b.hairs ? { color: c.hair, len: body.pl.R * 0.05 } : undefined,
+      b.spiny === true
+        ? { color: toned(c.legs, -0.16), len: 0.011 * L }
+        : b.hairs
+          ? { color: c.hair, len: body.pl.R * 0.05 }
+          : undefined,
     );
+  const grasps = b.forelegs === "raptorial";
   const antennaEl = (l: Limb): Element =>
     drawLimb(
       cam,
@@ -3174,7 +3530,7 @@ function drawnOf(b: InsectBuild): Drawn {
   const legsAt = lastOf((stride: number) =>
     stride === b.stride
       ? body.legs.map(legEl)
-      : legsOf({ ...b, stride }, body.pl, body.thorax).map(legEl),
+      : legsOf({ ...b, stride }, body.pl, body.thorax, body.abdomen).map(legEl),
   );
   // A jumper's near hind leg lies outside its folded wings.
   const outer: Element[] = [];
@@ -3214,9 +3570,13 @@ function drawnOf(b: InsectBuild): Drawn {
         const el = drawWing(b, cam, w, toner);
         // Folded along its sides, they lie over it however it pitches.
         const sided = b.wings === "tegmina" && openOf(atCounts(b, at)) < 0.5;
-        const under = sided
-          ? far(w.side)
-          : d < bodyDepth - 1e-6 && !(above && d > bodyDepth - 0.3 * body.pl.L);
+        const under =
+          b.rest === "flat" && openOf(atCounts(b, at)) < 0.5
+            ? false
+            : sided
+              ? far(w.side)
+              : d < bodyDepth - 1e-6 &&
+                !(above && d > bodyDepth - 0.3 * body.pl.L);
         (under ? behind : over).push(el);
       }
       if (b.domed === true) {
@@ -3317,6 +3677,45 @@ function drawnOf(b: InsectBuild): Drawn {
       }),
     );
   }
+  if (grasps && (b.strike ?? 0) !== 0) {
+    // The prey lies between the two forelegs.
+    const near = body.legs.find((l) => l.key === "foreleg")!;
+    const at = preyAt(near.joints[0]!, b.strike!, L * b.q.legs);
+    front.unshift(drawPrey(project(cam, at), L, strikeAt(b.strike!).prey));
+  }
+  if (b.shield !== undefined) {
+    // Over the head, whose eyes and antennae come out from under it.
+    front.unshift(
+      drawShield(
+        cam,
+        shieldOf(body.head, body.thorax),
+        b.shield,
+        toner,
+        b.outline,
+      ),
+    );
+  }
+  if (b.cerci !== undefined) {
+    back.push(
+      drawCerci(
+        cam,
+        cerciOf(body.abdomen.at(-1)!, b.cerci * L),
+        toned(c.legs, -0.04),
+        0.011 * L,
+      ),
+    );
+  }
+  if (b.cornicles === true) {
+    const pipes = drawPipes(
+      cam,
+      pipesOf(body.abdomen, L),
+      toned(c.abdomen, -0.1),
+      L,
+      b.outline,
+    );
+    back.push(pipes.far);
+    front.unshift(...pipes.near);
+  }
   if (b.combs === true) {
     front.unshift(...combsOf(b, cam, body, toner));
   }
@@ -3326,7 +3725,60 @@ function drawnOf(b: InsectBuild): Drawn {
   }
   if (b.sings === true) {
     const back3 = body.abdomen[1]!;
-    outer.push(...soundOf(b, cam, onPlate(back3, 0.5, radiiAt(back3, 0.5)[1])));
+    const chirp = b.chirp ?? 0;
+    outer.push(
+      ...soundOf(
+        b,
+        cam,
+        onPlate(back3, 0.5, radiiAt(back3, 0.5)[1]),
+        chirpAt(chirp).raised,
+        chirp,
+      ),
+    );
+  }
+  if (b.trill !== undefined) {
+    const { raised } = wingSongOf(b);
+    const back3 = body.abdomen[2]!;
+    outer.push(
+      ...soundOf(
+        b,
+        cam,
+        onPlate(back3, 0.5, 2.2 * radiiAt(back3, 0.5)[1]),
+        raised,
+        b.trill,
+      ),
+    );
+  }
+  const under: Element[] = [];
+  const last: Element[] = [];
+  if (b.sap !== undefined) {
+    const beak = project(cam, piercingOf(b, body)[1]);
+    const tail = project(
+      cam,
+      b.cornicles === true
+        ? pipesOf(body.abdomen, L).cauda[0]
+        : onPlate(body.abdomen.at(-1)!, 1),
+    );
+    under.push(
+      drawStem(cam, L, b.sap),
+      drawStylets(beak, tapAt(cam, beak[0], L), L, b.sap, "#5a3d22"),
+    );
+    last.push(...honeydewAt(tail, 0, L, b.sap));
+  }
+  if (b.lantern !== undefined) {
+    under.push(
+      ...drawLight(
+        lanternAt(b, body, cam),
+        L,
+        b.lantern.color,
+        glowAt(b.glow ?? 0),
+      ),
+    );
+  }
+  if (crack !== undefined) {
+    const { floor, roof } = drawGap(cameraOf(b.view), crack.gap, L, crack.back);
+    under.push(floor);
+    last.push(...roof);
   }
   const hair =
     b.hairs && b.pile === undefined
@@ -3343,6 +3795,7 @@ function drawnOf(b: InsectBuild): Drawn {
       : [];
   return {
     els: [
+      ...under,
       ...behind,
       ...back,
       ...headFar,
@@ -3353,9 +3806,18 @@ function drawnOf(b: InsectBuild): Drawn {
       ...pileOf(b, cam, body, toner, tone),
       ...over,
       ...outer,
+      ...last,
     ],
     slots,
   };
+}
+
+/** The middle of its lantern, where its light comes from. */
+function lanternAt(b: InsectBuild, body: Body, cam: Camera): Vec {
+  const lit = body.abdomen.slice(-b.lantern!.rings);
+  const [a, z] = [lit[0]!, lit.at(-1)!];
+  const low = -0.7 * radiiAt(a, 0.5)[1];
+  return project(cam, mix3(onPlate(a, 0, low), onPlate(z, 0.6, low), 0.5));
 }
 
 export function drawInsect(b: InsectBuild, rootKey = "insect"): Element[] {
@@ -3449,7 +3911,7 @@ export function insectAnchors(b: InsectBuild): Record<string, Vec> {
   const last = body.abdomen[body.abdomen.length - 1]!;
   const wing = wings.find((w) => w.side === -1 && w.which === "fore");
   const leg = body.legs.find(
-    (l) => l.key === (b.forelegs === "tucked" ? "midleg" : "foreleg"),
+    (l) => l.key === (b.forelegs === "walking" ? "foreleg" : "midleg"),
   )!;
   const [, ty] = radiiAt(body.thorax, 0.5);
   const out: Record<string, Vec> = {
@@ -3533,6 +3995,23 @@ function reach(b: InsectBuild): Vec[] {
   if (b.mouth === "piercing") {
     add(piercingOf(b, body)[1], body.pl.R * 0.03);
   }
+  const L = body.pl.L;
+  if (b.shield !== undefined) {
+    for (const p of shieldReach(shieldOf(body.head, body.thorax))) {
+      add(p, 0);
+    }
+  }
+  if (b.cerci !== undefined) {
+    for (const [, tip] of cerciOf(body.abdomen.at(-1)!, b.cerci * L)) {
+      add(tip, 0.004 * L);
+    }
+  }
+  if (b.cornicles === true) {
+    const { cornicles, cauda } = pipesOf(body.abdomen, L);
+    for (const [, tip] of [...cornicles, cauda]) {
+      add(tip, 0.022 * L);
+    }
+  }
   add(
     onPlate(
       body.head,
@@ -3551,6 +4030,43 @@ function reach(b: InsectBuild): Vec[] {
   return pts;
 }
 
+/** What each of its counts takes of the picture, whichever it is doing. */
+function doingReach(b: InsectBuild, calm: InsectBuild): Vec[] {
+  const pts: Vec[] = [];
+  const round = (at: Vec, r: number): void => {
+    pts.push([at[0] - r, at[1] - r], [at[0] + r, at[1] + r]);
+  };
+  const { cam, body } = solve(calm);
+  const L = body.pl.L;
+  if (b.trill !== undefined) {
+    for (const trill of [0.2, 0.3, 0.4, 0.5]) {
+      pts.push(...reach({ ...calm, trill }));
+    }
+    const ring = body.abdomen[2]!;
+    const c = project(cam, onPlate(ring, 0.5, 2.2 * radiiAt(ring, 0.5)[1]));
+    pts.push([c[0] - 0.19 * L, c[1]], [c[0] + 0.19 * L, c[1] + 0.35 * L]);
+  }
+  if (b.forelegs === "raptorial") {
+    const q = L * b.q.legs;
+    const root = body.legs.find((l) => l.key === "foreleg")!.joints[0]!;
+    for (const strike of [0.28, 0.34, 0.4, 0.43, 0.46, 0.54, 0.6, 0.68]) {
+      pts.push(...reach({ ...calm, strike }));
+      round(project(cam, preyAt(root, strike, q)), 0.08 * L);
+    }
+  }
+  if (b.lantern !== undefined) {
+    round(lanternAt(b, body, cam), HALO * L);
+  }
+  if (b.sap !== undefined) {
+    pts.push(...stemReach(cam, L), ...reach({ ...calm, sap: 0 }));
+  }
+  const crack = crackOf({ ...calm, squeeze: 0 }, body);
+  if (b.squeeze !== undefined && crack !== undefined) {
+    pts.push(...gapReach(cam, crack.gap, L, crack.back));
+  }
+  return pts;
+}
+
 /**
  * The layout box: standing, raised, reared, feeding and flying with its
  * wings at either end of a beat, mid-stride both ways, so it holds the
@@ -3559,14 +4075,29 @@ function reach(b: InsectBuild): Vec[] {
 export function insectBounds(
   b: InsectBuild,
 ): readonly [number, number, number, number] {
+  if (b.close !== undefined) {
+    return CLOSE_BOUNDS[b.close];
+  }
   const pts: Vec[] = [];
+  // What it does where it stands is added below, each through its count.
+  const {
+    squeeze: _squeeze,
+    sap: _sap,
+    ...still
+  } = {
+    ...b,
+    hop: 0,
+    chirp: 0,
+    ...(b.trill === undefined ? {} : { trill: 0 }),
+    ...(b.strike === undefined ? {} : { strike: 0 }),
+  };
   for (const feeling of Object.values(INSECT_MOOD_TABLE)) {
     for (const [stride, flap] of [
       [0, 0],
       [0.25, 0.25],
       [0.75, 0.75],
     ] as const) {
-      pts.push(...reach({ ...b, feeling, stride, flap, hop: 0, chirp: 0 }));
+      pts.push(...reach({ ...still, feeling, stride, flap }));
     }
   }
   // A jumper's box holds its whole jump, and a singer's its song, whether
@@ -3592,6 +4123,7 @@ export function insectBounds(
     const r = 0.345 * body.pl.L;
     pts.push([c[0] - 0.54 * r, c[1]], [c[0] + 0.54 * r, c[1] + r]);
   }
+  pts.push(...doingReach(b, { ...still, ...calm, hop: 0, chirp: 0 }));
   const pad = 0.03;
   const box: [number, number, number, number] = [
     Math.min(...pts.map((p) => p[0])) - pad,
@@ -3635,6 +4167,21 @@ const young = z.strictObject({
   pupaAccent: z.string().optional(),
 });
 
+/** A plate over the head and shoulders. */
+const shield = z.strictObject({
+  color: z.string(),
+  field: z.string().optional(),
+  fieldSize: z.number().min(0.1).max(1).default(0.75),
+  dot: z.string().optional(),
+  dotSize: z.number().min(0.05).max(1).default(0.3),
+});
+
+/** The rings at the end of the tail that light. */
+const lantern = z.strictObject({
+  rings: z.number().int().min(1).max(4).default(2),
+  color: z.string().default("#e9f24a"),
+});
+
 const props = z.object({
   /** A species by name (species.ts): its build, under the props given here. */
   asset: z.string().optional(),
@@ -3674,11 +4221,27 @@ const props = z.object({
   elytra: z.string().optional(),
   domed: z.boolean().default(false),
   jumps: z.enum(["none", ...JUMPERS]).default("none"),
-  sings: z.boolean().default(false),
+  sings: z.union([z.boolean(), z.enum(["legs", "wings"])]).default(false),
+  shield: shield.optional(),
+  lantern: lantern.optional(),
+  cerci: z.number().min(0).max(1).default(0),
+  cornicles: z.boolean().default(false),
+  squeezes: z.boolean().default(false),
+  spiny: z.boolean().default(false),
+  legSpots: z.string().optional(),
   combs: z.boolean().default(false),
   spring: z.boolean().default(false),
   hop: z.number().default(0),
   chirp: z.number().default(0),
+  glow: z.number().default(0),
+  strike: z.number().default(0),
+  /** On a stem it drinks from, and the drops it has let fall. */
+  stem: z.boolean().default(false),
+  sap: z.number().default(0),
+  /** At a crack, and how far it is in: 0 to 1. */
+  gap: z.boolean().default(false),
+  squeeze: z.number().min(0).max(1).default(0),
+  close: z.enum(INSECT_CLOSE).optional(),
   collar: z.string().optional(),
   hair: z.string().optional(),
   rings: z.string().optional(),
@@ -3769,6 +4332,9 @@ function refuseYoung(p: Props, stage: number): void {
   for (const [prop, what1] of [
     ["hop", "jumps"],
     ["chirp", "chirps"],
+    ["glow", "flashes"],
+    ["strike", "strikes"],
+    ["sap", "drops let fall"],
   ] as const) {
     if (p[prop] !== 0) {
       refuse(
@@ -3822,16 +4388,26 @@ function refuseJumping(p: Props): void {
       `"spring" looks into the near hind leg from the side, and "view" is "above" here: give "view": "side"`,
     );
   }
-  if (p.sings && (p.jumps !== "knee" || p.wings !== "tegmina")) {
+  if (p.sings === "wings" && (p.wings !== "tegmina" || p.rest !== "flat")) {
+    refuse(
+      "sings",
+      `a cricket sings by rubbing its two leathery forewings, laid one across the other: give "wings": "tegmina" and "rest": "flat" with "sings": "wings"`,
+    );
+  }
+  if (
+    p.sings !== false &&
+    p.sings !== "wings" &&
+    (p.jumps !== "knee" || p.wings !== "tegmina")
+  ) {
     refuse(
       "sings",
       `a grasshopper sings by rubbing its long hind legs on its leathery forewings: give "jumps": "knee" and "wings": "tegmina" with "sings"`,
     );
   }
-  if (p.chirp !== 0 && !p.sings) {
+  if (p.chirp !== 0 && p.sings === false) {
     refuse(
       "chirp",
-      `"chirp" counts chirps of a leg rubbed on a wing, and this insect does not sing so: name one that does (scene_library {"assets": "grasshopper song"}), or leave "chirp" out`,
+      `"chirp" counts chirps, of a leg rubbed on a wing or one wing on the other, and this insect does not sing so: name one that does (scene_library {"assets": "cricket chirp"}), or leave "chirp" out`,
     );
   }
   if (p.hop !== 0 && (p.chirp !== 0 || p.stride !== 0 || p.mood === "flying")) {
@@ -3846,8 +4422,119 @@ function refuseJumping(p: Props): void {
   ) {
     refuse(
       "chirp",
-      `a grasshopper sings standing, its wings folded: leave "${p.stride !== 0 ? "stride" : p.mood === "flying" ? "mood" : "fly"}" out while it chirps`,
+      `an insect sings standing, its wings folded: leave "${p.stride !== 0 ? "stride" : p.mood === "flying" ? "mood" : "fly"}" out while it chirps`,
     );
+  }
+}
+
+/** Refuses, in words, what an insect has no part to do, or can't do at once. */
+function refuseDoing(p: Props): void {
+  const refuse = (prop: string, why: string): never => {
+    throw new RenderError(why, prop);
+  };
+  if (p.rest === "flat" && p.wings !== "tegmina") {
+    refuse(
+      "rest",
+      `"rest": "flat" lays a leathery pair across each other on the back: give "wings": "tegmina" too, or "rest": "folded"`,
+    );
+  }
+  if (p.glow !== 0 && p.lantern === undefined) {
+    refuse(
+      "glow",
+      `"glow" counts flashes of a lantern, and this insect has none: name one that lights (scene_library {"assets": "firefly"}), or give it one, as {"lantern": {"rings": 2}}`,
+    );
+  }
+  if (p.strike !== 0 && p.forelegs !== "raptorial") {
+    refuse(
+      "strike",
+      `"strike" counts strikes of grasping forelegs, and this insect's are for ${p.forelegs === "tucked" ? "tasting, held tucked" : "walking"}: name one that strikes (scene_library {"assets": "mantis"}), or give "forelegs": "raptorial"`,
+    );
+  }
+  if (p.legSpots !== undefined && p.forelegs !== "raptorial") {
+    refuse(
+      "legSpots",
+      `"legSpots" lie inside grasping forelegs: give "forelegs": "raptorial" too, or leave it out`,
+    );
+  }
+  if (p.stem && (p.mouth !== "piercing" || !p.cornicles)) {
+    refuse(
+      "stem",
+      `"stem" stands an aphid on the stem it drinks from, and this insect does not drink so: name one that does (scene_library {"assets": "aphid"}), or leave "stem" out`,
+    );
+  }
+  if (p.gap && !p.squeezes) {
+    refuse(
+      "gap",
+      `"gap" is a crack lower than the insect is high, and this one does not press itself flat to get in: name one that does (scene_library {"assets": "cockroach"}), or leave "gap" out`,
+    );
+  }
+  if (p.sap !== 0 && !p.stem) {
+    refuse(
+      "sap",
+      `"sap" counts the drops an insect lets fall as it drinks from a stem: give "stem": true too`,
+    );
+  }
+  if (p.squeeze !== 0 && !p.gap) {
+    refuse(
+      "squeeze",
+      `"squeeze" is how far an insect is into a crack, 0 to 1: give "gap": true too, which draws the crack`,
+    );
+  }
+  for (const [prop, what] of [
+    ["stem", "on a stem"],
+    ["gap", "at a crack"],
+  ] as const) {
+    if (!p[prop]) {
+      continue;
+    }
+    if (p.view === "above") {
+      refuse(
+        prop,
+        `"${prop}" is seen from the side, and "view" is "above" here: give "view": "side"`,
+      );
+    }
+    if (p.mood === "flying" || (p.fly ?? 0) > 0 || p.hop !== 0) {
+      refuse(
+        prop,
+        `an insect ${what} stands on it: leave "${p.hop !== 0 ? "hop" : p.mood === "flying" ? "mood" : "fly"}" out, or leave "${prop}" out`,
+      );
+    }
+  }
+  if (p.stem && p.stride !== 0) {
+    refuse(
+      "stride",
+      `an insect drinks standing still, its mouthparts in the stem: count "stride" in another step`,
+    );
+  }
+  if (p.stem && p.gap) {
+    refuse(
+      "gap",
+      `give "stem" or "gap", not both: each is the ground it is on`,
+    );
+  }
+  if (p.close === "lantern" && p.lantern === undefined) {
+    refuse(
+      "close",
+      `"close": "lantern" cuts through what lights a firefly, and this insect has none: name one that lights (scene_library {"assets": "firefly"})`,
+    );
+  }
+  if (p.close === "file" && p.sings !== "wings") {
+    refuse(
+      "close",
+      `"close": "file" draws the file and the scraper of an insect that sings with its wings: name one that does (scene_library {"assets": "cricket"})`,
+    );
+  }
+  if (p.close !== undefined) {
+    const count = p.close === "lantern" ? "glow" : "chirp";
+    const other = (
+      ["stride", "flap", "hop", "strike", "glow", "chirp"] as const
+    ).find((k) => k !== count && p[k] !== 0);
+    if (other !== undefined) {
+      refuse(
+        other,
+        `"close": "${p.close}" draws one part of the insect and not the animal: leave "${other}" out, and count "${count}"`,
+      );
+    }
   }
 }
 
@@ -3902,6 +4589,7 @@ function buildOf(p: Props, stageOver?: number): InsectBuild {
     );
   }
   refuseJumping(p);
+  refuseDoing(p);
   if (p.bandRings !== undefined && p.markings !== "bands") {
     throw new RenderError(
       `"bandRings" says which of the abdomen's rings are banded, and this insect has no bands: give "markings": "bands" too`,
@@ -3947,7 +4635,43 @@ function buildOf(p: Props, stageOver?: number): InsectBuild {
     ...(p.bandRings === undefined ? {} : { bandRings: p.bandRings }),
     ...(p.domed ? { domed: true } : {}),
     ...(p.jumps === "none" ? {} : { jumps: p.jumps, hop: p.hop }),
-    ...(p.sings ? { sings: true, chirp: p.chirp } : {}),
+    ...(p.sings === "wings"
+      ? { trill: p.chirp }
+      : p.sings !== false
+        ? { sings: true, chirp: p.chirp }
+        : {}),
+    ...(p.shield === undefined
+      ? {}
+      : {
+          shield: {
+            color: named(p.shield.color, {}),
+            fieldSize: p.shield.fieldSize,
+            dotSize: p.shield.dotSize,
+            ...(p.shield.field === undefined
+              ? {}
+              : { field: named(p.shield.field, {}) }),
+            ...(p.shield.dot === undefined
+              ? {}
+              : { dot: named(p.shield.dot, {}) }),
+          },
+        }),
+    ...(p.lantern === undefined
+      ? {}
+      : {
+          lantern: {
+            rings: p.lantern.rings,
+            color: named(p.lantern.color, {}),
+          },
+          glow: p.glow,
+        }),
+    ...(p.cerci === 0 ? {} : { cerci: p.cerci }),
+    ...(p.cornicles ? { cornicles: true } : {}),
+    ...(p.spiny ? { spiny: true } : {}),
+    ...(p.legSpots === undefined ? {} : { legSpots: named(p.legSpots, {}) }),
+    ...(p.forelegs === "raptorial" ? { strike: p.strike } : {}),
+    ...(p.stem ? { sap: p.sap } : {}),
+    ...(p.gap ? { squeeze: p.squeeze } : {}),
+    ...(p.close === undefined ? {} : { close: p.close }),
     ...(p.combs ? { combs: true } : {}),
     ...(p.spring ? { spring: true } : {}),
     sting: p.sting,
@@ -3981,11 +4705,15 @@ function buildOf(p: Props, stageOver?: number): InsectBuild {
       elytra: p.elytra === undefined ? body : named(p.elytra, {}),
       collar: p.collar === undefined ? undefined : named(p.collar, {}),
       hair: p.hair === undefined ? toned(body, 0.12) : named(p.hair, {}),
+      ...(p.wings === "elytra" && p.border !== undefined
+        ? { margin: named(p.border, {}) }
+        : {}),
       ...(p.rings === undefined ? {} : { rings: named(p.rings, {}) }),
       ...(p.tip === undefined ? {} : { tip: named(p.tip, {}) }),
     },
     ...(p.outline === undefined ? {} : { outline: named(p.outline, {}) }),
-    feeling: insectFeeling(p),
+    // On a stem it is drinking, its beak set down.
+    feeling: p.stem ? { ...insectFeeling(p), feed: 0.5 } : insectFeeling(p),
     stride: p.stride,
     flap: p.flap,
     view: p.view,
@@ -4007,6 +4735,12 @@ const growing = (p: Props): Props => ({
   stride: 0,
   hop: 0,
   chirp: 0,
+  glow: 0,
+  strike: 0,
+  stem: false,
+  sap: 0,
+  gap: false,
+  squeeze: 0,
 });
 
 function buildIn(p: Props, ctx: RenderContext | undefined): InsectBuild {
@@ -4036,6 +4770,38 @@ function buildIn(p: Props, ctx: RenderContext | undefined): InsectBuild {
 /** The drawings a render keeps apart from the counts, by their elements. */
 const KEPT = new WeakMap<readonly Element[], Drawn>();
 
+/** The shapes an asked-for outline draws thinly round, up close. */
+const CLOSE_INKED = ["layer", "trunk", "wing", "vein", "skin", "edge"];
+
+/** One part of it large, in place of the animal. */
+function drawUpClose(b: InsectBuild, close: InsectClose): Element[] {
+  const els =
+    close === "lantern"
+      ? drawLantern(b.lantern!.color, b.glow ?? 0)
+      : drawFile(b.colors.wing, b.colors.veins, b.trill ?? 0);
+  return [
+    group(
+      {
+        key: "insect",
+        trueColor: true,
+        scaleWidth: true,
+        ...(b.facing === "left" ? { scale: [-1, 1] as Vec } : {}),
+      },
+      lined(
+        els,
+        b.outline,
+        // Light and sound have no edge to draw round.
+        els.flatMap((e) =>
+          e.key === undefined || e.key === "light" || e.key === "sound"
+            ? []
+            : [e.key],
+        ),
+        CLOSE_INKED,
+      ),
+    ),
+  ];
+}
+
 /**
  * An insect's render. A walk moves only its legs and a wingbeat only
  * its wings, so it is drawn at rest, kept apart from the counts, and
@@ -4045,6 +4811,9 @@ function renderInsect(p: Props, ctx: RenderContext): Element[] {
   const b = buildIn(p, ctx);
   if (isYoung(b)) {
     return drawGrowing(b);
+  }
+  if (b.close !== undefined) {
+    return drawUpClose(b, b.close);
   }
   const kept = keptPart(
     "insect",
@@ -4157,6 +4926,14 @@ function youngAnchors(b: YoungOne): Record<string, Vec> {
 
 /** The parts the insect draws at other moments but not now. */
 function absentOf(b: InsectBuild): Record<string, string> {
+  if (b.close !== undefined) {
+    return Object.fromEntries(
+      Object.keys(insectAnchors(b)).map((k) => [
+        k,
+        `"close": "${b.close}" draws one part of it large, with no "${k}": leave "close" out to draw the animal`,
+      ]),
+    );
+  }
   if (isYoung(b)) {
     const has = youngAnchors(b);
     const at = Math.round(b.stage * 100) / 100;
@@ -4178,7 +4955,7 @@ function absentOf(b: InsectBuild): Record<string, string> {
 
 export const Insect = component({
   describe:
-    "An insect, egg to adult. Built from its parts, head, thorax and abdomen as jointed plates: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. view: side (the default) or above. antennae: thread, elbowed (an ant's or a bee's), clubbed (a butterfly's), bristle (a dragonfly's), comb (a stag beetle's, elbowed, ending in flat plates) or grooved (a flea's, short, laid back behind the eye); mouth: mandibles, lapping (a bee's tongue, put out to feed), proboscis (a butterfly's, coiled until it feeds), piercing (a mosquito's, straight), sponging (a fly's, a pad put down to feed) or antlers (a male stag beetle's long toothed mandibles, in accent). wings: none, membranous (two clear pairs), net (a dragonfly's four, densely veined), scaled (a butterfly's, patterned), elytra (a beetle's hard covers, lifted only to fly on clear hind wings; domed: true draws each as half of the dome over its back, one rigid shell that turns whole on its hinge, and the hind wing unfolding from under it: drive fly from 0 to 1 to open them), halteres (a fly's one clear pair, the hind pair knobbed stalks) or tegmina (a grasshopper's narrow leathery pair, over a clear fan); rest: folded (flat over the back), spread (out to the sides) or upright (closed over the back). waist: broad, narrow or node (an ant's); abdomen: oval, pointed, long, round (a ladybird's dome), plump (short and deep, behind as deep a thorax), oblong (long, flat and broad, behind as broad a head and thorax), tapered (a grasshopper's, behind a saddle and a deep head) or deep (a flea's, flat from side to side). jumps: none, knee (a grasshopper's great hind legs, sprung at the knee) or hip (a flea's, sprung by a pad over the hip); combs: true (a flea's, with its bristles). forelegs: walking or tucked (a butterfly's). markings: none, bands (bandRings, such as [2], bands only those of the abdomen's rings), spots (marks counts them) or stripe, in accent; sting, hairs, ocelli: true; pile: a coat of long soft hair over the thorax or the whole body, whose bands and collar then run right across it. proportions scales length, girth, head, thorax, abdomen, legs, antennae, eye, wings, mandibles and marks from 1. color, head, thorax, abdomenColor, legs, eye, wing, underside, veins, border, dots (a butterfly's margin), elytra, collar (pale patches on the thorax), hair, rings (pale bands on the legs), tip (the end of the abdomen). mood: calm, alert (raised, antennae up), flying (legs drawn up, wings out), defensive (reared, mandibles open, abdomen curled, wings flashed), feeding (head down, mouthparts out); or drive raise, fly, spread, gape, curl and feed (0 to 1), each winning over the mood. stride counts strides of the alternating-tripod walk: animate a param from 0 to 3 for three. flap counts wingbeats of spread wings. hop counts jumps, at rest on whole counts: the hind legs fold by 0.14, are held while the spring is drawn to 0.5, straighten at once, leave the ground at 0.56 and land at 0.88. It is drawn in place, so move the node forward from 0.5 to 0.88. spring: true shows what stores the jump, in the near hind leg or over the hip. chirp counts chirps of one that sings (sings: true, with jumps knee and tegmina), its hind legs rubbed on its forewings. stage: egg, larva, pupa or adult (the default), or a number 0 to 3, for an insect whose young are drawn: animate it, or set a stage name over a few seconds, and each turns into the next; none is to scale, and stride counts a larva's crawl. young, which a species that has it gives, says what they are: larva caterpillar (filaments, its pairs of them), crawler (on six legs), maggot, grub (in its cell of wax) or burrower (curled in the rotting wood it eats, its head and six legs in larvaAccent, and a pupa in soil); pupa chrysalis, pupa or puparium; egg cone, spindle, capsule or round, eggs the number laid; with eggColor, larvaColor, larvaAccent, larvaBand, pupaColor and pupaAccent. facing: right or left. Anchors: head, eye, antenna, mouth, thorax, wing (none without wings), abdomen, foot; a larva has head, mouth, abdomen and foot, an egg and a pupa none. Keyed parts: head, eye, ocelli, antenna, mandible, proboscis, thorax, waist, abdomen, sting, pattern, forewing, hindwing, haltere, elytra, foreleg, midleg, hindleg (each with Far), pronotum, combs, jumpMuscle, flexor, catch, spring, pegs, coxa, femur, tibia, tarsus; of the young, egg, leaf, larvaBody, larvaHead, trueLegs, prolegs, filaments, spiracles, pupa, cremaster, twig.",
+    "An insect, egg to adult. Built from its parts, head, thorax and abdomen as jointed plates: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. view: side (the default) or above. antennae: thread, elbowed (an ant's or a bee's), clubbed (a butterfly's), bristle (a dragonfly's), comb (a stag beetle's, elbowed, ending in flat plates) or grooved (a flea's, short, laid back behind the eye); mouth: mandibles, lapping (a bee's tongue, put out to feed), proboscis (a butterfly's, coiled until it feeds), piercing (a mosquito's, straight), sponging (a fly's, a pad put down to feed) or antlers (a male stag beetle's long toothed mandibles, in accent). wings: none, membranous (two clear pairs), net (a dragonfly's four, densely veined), scaled (a butterfly's, patterned), elytra (a beetle's hard covers, lifted only to fly on clear hind wings; domed: true draws each as half of the dome over its back, one rigid shell that turns whole on its hinge, and the hind wing unfolding from under it: drive fly from 0 to 1 to open them), halteres (a fly's one clear pair, the hind pair knobbed stalks) or tegmina (a grasshopper's narrow leathery pair, over a clear fan); rest: folded (flat over the back), spread (out to the sides), upright (closed over the back) or flat (tegmina laid one across the other). waist: broad, narrow or node (an ant's); abdomen: oval, pointed, long, round (a ladybird's dome), plump (short and deep, behind as deep a thorax), oblong (long, flat and broad, behind as broad a head and thorax), tapered (a grasshopper's, behind a saddle and a deep head), deep (a flea's, flat from side to side), flat (low and broad), pear (an aphid's) or slender (a mantis's, behind a long raised neck). jumps: none, knee (a grasshopper's great hind legs, sprung at the knee) or hip (a flea's, sprung by a pad over the hip); combs: true (a flea's, with its bristles). forelegs: walking, tucked (a butterfly's) or raptorial (a mantis's, folded to strike; legSpots, the spots inside them). shield: a plate over the head, its color, field and dot; cerci (how long, over the body), cornicles, spiny, squeezes: true. lantern: the tail's rings that light, and their color. markings: none, bands (bandRings, such as [2], bands only those of the abdomen's rings), spots (marks counts them) or stripe, in accent; sting, hairs, ocelli: true; pile: a coat of long soft hair over the thorax or the whole body, whose bands and collar then run right across it. proportions scales length, girth, head, thorax, abdomen, legs, antennae, eye, wings, mandibles and marks from 1. color, head, thorax, abdomenColor, legs, eye, wing, underside, veins, border, dots (a butterfly's margin), elytra, collar (pale patches on the thorax), hair, rings (pale bands on the legs), tip (the end of the abdomen). mood: calm, alert (raised, antennae up), flying (legs drawn up, wings out), defensive (reared, mandibles open, abdomen curled, wings flashed), feeding (head down, mouthparts out); or drive raise, fly, spread, gape, curl and feed (0 to 1), each winning over the mood. stride counts strides of the alternating-tripod walk: animate a param from 0 to 3 for three. flap counts wingbeats of spread wings. hop counts jumps, at rest on whole counts: the hind legs fold by 0.14, are held while the spring is drawn to 0.5, straighten at once, leave the ground at 0.56 and land at 0.88. It is drawn in place, so move the node forward from 0.5 to 0.88. spring: true shows what stores the jump, in the near hind leg or over the hip. chirp counts chirps of one that sings (sings: true, with jumps knee and tegmina), its hind legs rubbed on its forewings; with sings: \"wings\" (a cricket's), one raised forewing on the other. glow counts flashes of a lantern, brightest at 0.5. strike counts strikes of raptorial forelegs: out by 0.4, shut on the prey by 0.46, at the mouth from 0.68. stem: true stands an aphid on a stem cut open, its mouthparts in the sap, and sap counts the drops of honeydew it lets fall. gap: true puts one that squeezes at a crack, and squeeze, 0 to 1, takes it in, pressed flat. close draws one part large in its place: \"lantern\", cut through, on glow, or \"file\", the file and scraper of a cricket's wings, on chirp. stage: egg, larva, pupa or adult (the default), or a number 0 to 3, for an insect whose young are drawn: animate it, or set a stage name over a few seconds, and each turns into the next; none is to scale, and stride counts a larva's crawl. young, which a species that has it gives, says what they are: larva caterpillar (filaments, its pairs of them), crawler (on six legs), maggot, grub (in its cell of wax) or burrower (curled in the rotting wood it eats, its head and six legs in larvaAccent, and a pupa in soil); pupa chrysalis, pupa or puparium; egg cone, spindle, capsule or round, eggs the number laid; with eggColor, larvaColor, larvaAccent, larvaBand, pupaColor and pupaAccent. facing: right or left. Anchors: head, eye, antenna, mouth, thorax, wing (none without wings), abdomen, foot; a larva has head, mouth, abdomen and foot, an egg and a pupa none. Keyed parts: head, eye, ocelli, antenna, mandible, proboscis, thorax, waist, abdomen, sting, pattern, forewing, hindwing, haltere, elytra, foreleg, midleg, hindleg (each with Far), pronotum, combs, jumpMuscle, flexor, catch, spring, pegs, coxa, femur, tibia, tarsus, lantern, cerci, cornicle, cauda, legSpot, prey, stylets, cutStem, phloem, honeydew, gap; up close, lightCells, airTubes, oxygen, reflector, bellySkin, file, scraper, harp; of the young, egg, leaf, larvaBody, larvaHead, trueLegs, prolegs, filaments, spiracles, pupa, cremaster, twig.",
   props,
   presets: "asset",
   fixes: { outline: "outline" },
@@ -4186,7 +4963,11 @@ export const Insect = component({
   render: renderInsect,
   anchors: (p: Props, ctx) => {
     const b = buildIn(p, ctx);
-    return isYoung(b) ? youngAnchors(b) : insectAnchors(b);
+    return b.close !== undefined
+      ? {}
+      : isYoung(b)
+        ? youngAnchors(b)
+        : insectAnchors(b);
   },
   absent: (p: Props, ctx) => absentOf(buildIn(p, ctx)),
   bounds: (p: Props) => insectBounds(buildOf(p)),

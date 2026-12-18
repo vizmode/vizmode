@@ -3606,29 +3606,29 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 412 things a child (145), a school student (163), a biology student (67), a farmer (23) and a pet or plant owner (14) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 419 things a child (147), a school student (164), a biology student (70), a farmer (24) and a pet or plant owner (14) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 74 | 353 |
+| found first, with every part and motion | 74 | 365 |
 | found, but not first | 22 | 13 |
 | drawn, but not found | 16 | 10 |
 | drawn, but without a part or a motion asked of it | 46 | 7 |
-| not drawn | 254 | 29 |
+| not drawn | 261 | 24 |
 
-Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), five for the garden plants ("Five garden plants", below), five for pollen and seed ("From pollen to seed", below), six for water in a plant ("Water up a plant, and why it wilts", below), six for photosynthesis ("How a leaf makes sugar", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below), eleven for how DNA is packed ("how DNA fits in a nucleus", below), eight for a cell in salt water and in fresh ("a whole cell in salt water and in fresh", below), eight for killer T cells ("a killer T cell and an infected cell", below), six for malaria ("a malaria parasite in a red cell", below), five for a phage that waits ("the lysogenic cycle", below), four for PCR ("PCR, three cycles of it", below), four for telomeres ("the end of a chromosome", below), four for closed and open chromatin ("closed and open chromatin", below), three for the tobacco mosaic virus ("a virus in a helix", below), four for jellyfish ("Jellyfish: the sting and the life", below), four for the lives of a salmon and a sea turtle ("Two lives", below), three and then two more for Euglena ("neither plant nor animal", below) and three for the rabies virus ("a virus like a bullet", below), each before what it asks for was drawn but those two. One of the 353 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
+Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), five for the garden plants ("Five garden plants", below), five for pollen and seed ("From pollen to seed", below), six for water in a plant ("Water up a plant, and why it wilts", below), six for photosynthesis ("How a leaf makes sugar", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below), eleven for how DNA is packed ("how DNA fits in a nucleus", below), eight for a cell in salt water and in fresh ("a whole cell in salt water and in fresh", below), eight for killer T cells ("a killer T cell and an infected cell", below), six for malaria ("a malaria parasite in a red cell", below), five for a phage that waits ("the lysogenic cycle", below), four for PCR ("PCR, three cycles of it", below), four for telomeres ("the end of a chromosome", below), four for closed and open chromatin ("closed and open chromatin", below), three for the tobacco mosaic virus ("a virus in a helix", below), four for jellyfish ("Jellyfish: the sting and the life", below), four for the lives of a salmon and a sea turtle ("Two lives", below), three and then two more for Euglena ("neither plant nor animal", below), three for the rabies virus ("a virus like a bullet", below) and seven for five insects ("Five insects, and the one thing each is asked about", below), each before what it asks for was drawn but those two. One of the 365 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 353.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 133 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, two about garden plants, two about pollen and seed, four about water in a plant, four about photosynthesis, seven about viruses, four about the membrane, five about genes, four about antibodies, four about how DNA is packed, four about a cell in salt water and in fresh, four about killer T cells, three about malaria, three about a phage that waits, three about PCR, three about telomeres, three about closed and open chromatin, three about the tobacco mosaic virus, two about jellyfish, two about a salmon's and a sea turtle's lives, three about Euglena and three about the rabies virus, each written before what it asks for was drawn, but two of Euglena's:
+**How far to trust the 365.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 137 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, two about garden plants, two about pollen and seed, four about water in a plant, four about photosynthesis, seven about viruses, four about the membrane, five about genes, four about antibodies, four about how DNA is packed, four about a cell in salt water and in fresh, four about killer T cells, three about malaria, three about a phage that waits, three about PCR, three about telomeres, three about closed and open chromatin, three about the tobacco mosaic virus, two about jellyfish, two about a salmon's and a sea turtle's lives, three about Euglena, three about the rabies virus and four about five insects, each written before what it asks for was drawn, but two of Euglena's:
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 23 | 92 |
+| found first, with every part and motion | 23 | 95 |
 | found, but not first | 5 | 23 |
 | drawn, but not found | 2 | 10 |
-| drawn, but without a part or a motion asked of it | 21 | 8 |
-| not drawn | 82 | 0 |
+| drawn, but without a part or a motion asked of it | 21 | 9 |
+| not drawn | 86 | 0 |
 
-That is 69% found first, against 86% on the questions it was tuned on, so the rate mostly holds, and the gain on new questions is smaller: 69 in 133, against 279 in 412. (One of the 69 came by the same later change to the search.)
+That is 69% found first, against 87% on the questions it was tuned on, so the rate mostly holds, and the gain on new questions is smaller: 72 in 137, against 291 in 419. (One of the 72 came by the same later change to the search.)
 
 **Search.** Most of what was drawn and not found was said in words no entry held.
 
@@ -3697,14 +3697,13 @@ A perching bird's closed wing was one color with its long feathers hidden in it;
 
 ### What is not drawn, and what it would need
 
-Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach and a firefly were tried on Insect and left out: their pronotum and wing covers lie over a broad, flat body that it did not have. (It has one now, and the stag beetle is drawn: "Beetles", below.)
+Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach and a firefly were tried on Insect and left out: their pronotum and wing covers lie over a broad, flat body that it did not have. (It has one now, and all three are drawn: "Beetles" and "Five insects", below.)
 
 | Needs | Would draw | Asked of it |
 | --- | --- | --- |
 | A bird's wing on a body with a long bony tail, teeth and clawed hands | Archaeopteryx | 1 |
 | One virus more on Virus's forms (below) | Ebola | 1 |
-| A firefly's and a cockroach's broad pronotum, over the head; a cricket's wings, flat on its back, with the file and scraper it sings with; a mantis's raised foreleg | firefly, cockroach; cricket; mantis | 4 |
-| A small round body: a tick, all one piece; an aphid | tick, aphid | 2 |
+| A small round body, all one piece | tick | 1 |
 | A ray's form (a disc that flaps), and Fish's head made wider, a lure, spines that rise | manta; hammerhead, anglerfish, pufferfish, electric eel | 5 |
 | Quadruped's parts: antlers, a flat tail, spines and a ball to roll in, digging hands, hanging by the claws | deer, beaver, hedgehog, mole, sloth; a sea otter on its back | 6 |
 | A flat worm's form | tapeworm, planarian | 2 |
@@ -5342,3 +5341,39 @@ _Judged, with no source read:_ the coil's 32 turns, which way it winds, and that
 **Measured.** All four are found first. Of the three held out, "rhabdovirus" is. "The germ that gives a dog rabies" finds the dog first, and "how RNA is coiled up inside a virus with an envelope" the coronavirus, the flu and HIV, which have envelopes and RNA too. Nothing was changed for them.
 
 **Left out.** Ebola. A lookup of its structure was refused, and it was not looked for elsewhere.
+
+## 2026-12-18: Five insects, and the one thing each is asked about (#240)
+
+A firefly, a cricket, a mantis, an aphid and a cockroach were asked for and not drawn. What is asked is mostly what one does: how the firefly lights, whether the cricket sings with its legs, how the mantis strikes, what the aphid does to the plant, and how a cockroach gets into a crack that thin. Seven questions were added first, and four held out.
+
+**All five are data on Insect.** Each takes its parts by name in its build (`shield`, `lantern`, `cerci`, `cornicles`, `legSpots`, `sings`, `forelegs: "raptorial"`, `squeezes`), and what it does is a count that only an insect with the part takes. The others refuse it in words: a mosquito also pierces, and does not drink from a stem. The parts are in `insect-parts.ts`, the two close views in `insect-close.ts`.
+
+| | The count | What it shows |
+| --- | --- | --- |
+| Common eastern firefly | `glow`, flashes | The last three rings light from underneath, quickly, and fade slowly. `close: "lantern"` cuts it open on the same count: oxygen comes down the air tubes, then the cells light, and the white layer behind them sends the light out |
+| House cricket | `chirp`, chirps | The forewings rise and rub one across the other, and the legs are still. `close: "file"` draws the edge of one wing on the teeth under the other |
+| European mantis | `strike`, strikes | The forelegs draw back, go out, shut on a fly and bring it to the mouth |
+| Pea aphid | `sap`, drops, with `stem: true` | Its mouthparts in the sap of a stem cut open, sap going up them, and honeydew swelling at its tail and falling |
+| American cockroach | `squeeze`, 0 to 1, with `gap: true` | It goes into a crack head first, and each part of it is pressed down as it passes under the roof |
+
+**A close view and the animal run on one count.** So the two can stand side by side and be at the same moment: the lantern's cells light as the firefly does. The jellyfish's stinging cell has a count of its own, since no jellyfish shows a sting.
+
+**Pressed flat by one rule.** Insect draws every point through one projection. In a crack, each point is lowered before it is seen, by how far under the roof it is (`warp`, on the camera). The wings, the legs, the plate over the head and the body all follow, and no second cockroach is drawn. The eyes are moved and not flattened.
+
+**What was wrong first.** The wings of the singing cricket came apart seen from above, and an edge that has left the file can't scrape it; they now part by 7 degrees and stay crossed. The mantis held the fly outside its grip. The lantern hardly showed in flight, hidden under the sides of the tail, so with the wing covers off it reaches up them. An aphid's sap was not back where it began on a whole count. The firefly's light was drawn as rings, one inside another, and read as a target on a dark ground; it is one gradient now that fades to nothing, and so is the light under the cut lantern. Tests hold each of these.
+
+| | From a source read | Judged |
+| --- | --- | --- |
+| Firefly | 9 to 19 mm; a pale yellow plate with a black middle ringed in pink; dark elytra edged in yellow; a male's last three rings; luciferase on luciferin with ATP, magnesium and oxygen (Wikipedia). The light made in the layer toward the belly, and reflected by one behind it (Goh and others 2013, in another firefly). Turned on and off with oxygen, through ever smaller air tubes (Scientific American) | Three tubes and 36 cells; how the cells lie round a tube; how long a flash takes |
+| Cricket | 16 to 21 mm; the round head, the cerci (Wikipedia). Only males sing, with a scraper on 85 to 1,000 teeth (KQED). The right wing over the left, its file the one used (Heller and Hemp 2014) | Twenty teeth; four strokes in a chirp; how high the wings rise; sounding as they shut |
+| Mantis | The long front of the thorax, the triangular head, the black spots with white centers, prey held between the spines of femur and tibia (Wikipedia) | Every angle of the strike; a fly for the prey |
+| Aphid | 2.5 to 4.4 mm, pear-shaped; threadlike mouthparts to the phloem, whose sap is under pressure; honeydew from the tail and not from the two tubes (Wikipedia) | How deep the phloem lies; one drop a count |
+| Cockroach | About 4 cm long and 7 mm high (Wikipedia). 12.5 mm standing, through cracks of about 3 mm in 0.3 to 0.8 s, pressed to about half; antennae, head, plate, thorax, abdomen in turn (Jayaram and Full 2016) | The roof is drawn higher than 3 mm would be, to let the pressed body show; clear, for the same reason |
+
+How a firefly lets the oxygen in is argued over: nitric oxide is one account, and not a settled one. So the drawing shows oxygen arriving and says nothing of what lets it.
+
+**Measured.** Of the 419 questions, 365 are found first, from 353 of 412: the seven new ones, and the five that began this. Three of the four held out are found first, 95 of 137 in all. The held-out questions have now been read ten times over these sections: the eighth when the five were drawn, the ninth when the kidney, the euglena and the rabies virus came in beside them, and the tenth after a name was mended.
+
+The name was one of the aphid's. "Is euglena a plant or an animal" found the aphid first, by a part keyed `plantStem`; it is `cutStem` now, and "plant louse" is off its names. No search rule was added. Three of the lists that the search tests hold gained a member: the firefly is a beetle, and a cricket hops and jumps.
+
+**Left out.** A female firefly's answer, and a firefly's grub, which glows too. An aphid bearing live young, and ants at its honeydew. A cockroach's egg case. A mantis's display, and its turning head. A cricket's ears, on its forelegs.

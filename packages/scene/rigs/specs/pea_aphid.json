@@ -1,0 +1,54 @@
+{
+  "name": "pea_aphid",
+  "title": "Pea aphid",
+  "plan": "Insect",
+  "build": {
+    "antennae": "thread",
+    "mouth": "piercing",
+    "wings": "none",
+    "abdomen": "pear",
+    "cornicles": true,
+    "proportions": {
+      "antennae": 1.5,
+      "legs": 1.05,
+      "mandibles": 0.55,
+      "eye": 0.6
+    },
+    "color": "#a9cc6a",
+    "head": "#a3c664",
+    "thorax": "#a6c967",
+    "abdomenColor": "#aed270",
+    "legs": "#b9c98a",
+    "rings": "#6d7a45",
+    "eye": "#a23226"
+  },
+  "terms": {
+    "common": ["pea aphid", "aphid", "greenfly", "aphids"],
+    "scientific": ["Acyrthosiphon pisum"],
+    "ncbitaxon": ["NCBITaxon:7029"]
+  },
+  "notes": [
+    "The one drawn has no wings. Some are born with them, and fly to another plant",
+    "Its two tubes let out a fluid to defend it; honeydew comes from the end of its tail"
+  ],
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Acyrthosiphon_pisum",
+      "facts": "2.5 to 4.4 mm long, pear-shaped, pale green or pink; long legs and antennae, two long tubes and a tail; a female bears 4 to 12 live young a day"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Aphid",
+      "facts": "threadlike mouthparts in a sheath pierce a plant to its phloem, whose sap is under pressure and is forced into the aphid; what it can't use comes out at its tail as sugary honeydew, which ants collect; the tubes on its back, on the fifth ring of the abdomen, let out a defensive fluid"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Insect with every listed part labeled, standing, walking, and drinking from a stem, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

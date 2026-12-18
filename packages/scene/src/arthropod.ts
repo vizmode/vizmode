@@ -330,7 +330,8 @@ export function ellipsoid(
   axes: readonly [V3, V3, V3],
   n = 20,
 ): Vec[] {
-  const q = axes.map((a) => project(c, a));
+  // Its axes are ways and lengths, not places, so nothing moves them.
+  const q = axes.map((a) => project({ cos: c.cos, sin: c.sin }, a));
   let a11 = 0;
   let a12 = 0;
   let a22 = 0;

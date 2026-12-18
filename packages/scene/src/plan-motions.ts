@@ -114,6 +114,23 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       set: { chirp: 0.3 },
       words: "chirp chirping sing singing song stridulation noise",
     },
+    {
+      set: { glow: 0.5 },
+      words:
+        "glow glowing light lighting flash flashing blink blinking bioluminescence",
+    },
+    {
+      set: { strike: 0.4 },
+      words: "strike striking catch catching grab grabbing hunt hunting",
+    },
+    {
+      set: { sap: 0.6, stem: true },
+      words: "drink drinking suck sucking honeydew sap",
+    },
+    {
+      set: { squeeze: 0.5, gap: true },
+      words: "squeeze squeezing flatten crack cracks crevice",
+    },
   ],
   Arachnid: [
     { set: { stride: 0.3 }, words: WALK },

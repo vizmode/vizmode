@@ -180,6 +180,16 @@ const FIGURES: [string, Record<string, unknown>][] = [
     "Insect",
     { wings: "net", abdomen: "long", hairs: true, view: "above", stride: 0.3 },
   ],
+  ["Insect", { ...buildOf("common_eastern_firefly"), glow: 0.5 }],
+  [
+    "Insect",
+    { ...buildOf("common_eastern_firefly"), close: "lantern", glow: 0.45 },
+  ],
+  ["Insect", { ...buildOf("house_cricket"), chirp: 0.4 }],
+  ["Insect", { ...buildOf("house_cricket"), close: "file", chirp: 0.4 }],
+  ["Insect", { ...buildOf("european_mantis"), strike: 0.5 }],
+  ["Insect", { ...buildOf("pea_aphid"), stem: true, sap: 0.6 }],
+  ["Insect", { ...buildOf("american_cockroach"), gap: true, squeeze: 0.5 }],
   ["Arachnid", {}],
   [
     "Arachnid",

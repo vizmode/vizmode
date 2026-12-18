@@ -1,0 +1,61 @@
+{
+  "name": "european_mantis",
+  "title": "European mantis",
+  "plan": "Insect",
+  "build": {
+    "antennae": "thread",
+    "mouth": "mandibles",
+    "wings": "tegmina",
+    "rest": "flat",
+    "abdomen": "slender",
+    "forelegs": "raptorial",
+    "legSpots": "#1d1a18",
+    "cerci": 0.05,
+    "proportions": {
+      "antennae": 0.7,
+      "legs": 1,
+      "mandibles": 0.5,
+      "eye": 0.95,
+      "wings": 0.78,
+      "head": 1.2
+    },
+    "color": "#86ad4a",
+    "head": "#8fb552",
+    "thorax": "#83aa48",
+    "abdomenColor": "#a3bd66",
+    "legs": "#8db254",
+    "wing": "#7aa340",
+    "underside": "#e8edd6",
+    "veins": "#5c8030",
+    "eye": "#5d7a34"
+  },
+  "terms": {
+    "common": ["European mantis", "praying mantis", "mantis", "mantid"],
+    "scientific": ["Mantis religiosa"],
+    "ncbitaxon": ["NCBITaxon:7507"]
+  },
+  "notes": [
+    "Its forelegs are folded as if in prayer until it strikes. They shut like a jackknife on what they reach",
+    "It is drawn green, and may be brown or yellow"
+  ],
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/European_mantis",
+      "facts": "females 6 to 8 cm long and males 5 to 7; green, brown or yellow; black eyespots with a white or yellow center inside the base of the forelegs; a triangular head that turns, with large eyes; it waits for living, moving prey, throws its forelegs out, and holds what it catches between the spines of the femur and the tibia while it eats"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Mantis",
+      "facts": "the front part of the thorax, which carries the head and the forelegs, is much longer than the rest; narrow leathery forewings over clear hind wings"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Insect with every listed part labeled, standing, walking, and striking, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

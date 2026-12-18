@@ -3015,6 +3015,49 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "the common field grasshopper's size",
   },
+  goh_2013: {
+    id: "goh_2013",
+    title:
+      "Uric Acid Spherulites in the Reflector Layer of Firefly Light Organ",
+    by: "K.-S. Goh, H.-S. Sheu, T.-E. Hua, M.-H. Kang and C.-W. Li, PLoS ONE 8(2), 2013",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3575340",
+    license: "facts cited",
+    note: "the layers of a firefly's light organ, and the one that reflects",
+  },
+  scientific_american_firefly: {
+    id: "scientific_american_firefly",
+    title: "How and why do fireflies light up?",
+    by: "Scientific American",
+    url: "https://www.scientificamerican.com/article/how-and-why-do-fireflies/",
+    license: "facts cited",
+    note: "how a firefly starts and stops its light with oxygen",
+  },
+  kqed_cricket: {
+    id: "kqed_cricket",
+    title: "Why Crickets Just Won't Shut Up",
+    by: "J. Cassidy, KQED, 2020",
+    url: "https://www.kqed.org/science/1952589",
+    license: "facts cited",
+    note: "what a cricket sings with: the scraper, the file and its teeth",
+  },
+  heller_hemp_2014: {
+    id: "heller_hemp_2014",
+    title:
+      "Fiddler on the Tree - A Bush-Cricket Species with Unusual Stridulatory Organs and Song",
+    by: "K.-G. Heller and C. Hemp, PLoS ONE 9(3), 2014",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3958512",
+    license: "facts cited",
+    note: "which of a cricket's wings lies over the other",
+  },
+  jayaram_2016: {
+    id: "jayaram_2016",
+    title:
+      "Cockroaches traverse crevices, crawl rapidly in confined spaces, and inspire a soft, legged robot",
+    by: "K. Jayaram and R. J. Full, PNAS 113(8), 2016",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4776529",
+    license: "facts cited",
+    note: "how low an American cockroach presses itself, and how fast it goes through",
+  },
   sutton_burrows_2011: {
     id: "sutton_burrows_2011",
     title: "Biomechanics of jumping in the flea",

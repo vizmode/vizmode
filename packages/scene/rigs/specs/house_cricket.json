@@ -1,0 +1,74 @@
+{
+  "name": "house_cricket",
+  "title": "House cricket",
+  "plan": "Insect",
+  "build": {
+    "antennae": "thread",
+    "mouth": "mandibles",
+    "wings": "tegmina",
+    "rest": "flat",
+    "abdomen": "tapered",
+    "jumps": "knee",
+    "sings": "wings",
+    "cerci": 0.24,
+    "proportions": {
+      "antennae": 2,
+      "legs": 0.62,
+      "mandibles": 0.7,
+      "eye": 0.8,
+      "wings": 0.8,
+      "girth": 1.22,
+      "head": 1.02,
+      "thorax": 0.8
+    },
+    "color": "#b08a55",
+    "head": "#b98f58",
+    "thorax": "#a47c48",
+    "abdomenColor": "#a9855a",
+    "legs": "#c09a63",
+    "accent": "#5f4226",
+    "wing": "#96703f",
+    "underside": "#e9e3d2",
+    "veins": "#5f4424",
+    "eye": "#2c201a"
+  },
+  "terms": {
+    "common": ["house cricket", "cricket", "crickets"],
+    "scientific": ["Acheta domesticus"],
+    "ncbitaxon": ["NCBITaxon:6997"]
+  },
+  "notes": [
+    "The one drawn is a male, who sings. A female can't, and has a long tube at her tail to lay eggs with",
+    "A cricket sings with its wings, not its legs: an edge of one forewing scrapes a row of teeth under the other"
+  ],
+  "sources": ["wikipedia", "kqed_cricket", "heller_hemp_2014"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Acheta_domesticus",
+      "facts": "16 to 21 mm long, gray or brownish; two cerci at its tail, and a female's ovipositor"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Cricket_(insect)",
+      "facts": "a round head with long thin antennae, a body nearly a cylinder, forewings that lie flat on the back, hind legs for jumping; a scraper on one forewing rasps a comb-like file along a vein of the other, held up at an angle, and a thin hard part of the wing, the harp, resonates"
+    },
+    {
+      "source": "kqed_cricket",
+      "url": "https://www.kqed.org/science/1952589",
+      "facts": "only males sing, and with their wings, not their legs: the sharp edge of the lower wing runs along a file of 85 to 1,000 tiny teeth under the upper one"
+    },
+    {
+      "source": "heller_hemp_2014",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3958512",
+      "facts": "crickets usually sing with the right wing over the left, using the file of the right"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Insect with every listed part labeled, standing, walking, jumping and chirping, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "name": "common_eastern_firefly",
+  "title": "Common eastern firefly",
+  "plan": "Insect",
+  "build": {
+    "antennae": "thread",
+    "mouth": "mandibles",
+    "wings": "elytra",
+    "abdomen": "flat",
+    "shield": {
+      "color": "#ecd9a0",
+      "field": "#d98a72",
+      "fieldSize": 0.62,
+      "dot": "#2a1f1a",
+      "dotSize": 0.34
+    },
+    "lantern": {
+      "rings": 3,
+      "color": "#e6f23c"
+    },
+    "proportions": {
+      "antennae": 0.85,
+      "legs": 0.62,
+      "mandibles": 0.5,
+      "eye": 0.9,
+      "head": 0.8,
+      "girth": 0.86
+    },
+    "color": "#33271f",
+    "head": "#2a1f1a",
+    "thorax": "#33271f",
+    "abdomenColor": "#4a3a2c",
+    "legs": "#4b392b",
+    "elytra": "#352a24",
+    "border": "#d9c27a",
+    "wing": "#b9b4aa",
+    "veins": "#4a4038"
+  },
+  "terms": {
+    "common": [
+      "common eastern firefly",
+      "firefly",
+      "lightning bug",
+      "lightning bugs",
+      "glowworm beetle"
+    ],
+    "scientific": ["Photinus pyralis"],
+    "ncbitaxon": ["NCBITaxon:7054"]
+  },
+  "notes": [
+    "A firefly is a beetle. The one drawn is a male, whose last three rings light; a female lights the second to last",
+    "Its lantern is under the end of its tail, and shows most when it flies"
+  ],
+  "sources": ["wikipedia", "goh_2013", "scientific_american_firefly"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Photinus_pyralis",
+      "facts": "9 to 19 mm long; a pale yellow plate over its head, its middle black ringed with pink or red; dark elytra edged in yellow; a male's last three rings light and a female's second to last; males fly and flash every 5 to 7 seconds, and a female answers after 1 or 2"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Firefly",
+      "facts": "luciferase acts on luciferin with magnesium, ATP and oxygen to make a cold light with no infrared or ultraviolet, at 510 to 670 nm; adults flash to find mates"
+    },
+    {
+      "source": "goh_2013",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3575340",
+      "facts": "a firefly's light organ is two layers: light is made in the one toward the skin of the belly, and a layer of cells filled with white granules behind it, toward the back, reflects it"
+    },
+    {
+      "source": "scientific_american_firefly",
+      "url": "https://www.scientificamerican.com/article/how-and-why-do-fireflies/",
+      "facts": "a firefly starts and stops its light by adding oxygen to the light organ, which reaches it through smaller and smaller air tubes, for it has no lungs"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Insect with every listed part labeled, standing, walking, flying and flashing, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

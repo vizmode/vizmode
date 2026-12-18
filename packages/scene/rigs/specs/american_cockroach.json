@@ -1,0 +1,71 @@
+{
+  "name": "american_cockroach",
+  "title": "American cockroach",
+  "plan": "Insect",
+  "build": {
+    "antennae": "thread",
+    "mouth": "mandibles",
+    "wings": "tegmina",
+    "rest": "flat",
+    "abdomen": "flat",
+    "spiny": true,
+    "squeezes": true,
+    "cerci": 0.13,
+    "shield": {
+      "color": "#dcae6a",
+      "field": "#7f3a1b",
+      "fieldSize": 0.74
+    },
+    "proportions": {
+      "antennae": 2.1,
+      "legs": 1.12,
+      "mandibles": 0.6,
+      "eye": 0.8,
+      "head": 0.8,
+      "wings": 0.95
+    },
+    "color": "#8a4320",
+    "head": "#6b3217",
+    "thorax": "#8a4320",
+    "abdomenColor": "#9a5228",
+    "legs": "#9c5a2e",
+    "wing": "#93481f",
+    "underside": "#e6d8c4",
+    "veins": "#6a3014",
+    "eye": "#1d1512"
+  },
+  "terms": {
+    "common": [
+      "American cockroach",
+      "cockroach",
+      "roach",
+      "palmetto bug",
+      "water bug"
+    ],
+    "scientific": ["Periplaneta americana"],
+    "ncbitaxon": ["NCBITaxon:6978"]
+  },
+  "notes": [
+    "Its plates slide under one another, so it can press itself to about half its height and run on"
+  ],
+  "sources": ["wikipedia", "jayaram_2016"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/American_cockroach",
+      "facts": "about 4 cm long and 7 mm high, reddish brown, a yellowish edge to the plate behind its head; grown ones have wings; it runs 50 body lengths in a second"
+    },
+    {
+      "source": "jayaram_2016",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4776529",
+      "facts": "standing about 12.5 mm high, it went through cracks of about 3 mm in 0.3 to 0.8 seconds, its body pressed to about half, its antennae first, then its head, its thorax and its abdomen, and it ran nearly 60 cm a second under a low roof"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Insect with every listed part labeled, standing, walking, flying and going into a crack, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

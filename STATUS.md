@@ -353,6 +353,11 @@ The other eight species still run in the long trot or pace they had.
 - `grow` follows an apple's or a strawberry's cut fruit from its flower, 0 to 3.
 - The apple tree blossoms, bears and drops its fruit through its year.
 
+**Five insects, and the one thing each is asked about, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). A firefly lights its tail (`glow`), a cricket sings with its wings (`chirp`), a mantis strikes (`strike`), an aphid drinks from a stem cut open (`stem`, `sap`), and a cockroach presses itself into a crack (`gap`, `squeeze`).
+
+- `close` draws the firefly's lantern cut through, or the file and the scraper of the cricket's wings, on the same count as the animal.
+- All five are data on Insect, and an insect without the part refuses the count in words.
+
 **Two lives: the salmon and the sea turtle, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). The Atlantic salmon's `stage` goes from eggs in gravel through the alevin, fry, parr and smolt to the adult and the spawner with its hooked jaw; the green sea turtle's from a buried clutch through the hatchling and juvenile to the adult.
 
 - Out of the egg, each turns into the next by degrees and swims as it does. Another salmon or turtle needs only its young's looks, as data.
@@ -417,7 +422,7 @@ The other eight species still run in the long trot or pace they had.
 - `scene_library` says what is known of a species and what is inferred, in `notes`, and that birds are the living dinosaurs. The extinct species that were here say it too.
 - Not drawn: Archaeopteryx and Diplodocus.
 
-**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 412 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 353 find the right species first with every part and motion asked of it, from 74; 29 ask for something not drawn, from 254. On 133 questions held out it is 92, from 23.
+**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 419 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 365 find the right species first with every part and motion asked of it, from 74; 24 ask for something not drawn, from 261. On 137 questions held out it is 95, from 23.
 - Each four-legged species walks in the true order of its feet, the fore after the hind of its own side, with its own timing (`walks`). Older versions keep the walk they had.
 - 26 species are new, among them the panda, the parrot, the peacock and the bumblebee, and four that are extinct, which say what is known and what is inferred.
 - A furry insect has a pile of hair over its body, a tail can be a plume, an animal with paws sits up to eat (pose `upright`), and a pale belly narrows away behind the legs.

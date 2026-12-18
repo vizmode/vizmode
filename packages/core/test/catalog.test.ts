@@ -1873,18 +1873,23 @@ void suite("the catalog", () => {
     // the beetle, and "ant" the ant before every insect's antenna.
     const kinds = async (query: string) =>
       (await both.search(query, { limit: 12 })).map((c) => c.name).sort();
-    // Fourteen insects, more than one answer lists: each it lists is one,
+    // Nineteen insects, more than one answer lists: each it lists is one,
     // and the bees, wasp and ant are all found by their own kind.
     const insects = [
+      "american_cockroach",
       "buff_tailed_bumblebee",
       "cat_flea",
+      "common_eastern_firefly",
       "common_field_grasshopper",
       "common_green_darner",
       "common_wasp",
       "desert_locust",
+      "european_mantis",
       "fruit_fly",
+      "house_cricket",
       "house_fly",
       "monarch_butterfly",
+      "pea_aphid",
       "red_wood_ant",
       "seven_spot_ladybird",
       "stag_beetle",
@@ -1913,6 +1918,7 @@ void suite("the catalog", () => {
     }
     assert.deepEqual(await found("butterfly"), ["monarch_butterfly"]);
     assert.deepEqual(await found("beetle"), [
+      "common_eastern_firefly",
       "seven_spot_ladybird",
       "stag_beetle",
     ]);
@@ -2228,13 +2234,14 @@ void suite("the catalog", () => {
     await best("binary fission", ["e_coli"]);
     await best("metaphase", ["animal_cell", "lymphocyte"]);
     // Any plan's motions, as any: a frog hops, and so do a rabbit, a
-    // kangaroo and a flea.
+    // kangaroo, a cricket and a flea.
     await best("hopping", [
       "american_bullfrog",
       "cat_flea",
       "common_field_grasshopper",
       "common_toad",
       "desert_locust",
+      "house_cricket",
       "rabbit",
       "red_eyed_tree_frog",
       "red_kangaroo",
@@ -2245,6 +2252,7 @@ void suite("the catalog", () => {
       "cat_flea",
       "common_field_grasshopper",
       "desert_locust",
+      "house_cricket",
     ]);
     // Only the one that sings with its legs does.
     await best("grasshopper singing", ["common_field_grasshopper"]);

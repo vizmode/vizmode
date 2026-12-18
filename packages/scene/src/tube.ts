@@ -107,6 +107,8 @@ export function heading3(yaw: number, pitch: number): V3 {
 export interface Camera {
   readonly cos: number;
   readonly sin: number;
+  /** Moves each point before it is seen, as a body is pressed flat in a crack. */
+  readonly warp?: (p: V3) => V3;
 }
 
 export function cameraOf(view: View): Camera {
@@ -114,10 +116,10 @@ export function cameraOf(view: View): Camera {
   return { cos: libm.cos(e), sin: libm.sin(e) };
 }
 
-export const project = (c: Camera, p: V3): Vec => [
-  p[0],
-  p[2] * c.cos + p[1] * c.sin,
-];
+export const project = (c: Camera, at: V3): Vec => {
+  const p = c.warp === undefined ? at : c.warp(at);
+  return [p[0], p[2] * c.cos + p[1] * c.sin];
+};
 
 /** How near a point is to the viewer: larger is nearer. */
 export const depthOf = (c: Camera, p: V3): number =>
