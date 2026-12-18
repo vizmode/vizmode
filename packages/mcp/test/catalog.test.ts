@@ -136,6 +136,25 @@ void suite(
         ),
         /the new version of "knee" has no "fibula"/,
       );
+      // So is one that drops a part kept for old stories and not offered.
+      const mouse = assetFiles().find((f) =>
+        f.from.endsWith("species/house_mouse.json"),
+      )!;
+      const kept = JSON.parse(mouse.text) as {
+        parts: { key: string; offered?: false }[];
+      };
+      const without = JSON.stringify({
+        ...kept,
+        parts: kept.parts.filter((p) => p.offered !== false),
+      });
+      await assert.rejects(
+        publishCatalog(
+          target,
+          [{ text: `${without}\n`, current: true, from: "house_mouse.json" }],
+          "2026-12-15T00:00:00Z",
+        ),
+        /the new version of "house_mouse" has no "legsFar"/,
+      );
     });
 
     void test("finds figures by what they show, a story pins the one it draws, and the view gets it", async () => {

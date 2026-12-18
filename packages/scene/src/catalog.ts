@@ -95,6 +95,12 @@ export interface AssetPart {
   readonly key: string;
   /** What a patient, or anyone, calls it. */
   readonly name: string;
+  /**
+   * False for a part kept for the stories that name it and offered to no
+   * new one: a whole whose pieces took its place, or a part another
+   * covers. A version keeps every key of the one it follows.
+   */
+  readonly offered?: false;
   /** The family's grouping of the part, which its form colors by. */
   readonly system?: string;
   /**
@@ -455,6 +461,10 @@ export function assetProblems(value: unknown): string[] {
       }
       if (typeof p?.name !== "string" || p.name === "") {
         out.push(`the part "${String(p?.key)}" has no "name"`);
+      }
+      const offered: unknown = p?.offered;
+      if (offered !== undefined && offered !== false) {
+        out.push(`the part "${String(p.key)}": "offered" is false or left out`);
       }
       if (p?.terms !== undefined) {
         out.push(...termProblems(String(p.key), p.terms));

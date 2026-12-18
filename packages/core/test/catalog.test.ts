@@ -489,6 +489,19 @@ void suite("the catalog", () => {
     });
   });
 
+  void test("a part kept for old stories is in the index, and offered to none", async () => {
+    const species = figures(SPECIES);
+    const mouse = species.find((e) => e.name === "house_mouse")!;
+    assert.deepEqual(mouse.kept, ["legsFar"]);
+    assert.ok(!mouse.parts.some((p) => p.key === "legsFar"));
+    const answer = searchAnswer(
+      "house_mouse",
+      await sqlCatalog(index(species)).search("house_mouse"),
+    );
+    assert.match(answer, /legFrontFar/);
+    assert.doesNotMatch(answer, /legsFar/);
+  });
+
   void test("an answer says what a figure doesn't draw, and no search finds it by that", async () => {
     const answer = searchAnswer(
       "salivary glands",

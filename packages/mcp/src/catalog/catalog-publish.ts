@@ -156,7 +156,9 @@ async function plan(
         continue;
       }
       const keys = new Set(now.asset.parts.map((p) => p.key));
-      const gone = was.parts.map((p) => p.key).filter((k) => !keys.has(k));
+      const gone = [...was.parts.map((p) => p.key), ...(was.kept ?? [])].filter(
+        (k) => !keys.has(k),
+      );
       if (gone.length > 0) {
         errors.push(
           `${currents.get(was.name)!}: the new version of "${was.name}" has no ${gone.map((k) => `"${k}"`).join(", ")}, which the current one (${was.version}) has; a story names parts by key, so a version keeps every key of the one it follows, and a part that goes makes a new asset`,

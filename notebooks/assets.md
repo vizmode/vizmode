@@ -3584,7 +3584,7 @@ A run draws in place, as a walk does, so a story moves the node: two to three ti
 
 An anchor is where a label ends, so a name whose shape is covered is given an anchor where it shows: `legsFar` on the far forefoot, the skin folds on the fold, and the neck of a fan-eared build on the throat below the ear. A foreleg ends on the foot.
 
-A part kept only so that older stories' names resolve is no longer listed among a species' parts, so labeling every part does not name one thing twice. `legsFar` is not offered beside the far foreleg and far hind leg that replaced it, nor a neck under a fan ear. Both still draw, resolve and point at what they name. The test of kept versions now holds that the version after draws every part an older one listed, whether or not it offers it.
+A part kept only so that older stories' names resolve stays in the asset, marked `"offered": false`, and search and the lists of parts pass over it, so labeling every part does not name one thing twice. `legsFar` is not offered beside the far foreleg and far hind leg that replaced it, nor a neck under a fan ear. Both still draw, resolve and point at what they name. The index keeps the unoffered keys beside the offered ones (`kept`), so publishing still refuses a version that drops one, and the test of kept versions holds every new version to all the keys of the one before.
 
 ### Smaller
 

@@ -59,6 +59,8 @@ export interface CatalogEntry {
    * species' plain and scientific names and its taxon.
    */
   readonly terms: readonly string[];
+  /** Its parts kept for the stories that name them, and offered to none. */
+  readonly kept?: readonly string[];
   /**
    * The words of the groups a species belongs to that its own names
    * lack: "canid carnivores mammals …" for the red fox (scene's taxa.ts).
@@ -232,7 +234,9 @@ export function entryOf(
   bytes: number,
 ): CatalogEntry {
   const terms = new Set<string>(Object.values(asset.terms ?? {}).flat());
-  for (const p of asset.parts) {
+  const parts = asset.parts.filter((p) => p.offered !== false);
+  const kept = asset.parts.filter((p) => p.offered === false);
+  for (const p of parts) {
     for (const list of Object.values(p.terms ?? {})) {
       for (const t of list) {
         terms.add(t);
@@ -252,7 +256,7 @@ export function entryOf(
     ...(asset.regions === undefined ? {} : { regions: asset.regions }),
     ...(asset.systems === undefined ? {} : { systems: asset.systems }),
     ...(asset.lacks === undefined ? {} : { lacks: asset.lacks }),
-    parts: asset.parts.map((p) => {
+    parts: parts.map((p) => {
       const classes = classWords(asset, p);
       return {
         key: p.key,
@@ -262,6 +266,7 @@ export function entryOf(
         ...(classes === undefined ? {} : { classes }),
       };
     }),
+    ...(kept.length === 0 ? {} : { kept: kept.map((p) => p.key) }),
     terms: [...terms],
     ...(kinds === undefined ? {} : { kinds }),
     ...(use === undefined ? {} : { use }),

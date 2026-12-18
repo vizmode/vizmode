@@ -2372,10 +2372,10 @@ function keysIn(tree: unknown, out: Set<string>): Set<string> {
 }
 
 /**
- * Parts a plan draws by name that a species does not offer, where
- * labeling them beside the rest would say something false: a whole whose
- * pieces are offered in its place, kept for the stories that name it, and
- * a part that another covers.
+ * Parts a plan draws by name that a species keeps but does not offer
+ * (AssetPart), where labeling them beside the rest would say something
+ * false: a whole whose pieces are offered in its place, and a part that
+ * another covers.
  */
 const NOT_OFFERED: Readonly<
   Record<
@@ -2407,7 +2407,11 @@ export function speciesParts(
   comp: Pick<ComponentSpec<unknown>, "props" | "render">,
   build: Readonly<Record<string, unknown>>,
   ctx: Parameters<ComponentSpec<unknown>["render"]>[1],
-): { readonly key: string; readonly name: string }[] {
+): {
+  readonly key: string;
+  readonly name: string;
+  readonly offered?: false;
+}[] {
   const drawn = new Set<string>();
   for (const shown of [{}, ...(PLAN_SHOWS[plan] ?? [])]) {
     try {
@@ -2420,16 +2424,15 @@ export function speciesParts(
     }
   }
   return (PLAN_PARTS[plan] ?? [])
-    .filter(
-      ([key]) =>
-        drawn.has(key) &&
-        !(NOT_OFFERED[plan] ?? []).some(
-          (n) => n.key === key && n.where(build, drawn),
-        ),
-    )
+    .filter(([key]) => drawn.has(key))
     .map(([key, name, beside = {}]) => ({
       key,
       name:
         Object.entries(beside).find(([other]) => drawn.has(other))?.[1] ?? name,
+      ...((NOT_OFFERED[plan] ?? []).some(
+        (n) => n.key === key && n.where(build, drawn),
+      )
+        ? { offered: false as const }
+        : {}),
     }));
 }

@@ -185,25 +185,10 @@ void suite("species", () => {
         }
       }
       // What a story pointed at in it is there still, in it and in the
-      // version that follows it, whether or not that still offers it.
-      const now = new Set<string>();
-      for (const shown of [{}, ...(PLAN_SHOWS[s.body.plan] ?? [])]) {
-        const f = await drawn(
-          s.body.plan,
-          { asset: k.name, ...shown },
-          {
-            [k.name]: {
-              version: versionOf(text(k.name)),
-              sources: (JSON.parse(text(k.name)) as Species).sources.map(
-                (x) => x.id,
-              ),
-            },
-          },
-        );
-        for (const key of f.marks.flatMap((m) => m.key.split("/"))) {
-          now.add(key);
-        }
-      }
+      // version that follows it.
+      const now = new Set(
+        (JSON.parse(text(k.name)) as Species).parts.map((p) => p.key),
+      );
       for (const p of s.parts) {
         assert.ok(keys.has(p.key), `${k.name}@${k.version} draws ${p.key}`);
         assert.ok(now.has(p.key), `${k.name} still has ${p.key}`);

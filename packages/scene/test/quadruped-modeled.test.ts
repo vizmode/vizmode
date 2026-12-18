@@ -418,9 +418,10 @@ void suite("quadruped, modeled", () => {
       ["african_bush_elephant", "neck", "neck"],
     ] as const) {
       const s = JSON.parse(text(asset)) as Asset<SpeciesBody> & {
-        parts: readonly { key: string }[];
+        parts: readonly { key: string; offered?: false }[];
       };
-      assert.ok(!s.parts.some((p) => p.key === key), `${asset} offers ${key}`);
+      const part = s.parts.find((p) => p.key === key);
+      assert.equal(part?.offered, false, `${asset} keeps ${key}, unoffered`);
       const at = c.anchors!(c.props.parse(buildOf(asset)), {} as never)[anchor];
       assert.ok(at !== undefined, `${asset} ${anchor}`);
       const top = topAt(draw({ asset }), at);

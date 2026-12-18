@@ -232,7 +232,7 @@ async function corpus(): Promise<Case[]> {
   for (const name of [...files.keys()].sort()) {
     const file = files.get(name)!;
     const asset = JSON.parse(text(name)) as Asset & {
-      parts: { key: string; name: string }[];
+      parts: { key: string; name: string; offered?: false }[];
       body: { plan?: string; build?: { form?: string; legs?: string } };
     };
     if (file.startsWith(FIGURES)) {
@@ -251,7 +251,9 @@ async function corpus(): Promise<Case[]> {
       continue;
     }
     const plan = asset.body.plan!;
-    const parts = asset.parts.map((p) => [p.key, p.name] as const);
+    const parts = asset.parts
+      .filter((p) => p.offered !== false)
+      .map((p) => [p.key, p.name] as const);
     const other: Record<string, Record<string, unknown>> = {
       Quadruped: { mood: "afraid" },
       // A bird on running legs never flies.
