@@ -565,7 +565,7 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   Virus: {
     center: "its center",
     head: "middle of its head",
-    foot: "its baseplate, where it meets a cell",
+    foot: "the foot of its tail, where it meets a cell",
   },
 };
 

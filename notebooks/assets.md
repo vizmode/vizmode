@@ -3606,29 +3606,29 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 359 things a child (135), a school student (140), a biology student (49), a farmer (22) and a pet owner (13) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 364 things a child (135), a school student (143), a biology student (51), a farmer (22) and a pet owner (13) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 74 | 290 |
+| found first, with every part and motion | 74 | 296 |
 | found, but not first | 22 | 12 |
 | drawn, but not found | 16 | 10 |
 | drawn, but without a part or a motion asked of it | 37 | 14 |
-| not drawn | 210 | 33 |
+| not drawn | 215 | 32 |
 
-Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), five for the garden plants ("Five garden plants", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below), eleven for how DNA is packed ("how DNA fits in a nucleus", below), eight for a cell in salt water and in fresh ("a whole cell in salt water and in fresh", below), eight for killer T cells ("a killer T cell and an infected cell", below) and six for malaria ("a malaria parasite in a red cell", below), each before what it asks for was drawn. One of the 280 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
+Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), five for the garden plants ("Five garden plants", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below), eleven for how DNA is packed ("how DNA fits in a nucleus", below), eight for a cell in salt water and in fresh ("a whole cell in salt water and in fresh", below), eight for killer T cells ("a killer T cell and an infected cell", below), six for malaria ("a malaria parasite in a red cell", below) and five for a phage that waits ("the lysogenic cycle", below), each before what it asks for was drawn. One of the 296 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 290.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 98 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, two about garden plants, seven about viruses, four about the membrane, five about genes, four about antibodies, four about how DNA is packed, four about a cell in salt water and in fresh, four about killer T cells and three about malaria, each written before what it asks for was drawn:
+**How far to trust the 296.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 101 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, two about garden plants, seven about viruses, four about the membrane, five about genes, four about antibodies, four about how DNA is packed, four about a cell in salt water and in fresh, four about killer T cells, three about malaria and three about a phage that waits, each written before what it asks for was drawn:
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 23 | 73 |
-| found, but not first | 5 | 13 |
+| found first, with every part and motion | 23 | 74 |
+| found, but not first | 5 | 15 |
 | drawn, but not found | 2 | 4 |
 | drawn, but without a part or a motion asked of it | 16 | 8 |
-| not drawn | 52 | 0 |
+| not drawn | 55 | 0 |
 
-That is 74% found first, against 81% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 50 in 98, against 216 in 359. (One of the 50 came by the same later change to the search.)
+That is 73% found first, against 81% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 51 in 101, against 222 in 364. (One of the 51 came by the same later change to the search.)
 
 **Search.** Most of what was drawn and not found was said in words no entry held.
 
@@ -3703,7 +3703,7 @@ Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach 
 | --- | --- | --- |
 | A bird's wing on a body with a long bony tail, teeth and clawed hands | Archaeopteryx | 1 |
 | One cell more on Cell's form (below) | euglena | 1 |
-| More viruses on Virus's forms (below), and a rod of RNA and protein | lambda phage; rabies, Ebola; tobacco mosaic virus | 4 |
+| More viruses on Virus's forms (below), and a rod of RNA and protein | rabies, Ebola; tobacco mosaic virus | 3 |
 | A firefly's and a cockroach's broad pronotum, over the head; a cricket's wings, flat on its back, with the file and scraper it sings with; a mantis's raised foreleg | firefly, cockroach; cricket; mantis | 4 |
 | A small round body: a tick, all one piece; an aphid | tick, aphid | 2 |
 | A ray's form (a disc that flaps), and Fish's head made wider, a lure, spines that rise | manta; hammerhead, anglerfish, pufferfish, electric eel | 5 |
@@ -3782,7 +3782,7 @@ Then what a drawing can do joined what it is. Each body plan says its motions on
 | microbe, microbes | _E. coli_, yeast, _Paramecium_, _Amoeba_ |
 | germs | the same four, and the liver lobule, whose Kupffer cells "eat old blood cells and germs" |
 | protozoa | _Amoeba_, _Paramecium_ |
-| virus | nothing then, as nothing drew one; five now ("viruses", below) |
+| virus | nothing then, as nothing drew one; six now ("viruses", below) |
 
 "Microbes", "microorganisms" and "germs" are plain names of the taxa the four single cells belong to (`taxa.ts`), from Wikipedia's "Microorganism" and "Germ theory of disease", so any bacterium added later has them.
 
@@ -4467,7 +4467,7 @@ _Judged, with no source found:_ a membrane 4.5 nanometers thick; how deep a hexo
 
 **Measured.** Nineteen of the 25 questions are found first. One, "bird flu in chickens", finds a chicken first; "how the covid vaccine works" wants antibodies; and four ask for viruses that are not drawn. "How a virus infects a cell", asked before there was any, is found too: it wanted a `capsid` of three viruses, two of which have a nucleocapsid instead, so either answers it now. The seven held out were read once, when all of this was done: six are found first, and nothing was changed for the seventh, "what happens to a cell when a virus leaves it", which finds a plant cell before any virus. "What do viruses look like", held out from before there were any, finds a coronavirus first, where it names two others.
 
-**Left out.** The lysogenic cycle and lambda, whose DNA rests in the bacterium's. Rabies, Ebola, the tobacco mosaic virus and the rhinoviruses. Antibodies, vaccines and drugs. How a virus passes from one person to another, and what makes one worse than another.
+**Left out.** Rabies, Ebola, the tobacco mosaic virus and the rhinoviruses. Antibodies, vaccines and drugs. How a virus passes from one person to another, and what makes one worse than another.
 
 ## 2026-12-18: a cell's membrane, and what crosses it (#240 step 7)
 
@@ -4854,3 +4854,55 @@ _Judged, with no source found:_ a ring 2 micrometers across and a trophozoite 4.
 **Measured.** All six are found first, and so is the one asked at the start. All three held out are too; they were seen each time the measure ran, and nothing was changed for them.
 
 **Left out.** The mosquito and the liver, which the guide says come first. Gametocytes. The cell sticking to a vessel's wall by its knobs, which is what makes this kind the most dangerous. What sickle cells change.
+
+## 2026-12-18: the lysogenic cycle (#240 step 7)
+
+`bacteriophage_lambda` is a sixth virus on `Virus`. Its life is drawn in `scene/src/virus-lysogeny.ts`.
+
+**What chose it.** "Lysogenic cycle" was asked with the viruses, and nothing drew it. Five questions were added to the measure and three to those held out before it was drawn: how a virus lies dormant in a bacterium, how the two cycles differ, what a prophage is, what wakes it.
+
+**Lambda, and not T4.** T4 is virulent: it has no way to wait, and OpenStax gives it as the example of one that can't. So T4 keeps its four steps, and lambda has seven.
+
+**Two things are data.** `tail` is "contractile", T4's, or "flexible": a bare tube of 32 rings that bends, with a tip and four side fibers, and nothing that contracts. `life.lysogenic` is whether its DNA joins the cell's first. Any phage may have either. The five viruses there were are drawn as before, mark for mark, at 43 moments each, but for the two that burst their cell, from when it bursts (below).
+
+| `infect` | |
+|---|---|
+| 0, 1 | near the cell; attached, at a pore |
+| 2 | its DNA in, closed to a ring |
+| 3 | joined to the cell's own, a prophage, with its repressor on it |
+| 4 | copied with it, and the cell divided: both have it |
+| 5 | one cell's DNA is damaged: the repressor goes, and the prophage comes out, a ring |
+| 6 | copied, and new phages put together |
+| 7 | that cell bursts; the other goes on with its prophage |
+
+**Two circles become one.** The ring touches the chromosome, both are cut there, and each end is joined to one of the other's. That is drawn and not faded: a test finds each end of the phage's DNA at an end of the cell's. Coming out is the same drawn backward.
+
+**One of the two cells wakes,** and the other is beside it as it was. The difference is the damage, which is the point.
+
+**The frame holds both cells from the start,** so the first cell is drawn smaller than T4's, three quarters as long, and grows to twice its length before it divides.
+
+**Cited.**
+
+| what | source |
+|---|---|
+| a tail tube 135 nanometers long, of 32 rings, that bends | Campbell et al., _J. Mol. Biol._, 2020 |
+| a head about 60 nanometers across | Lander et al., _Structure_, 2008 (an excerpt; Campbell et al. say about 70) |
+| a tip about 41 nanometers long, with one fiber that holds the pore LamB; the strain most labs keep has no side fibers | Xiao et al., _PLoS Biology_, 2023 |
+| four side fibers about 85 nanometers long | an encyclopedia's entry on lambda (an excerpt) |
+| 48,502 base pairs, closing to a ring; joined at one place, between _gal_ and _bio_; the repressor, cI, cut once DNA is damaged; about 100 new phages; a cell with a prophage immune to other lambda phages | Wikipedia, "Lambda phage" |
+| the prophage passed to both new cells; ultraviolet light and some chemicals bring it out; T4 virulent | OpenStax, _Microbiology_, 6.2 |
+
+**Out of scale,** and the guide says so. Beside its cell the phage is twice too large. The chromosome is one plain loop, where in life it is folded up far more. The prophage is about a fifth of the loop and in life is a hundredth: 48,502 base pairs of some 4.6 million.
+
+_Judged, with no source found:_ how far the tail bends; how long the fiber below the tip is; the three repressors and the three pores; the place of the damage, and the mark for it; that the cell's chromosome pales as the phages fill the cell; the empty shell dropping off before the cell divides; the shape of what runs out of a burst cell; and every color.
+
+**What read wrong, and the fix.**
+
+- _The prophage was lost_ in a chromosome drawn as `e_coli`'s is, a tangle, where a pink stretch looked laid on it. One plain loop shows what joined what.
+- _New phages lay over the wall._ They are drawn a little smaller, and further in.
+- _The second cell had no pores,_ as they were the first's. Each has its own.
+- _A burst cell didn't empty._ Where the wall was gone its cytoplasm still ended in a straight edge, and faded, which on a dark page is a gray slab. Now it draws in from the wall, unevenly, swells out at each breach, and is let go there as a small cloud and drops that dwindle, with the ribosomes carried along (`spilled`). It thins by its shape and never by its color, so it reads alike on both pages. This is drawn once for all three that burst their cell, so `bacteriophage_t4` and `adenovirus`, which were published, change too, from 3.1 and 3.3 of `infect` on. Their data doesn't change by it, so it makes no new version of either.
+
+**Measured.** All five are found first, and so is the one that chose this. Of the three held out, one is: "how lambda integrates into the E. coli chromosome" finds `e_coli` first, and "bacteriophage with a long flexible tail" finds T4. Both find lambda second. Nothing was changed for them.
+
+**Left out.** How it chooses between the two cycles on its way in. What its neighbors in the chromosome do, and the genes a phage can carry from cell to cell, or give its host.

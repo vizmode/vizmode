@@ -1,0 +1,72 @@
+{
+  "name": "bacteriophage_lambda",
+  "title": "Bacteriophage lambda",
+  "plan": "Virus",
+  "build": {
+    "form": "phage",
+    "size": 56,
+    "tail": "flexible",
+    "life": {
+      "lysogenic": true
+    }
+  },
+  "terms": {
+    "common": [
+      "bacteriophage lambda",
+      "lambda phage",
+      "phage lambda",
+      "lambda",
+      "temperate phage",
+      "Escherichia phage lambda"
+    ],
+    "scientific": ["Lambdavirus lambda"],
+    "ncbitaxon": ["NCBITaxon:10710"]
+  },
+  "sources": [
+    "campbell2019",
+    "casjens_lambda",
+    "lander2008",
+    "openstax_microbiology",
+    "siphophage2023",
+    "wikipedia"
+  ],
+  "cites": [
+    {
+      "source": "campbell2019",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7575002",
+      "facts": "a tail tube 135 nanometers long, a stack of 32 rings of protein, that bends; a hole 4 nanometers wide down it"
+    },
+    {
+      "source": "lander2008",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2614288",
+      "facts": "a head about 60 nanometers across on average, drawn 56 wide and 66 high"
+    },
+    {
+      "source": "siphophage2023",
+      "url": "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.3002441",
+      "facts": "a tip about 41 nanometers long, an upside-down cone, with one fiber below it that holds the pore LamB; the strain most labs keep has lost its side fibers"
+    },
+    {
+      "source": "casjens_lambda",
+      "url": "https://web.natur.cuni.cz/molbio/licha/literatura/transdukce/bacteriophages_lambda.pdf",
+      "facts": "four side fibers about 85 nanometers long, from where the tail meets its tip; it infects without them, more slowly"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Lambda_phage",
+      "facts": "48,502 base pairs of DNA, which close to a ring in the cell; it joins the cell's at one place, between gal and bio, and is copied at every division; a repressor, cI, keeps it asleep, and other lambda phages from growing there; ultraviolet light damages the cell's DNA, and the repressor is cut; about 100 new phages from a cell, of which six are drawn"
+    },
+    {
+      "source": "openstax_microbiology",
+      "url": "https://openstax.org/books/microbiology/pages/6-2-the-viral-life-cycle",
+      "facts": "the phage's DNA in the cell's is a prophage, and passes to both new cells; ultraviolet light or some chemicals bring it out, and the cell goes on to burst; T4 and its kind are virulent"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Virus at story size and alone, cut and whole, at each step of its life in a cell and between, in both themes, with every part labeled and with none, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

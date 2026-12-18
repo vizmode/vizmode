@@ -2238,7 +2238,7 @@ void suite("the catalog", () => {
       .filter((e) => e.kind === "virus")
       .map((e) => e.name)
       .toSorted();
-    assert.equal(viruses.length, 5);
+    assert.equal(viruses.length, 6);
     for (const query of ["virus", "viruses", "parts of a virus"]) {
       assert.deepEqual((await found(query, 8)).toSorted(), viruses, query);
     }
@@ -2250,6 +2250,8 @@ void suite("the catalog", () => {
       ["bacteriophage", "bacteriophage_t4"],
       ["structure of a bacteriophage", "bacteriophage_t4"],
       ["lytic cycle", "bacteriophage_t4"],
+      ["lysogenic cycle", "bacteriophage_lambda"],
+      ["prophage", "bacteriophage_lambda"],
       ["icosahedral capsid", "adenovirus"],
       ["neuraminidase", "influenza_a_virus"],
       ["reverse transcriptase", "hiv_1"],

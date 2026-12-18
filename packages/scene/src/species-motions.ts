@@ -326,6 +326,10 @@ export const MOTION_WORDS: Readonly<
     ],
     ["infect", "bud budding"],
     ["infect", "inject injects injecting injection lytic lysis cycle burst"],
+    [
+      "infect",
+      "lysogenic lysogeny temperate dormant latent integrate integrates integration induction wake wakes",
+    ],
   ],
   Fungus: [
     ["grow", "grow growing growth"],
@@ -363,6 +367,7 @@ export const SPECIES_MOTIONS: Readonly<
   atlantic_sand_fiddler_crab: ["Crustacean", 0, 1, 4],
   australian_box_jellyfish: ["Cnidarian", 0],
   axolotl: ["Salamander", 0, 1, 2],
+  bacteriophage_lambda: ["Virus", 0, 2, 3],
   bacteriophage_t4: ["Virus", 0, 2],
   bald_eagle: ["Avian", 0, 1, 2, 4, 5],
   ball_python: ["Serpent", 0, 1, 3, 4],

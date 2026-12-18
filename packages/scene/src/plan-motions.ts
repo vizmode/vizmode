@@ -467,6 +467,12 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       when: { form: "phage" },
       words: "inject injects injecting injection lytic lysis cycle burst",
     },
+    // Only a phage whose DNA joins its cell's has as many steps.
+    {
+      set: { infect: 5 },
+      words:
+        "lysogenic lysogeny temperate dormant latent integrate integrates integration induction wake wakes",
+    },
   ],
   Fungus: [
     { set: { grow: 2 }, words: "grow growing growth" },

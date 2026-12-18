@@ -20,12 +20,14 @@ import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import { lined } from "./cell-draw.ts";
 import { WHOLE, laid, layersOf, neckOf, stood } from "./virus-draw.ts";
+import type { Infection } from "./virus-infect.ts";
 import {
   drawInfection,
   infectBounds,
   largerBy,
   longOf,
 } from "./virus-infect.ts";
+import { drawLysogeny } from "./virus-lysogeny.ts";
 import type {
   Host,
   Life,
@@ -41,12 +43,13 @@ import {
   ENTERS,
   FORMED,
   HOST_FORMS,
-  INFECT_STEPS,
   LEAVES,
   PAINTED,
   PALETTE,
   SPIKE_SHAPES,
+  TAILS,
   VIRUS_FORMS,
+  stepsOf,
 } from "./virus-types.ts";
 
 /** What a form is drawn with until its build says otherwise. */
@@ -71,6 +74,7 @@ const SHAPED: Readonly<
       copy: "nucleus",
       leave: "bursting",
       reverse: false,
+      lysogenic: false,
     },
     host: { form: "round", size: 15, width: 0.93, nucleus: 0.44 },
     spikes: [],
@@ -84,6 +88,7 @@ const SHAPED: Readonly<
       copy: "cytoplasm",
       leave: "exocytosis",
       reverse: false,
+      lysogenic: false,
     },
     host: { form: "round", size: 15, width: 0.93, nucleus: 0.44 },
     spikes: [
@@ -105,6 +110,7 @@ const SHAPED: Readonly<
       copy: "cytoplasm",
       leave: "bursting",
       reverse: false,
+      lysogenic: false,
     },
     host: { form: "rod", size: 2, width: 0.42, nucleus: 0 },
     spikes: [],
@@ -124,6 +130,21 @@ const TAILED: Tailed = {
   fibers: 6,
   fiber: 145,
   short: 34,
+};
+
+/** The same of a tail that bends, and has no sheath to contract. */
+const FLEXIBLE: Tailed = {
+  head: 66,
+  tail: 135,
+  sheath: 10,
+  contracted: 135,
+  swollen: 10,
+  tube: 4,
+  baseplate: 15,
+  plate: 41,
+  fibers: 4,
+  fiber: 85,
+  short: 20,
 };
 
 /** The most spikes or studs of a kind a virus may have. */
@@ -166,6 +187,7 @@ const props = z.object({
   core: z.enum(CORES).optional(),
   segments: z.array(z.number().positive()).optional(),
   cone: z.tuple([z.number().positive(), z.number().positive()]).optional(),
+  tail: z.enum(TAILS).optional(),
   tailed: z
     .strictObject(numbers(Object.keys(TAILED) as (keyof Tailed)[]))
     .prefault({}),
@@ -175,6 +197,7 @@ const props = z.object({
       copy: z.enum(COPIES).optional(),
       leave: z.enum(LEAVES).optional(),
       reverse: z.boolean().optional(),
+      lysogenic: z.boolean().optional(),
     })
     .prefault({}),
   host: z
@@ -219,6 +242,7 @@ const ONLY: readonly (readonly [keyof Props, VirusForm, string])[] = [
   ["core", "enveloped", "its core's"],
   ["segments", "enveloped", "its genome's"],
   ["cone", "enveloped", "its capsid's"],
+  ["tail", "phage", "a phage's"],
 ];
 
 function buildOf(p: Props): VirusBuild {
@@ -233,10 +257,18 @@ function buildOf(p: Props): VirusBuild {
     }
   }
   const infect = p.infect;
-  const last = INFECT_STEPS.length - 1;
+  const life = given(shape.life, p.life);
+  if (life.lysogenic && form !== "phage") {
+    refuse(
+      `"lysogenic" is a phage's life, whose DNA joins a bacterium's and is copied with it, and this is ${FORMED[form]}: leave it out`,
+      "life",
+    );
+  }
+  const steps = stepsOf(life);
+  const last = steps.length - 1;
   if (infect !== undefined && (infect < 0 || infect > last)) {
     refuse(
-      `"infect" runs from 0 to ${last} (${INFECT_STEPS.map((s, i) => `${i} ${s}`).join(", ")}), not ${infect}`,
+      `"infect" runs from 0 to ${last} (${steps.map((s, i) => `${i} ${s}`).join(", ")}), not ${infect}`,
       "infect",
     );
   }
@@ -276,7 +308,6 @@ function buildOf(p: Props): VirusBuild {
       "segments",
     );
   }
-  const life = given(shape.life, p.life);
   const host = given(shape.host, p.host);
   const rod = host.form === "rod";
   if (
@@ -311,7 +342,8 @@ function buildOf(p: Props): VirusBuild {
     core,
     segments,
     cone: p.cone ?? [119, 60],
-    tailed: given(TAILED, p.tailed),
+    tail: p.tail ?? "contractile",
+    tailed: given(p.tail === "flexible" ? FLEXIBLE : TAILED, p.tailed),
     life,
     host,
     whole: p.whole,
@@ -336,6 +368,10 @@ export const virusBuild = (props_: Record<string, unknown>): VirusBuild =>
 
 export { largerBy };
 
+/** Its cell, and what it has done in it. */
+const infection = (b: VirusBuild): Infection =>
+  b.life.lysogenic ? drawLysogeny(b) : drawInfection(b);
+
 /** Where a virus alone stands in its own drawing. */
 const stand = (b: VirusBuild) =>
   b.form === "phage"
@@ -359,7 +395,7 @@ export function drawVirus(b: VirusBuild): Element[] {
   const els =
     b.infect === undefined
       ? laid(stood(layersOf(b, WHOLE, !b.whole), stand(b)))
-      : drawInfection(b).els;
+      : infection(b).els;
   return [
     group(
       { key: "virion", trueColor: true, scaleWidth: true },
@@ -370,7 +406,7 @@ export function drawVirus(b: VirusBuild): Element[] {
 
 export function virusAnchors(b: VirusBuild): Record<string, Vec> {
   if (b.infect !== undefined) {
-    return { ...drawInfection(b).anchors };
+    return { ...infection(b).anchors };
   }
   if (b.form !== "phage") {
     return { center: [0, 0] };
@@ -423,6 +459,7 @@ function absentOf(b: VirusBuild): Record<string, string> {
   const here = keysOf(drawVirus(b));
   const out: Record<string, string> = {};
   const { infect: _, ...alone } = b;
+  const steps = stepsOf(b.life);
   const looks: readonly (readonly [VirusBuild, string])[] = [
     [
       { ...alone, infect: undefined, whole: false },
@@ -430,18 +467,20 @@ function absentOf(b: VirusBuild): Record<string, string> {
         ? `is inside it, and this one is whole: leave "whole" out`
         : `is too small to draw beside the cell: leave "infect" out, for the virus alone`,
     ],
-    ...INFECT_STEPS.slice(0, -1).flatMap((_s, i) =>
-      [i, i + 0.5].map(
-        (at) =>
-          [
-            { ...b, whole: false, infect: at },
-            `is drawn ${at === i ? "at" : "near"} "infect" ${at}, ${at === i ? INFECT_STEPS[i]! : `on the way to ${INFECT_STEPS[i + 1]!}`}, and ${b.infect === undefined ? "this is the virus alone" : `"infect" is ${b.infect}`}`,
-          ] as const,
+    ...steps
+      .slice(0, -1)
+      .flatMap((_s, i) =>
+        [i, i + 0.5].map(
+          (at) =>
+            [
+              { ...b, whole: false, infect: at },
+              `is drawn ${at === i ? "at" : "near"} "infect" ${at}, ${at === i ? steps[i]! : `on the way to ${steps[i + 1]!}`}, and ${b.infect === undefined ? "this is the virus alone" : `"infect" is ${b.infect}`}`,
+            ] as const,
+        ),
       ),
-    ),
     [
-      { ...b, whole: false, infect: INFECT_STEPS.length - 1 },
-      `is drawn at "infect" ${INFECT_STEPS.length - 1}, ${INFECT_STEPS.at(-1)!}, and ${b.infect === undefined ? "this is the virus alone" : `"infect" is ${b.infect}`}`,
+      { ...b, whole: false, infect: steps.length - 1 },
+      `is drawn at "infect" ${steps.length - 1}, ${steps.at(-1)!}, and ${b.infect === undefined ? "this is the virus alone" : `"infect" is ${b.infect}`}`,
     ],
   ];
   for (const [look, why] of looks) {

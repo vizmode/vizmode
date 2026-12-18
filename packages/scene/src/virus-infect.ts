@@ -61,6 +61,10 @@ import type { VirusBuild } from "./virus-types.ts";
 const ROUND = 0.135;
 /** A phage's length there, from its baseplate to the top of its head. */
 const LONG = 0.47;
+/** The same where its cell is drawn to become two, and so is smaller. */
+const LONG_BY_TWO = 0.38;
+/** How long a cell that is to grow and become two is drawn when it is new. */
+export const NEWBORN = 1.5;
 
 const SMALL: State = { ...WHOLE, detail: false };
 
@@ -68,12 +72,14 @@ const SMALL: State = { ...WHOLE, detail: false };
 export const longOf = (b: VirusBuild): number => b.tailed.head + neckOf(b, 0);
 
 /** The scale a virus's own frame is laid at beside its cell. */
-const scaleOf = (b: VirusBuild): number =>
-  b.form === "phage" ? LONG / longOf(b) : ROUND;
+export const scaleOf = (b: VirusBuild): number =>
+  b.form !== "phage"
+    ? ROUND
+    : (b.life.lysogenic ? LONG_BY_TWO : LONG) / longOf(b);
 
 /** How many times too large a virus is drawn beside the cell it infects. */
 export function largerBy(b: VirusBuild): number {
-  const cell = 2 / (b.host.size * 1000);
+  const cell = (b.life.lysogenic ? NEWBORN : 2) / (b.host.size * 1000);
   const virus = b.form === "phage" ? scaleOf(b) : (2 * ROUND) / b.size;
   return virus / cell;
 }
@@ -82,22 +88,27 @@ export function largerBy(b: VirusBuild): number {
 export function infectBounds(
   b: VirusBuild,
 ): readonly [number, number, number, number] {
+  if (b.life.lysogenic) {
+    return [-1.72, -1.1, 1.72, 1.1];
+  }
   return b.host.form === "rod"
     ? [-1.62, -1.12, 1.62, 1.12]
     : [-1.52, -b.host.width - 0.5, 1.52, b.host.width + 0.5];
 }
 
-interface Infection {
+export interface Infection {
   readonly els: Element[];
   readonly anchors: Readonly<Record<string, Vec>>;
 }
 
-const named = (key: string, layers: readonly Layer[]): Element[] =>
+export const named = (key: string, layers: readonly Layer[]): Element[] =>
   part(key, laid(layers));
 
 /** Several of a thing as one part, with no names within it. */
-const crowd = (key: string, all: readonly (readonly Layer[])[]): Element[] =>
-  part(key, laid(together(all), false));
+export const crowd = (
+  key: string,
+  all: readonly (readonly Layer[])[],
+): Element[] => part(key, laid(together(all), false));
 
 const circle = (c: Vec, r: number, n = 32): Vec[] =>
   Array.from({ length: n }, (_, i) => spoke(c, r, (i / n) * TAU));
@@ -162,7 +173,7 @@ export function crossed(
   ];
 }
 
-interface Gap {
+export interface Gap {
   readonly at: Vec;
   readonly half: number;
 }
@@ -192,19 +203,105 @@ export function broken(loop: readonly Vec[], gaps: readonly Gap[]): Vec[][] {
   return runs.filter((r) => r.length > 2);
 }
 
+/**
+ * How far what is in a burst cell draws in, as a share of the way to its
+ * middle and at the most, and how far it swells out.
+ */
+const DRAWN_IN = 0.36;
+const MOST_IN = 0.2;
+const SWELLS = 0.07;
+
+/** What is left in a burst cell, and how any place in the cell goes with it. */
+export interface Spill {
+  readonly flow: (p: Vec) => Vec;
+  readonly pool: readonly (readonly Vec[])[];
+}
+
+/**
+ * What was in a cell as it runs out, `s` of the way: it draws in from
+ * the wall toward `middle`, unevenly, swells out at each breach, and is
+ * let go there as a cloud with drops beyond, which dwindle. It thins by
+ * its shape and never by its color, so it is as plain on a dark page as
+ * on a light one.
+ */
+export function spilled(
+  loop: readonly Vec[],
+  breaches: readonly Gap[],
+  s: number,
+  middle: Vec,
+): Spill {
+  if (s <= 0) {
+    return { flow: (p) => p, pool: [loop] };
+  }
+  const fine = around(loop, 120);
+  const ns = normals(fine);
+  const ways = breaches.map((g) => {
+    const far = fine.map((p) => dist(p, g.at));
+    return { ...g, out: ns[far.indexOf(Math.min(...far))]! };
+  });
+  const flow = (p: Vec): Vec => {
+    let held = 1;
+    let on: Vec = [0, 0];
+    for (const g of ways) {
+      const near = 1 - ramp(dist(p, g.at), 0.15 * g.half, 1.6 * g.half);
+      held = Math.min(held, 1 - near);
+      on = add(on, [g.out[0] * SWELLS * near, g.out[1] * SWELLS * near]);
+    }
+    const a = libm.atan2(p[1] - middle[1], p[0] - middle[0]);
+    const uneven = 1 + 0.3 * libm.sin(5 * a + 0.7) + 0.22 * libm.sin(8 * a + 2);
+    const deep = Math.min(DRAWN_IN, MOST_IN / (dist(p, middle) || 1));
+    const q = mid(p, middle, deep * s * held * uneven);
+    return [q[0] + on[0] * s, q[1] + on[1] * s];
+  };
+  // A cloud at each breach, and three drops beyond it.
+  const drops = ways.flatMap((g, i) =>
+    [0, 1, 2, 3].flatMap((j): Vec[][] => {
+      const from = 0.05 + 0.15 * j;
+      const size =
+        (j === 0 ? 0.46 * g.half : 0.04 - 0.009 * j) *
+        ramp(s, from, from + 0.35) *
+        (1 - 0.35 * ramp(s, 0.5, 1));
+      if (size < 0.004) {
+        return [];
+      }
+      // A wider breach lets it go further.
+      const out =
+        (g.half / 0.28) *
+        (j === 0
+          ? 0.15 * s - 0.05
+          : (0.135 + 0.03 * j + 0.01 * hashed(i, j)) * s);
+      const aside = (hashed(i, j + 7) - 0.5) * g.half * (j === 0 ? 0.3 : 1.1);
+      const at: Vec = [
+        g.at[0] + g.out[0] * out - g.out[1] * aside,
+        g.at[1] + g.out[1] * out + g.out[0] * aside,
+      ];
+      return [
+        j === 0
+          ? roundOutline(size, size * 0.8, 2.6 * i, 24).map((p) =>
+              add(at, put(p, [0, 0], libm.atan2(g.out[1], g.out[0]) + 1.57)),
+            )
+          : circle(at, size, 14),
+      ];
+    }),
+  );
+  return { flow, pool: [fine.map(flow), ...drops] };
+}
+
 // ----- A bacterium, and the phages that burst it -------------------------------------------
 
 /** Where along the cell the phage lands. */
 const LANDS = -0.5;
 
-/** Each new phage: where it is put together, the breach it leaves by, and where to. */
-const NEW: readonly {
+/** A new phage's: where it is put together, the breach it leaves by, and where to. */
+export interface Seat {
   readonly at: Vec;
   readonly turn: number;
   readonly by: Vec;
   readonly out: Vec;
   readonly then: number;
-}[] = [
+}
+
+const NEW: readonly Seat[] = [
   {
     at: [0.62, 0.2],
     turn: -1.62,
@@ -250,6 +347,86 @@ const BREACHES: readonly Gap[] = [
   { at: [-0.2, -0.42], half: 0.24 },
   { at: [-1, 0], half: 0.33 },
 ];
+
+/**
+ * The new phages, `t` of the way through: a head, its DNA packed in, its
+ * tail put on, and then out by the breach nearest.
+ */
+export function newPhages(
+  b: VirusBuild,
+  t: number,
+  seats: readonly Seat[],
+  k: number,
+): Layer[][] {
+  return seats.flatMap((p, i): Layer[][] => {
+    const from = 2.4 + 0.05 * i;
+    const size = ramp(t, from, from + 0.16);
+    if (size <= 0.03) {
+      return [];
+    }
+    const tail = ramp(t, from + 0.2, from + 0.34);
+    const go = ramp(t, 3.15 + 0.06 * i, 3.66 + 0.06 * i);
+    const at = go <= 0 ? p.at : stretch([p.at, p.by, p.out], 0, go).at(-1)!;
+    const layers = layersOf(b, {
+      ...SMALL,
+      full: ramp(t, from + 0.12, from + 0.28),
+      bare: tail < 0.6,
+      folded: 1 - ramp(go, 0.45, 0.9),
+    }).filter((l) => tail > 0.3 || l.key === "capsid" || l.key === "dna");
+    // It turns about the middle of its length.
+    return [
+      stood(stood(layers, { at: [0, -longOf(b) / 2], turn: 0, k: 1 }), {
+        at,
+        turn: lerp(p.turn, p.then, go),
+        k: k * lerp(0.5, 1, size),
+      }),
+    ];
+  });
+}
+
+/** Heads and tails not yet put together, each where and how it lies. */
+export function unjoined(
+  b: VirusBuild,
+  t: number,
+  k: number,
+  heads: readonly (readonly [number, number, number])[],
+  tails: readonly (readonly [number, number, number])[],
+): Layer[][] {
+  const c = b.colors;
+  const spare = ramp(t, 2.35, 2.7) * (1 - ramp(t, 3.05, 3.4));
+  const bits = (
+    layers: readonly Layer[],
+    middle: number,
+    stands: readonly (readonly [number, number, number])[],
+  ): Layer[][] =>
+    spare <= 0.03
+      ? []
+      : stands.map(([x, y, turn]) =>
+          stood(stood(layers, { at: [0, -middle], turn: 0, k: 1 }), {
+            at: [x, y],
+            turn,
+            k: k * spare,
+          }),
+        );
+  const head = headOutline(b);
+  return [
+    ...bits(
+      [
+        { key: "capsid", color: c.capsid, facets: [head] },
+        { key: "capsid", color: c.interior, facets: [inset(head, 7)] },
+      ],
+      b.tailed.head / 2,
+      heads,
+    ),
+    ...bits(
+      layersOf(b, { ...SMALL, full: 0, bare: true }).filter((l) =>
+        l.key.startsWith("tail"),
+      ),
+      neckOf(b, 0) / 2,
+      tails,
+    ),
+  ];
+}
 
 function bacterium(b: VirusBuild, t: number): Infection {
   const h = COLORED.rod;
@@ -335,95 +512,41 @@ function bacterium(b: VirusBuild, t: number): Infection {
             stretch(shut, (i + 0.48 * cutUp) / n, (i + 1 - 0.48 * cutUp) / n),
           );
 
-  // ----- The new phages: a head, its DNA packed in, its tail put on.
-  const copies = NEW.flatMap((p, i): Layer[][] => {
-    const from = 2.4 + 0.05 * i;
-    const size = ramp(t, from, from + 0.16);
-    if (size <= 0.03) {
-      return [];
-    }
-    const tail = ramp(t, from + 0.2, from + 0.34);
-    const go = ramp(t, 3.15 + 0.06 * i, 3.66 + 0.06 * i);
-    const at = go <= 0 ? p.at : stretch([p.at, p.by, p.out], 0, go).at(-1)!;
-    const layers = layersOf(b, {
-      ...SMALL,
-      full: ramp(t, from + 0.12, from + 0.28),
-      bare: tail < 0.6,
-      folded: 1 - ramp(go, 0.45, 0.9),
-    }).filter((l) => tail > 0.3 || l.key === "capsid" || l.key === "dna");
-    // It turns about the middle of its length.
-    return [
-      stood(stood(layers, { at: [0, -longOf(b) / 2], turn: 0, k: 1 }), {
-        at,
-        turn: lerp(p.turn, p.then, go),
-        k: k * lerp(0.5, 1, size),
-      }),
-    ];
-  });
-  // Heads and tails not yet put together.
-  const spare = ramp(t, 2.35, 2.7) * (1 - spent);
-  const bits = (
-    layers: readonly Layer[],
-    middle: number,
-    stands: readonly (readonly [number, number, number])[],
-  ): Layer[][] =>
-    spare <= 0.03
-      ? []
-      : stands.map(([x, y, turn]) =>
-          stood(stood(layers, { at: [0, -middle], turn: 0, k: 1 }), {
-            at: [x, y],
-            turn,
-            k: k * spare,
-          }),
-        );
-  const head = headOutline(b);
-  const loose = [
-    ...bits(
-      [
-        { key: "capsid", color: c.capsid, facets: [head] },
-        { key: "capsid", color: c.interior, facets: [inset(head, 7)] },
-      ],
-      b.tailed.head / 2,
-      [
-        [0.52, 0, 1.45],
-        [-0.04, 0, 1.7],
-      ],
-    ),
-    ...bits(
-      layersOf(b, { ...SMALL, full: 0, bare: true }).filter((l) =>
-        l.key.startsWith("tail/"),
-      ),
-      neckOf(b, 0) / 2,
-      [
-        [0.78, 0, 1.5],
-        [-0.32, 0, 1.63],
-        [-0.72, 0, 1.55],
-      ],
-    ),
-  ];
+  // ----- The new phages, and what they are made of.
+  const copies = newPhages(b, t, NEW, k);
+  const loose = unjoined(
+    b,
+    t,
+    k,
+    [
+      [0.52, 0, 1.45],
+      [-0.04, 0, 1.7],
+    ],
+    [
+      [0.78, 0, 1.5],
+      [-0.32, 0, 1.63],
+      [-0.72, 0, 1.55],
+    ],
+  );
 
   // ----- The cell. What was in it is let out with them.
+  const spill = spilled(layer(0.066), BREACHES, spent, [0, 0]);
   const ribs = scattered(layer(0.12), 70, 0.0115, 8).map(
-    ([x, y, q], i): [number, number, number] => {
-      const away = spent * (0.1 + 0.3 * hashed(i, 5));
-      return [x * (1 + 0.5 * away), y * (1 + 1.4 * away), q];
-    },
+    ([x, y, q]): [number, number, number] => [...spill.flow([x, y]), q],
   );
   const outer = mix(h.membrane, "#8a4fa0", 0.45);
   const stand: Stand = { at: foot, turn: 0, k };
   return {
     els: [
-      ...part(
-        "hostCytoplasm",
-        [soft([layer(0.066)], h.cytoplasm, { key: "outside" })],
-        1 - 0.62 * spent,
-      ),
+      ...part("hostCytoplasm", [
+        soft(spill.pool, h.cytoplasm, { key: "outside" }),
+      ]),
       ...part("hostWall", [
         strokes(ring(0.011), outer, 0.024),
         strokes(ring(0.034), h.wall, 0.024),
       ]),
       ...part("hostMembrane", [strokes(ring(0.058), h.membrane, 0.026)]),
-      ...part("hostRibosomes", [dots(ribs, h.ribosomes)], 1 - 0.5 * spent),
+      ...part("hostRibosomes", [dots(ribs, h.ribosomes)]),
       ...part(
         "hostDna",
         pieces.length === 0
@@ -758,6 +881,19 @@ function animal(b: VirusBuild, t: number): Infection {
   const spent = life.leave === "bursting" ? ramp(t, 3.3, 3.7) : 0;
   const skin = broken(inset(st.loop, 0.016), st.gaps);
   const shell = roundOutline(N.r, N.r * 0.96, 0.8, 48).map((p) => add(p, N.at));
+  const wide = (gaps: readonly Gap[], half: number): Gap[] =>
+    gaps.map((g) => ({ at: g.at, half }));
+  const spill = spilled(
+    inset(st.loop, 0.016),
+    wide(st.gaps, BREACH),
+    spent,
+    N.at,
+  );
+  const spillOf = ([x, y, q]: [number, number, number]): [
+    number,
+    number,
+    number,
+  ] => [...spill.flow([x, y]), q];
   /** How far along the way in a place is. */
   const way = (p: Vec): number => {
     const [x, y] = [within[0] - door.at[0], within[1] - door.at[1]];
@@ -817,25 +953,19 @@ function animal(b: VirusBuild, t: number): Infection {
   const sac = st.endosome;
   return {
     els: [
-      ...part(
-        "hostCytoplasm",
-        [soft([inset(st.loop, 0.016)], h.cytoplasm, { key: "outside" })],
-        1 - 0.55 * spent,
-      ),
+      ...part("hostCytoplasm", [
+        soft(spill.pool, h.cytoplasm, { key: "outside" }),
+      ]),
       ...part("hostMembrane", [
         strokes(skin, h.membrane, 0.034),
         strokes(skin, mix(h.membrane, "#ffffff", 0.72), 0.011),
       ]),
       ...part("receptors", [strokes(forks, c.receptors, 0.013)]),
-      ...part(
-        "hostRibosomes",
-        [dots([...ribs, ...beside(0, 0.0145)], h.ribosomes)],
-        1 - 0.5 * spent,
-      ),
+      ...part("hostRibosomes", [
+        dots([...ribs, ...beside(0, 0.0145)].map(spillOf), h.ribosomes),
+      ]),
       ...part("hostNucleus", [
-        soft([shell], mix(h.nucleus, "#ffffff", 0.66), {
-          opacity: 1 - 0.5 * spent,
-        }),
+        soft([shell], mix(h.nucleus, "#ffffff", 0.66)),
         strokes(broken(shell, st.nuclearGaps), h.nucleus, 0.03),
         strokes(
           broken(shell, st.nuclearGaps),
@@ -881,14 +1011,20 @@ function animal(b: VirusBuild, t: number): Infection {
         "messages",
         messages.length === 0
           ? []
-          : [strokes(messages, mix(c.genome, "#ffffff", 0.35), 0.013)],
+          : [
+              strokes(
+                messages.map((l) => l.map(spill.flow)),
+                mix(c.genome, "#ffffff", 0.35),
+                0.013,
+              ),
+            ],
         1 - spent,
       ),
       ...part(
         "proteins",
         proteins.length === 0
           ? []
-          : [dots(proteins, b.spikes[0]?.color ?? c.hexons)],
+          : [dots(proteins.map(spillOf), b.spikes[0]?.color ?? c.hexons)],
         1 - spent,
       ),
       ...part(
@@ -919,6 +1055,9 @@ function animal(b: VirusBuild, t: number): Infection {
 }
 
 /** The new viruses, put together and on their way out. */
+/** How wide each breach is, where the new viruses burst the cell. */
+const BREACH = 0.28;
+
 function leave(
   b: VirusBuild,
   t: number,
@@ -957,7 +1096,7 @@ function leave(
           },
         ),
       );
-      st.gaps.push({ at: e.at, half: 0.28 * ramp(t, 3.3, 3.7) });
+      st.gaps.push({ at: e.at, half: BREACH * ramp(t, 3.3, 3.7) });
       st.nuclearGaps.push({
         at: spoke(N.at, N.r, turnOf([e.at[0] - N.at[0], e.at[1] - N.at[1]])),
         half: 0.17 * ramp(t, 3.1, 3.5),

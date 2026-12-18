@@ -1297,12 +1297,23 @@ export function headOutline(b: VirusBuild): Vec[] {
 
 /** How far up a phage's head stands on its tail, by how far it is contracted. */
 export const neckOf = (b: VirusBuild, drawn: number): number =>
-  lerp(b.tailed.plate, b.tailed.plate * 0.45, drawn) +
-  lerp(b.tailed.tail, b.tailed.contracted, drawn);
+  b.tail === "flexible"
+    ? b.tailed.plate + spanOf(b.tailed.tail)
+    : lerp(b.tailed.plate, b.tailed.plate * 0.45, drawn) +
+      lerp(b.tailed.tail, b.tailed.contracted, drawn);
+
+/** How far a flexible tail bends to either side, as a share of its length. */
+const BEND = 0.08;
+
+/** How far apart the ends of a flexible tail are: it bends once each way. */
+const spanOf = (tail: number): number =>
+  tail * (1 - Math.PI * Math.PI * BEND * BEND);
 
 /** How far its tube stands out below its baseplate, contracted. */
 export const reachOf = (b: VirusBuild, drawn: number): number =>
-  Math.max(0, b.tailed.tail + b.tailed.plate - neckOf(b, drawn));
+  b.tail === "flexible"
+    ? 0
+    : Math.max(0, b.tailed.tail + b.tailed.plate - neckOf(b, drawn));
 
 /** The turns its fibers stand at round it, so that none hides another. */
 const FIBER_TURN = 0.26;
@@ -1310,14 +1321,21 @@ const FIBER_TURN = 0.26;
 /** A long tail fiber from the baseplate out to its knee and down to its foot. */
 function legs(b: VirusBuild, folded: number): Vec[][] {
   const { fibers, fiber, baseplate, plate, tail } = b.tailed;
-  // Folded, they lie up along the sheath and the side of the head.
-  const up: readonly Vec[] = [
-    [baseplate / 2, plate * 0.75],
-    [baseplate * 0.4, plate + tail * 0.4],
-    [baseplate * 0.4, plate + tail * 0.8],
-    [b.size * 0.5, plate + tail + 18],
-    [b.size * 0.54, plate + tail + fiber * 0.42],
-  ];
+  // Folded, they lie up along the sheath and the side of the head, or a
+  // shorter one along the tail alone.
+  const up: readonly Vec[] =
+    b.tail === "flexible"
+      ? [0, 0.25, 0.5, 0.75, 1].map((k): Vec => [
+          lerp(baseplate / 2, 9 + b.tailed.sheath / 2, Math.min(1, 4 * k)),
+          plate * 0.75 + fiber * k,
+        ])
+      : [
+          [baseplate / 2, plate * 0.75],
+          [baseplate * 0.4, plate + tail * 0.4],
+          [baseplate * 0.4, plate + tail * 0.8],
+          [b.size * 0.5, plate + tail + 18],
+          [b.size * 0.54, plate + tail + fiber * 0.42],
+        ];
   return Array.from({ length: fibers }, (_, i): Vec[] => {
     const turn = libm.cos((i / fibers) * TAU + FIBER_TURN);
     const hip: Vec = [baseplate / 2, plate * 0.75];
@@ -1369,7 +1387,97 @@ export function wound(b: VirusBuild, rows: number): Vec[] {
   return out;
 }
 
+/** A flexible tail: a bare tube of rings, and the tip it ends in. */
+function bentTail(b: VirusBuild, s: State): Layer[] {
+  const c = b.colors;
+  const t = b.tailed;
+  const neck = neckOf(b, 0);
+  const heavy = s.detail ? 1 : 1.5;
+  const at = (u: number): Vec => [
+    t.tail * BEND * libm.sin(u * TAU),
+    lerp(t.plate - 2, neck + 1, u),
+  ];
+  const line = Array.from({ length: 33 }, (_, i) => at(i / 32));
+  const legsOf = s.bare ? [] : legs(b, s.folded);
+  const ring = t.sheath / 2 - 0.6;
+  return [
+    ...(legsOf.length === 0
+      ? []
+      : [
+          {
+            key: "tailFibers",
+            color: c.fibers,
+            width: 2.4 * heavy,
+            lines: legsOf,
+          },
+        ]),
+    {
+      key: "tail",
+      color: c.sheath,
+      width: t.sheath * heavy,
+      lines: [line],
+    },
+    ...(s.detail
+      ? [
+          {
+            key: "tail",
+            color: lighter(c.sheath, 0.1),
+            width: 1.5,
+            lines: Array.from({ length: RINGS }, (_, i): Vec[] => {
+              const u = (i + 0.5) / RINGS;
+              const [a, z] = [
+                at(Math.max(0, u - 0.01)),
+                at(Math.min(1, u + 0.01)),
+              ];
+              const d = Math.hypot(z[0] - a[0], z[1] - a[1]);
+              const n: Vec = [(z[1] - a[1]) / d, (a[0] - z[0]) / d];
+              const p = at(u);
+              return [
+                [p[0] - n[0] * ring, p[1] - n[1] * ring],
+                [p[0] + n[0] * ring, p[1] + n[1] * ring],
+              ];
+            }),
+          },
+        ]
+      : []),
+    {
+      key: "tailTip",
+      color: c.fibers,
+      width: 3 * heavy,
+      lines: [
+        [
+          [0, t.short + 1],
+          [0, 0],
+        ],
+      ],
+    },
+    {
+      key: "tailTip",
+      color: c.baseplate,
+      facets: [
+        [
+          [-t.sheath * 0.3 * heavy, t.short],
+          [t.sheath * 0.3 * heavy, t.short],
+          [(t.baseplate / 2) * heavy, t.plate - 3],
+          [(t.sheath / 2) * heavy, t.plate + 2],
+          [(-t.sheath / 2) * heavy, t.plate + 2],
+          [(-t.baseplate / 2) * heavy, t.plate - 3],
+        ],
+      ],
+    },
+  ];
+}
+
+/** The rings of protein a flexible tail's tube is a stack of. */
+const RINGS = 32;
+
 function phage(b: VirusBuild, s: State, cut: boolean): Layer[] {
+  const tail = b.tail === "flexible" ? bentTail(b, s) : sheathed(b, s);
+  return [...tail, ...headLayers(b, s, cut)];
+}
+
+/** A tail in its sheath, on its baseplate and its fibers. */
+function sheathed(b: VirusBuild, s: State): Layer[] {
   const c = b.colors;
   const t = b.tailed;
   const neck = neckOf(b, s.drawn);
@@ -1377,8 +1485,6 @@ function phage(b: VirusBuild, s: State, cut: boolean): Layer[] {
   const thick = lerp(t.sheath, t.swollen, s.drawn);
   const wide = lerp(t.baseplate, t.baseplate * 1.17, s.drawn);
   const out = reachOf(b, s.drawn);
-  const up = ([x, y]: Vec): Vec => [x, y + neck];
-  const head = headOutline(b).map(up);
   const box = (x: number, y0: number, y1: number, x1 = x): Vec[] => [
     [-x, y0],
     [x, y0],
@@ -1415,10 +1521,6 @@ function phage(b: VirusBuild, s: State, cut: boolean): Layer[] {
           : []),
       ];
   const bands = s.detail ? 12 : 0;
-  const inner = inset(headOutline(b), 6).map(up);
-  const rows = s.detail ? 12 : 6;
-  const strand = wound(b, rows).map(up);
-  const { corners, faces } = headOf(b);
   return [
     ...legLayers,
     ...(out < 0.5
@@ -1525,6 +1627,20 @@ function phage(b: VirusBuild, s: State, cut: boolean): Layer[] {
           },
         ]
       : []),
+  ];
+}
+
+/** A phage's head on its tail, cut open to its DNA or whole. */
+function headLayers(b: VirusBuild, s: State, cut: boolean): Layer[] {
+  const c = b.colors;
+  const neck = neckOf(b, s.drawn);
+  const up = ([x, y]: Vec): Vec => [x, y + neck];
+  const head = headOutline(b).map(up);
+  const inner = inset(headOutline(b), 6).map(up);
+  const rows = s.detail ? 12 : 6;
+  const strand = wound(b, rows).map(up);
+  const { corners, faces } = headOf(b);
+  return [
     ...(cut
       ? [
           { key: "capsid", color: c.capsid, facets: [head] },

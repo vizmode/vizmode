@@ -15,7 +15,8 @@ import {
   virusBounds,
   virusBuild,
 } from "../src/virus.ts";
-import { crossed } from "../src/virus-infect.ts";
+import { crossed, spilled } from "../src/virus-infect.ts";
+import { inside, rodOutline } from "../src/cell-geom.ts";
 import { INFECT_STEPS } from "../src/virus-types.ts";
 
 const shaper = await testShaper();
@@ -26,7 +27,7 @@ const NAMES = [
   "hiv_1",
   "influenza_a_virus",
   "sars_cov_2",
-] as const;
+] as const; // Lambda, which waits in its cell, is lysogeny.test.ts's.
 
 const asset = (name: string) =>
   JSON.parse(
@@ -134,7 +135,7 @@ void suite("viruses", () => {
       const build = buildOf(name);
       const held =
         name === "bacteriophage_t4"
-          ? ["hostCytoplasm"]
+          ? ["hostCytoplasm", "hostWall"]
           : name === "adenovirus"
             ? // Its nucleus swells as it fills.
               ["hostDna"]
@@ -150,9 +151,18 @@ void suite("viruses", () => {
         for (const key of held) {
           const [was, now] = [box(first, key), box(f, key)];
           assert.ok(was !== undefined && now !== undefined, `${name} ${key}`);
-          for (const side of ["x0", "y0", "x1", "y1"] as const) {
+          // Once it bursts its wall is broken at the ends, and stands
+          // above and below, and what was in it runs out.
+          const burst = infect > 3 && name === "bacteriophage_t4";
+          if (burst && key === "hostCytoplasm") {
+            continue;
+          }
+          for (const side of burst
+            ? (["y0", "y1"] as const)
+            : (["x0", "y0", "x1", "y1"] as const)) {
             assert.ok(
-              Math.abs(was[side] - now[side]) < 1e-6,
+              // A broken wall is drawn through points of its own.
+              Math.abs(was[side] - now[side]) < (burst ? 1e-3 : 1e-6),
               `${name} ${infect}: ${key} ${side} ${was[side]} to ${now[side]}`,
             );
           }
@@ -304,6 +314,45 @@ void suite("viruses", () => {
     // One that does not cross it changes nothing.
     for (const x of [0, 2]) {
       assert.deepEqual(crossed(loop, { at: [x, 0], r: 0.2 }, "bud"), loop);
+    }
+  });
+
+  void test("a burst cell empties: it draws in, runs out at each breach, and takes what was in it along", () => {
+    const cell = rodOutline(1, 0.42, 0, 0, 0.066)[0]!;
+    const breach = { at: [0.2, 0.42] as Vec, half: 0.25 };
+    const area = (l: readonly Vec[]) =>
+      l.reduce((s, [x, y], i) => {
+        const [u, v] = l[(i + 1) % l.length]!;
+        return s + (x * v - u * y) / 2;
+      }, 0);
+    const top = (l: readonly Vec[]) => Math.max(...l.map((p) => p[1]));
+    const at = (s: number) => spilled(cell, [breach], s, [0, 0]);
+    assert.deepEqual(at(0).pool, [cell]);
+    for (const s of [0.25, 0.5, 0.75, 1]) {
+      const [pool, ...beyond] = at(s).pool;
+      assert.ok(area(pool!) < area(cell), `${s}`);
+      assert.ok(beyond.length > 0 && top(beyond.flat()) > top(cell), `${s}`);
+      // Whatever was inside is inside still.
+      for (let x = -0.9; x <= 0.9; x += 0.1) {
+        for (let y = -0.3; y <= 0.3; y += 0.1) {
+          if (inside(cell, [x, y])) {
+            assert.ok(inside(pool!, at(s).flow([x, y])), `${x} ${y} at ${s}`);
+          }
+        }
+      }
+    }
+    assert.ok(area(at(1).pool[0]!) < 0.8 * area(cell));
+  });
+
+  void test("a burst cell is never thinned by fading it", () => {
+    for (const name of ["adenovirus", "bacteriophage_t4"]) {
+      for (const infect of [3.3, 3.6, 4]) {
+        const marks = draw({ ...buildOf(name), infect }).marks.filter(
+          (m) => m.node === "v" && m.key.includes("hostCytoplasm"),
+        );
+        assert.equal(marks.length, 1, `${name} ${infect}`);
+        assert.equal(marks[0]!.opacity ?? 1, 1, `${name} ${infect}`);
+      }
     }
   });
 

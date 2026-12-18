@@ -3135,6 +3135,41 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "what a specimen's label says of the live bird, as its iris",
   },
+  campbell2019: {
+    id: "campbell2019",
+    title:
+      "Mobile Loops and Electrostatic Interactions Maintain the Flexible Tail Tube of Bacteriophage Lambda",
+    by: "P. L. Campbell, R. L. Duda, J. Nassur, J. F. Conway and A. Huet, Journal of Molecular Biology 432, 2020",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC7575002",
+    license: "facts only; nothing of it is copied",
+    note: "how long lambda's tail is, and of how many rings",
+  },
+  casjens_lambda: {
+    id: "casjens_lambda",
+    title: "Bacteriophages: lambda",
+    by: "an encyclopedia's entry, read as a search quotes it",
+    url: "https://web.natur.cuni.cz/molbio/licha/literatura/transdukce/bacteriophages_lambda.pdf",
+    license: "facts only; nothing of it is copied",
+    note: "how many side fibers lambda's tail has, and how long",
+  },
+  lander2008: {
+    id: "lander2008",
+    title:
+      "Bacteriophage lambda stabilization by auxiliary protein gpD: Timing, location, and mechanism of attachment determined by cryo-EM",
+    by: "G. C. Lander, A. Evilevitch, M. Jeembaeva and others, Structure 16, 2008",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC2614288",
+    license: "facts only; nothing of it is copied",
+    note: "how large lambda's head is",
+  },
+  siphophage2023: {
+    id: "siphophage2023",
+    title:
+      "Structure of the siphophage neck-Tail complex suggests that conserved tail tip proteins facilitate receptor binding and tail assembly",
+    by: "H. Xiao, L. Tan, Z. Tan and others, PLoS Biology 21, 2023",
+    url: "https://journals.plos.org/plosbiology/article?id=10.1371/journal.pbio.3002441",
+    license: "facts only; nothing of it is copied",
+    note: "the tip of lambda's tail, and what it holds",
+  },
   malaria2011: {
     id: "malaria2011",
     title:

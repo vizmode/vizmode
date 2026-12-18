@@ -778,6 +778,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "core",
     "segments",
     "cone",
+    "tail",
     "tailed",
     "life",
     "host",
@@ -2873,7 +2874,7 @@ export const PLAN_PARTS: Readonly<
     ["redCell", "red blood cell"],
     ["otherCells", "other red blood cells"],
     ["hemoglobin", "hemoglobin"],
-    ["parasite", "parasite (a ring, then a trophozoite, then a schizont)"],
+    ["parasite", "parasite"],
     ["merozoites", "merozoites"],
     ["nuclei", "nuclei"],
     ["rhoptries", "rhoptries (they open the way into a cell)"],
@@ -2943,7 +2944,8 @@ export const PLAN_PARTS: Readonly<
     ["sheath", "tail sheath (it contracts)"],
     ["tube", "tail tube"],
     ["baseplate", "baseplate"],
-    ["tailFibers", "long tail fibers"],
+    ["tailTip", "tip of the tail (it holds the cell)"],
+    ["tailFibers", "long tail fibers", { tailTip: "side tail fibers" }],
     ["shortFibers", "short tail fibers"],
     // As it infects a cell.
     ["virus", "the virus"],
@@ -2951,7 +2953,14 @@ export const PLAN_PARTS: Readonly<
     ["endosome", "endosome (the vesicle it is taken in by)"],
     ["viralDna", "viral DNA (made from its RNA)"],
     ["provirus", "provirus (its DNA set in the host's)"],
-    ["genomeCopies", "copies of its genome"],
+    ["prophage", "prophage (the phage's DNA, joined to the host's)"],
+    ["repressor", "repressor (it keeps the prophage asleep)"],
+    ["damage", "damage to the host's DNA"],
+    [
+      "genomeCopies",
+      "copies of its genome",
+      { prophage: "the phage's DNA, free in the cell" },
+    ],
     ["messages", "viral messenger RNA"],
     ["proteins", "new viral proteins"],
     ["copies", "new viruses"],
@@ -3342,6 +3351,9 @@ export const PLAN_SHOWS: Readonly<
     { infect: 2.4 },
     { infect: 3 },
     { infect: 4 },
+    // Only one whose DNA joins its cell's first has more.
+    { infect: 5 },
+    { infect: 6 },
   ],
 };
 

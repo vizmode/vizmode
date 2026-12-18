@@ -56,6 +56,11 @@ export interface Life {
   readonly leave: (typeof LEAVES)[number];
   /** Whether its RNA is copied to DNA, and that set in the cell's own. */
   readonly reverse: boolean;
+  /**
+   * Whether a phage's DNA joins its cell's first and is copied with it,
+   * until damage wakes it.
+   */
+  readonly lysogenic: boolean;
 }
 
 export const HOST_FORMS = ["round", "rod"] as const;
@@ -69,7 +74,17 @@ export interface Host {
   readonly nucleus: number;
 }
 
-/** A tailed phage's measures, in nanometers. */
+/**
+ * A tailed phage's tail: in a sheath that contracts and drives its tube
+ * through the wall, or a bare tube that bends and does neither.
+ */
+export const TAILS = ["contractile", "flexible"] as const;
+
+/**
+ * A tailed phage's measures, in nanometers. A flexible tail's `sheath`
+ * is its tube's thickness, its `baseplate` and `plate` the breadth and
+ * length of the tip it ends in, and `short` the one fiber below that.
+ */
 export interface Tailed {
   readonly head: number;
   readonly tail: number;
@@ -143,6 +158,7 @@ export interface VirusBuild {
   readonly segments: readonly number[];
   /** A cone's length and breadth. */
   readonly cone: readonly [number, number];
+  readonly tail: (typeof TAILS)[number];
   readonly tailed: Tailed;
   readonly life: Life;
   readonly host: Host;
@@ -161,3 +177,19 @@ export const INFECT_STEPS = [
   "copied",
   "leaving",
 ] as const;
+
+/** The same for a phage whose DNA first joins its cell's. */
+const LYSOGENIC_STEPS = [
+  "near the cell",
+  "attached",
+  "entered",
+  "joined to the cell's DNA",
+  "copied with it, in two cells",
+  "woken by damage",
+  "copied",
+  "leaving",
+] as const;
+
+/** The steps of a virus's life in its cell. */
+export const stepsOf = (life: Life): readonly string[] =>
+  life.lysogenic ? LYSOGENIC_STEPS : INFECT_STEPS;
