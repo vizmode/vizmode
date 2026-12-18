@@ -15,6 +15,8 @@
 import type { FigureSpec, PartSpec } from "../anatomy.ts";
 import type { Context, Figure, Structure, System } from "./common.ts";
 import { modelStructures, partOf, structuresUnder } from "./common.ts";
+import { mouthful } from "./courses-trunk.ts";
+import { Body } from "./landmarks.ts";
 import type { Nerve } from "./nerves.ts";
 import { nervesOf } from "./nerves.ts";
 
@@ -730,6 +732,56 @@ function nose(of: Draw): Figure[] {
   ];
 }
 
+/** The gullet, and a mouthful to go down it. */
+function gullet(of: Draw, body: Body): Figure[] {
+  return [
+    {
+      name: "esophagus",
+      spec: {
+        title:
+          "The esophagus (gullet), which carries food down from the throat, from the front",
+        view: "front",
+        width: 1000,
+        regions: ["thorax", "abdomen"],
+        systems: ["digestive"],
+        motion: "gullet_swallow",
+        clip: { parts: ["food", "esophagus", "diaphragm"], margin: 12 },
+        // Its front half taken away, to show the gullet pass through it.
+        cut: { parts: ["diaphragm"], at: 0.5, plane: 115 },
+        carries: [
+          {
+            key: "food",
+            name: "A mouthful of food",
+            system: "food",
+            sleeve: mouthful(body),
+          },
+        ],
+        parts: [
+          of("esophagus", "Esophagus (gullet)", "gut", ["esophagus"], {
+            bare: true,
+          }),
+          of("stomach", "Stomach", "gut", ["stomach"]),
+          of("diaphragm", "Diaphragm (the breathing muscle)", "muscle", [
+            "diaphragm",
+          ]),
+          of(
+            "skeleton",
+            "Skeleton",
+            "context",
+            ["vertebral column", "rib cage"],
+            { behind: true },
+          ),
+        ],
+        lacks: [
+          "the mouth and the throat, where a swallow begins (throat_inside draws them)",
+          "the ring of muscle at the stomach's door (the lower esophageal sphincter) apart from the gullet",
+          "the windpipe and the heart, which lie before the gullet",
+        ],
+      },
+    },
+  ];
+}
+
 /** The thymus, on the heart. */
 function thymus(of: Draw): Figure[] {
   return [
@@ -1114,6 +1166,7 @@ async function figuresOf(ctx: Context): Promise<Figure[]> {
     ...heart(of),
     ...placenta(),
     ...nose(of),
+    ...gullet(of, new Body(ctx, "right")),
     ...thymus(of),
     ...teeth(of),
     ...brain(of),

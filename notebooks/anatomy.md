@@ -1945,3 +1945,30 @@ At 0.45 the ribs turn by the same share as the diaphragm. In a quiet breath they
 | found, but another figure came first                |     10 |    10 |               13 |    13 |
 | drawn, but without a part the explanation points at |      5 |     5 |                2 |     2 |
 | not drawn                                           |      7 |     7 |                1 |     1 |
+
+## 2026-12-18: a swallow (#240)
+
+`swallow` sends a mouthful down the gullet, on `digestive_system` and on a new figure, `esophagus`, closer, with the diaphragm it passes through and the stomach. 0 is at rest, 1 the food in at the top, 2 halfway, 3 at the stomach's door, 4 in the stomach. It does not come round: at 4 the food stays where it is.
+
+**What moves.** The gullet keeps its course. Round the food it is wide, and a ring close behind it is tight. The first drawing had that and looked still, for two reasons. Its outline had no points along its straight sides for a warp to move, so a piece can be given them now (`bendable`). And nobody could see the food. `esophagus` has the food, a lump where it waits above the gullet, so it can be labeled and followed. Food is no part of a body, and no ontology of anatomy names it: FMA 5.1.0 has nothing for it. So it is no part of the figure either, but what the motion carries (`carries`), drawn, labeled, colored and hidden by its key as a part is. It draws the gullet laid bare over the edge of the diaphragm it passes behind.
+
+| what | how much | from |
+| --- | --- | --- |
+| the ring of muscle behind the food pinches, and the part ahead widens to take it | above | read: OpenStax, Anatomy and Physiology 2e, 23.3 |
+| how long it takes | 4 to 8 s for solid food, about 1 s for a drink | read: the same. The last part of the gullet squeezes about 6 s after a swallow begins, and its door shuts at about 9, in 75 people: PMC3049837 |
+| the gullet round the food | 28 mm, from 18 at rest | judged. A lower gullet is too wide past 20 mm inside (radiologykey.com, read), and this is 20 of food and its wall |
+| the ring behind | 0.42 of its width at rest, 44 mm long | judged. In life the squeeze is longer |
+| the food | 20 mm by 28 | judged |
+
+What happens before 1, in the mouth and throat, isn't here: the tongue, and the lid that folds over the windpipe. `throat_inside` has those parts and is still, and "how swallowing works" finds it first.
+
+**At rest `digestive_system` is as it was**, to the byte. Only its gullet moves; a motion says of its other parts that they stay, and doesn't hold them twice.
+
+**Search.** The figure was called "swallowing" first, and came before the throat for "what happens when you swallow", which it doesn't answer whole. A figure is named for what it shows, and found by what it does. "Acid reflux" finds it, with the three parts it wants, and is counted so. And a figure named for one of its parts is no figure of another, however large it is drawn: that was so for how much a figure is about a thing, and is now for how much of it a thing fills, or a stomach ulcer would have found the gullet.
+
+| first answer                                        | before | after | held out, before | after |
+| --------------------------------------------------- | -----: | ----: | ---------------: | ----: |
+| found: the figure, with every part                  |   143 |  143 |               29 |    29 |
+| found, but another figure came first                |     10 |    10 |               13 |    13 |
+| drawn, but without a part the explanation points at |      5 |     5 |                2 |     2 |
+| not drawn                                           |      7 |     7 |                1 |     1 |

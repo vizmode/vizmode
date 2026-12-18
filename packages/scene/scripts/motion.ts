@@ -13,6 +13,7 @@ import type { FigureFile, FigureSide } from "./anatomy.ts";
 import { encode } from "./anatomy.ts";
 import { chestBreath } from "./breath.ts";
 import { chambersBeat, leftSideBeat } from "./heartbeat.ts";
+import { gulletSwallow } from "./swallow.ts";
 
 export type Pt = readonly [number, number];
 
@@ -38,6 +39,7 @@ const MOTIONS = {
   chambers_beat: chambersBeat,
   left_side_beat: leftSideBeat,
   chest_breath: chestBreath,
+  gullet_swallow: gulletSwallow,
 } satisfies Record<string, (still: Still) => FigureMotion>;
 
 export type MotionName = keyof typeof MOTIONS;

@@ -37,7 +37,7 @@ export interface FigureDrawing {
 }
 
 /** What drives a figure that moves: the prop that counts it. */
-export type MotionProp = "heartbeat" | "breath";
+export type MotionProp = "heartbeat" | "breath" | "swallow";
 
 /**
  * How each motion is asked for, and the words that find it, each in its
@@ -54,6 +54,14 @@ export const FIGURE_MOTIONS: Readonly<
     "breath",
     "breath breaths breathe breathes breathing inhale inhales inhaling exhale exhales exhaling respiration ventilation",
   ],
+  swallow: ["swallow", "swallow swallows swallowed swallowing peristalsis"],
+};
+
+/** What to search for, to find the figures each moves. */
+export const MOTION_SEARCH: Readonly<Record<MotionProp, string>> = {
+  heartbeat: "heart beats",
+  breath: "breathing",
+  swallow: "peristalsis",
 };
 
 /** What moves a figure, if anything does: every side of it alike. */
@@ -77,12 +85,24 @@ export interface FigureMotion {
   /** What is drawn while it moves, from the back forward. */
   readonly parts: readonly MovingPart[];
   readonly warps: readonly FigureWarp[];
+  /** What it takes through the body and is no part of it, as at rest. */
+  readonly carries?: readonly Carried[];
+}
+
+/** Something no part of the body, drawn over it at rest, as food is. */
+export interface Carried {
+  readonly key: string;
+  readonly system: string;
+  readonly d: readonly string[];
+  readonly shadow: readonly string[];
+  readonly light: readonly string[];
 }
 
 /** A part while the figure moves, by the key it has at rest. */
 export interface MovingPart {
   readonly key: string;
-  readonly pieces: readonly MovingPiece[];
+  /** None for one that stays as it is at rest. */
+  readonly pieces?: readonly MovingPiece[];
 }
 
 /** A piece of a part that moves as one, its loops as at rest. */

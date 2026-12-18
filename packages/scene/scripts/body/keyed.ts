@@ -484,6 +484,8 @@ export interface FigureDef {
   readonly clear?: readonly Edge[];
   /** What a reader may look for and not find (anatomy.ts's `lacks`). */
   readonly lacks?: readonly string[];
+  /** How it moves, if it does (anatomy.ts's `motion`). */
+  readonly motion?: FigureSpec["motion"];
 }
 
 /**
@@ -1177,6 +1179,7 @@ async function specOf(def: FigureDef, src: Source): Promise<FigureSpec> {
     },
     parts: [...parts, ...ossa],
     ...(def.lacks === undefined ? {} : { lacks: def.lacks }),
+    ...(def.motion === undefined ? {} : { motion: def.motion }),
   };
 }
 

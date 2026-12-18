@@ -45,6 +45,11 @@ export { isRingMark } from "./parts.ts";
 export { madeEachFrame } from "./made.ts";
 export { paramsReadBy, paramsReadByProps, withSources } from "./param-use.ts";
 export { SPECIES_PROP, formOf, isBodyPlan, kindOf } from "./species.ts";
-export { FIGURE_MOTIONS, motionOf, partShares } from "./figure.ts";
+export {
+  FIGURE_MOTIONS,
+  MOTION_SEARCH,
+  motionOf,
+  partShares,
+} from "./figure.ts";
 export { ICON_KINDS } from "./icon-kinds.ts";
 export { STANDARD_NAMES, VIZMODE_NAMES } from "./standard-names.ts";

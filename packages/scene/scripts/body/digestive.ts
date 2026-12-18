@@ -21,6 +21,7 @@ export const FIGURES: readonly FigureDef[] = [
     name: "digestive_system",
     title: "The digestive system with the liver, from the front",
     view: "front",
+    motion: "gullet_swallow",
     regions: ["abdomen", "thorax", "pelvis"],
     include: ["*"],
     tissues: ["gut", "colon", "liver", "bile", "gland", "spleen"],

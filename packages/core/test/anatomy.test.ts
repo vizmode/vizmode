@@ -13,6 +13,7 @@ import {
   sqlCatalog,
 } from "../src/catalog.ts";
 import type { Question } from "./anatomy-questions.ts";
+import { MOTION_SEARCH } from "@vizmode/scene/fold";
 import { HELD_OUT, QUESTIONS } from "./anatomy-questions.ts";
 
 /**
@@ -193,6 +194,27 @@ void suite("what people ask of the anatomy figures", () => {
         `${query}: ${name}`,
       );
     }
+  });
+
+  void test("finds what moves by what it does", async () => {
+    const first = async (query: string) =>
+      (await catalog.search(query, { limit: 1 }))[0];
+    for (const [query, name] of [
+      ["how the heart beats", "heart_chambers"],
+      ["how we breathe", "chest_inside"],
+      ["how the diaphragm moves when you breathe in", "chest_inside"],
+      ["how food gets down to the stomach", "esophagus"],
+    ]) {
+      assert.equal((await first(query!))?.name, name, query);
+    }
+    // What a refusal says to search for leads to a figure that does it.
+    for (const [prop, query] of Object.entries(MOTION_SEARCH)) {
+      const found = await first(query);
+      assert.equal(found?.motions?.[0]?.[0], prop, `${query}: ${found?.name}`);
+    }
+    // Which muscles move a thing is no wish to see it move.
+    assert.equal(parseQuery("how the knee moves").moves, true);
+    assert.equal(parseQuery("muscles that move the eye").moves, undefined);
   });
 
   void test("puts a figure about where a condition happens before one that has it too", () => {

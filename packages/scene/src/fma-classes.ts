@@ -1857,6 +1857,7 @@ export const FMA_CLASSES: Readonly<Record<string, readonly number[]>> = {
     1547, 1549, 1550,
   ],
   FMA10419: [351],
+  FMA10446: [115, 588],
   FMA10458: [115, 588, 589, 601, 1333],
   FMA10552: [1268, 1453],
   FMA10660: [297],

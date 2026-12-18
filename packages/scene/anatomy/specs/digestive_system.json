@@ -404,11 +404,17 @@
       "fma": ["FMA23881"]
     }
   ],
+  "motion": "gullet_swallow",
   "checked": [
     {
       "by": "VizMode's maintainers",
       "at": "2026-12-14",
       "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
+    },
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
     }
   ]
 }

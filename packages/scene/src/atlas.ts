@@ -43,7 +43,7 @@ import type {
   MotionProp,
   MovingPiece,
 } from "./figure.ts";
-import { decodeLoop } from "./figure.ts";
+import { FIGURE_MOTIONS, MOTION_SEARCH, decodeLoop } from "./figure.ts";
 
 export type {
   Figure,
@@ -141,6 +141,8 @@ export const SYSTEMS: Readonly<Record<string, string>> = {
   renal_pelvis: PALETTE.teal!,
   gut: PALETTE["pink-light"]!,
   colon: PALETTE["orange-light"]!,
+  // What is swallowed, against the gut's pink.
+  food: PALETTE.gold!,
   bile: PALETTE.green!,
   spleen: PALETTE["purple-dark"]!,
   // The brain's lobes, each its own color, as textbooks draw them.
@@ -345,6 +347,7 @@ const props = z.object({
    */
   heartbeat: z.number().default(0),
   breath: z.number().default(0),
+  swallow: z.number().default(0),
 });
 
 type Props = z.infer<typeof props>;
@@ -408,13 +411,7 @@ function partsLike(key: string, keys: readonly string[]): string {
 }
 
 /** The props that move a figure, each its own figures'. */
-const MOTION_PROPS: readonly MotionProp[] = ["heartbeat", "breath"];
-
-/** What finds the figures a motion's prop moves. */
-const MOVES: Readonly<Partial<Record<MotionProp, string>>> = {
-  heartbeat: "heart beats",
-  breath: "breathe",
-};
+const MOTION_PROPS = Object.keys(FIGURE_MOTIONS) as MotionProp[];
 
 /** A drawing's loops by the layer they are painted in. */
 type Loops = Pick<FigurePart, "d" | "section"> &
@@ -441,7 +438,10 @@ const LAYERS = ["d", "shadow", "light", "section"] as const;
 function draw(p: Props, ctx: RenderContext): Element[] {
   const whole = figureOf(p.figure, ctx);
   const fig = sideOf(whole, p.side, p.figure);
-  const keys = fig.parts.map((part) => part.key);
+  // What a motion carries is drawn as a part is, and named like one.
+  const carries = fig.motion?.carries ?? [];
+  const all = [...fig.parts, ...carries];
+  const keys = all.map((part) => part.key);
   const named: [string, readonly string[] | undefined][] = [
     ["highlight", p.highlight],
     ["hide", p.hide],
@@ -461,7 +461,7 @@ function draw(p: Props, ctx: RenderContext): Element[] {
   for (const prop of MOTION_PROPS) {
     if (p[prop] !== 0 && motion?.prop !== prop) {
       throw new RenderError(
-        `${p.figure} has no ${prop}${motion === undefined ? "" : `; what moves it is "${motion.prop}"`}; scene_library {"assets": "${String(MOVES[prop])}"} finds a figure that does`,
+        `${p.figure} has no ${prop}${motion === undefined ? "" : `; what moves it is "${motion.prop}"`}; scene_library {"assets": "${MOTION_SEARCH[prop]}"} finds a figure that does`,
         prop,
       );
     }
@@ -526,9 +526,15 @@ function draw(p: Props, ctx: RenderContext): Element[] {
   const drawn: { key: string; pieces: () => readonly Paths[] }[] = going
     ? motion.parts.map(({ key, pieces }) => ({
         key,
-        pieces: () => pieces.map(posedOf),
+        pieces: () =>
+          pieces?.map(posedOf) ?? [
+            layered(
+              shape,
+              all.find((part) => part.key === key)!,
+            ),
+          ],
       }))
-    : fig.parts.map((part) => ({
+    : all.map((part) => ({
         key: part.key,
         pieces: () => [layered(shape, part)],
       }));
@@ -540,7 +546,10 @@ function draw(p: Props, ctx: RenderContext): Element[] {
     if (hidden.has(part.key)) {
       continue;
     }
-    const system = systemOf(whole, part.key) ?? "";
+    const system =
+      systemOf(whole, part.key) ??
+      carries.find((c) => c.key === part.key)?.system ??
+      "";
     const asked = p.colors?.[part.key];
     const base =
       asked !== undefined
@@ -614,7 +623,7 @@ function draw(p: Props, ctx: RenderContext): Element[] {
 }
 
 export const Anatomy = component({
-  describe: `The body, from real anatomy. Each part is shaded and outlined in its system's color (muscle and arteries red, veins blue, coronary arteries orange), size units wide, its middle at "at". figure names a figure by its name, as scene_library {"assets": "…"} finds them, with their parts. highlight draws the parts it names in full and fades the rest; hide leaves parts out; colors gives a part another color. Its parts are keyed, so "heart.left_coronary_artery" can be labeled with Callouts, focused and pulsed. side, "right" or "left", picks the body's side of a figure drawn for each, as a knee, a hand or a foot, each from that side's own anatomy; the right unless said. heartbeat moves a heart that beats ("heart_chambers", "heart_left_side"), four counts a beat: 0 filling, 1 the atria have squeezed, 2 every valve shut, 3 the ventricles have squeezed, 4 as at 0. breath moves the chest ("chest_inside"), two counts a breath: 0 out, 1 the deepest breath in, 2 out again. A story that draws a figure credits its sources (BodyParts3D, © DBCLS, or the Human Reference Atlas; CC BY 4.0) by itself.`,
+  describe: `The body, from real anatomy. Each part is shaded and outlined in its system's color (muscle and arteries red, veins blue, coronary arteries orange), size units wide, its middle at "at". figure names a figure by its name, as scene_library {"assets": "…"} finds them, with their parts. highlight draws the parts it names in full and fades the rest; hide leaves parts out; colors gives a part another color. Its parts are keyed, so "heart.left_coronary_artery" can be labeled with Callouts, focused and pulsed. side, "right" or "left", picks the body's side of a figure drawn for each, as a knee, a hand or a foot, each from that side's own anatomy; the right unless said. heartbeat moves a heart that beats ("heart_chambers", "heart_left_side"), four counts a beat: 0 filling, 1 the atria have squeezed, 2 every valve shut, 3 the ventricles have squeezed, 4 as at 0. breath moves the chest ("chest_inside"), two counts a breath: 0 out, 1 the deepest breath in, 2 out again. swallow sends food down the gullet ("esophagus", "digestive_system"), four counts a swallow: 1 in at the top, 2 halfway, 3 at the stomach, 4 in it. A story that draws a figure credits its sources (BodyParts3D, © DBCLS, or the Human Reference Atlas; CC BY 4.0) by itself.`,
   props,
   render: (p: Props, ctx) => draw(p, ctx),
   // Asked only once the figure has drawn, so it has come; a figure that

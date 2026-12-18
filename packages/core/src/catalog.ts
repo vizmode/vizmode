@@ -688,7 +688,7 @@ function flies(all: readonly string[], i: number): boolean {
 }
 
 /**
- * Whether "moves" asks to see a thing move: "how the diaphragm moves".
+ * Whether "moves" asks to see a thing move: "how the knee moves".
  * "The muscles that move the eye" asks which they are.
  */
 function moves(all: readonly string[]): boolean {
@@ -1504,28 +1504,37 @@ const ABOUT = 4;
 const NAMED = 2;
 
 /**
+ * Whether a figure is named for a part of its own that is none of these:
+ * the diaphragm's shows the stomach under it, and is no figure of the
+ * stomach.
+ */
+function namedForAnother(e: CatalogEntry, parts: readonly number[]): boolean {
+  const name = ownNameWords(e);
+  const subject = [...e.parts.keys()].filter((i) => {
+    const part = e.parts[i]!;
+    const key = wordsOf(
+      part.key.replace(/^(right|left)_/, "").replace(/_/g, " "),
+    );
+    return (
+      part.share !== undefined &&
+      !isSetting(e, i) &&
+      key.length === name.length &&
+      key.every((w, at) => whole(w, name[at]!))
+    );
+  });
+  return subject.length > 0 && !subject.some((i) => parts.includes(i));
+}
+
+/**
  * How much of what a figure is of some of its parts are, 0 to 1: how many
  * kinds of part they are among all it draws, however large each is. None
- * of it where the figure is named for another of its parts: the
- * diaphragm's shows the stomach under it, and is no figure of the stomach.
+ * of it where the figure is named for another of its parts.
  */
 function aboutShare(e: CatalogEntry, parts: readonly number[]): number {
   const own = [...e.parts.keys()].filter(
     (i) => e.parts[i]!.share !== undefined && !isSetting(e, i),
   );
-  const name = ownNameWords(e);
-  const subject = own.filter((i) => {
-    const key = wordsOf(
-      e.parts[i]!.key.replace(/^(right|left)_/, "").replace(/_/g, " "),
-    );
-    return (
-      key.length === name.length && key.every((w, at) => whole(w, name[at]!))
-    );
-  });
-  if (
-    own.length === 0 ||
-    (subject.length > 0 && !subject.some((i) => parts.includes(i)))
-  ) {
+  if (own.length === 0 || namedForAnother(e, parts)) {
     return 0;
   }
   return Math.min(1, kindsOf(e, parts) / kindsOf(e, own));
@@ -1735,7 +1744,9 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
     // the alveolus, for "what emphysema does to the lungs", over the
     // lungs. And the more of its site a figure draws, the better: the
     // whole spine, for scoliosis, over two of its vertebrae.
-    const share = partsShare(e, conditions.parts);
+    const share = namedForAnother(e, conditions.parts)
+      ? 0
+      : partsShare(e, conditions.parts);
     const many = conditions.parts.length;
     score +=
       SUBJECT * (1 + share) +

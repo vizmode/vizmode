@@ -427,6 +427,11 @@ export interface FigureSpec {
   };
   /** How it moves, if it does, by its motion's name (motion.ts). */
   readonly motion?: MotionName;
+  /**
+   * What its motion takes through it that is no part of the body, as a
+   * mouthful of food: drawn as a part is, and filed with the motion.
+   */
+  readonly carries?: readonly PartSpec[];
   /** The image's width in pixels; 1000 unless said. */
   readonly width?: number;
   /**
@@ -1736,15 +1741,29 @@ export async function drawFigure(
         `${name}: its model or cut is given by side, and needs "sides"`,
       );
     }
-    const fig = drawSide(name, spec, data);
-    return spec.motion === undefined
-      ? fig
-      : {
-          ...fig,
-          motion: motionOf(spec.motion, fig, (layer) =>
-            drawSide(name, spec, data, layer),
-          ),
-        };
+    if (spec.motion === undefined) {
+      return drawSide(name, spec, data);
+    }
+    const whole = { ...spec, parts: [...(spec.carries ?? []), ...spec.parts] };
+    const fig = drawSide(name, whole, data);
+    const motion = motionOf(spec.motion, fig, (layer) =>
+      drawSide(name, whole, data, layer),
+    );
+    const carried = new Set(spec.carries?.map((p) => p.key));
+    const carries = fig.parts
+      .filter((p) => carried.has(p.key))
+      .map(({ key, system, d, shadow, light }) => ({
+        key,
+        system,
+        d,
+        shadow,
+        light,
+      }));
+    return {
+      ...fig,
+      parts: fig.parts.filter((p) => !carried.has(p.key)),
+      motion: carries.length === 0 ? motion : { ...motion, carries },
+    };
   }
   const right = drawSide(name, sideOf(spec, "right"), data);
   const left = drawSide(name, sideOf(spec, "left"), data);

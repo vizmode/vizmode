@@ -827,7 +827,7 @@ export const QUESTIONS: readonly Question[] = [
     "patient",
     "abdomen",
     "what acid reflux is",
-    "digestive_system digestive stomach_inside diaphragm",
+    "esophagus digestive_system digestive stomach_inside diaphragm",
     "esophagus stomach",
   ),
   q(

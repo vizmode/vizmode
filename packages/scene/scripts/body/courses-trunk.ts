@@ -5,6 +5,7 @@
  * recurrent branch, and the phrenic.
  */
 
+import type { PartSpec } from "../anatomy.ts";
 import type { Course, CourseRun, Landmark, V } from "../course.ts";
 import { vagusLeaves } from "./courses-head.ts";
 import { foramen, underPedicle } from "./courses-leg.ts";
@@ -743,6 +744,41 @@ export function phrenic(body: Body): Course {
       spread([26, -14]),
       spread([30, 14]),
       spread([-14, -18]),
+    ],
+  };
+}
+
+/**
+ * A mouthful of food where it waits to be swallowed, above the gullet: a
+ * soft lump two centimeters across, which the gullet opens to.
+ */
+export function mouthful(body: Body): NonNullable<PartSpec["sleeve"]> {
+  const [x0, x1] = [
+    body.edge("esophagus", "z", body.up("esophagus", 0.97), "medial"),
+    body.edge("esophagus", "z", body.up("esophagus", 0.97), "lateral"),
+  ];
+  const middle: V = [
+    (x0[0] + x1[0]) / 2,
+    (x0[1] + x1[1]) / 2,
+    body.up("esophagus", 1) + 19,
+  ];
+  const RINGS = 12;
+  return {
+    rings: Array.from({ length: RINGS + 1 }, (_, i) => {
+      const down = (Math.PI * i) / RINGS;
+      return Array.from({ length: 24 }, (__, k): V => {
+        const round = (2 * Math.PI * k) / 24;
+        const r = 10 * Math.max(0.01, Math.sin(down));
+        return [
+          middle[0] + r * Math.cos(round),
+          middle[1] + r * Math.sin(round),
+          middle[2] + 14 * Math.cos(down),
+        ];
+      });
+    }),
+    after: [
+      "https://openstax.org/books/anatomy-and-physiology-2e/pages/23-3-the-mouth-pharynx-and-esophagus",
+      "https://radiologykey.com/pharynx-and-esophagus/",
     ],
   };
 }

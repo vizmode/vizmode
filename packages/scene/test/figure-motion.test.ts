@@ -77,7 +77,7 @@ function piecesAt(
   const poses = posesAt(m, count);
   return m.parts
     .find((p) => p.key === key)!
-    .pieces.map((q) =>
+    .pieces!.map((q) =>
       (q[layer] ?? []).map((enc) => posed(poses[q.warp]!, enc)),
     );
 }
@@ -133,12 +133,20 @@ void suite("a figure that moves", () => {
     for (const { name, body, motion } of MOVING) {
       assert.deepEqual(
         motion.parts.map((p) => p.key).sort(),
-        body.parts.map((p) => p.key).sort(),
+        [...body.parts, ...(motion.carries ?? [])].map((p) => p.key).sort(),
         name,
       );
+      for (const { key, d } of motion.carries ?? []) {
+        const moving = motion.parts.find((p) => p.key === key);
+        assert.deepEqual(
+          moving?.pieces?.map((q) => q.d),
+          [d],
+          name,
+        );
+      }
       const poses = posesAt(motion, 0);
       for (const { key, pieces } of motion.parts) {
-        for (const q of pieces) {
+        for (const q of pieces ?? []) {
           for (const enc of q.d) {
             const at = posed(poses[q.warp]!, enc);
             const rest = posed(
@@ -178,9 +186,15 @@ void suite("a figure that moves", () => {
       for (let i = 1; i < 12; i++) {
         const now = boxAt((motion.to * i) / 12);
         assert.deepEqual(now.frame, still.frame);
-        const { x0, y0, x1, y1 } = still.frame;
+        // Some are cut by their frame, as a limb is, and reach it at rest.
+        const [x0, y0] = (["x0", "y0"] as const).map((k) =>
+          Math.min(still.frame[k], still[k]),
+        ) as [number, number];
+        const [x1, y1] = (["x1", "y1"] as const).map((k) =>
+          Math.max(still.frame[k], still[k]),
+        ) as [number, number];
         assert.ok(
-          now.x0 > x0 && now.y0 > y0 && now.x1 < x1 && now.y1 < y1,
+          now.x0 >= x0 && now.y0 >= y0 && now.x1 <= x1 && now.y1 <= y1,
           `${name} at ${(motion.to * i) / 12} leaves its frame`,
         );
       }
@@ -513,5 +527,76 @@ void suite("a breath", () => {
     const top = (t: number) =>
       Math.min(...points("airways", t).map(([, y]) => y));
     assert.ok(Math.abs(top(1) - top(0)) < 2);
+  });
+});
+
+void suite("a swallow", () => {
+  const { body } = figure("esophagus");
+  const motion = body.motion!;
+  const gullet = (t: number) => piecesAt(motion, "esophagus", t).flat();
+  /** The food's middle and its two sides. */
+  const food = (t: number) => {
+    const pts = piecesAt(motion, "food", t).flat(2);
+    const [xs, ys] = [pts.map(([x]) => x), pts.map(([, y]) => y)];
+    return {
+      x: (Math.min(...xs) + Math.max(...xs)) / 2,
+      y: (Math.min(...ys) + Math.max(...ys)) / 2,
+      wide: Math.max(...xs) - Math.min(...xs),
+    };
+  };
+  /** How wide the gullet is at a height. */
+  const wide = (t: number, y: number) => {
+    const turned = gullet(t).map((l) => l.map(([a, b]): Vec => [b, a]));
+    const xs = crossings(turned, y);
+    return Math.max(...xs) - Math.min(...xs);
+  };
+  const GOING = [1, 1.25, 1.5, 1.75, 2, 2.25, 2.5];
+
+  void test("takes the food down, with the gullet wide round it and tight behind it", () => {
+    for (const t of GOING) {
+      const { y, wide: lump } = food(t);
+      assert.ok(wide(t, y) > lump, `it is round the food at ${t}`);
+      assert.ok(wide(t, y) > 1.35 * wide(0, y), `it opens at ${t}`);
+      // Ahead of the food it has done nothing yet.
+      const ahead = y + 0.09 * body.height;
+      assert.ok(Math.abs(wide(t, ahead) - wide(0, ahead)) < 3);
+    }
+    for (const t of GOING.slice(1)) {
+      const y = food(t).y - 0.085 * body.height;
+      assert.ok(wide(t, y) < 0.65 * wide(0, y), `it is tight behind at ${t}`);
+    }
+    const ys = [0, 0.5, ...GOING, 3, 4].map((t) => food(t).y);
+    assert.ok(ys.every((y, i) => i === 0 || y > ys[i - 1]!));
+  });
+
+  void test("carries the food, which is no part of the body, and draws it like one", () => {
+    const { parts } = figure("esophagus");
+    assert.ok(parts.every((p) => p.key !== "food"));
+    const keys = (props: Record<string, unknown>) =>
+      draw({ figure: "esophagus", ...props }).marks.map((m) => m.key);
+    for (const swallow of [0, 2]) {
+      assert.ok(keys({ swallow }).some((k) => k.includes("food")));
+      assert.ok(
+        keys({ swallow, hide: ["food"] }).every((k) => !k.includes("food")),
+      );
+    }
+  });
+
+  void test("is over once the food is in the stomach, and stays so", () => {
+    const box = markBox(
+      draw({ figure: "esophagus" }).marks.find((m) =>
+        m.key.includes("stomach"),
+      )!,
+    );
+    assert.ok(box.x1 > box.x0);
+    for (const name of ["esophagus", "digestive_system"]) {
+      const at = (swallow: number) => draw({ figure: name, swallow }).marks;
+      assert.deepEqual(at(9), at(4), name);
+      assert.deepEqual(
+        piecesAt(figure(name).body.motion!, "esophagus", 4),
+        piecesAt(figure(name).body.motion!, "esophagus", 0),
+        name,
+      );
+    }
   });
 });
