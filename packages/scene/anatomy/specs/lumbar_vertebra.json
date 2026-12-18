@@ -18,10 +18,17 @@
       "name": "Disk between L4 and L5",
       "system": "cartilage",
       "concepts": ["intervertebral disk of fourth lumbar vertebra"]
+    },
+    {
+      "key": "spinal_canal",
+      "name": "Spinal canal (a space, where the cord and nerves run)",
+      "system": "space",
+      "fma": ["FMA83805"],
+      "ringed": "l5"
     }
   ],
   "lacks": [
-    "the nerve roots and the cord's end in the canal (lumbar_nerve_roots draws them)",
+    "the nerve roots in the canal, which is drawn as the empty space it leaves (disk_nerves draws them in it)",
     "the disk's soft center (disk_inside draws it)"
   ],
   "regions": ["back", "abdomen"],

@@ -228,14 +228,14 @@ export const CONDITIONS: readonly Condition[] = [
       "Intervertebral disk",
     ),
   ),
-  c(
+  // Its definition says only that the narrowing is at the spinal cord: what
+  // narrows is the canal round it.
+  t(
     "DOID:6725",
     ["spinal stenosis"],
     "Vertebral canal",
-    "Intervertebral disk",
-    "Spinal cord",
-    "Lumbar vertebra",
-    "Cervical vertebra",
+    // FMA's name for its stretches, the neck's and the lower back's.
+    "Vertebral canal subdivision",
   ),
   c("DOID:0060249", ["scoliosis"], "Vertebra"),
   // "Stretching or tearing of ligaments in the neck": no source here

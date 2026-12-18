@@ -495,6 +495,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **A finger's tendons, and arteries with veins, 2026-12-18** (#240; notebooks/anatomy.md): `finger_tendons` draws one finger from the side, the source's tendons with the five pulleys laid round them; `arteries_veins` the body's main vessels, red and blue, with the heart. An everyday name no ontology has ("whiplash", "slipped disk") is filed under its term where MedlinePlus says it is that. The measure finds 135 of 161, from 131, and 29 of the 45 held out. Spinal stenosis finds the neck's and the lower back's spine, and no figure has the canal it narrows as a part.
 
+**The spinal canal, 2026-12-18** (#240; notebooks/anatomy.md): the space in a vertebra's ring is a part of `lumbar_vertebra`, `cervical_vertebra`, `thoracic_vertebra` and `disk_nerves`, found from the bone that closes round it (`ringed`) and tinted so the page shows through. Spinal stenosis is filed at it, and finds them. The measure finds 136 of 161, from 135.
+
 **Next on #240,** the body's other gaps, the most asked first (the notebook lists them all, with where to look):
 
 - **Conditions of the nerves** beyond sciatica and carpal tunnel syndrome (cubital tunnel, foot drop, a pinched root): their terms are to be checked against their ontologies.

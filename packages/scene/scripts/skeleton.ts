@@ -114,6 +114,9 @@ function diskOf(vertebra: string): string {
  * class, and the joints, drawn where their bones meet.
  */
 const FMA_GIVEN: Readonly<Record<string, string>> = {
+  "cervical vertebral canal": "FMA83804",
+  "thoracic vertebral canal": "FMA9142",
+  "lumbar vertebral canal": "FMA83805",
   "intervertebral disk of twelfth thoracic vertebra": "FMA13509",
   "right glenohumeral joint": "FMA25927",
   "left glenohumeral joint": "FMA25929",
@@ -422,6 +425,8 @@ export interface FigureDef {
   /** Kinds left out: the skull's base is drawn without the lower jaw. */
   readonly omit?: readonly string[];
   readonly joint?: Joint;
+  /** The canal a vertebra closes round, seen down it (anatomy.ts's `ringed`). */
+  readonly canal?: Parameters<typeof canalOf>;
   /** What a reader may look for and not find (anatomy.ts's `lacks`). */
   readonly lacks?: readonly string[];
 }
@@ -434,6 +439,20 @@ const LIMB_DOWN = "{side} lower limb";
 
 /** A standing limb's bones run up and down, along these edges. */
 const SIDES: readonly Edge[] = ["left", "right"];
+
+/** The spinal canal, the space this vertebra's ring of bone closes round. */
+export function canalOf(
+  vertebra: string,
+  part: "cervical" | "thoracic" | "lumbar",
+): PartSpec {
+  return {
+    key: "spinal_canal",
+    name: "Spinal canal (a space, where the cord and nerves run)",
+    system: "space",
+    fma: [FMA_GIVEN[`${part} vertebral canal`]!],
+    ringed: vertebra,
+  };
+}
 
 /** Every figure of the skeleton, by region. */
 export const FIGURES: readonly FigureDef[] = [
@@ -553,10 +572,11 @@ export const FIGURES: readonly FigureDef[] = [
         frame: [lower],
         margin: 6,
         width: 1000,
+        canal: [naming(lower).key, part],
         lacks: [
           part === "lumbar"
-            ? "the nerve roots and the cord's end in the canal (lumbar_nerve_roots draws them)"
-            : "the nerve roots and the spinal cord in the canal",
+            ? "the nerve roots in the canal, which is drawn as the empty space it leaves (disk_nerves draws them in it)"
+            : "the spinal cord and nerve roots in the canal, which is drawn as the empty space it leaves",
           "the disk's soft center (disk_inside draws it)",
         ],
       },
@@ -988,6 +1008,9 @@ export function specOf(
             }),
       },
     });
+  }
+  if (def.canal !== undefined) {
+    parts.push(canalOf(...def.canal));
   }
   // The frame: its own bones' meshes, or the ones it names, or its joint.
   const framing =

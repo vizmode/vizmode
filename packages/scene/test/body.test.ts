@@ -13,6 +13,7 @@ import {
   strandOf,
   shifted,
   transformOf,
+  gapIn,
 } from "../scripts/anatomy.ts";
 import type { Lists } from "../scripts/bodyparts3d.ts";
 import { checkTerms, fmaByLabel, fmaLabels } from "../scripts/bodyparts3d.ts";
@@ -586,6 +587,24 @@ void suite("the systems' generator", () => {
     };
     assert.ok(Math.abs(at(0) - 20) < 1e-6);
     assert.ok(Math.abs(at(40) - 10) < 1e-6);
+  });
+
+  void test("a part's space is the widest gap it closes round, never one open to the side", () => {
+    const rows = [
+      "#########..",
+      "#.#...#....",
+      "###...###..",
+      "..#####.#..",
+      "..#.....#..",
+    ];
+    const W = rows[0]!.length;
+    const mask = Uint8Array.from([...rows.join("")].map((c) => +(c === "#")));
+    const at = (x: number, y: number) => y * W + x;
+    assert.deepEqual(
+      gapIn(mask, W, rows.length).sort((a, b) => a - b),
+      [at(3, 1), at(4, 1), at(5, 1), at(3, 2), at(4, 2), at(5, 2)],
+    );
+    assert.deepEqual(gapIn(new Uint8Array(12), 4, 3), []);
   });
 
   void test("a lining keeps the triangles facing the joint, lifted off the bone", () => {

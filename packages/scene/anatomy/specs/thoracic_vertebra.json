@@ -18,10 +18,17 @@
       "name": "Disk between T6 and T7",
       "system": "cartilage",
       "concepts": ["intervertebral disk of sixth thoracic vertebra"]
+    },
+    {
+      "key": "spinal_canal",
+      "name": "Spinal canal (a space, where the cord and nerves run)",
+      "system": "space",
+      "fma": ["FMA9142"],
+      "ringed": "t7"
     }
   ],
   "lacks": [
-    "the nerve roots and the spinal cord in the canal",
+    "the spinal cord and nerve roots in the canal, which is drawn as the empty space it leaves",
     "the disk's soft center (disk_inside draws it)"
   ],
   "regions": ["back", "thorax"],

@@ -592,8 +592,8 @@ export const QUESTIONS: readonly Question[] = [
     "patient",
     "back",
     "what spinal stenosis is",
-    "lumbar_vertebra cervical_vertebra disk_inside",
-    "l5|c5|l4",
+    "lumbar_vertebra cervical_vertebra disk_nerves",
+    "spinal_canal",
   ),
   q("patient", "back", "what scoliosis is", "spine spine_back", "l1 t7"),
   q(

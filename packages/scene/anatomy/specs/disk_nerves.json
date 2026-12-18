@@ -543,6 +543,13 @@
       "system": "bone",
       "elements": ["FJ3168"],
       "fma": ["FMA13076"]
+    },
+    {
+      "key": "spinal_canal",
+      "name": "Spinal canal (a space, where the cord and nerves run)",
+      "system": "space",
+      "fma": ["FMA83805"],
+      "ringed": "l5"
     }
   ],
   "lacks": [

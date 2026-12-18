@@ -21,6 +21,7 @@ import type { Side } from "../bodyparts3d.ts";
 import { fmaByLabel } from "../bodyparts3d.ts";
 import type { Course, CourseRun } from "../course.ts";
 import { joined, mirrored } from "../course.ts";
+import { canalOf } from "../skeleton.ts";
 import type { Context, Figure, System } from "./common.ts";
 import { MIDLINE, partOf, structuresUnder } from "./common.ts";
 import * as Arm from "./courses-arm.ts";
@@ -859,6 +860,7 @@ async function figuresOf(ctx: Context): Promise<Figure[]> {
         nerve("last_sacral_roots"),
         disks[3]!,
         lumbar[4]!,
+        canalOf("l5", "lumbar"),
       ],
       lacks: [
         "the disk's soft center apart from its ring (disk_inside draws them)",

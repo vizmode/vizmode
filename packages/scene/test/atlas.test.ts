@@ -233,6 +233,23 @@ void suite("anatomy figures", () => {
     assert.equal(part(hidden, "cardiac_veins").length, 0);
   });
 
+  void test("a space shows the page through it, until it is highlighted", () => {
+    setAssetLoader(read);
+    const figure = "lumbar_vertebra";
+    const version = versionOf(
+      fs.readFileSync(new URL(`${figure}.json`, DIR), "utf8"),
+    );
+    const of = (props: Record<string, unknown>) =>
+      part(
+        draw({ figure, ...props }, { [figure]: { version, sources: [] } }),
+        "spinal_canal",
+      ).find((m) => m.key.endsWith("/fill"))!.opacity;
+    const plain = of({});
+    assert.ok(plain > 0 && plain < 0.5);
+    assert.equal(of({ highlight: ["l5"] }), plain);
+    assert.equal(of({ highlight: ["spinal_canal"] }), 1);
+  });
+
   void test("a part the figure lacks is refused with the parts it has", () => {
     setAssetLoader(read);
     const [e] = errors(draw({ figure: "heart", highlight: ["aortta"] }));

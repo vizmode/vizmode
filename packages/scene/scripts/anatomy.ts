@@ -205,6 +205,13 @@ export interface PartSpec {
     readonly pairs?: readonly (readonly [string, string])[];
   };
   /**
+   * The space the part it names closes round, seen down it: the widest
+   * gap that part's drawing leaves, as a vertebra's canal is the hole in
+   * its ring. No mesh is of a space, and its edge is the bone's own.
+   * Whatever else the figure draws there lies in it, and covers it.
+   */
+  readonly ringed?: string;
+  /**
    * For a figure drawn from an illustration (FigureSpec's `svg`), the
    * ids of its `Crosswalk` groups or shapes this part is, as the Atlas's
    * catalog names them (`svg_group_id`, `svg_id`; "_x5F_" read as "_").
@@ -1123,6 +1130,42 @@ export function liningOf(
 }
 
 // ----- Tracing ----------------------------------------------------------------
+
+/**
+ * The widest gap a mask closes round (PartSpec's `ringed`), as its
+ * pixels: those it leaves that don't reach the picture's edge.
+ */
+export function gapIn(mask: Uint8Array, W: number, H: number): number[] {
+  const seen = Uint8Array.from(mask);
+  let widest: number[] = [];
+  for (let from = 0; from < W * H; from++) {
+    if (seen[from] !== 0) {
+      continue;
+    }
+    const gap = [from];
+    seen[from] = 1;
+    let open = false;
+    for (const k of gap) {
+      const [x, y] = [k % W, Math.floor(k / W)];
+      open ||= x === 0 || y === 0 || x === W - 1 || y === H - 1;
+      for (const [on, next] of [
+        [x > 0, k - 1],
+        [x < W - 1, k + 1],
+        [y > 0, k - W],
+        [y < H - 1, k + W],
+      ] as const) {
+        if (on && seen[next] === 0) {
+          seen[next] = 1;
+          gap.push(next);
+        }
+      }
+    }
+    if (!open && gap.length > widest.length) {
+      widest = gap;
+    }
+  }
+  return widest;
+}
 
 /**
  * Closed contours of a mask: the boundary edges of its pixels, oriented
@@ -2327,9 +2370,16 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
   // And those laid bare among themselves, then over all the rest.
   const bareDepth = new Float64Array(W * H).fill(-Infinity);
   const bareLabel = new Int16Array(W * H).fill(-1);
+  // What each part that rings a space covers, whatever covers it.
+  const rings = new Map(
+    parts.flatMap(({ spec: { ringed } }) =>
+      ringed === undefined ? [] : [[ringed, new Uint8Array(W * H)] as const],
+    ),
+  );
   parts.forEach((part, id) => {
     const back = part.spec.behind === true;
     const bare = part.spec.bare === true;
+    const ring = rings.get(part.spec.key);
     const depth_ = back ? backDepth : bare ? bareDepth : depth;
     const label_ = back ? backLabel : bare ? bareLabel : label;
     const cut = cutKeys.has(part.spec.key);
@@ -2378,6 +2428,9 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
             }
             const dz = w0 * a[2] + w1 * b[2] + w2 * c[2];
             const k = y * W + x;
+            if (ring !== undefined) {
+              ring[k] = 1;
+            }
             // In a section, nothing in front of its plane is drawn; a cut
             // part shows its cut face there.
             if (
@@ -2434,6 +2487,23 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
       depth[k] = backDepth[k]!;
     }
   }
+
+  // A space a part closes round, wherever nothing is drawn in it.
+  parts.forEach(({ spec: { key, ringed } }, id) => {
+    if (ringed === undefined) {
+      return;
+    }
+    const gap = gapIn(rings.get(ringed)!, W, H);
+    if (gap.length === 0) {
+      throw new Error(`${name}: ${key}: "${ringed}" closes round no space`);
+    }
+    for (const k of gap) {
+      if (label[k] === -1) {
+        label[k] = id;
+        depth[k] = 0;
+      }
+    }
+  });
 
   // A joint: where a part it names faces another across the gap the
   // cartilage fills, each pixel of the one whose surface there lies

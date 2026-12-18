@@ -1789,3 +1789,20 @@ That isn't what was asked for, and it counts as a miss still. What narrows is th
 The four gained are the two on fingers, the arteries and veins, and whiplash. The nine left are judged in the table above: eight whose first answer serves in part, and spinal stenosis, which wants the canal as a part.
 
 A first wording put two questions wrong, and is worth knowing. `arteries_veins` had said where each vessel runs, "of the lower leg", "along the arm's outer side", and came before the leg's own veins for "a blood clot in the leg" and the arm's for "where to draw blood from the arm". A whole body's figure says a region in so many names that it seems to be about each. Its vessels have their plain names now.
+
+## 2026-12-18: the canal, a space with bone round it (#240)
+
+Spinal stenosis is the spinal canal narrowing, and no figure had the canal: it is the hole in a vertebra, so no source has a mesh of it. It is a part now, `spinal_canal`, of `lumbar_vertebra`, `cervical_vertebra` and `thoracic_vertebra`, which are one definition, and of `disk_nerves`, where the roots run down in it.
+
+**A space's shape is what bounds it.** A spec names the part that closes round it (`ringed`), and the drawing finds it: of the gaps that part leaves which are closed on every side, the widest. So its edge is the bone's own, with nothing placed by hand, and the neck's canal is told from the two small holes beside it for the arteries. It is the canal as seen straight down it, which is a little narrower than it measures square to a leaning vertebra. What else a figure draws there, a disk's back edge or a root, lies over it.
+
+**It says it is a space.** Its name is "Spinal canal (a space, where the cord and nerves run)". Its system is `space`, drawn as a tint the page shows through in either theme, as nothing is there, and in full when highlighted. The three vertebrae say in `lacks` what runs in it and isn't drawn.
+
+**Spinal stenosis is filed at the canal, and only there.** The term's definition says no more than that the narrowing is at the spinal cord. The vertebrae, the disks and the cord had stood in for the canal while nothing drew it, and they brought whole spines first. FMA holds the neck's, the chest's and the lower back's canals as kinds of "Vertebral canal subdivision" and does not say they are parts of "Vertebral canal", so the condition names both. The question now asks for a figure with the canal as a part, and finds `cervical_vertebra`, then the other two, then `disk_nerves`.
+
+| first answer                                        | before | after | held out, before | after |
+| --------------------------------------------------- | -----: | ----: | ---------------: | ----: |
+| found: the figure, with every part                  |    135 |   136 |               29 |    29 |
+| found, but another figure came first                |      9 |     8 |               13 |    13 |
+| drawn, but without a part the explanation points at |     10 |    10 |                2 |     2 |
+| not drawn                                           |      7 |     7 |                1 |     1 |

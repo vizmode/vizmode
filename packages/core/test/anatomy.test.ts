@@ -107,8 +107,8 @@ void suite("what people ask of the anatomy figures", () => {
   // in the notebook's table.
   void test("answers them as the notebook's table says", async () => {
     assert.deepEqual(await table(QUESTIONS), {
-      found: 135,
-      "other first": 9,
+      found: 136,
+      "other first": 8,
       "no part": 10,
       "not drawn": 7,
     });
@@ -140,6 +140,7 @@ void suite("what people ask of the anatomy figures", () => {
     assert.equal(await first("what a sprained ankle is"), "ankle_ligaments");
     assert.equal(await first("what a hole in the heart is"), "heart_chambers");
     assert.equal(await first("what trigger finger is"), "finger_tendons");
+    assert.equal(await first("spinal stenosis"), "cervical_vertebra");
     // An everyday name of one, which no ontology has.
     assert.equal(await first("whiplash"), "cervical_spine");
     assert.equal(await first("what a slipped disk is"), "disk_inside");

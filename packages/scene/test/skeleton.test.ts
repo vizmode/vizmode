@@ -328,6 +328,44 @@ void suite("the skeleton's specs, from BodyParts3D's trees", () => {
     );
   });
 
+  void test("a vertebra's canal is the space in its ring, behind the body, on the middle", () => {
+    for (const [name, bone] of [
+      ["cervical_vertebra", "c5"],
+      ["thoracic_vertebra", "t7"],
+      ["lumbar_vertebra", "l5"],
+      ["disk_nerves", "l5"],
+    ] as const) {
+      const fig = read(name);
+      const box = (key: string) => {
+        const pts = fig.parts
+          .find((p) => p.key === key)!
+          .d.flatMap((l) => decodeLoop(l));
+        const [xs, ys] = [pts.map(([x]) => x), pts.map(([, y]) => y)];
+        return {
+          left: Math.min(...xs),
+          right: Math.max(...xs),
+          top: Math.min(...ys),
+          bottom: Math.max(...ys),
+        };
+      };
+      const [canal, ring] = [box("spinal_canal"), box(bone)];
+      assert.ok(canal.left > ring.left && canal.right < ring.right, name);
+      assert.ok(canal.top > ring.top && canal.bottom < ring.bottom, name);
+      const middle = (b: typeof canal) => (b.left + b.right) / 2;
+      assert.ok(
+        Math.abs(middle(canal) - middle(ring)) < 0.03 * fig.width,
+        `${name}: never the hole in its side process`,
+      );
+      // Seen from above, the front is up.
+      const disk = fig.parts.find((p) => p.key.startsWith("disk_"))!.key;
+      assert.ok(canal.bottom > box(disk).bottom, name);
+      assert.match(
+        fig.parts.find((p) => p.key === "spinal_canal")!.name,
+        /a space/,
+      );
+    }
+  });
+
   void test("a figure for each side names its side's bones by {side}, and both sides' by their side", () => {
     const l = lists();
     const bones = census(l, "/nowhere");

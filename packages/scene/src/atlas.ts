@@ -98,6 +98,9 @@ export const SYSTEMS: Readonly<Record<string, string>> = {
   // over a dark page reads olive. A neutral shows the page through it in
   // either theme.
   context: PALETTE["gray-light"]!,
+  // A space with bone round it, as the canal in a vertebra: a tint the
+  // page shows through in either theme, since nothing is there (SPACE).
+  space: PALETTE.teal!,
   // Enamel, whiter than bone.
   tooth: TOOTH,
   // The teeth by kind, where a figure tells them apart.
@@ -344,6 +347,15 @@ const FADED = 0.38;
  */
 const CONTEXT = 0.22;
 
+/** How faint a space is, unless highlighted: the page shows through it. */
+const SPACE = 0.3;
+
+/** The systems drawn faintly, which a highlight draws in full. */
+const FAINT: Readonly<Record<string, number>> = {
+  context: CONTEXT,
+  space: SPACE,
+};
+
 /**
  * The side of a figure a node draws: the left's own drawing, or the
  * figure's, which is the right's or its only one.
@@ -435,11 +447,8 @@ function draw(p: Props, ctx: RenderContext): Element[] {
         : (SYSTEMS[system] ?? PALETTE.red!);
     const faded = lit !== null && !lit.has(part.key);
     const opacity =
-      system === "context" && lit?.has(part.key) !== true
-        ? CONTEXT
-        : faded
-          ? FADED
-          : 1;
+      (lit?.has(part.key) === true ? undefined : FAINT[system]) ??
+      (faded ? FADED : 1);
     const tones = tonesOf(base);
     const outline = shape(part.d);
     // A body's colors are its own, as skin's are: every part keeps them
