@@ -6,10 +6,13 @@ import { misnamed, testShaper, topAt } from "./fixtures.ts";
 import type { Asset, AssetTable } from "../src/catalog.ts";
 import { ASSET_PROPS, assetNames, encodeAsset } from "../src/catalog.ts";
 import { setAssetLoader } from "../src/catalog-load.ts";
+import type { RenderContext } from "../src/component.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import type { Vec } from "../src/geometry.ts";
 import type { Dome } from "../src/insect-cases.ts";
 import { casesOf } from "../src/insect-cases.ts";
+import { Insect } from "../src/insect.ts";
+import { STANDING, chirpAt, jumpAt } from "../src/insect-jump.ts";
 import type { Frame } from "../src/mark.ts";
 import { formatIssue, markBox } from "../src/mark.ts";
 import { keepRenders } from "../src/memo.ts";
@@ -43,6 +46,9 @@ const INSECTS = [
   "stag_beetle",
   "red_wood_ant",
   "common_green_darner",
+  "desert_locust",
+  "common_field_grasshopper",
+  "cat_flea",
 ];
 
 const PINS: AssetTable = Object.fromEntries(
@@ -123,6 +129,14 @@ const CATERPILLAR = {
   egg: "cone",
 };
 
+/** A grasshopper that sings, by its build. */
+const GRASSHOPPER = {
+  wings: "tegmina",
+  abdomen: "tapered",
+  jumps: "knee",
+  sings: true,
+};
+
 void suite("Insect", () => {
   void test("its eye and mouth anchors sit on the near side, where they are drawn", () => {
     for (const asset of INSECTS) {
@@ -157,6 +171,9 @@ void suite("Insect", () => {
       { wings: "elytra", abdomen: "round", markings: "spots", marks: 7 },
       { wings: "halteres", mouth: "piercing" },
       { hairs: true },
+      { abdomen: "deep", jumps: "hip", combs: true, spring: true },
+      { ...GRASSHOPPER, spring: true },
+      { ...GRASSHOPPER, chirp: 0.3 },
       { young: CATERPILLAR, stage: "egg" },
       { young: CATERPILLAR, stage: "larva" },
       { young: CATERPILLAR, stage: "pupa" },
@@ -684,6 +701,199 @@ void suite("a beetle's elytra, the halves of its dome", () => {
               );
             }
           }
+        }
+      }
+    }
+    assert.deepEqual(found, []);
+  });
+});
+
+void suite("an insect's jump and its song", () => {
+  const JUMPERS = ["desert_locust", "common_field_grasshopper", "cat_flea"];
+  const boxOf = (f: Frame, parts: readonly string[]) => {
+    const bs = f.marks
+      .filter((m) => m.key.split("/").some((k) => parts.includes(k)))
+      .map(markBox);
+    return {
+      x:
+        (Math.min(...bs.map((b) => b.x0)) + Math.max(...bs.map((b) => b.x1))) /
+        2,
+      y0: Math.min(...bs.map((b) => b.y0)),
+      y1: Math.max(...bs.map((b) => b.y1)),
+    };
+  };
+
+  void test("is drawn back slowly and let go at once, at rest on whole counts", () => {
+    assert.equal(jumpAt(0), STANDING);
+    assert.equal(jumpAt(3), STANDING);
+    const at = (n: number) => jumpAt(n / 1000);
+    const steps = Array.from({ length: 1000 }, (_, i) => i);
+    const drawing = steps.filter((i) => at(i).load > 0 && i < 500).length;
+    const pushing = steps.filter((i) => at(i).push > 0 && at(i).air === 0);
+    assert.ok(drawing > 5 * pushing.length, `${drawing} ${pushing.length}`);
+    for (const i of steps.slice(1)) {
+      const [a, b] = [at(i - 1), at(i)];
+      // The spring only fills until it is let go, the legs held shut.
+      if (i < 500) {
+        assert.ok(b.load >= a.load && b.push === 0, `${i}`);
+      }
+      // Nothing jumps from one place to another.
+      for (const k of ["bent", "load", "air", "landing"] as const) {
+        // The legs take up a landing about as fast as they let go.
+        const most = k === "load" || k === "landing" ? 0.05 : 0.02;
+        assert.ok(
+          Math.abs(b[k] - a[k]) < most || (k === "bent" && i === 560),
+          `${k} ${i}`,
+        );
+      }
+    }
+    assert.equal(chirpAt(2).raised, 0);
+    assert.equal(chirpAt(2).stroke, 0);
+  });
+
+  void test("the hind feet stay on the ground until they leave it", async () => {
+    for (const asset of JUMPERS) {
+      const rest = await drawn({ asset });
+      assert.deepEqual(draw({ asset, hop: 2 }).marks, rest.marks, asset);
+      const ground = boxOf(rest, ["foreleg"]).y0;
+      const tall = boxOf(rest, ["abdomen"]).y1 - ground;
+      const foot = (hop: number) =>
+        boxOf(draw({ asset, hop }), ["hindleg"]).y0 - ground;
+      // Drawn in under the body as they fold, then planted where they are.
+      for (const hop of [0.2, 0.3, 0.49, 0.52, 0.54, 0.559]) {
+        assert.ok(
+          Math.abs(foot(hop) - foot(0.14)) < 0.02 * tall,
+          `${asset} ${hop} ${foot(hop)} ${foot(0.14)} ${tall}`,
+        );
+      }
+      assert.ok(foot(0.7) > 0.25 * tall, `${asset} ${foot(0.7)}`);
+      // Held, only the spring moves; let go, the body is up at once.
+      const body = (hop: number) => boxOf(draw({ asset, hop }), ["abdomen"]).y0;
+      assert.ok(Math.abs(body(0.49) - body(0.2)) < 1e-6, asset);
+      assert.ok(body(0.56) - body(0.49) > 0.3 * tall, asset);
+    }
+  });
+
+  void test("keeps one box through a jump and a song, so nothing else moves", () => {
+    const bounds = (p: object) =>
+      Insect.bounds!(Insect.props.parse(p), {} as RenderContext);
+    for (const view of ["side", "above"]) {
+      for (const build of [
+        GRASSHOPPER,
+        { abdomen: "deep", jumps: "hip", combs: true },
+      ]) {
+        const still = bounds({ ...build, view });
+        for (const hop of [0.14, 0.4, 0.53, 0.56, 0.7, 0.9, 1]) {
+          assert.deepEqual(bounds({ ...build, view, hop }), still);
+        }
+        const [x0, y0, x1, y1] = still as readonly number[];
+        const moments: object[] = Array.from({ length: 50 }, (_, i) => ({
+          hop: i / 50,
+        }));
+        if (build === GRASSHOPPER) {
+          assert.deepEqual(bounds({ ...build, view, chirp: 0.3 }), still);
+          moments.push(
+            ...Array.from({ length: 25 }, (_, i) => ({ chirp: i / 25 })),
+          );
+        }
+        for (const m of moments) {
+          for (const b of draw({ ...build, view, ...m }).marks.map(markBox)) {
+            assert.ok(
+              b.x0 >= x0! - 1e-6 &&
+                b.y0 >= y0! - 1e-6 &&
+                b.x1 <= x1! + 1e-6 &&
+                b.y1 <= y1! + 1e-6,
+              `${view} ${JSON.stringify(m)} ${JSON.stringify(b)} ${JSON.stringify(still)}`,
+            );
+          }
+        }
+      }
+    }
+  });
+
+  void test("shows what stores it, and its strain, only when asked", async () => {
+    for (const asset of JUMPERS) {
+      await drawn({ asset });
+      assert.ok(!keys(draw({ asset })).has("spring"), asset);
+      const fills = (hop: number) =>
+        JSON.stringify(
+          draw({ asset, hop, spring: true }).marks.filter((m) =>
+            m.key.split("/").includes("spring"),
+          ),
+        );
+      assert.notEqual(fills(0.15), fills(0.48), asset);
+    }
+  });
+
+  void test("refuses, in words, a jump or a song its legs are not for", () => {
+    for (const [props, says] of [
+      [{ hop: 1 }, /prop "hop": "hop" counts jumps, .*give "jumps"/],
+      [{ spring: true }, /prop "spring": .*does not jump: give "jumps"/],
+      [{ jumps: "knee", chirp: 1 }, /prop "chirp": .*does not sing so/],
+      [{ sings: true }, /prop "sings": .*give "jumps": "knee" and "wings"/],
+      [{ ...GRASSHOPPER, hop: 0.5, chirp: 0.5 }, /prop "hop": .*"chirp" in/],
+      [
+        { ...GRASSHOPPER, chirp: 0.5, mood: "flying" },
+        /prop "chirp": .*leave "mood" out/,
+      ],
+      [
+        { ...GRASSHOPPER, spring: true, view: "above" },
+        /prop "spring": .*give "view": "side"/,
+      ],
+      [
+        { jumps: "hip", hop: 1, young: CATERPILLAR, stage: "larva" },
+        /prop "hop": .*only the adult/,
+      ],
+    ] as const) {
+      const [e] = errors(draw(props));
+      assert.match(e ?? "", says);
+    }
+  });
+
+  void test("a label to any part of a jumper ends on that part", async () => {
+    const looks: [string, Record<string, unknown>, string[]][] = [
+      [
+        "desert_locust",
+        {},
+        ["head", "antenna", "pronotum", "forewing", "hindleg", "foreleg"],
+      ],
+      [
+        "desert_locust",
+        { spring: true, hop: 0.4 },
+        ["jumpMuscle", "flexor", "catch", "spring"],
+      ],
+      ["desert_locust", { hop: 0.7 }, ["hindleg", "forewing"]],
+      ["desert_locust", { mood: "flying" }, ["hindwing", "abdomen"]],
+      ["common_field_grasshopper", { chirp: 0.31 }, ["pegs", "forewing"]],
+      ["cat_flea", {}, ["head", "combs", "proboscis", "abdomen", "hindleg"]],
+      ["cat_flea", { spring: true, hop: 0.4 }, ["jumpMuscle", "spring"]],
+    ];
+    const found: string[] = [];
+    for (const [asset, props, parts] of looks) {
+      await drawn({ asset });
+      for (const facing of ["right", "left"]) {
+        for (const part of parts) {
+          const scene: Scene = {
+            name: "t",
+            nodes: [
+              { id: "n", use: "Insect", props: { asset, facing, ...props } },
+              {
+                id: "c",
+                use: "Callouts",
+                props: { labels: [{ to: `n.${part}`, text: part }] },
+              },
+            ],
+            params: {},
+            camera: {},
+          };
+          const f = evaluateScene(scene, STANDARD_COMPONENTS, shaper, {
+            assets: PINS,
+          });
+          found.push(
+            ...misnamed(f, "c", "n", [part], {}).map(
+              (m) => `${asset} ${facing} ${JSON.stringify(props)} ${m}`,
+            ),
+          );
         }
       }
     }

@@ -1,0 +1,79 @@
+{
+  "name": "desert_locust",
+  "title": "Desert locust",
+  "plan": "Insect",
+  "build": {
+    "antennae": "thread",
+    "mouth": "mandibles",
+    "wings": "tegmina",
+    "abdomen": "tapered",
+    "jumps": "knee",
+    "markings": "spots",
+    "marks": 12,
+    "proportions": {
+      "antennae": 0.6,
+      "legs": 0.62,
+      "mandibles": 0.7,
+      "eye": 0.85,
+      "wings": 1.04
+    },
+    "color": "#d8b23c",
+    "thorax": "#d3a934",
+    "abdomenColor": "#e0c35a",
+    "legs": "#cfa63a",
+    "accent": "#7a5326",
+    "wing": "#dcc88e",
+    "underside": "#f1ecd2",
+    "veins": "#8b7444",
+    "eye": "#5a3a22"
+  },
+  "terms": {
+    "common": ["desert locust", "locust", "grasshopper"],
+    "scientific": ["Schistocerca gregaria"],
+    "ncbitaxon": ["NCBITaxon:7010"]
+  },
+  "notes": [
+    "The one drawn is a grown male of a swarm, which is yellow. Young adults of a swarm are pink, and locusts that live alone are sandy or gray",
+    "Its hind legs do not sing: they tremble without a sound, and the sounds it makes are its wings'. Other grasshoppers rub their hind legs on their wings"
+  ],
+  "sources": ["cofer_2010", "heitler_jumping", "wikipedia", "golov_2018"],
+  "cites": [
+    {
+      "source": "cofer_2010",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2837733/",
+      "facts": "a locust 48 mm long, its hind femur and tibia 26 mm each; it takes off at about 55 degrees, its feet leaving the ground about 30 ms after the jump begins; springs at the knee, the semilunar processes, hold the energy"
+    },
+    {
+      "source": "heitler_jumping",
+      "url": "https://www.st-andrews.ac.uk/~wjh/jumping/jump-routine.html",
+      "facts": "how it jumps: the tibia folds shut; both muscles of the femur pull at once for up to half a second while the leg stays shut; the flexor lets go and the leg straightens"
+    },
+    {
+      "source": "heitler_jumping",
+      "url": "https://www.st-andrews.ac.uk/~wjh/jumping/motion.html",
+      "facts": "a jump of 1 m needs just over 3 m/s as the feet leave the ground"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Desert_locust",
+      "facts": "males of a swarm 45 to 50 mm long, grown ones bright yellow; hind wings clear or pale yellow; locusts that live alone sandy, pale gray or beige; it eats green plants"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Grasshopper",
+      "facts": "short antennae, narrow leathery forewings over broad clear hind wings, hind legs with a thick femur and a double row of spines on the tibia"
+    },
+    {
+      "source": "golov_2018",
+      "url": "https://doi.org/10.7717/peerj.4356",
+      "facts": "its hind legs vibrate without a sound; what it sounds in courtship it makes with its wings"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Insect with every listed part labeled, standing, walking, flying and feeding, through a jump and with the spring of its knee shown, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

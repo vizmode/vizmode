@@ -103,6 +103,11 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     { set: { flap: 0.3, mood: "flying" }, words: FLY },
     { set: { mood: "feeding" }, words: FEED },
     { set: { stage: "pupa" }, words: "metamorphosis" },
+    { set: { hop: 0.5 }, words: "hop hopping jump jumping leap leaping" },
+    {
+      set: { chirp: 0.3 },
+      words: "chirp chirping sing singing song stridulation noise",
+    },
   ],
   Arachnid: [
     { set: { stride: 0.3 }, words: WALK },

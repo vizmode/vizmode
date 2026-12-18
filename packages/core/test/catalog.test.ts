@@ -1763,10 +1763,15 @@ void suite("the catalog", () => {
     // the beetle, and "ant" the ant before every insect's antenna.
     const kinds = async (query: string) =>
       (await both.search(query, { limit: 12 })).map((c) => c.name).sort();
-    assert.deepEqual(await kinds("insect"), [
+    // Fourteen insects, more than one answer lists: each it lists is one,
+    // and the bees, wasp and ant are all found by their own kind.
+    const insects = [
       "buff_tailed_bumblebee",
+      "cat_flea",
+      "common_field_grasshopper",
       "common_green_darner",
       "common_wasp",
+      "desert_locust",
       "fruit_fly",
       "house_fly",
       "monarch_butterfly",
@@ -1775,6 +1780,18 @@ void suite("the catalog", () => {
       "stag_beetle",
       "western_honey_bee",
       "yellow_fever_mosquito",
+    ];
+    const twelve = await kinds("insect");
+    assert.equal(twelve.length, 12);
+    assert.deepEqual(
+      twelve.filter((n) => !insects.includes(n)),
+      [],
+    );
+    assert.deepEqual(await kinds("hymenoptera"), [
+      "buff_tailed_bumblebee",
+      "common_wasp",
+      "red_wood_ant",
+      "western_honey_bee",
     ]);
     for (const [query, name] of [
       ["bee", "western_honey_bee"],
@@ -1789,6 +1806,11 @@ void suite("the catalog", () => {
       "seven_spot_ladybird",
       "stag_beetle",
     ]);
+    assert.deepEqual(await found("grasshopper"), [
+      "common_field_grasshopper",
+      "desert_locust",
+    ]);
+    assert.deepEqual(await found("flea"), ["cat_flea"]);
     assert.deepEqual(await found("dragonfly"), ["common_green_darner"]);
     // The spiders, and the spider monkey, whose own name holds the word
     // whole and so ranks among them (notebooks/assets.md, "Primate").
@@ -2044,17 +2066,27 @@ void suite("the catalog", () => {
     ]);
     await best("binary fission", ["e_coli"]);
     await best("metaphase", ["animal_cell", "lymphocyte"]);
-    // Any plan's motions, as any: a frog hops, and so do a rabbit and a
-    // kangaroo.
+    // Any plan's motions, as any: a frog hops, and so do a rabbit, a
+    // kangaroo and a flea.
     await best("hopping", [
       "american_bullfrog",
+      "cat_flea",
+      "common_field_grasshopper",
       "common_toad",
+      "desert_locust",
       "rabbit",
       "red_eyed_tree_frog",
       "red_kangaroo",
       "strawberry_poison_frog",
     ]);
     await best("hopping mammal", ["rabbit", "red_kangaroo"]);
+    await best("jumping insect", [
+      "cat_flea",
+      "common_field_grasshopper",
+      "desert_locust",
+    ]);
+    // Only the one that sings with its legs does.
+    await best("grasshopper singing", ["common_field_grasshopper"]);
     await best("echolocation", [
       "bottlenose_dolphin",
       "egyptian_fruit_bat",

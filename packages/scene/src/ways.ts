@@ -106,6 +106,7 @@ export const WAYS: Readonly<Record<string, readonly number[]>> = {
   california_sea_lion: [8, 13, 19, 23, 25, 26, 27, 31, 38, 41, 44, 45, 46, 49],
   california_two_spot_octopus: [20],
   cat: [7, 19, 29, 30, 38, 49],
+  cat_flea: [7, 9, 12, 19, 20, 21, 24, 28, 38, 39, 50],
   chambered_nautilus: [8, 20, 23, 31, 40, 44, 45],
   cheetah: [9, 14, 19, 38, 49],
   chicken: [12, 49, 50],
@@ -114,6 +115,7 @@ export const WAYS: Readonly<Record<string, readonly number[]>> = {
   common_brittle_star: [8, 10, 11, 19, 20, 23, 24, 29, 30, 31, 38, 40, 44, 45],
   common_cuttlefish: [8, 19, 20, 23, 25, 26, 27, 29, 30, 31, 38, 44, 45],
   common_earthworm: [20],
+  common_field_grasshopper: [20],
   common_garter_snake: [12, 14, 16, 17, 18, 19, 25, 26, 27, 38, 49, 50],
   common_green_darner: [
     9, 12, 13, 14, 16, 17, 18, 19, 20, 22, 24, 25, 26, 27, 29, 30, 37, 38, 41,
@@ -126,6 +128,7 @@ export const WAYS: Readonly<Record<string, readonly number[]>> = {
   common_wasp: [20],
   common_whelk: [8, 20, 45],
   cow: [9, 12, 14, 15, 49, 50],
+  desert_locust: [20],
   dodo: [12, 23, 31, 40, 44, 49, 50],
   dog: [12, 19, 28, 29, 30, 38, 48, 49, 50],
   donkey: [9, 28, 29, 30, 49],

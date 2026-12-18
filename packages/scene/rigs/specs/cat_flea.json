@@ -1,0 +1,62 @@
+{
+  "name": "cat_flea",
+  "title": "Cat flea",
+  "plan": "Insect",
+  "build": {
+    "antennae": "grooved",
+    "mouth": "piercing",
+    "wings": "none",
+    "abdomen": "deep",
+    "jumps": "hip",
+    "combs": true,
+    "proportions": {
+      "legs": 0.75,
+      "mandibles": 0.42,
+      "eye": 0.5
+    },
+    "color": "#7d3f1c",
+    "legs": "#ad6a38",
+    "eye": "#1c100a",
+    "thorax": "#87471f",
+    "abdomenColor": "#965126"
+  },
+  "terms": {
+    "common": ["cat flea", "flea"],
+    "scientific": ["Ctenocephalides felis"],
+    "ncbitaxon": ["NCBITaxon:7515"]
+  },
+  "notes": [
+    "It lives on dogs as well as cats, and bites people",
+    "How it jumps was measured in the hedgehog's flea, and how far in fleas of no one kind"
+  ],
+  "sources": ["wikipedia", "sutton_burrows_2011", "cambridge_fleas"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Cat_flea",
+      "facts": "1 to 2 mm long, reddish brown, flat from side to side, with no wings; a comb of 7 to 8 pairs of spines on the head and one of 15 to 16 behind it; on cats, dogs, people and other mammals; it feeds on blood"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Flea",
+      "facts": "it jumps as high as 18 cm and as far as 33 cm; a pad of resilin is squeezed slowly and a catch holds the leg until it is let go; hairs and spines point backward; a stylet to pierce skin"
+    },
+    {
+      "source": "sutton_burrows_2011",
+      "url": "https://doi.org/10.1242/jeb.052399",
+      "facts": "it pushes off with the tibia and the tarsus, its shin and foot"
+    },
+    {
+      "source": "cambridge_fleas",
+      "url": "https://www.cam.ac.uk/research/news/mystery-of-how-fleas-jump-resolved",
+      "facts": "as fast as 1.9 m/s; the energy is held in a pad of resilin, and the push goes down through the tibia onto the tarsus"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Insect with every listed part labeled, standing, walking and feeding, through a jump and with the spring over its hip shown, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

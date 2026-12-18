@@ -3606,29 +3606,29 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 232 things a child (114), a school student (77), a farmer (16), a biology student (14) and a pet owner (11) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 236 things a child (116), a school student (78), a farmer (16), a biology student (15) and a pet owner (11) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 74 | 170 |
-| found, but not first | 22 | 7 |
+| found first, with every part and motion | 74 | 175 |
+| found, but not first | 22 | 8 |
 | drawn, but not found | 16 | 3 |
 | drawn, but without a part or a motion asked of it | 29 | 14 |
-| not drawn | 91 | 38 |
+| not drawn | 95 | 36 |
 
-Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, before any was drawn, and four for the beetles ("Beetles", below). One of the 170 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
+Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, before any was drawn, four for the beetles ("Beetles", below) and four for the jumpers ("Jumpers and singers", below). One of the 175 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 170.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 53 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi and two about beetles, each written before its species were drawn:
+**How far to trust the 175.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 55 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles and two about jumpers, each written before its species were drawn:
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 23 | 36 |
+| found first, with every part and motion | 23 | 38 |
 | found, but not first | 5 | 7 |
 | drawn, but not found | 2 | 1 |
 | drawn, but without a part or a motion asked of it | 11 | 8 |
-| not drawn | 12 | 1 |
+| not drawn | 14 | 1 |
 
-That is 68% found first, against 73% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 13 in 53, against 96 in 232. (One of the 13 came by the same later change to the search.)
+That is 69% found first, against 74% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 15 in 55, against 101 in 236. (One of the 15 came by the same later change to the search.)
 
 **Search.** Most of what was drawn and not found was said in words no entry held.
 
@@ -3703,8 +3703,8 @@ Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach 
 | --- | --- | --- |
 | A bird's wing on a body with a long bony tail, teeth and clawed hands | Archaeopteryx | 1 |
 | A virus's form; two cells more on Cell's (below) | virus; euglena, plasmodium | 4 |
-| A firefly's and a cockroach's broad pronotum, over the head; a jumper's great hind leg; a mantis's raised foreleg | firefly, cockroach; grasshopper, cricket; mantis | 5 |
-| A small round body: a flea, side to side flat; a tick, all one piece; an aphid | flea, tick, aphid | 3 |
+| A firefly's and a cockroach's broad pronotum, over the head; a cricket's wings, flat on its back, with the file and scraper it sings with; a mantis's raised foreleg | firefly, cockroach; cricket; mantis | 4 |
+| A small round body: a tick, all one piece; an aphid | tick, aphid | 2 |
 | A ray's form (a disc that flaps), and Fish's head made wider, a lure, spines that rise | manta; hammerhead, anglerfish, pufferfish, electric eel | 5 |
 | Plant organs: a tuber under the ground, a runner, a berry on a vine, a head of seeds with parachutes, an orchard tree in its seasons | potato, strawberry, tomato, dandelion, apple | 5 |
 | Quadruped's parts: antlers, a flat tail, spines and a ball to roll in, digging hands, hanging by the claws | deer, beaver, hedgehog, mole, sloth; a sea otter on its back | 6 |
@@ -4013,6 +4013,76 @@ Of the 232 questions, 170 are found first: the one above, the five asked of thes
 - The second fold of the hind wing, and the abdomen drawing the wings in.
 - Two males wrestling: each can be set to mood "defensive", facing the other, but neither lifts the other off its feet.
 - The female, whose mandibles are short: the same build with `mouth` "mandibles".
+
+## 2026-12-18: Jumpers and singers: a locust, a field grasshopper and a flea (#240)
+
+"How a grasshopper jumps" and "how fleas bite a dog" found nothing drawn. Four questions were added before these were drawn, and two to those held out.
+
+### A jump is a spring let go
+
+**What is asked to be seen.** No muscle shortens fast enough to throw an insect as far as these go. The legs fold, are held shut while muscle slowly strains a spring, and are let go. So a jump is drawn as that (`scene/src/insect-jump.ts`). `hop` counts jumps and stands on whole counts:
+
+| of one count | what happens |
+| --- | --- |
+| to 0.14 | the hind legs fold, the feet drawn in |
+| to 0.5 | they are held, and the spring is strained; nothing else moves |
+| to 0.56 | let go: they straighten at once, the feet planted until the last |
+| to 0.88 | in the air, rising and falling in a parabola, the legs trailing and then brought forward |
+| to 1 | it lands, sinks and stands |
+
+It is drawn in place, as a walk is, and an author moves the node forward.
+
+**Two ways to do it.** `jumps` says where the spring is.
+
+| | `knee`, a grasshopper's | `hip`, a flea's |
+| --- | --- | --- |
+| The leg | A thigh like a club, and a shin as long that folds under it | Four long segments, the coxa broad |
+| The spring | Two bows at the knee, the semilunar processes | A pad of resilin over the hip |
+| What strains it | The great muscle of the thigh, against a small one that holds the knee shut | A muscle down the coxa |
+| What pushes | The shin, as the knee opens | The shin and the foot |
+
+`spring: true` opens the near leg, or the flea's side, on these, each a part with a name. The spring changes shape and color as it is strained.
+
+**Cited and judged.**
+
+| | From a source read | Judged |
+| --- | --- | --- |
+| A locust's leg | Femur and tibia 26 mm each on a body of 48; takeoff near 55 degrees, about 30 ms after it starts (Cofer and others 2010) | The thigh's outline, the length of the foot |
+| The order of its jump | Fold, strain for up to half a second, let go (Heitler) | The shares of a count. The push takes 30 ms after up to half a second of strain; it is drawn a sixth as long as the strain, so that it is seen |
+| How far | A locust about 1 m, for which it leaves the ground at just over 3 m/s (Heitler); a flea to 33 cm along and 18 cm up (Wikipedia), as fast as 1.9 m/s (University of Cambridge) | The height drawn, which is far less: at true scale a flea would be a speck |
+| A flea's push | The tibia and tarsus, not the knee (Sutton and Burrows 2011, in hedgehog fleas) | The lengths of the four segments, the body's depth, and where the muscle lies |
+
+The catch that holds a flea's leg is said in Wikipedia's account and not drawn. A locust's is drawn as the lump in the knee that its flexor's tendon pulls over.
+
+### A leg on a wing
+
+`chirp` counts chirps of a grasshopper that `sings`. Its hind legs are raised, folded, and rock four times on the edge of its forewings, with the row of pegs drawn on the thigh and rings of sound above. The pegs are on the thigh's inner side, which would not show; they are drawn on the near leg as if through it.
+
+The common field grasshopper sings and the desert locust does not: a locust's legs tremble without a sound, and its sounds are its wings' (Golov and others 2018). So the locust refuses `chirp`, and the notes of both say which rubs on which. A cricket rubs one forewing on the other. "Why crickets chirp" must not be answered by a leg, and is still not drawn.
+
+### A box that holds the jump
+
+A component's box places it, so a box that grew with a jump would slide whatever stood beside it, and the insect too. A jumper's box holds its whole jump, and a singer's its song, whether it is doing either or not. A test asks for the same box at every moment and that each of 75 drawings lies inside it.
+
+**What was here is as it was.** 1,885 drawings, with their boxes, are the same to six places before and after, but for the words in which a wingless insect refuses to fly, which list one kind of wing more.
+
+### Measured
+
+Of the 236 questions, 175 are found first: five more, the four new ones and "how fleas bite a dog". "How a grasshopper jumps" names the locust, and the field grasshopper, which jumps as well, comes before it. The question is left as it was written. None of the body's 161 changed its answer. The questions held out were read once, at the end: 38 of 55, both new ones among them, and 29 of the body's 45, as before. No rule of the search was changed.
+
+### What read wrong, and was put right
+
+- _It leaped nose down._ The body pitched the wrong way.
+- _The wings lay apart over the back,_ and fell behind the body as it tipped up. They meet like a roof now, and lie outside it however it pitches.
+- _The folded thigh looked short,_ its knee held out toward the viewer. The knees are held in while the legs are folded.
+- _The planted feet slid_ as the legs straightened, and stood just off the ground. A test holds them.
+- _The flea had a fly's round head on a neck._ It is one wedge, from its brow to its deepest ring.
+
+### Left out
+
+- The young: a grasshopper's nymphs, which are small adults without wings, and a flea's larva and cocoon. `stage` is refused, as for any insect whose young are not drawn.
+- The cricket: its wings lie flat on its back, and it needs the file and scraper on them.
+- A locust's ear, on the first ring of its abdomen.
 
 ## 2026-12-18: an entry's conditions (#240)
 
