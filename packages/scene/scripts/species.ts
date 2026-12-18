@@ -508,6 +508,16 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     inside: "the water inside the cell",
     middle: "the middle of the membrane",
   },
+  Dna: {
+    start: "where its gene begins",
+    end: "where its gene ends",
+    at: "where it is being copied or read",
+  },
+  Ribosome: {
+    ribosome: "the ribosome, wherever it is along the RNA",
+    exit: "where the protein leaves it",
+    codon: "the codon in its middle site",
+  },
   Virus: {
     center: "its center",
     head: "middle of its head",
@@ -566,6 +576,8 @@ const VIEWS: Readonly<
   MuscleFiber: ["section"],
   Epithelium: ["section"],
   Membrane: ["section"],
+  Dna: ["side"],
+  Ribosome: ["side"],
   Virus: ["section"],
   Fungus: (build) =>
     build.form === "lichen" ? ["top", "section"] : ["lateral", "section"],

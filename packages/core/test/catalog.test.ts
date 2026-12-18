@@ -1374,6 +1374,7 @@ void suite("the catalog", () => {
       "animal_cell",
       "budding_yeast",
       "cell_membrane",
+      "dna",
       "e_coli",
       "intestinal_epithelium",
       "lymphocyte",
@@ -1383,14 +1384,16 @@ void suite("the catalog", () => {
       "paramecium",
       "plant_cell",
       "red_blood_cell",
+      "ribosome",
       "sarcomere",
       "sodium_glucose_symporter",
       "sodium_potassium_pump",
       "synapse",
     ];
-    // A membrane up close is a part of a cell, with no organelle in it.
-    const membranes = [
+    // Parts of a cell up close, with no organelle in them.
+    const close = [
       "cell_membrane",
+      "dna",
       "sodium_glucose_symporter",
       "sodium_potassium_pump",
     ];
@@ -1429,7 +1432,7 @@ void suite("the catalog", () => {
     }
     await full(
       "organelles",
-      cells.filter((c) => c !== "sarcomere" && !membranes.includes(c)),
+      cells.filter((c) => c !== "sarcomere" && !close.includes(c)),
     );
     assert.deepEqual(
       (await first("mitochondria", 9)).toSorted(),
@@ -1443,7 +1446,8 @@ void suite("the catalog", () => {
             "paramecium",
             "red_blood_cell",
             "sarcomere",
-            ...membranes,
+            "ribosome",
+            ...close,
           ].includes(c),
       ),
     );
@@ -1492,6 +1496,16 @@ void suite("the catalog", () => {
       ["aquaporins", "cell_membrane"],
       ["sodium-potassium pump", "sodium_potassium_pump"],
       ["symporter", "sodium_glucose_symporter"],
+      ["DNA", "dna"],
+      ["double helix", "dna"],
+      ["DNA replication", "dna"],
+      ["transcription", "dna"],
+      ["Okazaki fragments", "dna"],
+      ["ribosome", "ribosome"],
+      ["translation", "ribosome"],
+      ["protein synthesis", "ribosome"],
+      ["genetic code", "ribosome"],
+      ["anticodons", "ribosome"],
     ]) {
       assert.deepEqual(await first(query!, 1), [name], query);
     }

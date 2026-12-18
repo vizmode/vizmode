@@ -41,6 +41,8 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   MuscleFiber: "cell",
   Epithelium: "cell",
   Membrane: "cell",
+  Dna: "cell",
+  Ribosome: "cell",
   Virus: "virus",
 };
 
@@ -66,7 +68,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Virus" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Virus" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -748,6 +750,8 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   MuscleFiber: ["form", "colors"],
   Epithelium: ["cells", "microvilli", "colors", "seed"],
   Membrane: ["proteins", "cholesterol", "colors", "seed"],
+  Dna: ["sequence", "gene", "colors"],
+  Ribosome: ["sequence", "colors"],
   Virus: [
     "form",
     "size",
@@ -2701,6 +2705,51 @@ export const PLAN_PARTS: Readonly<
     ["phosphate", "phosphate (from ATP)"],
     ["markedLipids", "lipids drifting in their layer"],
   ],
+  Dna: [
+    ["backbone", "sugar-phosphate backbone"],
+    ["codingStrand", "coding strand"],
+    ["templateStrand", "template strand (the one that is read)"],
+    ["basePairs", "base pairs"],
+    ["adenine", "adenine (A)"],
+    ["thymine", "thymine (T)"],
+    ["guanine", "guanine (G)"],
+    ["cytosine", "cytosine (C)"],
+    ["uracil", "uracil (U, RNA's in place of T)"],
+    ["hydrogenBonds", "hydrogen bonds"],
+    ["majorGroove", "major groove"],
+    ["minorGroove", "minor groove"],
+    // As it is copied.
+    ["helicase", "helicase (it parts the strands)"],
+    ["polymerase", "DNA polymerase"],
+    ["leadingStrand", "leading strand"],
+    ["laggingStrand", "lagging strand"],
+    ["okazakiFragments", "Okazaki fragments"],
+    ["primers", "RNA primers"],
+    ["primase", "primase (it lays the primers)"],
+    ["ligase", "ligase (it joins the pieces)"],
+    // As its gene is read.
+    ["gene", "gene (the stretch that is read)"],
+    ["rnaPolymerase", "RNA polymerase"],
+    ["messengerRna", "messenger RNA"],
+  ],
+  Ribosome: [
+    ["messengerRna", "messenger RNA"],
+    ["codons", "codons"],
+    ["startCodon", "start codon"],
+    ["stopCodon", "stop codon"],
+    ["largeSubunit", "large subunit"],
+    ["smallSubunit", "small subunit"],
+    ["sites", "E, P and A sites"],
+    ["transferRna", "transfer RNA"],
+    ["anticodons", "anticodons"],
+    ["aminoAcids", "amino acid (brought by its transfer RNA)"],
+    ["protein", "protein (a chain of amino acids)"],
+    ["releaseFactor", "release factor"],
+    ["adenine", "adenine (A)"],
+    ["uracil", "uracil (U)"],
+    ["guanine", "guanine (G)"],
+    ["cytosine", "cytosine (C)"],
+  ],
   Virus: [
     ["capsid", "capsid", { tail: "head (its capsid)" }],
     ["hexons", "hexons"],
@@ -3090,6 +3139,15 @@ export const PLAN_SHOWS: Readonly<
     { pump: 0.45 },
     { drift: 0 },
   ],
+  Dna: [
+    { grooves: true },
+    { unwind: 1 },
+    { copy: 0.38 },
+    { copy: 0.47 },
+    { copy: 0.6 },
+    { read: 0.5 },
+  ],
+  Ribosome: [{ translate: 2.25 }, { translate: 8.5 }],
   Virus: [
     { whole: true },
     { infect: 0 },

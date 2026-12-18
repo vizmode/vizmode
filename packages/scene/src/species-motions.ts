@@ -232,6 +232,27 @@ export const MOTION_WORDS: Readonly<
       "cotransport symport secondary active transport absorb absorption uptake",
     ],
   ],
+  Dna: [
+    ["unwind", "unwind unwinds unwinding untwist ladder"],
+    [
+      "copy",
+      "copy copies copying replicate replicates replicating replication duplicate",
+    ],
+    [
+      "read",
+      "read reads reading transcribe transcribes transcribing transcription expression",
+    ],
+  ],
+  Ribosome: [
+    [
+      "translate",
+      "translate translates translating translation synthesis build builds building make makes making",
+    ],
+    [
+      'sequence "AUG GUG CAU CUG ACU CCU GUG GAG UAA"',
+      "mutation mutations mutate mutates mutated mutant",
+    ],
+  ],
   Virus: [
     [
       "infect",
@@ -328,6 +349,7 @@ export const SPECIES_MOTIONS: Readonly<
   common_whelk: ["Gastropod", 0, 1],
   cow: ["Quadruped", 0, 1, 6, 7, 8, 10],
   desert_locust: ["Insect", 0, 1, 2, 4],
+  dna: ["Dna", 0, 1, 2],
   dodo: ["Avian", 0, 1, 2, 4, 5],
   dog: ["Quadruped", 0, 1, 3, 6, 7, 8],
   dog_rose: ["Plant", 0, 1, 2, 3],
@@ -438,6 +460,7 @@ export const SPECIES_MOTIONS: Readonly<
   red_swamp_crayfish: ["Crustacean", 0, 3, 4],
   red_wiggler: ["Annelid", 0],
   red_wood_ant: ["Insect", 0, 2],
+  ribosome: ["Ribosome", 0, 1],
   rice: ["Plant", 0, 1, 2],
   ring_tailed_lemur: ["Primate", 0, 1, 2, 3],
   rock_pigeon: ["Avian", 0, 1, 2, 4, 5],

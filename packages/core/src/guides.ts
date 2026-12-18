@@ -450,6 +450,13 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Membrane"],
   },
   {
+    name: "genes",
+    when: "DNA as a double helix with its letters and grooves, unwound, copied with a leading and a lagging strand, and a gene read into RNA; a ribosome building a protein from it codon by codon; a mutation and what it changes",
+    holds: "DNA copied and read, and a ribosome making a protein",
+    sections: ["GENES"],
+    components: ["Dna", "Ribosome"],
+  },
+  {
     name: "viruses",
     when: "a virus cut open to its genome or whole, a coronavirus, the flu, HIV, an adenovirus or a bacteriophage, and one infecting a cell: attaching, entering, being copied and leaving",
     holds: "viruses, and how one infects a cell",
@@ -1511,6 +1518,8 @@ PITFALLS
       "MuscleFiber",
       "Epithelium",
       "Membrane",
+      "Dna",
+      "Ribosome",
       "Virus",
       "Plant",
       "Fungus",
@@ -1786,6 +1795,22 @@ Each way across is a count of its own, at rest on whole numbers, and what it mov
 The first three spend nothing; only the pump spends ATP. Say which way each goes and why: what decides it is where there is more. Show one at a time; two counts at once are two stories.
 Scale: the membrane is 5 nanometers thick and the proteins are near their size beside it. Water, oxygen and the ions are drawn larger than they are, and far too few: a channel passes tens of millions of ions a second, a carrier a thousand to a million. Sodium is about 10 times as concentrated outside a cell as in it, and potassium more than 20 times as concentrated inside; the ions drawn show which side has more, not by how much.
 Parts: "m.heads", "m.tails", "m.cholesterol", "m.glycolipids", "m.glycoprotein", "m.sugars", "m.channel", "m.gate", "m.carrier", "m.pump", "m.betaSubunit", "m.aquaporin", "m.symporter", "m.peripheralProtein", "m.extracellularFluid", "m.cytoplasm"; while each is shown crossing "m.oxygen", "m.water", "m.solute", "m.sodium", "m.potassium", "m.glucose"; as the pump turns "m.atp", "m.adp", "m.phosphate"; with "drift" "m.markedLipids". Anchors: "outside", "inside", "middle".
+
+GENES
+DNA's letters make a protein in two steps: a gene is read into RNA, and a ribosome reads the RNA. Dna draws the first and Ribosome the second, each from a "sequence" you can change; all else follows from its letters, so nothing can be drawn mispaired. "dna" and "ribosome" both have the start of the gene for one of hemoglobin's chains. For a twisted ladder that is no particular DNA, or one to cut, mark or turn by hand, use Helix (figures/3d).
+Dna draws one stretch, 12 to 60 pairs, "sequence" being its coding strand from 5' to 3'. At rest it is a double helix: right-handed, 10.5 pairs a turn, A with T and C with G. "grooves": true marks its two grooves, the wide ("majorGroove") and the narrow ("minorGroove"). Three counts run from 0 to 1, one at a time:
+- "unwind" untwists it to a ladder, where its letters, its hydrogen bonds (two between A and T, three between G and C) and its strands' opposite directions read best. "spin" turns it in degrees, at rest.
+- "copy": helicase parts the strands from the left, and DNA polymerase builds on each, only ever from 5' to 3'. One new strand, the leading, follows the fork in one piece. The other, the lagging, is made backward in pieces, the Okazaki fragments, each begun by primase with a primer of RNA, its primer then replaced and its ends joined by ligase. At 1 there are two helices, each half old and half new. 0.45 shows both strands under way; primase and ligase come and go.
+- "read": RNA polymerase opens the helix at "gene" ([from, to] in letters), and builds an RNA along the template strand, so the RNA says what the coding strand says with U for T. The helix closes behind it, and at 1 the RNA is free.
+  {"add": {"id": "d", "use": "Dna", "props": {"asset": "dna"}}}
+  {"set": "d", "props": {"copy": {"$": "n"}}, "at": "copies"}
+  {"animate": "n", "from": 0, "to": 0.45, "at": "parts", "over": "line", "ease": "linear"}
+Ribosome reads "sequence", RNA from its start codon AUG, 3 to 14 codons. "translate" counts codons: 0 the RNA alone, 1 the first transfer RNA in and the two halves closed on it, then one amino acid more at each whole number, named by its short name. Within a step the next transfer RNA comes in (by 0.36), the chain passes to its amino acid (0.5), the ribosome moves on three letters (0.9), and the empty one leaves. The last step is the stop codon, where a release factor comes and the protein is let go.
+  {"add": {"id": "r", "use": "Ribosome", "props": {"asset": "ribosome", "translate": {"$": "k"}}}}
+  {"animate": "k", "from": 1, "to": 2, "at": "next", "over": "line", "ease": "linear"}
+To show a mutation, change a letter. The seventh codon's GAG to GUG puts Val where Glu was, which is sickle cell disease; GAA still says Glu, and UAG ends the protein there. Draw the two ribosomes one over the other, both at their last step.
+Scale: the helix is to scale, 2 nanometers across. Nothing that works on it is: each protein covers far more of it, a bubble of 12 to 14 pairs is drawn 12, and an Okazaki fragment is 100 to 200 letters in a person and 1,000 to 2,000 in a bacterium, drawn 9. A ribosome is 25 to 30 nanometers across, so its RNA and transfer RNAs are drawn several times too large in it. "ribosome" has the first 8 codons of 147 and then a stop, put there to show one: say so. DNA is copied at about 100 letters a second in a person, and a bacterium's ribosome joins about 20 amino acids a second.
+Parts: "d.backbone" ("d.codingStrand", "d.templateStrand"), "d.basePairs" ("d.adenine", "d.thymine", "d.guanine", "d.cytosine"); unwound "d.hydrogenBonds"; with "grooves" "d.majorGroove", "d.minorGroove"; copying "d.helicase", "d.polymerase", "d.leadingStrand", "d.laggingStrand", "d.okazakiFragments", "d.primers", "d.primase", "d.ligase"; reading "d.gene", "d.rnaPolymerase", "d.messengerRna", "d.uracil". "r.largeSubunit", "r.smallSubunit", "r.sites", "r.messengerRna", "r.codons", "r.startCodon", "r.stopCodon", "r.transferRna", "r.anticodons", "r.aminoAcids" (one not yet joined), "r.protein", "r.releaseFactor". The ends, 5' and 3', are written on both already. Anchors: "d.at" where it is being copied or read, "d.start" and "d.end" of the gene; "r.ribosome", "r.exit", "r.codon".
 
 VIRUSES
 Virus draws one virus, cut open to its genome, or "whole": true from outside. A virus is not a cell: it has no organelles and makes nothing for itself, only a genome of DNA or RNA in a shell of protein, its capsid, and for some an envelope round that, a piece of the membrane of the cell it left. Whether it is alive is a matter of what is meant by alive; say what it can't do without a cell. Its "form" is how that shell is built: icosahedral, twenty faces of the same few proteins; enveloped, a ball with spikes standing in it; phage, a virus of bacteria, a head on a tail. Choose one by name: "sars_cov_2", "influenza_a_virus", "hiv_1", "adenovirus", "bacteriophage_t4".

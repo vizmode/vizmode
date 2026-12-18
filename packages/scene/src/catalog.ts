@@ -288,6 +288,8 @@ export const ASSET_PROPS: Readonly<Record<string, string>> = {
   MuscleFiber: "asset",
   Epithelium: "asset",
   Membrane: "asset",
+  Dna: "asset",
+  Ribosome: "asset",
   Virus: "asset",
   Fungus: "asset",
 };

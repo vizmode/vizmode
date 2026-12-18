@@ -3606,29 +3606,29 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 280 things a child (122), a school student (99), a biology student (27), a farmer (20) and a pet owner (12) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 299 things a child (123), a school student (109), a biology student (35), a farmer (20) and a pet owner (12) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 74 | 212 |
+| found first, with every part and motion | 74 | 227 |
 | found, but not first | 22 | 9 |
-| drawn, but not found | 16 | 4 |
-| drawn, but without a part or a motion asked of it | 33 | 16 |
-| not drawn | 135 | 39 |
+| drawn, but not found | 16 | 5 |
+| drawn, but without a part or a motion asked of it | 33 | 19 |
+| not drawn | 154 | 39 |
 
-Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), twenty-five for the viruses ("viruses, and how one infects a cell", below) and fifteen for the membrane ("a cell's membrane, and what crosses it", below), each before what it asks for was drawn. One of the 212 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
+Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below) and nineteen for genes ("DNA, and what is done with it", below), each before what it asks for was drawn. One of the 227 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 212.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 68 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, seven about viruses and four about the membrane, each written before what it asks for was drawn:
+**How far to trust the 227.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 73 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, seven about viruses, four about the membrane and five about genes, each written before what it asks for was drawn:
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 23 | 49 |
-| found, but not first | 5 | 10 |
+| found first, with every part and motion | 23 | 52 |
+| found, but not first | 5 | 12 |
 | drawn, but not found | 2 | 1 |
 | drawn, but without a part or a motion asked of it | 13 | 8 |
-| not drawn | 25 | 0 |
+| not drawn | 30 | 0 |
 
-That is 72% found first, against 76% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 26 in 68, against 138 in 280. (One of the 26 came by the same later change to the search.)
+That is 71% found first, against 76% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 29 in 73, against 153 in 299. (One of the 29 came by the same later change to the search.)
 
 **Search.** Most of what was drawn and not found was said in words no entry held.
 
@@ -3713,9 +3713,9 @@ Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach 
 | Jointed plates that roll up; a soft body in a borrowed shell; a jointed body under three lobes; a coiled shell with arms; a winged reptile; eight stubby legs | pill bug, hermit crab, trilobite, ammonite, Pteranodon, tardigrade | 6 |
 | A pearl in an oyster's mantle; a lizard whose tail comes off | pearl oyster; a gecko | 2 |
 
-**Drawn, and still without what is asked:** a feather's parts; a hen laying; a pigeon's head held still as it walks; a young sea turtle and a young salmon; an axolotl's leg growing again; the insides of a frog, a bony fish and a squid; the filaments of a fish's gill; a jellyfish's stinging cells and its polyp; an amoeba taking in its food; a red blood cell and a plant's cell losing their water.
+**Drawn, and still without what is asked:** a feather's parts; a hen laying; a pigeon's head held still as it walks; a young sea turtle and a young salmon; an axolotl's leg growing again; the insides of a frog, a bony fish and a squid; the filaments of a fish's gill; a jellyfish's stinging cells and its polyp; an amoeba taking in its food; a red blood cell and a plant's cell losing their water; DNA packed in a nucleus, copied by PCR and cut by CRISPR.
 
-**Drawn, and not found:** how a leaf makes food, how roots take up water, how food gets into a cell. Each is asked by what happens, in words no part has, and the section that shows where it happens doesn't show it happening, so the index of what each drawing can do (under the cell form, below) has no motion for it. "Parts of a flower" is the fourth: every flowering plant answers it alike, and the five given name no part a pistil.
+**Drawn, and not found:** how a leaf makes food, how roots take up water, how food gets into a cell, how DNA makes a protein. Each is asked by what happens, in words no part has, and the section that shows where it happens doesn't show it happening, so the index of what each drawing can do (under the cell form, below) has no motion for it. "Parts of a flower" is the fifth: every flowering plant answers it alike, and the five given name no part a pistil.
 
 **Found, and not first:** nine, mostly a neighbor of the same kind ahead of the one meant ("how birds fly" gives the pigeon first, which flies).
 
@@ -4404,3 +4404,55 @@ The pump and the symporter are drawn side by side, as a textbook draws them. In 
 **Measured.** Twelve of the 15 are found first. "How does food get into a cell" finds an amoeba, which does take food in. "What happens to a red blood cell in salt water" and "why too much fertilizer burns plants" find the red blood cell and plants, which don't yet shrink: each needs a count of the whole cell, as the cell's forms have for other things. The four held out were read once, when all of this was done: three are found first, and nothing was changed for the fourth, "how do things get in and out of cells", which finds _E. coli_ before the membrane.
 
 **Left out.** Endocytosis and exocytosis, which the neutrophil's `engulf` and the synapse's `release` show. The voltage across the membrane, and the impulse it carries, which the neuron shows. Aquaporin's four pores, one of which is drawn. Proton pumps.
+
+## 2026-12-18: DNA, and what is done with it (#240 step 7)
+
+`Dna` (`scene/src/dna.ts`, drawn in `dna-draw.ts`) draws a stretch of DNA, unwound, copied and read into RNA. `Ribosome` (`ribosome.ts`, `ribosome-draw.ts`) reads an RNA into a protein. Both are drawn from a sequence, and `genetics.ts` holds what a sequence says: which base pairs with which, and what each codon is read as. Two assets are data on them, `dna` and `ribosome`, and both hold the start of the gene for hemoglobin's beta chain.
+
+**What chose them.** Nineteen questions were added to the measure, and five to the questions held out, before anything was drawn: what DNA looks like, how it is copied, what a gene is and how one is read, how a ribosome makes a protein, what a mutation is, and four asked to see what isn't drawn.
+
+**Beside Helix, not in it.** Helix draws any two strands wound round an axis, and is placed, cut and marked by rung. DNA winds by the same code (`strands.ts`: what passes in front, the gap cut behind, the far side faded). It is a component of its own because it is drawn from its letters: the second strand, the copies and the RNA all follow from the first, so a beat can't draw a pair that doesn't pair. Helix keeps every use it had. Molecule draws atoms, and at an atom's scale one pair of DNA is sixty of them, so neither is built on it.
+
+**The helix is to scale:** 2 nanometers across, 0.34 from pair to pair and 10.5 pairs a turn, right-handed, with its strands set so that the minor groove is 1.2 nanometers and the major 2.2. The two strands are named by their ends, 5' and 3', which read opposite ways. A large base is drawn longer than a small one, and A and T are joined by two hydrogen bonds, G and C by three.
+
+**Each thing done is a count from 0 to 1.** `copy` is what the fork does: helicase ahead, the leading strand behind it in one piece, the lagging strand in pieces made away from the fork, each from a primer of RNA that is later replaced, each joined to the last. `read` is what RNA polymerase does over the stretch named `gene`. Between them the strands are parted and wound again, so the two helices at the end are each half old. `translate` counts codons, and a step of it is what a ribosome does with one: the transfer RNA in, the bond, the ribosome on by three letters, the empty one out.
+
+Tests hold what a textbook says. All 64 codons are read by the standard code, the right number for each amino acid. No new strand is ever made ahead of the fork, or a piece joined before it is done. At the end no RNA is left in either copy. No transfer RNA answers a stop codon. The DNA's gene and the ribosome's RNA are one gene. The sickle cell's one letter changes one amino acid, another changes none, and a third ends the protein.
+
+**Cited.**
+
+| what | source |
+|---|---|
+| two strands that run opposite ways, 2 nanometers across, 0.34 from pair to pair, and the hydrogen bonds | OpenStax, _Biology 2e_, 14.2 |
+| right-handed, 10.5 pairs a turn, grooves of 2.2 and 1.2 nanometers | Wikipedia, "Nucleic acid double helix" |
+| the fork: helicase, primase, polymerase from 5' to 3' only, the primers replaced, ligase; about 100 letters a second | OpenStax, _Biology 2e_, 14.5 |
+| an Okazaki fragment of 100 to 200 letters, and in bacteria 1,000 to 2,000 | Wikipedia, "Okazaki fragments" |
+| RNA polymerase, and RNA made from 5' to 3' | OpenStax, _Biology 2e_, 15.3 |
+| 12 to 14 pairs held open | Wikipedia, "Transcription bubble" |
+| the ribosome's halves, its three sites, start, bond, move, release factor; 0.05 seconds for an amino acid in _E. coli_ | OpenStax, _Biology 2e_, 15.5 |
+| what each codon is read as | NCBI, "The Genetic Codes", table 1 |
+| the gene's letters | RefSeq, NM_000518.5 |
+| GAG to GTG in the seventh codon, and 147 amino acids | Wikipedia, "HBB" |
+| a ribosome 25 to 30 nanometers across, 20 in bacteria | Wikipedia, "Ribosome" |
+
+**Out of scale,** and the guide says so. Every protein at work on the DNA is far too small beside it. An Okazaki fragment is 9 letters. The RNA and the transfer RNAs are several times too large in their ribosome. The asset's RNA is the first 8 codons of 147 and then a stop that is not there in life.
+
+_Judged, with no source found:_ how many letters of RNA lie on their template at once (7.5); the proteins' outlines; where in its step each thing happens; the colors of the bases, for which there is no one custom; and those of the amino acids, by whether their side chains are oily, polar, acidic or basic.
+
+**One polymerase stands for several.** A person's DNA is begun by one polymerase and carried on by two more, one to each strand, and the primers are taken out by an RNase H. They are drawn as one kind of protein, as a first lesson has them.
+
+**Labels cost less than the animal cell's** (24 labels, 522 marks): with every part labeled, DNA being copied is 314 marks, its gene being read 256, and a ribosome partway through a codon 288.
+
+**Terms.** The ribosome is a component of its own in the Gene Ontology. DNA by itself is not one, so `dna` carries the chromosome, which is defined as a very long molecule of it with its proteins.
+
+**Measured.** Fifteen of the 19 are found first. "How does DNA make a protein" finds the viruses, which have both words among their parts: the answer is two drawings, the gene read and the RNA translated, and neither has both. The last three ask for what is left out, below. The five held out were read once, when all of this was done: three are found first, and nothing was changed for the other two, "how are proteins made in a cell" and "why are the two strands antiparallel", for which the ribosome and the DNA come third and second.
+
+One question could not have been met as it was first written. "What is a mutation" asked that "sequence" draw, and the measure gave it no letters. It gives the sickle cell's now. The change of a letter is a motion of the ribosome's, so "mutation" finds it.
+
+**What read wrong, and the fix.**
+
+- The 5' and 3' ends could be labeled, and a label of them pointed between the two. They are written on the drawing already, so they are no parts to label.
+- The finished protein lay across the half it had left. It goes clear of it.
+- A strand let what passed behind show through it. Strands and proteins are solid, and the letters lie over the proteins.
+
+**Left out.** How DNA is packed on histones and fits in a nucleus; PCR; CRISPR. Each was asked for and is a form of its own. Splicing, and the cap and tail of a messenger RNA. Proofreading.

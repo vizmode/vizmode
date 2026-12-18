@@ -1,0 +1,65 @@
+{
+  "name": "dna",
+  "title": "DNA",
+  "plan": "Dna",
+  "build": {
+    "sequence": "AGACACCATGGTGCATCTGACTCCTGAGGAGAAGTCTGC",
+    "gene": [7, 37]
+  },
+  "terms": {
+    "common": [
+      "DNA",
+      "deoxyribonucleic acid",
+      "double helix",
+      "gene",
+      "genetic material",
+      "base pairing"
+    ],
+    "go": ["GO:0005694"]
+  },
+  "sources": ["openstax_biology", "refseq_hbb", "wikipedia"],
+  "cites": [
+    {
+      "source": "openstax_biology",
+      "url": "https://openstax.org/books/biology-2e/pages/14-2-dna-structure-and-sequencing",
+      "facts": "two strands that run opposite ways, 2 nanometers across, 0.34 from pair to pair; A with T by two hydrogen bonds and G with C by three"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Nucleic_acid_double_helix",
+      "facts": "B-DNA, the usual form: right-handed, 10.5 pairs a turn, its major groove 2.2 nanometers across and its minor 1.2"
+    },
+    {
+      "source": "openstax_biology",
+      "url": "https://openstax.org/books/biology-2e/pages/14-5-dna-replication-in-eukaryotes",
+      "facts": "helicase opens the fork; primase lays RNA primers; DNA polymerase adds only at a 3' end, so one new strand is made in one piece and the other in fragments, whose primers are replaced and whose ends ligase joins"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Okazaki_fragments",
+      "facts": "100 to 200 letters long in eukaryotes and 1,000 to 2,000 in bacteria, drawn 9"
+    },
+    {
+      "source": "openstax_biology",
+      "url": "https://openstax.org/books/biology-2e/pages/15-3-eukaryotic-transcription",
+      "facts": "RNA polymerase makes RNA from its 5' end to its 3'"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Transcription_bubble",
+      "facts": "12 to 14 pairs held open, drawn 12"
+    },
+    {
+      "source": "refseq_hbb",
+      "url": "https://www.ncbi.nlm.nih.gov/nuccore/NM_000518.5",
+      "facts": "the letters drawn: 7 before the first codon of the gene for hemoglobin's beta chain, and 32 from it"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Dna at story size and alone, at rest and at moments all through its counts, in both themes, with every part labeled and with none, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

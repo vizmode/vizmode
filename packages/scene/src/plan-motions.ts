@@ -320,6 +320,31 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
         "cotransport symport secondary active transport absorb absorption uptake",
     },
   ],
+  Dna: [
+    { set: { unwind: 0.5 }, words: "unwind unwinds unwinding untwist ladder" },
+    {
+      set: { copy: 0.45 },
+      words:
+        "copy copies copying replicate replicates replicating replication duplicate",
+    },
+    {
+      set: { read: 0.5 },
+      words:
+        "read reads reading transcribe transcribes transcribing transcription expression",
+    },
+  ],
+  Ribosome: [
+    {
+      set: { translate: 2.5 },
+      words:
+        "translate translates translating translation synthesis build builds building make makes making",
+    },
+    {
+      // The sickle cell's letter, in the seventh codon.
+      set: { sequence: "AUG GUG CAU CUG ACU CCU GUG GAG UAA" },
+      words: "mutation mutations mutate mutates mutated mutant",
+    },
+  ],
   Virus: [
     {
       set: { infect: 3 },

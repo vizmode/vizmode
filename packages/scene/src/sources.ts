@@ -3128,6 +3128,22 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "a carrier open to the inside, and the turn by which it opens to each side",
   },
+  ncbi_genetic_codes: {
+    id: "ncbi_genetic_codes",
+    title: "The Genetic Codes",
+    by: "A. Elzanowski and J. Ostell, National Center for Biotechnology Information",
+    url: "https://www.ncbi.nlm.nih.gov/Taxonomy/Utils/wprintgc.cgi",
+    license: "facts cited",
+    note: "the standard genetic code, translation table 1: what each codon is read as",
+  },
+  refseq_hbb: {
+    id: "refseq_hbb",
+    title: "Homo sapiens hemoglobin subunit beta (HBB), mRNA, NM_000518.5",
+    by: "RefSeq, National Center for Biotechnology Information",
+    url: "https://www.ncbi.nlm.nih.gov/nuccore/NM_000518.5",
+    license: "facts cited",
+    note: "the letters of the gene for one of hemoglobin's chains, from which the DNA and the RNA drawn are taken",
+  },
   lieber_1994: {
     id: "lieber_1994",
     title:

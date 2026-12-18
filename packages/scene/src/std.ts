@@ -131,6 +131,8 @@ import { Plant } from "./plant.ts";
 import { Cell } from "./cell.ts";
 import { Epithelium } from "./epithelium.ts";
 import { Membrane } from "./membrane.ts";
+import { Dna } from "./dna.ts";
+import { Ribosome } from "./ribosome.ts";
 import { Virus } from "./virus.ts";
 import { MuscleFiber } from "./muscle.ts";
 import { Cnidarian } from "./cnidarian.ts";
@@ -5039,6 +5041,8 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["MuscleFiber", MuscleFiber],
   ["Epithelium", Epithelium],
   ["Membrane", Membrane],
+  ["Dna", Dna],
+  ["Ribosome", Ribosome],
   ["Virus", Virus],
   ["Fungus", Fungus],
   ["Bubble", Bubble],
