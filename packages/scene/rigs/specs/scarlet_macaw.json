@@ -1,0 +1,52 @@
+{
+  "name": "scarlet_macaw",
+  "title": "Scarlet macaw",
+  "plan": "Avian",
+  "build": {
+    "beak": "hook",
+    "tail": "pointed",
+    "posture": 52,
+    "proportions": {
+      "length": 1.15,
+      "girth": 0.95,
+      "head": 1.15,
+      "beak": 1.35,
+      "wing": 1.1,
+      "tail": 2.6,
+      "height": 1.0
+    },
+    "color": "#cf2a22",
+    "plumage": {
+      "breast": "#d43328",
+      "face": "#cf2a22",
+      "wing": "#e2b53a",
+      "primaries": "#2b5fae",
+      "cheek": "#f4ece2",
+      "legs": "#4a4745",
+      "beak": "#efe6d2",
+      "mandible": "#2a2624",
+      "tail": "#b7271f"
+    },
+    "iris": "#e8d46a"
+  },
+  "terms": {
+    "common": ["parrot", "macaw", "scarlet macaw"],
+    "scientific": ["Ara macao"],
+    "ncbitaxon": ["NCBITaxon:176014"]
+  },
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Scarlet_macaw",
+      "facts": "about 84 cm long, more than half of it the pointed, graduated tail; red, with yellow and blue in the wings; bare white skin around the eye and from there to the beak"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Avian with its parts labeled, at rest and moving, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

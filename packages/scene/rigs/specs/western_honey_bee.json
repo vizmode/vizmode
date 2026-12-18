@@ -23,13 +23,24 @@
     },
     "color": "#c98a36",
     "head": "#2f241b",
-    "thorax": "#5a4127",
+    "thorax": "#9a7138",
     "legs": "#2a2019",
     "eye": "#2b211b",
     "accent": "#3b2716",
     "wing": "#e6eef2",
     "veins": "#5a4a3a",
-    "hair": "#c9a66b"
+    "hair": "#c9a66b",
+    "young": {
+      "larva": "grub",
+      "pupa": "pupa",
+      "egg": "spindle",
+      "eggs": 1,
+      "eggColor": "#e9e0c6",
+      "larvaColor": "#efe5cd",
+      "pupaColor": "#e8dcc0",
+      "pupaAccent": "#8a3f4a"
+    },
+    "pile": "thorax"
   },
   "terms": {
     "common": ["western honey bee", "European honey bee", "honeybee"],
@@ -47,6 +58,11 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Western_honey_bee",
       "facts": "striped workers; the stinger of worker western honey bees is barbed"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Western_honey_bee",
+      "facts": "its young: a single egg laid in each cell; a legless, eyeless larva fed by nurse bees, its cell sealed after about a week, in which it turns into a pupa"
     }
   ],
   "checked": [

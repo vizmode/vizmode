@@ -78,9 +78,10 @@ export const MUZZLE_ENDS = [
 ] as const;
 /**
  * The teeth that show in a pad muzzle's open mouth: the long canines of
- * a hunter, or the front pair of a gnawer, which has no canines.
+ * a hunter, the front pair of a gnawer, which has no canines, or upper
+ * canines so long they hang past the chin with the mouth shut.
  */
-export const TEETH = ["canines", "incisors"] as const;
+export const TEETH = ["canines", "incisors", "sabers"] as const;
 /**
  * A pupil: round, a level bar, as a goat's or a sheep's, or an upright
  * slit, as a cat's or a fox's.
@@ -94,6 +95,13 @@ export const PUPILS = ["round", "bar", "slit"] as const;
  */
 export const FORELEGS = ["folded", "ahead", "splayed"] as const;
 
+/**
+ * How a pale underside meets the coat: as a band of one depth from the
+ * forelegs to the hind, or tapered, deepest under the middle and narrowing
+ * to nothing as it goes in behind the legs.
+ */
+export const UNDERSIDES = ["band", "tapered"] as const;
+
 /** What a modeled build adds to a plain one, resolved. */
 export interface Modeled {
   readonly muzzleEnd: (typeof MUZZLE_ENDS)[number];
@@ -102,6 +110,10 @@ export interface Modeled {
   /** Rises of the back at the shoulders and the hips, as shares of its depth. */
   readonly withers: number;
   readonly croup: number;
+  /** How a pale underside meets the coat; a band unless given. */
+  readonly underside?: "tapered";
+  /** How far the haunch stands out over the thigh, from 1. */
+  readonly haunch?: number;
   /** How far the back dips between them, and the belly hangs. */
   readonly sway: number;
   readonly belly: number;
@@ -114,6 +126,18 @@ export interface Modeled {
   readonly fleece: string | null;
   /** The face's and ears' own color. */
   readonly face: string | null;
+  /** The ears', a ring round the eyes' and the whole legs' own colors. */
+  readonly ears?: string;
+  readonly eyePatch?: string;
+  readonly legs?: string;
+  /** A band over the shoulders, joining the forelegs. */
+  readonly yoke?: string;
+  /** Long hair hanging from the flanks and the belly. */
+  readonly shag?: string;
+  /** How full its cheek pouches are, 0 to 1. */
+  readonly cheeks?: number;
+  /** The tusks' length beside a trunk, as a factor. */
+  readonly tusk?: number;
   readonly beard: boolean;
   readonly lashes: boolean;
   /** Folds in thick skin, at the neck, shoulder and haunch. */
@@ -897,9 +921,35 @@ function trunkOver(
     const i = Math.min(Math.floor(x), widths.length - 2);
     return lerp(widths[i]!, widths[i + 1]!, x - i);
   };
+  const long = b.modeled.tusk ?? 1;
   const tusk = (key: string, dx: number, color: string): Element => {
     const hp = (v: Vec): Vec => headPoint(h, v);
     const base: Vec = [0.2 + dx, -0.2];
+    if (long > 1) {
+      // Down and out, then round and up, its tip turned back in.
+      const line = P.smooth(
+        (
+          [
+            [0, 0],
+            [0.1, -0.34],
+            [0.38, -0.56],
+            [0.7, -0.42],
+            [0.8, -0.08],
+            [0.66, 0.18],
+          ] as const
+        ).map(([x, y]) => hp([base[0] + long * x, base[1] + long * y])),
+      );
+      return path(
+        P.smooth(
+          ribbon(
+            Array.from({ length: 20 }, (_, i) => P.pointAt(line, i / 19)!),
+            [0.13 * k, 0.125 * k, 0.1 * k, 0.014 * k],
+          ),
+          true,
+        ),
+        { key, ...filled(color) },
+      );
+    }
     return path(
       P.smooth(
         ribbon(
@@ -1409,9 +1459,10 @@ function drawHead(
       : { behind: [] as Element[], over: [] as Element[] };
   const behind: Element[] = [
     ...horned.behind,
-    drawEar(b, r, h, f, "earFar", fur),
+    drawEar(b, r, h, f, "earFar", b.modeled.ears ?? fur),
   ];
   const face: Element[] = [...proboscis.behind];
+  let sabers: Element | undefined;
   const pad = m.muzzleEnd === "pad" && b.trunk !== true;
   // The lower jaw, turned down about its hinge, and what the open mouth
   // shows between it and the skull.
@@ -1589,6 +1640,29 @@ function drawHead(
       ]),
     );
   }
+  // Sabers hang past the jaw, shut or open.
+  if (pad && m.teeth === "sabers") {
+    const saber = (key: string, x: number, color: string): Element =>
+      path(
+        P.smooth(
+          ribbon(
+            bent(
+              hp([x, lipAt(f, x) + 0.05]),
+              hp([x + 0.035, lipAt(f, x) - 0.22]),
+              hp([x - 0.06, lipAt(f, x) - 0.52]),
+              10,
+            ),
+            [0.115 * k, 0.1 * k, 0.07 * k, 0.012 * k],
+          ),
+          true,
+        ),
+        { key, ...filled(color) },
+      );
+    sabers = group({ key: "sabers" }, [
+      saber("saberFar", 0.95 * f.F, tonesOf(IVORY).shade),
+      saber("saber", 0.85 * f.F, IVORY),
+    ]);
+  }
   if (pad && m.teeth === "canines" && m.open > 6) {
     face.push(
       group({ key: "fangs" }, [
@@ -1704,6 +1778,9 @@ function drawHead(
       ),
     );
   }
+  if (sabers !== undefined) {
+    face.push(sabers);
+  }
   const { phase } = cycle(b.lick);
   const flick =
     b.lick > 0 && phase < 0.4 ? libm.sin((Math.PI * phase) / 0.4) : 0;
@@ -1752,6 +1829,32 @@ function drawHead(
       ),
     );
   }
+  const full = m.cheeks ?? 0;
+  if (full > 0.02) {
+    // A pouch along the cheek, from the mouth's corner back to the shoulder.
+    face.push(
+      ellipse(lerp(0.16, 0.34, full) * k, lerp(0.1, 0.25, full) * k, {
+        key: "cheekPouch",
+        at: hp([lerp(0.3, 0.08, full), lipAt(f, 0.4 * f.F) - 0.02]),
+        rotate: h.look + 14,
+        fill: mix(b.muzzleColor ?? fur, fur, 0.25),
+        stroke: mix(fur, DARK, 0.25),
+        width: 0.012 * k,
+      }),
+    );
+  }
+  if (m.eyePatch !== undefined) {
+    const eye = eyePlace(f);
+    face.push(
+      ellipse(0.17 * k, 0.115 * k, {
+        key: "eyePatch",
+        at: hp([eye[0] - 0.035, eye[1] - 0.035]),
+        rotate: h.look + 42,
+        fill: tonesOf(m.eyePatch).base,
+        stroke: null,
+      }),
+    );
+  }
   face.push(...drawEye(b, r, h, f, b.tears === true && !pad ? b.accent : fur));
   const over: Element[] = [];
   if (b.modeled.fleece !== null) {
@@ -1782,7 +1885,7 @@ function drawHead(
     ...(nasal || horned.over.length === 0
       ? []
       : [group({ key: "horns" }, horned.over)]),
-    drawEar(b, r, h, f, "ear", fur),
+    drawEar(b, r, h, f, "ear", b.modeled.ears ?? fur),
   );
   return { behind, face, over };
 }
@@ -1977,6 +2080,82 @@ interface MarkedBy {
  * no line of bare coat shows where the two meet.
  */
 const OVERLAP = 0.008;
+
+/**
+ * A pale underside that follows the belly's own line: deepest under its
+ * middle, and run out to nothing behind the elbow and before the thigh,
+ * so no end of it shows beside a leg.
+ */
+function taperedUnderside(r: ModeledRig, m: Modeled, fill: string): Element {
+  const n = 14;
+  const [back, front] = [-0.52, 0.62];
+  const top = Array.from({ length: n + 1 }, (_, i): Vec => {
+    const x = lerp(front, back, i / n);
+    const u = 2 * (i / n) - 1;
+    // The trunk's own lower edge there (trunkPoints), and the pale part's
+    // depth over it.
+    const edge = -0.97 + 0.22 * x * x - m.belly * (1 - x * x);
+    return onTrunk(r, x, edge + 0.44 * libm.pow(1 - u * u, 1.4));
+  });
+  return path(
+    P.smooth([...top, onTrunk(r, back, -1.6), onTrunk(r, front, -1.6)], true),
+    { key: "underside", fill, stroke: null },
+  );
+}
+
+/**
+ * Long hair: locks hanging over the flank, and a ragged fringe of them
+ * along the belly, from the chest back to the haunch, over the tops of
+ * the legs.
+ */
+function shagOf(r: ModeledRig, m: Modeled): Element {
+  const tone = tonesOf(m.shag!);
+  const n = 22;
+  const low = (x: number): Vec => onTrunk(r, x, -0.92 - m.belly);
+  const edge: Vec[] = [];
+  for (let i = 0; i <= n; i++) {
+    const x = lerp(-0.94, 0.94, i / n);
+    const p = low(x);
+    const hang = 0.26 + 0.1 * Math.abs(libm.sin(i * 2.4));
+    const ends = Math.min(1, (1 - Math.abs(x)) / 0.2 + 0.2);
+    edge.push([p[0], p[1] - hang * ends]);
+    if (i < n) {
+      const q = low(lerp(-0.94, 0.94, (i + 0.5) / n));
+      edge.push([q[0], q[1] - 0.12 * ends]);
+    }
+  }
+  const top = Array.from({ length: 12 }, (_, i): Vec =>
+    onTrunk(r, lerp(0.94, -0.94, i / 11), -0.3),
+  );
+  const locks: P.Path[number][] = [];
+  for (const [row, y] of [0.62, 0.2, -0.22, -0.62].entries()) {
+    for (let i = 0; i < 9; i++) {
+      const x = lerp(-0.84, 0.84, (i + (row % 2) * 0.5) / 8.5);
+      const a = onTrunk(r, x, y);
+      locks.push(
+        ...P.smooth([
+          a,
+          [a[0] - 0.02, a[1] - 0.11],
+          [a[0] - 0.07, a[1] - 0.22],
+        ]),
+      );
+    }
+  }
+  return group({ key: "shag" }, [
+    path(P.polyline([...edge, ...top], true), {
+      key: "fringe",
+      fill: tone.base,
+      stroke: null,
+      join: "round",
+    }),
+    path(locks, {
+      key: "locks",
+      color: mix(tone.base, tone.shade, 0.85),
+      width: 0.022,
+      cap: "round",
+    }),
+  ]);
+}
 
 /** The trunk's own marks again where a leg's muscle lies over them. */
 function muscleMarks(
@@ -2210,15 +2389,28 @@ function hindleg(
     turn([0.0, 0.26 * r.trunk.ry], trunkTilt(r.trunk, -0.6)),
   );
   const wide = Math.sqrt(b.limbs);
+  const big = b.modeled.haunch ?? 1;
+  // A haunch built larger stands higher, never into the ground.
+  const over =
+    big === 1
+      ? 0
+      : Math.max(0, r.ground + 0.6 * r.trunk.ry * big + 0.02 - top[1]);
   const haunchBy = (o: number): P.Path =>
     capsule(
-      top,
-      lerpVec(root, leg.joint, 0.8),
-      0.6 * r.trunk.ry + o,
-      0.15 * wide + 0.02 + o,
+      [top[0], top[1] + over],
+      big === 1
+        ? lerpVec(root, leg.joint, 0.8)
+        : above(r, lerpVec(root, leg.joint, 0.8), (0.15 * wide + 0.02) * big),
+      0.6 * r.trunk.ry * big + o,
+      (0.15 * wide + 0.02) * big + o,
     );
   const thighBy = (o: number): P.Path =>
-    capsule(root, leg.joint, 0.19 * wide + o, 0.14 * wide + o);
+    capsule(
+      root,
+      big === 1 ? leg.joint : above(r, leg.joint, 0.14 * wide + 0.02),
+      0.19 * wide + o,
+      0.14 * wide + o,
+    );
   const marked = markedAllOver(b);
   return group({ key }, [
     ...(muscle ? [path(haunchBy(0), { key: "haunch", ...filled(t.fur) })] : []),
@@ -2308,7 +2500,12 @@ export function drawModeled(
   const coat = tonesOf(b.coat);
   const trunk = tonesOf(bodyFill);
   const socks = b.socks === undefined ? undefined : tonesOf(b.socks);
-  const limb = m.fleece !== null && m.face !== null ? tonesOf(m.face) : coat;
+  const limb =
+    m.legs !== undefined
+      ? tonesOf(m.legs)
+      : m.fleece !== null && m.face !== null
+        ? tonesOf(m.face)
+        : coat;
   const nearLeg = mix(limb.base, limb.lit, 0.4);
   // Horn takes after the skin it grows from: pale on a pale leg.
   const hoof = tonesOf(mix(HOOF, b.socks ?? limb.base, 0.45));
@@ -2398,32 +2595,51 @@ export function drawModeled(
   if (marked) {
     inside.push(group({ key: "marks" }, bodyMarks(b, body)));
   }
+  if (m.yoke !== undefined) {
+    // From the withers down over the shoulder to the forelegs.
+    inside.push(
+      path(
+        P.smooth(
+          ribbon(
+            [1.25, 0.7, 0.1, -0.5, -1.2].map((y) =>
+              onTrunk(r, 0.62 + 0.06 * (1 - y), y),
+            ),
+            [0.3, 0.34, 0.42, 0.5].map((w) => w * rx),
+          ),
+          true,
+        ),
+        { key: "yoke", fill: tonesOf(m.yoke).base, stroke: null },
+      ),
+    );
+  }
   if (b.belly !== null) {
     const fill = tonesOf(b.belly).base;
     inside.push(
-      bend === 0
-        ? ellipse(rx * 0.86, ry * 0.46, {
-            key: "underside",
-            at: add(mid, turn([-0.02 * rx, -(0.98 + m.belly) * ry], tilt)),
-            rotate: tilt,
-            fill,
-            stroke: null,
-          })
-        : // The same, following the bend of the back.
-          path(
-            P.smooth(
-              Array.from({ length: 16 }, (_, i): Vec => {
-                const a = (2 * Math.PI * i) / 16;
-                return onTrunk(
-                  r,
-                  -0.02 + 0.86 * libm.cos(a),
-                  -(0.98 + m.belly) + 0.46 * libm.sin(a),
-                );
-              }),
-              true,
+      m.underside === "tapered"
+        ? taperedUnderside(r, m, fill)
+        : bend === 0
+          ? ellipse(rx * 0.86, ry * 0.46, {
+              key: "underside",
+              at: add(mid, turn([-0.02 * rx, -(0.98 + m.belly) * ry], tilt)),
+              rotate: tilt,
+              fill,
+              stroke: null,
+            })
+          : // The same, following the bend of the back.
+            path(
+              P.smooth(
+                Array.from({ length: 16 }, (_, i): Vec => {
+                  const a = (2 * Math.PI * i) / 16;
+                  return onTrunk(
+                    r,
+                    -0.02 + 0.86 * libm.cos(a),
+                    -(0.98 + m.belly) + 0.46 * libm.sin(a),
+                  );
+                }),
+                true,
+              ),
+              { key: "underside", fill, stroke: null },
             ),
-            { key: "underside", fill, stroke: null },
-          ),
     );
   }
   if (b.markings === "dorsal") {
@@ -2445,6 +2661,9 @@ export function drawModeled(
   }
   if (inside.length > 0) {
     out.push(group({ key: "markings", clip: trunkPath }, inside));
+  }
+  if (m.shag !== undefined) {
+    out.push(shagOf(r, m));
   }
   if (b.udder) {
     const under = onTrunk(r, -0.44, -0.98 - 0.8 * m.belly);
@@ -2691,6 +2910,11 @@ export function headDepth(b: ModeledBuild, look: number): number {
   );
 }
 
+function trunkMiddle(b: ModeledBuild, r: ModeledRig, h: HeadFrame): Vec {
+  const line = trunkLine(b, r, h);
+  return line[Math.round(0.66 * (line.length - 1))]!;
+}
+
 /** The points a lesson points at that the modeled head moves. */
 export function modeledAnchors(
   b: ModeledBuild,
@@ -2747,6 +2971,16 @@ export function modeledAnchors(
       f.c + 0.3 * f.m,
     ]),
     lowerJaw: jaw,
+    // Partway down the trunk, past the tusks' roots.
+    ...(b.trunk === true ? { trunk: trunkMiddle(b, r, h) } : {}),
+    ...(b.feet === "paws"
+      ? {
+          held: add(
+            lerpVec(r.paws.pawFront!.at, r.paws.pawFrontFar!.at, 0.5),
+            [0.06, 0.09],
+          ),
+        }
+      : {}),
     neck:
       b.ears === "fan"
         ? // Under a fan ear only the throat shows, where it meets the chest.

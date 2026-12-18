@@ -45,6 +45,14 @@ import {
   toned,
   tonesOf,
 } from "./anatomy.ts";
+import type { BirdYoung } from "./avian-hatch.ts";
+import {
+  BIRD_STAGES,
+  CHICK_SIZE,
+  chickOf,
+  drawHatching,
+  grownBy,
+} from "./avian-hatch.ts";
 import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element } from "./draw.ts";
@@ -85,9 +93,28 @@ function filledFor(b: AvianBuild) {
 
 // ----- The build ------------------------------------------------------------
 
-export const BEAKS = ["short", "hook", "long", "flat", "bent"] as const;
+export const BEAKS = [
+  "short",
+  "hook",
+  "long",
+  "flat",
+  "bent",
+  // A seed-cracker's, as deep as it is long; and a pelican's, the lower
+  // one slung with a pouch.
+  "cone",
+  "pouched",
+] as const;
 export const FACES = ["side", "front"] as const;
-export const BIRD_TAILS = ["notched", "square", "pointed", "plumes"] as const;
+export const BIRD_TAILS = [
+  "notched",
+  "square",
+  "pointed",
+  "plumes",
+  // Raised into a wheel behind it as it displays: a turkey's tail, and a
+  // peacock's train of eyed feathers, which trails when it does not.
+  "fan",
+  "train",
+] as const;
 export const BIRD_MARKINGS = ["none", "bars", "spots"] as const;
 /**
  * Short legs show only the shank under the feathers; long ones, a
@@ -165,6 +192,16 @@ export interface Plumage {
   readonly billTip?: string;
   /** Running legs' bare thighs; the legs' color unless given. */
   readonly thigh?: string;
+  /** The lower belly under the tail, as a great spotted woodpecker's red. */
+  readonly vent?: string;
+  /** A patch on the back of the head. */
+  readonly nape?: string;
+  /** Two broad bars across the folded wing, as a rock pigeon's. */
+  readonly bars?: string;
+  /** A patch on the folded wing's shoulder. */
+  readonly shoulder?: string;
+  /** A knob on the base of the beak, as a mute swan's. */
+  readonly knob?: string;
 }
 
 /** Everything the drawing needs, resolved. */
@@ -182,6 +219,8 @@ export interface AvianBuild {
   readonly face: (typeof FACES)[number];
   /** A comb on the crown and wattles under the beak, in this color, as a chicken's. */
   readonly comb?: string;
+  /** Wattles alone, on a bare head without a comb, as a turkey's. */
+  readonly wattles?: string;
   /** Degrees the tail is carried up from the body's line, as a hen's. */
   readonly tailUp?: number;
   readonly wing: number;
@@ -236,6 +275,11 @@ export interface AvianBuild {
   readonly eye?: number;
   /** A skull longer than it is high, by this, in profile. */
   readonly skull?: number;
+  /** How far a fan or a train is raised in display, 0 to 1. */
+  readonly fan?: number;
+  /** Its stage before it is grown, from 0, the egg, to 3, the adult. */
+  readonly stage?: number;
+  readonly young?: BirdYoung;
 }
 
 /** Whether its legs show an ankle: a wader's long ones, or a runner's. */
@@ -1049,6 +1093,45 @@ function drawWing(r: Rig, key: string, color: string, far: boolean): Element {
       ]),
     );
   }
+  if (!far && !flipper) {
+    const { bars, shoulder } = b.plumage;
+    if (shoulder !== undefined) {
+      lines.push(
+        group({ key: "shoulderPatch", clip: shape }, [
+          ellipse(0.24 * length, 0.1 * length, {
+            key: "fill",
+            at: [-0.24 * length, 0.05 * length],
+            rotate: -10,
+            fill: body(shoulder),
+            stroke: null,
+          }),
+        ]),
+      );
+    }
+    if (bars !== undefined) {
+      lines.push(
+        group(
+          { key: "wingBars", clip: shape },
+          [0.46, 0.66].map((t, i) =>
+            path(
+              P.smooth(
+                ribbon(
+                  [
+                    [-t * length, 0.3 * length],
+                    [-(t + 0.05) * length, 0],
+                    [-(t + 0.13) * length, -0.3 * length],
+                  ],
+                  [0.075 * length, 0.075 * length],
+                ),
+                true,
+              ),
+              { key: `wingBar${i}`, fill: body(bars), stroke: null },
+            ),
+          ),
+        ),
+      );
+    }
+  }
   return group({ key, at, rotate: angle - 180 }, [
     path(shape, {
       key: "shape",
@@ -1193,7 +1276,12 @@ function tipRegion(len: number, from: number): P.Path {
 function drawBeak(r: Rig, plumage: Plumage, open: number): Element {
   const { b } = r;
   const len = b.bill;
-  const base = 0.16 * len + 0.06;
+  const base =
+    b.beak === "cone"
+      ? 0.95 * len
+      : b.beak === "pouched"
+        ? 0.1 * len + 0.05
+        : 0.16 * len + 0.06;
   const hinge: Vec = [0, 0];
   const gape = 28 * clamp(open);
   const tones = tonesOf(plumage.beak);
@@ -1209,13 +1297,20 @@ function drawBeak(r: Rig, plumage: Plumage, open: number): Element {
         ? front
           ? hookFront(len)
           : hookProfile(len)
-        : b.beak === "flat"
+        : b.beak === "flat" || b.beak === "pouched"
           ? null
-          : [
-              [0, base * 0.5],
-              [len, base * 0.02],
-              [0, -base * 0.12],
-            ];
+          : b.beak === "cone"
+            ? [
+                [0, base * 0.5],
+                [0.6 * len, base * 0.34],
+                [len, base * 0.02],
+                [0, -base * 0.12],
+              ]
+            : [
+                [0, base * 0.5],
+                [len, base * 0.02],
+                [0, -base * 0.12],
+              ];
   const upper =
     upperPts === null
       ? path(
@@ -1256,15 +1351,24 @@ function drawBeak(r: Rig, plumage: Plumage, open: number): Element {
               [-0.04 * len, -0.5 * d],
               [-0.1 * len, -0.36 * d],
             ]
-          : [
-              [0, -base * 0.1],
-              [len * 0.9, -base * 0.06],
-              [0, -base * (b.beak === "flat" ? 0.4 : 0.6)],
-            ];
+          : b.beak === "cone"
+            ? [
+                [0, -base * 0.12],
+                [len, base * 0.02],
+                [0.72 * len, -base * 0.24],
+                [0, -base * 0.5],
+              ]
+            : b.beak === "pouched"
+              ? pouchUnder(len, base, clamp(open))
+              : [
+                  [0, -base * 0.1],
+                  [len * 0.9, -base * 0.06],
+                  [0, -base * (b.beak === "flat" ? 0.4 : 0.6)],
+                ];
   const lowerColor =
     plumage.mandible === undefined ? tones.shade : body(plumage.mandible);
   const lower = polygon(lowerPts, {
-    key: "lower",
+    key: b.beak === "pouched" ? "pouch" : "lower",
     ...filledFor(r.b)(lowerColor),
     rotate: -gape,
     pivot: hinge,
@@ -1579,6 +1683,7 @@ function drawHead(r: Rig, plumage: Plumage, back: Tones): Element {
     plumage.collar !== undefined ||
     plumage.ear !== undefined ||
     plumage.stripe !== undefined ||
+    plumage.nape !== undefined ||
     plumage.crown !== undefined
   ) {
     const inner = P.circle(0, 0, R - (b.outline === undefined ? 0 : EDGE));
@@ -1653,9 +1758,20 @@ function drawHead(r: Rig, plumage: Plumage, back: Tones): Element {
       );
     }
     marks.push(...faceMarks(plumage, R));
+    if (plumage.nape !== undefined) {
+      marks.push(
+        ellipse(0.34 * R, 0.42 * R, {
+          key: "nape",
+          at: [-0.86 * R, 0.3 * R],
+          fill: body(plumage.nape),
+          stroke: null,
+        }),
+      );
+    }
     out.push(group({ key: "face", clip: inner }, marks));
   }
-  if (b.comb !== undefined) {
+  const hung = b.wattles ?? b.comb;
+  if (hung !== undefined) {
     // Wattles hanging under the beak.
     out.push(
       path(
@@ -1669,7 +1785,7 @@ function drawHead(r: Rig, plumage: Plumage, back: Tones): Element {
           ],
           true,
         ),
-        { key: "wattles", ...filledFor(r.b)(b.comb) },
+        { key: "wattles", ...filledFor(r.b)(hung) },
       ),
     );
   }
@@ -1737,6 +1853,27 @@ function drawHead(r: Rig, plumage: Plumage, back: Tones): Element {
         color: toned(plumage.face, -0.3, 0.012),
         width: EDGE * 1.6,
       }),
+    );
+  }
+  if (plumage.knob !== undefined) {
+    out.push(
+      ellipse(0.24 * R, 0.2 * R, {
+        key: "knob",
+        at: [0.98 * R * (b.skull ?? 1), 0.2 * R],
+        ...filledFor(r.b)(body(plumage.knob)),
+      }),
+      path(
+        P.smooth(
+          [
+            [0.5 * R, 0.14 * R],
+            [0.98 * R, 0.18 * R],
+            [1.0 * R, -0.3 * R],
+            [0.8 * R, -0.12 * R],
+          ],
+          true,
+        ),
+        { key: "lores", fill: body(plumage.knob), stroke: null },
+      ),
     );
   }
   out.push(
@@ -2205,6 +2342,9 @@ export function drawAvian(
   /** Its strokes scale with it; the retired name keeps those it drew. */
   scaleWidth = false,
 ): Element[] {
+  if (b.stage !== undefined && b.young !== undefined) {
+    return drawYoung(b, b.stage, b.young, rootKey, who);
+  }
   const r = solve(b, who);
   // The bird's tones: the body as its back is colored, the near wing a
   // step into light and the far one a step into shade, so the wings
@@ -2261,6 +2401,21 @@ export function drawAvian(
   const t1 = add(r.rump, turn([0, -0.13], tailDir - 90));
   const tip = (side: number, w: number): Vec =>
     add(r.rump, add(turn([tl, 0], tailDir), turn([0, side * w], tailDir)));
+  const wheel = b.tailTip === "fan" || b.tailTip === "train";
+  if (wheel) {
+    const drawn = drawWheel(
+      r,
+      b.plumage.tail ?? b.plumage.back,
+      b.fan ?? 0,
+      tailDir,
+    );
+    // Standing, it is behind the whole bird, the far leg and wing too.
+    if ((b.fan ?? 0) > 0) {
+      out.unshift(drawn);
+    } else {
+      out.push(drawn);
+    }
+  }
   if (b.tailTip === "plumes") {
     out.push(
       plumes("tail", 7, b.plumage.tail ?? b.plumage.back, (t) => ({
@@ -2271,7 +2426,7 @@ export function drawAvian(
     );
   }
   out.push(
-    ...(b.tailTip === "plumes"
+    ...(b.tailTip === "plumes" || wheel
       ? []
       : [
           path(
@@ -2321,6 +2476,16 @@ export function drawAvian(
       stroke: null,
     }),
   ];
+  if (b.plumage.vent !== undefined) {
+    breast.push(
+      ellipse(b.along * 0.5, b.across * 0.5, {
+        key: "vent",
+        at: [-b.along * 0.62, -b.across * 0.62],
+        fill: body(b.plumage.vent),
+        stroke: null,
+      }),
+    );
+  }
   if (b.plumage.band !== undefined) {
     // Across the upper breast, then back and down the flank to the back.
     breast.push(
@@ -2422,6 +2587,176 @@ export function drawAvian(
   ];
 }
 
+/**
+ * A bird before it is grown: the egg and the chick leaving it, then the
+ * chick growing into the adult.
+ */
+function drawYoung(
+  b: AvianBuild,
+  stage: number,
+  young: BirdYoung,
+  rootKey: string,
+  who: string,
+): Element[] {
+  const { stage: _s, young: _y, ...adult } = b;
+  const grown: AvianBuild = { ...adult, facing: "right" };
+  const chick = chickOf(grown, young);
+  const t = clamp(stage - 2);
+  const one = stage <= 2 ? chick : grownBy(chick, grown, t);
+  const size = lerp(CHICK_SIZE, 1, t);
+  // The egg tooth, on the beak's end until some days after it hatches.
+  const tooth = 1 - smoothstep(t / 0.2);
+  const tip = beakTip(solve(one, who));
+  const bird = [
+    group({ key: "chickSize", scale: size }, [
+      group({ key: "chickAt", at: [0, -GROUND] }, [
+        ...drawAvian(one, "chickBird", who),
+        ...(tooth > 0
+          ? [
+              ellipse(0.026 * tooth, 0.02 * tooth, {
+                key: "eggTooth",
+                at: add(tip, [-0.035, 0.022]),
+                fill: "#fffdf6",
+                stroke: "#8a7a5c",
+                width: 0.006,
+              }),
+            ]
+          : []),
+      ]),
+    ]),
+  ];
+  const out =
+    stage >= 2
+      ? [group({ key: "chick", at: [0.2 * (1 - t), GROUND] }, bird)]
+      : drawHatching(stage, young, GROUND, b.plumage.beak, bird, b.outline);
+  return [
+    group(
+      {
+        key: rootKey,
+        trueColor: true,
+        scaleWidth: true,
+        ...(b.facing === "left" ? { scale: [-1, 1] as Vec } : {}),
+      },
+      out,
+    ),
+  ];
+}
+
+/**
+ * A pelican's lower mandible with its pouch of skin: slung a little
+ * under the beak, and wide and deep as it scoops.
+ */
+function pouchUnder(len: number, base: number, open: number): Vec[] {
+  const deep = lerp(0.1, 0.42, open) * len;
+  const line = P.smooth([
+    [len * 0.94, -base * 0.1],
+    [len * 0.72, -base * 0.2 - 0.45 * deep],
+    [len * 0.36, -base * 0.3 - deep],
+    [0, -base * 0.3 - 0.75 * deep],
+    [-0.1 * len, -base * 0.1],
+  ]);
+  return Array.from({ length: 17 }, (_, i) => P.pointAt(line, i / 16)!);
+}
+
+/** Where a tail's feathers open from, moved in under the body as it rises. */
+function wheelRoot(r: Rig, t: number): Vec {
+  return add(r.rump, scaled(add(r.body, scaled(r.rump, -1)), 0.55 * t));
+}
+
+/** A point on an opening tail: its tip at rest, then up on the wheel behind the back. */
+function wheelTip(r: Rig, open: number, tailDir: number): Vec {
+  const t = smoothstep(open);
+  return add(
+    wheelRoot(r, t),
+    turn([r.b.tail * lerp(1, 0.75, t), 0], lerp(tailDir, 132, t)),
+  );
+}
+
+/**
+ * A tail raised in a wheel behind the bird as it displays, `open` 0 to
+ * 1: from trailing in a sheaf behind it to a disc of feathers standing
+ * over its back, turned to you. A train's feathers end in eyes.
+ */
+function drawWheel(
+  r: Rig,
+  color: string,
+  open: number,
+  tailDir: number,
+): Element {
+  const { b } = r;
+  const eyed = b.tailTip === "train";
+  const t = smoothstep(open);
+  const tones = tonesOf(color);
+  const rows = eyed ? 3 : 1;
+  const out: Element[] = [];
+  const root = wheelRoot(r, t);
+  for (let row = 0; row < rows; row++) {
+    const n = eyed ? 17 - row : 15;
+    const length = b.tail * (eyed ? 1 - 0.2 * row : 1) * lerp(1, 0.92, t);
+    for (let i = 0; i < n; i++) {
+      const u = n === 1 ? 0.5 : i / (n - 1);
+      const trailing = tailDir + lerp(-7, 7, u);
+      const raised = lerp(196, -16, u);
+      const angle = lerp(trailing, raised, t);
+      const w = length * lerp(0.07, eyed ? 0.085 : 0.12, t);
+      const shade =
+        i % 2 === 0 ? tones.base : mix(tones.base, tones.shade, 0.5);
+      const reach = length * lerp(0.82 + 0.18 * libm.sin(Math.PI * u), 1, t);
+      out.push(
+        group({ key: `feather${row}_${i}`, at: root, rotate: angle }, [
+          path(
+            P.smooth(
+              [
+                [0, 0.2 * w],
+                [0.6 * reach, 0.9 * w],
+                [0.93 * reach, w],
+                [reach, 0],
+                [0.93 * reach, -w],
+                [0.6 * reach, -0.9 * w],
+                [0, -0.2 * w],
+              ],
+              true,
+            ),
+            { key: "vane", ...filledFor(b)(shade) },
+          ),
+          ...(eyed
+            ? (
+                [
+                  [0.95, 0.75, "#b98a3c"],
+                  [0.68, 0.52, "#3a9a94"],
+                  [0.4, 0.3, "#1f2f74"],
+                ] as const
+              ).map(([a, c, fill], k) =>
+                ellipse(a * w, c * w, {
+                  key: ["eyeOuter", "eyeMiddle", "eyeInner"][k]!,
+                  at: [0.9 * reach, 0],
+                  fill,
+                  stroke: null,
+                }),
+              )
+            : [
+                path(
+                  P.smooth(
+                    ribbon(
+                      [
+                        [0.84 * reach, -0.86 * w],
+                        [0.88 * reach, 0],
+                        [0.84 * reach, 0.86 * w],
+                      ],
+                      [0.07 * reach, 0.07 * reach],
+                    ),
+                    true,
+                  ),
+                  { key: "barFeather", fill: tones.shade, stroke: null },
+                ),
+              ]),
+        ]),
+      );
+    }
+  }
+  return group({ key: "tail" }, out);
+}
+
 /** Where the beak opens, in the figure's frame facing right. */
 function gapeOf(r: Rig): Vec {
   const R = r.b.head;
@@ -2464,6 +2799,27 @@ export function avianAnchors(
   b: AvianBuild,
   who = "Avian",
 ): Record<string, Vec> {
+  if (b.stage !== undefined && b.young !== undefined) {
+    if (b.stage < 1.7) {
+      return {};
+    }
+    const { stage, young, ...adult } = b;
+    const t = clamp(stage - 2);
+    const chick = chickOf(adult, young);
+    const size = lerp(CHICK_SIZE, 1, t);
+    const side = b.facing === "left" ? -1 : 1;
+    return Object.fromEntries(
+      Object.entries(
+        avianAnchors(t === 0 ? chick : grownBy(chick, adult, t), who),
+      ).map(([k, v]) => [
+        k,
+        [
+          v[0] * size + side * 0.2 * (1 - t),
+          GROUND + (v[1] - GROUND) * size,
+        ] as Vec,
+      ]),
+    );
+  }
   const r = solve(b, who);
   const front = b.face === "front";
   const notch =
@@ -2482,10 +2838,13 @@ export function avianAnchors(
       : add(r.head, turn([0.36 * b.head, 0.18 * b.head], r.look)),
     head: add(r.head, [0, b.head * (front ? 0.9 : 1)]),
     wing: add(r.shoulder, turn([b.wing * 0.5, 0], wingAngle)),
-    tail: add(
-      r.rump,
-      turn([b.tail * (b.tailTip === "plumes" ? 0.85 : 1), 0], tailDir),
-    ),
+    tail:
+      (b.fan ?? 0) > 0
+        ? wheelTip(r, b.fan!, tailDir)
+        : add(
+            r.rump,
+            turn([b.tail * (b.tailTip === "plumes" ? 0.85 : 1), 0], tailDir),
+          ),
     feet: standingFoot(r),
     belly: r.body,
     ...(r.neck === null ? {} : { neck: r.neck[r.neck.length >> 1]! }),
@@ -2534,7 +2893,13 @@ function standingFoot(r: Rig): Vec {
 
 /** Whether a build has a form whose box holds every mood and step. */
 function grown(b: AvianBuild): boolean {
-  return b.longNeck !== undefined || isLong(b) || b.flippers === true;
+  return (
+    b.tailTip === "fan" ||
+    b.tailTip === "train" ||
+    b.longNeck !== undefined ||
+    isLong(b) ||
+    b.flippers === true
+  );
 }
 
 /**
@@ -2623,6 +2988,18 @@ function grownBounds(b: AvianBuild): [number, number, number, number] {
       }
     }
   }
+  if (b.tailTip === "fan" || b.tailTip === "train") {
+    // Room for the wheel it raises.
+    const r = solve({ ...b, pose: "perch", amount: 1, from: null });
+    const x = lerp(r.rump[0], r.body[0], 0.55);
+    const y = lerp(r.rump[1], r.body[1], 0.55);
+    box = [
+      Math.min(box[0], x - b.tail),
+      box[1],
+      Math.max(box[2], x + b.tail),
+      Math.max(box[3], y + b.tail),
+    ];
+  }
   return [box[0] - 0.05, GROUND, box[2] + 0.05, box[3] + 0.05];
 }
 
@@ -2634,6 +3011,10 @@ function grownBounds(b: AvianBuild): [number, number, number, number] {
 export function avianBounds(
   b: AvianBuild,
 ): readonly [number, number, number, number] {
+  if (b.stage !== undefined) {
+    const { stage: _s, young: _y, ...adult } = b;
+    return avianBounds(adult);
+  }
   if (grown(b)) {
     const box = grownBounds(b);
     return b.facing === "left" ? mirrored(box) : box;
@@ -2716,6 +3097,11 @@ const colors = z
     mandible: z.string().optional(),
     billTip: z.string().optional(),
     thigh: z.string().optional(),
+    vent: z.string().optional(),
+    nape: z.string().optional(),
+    bars: z.string().optional(),
+    shoulder: z.string().optional(),
+    knob: z.string().optional(),
   })
   .default({});
 
@@ -2731,6 +3117,8 @@ const props = z.object({
   tufts: z.boolean().default(false),
   /** A comb and wattles, in this color. */
   comb: z.string().optional(),
+  /** Wattles alone, in this color. */
+  wattles: z.string().optional(),
   /** Degrees the tail is carried up. */
   tailUp: z.number().min(-30).max(90).optional(),
   iris: z.string().optional(),
@@ -2772,9 +3160,25 @@ const props = z.object({
   /** How low it crouches, poised to strike, 0 to 1. */
   crouch: z.number().optional(),
   stride: z.number().default(0),
+  /** Strikes of the beak, counted, as a woodpecker's on a trunk. */
+  peck: z.number().default(0),
+  /** A fan tail or a train raised in display, 0 to 1. */
+  fan: z.number().min(0).max(1).default(0),
   /** The leg's bones drawn through the feathers. */
   bones: z.boolean().default(false),
   perch: z.boolean().default(false),
+  /** Its stage by name, or as a number from 0, the egg, to 3, the adult. */
+  stage: z
+    .union([z.enum(BIRD_STAGES), z.number().min(0).max(3)])
+    .default("adult"),
+  /** Its egg and its downy chick, for a bird whose chicks hatch able to stand. */
+  young: z
+    .strictObject({
+      egg: z.string(),
+      down: z.string(),
+      cap: z.string().optional(),
+    })
+    .optional(),
   facing: z.enum(["right", "left"]).default("right"),
 });
 
@@ -2814,16 +3218,42 @@ const MARKS = [
   "mandible",
   "billTip",
   "thigh",
+  "vent",
+  "nape",
+  "bars",
+  "shoulder",
+  "knob",
 ] as const;
+
+/** A stage by its name or its number, as a number from 0 to 3. */
+const stageNumber = (v: Props["stage"]): number =>
+  typeof v === "number" ? v : BIRD_STAGES.indexOf(v);
 
 /** The build, and while a set moves its pose, the pose it left. */
 function buildIn(p: Props, ctx: RenderContext | undefined): AvianBuild {
-  const b = buildOf(p);
   const was = ctx?.between;
   if (was === undefined) {
-    return b;
+    return buildOf(p);
   }
   const from = was.from as Props;
+  const [s0, s1] = [stageNumber(from.stage), stageNumber(p.stage)];
+  if (s0 !== s1) {
+    // A stage moved is hatching and growing: what the grown bird is
+    // asked to do waits until it is one.
+    const { wings: _w, mouth: _m, head: _h, neck: _n, crouch: _c, ...rest } = p;
+    return buildOf({
+      ...rest,
+      mood: "calm",
+      pose: "perch",
+      flap: 0,
+      stride: 0,
+      peck: 0,
+      fan: 0,
+      bones: false,
+      stage: lerp(s0, s1, was.t),
+    });
+  }
+  const b = buildOf(p);
   return { ...b, from: { pose: from.pose, amount: from.amount, t: was.t } };
 }
 
@@ -2839,8 +3269,62 @@ function moodOf(p: Props): AvianMood {
   return m;
 }
 
+/** What a bird before it is grown cannot do or is not drawn doing. */
+function refuseYoung(p: Props, stage: number): void {
+  const refuse = (prop: string, why: string): never => {
+    throw new RenderError(why, prop);
+  };
+  if (p.young === undefined) {
+    refuse(
+      "stage",
+      `this bird's young are not drawn, so it is always an adult: leave "stage" out, name a species whose build has its young (scene_library {"assets": "chick"}), or say what they look like, as {"young": {"egg": "#e8cfae", "down": "#f2d265"}}`,
+    );
+  }
+  const what =
+    stage < 0.5 ? "an egg" : stage < 1.5 ? "a hatching egg" : "a chick";
+  for (const [k, off] of [
+    ["pose", p.pose === "perch"],
+    ["mood", p.mood === "calm"],
+    ["face", p.face === "side"],
+    ["flap", p.flap === 0],
+    ["stride", p.stride === 0],
+    ["peck", p.peck === 0],
+    ["fan", p.fan === 0],
+    ["bones", !p.bones],
+  ] as const) {
+    if (!off) {
+      refuse(
+        k,
+        `${what} is drawn calm and from the side, where it is, and "${k}" is the grown bird's: leave "${k}" out, or give "stage": "adult"`,
+      );
+    }
+  }
+}
+
 /** What this bird's body cannot do, refused in words naming the prop. */
 function refusals(p: Props): void {
+  if (p.peck !== 0 && p.pose !== "perch") {
+    throw new RenderError(
+      `"peck" counts strikes of a perched bird's beak: leave "pose" out; a bird feeding at the ground is "pose": "peck"`,
+      "peck",
+    );
+  }
+  if (p.fan > 0 && p.tail !== "fan" && p.tail !== "train") {
+    throw new RenderError(
+      `"fan" raises a tail that opens in a wheel, as a turkey's or a peacock's, and this bird's does not: leave "fan" out, or give "tail": "fan"`,
+      "fan",
+    );
+  }
+  if (p.fan > 0 && p.pose !== "perch") {
+    throw new RenderError(
+      `a bird fans its tail standing: leave "pose" out, or "fan"`,
+      "fan",
+    );
+  }
+  const stage = stageNumber(p.stage);
+  if (stage < 3) {
+    refuseYoung(p, stage);
+  }
   const long = p.proportions.neck > 1 && p.face !== "front";
   if (p.retract && !long) {
     throw new RenderError(
@@ -2906,6 +3390,19 @@ function refusals(p: Props): void {
   }
 }
 
+/**
+ * A strike of the beak as a share of a count: drawn back, below 0, then
+ * thrown forward to 1 and back to rest.
+ */
+function struck(peck: number): number {
+  const p = peck === 0 ? 0 : cycle(peck).phase;
+  return p < 0.5
+    ? -0.8 * smoothstep(p / 0.4)
+    : p < 0.66
+      ? lerp(-0.8, 1, smoothstep((p - 0.5) / 0.16))
+      : 1 - smoothstep((p - 0.7) / 0.3);
+}
+
 function buildOf(p: Props): AvianBuild {
   const q = p.proportions;
   const mood = moodOf(p);
@@ -2916,7 +3413,7 @@ function buildOf(p: Props): AvianBuild {
   const build: AvianBuild = {
     along: BASE.along * q.length,
     across: BASE.across * q.girth,
-    tilt: p.posture,
+    tilt: p.posture - 13 * struck(p.peck),
     head: BASE.head * q.head,
     // A wader's long legs stand the body twice as high.
     rise: BASE.rise * q.height * (long ? LONG_LEGS : 1),
@@ -2924,6 +3421,7 @@ function buildOf(p: Props): AvianBuild {
     bill: BASE.bill * q.beak,
     face: p.face,
     ...(p.comb === undefined ? {} : { comb: named(p.comb, {}) }),
+    ...(p.wattles === undefined ? {} : { wattles: named(p.wattles, {}) }),
     ...(p.tailUp === undefined ? {} : { tailUp: p.tailUp }),
     wing: BASE.wing * q.wing,
     tail: BASE.tail * q.tail,
@@ -2942,7 +3440,7 @@ function buildOf(p: Props): AvianBuild {
     flap: p.flap,
     mouth: p.mouth ?? mood.mouth,
     eyes: p.eyes,
-    headTip: p.head ?? mood.head,
+    headTip: (p.head ?? mood.head) + 9 * struck(p.peck),
     neck: p.neck ?? mood.neck,
     perch: p.perch,
     facing: p.facing,
@@ -2958,6 +3456,19 @@ function buildOf(p: Props): AvianBuild {
     ...(crouch === 0 ? {} : { crouch }),
     ...(p.stride === 0 ? {} : { stride: p.stride }),
     ...(p.bones ? { bones: true } : {}),
+    ...(p.fan === 0 ? {} : { fan: p.fan }),
+    ...(stageNumber(p.stage) >= 3 || p.young === undefined
+      ? {}
+      : {
+          stage: stageNumber(p.stage),
+          young: {
+            egg: named(p.young.egg, {}),
+            down: named(p.young.down, {}),
+            ...(p.young.cap === undefined
+              ? {}
+              : { cap: named(p.young.cap, {}) }),
+          },
+        }),
   };
   return p.span === undefined ? build : spanned(build, p.span);
 }
@@ -2990,20 +3501,37 @@ const LONG_LEGS = 2.2;
 
 export const Avian = component({
   describe:
-    'A bird. Built from its parts, in profile: asset names a species, a ready build, as scene_library {"assets": "…"} finds them; the props given beside it change its build. face: side, or front (a facial disc and both eyes turned to you, the beak pointing down, feet apart, whichever way its body faces); beak: short, hook, long, flat, bent (a filter bill, bent down at the middle); tail: notched, square, pointed, plumes (loose, drooping); tufts: true (ear tufts on a front face, a crest on a side one); comb: a color for a comb and wattles; tailUp: degrees the tail is carried up; iris: a color, for a great round eye; brow (shading the eye) and talons (hooked claws): true; markings: none, bars, spots on the breast. legs: short, long (a wader\'s, bending backward at the ankle), or running (an ostrich\'s: stout, the thighs bare; it never flies); feet: perching, webbed, twotoed (a runner\'s); loose: true (soft feathers, wings of plumes); lashes: true; flippers: true (stiff, narrow wings, a penguin\'s); span: wingspan over length, bill to tail, as references give both, sets how far open wings reach in flight. posture: degrees the body leans up when perched (26, to 80 nearly upright). proportions scales length, girth, head, skull (its length), beak, wing, tail and height (legs) from 1, eye, and neck from 1 to a long S (20); retract: true folds a long neck back in flight. color is its back and wings; plumage gives breast, face, legs, beak, tail and wing colors, each taken from the back unless given, and cheek (pale under a dark hood, parted by a dark stripe from the eye, a falcon\'s), throat (a hummingbird\'s gorget), collar (a ring at the neck, a drake mallard\'s), neck, ear (a patch behind the eye), eyeRing, stripe (from the beak round the eye to the throat), crown (from the beak over the eye to the nape), band (across the breast), primaries (the flight feathers), mandible (the lower), billTip and thigh (running legs\' bare ones); outline: a color for a cartoon line, heavy round the bird and thin inside; without one, figures are flat, parts told apart by tone: use it sparingly, to stand a figure off a busy picture. pose: perch, peck (feeding, at the ground or the water), fly, swim (underwater), rest (on one leg), toboggan (on the belly, flippers only), run and lie (on the belly, the neck along the ground), on long or running legs; amount (0 to 1) carries it in. mood: calm, alert, stalking, display; crouch (0 to 1) lowers it. stride counts steps (animate a param from 0 to 3 for three), a bird on short legs rocking side to side, its wings swinging out. wings (0 folded to 1 raised) and flap (count wingbeats: animate a param from 0 to 3 for three) move the wings; mouth (0 to 1) opens the beak; eyes (1 open, 0 shut); head tips the head up by degrees; neck (0 to 1) stretches it, as in a gulp; each given wins over the mood\'s. perch: true draws a branch under its feet. bones: true draws the leg\'s bones through the feathers, the femur and the knee inside the body above the ankle. facing: right or left. Anchors: beak (its tip), mouth, eye, head (its top), wing, tail (its tip), feet, belly, neck (its middle) on a long neck, and knee with bones. Keyed parts include head, beak, eye, wing, tail, body, breast, leg, and as built neck, ankle, knee and femur (with bones), web, earPatch, eyeRing, stripe, crown, band, primaries. An invisible path keyed "gullet" runs from the mouth to the belly, so {"along": "bird.gullet", "param": "s", "orient": true} swallows prey head first.',
+    'A bird. Built from its parts, in profile: asset names a species, a ready build, as scene_library {"assets": "…"} finds them; the props given beside it change its build. face: side, or front (a facial disc and both eyes turned to you, the beak pointing down, feet apart, whichever way its body faces); beak: short, hook, long, flat, bent (a filter bill, bent down at the middle), cone (a seed-cracker\'s), pouched (its pouch fills as the mouth opens); tail: notched, square, pointed, plumes (loose, drooping), fan or train (fan, 0 to 1, raises either in a wheel, the train one of eyes); tufts: true (ear tufts on a front face, a crest on a side one); comb: a color for a comb and wattles (wattles: them alone); tailUp: degrees the tail is carried up; iris: a color, for a great round eye; brow (shading the eye) and talons (hooked claws): true; markings: none, bars, spots on the breast. legs: short, long (a wader\'s, bending backward at the ankle), or running (an ostrich\'s: stout, the thighs bare; it never flies); feet: perching, webbed, twotoed (a runner\'s); loose: true (soft feathers, wings of plumes); lashes: true; flippers: true (stiff, narrow wings, a penguin\'s); span: wingspan over length, bill to tail, as references give both, sets how far open wings reach in flight. posture: degrees the body leans up when perched (26, to 80 nearly upright). proportions scales length, girth, head, skull (its length), beak, wing, tail and height (legs) from 1, eye, and neck from 1 to a long S (20); retract: true folds a long neck back in flight. color is its back and wings; plumage gives breast, face, legs, beak, tail and wing colors, each taken from the back unless given, and cheek (pale under a dark hood, parted by a dark stripe from the eye, a falcon\'s), throat (a hummingbird\'s gorget), collar (a ring at the neck, a drake mallard\'s), neck, ear (a patch behind the eye), eyeRing, stripe (from the beak round the eye to the throat), crown (from the beak over the eye to the nape), band (across the breast), primaries (the flight feathers), mandible (the lower), billTip, vent (under the tail), nape, shoulder and bars (on the folded wing), knob (on the beak) and thigh (running legs\' bare ones); outline: a color for a cartoon line, heavy round the bird and thin inside; without one, figures are flat, parts told apart by tone: use it sparingly, to stand a figure off a busy picture. pose: perch, peck (feeding, at the ground or the water), fly, swim (underwater), rest (on one leg), toboggan (on the belly, flippers only), run and lie (on the belly, the neck along the ground), on long or running legs; amount (0 to 1) carries it in. mood: calm, alert, stalking, display; crouch (0 to 1) lowers it. peck counts strikes of a perched bird\'s beak. stride counts steps (animate a param from 0 to 3 for three), a bird on short legs rocking side to side, its wings swinging out. wings (0 folded to 1 raised) and flap (count wingbeats: animate a param from 0 to 3 for three) move the wings; mouth (0 to 1) opens the beak; eyes (1 open, 0 shut); head tips the head up by degrees; neck (0 to 1) stretches it, as in a gulp; each given wins over the mood\'s. perch: true draws a branch under its feet. stage: egg, hatching, chick or adult (the default), or a number 0 to 3, for a bird whose young are drawn: animate it, or set a stage name over a few seconds: the chick chips round the blunt end of the egg with its egg tooth, pushes the end off, climbs out and grows up; egg and chick are drawn larger than beside the adult. young, which a species that has it gives, colors them: egg, down and cap (the crown and back). bones: true draws the leg\'s bones through the feathers, the femur and the knee inside the body above the ankle. facing: right or left. Anchors: beak (its tip), mouth, eye, head (its top), wing, tail (its tip, or on its wheel), feet, belly, neck (its middle) on a long neck, and knee with bones. Keyed parts include head, beak, eye, wing, tail, body, breast, leg, and as built neck, ankle, knee and femur (with bones), web, earPatch, eyeRing, stripe, crown, band, primaries; of the young, egg, crack, eggTooth, shell, shellEnd, chick. An invisible path keyed "gullet" runs from the mouth to the belly, so {"along": "bird.gullet", "param": "s", "orient": true} swallows prey head first.',
   props,
   presets: "asset",
   fixes: { outline: "outline" },
-  blends: ["pose", "amount"],
+  blends: ["pose", "amount", "stage"],
   render: (p: Props, ctx) => drawAvian(buildIn(p, ctx), "bird", "Avian", true),
   anchors: (p: Props, ctx) => avianAnchors(buildIn(p, ctx)),
-  absent: (p: Props) =>
-    p.bones
-      ? {}
-      : {
-          knee: KNEE_HIDDEN,
-          femur: KNEE_HIDDEN,
-        },
+  absent: (p: Props): Record<string, string> => {
+    const at = stageNumber(p.stage);
+    return {
+      ...(p.bones ? {} : { knee: KNEE_HIDDEN, femur: KNEE_HIDDEN }),
+      ...(at < 1.7
+        ? Object.fromEntries(
+            [
+              "beak",
+              "mouth",
+              "eye",
+              "head",
+              "wing",
+              "tail",
+              "feet",
+              "belly",
+              "neck",
+            ].map((k) => [
+              k,
+              `the chick is in its egg or coming out of it, so its ${k} has no point yet: it has one from "stage": "chick" (2), and stage is ${Math.round(at * 100) / 100} here`,
+            ]),
+          )
+        : {}),
+    };
+  },
   bounds: (p: Props) => avianBounds(buildOf(p)),
 });
 

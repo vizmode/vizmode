@@ -15,6 +15,7 @@ import type { SpeciesBody } from "../src/species.ts";
 import {
   BUILD_PROPS,
   PLAN_PARTS,
+  PLAN_SHOWS,
   overBuild,
   speciesProblems,
 } from "../src/species.ts";
@@ -136,6 +137,7 @@ void suite("Arachnid", () => {
     const builds = [
       { markings: "cross", spinnerets: true, mood: "threat" },
       { ...SCORPION, mood: "threat" },
+      { weaves: "orb", web: true },
     ];
     const k = new Set(builds.flatMap((b) => [...keys(draw(b))]));
     for (const [part] of PLAN_PARTS.Arachnid!) {
@@ -340,6 +342,12 @@ void suite("Arachnid", () => {
         ...keys(await drawn({ asset: name })),
         ...keys(await drawn({ asset: name, mood: "threat" })),
       ]);
+      for (const shown of PLAN_SHOWS.Arachnid!) {
+        const f = await drawn({ asset: name, ...shown });
+        if (errors(f).length === 0) {
+          keys(f).forEach((key) => k.add(key));
+        }
+      }
       for (const p of s.parts) {
         assert.ok(k.has(p.key), `${name}.${p.key}`);
       }

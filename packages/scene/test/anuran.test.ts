@@ -22,6 +22,7 @@ import type { SpeciesBody } from "../src/species.ts";
 import {
   BUILD_PROPS,
   PLAN_PARTS,
+  PLAN_SHOWS,
   overBuild,
   speciesProblems,
 } from "../src/species.ts";
@@ -222,6 +223,7 @@ void suite("Anuran", () => {
       },
       { toes: "pads", webbing: "half", hop: 0.5, flank: "#3a68b4" },
       { view: "above" },
+      { shoot: 0.42 },
       { stage: "tadpole" },
       { stage: 1.6, view: "above" },
       { stage: "egg", spawn: "clutch" },
@@ -586,6 +588,12 @@ void suite("Anuran", () => {
           )
         ).flatMap((f) => [...keys(f)]),
       );
+      for (const shown of PLAN_SHOWS.Anuran!) {
+        const f = await drawn({ asset: name, ...shown });
+        if (errors(f).length === 0) {
+          keys(f).forEach((key) => k.add(key));
+        }
+      }
       for (const p of s.parts) {
         assert.ok(k.has(p.key), `${name}.${p.key}`);
       }

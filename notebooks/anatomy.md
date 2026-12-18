@@ -1267,12 +1267,12 @@ The figures were chosen system by system. `core/test/anatomy-questions.ts` measu
 
 | first answer                                        | before | after |
 | --------------------------------------------------- | -----: | ----: |
-| found: the figure, with every part                  |     53 |   100 |
-| found, but another figure came first                |     63 |    30 |
+| found: the figure, with every part                  |     53 |   101 |
+| found, but another figure came first                |     63 |    29 |
 | drawn, but without a part the explanation points at |     24 |    21 |
 | not drawn                                           |     21 |    10 |
 
-**How far to trust the 100.** The search was tuned on these questions, and which figures to draw was chosen from them, so they flatter it. 45 more (`HELD_OUT`) were written afterward and not tuned on:
+**How far to trust the 101.** The search was tuned on these questions, and which figures to draw was chosen from them, so they flatter it. 45 more (`HELD_OUT`) were written afterward and not tuned on:
 
 | first answer         | before | after |
 | -------------------- | -----: | ----: |

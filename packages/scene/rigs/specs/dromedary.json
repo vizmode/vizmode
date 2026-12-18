@@ -13,7 +13,6 @@
     "muzzleEnd": "split",
     "humps": 1,
     "lashes": true,
-    "gait": "pace",
     "gape": 28,
     "proportions": {
       "height": 1.75,
@@ -40,7 +39,11 @@
     },
     "color": "#c99a62",
     "accent": "#9a6b3e",
-    "skin": "#a97c58"
+    "skin": "#a97c58",
+    "walks": {
+      "lag": 0.1,
+      "down": 0.65
+    }
   },
   "terms": {
     "common": [
@@ -53,7 +56,7 @@
     "scientific": ["Camelus dromedarius"],
     "ncbitaxon": ["NCBITaxon:9838"]
   },
-  "sources": ["wikipedia"],
+  "sources": ["wikipedia", "dagg_memoir"],
   "cites": [
     {
       "source": "wikipedia",
@@ -64,6 +67,11 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Camelidae",
       "facts": "a split upper lip; two-toed feet with nails and soft pads; it rests on its knees, its legs folded under it"
+    },
+    {
+      "source": "dagg_memoir",
+      "url": "https://anneinnisdaggfoundation.org/zoologist",
+      "facts": "the pace at medium speeds, rather than the trot; its walk is more pace-like than that of other mammals"
     }
   ],
   "checked": [

@@ -28,6 +28,7 @@ import type {
 import { CONDITIONS_AT, CONDITION_NAMES } from "@vizmode/scene/conditions";
 import { FMA_CLASSES, FMA_CLASS_NAMES } from "@vizmode/scene/fma-classes";
 import { TAXA, TAXON_NAMES } from "@vizmode/scene/taxa";
+import { WAYS, WAY_WORDS } from "@vizmode/scene/ways";
 import { guidePageFor } from "./guides.ts";
 
 /** An asset as the index holds it: its head, and its current version. */
@@ -230,10 +231,11 @@ function conditionsOf(
 }
 
 /**
- * The words of the groups a species' taxon belongs to, beyond the words
- * of its own names: what the index finds it by besides them. They come
- * from a table made from NCBI Taxonomy when the index is built, never
- * from the asset, as a part's classes do.
+ * The words of the groups a species' taxon belongs to, and of where it
+ * lives and how it feeds, beyond the words of its own names: what the
+ * index finds it by besides them. They come from tables, made from NCBI
+ * Taxonomy (taxa.ts) and the Animal Diversity Web (ways.ts), when the
+ * index is built, never from the asset, as a part's classes do.
  */
 function taxonWords(asset: Asset): string | undefined {
   const terms = asset.terms ?? {};
@@ -251,6 +253,14 @@ function taxonWords(asset: Asset): string | undefined {
         if (!own.has(w) && !STOP.has(w)) {
           words.add(w);
         }
+      }
+    }
+  }
+  if (asset.kind === "species") {
+    for (const i of WAYS[asset.name] ?? []) {
+      const w = WAY_WORDS[i]!;
+      if (!own.has(w)) {
+        words.add(w);
       }
     }
   }
@@ -509,6 +519,71 @@ const STOP = new Set([
   "with",
 ]);
 
+/**
+ * What a question says of any animal or plant: "what eats what", "why
+ * ostriches have long legs", "the difference between a frog and a toad".
+ */
+const SAID_OF_ANY = new Set([
+  "be",
+  "been",
+  "between",
+  "did",
+  "differ",
+  "difference",
+  "differences",
+  "different",
+  "eat",
+  "eating",
+  "eats",
+  "get",
+  "gets",
+  "had",
+  "has",
+  "have",
+  "kind",
+  "kinds",
+  "live",
+  "lives",
+  "living",
+  "move",
+  "moves",
+  "moving",
+  "not",
+  "so",
+  "some",
+  "them",
+  "there",
+  "use",
+  "used",
+  "uses",
+]);
+
+/**
+ * Two words that together say only what is asked of a thing: "the life
+ * cycle of a moth" and "the food chain in a pond" name the moth and the
+ * pond.
+ */
+const SAID_TOGETHER: ReadonlySet<string> = new Set([
+  "life cycle",
+  "life cycles",
+  "food chain",
+  "food chains",
+  "food web",
+  "food webs",
+]);
+
+/**
+ * Whether "fly" or "flies" is what a thing does, not the insect: after a
+ * plural ("how birds fly"), after "to" or a verb ("learn to fly", "can
+ * fly"), or after one thing named ("how a bird flies").
+ */
+function flies(all: readonly string[], i: number): boolean {
+  const before = all[i - 1] ?? "";
+  return all[i] === "fly"
+    ? plural(before) || ["to", "can", "not", "cannot"].includes(before)
+    : all[i] === "flies" && ["a", "an", "the"].includes(all[i - 2] ?? "");
+}
+
 /** A view a query asks for, by the words it may use. */
 const VIEW_ASKED: Readonly<Record<string, string>> = {
   front: "front",
@@ -653,8 +728,15 @@ function singulars(w: string): string[] {
   if (w.length > 5 && w.endsWith("uses")) {
     out.push(w.slice(0, -2));
   }
-  if (w === "teeth" || w === "feet") {
+  if (w === "teeth" || w === "feet" || w === "geese") {
     out.push(w.replace("ee", "oo"));
+  }
+  if (w === "mice" || w === "lice") {
+    out.push(w.replace("ice", "ouse"));
+  }
+  // "Leaves" is leaf, "wolves" wolf and "hooves" hoof.
+  if (w.length > 5 && w.endsWith("ves")) {
+    out.push(`${w.slice(0, -3)}f`);
   }
   return out;
 }
@@ -680,7 +762,7 @@ function wordsOf(text: string): string[] {
 /** Reads a query: its words, and the side and view it asks for. */
 export function parseQuery(text: string): Query {
   // A term asked for by its id, "CL:0000182", is one word, as indexed.
-  const all = wordsOf(text).flatMap((w, i, ws) =>
+  const all = wordsOf(text.replace(/n['’]t\b/gi, " not")).flatMap((w, i, ws) =>
     TERM_PREFIXES.has(w) && /^\d+$/.test(ws[i + 1] ?? "")
       ? [`${w}${ws[i + 1]}`]
       : TERM_PREFIXES.has(ws[i - 1] ?? "") && /^\d+$/.test(w)
@@ -720,8 +802,17 @@ export function parseQuery(text: string): Query {
       view = w === "side" && view !== undefined ? view : VIEW_ASKED[w];
       continue;
     }
-    if (STOP.has(w)) {
-      ofParts ||= w === "parts";
+    ofParts ||= w === "parts";
+    if (
+      STOP.has(w) ||
+      SAID_OF_ANY.has(w) ||
+      SAID_TOGETHER.has(`${w} ${all[i + 1]}`) ||
+      SAID_TOGETHER.has(`${all[i - 1]} ${w}`)
+    ) {
+      continue;
+    }
+    if (flies(all, i)) {
+      words.push(["wing"]);
       continue;
     }
     // A word ending in a consonant and "y" also asks for its plural in
@@ -1008,6 +1099,42 @@ function namesPart(e: CatalogEntry, q: Query): boolean {
   );
 }
 
+const WAYS_SAID: ReadonlySet<string> = new Set(WAY_WORDS);
+
+/**
+ * How wholly a query names a species, 0 to 1, by what it is ("cow", and
+ * "jellyfish" of the lion's mane jellyfish, never "lion") or by a kind it
+ * is of ("monkeys"): such a question is about that animal or plant,
+ * whatever part of it is asked of, so "why flamingos stand on one leg" is
+ * no question of the human leg. The more of its name is asked the more
+ * it is meant: the lion, for "lions", before the sea lion. Several words
+ * all of its name name it, whichever they are: "lion's mane" is the
+ * jellyfish. Where a species lives names none.
+ */
+function speciesShare(e: CatalogEntry, q: Query): number {
+  const asked = q.words.map((group) => group[0] ?? "");
+  const met = (w: string) => asked.some((a) => whole(w, a));
+  const kinds = wordsOf(e.kinds ?? "").filter((w) => !WAYS_SAID.has(w));
+  let share = kinds.some(met) ? 0.5 : 0;
+  // By its title, or another name it goes by: "sea star".
+  for (const name of [e.title, ...e.terms]) {
+    const words = wordsOf(name).filter((w) => !STOP.has(w));
+    if (
+      asked.length > 1 &&
+      asked.every((a) => words.some((w) => whole(w, a)))
+    ) {
+      return 1;
+    }
+    if (words.slice(-1).some(met)) {
+      share = Math.max(
+        share,
+        0.5 + (0.5 * words.filter(met).length) / words.length,
+      );
+    }
+  }
+  return share;
+}
+
 /**
  * Whether a query's words for a side or a view are of the name of one
  * part, with all its others: "left anterior descending artery" asks for
@@ -1037,6 +1164,9 @@ function namedShare(
   q: Query,
   named: readonly number[],
 ): number {
+  if (e.kind === "species") {
+    return speciesShare(e, q);
+  }
   if (e.parts.every((p) => p.share === undefined)) {
     return 0;
   }
@@ -1224,10 +1354,11 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
         keyof typeof WEIGHTS,
         number,
       ][]) {
-        // A plural is met by an asset's name only in the plural, and
-        // so is its singular, an alternate.
+        // A plural is met by a figure's name only in the plural, and
+        // so is its singular, an alternate. A species is named in the
+        // singular and stands for its kind.
         const meet =
-          col === "name"
+          col === "name" && e.kind !== "species"
             ? (w: string, a: string) => names(w, a, group[0])
             : meets;
         if (altWords.every((a) => words[col].some((w) => meet(w, a)))) {

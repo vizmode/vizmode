@@ -1,0 +1,62 @@
+{
+  "name": "buff_tailed_bumblebee",
+  "title": "Buff-tailed bumblebee",
+  "plan": "Insect",
+  "build": {
+    "antennae": "elbowed",
+    "mouth": "lapping",
+    "wings": "membranous",
+    "rest": "folded",
+    "waist": "broad",
+    "abdomen": "plump",
+    "markings": "bands",
+    "bandRings": [2],
+    "tip": "#efe6d2",
+    "sting": true,
+    "hairs": true,
+    "ocelli": true,
+    "proportions": {
+      "length": 0.82,
+      "girth": 1.45,
+      "head": 0.82,
+      "thorax": 1.0,
+      "abdomen": 1.0,
+      "legs": 0.8,
+      "eye": 0.72,
+      "antennae": 0.7,
+      "wings": 0.95
+    },
+    "color": "#2a2320",
+    "head": "#231e1b",
+    "thorax": "#2b2421",
+    "abdomenColor": "#2a2320",
+    "legs": "#1f1a18",
+    "eye": "#1c1816",
+    "accent": "#e6b43a",
+    "wing": "#dfe4e2",
+    "veins": "#4a3c30",
+    "hair": "#4a4038",
+    "collar": "#e6b43a",
+    "pile": "body"
+  },
+  "terms": {
+    "common": ["bumblebee", "bumble bee", "buff-tailed bumblebee"],
+    "scientific": ["Bombus terrestris"],
+    "ncbitaxon": ["NCBITaxon:30195"]
+  },
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Bombus_terrestris",
+      "facts": "one of the most numerous bumblebees in Europe; queens 20 to 22 mm long, workers 11 to 17 mm; yellowish bands; the queen's tail buff-white, the workers' white; nests mostly underground, as in old rodent dens"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Insect with its parts labeled, at rest and moving, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

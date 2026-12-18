@@ -44,7 +44,8 @@
     "belly": "#d8cdbf",
     "accent": "#e6ddd0",
     "muzzleColor": "#b7a892",
-    "gait": "hop"
+    "gait": "hop",
+    "underside": "tapered"
   },
   "terms": {
     "common": ["rabbit", "European rabbit", "domestic rabbit"],

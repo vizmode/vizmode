@@ -41,8 +41,12 @@
     "color": "#f3f0ea",
     "accent": "#1c1c1c",
     "muzzleColor": "#2b2725",
-    "runs": "gallop",
-    "tailTip": "#5a5350"
+    "tailTip": "#5a5350",
+    "walks": {
+      "lag": 0.25,
+      "down": 0.62
+    },
+    "runs": "gallop"
   },
   "terms": {
     "common": ["plains zebra", "common zebra", "zebra"],

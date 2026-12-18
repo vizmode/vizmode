@@ -46,7 +46,12 @@
     "belly": "#f3ece0",
     "muzzleColor": "#f3ece0",
     "tailTip": "#1d1612",
-    "runs": "rotary"
+    "walks": {
+      "lag": 0.25,
+      "down": 0.65
+    },
+    "runs": "rotary",
+    "underside": "tapered"
   },
   "terms": {
     "common": ["tiger"],

@@ -3598,7 +3598,124 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 - Cow, sheep, goat, pig, rhinoceros, hippopotamus, camel and rat run as they did, in a long trot or a pace: the studies read do not say how each gallops. Any of them takes `runs`.
 - Changing from a trot to a gallop, or from one lead to the other, and the slower transverse gallop of the dog, wolf and fox.
-- The older `walk` brings the feet down near hind, far fore, far hind, near fore, where an elephant, at least, walks near hind, near fore, far hind, far fore (Hutchinson and others 2006). Putting it right would redraw stories that have a walk in them.
+- The older `walk` brings the feet down near hind, far fore, far hind, near fore, where an elephant, at least, walks near hind, near fore, far hind, far fore (Hutchinson and others 2006). Putting it right would redraw stories that have a walk in them. Done since, as a walk each species names: "A true walk", below.
+
+## 2026-12-18: measured by what people ask, and a true walk (#240)
+
+### Measured by what people ask
+
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 216 things a child (105), a school student (70), a farmer (16), a biology student (14) and a pet owner (11) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+
+| what the library answers | before | after |
+| --- | ---: | ---: |
+| found first, with every part and motion | 74 | 135 |
+| found, but not first | 21 | 11 |
+| drawn, but not found | 15 | 4 |
+| drawn, but without a part or a motion asked of it | 29 | 13 |
+| not drawn | 77 | 53 |
+
+Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given.
+
+**How far to trust the 135.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 45 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name:
+
+| what the library answers | before | after |
+| --- | ---: | ---: |
+| found first, with every part and motion | 21 | 29 |
+| found, but not first | 5 | 4 |
+| drawn, but not found | 2 | 1 |
+| drawn, but without a part or a motion asked of it | 11 | 8 |
+| not drawn | 6 | 3 |
+
+That is 64% found first against 63%, so the rate holds, but the gain on new questions is smaller: 8 in 45, against 61 in 216.
+
+**Search.** Most of what was drawn and not found was said in words no entry held.
+
+- _Where it lives and how it feeds._ "What eats what in a pond" names no species. `scene/scripts/ways.ts` reads the keywords of each species' account in the Animal Diversity Web, its habitats, its food and how it behaves, and writes the plain words people ask by into `src/ways.ts`: 179 species, 51 words. As with the kinds of an animal (`taxa.ts`), they go in when the index is built and are never in the asset. The table is in the local index's key, whose format goes to 8.
+- _What a question says of any animal_ ("live", "eat", "difference between", "life cycle", "food chain") no longer counts as a word to find. "Fly" after a plural, a "to" or a "can" is what a thing does, not the insect.
+- _An animal named is what is asked about._ "Why flamingos stand on one leg" was answered with the human leg. A species its question names, by its name or its kind, now counts for as much as a figure most of whose drawing is the part asked for. By that, one of the anatomy's questions moved up as well (101 found, from 100).
+- Plurals: geese, mice, lice, leaves, wolves, hooves.
+
+### A true walk
+
+The old `walk` put the feet down near hind, far fore, far hind, near fore, stepping on diagonals. A walking mammal puts down a hind foot, then the fore of the same side, then the other side's two. `walks` gives a build that order with two measures: `lag`, the share of a stride by which a forefoot lands after the hind foot of its side, and `down`, the share each foot stays on the ground. It is a property of the build, as `runs` is, so a species takes it in a new version, and no older version or build by hand is redrawn. The smaller the lag, the nearer the walk is to a pace.
+
+| Walks as | lag | down | From |
+| --- | ---: | ---: | --- |
+| dog | 0.16 | 0.58 | measured: lag, Bishop and others 2008; down, Catavitello and others 2015 |
+| gray wolf, red fox | 0.16 | 0.58 | judged, after the dog |
+| cat | 0.25 | 0.65 | measured: Bishop and others 2008 |
+| lion, tiger, cheetah, leopard, jaguar, Smilodon | 0.25 | 0.65 | judged, after the cat |
+| horse | 0.25 | 0.62 | measured: Robilliard and others 2007 |
+| plains zebra, donkey | 0.25 | 0.62 | judged, after the horse |
+| cow | 0.26 | 0.66 | measured: Tijssen and others 2021 |
+| sheep, goat, pig | 0.26 | 0.66 | judged, after the cow |
+| giraffe | 0.14 | 0.70 | measured: Basu and others 2019 |
+| African bush elephant, woolly mammoth | 0.19 | 0.70 | measured of the elephant, Hutchinson and others 2006; the mammoth inferred from it |
+| house mouse | 0.25 | 0.70 | measured: Bellardita and Kiehn 2015, the order and the time down |
+| brown rat, the other small rodents, striped skunk | 0.25 | 0.70 | judged, after the mouse |
+| dromedary | 0.10 | 0.65 | judged. Dagg, who filmed camels, says only that their walk is more like a pace than other mammals' is |
+| white rhinoceros, polar bear, and the bears after it | 0.25 | 0.65 | judged: no source read gives them |
+
+The hippopotamus trots and the rabbit hops, as before. How high a foot swings, the ground it covers, and how the shoulders, hips and head ride over the feet are judged by looking.
+
+- _Pose `walk`_ holds mid-stride, and each whole count there is the same to the digit as none.
+- _Standing,_ `stride` eases out of the stance into the walk over its first quarter. The whole counts from one on are the same as each other, but not the same as standing: a walk never has all four feet down and square, and to end each count square would slide the feet that are on the ground. No stride is at rest.
+
+A test draws each walk in 40 steps and counts: each foot comes down within 0.07 of a stride of its time and stays for its share to within 0.12 (a drawn foot rolls onto and off its toes), at least two feet are always down, and none sinks under the ground.
+
+### What grew
+
+**Motions and looks**, each named for what it is, and open to any build that has what it needs:
+
+- Insect: `stage`, egg to adult, for a build whose `young` are given (monarch, ladybird, fruit fly, house fly, honey bee). A caterpillar, a crawler, a maggot and a grub; a chrysalis, a pupa and a puparium. `bandRings` bands only some rings, and `tip` colors the end of the abdomen. An abdomen can be `plump`, short and deep behind as deep a thorax, and a `pile` grows over the thorax or the whole body (below).
+- Avian: `stage`, egg, hatching, chick and adult, for a build whose `young` are given (chicken, mallard), the chick with its egg tooth. `fan` opens a tail in a wheel (turkey, peafowl), and `peck` strikes with the beak. Beaks that are conical or pouched, a knob, wattles without a comb, bars on the wing, a patch at the shoulder, and colors of the nape and the vent.
+- Anuran: `shoot`, the tongue out to a fly and back.
+- Serpent: `swallow`, prey taken in head first and carried down as a bulge; `glands`, the venom glands and their ducts.
+- Arachnid: `web` and `spin`, the orb web spun in its order, frame, radii, spiral, with the spider waiting at the hub.
+- Cetacean: `call`, `prey` and `melon`, a toothed whale's clicks out through the fat of its forehead and the echo back to its jaw. The bat and the whale share one way of drawing sound (`echo.ts`).
+- Quadruped: `howl`; `cheeks`, pouches that fill; teeth that are `sabers`; rosettes, with a dot in them or without; no tail; an eye patch, a band over the shoulders, ears and legs of their own color; a shaggy flank; tusks that curl; a tail in a `plume`; a larger `haunch`; an `underside` that tapers; and pose `upright`, on paws: sat up on its haunches, its back upright and its forepaws together at its mouth, what it eats placed on its anchor `held`.
+
+**Species**, 26, all on forms already here: donkey, leopard, jaguar, brown bear, giant panda, guinea pig, golden hamster, eastern gray squirrel, striped skunk; scarlet macaw, American crow, rock pigeon, mute swan, toco toucan, great spotted woodpecker, wild turkey, American white pelican, medium ground finch, Indian peafowl; buff-tailed bumblebee, common wasp; giant squid; and four that are extinct, the woolly mammoth, Smilodon, the dodo and megalodon. An extinct one says in its cites what is known, and from what, and what is inferred. NCBI Taxonomy has no megalodon, so it is filed under its order, Lamniformes, and says so. The new mammals walk and run as the nearest relative here does, which is judged.
+
+A perching bird's closed wing was one color with its long feathers hidden in it; the robin, the bald eagle, the mallard and the peregrine have their primaries in their own color, so the part can be pointed at. The mallard's feet were drawn unwebbed, and are webbed.
+
+**What read wrong, and the fix.**
+
+- _The web's spiral ran past its frame_ where the frame's sides cut in. It stops at them.
+- _A leopard's rosettes clumped,_ leaving bare patches. They lie in offset rows.
+- _The bumblebee was a stout honey bee,_ then a long bald one with a few bristles, its tail end flat and its collar two patches behind the head. A bumblebee is short, round and furry all over. A pile is drawn as bands of hair, each running across the body from one side's outline to the other, fraying both that outline and the band behind it, so a collar wraps the thorax and the bands run into the edge of the body. It follows the body's curl and is the same from above, and any insect can have it: the honey bee takes one on its thorax. One over the whole body hides spots, a stripe or elytra, and is refused with them.
+- _The squirrel read as a rat with a brush._ Its tail is a plume, as long as the body and as wide: up from the rump, forward along the back and curled away at the end, with a fringe of long pale hairs; it leans with the back as the animal sits, and streams behind a run. The body is shorter, the haunch larger, the forelegs shorter than the hind, the muzzle shorter.
+- _A pale belly was a slab with square ends_ hung between the legs, plainest on the leopard, the jaguar and the squirrel. It was an ellipse as deep at the legs as in the middle, and it was the same fault on every modeled species that has one, 18 of them. Tapered, it follows the belly's own line, deepest under the middle and narrowing to nothing as it goes in behind the legs. All 18 take it, in new versions where they were here before.
+- _The crow's and the ground finch's eyes had a wide pale ring,_ which a dark head gives a bead of an eye so that it shows. Both have dark brown eyes, and are given them.
+- _The mammoth's trunk was labeled at its tip,_ behind the tusks. A trunk has an anchor of its own, partway down, on the elephant too.
+- _A rising tail lay along the ground when its animal sat._ A tail was kept off the ground by laying it flat, even one held up from a low rump. A rising one is left alone.
+- _The guinea pig's feet did not reach the ground in a walk,_ and it stood no higher than it lay. Its legs are longer.
+
+**What changed of what was there.** 1,030 drawings (every species and kept version of eleven plans as they were on main, and plain builds and three by hand, in up to eleven looks each) were drawn by the code before and by this: every shape and box is the same to a millionth. Three anchors are new: `melon` on a toothed whale, `trunk` on a trunk, and `held` between a modeled body's forepaws. Pose `walk`, which was refused, now draws. 48 species have new versions, the ones they replace are kept, and every key of each is still in it.
+
+### What is not drawn, and what it would need
+
+Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach and a firefly were tried on Insect and left out: their pronotum and wing covers lie over a broad, flat body that it does not have.
+
+| Needs | Would draw | Asked of it |
+| --- | --- | --- |
+| A two-legged and a plated reptile's form: hips over upright legs, a long level tail, a frill, horns, plates | Tyrannosaurus, Triceratops, Stegosaurus, Archaeopteryx | 5 |
+| A fruiting body's form: cap, gills, stalk, veil and the threads below; threads alone; a crust | mushroom and its life cycle, bread mold, lichen, mycorrhiza | 5 |
+| A cell's and a virus's form | bacterium, yeast, amoeba, paramecium, euglena, plasmodium, virus | 8. A form for cells is being made |
+| A beetle's form (pronotum, broad covers), a jumper's (the great hind leg), a mantis's raised foreleg | stag beetle, firefly, cockroach; grasshopper, cricket; mantis | 6 |
+| A small round body: a flea, side to side flat; a tick, all one piece; an aphid | flea, tick, aphid | 3 |
+| A ray's form (a disc that flaps), and Fish's head made wider, a lure, spines that rise | manta; hammerhead, anglerfish, pufferfish, electric eel | 5 |
+| Plant organs: a tuber under the ground, a runner, a berry on a vine, a head of seeds with parachutes, an orchard tree in its seasons | potato, strawberry, tomato, dandelion, apple | 5 |
+| Quadruped's parts: antlers, a flat tail, spines and a ball to roll in, digging hands, hanging by the claws | deer, beaver, hedgehog, mole, sloth; a sea otter on its back | 6 |
+| A flat worm's form | tapeworm, planarian | 2 |
+| Jointed plates that roll up; a soft body in a borrowed shell; a jointed body under three lobes; a coiled shell with arms; a winged reptile; eight stubby legs | pill bug, hermit crab, trilobite, ammonite, Pteranodon, tardigrade | 6 |
+| A pearl in an oyster's mantle; a lizard whose tail comes off | pearl oyster; a gecko | 2 |
+
+**Drawn, and still without what is asked:** a cow's four stomachs; a feather's parts; a hen laying; a pigeon's head held still as it walks; a young sea turtle and a young salmon; an axolotl's leg growing again; the insides of a frog, a bony fish and a squid; the filaments of a fish's gill; a jellyfish's stinging cells and its polyp.
+
+**Drawn, and not found:** a starfish's water vessels, why leaves change color, how a leaf makes food, how roots take up water. Each is asked by what happens, in words no part has. An index of what a plan's motions show would answer them, and is being made with the cells' form: the motions above belong in it.
+
+**Found, and not first:** eleven, mostly a neighbor of the same kind ahead of the one meant ("how whales breathe" gives the sperm whale first, which breathes).
 
 ## 2026-12-18: an entry's conditions (#240)
 

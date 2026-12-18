@@ -16,6 +16,7 @@ import type { SpeciesBody } from "../src/species.ts";
 import {
   BUILD_PROPS,
   PLAN_PARTS,
+  PLAN_SHOWS,
   overBuild,
   speciesProblems,
 } from "../src/species.ts";
@@ -110,6 +111,14 @@ function within(f: Frame, part: string, p: Vec, pad = 0): boolean {
     );
 }
 
+/** A butterfly's young. */
+const CATERPILLAR = {
+  larva: "caterpillar",
+  filaments: 2,
+  pupa: "chrysalis",
+  egg: "cone",
+};
+
 void suite("Insect", () => {
   void test("its eye and mouth anchors sit on the near side, where they are drawn", () => {
     for (const asset of INSECTS) {
@@ -143,6 +152,14 @@ void suite("Insect", () => {
       { wings: "scaled", mouth: "proboscis", mood: "feeding" },
       { wings: "elytra", abdomen: "round", markings: "spots", marks: 7 },
       { wings: "halteres", mouth: "piercing" },
+      { hairs: true },
+      { young: CATERPILLAR, stage: "egg" },
+      { young: CATERPILLAR, stage: "larva" },
+      { young: CATERPILLAR, stage: "pupa" },
+      {
+        young: { larva: "maggot", pupa: "puparium", egg: "capsule" },
+        stage: "larva",
+      },
     ];
     const k = new Set(builds.flatMap((b) => [...keys(draw(b))]));
     for (const [part] of PLAN_PARTS.Insect!) {
@@ -424,6 +441,12 @@ void suite("Insect", () => {
           )
         ).flatMap((f) => [...keys(f)]),
       );
+      for (const shown of PLAN_SHOWS.Insect!) {
+        const f = await drawn({ asset: name, ...shown });
+        if (errors(f).length === 0) {
+          keys(f).forEach((key) => k.add(key));
+        }
+      }
       for (const p of s.parts) {
         assert.ok(k.has(p.key), `${name}.${p.key}`);
       }

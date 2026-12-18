@@ -46,7 +46,12 @@
     "belly": "#f2ead8",
     "muzzleColor": "#f2ead8",
     "tailTip": "#f2ead8",
-    "runs": "rotary"
+    "walks": {
+      "lag": 0.25,
+      "down": 0.65
+    },
+    "runs": "rotary",
+    "underside": "tapered"
   },
   "terms": {
     "common": ["cheetah"],

@@ -1,0 +1,75 @@
+{
+  "name": "jaguar",
+  "title": "Jaguar",
+  "plan": "Quadruped",
+  "build": {
+    "legs": "long",
+    "head": "round",
+    "ears": "round",
+    "tail": "brush",
+    "feet": "paws",
+    "markings": "dottedRosettes",
+    "whiskers": true,
+    "modeled": true,
+    "muzzleEnd": "pad",
+    "iris": "#c0a040",
+    "gape": 38,
+    "proportions": {
+      "height": 1.02,
+      "length": 1.3,
+      "girth": 1.25,
+      "neck": 0.85,
+      "neckWidth": 1.35,
+      "head": 1.14,
+      "snout": 0.56,
+      "jaw": 1.35,
+      "muzzle": 1.3,
+      "tail": 1.15,
+      "tailWidth": 0.9,
+      "limbs": 1.35,
+      "taper": 0.5,
+      "belly": -0.04,
+      "withers": 0.06,
+      "sway": 0.05,
+      "arch": 0.1,
+      "profile": -0.1,
+      "ears": 0.46,
+      "eyes": 0.85,
+      "rise": 46,
+      "tilt": 8,
+      "carriage": 10,
+      "flex": 0.9
+    },
+    "color": "#d9a24e",
+    "accent": "#231a14",
+    "belly": "#f3ead8",
+    "muzzleColor": "#efe2c8",
+    "walks": {
+      "lag": 0.25,
+      "down": 0.65
+    },
+    "runs": "rotary",
+    "tailTip": "#231a14",
+    "underside": "tapered"
+  },
+  "terms": {
+    "common": ["jaguar"],
+    "scientific": ["Panthera onca"],
+    "ncbitaxon": ["NCBITaxon:9690"]
+  },
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Jaguar",
+      "facts": "compact and muscular, its legs shorter than those of other Panthera of its weight; rosettes larger, darker and fewer than a leopard's, with thicker lines and a small spot in the middle; spots on head and neck solid; tail 45 to 75 cm, the shortest of any big cat, with bands near the end and a black tip"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Quadruped with its parts labeled, at rest and moving, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

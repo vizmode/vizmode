@@ -1,0 +1,53 @@
+{
+  "name": "great_spotted_woodpecker",
+  "title": "Great spotted woodpecker",
+  "plan": "Avian",
+  "build": {
+    "beak": "long",
+    "tail": "pointed",
+    "posture": 66,
+    "proportions": {
+      "length": 1.0,
+      "girth": 0.85,
+      "head": 1.05,
+      "beak": 1.05,
+      "wing": 0.95,
+      "tail": 0.85,
+      "height": 0.75
+    },
+    "color": "#23242b",
+    "plumage": {
+      "breast": "#f2ecdf",
+      "face": "#23242b",
+      "cheek": "#f5f1e8",
+      "legs": "#6f766a",
+      "beak": "#4a4d54",
+      "primaries": "#e9e5dc",
+      "nape": "#c8281f",
+      "vent": "#d0342a",
+      "shoulder": "#f5f1e8"
+    },
+    "iris": "#8a2a22",
+    "span": 1.66
+  },
+  "terms": {
+    "common": ["woodpecker", "great spotted woodpecker"],
+    "scientific": ["Dendrocopos major"],
+    "ncbitaxon": ["NCBITaxon:183177"]
+  },
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Great_spotted_woodpecker",
+      "facts": "20 to 24 cm long, wingspan 34 to 39 cm; glossy blue-black above with white on the face and neck and a large white shoulder patch; a scarlet lower belly, and in males a red patch on the nape; drums at about 10 to 16 strikes a second, in bursts of about a second"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Avian with its parts labeled, at rest and moving, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

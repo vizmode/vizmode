@@ -21,9 +21,16 @@
       "collar": "#f4f2ec",
       "beak": "#e3bf3a",
       "legs": "#ec8a2e",
-      "tail": "#232323"
+      "tail": "#232323",
+      "primaries": "#6f6a60"
     },
-    "span": 1.56
+    "span": 1.56,
+    "feet": "webbed",
+    "young": {
+      "egg": "#cfd3b4",
+      "down": "#efd25a",
+      "cap": "#40352a"
+    }
   },
   "terms": {
     "common": ["mallard", "mallard duck", "wild duck"],
@@ -41,6 +48,11 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Mallard",
       "facts": "50 to 65 cm long; the breeding male with a glossy bottle-green head and a white collar that demarcates the head and neck from the purple-tinged brown breast, grey-brown wings and a pale grey belly; the rear black; the male's bill yellowish-orange; the wingspan 81 to 98 cm"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Mallard",
+      "facts": "eggs creamy white to greenish buff; a duckling yellow below and on the face, with streaks by the eyes, and black on the back up to the top and back of the head, able to swim as soon as it hatches"
     }
   ],
   "checked": [

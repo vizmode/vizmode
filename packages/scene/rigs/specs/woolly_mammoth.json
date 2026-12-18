@@ -1,0 +1,69 @@
+{
+  "name": "woolly_mammoth",
+  "title": "Woolly mammoth",
+  "plan": "Quadruped",
+  "build": {
+    "legs": "long",
+    "head": "round",
+    "ears": "fan",
+    "feet": "toes",
+    "toes": 4,
+    "tail": "tuft",
+    "trunk": true,
+    "tusks": true,
+    "modeled": true,
+    "gape": 24,
+    "proportions": {
+      "height": 1.62,
+      "length": 1.22,
+      "girth": 1.6,
+      "neck": 0.72,
+      "neckWidth": 2.0,
+      "head": 1.8,
+      "snout": 1.0,
+      "jaw": 1,
+      "tail": 0.6,
+      "tailWidth": 0.8,
+      "limbs": 2.0,
+      "taper": 0.05,
+      "withers": 0.3,
+      "croup": -0.12,
+      "sway": 0.02,
+      "belly": 0,
+      "arch": 0.1,
+      "ears": 0.32,
+      "eyes": 0.5,
+      "rise": 52,
+      "tilt": 8,
+      "tusks": 1.05
+    },
+    "color": "#7a4f30",
+    "accent": "#4a2f1e",
+    "walks": {
+      "lag": 0.19,
+      "down": 0.7
+    },
+    "runs": "singlefoot",
+    "shag": "#7a4f30"
+  },
+  "terms": {
+    "common": ["woolly mammoth", "mammoth"],
+    "scientific": ["Mammuthus primigenius"],
+    "ncbitaxon": ["NCBITaxon:37349"]
+  },
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Woolly_mammoth",
+      "facts": "Extinct. Known, from frozen carcasses, skeletons, teeth and cave paintings: long guard hairs over a shorter undercoat, small ears and a short tail, long curved tusks, a high single-domed head and a back sloping from a high shoulder hump; males 2.67 to 3.49 m at the shoulder. Inferred: the shade of its coat in life, from the hair that is left and from its genes"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Quadruped with its parts labeled, at rest and moving, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

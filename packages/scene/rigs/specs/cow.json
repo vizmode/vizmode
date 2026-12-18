@@ -43,14 +43,18 @@
     "accent": "#2f2a28",
     "faceColor": "#2f2a28",
     "muzzleColor": "#e2a9a0",
-    "skin": "#e2a9a0"
+    "skin": "#e2a9a0",
+    "walks": {
+      "lag": 0.26,
+      "down": 0.66
+    }
   },
   "terms": {
     "common": ["cow", "cattle", "domestic cattle", "ox"],
     "scientific": ["Bos taurus"],
     "ncbitaxon": ["NCBITaxon:9913"]
   },
-  "sources": ["adw", "wikipedia"],
+  "sources": ["adw", "wikipedia", "tijssen_2021"],
   "cites": [
     {
       "source": "adw",
@@ -61,6 +65,11 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Holstein_Friesian",
       "facts": "the dairy cow's black-and-white patches, a pink muzzle, a large udder; a deep, square body"
+    },
+    {
+      "source": "tijssen_2021",
+      "url": "https://doi.org/10.1371/journal.pone.0253479",
+      "facts": "a walking cow's foot is down for 0.66 of a stride, 0.68 before and 0.64 behind; two feet of one side alone bear it for 0.10 s at a time and two across for 0.14 s"
     }
   ],
   "checked": [

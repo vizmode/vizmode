@@ -18,7 +18,16 @@
       "wings": 1.1
     },
     "color": "#5f5b55",
-    "eye": "#8a2a20"
+    "eye": "#8a2a20",
+    "young": {
+      "larva": "maggot",
+      "pupa": "puparium",
+      "egg": "capsule",
+      "eggs": 9,
+      "eggColor": "#e8e0cc",
+      "larvaColor": "#e8dfc6",
+      "pupaColor": "#8a4527"
+    }
   },
   "terms": {
     "common": ["house fly", "housefly", "common housefly"],
@@ -36,6 +45,11 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Housefly",
       "facts": "6 to 7 mm long; large compound eyes; the thorax gray, with four dark longitudinal bands; the whole body covered with short hairs; translucent wings; a proboscis with a fleshy tip"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Housefly",
+      "facts": "its young: white eggs about 1.2 mm long; legless white maggots; reddish-brown pupae about 8 mm long with rounded ends, formed from the last larval skin"
     }
   ],
   "checked": [

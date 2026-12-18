@@ -69,15 +69,22 @@ import { drawnExtent } from "./extent.ts";
 import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import { ribbon } from "./growth.ts";
-import { clamp, cycle, lerp } from "./kit.ts";
+import { clamp, cycle, lerp, smoothstep } from "./kit.ts";
 import { woolly } from "./limb.ts";
 import * as P from "./path.ts";
-import { drawBrush, fallLine, trailLine } from "./quadruped-coat.ts";
-import type { FastGait, Strides } from "./quadruped-gaits.ts";
-import { FAST_GAITS, isFastGait, stridesOf } from "./quadruped-gaits.ts";
+import { drawBrush, fallLine, plumeLine, trailLine } from "./quadruped-coat.ts";
+import type { FastGait, Strides, Walk } from "./quadruped-gaits.ts";
+import {
+  FAST_GAITS,
+  isFastGait,
+  PLAIN_WALK,
+  stridesOf,
+  walkingOf,
+} from "./quadruped-gaits.ts";
 import type { Modeled, ModeledRig } from "./quadruped-modeled.ts";
 import {
   FORELEGS,
+  UNDERSIDES,
   trunkPoint,
   trunkTilt,
   MUZZLE_ENDS,
@@ -134,6 +141,8 @@ export const TAILS = [
   "stub",
   "curl",
   "flag",
+  "plume",
+  "none",
 ] as const;
 /**
  * The last three stand on a modeled body: two hooved toes, two broad
@@ -168,6 +177,8 @@ export const MARKINGS = [
   "patches",
   "bands",
   "dorsal",
+  "rosettes",
+  "dottedRosettes",
 ] as const;
 
 /** A mood: how uneasy, how alert, how much panting. */
@@ -309,6 +320,8 @@ export interface Build {
    * trot unless given.
    */
   readonly runs?: FastGait;
+  /** The walk a modeled body strides in, in the true order of its feet. */
+  readonly walks?: Walk;
   /** How far its back bends in a gait that bends it, from 1. */
   readonly flex?: number;
 }
@@ -360,6 +373,8 @@ interface LongStance {
   readonly foldHind?: number;
   /** On a low modeled body, how far the forepaws are held to the chest. */
   readonly held?: number;
+  /** How far they are lifted from there to the mouth. */
+  readonly eats?: number;
 }
 
 const LONG: Readonly<Record<string, LongStance>> = {
@@ -451,6 +466,8 @@ function modeledStances(b: Build): Readonly<Record<string, LongStance>> {
     ...(isFastGait(b.gait) || (b.gait === undefined && b.runs !== undefined)
       ? { run: { ...LONG.stand!, tail: LONG.run!.tail } }
       : {}),
+    // Its legs are put where the walk has them (walkOf).
+    walk: LONG.stand!,
     // The head down to the ground, one forefoot a little ahead.
     graze: {
       ...LONG.stand!,
@@ -492,6 +509,24 @@ function modeledStances(b: Build): Readonly<Record<string, LongStance>> {
             tail: 200,
             foldHind: 1,
           },
+    // Sat up on its haunches, its back upright and its forepaws together
+    // before its mouth, as a squirrel eats.
+    ...(paws
+      ? {
+          upright: {
+            ...LONG.sit!,
+            shoulderH: (low + (b.modeled?.low === true ? 0.72 : 0.86)) / H,
+            hipH: low / Hh,
+            hipX: 0.02 / b.length,
+            hind: 0.26 / Hh,
+            farHind: 0.36 / H,
+            tail: 200,
+            foldHind: 1,
+            held: 1,
+            eats: 1,
+          },
+        }
+      : {}),
     // Down on its knees, as a grazing sheep kneels, or on its elbows with
     // its paws out ahead, as a dog asks to play.
     bow: {
@@ -584,7 +619,12 @@ const SHORT: Readonly<Record<string, ShortStance>> = {
 export const QUADRUPED_POSES = Object.keys(LONG);
 
 /** A modeled body's poses: those, and its head down to the ground. */
-export const MODELED_POSES: readonly string[] = [...QUADRUPED_POSES, "graze"];
+export const MODELED_POSES: readonly string[] = [
+  ...QUADRUPED_POSES,
+  "graze",
+  "walk",
+  "upright",
+];
 
 export const QUADRUPED_JOINTS = ["ears", "tail", "head", "face"] as const;
 
@@ -658,7 +698,7 @@ function mixLong(
     farHind: m(a.farHind ?? a.hind - 0.16 / H, b.farHind ?? b.hind - 0.16 / H),
     tail: m(a.tail, b.tail),
     ...Object.fromEntries(
-      (["graze", "foldFore", "foldHind", "held"] as const)
+      (["graze", "foldFore", "foldHind", "held", "eats"] as const)
         .filter((k) => a[k] !== undefined || b[k] !== undefined)
         .map((k) => [k, m(a[k] ?? 0, b[k] ?? 0)]),
     ),
@@ -791,14 +831,41 @@ function groundOf(b: Build): number {
     : GROUND_LONG - (b.height - 1) * FRONT[0] * 2;
 }
 
-/** How far a build is in the pose of a run, 0 to 1. */
-function runningOf(b: Build): number {
-  const now = b.pose === "run" ? b.amount : 0;
+/** How far a build is in a pose, 0 to 1. */
+function shareIn(b: Build, pose: string): number {
+  const now = b.pose === pose ? b.amount : 0;
   if (b.from === null) {
     return clamp(now);
   }
-  const was = b.from.pose === "run" ? b.from.amount : 0;
+  const was = b.from.pose === pose ? b.from.amount : 0;
   return clamp(lerp(was, now, b.from.t));
+}
+
+/** How far a build is in the pose of a run. */
+function runningOf(b: Build): number {
+  return shareIn(b, "run");
+}
+
+/** Whether a build's strides are a walk of its own. */
+function ownsWalk(b: Build): boolean {
+  return (
+    b.modeled !== undefined && b.gait === undefined && b.walks !== undefined
+  );
+}
+
+/**
+ * A modeled body's walk: held in mid-stride in the pose of one, each
+ * count flowing into the next; and from standing, eased into over its
+ * first quarter stride. Null where it takes none, or a gait of another
+ * order is asked for.
+ */
+function walkOf(b: Build): Strides | null {
+  if (b.modeled === undefined || b.gait !== undefined) {
+    return null;
+  }
+  const begun = ownsWalk(b) ? smoothstep(Math.abs(b.stride) * 4) : 0;
+  const t = Math.max(shareIn(b, "walk"), begun * shareIn(b, "stand"));
+  return t === 0 ? null : walkingOf(b.walks ?? PLAIN_WALK, b.stride, t);
 }
 
 /**
@@ -833,9 +900,21 @@ function fastOf(b: Build): Strides | null {
   };
 }
 
+/** The height of an end of the body as its walk carries it, then its run. */
+function heightOn(
+  stood: number,
+  end: "shoulder" | "hip",
+  walk: Strides | null,
+  fast: Strides | null,
+): number {
+  const walked = walk === null ? stood : lerp(stood, walk[end], walk.t);
+  return fast === null ? walked : lerp(walked, fast[end], fast.t);
+}
+
 /** The long-legged skeleton for a build, facing right. */
 function solveLong(b: Build) {
   const fast = fastOf(b);
+  const walk = walkOf(b);
   const st = longStance(b);
   const f = b.feeling;
   const u = f.unease;
@@ -845,7 +924,7 @@ function solveLong(b: Build) {
   // Fear lowers the whole animal, its rear most, and shifts it back.
   // A walk lifts the body a little as each leg passes under it.
   const bob =
-    b.stride === 0
+    b.stride === 0 || walk !== null || ownsWalk(b)
       ? 0
       : 0.03 *
         H *
@@ -856,8 +935,7 @@ function solveLong(b: Build) {
   const least = b.modeled === undefined ? -Infinity : restOf(b);
   const shoulderH = Math.max(
     least,
-    (fast === null ? st.shoulderH : lerp(st.shoulderH, fast.shoulder, fast.t)) *
-      H -
+    heightOn(st.shoulderH, "shoulder", walk, fast) * H -
       0.12 * u * (st.shoulderH > 0.5 ? 1 : 0.3) +
       bob,
   );
@@ -866,7 +944,7 @@ function solveLong(b: Build) {
   const Hh = H * (b.hind ?? 1);
   const hipH = Math.max(
     least,
-    (fast === null ? st.hipH : lerp(st.hipH, fast.hip, fast.t)) * Hh -
+    heightOn(st.hipH, "hip", walk, fast) * Hh -
       0.22 * u * (st.hipH > 0.5 ? 1 : 0.2) +
       bob,
   );
@@ -878,14 +956,20 @@ function solveLong(b: Build) {
   // The head hangs lower with fear and lifts when alert; joints.head
   // swings it up about the shoulder, and a long neck carries it out.
   const raised: Vec = turn(
-    [(0.46 - 0.1 * u) * b.neck, (0.66 - 0.36 * u + 0.1 * al) * b.neck],
+    scaledBy(
+      [(0.46 - 0.1 * u) * b.neck, (0.66 - 0.36 * u + 0.1 * al) * b.neck],
+      // Drawn in to eat from its forepaws.
+      1 - (b.modeled?.low === true ? 0.3 : 0.22) * (st.eats ?? 0),
+    ),
     (b.joints.head ?? 0) +
       (b.modeled === undefined ? 0 : b.modeled.rise - 55) -
-      (fast?.neck ?? 0),
+      (fast?.neck ?? 0) -
+      (walk?.neck ?? 0),
   );
   const grazing = st.graze ?? 0;
   // Let down to run, the head keeps its face ahead.
-  const look = lookOf(b, grazing) + 0.4 * (fast?.neck ?? 0);
+  const eats = st.eats ?? 0;
+  const look = lookOf(b, grazing) + 0.4 * (fast?.neck ?? 0) - 20 * eats;
   const held: Vec = add(
     shoulder,
     grazing === 0 ? raised : lowered(b, raised, shoulder[1] - ground, grazing),
@@ -921,45 +1005,58 @@ function solveLong(b: Build) {
           ),
           stream,
         )
-      : b.modeled !== undefined &&
-          (b.tail === "brush" ||
-            b.tail === "bush" ||
-            (b.tail === "thin" && b.modeled.carriage !== 0))
-        ? trailLine(
+      : b.tail === "plume"
+        ? plumeLine(
             tailRoot,
-            0.78 * T,
-            // Half as wide as it is drawn, a bush at its fullest.
-            ground + (b.tail === "bush" ? 0.15 : 0.05) * b.tailWidth + 0.03,
-            b.modeled.carriage * (1 - u) +
-              34 * al -
-              58 * u +
+            T,
+            // Up along the back, whatever the trunk's tilt, less as it
+            // stands over steeply.
+            0.35 * bodyOf(b, { shoulder, hip }).tilt +
               wag +
-              (b.joints.tail ?? 0) +
-              // Streaming, it is held level behind, up or down to it.
-              clamp(stream / 40) * (56 - b.modeled.carriage),
+              (b.joints.tail ?? 0) -
+              40 * u,
+            Math.max(clamp(stream / 40), 0.85 * u),
           )
-        : b.tail === "hair"
-          ? hairLine(tailRoot, tailAngle, T, ground)
-          : b.tail === "curl"
-            ? curlLine(tailRoot, tailAngle, T)
-            : b.modeled !== undefined && HANGING.has(b.tail)
-              ? hangLine(
-                  tailRoot,
-                  T,
-                  // A tuft hangs on past the end of its line.
-                  ground + (b.tail === "tuft" ? 0.16 : 0),
-                  wag - (b.joints.tail ?? 0) + stream,
-                  u,
-                  al,
-                )
-              : [
-                  tailRoot,
-                  add(tailRoot, turn([0.38 * T, 0], tailAngle)),
-                  add(tailRoot, turn([0.7 * T, 0], tailAngle - 18 + 12 * u)),
-                ];
+        : b.modeled !== undefined &&
+            (b.tail === "brush" ||
+              b.tail === "bush" ||
+              (b.tail === "thin" && b.modeled.carriage !== 0))
+          ? trailLine(
+              tailRoot,
+              0.78 * T,
+              // Half as wide as it is drawn, a bush at its fullest.
+              ground + (b.tail === "bush" ? 0.15 : 0.05) * b.tailWidth + 0.03,
+              b.modeled.carriage * (1 - u) +
+                34 * al -
+                58 * u +
+                wag +
+                (b.joints.tail ?? 0) +
+                // Streaming, it is held level behind, up or down to it.
+                clamp(stream / 40) * (56 - b.modeled.carriage),
+            )
+          : b.tail === "hair"
+            ? hairLine(tailRoot, tailAngle, T, ground)
+            : b.tail === "curl"
+              ? curlLine(tailRoot, tailAngle, T)
+              : b.modeled !== undefined && HANGING.has(b.tail)
+                ? hangLine(
+                    tailRoot,
+                    T,
+                    // A tuft hangs on past the end of its line.
+                    ground + (b.tail === "tuft" ? 0.16 : 0),
+                    wag - (b.joints.tail ?? 0) + stream,
+                    u,
+                    al,
+                  )
+                : [
+                    tailRoot,
+                    add(tailRoot, turn([0.38 * T, 0], tailAngle)),
+                    add(tailRoot, turn([0.7 * T, 0], tailAngle - 18 + 12 * u)),
+                  ];
   return {
     st,
     fast,
+    walk,
     bend,
     stretch,
     u,
@@ -1035,6 +1132,10 @@ function lowered(b: Build, raised: Vec, drop: number, t: number): Vec {
   const to = -libm.asin(down);
   const a = lerp(from, to, t);
   return [L * libm.cos(a), L * libm.sin(a)];
+}
+
+function scaledBy(v: Vec, k: number): Vec {
+  return k === 1 ? v : [v[0] * k, v[1] * k];
 }
 
 /** The point `t` of the way from `a` to `b`. */
@@ -2217,10 +2318,7 @@ function drawTail(b: Build, r: Skeleton, coat: string, edge: number): Element {
   const pts = r.tail;
   const long = b.legs === "long";
   const width = (long ? 0.15 : 0.06) * b.tailWidth;
-  if (
-    b.modeled !== undefined &&
-    (b.tail === "brush" || b.tail === "bush" || b.tail === "hair")
-  ) {
+  if (b.modeled !== undefined && ["brush", "bush", "hair"].includes(b.tail)) {
     return drawBrush(b, pts, width);
   }
   // The end of the tail in its own color, over the rest: the last part
@@ -2247,6 +2345,10 @@ function drawTail(b: Build, r: Skeleton, coat: string, edge: number): Element {
     ];
   };
   switch (b.tail) {
+    case "none":
+      return group({ key: "noTail" }, []);
+    case "plume":
+      return drawBrush(b, pts, width);
     case "brush":
       return group({ key: "tail" }, [
         ...(b.outline === undefined
@@ -2612,9 +2714,24 @@ function pawsOf(b: Build, r: ReturnType<typeof solveLong>): ModeledRig["paws"] {
   const knee = Math.sqrt(Math.max(0, upper * upper - fall * fall));
   const under = (st.foldFore ?? 0) * (knee - lower * 0.98);
   const held = st.held ?? 0;
+  // Eating, they come together under its mouth.
+  const eats = st.eats ?? 0;
+  const chest: Vec = [0.24, -0.06];
+  const mouth = add(
+    r.head,
+    turn(
+      [0.8 * (0.14 + 0.5 * b.snout) * b.headSize, -0.16 * b.headSize],
+      r.look,
+    ),
+  );
+  const to: Vec = [mouth[0] - shoulder[0] + 0.1, mouth[1] - shoulder[1] - 0.12];
+  // No further than the forelegs reach.
+  const arm = 0.96 * (upper + lower) * outstretched(b, r.st);
+  const far = Math.max(1, Math.hypot(to[0], to[1]) / arm);
+  const before = add(shoulder, mixed(chest, [to[0] / far, to[1] / far], eats));
   const fore = (x: number): Vec => [
-    lerp(x, shoulder[0] + 0.24, held),
-    lerp(ground, shoulder[1] - 0.06, held),
+    lerp(x, before[0], held),
+    lerp(ground, before[1], held),
   ];
   const homes: Record<(typeof PAWS)[number], Vec> = {
     pawBack: [hip[0] + st.hind * H * (b.hind ?? 1), ground],
@@ -2631,28 +2748,36 @@ function pawsOf(b: Build, r: ReturnType<typeof solveLong>): ModeledRig["paws"] {
         : shoulder[0] + st.farFront * H) + under,
     ),
   };
-  const { fast } = r;
+  const { fast, walk } = r;
   // The shorter pair of legs sets the pace, so no foot slides.
   const reach = H * Math.min(1, b.hind ?? 1);
   return Object.fromEntries(
     PAWS.map((k) => {
-      const at = pawAt(b, k, homes[k], span);
-      if (fast === null || b.reach[k] !== undefined) {
-        return [k, { at, home: homes[k] }];
+      const home = homes[k];
+      if (b.reach[k] !== undefined) {
+        return [k, { at: pawAt(b, k, home, span), home }];
       }
       const fore = k === "pawFront" || k === "pawFrontFar";
       const root: Vec = fore
         ? add(shoulder, [k === "pawFront" ? 0 : 0.1, 0])
         : add(hip, [k === "pawBack" ? 0 : 0.04, 0]);
-      const [dx, dy] = fast.foot(k);
-      const foot: Vec = [root[0] + reach * dx, ground + reach * dy];
-      // No further from its root than the leg is long.
-      const long = fore
-        ? fast.unfoldFore * (stand.shoulderH * H - 0.065)
-        : fast.unfoldHind * (stand.hipH * H * (b.hind ?? 1) - 0.065);
-      const far = Math.hypot(foot[0] - root[0], foot[1] - root[1]);
-      const held = far > long ? mixed(root, foot, long / far) : foot;
-      return [k, { at: mixed(at, held, fast.t), home: homes[k] }];
+      const carried = (from: Vec, s: Strides | null): Vec => {
+        if (s === null) {
+          return from;
+        }
+        const [dx, dy] = s.foot(k);
+        const foot: Vec = [root[0] + reach * dx, ground + reach * dy];
+        // No further from its root than the leg is long.
+        const long = fore
+          ? s.unfoldFore * (stand.shoulderH * H - 0.065)
+          : s.unfoldHind * (stand.hipH * H * (b.hind ?? 1) - 0.065);
+        const far = Math.hypot(foot[0] - root[0], foot[1] - root[1]);
+        const held = far > long ? mixed(root, foot, long / far) : foot;
+        return mixed(from, held, s.t);
+      };
+      const stepped =
+        walk !== null || ownsWalk(b) ? home : pawAt(b, k, home, span);
+      return [k, { at: carried(carried(stepped, walk), fast), home }];
     }),
   );
 }
@@ -2683,6 +2808,14 @@ function thinned(
     : { ...trunk, ry: trunk.ry * (1 - 0.6 * stretch) };
 }
 
+/**
+ * How much longer a forelimb shows as it is held out to eat. A low body
+ * stands with much of it folded up beside the chest.
+ */
+function outstretched(b: Build, st: LongStance): number {
+  return b.modeled?.low === true ? 1 + 0.6 * (st.eats ?? 0) : 1;
+}
+
 /** A modeled body's skeleton, as quadruped-modeled.ts reads it. */
 function modeledRig(b: Build): ModeledRig {
   const r = solveLong(b);
@@ -2690,8 +2823,11 @@ function modeledRig(b: Build): ModeledRig {
   return {
     ...r,
     trunk: thinned(bodyOf(b, r, r.bend), r.stretch),
-    airborne: r.fast !== null,
-    fore: (r.fast?.unfoldFore ?? 1) * (stand.shoulderH * b.height - 0.065),
+    airborne: r.fast !== null || r.walk !== null,
+    fore:
+      (r.fast?.unfoldFore ?? 1) *
+      (stand.shoulderH * b.height - 0.065) *
+      outstretched(b, r.st),
     hind:
       (r.fast?.unfoldHind ?? 1) *
       (stand.hipH * b.height * (b.hind ?? 1) - 0.065),
@@ -3458,6 +3594,9 @@ const proportions = z
     profile: z.number().min(-1).max(1).default(0),
     taper: z.number().min(0).max(1).default(1),
     horns: z.number().positive().max(3).default(1),
+    haunch: z.number().positive().max(2).default(1),
+    // A trunk's tusks, longer than 1 sweeping out and curling up.
+    tusks: z.number().positive().max(3).default(1),
     hump: z.number().positive().max(2).default(1),
     eyes: z.number().positive().max(2).default(1),
     // Degrees: how steeply the neck rises, and how far the face tips down.
@@ -3507,6 +3646,17 @@ const props = z.object({
   iris: z.string().optional(),
   pupil: z.enum(PUPILS).optional(),
   faceColor: z.string().optional(),
+  /** On a modeled body, the ears', a ring round the eyes' and the whole legs' own colors. */
+  earColor: z.string().optional(),
+  eyePatch: z.string().optional(),
+  legColor: z.string().optional(),
+  /** Long hair hanging from the flanks and the belly, in this color. */
+  shag: z.string().optional(),
+  /** A band over the shoulders, joining the forelegs, in this color. */
+  yoke: z.string().optional(),
+  /** Pouches in its cheeks, which `cheeks` fills, 0 to 1. */
+  pouches: z.boolean().default(false),
+  cheeks: z.number().min(0).max(1).default(0),
   /** The teeth a pad muzzle shows as its mouth opens. */
   teeth: z.enum(TEETH).optional(),
   /** Where its forelegs go as its front comes down to kneel or graze. */
@@ -3519,12 +3669,24 @@ const props = z.object({
   gait: z.enum(GAITS).default("walk"),
   /** The gait its pose "run" holds, and strides in. */
   runs: z.enum(FAST_GAITS).optional(),
+  /**
+   * Its walk: how far into a stride a forefoot lands after the hind foot
+   * of its side, and the share of it each foot is down.
+   */
+  walks: z
+    .strictObject({
+      lag: z.number().min(0.06).max(0.3),
+      down: z.number().min(0.55).max(0.75),
+    })
+    .optional(),
   /** A young one: smaller, a larger head, longer legs. */
   age: z.enum(["adult", "young"]).default("adult"),
   proportions,
   color: z.string().default("tan"),
   /** A paler underside; true takes one from the coat. */
   belly: z.union([z.string(), z.boolean()]).optional(),
+  /** How a modeled body's paler underside meets the coat at the legs. */
+  underside: z.enum(UNDERSIDES).default("band"),
   /** Markings, a mane, a tuft or a hair tail; darker coat by default. */
   accent: z.string().optional(),
   /** The lower legs' and feet's own color. */
@@ -3550,6 +3712,8 @@ const props = z.object({
   lick: z.number().default(0),
   sniff: z.number().default(0),
   eyes: z.number().default(1),
+  /** The head thrown up to howl, 0 to 1. */
+  howl: z.number().min(0).max(1).default(0),
   joints: z.record(z.string(), z.number()).default({}),
   facing: z.enum(["right", "left"]).default("right"),
 });
@@ -3656,11 +3820,20 @@ const MODELED_ONLY: readonly (readonly [string, (p: Props) => boolean])[] = [
   ["iris", (p) => p.iris !== undefined],
   ["pupil", (p) => p.pupil !== undefined],
   ["faceColor", (p) => p.faceColor !== undefined],
+  ["earColor", (p) => p.earColor !== undefined],
+  ["eyePatch", (p) => p.eyePatch !== undefined],
+  ["legColor", (p) => p.legColor !== undefined],
+  ["yoke", (p) => p.yoke !== undefined],
+  ["shag", (p) => p.shag !== undefined],
+  ["pouches", (p) => p.pouches],
   ["teeth", (p) => p.teeth !== undefined],
   ["runs", (p) => p.runs !== undefined],
+  ["walks", (p) => p.walks !== undefined],
   ["forelegs", (p) => p.forelegs !== undefined],
   ["gape", (p) => p.gape !== undefined],
   ["mouth", (p) => p.mouth !== undefined],
+  ["howl", (p) => p.howl !== 0],
+  ["underside", (p) => p.underside !== "band"],
 ];
 
 /**
@@ -3690,6 +3863,7 @@ function refuseUnmodeled(p: Props): void {
   }
   for (const [k, values] of [
     ["feet", ["cloven", "pads", "toes"]],
+    ["tail", ["plume"]],
     ["mane", ["throat"]],
     ["markings", ["dorsal"]],
     ["gait", FAST_GAITS],
@@ -3726,12 +3900,21 @@ function modeledOf(
     croup: q.croup,
     sway: q.sway,
     belly: q.belly,
+    ...(p.underside === "band" ? {} : { underside: p.underside }),
+    ...(q.haunch === 1 ? {} : { haunch: q.haunch }),
     arch: q.arch,
     humps: p.humps,
     hump: q.hump * (young ? 0.45 : 1),
     fleece: p.fleece === undefined ? null : named(p.fleece, COATS),
     face: p.faceColor === undefined ? null : named(p.faceColor, COATS),
     beard: p.beard && !young,
+    ...(p.earColor === undefined ? {} : { ears: named(p.earColor, COATS) }),
+    ...(p.eyePatch === undefined ? {} : { eyePatch: named(p.eyePatch, COATS) }),
+    ...(p.legColor === undefined ? {} : { legs: named(p.legColor, COATS) }),
+    ...(p.yoke === undefined ? {} : { yoke: named(p.yoke, COATS) }),
+    ...(p.shag === undefined ? {} : { shag: named(p.shag, COATS) }),
+    ...(p.cheeks === 0 ? {} : { cheeks: p.cheeks }),
+    ...(q.tusks === 1 ? {} : { tusk: q.tusks }),
     lashes: p.lashes,
     folds: p.folds && !young,
     horn: q.horns,
@@ -3749,9 +3932,36 @@ function modeledOf(
   };
 }
 
-function buildOf(p: Props, ctx?: RenderContext): Build {
+/**
+ * A build's props as it howls: the head thrown up, the ears back, the
+ * eyes closing and the mouth rounded, each on what it is given.
+ */
+function howling(p: Props): Props {
+  const t = p.howl;
+  const j = p.joints;
+  return {
+    ...p,
+    eyes: p.eyes * (1 - 0.85 * t),
+    mouth: Math.max(p.mouth ?? 0, 0.34 * t),
+    joints: {
+      ...j,
+      head: (j["head"] ?? 0) + 34 * t,
+      face: (j["face"] ?? 0) - 38 * t,
+      ears: (j["ears"] ?? 0) + 32 * t,
+    },
+  };
+}
+
+function buildOf(given0: Props, ctx?: RenderContext): Build {
+  const p = given0.howl !== 0 && given0.modeled ? howling(given0) : given0;
   if (!(p.modeled ? MODELED_POSES : QUADRUPED_POSES).includes(p.pose)) {
     throw stanceError(p.pose);
+  }
+  if (p.pose === "upright" && p.feet !== "paws") {
+    throw new RenderError(
+      `pose "upright" sits an animal up to eat from its forepaws, and this one's feet are ${p.feet}: give "feet": "paws" too, or another pose`,
+      "pose",
+    );
   }
   for (const k of ["trunk", "tears"] as const) {
     if (p[k] && p.head !== "round") {
@@ -3768,6 +3978,12 @@ function buildOf(p: Props, ctx?: RenderContext): Build {
     );
   }
   refuseUnmodeled(p);
+  if (p.cheeks > 0 && !p.pouches) {
+    throw new RenderError(
+      `"cheeks" fills cheek pouches, and this animal has none: leave it out, or give "pouches": true`,
+      "cheeks",
+    );
+  }
   checkJoints(p.joints, "Quadruped");
   checkReaches(p.reach, PAWS, "a Quadruped");
   const coat = named(p.color, COATS);
@@ -3870,6 +4086,7 @@ function buildOf(p: Props, ctx?: RenderContext): Build {
     scaleWidth: true,
     ...(p.gait === "walk" ? {} : { gait: p.gait }),
     ...(p.runs === undefined ? {} : { runs: p.runs }),
+    ...(p.walks === undefined ? {} : { walks: p.walks }),
     ...(q.flex === 1 ? {} : { flex: q.flex }),
     ...(p.modeled
       ? {
@@ -3881,7 +4098,7 @@ function buildOf(p: Props, ctx?: RenderContext): Build {
 
 export const Quadruped = component({
   describe:
-    "A four-legged animal. Built from its parts, in profile: asset names a species, a ready build, as scene_library {\"assets\": \"…\"} finds them; the props given beside it change its build. legs: long (jointed legs that bend to sit and lie) or short (tucked under a low body); head: round (a skull and muzzle) or pointed (a wedge to the nose, on a plain body); ears: floppy, pointy, round, long (tall, narrow, on a round head), fan (an elephant's flap); tail: brush, bush (full, pointed), thin (bare, tapering), tuft, hair (a long fall), stub, curl (a pig's), flag (short, held up); feet: paws, hooves, columns (an elephant's round pads); whiskers: true; trunk (for the muzzle; snout sets its hang), tusks (beside it), tears (a cheetah's dark line from the eye): true; mane: crest (along the neck), ruff (round the head), upright (a zebra's); horns: short, curved, ossicones (a giraffe's), or on a round head spiral (a ram's), scimitar (a goat's), nasal or nasals (one or two on the nose); markings: spots, stripes, or over neck and legs too, dots (a cheetah's), patches (a giraffe's) or bands (a zebra's, the face too). proportions scales height (leg length), hind (sloping the back), length, girth, neck, neckWidth, head, snout, ears, tail, tailWidth and limbs from 1; jaw (from 1) deepens the head into one long shape, and muzzle deepens or narrows its end; on a plain body boxy (0 to 1) squares the body toward a barrel with a straight back, and hock (0 to 1) gives the hind legs a hock and a long cannon. udder: true. modeled: true, which every species gives and a build composed by hand should, draws the body, neck and head as one outline on tapered legs, and it alone takes: feet cloven (two hooved toes), pads (a camel's two), toes (several, counted by toes); muzzleEnd: soft, disc (a pig's), square (a grazing rhinoceros's), split (a camel's), broad (a hippopotamus's, the eyes set high), pad (a nose pad, as a hunter's or a gnawer's), noseColor its color, teeth canines or incisors (a gnawer's) in its open mouth; humps: 1 or 2; fleece: a color of wool; faceColor; beard, lashes, folds (in thick skin): true; mane throat (hair under the neck); markings dorsal (a stripe down the back); iris a color, pupil bar or slit; tusks in the jaw; mouth (0 shut to 1 open) as wide as gape, in degrees; and the pose graze. Its proportions add withers, croup, sway, belly, arch (the neck's bow), rise and tilt (the neck's and the face's degrees), profile (the nose line, dished below 0), taper, hump, horns, eyes and carriage (degrees the tail is held up). age: young is smaller, a larger head, longer legs. color: tan, golden, cream, brown, chestnut, black, gray, white or any; belly: a paler underside (true, or a color); accent colors markings, mane and tuft; muzzleColor the muzzle; socks the lower legs and feet (long legs); tailTip the end of the tail; outline: a color for a cartoon line, heavy round the animal and thin inside; without one, figures are flat, parts told apart by tone: use it sparingly, to stand a figure off a busy picture. mood: calm (the default), relaxed, happy, alert, anxious, afraid; relaxed and happy pant on paws without whiskers, else close the eyes softly. Or drive unease (0 to 1: it sinks, ears pin back, tail tucks, its eyes' whites show), alert (head, ears and tail up) and pant (mouth open, tongue out, on any build), each winning over the mood. wag, lick and sniff count wags, tongue flicks and nose twitches (animate a param from 0 to 3 for three). eyes: 1 open, 0 shut. pose: stand, sit, lie, bow, run; amount (0 to 1) carries it in. reach puts a paw (pawFront, pawBack, pawFrontFar, pawBackFar) on a point, [x, y] or named (\"ball\"), the leg bending to it; stride counts a walk's strides: animate a param from 0 to 4 for four; gait: walk, trot (legs across from each other together) or pace (a side's two together), or on a modeled body a fast one, each count a leap out of the pose and back: gallop (hind feet, then fore, then gathered in the air), rotary (a gallop in the air twice, gathered and at full stretch), bound (hind feet together, then fore), hop (hind feet landing together ahead of where the fore stood) or singlefoot (one foot after another, never all in the air). runs names the fast gait the pose run holds and strides in, the strides flowing on, where without it run is a long trot; proportions.flex (0 to 2) is how far the back bends in it. forelegs: folded (the default), ahead or splayed, as the front comes down to bow or graze. joints adds degrees to ears (back), tail (up), head (up) and face (down). facing: right or left. Anchors: mouth, nose, eye, ear, head (its top), tail (its tip), rump, paw, saddle (where a rider sits: {\"on\": \"mount\"} in the place of what rides it). Keyed parts include head, ear, eye, mouth, nose, snout, trunk, tusks, whiskers, body, tail, legFront, legBack, mane, horns, and on a modeled body lowerJaw, hump, fleece, folds, cloven, footPad, toes.",
+    "A four-legged animal. Built from its parts, in profile: asset names a species, a ready build, as scene_library {\"assets\": \"…\"} finds them; the props given beside it change its build. legs: long (jointed legs that bend to sit and lie) or short (tucked under a low body); head: round (a skull and muzzle) or pointed (a wedge to the nose, on a plain body); ears: floppy, pointy, round, long (tall, narrow, on a round head), fan (an elephant's flap); tail: brush, bush (full, pointed), plume (as wide as the body, its long hairs a fringe in tailTip's color, held in an S over the back), thin (bare, tapering), tuft, hair (a long fall), stub, curl (a pig's), flag (short, held up); feet: paws, hooves, columns (an elephant's round pads); whiskers: true; trunk (for the muzzle; snout sets its hang), tusks (beside it), tears (a cheetah's dark line from the eye): true; mane: crest (along the neck), ruff (round the head), upright (a zebra's); horns: short, curved, ossicones (a giraffe's), or on a round head spiral (a ram's), scimitar (a goat's), nasal or nasals (one or two on the nose); markings: spots, stripes, or over neck and legs too, dots (a cheetah's), patches (a giraffe's) or bands (a zebra's, the face too). proportions scales height (leg length), hind (sloping the back), length, girth, neck, neckWidth, head, snout, ears, tail, tailWidth and limbs from 1; jaw (from 1) deepens the head into one long shape, and muzzle deepens or narrows its end; on a plain body boxy (0 to 1) squares the body toward a barrel with a straight back, and hock (0 to 1) gives the hind legs a hock and a long cannon. udder: true. modeled: true, which every species gives and a build composed by hand should, draws the body, neck and head as one outline on tapered legs, and it alone takes: feet cloven (two hooved toes), pads (a camel's two), toes (several, counted by toes); muzzleEnd: soft, disc (a pig's), square (a grazing rhinoceros's), split (a camel's), broad (a hippopotamus's, the eyes set high), pad (a nose pad, as a hunter's or a gnawer's), noseColor its color, teeth canines or incisors (a gnawer's) in its open mouth, or sabers that hang past the chin; humps: 1 or 2; fleece: a color of wool; shag: a color, long hair hanging from the flanks; colors of its own for faceColor, earColor, eyePatch (round the eyes), legColor (whole legs) and yoke (a band over the shoulders); pouches: true, which cheeks (0 to 1) fills; beard, lashes, folds (in thick skin): true; mane throat (hair under the neck); markings dorsal (a stripe down the back), rosettes or dottedRosettes (rings of spots); iris a color, pupil bar or slit; tusks in the jaw; mouth (0 shut to 1 open) as wide as gape, in degrees; underside: tapered (a paler underside that narrows out of sight behind the legs, as a species' does); and the poses graze and, on paws, upright (sat up on its haunches, its forepaws at its mouth; what it eats goes on its anchor held). Its proportions add withers, croup, sway, belly, arch (the neck's bow), rise and tilt (the neck's and the face's degrees), profile (the nose line, dished below 0), haunch, taper, hump, horns, eyes and carriage (degrees the tail is held up). age: young is smaller, a larger head, longer legs. color: tan, golden, cream, brown, chestnut, black, gray, white or any; belly: a paler underside (true, or a color); accent colors markings, mane and tuft; muzzleColor the muzzle; socks the lower legs and feet (long legs); tailTip the end of the tail; outline: a color for a cartoon line, heavy round the animal and thin inside; without one, figures are flat, parts told apart by tone: use it sparingly, to stand a figure off a busy picture. mood: calm (the default), relaxed, happy, alert, anxious, afraid; relaxed and happy pant on paws without whiskers, else close the eyes softly. Or drive unease (0 to 1: it sinks, ears pin back, tail tucks, its eyes' whites show), alert (head, ears and tail up) and pant (mouth open, tongue out, on any build), each winning over the mood. wag, lick and sniff count wags, tongue flicks and nose twitches (animate a param from 0 to 3 for three). eyes: 1 open, 0 shut. howl (0 to 1, on a modeled body) throws the head up, the ears back and the mouth round. pose: stand, sit, lie, bow, run; amount (0 to 1) carries it in. reach puts a paw (pawFront, pawBack, pawFrontFar, pawBackFar) on a point, [x, y] or named (\"ball\"), the leg bending to it; stride counts a walk's strides: animate a param from 0 to 4 for four; gait: walk, trot (legs across from each other together) or pace (a side's two together), or on a modeled body a fast one, each count a leap out of the pose and back: gallop (hind feet, then fore, then gathered in the air), rotary (a gallop in the air twice, gathered and at full stretch), bound (hind feet together, then fore), hop (hind feet landing together ahead of where the fore stood) or singlefoot (one foot after another, never all in the air). runs names the fast gait the pose run holds and strides in, the strides flowing on, where without it run is a long trot; proportions.flex (0 to 2) is how far the back bends in it. forelegs: folded (the default), ahead or splayed, as the front comes down to bow or graze. joints adds degrees to ears (back), tail (up), head (up) and face (down). facing: right or left. Anchors: mouth, nose, eye, ear, head (its top), tail (its tip), rump, paw, held (between the forepaws), saddle (where a rider sits: {\"on\": \"mount\"} in the place of what rides it). Keyed parts include head, ear, eye, mouth, nose, snout, trunk, tusks, whiskers, body, tail, legFront, legBack, mane, horns, and on a modeled body lowerJaw, hump, fleece, folds, cloven, footPad, toes.",
   props,
   presets: "asset",
   fixes: { outline: "outline" },

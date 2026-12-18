@@ -41,6 +41,10 @@
     "accent": "#33251d",
     "socks": "#33251d",
     "muzzleColor": "#5a3220",
+    "walks": {
+      "lag": 0.25,
+      "down": 0.62
+    },
     "runs": "gallop"
   },
   "terms": {
@@ -48,7 +52,13 @@
     "scientific": ["Equus caballus"],
     "ncbitaxon": ["NCBITaxon:9796"]
   },
-  "sources": ["adw", "wikipedia", "bertram_2009", "biancardi_2012"],
+  "sources": [
+    "adw",
+    "wikipedia",
+    "bertram_2009",
+    "biancardi_2012",
+    "robilliard_2007"
+  ],
   "cites": [
     {
       "source": "adw",
@@ -74,6 +84,11 @@
       "source": "biancardi_2012",
       "url": "https://doi.org/10.1242/jeb.073031",
       "facts": "a transverse gallop, as every horse, ass and zebra studied, a foot down for about 29% of the stride"
+    },
+    {
+      "source": "robilliard_2007",
+      "url": "https://doi.org/10.1242/jeb.02611",
+      "facts": "a walk's feet land left hind, left fore, right hind, right fore at about even times; at 1.5 m/s a stride of 904 ms with a forefoot down for 540"
     }
   ],
   "checked": [

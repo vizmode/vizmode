@@ -38,7 +38,11 @@
     },
     "color": "#2f2a29",
     "skin": "#4a3f3c",
-    "accent": "#ece4d2"
+    "accent": "#ece4d2",
+    "walks": {
+      "lag": 0.26,
+      "down": 0.66
+    }
   },
   "terms": {
     "common": ["sheep", "domestic sheep", "ram", "tup", "ewe", "lamb"],

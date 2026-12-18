@@ -17,7 +17,18 @@
     "color": "#151311",
     "elytra": "#d43a1f",
     "accent": "#151311",
-    "collar": "#f1ece2"
+    "collar": "#f1ece2",
+    "young": {
+      "larva": "crawler",
+      "pupa": "pupa",
+      "egg": "spindle",
+      "eggs": 12,
+      "eggColor": "#f0b33a",
+      "larvaColor": "#5d6470",
+      "larvaAccent": "#ef9a3a",
+      "pupaColor": "#e98f3e",
+      "pupaAccent": "#463c35"
+    }
   },
   "terms": {
     "common": ["seven-spot ladybird", "seven-spotted lady beetle", "ladybug"],
@@ -35,6 +46,11 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Coccinella_septempunctata",
       "facts": "an oval, convex shape, 6.5-7.8 mm long and about 4 mm wide; orange-red elytra; the underside of the abdomen, the pronotum and the legs black; six spots, three on each elytron"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Coccinella_septempunctata",
+      "facts": "its young: eggs orange or yellow, spindle-shaped, about 1 mm, in clusters; a larva that crawls on six legs through four instars to about 8 mm; a pupa often pale orange with dark marks"
     }
   ],
   "checked": [

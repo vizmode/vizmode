@@ -40,7 +40,11 @@
     },
     "color": "#a09b93",
     "skin": "#b8a79c",
-    "accent": "#4a4541"
+    "accent": "#4a4541",
+    "walks": {
+      "lag": 0.25,
+      "down": 0.65
+    }
   },
   "terms": {
     "common": [

@@ -46,9 +46,20 @@ import { component, z } from "./component.ts";
 import type { Element } from "./draw.ts";
 import { group, mix, named, path, polygon } from "./draw.ts";
 import { RenderError } from "./flatten.ts";
+import type { Room, Young } from "./insect-stages.ts";
+import {
+  EGG_SHAPES,
+  INSECT_STAGES,
+  LARVAE,
+  PUPAE,
+  drawYoung,
+  larvaAnchors,
+  stageShares,
+} from "./insect-stages.ts";
 import type { Vec } from "./geometry.ts";
 import { clamp, cycle, lerp } from "./kit.ts";
 import * as P from "./path.ts";
+import { frayed } from "./pile.ts";
 import { turning } from "./posing.ts";
 import { keptPart } from "./memo.ts";
 import { Slots, lastOf } from "./slots.ts";
@@ -93,7 +104,9 @@ export const INSECT_WINGS = [
 ] as const;
 export const WING_RESTS = ["folded", "spread", "upright"] as const;
 export const WAISTS = ["broad", "narrow", "node"] as const;
-export const ABDOMENS = ["oval", "pointed", "long", "round"] as const;
+export const ABDOMENS = ["oval", "pointed", "long", "round", "plump"] as const;
+/** Where a coat of long soft hair covers it. */
+export const PILES = ["none", "thorax", "body"] as const;
 export const INSECT_MARKINGS = ["none", "bands", "spots", "stripe"] as const;
 export const INSECT_GAITS = ["tripod"] as const;
 const FORELEGS = ["walking", "tucked"] as const;
@@ -203,9 +216,15 @@ export interface InsectColors {
   readonly hair: string;
   /** Pale bands at the ends of the femur, tibia and tarsus, as a mosquito's. */
   readonly rings?: string;
+  /** The last two of the abdomen's rings, as a bumblebee's pale tail. */
+  readonly tip?: string;
 }
 
 export interface InsectBuild {
+  /** What it is before it is grown, for one whose young are drawn. */
+  readonly young?: Young;
+  /** Its stage before it is grown, from 0, the egg, to 3, the adult. */
+  readonly stage?: number;
   readonly antennae: (typeof ANTENNAE)[number];
   readonly mouth: (typeof MOUTHPARTS)[number];
   readonly wings: (typeof INSECT_WINGS)[number];
@@ -215,8 +234,12 @@ export interface InsectBuild {
   readonly forelegs: (typeof FORELEGS)[number];
   readonly markings: (typeof INSECT_MARKINGS)[number];
   readonly marks: number;
+  /** The abdomen's rings that are banded, the first 1; every one without. */
+  readonly bandRings?: readonly number[];
   readonly sting: boolean;
   readonly hairs: boolean;
+  /** The coat of long soft hair, over the thorax or the whole body. */
+  readonly pile?: "thorax" | "body";
   readonly ocelli: boolean;
   readonly q: Proportions;
   readonly colors: InsectColors;
@@ -294,6 +317,22 @@ const ABDOMEN = {
       [1, 0.1],
     ],
   },
+  // Short, as deep as it is long, its end rounded: a bumblebee's.
+  plump: {
+    rings: 6,
+    share: 0.4,
+    rx: 0.18,
+    ry: 0.17,
+    shape: [
+      [0, 0.62],
+      [0.14, 0.88],
+      [0.4, 1],
+      [0.66, 0.93],
+      [0.85, 0.7],
+      [0.95, 0.46],
+      [1, 0.2],
+    ],
+  },
 } as const;
 
 const HEAD_SHAPE = rounded([
@@ -352,6 +391,7 @@ function platesOf(b: InsectBuild, pl: Plan): Plate[] {
   const g = b.q.girth;
   const a = ABDOMEN[b.abdomen];
   const round = b.abdomen === "round";
+  const stout = b.abdomen === "plump";
   const out: Plate[] = [
     {
       part: "head",
@@ -369,12 +409,12 @@ function platesOf(b: InsectBuild, pl: Plan): Plate[] {
       // Flight muscles fill a winged thorax; a wingless one is slender.
       rx:
         pl.L *
-        (round ? 0.19 : b.abdomen === "long" ? 0.075 : 0.09) *
+        (round ? 0.19 : b.abdomen === "long" ? 0.075 : stout ? 0.15 : 0.09) *
         g *
         (b.wings === "none" ? 0.7 : 1),
       ry:
         pl.L *
-        (round ? 0.13 : b.abdomen === "long" ? 0.085 : 0.09) *
+        (round ? 0.13 : b.abdomen === "long" ? 0.085 : stout ? 0.15 : 0.09) *
         g *
         (b.wings === "none" ? 0.78 : 1),
       bend: 0,
@@ -387,8 +427,8 @@ function platesOf(b: InsectBuild, pl: Plan): Plate[] {
               [1, 0.96],
             ]
           : [
-              [0, 0.42],
-              [0.2, 0.88],
+              [0, stout ? 0.3 : 0.42],
+              [stout ? 0.14 : 0.2, stout ? 0.78 : 0.88],
               [0.5, 1],
               [0.85, 0.9],
               [1, 0.55],
@@ -635,7 +675,7 @@ function piecesOf(b: InsectBuild, body: Body) {
   const elytraShut = b.wings === "elytra" && openOf(b) < 0.25;
   return (j: number, p: Placed): Piece[] => {
     const out: Piece[] = [];
-    if (p === body.thorax && c.collar !== undefined) {
+    if (p === body.thorax && c.collar !== undefined && b.pile === undefined) {
       // Pale patches at the front corners of the thorax: a ladybird's.
       for (const sd of [-1, 1] as const) {
         const q = patch(
@@ -678,7 +718,20 @@ function piecesOf(b: InsectBuild, body: Body) {
         out.push(s);
       }
     }
-    if (b.markings === "bands") {
+    if (b.pile === "body") {
+      // Its markings are the pile's own (pileOf).
+      return out;
+    }
+    if (c.tip !== undefined && k >= ab.length - 2) {
+      const t = patch(p, j, "pattern", `tip${k}`, c.tip, 0, 1, -180, 180);
+      if (t !== null) {
+        out.push(t);
+      }
+    }
+    if (
+      b.markings === "bands" &&
+      (b.bandRings === undefined || b.bandRings.includes(k + 1))
+    ) {
       // A dark band on the back half of each ring, round its back and sides.
       const q = patch(
         p,
@@ -1600,6 +1653,173 @@ function drawEye(
   ]);
 }
 
+/**
+ * The pile, a coat of long soft hair standing off the body all round: a
+ * furry bee's or a moth's. Each color lies in a band right across the
+ * body, from one side's outline to the other, and frays both that outline
+ * and the band behind it, whose hair it lies over. Drawn from the tail
+ * end forward.
+ */
+function pileOf(
+  b: InsectBuild,
+  cam: Camera,
+  body: Body,
+  toner: ReturnType<typeof tonerOf>,
+  tone: (p: V3) => number,
+): Element[] {
+  if (b.pile === undefined) {
+    return [];
+  }
+  const c = b.colors;
+  const R = body.pl.R;
+  interface Band {
+    readonly key: string;
+    readonly part: string;
+    readonly color: string;
+    readonly at: V3;
+    readonly near: Vec[];
+    readonly far: Vec[];
+  }
+  const bands: Band[] = [];
+  const v = toViewer(cam);
+  // The two points of a plate's outline at `u` along it, the back's first.
+  const edges = (p: Placed, u: number): [Vec, Vec] => {
+    const [rx, ry] = radiiAt(p, u);
+    const a = libm.atan2(v[1] / rx, dot3(p.up, v) / ry);
+    const on = (th: number): Vec =>
+      project(cam, onPlate(p, u, ry * libm.cos(th), rx * libm.sin(th)));
+    return [on(a + Math.PI / 2), on(a - Math.PI / 2)];
+  };
+  const add = (
+    key: string,
+    part: string,
+    color: string,
+    p: Placed,
+    u0: number,
+    u1: number,
+  ): void => {
+    const last = bands.at(-1);
+    const n = 5;
+    const run = Array.from({ length: n + 1 }, (_, i) =>
+      edges(p, lerp(u0, u1, i / n)),
+    );
+    if (last?.part === part && last.color === color) {
+      last.near.push(...run.slice(1).map((e) => e[0]));
+      last.far.push(...run.slice(1).map((e) => e[1]));
+      return;
+    }
+    bands.push({
+      key,
+      part,
+      color,
+      at: onPlate(p, (u0 + u1) / 2),
+      near: run.map((e) => e[0]),
+      far: run.map((e) => e[1]),
+    });
+  };
+  const collar = c.collar === undefined ? 0 : 0.4;
+  if (c.collar !== undefined) {
+    add("collar", "thorax", c.collar, body.thorax, 0.02, collar);
+  }
+  add("pileThorax", "thorax", c.thorax, body.thorax, collar || 0.02, 0.98);
+  if (b.pile === "body") {
+    const ab = body.abdomen;
+    for (const [k, p] of ab.entries()) {
+      const tip = c.tip !== undefined && k >= ab.length - 2;
+      const banded =
+        b.markings === "bands" &&
+        (b.bandRings === undefined || b.bandRings.includes(k + 1));
+      add(
+        tip ? "tip" : banded ? `band${k}` : `pile${k}`,
+        "abdomen",
+        tip ? c.tip : banded ? c.accent : c.abdomen,
+        p,
+        k === 0 ? 0.05 : 0,
+        1,
+      );
+    }
+  }
+  const long = 0.2 * R;
+  const drawn = bands.map((d, i): [string, Element] => {
+    const every = 0.13 * R;
+    const ends = i === bands.length - 1 || bands[i + 1]!.part !== d.part;
+    // From the near end of one side back along it, across behind, and up
+    // the other.
+    const [a, z] = [d.near[0]!, d.near.at(-1)!];
+    const across = sub2(d.far[0]!, a);
+    const way = sub2(z, a);
+    const side = way[0] * across[1] - way[1] * across[0] > 0 ? -1 : 1;
+    const other = side === 1 ? -1 : 1;
+    const left = frayed(d.near, side, { long, every, lean: 1, seed: i });
+    const right = frayed(d.far, other, { long, every, lean: 1, seed: i + 9 });
+    const back = frayed([z, d.far.at(-1)!], side, {
+      long: ends ? 0.7 * long : 1.2 * long,
+      every: 0.16 * R,
+      lean: 0,
+      seed: i + 17,
+    });
+    const fill = toner(d.color, 0.1 + 0.2 * tone(d.at));
+    const strokes = pileStrokes(d.near, d.far, long, i);
+    const marking = d.key === "collar" || /^(band|tip)/.test(d.key);
+    const coat = [
+      polygon([...left, ...back.slice(1), ...right.reverse()], {
+        key: "coat",
+        ...painted(b.outline)(fill),
+      }),
+      path(
+        strokes.flatMap((l) => P.polyline(l)),
+        {
+          key: "lie",
+          color: toned(fill, isDark(d.color) ? 0.16 : -0.14),
+          width: 0.035 * R,
+          cap: "round",
+        },
+      ),
+    ];
+    return [
+      d.part,
+      group({ key: d.key }, marking ? [group({ key: "pattern" }, coat)] : coat),
+    ];
+  });
+  // The abdomen's, then the thorax's over its root.
+  const of = (part: string): Element[] => {
+    const els = drawn.filter(([p]) => p === part).map(([, e]) => e);
+    return els.length === 0
+      ? []
+      : [group({ key: part }, [group({ key: "hairs" }, els.reverse())])];
+  };
+  return [...of("abdomen"), ...of("thorax")];
+}
+
+function sub2(a: Vec, b: Vec): Vec {
+  return [a[0] - b[0], a[1] - b[1]];
+}
+
+/** A few hairs lying on the pile between its two edges, pointing back. */
+function pileStrokes(
+  near: readonly Vec[],
+  far: readonly Vec[],
+  long: number,
+  seed: number,
+): Vec[][] {
+  const out: Vec[][] = [];
+  const n = near.length - 1;
+  for (let i = 1; i < n; i += 2) {
+    const [a, z] = [near[i]!, far[i]!];
+    const [b, y] = [near[i + 1]!, far[i + 1]!];
+    const rows = 5;
+    for (let j = 0; j < rows; j++) {
+      const t = (j + 0.3 + 0.4 * (((i + seed) >> 1) % 2)) / rows;
+      const p: Vec = [lerp(a[0], z[0], t), lerp(a[1], z[1], t)];
+      const q: Vec = [lerp(b[0], y[0], t), lerp(b[1], y[1], t)];
+      const d = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+      const k = (0.55 * long) / d;
+      out.push([p, [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]]);
+    }
+  }
+  return out;
+}
+
 /** Short hairs round a run of the body's silhouette: a bee's furry thorax. */
 function fuzz(
   cam: Camera,
@@ -1848,18 +2068,19 @@ function drawnOf(b: InsectBuild): Drawn {
       }),
     );
   }
-  const hair = b.hairs
-    ? [
-        group({ key: "thorax" }, [
-          fuzz(
-            cam,
-            body.ch.st.slice(body.thorax.from, body.thorax.to + 1),
-            toned(c.hair, 0.04),
-            body.pl.R * 0.16,
-          ),
-        ]),
-      ]
-    : [];
+  const hair =
+    b.hairs && b.pile === undefined
+      ? [
+          group({ key: "thorax" }, [
+            fuzz(
+              cam,
+              body.ch.st.slice(body.thorax.from, body.thorax.to + 1),
+              toned(c.hair, 0.04),
+              body.pl.R * 0.16,
+            ),
+          ]),
+        ]
+      : [];
   return {
     els: [
       ...behind,
@@ -1869,6 +2090,7 @@ function drawnOf(b: InsectBuild): Drawn {
       ...chainEls,
       ...headNear,
       ...front,
+      ...pileOf(b, cam, body, toner, tone),
       ...over,
     ],
     slots,
@@ -2049,9 +2271,30 @@ const proportions = z
   })
   .prefault({});
 
+/** What an insect is before it is grown (insect-stages.ts). */
+const young = z.strictObject({
+  larva: z.enum(LARVAE),
+  pupa: z.enum(PUPAE),
+  egg: z.enum(EGG_SHAPES).default("spindle"),
+  eggs: z.number().int().min(1).max(16).default(1),
+  filaments: z.number().int().min(0).max(2).default(0),
+  eggColor: z.string().default("#efe6c8"),
+  larvaColor: z.string().default("#efe9da"),
+  larvaAccent: z.string().optional(),
+  larvaBand: z.string().optional(),
+  pupaColor: z.string().default("#b9824a"),
+  pupaAccent: z.string().optional(),
+});
+
 const props = z.object({
   /** A species by name (species.ts): its build, under the props given here. */
   asset: z.string().optional(),
+  /** What its young are, for one that changes shape as it grows. */
+  young: young.optional(),
+  /** Its stage by name, or as a number from 0, the egg, to 3, the adult. */
+  stage: z
+    .union([z.enum(INSECT_STAGES), z.number().min(0).max(3)])
+    .default("adult"),
   antennae: z.enum(ANTENNAE).default("thread"),
   mouth: z.enum(MOUTHPARTS).default("mandibles"),
   wings: z.enum(INSECT_WINGS).default("membranous"),
@@ -2061,8 +2304,10 @@ const props = z.object({
   forelegs: z.enum(FORELEGS).default("walking"),
   markings: z.enum(INSECT_MARKINGS).default("none"),
   marks: z.number().int().min(1).max(14).optional(),
+  bandRings: z.array(z.number().int().min(1).max(10)).min(1).optional(),
   sting: z.boolean().default(false),
   hairs: z.boolean().default(false),
+  pile: z.enum(PILES).default("none"),
   ocelli: z.boolean().default(false),
   proportions,
   color: z.string().default("#5a4632"),
@@ -2081,6 +2326,7 @@ const props = z.object({
   collar: z.string().optional(),
   hair: z.string().optional(),
   rings: z.string().optional(),
+  tip: z.string().optional(),
   outline: z.string().optional(),
   mood: z.string().default("calm"),
   raise: z.number().optional(),
@@ -2120,7 +2366,90 @@ function insectFeeling(p: Props): InsectFeeling {
   };
 }
 
-function buildOf(p: Props): InsectBuild {
+/** A stage by its name or its number, as a number from 0 to 3. */
+function stageNumber(v: Props["stage"]): number {
+  return typeof v === "number" ? v : INSECT_STAGES.indexOf(v);
+}
+
+/** A young insect's stage in words, by the number it is nearest. */
+const STAGE_SAID = ["an egg", "a larva", "a pupa"] as const;
+
+const stageSaid = (stage: number): string =>
+  STAGE_SAID[Math.min(2, Math.round(stage))]!;
+
+/** Refuses, in words, what an insect can't do before it is grown. */
+function refuseYoung(p: Props, stage: number): void {
+  if (stage >= 3) {
+    return;
+  }
+  const refuse = (prop: string, why: string): never => {
+    throw new RenderError(why, prop);
+  };
+  const what = stageSaid(stage);
+  if (p.young === undefined) {
+    refuse(
+      "stage",
+      `this insect's young are not drawn, so it is always an adult: leave "stage" out, name a species whose build has its young (scene_library {"assets": "caterpillar"}), or say what they are, as {"young": {"larva": "caterpillar", "pupa": "chrysalis"}}`,
+    );
+  }
+  if (p.view !== "side") {
+    refuse(
+      "view",
+      `${what} is drawn from the side: leave "view" out, or give "stage": "adult"`,
+    );
+  }
+  if (p.mood !== "calm") {
+    refuse(
+      "mood",
+      `${what} has no mood "${p.mood}", which is the adult's: leave "mood" out, or give "stage": "adult"`,
+    );
+  }
+  if (p.flap !== 0) {
+    refuse(
+      "flap",
+      `"flap" counts wingbeats, and ${what} has no wings to beat: leave "flap" out, or give "stage": "adult"`,
+    );
+  }
+  if (p.stride !== 0 && (stage < 1 || stage > 1.5)) {
+    refuse(
+      "stride",
+      `"stride" counts steps, and ${what} stays where it is: leave "stride" out, or give "stage": "larva" or "adult"`,
+    );
+  }
+  if (p.stride !== 0 && p.young?.larva === "grub") {
+    refuse(
+      "stride",
+      `this insect's larva is a grub, fed where it lies, and does not crawl: leave "stride" out until it is an adult`,
+    );
+  }
+}
+
+/** The young's colors, each read, with what one takes from another. */
+function youngOf(y: NonNullable<Props["young"]>): Young {
+  const of = (c: string): string => named(c, {});
+  const larvaColor = of(y.larvaColor);
+  const pupaColor = of(y.pupaColor);
+  const larvaAccent =
+    y.larvaAccent === undefined ? larvaColor : of(y.larvaAccent);
+  return {
+    larva: y.larva,
+    pupa: y.pupa,
+    egg: y.egg,
+    eggs: y.eggs,
+    filaments: y.filaments,
+    eggColor: of(y.eggColor),
+    larvaColor,
+    larvaAccent,
+    larvaBand: y.larvaBand === undefined ? larvaAccent : of(y.larvaBand),
+    pupaColor,
+    pupaAccent:
+      y.pupaAccent === undefined ? toned(pupaColor, -0.3) : of(y.pupaAccent),
+  };
+}
+
+function buildOf(p: Props, stageOver?: number): InsectBuild {
+  const stage = stageOver ?? stageNumber(p.stage);
+  refuseYoung(p, stage);
   if (p.marks !== undefined && p.markings !== "spots") {
     throw new RenderError(
       `"marks" counts spots, and this insect has ${p.markings === "none" ? "no markings" : p.markings}: give "markings": "spots" too, such as {"markings": "spots", "marks": ${p.marks}}`,
@@ -2137,6 +2466,24 @@ function buildOf(p: Props): InsectBuild {
     throw new RenderError(
       `${p.mood === "flying" ? `mood "flying"` : `"fly"`} draws an insect in flight, and this insect has no wings: give "wings" (membranous, net, scaled, elytra or halteres), or a mood it can hold (calm, alert, defensive or feeding)`,
       p.mood === "flying" ? "mood" : "fly",
+    );
+  }
+  if (p.bandRings !== undefined && p.markings !== "bands") {
+    throw new RenderError(
+      `"bandRings" says which of the abdomen's rings are banded, and this insect has no bands: give "markings": "bands" too`,
+      "bandRings",
+    );
+  }
+  const hidden =
+    p.wings === "elytra"
+      ? "elytra"
+      : ["spots", "stripe"].includes(p.markings)
+        ? `markings "${p.markings}"`
+        : undefined;
+  if (p.pile === "body" && hidden !== undefined) {
+    throw new RenderError(
+      `a pile over the whole body covers its ${hidden}: give "pile": "thorax", or bands, which the pile shows`,
+      "pile",
     );
   }
   if (p.rest !== "folded" && (p.wings === "elytra" || p.wings === "none")) {
@@ -2163,8 +2510,10 @@ function buildOf(p: Props): InsectBuild {
     forelegs: p.forelegs,
     markings: p.markings,
     marks: p.marks ?? (p.markings === "none" ? 0 : MARKS[p.markings]),
+    ...(p.bandRings === undefined ? {} : { bandRings: p.bandRings }),
     sting: p.sting,
     hairs: p.hairs,
+    ...(p.pile === "none" ? {} : { pile: p.pile }),
     ocelli: p.ocelli,
     q: p.proportions,
     colors: {
@@ -2194,6 +2543,7 @@ function buildOf(p: Props): InsectBuild {
       collar: p.collar === undefined ? undefined : named(p.collar, {}),
       hair: p.hair === undefined ? toned(body, 0.12) : named(p.hair, {}),
       ...(p.rings === undefined ? {} : { rings: named(p.rings, {}) }),
+      ...(p.tip === undefined ? {} : { tip: named(p.tip, {}) }),
     },
     ...(p.outline === undefined ? {} : { outline: named(p.outline, {}) }),
     feeling: insectFeeling(p),
@@ -2201,8 +2551,22 @@ function buildOf(p: Props): InsectBuild {
     flap: p.flap,
     view: p.view,
     facing: p.facing,
+    ...(p.young === undefined ? {} : { young: youngOf(p.young) }),
+    ...(stage === 3 ? {} : { stage }),
   };
 }
+
+/**
+ * A node's props while it grows from one stage to the next: what the
+ * grown insect is asked to do waits until it is one.
+ */
+const growing = (p: Props): Props => ({
+  ...p,
+  mood: "calm",
+  view: "side",
+  flap: 0,
+  stride: 0,
+});
 
 function buildIn(p: Props, ctx: RenderContext | undefined): InsectBuild {
   const was = ctx?.between;
@@ -2210,11 +2574,16 @@ function buildIn(p: Props, ctx: RenderContext | undefined): InsectBuild {
     return buildOf(p);
   }
   const from = was.from as Props;
+  // A stage moved is metamorphosis: the stages between, in order.
+  const s0 = stageNumber(from.stage);
+  const s1 = stageNumber(p.stage);
+  const stage = s0 === s1 ? undefined : lerp(s0, s1, was.t);
+  const q = stage === undefined ? p : growing(p);
   const { facing, squash } = turning(from.facing, p.facing, was.t);
   if (squash === 1) {
-    return buildOf(p);
+    return buildOf(q, stage);
   }
-  const b = buildOf({ ...p, facing });
+  const b = buildOf({ ...q, facing }, stage);
   const middle = (box: readonly number[]): number => (box[0]! + box[2]!) / 2;
   const about = middle(insectBounds(buildOf(p)));
   return {
@@ -2233,6 +2602,9 @@ const KEPT = new WeakMap<readonly Element[], Drawn>();
  */
 function renderInsect(p: Props, ctx: RenderContext): Element[] {
   const b = buildIn(p, ctx);
+  if (isYoung(b)) {
+    return drawGrowing(b);
+  }
   const kept = keptPart(
     "insect",
     {
@@ -2251,8 +2623,111 @@ function renderInsect(p: Props, ctx: RenderContext): Element[] {
   return drawPosed(b, KEPT.get(kept) ?? drawnOf(b));
 }
 
+/** An insect at a stage before the adult's. */
+type YoungOne = InsectBuild & { readonly young: Young; readonly stage: number };
+
+function isYoung(b: InsectBuild): b is YoungOne {
+  return b.stage !== undefined && b.young !== undefined;
+}
+
+/** The room an insect's young are drawn in: the adult's, on its ground. */
+function roomOf(b: InsectBuild): Room {
+  const { turn: _turn, stage: _stage, ...rest } = b;
+  const adult: InsectBuild = { ...rest, facing: "right", stride: 0 };
+  const [x0, , x1, y1] = insectBounds(adult);
+  const ground = insectAnchors(adult).foot![1];
+  return {
+    ground,
+    middle: (x0 + x1) / 2,
+    width: x1 - x0,
+    height: y1 - ground,
+  };
+}
+
+/** The group a young insect is drawn in, turned as the adult's is. */
+function drawGrowing(b: YoungOne): Element[] {
+  const room = roomOf(b);
+  const shares = stageShares(b.stage);
+  const faded = (share: number) => (share === 1 ? {} : { opacity: share });
+  const els = (["egg", "larva", "pupa"] as const).flatMap((at) => {
+    const share = shares[at];
+    if (share === 0) {
+      return [];
+    }
+    // A larva grows from what hatched.
+    const size = at === "larva" && b.stage < 1 ? lerp(0.25, 1, share) : 1;
+    return [
+      group(
+        {
+          key: `${at}Stage`,
+          at: [room.middle, room.ground],
+          ...(size === 1 ? {} : { scale: size }),
+          ...faded(share),
+        },
+        drawYoung(b.young, room, at, b.stride, b.outline),
+      ),
+    ];
+  });
+  if (shares.adult > 0) {
+    els.push(
+      group(
+        { key: "adultStage", ...faded(shares.adult) },
+        drawnOf({ ...b, stride: 0, flap: 0 }).els,
+      ),
+    );
+  }
+  const flip = b.facing === "left" ? -1 : 1;
+  const q = b.turn?.squash ?? 1;
+  return [
+    group(
+      {
+        key: "insect",
+        trueColor: true,
+        scaleWidth: true,
+        ...(flip === 1 && q === 1 ? {} : { scale: [flip * q, 1] as Vec }),
+        ...(b.turn === undefined ? {} : { at: [turnedX(b.turn, 0), 0] as Vec }),
+      },
+      els,
+    ),
+  ];
+}
+
+/** A young insect's anchors: a larva has ends, an egg and a pupa none. */
+function youngAnchors(b: YoungOne): Record<string, Vec> {
+  if (Math.round(b.stage) !== 1) {
+    return {};
+  }
+  const room = roomOf(b);
+  const flip = b.facing === "left" ? -1 : 1;
+  const q = b.turn?.squash ?? 1;
+  return Object.fromEntries(
+    Object.entries(larvaAnchors(b.young, room)).map(([k, v]) => {
+      const x = flip * (room.middle + v[0]) * q;
+      return [
+        k,
+        [
+          b.turn === undefined ? x : x + turnedX(b.turn, 0),
+          room.ground + v[1],
+        ] as Vec,
+      ];
+    }),
+  );
+}
+
 /** The parts the insect draws at other moments but not now. */
 function absentOf(b: InsectBuild): Record<string, string> {
+  if (isYoung(b)) {
+    const has = youngAnchors(b);
+    const at = Math.round(b.stage * 100) / 100;
+    return Object.fromEntries(
+      Object.keys(insectAnchors(b))
+        .filter((k) => !(k in has))
+        .map((k) => [
+          k,
+          `${stageSaid(b.stage)} has no "${k}" to name: give "stage": "adult" (3), and stage is ${at} here`,
+        ]),
+    );
+  }
   return b.wings === "none"
     ? {
         wing: `this insect is drawn without wings ("wings": "none", as a worker ant is): give "wings" (membranous, net, scaled, elytra or halteres) to draw them`,
@@ -2262,13 +2737,16 @@ function absentOf(b: InsectBuild): Record<string, string> {
 
 export const Insect = component({
   describe:
-    "An insect. Built from its parts, head, thorax and abdomen as jointed plates: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. view: side (the default) or above. antennae: thread, elbowed (an ant's or a bee's), clubbed (a butterfly's) or bristle (a dragonfly's); mouth: mandibles, lapping (a bee's tongue, put out to feed), proboscis (a butterfly's, coiled until it feeds), piercing (a mosquito's, straight) or sponging (a fly's, a pad put down to feed). wings: none, membranous (two clear pairs), net (a dragonfly's four, densely veined), scaled (a butterfly's, patterned), elytra (a beetle's hard covers, lifted only to fly on clear hind wings) or halteres (a fly's one clear pair, the hind pair knobbed stalks); rest: folded (flat over the back), spread (out to the sides) or upright (closed over the back). waist: broad, narrow or node (an ant's); abdomen: oval, pointed, long or round (a ladybird's dome). forelegs: walking or tucked (a butterfly's). markings: none, bands, spots (marks counts them) or stripe, in accent; sting, hairs, ocelli: true. proportions scales length, girth, head, thorax, abdomen, legs, antennae, eye, wings, mandibles and marks from 1. color, head, thorax, abdomenColor, legs, eye, wing, underside, veins, border, dots (a butterfly's margin), elytra, collar (pale patches on the thorax), hair, rings (pale bands on the legs). mood: calm, alert (raised, antennae up), flying (legs drawn up, wings out), defensive (reared, mandibles open, abdomen curled, wings flashed), feeding (head down, mouthparts out); or drive raise, fly, spread, gape, curl and feed (0 to 1), each winning over the mood. stride counts strides of the alternating-tripod walk: animate a param from 0 to 3 for three. flap counts wingbeats of spread wings. facing: right or left. Anchors: head, eye, antenna, mouth, thorax, wing (none without wings), abdomen, foot. Keyed parts: head, eye, ocelli, antenna, mandible, proboscis, thorax, waist, abdomen, sting, pattern, forewing, hindwing, haltere, elytra, foreleg, midleg, hindleg (each with Far), coxa, femur, tibia, tarsus.",
+    "An insect, egg to adult. Built from its parts, head, thorax and abdomen as jointed plates: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. view: side (the default) or above. antennae: thread, elbowed (an ant's or a bee's), clubbed (a butterfly's) or bristle (a dragonfly's); mouth: mandibles, lapping (a bee's tongue, put out to feed), proboscis (a butterfly's, coiled until it feeds), piercing (a mosquito's, straight) or sponging (a fly's, a pad put down to feed). wings: none, membranous (two clear pairs), net (a dragonfly's four, densely veined), scaled (a butterfly's, patterned), elytra (a beetle's hard covers, lifted only to fly on clear hind wings) or halteres (a fly's one clear pair, the hind pair knobbed stalks); rest: folded (flat over the back), spread (out to the sides) or upright (closed over the back). waist: broad, narrow or node (an ant's); abdomen: oval, pointed, long, round (a ladybird's dome) or plump (short and deep, behind as deep a thorax). forelegs: walking or tucked (a butterfly's). markings: none, bands (bandRings, such as [2], bands only those of the abdomen's rings), spots (marks counts them) or stripe, in accent; sting, hairs, ocelli: true; pile: a coat of long soft hair over the thorax or the whole body, whose bands and collar then run right across it. proportions scales length, girth, head, thorax, abdomen, legs, antennae, eye, wings, mandibles and marks from 1. color, head, thorax, abdomenColor, legs, eye, wing, underside, veins, border, dots (a butterfly's margin), elytra, collar (pale patches on the thorax), hair, rings (pale bands on the legs), tip (the end of the abdomen). mood: calm, alert (raised, antennae up), flying (legs drawn up, wings out), defensive (reared, mandibles open, abdomen curled, wings flashed), feeding (head down, mouthparts out); or drive raise, fly, spread, gape, curl and feed (0 to 1), each winning over the mood. stride counts strides of the alternating-tripod walk: animate a param from 0 to 3 for three. flap counts wingbeats of spread wings. stage: egg, larva, pupa or adult (the default), or a number 0 to 3, for an insect whose young are drawn: animate it, or set a stage name over a few seconds, and each turns into the next; none is to scale, and stride counts a larva's crawl. young, which a species that has it gives, says what they are: larva caterpillar (filaments, its pairs of them), crawler (on six legs), maggot or grub; pupa chrysalis, pupa or puparium; egg cone, spindle or capsule, eggs the number laid; with eggColor, larvaColor, larvaAccent, larvaBand, pupaColor and pupaAccent. facing: right or left. Anchors: head, eye, antenna, mouth, thorax, wing (none without wings), abdomen, foot; a larva has head, mouth, abdomen and foot, an egg and a pupa none. Keyed parts: head, eye, ocelli, antenna, mandible, proboscis, thorax, waist, abdomen, sting, pattern, forewing, hindwing, haltere, elytra, foreleg, midleg, hindleg (each with Far), coxa, femur, tibia, tarsus; of the young, egg, leaf, larvaBody, larvaHead, trueLegs, prolegs, filaments, spiracles, pupa, cremaster, twig.",
   props,
   presets: "asset",
   fixes: { outline: "outline" },
-  blends: ["facing"],
+  blends: ["facing", "stage"],
   render: renderInsect,
-  anchors: (p: Props, ctx) => insectAnchors(buildIn(p, ctx)),
+  anchors: (p: Props, ctx) => {
+    const b = buildIn(p, ctx);
+    return isYoung(b) ? youngAnchors(b) : insectAnchors(b);
+  },
   absent: (p: Props, ctx) => absentOf(buildIn(p, ctx)),
   bounds: (p: Props) => insectBounds(buildOf(p)),
 });

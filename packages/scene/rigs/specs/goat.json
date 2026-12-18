@@ -42,7 +42,12 @@
     "accent": "#2c2522",
     "belly": "#2c2522",
     "socks": "#2c2522",
-    "skin": "#b98a78"
+    "skin": "#b98a78",
+    "walks": {
+      "lag": 0.26,
+      "down": 0.66
+    },
+    "underside": "tapered"
   },
   "terms": {
     "common": [

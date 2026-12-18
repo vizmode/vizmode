@@ -42,7 +42,12 @@
     "accent": "#7a4a22",
     "belly": "#e6d2a8",
     "muzzleColor": "#ead9b4",
-    "runs": "rotary"
+    "walks": {
+      "lag": 0.25,
+      "down": 0.65
+    },
+    "runs": "rotary",
+    "underside": "tapered"
   },
   "terms": {
     "common": ["lion", "African lion"],

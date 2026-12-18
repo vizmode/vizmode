@@ -24,6 +24,10 @@
       "legs": "#e3c36a",
       "beak": "#e7c27a",
       "tail": "#3a2a22"
+    },
+    "young": {
+      "egg": "#c99a6b",
+      "down": "#f0cd62"
     }
   },
   "terms": {
@@ -47,6 +51,11 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Rhode_Island_Red",
       "facts": "the hen's rust-red to brown body, the tail darker, nearly black"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Chicken",
+      "facts": "fertile eggs hatch after about 21 days, the chick using its egg tooth to break out of the shell"
     }
   ],
   "checked": [

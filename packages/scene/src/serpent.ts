@@ -60,7 +60,7 @@ import type {
   V3,
   View,
 } from "./tube.ts";
-import { piecesBetween, profile, runOutline, strip } from "./tube.ts";
+import { lerp3, piecesBetween, profile, runOutline, strip } from "./tube.ts";
 import {
   VIEWS,
   add3,
@@ -90,6 +90,9 @@ const GAPE = "#d58a95";
 const FANG = "#f4f1e8";
 const KERATIN = "#cdbb98";
 /** A rattle's segments. */
+const PREY = "#8d8378";
+const PREY_SKIN = "#d9a3a0";
+const VENOM = "#e6c34a";
 const RATTLE = 7;
 const PEN = 0.016;
 /** How far an outline may stray from its sampled points, a thousandth of the length (LENGTH): a third of a pixel on a snake 330 px long (#240). */
@@ -180,6 +183,10 @@ export interface SerpentBuild {
   readonly flick: number;
   readonly buzz: number;
   readonly open: number | undefined;
+  /** How far down a meal has gone, 0 none to 1 in the stomach. */
+  readonly swallow?: number;
+  /** The venom glands and their ducts drawn through the skin. */
+  readonly glands?: boolean;
   readonly view: View;
   readonly facing: "right" | "left";
   readonly turn?: {
@@ -317,6 +324,74 @@ function hoodAt(b: SerpentBuild, pl: Plan, s: number, spread: number): number {
   return spread * 2.3 * libm.pow(libm.sin(Math.PI * libm.pow(u, 0.75)), 0.9);
 }
 
+/** Where a meal is going down, along the body, and how far it has got. */
+interface Meal {
+  /** Its middle, as a share of the body's length: before the snout, under 0. */
+  readonly at: number;
+  /** Half its length, as a share of the body's. */
+  readonly half: number;
+  /** How thick it is, in the body's own radius. */
+  readonly thick: number;
+}
+
+/** The stomach's place along the body: past the long throat. */
+const STOMACH = 0.46;
+
+/**
+ * A meal at a share of its way down: head first through the mouth over
+ * the first half, then along the throat to the stomach, where it stays,
+ * a bulge that lengthens and lowers as it goes.
+ */
+function mealOf(b: SerpentBuild, pl: Plan): Meal | null {
+  const t = clamp(b.swallow ?? 0);
+  if (t === 0) {
+    return null;
+  }
+  const thick = lerp(1.35, 1.25, t);
+  // About two and a half times as long as it is thick, a rodent's body.
+  const half = ((lerp(2.3, 2.9, t) * thick) / pl.L) * pl.R;
+  const start = -0.92 * half;
+  const inside = pl.hl + half;
+  return {
+    at:
+      t < 0.5
+        ? lerp(start, inside, smoothstep(t / 0.5))
+        : lerp(inside, STOMACH, smoothstep((t - 0.5) / 0.5)),
+    half,
+    thick,
+  };
+}
+
+/** How open the jaws are round a meal: wide as it goes through, then shut. */
+function openRound(meal: Meal | null, pl: Plan): number {
+  return meal === null
+    ? 0
+    : 0.8 * smoothstep(clamp((pl.hl * 1.1 + meal.half - meal.at) / pl.hl));
+}
+
+/** The meal's half thickness at s, in R, where it is: 0 off its ends. */
+function mealAt(meal: Meal | null, s: number): number {
+  if (meal === null) {
+    return 0;
+  }
+  const u = (s - meal.at) / meal.half;
+  return Math.abs(u) >= 1 ? 0 : meal.thick * Math.sqrt(1 - u * u);
+}
+
+/**
+ * How much wider a meal stretches the body at s than it is, in R: the
+ * skin drawn over its ends, so they slope.
+ */
+function stretchAt(meal: Meal | null, s: number, own: number): number {
+  if (meal === null) {
+    return 0;
+  }
+  const u = Math.abs(s - meal.at) / (meal.half * 1.5);
+  return u >= 1
+    ? 0
+    : Math.max(0, meal.thick - own + 0.12) * smoothstep((1 - u) / 0.9);
+}
+
 /** What the moods and counts ask of the body, now. */
 interface Motion {
   readonly rear: number;
@@ -347,7 +422,9 @@ function motionOf(b: SerpentBuild): Motion {
     tongue: Math.max(f.tongue, out),
     lash: b.flick === 0 ? 0 : libm.sin(4 * Math.PI * flick),
     tail: f.tail,
-    open: clamp(b.open ?? f.strike),
+    open: clamp(
+      b.open ?? Math.max(f.strike, openRound(mealOf(b, planOf(b)), planOf(b))),
+    ),
     phase: cycle(b.crawl).phase,
     shake,
   };
@@ -445,8 +522,13 @@ function spineOf(b: SerpentBuild, mo: Motion, cam: Camera): Spine {
     const w = widthAt(b, pl, x) * R;
     const h = hoodAt(b, pl, x, mo.spread);
     const flat = x <= hl ? lerp(0.58, 0.74, x / hl) : 0.86;
-    rx.push(w * (1 + h));
-    ry.push(w * flat * (1 - 0.3 * Math.min(1, h)));
+    // A meal stretches the skin over it, behind the head.
+    const more =
+      stretchAt(mealOf(b, pl), x, widthAt(b, pl, x)) *
+      R *
+      smoothstep(clamp((x - hl) / (0.8 * hl)));
+    rx.push(w * (1 + h) + more);
+    ry.push(w * flat * (1 - 0.3 * Math.min(1, h)) + more);
   }
   // The body's axis along x, its middle at the origin, its belly on the
   // ground; a coil keeps the head's heading instead.
@@ -640,6 +722,131 @@ function jawStations(st: readonly Station[], gape: number): Station[] {
   }));
 }
 
+/**
+ * A rodent going down head first: what is outside the mouth, and between
+ * the lips as far as the corner of the jaw, behind which it is hidden.
+ */
+function preyAt(
+  b: SerpentBuild,
+  sp: Spine,
+  jaw: readonly Station[],
+  side: -1 | 1,
+  cam: Camera,
+  t: Toner,
+  k: number,
+): Element | null {
+  const { L, R } = sp.pl;
+  const meal = mealOf(b, sp.pl);
+  if (meal === null || meal.at - meal.half > 0) {
+    return null;
+  }
+  const st = sp.st;
+  const front = st[0]!;
+  const lip = surface(front, side * LIPS);
+  const chin = surface(jaw[0]!, side * LIPS);
+  const between = lerp3(lip, chin, 0.5);
+  const room = 0.5 * Math.hypot(...sub3(lip, chin));
+  const ahead = (s: number): V3 => add3(between, scale3(front.t, -s * L));
+  const top: Vec[] = [];
+  const bottom: Vec[] = [];
+  const last = Math.min(meal.at + meal.half, 0);
+  for (let i = 0; i <= 14; i++) {
+    const s = lerp(meal.at - meal.half, last, i / 14);
+    // It is squeezed between the lips where it goes in.
+    const free = mealAt(meal, s) * R * 0.9;
+    const h = lerp(Math.min(free, room), free, smoothstep((-s * L) / (2 * R)));
+    top.push(project(cam, add3(ahead(s), scale3(front.u, h))));
+    bottom.push(project(cam, add3(ahead(s), scale3(front.u, -h))));
+  }
+  if (last === 0) {
+    for (let i = 0; i < jaw.length; i++) {
+      top.push(project(cam, surface(st[i]!, side * LIPS)));
+      bottom.push(project(cam, surface(jaw[i]!, side * LIPS)));
+    }
+  }
+  const fur = t.tone(PREY, k);
+  const rump = meal.at - 0.93 * meal.half;
+  const tail = [0, 0.3, 0.62, 1].map((u) =>
+    project(
+      cam,
+      add3(
+        ahead(rump - 1.5 * meal.half * u),
+        scale3(front.u, R * (0.25 - 1.5 * u * u)),
+      ),
+    ),
+  );
+  const foot = (s: number): Element => {
+    const at = add3(ahead(s), scale3(front.u, -0.7 * mealAt(meal, s) * R));
+    return path(
+      P.polyline([
+        project(cam, at),
+        project(
+          cam,
+          add3(at, add3(scale3(front.t, 0.9 * R), scale3(front.u, -0.5 * R))),
+        ),
+      ]),
+      {
+        key: "preyFoot",
+        color: t.tone(PREY_SKIN, k),
+        width: 0.24 * R,
+        cap: "round",
+      },
+    );
+  };
+  const seen = clamp((b.swallow ?? 0) / 0.04);
+  return group({ key: "prey", ...(seen < 1 ? { opacity: seen } : {}) }, [
+    path(P.smooth(tail), {
+      key: "preyTail",
+      color: t.tone(PREY_SKIN, k),
+      width: 0.2 * R,
+      cap: "round",
+    }),
+    ...(meal.at - 0.55 * meal.half < -0.01
+      ? [foot(meal.at - 0.55 * meal.half)]
+      : []),
+    polygon([...top, ...bottom.reverse()], {
+      key: "preyBody",
+      fill: fur,
+      stroke: null,
+    }),
+  ]);
+}
+
+/**
+ * The venom gland behind the eye on the side that shows, and its duct
+ * to the root of the fang, as if the skin were clear.
+ */
+function drawGlands(
+  st: readonly Station[],
+  cam: Camera,
+  side: -1 | 1,
+): Element[] {
+  const at = (u: number, th: number): Vec =>
+    project(cam, headPoint(st, u, side * th, 1.002));
+  const bag: Vec[] = [
+    at(0.5, 88),
+    at(0.62, 74),
+    at(0.82, 72),
+    at(0.96, 84),
+    at(0.9, 100),
+    at(0.7, 103),
+  ];
+  return [
+    path(P.smooth([at(0.54, 90), at(0.4, 97), at(0.26, 96), at(0.17, 104)]), {
+      key: "venomDuct",
+      color: VENOM,
+      width: 0.13 * st[5]!.rx,
+      cap: "round",
+    }),
+    path(P.smooth(bag, true), {
+      key: "venomGland",
+      fill: VENOM,
+      stroke: toned(VENOM, -0.2),
+      width: 0.05 * st[5]!.rx,
+    }),
+  ];
+}
+
 interface Toner {
   readonly tone: (color: string, k: number) => string;
 }
@@ -672,6 +879,10 @@ function drawHead(
         stroke: null,
       }),
     );
+  }
+  const prey = preyAt(b, sp, jaw, side, cam, t, k);
+  if (prey !== null) {
+    out.push(prey);
   }
   // The lower jaw, its underside the belly's color.
   out.push(
@@ -910,6 +1121,9 @@ function drawHead(
     eyes.push(group({ key: sd > 0 ? "eyeFar" : "eye", at }, parts));
   }
   out.push(...eyes);
+  if (b.glands === true) {
+    out.push(...drawGlands(st, cam, side));
+  }
   // The forked tongue, out of the notch at the front of the lips.
   if (mo.tongue > 0.02) {
     const root = headPoint(st, 0.02, 180, 0.4);
@@ -1251,6 +1465,22 @@ function turnedX(turn: NonNullable<SerpentBuild["turn"]>, x: number): number {
   return turn.squash * (x + turn.shift) + (1 - turn.squash) * turn.about;
 }
 
+/** The body's middle at a share of its length, on ahead of the snout under 0. */
+function alongBody(sp: Spine, s: number): V3 {
+  const { pl, st } = sp;
+  if (s <= 0) {
+    return add3(st[0]!.p, scale3(st[0]!.t, -s * pl.L));
+  }
+  const i = Math.max(
+    1,
+    pl.s.findIndex((x) => x >= s),
+  );
+  const a = st[i - 1]!.p;
+  const z = st[i]!.p;
+  const k = clamp((s - pl.s[i - 1]!) / (pl.s[i]! - pl.s[i - 1]!));
+  return [lerp(a[0], z[0], k), lerp(a[1], z[1], k), lerp(a[2], z[2], k)];
+}
+
 /** The points a lesson points at, facing as the build faces. */
 export function serpentAnchors(b: SerpentBuild): Record<string, Vec> {
   const { cam, mo, sp } = solve(b);
@@ -1271,6 +1501,7 @@ export function serpentAnchors(b: SerpentBuild): Record<string, Vec> {
     neck: project(cam, st[HEAD_STATIONS + 4]!.p),
     belly: project(cam, surface(mid, 180)),
     tail: project(cam, last.p),
+    meal: project(cam, alongBody(sp, mealOf(b, pl)?.at ?? 0)),
   };
   // A part not drawn now has no anchor (absentOf says when it shows).
   const drawn = drawnIn(b);
@@ -1367,6 +1598,10 @@ const props = z.object({
   flick: z.number().default(0),
   buzz: z.number().default(0),
   mouth: z.number().optional(),
+  /** How far down a meal has gone, 0 none to 1 in the stomach. */
+  swallow: z.number().min(0).max(1).default(0),
+  /** The venom glands and their ducts, drawn through the skin. */
+  glands: z.boolean().default(false),
   view: z.enum(VIEWS).default("side"),
   facing: z.enum(["right", "left"]).default("right"),
 });
@@ -1412,6 +1647,18 @@ function buildOf(p: Props): SerpentBuild {
       "buzz",
     );
   }
+  if (p.glands && !p.fangs) {
+    throw new RenderError(
+      `"glands" shows the venom glands behind the fangs, and this snake has no fangs: name a venomous species, give "fangs": true, or leave "glands" out`,
+      "glands",
+    );
+  }
+  if (p.swallow !== 0 && (p.mood === "defensive" || p.mood === "striking")) {
+    throw new RenderError(
+      `a snake swallows stretched out, not ${p.mood === "striking" ? "in a strike" : "coiled"}: leave "mood" out while "swallow" is over 0`,
+      "swallow",
+    );
+  }
   const skin = named(p.color, {});
   return {
     head: p.head,
@@ -1443,6 +1690,8 @@ function buildOf(p: Props): SerpentBuild {
     flick: p.flick,
     buzz: p.buzz,
     open: p.mouth,
+    ...(p.swallow === 0 ? {} : { swallow: p.swallow }),
+    ...(p.glands ? { glands: true } : {}),
     view: p.view,
     facing: p.facing,
   };
@@ -1493,6 +1742,10 @@ function momentAbsent(b: SerpentBuild): Record<string, string> {
         ? `a snake's tongue is out over each count of "flick" and in on whole counts, and flick is ${Math.round(b.flick * 100) / 100} here`
         : `a snake's tongue is drawn while it is out: count flicks with "flick", or give "mood": "alert"`;
   }
+  if (b.swallow === undefined) {
+    out["meal"] =
+      `a meal is in the snake while "swallow" is over 0: 0.25 has it half in the mouth, 1 in the stomach`;
+  }
   if (!b.fangs) {
     out["fangs"] =
       `this snake is drawn without fangs; a viper's or a cobra's are drawn with "fangs": true`;
@@ -1505,7 +1758,7 @@ function momentAbsent(b: SerpentBuild): Record<string, string> {
 
 export const Serpent = component({
   describe:
-    "A snake. Built from its parts: asset names a species, a ready build, as scene_library {\"assets\": \"…\"} finds them; the props given beside it change its build. view: side (from the side and a little above, the default) or above (straight down, its pattern whole). head: narrow, triangular (a viper's broad jowls on a slender neck) or hooded (a cobra's; spread opens the hood); pupil: round or slit; pits: none, loreal (a pit viper's, between eye and nostril) or labial (a python's, along the lip); fangs, rattle: true. markings: none, bands, diamonds, blotches, stripes, with marks (how many) in accent, fringe a color edging them; eyeStripe a color from the eye to the jaw; tailBands: two colors ringing the tail. proportions scales length, girth, head, headWidth, eye, tail (its share of the length), hood and marks from 1. color is its skin, belly its belly scales; iris; tongue (a color). mood: calm (stretched in an S), alert (head raised, tongue out, hood half open), defensive (coiled, forebody reared in an S or a cobra's column, hood spread, a rattle raised and buzzing), striking (forebody shot forward, mouth agape, fangs out); or drive rear, coil, strike and spread (0 to 1), each winning over the mood. crawl counts waves of lateral undulation along the body: animate a param from 0 to 3 for three, as stride counts steps. flick counts tongue flicks, buzz shakes of the rattle; mouth (0 to 1) opens the jaw. facing: right or left. Anchors: nose, mouth, eye, head (its top), tongue (its tip), neck, belly, tail (its tip, or the rattle's). Keyed parts: head, eye, jaw, mouth, tongue, fangs, nostrils, hood, body, belly (its scales), pattern, tail, rattle. The tongue is named only while it is out (alert or flicking), the fangs only while the mouth is open past a quarter.",
+    "A snake. Built from its parts: asset names a species, a ready build, as scene_library {\"assets\": \"…\"} finds them; the props given beside it change its build. view: side (from the side and a little above, the default) or above (straight down, its pattern whole). head: narrow, triangular (a viper's broad jowls on a slender neck) or hooded (a cobra's; spread opens the hood); pupil: round or slit; pits: none, loreal (a pit viper's, between eye and nostril) or labial (a python's, along the lip); fangs, rattle: true. markings: none, bands, diamonds, blotches, stripes, with marks (how many) in accent, fringe a color edging them; eyeStripe a color from the eye to the jaw; tailBands: two colors ringing the tail. proportions scales length, girth, head, headWidth, eye, tail (its share of the length), hood and marks from 1. color is its skin, belly its belly scales; iris; tongue (a color). mood: calm (stretched in an S), alert (head raised, tongue out, hood half open), defensive (coiled, forebody reared in an S or a cobra's column, hood spread, a rattle raised and buzzing), striking (forebody shot forward, mouth agape, fangs out); or drive rear, coil, strike and spread (0 to 1), each winning over the mood. crawl counts waves of lateral undulation along the body: animate a param from 0 to 3 for three, as stride counts steps. flick counts tongue flicks, buzz shakes of the rattle; mouth (0 to 1) opens the jaw. swallow (0 to 1) takes a rodent head first, through the jaws by 0.5 and down to the stomach by 1, a bulge in the body: animate it. glands: true draws a venomous snake's venom gland and its duct to the fang through the skin. facing: right or left. Anchors: nose, mouth, eye, head (its top), tongue (its tip), neck, belly, tail (its tip, or the rattle's), meal (while it swallows). Keyed parts: head, eye, jaw, mouth, tongue, fangs, nostrils, hood, body, belly (its scales), pattern, tail, rattle, prey, venomGland, venomDuct. The tongue is named only while it is out (alert or flicking), the fangs only while the mouth is open past a quarter.",
   props,
   presets: "asset",
   fixes: { outline: "outline" },

@@ -1,0 +1,53 @@
+{
+  "name": "common_wasp",
+  "title": "Common wasp",
+  "plan": "Insect",
+  "build": {
+    "antennae": "elbowed",
+    "mouth": "mandibles",
+    "wings": "membranous",
+    "rest": "folded",
+    "waist": "narrow",
+    "abdomen": "pointed",
+    "markings": "bands",
+    "sting": true,
+    "ocelli": true,
+    "proportions": {
+      "girth": 0.95,
+      "head": 0.95,
+      "abdomen": 1.1,
+      "legs": 1.0,
+      "eye": 1.1,
+      "antennae": 1.0
+    },
+    "color": "#f2c52e",
+    "head": "#26201a",
+    "thorax": "#26201a",
+    "abdomenColor": "#f2c52e",
+    "legs": "#e8b83a",
+    "eye": "#1c1815",
+    "accent": "#1e1915",
+    "wing": "#e9dfc2",
+    "veins": "#6a5232"
+  },
+  "terms": {
+    "common": ["wasp", "common wasp", "yellowjacket", "yellow jacket"],
+    "scientific": ["Vespula vulgaris"],
+    "ncbitaxon": ["NCBITaxon:7454"]
+  },
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Vespula_vulgaris",
+      "facts": "black and yellow warning colors; yellow bands on the front of the thorax and black dots and rings on the abdomen; builds a paper nest"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Insect with its parts labeled, at rest and moving, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

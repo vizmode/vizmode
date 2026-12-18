@@ -44,7 +44,12 @@
     "accent": "#3a3633",
     "muzzleColor": "#d9d3c9",
     "tailTip": "#2a2725",
-    "runs": "rotary"
+    "walks": {
+      "lag": 0.16,
+      "down": 0.58
+    },
+    "runs": "rotary",
+    "underside": "tapered"
   },
   "terms": {
     "common": ["gray wolf", "grey wolf", "wolf", "timber wolf"],
@@ -67,6 +72,11 @@
       "source": "biancardi_2012",
       "url": "https://doi.org/10.1242/jeb.073031",
       "facts": "a rotary gallop at high speed, a transverse one at low"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Wolf",
+      "facts": "howls to gather the pack, mostly before and after hunts, to pass on an alarm, to find each other and to keep in touch over great distances; a howl may be heard over as much as 130 square kilometers"
     }
   ],
   "checked": [

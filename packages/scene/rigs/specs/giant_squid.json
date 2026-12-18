@@ -1,0 +1,45 @@
+{
+  "name": "giant_squid",
+  "title": "Giant squid",
+  "plan": "Cephalopod",
+  "build": {
+    "form": "squid",
+    "markings": "mottled",
+    "marks": 60,
+    "rows": 2,
+    "proportions": {
+      "arms": 0.85,
+      "tentacles": 3.2,
+      "fin": 0.3,
+      "finWidth": 0.34,
+      "eye": 0.2,
+      "marks": 0.45
+    },
+    "color": "#b8392c",
+    "belly": "#e0a292",
+    "dark": "#7a1f1a",
+    "accent": "#8f2a22",
+    "camo": "#a5483a",
+    "iris": "#aeb8bd"
+  },
+  "terms": {
+    "common": ["giant squid"],
+    "scientific": ["Architeuthis dux"],
+    "ncbitaxon": ["NCBITaxon:256136"]
+  },
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Giant_squid",
+      "facts": "about 5 m from the fins to the tips of the arms in females, males a little shorter; a mantle of about 2 m; eight arms and two much longer feeding tentacles, the longest known of any cephalopod; suckers 2 to 5 cm across, each on a stalk and ringed with sharp, finely toothed chitin; hunted by the sperm whale"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Cephalopod with its parts labeled, at rest and moving, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

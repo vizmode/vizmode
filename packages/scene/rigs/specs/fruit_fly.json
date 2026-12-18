@@ -20,7 +20,16 @@
     },
     "color": "#c09a62",
     "eye": "#c0281e",
-    "accent": "#3a2a1e"
+    "accent": "#3a2a1e",
+    "young": {
+      "larva": "maggot",
+      "pupa": "puparium",
+      "egg": "capsule",
+      "eggs": 5,
+      "eggColor": "#e6dcc2",
+      "larvaColor": "#e8ddc0",
+      "pupaColor": "#b5793c"
+    }
   },
   "terms": {
     "common": ["fruit fly", "common fruit fly", "vinegar fly", "drosophila"],
@@ -38,6 +47,11 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Drosophila_melanogaster",
       "facts": "yellow-brown, with brick-red eyes and transverse black rings across the abdomen; the eyes occupy most of the head's surface; clear, membranous wings held flat over the back at rest; knob-like halteres behind the wings; females about 2.5 mm long"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Drosophila_melanogaster",
+      "facts": "its young: eggs about 0.5 mm long; a larva that molts twice; then a pupa in a puparium"
     }
   ],
   "checked": [

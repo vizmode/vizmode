@@ -42,6 +42,7 @@ import {
   assetProblems,
 } from "@vizmode/scene/catalog";
 import { TAXA, TAXON_NAMES } from "@vizmode/scene/taxa";
+import { WAYS, WAY_WORDS } from "@vizmode/scene/ways";
 import {
   assetVersion,
   catalogDir,
@@ -90,9 +91,10 @@ const SITE_LIMIT = 10_000;
  * draws it. 5: no classes for the bones other systems are drawn on.
  * 6: what commonly goes wrong with each part (scene's conditions.ts, in
  * the key too). 7: the seed's own entry over the site's for a version
- * the seed has, or has replaced.
+ * the seed has, or has replaced. 8: where each species lives and how it
+ * feeds (scene's ways.ts, in the key too).
  */
-const INDEX_FORMAT = 7;
+const INDEX_FORMAT = 8;
 
 /** The seed's current assets, as the index holds them. */
 export function seedEntries(): CatalogEntry[] {
@@ -160,6 +162,7 @@ function indexKey(seed: string, site: string | undefined): string {
   h.update(`${JSON.stringify([FMA_CLASS_NAMES, FMA_CLASSES])}\0`);
   h.update(`${JSON.stringify([CONDITION_NAMES, CONDITIONS_AT])}\0`);
   h.update(`${JSON.stringify([TAXON_NAMES, TAXA])}\0`);
+  h.update(`${JSON.stringify([WAY_WORDS, WAYS])}\0`);
   h.update(`seed\0${seed}\0site\0${site ?? ""}`);
   return h.digest("hex").slice(0, 16);
 }

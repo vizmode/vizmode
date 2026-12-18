@@ -1,0 +1,82 @@
+{
+  "name": "smilodon",
+  "title": "Smilodon",
+  "plan": "Quadruped",
+  "build": {
+    "legs": "long",
+    "head": "round",
+    "ears": "round",
+    "tail": "stub",
+    "feet": "paws",
+    "whiskers": true,
+    "modeled": true,
+    "muzzleEnd": "pad",
+    "iris": "#c08a35",
+    "gape": 70,
+    "proportions": {
+      "height": 1.12,
+      "length": 1.2,
+      "girth": 1.28,
+      "neck": 1.0,
+      "neckWidth": 1.5,
+      "head": 1.18,
+      "snout": 0.62,
+      "jaw": 1.3,
+      "muzzle": 1.3,
+      "tail": 0.6,
+      "tailWidth": 0.9,
+      "limbs": 1.5,
+      "taper": 0.45,
+      "belly": -0.1,
+      "sway": 0.05,
+      "arch": 0.1,
+      "profile": -0.12,
+      "ears": 0.55,
+      "eyes": 0.8,
+      "rise": 42,
+      "tilt": 10,
+      "flex": 0.85,
+      "withers": 0.12,
+      "croup": -0.1,
+      "hind": 0.92
+    },
+    "color": "#b98f5a",
+    "accent": "#7a4a22",
+    "belly": "#e6d2a8",
+    "muzzleColor": "#ead9b4",
+    "walks": {
+      "lag": 0.25,
+      "down": 0.65
+    },
+    "runs": "rotary",
+    "mane": "none",
+    "teeth": "sabers",
+    "underside": "tapered"
+  },
+  "terms": {
+    "common": [
+      "saber-toothed tiger",
+      "saber-toothed cat",
+      "saber tooth tiger",
+      "sabertooth",
+      "smilodon"
+    ],
+    "scientific": ["Smilodon fatalis"],
+    "ncbitaxon": ["NCBITaxon:13266"]
+  },
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Smilodon",
+      "facts": "Extinct, about 13,000 to 9,000 years ago. Known, from bones: more robust than any living cat, with well-developed forelimbs, very long and slender upper canines and a wider gape than living cats'; S. fatalis about 100 cm at the shoulder and 175 cm long, 160 to 280 kg; not closely related to the tiger. Inferred: its coat, whose pattern is unknown and is drawn plain here, and its ears and lips"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Quadruped with its parts labeled, at rest and moving, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

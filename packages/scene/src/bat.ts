@@ -32,6 +32,7 @@ import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element } from "./draw.ts";
 import { group, mix, named, path, polygon } from "./draw.ts";
+import { CALL_COLOR, ECHO_COLOR, wavefront } from "./echo.ts";
 import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import { clamp, cycle, lerp } from "./kit.ts";
@@ -932,19 +933,6 @@ function drawSound(b: BatBuild, k: Camera, sv: Solved): Element[] {
   if (p === 0) {
     return out;
   }
-  const arcs = (c: Vec, r: number, dir: Vec, faint: number): P.Path => {
-    if (r <= 0) {
-      return [];
-    }
-    const whole = dir[0] === 0 && dir[1] === 0;
-    const a0 = whole ? 0 : libm.atan2(dir[1], dir[0]);
-    const half = whole ? Math.PI : (38 + 10 * faint) * DEG;
-    const pts = Array.from({ length: 17 }, (_, i): Vec => {
-      const a = a0 - half + (2 * half * i) / 16;
-      return [c[0] + r * libm.cos(a), c[1] + r * libm.sin(a)];
-    });
-    return P.polyline(pts, whole);
-  };
   const out1: P.Subpath[] = [];
   const back: P.Subpath[] = [];
   const gap = GAP;
@@ -954,14 +942,14 @@ function drawSound(b: BatBuild, k: Camera, sv: Solved): Element[] {
   for (const i of frontsOf(b)) {
     const r = reach - i * gap * D;
     if (p < 0.5 + i * gap * 0.5) {
-      out1.push(...arcs(mouth, r, along, i));
+      out1.push(...wavefront(mouth, r, along, i));
     }
   }
   if (b.prey !== undefined && p > 0.5) {
     const away: Vec = [-along[0], -along[1]];
     const back0 = (p - 0.5) * 2 * D;
     for (const i of frontsOf(b)) {
-      back.push(...arcs(preyAt, back0 - i * gap * D, away, i));
+      back.push(...wavefront(preyAt, back0 - i * gap * D, away, i));
     }
   }
   const width = 0.035;
@@ -970,7 +958,7 @@ function drawSound(b: BatBuild, k: Camera, sv: Solved): Element[] {
       path(out1, {
         key: "call",
         fill: null,
-        stroke: "#4f8fd8",
+        stroke: CALL_COLOR,
         width,
         cap: "round",
         opacity: 0.9,
@@ -982,7 +970,7 @@ function drawSound(b: BatBuild, k: Camera, sv: Solved): Element[] {
       path(back, {
         key: "echo",
         fill: null,
-        stroke: "#e08a3c",
+        stroke: ECHO_COLOR,
         width: width * 0.8,
         cap: "round",
         opacity: 0.9,

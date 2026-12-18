@@ -15,6 +15,7 @@ import type { SpeciesBody } from "../src/species.ts";
 import {
   BUILD_PROPS,
   PLAN_PARTS,
+  PLAN_SHOWS,
   overBuild,
   speciesProblems,
 } from "../src/species.ts";
@@ -129,7 +130,13 @@ void suite("Serpent", () => {
       mouth: 0.6,
     });
     assert.deepEqual(errors(f), []);
-    const k = keys(f);
+    const k = new Set(
+      [
+        f,
+        draw({ ...VIPER, glands: true }),
+        draw({ ...VIPER, swallow: 0.2 }),
+      ].flatMap((x) => [...keys(x)]),
+    );
     for (const part of PLAN_PARTS.Serpent!) {
       if (part[0] === "hood") {
         continue;
@@ -355,6 +362,12 @@ void suite("Serpent", () => {
         ...keys(await drawn({ asset: name })),
         ...keys(await drawn({ asset: name, mood: "alert", mouth: 0.6 })),
       ]);
+      for (const shown of PLAN_SHOWS.Serpent!) {
+        const f = await drawn({ asset: name, ...shown });
+        if (errors(f).length === 0) {
+          keys(f).forEach((key) => k.add(key));
+        }
+      }
       for (const p of s.parts) {
         assert.ok(k.has(p.key), `${name}.${p.key}`);
       }

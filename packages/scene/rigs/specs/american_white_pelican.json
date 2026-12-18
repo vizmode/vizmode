@@ -1,0 +1,51 @@
+{
+  "name": "american_white_pelican",
+  "title": "American white pelican",
+  "plan": "Avian",
+  "build": {
+    "beak": "pouched",
+    "tail": "square",
+    "posture": 22,
+    "feet": "webbed",
+    "proportions": {
+      "length": 1.7,
+      "girth": 1.35,
+      "head": 0.9,
+      "beak": 3.6,
+      "neck": 9,
+      "wing": 1.6,
+      "tail": 0.5,
+      "height": 0.7
+    },
+    "color": "#f5f2ea",
+    "plumage": {
+      "breast": "#f5f2ea",
+      "face": "#f5f2ea",
+      "neck": "#f5f2ea",
+      "legs": "#e58a2e",
+      "beak": "#f0a03c",
+      "primaries": "#26241f"
+    },
+    "span": 1.8
+  },
+  "terms": {
+    "common": ["pelican", "American white pelican", "white pelican"],
+    "scientific": ["Pelecanus erythrorhynchos"],
+    "ncbitaxon": ["NCBITaxon:33618"]
+  },
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/American_white_pelican",
+      "facts": "almost wholly bright white, the flight feathers black and hardly seen except in flight; 130 to 180 cm long, wingspan 240 to 300 cm; a huge bill, 26 to 39 cm, flat on top with a large throat sac below, vivid orange when it breeds, as its feet are"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Avian with its parts labeled, at rest and moving, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

@@ -14,7 +14,8 @@
       "breast": "#c95a28",
       "face": "#2a2624",
       "beak": "#e3b23a",
-      "legs": "#7a5a44"
+      "legs": "#7a5a44",
+      "primaries": "#3f3935"
     },
     "span": 1.41
   },

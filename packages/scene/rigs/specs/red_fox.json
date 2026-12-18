@@ -42,7 +42,12 @@
     "muzzleColor": "#f2ece2",
     "socks": "#2b211d",
     "tailTip": "#efe7da",
-    "runs": "rotary"
+    "walks": {
+      "lag": 0.16,
+      "down": 0.58
+    },
+    "runs": "rotary",
+    "underside": "tapered"
   },
   "terms": {
     "common": ["red fox", "fox"],

@@ -25,6 +25,7 @@ import { clamp, lerp } from "./kit.ts";
 import { dense, tube } from "./limb.ts";
 import * as libm from "./libm.ts";
 import * as P from "./path.ts";
+import { frayed } from "./pile.ts";
 
 /** What of a build the coat reads. */
 export interface CoatBuild {
@@ -193,6 +194,79 @@ function strewn(
   }).flat();
 }
 
+/**
+ * Rosettes strewn evenly over a patch: a broken ring of dark blots round
+ * a middle darker than the coat, with a dot or two in it if `dotted`,
+ * as a jaguar's has and a leopard's has not.
+ */
+function rosettes(
+  at: (x: number, y: number) => Vec,
+  w: number,
+  h: number,
+  dotted: boolean,
+  color: string,
+  coat: string,
+  shown: (x: number) => boolean,
+): Element[] {
+  const size = dotted ? 0.078 : 0.054;
+  const apart = dotted ? 0.232 : 0.166;
+  const middle = mix(coat, color, 0.2);
+  // In rows, every other one set over by half, each a little off its place.
+  const cols = Math.ceil(w / apart / 2) + 1;
+  const rows = Math.ceil(h / (0.87 * apart) / 2) + 1;
+  const places: Vec[] = [];
+  for (let row = -rows; row <= rows; row++) {
+    for (let col = -cols; col <= cols; col++) {
+      const off = 0.11 * apart;
+      places.push([
+        (col + (row % 2 === 0 ? 0 : 0.5)) * apart + off * uneven(col, row),
+        row * 0.87 * apart + off * uneven(row, col + 5),
+      ]);
+    }
+  }
+  return places.flatMap(([x, y], i): Element[] => {
+    if (!shown(x) || Math.abs(x) > w / 2 || Math.abs(y) > h / 2) {
+      return [];
+    }
+    const c: Vec = [x, y];
+    const k = size * (1 + 0.14 * uneven(i));
+    const blots = dotted ? 5 : 4;
+    const ring = Array.from({ length: blots }, (_, j): Vec[] => {
+      const a = (2 * Math.PI * (j + 0.3 * uneven(i, j))) / blots + i;
+      return blot(
+        at,
+        [x + k * libm.cos(a), y + k * libm.sin(a)],
+        0.4 * k,
+        0.32 * k,
+        i + j,
+      );
+    });
+    return [
+      group({ key: `rosette${i}` }, [
+        path(P.smooth(blot(at, c, k, k, i), true), {
+          key: "middle",
+          fill: middle,
+          stroke: null,
+        }),
+        path(
+          ring.flatMap((q) => P.smooth(q, true)),
+          { key: "ring", fill: color, stroke: null },
+        ),
+        ...(dotted
+          ? [
+              ellipse(0.2 * k, 0.17 * k, {
+                key: "dot",
+                at: at(x, y),
+                fill: color,
+                stroke: null,
+              }),
+            ]
+          : []),
+      ]),
+    ];
+  });
+}
+
 /** A stroke along a line, as a filled ribbon. */
 function stroke(
   line: readonly Vec[],
@@ -298,6 +372,17 @@ export function bodyMarks(
       (x) => held(x / rx),
     );
   }
+  if (b.markings === "rosettes" || b.markings === "dottedRosettes") {
+    return rosettes(
+      (x, y) => on(x / rx, y / ry),
+      2.1 * rx,
+      2.1 * ry,
+      b.markings === "dottedRosettes",
+      color,
+      b.coat,
+      (x) => held(x / rx),
+    );
+  }
   if (b.markings === "patches") {
     return net(
       (x, y) => on(x / rx, y / ry),
@@ -400,6 +485,8 @@ export function neckMarks(
           { key: "neckSpot", fill: color, stroke: null },
         ),
       ];
+    case "rosettes":
+    case "dottedRosettes":
     case "dots":
       return strewn(
         (x, y) => at(0.5 + x / long, (2 * y) / deep),
@@ -496,6 +583,8 @@ export function limbMarks(
         );
       });
     }
+    case "rosettes":
+    case "dottedRosettes":
     case "dots": {
       const n = Math.max(1, Math.round(run / 0.1));
       return Array.from({ length: n }, (_, i) =>
@@ -599,6 +688,8 @@ export function faceMarks(
           1,
         ),
       ];
+    case "rosettes":
+    case "dottedRosettes":
     case "dots":
       return [
         [-0.04, 0.25],
@@ -947,6 +1038,9 @@ export function drawBrush(
       strand(0.25, "strand1"),
     ]);
   }
+  if (b.tail === "plume") {
+    return drawPlume(b, line, width);
+  }
   const bush = b.tail === "bush";
   const widths = (
     bush ? [0.7, 1.1, 1.75, 1.95, 1.5, 0.35] : [1.25, 1.05, 0.95, 0.85, 0.6]
@@ -1029,6 +1123,99 @@ export function drawBrush(
 }
 
 /**
+ * A full tail as wide as a body, its long hairs standing off it all the
+ * way round and pale at their ends, so it wears a light fringe: a tree
+ * squirrel's.
+ */
+function drawPlume(b: CoatBuild, line: readonly Vec[], width: number): Element {
+  const filled = painted(b.outline);
+  const coat = tonesOf(b.coat);
+  const widths = [0.5, 1.1, 1.5, 1.7, 1.75, 1.65, 1.2, 0.08].map(
+    (w) => w * width,
+  );
+  const n = line.length - 1;
+  const shape = (share: number, long: number, seed: number): Vec[] => {
+    const pts = ribbon(
+      line,
+      widths.map((w) => w * share),
+    );
+    const left = pts.slice(0, n + 1);
+    const right = pts.slice(n + 1).reverse();
+    const hair = {
+      long: (t: number) => long * width * Math.min(1, 0.25 + 2.2 * t),
+      every: 0.16 * width,
+      lean: 1.5,
+    };
+    return [
+      ...frayed(left, 1, { ...hair, seed }),
+      ...frayed(right, -1, { ...hair, seed: seed + 5 }).reverse(),
+    ];
+  };
+  // Hairs lying along it, at its middle and to each side.
+  const lie = mix(coat.base, coat.shade, 0.55);
+  const strands = [-0.42, 0, 0.42].map((v, i) =>
+    curve(
+      line.slice(3, -2).map((c, k): Vec => {
+        const [a, z] = [line[k + 2]!, line[k + 4]!];
+        const d = Math.hypot(z[0] - a[0], z[1] - a[1]) || 1;
+        const w = 0.62 * v * width * (0.6 + (k + 3) / n);
+        return [c[0] - ((z[1] - a[1]) / d) * w, c[1] + ((z[0] - a[0]) / d) * w];
+      }),
+      { key: `strand${i}`, color: lie, width: 0.05 * width },
+    ),
+  );
+  return group({ key: "tail" }, [
+    ...(b.tailTip === undefined
+      ? []
+      : [
+          polygon(shape(1, 0.5, 3), {
+            key: "fringe",
+            ...filled(tonesOf(b.tailTip).base),
+          }),
+        ]),
+    polygon(shape(b.tailTip === undefined ? 1 : 0.8, 0.36, 7), {
+      key: "tailFill",
+      ...(b.tailTip === undefined
+        ? filled(coat.base)
+        : { fill: coat.base, stroke: null }),
+    }),
+    ...strands,
+  ]);
+}
+
+/**
+ * The line of a plume in an S: out from the rump and up, forward along
+ * the back, and its end curled away again. `over` degrees turn it with
+ * the trunk, and `stream` (0 to 1) lays it out level behind, as it runs.
+ */
+export function plumeLine(
+  root: Vec,
+  long: number,
+  over: number,
+  stream: number,
+): Vec[] {
+  const n = 18;
+  const each = long / n;
+  const out: Vec[] = [root];
+  let at = root;
+  for (let i = 0; i < n; i++) {
+    const s = (i + 0.5) / n;
+    // Degrees from straight ahead: back and up, upright, then back.
+    const held =
+      s < 0.55
+        ? lerp(178, 66, libm.sin((Math.PI / 2) * (s / 0.55)))
+        : lerp(66, 176, (s - 0.55) / 0.45);
+    const a =
+      (lerp(held - over, 184 - 16 * libm.sin(2 * Math.PI * s), stream) *
+        Math.PI) /
+      180;
+    at = [at[0] + each * libm.cos(a), at[1] + each * libm.sin(a)];
+    out.push(at);
+  }
+  return out;
+}
+
+/**
  * The line of a tail that trails from the rump: down and out, its end
  * turned a little away, `carried` degrees above that, as a dog holds its
  * own up in a sickle; laid back along the ground where it meets it.
@@ -1049,7 +1236,8 @@ export function trailLine(
     const hang = 222 + 44 * libm.sin(Math.PI * Math.min(1, 1.25 * s)) - 10 * s;
     const a = ((hang - carried * (0.72 + 0.6 * s)) * Math.PI) / 180;
     let next: Vec = [at[0] + each * libm.cos(a), at[1] + each * libm.sin(a)];
-    if (next[1] < ground) {
+    // A tail held up from a low rump rises from there.
+    if (next[1] < ground && next[1] <= at[1]) {
       const down = Math.max(0, at[1] - ground);
       next = [
         at[0] - Math.sqrt(Math.max(0, each * each - down * down)),

@@ -37,7 +37,11 @@
     },
     "color": "#efc4ba",
     "skin": "#e79f99",
-    "muzzleColor": "#e59c98"
+    "muzzleColor": "#e59c98",
+    "walks": {
+      "lag": 0.26,
+      "down": 0.66
+    }
   },
   "terms": {
     "common": ["pig", "domestic pig", "hog", "swine", "sow", "boar", "piglet"],

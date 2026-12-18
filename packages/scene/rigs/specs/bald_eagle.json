@@ -24,7 +24,8 @@
       "face": "#f7f4ee",
       "legs": "#e8c140",
       "beak": "#eab53a",
-      "tail": "#f7f4ee"
+      "tail": "#f7f4ee",
+      "primaries": "#271b14"
     },
     "iris": "#efd26a",
     "span": 2.35

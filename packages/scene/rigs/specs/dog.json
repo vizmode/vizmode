@@ -39,14 +39,26 @@
     "accent": "tan",
     "muzzleColor": "#f0dcc0",
     "belly": "#eed3ae",
-    "runs": "rotary"
+    "walks": {
+      "lag": 0.16,
+      "down": 0.58
+    },
+    "runs": "rotary",
+    "underside": "tapered"
   },
   "terms": {
     "common": ["dog", "domestic dog"],
     "scientific": ["Canis lupus familiaris"],
     "ncbitaxon": ["NCBITaxon:9615"]
   },
-  "sources": ["adw", "wikipedia", "ichikawa_2018", "biancardi_2012"],
+  "sources": [
+    "adw",
+    "wikipedia",
+    "ichikawa_2018",
+    "biancardi_2012",
+    "bishop_2008",
+    "catavitello_2015"
+  ],
   "cites": [
     {
       "source": "adw",
@@ -67,6 +79,16 @@
       "source": "biancardi_2012",
       "url": "https://doi.org/10.1242/jeb.073031",
       "facts": "dogs gallop transversely at slow speed and rotary at high"
+    },
+    {
+      "source": "bishop_2008",
+      "url": "https://doi.org/10.1371/journal.pone.0003808",
+      "facts": "a dog walks with a forefoot landing about 15% of a stride after the hind foot of its side"
+    },
+    {
+      "source": "catavitello_2015",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4517757/",
+      "facts": "dogs walk with a lateral sequence of footfalls, a foot down for 58% of the cycle"
     }
   ],
   "checked": [

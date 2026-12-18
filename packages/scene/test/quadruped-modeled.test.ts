@@ -19,7 +19,13 @@ import { formatIssue, exactMarkBox } from "../src/mark.ts";
 import type { Scene } from "../src/scene.ts";
 import type { SpeciesBody } from "../src/species.ts";
 import { BUILD_PROPS, speciesProblems } from "../src/species.ts";
-import { FAST_GAITS, footfalls, strideCovers } from "../src/quadruped-gaits.ts";
+import type { Walk } from "../src/quadruped-gaits.ts";
+import {
+  FAST_GAITS,
+  footfalls,
+  strideCovers,
+  walkFalls,
+} from "../src/quadruped-gaits.ts";
 import { markLines } from "../src/region.ts";
 import { STANDARD_COMPONENTS } from "../src/std.ts";
 import { TAXA } from "../src/taxa.ts";
@@ -201,6 +207,9 @@ void suite("quadruped, modeled", () => {
           const f = await drawn({ asset, pose, mood });
           assert.deepEqual(errors(f), [], `${asset} ${pose} ${mood}`);
           for (const part of ["body", "head", "tail", "ear"]) {
+            if (part === "tail" && buildOf(asset).tail === "none") {
+              continue;
+            }
             const low = partBox(f, part).y0;
             assert.ok(
               low > ground - 0.06,
@@ -228,6 +237,10 @@ void suite("quadruped, modeled", () => {
       ]) {
         const f = await drawn({ asset, ...look });
         const body = partBox(f, "body");
+        if (buildOf(asset).tail === "none") {
+          assert.ok(!keys(f).has("tail"), asset);
+          continue;
+        }
         const tail = partBox(f, "tail");
         assert.ok(
           tail.x1 > body.x0 && tail.y1 > body.y0 && tail.y0 < body.y1,
@@ -376,6 +389,70 @@ void suite("quadruped, modeled", () => {
     }
   });
 
+  void test("each species walks in the true order, hind then the fore of its side, two feet or more down", async () => {
+    const n = 40;
+    for (const asset of SPECIES) {
+      const walk = buildOf(asset).walks as Walk | undefined;
+      if (walk === undefined) {
+        // It hops, or trots, at every speed.
+        assert.ok(buildOf(asset).gait !== undefined, asset);
+        continue;
+      }
+      const ground = f0(await drawn({ asset }));
+      const down = new Map<string, boolean[]>();
+      for (let i = 0; i < n; i += 1) {
+        const f = await drawn({ asset, pose: "walk", stride: i / n });
+        assert.deepEqual(errors(f), [], asset);
+        let on = 0;
+        for (const leg of FEET) {
+          const { y0 } = partBox(f, leg);
+          assert.ok(
+            y0 > ground - 0.02,
+            `${asset} ${leg} ${i}: ${ground - y0} under the ground`,
+          );
+          const stands = y0 < ground + 0.004;
+          on += stands ? 1 : 0;
+          down.set(leg, [...(down.get(leg) ?? []), stands]);
+        }
+        assert.ok(on >= 2, `${asset} ${i}: ${on} feet down`);
+      }
+      const fell = (leg: string): number =>
+        down.get(leg)!.findIndex((d, i, all) => d && all.at(i - 1) === false);
+      const falls = walkFalls(walk);
+      for (const leg of FEET) {
+        const { down: at, duty } = falls[PAWS[leg]];
+        const on = down.get(leg)!.filter(Boolean).length / n;
+        assert.ok(Math.abs(on - duty) < 0.12, `${asset} ${leg} ${on} ${duty}`);
+        const off = (fell(leg) - fell("legBack")) / n - at;
+        assert.ok(
+          Math.abs(off - Math.round(off)) < 0.07,
+          `${asset} ${leg} comes down ${off} of a stride from its time`,
+        );
+      }
+    }
+  });
+
+  void test("a whole count of a walk is what none is, and a body without one walks as it did", async () => {
+    const shape = (f: Frame): string =>
+      JSON.stringify(f.marks.map((m) => [m.key, exactMarkBox(m)]));
+    for (const asset of SPECIES.filter((n) => buildOf(n).walks !== undefined)) {
+      const at = async (stride: number, pose: string): Promise<string> =>
+        shape(await drawn({ asset, pose, stride }));
+      const held = await at(0, "walk");
+      assert.equal(await at(1, "walk"), held, asset);
+      assert.equal(await at(3, "walk"), held, asset);
+      assert.notEqual(await at(0.5, "walk"), held, asset);
+      // From standing it is eased into, and is the same walk after.
+      assert.equal(await at(1, "stand"), await at(2, "stand"), asset);
+      // A count left from a walk moves nothing of a body lying down.
+      assert.equal(await at(2, "lie"), await at(0, "lie"), asset);
+    }
+    const build = { ...buildOf("dog") };
+    delete build.walks;
+    const plain = shape(await drawn({ ...build, stride: 0.6 }));
+    assert.notEqual(plain, shape(await drawn({ asset: "dog", stride: 0.6 })));
+  });
+
   void test("a hop lands the hind feet ahead of the fore", () => {
     const falls = footfalls("hop");
     // Where a foot prints, over the height of the legs: the middle of its
@@ -483,6 +560,7 @@ void suite("quadruped, modeled", () => {
       [{ pose: "graze" }, "pose", /modeled/],
       [{ gait: "gallop" }, "gait", /modeled/],
       [{ runs: "rotary" }, "runs", /give "modeled": true too/],
+      [{ walks: { lag: 0.2, down: 0.6 } }, "walks", /give "modeled": true too/],
       [{ forelegs: "splayed" }, "forelegs", /give "modeled": true too/],
     ] as const) {
       const said = errors(draw(props));

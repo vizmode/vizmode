@@ -45,15 +45,19 @@
     "accent": "#a5592b",
     "muzzleColor": "#e2cba0",
     "tailTip": "#3a2a20",
-    "runs": "rotary",
-    "forelegs": "splayed"
+    "forelegs": "splayed",
+    "walks": {
+      "lag": 0.14,
+      "down": 0.7
+    },
+    "runs": "rotary"
   },
   "terms": {
     "common": ["giraffe", "northern giraffe"],
     "scientific": ["Giraffa camelopardalis"],
     "ncbitaxon": ["NCBITaxon:9894"]
   },
-  "sources": ["adw", "wikipedia", "biancardi_2012"],
+  "sources": ["adw", "wikipedia", "biancardi_2012", "basu_2019"],
   "cites": [
     {
       "source": "adw",
@@ -69,6 +73,11 @@
       "source": "biancardi_2012",
       "url": "https://doi.org/10.1242/jeb.073031",
       "facts": "a rotary gallop"
+    },
+    {
+      "source": "basu_2019",
+      "url": "https://doi.org/10.1242/jeb.159277",
+      "facts": "a lateral-sequence walk: a forefoot lands 0.14 of a stride after the hind foot of its side, and a foot is down for 0.70 of it, the forefeet 1.07 times as long as the hind"
     }
   ],
   "checked": [

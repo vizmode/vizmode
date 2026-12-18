@@ -2667,6 +2667,57 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "a mouse's gaits, and the times of its feet in a bound",
   },
+  bishop_2008: {
+    id: "bishop_2008",
+    title: "Whole Body Mechanics of Stealthy Walking in Cats",
+    by: "Bishop, Pai and Schmitt, PLoS ONE 3, 2008",
+    url: "https://doi.org/10.1371/journal.pone.0003808",
+    license: "facts cited",
+    note: "how far a forefoot follows the hind foot of its side in the walks of cats and dogs",
+  },
+  catavitello_2015: {
+    id: "catavitello_2015",
+    title:
+      "Planar Covariation of Hindlimb and Forelimb Elevation Angles during Terrestrial and Aquatic Locomotion of Dogs",
+    by: "Catavitello, Ivanenko and Lacquaniti, PLoS ONE 10, 2015",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4517757/",
+    license: "facts cited",
+    note: "a dog's lateral-sequence walk and the share of it a foot is down",
+  },
+  robilliard_2007: {
+    id: "robilliard_2007",
+    title: "Gait characterisation and classification in horses",
+    by: "Robilliard, Pfau and Wilson, Journal of Experimental Biology 210, 2007",
+    url: "https://doi.org/10.1242/jeb.02611",
+    license: "facts cited",
+    note: "the order of a horse's feet in each gait, and how long each is down",
+  },
+  tijssen_2021: {
+    id: "tijssen_2021",
+    title:
+      "Kinematic gait characteristics of straight line walk in clinically sound dairy cows",
+    by: "Tijssen and others, PLoS ONE 16, 2021",
+    url: "https://doi.org/10.1371/journal.pone.0253479",
+    license: "facts cited",
+    note: "how long a walking cow's feet are down, singly and in pairs",
+  },
+  basu_2019: {
+    id: "basu_2019",
+    title:
+      "The locomotor kinematics and ground reaction forces of walking giraffes",
+    by: "Basu, Wilson and Hutchinson, Journal of Experimental Biology 222, 2019",
+    url: "https://doi.org/10.1242/jeb.159277",
+    license: "facts cited",
+    note: "a giraffe's lateral-sequence walk, its timing and its feet's time down",
+  },
+  dagg_memoir: {
+    id: "dagg_memoir",
+    title: "Zoologist",
+    by: "Anne Innis Dagg, the Anne Innis Dagg Foundation",
+    url: "https://anneinnisdaggfoundation.org/zoologist",
+    license: "facts cited",
+    note: "the camel's pace and its pace-like walk, by the zoologist who filmed them",
+  },
   fm_raffles_pitcher_plant: {
     id: "fm_raffles_pitcher_plant",
     title:

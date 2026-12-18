@@ -1,0 +1,69 @@
+{
+  "name": "brown_bear",
+  "title": "Brown bear",
+  "plan": "Quadruped",
+  "build": {
+    "legs": "long",
+    "head": "round",
+    "ears": "round",
+    "tail": "stub",
+    "feet": "paws",
+    "modeled": true,
+    "muzzleEnd": "pad",
+    "gape": 34,
+    "proportions": {
+      "height": 1.22,
+      "length": 1.45,
+      "girth": 1.45,
+      "neck": 0.85,
+      "neckWidth": 1.4,
+      "head": 1.12,
+      "snout": 0.85,
+      "jaw": 1.1,
+      "muzzle": 1.15,
+      "tail": 0.6,
+      "tailWidth": 1,
+      "limbs": 1.8,
+      "taper": 0.1,
+      "belly": 0.02,
+      "withers": 0.22,
+      "croup": 0.0,
+      "sway": 0,
+      "arch": -0.05,
+      "profile": -0.35,
+      "ears": 0.6,
+      "eyes": 0.65,
+      "rise": 26,
+      "tilt": 14
+    },
+    "color": "#6b4a30",
+    "skin": "#2a2624",
+    "walks": {
+      "lag": 0.25,
+      "down": 0.65
+    },
+    "runs": "gallop",
+    "muzzleColor": "#93714c",
+    "legColor": "#4e3624"
+  },
+  "terms": {
+    "common": ["brown bear", "grizzly bear", "grizzly", "bear"],
+    "scientific": ["Ursus arctos"],
+    "ncbitaxon": ["NCBITaxon:9644"]
+  },
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Brown_bear",
+      "facts": "cream to reddish to dark brown; large hump muscles over the shoulders, unique among bears; head and body 1 to 2.8 m, 1.5 m at the shoulder; large curved claws, the front ones larger; North American grizzlies often with darker legs"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Quadruped with its parts labeled, at rest and moving, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

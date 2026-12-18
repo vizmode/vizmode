@@ -1,0 +1,52 @@
+{
+  "name": "megalodon",
+  "title": "Megalodon",
+  "plan": "Fish",
+  "build": {
+    "body": "fusiform",
+    "tail": "lunate",
+    "dorsal": "double",
+    "gills": "slits",
+    "mouthAt": "under",
+    "rays": false,
+    "teeth": true,
+    "lateralLine": false,
+    "proportions": {
+      "length": 1.2,
+      "depth": 1.2,
+      "head": 1.2,
+      "eye": 0.5,
+      "snout": 1.05,
+      "mouth": 1.5,
+      "dorsal": 1.4,
+      "pectoral": 1.35,
+      "tail": 1.15,
+      "stalk": 0.8
+    },
+    "color": "#7d8790",
+    "back": "#57616b",
+    "belly": "#f3f2ec",
+    "fins": "#68727c",
+    "iris": "#121214"
+  },
+  "terms": {
+    "common": ["megalodon", "megalodon shark"],
+    "scientific": ["Otodus megalodon"],
+    "ncbitaxon": ["NCBITaxon:30496"]
+  },
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Megalodon",
+      "facts": "Extinct, about 23 to 3.58 million years ago. Known, mostly from its teeth: thick and robust, for grasping prey and breaking bone. Inferred: its shape and color, drawn here after the great white shark's, long taken as the best likeness, though it is now placed in another family; and its length, estimated at most at 14.2 to 24.3 m. NCBI Taxonomy has no entry for it, so the id is its order's, Lamniformes"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Fish with its parts labeled, at rest and moving, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

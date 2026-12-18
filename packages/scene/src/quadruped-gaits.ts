@@ -1,8 +1,9 @@
 /**
- * The fast gaits of a modeled four-legged body (quadruped-modeled.ts):
- * when each foot is on the ground, how the body heaves and pitches over
- * them, and how far the back bends, as shares of one stride. Each is a
- * gait any build can take, and reads the build's own size.
+ * The gaits of a modeled four-legged body (quadruped-modeled.ts), its
+ * fast ones and its walk: when each foot is on the ground, how the body
+ * heaves and pitches over them, and how far the back bends, as shares of
+ * one stride. Each is a gait any build can take, and reads the build's
+ * own size.
  *
  * The orders of the feet, which flights a stride has, and how long a
  * foot is down are read from studies of the animals themselves, named
@@ -304,6 +305,86 @@ function stepped(s: number, duty: number, span: number, lift: number): Vec {
     m * (u3 - 2 * u2 + u) +
     m * (u3 - u2);
   return [x, lift * libm.sin(Math.PI * u)];
+}
+
+/**
+ * A four-legged walk, told by its two measures: `lag`, the share of a
+ * stride by which a forefoot lands after the hind foot of its own side,
+ * and `down`, the share each foot stays on the ground. The feet land
+ * near hind, near fore, far hind, far fore. At a lag of a quarter they
+ * land evenly, one at a time; the smaller the lag, the more the two legs
+ * of a side swing together, and at none it would be a pace.
+ */
+export interface Walk {
+  readonly lag: number;
+  readonly down: number;
+}
+
+/** The walk of a body given none of its own. */
+export const PLAIN_WALK: Walk = { lag: 0.25, down: 0.65 };
+
+const WALK = {
+  /**
+   * The ground a foot passes back over while it is down, over the height
+   * of the legs: a walk whose feet stay down longer covers less a stride.
+   */
+  span: 0.55,
+  /** The shoulder's and the hip's mean heights, low enough to reach. */
+  shoulder: 0.734,
+  hip: 0.752,
+  /** Each end of the body rises over its own foot as it passes under. */
+  rise: 0.011,
+  lift: [0.13, 0.1],
+  /** Degrees the head nods, down as each forefoot lands. */
+  nod: 1.6,
+} as const;
+
+/** The feet of a walk: the forefeet stay down a little longer. */
+export function walkFalls(walk: Walk): Readonly<Record<Foot, Footfall>> {
+  const hind = walk.down * 0.97;
+  const fore = walk.down * 1.03;
+  return {
+    pawBack: { down: 0, duty: hind },
+    pawFront: { down: walk.lag, duty: fore },
+    pawBackFar: { down: 0.5, duty: hind },
+    pawFrontFar: { down: 0.5 + walk.lag, duty: fore },
+  };
+}
+
+/**
+ * A body walking at a count of strides, `t` of the way from standing.
+ * At a whole count its feet are the most on the ground: a forefoot just
+ * down or about to be, the far hind about to leave.
+ */
+export function walkingOf(walk: Walk, count: number, t: number): Strides {
+  const falls = walkFalls(walk);
+  const { duty: hindDuty } = falls.pawBack;
+  const { duty: foreDuty } = falls.pawFront;
+  const phase = wrap(wrap(count) + Math.min(walk.lag, hindDuty - 0.5));
+  // Twice a stride, once for each foot of the pair.
+  const over = (at: number): number => libm.cos(4 * Math.PI * (phase - at));
+  return {
+    t,
+    unfoldFore: 1,
+    unfoldHind: 1,
+    shoulder: WALK.shoulder + WALK.rise * over(walk.lag + foreDuty / 2),
+    hip: WALK.hip + WALK.rise * over(hindDuty / 2),
+    flex: 0,
+    stretch: 0,
+    neck: t * WALK.nod * over(walk.lag),
+    stream: 0,
+    ears: 0,
+    foot: (foot) => {
+      const { down, duty } = falls[foot];
+      const fore = foot === "pawFront" || foot === "pawFrontFar";
+      return stepped(
+        wrap(phase - down),
+        duty,
+        (WALK.span * duty) / foreDuty,
+        WALK.lift[fore ? 0 : 1],
+      );
+    },
+  };
 }
 
 /** The feet on the ground at a phase of a gait: for the tests' eyes. */

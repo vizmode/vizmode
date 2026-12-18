@@ -44,14 +44,19 @@
     "accent": "#4a3f35",
     "belly": "#d9cfc0",
     "muzzleColor": "#e6dccd",
-    "runs": "rotary"
+    "walks": {
+      "lag": 0.25,
+      "down": 0.65
+    },
+    "runs": "rotary",
+    "underside": "tapered"
   },
   "terms": {
     "common": ["cat", "domestic cat", "house cat"],
     "scientific": ["Felis catus"],
     "ncbitaxon": ["NCBITaxon:9685"]
   },
-  "sources": ["adw", "wikipedia", "biancardi_2012"],
+  "sources": ["adw", "wikipedia", "biancardi_2012", "bishop_2008"],
   "cites": [
     {
       "source": "adw",
@@ -67,6 +72,11 @@
       "source": "biancardi_2012",
       "url": "https://doi.org/10.1242/jeb.073031",
       "facts": "a rotary gallop, as every cat studied"
+    },
+    {
+      "source": "bishop_2008",
+      "url": "https://doi.org/10.1371/journal.pone.0003808",
+      "facts": "a walking cat's footfalls are often close to evenly spaced, a forefoot about 25% of a stride after the hind foot of its side"
     }
   ],
   "checked": [

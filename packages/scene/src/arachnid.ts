@@ -43,7 +43,8 @@ import {
 import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element } from "./draw.ts";
-import { group, mix, named, path, polygon } from "./draw.ts";
+import { group, mix, named, path, polygon, turn } from "./draw.ts";
+import { WEB_ROOM, drawWeb, spinnerAt } from "./arachnid-web.ts";
 import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import { clamp, lerp } from "./kit.ts";
@@ -88,6 +89,7 @@ export const ARACHNID_MARKINGS = [
   "chevrons",
   "hourglass",
 ] as const;
+export const WEBS = ["none", "orb"] as const;
 export const ARACHNID_GAITS = ["tetrapod"] as const;
 
 /** A mood, as the numbers that make it. */
@@ -156,6 +158,8 @@ export interface ArachnidBuild {
   readonly outline?: string;
   readonly feeling: ArachnidFeeling;
   readonly stride: number;
+  /** On its orb web, and how much of it is spun, 0 to 1. */
+  readonly web?: number;
   readonly view: (typeof VIEWS)[number];
   readonly facing: "right" | "left";
   readonly turn?: {
@@ -1234,7 +1238,15 @@ function drawPosed(
   d: Drawn,
   rootKey = "arachnid",
 ): Element[] {
-  const out = d.slots.posed(d.els, countsOf(b));
+  const spider = d.slots.posed(d.els, countsOf(b));
+  const at = b.web === undefined ? undefined : spinnerAt(b.web);
+  const out =
+    at === undefined
+      ? spider
+      : [
+          drawWeb(b.web!),
+          group({ key: "spider", at: at.at, rotate: at.turn }, spider),
+        ];
   const flip = b.facing === "left" ? -1 : 1;
   const q = b.turn?.squash ?? 1;
   return [
@@ -1291,6 +1303,14 @@ export function arachnidAnchors(b: ArachnidBuild): Record<string, Vec> {
     tail: project(cam, onPlate(last, 1)),
     foot: project(cam, leg.joints[leg.joints.length - 1]!),
   };
+  if (b.web !== undefined) {
+    const { at, turn: deg } = spinnerAt(b.web);
+    for (const [k, p] of Object.entries(out)) {
+      const d = turn(p, deg);
+      out[k] = [at[0] + d[0], at[1] + d[1]];
+    }
+    out["web"] = [0, 2.4];
+  }
   const flip = b.facing === "left" ? -1 : 1;
   const q = b.turn?.squash ?? 1;
   return Object.fromEntries(
@@ -1334,6 +1354,9 @@ function reach(b: ArachnidBuild): Vec[] {
 export function arachnidBounds(
   b: ArachnidBuild,
 ): readonly [number, number, number, number] {
+  if (b.web !== undefined) {
+    return [-WEB_ROOM, -WEB_ROOM, WEB_ROOM, WEB_ROOM];
+  }
   const pts: Vec[] = [];
   for (const feeling of Object.values(ARACHNID_MOOD_TABLE)) {
     for (const stride of [0, 0.25, 0.75]) {
@@ -1404,6 +1427,11 @@ const props = z.object({
   open: z.number().optional(),
   gait: z.enum(ARACHNID_GAITS).default("tetrapod"),
   stride: z.number().default(0),
+  /** What web it spins, for a spider that spins one. */
+  weaves: z.enum(WEBS).default("none"),
+  /** On its web, seen flat on; `spin` is how much of it is spun. */
+  web: z.boolean().default(false),
+  spin: z.number().min(0).max(1).default(1),
   view: z.enum(VIEWS).default("side"),
   facing: z.enum(["right", "left"]).default("right"),
 });
@@ -1427,7 +1455,28 @@ function arachnidFeeling(p: Props): ArachnidFeeling {
   };
 }
 
+/** How many strides spinning a whole web takes. */
+const SPUN_STRIDES = 60;
+
 function buildOf(p: Props): ArachnidBuild {
+  if (p.web && p.weaves === "none") {
+    throw new RenderError(
+      `"web" puts a spider on the orb web it spins, and this one spins none: name an orb weaver (scene_library {"assets": "orb weaver"}), or give "weaves": "orb"`,
+      "web",
+    );
+  }
+  if (p.spin !== 1 && !p.web) {
+    throw new RenderError(
+      `"spin" is how much of a web is spun, and there is none here: give "web": true too`,
+      "spin",
+    );
+  }
+  if (p.web && p.mood !== "calm") {
+    throw new RenderError(
+      `a spider on its web is drawn calm: leave "mood" out, or "web"`,
+      "mood",
+    );
+  }
   if (p.tail && p.abdomen !== "segmented") {
     throw new RenderError(
       `a scorpion's tail grows from a segmented abdomen: give "abdomen": "segmented" with "tail": true, or leave "tail" out`,
@@ -1481,8 +1530,11 @@ function buildOf(p: Props): ArachnidBuild {
     },
     ...(p.outline === undefined ? {} : { outline: named(p.outline, {}) }),
     feeling: arachnidFeeling(p),
-    stride: p.stride,
-    view: p.view,
+    // It walks every thread it spins.
+    stride: p.stride + (p.web && p.spin < 1 ? p.spin * SPUN_STRIDES : 0),
+    ...(p.web ? { web: p.spin } : {}),
+    // A web is seen flat on, the spider's back turned to you.
+    view: p.web ? "above" : p.view,
     facing: p.facing,
   };
 }
@@ -1517,7 +1569,7 @@ function renderArachnid(p: Props, ctx: RenderContext): Element[] {
   const b = buildIn(p, ctx);
   const kept = keptPart(
     "arachnid",
-    { ...p, stride: 0, fangs: undefined },
+    { ...p, stride: 0, spin: 1, fangs: undefined },
     ctx,
     (q, c) => {
       const d = drawnOf(buildIn(q, c));
@@ -1530,7 +1582,7 @@ function renderArachnid(p: Props, ctx: RenderContext): Element[] {
 
 export const Arachnid = component({
   describe:
-    "A spider or scorpion. Built from its parts, its body jointed plates: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. view: side (the default) or above. eyes: cluster (a tarantula's), rows (an orb weaver's), jumping (two great eyes ahead) or scorpion; palps: short or pincers; abdomen: oval, round or segmented (a scorpion's), with tail: true for its tail and sting; spinnerets, hairs: true. markings: none, cross (a garden spider's), spots, chevrons or hourglass (a widow's, under the abdomen, with red spots on top), in accent. proportions scales length, girth, cephalothorax, abdomen, legs, leg1 to leg4 (each pair's length), thick (the legs), eye, chelicerae, palps, tail and marks from 1. color, carapace, abdomenColor, legs, knees, rings (pale bands at the joints), chelicerae, pedipalps, eye, hair, border (the carapace's margin). mood: calm, alert (raised), threat (reared, first legs or pincers up, fangs out, sting forward); or drive raise, rear, fangs, sting and open (a scorpion's pincers) from 0 to 1, each winning over the mood. stride counts strides of the walk, four legs stepping at a time: animate a param from 0 to 3 for three. facing: right or left. Anchors: carapace, eye, fangs, palp, abdomen, tail, foot. Keyed parts: cephalothorax, pedicel, abdomen, pattern, eyes, chelicera, fang, pedipalp, pincer, leg1 to leg4 (each with Far), femur, patella, tibia, metatarsus, tarsus, spinnerets, tail, sting.",
+    "A spider or scorpion. Built from its parts, its body jointed plates: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. view: side (the default) or above. eyes: cluster (a tarantula's), rows (an orb weaver's), jumping (two great eyes ahead) or scorpion; palps: short or pincers; abdomen: oval, round or segmented (a scorpion's), with tail: true for its tail and sting; spinnerets, hairs: true. markings: none, cross (a garden spider's), spots, chevrons or hourglass (a widow's, under the abdomen, with red spots on top), in accent. proportions scales length, girth, cephalothorax, abdomen, legs, leg1 to leg4 (each pair's length), thick (the legs), eye, chelicerae, palps, tail and marks from 1. color, carapace, abdomenColor, legs, knees, rings (pale bands at the joints), chelicerae, pedipalps, eye, hair, border (the carapace's margin). mood: calm, alert (raised), threat (reared, first legs or pincers up, fangs out, sting forward); or drive raise, rear, fangs, sting and open (a scorpion's pincers) from 0 to 1, each winning over the mood. stride counts strides of the walk, four legs stepping at a time: animate a param from 0 to 3 for three. weaves: orb, for a spider that spins an orb web: web: true puts it on it, seen flat on, waiting at the hub with its head down, and spin (0 to 1) is how much is spun, the bridge line and frame, the radii, the plain spiral out and the sticky one in: animate it. facing: right or left. Anchors: carapace, eye, fangs, palp, abdomen, tail, foot, web. Keyed parts: cephalothorax, pedicel, abdomen, pattern, eyes, chelicera, fang, pedipalp, pincer, leg1 to leg4 (each with Far), femur, patella, tibia, metatarsus, tarsus, spinnerets, tail, sting, web (frame, radii, hub, plainSpiral, stickySpiral).",
   props,
   presets: "asset",
   fixes: { outline: "outline" },

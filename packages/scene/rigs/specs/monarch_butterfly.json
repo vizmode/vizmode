@@ -20,7 +20,20 @@
     "underside": "#e9a24a",
     "veins": "#16110f",
     "border": "#16110f",
-    "dots": "#f5f1e6"
+    "dots": "#f5f1e6",
+    "young": {
+      "larva": "caterpillar",
+      "pupa": "chrysalis",
+      "egg": "cone",
+      "eggs": 1,
+      "filaments": 2,
+      "eggColor": "#efeacb",
+      "larvaColor": "#f4f1e6",
+      "larvaAccent": "#3a322c",
+      "larvaBand": "#f0c93a",
+      "pupaColor": "#9fcf9a",
+      "pupaAccent": "#d9a93a"
+    }
   },
   "terms": {
     "common": ["monarch butterfly", "monarch", "milkweed butterfly"],
@@ -38,6 +51,11 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Monarch_butterfly",
       "facts": "the upper sides of the wings tawny orange, the veins and margins black, two series of small white spots in the margins; the undersides similar but the tips yellow-brown and the white spots larger; the forelegs small and held against the body"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Monarch_butterfly",
+      "facts": "its young: eggs cream or light green, ovate to conical, 1.2 by 0.9 mm; a caterpillar of five instars, banded white, yellow and black, with two pairs of filaments; a pale green chrysalis hung from a silk pad, with gold dots and a gold and black rim near the top"
     }
   ],
   "checked": [

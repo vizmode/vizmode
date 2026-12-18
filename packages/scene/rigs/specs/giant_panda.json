@@ -1,0 +1,71 @@
+{
+  "name": "giant_panda",
+  "title": "Giant panda",
+  "plan": "Quadruped",
+  "build": {
+    "legs": "long",
+    "head": "round",
+    "ears": "round",
+    "tail": "stub",
+    "feet": "paws",
+    "modeled": true,
+    "muzzleEnd": "pad",
+    "gape": 34,
+    "proportions": {
+      "height": 1.08,
+      "length": 1.18,
+      "girth": 1.5,
+      "neck": 0.75,
+      "neckWidth": 1.5,
+      "head": 1.35,
+      "snout": 0.5,
+      "jaw": 1.6,
+      "muzzle": 1.2,
+      "tail": 0.5,
+      "tailWidth": 1,
+      "limbs": 1.75,
+      "taper": 0.1,
+      "belly": 0.02,
+      "withers": 0.06,
+      "croup": 0.05,
+      "sway": 0,
+      "arch": -0.05,
+      "profile": -0.2,
+      "ears": 0.62,
+      "eyes": 0.65,
+      "rise": 30,
+      "tilt": 14
+    },
+    "color": "#f2eee4",
+    "skin": "#2a2624",
+    "walks": {
+      "lag": 0.25,
+      "down": 0.65
+    },
+    "runs": "gallop",
+    "earColor": "#26221f",
+    "eyePatch": "#26221f",
+    "legColor": "#26221f",
+    "yoke": "#26221f"
+  },
+  "terms": {
+    "common": ["giant panda", "panda", "panda bear"],
+    "scientific": ["Ailuropoda melanoleuca"],
+    "ncbitaxon": ["NCBITaxon:9646"]
+  },
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Giant_panda",
+      "facts": "a white coat with black fur on its ears, limbs and shoulders and around the eyes; 1.2 to 1.9 m long with a tail of 10 to 15 cm, 60 to 90 cm at the shoulder; about 99% of its diet bamboo, held with a thumb-like digit that is a modified wrist bone (a sesamoid)"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Quadruped with its parts labeled, at rest and moving, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

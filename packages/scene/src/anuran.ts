@@ -38,7 +38,16 @@ import { ellAt, ellFacing, ellOutline, hull, ring } from "./chelonian.ts";
 import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element } from "./draw.ts";
-import { circle, group, mix, named, path, polygon } from "./draw.ts";
+import {
+  circle,
+  ellipse,
+  group,
+  mix,
+  named,
+  path,
+  polygon,
+  turn,
+} from "./draw.ts";
 import { madeBy, makerOf } from "./element.ts";
 import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
@@ -72,6 +81,9 @@ import { unseenIn } from "./unseen.ts";
 import * as libm from "./libm.ts";
 
 const PUPIL = "#120f0c";
+const GAPE = "#c9747c";
+const TONGUE = "#e59aa0";
+const FLY = "#4a4642";
 const D = Math.PI / 180;
 
 // ----- The build ------------------------------------------------------------
@@ -177,6 +189,8 @@ export interface AnuranBuild {
   readonly hop: number;
   readonly swim: number;
   readonly call: number;
+  /** Shots of the tongue, counted. */
+  readonly shoot: number;
   readonly view: (typeof VIEWS)[number];
   readonly facing: "right" | "left";
   readonly turn?: {
@@ -1322,7 +1336,11 @@ function eyeOf(
   if (f < -0.35) {
     return null;
   }
-  const at = project(cam, c);
+  const gulp = shotOf(b)?.gulp ?? 0;
+  const at = project(
+    cam,
+    gulp === 0 ? c : add3(c, scale3(n, -0.75 * eyeR * gulp)),
+  );
   const r = eyeR;
   const squash =
     cam.sin > 0.95 ? clamp(0.55 + 0.5 * Math.abs(n[1]), 0.6, 1) : 1;
@@ -1519,6 +1537,169 @@ function drawHead(
   }
   return [group({ key: "head" }, els)];
 }
+
+/**
+ * A shot of the tongue, as a share of a count: the mouth opens on a fly,
+ * the tongue flips out over the lower lip and sticks to it, and is back
+ * in the mouth with it before the jaws shut. The eyes sink into the head
+ * as it swallows, pressing the fly down the throat.
+ */
+interface Shot {
+  readonly open: number;
+  /** How far out the tongue is, 0 to 1. */
+  readonly out: number;
+  /** Whether the tongue has the fly. */
+  readonly caught: boolean;
+  /** The fly, until it is in the mouth. */
+  readonly fly: number;
+  readonly gulp: number;
+}
+
+function shotOf(b: AnuranBuild): Shot | null {
+  const p = b.shoot === 0 ? 0 : cycle(b.shoot).phase;
+  if (p === 0) {
+    return null;
+  }
+  return {
+    open: smoothstep(p / 0.3) * (1 - smoothstep((p - 0.66) / 0.12)),
+    out: smoothstep((p - 0.28) / 0.12) * (1 - smoothstep((p - 0.46) / 0.18)),
+    caught: p >= 0.4,
+    fly: p < 0.64 ? smoothstep(p / 0.1) : 0,
+    gulp: smoothstep((p - 0.74) / 0.08) * (1 - smoothstep((p - 0.9) / 0.1)),
+  };
+}
+
+/** How far a frog's tongue reaches past its snout, over its body's length. */
+const TONGUE_REACH = 0.42;
+
+/** The mouth's line from the side, from the snout's tip to its corner. */
+const lipsAt = (sv: Solved): V3[] => [
+  ellAt(sv.snout, 0.97, -92),
+  ellAt(sv.snout, 0.35, -112),
+  ellAt(sv.head, 0.1, -112),
+  ellAt(sv.head, -0.5, -104),
+];
+
+/**
+ * The mouth open and the tongue at the fly. From the side the lower jaw
+ * drops about the corner of the mouth; the tongue is fixed at the front
+ * of it, so it leaves over the lip.
+ */
+function drawShot(
+  b: AnuranBuild,
+  sv: Solved,
+  shot: Shot,
+  tone: Tone,
+  paint: Paint,
+): { readonly jaw: Element[]; readonly tongue: Element[] } {
+  const { cam, head, snout, fore } = sv;
+  const above = !mouthShows(cam);
+  const jaw: Element[] = [];
+  const nose = project(cam, ellAt(snout, 1, 0));
+  let root: Vec = [nose[0] - 0.03, nose[1]];
+  if (!above) {
+    const mouth = P.smooth(lipsAt(sv).map((p) => project(cam, p)));
+    const lips = Array.from({ length: 13 }, (_, i) =>
+      P.pointAt(mouth, i / 12)!,
+    );
+    const corner = lips[lips.length - 1]!;
+    const drop = (q: Vec): Vec => {
+      const d = turn([q[0] - corner[0], q[1] - corner[1]], -30 * shot.open);
+      return [corner[0] + d[0], corner[1] + d[1]];
+    };
+    const line = (x: number): number => {
+      const i = Math.max(
+        1,
+        lips.findIndex((q) => q[0] <= x),
+      );
+      const [a, z] = [lips[i - 1]!, lips[i] ?? corner];
+      return lerp(a[1], z[1], clamp((x - a[0]) / Math.min(z[0] - a[0], -1e-6)));
+    };
+    // The chin: the head's outline under the mouth's line.
+    const chin = hull([...ellOutline(cam, head), ...ellOutline(cam, snout)])
+      .filter((q) => q[0] > corner[0] && q[1] < line(q[0]))
+      .sort((p, q) => q[0] - p[0]);
+    const low = lips.map(drop);
+    jaw.push(
+      polygon([...low, ...chin.reverse().map(drop)], {
+        key: "jaw",
+        ...painted(b.outline)(tone(paint.belly, 0)),
+      }),
+      polygon([...lips, ...low.slice().reverse()], {
+        key: "gape",
+        fill: GAPE,
+        stroke: null,
+      }),
+    );
+    root = low[0]!;
+  }
+  const ahead = project(cam, fore.f);
+  const l = Math.hypot(ahead[0], ahead[1]) || 1;
+  const far = TONGUE_REACH * SVL;
+  const target: Vec = [
+    nose[0] + (ahead[0] / l) * far,
+    nose[1] + (above ? 0 : 0.05),
+  ];
+  const at: Vec = shot.caught
+    ? [lerp(root[0], target[0], shot.out), lerp(root[1], target[1], shot.out)]
+    : target;
+  const tongue: Element[] = [];
+  if (shot.out > 0.01) {
+    const tip: Vec = [
+      lerp(root[0], target[0], shot.out),
+      lerp(root[1], target[1], shot.out),
+    ];
+    const mid: Vec = [
+      (root[0] + tip[0]) / 2,
+      (root[1] + tip[1]) / 2 + (above ? 0 : 0.05 * shot.out),
+    ];
+    tongue.push(
+      group({ key: "tongue" }, [
+        path(P.smooth([root, mid, tip]), {
+          key: "blade",
+          color: TONGUE,
+          width: 0.04,
+          cap: "round",
+        }),
+        circle(0.034, { key: "tip", at: tip, fill: TONGUE, stroke: null }),
+      ]),
+    );
+  }
+  if (shot.fly > 0) {
+    const wing = (lean: number, key: string): Element =>
+      ellipse(0.034, 0.014, {
+        key,
+        at: add2([-0.01, 0.026], turn([0.012, 0], lean)),
+        rotate: lean,
+        fill: "#b9c6cf",
+        stroke: null,
+        opacity: 0.85,
+      });
+    tongue.push(
+      group(
+        {
+          key: "fly",
+          at,
+          ...(shot.fly < 1 ? { opacity: shot.fly } : {}),
+        },
+        [
+          wing(150, "wingFar"),
+          wing(120, "wingNear"),
+          ellipse(0.034, 0.02, { key: "flyBody", fill: FLY, stroke: null }),
+          circle(0.014, {
+            key: "flyHead",
+            at: [-0.036, 0],
+            fill: toned(FLY, 0.1),
+            stroke: null,
+          }),
+        ],
+      ),
+    );
+  }
+  return { jaw, tongue };
+}
+
+const add2 = (a: Vec, b: Vec): Vec => [a[0] + b[0], a[1] + b[1]];
 
 /** The vocal sac, a single bubble under the throat or one at each corner of the mouth. */
 function drawSac(b: AnuranBuild, sv: Solved, tone: Tone): Element | null {
@@ -2255,7 +2436,12 @@ function drawAnimal(b: AnuranBuild, sv: Solved, tone: Tone): Element[] {
   out.push(...drawPattern(b, sv, tone, paint));
   out.push(...drawSkin(b, sv, tone, paint));
   out.push(...drawLines(b, sv, tone, paint));
+  const shot = shotOf(b);
+  const shown = shot === null ? undefined : drawShot(b, sv, shot, tone, paint);
   out.push(...drawHead(b, sv, tone, paint));
+  if (shown !== undefined) {
+    out.push(...shown.jaw);
+  }
   out.push(...drawGlands(b, sv, tone, paint));
   if (above && sv.g.s >= 1.3 && sv.g.s < 2.6) {
     // The spiracle, the gill chamber's one opening, on the left side.
@@ -2281,6 +2467,9 @@ function drawAnimal(b: AnuranBuild, sv: Solved, tone: Tone): Element[] {
   }
   if (nearEye !== null) {
     out.push(nearEye);
+  }
+  if (shown !== undefined) {
+    out.push(...shown.tongue);
   }
   const sac = drawSac(b, sv, tone);
   if (sac !== null) {
@@ -2334,6 +2523,11 @@ export function anuranAnchors(b: AnuranBuild): Record<string, Vec> {
     ...(hindFoot === undefined ? {} : { foot: pr(hindFoot.toes[3]![1]) }),
     tail: tail === null ? vent : pr(tail.spine[tail.spine.length - 1]!),
   };
+  const shot = shotOf(b);
+  if (shot !== null && shot.out > 0.01) {
+    const nose = out["nose"]!;
+    out["tongue"] = [nose[0] + shot.out * TONGUE_REACH * SVL * 0.6, nose[1]];
+  }
   // A part the view hides has no anchor (absentOf says where it shows).
   const drawn = drawnIn(b);
   for (const away of VIEWED.filter((p) => !drawn.has(p))) {
@@ -2535,6 +2729,8 @@ const props = z.object({
   hop: z.number().default(0),
   swim: z.number().default(0),
   call: z.number().default(0),
+  /** Shots of the tongue at a fly. */
+  shoot: z.number().default(0),
   view: z.enum(VIEWS).default("side"),
   facing: z.enum(["right", "left"]).default("right"),
 });
@@ -2621,6 +2817,7 @@ function buildOf(p: Props, stageOver?: number): AnuranBuild {
     hop: p.hop,
     swim: p.swim,
     call: p.call,
+    shoot: p.shoot,
     view: p.view,
     facing: p.facing,
   };
@@ -2644,6 +2841,28 @@ function buildOf(p: Props, stageOver?: number): AnuranBuild {
       throw new RenderError(why, "swim");
     }
   }
+  if (p.shoot !== 0) {
+    if (stage < 4) {
+      throw new RenderError(
+        `"shoot" counts shots of a grown frog's tongue at a fly, and this is ${stage < 1 ? "a spawn of eggs" : stage < 3 ? "a tadpole, which scrapes and filters its food" : "a froglet, still growing its tongue"}: give "stage": "adult"`,
+        "shoot",
+      );
+    }
+    if (p.aquatic || feeling.water > 0) {
+      throw new RenderError(
+        p.aquatic
+          ? `"shoot" counts shots of a tongue, and an aquatic frog has none to shoot: it grabs food under water with its mouth and hands; name a frog that lives on land`
+          : `"shoot" counts shots of the tongue in the air, and this frog is swimming: leave "mood" out`,
+        "shoot",
+      );
+    }
+    if (p.hop !== 0 || p.call !== 0) {
+      throw new RenderError(
+        `a frog shoots its tongue sitting still: count "shoot" in one step and "${p.hop !== 0 ? "hop" : "call"}" in another`,
+        "shoot",
+      );
+    }
+  }
   if (p.call !== 0 && p.mood !== "calling") {
     throw new RenderError(
       `"call" counts calls: give "mood": "calling" too`,
@@ -2663,6 +2882,7 @@ const POSE: Readonly<Record<string, number | undefined>> = {
   hop: 0,
   swim: 0,
   call: 0,
+  shoot: 0,
 };
 
 /** A frog's build from its props, as the component reads them. */
@@ -2744,6 +2964,7 @@ function stageAbsent(b: AnuranBuild): Record<string, string> {
       tail: "tail",
     };
     return {
+      tongue: `a spawn of eggs has no tongue yet: ${hatches}`,
       ...Object.fromEntries(
         Object.entries(parts).map(([k, what]) => [
           k,
@@ -2756,6 +2977,11 @@ function stageAbsent(b: AnuranBuild): Record<string, string> {
   }
   const g = growthOf(b.stage);
   const out: Record<string, string> = {};
+  if (shotOf(b)?.out === undefined || shotOf(b)!.out <= 0.01) {
+    out["tongue"] = b.aquatic
+      ? `an aquatic frog has no tongue to shoot`
+      : `a frog's tongue is out near the middle of each count of "shoot" and in on whole counts, and shoot is ${Math.round(b.shoot * 100) / 100} here`;
+  }
   if (!g.fore) {
     out["hand"] =
       `a tadpole's forelegs grow under its skin and break out at "stage" 2.5, and stage is ${at} here`;
@@ -2769,7 +2995,7 @@ function stageAbsent(b: AnuranBuild): Record<string, string> {
 
 export const Anuran = component({
   describe:
-    "A frog or toad, egg to adult. Built from its parts, a short stiff body hinged at the hips: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. view: side (the default) or above. stage: egg, tadpole (external gills at first), hindlegs, froglet (four legs, the tail shrinking) or adult, or a number 0 to 4: animate it, or set a stage name over a few seconds, and the stages between are metamorphosis, the tail absorbed as the legs grow; each stage is drawn at one size, not to scale. spawn: clump, film (a floating sheet), strings, single or clutch (on a leaf), eggs counts them. skin: smooth or warty; parotoids (a toad's glands), fold (round the eardrum), lateralLine (an aquatic frog's stitches): true. pupil: horizontal, vertical or round. vocalSac: none, throat or pair. webbing: none, half or full; toes: plain or pads (a tree frog's); claws: true (on three hind toes). aquatic: true lives in the water, floating at rest. markings: spots, blotches, bars (down the flanks) or flecks, in accent. proportions scales width, depth, head, eye, tympanum (its diameter over the eye's), legs, arms, foot, sac, tail (a tadpole's) and marks from 1. color, belly, flank, accent, legs, feet, iris, sac, tympanumColor, tadpole, egg (the embryo). mood: calm, alert (sitting up), calling (the sac filled), defensive (puffed up, hindquarters raised, head down) or swimming; or drive rise, tilt (-1 to 1), puff and inflate (0 to 1), each winning over the mood. hop counts jumps, in place, the hind legs unfolding and folding again; swim counts kicks of both hind legs, or a tadpole's tail beats; call counts calls, the sac swelling: animate a param from 0 to 3 for three. Anchors: nose, mouth, eye, head, back, throat, hand, foot, tail (the vent, once absorbed); a spawn has none, and a tadpole's hand and foot come with its legs. Keyed parts: head, eye, nostril, mouth, tympanum, vocalSac, parotoid, fold, body, belly, flank, pattern, warts, lateralLine, foreleg, hindleg (each with Far), web, pads, claws, tail, tailFin, gills, spiracle, spawn, jelly, embryo, leaf.",
+    "A frog or toad, egg to adult. Built from its parts, a short stiff body hinged at the hips: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. view: side (the default) or above. stage: egg, tadpole (external gills at first), hindlegs, froglet (four legs, the tail shrinking) or adult, or a number 0 to 4: animate it, or set a stage name over a few seconds, and the stages between are metamorphosis, the tail absorbed as the legs grow; each stage is drawn at one size, not to scale. spawn: clump, film (a floating sheet), strings, single or clutch (on a leaf), eggs counts them. skin: smooth or warty; parotoids (a toad's glands), fold (round the eardrum), lateralLine (an aquatic frog's stitches): true. pupil: horizontal, vertical or round. vocalSac: none, throat or pair. webbing: none, half or full; toes: plain or pads (a tree frog's); claws: true (on three hind toes). aquatic: true lives in the water, floating at rest. markings: spots, blotches, bars (down the flanks) or flecks, in accent. proportions scales width, depth, head, eye, tympanum (its diameter over the eye's), legs, arms, foot, sac, tail (a tadpole's) and marks from 1. color, belly, flank, accent, legs, feet, iris, sac, tympanumColor, tadpole, egg (the embryo). mood: calm, alert (sitting up), calling (the sac filled), defensive (puffed up, hindquarters raised, head down) or swimming; or drive rise, tilt (-1 to 1), puff and inflate (0 to 1), each winning over the mood. hop counts jumps, in place, the hind legs unfolding and folding again; swim counts kicks of both hind legs, or a tadpole's tail beats; call counts calls, the sac swelling; shoot counts shots of its tongue, fixed at the front of the jaw, at a fly: out, stuck to it and back, the eyes sinking as it swallows (a frog on land): animate a param from 0 to 3 for three. Anchors: nose, mouth, eye, head, back, throat, hand, foot, tail (the vent, once absorbed), tongue (while it is out); a spawn has none, and a tadpole's hand and foot come with its legs. Keyed parts: head, eye, nostril, mouth, jaw, tongue, fly, tympanum, vocalSac, parotoid, fold, body, belly, flank, pattern, warts, lateralLine, foreleg, hindleg (each with Far), web, pads, claws, tail, tailFin, gills, spiracle, spawn, jelly, embryo, leaf.",
   props,
   presets: "asset",
   fixes: { outline: "outline" },

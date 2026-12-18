@@ -1,0 +1,75 @@
+{
+  "name": "leopard",
+  "title": "Leopard",
+  "plan": "Quadruped",
+  "build": {
+    "legs": "long",
+    "head": "round",
+    "ears": "round",
+    "tail": "brush",
+    "feet": "paws",
+    "markings": "rosettes",
+    "whiskers": true,
+    "modeled": true,
+    "muzzleEnd": "pad",
+    "iris": "#a9b060",
+    "gape": 38,
+    "proportions": {
+      "height": 1.12,
+      "length": 1.32,
+      "girth": 1.05,
+      "neck": 0.9,
+      "neckWidth": 1.1,
+      "head": 0.98,
+      "snout": 0.52,
+      "jaw": 1.1,
+      "muzzle": 1.1,
+      "tail": 1.7,
+      "tailWidth": 0.85,
+      "limbs": 1.1,
+      "taper": 0.5,
+      "belly": -0.12,
+      "withers": 0.06,
+      "sway": 0.05,
+      "arch": 0.1,
+      "profile": -0.1,
+      "ears": 0.5,
+      "eyes": 1,
+      "rise": 46,
+      "tilt": 8,
+      "carriage": 10,
+      "flex": 1.0
+    },
+    "color": "#dcb368",
+    "accent": "#2a211a",
+    "belly": "#f4eee0",
+    "muzzleColor": "#f0e6d0",
+    "tailTip": "#f4eee0",
+    "walks": {
+      "lag": 0.25,
+      "down": 0.65
+    },
+    "runs": "rotary",
+    "underside": "tapered"
+  },
+  "terms": {
+    "common": ["leopard"],
+    "scientific": ["Panthera pardus"],
+    "ncbitaxon": ["NCBITaxon:9691"]
+  },
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Leopard",
+      "facts": "pale yellowish to dark golden fur with dark spots grouped in rosettes; underbelly white; 92 to 183 cm long with a tail of 66 to 102 cm, 60 to 70 cm at the shoulder; tail white-tipped, its spots making incomplete bands toward the end; rosettes unlike a jaguar's, which are darker and have smaller spots inside"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Quadruped with its parts labeled, at rest and moving, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

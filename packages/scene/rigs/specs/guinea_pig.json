@@ -1,0 +1,74 @@
+{
+  "name": "guinea_pig",
+  "title": "Guinea pig",
+  "plan": "Quadruped",
+  "build": {
+    "legs": "short",
+    "head": "round",
+    "ears": "floppy",
+    "feet": "paws",
+    "whiskers": true,
+    "modeled": true,
+    "teeth": "incisors",
+    "muzzleEnd": "pad",
+    "noseColor": "#c98f7a",
+    "socks": "#eeb0aa",
+    "gape": 18,
+    "proportions": {
+      "height": 0.95,
+      "length": 0.86,
+      "girth": 1.16,
+      "neck": 0.5,
+      "neckWidth": 1.75,
+      "head": 1.18,
+      "snout": 0.34,
+      "jaw": 1.15,
+      "muzzle": 1.15,
+      "tailWidth": 0.3,
+      "limbs": 0.75,
+      "taper": 0.3,
+      "belly": 0.02,
+      "croup": 0.05,
+      "withers": 0,
+      "sway": -0.1,
+      "arch": 0,
+      "profile": 0,
+      "ears": 0.6,
+      "eyes": 0.9,
+      "rise": 18,
+      "tilt": 10,
+      "carriage": 48
+    },
+    "color": "#b4793f",
+    "belly": "#f1e8d8",
+    "accent": "#f1e8d8",
+    "walks": {
+      "lag": 0.25,
+      "down": 0.7
+    },
+    "tail": "none",
+    "markings": "spots",
+    "muzzleColor": "#f1e8d8",
+    "underside": "tapered"
+  },
+  "terms": {
+    "common": ["guinea pig", "cavy", "domestic cavy"],
+    "scientific": ["Cavia porcellus"],
+    "ncbitaxon": ["NCBITaxon:10141"]
+  },
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Guinea_pig",
+      "facts": "a rodent 20 to 25 cm long, 700 to 1,200 g; a large head for its body, a stout neck, a rounded rump and no tail of any consequence; long front teeth that grow all its life; bred in many coat colors"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Quadruped with its parts labeled, at rest and moving, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

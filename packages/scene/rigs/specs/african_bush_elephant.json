@@ -39,6 +39,10 @@
     },
     "color": "#8d8983",
     "accent": "#4a4744",
+    "walks": {
+      "lag": 0.19,
+      "down": 0.7
+    },
     "runs": "singlefoot"
   },
   "terms": {
@@ -66,7 +70,7 @@
     {
       "source": "hutchinson_2006",
       "url": "https://doi.org/10.1242/jeb.02443",
-      "facts": "the same order of feet at every speed, each hind foot then the fore foot of its side, nearer a quarter of a stride apart as it speeds up; the forefeet down for more of the stride than the hind; never all four off the ground"
+      "facts": "the same order of feet at every speed, each hind foot then the fore foot of its side, nearer a quarter of a stride apart as it speeds up; the forefeet down for more of the stride than the hind; never all four off the ground; a forefoot lands about 15% of a stride after the hind foot of its side at a slow walk, and nears 25% as it speeds up, the mean 19%"
     },
     {
       "source": "ren_2007",

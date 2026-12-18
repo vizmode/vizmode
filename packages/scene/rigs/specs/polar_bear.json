@@ -38,6 +38,10 @@
     },
     "color": "#efe9da",
     "skin": "#2a2624",
+    "walks": {
+      "lag": 0.25,
+      "down": 0.65
+    },
     "runs": "gallop"
   },
   "terms": {

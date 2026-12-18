@@ -1,0 +1,81 @@
+{
+  "name": "eastern_gray_squirrel",
+  "title": "Eastern gray squirrel",
+  "plan": "Quadruped",
+  "build": {
+    "legs": "short",
+    "head": "round",
+    "ears": "round",
+    "tail": "plume",
+    "feet": "paws",
+    "whiskers": true,
+    "modeled": true,
+    "teeth": "incisors",
+    "muzzleEnd": "pad",
+    "noseColor": "#3a302c",
+    "socks": "#a59a8c",
+    "gape": 18,
+    "proportions": {
+      "height": 0.82,
+      "length": 0.56,
+      "girth": 0.84,
+      "neck": 0.7,
+      "neckWidth": 0.9,
+      "head": 0.92,
+      "snout": 0.5,
+      "jaw": 1.1,
+      "muzzle": 0.66,
+      "tail": 1.75,
+      "tailWidth": 2.3,
+      "limbs": 0.62,
+      "taper": 0.3,
+      "belly": 0.02,
+      "croup": 0.2,
+      "withers": -0.06,
+      "sway": -0.14,
+      "arch": 0,
+      "profile": 0,
+      "ears": 0.85,
+      "eyes": 1.35,
+      "rise": 30,
+      "tilt": 14,
+      "hind": 1.12,
+      "haunch": 1.3
+    },
+    "color": "#8b8882",
+    "belly": "#f0ede6",
+    "accent": "#8b8882",
+    "walks": {
+      "lag": 0.25,
+      "down": 0.7
+    },
+    "runs": "bound",
+    "tailTip": "#d9d5cc",
+    "underside": "tapered"
+  },
+  "terms": {
+    "common": [
+      "squirrel",
+      "eastern gray squirrel",
+      "gray squirrel",
+      "grey squirrel"
+    ],
+    "scientific": ["Sciurus carolinensis"],
+    "ncbitaxon": ["NCBITaxon:30640"]
+  },
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Eastern_gray_squirrel",
+      "facts": "mostly gray fur with a white underside; head and body 23 to 30 cm, the tail 19 to 25 cm; a scatter-hoarder, which hides food in several thousand small caches a season and finds them again by memory and by smell"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Quadruped with its parts labeled, at rest and moving, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

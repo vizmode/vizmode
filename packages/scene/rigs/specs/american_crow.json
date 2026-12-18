@@ -1,0 +1,49 @@
+{
+  "name": "american_crow",
+  "title": "American crow",
+  "plan": "Avian",
+  "build": {
+    "beak": "long",
+    "tail": "square",
+    "posture": 24,
+    "proportions": {
+      "length": 1.25,
+      "girth": 1.0,
+      "head": 0.95,
+      "beak": 1.0,
+      "wing": 1.25,
+      "tail": 1.15,
+      "height": 1.05,
+      "eye": 0.82
+    },
+    "color": "#22232a",
+    "plumage": {
+      "breast": "#1f2026",
+      "face": "#22232a",
+      "legs": "#1c1c20",
+      "beak": "#1b1b1f"
+    },
+    "span": 1.95,
+    "iris": "#4a2f1e"
+  },
+  "terms": {
+    "common": ["crow", "American crow"],
+    "scientific": ["Corvus brachyrhynchos"],
+    "ncbitaxon": ["NCBITaxon:85066"]
+  },
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/American_crow",
+      "facts": "iridescent black all over, its legs, feet and bill too; 40 to 53 cm long, the tail about 40% of it; wingspan 85 to 100 cm; bill 3 to 5.5 cm"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Avian with its parts labeled, at rest and moving, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

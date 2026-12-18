@@ -1,0 +1,50 @@
+{
+  "name": "toco_toucan",
+  "title": "Toco toucan",
+  "plan": "Avian",
+  "build": {
+    "beak": "bent",
+    "tail": "square",
+    "posture": 40,
+    "proportions": {
+      "length": 1.1,
+      "girth": 1.0,
+      "head": 1.0,
+      "beak": 3.2,
+      "wing": 1.0,
+      "tail": 1.0,
+      "height": 0.95
+    },
+    "color": "#23212a",
+    "plumage": {
+      "breast": "#2a2730",
+      "face": "#23212a",
+      "cheek": "#f4f0e6",
+      "throat": "#f4f0e6",
+      "eyeRing": "#e98a2c",
+      "legs": "#5a7fa8",
+      "beak": "#f0912a",
+      "billTip": "#231f1f"
+    }
+  },
+  "terms": {
+    "common": ["toucan", "toco toucan"],
+    "scientific": ["Ramphastos toco"],
+    "ncbitaxon": ["NCBITaxon:95723"]
+  },
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Toco_toucan",
+      "facts": "a black body with a white throat and upper breast; a huge yellow-orange beak with a black base and a large dark spot at its tip"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Avian with its parts labeled, at rest and moving, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}
