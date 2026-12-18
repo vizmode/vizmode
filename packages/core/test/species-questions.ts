@@ -1887,6 +1887,27 @@ export const QUESTIONS: readonly Question[] = [
     "capsid rna",
     "assemble",
   ),
+  q(
+    "school",
+    "viruses",
+    "what does the rabies virus look like",
+    "rabies_virus",
+    "envelope spikes",
+  ),
+  q(
+    "biology",
+    "viruses",
+    "bullet-shaped virus",
+    "rabies_virus",
+    "envelope nucleocapsid",
+  ),
+  q(
+    "biology",
+    "viruses",
+    "which proteins does the rabies virus have",
+    "rabies_virus",
+    "spikes matrix nucleoprotein phosphoprotein polymerase",
+  ),
 
   // ----- Long ago
   q(
@@ -3228,6 +3249,23 @@ export const HELD_OUT: readonly Question[] = [
     "tobacco_mosaic_virus adenovirus bacteriophage_t4",
     "capsid",
     "assemble|infect",
+  ),
+
+  // ----- A virus like a bullet, written before it was drawn
+  q("biology", "viruses", "rhabdovirus", "rabies_virus", "nucleocapsid"),
+  q(
+    "child",
+    "viruses",
+    "the germ that gives a dog rabies",
+    "rabies_virus",
+    "envelope",
+  ),
+  q(
+    "school",
+    "viruses",
+    "how RNA is coiled up inside a virus with an envelope",
+    "rabies_virus",
+    "rna nucleocapsid",
   ),
 
   // ----- A cell that feeds both ways, written before it was drawn

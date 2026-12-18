@@ -3496,6 +3496,14 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "how fast Euglena swims and rolls, and how its eyespot shades its light sensor",
   },
+  viralzone: {
+    id: "viralzone",
+    title: "ViralZone",
+    by: "SIB Swiss Institute of Bioinformatics",
+    url: "https://viralzone.expasy.org",
+    license: "facts cited",
+    note: "the shape and the size of the rabies virus",
+  },
   namba_1989: {
     id: "namba_1989",
     title:

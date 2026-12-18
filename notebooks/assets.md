@@ -3606,29 +3606,29 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 407 things a child (144), a school student (161), a biology student (65), a farmer (23) and a pet or plant owner (14) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 410 things a child (144), a school student (162), a biology student (67), a farmer (23) and a pet or plant owner (14) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 74 | 349 |
+| found first, with every part and motion | 74 | 353 |
 | found, but not first | 22 | 12 |
 | drawn, but not found | 16 | 9 |
 | drawn, but without a part or a motion asked of it | 46 | 7 |
-| not drawn | 249 | 30 |
+| not drawn | 252 | 29 |
 
-Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), five for the garden plants ("Five garden plants", below), five for pollen and seed ("From pollen to seed", below), six for water in a plant ("Water up a plant, and why it wilts", below), six for photosynthesis ("How a leaf makes sugar", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below), eleven for how DNA is packed ("how DNA fits in a nucleus", below), eight for a cell in salt water and in fresh ("a whole cell in salt water and in fresh", below), eight for killer T cells ("a killer T cell and an infected cell", below), six for malaria ("a malaria parasite in a red cell", below), five for a phage that waits ("the lysogenic cycle", below), four for PCR ("PCR, three cycles of it", below), four for telomeres ("the end of a chromosome", below), four for closed and open chromatin ("closed and open chromatin", below), three for the tobacco mosaic virus ("a virus in a helix", below), four for jellyfish ("Jellyfish: the sting and the life", below), four for the lives of a salmon and a sea turtle ("Two lives", below) and three for Euglena ("neither plant nor animal", below), each before what it asks for was drawn. One of the 349 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
+Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), five for the garden plants ("Five garden plants", below), five for pollen and seed ("From pollen to seed", below), six for water in a plant ("Water up a plant, and why it wilts", below), six for photosynthesis ("How a leaf makes sugar", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below), eleven for how DNA is packed ("how DNA fits in a nucleus", below), eight for a cell in salt water and in fresh ("a whole cell in salt water and in fresh", below), eight for killer T cells ("a killer T cell and an infected cell", below), six for malaria ("a malaria parasite in a red cell", below), five for a phage that waits ("the lysogenic cycle", below), four for PCR ("PCR, three cycles of it", below), four for telomeres ("the end of a chromosome", below), four for closed and open chromatin ("closed and open chromatin", below), three for the tobacco mosaic virus ("a virus in a helix", below), four for jellyfish ("Jellyfish: the sting and the life", below), four for the lives of a salmon and a sea turtle ("Two lives", below), three for Euglena ("neither plant nor animal", below) and three for the rabies virus ("a virus like a bullet", below), each before what it asks for was drawn. One of the 353 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 349.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 130 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, two about garden plants, two about pollen and seed, four about water in a plant, four about photosynthesis, seven about viruses, four about the membrane, five about genes, four about antibodies, four about how DNA is packed, four about a cell in salt water and in fresh, four about killer T cells, three about malaria, three about a phage that waits, three about PCR, three about telomeres, three about closed and open chromatin, three about the tobacco mosaic virus, two about jellyfish, two about a salmon's and a sea turtle's lives and three about Euglena, each written before what it asks for was drawn:
+**How far to trust the 353.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 133 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, two about garden plants, two about pollen and seed, four about water in a plant, four about photosynthesis, seven about viruses, four about the membrane, five about genes, four about antibodies, four about how DNA is packed, four about a cell in salt water and in fresh, four about killer T cells, three about malaria, three about a phage that waits, three about PCR, three about telomeres, three about closed and open chromatin, three about the tobacco mosaic virus, two about jellyfish, two about a salmon's and a sea turtle's lives, three about Euglena and three about the rabies virus, each written before what it asks for was drawn:
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 23 | 91 |
-| found, but not first | 5 | 21 |
+| found first, with every part and motion | 23 | 92 |
+| found, but not first | 5 | 23 |
 | drawn, but not found | 2 | 10 |
 | drawn, but without a part or a motion asked of it | 21 | 8 |
-| not drawn | 79 | 0 |
+| not drawn | 82 | 0 |
 
-That is 70% found first, against 86% on the questions it was tuned on, so the rate mostly holds, and the gain on new questions is smaller: 68 in 130, against 275 in 407. (One of the 68 came by the same later change to the search.)
+That is 69% found first, against 86% on the questions it was tuned on, so the rate mostly holds, and the gain on new questions is smaller: 69 in 133, against 279 in 410. (One of the 69 came by the same later change to the search.)
 
 **Search.** Most of what was drawn and not found was said in words no entry held.
 
@@ -3702,7 +3702,7 @@ Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach 
 | Needs | Would draw | Asked of it |
 | --- | --- | --- |
 | A bird's wing on a body with a long bony tail, teeth and clawed hands | Archaeopteryx | 1 |
-| More viruses on Virus's forms (below), and a rod of RNA and protein | rabies, Ebola; tobacco mosaic virus | 3 |
+| One virus more on Virus's forms (below) | Ebola | 1 |
 | A firefly's and a cockroach's broad pronotum, over the head; a cricket's wings, flat on its back, with the file and scraper it sings with; a mantis's raised foreleg | firefly, cockroach; cricket; mantis | 4 |
 | A small round body: a tick, all one piece; an aphid | tick, aphid | 2 |
 | A ray's form (a disc that flaps), and Fish's head made wider, a lure, spines that rise | manta; hammerhead, anglerfish, pufferfish, electric eel | 5 |
@@ -5298,3 +5298,38 @@ _Judged:_ where each organelle lies but for those at its front; how small and ho
 **A refusal put right for all.** Asked for a paramecium's nucleus, a cell said to give it one, when it has one under the name `macronucleus`. It gives the name now, and so for a Euglena's `flagellum`.
 
 **Measured.** All four are found first. Of the three held out, "mixotroph" is. "Single-celled creature that is part plant and part animal" finds the paramecium and the amoeba before it, and "what makes pond water green" finds the water lily and not this. Nothing was changed for them.
+
+## 2026-12-18: a virus like a bullet (#240 step 7)
+
+The rabies virus is a fifth form of `Virus`, `bullet`, drawn in `virus-bullet.ts`: an envelope round at one end and flat at the other, over its RNA and protein wound in one coil.
+
+**A form of its own.** It has an envelope, as the flu has, but that form is a ball: where its spikes, its matrix and its core lie is worked out from a radius. This one's are worked out along an outline. Its `spikes` are given as an enveloped virus's are.
+
+**What chose it.** "Rabies virus in dogs" was in the measure and not drawn. Three questions were added to it and three to those held out, before it was drawn.
+
+**Cited.**
+
+| what | source |
+|---|---|
+| 180 nanometers long and 75 across | Wikipedia, "Rabies virus"; ViralZone |
+| one end round, the other flat or hollowed; about 400 knobbed spikes of three proteins each, and none on the flat end; a matrix under the envelope; a helical core, nine letters of RNA to a nucleoprotein, with the polymerase and the phosphoprotein on it; 11,615 to 11,966 letters; five genes | Wikipedia, "Rabies virus" |
+
+**The numbers check each other.** The genome is given 11,900 letters, which at nine to a protein is 1,322 proteins. Along the coil that is drawn each has 3.8 nanometers, which is a protein's size. The spikes are as far apart along the cut as 400 over the whole surface would be, 10 nanometers. Tests hold both.
+
+**Simplified,** and the guide says so. The RNA is a line on the outside of the coil, where in life the protein covers it. Seven polymerases are drawn, to show where they lie and not how many there are. The flat end is drawn flat, though it may be hollowed.
+
+_Judged, with no source read:_ the coil's 32 turns, which way it winds, and that it fills the envelope to the matrix; the spikes' 9 nanometers and their shape; that 180 by 75 leaves the spikes out; how long the round end is; the size of every protein; and every color.
+
+**It refuses `infect`,** in words. How it lives in a cell isn't drawn.
+
+**True sizes.** Every virus is 2 long or 2 across in its own drawing, so two side by side are not to scale. The guide gives the heights for all eight that make them so, and a test holds it to the drawings.
+
+**What read wrong, and the fix.**
+
+- _The spikes along the edge stood inward,_ and only their feet showed.
+- _The coil ended in a dark blob_ at the round end, where its shade ran on past its last turn.
+- _"Envelope" pointed between the envelope and the matrix,_ as the envelope's part takes in the room inside it. It has an anchor on the membrane.
+
+**Measured.** All four are found first. Of the three held out, "rhabdovirus" is. "The germ that gives a dog rabies" finds the dog first, and "how RNA is coiled up inside a virus with an envelope" the coronavirus, the flu and HIV, which have envelopes and RNA too. Nothing was changed for them.
+
+**Left out.** Ebola. A lookup of its structure was refused, and it was not looked for elsewhere.

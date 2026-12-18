@@ -1,0 +1,56 @@
+{
+  "name": "rabies_virus",
+  "title": "Rabies virus",
+  "plan": "Virus",
+  "build": {
+    "form": "bullet",
+    "size": 180,
+    "bullet": { "width": 75, "turns": 32, "bases": 11900, "letters": 9 },
+    "matrix": true,
+    "spikes": [
+      {
+        "part": "spikes",
+        "shape": "mushroom",
+        "count": 400,
+        "length": 9,
+        "color": "#4a78b8"
+      }
+    ],
+    "colors": {
+      "envelope": "#c98f6a",
+      "matrix": "#7f9a35",
+      "coreProteins": "#9a86c8"
+    }
+  },
+  "terms": {
+    "common": [
+      "rabies virus",
+      "rabies",
+      "bullet-shaped virus",
+      "rhabdovirus",
+      "lyssavirus"
+    ],
+    "scientific": ["Lyssavirus rabies"],
+    "ncbitaxon": ["NCBITaxon:11292"]
+  },
+  "sources": ["wikipedia", "viralzone"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Rabies_virus",
+      "facts": "a bullet about 180 nanometers long and 75 across, one end round and the other flat or hollowed; an envelope with about 400 knobbed spikes of glycoprotein, three proteins to each, and none on the flat end; a layer of matrix protein under it; a helical core of RNA and nucleoprotein, nine letters to a protein, with the phosphoprotein and the polymerase on it; one strand of 11,615 to 11,966 letters, and five genes"
+    },
+    {
+      "source": "viralzone",
+      "url": "https://viralzone.expasy.org/22",
+      "facts": "enveloped, bullet shaped, 180 nanometers long and 75 wide"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Virus at story size and alone, cut and whole, in both themes, with every part labeled and with none, and beside the flu at one scale, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

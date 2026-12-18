@@ -4,8 +4,9 @@
  *
  * A virus is no cell, and no form of Cell's: it has no organelles, only a
  * genome in a shell of protein, bare or in an envelope taken from a cell.
- * Its forms are the four ways that shell is built: an icosahedron, an
- * envelope with spikes, a phage's head on a tail, and a helix. What tells
+ * Its forms are the five ways that shell is built: an icosahedron, a ball
+ * of envelope with spikes, a phage's head on a tail, a helix, and an
+ * envelope shaped as a bullet round a coil. What tells
  * one virus of a form from another is data.
  *
  * Alone it is drawn 2 across its capsid or envelope, or 2 long, its
@@ -20,6 +21,7 @@ import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import { lined } from "./cell-draw.ts";
 import { WHOLE, laid, layersOf, neckOf, stood } from "./virus-draw.ts";
+import { bulletAnchors, bulletBounds } from "./virus-bullet.ts";
 import { helixAnchors, helixBounds } from "./virus-helix.ts";
 import type { Infection } from "./virus-infect.ts";
 import {
@@ -30,6 +32,7 @@ import {
 } from "./virus-infect.ts";
 import { drawLysogeny } from "./virus-lysogeny.ts";
 import type {
+  Bullet,
   Helical,
   Host,
   Life,
@@ -133,6 +136,29 @@ const SHAPED: Readonly<
     spikes: [],
     studs: [],
   },
+  // Nor is this one's: it is drawn only alone.
+  bullet: {
+    size: 180,
+    genome: "RNA",
+    life: {
+      enter: "endocytosis",
+      copy: "cytoplasm",
+      leave: "budding",
+      reverse: false,
+      lysogenic: false,
+    },
+    host: { form: "round", size: 15, width: 0.93, nucleus: 0.44 },
+    spikes: [
+      {
+        part: "spikes",
+        shape: "mushroom",
+        count: 400,
+        length: 9,
+        color: "#4a78b8",
+      },
+    ],
+    studs: [],
+  },
 };
 
 const HELICAL: Helical = {
@@ -142,6 +168,13 @@ const HELICAL: Helical = {
   rna: 4,
   perTurn: 49 / 3,
   letters: 3,
+};
+
+const BULLET: Bullet = {
+  width: 75,
+  turns: 32,
+  bases: 11900,
+  letters: 9,
 };
 
 const TAILED: Tailed = {
@@ -220,6 +253,9 @@ const props = z.object({
   helix: z
     .strictObject(numbers(Object.keys(HELICAL) as (keyof Helical)[]))
     .optional(),
+  bullet: z
+    .strictObject(numbers(Object.keys(BULLET) as (keyof Bullet)[]))
+    .optional(),
   life: z
     .strictObject({
       enter: z.enum(ENTERS).optional(),
@@ -263,42 +299,65 @@ const given = <T extends object>(base: T, over: object): T => ({
   ),
 });
 
-/** Which form each prop that only one of them has is for. */
-const ONLY: readonly (readonly [keyof Props, VirusForm, string])[] = [
+/** Which forms each prop that not all of them have is for. */
+const ONLY: readonly (readonly [
+  keyof Props,
+  VirusForm | readonly VirusForm[],
+  string,
+])[] = [
   ["edge", "icosahedral", "its capsid's"],
   ["fiber", "icosahedral", "its fibers'"],
-  ["spikes", "enveloped", "its envelope's"],
+  ["spikes", ["enveloped", "bullet"], "its envelope's"],
   ["studs", "enveloped", "its envelope's"],
   ["core", "enveloped", "its core's"],
   ["segments", "enveloped", "its genome's"],
   ["cone", "enveloped", "its capsid's"],
   ["tail", "phage", "a phage's"],
   ["helix", "helical", "a helical capsid's"],
+  ["bullet", "bullet", "a bullet-shaped virus's"],
   ["assemble", "helical", "a helical capsid's, built round its RNA"],
 ];
+
+/** The forms whose life in a cell isn't drawn. */
+const ALONE: readonly VirusForm[] = ["helical", "bullet"];
 
 function buildOf(p: Props): VirusBuild {
   const { form } = p;
   const shape = SHAPED[form];
-  for (const [k, of, whose] of ONLY) {
-    if (p[k] !== undefined && form !== of) {
+  for (const [k, forms, whose] of ONLY) {
+    const of = [forms].flat();
+    if (p[k] !== undefined && !of.includes(form)) {
       refuse(
-        `"${k}" is ${whose}, where the form is "${of}", and ${FORMED[form]} has none: leave it out`,
+        `"${k}" is ${whose}, where the form is "${of.join('" or "')}", and ${FORMED[form]} has none: leave it out`,
         k,
       );
     }
   }
   const infect = p.infect;
-  if (form === "helical") {
+  if (form === "bullet") {
+    const { turns } = p.bullet ?? {};
+    if (
+      turns !== undefined &&
+      (!Number.isInteger(turns) || turns < 4 || turns > 60)
+    ) {
+      refuse(
+        `"bullet" counts the "turns" of its coil, 4 to 60, not ${turns}`,
+        "bullet",
+      );
+    }
+  }
+  if (ALONE.includes(form)) {
     for (const k of ["infect", "life", "host"] as const) {
       const v = p[k];
       if (typeof v === "object" ? Object.keys(v).length > 0 : v !== undefined) {
         refuse(
-          `"${k}" is for a virus drawn in the cell it infects, and ${FORMED[form]} is drawn only alone: leave it out, and for how it is put together give "assemble", 0 to 1`,
+          `"${k}" is for a virus drawn in the cell it infects, and ${FORMED[form]} is drawn only alone: leave it out${form === "helical" ? ', and for how it is put together give "assemble", 0 to 1' : ""}`,
           k,
         );
       }
     }
+  }
+  if (form === "helical") {
     if (p.assemble !== undefined && (p.assemble < 0 || p.assemble > 1)) {
       refuse(
         `"assemble" runs from 0, its first turns on its RNA, to 1, the whole of it, not ${p.assemble}`,
@@ -378,7 +437,7 @@ function buildOf(p: Props): VirusBuild {
   }
   if (
     form !== "enveloped" &&
-    form !== "helical" &&
+    !ALONE.includes(form) &&
     (life.enter === "fusion" || life.leave !== "bursting")
   ) {
     refuse(
@@ -401,6 +460,7 @@ function buildOf(p: Props): VirusBuild {
     tail: p.tail ?? "contractile",
     tailed: given(p.tail === "flexible" ? FLEXIBLE : TAILED, p.tailed),
     helix: given(HELICAL, p.helix ?? {}),
+    bullet: given(BULLET, p.bullet ?? {}),
     assemble: p.assemble,
     life,
     host,
@@ -469,6 +529,9 @@ export function virusAnchors(b: VirusBuild): Record<string, Vec> {
   if (b.form === "helical") {
     return helixAnchors(b);
   }
+  if (b.form === "bullet") {
+    return bulletAnchors(b);
+  }
   if (b.form !== "phage") {
     return { center: [0, 0] };
   }
@@ -489,6 +552,9 @@ export function virusBounds(
   }
   if (b.form === "helical") {
     return helixBounds(b);
+  }
+  if (b.form === "bullet") {
+    return bulletBounds(b);
   }
   const pad = 0.04;
   if (b.form === "phage") {
@@ -539,7 +605,7 @@ function absentOf(b: VirusBuild): Record<string, string> {
           ] as const,
         ]
       : []),
-    ...(b.form === "helical" ? [] : steps)
+    ...(ALONE.includes(b.form) ? [] : steps)
       .slice(0, -1)
       .flatMap((_s, i) =>
         [i, i + 0.5].map(
@@ -550,7 +616,7 @@ function absentOf(b: VirusBuild): Record<string, string> {
             ] as const,
         ),
       ),
-    ...(b.form === "helical"
+    ...(ALONE.includes(b.form)
       ? []
       : [
           [

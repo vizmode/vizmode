@@ -10,6 +10,7 @@ export const VIRUS_FORMS = [
   "enveloped",
   "phage",
   "helical",
+  "bullet",
 ] as const;
 export type VirusForm = (typeof VIRUS_FORMS)[number];
 
@@ -19,6 +20,7 @@ export const FORMED: Readonly<Record<VirusForm, string>> = {
   enveloped: "an enveloped virus",
   phage: "a tailed bacteriophage",
   helical: "a virus with a helical capsid",
+  bullet: "a bullet-shaped virus",
 };
 
 /** What a spike may be shaped as: a club, a rod, a mushroom or a knob. */
@@ -121,6 +123,18 @@ export interface Helical {
   readonly letters: number;
 }
 
+/**
+ * A bullet-shaped virus's measures: its width in nanometers, how many
+ * turns its coil of RNA and protein makes, how many letters its RNA has,
+ * and how many of them go to a protein.
+ */
+export interface Bullet {
+  readonly width: number;
+  readonly turns: number;
+  readonly bases: number;
+  readonly letters: number;
+}
+
 export const PAINTED = [
   "capsid",
   "hexons",
@@ -163,7 +177,7 @@ export interface VirusBuild {
   readonly form: VirusForm;
   /**
    * In nanometers: its capsid's or its envelope's diameter, its spikes
-   * and fibers apart, a phage's head's width, or a helical one's length.
+   * and fibers apart, a phage's head's width, or the length of a helical one or a bullet.
    */
   readonly size: number;
   /** What its genome is made of. */
@@ -182,6 +196,7 @@ export interface VirusBuild {
   readonly tail: (typeof TAILS)[number];
   readonly tailed: Tailed;
   readonly helix: Helical;
+  readonly bullet: Bullet;
   /** How far a helical one has been built, 0 to 1. */
   readonly assemble: number | undefined;
   readonly life: Life;

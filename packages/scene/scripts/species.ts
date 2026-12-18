@@ -598,6 +598,10 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     rod: "middle of the whole rod",
     end: "top of the stretch up close, where it grows",
     coatProtein: "the gold protein, from above",
+    flatEnd: "middle of its flat end, which has no spikes",
+    roundEnd: "tip of its round end",
+    nucleoprotein: "the gold protein, on its coil",
+    envelope: "its envelope, cut through",
   },
 };
 

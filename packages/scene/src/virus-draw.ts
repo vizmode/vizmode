@@ -33,6 +33,7 @@ import {
   stretch,
   strokes,
 } from "./cell-geom.ts";
+import { bullet } from "./virus-bullet.ts";
 import { helical } from "./virus-helix.ts";
 import type { Spikes, VirusBuild } from "./virus-types.ts";
 
@@ -589,7 +590,7 @@ function inset6(d: number): Vec[] {
 // ----- An enveloped virus ------------------------------------------------------------------
 
 /** How thick a membrane is, in nanometers. */
-const BILAYER = 4.5;
+export const BILAYER = 4.5;
 
 /** How many of `n` spread over a ball lie along a cut through its middle. */
 export const along = (n: number): number => Math.round(Math.sqrt(Math.PI * n));
@@ -1716,6 +1717,8 @@ export function layersOf(b: VirusBuild, s: State, cut = true): Layer[] {
       return phage(b, s, cut);
     case "helical":
       return helical(b, cut);
+    case "bullet":
+      return bullet(b, s, cut);
   }
 }
 
