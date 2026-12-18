@@ -23,7 +23,7 @@
     "scientific": ["Actinia equina"],
     "ncbitaxon": ["NCBITaxon:6106"]
   },
-  "sources": ["marlin", "adw", "wikipedia"],
+  "sources": ["marlin", "adw", "wikipedia", "karabulut_2022", "nuchter_2006"],
   "cites": [
     {
       "source": "marlin",
@@ -39,6 +39,16 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Beadlet_anemone",
       "facts": "out of water its tentacles retract and it looks like a blob of jelly, up to about 5 cm across"
+    },
+    {
+      "source": "karabulut_2022",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9205923/",
+      "facts": "a stinging capsule shut by apical flaps, a stiff shaft and a long, thin tubule coiled in it, its barbs inside; fired, water rushes in, the shaft is thrown out and turns inside out, and the tubule turns inside out through it, its barbs then on the outside (a sea anemone's, Nematostella)"
+    },
+    {
+      "source": "nuchter_2006",
+      "url": "https://www.eurekalert.org/news-releases/609472",
+      "facts": "a hydra's stinging cell fires in as little as 700 nanoseconds, at up to 5,410,000 g, one of the fastest processes in any cell"
     }
   ],
   "checked": [

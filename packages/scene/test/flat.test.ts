@@ -361,6 +361,25 @@ const FIGURES: [string, Record<string, unknown>][] = [
   ["Membrane", { pump: 0.45, flow: 0.5, carry: 0.5, drift: 2.5 }],
   ["Membrane", { osmosis: 0.5, diffuse: 0.5 }],
   ["Membrane", { proteins: ["pump", "symporter"], cotransport: 0.5 }],
+  ["Cnidarian", { close: "stingingCell" }],
+  ["Cnidarian", { close: "stingingCell", sting: 1 }],
+  ["Cnidarian", { close: "stingingCell", sting: 3 }],
+  ...["egg", "larva", "polyp", "strobila", "ephyra"].map(
+    (stage): [string, Record<string, unknown>] => [
+      "Cnidarian",
+      {
+        stage,
+        young: {
+          tentacles: 16,
+          discs: 8,
+          eggColor: "#e8c3a6",
+          larvaColor: "#dcae93",
+          polypColor: "#dcb79d",
+          ephyraColor: "#d99f80",
+        },
+      },
+    ],
+  ),
   ["Photosynthesis", {}],
   ["Photosynthesis", { make: 2 }],
   ["Photosynthesis", { make: 4 }],

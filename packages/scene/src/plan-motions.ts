@@ -106,7 +106,7 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     { set: { stride: 0.3 }, words: WALK },
     { set: { flap: 0.3, mood: "flying" }, words: FLY },
     { set: { mood: "feeding" }, words: FEED },
-    { set: { stage: "pupa" }, words: "metamorphosis" },
+    { set: { stage: "pupa" }, words: "metamorphosis life cycle" },
     { set: { hop: 0.5 }, words: "hop hopping jump jumping leap leaping" },
     {
       set: { chirp: 0.3 },
@@ -134,7 +134,7 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       set: { call: 0.3, mood: "calling" },
       words: "call calling croak croaking",
     },
-    { set: { stage: "tadpole" }, words: "tadpole metamorphosis" },
+    { set: { stage: "tadpole" }, words: "tadpole metamorphosis life cycle" },
     { set: { shoot: 0.3 }, words: "shoot shooting striking hunting" },
   ],
   Primate: [
@@ -165,6 +165,14 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     { set: { pulse: 0.3 }, words: `pulse pulsing ${SWIM}` },
     { set: { feed: 0.3 }, words: FEED },
     { set: { contract: 0.3 }, words: "contract contracting" },
+    {
+      set: { sting: 2, close: "stingingCell" },
+      words: "sting stinging fire firing",
+    },
+    {
+      set: { stage: "strobila" },
+      words: "metamorphosis life cycle strobilation",
+    },
   ],
   Annelid: [
     { set: { crawl: 0.3 }, words: "crawl crawling peristalsis" },
@@ -246,7 +254,7 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     { set: { mood: "night" }, words: FEED },
   ],
   Plant: [
-    { set: { grow: 3 }, words: "grow growing growth" },
+    { set: { grow: 3 }, words: "grow growing growth life cycle" },
     { set: { organ: "seed", grow: 3 }, words: "germinate germination sprout" },
     { set: { wilt: 1 }, words: "wilt wilting droop drooping" },
     { set: { season: "autumn" }, words: "autumn fall turn change color" },

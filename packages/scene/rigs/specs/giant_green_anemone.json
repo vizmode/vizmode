@@ -27,7 +27,7 @@
     "scientific": ["Anthopleura xanthogrammica"],
     "ncbitaxon": ["NCBITaxon:6112"]
   },
-  "sources": ["wikipedia", "adw"],
+  "sources": ["wikipedia", "adw", "karabulut_2022", "nuchter_2006"],
   "cites": [
     {
       "source": "wikipedia",
@@ -38,6 +38,16 @@
       "source": "adw",
       "url": "https://animaldiversity.org/accounts/Anthopleura_xanthogrammica/",
       "facts": "a column to 17 cm wide and 30 cm tall, a crown to 25 cm; at least 6 rings of tentacles round a central mouth; a pedal disk; the column dark green to brown with irregular tubercles; disc and tentacles green or blue to white, by the light it gets"
+    },
+    {
+      "source": "karabulut_2022",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9205923/",
+      "facts": "a stinging capsule shut by apical flaps, a stiff shaft and a long, thin tubule coiled in it, its barbs inside; fired, water rushes in, the shaft is thrown out and turns inside out, and the tubule turns inside out through it, its barbs then on the outside (a sea anemone's, Nematostella)"
+    },
+    {
+      "source": "nuchter_2006",
+      "url": "https://www.eurekalert.org/news-releases/609472",
+      "facts": "a hydra's stinging cell fires in as little as 700 nanoseconds, at up to 5,410,000 g, one of the fastest processes in any cell"
     }
   ],
   "checked": [

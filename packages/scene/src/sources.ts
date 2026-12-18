@@ -82,6 +82,41 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "public domain",
     note: "jellyfish measured and described; facts cited",
   },
+  karabulut_2022: {
+    id: "karabulut_2022",
+    title:
+      "The architecture and operating mechanism of a cnidarian stinging organelle (2022)",
+    by: "Ahmet Karabulut, Melainia McClain, Boris Rubinstein, Keith Z. Sabin, Sean A. McKinney and Matthew C. Gibson, Nature Communications",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9205923/",
+    license: "CC BY 4.0",
+    note: "how a stinging capsule is built and how it fires; facts cited",
+  },
+  nuchter_2006: {
+    id: "nuchter_2006",
+    title: "Nanosecond-scale kinetics of nematocyst discharge (2006)",
+    by: "Timm Nüchter, Martin Benoit, Ulrike Engel, Suat Özbek and Thomas W. Holstein, Current Biology",
+    url: "https://www.eurekalert.org/news-releases/609472",
+    license: "facts cited",
+    note: "how fast a hydra's stinging cell fires, as the journal's release gives it",
+  },
+  lawley_2021: {
+    id: "lawley_2021",
+    title:
+      "The importance of molecular characters when morphological variability hinders diagnosability: systematics of the moon jellyfish genus Aurelia (2021)",
+    by: "Jonathan W. Lawley, Edgar Gamero-Mora, Maximiliano M. Maronna, Luciano M. Chiaverano, Sérgio N. Stampar, Russell R. Hopcroft, Allen G. Collins and André C. Morandini, PeerJ",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC8435205",
+    license: "CC BY 4.0",
+    note: "how many tentacles a moon jelly's polyp has; facts cited",
+  },
+  suzuki_2019: {
+    id: "suzuki_2019",
+    title:
+      "Seasonal alternation of the ontogenetic development of the moon jellyfish Aurelia coerulea in Maizuru Bay, Japan (2019)",
+    by: "Kentaro S. Suzuki, Keita W. Suzuki, Emi Kumakura, Kana Sato, Yutaro Oe, Tasuku Sato, Hideki Sawada, Reiji Masuda and Yasuyuki Nogata, PLoS One",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC6872181",
+    license: "CC BY 4.0",
+    note: "a newly freed moon jelly measured; facts cited",
+  },
   morandini_marques_2010: {
     id: "morandini_marques_2010",
     title: "Revision of the genus Chrysaora Péron & Lesueur, 1810",

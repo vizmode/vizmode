@@ -822,6 +822,9 @@ const ALSO: Readonly<Record<string, readonly string[]>> = {
   skeletal: ["bones", "skeleton"],
   // The adjective of a kind: "viral genome".
   viral: ["virus"],
+  // An animal's young, by the plainest word for them.
+  baby: ["young"],
+  babies: ["young"],
 };
 
 /** What a query asks for. */
@@ -836,6 +839,8 @@ export interface Query {
   readonly ofParts?: boolean;
   /** Whether it asks to see a thing move: "how the knee moves". */
   readonly moves?: boolean;
+  /** Whether it asks for the stages of a life: "life cycle of a moth". */
+  readonly life?: boolean;
   /** Whether it asks how a thing is made: "how does a gland make sweat". */
   readonly making?: boolean;
   /**
@@ -1004,6 +1009,7 @@ export function parseQuery(text: string): Query {
     ...(inside ? { inside } : {}),
     ...(ofParts ? { ofParts } : {}),
     ...(moves(all) ? { moves: true } : {}),
+    ...(/\blife ?cycles?\b/.test(all.join(" ")) ? { life: true } : {}),
     ...(all.some((w) => w === "make" || w === "makes") ? { making: true } : {}),
     asName: all.join("_"),
     said: all.filter((w) => !STOP.has(w) && !INSIDE_HINTS.has(w)),
@@ -1784,6 +1790,13 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
   }
   // Every animal moves, and few of the body's figures do.
   if (q.moves === true && e.kind !== "species" && e.motions !== undefined) {
+    score += WEIGHTS.places;
+  }
+  // A life asked for is met by what goes through its stages.
+  if (
+    q.life === true &&
+    (e.motions ?? []).some(([, words]) => /\blife cycle\b/.test(words))
+  ) {
     score += WEIGHTS.places;
   }
   if (q.ofParts === true && e.use === undefined) {

@@ -103,9 +103,9 @@ interface Part {
   /** What it covers, heading the part. */
   readonly when: string;
   /**
-   * What it holds, for the contents, where that line would be shorter
-   * than `when`: the groups of animals a page teaches, say. The
-   * contents route to the page; what the page can draw is read there.
+   * What it holds, for the contents: no more than tells a reader which
+   * page to open, in the words they would ask in. What the page can draw
+   * is read there. Left out where `when` is that short itself.
    */
   readonly holds?: string;
   /** The body's section headings it holds, as written there. */
@@ -283,68 +283,70 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "bodies",
     when: "anything with a body as bones that turn at joints, the ready plans, poses, reach and stride, and colors that keep their own",
+    holds: "anything with a body: its bones, poses and colors",
     sections: ["BODIES", "COLORS", "PITFALLS"],
     components: ["Rig"],
   },
   {
     name: "people",
     when: "a person with a pose and a mood, and speech and thought",
+    holds: "a person, their mood and their speech",
     sections: ["PEOPLE", "SPEECH AND THOUGHT"],
     components: ["Person", "Bubble"],
   },
   {
     name: "animals",
     when: "four-legged animals, fish and whales from their build, whose bodies show how they feel, and how gills work",
-    holds: "four-legged animals, fish and whales",
+    holds: "four-legged animals, fish, whales, gills",
     sections: ["FOUR LEGS AND FINS", "GILLS"],
     components: ["Quadruped", "Fish", "Cetacean", "Gill"],
   },
   {
     name: "reptiles",
     when: "snakes, lizards, crocodilians, turtles and tortoises from their build, crawling, walking, striking, basking and withdrawing, whose bodies show how they feel",
-    holds: "snakes, lizards, crocodilians, turtles and tortoises",
+    holds: "snakes, lizards, crocodiles, turtles",
     sections: ["SNAKES, LIZARDS AND TURTLES"],
     components: ["Serpent", "Reptile", "Chelonian"],
   },
   {
     name: "hoofed",
     when: "hoofed and heavy mammals, and the finer proportions and parts of Quadruped's modeled body: a fleece, humps, horns, a beard, a snout's disc, tusks and a wide gape, hooves, pads and toes, and the gaits: walk, trot, pace, gallop, bound and hop",
-    holds: "hoofed and heavy mammals, Quadruped's modeled body",
+    holds: "hoofed and heavy mammals",
     sections: ["HOOFED AND HEAVY"],
     components: [],
   },
   {
     name: "marsupials",
     when: "kangaroos and koalas from their build, hopping, walking on five, climbing and sleeping, and the pouch with a joey at every stage",
-    holds: "kangaroos and koalas",
+    holds: "kangaroos, koalas",
     sections: ["MARSUPIALS"],
     components: ["Marsupial"],
   },
   {
     name: "pinnipeds",
     when: "seals, sea lions and walruses from their build, hitching along on the belly or walking on all four flippers, hauled out, lying and swimming",
-    holds: "seals, sea lions and walruses",
+    holds: "seals, sea lions, walruses",
     sections: ["SEALS AND SEA LIONS"],
     components: ["Pinniped"],
   },
   {
     name: "seahorses",
     when: "seahorses and seadragons from their build, holding on, swimming, feeding and the male brooding, whose bodies show how they feel",
-    holds: "seahorses and seadragons",
+    holds: "seahorses, seadragons",
     sections: ["SEAHORSES AND SEADRAGONS"],
     components: ["Syngnathid"],
   },
   {
     name: "monotremes",
     when: "the platypus and echidnas from their build, walking, swimming, feeding, curling up and laying eggs",
-    holds: "the platypus and echidnas",
+    holds: "the platypus, echidnas",
     sections: ["MONOTREMES"],
     components: ["Monotreme"],
   },
   {
     name: "dinosaurs",
     when: "dinosaurs from their build, walking, feeding, on the defensive, and the skeleton inside, with what is known of them told from what is inferred",
-    holds: "dinosaurs and their skeletons",
+    holds: "dinosaurs, their skeletons",
     sections: ["DINOSAURS"],
     components: ["Dinosaur"],
   },
@@ -352,14 +354,14 @@ const FIGURE_PARTS: readonly Part[] = [
     name: "birds-and-bats",
     formerly: ["birds"],
     when: "birds and bats from their build, perching, flying, wading, swimming and roosting, whose bodies show how they feel; a feather, its barbs and their hooks close up, its vane splitting and zipped again",
-    holds: "birds, bats and feathers",
+    holds: "birds, bats, feathers",
     sections: ["BIRDS", "FEATHERS", "BATS"],
     components: ["Avian", "Feather", "Bat"],
   },
   {
     name: "insects",
     when: "insects, spiders, scorpions, centipedes and millipedes from their build as jointed plates and rings, walking in their waves of steps, whose bodies show how they feel",
-    holds: "insects, spiders, scorpions, centipedes and millipedes",
+    holds: "insects, spiders, scorpions, centipedes",
     sections: ["SIX LEGS AND EIGHT", "CENTIPEDES AND MILLIPEDES"],
     components: ["Insect", "Arachnid", "Myriapod"],
   },
@@ -367,85 +369,85 @@ const FIGURE_PARTS: readonly Part[] = [
     name: "amphibians",
     formerly: ["frogs"],
     when: "frogs, toads, salamanders and newts from their build, from spawn, tadpole or larva to adult, whose bodies show how they feel",
-    holds: "frogs, toads, salamanders and newts",
+    holds: "frogs, toads, salamanders",
     sections: ["FROGS AND TOADS", "SALAMANDERS AND NEWTS"],
     components: ["Anuran", "Salamander"],
   },
   {
     name: "primates",
     when: "apes, monkeys and lemurs from their build, on all fours, upright, sitting, hanging and climbing, whose bodies show how they feel",
-    holds: "apes, monkeys and lemurs",
+    holds: "apes, monkeys, lemurs",
     sections: ["APES AND MONKEYS"],
     components: ["Primate"],
   },
   {
     name: "cephalopods",
     when: "octopuses, squid, cuttlefish and the nautilus from their build, crawling, jetting, swimming and striking, whose skin and bodies show how they feel",
-    holds: "octopuses, squid, cuttlefish and the nautilus",
+    holds: "octopuses, squid, cuttlefish, the nautilus",
     sections: ["OCTOPUSES AND SQUID"],
     components: ["Cephalopod"],
   },
   {
     name: "crustaceans",
     when: "crabs, lobsters, crayfish and shrimp from their build, walking, sidling, swimming, waving a claw and flipping away, whose claws and bodies show how they feel",
-    holds: "crabs, lobsters, crayfish and shrimp",
+    holds: "crabs, lobsters, shrimp",
     sections: ["CRABS AND LOBSTERS"],
     components: ["Crustacean"],
   },
   {
     name: "jellyfish",
-    when: "jellyfish, box jellyfish, sea anemones and hydras from their build, pulsing, feeding and drawing in, or cut in half",
-    holds: "jellyfish, box jellyfish, sea anemones and hydras",
+    when: "jellyfish, box jellyfish, sea anemones and hydras from their build, pulsing, feeding and drawing in, or cut in half; a stinging cell firing, and a jellyfish from egg to adult",
+    holds: "jellyfish, how one stings, anemones, hydras",
     sections: ["JELLYFISH AND ANEMONES"],
     components: ["Cnidarian"],
   },
   {
     name: "worms",
     when: "earthworms, leeches, ragworms, lugworms and fan worms from their build, crawling, looping, swimming, pumping and drawing in, or cut across and along",
-    holds: "earthworms, leeches, ragworms, lugworms and fan worms",
+    holds: "earthworms, leeches, sea worms",
     sections: ["WORMS"],
     components: ["Annelid"],
   },
   {
     name: "snails",
     when: "snails, slugs, nudibranchs, clams, mussels and scallops from their build, gliding, withdrawing, digging and swimming, their shells grown by their rule, or cut open",
-    holds: "snails, slugs, nudibranchs, clams, mussels and scallops",
+    holds: "snails, slugs, clams, mussels",
     sections: ["SNAILS AND CLAMS"],
     components: ["Gastropod", "Bivalve"],
   },
   {
     name: "echinoderms",
     when: "sea stars, brittle stars, sea urchins and sea cucumbers from their build, creeping on their tube feet, rowing, feeding, chewing and throwing out the gut, or cut to the water vascular system and the organs",
-    holds: "sea stars, brittle stars, sea urchins and sea cucumbers",
+    holds: "sea stars, urchins, sea cucumbers",
     sections: ["SEA STARS AND URCHINS", "SEA CUCUMBERS"],
     components: ["Echinoderm"],
   },
   {
     name: "sponges",
     when: "sponges from their growth form, vases, barrels, tubes, crusts and branches, pumping water in at their pores and out at their oscula, cut to their canals or magnified to their cells",
-    holds: "sponges, vase to crust",
+    holds: "sponges",
     sections: ["SPONGES"],
     components: ["Sponge"],
   },
   {
     name: "corals",
     when: "stony corals from their growth form, branching, massive, brain and plate, polyps out by night and in by day, bleached, close at true size, or a polyp cut in its corallite",
-    holds: "stony corals, branching to plate",
+    holds: "stony corals",
     sections: ["CORALS"],
     components: ["Coral"],
   },
   {
     name: "cells",
     when: "a cell cut open to its organelles, an animal's, a plant's, a bacterium, yeast, Paramecium or an amoeba, dividing, swimming, crawling and feeding; a neuron and a synapse, and the signal along one and across the other; red and white blood cells, and one engulfing a bacterium; a red cell and a plant cell in salt water and fresh; a muscle fiber and a sarcomere contracting; a sheet of epithelium with its junctions",
-    holds:
-      "cells, an animal's and a plant's to an amoeba, a neuron, blood, muscle and epithelium",
+    holds: "cells and microbes, neurons, blood, muscle",
     sections: ["CELLS"],
     components: ["Cell", "MuscleFiber", "Epithelium"],
   },
   {
     name: "membranes",
     when: "a cell's membrane up close, its two layers of lipids and the proteins in them, and what crosses: oxygen by diffusion, water by osmosis, ions through a channel, glucose on a carrier, and the sodium-potassium pump spending ATP; how oxygen gets from the air into the blood in a lung's alveolus, carbon dioxide out, and why blood turns red",
-    holds: "membranes, gas exchange",
+    holds:
+      "what crosses a cell's membrane; how oxygen gets from the air into the blood",
     sections: ["MEMBRANES", "GAS EXCHANGE"],
     components: ["Membrane", "GasExchange"],
   },
@@ -459,28 +461,28 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "packing",
     when: "how DNA fits in a nucleus: wound on histones, strung like beads, folded, held in loops, each chromosome in its own place, and drawn up into a chromosome when the cell divides; telomeres, why they shorten at each division, and telomerase; chromatin closed and open, and how a gene is opened and read",
-    holds: "how DNA is packed, and telomeres",
+    holds: "chromosomes, chromatin, telomeres",
     sections: ["PACKING"],
     components: ["Chromatin", "Telomere", "OpenChromatin"],
   },
   {
     name: "immunity",
     when: "an antibody and what it binds; how B cells make antibodies at a first meeting with a germ or a vaccine, and why the second response is faster and larger; a killer T cell finding an infected cell and killing it",
-    holds: "antibodies, vaccines and killer T cells",
+    holds: "antibodies, vaccines, killer T cells",
     sections: ["IMMUNITY"],
     components: ["Antibody", "ImmuneResponse", "KillerTCell"],
   },
   {
     name: "viruses",
     when: "a virus cut open to its genome or whole, a coronavirus, the flu, HIV, an adenovirus or a bacteriophage, and one infecting a cell: attaching, entering, being copied and leaving; the lytic and the lysogenic cycle, a phage asleep in a bacterium and woken",
-    holds: "viruses, and how one infects a cell",
+    holds: "viruses, how one infects a cell",
     sections: ["VIRUSES"],
     components: ["Virus"],
   },
   {
     name: "malaria",
     when: "a malaria parasite in the blood: a merozoite getting into a red cell, growing on its hemoglobin as a ring and a trophozoite, dividing into many, and bursting the cell; why the fever comes back",
-    holds: "malaria in a red cell",
+    holds: "malaria's parasite in the blood",
     sections: ["MALARIA"],
     components: ["Plasmodium"],
   },
@@ -488,20 +490,28 @@ const FIGURE_PARTS: readonly Part[] = [
   // habit on three, as one asking for a plant thinks of it.
   {
     name: "plants",
-    when: "plants, close or cut; photosynthesis",
-    sections: ["PLANTS", "PHOTOSYNTHESIS"],
-    components: ["Plant", "Photosynthesis"],
+    when: "plants from their growth form, whole, an organ close, or cut to its tissues: growing from seed, through a day and a year, drinking and wilting",
+    holds: "any plant, whole or cut, growing, drinking, wilting",
+    sections: ["PLANTS"],
+    components: ["Plant"],
+  },
+  {
+    name: "photosynthesis",
+    when: "how a leaf makes sugar from water, carbon dioxide and light, in a cut leaf and in one chloroplast, atom by atom",
+    holds: "how a leaf makes sugar",
+    sections: ["PHOTOSYNTHESIS"],
+    components: ["Photosynthesis"],
   },
   {
     name: "fungi",
     when: "a mushroom, bracket, puffball, mold or lichen: its mycelium, growth from a spore, spores let go, feeding, and trading with a tree's roots",
-    holds: "fungi and what they live with",
+    holds: "mushrooms, molds, lichens",
     sections: ["FUNGI"],
     components: ["Fungus"],
   },
   {
     name: "herbs",
-    when: "herbs, tubers, runners, fruits on the wind, grasses, ferns, mosses, vines",
+    when: "herbs, tubers, grasses, ferns, mosses, vines, fruits on the wind",
     sections: ["HERBS, GRASSES, FERNS AND MOSSES"],
     components: [],
   },
@@ -520,6 +530,7 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "things",
     when: "growing things, everyday things and signs as icons, the sky, photographs and pictures",
+    holds: "a growing stem, icons, the sky, photographs",
     sections: [
       "GROWING THINGS",
       "THINGS AND SIGNS",
@@ -1750,7 +1761,13 @@ Cnidarian draws a jellyfish, a box jellyfish, a sea anemone or a hydra ("form") 
 "pulse" counts a bell's strokes: it squeezes fast, refills slowly and coasts, and what hangs from it follows later the farther down. A pulse keeps the bell where it is, so carry the node along the way it swims; in the mood "swimming" it tips the way it faces. "contract" counts an anemone or a hydra pulling in fast and opening slowly, and "feed" a tentacle bringing food to its mouth. Moods are states, not feelings, which these animals, with no brain, don't show: calm, swimming or hunting for a bell; calm, hunting or withdrawn for a column. Tentacles keep their length; "proportions": {"tentacles": …} lets them out. What a form doesn't have is refused in words. A jellyfish swims up:
   {"add": {"id": "jelly", "use": "Cnidarian", "props": {"pulse": {"$": "p"}}, "place": [{"center": [0, {"$": "-1.5 + 0.8 * p"}]}, {"height": 4}]}}
   {"animate": "p", "from": 0, "to": 3, "at": "pulses", "over": "line", "ease": "linear"}
-Parts: "jelly.exumbrella", "jelly.margin", "jelly.rhopalia", "jelly.arm1", "jelly.gonads", "jelly.tentacles"; cut in half "jelly.mesoglea", "jelly.stomach", "jelly.manubrium"; on an anemone "anemone.oralDisc", "anemone.column", "anemone.pedalDisc" and, cut, "anemone.pharynx", "anemone.mesenteries". "jelly.tentacle" and "jelly.arm" point at a tip.
+How one stings: "close": "stingingCell" draws one of its stinging cells large, any of these animals', in its tentacle's skin under the skin of what touches it, and "sting" counts the cell firing: 0 shut, a hollow thread coiled in a capsule of venom; 1 something brushes the trigger hair; 2 the lid is open and the thread's stiff first length is through the skin; 3 the rest has turned inside out beyond it, its barbs now on the outside, and the venom is out. Nothing moves for the first third after 1, then all at once: a hydra's fires in less than a millionth of a second, about the fastest thing any cell does, so say it is slowed down enormously. Say what people miss: the sting is a thread fired from a cell, not poison on the skin, and each cell fires by itself at a touch, with no word from the animal, so a dead jellyfish, or a piece of a tentacle on the sand, still stings. A cell fires once, and another is grown.
+  {"add": {"id": "cell", "use": "Cnidarian", "props": {"asset": "moon_jelly", "close": "stingingCell", "sting": {"$": "f"}}}}
+  {"animate": "f", "from": 0, "to": 1, "at": "touches", "over": "line"}
+  {"animate": "f", "from": 1, "to": 3, "at": "fires", "over": "line"}
+A jellyfish's life: "stage" runs from 0 to 5, egg, larva, polyp, strobila, ephyra, adult, for a species whose "young" are drawn (moon_jelly), by name or animated. The larva swims off, settles on something hard and becomes a polyp, a small thing like an anemone; the polyp parts into a stack, a strobila; each disc of it swims away as a young jellyfish, an ephyra, whose arms "pulse" folds. So one egg makes many jellyfish, and the polyp is left to do it again. None is to scale, and a polyp is tiny. A box jellyfish's polyp does not stack but turns whole into one jellyfish, which is not drawn.
+  {"set": "jelly", "props": {"stage": "strobila"}, "at": "stacks", "over": "line"}
+Parts: "cell.nematocysts", "cell.stingingCells", "cell.lid", "cell.trigger", "cell.thread", "cell.barbs", "cell.venom", "cell.victim"; by stage "jelly.egg", "jelly.planula", "jelly.polyp", "jelly.strobila", "jelly.ephyra"; whole "jelly.exumbrella", "jelly.margin", "jelly.rhopalia", "jelly.arm1", "jelly.gonads", "jelly.tentacles"; cut in half "jelly.mesoglea", "jelly.stomach", "jelly.manubrium"; on an anemone "anemone.oralDisc", "anemone.column", "anemone.pedalDisc" and, cut, "anemone.pharynx", "anemone.mesenteries". "jelly.tentacle" and "jelly.arm" point at a tip.
 
 WORMS
 Annelid draws a segmented worm ("form") from its parts: an earthworm, a leech, a ragworm, a lugworm or a fan worm, each a tube of segments between the lobe over its mouth, the prostomium, and the last piece, round its anus, the pygidium. What differs is what each segment carries: an earthworm four pairs of setae and, a third of the way back, its clitellum; a leech rings, five to a segment, and a sucker at each end; a ragworm a parapodium either side, a fan of bristles on each; a lugworm bristles and gills along its thick trunk; a fan worm lives in a tube, its crown of radioles out of it ("tube": false shows the whole worm). A long thin worm is drawn at its true proportions, so its segments are fine: label them with the camera close, or cut it. "section": "across" cuts through one segment ("cut" picks which) and draws it large: the tube within a tube, the wall's circular and longitudinal muscle, the coelom, the gut, the vessels above and below it, the nerve cord and the nephridia; a leech's is packed with tissue round four channels. "section": "along" cuts the front of an earthworm or a ragworm down its middle, as far back as "cut", showing the septa between segments and the gut, hearts, brain and nerve cord in them.
@@ -1970,7 +1987,7 @@ Plant draws a plant from its growth form ("form") and the organs every plant sha
   {"set": "plant", "props": {"organ": "leaf", "section": true, "roots": null, "grow": null}, "at": "inside"}
   {"add": {"id": "tree", "use": "Plant", "props": {"form": "tree", "deciduous": true, "year": {"$": "y"}}}}
   {"animate": "y", "from": 0, "to": 1, "at": "year", "over": "line", "ease": "linear"}
-Water up a plant: "water" on a whole broad-leaved plant, its roots shown, follows water from the soil to the air, in a blue line up it and in three lenses: a root hair among the grains of soil ("rootClose"), the xylem ("stemClose") and a stoma with the leaf over it ("leafClose"). It counts the column on, the same picture at each whole number, so animate it over a few of them, "ease": "linear", while water should climb. Water evaporates from the wet walls of the leaf's cells and leaves as vapor through the stomata; its molecules hold to one another, so what is left is pulled up after it, an unbroken column in xylem cells that are dead and hollow. Say what people miss: it is pulled from the top, not pumped from below, and the plant spends no energy lifting it. "stomata" (1 open, 0 shut) fills and slackens their guard cells; shut, they save water and shut out carbon dioxide too, which the leaf needs to make sugar (PHOTOSYNTHESIS, below): never tell one without the other. "wilt" tells why a plant wilts: the soil dries, the stomata shut and the column stops, and then the leaf's cells lose the pressure of the water that held them firm, so that a soft plant droops; a woody stem stands. Back to 0 is watering it, and it stands up again. Hold "water" at a whole number while the stomata are shut. For that pressure from inside one cell, go on to Cell's "osmosis" (figures/cells) with "asset": "plant_cell". "organ": "stoma" draws one stoma face on, "stomata" opening it: potassium goes into the two guard cells, water follows, and they bow apart.
+Water up a plant: "water" on a whole broad-leaved plant, its roots shown, follows water from the soil to the air, in a blue line up it and in three lenses: a root hair among the grains of soil ("rootClose"), the xylem ("stemClose") and a stoma with the leaf over it ("leafClose"). It counts the column on, the same picture at each whole number, so animate it over a few of them, "ease": "linear", while water should climb. Water evaporates from the wet walls of the leaf's cells and leaves as vapor through the stomata; its molecules hold to one another, so what is left is pulled up after it, an unbroken column in xylem cells that are dead and hollow. Say what people miss: it is pulled from the top, not pumped from below, and the plant spends no energy lifting it. "stomata" (1 open, 0 shut) fills and slackens their guard cells; shut, they save water and shut out carbon dioxide too, which the leaf needs to make sugar (figures/photosynthesis): never tell one without the other. "wilt" tells why a plant wilts: the soil dries, the stomata shut and the column stops, and then the leaf's cells lose the pressure of the water that held them firm, so that a soft plant droops; a woody stem stands. Back to 0 is watering it, and it stands up again. Hold "water" at a whole number while the stomata are shut. For that pressure from inside one cell, go on to Cell's "osmosis" (figures/cells) with "asset": "plant_cell". "organ": "stoma" draws one stoma face on, "stomata" opening it: potassium goes into the two guard cells, water follows, and they bow apart.
   {"add": {"id": "thirsty", "use": "Plant", "props": {"asset": "tomato", "water": {"$": "w"}, "wilt": {"$": "dry"}}}}
   {"animate": "w", "from": 0, "to": 3, "at": "climbs", "over": "line", "ease": "linear"}
   {"animate": "dry", "from": 0, "to": 1, "at": "wilts", "over": "line"}

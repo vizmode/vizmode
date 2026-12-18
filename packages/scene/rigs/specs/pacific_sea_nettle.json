@@ -37,7 +37,12 @@
     "scientific": ["Chrysaora fuscescens"],
     "ncbitaxon": ["NCBITaxon:880219"]
   },
-  "sources": ["morandini_marques_2010", "wikipedia"],
+  "sources": [
+    "morandini_marques_2010",
+    "wikipedia",
+    "karabulut_2022",
+    "nuchter_2006"
+  ],
   "cites": [
     {
       "source": "morandini_marques_2010",
@@ -48,6 +53,16 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Chrysaora_fuscescens",
       "facts": "a golden-brown bell with a reddish tint; long, spiraling, whitish oral arms; 24 maroon tentacles"
+    },
+    {
+      "source": "karabulut_2022",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9205923/",
+      "facts": "a stinging capsule shut by apical flaps, a stiff shaft and a long, thin tubule coiled in it, its barbs inside; fired, water rushes in, the shaft is thrown out and turns inside out, and the tubule turns inside out through it, its barbs then on the outside (a sea anemone's, Nematostella)"
+    },
+    {
+      "source": "nuchter_2006",
+      "url": "https://www.eurekalert.org/news-releases/609472",
+      "facts": "a hydra's stinging cell fires in as little as 700 nanoseconds, at up to 5,410,000 g, one of the fastest processes in any cell"
     }
   ],
   "checked": [

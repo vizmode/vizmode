@@ -25,6 +25,10 @@
  * toward the edge, as a clear thing's is, and a line of middling
  * lightness runs round it, which shows on a light ground and a dark one.
  *
+ * A jellyfish whose build gives its "young" is also drawn before it is
+ * one, by "stage" (cnidarian-young.ts), and any of them can be shown as
+ * one of its stinging cells, shut and fired (cnidarian-sting.ts).
+ *
  * Distances here are the drawing's: a bell is 2 across, and a column 2
  * tall. Proportions are over the bell's diameter or the column's height.
  * notebooks/assets.md says where each number comes from.
@@ -37,6 +41,15 @@ import {
   toned,
   tonesOf,
 } from "./anatomy.ts";
+import { lined } from "./cell-draw.ts";
+import { STING_BOUNDS, drawSting } from "./cnidarian-sting.ts";
+import type { JellyRoom, JellyYoung } from "./cnidarian-young.ts";
+import {
+  JELLY_STAGES,
+  ROOM_WIDE,
+  drawJellyYoung,
+  jellyYoungAnchors,
+} from "./cnidarian-young.ts";
 import { parseColor, formatColor, withAlpha } from "./color.ts";
 import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
@@ -49,6 +62,7 @@ import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import { linear, radial } from "./gradient.ts";
 import { clamp, cycle, lerp, smoothstep, wrap } from "./kit.ts";
+import { sharesAt, stageIndex } from "./life-stages.ts";
 import * as P from "./path.ts";
 import { turning } from "./posing.ts";
 import type { Thread } from "./strand.ts";
@@ -185,6 +199,14 @@ export interface CnidarianBuild {
   readonly beads: boolean;
   readonly buds: number;
   readonly section: boolean;
+  /** Drawn as one of its stinging cells, up close. */
+  readonly close?: "stingingCell";
+  /** That cell shut (0), touched (1), through the skin (2), emptied (3). */
+  readonly sting?: number;
+  /** What it is before it is a medusa, for one whose young are drawn. */
+  readonly young?: JellyYoung;
+  /** Its stage before it is grown, from 0, the egg, to 5, the adult. */
+  readonly stage?: number;
   readonly colors: CnidarianColors;
   readonly outline?: string;
   readonly state: CnidarianState;
@@ -2446,6 +2468,21 @@ function viewedOf(b: CnidarianBuild): string[] {
 
 /** The parts the view hides now, each with the view that draws it. */
 function absentOf(b: CnidarianBuild): Record<string, string> {
+  if (b.close !== undefined || isYoung(b)) {
+    const has = anchorsOf(b);
+    const { close: _close, stage: _stage, young: _young, ...adult } = b;
+    const why =
+      b.close === undefined
+        ? (k: string) =>
+            `${stageSaid(b.stage!)} has no "${k}" to name: give "stage": "adult" (5), and stage is ${Math.round(b.stage! * 100) / 100} here`
+        : (k: string) =>
+            `a stinging cell up close has no "${k}": leave "close" out to draw the animal`;
+    return Object.fromEntries(
+      Object.keys(cnidarianAnchors(adult))
+        .filter((k) => !(k in has))
+        .map((k) => [k, why(k)]),
+    );
+  }
   return unseenIn(viewedOf(b), b.view, VIEWS, (view) =>
     footShows({ ...b, view }) ? new Set(["foot"]) : new Set<string>(),
   );
@@ -3231,6 +3268,128 @@ function placed(b: CnidarianBuild, p: Vec): Vec {
   return [b.turn === undefined ? x : turnedX(b.turn, x), q[1]];
 }
 
+/** A jellyfish at a stage before the medusa's. */
+type YoungOne = CnidarianBuild & {
+  readonly young: JellyYoung;
+  readonly stage: number;
+};
+
+function isYoung(b: CnidarianBuild): b is YoungOne {
+  return b.stage !== undefined && b.young !== undefined;
+}
+
+/** The room a jellyfish's young are drawn in: the middle of the adult's box. */
+function roomOf(b: CnidarianBuild): JellyRoom {
+  const { turn: _turn, stage: _stage, ...adult } = b;
+  const [x0, y0, x1, y1] = cnidarianBounds({ ...adult, facing: "right" });
+  const size = Math.min(y1 - y0, (x1 - x0) / ROOM_WIDE);
+  return {
+    floor: (y0 + y1 - size) / 2,
+    middle: (x0 + x1) / 2,
+    size,
+  };
+}
+
+/** The shapes an asked-for outline draws thinly round, in a drawing not the animal whole. */
+const INKED = [
+  "cell",
+  "cells",
+  "outer",
+  "coat",
+  "outerSkin",
+  "wall",
+  "bowl",
+  "body",
+  "rock",
+];
+
+/** A drawing that is not the animal whole, faced and outlined as it is. */
+function framed(b: CnidarianBuild, els: readonly Element[]): Element[] {
+  const flip = b.facing === "left" ? -1 : 1;
+  const squash = b.turn?.squash ?? 1;
+  return [
+    group(
+      {
+        key: "cnidarian",
+        trueColor: true,
+        scaleWidth: true,
+        ...(flip === 1 && squash === 1
+          ? {}
+          : { scale: [flip * squash, 1] as Vec }),
+        ...(b.turn === undefined ? {} : { at: [turnedX(b.turn, 0), 0] as Vec }),
+      },
+      lined(
+        els,
+        b.outline,
+        els.flatMap((e) => e.key ?? []),
+        INKED,
+      ),
+    ),
+  ];
+}
+
+/** A jellyfish at a stage, each giving way to the next between two. */
+function drawGrowing(b: YoungOne): Element[] {
+  const { young: y, stage, turn: _turn, outline: _outline, ...rest } = b;
+  const room = roomOf(b);
+  const shares = sharesAt(stage, JELLY_STAGES.length);
+  const squeeze =
+    b.pulse === 0 ? 0 : squeezeAt("jellyfish", cycle(b.pulse).phase);
+  return framed(
+    b,
+    JELLY_STAGES.flatMap((at, i) => {
+      const share = shares[i]!;
+      if (share === 0) {
+        return [];
+      }
+      const faded = share === 1 ? {} : { opacity: share };
+      return [
+        at === "adult"
+          ? group(
+              { key: "adultStage", ...faded },
+              drawn({ ...rest, facing: "right", pulse: 0 }),
+            )
+          : group(
+              { key: `${at}Stage`, at: [room.middle, room.floor], ...faded },
+              drawJellyYoung(y, room.size, at, squeeze),
+            ),
+      ];
+    }),
+  );
+}
+
+/** The anchors of a drawing that is not the animal whole. */
+const facedAnchors = (
+  b: CnidarianBuild,
+  has: Readonly<Record<string, Vec>>,
+): Record<string, Vec> =>
+  Object.fromEntries(
+    Object.entries(has).map(([k, [x0, y]]) => {
+      const x = b.facing === "left" ? -x0 : x0;
+      return [k, [b.turn === undefined ? x : turnedX(b.turn, x), y]];
+    }),
+  );
+
+function youngAnchors(b: YoungOne): Record<string, Vec> {
+  const room = roomOf(b);
+  return facedAnchors(
+    b,
+    Object.fromEntries(
+      Object.entries(
+        jellyYoungAnchors(room.size, JELLY_STAGES[Math.round(b.stage)]!),
+      ).map(([k, p]) => [k, [room.middle + p[0], room.floor + p[1]] as Vec]),
+    ),
+  );
+}
+
+/** Every anchor of a build as it is drawn. */
+const anchorsOf = (b: CnidarianBuild): Record<string, Vec> =>
+  b.close !== undefined
+    ? {}
+    : isYoung(b)
+      ? youngAnchors(b)
+      : cnidarianAnchors(b);
+
 export function cnidarianAnchors(b: CnidarianBuild): Record<string, Vec> {
   const out: Record<string, Vec> = {};
   const put = (key: string, p: Vec): void => {
@@ -3351,7 +3510,10 @@ const countsOf = (
 export function cnidarianBounds(
   b: CnidarianBuild,
 ): readonly [number, number, number, number] {
-  const { turn: _turn, ...rest } = b;
+  if (b.close !== undefined) {
+    return STING_BOUNDS;
+  }
+  const { turn: _turn, stage: _stage, young: _young, ...rest } = b;
   const base: CnidarianBuild = {
     ...rest,
     facing: "right",
@@ -3488,6 +3650,16 @@ const proportions = z
   })
   .prefault({});
 
+/** What a jellyfish is before it is a medusa (cnidarian-young.ts). */
+const young = z.strictObject({
+  tentacles: z.number().int().min(8).max(32),
+  discs: z.number().int().min(3).max(14),
+  eggColor: z.string(),
+  larvaColor: z.string(),
+  polypColor: z.string(),
+  ephyraColor: z.string(),
+});
+
 const props = z.object({
   /** A species by name (species.ts): its build, under the props given here. */
   asset: z.string().optional(),
@@ -3508,6 +3680,16 @@ const props = z.object({
   tubercles: z.boolean().default(false),
   beads: z.boolean().default(false),
   buds: z.number().int().min(0).max(2).default(0),
+  /** What its young are, for one that is a polyp first. */
+  young: young.optional(),
+  /** Its stage by name, or as a number from 0, the egg, to 5, the adult. */
+  stage: z
+    .union([z.enum(JELLY_STAGES), z.number().min(0).max(5)])
+    .default("adult"),
+  /** One of its stinging cells drawn up close, in place of the animal. */
+  close: z.enum(["stingingCell"]).optional(),
+  /** That cell shut (0), touched (1), through the skin (2), emptied (3). */
+  sting: z.number().min(0).max(3).default(0),
   section: z.boolean().default(false),
   color: z.string().default("#a9bfd3"),
   marginColor: z.string().optional(),
@@ -3683,6 +3865,58 @@ const WORDS: Readonly<Record<CnidarianForm, Readonly<Record<string, string>>>> =
     },
   };
 
+/** What each stage is called in words. */
+const STAGE_SAID = [
+  "an egg",
+  "a larva",
+  "a polyp",
+  "a stack of young",
+  "a young jellyfish just let go",
+  "an adult",
+] as const;
+
+const stageSaid = (stage: number): string => STAGE_SAID[Math.round(stage)]!;
+
+/** What a stinging cell up close, and a jellyfish not yet grown, can't take. */
+function refuseAct(p: Props, stage: number): void {
+  if (p.sting !== 0 && p.close === undefined) {
+    throw new RenderError(
+      `"sting" counts a stinging cell firing, which is drawn up close: give "close": "stingingCell" too`,
+      "sting",
+    );
+  }
+  const whole = ["pulse", "feed", "contract"] as const;
+  const given =
+    whole.find((k) => p[k] !== 0) ??
+    (p.mood !== "calm" ? "mood" : undefined) ??
+    (p.section ? "section" : undefined) ??
+    (p.view === "above" ? "view" : undefined);
+  if (p.close !== undefined) {
+    const key = given ?? (stage < 5 ? "stage" : undefined);
+    if (key !== undefined) {
+      throw new RenderError(
+        `"close": "stingingCell" draws one of its cells and not the animal: leave "${key}" out, and count the cell's firing with "sting", 0 to 3`,
+        key,
+      );
+    }
+  }
+  if (stage >= 5) {
+    return;
+  }
+  if (p.young === undefined) {
+    throw new RenderError(
+      `the young of ${CALLED[p.form]} are drawn only where its build gives its "young": leave "stage" out, or name a species that has them (scene_library {"assets": "jellyfish life cycle"})`,
+      "stage",
+    );
+  }
+  if (given !== undefined && !(given === "pulse" && Math.round(stage) === 4)) {
+    throw new RenderError(
+      `"${given}" is the grown jellyfish's, and this is ${stageSaid(stage)}: leave "${given}" out, or give "stage": "adult"${given === "pulse" ? ' or "ephyra"' : ""}`,
+      given,
+    );
+  }
+}
+
 function refuse(p: Props): void {
   const { form } = p;
   for (const [key, forms, why] of OWNED) {
@@ -3769,7 +4003,9 @@ function stateOf(p: Props): CnidarianState {
   };
 }
 
-function buildOf(p: Props): CnidarianBuild {
+function buildOf(p: Props, stageOver?: number): CnidarianBuild {
+  const stage = stageOver ?? stageIndex(p.stage, JELLY_STAGES);
+  refuseAct(p, stage);
   refuse(p);
   const { form } = p;
   const given = Object.fromEntries(
@@ -3799,6 +4035,20 @@ function buildOf(p: Props): CnidarianBuild {
     beads: p.beads,
     buds: p.buds,
     section: p.section,
+    ...(p.close === undefined ? {} : { close: p.close, sting: p.sting }),
+    ...(stage < 5 && p.young !== undefined
+      ? {
+          stage,
+          young: {
+            tentacles: p.young.tentacles,
+            discs: p.young.discs,
+            eggColor: named(p.young.eggColor, {}),
+            larvaColor: named(p.young.larvaColor, {}),
+            polypColor: named(p.young.polypColor, {}),
+            ephyraColor: named(p.young.ephyraColor, {}),
+          },
+        }
+      : {}),
     colors: {
       body,
       margin: pick(p.marginColor, toned(body, -0.08)),
@@ -3833,11 +4083,20 @@ function buildIn(p: Props, ctx: RenderContext | undefined): CnidarianBuild {
     return buildOf(p);
   }
   const from = was.from as Props;
+  // A stage moved goes by the stages between, in order; what the grown
+  // jellyfish is asked to do waits until it is one.
+  const s0 = stageIndex(from.stage, JELLY_STAGES);
+  const s1 = stageIndex(p.stage, JELLY_STAGES);
+  const stage = s0 === s1 ? undefined : lerp(s0, s1, was.t);
+  const q: Props =
+    stage === undefined
+      ? p
+      : { ...p, mood: "calm", view: "side", section: false, pulse: 0 };
   const { facing, squash } = turning(from.facing, p.facing, was.t);
   if (squash === 1) {
-    return buildOf(p);
+    return buildOf(q, stage);
   }
-  const b = buildOf({ ...p, facing });
+  const b = buildOf({ ...q, facing }, stage);
   const middle = (box: readonly number[]): number => (box[0]! + box[2]!) / 2;
   const about = middle(cnidarianBounds(buildOf(p)));
   return {
@@ -3857,6 +4116,12 @@ const FASTING = new WeakMap<readonly Element[], Fasting>();
  */
 function renderCnidarian(p: Props, ctx: RenderContext): Element[] {
   const b = buildIn(p, ctx);
+  if (b.close !== undefined) {
+    return framed(b, drawSting(b.sting ?? 0, b.colors.tentacles));
+  }
+  if (isYoung(b)) {
+    return drawGrowing(b);
+  }
   if (isMedusa(b.form)) {
     return drawCnidarian(b);
   }
@@ -3874,13 +4139,13 @@ function renderCnidarian(p: Props, ctx: RenderContext): Element[] {
 
 export const Cnidarian = component({
   describe:
-    'A jellyfish, box jellyfish, sea anemone or hydra: a mouth ringed by stinging tentacles, hanging from a bell that swims or standing on a column. Built from its parts, from the side or straight above ("view": "above"): asset names a species, as scene_library {"assets": "…"} finds them; props beside it change its build. form: jellyfish (a see-through bell, four oral arms), box (a square bell, tentacles at its four corners), anemone (a broad column, rings of tentacles) or hydra (a thin column, a few long tentacles). section: true cuts it in half down its axis, showing its layers, stomach and mouth. Tentacles keep their length however they bend. A bell takes clarity (0 to 1, how see-through), lobes and lappets (its margin\'s), senses (clefts or lobes, where its sense organs sit), tentacles (how many to draw), clusters (gathers them in bunches under the bell), arms (tapered, frilled or curtains), coil (their turns), gonads (horseshoes or folds), canals (branched or pouches) and rays (stripes down it); an anemone tentacles, rows, tubercles and beads; a hydra tentacles and buds. proportions, over the bell\'s diameter: bell (its height), squeezed (that at the height of a pulse), jelly, lobes, tentacles, thickness, arms, gonads, manubrium; or over the column\'s height: width, tentacles, thickness. color, marginColor, markColor, tentacleColor, armColor, gonadColor, organColor, discColor, beadColor. mood: a bell\'s calm, swimming (tipped the way it faces, all streaming behind) or hunting (tentacles spread); a column\'s calm, hunting or withdrawn; or drive spread, trail, flat and lean, or spread and withdraw (0 to 1), each winning over the mood. Counts, each at rest on whole numbers, animated from 0 to 3 for three: pulse (the bell squeezes fast, refills slowly and coasts, its tentacles and arms trailing it); feed (a column\'s tentacle brings food to its mouth), contract (it pulls in fast and opens slowly). Anchors: bell, margin, mouth, arm, tentacle, pedalium, column, foot, bud (tips, for an arm or a tentacle). Keyed parts: exumbrella, subumbrella, margin, lappets, velarium, rhopalia, rays, arm1-arm4, manubrium, lips, pedalia, stomach, pouches, canals, gonads, column, tubercles, beads, stalk, pedalDisc, basalDisc, oralDisc, hypostome, mouth, tentacles, bud1, food; cut open, mesoglea, ringCanal, pharynx, mesenteries, ectoderm, endoderm, cavity.',
+    'A jellyfish, box jellyfish, sea anemone or hydra: a mouth ringed by stinging tentacles, hanging from a bell that swims or standing on a column. Built from its parts, from the side or straight above ("view": "above"): asset names a species, as scene_library {"assets": "…"} finds them; props beside it change its build. form: jellyfish (a see-through bell, four oral arms), box (a square bell, tentacles at its four corners), anemone (a broad column, rings of tentacles) or hydra (a thin column, a few long tentacles). section: true cuts it in half down its axis, showing its layers, stomach and mouth. Tentacles keep their length however they bend. A bell takes clarity (0 to 1, how see-through), lobes and lappets (its margin\'s), senses (clefts or lobes, where its sense organs sit), tentacles (how many to draw), clusters (gathers them in bunches under the bell), arms (tapered, frilled or curtains), coil (their turns), gonads (horseshoes or folds), canals (branched or pouches) and rays (stripes down it); an anemone tentacles, rows, tubercles and beads; a hydra tentacles and buds. proportions, over the bell\'s diameter: bell (its height), squeezed (that at the height of a pulse), jelly, lobes, tentacles, thickness, arms, gonads, manubrium; or over the column\'s height: width, tentacles, thickness. color, marginColor, markColor, tentacleColor, armColor, gonadColor, organColor, discColor, beadColor. mood: a bell\'s calm, swimming (tipped the way it faces, all streaming behind) or hunting (tentacles spread); a column\'s calm, hunting or withdrawn; or drive spread, trail, flat and lean, or spread and withdraw (0 to 1), each winning over the mood. Counts, each at rest on whole numbers, animated from 0 to 3 for three: pulse (the bell squeezes fast, refills slowly and coasts, its tentacles and arms trailing it); feed (a column\'s tentacle brings food to its mouth), contract (it pulls in fast and opens slowly). close: "stingingCell" draws one of its stinging cells large in place of the animal, under the skin of what touches it, and sting counts it firing: 0 shut, 1 its hair touched, 2 its thread through the skin, 3 turned inside out, its venom out. stage: egg, larva, polyp, strobila (a stack of young), ephyra (one let go) or adult (the default), or a number 0 to 5, for a jellyfish whose young are drawn: animate it, or set a stage name over a few seconds, and each gives way to the next; none is to scale, and pulse beats an ephyra too. young, which a species that has it gives, says what they are: tentacles (its polyp\'s), discs (young in the stack), eggColor, larvaColor, polypColor, ephyraColor. Anchors: bell, margin, mouth, arm, tentacle, pedalium, column, foot, bud (tips, for an arm or a tentacle); a polyp has mouth, column and foot, a strobila column and foot, an ephyra mouth, an egg, a larva and a stinging cell none. Keyed parts: exumbrella, subumbrella, margin, lappets, velarium, rhopalia, rays, arm1-arm4, manubrium, lips, pedalia, stomach, pouches, canals, gonads, column, tubercles, beads, stalk, pedalDisc, basalDisc, oralDisc, hypostome, mouth, tentacles, bud1, food; cut open, mesoglea, ringCanal, pharynx, mesenteries, ectoderm, endoderm, cavity; of the young, egg, planula, cilia, polyp, strobila, discs, ephyra, stone; up close, stingingCells, nematocysts, lid, trigger, thread, barbs, venom, victim.',
   props,
   presets: "asset",
   fixes: { outline: "outline" },
-  blends: ["facing"],
+  blends: ["facing", "stage"],
   render: renderCnidarian,
-  anchors: (p: Props, ctx) => cnidarianAnchors(buildIn(p, ctx)),
+  anchors: (p: Props, ctx) => anchorsOf(buildIn(p, ctx)),
   absent: (p: Props, ctx) => absentOf(buildIn(p, ctx)),
   bounds: (p: Props) => cnidarianBounds(buildOf(p)),
 });

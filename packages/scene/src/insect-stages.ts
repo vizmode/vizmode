@@ -18,6 +18,7 @@ import type { Element } from "./draw.ts";
 import { circle, ellipse, group, line, path, polygon, turn } from "./draw.ts";
 import type { Vec } from "./geometry.ts";
 import { clamp, lerp, smoothstep, wrap } from "./kit.ts";
+import { sharesAt } from "./life-stages.ts";
 import * as libm from "./libm.ts";
 import * as P from "./path.ts";
 
@@ -71,14 +72,8 @@ const WAX = "#d9a441";
 export function stageShares(
   stage: number,
 ): Readonly<Record<(typeof INSECT_STAGES)[number], number>> {
-  const from = Math.floor(clamp(stage, 0, 3));
-  const t = stage - from;
-  const out = { egg: 0, larva: 0, pupa: 0, adult: 0 };
-  out[INSECT_STAGES[from]!] = 1 - smoothstep((t - 0.45) / 0.35);
-  if (from < 3) {
-    out[INSECT_STAGES[from + 1]!] = smoothstep((t - 0.35) / 0.35);
-  }
-  return out;
+  const [egg, larva, pupa, adult] = sharesAt(stage, INSECT_STAGES.length);
+  return { egg: egg!, larva: larva!, pupa: pupa!, adult: adult! };
 }
 
 const add = (a: Vec, b: Vec): Vec => [a[0] + b[0], a[1] + b[1]];

@@ -27,7 +27,15 @@
     "tentacleColor": "#c3d2e2",
     "armColor": "#d3deea",
     "gonadColor": "#cf95b0",
-    "organColor": "#8fa8c8"
+    "organColor": "#8fa8c8",
+    "young": {
+      "tentacles": 16,
+      "discs": 8,
+      "eggColor": "#e8c3a6",
+      "larvaColor": "#dcae93",
+      "polypColor": "#dcb79d",
+      "ephyraColor": "#d99f80"
+    }
   },
   "terms": {
     "common": [
@@ -39,22 +47,50 @@
     "scientific": ["Aurelia aurita"],
     "ncbitaxon": ["NCBITaxon:6145"]
   },
-  "sources": ["mayer_1910", "adw", "wikipedia"],
+  "sources": [
+    "mayer_1910",
+    "adw",
+    "wikipedia",
+    "karabulut_2022",
+    "nuchter_2006",
+    "lawley_2021",
+    "suzuki_2019"
+  ],
   "cites": [
     {
       "source": "mayer_1910",
       "url": "https://archive.org/details/medusaeofworld03mayo",
-      "facts": "disk 140 to 250 mm wide and 50 to 90 mm high, flatter than a hemisphere open and a hemisphere contracted; jelly thick at the center and thin at the edge; 8 sense organs in shallow niches between 8 broad lappets; small, numerous tentacles round the margin; 4 mouth-arms about as long as the disk's radius, 75 mm on a specimen 85 mm in radius; 4 horseshoe-shaped gonads reaching about a third of the way out, a cross 51 mm wide on that specimen, usually slightly pink; 8 straight canals and 8 branching systems running to a ring canal; translucent milky-white (p. 624)"
+      "facts": "disk 140 to 250 mm wide and 50 to 90 mm high, flatter than a hemisphere open and a hemisphere contracted; jelly thick at the center and thin at the edge; 8 sense organs in shallow niches between 8 broad lappets; small, numerous tentacles round the margin; 4 mouth-arms about as long as the disk's radius, 75 mm on a specimen 85 mm in radius; 4 horseshoe-shaped gonads reaching about a third of the way out, a cross 51 mm wide on that specimen, usually slightly pink; 8 straight canals and 8 branching systems running to a ring canal; translucent milky-white (p. 624); in its order the polyp splits by transverse clefts into discs that swim off as ephyrae, from one to 10 to 30 of them"
     },
     {
       "source": "adw",
       "url": "https://animaldiversity.org/accounts/Aurelia_aurita/",
-      "facts": "bell 10 to 35 cm across, tentacles 1 to 5 cm long, a transparent outer bell over an inner dome with blue veins, gonads resembling horseshoe rings, four oral arms, the sexes alike"
+      "facts": "bell 10 to 35 cm across, tentacles 1 to 5 cm long, a transparent outer bell over an inner dome with blue veins, gonads resembling horseshoe rings, four oral arms, the sexes alike; a larva, the planula, swims by its cilia for about ten days, settles on something hard and becomes a polyp; the polyp becomes a strobila, whose ephyrae leave it and grow into medusae in 4 to 6 months"
     },
     {
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Aurelia_aurita",
       "facts": "almost entirely translucent; four horseshoe-shaped gonads seen through the top of the bell; short, fine tentacles"
+    },
+    {
+      "source": "karabulut_2022",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9205923/",
+      "facts": "a stinging capsule shut by apical flaps, a stiff shaft and a long, thin tubule coiled in it, its barbs inside; fired, water rushes in, the shaft is thrown out and turns inside out, and the tubule turns inside out through it, its barbs then on the outside (a sea anemone's, Nematostella)"
+    },
+    {
+      "source": "nuchter_2006",
+      "url": "https://www.eurekalert.org/news-releases/609472",
+      "facts": "a hydra's stinging cell fires in as little as 700 nanoseconds, at up to 5,410,000 g, one of the fastest processes in any cell"
+    },
+    {
+      "source": "lawley_2021",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8435205",
+      "facts": "about 16 tentacles on the polyps of every moon jelly population compared but one"
+    },
+    {
+      "source": "suzuki_2019",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6872181",
+      "facts": "females carry their larvae in sacs on the oral arms; a newly freed ephyra 2.5 mm across, the disc in its middle 0.9 mm (Aurelia coerulea)"
     }
   ],
   "checked": [

@@ -3606,29 +3606,29 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 396 things a child (139), a school student (158), a biology student (62), a farmer (23) and a pet or plant owner (14) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 400 things a child (141), a school student (158), a biology student (64), a farmer (23) and a pet or plant owner (14) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 74 | 333 |
+| found first, with every part and motion | 74 | 339 |
 | found, but not first | 22 | 12 |
 | drawn, but not found | 16 | 9 |
-| drawn, but without a part or a motion asked of it | 38 | 11 |
+| drawn, but without a part or a motion asked of it | 42 | 9 |
 | not drawn | 246 | 31 |
 
-Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), five for the garden plants ("Five garden plants", below), five for pollen and seed ("From pollen to seed", below), six for water in a plant ("Water up a plant, and why it wilts", below), six for photosynthesis ("How a leaf makes sugar", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below), eleven for how DNA is packed ("how DNA fits in a nucleus", below), eight for a cell in salt water and in fresh ("a whole cell in salt water and in fresh", below), eight for killer T cells ("a killer T cell and an infected cell", below), six for malaria ("a malaria parasite in a red cell", below), five for a phage that waits ("the lysogenic cycle", below), four for PCR ("PCR, three cycles of it", below), four for telomeres ("the end of a chromosome", below), four for closed and open chromatin ("closed and open chromatin", below) and three for the tobacco mosaic virus ("a virus in a helix", below), each before what it asks for was drawn. One of the 333 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
+Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), five for the garden plants ("Five garden plants", below), five for pollen and seed ("From pollen to seed", below), six for water in a plant ("Water up a plant, and why it wilts", below), six for photosynthesis ("How a leaf makes sugar", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below), eleven for how DNA is packed ("how DNA fits in a nucleus", below), eight for a cell in salt water and in fresh ("a whole cell in salt water and in fresh", below), eight for killer T cells ("a killer T cell and an infected cell", below), six for malaria ("a malaria parasite in a red cell", below), five for a phage that waits ("the lysogenic cycle", below), four for PCR ("PCR, three cycles of it", below), four for telomeres ("the end of a chromosome", below), four for closed and open chromatin ("closed and open chromatin", below), three for the tobacco mosaic virus ("a virus in a helix", below) and four for jellyfish ("Jellyfish: the sting and the life", below), each before what it asks for was drawn. One of the 339 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 333.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 123 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, two about garden plants, two about pollen and seed, four about water in a plant, four about photosynthesis, seven about viruses, four about the membrane, five about genes, four about antibodies, four about how DNA is packed, four about a cell in salt water and in fresh, four about killer T cells, three about malaria, three about a phage that waits, three about PCR, three about telomeres, three about closed and open chromatin and three about the tobacco mosaic virus, each written before what it asks for was drawn:
+**How far to trust the 339.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 125 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, two about garden plants, two about pollen and seed, four about water in a plant, four about photosynthesis, seven about viruses, four about the membrane, five about genes, four about antibodies, four about how DNA is packed, four about a cell in salt water and in fresh, four about killer T cells, three about malaria, three about a phage that waits, three about PCR, three about telomeres, three about closed and open chromatin, three about the tobacco mosaic virus and two about jellyfish, each written before what it asks for was drawn:
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 23 | 86 |
+| found first, with every part and motion | 23 | 88 |
 | found, but not first | 5 | 20 |
 | drawn, but not found | 2 | 9 |
-| drawn, but without a part or a motion asked of it | 17 | 8 |
+| drawn, but without a part or a motion asked of it | 19 | 8 |
 | not drawn | 76 | 0 |
 
-That is 70% found first, against 84% on the questions it was tuned on, so the rate mostly holds, and the gain on new questions is smaller: 63 in 123, against 259 in 396. (One of the 63 came by the same later change to the search.)
+That is 70% found first, against 85% on the questions it was tuned on, so the rate mostly holds, and the gain on new questions is smaller: 65 in 125, against 265 in 400. (One of the 65 came by the same later change to the search.)
 
 **Search.** Most of what was drawn and not found was said in words no entry held.
 
@@ -5194,3 +5194,41 @@ _Judged:_ how a protein is shaped, cut through and from outside; how thick the R
 **Measured.** All four are found first. Of the three held out, one is. "Self-assembly of a viral capsid" finds the adenovirus first, which `assemble` isn't for, and "mosaic disease on tomato leaves" finds the tomato and not this. Nothing was changed for them.
 
 **Closed and open chromatin, put right.** With every part labeled, "gene" pointed at the RNA polymerase on it, as the anchor of that name lay under it, and "nucleus" at a dark clump. The anchor is on bare DNA now, and the nucleus's clumps belong to `heterochromatin`, which they are.
+
+## 2026-12-18: Jellyfish: the sting and the life (#240)
+
+"How jellyfish sting" and "jellyfish life cycle" found jellyfish that could show neither. Four questions were added first, and two held out.
+
+**A stinging cell is a close-up, not an asset.** `close: "stingingCell"` on Cnidarian draws one cell large, in the color of the species' own tentacles. So the four jellyfish have it, and the two anemones and the hydra, whose cells are the same: it is what makes an animal a cnidarian.
+
+**`sting` counts one cell firing:**
+
+| `sting` | What has happened |
+| ---: | --- |
+| 0 | Shut: a thread coiled in a capsule of venom, under a lid |
+| 1 | Something brushes the trigger hair. Still shut |
+| 2 | The lid is open, and the thread's stiff first length is through the skin |
+| 3 | The rest has turned inside out beyond it, its barbs outside, and the venom is out |
+
+From 1 to 2 nothing moves for a third of the count, and then everything does within a seventh of it. The two cells beside it, which nothing touched, stay shut. A test holds the thread that comes out to the length that lay coiled.
+
+**What people miss is in the guide:** the sting is a thread fired from a cell, about the fastest thing any cell does; and a cell fires at a touch, with no word from the animal, so a dead jellyfish still stings.
+
+**The life is `stage`,** 0 to 5: egg, larva, polyp, strobila, ephyra, adult. It is driven as an insect's is: what the young are is data (`young`), the stages between are passed through in order, and each gives way to the next. The share of each stage was the insects' own function, and is now one for both (`life-stages.ts`). An ephyra beats with `pulse`.
+
+| | From a source read | Judged |
+| --- | --- | --- |
+| The cell | A capsule under apical flaps, a stiff shaft and a long thin thread coiled in it with its barbs inside; fired, water rushes in, the shaft goes first and turns inside out, and the thread turns inside out through it (Karabulut 2022, a sea anemone's); a hair that is the trigger (Wikipedia, "Cnidocyte"); a cell used once (the same) | One lid for three flaps; the thread's length, which is many times longer; three pairs of great barbs on the shaft; every color |
+| Its speed | 700 nanoseconds at the least, up to 5,410,000 g, in a hydra (Nüchter 2006, by the journal's release) | Said in words. No drawing shows it |
+| A dead one's sting | Poison Control and the Cleveland Clinic both say so | |
+| The young | A larva that swims by cilia, settles and becomes a polyp, which becomes a strobila that ephyrae leave (Animal Diversity Web); about 16 tentacles on a moon jelly's polyp (Lawley 2021); eight pairs of lappets and eight sense organs on an ephyra (Florida State University's microscopy gallery); its middle 0.36 of its width (Suzuki 2019) | Eight discs in the stack, where the group's are 1 to 30 (Mayer 1910); every color; a stone |
+
+**Only the moon jelly has its young.** The tentacle count and the ephyra are measured for it. The lion's mane and the sea nettle live the same way, and no count of theirs was found to draw from. A box jellyfish's polyp turns whole into one medusa, with no stack. Each refuses `stage` in words that say where to look.
+
+**Search: two rules, right for any question.** "Life cycle" asked for nothing but the animal's name, so the lion's mane came before the moon jelly. It now adds to whatever is drawn through the stages of its life, as "how X moves" adds to what moves: the insects and the frogs with young, the plants that grow, and this. And a "baby" is the young of an animal, as a part or a motion names it.
+
+**The figures guide's contents are 2,713 characters, from 2,996.** Each line held everything its page teaches. It now says only which page to open, in the words someone would ask in; the rest is at the head of the page. Photosynthesis has a page of its own, since a reader comes for one or the other: figures/plants is 22,051 characters of 25,000, from 24,568.
+
+**Measured.** Of the 400 questions, 339 are found first, from 333 of 396: the four new ones, and the two that began this. Both of those held out are found first, 88 of 125 in all, in the sixth run of them. The body's are as they were, 194 of 232 and 25 of 48.
+
+**Left out.** The other kinds of stinging capsule, some of which hold prey by winding round it. The cells' chemistry. How a polyp buds more polyps. The ways a sting is treated.
