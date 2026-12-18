@@ -3096,6 +3096,58 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts only; nothing of it is copied",
     note: "an IgM's five units as a hexagon with one missing",
   },
+  chromatin2023: {
+    id: "chromatin2023",
+    title: "Structure of native chromatin fibres revealed by Cryo-ET in situ",
+    by: "Z. Hou, F. Nightingale, Y. Zhu and others, Nature Communications 14, 2023",
+    url: "https://communities.springernature.com/posts/unveiling-the-mystery-of-chromatin-fibres",
+    license: "facts only; nothing of it is copied",
+    note: "how nucleosomes lie in a frozen human cell; read in its authors' own account",
+  },
+  chromatin2026: {
+    id: "chromatin2026",
+    title:
+      "Molecular architecture of heterochromatin at the nuclear periphery of primary human cells",
+    by: "J. P. Kreysing, S. Cruz-León, J. Betz and others, Nature Communications, 2026",
+    url: "https://www.mpg.de/26867508/a-molecular-view-of-genome-packaging-in-human-cells",
+    license: "facts only; nothing of it is copied",
+    note: "how the closest chromatin lies in a human cell; read in its institute's account",
+  },
+  chromemt: {
+    id: "chromemt",
+    title:
+      "ChromEMT: Visualizing 3D chromatin structure and compaction in interphase and mitotic cells",
+    by: "H. D. Ou, S. Phan, T. J. Deerinck, A. Thor, M. H. Ellisman and C. C. O'Shea, Science 357, 2017",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5646685",
+    license: "facts only; nothing of it is copied",
+    note: "how wide a chain of nucleosomes is in a cell, and that it has no regular fiber",
+  },
+  gibcus2018: {
+    id: "gibcus2018",
+    title: "A pathway for mitotic chromosome formation",
+    by: "J. H. Gibcus, K. Samejima, A. Goloborodko and others, Science 359, 2018",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5924687",
+    license: "facts only; nothing of it is copied",
+    note: "the loops of a dividing cell's chromosome and the scaffold they stand on",
+  },
+  hic2014: {
+    id: "hic2014",
+    title:
+      "A 3D map of the human genome at kilobase resolution reveals principles of chromatin looping",
+    by: "S. S. P. Rao, M. H. Huntley, N. C. Durand and others, Cell 159, 2014",
+    url: "https://pubmed.ncbi.nlm.nih.gov/25497547/",
+    license: "facts only; nothing of it is copied",
+    note: "how many loops a genome has, and where they are held",
+  },
+  chromatid2015: {
+    id: "chromatid2015",
+    title:
+      "Stacked thin layers of metaphase chromatin explain the geometry of chromosome rearrangements and banding",
+    by: "J.-R. Daban, Scientific Reports 5, 2015",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4597206",
+    license: "facts only; nothing of it is copied",
+    note: "how wide and how long the largest chromosome's chromatid is",
+  },
   openstax_microbiology: {
     id: "openstax_microbiology",
     title: "Microbiology",

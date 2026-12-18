@@ -134,6 +134,7 @@ import { Membrane } from "./membrane.ts";
 import { Dna } from "./dna.ts";
 import { Ribosome } from "./ribosome.ts";
 import { Antibody } from "./antibody.ts";
+import { Chromatin } from "./chromatin.ts";
 import { ImmuneResponse } from "./immune-response.ts";
 import { Virus } from "./virus.ts";
 import { MuscleFiber } from "./muscle.ts";
@@ -5045,6 +5046,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Membrane", Membrane],
   ["Dna", Dna],
   ["Ribosome", Ribosome],
+  ["Chromatin", Chromatin],
   ["Antibody", Antibody],
   ["ImmuneResponse", ImmuneResponse],
   ["Virus", Virus],

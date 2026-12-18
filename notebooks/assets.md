@@ -3606,29 +3606,29 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 313 things a child (125), a school student (116), a biology student (38), a farmer (21) and a pet owner (12) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 324 things a child (127), a school student (122), a biology student (41), a farmer (21) and a pet owner (13) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 74 | 237 |
-| found, but not first | 22 | 11 |
+| found first, with every part and motion | 74 | 246 |
+| found, but not first | 22 | 12 |
 | drawn, but not found | 16 | 7 |
-| drawn, but without a part or a motion asked of it | 33 | 18 |
-| not drawn | 168 | 40 |
+| drawn, but without a part or a motion asked of it | 33 | 19 |
+| not drawn | 179 | 40 |
 
-Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below) and fourteen for antibodies ("antibodies, and a second meeting", below), each before what it asks for was drawn. One of the 237 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
+Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below) and eleven for how DNA is packed ("how DNA fits in a nucleus", below), each before what it asks for was drawn. One of the 246 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 237.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 77 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, seven about viruses, four about the membrane, five about genes and four about antibodies, each written before what it asks for was drawn:
+**How far to trust the 246.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 81 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, seven about viruses, four about the membrane, five about genes, four about antibodies and four about how DNA is packed, each written before what it asks for was drawn:
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 23 | 55 |
-| found, but not first | 5 | 12 |
-| drawn, but not found | 2 | 2 |
+| found first, with every part and motion | 23 | 56 |
+| found, but not first | 5 | 13 |
+| drawn, but not found | 2 | 4 |
 | drawn, but without a part or a motion asked of it | 13 | 8 |
-| not drawn | 34 | 0 |
+| not drawn | 38 | 0 |
 
-That is 71% found first, against 76% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 32 in 77, against 163 in 313. (One of the 32 came by the same later change to the search.)
+That is 69% found first, against 76% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 33 in 81, against 172 in 324. (One of the 33 came by the same later change to the search.)
 
 **Search.** Most of what was drawn and not found was said in words no entry held.
 
@@ -3714,11 +3714,11 @@ Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach 
 | Jointed plates that roll up; a soft body in a borrowed shell; a jointed body under three lobes; a coiled shell with arms; a winged reptile; eight stubby legs | pill bug, hermit crab, trilobite, ammonite, Pteranodon, tardigrade | 6 |
 | A pearl in an oyster's mantle; a lizard whose tail comes off | pearl oyster; a gecko | 2 |
 
-**Drawn, and still without what is asked:** a feather's parts; a hen laying; a pigeon's head held still as it walks; a young sea turtle and a young salmon; an axolotl's leg growing again; the insides of a frog, a bony fish and a squid; the filaments of a fish's gill; a jellyfish's stinging cells and its polyp; an amoeba taking in its food; a red blood cell and a plant's cell losing their water; DNA packed in a nucleus, copied by PCR and cut by CRISPR.
+**Drawn, and still without what is asked:** a feather's parts; a hen laying; a pigeon's head held still as it walks; a young sea turtle and a young salmon; an axolotl's leg growing again; the insides of a frog, a bony fish and a squid; the filaments of a fish's gill; a jellyfish's stinging cells and its polyp; an amoeba taking in its food; a red blood cell and a plant's cell losing their water; DNA copied by PCR and cut by CRISPR; a chromosome's telomeres, and its heterochromatin.
 
 **Drawn, and not found:** how a leaf makes food, how roots take up water, how food gets into a cell, how DNA makes a protein, why chickenpox comes only once. Each is asked by what happens, in words no part has, and the section that shows where it happens doesn't show it happening, so the index of what each drawing can do (under the cell form, below) has no motion for it. "Parts of a flower" is the sixth: every flowering plant answers it alike, and the five given name no part a pistil. "Why are calves vaccinated" is the seventh: it finds the calves of the leg.
 
-**Found, and not first:** eleven, mostly a neighbor of the same kind ahead of the one meant ("how birds fly" gives the pigeon first, which flies).
+**Found, and not first:** twelve, mostly a neighbor of the same kind ahead of the one meant ("how birds fly" gives the pigeon first, which flies).
 
 ## 2026-12-17: a cell form (#240 step 7)
 
@@ -4456,7 +4456,7 @@ One question could not have been met as it was first written. "What is a mutatio
 - The finished protein lay across the half it had left. It goes clear of it.
 - A strand let what passed behind show through it. Strands and proteins are solid, and the letters lie over the proteins.
 
-**Left out.** How DNA is packed on histones and fits in a nucleus; PCR; CRISPR. Each was asked for and is a form of its own. Splicing, and the cap and tail of a messenger RNA. Proofreading.
+**Left out.** How DNA is packed on histones and fits in a nucleus, which has since been drawn ("how DNA fits in a nucleus", below); PCR; CRISPR. Each was asked for and is a form of its own. Splicing, and the cap and tail of a messenger RNA. Proofreading.
 
 ## 2026-12-18: antibodies, and a second meeting (#240 step 7)
 
@@ -4508,3 +4508,48 @@ _Judged, with no source found:_ the day of the second meeting (60), how fast eac
 **Measured.** Ten of the 14 are found first. "How does my body remember germs" finds it second, after yeast. "Why do you only get chickenpox once" finds nothing, since no drawing has the word; "why are calves vaccinated" finds the muscles of the calf; and the killer T cell is left out, below. Two of the 14 were written with a part under another name than it was drawn with, `antigen` for `antigens` and `pentamer` for an IgM's joining chain, and were given the names the drawing has. The four held out were seen each time the measure ran, from the first drawing on, and nothing was changed for them: three are found first, and the fourth, "why is the second dose stronger", finds the second neck bone.
 
 **Left out.** T cells that kill infected cells, which was asked for and is a drawing of its own. The other classes, IgA, IgD and IgE. How a B cell shows its antigen to the T cell, how antibodies come to fit better with time, and how the many kinds of receptor are made. What becomes of a germ covered in antibodies, which the neutrophil's `engulf` shows.
+
+## 2026-12-18: how DNA fits in a nucleus (#240 step 7)
+
+`Chromatin` (`scene/src/chromatin.ts`, drawn in `chromatin-draw.ts`) takes DNA from a bare double helix to a chromosome. It has one asset, `chromatin`.
+
+**What chose them.** "How does DNA fit inside the nucleus" was asked when DNA was drawn, and found no histones. Eleven questions were added to the measure, and four to the questions held out, before any of this had been rendered: what chromatin, a histone and a nucleosome are, how long the DNA in a cell is, what a chromosome is made of and looks like.
+
+**One count, eight views.** From the helix to the chromosome is a range of 4,000 times, so no one picture holds it, and the usual figure sets five or six side by side at scales of their own without saying so. Here `pack` widens the view from 36 nanometers to 8.6 micrometers, at rest on whole numbers. Each stop is drawn in nanometers and to scale, and a bar says what scale. In between, one shrinks into the middle of the next, and one bar goes before the next comes. The first step is a motion and not a zoom: the DNA is seen to wind, round from its middle both ways.
+
+**The 30-nanometer fiber is not drawn.** Older books, and _Biology 2e_ among them, coil the string into a regular fiber 30 nanometers thick, and that into thicker ones. Ou and others (_Science_, 2017) stained the DNA of human cells and looked: a disordered chain 5 to 24 nanometers wide, between divisions and in them, with no fibers of 30, 120 or 300 to 700 nanometers. They did see fibers of 30 to 40 in a bird's red blood cells treated with magnesium, so the method can find them. Two later studies froze human T cells and stained nothing. Hou and others (_Nature Communications_, 2023) saw a flexible zigzag, its linkers fairly straight, and no evenly packed fiber of 30. Kreysing and others (_Nature Communications_, 2026) looked where chromatin is closest, at the nucleus's edge, and found an irregular structure about 37 nanometers wide, some of its nucleosomes stacked and some not. Against them, Li and others (_Biophysics Reports_, 2015) report fibers of about 30 in HeLa cells, so the guide says it is still argued for some cells. The third stop is the uneven chain. A test holds that how it turns from one nucleosome to the next doesn't repeat, so it can't become a coil by accident.
+
+**The steps are not stages a cell goes through.** The first five are all true at once. Only the last two wait for the cell to divide, and the guide says so.
+
+**Cited.**
+
+| what | source |
+|---|---|
+| 11 nanometers across and 5.5 high, two each of four histones, 146 or 147 base pairs, left-handed, linker DNA of 10 to 80, where H1 is | Wikipedia, "Nucleosome" |
+| 1.65 times round | Wikipedia, "Histone" |
+| the uneven chain, and no regular fiber | Ou et al., _Science_, 2017 |
+| a loose zigzag with fairly straight linkers | Hou et al., _Nature Communications_, 2023, in the authors' own account |
+| no regular fiber at the nucleus's edge either | Kreysing et al., _Nature Communications_, 2026, in their institute's account |
+| about 10,000 loops, their feet mostly at CTCF | Rao et al., _Cell_, 2014 |
+| what cohesin does | Wikipedia, "Topologically associating domain" |
+| a nucleus about 6 micrometers across, 2 meters of DNA, each chromosome in its own place | Wikipedia, "Cell nucleus" |
+| loops within loops on a winding scaffold of condensin, a turn of it about 200 nanometers | Gibcus et al., _Science_, 2018 |
+| a chromatid 0.6 micrometers across and 7 long, in the largest chromosome | Daban, _Scientific Reports_, 2015 |
+
+_Judged, with no source found:_ that the DNA winds from its middle both ways at once; 50 letters between one nucleosome and the next, within the range given; the outlines of the histones, the condensin and the cohesin; which way the chain wanders; where each chromosome lies in the slice; and every color.
+
+**Out of scale,** and the guide says so: a loop holds far less DNA than in life, and so does the nucleus. A dividing chromosome's loops are within larger loops, and one size is drawn.
+
+**What read wrong, and the fix.**
+
+- _The histones were hidden._ The nucleosome was seen from so near its edge that the DNA covered most of them. It is tilted further toward the viewer.
+- _Seen large, hairlines crossed the DNA, and a mark of its strands stopped dead._ It is drawn in pieces, behind the histones and before them, and where one met the next an edge fell on an edge. A piece behind now goes on under the one before it, whose color runs past the end of its own rim, so no end is seen. It is parted only where neither strand shows, so each mark is whole in one piece, and straight it is one piece. A test counts the marks from 0 to 1 and measures that they are a turn of the helix apart.
+- _The two ends crossed the wrong way._ The winding goes down as it goes round, so the end that comes in lies over the one that goes out. It had been drawn under, which is how a right-handed one would look.
+- _The folded chain sat in a lump in the middle,_ which looked like a thing and not a piece of one. It wanders through the whole view and out of it.
+- _Two bars' labels lay on each other_ between stops. One goes before the next comes.
+
+**Cost.** A stop with every part labeled is 55 to 103 marks, where the animal cell with its 24 labels is 522.
+
+**Measured.** Eight of the 11 are found first. "How long is the DNA in one cell" finds `dna` first and this second; telomeres and heterochromatin are left out, below. "How does DNA fit inside the nucleus" was asked of `dna` before this was drawn. It is asked of `chromatin` now, with `histones` and a `nucleus`, and is found first. It wasn't at once: four viruses came before it, because "inside" asks for a section, as they are drawn, and this had been entered as seen from the side only. Its nucleus is a slice, and it is entered as both. Of the four held out, seen each time the measure ran, one is found first, "what does condensin do". "Why are chromosomes shaped like an X" finds it second, after a bacterium, and "DNA like beads on a string" and "why does DNA wrap around proteins" don't find it. Nothing was changed for them.
+
+**Left out.** The loose and the close stretches of chromatin, euchromatin and heterochromatin, and telomeres: both were asked for. The marks on histones' tails. How a string of nucleosomes is moved aside for a gene to be read.

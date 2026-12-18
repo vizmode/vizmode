@@ -457,6 +457,13 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Dna", "Ribosome"],
   },
   {
+    name: "packing",
+    when: "how DNA fits in a nucleus: wound on histones, strung like beads, folded, held in loops, each chromosome in its own place, and drawn up into a chromosome when the cell divides",
+    holds: "how DNA is packed, from a helix to a chromosome",
+    sections: ["PACKING"],
+    components: ["Chromatin"],
+  },
+  {
     name: "immunity",
     when: "an antibody, its chains and its two binding sites, holding its antigen, or an IgM's five; how B cells make antibodies at a first meeting with a germ or a vaccine, what memory is, and why the second response is faster and larger",
     holds: "antibodies, and how a vaccine leaves memory",
@@ -1527,6 +1534,7 @@ PITFALLS
       "Membrane",
       "Dna",
       "Ribosome",
+      "Chromatin",
       "Antibody",
       "ImmuneResponse",
       "Virus",
@@ -1820,6 +1828,16 @@ Ribosome reads "sequence", RNA from its start codon AUG, 3 to 14 codons. "transl
 To show a mutation, change a letter. The seventh codon's GAG to GUG puts Val where Glu was, which is sickle cell disease; GAA still says Glu, and UAG ends the protein there. Draw the two ribosomes one over the other, both at their last step.
 Scale: the helix is to scale, 2 nanometers across. Nothing that works on it is: each protein covers far more of it, a bubble of 12 to 14 pairs is drawn 12, and an Okazaki fragment is 100 to 200 letters in a person and 1,000 to 2,000 in a bacterium, drawn 9. A ribosome is 25 to 30 nanometers across, so its RNA and transfer RNAs are drawn several times too large in it. "ribosome" has the first 8 codons of 147 and then a stop, put there to show one: say so. DNA is copied at about 100 letters a second in a person, and a bacterium's ribosome joins about 20 amino acids a second.
 Parts: "d.backbone" ("d.codingStrand", "d.templateStrand"), "d.basePairs" ("d.adenine", "d.thymine", "d.guanine", "d.cytosine"); unwound "d.hydrogenBonds"; with "grooves" "d.majorGroove", "d.minorGroove"; copying "d.helicase", "d.polymerase", "d.leadingStrand", "d.laggingStrand", "d.okazakiFragments", "d.primers", "d.primase", "d.ligase"; reading "d.gene", "d.rnaPolymerase", "d.messengerRna", "d.uracil". "r.largeSubunit", "r.smallSubunit", "r.sites", "r.messengerRna", "r.codons", "r.startCodon", "r.stopCodon", "r.transferRna", "r.anticodons", "r.aminoAcids" (one not yet joined), "r.protein", "r.releaseFactor". The ends, 5' and 3', are written on both already. Anchors: "d.at" where it is being copied or read, "d.start" and "d.end" of the gene; "r.ribosome", "r.exit", "r.codon".
+
+PACKING
+Chromatin shows how about 2 meters of DNA fit in a nucleus 6 micrometers across. One count, "pack", zooms out stop by stop, at rest on whole numbers, and each stop is to scale, its width given by the bar under it:
+0 bare DNA, 2 nanometers thick, beside a core of eight histones; 1 wound on it, 147 letters 1.65 times round, left-handed: a nucleosome, 11 nanometers across, with H1 where the ends come off; 2 nucleosomes joined by linker DNA, like beads on a string; 3 that string folded up close, unevenly; 4 loops of it, each held at its foot by a ring of cohesin; 5 the nucleus, each chromosome in its own place; 6 as the cell divides, loops drawn up on a scaffold of condensin; 7 a whole chromosome, two chromatids held at the centromere.
+  {"add": {"id": "ch", "use": "Chromatin", "props": {"asset": "chromatin", "pack": {"$": "k"}}}}
+  {"animate": "k", "from": 0, "to": 1, "at": "wound", "over": "line"}
+One step a line, and give 0 to 1 a line of its own: there the DNA is seen to wind. From 5 to 6 the view closes in again, so say so. "scaleBar": false leaves the bar out, and then say the size.
+Don't say that the string coils into a regular fiber 30 nanometers thick. Older books do, and it can be made in a test tube; looked for inside human cells in 2017, 2023 and 2026 it was not found. What is seen is uneven: a chain 5 to 24 nanometers wide, a loose zigzag, packed closely in some places and loosely in others. Whether some cells have it is still argued. The steps are ways of seeing, not stages a cell goes through: 1 to 5 are all true at once, and only 6 and 7 wait for division.
+Scale: each stop is to scale in itself, but its loops hold far less DNA than in life, hundreds of thousands of letters each; condensin and cohesin are shown as plain dots and rings; a slice of the nucleus shows 19 of its 46 chromosomes, in colors that mean nothing but which is which. The chromosome is the largest, 7 micrometers long.
+Parts, by stop: "ch.dna", "ch.histones", "ch.linkerHistone" (0.8 to 1); "ch.nucleosomes", "ch.linkerDna" (2); "ch.chain" (3); "ch.loops", "ch.cohesin" (4); "ch.nucleus", "ch.territories" (5); "ch.scaffoldLoops", "ch.condensin" (6); "ch.chromatids", "ch.centromere" (7); "ch.scaleBar". Anchors "middle", "top", "bar". Genes being read are in looser stretches and silent ones in closer, which it does not draw.
 
 IMMUNITY
 Two drawings: Antibody is one antibody up close, ImmuneResponse is how the body comes to make them, and why it is ready the second time. To explain a vaccine, show the response; to say how an antibody knows its germ, show the antibody.

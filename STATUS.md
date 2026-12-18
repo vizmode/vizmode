@@ -374,7 +374,7 @@ The other eight species still run in the long trot or pace they had.
 - `scene_library` says what is known of a species and what is inferred, in `notes`, and that birds are the living dinosaurs. The extinct species that were here say it too.
 - Not drawn: Archaeopteryx and Diplodocus.
 
-**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 313 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 237 find the right species first with every part and motion asked of it, from 74; 39 ask for something not drawn, from 168. On 77 questions held out it is 55, from 23.
+**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 324 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 246 find the right species first with every part and motion asked of it, from 74; 39 ask for something not drawn, from 179. On 81 questions held out it is 56, from 23.
 - Each four-legged species walks in the true order of its feet, the fore after the hind of its own side, with its own timing (`walks`). Older versions keep the walk they had.
 - 26 species are new, among them the panda, the parrot, the peacock and the bumblebee, and four that are extinct, which say what is known and what is inferred.
 - A furry insect has a pile of hair over its body, a tail can be a plume, an animal with paws sits up to eat (pose `upright`), and a pale belly narrows away behind the legs.
@@ -498,6 +498,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 **DNA and the ribosome, 2026-12-18** (#240 step 7; notebooks/assets.md): two new components, `Dna` and `Ribosome`, each drawn from a sequence, and a drawing on each, `dna` and `ribosome`. `Dna` is a double helix to its measured proportions, and counts unwind it to a ladder, copy it (a leading and a lagging strand) and read its gene into RNA. `Ribosome` builds the protein codon by codon by the standard genetic code, so a letter changed is a mutation. The guide is figures/genes, and says what is out of scale.
 
 **Antibodies and the immune response, 2026-12-18** (#240 step 7; notebooks/assets.md): two new components and a drawing on each. `Antibody` is an IgG or an IgM, built from its chains, taking an antigen at each site. `ImmuneResponse` is one count from before a first meeting with a germ, or with a vaccine, to after the second: the B cell that fits divides, plasma cells make antibodies, memory cells stay, and the second response is faster and larger, with the blood's antibody drawn under it day by day. The guide is figures/immunity.
+
+**How DNA is packed, 2026-12-18** (#240 step 7; notebooks/assets.md): a new component, `Chromatin`, and a drawing on it, `chromatin`. One count zooms out from bare DNA through a nucleosome, beads on a string, the uneven chain, loops and the nucleus to a chromosome, each stop to its own scale with a bar that says it. The regular 30-nanometer fiber of older books is not drawn, since it is not found in human cells. The guide is figures/packing.
 
 **Where the missing structures could come from, 2026-12-18** (#240; notebooks/anatomy.md): a table of open sources, their licenses and sizes, for the structures no figure can draw yet. Nothing is downloaded. The islet and the skin's drawings come first, by the importer we have; then the tonsils, the thyroid and an ear, as meshes.
 

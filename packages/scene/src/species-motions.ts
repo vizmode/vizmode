@@ -253,6 +253,13 @@ export const MOTION_WORDS: Readonly<
       "mutation mutations mutate mutates mutated mutant",
     ],
   ],
+  Chromatin: [
+    [
+      "pack",
+      "pack packs packed packing package packaged packaging wind winds wound wrap wraps wrapped coil coils coiled fold folded fit fits long",
+    ],
+    ["pack", "condense condenses condensed condensing"],
+  ],
   Antibody: [
     ["bind", "bind binds binding neutralize attach hold"],
     ['class "IgM"', "IgM pentamer"],
@@ -343,6 +350,7 @@ export const SPECIES_MOTIONS: Readonly<
   cheetah: ["Quadruped", 0, 1, 3, 6, 7, 8],
   chicken: ["Avian", 0, 1, 2, 4, 5, 7],
   chimpanzee: ["Primate", 0, 1, 2, 3],
+  chromatin: ["Chromatin", 0, 1],
   clownfish: ["Fish", 0, 1],
   common_brittle_star: ["Echinoderm", 0, 3],
   common_cuttlefish: ["Cephalopod", 0, 2, 3, 4, 5],

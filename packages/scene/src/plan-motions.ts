@@ -345,6 +345,17 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       words: "mutation mutations mutate mutates mutated mutant",
     },
   ],
+  Chromatin: [
+    {
+      set: { pack: 1 },
+      words:
+        "pack packs packed packing package packaged packaging wind winds wound wrap wraps wrapped coil coils coiled fold folded fit fits long",
+    },
+    {
+      set: { pack: 7 },
+      words: "condense condenses condensed condensing",
+    },
+  ],
   Antibody: [
     { set: { bind: 1 }, words: "bind binds binding neutralize attach hold" },
     { set: { class: "IgM" }, words: "IgM pentamer" },

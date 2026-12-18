@@ -518,6 +518,11 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     exit: "where the protein leaves it",
     codon: "the codon in its middle site",
   },
+  Chromatin: {
+    middle: "the middle of the view",
+    top: "the top of it",
+    bar: "the scale bar",
+  },
   Antibody: {
     site: "the binding site on its right arm",
     site2: "the one on its left",
@@ -592,6 +597,8 @@ const VIEWS: Readonly<
   Membrane: ["section"],
   Dna: ["side"],
   Ribosome: ["side"],
+  // Its nucleus is a slice, as a cell is.
+  Chromatin: ["side", "section"],
   Antibody: ["side"],
   ImmuneResponse: ["side"],
   Virus: ["section"],

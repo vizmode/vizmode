@@ -43,6 +43,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Membrane: "cell",
   Dna: "cell",
   Ribosome: "cell",
+  Chromatin: "cell",
   Antibody: "cell",
   ImmuneResponse: "cell",
   Virus: "virus",
@@ -70,7 +71,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Antibody", "ImmuneResponse", "Virus" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Chromatin", "Antibody", "ImmuneResponse", "Virus" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -754,6 +755,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Membrane: ["proteins", "cholesterol", "colors", "seed"],
   Dna: ["sequence", "gene", "colors"],
   Ribosome: ["sequence", "colors"],
+  Chromatin: ["scaleBar", "colors"],
   Antibody: ["class", "colors"],
   ImmuneResponse: ["first", "curve", "colors"],
   Virus: [
@@ -2754,6 +2756,23 @@ export const PLAN_PARTS: Readonly<
     ["guanine", "guanine (G)"],
     ["cytosine", "cytosine (C)"],
   ],
+  Chromatin: [
+    ["dna", "DNA"],
+    ["histones", "histones (eight, two each of four kinds)"],
+    ["linkerHistone", "linker histone (H1)"],
+    ["nucleosomes", "nucleosomes (DNA wound on histones)"],
+    ["linkerDna", "linker DNA"],
+    ["chain", "chain of nucleosomes, folded unevenly"],
+    ["loops", "loops"],
+    ["cohesin", "cohesin (a ring that holds a loop)"],
+    ["nucleus", "nucleus"],
+    ["territories", "chromosome territories (each has its own place)"],
+    ["scaffoldLoops", "loops, drawn up close"],
+    ["condensin", "condensin (the scaffold)"],
+    ["chromatids", "chromatids (two copies, alike)"],
+    ["centromere", "centromere"],
+    ["scaleBar", "scale bar"],
+  ],
   Antibody: [
     ["bindingSites", "binding sites"],
     ["heavyChains", "heavy chains"],
@@ -3177,6 +3196,7 @@ export const PLAN_SHOWS: Readonly<
     { read: 0.5 },
   ],
   Ribosome: [{ translate: 2.25 }, { translate: 8.5 }],
+  Chromatin: [1, 2, 3, 4, 5, 6, 7].map((pack) => ({ pack })),
   Antibody: [{ bind: 0.5 }, { class: "IgM" }],
   ImmuneResponse: [{ respond: 1 }, { respond: 3 }],
   Virus: [
