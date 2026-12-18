@@ -2088,12 +2088,12 @@ People ask about a procedure as they ask about a condition, by its name, and mos
 | a chest tube | C122599 | the pleura | `lungs_inside` |
 | lumbar puncture, spinal tap | C15327 | the lower back's spinal canal | `lumbar_vertebra` |
 | heart bypass | C51998 | the coronary arteries | `coronary_arteries` |
-| a stent in the heart | C100080 | the coronary arteries | by its whole name only, "cardiac stent placement" |
+| a stent in the heart | C100080 | the coronary arteries | `coronary_arteries` |
 | knee replacement | C157897 | the knee joint, and the thigh bone, shin bone and kneecap | `knee_joint` |
 | appendectomy | C51687 | the appendix | `intestines` |
 | C-section | C46088 | the uterus, which is drawn with no baby in it | `uterus_inside` |
 
-Hip replacement, colonoscopy and vasectomy were there already. Two sites say more than their definition, and are marked so: the throat, for intubation, which the tube passes on its way from the mouth to the vocal folds, and the knee's three bones, whose surfaces are what is replaced ([MedlinePlus](https://medlineplus.gov/ency/article/002974.htm), read). "Intubation" and "breathing tube" are MedlinePlus's names for it ([one](https://medlineplus.gov/ency/article/003449.htm), [the other](https://medlineplus.gov/ency/article/000605.htm)), read there.
+Hip replacement, colonoscopy and vasectomy were there already. Two sites say more than their definition, and are marked so: the throat, for intubation, which the tube passes on its way from the mouth to the vocal folds, and the knee's three bones, whose surfaces are what is replaced ([MedlinePlus](https://medlineplus.gov/ency/article/002974.htm), read). "Intubation" and "breathing tube" are MedlinePlus's names for it ([one](https://medlineplus.gov/ency/article/003449.htm), [the other](https://medlineplus.gov/ency/article/000605.htm)), read there. So is "coronary stent" ([one of its names for it](https://medlineplus.gov/ency/article/002303.htm)). "Heart stent" is the plain form of its title, "Angioplasty and stent placement - heart" ([read](https://medlineplus.gov/ency/article/007473.htm)), and no page opened has those two words together: it is what people say, so it is filed all the same.
 
 **Left out: the epidural.** It has a term, but its medicine goes just outside the sac round the cord, and a spinal tap's needle goes into it. No figure draws the sac, so none could tell the two apart. It is with the missing structures now ("where the missing structures could come from").
 
@@ -2124,3 +2124,40 @@ In their place are 48 new ones, in a file of their own, `packages/core/test/anat
 **What it says.** Of the questions the search was tuned on, 88% are found. Of the old held-out ones it was 64%, and of these it is 52%. So the open score says what has been mended and not how the next question will fare, which is found about half the time. Most of the rest have the right figure and don't put it first (18 of 23), so ranking is where the next gain is, and it has to come from a rule for any question, not from a name added for one.
 
 **To keep it blind.** Only the score is read, never which of them miss. Whoever draws figures or tunes the search doesn't open the file. A question that has been seen moves to the open set, and someone else writes another.
+
+## 2026-12-18: breathing at the alveolus (#240)
+
+`pulmonary_alveolus` is an alveolus cut through, each capillary in its wall cut across. Blood can't be seen to go by in it, and it has no red cells. So the motion is another drawing, a component as the gill's is: `GasExchange` (`scene/src/gas-exchange.ts`), with one asset, `gas_exchange`. It draws one stretch of the wall, the air in the alveolus above and the blood in a capillary below. `exchange` takes a ringed red cell past it, 0 to 2.
+
+**What people miss** is that nothing pumps the gases across. So no arrow drives them: each dot wanders, and those that cross leave a short trail, which says which way they went. Two more things follow from the numbers and surprise: blood comes back to the lungs with three quarters of its oxygen, and leaves with nearly all its carbon dioxide.
+
+**One scale for the gas.** Every dot is 2.5 mL of gas in 100 mL, of air and of blood alike, so the picture can be counted and no number is drawn that isn't so.
+
+| what | drawn | a source |
+| --- | --- | --- |
+| an alveolus, across | 200 µm, which the wall's bend is to | 200 µm (OpenStax, _Anatomy and Physiology 2e_, 22.1, read) |
+| the wall, air to blood | 0.5 µm, in three layers | about 0.5 µm (the same); 0.2 to 0.6 (Wikipedia, "Pulmonary alveolus") |
+| a hair, beside it | not drawn; the guide says 12 units | 60 to 120 µm, by people's averages (Wikipedia, "Hair") |
+| a red cell | 6.8 µm tall, 2.5 thick at its rim, bent | 6.2 to 8.2 across, 2 to 2.5 thick (Wikipedia, "Red blood cell"); how far it bends is judged |
+| the capillary's bore | 8 µm | judged: it lets a red cell through bent, one at a time |
+| oxygen in the blood as it comes | 6 of 8 dots, 15 mL | 70 to 75% of what it can hold (Deranged Physiology, read), of 20 mL in 100 |
+| and as it leaves | 8 dots, 20 mL | about 20 mL in 100 (search excerpts of teaching notes only) |
+| carbon dioxide as it comes | 21 dots, 52 mL | about 520 mL to the liter (Deranged Physiology, read) |
+| and as it leaves | 19 dots, 48 mL | worked out: 4 mL given off for 5 of oxygen taken, the usual ratio of 0.8 |
+| the two in the air | 5.5 and 2.1 dots to as much space | 104 and 40 mmHg (OpenStax, 22.4, read), of 760 |
+| how long it takes | not drawn; the guide says | 0.75 s past the air, full within 0.25 (Binks, _Pulmonary Physiology_, read) |
+
+_Judged:_ how fast the crossing falls off along the stretch drawn, every color, and the blue. Blood low in oxygen is dark red, and the guide has a story say that the blue is how drawings tell it apart.
+
+**Out of scale.** The length: what is drawn is the first third of a red cell's way past the air, where it fills, in 46 µm. A capillary is up to 600 (Deranged Physiology, read). The wall at the capillary's other side is drawn, and the gas that goes through it isn't.
+
+**Tested** on what is drawn. At each tenth of a count, the oxygens inside the ringed cell are as many as are counted for it, or one more while one settles. Sizes are measured against the scale bar.
+
+**Search.** Six questions, written before it was drawn. Two are found, and the heart's stent is the third gained here. "How carbon dioxide leaves the blood" finds the plants, whose leaves take it in; "how oxygen passes from the air into the blood" the still alveolus, which shows where and not how; and "why blood turns red in the lungs" the arteries and veins. Filed as a cell, as the other drawings at that scale are, it came before a cell's own membrane for "how does oxygen get into cells"; where several cells meet is no cell, so its kind is the alveolus. And "basement membrane", a part of it and of the gut's lining, found it for being a membrane too: a query that is the whole name of a part is now met by no drawing's last word (`speciesShare`), and one that is the whole of another name of a drawing, "plasma membrane", is met by that name in full. "The respiratory membrane", one of its own names, isn't found at all: a word for a system, "respiratory", is looked for in an asset's systems and title and never in its other names. That is a fault of the search, and is mended with the ranking, apart from this.
+
+| first answer                                        | before | after | held out, before | after |
+| --------------------------------------------------- | -----: | ----: | ---------------: | ----: |
+| found: the figure, with every part                  |    194 |   197 |               25 |    25 |
+| found, but another figure came first                |     26 |    26 |               18 |    18 |
+| drawn, but without a part the explanation points at |      7 |     7 |                1 |     1 |
+| not drawn                                           |     11 |     8 |                4 |     4 |

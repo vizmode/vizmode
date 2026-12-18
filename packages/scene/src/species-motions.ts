@@ -349,6 +349,12 @@ export const MOTION_WORDS: Readonly<
       "concurrent cocurrent countercurrent flow flowing opposite",
     ],
   ],
+  GasExchange: [
+    [
+      "exchange",
+      "exchange exchanges exchanging breathe breathes breathing respiration pass passes passing",
+    ],
+  ],
   Feather: [
     [
       "zip",
@@ -489,6 +495,7 @@ export const SPECIES_MOTIONS: Readonly<
   garden_snail: ["Gastropod", 0, 1, 2],
   garden_strawberry: ["Plant", 0, 1, 2, 6, 7, 9, 10],
   garden_tulip: ["Plant", 0, 1, 2, 9, 10],
+  gas_exchange: ["GasExchange", 0],
   giant_barrel_sponge: ["Sponge", 0],
   giant_green_anemone: ["Cnidarian", 1, 2],
   giant_kelp: ["Plant", 0],

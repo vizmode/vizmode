@@ -586,6 +586,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **New questions held out, 2026-12-18** (#240; notebooks/anatomy.md): the 45 held out from the anatomy search's tuning had been seen, so they joined the open questions, and 48 new ones are in a file of their own, `packages/core/test/anatomy-held-out.ts`, which no one who draws figures or tunes the search opens. The library's first answer shows the thing for 194 of the 232 open ones and 25 of the 48 held out.
 
+**Breathing at the alveolus, 2026-12-18** (#240; notebooks/anatomy.md): a new component, `GasExchange`, and a drawing on it, `gas_exchange`: the wall between an alveolus's air and a capillary's blood, to scale. `exchange` takes one red cell past it, from blue to red, as oxygen goes in and carbon dioxide comes out. Every dot is the same amount of gas, so both can be counted: the blood comes with 6 of 8 oxygens and 21 carbon dioxides and leaves with 8 and 19. The guide is figures/membranes, which says that nothing pumps them. "Heart stent" finds the coronary arteries. The measure finds 197 of 238.
+
 **Known:** E2E's MCP job on main twice got no macOS runner for 15 minutes and was cancelled (not a test failure); a rerun passed each time. The census test is flaky under load (once "no explainer of yours is named…"). Callouts and Bubble don't see each other's labels (the lint warns).
 
 ## Tree

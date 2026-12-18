@@ -143,6 +143,7 @@ import { KillerTCell } from "./killer-cell.ts";
 import { Plasmodium } from "./plasmodium.ts";
 import { Photosynthesis } from "./photosynthesis.ts";
 import { Feather } from "./feather.ts";
+import { GasExchange } from "./gas-exchange.ts";
 import { Gill } from "./gill.ts";
 import { Virus } from "./virus.ts";
 import { MuscleFiber } from "./muscle.ts";
@@ -5065,6 +5066,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Photosynthesis", Photosynthesis],
   ["Feather", Feather],
   ["Gill", Gill],
+  ["GasExchange", GasExchange],
   ["Virus", Virus],
   ["Fungus", Fungus],
   ["Bubble", Bubble],

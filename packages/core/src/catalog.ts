@@ -1338,6 +1338,10 @@ function speciesShare(e: CatalogEntry, q: Query): number {
   const met = (w: string) => asked.some((a) => whole(w, a));
   const kinds = wordsOf(e.kinds ?? "").filter((w) => !WAYS_SAID.has(w));
   let share = kinds.some(met) ? 0.5 : 0;
+  // A query that is the whole name of a part asks for the part, and is met
+  // by its last word in no name: the "basement membrane" is not the
+  // respiratory one.
+  const part = namesPart(e, q);
   // By its title, or another name it goes by: "sea star".
   for (const name of [e.title, ...e.terms]) {
     const words = wordsOf(name).filter((w) => !STOP.has(w));
@@ -1347,7 +1351,7 @@ function speciesShare(e: CatalogEntry, q: Query): number {
     ) {
       return 1;
     }
-    if (words.slice(-1).some(met)) {
+    if (!part && words.slice(-1).some(met)) {
       share = Math.max(
         share,
         0.5 + (0.5 * words.filter(met).length) / words.length,
@@ -1625,6 +1629,11 @@ function wholeSystem(e: CatalogEntry, q: Query): number {
   return 2 / systems.length + Math.min(e.regions?.length ?? 0, 6) / 2;
 }
 
+/** Whether one of an entry's plain names is the whole of what is asked. */
+function isCalled(e: CatalogEntry, q: Query): boolean {
+  return e.terms.some((t) => wordsOf(t).join("_") === q.asName);
+}
+
 /** How well an entry answers a query: 0 for not at all. */
 export function scoreOf(e: CatalogEntry, q: Query): number {
   const cols = columns(e);
@@ -1643,8 +1652,10 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
   const conditions = conditionsMet(e, q);
   // One named by its kind, as the plant cell of the kind "cell", is one
   // of those, and the rest of its names say whose: no answer to "plants"
-  // before a plant.
+  // before a plant. Asked for by one of them whole, as the cell membrane is
+  // by "plasma membrane", it is what is asked for.
   const whose =
+    !isCalled(e, q) &&
     words.name.includes(e.kind) &&
     !q.words.some((g) => g.some((alt) => meets(e.kind, alt)));
   for (const group of q.words) {
@@ -1786,7 +1797,7 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
   score -= SUBJECT * missed;
   if (q.asName === e.name) {
     score += 50;
-  } else if (e.terms.some((t) => wordsOf(t).join("_") === q.asName)) {
+  } else if (isCalled(e, q)) {
     // The whole of what is asked is one of its plain names, and no words
     // met here and there: "T cells" are lymphocytes, and no muscle's cell
     // with its T tubules.

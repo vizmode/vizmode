@@ -85,6 +85,10 @@ const DISK = "https://medlineplus.gov/herniateddisk.html";
 const TUBE = "https://medlineplus.gov/ency/article/003449.htm";
 /** "Breathing tube (intubation)." */
 const BREATHING = "https://medlineplus.gov/ency/article/000605.htm";
+/** "Angioplasty and stent placement - heart." */
+const STENT = "https://medlineplus.gov/ency/article/007473.htm";
+/** "Coronary stents", among its other names. */
+const STENTS = "https://medlineplus.gov/ency/article/002303.htm";
 
 export const CONDITIONS: readonly Condition[] = [
   // The heart and vessels.
@@ -450,7 +454,10 @@ export const CONDITIONS: readonly Condition[] = [
     ["heart bypass", "coronary artery bypass", "CABG"],
     "Coronary artery",
   ),
-  c("NCIT:C100080", ["cardiac stent placement"], "Coronary artery"),
+  also(
+    { "heart stent": STENT, "coronary stent": STENTS },
+    c("NCIT:C100080", ["cardiac stent placement"], "Coronary artery"),
+  ),
   // What is replaced is the ends of its bones, and the kneecap's back.
   t(
     "NCIT:C157897",

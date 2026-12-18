@@ -494,6 +494,13 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       words: "concurrent cocurrent countercurrent flow flowing opposite",
     },
   ],
+  GasExchange: [
+    {
+      set: { exchange: 2 },
+      words:
+        "exchange exchanges exchanging breathe breathes breathing respiration pass passes passing",
+    },
+  ],
   // Only one whose barbs hook together has a vane to zip.
   Feather: [
     {

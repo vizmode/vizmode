@@ -1570,4 +1570,47 @@ export const QUESTIONS: readonly Question[] = [
     "visual_pathway",
     "",
   ),
+  // Breathing at the alveolus, written before it was drawn.
+  q(
+    "student",
+    "chest",
+    "how oxygen passes from the air into the blood",
+    "gas_exchange",
+    "oxygen redCells",
+  ),
+  q(
+    "student",
+    "chest",
+    "how carbon dioxide leaves the blood",
+    "gas_exchange",
+    "carbonDioxide",
+  ),
+  q(
+    "student",
+    "chest",
+    "why blood turns red in the lungs",
+    "gas_exchange",
+    "redCells",
+  ),
+  q(
+    "medical",
+    "chest",
+    "the respiratory membrane",
+    "gas_exchange pulmonary_alveolus",
+    "basementMembrane|alveolar_wall",
+  ),
+  q(
+    "student",
+    "chest",
+    "how the alveoli work",
+    "gas_exchange pulmonary_alveolus",
+    "redCells|capillaries",
+  ),
+  q(
+    "patient",
+    "chest",
+    "what happens to oxygen in the lungs",
+    "gas_exchange pulmonary_alveolus",
+    "oxygen|capillaries",
+  ),
 ];

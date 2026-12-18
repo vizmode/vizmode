@@ -374,6 +374,8 @@ const FIGURES: [string, Record<string, unknown>][] = [
   ["Gill", { view: "filament" }],
   ["Gill", { view: "lamella" }],
   ["Gill", { view: "lamella", flow: "same", exchange: 2 }],
+  ["GasExchange", {}],
+  ["GasExchange", { exchange: 1 }],
   ["Feather", {}],
   ["Feather", { closeup: true, zip: 1 }],
   ["Feather", { form: "contour", closeup: true, zip: 2 }],

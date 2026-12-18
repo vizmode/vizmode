@@ -34,7 +34,8 @@ export const SPECIES_KIND = "species";
  * The plans whose assets are another kind: an animal cell is no species,
  * though it is data a plan draws by name as a species is, so every cell
  * is filed as a "cell", a single-celled organism's too, with its taxon
- * among its terms. A feather and a gill are no species' own either.
+ * among its terms. A feather, a gill and an alveolus's wall, where many
+ * cells meet, are no species' own either.
  */
 const PLAN_KINDS: Readonly<Record<string, string>> = {
   Cell: "cell",
@@ -55,6 +56,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Virus: "virus",
   Feather: "feather",
   Gill: "gill",
+  GasExchange: "alveolus",
 };
 
 /** The kind a plan's assets are filed under, which is also its word. */
@@ -79,7 +81,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -774,6 +776,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Photosynthesis: ["color"],
   Feather: ["form", "color"],
   Gill: ["color"],
+  GasExchange: ["scaleBar"],
   Virus: [
     "form",
     "size",
@@ -3016,6 +3019,19 @@ export const PLAN_PARTS: Readonly<
     ["markedWater", "one parcel of water, followed"],
     ["markedBlood", "one parcel of blood, followed"],
   ],
+  GasExchange: [
+    ["redCells", "red blood cells (blue coming, red going)"],
+    ["oxygen", "oxygen"],
+    ["carbonDioxide", "carbon dioxide"],
+    ["typeOneCells", "type I cells, the alveolus's lining"],
+    ["basementMembrane", "basement membrane"],
+    ["capillaryWall", "wall of the capillary (its endothelium)"],
+    ["plasma", "plasma"],
+    ["thickSide", "the capillary's other side, with fibers in it"],
+    ["markedCell", "one red blood cell, followed"],
+    ["bloodFlow", "which way the blood flows"],
+    ["scaleBar", "scale bar"],
+  ],
   Virus: [
     [
       "capsid",
@@ -3487,6 +3503,7 @@ export const PLAN_SHOWS: Readonly<
     { view: "chloroplast", make: 2 },
   ],
   Feather: [{ closeup: true }, { zip: 2 }],
+  GasExchange: [{ exchange: 1 }],
   Gill: [{ view: "arch" }, { view: "filament" }, { view: "lamella" }],
   Virus: [
     { whole: true },

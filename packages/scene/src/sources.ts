@@ -3327,6 +3327,22 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts only; nothing of it is copied",
     note: "how long the strands of each cycle of PCR are",
   },
+  binks_physiology: {
+    id: "binks_physiology",
+    title: "Pulmonary Physiology for Pre-Clinical Students",
+    by: "A. Binks, Virginia Tech Carilion School of Medicine",
+    url: "https://med.libretexts.org/Courses/Virginia_Tech_Carilion_School_of_Medicine/Pulmonary_Physiology_for_Pre-Clinical_Students_(Binks)",
+    license: "facts only; nothing of it is copied",
+    note: "how long blood takes past an alveolus, and how soon it is full",
+  },
+  deranged_physiology: {
+    id: "deranged_physiology",
+    title: "Deranged Physiology",
+    by: "A. Yartsev",
+    url: "https://derangedphysiology.com",
+    license: "facts only; nothing of it is copied",
+    note: "the gas in blood that comes back to the lungs",
+  },
   openstax_biology: {
     id: "openstax_biology",
     title: "Biology 2e",

@@ -113,7 +113,7 @@ export const CONDITION_NAMES: readonly (readonly string[])[] = [
   ["chest tube"],
   ["lumbar puncture", "spinal tap"],
   ["heart bypass", "coronary artery bypass", "CABG"],
-  ["cardiac stent placement"],
+  ["cardiac stent placement", "heart stent", "coronary stent"],
   ["knee replacement"],
   ["appendectomy"],
   ["C-section", "cesarean section"],
