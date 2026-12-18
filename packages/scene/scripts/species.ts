@@ -114,6 +114,7 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     belly: "belly",
     foot: "front foot",
     tail: "tip of the tail",
+    casque: "top of the casque",
   },
   Insect: {
     head: "top of the head",

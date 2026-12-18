@@ -186,6 +186,12 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "iris",
     "tongue",
     "claws",
+    "casque",
+    "prehensile",
+    "reach",
+    "displayColor",
+    "displayAccent",
+    "displayBelly",
   ],
   Insect: [
     "antennae",
@@ -984,6 +990,7 @@ export const PLAN_PARTS: Readonly<
     ["tongue", "tongue"],
     ["dewlap", "dewlap"],
     ["frill", "frill"],
+    ["casque", "casque"],
     ["crest", "crest"],
     ["scutes", "scutes"],
     ["body", "body"],
@@ -2150,6 +2157,7 @@ export const PLAN_SHOWS: Readonly<
   Reptile: [
     { mood: "alert" },
     { mood: "threatening" },
+    { shoot: 0.3 },
     { organ: "heart" },
     { organ: "palate" },
   ],

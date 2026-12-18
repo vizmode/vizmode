@@ -68,6 +68,8 @@ import {
   VIEWS,
   add3,
   cameraOf,
+  dot3,
+  toViewer,
   capsule,
   depthOf,
   drawOrder,
@@ -75,6 +77,7 @@ import {
   drawsPart,
   facingAt,
   framed,
+  lerp3,
   norm3,
   onRun,
   piecesBetween,
@@ -119,6 +122,14 @@ const LIPS = 104;
 const BELLY = 122;
 /** How high the high walk holds the shoulder's root, in leg lengths. */
 const HIGH = 1;
+/**
+ * A branch to stand on (notebooks/assets.md, "the veiled chameleon"):
+ * its radius in the trunk's half widths, how high the legs hold the
+ * body over it in leg lengths, and how far each foot is set ahead or
+ * behind its pair along it, in leg lengths, near fore and far hind
+ * forward, so the far legs show between the near ones.
+ */
+const BRANCH = { radius: 0.62, stand: 0.62, stagger: 0.2 } as const;
 
 // ----- The build ------------------------------------------------------------
 
@@ -128,8 +139,14 @@ export const REPTILE_HEADS = [
   "crocodile",
   "alligator",
   "gecko",
+  "chameleon",
 ] as const;
-export const REPTILE_FEET = ["claws", "pads", "webbed"] as const;
+/**
+ * The feet: clawed toes, a gecko's pads, a crocodilian's webbed hind
+ * feet, or a chameleon's grasping feet, the toes bound in two bundles
+ * that close on a branch from either side (zygodactyl).
+ */
+export const REPTILE_FEET = ["claws", "pads", "webbed", "grasping"] as const;
 export const REPTILE_MARKINGS = [
   "none",
   "spots",
@@ -158,13 +175,29 @@ export interface ReptileFeeling {
   readonly display: number;
   /** The tongue out. */
   readonly tongue: number;
+  /** A prehensile tail coiled, 0 out straight to 1 rolled up. */
+  readonly coil: number;
 }
 
 export const REPTILE_MOOD_TABLE: Readonly<Record<string, ReptileFeeling>> = {
-  calm: { raise: 0.35, head: 0.15, gape: 0, display: 0, tongue: 0 },
-  alert: { raise: 0.7, head: 0.6, gape: 0, display: 0.25, tongue: 1 },
-  basking: { raise: 0, head: 0.05, gape: 0, display: 0, tongue: 0 },
-  threatening: { raise: 1, head: 0.35, gape: 1, display: 1, tongue: 0 },
+  calm: { raise: 0.35, head: 0.15, gape: 0, display: 0, tongue: 0, coil: 1 },
+  alert: {
+    raise: 0.7,
+    head: 0.6,
+    gape: 0,
+    display: 0.25,
+    tongue: 1,
+    coil: 0.6,
+  },
+  basking: { raise: 0, head: 0.05, gape: 0, display: 0, tongue: 0, coil: 0.5 },
+  threatening: {
+    raise: 1,
+    head: 0.35,
+    gape: 1,
+    display: 1,
+    tongue: 0,
+    coil: 1,
+  },
 };
 export const REPTILE_MOODS = Object.keys(REPTILE_MOOD_TABLE);
 
@@ -179,6 +212,12 @@ interface Proportions {
   readonly crest: number;
   readonly dewlap: number;
   readonly marks: number;
+  /** The trunk's depth, back to belly, over a lizard's. */
+  readonly depth: number;
+  /** How far the back arches over the trunk, in the trunk's half widths. */
+  readonly arch: number;
+  /** A casque's height. */
+  readonly casque: number;
 }
 
 export interface ReptileColors {
@@ -190,6 +229,13 @@ export interface ReptileColors {
   readonly iris: string;
   readonly tongue: string;
   readonly claws: string;
+}
+
+/** The colors a display turns the skin, its marks and its belly to. */
+export interface DisplayColors {
+  readonly skin?: string;
+  readonly accent?: string;
+  readonly belly?: string;
 }
 
 export interface ReptileBuild {
@@ -218,6 +264,21 @@ export interface ReptileBuild {
   readonly open: number | undefined;
   readonly view: (typeof VIEWS)[number];
   readonly facing: "right" | "left";
+  /** A chameleon's casque, the helmet of bone over the back of its head. */
+  readonly casque: boolean;
+  /** A tail that coils and grips. */
+  readonly prehensile: boolean;
+  /** Standing on a branch, its feet on top. */
+  readonly branch: boolean;
+  /** Turret eyes turned, each in degrees forward of square to its side. */
+  readonly gaze: number;
+  readonly gazeFar: number;
+  /** Counts of the eyes looking round, each on its own. */
+  readonly scan: number;
+  /** Counts of a projectile tongue shot out and drawn back. */
+  readonly shoot: number;
+  /** How far the tongue reaches, in snout-vent lengths. */
+  readonly reach: number;
   readonly turn?: {
     readonly squash: number;
     readonly about: number;
@@ -274,6 +335,16 @@ const HEADS = {
     eyeAt: 0.52,
     eyeTheta: 66,
     eye: 0.4,
+  },
+  // Narrow and deep, no neck to speak of, the eyes on turrets.
+  chameleon: {
+    len: 0.085,
+    wide: 0.62,
+    flat: 1.6,
+    neck: 0.015,
+    eyeAt: 0.5,
+    eyeTheta: 58,
+    eye: 0.8,
   },
 } as const;
 
@@ -369,14 +440,41 @@ function widthAt(b: ReptileBuild, pl: Plan, s: number): number {
   return lerp(base, 0.03, libm.pow(u, 0.85));
 }
 
-/** The half depth at s, in R. */
+/** A trunk's depth against its width, before `proportions.depth`. */
+function trunkFlat(b: ReptileBuild): number {
+  return crocodilian(b) ? 0.62 : b.head === "gecko" ? 0.6 : 0.78;
+}
+
+/**
+ * The half depth of a deepened trunk (`proportions.depth`) at s, from
+ * the back of the head to the hips: it swells out of the head's depth to
+ * its own at the middle and draws in to the tail's, so the back runs in
+ * one line from the nape to the tail. Deepened evenly end to end, it
+ * would stand up behind the head as a step and hide a casque.
+ */
+function deepAt(b: ReptileBuild, pl: Plan, s: number): number {
+  const full = trunkFlat(b) * b.q.depth * pl.R;
+  const at = (u: number): number => lerp(pl.sh, pl.hip, u);
+  const past = pl.hip + 1e-9;
+  return profile([
+    [pl.hl, widthAt(b, pl, pl.hl) * HEADS[b.head].flat * pl.R],
+    [at(0.4), full],
+    [at(0.5), full],
+    [pl.hip, depthAt(b, pl, past, widthAt(b, pl, past) * pl.R)],
+  ])(s);
+}
+
+/** The half depth at s, `w` the half width there. */
 function depthAt(b: ReptileBuild, pl: Plan, s: number, w: number): number {
   const h = HEADS[b.head];
+  if (b.q.depth !== 1 && s > pl.hl && s <= pl.hip) {
+    return deepAt(b, pl, s);
+  }
   if (s <= pl.sh) {
     return w * h.flat;
   }
   if (s <= pl.hip) {
-    return w * (crocodilian(b) ? 0.62 : b.head === "gecko" ? 0.6 : 0.78);
+    return w * trunkFlat(b);
   }
   // A crocodile's tail is deep and narrow, a paddle; a lizard's round.
   const u = (s - pl.hip) / (1 - pl.hip);
@@ -394,18 +492,61 @@ interface Motion {
   readonly open: number;
   readonly tongue: number;
   readonly lash: number;
+  /** A projectile tongue's reach now, 0 in to 1 at its full reach. */
+  readonly shot: number;
+  /** Each turret eye's turn forward of square and up, in degrees: near, then far. */
+  readonly eyes: readonly (readonly [number, number])[];
+}
+
+/**
+ * A shot of the tongue (`shoot`), as a share of a count: out fast to
+ * its full reach, held there a moment, and drawn back more slowly,
+ * the eyes turned forward together while it flies.
+ */
+const SHOT = { out: 0.3, hold: 0.4 } as const;
+
+function shotOf(b: ReptileBuild): { ext: number; aim: number } {
+  if (b.shoot === 0) {
+    return { ext: 0, aim: 0 };
+  }
+  const p = cycle(b.shoot).phase;
+  const ext =
+    p < SHOT.out
+      ? smoothstep(p / SHOT.out)
+      : p < SHOT.hold
+        ? 1
+        : 1 - smoothstep((p - SHOT.hold) / (1 - SHOT.hold));
+  return {
+    ext,
+    aim: smoothstep(p / 0.1) * (1 - smoothstep((p - 0.8) / 0.2)),
+  };
 }
 
 function motionOf(b: ReptileBuild): Motion {
   const f = b.feeling;
   const flick = cycle(b.flick).phase;
   const out = b.flick === 0 ? 0 : libm.sin(Math.PI * flick);
+  const shot = shotOf(b);
+  // Looking round, each eye on its own: the near one forward and back
+  // once a count and up and down twice, the far one the other way.
+  const q = cycle(b.scan).phase;
+  const sweep = (a: number, k: number): number =>
+    b.scan === 0 ? 0 : a * libm.sin(2 * Math.PI * k * q);
+  const aimed = (yaw: number, pitch: number): [number, number] => [
+    lerp(yaw, 80, shot.aim),
+    lerp(pitch, 0, shot.aim),
+  ];
   return {
     phase: cycle(b.stride).phase,
     walking: b.stride === 0 ? 0 : 1,
-    open: clamp(b.open ?? f.gape),
+    open: Math.max(clamp(b.open ?? f.gape), 0.45 * Math.min(1, 4 * shot.ext)),
     tongue: Math.max(b.head === "monitor" ? f.tongue : 0, out),
     lash: b.flick === 0 ? 0 : libm.sin(4 * Math.PI * flick),
+    shot: shot.ext,
+    eyes: [
+      aimed(b.gaze + sweep(60, 1), sweep(22, 2)),
+      aimed(b.gazeFar - sweep(50, 2), sweep(-26, 1)),
+    ],
   };
 }
 
@@ -448,8 +589,11 @@ function bodyOf(b: ReptileBuild, mo: Motion): Body {
   // The high walk stands the trunk on legs all but straight under it,
   // the shoulder's root a quarter of its depth below its middle; the
   // belly run lays it on the ground; a sprawl raises it with the mood.
-  const lift =
-    b.gait === "high"
+  // On a branch the legs stand under the body, as in the high walk,
+  // the more upright the higher the mood holds it.
+  const lift = b.branch
+    ? (BRANCH.stand + 0.2 * f.raise) * pl.leg - 0.5 * trunkRy
+    : b.gait === "high"
       ? HIGH * pl.leg - 0.75 * trunkRy
       : b.gait === "belly"
         ? 0
@@ -462,7 +606,11 @@ function bodyOf(b: ReptileBuild, mo: Motion): Body {
   // Standing high, the trunk hardly bends; sliding on its belly, the
   // body swims, as it does in the water.
   const bend =
-    b.gait === "high" ? 3 : b.gait === "belly" ? 14 : 9 * (1 - 0.4 * f.raise);
+    b.gait === "high" || b.branch
+      ? 3
+      : b.gait === "belly"
+        ? 14
+        : 9 * (1 - 0.4 * f.raise);
   const yaw: number[] = s.map((x) => {
     if (x <= pl.sh) {
       // The head held to its line: the neck turns against the trunk.
@@ -496,7 +644,10 @@ function bodyOf(b: ReptileBuild, mo: Motion): Body {
       return H + headUp * smoothstep(u * 1.6);
     }
     if (x <= pl.hip) {
-      return H;
+      return b.q.arch === 0
+        ? H
+        : H +
+            b.q.arch * R * libm.sin((Math.PI * (x - pl.sh)) / (pl.hip - pl.sh));
     }
     const u = (x - pl.hip) / (1 - pl.hip);
     // The tail's base held off the ground, sloping down to drag along it.
@@ -505,9 +656,46 @@ function bodyOf(b: ReptileBuild, mo: Motion): Body {
   // Centered on the trunk, the snout toward +x.
   const mid = Math.round(n * ((pl.sh + pl.hip) / 2));
   const [cx, cy] = xy[mid]!;
-  const pts: V3[] = xy.map(([x, y], i) => [x - cx, y - cy, zAt(s[i]!, i)]);
+  let pts: V3[] = xy.map(([x, y], i) => [x - cx, y - cy, zAt(s[i]!, i)]);
+  const coil = b.prehensile ? f.coil : 0;
+  if (coil > 0) {
+    pts = coiled(pts, s, pl, coil);
+  }
   const st = framed(pts, rx, ry, mid);
   return { st, pl, legs: legsOf(b, mo, pl, st) };
+}
+
+/**
+ * A prehensile tail rolled up under itself (notebooks/assets.md, "the
+ * veiled chameleon"): each segment past the hips turned down about
+ * the body's side axis, the more the further down the tail, so it
+ * curls back, down, forward and up into a spiral that tightens to the
+ * tip. Each segment keeps its length.
+ */
+const COIL = { turn: 720, power: 2.2 } as const;
+
+function coiled(
+  pts: readonly V3[],
+  s: readonly number[],
+  pl: Plan,
+  coil: number,
+): V3[] {
+  const out = pts.slice();
+  const axis: V3 = [0, -1, 0];
+  for (let i = 1; i < pts.length; i++) {
+    if (s[i]! <= pl.hip) {
+      continue;
+    }
+    const u = (s[i]! - pl.hip) / (1 - pl.hip);
+    const seg = sub3(pts[i]!, pts[i - 1]!);
+    const turned = rotate3(
+      seg,
+      axis,
+      coil * COIL.turn * libm.pow(u, COIL.power),
+    );
+    out[i] = add3(out[i - 1]!, turned);
+  }
+  return out;
 }
 
 /** The station nearest s along the body. */
@@ -519,6 +707,22 @@ function stationAt(pl: Plan, st: readonly Station[], s: number): Station {
     }
   }
   return st[best]!;
+}
+
+/** A point on the body's surface at s along it, between its stations, `theta` degrees round from the back. */
+function alongBody(
+  pl: Plan,
+  st: readonly Station[],
+  s: number,
+  theta: number,
+  grow = 1,
+): V3 {
+  let i = 0;
+  while (i < pl.s.length - 2 && pl.s[i + 1]! < s) {
+    i++;
+  }
+  const v = clamp((s - pl.s[i]!) / (pl.s[i + 1]! - pl.s[i]!));
+  return onRun([st[i]!, st[i + 1]!], v, theta, grow);
 }
 
 /**
@@ -536,7 +740,7 @@ function legsOf(
   const out: Leg[] = [];
   const gait = b.gait;
   const step =
-    gait === "high"
+    gait === "high" || b.branch
       ? 0.8 * pl.leg
       : gait === "belly"
         ? 1.05 * pl.leg
@@ -565,8 +769,9 @@ function legsOf(
       // the belly; ahead of the shoulder, behind the hip.
       // In the high walk the feet are under the body, just outside its
       // edge; in the belly run they row wide of it.
-      const wide =
-        gait === "high"
+      const wide = b.branch
+        ? 0
+        : gait === "high"
           ? at.rx * 0.82
           : gait === "belly"
             ? at.rx * 0.3 + pl.leg * 1.15
@@ -575,25 +780,38 @@ function legsOf(
       // more so the lower it lies, as a basking lizard's are; standing
       // high, each foot under its shoulder or hip.
       const low = 1 - f.raise;
-      const lead =
-        gait === "high"
+      const lead = b.branch
+        ? ((name === "fore" ? 0.12 : -0.08) +
+            BRANCH.stagger *
+              (side === -1 ? 1 : -1) *
+              (name === "fore" ? 1 : -1)) *
+          pl.leg
+        : gait === "high"
           ? (name === "fore" ? 0.12 : -0.08) * pl.leg
           : gait === "belly"
             ? (name === "fore" ? 0.35 : -0.75) * pl.leg
             : (name === "fore" ? 0.5 + 0.2 * low : -0.45 - 0.35 * low) * pl.leg;
       const ahead = norm3([at.t[0], at.t[1], 0]);
       const outward = norm3([at.l[0] * side, at.l[1] * side, 0]);
-      const foot = add3(
+      const planted = add3(
         add3([at.p[0], at.p[1], 0], scale3(outward, wide)),
         add3(scale3(ahead, lead + along), [0, 0, lift]),
       );
+      // On a branch every foot grips its top, on its line.
+      const foot: V3 = b.branch ? [planted[0], 0, planted[2]] : planted;
       const upper = 0.52 * pl.leg * 1.12;
       const lower = 0.48 * pl.leg * 1.12;
       // The elbow out and back, the knee out and forward, both up, and
       // on the belly less, so they stay below the back; standing high, the elbow back and the knee forward, as a
       // mammal's are, turned a little out.
-      const pole =
-        gait === "high"
+      // On a branch the elbow out and back and the knee out and forward,
+      // gripping it from above.
+      const pole = b.branch
+        ? add3(
+            add3(scale3(outward, 1), [0, 0, 0.15]),
+            scale3(ahead, name === "fore" ? -0.7 : 0.7),
+          )
+        : gait === "high"
           ? add3(
               add3(scale3(outward, 0.35), [0, 0, 0.1]),
               scale3(ahead, name === "fore" ? -1 : 1),
@@ -878,10 +1096,11 @@ function drawHead(
     }
     out.push(group({ key: "teeth" }, teeth));
   }
-  // The ear opening behind the jaw's angle; a crocodile's is a slit under a lid.
+  // The ear opening behind the jaw's angle; a crocodile's is a slit under
+  // a lid. A chameleon has none.
   const earAt = 0.97;
   const earTheta = side * (crocodilian(b) ? 58 : 90);
-  if (facingAt(cam, st[HEAD]!, earTheta) > 0.15) {
+  if (b.head !== "chameleon" && facingAt(cam, st[HEAD]!, earTheta) > 0.15) {
     const p = project(cam, onRun(st, earAt, earTheta));
     const r = 0.2 * st[HEAD]!.rx;
     headEls.push(
@@ -927,6 +1146,9 @@ function drawHead(
     }
   }
   out.push(group({ key: "head" }, headEls));
+  if (b.casque) {
+    out.push(drawCasque(b, cam, body, skin));
+  }
   // The eyes, on top of a crocodile's head, on a lizard's sides.
   const eyes: Element[] = [];
   for (const sd of [-1, 1] as const) {
@@ -942,6 +1164,16 @@ function drawHead(
     const c0 = project(cam, st[i]!.p);
     const up = project(cam, add3(st[i]!.p, st[i]!.u));
     const upAng = (libm.atan2(up[1] - c0[1], up[0] - c0[0]) * 180) / Math.PI;
+    if (b.head === "chameleon") {
+      const [yaw, pitch] = mo.eyes[sd < 0 ? 0 : 1]!;
+      eyes.push(
+        group(
+          { key: sd > 0 ? "eyeFar" : "eye", at },
+          turretEye(b, cam, st[i]!, th, R, squash, upAng, yaw, pitch, skin),
+        ),
+      );
+      continue;
+    }
     const parts: Element[] = [];
     if (crocodilian(b)) {
       // The raised bony orbit it looks out from.
@@ -994,7 +1226,273 @@ function drawHead(
   if (mo.tongue > 0.02) {
     out.push(drawTongue(b, cam, st, mo));
   }
+  if (mo.shot > 0.005) {
+    out.push(drawShot(b, cam, body, mo));
+  }
   return group({ key: "skull" }, out);
+}
+
+/**
+ * A chameleon's casque, the helmet of bone rising over the back of its
+ * head (notebooks/assets.md, "the veiled chameleon"): a blade on the
+ * midline, its front edge sweeping up from over the snout to a peak
+ * above the jaw's joint, its back edge falling in a hollow curve to the
+ * nape. Along the body in head lengths; its height, in head lengths, is
+ * the casque's own, from the top of the skull under it, not from the
+ * mouth.
+ */
+const CASQUE = {
+  from: 0.12,
+  peak: 1,
+  nape: 1.5,
+  height: 0.85,
+  /** Its root just inside the skull's top, so the head under it is the head's. */
+  root: 0.94,
+} as const;
+
+/** The casque's edge from the snout over its peak to the nape, its peak, and its root along the top of the head and neck. */
+function casqueEdge(
+  b: ReptileBuild,
+  body: Body,
+): { top: V3[]; root: V3[]; peak: V3 } {
+  const { st, pl } = body;
+  // Rigid with the skull, whichever way the head is held.
+  const back = st[HEAD]!;
+  const ahead = norm3(sub3(st[0]!.p, back.p));
+  const up = norm3(sub3(back.u, scale3(ahead, dot3(back.u, ahead))));
+  const unit = pl.hl * pl.L;
+  const height = CASQUE.height * b.q.casque * unit;
+  const top: V3[] = [];
+  const root: V3[] = [];
+  for (let i = 0; i <= 20; i++) {
+    const v = i / 20;
+    const s = lerp(CASQUE.from, CASQUE.peak, v) * pl.hl;
+    // Along the snout at first, then steeply, easing over at the peak.
+    const rise = v * v * (2.5 - 1.5 * v);
+    top.push(add3(alongBody(pl, st, s, 0), scale3(up, height * rise)));
+    root.push(alongBody(pl, st, s, 0, CASQUE.root));
+  }
+  const peak = top[20]!;
+  const nape = alongBody(pl, st, CASQUE.nape * pl.hl, 0);
+  const before = alongBody(pl, st, (CASQUE.nape - 0.1) * pl.hl, 0);
+  const line = norm3(sub3(before, nape));
+  const bend = [
+    peak,
+    add3(peak, scale3(ahead, -0.12 * unit)),
+    add3(nape, scale3(line, 0.4 * unit)),
+    nape,
+  ] as const;
+  for (let i = 1; i <= 16; i++) {
+    const v = i / 16;
+    const w = 1 - v;
+    const k = [w * w * w, 3 * w * w * v, 3 * w * v * v, v * v * v];
+    top.push(
+      bend.reduce<V3>((p, q, j) => add3(p, scale3(q, k[j]!)), [0, 0, 0]),
+    );
+    const s = lerp(CASQUE.peak, CASQUE.nape, v) * pl.hl;
+    root.push(alongBody(pl, st, s, 0, CASQUE.root));
+  }
+  return { top, root, peak };
+}
+
+function drawCasque(
+  b: ReptileBuild,
+  cam: Camera,
+  body: Body,
+  skin: string,
+): Element {
+  const { top, root, peak } = casqueEdge(b, body);
+  const side = body.st[HEAD]!.l;
+  const half = 0.16 * body.st[HEAD]!.rx;
+  const n = top.length - 1;
+  // The ridge narrows to nothing at either end.
+  const edge = (sd: number): Vec[] =>
+    top.map((p, i) =>
+      project(
+        cam,
+        add3(p, scale3(side, sd * half * Math.min(1, i / 5, (n - i) / 5))),
+      ),
+    );
+  // The bony ridge up the near side, from behind the eye to the peak,
+  // where the temple's arch meets the blade.
+  const near = nearSide(cam, body.st);
+  const foot = onRun(body.st.slice(0, HEAD + 1), 0.74, near * 62);
+  const high = lerp3(root[20]!, peak, 0.9);
+  const mid = add3(
+    lerp3(foot, high, 0.5),
+    scale3(
+      norm3(sub3(body.st[HEAD]!.p, body.st[0]!.p)),
+      0.1 * body.pl.hl * body.pl.L,
+    ),
+  );
+  const temple = Array.from({ length: 9 }, (_, i): Vec => {
+    const v = i / 8;
+    return project(cam, lerp3(lerp3(foot, mid, v), lerp3(mid, high, v), v));
+  });
+  return group({ key: "casque" }, [
+    polygon(
+      [...top, ...root.slice().reverse()].map((p) => project(cam, p)),
+      { key: "blade", fill: skin, stroke: null },
+    ),
+    polygon([...edge(1), ...edge(-1).reverse()], {
+      key: "ridge",
+      fill: toned(skin, 0.1),
+      stroke: null,
+    }),
+    ...(facingAt(cam, body.st[HEAD]!, near * 90) > 0.5
+      ? [
+          path(P.polyline(temple), {
+            key: "temple",
+            color: toned(skin, -0.1),
+            width: 0.014,
+            cap: "round",
+            join: "round",
+          }),
+        ]
+      : []),
+  ]);
+}
+
+/** The casque's peak, for its anchor and the box. */
+function casqueTop(b: ReptileBuild, body: Body): V3 {
+  return casqueEdge(b, body).top.reduce((a, c) => (c[2] > a[2] ? c : a));
+}
+
+/**
+ * A chameleon's turret eye: a cone of scaly lid round a small opening,
+ * turned `yaw` degrees forward of square to its side and `pitch` up, so
+ * each eye looks its own way. Drawn about the eye's place.
+ */
+function turretEye(
+  b: ReptileBuild,
+  cam: Camera,
+  x: Station,
+  theta: number,
+  R: number,
+  squash: number,
+  upAng: number,
+  yaw: number,
+  pitch: number,
+  skin: string,
+): Element[] {
+  const center = surface(x, theta);
+  const out = norm3(sub3(surface(x, theta, 1.2), center));
+  const sd = theta < 0 ? -1 : 1;
+  let g = rotate3(out, x.u, -sd * yaw);
+  g = norm3(
+    add3(
+      scale3(g, libm.cos((pitch * Math.PI) / 180)),
+      scale3(x.u, libm.sin((pitch * Math.PI) / 180)),
+    ),
+  );
+  const c = project(cam, center);
+  const along = (k: number): Vec => {
+    const q = project(cam, add3(center, scale3(g, k * TURRET.reach * R)));
+    return [q[0] - c[0], q[1] - c[1]];
+  };
+  const facing = dot3(g, toViewer(cam));
+  const lid = toned(skin, 0.05);
+  const scales = toned(skin, -0.16);
+  const parts: Element[] = [
+    ellipse(R * squash, R, {
+      key: "turret",
+      rotate: upAng - 90,
+      fill: lid,
+      stroke: null,
+    }),
+  ];
+  for (const [n, k] of [0.4, 0.75].entries()) {
+    parts.push(
+      ellipse(R * lerp(1, TURRET.tip, k) * squash, R * lerp(1, TURRET.tip, k), {
+        key: `ring${n}`,
+        at: along(k),
+        rotate: upAng - 90,
+        fill: null,
+        stroke: scales,
+        width: 0.012,
+      }),
+    );
+  }
+  const tip = along(1);
+  const show = Math.max(0.3, facing);
+  parts.push(
+    ellipse(R * TURRET.tip * show, R * TURRET.tip, {
+      key: "tip",
+      at: tip,
+      rotate: upAng - 90,
+      fill: toned(lid, 0.06),
+      stroke: null,
+    }),
+  );
+  if (facing > 0.05) {
+    parts.push(
+      ellipse(R * 0.24 * show, R * 0.24, {
+        key: "iris",
+        at: tip,
+        rotate: upAng - 90,
+        fill: b.colors.iris,
+        stroke: null,
+      }),
+      ellipse(R * 0.14 * show, R * 0.14, {
+        key: "pupil",
+        at: tip,
+        rotate: upAng - 90,
+        fill: DARK,
+        stroke: null,
+      }),
+    );
+  }
+  return parts;
+}
+
+/** How far a turret's opening stands out, and its size, in the eye's radius. */
+const TURRET = { reach: 0.55, tip: 0.42 } as const;
+
+/** The snout-vent length: from the snout to the hips, where the vent is. */
+function svlOf(pl: Plan): number {
+  return pl.hip * pl.L;
+}
+
+/** Where a shot tongue reaches from and to, and its club's radius. */
+function shotOf3(
+  b: ReptileBuild,
+  body: Body,
+  ext: number,
+): { root: V3; tip: V3; r: number } {
+  const st = body.st;
+  const root = onRun(st.slice(0, HEAD + 1), 0.03, 180, 0.4);
+  const dir = norm3(add3(st[1]!.t, scale3(st[1]!.u, -0.08)));
+  return {
+    root,
+    tip: add3(root, scale3(dir, ext * b.reach * svlOf(body.pl))),
+    r: 0.4 * st[HEAD]!.ry,
+  };
+}
+
+/**
+ * A chameleon's tongue shot out of its mouth (notebooks/assets.md, "the
+ * veiled chameleon"): a long shaft, its sticky club at the end, out to
+ * `reach` snout-vent lengths and back over each count of `shoot`.
+ */
+function drawShot(
+  b: ReptileBuild,
+  cam: Camera,
+  body: Body,
+  mo: Motion,
+): Element {
+  const { root, tip, r } = shotOf3(b, body, mo.shot);
+  const a = project(cam, root);
+  const z = project(cam, tip);
+  const color = b.colors.tongue;
+  return group({ key: "tongue" }, [
+    path(P.polyline([a, z]), {
+      key: "shaft",
+      color,
+      width: 0.6 * r,
+      cap: "round",
+    }),
+    circle(r, { key: "club", at: z, fill: toned(color, -0.1), stroke: null }),
+  ]);
 }
 
 /** The tongue: a monitor's long and forked, flicked; a lizard's short. */
@@ -1096,6 +1594,58 @@ function drawRidge(
   return els.length === 0 ? null : group({ key, container: false }, els);
 }
 
+/**
+ * A chameleon's crest: a row of cone scales edge to edge along the back
+ * from the nape to the middle of the tail, each cone's foot on the
+ * back's own line at both its corners, dwindling down the tail.
+ */
+function drawCones(
+  b: ReptileBuild,
+  cam: Camera,
+  body: Body,
+  color: string,
+): Element | null {
+  const { st, pl } = body;
+  const from = CASQUE.nape * pl.hl;
+  const to = lerp(pl.hip, 1, 0.5);
+  const count = 44;
+  const els: Element[] = [];
+  for (let i = 0; i < count; i++) {
+    const s = (k: number): number => lerp(from, to, (i + k) / count);
+    const x = stationAt(pl, st, s(0.5));
+    if (facingAt(cam, x, 0) < -0.3) {
+      continue;
+    }
+    const u = (i + 0.5) / count;
+    const tall =
+      0.62 *
+      pl.R *
+      b.q.crest *
+      lerp(0.5, 1, smoothstep(u / 0.1)) *
+      (1 - 0.8 * u * u);
+    // Square to the back where it stands, which rises and falls against
+    // the spine as the trunk deepens, leaning a little toward the tail.
+    const a = alongBody(pl, st, s(0), 0, 0.985);
+    const z = alongBody(pl, st, s(1), 0, 0.985);
+    const ahead = norm3(sub3(a, z));
+    const up = norm3(sub3(x.u, scale3(ahead, dot3(x.u, ahead))));
+    const tip = add3(
+      alongBody(pl, st, s(0.5), 0),
+      add3(scale3(up, tall), scale3(ahead, -0.3 * tall)),
+    );
+    els.push(
+      polygon([project(cam, a), project(cam, tip), project(cam, z)], {
+        key: `crest${i}`,
+        fill: color,
+        stroke: null,
+      }),
+    );
+  }
+  return els.length === 0
+    ? null
+    : group({ key: "crest", container: false }, els);
+}
+
 function drawDewlap(
   b: ReptileBuild,
   cam: Camera,
@@ -1188,6 +1738,28 @@ function drawLeg(
   const lens =
     leg.name === "fore" ? [0.55, 0.8, 1, 1, 0.75] : [0.5, 0.75, 0.95, 1.2, 0.7];
   const tips: Vec[] = [];
+  if (b.feet === "grasping") {
+    // Two bundles: on a branch the one on its near side, the other
+    // drawn behind it (gripBehind); on the ground both.
+    return group({ key: leg.key }, [
+      capsule(root, joint, leg.r, leg.r * 0.78, "upper", skin, b.outline),
+      capsule(
+        joint,
+        foot,
+        leg.r * 0.78,
+        leg.r * 0.55,
+        "lower",
+        skin,
+        b.outline,
+      ),
+      group(
+        { key: "foot" },
+        grips(b, cam, leg, skin)
+          .filter((g) => !g.behind)
+          .map((g) => g.el),
+      ),
+    ]);
+  }
   // The toes on the ground, fanned forward and out; a hind foot's
   // fourth toe the longest, as a lizard's is.
   const count = crocodilian(b) && leg.name === "hind" ? 4 : 5;
@@ -1257,6 +1829,147 @@ function drawLeg(
     group({ key: "foot" }, footEls),
   ]);
 }
+
+/**
+ * A grasping foot's two bundles of toes (zygodactyl): on a forefoot
+ * three toes bound together on the inner side and two on the outer, on
+ * a hind foot two inner and three outer. On a branch each closes round
+ * it from its side, the bundle on the far side behind it; on the
+ * ground they part forward and back.
+ */
+function grips(
+  b: ReptileBuild,
+  cam: Camera,
+  leg: Leg,
+  skin: string,
+): { el: Element; behind: boolean }[] {
+  const out: { el: Element; behind: boolean }[] = [];
+  const rb = branchRadius(b);
+  const above = cam.sin > 0.9;
+  for (const inner of [true, false]) {
+    const toes = (leg.name === "fore") === inner ? 3 : 2;
+    const width = leg.r * (0.5 + 0.2 * toes);
+    // The inner bundle reaches across to the side away from its leg.
+    const sd = inner ? -leg.side : leg.side;
+    const pts: V3[] = [];
+    if (b.branch) {
+      const r = rb + width / 2;
+      for (let i = 0; i <= 8; i++) {
+        const a = ((GRIP.wrap * i) / 8) * (Math.PI / 180);
+        pts.push([
+          leg.foot[0] + (inner ? 1 : -1) * 0.25 * width * (i / 8),
+          sd * r * libm.sin(a),
+          -rb + r * libm.cos(a),
+        ]);
+      }
+    } else {
+      const dir = inner ? leg.ahead : scale3(leg.ahead, -1);
+      for (let i = 0; i <= 4; i++) {
+        const k = (GRIP.ground * leg.r * i) / 4;
+        pts.push(
+          add3(
+            add3(leg.foot, scale3(dir, k)),
+            scale3(leg.out, sd * leg.side * 0.25 * k),
+          ),
+        );
+      }
+    }
+    const flat = pts.map((p) => project(cam, p));
+    const tip = flat[flat.length - 1]!;
+    const prev = flat[flat.length - 2]!;
+    const d = Math.hypot(tip[0] - prev[0], tip[1] - prev[1]) || 1;
+    const claw: Vec = [
+      tip[0] + ((tip[0] - prev[0]) / d) * width * 0.6,
+      tip[1] + ((tip[1] - prev[1]) / d) * width * 0.6,
+    ];
+    out.push({
+      el: group({ key: inner ? "inner" : "outer" }, [
+        path(P.polyline(flat), {
+          key: "toes",
+          color: skin,
+          width,
+          cap: "round",
+          join: "round",
+        }),
+        path(P.polyline([tip, claw]), {
+          key: "claws",
+          color: b.colors.claws,
+          width: width * 0.4,
+          cap: "round",
+        }),
+      ]),
+      behind: b.branch && !above && sd === 1,
+    });
+  }
+  return out;
+}
+
+/**
+ * How far a grasping foot's bundles close round the branch, in degrees
+ * from its top, and how long they reach on the ground, in the leg's
+ * thicknesses.
+ */
+const GRIP = { wrap: 80, ground: 1.9 } as const;
+
+/** The bundles a grasping foot closes round the far side of its branch. */
+function gripBehind(
+  b: ReptileBuild,
+  cam: Camera,
+  leg: Leg,
+  tone: Tone,
+  k: number,
+): Element | null {
+  const els = grips(b, cam, leg, tone(b.colors.skin, k))
+    .filter((g) => g.behind)
+    .map((g) => g.el);
+  return els.length === 0 ? null : group({ key: `${leg.key}Grip` }, els);
+}
+
+/** The branch's radius. */
+function branchRadius(b: ReptileBuild): number {
+  return BRANCH.radius * 0.048 * LENGTH * b.q.length * b.q.girth;
+}
+
+/**
+ * The branch it stands on, along its line under the feet, its top at
+ * the ground's height: as long as the animal lying out straight, and a
+ * little more, so it never changes as the animal walks or coils.
+ */
+function branchSpan(b: ReptileBuild): [number, number] {
+  const rest = solve({
+    ...b,
+    stride: 0,
+    shoot: 0,
+    feeling: { ...b.feeling, coil: 0 },
+  });
+  const xs = rest.body.st.map((x) => x.p[0]);
+  const pad = 0.08 * rest.body.pl.L;
+  return [Math.min(...xs) - pad, Math.max(...xs) + pad];
+}
+
+function drawBranch(b: ReptileBuild, cam: Camera): Element {
+  const rb = branchRadius(b);
+  const [x0, x1] = branchSpan(b);
+  const cy = project(cam, [0, 0, -rb])[1];
+  const band = (key: string, y0: number, y1: number, fill: string): Element =>
+    polygon(
+      [
+        [x0, y0],
+        [x1, y0],
+        [x1, y1],
+        [x0, y1],
+      ],
+      { key, fill, stroke: null },
+    );
+  const bark = BARK;
+  return group({ key: "branch" }, [
+    band("wood", cy - rb, cy + rb, bark),
+    band("lit", cy + 0.35 * rb, cy + rb, toned(bark, 0.12)),
+    band("shade", cy - rb, cy - 0.45 * rb, toned(bark, -0.14)),
+  ]);
+}
+
+const BARK = "#6e5138";
 
 // ----- Drawing ------------------------------------------------------------------
 
@@ -1388,7 +2101,26 @@ export function drawReptile(b: ReptileBuild, rootKey = "reptile"): Element[] {
   // front of it; from above every leg is under the body's edge.
   const far = body.legs.filter((l) => above || l.side === 1);
   const near = body.legs.filter((l) => !above && l.side === -1);
-  const out: Element[] = [...far.map(legEl)];
+  const out: Element[] = [];
+  if (b.branch) {
+    // The bundles closing round the branch's far side, behind it.
+    if (b.feet === "grasping") {
+      for (const leg of body.legs) {
+        const g = gripBehind(
+          b,
+          cam,
+          leg,
+          tone,
+          toneAt(cam, body, leg.root) + (leg.side === 1 ? -0.6 : 0),
+        );
+        if (g !== null) {
+          out.push(g);
+        }
+      }
+    }
+    out.push(drawBranch(b, cam));
+  }
+  out.push(...far.map(legEl));
   const ridgeColor = tone(b.colors.crest, 0.2);
   if (b.frill) {
     const fr = drawFrill(b, cam, body, f.display, b.colors.crest);
@@ -1452,7 +2184,12 @@ export function drawReptile(b: ReptileBuild, rootKey = "reptile"): Element[] {
     }
     out.push(group({ key: "scutes" }, scutes));
   }
-  if (b.crest) {
+  if (b.crest && b.head === "chameleon") {
+    const cones = drawCones(b, cam, body, ridgeColor);
+    if (cones !== null) {
+      out.push(group({ key: "crest" }, [cones]));
+    }
+  } else if (b.crest) {
     // A row of spines from the nape down the back and the tail.
     const ridge = drawRidge(
       cam,
@@ -1532,12 +2269,21 @@ export function reptileAnchors(b: ReptileBuild): Record<string, Vec> {
     nose: project(cam, st[0]!.p),
     mouth: project(cam, onRun(head, 0.45, side * LIPS)),
     eye: project(cam, onRun(head, h.eyeAt, -h.eyeTheta)),
-    head: project(cam, onRun(head, 0.6, 0)),
-    tongue: project(cam, add3(st[0]!.p, scale3(st[1]!.t, tongueLen))),
+    // The top of the head; under a casque, which is a part of its own,
+    // the face before the eye.
+    head: project(
+      cam,
+      b.casque ? onRun(head, 0.26, side * 60) : onRun(head, 0.6, 0),
+    ),
+    tongue:
+      mo.shot > 0.005
+        ? project(cam, shotOf3(b, body, mo.shot).tip)
+        : project(cam, add3(st[0]!.p, scale3(st[1]!.t, tongueLen))),
     back: project(cam, surface(mid, 0)),
     belly: project(cam, surface(mid, 180)),
     foot: project(cam, fore.foot),
     tail: project(cam, st[st.length - 1]!.p),
+    ...(b.casque ? { casque: project(cam, casqueTop(b, body)) } : {}),
   };
   // A part not drawn now has no anchor (absentOf says when it shows).
   const drawn = drawnIn(b);
@@ -1580,23 +2326,52 @@ export function reptileBounds(
     return b.facing === "left" ? mirrored(box) : box;
   }
   const pts: Vec[] = [];
+  // A prehensile tail held out, rolled up and between, however its
+  // mood or coil holds it now, so the box stays put as it coils; others
+  // as they lie.
+  const coils = b.prehensile ? [0, 0.25, 0.5, 0.75, 1] : [0];
   for (const feeling of [
     REPTILE_MOOD_TABLE.basking!,
     REPTILE_MOOD_TABLE.threatening!,
   ]) {
-    for (const stride of [0, 0.25, 0.75]) {
-      const r = solve({ ...b, feeling, stride, flick: 0, open: 0 });
-      for (const x of r.body.st) {
-        const c = project(r.cam, x.p);
-        const R = Math.max(x.rx, x.ry);
-        pts.push([c[0] - R, c[1] - R], [c[0] + R, c[1] + R]);
-      }
-      for (const leg of r.body.legs) {
-        const c = project(r.cam, leg.foot);
-        const R = 2.4 * leg.r;
-        pts.push([c[0] - R, c[1] - R], [c[0] + R, c[1] + R]);
+    for (const coil of coils) {
+      for (const stride of [0, 0.25, 0.75]) {
+        const r = solve({
+          ...b,
+          feeling: b.prehensile ? { ...feeling, coil } : feeling,
+          stride,
+          flick: 0,
+          shoot: 0,
+          open: 0,
+        });
+        for (const x of r.body.st) {
+          const c = project(r.cam, x.p);
+          const R = Math.max(x.rx, x.ry);
+          pts.push([c[0] - R, c[1] - R], [c[0] + R, c[1] + R]);
+        }
+        for (const leg of r.body.legs) {
+          const c = project(r.cam, leg.foot);
+          const R = 2.4 * leg.r;
+          pts.push([c[0] - R, c[1] - R], [c[0] + R, c[1] + R]);
+        }
+        if (b.casque) {
+          pts.push(project(r.cam, casqueTop(b, r.body)));
+        }
+        if (b.shoot !== 0) {
+          // A tongue shooting is held in whole, at its full reach.
+          const { tip, r: club } = shotOf3(b, r.body, 1);
+          const c = project(r.cam, tip);
+          pts.push([c[0] - club, c[1] - club], [c[0] + club, c[1] + club]);
+        }
       }
     }
+  }
+  if (b.branch) {
+    const rb = branchRadius(b);
+    const [x0, x1] = branchSpan(b);
+    const cam = cameraOf(b.view);
+    const cy = project(cam, [0, 0, -rb])[1];
+    pts.push([x0, cy - rb], [x1, cy + rb]);
   }
   const pad = 0.04;
   const box: [number, number, number, number] = [
@@ -1622,6 +2397,9 @@ const proportions = z
     crest: z.number().positive().max(3).default(1),
     dewlap: z.number().positive().max(3).default(1),
     marks: z.number().positive().max(3).default(1),
+    depth: z.number().positive().max(3).default(1),
+    arch: z.number().min(0).max(3).default(0),
+    casque: z.number().positive().max(3).default(1),
   })
   .prefault({});
 
@@ -1637,6 +2415,10 @@ const props = z.object({
   frill: z.boolean().default(false),
   teeth: z.boolean().default(false),
   shield: z.boolean().default(false),
+  casque: z.boolean().default(false),
+  prehensile: z.boolean().default(false),
+  /** How far a chameleon's tongue reaches, in snout-vent lengths. */
+  reach: z.number().positive().max(3).default(1.4),
   markings: z.enum(REPTILE_MARKINGS).default("none"),
   marks: z.number().int().min(1).max(60).optional(),
   proportions,
@@ -1648,6 +2430,10 @@ const props = z.object({
   iris: z.string().optional(),
   tongue: z.string().optional(),
   claws: z.string().optional(),
+  /** The skin, marks and belly a display turns to. */
+  displayColor: z.string().optional(),
+  displayAccent: z.string().optional(),
+  displayBelly: z.string().optional(),
   outline: z.string().optional(),
   mood: z.string().default("calm"),
   raise: z.number().optional(),
@@ -1659,6 +2445,12 @@ const props = z.object({
   shunt: z.number().optional(),
   stride: z.number().default(0),
   flick: z.number().default(0),
+  coil: z.number().optional(),
+  branch: z.boolean().default(false),
+  gaze: z.number().min(-90).max(90).optional(),
+  gazeFar: z.number().min(-90).max(90).optional(),
+  scan: z.number().default(0),
+  shoot: z.number().default(0),
   view: z.enum(VIEWS).default("side"),
   facing: z.enum(["right", "left"]).default("right"),
 });
@@ -1681,6 +2473,7 @@ function reptileFeeling(p: Props): ReptileFeeling {
     gape: clamp(p.gape ?? m.gape),
     display: clamp(p.display ?? m.display),
     tongue: m.tongue,
+    coil: clamp(p.coil ?? m.coil),
   };
 }
 
@@ -1691,10 +2484,44 @@ function buildOf(p: Props): ReptileBuild {
       "marks",
     );
   }
-  if (p.display !== undefined && !p.dewlap && !p.frill) {
+  const shows =
+    p.displayColor !== undefined ||
+    p.displayAccent !== undefined ||
+    p.displayBelly !== undefined;
+  if (p.display !== undefined && !p.dewlap && !p.frill && !shows) {
     throw new RenderError(
-      `"display" lowers a dewlap or spreads a frill, and this reptile has neither: give "dewlap": true or "frill": true, or leave "display" out`,
+      `"display" lowers a dewlap, spreads a frill or turns the skin to its display colors, and this reptile has none of them: give "dewlap": true, "frill": true or "displayColor", or leave "display" out`,
       "display",
+    );
+  }
+  for (const [key, given] of [
+    ["gaze", p.gaze !== undefined],
+    ["gazeFar", p.gazeFar !== undefined],
+    ["scan", p.scan !== 0],
+    ["shoot", p.shoot !== 0],
+    ["casque", p.casque],
+  ] as const) {
+    if (given && p.head !== "chameleon") {
+      throw new RenderError(
+        key === "shoot"
+          ? `"shoot" counts shots of a chameleon's tongue, and a ${p.head}'s tongue does not shoot: give "head": "chameleon", or leave "shoot" out`
+          : key === "casque"
+            ? `"casque" is the helmet over a chameleon's head, which a ${p.head}'s head has not: give "head": "chameleon", or leave "casque" out`
+            : `"${key}" turns a chameleon's turret eyes, each its own way, and a ${p.head}'s eyes do not turn so: give "head": "chameleon", or leave "${key}" out`,
+        key,
+      );
+    }
+  }
+  if (p.coil !== undefined && !p.prehensile) {
+    throw new RenderError(
+      `"coil" rolls up a prehensile tail, and this reptile's tail is not one: give "prehensile": true, or leave "coil" out`,
+      "coil",
+    );
+  }
+  if (p.branch && p.gait !== "sprawl") {
+    throw new RenderError(
+      `"branch" stands it on a branch, and "gait": "${p.gait}" is a crocodilian's walk on the ground: leave "gait" out, or leave "branch" out`,
+      "branch",
     );
   }
   if (p.flick !== 0 && p.head !== "monitor") {
@@ -1728,6 +2555,7 @@ function buildOf(p: Props): ReptileBuild {
       ["stride", p.stride !== 0],
       ["gait", p.gait !== "sprawl"],
       ["view", p.view !== "side"],
+      ["branch", p.branch],
     ] as const) {
       if (given) {
         throw new RenderError(
@@ -1748,7 +2576,14 @@ function buildOf(p: Props): ReptileBuild {
       "shunt",
     );
   }
-  const skin = named(p.color, {});
+  const feeling = reptileFeeling(p);
+  // A display turns the colors toward its own as far as it shows.
+  const shown = (rest: string, to: string | undefined): string =>
+    to === undefined || feeling.display === 0
+      ? rest
+      : mix(rest, named(to, {}), feeling.display);
+  const skin = shown(named(p.color, {}), p.displayColor);
+  const restSkin = named(p.color, {});
   return {
     head: p.head,
     pupil: p.pupil,
@@ -1764,9 +2599,16 @@ function buildOf(p: Props): ReptileBuild {
     q: p.proportions,
     colors: {
       skin,
-      belly:
-        p.belly === undefined ? mix(skin, "#ece4c8", 0.5) : named(p.belly, {}),
-      accent: p.accent === undefined ? toned(skin, -0.22) : named(p.accent, {}),
+      belly: shown(
+        p.belly === undefined
+          ? mix(restSkin, "#ece4c8", 0.5)
+          : named(p.belly, {}),
+        p.displayBelly,
+      ),
+      accent: shown(
+        p.accent === undefined ? toned(restSkin, -0.22) : named(p.accent, {}),
+        p.displayAccent,
+      ),
       crest:
         p.crestColor === undefined
           ? toned(skin, 0.04)
@@ -1785,7 +2627,7 @@ function buildOf(p: Props): ReptileBuild {
       claws: p.claws === undefined ? toned(skin, -0.3) : named(p.claws, {}),
     },
     ...(p.outline === undefined ? {} : { outline: named(p.outline, {}) }),
-    feeling: reptileFeeling(p),
+    feeling,
     gait: p.gait,
     ...(p.organ === undefined ? {} : { organ: p.organ }),
     shunt: clamp(p.shunt ?? 0),
@@ -1794,6 +2636,14 @@ function buildOf(p: Props): ReptileBuild {
     open: p.gape,
     view: p.view,
     facing: p.facing,
+    casque: p.casque,
+    prehensile: p.prehensile,
+    branch: p.branch,
+    gaze: p.gaze ?? 0,
+    gazeFar: p.gazeFar ?? 0,
+    scan: p.scan,
+    shoot: p.shoot,
+    reach: p.reach,
   };
 }
 
@@ -1843,21 +2693,29 @@ function momentAbsent(b: ReptileBuild): Record<string, string> {
     return {};
   }
   const out: Record<string, string> = {};
-  if (motionOf(b).tongue <= 0.02) {
+  const mo = motionOf(b);
+  if (mo.tongue <= 0.02 && mo.shot <= 0.005) {
     out["tongue"] = crocodilian(b)
       ? `a crocodilian's tongue lies on the floor of its mouth, so it is not drawn from outside, even with the jaws open; the head cut open shows it: give "organ": "palate"`
-      : b.head !== "monitor"
-        ? `a ${b.head}'s tongue is not drawn from outside; only a monitor's forked tongue flicks out: give "head": "monitor"`
-        : b.flick !== 0
-          ? `a monitor's tongue is out over each count of "flick" and in on whole counts, and flick is ${Math.round(b.flick * 100) / 100} here`
-          : `a monitor's tongue is drawn while it is out: count flicks with "flick", or give "mood": "alert"`;
+      : b.head === "chameleon"
+        ? b.shoot === 0
+          ? `a chameleon's tongue is drawn while it shoots: count shots with "shoot", each out to "reach" snout-vent lengths and back`
+          : `a chameleon's tongue is out over each count of "shoot" and in on whole counts, and shoot is ${Math.round(b.shoot * 100) / 100} here`
+        : b.head !== "monitor"
+          ? `a ${b.head}'s tongue is not drawn from outside; only a monitor's forked tongue flicks out and a chameleon's shoots: give "head": "monitor" or "chameleon"`
+          : b.flick !== 0
+            ? `a monitor's tongue is out over each count of "flick" and in on whole counts, and flick is ${Math.round(b.flick * 100) / 100} here`
+            : `a monitor's tongue is drawn while it is out: count flicks with "flick", or give "mood": "alert"`;
+  }
+  if (b.head === "chameleon") {
+    out["ear"] = `a chameleon has no ear opening, so none is drawn`;
   }
   return out;
 }
 
 export const Reptile = component({
   describe:
-    "A lizard or crocodilian. Built from its parts, its legs sprawled: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. view: side (the default) or above. head: lizard, monitor (long, a forked tongue), crocodile (a long flat snout, eyes on top), alligator (a crocodile's, its snout broad and rounded, its lower teeth hidden when shut) or gecko (broad, big-eyed); pupil: round or slit; feet: claws, pads or webbed; crest, scutes, dewlap, frill, teeth, shield (the cheek scale under an iguana's ear): true. markings: none, spots, bands, tailBands, with marks (how many) in accent. proportions scales length, girth, head, snout, legs, tail, eye, crest, dewlap and marks from 1. color, belly, crestColor, dewlapColor, iris, tongue, claws. mood: calm, alert (raised, head up), basking (belly down, legs out), threatening (high, mouth open, dewlap or frill out); or drive raise, lift (the head), gape and display (0 to 1), each winning over the mood. stride counts steps of the walk, the trunk bending side to side: animate a param from 0 to 3 for three. gait: sprawl (the default), or a crocodilian's high (the high walk, legs under the body, belly and tail's base off the ground) or belly (the belly run, sliding on the belly, legs rowing at its sides). organ draws a crocodilian up close instead: heart (from below and cut open, the animal's right on the left: four chambers; the pulmonary artery and the left aorta leave the right ventricle, the right aorta the left ventricle; where the aortas cross, the foramen of Panizza; the cog-tooth valve in the pulmonary artery's mouth; drive shunt 0 to 1 to close it and send the right ventricle's blood past the lungs, out the left aorta to the gut) or palate (the head cut down its middle: the nasal passage from the nostrils over the secondary palate to the internal nostrils behind the palatal valve, which stays shut however far gape opens the jaws). flick counts a monitor's tongue flicks. facing: right or left. Anchors: nose, mouth, eye, head, tongue, back, belly, foot, tail; the tongue is named only while it is out (a monitor's, flicked or alert), the mouth only from the side. Keyed parts: head, eye, jaw, teeth, tongue, ear, nostrils, body, belly, pattern, tail, foreleg, hindleg, forelegFar, hindlegFar, foot, crest, scutes, dewlap, frill. Up close, the heart's anchors are heart, lungs, head, gut, body, foramen and valve, its parts heart (the ventricles), rightAtrium, leftAtrium, rightVentricle, leftVentricle, septum, venaCava, pulmonaryVeins, pulmonaryArtery, cogToothValve, leftAorta, rightAorta, foramenOfPanizza, carotid, celiacArtery, dorsalAorta; the palate's anchors nose, mouth, eye, head, palate, throat and lungs, its parts head, jaw, skullBone, brain, eye, nostrils, nasalPassage, secondaryPalate, choana, mouth, teeth, tongue, palatalValve (velumPalati, gularValve), pharynx, glottis, trachea, esophagus, dentary, vertebrae, spinalCord.",
+    "A lizard or crocodilian. Built from its parts, its legs sprawled: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. view: side (the default) or above. head: lizard, monitor (long, a forked tongue), crocodile (a long flat snout, eyes on top), alligator (a crocodile's, its snout broad and rounded, its lower teeth hidden when shut) gecko (broad, big-eyed) or chameleon (gaze, gazeFar -90 to 90 turn each eye; scan counts looks); pupil: round or slit; feet: claws, pads, webbed or grasping; crest, scutes, dewlap, frill, teeth, shield (the cheek scale under an iguana's ear), casque, prehensile (coil 0 to 1), branch: true. shoot counts a chameleon's tongue shots, to reach snout-vent lengths. markings: none, spots, bands, tailBands, with marks (how many) in accent. proportions scales length, girth, head, snout, legs, tail, eye, crest, dewlap, marks, depth, casque from 1, arch from 0. color, belly, crestColor, dewlapColor, iris, tongue, claws; displayColor, displayAccent, displayBelly to display. mood: calm, alert (raised, head up), basking (belly down, legs out), threatening (high, mouth open, dewlap or frill out); or drive raise, lift (the head), gape and display (0 to 1), each winning over the mood. stride counts steps of the walk, the trunk bending side to side: animate a param from 0 to 3 for three. gait: sprawl (the default), or a crocodilian's high (the high walk, legs under the body, belly and tail's base off the ground) or belly (the belly run, sliding on the belly, legs rowing at its sides). organ draws a crocodilian up close instead: heart (from below and cut open, the animal's right on the left: four chambers; the pulmonary artery and the left aorta leave the right ventricle, the right aorta the left ventricle; where the aortas cross, the foramen of Panizza; the cog-tooth valve in the pulmonary artery's mouth; drive shunt 0 to 1 to close it and send the right ventricle's blood past the lungs, out the left aorta to the gut) or palate (the head cut down its middle: the nasal passage from the nostrils over the secondary palate to the internal nostrils behind the palatal valve, which stays shut however far gape opens the jaws). flick counts a monitor's tongue flicks. facing: right or left. Anchors: nose, mouth, eye, head, tongue, back, belly, foot, tail, casque; the tongue is named only while it is out (flicked, alert or shot), the mouth only from the side. Keyed parts: head, eye, jaw, teeth, tongue, ear, nostrils, body, belly, pattern, tail, foreleg, hindleg, forelegFar, hindlegFar, foot, crest, scutes, dewlap, frill, casque, branch. Up close, the heart's anchors are heart, lungs, head, gut, body, foramen and valve, its parts heart (the ventricles), rightAtrium, leftAtrium, rightVentricle, leftVentricle, septum, venaCava, pulmonaryVeins, pulmonaryArtery, cogToothValve, leftAorta, rightAorta, foramenOfPanizza, carotid, celiacArtery, dorsalAorta; the palate's anchors nose, mouth, eye, head, palate, throat and lungs, its parts head, jaw, skullBone, brain, eye, nostrils, nasalPassage, secondaryPalate, choana, mouth, teeth, tongue, palatalValve (velumPalati, gularValve), pharynx, glottis, trachea, esophagus, dentary, vertebrae, spinalCord.",
   props,
   presets: "asset",
   fixes: { outline: "outline" },

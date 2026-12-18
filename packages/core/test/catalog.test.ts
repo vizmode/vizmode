@@ -427,6 +427,12 @@ void suite("the catalog", () => {
       "green_iguana",
       "komodo_dragon",
       "tokay_gecko",
+      "veiled_chameleon",
+    ]);
+    // NCBI names the chameleons only as a family.
+    assert.deepEqual(await found("chameleons"), ["veiled_chameleon"]);
+    assert.deepEqual(await found("Chamaeleo calyptratus"), [
+      "veiled_chameleon",
     ]);
     assert.deepEqual(await found("crocodilian"), [
       "american_alligator",
@@ -449,7 +455,7 @@ void suite("the catalog", () => {
         query,
       );
     }
-    // Fourteen reptiles, more than one answer lists: each it lists is one.
+    // Fifteen reptiles, more than one answer lists: each it lists is one.
     const reptiles = new Set([
       "american_alligator",
       "ball_python",
@@ -464,6 +470,7 @@ void suite("the catalog", () => {
       "red_eared_slider",
       "saltwater_crocodile",
       "tokay_gecko",
+      "veiled_chameleon",
       "western_diamondback_rattlesnake",
     ]);
     const listed = await both.search("reptile", { limit: 20 });

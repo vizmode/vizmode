@@ -38,6 +38,7 @@ const REPTILES = [
   "komodo_dragon",
   "tokay_gecko",
   "saltwater_crocodile",
+  "veiled_chameleon",
 ];
 
 const PINS: AssetTable = Object.fromEntries(
@@ -132,6 +133,7 @@ void suite("Reptile", () => {
       ...keys(f),
       ...keys(draw({ head: "crocodile", organ: "heart" })),
       ...keys(draw({ head: "crocodile", organ: "palate" })),
+      ...keys(draw({ head: "chameleon", casque: true })),
     ]);
     for (const [part] of PLAN_PARTS.Reptile!) {
       if (part === "tongue") {
@@ -355,7 +357,7 @@ void suite("Reptile", () => {
     [e] = errors(draw({ display: 1 }));
     assert.match(
       e!,
-      /prop "display": "display" lowers a dewlap or spreads a frill, and this reptile has neither/,
+      /prop "display": "display" lowers a dewlap, spreads a frill or turns the skin to its display colors, and this reptile has none of them/,
     );
     [e] = errors(draw({ flick: 2 }));
     assert.match(
@@ -605,8 +607,279 @@ void suite("Reptile", () => {
       "gait",
       "organ",
       "shunt",
+      "coil",
+      "branch",
+      "gaze",
+      "gazeFar",
+      "scan",
+      "shoot",
     ]) {
       assert.ok(!BUILD_PROPS.Reptile!.includes(k), k);
     }
+  });
+  void suite("a chameleon", () => {
+    const cham = { asset: "veiled_chameleon" };
+    const at = (f: Frame, key: string): Frame["marks"] =>
+      f.marks.filter((m) => m.key.split("/").includes(key));
+    const digest = (ms: Frame["marks"]): string => JSON.stringify(ms);
+
+    void test("its casque stands as tall as an adult male's, over the jaw's joint and clear of the back", async () => {
+      const f = await drawn(cham);
+      assert.deepEqual(errors(f), []);
+      assert.ok(keys(f).has("casque"));
+      const [casque, head, eye, mouth] = ["casque", "head", "eye", "mouth"].map(
+        (a) => anchor(f, a),
+      );
+      // Behind the eye, toward the nape.
+      assert.ok(casque![0] < eye![0]);
+      // An adult male's head stands 1.46 mandible lengths from the jaw's
+      // lower edge to the casque's tip (notebooks/assets.md); the head here
+      // 4 × 0.085 × 1.4 long, its heights seen from 26 degrees up.
+      const long = 4 * 0.085 * 1.4;
+      const tall = Math.cos((26 * Math.PI) / 180);
+      const jaw = Math.min(...at(f, "jaw").map((m) => markBox(m).y0));
+      const total = (casque![1] - jaw) / tall / long;
+      assert.ok(Math.abs(total - 1.46) < 0.05, String(total));
+      // Most of it above the eye.
+      assert.ok(casque![1] - eye![1] > 2 * (eye![1] - jaw));
+      assert.ok(eye![1] > mouth![1]);
+      // The head's own anchor is on its face, not on the casque.
+      assert.ok(head![0] > eye![0] + 0.05 && head![1] < eye![1] + 0.05);
+      // However it holds its head, the casque tops the back and the box
+      // holds it.
+      for (const pose of [
+        { mood: "calm" },
+        { mood: "alert" },
+        { mood: "basking" },
+        { mood: "threatening" },
+        { branch: true },
+        { facing: "left" },
+      ]) {
+        const g = await drawn({ ...cham, ...pose });
+        const why = JSON.stringify(pose);
+        assert.ok(anchor(g, "casque")[1] > anchor(g, "back")[1] + 0.1, why);
+        const [x0, y0, x1, y1] = box(g);
+        for (const m of at(g, "casque")) {
+          const c = markBox(m);
+          assert.ok(
+            c.x0 >= x0! && c.y0 >= y0! && c.x1 <= x1! && c.y1 <= y1!,
+            why,
+          );
+        }
+      }
+      // A lizard has none, and a casque asks for a chameleon's head.
+      assert.ok(!keys(await drawn({ asset: "green_iguana" })).has("casque"));
+      const [e] = errors(draw({ casque: true }));
+      assert.match(
+        e!,
+        /prop "casque": "casque" is the helmet over a chameleon's head, which a lizard's head has not: give "head": "chameleon"/,
+      );
+    });
+
+    void test("its crest's cones stand on the edge of the back", async () => {
+      for (const mood of ["calm", "threatening"]) {
+        const f = await drawn({ ...cham, mood });
+        const cones = at(f, "crest").map((m) => markBox(m));
+        const back = anchor(f, "back");
+        // Edge to edge along the trunk, so no cone stands alone.
+        for (const [i, c] of cones.slice(1, 20).entries()) {
+          const gap = cones[i]!.x0 - c.x1;
+          assert.ok(Math.abs(gap) < 0.02, `${mood} ${i}: ${gap}`);
+        }
+        // The cone at the back's middle: its foot on it, its tip above.
+        const mid = cones.find((c) => c.x0 <= back[0] && c.x1 >= back[0])!;
+        assert.ok(Math.abs(mid.y0 - back[1]) < 0.015, mood);
+        assert.ok(mid.y1 > back[1] + 0.02, mood);
+      }
+    });
+
+    void test("each turret eye turns its own way", async () => {
+      const rest = await drawn(cham);
+      const near = await drawn({ ...cham, gaze: 60 });
+      const far = await drawn({ ...cham, gazeFar: -40 });
+      // From the side the near eye shows; turning it moves only it.
+      assert.notEqual(digest(at(near, "eye")), digest(at(rest, "eye")));
+      assert.equal(digest(at(far, "eye")), digest(at(rest, "eye")));
+      for (const f of [near, far]) {
+        assert.equal(digest(at(f, "body")), digest(at(rest, "body")));
+      }
+      // From above both show, and turn apart.
+      const above = { ...cham, view: "above" };
+      const top = await drawn(above);
+      const one = await drawn({ ...above, gazeFar: -40 });
+      assert.equal(digest(at(one, "eye")), digest(at(top, "eye")));
+      assert.notEqual(digest(at(one, "eyeFar")), digest(at(top, "eyeFar")));
+      // Looking round, each on its own, and at rest on whole counts.
+      const scan = await drawn({ ...above, scan: 0.3 });
+      assert.notEqual(digest(at(scan, "eye")), digest(at(top, "eye")));
+      assert.notEqual(digest(at(scan, "eyeFar")), digest(at(top, "eyeFar")));
+      assert.deepEqual((await drawn({ ...above, scan: 2 })).marks, top.marks);
+      const [e] = errors(draw({ asset: "green_iguana", gaze: 30 }));
+      assert.match(
+        e!,
+        /prop "gaze": "gaze" turns a chameleon's turret eyes, each its own way, and a lizard's eyes do not turn so: give "head": "chameleon"/,
+      );
+      // A chameleon has no ear opening.
+      assert.ok(!keys(rest).has("ear"));
+    });
+
+    void test("on a branch its grasping feet close round it, and from the side its far legs show between the near", async () => {
+      const ground = await drawn(cham);
+      const f = await drawn({ ...cham, branch: true });
+      assert.deepEqual(errors(f), []);
+      assert.ok(!keys(ground).has("branch"));
+      const k = keys(f);
+      for (const part of [
+        "branch",
+        "inner",
+        "outer",
+        "forelegFar",
+        "hindlegFar",
+      ]) {
+        assert.ok(k.has(part), part);
+      }
+      // The branch's top is at the feet; its box holds the branch.
+      const wood = markBox(at(f, "branch")[0]!);
+      const foot = anchor(f, "foot");
+      assert.ok(Math.abs(wood.y1 - foot[1]) < 0.05);
+      const b = box(f);
+      assert.ok(b[0]! <= wood.x0 + 1e-9 && b[2]! >= wood.x1 - 1e-9);
+      assert.ok(b[1]! <= wood.y0 + 1e-9);
+      // Each leg's foot set off its pair's along the branch, so the far
+      // legs are not hidden behind the near.
+      const end = (leg: string): number =>
+        markBox(f.marks.find((m) => m.key.endsWith(`/${leg}/lower`))!).x1;
+      assert.ok(Math.abs(end("foreleg") - end("forelegFar")) > 0.1);
+      assert.ok(Math.abs(end("hindleg") - end("hindlegFar")) > 0.1);
+      // A forefoot binds three toes on its inner side and two outside,
+      // a hind foot the other way: the bundles differ in width. A near
+      // foot's inner bundle closes round the branch's far side, behind it.
+      const width = (leg: string, side: string): number =>
+        f.marks.find((m) =>
+          new RegExp(`/${leg}(Grip|/foot)/${side}/toes$`).test(m.key),
+        )!.width;
+      assert.ok(
+        f.marks.findIndex((m) => m.key.includes("/forelegGrip/inner/")) <
+          f.marks.findIndex((m) => m.key.includes("/branch/")),
+      );
+      assert.ok(width("foreleg", "inner") > width("foreleg", "outer"));
+      assert.ok(width("hindleg", "inner") < width("hindleg", "outer"));
+      const [e] = errors(
+        draw({ head: "crocodile", gait: "high", branch: true }),
+      );
+      assert.match(
+        e!,
+        /prop "branch": "branch" stands it on a branch, and "gait": "high"/,
+      );
+    });
+
+    void test("its prehensile tail coils by mood or by coil, inside one box", async () => {
+      const out = await drawn({ ...cham, coil: 0 });
+      const rolled = await drawn({ ...cham, coil: 1 });
+      const tip = (f: Frame) => anchor(f, "tail");
+      const back = anchor(out, "back");
+      const reach = (f: Frame) =>
+        Math.hypot(tip(f)[0] - back[0], tip(f)[1] - back[1]);
+      assert.ok(reach(rolled) < 0.6 * reach(out));
+      // The trunk and head stay put.
+      assert.equal(digest(at(rolled, "skull")), digest(at(out, "skull")));
+      assert.deepEqual(box(rolled), box(out));
+      // Calm, it is rolled up; basking, half out.
+      assert.deepEqual((await drawn(cham)).marks, rolled.marks);
+      assert.ok(
+        reach(await drawn({ ...cham, mood: "basking" })) > reach(rolled),
+      );
+      const [e] = errors(draw({ asset: "green_iguana", coil: 1 }));
+      assert.match(
+        e!,
+        /prop "coil": "coil" rolls up a prehensile tail, and this reptile's tail is not one: give "prehensile": true/,
+      );
+    });
+
+    void test("its tongue shoots out to reach snout-vent lengths and back, named only while out", async () => {
+      const rest = await drawn(cham);
+      const peak = await drawn({ ...cham, shoot: 0.35 });
+      assert.deepEqual(errors(peak), []);
+      assert.ok(keys(peak).has("club"));
+      const svl = 4 * (1 - 0.56 * 0.9);
+      const out = (anchor(peak, "tongue")[0] - anchor(peak, "nose")[0]) / svl;
+      // Anderson 2016: 195.8 mm on 140 mm snout to vent, 1.4 times.
+      assert.ok(out > 1.3 && out < 1.45, String(out));
+      const half = await drawn({ ...cham, shoot: 0.35, reach: 0.7 });
+      const out2 = (anchor(half, "tongue")[0] - anchor(half, "nose")[0]) / svl;
+      assert.ok(Math.abs(out2 - 0.7) < 0.08, String(out2));
+      // Drawn back more slowly than it went out.
+      const going = anchor(await drawn({ ...cham, shoot: 0.15 }), "tongue")[0];
+      const coming = anchor(await drawn({ ...cham, shoot: 0.55 }), "tongue")[0];
+      assert.ok(coming > going);
+      // The box holds the whole shot whenever it shoots.
+      for (const s of [0.05, 0.35, 0.9]) {
+        const f = await drawn({ ...cham, shoot: s });
+        assert.ok(box(f)[2]! >= anchor(peak, "tongue")[0], String(s));
+        assert.deepEqual(box(f), box(peak));
+      }
+      assert.ok(box(rest)[2]! < anchor(peak, "tongue")[0] - 1);
+      // On whole counts it is in, and not named.
+      const whole = await drawn({ ...cham, shoot: 1 });
+      assert.deepEqual(whole.marks, rest.marks);
+      assert.equal(whole.nodes.get("n")!.anchors["tongue"], undefined);
+      assert.equal(rest.nodes.get("n")!.anchors["tongue"], undefined);
+      const [e] = errors(draw({ asset: "green_iguana", shoot: 0.3 }));
+      assert.match(
+        e!,
+        /prop "shoot": "shoot" counts shots of a chameleon's tongue, and a lizard's tongue does not shoot/,
+      );
+    });
+
+    void test("it changes color as it displays", async () => {
+      const skin = (f: Frame) => at(f, "skin")[0]!.fill;
+      const calm = await drawn(cham);
+      const threat = await drawn({ ...cham, mood: "threatening" });
+      const alert = await drawn({ ...cham, mood: "alert" });
+      const lum = (f: Frame) => {
+        const c = skin(f) as readonly number[];
+        return c[0]! + c[1]! + c[2]!;
+      };
+      // Stressed, it darkens: the more, the more it displays.
+      assert.ok(lum(threat) < lum(alert) && lum(alert) < lum(calm));
+      // Its display drive wins over the mood.
+      assert.ok(
+        lum(await drawn({ ...cham, mood: "threatening", display: 0 })) >
+          lum(threat),
+      );
+      // Display colors are enough for display to show.
+      const own = await drawn({
+        head: "lizard",
+        displayColor: "#202020",
+        display: 1,
+      });
+      assert.deepEqual(errors(own), []);
+      assert.ok(lum(own) < lum(await drawn({ head: "lizard" })));
+    });
+
+    void test("it draws facing either way, from the side and above, walking", async () => {
+      for (const facing of ["right", "left"]) {
+        for (const view of ["side", "above"]) {
+          for (const props of [
+            { stride: 0.4 },
+            { branch: true, stride: 0.6 },
+            { shoot: 0.3, scan: 0.4 },
+          ]) {
+            const f = await drawn({ ...cham, facing, view, ...props });
+            assert.deepEqual(
+              errors(f),
+              [],
+              `${facing} ${view} ${JSON.stringify(props)}`,
+            );
+          }
+        }
+      }
+      const right = anchor(await drawn({ ...cham, shoot: 0.35 }), "tongue")[0];
+      const left = anchor(
+        await drawn({ ...cham, shoot: 0.35, facing: "left" }),
+        "tongue",
+      )[0];
+      assert.ok(right > 0 && left < 0);
+    });
   });
 });

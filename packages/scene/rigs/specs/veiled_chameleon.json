@@ -1,0 +1,85 @@
+{
+  "name": "veiled_chameleon",
+  "title": "Veiled chameleon",
+  "plan": "Reptile",
+  "build": {
+    "head": "chameleon",
+    "pupil": "round",
+    "feet": "grasping",
+    "casque": true,
+    "prehensile": true,
+    "crest": true,
+    "markings": "bands",
+    "marks": 6,
+    "reach": 1.4,
+    "proportions": {
+      "girth": 0.8,
+      "depth": 2.7,
+      "arch": 0.55,
+      "head": 1.4,
+      "legs": 1.7,
+      "tail": 0.9,
+      "crest": 0.45
+    },
+    "color": "#5e9a3c",
+    "belly": "#a6c46a",
+    "accent": "#d8b83a",
+    "iris": "#c99a3a",
+    "tongue": "#e08a90",
+    "claws": "#3a3428",
+    "displayColor": "#24361f",
+    "displayAccent": "#e6c23a",
+    "displayBelly": "#47612f"
+  },
+  "terms": {
+    "common": [
+      "veiled chameleon",
+      "Yemen chameleon",
+      "cone-head chameleon",
+      "chameleon"
+    ],
+    "scientific": ["Chamaeleo calyptratus"],
+    "ncbitaxon": ["NCBITaxon:179908"]
+  },
+  "sources": [
+    "adw",
+    "wikipedia",
+    "anderson_2016",
+    "leavey_2025",
+    "bauerova_2020"
+  ],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Chamaeleo_calyptratus/",
+      "facts": "males 17 to 24 in (43 to 61 cm) head to tail tip, females 10 to 14 in; a casque on the head that grows to two inches in height; males with bold bands circling the body, mainly bright gold, green and blue, females green mottled with tan, orange and white; when startled or threatened they may curl into a tight ball and darken; prey caught by projecting the sticky tongue"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Veiled_chameleon",
+      "facts": "males 43 to 61 cm snout to tail tip; a casque on the head of both sexes, about 5 cm in the largest adults; zygodactylous feet, the toes in two opposing groups for gripping branches; turret eyes that move independently; a prehensile tail that grips branches; a much darker color when stressed; a long sticky tongue"
+    },
+    {
+      "source": "anderson_2016",
+      "url": "https://doi.org/10.1038/srep18625",
+      "facts": "Chamaeleo calyptratus, 5 animals of 125 to 140 mm snout to vent: maximal tongue projection 101.0 to 195.8 mm (Table 1), up to 1.4 times the snout-vent length; across chameleons the tongue reaches 1.5 times the snout-vent length on average and up to 2.5"
+    },
+    {
+      "source": "leavey_2025",
+      "url": "https://doi.org/10.1002/ar.70077",
+      "facts": "an adult male's skull (mandible 43.93 mm): total skull height 1.46 mandible lengths, on Figure 1 the span from the mandible's lower edge to the casque's tip, the casque 0.599 of it, so 0.87 mandible lengths; orbit 0.315; the casque's tip over the jaw joint, its front edge rising from over the orbit, its back edge steep; a female's (33.77 mm) 1.128 and 0.484"
+    },
+    {
+      "source": "bauerova_2020",
+      "url": "https://doi.org/10.1038/s41598-020-59501-6",
+      "facts": "head length from the snout's tip to the mandibular joint; head-casque height from the lowest part of the mandible to the top of the casque; head height from there to the arc over the eye"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Reptile with every listed part labeled, calm, alert, basking and threatening, on a branch and on the ground, the tongue shot and the eyes turned each its own way, from the side and from above, facing both ways, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

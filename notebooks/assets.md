@@ -3322,3 +3322,72 @@ Every other mark, box, anchor and refusal is the same; no anchor moved. The Call
 
 **Left.** A grown bird's box does not hold its flight: the flamingo's spread wings and outstretched neck reach past it either side, as on main, since the box is the union of the poses that stand. Holding flight would move every drawing of the six grown birds; it is left for a change of its own.
 
+## 2026-12-17: the veiled chameleon (#240)
+
+**Why.** The species fleet left the chameleon out until Reptile grew for it (above, "_Chameleon._"): Reptile drew a lizard's sprawl, and a chameleon is what a lesson shows for six things Reptile lacked: the casque, turret eyes that move apart, feet gripping a branch, a tail that coils, the tongue shot out, and its color changing.
+
+**What grew in Reptile.** Each is a prop or a value of one, open to any build; none names a species.
+
+- _A chameleon's head_ (`"head": "chameleon"`): narrow (0.62 of a lizard's width) and deep (1.6), no neck to speak of, no ear opening (refused in words to a label: a chameleon has none), its eyes larger (0.8 of the head's half width).
+- _The casque_ (`casque: true`, `proportions.casque`): a blade on the midline, rigid with the skull, sweeping up from over the snout to its peak above the jaw's joint and falling in a hollow curve to the nape, half a head length behind the jaw, its edge lit and a bony ridge up its side from behind the eye. It stands 0.85 head lengths above the skull under it at `proportions.casque` 1. Anchor `casque` at its tip, part `casque`. Refused in words to any other head.
+- _Turret eyes._ Each a cone of scaly lid, two rings and a small opening, its iris and pupil in it. `gaze` and `gazeFar` turn the near and far eye forward or back, -90 to 90 degrees, each on its own; `scan` counts looks round, the near eye sweeping forward and back once a count and up and down twice, the far eye the other way, both at rest on whole counts. Refused to any other head.
+- _Grasping feet_ (`"feet": "grasping"`): zygodactyl, two bundles a foot, a forefoot's three toes inside and two outside, a hind foot's two inside and three outside, the wider bundle the one with more toes. On a branch each bundle closes round it from its side, 80 degrees from the top; the one on the far side is drawn behind the branch. On the ground they part forward and back.
+- _A branch_ (`branch: true`): bark along the feet's line, its top at the ground's height, its radius 0.62 of the trunk's half width; the legs stand under the body, the elbows out and back and the knees out and forward, each foot on the branch's line. A foot is set 0.2 leg lengths ahead or behind its pair, near fore and far hind forward, so from the side the far legs show between the near ones. Its span is the animal's length lying straight, plus a margin, so it never changes as the animal walks or coils. Refused with a crocodilian's gaits.
+- _A prehensile tail_ (`prehensile: true`): each tail segment turned down about the body's side axis by coil × 720° × u^2.2 (u from the hips to the tip), so the tail curls back, down, forward and up into a spiral tightening to the tip, each segment keeping its length. `coil` (0 to 1) drives it, and a mood does otherwise: calm 1, alert 0.6, basking 0.5, threatening 1. `coil` is refused without `prehensile`.
+- _The tongue shot_ (`shoot` counts shots; `reach`, in snout-vent lengths): out over the first 0.3 of a count with an eased start, held to 0.4, drawn back over the rest, slower than it went; the mouth opens to 0.45 while it flies, and the eyes turn forward together. A shaft and a sticky club, the tongue named only while it is out (the refusal says to count `shoot`). Refused to any other head.
+- _Color change_ (`displayColor`, `displayAccent`, `displayBelly`): `display` (or a mood's) mixes the skin, the marks and the belly toward them, so threatening (display 1) shows them whole and alert (0.25) a little. `display` was refused unless a dewlap or frill showed it; display colors now show it too.
+- _A deeper, arched trunk_ (`proportions.depth`, default 1; `proportions.arch`, default 0, the back raised over the trunk by that many of its half widths at the middle). A deepened trunk swells out of the head's depth to its own by 0.4 of the way from the shoulders to the hips and draws in to the tail's, so the back is one line from the nape to the tail and leaves the casque standing clear.
+- _A chameleon's crest_ (`crest` on its head): 44 cone scales edge to edge from the nape to the middle of the tail, each cone's foot on the back's own line at both corners and its tip square to it. Another head's spines stand as they did.
+
+**The box.** A chameleon's box holds the tail at coil 0, 0.25, 0.5, 0.75 and 1 in every mood the box already took, so it stays put as the tail coils; the casque's peak; the branch whole when there is one; and, whenever `shoot` is not 0, the tongue at its full reach, as Monotreme's holds the echidna's tongue while it feeds. The tail at coil 0.25 to 0.5 hangs below the branch, so a calm chameleon's box has room below it.
+
+**The species.** The veiled chameleon (NCBITaxon:179908), cited to its Animal Diversity Web account, its Wikipedia article, Anderson 2016, Leavey et al. 2025 and Bauerová et al. 2020 (`anderson_2016`, `leavey_2025` and `bauerova_2020`, new in sources.ts), fetched 2026-12-17:
+
+- ADW: males 43 to 61 cm head to tail tip, females 25 to 36; a casque that "grows to two inches in height"; males banded bright gold, green and blue; startled or threatened they "darken in color".
+- Wikipedia: a casque in both sexes, "reaching about 5 cm" in the largest adults; zygodactylous feet, the toes in two opposing groups; turret eyes that move independently; a prehensile tail that grips branches; "much darker color when stressed".
+- Anderson, C. V. (2016), "Off like a shot: scaling of ballistic tongue projection reveals extremely high performance in small chameleons", _Scientific Reports_ 6:18625: in Table 1, five veiled chameleons of 125 to 140 mm snout to vent projected the tongue 101.0 to 195.8 mm at most. 195.8 on 140 is 1.4 times the snout-vent length, the spec's `reach`. Across chameleons the mean is 1.5 times and the most 2.5, the larger species reaching less in proportion.
+- Leavey, A., Gálvez-López, E., Herrel, A. and Porro, L. B. (2025), "3D anatomical atlas of the heads of male and female adult _Chamaeleo calyptratus_", _The Anatomical Record_, doi 10.1002/ar.70077: in Table 2, an adult male's skull (mandible 43.93 mm) stands 1.46 mandible lengths in all, the casque 0.599 of that, and its orbit is 0.315 across; a female's (33.77 mm) 1.128 and 0.484. Its text leaves the landmarks to its supplement, not read here; on its Figure 1, 1.46 mandible lengths is the span from the mandible's lower edge to the casque's tip, and the tip stands over the jaw's joint.
+- Bauerová, A., Kratochvíl, L. and Kubička, L. (2020), _Scientific Reports_ 10:2673: "head-casque height" is "measured from the lowest part of the mandibula to the top of the casque", head length from the snout's tip to the mandibular joint. It prints no heights.
+
+_The casque's height_ is its own, from the top of the skull under it, not from the mouth. A male's is 0.599 × 1.46 = 0.87 mandible lengths, 38 mm on that skull, and the rest of the head under it 0.59. ADW's and Wikipedia's 5 cm, whose landmarks neither gives, agrees with that measure: 0.87 of a mandible of 57 mm, on a male of about 26 cm snout to vent (61 cm in all, the tail about as long), whose head here is 0.24 of that.
+
+| an adult male, in head lengths (snout to jaw joint) | Leavey et al. | drawn |
+| --------------------------------------------------- | ------------- | ----- |
+| jaw's lower edge to the casque's tip                | 1.46          | 1.47  |
+| the casque's own height                             | 0.87          | 0.85  |
+| eye to the casque's tip                             | about 1.03    | 0.97  |
+| eye to the jaw's lower edge                         | about 0.43    | 0.50  |
+
+The atlas does not give the eye's height: its two rows take the orbit's top as level with the casque's foot. The side view looks down 26 degrees, so on the page every height is 0.90 of these. The tip stands 0.13 above the top of the back, on a length of 4.
+
+_Judged, and said so here._
+
+- Green, #5e9a3c, with six gold bands, #d8b83a, a pale green belly, a gold iris; displaying, blackish green, #24361f, its bands kept bright. Neither source gives a color by value; these are judged against the photographs the articles show, a male's.
+- The proportions: girth 0.8, depth 2.7, arch 0.55, head 1.4, legs 1.7, tail 0.9 (the tail about as long as the body), a low crest (0.45) for the cone scales along the back.
+- A male only: no female's paler mottling, no tarsal spur. A female's casque, by the same table, is 0.62 of a male's (`proportions.casque`).
+
+**What read wrong, and the fix.** Drawn through the component with resvg in dark and light, with Callouts on the parts, and looked at.
+
+- _The feet went through the branch._ The bundles closed 120 degrees round it, and from the side the near one ran to its underside. They close 80 now and read as a grip on its face.
+- _The casque was a fin set on the head._ It started behind the eye and was toned darker than the head. It starts over the snout, in the head's own skin, its ridge lit, and reads as the head rising into a helmet.
+- _The coil reached past the hind legs and hid them._ It is tighter now (720 degrees, power 2.2).
+- _The tongue's club was a speck._ It is 0.4 of the head's half depth.
+- _An ear on a chameleon._ It has none.
+
+Sheets: on a branch, labeled; threatening, darker; walking on the ground; the tongue at full reach; from above, each eye turned its own way; facing left, walking, half coiled; zoomed views of the head, the gripping feet and the eyes scanning from above.
+
+**Search.** "chameleon", "veiled chameleon", "Yemen chameleon" and "Chamaeleo calyptratus" find it, and "lizards" and "reptile" now count it. NCBI names the chameleons only as a family (Chamaeleonidae), so taxa.ts gives them the plain "chameleons" (scripts/taxa.ts's PLAIN). taxa.ts is regenerated by its generator: 164 taxa.
+
+**What changed of what was there.** Nothing drawn. Every Reptile drawing on main, 186 compared (each species and the plain build, at rest, facing left, from above, in each mood from the side and above, at four strides from the side and above, flicking, in each gait, displaying, gaping, raised, and each close-up), draws the same marks, box and anchors, digested with `drawingDigest` by main's scene package at 815ae204 and by this branch. Six refusals read differently: `display` on a build with no dewlap or frill (the plain build, the alligator, Komodo dragon, Nile and saltwater crocodiles and tokay gecko) now names the display colors as a third way to show it. No asset but the new one is written again.
+
+The callouts corpus gains the chameleon's two layouts, rest and threatening, every listed part labeled; the others are untouched, as no other asset or drawing changed. Each has four warnings, all Callouts' layout, not the drawing's: the "nostrils" label's text set over the tiny nostril; the leaders of "eye" and "head" crossing the casque's front edge on their way out, as the casque rises over both; and the far hind leg's leader running across the tail, which Callouts reports, offering numbered labels (the leader-end work of #242). No leader counts as crossing a body; they run 8.9 and 9.6 in all. Under a casque the `head` anchor is on the face before the eye: the top of the head, where the others' is, is the casque's foot, and a "head" label there named the casque.
+
+The guide's figures/animals page stands at 24,994 characters of its 25,000 after the chameleon's lines in Reptile's description and the guide: the next growth there will have to cut.
+
+**Left out.**
+
+- A female's colors and a gravid female's spots; the young.
+- The crest of cones under the chin and the lobes of skin at the casque's foot.
+- The tongue's accelerator muscle and its sheath inside, and prey caught on it.
+- Climbing up or down a branch, or a branch at a slope: the branch is level.
+- Darkening in patches or in bands a lesson might want, rather than the whole skin.

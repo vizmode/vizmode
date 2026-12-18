@@ -2509,6 +2509,33 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "the monotremes' and the red kangaroo's sizes, markings, spurs, eggs and young, from its animal pages",
   },
+  anderson_2016: {
+    id: "anderson_2016",
+    title:
+      "Off like a shot: scaling of ballistic tongue projection reveals extremely high performance in small chameleons",
+    by: "Anderson, Scientific Reports 6, 2016",
+    url: "https://doi.org/10.1038/srep18625",
+    license: "facts cited",
+    note: "how far a veiled chameleon's tongue reaches, against its snout-vent length",
+  },
+  leavey_2025: {
+    id: "leavey_2025",
+    title:
+      "3D anatomical atlas of the heads of male and female adult Chamaeleo calyptratus",
+    by: "Leavey, Gálvez-López, Herrel & Porro, The Anatomical Record, 2025",
+    url: "https://doi.org/10.1002/ar.70077",
+    license: "facts cited",
+    note: "a veiled chameleon's casque and skull height against its mandible's length, male and female",
+  },
+  bauerova_2020: {
+    id: "bauerova_2020",
+    title:
+      "Little if any role of male gonadal androgens in ontogeny of sexual dimorphism in body size and cranial casque in chameleons",
+    by: "Bauerová, Kratochvíl & Kubička, Scientific Reports 10, 2020",
+    url: "https://doi.org/10.1038/s41598-020-59501-6",
+    license: "facts cited",
+    note: "what a veiled chameleon's head and casque heights are measured from",
+  },
   proske_1998: {
     id: "proske_1998",
     title: "Sensory receptors in monotremes",
