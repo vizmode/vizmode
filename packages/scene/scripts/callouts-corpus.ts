@@ -2,7 +2,7 @@
  * Measures how Callouts lay out labels across a fixed corpus of
  * figures, for comparing a change to Callouts before and after:
  *
- *     node packages/scene/scripts/callouts-corpus.ts measure out.json [--png dir] [--only a,b] [--light] [--steps]
+ *     node packages/scene/scripts/callouts-corpus.ts measure out.json [--png dir] [--only a,b] [--light] [--steps] [--order reverse|shuffle:seed] [--resume]
  *     node packages/scene/scripts/callouts-corpus.ts compare before.json after.json
  *     node packages/scene/scripts/callouts-corpus.ts sheet out.png dirA dirB case…
  *
@@ -656,6 +656,39 @@ async function png(f: Frame, light: boolean, width = 960): Promise<Buffer> {
 
 const safe = (name: string) => name.replace(/[^a-z0-9_+-]/gi, "_");
 
+/**
+ * The cases in the order asked: as listed, reversed, or shuffled by a
+ * seeded generator (`shuffle:7`), the same on every machine. A layout
+ * is a function of its scene alone, so every order measures the same.
+ */
+function ordered(cases: Case[], order: string | undefined): Case[] {
+  if (order === undefined || order === "forward") {
+    return cases;
+  }
+  if (order === "reverse") {
+    return [...cases].reverse();
+  }
+  const seed = /^shuffle:(\d+)$/.exec(order)?.[1];
+  if (seed === undefined) {
+    throw new Error(
+      `--order takes forward, reverse or shuffle:<seed>, not ${order}`,
+    );
+  }
+  let t = Number(seed) >>> 0;
+  const next = (): number => {
+    t = (t + 0x6d2b79f5) >>> 0;
+    let r = Math.imul(t ^ (t >>> 15), 1 | t);
+    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+  const out = [...cases];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(next() * (i + 1));
+    [out[i], out[j]] = [out[j]!, out[i]!];
+  }
+  return out;
+}
+
 async function measureAll(args: string[]): Promise<void> {
   const out = args[0]!;
   const flag = (n: string) => {
@@ -667,17 +700,24 @@ async function measureAll(args: string[]): Promise<void> {
   const light = args.includes("--light");
   const steps = args.includes("--steps");
   const all = await corpus();
-  const cases =
-    only === undefined ? all : all.filter((c) => only.includes(c.name));
-  const results: Measured[] = fs.existsSync(out)
-    ? (JSON.parse(fs.readFileSync(out, "utf8")) as Measured[])
-    : [];
+  const cases = ordered(
+    only === undefined ? all : all.filter((c) => only.includes(c.name)),
+    flag("--order"),
+  );
+  // A run starts afresh unless asked to go on with one cut short: a
+  // file kept from older code once passed its stale layouts off as a
+  // change's, and looked like layouts that depend on the order run in.
+  const resume = args.includes("--resume");
+  const results: Measured[] =
+    resume && fs.existsSync(out)
+      ? (JSON.parse(fs.readFileSync(out, "utf8")) as Measured[])
+      : [];
   const done = new Set(results.map((r) => r.name));
   if (dir !== undefined) {
     fs.mkdirSync(dir, { recursive: true });
   }
   for (const c of cases) {
-    if (done.has(c.name) && only === undefined) {
+    if (done.has(c.name)) {
       continue;
     }
     const t0 = performance.now();
@@ -852,7 +892,7 @@ if (command === "measure") {
   }
 } else {
   console.error(
-    "usage: callouts-corpus.ts measure out.json [--png dir] [--only a,b] [--light] | compare a.json b.json | sheet out.png dirA dirB case… [--light] | list",
+    "usage: callouts-corpus.ts measure out.json [--png dir] [--only a,b] [--light] [--steps] [--order reverse|shuffle:seed] [--resume] | compare a.json b.json | sheet out.png dirA dirB case… [--light] | list",
   );
   process.exit(2);
 }

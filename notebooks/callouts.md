@@ -812,7 +812,7 @@ Sheets, drawn with resvg in dark and light (`*.light.png`), are in the session s
 - **Searched afresh in the first pass,** the change moved unrelated labels. On the threatening alligator, "scutes" went the length of its back.
 - **The fresh layout taken by the full price** (`misleadsBy`) moved the whelk's tidy rows into leaders twice as long to lose one warning the check did not see. Callouts priced the whelk's started layout 1 and the fresh one 0; the check warned both once. Taken only for a leader across the figure, the whelk is drawn as on main.
 
-**Measured like with like.** The corpus's results depend on the order it runs in. A full run and a run of a few cases from the same code differ: on main, the ball python at rest measured 7.94 in the full run and 6.63 in a short one. So each layout is judged by running the same short list on main (5b052a14) and on this change. That list is the 36 layouts whose drawings changed in an earlier full run of this change, less the snakes, which changed only with the order. Over them:
+**Measured like with like.** Each layout is judged by running the same short list on main (5b052a14) and on this change. The list is the 36 layouts whose drawings changed in an earlier full run of this change, less eight snakes. I first took those snakes to change with the order the corpus runs in. They did not: main's full run had kept their entries from older code (the next entry). Over the 36:
 
 | | main | this change |
 |---|---|---|
@@ -840,16 +840,16 @@ Sheets, drawn with resvg in dark and light (`*.light.png`), are in the session s
 
 **Drawn the same, newly warned, 8:** common wheat's sheath, the whelk's aperture, the giant kelp's blade and pneumatocyst, the staghorn and table corals' polyp, the Venus flytrap's flower, the male fern's frond and the white water lily's flower. Each is an anchor whose leader on main crossed other parts of its node unwarned. These warnings are honest. The whelk's aperture is drawn as on main and is now warned of crossing the foot.
 
-**The whole corpus,** 507 layouts, main's full run against this change's, both with `--steps`:
+**The whole corpus,** 507 layouts, main's full run against this change's, both with `--steps`. Main's was measured again from an empty file, so none of it is older code's:
 
 | | main | this change |
 |---|---|---|
-| warnings | 976 | 999 |
+| warnings | 975 | 999 |
 | leaders ending on another part (`on`) | 217 | 209 |
-| total leader length | 6571.7 | 6546.2 |
+| total leader length | 6559.1 | 6546.2 |
 | leaders crossing a body | 580 | 587 |
 
-35 layouts differ: the 27 above and eight snakes. The ball python, the common garter snake, the king cobra and the western diamondback, at rest and striking, change only with the order. Measured alone, the eight are identical on main and with this change.
+45 layouts differ. They are the 27 above, 18 of which the corpus lays out twice, once at rest and once with no state named. No snake is among them.
 
 **Test,** in callouts.test.ts, fails on main: a label to an anchor that keys no element, the mouth at the end of a long body, does not run the length of the body. Its "left" side is refused with a warning naming the body.
 
@@ -860,4 +860,31 @@ Sheets of the 27 layouts that differ between the two short runs, main left and t
 - **Rice's leaf sheath.** The search prefers the way through the water and ground to the way through the tillers. The check counts more parts on it.
 - **A fresh search is one more layout,** run for a figure with an anchor's leader across it. It takes the work the two passes leave.
 - **An anchor on a part drawn as loose marks** (a coral's polyp among its ridges) owns only the mark under it. Its leader warns of every ridge it crosses on the way in.
-- **The order-dependence of the corpus** is not understood. A layout's result depends on the layouts measured before it.
+
+## 2026-12-17, later: a layout does not depend on the layouts before it; the corpus starts each run afresh
+
+**What looked like order dependence.** The entry above first said the corpus's results depend on the order it runs in. Eight snake layouts (the ball python, the common garter snake, the king cobra and the western diamondback, at rest and striking) differed between main's full run and a short run of the same code. On main, the ball python at rest measured 7.939 in the full run and 6.628 in a short one. If a layout read state that an earlier layout left in a module, two viewers could lay out the same story differently.
+
+**The cause was the measuring script, not the layout.** `callouts-corpus.ts measure` went on from whatever its output file already held, skipping every case it found there. Main's full run (`before.json`) began with entries kept from a short run that morning on older code, before "Animals: a part is named only while it is drawn, in six more plans" (#240), which stopped labeling a snake's tongue at rest. Laid out alone on the commit before that one, the ball python measures 7.939, and its drawing's hash is the one in `before.json`. Laid out on main in every order I tried, it measures 6.628:
+
+- alone;
+- after the African clawed frog, as the stale file had it;
+- after the 47 cases before it in the corpus.
+
+**The fix.**
+
+- `measure` starts afresh. `--resume` goes on with a run cut short, as before, and only when asked.
+- `--order reverse` and `--order shuffle:<seed>` run the cases in another order. The shuffle comes from a seeded generator, so it is the same on every machine.
+
+**The proof.** The whole corpus, 507 layouts, with `--steps`, run three times with this change's code: forward, reversed and shuffled (`shuffle:7`). Every field but the timings was compared: the drawing's hash, each warning, each leader's length and the parts it ends on.
+
+| against the forward run | layouts that differ |
+|---|---|
+| reversed | 0 of 507 |
+| shuffled | 0 of 507 |
+
+The fields left out are the time taken, the longest the page was held and the number of stretches the work was cut into. That number did differ, in 435 layouts reversed and 395 shuffled, since the work is cut by processor time. So the drawing does not depend on where the work is cut either.
+
+**Where state could leak, read.** Callouts keep a layout for a scene drawn again (`stills` in evaluate.ts), keyed by `restKey`. That key is the whole scene, its params, its images and its asset pins, which is all a layout reads. The plans' module caches (`BOUNDS`, `DRAWN`, `KEPT` and the like) are keyed by their build's text or held weakly by the drawing they belong to. I found none keyed by less than it reads. The three full runs are the stronger evidence.
+
+**Test,** layout-order.test.ts. It lays out rice, common wheat, the ball python and the king cobra, every part labeled, one after another in one process (layout-order.ts), then reversed in a fresh one, and asserts each draws the same marks with the same issues. The two grasses share the plant drawing's caches, and the two snakes the Serpent plan's. It passes. A planted leak, a module counter that moved an anchor after the third, made it fail on rice. Its run takes about 11 s.
