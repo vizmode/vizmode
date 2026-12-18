@@ -100,6 +100,8 @@ export const STANDARD_NAMES: readonly string[] = [
   "Membrane",
   "Dna",
   "Ribosome",
+  "Antibody",
+  "ImmuneResponse",
   "Virus",
   "Fungus",
   "Bubble",

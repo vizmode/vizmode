@@ -43,6 +43,8 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Membrane: "cell",
   Dna: "cell",
   Ribosome: "cell",
+  Antibody: "cell",
+  ImmuneResponse: "cell",
   Virus: "virus",
 };
 
@@ -68,7 +70,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Virus" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Antibody", "ImmuneResponse", "Virus" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -752,6 +754,8 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Membrane: ["proteins", "cholesterol", "colors", "seed"],
   Dna: ["sequence", "gene", "colors"],
   Ribosome: ["sequence", "colors"],
+  Antibody: ["class", "colors"],
+  ImmuneResponse: ["first", "curve", "colors"],
   Virus: [
     "form",
     "size",
@@ -2750,6 +2754,31 @@ export const PLAN_PARTS: Readonly<
     ["guanine", "guanine (G)"],
     ["cytosine", "cytosine (C)"],
   ],
+  Antibody: [
+    ["bindingSites", "binding sites"],
+    ["heavyChains", "heavy chains"],
+    ["lightChains", "light chains"],
+    [
+      "variableRegions",
+      "variable regions (they differ from one antibody to another)",
+    ],
+    ["disulfideBonds", "disulfide bonds"],
+    ["sugars", "sugars"],
+    ["antigen", "antigens"],
+    ["epitope", "epitope (the part of an antigen that is bound)"],
+    ["jChain", "J chain (it bridges the two units beside the gap)"],
+  ],
+  ImmuneResponse: [
+    ["bCells", "B cells"],
+    ["receptors", "receptors (each B cell has its own kind)"],
+    ["helperTCell", "helper T cell"],
+    ["plasmaCells", "plasma cells (they make the antibodies)"],
+    ["memoryCells", "memory cells"],
+    ["antibodies", "antibodies"],
+    ["pathogen", "germ"],
+    ["antigens", "antigens"],
+    ["curve", "antibody in the blood, day by day"],
+  ],
   Virus: [
     ["capsid", "capsid", { tail: "head (its capsid)" }],
     ["hexons", "hexons"],
@@ -3148,6 +3177,8 @@ export const PLAN_SHOWS: Readonly<
     { read: 0.5 },
   ],
   Ribosome: [{ translate: 2.25 }, { translate: 8.5 }],
+  Antibody: [{ bind: 0.5 }, { class: "IgM" }],
+  ImmuneResponse: [{ respond: 1 }, { respond: 3 }],
   Virus: [
     { whole: true },
     { infect: 0 },

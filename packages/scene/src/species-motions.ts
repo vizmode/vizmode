@@ -253,6 +253,20 @@ export const MOTION_WORDS: Readonly<
       "mutation mutations mutate mutates mutated mutant",
     ],
   ],
+  Antibody: [
+    ["bind", "bind binds binding neutralize attach hold"],
+    ['class "IgM"', "IgM pentamer"],
+  ],
+  ImmuneResponse: [
+    [
+      "respond",
+      "respond responds response immune immunity remember remembers memory protect fight fights",
+    ],
+    [
+      'first "vaccine"',
+      "vaccine vaccines vaccinate vaccinated vaccination immunize immunization shot shots booster boosters",
+    ],
+  ],
   Virus: [
     [
       "infect",
@@ -290,6 +304,7 @@ export const SPECIES_MOTIONS: Readonly<
   american_white_pelican: ["Avian", 0, 1, 2, 4, 5],
   amoeba: ["Cell", 4, 5, 9],
   animal_cell: ["Cell", 0],
+  antibody: ["Antibody", 0, 1],
   atlantic_bluefin_tuna: ["Fish", 0, 1],
   atlantic_salmon: ["Fish", 0, 1],
   atlantic_sand_fiddler_crab: ["Crustacean", 0, 1, 4],
@@ -400,6 +415,7 @@ export const SPECIES_MOTIONS: Readonly<
   house_fly: ["Insect", 0, 1, 2, 3],
   house_mouse: ["Quadruped", 0, 1, 4, 6, 7, 8],
   humpback_whale: ["Cetacean", 0, 1],
+  immune_response: ["ImmuneResponse", 0, 1],
   indian_peafowl: ["Avian", 0, 1, 2, 4, 5, 6],
   influenza_a_virus: ["Virus", 0, 1],
   jaguar: ["Quadruped", 0, 1, 3, 6, 7, 8],

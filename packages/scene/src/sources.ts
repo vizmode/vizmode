@@ -3079,6 +3079,31 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "what a specimen's label says of the live bird, as its iris",
   },
+  igm2018: {
+    id: "igm2018",
+    title:
+      "The IgM pentamer is an asymmetric pentagon with an open groove that binds the AIM protein",
+    by: "E. Hiramoto, A. Tsutsumi, R. Suzuki and others, Science Advances 4, 2018",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC6179379",
+    license: "facts only; nothing of it is copied",
+    note: "the gap in an IgM, and what its J chain and its bonds join",
+  },
+  igm2020: {
+    id: "igm2020",
+    title: "Structural insights into immunoglobulin M",
+    by: "Y. Li, G. Wang, N. Li and others, Science 367, 2020",
+    url: "https://pubmed.ncbi.nlm.nih.gov/32029689/",
+    license: "facts only; nothing of it is copied",
+    note: "an IgM's five units as a hexagon with one missing",
+  },
+  openstax_microbiology: {
+    id: "openstax_microbiology",
+    title: "Microbiology",
+    by: "N. Parker, M. Schneegurt, A. H. Thi Tu, P. Lister and B. M. Forster, OpenStax",
+    url: "https://openstax.org/details/books/microbiology",
+    license: "CC BY 4.0",
+    note: "the days of a first and a second response, and what a vaccine leaves",
+  },
   openstax_biology: {
     id: "openstax_biology",
     title: "Biology 2e",

@@ -1372,10 +1372,12 @@ void suite("the catalog", () => {
     const cells = [
       "amoeba",
       "animal_cell",
+      "antibody",
       "budding_yeast",
       "cell_membrane",
       "dna",
       "e_coli",
+      "immune_response",
       "intestinal_epithelium",
       "lymphocyte",
       "muscle_fiber",
@@ -1392,8 +1394,10 @@ void suite("the catalog", () => {
     ];
     // Parts of a cell up close, with no organelle in them.
     const close = [
+      "antibody",
       "cell_membrane",
       "dna",
+      "immune_response",
       "sodium_glucose_symporter",
       "sodium_potassium_pump",
     ];
@@ -1506,6 +1510,15 @@ void suite("the catalog", () => {
       ["protein synthesis", "ribosome"],
       ["genetic code", "ribosome"],
       ["anticodons", "ribosome"],
+      ["antibody", "antibody"],
+      ["immunoglobulin", "antibody"],
+      ["epitope", "antibody"],
+      ["immune response", "immune_response"],
+      ["immune system", "immune_response"],
+      ["vaccines", "immune_response"],
+      ["booster shots", "immune_response"],
+      ["memory cells", "immune_response"],
+      ["plasma cells", "immune_response"],
     ]) {
       assert.deepEqual(await first(query!, 1), [name], query);
     }

@@ -457,6 +457,13 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Dna", "Ribosome"],
   },
   {
+    name: "immunity",
+    when: "an antibody, its chains and its two binding sites, holding its antigen, or an IgM's five; how B cells make antibodies at a first meeting with a germ or a vaccine, what memory is, and why the second response is faster and larger",
+    holds: "antibodies, and how a vaccine leaves memory",
+    sections: ["IMMUNITY"],
+    components: ["Antibody", "ImmuneResponse"],
+  },
+  {
     name: "viruses",
     when: "a virus cut open to its genome or whole, a coronavirus, the flu, HIV, an adenovirus or a bacteriophage, and one infecting a cell: attaching, entering, being copied and leaving",
     holds: "viruses, and how one infects a cell",
@@ -1520,6 +1527,8 @@ PITFALLS
       "Membrane",
       "Dna",
       "Ribosome",
+      "Antibody",
+      "ImmuneResponse",
       "Virus",
       "Plant",
       "Fungus",
@@ -1811,6 +1820,19 @@ Ribosome reads "sequence", RNA from its start codon AUG, 3 to 14 codons. "transl
 To show a mutation, change a letter. The seventh codon's GAG to GUG puts Val where Glu was, which is sickle cell disease; GAA still says Glu, and UAG ends the protein there. Draw the two ribosomes one over the other, both at their last step.
 Scale: the helix is to scale, 2 nanometers across. Nothing that works on it is: each protein covers far more of it, a bubble of 12 to 14 pairs is drawn 12, and an Okazaki fragment is 100 to 200 letters in a person and 1,000 to 2,000 in a bacterium, drawn 9. A ribosome is 25 to 30 nanometers across, so its RNA and transfer RNAs are drawn several times too large in it. "ribosome" has the first 8 codons of 147 and then a stop, put there to show one: say so. DNA is copied at about 100 letters a second in a person, and a bacterium's ribosome joins about 20 amino acids a second.
 Parts: "d.backbone" ("d.codingStrand", "d.templateStrand"), "d.basePairs" ("d.adenine", "d.thymine", "d.guanine", "d.cytosine"); unwound "d.hydrogenBonds"; with "grooves" "d.majorGroove", "d.minorGroove"; copying "d.helicase", "d.polymerase", "d.leadingStrand", "d.laggingStrand", "d.okazakiFragments", "d.primers", "d.primase", "d.ligase"; reading "d.gene", "d.rnaPolymerase", "d.messengerRna", "d.uracil". "r.largeSubunit", "r.smallSubunit", "r.sites", "r.messengerRna", "r.codons", "r.startCodon", "r.stopCodon", "r.transferRna", "r.anticodons", "r.aminoAcids" (one not yet joined), "r.protein", "r.releaseFactor". The ends, 5' and 3', are written on both already. Anchors: "d.at" where it is being copied or read, "d.start" and "d.end" of the gene; "r.ribosome", "r.exit", "r.codon".
+
+IMMUNITY
+Two drawings: Antibody is one antibody up close, ImmuneResponse is how the body comes to make them, and why it is ready the second time. To explain a vaccine, show the response; to say how an antibody knows its germ, show the antibody.
+Antibody draws two heavy chains and two light ones joined in a Y. The tips differ from one antibody to another, three loops of each chain making a site that fits one shape; the rest is alike in all of a class. "class" is "IgG", the commonest in the blood, or "IgM", five of them, made first: each is bonded to the next, at five of a hexagon's six places, and the J chain in the empty place bridges the two beside it. It is not the even five-pointed star of older books. "bind" from 0 to 1 brings an antigen to each site in turn, and 1 has them all held. The part of the antigen that fits is its epitope.
+  {"add": {"id": "ab", "use": "Antibody", "props": {"asset": "antibody"}}}
+  {"set": "ab", "props": {"bind": {"$": "n"}}, "at": "holds"}
+  {"animate": "n", "from": 0, "to": 1, "at": "holds", "over": "line"}
+ImmuneResponse is one count, "respond", at rest on whole numbers: 0 B cells, each with receptors of its own shape; 1 the one that fits the germ holds it, and a helper T cell comes; 2 that cell has divided into many alike; 3 most are plasma cells, letting antibodies go, and a few are memory cells; 4 the germ is gone and the memory cells stay; 5 the germ comes again and they hold it at once; 6 more plasma cells and far more antibody, sooner; 7 gone again, with more memory cells than before. "first": "vaccine" makes the first meeting with the antigens alone, nothing that can multiply; the germ itself comes at 5. Under it a curve shows the antibody in the blood day by day, and a dot where you are; "curve": false leaves it out. One step a line tells it; go over 3 to 4 and 5 to 6 slowly.
+  {"add": {"id": "im", "use": "ImmuneResponse", "props": {"asset": "immune_response", "first": "vaccine", "respond": {"$": "k"}}}}
+  {"animate": "k", "from": 0, "to": 1, "at": "shot", "over": "line"}
+No cell sets out to fit a germ: the B cells are there beforehand, each fitting something, and the germ picks out the one that fits it. Say so, since it is what people get wrong. A vaccine doesn't put antibodies in; the body makes them.
+Scale: an antibody is about 10 nanometers across, and its chains are near their size beside each other; an IgM is drawn at half the size of an IgG, and the bonds between its units are many times too long. In the response nothing is to scale: a B cell is hundreds of times as wide as an antibody and has thousands of receptors, where 8 are drawn, a germ is a tenth of a cell or far less, and six B cells stand for hundreds of millions of kinds. The first time, antibody can be measured after about 10 days and is at its most at two to three weeks; the second time it takes a few days. The second is drawn about five times as high and is tens to hundreds of times. The second meeting is drawn at 60 days, and may come years later. T cells that kill infected cells are not drawn.
+Parts: "ab.bindingSites", "ab.heavyChains", "ab.lightChains", "ab.variableRegions", "ab.disulfideBonds", "ab.sugars"; with "bind" "ab.antigen", "ab.epitope"; an IgM's "ab.jChain". Anchors "site", "site2", "hinge", "stem". "im.bCells", "im.receptors", "im.antigens", "im.pathogen", "im.curve", and at their steps "im.helperTCell" (1), "im.plasmaCells" (3, 6), "im.memoryCells" (from 3), "im.antibodies" (from 3). Anchors "match" (the B cell that fits), "germs", "memory", and on the curve "now", "first", "second".
 
 VIRUSES
 Virus draws one virus, cut open to its genome, or "whole": true from outside. A virus is not a cell: it has no organelles and makes nothing for itself, only a genome of DNA or RNA in a shell of protein, its capsid, and for some an envelope round that, a piece of the membrane of the cell it left. Whether it is alive is a matter of what is meant by alive; say what it can't do without a cell. Its "form" is how that shell is built: icosahedral, twenty faces of the same few proteins; enveloped, a ball with spikes standing in it; phage, a virus of bacteria, a head on a tail. Choose one by name: "sars_cov_2", "influenza_a_virus", "hiv_1", "adenovirus", "bacteriophage_t4".

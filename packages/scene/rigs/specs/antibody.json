@@ -1,0 +1,42 @@
+{
+  "name": "antibody",
+  "title": "Antibody",
+  "plan": "Antibody",
+  "build": {
+    "class": "IgG"
+  },
+  "terms": {
+    "common": ["antibody", "antibodies", "immunoglobulin", "IgG"],
+    "go": ["GO:0042571"]
+  },
+  "sources": ["igm2018", "igm2020", "openstax_biology", "wikipedia"],
+  "cites": [
+    {
+      "source": "openstax_biology",
+      "url": "https://openstax.org/books/biology-2e/pages/42-3-antibodies",
+      "facts": "two identical heavy chains and two light; the variable ends of one of each make a binding site; IgG, about 80 percent of the antibodies in the blood, its heavy chain of one variable domain and three constant; IgM, five units that can bind ten antigens"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Antibody",
+      "facts": "about 10 nanometers across and 150 kilodaltons; domains of about 110 amino acids, two in a light chain; three loops of each chain make the site; chains joined by disulfide bonds, a flexible hinge, and sugars on the stem"
+    },
+    {
+      "source": "igm2020",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/32029689/",
+      "facts": "an IgM's five units stand unevenly, like a hexagon with a triangle missing, with the J chain capping their tails"
+    },
+    {
+      "source": "igm2018",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6179379",
+      "facts": "the gap is about 50 degrees, and the J chain in it is bonded to the tails of the two units at its edges; the others are bonded to their neighbors at cysteine 414, halfway up the stem, and cysteine 575, in the tail"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Antibody at story size and alone, at rest and at moments all through its counts, in both themes, with every part labeled and with none, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

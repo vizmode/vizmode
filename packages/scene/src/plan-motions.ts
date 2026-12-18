@@ -345,6 +345,22 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       words: "mutation mutations mutate mutates mutated mutant",
     },
   ],
+  Antibody: [
+    { set: { bind: 1 }, words: "bind binds binding neutralize attach hold" },
+    { set: { class: "IgM" }, words: "IgM pentamer" },
+  ],
+  ImmuneResponse: [
+    {
+      set: { respond: 3 },
+      words:
+        "respond responds response immune immunity remember remembers memory protect fight fights",
+    },
+    {
+      set: { first: "vaccine", respond: 1 },
+      words:
+        "vaccine vaccines vaccinate vaccinated vaccination immunize immunization shot shots booster boosters",
+    },
+  ],
   Virus: [
     {
       set: { infect: 3 },

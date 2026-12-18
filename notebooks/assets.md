@@ -3606,29 +3606,29 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 299 things a child (123), a school student (109), a biology student (35), a farmer (20) and a pet owner (12) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 313 things a child (125), a school student (116), a biology student (38), a farmer (21) and a pet owner (12) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 74 | 227 |
-| found, but not first | 22 | 9 |
-| drawn, but not found | 16 | 5 |
-| drawn, but without a part or a motion asked of it | 33 | 19 |
-| not drawn | 154 | 39 |
+| found first, with every part and motion | 74 | 237 |
+| found, but not first | 22 | 11 |
+| drawn, but not found | 16 | 7 |
+| drawn, but without a part or a motion asked of it | 33 | 18 |
+| not drawn | 168 | 40 |
 
-Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below) and nineteen for genes ("DNA, and what is done with it", below), each before what it asks for was drawn. One of the 227 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
+Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below) and fourteen for antibodies ("antibodies, and a second meeting", below), each before what it asks for was drawn. One of the 237 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 227.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 73 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, seven about viruses, four about the membrane and five about genes, each written before what it asks for was drawn:
+**How far to trust the 237.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 77 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, seven about viruses, four about the membrane, five about genes and four about antibodies, each written before what it asks for was drawn:
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 23 | 52 |
+| found first, with every part and motion | 23 | 55 |
 | found, but not first | 5 | 12 |
-| drawn, but not found | 2 | 1 |
+| drawn, but not found | 2 | 2 |
 | drawn, but without a part or a motion asked of it | 13 | 8 |
-| not drawn | 30 | 0 |
+| not drawn | 34 | 0 |
 
-That is 71% found first, against 76% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 29 in 73, against 153 in 299. (One of the 29 came by the same later change to the search.)
+That is 71% found first, against 76% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 32 in 77, against 163 in 313. (One of the 32 came by the same later change to the search.)
 
 **Search.** Most of what was drawn and not found was said in words no entry held.
 
@@ -3710,14 +3710,15 @@ Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach 
 | Plant organs: a tuber under the ground, a runner, a berry on a vine, a head of seeds with parachutes, an orchard tree in its seasons | potato, strawberry, tomato, dandelion, apple | 5 |
 | Quadruped's parts: antlers, a flat tail, spines and a ball to roll in, digging hands, hanging by the claws | deer, beaver, hedgehog, mole, sloth; a sea otter on its back | 6 |
 | A flat worm's form | tapeworm, planarian | 2 |
+| A cell that kills another, up close | a killer T cell | 1 |
 | Jointed plates that roll up; a soft body in a borrowed shell; a jointed body under three lobes; a coiled shell with arms; a winged reptile; eight stubby legs | pill bug, hermit crab, trilobite, ammonite, Pteranodon, tardigrade | 6 |
 | A pearl in an oyster's mantle; a lizard whose tail comes off | pearl oyster; a gecko | 2 |
 
 **Drawn, and still without what is asked:** a feather's parts; a hen laying; a pigeon's head held still as it walks; a young sea turtle and a young salmon; an axolotl's leg growing again; the insides of a frog, a bony fish and a squid; the filaments of a fish's gill; a jellyfish's stinging cells and its polyp; an amoeba taking in its food; a red blood cell and a plant's cell losing their water; DNA packed in a nucleus, copied by PCR and cut by CRISPR.
 
-**Drawn, and not found:** how a leaf makes food, how roots take up water, how food gets into a cell, how DNA makes a protein. Each is asked by what happens, in words no part has, and the section that shows where it happens doesn't show it happening, so the index of what each drawing can do (under the cell form, below) has no motion for it. "Parts of a flower" is the fifth: every flowering plant answers it alike, and the five given name no part a pistil.
+**Drawn, and not found:** how a leaf makes food, how roots take up water, how food gets into a cell, how DNA makes a protein, why chickenpox comes only once. Each is asked by what happens, in words no part has, and the section that shows where it happens doesn't show it happening, so the index of what each drawing can do (under the cell form, below) has no motion for it. "Parts of a flower" is the sixth: every flowering plant answers it alike, and the five given name no part a pistil. "Why are calves vaccinated" is the seventh: it finds the calves of the leg.
 
-**Found, and not first:** nine, mostly a neighbor of the same kind ahead of the one meant ("how birds fly" gives the pigeon first, which flies).
+**Found, and not first:** eleven, mostly a neighbor of the same kind ahead of the one meant ("how birds fly" gives the pigeon first, which flies).
 
 ## 2026-12-17: a cell form (#240 step 7)
 
@@ -4456,3 +4457,54 @@ One question could not have been met as it was first written. "What is a mutatio
 - A strand let what passed behind show through it. Strands and proteins are solid, and the letters lie over the proteins.
 
 **Left out.** How DNA is packed on histones and fits in a nucleus; PCR; CRISPR. Each was asked for and is a form of its own. Splicing, and the cap and tail of a messenger RNA. Proofreading.
+
+## 2026-12-18: antibodies, and a second meeting (#240 step 7)
+
+`Antibody` (`scene/src/antibody.ts`, drawn in `antibody-draw.ts`) is one antibody and what it binds. `ImmuneResponse` (`immune-response.ts`, `response-draw.ts`) is how the body comes to make them, and why it is ready the second time. Each has one asset, `antibody` and `immune_response`.
+
+**What chose them.** Fourteen questions were added to the measure, and four to the questions held out, before anything was drawn: how an antibody is built and what it does, how vaccines work, why chickenpox comes only once, what a booster is for, a puppy's and a calf's. One question already there, "how the covid vaccine works", asked the coronavirus for antibodies, which a virus doesn't have. It asks this drawing now, and finds it second, after the coronavirus.
+
+**Two drawings, since they are two scales.** An antibody is 10 nanometers across and a B cell several micrometers. In the response an antibody is a Y and a receptor is the same Y standing in a cell, which is what a receptor is.
+
+**The antibody** is drawn from its domains, the folds its chains are made of: four in each heavy chain and two in each light one, the last of each the part that varies. Three loops from each of the two make a site, and the antigen's epitope is the shape that fits it. An IgM is five of them, with one more domain in place of the hinge, and ten sites.
+
+**An IgM is not a five-pointed star.** Older books draw it as one, with the J chain joining all five, and so did this at first. By electron microscopy its units stand at five of a hexagon's six places. Each is bonded to the next, halfway up the stem and at the tail, with no such bond across the empty place. The J chain sits there and is bonded to the tails of the two units beside it. A test holds the angles, the bonds, and that the J chain holds two different units.
+
+**The response is one count,** `respond`, at rest on whole numbers: six kinds of B cell; the one that fits; its clone; plasma cells and memory cells; the germ gone and the memory staying; and the same again, from three cells in place of one. The curve under it is the antibody in the blood by the day, with a dot at the moment drawn. `first` is what is met first: the germ, which multiplies, or a vaccine's antigens alone, which can't.
+
+The drawing is built to say what is most often got wrong. The B cells are there before the germ, each with receptors of another shape, and the germ picks out the one that fits. Nothing is made to order.
+
+Tests hold that only the cell that fits divides, and all it becomes fit too; that the memory cells are what stays; that the second time there are more plasma cells, more memory cells after, and more antibody in fewer days; that a vaccine has no germ in it; and that nothing jumps.
+
+**Cited.**
+
+| what | source |
+|---|---|
+| two heavy and two light chains, the variable ends that bind, IgG's domains and its share of the blood's antibodies, IgM's five and ten | OpenStax, _Biology 2e_, 42.3 |
+| an IgM's units as a hexagon with one missing | Li et al., _Science_, 2020 |
+| its gap, about 50 degrees wide; what its J chain is bonded to; the bonds between its units, at cysteines 414 and 575 | Hiramoto et al., _Science Advances_, 2018 |
+| about 10 nanometers across, domains, three loops a chain, disulfide bonds, hinge, sugars | Wikipedia, "Antibody" |
+| the B cell, its helper T cell, plasma cells and memory cells; a first response after about 10 days, at its most at 14 (IgM) and 21 (IgG); a second after a few days, larger and longer | OpenStax, _Microbiology_, 18.4 |
+| hundreds of millions of kinds of B cell, thousands of receptors each, a second response of tens to hundreds of times the antibody, memory of years to decades | OpenStax, _Biology 2e_, 42.2 |
+| what a vaccine leaves, and boosters | OpenStax, _Microbiology_, 18.5 |
+| a plasma cell's nucleus to one side, and several thousand antibodies a second | Wikipedia, "Plasma cell" |
+
+**Out of scale,** and the guide says so: the bonds between an IgM's units, many times too long; and everything in the response, whose antibodies and germs are hundreds of times too large beside its cells, and whose numbers are a few for millions. The second response is drawn about five times as high as the first. The sources don't agree: one figure shows about three times, and the same book's text says tens to hundreds.
+
+_Judged, with no source found:_ the day of the second meeting (60), how fast each response falls, how many cells become memory cells, each domain's outline, and every color.
+
+**Labels cost less than the animal cell's** (24 labels, 522 marks): with every part labeled, an IgG holding its antigens is 178 marks, an IgM 169, and the response at its third step 168.
+
+**What read wrong, and the fix.**
+
+- The IgM's J chain was in the middle of an even star, holding one unit to itself, and no label's leader reached it without crossing another. In its place in the gap it holds two, and its label comes in from outside.
+- The five B cells that don't fit stayed where they were, faded, under the clone. They draw aside now, smaller, in a column of their own, and nothing is drawn over them.
+- The clone took the colors of plasma and memory cells the moment it divided, so the second step said the third's. It is blue until it has divided, then turns.
+- Antibodies on the loose fell in heaps and lay across the germs. Each keeps clear of the others and of where the germs are.
+- The three loops of each chain were one tangle at the tip. They are apart, and higher to either side, so the site is a hollow.
+- "Plasma cells" found _E. coli_, whose membrane's label has "plasma membrane" in it. The cells the response is made of are its plain names too now.
+- The second division moved a cell too far at a time. It starts sooner and takes longer.
+
+**Measured.** Ten of the 14 are found first. "How does my body remember germs" finds it second, after yeast. "Why do you only get chickenpox once" finds nothing, since no drawing has the word; "why are calves vaccinated" finds the muscles of the calf; and the killer T cell is left out, below. Two of the 14 were written with a part under another name than it was drawn with, `antigen` for `antigens` and `pentamer` for an IgM's joining chain, and were given the names the drawing has. The four held out were seen each time the measure ran, from the first drawing on, and nothing was changed for them: three are found first, and the fourth, "why is the second dose stronger", finds the second neck bone.
+
+**Left out.** T cells that kill infected cells, which was asked for and is a drawing of its own. The other classes, IgA, IgD and IgE. How a B cell shows its antigen to the T cell, how antibodies come to fit better with time, and how the many kinds of receptor are made. What becomes of a germ covered in antibodies, which the neutrophil's `engulf` shows.

@@ -518,6 +518,20 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     exit: "where the protein leaves it",
     codon: "the codon in its middle site",
   },
+  Antibody: {
+    site: "the binding site on its right arm",
+    site2: "the one on its left",
+    hinge: "where its arms meet its stem",
+    stem: "the foot of its stem",
+  },
+  ImmuneResponse: {
+    match: "the B cell whose receptors fit the germ, at first",
+    germs: "where the germs are",
+    memory: "a memory cell, once there are any",
+    now: "the moment on the curve",
+    first: "the day of the first meeting, on the curve",
+    second: "the day of the second",
+  },
   Virus: {
     center: "its center",
     head: "middle of its head",
@@ -578,6 +592,8 @@ const VIEWS: Readonly<
   Membrane: ["section"],
   Dna: ["side"],
   Ribosome: ["side"],
+  Antibody: ["side"],
+  ImmuneResponse: ["side"],
   Virus: ["section"],
   Fungus: (build) =>
     build.form === "lichen" ? ["top", "section"] : ["lateral", "section"],

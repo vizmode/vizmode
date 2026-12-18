@@ -1,0 +1,53 @@
+{
+  "name": "immune_response",
+  "title": "Immune response",
+  "plan": "ImmuneResponse",
+  "build": {
+    "first": "infection"
+  },
+  "terms": {
+    "common": [
+      "immune response",
+      "immune system",
+      "adaptive immunity",
+      "immunity",
+      "clonal selection",
+      "humoral immunity",
+      "plasma cell",
+      "plasma cells",
+      "memory cell",
+      "memory cells"
+    ],
+    "go": ["GO:0006955"]
+  },
+  "sources": ["openstax_biology", "openstax_microbiology", "wikipedia"],
+  "cites": [
+    {
+      "source": "openstax_microbiology",
+      "url": "https://openstax.org/books/microbiology/pages/18-4-b-lymphocytes-and-humoral-immunity",
+      "facts": "the B cell that binds the antigen is activated with a helper T cell's help and divides into plasma cells and memory cells; at a first meeting no antibody can be measured for about 10 days, and the most comes at about 14 days of IgM and three weeks of IgG; at a second, a lag of a few days, much more IgG, and for longer"
+    },
+    {
+      "source": "openstax_biology",
+      "url": "https://openstax.org/books/biology-2e/pages/42-2-adaptive-immune-response",
+      "facts": "each B cell has thousands of receptors, and there are hundreds of millions of different B cells; a second response of tens to hundreds of times the antibody; memory cells that last years or decades"
+    },
+    {
+      "source": "openstax_microbiology",
+      "url": "https://openstax.org/books/microbiology/pages/18-5-vaccines",
+      "facts": "a vaccine leaves memory cells as a first infection does, without the disease; some need boosters"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Plasma_cell",
+      "facts": "a large lymphocyte, its nucleus to one side, that lets go several thousand antibodies a second"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by ImmuneResponse at story size and alone, at rest and at moments all through its counts, in both themes, with every part labeled and with none, read as itself (notebooks/assets.md)"
+    }
+  ]
+}
