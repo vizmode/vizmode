@@ -169,9 +169,18 @@ export function schemaStatements(): string[] {
  * The words of the classes a part's terms belong to, beyond the words
  * of its own name: what the index finds it by besides its name. They
  * come from a table made from FMA when the index is built, never from
- * the asset, so a class added changes no asset's version.
+ * the asset, so a class added changes no asset's version. A bone in a
+ * figure not of the skeleton has none: the muscles of the pelvic floor
+ * are drawn on the hip bones, and are no answer to "pelvic girdle".
  */
-function classWords(p: AssetPart): string | undefined {
+function classWords(asset: Asset, p: AssetPart): string | undefined {
+  if (
+    p.system === "bone" &&
+    asset.systems !== undefined &&
+    !asset.systems.includes("skeletal")
+  ) {
+    return undefined;
+  }
   const own = new Set(wordsOf(`${p.key.replace(/_/g, " ")} ${p.name}`));
   const words = new Set<string>();
   for (const t of p.terms?.fma ?? []) {
@@ -241,7 +250,7 @@ export function entryOf(
     ...(asset.regions === undefined ? {} : { regions: asset.regions }),
     ...(asset.systems === undefined ? {} : { systems: asset.systems }),
     parts: asset.parts.map((p) => {
-      const classes = classWords(p);
+      const classes = classWords(asset, p);
       return {
         key: p.key,
         name: p.name,
@@ -428,11 +437,14 @@ const VIEW_ASKED: Readonly<Record<string, string>> = {
   cross: "section",
 };
 
-/** The body's systems, as assets are filed under them. */
+/**
+ * The body's systems, as assets are filed under them. Not the endocrine,
+ * whose glands are drawn in other systems' figures: a word for it is met
+ * as any word is, by the glands' classes.
+ */
 const BODY_SYSTEMS: ReadonlySet<string> = new Set([
   "cardiovascular",
   "digestive",
-  "endocrine",
   "integumentary",
   "lymphatic",
   "muscular",
@@ -467,6 +479,7 @@ const ALSO: Readonly<Record<string, readonly string[]>> = {
   breathing: ["respiratory"],
   gut: ["digestive"],
   nerves: ["nervous"],
+  muscle: ["muscular"],
   muscles: ["muscular"],
   // A system's own word, and the plain one its figures are named by.
   muscular: ["muscles"],
@@ -514,6 +527,11 @@ function singulars(w: string): string[] {
   }
   if (w.length > 4 && w.endsWith("ia")) {
     out.push(`${w.slice(0, -1)}um`, `${w.slice(0, -1)}on`);
+  }
+  // The full-text index's stemmer takes the "s" off "sinus", so a prefix
+  // of "sinuses" never begins it.
+  if (w.length > 5 && w.endsWith("uses")) {
+    out.push(w.slice(0, -2));
   }
   if (w === "teeth" || w === "feet") {
     out.push(w.replace("ee", "oo"));
@@ -630,7 +648,8 @@ export function ftsMatch(q: Query): string | null {
  * the sounds that take it ("branches", "arteries", "boxes"), else the
  * "s", so "carnivores" is "carnivore" and "lobes" is "lobe", which never
  * begins "lobule". A short word's "ies" is its "y": "flies" is "fly",
- * never the start of "flipper".
+ * never the start of "flipper". A singular in "us" or "is" keeps its
+ * "s", so "sinuses" meets "sinus".
  */
 function stems(w: string): readonly string[] {
   if (w.length <= 6 && /[^aeiou]ies$/.test(w)) {
@@ -639,7 +658,7 @@ function stems(w: string): readonly string[] {
   if (w.length > 4 && /([^s]s|[xz]|[cs]h|i)es$/.test(w)) {
     return [w.slice(0, -2)];
   }
-  if (w.length > 3 && w.endsWith("s") && !w.endsWith("ss")) {
+  if (w.length > 3 && w.endsWith("s") && !/(ss|us|is)$/.test(w)) {
     return [w.slice(0, -1)];
   }
   return [w];
@@ -683,6 +702,7 @@ function names(
     meets(nameWord, queryWord) &&
     !(
       plural(asked) &&
+      nameWord !== asked &&
       [
         ...singulars(asked),
         asked.replace(/es$/, ""),
@@ -734,8 +754,10 @@ const SUBJECT = 6;
  * The parts of an entry a query names, by their names or their classes.
  * A word for the figure's system, as "bones" for the skeleton's, says
  * what it all is, and names no part. Asked to tell them apart, as a
- * share is, a word that names every part, as "liver" every one of the
- * liver's segments, names none.
+ * share is, a word in every part's own name, as "liver" in every one of
+ * the liver's segments', names none. A class of every part names them
+ * all, the pelvis's figure being wholly the bony pelvis, unless another
+ * word says which.
  */
 function namedParts(
   e: CatalogEntry,
@@ -743,10 +765,13 @@ function namedParts(
   apart: boolean,
 ): readonly number[] {
   const systems = (e.systems ?? []).flatMap(wordsOf);
-  const words = e.parts.map((p) =>
-    wordsOf(`${p.key.replace(/_/g, " ")} ${p.name} ${p.classes ?? ""}`),
-  );
+  const owns = e.parts.map(ownWords);
+  const words = e.parts.map((p, i) => [
+    ...owns[i]!,
+    ...wordsOf(p.classes ?? ""),
+  ]);
   const named = new Set<number>();
+  let wholly = false;
   for (const group of groups) {
     if (
       group.some((alt) =>
@@ -756,27 +781,39 @@ function namedParts(
       continue;
     }
     // Named whole: "hen" begins "Henle" and names no part of it.
-    const met = [...words.keys()].filter((i) =>
+    const met = (part: readonly string[]) =>
       group.some((alt) =>
-        wordsOf(alt).every((a) =>
-          words[i]!.some((w) => meets(w, a) && whole(w, a)),
-        ),
-      ),
-    );
-    if (!apart || met.length < words.length) {
-      for (const i of met) {
+        wordsOf(alt).every((a) => part.some((w) => meets(w, a) && whole(w, a))),
+      );
+    if (apart && owns.every(met)) {
+      continue;
+    }
+    if (apart && words.every(met)) {
+      wholly = true;
+      continue;
+    }
+    for (const [i, part] of words.entries()) {
+      if (met(part)) {
         named.add(i);
       }
     }
   }
-  return [...named];
+  return wholly && named.size === 0 ? [...words.keys()] : [...named];
+}
+
+/** The words of a part's own key and name. */
+function ownWords(p: CatalogEntry["parts"][number]): string[] {
+  return wordsOf(`${p.key.replace(/_/g, " ")} ${p.name}`);
 }
 
 /**
  * How much of an entry's drawing the parts a query names are, 0 to 1:
  * the wrist's, for "carpal bones", over the hand's, which has them too.
  * A query that names the figure itself, as "heart" the heart's, names
- * the whole of it.
+ * the whole of it. Where its other words say which of it, a figure of
+ * many regions is named for that one only: "calf muscles" asks the
+ * body's muscles for the calf's, and "veins of the leg" the body's veins
+ * for the leg's.
  */
 function namedShare(
   e: CatalogEntry,
@@ -793,10 +830,26 @@ function namedShare(
     ...q.words.flatMap((group) => wordsOf(group[0] ?? "")),
     ...(q.places ?? []),
   ];
-  if (own.every((o) => asked.some((a) => names(o, a)))) {
-    return 1;
+  if (!own.every((o) => asked.some((a) => names(o, a)))) {
+    return partsShare(e, named);
   }
-  return partsShare(e, named);
+  const others = q.words.filter(
+    (group) =>
+      !own.some((o) => wordsOf(group[0] ?? "").some((a) => names(o, a))),
+  );
+  const some = namedParts(e, others, true);
+  const regions = e.regions ?? [];
+  const which =
+    some.length > 0 ||
+    others.some((group) =>
+      group.some((alt) =>
+        wordsOf(alt).every((a) => regions.flatMap(wordsOf).includes(a)),
+      ),
+    );
+  // A joint's figure is of the two regions it joins, and no more.
+  return which && regions.length > 2
+    ? Math.max(1 / regions.length, partsShare(e, some))
+    : 1;
 }
 
 /** How much of an entry's drawing some of its parts are, 0 to 1. */
@@ -897,14 +950,16 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
   const systems = (e.systems ?? []).flatMap(wordsOf);
   for (const group of q.words) {
     let best = 0;
-    // A system's word, "bones", is met by a figure of that system, never
-    // by its parts' names: the back's muscles are drawn on bones, and
-    // are no answer to "the bones of the back".
+    // A system's word, "bones", is met by a figure of that system, or
+    // one named by it, as the eye's muscles are, filed under its senses;
+    // never by its parts' names: the back's muscles are drawn on bones,
+    // and are no answer to "the bones of the back".
     if (group.some((alt) => BODY_SYSTEMS.has(alt))) {
       if (
         group.some((alt) =>
           wordsOf(alt).every((a) => systems.some((w) => meets(w, a))),
-        )
+        ) ||
+        words.name.some((w) => names(w, group[0]!))
       ) {
         matched += 1;
         found += WEIGHTS.places;

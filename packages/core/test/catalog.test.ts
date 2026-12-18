@@ -3,6 +3,7 @@ import fs from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { suite, test } from "node:test";
 import type { Asset } from "@vizmode/scene/catalog";
+import { FMA_CLASSES, FMA_UNCLASSED } from "@vizmode/scene/fma-classes";
 import type { CatalogDb, CatalogEntry } from "../src/catalog.ts";
 import {
   entryOf,
@@ -325,6 +326,92 @@ void suite("the catalog", () => {
     // The figure that draws the most cranial nerves, by FMA's tree: a
     // branch of the oculomotor nerve is a cranial nerve's.
     assert.equal(await first("cranial nerves"), "eye_nerves");
+  });
+
+  void test("has the classes of every FMA concept the figures name", () => {
+    // A figure added without running scene's scripts/fma-classes.ts is
+    // found by none of its parts' classes.
+    const known = new Set([...Object.keys(FMA_CLASSES), ...FMA_UNCLASSED]);
+    const missing = new Set(
+      figures()
+        .flatMap((e) => e.terms)
+        .filter((t) => /^FMA\d+$/.test(t) && !known.has(t)),
+    );
+    assert.deepEqual([...missing], []);
+  });
+
+  void test("files a part under the groups someone would ask for it by", () => {
+    const classes = (figure: string, key: string) =>
+      entry(figure)
+        .parts.find((p) => p.key === key)
+        ?.classes?.split(" ") ?? [];
+    const has = (figure: string, key: string, ...words: string[]) => {
+      const have = classes(figure, key);
+      for (const word of words) {
+        assert.ok(have.includes(word), `${figure}.${key}: ${have.join(" ")}`);
+      }
+    };
+    has("thigh", "femur", "long");
+    has("wrist", "scaphoid", "carpal", "appendicular");
+    has("wrist", "lunate", "carpal");
+    has("thigh_muscles_back", "biceps_femoris", "hamstrings");
+    // A bone of the facial skeleton, and so of the axial one.
+    has("skull", "left_maxilla", "facial", "axial");
+    // The groups FMA names and leaves empty.
+    has("back_muscles", "iliocostalis_lumborum", "erector", "spinae");
+    has("pancreas", "pancreas", "endocrine", "gland");
+    has("male_reproductive", "left_testis", "gonad", "endocrine");
+    assert.ok(!classes("skull", "left_parietal_bone").includes("facial"));
+    // The semispinalis is no erector spinae.
+    assert.ok(
+      !classes("back_muscles", "semispinalis_capitis").includes("erector"),
+    );
+  });
+
+  void test("finds the figure that is of a class, in the plural and the singular", async () => {
+    // The figures that answer each: more than one where they are the
+    // same thing seen from different sides.
+    const cases: readonly [readonly string[], RegExp][] = [
+      [["carpal bones", "carpal bone"], /^wrist/],
+      [["tarsal bones", "tarsal bone"], /^(foot|ankle)/],
+      [["facial bones", "facial bone"], /^(skull|jaw)/],
+      [["axial skeleton"], /^(skeleton|spine|skull|thorax)/],
+      [["hamstring muscles", "hamstring muscle"], /^thigh_muscles_back$/],
+      [["calf muscles", "calf muscle"], /^leg_muscles/],
+      [["gluteal muscles", "gluteal muscle", "glutes"], /^hip_muscles/],
+      [["extraocular muscles", "extraocular muscle"], /^eye_muscles/],
+      [["erector spinae"], /^(back_muscles|muscles_back)$/],
+      [["cerebral arteries"], /^brain_arteries$/],
+      // The neck's arteries, drawn up into the head, are mostly these.
+      [["cerebral artery"], /^(brain|neck)_arteries$/],
+      [["heart valves", "heart valve"], /^heart_inside$/],
+      [["lobes of the lung", "lobe of the lung"], /^lungs/],
+      [["cranial nerves", "cranial nerve"], /^eye_nerves$/],
+      [["veins of the leg"], /^leg_veins$/],
+    ];
+    for (const [queries, figure] of cases) {
+      for (const query of queries) {
+        const [first] = await names(query, 1);
+        assert.match(first ?? "nothing", figure, query);
+      }
+    }
+    // Each gland of the endocrine system a figure draws.
+    for (const name of await names("endocrine glands", 3)) {
+      assert.ok(
+        entry(name).parts.some(
+          (p) => p.classes?.includes("endocrine") === true,
+        ),
+        name,
+      );
+    }
+  });
+
+  void test("finds a word in us or is by its plural", async () => {
+    const [first] = await names("sinuses", 1);
+    assert.ok(
+      entry(first!).parts.some((p) => /\bsinus\b/i.test(p.name)),
+      first,
+    );
   });
 
   void test("finds nothing for what it has nothing of", async () => {

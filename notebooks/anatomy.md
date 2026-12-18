@@ -1030,3 +1030,77 @@ The rule was tuned against the defects it must catch, not to pass:
   - So scoring is unchanged, and the trade-off is left to search's owner.
 
 **The liver, redrawn** (the defect found in the first round). `liver` as checked in was drawn before the rule that a node drawn as its own part leaves its parent's meshes, so its quadrate lobe, which its spec names, was not in it. The version stories may have drawn, `8239862a8ab04559`, is kept in `kept/liver/` (as `brain`'s was). It is redrawn from its spec, unchanged but for the check this round adds, as `d4494b635d0698a1`, which follows it, with six parts: the right, left, quadrate and caudate lobes and both ligaments. It was seen in both themes with every part labeled. From the front the quadrate lobe shows only as a sliver at the lower edge, beside the round ligament, as the caudate lobe does: both lie on the liver's underside, which a view from below would show.
+
+## 2026-12-17: class words in search, measured again (#240)
+
+STATUS.md still listed class words as next. They had shipped on 2026-12-14 (notebooks/assets.md, "what a part is a kind of"): "carpal bones" found the wrist. So this round measured what a person would type, and mended what missed.
+
+**What was wrong,** over 88 queries, most of them classes:
+
+- **The table was stale.** The tissue units were drawn after `scripts/fma-classes.ts` last ran, so 11 of their concepts had no class. Nothing noticed. The table now also lists the concepts that have none (`FMA_UNCLASSED`, which only a test reads, so no bundle keeps it), and core's catalog test fails when a figure names a concept in neither list.
+- **FMA has the class and not the members.** "Set of facial bones", "Set of endocrine glands", "Erector spinae" and "Gonad" are empty.
+- **The body-wide figures won by their names.** `muscles` is wholly what "muscles" asks for, so it took that full credit for "calf muscles" too.
+
+**Which classes a part is filed under.** The rule of 2026-12-14 stands: every class above it with at most 300 beneath it, the sets it is a member of, the organ clusters it is a part of, what it is a branch of, less the names in FMA's own frame. Added to it:
+
+- **The skeleton's subdivisions count as wholes,** as organ clusters do. Each facial bone is a part of the "Viscerocranium", whose synonym is "Facial skeleton". That answers "facial bones" with no list of ours.
+- **Sets are followed upward.** The skeleton of the hand is in the appendicular skeleton's, so the scaphoid is too. The limit of 300 holds for sets as well, by their members, which leaves out "Entire musculature".
+- **"Upper" and "lower" go, as "left" and "right" do.** The index holds single words, and the "lower appendicular skeleton" made every leg bone an answer to "lower teeth".
+- **A name that lists goes** ("eye and related structures"), as taxa.ts does; and one synonym by hand, "brain box" for the neurocranium, which filed the skull's bones under "brain".
+- **Groups English names and FMA cannot answer are written out** (`GROUPS`), each from a textbook's or dictionary's own list, never to mend one search: the erector spinae, the endocrine glands and the gonads (OpenStax, Anatomy and Physiology 2e, sections 11.3 and 17.1 and chapter 27's key terms), and glutes, quads and abs (Wiktionary). OpenStax lists the pancreas, ovaries and testes apart from the endocrine glands proper, as organs with endocrine cells among others, beside a dozen more from the heart to the skin; the three are included because they are what people ask the endocrine glands for.
+- **The rotator cuff and the hamstrings need no such entry.** FMA has "Set of rotator cuff muscles" and "Set of hamstring muscles", with members.
+
+**What changed in the ranking** (`core/src/catalog.ts`):
+
+- **A figure of more than two regions gets credit for its name by the region,** when the query's other words say which of it. Two, because a joint's figure is of the two regions it joins.
+- **A class that covers every part of a figure counts as the whole figure,** unless another word picks parts out. A word in every part's own name still counts for none.
+- **A bone in a figure not of the skeleton has no classes.** Muscles are drawn on bones, and `pelvic_floor_muscles` led "pelvic girdle" by its hip bones.
+- **A system's word is also met by a figure's own name:** `eye_muscles` is filed under the senses.
+- **"Endocrine" is no longer a system's word.** Only `kidneys` is filed so. The glands' classes answer it.
+- **"Muscle" is a system's word,** as "muscles", "bone" and "bones" were.
+- **"Sinuses" meets "sinus",** in the ranking and in the full-text index, whose stemmer makes "sinus" "sinu".
+- **A bug:** a plural not ending in "es" never met a figure of that very name ("veins", "lungs").
+
+**First result, before and after.** Those that changed:
+
+| query               | before                   | after                                        |
+| ------------------- | ------------------------ | -------------------------------------------- |
+| facial bones        | eye_muscles_side         | skull                                        |
+| calf muscles        | muscles                  | leg_muscles_back                             |
+| hamstring muscles   | muscles                  | thigh_muscles_back                           |
+| gluteal muscles     | muscles                  | hip_muscles_side                             |
+| glutes              | leg_veins                | hip_muscles_side                             |
+| extraocular muscles | muscles                  | eye_muscles_side                             |
+| erector spinae      | ventricles_front         | back_muscles                                 |
+| abs                 | intestinal_villus        | trunk_muscles                                |
+| cerebral arteries   | arteries                 | brain_arteries                               |
+| veins of the leg    | veins                    | leg_veins                                    |
+| endocrine glands    | kidneys, tear_system     | bile_ducts (the pancreas), pancreas, kidneys |
+| axial skeleton      | skeleton, staghorn_coral | skull, atlas_axis                            |
+| pelvic girdle       | hip                      | pelvis_side, pelvis, hip                     |
+| sinuses             | liver_lobule             | kidney_inside, cardiac_veins                 |
+
+Unchanged, and right before: carpal, tarsal, long, short, flat and cranial bones, metatarsals, phalanges, vertebrae, true and floating ribs, cranial nerves, rotator cuff, hamstrings, quadriceps, heart valves and chambers, lobes of the lung, liver and brain, basal ganglia, ligaments, tendons, gyri and incisors, in the singular too where it was asked. "Cruciate ligaments" finds `knee_cruciates` first (26.07 to 25.85), which it did not when the knee was drawn.
+
+**A wider check,** because a ranking rule reaches every query: the 1,161 part names the figures have, each asked for as written. The first result has that very part for 808, against 794 before; one of the first three has it for 990, against 992. No expectation of the catalog's tests changed.
+
+**Two rules that were tried and dropped,** each by that check:
+
+- Counting only the parts whose own name has every word asked: 712. It lowers the figures that have the part, and no others.
+- Treating a word that names nine tenths of a drawing as naming it all: 792. Every artery of the arm fell behind the whole body's.
+
+**What it costs:**
+
+- **The table:** 1,026 of 1,403 concepts have a class, under 635 names. 44,957 bytes minified (9,172 gzipped), from 40,110 (8,550).
+- **The hosted Worker does not hold it.** Entries are classed when they are published, and a search only reads them. Its upload went from 29,662.80 to 29,663.71 KiB, which is the ranking's code. No viewer bundle holds it either.
+- **The index:** the 330 entries' JSON went from 810,921 to 841,972 bytes. The local index's format is 5, so each computer builds it again once, in about 0.2 s.
+- **A search** takes 9.3 to 10.0 ms of processor time, from 8.7 (medians of seven rounds of 20 queries, two runs each, in node:sqlite, with the computer busy).
+
+**Left as it is:**
+
+- "Gonads" finds the sea anemones first, whose parts are called gonads. A part's own name ranks above a class. Asked within anatomy, the class answers.
+- "Tarsals" finds the tear system first, whose eyelid has a tarsal plate, by the same rule. "Tarsal bones" finds the foot.
+- "Adductors" finds the hand's first, then the thigh's.
+- "Pecs", "lats" and "traps" are short for one muscle each, not a class, and find nothing good.
+- Nothing is drawn for the salivary glands, lymph nodes, ear ossicles, muscles of mastication or meninges. All but the last still answer with figures that meet one of the words.
+- `scripts/systems.ts` and `scripts/body.ts` share nothing with this: the table reads only the finished figures. So no piece was factored out.

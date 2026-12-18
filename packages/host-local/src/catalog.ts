@@ -80,9 +80,9 @@ const SITE_LIMIT = 10_000;
  * fma-classes.ts), whose table is in the key too, so a table made
  * again builds the index again. 4: species, each with the words of its
  * taxa (scene's taxa.ts, in the key as well) and the component that
- * draws it.
+ * draws it. 5: no classes for the bones other systems are drawn on.
  */
-const INDEX_FORMAT = 4;
+const INDEX_FORMAT = 5;
 
 /** The seed's current assets, as the index holds them. */
 export function seedEntries(): CatalogEntry[] {

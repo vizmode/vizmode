@@ -26,8 +26,11 @@
  * - what it is a branch of, and that's kinds: the oculomotor nerve, and
  *   so a cranial nerve, for a branch of it;
  * - the groups it is a member of (FMA's sets: "Set of rotator cuff
- *   muscles", "Set of carpal bones"), and the organ clusters it is a
- *   part of ("Quadriceps femoris"), its own or its kinds';
+ *   muscles", "Set of carpal bones"), and the organ clusters and the
+ *   skeleton's subdivisions it is a part of ("Quadriceps femoris", the
+ *   facial skeleton), its own or its kinds';
+ * - the groups English names that FMA has no members for (GROUPS): the
+ *   erector spinae, the endocrine glands;
  * each by its label and its English synonyms ("Cerebral lobe" for "Lobe
  * of cerebral hemisphere"), in lower case, without a side, "set of", or
  * what follows "of" (namesOf says why).
@@ -48,16 +51,75 @@ const FMA_URL =
   "http://sig.biostr.washington.edu/share/downloads/fma/release/latest/fma.owl";
 
 /**
- * The most classes a class may have beneath it in the is-a tree and
- * still say something: "Long bone" (208) and "Muscle of upper limb"
+ * The most classes a class may have beneath it in the is-a tree, or a
+ * set have in it, and still say something: "Long bone" (208) and "Muscle of upper limb"
  * (211) do; "Bone organ" (373), "Muscle organ" (1,173) and "Segment of
  * cerebral hemisphere" (681) are FMA's frame, not a word anyone asks by.
  */
 const GENERAL = 300;
 
+/** A group FMA gives no members, what it goes by, and who is in it. */
+interface Group {
+  readonly names: readonly string[];
+  /** The FMA concepts in it, each standing for its kinds and parts too. */
+  readonly members: readonly string[];
+}
+
+/**
+ * The groups English names that FMA gives no way to: the first three it
+ * names and leaves empty, and the rest it has only under longer names.
+ * Each is here by a textbook's or a dictionary's own list of it, never
+ * to mend one search:
+ * - the erector spinae are the iliocostalis, the longissimus and the
+ *   spinalis (OpenStax, Anatomy and Physiology 2e, section 11.3;
+ *   FMA71302 has no members);
+ * - the endocrine glands are the pituitary, pineal, thyroid,
+ *   parathyroid and adrenal glands, with the pancreas, ovaries and
+ *   testes, which hold endocrine cells among others (the same, section
+ *   17.1; FMA71653 has no members);
+ * - the gonads are the ovaries and the testes (the same, chapter 27's
+ *   key terms; FMA18250 has no kinds);
+ * - the glutes are the gluteal muscles, the quads the quadriceps, and
+ *   the abs the abdominal muscles (Wiktionary, "glute", "quad", "abs").
+ */
+const GROUPS: readonly Group[] = [
+  {
+    names: ["erector spinae"],
+    members: ["FMA77177", "FMA77178", "FMA77179"],
+  },
+  {
+    names: ["endocrine gland"],
+    members: [
+      "FMA13889",
+      "FMA62033",
+      "FMA9603",
+      "FMA13890",
+      "FMA9604",
+      "FMA7198",
+      "FMA7209",
+      "FMA7210",
+    ],
+  },
+  { names: ["gonad"], members: ["FMA7209", "FMA7210"] },
+  { names: ["glutes"], members: ["FMA64922"] },
+  { names: ["quads"], members: ["FMA22428"] },
+  { names: ["abs"], members: ["FMA9620"] },
+];
+
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const FIGURES = path.join(HERE, "..", "anatomy", "figures");
 const OUT = path.join(HERE, "..", "src", "fma-classes.ts");
+
+/**
+ * The kinds of whole whose parts are its members in all but name: the
+ * quadriceps' four muscles, and the bones of the facial skeleton, whose
+ * "Set of facial bones" FMA leaves empty. An organ is not one, or the
+ * heart's every part would be a heart.
+ */
+const WHOLES: ReadonlySet<string> = new Set([
+  "Organ cluster",
+  "Subdivision of skeletal system",
+]);
 
 /** A class of FMA, as its OWL says. */
 interface Concept {
@@ -201,22 +263,26 @@ async function readOwl(
   return { concepts, version };
 }
 
-/** Each relation's inverse, so a set's members name the set. */
+/** Each relation's inverse, so a set's members name the set, and it them. */
 const INVERSE: Readonly<Record<string, string>> = {
   member: "member_of",
+  member_of: "member",
   regional_part: "regional_part_of",
   constitutional_part: "constitutional_part_of",
 };
 
 /**
  * A label without its side, in lower case: "hamate", "carpal bones";
- * an editor's bracketed note ("[c i - c vii]") left out.
+ * an editor's bracketed note ("[c i - c vii]") left out. "Upper" and
+ * "lower" go as a side does: the words are indexed one by one, and the
+ * "lower appendicular skeleton" would have every bone of the leg answer
+ * "lower teeth".
  */
 function plain(label: string): string {
   return label
     .toLowerCase()
     .replace(/\([^)]*\)|\[[^\]]*\]/g, "")
-    .replace(/\b(right|left)\b/g, "")
+    .replace(/\b(right|left|upper|lower)\b/g, "")
     .replace(/^set of (all )?/, "")
     .replace(/ set$/, "")
     .replace(/\s+/g, " ")
@@ -244,10 +310,17 @@ function figureTerms(): string[] {
   return [...ids].sort((a, b) => Number(a.slice(3)) - Number(b.slice(3)));
 }
 
-/** What a concept is classed under: its classes' ids, and why each. */
+/** What a concept is classed under. */
+interface Classes {
+  /** Its classes' ids, and why each. */
+  readonly why: ReadonlyMap<string, string>;
+  /** The names of the groups FMA does not put it in (GROUPS). */
+  readonly groups: readonly string[];
+}
+
 function classify(
   concepts: ReadonlyMap<string, Concept>,
-): (id: string) => Map<string, string> {
+): (id: string) => Classes {
   const children = new Map<string, string[]>();
   const related = new Map<string, Record<string, string[]>>();
   for (const [id, c] of concepts) {
@@ -310,10 +383,31 @@ function classify(
     ...(concepts.get(id)?.rel[prop] ?? []),
     ...(related.get(id)?.[prop] ?? []),
   ];
+  const members = new Map<string, number>();
+  /** How many a set has in it, its subsets' members with its own. */
+  function size(id: string): number {
+    const known = members.get(id);
+    if (known !== undefined) {
+      return known;
+    }
+    const seen = new Set<string>();
+    const todo = [id];
+    while (todo.length > 0) {
+      for (const m of relOf(todo.pop()!, "member")) {
+        if (!seen.has(m)) {
+          seen.add(m);
+          todo.push(m);
+        }
+      }
+    }
+    members.set(id, seen.size);
+    return seen.size;
+  }
   const isSet = (id: string): boolean =>
+    size(id) <= GENERAL &&
     ancestors(id).some((a) => concepts.get(a)?.label === "Anatomical set");
-  const isCluster = (id: string): boolean =>
-    ancestors(id).some((a) => concepts.get(a)?.label === "Organ cluster");
+  const isWhole = (id: string): boolean =>
+    ancestors(id).some((a) => WHOLES.has(concepts.get(a)?.label ?? ""));
   /** Its kinds that say something, itself without its side left out. */
   function kinds(id: string): string[] {
     const own = plain(concepts.get(id)?.label ?? "");
@@ -359,13 +453,26 @@ function classify(
       }
       for (const prop of ["regional_part_of", "constitutional_part_of"]) {
         for (const w of relOf(o, prop)) {
-          if (isCluster(w)) {
+          if (isWhole(w)) {
             add(w, "a part of");
           }
         }
       }
     }
-    return why;
+    // A subset's members are the set's, and a subdivision's bones the
+    // skeleton's: the hamate is of the appendicular skeleton.
+    for (const [w] of why) {
+      for (const up of relOf(w, "member_of").filter(isSet)) {
+        add(up, "a member of a part of");
+      }
+    }
+    const within = new Set([...own, ...why.keys()]);
+    return {
+      why,
+      groups: GROUPS.filter((g) =>
+        g.members.some((m) => within.has(m)),
+      ).flatMap((g) => g.names),
+    };
   };
 }
 
@@ -377,7 +484,9 @@ function classify(
  * So a synonym that is such a name's words in another order ("shoulder
  * muscle", "cardiac chamber wall") goes too. A name in FMA's own frame
  * ("neural tree organ", "anatomical valve") goes, as no one asks by it
- * and its words would match what they do ask by.
+ * and its words would match what they do ask by. So do a name that
+ * lists ("eye and related structures"), and FMA's "brain box" for the
+ * neurocranium, which would file the skull's bones under the brain.
  */
 function namesOf(c: Concept): string[] {
   const all = [c.label, ...c.synonyms].map(plain);
@@ -393,7 +502,8 @@ function namesOf(c: Concept): string[] {
       all
         .filter((n) => n.includes(" of ") || !reordered.has(wordSet(n)))
         .map((n) => n.replace(/ of .*$/, ""))
-        .filter((n) => !/\b(organ|anatomical)\b/.test(n))
+        .filter((n) => !/\b(organs?|anatomical|and)\b/.test(n))
+        .filter((n) => n !== "brain box")
         .filter(
           (n) => n !== "" && !FRAME.has(n.split(" ").at(-1)!.replace(/s$/, "")),
         ),
@@ -449,10 +559,14 @@ async function main(): Promise<void> {
   if (explain >= 0) {
     for (const id of args.slice(explain + 1)) {
       console.log(`${id} ${concepts.get(id)?.label ?? "(not in FMA)"}`);
-      for (const [c, why] of classesOf(id)) {
+      const { why, groups } = classesOf(id);
+      for (const [c, reason] of why) {
         console.log(
-          `  ${why} ${c} ${concepts.get(c)!.label}: ${namesOf(concepts.get(c)!).join("; ")}`,
+          `  ${reason} ${c} ${concepts.get(c)!.label}: ${namesOf(concepts.get(c)!).join("; ")}`,
         );
+      }
+      if (groups.length > 0) {
+        console.log(`  one of (GROUPS): ${groups.join("; ")}`);
       }
     }
     return;
@@ -466,10 +580,12 @@ async function main(): Promise<void> {
       continue;
     }
     const own = plain(concepts.get(id)!.label);
+    const { why, groups } = classesOf(id);
     const names = [
-      ...new Set(
-        [...classesOf(id).keys()].flatMap((c) => namesOf(concepts.get(c)!)),
-      ),
+      ...new Set([
+        ...[...why.keys()].flatMap((c) => namesOf(concepts.get(c)!)),
+        ...groups,
+      ]),
     ]
       .filter((n) => n !== own)
       .sort();
@@ -500,6 +616,14 @@ async function main(): Promise<void> {
         `  ${id}: [${names.map((n) => index.get(n)!).join(", ")}],`,
     ),
     "};",
+    "",
+    "/**",
+    " * The concepts the figures name that have no class, so a test can tell",
+    " * that this was written from today's figures. Nothing else reads it.",
+    " */",
+    "export const FMA_UNCLASSED: readonly string[] = [",
+    ...ids.filter((id) => !table.has(id)).map((id) => `  "${id}",`),
+    "];",
     "",
   ];
   fs.writeFileSync(OUT, lines.join("\n"));
