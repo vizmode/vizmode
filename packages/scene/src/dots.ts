@@ -122,6 +122,13 @@ export const Dots = component({
     }
     return keys;
   },
+  labels: (p) =>
+    Object.fromEntries(
+      p.dots.map((dot, i) => [
+        dotKey(dot, i),
+        typeof dot.at === "string" ? [dot.at] : [],
+      ]),
+    ),
   render: (p, ctx) => {
     const around = p.around === undefined ? [] : [p.around].flat();
     const figure = around.reduce<Box>((b, id) => {

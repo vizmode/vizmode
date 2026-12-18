@@ -1599,6 +1599,8 @@ function evaluatePass(
   // A set of items a layout names lights what the layout draws for it
   // too, as a tier's band, where it draws anything.
   const focusedParts = new Map<string, string[]>();
+  // Nodes with a label a focus lights, since it lights what it names.
+  const labeled = new Set<string>();
   // The marks a focus dims, and by how much, for the lint.
   const dimmed = new Map<Mark, number>();
   // Each drawn mark's own opacity, before its node's and a focus's, and
@@ -1613,6 +1615,32 @@ function evaluatePass(
   const optional = (id: string, part: string): boolean =>
     groups.get(id)?.[part] !== undefined;
   const infos = new Map<string, NodeInfo>();
+  // Whether a focus lights all that a label's name draws, so the label
+  // too: a node, or a part, a point or a set of one already drawn.
+  const inFocus = (name: string): boolean => {
+    const { node, part } = splitPart(name);
+    if (focused === null || focused.has(node)) {
+      return true;
+    }
+    const marks = nodeMarks.get(node) ?? [];
+    const info = infos.get(node);
+    let named: readonly Mark[] = marks;
+    if (part !== undefined) {
+      const set = groups.get(node)?.[part];
+      if (
+        focusedParts.get(node)?.includes(part) === true ||
+        (set !== undefined &&
+          set.length > 0 &&
+          set.every((item) => focused.has(item)))
+      ) {
+        return true;
+      }
+      const found =
+        info === undefined ? [] : partMarks(node, part, info, marks);
+      named = typeof found === "string" ? [] : found;
+    }
+    return named.length > 0 && named.every((m) => bare.get(m)?.dim === 1);
+  };
   const env: FlattenEnv & { fixed: boolean } = {
     library,
     shaper,
@@ -1905,6 +1933,10 @@ function evaluatePass(
         refillLoopBudget();
         lens = hooked("lens", () => comp.lens?.(props, ctx));
       }
+      const labels =
+        focused === null || comp.labels === undefined
+          ? undefined
+          : hooked("labels", () => comp.labels?.(props));
       let parts: Record<string, Box> = flat.parts;
       if (comp.parts !== undefined && d.versions === undefined) {
         refillLoopBudget();
@@ -1926,6 +1958,7 @@ function evaluatePass(
         ...(sound === undefined ? {} : { sound }),
         ...(link === undefined ? {} : { link }),
         ...(keys === undefined ? {} : { keys }),
+        ...(labels === undefined ? {} : { labels }),
       });
       if (lens !== undefined) {
         lenses.set(id, lens);
@@ -2712,6 +2745,17 @@ function evaluatePass(
       // what the focus picks among, so it stays lit.
       const whole = focused === null || focused.has(id) || node.fixed === true;
       const rings: Mark[] = [];
+      const told = new Set<Mark>();
+      if (!whole) {
+        for (const [key, names] of Object.entries(d.labels ?? {})) {
+          if (names.some((name) => inFocus(picked.get(name) ?? name))) {
+            labeled.add(id);
+            for (const m of elementMarks(placedMarks, id, key)) {
+              told.add(m);
+            }
+          }
+        }
+      }
       const lit = whole
         ? null
         : focusLit(
@@ -2740,7 +2784,9 @@ function evaluatePass(
         id,
         placedMarks.map((mark) => {
           const dim =
-            whole || pointed || lit?.has(mark) === true ? 1 : FOCUS_DIM;
+            whole || pointed || lit?.has(mark) === true || told.has(mark)
+              ? 1
+              : FOCUS_DIM;
           const out = { ...mark, opacity: mark.opacity * opacity * dim };
           if (dim !== 1) {
             dimmed.set(out, dim);
@@ -2783,6 +2829,7 @@ function evaluatePass(
       focused === null ||
       focused.has(id) ||
       focusedParts.has(id) ||
+      labeled.has(id) ||
       byId.get(id)?.fixed === true,
   });
 
@@ -3279,6 +3326,8 @@ interface Drawn {
   readonly link?: string;
   /** For a node the user plays: the keys its component offers. */
   readonly keys?: readonly PlayableKey[];
+  /** While a focus is set: what each of the node's labels names. */
+  readonly labels?: Readonly<Record<string, readonly string[]>>;
 }
 
 /** A node ready to draw: a layout waits until its nodes are drawn. */

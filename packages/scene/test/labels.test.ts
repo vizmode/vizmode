@@ -9,6 +9,7 @@ import type { Frame, Mark } from "../src/mark.ts";
 import { formatIssue, markBox } from "../src/mark.ts";
 import type { Scene, SceneNode } from "../src/scene.ts";
 import { STANDARD_COMPONENTS, circle, group, polygon } from "../src/std.ts";
+import { elementMarks } from "../src/parts.ts";
 import { enterMark, entries } from "../src/tween.ts";
 
 const shaper = await testShaper();
@@ -506,6 +507,64 @@ void suite("hidden drawings", () => {
       warnings(run(scene([d1, d2]), library)),
       /hidden under/,
     );
+  });
+
+  void test("a focus lights a label with what it names, and leaves the others dim", () => {
+    const nodes: SceneNode[] = [
+      { id: "dog", use: "Figure", props: { at: [-3, 0] } },
+      { id: "cat", use: "Figure", props: { at: [3, 0] } },
+      {
+        id: "names",
+        use: "Callouts",
+        props: {
+          labels: [
+            { to: "dog.head", text: "head" },
+            { to: "dog.body", text: "body" },
+            { to: "dog", text: "a dog", key: "whole" },
+            { to: ["dog.head", "cat.head"], text: "two heads", key: "heads" },
+            { to: [0, 2], text: "here", key: "here" },
+          ],
+        },
+      },
+      {
+        id: "towns",
+        use: "Dots",
+        props: {
+          dots: [
+            { at: "cat.top", label: "north" },
+            { at: "cat.bottom", label: "south" },
+          ],
+        },
+      },
+    ];
+    const library = new Map([...STANDARD_COMPONENTS, ["Figure", Figure]]);
+    const keys = ["head", "body", "whole", "heads", "here", "north", "south"];
+    const lit = (...focus: string[]): string[] => {
+      const f = run(scene(nodes, focus), library);
+      return keys.filter((key) => {
+        const marks = ["names", "towns"].flatMap((id) =>
+          elementMarks(f.marks, id, key),
+        );
+        assert.ok(marks.length > 0, key);
+        const dim = marks.map((m) => m.opacity < 0.5);
+        assert.equal(new Set(dim).size, 1, `${key} is lit or dim as one`);
+        return dim[0] === false;
+      });
+    };
+    assert.deepEqual(lit("dog.head"), ["head", "heads"]);
+    assert.deepEqual(lit("cat.head"), ["heads"]);
+    // A label of the whole is lit only with the whole.
+    assert.deepEqual(lit("dog"), ["head", "body", "whole", "heads"]);
+    assert.deepEqual(lit("dog.head", "dog.body"), [
+      "head",
+      "body",
+      "whole",
+      "heads",
+    ]);
+    // A label named itself is lit alone, as before.
+    assert.deepEqual(lit("names.body"), ["body"]);
+    // A point lights its own dot, and the drawing round it its labels.
+    assert.deepEqual(lit("cat.top"), ["heads", "north"]);
   });
 
   void test("a focus dims a fill and what lies under it alike, so the fill still hides it", () => {

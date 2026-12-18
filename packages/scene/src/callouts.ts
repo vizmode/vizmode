@@ -373,6 +373,10 @@ export const Callouts = component({
     }
     return keys;
   },
+  labels: (p) =>
+    Object.fromEntries(
+      p.labels.map((label) => [labelKey(label) ?? "", namesOf(label.to)]),
+    ),
   render: (p, ctx) => {
     const open = typeof p.open === "string" ? [p.open] : p.open;
     const around = aroundBox(p.around, ctx);

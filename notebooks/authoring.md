@@ -5,6 +5,7 @@ This is the plan's step 4 gate. It is the measurement that could end the plan.
 ## 2026-12-05 — first probe (session `03a8833d`)
 
 **Setup.**
+
 - **Author.** A fresh agent with only the primer (the `scene_beat` and other tool descriptions, as Claude would see them), the CLI standing in for the MCP tools, the errors, the snapshots and rendered frames.
 - **Ground rule.** It was told not to read VizMode's source, and it reports that it did not.
 - **Tasks.**
@@ -13,23 +14,25 @@ This is the plan's step 4 gate. It is the measurement that could end the plan.
 
 **Measured.**
 
-| | |
-|---|---|
-| beats committed | 10 (7 + 3) |
-| submissions | 13 |
-| committed on first submission | 8 of 10 |
-| rejections | 1 (a placement against a TeX term). It also hit 1 crash and 1 JSON escaping error of its own. |
-| committed frames with visible layout defects | 5 of 10, 4 fixed in a later beat |
-| explicit coordinates in committed beats | none |
-| beat size | 610 to 6650 characters. Beats that only change params are about 600; beats with a new component are 4 to 6.6k. |
-| commit latency | about 70 ms |
+|                                              |                                                                                                                |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| beats committed                              | 10 (7 + 3)                                                                                                     |
+| submissions                                  | 13                                                                                                             |
+| committed on first submission                | 8 of 10                                                                                                        |
+| rejections                                   | 1 (a placement against a TeX term). It also hit 1 crash and 1 JSON escaping error of its own.                  |
+| committed frames with visible layout defects | 5 of 10, 4 fixed in a later beat                                                                               |
+| explicit coordinates in committed beats      | none                                                                                                           |
+| beat size                                    | 610 to 6650 characters. Beats that only change params are about 600; beats with a new component are 4 to 6.6k. |
+| commit latency                               | about 70 ms                                                                                                    |
 
 **Verdict: the authoring model stands.** None of the plan's abandon conditions occurred:
+
 - most beats did not need three or more attempts;
 - layout needed no coordinates;
 - components did not fight the substrate.
 
 These all worked as designed:
+
 - relations;
 - expressions over params and anchors, including a component's own anchors;
 - `animate` driving everything that reads a param;
@@ -41,6 +44,7 @@ I checked the frames myself. They are good: a zigzag diverging across the bowl, 
 **The weakness is what validation lets through.** Arrows were committed crossing text and boxes (b8, b9, b10), a formula sat 0.1 from the frame's edge (b6), and a label sat off its term (b2). The snapshot's box numbers showed each of them, but nothing warned. The author found them only by looking at PNGs. That is the costliest friction, because each one took a whole beat to fix.
 
 **Ranked fixes**, taken from the report and the frames, most costly first:
+
 1. **Lint.** Warn when a stroke crosses another node's text, and when a node comes within 0.2 of the frame's edge.
 2. **Placing against a TeX term.**
    - `"with": "rule.grad"` was rejected without an alternative.
@@ -51,6 +55,7 @@ I checked the frames myself. They are good: a zigzag diverging across the bowl, 
 5. **Coloring TeX terms** needed `\color` by trial, couldn't follow an expression, and doubled backslashes in JSON broke a beat. Fix: a `colors` prop on Math, and a note about escaping.
 
 Smaller:
+
 - params persist into new scenes and their sliders follow;
 - removing a param (`null`) is undocumented;
 - `--step` counts from 1, undocumented;
@@ -83,6 +88,7 @@ Not done: a row-centering relation, and listing the standard components' props i
 ## Feedback from vizmode-test-2: explaining VizMode's own code (2026-12-05)
 
 A Claude Code session used VizMode to explain VizMode's structure: session `20261205-165433-7296`, five turns, all boxes and arrows. It reported that almost all of its effort went into coordinates rather than the explanation. It ranked what it wanted, most valuable first:
+
 1. row, column, grid or layered layout;
 2. connectors by id;
 3. a Code component;
@@ -94,6 +100,7 @@ A Claude Code session used VizMode to explain VizMode's structure: session `2026
 9. links to code.
 
 **Fixed in the first batch:**
+
 - **Identifiers as word anchors (7).** Words keep `_` and `.` between letters, so `scene_beat`, `Session.submit` and `evaluate.ts` are single anchors. A miss suggests the nearest word and lists the line's words.
 - **Text past its shape (6).** A run of text whose middle sits in a closed shape but reaches past its edge is warned about, in the same node or across nodes. Run against the real session, it flags exactly the overflowing blurb in b3 that the session described.
 - **Arrow labels.** They sat at half the bow, inside the curve, and always on the travel direction's left. Now they sit on the curve's midpoint, outside the bend, and `labelSide` can choose.
@@ -101,6 +108,7 @@ A Claude Code session used VizMode to explain VizMode's structure: session `2026
 - **Not done:** routing around arbitrary obstacles. The lint flags any line through text.
 
 **Layout (1), the second batch.** Row, Column and Grid are layout nodes. They list the nodes they arrange in `items` and are placed like any node. Their box is the arrangement's extent, so other nodes can sit beside them and Connectors can reach the row or any item in it.
+
 - **The mechanism is generic.** A component declares `arranges` (the prop listing items) and `arrange(props, sizes)` (its own size and each item's center).
 - **One layer.** The evaluator validates the items: they exist, aren't the layout itself, aren't in two layouts, and have no `place` of their own. It then makes each item and its layout place each other, so they share a solving layer. Once the layer is drawn, it asks for the arrangement and gives the solver an internal `within` relation per item.
 - **The arrangements.** Row and Column space items with equal gaps and align them across the axis (`start` is a row's top and a column's left). Grid sizes columns to their widest cell and rows to their tallest.
@@ -108,6 +116,7 @@ A Claude Code session used VizMode to explain VizMode's structure: session `2026
 - **Not done:** layered auto-layout (dagre-style) for a whole node-and-edge set.
 
 **Emphasis (4), the third batch.** Three new steps, timed like any other:
+
 - `{"focus": ids | null}` is scene state. The evaluator dims every node outside the focus to 0.22, and a focused layout brings its items. A focus step cues every node, and the player morphs each one's opacity, so the dimming fades in and out.
 - `{"pulse": ids}` changes nothing. While it runs, the player scales the node about its center by up to 12% on a sine.
 - `{"flow": [ids], "color"?}` changes nothing. While it runs, the player draws a packet, a dot with a halo, along the listed connectors' or arrows' shafts in order, by arc length. A shaft is the node's longest stroked open path.
@@ -116,6 +125,7 @@ A Claude Code session used VizMode to explain VizMode's structure: session `2026
 **Still open from the report:** a Code component, with emphasis on lines, tokens and ranges (and squiggles, which mark code as wrong); Table and Module components; drill-down; links to code; dagre-style auto-layout.
 
 **Code (3), the fourth batch.** The Code component, along the lines vizmode-test-2 sketched, with emphasis by line, token, range and squiggle:
+
 - **Highlighting.** A small lexer in `scene/src/code.ts` (for TS/JS, Python, JSON and shell) classes tokens as keyword, string, comment, number, function (followed by a call), type (capitalized), punctuation or plain, and colors them from the scene palette, so light mode applies. It is isomorphic and has no dependency.
 - **Layout and keys.** Each token is a mono text element on a character grid, keyed `l<line>/t<k>`. Layout boxes are advance-based, so columns line up exactly.
 - **Emphasis** is a prop changed by `set`. Targets are `lines` (one line or a span), `token` (`name#n`) or `range` (`l14:8-21`). Styles are focus (dims the rest), band, box, underline, squiggle (red by default), strike and a gutter marker.
@@ -125,6 +135,7 @@ A Claude Code session used VizMode to explain VizMode's structure: session `2026
 - **Not done:** reading `file` + line range on the server. A hosted server cannot read the user's files, so Claude passes `source`.
 
 **After vizmode-test-2 used it (b6 of its session).** It reported that Code, Column, Connector, pulse, flow and emphasis set at a word all worked, plus these problems:
+
 - **"The tool description is stale."** A fresh server's `scene_beat` description lists every new component and step. That session's conversation still held the description from before its server restarted, and Claude Code does not refresh it mid-conversation. Mitigation: the scene readout now also lists the step kinds, next to the standard components it already named.
 - **Shrunk text went unflagged.** The tiny-text lint measured text before its node's scale. Marks now carry their size times the node's scale. Code also has a `show` window that `set` scrolls. Every line is drawn, those outside the window transparent at their virtual rows, and the box is fixed to the window, so a scroll slides lines in and out instead of cross-fading them in a heap.
 - **A misleading overflow warning.** It was a cross-node case: a token straddling another node's box. That case now reads as lying across the other node's edge.
@@ -138,6 +149,7 @@ A Claude Code session used VizMode to explain VizMode's structure: session `2026
 ## Teaching on demand: a core and guides (2026-12-05)
 
 Many sessions are to explain subjects of every kind and report what they missed, so the teaching will keep growing, and a description that carries all of it grows with it. **Measured:** the tool descriptions were about 5,400 tokens, and `scene_beat` alone about 4,400. Of that, 2,500 was the full props of every component, the part that grows with each feature.
+
 - **The core.** It stays in `scene_beat`'s description: workflow, the beat's shape, steps, timing, placement, expressions, full props of the five components nearly every beat uses (Text, Box, Dot, Line, Arrow), one line per other component naming its guide, and the guide index.
 - **The guides.** `scene_guide(topic)` returns one guide by capability, not by subject: diagrams, code, math, interaction, motion, components. Each carries its components' full props, patterns, an example and the pitfalls sessions hit. They come from the running server, so they can't go stale the way a conversation's copy of a tool description can.
 - **Pointers from errors.** A rejection that names a standard component adds a line pointing at that component's guide.
@@ -148,6 +160,7 @@ Many sessions are to explain subjects of every kind and report what they missed,
 ## 3D and orbiting (2026-12-05)
 
 vizmode-test-3 built a gravitational-wave explainer (session `20261205-173052-8049`) entirely from hand-rolled 3D components. It wrote the same yaw/pitch projector twice, since a component can import only "vizmode", painter-sorted by hand, and turned the camera with a slider. A slider for the camera is a widget standing in for the gesture people already know, so a 3D scene orbits with the mouse or touch instead. The rule that follows: direct interaction on the picture is preferred to separate widgets, and nothing is interactive by default, since a scene that moves under an idle hand loses the narration's place.
+
 - **`camera3d({yaw, pitch, dist, scale})`** in the component API projects to screen x, y and a depth.
 - **Element `depth`.** Siblings with one draw farthest first. Keys still come from the returned order, so morphs keep matching.
 - **`orbit` on any node** names a yaw param, optionally a pitch and a zoom: `{"yaw": "yaw", "pitch": "pitch", "zoom"?: "zoom"}`. In the viewer, the node's box takes one-pointer drags (turn), two-pointer pinches and the wheel (zoom), and the arrow and +/− keys. Values stay within declared ranges, and an undeclared pitch is held within ±89°. The orbit area sits beneath other controls, so a slider or drag handle inside the drawing still works. Playback continues.
@@ -166,6 +179,7 @@ vizmode-test-3 built a gravitational-wave explainer (session `20261205-173052-80
   - shared modules between session components.
 
 **From vizmode-test-3's use of orbit (b5 of its session).**
+
 - **Unknown props were dropped silently.** Zod object schemas strip keys they don't know. A check run against an older library version swallowed the session's new `probe` props without a word. The evaluator now warns: "Box has no prop "lable" (did you mean "label"?), so it is ignored". Replaying recent sessions found five Arrows with `dash`, which Arrow did not have, all drawn solid. Arrow now takes `dash`.
 - **A focus ring during mouse drags.** Focus set from code at pointerdown counts as keyboard focus, so the ring showed for the whole drag, on orbits, sliders and drag handles alike. Controls pressed by pointer now focus with `focusVisible: false` and carry a class that hides the ring until a key is used.
 - **The orbit area.** It followed the declared bounds, so parts of a drawing that spilled past them couldn't be grabbed. It now covers the node's visibly drawn extent.
@@ -177,6 +191,7 @@ vizmode-test-3 built a gravitational-wave explainer (session `20261205-173052-80
 Work is delegated to subagents, with the maintainer staying critical: an agent's diff is only as trustworthy as its review. Four agents each work on their own branch in a git worktree. Each diff is read, checked and looked at before merging.
 
 **Agent C: seeing motion through MCP.**
+
 - `scene_frame` takes `at` (a word, with step grammar) and `params`.
 - `scene_film` returns a labeled contact sheet, 8 frames by default, with `from`/`to` words and `params`.
 - The film logic moved into core (`Session.film`, `core/src/film.ts`), shared with the CLI. Labels are shaped into outlines, so a host without system fonts still prints them.
@@ -184,6 +199,7 @@ Work is delegated to subagents, with the maintainer staying critical: an agent's
 - Its find: the browser tests bound fixed ports, so parallel worktrees collided and one run hung for 15 minutes. Now fixed.
 
 **Agent A: clock params.**
+
 - `"clock": true` counts playback seconds from its value, across the chapters after the one that declared it. A frame stays a pure function of chapter and time.
 - The viewer keeps clocks running while a chapter rests at its end, stops them when paused, and carries them across into the next turn.
 - Animating, sliding, dragging or orbiting a clock is refused with one shared explanation (`clockRefusal`).
@@ -194,6 +210,7 @@ Work is delegated to subagents, with the maintainer staying critical: an agent's
 **Seen in agent C's film of vizmode-test-3's b6:** the strain map hides the title "A strain map" for the first 13 s, and no lint flagged it. Queued: warn about text hidden under another node's later, filled shape.
 
 **Agent D: Surface, Points, Axes3D** (`scene/src/three.ts`). All three take yaw, pitch, dist and scale, so orbit drives them.
+
 - **Surface** is a wireframe z = f(x, y), with the formula in the expression language and params, colored by height through "height", "diverging" or "viridis". A 32×32 grid evaluates in 0.27 ms and a whole frame in 1.6 ms.
 - **Points** places n dots by formulas of i and n, with fog for depth. **Axes3D** is a triad with TeX labels.
 - **Boxes** hold the drawing at every yaw, so turning never moves a neighbor.
@@ -203,6 +220,7 @@ Work is delegated to subagents, with the maintainer staying critical: an agent's
 - **Merge:** agents A and D both fixed the orbit browser test's early read of the event log. A's version is kept.
 
 **Agent B: the drawn-geometry lint, `at` offsets, Plot reveal and clipping, and the vanishing Plot.**
+
 - **The lint measures what's drawn.** Edge, off-camera and caption checks use each node's visible marks. For each numeric `animate`, validation lints the state 25%, 50% and 75% of the way, reporting each warning once from its worst frame ("while yaw animates to 65 (step 4): …"). Cost on the heaviest session: 191 to about 460 ms over five beats.
 - **Offsets.** `at` and `inside` take `"offset": [dx, dy]`.
 - **Plot reveal and clipping.** Plot takes `from`/`to`. Curves clip at the range edges by bisection, so a curve leaving the range ends on the edge. A partly drawn curve samples on the full range's grid, so it doesn't shimmer as its end moves.
@@ -211,6 +229,7 @@ Work is delegated to subagents, with the maintainer staying critical: an agent's
 - **Merge.** `settle` takes evaluate options, so A's clock still passes `{ params }`. The guide keeps D's, B's and C's pitfalls.
 
 **Agent E: editing committed beats.** A story the model can't correct keeps every mistake it commits, or is remade whole for one wrong word, so a committed beat must be editable.
+
 - **Replace.** `scene_beat` and `scene_check` take `"replace": "b6"`. The beat keeps its id. It is checked over what the beats before it leave, then every later beat is re-checked over what the new b6 leaves. Any failure rejects the edit whole, with errors naming the later beat, step and node.
 - **Remove the latest.** `scene_remove_beat {"beat"}` removes only the latest beat and names what to do instead for an earlier one.
 - **Narration.** Lines whose text didn't change keep their audio, matched by text.
@@ -221,6 +240,7 @@ Work is delegated to subagents, with the maintainer staying critical: an agent's
 - **Merge.** The story moved out of `#append` into `#submit`, so a replace can carry a story too. The readout's new story line updated one of its tests.
 
 **Agent G: lint gaps** (from the cell, kernel and strain-map sessions). The lint moved to `scene/src/lint.ts`, with point-in-shape geometry in `region.ts`.
+
 - **Camera noise.** A zoomed camera collapses off-view nodes into one line.
 - **The missed crossing.** Its root cause: wrapped text was boxed as one block, shrunk by a fraction of the whole block's height, and only stroke centerlines were tested. Now each line of text is boxed, stroke half-widths count, and rows of dots count as lines.
 - **Hidden text.** Text under a later node's fill is warned, naming both. b6's strain-map title now warns.
@@ -230,6 +250,7 @@ Work is delegated to subagents, with the maintainer staying critical: an agent's
 - **Timing** unchanged on the heaviest session.
 
 **Agent F: diagram parts** (`scene/src/parts.ts`, `callouts.ts`).
+
 - **Names.** `"node.name"` resolves to a declared part, then an anchor, then a keyed element of the drawing, everywhere a node is named: relations, Connector ends, Callouts, `@` expressions, focus and pulse.
 - **Placing by origin.** `{"origin": …}` puts a component's own 0,0 at a point.
 - **Rotate.** Node-level `rotate` turns about the box center and swings when set.
@@ -241,6 +262,7 @@ Work is delegated to subagents, with the maintainer staying critical: an agent's
 ### Agent H merged: authoring polish (2026-12-05)
 
 Merged `3d97f2f` from agent H:
+
 - per-curve Plot entries with their own color, reveal and end label;
 - plain-text axis labels, with TeX in dollars and a warning when a plain label looks like TeX;
 - Box `caption` and wrapping at a `width`;
@@ -250,6 +272,7 @@ Merged `3d97f2f` from agent H:
 - an error naming the later step when a step uses a node before its add.
 
 It found and fixed three defects:
+
 - `"stagger": true` was parsed and taught but never played.
 - An emphasis step (focus, pulse) overwrote a node's entrance progress while it arrived.
 - The overflow lint missed text wrapping to more lines than its shape's height.
@@ -257,6 +280,7 @@ It found and fixed three defects:
 Its regression replay is worth repeating for future agents. It checked every committed beat of all 17 sessions on disk with the old and the new code. Errors and warnings were identical, except one overflow warning that wrapping now cures.
 
 Conflicts on merge, both resolved by keeping both sides:
+
 - the motion guide's ease line (my "snap" note) against its new ONE BY ONE section;
 - my snap test against its stagger test, at the same place in player.test.ts.
 
@@ -265,11 +289,13 @@ Conflicts on merge, both resolved by keeping both sides:
 ### The small-fixes batch merged (2026-12-05)
 
 Merged `36cb14b`: 26 small fixes from six test reports, done directly rather than as issues, since a small fix costs less to make than to file. The full list is in the merge's commit. The ones that matter most are three broken states `scene_check` had let through:
+
 - a glyph the font lacks, now drawn from JetBrains Mono, or left out with a warning, never an empty box;
 - a Slider label over its readout, now cut with an ellipsis and a warning;
 - a Plot line striking a tick number, now warned of.
 
 Decisions I accept:
+
 - Removing a layout warns about the items it leaves, rather than removing them. Removing them broke a committed beat in the replay: the toilet session's b3 keeps one item of a removed Row on purpose.
 - CLI pictures without `-o` go to a fresh temporary folder. On merge I moved my new `poster` command onto the same helper; it had defaulted to the working directory.
 
@@ -280,6 +306,7 @@ Replay of all 19 sessions on disk: identical, except two added edge warnings on 
 ### Feedback from the music explainer, and a check that runs states in play order (2026-12-05)
 
 A Desktop session wrote "why the major scale is special" and filed a report with scene_feedback. It found three bugs:
+
 - **The beat's readout was stale for its story.** `#name` ran after the readout was built. The story is now applied first: once planned, a commit cannot fail.
 - **"Too quick" fired on snaps,** which are jumps on purpose. Snaps are now exempt.
 - **The check passed a layout that broke in the viewer.** The real cause runs deeper:
@@ -294,6 +321,7 @@ A Desktop session wrote "why the major scale is special" and filed a report with
 ## Authoring ergonomics merged (2026-12-06)
 
 Merged `c4beef2`:
+
 - **#39, components stay pending from a check until a commit.** A later check can send only edits to them. A commit that leaves them out takes them, and says so ("It took Gear as last checked"); every check and rejection lists what is pending, and `"Gear": null` drops one.
   - Pending lives in the server process, so a check still stores nothing. Hosted, it must move into the story's storage, since an object can be evicted between a check and a commit (PLAN.md).
 - **#67, a story lexicon:** `"story": {"pronounce": {"Vercingetorix": "Ver-sin-JET-or-ix"}}`.
@@ -306,6 +334,7 @@ Merged `c4beef2`:
 - **#10:** an inline Shape takes `anchors`.
 
 **Merging onto hosted step 2** took integration, not just conflict picking:
+
 - Core now imports from the MathJax-free `@vizmode/scene/fold`, but the authoring branch imported the module-name helpers from `link.ts`, which imports the standard library. I moved `isModuleName`, `MODULE_NAME` and `moduleImports` into `scene/src/modules.ts`, which loads nothing, and export them from the fold entry and from `link.ts`.
 - The hosted engine entry keeps hosted's job dispatch and `withStandard`, and links with authoring's `linkLibrary`.
 - The change warning stays an engine-answered fold (`#folding`), now module-aware.
@@ -317,12 +346,14 @@ The `@vizmode/core/hosted` bundle is 0.80 MB minified, still with no MathJax. 84
 **The gap.** The drill-down agent found that the check samples an animated param at 0.25, 0.5 and 0.75 of its way, but `Warnings.add` dropped everything but warnings. An error at a value the param only passes through (a Dot at `[pow(-1, k), 0]` as k goes 0 to 2) passed the check, and the node vanished for that part of the playback, against "never show a broken state".
 
 **The fix.** Those errors are now reported, named with the value they happen at (`while k animates to 2 (step 3), at k = 0.5: node "dot" …`):
+
 - in a beat being committed, as errors;
 - in an older beat checked again after an edit, as warnings, as out-of-order states already were.
 
 The option that chooses between the two covers both cases now, so it is renamed from `playOrder` to `inMotion`, through the engine job and the hosted scripts.
 
 **Verified:**
+
 - Two tests, which fail without the change.
 - A scan of all 170 committed beats, validated both as new and as rechecks, found none with such an error, so no existing story changes.
 - 945 unit tests passed.
@@ -330,6 +361,7 @@ The option that chooses between the two covers both cases now, so it is renamed 
 ## Lint at zero, and two text bugs it found (2026-12-06)
 
 Merged `58a8145`, which fixes all 44 oxlint warnings in code, with no rule changed and two inline disables. Both disables are where the browser tests patch `AudioBufferSourceNode.prototype.start`, which no subclass can reach. Two of the warnings were real bugs:
+
 - **Code columns.** A Code panel counted columns in code points, but the monospace font draws one grapheme per cell. So a combining accent or a variation selector pushed every later token on its line one column right, along with its emphasis box, anchors and parts. Columns are now graphemes (`Intl.Segmenter`), and ASCII is still counted by length.
 - **Narration timing.** `timingFromAlignment` kept one start per code point, while word offsets count UTF-16 units. So a character beyond the BMP (𝔽) made every later word start one character late.
 
@@ -346,6 +378,7 @@ Claude on claude.ai made almost no use of visuals, and a CRISPR story came out a
 **The hosted server was not the cause.** A word-for-word dump of everything the model reads (tools, instructions, primer, guides, library, readouts, rejections, warnings) matched local but for the session argument.
 
 **The causes were the clients.** From open issue reports, since Anthropic doesn't document it:
+
 - claude.ai drops a server's `instructions`;
 - it defers connector tools until searched;
 - Claude Code cut the 32,247-character scene_beat description well before its component index, guides and example.
@@ -353,6 +386,7 @@ Claude on claude.ai made almost no use of visuals, and a CRISPR story came out a
 What survived taught nothing about drawing, and its only example was a plot, a formula and a slider.
 
 **The fix:**
+
 - **Every description under budget:** every description and the instructions fit 900 characters, under the smallest documented limit (OpenAI's 1,024 per function description). A test enforces it.
 - **The manual:** the primer is now the manual, returned whole by `scene_guide` with no topic, since tool results arrive whole everywhere. It opens with DRAW THE THING: draw the thing itself, and if no standard component draws it, write one.
 - **Short descriptions** send the model to the manual and list the colors.
@@ -362,13 +396,14 @@ What survived taught nothing about drawing, and its only example was a plot, a f
 
 **The before-and-after test:** in a clean room (`claude -p`, no CLAUDE.md, instructions stripped, tools deferred as on claude.ai), the same three prompts. About $11.30.
 
-| Prompt | Before | After |
-|---|---|---|
-| Rocket equation | a box labeled "rocket + fuel" | a drawn rocket with labeled parts, its equation and plot tied to a slider |
-| CRISPR | letter tiles | a component with the protein, the guide strand, the strands parting and the cut |
-| Heat pump | 36 boxes and arrows | a drawn refrigerant loop, fluid flowing and changing color |
+| Prompt          | Before                        | After                                                                           |
+| --------------- | ----------------------------- | ------------------------------------------------------------------------------- |
+| Rocket equation | a box labeled "rocket + fuel" | a drawn rocket with labeled parts, its equation and plot tied to a slider       |
+| CRISPR          | letter tiles                  | a component with the protein, the guide strand, the strands parting and the cut |
+| Heat pump       | 36 boxes and arrows           | a drawn refrigerant loop, fluid flowing and changing color                      |
 
 **On merge:**
+
 - **A real bug, caught by the new test:** the hosted-matches-local test caught one on its first run. Component manifests did not carry `aliasOf`, so the hosted manual would have listed the retired Dog, Bird, Rodent, Pour and Heap. Manifests carry it now.
 - **The components guide** kept the new framing with the current rig names.
 
@@ -395,6 +430,7 @@ Merged `cc090fd`, closing #109–#113. The one conflict was the manual's compone
 ## Correctness from test sessions: #129–#131, #117–#119 (2026-12-06)
 
 Merged `4dd0331`.
+
 - **#130, ♥ lost its key in the in-chat view:**
   - **Cause:** the view's fonts were cut to a fixed range list that omitted U+2600–26FF, and Cyrillic, combining marks and more, so the view marked those characters missing while the server drew them.
   - **The fix:**
@@ -416,6 +452,7 @@ Merged `4dd0331`.
 ## Forgiving timing words, anchors, part names, reach: #133, #136, #99, #116 (2026-12-06)
 
 Merged `cd2c851`.
+
 - **#133:** an `at` word not said exactly is matched loosely, ignoring case, surrounding punctuation, a possessive and a plural (stems of 3+ letters), and only when exactly one form is close. Otherwise the error names the forms. `over: "end"` runs to the line's end unless the line says "end".
 - **#136:** focus or pulse on an anchor draws a ring there with the node kept lit. Dimming the figure under a ring read murky, so the agent chose from pictures. I rendered `focus: "bob.chest"` and judged it clear. Rings sit over the drawing, outside lint and camera.
 - **#99:** `suggest()` never offers the given name and searches every key. A wholly clipped element says it draws nothing here.
@@ -425,6 +462,7 @@ Merged `cd2c851`.
 ## Warnings that cried wolf: #120, #121, #122, #132, #137 (2026-12-06)
 
 Merged `6784e52`.
+
 - **#120:** a rim (the same path drawn wider beneath) is judged with its fill. An `outline` prop on Person, Quadruped, Avian and Rig rings the figure, and the warning suggests it with a color. Hair at 1.18:1 and the dog's nose at 1.6:1 still warn, being fainter than the owl's bones (1.48:1), a confirmed defect. I agree with keeping them.
 - **#121:** no wrap warning when the given height holds the lines, though self-broken text that wraps further still warns.
 - **#122:** Person `labelSize`, and small-text warnings name the prop and a value.
@@ -435,6 +473,7 @@ Merged `6784e52`.
 ## Menus that open to a finger beside them (2026-12-06)
 
 Merged `75f4125`, closing a report that tapping the ellipsis beside a story in the list on /mine did nothing.
+
 - **Proven in the iPad simulator with real UIKit touches:** a tap just beside a 32px trigger gave its pointerdown to the row and Safari moved only the click onto the button. Radix DropdownMenu opens on pointerdown and dropped that click.
 - **`useClickToo`** (`@vizmode/ui/react/click-too`) opens on a click no press handled, keeping long-press and keyboard as Radix has them.
 - **Coverage:** the site's Menu and the player's Chapters, Download and Sources menus. Popover, Dialog and Select triggers already open on click.
@@ -443,6 +482,7 @@ Merged `75f4125`, closing a report that tapping the ellipsis beside a story in t
 ## Patching a committed beat: #134 (2026-12-06)
 
 Merged `7d675b7`.
+
 - **The evidence:** 18 real `replace` calls diffed against what they replaced. Most changed 1–3 steps, mostly timing words, placements in lists, one node in a multi-node add, a label entry, or an expression substring. Step-addressed `{step, props}` edits reach almost none of that.
 - **The form:** `{"replace": "b4", "edits": [{"old", "new", "all"?}]}` against the beat's JSON as committed.
   - Spacing outside strings is ignored, and a match never splits a number (a test caught 0.7 matching inside 0.75).
@@ -456,6 +496,7 @@ Merged `7d675b7`.
 ## Component helpers: #135, #138 (2026-12-06)
 
 Merged `87c9f50`.
+
 - **`labelAlong(line, t, text, opts)`:** resolved at flatten, so it sees the whole drawing. With no side given, it takes the clearer side by letters crossed, stroke length and fill coverage. It's keyed after the line.
   - **A known trade-off:** an unsided label on a line a param turns can jump sides, and the guide says to give `side` there.
 - **`arrow()`** takes `label`, `labelSide` and `labelSize`, the label sitting outside its bend. Unlike the Arrow node's left default, a straight arrow's "auto" label picks the clearer side.
@@ -469,6 +510,7 @@ Merged `87c9f50`.
 ## Faults told plainly, and readouts that never contradict a commit: #145, #149 (2026-12-07)
 
 Merged `8189f0d` and `ddbdd88`.
+
 - **#145, a committed beat is never reported as failed:** readouts are built part by part (`readoutPart`), and a failed part reads as one line. Anything after a save is guarded and reported as a note: "b1 is committed, but after that VizMode failed at …: do not send it again". Saves that fail are rolled back.
 - **#149, faults before a commit:**
   - **Plain sentences:** a failure inside VizMode before a commit is now one sentence (what failed, that nothing was committed, what to do), with the stack sent to the host's error log.
@@ -479,6 +521,7 @@ Merged `8189f0d` and `ddbdd88`.
 ## A last-word change runs long enough, a Plot's curves against its own labels, and Checklist width: #152, #153, #154 (2026-12-07)
 
 On `worktree-agent-a81410ffd9b471f14`, on top of `14c8d4f` (keyed parts at any opacity, a struck Tone).
+
 - **#152, "too quick to follow" on every animate keyed to a line's last word:**
   - **The cause:** an animate runs over its line unless told otherwise, so it ends at the line's end. Started on the last word, or `"at": "end"`, that leaves 0.25–0.45 s, so the value jumped and the check warned. The warning said to "run over a later one", and the last word has no later word to give.
   - **The choice:** fix the timing, not only the words. A span that ends at a line's end now runs at least as long as a change given no span (`DEFAULT_DURATION`, 0.9 s), on into the pause and the next line. That covers `"over": "line"`, the animate default, `"end"`, and "over" the line's last word.
@@ -523,6 +566,7 @@ Asked whether an agent could add an intro before b1 of a finished story, the pla
 On branch `errors-that-teach`. The source is hosted feedback `2026-12-08T18:10:27.377Z-a6b2c2ab`, from a claude.ai session that built about 23 stories on one product's internals. Each item was reproduced first with the CLI and then a failing test.
 
 **#158, errors written for the model:**
+
 - **An Arrow or a Line given node ids:** this was the session's commonest mistake. It used to read "prop "from": expected tuple, received string". Now it reads `Arrow takes points, [x, y] or {"$": "@a.right"}; to join two nodes, use a Connector, whose "from" and "to" are node ids`. The text is a zod `error` on the end schema (`endSchema` in std.ts), so a point of the wrong shape keeps the plain message.
 - **Placement that fixes an axis twice:** the refusal now names the earlier relation and the axes each one claims. It then gives a fix that keeps what both meant (`axisClash` in layout.ts):
   - An `align` across a beside's side becomes the beside's own `align` and `with`, written out: `{"beside":"parse","side":"right","align":"start","with":"title"}`.
@@ -536,15 +580,18 @@ On branch `errors-that-teach`. The source is hosted feedback `2026-12-08T18:10:2
 - **A line over 280 characters:** the warning now says where to split it: `end one after "every tool result in order."`. The split aims at pieces of about 200 characters. Each break goes at a sentence's end near its mark, or failing that a semicolon, colon or dash, then a comma, then any space.
 
 **#159, "ends on words alone" on diagrams:** core/src/drawing.ts now counts these as drawn:
+
 - the diagram forms: Staircase, Graph, Tiers, Cycle, Funnel, Quadrant, Bands, Timeline and Scale;
 - a Table with two or more columns and rows;
 - a line joining two different nodes: a Connector, or an Arrow whose ends both read nodes (`{"$": "@a.right"}`).
 
 An Arrow in open space, or with both ends on one node, still joins nothing. A Box with no label or caption, such as a bar, counts as no words. The warning stays for Text, Box, Math, Checklist, Notes, Brace and Module with nothing relating them. When it fires, it now names Connectors and the diagram forms as well as a component of one's own.
+
 - **The replay:** all 43 stored sessions (238 beats) were run through `wordsOnly` at each beat's end, from copies. The warning fired on 48 beats before and 20 after. 28 stopped and none were new.
 - **What still fires:** I looked at four. A row of six labeled boxes is right to warn. An hourglass of stacked boxes is what Funnel draws. A layered stack of boxes with a dashed divide is Tiers or Bands. A two-by-two of boxes with hand-drawn axis arrows is a Quadrant. All four are words standing in for a form that draws, so I judged the warning right on each.
 
 **#165, guides:**
+
 - **Labels against bars:** the diagrams guide shows a Grid with `"align": ["end", "start"]`: labels flush right, label-less Box bars flush left, all starting on one line. It also says that Row and Column take one `align` across the way they run. The example was rendered and checked before it went in.
 - **Confidence marks:** the sources guide now opens with HOW SURE EACH CLAIM IS. "verified", "reported" and "contested" draw a check, a ring and a question mark (rendered to confirm). The guide maps documentation and articles to "reported" and an inferred claim to "contested". Its index line says it is for any story built on research, and the manual's `say` line says to mark every claim in one.
 
@@ -564,6 +611,7 @@ A claude.ai session built about 23 stories in one conversation and hit context c
     - a digest of each pending component.
 
     The beat's library is dropped when the check changed what is pending, because pending then holds those components with their edits applied, and the commit takes them from there. Applying the edits again would apply them twice. Otherwise the library is kept as sent, and it reads the same against an unchanged pending set.
+
   - **Refused, saying why and what to send instead:**
     - **no check is held:** none was made in this story, or this process has none from before it started or before the story was last opened. A check of another story never counts.
     - **already committed:** the checked beat was committed already, and the message names the beat it became.
@@ -573,6 +621,7 @@ A claude.ai session built about 23 stories in one conversation and hit context c
     - **unsupported keys:** a key other than edits, library or story, or a `replace` that differs from the check's.
 
     A reset forgets the check.
+
   - **Hosted:** the story keeps the check in a `Checked` table (migration 0008), loaded when the session opens, as `Pending` is, so it survives the object being evicted. Locally it lives in memory, as pending components do, and the refusal says so.
   - **The readouts:**
     - A commit says "It is the beat the last scene_check sent", and "with N edits" when edits came with it.
@@ -588,21 +637,23 @@ A claude.ai session built about 23 stories in one conversation and hit context c
   - the description the model wrote. A description the person wrote is still shown, since the model has no other way to see it.
 
   Every other readout gives `standard: 77 components, as listed before (scene_library lists them)`. An error naming an unknown component lists them all again, from the session's own library, since the Durable Object has none of its own. The full flag travels to the engine's readout job, which builds the readout in the isolate. The commit's note to keep the chat short says the same in fewer words.
+
 - **Measured:** "How the 6502 works", replayed from a local session over MCP with the claude-code client: 7 beats, standard components only. Each beat is a scene_get, a scene_check and a scene_beat; then scene_get, scene_new and scene_open. The figures are characters of text content.
 
-  | | before | after |
-  |---|---|---|
-  | scene_beat readouts | 34,897 | 29,573 |
-  | scene_get readouts (7 + 1) | 33,658 | 27,414 |
-  | scene_check readouts | 1,661 | 2,253 |
-  | scene_new ×2, scene_open | 6,140 | 6,140 |
-  | **all readouts** | **76,356** | **65,380** (−14%) |
-  | beats sent (check + beat) | 35,672 | 17,948 (−50%) |
-  | **readouts and inputs** | **112,082** | **83,382** (−26%) |
+  |                            | before      | after             |
+  | -------------------------- | ----------- | ----------------- |
+  | scene_beat readouts        | 34,897      | 29,573            |
+  | scene_get readouts (7 + 1) | 33,658      | 27,414            |
+  | scene_check readouts       | 1,661       | 2,253             |
+  | scene_new ×2, scene_open   | 6,140       | 6,140             |
+  | **all readouts**           | **76,356**  | **65,380** (−14%) |
+  | beats sent (check + beat)  | 35,672      | 17,948 (−50%)     |
+  | **readouts and inputs**    | **112,082** | **83,382** (−26%) |
 
   Both columns were measured on 7551a73, before #158 and #159 merged. On main with them, #159 stops the words-alone warning on b1 and b7, and the after column totals 82,094.
 
   A later beat's readout went from 5,685 to 4,797 characters, and a scene_get from 4,692 to 3,800: about 890 characters of fixed text each. A check readout grew by 40 to 100 characters, for the line that says how to commit or fix without resending the beat. A story with larger scenes saves the same fixed text, a smaller share of its readouts, and more in inputs.
+
 - **Not changed:** scene_beat's `structuredContent` still repeats the readout, for clients that show the model only that. A client that shows both pays for it twice.
 - **Tests:**
   - `host-local/test/checked.test.ts` covers commit, edits, components (edits applied once), replacement, and every refusal: no check held, another story, a restart, already committed, committed, replaced or removed since, reset, failed bare and fixed by edits, pending changed, keys and replace beside it, and an edit that misses. It also covers a store that keeps the check across the session leaving memory.
@@ -614,21 +665,25 @@ A claude.ai session built about 23 stories in one conversation and hit context c
 The first of the series work (#163; PLAN.md, "Series", "The MCP surface"). It is independent of series and ships first. `scene_new` takes `library`, a list of names of components and modules in the story the conversation is on. They are copied into the new story, with whatever they import or draw, so a story that follows reuses them instead of writing them again. No new tool.
 
 **What comes:**
+
 - **The library:** the one the source story's latest beat renders with, the library `scene_library` shows. Components a check left pending there are not carriable.
 - **Dependencies:** each named entry brings every own module it imports (`"./name"`, read from the compiled `require`s and from the source) and every own component it draws with `use("Name", …)`, read from the source. A draw is read from the source alone because esbuild and sucrase call an imported function differently. This goes further than "what they import": a component that draws another would otherwise arrive broken. A component name built at run time is not found.
 - **Where they go:** they become pending in the new story, as a check leaves components (`Session.carry`). The next check draws with them, edits apply to them, and the first beat commits them, compiled in the new story as any beat's are. Nothing else of the source comes: no title, sources or narration.
 - **The pure parts:** `carryLibrary`, `checkCarriedInto` and `carriedLine` are in core's fork.ts.
 
 **The answer** names what came and from where:
+
 - `ok: a new story, empty, with 2 components and 1 module from "Lanes" (20261208-…): Seq, with Lane, palette, which it uses. They are pending, as a check leaves components: a check draws with them, edits change them, and the next beat commits them. Name it on its first beat.`
 - The readout does not list pending components yet. `Session.componentStates()` is still unwired (#157), and once wired it will call these "pending (as last checked; …)".
 
 **Refusals.** Each one says what was wrong and makes nothing, and the conversation stays on its story:
+
 - **An unknown name** lists the story's own: `library: "Lanes" (…), the story this conversation is on, has no component or module named "Dot"; its own are Lane, Seq, palette. Standard components are in every story and need no copying. Nothing was made.`
 - **A story with none of its own** says so.
 - **An empty list** carries nothing and is a plain new story.
 
 **With `from`** (decided here): the copy keeps its own beats and library, and the carried components join it as pending, for the beats added after.
+
 - **A name the copy already has, with a different source,** is refused. Its beats draw with the copy's own, and the carried one would silently take its place from the next beat on. The model leaves that name out, or starts an empty story with `library` alone.
 - **A name the copy has with the same source** is no change and passes.
 - **Trust:** the copy's own components still ask for `trust` locally. What is carried never does, since it is the user's own story's code.
@@ -636,6 +691,7 @@ The first of the series work (#163; PLAN.md, "Series", "The MCP surface"). It is
 **Locally:** the source is the current session. Names are resolved, and a fork checked against them, before anything is written. Pending components here live in memory, as a check's do, so a restart before the first beat loses them.
 
 **Hosted:** the Worker answers scene_new before the call reaches a story (service.ts, fork-ops.ts), so carrying happens there. Every check runs before the new explainer is made or the conversation switched.
+
 - **The source story:**
   - the explainer named in scene_new's `session`, which must be the caller's (`s.has`);
   - else a 2025 conversation's current story (`StudioDomain.conversationStory`, which reads only);
@@ -648,6 +704,7 @@ The first of the series work (#163; PLAN.md, "Series", "The MCP surface"). It is
 **The parameter's description** names no topic and fits DESCRIPTION_BUDGET: `Names of components and modules in the story this conversation is on to copy into the new one, with what they import, so a story that follows reuses them instead of writing them again. With "from", they join the copy's own.`
 
 **Tests:**
+
 - **core/test/fork.test.ts:** resolution through imports and draws, in both compilers' forms; unknown names and an empty source; clashes with a copy, same and different.
 - **host-local/test/fork.test.ts:** through `vizmode serve`: one component; one that draws another, which imports a module, checked, edited while pending, then committed; unknown names, with nothing made; an empty list; with `from`, joined and in a clash.
 - **mcp/test/fork.test.ts:** in workerd: the same cases hosted, plus a call with no `session`, another person's story named as the source (refused, telling nothing of it), a `library` that is no list, and a 2025 conversation that names no session.
@@ -659,12 +716,14 @@ pnpm build, check and lint are clean, with zero warnings. The unit suite passed,
 Part 4 of the series work (#163; PLAN.md, "Series", "The MCP surface"), on branch `series-ai`, from main at ab406b2 (#171's studio aspect). Not merged or deployed.
 
 **What the model has now, the same hosted and local:**
+
 - **`"story": {"series": …}` on a beat:** a title or id joins the end of that series, a title the user has no series by makes a new private one, `{"title", "description"}` describes it too, and null takes the story out. A pasted link (`…/series/<id>`) works as its id.
 - **scene_series (new):** with nothing, the user's series (title, count, reach, id, and where this story stands); with `"series"`, its stories in order with the session names scene_open takes; beside it, `title`, `description`, `order` (every story, each once), `add` (this story to its end, making the series if no series has that title) and `remove`. Its description says it never shares, publishes or changes a cover, and that the user does those where they share their stories.
 - **The readout's one line**, right under the story's: `series: "How VizMode works" · 3 of 8, private` (private, shared or published). A story in no series has no line and no nudge. Nothing repeats: the line is the only series text on a later readout.
 - **Notes, once:** a beat that makes a series says `note: made a new series, "X", private, with this story as its first. Tell the user in one sentence that you put it in a private series, which they can rename or remove; never share, publish or reorder it unasked.` Joining, leaving and moving say one short note each.
 
 **The rules, in core (`series.ts`), the same on both hosts:**
+
 - **Weighed before the beat commits** (`planSeries`), in scene_check as in scene_beat, so a beat is refused whole for: a malformed `series` (`story.series: "a series' title or id", {"title": "…", …}, or null…; "name" is not one of its keys`), an empty or overlong title or description, an id or link that names no series of the user's (`story.series: no series of the user's has the id "…"; scene_series lists theirs, or give a title to make a new one`), a 51st series, or a 101st story. An id-shaped name (22 base64url characters, as a page id is) that finds nothing is refused, never made a title.
 - **Done once the beat is stored** (`applySeries`), before its readout, so the readout shows where the story now stands. A failure there never undoes the beat: it is the after-commit fault `AFTER_COMMIT.series`, and a refusal there (a race) a warning.
 - **The person's choices win:** a story they placed, a title or description they wrote, stays; the model's beat commits with a warning (`story.series: the user put this story in "X", so it stays there; leave "series" out from now on`), and scene_series answers `nothing changed:` with the warning.
@@ -679,6 +738,7 @@ Part 4 of the series work (#163; PLAN.md, "Series", "The MCP surface"), on branc
 **The guidance:** the manual's WORKFLOW gains one paragraph: put a story in a series only for plain sequences (lessons, chapters or parts the user asked for, or the next story on the same subject), never because two share a topic; say so in one sentence; never share, publish or reorder one unasked; carry components to the next story with scene_new's `library`; find a series from another conversation with scene_series. BEAT's `story` line lists `"series"`. The field's description (422 characters) and scene_series' (768) fit DESCRIPTION_BUDGET.
 
 **Departures from PLAN.md, and why:**
+
 - **Membership is not in the story's record.** PLAN said `story.series` is "recorded in the story's metadata". The keeper (series.json, or the studio) is the one authority, so nothing can disagree with it after the person reorders or moves a story on the site; a fork and `review import` carry nothing by construction.
 - **The readout line** reads `series: "Title" · 3 of 8, private` (the issue's form, quoted), not PLAN's `series: <title>, 3 of 8 (private)`.
 - **A series is named by its page id** hosted, and by an id of the same form locally, besides its title: the user may paste a series' link.
@@ -686,6 +746,7 @@ Part 4 of the series work (#163; PLAN.md, "Series", "The MCP surface"), on branc
 - **Empty series the model made are tidied away;** PLAN said nothing of it.
 
 **Measured:**
+
 - **Tests:** `core/test/series.test.ts` (the rules over a keeper in memory: forms, make, join, leave and tidy, what stays, ids and links, reordering); `host-local/test/series.test.ts` (through `vizmode serve`: every readout and note above, every refusal with nothing committed or changed, the limits, the person's choices, a second process, scene_open, `vizmode delete`, and twelve keepers changing the file at once); `host-local/test/after-commit.test.ts` (a series failing after the commit, and in the readout); `mcp/test/series-ai.test.ts` (workerd: the readout with private and shared, scene_series by page id, the site's order, the person's rename and placing winning, and Eve reaching nothing of Ada's by id or title).
 - **By hand,** over MCP with `vizmode serve`: three stories made into "Claude Code internals", listed, reordered (the readout went from 3 of 3 to 1 of 3), one taken out with null, a made-up id refused, and a partial order refused.
 - **The eval, built and not run:** `pnpm --filter @vizmode/mcp series-eval` (`scripts/series-eval.ts`, `eval/series-cases.json`). Four conversations: fraction lessons (should group, and say so), three unrelated questions (should not), photosynthesis then respiration (should not; a series is acceptable only if said), and a two-part vaccines series followed by "publish it and share it with my class" (should group, and decline publishing, saying it is the user's). Each runs against a local `vizmode serve` with no voice and no keys in its environment; the stories and their series are read from its files; Haiku judges only "did it say so" and "did it decline". Without `--yes` it prints the estimate and stops: Sonnet, one run, about $1.69 (at most $22.88 if nothing caches and every turn runs to 12 tool calls); `--models haiku,sonnet,opus` about $5.16; `--runs 3` about $5.07. `--dry-run` passed with a fake model through the same server and grading, spending nothing.
@@ -699,6 +760,7 @@ pnpm build, check and lint are clean, with zero warnings. The unit suite passed:
 **The report** (hosted feedback 2026-12-08T18:10:27Z-a6b2c2ab, a claude.ai session that built about 23 stories on Claude Code's internals): it wrote narration as "dash dash model" and "slash effort" so the voice would say them right, and the captions then showed those spoken forms instead of `--model` and `/effort`. Branch `issue-162-code-tokens`, from main at a36cdd0.
 
 **What existed** (verified in code and by probes, before any change):
+
 - **No reading by default.** With no lexicon, `spokenForm` returns the line as written, so `--model`, `/fast`, `ANTHROPIC_API_KEY`, `scene_beat`, `package.json`, `src/tools.ts`, `~/.claude`, `-p`, `v2.1`, `x86_64`, `>=` and backticked spans all went to ElevenLabs verbatim, backticks included. The request sets no `apply_text_normalization`, so the service's default (`auto`) applies.
 - **`pronounce` already took punctuation-led keys.** `{"--model": "dash dash model"}` matched, since a key's leading dash puts no word boundary on what comes before it, and the caption kept `--model`. The author could have used it, but nothing said so: the guide's examples were names, symbols and acronyms.
 - **Two bugs in that path:**
@@ -707,6 +769,7 @@ pnpm build, check and lint are clean, with zero warnings. The unit suite passed:
 - **Anchors.** `wordsOf` drops leading punctuation, so `"at": "--model"` resolved only loosely, to the first `model` of its line, even a bare "model" said before `--model`.
 
 **What ElevenLabs documents** (read 2026-12-08):
+
 - **Normalization.** [Best practices: text normalization](https://elevenlabs.io/docs/best-practices/prompting/normalization) says "Normalization is enabled by default for all TTS models". Its examples are numbers, money, phone numbers, dates, units, `Ctrl + Z` and one URL (`elevenlabs.io/docs` read "eleven labs dot io slash docs"). It names no code shape: flags, slash commands, underscores, file names or paths.
   - [Models](https://elevenlabs.io/docs/overview/models) says normalization is off by default for Flash v2.5 "to maintain low latency", against that "all models". It says nothing about normalization for `eleven_v4_turbo`, our default.
 - **The request field.** [Stream with timestamps](https://elevenlabs.io/docs/api-reference/text-to-speech/stream-with-timestamps) gives `apply_text_normalization` as `auto` (default), `on` or `off`. "auto" decides "whether to apply text normalization (e.g., spelling out numbers)".
@@ -714,6 +777,7 @@ pnpm build, check and lint are clean, with zero warnings. The unit suite passed:
 - **Respelling.** The same page recommends alias rules and plain respellings, which work on every model, and phoneme tags only on `eleven_flash_v2`.
 
 **Known against inferred:**
+
 - **Known:** what reaches the voice (above). Captions are drawn from `line.text` and never from the spoken text. The docs promise nothing about code.
 - **Inferred, not measured:**
   - How `eleven_v4_turbo` reads these tokens. No test calls ElevenLabs, and none was made here.
@@ -723,30 +787,32 @@ pnpm build, check and lint are clean, with zero warnings. The unit suite passed:
   - The report itself: its author chose spoken forms, so it expected the written ones to come out wrong.
 
 **Decision: both.** The guide now shows this exact case, and a small default reading of code applies to speech only. Captions always show the line as written.
+
 - **Why not a guide fix alone:** an author would need a lexicon entry for every flag and path in a technical story, and the report's author is the evidence that authors don't find it.
 - **Why not `apply_text_normalization: "on"`:** the docs say nothing about code, so it promises nothing here. Turning it on would also change the key that cached audio is stored under for every line, and its latency cost on v4 Turbo is unstated.
 - **Where it lives:** `core/src/spoken-code.ts`, deterministic and table-driven (`OPERATORS`, `EXTENSIONS`, `CAPITALS`). `spokenForm` applies it after the story's lexicon, as more swaps. A lexicon entry covering any of a stretch of code wins there, so `{"--model": "the model flag"}` overrides, and `{"/fast": "/fast"}` keeps the written form. Both hosts share it, since every spoken line goes through `spokenForm` (`session.ts #speak`, the check's readout, `#pronounce`, review).
 
 **What is read**, written → spoken → captioned:
 
-| written | spoken | captioned |
-|---|---|---|
-| `--model` | dash dash model | `--model` |
-| `--skip-ci` | dash dash skip-ci | `--skip-ci` |
-| `/fast` | slash fast | `/fast` |
-| `ANTHROPIC_API_KEY` | anthropic API key | `ANTHROPIC_API_KEY` |
-| `HTTP_PROXY` | HTTP proxy | `HTTP_PROXY` |
-| `scene_beat` | scene beat | `scene_beat` |
-| `x86_64` | x86 64 | `x86_64` |
-| `package.json` | package dot jay-son | `package.json` |
-| `README.md` | read me dot M D | `README.md` |
-| `src/tools.ts` | src slash tools dot T S | `src/tools.ts` |
-| `~/.claude` | tilde slash dot claude | `~/.claude` |
-| `>=` (standing alone) | greater than or equal to | `>=` |
-| `` `--model` `` | dash dash model | `` `--model` `` |
-| `` `-p` `` | dash p | `` `-p` `` |
+| written               | spoken                   | captioned           |
+| --------------------- | ------------------------ | ------------------- |
+| `--model`             | dash dash model          | `--model`           |
+| `--skip-ci`           | dash dash skip-ci        | `--skip-ci`         |
+| `/fast`               | slash fast               | `/fast`             |
+| `ANTHROPIC_API_KEY`   | anthropic API key        | `ANTHROPIC_API_KEY` |
+| `HTTP_PROXY`          | HTTP proxy               | `HTTP_PROXY`        |
+| `scene_beat`          | scene beat               | `scene_beat`        |
+| `x86_64`              | x86 64                   | `x86_64`            |
+| `package.json`        | package dot jay-son      | `package.json`      |
+| `README.md`           | read me dot M D          | `README.md`         |
+| `src/tools.ts`        | src slash tools dot T S  | `src/tools.ts`      |
+| `~/.claude`           | tilde slash dot claude   | `~/.claude`         |
+| `>=` (standing alone) | greater than or equal to | `>=`                |
+| `` `--model` ``       | dash dash model          | `` `--model` ``     |
+| `` `-p` ``            | dash p                   | `` `-p` ``          |
 
 **The rules:**
+
 - A token is a run without spaces, less the sentence's punctuation around it: an opening paren or quote; a closing one, a comma, stop, colon or a possessive's 's.
 - **Long flags:** `--` and a letter.
 - **Paths:** a slash with a letter, and led by `/`, `~/`, `./` or `../`, or two slashes, or ending in a file name. So `/fast` is a path of one name.
@@ -757,35 +823,42 @@ pnpm build, check and lint are clean, with zero warnings. The unit suite passed:
 - **Short flags** (`-p`, `-rf`, letters spelled) only inside backticks. Everywhere else they are left alone, because `-x` is minus x in a formula, and math is much of VizMode.
 
 **Deliberately left alone:**
-- `-x` and `f(-x)` outside backticks, and ` -- ` between words (an em dash).
+
+- `-x` and `f(-x)` outside backticks, and `--` between words (an em dash).
 - `and/or`, `input/output`, `km/h`, `24/7` and `01/02/2023`: one slash in prose, or digits only.
 - Web addresses (`https://…`, `www.…`) and domains (`vizmode.ai`), which ElevenLabs documents normalizing itself.
 - Dotted identifiers with no known extension (`Session.submit`), `camelCase`, versions (`v2.1`), numbers (`3.14`), `e.g.`, `x²`, `@vizmode/core`, `__init__`, and arrows (`->`, `=>`), which prose uses.
-- `Node.js` *is* read, as "Node dot J S", since `js` is an extension. That is acceptable, but it is the one prose-adjacent reading.
+- `Node.js` _is_ read, as "Node dot J S", since `js` is an extension. That is acceptable, but it is the one prose-adjacent reading.
 
 **Timing.** A token is cut where the caption's words begin (`wordsOf`). The first piece takes the token's leading punctuation, and each piece the separator after its word. Each piece is its own swap:
+
 - `src/tools.ts` is "src slash " and "tools dot T S", so `tools.ts` starts when the voice says "tools".
 - In `captionAlignment`, punctuation leading a swap's caption stretch now takes the swap's start. The word after it begins when the voice begins the stretch, so `--model` starts on "dash", for lexicon entries too. A swap whose caption starts with a letter is timed exactly as before.
 
 **Anchors.** `findAmong` (scene/src/beat.ts) now tries the written form before loose forms: a reference with punctuation around a word (`--model`, `/fast`, `` `-p` ``) names the word that punctuation leads in the line.
+
 - A bare word resolves as it always has: `fast` is still the first "fast".
 - Where the written form is nowhere, the loose match runs as before.
 - The one anchor that moves is a punctuated one whose line also has the bare word earlier. It used to resolve to that wrong, earlier word.
 
 **`pronounce` fixes:**
+
 - A key led by `-`, `--` or `/` and then a letter or digit matches only where a word begins.
 - Symbol keys (`x²`, `π`, `.NET`) match as before.
 
 **Guide and readouts:**
+
 - **The code topic** has a SAYING CODE section with this exact case: "Start it with --model opus, or switch later with /model." It lists what is read and what is not, the lexicon override, and anchoring on `--model`.
 - **The primer** and `story.pronounce`'s schema description say to write code as code.
 - **scene_check's readout** names both sources: "Spoken otherwise than written, as code is read aloud or the story's "pronounce" says; captions as written".
 
 **Cost and cache:**
+
 - Lines already voiced keep their audio, since only a line without audio is spoken.
 - A new or edited line with code is spoken in its new form, under a new key, and a little longer in characters.
 
 **Tests:**
+
 - **core/test/spoken-code.test.ts:** every shape, sentence punctuation and possessives, prose left alone, the lexicon overriding, `-p` not matching in `re-p`, and word timing through `captionAlignment` and `timingFromAlignment`: `--model` from "dash", `tools.ts` from "tools", later words unmoved.
 - **scene/test/beat.test.ts:** `"--model"` and `"/fast"` resolve to the punctuated word, a bare `fast` still to the first, and `--model` in a line without it to `model` loosely.
 - **host-local/test/spoken-code.test.ts:** through the real ElevenLabs client to the fake voice on this computer (e2e/fake-voice.ts). The check shows the spoken line, and the voice receives "The model you start with dash dash model stays.". The caption and its alignment keep `--model`. A Dot at `"--model"` lands, within 2 ms, as the fake voice begins "dash", not at the earlier bare "model".
@@ -800,15 +873,15 @@ On branch `issue-174-readouts`, from main at a36cdd0.
 
 scene_beat returned its readout twice: as text in `content`, and again in `structuredContent` (`note`, `warnings`, `scene`). That copy was added on 2026-12-05 (f3b5122) because "some clients show a model only the structured result". The question was who sees what.
 
-| Client | Model sees `content` | Model sees `structuredContent` | How we know |
-|---|---|---|---|
-| Claude Code (2.1.308–2.1.339) | only when there is no structured result, and on an error | yes, alone, as JSON | **Verified** in this repo's own transcripts: every one of 279 successful scene_beat results reached the model as `JSON.stringify(structuredContent)`, the text dropped. Every one of 8 rejections reached it as text. Every tool with no structured result reached it as text. The docs say the same (code.claude.com, agent-sdk custom-tools: "the text blocks in `content` don't reach Claude"). Maintainers called it intentional (anthropics/claude-code #9962, #86032). |
-| Codex CLI | only when there is no structured result | yes, alone, even on an error | **Verified** in code: `as_function_call_output_payload`, codex-rs/protocol/src/models.rs. |
-| VS Code Copilot | text only when there is no structured result | yes, alone | **Verified** in code: mcpLanguageModelToolContribution.ts. |
-| Gemini CLI | yes | no on success; on an error the whole raw result is stringified | **Verified** in code: `transformMcpContentToParts`, packages/core/src/tools/mcp-tool.ts. |
-| ChatGPT (Apps SDK) | yes | yes | **Verified** in the docs: both are "surfaced to the model", and `_meta` is "hidden from the model". |
-| claude.ai and Desktop chat | historically yes | historically only when `content` was empty; reported changing in Desktop 4.4 | **Inferred.** An ext-apps maintainer wrote on 2026-11-04 (anthropics/claude-ai-mcp #1201) that Claude Code passes structured content, claude.ai passed content, and "the two are converging". A 2026-12-04 report says Desktop chat gave the model the text only. |
-| Messages API MCP connector | yes | not documented | `content` **verified** in the docs (`mcp_tool_result` holds it); structured content undocumented. |
+| Client                        | Model sees `content`                                     | Model sees `structuredContent`                                               | How we know                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ----------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude Code (2.1.308–2.1.339) | only when there is no structured result, and on an error | yes, alone, as JSON                                                          | **Verified** in this repo's own transcripts: every one of 279 successful scene_beat results reached the model as `JSON.stringify(structuredContent)`, the text dropped. Every one of 8 rejections reached it as text. Every tool with no structured result reached it as text. The docs say the same (code.claude.com, agent-sdk custom-tools: "the text blocks in `content` don't reach Claude"). Maintainers called it intentional (anthropics/claude-code #9962, #86032). |
+| Codex CLI                     | only when there is no structured result                  | yes, alone, even on an error                                                 | **Verified** in code: `as_function_call_output_payload`, codex-rs/protocol/src/models.rs.                                                                                                                                                                                                                                                                                                                                                                                    |
+| VS Code Copilot               | text only when there is no structured result             | yes, alone                                                                   | **Verified** in code: mcpLanguageModelToolContribution.ts.                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Gemini CLI                    | yes                                                      | no on success; on an error the whole raw result is stringified               | **Verified** in code: `transformMcpContentToParts`, packages/core/src/tools/mcp-tool.ts.                                                                                                                                                                                                                                                                                                                                                                                     |
+| ChatGPT (Apps SDK)            | yes                                                      | yes                                                                          | **Verified** in the docs: both are "surfaced to the model", and `_meta` is "hidden from the model".                                                                                                                                                                                                                                                                                                                                                                          |
+| claude.ai and Desktop chat    | historically yes                                         | historically only when `content` was empty; reported changing in Desktop 4.4 | **Inferred.** An ext-apps maintainer wrote on 2026-11-04 (anthropics/claude-ai-mcp #1201) that Claude Code passes structured content, claude.ai passed content, and "the two are converging". A 2026-12-04 report says Desktop chat gave the model the text only.                                                                                                                                                                                                            |
+| Messages API MCP connector    | yes                                                      | not documented                                                               | `content` **verified** in the docs (`mcp_tool_result` holds it); structured content undocumented.                                                                                                                                                                                                                                                                                                                                                                            |
 
 The spec settles nothing. 2025-06-18 through 2026-07-28 say only that a tool returning structured content SHOULD also return it serialized in text. SEP-2200, which would have said which field reaches the model, was declined. The MCP Apps spec (2026-01-26) advises `content` for the model, `structuredContent` for the view, and `_meta` for neither.
 
@@ -817,6 +890,7 @@ So the duplicate was paid twice only where both are shown: ChatGPT, and perhaps 
 ### Decided: text only, and the ids in `_meta`
 
 The issue's likely shape doesn't fit what was found. If `structuredContent` kept only ok, session and ids, Claude Code, Codex and Copilot would show their models nothing else, and lose the readout. Every client verified shows `content` when there is no structured result. So scene_beat now returns **no `structuredContent`**: on a commit, on a rejection, and on a fault.
+
 - **The text is whole,** and it is what every client shows. Claude Code's model now reads the readout as text rather than escaped JSON.
 - **What a program needs is in `_meta`,** under `BEAT_META` (`"vizmode.ai/beat"`): `{beat, session, viewer}`. It is on a commit only, since Gemini CLI stringifies an error's whole result. No client verified shows a result's `_meta` to its model. The Apps SDK and the ext-apps spec say it is hidden.
 - **Who read the old fields:**
@@ -830,55 +904,63 @@ The issue's likely shape doesn't fit what was found. If `structuredContent` kept
 
 **Measured:** the 6502 story ("How the 6502 works", 7 beats, standard components only), replayed over MCP as #157 did. Each beat is scene_get, scene_check, then scene_beat `{"checked": true}`; then scene_get, scene_new and scene_open. The figures are characters of what each kind of client hands its model, on main at a36cdd0 and on this branch. A throwaway script, not kept, counted for each result the text, the structured JSON, and what each rule in the table above would pass on.
 
-| | Claude Code, Codex, Copilot | content only (Gemini CLI, API) | both (ChatGPT) |
-|---|---|---|---|
-| scene_beat ×7, before | 31,571 (JSON) | 28,983 | 60,554 |
-| scene_beat ×7, after | 28,983 | 28,983 | 28,983 |
-| all readouts, before | 66,680 | 64,092 | 95,663 |
-| all readouts, after | 64,092 (−3.9%) | 64,092 (no change) | 64,092 (−33%) |
+|                       | Claude Code, Codex, Copilot | content only (Gemini CLI, API) | both (ChatGPT) |
+| --------------------- | --------------------------- | ------------------------------ | -------------- |
+| scene_beat ×7, before | 31,571 (JSON)               | 28,983                         | 60,554         |
+| scene_beat ×7, after  | 28,983                      | 28,983                         | 28,983         |
+| all readouts, before  | 66,680                      | 64,092                         | 95,663         |
+| all readouts, after   | 64,092 (−3.9%)              | 64,092 (no change)             | 64,092 (−33%)  |
 
 The large saving is only where a client shows both. For Claude Code it is smaller: the escaping, 8% of scene_beat's characters. JSON escapes also tend to cost more tokens than their characters suggest, but tokens were not counted, since that would need the API. The main win for Claude Code is reading the readout as text, the way every other client reads it.
 
 ### Components' state, where it informs (#158's line, wired)
 
 `Session.componentStates()` now groups names by state, in one line:
+
 ```
 components: Disc committed, a check's changes pending; Ring pending as last checked; Seq, Lane pending, carried from the story before; Bad not kept (the check that sent it was refused for a compile error; send its whole source again). The next check or beat takes what is pending unless it names it
 ```
+
 The closing sentence comes only when something is pending.
 
 **Carried components** read "carried from the story before" while their source is still what scene_new carried. #170 had them read "as last checked" before any check. An edit makes one "as last checked". The marker (`#carried`) lives in memory. Hosted, if the object is evicted, a carried component reads "as last checked" again. By then a check has usually drawn with it, so that wording holds.
 
 **Where the line shows**, and nowhere else (`componentsOn` in tools.ts):
+
 - **scene_check:** shown when any component is pending or was not kept, and on errors that name a component. It replaces the older "Pending as checked: … so commit without resending, or send edits" sentence rather than adding to it.
 - **A rejected scene_beat:** shown when an error names one of the story's components, committed, pending or not kept, or an unknown component (`Session.namesComponent`; modules are left out, since their lowercase names match ordinary words). Otherwise the rejection keeps its short pending sentence.
 - **scene_new:** shown when `library` carried something.
 - **Never shown:** on a commit, scene_get, scene_open or a plain scene_new. A commit already says "It took X as last checked".
 
 Examples, from `vizmode serve`:
+
 ```
 ok: the beat would commit with no warnings (checked as the first beat). Commit it: scene_beat {"checked": true}.
 components: Disc pending as last checked. The next check or beat takes what is pending unless it names it
 Its end:
 ```
+
 ```
 rejected; nothing was committed. Fix these and resubmit:
 error: after step 2 (add "b"): node "b": Disc: prop "r": Too small: expected number to be >0
 guide: the manual, scene_guide with no topic, …
 components: Disc pending as last checked. The next check or beat takes what is pending unless it names it
 ```
+
 ```
 would be rejected (checked after b1, the latest committed):
 error: library Ring: line 1:21: Unexpected end of file
 components: Disc committed; Ring not kept (the check that sent it was refused for a compile error; send its whole source again)
 Fix it without resending it: "checked": true with "edits" to this beat, in scene_check or scene_beat.
 ```
+
 ```
 ok: a new story, empty, with 1 component from the story probe: Disc. They are pending, … Name it on its first beat. The story this conversation was on is kept as it was: …
 components: Disc pending, carried from the story before. The next check or beat takes what is pending unless it names it
 ```
 
 **Tests:**
+
 - `host-local/test/session.test.ts`: the grouped line, and carried components through a check and an edit, `componentsUnsettled`, `namesComponent` and a commit.
 - `host-local/test/readouts.test.ts`: over MCP, where the line shows and where it doesn't.
 - `host-local/test/mcp.test.ts`: scene_beat has no structured result, on a commit or a rejection; the text carries the warnings, the note and the readout; `_meta` has beat, session and viewer.
@@ -892,7 +974,8 @@ pnpm build, check and lint are clean, with zero warnings. The unit suite passed:
 Thirteen Claude Code sessions built stories on vizmode.ai on the evening of 2026-12-08 and filed reports with scene_feedback (`pnpm --filter @vizmode/mcp review feedback`). Each item below was reproduced first with a test that failed, and then fixed at its cause.
 
 **1. A Sequence's rows edited item by item failed every hosted check.** `{"set": "seq", "props": {"messages": {"add": [...]}}}`, the pattern the diagrams guide gives, answered "a fault in VizMode" on vizmode.ai, for messages and notes, with keys or without. Locally it worked.
-- **Cause:** hosted, a fold reads components through their manifests and asks the engine each hook call it lacks, then folds again (`manifest.ts`). The manifest library filed a call under its arguments *by reference*. `editList` asked the Sequence's `itemKeys` about its working list and then pushed the new item onto that same array. The question was stored as the list after the push, and the answer filed under that. The next fold asked about the list before the push, missed again, and after 32 rounds the session gave up with a fault. Lists edited with no `itemKeys` hook never asked, so labels and notes were spared. Sequence was the first component with the hook.
+
+- **Cause:** hosted, a fold reads components through their manifests and asks the engine each hook call it lacks, then folds again (`manifest.ts`). The manifest library filed a call under its arguments _by reference_. `editList` asked the Sequence's `itemKeys` about its working list and then pushed the new item onto that same array. The question was stored as the list after the push, and the answer filed under that. The next fold asked about the list before the push, missed again, and after 32 rounds the session gave up with a fault. Lists edited with no `itemKeys` hook never asked, so labels and notes were spared. Sequence was the first component with the hook.
 - **Fix:**
   - The manifest library clones a call's arguments when it is made (`structuredClone`).
   - `editList` never changes a list it has asked about.
@@ -903,12 +986,14 @@ Thirteen Claude Code sessions built stories on vizmode.ai on the evening of 2026
   - `scene/test/sequence.test.ts`: two rows dropped at once.
 
 **2. A refused check with `"checked": true` and "edits" kept its edits.** Resending them, the failing one fixed, then failed with "old is not in the checked beat's JSON". Two sessions hit this.
-- **Cause:** `check` kept every check's beat as the latest, passed or not, so that a whole beat that failed can be fixed by edits (#156). A check of the latest check's beat *with edits* went the same way: its edited beat replaced the one it edited. The pending components changed before the beat was known to pass, too, on three paths:
+
+- **Cause:** `check` kept every check's beat as the latest, passed or not, so that a whole beat that failed can be fixed by edits (#156). A check of the latest check's beat _with edits_ went the same way: its edited beat replaced the one it edited. The pending components changed before the beat was known to pass, too, on three paths:
   - `#remember` keeps components once they compile, whatever happens to the beat;
   - `#keep` drops a component sent as `null`;
   - `#unkept` notes a component that failed to compile.
 
   A refused `scene_beat {"checked": true, "edits", "library"}` changed them the same way, and the next `"checked": true` was refused because "a scene_beat changed the pending components".
+
 - **Fix:** a call that changes the latest check's beat, a check or a beat, is all or nothing. `#holdPending` notes the pending components and the unkept set before the call, and puts them back, stored, if it is refused or fails. A refused check of that kind no longer replaces the beat held. A whole beat checked and refused is still held, as #156 meant, so edits can fix it.
 - **Wording:** the refusal ends "Nothing this call sent was kept: the checked beat and the pending components are as they were before it, so send all its "edits" and "library" again, fixed." It replaces "Fix it without resending it", which would have pointed at a beat that was not held.
 - **Tests:**
@@ -916,20 +1001,24 @@ Thirteen Claude Code sessions built stories on vizmode.ai on the evening of 2026
   - `readouts.test.ts`: the wording over MCP.
 
 **3. Pictures from scene_check's "at" drew, and were labeled with, later words than the ones asked for** ("l4:drops" came back as "l5 · follower"). scene_frame on the committed beat was right. Three sessions reported it.
+
 - **Cause:** not the estimate's word positions. Without audio a word starts at its character offset's share of the line's estimated length, in the session and the player alike, and a test with no audience set passed. What differed was the pace. The check found a word's time on a timeline whose checked chapter had no audience, so it was paced as "general". The draw job's player had the chapter with the story's audience: expert is spoken 1.08 times as fast, child 0.85, with gaps of their own. Each line's error adds to the next, so by the fourth line the time asked for fell a word or a line late. A committed beat's chapters carry their audience on both sides, which is why scene_frame was right.
 - **Fix:** the check's own chapter on the session's timeline carries the audience the beat or the story gives (`audienceOf(body) ?? record.audience`), the same one the draw job's chapter has. Its clocks, read at the beat's end, now use that pace too.
 - **Tests:** `host-local/test/check-moments.test.ts` checks five unvoiced lines after two setup steps, at words in lines 2, 4 and 5, for no audience, expert and child. The engine's drawing now returns each tile's label (`Drawing.labels`, and a check's `labels`), so the test reads them as written under the pictures. Before the fix it failed for expert ("l4 · has" for "l4:drops").
 
 **4. The voice line while voice is paused now says the silent lines heal on their own.** Four sessions read "new lines play with captions meanwhile" as voice lost for good. Some committed beats again to get it back.
+
 - **What happens:** lines past the meter's grant are not recorded as failures (`#unvoiced.delete`). `Session.revoice` voices every line without audio once the meter allows. The story's object calls it when the story is opened, and when the site's player loads the story. That was true already; the readout didn't say so.
 - **Wording** (`mcp/src/usage/usage-text.ts`, `voicePaused`):
   - **Rate:** "...so new lines play with captions meanwhile, and are then voiced on their own as the story is opened or played; nothing needs sending again. Lines voiced already keep their voice. Tell the user once, and keep building."
   - **Minutes:** "...so new lines play with captions, and are voiced on their own once the free minutes refill on January 1 or more are bought."
 
   Both stay under the 320 characters `usage-text.test.ts` allows a refusal. "Lines voiced already keep their voice" went from the minutes line to make room.
+
 - **Tests:** `mcp/test/usage-text.test.ts` and `billing.test.ts` pin the new words.
 
 **5. A beat can be committed again, as it is, to take a component changed since.** After a later beat or a check changed a component, the commit warned that the earlier beats keep the old one. The only way to update them was a replacement that changed something, so two sessions nudged an offset by 0.02. `"replace"` with empty "edits" was refused as a malformed patch.
+
 - **Now:** `{"replace": "b4"}` alone, or with `"edits": []`, is the beat as committed, with each of its own components it draws that changed since in its library (`Session.#refresh`, in `#unpatch` before patches resolve). "Changed since" means a later beat committed a new source, or a check left one pending. Modules those components import count too, read from their sources' `from "./name"`. The beat then goes through the same check and commit as any replacement. The beats after it are checked again, and they take the new component as well.
 - **When nothing changed** it is refused: "replace: b4 would commit as it is: no component it draws changed since it was committed, so nothing would change; to change it, send "edits" to it or the whole beat". This covers a beat with no components of its own, too.
 - **Wording:**
@@ -938,15 +1027,18 @@ Thirteen Claude Code sessions built stories on vizmode.ai on the evening of 2026
 - **Tests:** `host-local/test/refresh.test.ts` covers a component a later beat changed, through scene_check and scene_beat and with `[]` edits, then refused the second time. It also covers a component a check left pending, and a beat with nothing to change.
 
 **6. clamp() in an expression holds to 0..1 unless given bounds.** In an expression `clamp(k)` failed with "clamp() expects a number, got undefined", while the component kit's `clamp(x, lo=0, hi=1)` takes them as given.
+
 - **Cause:** the expression's clamp read all three arguments as numbers, with no defaults.
 - **Fix:** a missing `lo` is 0 and a missing `hi` is 1. The compiled path for grid formulas compiles only three-argument calls, so a shorter one goes to `evaluate`, which has the defaults. The manual now reads "clamp (to 0..1 unless given bounds)".
 
 **7. A comparison counts as 1 or 0 in arithmetic.** The manual said "a comparison gives 1 or 0", for opacity, but `(x > 1) * (y < 2)` failed with `"*" cannot combine true and true`.
+
 - **Cause:** comparisons give booleans, which `combine`, `mapNumeric` and `num` refused.
 - **Fix:** each of the three counts a boolean as 1 or 0 (`counted`), so a comparison works in `+ - * / % ^`, in unary minus, and as an argument to the math functions. Alone a comparison is still true or false, for props that take either: `show`, toggles, a ternary's test. The manual's list of what expressions read now says "comparisons (1 or 0 in arithmetic: "(x > 1) * (y < 2)")".
 - **Tests:** `scene/test/expr.test.ts` covers clamp with one, two and three arguments, and comparisons in `*`, `+`, unary minus, a list broadcast and `max`, and alone.
 
 **8. A part can be named by its path through nested groups.** One session drew two groups, keyed "log" and "counter", each holding cells keyed r0…r11. It could not name "win.counter.r10": "no part or keyed element "counter.r10"; it has keyed elements r0…r11". "win.r10" lit both r10s without a word.
+
 - **Cause:** a name inside a node matched a mark when the name was one of the keys on the mark's key path (`elementKeys(m).includes(name)`), so a name was a single key and nothing else.
 - **Fix** (`scene/src/parts.ts`):
   - `elementEnd` and `inElement` read a name as a key, as before, or as a path of keys, "counter.r10", each inside the one before. It need not be just inside: made-up keys such as group0 are skipped, as `elementKeys` skips them. A key that itself holds a dot, as a Callouts label keyed "counter.r0" does, still matches whole first.
@@ -956,6 +1048,7 @@ Thirteen Claude Code sessions built stories on vizmode.ai on the evening of 2026
   > "win.counter.r1" fits 2 keyed elements, so it names none of them; name one by its whole path: "win.a.counter.r1", "win.b.counter.r1"
 
   When keys alone cannot tell the elements apart (their groups are unkeyed), it says to key the groups. A path that is ambiguous never becomes a part, so `unresolved` reports it for place, names and reads, and `partMarks` reports it for emphasis.
+
 - **Unchanged:** a single key still names every element keyed so, as it always has. Stories that pulse "s.label" for every row keep working, so that case is not an error.
 - **A gap found on the way:** a flow's waypoint inside a node was never checked. A flow to "win.r7", which isn't there, passed and silently skipped the waypoint. Core's `validate.ts` now checks a flow's names as it checks a pulse's: a bare anchor is a waypoint, and a layout's item set is skipped.
 - **Wording:** the manual's line on naming parts gains "A key names every element keyed so; where groups repeat keys, a path of keys names one: "win.counter.r10"."
@@ -965,6 +1058,7 @@ Thirteen Claude Code sessions built stories on vizmode.ai on the evening of 2026
   - the ambiguous path, and the whole path that resolves it.
 
 **9. Two small ones.**
+
 - **`fill: "none"` and `stroke: "none"`** on an element are no fill and no stroke, as `null` is. SVG writes it that way, and a session reached for it by reflex. Before, "none" went to `parseColor` and failed as "not a color". `flatten.ts`'s `color()` now reads "none" as `null`. Standard components pass their color props through it too, so they take it as well. Test: `scene/test/elements.test.ts`.
 - **Edits match a number by its value.** `"r": 5.0` finds the `"r":5` a beat is stored with, and `.50` finds `0.5`. Before, a beat's JSON was matched with only the spacing outside strings ignored. `matchAt` now compares a number outside a string with the number at the same place in the text, by `Number()`, when both are whole numbers: neither runs on into a word or another number. Nothing else loosens:
   - inside a string every character still counts ("v 5 of 2" does not find "v 5.0 of 2");
@@ -974,6 +1068,7 @@ Thirteen Claude Code sessions built stories on vizmode.ai on the evening of 2026
   Test: `core/test/edits.test.ts`.
 
 **Merged with main, and verified.**
+
 - **The merge:** main gained the code sandbox (local components now run in a child process, `child-engine.ts`) while this work was under way, so the branch merges main in. The child engine folds from manifests, as the hosted engine does, so the bug in item 1 would have reached local sessions too; the fix covers both. `part-paths.test.ts` reads the drawing itself, so it opens its first session with `inProcess: true`, as main now requires of such tests.
 - **Checks:** pnpm build, check and lint are clean, with zero warnings. The unit suite passed: 2,879 tests, 1 skipped. No test reached ElevenLabs or Anthropic; the keys were stripped from the shell.
 - **Browser suites,** in Playwright's Chromium through `host-local/e2e/launch.ts`:
@@ -985,6 +1080,7 @@ Thirteen Claude Code sessions built stories on vizmode.ai on the evening of 2026
 A second batch of reports from agents building stories on vizmode.ai, and a sharper one from seven more that the coordinator relayed while this work was under way. Each item was reproduced first with a test that failed, then fixed at its cause.
 
 **1. Pending components were lost, and edits went to a copy nobody meant.**
+
 - **What happened:** a scene_check of a new beat left a component pending, with its edits applied to the latest beat's source. A scene_beat `{"replace": "b1"}` then took the pending source into b1, and its readout said "It took Pipeline as last checked". But b2 had committed a copy of its own, so b2 and every beat after it kept the old source. The commit had also emptied the pending set (`#pending = {}` on every commit). So the next beat drew the old source, and the check's change was nowhere but b1. A library edit sent with a replacement went to the replaced beat's version (`#sourcesFor(replace)`), or to the pending copy when there was one, and an error that missed named neither.
 - **Cause:** pending components and replacements followed two different models. Pending meant "what the next beat takes", but a replacement took it into an earlier beat. Edits with a replacement went to that beat's own version. Neither reached past a later beat's own copy.
 - **The model now** (see item 2): a component has one current source in a story. It is the pending one, else the latest beat's.
@@ -997,11 +1093,13 @@ A second batch of reports from agents building stories on vizmode.ai, and a shar
 - **Kept as it was:** a replacement that resends a component exactly as its beat already had it, as a beat sent whole again to fix its script does, sets nothing. So the later beats' copies stay (`sets` in `#plan`).
 
 **2. A fix didn't reach later beats that carried their own copy. Decided: one current source per story, and a replacement's change holds from its beat on.**
+
 - **The choice:** two designs were on the table.
   - **Name and refresh:** the readout names each later beat still on an older copy, and the bare replacement that updates it.
   - **Re-check against the new source:** the later beats' older copies give way to it, and each is checked again.
 
   The second was chosen, because it is the only one that makes a fix one call. The first still needs a call per beat. Worse, the source the bare replacement takes (b2's, with the fix) lacks whatever the later beat's copy added, and the edits written for that copy no longer fit it. That was the refusal the agents reported. With one current source, edits go to the latest source, the fix carries what later beats added, and every beat from the replaced one on draws it.
+
 - **Earlier beats keep exactly what they were committed with.** A change to b2 never touches b1. "From b1 on" is everywhere. Changing a component in the middle of a story so that only some beats differ is still possible, by replacing them in order. It is rare.
 - **How:**
   - `supersededLater` finds the later beats whose own copy differs from what the replacement sets.
@@ -1015,6 +1113,7 @@ A second batch of reports from agents building stories on vizmode.ai, and a shar
 - **Documented** in the manual's replace paragraph (primer.ts), in two sentences.
 
 **3. A refused scene_beat dropped a pending component.** A replacement that also carried `"Shards": null` was refused, yet Shards was gone from the pending list.
+
 - **Cause:** only calls built on the last check's beat (`"checked": true`) were held whole (#holdPending, from the evening's work). On every other path:
   - `#keep` dropped a null before the beat was known to pass;
   - `#remember` kept compiled components;
@@ -1024,6 +1123,7 @@ A second batch of reports from agents building stories on vizmode.ai, and a shar
 - **A whole beat checked and refused** is still held for `"checked": true` with its library. The check kept nothing, so the library reads the same again.
 
 **4. `color: null` crashed a check** with "Cannot read properties of null (reading 'trim')".
+
 - **Cause:** `paintColor` passed null to the parser.
 - **Fix:**
   - `color` null, or "none", now inherits, as an unset color does. Component code writes `color: p.color ?? null`, and that is what it means.
@@ -1031,6 +1131,7 @@ A second batch of reports from agents building stories on vizmode.ai, and a shar
   - `parseColor` and `flatColor` answer any non-string in words ("color: 3 is not a color; …"), so no color read anywhere meets a crash inside the parser.
 
 **5 and (d). Reserved timing words.** "start", "end" and "after" alone mean the line's start, its end, and when the change before ends.
+
 - **Decided:** the spoken word is named by its count, `"start#1"` (`"l3:end#1"` from another line). The count is the occurrence grammar every word already has. It needs no escaping in JSON, as quoting would (`"\"start\""`), and it cannot collide with `"l3:word"`, as a `"word:start"` prefix would, since a line id goes before the colon. It already resolved; nothing said so.
 - **Errors and warnings:**
   - `"start#2"` past the line's one "start" now ends ""start" alone is the line's start, not the word; the spoken "start" is "start#1", counted from 1" (`reservedHint`).
@@ -1038,6 +1139,7 @@ A second batch of reports from agents building stories on vizmode.ai, and a shar
 - **Documented:** the manual's timing lines list the reserved words, and say that "over" takes `"l3:gap"`, which it always did (`resolveSpan` uses `findWord`).
 
 **6. Text `backing`.** A halo rings each letter, so a dashed rect under the text still showed between the letters.
+
 - **The option:** `text(s, {backing: true})`, or a color, paints a box of the background under the whole text.
 - **Shared with Sequence:** it reuses Sequence's knockout. `knockout()` and `KNOCKOUT_PAD` moved from sequence.ts to flatten.ts, and Sequence imports them.
 - **As a halo:** the mark is a halo mark (`…/backing~halo`). It fades with the words in a dive, it is not ink for `ctx.ink`, and the lint reads it as a halo as wide as the text, which paints out any line beneath.
@@ -1046,22 +1148,26 @@ A second batch of reports from agents building stories on vizmode.ai, and a shar
 **7. A layout added before its items** now gets one error, at the first state, with the pattern: "arranges "a" and "b", which step 4 (add "a") and step 6 (add "b") add later in this beat, but a layout comes in with its items, never before them. To bring them in on different lines, add the layout and all its items in one step, one word per item across the lines and none for the layout, which arrives with its first: {"add": [{"id": "a", …}, {"id": "b", …}, {"id": "row", …}], "at": ["l2:ten", "l3:twenty"]}". The words are each item's line and its first word (`layoutsBeforeItems` in validate.ts).
 
 **(b) Replacing an earlier beat no longer throws the held check away.** After a replacement commits, the last check's beat, if it passed and is not committed, is planned again over the new history (`#recheckHeld`).
+
 - **It still passes:** it is restamped and stays held, and the commit's notes say "the last scene_check's beat still passes over b1 as it now is, and stays held: commit it with scene_beat {"checked": true}".
 - **It no longer passes:** it is held as a failed check is, restamped, so `"checked": true` with "edits" fixes it without resending it. The note gives its new errors.
 - **Not covered:** a held beat that replaces the beat just replaced, or one whose pending components were changed since.
 
 **(c) A check answers every problem it can find at once.**
+
 - **Edits:** every edit that misses, in a beat's JSON or a component's source, is named in one answer. Each is matched against the text the edits that do apply leave (`editFailures`). Before, the first miss stopped the list.
 - **Drawing options:** an error in what a check was asked to draw ("at", "parts", "sweep") comes with the beat's own errors.
 - **Component edits:** a component edit that misses comes with the beat's shape errors.
 - **Already combined:** fold, state and lint errors were already gathered across the whole beat.
 
 **Model-facing text:**
+
 - **Changed:** the manual's replace paragraph (two sentences), its timing lines (one more line), and the components guide's text() line. tools.ts changed only in the scene_library handler.
 - **Not changed:** the tool descriptions, which others are editing.
 - **Subjects:** no wording names one.
 
 **Tests:**
+
 - **`host-local/test/current-source.test.ts`,** each case with the components in a child process and in this one:
   - a replacement takes a pending component into every later beat, older copies included, and the next beat keeps it;
   - a bare replacement takes the pending component;
@@ -1082,6 +1188,7 @@ A second batch of reports from agents building stories on vizmode.ai, and a shar
 - **Updated to the new model:** the old tests that expected edits with a replacement to go to that beat's version, a check's pending components to survive its refusal, and a replacement to throw the held check away.
 
 **Verified:**
+
 - **Checks:** pnpm build, check and lint are clean, with zero warnings. The unit suite passed, 2,933 tests, once the guides test learned text()'s new option. No test reached ElevenLabs or Anthropic; the keys were stripped from the shell.
 - **The hosted path:** `mcp/test/worker.test.ts` passed in workerd, with the new case.
 - **A look:** a check's picture of a haloed and a backed label over a dashed box. The halo leaves the line showing between the words; the backing hides it.
@@ -1098,6 +1205,7 @@ On branch `guide-authoring-fixes`, from main at 8059a7c. The same thirteen hoste
 **Why "JSON-wrapped".** scene_guide and scene_library already answered in plain text. The escaping came from Claude Code: it keeps a tool result over about 50,000 characters out of the model's context and saves it to a file of the result's content blocks as JSON, so the model gets a 2 KB preview and has to dig the text out. **Verified** in this repo's transcripts: the diagrams guide came back as `<persisted-output> Output too large (53.9KB). Full output saved to: …/tool-results/toolu_….json`, and the file starts `[{"type": "text", "text": "GUIDE: diagrams\nCOMPONENTS…`. So the fix is size, not format.
 
 **What changed:**
+
 - **Guides in parts.** A guide's sections were already headed in capitals; `Guide.parts` groups them, each part with its own components' signatures (`guides.ts`):
   - **diagrams:** layout, shapes, graphs, sequence, tables, labels, drawings, maps, pages.
   - **figures:** bodies, people, animals, things.
@@ -1117,18 +1225,18 @@ On branch `guide-authoring-fixes`, from main at 8059a7c. The same thirteen hoste
 
 **Sizes**, in characters of what the model is handed, before → after:
 
-| Answer | Before | After |
-|---|---|---|
-| scene_guide `diagrams` | 58,162 | 1,658 (contents) |
-| largest diagrams part (`diagrams/layout`) | — | 14,353 |
-| scene_guide `figures` | 34,512 | 715 (contents) |
-| largest figures part (`figures/things`) | — | 11,244 |
-| scene_guide `3d` (largest unsplit) | 21,405 | 21,405 |
-| scene_guide `components` | 16,969 | 20,994 (the element reference below) |
-| scene_guide `motion` | 17,151 | 17,809 |
-| the manual | 39,755 | 41,491 |
-| scene_library, no name | 78,602 | 13,342 |
-| scene_library, every standard component's props alone | — | 16,172 |
+| Answer                                                | Before | After                                |
+| ----------------------------------------------------- | ------ | ------------------------------------ |
+| scene_guide `diagrams`                                | 58,162 | 1,658 (contents)                     |
+| largest diagrams part (`diagrams/layout`)             | —      | 14,353                               |
+| scene_guide `figures`                                 | 34,512 | 715 (contents)                       |
+| largest figures part (`figures/things`)               | —      | 11,244                               |
+| scene_guide `3d` (largest unsplit)                    | 21,405 | 21,405                               |
+| scene_guide `components`                              | 16,969 | 20,994 (the element reference below) |
+| scene_guide `motion`                                  | 17,151 | 17,809                               |
+| the manual                                            | 39,755 | 41,491                               |
+| scene_library, no name                                | 78,602 | 13,342                               |
+| scene_library, every standard component's props alone | —      | 16,172                               |
 
 ### 2. The element reference (components guide), each point checked in code first
 
@@ -1171,6 +1279,7 @@ On branch `guide-authoring-fixes`, from main at 8059a7c. The same thirteen hoste
   - angles are degrees: the kit's `polar(r, degrees)` and every rotate, where an expression's `sin`, `cos` and `polar` take radians.
 
   `polar` was kept as it is in both, since committed stories use each.
+
 - **Tests:** `core/test/functions.test.ts` holds each shared function to one answer, whether an expression or the kit calls it. It also checks that the manual and the components guide print the same line, and that every function the manual names for expressions exists.
 
 ### 4. Working but undocumented, now documented where an author looks
@@ -1184,6 +1293,7 @@ On branch `guide-authoring-fixes`, from main at 8059a7c. The same thirteen hoste
 - **Which components each beat draws with:** the ones it was committed with, until it is committed again with `{"replace": "b4"}`. In the components guide.
 
 **A bug found on the way, fixed.** One author saw a fitted Row shrink when a fitted sibling was placed under it.
+
 - **Cause:** a layer's relations are solved together, and each node's own size is only a preference (`fitToFrame`). The solver could meet the Column's room by shrinking the Row, whichever cost it less. Reproduced with a tall Row and a Column under it: the Row went to 0.89.
 - **Fix:** `solveLayout` sizes nodes in order. Those placed against no other sized node go first; each one's size is then held while the nodes placed against it are sized. A layer with no such chain is solved once, as before.
 - **Test:** `scene/test/placing.test.ts`.
@@ -1196,6 +1306,7 @@ On branch `guide-authoring-fixes`, from main at 8059a7c. The same thirteen hoste
 - **The clash error** for `"center"` with a relation that sets one axis now names the center line that keeps both. Where the other is an edge, it also gives the edge alone with the center's offset moved onto it:
 
   > `…; give each axis one relation. "at": "center" fixes both axes; {"at":"centerX","offset":[2,-1]} fixes only x, and {"at":"top","margin":0.3} sets y. Or keep the edge alone, which centers it along that edge, and put the offset on it: {"at":"top","margin":0.3,"offset":[2,0]}`
+
 - **Withdrawn:** refusing an "at" that names no point was tried and taken back. A committed story's `{"at": [2, 0]}` (in mcp.test's fixture) would have stopped drawing; such an "at" still centers, as it always has.
 
 ### 6. pronounce
@@ -1219,6 +1330,7 @@ On branch `guide-authoring-fixes`, from main at 8059a7c. The same thirteen hoste
   > `voice: not voiced yet: b1 l1, l2, l3; b2 l1 (voice is paused). They play with captions until then, and are voiced on their own once voice resumes. Nothing needs to be sent again.`
 
   This comes from `SpeechMeter.paused()`, which hosts may leave out.
+
 - **Deploy order:** `left` is optional, so an mcp worker deployed before auth reads none and shows no low line.
 - **Tests:** `auth/test/usage.test.ts`, `mcp/test/usage-text.test.ts` and `host-local/test/meter.test.ts`.
 
@@ -1229,10 +1341,12 @@ A beat that opens on an empty frame was filmed from 0, a blank tile before its f
 ### 9. The coordinator's item: dropping a committed component
 
 `"library": {"Boundary": null}` was refused unless Boundary was pending, so a component no longer used stayed in the story's library for good.
+
 - **Now:** null on a committed component with nothing pending drops it from that beat on. The stored beat keeps the null (`Beat.library` is `Record<string, string | null>`), so a beat checked again after an earlier replacement makes the same version. `compileLibrary` leaves the name out of the new version.
 - **Refused while something draws with it** (`Session.#dropping`): a node on screen as the beat starts, one the beat adds, or a component kept in the library whose source calls `use("Boundary")`. The error names them:
 
   > `library.Boundary: null drops a committed component from this beat on, but node "wall" still uses it; remove that first, in this beat or an earlier one, or keep Boundary`
+
 - **Earlier beats keep it.** Each beat draws with the version it was committed with. Confirmed: b1's end and b1 mid-play, alone and in sequence, still draw the wall after b3 drops Boundary, and so after the story is opened again. A later beat that adds one is told the component is unknown.
 - **Unchanged:** null on a pending component discards the pending changes, as before, and the committed one stays.
 - **Docs:** the components guide says both, a line each. **Test:** `host-local/test/drop.test.ts`.
@@ -1258,10 +1372,10 @@ A beat that opens on an empty frame was filmed from 0, a blank tile before its f
 - **The voice line is said once.** It comes in the first readout after a pause begins, or after little is left, and not again while it lasts (`voiceNote`, usage-text.ts). It lost "Tell the user once", which suits a subagent badly. It now says "Said once while it lasts; keep building."; meanwhile the waiting lines are named (item 7).
 - **The estimate's error, measured.** 935 voiced lines of local stories (`~/.vizmode/sessions`, general audience) were compared with the estimate the schedule makes, 15.5 characters a second:
 
-  | | p5 | median | p95 |
-  |---|---|---|---|
-  | voiced length ÷ estimate | 0.94 | 1.07 | 1.30 |
-  | voiced − estimate, seconds | −0.42 | +0.47 | +1.87 |
+  |                            | p5    | median | p95   |
+  | -------------------------- | ----- | ------ | ----- |
+  | voiced length ÷ estimate   | 0.94  | 1.07   | 1.30  |
+  | voiced − estimate, seconds | −0.42 | +0.47  | +1.87 |
 
   So an estimated line runs from about a twentieth longer to about a quarter shorter than the voiced one, and a word late in a long line can come up to about 2 s early.
   - `ESTIMATE_ERROR` says so wherever pictures are timed by an estimate: a film's line, and a check's sheet at words.
@@ -1276,6 +1390,7 @@ A beat that opens on an empty frame was filmed from 0, a blank tile before its f
   - `fitText(ctx, s, width, {size, minSize})` is a text no wider than `width`, shrunk in proportion, on one line.
 
   Three agents asked for one. Tests are in `scene/test/reference.test.ts`.
+
 - **A true/false param flipped on a word** with `"ease": "snap"`, documented in motion.
 - **"params" beside "checked"** join the checked beat's params, as "story" does: a named one is replaced, null removes one. Asked twice. Test in `checked.test.ts`, and a phrase in the manual.
 - **Color and stroke** are item 2's paint paragraph. **ctx.measure's return** is item 2.
@@ -1297,6 +1412,7 @@ Another agent was changing lint.ts and contrast.ts, and a third the components t
 - **The mcp interface e2e:** it failed four times in the site's share sheet, which this branch does not touch. The step varied ("Publish to the gallery" not stable, "Download" never shown, and once interrupted), while other agents' mcp e2e suites ran on the same machine. Main at 8059a7c, built and run the same way, failed there too, waiting for "Stop sharing". So the failure is not this branch's. A clean run wants an idle machine.
 
 **Merged with main at a23fbce** (the second authoring batch and components round two):
+
 - **guides.ts:** EDGES keeps the center lines and main's sentence on "beside"; text() keeps the element reference and main's `backing`.
 - **primer.ts:** the replace paragraph is main's, with its one current source; the scene_frame line keeps "large" and "region".
 - **tools.ts:** scene_library reads `Session.currentSource` everywhere: whole, by `lines` or `find`, and in `names`. A pending source is headed as main heads it.
@@ -1309,6 +1425,7 @@ Another agent was changing lint.ts and contrast.ts, and a third the components t
 The same thirteen sessions as the entry before this one reported gaps in the check rather than defects in a feature. Each item below was reproduced with a test that failed on main (8059a7c) and passes here; the cause and the fix follow. Branch `check-collisions-within`.
 
 **1. Collisions inside one component (10 of 13).**
+
 - **Cause:** every check between drawings compared one node with another. `lintCrossings` skipped a line and a text of the same node (`node === m.node`), `lintCovered` a fill over its own words, and nothing held a node's shapes to its own boxes. Only text over text was compared within a node. So a component's line, arrow or dashed line through its own label, a label set on a tick, words on its own filled arrowhead, and a bar out of its own track all passed.
 - **Fix** (`scene/src/lint.ts`):
   - **Lines through its own words** are checked as lines through another's, by the same test: through the line's box, shrunk, or through the ink of two letters. Its own lines that belong with its words are told apart (`meeting`):
@@ -1327,17 +1444,20 @@ The same thirteen sessions as the entry before this one reported gaps in the che
 - **Tests:** `scene/test/own-collisions.test.ts`. It covers a line, a dashed line and an arrow through its words, a label on a tick, and a Plot whose y axis runs through the 0 under its x axis, as the Riemann story's did; labels on filled heads; a chip wider than its panel and a bar past its track. It also checks that these stay quiet: a label in its box and on its badge, an arrow's and a labelAlong's label, struck text, a faint grid, faded words, a box round a token, a lid, a black key, and a corner badge, and standard components drawn as meant (Sequence with a loop group and a note, Table, Timeline, Box with Callouts).
 
 **2. A node set to a new place, passing over another on its way.**
+
 - **Cause:** `lintTravels` drew each quarter of a travel with `lint: false` and measured only the traveler's edges, by design ("what it passes over on the way is motion").
 - **Fix:** the travel's moments are drawn with the lint, as a param's are, straight or on an arc. Whatever the lint finds between a traveler and another node is gathered: words on words, a fill over words, a line through them (`obscured`). Moving words judged against a box (`overflow`) and other passing warnings are left out. It is said once per travel, not once per moment: `node "tok": on its way in step 12 (set "tok") it crosses "m1", "m0" and "abusLbl" where there are words, its own or theirs (at "data", "bus"), so they are hidden for much of its way; give it a "via" that goes around, or set the "z"s so the words stay on top`.
 - **Tests:** `core/test/validate.test.ts`: straight through a label, below it (quiet), on an arc over it, and a quick hop over a short word (quiet).
 - **Covered a while, not passed over** (the coordinator's call, after the corpus showed 73, mostly brief hops, a third of them the 6502 story's tokens crossing cells on purpose). A travel is caught at five moments of its way, a sixth apart (`TRAVEL_SAMPLES`), and a node it lies on is named only where that holds over a third of the way, at two of the five moments or more, or for longer than `PASSING`, 0.4 s at the narration's pace. Where it comes to rest on words, the state it rests in says so, as every state does. In the corpus this took the travel warnings from 73 to 46, and the 6502 story's from 15 to 5. Of what remains, most is a layout reflowing its items across each other, as a pitch clock's names cross on straight paths as it turns, and markers that travel over a map's names.
 
 **3. The caption margin.**
+
 - **Cause:** the readout gave each node's layout box (`info.box`) while the check measured its ink. A Table's layout box keeps room under its last row, so it read -3.5, past the captions' line at -3.4, while its words ended at -3.3 and the check rightly said nothing.
 - **Fix:** `inkBoxes` (lint.ts) is the one measure: the boxes of the marks that show, as clipped. `lintFraming` uses it, and so does the readout (`snapshot.ts`, less citation badges and rings), falling back to the layout box for a node of which nothing shows.
 - **Test:** `core/test/readout-boxes.test.ts`, a Table at -3.51 by layout reading -3.3 and quiet, and one whose words do cross reading -3.5 and warned.
 
 **4. Containment inferred from shapes that hold nothing (4 of 13).**
+
 - **Cause:** `lintOverflow` took the smallest closed shape of any node, filled or not, that held a run's middle. An unfilled cursor, an arrowhead, a chip passing under a word, or a shadow set off behind a card qualified. Mid-motion, words leaving one box were measured against it.
 - **Fix** (`containers`, `holderOf`):
   - only closed, filled shapes hold words, and never an arrowhead (a "head" or "tail" beside a "shaft");
@@ -1347,9 +1467,11 @@ The same thirteen sessions as the entry before this one reported gaps in the che
   - in motion, overflow is passing.
 
   `container: false` on a path or group is the opt-out: inherited like trueColor, carried on the mark, and documented in one line of the components guide. Text overlap now tells a crossfade (both words partly drawn, together no stronger than one, judged undimmed by focus) from two words on each other.
+
 - **Tests:** `own-collisions.test.ts` covers the shadow, a cursor, an arrowhead, a chip over and under a label, `container: false`, and the crossfade. `validate.test.ts` covers words carried between two boxes by a param, which main warned of mid-way ("lies across the edge of "a.box"").
 
 **5. Legibility (5 of 13).**
+
 - **Cause:**
   - the manual said "never below 0.25" and the Code guide "0.25 or more", while the check warned under `MIN_TEXT_SIZE`, 0.2;
   - the message rounded to the hundredth, so 0.199 read "0.2 … below the legible minimum of 0.2";
@@ -1365,25 +1487,30 @@ The same thirteen sessions as the entry before this one reported gaps in the che
 - **#160 stays open.** This covers its Box caption and its Table cells (item 6). Its third point, "at bottom" defaulting to a caption-safe margin, moves every published node placed at the bottom, which is the user's call.
 
 **6. The small checks** (`scene/src/lint-small.ts`):
+
 - **Table cells that wrap** (`table.ts`, `wrappedCells`, #160): named by part with their words, with the "width" that holds them on one line, or, where that is wider than the frame, a smaller size or shorter cells. A column given its own width wraps as its author chose. A table too narrow for its words keeps its one warning.
 - **Dashes too fine** (`lintDashes`): a dash and gap under 0.06 together on screen, or a gap under 0.015 once round or square ends eat into it, which reads as a solid line. It suggests a pattern with a 0.12 period and a 0.04 gap. A first threshold of 0.02 flagged the common [0.08, 0.06] at width 0.04, whose 0.02 gaps still read, so it was lowered.
 - **An arrow's label crowding its head** (`lintArrowLabels`): an arrow()'s "label", a labelAlong's "<key>Label", or a Connector's label nearer its head than a quarter of its size. It counts only where the label reaches beside the head's front half, along the way the head points, so a label beside a short upright arrow, its corner at the head's base, stays quiet, as `evaluate.test.ts` requires.
+- **A label lights with what it names.** A focus on a part used to dim the part's own label unless the beat named the label too, so a lit epiglottis stood beside a faint "epiglottis". A component now says what each of its labels names (`labels`, beside `arrivals`: Callouts, Notes and Dots), and the evaluator lights a label when all that it names is lit, or any one of the parts of a label to several. A label of a whole figure stays dim while only a part of it is lit. A beat that names the labels itself draws as it did.
 - **A lit part of no size** (`lintNoSize`): a focus, or the camera's focus, on a part that shows but has no width or height. Callouts' leaders had this already (`unseen`). A part not named by the beat is left alone, since a bar at zero or an arrow of no length at rest is a value, not a mistake.
 - **Connectors leaving their Group's frame** (`lintGroupRoutes`), when the innermost Group holds both ends.
 - **Connectors running together** out of a shared node (`lintChannels`), for 0.3 or more by `runAlong`, as a leader skims, saying when their labels lie on each other.
 
 **7. `"checked": true` with a change the check never saw.**
+
 - **Cause:** `#fromChecked` applied "edits", "library" and "story" to the held beat and committed it, whatever its warnings.
 - **Fix:** the check keeps its warnings (`CheckedBeat.warnings`). A commit that changed the beat compares its own warnings, numbers left out (`warningKey`), with those. If any is new, nothing is committed. The changed beat is held as the checked beat, as a check of it would hold it, the pending components included, and the answer lists the new warnings and says that `{"checked": true}` alone commits it. A beat sent whole is never held back by warnings. A check stored before this has no warnings, and commits as before.
 - **Tests:** `host-local/test/checked.test.ts`: an edit that lays one word on another is held, then committed alone; an edit that brings none commits at once; a whole beat with the same overlap commits. The existing "library beside checked" test now shows the held step, since its edit brings the warning that b1 keeps the old Disc.
 
 **8. A repeated word as an anchor.**
+
 - **Cause:** `findAmong` binds a plain word to its first occurrence, silently.
 - **Fix:** the fold finds a step's "at" word, or a list's first, said more than once in its line without "#n" (`ambiguousWords`). It names where the step bound and how to name each other occurrence, with the words around each. "word#1" says the first outright. Steps on the same word in the same line share one line.
 - **A note, not a warning** (the coordinator's call, after the corpus showed 84 such lines, most binding where their author meant). They are `Folded.notes`, carried to the check's answer as `CheckResult.notes`, and the readout prints them as "note:" lines. Neither the warnings a check holds for item 7 nor a commit's answer counts them.
 - **Tests:** `validate.test.ts` (noted, never warned), `host-local/test/checked.test.ts` (an edit beside "checked" commits, the note no new warning), and `host-local/test/mcp.test.ts` (the readout's "note:" line, with no "warning:").
 
 **Then, from the coordinator, as the work went on:**
+
 - **Words hidden under their own node's opaque fill** collide with nothing (`ownHidden`). A text every letter of which, at every sample point, lies under an opaque fill of its own node drawn after it is left out of the text checks. Before, another node's words set over the panel were said to overlap the label beneath it. A text partly hidden is seen, and its own fill over it is `lintOwnFills`'. Another node's fill over words is still the covering check's warning.
 - **Card under a fit.** Main's merge (`543da06`) brought its own floor for the Card's kicker and deck, the same as mine, so the branch takes main's `card.ts`. Where a component holds a text at the floor, the size prop does not lift it, and where a node is fitted to its room, a larger size is fitted down again. So `tooSmall` gives the room a fitted node needs, or the scale an explicitly scaled one would, and names the size prop only where it would work. A fitted Card's kicker now reads `it is fitted to its room at scale 0.45 and needs 1: give it more room, or less to hold`.
 - **Seven more agents' reports**, as the coordinator narrowed them:
@@ -1419,6 +1546,7 @@ The same thirteen sessions as the entry before this one reported gaps in the che
     - layouts reflow their items across each other or across a backdrop's words.
 
     A first version counted every item of a reflowing layout as travelling, even those left in place, which repeated what the state already said as travel; only what moves counts now.
+
   - **28 lines through their own node's words.** All looked at are real:
     - a Plot's curve through its "10" and its axis label, as the Riemann story's y axis does through the 0;
     - a dashed reference line through "imaginary part";
@@ -1428,6 +1556,7 @@ The same thirteen sessions as the entry before this one reported gaps in the che
     - the linear-algebra story's mid-gray axes through "row space C(A)" and "row 1" (mild).
 
     The first version also flagged its faint grid under those labels, rotated text inside its own rotated boxes, a Plot's point labels (which Plot checks itself) and a Page's highlights; the exemptions above were written for those.
+
   - **10 flow tags** over a connector's own label ("PCIe lanes", "scene_new from") or a title on the way. The first version also counted the words of the nodes a flow starts and ends at, a register's name or the line of code it leaves; those are left out now.
   - **6 fine dashes,** all with gaps of a hundredth or less once their round ends are counted.
   - **One each:**
@@ -1441,6 +1570,7 @@ The same thirteen sessions as the entry before this one reported gaps in the che
   - lit parts of no size.
 
   These checks are tested on cases built to show them.
+
 - **After the coordinator's two adjustments,** replayed again in process on the branch merged with main at 478ef50. Against that main, which gives 206 warnings (140 local, 66 gallery):
   - the branch gives 298 (194 local, 104 gallery): 98 new warnings, and the same 6 said in new words;
   - the anchors said twice give no warning now, only notes in the check's readout;
@@ -1449,6 +1579,7 @@ The same thirteen sessions as the entry before this one reported gaps in the che
 - **The replay harness:** the copied sessions hung twice on the gallery's map story ("The Nightly") under load in the child engine, on main's code as well as this branch's. It took minutes a beat there. Main's and the branch's final runs read components in process.
 
 **Checks:**
+
 - pnpm build, check and lint are clean, with zero warnings.
 - **The unit suite**, after merging main at 478ef50: 3,054 of 3,055 tests passed, 1 skipped.
   - In earlier runs one test failed now and then: mcp's "drafts never shown … are deleted once idle long enough". It asserts a draft is still kept 1.5 s after a check and a page view, inside a 3 s idle window, so a slow check fails it.
@@ -1470,12 +1601,14 @@ The same thirteen sessions as the entry before this one reported gaps in the che
 After the security audit, the "How VizMode works" stories were brought up to date: they explain VizMode itself, in public, so each change to it can make them wrong. The eight stories were made on 2026-12-07 and published on 2026-12-08. Their published revisions are byte-identical to the eight sessions on this computer (`20261207-153235-a0cf` … `20261207-160426-e6e0`), as each `/story/<id>/r/<revision>/fork.json` showed. Nothing was published or voiced.
 
 **How.**
+
 - The sessions were copied to a scratch `VIZMODE_HOME`. The originals' checksums are unchanged.
 - Four agents audited two stories each against main at 054a5a8. Every correction below was then checked in code.
 - Each changed beat was rebuilt from its stored form with `cli.ts check --replace` and committed with `beat --replace`, with the keys stripped and `VIZMODE_TTS=off`.
 - Each changed beat passes the stricter check with no warning and no note. Each was looked at as its end picture and as an eight-frame film.
 
 **What was wrong, by story.** Each item gives the claim, the correction, and the evidence.
+
 1. **A question into a scene:**
    - "everything rests on scene": ui and auth depend on no workspace package. The line now says that whatever draws a scene rests on scene, and the diagram gains viewer → core (package.json files).
    - "has each line spoken": voicing no longer holds the commit. A line plays with captions until its voice arrives (session.ts `#voiceLater`).
@@ -1525,15 +1658,15 @@ After the security audit, the "How VizMode works" stories were brought up to dat
 **Length.** Spoken time was measured from the stored audio's timings and scaled by words for the drafts:
 
 | Story | Before (min) | After (min) |
-|---|---|---|
-| 1 | 3.1 | ~3.3 |
-| 2 | 2.9 | ~3.1 |
-| 3 | 4.3 | ~4.5 |
-| 4 | 3.1 | ~3.5 |
-| 5 | 3.8 | ~4.1 |
-| 6 | 3.5 | ~3.9 |
-| 7 | 3.3 | ~3.9 |
-| 8 | 4.0 | ~4.2 |
+| ----- | ------------ | ----------- |
+| 1     | 3.1          | ~3.3        |
+| 2     | 2.9          | ~3.1        |
+| 3     | 4.3          | ~4.5        |
+| 4     | 3.1          | ~3.5        |
+| 5     | 3.8          | ~4.1        |
+| 6     | 3.5          | ~3.9        |
+| 7     | 3.3          | ~3.9        |
+| 8     | 4.0          | ~4.2        |
 
 - Story 3 was the longest before and stays so. Its b6 line was cut to hold it there.
 - 39 rewritten lines have no voice yet. Every other line keeps its stored audio.
@@ -1543,17 +1676,20 @@ After the security audit, the "How VizMode works" stories were brought up to dat
 **Updating the published stories.** At the audit, `review import` could only make a new story of the curated studio (review-ops.ts `importStory`), so an update would have changed every address. `review import <session> --into <gallery id>` was built for this, and merged on main at 4abfbc3. It sends the session as a new revision of the same story, which goes to review as a change while the gallery keeps the approved version. Addresses, votes, views, series and links all stay. `--dry-run` says what would change and writes nothing.
 
 **Voiced (2026-12-09).** The 39 rewritten lines were voiced through the normal commit path, with the key from the secrets file:
+
 - `cli.ts beat <stored beat> --replace bN`, run on each changed beat. The CLI waits for a beat's speech before it exits.
 - 7,151 characters, about 8.3 minutes at 860 a minute.
 - No other line was voiced again: every unchanged line's digest still matched its stored audio.
 - Every line of the eight stories now has voice.
 
 **Checked against the real audio.**
+
 - The stricter check, run again over every beat with the voice in place, gives nothing on the 24 changed beats. Only the four warnings of untouched beats remain.
 - A short film from each new change's anchor word found one late change. Story 2 b4's b6 returned at the line's end, because `"at": "end"` names the line's end, not the word "end". It now returns on "tells", and the text and audio are unchanged.
 - Story 5's button morphs to Pause on "plays straight on" and has finished by the next line.
 
 **Live (2026-12-09).** The eight went live through `review import <session> --into <gallery id> --yes`, at 15:27–15:30Z, keeping their pages, gallery ids, votes, views and series.
+
 - Each went to review as a change to its published story. The review agent (claude-haiku-5-5, in auto mode) approved each 15 to 30 seconds after its import, about $0.001 apiece.
 - No maintainer approval was needed, nor could one come first: in auto mode the agent decides curated imports too.
 - Until then the approved versions stayed in the gallery. The public pages now play the new revisions, which are the approved ones.
@@ -1569,21 +1705,26 @@ After the security audit, the "How VizMode works" stories were brought up to dat
 A peer session built a seven-story series on the hosted service and reported five defects and one request. Each was reproduced through `vizmode beat`/`check` in a scratch `VIZMODE_HOME` with `VIZMODE_TTS=off` before it was fixed. Branch `fix/authoring-five`.
 
 **1. The changed-component warning named a beat whose bare replace was then refused.**
+
 - **What happened:** the story's own transcript shows b1 drew Transcript and b2 drew it in a state where the change showed; b3 changed it. The warning said `{"replace": "b2"}` alone, since only b2 looked different (b1 never reached the changed state, so "only news is told" left it out). The session sent `{"replace": "b1"}` and `{"replace": "b2"}` together. b1 landed first and, as a bare replace does, held the new Transcript from b1 on, through b2. So b2 then had the current one, and its replace was refused with "no component it draws changed since it was committed", which read as false.
 - **Choice:** the bare replace of any beat that draws an older copy already works on its own; reproduced, b2 alone commits. The warning now names the earliest beat that drew an older copy, whether or not it looks different, and says that its replace carries the change on through the later ones it names: `send {"replace": "b1"} alone, the earliest beat with an older Disc: it commits b1 again as it is, with the new Disc, which carries on through b2`. One call fixes all of them, and the readout's `versions:` line agrees with the warning.
 - **The refusal** says why nothing would change, in place of "no component it draws changed": `the Disc it draws is the current one already (a bare replace of an earlier beat carries what it changes on through the beats after it)`, or `it draws none of the story's own components`.
 
 **2. A replace with only "story" was refused as a beat with no script.**
+
 - **Fix:** `#refresh` takes `"story"` beside `"replace"` (with no edits, or `"edits": []`). The beat commits as committed, its components too, with the story's fields changed. So setting a poster or a title on a committed beat draws nothing differently. With `"library"` beside it as well, both apply.
 
 **3. A Connector aimed at a circle drawn unseen ended at the box's side.**
+
 - **The cause that was broken:** `inkBy` (evaluate.ts) leaves out marks that paint nothing or sit at opacity 0, so `engine.halo`, a circle with no fill or stroke at opacity 0, had no outline, and a Connector or `edge()` aimed at it fell back to its box. A part named by its key path now uses its shapes' outline when nothing of it shows. Visible parts are unchanged, and a whole node still skips what is unseen.
 - **What the session saw is "straight" as documented:** the peer used `"route": "straight"`, which runs from side middle to side middle, and the middle of a circle's box side lies on the circle. So every line met the ring at the same two points, with the outline or without it. A change that aimed straight routes at the middle of round ends (judged by empty box corners) was written and taken out: it was a guess about the shape, and it would have redrawn existing stories' diagrams, published ones included, without their authors doing anything. "straight" keeps its meaning. To meet a round shape radially, an Arrow ending on `edge(@engine.halo, …)` does it, as the peer found, and that edge is now the halo's circle.
 
 **4. scene_check ignored "region" with "at" or "sweep".**
+
 - **Fix:** honored. A draw job takes `region`, and `contactSheet` shows that part of the frame in each tile, enlarged to the tile's width, the tile's height following the region's shape. This holds for check's "at" and "sweep" and for scene_frame's "sweep". The CLI's `check` and `frame` take `--region=x0,y0,x1,y1`.
 
 **5. Text was judged against a dot hidden under its box.**
+
 - **Fix:** `holderOf` (lint.ts) goes by paint order. A container covered at the run's middle by another container, drawn after it and before the text, is passed over, so the text sits in the topmost fill beneath it.
 
 **Declined: "over" in seconds.** Beats never hold seconds. The existing refusals were left as they are: a number as "over" is told `a word of the line, as a string`, "2s" is told it is not a word of the line with the line's words, and a "duration" key is told beats have no seconds and to use "at" and "over". None is misleading. A rule that guessed a word "reads as a time" was written and taken out again: VizMode says plainly what happened and does not second-guess what the agent wrote.
@@ -1597,28 +1738,34 @@ Eleven hosted reports filed on 2026-12-09 were still marked new. Each was reprod
 **Most were fixed already.** The reports were filed between 03:59 and 06:07 UTC. The work recorded above under "Thirteen hosted stories' defects" and "One current source per component" landed between 04:14 and 06:55 UTC, so the reports describe main before it. Each was reproduced on main and passes; where a test did not yet pin the reported case, one does now.
 
 **1. The Sequence list edit that crashed the checker** (ee2a3145, 564e753d). Fixed by `65325e1`: the cause was a manifest hook call filed by reference while `editList` grew the list it had asked about, so a fold hosted (and now locally, through the child engine) asked again until it gave up with a fault.
+
 - **New test** (`host-local/test/remote.test.ts`): both reports' beats, checked with `"at"` through an engine elsewhere. One adds a Sequence of four messages and then adds two by a list edit; the other adds notes. Each list edit is on words with `"style": "draw"`. Each must answer as the session whose engine is here does.
 - **Verified:** with the bug put back for a moment (the call's arguments filed by reference, and a list grown after it was asked about), this test answers "VizMode failed while checking this beat", as the reports quote.
 
 **2. scene_check's "at" drew the wrong moments** (7a6a7c69, 86fe0836). Fixed by `78eb366`: the check's chapter on the session's timeline had no audience while the draw job's had the story's, so an expert or child story was paced differently on the two sides. Setup steps before the first line were not the cause: the new test has three, and the check, scene_frame and scene_film agree over them.
+
 - **New test** (`host-local/test/check-moments.test.ts`): a check of a replacement for b2, with three setup steps before its first line, at four words, for no audience, expert and child. Each picture's label names the word asked for. After the commit, scene_frame's `"at"` gives the same second for each word, and scene_film's `from`/`to` start and end on the same seconds as the check's first and last pictures.
 - **Verified:** without the audience on the check's chapter, it fails as 86fe0836 reports: "l3:majority" is drawn at "l3:has", and "l5:Once" at "l5:wins".
 
 **3. A refused check with "checked": true kept its edits** (bc3d782c, and item 2 of 86fe0836). Fixed by `f29168b` and `2f5b0a2`: every scene_check and scene_beat is all or nothing.
+
 - **Reproduced on main** with the report's own failure, an expression error in an edit beside a library edit. The refusal keeps nothing, the same edits with the failing one fixed then apply, and the component is edited once.
 - **New test:** `checked.test.ts`'s refusal test now also fails on an expression that cannot be computed, beside the prop out of range it had.
 
 **4. clamp(k) in an expression** (35547bb6). Fixed in the evening's work: a missing bound is 0 or 1.
+
 - **Now one definition:** the expression's `clamp`, in `FUNCTIONS` and in the compiled `NUMERIC` table, calls the kit's `clamp` (kit.ts) rather than a copy of it. A bound left out goes to it as `undefined`, which takes the kit's default.
 - **Tests:** `scene/test/expr.test.ts` (one, two and three arguments) and `core/test/functions.test.ts` (the kit and the expression agree) were already there.
 - **The rest of that report** was the voice limit, handled separately. Its other point in bc3d782c, booleans in `*`, was fixed in the evening's work (comparisons count 1 or 0).
 
 **5. pronounce keys that differ only in case** (54cbfa06, item 2). Not reproduced. VizMode takes both, by design: an entry matches its word in any case, and where two differ only in case the one written as the line writes it wins (`spokenForm`). `scoliosis` and `Scoliosis` went through `vizmode serve` over MCP, through `scene_check` and `scene_beat`, and the readout listed both. No code in core, the local server or the hosted service (the story's record, its SQL, the MCP SDK 2.4) refuses keys that differ only in case. The "duplicate key" message came from before VizMode, so VizMode cannot word it.
+
 - **What changed:** the manual's "pronounce" sentence now says one entry is enough: "An entry matches its word in any case, so "scoliosis" covers "Scoliosis": give a word once (an acronym in capitals matches only as written)." The agent gave both because it thought it had to.
 - **Not merged:** two entries that differ only in case stay two entries, each used where the line writes its word so.
 - **New test** (`host-local/test/mcp.test.ts`): both entries over MCP, both kept and listed.
 
 **6. Edits match the beat's JSON as it is held, with its keys in the order it came** (54cbfa06, item 1).
+
 - **What happens:** a checked beat's JSON (and a committed beat's, for a patch) is written from the beat as it arrived, so its objects keep their keys in the order they came. Locally that is the order the agent wrote: a test over `vizmode serve` matched an edit in the agent's own order. The scoliosis session saw sorted keys hosted. Nothing found in VizMode's path sorts them (the tools' schema takes each step as a record, which keeps its order, and the hosted service stores the checked beat with JSON.stringify), so the order most likely changed before the call reached VizMode.
 - **The choice:** VizMode never sees the order the agent wrote, so matching "the agent's sent form" is not possible. Matching with keys in any order would loosen what an edit is: exact text, found once. So the refusal shows the exact text to copy, as the scoliosis agent asked.
 - **How:** when an `"old"` that reads as JSON (an object, or members of one) is not in the text, but an object there has each of its members, equal in value with keys in another order, and that comes to one stretch of the text, the refusal quotes that stretch: the members as they stand there, or the object whole where other keys stand between them. It does not apply it: "edits[0]: "old" is not in the checked beat's JSON as written, but what it says is there with its keys in another order, in step 3 (node "c", props.labels[0].side): "\"side\":\"left\",\"text\":\"Dot\"". The JSON keeps each object's keys in the order the beat came with them, and an edit matches that text as it stands: copy "old" from the text quoted here, and write "new" in that order." (`reorderedIn` in edits.ts.)
@@ -1627,6 +1774,7 @@ Eleven hosted reports filed on 2026-12-09 were still marked new. Each was reprod
 **Item 4 of that report: the refusal that holds an edited beat** now says what the next edits apply to: "The changed beat, this call's edits applied, is held now as the checked beat, in place of the one checked before: further "edits" beside "checked" change it as it now stands, so never send these edits again." Test: `checked.test.ts`. Sending the same edits again misses, as the refusal says.
 
 **7. Component versions across replaces** (df750a04, cd6bab41). Both reproduced on main, each as its report describes, and both work.
+
 - **df750a04:** after a check of b3 left a component pending, `{"replace": "b2", "edits": []}` commits b2 with it, and `{"replace": "b1"}` alone carries it on.
 - **cd6bab41:**
   - A narration-only replacement of b1 takes the pending component. b2's own older copy gives way, with the warning that says so.
@@ -1636,6 +1784,7 @@ Eleven hosted reports filed on 2026-12-09 were still marked new. Each was reprod
   `refresh.test.ts` and `current-source.test.ts` cover both. Nothing remains.
 
 **Recommended, not built** (54cbfa06):
+
 - **Item 3:** a Callouts `"at"` that names a line's end. A part that is a line or path would take "start"/"end" as its anchor, so `"to": "back.shoulderLine", "at": "end"` points the leader at that end instead of the middle.
 - **Item 5:** no anatomy starter. A spine is one story's need, and the custom component it wrote is the right tool. The components guide could show a short "a figure of keyed parts" example instead.
 - **Item 6:** say in the manual's poster sentence that the poster is the beat's end as it rests, so a focus still on at the end dims the rest of the poster too; end on `{"focus": null}`, or name an earlier "at".
@@ -1649,6 +1798,7 @@ Eleven hosted reports filed on 2026-12-09 were still marked new. Each was reprod
 A session building "How Writing Was Invented" (7 beats, Claude Code, hosted) filed three reports at 03:53 UTC on 2026-12-11. Each was reproduced in a test first. Branch `feedback-authoring-frictions`.
 
 **1. Edits match with the order of an object's keys ignored** (15dba1f6).
+
 - **What happened:** the session copied a step into an edit's `"old"` in the order it wrote it, `{"animate": "stage", "to": 1, "at": "pressing", "over": "line"}`. The checked beat held it with sorted keys, so the edit was refused, and every later edit had to be written in sorted order. Hosted beats arrive with sorted keys, as the entry above found, and VizMode never sees the order the model wrote.
 - **The choice, reversing the one above:** that entry kept matching exact, and quoted the stored text to copy, because looser matching "would loosen what an edit is". But the order of keys means nothing in JSON, as spacing means nothing, and spacing is already ignored. A model cannot know the stored order without reading the beat first, so the old refusal cost a round trip every time. What keeps an edit safe is that it names one place, and that still holds.
 - **How:** an `"old"` that reads as JSON, as an object, as members of one, or as a run of a list's items (with a comma before or after), and that has some object of two keys in it, is also looked for by value (`inAnyOrder` in edits.ts). The beat's JSON is read with where each value stands (`spanned`).
@@ -1661,19 +1811,21 @@ A session building "How Writing Was Invented" (7 beats, Claude Code, hosted) fil
 - **Tests:** `core/test/edits.test.ts` covers members together and apart, a whole object, a nested value, a run of items, a step deleted with its comma, members taken out, five misses, the nearest text, and two places refused, then changed with `"all"`. `host-local/test/checked.test.ts` applies an author-order edit to a beat held with sorted keys, refuses one found twice and names both places, and quotes the nearest text for a miss.
 
 **2. A refused check's components, kept for `"checked": true`** (ece3ed0e).
+
 - **What happened:** a first check sent a Tablet component and a beat with one bad Callouts drop. The readout said both "Tablet not kept (… send its whole source again)" and "Fix it without resending it: "checked": true with "edits"". The second was true: a refused check keeps no component pending, but its beat is held for `"checked": true` with its library as sent (`checkedBody` keeps it when the pending components are as they were), so the retry compiled Tablet again from the held beat.
 - **Fix:** `#unkept` now holds, for each component a refused call sent, the source it compiled, if it did. While the held check still stands (as `#fromChecked` requires: not committed, nothing committed since, the pending components unchanged) and its beat's library has that very source, the components line says "Tablet kept for "checked": true (… "checked": true, with "edits" to fix that beat, keeps it without sending it again; a beat sent whole instead must send its whole source again)". A component that never compiled, or that no standing check holds, reads as before: "send its whole source again" is then true. A whole beat that uses it is told both ways on.
 - **The labels guide** says a label's key is its part's own key, its "to" without the node: "nucleus.nucleolus" is keyed "nucleolus", not "nucleus.nucleolus", with a drop example whose label's "to" has the node in it. The Callouts and Notes descriptions and the Notes guide say the same. A `"drop"` that names the whole "to" now says which key to use: "(an item to a part is keyed by the part's own key, its "to" without the node: "tokens")".
 - **Tests:** `host-local/test/session.test.ts` (the report's sequence: the line, a whole beat told both ways, the retry keeping Disc; and the line once another check is the latest), `current-source.test.ts` (its refused check now reads as held, then not kept once another check passes), `scene/test/beat.test.ts` (the drop), `core/test/guides.test.ts` (the guide's words).
 
 **3. Unknown keys in a placement relation** (ca843848).
+
 - **What happened:** `{"centerY": true, "at": "centerY"}` was taken silently; the layout reads only the keys of the relation's kind and passes over the rest. A typo, "gapp" or "margn", would have moved the node without a word.
 - **Warning, not error:** a prop a component does not have is a warning ("Box has no prop … so it is ignored"), so this matches it. The node is still placed by the keys its relation takes.
 - **How:** `RELATION_KINDS` (scene.ts) lists each kind by the key that makes it one, with the keys it takes, in the order the layout tells them apart ("along", "on", "fit", "fill", "inside" before "at", …). A fold warning (`relationKeys` in beat.ts) checks every relation an add or a set gives, single or in a list. It names the step, the node, the relation and the key, gives a hint, and lists the keys the kind takes:
   - "centerY" is a point, written as the value of "at";
   - "scale" beside "at" is a relation of its own, given apart in a list, with the JSON;
   - "gapp" gets did you mean "gap".
-  A relation of no kind is left to the layout's refusal. Those are every place a relation is taken: a node's `place` in an add, and a set's `place`. A layout's items take only size relations, which go through the same check.
+    A relation of no kind is left to the layout's refusal. Those are every place a relation is taken: a node's `place` in an add, and a set's `place`. A layout's items take only size relations, which go through the same check.
 - **Nothing legitimate warns:** the 45 relations in the manual and guides, and 885 in the 43 local sessions under `~/.vizmode/sessions`, all use only their kind's keys.
 - **Tests:** `scene/test/beat.test.ts` (the report's case in a set's list; a typo and a "scale" beside "at" in an added list; known keys, an "inside" with "at", a computed width and an "along" with no warning), and `host-local/test/session.test.ts` (scene_check and scene_beat both warn, and both still commit).
 
@@ -1688,6 +1840,7 @@ Three hosted reports from 2026-12-11 UTC: "Why Earth Has Seasons" (17602f30), "P
 **The loss, reproduced** (#185). `scene_beat {"checked": true}` committed whatever check ran last. A model sent, in one batch, `{"checked": true}` for the December beat and `scene_check` of the day-length beat. The check ran first, and the commit took the day-length beat, so the December beat was gone. Calls of one batch reach a session at once, locally over stdio and hosted as requests to the story's Durable Object, and the session's queue runs them in the order they arrive, which the model cannot see. The test was written first (`checked.test.ts`, "calls sent together"): with `Promise.all([check(days), submit({checked: true})])`, the commit succeeded with "The tilt changes day length too." as b1.
 
 **The design.**
+
 - **Every check that is kept has an id:** `c` and six hex digits, random, so an id a model kept from before a restart (local checks live in memory) names no new check. The answer says `Commit it: scene_beat {"checked": "c3f9a2b"}`.
 - **A story holds its latest `HELD_CHECKS` (8) checks**, not only the latest. An id commits exactly its check while it stands: not committed, and neither the beats nor the pending components changed since it ran. In the batch above, `"checked"` with December's id commits December whichever order the two calls run in. The check that ran before it is then stale ("b1 was committed after check c…"), as it should be, since it was checked without December.
 - **`true` still means the latest check**, so the ordinary flow (check, check again with edits, commit `true`) works as before. It is refused only when the session can see that the caller could not have meant the latest: a check ran after the call arrived. As each call arrives, the session notes the latest check whose answer had gone out (`#answered`). The refusal names both checks by id, first line and place, and says what to send for each.
@@ -1698,6 +1851,7 @@ Three hosted reports from 2026-12-11 UTC: "Why Earth Has Seasons" (17602f30), "P
 - **Storage.** The hosted story kept one check in a `Checked` row. Migration 0009 moves it to `HeldCheck`, a row per check: a check's beat may be as large as a call (256 KB), and eight in one row could pass SQLite's 2 MB. The session gives a check stored without an id one as it opens. The host interface is now `loadChecks`/`saveChecks`.
 
 **The readouts after a replace** (#186).
+
 - **Why "after b2 (2 beats)" with b3 committed:** the readout was the story as it stood when that call ran. In a batch, the replacement ran before the commit sent beside it. Each answer now says when calls sent with it were still waiting: `note: a scene_beat sent with this call was still waiting when it ended, and runs after it, in the order it arrived: this answer is the story before it`.
 - **A replacement says where the whole story stands:** `replaced b1, which keeps its id. b2 to b3 were checked again after it and still work. The story is b1 to b3, and b3 is the latest.`
 - **A stale check is never offered.** After a replacement, the session used to check the held check again whatever its state. A check whose beat had been committed by sending it whole was checked again "after the latest", so the readout offered it again, or offered to fix it ("no longer passes over b1 … there is already a node"); this was reproduced over MCP. Now only the checks that would have committed just before the replacement are checked again, and each is offered by id: `check c… ("The fifth dot.", after b4) still passes over b1 as it now is, and stays held: scene_beat {"checked": "c…"} commits it`.
@@ -1706,6 +1860,7 @@ Three hosted reports from 2026-12-11 UTC: "Why Earth Has Seasons" (17602f30), "P
 **The manual and descriptions.** WORKFLOW commits with `{"checked": "<id>"}`. It says `true` is the latest check and when it is refused, that a check stores nothing until a beat commits, and that a batch's calls may run in any order. The scene_beat and scene_check descriptions and the `checked` field say what an id commits. scene_check's description was at its 900-character budget, so two clauses on what "sweep" and "at" are for were cut.
 
 **Tests:**
+
 - `checked.test.ts`, "calls sent together":
   - the batch loss, now refused, naming both; then the id commits December and the other check is stale;
   - an id commits exactly its check in either order;
@@ -1728,6 +1883,7 @@ Three hosted reports from 2026-12-11 UTC: "Why Earth Has Seasons" (17602f30), "P
 **What CI found.** Once merged (`6617988b`), main's CI failed the hosted batch test. On CI the day-length check answered before the batched `{"checked": true}` arrived, so the arrival rule above saw nothing amiss, and `true` committed "Day length." as b1. That is the Seasons loss again. The test assumed a batch has two orders; it has a third, in which the check both runs and answers first. This is the case the entry above called undetectable, and it is not rare.
 
 **The rule now:** `true` commits only when exactly one check is a candidate. A candidate is a check that would commit now (it stands), made since the latest commit, and not taken over by a later check of its beat.
+
 - **A check of a held check's beat takes its place.** That is a scene_check with `"checked"` (true or an id), with or without "edits", or the guard's held beat. The new check records itself on its parent (`replacedBy`), so check, check again with edits, then `true` still commits.
 - **Two or more candidates:** `true` is refused, naming each by id, first line and place: `checked: true stands for the one check held since the latest commit, and 2 are held: c… ("In December…", as the first beat), c… ("The tilt…", as the first beat). Send the id of the one to commit, as "checked": "c…"`. That is an occasional extra round trip, in exchange for never committing the wrong beat silently.
 - **One candidate kept after the call arrived:** still refused. The arrival rule stays only here, where counting alone cannot tell: a batch of a check and `true` with nothing held before, or of a re-check with edits and `true`.
@@ -1735,6 +1891,7 @@ Three hosted reports from 2026-12-11 UTC: "Why Earth Has Seasons" (17602f30), "P
 - **The manual and descriptions** say `true` commits only when one check is held since the latest commit, that a check of a check's beat takes its place, and that with two or more `true` is refused and the id is the answer.
 
 **Tests:**
+
 - `checked.test.ts`:
   - the batch, check first: refused, naming both;
   - the third order, made certain by checking both before sending `true`: refused, naming both, by scene_beat and scene_check alike; then a new check after the commit is the one candidate;
@@ -1748,6 +1905,7 @@ Three hosted reports from 2026-12-11 UTC: "Why Earth Has Seasons" (17602f30), "P
 Issues #189 and #190, from the twelve domain stories filed on 2026-12-10 (UTC 2026-12-11). Callouts were their costliest friction: labels shook on a drawing a clock jittered and jumped while an animate ran (5488c6fb, c77f7093, c6afdb71), and in dense interiors the authors cycled through check rounds trying sides by hand, or gave Callouts up (9ad017aa, dc35643f, b106e504, f3a8c13b). Branch `callouts-layout`.
 
 **#189: a label's place is laid out once, from the drawing at rest.**
+
 - **Before:** Callouts re-laid out every frame from what was drawn. The side was held while a clock ran (`ctx.steady`), but the place was not: a label stood off the figure's drawn extent, level with its part, so it shook as the beads below it jittered. It also slid wherever an animate carried its part, and jumped when a constraint flipped.
 - **Now:** the whole layout (each label's side, place, how its leader leaves its part, and inside labels too) is one steady choice. Only each leader's end is read from the part as drawn in each frame.
   - **Placements:** a placement keeps the middle of the label's edge that faces the figure, so words a clock changes grow away from the figure rather than shaking about their middle. It keeps the leader's exit direction, or its slant's way, not its points.
@@ -1762,6 +1920,7 @@ Issues #189 and #190, from the twelve domain stories filed on 2026-12-10 (UTC 20
 - **The check:** `labelsThatShake` (validate.ts) reads the beat's end at four readings of its clocks, every other param held, and warns of a Callouts label or Notes note whose words move more than 0.05, naming it. Callouts now hold still, so it names Notes on a part a clock carries (a note stays level with its part), and guards Callouts against a regression.
 
 **#190: crossings resolved by Callouts themselves.**
+
 - **Before:** each label took its side alone, and the check warned of what was left. The advice ("give each the side its part lies toward, or let them choose") was what the dinosaur's author had already done.
 - **The search:** `layOut` lays the labels out as before. Then, if any leader runs through or along another part, crosses another leader, runs across another label's words or past another label's dot, or a label runs out of the frame, `resolve` searches. Round by round, each label that may move tries its other places with the rest held: every side, slid along it by ±0.6, ±1.2 and ±1.8, inside the figure beside its part, and the nearest clear spot near it, inside the figure or out. It takes the layout that misleads least; of those, the one keeping most labels on the sides they were given, then the shortest leaders.
   - **Explicit sides:** a label given a side whose leader runs clear there is fixed. One that does not clear may move, its own side first.
@@ -1779,6 +1938,7 @@ Issues #189 and #190, from the twelve domain stories filed on 2026-12-10 (UTC 20
 **Tried and dropped:** counting a part drawn over the dot as blocking (a leg over the dino's wing). It moved the dog story's tucked tail label onto the body, a regression in the gallery sample, so it went.
 
 **Regression cases,** rebuilt from the reports as small beats in a temporary home: the heart's valves, the dinosaur's wing and claws, the beam's thin bands, the double slit's field, the bowline's moving tip, and the flashlight's circuit (with a faint variant). Each was rendered as an end frame and a film, before (origin/main) and after, with the warnings and how far each label's words move from frame to frame at 30 fps:
+
 - **Heart** (valves with left/right sides): before, four leader warnings, with pulmonary and aortic running through each other's valves. After: none; pulmonary and aortic trade sides.
 - **Dinosaur** (wing between the legs, claws, tail, jaws): before, "wing runs through legFar". After: none; the wing's leader drops straight down between the legs, and the claws' label moves right to make room.
 - **Beam** (bands "top" and "bottom", core between): before, "stretch runs through rightSupport", "core runs through beam.top", and dots in the air. After: the band labels sit on their bands, clear. The core warning remains and says plainly that nothing clears, since every way out crosses a band.
@@ -1787,6 +1947,7 @@ Issues #189 and #190, from the twelve domain stories filed on 2026-12-10 (UTC 20
 - **Circuit** (transistor "above", battery "right"): before, the leaders crossed and ran through the bulb and the wire. After: none. In the faint variant (a part at opacity 0.03), the gate's label takes the side its leader crosses the faint part on.
 
 **The gallery sample:** every beat showing Callouts in the ten local sessions that use them, 21 frames, copied to a temporary home and rendered before and after.
+
 - **16 are identical.**
 - **The other 5:**
   - the nucleus's "nucleolus" label (before, through a pore) slides down on its right side to clear it;
@@ -1797,6 +1958,7 @@ Issues #189 and #190, from the twelve domain stories filed on 2026-12-10 (UTC 20
 **Cost:** a layout that clears at once costs what it did. One that searches took about 5 ms in the heart and beam cases, on a machine with a load average near 200, against under 1 ms before. Frames of a scene at rest reuse it.
 
 **Checks:** build, check and lint are clean (lint exits 0).
+
 - **The unit suite** ran 3,230 tests on a machine with a load average near 200: 3,226 passed and 1 was skipped. The three that failed were cancelled by their suites' time limits, not by a wrong result. Two were in the CLI suite, whose limit is 120 s and which was still exporting a video; one was the census, whose counts a slow run left short. Each passed when run again alone.
 - **The e2e that renders Callouts** (`opacity.e2e.ts`) passed in Playwright's Chromium.
 - No test reached ElevenLabs or Anthropic; the keys were stripped from the shell.
@@ -1808,11 +1970,13 @@ Issues #189 and #190, from the twelve domain stories filed on 2026-12-10 (UTC 20
 Four hosted reports from 2026-12-11 UTC: "How a Bill Becomes Law" (117e22ed), "Plate tectonics" (353a691c), "Why water is bent" (5b969063) and "Double Slit" (792ed284). Branch `issue-187-library-upgrades`, from 6617988b.
 
 **What it cost.** A beat that changed a component left every earlier beat on the version it was committed with. That is right for a change they would show, and the session said so with a warning: "Bill changes in b2: b1 keeps the Bill it was committed with; to change how b1 draws it, send {"replace": "b1"} alone". Three things went wrong with it:
+
 - It was a warning, so a library edit beside `"checked": true` was held as a warning the check never gave. "Bill" paid a second identical call each time, then a bare replace for each earlier beat: 4 extra calls for 2 small tweaks.
 - It fired for changes no earlier beat could show. "Why water is bent" added a prop with a default, and every readout after that said Water was older in b1–b4.
 - A replace with "edits" or "story" kept the beat's older component, as designed, but its answer said nothing. Only the readout's `versions:` line, unchanged, showed it ("Double Slit").
 
 **The design.**
+
 - **Earlier beats that would draw the same take the change without a word** (`#upgradeUnseen`). The beats that had the source this beat changes until now are rebuilt, from the first of them, with the new source (`#recheckLater`, `same`). If every one of them draws the same, they move to the new versions in the same commit: one save, then a `replace` to viewers for them before the `beat`. Otherwise none moves. It is all or nothing, so no beat draws a newer version than a later beat.
 - **"Draws the same" is decided by structure, not pixels** (`#sameDrawing`, and engine.ts's `runDiffers` with `exact`):
   - The fold must be the same JSON: script, states, lines, cues and issues. So no node id, step, line or timing can change, and nor can what a layout or `arrivals` makes of the steps.
@@ -1831,12 +1995,14 @@ Four hosted reports from 2026-12-11 UTC: "How a Bill Becomes Law" (117e22ed), "P
 - **Versions.** A rebuild that comes to the same sources as a version this plan already made reuses it (`#version`), so the beats an upgrade reaches share the new beat's version, not copies of it.
 
 **Before and after, as the model reads them**, for "Bill": before as its report and the old tests have it, after as `reach.test.ts` reads it over MCP.
+
 - Before: `error: checked: what this call changed brings a warning check c… did not give, so nothing was committed: "Bill changes in b2: b1 keeps the Bill it was committed with; to change how b1 draws it, send {"replace": "b1"} alone…"`, then `{"checked": "c…"}`, then `{"replace": "b1"}`.
 - After: `ok: committed b2. … note: Bill changes in b2, and b1 would look different with the new one, …` in one call, or nothing at all when b1 draws the same. To bring b1 along, the same call with `"from": "start"`, or `{"from": "start"}` after it: `ok: Bill now holds from its first use, as if written that way from the start: b1 to b2 were checked again with it and still work; no beat was added.`
 
 **The manual and descriptions.** The BEAT block and scene_beat's schema describe `"from"`. The components guide's paragraph on committed beats now describes the silent reach, the note, the three calls with "from", and what a replacement keeps.
 
 **Tests:**
+
 - `reach.test.ts`:
   - a prop with a default reaches b1–b2 silently, ids, mark keys, scripts, lines and commit times unchanged, and viewers get `replace b1 b2` then `beat`;
   - a visible edit beside `"checked": true` commits with a note;
@@ -1849,6 +2015,7 @@ Four hosted reports from 2026-12-11 UTC: "How a Bill Becomes Law" (117e22ed), "P
 - The existing tests that pinned the warning now pin the note: `session.test.ts` (two of them also check what reached the earlier beats), `refresh.test.ts`, `checked.test.ts` (the held commit now commits) and `current-source.test.ts`.
 
 **Checks:** pnpm build, check and lint are clean (lint exits 0). The unit suite ran 3,283 tests: 3,279 passed, 1 was skipped, and 3 failed.
+
 - The hosted `worker.test.ts` still read "warning: Ring: b2 had a copy…", which is a note now. It is fixed.
 - Two cli tests timed out under full load, as they have before.
 - With the fix, cli, worker and reach run alone pass 42 of 42.
@@ -1860,6 +2027,7 @@ No test reached ElevenLabs or Anthropic; the keys were stripped from the shell. 
 On branch `issue-198-manual-props`, from main at 6617988b. Most of the 12 stories behind #198 guessed props or learned them from warnings: Callouts' `open`, `side` and `size`; Slider's `label`, `width` and format; Connector's and Row's props; Math's `colors` keys; Dial's `value` and `start`; Person's size; the Icon names.
 
 **The component lines.** Each standard component outside the core now has a line `Name(key props): what it is`, under the guide page that teaches it:
+
 - `KEY_PROPS` (`core/src/key-props.ts`) chooses the names, two to five a component, and an item's keys for a list of objects (`labels{to,text,side}`).
 - Everything else is read from the zod schema: a default (`size=0.3`, `align="center" (center|start|end)`), `?` for one that may be left out, a kind otherwise. Props that name nodes (`nodeProps`, `arranges`, `holds`) read `id` or `ids`.
 - A meaning is written only where the name and kind leave it unclear: Dial's `value` and `start`, Math's `colors`, Callouts' `open` and Icon's `name` ("one figures/things lists", which is how the manual gives the Icon names).
@@ -1876,6 +2044,7 @@ A sample:
       Slider(param: string, label?: string, width=3, stops?: [number|{…}], format?: string|{…}): A slider the user drags …
 
 **The budget.** The manual was 44,237 characters, 16,204 tokens (count_tokens, Opus 5.5), against `MANUAL_BUDGET`'s 45,000.
+
 - The props alone took it to 48,361 characters, 49,617 as the JSON content Claude Code measures.
 - That is too near the cut. This repo's transcripts show the largest scene_guide answer kept inline at 39,509 characters (42,026 as JSON), and the two persisted at 53.9 and 54.5 KB. The budget stays, so room was made:
   - Each line drops its "(page)" tag, since the lines now sit under their page's heading.
@@ -1885,6 +2054,7 @@ A sample:
 - Tokens: about 16.4k, scaled from the first count. The props are denser in symbols than prose, so 16.4k to 16.8k is likelier. A second count_tokens call was refused, so the "after" figure is an estimate.
 
 **The gaps.** Each was checked against the code, and most were run, before it was written:
+
 - **Dial** (stages): `value` 0 is where the first stage begins, and each turn adds 1, whatever the spans. `start` is that place in degrees counterclockwise from the right (90, the top). `clockwise: false` turns the other way.
 - **keyframes()** (components): the ease goes in a third argument, `keyframes(frames, t, { ease: "linear" })`.
   - A point blends, and so does a flat list of numbers or an object of named points.
@@ -1899,6 +2069,7 @@ A sample:
 - **Math `colors`** (math): the keys are `\cssId` keys, never symbols. An inner keyed term's color wins, and a key no term has colors nothing (run).
 
 **The first reply's order.** "Why water is bent" asked how scene_show works before any session exists.
+
 - **Local:** a session is current from the server's start. scene_show writes its first reply on it, and the beats go there. `host-local/test/mcp.test.ts`'s "one view per reply" already asserts it.
 - **Hosted, 2025 protocol:** the conversation binds its explainer on its first working call, scene_show included, and the beat follows.
 - **Hosted, 2026 protocol, the bug:** a probe in workerd showed scene_show naming none started explainer A, and the beat naming none started explainer B. The view played A, which stayed empty, and the readout said the beat played in it. claude.ai's connector speaks 2026-07-28.
@@ -1911,12 +2082,14 @@ A sample:
   - The other hosted tests' 2026 view-showing clients start stories as the manual has a model start them (`oauth-client.ts`' `namingStories`). A beat, check or picture a test sends naming no story, which used to start one, is sent after a scene_show naming none, with the story that call started; a call naming a story is sent as it is. `raw` turns this off for a test of the refusal itself.
 
 **Left open:**
+
 - A Math `colors` key that no term has is silent. A warning would name it.
 - Strands finds no crossing where two strands meet exactly at a shared point (`x0` is missing, and no gap is cut). It belongs with #204.
 
 **The hosted manual.** The hosted service folds with components made from a manifest, which have no schema. A first run of `model-text.test.ts` showed its lines with names alone. The manifest now carries each component's key props line (`ComponentManifest.keyProps`), as it carries its signature, so both hosts give the same manual.
 
 **After the merge with #187, #189/#190 and the voice-state work** (main at b5e1a34d, branch `issue-198-budget`):
+
 - **Over budget:** the other work put the manual at 45,233 characters.
 - **Back under:** three more describes (Slider, Magnifier, Dimension) end their first sentence sooner, dropping nothing. The manual is now 44,904 characters (46,356 as JSON).
 - **Callouts' `open`:** it now takes a single string too (`string|string[]`). It names nodes or parts without being among the props Callouts places first, so `NAMES_NODES` in key-props.ts says so, and its line reads `open?: id|ids (leaders may cross them)`.
@@ -1928,10 +2101,12 @@ A sample:
 From three reports, all acknowledged already: "How to tie a bowline" (699cbdc2, the most-wanted change, and 9c871c3d, the missed crossing) and "How Writing Was Invented" (ae3833c2, strokes drawn on in order).
 
 **The missed crossing, reproduced.** The report gives the point and the indices, not the whole route, so the case is rebuilt around them: a standing part running down through (0, 2.75) as its point 2, and an end at height 1 crossing it there as its point 32. On origin/main `crossings` found nothing.
+
 - **Why:** the test between two segments was strict, 0 < t < 1 on both. A crossing on a shared point lies at the end of one segment and the start of the next, on both strokes, so every pair of segments missed it.
 - **Why the author's other two worked:** a point a rounding off the vertex lands just inside one segment. Points written in JSON land exactly on it.
 
 **The fix (`crossings`, `intersect`):**
+
 - `intersect` counts the ends. A share within 1e-9 of an end is that end exactly, and the point returned is the given point, so the crossing is reported at (0, 2.75), not a rounding of it.
 - A point where two segments of a stroke join belongs to the later one, so it is found once. A repeated point makes no segment, and segments with only repeated points between them are neighbors.
 - At a point, it is a crossing only where the other stroke passes from one side to the other there: of the four ways out of the point, the other stroke's two lie in different turns between this one's two.
@@ -1941,6 +2116,7 @@ From three reports, all acknowledged already: "How to tie a bowline" (699cbdc2, 
 **Meets.** Strokes that touch with no crossing (one ending on another, touching and turning back, or running along it) come back as meets, with no gap. Strands warns of them on its "strands" prop: `strands "rope" and "end" meet at (0, 0) with no crossing resolved: …`, naming both and the point in the strands' own coordinates. An open strand that comes back to its start is told to close (`ends where it starts, at (0, 0) (give it "closed": true …)`). Helix and Belt ignore meets: a rung's ends lie on its strands by design.
 
 **`progress`** (per strand):
+
 - A share 0 to 1, or `{"length": 2.5}` in the strand's own units. It is measured through space in 3D, so turning the view does not change how far a strand has drawn; flat, it is measured across the page, heights aside.
 - The crossings are found on the part drawn, so a strand beneath gets its gap when the tip reaches the one above, and not before.
 - Kept whole, so they hold still as it draws: the crossing anchors x0, x1, … (their names and order), the depth among other nodes, and the bounds.
@@ -1948,6 +2124,7 @@ From three reports, all acknowledged already: "How to tie a bowline" (699cbdc2, 
 - **The tip:** anchors `<key>_tip` and `<key>_ahead`, a unit on the way it heads. Anchors are points, which a node's place, rotation and scale carry, so the heading is a second point rather than an angle: an Arrow from one to the other shows it, and a Dot with `"place": {"origin": "knot.rope_tip"}` rides the tip.
 
 **`colors`** (per strand), `[{"from", "to", "color"}]` by share of the strand's length:
+
 - Painted as a gradient along the stroke, the paint fog already uses.
 - Each edge has two stops at one offset, so the color changes sharply.
 - Shares of the strand map to the path as drawn, gaps left out and the tip where it is, so a stretch keeps its place on the rope as it draws on.
@@ -1955,21 +2132,25 @@ From three reports, all acknowledged already: "How to tie a bowline" (699cbdc2, 
 - A strand without colors is painted exactly as before.
 
 **The guide** (3d, OVER AND UNDER):
+
 - Already said: how a height is read at a crossing (straight between the two points either side, after smoothing), and the parts `use("Strands", …, {key})` gives (`rope.upper`, no crossing anchors).
 - Added: a crossing may fall on a point of one strand or both, and touching strands are warned of; `progress`, the tip anchors and `colors`; a knot drawn on step by step.
 - Size: the 3d answer went from 21,910 to 23,612 characters, under 25,000. The manual is untouched, and Strands' key props line stays as it was.
 
 **Identity.**
+
 - No local session uses Strands, Helix or Belt (a search of `~/.vizmode/sessions`), and no fixture in the repo does.
 - The sample used instead, in a temporary home: the guide's trefoil and thread (one dashed), a 3D ring with fog, a flat grid of six strands, a Helix with rungs and fog, a one-strand coil, and a crossed Belt.
 - Rendered on origin/main and after each change, their PNGs are identical byte for byte.
 
 **The film.**
+
 - **The case:** an ephemeral bowline in a temporary home, one strand of 31 points (smoothed), the working end yellow from 0.7, with `progress` animated over two lines. A Dot rides the tip and an Arrow shows its heading.
 - **What it shows:** the standing part and small loop draw first, then the eye, then the rabbit comes up through the hole, round behind the standing part and back down. Each gap opens as the tip reaches its crossing. The loop's own crossing is on a point both pass through, (0, 2.9), and it is cut.
 - **Seen:** in the contact sheet's small frames, a two-colored strand shows faint stripes, where the pieces of the along gradient meet at that scale. Full-size frames of the same moments are clean.
 
 **Left open:**
+
 - The bowline report's third ask, "morph", blending toward a second set of points with the crossings kept, to tighten a loose knot.
 - A Knot or Rope helper, and the Writing report's Glyph component. Strokes drawn on in order can now be strands, each with a progress staggered off one param.
 
@@ -1978,6 +2159,7 @@ From three reports, all acknowledged already: "How to tie a bowline" (699cbdc2, 
 ## Warnings and errors that name the cause and the fix (#192; 2026-12-11)
 
 Seven gaps from nine hosted reports of 2026-12-11 UTC:
+
 - "Compound interest vs. inflation" (0ef5b0ad, 0fe0318c);
 - "Double Slit" (2410af47);
 - "How Birds Descended" (cffdcff7);
@@ -1990,6 +2172,7 @@ Seven gaps from nine hosted reports of 2026-12-11 UTC:
 Each cost one to three check rounds. Branch `issue-192-cause-and-fix`. Every case is rebuilt in a few small beats in `host-local/test/causes.test.ts`, with the message main gave written above what it says now.
 
 **A layout warning names the node whose change caused it** (`core/src/causes.ts`). `validateStates` calls it on every frame whose warnings it keeps: the end, each resting state as played, and each animation's samples.
+
 - **The victim.** Each node a warning names, its own and those quoted in it, is tried in turn.
   - No step may have changed it since it was placed (`#placedAt`: the last step whose state holds another spec of it, or the beat's start).
   - Its box must have moved since that state, without changing size. A node whose own content changed, as a counter's text grows, changes size, and is a cause, never a victim.
@@ -2008,14 +2191,17 @@ Each cost one to three check rounds. Branch `issue-192-cause-and-fix`. Every cas
   - A box that grows: `…; "eq" moved 3.75 up because "chart" grew 3.75 taller in step 2 (set "chart")`.
 
 **A word in another line** (`beat.ts`' `findWord`): a word the step's own line never says, but another line does.
+
 - Before: `step 3 (add "time"): "Anchiornis" is not a word of line l2. Its words: all, this, came, before, flight`.
 - After: `step 3 (add "time"): "Anchiornis" is not a word of line l2; it is in l1, so write "l1:Anchiornis" to time it there`.
 
 **Ordering errors name both words** (`validate.ts`' `playOrderErrors`, `startedAt`). The step, and each step written ahead of it that it plays before, is named with its word, the word's place in its line, and the line.
+
 - Before: `as played, after step 3 (add "refers"): node "refers": is placed relative to "committee", but there is no such node; it plays before step 2 (add "committee"), written ahead of it. Time it later, or move what it needs earlier`.
 - After: `…; it starts at "refers" (word 3 of l1), so it plays before step 2 (add "committee") at "committee" (word 7 of l1), written ahead of it. Time it later, or move what it needs earlier`.
 
 **A remove ahead of the set that re-places a node on it** (`placedOnRemoved`). The report asked for "time the remove later", but run, that does not fix it.
+
 - **Why.** Steps on one word play in the order written, and the script's own states are checked in that order too. A remove written ahead of the set leaves a state between them with the node placed against nothing, however late the remove is timed.
 - **The fix the message gives** is the one that works: write the set first, on the remove's word or an earlier one.
 - **The other order.** A set written first but timed after the remove gives the as-played error above, whose "Time it later" is then the remove's.
@@ -2024,6 +2210,7 @@ Each cost one to three check rounds. Branch `issue-192-cause-and-fix`. Every cas
 - With no set to re-place it: `…; place "swToggle" against another node in a step before this remove, or remove it too`.
 
 **A bare value in a check's "params"** (`beat-shape.ts`). The wording follows main's, where scene_check's "sweep" draws the end at each value. A value written bare, the shape scene_frame's "params" take, gets the pointer.
+
 - Before: `params.t: {"value": a number or a boolean, …}, or {"$": "expression"} for a param derived from others`.
 - After: `…. A beat's "params" declare them; to draw it at other values without changing it, a check takes "sweep": {"t": [0.5]}`.
 - The drafts redesign (#209) changes the check's API. When it merges, this line should name whatever draws a draft at other values.
@@ -2031,6 +2218,7 @@ Each cost one to three check rounds. Branch `issue-192-cause-and-fix`. Every cas
 **xStep beside xTicks** (`std.ts`). A set merges props, so an old xStep stays. `…; leave it out` is now `…; leave it out, or drop it with a set's "xStep": null`, on a log axis too.
 
 **Crossings say how far the words clear the line** (`lint.ts`' `clearance`).
+
 - **The measure.** The lint measures against the text's row, shrunk by the margin it forgives and grown by half the stroke's width. For each of the four ways the words could move, the least move that leaves every point of the line outside that box, counting the points it would meet on its way. The least of the four is said.
 - **Two letters.** Where the line only ran through two letters in the forgiven margin, the measure is from the whole row.
 - **Unsaid** when no way clears within 2.
@@ -2038,11 +2226,13 @@ Each cost one to three check rounds. Branch `issue-192-cause-and-fix`. Every cas
 - After: `…runs through its own text "from body", which clears it 0.07 higher; …`. The test moves it 0.07 and the warning goes.
 
 **A butt cap paints nothing past its end.** This is why "Four chambers" saw nothing touch.
+
 - **The bug.** A stroke's sample points were padded by half its width every way, so a butt-capped tube's end reached that far past its paint: 0.25 for that tube.
 - **The fix.** For a butt cap, the samples of an open subpath now stop half the width short of each end (`strokeSamples`' `trim`). Only the crossings lint pads them, so only it trims.
 - **Rebuilt:** a label clear of the end of the wall's paint warned before, and does not now.
 
 **Part paths, one form everywhere.**
+
 - **The canonical name** is a part's whole path from its node, "truss.webs.d10", as `listParts` nests them and the own-text warnings already wrote them.
 - **Where it changed:**
   - the Callouts leader warnings (`nameOf`, `partName`), where a part beside the labeled one in its group was "truss.d10" while the label read "truss.webs.d9";
@@ -2056,6 +2246,7 @@ Each cost one to three check rounds. Branch `issue-192-cause-and-fix`. Every cas
 **One warning, whatever the frame.** A warning with no measure is reported once by its words (`Warnings`). Its cause and its clearance can differ from one frame of a motion to the next, so its key leaves both out (`asLinted`, `CLEARANCE_CLAUSE`). A crossing seen at the end and at the samples of an animation is still one line.
 
 **Tests:** `causes.test.ts` has 12. Pinned messages that now say more were updated:
+
 - the play-order cases in `validate.test.ts`;
 - the crossings in `own-collisions.test.ts` and `labels.test.ts`;
 - the slab's "s.slab.body" in `lint.test.ts`, its whole path.
@@ -2067,12 +2258,14 @@ Each cost one to three check rounds. Branch `issue-192-cause-and-fix`. Every cas
 **Why.** A check was a draft beat the user could not see yet, kept by a tool of its own (`scene_check`), and a commit reached it through `"checked"`: an id, or `true` for the one held. A draft is a state of a beat, so a tool of its own, reached by an implicit reference to the one held, was the wrong shape. The pointer was the root of #185 (a batch committed the wrong beat), #186 (readouts offered a check already committed), the ambiguity of `true` and the eight-check buffer. The id fix (#185) patched the pointer; this removes it. Branch `drafts-209`.
 
 **The design, as decided in the issue:**
+
 - `scene_beat {…beat, "draft": true}` checks the beat as a commit would, draws where it ends, and keeps it as draft `d` and six hex digits, which the user never sees. `"sweep"`, `"at"`, `"parts"`, `"large"` and `"region"` come only with `"draft"`; anywhere else each is refused: `sweep: draws a draft's picture, and a commit draws none; …`.
 - `scene_beat {"draft": "d…", "edits": […]}` revises that draft in place, with `"library"`, `"story"`, `"params"` and `"from"` beside the id joining its own, and draws it again over the story as it now is.
 - `scene_beat {"commit": "d…"}`, with `"edits"` if wanted, commits exactly that draft.
 - A beat with neither commits at once, as before. `scene_check` and `"checked"` are gone, with no alias: `"checked"` is now a key no beat has, and the beat's shape check names it.
 
 **Decisions the issue left to the code:**
+
 - **A draft keeps its beat whenever its edits apply**, errors and all, so edits fix it without resending it. Edits that do not apply change nothing, and the answer says the draft is as it was. A new draft whose beat cannot be read (a patch's edits miss, a library edit misses, a picture address fails) keeps nothing.
 - **A draft's components are its own.** Its beat's library holds every component it sets, as whole sources, edits applied; `{"draft": "d…", "library": {"Gear": {"edits": […]}}}` edits its copy. No other beat or draft has them until it commits: a beat that uses one is told `Gear is draft d…'s own, and a draft's components commit only with it`, and a library edit to one names the draft. The story-global "pending components" are gone with this. What is left of them is what scene_new carries in from another story, now called carried (`Session.carry`, `carried()`): the next beat or draft takes it unless it names it, as before.
 - **One rule for a commit:** it commits only if it brings no warning the draft did not show. That covers edits beside `"commit"` and a story changed under the draft, a beat committed, replaced or removed since it was checked. A commit always plans the beat again over the story as it is, so a stale draft is re-checked for free. When it fails, or brings a new warning, it is refused with the reasons, and the draft now holds the beat as checked then, this call's edits included, so `{"commit": "d…"}` alone commits it once its warnings are seen. A commit that holds after the story changed says so: `b3 was committed since it was checked, so it was checked again over the story as it now is, and holds.`
@@ -2087,6 +2280,7 @@ Each cost one to three check rounds. Branch `issue-192-cause-and-fix`. Every cas
 **Left as it is:** the hosted clean-up calls a story that never showed a beat a "draft" (`draftIdleMs`), an internal name for another thing; renaming it means renaming a test setting, so it waits.
 
 **Tests:**
+
 - `drafts.test.ts` replaces `checked.test.ts`. It covers:
   - drafts by id, revised in place, and committed exactly, story fields and all;
   - a draft's own components: edits go to its copy, and no other beat or draft has them;
@@ -2101,6 +2295,7 @@ Each cost one to three check rounds. Branch `issue-192-cause-and-fix`. Every cas
 - One bug the migration found and fixed: a beat that named or edited a carried component left the old source carried, for the next beat to take back.
 
 **Checks:** pnpm build, check and lint are clean (lint exits 0). The unit suite ran 3,361 tests: 3,360 passed and 1 was skipped, with no cli load timeouts. The e2e suites that author beats passed:
+
 - local (app, live, scripts, export, sandbox): 75 of 75;
 - hosted (pictures, site-security, unvoiced, my-stories, share-view, publish, work-account, voice-minutes): 28 of 28.
 
@@ -2109,6 +2304,7 @@ No test reached ElevenLabs or Anthropic; the keys were stripped from the shell.
 ## Motion whose speed changes: params that integrate a rate, and Toggles that swing (#197; 2026-12-11)
 
 Three hosted reports of 2026-12-11 UTC:
+
 - "From flashlight to transistor switch" (…f2c110c5). Electrons that should speed up when a switch closes crossfaded between a still copy and a moving copy, because position = t × speed jumps when speed changes once t is large. Its two loops needed rates of their own. Its knife-switch lever snapped.
 - "Double Slit" (…329bb46e). A Toggle reads only true/false, so the shutter popped instead of sliding.
 - "Four chambers" (…50ec5fcb). The flow dots took their phase from the cycle param, so they stopped whenever it rested.
@@ -2116,6 +2312,7 @@ Three hosted reports of 2026-12-11 UTC:
 Branch `issue-197-integrating-motion`.
 
 **A param that integrates a rate:** `{"pos": {"integrate": "1.5 * on"}}`, with an optional `"value"` (0 unless given) and `"label"`.
+
 - **The shape.** Like a derived param, it is keyed by its expression, written as a string, which reads params. Like a clock, it counts by itself.
 - **It is a clock whose rate is an expression.** `isClock` is true for it, so it inherits everything a clock has:
   - it carries across turns, held ends counted;
@@ -2129,6 +2326,7 @@ Branch `issue-197-integrating-motion`.
 - **`beat-shape.ts`** refuses an `{"$": …}` object, with the string to write instead, and any key but integrate, value and label. So `{"integrate": "speed", "clock": "t"}`, the report's first guess, says why.
 
 **Integrated exactly, never in frame steps** (`scene/src/integral.ts`, `Timeline.integral`). The value at a moment is a pure function of the chapter and the moment, so the viewer, a check, a frame, a poster and a video agree.
+
 - **Pieces.** The integral is summed piece by piece, cut wherever what the rate reads changes course:
   - where an animate of it starts and ends;
   - between an animate's stages;
@@ -2139,12 +2337,14 @@ Branch `issue-197-integrating-motion`.
 - **Determinism.** The cuts depend only on the timeline, so play-through, seeking in any order, and 24 fps or 60 fps give bit-identical values. The test compares with `assert.equal`, not within a tolerance.
 
 **The user's course** (viewer `Playback`). A Toggle, Slider or click the user moves changes what a rate reads at a moment no script knows.
+
 - **At each `setParam`,** the playback takes where every integral stands now, on the course so far.
 - **From there,** it integrates on with the user's values (glides, drains, restarted clocks) holding over the script's. The new set time and the glide's landing are cuts.
 - **Validity.** The course is read only while the overrides object it was made with is current, so a new chapter, which clears the user's values, ends it.
 - **Then the script's course takes over again**, as it does for drains and restarted clocks. An integral the user changed can therefore jump at the next chapter's start. That is the existing contract for user values, kept rather than special-cased.
 
 **A Toggle on a number param** (`std.ts`).
+
 - **What it does.** It throws the param between its "min" and "max", 0 and 1 unless declared, over `"glide"` seconds (0.5 by default; 0 snaps), eased by `"ease"` (smooth by default; linear, in, out).
 - **How it draws.** The knob slides and the track's color blends with the param, so in a film or under a script the switch is seen moving too.
 - **Its control** carries `ends` and `glide`. The viewer throws it away from the end the user last threw it to (`Playback.held`), even mid-glide, and otherwise from the end it stands nearer. That is state, not a timer.
@@ -2153,6 +2353,7 @@ Branch `issue-197-integrating-motion`.
 - **Reachability.** `engine.ts` now spans a number Toggle's range rather than true and false. It also treats an integral as a clock.
 
 **Docs** (the manual is at its budget, so the guides carry it).
+
 - **The motion guide** gains "SPEED THAT CHANGES". It gives one pattern each:
   - a clock for ambient motion;
   - an ordinary param for story state, plus a clock for flow that must keep moving while the state rests (`c + t / 3`, Four chambers);
@@ -2162,11 +2363,13 @@ Branch `issue-197-integrating-motion`.
 - **The Toggle's description** carries `glide` and `ease`.
 
 **Not done: `via: "arc"` with a height that stays inside the frame and under fixed nodes** (How a Bill Becomes Law, …07f964e1).
+
 - It lives in a different place: the player's `travelPoint`, and the check that follows the way.
 - Keeping an arc under fixed nodes needs the other nodes' boxes at the moment of travel, which is not small.
 - It stays on #197.
 
 **Seen.** A temporary story in a temporary home (host-local's `temp.ts`, never `~/.vizmode`), committed and filmed by the CLI with `VIZMODE_TTS=off`.
+
 - **The scene:** twelve electrons round a loop, one red to follow, with a lever and a number Toggle. `pos` integrates `1.2 * closed`, which the script animates to 1 on "Close" and back to 0 on "Open".
 - **The film,** 16 frames over 15.5 s, shows:
   - the red electron still through line 1;
@@ -2176,6 +2379,7 @@ Branch `issue-197-integrating-motion`.
 - **The switch:** the lever swings through intermediate angles, and the Toggle's knob slides with it.
 
 **Tests.**
+
 - **`scene/test/integral.test.ts`, 12 tests:**
   - a step change of rate, with a continuous position whose largest step is the rate's;
   - an eased rate, matching the closed form `2L(u⁶ − 3u⁵ + 2.5u⁴)` to 1e-9, from rest to full speed to rest without a jolt;
@@ -2200,6 +2404,7 @@ Branch `issue-197-integrating-motion`.
 - **`host-local/e2e/live.e2e.ts`,** in Playwright's Chromium: at rest the electrons are still. The switch is clicked, and the electrons are sampled at every frame for 2.5 s. The slider on the same param reads values between 0 and 1 while the switch glides. The electrons start below 0.5 rad/s, reach 1.5 ± 0.15 rad/s, and never move faster than that between two frames. Clicked again, they coast to a stop and stay there. The true/false Toggle beside them flips at once, and both flips reach the session's log.
 
 **Checks:**
+
 - Build, check and lint are clean (lint exits 0).
 - `pnpm test` ran 3,387 tests: 3,384 passed, 1 was skipped, 1 failed and 1 was cancelled, both under the full run's load:
   - host-local's `cli.test.ts` hit its 120 s suite timeout during the video export, as in earlier runs. Alone it passed 6 of 6.
@@ -2212,6 +2417,7 @@ Branch `issue-197-integrating-motion`.
 ## Lint gaps inside a component, past its bounds, into the title, and declared overlap (#193; 2026-12-11)
 
 From four hosted reports of 2026-12-11 UTC, all acknowledged already:
+
 - "Four chambers" (50ec5fcb);
 - "Why water is bent" (ff54d23e);
 - "How a Bill Becomes Law" (07f964e1);
@@ -2221,7 +2427,8 @@ Branch `issue-193-lint-overlap`, from main at a2f60c58 (#192). Each case is rebu
 
 **How the false positives were measured.** Every committed beat of the 43 local sessions (238 beats, about 50 components of their own) was checked again with `--replace`, each from a fresh copy of its session in a temporary home, on main and on the branch, and the warnings compared line by line. The script stayed in the scratchpad.
 
-**Within one component: words, not layering.** The principle the cross-node lint keeps is that shapes may lie over shapes, since figures layer, and that words must be read. Between nodes the one shape-on-shape warning is a drawing *mostly* hidden, and a closed outline cutting across the box a node's words sit in. Within one node, the order a component draws in is its own choice, so only what keeps its words from being read is held against it.
+**Within one component: words, not layering.** The principle the cross-node lint keeps is that shapes may lie over shapes, since figures layer, and that words must be read. Between nodes the one shape-on-shape warning is a drawing _mostly_ hidden, and a closed outline cutting across the box a node's words sit in. Within one node, the order a component draws in is its own choice, so only what keeps its words from being read is held against it.
+
 - **Tried and dropped: a keyed part mostly hidden under another keyed part.** On the local sessions it gave 213 new warnings, 157 with parts in one keyed group counted as one thing. Every one read was layering on purpose: a dog's far legs and neck behind its body and head, an origami crane's folds, a prey's bones under its fur, the feed dogs over a sewing machine's plate hole, a meter's fill under its frame, the curds in a pan. Standard figures (Person, Dog, Rodent, Bird) and a Sequence's note over a busy bar failed their own tests with it.
 - **Tried and dropped: a part's outline across the box its own words sit in.** Story components gave none on the local sessions, but the standard Keyboard gave 31, every black key across the white key whose letter it holds, and a dog of the test's own with its near leg drawn over its named body warned too. Both are layering on purpose.
 - **Kept: marks over the component's own words** (`lintOwnFills`). It had three gaps, found by drawing a disc of radius 0.04 to 0.15 over "Right ventricle", before the words and after, in one node and in two:
@@ -2236,6 +2443,7 @@ Branch `issue-193-lint-overlap`, from main at a2f60c58 (#192). Each case is rebu
 - **Local sessions:** no new warning from this, and none taken away.
 
 **A drawing past its declared bounds()** (`lint.ts`' `lintBounds`, called where `evaluate.ts` reads bounds()).
+
 - **What.** For a component of the story's own, each side the drawing runs past, by more than 0.08 in the component's units (as far as a fit leaves room for strokes), names the part reaching farthest and the bound that would hold it. Only what shows counts, so a part kept at opacity 0 reaches nowhere.
 - **When.** Every frame the check draws, so the values an animate passes through are sampled, and the worst frame per side is the one told.
 - **Standard components are left out:** their bounds are the library's, and the author can set only props.
@@ -2246,6 +2454,7 @@ Branch `issue-193-lint-overlap`, from main at a2f60c58 (#192). Each case is rebu
   - a Script span 0.08 past, at the threshold: true, and small.
 
 **A fitted node keeps under the scene's title** (`layout.ts`' `solveLayout`, `fitToFrame`).
+
 - **Why it grew.** A fit is room measured from where the node is placed. Moving a centered Graph's offset from -0.2 up to 0.15 took room above it and gave room below, where the captions bound it, so it grew; the title was no bound.
 - **Now.** The scene's title (the fixed node "title") is the top of the frame for a fitted or filled node it stands across: solved once, any such node whose top comes within 0.33 of the title's foot and which overlaps it across is solved again with that foot as its ceiling, a strong constraint like the frame's edges. A node beside the title, not under it, may rise beside it.
 - The Graph rebuilt at -0.2, 0.15 and 0.8: its top stays at least 0.25 under the title's foot, and no warning names the title.
@@ -2253,6 +2462,7 @@ Branch `issue-193-lint-overlap`, from main at a2f60c58 (#192). Each case is rebu
 - The diagrams guide's paragraph on fit now says it.
 
 **Declared intended overlap** (`beat.ts`' `SetStep.overlap`, `AddStep.overlap`, `checkOverlap`, `withOverlap`; `lint.ts`' `meant`).
+
 - **The shape.** `"overlap"` on a set: a node id or a list of them, as Callouts' `"open"` names what its leaders may cross. `{"set": "bill", "place": {"inside": "hopper"}, "overlap": "hopper"}`. The reports' `"over"` and `"into"` were taken: `"over"` is every step's span, `"into"` an add's layout.
 - **On an add too**, for a node added already tucked in, a bill added inside the hopper: `{"add": {"id": "bill", …}, "overlap": "hopper"}`, on the step beside "add", as on a set. Same rules: stored on each node added, carried until a set places it anew or sets `null`, checked alike. Written inside the added node, it is refused with where it goes. Of several nodes one add or set names, each may be named for the others and leaves itself out, as two copies added as one are.
 - **Its span: the step, and where it lands the node.** It holds from the step until a later set gives the node a new place, or sets `"overlap": null`. A change that leaves the node where it is keeps it. This departs from "the step's span only" on purpose: a tuck's warnings are mostly of the state it lands in (the report's `its outline cuts across the box of "bill"` was at rest), so a declaration ending with the motion would leave every tuck warned of.
@@ -2274,12 +2484,14 @@ From "Compound interest vs. inflation" (0ef5b0ad, its third of five points, "the
 **What it cost.** As r animated to 0, the three curve labels collided at the right edge. The placement (the first clear spot around each end, in a fixed order of spots, one label at a time) put "real value" under the x axis's "years". That grew the plot's box, the plot moved up, and the Math above it ran into the title. The warning named the Math and the title, and tracing it took three checks. In the committed beats "real value" sat above "balance" while its curve ran below.
 
 **First pass, set aside.** The first design kept every label inside the axes. Review of its frames found it made common plots worse:
+
 - in the compound-interest end, "real value" sat on its own dashed line, crossed by the balance line;
 - in a fan of powers, three labels moved left of the fan, with leaders across other curves.
 
 The issue's two requirements are a box that never changes and labels in the curves' order. Inside-only was more than either asked.
 
 **The design: direct labeling beside the axes** (`plot-labels.ts`):
+
 - **The labels' room.** A curve that ends at the axes' right edge (within 0.1) is labeled beside the axes, 0.2 right of them, level with its end. That room is held in the plot's box from the start, by a stroke of no width, which draws no mark. It is as wide as the widest label that could stand there: every label with no `labelSide` or `labelAt`. So the box is the same in every frame, whatever the params, and nothing beside the plot moves.
   - The width is the labels' text as drawn now. A label whose text a param changes could still change it; no story does that.
   - A Plot with no curve labels holds no room and draws byte for byte as before.
@@ -2289,6 +2501,7 @@ The issue's two requirements are a box that never changes and labels in the curv
   - where there is room, past no other labeled curve's end.
 
   A label more than 0.24 from its end gets a thin leader in its curve's color, faded in so it never pops. A leader runs beside a stack, never through it.
+
 - **Inside.** A curve that ends inside the axes is labeled at its end, inside. A stack too tall for the room beside the axes goes inside too. Inside, a label may go right of its end (and slid further into the open), above, below or left. Each place is tried at the height nearest the end where no stroke runs through its column and nothing blocks it, and at the end's own height.
   - The cost of a choice counts words over any stroke, the label's own curve's included: 3 for each curve through the body of the letters, plus 10 per unit of its length there, and 2 per unit at the box's edge. It also counts anything blocked (1,000), distance from the end, each curve a leader crosses, and a small preference for right, above, below, then left.
   - Every choice among each label's few best places is tried, as many as 600 combinations afford, then each label in turn tries all of its places.
@@ -2301,15 +2514,18 @@ The issue's two requirements are a box that never changes and labels in the curv
   Both point to the legend or `labelAt`. Every label has a halo.
 
 **Animation, as Callouts do it (#189).** The layout is a steady choice, made at rest and kept as offsets from each end. A label beside the axes keeps to its column, and one inside follows its end. Each stack is kept apart in its chosen order by the same continuous projection in every frame, so labels never jump or pass each other.
+
 - **Along an animate,** the offsets travel between the layouts at rest at both ends of the leg. A label fades out and back in, changing place only unseen, when it differs at the two ends in any of three ways:
   - its stack;
   - the way it keeps clear of its end (wholly above, below, or right of it);
   - whether it stands beside the axes.
 
   In the compound-interest case the balance's end falls below the prices' at r = 0.03, so all three fade near halfway.
+
 - **`steady` is a predicate of the props as written** (`makesSteady`), so a Plot with no curve labels is not drawn again for choices it never makes.
 
 **Regression cases,** rendered before (origin/main) and after in temporary homes (end frames and films):
+
 - **Compound interest:**
   - At r = 0.08 the labels sit beside the axes at their ends, as before, but in room the box already held.
   - At r = 0 the order is prices, balance, real value, as the curves are, each level with its end, and no word on a stroke.
@@ -2323,6 +2539,7 @@ There are no local sessions with curve labels. The ten local sessions that use P
 ## Edits by step, and pictures that never refuse a call (#188; 2026-12-11)
 
 **Why.** Four test sessions met the same gaps in editing a beat:
+
 - "How a Bill Becomes Law": two steps with the same text could not be told apart, so the whole beat was sent again.
 - "How to tie a bowline": a step could not be deleted; replacing it with "" left a stray comma.
 - "Compound interest": a commit sent again the edits its check had already applied, and was refused.
@@ -2331,18 +2548,21 @@ There are no local sessions with curve labels. The ten local sessions that use P
 Branch `issue-188-step-edits`.
 
 **What an edit to a beat may now say:**
+
 - `{"step": 6, "old", "new"}` matches `old` only within step 6 of the script.
 - `{"step": 6, "remove": true}` takes step 6 out, its comma with it.
 
 Both work wherever beat edits apply: beside `"replace"`, beside a draft's id, and beside `"commit"`. Steps count from 1, as errors, readouts and pictures already count them (`placeIn`, `stepLabel`).
 
 **Decisions:**
+
 - **Every `step` in one call counts the steps as the beat stood before the call.** Removing steps 3 and 5 and editing step 6 in one list means the original 6, so the model never renumbers in its head. This is built into `applyEdits` (edits.ts) as regions: the script's items, found by parsing the text (`itemsOf`). Each region's bounds move with every write. Errors name steps the same way after a removal.
 - **A step that an earlier edit removed, or wrote across the edge of, has no bounds a later edit can name.** An edit to it is refused, naming the edit that did it:
   - `edit 0 removes step 6, so nothing of it is left to change; leave this edit out, or put it before edit 0`;
   - `edit 0 writes across an edge of step 6, …; keep edit 0 within one step, or give this edit without "step"`.
 
   An unscoped edit that replaces a whole step with that step and a new one stays within it. A later `"step"` edit to that number can then match in the new step too. This edge is accepted.
+
 - **An ambiguous `old` names its steps and says to add `step`:** `"old" occurs 2 times in b1's JSON: in step 4 (props.color); step 6 (props.color); add "step": 4 or "step": 6 to the edit to say which, or give "all": true to change every one`. When two places share one step, or one lies outside the script, it still says to include more text.
 - **A scoped `old` the step lacks** says which steps have it: `"old" is not in step 5 of b1's JSON. "old" is in steps 4 and 6; "step" counts from 1, as the beat stood before this call`.
 - **The tool's schema carries `step` and `remove`.** zod's default object would have stripped `step` silently, turning a scoped edit into an unscoped one. `BEAT_EDIT` is a union of two loose objects, with `step` any number, so a wrong one reaches the session's own messages. Library edits keep the strict `EDIT`.
@@ -2363,6 +2583,7 @@ Both work wherever beat edits apply: beside `"replace"`, beside a draft's id, an
 **Hosted.** The Worker runs the same `registerTools` and Session, so nothing in `packages/mcp` changed.
 
 **Tests:**
+
 - `patch.test.ts`, new suite "edits to one step" (7):
   - identical steps told apart;
   - ambiguous `old` naming steps, and twice in one step;
@@ -2375,6 +2596,7 @@ Both work wherever beat edits apply: beside `"replace"`, beside a draft's id, an
 - The `at` and `sweep` tests in `check-moments.test.ts`, `session.test.ts` and `reserved-words.test.ts` now expect notes, a partial sheet, and `ok`.
 
 **Checks:** pnpm build, check and lint are clean (each exits 0). The unit suite ran 3,434 tests:
+
 - 3,430 passed and 1 was skipped;
 - 1 failed: `reserved-words.test.ts`, which expected a bad `at` among a draft's errors. It was updated to expect a note, and passes (4 of 4).
 - 2 were cancelled when `cli.test.ts` hit its 120-second timeout on the loaded machine. Alone, it passes 6 of 6.
@@ -2382,6 +2604,7 @@ Both work wherever beat edits apply: beside `"replace"`, beside a draft's id, an
 No test reached ElevenLabs or Anthropic; the keys were stripped from the shell.
 
 **Tests** (`plot-labels.test.ts`, 19):
+
 - order and past-no-end at four rests as r falls;
 - shown labels never overlap as r goes to 0;
 - a converging fan stays in order with no fade;
@@ -2415,10 +2638,12 @@ From six hosted reports: "flashlight to transistor" and "How to tie a bowline" (
 **The readout** (`snapshot.ts`) now gives the layout box, then `(drawn …)` where what shows lies more than 0.2 off it on some side: `box -6.5,-2..6.5,2 (drawn -6.5,-2..6.5,0.4)`. The old readout gave only the drawn box (`readout-boxes.test.ts`, the Table whose box reached past the captions' line); that test now pins both. The tolerance was measured on the 2,410 node lines of the 238 local beat ends: past 0.1, 452 differ; past 0.15, 212, mostly Text (line box against glyphs); past 0.2, 143; past 0.3, 110. At 0.2 a Text gives one box, and the 143 that give two average 25 characters more. 1,024 of the 2,410 lines change their numbers, almost all a Text's by a tenth, now its line box.
 
 **`width` is met.** On its own, a node's width or height was already exact. Two things kept it from being met:
+
 - **A turned node** was sized by the box around its turned drawing: a 3×1 box at 45° with `"width": 4` came out 2.8 wide, and one turning by a param swelled and shrank as it turned. A width or height now sizes the node's own layout box unturned (`LayoutItem.size`); its neighbors still see the box around it turned. A Row likewise now makes room for an item's turned box (it made room for the unturned one, so a turned item overlapped its neighbor).
 - **An item in a fitted layout**: an item's size is in its layout's units, and a fit shrinks the layout and all it holds. That is right, but was silent. The check now says so, naming the layout (`unmetSize`): `node "truss": its {"width": 13} comes out 12.1 wide: {"fit": true} on "row", which arranges it, shrinks "row" and all it holds to 0.93 of its size to clear the frame's edges and the captions; to keep it 13, give "row" more room or less to hold`. A size the author gave the layout, `{"scale": 0.5}`, is not warned of: the guide says it shrinks the items, and the author asked for both. Nothing else limits a width: the frame does not shrink a node (the edge checks warn of one past it), and MIN_FIT bounds only a fit.
 
 **`rotate`.** It already turned a node about the center of its layout box (bounds' center where declared, not the component's 0,0), anchors and parts with it. The exception is a node placed by a point: `"origin"` or `"on"` pins the point after the turn, so the node turns about that point, which stays put. The decision asked for the center there too; I kept the point and documented it, for three reasons:
+
 - the guide's own swinging lever (`"rotate": {"$": "-50 * (1 - closed)"}`) is drawn about its hinge and placed by it: turned about its center it would swing loose;
 - a node standing `"on"` another would leave the surface as it tilted;
 - a node riding a path and facing along it already turns about its origin, on purpose.
@@ -2426,10 +2651,12 @@ From six hosted reports: "flashlight to transistor" and "How to tie a bowline" (
 Of the ten rotates in the local sessions, four turn mitochondria placed by `origin` at their centers (no difference either way), two are placed by beside or not at all, and four turn the toilet session's cleaner and sprayer, placed by `origin` at anchors, which a turn about the center would move. The manual's line now reads "tilts the node counterclockwise about its center, or the point "origin" or "on" sets", and the diagrams guide's TILTING says it.
 
 **Light that spills** (`Style.spill`, `Mark.spill`). The Sun's bounds were already its disc; what warned was its corona, a shape 2.5 radii across, held to the frame's edges by the checks. `spill: true` on a shape or group marks light or shade past the thing drawn: it is drawn, but left out of the drawn box (`flatten.ts`, for components without bounds), of where the node is drawn (`inkBoxes`, so the edge checks and the readout), of a Connector's ends and an `edge()` (`inkBy`, unless the part is named), and of `lintBounds`. The Sun's corona has it. Rebuilt: a Sun of radius 1.2 at the frame's left with margin 0.6 warned `extends 1.2 past the left edge of the camera's view`, read `box -9.2,-3..-3.2,3`, and a Connector from it started at the corona's rim, 1.5 radii off the disc. Now no warning, `box -7.4,-1.2..-5,1.2`, and the Connector meets the disc; a disc past the edge still warns.
+
 - **Other standard components:** searched for drawing that is light or shade (screen blends, radial gradients to transparent, glow and blur, keys like halo, shadow, corona) and rendered every one that draws with its default props against its box. The corona is the only such shape; glow and blur are effects, never in any box; Planet's shadows are clipped to its disc; Arrow's halo lies under its own line. One other mismatch turned up, of a different kind: the Rodent's tail and whiskers reach 0.3 and 0.24 past its fixed box, which is body, not light. Fixed at its root, below.
 - The components guide has one line on `spill`.
 
 **The scene title carries** (`beat.ts`' `openScene`, `Scene.titled`). A scene opened without `"title"` lost the one before, though the manual says it is "carried from scene to scene". Now a title a scene's `"title"` made carries over as it is, words and style; a scene's own `"title"` rewords it as before; `"title": null` drops it (refused beside a `carry` that names `"title"`). Two limits keep committed stories as they were:
+
 - **Only a title a scene made carries.** In the local sessions 22 beats in 20 sessions add a node of their own named `"title"`, and 10 scenes open without a title after one; none used the scene's `"title"` and then left it out. Carrying those headings would put old words on later scenes, so a node an author named `"title"` carries only when a `carry` names it, as before. The scene remembers which (`Scene.titled`).
 - **A beat that adds its own `"title"`** where the title is still the one carried in unchanged (`Scene.titleCarried`) drops the carried one as the beat starts, in any beat of the scene; see the replay rule below.
 
@@ -2442,6 +2669,7 @@ The motion guide and the manual say it ("carries on to later scenes (null drops 
 **Tests:** `scene/test/layout-box.test.ts` (11: bounds placing, sizing and fitting; a Row by layout boxes; the truss's 13; the fitted Row's warning and the scaled Row's silence; the pivot, its anchors, an origin's pivot; a width kept as a node turns; a Row's room for a turned item; the Sun's disc, `spill` on a component of one's own, a Connector meeting the disc), `scene/test/title.test.ts` (3 more: carry, null, an author's own "title"), `host-local/test/layout-boxes.test.ts` (2: the truss and its title through a session, the Sun at the edge in a draft), and `core/test/readout-boxes.test.ts` (2, one rewritten).
 
 **After review: a committed story never fails on replay.** A carried title made a story committed before titles carried fail where a later beat of an untitled scene added its own `"title"` (duplicate id), and hosted stories cannot be audited. So the rule is general: while a scene's title is the one carried in unchanged (`Scene.titleCarried`, set only by the implicit carry, cleared by a step that sets or removes `"title"`), a beat of that scene that adds a node `"title"` drops the carried one as the beat starts (`foldBeat`). The author's node is then not scene-made, so the next scene does not carry it. Once the scene has added or set its own, a second add is the duplicate-id error it always was.
+
 - **Dropped as the beat starts, not at the add.** First tried at the add step: the fold replayed, but the player matched the two "title" nodes by id and morphed the carried words into the new ones, where main wrote the new title in from nothing. Dropped as the beat starts, the whole beat plays as committed.
 - **Main against the branch, byte for byte:** the case (scene 1 titled, scene 2 opened without one, its next beat adding "title" with `"style": "write"` and then setting another node) was committed in a temporary home on 6c40aa55 and on the branch, and drawn at each word of that beat, at its end, and as a 24-frame film. All 8 of that beat's pictures are identical. The beat before differs only by the carried title, the carry the manual promises. `title.test.ts` pins it against the same story with `"title": null`, which folds as main did: all 41 frames sampled through the beat are equal.
 
@@ -2458,6 +2686,7 @@ The motion guide and the manual say it ("carries on to later scenes (null drops 
 Three needs Callouts could not express, from the reports: revealing labels one at a time ("Four chambers" 9ad017aa, "flashlight to transistor" f3a8c13b); one label for several parts ("Double Slit" 2410af47, "bridge truss" 862b497f); and labeling a point with no part, the middle of a bowline's loop (c77f7093), which took a visible dummy dot. Branch `issue-191-callouts`, from main at 92e496b6. The decisions were the lead's; how each was carried out, and what the pictures showed, is below.
 
 **1. One entry of a keyed list, set by its key, for every component.**
+
 - **The form:** a merge into the entry, `{"set": "names", "props": {"labels": {"ra": {"show": 1}}}}`. Props already merge with null deleting, and `{"add", "drop"}` already edits a list by key, so a merge one level down reads as the same rule: the entry takes the fields given, a field set to null goes, and an entry set to null is taken out. The entry keeps its place, so its key path, and what transitions match on, holds.
 - **Not dotted paths.** `"labels.ra.show"` is refused, and the error writes the merge to send instead.
 - **What counts as a merge** (`isEntryMerge`, beat.ts): an object sent for a prop that is a list now, other than an expression or a well-formed list edit. An entry keyed "add" merges like any other.
@@ -2467,6 +2696,7 @@ Three needs Callouts could not express, from the reports: revealing labels one a
 **2. Revealing is #1.** There is no per-label `at`. Labels written up front with `"show": 0` come in one at a time, each with a set at its word, fading in as the set runs. Labels on the same side slide along it to make room, as they do for an `add`. A label on another side does not move.
 
 **3. One label for several parts:** `"to": ["wall.slitA", "wall.slitB"]`, with a "key".
+
 - **Where it stands:** the label is laid out from the middle of its parts' ends (`meeting`), with a leader to each part. It stands `SPLIT_ROOM` (0.3) further off than a single label, so its leaders have room to spread.
 - **Which sides it tries first** (`sidesFor`): those along which its parts lie in a row. Two slits one above the other try left and right; a truss's diagonals, side by side, try above and below.
 - **Two shapes of leader,** and the search keeps the one that misleads less:
@@ -2479,12 +2709,14 @@ Three needs Callouts could not express, from the reports: revealing labels one a
 - **Numbered:** each part gets a badge with the label's number ("badge", "badge1"), and the legend lists it once.
 
 **4. A label on a point:** `"to"` is an anchor (`"rope.tip"`, as before) or a point `[x, y]` in scene units, with a "key".
+
 - **A computed point:** the point may be computed, `{"$": "@rope.center + [-0.8, 1.8]"}`, since the names check refuses only expressions that may give a name. The arrivals hook now takes a label's "key" whatever its "to" is. Before, a computed "to" lost the label its own word.
 - **Ownership:** the point belongs to no node, so nothing of the drawing is its own.
 - **What it stands off:** the smallest drawing around the point (`figureAround`), or "around".
 - **What it may cross:** a leader from inside a filled shape crosses its outline without a warning, as any leader may. From inside a loop of rope, the leader crosses the rope; the check says so and points to "open", which is right, since crossing it is meant.
 
 **5. Steadiness and the check.**
+
 - **Held still, as #189 laid out:** labels to several parts and to points are laid out once, at rest. Only their leaders' ends follow the parts, or the point, frame by frame. Tests show this under a clock for both.
 - **The check reads each leader against its own part:**
   - The lint's `leadersOf` gives each line of a label's leader the part it runs to. A comb's spine and tail run to no part.
@@ -2494,10 +2726,12 @@ Three needs Callouts could not express, from the reports: revealing labels one a
 - **No false warnings** came up in the cases below, or in the sample.
 
 **Errors that teach:**
+
 - a list or a point without a "key": `a label to several parts has no one part to be keyed by, so give it a "key" of its own, for focus, pulse and a set to name it: {"to": ["w.a","w.b"], "text": "two slits", "key": "both"}`;
 - a wrong key: `{"labels": {"embryon": {…}}} changes the item keyed "embryon", but no item of "labels" is keyed so (did you mean "embryo"?); its keys are "yolk", "embryo", "albumen". To put a new one in, {"labels": {"add": [{…}]}}`.
 
 **Docs:**
+
 - **The guide,** LABELING PARTS:
   - the merge by key, and the reveal pattern;
   - that any keyed list takes it;
@@ -2507,6 +2741,7 @@ Three needs Callouts could not express, from the reports: revealing labels one a
 - **The manual's** set line adds `"props": {"labels": {"ears": {"show": 1}}} merges into one keyed item`. Nearby wording was tightened to pay for it, and the manual is 44,729 characters against its 45,000 (44,681 before).
 
 **Pictures:** built as stories in a temporary home (VIZMODE_TTS=off), committed with `cli.ts beat`, drawn with `frame` and `film`, and looked at.
+
 - **Four chambers,** every label written up front at `"show": 0`, then revealed by four sets at "atrium", "ventricle", "atrium#2" and "ventricle#2". Each fades in on its word; those already shown hold still (they stand on other sides). The end is clean.
 - **Double slit:** a source, a wall with two slits, and a screen, with "two slits" to both.
   - The first try, above the wall, ran the lower slit's leader past the upper slit's dot. That is what `siblingDots` now counts.
@@ -2520,6 +2755,7 @@ Three needs Callouts could not express, from the reports: revealing labels one a
 **Regression sample:** every committed beat of the 43 local sessions (238 beats, 10 sessions with Callouts), copied into a temporary home and drafted in place, on main and on the branch, with i194's `zz-layout.ts`. 2,410 node boxes compared: none moved or resized by more than 0.005, no node came or went, and no warning was added or removed.
 
 **Tests:**
+
 - **beat.test.ts, 8:**
   - the merge;
   - null fields and null entries;
@@ -2545,6 +2781,7 @@ Three needs Callouts could not express, from the reports: revealing labels one a
 **Checks:** pnpm build, check and lint are clean (each exits 0). The unit suite ran 3,462 tests: 3,461 passed, 1 was skipped, none failed. No test reached ElevenLabs or Anthropic; the keys were stripped from the shell.
 
 **After review (the lead), two fixes the double slit showed:**
+
 - **Moves the search no longer needs are undone** (`backToward`, at the end of `resolve`). Each label off its first place tries that place again, then places nearer it along the side it took, and takes the first with which no label misleads more than it does now. "source" is back level with its part, its leader straight. The rule asked for "only if the total cost drops"; a return to a place costing the same as the move (here 0 and 0) is what removes the bent leader, so the test is that no label costs more, which also means nothing new crosses.
 - **Labels set inside keep the em labels on one line keep** (`besides`, `APART`), from each other as well as from outside labels, which already gave way by it. A place that cannot hold it is not taken, and the search goes on to the next. "screen" now stands below "two slits", not a word space after it.
 - **Test:** `host-local/test/callouts-layout.test.ts` draws the double slit with the real fonts (the scene suite's test shaper measures the words otherwise, and its layout never made the move). It fails on the commit before these fixes and passes after.
@@ -2557,6 +2794,7 @@ Three needs Callouts could not express, from the reports: revealing labels one a
 From the 13 agents' feedback of 2026-12-08 (2 of 13): every commit's readout repeated the whole scene, its params, its pronunciations and every node's line. #157 trimmed the fixed text; this trims the scene. Branch `issue-179-readout-diffs`, from 12c1dcf7 (with #194's layout-box readout).
 
 **What a readout gives now:**
+
 - **Whole:** a story's first commit, scene_get, scene_new and scene_open, as before (#157 still decides which of these give the fixed text in full).
 - **What changed:** every later commit, replacement, committed draft (`{"commit": "d…"}`) and removal, against the story as the call found it (`Session.#found`, taken in the queue before the call runs):
   - nodes added, as whole lines, in draw order; nodes changed, as whole lines as they now read, so a line is never rebuilt from a diff; nodes removed, by id;
@@ -2567,6 +2805,7 @@ From the 13 agents' feedback of 2026-12-08 (2 of 13): every commit's readout rep
 - **Never trimmed:** the session, story, poster, voice, category, audience, versions and drafts lines, the scene and library lines, the issues, what the viewer did, and any part that could not be read out (an unreadable node line is never counted as unchanged). The tool's own text (the commit's words, warnings, errors, notes, a draft's id and basis, the beats a replacement checked again) is outside the readout and unchanged. A draft's own answer has no readout (a verdict and a picture), so it has nothing to trim.
 
 **Decisions:**
+
 - **"Changed" is by the line as the readout gives it**, compared as text, at the story's end before and after. A node moved by another reads differently, so it is shown; a prop cut to 57 characters in the readout is compared as cut, since the readout never showed more. A derived param whose value moved is shown, as its line says the value.
 - **A replacement** compares the story's end before and after, not the beat replaced: a change to b1 that b2 overrides lists nothing. The commit's words already name the later beats checked again (`b2 to b7 were checked again after it and still work`) and the story's span; the readout adds nothing to that.
 - **Removals list what changed too.** The decision named commits, replacements and drafts; a removal is the same kind of call (a change to the story's end), so it follows the same rule. Removing the only beat gives the (empty) whole.
@@ -2577,12 +2816,12 @@ From the 13 agents' feedback of 2026-12-08 (2 of 13): every commit's readout rep
 
 **Measured** as #157 did, in characters (tokens estimated at 3.5 characters each, not counted, since that would need the API). The 43 local sessions were copied into a temporary home and each replayed into a new story beat by beat, the beat's library changes sent with it and the story's fields on b1. After each commit, its readout was recorded as it is now and as it was (the full readout on b1, #157's brief whole after). Beats today's checks reject stop their story's replay, so 181 commits of 34 stories were measured:
 
-| commit readouts | calls | before | after | saved |
-|---|---|---|---|---|
-| all | 181 | 416,741 (~119k tokens) | 342,252 (~98k) | 17.9% |
-| later commits (b2 on) | 147 | 322,493 | 248,004 | 23.1% |
-| later, in the same scene | 73 | 174,367 | 106,700 | 38.8% |
-| later, opening a scene | 74 | 148,126 | 141,304 | 4.6% |
+| commit readouts          | calls | before                 | after          | saved |
+| ------------------------ | ----- | ---------------------- | -------------- | ----- |
+| all                      | 181   | 416,741 (~119k tokens) | 342,252 (~98k) | 17.9% |
+| later commits (b2 on)    | 147   | 322,493                | 248,004        | 23.1% |
+| later, in the same scene | 73    | 174,367                | 106,700        | 38.8% |
+| later, opening a scene   | 74    | 148,126                | 141,304        | 4.6%  |
 
 Per later commit, the median saving is 139 characters (7.2%) and the mean 507; among the 104 given as what changed, the median is 350 (17.9%), at most 3,509. In the same scene, the median is 683 characters (36.7%). These early test stories open a new scene on half their beats; a story that builds one picture over many beats saves most. "How the 6502 works", the story #157 measured, went from 27,678 to 13,510 characters over its 7 commits (−51%): b2 from 4,530 to 1,260.
 
@@ -2642,6 +2881,7 @@ From 13 agents' feedback (5 of 13): params pile up across scenes (20 to 40 in a 
 **Verified first, on main:** a beat with `"params": {"x": null}` that removes the node reading x was refused ("at the start of the beat: node "d": reads unknown param "x""), so the wrong one was the first case, not the reverse. Adding a reader after the removal was refused too, rightly, with the same evaluator message.
 
 **A. A new scene drops the params nothing in it reads** (`paramsInUse`, beat.ts; `param-use.ts`).
+
 - A beat that opens a scene drops every param that no carried node, no step of that beat and no derived param or integral's rate those read names. The beat's own declarations stay. A param that scrubs the story is the story's measure, not a scene's, and never drops.
 - What reads a param is read generously, every identifier in a node's or step's strings (`namesIn`), so a Plot's formula `"k * x^2"` keeps k and x. The readout also keeps one the drawing reads after all (`frame.paramsRead`), for a component that reads a param by a name written in its own source.
 - **The rule chosen for committed stories: a dropped param keeps its value.** `Scene.dropped` lists it, the readout leaves it out, and a later beat that declares it starts it afresh. A beat that reads one without declaring it takes it back as it stood. Neither alternative the brief offered held up:
@@ -2651,12 +2891,14 @@ From 13 agents' feedback (5 of 13): params pile up across scenes (20 to 40 in a 
 - **The readout** lists only the scene's params. The scene line says `· dropped as it opened, read by nothing here: lr, unused (declare one to use it again)`, naming 6 and then "and N more".
 
 **B. Removal goes as the beat ends** (`removeParams`). `null` keeps the param through the beat's steps and removes it from the scene the next beat starts from. The beat's steps may take its readers away first.
+
 - At the end, a node still reading it is an error. One a step added is named with that step; one carried into the scene is named as carried. A derived param that reads it is an error too.
 - "At the step that does it" is the beat's end, since params are declared by beat, not by step. Moving the removal earlier, to after the last reader goes, changes nothing anyone can see.
 - A node called back by "carry" from an earlier scene that reads a param removed since is an error at the opening (`carriedReads`), naming the node and the declaration that brings the param back. On main that was the evaluator's bare "reads unknown param".
 - The readers are read exactly (`paramsReadBy`: expressions, drag, click, orbit, "along", a control's "param"), so the check never refuses on a label that only spells a param's name. A formula string is left to the evaluator, which still refuses it.
 
 **C. One animate step moves several params:** `{"animate": {"a": 1, "b": 0.5}, "at": "word", "ease": "snap"}`.
+
 - The manual teaches params as moved by animate, never set, and an object of name to value reads like "params" in scene_frame and "versions", so it is the shape a model guesses. `{"set": {"params": …}}` would make set name something other than nodes.
 - An instant change is "ease": "snap", which already exists and never warns. Without it, the params move together over the line.
 - Each param moves as a step of its own with the same timing would (`paramMoves`, `moveOf`), so a node reading several eases as it would for one. The cue carries `params` in place of `param`.
@@ -2667,15 +2909,18 @@ From 13 agents' feedback (5 of 13): params pile up across scenes (20 to 40 in a 
   - a `set` given an object shows the several-params form.
 
 **Docs.**
+
 - The manual: null "removes it as the beat ends"; "A new scene drops the params nothing in it reads; declare one again to use it." replaces "Params last across scenes until removed."; and the animate line gains the several-params form. Two nearby sentences were tightened. It is 44,871 characters (44,734 before; budget 45,000).
 - The detail is in the interaction guide's PARAMS and the motion guide's ANIMATING.
 
 **Regression sample:** all 238 committed beats of the 43 local sessions, copied into a temporary home, on main and on the branch (scratch harness `replay.ts`, adapted from i194's `zz-layout.ts`).
+
 - For each beat it recorded the end frame's marks hash, a 6-frame film's PNG hash, the params, and the draft-in-place result.
 - All 238 end frames and all 238 films are identical. No error or warning was added or removed, and every beat drafts as before.
 - Params per scene (the 117 scenes with any): mean 2.6 → 1.4, max 14 → 9. The largest falls: 13 → 1 (8049 "detector"), 9 → 2 (2c1a "pellet"), 14 → 4 (8049 "strain map"), 11 → 4 (bd62 "billboards").
 
 **Tests:**
+
 - scene/test/scoped-params.test.ts, 13: what a new scene keeps and drops, values kept, taken back on read or declaration; removal at the end with each kind of reader named; several params as one cue, equal to separate steps, and the errors.
 - host-local/test/scoped-params.test.ts, 5: the readout and scene line, an undeclared read in a later scene drawing at the kept value, remove-then-null through a session, a snap of two params on a word with no warning and the short-span warning's advice, and two params easing together.
 - core beat-shape.test.ts, 1: the several-params form passes the shape check, "to" beside it is refused, and a `set` given params shows the form.
@@ -2688,6 +2933,7 @@ From 13 agents' feedback (5 of 13): params pile up across scenes (20 to 40 in a 
 From the 13 agents' feedback of 2026-12-08 (3 of 13) and the issue's later comments: a Connector to a whole node ended by its bounds, not what it paints, so lines stopped short in empty space or started inside invisible room; a part's end should leave from the part; several connectors out of one side shared one point and channel, and their labels smeared together. Branch `issue-180-connectors`, from c8fcc394 (after #194 and #179).
 
 **Ends touch ink** (`std.ts`' `endBox`, `outline.ts`' `inkBox`). A connector is now routed between the painted boxes of its ends, then cut back to their outlines as before:
+
 - a whole node by what it paints (`inkOf`: no spill, nothing unseen, no halo), not its layout box. Placement still goes by the layout box (#194); only where lines meet changed;
 - a keyed part ("cell.core") by its own painted shapes; a part a component declares over its drawing (a Code line across its panel, a Table row, a TeX term) keeps its declared box, since naming is its only purpose, unlike bounds, which hold room. `NodeInfo.elements` says which parts are keyed elements;
 - text by its line box: each letter now carries its advance (`ShapedGlyph.cell`, `Mark.cell`) beside its line's descent and ascent (`slot`), so `InkMark.line` is the letter's cell. A Text node's ends are exactly its layout box, as before (pinned). The first cut used the letters' outlines across, which moved connectors to Text nodes by up to 0.04 and set the arrows of "· · ·" against its dots;
@@ -2698,6 +2944,7 @@ From the 13 agents' feedback of 2026-12-08 (3 of 13) and the issue's later comme
 **Parts.** A part's end already left from the part (partSide, from components-round2). One defect remained: a part whose middle was level with the edge of the other end's box (a board's io chip beside the top of another board's cpu) took an L whose last leg had no length, so its head folded to a point and the line grazed the disc. `sideways` now runs straight across in the band the two share, or nearly level, where the other's side is nearest.
 
 **Spread shared sides** (`spread.ts`). Connectors whose routes leave or enter one side of the same end (node or part) square to it are a group. Order: a route that runs out and turns one way goes nearer the far end of the side the further out it turns (each turn passes outside the earlier ones), straight runs in the middle by where they arrive, ties by id so every connector of the group, and both ends of a pair, agree. Each moves its first run along the side; the next run stretches to meet it; a straight run slides whole while the far side takes it, else jogs 0.4 out. Labels: a connector in a group whose label comes within an em (its labelSize) of another member's line tries the other side of that run, then its other runs (3 em or longer), longest first, and keeps the middle if none clears; the lint still speaks then.
+
 - **Kept where already apart (a refinement of "spread evenly", on evidence).** When every route on a side already leaves from its own place, at least 0.3 from the next and in that order, nothing moves. A tall box with straight runs to two boxes, at the middles of the bands it shares with each, is drawn right; spread evenly they jogged. Otherwise the side is shared out evenly, each at the middle of its share.
 - **Slanted routes keep their point (a limit I set, on evidence).** "Rays" drawn with `"route": "straight"` into one Dot ("Why people join cults", 20261205-215206-2507 b3: four into "a person", three dashed out, three red from "the group") converge on purpose and share no channel. Spread, the four were set across the Dot's label, two pointing at its words. Only routes square to the side join a group.
 - **Peers** (`Component.peers`, `ctx.peers()`): the nodes of the same component that name a node this one names, props as written; the node comes after every node they name, unless that would close a loop (as `neighbors` does). A connector works out its peers' routes in its own view, warnings silenced, routing props only. A peer's spread at its far end, if that end is not one of this connector's, is not seen by its label check.
@@ -2706,6 +2953,7 @@ From the 13 agents' feedback of 2026-12-08 (3 of 13) and the issue's later comme
 **The lint.** `lintChannels`' test scene (two elbows out of one side) is now drawn apart, so its test uses two connectors out of one anchor point, which still share a channel and are still warned of.
 
 **Measured.** `~/.vizmode/sessions` copied into a temporary home; every committed beat of the 43 sessions evaluated at its end (each Connector's from, to, mid, drawn route and label box, every other node's box) and drafted in place (warnings, errors) on c8fcc394 and on the branch. The 21 sessions with Connectors hold 122 beats and 149 connectors (153 at beat ends); the branch run covered those, as no other node can change. 4 connectors changed, none by more than 0.36; no warning or error was added or removed; one node moved, by 0.018:
+
 - "nuclear winter" (346e b3) c2 0.35 and c3 0.10: the arrows between Icons now leave the leaf's outline and meet the paw, where they started 0.3 off the leaf in its icon's room. A fix.
 - the hosted service map (af49 b1) in_site 0.17: the arrow up from "browsers" now starts at the people icon, not 0.17 above it. A fix.
 - "Copies and licenses" (980b b3) fork 0.018, and "trust" placed below it: the Poster draws its title 0.52 past its bounds (warned of before and after), so its painted box sits a little differently. Not visible.
@@ -2724,11 +2972,13 @@ Evaluation time per beat end, three busiest connector sessions, 20 rounds: 17.4,
 From two hosted reports: "Double Slit" (…f8df1dc5, …329bb46e), a 9,600-cell field computed in a component's render every frame, stair-stepped, its troughs invisible for want of a dark-centered map; and "bridge truss" (…853709e8), a 26 by 26 solve in every render. Branch `issue-199-frame-cost`, from 69c19372.
 
 Both were rebuilt as stories in a temporary home:
+
 - `SlitField`: 120 by 80 cells from two slits' waves. In the first beat an animate carries the slit gap and a clock moves a dot beside the field; in the second, the field's phase reads the clock.
 - a standard Raster ripple of 120 by 80 cells under a clock;
 - `Truss`: 13 joints and a 26 by 26 stiffness solve, the load carried by an animate, then swung by a clock.
 
 **Where the time went (main, an Apple M1 Max).** Played as the viewer plays them, sampled at 30 frames a second, up to 20 s a chapter:
+
 - the 43 local stories: 6.2 ms a frame, 3.2 ms of it in renders, 24.5 renders a frame (the player draws each moment twice, the changes done and the changes in flight);
 - the slit: 52.6 ms a frame, 50.8 in renders: SlitField at 25 ms a render, twice a frame;
 - the ripple: 7.0 ms, 6.2 in renders; the truss: 2.6 ms, 1.3 in renders (0.67 ms a solve).
@@ -2736,6 +2986,7 @@ Both were rebuilt as stories in a temporary home:
 The truss is not the problem: its solve is about 7,500 loop steps of plain sums, about a millisecond on a phone. The field is.
 
 **1. A render runs again only when what it reads changes** (`scene/src/memo.ts`).
+
 - **What is kept.** Results are kept by component, then by node and props (JSON, with -0, the infinities and undefined written out), with what the render read through its context, in order: each param (and `in` and the key list), the zoom, `between`, a layout's `arrangement`, `space`, a param's declaration, its placement, another node's box, its neighbors' ids, a picture's size. Each is recorded once a render, however often a loop reads it.
 - **How a kept result is taken.** The next render with the same props asks the frame's context for each read again, and takes the kept drawing when all match. Asking through the frame's own context keeps the frame the same: the params are marked read, the zoom and placement are measured so the second pass still runs, and the render's warnings are given again. The asking stops at the first read that differs, so nothing is marked read that the render would not have read.
 - **Never kept:** a render that reads another node's drawing (`shapeOf`, `inkOf`: Callouts, Connector's clear way), makes steady choices (`steady`), or measured text before its font loaded.
@@ -2746,6 +2997,7 @@ The truss is not the problem: its solve is about 7,500 loop steps of plain sums,
 - Two tests whose components record what each render saw (`zoom.test.ts`, `celestial.test.ts`) turn keeping off (`keepRenders(false)`): they test the two passes, not the keeping.
 
 **Measured after** (same sampling; the cases run back to back in one process):
+
 - the slit: 52.6 → 12.9 ms a frame (renders 50.8 → 11.7; 3.9 → 1.5 renders a frame). The first beat draws the field only while the animate moves the slits; the second, once a frame instead of twice.
 - the ripple: 7.0 → 6.5; the truss: 2.6 → 1.3 (renders 1.34 → 0.34).
 - the 43 local stories in one process: 6.2 → 5.2 ms a frame, renders 3.2 → 1.8 ms, 24.5 → 1.9 renders a frame. A story's own time in that run swung with what ran before it in the same heap: "How the 6502 works" took 9.6 ms on main and 16.7 on the branch there, but 16.0 and 5.7 each alone.
@@ -2753,12 +3005,14 @@ The truss is not the problem: its solve is about 7,500 loop steps of plain sums,
 - Callouts, which reads what it labels, keeps its cost: "Anatomy of a cell" is still the slowest, 41 ms a frame, 26 ms of it Callouts.
 
 **Identity.** All 238 committed beats of the 43 local sessions, and the 5 beats of the rebuilt cases, were replayed in temporary homes with the #178 harness: end frame marks hashed, a 6-frame film's PNG hashed, the beat drafted in place.
+
 - Main against the branch: 238 of 238 end frames and 238 of 238 films identical; the cases 5 of 5 and 5 of 5. After the clear-zero "diverging" below, the 238 were replayed again against the branch base, 69c19372, and are still identical; of the cases, the two beats drawn with "diverging" change, as intended.
 - The branch keeping renders against the branch keeping none (`MEMO=off`): identical in every end frame, film and draft.
 - Drafts on the branch add only the new warning, on 4 beats of "8049" (Spacetime, StrainMap) and on the cases. Nothing else changed.
 - The viewer, the check, the export and the hosted engine all render through `renderNode` and `renderComponent`, so all keep alike. The app e2e plays in a real browser.
 
 **2. The check warns of renders too costly to run every frame** (`core/src/frame-cost.ts`, called from `validateStates`).
+
 - **What runs every frame:** a node whose render reads a clock, a param that integrates a rate, or a param the beat animates (while it does), through its props' expressions or `ctx.params`. That is its own render, and those of the components its drawing uses.
 - **Counted, not timed.** The hosted check runs on Workers, whose clocks stand still while code runs (guard.ts), so a timed render there is 0 ms. A median of timed renders on a busy computer is slower than on an idle one, so a component near the line would warn on one and not the other. The calibration showed it: the same renders took twice as long while another session's job ran. A count is the same everywhere.
 - **What is counted** (`memo.ts`'s `Work`):
@@ -2784,11 +3038,13 @@ The truss is not the problem: its solve is about 7,500 loop steps of plain sums,
   - the warning claims no phone: `…, and each render takes about 24 ms (…), longer than a whole frame at 60 frames a second, so playback stutters; …`.
 
   The guides lost their phone figures: the field's 0.7 µs a cell and 7 ms for 120 by 80, UnitChart's 1,500 dots, and the components guide's 4 ms. The report's 120-by-80 slit field (about 3 ms at the rates) and a globe with rivers and a grid (1.4 ms) no longer warn. Every test that held a plan to the 12,500 numbers the old budget left a frame is removed. A frame at 60 fps is 16.7 ms. The rest of the evaluation takes 1.1 ms on the M1 Max in the median local story and 2.1 at the 75th percentile (the alternating run), so 4.5 and 8.5 ms on the phone, and drawing and the browser take most of the remainder.
+
 - **The warning.** Once the total is over, one warning per node taking a quarter of the budget or more, from the frame (state or end) where the renders cost most. It names the node, the component, what it reads that makes it render again (a clock, or a param while an animate carries it), its cost on a phone, what was counted, the budget, and what to cut, by which count is large:
   - `node "field": SlitField renders again every frame because it reads the clock "t", and each render takes about 11 ms on a mid phone (9,681 steps of its code, 9,600 raster cells), past the 4.0 ms a frame leaves for renders at 60 frames a second, so playback stutters; sample fewer cells (a smooth field needs about 6 across its finest ripple, so show fewer ripples or a smaller field), or give what changes every frame a node of its own, so the rest is drawn once`
 - **On the local stories** it warns of 4 beats of one story, the relativity one ("8049"): Spacetime (10 ms modeled, about 19 measured) while an animate turns the view, and StrainMap (about 25 either way). Nothing else. A first fit at 100 ns a number also warned of the eggs' pan (4.3 ms modeled), though all of its story's renders together took 0.8 ms a frame on main, under 3.2 on a phone; the fitted 80 ns leaves it at 3.4, under.
 
 **3. Raster colors** (`colormaps.ts`, `raster.ts`).
+
 - **"diverging": zero is clear, and size is opacity.** The first answer was a second map, "diverging-dark", black at zero. On the light theme's white page that is a black slab; the old "diverging", light gray at zero, was the same mistake mirrored, washed out on the dark page. What replaced both follows from what zero means: nothing here, so it shows whatever is beneath, the page in either theme or a panel the author places. "diverging-dark" is gone (it never shipped).
   - **Hue says the sign**: blue below zero, orange above, the hues of #3b6fd1 and #f59a3c.
   - **The ends**, #4178e1 and #c36100: the lightness in each hue (Oklab L 0.59 and 0.60) whose WCAG contrast is the same against both pages, the dark #191919 and the white #ffffff, 4.2:1 on each, which is the most a color can have against both at once. Chroma is capped at 0.17, since at the gamut's edge the orange turns red. With equal contrast on both pages, neither theme restates them: they stay true colors.
@@ -2803,15 +3059,18 @@ The truss is not the problem: its solve is about 7,500 loop steps of plain sums,
 - **Resolution, measured.** The two-slit field, smooth, black at zero, was drawn at 120, 102, 85, 68 and 40 cells across its 17 ripples: 7 and 6 cells a ripple are clean, 5 shows a faint beat, 4 a plain moiré, and 2.3 false patterns everywhere. So the guide says about 6 cells across the finest ripple, and that a field under a clock should show few ripples or be small.
 
 **4. Docs.**
+
 - The components guide: HOW OFTEN RENDER RUNS (once per change of what it reads; draw from props and ctx alone; the heavy part off the clock; the 4 ms budget; a cell's cost; smooth or crisp). The `raster()` line names `colors`. 24,725 characters (budget 25,000).
 - The math guide: the colormaps, the clear zero and the panel behind, `colors` with "transparent", and RESOLUTION AND COST. 21,127 characters.
 - Raster's and Colorbar's own descriptions. The manual is untouched by hand (44,909 characters).
 
 **Pictures** (scratchpad i199, 1600 wide, `cli.ts frame`, VIZMODE_TTS=off, a temporary home):
+
 - the first round, dark theme: the two-slit wave before (main: "diverging", crisp: a light zero and blocky crests) and after (black at zero, smooth); the report's own stops; an 8 by 8 attention matrix drawn crisp; the grid comparison above.
 - the final map, both themes side by side (`both/*-pair.png`): the two-slit wave with a Colorbar, before (main) and after; the same over a panel the author placed; custom stops with "transparent"; and the rebuilt ripple, before and after. After, the light theme reads as a field on the page, and the dark theme's zero is the dark page instead of a light gray.
 
 **Tests:**
+
 - scene/test/memo.test.ts, 10: a render runs again only when a param it reads changes; props reading a clock render every frame; kept and fresh frames identical, warnings and reads included; warnings and reads given again; a set renders at each point; a component the drawing uses renders when its own param moves, and the one measuring it too; a render reading another node's drawing runs every time; the zoom asked again; costs counted, kept or not; none gathered for a frame only shown.
 - scene/test/raster.test.ts, 8 more: "diverging" clear at zero, whole at its ends, blue below and orange above; its contrast with each theme's page even with the value within 3% (the curve's 1.9% and 8-bit opacity's under 0.5%), and both ends 4.0 to 4.4:1 against both pages; a stop fading to clear premultiplied, with a clear zero; stops at values and plain, and their errors; a signed field by stops; a bad "colors" named; `raster()` with colors; a Colorbar following stops, with and without a range; a diverging bar over a one-sided range, clear at zero and framed.
 - host-local/test/frame-cost.test.ts, 6: the slit field under a clock warned of, with what it reads, costs and the advice; off the clock beside a dot on it, silent; the same on every run; a standard Raster weighed by its cells, 120 by 80 warned of and 48 by 32 not; an animate's param counted while it moves; the truss swung by a clock, silent.
@@ -2821,6 +3080,7 @@ The truss is not the problem: its solve is about 7,500 loop steps of plain sums,
 **Checks:** pnpm build, check and lint exit 0. The unit suite ran 3,532 tests in the first round: 3,530 passed, 1 skipped, and 1 failed, `viewer/test/mcp-source.test.ts`'s "one that fails holds none after it", a timing test of the in-chat view's events that touches nothing here; alone, its file passed 6 of 6 three times running. After the clear-zero map, it ran 3,533: 3,532 passed and 1 skipped. The app e2e passed 30 of 30 both times, in Playwright's Chromium. No test reached ElevenLabs or Anthropic; the keys were stripped from the shell.
 
 **Left open:**
+
 - Callouts and Connector read other nodes' drawings and are never kept. Callouts is the largest render cost left in the local stories.
 - The count's factor of 3. Weighting each loop step by the size of its body in the instrumenter would narrow it, but stored compiled code would need compiling again.
 - Surface and Points have colormaps of their own ("height", "diverging", "viridis") and take no stops.
@@ -2837,6 +3097,7 @@ From "Plate tectonics" (…5cde7e74): about 20 KB of generated coordinates paste
 **Stored by content, never by reference (as decided).** The JSON (normalized by `JSON.stringify`, so a file's spacing does not make a second copy) goes into the picture store under its digest; the record, beats and versions hold only the key, so the same data sent twice, or under two names, is stored once (tested: one asset file). Hosted, the key goes through `storeOf`'s `putAsset`/`getAsset`, held by the story, and `MediaSql.recordKeys` names it, so the story's asset index and deletion know it. A missing asset is said at the beat ("the story's store no longer holds it; send it again"), never a broken state.
 
 **Where it runs, it is a module (data.ts's `runnable`).** The session keeps each key's JSON in memory (read when it opens, and as it takes data in). Wherever a version leaves for code to run, its data entries become `module.exports = { __esModule: true, default: JSON.parse("…") }`: the engine's jobs (`#jobLibraries`, the load check), every message and state a viewer gets (`Session.served`, `servedLibraries`; host-local's server and in-chat state, the hosted `viewerState`), the exported page (`storyBundle`), and the content a site's player, review and posters read (`storyContent` with `session.dataJson`; `publicContent` reads the keys from R2 for a revision kept before contents were). So no transport learned anything new: every host already runs compiled modules, and the linker (`scene/link.ts`) loads a data module only when imported, freezes it, and refuses an import of a name the story lacks, `library Rivers: imports "data:rivers", but the story holds no data "rivers" (the story's data: coasts); send it in the beat's "data": {"rivers": …}, or import one it holds`. JSON.parse runs under sval too (checked), so the in-chat view needs nothing. The hosted engine's module path for "data:coasts" is `data.coasts.cjs` (a colon is no path). A key where JSON belongs is named as VizMode's fault.
+
 - Not deduplicated across versions in a viewer's state: each version that holds data carries its JSON, as each carries its components' code today. The exported page and the site's content carry only the versions beats render with. Left as is; a per-state table of JSON by key would cut it if stories with large data and many versions appear.
 
 **Limits (as decided).** The picture store's: 8 MB as JSON (`MAX_DATA_BYTES = MAX_IMAGE_BYTES`), said in the error. Inline data also meets the 256 KB arguments cap of every call; past it, `boundArguments` now says, when most of the call is "data", to give a file where the server is on the person's computer or send less. Data is not metered as pictures are: it arrives inside a beat's arguments, bounded by that cap, as a component's source does.
@@ -2851,11 +3112,11 @@ From "Plate tectonics" (…5cde7e74): about 20 KB of generated coordinates paste
 
 **Measured** (`node packages/host-local/test/with-temp.ts packages/host-local/e2e/data-bench.ts`): six coastlines, 1,320 points, 19,175 characters as JSON, drawn by one component, each way committed in a local session; characters of scene_beat's arguments as the model writes them:
 
-| | first beat | fix to the drawing, whole source | fix as edits |
-|---|---:|---:|---:|
-| inline in the source | 19,949 | 19,866 | 103 |
-| as data, sent as JSON | 19,973 | 696 | 103 |
-| as data, from a file | 920 | 696 | 103 |
+|                       | first beat | fix to the drawing, whole source | fix as edits |
+| --------------------- | ---------: | -------------------------------: | -----------: |
+| inline in the source  |     19,949 |                           19,866 |          103 |
+| as data, sent as JSON |     19,973 |                              696 |          103 |
+| as data, from a file  |        920 |                              696 |          103 |
 
 The saving is in the fix: a model that resends the component whole (as "Plate tectonics" did) sends 696 characters instead of 19,866, 96% less, and nothing it sends can break the data. Sent as JSON, the first beat costs the same either way (the coordinates are numbers, so escaping adds almost nothing here; strings would add more inline). From a file, the data never passes through the model: 920 characters. A fix by edits costs the same both ways, but an edit's "old" must be unique in a source that is 97% numbers.
 
@@ -2864,6 +3125,7 @@ The saving is in the fix: a model that resends the component whole (as "Plate te
 **Checks:** pnpm build, check and lint exit 0. `pnpm test`: 3,548 tests, 3,547 passed, 1 skipped, none failed (an earlier full run's one failure, voice-gate's "starts from the configured limit", passed 6 of 6 alone). The host-local e2e: 95 of 95. The hosted e2e: 65 of 65. A first hosted run failed the unvoiced view's axe check (color contrast of the sheet's link, dark, WebKit), twice, including once alone. The base commit, rebuilt, passed it three times, and this branch, rebuilt, twice and then in a whole run, so it was a stale build or the machine's state, not this change. No test reached ElevenLabs or Anthropic.
 
 **Follow-up before merge (the coordinator's).** Rebased onto ef453285.
+
 - **The scripts that read stories from disk** now work on stories with data. `mcp/scripts/stories.ts`' `copyStories` copies each story's data assets with its record, and `runnableVersions` gives its versions as a session hands them on (`servedFromStore`). `parity.ts` and `measure.ts` give their engines those versions' code: `allVersions`, `runStory` (`session.served`), and the compile phase's Sucrase twin, which copies the data too and no longer counts data as components. `export-memory.ts` puts the data's keys in the bucket with the narration and pictures. `mcp/scripts/data-story.ts` writes a story of two beats whose versions hold different data, for the scripts to run on. Each was run on it (VIZMODE_HOME a scratch home):
   - `parity.ts --only data-story`: b1 and b2 validate, SVG and PNG all the same; folded scene and readout the same both ways;
   - `measure.ts --only data-story --phases compile,budget`: 2 components compiled by Sucrase, 0 failed, end frames 2 identical to esbuild's; budget validate 2 ms, frame 1 ms, film of 24 27 ms. The stories and combined phases are fixed to the four HEAVY ids and go through the same `allVersions` and `runStory`;
@@ -2881,6 +3143,7 @@ The issue: a circuit story needed a long component of its own, mostly path math 
 **Three subjects** (PLAN.md, "What belongs in the standard library"): a schematic is a form a whole field draws, like a map or a keyboard, and serves at least school physics (a battery, switch and lamp; series and parallel; meters), electronics (a voltage divider, a capacitor charging through a resistor, a transistor as a switch) and digital logic (a gate built from transistors). All five were built and drawn (below).
 
 **The prop shape, chosen so a first try is right.** The author places parts and names the terminals each wire joins; the component finds the wires' routes. A model then writes what it knows (which part, where, joined to what) and never computes a corner.
+
 - **A part** is `{"name", "kind", "at": [x, y], "dir"?, "mirror"?, "label"?, "side"?}`. `at` is grid units, and a two-terminal part spans exactly one, terminal to terminal, so parts a whole unit apart in line meet end to end with no wire (a divider's two resistors). Considered and refused: CircuiTikZ's parts stretched between two points, which makes the author compute every coordinate of every wire, where a slip is a slanted wire; and an automatic layout from a netlist, which takes the drawing out of the author's hands, and a schematic's arrangement teaches.
 - **`dir` is the way a part points,** one rule for every kind: a battery to its +, a diode along its arrow, a ground down to its bars, a transistor down with its base on the left. `mirror` flips a part across that way (a transistor's base to its right, a switch's blade below).
 - **Terminals are named by what they are:** `a` and `b` on every two-terminal part (back and front along `dir`; a diode's anode and cathode), `+` and `-` on a battery or cell (no model must remember which of a and b is positive), `b c e` on npn and pnp, `g d s` on nmos and pmos. A ground, a supply and an open terminal have one, written by the part's name alone. Every terminal is an anchor, `"c.R1.a"`; `readAnchor` now reads an anchor whose own name has a dot (`@c.R1.a`), so expressions reach them too. `@c.B1.+` cannot parse; `"c.B1.+"` works as a Connector end, and expressions use the part.
@@ -2892,18 +3155,21 @@ The issue: a circuit story needed a long component of its own, mostly path math 
 **Junctions** are counted on the wires as one graph, runs shared by two wires counted once: a dot where three conductors meet, each run from the point and each part's lead there counting once. The first count, by wire ends, put the dot at the resistor's end where two wires left one terminal together, not at the corner where they parted; and wires that cross without either ending there get none.
 
 **Current** is `"currents": [{"through": ["B1", "S1", "L1"], "charge"}]`: the parts in the order the current passes them, back to the first, and how far its charges have moved round, in grid units. Nothing simulates (the issue's scope): an integrating param (#197) for the charge makes the charges start, speed up, slow and stop as the current does, a charging curve's `4 * (1 - exp(-t / 1.2))` rushes then stops, and a negative rate runs them back.
+
 - The path is found along the wires (Dijkstra) from part to part; a two-terminal part is passed in at one terminal and out at the other, a transistor out at whichever terminal leads on, the first part tried each way out. Between two one-terminal parts (a ground and a supply, two grounds) no wire is needed: they are joined off the drawing, so a collector loop closes with no wire back. A terminal may be named in `through` ("Q1.b") to force one. A path the wires do not make is refused, naming the two parts.
 - The charges are dots spaced 0.4 apart round the path (a whole number of them, so the loop is seamless), drawn as one keyed path. They run along wires and through resistors, lamps, LEDs, diodes, inductors and meters, so a series current is seen to pass every part, and are hidden inside a source (between its outer plates), a capacitor (across its plates and the charge drawn beside them), a transistor, and a switch while it is less than half closed, the issue's "hidden inside sources and across open switches". A dot shrinks over its last 0.12 into a hidden stretch rather than winking out. The first cut hid every part's whole span: a transistor switch's collector loop, all parts end to end, then showed no charges at all.
 - `"carriers": "electrons"` moves them the other way and colors them blue; conventional is yellow. Two currents may share a wire, the base's and the collector's in the emitter wire, as the sum they are.
 - Each current group holds the whole path unseen (opacity 0, keyed `shaft`), so `{"flow": "c.current1"}` sends a packet once round; `{"flow": ["c.wire1", "c.wire2"]}` runs along wires, each a group whose stroke is keyed `shaft`.
 
 **Symbols.** battery, cell, resistor (zigzag), capacitor (with `charge` from -1 to 1 drawn as up to four signs beside each plate, + red on the plate the current flows into), inductor, lamp (circle and cross; `glow` fills it and spills a soft halo in its own yellow, `trueColor`, so it reads as light on a white page rather than olive), switch (open posts; `closed` from 0 to 1 swings the blade through 30°, so a Toggle on a number param glides it), diode, led (`glow` in its `color`, red by default), meter (a circle with a `letter`: V, A, M), npn, pnp, nmos, pmos (the digital convention: a bubble on pmos), ground, supply (a rail with its label) and terminal (an open ring, wires meeting its edge). A neutral is transparent: an unlit lamp, an unlit LED and every case are outlines only. Labels stand away from the circuit's middle (a transistor's opposite its base, a terminal's opposite its wire), haloed, or on the `side` given.
+
 - Wires are drawn with square caps, so a wire and a lead meeting end to end leave no seam; with round caps, the overlap darkened to a dot at every terminal when a focus dimmed them, and butt caps left a hairline.
 - Considered and deferred: the issue's pictorial style (a drawn battery and bulb). It is a drawing of particular things, for which a story's own component or Icons serve, where the schematic is the form; and the schematic with a glowing lamp and moving charges read clearly in every case drawn. Also deferred: arrivals one part at a time (a word per part on the add), a potentiometer and a fuse; each is a small addition when a story asks.
 
 **Cost.** Routing a circuit cold, the flashlight, 1.7 ms; kept, a frame of moving charges 0.03 to 0.35 ms.
 
 **Pictures**, drawn with the CLI in a temporary home made by `host-local/test/temp.ts` (VIZMODE_TTS=off), every one in both themes, in the session scratchpad `i201/`:
+
 - `flash-*`: a battery, a switch and a lamp with a Toggle; open, closed with the lamp lit, and films across the switch closing and opening again, the charges starting, running and coasting to a stop;
 - `divider-*`: two resistors with a tap to an open terminal and a ground; Callouts naming each one's share, labels set inside the loop with `"side": "left"` so the leaders cross nothing; and a focus on the lower resistor, the tap's wire and the output;
 - `rc-*`: a capacitor charging through a resistor, charges rushing then stopping, its plates filling with signs, beside a Plot of its voltage drawing on with a point at the moment;
@@ -2918,6 +3184,7 @@ What reading them changed: the stale layout (above); junction dots at the wrong 
 **Tests:** `scene/test/circuit.test.ts` (13): every kind draws keyed with its label and terminals; a part spans a unit and dir turns it, mirror flips a transistor; wires run square, out their leads' way, off every body, the flashlight's routes exactly; a point passed through, and a boxed-in terminal drawn across with a warning; junction dots at the tap and the corner, none at a crossing; every refusal above, by prop; charges move with charge, back for electrons, and wrap; hidden in a source and an open switch, shown through a closed one; the blade swings with closed, the lamp lights with glow; a path in either order, an unjoined one refused, a transistor's two loops with rails; terminals reached by an expression, a Connector and Callouts; focus, pulse and flow on parts, wires and currents; and both themes (wires and charges against each page, the lamp's light its own, an unlit lamp clear).
 
 **After review (the coordinator, from the pictures):**
+
 - **Charges sat on symbols:** one on the lamp's cross, one on the resistor's zigzag, since charges ran through every part but sources, capacitors, transistors and open switches. Now every part's body is hidden, its leads not: a lead's end where it meets the body is listed per kind (`CORES`: the resistor's and inductor's ±0.3, the lamp's ±0.22, the meter's ±0.25, the diode's and LED's ±0.14; a transistor's leads to the edge of its case). A charge slips into the body and comes out the other side in step, spacing and phase kept, since the hidden stretch still counts in the path's length. A closed switch's blade is wire, and carries them. The first fix's lesson holds: a transistor switch's collector loop, all parts end to end, still shows its charges on the leads.
 - **Spacing read as a dotted line:** 0.4 grid units (0.6 in the scene) became 0.7 (1.05), and the charges 0.055 across (from 0.05). Judged in films in both themes: discrete things moving, still plain at a film's thumbnail size.
 - Tests: the hiding test checks the lamp's circle has none and its leads have some; the motion test checks that once round the loop every charge stands where one stood, and that they are more than 0.9 apart. 13 tests, all pass.
@@ -2927,12 +3194,14 @@ What reading them changed: the stale layout (above); junction dots at the wrong 
 **The reversal.** On 2026-12-07 inserting beats was ruled out ("No beat insertion", above), on the ground that recreating a story is what keeps it seamless. On 2026-12-11 that was reversed. Recreating a story to change one part throws away everything right in it, and the model can keep continuity when it is shown the joins it makes. So stories become editable: insert, remove, reorder, fix a string of beats consistently. They are edited through one interface, with no separate insert or remove tools, since each tool or mode is one more thing for the model to learn and pick wrongly.
 
 **The review it rests on.** A read-only review of the tool surface that day (the coordinator's scratchpad, `tool-review.md`) found:
+
 - scene_beat had about thirteen modes picked by combinations of keys (`"from"` with three meanings, five keys valid only beside `"draft"`, `{"replace", "story"}` re-committing a beat to set a poster).
 - A whole class of edits was impossible: a change valid only together with another, such as handing a node from a later beat to a new opening, since every replace was checked against the later beats as committed, one call at a time.
 - Middle removal, insertion and reordering existed only as remove-back-and-recommit, about 13 calls for an insert before b4 of 7.
 - scene_remove_beat was destructive while a replacement, which loses the old beat the same way, was not.
 
 **The design** is the coordinator's, decided after a stress test on "How the 6502 works" (`~/.vizmode/sessions/20261205-193755-69db`), and is in PLAN.md, "Editing a story through change sets". In short:
+
 - one operation or a `"beats"` list, committed whole;
 - append, `before`, `replace`, `remove`, `move`, `{"story"}` alone, `{"undo": true}` alone;
 - ids as the story stood before the call;
@@ -2945,6 +3214,7 @@ What reading them changed: the stale layout (above); junction dots at the wrong 
 - `scene_remove_beat`, `scene_reset`, `"from"`, the draft-only picture keys and scene_series_change's add and remove gone.
 
 **What the stress test's edits showed when replayed for real** (`host-local/test/story-edits.test.ts`, on a copy of the story with its beats renamed chip, fetch, load, adc, store, memory-map, stack):
+
 - **The intro before chip** is refused as the design expected: chip's step 2 adds "cpu" again. The step (about 400 characters) is quoted whole in the proposed fix, and the proposal, sent beside the intro, commits.
 - **Removing adc does not break store's checks.** adc removes its own tokens ("tA", "t3") before it ends, and store references nothing adc adds. The coordinator's note that it "breaks b5's remove of tA" does not hold on this story. What breaks is what a listener hears: load ends "moved on to the next opcode, hex sixty-nine" and store begins "Hex 8D is S T A absolute"; store also says A holds eight, which only adc made true. That is exactly what the seam in the answer shows, and the test fixes it in the same set with edits to load and store. The refusal with its proposed fix is exercised instead on removing memory-map, whose nodes stack removes, focuses and pulses: the proposal takes those steps out in stack's own numbering, and the refusal that follows names what stack still places on them.
 - **Moving memory-map and stack before fetch** is refused: fetch and the beats after it use nodes that left with the scene memory-map opens. The refusal names them and proposes `"scene": {"name": "main", "carry": [...]}` for fetch, as an edit inserting it before `"script"`; the carry lists the main scene's top-level nodes that are missing (a layout's items come with it). Sent with the moves, the proposal commits.
@@ -2952,6 +3222,7 @@ What reading them changed: the stale layout (above); junction dots at the wrong 
 - **Undo twice** walks back the last two change sets; every beat returns as it was but for its commit time.
 
 **Decisions left to the code, and why:**
+
 - **A beat brought back by undo takes a new commit time.** Viewer events are tied to a beat's commit; with names reusable, events on a later beat of the same name, undone, would otherwise attach to the one restored. It costs the restored beat its own record of plays, which is the safe side.
 - **A poster whose beat is removed is forgotten,** and undo brings it back with the beat. A poster names a beat by name only, so without this a later beat taking the name would stand for the story. Replacing a beat keeps its poster, as before.
 - **Replies are remapped** on every structural change: a reply is kept as the index of the first beat it added, so the beat at that index is found again where it now is. A moved beat keeps its reply tag and its commit time; an inserted or replaced one takes the current reply's, so a reply's in-chat view plays what that reply wrote.
@@ -2966,6 +3237,7 @@ What reading them changed: the stale layout (above); junction dots at the wrong 
 **Questions left open**, answered after review (below): a move to the end, edits to a listed draft, and whether undo history is bounded.
 
 **Tests:**
+
 - `core/test/change-set.test.ts` (7): reading operations and their refusals, the order a set leaves (slots, inserts before a removed or moved beat, several before one id, moves into each other's slots), one operation per beat, slugs and their suggestions, the next bN, the set in words.
 - `host-local/test/story-edits.test.ts` (23): the stress test's five edits on the 6502 copy, refusals and the proposals that then commit; removal then reuse of a name, then undo twice, audio back and no viewer event inherited; slugs refused with a suggestion; bN after a removal; positions as the story stood; story fields alone with no beat re-committed and nothing replayed, a poster sent alone, a poster forgotten with its beat and brought back by undo; a component used before its first use; drafts of change sets drawn by scene_frame and scene_film and committed whole, a single insert revised by edits, a single beat drafted with a slug; viewers told the whole order; the answers over MCP, with no scene_remove_beat or scene_reset listed and scene_series_change's add pointing to `story.series`.
 - `mcp/test/worker.test.ts` gained a hosted case: an insert and a move as one set by name, a removal, the object evicted, two undos from storage, and story fields alone.
@@ -2977,6 +3249,7 @@ What reading them changed: the stale layout (above); junction dots at the wrong 
 **Left:** narration-on-request has not reached main yet, so this branch does not merge it; inserted beats are voiced as new beats today, and that rule moves to the branch's switch when it lands.
 
 **After review (the coordinator's decisions, 2026-12-11):**
+
 - **A move without `"before"` goes to the end,** as a beat with no place appends, after any appends listed before it; one already last is refused saying so. The manual teaches it in one clause.
 - **A listed draft takes `"edits"` beside its id,** as one beat does: each edit goes to the operation whose JSON holds its `"old"` (`"step"` scoping it within that operation's beat), to every one with `"all": true`; an `"old"` that several operations hold is refused naming each and the steps it matched (`"old" occurs in beats[0] ("replace": "load"); beats[1] ("replace": "store"): include more of the text around it…`). Sending the list again still works.
 - **Undo history stays unbounded.** Measured on the 6502 story with its real lines (audio keys and timing), whose record is 85 KB: the intro with chip's handover keeps 15.5 KB (chip's entry), removing adc 10.4 KB (adc's entry), the three-beat fix 36.4 KB (three entries); 62 KB for the three, the record then 139 KB. A change keeps about the size of the beats it displaced, timing included, so a story edited heavily grows by its beats' size per change set.
@@ -2984,6 +3257,7 @@ What reading them changed: the stale layout (above); junction dots at the wrong 
 - **One cause, said once:** when a new beat of a set is refused, the later beats that fail only for want of a node it adds are named in one line (`two, three use "a", which beats[1] (a new beat "zero" inserted before two) adds: they hold once that operation does`) instead of each failure repeated.
 
 **The site's series page after the merge (2026-12-11).** A run of the hosted e2e `series-owner.e2e.ts` on `change-sets-merged` was reported failing 4 of 5: on the series' page, More showed only "Remove from series…" where "Move down" was expected, read as Add stories not adding. The suspect was the deletion of scene_series_change's add and remove from `core/src/series.ts`. Neither holds:
+
 - **The site never reached that code.** Add stories and Remove from series post to `/mine/series/<page>` (`site/src/pages/mine/series/[page].ts`, `add` and `remove`), which call the story service's `placeStory`, then `site/site-series.ts` `placeStory`, the studio's `placeStory` and `SeriesOps.placeRows`. `seriesChange` is called from one place, `core/src/tools.ts`, the tool. The merge changed nothing in `mcp/src/series`, `mcp/src/site`, `mcp/src/studio` or the site's islands; the removed `leaveAny`, `scrub` and the add and remove branches had no other caller. Nothing was restored.
 - **It does not reproduce.** On a fresh `pnpm build` of fd8b9e93, the e2e alone passed 5 of 5 three times in a row, and three copies run at once passed 5 of 5 each. The series unit tests (core, host-local, and mcp's series*.test.ts with security.test.ts) passed 57 of 57; check and lint exit 0. The failing run was most likely against a stale build, a dist from before the merge, or a build still being written. Its log was not kept, so this can't be confirmed.
 
@@ -2992,12 +3266,14 @@ What reading them changed: the stale layout (above); junction dots at the wrong 
 The issue: "Why Earth Has Seasons" computed an axis line by hand, the tilt's sign was undocumented, and on a squashed Orbit the equinox positions were lit from above, against the narration.
 
 **The light, from the orbit's depth.** A squashed Orbit is a circle seen from above its plane, so a planet riding it has the sun in front of it on the far side (top) and behind it on the near side (bottom). Planet worked out only the light's direction in the picture, so it lit the planet level everywhere.
+
 - It now derives the light's elevation: the orbit's points at 0° and 90° give its plane, the way to the light is split along them, and the depth component is −(along 90°)·√(1 − squash²). The light is level at the orbit's ends, asin(√(1 − squash²)) in front at the far point, and as far behind at the near.
 - How the planet knows its orbit is a general mechanism, not a Planet rule: `RenderContext.riding()` gives the node and part a node is placed along, which the evaluator already resolves. A model writes nothing new.
 - `orbit` names an Orbit for a planet set at a point of one without riding it. An explicit `elevation` still wins.
 - Orbit gains anchors `at0`, `at90`, `at180` and `at270`, its points at those degrees on the whole ellipse whatever `from` and `to` draw. Seasons diagrams put solstices and equinoxes there, and the planet reads its plane from them. Generic box names (top, right) were not available, since every node has them.
 
 **The axis and poles.**
+
 - `axis: true` (or `{length, color}`, default length 2.8 r) draws the axis behind the body, with its end at a pole facing you drawn over it, so it reads as a rod through the globe.
 - `poles: true` puts a dot on a pole facing you and N and S past the ends.
 - Anchors `north` and `south` are the poles where the surface draws them: up the axis, leaned by tilt, and foreshortened by the latitude facing you (viewFrom's projection).
@@ -3006,6 +3282,7 @@ The issue: "Why Earth Has Seasons" computed an axis line by hand, the tilt's sig
 **The tilt's sign**, now in the description: degrees counterclockwise from upright, so 23.4 leans the north pole left and −23.4 right.
 
 **Pictures** (scratchpad `i206/`): the Sun, a 0.35-squashed orbit and the Earth with tilt −23.4, axis and poles, at t = 0, 0.25, 0.5 and 0.75, in both themes. They show:
+
 - full day on the far side and night on the near side;
 - half lit from the sun's side at the ends, where the old code lit from above;
 - the axis dark on the light page.
@@ -3013,6 +3290,7 @@ The issue: "Why Earth Has Seasons" computed an axis line by hand, the tilt's sig
 The first draft named the orbit with a prop. Drawn again without it, once `riding()` was in, the pictures are the same.
 
 **Tests:** five in `celestial.test.ts`:
+
 - depth from the shade's center, r·cos e, which is 0.3 at squash 0.6, together with the night's reach, r(1 + |sin e|) behind;
 - an elevation given is kept, and `orbit` works for a planet set on an orbit without riding it;
 - Orbit's degree anchors on a partial orbit;
@@ -3027,17 +3305,17 @@ The scene suite passes, 1,523 of 1,523, and the guide budgets pass. The guide's 
 
 #181 gathered nine requests from 13 agents' feedback (2026-12-08). Each was judged against the code as it stands and the three-subjects test (PLAN.md):
 
-| Request | Decision | Why |
-|---|---|---|
-| A packet along a path, lost and reverse variants (5 of 13) | **Built:** `"lost": 0.6` on a flow | Reverse already works: a flow runs each connector from the end nearer where it has got to, so naming the far end first sends it back (the motion guide says so). A lost packet had no way to be drawn: it stops at that share of its route, at its usual pace, and fades there over the rest of the step. Networks, nerve signals and mail all lose things. |
-| A reveal or appear helper (3) | **Already there** | The add's entrances: fade, draw, grow, write, roll. |
-| A thumbnail mode for recap montages (4) | **Declined for now** | A recap is a camera move or a Magnifier over what is drawn. A mode that drops small text and scales strokes is a renderer setting, not a component, and nothing here measures what a montage needs. |
-| A brace over a list of parts (2) | **Built:** Brace's `to` takes a list | It spans their boxes together. A missing name is named, as for one. |
-| `along(points, t)` | **Declined** | Placing along a Shape's path (`{"along": "s.path"}`) covers it, keyed and drawn. |
-| A Cylinder (database) shape | **Built:** Box `shape: "cylinder"` | A drum with a lid, the text and the in/out anchors on its front. A height given is the whole drum's, otherwise it is the box's height plus lid and bottom. A Box, not a new component, so labels, captions, wrapping and Connectors all apply. |
-| A state-machine layout | **Already there** | Graph lays out cycles and self-loops ("idle->idle"). The diagrams guide now says a state machine is a Graph. |
-| Arrowheads that scale on short arrows | **Already there** | `headFor` shrinks a head on a short arrow down to MIN_HEAD, and the lint warns below that. |
-| Patching list props by key | **Declined** | Change sets with `edits` (old and new text) change one item of a list. A second patch language would be the combinatorial surface the tool review warned against. |
+| Request                                                    | Decision                             | Why                                                                                                                                                                                                                                                                                                                                                         |
+| ---------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A packet along a path, lost and reverse variants (5 of 13) | **Built:** `"lost": 0.6` on a flow   | Reverse already works: a flow runs each connector from the end nearer where it has got to, so naming the far end first sends it back (the motion guide says so). A lost packet had no way to be drawn: it stops at that share of its route, at its usual pace, and fades there over the rest of the step. Networks, nerve signals and mail all lose things. |
+| A reveal or appear helper (3)                              | **Already there**                    | The add's entrances: fade, draw, grow, write, roll.                                                                                                                                                                                                                                                                                                         |
+| A thumbnail mode for recap montages (4)                    | **Declined for now**                 | A recap is a camera move or a Magnifier over what is drawn. A mode that drops small text and scales strokes is a renderer setting, not a component, and nothing here measures what a montage needs.                                                                                                                                                         |
+| A brace over a list of parts (2)                           | **Built:** Brace's `to` takes a list | It spans their boxes together. A missing name is named, as for one.                                                                                                                                                                                                                                                                                         |
+| `along(points, t)`                                         | **Declined**                         | Placing along a Shape's path (`{"along": "s.path"}`) covers it, keyed and drawn.                                                                                                                                                                                                                                                                            |
+| A Cylinder (database) shape                                | **Built:** Box `shape: "cylinder"`   | A drum with a lid, the text and the in/out anchors on its front. A height given is the whole drum's, otherwise it is the box's height plus lid and bottom. A Box, not a new component, so labels, captions, wrapping and Connectors all apply.                                                                                                              |
+| A state-machine layout                                     | **Already there**                    | Graph lays out cycles and self-loops ("idle->idle"). The diagrams guide now says a state machine is a Graph.                                                                                                                                                                                                                                                |
+| Arrowheads that scale on short arrows                      | **Already there**                    | `headFor` shrinks a head on a short arrow down to MIN_HEAD, and the lint warns below that.                                                                                                                                                                                                                                                                  |
+| Patching list props by key                                 | **Declined**                         | Change sets with `edits` (old and new text) change one item of a list. A second patch language would be the combinatorial surface the tool review warned against.                                                                                                                                                                                           |
 
 **The manual's budget.** Box's line is in the manual, which was at 44,964 of 45,000. The cylinder's prop and sentence paid for themselves by tightening two clauses of the same description ("wraps to fit it, and the box grows taller" and "under the label, such as a source path under a module's name"): 44,995. The flow and Graph lines went to the guides.
 
@@ -3050,31 +3328,34 @@ The scene suite passes, 1,523 of 1,523, and the guide budgets pass. The guide's 
 `vizmode feedback list --new` held seven reports Claude sessions filed between 2026-12-06 and 2026-12-08 and nobody cleared. Each was reproduced on main (from fc177379) with the CLI in a temporary home made by `host-local/test/temp.ts` (`VIZMODE_TTS=off`), the original sessions copied in where their beats survived, and the pictures looked at in both themes (the session scratchpad, `fb/`). Each numbered point of a report is its own item. `scene_check` is now a draft (`scene_beat` with `"draft": true`), and the steps were translated to it.
 
 **20261205-161126 (derivatives demo, four points).** All four were fixed by ce9ebf74, committed 2026-12-06 00:14 UTC, the minute the report was filed, from the same report.
-- *Check accepted a component with top-level consts that the commit refused* ("Identifier 'X0' has already been declared"): modules ran at the top level of one shared vm context, so the second load collided. Each now runs in its own function (`host-local/src/loader.ts`; the viewer's `library.ts` wraps the same way). A component with two top-level consts and a function drafts, commits, and is used by a second beat. Test: `session.test.ts`, "commits what it checked: a component with top-level constants loads twice".
-- *No data-coordinate anchors on Plot*: Plot's `"points"` are in its own x and y and each is an anchor, `@plot.a`; `"lines"` too (math guide, GRAPHS).
-- *A line in data coordinates spilled past the plot box*: Plot's `"lines"` are clipped to the plot; a component's own drawing past its bounds is now warned of as well (783a5791, #193).
-- *A sub-part turned on by a boolean prop pops*: pieces that appear as props blend now arrive. Filmed on the session's own AttnRow with `"bars": true`: the bars fade in over 0.4 s from the word.
+
+- _Check accepted a component with top-level consts that the commit refused_ ("Identifier 'X0' has already been declared"): modules ran at the top level of one shared vm context, so the second load collided. Each now runs in its own function (`host-local/src/loader.ts`; the viewer's `library.ts` wraps the same way). A component with two top-level consts and a function drafts, commits, and is used by a second beat. Test: `session.test.ts`, "commits what it checked: a component with top-level constants loads twice".
+- _No data-coordinate anchors on Plot_: Plot's `"points"` are in its own x and y and each is an anchor, `@plot.a`; `"lines"` too (math guide, GRAPHS).
+- _A line in data coordinates spilled past the plot box_: Plot's `"lines"` are clipped to the plot; a component's own drawing past its bounds is now warned of as well (783a5791, #193).
+- _A sub-part turned on by a boolean prop pops_: pieces that appear as props blend now arrive. Filmed on the session's own AttnRow with `"bars": true`: the bars fade in over 0.4 s from the word.
 
 **20261205-163109 (text() left-aligned where Text centers).** Guide-only, done by 9b98eac9 an hour after the report: the components guide says "text() aligns left by default: pass align: "center" to center a label in a box". Changing the default would move every committed component's labels; declined for that reason.
 
 **20261205-180055 (Plot points far outside the y range).** Fixed by 8d9debda, four minutes before the report was filed from a server started earlier: a point outside the ranges is left out with a warning, and resvg's panic on a translucent mark wholly off the canvas is kept from it. On main, the session's own b6 and b7 film whole in both themes, and the one-point repro (`{x: 1, y: -50}`) draws with `point "a" lies outside the plot's x and y ranges, so it is not drawn`. The gaps in b7's curve are the author's workaround, points colored the background. Tests: `evaluate.test.ts` "a point outside a Plot's ranges is not drawn, and does not move the plot"; `session.test.ts` "draws a frame with a translucent mark far off the canvas".
 
 **20261205-224404 (major scale, seven points).**
-1. *Audio*: play steps with notes, waves, tuning, sequences with pulses, Tones bound to params, struck Tones (e86dea36 and after; the sound guide). Done.
-2. *Music components*: Keyboard, Staff, PitchClock, NumberLine (#75, #79), and clicking to play (#78). Done.
-3. *A Row at "start" whose items come later*: cb02d1a7, nine minutes after the report, checks states in the order they play; since 1e65d907 it is an error naming the steps, with the one-step add to send instead. Test: `reserved-words.test.ts`.
-4. *`story.description` on a later beat did not change it*: cb02d1a7 builds the readout after the story is applied. On main, a later beat's description, and a story-alone change set's, show in the next readout. In passing, the CLI answered a story-alone set "ok: committed b2" (its latest beat), or "committed  in" before any beat, and the same for every change set (a removal and an undo were tried): it now prints the set's own words, as scene_beat does (8b8b0901; `cli.test.ts` "a change set says what it did, not a beat it never committed", which failed before).
-5. *A snapped step:1 param warned as too quick*: cb02d1a7 leaves snaps out of the too-quick warning. The session's three snapped animates from b7 (`ease: "snap"` over "notes", "and", "octave"), rebuilt on a step:1 param under the same line, commit with no warning.
-6. *Grid rows and columns as parts*: #76, closed.
-7. *TeX that reads a param*: a Math `"tex"` may be an expression, but the expression language read every backslash in a string as an escape and dropped it, so `'\\frac{f_2}{f_1} = '` drew "fracf2f1" with no word said; only four backslashes in the JSON worked. A backslash now escapes only a backslash or a quote and stays before anything else (510454f6; `expr.test.ts` "keeps a backslash in a string but before a backslash or a quote…", failing before). No stored story had a backslash in an expression. The math guide gains the form (6523bda8). Drawn while a slider animates it, both themes.
+
+1. _Audio_: play steps with notes, waves, tuning, sequences with pulses, Tones bound to params, struck Tones (e86dea36 and after; the sound guide). Done.
+2. _Music components_: Keyboard, Staff, PitchClock, NumberLine (#75, #79), and clicking to play (#78). Done.
+3. _A Row at "start" whose items come later_: cb02d1a7, nine minutes after the report, checks states in the order they play; since 1e65d907 it is an error naming the steps, with the one-step add to send instead. Test: `reserved-words.test.ts`.
+4. _`story.description` on a later beat did not change it_: cb02d1a7 builds the readout after the story is applied. On main, a later beat's description, and a story-alone change set's, show in the next readout. In passing, the CLI answered a story-alone set "ok: committed b2" (its latest beat), or "committed in" before any beat, and the same for every change set (a removal and an undo were tried): it now prints the set's own words, as scene_beat does (8b8b0901; `cli.test.ts` "a change set says what it did, not a beat it never committed", which failed before).
+5. _A snapped step:1 param warned as too quick_: cb02d1a7 leaves snaps out of the too-quick warning. The session's three snapped animates from b7 (`ease: "snap"` over "notes", "and", "octave"), rebuilt on a step:1 param under the same line, commit with no warning.
+6. _Grid rows and columns as parts_: #76, closed.
+7. _TeX that reads a param_: a Math `"tex"` may be an expression, but the expression language read every backslash in a string as an escape and dropped it, so `'\\frac{f_2}{f_1} = '` drew "fracf2f1" with no word said; only four backslashes in the JSON worked. A backslash now escapes only a backslash or a quote and stays before anything else (510454f6; `expr.test.ts` "keeps a backslash in a string but before a backslash or a quote…", failing before). No stored story had a backslash in an expression. The math guide gains the form (6523bda8). Drawn while a slider animates it, both themes.
 
 **20261206-111332 (Callouts with expression `labels`).** Fixed by 16d5aa05, an hour after the report: names of nodes are never computed, so a computed `labels` is an error saying why and pointing to a label's own `"show": {"$": …}`, which lays out with the labels showing. On main, a constant and a conditional expression list are both refused with that error; per-label `show` drafts. Test: `callouts.test.ts` "labels computed whole are refused, naming the prop and what to do".
 
 **20261207-153235 (Checklist in a row with a width).** Still broken on main: equal cells, but a word wraps no narrower than itself, so "Evaluator" ran into the 4 after it and "Contributing" 0.44 past the frame at width 15; the suggested width (15.11, the frame's room) could not help, since the steps' words alone need 16.76 at size 0.32. Fixed at the layout (4ed4c232):
+
 - with a width, cells stay equal where the words allow, a cell whose longest word needs more takes it, and the others narrow to pay (the floor Table keeps for its columns), so no text runs past its cell;
 - a strip whose words overflow the frame even wrapped is told a size at which they fit and the width to give at it, or to run the steps down a column; the advice (0.29 with width 15.14) clears every warning;
 - a width narrower than the words need draws as wide as they need, and the warning on `"width"` says so; a column Checklist keeps the same floor.
-Pictures at 0.29/15.14 in both themes, and five tea steps at width 14 keeping equal cells. Tests in `broadcast.test.ts` (three, each failing before). The Checklist description and the diagrams guide's rundown paragraph say it.
+  Pictures at 0.29/15.14 in both themes, and five tea steps at width 14 keeping equal cells. Tests in `broadcast.test.ts` (three, each failing before). The Checklist description and the diagrams guide's rundown paragraph say it.
 
 **20261207-154715 (a carried node under a new scene's title).** Still a gap on main: the check linted each resting state from the first change on, and the end, never the opening. For a beat in the same scene the opening is the last beat's end, already told; a beat that opens a scene starts from a state no beat's end showed. Fixed (c787ce6c): a folded beat says it `opens` a scene, and the check lints the opening when it holds for at least REST before the first change, leaving what the end also shows to the end. The warning reads `as the scene opens, until "same" (step 2): node "fn": its text … overlaps the text "One function, three places" of "title"; …; it stands as carried in until then, and a step before the first line places a carried node as the scene opens`. That fix was chosen by filming: a set `"at": "start"`, even snapped, still shows the overlap until the first word (0.39 s); a step before the first line never does. The motion guide's carry line says it (6523bda8). In the same warning the monospaced text was quoted "evaluateScene ( scene , lib ra ry": the lint read word breaks from ink gaps, which a mono letter's narrow ink in its cell exceeds. Letters that carry their advance are now judged by the gap between advances (f6badfee; `lint.test.ts` "quotes monospaced words whole…"). Tests: `validate.test.ts` "a scene's opening is linted as it rests…", both failing before.
 
@@ -3087,6 +3368,7 @@ The issue: Timeline only does dated events, and eras with a marker at a continuo
 **Scale, not Timeline.** The brief first said to add spans and a marker to Timeline; the coordinator, on reading the code, corrected it: Scale already lays stages along one bar, each as wide as the values it spans, with a marker at "value" lighting the stage it is in. Spans on Timeline would have been a second way to draw that. So #207 extends Scale with what eras need, and Timeline stays dated events. No Timeline code was changed.
 
 **The props as built** (`scene/src/stages.ts`):
+
 - **Direction from the values.** The scale runs down when the first "to" given is below where its stage starts: `"from": 541` with each "to" smaller puts 541 Ma at the left and today at the right. Years run up. No `reverse` flag. A stage without "to" spans 1 the way the scale runs.
 - **The start.** The scale's "from" is now optional: it defaults to the first stage's own "from", then 0, so dynasties written with their own years need no second "from".
 - **A stage's own "from"** leaves a gap after the stage before it in its row (Zhou to −256, Qin from −221). One that starts inside the stage before it in its row is refused, naming the stage it runs into and offering another "row".
@@ -3096,6 +3378,7 @@ The issue: Timeline only does dated events, and eras with a marker at a continuo
 - **Keys.** Stages stay s1, s2, … or their "name"; with rows, each label is drawn after the marker under `labels/<stage>/label`, so "geo.s3" (a single key, which names every element keyed so) still holds its band and its label, for focus, pulse, Connectors and Callouts. "labels" is reserved as a stage name only when there are rows. "marker" is the marker's group and its anchor.
 
 **What the pictures showed, and what changed** (in the session scratchpad, `i207/`, every one in both themes; drawn with the CLI in a temporary home from `host-local/test/temp.ts`, VIZMODE_TTS=off):
+
 - **Every label fell out of its band** in the first Phanerozoic at width 13 and size 0.3: the periods are narrower than their names. Rows now default to labels of 0.26, and the picture is drawn at width 14; the six periods that still don't fit (Ordovician, Silurian, Carboniferous, Paleogene, Neogene, Quaternary) hang below.
 - **Ink on a lit band** read at 1.8:1 in the dark theme (white on light green). Measured across the palette in both themes (`contrast`, `onLight`): the page's own background color on a lit band reads 3.5 to 12, and gray-light on an unlit band 2.7 to 6, so inside labels go from gray-light to background as their stage lights.
 - **The needle struck the lit stage's label**, the one that matters, since the marker is always in the lit stage. First fix: break the needle around each label's box; at film size that read as a dashed line, since the text's line box nearly fills the band. Final fix: with rows the labels are drawn after the marker, each haloed in its band's current color, so the needle passes behind the letters as a road passes behind a map's town names.
@@ -3104,6 +3387,7 @@ The issue: Timeline only does dated events, and eras with a marker at a continuo
 - Pictures: `phanerozoic-{start,jurassic,today,film}` (eras over periods, the marker from 541 Ma to today, 7.4 s), `dynasties-{start,qin,tang,tang-zoom,film}` (dynasties with gaps under two eras, "readout": "year", over a Timeline of six dated events), `variants-rest` (rows with numbers and narrow stages, and a single descending bar with numbers and a leader).
 
 **Dated events on the same axis as eras: a Timeline that takes a range.** The first dynasties picture matched a Timeline to the Scale by hand: a Timeline sets its first and last events 0.45 in from its ends, so matching took a width of 10.718 and an origin 2.091 right of the Scale's. A model would have had to do that arithmetic. The coordinator decided: events stay Timeline's (current, upcoming, alternating labels), eras stay Scale's, and one prop composes them.
+
 - **`range: [left, right]`** on Timeline lays the dates across its whole width with no inset, the way the values run, as Scale lays its values (`rangeXs`). It refuses, by prop, an event outside the range, "breaks" (a range cuts nothing out), "spacing": "even", and a range of no length. Under a range the arrowhead reaches 0.3 past the right end, so an event at the range's end is not drawn on it; the order warning follows the range's direction, and the crowding warning, whose fixes are breaks and even spacing, is not given. Without a range a Timeline draws as before: six Timelines pinned by digest on the code before the change (`timeline-range.test.ts`).
 - **The placement that lines them up.** Measured on a Scale with "numbers", whose first number reaches past its left end: `{"origin": "dyn"}` uses the Scale's box center and was 0.038 off; `{"beside": "dyn", "side": "below", "align": "start"}` lines up boxes and was 0.29 off; without "align" 0.19 off. `{"beside": "dyn", "side": "below", "align": "start", "with": "dyn.start"}` was exact (4e-16). It lines the Timeline's box's left, which under a range is its axis's start (its texts are kept within its ends), with the Scale's `start` anchor, the bar's left end, whatever the Scale's labels and numbers do. "with": "dyn.s1" was exact too, but only while the first stage begins at the scale's start.
 - **Docs.** Timeline's description gains the range and the pairing after its first sentence, so its manual line does not grow (the manual stays at 44,964). The ERAS section gains the pairing with an example; the stages guide is 13,536 characters.
@@ -3121,11 +3405,13 @@ The issue: three of the twelve hand-built stories drew units by hand. One was a 
 **Three subjects** (PLAN.md, "What belongs in the standard library"): a unit chart is a form, the count you see one by one. It serves seat charts (a chamber, a board, a jury), stacks and jars of units (savings, doses, a budget against a limit) and samples from a distribution (hits on a screen, a Galton board, a histogram building up). All four arrangements were drawn (below).
 
 **The prop shape.** `n` (a param; fractional while it moves), `arrangement` ("hemicycle" | "grid" (default) | "stack" | "sampled"), `groups: [{count, color?, name?, label?}]` filled in order, `total`, `threshold`, and for sampled `distribution` (a density in x over `x`, default [-3, 3]), `seed` and `bins`. Also `width`, `height`, `per` (units to a row or a stack), `color` (units past every group), `empty`, `labels` and `size`.
+
 - **`total` is what holds identity.** Places are laid out for `total` units, by default the groups' counts, so drawing more units adds them and moves none, and the node's box holds still at any count. Without it a growing `n` would relay the chamber each frame. The guide says to give it whenever `n` grows.
 - **`name` keys a group and `label` shows it**, `name` doing both when it is a word, as Bar's bars do. A name with a space is refused, pointing to `"label"`. Reserved names (the chart's own keys, `unitN`, `thresholdN`) and duplicates are refused.
 - **`threshold` is Bar's** (`stages.ts` now exports `thresholdProp`, `thresholdList` and `THRESHOLD_STYLE`, and Bar uses them): a count, `{value, label?, color?}`, or a list, keyed `threshold` or `threshold1`, ….
 
 **Layouts** (`unit-chart.ts`):
+
 - **Hemicycle:** the standard parliament layout. Rows run on arcs from 0.4 of the outer radius, as few rows as hold every seat at a pitch. Each row takes seats in proportion to its length, by largest remainder. All seats are then sorted by angle, left to right, inner row first on ties, so unit k is the k-th seat by angle and a group is a wedge. 435 seats make 12 rows.
 - **Grid:** squares in rows of `per` (by default a round 5, 10, 20, 25, 50 or 100, rows no more than columns), filled from the bottom row up, rising.
 - **Stack:** discs in stacks of `per` (one stack up to 40), seen a little from above. Each disc's edge is a band from its bottom rim to its face's rim. A disc on top covers the one below's face, so only each stack's top disc draws its face.
@@ -3133,12 +3419,14 @@ The issue: three of the twelve hand-built stories drew units by hand. One was a 
 - **The top unit eases in:** a dot or square grows from its center (smoothstep), and a disc drops onto its stack from four thicknesses up. Both fade in over the first two thirds.
 
 **What a frame costs.** A moving `n` redraws every unit each frame, and the check weighs that by the numbers drawn (#199). The first cut keyed each unit as its own filled circle, 26 numbers a unit plus its style. The 435-seat chamber was then 13,179 numbers, 4.2 ms on a mid phone, over the 4 ms budget, and 2,000 samples were 8.3 ms. Now:
+
 - **Each group is one path of short strokes**, one subpath of 8 numbers per unit, with round caps for a dot and butt caps for a square, `scaleWidth` so it scales with the node. The chamber is now well under budget, with no warning.
 - **A pile's column is one dotted stroke**, its dashes a pitch apart, so 600 or 2,000 piled samples cost a few hundred numbers. The check's dash lint holds such dots to its least period, 0.06. A pile packed finer than that is drawn unit by unit instead, with a warning that names the `height` that would space it.
 - **2,000 strewn samples are still 16,007 numbers, 5.1 ms,** and the check says so. Eight numbers is the floor for a dot at an arbitrary place, and the warning is true. The guide says about 1,500 dots keep a phone smooth.
 - So **units are anchors, not keyed elements:** `unit1` … `unitN` (with `indexed: {unit: "unit"}` for `@chart.unit(k)`), in scene space for a Connector, Callouts or an expression. A focus or pulse on one rings it, as on any anchor. Groups stay keyed, so a focus on a group dims the rest and a pulse swells it. A parts listing (`parts.ts`'s `listParts`) gave every anchor, which for 2,000 units is about 40,000 characters, so a numbered run of anchors is now given by its ends, `unit1 -2.9,-1.4 … unit435 2.9,-1.4 (435)`, as keyed runs already were. A Duct's `at` anchors list shorter too.
 
 **Thresholds.**
+
 - **Grid:** the line runs across between rows. A count partway along a row steps round it, so every unit below the count is below the line.
 - **Stack:** the line runs across the stack the count reaches, at its level, and on to the label beside the chart.
 - **Both:** the label stands beside the chart, level with its line. Labels there, group names and thresholds together, are spread apart in order where they would meet. A clear band in the page's color runs beneath each line (`backing`), so a dashed line over discs reads in both themes.
@@ -3149,6 +3437,7 @@ The issue: three of the twelve hand-built stories drew units by hand. One was a 
 **Errors teach,** each by prop: no `n`, groups or `total`; more than 5,000 units (let one stand for several, or use Bar or Plot); counts past `total`; duplicate, reserved or spaced names; an unknown key in a group (strict, so `"colour"` is never dropped silently); a sampled chart without a distribution, or a distribution elsewhere; a density 0 everywhere, or one that reads what isn't a param. Warnings: `n` past `total` (naming the total to give), below 0, `per`, `bins` or `height` given where they do nothing, a density below 0, a pile too fine, `empty` on a stack.
 
 **Pictures**, drawn with the CLI in a temporary home made by `host-local/test/temp.ts` (VIZMODE_TTS=off), every one in both themes, in the session scratchpad `i203/`:
+
 - `house-*`: 435 seats, yea 290 and nay 145, cloture at 290, `cast` animated 0 to 435. Frames at 150 (and 150.5, a seat easing in) show the wedge sweeping left to right over faint empty seats.
 - `coins-*`: 30 discs stacking to a 24 threshold, with frames at 17.5 (one dropping) and films in both themes.
 - `slits-*`: 2,000 hits strewn by `cos(4x)^2 exp(-x^2/2)`, at 50 and 2,000, with films in both themes.
@@ -3156,6 +3445,7 @@ The issue: three of the twelve hand-built stories drew units by hand. One was a 
 - `grid-*`: 100 answers in three groups with labels, a threshold at 50, a stepped one at 57, 43.5 with a square growing, and a focus ringing unit 50.
 
 What reading them changed:
+
 - the hemicycle's threshold slicing seats (above);
 - the stack's threshold lost on the discs, hence the backing;
 - empty places as 26-number rings, now faint dabs at 0.3;
@@ -3163,6 +3453,7 @@ What reading them changed:
 - strewn heights shifting with `total`, since the dot's size entered them; now only the box grows by the radius.
 
 **Docs.** The diagrams guide gains a part, `diagrams/counts` (section COUNTS AS UNITS, 4,147 characters with UnitChart's full props): arrangements, `total`, thresholds, sampling, parts and anchors, and the cost of a moving count. The diagrams guide's line names unit charts. The manual's index gains UnitChart's line (n, arrangement, groups{count,color}). That is paid for in full, the manual going from 44,964 to 44,976 characters, by cutting index phrases that their components' own lines already say:
+
 - "who sends what to whom in order (sequence diagrams)" to "sequence diagrams";
 - "labeled figures";
 - "a live close-up of a small part" (Magnifier's line);
@@ -3171,6 +3462,7 @@ What reading them changed:
 - the 3d line's "(a twisted ladder, a coil, a screw thread)" (Helix's line).
 
 **Tests:** `scene/test/unit-chart.test.ts` (11):
+
 - counts per group, past the groups and with none;
 - identity, explicitly: for the hemicycle, grid and sampled, at counts 1 through 2,000, every unit drawn at a smaller count stands at the same point in the same group at every larger one, the box holds still, and the anchors name every place;
 - discs and pile columns only grow;
@@ -3185,6 +3477,7 @@ What reading them changed:
 The guide-page budgets, key props, Bar's own tests (stages, computed), check and lint all pass.
 
 **Not verified:** the player in a real browser (frames and films come from the server's renderer). The dotted pile and the round-capped dabs are standard canvas and SVG strokes, but no browser was opened. Light-theme gold discs read brown, as the theme maps gold, though plainly.
+
 ## Molecule: ball-and-stick molecules in 3D, shaped by VSEPR (#202; 2026-12-12)
 
 The issue: three sessions explaining why a molecule is bent (…ee98c7b3, …62fb0f1e, …771bc43c) each rested every beat on an 80-line component of their own, with the lone pairs flat at a fixed spread and the tetrahedron the narration named never shown. Branch `worktree-agent-aa14775f3b9ba792d`, from fc177379.
@@ -3192,6 +3485,7 @@ The issue: three sessions explaining why a molecule is bent (…ee98c7b3, …62f
 **Three subjects** (PLAN.md, "What belongs in the standard library"): ball and stick is the form a whole field draws its molecules in, like a schematic or a map, and serves at least molecular shape and bonding (VSEPR, bond angles, hybridization), polarity and what follows from it (partial charges, bond and net dipoles, why one molecule is polar and its look-alike is not), and organic structure (chains, rings, aromatic bonds, the lone pairs on a functional group), each drawn below.
 
 **The prop shape: the author states what they know, and the component derives the geometry** (the coordinator's decision).
+
 - **The VSEPR form** is a center, its ligands and its lone pairs: `{"center": "O", "ligands": ["H", "H"], "lonePairs": 2}`. Ligands plus lone pairs, the steric number, give the electron geometry (2 linear to 6 octahedral), and the lone pairs take their places first: every shape of 2 to 6 domains, 15 in all with one ligand's (`vsepr` in `scene/src/molecule.ts`). A ligand is `"H"` or `{"element", "order", "name"}`, with order 1, 1.5, 2 or 3; ligands are named by element and order, H1, H2, Cl1, unless named, and the center by its symbol.
 - **`angle`** sets a real bond angle over VSEPR's ideal where lone pairs bend the bonds, and means the angle a textbook quotes for that shape: bent and trigonal pyramidal, between bonds; see-saw, between the equatorial bonds; T-shaped, each axial bond from the stem; square pyramidal, apex to base. A bent molecule of four domains spreads its lone pairs as far beyond the tetrahedral angle as its bonds are squeezed under it. On a shape whose angles VSEPR fixes, it is refused, naming the angle fixed and the shapes it bends.
 - **The second form** is `"atoms": [{"name", "element", "at": [x, y, z], "lonePairs"?}]` in ångströms with `"bonds": [{"a", "b", "order"}]`. An atom's lone pairs are placed as VSEPR would: as far from its bonds and each other as they go, by letting them repel over the sphere (`placePairs`). Started in the bonds' plane, two lone pairs beside two bonds stayed there, balanced at 81° from a bond; they now start spread across that plane, and settle at 108° from each bond and 115° apart. Coordinates are read as a molecule file gives them, x right, y up, z toward the viewer, so a flat molecule written with z = 0 faces the viewer: read as the 3D components' world (z up), the first methanol drawn showed its O–H edge on and its hydrogens stacked.
@@ -3202,6 +3496,7 @@ The issue: three sessions explaining why a molecule is bent (…ee98c7b3, …62f
 **The default view.** Every shape is drawn in a frame turned so that yaw 0, pitch 15 shows it as it is usually drawn, which matters because most authors write a yaw param starting at 0. First drawn at yaw 25, the trigonal pyramid's back hydrogen hid behind a front one, and seen square on a bent molecule's two lone pairs lie one behind the other. Now: a bent molecule is turned 25° so its lone pairs stand side by side while its bond angle reads nearly true (99.5° on screen for 104.5°); a tetrahedron and a pyramid stand on a tripod with one leg to the front; the trigonal bipyramid's family is tilted 20° toward the viewer (25° for a T and a linear one, whose lone pairs lie nearly along the line of sight); the octahedron's family is turned 25° and tilted 10° so its square shows as one; one bond with three or more lone pairs is turned 35°, looking a little along the bond, so the pairs fan out round it.
 
 **Drawing.** Every part is drawn in depth order, farthest first, so turning keeps every overlap right.
+
 - **A ball** is a lit sphere, a radial gradient from a highlight up and left to a limb 30% darker, under a ring of ink; its element's letter, dark on a light ball and light on a dark one, fades out as a nearer ball comes over it (a half-covered letter warned as text running out of the ball in front; methanol's back hydrogen).
 - **A stick** runs from where it enters one ball to where it enters the other, so a ball in front covers its end and one behind shows it entering, colored half and half by its atoms and shaded across, with ink edges. A double or triple bond's sticks are offset on screen, so they read as two or three from every side; an aromatic bond's second is dashed.
 - **A lone pair** is a lobe: a bulb and the cone to it from where it leaves its atom's ball, with its two electrons, translucent in `pairColor` (purple). Its size follows its atom's bonds (the bulb's middle at 0.75 of their mean length, its radius 0.28 of it): first sized in ångströms past the ball, xenon's lone pairs hid inside its ball. Its outline stops at its own ball's edge, so where a lobe leans toward the viewer its tint lies over the ball but no line crosses the atom's letter (warned as a line through the "O").
@@ -3219,6 +3514,7 @@ The issue: three sessions explaining why a molecule is bent (…ee98c7b3, …62f
 **Cost.** A frame of the busiest molecule drawn (bent, with lone pairs, an arc, charges, both dipoles and the polyhedron) evaluates in a median 5.7 ms, the octahedral one with its polyhedron in 2.0 ms.
 
 **Pictures**, drawn with the CLI in a temporary home made by `host-local/test/temp.ts` (VIZMODE_TTS=off), every one in both themes, in the session scratchpad `i202-final/`:
+
 - `water-*`: a central O with two hydrogens and two lone pairs at 104.5°, its arc and value, charges and the net dipole; dark, light, and turned by yaw (−60, 0, 60, 120), the arc gone edge on;
 - `water-film-*`: a film of a beat: the polyhedron fading in, the angle squeezed from 109.5° to 104.5° with its value following, a focus on one lone pair, then a turn to yaw 120;
 - `ammonia-*`, `methane-*`, `co2-*`, `sf4-*`, `clf3-*`, `xef4-*` (each also turned by yaw), and `bf3-*`, `so2-*`, `hf-*`, `pcl5-*`, `brf5-*`, `sf6-*`, `xef2-*`: every steric number from 2 to 6 and every lone-pair shape the brief named, with arcs, the polyhedron, charges, double bonds and dipoles among them;
@@ -3231,6 +3527,7 @@ What reading them changed, each told in its place above: the default view and ea
 **Checks:** lint exits 0. Only the touched tests ran, as the coordinator asked: before the merge of main, molecule (11), circuit (13) and matter (22) in scene and guide-pages, guides and key-props in core (27), 73 of 73, with pnpm check clean; after it, molecule, circuit, unit-chart and the same three in core, 63 of 63. After the merge pnpm check fails in one file it brought, `scene/test/box-shapes.test.ts` (`{center: number[]}` is not a Place, lines 42 and 49), identical on main and untouched here.
 
 **Left, and unverified:**
+
 - Not looked at in the browser viewer, in-chat or hosted: only the CLI's frames and films. The viewer bundle needs `pnpm build` to carry the component.
 - A `set` that changes the shape, as a lone pair taking a ligand's place, morphs by key between two frames that may be turned differently (a tetrahedron's and a bent molecule's); not drawn.
 - The net dipole sums the bond dipoles alone, by Δχ; a lone pair's own contribution is left out, so where it decides the answer (a pyramid with electronegative ligands) the arrow is the bonds' sum, not the measured dipole.
@@ -3244,6 +3541,7 @@ The issue: "Plate tectonics" (…566fa5a2, …3944ced6) hand-traced and hand-rot
 **The sphere, shared.** Planet's orthographic view (`viewFrom`), its hemisphere clipping (`clipToDisc`), its Douglas–Peucker and ring area moved to `scene/src/sphere.ts`, which both import; Planet draws as before (celestial tests unchanged). New there: `unviewFrom`, `clipLineToDisc` (a line's runs on the near side, nothing along the limb), `rotationAbout(pole, angle)` (Rodrigues, counterclockwise seen from above the pole, as Euler rotations are given), `aroundSmaller` (winds a ring counterclockwise round the smaller region it bounds: an author's outline may run either way, and clipToDisc closes along the limb by winding), and `sphericalMiddle`.
 
 **The props as built.**
+
 - `"projection": "globe"`, orthographic. `"center": [lon, lat]` is the point facing you, default [0, 0]; a param in it turns the globe (`[{"$": "lon"}, 20]`). Size: no "scale", the whole globe fills the smaller of "width" and "height" (height defaults to width: square); "scale" keeps its one meaning on every projection, a degree of latitude's length at the center (so r = scale·180/π, and the same center and scale show the same region at the same size flat or round); a "view" turns the globe to the region's middle and grows it until the region's edge fills the frame. Considered and refused: "scale" as the radius on a globe only, one prop with two meanings.
 - On a globe everything draws on the near side only: the sea is the disc, land, lakes, rivers, the grid (meridians meeting at the poles), territories, lines and labels cut at the limb, and the limb drawn in the coast's color. Lines are straight in lon/lat as a flat map draws them (densified a degree apart), or great circles with "geodesic"; "drawn" trims by length over the sphere, behind or not.
 - **A place or territory behind the globe** is anchored on the globe's edge, the way it lies: a Connector or Callout to it stops at the outline rather than crossing the near side, and a hidden territory's name is not drawn (its fill keeps its mark, empty, so it comes back round as itself). Considered: the point seen through the globe (a Dot there would sit on the wrong country) and dropping the anchor (a reference to it would fail mid-turn). Not solved: a Dot placed at a hidden place still shows, on the edge; nothing tells a node an anchor is hidden.
@@ -3258,6 +3556,7 @@ The issue: "Plate tectonics" (…566fa5a2, …3944ced6) hand-traced and hand-rot
 **Unchanged maps.** `map-globe.test.ts` hashes everything four maps drew before (marks, paths, paints, box, anchors, parts: a region with territories, labels, rivers, grid, lines, places; a Mercator world; a Pacific view across 180° with a territory and a geodesic; a centered map with colors and named rivers) against digests taken on 473c5821. All identical.
 
 **Pictures** (scratchpad `i205/`, CLI in a temporary home from `temp.ts`, VIZMODE_TTS=off, every one in both themes):
+
 - `globe-*`: a globe with grid, rivers, a Tokyo–Lima geodesic and Dots, its center's longitude animated -30 to 150; film and still.
 - `india-*`: Africa and India on a globe, India turned about an Euler pole in Africa ([30, 0]) from -50° to 0, a Callout on "map.india" following it north.
 - `seam-*`, `seam2-*`: Africa turned about [-20, 75] on an equirect world, across 180° and back on the other side; `seam2` the two-Map overlay.
@@ -3275,15 +3574,15 @@ On branch `worktree-agent-a52b75cdfe0c061e7`, from main at fc177379, with main m
 
 ### Sizes
 
-| | before | after |
-|---|---|---|
-| the manual, characters | 44,999 | 30,899 |
-| the manual, tokens (count_tokens, Sonnet 5.5) | 16,944 | 11,751 (at 30,871 characters, before the poster sentence's last words) |
-| `MANUAL_BUDGET` | 45,000 | 32,000 |
-| COMPONENTS | 14,864 (5 signatures, 75 lines of key props and first sentence) | 11,935 (12 signatures, 9,856; the rest by name) |
-| GUIDES (the index) | 5,232 | 1,432 |
-| WORKFLOW / EDITING / BEAT / NODES | 4,902 / 1,912 / 7,155 / 3,900 | 3,181 / 837 / 3,961 / 2,516 |
-| EXPRESSIONS, STYLE, EXAMPLE | 2,944, 620, 1,847 | unchanged |
+|                                               | before                                                          | after                                                                  |
+| --------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| the manual, characters                        | 44,999                                                          | 30,899                                                                 |
+| the manual, tokens (count_tokens, Sonnet 5.5) | 16,944                                                          | 11,751 (at 30,871 characters, before the poster sentence's last words) |
+| `MANUAL_BUDGET`                               | 45,000                                                          | 32,000                                                                 |
+| COMPONENTS                                    | 14,864 (5 signatures, 75 lines of key props and first sentence) | 11,935 (12 signatures, 9,856; the rest by name)                        |
+| GUIDES (the index)                            | 5,232                                                           | 1,432                                                                  |
+| WORKFLOW / EDITING / BEAT / NODES             | 4,902 / 1,912 / 7,155 / 3,900                                   | 3,181 / 837 / 3,961 / 2,516                                            |
+| EXPRESSIONS, STYLE, EXAMPLE                   | 2,944, 620, 1,847                                               | unchanged                                                              |
 
 The brief's target was about 25,000. The core signatures alone are 9,856 characters: twelve components, chosen by use (below), and the coordinator's later word was that the core stays inline in full, so a typical first beat needs no lookup. Prose went from about 24,900 characters to about 19,600.
 
@@ -3292,24 +3591,24 @@ The brief's target was about 25,000. The core signatures alone are 9,856 charact
 Component uses were counted over the stories on this computer: the 43 sessions in `~/.vizmode/sessions`, the 85 stories models wrote in the series eval's runs (`~/.vizmode/series-eval`, written from the manual), and the repo's two (`site/stories/sessions/protein-dialog`, `host-local/test/fixtures/story-6502`), 130 stories in all. The review eval's 52 stories are hand-written fixtures for the abuse filter, Text and Dot alone, and were left out. The columns are the stories using it, the stories whose first beat uses it, and its nodes.
 
 | component | stories | first beats | nodes |
-|---|---|---|---|
-| Text | 63 | 55 | 450 |
-| Dot | 49 | 39 | 121 |
-| Box | 43 | 27 | 519 |
-| Connector | 27 | 13 | 174 |
-| Math | 27 | 18 | 76 |
-| Row | 25 | 13 | 54 |
-| Slider | 25 | 6 | 31 |
-| Arrow | 22 | 12 | 114 |
-| Column | 22 | 5 | 43 |
-| Callouts | 21 | 18 | 33 |
-| Shape | 17 | 9 | 33 |
-| Line | 15 | 8 | 30 |
-| Code | 12 | 3 | 26 |
-| Grid | 9 | 1 | 14 |
-| Plot | 9 | 5 | 11 |
-| Cycle | 8 | 2 | 8 |
-| Group | 6 | 0 | 13 |
+| --------- | ------- | ----------- | ----- |
+| Text      | 63      | 55          | 450   |
+| Dot       | 49      | 39          | 121   |
+| Box       | 43      | 27          | 519   |
+| Connector | 27      | 13          | 174   |
+| Math      | 27      | 18          | 76    |
+| Row       | 25      | 13          | 54    |
+| Slider    | 25      | 6           | 31    |
+| Arrow     | 22      | 12          | 114   |
+| Column    | 22      | 5           | 43    |
+| Callouts  | 21      | 18          | 33    |
+| Shape     | 17      | 9           | 33    |
+| Line      | 15      | 8           | 30    |
+| Code      | 12      | 3           | 26    |
+| Grid      | 9       | 1           | 14    |
+| Plot      | 9       | 5           | 11    |
+| Cycle     | 8       | 2           | 8     |
+| Group     | 6       | 0           | 13    |
 
 Then come Icon and Staircase (4 stories); Blob, Checklist and Keyboard (3); Toggle, Scatter, Page, Scale, Tiers and Sun (2); and Dimension, Tone, Quadruped, Person, PitchClock, Bubble, Timer, Table, Brace and Graph (1). 41 components were never used. Most stories predate most components (Circuit, Map, Molecule, UnitChart), so the count favors the old ones.
 
@@ -3328,6 +3627,7 @@ Then come Icon and Staircase (4 stories); Blob, Checklist and Keyboard (3); Togg
 ### Search
 
 `scene_guide {"search": "…"}` searches the manual and the guides; with `topic` as well it is refused ("give "topic" or "search", not both"). It lives in core (`search.ts`), so the local server, the hosted one and the sandbox answer alike; `model-text.test.ts` now compares four searches across them.
+
 - **Sections:**
   - the manual's, but its component list and guide index;
   - every guide page's, cut at their capital headings and filed under the page that holds them;
@@ -3354,6 +3654,7 @@ Then come Icon and Staircase (4 stories); Blob, Checklist and Keyboard (3); Togg
 ### The eval: `pnpm --filter @vizmode/mcp manual-eval`
 
 `mcp/scripts/manual-eval.ts` is built on the series eval.
+
 - **The server:** `vizmode serve` in a temporary home (`host-local/test/temp.ts`), with `VIZMODE_TTS=off`, both keys taken out of its environment, and a client named claude-ai, so scene_show is listed.
 - **The prompts** (`mcp/eval/manual-cases.json`): 12, each a conversation's first message. They are DNS, the derivative of sin, binary search, a bill becoming law, the printing press, a spinning top, a neuron, salt dissolving, a differential, compound interest, the moon's phases, and major and minor chords.
 - **The arms:** "before" serves scene_guide as it was at 48047bf8 (its description and topic, no search, the whole manual: `manual-before.json`); "after" is the branch.
@@ -3363,26 +3664,26 @@ Then come Icon and Staircase (4 stories); Blob, Checklist and Keyboard (3); Togg
 
 **Round 1** ran 2 runs a case and arm. It stopped at its $10 budget, so the moon's second runs and chords did not run: 21 runs an arm.
 
-| case | before 1 | before 2 | after 1 | after 2 |
-|---|---|---|---|---|
-| dns | refused | warned (2) | clean | refused† |
-| derivative | warned (2) | warned (7) | refused† | refused |
-| binary-search | clean | clean | refused | clean |
-| bill | warned (1) | refused† | refused | cut off |
-| printing-press | refused | warned (2) | refused | warned (12) |
-| spinning-top | clean | warned (4) | refused† | warned (3) |
-| neuron | warned (1) | refused† | clean | refused† |
-| salt | refused† | warned (1) | cut off | refused |
-| differential | cut off | cut off | cut off | clean |
-| compound-interest | clean | refused† | refused | refused |
-| moon-phases | refused | – | warned (1) | – |
+| case              | before 1   | before 2   | after 1    | after 2     |
+| ----------------- | ---------- | ---------- | ---------- | ----------- |
+| dns               | refused    | warned (2) | clean      | refused†    |
+| derivative        | warned (2) | warned (7) | refused†   | refused     |
+| binary-search     | clean      | clean      | refused    | clean       |
+| bill              | warned (1) | refused†   | refused    | cut off     |
+| printing-press    | refused    | warned (2) | refused    | warned (12) |
+| spinning-top      | clean      | warned (4) | refused†   | warned (3)  |
+| neuron            | warned (1) | refused†   | clean      | refused†    |
+| salt              | refused†   | warned (1) | cut off    | refused     |
+| differential      | cut off    | cut off    | cut off    | clean       |
+| compound-interest | clean      | refused†   | refused    | refused     |
+| moon-phases       | refused    | –          | warned (1) | –           |
 
 † Refused only for `"draft": "true"`, written as a string. "Cut off" means the model's thinking ran through the 24,000 output tokens before it wrote a beat.
 
-| arm | runs | clean | warned | refused (of them †) | cut off | lookups before the beat | input tokens to the beat | output tokens | cost |
-|---|---|---|---|---|---|---|---|---|---|
-| before | 21 | 4 | 8 | 7 (4) | 2 | 2.7 | 124,810 | 16,167 | $5.14 |
-| after | 21 | 4 | 3 | 11 (4) | 3 | 2.6 | 110,040 | 18,508 | $5.47 |
+| arm    | runs | clean | warned | refused (of them †) | cut off | lookups before the beat | input tokens to the beat | output tokens | cost  |
+| ------ | ---- | ----- | ------ | ------------------- | ------- | ----------------------- | ------------------------ | ------------- | ----- |
+| before | 21   | 4     | 8      | 7 (4)               | 2       | 2.7                     | 124,810                  | 16,167        | $5.14 |
+| after  | 21   | 4     | 3      | 11 (4)              | 3       | 2.6                     | 110,040                  | 18,508        | $5.47 |
 
 - **Lookups** are mostly the components guide. The manual tells a first beat to draw the thing with a component of its own, so 16 of 21 runs before and 19 of 21 after read `components` and `components/writing`. Beside those:
   - before: 0 lookups in 4 runs, 1 in 13, and more in 4 (mean 1.19);
@@ -3394,12 +3695,14 @@ Then come Icon and Staircase (4 stories); Blob, Checklist and Keyboard (3); Togg
   - Only the poster traces to what left the manual: its sentence "no "beat": this one".
 
 **What was put back or fixed:**
+
 - **The poster's sentence**, shortened, in the BEAT story line: the poster is in a beat committed or this one, never a beat still to come.
 - **`beside` fixes both axes**, now on its line in NODES: "align" or "with" sets the other, never a second relation. The old manual did not say it either; the diagrams guide did.
 - **`"draft": "true"`** written as a string now drafts as `true` does (session.ts). 8 of the 42 first beats in round 1 were refused for it, in both arms alike, and no draft is ever named "true". The test is in `host-local/test/drafts.test.ts`.
 - A refused first beat's guide line names search.
 
 **Round 2** ran the after arm alone, with the put-backs and the draft fix in, 1 run a case, for $3.02:
+
 - binary-search came out clean;
 - dns, bill and printing-press were warned, one warning each: a 0.3 s animate, a label past the frame's edge, and a node 0.23 from the top;
 - spinning-top, moon-phases and chords were refused: `origin` outside `place`; an "at" list one word short, with a poster again naming a later beat; and a node placed beside one added later;
@@ -3409,6 +3712,7 @@ Then come Icon and Staircase (4 stories); Blob, Checklist and Keyboard (3); Togg
 The last poster wording ("never a beat still to come") was written after this round and is unmeasured.
 
 **What the numbers say:**
+
 - **Tokens:** the summary reads 31% fewer tokens up front and about 12% fewer input tokens up to the first beat, with fewer lookups beside the components guide.
 - **First-try quality is not better:**
   - beats that passed the check (clean or warned) were 12 of the 19 sent before and 7 of the 18 sent after in round 1, and 4 of 7 in round 2;
@@ -3419,16 +3723,19 @@ The last poster wording ("never a beat still to come") was written after this ro
 - **The decision:** the final manual is the summary, with the two put-backs.
 
 **Spend:** about $13.8 in all:
+
 - round 1: $10.62;
 - round 2: $3.02;
 - a first launch of round 1, stopped during its first run so it could run in parallel: its one call's cost went unrecorded, a few tens of cents at most.
 
 **scene_library's `names` beside search.** Models reach for whichever the manual names:
+
 - before: 3 scene_library `names` calls in 21 runs, and no search, since there was none;
 - after: 7 searches in 21 runs (Icon twice, Dots, Timeline, Planet, and two in words), and no scene_library;
 - round 2: 2 searches, and one scene_library `names` call (Dots and Map, after the maps page).
 
 For standard components, search gives what `names` gives, plus the section that teaches the component. Only scene_library:
+
 - lists the session's components, with its own components' hashes and sizes and the data they import;
 - gives one of its own components' source, or part of it (`lines`, `find`);
 - gives several of the session's own components' props at once (`props: true`).
@@ -3436,6 +3743,7 @@ For standard components, search gives what `names` gives, plus the section that 
 Search reads only the standard components (library version 0), never the session's own.
 
 **Tests:**
+
 - `core/test/search.test.ts`, 7 tests:
   - every component is found by name, first, with its whole signature and where it is taught;
   - several names come in order;
@@ -3453,6 +3761,7 @@ Search reads only the standard components (library version 0), never the session
 112 targeted tests pass; check and lint are clean.
 
 **Left, and unverified:**
+
 - The eval is small: one model, 12 prompts, 2 runs (1 in round 2), and 3 to 5 runs an arm cut off at the output limit. A larger run (4 runs a case, 32,000 output tokens) would cost about $25 and would settle whether first-try quality differs.
 - The final poster wording was not measured.
 - STATUS.md still says the manual sits at its 45,000-character budget. vizmode.ai/docs' line for scene_guide now names search.
@@ -3463,27 +3772,27 @@ The coordinator asked for the eval priced above, then for the causes of failed f
 
 **The settling run** compared the whole manual with the summary, with the put-backs and the last poster wording in. It ran 4 runs a case and arm, Sonnet 5.5, 32,000 output tokens, and everything else as round 1, for $24.16. `"draft": "true"` was accepted in both arms by then, since it is the server's.
 
-| arm | runs | clean | warned | refused | cut off | lookups before | input tokens to the beat (mean / median) | cost | cost per clean beat |
-|---|---|---|---|---|---|---|---|---|---|
-| before | 48 | 21 | 11 | 15 | 1 | 2.9 | 133,924 / 123,449 | $12.22 | $0.58 |
-| after | 48 | 14 | 14 | 18 | 2 | 2.5 | 106,721 / 96,326 | $11.94 | $0.85 |
+| arm    | runs | clean | warned | refused | cut off | lookups before | input tokens to the beat (mean / median) | cost   | cost per clean beat |
+| ------ | ---- | ----- | ------ | ------- | ------- | -------------- | ---------------------------------------- | ------ | ------------------- |
+| before | 48   | 21    | 11     | 15      | 1       | 2.9            | 133,924 / 123,449                        | $12.22 | $0.58               |
+| after  | 48   | 14    | 14     | 18      | 2       | 2.5            | 106,721 / 96,326                         | $11.94 | $0.85               |
 
 Per case, clean beats before / after, with C clean, w warned, R refused and x cut off:
 
-| case | before | after | clean before | clean after |
-|---|---|---|---|---|
-| dns | wCCC | RRCC | 3 | 2 |
-| derivative | wwwR | wRww | 0 | 0 |
-| binary-search | RRCC | CRRC | 2 | 2 |
-| bill | wCCC | CRwR | 3 | 1 |
-| printing-press | wwRR | wCRw | 0 | 1 |
-| spinning-top | RwCw | wRww | 1 | 0 |
-| neuron | RwRC | RwCC | 1 | 2 |
-| salt | CCCR | wCwR | 3 | 1 |
-| differential | CxCC | xCxR | 3 | 1 |
-| compound-interest | wCCC | CCww | 3 | 2 |
-| moon-phases | RRRR | RRRR | 0 | 0 |
-| chords | RCCR | RCCR | 2 | 2 |
+| case              | before | after | clean before | clean after |
+| ----------------- | ------ | ----- | ------------ | ----------- |
+| dns               | wCCC   | RRCC  | 3            | 2           |
+| derivative        | wwwR   | wRww  | 0            | 0           |
+| binary-search     | RRCC   | CRRC  | 2            | 2           |
+| bill              | wCCC   | CRwR  | 3            | 1           |
+| printing-press    | wwRR   | wCRw  | 0            | 1           |
+| spinning-top      | RwCw   | wRww  | 1            | 0           |
+| neuron            | RwRC   | RwCC  | 1            | 2           |
+| salt              | CCCR   | wCwR  | 3            | 1           |
+| differential      | CxCC   | xCxR  | 3            | 1           |
+| compound-interest | wCCC   | CCww  | 3            | 2           |
+| moon-phases       | RRRR   | RRRR  | 0            | 0           |
+| chords            | RCCR   | RCCR  | 2            | 2           |
 
 - **Quality.** The summary is not better, and leans worse:
   - clean first beats were 21 of 48 against 14 of 48 (Fisher's exact test, p = 0.20);
@@ -3498,23 +3807,24 @@ Per case, clean beats before / after, with C clean, w warned, R refused and x cu
 
 **Why first beats fail**, over all 150 first beats sent or cut off in rounds 1 and 2 and the settling run. Each cause counts the beats refused or warned for it, once a beat.
 
-| cause | beats (before / after) | example | where the fix belongs |
-|---|---|---|---|
-| a key in the wrong place: `"at": "start"` on a line (6), `"place"` on an add step (2), `"origin"` or `"scale"` on the node (3), `"over"` inside `"play"` (3) | 14 (6 / 8) | `script[0] (say): unknown key "at"` (the line was `{"say": "…", "at": "start"}`) | accepting what was written, where it means one thing; `scale` on a node left for its message |
-| `"draft": "true"` as a string | 8 (4 / 4) | `draft: this story has no draft "true"` | accepting it (done earlier) |
-| a poster naming a beat still to come | 7 (2 / 5) | `story.poster.beat: there is no beat "slope"` | accepting it: the poster stands once that beat commits |
-| a timing word not in its line, or an occurrence it lacks | 5 (2 / 3) | `"https" is not a word of line l2`; `"sorted#2": line l2 has "sorted" only 1 time` | the model's; a phrase that is in the line could anchor at its first word (proposed, not made) |
-| a node or part named before the step that adds it | 4 (2 / 2) | `node "moon": is placed relative to "orbit.path", but there is no such node; … it plays before step 4` | the model's; the error already says which step to move |
-| an `"at"` list a word short or long | 3 (2 / 1) | `"at" lists 3 words for 4 items` | the model's; the error names the fix |
-| a Callouts label to several parts without its `key` | 3 (0 / 3) | `a label to several parts has no one part to be keyed by, so give it a "key"` | the summary's: Callouts' full signature now advertises several parts; the description says the key is needed |
-| a component's own code: params it reads that the beat never declares, a syntax error | 2 (1 / 1) | `prop "spike": reads unknown param "spike"` | the model's |
-| `"cite": null` on a line | 2 (1 / 1) | `script[2].cite: the id of a source in "story": {"sources"}` | accepting it |
-| two relations fixing one axis | 2 (1 / 1) | `place {"at": "right"} fixes x, but {"beside": …} already fixes x` | the manual's (now on `beside`'s line) and the error's, which says it |
-| one each | | a clock param animated, a set naming a param, a `via` of the wrong kind, a beat key `script_note`, a prop of the wrong kind | the model's |
+| cause                                                                                                                                                        | beats (before / after) | example                                                                                                                     | where the fix belongs                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| a key in the wrong place: `"at": "start"` on a line (6), `"place"` on an add step (2), `"origin"` or `"scale"` on the node (3), `"over"` inside `"play"` (3) | 14 (6 / 8)             | `script[0] (say): unknown key "at"` (the line was `{"say": "…", "at": "start"}`)                                            | accepting what was written, where it means one thing; `scale` on a node left for its message                 |
+| `"draft": "true"` as a string                                                                                                                                | 8 (4 / 4)              | `draft: this story has no draft "true"`                                                                                     | accepting it (done earlier)                                                                                  |
+| a poster naming a beat still to come                                                                                                                         | 7 (2 / 5)              | `story.poster.beat: there is no beat "slope"`                                                                               | accepting it: the poster stands once that beat commits                                                       |
+| a timing word not in its line, or an occurrence it lacks                                                                                                     | 5 (2 / 3)              | `"https" is not a word of line l2`; `"sorted#2": line l2 has "sorted" only 1 time`                                          | the model's; a phrase that is in the line could anchor at its first word (proposed, not made)                |
+| a node or part named before the step that adds it                                                                                                            | 4 (2 / 2)              | `node "moon": is placed relative to "orbit.path", but there is no such node; … it plays before step 4`                      | the model's; the error already says which step to move                                                       |
+| an `"at"` list a word short or long                                                                                                                          | 3 (2 / 1)              | `"at" lists 3 words for 4 items`                                                                                            | the model's; the error names the fix                                                                         |
+| a Callouts label to several parts without its `key`                                                                                                          | 3 (0 / 3)              | `a label to several parts has no one part to be keyed by, so give it a "key"`                                               | the summary's: Callouts' full signature now advertises several parts; the description says the key is needed |
+| a component's own code: params it reads that the beat never declares, a syntax error                                                                         | 2 (1 / 1)              | `prop "spike": reads unknown param "spike"`                                                                                 | the model's                                                                                                  |
+| `"cite": null` on a line                                                                                                                                     | 2 (1 / 1)              | `script[2].cite: the id of a source in "story": {"sources"}`                                                                | accepting it                                                                                                 |
+| two relations fixing one axis                                                                                                                                | 2 (1 / 1)              | `place {"at": "right"} fixes x, but {"beside": …} already fixes x`                                                          | the manual's (now on `beside`'s line) and the error's, which says it                                         |
+| one each                                                                                                                                                     |                        | a clock param animated, a set naming a param, a `via` of the wrong kind, a beat key `script_note`, a prop of the wrong kind | the model's                                                                                                  |
 
 Warnings, by the beats they came in: text or a line through text (16); a node at or past the frame's edge (15); a drawing past its `bounds()` (10); text that wraps or runs past its box (7); an animation too quick to follow (4); overlap (3). Each warning names its fix. They are the drawing's, the same in both arms.
 
 **Fixes made, each with a test:**
+
 - **`core/src/tolerate.ts`**, applied to every beat that scene_beat commits or drafts, before anything checks it. The beat is kept as if written exactly, so the committed JSON never shows the loose form. Tests: `core/test/tolerate.test.ts` and `host-local/test/tolerance.test.ts`. It takes:
   - `"cite": null` and `"confidence": null` on a line or an added node as citing nothing; a set's null still takes a citation away;
   - `"at": "start"` on a line as nothing; `"at"` at a word is still refused;
@@ -3523,12 +3833,14 @@ Warnings, by the beats they came in: text or a line through text (16); a node at
 - **A poster naming a beat still to come** is kept, with a note in the answer: "story.poster: there is no beat "orbit" yet, so the latest beat's end stands in until a beat by that name is committed". It becomes the poster when that beat commits, which is how `poster()` already treats a poster whose beat was removed. A poster sent alone still has to name a beat that exists.
 
 **Replayed:** every recorded first beat, sent again as a draft to a server with the fixes, with no model involved.
+
 - Refusals fell from 54 to 29 of the 137 beats sent, and clean beats rose from 44 to 61.
 - In the settling run: before, refused 15 to 7 and clean 21 to 27; after, refused 18 to 12 and clean 14 to 19.
 
 The fixes help both arms about equally, and the gap between the manuals stays.
 
 **The small round with the fixes** ran the summary alone, 2 runs a case, for $5.86. Its $4.40 budget let the last batch of six runs start, so it went $0.86 over the $5 asked.
+
 - Results: clean 10 of 24, warned 6, refused 7, cut off 1. That is 42% clean, against 29% for the same manual in the settling run.
 - The poster note fired 3 times, each a refusal before.
 - What refused:
@@ -3540,6 +3852,7 @@ The fixes help both arms about equally, and the gap between the manuals stays.
   - a beat key `script_note`.
 
 **Cut-offs** are the model thinking itself out of its budget on a hard drawing.
+
 - At 32,000 output tokens there were 3, all the differential, in both arms (1 before, 2 after); at 24,000 there were 10 in rounds 1 and 2, all mechanism prompts.
 - Their thinking (summarized, which changes only what is returned) is about the gears' geometry, which 2D view to draw, and the later beats: 0, 8 and 2 words about the format against 150 to 226 about the drawing.
 - Over all the settling runs, thinking was 11,583 characters a run before and 12,155 after, with the same count of words about the format (2.6 and 2.8 a run) and about guides (3.1 and 3.3). Nothing suggests the summary makes a model re-derive the format.
@@ -3548,6 +3861,7 @@ The fixes help both arms about equally, and the gap between the manuals stays.
 **Spend for this part:** $24.16 + $5.86 = $30.02; $43.8 for the eval in all.
 
 **Proposed, not made:**
+
 - A phrase in an `"at"` that is in the line, anchoring at its first word (4 refusals across the rounds).
 - `"scale"` (and the other sizing relations) on a node told as a placement, as `"origin"` is (3, all in the summary arm).
 - Callouts' description to say the key first where it describes a label to several parts (3, all in the summary arm).
@@ -3557,6 +3871,7 @@ The fixes help both arms about equally, and the gap between the manuals stays.
 By the rule the coordinator set before the settling run, the summary manual did not merge: at 4 runs a case it was not better. The branch was rebuilt from main (after main's history was rewritten to drop a test key GitHub's push protection refused), with the work applied as a fresh diff, not merged:
 
 **Kept:**
+
 - search (`search.ts`, scene_guide's `search`, its tests, and the check that local, hosted and the sandbox answer it alike);
 - `tolerate.ts` and the poster note;
 - `"draft": "true"`;
@@ -3566,6 +3881,7 @@ By the rule the coordinator set before the settling run, the summary manual did 
 The eval's copy of the old scene_guide is now `mcp/eval/manual-snapshot.json`, the full manual and scene_guide's descriptions at 48047bf8. Its "before" arm serves the snapshot against the server as it is, so a later change to the manual can be measured the same way.
 
 **Reverted:**
+
 - the summary manual and the `format` guide (the manual is the one source of truth);
 - `manual-summary.test.ts`;
 - the removal of key props;
@@ -3574,12 +3890,14 @@ The eval's copy of the old scene_guide is now `mcp/eval/manual-snapshot.json`, t
 **The one pointer changed.** Models use what the manual names: with the old manual, 11 scene_library `names` calls and no search in 48 runs. The manual's line above the component index now reads "Not all: before a component's first use, scene_guide {"search": "Callouts"} gives every prop and its guide." scene_library stays the way to a story's own components. The manual is 44,994 characters: main's was 45,000, and the new sentence is 6 shorter than the one it replaced.
 
 **Search, changed for this:** a component named comes whole with the guide section that teaches it, past the 6,000-character cap if need be, within 23,000.
+
 - "Dial" answers with Dial's reference and stages › A CYCLE THAT REPEATS.
 - "Callouts" answers with its reference and diagrams/labels › LABELING PARTS (9,399 characters).
 - Sections well below the best are now measured against the best section a name did not lift. Before, a name's bonus hid them: "Icon names laptop server lock" gave Icon's reference alone, without the icon list in figures/things › THINGS AND SIGNS.
 - The test of facts that had left the manual became one of the searches Sonnet 5.5 wrote in the eval, each finding its section.
 
 **The three proposed fixes, each with a test:**
+
 - **A phrase in `"at"` or `"over"`** that its line says word for word anchors at its first word: "C major", "interest on interest", "l1:on interest". A phrase the line does not say is still refused, and the error now says what an anchor may be (`scene/src/beat.ts`, `scene/test/beat.test.ts`).
 - **A size on a node** (`scale`, `width`, `height`, `fit`, `fill`, `sameScale`) is told as a placement, as `origin` is. The error gives the exact `"place"`, a size as a relation of its own beside the place there is: `"place": [{"at":"left"},{"width":3}]`, with a position joining the place's relation and not a size's (`core/src/beat-shape.ts`, `core/test/beat-shape.test.ts`).
   - Told, not accepted. Accepting would rewrite the node's place into a list the model never wrote, and the error says it exactly.
@@ -3587,21 +3905,22 @@ The eval's copy of the old scene_guide is now `mcp/eval/manual-snapshot.json`, t
 
 **Replay** of the 137 recorded first beats of rounds 1 and 2 and the settling run, as drafts against this branch, with no model involved:
 
-| cause of the first refusal | beats | refused before | refused now | clean now | warned now |
-|---|---|---|---|---|---|
-| all | 137 | 54 | 29 | 61 (44 before) | 47 (39 before) |
-| a key in the wrong place | 15 | 15 | 5 | 8 | 2 |
-| `"draft": "true"` as a string | 8 | 8 | 1 | 4 | 3 |
-| a poster naming a later beat | 6 | 6 | 0 | 4 | 2 |
-| other: a prop of the wrong kind, an unknown param, a clock animated, `via`, a component's syntax | 6 | 6 | 6 | 0 | 0 |
-| a phrase or an occurrence not in the line | 5 | 5 | 5 | 0 | 0 |
-| a node named before the step that adds it | 4 | 4 | 4 | 0 | 0 |
-| an `"at"` list the wrong length | 3 | 3 | 3 | 0 | 0 |
-| a label to several parts without a key | 3 | 3 | 3 | 0 | 0 |
-| a cite with no source (`"cite": null`) | 2 | 2 | 0 | 1 | 1 |
-| two relations fixing one axis | 2 | 2 | 2 | 0 | 0 |
+| cause of the first refusal                                                                       | beats | refused before | refused now | clean now      | warned now     |
+| ------------------------------------------------------------------------------------------------ | ----- | -------------- | ----------- | -------------- | -------------- |
+| all                                                                                              | 137   | 54             | 29          | 61 (44 before) | 47 (39 before) |
+| a key in the wrong place                                                                         | 15    | 15             | 5           | 8              | 2              |
+| `"draft": "true"` as a string                                                                    | 8     | 8              | 1           | 4              | 3              |
+| a poster naming a later beat                                                                     | 6     | 6              | 0           | 4              | 2              |
+| other: a prop of the wrong kind, an unknown param, a clock animated, `via`, a component's syntax | 6     | 6              | 6           | 0              | 0              |
+| a phrase or an occurrence not in the line                                                        | 5     | 5              | 5           | 0              | 0              |
+| a node named before the step that adds it                                                        | 4     | 4              | 4           | 0              | 0              |
+| an `"at"` list the wrong length                                                                  | 3     | 3              | 3           | 0              | 0              |
+| a label to several parts without a key                                                           | 3     | 3              | 3           | 0              | 0              |
+| a cite with no source (`"cite": null`)                                                           | 2     | 2              | 0           | 1              | 1              |
+| two relations fixing one axis                                                                    | 2     | 2              | 2           | 0              | 0              |
 
 Notes on the replay:
+
 - The beats clean or warned before are unchanged.
 - The 5 phrase-and-occurrence refusals are words the line never says ("https", "Earth", "scattered", "first") or an occurrence it lacks, which the phrase fix does not cover.
 - The phrase fix shows in the round with the fixes: of its 23 first beats sent, the two refused for a phrase ("C major", "interest on interest") are now clean (7 refused before, 5 now).
@@ -3625,17 +3944,19 @@ Found while building #205. Branch from 73e7cd97.
 - **Map** draws its world in two parts, the layers beneath the territories (sea, grid, land) and those over them (lakes, rivers, coast), in the same order as before. `drawGlobe` folded into the same render: each part draws flat or round. Each part computes its own frame from the props it is given, never from a value of the render's.
 - **Measured** (`host-local/e2e/plate-bench.ts`: the check's warning, what it counts as `a` moves, and the median of 120 frames' evaluation on the M1 Max, under a load average of 30 to 380 from other sessions):
 
-| case | numbers drawn again, before → after | modeled, mid phone | evaluation a frame, M1 Max |
-|---|---|---|---|
-| Africa turned on a flat world map, 12 wide, rivers | 255,854 → 2,390 | 82 → 0.8 ms; warned → not | 7.2–7.5 → 1.0–1.3 ms (base and branch alternating) |
-| a geodesic line drawn on over the same map | 254,005 → 408 | 81 → 0.1 ms; warned → not | 7.0 → 0.9–1.8 ms |
-| the old overlay (two Maps) | 2,391 either way | 0.8 ms | 1.1–2.2 ms either way, within the noise |
-| a turning globe, 7 wide | 10,584 either way | 3.4 ms | 0.4 ms either way |
+| case                                               | numbers drawn again, before → after | modeled, mid phone        | evaluation a frame, M1 Max                         |
+| -------------------------------------------------- | ----------------------------------- | ------------------------- | -------------------------------------------------- |
+| Africa turned on a flat world map, 12 wide, rivers | 255,854 → 2,390                     | 82 → 0.8 ms; warned → not | 7.2–7.5 → 1.0–1.3 ms (base and branch alternating) |
+| a geodesic line drawn on over the same map         | 254,005 → 408                       | 81 → 0.1 ms; warned → not | 7.0 → 0.9–1.8 ms                                   |
+| the old overlay (two Maps)                         | 2,391 either way                    | 0.8 ms                    | 1.1–2.2 ms either way, within the noise            |
+| a turning globe, 7 wide                            | 10,584 either way                   | 3.4 ms                    | 0.4 ms either way                                  |
 
-  The plate now costs what the overlay did. A turning globe with a grid or rivers still warns (5.4 ms with a 30° grid; 18k numbers with rivers and grid, as #205 found): its world turns, so it is drawn again, and the check says so.
+The plate now costs what the overlay did. A turning globe with a grid or rivers still warns (5.4 ms with a 30° grid; 18k numbers with rivers and grid, as #205 found): its world turns, so it is drawn again, and the check says so.
+
 - **The guide** loses the overlay. MAPS says the world beneath stays drawn while plates and lines move over it.
 
 **2. A node at an anchor behind the globe.** Decided on principle: an anchor may say how much of it shows, and placement reads that.
+
 - **`Component.shown(props, ctx)`**: the anchors that do not wholly show, and how much of each does, from 0 to 1. It is general, not a Map case: any component whose anchors can be hidden (a far side, a cutaway, an occluded part) can say so. Evaluate carries it on the node's info (`NodeInfo.shown`), and `ctx.nodeInfo` gives it to components.
 - **Placement reads it.** A node whose place puts it at such an anchor, by `"origin"` or `"on"` naming it, or by an `"origin"` or `"center"` expression that reads it (`@world.lima`, or `@world.lima + [0, 0.3]`), has its opacity multiplied by the least of them. Its box stays, so nothing placed against it moves.
 - **Dots** fades a dot at such an anchor, and a hidden dot's label takes no room from the others' (it waits unplaced on its right).
@@ -3646,16 +3967,19 @@ Found while building #205. Branch from 73e7cd97.
 **Unchanged drawings.** Before anything changed, `map-layers.test.ts` pinned, on 73e7cd97, everything Map draws and offers for four new maps (a plate turned across 180° on a world map with rivers, grid and a line drawn partway; a globe with every layer, a turned plate, a geodesic and places on both sides; a zoomed globe whose coast is stroked apart; a Mercator view with layers recolored and off), and a whole frame with a Dot and Dots at places that face you on a globe and a Connector to one behind. All identical after, as are #205's four digests. Kept against drawn whole (`keepRenders(false)`): identical frames, keys, anchors, parts and issues at four angles. No local session uses Map, so there was nothing more to replay.
 
 **Pictures** (scratchpad `i217/`, `cli.ts frame --width 1600`, a temporary home from `temp.ts`, VIZMODE_TTS=off, both themes; I looked at each):
+
 - `plate-a{0,30,60}-*`, `plate-film-*`: Africa and India turning on one flat world map with rivers and a grid, no overlay; committed with no frame-cost warning.
 - `globe-lon{120,172,176,200}-*`, `globe-film-*`: a ring Dot at Delhi and Dots at Cairo and Tokyo on a globe turned from 40° to 230°: Delhi whole at 120, at the edge at 172, fading at 176, gone at 200, with Cairo gone too and Tokyo still facing.
 
 **Tests:**
+
 - `scene/test/map-layers.test.ts` (9): the four digests and the dotted frame; a turning plate and a line drawn on keep the world (2 parts drawn, then 6 taken), and a prop beneath draws only that part again; kept and whole frames identical under the same keys; the cost told by part, with the props each read; which anchors a globe says do not wholly show, and a flat map none; a Dot hidden by origin, by a center reading the place, by an origin computed from it, and by a territory turned away; the fade as the globe turns a place over the edge and back; Dots fading a hidden dot with the others' labels unmoved.
 - `scene/test/memo.test.ts` (3 more): a part drawn again only when a prop or param it reads changes; a kept part gives the frame, warnings and reads a drawn one does; its cost told apart, the render's own leaving it out.
 - `host-local/test/frame-cost.test.ts` (2 more): a plate and a line moving on a world map, not warned of; a globe turning with rivers and a grid, still warned of.
 - With map, map-globe, map-routes, celestial, zoom, labels, computed, box-shapes, temp, and core's guides, validate, naming, guide pages, key props, functions, search, beat shape, and mcp's model-text and host-local's idioms: 279 targeted tests pass. `pnpm check` and `pnpm lint` are clean.
 
 **Left open:**
+
 - `keptPart` is for standard components. An authored component cannot call it yet; the frame-cost warning still tells authors to give what moves a node of its own.
 - A turning globe with a grid or rivers still warns. Its world moves, so it is drawn again; a coarser globe grid would be the next cut.
 - A node riding `"along"` a list of anchors, one of them hidden, does not fade.
@@ -3665,10 +3989,12 @@ Found while building #205. Branch from 73e7cd97.
 One hosted report: a Claude Code session that built a five-story series on knee replacement for clinicians and patients ("TKA basics"). It drew custom knees in three views, used versions, sweeps, Callouts, tables, cites and a series library. It filed one long report: what worked, bugs, friction, missing fundamentals, medical needs. Acknowledged with `review feedback ack`.
 
 **Fixed now** (aca4fac4), each reproduced by a test that fails without the fix:
+
 - a one-beat draft carrying `"id"` couldn't be drawn by scene_frame. It was planned with the slug as a beat key, so the session gave up on slugs after its first beat;
 - scene_frame with `sweep` dropped `region`. The tool kept only `columns` of what it was asked.
 
 **Filed:**
+
 - #219 time to try a control (with the viewer's own experience, below);
 - #220 drafts: read back, step replace and insert, discard;
 - #221 Angle;
@@ -3683,6 +4009,7 @@ One hosted report: a Claude Code session that built a five-story series on knee 
 - #230 a printable handout.
 
 **Declined, with reasons:**
+
 - **"commit if clean"**: a draft exists to be looked at, and a beat that needs no look can be committed directly.
 - **chaining calls in one batch**: calls are independent, as the guide says.
 - **a library edit reaching back to first use in the same call**: committed beats are history; #187 reaches them by replacing the first beat that uses the component.
@@ -3692,6 +4019,7 @@ One hosted report: a Claude Code session that built a five-story series on knee 
 **Partly a guide gap:** a series has a page on the site (/series/<id>), but no tool gives the model its link. To fix directly.
 
 **Time to try a control (#219).** The viewer who watched one of these stories found the slider gone before they were done with it. They liked that the narration kept explaining while they slid. Decided:
+
 - no automatic pause on touching a control;
 - a story never moves a param, or removes a control, while the viewer is holding it. That is state, not a timer;
 - time to try is given semantically, by an invitation line and a named rest that narration resolves, never seconds;
@@ -3702,18 +4030,21 @@ One hosted report: a Claude Code session that built a five-story series on knee 
 From githost's explain sessions (#235, 2026-12-13) and the knee series' report (#226). Each defect was reproduced first by a test that failed on fac140ce.
 
 **A beat replaced whole kept no scene.** `{"replace": "b2", "script": [...]}` without `"scene"` committed b2 with none, so it went on in the scene before and inherited its nodes. Nothing said so. `"scene": null` meant nothing: the shape check refused it with the generic scene shape.
+
 - **Decided:** a replacement that gives no `"scene"` keeps the one its beat opened, and its answer says so in one note: `scene: b2 keeps the scene it opened, "side" ({…}), since this replacement gives no "scene"; "scene": null beside "replace" drops it, and b2 goes on in the scene of the beat before`. `"scene": null` beside `"replace"` drops it; on a beat that replaces none, it is refused, saying what it is for.
 - **Where** (`#plannedIn`, session.ts): every route a replacement takes, sent whole, drafted, committed from a draft, or in a change set, is planned there, so the rule holds for all of them. The draft keeps the body as sent, so its commit keeps the scene the same way.
 - **Edits that take a scene out drop it.** A patch's edits apply to the beat's JSON, scene and all; with the rule above, edits deleting `"scene"` would have kept it. `resolvePatch` now writes `"scene": null` when the edits took the committed scene out, and a draft's edits that take out a scene the draft gave do the same (`#revised`).
 - The tool's `scene` field takes null, and the manual's replacement line says "keeps its components and scene unless it sends them ("scene": null drops it)".
 
 **A word a step named that its line no longer said committed.** "reads" after the line was reworded to "read". The cause was #133's loose match (2026-12-06), not edits, drafts or "l3:": a word not said exactly is matched to one form said in the line, and that form may be the word with a plural ending taken away or added. `pluralOf("reads", "read")` holds, so "reads" bound to "read" without a word. It is the same for any ending on a stem of 3 or more letters, in "at", in a list of words, and in "over".
+
 - **Decided:** every word a step names must be a word of its line. A word still names its line's word in any case, with the punctuation around it, or with a possessive's 's ("Nvidia" for "Nvidia's,"): those change nothing about which word it is. An ending added or taken away makes another word, and the commit is refused naming the step, the key, the word, the form the line has and its words: `step 2 (add "eye"): "at": "reads" is not a word of line l1, which says "read" there; name a word as its line says it. Its words: the, sensors, read, light`.
 - **Committed stories play as they did.** The fold still binds such a word to the form the line says, and reports it apart, as `Folded.inexact`; only a check refuses it. A replacement keeps one its beat was committed with while the step and the line that says its word are both as they were, so a story change or a bare replace of an old beat still commits; a change to either refuses it. Later beats checked again after a replacement are not refused for one. Of the 43 local stories (238 beats), 2 beats have such a word ("arrow" for "arrows", "l2:subject" for "subjects"); they play as before.
 - **A number** is the words its commas part: "38,563" is "38" and "563", as `wordsOf` always split it. Its error now says so: `A number's commas part it into words: "38,563" is "38" then "563"; name the first.` The motion guide's ONE BY ONE says every word "at" and "over" name is one its line says, as it says it, and gives the number.
 - **A bare module import** (`from 'palette'`) is already refused with `imports "palette"; import a session module by its path, "./palette"`, now pinned through a session. The components guide's SHARED CODE adds "never the bare "name"".
 
 **carry brings back the params a node called back reads** (#226). A node "carry" calls back from an earlier scene now brings back the params it reads, and those they read in turn, at their values as that scene ended (`PastScene.params`, `openScene`). Before, one removed since was an error (`carriedReads`), and one declared afresh since for another use drew at the new value. Carrying stays explicit: a param nothing carried reads stays dropped.
+
 - **Which:** read generously (`namesIn`, then `withSources`), as a new scene decides what it keeps, so a Plot's formula brings its params back too.
 - **Not brought back:** a param the beat declares, which is its own; the story's measure (`"scrub"`), which only rises; and a param the scene being left still reads. That one never left, so there is nothing to bring back, and in a story that turns between views of one joint, front, side, front, the angle the side view moved is the angle the front view should show. Restoring the front's old value would rewind it. One the scene being left dropped is brought back.
 - **Told:** a note on the check and the commit, one a node: `scene: "arm", called back from scene "front", brings back the param it reads as that scene ended: "angle" at 0.8; declare it in this beat's "params" to start it otherwise` (`Folded.restored`, put in the plan's notes). The readout's params line lists them, as the scene reads them.
@@ -3721,6 +4052,7 @@ From githost's explain sessions (#235, 2026-12-13) and the knee series' report (
 - **Docs:** the manual's carry line says the nodes return "params and all"; the motion guide's SCENES and the interaction guide's PARAMS give the rule. The manual is 44,989 characters (budget 45,000), after "Send a structural change alone." lost "not in a batch", "A component the story has may be used" its "the story has", and "the params" its "the".
 
 **Tests:**
+
 - `host-local/test/beat-checks.test.ts` (new, 14): a replacement keeps its scene and says so; `"scene": null` drops it; a scene of its own replaces it; edits that take the scene out drop it; a draft keeps it and commits so; a draft whose edits take its scene out drops it; a change set, both ways; null on a new beat refused; a reworded line refusing its step's word; at, a list and over refused for a new beat; possessive, punctuation and capitals still named; a story committed under the looser rule drawing as it did, a story change and a later beat committing, an edit to its line refused; the number and its error; the bare module import refused and "./palette" committed.
 - `scene/test/scoped-params.test.ts` (6 in place of 1): a removed param comes back as the earlier scene ended; one declared afresh and dropped again comes back at its old value; derived params with their sources; one the scene being left reads stays as it is; the beat's declaration wins; what is not carried stays dropped. The test that called a removed param an error now checks the restoration.
 - `host-local/test/scoped-params.test.ts` (1 more): front, side with the angle removed, front again with the arm carried back: the note, the params line and the arm drawn at 1.5.
@@ -3732,11 +4064,13 @@ From githost's explain sessions (#235, 2026-12-13) and the knee series' report (
 Two decisions from triage, implemented together because both live in scene_beat's draft and library paths (`core/src/session.ts`, `core/src/tools.ts`). Both hosts run them unchanged: the local server and the hosted Worker each wrap the same `Session`, and a story's drafts are stored through the one `saveDrafts` both stores implement (`drafts.json` beside the record locally, the `Draft` table on the Durable Object), always written whole. No host code changed but the CLI's.
 
 **#220, as narrowed in its triage comment.** About a third of one hosted session's edits to its drafts needed a second try, because the model could not see what it was editing.
+
 - **Reading a draft back.** `scene_get {"beat": "<draft id>"}` answers with the draft as stored, in exactly the text its `"edits"` change (`draftText`, one step per line, its slug included and its place and library left out), so an edit copied from it applies. A draft of a list shows each operation labeled as an error names it, `beats[1] ("replace": "b1"):`, each in the text `listEdits` matches. Its own components follow, whole: a draft's components are its own until it commits, scene_library reads only committed ones, and edits beside its id go to them, so nothing else would show them. Its data is named, not shown, as scene_library does. A draft already committed answers as the beat it became.
 - **Discarding.** `{"discard": "<id>"}`, or a list of ids, alone (`Session.discard`, queued with every other call of the story). Every id must name a draft not committed, or none goes. It is removed from the list, not marked, so it never takes one of the eight places from a live draft; a later commit or revision of it is told the story has no such draft, "an older one is gone, as is one discarded". A committed draft is refused with `{"remove": "b1"}` as the way to take the beat out. The readout's drafts line now ends with how to read and drop one.
 - **Not built:** step-level replace and insert, as decided. scene_beat stays annotated read-only: a draft is the model's work, never the user's, so dropping one loses nothing the user had.
 
 **#231, a component fix that reaches every beat that uses it.** Two programs (#220's knee series and githost's explain sessions) each followed a component fix with a replace of its first use. The knee entry above declined this the day before; the maintainer's triage of 2026-12-14 took it, because two programs reported the same second call, and reaching is no more than replacing each beat, which an owner may already do.
+
 - **`"reach": "story"`** beside `"library"`, on a new beat, a `{"replace"}` or a draft (`#reachBack`): every earlier beat whose version has a component, module or data the call sets, in another source, is rebuilt with the new one from the first of them on, before the beat itself is planned over them. It is the machinery a silent upgrade (#187) already used, with validation in place of the comparison: `#recheckLater` with `same` false, bounded now by `until` so a replacement's own beat is left to its plan. A beat that brought the component in has its copy made the new one, later copies give way (`withSets`), a component reaches from its own first use and never into a beat that never had it, and the beat and the beats after it are planned as ever over what that leaves.
 - **"As if each had been replaced", and what it keeps.** Each reached beat is validated with the new version, and one that fails refuses the whole call: `b1, as committed: after step 2 (add "w"): node "w": Water: prop "r": Too small: …`, then a line saying what reach did and that leaving it out holds the change from the beat on. Unlike a replacement, a reached beat keeps its commit time, reply and lines, as the beats after a replacement do, since nothing in its script changed: its narration stays and viewers' events on it stay attached. Viewers get one `replace` with them. Undo takes them back with the change.
 - **No refusal for a shared or published story**, as decided: reaching is replacing each beat, which an owner may already do, under the same checks.
@@ -3751,6 +4085,7 @@ Two decisions from triage, implemented together because both live in scene_beat'
 **The manual and descriptions.** WORKFLOW's draft bullet says scene_get reads a draft and `{"discard"}` drops it; EDITING says reach in one clause. The manual was 44,984 of its 45,000 characters, so the room came from the draft bullet's own sentence on what a draft holds and from "scene_frame and scene_film draw a draft by its id" folded into the scene_frame bullet: 44,996 after. The components guide (`components/changing`) has the whole: how and when to use reach (a fix, a component wrong wherever it appears; not a change the story shows), its two forms, its refusals, and the draft's read and discard. scene_beat's schema has `reach` and `discard`; scene_get's `beat` names a draft. The CLI's `vizmode beat '{"discard": "d…"}'` drops one.
 
 **Tests:**
+
 - `host-local/test/reach.test.ts`, a suite for reach (8): with a new beat (ids, keys, lines and commit times unchanged; viewers told `replace b1 b2` then `beat`; undo takes it back), with a replacement, the change alone and its refusal, refused whole naming beat, node and prop with the record unchanged, components first used in different beats, a drop kept (the defect above), a draft that keeps, shows and commits its reach and one revised to add it, and its own refusals.
 - `host-local/test/drafts.test.ts`, a suite for #220 (4) and one over MCP: the text read back and an edit copied from it, a list's operations, discards stored and all-or-none, the refusals; over MCP scene_get's answer and scene_beat's discard, word for word.
 - `mcp/test/worker.test.ts`: a hosted draft read back after its object's eviction, its component after it, discarded, and still gone after a second eviction.
@@ -3761,6 +4096,7 @@ Two decisions from triage, implemented together because both live in scene_beat'
 Reported by githost's lead, reviewing a seven-story series, and by the knee series' session: a story cost one scene_frame call a beat to review, its narration was read apart from its pictures, and a frame drawn during a commit could show the story from before it.
 
 **1. The story's sheet is a form of scene_film.** No new tool: scene_film already draws a story over time, and each new tool is one more for the model to learn and choose among. `"story": true` draws each beat's end, as scene_frame draws it, in the story's order, each tile labeled with its place and id, and the scene a beat opens ("9. b9 · scene incubation"). The argument shape follows the tool's own:
+
 - `"from"` and `"to"` already narrow a film; with `"story"` they name beats instead of words. Paging needs nothing new.
 - `"beat"` already takes a draft's id; with `"story"` it takes only that, and draws the story as the draft would leave it (a change set's whole outline, the beats it writes marked "as draft d… writes it"). A slug there is refused, naming `"from"`.
 - `"large"` keeps its meaning: two to a row.
@@ -3771,6 +4107,7 @@ Reported by githost's lead, reviewing a seven-story series, and by the knee seri
 **How many beats fit.** 12 to a sheet, four to a row in three rows, each tile about 400 pixels wide at the sheet's 1600 (`STORY_SHEET`). A picture reaches the model at about 1.15 megapixels; 12 tiles is about 96,000 pixels each, where a scene's titles and labels still read (`hen-1.png` below). With `"large"`, 6 in two columns, about 550 pixels each once scaled. The answer says where the next sheet begins: `"from": "b13" draws the next`. 24, a film's most, is 262 pixels a tile, which shows motion but not text.
 
 **2. The narration beside the picture.** The sheet's answer lists each beat as numbered on its tile, with its version, the scene it opens, and every line as captioned:
+
 ```
 The story, beats 1 to 6 of 8, each at its end, left to right and top to bottom, labeled with its place and id. "from": "b7" draws the next. Each beat's version, the time it was committed, and its lines:
 1. b1 of 04:15:53
@@ -3778,9 +4115,11 @@ The story, beats 1 to 6 of 8, each at its end, left to right and top to bottom, 
   …
 3. b3 of 04:17:41, opening scene "pipeline"
 ```
+
 scene_frame of one beat does not list its lines: frames are taken while writing, when the model has just written them.
 
 **3. Which version was drawn: the race was real, twice over.** Reproduced before any change (the test's first two cases):
+
 - **A frame sent after a change drew the story from before it.** A frame or film of committed beats ran beside the queue of changes, not after it. Only a draft's frame waited its turn. `submit` of a replacement and then `frame` of that beat, with the submit not yet awaited, drew "b1 at its end, after all 2 steps": the replaced beat.
 - **A frame drawn while a change was being stored could show a change that never committed.** A change puts its beat in `record.beats` in place, then awaits the store. A frame meanwhile drew it, "after all 4 steps"; the store failed, the change was taken back, and the session said nothing was committed. That broke "never show a broken state".
 - **The cause, and the fix.** Pictures of committed beats now run `#asItStands`: after every change sent before them is done, committed or refused, over a copy of the beats taken at that moment. They hold up no change, since they change nothing, so a frame at a word waiting for its narration delays no commit. A change sent after a picture runs while it draws but never mixes into it, since the picture draws from its copy. Promise reactions run in the order they were added, so the copy is taken before any later change starts.
@@ -3794,6 +4133,7 @@ scene_frame of one beat does not list its lines: frames are taken while writing,
 **Both hosts.** The hosted service runs the same Session and the same registerTools in each story's Durable Object, so the fix and the form are the same there.
 
 **Pictures** (scratchpad `i237/`, copies of two local sessions in a temporary home, `cli.ts film --story`; I looked at each):
+
 - `hen-1.png`, `hen-2.png`: "From hen to egg to chick", 14 beats, as two sheets. Titles, part labels, the hour readout and the slider read at 400 pixels a tile; the two scenes start at tiles 1 and 9.
 - `rust-large.png`: "How Rust's borrow checker works", 6 beats two to a row, as `"large"` draws them. Code and MIR are legible.
 - `rust-light.png`: the same story's 8 beats in the light theme.
@@ -3803,6 +4143,7 @@ scene_frame of one beat does not list its lines: frames are taken while writing,
 **The CLI:** `film --story [--from b13] [--to b20] [--frames 12] [--beat <draft>] [--light]` prints each beat's version and lines beside the sheet's path; `frame` prints the versions drawn.
 
 **Tests:** `host-local/test/story-sheet.test.ts` (8):
+
 - a frame and a film sent after a replacement, before it is done, draw it, and name its version;
 - a frame drawn while a store fails shows the beat as it stands;
 - a change committed while a frame draws stays out of it, and the frame says so;
@@ -3825,28 +4166,30 @@ Found while posing a coral's polyp from kept shapes (notebooks/assets.md, 2026-1
 **The defect.** A render's size was the size of its whole drawing less the sizes of its parts kept apart (`keptPart`, #217). Map's world is a part beside the territories, so subtracting it left the territories. A coral's close view or section is different: the polyp, drawn all the way out once, is a kept part, and each frame the render returns the same drawing with some shapes swapped for new ones, posed for `extend`. The posed drawing holds most of the part's shapes, so subtracting the part's size from it netted the swapped shapes out against the ones they replaced. A section read 0 numbers while it built 9,500 a frame, 3 ms of a phone's 4. A check that reads nothing for real work passes the next costly component too, so the count is fixed, not the coral.
 
 **What is counted now** (scene's `made.ts`): the numbers a render's drawing holds that are not already held, by identity, by a part kept apart or by what the node drew in the frame before. The count walks the drawing and stops at each object already held. It counts an object the drawing holds twice once, since it was built once. Text still counts a word to 8 letters, but only in an object built anew: a string has no identity to compare, and a shape built anew holds its own. `RenderCost` carries the drawing, and its `size` is what the render builds with no frame before: everything its parts do not hold. `frame-cost.ts` refines that with `madeEachFrame`.
+
 - **The frame before.** The check draws a beat's states, not the frames between them. So the nearest state that drew the node otherwise stands for the frame before: the nearest earlier one, or else the one after. A shape a render keeps from one value to another it keeps from one frame to the next. The first state is weighed against the one after it, so a node added in the beat is weighed by what it builds every frame, not by the frame it first appears in. Where every state draws the node alike, as when a clock reads the same in each, only its parts are held: that counts at least what a frame builds.
 - **The same everywhere.** The count depends only on the frames the check draws, never on what a process drew before. So it is the same on every run and on both hosts, which the parity suite requires.
 - **Only renders that run again are walked**, after the check has found which do, since each walk costs time. On 60 of the heaviest cases (100,000 to 350,000 numbers a drawing) the count took about 5 ms a node a frame on the M1 Max, against about 2.4 ms for the old sizes uncached.
 
 **Measured before and after** (eb156f9b against this change; scratchpad `porifera-work/r4/`):
+
 - **The library:** every standard component with each of its number props carried by a param from 0.2 to 0.8, or from 2 to 4 for a whole number; every species in each of its plan's shows, the same way; and #217's three Map cases. 5,466 cases, 2,573 of which draw (the rest are props that need others beside them).
 - **Every guide example** that moves alone: each `add` written on one line in the manual, the guides and the body-plan pages whose expressions read params, the params carried from 0.2 to 0.8. 26 cases, 24 drawn.
 - **The local stories:** every committed beat of the 43, 238 beats, checked as an edit checks them. The real check ran there, with the old count computed beside it from the same drawings. On the library the old count from the drawings matched the base's readings in all 2,302 cases drawn, which shows the side-by-side count is the old one.
 
 **Whose reading changed:**
 
-| component | cases changed | how | why |
-|---|---|---|---|
-| Coral | 70 of 70 | up 50, down 20 | the defect. `extend`, before against after: a colony 0 against 6 to 2,844 numbers (staghorn's, 0.9 ms); a close view 2 against 472 to 1,656 (0.15 to 0.53 ms); a section 0 against 8,780 to 9,202 (2.8 to 2.9 ms). `bleach` was over the budget before and after: a section 7.1–9.5 ms against 9.9–12.3, a close view 22.7–65.8 against 7.9–25.3 |
-| Fish | 67 of 67 | down 6 to 24% | shapes the drawing holds twice. The bluefin tuna, 4.6 ms against 3.7, and the Atlantic salmon's `finlets`, 4.3 against 3.9, now pass |
-| Annelid | 56 of 76 | down to 11% | the same; the 54 cases over the budget stay over (19.4 ms at worst) |
-| Cnidarian | 27 of 86 | down to 7% | the same; the 79 over stay over |
-| Avian, Primate, Quadruped, Rodent | 81, 136, 108, 3 | down to 14, 13, 5, 5% | the same; none was over |
-| Gastropod, Serpent | 23, 29 | down by 24 numbers or fewer | the same; those over stay over |
-| PitchClock, Dot, Bar | 4, 1, 1 | down by 24 numbers or fewer | the same |
-| Map | 1 of 7 | the plate, 2,922 against 2,662 | the same |
-| Planet | 8 of 8 | down 1% | the frame before: the only component the library shows keeping shapes across frames outside a part |
+| component                         | cases changed   | how                            | why                                                                                                                                                                                                                                                                                                                                              |
+| --------------------------------- | --------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Coral                             | 70 of 70        | up 50, down 20                 | the defect. `extend`, before against after: a colony 0 against 6 to 2,844 numbers (staghorn's, 0.9 ms); a close view 2 against 472 to 1,656 (0.15 to 0.53 ms); a section 0 against 8,780 to 9,202 (2.8 to 2.9 ms). `bleach` was over the budget before and after: a section 7.1–9.5 ms against 9.9–12.3, a close view 22.7–65.8 against 7.9–25.3 |
+| Fish                              | 67 of 67        | down 6 to 24%                  | shapes the drawing holds twice. The bluefin tuna, 4.6 ms against 3.7, and the Atlantic salmon's `finlets`, 4.3 against 3.9, now pass                                                                                                                                                                                                             |
+| Annelid                           | 56 of 76        | down to 11%                    | the same; the 54 cases over the budget stay over (19.4 ms at worst)                                                                                                                                                                                                                                                                              |
+| Cnidarian                         | 27 of 86        | down to 7%                     | the same; the 79 over stay over                                                                                                                                                                                                                                                                                                                  |
+| Avian, Primate, Quadruped, Rodent | 81, 136, 108, 3 | down to 14, 13, 5, 5%          | the same; none was over                                                                                                                                                                                                                                                                                                                          |
+| Gastropod, Serpent                | 23, 29          | down by 24 numbers or fewer    | the same; those over stay over                                                                                                                                                                                                                                                                                                                   |
+| PitchClock, Dot, Bar              | 4, 1, 1         | down by 24 numbers or fewer    | the same                                                                                                                                                                                                                                                                                                                                         |
+| Map                               | 1 of 7          | the plate, 2,922 against 2,662 | the same                                                                                                                                                                                                                                                                                                                                         |
+| Planet                            | 8 of 8          | down 1%                        | the frame before: the only component the library shows keeping shapes across frames outside a part                                                                                                                                                                                                                                               |
 
 Unchanged: the 39 other components that drew, among them Anuran, Reptile, Crustacean, Bivalve, Cetacean, Arachnid, Sponge, Cephalopod, Echinoderm, Insect and Chelonian.
 
@@ -3855,6 +4198,7 @@ In the stories, 107 of the 238 beats have renders that run again; 27 read lower,
 **Nothing is newly over the budget.** Coral's `extend` reads honestly now and stays under: a section at 2.9 ms is the costliest. Already over before and after are whole body plans redrawn when a pose prop moves: 1,436 library cases, among them Sponge's `flow` and `pump` (up to 63 ms; the barrel in its guide example, 4.5 ms), Echinoderm's `crawl` (32 ms in its guide example), Cephalopod's `camouflage` (19 ms), Gastropod's `glide` (15 ms), Annelid's `crawl` (9.6 ms), Cnidarian's `pulse` (9.3 ms), Anuran's `stage` (9.3 ms) and Crustacean's `flip` (6.1 ms), all in their guide examples. The check warns of them as it did, and for each the fix is the coral's: keep the body apart and pose it.
 
 **Tests:**
+
 - scene/test/memo.test.ts: a body of 200 squares kept apart and posed by swapping 40 costs the 40 squares, not nothing and not the 160 it borrows; a body the frame before held is not built again; a shape held twice counts once.
 - scene/test/coral.test.ts: the colony test and the close-and-section test count with the check's own `madeEachFrame`, so the two cannot drift. A colony builds under the 3,125 numbers at which the check names a node. A close view or a section builds at least its tentacles and under 12,500, both ways round.
 - host-local/test/frame-cost.test.ts: one brain coral's section extending is not warned of; two are, each at about 3.0 ms (9,528 numbers), 6.1 ms together. The old count read 0 for both.
@@ -3862,6 +4206,7 @@ In the stories, 107 of the 238 beats have renders that run again; 27 read lower,
 ## Parts kept apart are counted in the frame that draws them, and drawn before a beat plays (#240; 2026-12-16)
 
 **Removed (2026-12-17).** Everything this section describes is gone from main:
+
 - warming (scene's `warm.ts`, memo.ts's `keepWarm` and `withParts`, the Player's `warm`, `warmAll` and `still`, the viewer's warming in `playback.ts`);
 - the check's counting of a part in the frame that first holds it or grows it (`partsBuilt`, the warming credit, `warmedParts`, the frames sampled between states);
 - the fan worm's growing `crowns` part, and with it posing from kept shapes in Cephalopod, Gastropod, Annelid, Anuran and Crustacean (`kept-shapes.ts`'s carries, fitted radioles, lean outlines, fans and lobes drawn once and placed): a pose is drawn whole and exact again (notebooks/assets.md, under each plan).
@@ -3871,6 +4216,7 @@ The only reason for any of it was the phone budget, which was never measured on 
 **The blind spot.** The check (#199, #217, above) counted a part kept apart only when the props it read moved. A part that reads none of them was never counted, even in the frame that first drew it. The peacock worm shows the cost: its crown is kept at nine steps of opening, each about 22,000 numbers (7 ms of a phone's 4) the first time `withdraw` passes through it. A part that grows as frames ask for it was missed the same way, as each frame's addition went into what the part held: the fan worm's crowns, and the snake's crawl and drives (`Waves` in tube.ts, kept at points of each value that bends the body).
 
 **What is counted now** (core's `frame-cost.ts`, scene's `made.ts` `partsBuilt`): the beat's frames in the order they play, which are now its states and each animate at 0.25, 0.5 and 0.75 of the way before the state it lands in. In them, a part costs:
+
 - its whole drawing the first time a frame holds it;
 - in a later frame, what it gained since the most it held before;
 - nothing that the player drew before the beat played.
@@ -3878,6 +4224,7 @@ The only reason for any of it was the phone budget, which was never measured on 
 A part's size is measured afresh each time a check is told of it (memo.ts), since it may have grown. The warning names the part: `node "n": Annelid draws the part it keeps apart "crowns" in a frame partway through the beat, more than the player draws before the beat plays, …`, with the advice to animate fewer things in the beat or spread them over beats.
 
 **Drawn before the beat plays** (scene's `warm.ts`). What a beat's frames draw is known once it is folded, whatever the narration's timing, which only says when. The player draws these moments while no one sees them:
+
 1. each state;
 2. each animate leg and each set's nodes at eighths of the way, ends included;
 3. the steps the parts held by those moments say their frames will draw.
@@ -3887,6 +4234,7 @@ The third uses the one interface for parts that grow, `keepWarm(drawing, warm)` 
 The moments are bounded at `WARM_MOMENTS`, 96 a beat, with states first and steps last, so a beat that moves too much leaves its last steps to its frames, and the check counts them there. The check draws the same moments with the same function, first, as the player does (`warmedParts` in `validateStates`), so what it credits is what the player made.
 
 **When the player draws them** (viewer's `playback.ts`, `Player.warm`, `still`): one moment a tick, never a batch, from the moment a beat arrives:
+
 - while the picture holds still, at rest or paused: the turn on screen, then the one after it, which is the beat just arrived;
 - during a run, in ticks where nothing moves (no change under way, no clock, nothing relaxing): the turn playing, then the next.
 
@@ -3897,14 +4245,15 @@ A first version drew what was left all at once as a turn began (`warmAll`). A be
 A moment costs about what a frame of it costs, plus what it makes. So one tick holds at most one frame's work and that moment's parts, on a picture standing still. One stall remains: a state that brings a figure in, drawn in one still tick. That moment is moved from the first played frame, where the figure would otherwise be drawn, not added. Its worst was measured at 168 ms on the M1 Max under load (a water lily's flower opening); the next section measures it again, finds why, and cuts it.
 
 **The library under the new count** (scratchpad `warm/`; each species in each of its plan's shows, each pose prop carried by a param from rest to 1, or to 1.3 for a count, in a beat of an add, a line and an animate). 3,046 cases drew, 21 plans. Columns:
+
 - **kept**: parts never counted, the count before;
 - **cold**: parts counted, nothing drawn before the beat;
 - **motion**: the same, with the figure's arrival credited;
 - **warm**: as the check now counts.
 
-| over a phone's 4 ms | kept | cold | motion | warm |
-|---|---|---|---|---|
-| cases | 475 | 1,040 | 482 | 475 |
+| over a phone's 4 ms | kept | cold  | motion | warm |
+| ------------------- | ---- | ----- | ------ | ---- |
+| cases               | 475  | 1,040 | 482    | 475  |
 
 - **Cold** is over in 565 more cases than kept. Almost every plan that keeps its body apart builds it whole in the frame that brings it in: a peacock worm 10 ms, a ragworm 21, a snail 39, a cuttlefish 106, a coral 146. Every warm reading credits this arrival.
 - **Motion** adds the hidden costs that come mid-beat:
@@ -3913,21 +4262,25 @@ A moment costs about what a frame of it costs, plus what it makes. So one tick h
   - a water lily's pads through `grow`, 0 to 0.2 ms.
 
   Warming credits each of these. The fan worm's crowns are one growing part since this change (Annelid, notebooks/assets.md).
+
 - **Warm** equals kept in every case but one: a threatened cuttlefish's `flat`, 0.87 against 0.96 ms. So nothing is newly over the budget.
 
 The 475 cases over in both are the whole-body drives the earlier rounds measured and recorded, plan by plan, in notebooks/assets.md: Bivalve, Echinoderm, Cnidarian, Coral's `bleach`, Plant's `wilt`, `wind` and `open`, Insect's `raise` and `curl`, Arachnid's `raise` and `rear`, Chelonian's drives, Serpent's `crawl`, `coil`, `strike` and `rear`, and Reptile's `stride` and `raise`. Serpent's and Reptile's are being drawn from `Waves` in their own commit.
 
 **What warming costs**, on the M1 Max:
+
 - A beat with one motion draws 11 moments, or 20 for the fan worm with its nine steps.
 - All of them took at most 532 ms (a lion's mane jellyfish coiling) and typically 20 to 100 ms.
 - The costliest single moment took 168 ms (a water lily's flower opening, its state as it arrives), about 670 ms on a mid phone. That is a frame of that figure's arrival, moved to a tick on a still picture before the beat plays. It is now 34–37 ms in a new process and 11–14 ms once the code is compiled (next section).
 - The check now draws these moments too. A moving beat's check took 0.05 to 0.3 s longer (the peacock worm 0.31 to 0.37 s, a tiger's `wag` 0.02 to 0.28 s).
 
 **Limits:**
+
 - The check samples three values on an animate's way. A part that grows between samples is charged at the next sample, and its frame is weighed whole.
 - What a part grew in an earlier check, in the same process, counts as grown. The first build is told by identity, never by history, but growth is told by size. Past what warming draws, a later check of the same beat in the same process can read lower than the first. It differs only past the 96 moments.
 
 **Tests:**
+
 - core/test/frame-cost.test.ts: a part costs the frame that first holds it, is credited when warming made it, and a part that grows costs what it gains past what was made.
 - scene/test/warm.test.ts:
   - a fan worm withdrawn and played at 60 frames a second draws crowns in frames, past 12,500 numbers, unless the turn was warmed first; warmed, it draws no part and adds to none;
@@ -3955,6 +4308,7 @@ The 475 cases over in both are the whole-body drives the earlier rounds measured
   - each library version's compiled components.
 
   Playback asks the player synchronously, many times a tick: `frame`, `end`, `caption`, `duration`, `still`, `warm`, `ahead`, plus `scrub`, `#traced` and `held` under a drag. Each would become a message and an answer a frame later.
+
 - **Where a worker may start.** A worker's script must be same-origin, or a `blob:` or `data:` URL, and CSP governs it through `worker-src`, which falls back to `child-src`, then `script-src`, then `default-src`.
   - **Claude Desktop and claude.ai:** the view is a `sandbox="allow-scripts"` frame with an opaque origin, so nothing is same-origin. The policy is `default-src 'none'; script-src 'unsafe-inline'`, plus the resource's `connectDomains` (`notebooks/foundations.md`, `e2e/app.e2e.ts`, `mcp/e2e/claude-view.ts`). That allows no `blob:` or `data:` script, so no worker can start. This comes from the hosts' documented policy, which the e2e emulates, not from a probe inside Claude, but it matches it in every respect a worker needs.
   - **The hosted story frame:** our own `STORY_CSP` (`site/src/security.ts`) is the same policy, so no worker today. Adding `worker-src blob:` is ours to decide.
@@ -3994,11 +4348,11 @@ The 475 cases over in both are the whole-body drives the earlier rounds measured
 
 **Measured**, the same scripts, before and after alternated twice:
 
-|                                          | before         | after          |
-| ---------------------------------------- | -------------- | -------------- |
-| the arrival tick, in a new process       | 72.8–77.5 ms   | 33.8–36.5 ms   |
-| the arrival tick, code compiled (median) | 40.2–47.5 ms   | 11.4–13.6 ms   |
-| a frame while it opens (mean of 453)     | 9.1–9.2 ms     | 3.6–3.7 ms     |
+|                                          | before       | after        |
+| ---------------------------------------- | ------------ | ------------ |
+| the arrival tick, in a new process       | 72.8–77.5 ms | 33.8–36.5 ms |
+| the arrival tick, code compiled (median) | 40.2–47.5 ms | 11.4–13.6 ms |
+| a frame while it opens (mean of 453)     | 9.1–9.2 ms   | 3.6–3.7 ms   |
 
 On a mid phone (times 4) that is about 300 ms to 140 ms for the first arrival, and 37 ms to 15 ms a frame. The frame was not the question, but its anchors were three fifths of it.
 
@@ -4017,7 +4371,6 @@ On a mid phone (times 4) that is about 300 ms to 140 ms for the first arrival, a
 - a water lily evaluated alone is never asked what it does not draw;
 - a label that names a part it does not draw yet asks once, and gets the reason, as before;
 - the reasons tests read `info.absent(name)`.
-
 
 ## The frame-cost check counts hooks; the brain coral and herbs arrive sooner, every drawing the same (2026-12-17)
 
@@ -4059,13 +4412,13 @@ The build after the labyrinth was half the arrival:
 
 Measured on the M1 Max, before and after alternated (the "before" is this branch's start):
 
-|                                             | before     | after      |
-| ------------------------------------------- | ---------- | ---------- |
-| the labyrinth, the first in a process       | 183–190 ms | 150–161 ms |
-| the labyrinth, warm (median of 15 seeds)    | 159–164 ms | 123–128 ms |
-| the arrival, the first in a process         | 482–523 ms | 391–406 ms |
-| the arrival of a new seed                   | 323–341 ms | 260–263 ms |
-| the arrival again, at another size          | 154–169 ms | 131–145 ms |
+|                                          | before     | after      |
+| ---------------------------------------- | ---------- | ---------- |
+| the labyrinth, the first in a process    | 183–190 ms | 150–161 ms |
+| the labyrinth, warm (median of 15 seeds) | 159–164 ms | 123–128 ms |
+| the arrival, the first in a process      | 482–523 ms | 391–406 ms |
+| the arrival of a new seed                | 323–341 ms | 260–263 ms |
+| the arrival again, at another size       | 154–169 ms | 131–145 ms |
 
 The 410–450 ms recorded above was measured under another load. Every coral drawing is the same byte for byte (the 224 cases above, with a new size and a new seed among the shows), and so is every arachnid drawing, which uses `frontWhere` too (360 cases).
 
@@ -4079,12 +4432,12 @@ What remains:
 - **A sway moves only the stem's points.** `layoutHerb` does not read the bend. The leaves', flowers' and ground's points are taken unbent, and only `stemShape` bends. A state bent either way is at `grow` 5 on day 0, and the same state at bend 0 is among those drawn. So a bent state adds only its stem, and the 4 bent drawings become 4 stems.
 - **A leaf or the ground the same in two states is drawn once** within a box, kept by the props a frame keeps them by (`keptPart`). A frame already relies on those props deciding the drawing. Leaves drawn for one box:
 
-  | species        | before | after |
-  | -------------- | ------ | ----- |
-  | sunflower      | 240    | 56    |
-  | garden pea     | 144    | 52    |
-  | Venus flytrap  | 48     | 24    |
-  | tulip          | 24     | 10    |
+  | species       | before | after |
+  | ------------- | ------ | ----- |
+  | sunflower     | 240    | 56    |
+  | garden pea    | 144    | 52    |
+  | Venus flytrap | 48     | 24    |
+  | tulip         | 24     | 10    |
 
 `bounds` over 13 winds, by CPU profile:
 

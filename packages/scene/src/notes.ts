@@ -110,6 +110,8 @@ export const Notes = component({
     }
     return keys;
   },
+  labels: (p) =>
+    Object.fromEntries(p.notes.map((note) => [noteKey(note), [note.to]])),
   render: (p, ctx) => drawNotes(p, ctx),
 });
 

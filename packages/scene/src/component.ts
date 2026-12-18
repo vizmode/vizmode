@@ -660,6 +660,13 @@ export interface ComponentSpec<P> {
    */
   arrivals?(props: unknown): readonly string[] | undefined;
   /**
+   * What each of its labels names, by the label's key: a node, or a part
+   * or point of one, "heart.aorta". A focus that lights all a label
+   * names, or for a label to several parts any of them, lights the
+   * label with it.
+   */
+  labels?(props: P): Readonly<Record<string, readonly string[]>>;
+  /**
    * For a layout: the keys of the elements it draws for each of its
    * items, in the order of its items, such as a Cycle's arrow into an
    * item. A staggered add brings each in with its item rather than all
