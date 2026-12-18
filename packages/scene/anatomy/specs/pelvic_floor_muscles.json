@@ -54,7 +54,22 @@
       "name": "Rectum",
       "system": "colon",
       "elements": ["FJ2571"],
-      "fma": ["FMA14544"]
+      "fma": ["FMA14544"],
+      "parted": {
+        "at": 783.497,
+        "keep": "above"
+      }
+    },
+    {
+      "key": "anal_canal",
+      "name": "Anal canal, the last of the gut, where hemorrhoids swell",
+      "system": "colon",
+      "elements": ["FJ2571"],
+      "fma": ["FMA15703"],
+      "parted": {
+        "at": 783.497,
+        "keep": "below"
+      }
     },
     {
       "key": "sacrum",

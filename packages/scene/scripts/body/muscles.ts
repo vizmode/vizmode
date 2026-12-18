@@ -25,6 +25,7 @@ import type { Context, Figure, Structure, System } from "./common.ts";
 import {
   MIDLINE,
   classesOf,
+  gutEnd,
   lyingSide,
   partOf,
   structuresUnder,
@@ -407,7 +408,7 @@ const REGIONS: readonly {
     views: [["", "front", "from the front"]],
     draws: ["trunk"],
     lacks: [
-      "the rectus abdominis, the belly's front muscle (the six-pack)",
+      "the rectus abdominis, the belly's front muscle (abdominal_muscles draws it)",
       "the transversus abdominis and the inguinal canal",
     ],
     on: [CHEST, GIRDLE, CERVICAL, THORACIC, LUMBAR, PELVIS],
@@ -448,7 +449,7 @@ function pelvicFloor(ctx: Context, all: readonly Structure[]): Figure[] {
     "tendon",
     "tendinous arch of levator ani",
   );
-  const rectum = of("rectum", "Rectum", "colon", "rectum");
+  const gut = of("rectum", "Rectum", "colon", "rectum");
   const through =
     "what passes through the gap in front of the rectum: the urethra, and in a woman the vagina";
   const mirror =
@@ -467,7 +468,7 @@ function pelvicFloor(ctx: Context, all: readonly Structure[]): Figure[] {
           ...muscles,
           of("external_anal_sphincter", LAY[RING]!, "muscle", RING),
           arch,
-          rectum,
+          ...gutEnd(ctx, gut),
           ...bones,
         ],
         lacks: [through, mirror, "the muscles and skin below the floor"],
@@ -488,7 +489,7 @@ function pelvicFloor(ctx: Context, all: readonly Structure[]): Figure[] {
           plane: 828,
           planes: { rectum: 786 },
         },
-        parts: [...muscles, arch, rectum, ...bones],
+        parts: [...muscles, arch, gut, ...bones],
         lacks: [
           through,
           mirror,

@@ -125,6 +125,8 @@ export const SYSTEMS: Readonly<Record<string, string>> = {
   vomer: PALETTE["orange-light"]!,
   lung: PALETTE["red-light"]!,
   airway: PALETTE["blue-light"]!,
+  // The pleura round a lung, told from the lung and the page.
+  lining: PALETTE.teal!,
   kidney: PALETTE["red-dark"]!,
   urinary: URINARY,
   // The renal pelvis, against the fat of the kidney's sinus.

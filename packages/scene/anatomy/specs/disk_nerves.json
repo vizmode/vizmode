@@ -1,13 +1,13 @@
 {
   "title": "The disk between L4 and L5 and the nerve roots behind it, cut across, from above",
-  "view": "top",
-  "width": 1200,
-  "regions": ["back", "abdomen"],
-  "systems": ["nervous", "skeletal"],
   "clip": {
     "parts": ["l5", "disk_l4_l5"],
     "margin": 6
   },
+  "view": "top",
+  "width": 1200,
+  "regions": ["back", "abdomen"],
+  "systems": ["nervous", "skeletal"],
   "cut": {
     "parts": [
       "l5",
@@ -531,6 +531,20 @@
       }
     },
     {
+      "key": "nucleus_pulposus",
+      "name": "Soft center of the disk (nucleus pulposus)",
+      "system": "disk_center",
+      "fma": ["FMA16066"],
+      "inside": {
+        "of": "disk_l4_l5",
+        "share": 0.46,
+        "after": [
+          "https://www.statpearls.com/articlelibrary/viewarticle/24453",
+          "https://www.orthobullets.com/spine/2035/lumbar-disc-herniation"
+        ]
+      }
+    },
+    {
       "key": "disk_l4_l5",
       "name": "Disk between L4 and L5",
       "system": "cartilage",
@@ -553,10 +567,9 @@
     }
   ],
   "lacks": [
-    "the disk's soft center apart from its ring (disk_inside draws them)",
     "the sac round the roots (the dura)",
     "the ligaments and joint capsules",
-    "a herniated disk: this one is healthy"
+    "a herniated disk: this one is healthy (herniated_disk draws one)"
   ],
   "checked": [
     {

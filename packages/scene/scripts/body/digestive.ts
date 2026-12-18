@@ -5,7 +5,7 @@
  */
 
 import type { System } from "./common.ts";
-import { structuresUnder } from "./common.ts";
+import { gutEnd, structuresUnder } from "./common.ts";
 import type { FigureDef } from "./keyed.ts";
 import { keyedFigures } from "./keyed.ts";
 
@@ -40,7 +40,7 @@ export const FIGURES: readonly FigureDef[] = [
     exclude: ["muscle layer of large intestine"],
     fold: ["jejunum", "ileum"],
     margin: 15,
-    lacks: ["the anal canal", "the peritoneum that holds them"],
+    lacks: ["the peritoneum that holds them"],
     keyed: 0,
   },
   {
@@ -135,7 +135,24 @@ export const SYSTEM: System = {
     return structuresUnder(ctx, ROOTS);
   },
   figures(ctx) {
-    return keyedFigures(ctx, "digestive", FIGURES);
+    // The intestines have the rectum apart from the canal it ends in.
+    return keyedFigures(ctx, "digestive", FIGURES).map((f) =>
+      f.name !== "intestines"
+        ? f
+        : {
+            ...f,
+            spec: async () => {
+              const spec =
+                typeof f.spec === "function" ? await f.spec() : f.spec;
+              return {
+                ...spec,
+                parts: spec.parts.flatMap((p) =>
+                  p.key === "rectum" ? gutEnd(ctx, p) : [p],
+                ),
+              };
+            },
+          },
+    );
   },
   leftOut: [
     [

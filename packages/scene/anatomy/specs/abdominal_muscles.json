@@ -1,0 +1,536 @@
+{
+  "title": "The abs (rectus abdominis) and the external obliques beside them, from the front, the sheet over the abs taken away",
+  "view": "front",
+  "height": 1500,
+  "regions": ["abdomen"],
+  "systems": ["muscular"],
+  "clip": {
+    "parts": ["external_oblique"],
+    "margin": 10
+  },
+  "parts": [
+    {
+      "key": "tendinous_intersections",
+      "name": "Bands across the abs (tendinous intersections)",
+      "system": "tendon",
+      "fma": ["FMA78643"],
+      "course": {
+        "after": [
+          "https://teachmeanatomy.info/abdomen/muscles/abdominal-wall/",
+          "https://www.kenhub.com/en/library/anatomy/rectus-abdominis-muscle",
+          "https://www.elsevier.com/resources/anatomy/muscular-system/muscles-of-abdomen/rectus-abdominis-muscle/23517"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "across it, level with the navel",
+                "at": [-11.3, -207.3, 972]
+              },
+              {
+                "is": "across it, level with the navel",
+                "at": [-24.2, -208.9, 972]
+              },
+              {
+                "is": "across it, level with the navel",
+                "at": [-38.2, -208.6, 972]
+              },
+              {
+                "is": "across it, level with the navel",
+                "at": [-52.2, -204.7, 972]
+              },
+              {
+                "is": "across it, level with the navel",
+                "at": [-65.1, -199, 972]
+              }
+            ],
+            "width": 5,
+            "flat": 0.3,
+            "band": true,
+            "across": [0, 0, 1]
+          },
+          {
+            "through": [
+              {
+                "is": "across it, midway between the two",
+                "at": [-10.9, -225.2, 1068]
+              },
+              {
+                "is": "across it, midway between the two",
+                "at": [-24.7, -229.5, 1068]
+              },
+              {
+                "is": "across it, midway between the two",
+                "at": [-39.6, -230.4, 1068]
+              },
+              {
+                "is": "across it, midway between the two",
+                "at": [-54.5, -226.5, 1068]
+              },
+              {
+                "is": "across it, midway between the two",
+                "at": [-68.2, -220.1, 1068]
+              }
+            ],
+            "width": 5,
+            "flat": 0.3,
+            "band": true,
+            "across": [0, 0, 1]
+          },
+          {
+            "through": [
+              {
+                "is": "across it, level with the breastbone's tip",
+                "at": [-11, -221.1, 1164]
+              },
+              {
+                "is": "across it, level with the breastbone's tip",
+                "at": [-25.5, -223.9, 1164]
+              },
+              {
+                "is": "across it, level with the breastbone's tip",
+                "at": [-41.4, -228, 1164]
+              },
+              {
+                "is": "across it, level with the breastbone's tip",
+                "at": [-57.2, -228.4, 1164]
+              },
+              {
+                "is": "across it, level with the breastbone's tip",
+                "at": [-71.7, -228.6, 1164]
+              }
+            ],
+            "width": 5,
+            "flat": 0.3,
+            "band": true,
+            "across": [0, 0, 1]
+          },
+          {
+            "through": [
+              {
+                "is": "across it, level with the navel",
+                "at": [10, -207, 972]
+              },
+              {
+                "is": "across it, level with the navel",
+                "at": [22.9, -208.6, 972]
+              },
+              {
+                "is": "across it, level with the navel",
+                "at": [36.9, -208.6, 972]
+              },
+              {
+                "is": "across it, level with the navel",
+                "at": [50.9, -205.2, 972]
+              },
+              {
+                "is": "across it, level with the navel",
+                "at": [63.7, -199.6, 972]
+              }
+            ],
+            "width": 5,
+            "flat": 0.3,
+            "band": true,
+            "across": [0, 0, 1]
+          },
+          {
+            "through": [
+              {
+                "is": "across it, midway between the two",
+                "at": [9.6, -224.3, 1068]
+              },
+              {
+                "is": "across it, midway between the two",
+                "at": [23.3, -229.2, 1068]
+              },
+              {
+                "is": "across it, midway between the two",
+                "at": [38.2, -230.4, 1068]
+              },
+              {
+                "is": "across it, midway between the two",
+                "at": [53.2, -227, 1068]
+              },
+              {
+                "is": "across it, midway between the two",
+                "at": [66.9, -220.8, 1068]
+              }
+            ],
+            "width": 5,
+            "flat": 0.3,
+            "band": true,
+            "across": [0, 0, 1]
+          },
+          {
+            "through": [
+              {
+                "is": "across it, level with the breastbone's tip",
+                "at": [9.5, -220.9, 1164]
+              },
+              {
+                "is": "across it, level with the breastbone's tip",
+                "at": [24.1, -223.7, 1164]
+              },
+              {
+                "is": "across it, level with the breastbone's tip",
+                "at": [39.9, -227.4, 1164]
+              },
+              {
+                "is": "across it, level with the breastbone's tip",
+                "at": [55.7, -221.9, 1164]
+              },
+              {
+                "is": "across it, level with the breastbone's tip",
+                "at": [70.3, -228.5, 1164]
+              }
+            ],
+            "width": 5,
+            "flat": 0.3,
+            "band": true,
+            "across": [0, 0, 1]
+          }
+        ]
+      },
+      "bare": true
+    },
+    {
+      "key": "rectus_abdominis",
+      "name": "Rectus abdominis (the abs, the six-pack)",
+      "system": "muscle",
+      "fma": ["FMA9628"],
+      "course": {
+        "after": [
+          "https://teachmeanatomy.info/abdomen/muscles/abdominal-wall/",
+          "https://www.kenhub.com/en/library/anatomy/rectus-abdominis-muscle",
+          "https://www.elsevier.com/resources/anatomy/muscular-system/muscles-of-abdomen/rectus-abdominis-muscle/23517"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "from the cartilages of the fifth, sixth and seventh ribs",
+                "at": [-41.7, -207.9, 1182.5],
+                "edges": [
+                  [-9.7, -213, 1182.5],
+                  [-73.7, -201.5, 1182.5]
+                ]
+              },
+              {
+                "is": "down the belly, beside the linea alba",
+                "at": [-39.9, -217.8, 1129.9],
+                "edges": [
+                  [-8.9, -213.2, 1129.9],
+                  [-70.9, -214.8, 1129.9]
+                ]
+              },
+              {
+                "is": "down the belly, beside the linea alba",
+                "at": [-39.6, -218.7, 1077.3],
+                "edges": [
+                  [-9.6, -213.4, 1077.3],
+                  [-69.6, -210.1, 1077.3]
+                ]
+              },
+              {
+                "is": "down the belly, beside the linea alba",
+                "at": [-39.1, -206.4, 1024.6],
+                "edges": [
+                  [-10.1, -205.7, 1024.6],
+                  [-68.1, -195.9, 1024.6]
+                ]
+              },
+              {
+                "is": "level with the navel",
+                "at": [-38.2, -197.8, 972],
+                "edges": [
+                  [-10.2, -196.2, 972],
+                  [-66.2, -187.7, 972]
+                ]
+              }
+            ],
+            "width": 64,
+            "end": 56,
+            "flat": 0.14
+          },
+          {
+            "through": [
+              {
+                "is": "level with the navel",
+                "at": [-38.2, -197.8, 972],
+                "edges": [
+                  [-10.2, -196.2, 972],
+                  [-66.2, -187.7, 972]
+                ]
+              },
+              {
+                "is": "down the belly, beside the linea alba",
+                "at": [-33.4, -200.6, 930],
+                "edges": [
+                  [-9.1, -193.6, 930],
+                  [-57.6, -190.3, 930]
+                ]
+              },
+              {
+                "is": "down the belly, beside the linea alba",
+                "at": [-27.8, -193.7, 888.1],
+                "edges": [
+                  [-7.3, -186.4, 888.1],
+                  [-48.3, -186, 888.1]
+                ]
+              },
+              {
+                "is": "down the belly, beside the linea alba",
+                "at": [-22.2, -178.5, 846.1],
+                "edges": [
+                  [-5.5, -173.9, 846.1],
+                  [-39, -176.1, 846.1]
+                ]
+              },
+              {
+                "is": "to the pubic crest",
+                "at": [-18.9, -152.4, 804.2],
+                "edges": [
+                  [-5.9, -150.9, 804.2],
+                  [-31.9, -128.9, 804.2]
+                ]
+              }
+            ],
+            "width": 56,
+            "end": 26,
+            "flat": 0.14
+          },
+          {
+            "through": [
+              {
+                "is": "from the cartilages of the fifth, sixth and seventh ribs",
+                "at": [40.2, -208.9, 1182.5],
+                "edges": [
+                  [8.2, -213, 1182.5],
+                  [72.2, -202.2, 1182.5]
+                ]
+              },
+              {
+                "is": "down the belly, beside the linea alba",
+                "at": [38.6, -217.9, 1129.9],
+                "edges": [
+                  [7.6, -212.9, 1129.9],
+                  [69.6, -215.2, 1129.9]
+                ]
+              },
+              {
+                "is": "down the belly, beside the linea alba",
+                "at": [38.2, -218.9, 1077.3],
+                "edges": [
+                  [8.2, -212.4, 1077.3],
+                  [68.2, -210.9, 1077.3]
+                ]
+              },
+              {
+                "is": "down the belly, beside the linea alba",
+                "at": [37.8, -206.8, 1024.6],
+                "edges": [
+                  [8.8, -205.2, 1024.6],
+                  [66.8, -196.6, 1024.6]
+                ]
+              },
+              {
+                "is": "level with the navel",
+                "at": [36.9, -197.8, 972],
+                "edges": [
+                  [8.9, -195.6, 972],
+                  [64.9, -188.2, 972]
+                ]
+              }
+            ],
+            "width": 64,
+            "end": 56,
+            "flat": 0.14
+          },
+          {
+            "through": [
+              {
+                "is": "level with the navel",
+                "at": [36.9, -197.8, 972],
+                "edges": [
+                  [8.9, -195.6, 972],
+                  [64.9, -188.2, 972]
+                ]
+              },
+              {
+                "is": "down the belly, beside the linea alba",
+                "at": [32.1, -200.6, 930],
+                "edges": [
+                  [7.9, -192, 930],
+                  [56.4, -191, 930]
+                ]
+              },
+              {
+                "is": "down the belly, beside the linea alba",
+                "at": [26.5, -193.8, 888],
+                "edges": [
+                  [6, -184.8, 888],
+                  [47, -186.7, 888]
+                ]
+              },
+              {
+                "is": "down the belly, beside the linea alba",
+                "at": [20.9, -178.5, 846],
+                "edges": [
+                  [4.2, -172.1, 846],
+                  [37.7, -176.4, 846]
+                ]
+              },
+              {
+                "is": "to the pubic crest",
+                "at": [18.8, -152.2, 804],
+                "edges": [
+                  [5.8, -150.7, 804],
+                  [31.8, -128.8, 804]
+                ]
+              }
+            ],
+            "width": 56,
+            "end": 26,
+            "flat": 0.14
+          }
+        ]
+      },
+      "bare": true
+    },
+    {
+      "key": "linea_alba",
+      "name": "Linea alba, the seam between the two sides",
+      "system": "tendon",
+      "elements": ["FJ1448"],
+      "fma": ["FMA11336"],
+      "bare": true
+    },
+    {
+      "key": "external_oblique",
+      "name": "External oblique, the belly wall's outer muscle",
+      "system": "muscle",
+      "elements": ["FJ1452", "FJ1452M"],
+      "fma": ["FMA13336", "FMA13337"]
+    },
+    {
+      "key": "hip_bone",
+      "name": "Hip bones",
+      "system": "bone",
+      "elements": ["FJ3152", "FJ3288"],
+      "fma": ["FMA16586", "FMA16587"]
+    },
+    {
+      "key": "sternum",
+      "name": "Breastbone (sternum)",
+      "system": "bone",
+      "elements": ["FJ3153", "FJ3178", "FJ3290"],
+      "fma": ["FMA7488", "FMA7487", "FMA7486"]
+    },
+    {
+      "key": "costal_cartilages",
+      "name": "Rib cartilages",
+      "system": "cartilage",
+      "elements": [
+        "FJ3239",
+        "FJ3242",
+        "FJ3245",
+        "FJ3248",
+        "FJ3251",
+        "FJ3254",
+        "FJ3255",
+        "FJ3333",
+        "FJ3335",
+        "FJ3337",
+        "FJ3339",
+        "FJ3341",
+        "FJ3343",
+        "FJ3345"
+      ],
+      "fma": [
+        "FMA8005",
+        "FMA8031",
+        "FMA8058",
+        "FMA8167",
+        "FMA8112",
+        "FMA8221",
+        "FMA8275",
+        "FMA7875",
+        "FMA7886",
+        "FMA7913",
+        "FMA7976",
+        "FMA8070",
+        "FMA8194",
+        "FMA8248"
+      ]
+    },
+    {
+      "key": "ribs",
+      "name": "Ribs",
+      "system": "bone",
+      "elements": [
+        "FJ3225",
+        "FJ3226",
+        "FJ3227",
+        "FJ3228",
+        "FJ3229",
+        "FJ3230",
+        "FJ3231",
+        "FJ3232",
+        "FJ3233",
+        "FJ3234",
+        "FJ3235",
+        "FJ3236",
+        "FJ3330",
+        "FJ3331",
+        "FJ3332",
+        "FJ3334",
+        "FJ3336",
+        "FJ3338",
+        "FJ3340",
+        "FJ3342",
+        "FJ3344",
+        "FJ3346",
+        "FJ3347",
+        "FJ3348"
+      ],
+      "fma": [
+        "FMA8472",
+        "FMA8532",
+        "FMA8534",
+        "FMA7987",
+        "FMA8012",
+        "FMA8039",
+        "FMA8148",
+        "FMA8093",
+        "FMA8202",
+        "FMA8256",
+        "FMA8310",
+        "FMA8391",
+        "FMA8445",
+        "FMA8531",
+        "FMA8533",
+        "FMA7857",
+        "FMA7882",
+        "FMA7909",
+        "FMA7957",
+        "FMA8066",
+        "FMA8175",
+        "FMA8229",
+        "FMA8283",
+        "FMA8364"
+      ]
+    }
+  ],
+  "lacks": [
+    "the belly wall's two deeper muscles, the internal oblique and the transversus abdominis",
+    "the sheet of the obliques' tendons (the rectus sheath) that wraps the abs",
+    "the chest's muscles (torso_muscles draws them)"
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

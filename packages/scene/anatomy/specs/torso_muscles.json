@@ -388,7 +388,7 @@
   ],
   "regions": ["thorax", "abdomen"],
   "lacks": [
-    "the rectus abdominis, the belly's front muscle (the six-pack)",
+    "the rectus abdominis, the belly's front muscle (abdominal_muscles draws it)",
     "the transversus abdominis and the inguinal canal"
   ],
   "systems": ["muscular"],

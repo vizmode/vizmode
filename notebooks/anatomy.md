@@ -1632,36 +1632,37 @@ Read from the sources' own pages on 2026-12-18; nothing was downloaded, so what 
 
 | structure | source | license, and whether we may use it | file and size | what it would give |
 | --- | --- | --- | --- | --- |
-| the tonsils | [Human Reference Atlas, palatine tonsils](https://3d.nih.gov/entries/3DPX-021012) (3DPX-021011 and 021012, male; 020981 and 020982, female) | CC BY 4.0: yes | `3d-vh-m-palatine-tonsil-l.glb` and `-r.glb`, 0.9 and 0.7 MB in an earlier release | two meshes of the Visible Human, whose other organs we have. The pharynx and tongue round them are BodyParts3D's, so they need fitting to it |
+| the tonsils | [Human Reference Atlas, palatine tonsils](https://3d.nih.gov/entries/3DPX-021012) (3DPX-021011 and 021012, male; 020981 and 020982, female) | CC BY 4.0: yes | `3d-vh-m-palatine-tonsil-l.glb` and `-r.glb`, 0.45 and 0.22 MB | two meshes of the Visible Human, whose other organs we have. The pharynx and tongue round them are BodyParts3D's, so they need fitting to it |
 | the lymph nodes | [Human Reference Atlas, lymph node](https://3d.nih.gov/entries/3DPX-020975) | CC BY 4.0: yes | `3d-nih-m-lymph-node.glb`, not given | one node, out of place: what a node is, not where they are. Its inside isn't listed |
 | | [LyNoS](https://github.com/raidionics/lynos), 15 chest CTs | MIT for the code, none seen for the data: not until its Zenodo record is read | one zip, not given | enlarged nodes of patients, in the chest only. For where nodes are, nothing open was found: laying groups along the vessels they follow, by texts, is the likelier way |
 | the thyroid | [Thyroid meshes of TotalSegmentator's CTs](https://zenodo.org/records/15100852) | CC BY 4.0: yes | `upload.zip`, 468.7 MB | thyroids as meshes, with each one's size and symmetry to choose by. To fit to our trachea |
-| the parotid | [SAROS](https://www.cancerimagingarchive.net/analysis-result/saros/), labels on 882 patients' CTs | labels CC BY 4.0: yes. The CTs under them vary, some NonCommercial, and aren't needed | labels 87 MB | the parotid, submandibular and thyroid as label volumes, to mesh. Only some slices are labeled, so it may be too coarse |
+| the parotid | [SAROS](https://www.cancerimagingarchive.net/analysis-result/saros/), labels on 882 patients' CTs | labels CC BY 4.0: yes. The CTs under them vary, some NonCommercial, and aren't needed | labels 87 MB | the parotid, submandibular and thyroid as label volumes, to mesh. Only some slices are labeled, so it may be too coarse. The smallest file found for the thyroid as for the parotid |
 | | [PDDCA](https://www.imagenglab.com/newsite/pddca/), 48 head CTs | "public domain" by its own name, and CC BY 3.0 by a [copy's page](https://huggingface.co/datasets/YongchengYAO/PDDCA-Lite): yes, once its description file confirms it | three zips, not given; the copy 1.87 GB | both parotids and submandibulars, every slice, with the jaw to fit them by. The best of the two |
 | the sinuses | [NasalSeg](https://zenodo.org/records/13893419), 130 CTs | CC BY 4.0: yes | `NasalSeg.zip`, 224.0 MB | the nasal cavities, the nasopharynx and both maxillary sinuses, to mesh and cut. Not the frontal, ethmoid or sphenoid |
 | | [TotalSegmentator's](https://github.com/wasserth/TotalSegmentator) `craniofacial_structures` model | Apache 2.0: yes, with a CT we may use | a model to run, no file of sinuses | the frontal and maxillary sinuses. The ethmoid and sphenoid are in nothing open found |
 | the ear, inner and middle, and the eardrum | [OpenEar](https://zenodo.org/records/1473724), 8 temporal bones | CC BY 4.0: yes | `ZETA.zip`, 3.9 GB, the smallest of eight | the two scalae of the cochlea, the three ossicles, the eardrum, the canal, the facial nerve and the bone, as PLY meshes of one ear. It answers both questions. The semicircular canals aren't in its list |
 | | [OpenStax, the structures of the ear](https://commons.wikimedia.org/wiki/File:1404_The_Structures_of_the_Ear.jpg) | CC BY 4.0: yes | JPEG, 1721 by 1063, 652 KB | a picture to check ours against, not one to take apart |
-| the pleura | [PleThora](https://www.cancerimagingarchive.net/analysis-result/plethora/), 402 chest CTs | CC BY 3.0: yes | chest cavities 25.7 MB, effusions 1.6 MB | each chest cavity's whole inside and the fluid in some, as label volumes. The cavity's surface is the parietal pleura, and the lung's is the visceral, so a collapsed lung is what lies between. From patients with lung cancer |
+| the pleura | drawn since as the lining round the lungs (below); apart from the lung, as in a collapse, it needs [PleThora](https://www.cancerimagingarchive.net/analysis-result/plethora/), 402 chest CTs | CC BY 3.0: yes | chest cavities 25.7 MB, effusions 1.6 MB | each chest cavity's whole inside and the fluid in some, as label volumes: the parietal pleura, the lung's surface being the visceral. From patients with lung cancer |
 | the meninges | [OpenStax, the layers](https://commons.wikimedia.org/wiki/File:1316_Meningeal_LayersN.jpg) | CC BY 4.0: yes | JPEG, 949 by 515, 265 KB | a picture to check against. No open mesh of the dura, arachnoid and pia was found |
 | | [SCI head model](https://sci.utah.edu/sci-head-model/) | "free and open to the public", no license named: not until the institute names one | eight-layer NRRD, not given | one head's layers; whether the dura is one isn't said |
 | the skin's layers | Human Reference Atlas, [tissue drawings](https://humanatlas.io/2d-ftu-illustrations) `skin-epidermal-ridge`, `skin-dermal-papilla`, `skin-hair-follicle` | CC BY 4.0: yes | an SVG each, not given (the five we have are 0.5 to 4.5 MB) | the epidermis's cells by kind, the dermis's top, and a hair with its gland and muscle, each keyed, through the importer the nephron came by. Not one block from the surface to the fat |
 | | [OpenStax, the structure of the skin](https://commons.wikimedia.org/wiki/File:501_Structure_of_the_skin.jpg) | CC BY 3.0: yes | JPEG, 1200 by 941, 652 KB | that block, as a picture to check against |
-| the pancreas's islets | Human Reference Atlas, tissue drawing `pancreas-endocrine-pancreas` | CC BY 4.0: yes | `2d-ftu-pancreas-endocrine-pancreas.svg`, not given | one islet, its A, B, D and PP cells and capillaries keyed. The same importer: the least work of all |
+| the pancreas's islets | Human Reference Atlas, tissue drawing `pancreas-endocrine-pancreas` | CC BY 4.0: yes | `2d-ftu-pancreas-endocrine-pancreas.svg`, 2.1 MB | one islet, its A, B, D and PP cells and capillaries keyed. The same importer: the least work of all |
 | a tooth's inside | [SciDraw, a human molar](https://zenodo.org/records/3926424) | CC BY 4.0: yes | SVG, 26.6 kB | a molar cut open, as a drawing to key part by part, if its layers are separate shapes |
 | | ToothFairy3, a grand-challenge.org set | CC BY-NC-SA: no | behind a sign-up | each tooth's pulp in a jaw |
-| the wisdom teeth | [STS-Tooth](https://zenodo.org/records/10597292), jaw scans | CC BY 4.0: yes | 15 parts, 31.8 GB, needed whole | labels of 32 permanent teeth by a copy's page; the record doesn't say the third molars are among them |
+| the wisdom teeth | Human Reference Atlas, [the mouth](https://3d.nih.gov/entries/3DPX-022826) (female; a male one too) | CC BY 4.0: yes | `3d-vh-m-mouth.glb`, 53.5 MB | the teeth, gums, tongue, palates, cheeks' lining, the mouth's floor and the big salivary glands' ducts, by its page. It doesn't say whether the third molars are there, nor the glands or tonsils: the first thing to look for. The smallest found |
+| | [STS-Tooth](https://zenodo.org/records/10597292), jaw scans | CC BY 4.0: yes | 15 parts, 31.8 GB, needed whole | labels of 32 permanent teeth by a copy's page; the record doesn't say the third molars are among them |
 | | [Open-Full-Jaw](https://github.com/diku-dk/Open-Full-Jaw), 17 patients | CC BY-NC-SA 4.0: no | not given | meshes of jaws, three patients' with a wisdom tooth impacted or half out |
 | | TotalSegmentator's `teeth` model | Apache 2.0: yes, with a scan we may use | a model to run | each tooth by its number |
-| the rectus abdominis | TotalSegmentator's `abdominal_muscles` model | Apache 2.0: yes, with a CT we may use | a model to run; its CTs are [CC BY 4.0, 23.6 GB](https://zenodo.org/records/10047292), or [102 of them, 3.2 GB](https://zenodo.org/records/10047263) | the muscle between the levels of the fourth thoracic and the fourth lumbar vertebra, so not its lower end. No labels to download were found |
-| the anal canal | [Wu and others, 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4549266/), the Chinese Visible Human | CC BY: yes | a PDF with the model in it is named, and no file of it listed; section pictures 15.1 MB | the sphincters and the muscles round them in 47 pieces, if the model can be had from the PDF or its authors. Not the lining or its veins, which hemorrhoids are |
-| the shoulder's capsule | none found | | | papers measure it on MRI and share no model. It is a sleeve between two edges, the socket's rim and the humerus's neck, so it could be made from our own bones once a rule for a laid sheet exists |
+| the rectus abdominis | laid since ("the ten questions that lacked a part", below) | | | what a source would add is one body's own: TotalSegmentator's `abdominal_muscles` model has it between the levels of the fourth thoracic and the fourth lumbar vertebra (its CTs [3.2 GB](https://zenodo.org/records/10047263) at the least) |
+| the anal canal | parted from the rectum's mesh since (below) | | | what a source would add is its lining and veins, which hemorrhoids are. [Wu and others, 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4549266/) (CC BY) has the sphincters in 47 pieces, not those |
+| the shoulder's capsule | made since from our own bones, a sleeve between two edges (below) | | | papers measure it on MRI and share no model |
 | a neuron | [SciDraw, a pyramidal neuron](https://zenodo.org/records/3925905), and [another](https://zenodo.org/records/3926143) | CC BY 4.0: yes | SVG, 28.9 kB the first | an outline of a cell, its dendrites and axon. No synapse, and no myelin |
 | | [NIH BioArt, healthy neuron](https://bioart.niaid.nih.gov/bioart/197) | public domain: yes | none listed when read | the same, in NIH's style |
 
 **Not allowed, for several of these at once.** [Z-Anatomy](https://github.com/Z-Anatomy/Models-of-human-anatomy) has most of them in one body, and is CC BY-SA 4.0 with parts under NonCommercial terms, its inner ear among them. [HaN-Seg's](https://zenodo.org/records/7442914) head and neck organs are CC BY-NC-ND. OpenStax is the safest place to check a drawing, and isn't itself a source: its pictures are flat and in their own style.
 
-**In what order.** The islet and the skin's drawings come by the importer we have. The tonsils, the thyroid and one ear are meshes to fit. The parotid, the maxillary sinuses and the pleura are label volumes, which need a step we don't have, from a volume to a mesh. The rest need a model run on a scan, a drawing of our own, or a source that wasn't found: the meninges, the shoulder's capsule and the nodes in their places.
+**In what order.** The islet and the skin's drawings come by the importer we have. The tonsils, the thyroid and one ear are meshes to fit. The parotid and the maxillary sinuses are label volumes, which need a step we don't have, from a volume to a mesh. The rest need a model run on a scan, a drawing of our own, or a source that wasn't found: the meninges and the nodes in their places.
 
 ## 2026-12-18: every figure is what its generator draws (#240)
 
@@ -1806,3 +1807,46 @@ Spinal stenosis is the spinal canal narrowing, and no figure had the canal: it i
 | found, but another figure came first                |      9 |     8 |               13 |    13 |
 | drawn, but without a part the explanation points at |     10 |    10 |                2 |     2 |
 | not drawn                                           |      7 |     7 |                1 |     1 |
+
+## 2026-12-18: the ten questions that lacked a part (#240)
+
+Ten questions found a figure that lacked a part they need. Each was asked the same thing: is the part in a mesh we have, does its shape follow from what bounds it or where it runs, or does it need a source?
+
+| question | the part | how it is drawn now, or what it needs |
+| --- | --- | --- |
+| a herniated disk and its nerve | the disk's soft center, and the herniation | in `disk_nerves`, the center of the disk's own outline; `herniated_disk`, new, pushes it out onto the root |
+| a frozen shoulder | the joint's capsule | `shoulder_capsule`, new: a sleeve between two edges of our own bones |
+| the abs | the rectus abdominis | `abdominal_muscles`, new: laid by landmark, with the three bands across it |
+| hemorrhoids | the anal canal | the end of the rectum's mesh, parted where the puborectalis goes round it: `intestines` and `pelvic_floor_muscles` |
+| a collapsed lung | the pleura | in `lungs_inside`, the lining round the lobes |
+| the tonsils | the palatine tonsils | a source: two meshes, 0.45 and 0.22 MB |
+| where insulin is made | an islet | a source: one drawing, 2.1 MB |
+| the thyroid | the gland | a source: 87 MB of coarse labels, or 468.7 MB of meshes |
+| the salivary glands | the parotid | a source: the same 87 MB |
+| the wisdom teeth | the third molars | a source: the mouth, 53.5 MB, if it has them |
+
+The sources are in the table of "where the missing structures could come from". The thyroid's and the parotid's shapes follow from nothing round them, so a laid one would be invented.
+
+**The rule, widened.** A part may be drawn with no mesh of its own where its shape is its course, as a nerve's is, or where it is what bounds it. `scripts/bounded.ts` has four of the second kind, besides the canal's gap: the middle of a part (`inside`), a lining round some (`round`), a sleeve between two edges (`sleeve`), and one end of a mesh that holds two structures (`parted`). All but the last are `laid` in the asset, rest on two texts or more, and are credited as not modeled from a body. A parted mesh is the source's own.
+
+**What each rests on.**
+
+- **The soft center** is 46% of the disk's outline, the share the Atlas's nucleus has of its disk in `disk_inside`, taken from the edge in, so the ring round it is as thick on every side.
+- **The herniation** goes out behind and to the side, where the ring is thinnest and nine in ten or more go, and ends on the root that crosses there, L5's at the L4-L5 disk. How far it goes is a drawing's choice. It is the one figure here of something gone wrong, and its title says so.
+- **The rectus** runs from the pubic crest to the fifth to seventh ribs' cartilages beside the linea alba, broader above, on the front of the belly wall's own mesh. Its bands are at the navel, level with the disk under L3, at the breastbone's tip, and midway. The sheet over it is taken away.
+- **The capsule** goes from the shoulder blade's neck, just behind the socket's rim, to the arm bone's neck, a centimeter past it on the inner side, and hangs loose below. Between, it lies on the ball, found from the bone by least squares.
+- **The pleura's** two layers touch in a healthy chest, so they are one line, and it says it is drawn thicker than it is.
+- **The anal canal** begins where the puborectalis loops behind the gut, so the cut is at that muscle's upper edge behind. The veins that swell aren't drawn.
+
+**A band fastens, and doesn't merge.** The bands across the abs first came out twisted, half of each hidden. An end that lies in a run twice as wide was taken for a branch leaving it, as a root leaves the cord, and turned to follow it. That holds for fibers of one kind. A tendon's end on a muscle has none of the muscle's to follow, so the rule now asks that both be bands or neither (`course.ts`).
+
+**Filed.** Pneumothorax and pleurisy are at the pleura, which their definitions name; "collapsed lung" is pneumothorax's everyday name by MedlinePlus. Frozen shoulder moved from the joint to its capsule: its term is "adhesive capsulitis", and the capsule is what stiffens. Its question asked for the joint's gap as a part. A capsule covers that gap, so it asks for the capsule and the two bones it joins.
+
+| first answer                                        | before | after | held out, before | after |
+| --------------------------------------------------- | -----: | ----: | ---------------: | ----: |
+| found: the figure, with every part                  |    136 |   140 |               29 |    29 |
+| found, but another figure came first                |      8 |     9 |               13 |    13 |
+| drawn, but without a part the explanation points at |     10 |     5 |                2 |     2 |
+| not drawn                                           |      7 |     7 |                1 |     1 |
+
+The fifth, a collapsed lung, finds `lungs` first and `lungs_inside`, which has the pleura, second: by its word "lung" the whole lungs are the better match. "Pneumothorax" and "pleurisy" find `lungs_inside` alone. The five left without a part are the five that need a source.

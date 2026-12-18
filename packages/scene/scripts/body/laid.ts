@@ -5,9 +5,11 @@
  * the pulleys of a finger, each laid by landmark as the nerves are (nerves.ts).
  *
  * Only a structure that is a line or a band between landmarks is laid: a
- * vessel, a ligament, a passage. One that has a shape of its own, a gland,
- * a sac or a muscle's sheet, would be invented, and is left to a source
- * (notebooks/anatomy.md).
+ * vessel, a ligament, a passage, a muscle that is a strap; or one whose
+ * shape is what bounds it, as a joint's capsule is a sleeve from one bone's
+ * edge to the other's, on the ball between. One that has a shape of its
+ * own, a gland or a muscle's sheet, would be invented, and is left to a
+ * source (notebooks/anatomy.md).
  */
 
 import type { FigureSpec, PartSpec } from "../anatomy.ts";
@@ -20,6 +22,7 @@ import * as Bands from "./courses-bands.ts";
 import * as Hand from "./courses-hand.ts";
 import * as Head from "./courses-head.ts";
 import { conduction } from "./courses-heart.ts";
+import { capsule } from "./courses-shoulder.ts";
 import { Body, bones, wrongIn } from "./landmarks.ts";
 
 /** What each is called, how it is drawn, and its concepts' labels in FMA. */
@@ -92,12 +95,25 @@ const NAMES: Readonly<
     "ligament",
     "A5 pulley of fibrous tendon sheath of right middle finger",
   ],
+  rectus_abdominis: [
+    "Rectus abdominis (the abs, the six-pack)",
+    "muscle",
+    "Rectus abdominis",
+  ],
+  tendinous_intersections: [
+    "Bands across the abs (tendinous intersections)",
+    "tendon",
+    "Tendinous intersection of rectus abdominis",
+  ],
   terminal_extensor_tendon: [
     "End of the extensor tendon (straightens the fingertip)",
     "tendon",
     "Tendon of right extensor digitorum to right middle finger",
   ],
 };
+
+/** The shoulder's capsule, in FMA. */
+const CAPSULE = "Articular capsule of right glenohumeral joint";
 
 /**
  * Side branches the source names as the vein they join: three stubs at
@@ -124,6 +140,9 @@ async function layParts(ctx: Context): Promise<(key: string) => PartSpec> {
     [right, { plantar_fascia: Bands.plantarFascia(right) }],
     [right, Bands.inguinal(right)],
     [right, Hand.finger(right)],
+    // A pair's, one part of both sides.
+    [right, Bands.abs(right)],
+    [left, Bands.abs(left)],
   ];
   const bone = bones(ctx);
   const wrong = laid.flatMap(([body, courses]) => {
@@ -135,10 +154,11 @@ async function layParts(ctx: Context): Promise<(key: string) => PartSpec> {
   if (wrong.length > 0) {
     throw new Error(`a course is laid wrong:\n  ${wrong.join("\n  ")}`);
   }
-  const all = Object.assign({}, ...laid.map(([, c]) => c)) as Record<
-    string,
-    Course
-  >;
+  const all: Record<string, Course> = {};
+  for (const [key, course] of laid.flatMap(([, c]) => Object.entries(c))) {
+    const had = all[key]?.runs ?? [];
+    all[key] = { ...course, runs: [...had, ...course.runs] };
+  }
   const ids = await fmaByLabel(
     ctx.data,
     Object.values(NAMES).flatMap(([, , ...labels]) => labels),
@@ -215,6 +235,7 @@ async function figuresOf(ctx: Context): Promise<Figure[]> {
       .map((s) => ({ ...s, els: s.els.filter((el) => !TWIGS.has(el)) }));
     return partOf(key, name, system, own);
   };
+  const capsuleId = (await fmaByLabel(ctx.data, [CAPSULE])).get(CAPSULE)!;
   const specs: Record<string, FigureSpec> = {
     heart_conduction: {
       title:
@@ -653,6 +674,69 @@ async function figuresOf(ctx: Context): Promise<Figure[]> {
         "the belly wall's two inner muscles and its front sheet, which the canal passes through: it is drawn over the outer one to show it",
         "the spermatic cord's other parts, the vas deferens among them; in a woman the round ligament runs here",
         "a hernia: this groin is healthy",
+      ],
+    },
+    abdominal_muscles: {
+      title:
+        "The abs (rectus abdominis) and the external obliques beside them, from the front, the sheet over the abs taken away",
+      view: "front",
+      height: 1500,
+      regions: ["abdomen"],
+      systems: ["muscular"],
+      clip: { parts: ["external_oblique"], margin: 10 },
+      parts: [
+        { ...laid("tendinous_intersections"), bare: true },
+        { ...laid("rectus_abdominis"), bare: true },
+        of(
+          "linea_alba",
+          "Linea alba, the seam between the two sides",
+          "tendon",
+          ["linea alba"],
+          { bare: true },
+        ),
+        of(
+          "external_oblique",
+          "External oblique, the belly wall's outer muscle",
+          "muscle",
+          ["external oblique"],
+        ),
+        bone("hip_bone", "Hip bones", "hip bone"),
+        bone("sternum", "Breastbone (sternum)", "sternum"),
+        of("costal_cartilages", "Rib cartilages", "cartilage", [
+          "costal cartilage",
+        ]),
+        bone("ribs", "Ribs", "rib"),
+      ],
+      lacks: [
+        "the belly wall's two deeper muscles, the internal oblique and the transversus abdominis",
+        "the sheet of the obliques' tendons (the rectus sheath) that wraps the abs",
+        "the chest's muscles (torso_muscles draws them)",
+      ],
+    },
+    shoulder_capsule: {
+      title:
+        "The right shoulder joint's capsule, the sleeve round the joint that stiffens in a frozen shoulder, from the front",
+      view: "front",
+      width: 1000,
+      regions: ["upper limb"],
+      systems: ["skeletal"],
+      clip: { parts: ["joint_capsule"], margin: 34 },
+      parts: [
+        {
+          key: "joint_capsule",
+          name: "Joint capsule, the sleeve round the joint",
+          system: "ligament",
+          fma: [capsuleId],
+          sleeve: capsule(new Body(ctx, "right")),
+        },
+        bone("scapula", "Shoulder blade (scapula)", "right scapula"),
+        bone("clavicle", "Collarbone (clavicle)", "right clavicle"),
+        bone("humerus", "Upper arm bone (humerus)", "right humerus"),
+      ],
+      lacks: [
+        "the ligaments that thicken the capsule, and the rim of cartilage round the socket",
+        "the rotator cuff, whose tendons blend into it (rotator_cuff draws it)",
+        "a frozen shoulder: this capsule is healthy, loose and folded under the joint",
       ],
     },
   };

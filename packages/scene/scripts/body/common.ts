@@ -24,7 +24,7 @@ import path from "node:path";
 import type { FigureSpec, PartSpec, Source } from "../anatomy.ts";
 import { MISPLACED, readGlb } from "../anatomy.ts";
 import type { Lists, Side } from "../bodyparts3d.ts";
-import { headerOf, idOf, meshesOf, sided } from "../bodyparts3d.ts";
+import { headerOf, idOf, meshOf, meshesOf, sided } from "../bodyparts3d.ts";
 import { bothSides, meshesOfPart } from "../specs.ts";
 
 /**
@@ -385,6 +385,35 @@ export function partOf(
     ...(fma.length > 0 ? { fma } : {}),
     ...more,
   };
+}
+
+/** The source's sling behind the gut, a half of it on each side. */
+const SLING = ["FJ2551", "FJ2546"];
+
+/**
+ * The rectum as the two parts its one mesh holds: the canal starts where
+ * the puborectalis slings round the gut, by that muscle's upper edge on
+ * the middle, and is the rest of it, to the anus.
+ */
+export function gutEnd(ctx: Sources, rectum: PartSpec): readonly PartSpec[] {
+  const behind = SLING.flatMap((el) => meshOf(ctx.data, el).v).filter(
+    ([x]) => Math.abs(x! - MIDLINE) < 6,
+  );
+  // Its front ends lie on the middle too, at the pubis.
+  const back = Math.max(...behind.map(([, y]) => y!));
+  const at = Math.max(
+    ...behind.filter(([, y]) => y! > back - 12).map(([, , z]) => z!),
+  );
+  return [
+    { ...rectum, parted: { at, keep: "above" } },
+    {
+      ...rectum,
+      key: "anal_canal",
+      name: "Anal canal, the last of the gut, where hemorrhoids swell",
+      fma: ["FMA15703"],
+      parted: { at, keep: "below" },
+    },
+  ];
 }
 
 // ----- The Human Reference Atlas ---------------------------------------------------

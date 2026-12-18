@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { suite, test } from "node:test";
 import { tempDirSync } from "../../host-local/test/temp.ts";
-import type { Edge, FigureSpec } from "../scripts/anatomy.ts";
+import type { Edge, FigureSpec, Mesh } from "../scripts/anatomy.ts";
 import {
   aboveOf,
   bandMesh,
@@ -13,8 +13,16 @@ import {
   strandOf,
   shifted,
   transformOf,
-  gapIn,
 } from "../scripts/anatomy.ts";
+import {
+  coreOf,
+  gapIn,
+  partedAt,
+  rimOf,
+  sleeveOf,
+  textsOf,
+} from "../scripts/bounded.ts";
+import { ballOf } from "../scripts/body/courses-shoulder.ts";
 import type { Lists } from "../scripts/bodyparts3d.ts";
 import { checkTerms, fmaByLabel, fmaLabels } from "../scripts/bodyparts3d.ts";
 import { nodeTerm, structuresUnder } from "../scripts/body/common.ts";
@@ -598,13 +606,95 @@ void suite("the systems' generator", () => {
       "..#.....#..",
     ];
     const W = rows[0]!.length;
-    const mask = Uint8Array.from([...rows.join("")].map((c) => +(c === "#")));
+    const mask = Uint8Array.from(
+      rows.flatMap((r) => r.split("").map((c) => +(c === "#"))),
+    );
     const at = (x: number, y: number) => y * W + x;
     assert.deepEqual(
       gapIn(mask, W, rows.length).sort((a, b) => a - b),
       [at(3, 1), at(4, 1), at(5, 1), at(3, 2), at(4, 2), at(5, 2)],
     );
     assert.deepEqual(gapIn(new Uint8Array(12), 4, 3), []);
+  });
+
+  void test("a part's middle is the share of it farthest from its edge, and its lining goes round it", () => {
+    // Nine by nine, with a pixel free all round.
+    const W = 11;
+    const at = (k: number): [number, number] => [k % W, Math.floor(k / W)];
+    const mask = Uint8Array.from({ length: W * W }, (_, k) =>
+      at(k).every((c) => c > 0 && c < W - 1) ? 1 : 0,
+    );
+    const core = coreOf(mask, W, W, 25 / 81);
+    assert.deepEqual(
+      core,
+      [...mask.keys()].filter((k) => at(k).every((c) => c > 2 && c < 8)),
+    );
+    const rim = rimOf(mask, W, W, 1);
+    assert.equal(rim.length, 4 * 9);
+    assert.ok(rim.every((k) => mask[k] === 0));
+  });
+
+  void test("a mesh parted at a height is two, and neither has the other's", () => {
+    const m = {
+      pos: Float64Array.from([0, 0, 0, 2, 0, 0, 0, 0, 2]),
+      idx: Uint32Array.from([0, 1, 2]),
+    };
+    const area = ({ pos, idx }: Mesh) => {
+      let sum = 0;
+      for (let t = 0; t < idx.length; t += 3) {
+        const [a, b, c] = [0, 1, 2].map((k) => idx[t + k]! * 3) as [
+          number,
+          number,
+          number,
+        ];
+        sum +=
+          Math.abs(
+            (pos[b]! - pos[a]!) * (pos[c + 2]! - pos[a + 2]!) -
+              (pos[c]! - pos[a]!) * (pos[b + 2]! - pos[a + 2]!),
+          ) / 2;
+      }
+      return sum;
+    };
+    const [over, under] = [partedAt(m, 1, "above"), partedAt(m, 1, "below")];
+    const heights = (x: Mesh) => [...x.pos].filter((_, i) => i % 3 === 2);
+    assert.ok(heights(over).every((z) => z >= 1));
+    assert.ok(heights(under).every((z) => z <= 1));
+    assert.equal(area(over), 0.5);
+    assert.equal(area(under), 1.5);
+  });
+
+  void test("a sleeve joins each ring to the next and is open at both ends", () => {
+    const ring = (z: number): V[] => [
+      [0, 0, z],
+      [1, 0, z],
+      [0, 1, z],
+    ];
+    const { pos, idx } = sleeveOf([ring(0), ring(1), ring(2)]);
+    assert.equal(pos.length, 27);
+    const edges = new Map<string, number>();
+    for (let t = 0; t < idx.length; t += 3) {
+      for (const k of [0, 1, 2]) {
+        const e = [idx[t + k]!, idx[t + ((k + 1) % 3)]!]
+          .sort((a, b) => a - b)
+          .join();
+        edges.set(e, (edges.get(e) ?? 0) + 1);
+      }
+    }
+    const open = [...edges].filter(([, n]) => n === 1).map(([e]) => e);
+    assert.deepEqual(open.sort(), ["0,1", "0,2", "1,2", "6,7", "6,8", "7,8"]);
+  });
+
+  void test("the ball some points lie on is found from a part of it", () => {
+    const points = [0, 0.3, 0.6, 0.9].flatMap((up) =>
+      [0, 1, 2, 3].map((round): V => [
+        120 + 24 * Math.cos(up) * Math.cos(round),
+        -80 + 24 * Math.cos(up) * Math.sin(round),
+        1300 + 24 * Math.sin(up),
+      ]),
+    );
+    const { at, radius } = ballOf(points);
+    assert.ok(Math.abs(radius - 24) < 1e-6);
+    assert.ok(Math.hypot(at[0] - 120, at[1] + 80, at[2] - 1300) < 1e-6);
   });
 
   void test("a lining keeps the triangles facing the joint, lifted off the bone", () => {
@@ -1380,6 +1470,38 @@ void suite("the nerves laid by landmark", () => {
     assert.ok(Math.abs(across(40) - 2) < 1e-6);
   });
 
+  void test("a band that ends on a muscle fastens, and isn't turned down its length", () => {
+    const muscle = { ...run([0, 0, 0], [0, 0, 100]), width: 40, flat: 0.2 };
+    const across: CourseRun = {
+      ...run([-15, -6, 50], [15, -6, 50]),
+      width: 5,
+      flat: 0.3,
+      across: [0, 0, 1],
+    };
+    const of = (band: boolean) =>
+      joined([
+        { after: [], runs: [muscle] },
+        { after: [], runs: [band ? { ...across, band } : across] },
+      ])[1]![0]!;
+    assert.equal(of(true).start, undefined);
+    assert.equal(of(true).finish, undefined);
+    assert.notEqual(of(false).start, undefined);
+  });
+
+  void test("what is found from what bounds it rests on two texts or more too", () => {
+    const found = readSpecs().flatMap(({ name, spec }) =>
+      spec.parts.flatMap((p) => {
+        const texts = p.course === undefined ? textsOf(p) : undefined;
+        return texts === undefined ? [] : [{ is: `${name}.${p.key}`, texts }];
+      }),
+    );
+    assert.ok(found.length > 0);
+    for (const { is, texts } of found) {
+      const hosts = new Set(texts.map((url) => new URL(url).host));
+      assert.ok(hosts.size >= 2, `${is}: ${[...hosts].join()}`);
+    }
+  });
+
   void test("each rests on two texts or more, and names its landmarks", () => {
     assert.ok(laid.length > 0);
     for (const { name, part, course } of laid) {
@@ -1396,7 +1518,7 @@ void suite("the nerves laid by landmark", () => {
     for (const { name, spec } of readSpecs()) {
       const a = asset(name);
       const keys = spec.parts
-        .filter((p) => p.course !== undefined)
+        .filter((p) => textsOf(p) !== undefined)
         .map((p) => p.key);
       assert.deepEqual(
         a.parts

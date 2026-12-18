@@ -40,6 +40,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Course, JoinedRun } from "./course.ts";
 import { joined, stopped, tubeOf } from "./course.ts";
+import { coreOf, gapIn, partedAt, rimOf, sleeveOf } from "./bounded.ts";
 import { recordDrawn } from "./drawn.ts";
 import { figureAsset } from "./figure-asset.ts";
 import {
@@ -211,6 +212,47 @@ export interface PartSpec {
    * Whatever else the figure draws there lies in it, and covers it.
    */
   readonly ringed?: string;
+  /**
+   * The middle of the part `of`, as the figure shows it: `share` of it,
+   * the farthest in from its edge, so what is left is a ring as thick on
+   * every side. A disk's soft center has no mesh in a source whose disks
+   * are each one solid, and its edge follows the ring's.
+   */
+  readonly inside?: {
+    readonly of: string;
+    readonly share: number;
+    /** The texts it is taken from, as a course's are. */
+    readonly after: readonly string[];
+  };
+  /**
+   * What lies close round the outside of the parts `of`, `by` mm thick,
+   * wherever nothing else is drawn: the pleura round a lung, which has
+   * the lung's own shape.
+   */
+  readonly round?: {
+    readonly of: readonly string[];
+    readonly by: number;
+    readonly after: readonly string[];
+  };
+  /**
+   * A sheet from one edge to another, as a joint's capsule runs from the
+   * socket's rim to the neck of the bone in it: rings of points, each as
+   * many, from the first edge to the last, every one found on the bones
+   * or over them.
+   */
+  readonly sleeve?: {
+    readonly rings: readonly (readonly (readonly [number, number, number])[])[];
+    readonly after: readonly string[];
+  };
+  /**
+   * What of its meshes lies above this height (mm, the source's z), or
+   * below it, cut straight across: the rectum and the anal canal are one
+   * mesh, and the pelvic floor's sling is where the one becomes the other.
+   */
+  readonly parted?: {
+    readonly at: number;
+    readonly keep: "above" | "below";
+  };
   /**
    * For a figure drawn from an illustration (FigureSpec's `svg`), the
    * ids of its `Crosswalk` groups or shapes this part is, as the Atlas's
@@ -1132,42 +1174,6 @@ export function liningOf(
 // ----- Tracing ----------------------------------------------------------------
 
 /**
- * The widest gap a mask closes round (PartSpec's `ringed`), as its
- * pixels: those it leaves that don't reach the picture's edge.
- */
-export function gapIn(mask: Uint8Array, W: number, H: number): number[] {
-  const seen = Uint8Array.from(mask);
-  let widest: number[] = [];
-  for (let from = 0; from < W * H; from++) {
-    if (seen[from] !== 0) {
-      continue;
-    }
-    const gap = [from];
-    seen[from] = 1;
-    let open = false;
-    for (const k of gap) {
-      const [x, y] = [k % W, Math.floor(k / W)];
-      open ||= x === 0 || y === 0 || x === W - 1 || y === H - 1;
-      for (const [on, next] of [
-        [x > 0, k - 1],
-        [x < W - 1, k + 1],
-        [y > 0, k - W],
-        [y < H - 1, k + W],
-      ] as const) {
-        if (on && seen[next] === 0) {
-          seen[next] = 1;
-          gap.push(next);
-        }
-      }
-    }
-    if (!open && gap.length > widest.length) {
-      widest = gap;
-    }
-  }
-  return widest;
-}
-
-/**
  * Closed contours of a mask: the boundary edges of its pixels, oriented
  * with the inside on the left, chained into loops. Where pixels touch
  * only at a corner, two edges leave the same point; the walk takes the
@@ -1937,6 +1943,13 @@ export function partsOf(
         fma: [...((p.fma ?? []) as string[])],
       };
     }
+    if (p.sleeve !== undefined) {
+      return {
+        spec: p,
+        meshes: [sleeveOf(p.sleeve.rings)],
+        fma: [...((p.fma ?? []) as string[])],
+      };
+    }
     if (p.course !== undefined) {
       return {
         spec: p,
@@ -1997,7 +2010,10 @@ export function partsOf(
         p.half === undefined ? m : halfOf(m, p.half, spec.midline ?? 0),
       )
       .map((m) => (p.above === undefined ? m : aboveOf(m, p.above as number)))
-      .map((m) => (p.strand === undefined ? m : strandOf(m, p.strand)));
+      .map((m) => (p.strand === undefined ? m : strandOf(m, p.strand)))
+      .map((m) =>
+        p.parted === undefined ? m : partedAt(m, p.parted.at, p.parted.keep),
+      );
     if (
       (p.fma !== undefined && !Array.isArray(p.fma)) ||
       (p.elements !== undefined && !Array.isArray(p.elements))
@@ -2370,16 +2386,17 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
   // And those laid bare among themselves, then over all the rest.
   const bareDepth = new Float64Array(W * H).fill(-Infinity);
   const bareLabel = new Int16Array(W * H).fill(-1);
-  // What each part that rings a space covers, whatever covers it.
-  const rings = new Map(
-    parts.flatMap(({ spec: { ringed } }) =>
-      ringed === undefined ? [] : [[ringed, new Uint8Array(W * H)] as const],
-    ),
+  // What each part another is found in covers, whatever covers it.
+  const whole = new Map(
+    parts.flatMap(({ spec: { ringed, inside } }) => {
+      const of = ringed ?? inside?.of;
+      return of === undefined ? [] : [[of, new Uint8Array(W * H)] as const];
+    }),
   );
   parts.forEach((part, id) => {
     const back = part.spec.behind === true;
     const bare = part.spec.bare === true;
-    const ring = rings.get(part.spec.key);
+    const covers = whole.get(part.spec.key);
     const depth_ = back ? backDepth : bare ? bareDepth : depth;
     const label_ = back ? backLabel : bare ? bareLabel : label;
     const cut = cutKeys.has(part.spec.key);
@@ -2428,8 +2445,8 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
             }
             const dz = w0 * a[2] + w1 * b[2] + w2 * c[2];
             const k = y * W + x;
-            if (ring !== undefined) {
-              ring[k] = 1;
+            if (covers !== undefined) {
+              covers[k] = 1;
             }
             // In a section, nothing in front of its plane is drawn; a cut
             // part shows its cut face there.
@@ -2488,19 +2505,40 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
     }
   }
 
-  // A space a part closes round, wherever nothing is drawn in it.
-  parts.forEach(({ spec: { key, ringed } }, id) => {
-    if (ringed === undefined) {
+  // The parts whose shape is what bounds them, each where it may lie: a
+  // space and a lining where nothing is drawn, a middle on its own whole.
+  // Each is flat, so its light is even.
+  const idOf = (key: string, of: string) => {
+    const i = parts.findIndex((q) => q.spec.key === of);
+    if (i < 0) {
+      throw new Error(`${name}: ${key}: the figure has no "${of}"`);
+    }
+    return i;
+  };
+  parts.forEach(({ spec: { key, ringed, inside, round } }, id) => {
+    let found: readonly number[];
+    let on = -1;
+    if (ringed !== undefined) {
+      idOf(key, ringed);
+      found = gapIn(whole.get(ringed)!, W, H);
+    } else if (inside !== undefined) {
+      on = idOf(key, inside.of);
+      found = coreOf(whole.get(inside.of)!, W, H, inside.share);
+    } else if (round !== undefined) {
+      const ids = new Set(round.of.map((k) => idOf(key, k)));
+      const mask = Uint8Array.from(label, (l) => (ids.has(l) ? 1 : 0));
+      found = rimOf(mask, W, H, round.by / unit);
+    } else {
       return;
     }
-    const gap = gapIn(rings.get(ringed)!, W, H);
-    if (gap.length === 0) {
-      throw new Error(`${name}: ${key}: "${ringed}" closes round no space`);
+    if (found.length === 0) {
+      throw new Error(`${name}: ${key}: what bounds it leaves it no room`);
     }
-    for (const k of gap) {
-      if (label[k] === -1) {
+    for (const k of found) {
+      if (label[k] === on) {
         label[k] = id;
         depth[k] = 0;
+        face[k] = 0;
       }
     }
   });

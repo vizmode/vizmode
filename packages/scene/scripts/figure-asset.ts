@@ -11,6 +11,7 @@ import { createHash } from "node:crypto";
 import type { Asset, AssetPart, Provenance, Side } from "../src/catalog.ts";
 import { ASSET_FORMAT, LAID, SOURCES, encodeAsset } from "../src/catalog.ts";
 import type { FigureBody, FigureDrawing } from "../src/atlas.ts";
+import { textsOf } from "./bounded.ts";
 import { tooSmall } from "./shown.ts";
 
 /** A figure as scripts/anatomy.ts wrote it before assets. */
@@ -51,12 +52,11 @@ export interface SpecFacts {
   readonly systems?: readonly string[];
   /** What it doesn't show that a reader may look for. */
   readonly lacks?: readonly string[];
-  /** Its parts, of which those with a course are laid by landmark. */
-  readonly parts?: readonly {
+  /** Its parts, of which those that rest on texts are laid (bounded.ts). */
+  readonly parts?: readonly (Parameters<typeof textsOf>[0] & {
     readonly key: string;
-    readonly course?: unknown;
     readonly offered?: false;
-  }[];
+  })[];
   /** Who checked the figure, when and how. */
   readonly checked?: Provenance["checked"];
   /** Why the figure is no longer offered, if it is not. */
@@ -126,7 +126,9 @@ export function figureAsset(
     fig.left === undefined ? undefined : ["right", "left"];
   const checked = spec?.checked ?? [];
   const laid = new Set(
-    (spec?.parts ?? []).filter((p) => p.course !== undefined).map((p) => p.key),
+    (spec?.parts ?? [])
+      .filter((p) => textsOf(p) !== undefined)
+      .map((p) => p.key),
   );
   const body: FigureBody = {
     ...drawingOf(fig),

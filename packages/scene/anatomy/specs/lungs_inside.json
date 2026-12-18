@@ -1,5 +1,5 @@
 {
-  "title": "Inside the lungs: the airways in the lobes",
+  "title": "Inside the lungs: the airways in the lobes, and the pleura round them",
   "view": "front",
   "regions": ["thorax"],
   "systems": ["respiratory"],
@@ -64,6 +64,26 @@
       "system": "airway",
       "nodes": ["VH_M_tracheobronchial_tree"],
       "fma": ["FMA7393"]
+    },
+    {
+      "key": "pleura",
+      "name": "Pleura, the two thin layers round each lung (drawn thicker than they are)",
+      "system": "lining",
+      "fma": ["FMA9583"],
+      "round": {
+        "of": [
+          "right_upper_lobe",
+          "right_middle_lobe",
+          "right_lower_lobe",
+          "left_upper_lobe",
+          "left_lower_lobe"
+        ],
+        "by": 3,
+        "after": [
+          "https://teachmeanatomy.info/thorax/organs/pleurae/",
+          "https://www.kenhub.com/en/library/anatomy/the-pleural-cavity"
+        ]
+      }
     }
   ],
   "cut": {
@@ -75,5 +95,10 @@
       "left_lower_lobe"
     ],
     "at": 0.5
-  }
+  },
+  "lacks": [
+    "the pleura's two layers apart, and the film of fluid between them",
+    "the lungs' vessels (pulmonary_vessels draws them)",
+    "a collapsed lung: these are full, and the pleura's layers touch"
+  ]
 }

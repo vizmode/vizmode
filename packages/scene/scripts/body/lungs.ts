@@ -182,6 +182,7 @@ export const SYSTEM: System = {
    * cross-reference, are FMA's Lobar bronchus.
    */
   terms: {
+    FMA9583: "Pleura",
     FMA7393: "Tracheobronchial tree",
     FMA7394: "Trachea",
     FMA7405: "Main bronchus",

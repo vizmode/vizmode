@@ -2,7 +2,8 @@
  * The courses of the bands and passages no source has a mesh for
  * (scripts/body/laid.ts), each between the landmarks anatomy texts give
  * it: the ligaments on the outer side of the ankle, the plantar fascia,
- * the inguinal ligament and the canal above it.
+ * the inguinal ligament and the canal above it, and the belly's straight
+ * muscle, a strap between two bones, with the bands across it.
  */
 
 import type { Course, CourseRun, Landmark, V } from "../course.ts";
@@ -261,6 +262,125 @@ export function inguinal(body: Body): Record<string, Course> {
           ],
           width: 12,
         },
+      ],
+    },
+  };
+}
+
+// ----- The belly ----------------------------------------------------------------------
+
+const BELLY = [
+  `${TMA}/abdomen/muscles/abdominal-wall/`,
+  "https://www.kenhub.com/en/library/anatomy/rectus-abdominis-muscle",
+  "https://www.elsevier.com/resources/anatomy/muscular-system/muscles-of-abdomen/rectus-abdominis-muscle/23517",
+];
+
+/** How thick the muscle is, as a share of its width. */
+const FLAT = 0.14;
+
+/**
+ * The rectus abdominis of one side, from the pubic crest to the cartilages
+ * of the fifth to the seventh rib, beside the linea alba, and its three
+ * bands: at the navel, at the breastbone's tip, and midway. It is broader
+ * above than below. It follows the belly wall as the outer muscle's sheet,
+ * which runs over it to the middle, has it.
+ */
+export function abs(body: Body): Record<string, Course> {
+  const wall = [
+    "{side} external oblique",
+    "{side} fifth costal cartilage",
+    "{side} sixth costal cartilage",
+    "{side} seventh costal cartilage",
+    "{side} hip bone",
+  ];
+  const crest = body.up("{side} hip bone", 0) + 52;
+  const tip = body.solid("xiphoid process").lo[2];
+  // The navel is level with the disk under the third lumbar vertebra.
+  const disk = "intervertebral disk of third lumbar vertebra";
+  const navel = (body.solid(disk).lo[2] + body.solid(disk).hi[2]) / 2;
+  const top = body.up("{side} fifth costal cartilage", 0.25);
+  const width = (z: number) =>
+    z < navel
+      ? 26 + (30 * (z - crest)) / (navel - crest)
+      : 56 + (8 * (z - navel)) / (top - navel);
+  /**
+   * The wall's front at a height, this far out from the linea alba: between
+   * two ribs' cartilages, the nearer one's.
+   */
+  const front = (z: number, out: number, off: number): V => {
+    const [x] = body.edge("linea alba", "z", Math.min(z, tip - 2), "lateral");
+    const p = body.off([x, 0, z], { lateral: out });
+    for (let by = 0; by < 30; by += 2) {
+      const ys = [by, -by].flatMap((dz) =>
+        wall.flatMap((t) => {
+          try {
+            return [body.face(t, body.off(p, { above: dz }), "before")[1]];
+          } catch {
+            return [];
+          }
+        }),
+      );
+      if (ys.length > 0) {
+        return body.off([p[0], Math.min(...ys), z], { before: off });
+      }
+    }
+    throw new Error(`the belly has no wall at height ${z.toFixed(0)}`);
+  };
+  const at = (z: number, is: string): Landmark => {
+    const w = width(z);
+    return {
+      ...mark(body, is, front(z, 1 + w / 2, 1)),
+      edges: [
+        mark(body, "", front(z, 1, 1)).at,
+        mark(body, "", front(z, 1 + w, 1)).at,
+      ],
+    };
+  };
+  const along = "down the belly, beside the linea alba";
+  const steps = (a: number, b: number) =>
+    [1, 2, 3].map((i) => at(a + ((b - a) * i) / 4, along));
+  const middle = at(navel, "level with the navel");
+  const band = (z: number, is: string): CourseRun => ({
+    through: [0.02, 0.25, 0.5, 0.75, 0.98].map((t) =>
+      mark(body, is, front(z, 1 + width(z) * t, 4 + FLAT * width(z))),
+    ),
+    width: 5,
+    flat: 0.3,
+    band: true,
+    across: [0, 0, 1],
+  });
+  return {
+    rectus_abdominis: {
+      after: BELLY,
+      runs: [
+        {
+          through: [
+            at(top, "from the cartilages of the fifth, sixth and seventh ribs"),
+            ...steps(top, navel),
+            middle,
+          ],
+          width: width(top),
+          end: width(navel),
+          flat: FLAT,
+        },
+        {
+          through: [
+            middle,
+            ...steps(navel, crest),
+            at(crest, "to the pubic crest"),
+          ],
+          width: width(navel),
+          end: width(crest),
+          flat: FLAT,
+        },
+      ],
+    },
+    tendinous_intersections: {
+      after: BELLY,
+      runs: [
+        band(navel, "across it, level with the navel"),
+        band((navel + tip) / 2, "across it, midway between the two"),
+        band(tip, "across it, level with the breastbone's tip"),
       ],
     },
   };

@@ -379,7 +379,8 @@ export function joined(
 /**
  * The run an end lies in or against, with no landmark shared, if any
  * does: one at least twice as wide as it, as the cord is than a root. Two
- * nerves as wide as each other only pass.
+ * nerves as wide as each other only pass. A band's end on a muscle, or a
+ * nerve's, fastens there and has no fibers of its to follow.
  */
 function within(
   runs: readonly CourseRun[],
@@ -397,7 +398,8 @@ function within(
   const p = run.through.at(first ? 0 : -1)!.at;
   let best: ReturnType<typeof within>;
   for (const of of runs) {
-    if (of === run || of.width < 2 * run.width) {
+    const alike = (of.band ?? false) === (run.band ?? false);
+    if (of === run || !alike || of.width < 2 * run.width) {
       continue;
     }
     const line = curveOf(of);

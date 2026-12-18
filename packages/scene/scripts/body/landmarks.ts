@@ -21,7 +21,7 @@ interface Solid {
   readonly hi: V;
 }
 /** A section's outline, stretch by stretch. */
-type Stretch = readonly [V, V];
+export type Stretch = readonly [V, V];
 export type Axis = "x" | "y" | "z";
 const AXIS = { x: 0, y: 1, z: 2 } as const;
 

@@ -28,7 +28,63 @@ import * as Arm from "./courses-arm.ts";
 import * as Head from "./courses-head.ts";
 import * as Leg from "./courses-leg.ts";
 import * as Trunk from "./courses-trunk.ts";
-import { Body, bones, wrongIn } from "./landmarks.ts";
+import { Body, bones, mark, wrongIn } from "./landmarks.ts";
+
+const HERNIATION = [
+  "https://www.statpearls.com/articlelibrary/viewarticle/24453",
+  "https://www.orthobullets.com/spine/2035/lumbar-disc-herniation",
+];
+
+/** How much of a disk its soft center is, across: the Atlas's, in disk_inside. */
+const CENTER = 0.46;
+
+/**
+ * The soft center come out through a tear in the disk's ring, at its back
+ * and to one side, as far as the root that passes there on its way down
+ * to leave below the next vertebra. Its shape is its way out.
+ */
+function herniation(body: Body, root: PartSpec): PartSpec {
+  const disk = "intervertebral disk of fourth lumbar vertebra";
+  const z = Trunk.diskLevel(body, 4);
+  const run = root.course!.runs[0]!;
+  const [x, y] = run.through.reduce((m, l) =>
+    Math.abs(l.at[2] - z) < Math.abs(m.at[2] - z) ? l : m,
+  ).at;
+  const back = body.face(disk, [x, y, z], "behind");
+  const touch = y - run.width / 2;
+  return {
+    key: "herniation",
+    name: "Herniation, the soft center pushed out through the ring",
+    system: "disk_center",
+    fma: ["FMA16066"],
+    course: {
+      after: HERNIATION,
+      runs: [
+        {
+          through: [
+            mark(body, "from the disk's soft center, at its back", [
+              x * 0.55,
+              back[1] - 9,
+              z,
+            ]),
+            mark(body, "through the ring, behind and to the side", [
+              x * 0.85,
+              back[1] - 3,
+              z,
+            ]),
+            mark(body, "against the front of the root that passes there", [
+              x,
+              touch - 3.5,
+              z,
+            ]),
+          ],
+          width: 6,
+          end: 7.5,
+        },
+      ],
+    },
+  };
+}
 
 /** What lays each course, by the key of the part it is; the right limbs' unless it says. */
 type Laying = Record<string, Course>;
@@ -436,6 +492,40 @@ async function figuresOf(ctx: Context): Promise<Figure[]> {
       ],
     ),
   );
+  // The disk between L4 and L5 cut across from above, with the roots
+  // behind it and, where the disk is torn, what has come out of it.
+  const diskCut = (out: readonly PartSpec[]) => {
+    const roots = [
+      ...rootKeys.filter((k) => /_(l4|l5|s1)_/.test(k)),
+      "last_sacral_roots",
+    ].map((k) => nerve(k));
+    const cut = [...out, lumbar[4]!, disks[3]!, ...roots].map((p) => p.key);
+    return {
+      view: "top" as const,
+      width: 1200,
+      regions: ["back", "abdomen"],
+      systems: ["nervous", "skeletal"],
+      cut: {
+        parts: cut,
+        at: 0,
+        plane: Trunk.diskLevel(new Body(ctx, "right"), 4),
+      },
+      parts: [
+        ...roots,
+        ...out,
+        {
+          key: "nucleus_pulposus",
+          name: "Soft center of the disk (nucleus pulposus)",
+          system: "disk_center",
+          fma: ["FMA16066"],
+          inside: { of: "disk_l4_l5", share: CENTER, after: HERNIATION },
+        },
+        disks[3]!,
+        lumbar[4]!,
+        canalOf("l5", "lumbar"),
+      ],
+    };
+  };
   const arm = [
     of("humerus", "Humerus (upper arm bone)", "bone", ["right humerus"]),
     of("ulna", "Ulna (forearm bone, little-finger side)", "bone", [
@@ -840,33 +930,23 @@ async function figuresOf(ctx: Context): Promise<Figure[]> {
     disk_nerves: {
       title:
         "The disk between L4 and L5 and the nerve roots behind it, cut across, from above",
-      view: "top",
-      width: 1200,
-      regions: regions("back", "abdomen"),
-      systems: ["nervous", "skeletal"],
       clip: { parts: ["l5", "disk_l4_l5"], margin: 6 },
-      cut: {
-        parts: [
-          "l5",
-          "disk_l4_l5",
-          ...rootKeys.filter((k) => /_(l4|l5|s1)_/.test(k)),
-          "last_sacral_roots",
-        ],
-        at: 0,
-        plane: Trunk.diskLevel(new Body(ctx, "right"), 4),
-      },
-      parts: [
-        ...rootKeys.filter((k) => /_(l4|l5|s1)_/.test(k)).map((k) => nerve(k)),
-        nerve("last_sacral_roots"),
-        disks[3]!,
-        lumbar[4]!,
-        canalOf("l5", "lumbar"),
-      ],
+      ...diskCut([]),
       lacks: [
-        "the disk's soft center apart from its ring (disk_inside draws them)",
         "the sac round the roots (the dura)",
         "the ligaments and joint capsules",
-        "a herniated disk: this one is healthy",
+        "a herniated disk: this one is healthy (herniated_disk draws one)",
+      ],
+    },
+    herniated_disk: {
+      title:
+        "A herniated disk between L4 and L5 that pinches a nerve, the right L5's root, cut across, from above",
+      clip: { parts: ["disk_l4_l5"], margin: 24 },
+      ...diskCut([herniation(new Body(ctx, "right"), nerve("right_l5_root"))]),
+      lacks: [
+        "the sac round the roots (the dura)",
+        "the ligaments and joint capsules",
+        "the root's swelling, and how far it is pushed aside",
       ],
     },
     arm_nerves: {

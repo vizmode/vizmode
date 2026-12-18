@@ -650,8 +650,8 @@ export const QUESTIONS: readonly Question[] = [
     "patient",
     "shoulder",
     "what a frozen shoulder is",
-    "shoulder",
-    "joint joint_capsule",
+    "shoulder shoulder_capsule",
+    "joint_capsule scapula humerus",
   ),
   q(
     "patient",

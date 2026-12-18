@@ -497,10 +497,12 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **The spinal canal, 2026-12-18** (#240; notebooks/anatomy.md): the space in a vertebra's ring is a part of `lumbar_vertebra`, `cervical_vertebra`, `thoracic_vertebra` and `disk_nerves`, found from the bone that closes round it (`ringed`) and tinted so the page shows through. Spinal stenosis is filed at it, and finds them. The measure finds 136 of 161, from 135.
 
+**The questions that lacked a part, 2026-12-18** (#240; notebooks/anatomy.md): of ten, five have it. `herniated_disk`, `shoulder_capsule` and `abdominal_muscles` are new, `lungs_inside` has the pleura, and `intestines` and `pelvic_floor_muscles` the anal canal. A part whose shape follows from what bounds it can be drawn with no mesh of its own (`scripts/bounded.ts`). The tonsils, the islets, the thyroid, the parotid and the wisdom teeth each need a source, named with its size in the notebook. The measure finds 140 of 161, from 136.
+
 **Next on #240,** the body's other gaps, the most asked first (the notebook lists them all, with where to look):
 
 - **Conditions of the nerves** beyond sciatica and carpal tunnel syndrome (cubital tunnel, foot drop, a pinched root): their terms are to be checked against their ontologies.
-- **The sites of 26 conditions** rest on textbook knowledge, not their term's definition (marked `t` in `scripts/conditions.ts`): a clinician should read them.
+- **The sites of 28 conditions** rest on textbook knowledge, not their term's definition (marked `t` in `scripts/conditions.ts`): a clinician should read them.
 - **Lymphatic organs:** BodyParts3D has the thymus and the spleen, both drawn. The Human Reference Atlas lists a lymph node, the palatine tonsils, the thymus and the spleen, not downloaded yet. Neither has the body's lymph vessels or its nodes in place.
 - **Meninges:** BodyParts3D has one mesh, the tentorium cerebelli; the Atlas's catalog lists none, and no open mesh was found elsewhere.
 - **Ear ossicles and the muscles of mastication:** neither source has a mesh. OpenEar (CC BY 4.0) has the ossicles; the muscles still need a source.

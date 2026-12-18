@@ -77,6 +77,8 @@ const also = (
 
 /** "Whiplash, a soft tissue injury to the neck, is also called neck sprain or strain." */
 const NECK = "https://medlineplus.gov/neckinjuriesanddisorders.html";
+/** "Collapsed lung (pneumothorax)", as its encyclopedia has it. */
+const LUNG = "https://medlineplus.gov/collapsedlung.html";
 /** "Also called: ... Ruptured disk, Slipped disk." */
 const DISK = "https://medlineplus.gov/herniateddisk.html";
 
@@ -144,6 +146,8 @@ export const CONDITIONS: readonly Condition[] = [
     "Main bronchus",
   ),
   c("DOID:552", ["pneumonia"], "Lung"),
+  also({ "collapsed lung": LUNG }, c("DOID:1673", ["pneumothorax"], "Pleura")),
+  c("DOID:10247", ["pleurisy"], "Pleura"),
   t(
     "HP:0002097",
     ["emphysema"],
@@ -271,7 +275,13 @@ export const CONDITIONS: readonly Condition[] = [
     ["dislocated shoulder", "shoulder dislocation"],
     "Glenohumeral joint",
   ),
-  c("DOID:14188", ["frozen shoulder"], "Glenohumeral joint"),
+  // "Adhesive capsulitis": its definition names the joint, and its name the
+  // capsule round it, which is what stiffens.
+  t(
+    "DOID:14188",
+    ["frozen shoulder", "adhesive capsulitis of shoulder"],
+    "Articular capsule of glenohumeral joint",
+  ),
   c("NCIT:C26987", ["clavicle fracture"], "Clavicle"),
   t("DOID:14087", ["tennis elbow"], "Extensor carpi radialis brevis"),
   t(
