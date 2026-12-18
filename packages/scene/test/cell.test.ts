@@ -13,7 +13,13 @@ import {
   cellBuild,
   drawCell,
 } from "../src/cell.ts";
-import { halfThick } from "../src/cell-disk.ts";
+import {
+  OSMOSIS,
+  diskShape,
+  drawnIn,
+  halfThick,
+  measured,
+} from "../src/cell-osmosis.ts";
 import { distanceTo, inset, inside, rodOutline } from "../src/cell-geom.ts";
 import { layoutOf, restLoop } from "../src/cell-layout.ts";
 import { filling } from "../src/cell-motile.ts";
@@ -400,6 +406,14 @@ void suite("cell", () => {
       await labelErrors({ asset: "synapse" }, "sodium"),
       /this cell draws it from "release" 2\.5 to 3\.5/,
     );
+    assert.match(
+      await labelErrors({ asset: "plant_cell" }, "gap"),
+      /this cell draws it from "osmosis" -2 to -0\.5 \(in salt water, drawn in from its wall\), and "osmosis" is 0 here/,
+    );
+    assert.match(
+      await labelErrors({ asset: "red_blood_cell" }, "spikes"),
+      /this cell draws it from "osmosis" -1 to -0\.5/,
+    );
   });
 
   void test("a neuron's signal stops at each node in turn, however many sheaths it has", () => {
@@ -557,6 +571,105 @@ void suite("cell", () => {
     );
   });
 
+  void test("a red blood cell swells with the membrane it has, then bursts; in salt water it shrinks", async () => {
+    const { width } = cellBuild({ form: "disk" });
+    const of = (o: number) => {
+      const { R, half } = diskShape(o, width);
+      const m = measured((r) => half(r) / R);
+      return { R, area: m.area * R * R, volume: m.volume * R * R * R };
+    };
+    const rest = of(0);
+    assert.equal(rest.R, 1);
+    let was = rest;
+    for (const o of [0.2, 0.4, 0.6, 0.8, 1]) {
+      const now = of(o);
+      assert.ok(Math.abs(now.area / rest.area - 1) < 1e-6, `area at ${o}`);
+      assert.ok(now.volume > was.volume && now.R < was.R, `at ${o}`);
+      was = now;
+    }
+    // A ball, narrower than the disk, with about half as much again in it.
+    assert.ok(
+      was.volume / rest.volume > 1.45 && was.volume / rest.volume < 1.7,
+    );
+    assert.ok(Math.abs(of(-1).volume / rest.volume - 0.6) < 1e-6);
+
+    /** Its molecules of hemoglobin: each a dot, in the cell or let out of it. */
+    const dotted = async (osmosis: number, whole = false) => {
+      const f = await drawn({ form: "disk", osmosis, whole });
+      return f.marks
+        .filter((m) => m.key.includes("/hemoglobin/"))
+        .flatMap((m) => markLines(m)).length;
+    };
+    const all = await dotted(0);
+    assert.ok(all >= 100);
+    for (const o of [-1, -0.5, 0.5, 1, 1.5, 2]) {
+      assert.equal(await dotted(o), all, `at ${o}`);
+    }
+    assert.equal(await dotted(1, true), 0);
+    assert.ok((await dotted(2, true)) > all / 2);
+  });
+
+  void test("a plant cell draws in from its wall, all it holds within its membrane, the wall as it was", async () => {
+    const b = cellBuild({ form: "walled" });
+    const wall = inset(restLoop(b), b.envelope.wall * 2);
+    const still = cellBounds(b);
+    const area = (loop: readonly (readonly [number, number])[]): number =>
+      Math.abs(
+        loop.reduce((sum, [x, y], i) => {
+          const [u, v] = loop[(i + 1) % loop.length]!;
+          return sum + (x * v - u * y) / 2;
+        }, 0),
+      );
+    let was = area(wall);
+    let sap = area(layoutOf(b).vacuole!);
+    for (const o of [-0.5, -1, -1.5, -2]) {
+      const { loop, layout: L } = drawnIn(o, wall, b.width, layoutOf(b));
+      assert.ok(
+        loop.every((p) => inside(wall, p) || distanceTo(wall, p) < 0.01),
+      );
+      assert.ok(area(loop) < was, `its membrane at ${o}`);
+      assert.ok(area(L.vacuole!) < sap, `its vacuole at ${o}`);
+      [was, sap] = [area(loop), area(L.vacuole!)];
+      for (const p of [
+        L.nucleus.at,
+        ...L.vacuole!,
+        ...[...L.roughER, ...L.smoothER].flat(),
+        ...[L.chloroplasts, L.mitochondria, L.golgi, L.peroxisomes, L.vesicles]
+          .flat()
+          .map((x) => x.at),
+      ]) {
+        assert.ok(inside(loop, p), `outside its membrane at ${o}`);
+      }
+      assert.deepEqual(
+        cellBounds(cellBuild({ form: "walled", osmosis: o })),
+        still,
+      );
+    }
+    const at = async (osmosis: number) =>
+      keys(await drawn({ form: "walled", osmosis }));
+    const [full, shrunk] = [await at(0), await at(-2)];
+    for (const k of ["gap", "threads"]) {
+      assert.ok(!full.has(k) && shrunk.has(k), k);
+    }
+  });
+
+  void test("water lost and taken in moves without a jump, either way through the normal cell", () => {
+    for (const form of ["disk", "walled"] as const) {
+      const { from, steps } = OSMOSIS[form]!;
+      const to = from + steps.length - 1;
+      let was = cellBounds(cellBuild({ form, osmosis: from }));
+      for (let i = 1; i <= 40; i++) {
+        const osmosis = from + ((to - from) * i) / 40;
+        const now = cellBounds(cellBuild({ form, osmosis }));
+        assert.ok(
+          now.every((v, k) => Math.abs(v - was[k]!) < 0.12),
+          `${form} at ${osmosis}`,
+        );
+        was = now;
+      }
+    }
+  });
+
   void test("a synapse's cleft is drawn to its vesicles' scale", () => {
     const b = cellBuild({ form: "synapse" });
     const { cleft } = cellAnchors(b);
@@ -577,6 +690,18 @@ void suite("cell", () => {
     assert.match(
       await refusal({ asset: "animal_cell", divide: 7 }),
       /"divide" runs from 0 to 6 through mitosis \(0 interphase, 1 prophase/,
+    );
+    assert.match(
+      await refusal({ asset: "plant_cell", osmosis: 1 }),
+      /"osmosis" runs from -2 to 0 in .* not 1; in fresh water its wall holds it/,
+    );
+    assert.match(
+      await refusal({ asset: "red_blood_cell", osmosis: -2 }),
+      /"osmosis" runs from -1 to 2 in .*\(-1 in salt water, shrunk and spiky, 0 as it is in blood, 1 in fresh water/,
+    );
+    assert.match(
+      await refusal({ asset: "animal_cell", osmosis: 1 }),
+      /"osmosis" .* is not drawn: give "form": "disk" or "walled"/,
     );
     assert.match(
       await refusal({ asset: "animal_cell", crawl: 1 }),
@@ -685,7 +810,7 @@ void suite("cell", () => {
   void test("every label ends on its own part where it shows, at rest and at each step of a division or a signal", async () => {
     const ends = async (
       name: string,
-      prop: "divide" | "signal" | "release" | "engulf" | "contract",
+      prop: "divide" | "signal" | "release" | "engulf" | "osmosis" | "contract",
       step: number | undefined,
     ): Promise<void> => {
       const cell = {
@@ -752,6 +877,12 @@ void suite("cell", () => {
       for (const d of steps) {
         await ends(name, "divide", d);
       }
+    }
+    for (const osmosis of [-1, 1, 2]) {
+      await ends("red_blood_cell", "osmosis", osmosis);
+    }
+    for (const osmosis of [-2, -1]) {
+      await ends("plant_cell", "osmosis", osmosis);
     }
     for (const signal of [1, 3, 6]) {
       await ends("neuron", "signal", signal);

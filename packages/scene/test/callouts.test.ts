@@ -3374,7 +3374,15 @@ void suite(
                 props: { asset: name },
                 place: [{ center: [0, 0.4] }, { width: 6 }],
               };
-        const parts = asset.parts.filter((p) => p.offered !== false);
+        // At rest, where a cell full of water has no gap inside its wall.
+        const parts = asset.parts.filter(
+          (p) =>
+            p.offered !== false &&
+            !(use === "Cell" && ["gap", "threads"].includes(p.key)),
+        );
+        if (use === "Cell") {
+          assert.equal(parts.length, 30);
+        }
         const f = evaluateScene(
           scene([
             figure,

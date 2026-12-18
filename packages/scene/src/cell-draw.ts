@@ -59,6 +59,7 @@ import {
   smoothER,
   vesicles,
 } from "./cell-organelles.ts";
+import { drawnIn, inGap } from "./cell-osmosis.ts";
 import type { CellBuild, CellColors, Drawing, Painted } from "./cell-types.ts";
 
 const CREAM = "#fff3e2";
@@ -1182,7 +1183,6 @@ const stretchAll = (l: readonly Vec[], n: number): Vec[] =>
 // ----- A walled cell -----------------------------------------------------------------------------
 
 export function walledCell(b: CellBuild): Drawing {
-  const L = layoutOf(b);
   const c = b.colors;
   const loop = restLoop(b);
   const w = b.envelope.wall * 2;
@@ -1207,6 +1207,10 @@ export function walledCell(b: CellBuild): Drawing {
   };
   const shown = (n: Vec): boolean => n[0] * go[0] + n[1] * go[1] > -0.02;
   const innerLoop = inset(loop, w);
+  // What lives within the wall, drawn in from it as it loses water.
+  const live = drawnIn(b.osmosis, innerLoop, b.width, layoutOf(b));
+  const L = live.layout;
+  const left = ramp(-b.osmosis, 0, 1);
   const pits = around(loop, Math.max(1, b.has.plasmodesmata), 0.35);
   const at = pits.map((p) => {
     // The nearest point of the outline, for its normal.
@@ -1224,7 +1228,24 @@ export function walledCell(b: CellBuild): Drawing {
       [p[0] - n[0] * z, p[1] - n[1] * z],
     ]);
   const has = b.has.plasmodesmata > 0;
-  const sides = inset(loop, w + 0.06);
+  const sides =
+    b.osmosis === 0 ? inset(loop, w + 0.06) : inset(live.loop, 0.06);
+  // Where each channel's membrane still holds on to the cell's.
+  const threads = (b.osmosis === 0 ? [] : at).flatMap(({ p, n }): Vec[][] => {
+    const from: Vec = [p[0] - n[0] * w, p[1] - n[1] * w];
+    const to = live.loop.reduce((a, q) =>
+      dist(q, from) < dist(a, from) ? q : a,
+    );
+    return dist(from, to) > 0.02 ? [[from, mid(from, to, 0.5), to]] : [];
+  });
+  const solutes: [number, number, number][] = [];
+  for (let i = 0; b.osmosis < 0 && i < 420; i++) {
+    const p: Vec = [2 * hashed(i, 51) - 1, (2 * hashed(i, 52) - 1) * b.width];
+    const r = 0.011 * ramp(inGap(innerLoop, live.loop, p), 0.012, 0.03);
+    if (r > 0.004 && solutes.every((q) => dist(p, [q[0], q[1]]) > 0.04)) {
+      solutes.push([p[0], p[1], r]);
+    }
+  }
   return {
     els: [
       ...part("wall", [
@@ -1238,22 +1259,48 @@ export function walledCell(b: CellBuild): Drawing {
           key: "fibrils",
         }),
       ]),
-      ...skin([innerLoop], c, 0, 0.03),
+      ...(b.osmosis === 0
+        ? []
+        : part("gap", [
+            soft([innerLoop], mix(c.vacuole, "#ffffff", 0.82)),
+            ...(solutes.length === 0
+              ? []
+              : [dots(solutes, darker(c.vacuole, 0.3), { key: "solutes" })]),
+          ])),
+      ...(threads.length === 0
+        ? []
+        : part("threads", [strokes(threads, c.membrane, 0.009)])),
+      ...skin([live.loop], c, 0, 0.03),
       ...(has
         ? part("plasmodesmata", [
-            strokes(channel(-0.004, w + 0.026), c.membrane, 0.034, {
-              cap: "butt",
-            }),
-            strokes(channel(-0.004, w + 0.034), c.cytoplasm, 0.02, {
-              cap: "butt",
-            }),
-            strokes(channel(-0.004, w + 0.045), c.smoothER, 0.0065, {
-              cap: "butt",
-              key: "desmotubules",
-            }),
+            strokes(
+              channel(-0.004, w + 0.026 * (1 - left)),
+              c.membrane,
+              0.034,
+              {
+                cap: "butt",
+              },
+            ),
+            strokes(
+              channel(-0.004, w + 0.034 * (1 - left)),
+              c.cytoplasm,
+              0.02,
+              {
+                cap: "butt",
+              },
+            ),
+            strokes(
+              channel(-0.004, w + 0.045 * (1 - left)),
+              c.smoothER,
+              0.0065,
+              {
+                cap: "butt",
+                key: "desmotubules",
+              },
+            ),
           ])
         : []),
-      ...skeleton(b, inset(innerLoop, 0), undefined, 1, sides),
+      ...skeleton(b, inset(live.loop, 0), undefined, 1, sides),
       ...(L.vacuole === undefined
         ? []
         : part("vacuole", [

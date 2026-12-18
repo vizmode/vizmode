@@ -580,6 +580,8 @@ export interface CellBuild {
   readonly signal: number;
   readonly release: number;
   readonly engulf: number;
+  /** The water it has lost (below 0) or taken in: a disk's and a walled cell's. */
+  readonly osmosis: number;
   readonly prey: Prey;
   /** Drawn from outside, uncut: a disk's. */
   readonly whole: boolean;

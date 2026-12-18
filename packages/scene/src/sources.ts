@@ -3337,6 +3337,15 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "an influenza virus measured, and its two kinds of spike counted",
   },
+  yoneda_2020: {
+    id: "yoneda_2020",
+    title:
+      "Hechtian Strands Transmit Cell Wall Integrity Signals in Plant Cells",
+    by: "A. Yoneda et al., Plants 9: 604, 2020",
+    url: "https://doi.org/10.3390/plants9050604",
+    license: "facts cited",
+    note: "the threads that hold a shrunken plant cell's membrane to its wall",
+  },
   briggs_2003: {
     id: "briggs_2003",
     title:

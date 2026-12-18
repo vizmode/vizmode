@@ -2629,7 +2629,10 @@ export const PLAN_PARTS: Readonly<
     ["signal", "signal (action potential)", { cleft: "signal" }],
     // The blood's cells, and what one takes in.
     ["dimple", "dimple in its middle"],
+    ["spikes", "spikes (a crenated cell's)"],
     ["hemoglobin", "hemoglobin"],
+    ["gap", "gap between wall and membrane (the solution outside)"],
+    ["threads", "threads holding the membrane to the wall (Hechtian strands)"],
     ["nuclearLobes", "lobes of the nucleus"],
     ["specificGranules", "specific granules (secondary)"],
     ["azurophilGranules", "azurophil granules (primary)"],
@@ -3209,6 +3212,8 @@ export const PLAN_SHOWS: Readonly<
     { release: 3 },
     { engulf: 2 },
     { engulf: 3 },
+    { osmosis: -2 },
+    { osmosis: -1 },
   ],
   MuscleFiber: [{ contract: 1 }],
   Membrane: [

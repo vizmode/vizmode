@@ -289,6 +289,7 @@ void suite("species", () => {
           "dimple",
           "hemoglobin",
           "membrane",
+          "spikes",
         ]);
       } else if (s.kind === "feather") {
         // A loose one is little but barbs on a shaft.

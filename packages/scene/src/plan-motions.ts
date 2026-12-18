@@ -277,6 +277,32 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       set: { engulf: 2 },
       words: `engulf engulfing phagocytosis phagocytize swallow ingest ${FEED}`,
     },
+    // By what becomes of the cell: "osmosis" alone is the membrane's, which
+    // shows why the water moves.
+    {
+      set: { osmosis: -1 },
+      when: { form: "disk" },
+      words:
+        "salt salty hypertonic saline shrink shrinking shrivel crenate crenation crenated echinocyte lose losing water",
+    },
+    {
+      set: { osmosis: 2 },
+      when: { form: "disk" },
+      words:
+        "fresh distilled pure hypotonic water swell swelling burst bursting lyse lysis hemolysis",
+    },
+    {
+      set: { osmosis: -1 },
+      when: { form: "walled" },
+      words:
+        "wilt wilting limp flaccid turgid turgor pressure lose losing water",
+    },
+    {
+      set: { osmosis: -2 },
+      when: { form: "walled" },
+      words:
+        "salt salty hypertonic shrink shrinking plasmolysis plasmolyze plasmolyzed fertilizer burn burns",
+    },
   ],
   MuscleFiber: [
     {

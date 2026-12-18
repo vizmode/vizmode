@@ -27,7 +27,9 @@
  * growth; `swim`, `crawl`, `pump` and `feed` are cycles; and `signal`
  * takes a neuron's signal along its axon, `release` takes one across a
  * synapse, and `engulf` takes an amoeboid cell's prey into it, each
- * coming round to rest.
+ * coming round to rest. `osmosis` runs either way from the normal cell:
+ * a red blood cell and a plant cell lose water below 0, and a red blood
+ * cell takes it in above.
  *
  * It is 2 long whatever its size; `size` is its length in micrometers.
  * Membranes and ribosomes are drawn far larger than they are, since at
@@ -52,6 +54,7 @@ import {
 import { disk } from "./cell-disk.ts";
 import { ENGULF_STEPS } from "./cell-engulf.ts";
 import { amoeboid, ciliate } from "./cell-motile.ts";
+import { OSMOSIS } from "./cell-osmosis.ts";
 import { RELEASE_STEPS, neuron, signalSteps, synapse } from "./cell-nerve.ts";
 import type {
   CellBuild,
@@ -140,7 +143,9 @@ export const DIVISION: Readonly<
  * it, its rests in words, and whether it comes round to the first.
  */
 interface Course {
-  readonly prop: "divide" | "signal" | "release" | "engulf";
+  readonly prop: "divide" | "signal" | "release" | "engulf" | "osmosis";
+  /** The count of the first, where it isn't 0. */
+  readonly from?: number;
   readonly steps: readonly string[];
   readonly round: boolean;
 }
@@ -153,6 +158,9 @@ function courseOf(b: CellBuild): Course | undefined {
       return { prop: "release", steps: RELEASE_STEPS, round: true };
     case "amoeboid":
       return { prop: "engulf", steps: ENGULF_STEPS, round: true };
+    case "disk":
+    case "walled":
+      return { prop: "osmosis", ...OSMOSIS[b.form]!, round: false };
     default: {
       const way = DIVISION[b.form];
       return way && { prop: "divide", steps: way.steps, round: false };
@@ -235,13 +243,15 @@ export function cellAnchors(b: CellBuild): Record<string, Vec> {
  * The layout box: what is drawn, held still through a beat, a crawl and
  * a pump, and growing with a cell as it divides. A meal comes to one side
  * of a cell that stays where it is, and a node is centered on its box, so
- * the room a meal takes is taken on both sides of the cell's own middle.
+ * the room a meal takes is taken on both sides of the cell's own middle,
+ * and so is what a red blood cell takes as it swells and bursts.
  */
 export function cellBounds(
   b: CellBuild,
 ): readonly [number, number, number, number] {
-  const held = reachOf(b.engulf === 0 ? b : { ...b, engulf: 0 });
-  const box = b.engulf === 0 ? held : about(middleOf(held), held, reachOf(b));
+  const same = b.engulf === 0 && b.osmosis === 0;
+  const held = reachOf(same ? b : { ...b, engulf: 0, osmosis: 0 });
+  const box = same ? held : about(middleOf(held), held, reachOf(b));
   const pad = 0.04;
   const out: [number, number, number, number] = [
     box[0] - pad,
@@ -318,6 +328,10 @@ const LACKS: Readonly<Record<string, string>> = {
   calcium: "calcium ions",
   sodium: "sodium ions",
   dimple: "a hollow in its middle",
+  spikes: "spikes on it",
+  gap: "a gap between its wall and its membrane",
+  solutes: "what is dissolved in the water in that gap",
+  threads: "threads from its wall to its membrane",
   phagocyticCup: "a cup round its prey",
   phagosome: "a vacuole round its prey",
   prey: "prey",
@@ -350,13 +364,17 @@ function whyAbsent(b: CellBuild, key: string, name: string): string {
   const way = courseOf(b);
   if (way !== undefined) {
     const last = way.steps.length - (way.round ? 0.5 : 1);
-    const at = Array.from({ length: 2 * last + 1 }, (_, i) => i / 2).filter(
-      (d) => drawnKeys(DRAW[b.form]({ ...b, [way.prop]: d }).els).has(key),
+    const { from = 0 } = way;
+    const at = Array.from(
+      { length: 2 * last + 1 },
+      (_, i) => from + i / 2,
+    ).filter((d) =>
+      drawnKeys(DRAW[b.form]({ ...b, [way.prop]: d }).els).has(key),
     );
     if (at.length > 0) {
       const a = at[0]!;
       const z = at.at(-1)!;
-      return `this cell draws it ${a === z ? `at "${way.prop}" ${a}` : `from "${way.prop}" ${a} to ${z}`} (${way.steps[Math.floor(a)]}), and "${way.prop}" is ${Math.round(b[way.prop] * 100) / 100} here`;
+      return `this cell draws it ${a === z ? `at "${way.prop}" ${a}` : `from "${way.prop}" ${a} to ${z}`} (${way.steps[Math.floor(a - from)]}), and "${way.prop}" is ${Math.round(b[way.prop] * 100) / 100} here`;
     }
   }
   if ((HOLDINGS as readonly string[]).includes(key)) {
@@ -416,6 +434,7 @@ const props = z.object({
   signal: z.number().default(0),
   release: z.number().default(0),
   engulf: z.number().default(0),
+  osmosis: z.number().default(0),
   prey: z.enum(["ciliate", "bacterium"]).optional(),
   whole: z.boolean().default(false),
   facing: z.enum(["right", "left"]).default("right"),
@@ -532,6 +551,22 @@ function buildOf(p: Props): CellBuild {
       );
     }
   }
+  const wet = OSMOSIS[form];
+  if (p.osmosis !== 0 && wet === undefined) {
+    refuse(
+      `"osmosis" shrinks a red blood cell in salt water and bursts it in fresh, and draws a plant cell in from its wall; ${CALLED[form]}'s is not drawn: give "form": "disk" or "walled", or leave "osmosis" out`,
+      "osmosis",
+    );
+  }
+  if (wet !== undefined) {
+    const last = wet.from + wet.steps.length - 1;
+    if (p.osmosis < wet.from || p.osmosis > last) {
+      refuse(
+        `"osmosis" runs from ${wet.from} to ${last} in ${CALLED[form]} (${wet.steps.map((s, i) => `${wet.from + i} ${s}`).join(", ")}), not ${p.osmosis}${form === "walled" && p.osmosis > 0 ? `; in fresh water its wall holds it, so it is never fuller than at 0` : ""}`,
+        "osmosis",
+      );
+    }
+  }
   const prey = p.prey ?? "ciliate";
   if (form === "amoeboid" && p.engulf !== 0) {
     const { long } = PREY[prey];
@@ -612,6 +647,7 @@ function buildOf(p: Props): CellBuild {
     signal: p.signal,
     release: p.release,
     engulf: p.engulf,
+    osmosis: p.osmosis,
     prey,
     whole: p.whole,
     facing: p.facing,

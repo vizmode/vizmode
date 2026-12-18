@@ -17,7 +17,7 @@
     ],
     "cl": ["CL:0000232"]
   },
-  "sources": ["openstax_anatomy", "wikipedia"],
+  "sources": ["openstax_anatomy", "wikipedia", "openstax_biology"],
   "cites": [
     {
       "source": "openstax_anatomy",
@@ -28,6 +28,21 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Red_blood_cell",
       "facts": "6.2 to 8.2 micrometers across, 2 to 2.5 thick at the thickest and 0.8 to 1 in the middle, drawn 7.5, 2.4 and 0.9; a dumbbell in section; a net of proteins under its membrane holds its shape"
+    },
+    {
+      "source": "openstax_biology",
+      "url": "https://openstax.org/books/biology-2e/pages/5-2-passive-transport",
+      "facts": "in a hypotonic solution water enters it and it bursts when it swells past what its membrane can expand to; in a hypertonic one water leaves and it crenates"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Red_blood_cell",
+      "facts": "a membrane of about 136 square micrometers round 90 femtoliters, which would hold 150 as a ball without stretching; drawn 122, 82 and 126, its membrane's area held as it swells, so the ball is narrower than the disk; in salt water shrunken and spiky"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Echinocyte",
+      "facts": "many small, evenly spaced projections, and it can come back from them; how many, how long, and how far it shrinks (to 0.6 of its volume) are judged"
     }
   ],
   "checked": [

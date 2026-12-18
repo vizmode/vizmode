@@ -16,7 +16,12 @@
     ],
     "po": ["PO:0009002", "PO:0004006"]
   },
-  "sources": ["openstax_biology", "cell_biology_by_the_numbers", "wikipedia"],
+  "sources": [
+    "openstax_biology",
+    "cell_biology_by_the_numbers",
+    "wikipedia",
+    "yoneda_2020"
+  ],
   "cites": [
     {
       "source": "openstax_biology",
@@ -57,6 +62,21 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Plasmodesma",
       "facts": "50 to 60 nanometers across, a desmotubule of ER through each"
+    },
+    {
+      "source": "openstax_biology",
+      "url": "https://openstax.org/books/biology-2e/pages/5-2-passive-transport",
+      "facts": "the wall keeps it from bursting in a hypotonic solution and water stiffens it (turgor); with as much dissolved outside as in, its membrane stands slightly off the wall and it is limp; in a hypertonic one the membrane detaches and draws in (plasmolysis), and the plant wilts"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Plasmolysis",
+      "facts": "the gap between wall and membrane fills with the solution outside; how far the membrane draws in is judged"
+    },
+    {
+      "source": "yoneda_2020",
+      "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7284614/",
+      "facts": "threads connect the membrane to the wall in plasmolyzed cells; drawn one at each plasmodesma, far fewer and thicker than they are"
     }
   ],
   "checked": [

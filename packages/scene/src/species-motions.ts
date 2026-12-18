@@ -204,6 +204,22 @@ export const MOTION_WORDS: Readonly<
       "engulf",
       "engulf engulfing phagocytosis phagocytize swallow ingest feed feeding eating",
     ],
+    [
+      "osmosis",
+      "salt salty hypertonic saline shrink shrinking shrivel crenate crenation crenated echinocyte lose losing water",
+    ],
+    [
+      "osmosis",
+      "fresh distilled pure hypotonic water swell swelling burst bursting lyse lysis hemolysis",
+    ],
+    [
+      "osmosis",
+      "wilt wilting limp flaccid turgid turgor pressure lose losing water",
+    ],
+    [
+      "osmosis",
+      "salt salty hypertonic shrink shrinking plasmolysis plasmolyze plasmolyzed fertilizer burn burns",
+    ],
   ],
   MuscleFiber: [
     [
@@ -488,12 +504,14 @@ export const SPECIES_MOTIONS: Readonly<
   peregrine_falcon: ["Avian", 0, 1, 2, 4, 5],
   pig: ["Quadruped", 0, 1, 6, 7, 8],
   plains_zebra: ["Quadruped", 0, 1, 2, 6, 7, 8],
+  plant_cell: ["Cell", 12, 13],
   platypus: ["Monotreme", 0, 1, 2, 4],
   polar_bear: ["Quadruped", 0, 1, 2, 6, 7, 8],
   purple_sea_urchin: ["Echinoderm", 0, 1, 3],
   rabbit: ["Quadruped", 0, 1, 5, 7, 8],
   raffles_pitcher_plant: ["Plant", 0, 1, 2],
   ragworm: ["Annelid", 2],
+  red_blood_cell: ["Cell", 10, 11],
   red_eared_slider: ["Chelonian", 0, 1, 2],
   red_eyed_tree_frog: ["Anuran", 0, 1, 2, 3, 4],
   red_fox: ["Quadruped", 0, 1, 3, 6, 7, 8],

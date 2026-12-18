@@ -3606,29 +3606,29 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 332 things a child (130), a school student (126), a biology student (42), a farmer (21) and a pet owner (13) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 340 things a child (131), a school student (131), a biology student (44), a farmer (21) and a pet owner (13) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 74 | 256 |
+| found first, with every part and motion | 74 | 265 |
 | found, but not first | 22 | 12 |
-| drawn, but not found | 16 | 7 |
-| drawn, but without a part or a motion asked of it | 32 | 17 |
-| not drawn | 188 | 40 |
+| drawn, but not found | 16 | 9 |
+| drawn, but without a part or a motion asked of it | 37 | 14 |
+| not drawn | 191 | 40 |
 
-Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below) and eleven for how DNA is packed ("how DNA fits in a nucleus", below), each before what it asks for was drawn. One of the 256 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
+Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below), eleven for how DNA is packed ("how DNA fits in a nucleus", below) and eight for a cell in salt water and in fresh ("a whole cell in salt water and in fresh", below), each before what it asks for was drawn. One of the 265 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 256.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 85 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, seven about viruses, four about the membrane, five about genes, four about antibodies and four about how DNA is packed, each written before what it asks for was drawn:
+**How far to trust the 265.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 89 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, seven about viruses, four about the membrane, five about genes, four about antibodies, four about how DNA is packed and four about a cell in salt water and in fresh, each written before what it asks for was drawn:
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 23 | 60 |
+| found first, with every part and motion | 23 | 64 |
 | found, but not first | 5 | 13 |
 | drawn, but not found | 2 | 4 |
-| drawn, but without a part or a motion asked of it | 13 | 8 |
-| not drawn | 42 | 0 |
+| drawn, but without a part or a motion asked of it | 16 | 8 |
+| not drawn | 43 | 0 |
 
-That is 71% found first, against 77% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 37 in 85, against 182 in 332. (One of the 37 came by the same later change to the search.)
+That is 72% found first, against 78% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 41 in 89, against 191 in 340. (One of the 41 came by the same later change to the search.)
 
 **Search.** Most of what was drawn and not found was said in words no entry held.
 
@@ -3714,9 +3714,9 @@ Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach 
 | Jointed plates that roll up; a soft body in a borrowed shell; a jointed body under three lobes; a coiled shell with arms; a winged reptile; eight stubby legs | pill bug, hermit crab, trilobite, ammonite, Pteranodon, tardigrade | 6 |
 | A pearl in an oyster's mantle; a lizard whose tail comes off | pearl oyster; a gecko | 2 |
 
-**Drawn, and still without what is asked:** a hen laying; a pigeon's head held still as it walks; a young sea turtle and a young salmon; an axolotl's leg growing again; the insides of a frog, a bony fish and a squid; a jellyfish's stinging cells and its polyp; an amoeba taking in its food; a red blood cell and a plant's cell losing their water; DNA copied by PCR and cut by CRISPR; a chromosome's telomeres, and its heterochromatin.
+**Drawn, and still without what is asked:** a hen laying; a pigeon's head held still as it walks; a young sea turtle and a young salmon; an axolotl's leg growing again; the insides of a frog, a bony fish and a squid; a jellyfish's stinging cells and its polyp; DNA copied by PCR and cut by CRISPR; a chromosome's telomeres, and its heterochromatin.
 
-**Drawn, and not found:** how a leaf makes food, how roots take up water, how food gets into a cell, how DNA makes a protein, why chickenpox comes only once. Each is asked by what happens, in words no part has, and the section that shows where it happens doesn't show it happening, so the index of what each drawing can do (under the cell form, below) has no motion for it. "Parts of a flower" is the sixth: every flowering plant answers it alike, and the five given name no part a pistil. "Why are calves vaccinated" is the seventh: it finds the calves of the leg.
+**Drawn, and not found:** how a leaf makes food, how roots take up water, how food gets into a cell, how DNA makes a protein, why chickenpox comes only once. Each is asked by what happens, in words no part has, and the section that shows where it happens doesn't show it happening, so the index of what each drawing can do (under the cell form, below) has no motion for it. "Parts of a flower" is the sixth: every flowering plant answers it alike, and the five given name no part a pistil. "Why are calves vaccinated" is the seventh: it finds the calves of the leg. The last two are "why do plants wilt", which finds whole plants that do, and "why shouldn't you drink sea water", which finds sponges and shoulders.
 
 **Found, and not first:** twelve, mostly a neighbor of the same kind ahead of the one meant ("how birds fly" gives the pigeon first, which flies).
 
@@ -4474,7 +4474,7 @@ The pump and the symporter are drawn side by side, as a textbook draws them. In 
 
 **Search.** Nothing changed in the scorer. Each asset's counts are its motions, so "diffusion", "active transport" and "osmosis" find the drawings that do them.
 
-**Measured.** Twelve of the 15 are found first. "How does food get into a cell" finds an amoeba, which does take food in. "What happens to a red blood cell in salt water" and "why too much fertilizer burns plants" find the red blood cell and plants, which don't yet shrink: each needs a count of the whole cell, as the cell's forms have for other things. The four held out were read once, when all of this was done: three are found first, and nothing was changed for the fourth, "how do things get in and out of cells", which finds _E. coli_ before the membrane.
+**Measured.** Twelve of the 15 are found first. "How does food get into a cell" finds an amoeba, which does take food in. "What happens to a red blood cell in salt water" and "why too much fertilizer burns plants" find the red blood cell and plants, which don't yet shrink: each needs a count of the whole cell, as the cell's forms have for other things. (Since drawn: "a whole cell in salt water and in fresh", below.) The four held out were read once, when all of this was done: three are found first, and nothing was changed for the fourth, "how do things get in and out of cells", which finds _E. coli_ before the membrane.
 
 **Left out.** Endocytosis and exocytosis, which the neutrophil's `engulf` and the synapse's `release` show. The voltage across the membrane, and the impulse it carries, which the neuron shows. Aquaporin's four pores, one of which is drawn. Proton pumps.
 
@@ -4625,3 +4625,57 @@ _Judged, with no source found:_ that the DNA winds from its middle both ways at 
 **Measured.** Eight of the 11 are found first. "How long is the DNA in one cell" finds `dna` first and this second; telomeres and heterochromatin are left out, below. "How does DNA fit inside the nucleus" was asked of `dna` before this was drawn. It is asked of `chromatin` now, with `histones` and a `nucleus`, and is found first. It wasn't at once: four viruses came before it, because "inside" asks for a section, as they are drawn, and this had been entered as seen from the side only. Its nucleus is a slice, and it is entered as both. Of the four held out, seen each time the measure ran, one is found first, "what does condensin do". "Why are chromosomes shaped like an X" finds it second, after a bacterium, and "DNA like beads on a string" and "why does DNA wrap around proteins" don't find it. Nothing was changed for them.
 
 **Left out.** The loose and the close stretches of chromatin, euchromatin and heterochromatin, and telomeres: both were asked for. The marks on histones' tails. How a string of nucleosomes is moved aside for a gene to be read.
+
+## 2026-12-18: a whole cell in salt water and in fresh (#240 step 7)
+
+`Cell` has one count more, `osmosis`, for the two forms people ask it of: a red blood cell (`disk`) and a plant cell (`walled`). What it does to a cell is drawn in `scene/src/cell-osmosis.ts`.
+
+**What chose it.** Of the questions the measure could not meet at the scale of cells and molecules, two asked for this, "what happens to a red blood cell in salt water" and "why too much fertilizer burns plants", and both cells were drawn already. It is also in every school course on cells. Eight questions were added to the measure and four to those held out, before any of it was drawn.
+
+**One count, either way from the normal cell.** It is the first count that runs below 0. Below, the cell has lost water; above, it has taken more in; every whole number is a rest.
+
+| | red blood cell | plant cell |
+|---|---|---|
+| -2 | | drawn in from its wall |
+| -1 | shrunk and spiky | limp, its membrane just leaving the wall |
+| 0 | as it is in blood | full, and firm against its wall |
+| 1 | swollen to a ball | |
+| 2 | burst | |
+
+A plant cell has nothing above 0, since in fresh water its wall holds it, and asking for more is refused in those words. A cell that answers to neither form refuses the count and names the two that take it.
+
+**The membrane doesn't stretch.** The usual picture swells the disk into a larger ball. A red cell's membrane gives very little, so the disk is rounded up with its area held, and the ball is narrower than the disk it was. Drawn, the area is 122 square micrometers throughout, the disk is 7.5 micrometers across and holds 82 femtoliters, and the ball is 6.2 across and holds 126: half as much again, where the source has two thirds (136, 90 and 150). A test holds the area as the volume grows. Shrinking, the cell has more membrane than it needs, and that goes into the spikes; the spikes are drawn to be read and don't add up to it.
+
+**A plant cell's contents come in with its membrane.** The corners leave the wall first. Each organelle stays as far under the membrane as it was, what is at the nucleus goes with the nucleus so its ER stays joined, and what is lost is the vacuole's. A test holds everything inside the membrane at each step, and the wall and the box still.
+
+**Why the water moves** is the membrane's own drawing, `cell_membrane` with its `osmosis`, and the guide for each points to the other.
+
+**Cited.**
+
+| what | source |
+|---|---|
+| a cell crenates in a hypertonic solution, and bursts in a hypotonic one when it swells past what its membrane can expand to; a plant cell's wall keeps it from bursting; its membrane slightly off the wall when as much is dissolved outside as in, and detached from it in a hypertonic solution; the plant wilts | OpenStax, _Biology 2e_, 5.2 |
+| a red cell's 136 square micrometers and 90 femtoliters, and 150 as a ball without stretching | Wikipedia, "Red blood cell" |
+| many small, evenly spaced projections, which can be undone | Wikipedia, "Echinocyte" |
+| the gap fills with the solution outside | Wikipedia, "Plasmolysis" |
+| threads from the membrane to the wall of a plasmolyzed cell | Yoneda et al., _Plants_, 2020 |
+
+_Judged, with no source found:_ how far each cell shrinks (a red cell to 0.6 of its volume); how many spikes and how long; that a burst cell lets out about 70% of its hemoglobin, through one tear at one place; how far a plant cell draws in, and that it stays rounded; and every color. The threads are drawn one at each channel through the wall, far fewer and thicker than they are.
+
+**What read wrong, and the fix.**
+
+- _The hemoglobin kept the disk's shape_ in the ball, two clusters and a gap. Each molecule goes to where as much of the cell lies within it as did before, so what was even stays even.
+- _The spikes looked stuck on,_ each with its outline all round. They have none at the foot now, they are drawn one by one from the back, and one that points at the viewer has a light on it, which reads as a bump.
+- _Seen whole, the burst cell had a bite out of its edge._ It has a tear in its near side, and the hemoglobin comes out of that.
+- _A hairline lay along the opening_ in the cut cell, where two edges met. The opening is cut a little deeper, under what fills the cell.
+- _The vacuole came to a point_ beside the nucleus as it shrank. Its corners are eased.
+
+**What did not change.** At 0 both cells are drawn to the last digit as they were.
+
+**Cost.** With every part labeled the red cell is 81 to 161 marks, where the animal cell with its 24 labels is 522. The plant cell was already dearer, 625 with all 30 of its parts labeled; drawn in from its wall, with two parts more, it is 750, and with the eight labels this subject needs it is 159.
+
+**Search.** The words are what becomes of a cell: shrink, crenate, swell, burst, lysis, wilt, turgor, plasmolysis. "Osmosis" alone was among them at first, and brought the plant cell before the membrane for "osmosis" and "what is osmosis"; it is the membrane's, which shows why. The measure tried a count at 0.5 and at 1 only, so a plant cell was said not to have this one; it tries -1 as well, and no other question's answer changed.
+
+**Measured.** Six of the eight are found first, and so are the two that chose this. "Why do plants wilt" finds whole plants, which wilt, and not the cell that shows why. "Why shouldn't you drink sea water" doesn't find it. All four held out are found first; they were seen each time the measure ran, and nothing was changed for them. An older question is found first as well now: "how an amoeba eats" was written before there was an amoeba and asked for `feed`, where its motion is `engulf`. It asks for `engulf`.
+
+**Left out.** An animal cell of another kind, which swells and bursts as well. The plates of a leaf's cells going limp together, which is how a plant wilts. What the kidney does to keep the blood from ever being that salty or that fresh. Water seen crossing: the membrane's drawing has that.

@@ -37,6 +37,7 @@ void suite("what species can do", () => {
     assert.ok(!takes("emperor_penguin").includes("flap"));
     assert.ok(takes("red_eyed_tree_frog").includes("hop"));
     assert.ok(takes("animal_cell").includes("divide"));
-    assert.deepEqual(takes("plant_cell"), []);
+    // It only loses its water: limp, and drawn in from its wall.
+    assert.deepEqual([...new Set(takes("plant_cell"))], ["osmosis"]);
   });
 });
