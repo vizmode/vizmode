@@ -27,8 +27,12 @@ import {
   TAU,
   about,
   band,
+  hashed,
+  hueMix,
+  lined,
   lookAt,
   nearOf,
+  oval,
   pageOf,
   seeded,
 } from "./plant-geom.ts";
@@ -595,6 +599,160 @@ function foliage(
   return out;
 }
 
+/**
+ * An orchard tree's year (an apple's): in blossom as its first leaves
+ * open, in the first days of May, its petals down by the end of the
+ * month; its fruit green and half grown at midsummer, ripe from late
+ * September, and dropped by the end of November.
+ */
+export function orchardYear(y: number): {
+  bloom: number;
+  grown: number;
+  ripe: number;
+  dropped: number;
+} {
+  const bloom =
+    y < 0.8
+      ? 0
+      : smoothstep(clamp((y - 0.835) / 0.035)) *
+        (1 - smoothstep(clamp((y - 0.9) / 0.035)));
+  // From a fruit just set to full size; none from the last's drop on.
+  const since = y >= 0.92 ? y - 0.92 : y < 0.5 ? y + 0.08 : 0;
+  return {
+    bloom,
+    grown: libm.pow(clamp(since / 0.32), 0.6),
+    ripe: y < 0.5 ? smoothstep(clamp((y - 0.1) / 0.14)) : 0,
+    dropped: y < 0.5 ? clamp((y - 0.29) / 0.14) : 0,
+  };
+}
+
+/** Whether a tree at this size bears: an apple's kind, grown. */
+const bears = (b: PlantBuild, grow: number): boolean =>
+  b.fruit.type === "pome" && grow >= 4.5;
+
+/** An orchard tree's blossom or its fruit at the time of year, each limb's apart, and what has dropped. */
+function orchard(
+  w: View,
+  b: PlantBuild,
+  sk: Skeleton,
+  year: number,
+  limbs: number,
+): { bloom: Element[][]; fruit: Element[][]; down: Element[] } {
+  const { bloom, grown, ripe, dropped } = orchardYear(year);
+  const slots = limbs + 1;
+  const blooms: Element[][] = Array.from({ length: slots }, () => []);
+  const fruits: Element[][] = Array.from({ length: slots }, () => []);
+  const down: Element[] = [];
+  const order = sk.masses
+    .map((m, i) => ({ m, i, near: nearOf(w, m.at) }))
+    .sort((p, q) => p.near - q.near);
+  if (bloom > 0) {
+    const t = tonesOf(b.flower.color);
+    const pink = tonesOf(mix(b.flower.color, "#e58aa4", 0.45)).base;
+    // A cluster is its flowers, each as wide open as it is.
+    const r = b.flower.length * w.k * 0.95;
+    const back: P.Subpath[][] = Array.from({ length: slots }, () => []);
+    const front: P.Subpath[][] = Array.from({ length: slots }, () => []);
+    const eyes: P.Subpath[][] = Array.from({ length: slots }, () => []);
+    for (const { m, i } of order) {
+      const c = pageOf(w, m.at);
+      const slot = slotOf(m.limb, slots);
+      const R = m.r * w.k;
+      const n = Math.round(clamp((R * R) / (r * r * 9), 3, 16));
+      for (let j = 0; j < n; j++) {
+        if (hashed(j, i + 3) > bloom * 1.05) {
+          continue;
+        }
+        const a = j * 137.508 * DEG + i;
+        const d = R * 0.96 * Math.sqrt((j + 0.5) / n);
+        const p: Vec = [c[0] + d * libm.cos(a), c[1] + d * libm.sin(a) * 0.86];
+        for (let f = 0; f < 5; f++) {
+          const b5 = (f / 5) * TAU + j;
+          const q: Vec =
+            f === 0
+              ? p
+              : [p[0] + r * 1.15 * libm.cos(b5), p[1] + r * 1.0 * libm.sin(b5)];
+          (f % 2 === 0 ? front : back)[slot]!.push(
+            ...lined(oval(q, r, r * 0.86, 7), true),
+          );
+          if (f === 0) {
+            eyes[slot]!.push(...lined(oval(q, r * 0.3, r * 0.3, 5), true));
+          }
+        }
+      }
+    }
+    for (let s = 0; s < slots; s++) {
+      if (front[s]!.length > 0) {
+        blooms[s]!.push(
+          path(back[s]!, { fill: pink, stroke: null }),
+          path(front[s]!, { fill: t.lit, stroke: null }),
+          path(eyes[s]!, { fill: b.flower.antherColor, stroke: null }),
+        );
+      }
+    }
+  }
+  if (grown > 0) {
+    const color = hueMix(b.fruit.unripe, b.fruit.color, ripe);
+    const t = tonesOf(color);
+    const r = (b.fruit.width / 2) * lerp(0.12, 1, grown) * w.k;
+    const on: P.Subpath[][] = Array.from({ length: slots }, () => []);
+    const lit: P.Subpath[][] = Array.from({ length: slots }, () => []);
+    const fallen: P.Subpath[] = [];
+    let id = 0;
+    for (const { m, i } of order) {
+      const c = pageOf(w, m.at);
+      const slot = slotOf(m.limb, slots);
+      const R = m.r * w.k;
+      const n = 3 + Math.floor(hashed(i, 41) * 3);
+      for (let j = 0; j < n; j++, id++) {
+        const a = j * 137.508 * DEG + i * 1.7;
+        const d = R * 0.88 * Math.sqrt((j + 0.6) / n);
+        const p: Vec = [
+          c[0] + d * libm.cos(a),
+          c[1] + d * libm.sin(a) * 0.8 - R * 0.12,
+        ];
+        const u = hashed(id, 23);
+        if (u < dropped) {
+          // Under the tree, where it fell; gone in time.
+          if (hashed(id, 24) < 0.32 && dropped < 1) {
+            fallen.push(
+              ...lined(
+                oval(
+                  [p[0] * 0.95, r * 0.8 - hashed(id, 25) * 0.02],
+                  r,
+                  r * 0.92,
+                  9,
+                ),
+                true,
+              ),
+            );
+          }
+          continue;
+        }
+        on[slot]!.push(...lined(oval(p, r, r * 0.94, 9), true));
+        lit[slot]!.push(
+          ...lined(
+            oval([p[0] - r * 0.32, p[1] + r * 0.34], r * 0.32, r * 0.26, 6),
+            true,
+          ),
+        );
+      }
+    }
+    for (let s = 0; s < slots; s++) {
+      if (on[s]!.length > 0) {
+        fruits[s]!.push(
+          path(on[s]!, { fill: t.base, stroke: null }),
+          path(lit[s]!, { fill: t.lit, stroke: null }),
+        );
+      }
+    }
+    if (fallen.length > 0) {
+      down.push(path(fallen, { fill: t.shade, stroke: null }));
+    }
+  }
+  return { bloom: blooms, fruit: fruits, down };
+}
+
 /** The leaves falling, while they fall: flecks under the crown. */
 function falling(
   w: View,
@@ -913,6 +1071,37 @@ export function drawTree(
     crown.push(swung(i, leaves[i] ?? []));
   }
   els.push(group({ key: "limbs" }, wood), group({ key: "crown" }, crown));
+  if (bears(b, st.grow)) {
+    const q = { b, grow, year: st.year };
+    const drawOrchard = (p: typeof q) => {
+      const s = skeletonAt(p.b, p.grow);
+      const o = orchard(w, p.b, s, p.year, s.bases.length);
+      return [
+        ...o.bloom.map((e) => group({}, e)),
+        ...o.fruit.map((e) => group({}, e)),
+        group({}, o.down),
+      ];
+    };
+    const made =
+      ctx === undefined
+        ? drawOrchard(q)
+        : keptPart("orchard", q, ctx, drawOrchard);
+    const limbed = (from: number): Element[] =>
+      made
+        .slice(from, from + limbs + 1)
+        .flatMap((e, i) =>
+          e.children.length > 0 ? [swung(i, e.children)] : [],
+        );
+    for (const [key, list] of [
+      ["flowers", limbed(0)],
+      ["fruit", limbed(limbs + 1)],
+      ["windfalls", made.at(-1)!.children],
+    ] as const) {
+      if (list.length > 0) {
+        els.push(group({ key }, list));
+      }
+    }
+  }
   els.push(...falling(w, b, sk, b.deciduous ? st.year : 0));
   const pts: Vec[] = [];
   for (const s of [sk.bole, ...sk.wood]) {

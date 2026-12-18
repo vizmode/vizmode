@@ -1,0 +1,109 @@
+{
+  "name": "tomato",
+  "title": "Tomato",
+  "plan": "Plant",
+  "build": {
+    "form": "herb",
+    "size": 140,
+    "stem": {
+      "width": 1.4,
+      "nodes": 14,
+      "climbs": true,
+      "color": "#7c9a55",
+      "hairs": true
+    },
+    "leaf": {
+      "kind": "compound",
+      "length": 29,
+      "petiole": 5,
+      "leaflets": 3,
+      "leaflet": 9.5,
+      "leafletWidth": 5.8,
+      "terminal": true,
+      "margin": "serrate",
+      "teeth": 4,
+      "toothDepth": 0.46,
+      "venation": "pinnate",
+      "veins": 5,
+      "arrangement": "spiral",
+      "color": "#4c8038",
+      "under": "#86a676",
+      "widest": 0.4,
+      "base": "rounded",
+      "apex": "acute"
+    },
+    "flower": {
+      "type": "rotate",
+      "parts": 5,
+      "length": 1,
+      "width": 0.6,
+      "fused": 0.2,
+      "color": "#f2cf35",
+      "inner": "#f2cf35",
+      "sepalColor": "#5f8a42",
+      "sepals": 5,
+      "stamens": 5,
+      "anther": 0.75,
+      "antherColor": "#eab32b",
+      "stigmaColor": "#8fae4a",
+      "style": 0.8,
+      "where": "axillary",
+      "count": 5,
+      "truss": 5
+    },
+    "fruit": {
+      "type": "berry",
+      "length": 5.6,
+      "width": 6.6,
+      "color": "#d8382a",
+      "unripe": "#8fb056",
+      "inner": "#ef7a5c",
+      "seeds": 120,
+      "locules": 5
+    },
+    "seed": {
+      "length": 0.35,
+      "width": 0.28,
+      "color": "#e6cf94",
+      "germination": "epigeal",
+      "cotyledons": 2,
+      "endosperm": true,
+      "coiled": true,
+      "hilum": 0
+    },
+    "root": {
+      "type": "taproot",
+      "depth": 60,
+      "spread": 70,
+      "color": "#d9c69a"
+    }
+  },
+  "terms": {
+    "common": ["tomato", "tomatoes", "tomato plant"],
+    "scientific": ["Solanum lycopersicum"],
+    "ncbitaxon": ["NCBITaxon:4081"]
+  },
+  "sources": ["kpu_plants", "wikipedia", "ucdavis_tomato", "nzflora_tomato"],
+  "cites": [
+    {
+      "source": "kpu_plants",
+      "url": "https://plantdatabase.kpu.ca/Plant/lyly",
+      "facts": "2-3 m, sprawling unless it is tied up; leaves 10-30 x 8-18 cm, odd-pinnate, of 5-9 toothed leaflets 2-10 x 1-6 cm; flowers yellow, wheel-shaped, about 1 cm, of five petals; the fruit a berry 2-10 cm across"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Tomato",
+      "facts": "flowers 1-2 cm across, their five anthers joined in a cone round the style, three to twelve together in a cyme; botanically a berry"
+    },
+    {
+      "source": "ucdavis_tomato",
+      "url": "https://labs.plb.ucdavis.edu/rost/Tomato/Reproductive/anat.html",
+      "facts": "the fruit is a berry grown from the ovary: its pericarp, the ovary's wall, with walls (septa) running in to a columella and dividing it into four or five locules, the seeds in a jelly that grows from the placenta"
+    },
+    {
+      "source": "nzflora_tomato",
+      "url": "https://nzflora.info/factsheet/Taxon/Solanum-lycopersicum.html",
+      "facts": "leaflets 5-9, irregularly dentate and lobulate, sometimes entire except near the base, their tips obtuse to acuminate"
+    }
+  ]
+}

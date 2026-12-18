@@ -346,6 +346,13 @@ The other eight species still run in the long trot or pace they had.
 - The stag beetle has its antler-like mandibles and comb antennae, and its young: a grub in rotting wood and a pupa in soil.
 - "How … eat" asks the search for the feeding motion. "What … eats" still does not.
 
+**Five garden plants, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). `potato`, `tomato`, `apple`, `common_dandelion` and `garden_strawberry`, and a fourteenth form on Plant, `scapose`, for herbs with no stem above the soil.
+
+- Each shows what it is: a potato's tubers are stems, on stolons; a strawberry's specks are its fruits; an apple's flesh is the flower's cup, and its core the ovary.
+- `scatter` empties a dandelion's head on the wind, and `runner` grows a strawberry's new plant and roots it. Both rest on whole numbers, 0 to 4.
+- `grow` follows an apple's or a strawberry's cut fruit from its flower, 0 to 3.
+- The apple tree blossoms, bears and drops its fruit through its year.
+
 **A fish's gill, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). A new component, `Gill`, and `gill`, at four sizes: the head, one gill, a filament and a lamella's wall.
 
 - `breathe` opens the mouth, then the gill covers. It rests on whole numbers.
@@ -384,7 +391,7 @@ The other eight species still run in the long trot or pace they had.
 - `scene_library` says what is known of a species and what is inferred, in `notes`, and that birds are the living dinosaurs. The extinct species that were here say it too.
 - Not drawn: Archaeopteryx and Diplodocus.
 
-**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 354 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 280 find the right species first with every part and motion asked of it, from 74; 38 ask for something not drawn, from 205. On 96 questions held out it is 71, from 23.
+**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 359 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 290 find the right species first with every part and motion asked of it, from 74; 33 ask for something not drawn, from 210. On 98 questions held out it is 73, from 23.
 - Each four-legged species walks in the true order of its feet, the fore after the hind of its own side, with its own timing (`walks`). Older versions keep the walk they had.
 - 26 species are new, among them the panda, the parrot, the peacock and the bumblebee, and four that are extinct, which say what is known and what is inferred.
 - A furry insect has a pile of hair over its body, a tail can be a plume, an animal with paws sits up to eat (pose `upright`), and a pale belly narrows away behind the legs.

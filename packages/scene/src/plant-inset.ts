@@ -85,7 +85,9 @@ export function small(
         ? b.spores.size / 10000
         : b.root.type === "bulb"
           ? b.root.bulb
-          : Math.max(b.seed.length, b.seed.width);
+          : b.root.type === "tuber"
+            ? b.root.tuber
+            : Math.max(b.seed.length, b.seed.width);
   return (Math.max(grown * b.size, under) * k) / (box[3] - box[1]) < LEGIBLE;
 }
 

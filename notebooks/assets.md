@@ -3606,29 +3606,29 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 354 things a child (133), a school student (138), a biology student (49), a farmer (21) and a pet owner (13) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 359 things a child (135), a school student (140), a biology student (49), a farmer (22) and a pet owner (13) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 74 | 280 |
+| found first, with every part and motion | 74 | 290 |
 | found, but not first | 22 | 12 |
 | drawn, but not found | 16 | 10 |
 | drawn, but without a part or a motion asked of it | 37 | 14 |
-| not drawn | 205 | 38 |
+| not drawn | 210 | 33 |
 
-Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below), eleven for how DNA is packed ("how DNA fits in a nucleus", below), eight for a cell in salt water and in fresh ("a whole cell in salt water and in fresh", below), eight for killer T cells ("a killer T cell and an infected cell", below) and six for malaria ("a malaria parasite in a red cell", below), each before what it asks for was drawn. One of the 280 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
+Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), five for the garden plants ("Five garden plants", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below), eleven for how DNA is packed ("how DNA fits in a nucleus", below), eight for a cell in salt water and in fresh ("a whole cell in salt water and in fresh", below), eight for killer T cells ("a killer T cell and an infected cell", below) and six for malaria ("a malaria parasite in a red cell", below), each before what it asks for was drawn. One of the 280 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 280.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 96 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, seven about viruses, four about the membrane, five about genes, four about antibodies, four about how DNA is packed, four about a cell in salt water and in fresh, four about killer T cells and three about malaria, each written before what it asks for was drawn:
+**How far to trust the 290.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 98 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, two about garden plants, seven about viruses, four about the membrane, five about genes, four about antibodies, four about how DNA is packed, four about a cell in salt water and in fresh, four about killer T cells and three about malaria, each written before what it asks for was drawn:
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 23 | 71 |
+| found first, with every part and motion | 23 | 73 |
 | found, but not first | 5 | 13 |
 | drawn, but not found | 2 | 4 |
 | drawn, but without a part or a motion asked of it | 16 | 8 |
-| not drawn | 50 | 0 |
+| not drawn | 52 | 0 |
 
-That is 74% found first, against 79% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 48 in 96, against 206 in 354. (One of the 48 came by the same later change to the search.)
+That is 74% found first, against 81% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 50 in 98, against 216 in 359. (One of the 50 came by the same later change to the search.)
 
 **Search.** Most of what was drawn and not found was said in words no entry held.
 
@@ -3707,7 +3707,6 @@ Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach 
 | A firefly's and a cockroach's broad pronotum, over the head; a cricket's wings, flat on its back, with the file and scraper it sings with; a mantis's raised foreleg | firefly, cockroach; cricket; mantis | 4 |
 | A small round body: a tick, all one piece; an aphid | tick, aphid | 2 |
 | A ray's form (a disc that flaps), and Fish's head made wider, a lure, spines that rise | manta; hammerhead, anglerfish, pufferfish, electric eel | 5 |
-| Plant organs: a tuber under the ground, a runner, a berry on a vine, a head of seeds with parachutes, an orchard tree in its seasons | potato, strawberry, tomato, dandelion, apple | 5 |
 | Quadruped's parts: antlers, a flat tail, spines and a ball to roll in, digging hands, hanging by the claws | deer, beaver, hedgehog, mole, sloth; a sea otter on its back | 6 |
 | A flat worm's form | tapeworm, planarian | 2 |
 | Jointed plates that roll up; a soft body in a borrowed shell; a jointed body under three lobes; a coiled shell with arms; a winged reptile; eight stubby legs | pill bug, hermit crab, trilobite, ammonite, Pteranodon, tardigrade | 6 |
@@ -4187,6 +4186,61 @@ Opposite ways, the eight places are evenly spaced, and the parcels are spaced so
 - _"Take up" among the motion's words brought the gill to roots taking up water,_ and "diffusion" put it before the cell membrane, which shows diffusion by itself. The words say only what the act is called.
 
 **Left out.** Sharks' and rays' gills, whose flow one source says differs; carbon dioxide going the other way, and salt; why a gill fails in air; gills inside a whole fish.
+
+## 2026-12-18: Five garden plants (#240)
+
+Five questions asked for a potato, a tomato, an apple tree, a dandelion and a strawberry, and none was drawn. Each has a part that people commonly name wrong: a potato is no root, a strawberry's seeds are no seeds, and a dandelion's flower is no one flower. Five more questions were added before they were drawn, and two to those held out.
+
+**What each is, and how the drawing says it.**
+
+- **Potato.** A tuber is the swollen tip of a stolon, and a stolon is a stem. So `tubers` and `stolons` leave the buried stem and are never inside `roots`, which a test holds to, and their names say "stem". The plant grows from a `seedTuber`, its sprouts from the tuber's eyes.
+- **Tomato.** The fruit is the ovary grown. Cut across it shows the ovary's wall (`pericarp`), five `locules`, and seeds in their gel.
+- **Apple.** The flesh is the flower's cup, the `hypanthium`, round the ovary, which is the `core`.
+- **Dandelion.** Each strap of the head is a whole flower, and one is drawn beside the head, taken out. Each makes one fruit, an achene hung by its beak under a pappus.
+- **Strawberry.** The berry is the flower's `receptacle`, and the specks on it, the `achenes`, are the fruits. Cut, a bundle runs in from every one.
+
+**One form joins, and the rest are organs.** The dandelion and the strawberry have no stem above the soil and carry their flowers on bare stalks, so they share a form, the fourteenth, `scapose`. The potato and the tomato are herbs, and the apple is a tree. What they needed besides joins Plant for any species: a compound leaf that ends in a leaflet, a wheel-shaped flower with its anthers in a cone, a head of straps, a pome, an accessory fruit, a berry's section and a tuber.
+
+**Three motions, at rest on whole numbers.**
+
+- `scatter` lets the wind empty a ripe head: 0 whole, 1 the first fruits away, 2 half gone, 3 a few left, 4 bare. It draws on the whole plant and on the head up close.
+- `runner` is how a strawberry makes another: 0 none, 1 out over the ground, 2 a new plant in leaf at its second node, 3 that plant rooted, 4 the runner withered and the plant on its own.
+- `grow` on the cut fruit of an apple or a strawberry follows it from its flower: 0 the flower cut open, 1 its petals fallen, 2 swollen, 3 ripe. The same parts keep their names all the way, so what becomes the flesh can be pointed at in the flower.
+
+An apple tree also keeps its year: blossom in spring, with the middle flower of each cluster first, fruit through the summer, ripe by autumn, some of it on the ground.
+
+| | From a source read | Judged |
+| --- | --- | --- |
+| Potato | Size, leaf and leaflets, flower, berry, 10 to 15 eyes on a small tuber, lenticels, roots to 40 to 50 cm (PROSEA); when it sprouts, sets tubers and yellows (EOS Data Analytics); height (Go Botany) | Eight tubers of 9 by 6.4 cm, a stolon's length of 13 cm, the planted tuber's depth, every color but the flower's |
+| Tomato | Leaf, leaflets, flower, fruit (Kwantlen Polytechnic University); leaflets irregularly toothed and lobed (Flora of New Zealand); anthers in a cone, flowers to a truss (Wikipedia); pericarp, locules, columella, gel (University of California, Davis) | Where the trusses sit on the stem, five seeds to a locule, how deep its teeth are cut, the roots' reach |
+| Apple | Size, leaf, flowers to a cluster, stamens, styles, five carpels with two seeds each, the calyx still on, when it flowers and ripens, main roots in the top 50 cm (Canadian Food Inspection Agency); petals, stalks, fruit (Flora of New Zealand) | The crown's shape, how many fruits show, how many fall |
+| Dandelion | Leaf, stalk, bracts, straps, achene, beak, pappus (Go Botany); 120 to 200 flowers a head, all alike (Vijverberg and others, 2021); taproot, head shut after a day (University of Missouri); heads shut at night, bracts bent back (Wikipedia) | The order the fruits leave in, and how they spread on the wind |
+| Strawberry | Size, leaflets, flower (North Carolina State Extension); stamens, pistils, the first flower the largest, roots in the top 15 cm (Manitoba Agriculture); the receptacle and its bundles (Cal Poly Strawberry Center); the new plant at the second node (Li and others, 2025); runners rooting (University of Minnesota) | A runner's length of 25 cm, when it withers, how deep its teeth are cut |
+
+**Where the sources differ.** How much of an apple's flesh is the flower's cup is argued. The University of Illinois gives the flesh outside the core to the hypanthium and what is inside it to the carpels, and a lecture of Southern Illinois University's gives the hypanthium a small part. The drawing takes the first, with the ovary's edge as the line round the core, where the Canadian agency puts a capsule of five fused carpels.
+
+**No figure was made up to fill a section.** The seeds' coats, the leaves' tissues and the stems' bundles of the five were measured in none of the sources read, so those cuts are refused with what can be cut instead.
+
+**One question's notation was put right.** "Apple tree through the seasons", written before the apple was drawn, asked for `season` without a value. The measure tries a bare name with stand-in values, and a season is none of them, so no tree could have passed. It asks for `season=autumn` now, as the other question of the seasons does. Without that it would be counted as drawn without a motion, and the count would be 282.
+
+**Measured.** Of the 353 questions, 283 are found first: ten more, the five that had waited and the five new ones. No other answer changed, nor any of the body's 161. The questions held out gave 70 of 95, both new ones among them, and 29 of the body's 45, as before. No rule of the search was changed. A test had "daisy family" find the sunflower first. It finds two now, the dandelion and the sunflower, and the test asks for both.
+
+**What was here is as it was.** The parts new to Plant took names no other plant draws with, after a test caught an aloe, a sunflower and a rose each listing a part it had not been given. No plant that was here has a new version.
+
+**What read wrong, and was put right.**
+
+- _The potato's and the tomato's leaves turned upward and closed on themselves,_ because a compound leaf was a pea's, which climbs. One that ends in a leaflet arches out and down, and less near the soil.
+- _A dandelion leaf's veins ran out over the gaps between its teeth._ The midrib alone is drawn.
+- _The strawberry's petals were one gray disk._ Pale petals keep their own color, and an edge tells each from the next and from the page.
+- _An unripe strawberry went through orange._ It goes from green to white, then red.
+- _A fruit turning over on its stalk was still tilted at 2._ It is settled at every whole number.
+- _A strawberry's achene had a dandelion's ribs, teeth and parachute._
+- _Each leaf of the strawberry plant read as one round blade._ Its three leaflets were each turned to the eye alone, and two folded over the third. They lie in one plane now, and the plane is turned: a plane foreshortens and can't fold. A test holds that no leaflet covers another of its leaf, and that all three show on at least seven leaves in ten, the daughter plant's too. Each leaf is a little lighter than the one behind it.
+- _The tomato wore a potato's leaves,_ because its teeth were too shallow to see on the whole plant. A leaf may give its teeth a depth (`toothDepth`). Each tooth is then a point of the outline rather than a wave sampled along it, so none is lost however small the leaflet, and the outline runs straight between them, since the curve drawn through other outlines rounds a tooth. Plants that give no depth are drawn as before.
+- _The teeth of a strawberry's leaflet stopped short of its tip._ They are set along the edge now, ten a side and one at the tip. One variety's end leaflets have 19 to 25, 21 on average (U.S. Plant Patent 30,492). The tooth at the tip is smaller than its neighbors, which reach past it, as on the wild strawberry that is one of its parents (Go Botany).
+- _The fruits blown from the dandelion's head piled into a thicket beside it._ About nine are in view together, the longest gone the farthest, each at a height far from the last one's. A test holds every two farther apart than a parachute is wide.
+
+**Left out.** Pollination, and the apple's need of another variety's pollen. A potato's tissues and its starch. How the bracts and the pappus open and close with the damp.
 
 ## 2026-12-18: an entry's conditions (#240)
 

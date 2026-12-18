@@ -23,6 +23,8 @@ import type { Blade, View } from "./plant-geom.ts";
 import {
   acornOutline,
   bladeOutline,
+  bladePath,
+  bladeSide,
   DEG,
   lined,
   lookAt,
@@ -82,9 +84,28 @@ import {
   stroked,
   veinLines,
 } from "./plant-organs.ts";
+import {
+  drawAccessoryWhole,
+  drawBerryWhole,
+  drawPomeFlowers,
+  drawPomeWhole,
+} from "./plant-fruit.ts";
+import { drawRotate } from "./plant-rotate.ts";
+import {
+  drawClock,
+  drawDomedFlower,
+  drawFlier,
+  drawLigulateFlower,
+} from "./plant-scapose.ts";
+import {
+  drawTuberClose,
+  drawTuberEarly,
+  PLANTED,
+  sproutHeight,
+} from "./plant-tuber.ts";
 import type { Organ, PlantBuild, PlantState } from "./plant-types.ts";
 import type { V3 } from "./tube.ts";
-import { norm3 } from "./tube.ts";
+import { norm3, scale3 } from "./tube.ts";
 import * as libm from "./libm.ts";
 
 /** The organ's largest measure in the drawing, in units. */
@@ -125,18 +146,28 @@ function flatBlade(
   const wd = Math.max(0.012, blade.width * k * 0.012);
   // The half away from the light a shade darker, as a blade is never quite flat.
   const half: Vec[] = [
-    ...Array.from({ length: 33 }, (_, i) => {
-      const s = i / 32;
-      const pts = bladeOutline(blade, 64);
-      return on(pts[Math.round(s * (pts.length / 2 - 1))]!);
-    }),
+    ...(blade.toothDepth === undefined
+      ? Array.from({ length: 33 }, (_, i) => {
+          const s = i / 32;
+          const pts = bladeOutline(blade, 64);
+          return on(pts[Math.round(s * (pts.length / 2 - 1))]!);
+        })
+      : bladeSide(blade).map(on)),
     ...mid.slice().reverse(),
   ];
   return {
     els: [
       group({ key }, [
-        filled(outline, t.base, { key: "lamina" }),
-        filled(half, t.shade, { opacity: 0.35 }),
+        path(bladePath(blade, outline), {
+          key: "lamina",
+          fill: t.base,
+          stroke: null,
+        }),
+        path(bladePath(blade, half), {
+          fill: t.shade,
+          stroke: null,
+          opacity: 0.35,
+        }),
         // A needle shows no veins: its one bundle runs hidden inside it.
         ...(ribbed
           ? [
@@ -187,6 +218,33 @@ function drawLeaf(b: PlantBuild, st: PlantState, colored: boolean): Whole {
     const lb = leafletBlade(leaf, 1);
     const pairs = Math.max(1, leaf.leaflets);
     for (let j = 0; j < pairs; j++) {
+      if (leaf.between && j < pairs - 1) {
+        // The small leaflets between this pair and the next.
+        const up =
+          rachis[
+            Math.round(
+              lerp(
+                Math.max(0.25, leaf.petiole / leaf.length),
+                0.78,
+                (j + 0.5) / (pairs - 1),
+              ) *
+                (rachis.length - 1),
+            )
+          ]!;
+        for (const side of [1, -1]) {
+          const f = flatBlade(
+            b,
+            leafletBlade(leaf, 0.26),
+            up,
+            a - side * 66 * DEG,
+            k,
+            color,
+            `leafletSmall${j}${side > 0 ? "a" : "b"}`,
+          );
+          leaflets.push(...f.els);
+          pts.push(...f.pts);
+        }
+      }
       // The pairs up the rachis to where its end begins: its tendrils,
       // or its end leaflet a little beyond the last pair.
       const end =
@@ -197,7 +255,9 @@ function drawLeaf(b: PlantBuild, st: PlantState, colored: boolean): Whole {
       const start = Math.max(0.25, leaf.petiole / leaf.length);
       const t =
         pairs === 1
-          ? Math.min(0.5, end)
+          ? leaf.terminal
+            ? start
+            : Math.min(0.5, end)
           : start + ((end - start) * j) / (pairs - 1);
       const at = rachis[Math.round(t * (rachis.length - 1))]!;
       for (const side of [1, -1]) {
@@ -205,7 +265,7 @@ function drawLeaf(b: PlantBuild, st: PlantState, colored: boolean): Whole {
           b,
           lb,
           at,
-          a - side * 58 * DEG,
+          a - side * (leaf.terminal && pairs === 1 ? 82 : 58) * DEG,
           k,
           color,
           `leaflet${j}${side > 0 ? "a" : "b"}`,
@@ -217,7 +277,15 @@ function drawLeaf(b: PlantBuild, st: PlantState, colored: boolean): Whole {
     const tip = rachis.at(-1)!;
     // Without tendrils the rachis ends in a leaflet of its own.
     if (leaf.tendrils === 0) {
-      const f = flatBlade(b, lb, tip, a, k, color, "leafletEnd");
+      const f = flatBlade(
+        b,
+        leaf.terminal ? leafletBlade(leaf, 1.12) : lb,
+        tip,
+        a,
+        k,
+        color,
+        "leafletEnd",
+      );
       leaflets.push(...f.els);
       pts.push(...f.pts);
     }
@@ -381,6 +449,35 @@ function drawFlower(
     return drawCatkins(b);
   } else if (fl.type === "urn") {
     return drawUrnFlowers(b, st);
+  } else if (fl.type === "ligulate") {
+    return drawLigulateFlower(b, st.open);
+  } else if (b.fruit.type === "accessory") {
+    return drawDomedFlower(b, st.open);
+  } else if (b.fruit.type === "pome") {
+    return drawPomeFlowers(b, st.open);
+  } else if (fl.type === "rotate") {
+    const w = viewAt(20, SIZE / (fl.length * 2.4));
+    const d = drawRotate(w, [0, 0, 0], [0.78, -0.5, 0.06], fl, st.open, 1, 0);
+    const stalk = through(
+      [
+        pageOf(w, [0, 0, 0]),
+        pageOf(w, [-fl.length * 0.5, fl.length * 0.3, fl.length * 0.06]),
+        pageOf(w, [-fl.length * 0.95, fl.length * 0.5, -fl.length * 0.5]),
+      ],
+      5,
+    );
+    els.push(
+      stroked(stalk, tonesOf(b.stem.color).base, fl.length * 0.12 * w.k, {
+        key: "pedicel",
+      }),
+      ...d.els,
+    );
+    pts.push(...d.pts, ...stalk);
+    anchors["corolla"] = pageOf(w, [-fl.length * 0.5, -0.2, fl.length * 0.2]);
+    anchors["anthers"] = pageOf(
+      w,
+      scale3(norm3([0.78, -0.5, 0.06]), fl.anther * 0.55),
+    );
   } else {
     const w = viewAt(24, SIZE / (fl.length * 1.9));
     const d = drawCup(w, [0, 0, 0], [0, 0, 1], fl, st.open, 1, 0);
@@ -630,6 +727,12 @@ function drawFruit(b: PlantBuild): Whole {
     return drawHip(b);
   } else if (fr.type === "berry" && fr.calyx) {
     return drawBerries(b);
+  } else if (fr.type === "pome") {
+    return drawPomeWhole(b);
+  } else if (fr.type === "accessory") {
+    return drawAccessoryWhole(b);
+  } else if (b.flower.type === "rotate") {
+    return drawBerryWhole(b);
   } else {
     const w = viewAt(12, SIZE / (fr.length * 1.4));
     const d = drawCapsule(
@@ -1154,6 +1257,9 @@ export function depthOf(b: PlantBuild): number {
   if (b.form === "vine") {
     return b.seed.width;
   }
+  if (b.root.type === "tuber") {
+    return PLANTED;
+  }
   return b.root.type === "bulb"
     ? b.root.bulb * 2
     : Math.max(b.seed.length * 2.5, 1.5);
@@ -1161,7 +1267,11 @@ export function depthOf(b: PlantBuild): number {
 
 /** The seedling's height above ground at the end of germination. */
 export function seedlingHeight(b: PlantBuild): number {
-  return b.root.type === "bulb" ? b.root.bulb * 2.5 : b.seed.length * 7;
+  return b.root.type === "bulb"
+    ? b.root.bulb * 2.5
+    : b.root.type === "tuber"
+      ? sproutHeight(b)
+      : b.seed.length * 7;
 }
 
 /** A seed whole: its coat, its hilum, its shine; `swell` as it takes up water. */
@@ -1188,6 +1298,22 @@ function seedWhole(
         [c[0] + rx, c[1]],
         [c[0] + rx * 0.7, c[1] - ry * 0.5],
         [c[0] - rx * 0.3, c[1] - ry],
+      ],
+      6,
+      true,
+    );
+  } else if (b.fruit.type === "pome") {
+    // A pip, pointed where it joined its carpel.
+    outline = through(
+      [
+        [c[0] - rx, c[1]],
+        [c[0] - rx * 0.5, c[1] + ry * 0.55],
+        [c[0] + rx * 0.2, c[1] + ry],
+        [c[0] + rx * 0.85, c[1] + ry * 0.6],
+        [c[0] + rx, c[1]],
+        [c[0] + rx * 0.85, c[1] - ry * 0.6],
+        [c[0] + rx * 0.2, c[1] - ry],
+        [c[0] - rx * 0.5, c[1] - ry * 0.55],
       ],
       6,
       true,
@@ -1243,12 +1369,36 @@ function seedWhole(
   }
   els.push(
     filled(
-      oval([c[0] - rx * 0.25, c[1] + ry * 0.4], rx * 0.4, ry * 0.22, 12, -0.2),
+      b.fruit.type === "pome"
+        ? oval([c[0] + rx * 0.2, c[1] + ry * 0.45], rx * 0.4, ry * 0.2, 12)
+        : oval(
+            [c[0] - rx * 0.25, c[1] + ry * 0.4],
+            rx * 0.4,
+            ry * 0.22,
+            12,
+            -0.2,
+          ),
       t.lit,
       { opacity: 0.6 },
     ),
   );
   return { els, pts: hullOf(outline) };
+}
+
+/** A fruit that flies, whole: the achene, its beak, its parachute. */
+function drawFruitClose(b: PlantBuild): Whole {
+  const fr = b.fruit;
+  // A strawberry's achene carries neither beak nor parachute.
+  const k =
+    b.flower.type === "ligulate"
+      ? SIZE / (fr.length + fr.beak + fr.pappus)
+      : SIZE / fr.length;
+  const d = drawFlier(b, [0, 0], k);
+  return {
+    els: [group({ key: "fruit" }, d.els)],
+    pts: d.pts,
+    anchors: d.anchors,
+  };
 }
 
 /** An organ up close; `growing` when its seed is given `grow`. */
@@ -1317,6 +1467,9 @@ export function drawOrgan(
       if (b.fruit.type === "grain") {
         return drawHeadClose(b);
       }
+      if (b.flower.type === "ligulate") {
+        return drawClock(b, st.scatter ?? 0);
+      }
       return b.form === "grass"
         ? drawEarClose(b)
         : b.form === "cactus"
@@ -1336,7 +1489,15 @@ export function drawOrgan(
             ? drawCerealGrain(b)
             : drawGrain(b);
       }
+      if (b.root.type === "tuber" && growing) {
+        return drawTuberEarly(b, st.grow);
+      }
+      if (b.fruit.pappus > 0 && !growing) {
+        return drawFruitClose(b);
+      }
       return drawSeed(b, st, growing);
+    case "tuber":
+      return drawTuberClose(b);
     case "spores":
       if (b.form === "moss") {
         return growing
@@ -1384,6 +1545,12 @@ export function organBounds(
     // A trap shut and sealed, and the prey on it while it is set.
     for (const c of [0, 1, 3, 4, 6]) {
       pts.push(...drawOrgan(organ, b, { ...st, catch: c }, growing).pts);
+    }
+  }
+  if (organ === "fruit" && b.flower.type === "ligulate") {
+    // Its fruits on the wind, at each count and between.
+    for (const s of [1, 1.5, 2, 2.5, 3, 4]) {
+      pts.push(...drawOrgan(organ, b, { ...st, scatter: s }, growing).pts);
     }
   }
   if (

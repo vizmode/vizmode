@@ -21,6 +21,7 @@ import {
   band,
   bladeInWorld,
   bladeOutline,
+  bladePath,
   halfWidth,
   hueMix,
   hashed,
@@ -103,6 +104,10 @@ export function veinLines(leaf: Leaf, b: Blade): Vec[][] {
     }
     return out;
   }
+  if (b.margin === "runcinate") {
+    // Its teeth are narrow: the midrib alone shows.
+    return out;
+  }
   const tips = lobeTips(b);
   const n = tips.length > 0 ? tips.length : Math.max(2, leaf.veins);
   for (let i = 0; i < n; i++) {
@@ -114,7 +119,11 @@ export function veinLines(leaf: Leaf, b: Blade): Vec[][] {
         ? 0.005
         : Math.max(0.02, end - (tips.length > 0 ? 0.12 : 0.16));
     for (const side of [1, -1]) {
-      const sw = halfWidth(b, end) * (tips.length > 0 ? 0.97 : 0.86);
+      const sw =
+        halfWidth(b, end) *
+        (tips.length > 0 ? 0.97 : 0.86) *
+        // Short of the notches of deep teeth.
+        (1 - (b.toothDepth ?? 0) * 0.8);
       const line: Vec[] = through(
         [
           [start * L, 0],
@@ -170,7 +179,9 @@ export function drawBlade(
   const face = upper ? color : leaf.under === leaf.color ? color : leaf.under;
   const lit = litness(upper ? mid : scale3(mid, -1));
   const fill = shadeOf(face, lit);
-  const els: Element[] = [filled(outline, fill, { key: "lamina" })];
+  const els: Element[] = [
+    path(bladePath(b, outline), { key: "lamina", fill, stroke: null }),
+  ];
   // Veins only where the eye can find them: the midrib on a blade a
   // few pixels long, the secondaries on one of half a unit or more.
   const seen = b.length * w.k;
@@ -231,11 +242,14 @@ export function leafletBlade(leaf: Leaf, k: number): Blade {
   return {
     length: leaf.leaflet * k,
     width: leaf.leafletWidth * k,
-    widest: 0.42,
-    base: "rounded",
-    apex: toothed ? "acute" : "obtuse",
+    // Where the leaf ends in a leaflet of its own, its leaflets have the
+    // leaf's shape.
+    widest: leaf.terminal ? leaf.widest : 0.42,
+    base: leaf.terminal ? leaf.base : "rounded",
+    apex: leaf.terminal ? leaf.apex : toothed ? "acute" : "obtuse",
     margin: toothed ? "serrate" : "entire",
     teeth: toothed ? leaf.teeth : 0,
+    ...(toothed && leaf.toothDepth > 0 ? { toothDepth: leaf.toothDepth } : {}),
     lobes: 0,
     sinus: 0,
     ears: 0,

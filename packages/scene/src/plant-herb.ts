@@ -329,6 +329,30 @@ export function layoutHerb(b: PlantBuild, st: PlantState): HerbLayout {
         fruit,
         green: 1 - smoothstep(clamp((g - 4.2) / 0.6)),
       });
+    } else if (b.flower.truss > 0) {
+      // A truss at every third node, as a tomato sets them, from a third
+      // of the way up: the lowest the first to flower and to ripen.
+      const from = Math.floor(nodes * 0.3);
+      const m = Math.max(1, Math.ceil((nodes - from) / 3));
+      for (let i = from, j = 0; i < nodes; i += 3, j++) {
+        const late = j / m;
+        const own = smoothstep(clamp((g - 3.7 - late * 0.75) / 0.6));
+        if (own <= 0) {
+          continue;
+        }
+        const s = nodeAt(b, i);
+        const side = j % 2 === 0 ? 1 : -1;
+        flowers.push({
+          index: j,
+          s,
+          at: at(s),
+          axis: norm3([side * 0.86, -0.5, 0.1]),
+          size: lerp(0.45, 1, own),
+          open: smoothstep(clamp((g - 4.2 - late * 0.75) / 0.5)) * st.open,
+          fruit: clamp((g - 4.85 - late * 0.75) / 1),
+          green: 1 - own,
+        });
+      }
     } else {
       const first = Math.floor(nodes * 0.45);
       for (let i = first; i < nodes; i++) {
@@ -367,7 +391,9 @@ export function layoutHerb(b: PlantBuild, st: PlantState): HerbLayout {
           : 1 - smoothstep(clamp((g - 3.6) / 0.6)),
     roots: g < 0.8 ? 0 : lerp(0.02, 1, smoothstep(clamp((g - 0.8) / 3.6))),
     seed:
-      b.seed.germination === "bulb" || b.root.type === "bulb"
+      b.seed.germination === "bulb" ||
+      b.root.type === "bulb" ||
+      b.root.type === "tuber"
         ? 0
         : g < (b.seed.germination === "hypogeal" ? 3.8 : 1.9)
           ? 1

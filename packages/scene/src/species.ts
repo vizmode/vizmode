@@ -2191,7 +2191,11 @@ export const PLAN_PARTS: Readonly<
     [
       "pericarp",
       "pericarp (hull)",
-      { crease: "pericarp", paddyHull: "pericarp" },
+      {
+        crease: "pericarp",
+        paddyHull: "pericarp",
+        gel: "pericarp (the ovary's wall)",
+      },
     ],
     ["seedCoat", "seed coat (testa)"],
     ["cotyledon", "cotyledon"],
@@ -2535,6 +2539,41 @@ export const PLAN_PARTS: Readonly<
     ["secondLayer", "second layer of the gland"],
     ["thirdLayer", "third layer of the gland"],
     ["bundleEnd", "end of a vascular bundle"],
+    // A tuber plant's: the tuber it was planted from, and the stems under
+    // the soil that carry its new ones; a tuber is a stem, not a root.
+    ["seedTuber", "tuber it was planted from"],
+    ["sprouts", "sprouts"],
+    ["buriedStem", "underground stem"],
+    ["stolons", "stolons (underground stems)"],
+    ["stolon", "stolon (underground stem)"],
+    ["tubers", "tubers (swollen stems)"],
+    ["tuber", "tuber (swollen stem)"],
+    ["eyes", "eyes (buds)"],
+    ["lenticels", "lenticels (pores)"],
+    // A nightshade's wheel of petals, its cone of anthers, its trusses and
+    // the berry its ovary becomes, cut across.
+    ["throat", "pale middle"],
+    ["gel", "gel round the seeds"],
+    // A pome and a strawberry from their flowers on: which of the flower's
+    // parts each tissue of the fruit was.
+    ["hypanthium", "flesh (the flower's cup, or hypanthium)"],
+    ["core", "core (the ovary)"],
+    ["carpels", "carpels"],
+    ["pistils", "pistils"],
+    ["kingBloom", "king bloom (opens first)"],
+    ["windfalls", "windfalls"],
+    // A scapose herb's: heads of straps and the fruits that fly from them,
+    // and a strawberry's runners.
+    ["clock", "ball of fruits (clock)"],
+    ["strapFlorets", "florets (each a whole flower)"],
+    ["floret", "one floret (a whole flower)"],
+    ["pappus", "pappus (parachute)"],
+    ["beak", "beak"],
+    ["flying", "fruits on the wind"],
+    ["fruits", "berries"],
+    ["runners", "runner (stolon)"],
+    ["daughterPlant", "daughter plant"],
+    ["daughterRoots", "daughter plant's roots"],
   ],
   Cell: [
     ["nucleus", "nucleus"],
@@ -3242,6 +3281,14 @@ export const PLAN_SHOWS: Readonly<
     { organ: "pitcher", section: true },
     { sex: "male" },
     { sex: "male", organ: "flower" },
+    // Plants of the garden: what is underground, a fruit from its flower
+    // on, a tree's blossom and its windfalls, fruits on the wind.
+    { grow: 6, roots: true },
+    { organ: "tuber" },
+    { organ: "fruit", section: true, grow: 0 },
+    { season: "spring" },
+    { season: "autumn" },
+    { scatter: 2 },
   ],
   // Each step where it rests: what shows only on the way to one is no
   // part to look for, as an amoeba's lysosomes are.

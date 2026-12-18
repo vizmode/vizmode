@@ -264,9 +264,12 @@ export interface Blade {
     | "sheathing"
     | "clawed";
   readonly apex: "acute" | "acuminate" | "obtuse" | "rounded" | "aristate";
-  readonly margin: "entire" | "serrate" | "lobed" | "wavy";
+  /** Runcinate: cut into teeth that point back toward the base, a dandelion's. */
+  readonly margin: "entire" | "serrate" | "lobed" | "wavy" | "runcinate";
   /** Teeth a side, for a serrate margin. */
   readonly teeth: number;
+  /** How deep a serrate margin's teeth are cut, over the half width; where none is given, a fine saw's. */
+  readonly toothDepth?: number;
   /** Lobes a side, and how deep the sinuses between them cut, over the half width. */
   readonly lobes: number;
   readonly sinus: number;
@@ -345,6 +348,12 @@ function marginAt(b: Blade, s: number): readonly [number, number] {
 export function bladeSide(b: Blade, n = 48): Vec[] {
   const L = b.length;
   const out: Vec[] = [];
+  if (b.margin === "runcinate" && b.lobes > 0) {
+    return runcinateSide(b);
+  }
+  if (b.margin === "serrate" && b.teeth > 0 && (b.toothDepth ?? 0) > 0) {
+    return toothedSide(b, b.toothDepth!);
+  }
   const earred = b.base === "cordate" || b.base === "auriculate";
   if (earred && b.ears > 0) {
     const back = b.ears * L;
@@ -370,6 +379,102 @@ export function bladeSide(b: Blade, n = 48): Vec[] {
     const s = i / n;
     const [f] = marginAt(b, s);
     out.push([s * L, halfWidth(b, s) * f]);
+  }
+  return out;
+}
+
+/**
+ * One side of a runcinate blade: a narrow wing along the midrib, then
+ * teeth, each tip swept back toward the base, up to an end lobe shaped
+ * like an arrow's head.
+ */
+function runcinateSide(b: Blade): Vec[] {
+  const L = b.length;
+  const out: Vec[] = [[0, 0]];
+  const [s0, s1] = [0.2, 0.78];
+  const step = (s1 - s0) / b.lobes;
+  const wing = (s: number) => halfWidth(b, s) * (1 - b.sinus);
+  out.push([0.02 * L, wing(0.2) * 0.7], [s0 * 0.8 * L, wing(0.2) * 0.8]);
+  for (let i = 0; i < b.lobes; i++) {
+    const s = s0 + i * step;
+    const w = halfWidth(b, s + step * 0.5);
+    // Each tooth: out along its lower edge to a tip swept back, then in
+    // along its longer upper edge to the next sinus.
+    out.push(
+      [(s + step * 0.1) * L, wing(s)],
+      [(s - step * 0.12) * L, w],
+      [(s + step * 0.5) * L, w * 0.66],
+      [(s + step * 0.86) * L, wing(s + step)],
+    );
+  }
+  const end = halfWidth(b, 0.84);
+  out.push(
+    [(s1 + 0.01) * L, wing(0.78)],
+    [(s1 - 0.02) * L, end * 1.05],
+    [0.88 * L, end * 0.75],
+    [0.96 * L, end * 0.36],
+    [L, 0],
+  );
+  return out;
+}
+
+/**
+ * One side of a blade cut into teeth of a given depth, set evenly along
+ * its edge rather than its midrib, so they run on round a blunt tip to
+ * one at the tip itself, smaller than its neighbors. A pointed blade's
+ * stop short and leave its tip to run out. Each tooth's tip stands on
+ * the blade's smooth outline and points forward: every one of them is a
+ * point of the line, so none is lost however small the blade is drawn.
+ */
+function toothedSide(b: Blade, depth: number): Vec[] {
+  const L = b.length;
+  const blunt = b.apex === "obtuse" || b.apex === "rounded";
+  const n = 64;
+  const smooth: Vec[] = [];
+  const run: number[] = [0];
+  for (let i = 0; i <= n; i++) {
+    const s = i / n;
+    smooth.push([s * L, halfWidth(b, s)]);
+    if (i > 0) {
+      const [p, q] = [smooth[i - 1]!, smooth[i]!];
+      run.push(run[i - 1]! + Math.hypot(q[0] - p[0], q[1] - p[1]));
+    }
+  }
+  const all = run.at(-1)!;
+  // The point `u` of the way along the edge, set `by` in from it.
+  const at = (u: number, by = 0): Vec => {
+    const d = clamp(u) * all;
+    let i = 1;
+    while (i < n && run[i]! < d) {
+      i++;
+    }
+    const [p, q] = [smooth[i - 1]!, smooth[i]!];
+    const len = run[i]! - run[i - 1]! || 1;
+    const t = (d - run[i - 1]!) / len;
+    return [
+      lerp(p[0], q[0], t) + ((q[1] - p[1]) / len) * by,
+      Math.max(0, lerp(p[1], q[1], t) - ((q[0] - p[0]) / len) * by),
+    ];
+  };
+  const cut = (depth * b.width) / 2;
+  const [u0, u1] = blunt ? [0.27, 0.975] : [0.16, 0.74];
+  const out: Vec[] = [0, 0.2, 0.4, 0.6, 0.8].map((f) => at(u0 * f));
+  for (let i = 0; i < b.teeth; i++) {
+    const u = (f: number): number => lerp(u0, u1, (i + f) / b.teeth);
+    // Shallow at the first, deeper from there.
+    const deep = cut * Math.min(1, 0.55 + i * 0.25);
+    out.push(
+      at(u(0), i === 0 ? 0 : deep),
+      at(u(0.3), deep * 0.5),
+      at(u(0.58), deep * 0.17),
+      at(u(0.86)),
+    );
+  }
+  if (blunt) {
+    out.push(at(u1, cut * 0.8), [L - cut * 0.2, 0]);
+  } else {
+    const rest = [0.2, 0.4, 0.6, 0.8].map((f) => at(lerp(u1, 1, f)));
+    out.push(at(u1, cut * 0.7), ...rest, [L, 0]);
   }
   return out;
 }
@@ -421,6 +526,12 @@ export function rolled(f: Frame3, a: number): Frame3 {
     across: add3(scale3(f.across, c), scale3(f.out, s)),
     out: add3(scale3(f.out, c), scale3(f.across, -s)),
   };
+}
+
+/** A blade's frame rolled about its midrib `share` of the way to face `eye`. */
+export function facing(f: Frame3, eye: V3, share: number): Frame3 {
+  const a = libm.atan2(-dot3(f.across, eye), dot3(f.out, eye));
+  return rolled(f, a * share);
 }
 
 /** A direction turned `a` radians about `axis`. */
@@ -500,6 +611,16 @@ export function lined(pts: readonly Vec[], closed = false): P.Path {
   const kept = P.simplified(pts, TOL);
   return kept.length > 5 ? P.smooth(kept, closed) : P.polyline(kept, closed);
 }
+
+/**
+ * A blade's outline as a closed path: a smooth curve through it, but a
+ * line from point to point where its teeth are cut to a depth, since a
+ * curve through a tooth rounds its tip and swings wide of it.
+ */
+export const bladePath = (b: Blade, pts: readonly Vec[]): P.Path =>
+  b.margin === "serrate" && (b.toothDepth ?? 0) > 0
+    ? P.polyline(pts, true)
+    : lined(pts, true);
 
 /**
  * A color part way to another round the hue wheel, its saturation and

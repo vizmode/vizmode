@@ -1357,7 +1357,7 @@ export const QUESTIONS: readonly Question[] = [
     "apple tree through the seasons",
     "apple",
     "fruit flowers",
-    "season",
+    "season=autumn",
   ),
   q(
     "child",
@@ -2375,6 +2375,39 @@ export const QUESTIONS: readonly Question[] = [
     "plasmodium_falciparum",
     "hemozoin foodVacuole",
   ),
+  // ----- Garden plants, written before any was drawn
+  q(
+    "school",
+    "plants",
+    "is a potato a root or a stem",
+    "potato",
+    "tubers|eyes stolons",
+  ),
+  q(
+    "child",
+    "plants",
+    "what happens when you blow on a dandelion",
+    "common_dandelion",
+    "pappus",
+    "scatter",
+  ),
+  q(
+    "school",
+    "plants",
+    "how a flower turns into an apple",
+    "apple",
+    "ovary|core petals seeds",
+    "organ=fruit section=true grow",
+  ),
+  q(
+    "farmer",
+    "plants",
+    "strawberry runners making new plants",
+    "garden_strawberry",
+    "runners daughterPlant",
+    "runner",
+  ),
+  q("child", "plants", "is a tomato a fruit", "tomato", "seeds|locules"),
 ];
 
 /**
@@ -3024,4 +3057,12 @@ export const HELD_OUT: readonly Question[] = [
     "merozoites rhoptries",
     "infect",
   ),
+  q(
+    "child",
+    "plants",
+    "where are a strawberry's seeds",
+    "garden_strawberry",
+    "achenes",
+  ),
+  q("school", "plants", "the core of an apple", "apple", "core|carpels"),
 ];

@@ -20,6 +20,7 @@ export const PLANT_FORMS = [
   "kelp",
   "epiphyte",
   "vine",
+  "scapose",
 ] as const;
 export type PlantForm = (typeof PLANT_FORMS)[number];
 
@@ -37,6 +38,7 @@ export const ORGANS = [
   "stipe",
   "apex",
   "pitcher",
+  "tuber",
 ] as const;
 export type Organ = (typeof ORGANS)[number];
 
@@ -146,6 +148,15 @@ export interface Leaf extends Blade {
   readonly leafletWidth: number;
   readonly tendrils: number;
   readonly stipules: number;
+  /**
+   * Whether a herb's compound leaf ends in a leaflet of its own, larger
+   * than its pairs, and whether small leaflets stand between the pairs,
+   * as on a potato's leaf.
+   */
+  readonly terminal: boolean;
+  /** How deep its teeth are cut, over the half width of the blade that bears them; 0 a fine saw's. */
+  readonly toothDepth: number;
+  readonly between: boolean;
   readonly color: string;
   readonly under: string;
   readonly autumn: string;
@@ -270,6 +281,12 @@ export interface Stem {
   readonly blotchColor: string;
   /** An epiphyte's stem, short and hidden by its leaf sheaths: its length, cm. */
   readonly length: number;
+  /**
+   * A scapose herb's runner, a stem creeping over the ground from its
+   * crown (a stolon): how far it runs to the new plant at its tip, cm;
+   * 0 where it makes none.
+   */
+  readonly runner: number;
   readonly anatomy?: Partial<StemAnatomy>;
 }
 
@@ -286,7 +303,9 @@ export type FlowerType =
   | "tube"
   | "bracted"
   | "orchid"
-  | "apetalous";
+  | "apetalous"
+  | "rotate"
+  | "ligulate";
 
 /**
  * A duckweed's flower is a `spathe`: a membranous sac in a budding
@@ -306,6 +325,11 @@ export type FlowerType =
  * male or female (`sex`); a male flower's stamens joined into a column
  * (androphore) carrying a head of anthers, a female's superior ovary
  * of four carpels topped by four sessile stigmas; many in a raceme.
+ * A `rotate` flower is a wheel: petals joined at their base into one
+ * flat corolla of pointed lobes, its anthers standing together in a
+ * cone round the style (a tomato's, a potato's). A `ligulate` head is
+ * many flowers, every one a strap (ligule), on one receptacle in a cup
+ * of bracts (a dandelion's).
  */
 export interface Flower {
   readonly type: FlowerType;
@@ -415,6 +439,13 @@ export interface Flower {
   readonly androphore: number;
   readonly antherHead: number;
   readonly antherHeadWidth: number;
+  /** A rotate flower's petals: the share of their length joined into the wheel. */
+  readonly fused: number;
+  /** The bracts of a ligulate head's cup, how many stand in a row, and their length, cm. */
+  readonly bracts: number;
+  readonly bract: number;
+  /** Flowers on each stalk from a herb's stem, a truss of them, one above another; 0 for one flower a node. */
+  readonly truss: number;
 }
 
 export type FruitType =
@@ -427,9 +458,17 @@ export type FruitType =
   | "cone"
   | "hip"
   | "grain"
-  | "utricle";
+  | "utricle"
+  | "pome"
+  | "accessory";
 
-/** A utricle is a small fruit whose thin wall sits loose round its seed, a duckweed's. */
+/**
+ * A utricle is a small fruit whose thin wall sits loose round its seed,
+ * a duckweed's. A pome is an apple's kind: the ovary, its core, grown
+ * inside the flower's own cup, which is most of the flesh. An
+ * `accessory` fruit is a strawberry's kind: the flower's receptacle
+ * grown fleshy, the fruits themselves, achenes, on its outside.
+ */
 export interface Fruit {
   readonly type: FruitType;
   readonly length: number;
@@ -458,6 +497,11 @@ export interface Fruit {
   readonly hands: number;
   readonly fingers: number;
   readonly peel: number;
+  /** The chambers its seeds lie in, as a cut across meets them: a berry's, a pome's carpels. */
+  readonly locules: number;
+  /** An achene's parachute, its pappus's hairs, and the stalk (beak) that holds them off it, cm. */
+  readonly pappus: number;
+  readonly beak: number;
 }
 
 export interface Seed {
@@ -489,6 +533,8 @@ export interface Seed {
   /** A seed's ribs running from end to end, and the lid (operculum) at its end where the seedling breaks out. */
   readonly ribs: number;
   readonly operculum: boolean;
+  /** Whether its embryo lies coiled in its endosperm, a tomato's kind, which is not cut here. */
+  readonly coiled: boolean;
 }
 
 export interface Root {
@@ -503,9 +549,19 @@ export interface Root {
    * under it but water, so it has no stalks, and its body lies on the
    * surface. An epiphyte's are `aerial`: grown from its stem into the
    * air, some clinging along the bark it grows on, some hanging free,
-   * sheathed in a velamen of dead cells but at their green tips.
+   * sheathed in a velamen of dead cells but at their green tips. A
+   * `tuber` plant grows from a tuber, fibrous roots from its buried
+   * stem, and swells new tubers at the tips of its stolons: both are
+   * stems, not roots, and are filed here with what is underground.
    */
-  readonly type: "taproot" | "fibrous" | "bulb" | "rhizome" | "free" | "aerial";
+  readonly type:
+    | "taproot"
+    | "fibrous"
+    | "bulb"
+    | "rhizome"
+    | "free"
+    | "aerial"
+    | "tuber";
   /** Its depth, or a free root's or an aerial root's length, cm (an aerial root's `spread` how far it runs along the bark). */
   readonly depth: number;
   readonly spread: number;
@@ -523,6 +579,17 @@ export interface Root {
   readonly count: number;
   readonly tip: number;
   readonly tipColor: string;
+  /**
+   * A tuber plant's: the tubers a grown plant carries, a tuber's length
+   * and width, cm, its skin's color and its eyes; the stolons, the
+   * buried stems they swell on, how long, cm.
+   */
+  readonly tubers: number;
+  readonly tuber: number;
+  readonly tuberWidth: number;
+  readonly tuberColor: string;
+  readonly eyes: number;
+  readonly stolon: number;
   readonly anatomy?: Partial<RootAnatomy>;
 }
 
@@ -844,6 +911,10 @@ export interface PlantState {
   readonly year: number;
   /** A snap trap's catch, 0 set to 6 open again; null where none is caught. */
   readonly catch: number | null;
+  /** How far a dandelion's fruits have left its heads, 0 none to 4 all; absent where none is given. */
+  readonly scatter?: number;
+  /** How far a runner has made a new plant, 0 none to 4 on its own; absent where it keeps the plant's stage. */
+  readonly runner?: number;
   /** Where a light from one side stands, -1 (left) to 1 (right); null where none is given. */
   readonly light: number | null;
 }

@@ -7,6 +7,7 @@ import type { Asset, AssetTable } from "../src/catalog.ts";
 import { assetNames, encodeAsset } from "../src/catalog.ts";
 import { setAssetLoader } from "../src/catalog-load.ts";
 import { evaluateScene } from "../src/evaluate.ts";
+import { apply, lerp } from "../src/geometry.ts";
 import type { Frame } from "../src/mark.ts";
 import { formatIssue } from "../src/mark.ts";
 import { plantState } from "../src/plant.ts";
@@ -49,6 +50,11 @@ const SPECIES = [
   "bull_kelp",
   "moth_orchid",
   "raffles_pitcher_plant",
+  "potato",
+  "tomato",
+  "apple",
+  "common_dandelion",
+  "garden_strawberry",
 ];
 const FORM: Readonly<Record<string, string>> = {
   garden_tulip: "herb",
@@ -73,6 +79,11 @@ const FORM: Readonly<Record<string, string>> = {
   bull_kelp: "kelp",
   moth_orchid: "epiphyte",
   raffles_pitcher_plant: "vine",
+  potato: "herb",
+  tomato: "herb",
+  apple: "tree",
+  common_dandelion: "scapose",
+  garden_strawberry: "scapose",
 };
 
 /** Whether a species floats free on the water, its roots hanging in it. */
@@ -107,7 +118,7 @@ const evergreen = (asset: string): boolean => asset === "scots_pine";
 const seedless = (asset: string): boolean =>
   (body(asset).build.fruit as { seeds?: number } | undefined)?.seeds === 0;
 
-/** Whether a species' seed is cut: not a cactus's, a water lily's, a rosette's, a pseudostem herb's or a conifer's, none measured. */
+/** Whether a species' seed is cut: not a cactus's, a water lily's, a rosette's, a pseudostem herb's or a conifer's, nor one of the garden plants', none measured. */
 const seedCut = (asset: string): boolean =>
   !spores(asset) &&
   FORM[asset] !== "cactus" &&
@@ -116,7 +127,8 @@ const seedCut = (asset: string): boolean =>
   FORM[asset] !== "pseudostem" &&
   FORM[asset] !== "epiphyte" &&
   FORM[asset] !== "vine" &&
-  asset !== "scots_pine";
+  FORM[asset] !== "scapose" &&
+  !["scots_pine", "potato", "tomato", "apple"].includes(asset);
 
 /** Whether a species makes spores, not flowers and seeds: a fern, a moss, a kelp's zoospores. */
 const spores = (asset: string): boolean =>
@@ -191,6 +203,80 @@ const errors = (f: Frame): string[] =>
 
 const keys = (f: Frame): Set<string> =>
   new Set(f.marks.flatMap((m) => m.key.split("/")));
+
+/** The outlines drawn under keys that match, in the scene's own units, in the order painted. */
+const outlines = (
+  f: Frame,
+  key: RegExp,
+): { key: string; line: [number, number][] }[] =>
+  f.marks
+    .filter((m) => m.fill !== null && key.test(m.key))
+    .map((m) => {
+      const { pts } = m.path[0]!;
+      const line: [number, number][] = [];
+      for (let i = 0; i < pts.length; i += 6) {
+        line.push(apply(m.matrix, pts[i]!, pts[i + 1]!) as [number, number]);
+      }
+      return { key: m.key, line };
+    });
+
+const within = (line: [number, number][], x: number, y: number): boolean => {
+  let odd = false;
+  for (const [i, [x0, y0]] of line.entries()) {
+    const [x1, y1] = line.at(i - 1)!;
+    if (y0 > y !== y1 > y && x < ((x1 - x0) * (y - y0)) / (y1 - y0) + x0) {
+      odd = !odd;
+    }
+  }
+  return odd;
+};
+
+const areaOf = (line: [number, number][]): number =>
+  Math.abs(
+    line.reduce((sum, [x, y], i) => {
+      const [px, py] = line.at(i - 1)!;
+      return sum + px * y - x * py;
+    }, 0) / 2,
+  );
+
+/** Points spread evenly inside an outline. */
+const inside = (line: [number, number][]): [number, number][] => {
+  const [xs, ys] = [line.map((p) => p[0]), line.map((p) => p[1])];
+  const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
+  const [y0, y1] = [Math.min(...ys), Math.max(...ys)];
+  const out: [number, number][] = [];
+  for (let i = 0; i < 24; i++) {
+    for (let j = 0; j < 24; j++) {
+      const x = x0 + ((i + 0.5) / 24) * (x1 - x0);
+      const y = y0 + ((j + 0.5) / 24) * (y1 - y0);
+      if (within(line, x, y)) {
+        out.push([x, y]);
+      }
+    }
+  }
+  return out;
+};
+
+/** An outline's area over that of the least convex shape round it: 1 for an edge with no notch in it. */
+const fullness = (line: [number, number][]): number => {
+  const sorted = [...line].sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+  const half = (list: [number, number][]): [number, number][] => {
+    const out: [number, number][] = [];
+    for (const p of list) {
+      while (out.length > 1) {
+        const [a, b] = [out.at(-2)!, out.at(-1)!];
+        if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) {
+          break;
+        }
+        out.pop();
+      }
+      out.push(p);
+    }
+    return out.slice(0, -1);
+  };
+  const hull = [...half(sorted), ...half(sorted.reverse())];
+  return areaOf(line) / areaOf(hull);
+};
 
 const body = (name: string): SpeciesBody =>
   (JSON.parse(text(name)) as Asset<SpeciesBody>).body;
@@ -2401,6 +2487,10 @@ void suite("Plant", () => {
           ...(asset === "venus_flytrap"
             ? [{ catch: 2.6 }, { catch: 3 }, { catch: 4 }, { catch: 6 }]
             : []),
+          // A runner reaching out, its new plant rooting.
+          ...(asset === "garden_strawberry"
+            ? [{ runner: 0 }, { runner: 1 }, { runner: 3 }, { runner: 4 }]
+            : []),
           { grow: 6 },
           // A head opening rises tallest before it nods; a young one
           // following the sun, tallest at dusk.
@@ -2420,6 +2510,273 @@ void suite("Plant", () => {
           inks(g, b, `${JSON.stringify(props)} ${JSON.stringify(pose)}`);
         }
       }
+    }
+  });
+
+  void test("a potato's tubers swell at the tips of stolons, from its buried stem and not its roots", async () => {
+    const at = async (grow: number) =>
+      drawn({ asset: "potato", roots: true, grow });
+    const planted = keys(await at(1));
+    assert.ok(planted.has("seedTuber"));
+    assert.ok(!planted.has("stolons"));
+    const grown = await at(6);
+    assert.deepEqual(errors(grown), []);
+    for (const m of grown.marks) {
+      const path = m.key.split("/");
+      if (path.includes("tubers") || path.includes("stolons")) {
+        assert.ok(!path.includes("roots"), m.key);
+      }
+    }
+    const k = keys(grown);
+    for (const key of ["buriedStem", "stolons", "tubers", "roots"]) {
+      assert.ok(k.has(key), key);
+    }
+    const part = (key: string): string =>
+      (JSON.parse(text("potato")) as Asset).parts.find((p) => p.key === key)!
+        .name;
+    assert.match(part("tubers"), /stem/);
+    assert.match(part("stolons"), /stem/);
+  });
+
+  void test("a dandelion's fruits leave the head by whole numbers, and none come back", async () => {
+    const held: number[] = [];
+    const flying: boolean[] = [];
+    for (const scatter of [0, 1, 2, 3, 4]) {
+      const f = await drawn({
+        asset: "common_dandelion",
+        organ: "fruit",
+        scatter,
+      });
+      assert.deepEqual(errors(f), [], `${scatter}`);
+      held.push(
+        f.marks
+          .filter((m) => /\/clock\/.*achenes/.test(m.key))
+          .reduce((n, m) => n + JSON.stringify(m).length, 0),
+      );
+      flying.push(keys(f).has("flying"));
+    }
+    for (const [i, n] of held.entries()) {
+      assert.ok(i === 0 || n < held[i - 1]!, held.join(", "));
+    }
+    assert.equal(held[4], 0);
+    assert.deepEqual(flying.slice(0, 4), [false, true, true, true]);
+    // The flight stays in the box the whole plant has.
+    for (const scatter of [1, 2, 3, 4]) {
+      const f = await drawn({ asset: "common_dandelion", scatter });
+      assert.deepEqual(errors(f), []);
+      assert.deepEqual(
+        f.nodes.get("n")!.box,
+        (await drawn({ asset: "common_dandelion", scatter: 0 })).nodes.get("n")!
+          .box,
+      );
+    }
+  });
+
+  void test("a dandelion's fruits on the wind are each seen apart, and clear of the head", async () => {
+    for (const props of [{ organ: "fruit" }, {}]) {
+      for (const scatter of [2, 3]) {
+        const f = await drawn({ asset: "common_dandelion", ...props, scatter });
+        const says = `${JSON.stringify(props)} ${scatter}`;
+        const aloft = f.marks.filter(
+          (m) => /\/clock\/flying\//.test(m.key) && m.opacity > 0.3,
+        );
+        // Where each one's parachute opens, and how wide it is.
+        const sails = aloft
+          .filter((m) => m.path.length === (props.organ === undefined ? 8 : 12))
+          .map((m) => {
+            const all = m.path.flatMap((sub) => [
+              apply(m.matrix, sub.pts[0]!, sub.pts[1]!),
+              apply(m.matrix, sub.pts.at(-2)!, sub.pts.at(-1)!),
+            ]);
+            const xs = all.map((q) => q[0]);
+            return {
+              at: all[0]!,
+              left: Math.min(...xs),
+              wide: Math.max(...xs) - Math.min(...xs),
+            };
+          });
+        assert.ok(sails.length >= 5, `${says}: ${sails.length}`);
+        for (const [i, p] of sails.entries()) {
+          for (const q of sails.slice(i + 1)) {
+            const apart = Math.hypot(p.at[0] - q.at[0], p.at[1] - q.at[1]);
+            assert.ok(apart > p.wide, `${says}: ${apart} of ${p.wide}`);
+          }
+        }
+        if (props.organ !== undefined) {
+          const held = f.marks
+            .filter((m) => /\/clock\/pappus/.test(m.key))
+            .flatMap((m) =>
+              m.path.map(
+                (sub) => apply(m.matrix, sub.pts.at(-2)!, sub.pts.at(-1)!)[0],
+              ),
+            );
+          for (const p of sails) {
+            assert.ok(p.left > Math.max(...held), says);
+          }
+        }
+      }
+    }
+  });
+
+  void test("most leaves of a strawberry plant show three leaflets apart, and of its daughter", async () => {
+    for (const props of [
+      { grow: 4 },
+      { grow: 5, runner: 3 },
+      { grow: 6, runner: 4 },
+    ]) {
+      const f = await drawn({ asset: "garden_strawberry", ...props });
+      const all = outlines(f, /leaflet\d\/lamina$/);
+      for (const daughter of props.runner === undefined
+        ? [false]
+        : [false, true]) {
+        const ours = all.filter(
+          (o) => o.key.includes("daughterPlant") === daughter,
+        );
+        const leaves = [
+          ...new Set(ours.map((o) => o.key.split("/leaflets/")[0]!)),
+        ];
+        assert.ok(leaves.length >= 5);
+        let show = 0;
+        for (const leaf of leaves) {
+          const says = `${JSON.stringify(props)} ${leaf}`;
+          const three = ours.filter((o) => o.key.startsWith(`${leaf}/`));
+          assert.equal(three.length, 3, says);
+          const areas = three.map((o) => areaOf(o.line));
+          // Turned alike, and none laid over another of its own leaf.
+          assert.ok(Math.min(...areas) > 0.6 * Math.max(...areas), says);
+          const seen = three.map((o) => {
+            const at = inside(o.line);
+            const share = (over: typeof ours): number =>
+              at.filter(([x, y]) => over.some((q) => within(q.line, x, y)))
+                .length / at.length;
+            assert.ok(share(three.filter((q) => q !== o)) < 0.04, says);
+            return 1 - share(ours.slice(ours.indexOf(o) + 1));
+          });
+          show += Math.min(...seen) > 0.25 ? 1 : 0;
+        }
+        assert.ok(
+          show >= leaves.length * 0.7,
+          `${JSON.stringify(props)} ${daughter}: ${show} of ${leaves.length}`,
+        );
+      }
+    }
+  });
+
+  void test("a toothed leaflet is toothed at every size, and a strawberry's teeth run round its tip", async () => {
+    const edges = async (
+      asset: string,
+      props: Record<string, unknown> = {},
+    ): Promise<[number, number][][]> =>
+      outlines(await drawn({ asset, ...props }), /leaflet[^/]*\/lamina$/)
+        .map((o) => o.line)
+        .filter((line) => areaOf(line) > 0.002);
+    // A tomato's leaflets are cut into teeth, a potato's are not.
+    for (const props of [{}, { organ: "leaf" }]) {
+      for (const line of await edges("tomato", props)) {
+        assert.ok(fullness(line) < 0.92, `tomato ${fullness(line)}`);
+      }
+      for (const line of await edges("potato", props)) {
+        assert.ok(fullness(line) > 0.97, `potato ${fullness(line)}`);
+      }
+    }
+    for (const props of [{}, { grow: 5, runner: 3 }, { organ: "leaf" }]) {
+      for (const line of await edges("garden_strawberry", props)) {
+        assert.ok(fullness(line) < 0.92);
+      }
+    }
+    // Up close the end leaflet stands upright: at its top, the tooth at
+    // the tip between two that reach past it.
+    const end = (await edges("garden_strawberry", { organ: "leaf" })).at(-1)!;
+    const top = end.reduce((most, p) => Math.max(most, p[1]), -Infinity);
+    const foot = end.reduce((least, p) => Math.min(least, p[1]), Infinity);
+    const tips = end.filter(
+      ([, y], i) =>
+        y > lerp(foot, top, 0.93) &&
+        y > end.at(i - 1)![1] &&
+        y > end[(i + 1) % end.length]![1],
+    );
+    assert.ok(tips.length >= 5, `${tips.length}`);
+    const middle = tips[(tips.length - 1) / 2]!;
+    assert.ok(middle[1] < top);
+  });
+
+  void test("a strawberry's runner makes a plant that roots, then withers behind it", async () => {
+    const at = async (runner: number): Promise<Set<string>> => {
+      const f = await drawn({
+        asset: "garden_strawberry",
+        runner,
+        roots: true,
+      });
+      assert.deepEqual(errors(f), [], `${runner}`);
+      return keys(f);
+    };
+    assert.ok(!(await at(0)).has("runners"));
+    const out = await at(1);
+    assert.ok(out.has("runners") && !out.has("daughterPlant"));
+    const leafy = await at(2);
+    assert.ok(leafy.has("daughterPlant") && !leafy.has("daughterRoots"));
+    assert.ok((await at(3)).has("daughterRoots"));
+    assert.ok((await at(4)).has("daughterPlant"));
+  });
+
+  void test("an apple and a strawberry are followed from the flower cut open to the ripe fruit", async () => {
+    const at = async (asset: string, grow: number): Promise<Set<string>> => {
+      const f = await drawn({ asset, organ: "fruit", section: true, grow });
+      assert.deepEqual(errors(f), [], `${asset} ${grow}`);
+      return keys(f);
+    };
+    for (const [asset, always] of [
+      ["apple", ["hypanthium", "core", "carpels"]],
+      ["garden_strawberry", ["receptacle", "bundles", "pith"]],
+    ] as const) {
+      for (const grow of [0, 1, 2, 3]) {
+        const k = await at(asset, grow);
+        for (const key of always) {
+          assert.ok(k.has(key), `${asset} ${grow} ${key}`);
+        }
+        assert.equal(k.has("petals"), grow === 0, `${asset} ${grow} petals`);
+      }
+    }
+    assert.ok((await at("apple", 3)).has("seeds"));
+    assert.ok((await at("garden_strawberry", 3)).has("achenes"));
+    assert.ok(!(await at("garden_strawberry", 3)).has("seeds"));
+  });
+
+  void test("an apple tree blossoms in spring, bears by autumn and is bare of both in winter", async () => {
+    const at = async (season: string): Promise<Set<string>> =>
+      keys(await drawn({ asset: "apple", season }));
+    const spring = await at("spring");
+    assert.ok(spring.has("flowers") && !spring.has("fruit"));
+    const autumn = await at("autumn");
+    assert.ok(autumn.has("fruit") && autumn.has("windfalls"));
+    assert.ok(!autumn.has("flowers"));
+    const winter = await at("winter");
+    assert.ok(!winter.has("flowers") && !winter.has("fruit"));
+    // A tree too young to flower bears nothing, whatever the season.
+    const young = keys(
+      await drawn({ asset: "apple", grow: 4, season: "spring" }),
+    );
+    assert.ok(!young.has("flowers"));
+  });
+
+  void test("what only a garden plant does is refused elsewhere, by name", async () => {
+    for (const [props, says] of [
+      [{ asset: "garden_tulip", scatter: 1 }, /"scatter"/],
+      [{ asset: "garden_tulip", runner: 1 }, /"runner"/],
+      [{ asset: "tomato", organ: "tuber" }, /"tuber"/],
+      [{ asset: "common_dandelion", scatter: 5 }, /outside/],
+      [{ asset: "common_dandelion", scatter: 1, grow: 5 }, /"grow" 6/],
+      [{ asset: "garden_strawberry", runner: 2, grow: 2 }, /"grow" 4/],
+      [{ asset: "apple", organ: "seed", section: true }, /unmeasured/],
+      [{ asset: "potato", organ: "tuber", section: true }, /unmeasured/],
+      [
+        { asset: "apple", organ: "flower", section: true },
+        /"organ": "fruit" with "section": true and "grow": 0/,
+      ],
+    ] as const) {
+      const issues = errors(await drawn(props));
+      assert.equal(issues.length, 1, JSON.stringify(props));
+      assert.match(issues[0]!, says, JSON.stringify(props));
     }
   });
 

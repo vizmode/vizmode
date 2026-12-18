@@ -1,0 +1,115 @@
+{
+  "name": "common_dandelion",
+  "title": "Common dandelion",
+  "plan": "Plant",
+  "build": {
+    "form": "scapose",
+    "size": 28,
+    "stem": {
+      "width": 0.45,
+      "nodes": 13,
+      "color": "#a3a866"
+    },
+    "leaf": {
+      "kind": "simple",
+      "length": 18,
+      "width": 5,
+      "widest": 0.7,
+      "base": "cuneate",
+      "apex": "obtuse",
+      "margin": "runcinate",
+      "lobes": 5,
+      "sinus": 0.72,
+      "venation": "pinnate",
+      "veins": 5,
+      "arrangement": "basal",
+      "color": "#4f8a36",
+      "under": "#7fa866"
+    },
+    "flower": {
+      "type": "ligulate",
+      "parts": 5,
+      "count": 3,
+      "disc": 1.5,
+      "florets": 150,
+      "length": 1.8,
+      "width": 0.2,
+      "color": "#f2c01c",
+      "inner": "#f2c01c",
+      "bractColor": "#6d9146",
+      "antherColor": "#e3a91a",
+      "where": "terminal",
+      "closes": true,
+      "bracts": 16,
+      "bract": 1.8
+    },
+    "fruit": {
+      "type": "achenes",
+      "length": 0.35,
+      "width": 0.12,
+      "color": "#94753f",
+      "seeds": 150,
+      "pappus": 0.65,
+      "beak": 0.85
+    },
+    "seed": {
+      "length": 0.35,
+      "width": 0.12,
+      "color": "#94753f",
+      "stripeColor": "#94753f",
+      "wingColor": "#b4b9bf",
+      "germination": "epigeal",
+      "cotyledons": 2,
+      "endosperm": false
+    },
+    "root": {
+      "type": "taproot",
+      "depth": 26,
+      "spread": 13,
+      "color": "#b98f62"
+    }
+  },
+  "terms": {
+    "common": [
+      "dandelion",
+      "dandelions",
+      "common dandelion",
+      "dandelion clock"
+    ],
+    "scientific": ["Taraxacum officinale"],
+    "ncbitaxon": ["NCBITaxon:50225"]
+  },
+  "sources": [
+    "go_botany",
+    "vijverberg_2021",
+    "missouri_dandelion",
+    "wikipedia"
+  ],
+  "cites": [
+    {
+      "source": "go_botany",
+      "url": "https://gobotany.nativeplanttrust.org/species/taraxacum/officinale/",
+      "facts": "leaves all from the base, 40-450 x 7-100 mm, their lobes pointing back; a leafless stalk 50-500 mm; the cup of bracts 14-25 mm, of 13-20; its straps 15-22 mm; the fruit 2-4 mm with a beak 7-9 mm and a pappus 5-8 mm"
+    },
+    {
+      "source": "vijverberg_2021",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8398263/",
+      "facts": "120-200 flowers a head, all strap-shaped and each with both sexes, on a hollow leafless stalk; a fruit's beak grows from about 0.7 to about 10 mm as it ripens, some 12 days from pollination, and its pappus opens like a parachute"
+    },
+    {
+      "source": "missouri_dandelion",
+      "url": "https://ipm.missouri.edu/MEG/2019/3/dandelion",
+      "facts": "a taproot up to a foot long; a flower head closes after one day of bloom"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Taraxacum_officinale",
+      "facts": "54-172 fruits a head, each with 4-12 ribs; the pappus a parachute about 6 mm across; carried by the wind up to several hundred meters"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Taraxacum",
+      "facts": "heads 2-5 cm across, open by day and shut at night; the bracts bend back as the fruits ripen and the head opens into a sphere"
+    }
+  ]
+}

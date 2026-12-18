@@ -1057,19 +1057,24 @@ void suite("the catalog", () => {
     const flowering = [
       "aloe_vera",
       "banana",
+      "apple",
+      "common_dandelion",
       "common_duckweed",
       "common_sunflower",
       "common_wheat",
       "dog_rose",
       "english_oak",
       "garden_pea",
+      "garden_strawberry",
       "garden_tulip",
       "highbush_blueberry",
       "maize",
       "moth_orchid",
+      "potato",
       "raffles_pitcher_plant",
       "rice",
       "saguaro",
+      "tomato",
       "venus_flytrap",
       "white_water_lily",
     ];
@@ -1107,7 +1112,26 @@ void suite("the catalog", () => {
         query,
       );
     }
+    // The daisy family's two, before anything else.
+    for (const query of ["daisy family", "Asteraceae"]) {
+      assert.deepEqual(
+        await sorted(query, 2),
+        ["common_dandelion", "common_sunflower"],
+        query,
+      );
+    }
     for (const [query, name] of [
+      ["potato", "potato"],
+      ["Solanum tuberosum", "potato"],
+      ["tomato", "tomato"],
+      ["Solanum lycopersicum", "tomato"],
+      ["apple", "apple"],
+      ["apple tree", "apple"],
+      ["Malus domestica", "apple"],
+      ["dandelion", "common_dandelion"],
+      ["Taraxacum officinale", "common_dandelion"],
+      ["strawberry", "garden_strawberry"],
+      ["strawberry plant", "garden_strawberry"],
       ["oak", "english_oak"],
       ["oaks", "english_oak"],
       ["oak tree", "english_oak"],
@@ -1115,7 +1139,6 @@ void suite("the catalog", () => {
       ["pedunculate oak", "english_oak"],
       ["sunflower", "common_sunflower"],
       ["Helianthus annuus", "common_sunflower"],
-      ["daisy family", "common_sunflower"],
       ["tulip", "garden_tulip"],
       ["tulips", "garden_tulip"],
       ["Tulipa gesneriana", "garden_tulip"],

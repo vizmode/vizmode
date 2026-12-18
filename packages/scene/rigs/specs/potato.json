@@ -1,0 +1,106 @@
+{
+  "name": "potato",
+  "title": "Potato",
+  "plan": "Plant",
+  "build": {
+    "form": "herb",
+    "size": 62,
+    "stem": {
+      "width": 1.1,
+      "nodes": 11,
+      "color": "#6f9350"
+    },
+    "leaf": {
+      "kind": "compound",
+      "length": 23,
+      "petiole": 4,
+      "leaflets": 3,
+      "leaflet": 8.5,
+      "leafletWidth": 5.4,
+      "terminal": true,
+      "between": true,
+      "margin": "entire",
+      "venation": "pinnate",
+      "veins": 5,
+      "arrangement": "spiral",
+      "color": "#4f8440",
+      "under": "#83a673",
+      "widest": 0.42,
+      "base": "rounded",
+      "apex": "acute"
+    },
+    "flower": {
+      "type": "rotate",
+      "parts": 5,
+      "length": 1.6,
+      "width": 1.6,
+      "fused": 0.62,
+      "color": "#c3b0de",
+      "inner": "#c3b0de",
+      "sepalColor": "#5f8746",
+      "sepals": 5,
+      "stamens": 5,
+      "anther": 0.6,
+      "antherColor": "#eeb93a",
+      "stigmaColor": "#6f9350",
+      "style": 0.8,
+      "where": "terminal",
+      "count": 7,
+      "pedicel": 3,
+      "blotch": "#dde39a"
+    },
+    "fruit": {
+      "type": "berry",
+      "length": 1.8,
+      "width": 1.8,
+      "color": "#7fa052",
+      "unripe": "#8fb062",
+      "seeds": 200
+    },
+    "seed": {
+      "length": 0.2,
+      "width": 0.17,
+      "color": "#d8bf86",
+      "germination": "epigeal",
+      "cotyledons": 2,
+      "endosperm": true,
+      "coiled": true,
+      "hilum": 0
+    },
+    "root": {
+      "type": "tuber",
+      "depth": 45,
+      "spread": 40,
+      "color": "#e3d3b0",
+      "tubers": 8,
+      "tuber": 9,
+      "tuberWidth": 6.4,
+      "tuberColor": "#cfa868",
+      "eyes": 13,
+      "stolon": 13
+    }
+  },
+  "terms": {
+    "common": ["potato", "potatoes", "potato plant", "spud"],
+    "scientific": ["Solanum tuberosum"],
+    "ncbitaxon": ["NCBITaxon:4113"]
+  },
+  "sources": ["prosea", "eos_potato", "go_botany"],
+  "cites": [
+    {
+      "source": "prosea",
+      "url": "https://plantuse.plantnet.org/en/Solanum_tuberosum_(PROSEA)",
+      "facts": "an erect herb up to about 1.2 m, its stem up to 1.5 cm across; stolons underground stems with tubers at their tips; \"The tuber is a modified stem which develops by the swelling of the tip of an underground stem (stolon)\"; its eyes axillary buds, several over the scar of one leaf, 10-15 eyes on a tuber of 50 g, and lenticels in its skin; adventitious roots from the underground stem's nodes, mostly in the top 40-50 cm; leaves 10-30 x 5-15 cm, 3-4 pairs of leaflets with small ones between them, the largest leaflets 2-10 x 1-6 cm, the end one the largest; corolla a wheel 2-4 cm across, white, pink or violet, greenish-yellow at its middle; five anthers 5-7 mm, yellow; the fruit a round two-carpelled berry up to 2 cm; seeds flat, 1-3 mm"
+    },
+    {
+      "source": "eos_potato",
+      "url": "https://eos.com/crop-management-guide/potato-growth-stages/",
+      "facts": "a planted tuber sprouts from its eyes on its own stores; tubers form at the stolons' tips two to four weeks after the shoots are up, about when it flowers, 60-70 days from planting; its leaves yellow as they ripen"
+    },
+    {
+      "source": "go_botany",
+      "url": "https://gobotany.nativeplanttrust.org/species/solanum/tuberosum/",
+      "facts": "30-150 cm tall"
+    }
+  ]
+}
