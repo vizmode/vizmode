@@ -2201,3 +2201,34 @@ With them the open questions went from 197 to 203 (the pupil's apart), and the h
 The two rules that came with the alveolus stay. Each was written because a new drawing had taken another's first place, and neither moves a question of either set.
 
 The held-out score was read three times, and only its counts: with the rules, with the conditions, and once more when the list was cut to what MedlinePlus names, which took it from 29 to 28. The cut stands: the list is what makes the filing no choice of ours.
+
+## 2026-12-18: how a kidney makes urine (#240)
+
+`nephron` drew the tubes and nothing in them. What people miss is an amount: the kidneys filter about 180 liters a day, and one or two leave. So the motion, `urine`, is a count. One day's water goes in as 120 dots of 1.5 liters, and the salt as 20 squares, each a twentieth of it, and what is taken back stays beside the wall it went out through, where it can be counted.
+
+| `urine` | where | water left | liters | salt left |
+| --- | --- | ---: | ---: | ---: |
+| 1 | filtered, in the corpuscle and the first coils | 120 | 180 | 20 |
+| 2 | past the proximal tubule | 40 | 60 | 7 |
+| 3 | at the bottom of the loop | 22 | 33 | 7 |
+| 4 | up out of the loop | 22 | 33 | 2 |
+| 5 | in the collecting duct | 12 | 18 | 1 |
+| 6 | at the duct's foot | 1 | 1.5 | 0 |
+
+**Sources.** All but the last line are OpenStax, *Anatomy and Physiology 2e*, read in full.
+
+| number | source |
+| --- | --- |
+| about 180 liters filtered a day in men, 150 in women; 99% is taken back, and 1 to 2 liters leave | 25.5 |
+| water: 67% taken back in the proximal tubule, 15% in the descending limb, none in the ascending limb, 8% in the distal tubule | 25.6 |
+| about 10%, 18 liters, reaches the collecting ducts | 25.6 |
+| salt (sodium): 65% in the proximal tubule, 25% in the ascending limb, 5% in the distal tubule, 5% in the collecting duct | 25.6 |
+| urine: 800 to 2,000 milliliters a day | MedlinePlus, "Urine 24-hour volume" |
+
+In dots that is 80, 18, 0, 10 and 11 of 120, and one left. The salt's shares come to 100 in 100, so none of the 20 squares leaves. A little salt does leave in life, less than one square of it.
+
+**What it doesn't show.** One nephron is drawn doing the work of some two million. The Human Reference Atlas's drawing has no vessels round the tubule, so nothing shows what takes the water back, and the guide has the story say that it is the blood. How much the collecting duct takes back depends on the hormone ADH, and the last step is an ordinary day's. The dots of one day go through together, where in life it is always filtering. Where along its stretch each dot goes out is judged: evenly, though the first coils take back the most.
+
+**Made by** `scripts/urine.ts`, from the figure's own outlines. The course is found down the middle of each part in turn, from the corpuscle to the duct's foot, and nothing is placed by hand. The figure format has a new thing for it, a flow (`FigureFlow`): many things alike on one course, each with a few numbers, 20 KB for all 140. As warps each dot would have needed its whole way written out. The parts and their outlines are unchanged, so at rest the figure is the one that was there.
+
+Four questions were written before it was drawn, and the search puts the nephron first for three: 203 of 242 open questions found, with another figure first for 24. For "how the kidneys take water back" it finds `kidneys_back`, reading "back" as a view. A rule for that was among the six taken out, and it stays out.

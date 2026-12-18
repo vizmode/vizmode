@@ -1762,7 +1762,18 @@ export async function drawFigure(
         `${name}: an illustration is drawn once, its view "illustration"`,
       );
     }
-    return drawIllustration(name, spec, data);
+    const fig = await drawIllustration(name, spec, data);
+    return spec.motion === undefined
+      ? fig
+      : {
+          ...fig,
+          motion: motionOf(spec.motion, {
+            fig,
+            draw: () => {
+              throw new Error(`${name}: an illustration has no layers`);
+            },
+          }),
+        };
   }
   if (spec.sides !== true) {
     if (spec.view === "lateral" || spec.view === "medial") {

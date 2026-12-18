@@ -35,7 +35,7 @@ import type { Vec } from "./geometry.ts";
 import * as P from "./path.ts";
 import { suggest } from "./suggest.ts";
 import type { Pose } from "./figure-motion.ts";
-import { comeTo, posed, posesAt } from "./figure-motion.ts";
+import { comeTo, flowed, posed, posesAt } from "./figure-motion.ts";
 import type {
   Figure,
   FigureDrawing,
@@ -230,6 +230,9 @@ export const SYSTEMS: Readonly<Record<string, string>> = {
   distal_tubule: PALETTE["green-light"]!,
   connecting_tubule: "#d9e3a5",
   collecting_duct: "#c4a888",
+  // What runs through it, pale enough to show on every one of them.
+  water: "#d8f0ff",
+  salt: "#ffb52e",
   // Inside the renal corpuscle.
   filtrate: "#efe6cf",
   blood: "#f0c4c4",
@@ -354,6 +357,7 @@ const props = z.object({
   bend: z.number().default(0),
   focus: z.number().default(0),
   pupil: z.number().default(0),
+  urine: z.number().default(0),
 });
 
 type Props = z.infer<typeof props>;
@@ -447,7 +451,8 @@ function draw(p: Props, ctx: RenderContext): Element[] {
   // What a motion carries is drawn as a part is, and named like one.
   const carries = fig.motion?.carries ?? [];
   const all = [...fig.parts, ...carries];
-  const keys = all.map((part) => part.key);
+  const flows = fig.motion?.flows ?? [];
+  const keys = [...all, ...flows].map((part) => part.key);
   const named: [string, readonly string[] | undefined][] = [
     ["highlight", p.highlight],
     ["hide", p.hide],
@@ -529,7 +534,11 @@ function draw(p: Props, ctx: RenderContext): Element[] {
     return paths;
   };
   /** The parts from the back forward, and the paths of each one's pieces. */
-  const drawn: { key: string; pieces: () => readonly Paths[] }[] = going
+  const drawn: {
+    key: string;
+    pieces: () => readonly Paths[];
+    fine?: true;
+  }[] = going
     ? motion.parts.map(({ key, pieces }) => ({
         key,
         pieces: () =>
@@ -544,6 +553,24 @@ function draw(p: Props, ctx: RenderContext): Element[] {
         key: part.key,
         pieces: () => [layered(shape, part)],
       }));
+  if (going) {
+    for (const flow of flows) {
+      drawn.push({
+        key: flow.key,
+        fine: true,
+        pieces: () => [
+          {
+            d: flowed(motion, flow, count).flatMap((l) =>
+              P.polyline(l.map(place), true),
+            ),
+            shadow: [],
+            light: [],
+            section: [],
+          },
+        ],
+      });
+    }
+  }
   const hidden = new Set(p.hide ?? []);
   const lit = p.highlight === undefined ? null : new Set(p.highlight);
   const width = Math.max(0.012, p.size * 0.0028);
@@ -554,7 +581,7 @@ function draw(p: Props, ctx: RenderContext): Element[] {
     }
     const system =
       systemOf(whole, part.key) ??
-      carries.find((c) => c.key === part.key)?.system ??
+      [...carries, ...flows].find((c) => c.key === part.key)?.system ??
       "";
     const asked = p.colors?.[part.key];
     const base =
@@ -618,7 +645,7 @@ function draw(p: Props, ctx: RenderContext): Element[] {
               ...own,
               fill: null,
               stroke: edgeOf(tones.base),
-              width,
+              width: part.fine === true ? width * 0.5 : width,
             }),
           ];
         }),
@@ -629,7 +656,7 @@ function draw(p: Props, ctx: RenderContext): Element[] {
 }
 
 export const Anatomy = component({
-  describe: `The body, from real anatomy. Each part is shaded and outlined in its system's color (muscle and arteries red, veins blue, coronary arteries orange), size units wide, its middle at "at". figure names a figure by its name, as scene_library {"assets": "…"} finds them, with their parts. highlight draws the parts it names in full and fades the rest; hide leaves parts out; colors gives a part another color. Its parts are keyed, so "heart.left_coronary_artery" can be labeled with Callouts, focused and pulsed. side, "right" or "left", picks the body's side of a figure drawn for each, as a knee, a hand or a foot, each from that side's own anatomy; the right unless said. heartbeat moves a heart that beats ("heart_chambers", "heart_left_side"), four counts a beat: 0 filling, 1 the atria have squeezed, 2 every valve shut, 3 the ventricles have squeezed, 4 as at 0. breath moves the chest ("chest_inside"), two counts a breath: 0 out, 1 the deepest breath in, 2 out again. swallow sends food down the gullet ("esophagus", "digestive_system"), four counts a swallow: 1 in at the top, 2 halfway, 3 at the stomach, 4 in it. bend bends a joint ("knee_hinge", "elbow_hinge", and "elbow_muscles" with the muscles that pull it): 0 hanging, 1 at a right angle, 2 as far as it goes. focus turns an eye from far to near ("eye_focus"): 0 far, 1 the ciliary muscle tight and the fibers slack, 2 near, the lens round. pupil opens one ("eye_pupil"): 0 in bright light, 1 in the dark. A story that draws a figure credits its sources (BodyParts3D, © DBCLS, or the Human Reference Atlas; CC BY 4.0) by itself.`,
+  describe: `The body, from real anatomy. Each part is shaded and outlined in its system's color (muscle and arteries red, veins blue, coronary arteries orange), size units wide, its middle at "at". figure names a figure by its name, as scene_library {"assets": "…"} finds them, with their parts. highlight draws the parts it names in full and fades the rest; hide leaves parts out; colors gives a part another color. Its parts are keyed, so "heart.left_coronary_artery" can be labeled with Callouts, focused and pulsed. side, "right" or "left", picks the body's side of a figure drawn for each, as a knee, a hand or a foot, each from that side's own anatomy; the right unless said. heartbeat moves a heart that beats ("heart_chambers", "heart_left_side"), four counts a beat: 0 filling, 1 the atria have squeezed, 2 every valve shut, 3 the ventricles have squeezed, 4 as at 0. breath moves the chest ("chest_inside"), two counts a breath: 0 out, 1 the deepest breath in, 2 out again. swallow sends food down the gullet ("esophagus", "digestive_system"), four counts a swallow: 1 in at the top, 2 halfway, 3 at the stomach, 4 in it. bend bends a joint ("knee_hinge", "elbow_hinge", and "elbow_muscles" with the muscles that pull it): 0 hanging, 1 at a right angle, 2 as far as it goes. focus turns an eye from far to near ("eye_focus"): 0 far, 1 the ciliary muscle tight and the fibers slack, 2 near, the lens round. pupil opens one ("eye_pupil"): 0 in bright light, 1 in the dark. urine follows a day's water through a kidney's tubule ("nephron"), six counts: 1 filtered, 2 past the proximal tubule, 3 at the bottom of the loop, 4 up out of it, 5 in the collecting duct, 6 what is left, as urine. A story that draws a figure credits its sources (BodyParts3D, © DBCLS, or the Human Reference Atlas; CC BY 4.0) by itself.`,
   props,
   render: (p: Props, ctx) => draw(p, ctx),
   // Asked only once the figure has drawn, so it has come; a figure that

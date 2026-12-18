@@ -17,6 +17,7 @@ import { chambersBeat, leftSideBeat } from "./heartbeat.ts";
 import { elbowBend, kneeBend } from "./hinge.ts";
 import { elbowMuscles } from "./muscles-bend.ts";
 import { gulletSwallow } from "./swallow.ts";
+import { nephronUrine } from "./urine.ts";
 
 export type Pt = readonly [number, number];
 
@@ -45,6 +46,7 @@ const MOTIONS = {
   left_side_beat: leftSideBeat,
   chest_breath: chestBreath,
   gullet_swallow: gulletSwallow,
+  nephron_urine: nephronUrine,
   eye_focus: eyeFocus,
   pupil_opens: pupilOpens,
   elbow_bend: elbowBend,

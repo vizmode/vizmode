@@ -15,7 +15,7 @@
  * pieces as they were.
  */
 
-import type { FigureMotion, FigureWarp } from "./figure.ts";
+import type { FigureFlow, FigureMotion, FigureWarp } from "./figure.ts";
 import { FINE, decodeLoop } from "./figure.ts";
 import type { Vec } from "./geometry.ts";
 import * as libm from "./libm.ts";
@@ -198,5 +198,112 @@ export function posed({ warp, to }: Pose, enc: string): Vec[] {
   return decodeLoop(enc).map(([x, y]): Vec => {
     const [dx, dy] = [x - p[0], y - p[1]];
     return [u[0] + c * dx - s * dy, u[1] + s * dx + c * dy];
+  });
+}
+
+/** The two files of a flow, and how far along each of their points is. */
+interface Course {
+  readonly sides: readonly [readonly Vec[], readonly Vec[]];
+  readonly along: readonly number[];
+  readonly shape: readonly Vec[];
+}
+
+const courses = new WeakMap<FigureFlow, Course>();
+
+const between = (a: Vec, b: Vec, t: number): Vec => [
+  a[0] + (b[0] - a[0]) * t,
+  a[1] + (b[1] - a[1]) * t,
+];
+
+/** From 0 to 1, starting and ending gently. */
+const gently = (t: number): number => {
+  const u = Math.min(1, Math.max(0, t));
+  return u * u * (3 - 2 * u);
+};
+
+function courseOf(f: FigureFlow): Course {
+  const had = courses.get(f);
+  if (had !== undefined) {
+    return had;
+  }
+  const [left, right] = [points(f.sides[0]), points(f.sides[1])];
+  let s = 0;
+  let was: Vec | undefined;
+  const along = left.map((p, i) => {
+    const now = between(p, right[i]!, 0.5);
+    if (was !== undefined) {
+      const [dx, dy] = [now[0] - was[0], now[1] - was[1]];
+      s += Math.sqrt(dx * dx + dy * dy);
+    }
+    was = now;
+    return s;
+  });
+  const made: Course = { sides: [left, right], along, shape: points(f.d) };
+  courses.set(f, made);
+  return made;
+}
+
+const ways = new Map<string, readonly Vec[]>();
+
+function wayOf(enc: string): readonly Vec[] {
+  let way = ways.get(enc);
+  if (way === undefined) {
+    way = decodeLoop(enc);
+    ways.set(enc, way);
+  }
+  return way;
+}
+
+/** How far a thing takes to come in, before it starts along the course. */
+const COMES = 20;
+
+/**
+ * The outlines of what a motion's flow has in it at a count, in the
+ * figure's pixels: each that has come in, along its course or at rest
+ * where it went out to.
+ */
+export function flowed(m: FigureMotion, f: FigureFlow, count: number): Vec[][] {
+  const { sides, along, shape } = courseOf(f);
+  const on = (d: number, lane: number): Vec => {
+    let [lo, hi] = [0, along.length - 1];
+    while (hi - lo > 1) {
+      const k = (lo + hi) >> 1;
+      if (along[k]! <= d) {
+        lo = k;
+      } else {
+        hi = k;
+      }
+    }
+    const t = Math.min(1, (d - along[lo]!) / (along[hi]! - along[lo]!));
+    return between(
+      between(sides[0][lo]!, sides[0][hi]!, t),
+      between(sides[1][lo]!, sides[1][hi]!, t),
+      lane,
+    );
+  };
+  const t = comeTo(m, count) / m.to;
+  return f.each.flatMap(({ seat, way, at, to }) => {
+    const stops = wayOf(way);
+    const k = Math.min(Math.floor(t * (stops.length - 1)), stops.length - 2);
+    const [s, across] = between(
+      stops[k]!,
+      stops[k + 1]!,
+      t * (stops.length - 1) - k,
+    );
+    const lane = across / 100;
+    const size = gently((s + COMES) / COMES);
+    if (size === 0) {
+      return [];
+    }
+    const d = Math.min(s, at ?? s);
+    const run =
+      d < f.from
+        ? between(seat, on(f.from, lane), gently(d / f.from))
+        : on(d, lane);
+    const [x, y] =
+      at === undefined || to === undefined || s <= at
+        ? run
+        : between(run, to, gently((s - at) / f.goes));
+    return [shape.map(([u, v]): Vec => [x + u * size, y + v * size])];
   });
 }

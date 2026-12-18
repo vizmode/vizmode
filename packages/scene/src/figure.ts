@@ -43,7 +43,8 @@ export type MotionProp =
   | "swallow"
   | "bend"
   | "focus"
-  | "pupil";
+  | "pupil"
+  | "urine";
 
 /**
  * How each motion is asked for, and the words that find it, each in its
@@ -73,6 +74,10 @@ export const FIGURE_MOTIONS: Readonly<
     "pupil",
     "dilate dilates dilated dilating dilation constrict constricts constricted constricting constriction",
   ],
+  urine: [
+    "urine",
+    "urine urination filter filters filtered filtering filtration filtrate reabsorb reabsorbs reabsorbed reabsorbing reabsorption",
+  ],
 };
 
 /** What to search for, to find the figures each moves. */
@@ -83,6 +88,7 @@ export const MOTION_SEARCH: Readonly<Record<MotionProp, string>> = {
   bend: "knee bends",
   focus: "eye focuses",
   pupil: "pupil dilates",
+  urine: "urine filtration",
 };
 
 /** What moves a figure, if anything does: every side of it alike. */
@@ -108,6 +114,43 @@ export interface FigureMotion {
   readonly warps: readonly FigureWarp[];
   /** What it takes through the body and is no part of it, as at rest. */
   readonly carries?: readonly Carried[];
+  /** What runs through it, drawn over its parts, and not there at rest. */
+  readonly flows?: readonly FigureFlow[];
+}
+
+/**
+ * Things alike that run along a course and go out of it, each its own
+ * way, as water does a kidney's tubule: so many that each has a few
+ * numbers and not a warp. They go in two files side by side, or between.
+ */
+export interface FigureFlow {
+  readonly key: string;
+  readonly system: string;
+  /** One's outline, round [0, 0], in eighths of a pixel, as a warp's. */
+  readonly d: string;
+  /** The two files' ways, point beside point, as a warp's are. */
+  readonly sides: readonly [string, string];
+  /** How far along one is on the course, from where it came in. */
+  readonly from: number;
+  /** And how much farther on it is once it has gone out and is at rest. */
+  readonly goes: number;
+  readonly each: readonly Flowing[];
+}
+
+/** One of the things that run along a course. */
+export interface Flowing {
+  /** Where it comes in, off the course. */
+  readonly seat: Vec;
+  /**
+   * Where it is at each of as many moments, evenly apart from the count's
+   * start to its end, encoded as a loop's points are: how far along the
+   * course, under 0 for not in yet, and how far across it, from 0 in the
+   * one file to 100 in the other.
+   */
+  readonly way: string;
+  /** For one that goes out: how far along, and where it comes to rest. */
+  readonly at?: number;
+  readonly to?: Vec;
 }
 
 /** Something no part of the body, drawn over it at rest, as food is. */

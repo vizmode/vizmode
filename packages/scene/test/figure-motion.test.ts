@@ -11,8 +11,9 @@ import { testShaper } from "./fixtures.ts";
 import { versionOf } from "../scripts/figure-asset.ts";
 import { setAssetLoader } from "../src/catalog-load.ts";
 import { evaluateScene } from "../src/evaluate.ts";
-import { posed, posesAt } from "../src/figure-motion.ts";
+import { flowed, posed, posesAt } from "../src/figure-motion.ts";
 import type { Figure, FigureMotion } from "../src/figure.ts";
+import { decodeLoop } from "../src/figure.ts";
 import type { Vec } from "../src/geometry.ts";
 import type { Frame } from "../src/mark.ts";
 import { formatIssue, markBox } from "../src/mark.ts";
@@ -1030,5 +1031,93 @@ void suite("a pupil", () => {
       assert.ok(Math.abs(across("iris", t) - across("iris", 0)) < 3);
       assert.ok(across("pupil", t) < 0.85 * across("iris", t));
     }
+  });
+});
+
+void suite("making urine", () => {
+  const { body } = figure("nephron");
+  const motion = body.motion!;
+  const tubes = body.parts.flatMap((p) => p.d.map((enc) => decodeLoop(enc)));
+  const inside = ([x, y]: Vec, loop: readonly Vec[]) =>
+    loop.reduce((within, [ax, ay], i) => {
+      const [bx, by] = loop[(i + 1) % loop.length]!;
+      return ay > y !== by > y && x < ax + ((bx - ax) * (y - ay)) / (by - ay)
+        ? !within
+        : within;
+    }, false);
+  /** The middles of the dots of water or of salt, at a count. */
+  const dots = (key: string, count: number): Vec[] =>
+    flowed(
+      motion,
+      motion.flows!.find((f) => f.key === key)!,
+      count,
+    ).map((loop): Vec => [
+      loop.reduce((s, [x]) => s + x, 0) / loop.length,
+      loop.reduce((s, [, y]) => s + y, 0) / loop.length,
+    ]);
+  const left = (key: string, count: number) =>
+    dots(key, count).filter((p) => tubes.some((l) => inside(p, l))).length;
+  const COUNTS = [1, 2, 3, 4, 5, 6];
+
+  void test("filters 120 dots of water and leaves one, taking back what each stretch does", () => {
+    assert.deepEqual(
+      COUNTS.map((c) => left("water", c)),
+      [120, 40, 22, 22, 12, 1],
+    );
+    assert.deepEqual(
+      COUNTS.map((c) => left("salt", c)),
+      [20, 7, 7, 2, 1, 0],
+    );
+  });
+
+  void test("loses none: what is taken back stays beside the wall, apart from the rest", () => {
+    for (const count of COUNTS) {
+      assert.equal(dots("water", count).length, 120);
+      assert.equal(dots("salt", count).length, 20);
+    }
+    const out = [...dots("water", 6), ...dots("salt", 6)].filter(
+      (p) => !tubes.some((l) => inside(p, l)),
+    );
+    assert.equal(out.length, 139);
+    out.forEach((p, i) => {
+      for (const q of out.slice(i + 1)) {
+        assert.ok(Math.hypot(p[0] - q[0], p[1] - q[1]) > 12);
+      }
+    });
+  });
+
+  void test("takes no water back from the limb going up, and no salt from the one going down", () => {
+    for (let i = 0; i <= 10; i++) {
+      assert.equal(left("salt", 2 + i / 10), 7);
+      assert.equal(left("water", 3 + i / 10), 22);
+    }
+  });
+
+  void test("only ever takes back, from the first filtered to the last", () => {
+    for (const key of ["water", "salt"]) {
+      const counts = Array.from({ length: 51 }, (_, i) =>
+        left(key, 1 + i / 10),
+      );
+      assert.ok(
+        counts.every((n, i) => i === 0 || n <= counts[i - 1]!),
+        `${key}: ${counts.join(" ")}`,
+      );
+    }
+  });
+
+  void test("draws the water and the salt as parts, and nothing of them at rest", () => {
+    const keys = (props: Record<string, unknown>) =>
+      draw({ figure: "nephron", ...props })
+        .marks.map((m) => m.key)
+        .filter((k) => /water|salt/.test(k));
+    assert.deepEqual(keys({}), []);
+    assert.ok(keys({ urine: 2 }).some((k) => k.includes("water")));
+    assert.ok(
+      keys({ urine: 2, hide: ["water"] }).every((k) => k.includes("salt")),
+    );
+    assert.deepEqual(
+      draw({ figure: "nephron", urine: 9 }).marks,
+      draw({ figure: "nephron", urine: 6 }).marks,
+    );
   });
 });

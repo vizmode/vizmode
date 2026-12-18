@@ -8,6 +8,7 @@
   "clip": {
     "margin": 8
   },
+  "motion": "nephron_urine",
   "parts": [
     {
       "key": "renal_corpuscle",

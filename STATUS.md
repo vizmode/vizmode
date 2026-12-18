@@ -600,6 +600,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **The conditions no question had asked for, 2026-12-18** (#240; notebooks/anatomy.md): what goes wrong and what is done are now filed from MedlinePlus's own lists, system by system, 310 in all from 109, so "hiccups" finds the diaphragm and "hepatitis" the liver. The measure finds 200 of 238 open questions, from 197, and 28 of the 48 held out, from 25. Six rules of ranking raised only the open count, so they were taken out; the notebook has them.
 
+**How a kidney makes urine, 2026-12-18** (#240; notebooks/anatomy.md): `nephron` moves, by `urine`, 0 to 6. A day's 180 liters go in as 120 dots, and one is left; each dot taken back stays beside the wall it went out through, and the salt goes with them. Measured against OpenStax's shares, stretch by stretch. The measure finds 203 of 242.
+
 **Known:** E2E's MCP job on main twice got no macOS runner for 15 minutes and was cancelled (not a test failure); a rerun passed each time. The census test is flaky under load (once "no explainer of yours is named…"). Callouts and Bubble don't see each other's labels (the lint warns).
 
 ## Tree
