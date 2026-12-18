@@ -1,10 +1,11 @@
 /**
  * Builds what the Worker loads besides its own code: the isolates it
  * loads at runtime (the engine, the rasterizer, the compiler, the
- * exporter, the share card's drawer and two measuring probes), each one
- * ES module in dist/ but the engine, built in modules, resvg's and HarfBuzz's WebAssembly, a digest of each isolate's code in dist/builds.txt, and the viewer's
- * page, assets and fonts in dist/public, which the Worker serves as
- * static assets. Wrangler bundles the Worker itself, taking the
+ * exporter, the share card's drawer, the reviewer and two measuring
+ * probes), each one ES module in dist/ but the engine, built in modules,
+ * resvg's and HarfBuzz's WebAssembly, a digest of each isolate's code in
+ * dist/builds.txt, and the viewer's page, assets and fonts in
+ * dist/public, which the Worker serves as static assets. Wrangler bundles the Worker itself, taking the
  * isolates as bytes to hand the Worker Loader.
  *
  * The viewer is built first (`pnpm --filter @vizmode/viewer build`), as
@@ -52,6 +53,7 @@ await isolate("compiler", "src/compiler/entry.ts");
 // from the player's chunks by name, as the engine fetches them.
 await isolate("exporter", "src/exporter/entry.ts", [], await chunkDefines());
 await isolate("card", "src/card/entry.ts");
+await isolate("reviewer", "src/reviewer/entry.ts");
 await isolate("core-probe", "src/probe/core.ts");
 await isolate("hosted-probe", "src/probe/hosted.ts");
 await fs.copyFile(
@@ -158,6 +160,7 @@ await fs.writeFile(
     compiler: await digestOf(path.join(dist, "compiler.isolate.js")),
     exporter: await digestOf(path.join(dist, "exporter.isolate.js")),
     card: await digestOf(path.join(dist, "card.isolate.js")),
+    reviewer: await digestOf(path.join(dist, "reviewer.isolate.js")),
     ...(viewerBuild === "" ? {} : { viewer: viewerBuild }),
   }),
 );

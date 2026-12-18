@@ -58,9 +58,9 @@ export const STARTUP_RUNS = 3;
 
 /**
  * The Worker's script, the JavaScript it compiles as it starts, in KiB
- * as wrangler bundles it, not minified. vizmode-mcp's is about 4,800.
+ * as wrangler bundles it, not minified. vizmode-mcp's is about 3,600.
  */
-export const SCRIPT_BUDGET_KIB = 6 * 1024;
+export const SCRIPT_BUDGET_KIB = 4.5 * 1024;
 
 /**
  * The scene package's share of it: what a session folds and reads with
@@ -97,6 +97,11 @@ export const ENGINE_ONLY: readonly {
   {
     pattern: /\/node_modules\/(\.pnpm\/[^/]+\/node_modules\/)?@mathjax\//,
     what: "MathJax, which only the engine's isolate loads",
+  },
+  {
+    pattern:
+      /\/node_modules\/(\.pnpm\/[^/]+\/node_modules\/)?@anthropic-ai\/sdk\//,
+    what: "Anthropic's SDK, which only the reviewer's isolate loads",
   },
 ];
 

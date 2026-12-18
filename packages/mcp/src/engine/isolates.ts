@@ -1,8 +1,10 @@
 /**
  * The Dynamic Workers the service runs untrusted or heavy work in: the
  * engine (one per session's set of library versions), the rasterizer,
- * the compiler, and the exporter of standalone pages. Each is loaded
- * through the Worker Loader with no network and no bindings.
+ * the compiler, the exporter of standalone pages, the share card's
+ * drawer and the reviewer. Each is loaded through the Worker Loader
+ * with no network and no bindings, but the reviewer, which asks
+ * Anthropic's API.
  *
  * Their code comes from Data modules, not Text modules. A Text module
  * is a JavaScript string the loading Worker holds for as long as it
@@ -29,6 +31,14 @@ import { WorkLimit, tooMuchWork } from "@vizmode/core/hosted";
 import lockupSvg from "../../../../brand/kit/svg/vizmode-lockup-dark.svg";
 import interDisplay from "../../../../brand/fonts/InterDisplay-SemiBold.woff2";
 import type { CardFacts } from "../card/card.ts";
+import type {
+  ReviewAnswer,
+  ReviewOutcome,
+  ReviewRequest,
+  Reviewer,
+} from "../reviewer/reviewer.ts";
+import { RefusedRequest } from "../reviewer/reviewer.ts";
+import type { AnthropicReviewerOptions } from "../reviewer/reviewer-anthropic.ts";
 import { unpack } from "./modules.ts";
 import cardCode from "../../dist/card.isolate.js";
 import compilerCode from "../../dist/compiler.isolate.js";
@@ -37,6 +47,7 @@ import engineModules from "../../dist/engine.modules.bin";
 import exporterCode from "../../dist/exporter.isolate.js";
 import harfbuzzWasm from "../../dist/harfbuzz.wasm.bin";
 import rasterCode from "../../dist/raster.isolate.js";
+import reviewerCode from "../../dist/reviewer.isolate.js";
 import resvgWasm from "../../dist/resvg.wasm.bin";
 import interBold from "../../../scene/fonts/Inter-Bold.ttf";
 import interItalic from "../../../scene/fonts/Inter-Italic.ttf";
@@ -59,6 +70,7 @@ export const BUILDS: {
   readonly compiler: string;
   readonly exporter: string;
   readonly card: string;
+  readonly reviewer: string;
   readonly viewer?: string;
 } = JSON.parse(builds) as typeof BUILDS;
 
@@ -94,6 +106,16 @@ interface ExporterRpc {
 interface CarderRpc {
   png(facts: CardFacts, poster: Uint8Array): Promise<Uint8Array>;
   memory(): Promise<number>;
+}
+type ReviewerOptions = Pick<
+  AnthropicReviewerOptions,
+  "apiKey" | "model" | "effort"
+>;
+interface ReviewerRpc {
+  review(
+    options: ReviewerOptions,
+    request: ReviewRequest,
+  ): Promise<ReviewAnswer>;
 }
 interface CompilerRpc {
   compile(
@@ -460,4 +482,45 @@ export async function drawCard(
     cardGeneration++;
   }
   return png;
+}
+
+/** Asks Claude for a verdict in the reviewer isolate (reviewer/entry.ts). */
+export class IsolateReviewer implements Reviewer {
+  readonly model: string;
+  readonly #loader: WorkerLoader;
+  readonly #options: ReviewerOptions;
+  readonly #outbound: Fetcher | null | undefined;
+  readonly #name: string;
+
+  /**
+   * `outbound` answers the isolate's requests in place of the network,
+   * or null refuses them; `name` names the isolate, as a test's own.
+   */
+  constructor(
+    loader: WorkerLoader,
+    options: ReviewerOptions,
+    o: { readonly outbound?: Fetcher | null; readonly name?: string } = {},
+  ) {
+    this.model = options.model;
+    this.#loader = loader;
+    this.#options = options;
+    this.#outbound = o.outbound;
+    this.#name = o.name ?? `reviewer-${BUILDS.reviewer}`;
+  }
+
+  async review(request: ReviewRequest): Promise<ReviewOutcome> {
+    const outbound = this.#outbound;
+    const worker = this.#loader.get(this.#name, () => ({
+      compatibilityDate: COMPATIBILITY_DATE,
+      mainModule: "reviewer.js",
+      modules: { "reviewer.js": text(reviewerCode) },
+      ...(outbound === undefined ? {} : { globalOutbound: outbound }),
+    }));
+    const rpc = worker.getEntrypoint() as unknown as ReviewerRpc;
+    const answer = await rpc.review(this.#options, request);
+    if ("refused" in answer) {
+      throw new RefusedRequest(answer.refused);
+    }
+    return answer.outcome;
+  }
 }

@@ -10,14 +10,18 @@
  *   POST /raster                        SVG              → PNG
  *   POST /raster/memory                 resvg's memory   → JSON
  *   POST /compile                       {name, source}   → JSON
+ *   POST /review                        {answers}        → JSON
  *   POST /probe/{core,hosted}                            → JSON
  *
  * An engine method is one of core's EngineCalls. `?fresh` loads a new
  * isolate rather than the cached one, to measure a cold start;
- * `?fresh=<name>` names it, so later calls reach the same one. Every
+ * `?fresh=<name>` names it, so later calls reach the same one. A review
+ * is of a story with one picture, and reaches no network: `answers` are what the
+ * API would give, turn by turn. Every
  * answer carries `x-ms`, the time the call took as the harness saw it.
  */
 
+import { WorkerEntrypoint, exports as ownExports } from "cloudflare:workers";
 import type { EngineCalls, Versions } from "@vizmode/core/hosted";
 import { unwire } from "./engine/wire.ts";
 import coreProbeCode from "../dist/core-probe.isolate.js";
@@ -26,12 +30,52 @@ import type { EngineRpc } from "./engine/isolates.ts";
 import {
   IsolateCompiler,
   IsolateRasterizer,
+  IsolateReviewer,
   engine,
 } from "./engine/isolates.ts";
+import type { ReviewRequest } from "./reviewer/reviewer.ts";
+import { RefusedRequest } from "./reviewer/reviewer.ts";
 
 interface Env {
   readonly LOADER: WorkerLoader;
 }
+
+/** An answer of Anthropic's API, as a test recorded it. */
+interface RecordedAnswer {
+  readonly status: number;
+  readonly body: unknown;
+}
+
+interface Recorded {
+  readonly answers: readonly RecordedAnswer[];
+}
+
+/**
+ * Anthropic's API as the reviewer's isolate reaches it here: the
+ * recorded answer to the turn asked for. It checks what the isolate
+ * sends, its address and its key.
+ */
+export class RecordedApi extends WorkerEntrypoint<Env, Recorded> {
+  override async fetch(request: Request): Promise<Response> {
+    const { messages } = await request.json<{ messages: unknown[] }>();
+    const answer = this.ctx.props.answers[(messages.length - 1) / 2];
+    if (
+      request.url !== "https://api.anthropic.com/v1/messages" ||
+      request.headers.get("authorization") !== `Bearer ${REVIEW_KEY}` ||
+      answer === undefined
+    ) {
+      return Response.json({ asked: request.url }, { status: 400 });
+    }
+    return Response.json(answer.body, {
+      status: answer.status,
+      // The SDK waits before it asks again; a test doesn't.
+      headers: { "retry-after-ms": "1" },
+    });
+  }
+}
+
+/** The key the harness's reviews are asked with: no key of anyone's. */
+const REVIEW_KEY = "the-harness-has-no-key";
 
 interface ProbeRpc {
   ping(): Promise<unknown>;
@@ -134,6 +178,33 @@ export default {
             body.name,
             body.source,
           ),
+        );
+        return json(out, ms);
+      }
+      if (area === "review") {
+        const { answers } = await request.json<Recorded>();
+        const api = (
+          ownExports as unknown as {
+            RecordedApi(o: { props: Recorded }): Fetcher;
+          }
+        ).RecordedApi({ props: { answers } });
+        const reviewer = new IsolateReviewer(
+          env.LOADER,
+          { apiKey: REVIEW_KEY, model: "claude-haiku-5-5", effort: "low" },
+          { outbound: api, name: `reviewer-${crypto.randomUUID()}` },
+        );
+        const [out, ms] = await timed(() =>
+          reviewer
+            .review({
+              input: {},
+              pictures: [{ label: "the poster", png: new Uint8Array(8) }],
+            } as unknown as ReviewRequest)
+            .catch((err: unknown) => {
+              if (err instanceof RefusedRequest) {
+                return { refused: err.message };
+              }
+              throw err;
+            }),
         );
         return json(out, ms);
       }

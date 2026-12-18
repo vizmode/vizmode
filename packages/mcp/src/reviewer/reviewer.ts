@@ -189,6 +189,19 @@ export interface ReviewRequest {
   readonly firstTurn?: string;
 }
 
+/**
+ * What the reviewer isolate answers (entry.ts): the outcome, or why the
+ * API refused the request itself, which it would refuse again.
+ */
+export type ReviewAnswer =
+  | { readonly outcome: ReviewOutcome }
+  | { readonly refused: string };
+
+/** A request the API refused as malformed or unauthorized: not to retry. */
+export class RefusedRequest extends Error {
+  override readonly name = "RefusedRequest";
+}
+
 /** Asks a model for a verdict: Anthropic's, or a fixture in tests. */
 export interface Reviewer {
   readonly model: string;

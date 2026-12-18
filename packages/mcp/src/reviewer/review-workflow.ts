@@ -27,13 +27,17 @@
 import { WorkflowEntrypoint } from "cloudflare:workers";
 import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
 import { NonRetryableError } from "cloudflare:workflows";
-import Anthropic from "@anthropic-ai/sdk";
 import { resolveVoice } from "@vizmode/core/hosted";
 import type { ReviewInput } from "@vizmode/core/review";
 import { REVIEW_FRAME, drawReview, reviewInput } from "@vizmode/core/review";
 import { STANDARDS_VERSION } from "@vizmode/core/standards";
 import type { Env } from "../cloudflare.ts";
-import { CPU_MS, IsolateRasterizer, engine } from "../engine/isolates.ts";
+import {
+  CPU_MS,
+  IsolateRasterizer,
+  IsolateReviewer,
+  engine,
+} from "../engine/isolates.ts";
 import * as MediaR2 from "../media/media-r2.ts";
 import { publicDomain } from "../public/public-client.ts";
 import * as PublicationR2 from "../publication/publication-r2.ts";
@@ -44,9 +48,19 @@ import { DAY_TURNED } from "../verdict/verdict.ts";
 import type { Begun, Gate, Settle, Settled } from "../verdict/verdict-ops.ts";
 import type { PictureRef } from "../verdict/verdict-r2.ts";
 import * as VerdictR2 from "../verdict/verdict-r2.ts";
-import type { AutomaticHold, FailureKind, ReviewOutcome } from "./reviewer.ts";
-import { PROMPT_VERSION, SERIES_FIRST_TURN } from "./reviewer.ts";
-import { effortOf, modelOf, reviewerOf } from "./reviewer-env.ts";
+import type {
+  AutomaticHold,
+  FailureKind,
+  ReviewOutcome,
+  Reviewer,
+} from "./reviewer.ts";
+import {
+  PROMPT_VERSION,
+  RefusedRequest,
+  SERIES_FIRST_TURN,
+} from "./reviewer.ts";
+import { effortOf, fixture, modelOf } from "./reviewer-env.ts";
+import { FixtureReviewer } from "./reviewer-fixture.ts";
 
 /**
  * What the agent reads of a series: its title and description, its
@@ -125,6 +139,24 @@ export async function reviewDigest(
       model,
       effort,
     }),
+  );
+}
+
+/** The reviewer the configuration names, or null where none runs. */
+function reviewerOf(env: Env): Reviewer | null {
+  if (fixture(env)) {
+    return new FixtureReviewer();
+  }
+  const apiKey = env.ANTHROPIC_API_KEY?.trim();
+  if (apiKey === undefined || apiKey === "") {
+    return null;
+  }
+  return new IsolateReviewer(
+    env.LOADER,
+    { apiKey, model: modelOf(env), effort: effortOf(env) },
+    // The tests' guard is on this Worker's fetch, which an isolate does
+    // not call, so under it the isolate has no network at all.
+    env.VIZMODE_NO_NETWORK === undefined ? {} : { outbound: null },
   );
 }
 
@@ -452,17 +484,9 @@ export class ReviewWorkflow extends WorkflowEntrypoint<
                 : {}),
             });
           } catch (err) {
-            // A request the API refused as malformed or unauthorized fails
-            // the same way again: hold now rather than retry.
-            if (
-              err instanceof Anthropic.BadRequestError ||
-              err instanceof Anthropic.AuthenticationError ||
-              err instanceof Anthropic.PermissionDeniedError ||
-              err instanceof Anthropic.NotFoundError
-            ) {
-              throw new NonRetryableError(
-                `${err.status}: ${err.message}`.slice(0, 500),
-              );
+            // It fails the same way again: hold now rather than retry.
+            if (err instanceof RefusedRequest) {
+              throw new NonRetryableError(err.message.slice(0, 500));
             }
             throw err;
           }

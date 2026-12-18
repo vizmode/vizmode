@@ -976,7 +976,11 @@ On CI's runners (ubuntu-24.04-arm), the dry run measured vizmode-mcp at 104 ms (
 
 Not adopted: minifying the Worker. It halves the script but saves only about 10% of startup (proxy 107 ms to 97), and it costs readable stacks in Workers Logs.
 
-**What's left in the script:** `@anthropic-ai/sdk` 1,214 KiB (the review agent's client, a quarter of the script), core 950 KiB (`session.ts` 304, `guides.ts` 234, mostly the guides' text), zod 831 KiB, the Worker's own code 689 KiB, the MCP server 407 KiB, acorn 227 KiB (the library's loop guard), and the scene's fold 277 KiB. If startup needs more room, the SDK is the next to move: as a separately uploaded module, imported when the review workflow runs, as measured above.
+**What's left in the script:** core 1,012 KiB (mostly `session.ts` and the guides' text), zod 831 KiB, the Worker's own code 675 KiB, the MCP server 407 KiB, the scene's fold 287 KiB, and acorn 227 KiB (the library's loop guard).
+
+**The review agent's SDK is in an isolate.** `@anthropic-ai/sdk` was 1,213 KiB, a quarter of the script, for two calls that only a review makes. It loads now through the Worker Loader when a story is reviewed (`packages/mcp/src/reviewer/entry.ts`), as the compiler and the exporter do. What prompted it: a deploy of a script only 4 KiB larger than the last was timed by Cloudflare at 705 ms, where the last was 192 and the next, of the same Worker, 131, and its ratio to the reference was the usual one (1.16, after 1.15, 1.11 and 1.13). Cloudflare's figure for one script varies that much, so what keeps an upload from being refused is a script far from the limit. Measured: the script from 4,917 KiB to 3,588, and the startup from 1.16 times the reference (CI) to 0.92 (this computer). The script's budget came down with it, from 6,144 KiB to 4,608.
+
+Not taken: a separately uploaded ES module (`find_additional_modules`), measured above at about 1 ms. Wrangler keeps such an import's path as written, relative to the bundled script and not to the file that imports it, so the built module would have to lie in `src/` beside the entry.
 
 **Later that day: did the library still grow the startup?** Over the day's landings Cloudflare's figure for vizmode-mcp read 223, 199, 193, 128, 152, 132, 254, 211, 202, 164, 131, 140, 198, 274, 352 and 126 ms (CI runs 49856997179 to 49981394353), and the run from 132 to 352 looked as if each landing of #240's species and plans added tens of ms. Measured, it didn't; one thing did grow with the catalog, by too little to see:
 

@@ -164,6 +164,7 @@ async function assertBuildCurrent(): Promise<void> {
     "engine.modules.bin": await engineModules(),
     "raster.isolate.js": await isolateCode("src/raster/entry.ts"),
     "compiler.isolate.js": await isolateCode("src/compiler/entry.ts"),
+    "reviewer.isolate.js": await isolateCode("src/reviewer/entry.ts"),
   };
   const stale = Object.entries(now)
     .filter(([file, code]) => {
