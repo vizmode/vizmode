@@ -294,18 +294,17 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "animals",
-    when: "four-legged animals, fish, snakes, lizards, crocodilians, whales and turtles from their build, whose bodies show how they feel",
-    holds:
-      "four-legged animals, fish, snakes, lizards, crocodilians, whales and turtles",
+    when: "four-legged animals, fish and whales from their build, whose bodies show how they feel",
+    holds: "four-legged animals, fish and whales",
     sections: ["FOUR LEGS AND FINS"],
-    components: [
-      "Quadruped",
-      "Fish",
-      "Serpent",
-      "Reptile",
-      "Cetacean",
-      "Chelonian",
-    ],
+    components: ["Quadruped", "Fish", "Cetacean"],
+  },
+  {
+    name: "reptiles",
+    when: "snakes, lizards, crocodilians, turtles and tortoises from their build, crawling, walking, striking, basking and withdrawing, whose bodies show how they feel",
+    holds: "snakes, lizards, crocodilians, turtles and tortoises",
+    sections: ["SNAKES, LIZARDS AND TURTLES"],
+    components: ["Serpent", "Reptile", "Chelonian"],
   },
   {
     name: "marsupials",
@@ -1517,9 +1516,11 @@ Its body says how it feels. "mood" (calm, relaxed, happy, alert, anxious, afraid
   {"add": {"id": "pet", "use": "Quadruped", "props": {"mood": "relaxed", "unease": {"$": "unease"}}}}
 Its parts carry plain names: "pet.ear", "pet.eye", "pet.mouth", "pet.tail", "pet.body". "pose" (stand, sit, lie, bow, run) with "amount", "reach" for a paw (pawFront, pawBack, pawFrontFar, pawBackFar) and "stride" pose it as a Rig is posed.
 Fish is built the same way, in profile: a "body" (fusiform, deep, elongate, or flat for a flatfish seen on its eyed side), a "tail", its fins, where its mouth sits ("mouthAt"), a gill cover or a shark's "gills": "slits" with stiff fins ("rays": false), and its markings; every fin is a part to point at ("fish.dorsalFin", "fish.gillCover", "fish.lateralLine"). "swim" counts tailbeats as "stride" counts steps, and its "mood" (calm, alert, fleeing, feeding) raises or clamps its fins, opens its mouth and flares its gills.
-Serpent draws a snake the same way, from the side or straight above ("view": "above"): a "head" (narrow, triangular, or hooded, which "spread" opens), its "markings" and a "rattle"; "crawl" counts waves of its undulation as "stride" counts steps, and its "mood" (calm, alert, defensive, striking) raises the head, coils and rears the body, or strikes.
-Reptile draws a lizard or a crocodilian, legs sprawled, from either view: a "head" (lizard, monitor, crocodile, gecko or chameleon), a "crest", "scutes", a "dewlap" or a "frill"; "stride" counts steps of its walk, the feet in diagonal pairs and the trunk bending side to side, and its "mood" (calm, alert, basking, threatening) lifts it, lays it flat or opens its mouth. A chameleon grips a "branch", coils its tail, turns each eye its own way, and shoots its tongue.
 Cetacean draws a whale or dolphin the same way, from either view, its body bending up and down: a "head" (beak, blunt, broad or block), teeth or baleen, fins, flukes, "grooves" and a "spout"; "swim" counts beats of its flukes, up and down, never side to side as a fish's tail beats, "blow" counts breaths, and its "mood" (calm, diving, feeding, resting) dives it, opens its mouth or lets its tail hang.
+
+SNAKES, LIZARDS AND TURTLES
+Serpent draws a snake from its build, from the side or straight above ("view": "above"), as Quadruped draws a four-legged animal (figures/animals): "asset" names a species, and props given beside it change only what they name. Its build is a "head" (narrow, triangular, or hooded, which "spread" opens), its "markings" and a "rattle"; "crawl" counts waves of its undulation as "stride" counts steps, and its "mood" (calm, alert, defensive, striking) raises the head, coils and rears the body, or strikes.
+Reptile draws a lizard or a crocodilian the same way, its legs sprawled, from either view: a "head" (lizard, monitor, crocodile, gecko or chameleon), a "crest", "scutes", a "dewlap" or a "frill"; "stride" counts steps of its walk, the feet in diagonal pairs and the trunk bending side to side, and its "mood" (calm, alert, basking, threatening) lifts it, lays it flat or opens its mouth. A chameleon grips a "branch", coils its tail, turns each eye its own way, and shoots its tongue.
 Chelonian draws a turtle or tortoise the same way: a rigid "shell" (domed, flat, or a sea turtle's) of scutes, head, legs and tail coming out of it; "stride" counts its steps and "stroke" swimming strokes, and its "mood" (calm, alert, withdrawn, basking, swimming) raises it on its legs, draws it into its shell or stretches it out.
 
 MARSUPIALS
