@@ -405,6 +405,13 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       words: "condense condenses condensed condensing",
     },
   ],
+  OpenChromatin: [
+    {
+      set: { open: 3 },
+      words:
+        "open opens opened opening loosen loosens unpack unpacks acetylate acetylation remodel remodeling epigenetic epigenetics express expressed expression activate activated activation",
+    },
+  ],
   Telomere: [
     {
       set: { copy: 3 },

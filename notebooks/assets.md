@@ -3606,29 +3606,29 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 377 things a child (136), a school student (148), a biology student (57), a farmer (23) and a pet owner (13) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 381 things a child (136), a school student (150), a biology student (59), a farmer (23) and a pet owner (13) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 74 | 311 |
+| found first, with every part and motion | 74 | 316 |
 | found, but not first | 22 | 12 |
 | drawn, but not found | 16 | 10 |
-| drawn, but without a part or a motion asked of it | 37 | 12 |
-| not drawn | 228 | 32 |
+| drawn, but without a part or a motion asked of it | 37 | 11 |
+| not drawn | 232 | 32 |
 
-Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), five for the garden plants ("Five garden plants", below), five for pollen and seed ("From pollen to seed", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below), eleven for how DNA is packed ("how DNA fits in a nucleus", below), eight for a cell in salt water and in fresh ("a whole cell in salt water and in fresh", below), eight for killer T cells ("a killer T cell and an infected cell", below), six for malaria ("a malaria parasite in a red cell", below), five for a phage that waits ("the lysogenic cycle", below), four for PCR ("PCR, three cycles of it", below) and four for telomeres ("the end of a chromosome", below), each before what it asks for was drawn. One of the 311 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
+Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), five for the garden plants ("Five garden plants", below), five for pollen and seed ("From pollen to seed", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below), eleven for how DNA is packed ("how DNA fits in a nucleus", below), eight for a cell in salt water and in fresh ("a whole cell in salt water and in fresh", below), eight for killer T cells ("a killer T cell and an infected cell", below), six for malaria ("a malaria parasite in a red cell", below), five for a phage that waits ("the lysogenic cycle", below), four for PCR ("PCR, three cycles of it", below), four for telomeres ("the end of a chromosome", below) and four for closed and open chromatin ("closed and open chromatin", below), each before what it asks for was drawn. One of the 316 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 311.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 109 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, two about garden plants, two about pollen and seed, seven about viruses, four about the membrane, five about genes, four about antibodies, four about how DNA is packed, four about a cell in salt water and in fresh, four about killer T cells, three about malaria, three about a phage that waits, three about PCR and three about telomeres, each written before what it asks for was drawn:
+**How far to trust the 316.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 112 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, two about garden plants, two about pollen and seed, seven about viruses, four about the membrane, five about genes, four about antibodies, four about how DNA is packed, four about a cell in salt water and in fresh, four about killer T cells, three about malaria, three about a phage that waits, three about PCR, three about telomeres and three about closed and open chromatin, each written before what it asks for was drawn:
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 23 | 80 |
-| found, but not first | 5 | 16 |
-| drawn, but not found | 2 | 5 |
+| found first, with every part and motion | 23 | 81 |
+| found, but not first | 5 | 17 |
+| drawn, but not found | 2 | 6 |
 | drawn, but without a part or a motion asked of it | 16 | 8 |
-| not drawn | 63 | 0 |
+| not drawn | 66 | 0 |
 
-That is 73% found first, against 82% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 57 in 109, against 237 in 377. (One of the 57 came by the same later change to the search.)
+That is 72% found first, against 83% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 58 in 112, against 242 in 381. (One of the 58 came by the same later change to the search.)
 
 **Search.** Most of what was drawn and not found was said in words no entry held.
 
@@ -5034,3 +5034,48 @@ _Judged:_ how fast the caps shorten over 50 divisions, and that some is left at 
 **Measured.** All five are found first. Of the three held out, two are. "Why can't cells divide forever" finds whole cells first and this fifth. Nothing was changed for it.
 
 **Left out.** The loop the end is tucked into, and the proteins that hold it, which keep it from being taken for a break. What a cell does once its telomeres are short.
+
+## 2026-12-18: closed and open chromatin (#240 step 7)
+
+`OpenChromatin` (`scene/src/open-chromatin.ts`, drawn in `open-chromatin-draw.ts`) is what packing does to a gene: silent where its nucleosomes lie close, and read once they are let apart. It has one asset, `euchromatin_and_heterochromatin`.
+
+**What chose it.** "Euchromatin and heterochromatin" was asked with how DNA is packed, and `chromatin` draws neither apart. It now asks for this. Four questions were added to the measure and three to those held out before it was drawn: how a cell turns a gene on, what acetylation does, what epigenetics is, and why some genes are silenced.
+
+**A component beside `Chromatin`.** `Chromatin` goes through the sizes, and each stop is one state. This is one size and what happens there. The two lead into one another: the nucleus and the folded chain are stops 5 and 3, and the guide says how to come from them to this.
+
+| `open` | |
+|---|---|
+| 0 | the whole chain closed, against the edge of the nucleus |
+| 1 | acetyl groups on the tails of the gene's histones |
+| 2 | the gene's nucleosomes let apart |
+| 3 | RNA polymerase on the gene, and RNA made from it |
+
+**It is one stretch that changes,** and not one of each kind. The gene's nucleosomes are the same seven throughout, as dark as the rest while closed, and pale as they open. What lies beside them never moves. A test holds the order: tagged, then open, and only then read.
+
+**Packed, and in no regular fiber.** The closed chain doubles back on itself, is shaken out of its rows, and is pushed apart until none overlap. The gene's nucleosomes push on one another in the same way as they leave. From middle to middle they are about 11 nanometers apart closed and 25 open, and a test holds that none overlap at any moment.
+
+**Cited.**
+
+| what | source |
+|---|---|
+| where nucleosomes lie close, RNA polymerase can't reach the DNA; acetyl groups on the tails loosen the packing; nucleosomes slide along the DNA | OpenStax, _Biology 2e_, 16.3 |
+| euchromatin packed loosely, rich in genes, staining lighter | Wikipedia, "Euchromatin" |
+| heterochromatin packed tightly, staining darker, some always closed and some not; genes in it read less, and not always silent | Wikipedia, "Heterochromatin" |
+| the closest chromatin against the nucleus's edge, in no regular fiber | Kreysing et al., _Nature Communications_, 2026 (their institute's account) |
+| a chain packed more closely in some places than others | Ou et al., _Science_, 2017 |
+| a nucleosome 11 nanometers across, DNA 2, and the DNA between two about 50 letters | as in "how DNA fits in a nucleus", above |
+
+**Out of scale,** and the guide says so. The nucleus, 6 micrometers across, is drawn about 60 times too small beside the close view. Histones' tails and the acetyl groups are far too large. The gene has 7 nucleosomes, where most are longer.
+
+_Judged:_ how many clumps the nucleus has, and how deep; RNA polymerase's size, 14 nanometers, and its shape; the path the open chain takes; three tails to a nucleosome and one group to a tail; and every color.
+
+**What read wrong, and the fix.**
+
+- _The closed chain was a grid,_ which says there is an order where none was found. See above.
+- _The gene's stretch was pale while it was closed,_ so nothing changed as it opened.
+- _Opened, it was no looser._ Twelve nucleosomes filled the line, as close as before. It has seven, at the length of the DNA between them.
+- _They passed through each other_ on the way out, which steps of a tenth had missed and steps of a hundredth found.
+
+**Measured.** All five are found first, the last of them, "why are some genes silenced", once "silenced genes" was put among the drawing's names; before that it was second, after `dna`. Of the three held out, one is. "Why is a skin cell different from a nerve cell with the same DNA" finds this fifth, and "dark and light regions in the nucleus under an electron microscope" doesn't find it. Nothing was changed for them.
+
+**Left out.** The marks that close a stretch, and the proteins that read either kind. The proteins that open a gene, and where on it they sit. The second X chromosome, closed whole in a woman's cells.

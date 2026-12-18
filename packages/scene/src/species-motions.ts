@@ -286,6 +286,12 @@ export const MOTION_WORDS: Readonly<
     ],
     ["pack", "condense condenses condensed condensing"],
   ],
+  OpenChromatin: [
+    [
+      "open",
+      "open opens opened opening loosen loosens unpack unpacks acetylate acetylation remodel remodeling epigenetic epigenetics express expressed expression activate activated activation",
+    ],
+  ],
   Telomere: [
     [
       "copy",
@@ -460,6 +466,7 @@ export const SPECIES_MOTIONS: Readonly<
   emperor_penguin: ["Avian", 0, 2, 3, 4, 5],
   emperor_scorpion: ["Arachnid", 0],
   english_oak: ["Plant", 0, 1, 3],
+  euchromatin_and_heterochromatin: ["OpenChromatin", 0],
   european_garden_spider: ["Arachnid", 0, 1],
   european_plaice: ["Fish", 0, 1],
   field_mushroom: ["Fungus", 0, 1, 2],

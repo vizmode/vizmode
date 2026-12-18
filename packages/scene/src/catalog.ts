@@ -293,6 +293,7 @@ export const ASSET_PROPS: Readonly<Record<string, string>> = {
   Pcr: "asset",
   Chromatin: "asset",
   Telomere: "asset",
+  OpenChromatin: "asset",
   Antibody: "asset",
   ImmuneResponse: "asset",
   KillerTCell: "asset",

@@ -2293,8 +2293,39 @@ export const QUESTIONS: readonly Question[] = [
     "biology",
     "packing",
     "euchromatin and heterochromatin",
-    "chromatin",
-    "heterochromatin",
+    "euchromatin_and_heterochromatin",
+    "euchromatin heterochromatin",
+  ),
+  q(
+    "school",
+    "packing",
+    "how does a cell turn a gene on",
+    "euchromatin_and_heterochromatin",
+    "gene rnaPolymerase",
+    "open",
+  ),
+  q(
+    "biology",
+    "packing",
+    "what does histone acetylation do",
+    "euchromatin_and_heterochromatin",
+    "histoneTails acetylGroups",
+    "open",
+  ),
+  q(
+    "school",
+    "packing",
+    "what is epigenetics",
+    "euchromatin_and_heterochromatin",
+    "gene acetylGroups",
+    "open",
+  ),
+  q(
+    "biology",
+    "packing",
+    "why are some genes silenced",
+    "euchromatin_and_heterochromatin",
+    "heterochromatin gene",
   ),
 
   // ----- A whole cell in salt water and in fresh
@@ -3278,5 +3309,30 @@ export const HELD_OUT: readonly Question[] = [
     "telomere",
     "telomerase",
     "extend",
+  ),
+
+  // ----- Closed and open chromatin
+  q(
+    "school",
+    "packing",
+    "why is a skin cell different from a nerve cell with the same DNA",
+    "euchromatin_and_heterochromatin",
+    "gene",
+    "open",
+  ),
+  q(
+    "biology",
+    "packing",
+    "dark and light regions in the nucleus under an electron microscope",
+    "euchromatin_and_heterochromatin",
+    "nucleus heterochromatin",
+  ),
+  q(
+    "biology",
+    "packing",
+    "chromatin remodeling",
+    "euchromatin_and_heterochromatin",
+    "euchromatin",
+    "open",
   ),
 ];

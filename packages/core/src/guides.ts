@@ -452,16 +452,16 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "genes",
     when: "DNA as a double helix with its letters and grooves, unwound, copied with a leading and a lagging strand, and a gene read into RNA; a ribosome building a protein from it codon by codon; a mutation and what it changes; PCR, DNA copied over and over in a tube",
-    holds: "DNA copied and read, a ribosome, and PCR",
+    holds: "DNA copied and read, ribosomes, PCR",
     sections: ["GENES"],
     components: ["Dna", "Ribosome", "Pcr"],
   },
   {
     name: "packing",
-    when: "how DNA fits in a nucleus: wound on histones, strung like beads, folded, held in loops, each chromosome in its own place, and drawn up into a chromosome when the cell divides; telomeres, why they shorten at each division, and telomerase",
+    when: "how DNA fits in a nucleus: wound on histones, strung like beads, folded, held in loops, each chromosome in its own place, and drawn up into a chromosome when the cell divides; telomeres, why they shorten at each division, and telomerase; chromatin closed and open, and how a gene is opened and read",
     holds: "how DNA is packed, and telomeres",
     sections: ["PACKING"],
-    components: ["Chromatin", "Telomere"],
+    components: ["Chromatin", "Telomere", "OpenChromatin"],
   },
   {
     name: "immunity",
@@ -1549,6 +1549,7 @@ PITFALLS
       "Pcr",
       "Chromatin",
       "Telomere",
+      "OpenChromatin",
       "Antibody",
       "ImmuneResponse",
       "KillerTCell",
@@ -1881,7 +1882,7 @@ Chromatin shows how about 2 meters of DNA fit in a nucleus 6 micrometers across.
 One step a line, and give 0 to 1 a line of its own: there the DNA is seen to wind. From 5 to 6 the view closes in again, so say so. "scaleBar": false leaves the bar out, and then say the size.
 Don't say that the string coils into a regular fiber 30 nanometers thick. Older books do, and it can be made in a test tube; looked for inside human cells in 2017, 2023 and 2026 it was not found. What is seen is uneven: a chain 5 to 24 nanometers wide, a loose zigzag, packed closely in some places and loosely in others. Whether some cells have it is still argued. The steps are ways of seeing, not stages a cell goes through: 1 to 5 are all true at once, and only 6 and 7 wait for division.
 Scale: each stop is to scale in itself, but its loops hold far less DNA than in life, hundreds of thousands of letters each; condensin and cohesin are shown as plain dots and rings; a slice of the nucleus shows 19 of its 46 chromosomes, in colors that mean nothing but which is which. The chromosome is the largest, 7 micrometers long.
-Parts, by stop: "ch.dna", "ch.histones", "ch.linkerHistone" (0.8 to 1); "ch.nucleosomes", "ch.linkerDna" (2); "ch.chain" (3); "ch.loops", "ch.cohesin" (4); "ch.nucleus", "ch.territories" (5); "ch.scaffoldLoops", "ch.condensin" (6); "ch.chromatids", "ch.centromere" (7); "ch.scaleBar". Anchors "middle", "top", "bar". Genes being read are in looser stretches and silent ones in closer, which it does not draw.
+Parts, by stop: "ch.dna", "ch.histones", "ch.linkerHistone" (0.8 to 1); "ch.nucleosomes", "ch.linkerDna" (2); "ch.chain" (3); "ch.loops", "ch.cohesin" (4); "ch.nucleus", "ch.territories" (5); "ch.scaffoldLoops", "ch.condensin" (6); "ch.chromatids", "ch.centromere" (7); "ch.scaleBar". Anchors "middle", "top", "bar". Genes being read are in looser stretches and silent ones in closer: OpenChromatin, below, draws that.
 Telomere draws the end of a chromosome: the whole one at the left, its four caps in gold, and one tip letter by letter. It is TTAGGG over and over and no gene, 100 to 1,000 times at each end in a person, and one strand reaches past the other. Three counts; "copy" and "extend" are shown one at a time:
 - "copy", 0 to 3, is why it shortens. DNA polymerase can only add on to a strand, so each new piece starts from a primer of RNA. 1 both strands copied; 2 the primers taken out and filled in from the piece next to them, except the last, which has no next piece ("gap"); 3 the other copy, which came out even, trimmed to leave one strand longer, as before. One copy is as it was and the other is shorter ("lost").
 - "extend", 0 to 3, is telomerase: an enzyme that carries its own RNA. The RNA pairs with the end and one repeat is built along it, at 1; it moves along and builds another, 2; it leaves, and the other strand is filled in, 3.
@@ -1891,6 +1892,12 @@ Telomere draws the end of a chromosome: the whole one at the left, its four caps
 Say what is missed: what is lost has no genes in it, which is what telomeres are for. Most body cells have little or no telomerase; cells that make eggs and sperm, and some stem cells, have it, and so do about 9 in 10 tumors, which is part of how they go on dividing. Short telomeres go with age; don't say they are its cause.
 Scale: the caps are drawn far too long, since a telomere is less than a ten-thousandth of its chromosome. The long strand reaches 12 letters past the other and in life 75 to 300; a primer is drawn 3 letters, and the last lies 70 to 100 from the end. Left out, so say it if it matters: in life the end is tucked back in a loop and held by proteins, so that it isn't taken for a break.
 Parts: "t.chromosome", "t.telomeres", "t.repeats", "t.dna", "t.basePairs"; copying "t.newStrands", "t.primers", "t.gap" (2), "t.lost" (3); "t.telomerase", "t.templateRna". Anchors "tip", "overhang", "telomerase", "repeat".
+OpenChromatin draws what packing does to a gene: a nucleus with both kinds of chromatin in it, dark heterochromatin against its edge and pale euchromatin within, and one chain of nucleosomes up close. One count, "open", at rest on whole numbers: 0 all of it closed, and the gene silent; 1 acetyl groups put on the tails of the gene's histones; 2 those nucleosomes let apart, the gene's DNA bare between them; 3 RNA polymerase on it, reading it into RNA. The rest stays closed. Run it back to close the gene again.
+  {"add": {"id": "o", "use": "OpenChromatin", "props": {"asset": "euchromatin_and_heterochromatin", "open": {"$": "k"}}}}
+  {"animate": "k", "from": 0, "to": 1, "at": "tagged", "over": "line"}
+Say what is missed: nearly every cell of a body has the same DNA. A nerve cell and a skin cell differ largely in which of it each keeps open. To come to it from the sizes, show Chromatin at "pack" 5, the nucleus, then 3, the folded chain, and then this. Closed is not locked: some stretches stay closed in every cell, others are opened in some, and a closed gene may still be read a little.
+Scale: the close view is to scale, nucleosomes 11 nanometers across and the DNA between them about 50 letters. The nucleus beside it isn't: at the close view's scale it would be about 60 times as wide as it is drawn. Its clumps and threads are signs of the two kinds, not a count. A gene is usually thousands of letters or more, and this one has 7 nucleosomes. Tails and acetyl groups are drawn far too large. Acetyl groups are one of several marks, and other proteins that help to open a gene are left out.
+Parts: "o.nucleus", "o.envelope", "o.heterochromatin", "o.euchromatin" (dark until it is open), "o.gene", "o.linkerDna", "o.histoneTails", "o.acetylGroups" (from 1), "o.rnaPolymerase", "o.messengerRna" (3). Anchors "closed", "gene", "reading".
 
 IMMUNITY
 Three drawings: Antibody is one antibody up close; ImmuneResponse is how the body comes to make them, and why it is ready the second time; KillerTCell is a killer T cell finding an infected cell and killing it. To explain a vaccine, show the response; to say how an antibody knows its germ, show the antibody.

@@ -1,0 +1,53 @@
+{
+  "name": "euchromatin_and_heterochromatin",
+  "title": "Euchromatin and heterochromatin",
+  "plan": "OpenChromatin",
+  "build": {},
+  "terms": {
+    "common": [
+      "euchromatin and heterochromatin",
+      "open and closed chromatin",
+      "chromatin remodeling",
+      "histone acetylation",
+      "gene silencing",
+      "silenced genes",
+      "epigenetics"
+    ],
+    "go": ["GO:0000791", "GO:0000792"]
+  },
+  "sources": ["chromatin2026", "chromemt", "openstax_biology", "wikipedia"],
+  "cites": [
+    {
+      "source": "openstax_biology",
+      "url": "https://openstax.org/books/biology-2e/pages/16-3-eukaryotic-epigenetic-gene-regulation",
+      "facts": "where nucleosomes lie close, RNA polymerase and transcription factors can't reach the DNA; acetyl groups on histones' tails make their charge less positive and the packing looser; nucleosomes can slide along the DNA"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Euchromatin",
+      "facts": "packed loosely, and rich in genes; often, and not always, being read; 92% of the human genome; stains lighter"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Heterochromatin",
+      "facts": "packed tightly, and stains darker; some of it is always closed and some can be opened; one X chromosome of a woman's two is closed this way; genes in it are read less and not always never"
+    },
+    {
+      "source": "chromatin2026",
+      "url": "https://www.mpg.de/26867508/a-molecular-view-of-genome-packaging-in-human-cells",
+      "facts": "the closest chromatin lies against the nucleus's edge, its nucleosomes in no regular fiber"
+    },
+    {
+      "source": "chromemt",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5646685",
+      "facts": "a chain 5 to 24 nanometers wide, packed more closely in some places than in others"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by OpenChromatin at story size and alone, at rest at each step and between them, in both themes, with every part labeled and with none, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

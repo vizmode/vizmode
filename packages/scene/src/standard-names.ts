@@ -103,6 +103,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "Pcr",
   "Chromatin",
   "Telomere",
+  "OpenChromatin",
   "Antibody",
   "ImmuneResponse",
   "KillerTCell",

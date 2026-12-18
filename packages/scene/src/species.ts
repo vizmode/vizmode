@@ -46,6 +46,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Pcr: "cell",
   Chromatin: "cell",
   Telomere: "cell",
+  OpenChromatin: "cell",
   Antibody: "cell",
   ImmuneResponse: "cell",
   KillerTCell: "cell",
@@ -77,7 +78,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Virus", "Feather", "Gill" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Virus", "Feather", "Gill" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -764,6 +765,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Pcr: ["colors"],
   Chromatin: ["scaleBar", "colors"],
   Telomere: ["colors"],
+  OpenChromatin: ["colors"],
   Antibody: ["class", "colors"],
   ImmuneResponse: ["first", "curve", "colors"],
   KillerTCell: ["colors"],
@@ -2857,6 +2859,18 @@ export const PLAN_PARTS: Readonly<
     ["centromere", "centromere"],
     ["scaleBar", "scale bar"],
   ],
+  OpenChromatin: [
+    ["nucleus", "nucleus"],
+    ["envelope", "edge of the nucleus"],
+    ["heterochromatin", "heterochromatin (closed)"],
+    ["euchromatin", "euchromatin (once it is open)"],
+    ["gene", "gene"],
+    ["linkerDna", "linker DNA"],
+    ["histoneTails", "histone tails"],
+    ["acetylGroups", "acetyl groups"],
+    ["rnaPolymerase", "RNA polymerase"],
+    ["messengerRna", "messenger RNA"],
+  ],
   Telomere: [
     ["chromosome", "chromosome"],
     ["telomeres", "telomeres (the caps at its four ends)"],
@@ -3388,6 +3402,7 @@ export const PLAN_SHOWS: Readonly<
   Pcr: [{ step: 2 }, { step: 3 }, { step: 9 }],
   Ribosome: [{ translate: 2.25 }, { translate: 8.5 }],
   Chromatin: [1, 2, 3, 4, 5, 6, 7].map((pack) => ({ pack })),
+  OpenChromatin: [{ open: 1 }, { open: 2 }, { open: 3 }],
   Telomere: [
     { copy: 1 },
     { copy: 3 },

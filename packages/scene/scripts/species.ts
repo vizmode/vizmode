@@ -517,6 +517,11 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     target: "over the stretch that is copied",
     thermometer: "the top of what is in the thermometer",
   },
+  OpenChromatin: {
+    closed: "the middle of the closed stretch",
+    gene: "where the gene is read from",
+    reading: "RNA polymerase, or where it comes to",
+  },
   Telomere: {
     tip: "the end of the strand that is built on",
     overhang: "the single strand past its partner",
@@ -634,6 +639,7 @@ const VIEWS: Readonly<
   Ribosome: ["side"],
   Pcr: ["section"],
   Telomere: ["section"],
+  OpenChromatin: ["section"],
   // Its nucleus is a slice, as a cell is.
   Chromatin: ["side", "section"],
   Antibody: ["side"],
