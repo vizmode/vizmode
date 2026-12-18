@@ -89,7 +89,9 @@ function libraryOf(l: Linked): (version: number) => Library {
 }
 
 let shaper: Promise<Shaper> | undefined;
-const getShaper = () => (shaper ??= loadShaper());
+// This process has no environment to find VizMode's home by, so it is told
+// where the assets fetched are kept (child-engine.ts).
+const getShaper = () => (shaper ??= loadShaper(process.argv[2]));
 
 /**
  * Each job is a need for whatever failed to load before, a script's

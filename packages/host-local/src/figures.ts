@@ -92,6 +92,11 @@ export function catalogDir(env: NodeJS.ProcessEnv = process.env): string {
   );
 }
 
+/** Where the versions fetched from the site are kept, in VizMode's home. */
+export function objectsDir(): string {
+  return path.join(catalogDir(), "objects");
+}
+
 /** An asset version's name: the first 16 hex digits of its bytes' SHA-256. */
 export function assetVersion(bytes: string | Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex").slice(0, 16);
@@ -113,7 +118,7 @@ function readIf(file: string): string | undefined {
 export function localObject(
   name: string,
   version: string,
-  cache: string = path.join(catalogDir(), "objects"),
+  cache: string = objectsDir(),
 ): string | undefined {
   if (!ASSET_NAME.test(name) || !ASSET_VERSION.test(version)) {
     return undefined;
@@ -132,9 +137,9 @@ export function localObject(
 }
 
 /** Draws assets from the seed and the cache from now on (the engine's). */
-export function useLocalAssets(): void {
+export function useLocalAssets(cache?: string): void {
   setAssetLoader((name, version) => {
-    const text = localObject(name, version);
+    const text = localObject(name, version, cache);
     return text === undefined ? undefined : (JSON.parse(text) as Asset);
   });
 }

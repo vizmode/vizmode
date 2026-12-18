@@ -35,7 +35,7 @@ import type {
 } from "@vizmode/core";
 import { RemoteEngine, WorkLimit, tooMuchWork, upTo } from "@vizmode/core";
 import type { ChildAnswer, ChildRequest } from "./engine-protocol.ts";
-import { catalogDir } from "./figures.ts";
+import { objectsDir } from "./figures.ts";
 import { MISSING, versionsKey } from "./engine-protocol.ts";
 
 /** Compiled modules by library version, then by name. */
@@ -74,7 +74,7 @@ function readable(): string[] {
     path.join(packages, "host-local", "src"),
     path.join(packages, "host-local", "node_modules"),
     path.join(packages, "host-local", "package.json"),
-    path.join(catalogDir(), "objects"),
+    objectsDir(),
   ];
 }
 
@@ -159,7 +159,7 @@ export class ChildProcessEngine {
   }
 
   #start(): Promise<void> {
-    const child = fork(ENTRY, [], {
+    const child = fork(ENTRY, [objectsDir()], {
       execArgv: childFlags(),
       serialization: "advanced",
       stdio: ["ignore", "ignore", "pipe", "ipc"],

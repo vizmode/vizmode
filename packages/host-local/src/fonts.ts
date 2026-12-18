@@ -14,11 +14,13 @@ export const FONT_DIR = new URL(
  * The shaper, with the fonts every player carries, and each script's
  * fonts read from disk, whole, the first time a text draws from them
  * (SCRIPT_FONTS): the shaper draws only the characters each may, so
- * the whole files lay out as the players' cut ones do.
+ * the whole files lay out as the players' cut ones do. `cache` is where
+ * the assets fetched from the site are kept, VizMode's home's unless
+ * given.
  */
-export async function loadShaper(): Promise<Shaper> {
+export async function loadShaper(cache?: string): Promise<Shaper> {
   // The catalog's assets come from disk too, wherever a shaper is made.
-  useLocalAssets();
+  useLocalAssets(cache);
   const entries = await Promise.all(
     Object.entries(FONT_FILES).map(
       async ([face, file]) =>
