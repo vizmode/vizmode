@@ -20,7 +20,8 @@
       "vastus_lateralis",
       "vastus_medialis"
     ],
-    "margin": 8
+    "margin": 8,
+    "clear": ["left", "right"]
   },
   "parts": [
     {
@@ -157,6 +158,11 @@
     {
       "by": "VizMode's maintainers",
       "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    },
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
       "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
     }
   ],

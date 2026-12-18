@@ -7,9 +7,8 @@ import type { FigureSpec, Mesh } from "../anatomy.ts";
 import { partsOf, sideOf } from "../anatomy.ts";
 import type { Box, Side } from "../bodyparts3d.ts";
 import { headerOf } from "../bodyparts3d.ts";
-import { readSpecs } from "../specs.ts";
+import { meshesOfPart, readSpecs } from "../specs.ts";
 import type { Sources } from "./common.ts";
-import { meshesOfPart } from "./common.ts";
 
 /** The box round boxes. */
 function around(boxes: Iterable<Box>): Box {

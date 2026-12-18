@@ -114,16 +114,11 @@ if (flags.has("--draw") || !reads) {
     for (const { name, spec } of made.get(system.name)!) {
       if (run.figures.length === 0 || run.figures.includes(name)) {
         const of = typeof spec === "function" ? await spec() : spec;
-        await makeFigure(
-          run,
-          name,
-          {
-            ...of,
-            regions: of.regions ?? system.regions,
-            systems: of.systems ?? system.systems,
-          },
-          system.quiet,
-        );
+        await makeFigure(run, ctx.lists, name, {
+          ...of,
+          regions: of.regions ?? system.regions,
+          systems: of.systems ?? system.systems,
+        });
       }
     }
   }

@@ -146,6 +146,8 @@ void suite("the catalog", () => {
     ]);
     assert.equal((await names("humerus"))[0], "upper_arm");
     assert.equal((await names("femur"))[0], "thigh");
+    assert.equal((await names("hyoid"))[0], "larynx");
+    assert.equal((await names("kidneys from behind"))[0], "kidneys_back");
     // A system asked for alone: the figure of it alone, and of the most
     // of the body.
     assert.equal((await names("skeletal system"))[0], "skeleton");
@@ -388,6 +390,11 @@ void suite("the catalog", () => {
       [["lobes of the lung", "lobe of the lung"], /^lungs/],
       [["cranial nerves", "cranial nerve"], /^eye_nerves$/],
       [["veins of the leg"], /^leg_veins$/],
+      [["epiglottis"], /^larynx(_back)?$/],
+      [
+        ["anal sphincter", "external anal sphincter"],
+        /^(torso_muscles|muscles|muscles_back)$/,
+      ],
     ];
     for (const [queries, figure] of cases) {
       for (const query of queries) {

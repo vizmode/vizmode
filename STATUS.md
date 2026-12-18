@@ -399,9 +399,13 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **scene_share, deployed 2026-12-14** (notebooks/hosting.md, 2026-12-14): hosted only, the AI shares a story or series by link, or stops, when the person asks, and gets the link and a story's embed code. It goes through the view's Share checks (`mcp/sharing-ops.ts`), and never publishes. The local server lists no such tool.
 
-**One generator for the body's figures, 2026-12-17** (#240; notebooks/anatomy.md): `scripts/body.ts` makes every figure of the body but the skeleton's, each system a module of `scripts/body/`, with one census and one check. No figure changed.
+**One generator for the body's figures, 2026-12-17** (#240; notebooks/anatomy.md): `scripts/body.ts` makes every figure of the body but the skeleton's, each system a module of `scripts/body/`, with one census and one check. The faults that work found in the figures are corrected, 34 figures as new versions: the larynx has its epiglottis and its hyoid bone, the anal sphincter is named as it is (`torso_muscles` takes the place of `trunk_muscles`), the kidneys from behind lie under the ribs, and no joint's or limb's frame cuts a bone down its length. Drawing every figure again gives the committed files byte for byte.
 
-**Next on #240:** redraw the figures whose faults that work found and left: the epiglottis missing from the larynx, half the anal sphincter labeled as the perineal muscles, and four figures older than their specs.
+**Next on #240:** the mouth and throat, as swallowing needs them: no figure draws the tongue, a salivary gland, the soft palate's muscles or the pharynx's. BodyParts3D has meshes for the tongue and its muscles, the palate's and pharynx's, those that raise and lower the hyoid, the submandibular and sublingual glands, the gums and the lips. It has no parotid gland. Of the body's other gaps:
+
+- **Lymphatic organs:** BodyParts3D has the thymus, which no figure draws, and the spleen, which the digestive figures do. The Human Reference Atlas lists a lymph node, the palatine tonsils, the thymus and the spleen, not downloaded yet. Neither has the body's lymph vessels or its nodes in place.
+- **Meninges:** BodyParts3D has one mesh, the tentorium cerebelli; the Atlas's catalog lists none.
+- **Ear ossicles and the muscles of mastication:** neither source has a mesh, so they need another source.
 
 **Known:** E2E's MCP job on main twice got no macOS runner for 15 minutes and was cancelled (not a test failure); a rerun passed each time. The census test is flaky under load (once "no explainer of yours is named…"). Callouts and Bubble don't see each other's labels (the lint warns).
 

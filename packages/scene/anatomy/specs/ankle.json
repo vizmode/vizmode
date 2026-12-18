@@ -5,7 +5,8 @@
   "width": 1000,
   "clip": {
     "parts": ["joint"],
-    "margin": 35
+    "margin": 35,
+    "clear": ["bottom"]
   },
   "parts": [
     {
@@ -56,6 +57,11 @@
     {
       "by": "VizMode's maintainers",
       "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    },
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
       "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
     }
   ]

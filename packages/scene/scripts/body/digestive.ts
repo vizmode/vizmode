@@ -161,5 +161,4 @@ export const SYSTEM: System = {
     FMA15823: "Falciform ligament",
     FMA14079: "Ligamentum teres of liver",
   },
-  quiet: true,
 };

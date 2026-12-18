@@ -275,6 +275,25 @@ void suite("anatomy figures", () => {
     assert.match(e!, /the figure "knee" could not be found/);
   });
 
+  void test("a story draws every version kept for it, whatever has been drawn since", () => {
+    setAssetLoader(read);
+    for (const name of fs.readdirSync(KEPT)) {
+      for (const f of fs.readdirSync(new URL(`${name}/`, KEPT))) {
+        const version = f.replace(/\.json$/, "");
+        const was = read(name, version);
+        assert.ok(was !== undefined, `${name}/${f} is the version it says`);
+        const pins = {
+          [name]: { version, sources: was.sources.map((s) => s.id) },
+        };
+        const frame = draw({ figure: name }, pins);
+        assert.deepEqual(errors(frame), [], name);
+        for (const p of was.body.parts) {
+          assert.ok(part(frame, p.key).length > 0, `${name}.${p.key}`);
+        }
+      }
+    }
+  });
+
   void test("the picture waits while a figure comes, then draws it", async () => {
     let arrive!: (f: Figure) => void;
     setAssetLoader(

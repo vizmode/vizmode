@@ -61,7 +61,6 @@
       "vastus_lateralis",
       "vastus_medialis",
       "pectoralis_major",
-      "perineal",
       "external_intercostal",
       "external_oblique",
       "innermost_intercostal",
@@ -153,7 +152,6 @@
       "stylohyoid",
       "thyrohyoid",
       "coccygeus",
-      "external_anal_sphincter",
       "iliococcygeus",
       "pubococcygeus",
       "puborectalis",
@@ -170,6 +168,7 @@
       "vocalis",
       "transverse_arytenoid",
       "diaphragm",
+      "perineal",
       "inferior_nasal_concha",
       "hyoid_bone",
       "mandible",
@@ -513,13 +512,6 @@
       "fma": ["FMA38930"]
     },
     {
-      "key": "perineal",
-      "name": "Perineal muscles",
-      "system": "muscle",
-      "elements": ["FJ1450"],
-      "fma": ["FMA9623"]
-    },
-    {
       "key": "external_intercostal",
       "name": "External intercostal muscles (between the ribs)",
       "system": "muscle",
@@ -834,6 +826,14 @@
       "system": "muscle",
       "elements": ["FJ3131"],
       "fma": ["FMA13295"],
+      "half": "right"
+    },
+    {
+      "key": "perineal",
+      "name": "External anal sphincter (closes the anus)",
+      "system": "muscle",
+      "elements": ["FJ1450", "FJ1450M", "FJ2543", "FJ2548"],
+      "fma": ["FMA21930"],
       "half": "right"
     },
     {
@@ -1232,6 +1232,11 @@
       "by": "VizMode's maintainers",
       "at": "2026-12-14",
       "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    },
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
     }
   ],
   "hidden": [
@@ -1316,7 +1321,6 @@
     "FJ1597",
     "FJ1598",
     "FJ1599",
-    "FJ2548",
     "FJ2549",
     "FJ2550",
     "FJ2551",

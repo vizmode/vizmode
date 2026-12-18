@@ -5,7 +5,8 @@
   "height": 1600,
   "clip": {
     "concepts": ["{side} femur"],
-    "margin": 15
+    "margin": 15,
+    "clear": ["left", "right"]
   },
   "parts": [
     {
@@ -46,6 +47,65 @@
       "by": "VizMode's maintainers",
       "at": "2026-12-14",
       "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    },
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
     }
+  ],
+  "hidden": [
+    "FJ3364",
+    "FJ3258",
+    "FJ3373",
+    "FJ3267",
+    "FJ3370",
+    "FJ3264",
+    "FJ3377",
+    "FJ3271",
+    "FJ3308",
+    "FJ3307",
+    "FJ3360",
+    "FJ3256",
+    "FJ3385",
+    "FJ3280",
+    "FJ3305",
+    "FJ3298",
+    "FJ3195",
+    "FJ3185",
+    "FJ3324",
+    "FJ3315",
+    "FJ3191",
+    "FJ3181",
+    "FJ3302",
+    "FJ3295",
+    "FJ3321",
+    "FJ3312",
+    "FJ3190",
+    "FJ3180",
+    "FJ3301",
+    "FJ3294",
+    "FJ3320",
+    "FJ3311",
+    "FJ3189",
+    "FJ3179",
+    "FJ3300",
+    "FJ3293",
+    "FJ3319",
+    "FJ3328",
+    "FJ3310",
+    "FJ3329",
+    "FJ3192",
+    "FJ3182",
+    "FJ3359",
+    "FJ3253",
+    "FJ3357",
+    "FJ3250",
+    "FJ3355",
+    "FJ3247",
+    "FJ3353",
+    "FJ3244",
+    "FJ3351",
+    "FJ3241"
   ]
 }

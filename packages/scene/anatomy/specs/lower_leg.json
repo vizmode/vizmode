@@ -5,7 +5,8 @@
   "height": 1600,
   "clip": {
     "concepts": ["{side} fibula", "{side} tibia"],
-    "margin": 15
+    "margin": 15,
+    "clear": ["left", "right", "bottom"]
   },
   "parts": [
     {
@@ -25,6 +26,12 @@
       "name": "Kneecap (patella)",
       "system": "bone",
       "concepts": ["{side} patella"]
+    },
+    {
+      "key": "cuboid_bone",
+      "name": "Cuboid",
+      "system": "bone",
+      "concepts": ["{side} cuboid bone"]
     },
     {
       "key": "lateral_cuneiform_bone",
@@ -61,6 +68,96 @@
       "name": "Talus (the foot's top bone, in the ankle joint)",
       "system": "bone",
       "concepts": ["{side} talus"]
+    },
+    {
+      "key": "middle_phalanx_of_little_toe",
+      "name": "Little toe's middle bone (middle phalanx)",
+      "system": "bone",
+      "concepts": ["middle phalanx of {side} little toe"]
+    },
+    {
+      "key": "distal_phalanx_of_little_toe",
+      "name": "Little toe's tip bone (distal phalanx)",
+      "system": "bone",
+      "concepts": ["distal phalanx of {side} little toe"]
+    },
+    {
+      "key": "proximal_phalanx_of_little_toe",
+      "name": "Little toe's bone nearest the foot (proximal phalanx)",
+      "system": "bone",
+      "concepts": ["proximal phalanx of {side} little toe"]
+    },
+    {
+      "key": "distal_phalanx_of_fourth_toe",
+      "name": "Fourth toe's tip bone (distal phalanx)",
+      "system": "bone",
+      "concepts": ["distal phalanx of {side} fourth toe"]
+    },
+    {
+      "key": "middle_phalanx_of_fourth_toe",
+      "name": "Fourth toe's middle bone (middle phalanx)",
+      "system": "bone",
+      "concepts": ["middle phalanx of {side} fourth toe"]
+    },
+    {
+      "key": "proximal_phalanx_of_fourth_toe",
+      "name": "Fourth toe's bone nearest the foot (proximal phalanx)",
+      "system": "bone",
+      "concepts": ["proximal phalanx of {side} fourth toe"]
+    },
+    {
+      "key": "distal_phalanx_of_third_toe",
+      "name": "Third toe's tip bone (distal phalanx)",
+      "system": "bone",
+      "concepts": ["distal phalanx of {side} third toe"]
+    },
+    {
+      "key": "middle_phalanx_of_third_toe",
+      "name": "Third toe's middle bone (middle phalanx)",
+      "system": "bone",
+      "concepts": ["middle phalanx of {side} third toe"]
+    },
+    {
+      "key": "proximal_phalanx_of_third_toe",
+      "name": "Third toe's bone nearest the foot (proximal phalanx)",
+      "system": "bone",
+      "concepts": ["proximal phalanx of {side} third toe"]
+    },
+    {
+      "key": "distal_phalanx_of_second_toe",
+      "name": "Second toe's tip bone (distal phalanx)",
+      "system": "bone",
+      "concepts": ["distal phalanx of {side} second toe"]
+    },
+    {
+      "key": "middle_phalanx_of_second_toe",
+      "name": "Second toe's middle bone (middle phalanx)",
+      "system": "bone",
+      "concepts": ["middle phalanx of {side} second toe"]
+    },
+    {
+      "key": "proximal_phalanx_of_second_toe",
+      "name": "Second toe's bone nearest the foot (proximal phalanx)",
+      "system": "bone",
+      "concepts": ["proximal phalanx of {side} second toe"]
+    },
+    {
+      "key": "proximal_phalanx_of_big_toe",
+      "name": "Big toe's bone nearest the foot (proximal phalanx)",
+      "system": "bone",
+      "concepts": ["proximal phalanx of {side} big toe"]
+    },
+    {
+      "key": "distal_phalanx_of_big_toe",
+      "name": "Big toe's tip bone (distal phalanx)",
+      "system": "bone",
+      "concepts": ["distal phalanx of {side} big toe"]
+    },
+    {
+      "key": "metatarsal_5",
+      "name": "Little toe's foot bone (fifth metatarsal)",
+      "system": "bone",
+      "concepts": ["{side} fifth metatarsal bone"]
     },
     {
       "key": "metatarsal_4",
@@ -100,6 +197,12 @@
       "by": "VizMode's maintainers",
       "at": "2026-12-14",
       "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    },
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
     }
-  ]
+  ],
+  "hidden": ["FJ3152", "FJ3288"]
 }

@@ -1,7 +1,7 @@
 {
   "title": "The right upper arm's muscles, from behind",
   "view": "back",
-  "width": 1000,
+  "width": 1600,
   "midline": -0.6556,
   "clip": {
     "parts": [
@@ -11,7 +11,8 @@
       "brachialis",
       "coracobrachialis"
     ],
-    "margin": 8
+    "margin": 8,
+    "clear": ["left", "right"]
   },
   "parts": [
     {
@@ -91,6 +92,11 @@
     {
       "by": "VizMode's maintainers",
       "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    },
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
       "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
     }
   ]

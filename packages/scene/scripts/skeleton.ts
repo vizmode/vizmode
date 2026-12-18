@@ -30,7 +30,7 @@
 
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
-import type { FigureSpec, PartSpec, View } from "./anatomy.ts";
+import type { Edge, FigureSpec, PartSpec, View } from "./anatomy.ts";
 import type { Figure } from "../src/atlas.ts";
 import type { Lists, Side } from "./bodyparts3d.ts";
 import {
@@ -406,6 +406,12 @@ export interface FigureDef {
   readonly frame?: readonly string[];
   /** Framed round its joint, where its bones meet. */
   readonly frameJoint?: true;
+  /**
+   * The frame's edges that cut through no bone (anatomy.ts's `clear`):
+   * those a bone of it runs along, so one that goes on past the frame is
+   * cut across, never down its length.
+   */
+  readonly clear?: readonly Edge[];
   readonly margin: number;
   readonly width?: number;
   readonly height?: number;
@@ -420,6 +426,9 @@ export interface FigureDef {
 
 const LIMB_UP = "{side} upper limb";
 const LIMB_DOWN = "{side} lower limb";
+
+/** A standing limb's bones run up and down, along these edges. */
+const SIDES: readonly Edge[] = ["left", "right"];
 
 /** Every figure of the skeleton, by region. */
 export const FIGURES: readonly FigureDef[] = [
@@ -617,6 +626,7 @@ export const FIGURES: readonly FigureDef[] = [
       sides: true,
       regions: ["{side} pectoral girdle"],
       context: [LIMB_UP],
+      clear: SIDES,
       margin: 15,
       width: 1000,
       joint: {
@@ -633,6 +643,7 @@ export const FIGURES: readonly FigureDef[] = [
       sides: true,
       regions: ["humerus"],
       context: [LIMB_UP],
+      clear: SIDES,
       margin: 15,
       height: 1600,
     },
@@ -675,6 +686,8 @@ export const FIGURES: readonly FigureDef[] = [
       sides: true,
       regions: ["{side} wrist"],
       context: [LIMB_UP],
+      // The thumb's bone leaves at a slant.
+      clear: SIDES,
       margin: 12,
       width: 1000,
       joint: {
@@ -707,6 +720,7 @@ export const FIGURES: readonly FigureDef[] = [
     sides: true,
     regions: ["{side} pectoral girdle"],
     context: [LIMB_UP],
+    clear: SIDES,
     margin: 15,
     width: 1000,
     joint: {
@@ -739,6 +753,7 @@ export const FIGURES: readonly FigureDef[] = [
       sides: true,
       regions: ["femur"],
       context: [LIMB_DOWN],
+      clear: SIDES,
       margin: 15,
       height: 1600,
     },
@@ -749,6 +764,8 @@ export const FIGURES: readonly FigureDef[] = [
       sides: true,
       regions: ["{side} leg"],
       context: [LIMB_DOWN],
+      // The foot lies along the bottom edge: whole, from heel to toes.
+      clear: [...SIDES, "bottom"],
       margin: 15,
       height: 1600,
     },
@@ -762,6 +779,8 @@ export const FIGURES: readonly FigureDef[] = [
       // joint's lower half: the ankle is read there as its mortise.
       context: view === "front" ? ["calcaneus"] : [LIMB_DOWN],
       frameJoint: true,
+      // The heel bone lies along the bottom edge: whole, down to the sole.
+      clear: ["bottom"],
       margin: 35,
       width: 1000,
       joint: {
@@ -976,7 +995,10 @@ export function specOf(
     ...(def.sides === true ? { sides: true } : {}),
     ...(def.width === undefined ? {} : { width: def.width }),
     ...(def.height === undefined ? {} : { height: def.height }),
-    clip,
+    clip: {
+      ...clip,
+      ...(def.clear === undefined ? {} : { clear: def.clear }),
+    },
     parts,
   };
 }
@@ -1096,7 +1118,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   for (const def of FIGURES) {
     if (run.figures.length === 0 || run.figures.includes(def.name)) {
-      await makeFigure(run, def.name, specOf(def, lists, bones), true);
+      await makeFigure(run, lists, def.name, specOf(def, lists, bones));
     }
   }
   formatSpecs();

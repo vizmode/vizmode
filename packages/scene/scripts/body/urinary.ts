@@ -27,6 +27,8 @@ export const FIGURES: readonly FigureDef[] = [
     margin: 20,
     keyed: 0,
     context: ["vertebral column", "bony pelvis", "rib cage"],
+    // The spine runs along the left edge.
+    clear: ["left", "right"],
   },
   {
     name: "kidneys_back",
@@ -37,7 +39,16 @@ export const FIGURES: readonly FigureDef[] = [
     exclude: ["urinary bladder", "urethra"],
     margin: 40,
     keyed: 0,
-    context: ["vertebral column", "bony pelvis", "rib cage"],
+    // The ribs and spine a kidney lies under, over it as they are seen.
+    bones: [
+      {
+        of: ["vertebral column", "bony pelvis", "rib cage"],
+        key: "skeleton",
+        name: "Skeleton",
+        term: "skeletal system",
+      },
+    ],
+    clear: ["left", "right"],
   },
   {
     name: "kidney_vessels",
@@ -88,5 +99,4 @@ export const SYSTEM: System = {
     FMA15610: "Hilum of kidney",
     FMA284412: "Renal sinus",
   },
-  quiet: true,
 };

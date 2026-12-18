@@ -16,7 +16,7 @@
  * those few take theirs from a table (UNFILED).
  */
 
-import type { PartSpec, View } from "../anatomy.ts";
+import type { Edge, PartSpec, View } from "../anatomy.ts";
 import { capital, fmaByLabel, snake } from "../bodyparts3d.ts";
 import type { Bone } from "../skeleton.ts";
 import { census as skeletonCensus, naming } from "../skeleton.ts";
@@ -82,7 +82,6 @@ const LAY: Readonly<Record<string, string>> = {
   "adductor longus": "Adductor longus (groin muscle)",
   "adductor magnus": "Adductor magnus (inner thigh)",
   "adductor brevis": "Adductor brevis (inner thigh)",
-  "external anal sphincter": "External anal sphincter",
   "external intercostal muscle":
     "External intercostal muscles (between the ribs)",
   "internal intercostal muscle":
@@ -92,8 +91,23 @@ const LAY: Readonly<Record<string, string>> = {
   "levator scapulae": "Levator scapulae",
   "serratus anterior": "Serratus anterior",
   brachioradialis: "Brachioradialis",
-  "perineal muscle": "Perineal muscles",
+  "external anal sphincter": "External anal sphincter (closes the anus)",
 };
+
+/**
+ * One muscle round the middle that the source has as its halves, each
+ * wholly on its side, not as a muscle of either: drawn as any across
+ * the middle is.
+ */
+const RING = "external anal sphincter";
+
+/**
+ * The key the whole body's figures gave a muscle when their source's
+ * empty header was read as its class: the part is the same, its name and
+ * concept set right, and a figure's next version keeps every key of the
+ * one it follows (notebooks/assets.md).
+ */
+const BODY_KEYS: Readonly<Record<string, string>> = { [RING]: "perineal" };
 
 function layName(whole: string): string {
   return LAY[whole] ?? capital(whole.replace(/ muscle$/, ""));
@@ -219,6 +233,13 @@ const REGIONS: readonly {
   readonly filed: readonly string[];
   /** The bones it draws its muscles on; any other would stand in front of them. */
   readonly on: readonly RegExp[];
+  /**
+   * The frame's edges that cut through nothing (anatomy.ts's `clear`):
+   * those a bone it draws on runs along.
+   */
+  readonly clear?: readonly Edge[];
+  /** The image's width in pixels, unless 1000. */
+  readonly width?: number;
 }[] = [
   {
     name: "shoulder_muscles",
@@ -240,6 +261,9 @@ const REGIONS: readonly {
     ],
     draws: ["arm"],
     on: [GIRDLE, ARM, FOREARM],
+    // Wide enough to show the coracobrachialis beside the shoulder blade.
+    width: 1600,
+    clear: ["left", "right"],
     filed: ["upper limb"],
   },
   {
@@ -259,6 +283,7 @@ const REGIONS: readonly {
     views: [["", "front", "from the palm"]],
     draws: ["hand"],
     on: [FOREARM, HAND],
+    clear: ["left", "right"],
     filed: ["upper limb"],
   },
   {
@@ -281,6 +306,7 @@ const REGIONS: readonly {
     ],
     draws: ["thigh"],
     on: [PELVIS, THIGH, LEG],
+    clear: ["left", "right"],
     filed: ["lower limb"],
   },
   {
@@ -300,6 +326,7 @@ const REGIONS: readonly {
     views: [["", "bottom", "from the sole"]],
     draws: ["foot"],
     on: [LEG, FOOT],
+    clear: ["left", "right", "top", "bottom"],
     filed: ["lower limb"],
   },
   {
@@ -319,7 +346,11 @@ const REGIONS: readonly {
     filed: ["back"],
   },
   {
-    name: "trunk_muscles",
+    // "trunk_muscles", retired, keyed the sphincter twice, once as the
+    // perineal muscles: one part had to go, and a figure's next version
+    // keeps every key of the one it follows, so this is an asset of its
+    // own.
+    name: "torso_muscles",
     title: "The chest's and belly's muscles, the right side",
     views: [["", "front", "from the front"]],
     draws: ["trunk"],
@@ -377,11 +408,22 @@ export const SYSTEM: System = {
     // The right's, and the right halves of those across the middle, by
     // the meshes that aren't the left's: the spinalis's one on the right
     // reaches past the middle, and its one on the left doesn't.
-    const right = all
+    const ring = all.filter((s) => s.term === RING);
+    const right = [
+      ...all.filter((s) => s.term !== RING),
+      ...ring.slice(0, 1).map((s) => ({
+        ...s,
+        side: null,
+        lies: null,
+        els: ring.flatMap((h) => h.els).sort(),
+      })),
+    ]
       .filter((s) => s.lies !== "left")
       .map((s) => ({
         ...s,
-        els: s.els.filter((el) => lyingSide(ctx.data, el) !== "left"),
+        els: s.els.filter(
+          (el) => s.term === RING || lyingSide(ctx.data, el) !== "left",
+        ),
       }));
     const bones = skeletonCensus(ctx.lists, ctx.data);
     const muscles = musclesOf(ctx, right);
@@ -392,15 +434,24 @@ export const SYSTEM: System = {
       ctx.data,
       wholes.map((m) => `Right ${m.whole}`),
     );
-    const partsOf = (ms: readonly Muscle[]): PartSpec[] =>
+    const partsOf = (
+      ms: readonly Muscle[],
+      keys: Readonly<Record<string, string>> = {},
+    ): PartSpec[] =>
       ms.map((m) => {
         const merged = m.pieces.length > 1 || PIECE.test(m.pieces[0]!.kind);
         const id = ids.get(`Right ${m.whole}`);
         const unpaired = m.pieces.every((p) => p.lies === null);
-        return partOf(keyOf(m.whole), layName(m.whole), "muscle", m.pieces, {
-          ...(merged && typeof id === "string" ? { fma: [id] } : {}),
-          ...(unpaired ? { half: "right" as const } : {}),
-        });
+        return partOf(
+          keys[m.whole] ?? keyOf(m.whole),
+          layName(m.whole),
+          "muscle",
+          m.pieces,
+          {
+            ...(merged && typeof id === "string" ? { fma: [id] } : {}),
+            ...(unpaired ? { half: "right" as const } : {}),
+          },
+        );
       });
     const skeleton = boneParts(bones);
     const kindOf = new Map(
@@ -417,7 +468,7 @@ export const SYSTEM: System = {
       ["_back", "back", "from behind"],
       ["_side", "right", "from the right side"],
     ] as const) {
-      const parts = partsOf(body);
+      const parts = partsOf(body, BODY_KEYS);
       figures.push({
         name: `muscles${suffix}`,
         spec: {
@@ -455,7 +506,7 @@ export const SYSTEM: System = {
           spec: {
             title: `${r.title}, ${how}`,
             view,
-            width: 1000,
+            width: r.width ?? 1000,
             midline: MIDLINE,
             // The pelvic floor lies within the pelvis: framed on the
             // pelvis's half, as a box round the floor cuts it square.
@@ -467,6 +518,7 @@ export const SYSTEM: System = {
                   : []),
               ],
               margin: 8,
+              ...(r.clear === undefined ? {} : { clear: r.clear }),
             },
             parts: [
               ...parts,

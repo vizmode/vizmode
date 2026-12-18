@@ -52,7 +52,7 @@ const GREAT_VESSELS = [
   "ascending aorta",
   "arch of aorta",
   "descending thoracic aorta",
-  "pulmonary arterial trunk",
+  "pulmonary trunk",
   "{side} pulmonary artery",
   "superior vena cava",
   "inferior vena cava",
@@ -74,7 +74,7 @@ const NEAR_HEART = [
   "superior vena cava",
   "{side} brachiocephalic vein",
   "brachiocephalic artery",
-  "pulmonary arterial trunk",
+  "pulmonary trunk",
   "{side} pulmonary artery",
 ];
 
@@ -437,5 +437,4 @@ export const SYSTEM: System = {
       "too small to point at, or hidden, in the figures of the region or the whole body that reach it, and with no whole keyed there to be drawn in",
     ],
   ],
-  quiet: true,
 };

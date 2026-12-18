@@ -25,7 +25,7 @@ import type { FigureSpec, PartSpec, Source } from "../anatomy.ts";
 import { MISPLACED, readGlb } from "../anatomy.ts";
 import type { Lists, Side } from "../bodyparts3d.ts";
 import { headerOf, idOf, meshesOf, sided } from "../bodyparts3d.ts";
-import { bothSides } from "../specs.ts";
+import { bothSides, meshesOfPart } from "../specs.ts";
 
 /**
  * Where BodyParts3D's halves meet across (mm, its x). The brain's two
@@ -103,8 +103,6 @@ export interface System {
   readonly terms?: Readonly<Record<string, string>>;
   /** Its Atlas parts FMA has no concept for, by key, and why. */
   readonly unnamed?: Readonly<Record<string, string>>;
-  /** Its specs don't record what a drawing found hidden (specs.ts). */
-  readonly quiet?: true;
 }
 
 /** A system with the structures its census finds. */
@@ -114,20 +112,25 @@ export interface Found extends System {
 
 // ----- BodyParts3D -------------------------------------------------------------------
 
-/**
- * Meshes the figures name by another concept than their own, each a
- * fault a figure still has, left until the figure is next drawn.
- */
-const NAMED: Readonly<Record<string, string>> = {
-  // Its header is empty. Its mirror on the left, FJ1450M, is the
-  // external anal sphincter's, and so is this.
-  FJ1450: "perineal muscle",
-  // Its header says "pulmonary trunk", a concept FMA keeps beside this.
-  FJ2966: "pulmonary arterial trunk",
-  // Their headers say "distal perforating artery".
-  FJ2058: "branch of lateral plantar artery",
-  FJ2064: "branch of lateral plantar artery",
-};
+/** Whether one concept is the other's ancestor, by each one's parents. */
+function above(
+  a: string,
+  b: string,
+  parents: ReadonlyMap<string, readonly string[]>,
+): boolean {
+  const seen = new Set<string>();
+  const queue = [...(parents.get(b) ?? [])];
+  for (let c = queue.pop(); c !== undefined; c = queue.pop()) {
+    if (c === a) {
+      return true;
+    }
+    if (!seen.has(c)) {
+      seen.add(c);
+      queue.push(...(parents.get(c) ?? []));
+    }
+  }
+  return false;
+}
 
 const concepts = new WeakMap<Lists, Map<string, string>>();
 
@@ -135,7 +138,8 @@ const concepts = new WeakMap<Lists, Map<string, string>>();
  * Each mesh's own concept, by its file id: the one its header names; for
  * a header that is empty or names none of the concepts that hold it, the
  * most specific the is-a list gives it, the one with the fewest meshes
- * (anatomy.ts's rule), else the part-of list's. On a tie, the longer
+ * (anatomy.ts's rule), else the part-of list's. On a tie, the one
+ * beneath the other in that list's tree; where neither is, the longer
  * term, which names the more specific concept.
  */
 function conceptsOf({ lists, data }: Sources): ReadonlyMap<string, string> {
@@ -144,12 +148,6 @@ function conceptsOf({ lists, data }: Sources): ReadonlyMap<string, string> {
     return had;
   }
   const out = new Map<string, string>();
-  for (const [el, term] of Object.entries(NAMED)) {
-    const fma = lists.id.get(term);
-    if (fma !== undefined) {
-      out.set(el, fma);
-    }
-  }
   const nameOf = (fma: string) => lists.name.get(fma)!;
   for (const list of [lists.isa, lists.partof]) {
     for (const [fma, els] of list) {
@@ -161,7 +159,10 @@ function conceptsOf({ lists, data }: Sources): ReadonlyMap<string, string> {
       }
     }
   }
-  for (const list of [lists.isa, lists.partof]) {
+  for (const [list, parents] of [
+    [lists.isa, isaParents(lists)],
+    [lists.partof, lists.wholes],
+  ] as const) {
     const best = new Map<string, string>();
     for (const [fma, els] of list) {
       for (const el of els) {
@@ -169,7 +170,10 @@ function conceptsOf({ lists, data }: Sources): ReadonlyMap<string, string> {
         const size = b === undefined ? Infinity : list.get(b)!.size;
         if (
           els.size < size ||
-          (els.size === size && nameOf(fma).length > nameOf(b!).length)
+          (els.size === size &&
+            (above(b!, fma, parents) ||
+              (!above(fma, b!, parents) &&
+                nameOf(fma).length > nameOf(b!).length)))
         ) {
           best.set(el, fma);
         }
@@ -476,35 +480,6 @@ export function modelStructures(data: string, model: string): Structure[] {
         node: n.name,
       };
     });
-}
-
-// ----- A part's meshes --------------------------------------------------------------
-
-/**
- * BodyParts3D's meshes a spec's part draws on a side, or on both for
- * null: those it names, or its concepts', as anatomy.ts finds them.
- */
-export function meshesOfPart(
-  lists: Lists,
-  p: PartSpec,
-  side: Side | null,
-): string[] {
-  const { elements } = p;
-  if (elements !== undefined) {
-    return [
-      ...(side !== null && "right" in elements
-        ? elements[side]
-        : bothSides(elements)),
-    ];
-  }
-  const els = (p.concepts ?? [])
-    .flatMap((c) =>
-      (side === null ? (["right", "left"] as const) : [side]).map((s) =>
-        c.replaceAll("{side}", s),
-      ),
-    )
-    .flatMap((c) => (lists.id.has(c) ? [...meshesOf(lists, c)] : []));
-  return [...new Set(els)].filter((el) => !(el in MISPLACED));
 }
 
 // ----- The census -------------------------------------------------------------------

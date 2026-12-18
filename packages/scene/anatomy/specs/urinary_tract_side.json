@@ -5,7 +5,8 @@
   "systems": ["urinary"],
   "clip": {
     "elements": ["FJ3130", "FJ3146", "FJ3147", "FJ3148", "FJ3149"],
-    "margin": 20
+    "margin": 20,
+    "clear": ["left", "right"]
   },
   "parts": [
     {
@@ -149,6 +150,11 @@
       "by": "VizMode's maintainers",
       "at": "2026-12-14",
       "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
+    },
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
     }
   ]
 }

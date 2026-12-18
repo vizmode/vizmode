@@ -256,6 +256,15 @@ export type View =
   | "medial"
   | "illustration";
 
+/** An edge of a figure's frame, as it is seen. */
+export type Edge = "left" | "right" | "top" | "bottom";
+
+/** The room left past what an edge is cleared of, at most (mm). */
+const CLEAR_GAP = 15;
+
+/** How near an edge a part reads as cut by it (mm). */
+const CLEAR_TOUCH = 3;
+
 export interface FigureSpec {
   readonly title: string;
   /**
@@ -308,6 +317,11 @@ export interface FigureSpec {
    * its socket. `window` keeps a piece of that box, as fractions of it
    * from its left and its top ([left, top, right, bottom]), to show a
    * detail of a ring, as the eye's drainage angle at its top.
+   *
+   * An edge of `clear` cuts through nothing: where the box would cut a
+   * part there, it moves out past all of the parts that lie between its
+   * other edges. So a limb's bone that runs on past the figure is cut
+   * across, by the edge its length meets, never down its length.
    */
   readonly clip?: {
     readonly parts?: readonly string[];
@@ -317,6 +331,7 @@ export interface FigureSpec {
       | readonly string[]
       | { readonly right: readonly string[]; readonly left: readonly string[] };
     readonly margin: number;
+    readonly clear?: readonly Edge[];
     readonly window?: readonly [number, number, number, number];
   };
   /** The image's width in pixels; 1000 unless said. */
@@ -1925,6 +1940,72 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
   maxX += margin;
   minY -= margin;
   maxY += margin;
+  // Each edge to clear, out past what it would cut. Moving one can bring
+  // more within the next, so round again until none moves.
+  const clear = spec.clip?.clear ?? [];
+  const gap = Math.min(margin, CLEAR_GAP);
+  for (let moved = clear.length > 0; moved;) {
+    moved = false;
+    for (const edge of clear) {
+      const sideways = edge === "left" || edge === "right";
+      const [lo, hi] = sideways ? [minY, maxY] : [minX, maxX];
+      const sign = edge === "left" || edge === "bottom" ? -1 : 1;
+      let far = -Infinity;
+      for (const part of parts) {
+        for (const m of part.meshes) {
+          const at = (k: number): [number, number] => {
+            const [u, v] = project(
+              m.pos[k * 3]!,
+              m.pos[k * 3 + 1]!,
+              m.pos[k * 3 + 2]!,
+            );
+            return sideways ? [v, sign * u] : [u, sign * v];
+          };
+          for (let t = 0; t < m.idx.length; t += 3) {
+            for (let e = 0; e < 3; e++) {
+              // A long triangle reaches past its corners within the
+              // frame, as far as where it crosses out of it.
+              const [a0, b0] = at(m.idx[t + e]!);
+              const [a1, b1] = at(m.idx[t + ((e + 1) % 3)]!);
+              if (a0 >= lo && a0 <= hi) {
+                far = Math.max(far, b0);
+              }
+              for (const line of [lo, hi]) {
+                if (a0 < line !== a1 < line) {
+                  far = Math.max(
+                    far,
+                    b0 + ((b1 - b0) * (line - a0)) / (a1 - a0),
+                  );
+                }
+              }
+            }
+          }
+        }
+      }
+      const now =
+        edge === "left"
+          ? -minX
+          : edge === "right"
+            ? maxX
+            : edge === "bottom"
+              ? -minY
+              : maxY;
+      if (far <= now - CLEAR_TOUCH) {
+        continue;
+      }
+      moved = true;
+      const to = sign * (far + gap);
+      if (edge === "left") {
+        minX = to;
+      } else if (edge === "right") {
+        maxX = to;
+      } else if (edge === "bottom") {
+        minY = to;
+      } else {
+        maxY = to;
+      }
+    }
+  }
   const window = spec.clip?.window;
   if (window !== undefined) {
     const [l, t, r, b] = window;

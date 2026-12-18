@@ -274,12 +274,12 @@
       "name": "Plantar metatarsal artery",
       "system": "oxygenated",
       "elements": {
-        "right": ["FJ2206"],
-        "left": ["FJ2096"]
+        "right": ["FJ2058", "FJ2206"],
+        "left": ["FJ2064", "FJ2096"]
       },
       "fma": {
-        "right": ["FMA43956"],
-        "left": ["FMA43956"]
+        "right": ["FMA43956", "FMA69517"],
+        "left": ["FMA43956", "FMA69517"]
       }
     },
     {
@@ -300,12 +300,12 @@
       "name": "Posterior tibial artery",
       "system": "oxygenated",
       "elements": {
-        "right": ["FJ2058", "FJ2164", "FJ2172", "FJ2179"],
-        "left": ["FJ2064", "FJ2082", "FJ2087", "FJ2089"]
+        "right": ["FJ2164", "FJ2172", "FJ2179"],
+        "left": ["FJ2082", "FJ2087", "FJ2089"]
       },
       "fma": {
-        "right": ["FMA43898", "FMA43929", "FMA43937", "FMA43940"],
-        "left": ["FMA43898", "FMA43899", "FMA43930", "FMA43938", "FMA43940"]
+        "right": ["FMA43898", "FMA43929", "FMA43937"],
+        "left": ["FMA43898", "FMA43899", "FMA43930", "FMA43938"]
       }
     },
     {
@@ -389,6 +389,11 @@
       "by": "VizMode's maintainers",
       "at": "2026-12-14",
       "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
+    },
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
     }
   ]
 }

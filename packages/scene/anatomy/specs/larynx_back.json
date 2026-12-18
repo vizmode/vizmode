@@ -7,6 +7,7 @@
     "elements": [
       "FJ2440",
       "FJ2769",
+      "FJ2770",
       "FJ2773",
       "FJ2775",
       "FJ2776",
@@ -24,6 +25,13 @@
       "system": "cartilage",
       "elements": ["FJ2440", "FJ2769"],
       "fma": ["FMA9615"]
+    },
+    {
+      "key": "epiglottis",
+      "name": "Epiglottis (the airway's lid)",
+      "system": "cartilage",
+      "elements": ["FJ2770"],
+      "fma": ["FMA55130"]
     },
     {
       "key": "left_arytenoid_cartilage",
@@ -83,11 +91,10 @@
     },
     {
       "key": "skeleton",
-      "name": "Skeleton",
-      "system": "context",
-      "behind": true,
+      "name": "Hyoid bone",
+      "system": "bone",
       "elements": ["FJ2772", "FJ3201"],
-      "fma": ["FMA23881"]
+      "fma": ["FMA52749"]
     }
   ],
   "checked": [
@@ -95,6 +102,11 @@
       "by": "VizMode's maintainers",
       "at": "2026-12-14",
       "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
+    },
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
     }
   ]
 }

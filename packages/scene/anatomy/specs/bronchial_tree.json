@@ -108,6 +108,7 @@
       "FJ2540",
       "FJ2541",
       "FJ2769",
+      "FJ2770",
       "FJ2773",
       "FJ2775",
       "FJ2776",
@@ -119,6 +120,13 @@
     "margin": 10
   },
   "parts": [
+    {
+      "key": "epiglottis",
+      "name": "Epiglottis (the airway's lid)",
+      "system": "cartilage",
+      "elements": ["FJ2770"],
+      "fma": ["FMA55130"]
+    },
     {
       "key": "larynx",
       "name": "Larynx (voice box)",
@@ -310,6 +318,11 @@
       "by": "VizMode's maintainers",
       "at": "2026-12-14",
       "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
+    },
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
     }
   ]
 }

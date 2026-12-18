@@ -9,8 +9,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import type { FigureSpec } from "./anatomy.ts";
-import { drawFigure, unseen, writeFigure } from "./anatomy.ts";
+import type { FigureSpec, PartSpec } from "./anatomy.ts";
+import { MISPLACED, drawFigure, unseen, writeFigure } from "./anatomy.ts";
+import type { Lists, Side } from "./bodyparts3d.ts";
+import { meshesOf } from "./bodyparts3d.ts";
 
 const SPECS = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -45,6 +47,33 @@ export function bothSides<T>(
     | undefined,
 ): readonly T[] {
   return v === undefined ? [] : "right" in v ? [...v.right, ...v.left] : v;
+}
+
+/**
+ * BodyParts3D's meshes a spec's part draws on a side, or on both for
+ * null: those it names, or its concepts', as anatomy.ts finds them.
+ */
+export function meshesOfPart(
+  lists: Lists,
+  p: PartSpec,
+  side: Side | null,
+): string[] {
+  const { elements } = p;
+  if (elements !== undefined) {
+    return [
+      ...(side !== null && "right" in elements
+        ? elements[side]
+        : bothSides(elements)),
+    ];
+  }
+  const els = (p.concepts ?? [])
+    .flatMap((c) =>
+      (side === null ? (["right", "left"] as const) : [side]).map((s) =>
+        c.replaceAll("{side}", s),
+      ),
+    )
+    .flatMap((c) => (lists.id.has(c) ? [...meshesOf(lists, c)] : []));
+  return [...new Set(els)].filter((el) => !(el in MISPLACED));
 }
 
 /** How a generator is run: --data, --draw [figure…], and its other flags. */
@@ -96,14 +125,14 @@ const checkedToday = () => ({
  *
  * A part that shows nowhere, hidden behind others or outside the frame,
  * is left out: it hid nothing, so the drawing is the same without it.
- * The spec records what was `hidden`, for the census, unless `quiet`.
+ * The spec records the meshes of what was `hidden`, for the census.
  * Undrawn, the parts are those the last drawing found to show.
  */
 export async function makeFigure(
   run: Run,
+  lists: Lists,
   name: string,
   made: FigureSpec,
-  quiet = false,
 ): Promise<void> {
   const had = readSpec(name);
   const regions = made.regions ?? had?.regions;
@@ -124,16 +153,12 @@ export async function makeFigure(
       spec = {
         ...spec,
         parts: spec.parts.filter((p) => !hidden.has(p.key)),
-        ...(quiet
-          ? {}
-          : {
-              hidden: spec.parts
-                .filter((p) => hidden.has(p.key))
-                .flatMap((p) => [
-                  ...bothSides(p.elements),
-                  ...bothSides(p.nodes),
-                ]),
-            }),
+        hidden: spec.parts
+          .filter((p) => hidden.has(p.key))
+          .flatMap((p) => [
+            ...meshesOfPart(lists, p, null),
+            ...bothSides(p.nodes),
+          ]),
       };
     }
     const { text, version } = writeFigure(name, figure, spec);

@@ -234,64 +234,122 @@ function keep(file: string, entries: Iterable<[string, string | null]>): void {
 }
 
 /**
- * Each concept's label in FMA itself, by id, from the EBI's Ontology
- * Lookup Service, kept in --data's fma-labels.json so a check asks once.
+ * What the EBI's Ontology Lookup Service answers, or a thrown error: a
+ * lookup that fails says nothing of FMA, so it is never kept as "none",
+ * and the check that asked fails, saying so. A 404 with the service's
+ * own word is an answer, null: it has no such thing.
  */
-export async function fmaLabels(
+async function ols(
+  what: string,
+  query: string,
+  ask: typeof fetch,
+): Promise<unknown> {
+  const failed = (why: string) =>
+    new Error(
+      `${what} could not be looked up in FMA (EBI's OLS: ${why}), which says nothing of whether FMA has it; run this again`,
+    );
+  let res: Response;
+  let body: unknown;
+  try {
+    res = await ask(`https://www.ebi.ac.uk/ols4/api/${query}`);
+    body = await res.json();
+  } catch (err) {
+    throw failed(err instanceof Error ? err.message : String(err));
+  }
+  if (
+    res.status === 404 &&
+    (body as { status?: number } | null)?.status === 404
+  ) {
+    return null;
+  }
+  if (!res.ok) {
+    throw failed(`status ${res.status}`);
+  }
+  return body;
+}
+
+/**
+ * Looks up each name a cache in --data lacks and keeps what it finds,
+ * what came before a failed lookup included.
+ */
+async function lookedUp(
+  file: string,
+  names: readonly string[],
+  look: (name: string) => Promise<string | null>,
+): Promise<Map<string, string | null>> {
+  const had = kept(file);
+  const missing = [...new Set(names)].filter((n) => !had.has(n));
+  try {
+    for (const name of missing) {
+      had.set(name, await look(name));
+    }
+  } finally {
+    if (missing.length > 0) {
+      keep(
+        file,
+        [...had].sort(([a], [b]) => a.localeCompare(b)),
+      );
+    }
+  }
+  return had;
+}
+
+/**
+ * Each concept's label in FMA itself, by id, from the EBI's Ontology
+ * Lookup Service, kept in --data's fma-labels.json so a check asks once;
+ * null for an id FMA doesn't have.
+ */
+export function fmaLabels(
   data: string,
   ids: readonly string[],
+  ask: typeof fetch = fetch,
 ): Promise<Map<string, string | null>> {
-  const file = path.join(data, "fma-labels.json");
-  const labels = kept(file);
-  const missing = ids.filter((id) => !labels.has(id));
-  for (const id of missing) {
+  return lookedUp(path.join(data, "fma-labels.json"), ids, async (id) => {
     const iri = `http://purl.org/sig/ont/fma/${id.toLowerCase()}`;
-    const res = await fetch(
-      `https://www.ebi.ac.uk/ols4/api/ontologies/fma/terms?iri=${encodeURIComponent(iri)}`,
-    );
-    const body = res.ok
-      ? ((await res.json()) as { _embedded?: { terms?: { label: string }[] } })
-      : {};
-    labels.set(id, body._embedded?.terms?.[0]?.label ?? null);
-  }
-  if (missing.length > 0) {
-    keep(file, labels);
-  }
-  return labels;
+    const body = (await ols(
+      id,
+      `ontologies/fma/terms?iri=${encodeURIComponent(iri)}`,
+      ask,
+    )) as { _embedded?: { terms?: { label: string }[] } } | null;
+    if (body === null) {
+      return null;
+    }
+    const label = body._embedded?.terms?.[0]?.label;
+    if (label === undefined) {
+      throw new Error(`EBI's OLS answered ${id} with no term and no error`);
+    }
+    return label;
+  });
 }
 
 /**
  * Each label's FMA concept, by its exact label in FMA (EBI's OLS), kept
- * in --data's fma-search.json so a figure asks once; null for none.
+ * in --data's fma-search.json so a figure asks once; null for a label
+ * FMA doesn't have.
  */
-export async function fmaByLabel(
+export function fmaByLabel(
   data: string,
   labels: readonly string[],
+  ask: typeof fetch = fetch,
 ): Promise<Map<string, string | null>> {
-  const file = path.join(data, "fma-search.json");
-  const ids = kept(file);
-  const missing = labels.filter((l) => !ids.has(l));
-  for (const label of missing) {
-    const res = await fetch(
-      `https://www.ebi.ac.uk/ols4/api/search?q=${encodeURIComponent(label)}&ontology=fma&exact=true&fieldList=label,obo_id`,
+  return lookedUp(path.join(data, "fma-search.json"), labels, async (label) => {
+    const body = (await ols(
+      `"${label}"`,
+      `search?q=${encodeURIComponent(label)}&ontology=fma&exact=true&fieldList=label,obo_id`,
+      ask,
+    )) as {
+      response?: { docs?: { label: string; obo_id: string }[] };
+    } | null;
+    const docs = body?.response?.docs;
+    if (docs === undefined) {
+      throw new Error(`EBI's OLS answered "${label}" with no list of terms`);
+    }
+    return (
+      docs
+        .find((d) => d.label.toLowerCase() === label.toLowerCase())
+        ?.obo_id.toUpperCase() ?? null
     );
-    const body = res.ok
-      ? ((await res.json()) as {
-          response?: { docs?: { label: string; obo_id: string }[] };
-        })
-      : {};
-    const doc = (body.response?.docs ?? []).find(
-      (d) => d.label.toLowerCase() === label.toLowerCase(),
-    );
-    ids.set(label, doc === undefined ? null : doc.obo_id.toUpperCase());
-  }
-  if (missing.length > 0) {
-    keep(
-      file,
-      [...ids].sort(([a], [b]) => a.localeCompare(b)),
-    );
-  }
-  return ids;
+  });
 }
 
 /**

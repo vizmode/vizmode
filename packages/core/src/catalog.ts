@@ -715,11 +715,13 @@ function names(
 /**
  * How much a word found in each column counts: a part's classes least,
  * below its own name, as what it is a kind of says less of it than
- * what it is.
+ * what it is. The title says what a figure is of, whatever else it
+ * draws: the upper arm's, of the humerus, though the shoulder blade it
+ * hangs from is as much of the drawing.
  */
 const WEIGHTS = {
   name: 6,
-  title: 5,
+  title: 5.5,
   parts: 4,
   places: 3,
   terms: 3,

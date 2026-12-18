@@ -824,9 +824,9 @@
         "FMA43930",
         "FMA43932",
         "FMA43938",
-        "FMA43940",
         "FMA43944",
-        "FMA43956"
+        "FMA43956",
+        "FMA69517"
       ]
     },
     {
@@ -1264,9 +1264,9 @@
         "FMA43929",
         "FMA43931",
         "FMA43937",
-        "FMA43940",
         "FMA43943",
-        "FMA43956"
+        "FMA43956",
+        "FMA69517"
       ]
     },
     {
@@ -1833,6 +1833,12 @@
       "by": "VizMode's maintainers",
       "at": "2026-12-14",
       "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
+    },
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
     }
-  ]
+  ],
+  "hidden": ["FJ2025"]
 }

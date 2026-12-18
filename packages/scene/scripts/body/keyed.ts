@@ -15,7 +15,13 @@
  */
 
 import { decodeLoop } from "../../src/atlas.ts";
-import type { FigureFile, FigureSpec, PartSpec, View } from "../anatomy.ts";
+import type {
+  Edge,
+  FigureFile,
+  FigureSpec,
+  PartSpec,
+  View,
+} from "../anatomy.ts";
 import { drawFigure } from "../anatomy.ts";
 import type { Lists, Side } from "../bodyparts3d.ts";
 import { capital, idOf, meshesOf, sided, snake } from "../bodyparts3d.ts";
@@ -337,7 +343,7 @@ const LAY: readonly (
   [/^wall of (right|left) atrium$/, "$1 atrium"],
   [/^(right|left) main bronchus proper$/, "$1 main bronchus"],
   [/^(.*) bronchial tree$/, "$1 bronchus"],
-  [/^pulmonary arterial trunk$/, "Pulmonary trunk"],
+  [/^epiglottis$/, "Epiglottis (the airway's lid)", "epiglottis"],
   [/^arch of aorta$/, "Aortic arch"],
   [/^celiac artery$/, "Celiac trunk"],
   [/^hepatic portal vein$/, "Portal vein"],
@@ -472,6 +478,24 @@ export interface FigureDef {
    * or the part-of regions whose bones.
    */
   readonly context?: readonly string[];
+  /** Bones that are its anatomy, not its backdrop. */
+  readonly bones?: readonly BonesDef[];
+  /** The frame's edges that cut through nothing (anatomy.ts's `clear`). */
+  readonly clear?: readonly Edge[];
+}
+
+/**
+ * Bones drawn as one part like any other, in bone's color, at their true
+ * depth among the rest: those a figure is about, as the hyoid the larynx
+ * hangs from, or the ribs the kidneys lie under.
+ */
+interface BonesDef {
+  /** The part-of regions whose bones. */
+  readonly of: readonly string[];
+  readonly key: string;
+  readonly name: string;
+  /** Its concept, by its term. */
+  readonly term: string;
 }
 
 /** A concept keyed as one part (FigureDef's fold). */
@@ -706,12 +730,12 @@ function viewOn(view: View, side: Side | null): View {
 /** FMA's skeletal system, the context part's concept. */
 const SKELETON = "FMA23881";
 
-/** The context part: the bones of these regions, drawn faint behind. */
-function contextPart(
+/** The meshes of these regions' bones. */
+function bonesIn(
   src: Source,
   regions: readonly string[],
   side: Side | null,
-): PartSpec | null {
+): string[] {
   const els = new Set<string>();
   const skeleton = bones(src.ctx.lists, src.ctx.data);
   for (const r of regions.flatMap((r0) => onSide(r0, side))) {
@@ -727,17 +751,45 @@ function contextPart(
       }
     }
   }
-  if (els.size === 0) {
-    return null;
-  }
-  return {
-    key: "skeleton",
-    name: "Skeleton",
-    system: "context",
-    behind: true,
-    elements: [...els].sort(),
-    fma: [SKELETON],
-  };
+  return [...els].sort();
+}
+
+/**
+ * A figure's bones on one side: those drawn faint behind it all, to
+ * place it by, and those that are its anatomy.
+ */
+function boneParts(
+  src: Source,
+  def: FigureDef,
+  side: Side | null,
+): (PartSpec & { readonly elements: readonly string[] })[] {
+  return [
+    ...(def.context === undefined
+      ? []
+      : [
+          {
+            key: "skeleton",
+            name: "Skeleton",
+            system: "context",
+            behind: true,
+            elements: bonesIn(src, def.context, side),
+            fma: [SKELETON],
+          },
+        ]),
+    ...(def.bones ?? []).map(({ of, key, name, term }) => {
+      const fma = src.ctx.lists.id.get(term);
+      if (fma === undefined) {
+        throw new Error(`${def.name}: no concept is "${term}"`);
+      }
+      return {
+        key,
+        name,
+        system: "bone",
+        elements: bonesIn(src, of, side),
+        fma: [fma],
+      };
+    }),
+  ].filter((p) => p.elements.length > 0);
 }
 
 /** One side's structures, each drawn as a part of its own, to measure. */
@@ -756,14 +808,16 @@ async function measure(
     def.frame === undefined
       ? drawn
       : drawn.filter((s) => within(src, s, def.frame!, side));
-  const context =
-    def.context === undefined ? null : contextPart(src, def.context, side);
   const spec: FigureSpec = {
     title: def.title,
     view: viewOn(def.view, side),
     ...(def.width === undefined ? {} : { width: def.width }),
     ...(def.height === undefined ? {} : { height: def.height }),
-    clip: { elements: frame.flatMap((s) => s.els), margin: def.margin },
+    clip: {
+      elements: frame.flatMap((s) => s.els),
+      margin: def.margin,
+      ...(def.clear === undefined ? {} : { clear: def.clear }),
+    },
     parts: [
       ...drawn.map((s): PartSpec => ({
         key: s.id,
@@ -772,7 +826,7 @@ async function measure(
         elements: s.els,
         fma: [s.fma],
       })),
-      ...(context === null ? [] : [context]),
+      ...boneParts(src, def, side),
     ],
   };
   const figure = await drawFigure(def.name, spec, src.ctx.data);
@@ -1091,21 +1145,18 @@ async function specOf(def: FigureDef, src: Source): Promise<FigureSpec> {
       .flatMap((s) => s.els)
       .sort(),
   );
-  const contexts = sides.map((side) =>
-    def.context === undefined ? null : contextPart(src, def.context, side),
-  );
-  const context: PartSpec | null =
-    contexts[0] == null
-      ? null
-      : def.sides === true
-        ? {
-            ...contexts[0],
-            elements: {
-              right: contexts[0].elements as string[],
-              left: (contexts[1]?.elements ?? []) as string[],
-            },
-          }
-        : contexts[0];
+  const [near, far] = sides.map((side) => boneParts(src, def, side));
+  const ossa = near!.map((p): PartSpec => ({
+    ...p,
+    ...(def.sides === true
+      ? {
+          elements: {
+            right: p.elements,
+            left: far!.find((q) => q.key === p.key)?.elements ?? [],
+          },
+        }
+      : {}),
+  }));
   return {
     title: def.title,
     view: def.view,
@@ -1120,8 +1171,9 @@ async function specOf(def: FigureDef, src: Source): Promise<FigureSpec> {
           ? { right: frames[0]!, left: frames[1]! }
           : frames[0]!,
       margin: def.margin,
+      ...(def.clear === undefined ? {} : { clear: def.clear }),
     },
-    parts: [...parts, ...(context === null ? [] : [context])],
+    parts: [...parts, ...ossa],
   };
 }
 

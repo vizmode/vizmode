@@ -192,7 +192,7 @@
       "name": "Pulmonary trunk",
       "system": "deoxygenated",
       "elements": ["FJ2966"],
-      "fma": ["FMA8615"]
+      "fma": ["FMA8612"]
     },
     {
       "key": "right_brachiocephalic_vein",
@@ -443,6 +443,11 @@
       "by": "VizMode's maintainers",
       "at": "2026-12-14",
       "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
+    },
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
     }
   ]
 }

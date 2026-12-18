@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { suite, test } from "node:test";
 import { tempDirSync } from "../../host-local/test/temp.ts";
+import type { Edge, FigureSpec } from "../scripts/anatomy.ts";
 import {
   aboveOf,
   bandMesh,
@@ -13,6 +14,7 @@ import {
   transformOf,
 } from "../scripts/anatomy.ts";
 import type { Lists } from "../scripts/bodyparts3d.ts";
+import { checkTerms, fmaByLabel, fmaLabels } from "../scripts/bodyparts3d.ts";
 import { nodeTerm, structuresUnder } from "../scripts/body/common.ts";
 import { wholeOf } from "../scripts/body/muscles.ts";
 import { cordLevel } from "../scripts/body/nervous.ts";
@@ -92,7 +94,7 @@ const FIGURES = {
     "foot_muscles",
     "neck_muscles",
     "back_muscles",
-    "trunk_muscles",
+    "torso_muscles",
     "pelvic_floor_muscles",
   ],
   knee: ["knee_joint", "knee_joint_side", "knee_menisci", "knee_cruciates"],
@@ -526,6 +528,9 @@ void suite("the systems' generator", () => {
     // Two meshes, one across the middle: one structure, unpaired.
     obj("E7", "Vein", 5, 9);
     obj("E8", "Vein", -4, 9);
+    // No header name, and a tie: the concept beneath the other, though
+    // its term is the shorter.
+    obj("E9", "", -14, -3);
     const names: [string, string][] = [
       ["F1", "segment of neuraxis"],
       ["F2", "cerebellum"],
@@ -535,14 +540,19 @@ void suite("the systems' generator", () => {
       ["F6", "right putamen"],
       ["F7", "pineal body"],
       ["F8", "vein"],
+      ["F9", "superficial perineal muscle"],
+      ["F10", "external anal sphincter"],
     ];
     const lists: Lists = {
       name: new Map(names),
       id: new Map(names.map(([a, b]) => [b, a])),
-      kids: new Map([["F1", ["F2", "F4", "F5", "F6"]]]),
+      kids: new Map([
+        ["F1", ["F2", "F4", "F5", "F6"]],
+        ["F9", ["F10"]],
+      ]),
       wholes: new Map(),
       isa: new Map([
-        ["F1", new Set(["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8"])],
+        ["F1", new Set(["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8", "E9"])],
         ["F2", new Set(["E1", "E2"])],
         // A tie on "most specific": the header names the pons.
         ["F4", new Set(["E3"])],
@@ -551,6 +561,8 @@ void suite("the systems' generator", () => {
         ["F6", new Set()],
         ["F7", new Set(["E6"])],
         ["F8", new Set(["E7", "E8"])],
+        ["F9", new Set(["E9"])],
+        ["F10", new Set(["E9"])],
       ]),
       partof: new Map(),
     };
@@ -565,7 +577,150 @@ void suite("the systems' generator", () => {
         ["right putamen", "right", "right", "F6", ["E5"]],
         ["pineal body", null, null, "F7", ["E6"]],
         ["vein", null, null, "F8", ["E7", "E8"]],
+        ["external anal sphincter", null, "right", "F10", ["E9"]],
       ],
     );
+  });
+
+  void test("the external anal sphincter is one part, named as it is, and drawn once", () => {
+    for (const [name, key] of [
+      ["muscles", "perineal"],
+      ["muscles_back", "perineal"],
+      ["torso_muscles", "external_anal_sphincter"],
+    ] as const) {
+      const parts = asset(name).parts.filter((p) =>
+        (p.terms?.["fma"] ?? []).includes("FMA21930"),
+      );
+      assert.deepEqual(
+        parts.map((p) => p.key),
+        [key],
+        name,
+      );
+      assert.match(parts[0]!.name, /^External anal sphincter/);
+    }
+    // The one it replaces drew it twice, once as the perineal muscles.
+    assert.equal(asset("trunk_muscles").standing, "retired");
+  });
+
+  void test("the hyoid is the larynx's own bone, before the epiglottis and behind it", () => {
+    const area = (name: string, key: string) => {
+      const part = asset(name).body.parts.find((p) => p.key === key)!;
+      let a = 0;
+      for (const enc of part.d) {
+        const q = decodeLoop(enc);
+        for (const [i, u] of q.entries()) {
+          const v = q[(i + 1) % q.length]!;
+          a += (u[0] * v[1] - v[0] * u[1]) / 2;
+        }
+      }
+      return Math.abs(a);
+    };
+    for (const name of ["larynx", "larynx_back"]) {
+      const bone = asset(name).parts.find((p) => p.key === "skeleton")!;
+      assert.equal(bone.name, "Hyoid bone");
+      assert.equal(bone.system, "bone");
+      assert.deepEqual(bone.terms, { fma: ["FMA52749"] });
+    }
+    assert.ok(area("larynx", "skeleton") > area("larynx_back", "skeleton"));
+    assert.ok(area("larynx", "epiglottis") < area("larynx_back", "epiglottis"));
+  });
+
+  void test("an edge a figure clears cuts through no part", () => {
+    const at = new URL("../anatomy/specs/", import.meta.url);
+    let cleared = 0;
+    for (const f of fs.readdirSync(at)) {
+      const spec = JSON.parse(
+        fs.readFileSync(new URL(f, at), "utf8"),
+      ) as FigureSpec;
+      const clear = spec.clip?.clear ?? [];
+      const { body } = asset(f.replace(/\.json$/, ""));
+      for (const half of [
+        body,
+        ...(body.left === undefined ? [] : [body.left]),
+      ]) {
+        const edges = {
+          left: [0, 0],
+          right: [0, half.width],
+          top: [1, 0],
+          bottom: [1, half.height],
+        } satisfies Record<Edge, [0 | 1, number]>;
+        for (const edge of clear) {
+          const [axis, line] = edges[edge];
+          for (const p of half.parts) {
+            const points = p.d.flatMap((enc) => [...decodeLoop(enc)]);
+            assert.ok(
+              points.every(
+                (q) => Math.abs((axis === 0 ? q[0] : q[1]) - line) > 2,
+              ),
+              `${f}: ${p.key} is cut by the ${edge} edge`,
+            );
+          }
+          cleared++;
+        }
+      }
+    }
+    assert.ok(cleared > 0);
+  });
+
+  void test("a figure's next version keeps every key of the one it follows", () => {
+    const kept = new URL("../anatomy/kept/", import.meta.url);
+    for (const name of fs.readdirSync(kept)) {
+      const now = asset(name);
+      const old = new URL(`${name}/${now.follows}.json`, kept);
+      if (now.follows !== undefined && fs.existsSync(old)) {
+        const had = JSON.parse(fs.readFileSync(old, "utf8")) as Figure;
+        const keys = now.parts.map((p) => p.key);
+        assert.deepEqual(
+          had.parts.map((p) => p.key).filter((k) => !keys.includes(k)),
+          [],
+          name,
+        );
+      }
+    }
+  });
+
+  void test("only FMA's own answer is kept as none; a failed lookup fails, saying so", async () => {
+    const data = tempDirSync("vizmode-fma-");
+    const file = path.join(data, "fma-labels.json");
+    const answers = new Map<string, [number, unknown]>([
+      ["fma1", [200, { _embedded: { terms: [{ label: "Heart" }] } }]],
+      ["fma2", [404, { status: 404 }]],
+      ["fma3", [503, { status: 503 }]],
+    ]);
+    const asked: string[] = [];
+    const ask = ((url: string) => {
+      const id = /fma\d+$/.exec(decodeURIComponent(url))![0];
+      asked.push(id);
+      const [status, body] = answers.get(id)!;
+      return Promise.resolve(new Response(JSON.stringify(body), { status }));
+    }) as typeof fetch;
+    await assert.rejects(
+      fmaLabels(data, ["FMA1", "FMA2", "FMA3"], ask),
+      /FMA3 could not be looked up in FMA \(EBI's OLS: status 503\)/,
+    );
+    assert.deepEqual(JSON.parse(fs.readFileSync(file, "utf8")), {
+      FMA1: "Heart",
+      FMA2: null,
+    });
+    // A page with no JSON, as a proxy's, and no network say nothing either.
+    await assert.rejects(
+      fmaLabels(data, ["FMA3"], () =>
+        Promise.resolve(new Response("<html>", { status: 404 })),
+      ),
+      /could not be looked up/,
+    );
+    await assert.rejects(
+      fmaByLabel(data, ["Heart"], () => Promise.reject(new Error("offline"))),
+      /"Heart" could not be looked up in FMA \(EBI's OLS: offline\)/,
+    );
+    const none = await fmaByLabel(data, ["Left fovea"], () =>
+      Promise.resolve(Response.json({ response: { docs: [] } })),
+    );
+    assert.equal(none.get("Left fovea"), null);
+    // What is kept is not asked again.
+    assert.deepEqual(await checkTerms(data, new Map([["FMA2", "coccyx"]])), [
+      'FMA2 ("coccyx") is not in FMA',
+    ]);
+    assert.deepEqual(asked, ["fma1", "fma2", "fma3"]);
   });
 });

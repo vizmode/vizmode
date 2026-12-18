@@ -27,6 +27,19 @@ const LOBES: readonly (readonly [string, string, string])[] = [
   ["lower lobe of left lung", "left_lower_lobe", "left lower lobe"],
 ];
 
+/**
+ * The bone the larynx hangs from, its body before the epiglottis. Its
+ * key is the one it had when it was drawn as the faint skeleton behind
+ * the larynx, as a figure's next version keeps every key of the one it
+ * follows (notebooks/assets.md).
+ */
+const HYOID = {
+  of: ["hyoid bone"],
+  key: "skeleton",
+  name: "Hyoid bone",
+  term: "hyoid bone",
+};
+
 /** Its figures. */
 export const FIGURES: readonly FigureDef[] = [
   {
@@ -35,7 +48,6 @@ export const FIGURES: readonly FigureDef[] = [
     view: "front",
     regions: ["thorax", "neck"],
     include: ["*"],
-    exclude: ["epiglottis"],
     tissues: ["airway", "cartilage"],
     fold: [
       {
@@ -69,7 +81,7 @@ export const FIGURES: readonly FigureDef[] = [
     regions: ["thorax"],
     beside: ["heart"],
     include: [
-      "pulmonary arterial trunk",
+      "pulmonary trunk",
       "{side} pulmonary artery",
       "{side} superior pulmonary vein",
       "{side} inferior pulmonary vein",
@@ -99,24 +111,24 @@ export const FIGURES: readonly FigureDef[] = [
     title: "The larynx (voice box), from the front",
     view: "front",
     regions: ["neck"],
-    include: ["laryngeal cartilage", "trachea"],
+    include: ["laryngeal cartilage", "epiglottis", "trachea"],
     tissues: ["cartilage", "airway"],
-    frame: ["laryngeal cartilage"],
+    frame: ["laryngeal cartilage", "epiglottis"],
     margin: 8,
     keyed: 0,
-    context: ["hyoid bone"],
+    bones: [HYOID],
   },
   {
     name: "larynx_back",
     title: "The larynx (voice box), from behind",
     view: "back",
     regions: ["neck"],
-    include: ["laryngeal cartilage", "trachea"],
+    include: ["laryngeal cartilage", "epiglottis", "trachea"],
     tissues: ["cartilage", "airway"],
-    frame: ["laryngeal cartilage"],
+    frame: ["laryngeal cartilage", "epiglottis"],
     margin: 8,
     keyed: 0,
-    context: ["hyoid bone"],
+    bones: [HYOID],
   },
   {
     name: "diaphragm",
@@ -151,12 +163,7 @@ export const SYSTEM: System = {
   figures(ctx) {
     return keyedFigures(ctx, "lungs", FIGURES);
   },
-  leftOut: [
-    [
-      /^epiglottis$/,
-      "missed: its mesh (FJ2770) was read as the pharynx's when the larynx's figures were drawn, which should have it when next drawn",
-    ],
-  ],
+  leftOut: [],
   /**
    * The Atlas names its nodes by UBERON (its crosswalk, node to term).
    * Each is the UBERON term's FMA cross-reference, or where UBERON gives
@@ -178,5 +185,4 @@ export const SYSTEM: System = {
     FMA7370: "Upper lobe of left lung",
     FMA7371: "Lower lobe of left lung",
   },
-  quiet: true,
 };

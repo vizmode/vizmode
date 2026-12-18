@@ -401,5 +401,9 @@
       "at": "2026-12-14",
       "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
     }
+  ],
+  "hidden": [
+    "VH_M_intervertebral_disk_of_fourth_lumbar_vertebra",
+    "VH_M_intervertebral_disk_of_third_lumbar_vertebra"
   ]
 }
