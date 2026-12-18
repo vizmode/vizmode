@@ -103,6 +103,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "tusks",
     "tears",
     "udder",
+    "ruminates",
     "modeled",
     "muzzleEnd",
     "noseColor",
@@ -1048,6 +1049,23 @@ export const PLAN_PARTS: Readonly<
     ["underside", "belly"],
     ["haunch", "haunch"],
     ["udder", "udder"],
+    // Its flank laid open, or one stomach's lining up close.
+    ["esophagus", "esophagus"],
+    ["rumen", "rumen (first stomach)"],
+    ["gas", "gas in the rumen"],
+    ["mat", "floating mat of feed"],
+    ["fluid", "fluid in the rumen"],
+    ["papillae", "papillae of the lining"],
+    ["reticulum", "reticulum (second stomach)"],
+    ["honeycomb", "honeycomb lining"],
+    ["omasum", "omasum (third stomach)"],
+    ["leaves", "leaves of the omasum"],
+    ["abomasum", "abomasum (fourth stomach)"],
+    ["stomachFolds", "folds of the abomasum"],
+    ["glands", "gastric glands"],
+    ["smallIntestine", "small intestine"],
+    ["feed", "mouthful of feed"],
+    ["cud", "cud"],
     ["tail", "tail"],
     ["legFront", "foreleg"],
     ["legBack", "hind leg"],
@@ -2861,7 +2879,13 @@ export const PLAN_SHOWS: Readonly<
 > = {
   // An open mouth shows the tongue and the tusks; only a modeled body
   // opens it.
-  Quadruped: [{ mouth: 1 }, { cheeks: 1 }],
+  Quadruped: [
+    { mouth: 1 },
+    { cheeks: 1 },
+    { section: true, digest: 1 },
+    { section: true, digest: 2 },
+    { organ: "abomasum" },
+  ],
   Serpent: [
     { mood: "alert" },
     { mood: "striking" },

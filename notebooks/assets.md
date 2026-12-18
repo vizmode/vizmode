@@ -3606,29 +3606,29 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 261 things a child (118), a school student (91), a biology student (22), a farmer (18) and a pet owner (12) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 265 things a child (120), a school student (92), a biology student (22), a farmer (19) and a pet owner (12) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 74 | 195 |
+| found first, with every part and motion | 74 | 200 |
 | found, but not first | 22 | 9 |
 | drawn, but not found | 16 | 3 |
-| drawn, but without a part or a motion asked of it | 29 | 15 |
+| drawn, but without a part or a motion asked of it | 33 | 14 |
 | not drawn | 120 | 39 |
 
-Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below) and twenty-five for the viruses ("viruses, and how one infects a cell", below), each before any of its kind was drawn. One of the 195 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
+Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below) and twenty-five for the viruses ("viruses, and how one infects a cell", below), each before what it asks for was drawn. One of the 200 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 195.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 62 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers and seven about viruses, each written before any of its kind was drawn:
+**How far to trust the 200.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 64 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs and seven about viruses, each written before what it asks for was drawn:
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 23 | 44 |
+| found first, with every part and motion | 23 | 46 |
 | found, but not first | 5 | 9 |
 | drawn, but not found | 2 | 1 |
-| drawn, but without a part or a motion asked of it | 11 | 8 |
+| drawn, but without a part or a motion asked of it | 13 | 8 |
 | not drawn | 21 | 0 |
 
-That is 71% found first, against 75% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 21 in 62, against 121 in 261. (One of the 21 came by the same later change to the search.)
+That is 72% found first, against 75% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 23 in 64, against 126 in 265. (One of the 23 came by the same later change to the search.)
 
 **Search.** Most of what was drawn and not found was said in words no entry held.
 
@@ -3713,7 +3713,7 @@ Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach 
 | Jointed plates that roll up; a soft body in a borrowed shell; a jointed body under three lobes; a coiled shell with arms; a winged reptile; eight stubby legs | pill bug, hermit crab, trilobite, ammonite, Pteranodon, tardigrade | 6 |
 | A pearl in an oyster's mantle; a lizard whose tail comes off | pearl oyster; a gecko | 2 |
 
-**Drawn, and still without what is asked:** a cow's four stomachs; a feather's parts; a hen laying; a pigeon's head held still as it walks; a young sea turtle and a young salmon; an axolotl's leg growing again; the insides of a frog, a bony fish and a squid; the filaments of a fish's gill; a jellyfish's stinging cells and its polyp; an amoeba taking in its food.
+**Drawn, and still without what is asked:** a feather's parts; a hen laying; a pigeon's head held still as it walks; a young sea turtle and a young salmon; an axolotl's leg growing again; the insides of a frog, a bony fish and a squid; the filaments of a fish's gill; a jellyfish's stinging cells and its polyp; an amoeba taking in its food.
 
 **Drawn, and not found:** a starfish's water vessels, how a leaf makes food, how roots take up water, monkeys swinging through trees. Each is asked by what happens, in words no part has, and the section that shows where it happens doesn't show it happening, so the index of what each drawing can do (under the cell form, below) has no motion for it. "Parts of a flower" is the fifth: every flowering plant answers it alike, and the five given name no part a pistil.
 
@@ -4084,6 +4084,37 @@ Of the 236 questions, 175 are found first: five more, the four new ones and "how
 - The young: a grasshopper's nymphs, which are small adults without wings, and a flea's larva and cocoon. `stage` is refused, as for any insect whose young are not drawn.
 - The cricket: its wings lie flat on its back, and it needs the file and scraper on them.
 - A locust's ear, on the first ring of its abdomen.
+
+## 2026-12-18: A cow's four stomachs (#240)
+
+"How a cow digests grass" found a cow with nothing inside. Four questions were added before this was drawn, and two to those held out.
+
+**Which side is seen.** A side view puts the near side in front, and only one side shows all four. The rumen fills the left of the body, so from the left it hides the rest. From the right, the omasum and the abomasum are in front of it and the reticulum ahead of it. So `section` opens the right flank, and the cow faces right. Facing left is refused, since a mirrored cow would have its stomachs on the wrong sides. The species' notes say which side it is, and that the liver and most of the gut, which also lie there, are left out.
+
+**Drawn by volume** (`scene/src/quadruped-stomachs.ts`). An ox's four were measured to hold 62.4, 10.0, 15.0 and 12.6 percent of the whole. Each is drawn as an ellipsoid of its share, so the round omasum looks large beside the rumen: with a quarter of its volume, a ball is still more than six tenths as wide. A test holds the omasum and the reticulum to each other by their cube roots.
+
+| | From a source read | Judged |
+| --- | --- | --- |
+| Sizes | The four shares (U.S. Department of Agriculture, 1923). Extension pages give others: 84 percent for the first two together, 12 and 4 (Mississippi State) | How deep each is for its length, and that the rumen is 0.6 as wide as deep |
+| Where they lie | Rumen and reticulum fill the left; omasum and abomasum to the right of their front part, the abomasum below, near the midline (University of Minnesota, veterinary anatomy). The reticulum against the diaphragm (Mississippi State), near the heart (Minnesota Extension) and just over the end of the breastbone (USDA) | How far forward and back each reaches. No source read gives it by the ribs |
+| Linings | Papillae like fingers; six-sided cells; leaves like a book's pages; glands, in the abomasum alone (Minnesota, both) | How many, how long, and how large beside each other. The four close-ups are at no one scale |
+| The way | Down to the rumen, up as cud, down to the reticulum, on to the omasum, the abomasum and by the pylorus to the gut (Mississippi State, Alaska Fairbanks) | The turns it makes in the rumen, and the step of `digest` each stage takes: solid feed is up to 48 hours in the rumen, and no step is in proportion |
+
+**The way feed takes.** `digest` is one mouthful's whole way, and rests on whole numbers: 0 nothing eaten, 1 in the rumen, 2 the cud in the mouth being chewed, 3 down again into the reticulum, 4 among the omasum's leaves, 5 in the abomasum, 6 into the gut. The jaw chews from 1.6 to 2.4, so it works on the way to 2 and on the way from it, and at 2 itself it is down, so a still shows it chewing. Each stage leaves a line behind it with an arrow, so a still shows the way as well: three lines lie side by side in the esophagus, down, up and down. The mouthful is `feed`, and `cud` while it comes up and is chewed. Its blades are long at first and short once chewed. In the rumen it passes behind the stomachs in front of it.
+
+**The linings.** `organ` draws one alone and up close, as a plant's does, for a node beside the cow.
+
+**What was here is as it was.** The cow standing, its box, opened or not, and 1,918 drawings are the same to six places: every species and kept version of eleven body plans, the quadrupeds among them, in up to eleven looks each. The published cow is kept.
+
+**Measured.** Of the 265 questions, 200 are found first: five more, the four new ones and "how a cow digests grass". None of the body's 161 changed its answer. The questions held out were read once, at the end: 46 of 64, both new ones among them, and 29 of the body's 45, as before. They were counted again, with nothing changed for them, when `digest` was given its whole-numbered stops and this was set on the viruses. Three of the questions, one held out, had named their motion by `digest` alone, which is refused without `section`, and were given both. No rule of the search was changed.
+
+**What read wrong, and was put right.**
+
+- _A mouthful in the rumen was drawn over the abomasum,_ as if it were in it.
+- _The close-ups changed color with the theme._ They keep their own, as the body's tissues do.
+- _The second way down cut across the neck,_ its side lane taken backward.
+
+**Left out.** Other animals that chew the cud, which need only `ruminates` and their own sources; a calf, whose milk goes past the first stomachs; the groove that takes it there; gas belched up.
 
 ## 2026-12-18: an entry's conditions (#240)
 

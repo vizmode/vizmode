@@ -136,6 +136,30 @@ export const QUESTIONS: readonly Question[] = [
     "rumen reticulum omasum abomasum",
     "section",
   ),
+  q(
+    "child",
+    "farm",
+    "how many stomachs does a cow have",
+    "cow",
+    "rumen reticulum omasum abomasum",
+  ),
+  q(
+    "child",
+    "farm",
+    "why do cows chew their cud",
+    "cow",
+    "cud",
+    "section=true digest",
+  ),
+  q("farmer", "farm", "what does the rumen do", "cow", "rumen", "section"),
+  q(
+    "school",
+    "farm",
+    "how grass moves through a cow's stomachs",
+    "cow",
+    "rumen abomasum",
+    "section=true digest",
+  ),
   q("farmer", "farm", "how milk comes out of a cow", "cow", "udder"),
   q(
     "farmer",
@@ -2118,4 +2142,13 @@ export const HELD_OUT: readonly Question[] = [
     "copies",
     "infect",
   ),
+  // ----- A cow's stomachs, written before they were drawn
+  q(
+    "farmer",
+    "farm",
+    "the honeycomb in a cow's stomach",
+    "cow",
+    "reticulum honeycomb",
+  ),
+  q("child", "farm", "cow chewing cud", "cow", "cud", "section=true digest"),
 ];

@@ -55,6 +55,8 @@ import {
 import { clamp, cycle, lerp, smoothstep } from "./kit.ts";
 import * as P from "./path.ts";
 import { capsule, dense, tube, woolly } from "./limb.ts";
+import type { StomachFrame } from "./quadruped-stomachs.ts";
+import { stomachsOf } from "./quadruped-stomachs.ts";
 import { twoBone } from "./skeleton.ts";
 import * as libm from "./libm.ts";
 
@@ -166,6 +168,8 @@ export interface Modeled {
   readonly open: number;
   /** How the forelegs come down; folded, or for paws ahead, unless given. */
   readonly forelegs?: (typeof FORELEGS)[number];
+  /** Its right flank laid open on its four stomachs, and how far feed has gone. */
+  readonly stomachs?: { readonly digest: number };
 }
 
 /** What of a Quadruped's build the modeled body reads. */
@@ -2734,11 +2738,43 @@ export function drawModeled(
   if (b.mane === "ruff") {
     out.push(ruffMane(b, onHead, body.on, r.ground));
   }
+  const cut =
+    m.stomachs === undefined
+      ? null
+      : stomachsOf(stomachFrame(b, r, line, trunkPts), m.stomachs.digest);
+  if (cut !== null) {
+    out.push(...cut.inside);
+  }
   out.push(...head.face, ...head.over);
   if (b.mane === "crest") {
     out.push(crestMane(b, line, widths, onHead));
   }
+  if (cut !== null) {
+    out.push(...cut.over);
+  }
   return out;
+}
+
+/** The body its stomachs lie in, as quadruped-stomachs.ts reads it. */
+function stomachFrame(
+  b: ModeledBuild,
+  r: ModeledRig,
+  neck: readonly Vec[],
+  trunk: readonly Vec[],
+): StomachFrame {
+  const h = headFrame(b, r);
+  const f = faceOf(b);
+  const { rx, ry } = r.trunk;
+  const x = 0.5 * f.F;
+  return {
+    at: (along, up) => onTrunk(r, (along * ry) / rx, up),
+    D: ry,
+    trunk,
+    neck,
+    lips: headPoint(h, [0.94 * f.F, lipAt(f, 0.94 * f.F)]),
+    molars: headPoint(h, [x, lipAt(f, x)]),
+    throat: headPoint(h, [0.08, -0.16]),
+  };
 }
 
 /** Humps of fat standing on the back, one in the middle or two. */

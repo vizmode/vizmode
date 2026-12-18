@@ -22,6 +22,7 @@ export const MOTION_WORDS: Readonly<
     ["lick", "lick licking"],
     ["sniff", "sniff sniffing smelling"],
     ["cheeks", "hoard hoarding storing"],
+    ["digest", "digest digesting digestion chew chewing ruminating rumination"],
   ],
   Avian: [
     ["stride", "walk walking gait"],
@@ -303,7 +304,7 @@ export const SPECIES_MOTIONS: Readonly<
   common_wasp: ["Insect", 0, 1, 2],
   common_wheat: ["Plant", 0, 1, 2],
   common_whelk: ["Gastropod", 0, 1],
-  cow: ["Quadruped", 0, 1, 6, 7, 8],
+  cow: ["Quadruped", 0, 1, 6, 7, 8, 10],
   desert_locust: ["Insect", 0, 1, 2, 4],
   dodo: ["Avian", 0, 1, 2, 4, 5],
   dog: ["Quadruped", 0, 1, 3, 6, 7, 8],

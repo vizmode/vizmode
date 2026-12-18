@@ -95,6 +95,7 @@ import {
   headDepth,
   modeledAnchors,
 } from "./quadruped-modeled.ts";
+import { LINING, STOMACHS, chewing, liningOf } from "./quadruped-stomachs.ts";
 import { checkReaches, reachPoints, reachProp, turning } from "./posing.ts";
 import { gaitPhase, twoBone } from "./skeleton.ts";
 import { suggest } from "./suggest.ts";
@@ -3529,6 +3530,11 @@ export function quadrupedBounds(
   return k === 1 ? box : [box[0] * k, box[1] * k, box[2] * k, box[3] * k];
 }
 
+/** A modeled body with its mouth shut and its flank whole. */
+function closed({ stomachs: _, ...m }: Modeled): Modeled {
+  return { ...m, open: 0 };
+}
+
 /**
  * A modeled body's box: what it draws standing, calm and alert, its tail
  * still, so a pose or a mood never moves it.
@@ -3550,7 +3556,7 @@ function modeledBounds(
           lick: 0,
           sniff: 0,
           feeling: { unease: 0, alert, pant: 0 },
-          modeled: { ...b.modeled, open: 0 },
+          modeled: closed(b.modeled),
         },
         "box",
       ),
@@ -3628,6 +3634,8 @@ const props = z.object({
   tusks: z.boolean().default(false),
   tears: z.boolean().default(false),
   udder: z.boolean().default(false),
+  /** It chews the cud: it has the four stomachs `section` shows. */
+  ruminates: z.boolean().default(false),
   /**
    * The body modeled as one outline (quadruped-modeled.ts), and what
    * only that body draws.
@@ -3716,6 +3724,12 @@ const props = z.object({
   howl: z.number().min(0).max(1).default(0),
   joints: z.record(z.string(), z.number()).default({}),
   facing: z.enum(["right", "left"]).default("right"),
+  /** The right flank of one that ruminates laid open on its stomachs. */
+  section: z.boolean().default(false),
+  /** How far a mouthful has gone through them, 0 to 6; DIGEST has the stops. */
+  digest: z.number().min(0).max(6).default(0),
+  /** One stomach's lining, up close, in place of the animal. */
+  organ: z.enum(STOMACHS).optional(),
 });
 
 type Props = z.infer<typeof props>;
@@ -3834,6 +3848,7 @@ const MODELED_ONLY: readonly (readonly [string, (p: Props) => boolean])[] = [
   ["mouth", (p) => p.mouth !== undefined],
   ["howl", (p) => p.howl !== 0],
   ["underside", (p) => p.underside !== "band"],
+  ["ruminates", (p) => p.ruminates],
 ];
 
 /**
@@ -3883,6 +3898,53 @@ function refuseUnmodeled(p: Props): void {
   }
 }
 
+/** Refuses, in words, its stomachs where they are not or cannot be seen. */
+function refuseStomachs(p: Props): void {
+  const refuse = (prop: string, why: string): never => {
+    throw new RenderError(why, prop);
+  };
+  for (const k of ["section", "organ", "digest"] as const) {
+    if (p[k] === undefined || p[k] === false || p[k] === 0) {
+      continue;
+    }
+    if (!p.ruminates) {
+      refuse(
+        k,
+        `"${k}" shows the four stomachs of an animal that chews the cud, and this one is not built as one: leave "${k}" out, or give "asset": "cow"`,
+      );
+    }
+    if (p.age === "young") {
+      refuse(
+        k,
+        `a calf lives on milk, which goes past its first stomachs while they are still small, and only a grown one's are drawn: leave "age" out, or leave "${k}" out`,
+      );
+    }
+  }
+  if (p.organ !== undefined) {
+    for (const k of ["section", "digest", "stride"] as const) {
+      if (p[k] !== false && p[k] !== 0) {
+        refuse(
+          k,
+          `"organ" draws one stomach's lining up close, without the animal: leave "${k}" out, or leave "organ" out`,
+        );
+      }
+    }
+    return;
+  }
+  if (p.digest > 0 && !p.section) {
+    refuse(
+      "digest",
+      `"digest" carries feed through the stomachs, which are inside: give "section": true too`,
+    );
+  }
+  if (p.section && p.facing === "left") {
+    refuse(
+      "facing",
+      `"section" opens the right flank, the side that shows all four stomachs, so it faces right: leave "facing" out`,
+    );
+  }
+}
+
 /** The modeled body a build asks for, its proportions read for its age. */
 function modeledOf(
   p: Props,
@@ -3928,7 +3990,11 @@ function modeledOf(
     carriage: q.carriage,
     teeth: p.teeth ?? "canines",
     ...(p.forelegs === undefined ? {} : { forelegs: p.forelegs }),
-    open: p.mouth === undefined ? 20 * pant : gape * p.mouth,
+    open:
+      p.mouth === undefined
+        ? Math.max(20 * pant, 0.3 * gape * chewing(p.digest))
+        : gape * p.mouth,
+    ...(p.section ? { stomachs: { digest: p.digest } } : {}),
   };
 }
 
@@ -3978,6 +4044,7 @@ function buildOf(given0: Props, ctx?: RenderContext): Build {
     );
   }
   refuseUnmodeled(p);
+  refuseStomachs(p);
   if (p.cheeks > 0 && !p.pouches) {
     throw new RenderError(
       `"cheeks" fills cheek pouches, and this animal has none: leave it out, or give "pouches": true`,
@@ -4098,13 +4165,29 @@ function buildOf(given0: Props, ctx?: RenderContext): Build {
 
 export const Quadruped = component({
   describe:
-    "A four-legged animal. Built from its parts, in profile: asset names a species, a ready build, as scene_library {\"assets\": \"…\"} finds them; the props given beside it change its build. legs: long (jointed legs that bend to sit and lie) or short (tucked under a low body); head: round (a skull and muzzle) or pointed (a wedge to the nose, on a plain body); ears: floppy, pointy, round, long (tall, narrow, on a round head), fan (an elephant's flap); tail: brush, bush (full, pointed), plume (as wide as the body, its long hairs a fringe in tailTip's color, held in an S over the back), thin (bare, tapering), tuft, hair (a long fall), stub, curl (a pig's), flag (short, held up); feet: paws, hooves, columns (an elephant's round pads); whiskers: true; trunk (for the muzzle; snout sets its hang), tusks (beside it), tears (a cheetah's dark line from the eye): true; mane: crest (along the neck), ruff (round the head), upright (a zebra's); horns: short, curved, ossicones (a giraffe's), or on a round head spiral (a ram's), scimitar (a goat's), nasal or nasals (one or two on the nose); markings: spots, stripes, or over neck and legs too, dots (a cheetah's), patches (a giraffe's) or bands (a zebra's, the face too). proportions scales height (leg length), hind (sloping the back), length, girth, neck, neckWidth, head, snout, ears, tail, tailWidth and limbs from 1; jaw (from 1) deepens the head into one long shape, and muzzle deepens or narrows its end; on a plain body boxy (0 to 1) squares the body toward a barrel with a straight back, and hock (0 to 1) gives the hind legs a hock and a long cannon. udder: true. modeled: true, which every species gives and a build composed by hand should, draws the body, neck and head as one outline on tapered legs, and it alone takes: feet cloven (two hooved toes), pads (a camel's two), toes (several, counted by toes); muzzleEnd: soft, disc (a pig's), square (a grazing rhinoceros's), split (a camel's), broad (a hippopotamus's, the eyes set high), pad (a nose pad, as a hunter's or a gnawer's), noseColor its color, teeth canines or incisors (a gnawer's) in its open mouth, or sabers that hang past the chin; humps: 1 or 2; fleece: a color of wool; shag: a color, long hair hanging from the flanks; colors of its own for faceColor, earColor, eyePatch (round the eyes), legColor (whole legs) and yoke (a band over the shoulders); pouches: true, which cheeks (0 to 1) fills; beard, lashes, folds (in thick skin): true; mane throat (hair under the neck); markings dorsal (a stripe down the back), rosettes or dottedRosettes (rings of spots); iris a color, pupil bar or slit; tusks in the jaw; mouth (0 shut to 1 open) as wide as gape, in degrees; underside: tapered (a paler underside that narrows out of sight behind the legs, as a species' does); and the poses graze and, on paws, upright (sat up on its haunches, its forepaws at its mouth; what it eats goes on its anchor held). Its proportions add withers, croup, sway, belly, arch (the neck's bow), rise and tilt (the neck's and the face's degrees), profile (the nose line, dished below 0), haunch, taper, hump, horns, eyes and carriage (degrees the tail is held up). age: young is smaller, a larger head, longer legs. color: tan, golden, cream, brown, chestnut, black, gray, white or any; belly: a paler underside (true, or a color); accent colors markings, mane and tuft; muzzleColor the muzzle; socks the lower legs and feet (long legs); tailTip the end of the tail; outline: a color for a cartoon line, heavy round the animal and thin inside; without one, figures are flat, parts told apart by tone: use it sparingly, to stand a figure off a busy picture. mood: calm (the default), relaxed, happy, alert, anxious, afraid; relaxed and happy pant on paws without whiskers, else close the eyes softly. Or drive unease (0 to 1: it sinks, ears pin back, tail tucks, its eyes' whites show), alert (head, ears and tail up) and pant (mouth open, tongue out, on any build), each winning over the mood. wag, lick and sniff count wags, tongue flicks and nose twitches (animate a param from 0 to 3 for three). eyes: 1 open, 0 shut. howl (0 to 1, on a modeled body) throws the head up, the ears back and the mouth round. pose: stand, sit, lie, bow, run; amount (0 to 1) carries it in. reach puts a paw (pawFront, pawBack, pawFrontFar, pawBackFar) on a point, [x, y] or named (\"ball\"), the leg bending to it; stride counts a walk's strides: animate a param from 0 to 4 for four; gait: walk, trot (legs across from each other together) or pace (a side's two together), or on a modeled body a fast one, each count a leap out of the pose and back: gallop (hind feet, then fore, then gathered in the air), rotary (a gallop in the air twice, gathered and at full stretch), bound (hind feet together, then fore), hop (hind feet landing together ahead of where the fore stood) or singlefoot (one foot after another, never all in the air). runs names the fast gait the pose run holds and strides in, the strides flowing on, where without it run is a long trot; proportions.flex (0 to 2) is how far the back bends in it. forelegs: folded (the default), ahead or splayed, as the front comes down to bow or graze. joints adds degrees to ears (back), tail (up), head (up) and face (down). facing: right or left. Anchors: mouth, nose, eye, ear, head (its top), tail (its tip), rump, paw, held (between the forepaws), saddle (where a rider sits: {\"on\": \"mount\"} in the place of what rides it). Keyed parts include head, ear, eye, mouth, nose, snout, trunk, tusks, whiskers, body, tail, legFront, legBack, mane, horns, and on a modeled body lowerJaw, hump, fleece, folds, cloven, footPad, toes.",
+    "A four-legged animal. Built from its parts, in profile: asset names a species, a ready build, as scene_library {\"assets\": \"…\"} finds them; the props given beside it change its build. legs: long (jointed legs that bend to sit and lie) or short (tucked under a low body); head: round (a skull and muzzle) or pointed (a wedge to the nose, on a plain body); ears: floppy, pointy, round, long (tall, narrow, on a round head), fan (an elephant's flap); tail: brush, bush (full, pointed), plume (as wide as the body, its long hairs a fringe in tailTip's color, held in an S over the back), thin (bare, tapering), tuft, hair (a long fall), stub, curl (a pig's), flag (short, held up); feet: paws, hooves, columns (an elephant's round pads); whiskers: true; trunk (for the muzzle; snout sets its hang), tusks (beside it), tears (a cheetah's dark line from the eye): true; mane: crest (along the neck), ruff (round the head), upright (a zebra's); horns: short, curved, ossicones (a giraffe's), or on a round head spiral (a ram's), scimitar (a goat's), nasal or nasals (one or two on the nose); markings: spots, stripes, or over neck and legs too, dots (a cheetah's), patches (a giraffe's) or bands (a zebra's, the face too). proportions scales height (leg length), hind (sloping the back), length, girth, neck, neckWidth, head, snout, ears, tail, tailWidth and limbs from 1; jaw (from 1) deepens the head into one long shape, and muzzle deepens or narrows its end; on a plain body boxy (0 to 1) squares the body toward a barrel with a straight back, and hock (0 to 1) gives the hind legs a hock and a long cannon. udder: true. ruminates: true has the four stomachs of an animal that chews the cud: section: true opens its right flank on them, facing right; digest then takes a mouthful through them, its way drawn behind it, resting on whole numbers: 0 nothing eaten, 1 in the rumen, 2 the cud in the mouth being chewed, 3 down again into the reticulum, 4 among the omasum's leaves, 5 in the abomasum, 6 into the gut; organ (rumen, reticulum, omasum or abomasum) draws that stomach's lining up close instead. modeled: true, which every species gives and a build composed by hand should, draws the body, neck and head as one outline on tapered legs, and it alone takes: feet cloven (two hooved toes), pads (a camel's two), toes (several, counted by toes); muzzleEnd: soft, disc (a pig's), square (a grazing rhinoceros's), split (a camel's), broad (a hippopotamus's, the eyes set high), pad (a nose pad, as a hunter's or a gnawer's), noseColor its color, teeth canines or incisors (a gnawer's) in its open mouth, or sabers that hang past the chin; humps: 1 or 2; fleece: a color of wool; shag: a color, long hair hanging from the flanks; colors of its own for faceColor, earColor, eyePatch (round the eyes), legColor (whole legs) and yoke (a band over the shoulders); pouches: true, which cheeks (0 to 1) fills; beard, lashes, folds (in thick skin): true; mane throat (hair under the neck); markings dorsal (a stripe down the back), rosettes or dottedRosettes (rings of spots); iris a color, pupil bar or slit; tusks in the jaw; mouth (0 shut to 1 open) as wide as gape, in degrees; underside: tapered (a paler underside that narrows out of sight behind the legs, as a species' does); and the poses graze and, on paws, upright (sat up on its haunches, its forepaws at its mouth; what it eats goes on its anchor held). Its proportions add withers, croup, sway, belly, arch (the neck's bow), rise and tilt (the neck's and the face's degrees), profile (the nose line, dished below 0), haunch, taper, hump, horns, eyes and carriage (degrees the tail is held up). age: young is smaller, a larger head, longer legs. color: tan, golden, cream, brown, chestnut, black, gray, white or any; belly: a paler underside (true, or a color); accent colors markings, mane and tuft; muzzleColor the muzzle; socks the lower legs and feet (long legs); tailTip the end of the tail; outline: a color for a cartoon line, heavy round the animal and thin inside; without one, figures are flat, parts told apart by tone: use it sparingly, to stand a figure off a busy picture. mood: calm (the default), relaxed, happy, alert, anxious, afraid; relaxed and happy pant on paws without whiskers, else close the eyes softly. Or drive unease (0 to 1: it sinks, ears pin back, tail tucks, its eyes' whites show), alert (head, ears and tail up) and pant (mouth open, tongue out, on any build), each winning over the mood. wag, lick and sniff count wags, tongue flicks and nose twitches (animate a param from 0 to 3 for three). eyes: 1 open, 0 shut. howl (0 to 1, on a modeled body) throws the head up, the ears back and the mouth round. pose: stand, sit, lie, bow, run; amount (0 to 1) carries it in. reach puts a paw (pawFront, pawBack, pawFrontFar, pawBackFar) on a point, [x, y] or named (\"ball\"), the leg bending to it; stride counts a walk's strides: animate a param from 0 to 4 for four; gait: walk, trot (legs across from each other together) or pace (a side's two together), or on a modeled body a fast one, each count a leap out of the pose and back: gallop (hind feet, then fore, then gathered in the air), rotary (a gallop in the air twice, gathered and at full stretch), bound (hind feet together, then fore), hop (hind feet landing together ahead of where the fore stood) or singlefoot (one foot after another, never all in the air). runs names the fast gait the pose run holds and strides in, the strides flowing on, where without it run is a long trot; proportions.flex (0 to 2) is how far the back bends in it. forelegs: folded (the default), ahead or splayed, as the front comes down to bow or graze. joints adds degrees to ears (back), tail (up), head (up) and face (down). facing: right or left. Anchors: mouth, nose, eye, ear, head (its top), tail (its tip), rump, paw, held (between the forepaws), saddle (where a rider sits: {\"on\": \"mount\"} in the place of what rides it). Keyed parts include head, ear, eye, mouth, nose, snout, trunk, tusks, whiskers, body, tail, legFront, legBack, mane, horns, and on a modeled body lowerJaw, hump, fleece, folds, cloven, footPad, toes; opened, esophagus, rumen (gas, mat, fluid), reticulum, omasum, abomasum, smallIntestine, feed, cud; of a lining, papillae, honeycomb, leaves, stomachFolds, glands.",
   props,
   presets: "asset",
   fixes: { outline: "outline" },
   nodeProps: ["reach.*"],
   blends: ["pose", "amount", "facing"],
-  render: (p: Props, ctx) => drawQuadruped(buildIn(p, ctx)),
-  anchors: (p: Props, ctx) => quadrupedAnchors(buildIn(p, ctx)),
-  bounds: (p: Props) => quadrupedBounds(buildOf(p)),
+  render: (p: Props, ctx) => {
+    const b = buildIn(p, ctx);
+    return p.organ === undefined ? drawQuadruped(b) : liningOf(p.organ);
+  },
+  anchors: (p: Props, ctx) =>
+    p.organ === undefined ? quadrupedAnchors(buildIn(p, ctx)) : {},
+  absent: (p: Props, ctx) =>
+    p.organ === undefined
+      ? {}
+      : Object.fromEntries(
+          Object.keys(quadrupedAnchors(buildIn(p, ctx))).map((k) => [
+            k,
+            `"organ": "${p.organ}" draws only that stomach's lining: leave "organ" out to see the animal`,
+          ]),
+        ),
+  bounds: (p: Props) =>
+    p.organ === undefined
+      ? quadrupedBounds(buildOf(p))
+      : [-LINING, -LINING, LINING, LINING],
 });

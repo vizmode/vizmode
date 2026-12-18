@@ -11,6 +11,7 @@
     "horns": "short",
     "markings": "spots",
     "udder": true,
+    "ruminates": true,
     "modeled": true,
     "muzzleEnd": "square",
     "gape": 24,
@@ -54,7 +55,20 @@
     "scientific": ["Bos taurus"],
     "ncbitaxon": ["NCBITaxon:9913"]
   },
-  "sources": ["adw", "wikipedia", "tijssen_2021"],
+  "notes": [
+    "Opened, it is seen from its right side, the one that shows all four stomachs. The rumen fills the left side and lies behind the others",
+    "The liver and most of the gut lie on the right too, and are left out so the stomachs show"
+  ],
+  "sources": [
+    "adw",
+    "wikipedia",
+    "tijssen_2021",
+    "usda_cattle_1923",
+    "umn_ungulate",
+    "umn_ruminant",
+    "msu_ruminant",
+    "uaf_ruminant"
+  ],
   "cites": [
     {
       "source": "adw",
@@ -70,13 +84,43 @@
       "source": "tijssen_2021",
       "url": "https://doi.org/10.1371/journal.pone.0253479",
       "facts": "a walking cow's foot is down for 0.66 of a stride, 0.68 before and 0.64 behind; two feet of one side alone bear it for 0.10 s at a time and two across for 0.14 s"
+    },
+    {
+      "source": "usda_cattle_1923",
+      "url": "https://www.gutenberg.org/files/30310/30310-h/images/plateii.html",
+      "facts": "an ox's stomachs measured: rumen 62.4 percent of the four's capacity, reticulum 10.0, omasum 15.0 and abomasum 12.6"
+    },
+    {
+      "source": "usda_cattle_1923",
+      "url": "https://www.gutenberg.org/files/30310/30310-h/30310-h.htm",
+      "facts": "the reticulum lies just above the end of the breastbone, and gas in the rumen swells the left flank"
+    },
+    {
+      "source": "umn_ungulate",
+      "url": "https://vanat.ahc.umn.edu/ungDissect/Lab14/Lab14.html",
+      "facts": "rumen and reticulum fill the left side of the abdomen; the omasum, round and firm, and the abomasum lie to the right of their front part, the abomasum below and near the midline; the reticulum lined with six-sided cells and the rumen with papillae like fingers"
+    },
+    {
+      "source": "umn_ruminant",
+      "url": "https://extension.umn.edu/dairy-nutrition/ruminant-digestive-system",
+      "facts": "the reticulum forward, near the heart; the omasum a globe of leaves like a book's pages, which takes up water; only the abomasum has glands, for acid and enzymes; cud is brought up, chewed again and swallowed, 35 to 40 percent of the day; a calf's milk goes past the rumen"
+    },
+    {
+      "source": "msu_ruminant",
+      "url": "https://extension.msstate.edu/publications/understanding-the-ruminant-animal-digestive-system",
+      "facts": "the reticulum lies against the diaphragm and joins the omasum by a short tunnel; gas lies over the fluid in the rumen, and solid feed stays there up to 48 hours; cud goes back into the reticulum, and small particles on to the omasum"
+    },
+    {
+      "source": "uaf_ruminant",
+      "url": "https://www.uaf.edu/ces/publications/database/agriculture-livestock/ruminant-gastrointestinal-anatomy.php",
+      "facts": "the esophagus opens into the top of the reticulum; feed leaves the abomasum by the pylorus for the small intestine"
     }
   ],
   "checked": [
     {
       "by": "VizMode's maintainers",
-      "at": "2026-12-14",
-      "how": "drawn by Quadruped with every listed part labeled, standing, sitting, alert in stride and lying, calm, happy and afraid, in both themes, read as itself (notebooks/assets.md)"
+      "at": "2026-12-18",
+      "how": "drawn by Quadruped with every listed part labeled, standing, sitting, alert in stride and lying, calm, happy and afraid, opened on its stomachs with feed going through them, and each lining up close, in both themes, read as itself (notebooks/assets.md)"
     }
   ]
 }

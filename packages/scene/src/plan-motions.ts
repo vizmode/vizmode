@@ -71,6 +71,10 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     { set: { lick: 0.3 }, words: "lick licking" },
     { set: { sniff: 0.3 }, words: "sniff sniffing smelling" },
     { set: { cheeks: 1 }, words: "hoard hoarding storing" },
+    {
+      set: { digest: 2, section: true },
+      words: "digest digesting digestion chew chewing ruminating rumination",
+    },
   ],
   Avian: [
     { set: { stride: 0.3 }, words: WALK },
