@@ -3606,23 +3606,23 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 585 things a child (201), a school student (227), a biology student (109), a farmer (30) and a pet or plant owner (18) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 591 things a child (204), a school student (230), a biology student (109), a farmer (30) and a pet or plant owner (18) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 98 | 491 |
-| found, but not first | 27 | 38 |
+| found first, with every part and motion | 98 | 500 |
+| found, but not first | 27 | 40 |
 | drawn, but not found | 18 | 22 |
 | drawn, but without a part or a motion asked of it | 67 | 16 |
-| not drawn | 375 | 18 |
+| not drawn | 381 | 13 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 491.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 500.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
-| what the library answers | before | after, first reading |
+| what the library answers | before | after, first and second readings |
 | --- | ---: | ---: |
 | found first, with every part and motion | 13 | 35 |
 | found, but not first | 6 | 6 |
@@ -3630,7 +3630,7 @@ Both columns ask the same questions: the catalog before this is asked the list a
 | drawn, but without a part or a motion asked of it | 10 | 7 |
 | not drawn | 28 | 6 |
 
-That is 58% found first, against 84% of the open ones: a new question is answered a little more than half the time, as the anatomy's blind set says of the body (52%).
+That is 58% found first, against 85% of the open ones: a new question is answered a little more than half the time, as the anatomy's blind set says of the body (52%).
 
 Two things it can't claim. It was written when the five fish were drawn, though before they were measured with it or the search was run on it, and it doesn't say which of its questions are about them. And its writer had read the words each motion is searched by, so some of its verbs may be theirs.
 
@@ -3708,7 +3708,7 @@ Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach 
 | A bird's wing on a body with a long bony tail, teeth and clawed hands | Archaeopteryx | 1 |
 | One virus more on Virus's forms (below) | Ebola | 1 |
 | A small round body, all one piece | tick | 1 |
-| Quadruped's parts: antlers, a flat tail, spines and a ball to roll in, digging hands, hanging by the claws | deer, beaver, hedgehog, mole, sloth; a sea otter on its back | 6 |
+| A mammal afloat on its back, a stone on its chest | sea otter | 1 |
 | A flat worm's form | tapeworm, planarian | 2 |
 | Jointed plates that roll up; a soft body in a borrowed shell; a jointed body under three lobes; a coiled shell with arms; a winged reptile | pill bug, hermit crab, trilobite, ammonite, Pteranodon | 5 |
 | A pearl in an oyster's mantle; a lizard whose tail comes off | pearl oyster; a gecko | 2 |
@@ -5514,3 +5514,39 @@ _Judged, with no source read:_ the shapes of the complexes, where each stands, t
 - _Electrons ran through complex II,_ which is not on their way from NADH. They ride what carries them, and pass above it. It is drawn off to the matrix side, though in life it is set in the membrane too.
 
 **Measured.** Eight questions were added before it was drawn, and six are found first. "Why do we need oxygen" finds the lungs, and "where does the carbon dioxide we breathe out come from" the alveolus and then this. One older answer moved: "how does oxygen get into cells" has this and the cell membrane level, and the alphabet puts this first. Two of its first names took other answers, "complex II" for photosystem II and "water made from oxygen" for what a cell's skin is made of, so the complexes go by their proteins' names and the water is "new water". The blind set's counts are as they were.
+
+## 2026-12-18: Five mammals, and the one thing each is asked about (#240)
+
+A hedgehog rolling up, a sloth hanging, a mole digging, a beaver at work and a deer's antlers through a year were asked for and not drawn. Six questions were added to the open ones before anything was drawn.
+
+**Drawn.** All five are Quadruped, on its modeled body. Each brings the part it lacked, and the one act that part is for. Asked of an animal that has no such part, the act is refused, with the name of one that has it.
+
+- The European hedgehog has `spines`, and `curl`, 0 to 1, rolls it up. The spiny skin comes down over the head, legs and belly and closes; what it covers shrinks toward the middle and is gone at 1, where only "spines" can be pointed at.
+- The brown-throated sloth has `feet: "hooks"` and always hangs (`hang`). It is the standing animal turned over, its head turned back upright, so `stride` walks it along under its branch with the gait it was given.
+- The European mole has `feet: "spades"`, hands whose palms face outward, so it stands on its thumbs. `dig` counts strokes: one hand leaves the ground and pushes back, then the other, and both are down at each whole count. `tunnel` cuts the earth through round it, and the loose earth goes back and up the shaft to the molehill.
+- The North American beaver has `tail: "paddle"`, webbed hind feet and orange incisors. `work: "tree"` gnaws one to a waist until it falls, and `work: "dam"` steps back to a stream cut down its length, where the dam rises, the pond fills behind it and the lodge goes up in the pond. `done`, 0 to 1, runs either.
+- The red deer, a stag, has `horns: "antlers"`. `year` counts from September: clean antlers through the winter, dropped in March, grown again in velvet, rubbed clean by August. Its coat goes to `winterColor` and back.
+
+**What read wrong.** The sloth's back was as smooth as a seal's, and has coarse hair that hangs from it. Its eye patch made it a panda; it is a stripe. The hedgehog's ear was under its spines. The mole's hand hid its face, and its muzzle was all pink. The antlers fell and lay points down, and the new ones never grew, because a cast one stayed cast; the tines were too thin to count. The lodge's ways in ran outside it, and at half built it was a hump under the water.
+
+Eight faults were found by tests and not by looking. The pond's level dipped as the dam began. The water stood as a step where the dam was about to be. The spines of a half-rolled hedgehog went under the ground. The sloth's tail was so narrow that it stopped a hair short of the body. The same tail lifted off the body when it was alert. The web of the beaver's feet was under the ground. The stag had no walk of its own, so it stepped on diagonals; it walks as the cow does. And the mole stood, walked and lay with its hands held up by its face, as if digging, which hid the face and left one foot on the ground in a walk. The study cited for its palm says how it walks, and had not been read for that: on the false thumb and first digit, ahead of the shoulder, diagonal limbs down together. Its thumb is below, and was drawn above.
+
+The tests of every modeled species took it that each one stands. A sloth has the one pose, so it is measured against its branch as the others are against the ground: its body stays below the branch, its feet come up to it in the walk's order with two or more always holding, and every pose is refused in words.
+
+The tree's trunk was keyed "trunk", so the beaver was listed as having an elephant's; it is "bole". A sloth and a hedgehog were given canine teeth by default, which no source read says they have, so `teeth` can be "none". A deer listed "horns", which antlers are not.
+
+| | From a source read | Judged |
+| --- | --- | --- |
+| Hedgehog | Up to 6,000 spines of 3/4 to 1 inch, white at both ends and dark between, on all but the face, throat, belly and legs (Animal Diversity Web, Wikipedia); a ring of muscle at the skin's edge that closes like a purse string (Merck Veterinary Manual) | 260 spines drawn; the ball's size against the body's |
+| Sloth | Arms 1.65 times as long as the legs, the order its feet move in (Mossor and others 2025); three claws, 7 to 8 cm in front; a neck that turns 270 degrees; a dark stripe by each eye (Wikipedia); tendons much like those that hold a horse up (Mossor and others, a meeting abstract) | How far it swings as it walks |
+| Mole | 11 to 16 cm, the tail 25 to 40 mm; hands turned outward for good, five claws, a sickle-shaped bone by the thumb; earth pushed up as molehills (Animal Diversity Web, Wikipedia); the palm facing away from the body and the upper arm turning about its length; in a walk the false thumb and first digit on the ground, ahead of the shoulder, diagonal limbs down together and a forelimb down 0.56 of a stride (Lin and others 2019) | How far a stroke goes, and that the other hand holds the ground through it. The clods move by themselves, where the mole turns round and pushes them |
+| Beaver | Tail, teeth and webbed feet; a tree under 15 cm felled in under 50 minutes; sticks, stones, grass and mud; ways in under water and a floor above it; deep water as a refuge (Wikipedia, Animal Diversity Web) | The waist's shape; the order dam, then lodge; how steep the stream is. It is drawn larger than it would be beside its dam |
+| Red deer | Cast in March or April, growing in April, cleaned in July and done by August (Wildlife Online); about 71 cm long, only on stags; red-brown in summer and gray-brown in winter (Wikipedia) | Five points a side, of the 12 to 15 a good stag has in all; which side drops first; when in the spring and autumn its coat turns; its walk, after the cow's |
+
+**Measured.** Of the 591 questions now open, 500 are found first. The five that began this are, and five of the six new ones. "Where do molehills come from" finds the mole second, after the canal in the groin that hernias "come through": "come" is a word of the question, and its entry has it. "How does a cactus survive in the desert" now finds the water bear ahead of the saguaro: the two tie, and five more entries in the index tip it.
+
+The blind set was read once for this, its second reading: 35 found first, 6 not first, 6 not found, 7 without a part or a motion and 6 not drawn, as at the first. None of these five moved it. Its counts are checked with every run of the tests, and did not move when this was put on top of the water bear, the germ cell and respiration.
+
+A species that does its act whenever it is drawn, as the sloth hangs, was filed under no such motion, because drawing it with the act and without gave the same picture. An act its build always has is now among its motions.
+
+**Left out.** A red deer calf's spots. A hedgehog's young and its winter sleep. The sloth on the ground, where it goes about once in eight days, and the algae that tint it. The mole turning round in its tunnel. A beaver swimming, slapping its tail, or carrying a stick. A hind with her calf, and how a stag's antlers gain points with age.

@@ -72,7 +72,27 @@ import { ribbon } from "./growth.ts";
 import { clamp, cycle, lerp, smoothstep } from "./kit.ts";
 import { woolly } from "./limb.ts";
 import * as P from "./path.ts";
-import { drawBrush, fallLine, plumeLine, trailLine } from "./quadruped-coat.ts";
+import {
+  bent,
+  drawBrush,
+  fallLine,
+  plumeLine,
+  trailLine,
+} from "./quadruped-coat.ts";
+import { antlersAt, winterAt } from "./quadruped-antlers.ts";
+import type { Work } from "./quadruped-beaver.ts";
+import {
+  DAM_BOUNDS,
+  WORKS,
+  biting,
+  drawDam,
+  drawPaddle,
+  drawTree,
+  treeBounds,
+} from "./quadruped-beaver.ts";
+import type { Earth } from "./quadruped-dig.ts";
+import { drawEarth, drawSpoil, earthBounds } from "./quadruped-dig.ts";
+import { drawHung, hung, hungHead } from "./quadruped-hang.ts";
 import type { FastGait, Strides, Walk } from "./quadruped-gaits.ts";
 import {
   FAST_GAITS,
@@ -143,11 +163,13 @@ export const TAILS = [
   "curl",
   "flag",
   "plume",
+  "paddle",
   "none",
 ] as const;
 /**
- * The last three stand on a modeled body: two hooved toes, two broad
- * padded ones, or several toes ("toes" counts them).
+ * The last five are a modeled body's: two hooved toes, two broad padded
+ * ones, several toes ("toes" counts them), a digger's broad hands, or
+ * the hooked claws it hangs by.
  */
 export const FEET = [
   "paws",
@@ -156,6 +178,8 @@ export const FEET = [
   "cloven",
   "pads",
   "toes",
+  "spades",
+  "hooks",
 ] as const;
 export const MANES = ["none", "crest", "ruff", "upright", "throat"] as const;
 export const HORNS = [
@@ -167,6 +191,7 @@ export const HORNS = [
   "scimitar",
   "nasal",
   "nasals",
+  "antlers",
 ] as const;
 /** The order a walker's legs swing in. */
 export const GAITS = ["walk", "trot", "pace", ...FAST_GAITS] as const;
@@ -248,6 +273,12 @@ export interface Build {
   readonly muzzle: number;
   /** 0 an oval body, toward 1 a deep box with a straight back. */
   readonly boxy: number;
+  /** Hung from a branch by its feet, its back down. */
+  readonly hang?: boolean;
+  /** In its tunnel, the earth round it. */
+  readonly tunnel?: boolean;
+  /** What it is at work on, and how far it has got, 0 to 1. */
+  readonly work?: { readonly on: Work; readonly done: number };
   /** 0 a hind leg of two parts; toward 1 a hock and a long cannon. */
   readonly hock: number;
   readonly udder: boolean;
@@ -1006,54 +1037,60 @@ function solveLong(b: Build) {
           ),
           stream,
         )
-      : b.tail === "plume"
-        ? plumeLine(
-            tailRoot,
-            T,
-            // Up along the back, whatever the trunk's tilt, less as it
-            // stands over steeply.
-            0.35 * bodyOf(b, { shoulder, hip }).tilt +
-              wag +
-              (b.joints.tail ?? 0) -
-              40 * u,
-            Math.max(clamp(stream / 40), 0.85 * u),
-          )
-        : b.modeled !== undefined &&
-            (b.tail === "brush" ||
-              b.tail === "bush" ||
-              (b.tail === "thin" && b.modeled.carriage !== 0))
-          ? trailLine(
+      : b.tail === "paddle"
+        ? paddleLine(tailRoot, T, ground, wag)
+        : b.tail === "plume"
+          ? plumeLine(
               tailRoot,
-              0.78 * T,
-              // Half as wide as it is drawn, a bush at its fullest.
-              ground + (b.tail === "bush" ? 0.15 : 0.05) * b.tailWidth + 0.03,
-              b.modeled.carriage * (1 - u) +
-                34 * al -
-                58 * u +
+              T,
+              // Up along the back, whatever the trunk's tilt, less as it
+              // stands over steeply.
+              0.35 * bodyOf(b, { shoulder, hip }).tilt +
                 wag +
-                (b.joints.tail ?? 0) +
-                // Streaming, it is held level behind, up or down to it.
-                clamp(stream / 40) * (56 - b.modeled.carriage),
+                (b.joints.tail ?? 0) -
+                40 * u,
+              Math.max(clamp(stream / 40), 0.85 * u),
             )
-          : b.tail === "hair"
-            ? hairLine(tailRoot, tailAngle, T, ground)
-            : b.tail === "curl"
-              ? curlLine(tailRoot, tailAngle, T)
-              : b.modeled !== undefined && HANGING.has(b.tail)
-                ? hangLine(
-                    tailRoot,
-                    T,
-                    // A tuft hangs on past the end of its line.
-                    ground + (b.tail === "tuft" ? 0.16 : 0),
-                    wag - (b.joints.tail ?? 0) + stream,
-                    u,
-                    al,
-                  )
-                : [
-                    tailRoot,
-                    add(tailRoot, turn([0.38 * T, 0], tailAngle)),
-                    add(tailRoot, turn([0.7 * T, 0], tailAngle - 18 + 12 * u)),
-                  ];
+          : b.modeled !== undefined &&
+              (b.tail === "brush" ||
+                b.tail === "bush" ||
+                (b.tail === "thin" && b.modeled.carriage !== 0))
+            ? trailLine(
+                tailRoot,
+                0.78 * T,
+                // Half as wide as it is drawn, a bush at its fullest.
+                ground + (b.tail === "bush" ? 0.15 : 0.05) * b.tailWidth + 0.03,
+                b.modeled.carriage * (1 - u) +
+                  34 * al -
+                  58 * u +
+                  wag +
+                  (b.joints.tail ?? 0) +
+                  // Streaming, it is held level behind, up or down to it.
+                  clamp(stream / 40) * (56 - b.modeled.carriage),
+              )
+            : b.tail === "hair"
+              ? hairLine(tailRoot, tailAngle, T, ground)
+              : b.tail === "curl"
+                ? curlLine(tailRoot, tailAngle, T)
+                : b.modeled !== undefined && HANGING.has(b.tail)
+                  ? hangLine(
+                      tailRoot,
+                      T,
+                      // A tuft hangs on past the end of its line.
+                      ground + (b.tail === "tuft" ? 0.16 : 0),
+                      wag - (b.joints.tail ?? 0) + stream,
+                      u,
+                      // Hung by its feet, its tail lies against it.
+                      b.hang === true ? 0 : al,
+                    )
+                  : [
+                      tailRoot,
+                      add(tailRoot, turn([0.38 * T, 0], tailAngle)),
+                      add(
+                        tailRoot,
+                        turn([0.7 * T, 0], tailAngle - 18 + 12 * u),
+                      ),
+                    ];
   return {
     st,
     fast,
@@ -2319,6 +2356,9 @@ function drawTail(b: Build, r: Skeleton, coat: string, edge: number): Element {
   const pts = r.tail;
   const long = b.legs === "long";
   const width = (long ? 0.15 : 0.06) * b.tailWidth;
+  if (b.tail === "paddle") {
+    return drawPaddle(pts, width, b.tailTip ?? b.accent, coat, b.outline);
+  }
   if (b.modeled !== undefined && ["brush", "bush", "hair"].includes(b.tail)) {
     return drawBrush(b, pts, width);
   }
@@ -2817,6 +2857,13 @@ function outstretched(b: Build, st: LongStance): number {
   return b.modeled?.low === true ? 1 + 0.6 * (st.eats ?? 0) : 1;
 }
 
+/** A flat tail, down from the rump and out along the ground behind. */
+function paddleLine(root: Vec, T: number, ground: number, wag: number): Vec[] {
+  const down = Math.max(ground + 0.09, root[1] - 0.5 * T);
+  const end: Vec = [root[0] - 0.92 * T, down + 0.006 * wag];
+  return bent(root, [root[0] - 0.3 * T, down + 0.05], end, 14);
+}
+
 /** A modeled body's skeleton, as quadruped-modeled.ts reads it. */
 function modeledRig(b: Build): ModeledRig {
   const r = solveLong(b);
@@ -2846,15 +2893,92 @@ function isModeled(b: Build): b is ModeledOne {
 }
 
 function drawBig(b: ModeledOne, rootKey: string): Element[] {
+  return rootGroup(b, rootKey, bigParts(b));
+}
+
+/** What it is drawn of, back to front, facing right. */
+function bigParts(b: ModeledOne): Element[] {
   const r = modeledRig(b);
   const tail = drawTail(b, solveLong(b), tonesOf(b.coat).base, EDGE_LONG);
-  return rootGroup(
-    b,
-    rootKey,
-    drawModeled(b, r, {
-      tail,
-    }),
-  );
+  const { elements, head } = drawModeled(b, r, { tail });
+  return placed(b, r, elements, head);
+}
+
+/** The animal where it lives or works: hung, in the earth, at a tree. */
+function placed(
+  b: ModeledOne,
+  r: ModeledRig,
+  drawn: readonly Element[],
+  head: ReadonlySet<Element>,
+): Element[] {
+  if (b.hang === true) {
+    const far = (["pawBackFar", "pawFrontFar"] as const).map((key) => {
+      const { at, home } = r.paws[key]!;
+      return { key, at, lift: clamp((at[1] - home[1]) / 0.1) };
+    });
+    const ends = [r.hip[0] - 1.05, r.shoulder[0] + 1.3] as const;
+    return drawHung({
+      drawn,
+      head,
+      ground: r.ground,
+      headY: r.head[1],
+      far,
+      span: ends,
+      foot: Math.max(0.62, (0.1 * b.limbs) / 0.075),
+    });
+  }
+  if (b.tunnel === true) {
+    const e = earthOf(b);
+    return [...drawEarth(e), drawSpoil(e), ...drawn];
+  }
+  if (b.work?.on === "tree") {
+    const tree = treeOf(b, b.work.done);
+    return [...drawTree(tree), ...drawn];
+  }
+  return [...drawn];
+}
+
+/** The build standing still, as the place it is in is measured. */
+function still(b: ModeledOne): ModeledOne {
+  return {
+    ...b,
+    amount: 1,
+    from: null,
+    reach: {},
+    stride: 0,
+    wag: 0,
+    lick: 0,
+    sniff: 0,
+    joints: {},
+    feeling: { unease: 0, alert: 0, pant: 0 },
+    modeled: closed(b.modeled),
+  };
+}
+
+/** The earth round a digger: a tunnel as high as it is, and its end ahead. */
+function earthOf(b: ModeledOne): Earth {
+  const s = still(b);
+  const r = modeledRig(s);
+  const { nose } = modeledAnchors(s, r);
+  return {
+    floor: r.ground,
+    roof: r.trunk.mid[1] + 1.16 * r.trunk.ry + 0.05,
+    face: nose![0] + 0.42,
+    behind: r.trunk.mid[0] - r.trunk.rx,
+    dig: b.modeled.dig ?? 0,
+  };
+}
+
+/** The tree a gnawer sits at, its teeth at the bark. */
+function treeOf(b: ModeledOne, done: number) {
+  const s = still(b);
+  const { mouth } = modeledAnchors(s, modeledRig(s));
+  return {
+    bite: [mouth![0] + 0.03, mouth![1]] as Vec,
+    ground: groundOf(b),
+    thick: 0.3,
+    done,
+  };
 }
 
 function drawLong(b: Build, rootKey: string): Element[] {
@@ -3392,6 +3516,22 @@ function turnedX(turn: NonNullable<Build["turn"]>, x: number): number {
 
 /** The drawing of a build, its outermost group keyed `rootKey`. */
 export function drawQuadruped(b: Build, rootKey = "animal"): Element[] {
+  if (b.work?.on === "dam" && isModeled(b)) {
+    // The animal, small, at work on a place many times its size.
+    const { work, ...own } = b;
+    const at = quadrupedAnchors(own).paw!;
+    const builder = (k: number): Element[] => [
+      group(
+        {
+          key: "small",
+          scale: [k, k] as Vec,
+          at: [-k * (at[0] - 0.25), -k * groundOf(own)] as Vec,
+        },
+        bigParts({ ...own, modeled: b.modeled, facing: "right" }),
+      ),
+    ];
+    return rootGroup(b, rootKey, drawDam(work.done, builder));
+  }
   return isModeled(b)
     ? drawBig(b, rootKey)
     : b.legs === "short"
@@ -3399,13 +3539,32 @@ export function drawQuadruped(b: Build, rootKey = "animal"): Element[] {
       : drawLong(b, rootKey);
 }
 
+/** The anchors a head carries, which a hung one holds the right way up. */
+const HEADED: ReadonlySet<string> = new Set([
+  "mouth",
+  "nose",
+  "eye",
+  "ear",
+  "head",
+  "snout",
+  "lowerJaw",
+]);
+
 /** The points a lesson points at, facing as the build faces. */
 export function quadrupedAnchors(b: Build): Record<string, Vec> {
   const r = solve(b);
   const h = headFrame(b, r);
   const out: Record<string, Vec> = {};
   if (isModeled(b)) {
-    Object.assign(out, modeledAnchors(b, modeledRig(b)));
+    const rig = modeledRig(b);
+    Object.assign(out, modeledAnchors(b, rig));
+    if (
+      b.modeled.antlers !== undefined &&
+      b.modeled.antlers.grown > 0.05 &&
+      b.modeled.antlers.near < 1
+    ) {
+      out.antlers = antlerPoint(b, rig);
+    }
   } else if (b.head === "round") {
     const hp = (v: Vec): Vec => roundPoint(h, v);
     const sn = b.snout;
@@ -3456,6 +3615,14 @@ export function quadrupedAnchors(b: Build): Record<string, Vec> {
   }
   out.rump = r.tailRoot;
   out.saddle ??= saddleOf(b, r);
+  if (b.hang === true) {
+    for (const [k, v] of Object.entries(out)) {
+      out[k] = HEADED.has(k) ? hungHead(v, r.head[1]) : hung(v);
+    }
+    out.paw = hung(modeledRig(b).paws.pawFront!.at);
+    out.branch = hung([r.hip[0] - 0.7, r.ground - 0.08]);
+    delete out.saddle;
+  }
   if (isModeled(b) && fastOf(b) !== null) {
     const { at } = modeledRig(b).paws.pawFront!;
     out.paw = [at[0] + 0.06, at[1] - 0.015];
@@ -3542,12 +3709,63 @@ function closed({ stomachs: _, ...m }: Modeled): Modeled {
 function modeledBounds(
   b: ModeledOne,
 ): readonly [number, number, number, number] {
+  if (b.work?.on === "dam") {
+    return DAM_BOUNDS;
+  }
+  const { modeled: m } = b;
+  // What it does over time keeps the room of all of it.
+  const states: ModeledOne[] =
+    m.spines !== undefined
+      ? [0, 0.5, 0.65, 0.8, 1].map((curl) => ({
+          ...b,
+          modeled: { ...m, spines: { ...m.spines!, curl } },
+        }))
+      : m.antlers !== undefined
+        ? [0, 0.6, 0.89].map((year) => ({
+            ...b,
+            modeled: { ...m, antlers: antlersAt(year) },
+          }))
+        : b.tunnel === true || b.work !== undefined
+          ? [still({ ...b, tunnel: false })].map(({ work: _, ...s }) => s)
+          : [b];
+  const own = states
+    .map((s) => standingBounds(s))
+    .reduce((a, c) => [
+      Math.min(a[0], c[0]),
+      Math.min(a[1], c[1]),
+      Math.max(a[2], c[2]),
+      Math.max(a[3], c[3]),
+    ]);
+  const round =
+    b.tunnel === true
+      ? earthBounds(earthOf(b))
+      : b.work?.on === "tree"
+        ? treeBounds(treeOf(b, 0))
+        : null;
+  if (round === null) {
+    return own;
+  }
+  const at = b.facing === "left" ? mirrored(round) : round;
+  return b.tunnel === true
+    ? at
+    : [
+        Math.min(own[0], at[0]),
+        Math.min(own[1], at[1]),
+        Math.max(own[2], at[2]),
+        Math.max(own[3], at[3]),
+      ];
+}
+
+/** The box of one of its states, standing or as its work has it. */
+function standingBounds(
+  b: ModeledOne,
+): readonly [number, number, number, number] {
   const boxes = [0, 1].map((alert) =>
     drawnExtent(
       drawBig(
         {
           ...b,
-          pose: "stand",
+          pose: b.pose === "upright" && b.tail === "paddle" ? b.pose : "stand",
           amount: 1,
           from: null,
           reach: {},
@@ -3565,7 +3783,7 @@ function modeledBounds(
   const [a, c] = [boxes[0]!, boxes[1]!];
   return [
     Math.min(a[0], c[0]),
-    groundOf(b) * (b.size ?? 1),
+    b.hang === true ? Math.min(a[1], c[1]) : groundOf(b) * (b.size ?? 1),
     Math.max(a[2], c[2]),
     Math.max(a[3], c[3]),
   ];
@@ -3634,6 +3852,27 @@ const props = z.object({
   tusks: z.boolean().default(false),
   tears: z.boolean().default(false),
   udder: z.boolean().default(false),
+  /** A coat of spines, the color of their tips; true for cream. */
+  spines: z.union([z.boolean(), z.string()]).default(false),
+  /** How far it is rolled into a ball of them, 0 to 1. */
+  curl: z.number().min(0).max(1).default(0),
+  /** Hung from a branch by its claws, its back down. */
+  hang: z.boolean().default(false),
+  /** A digger in its tunnel, the earth cut through round it. */
+  tunnel: z.boolean().default(false),
+  /** Strokes of a digger's hands, counted. */
+  dig: z.number().default(0),
+  /** A builder at work: gnawing a "tree" down, or on its "dam". */
+  work: z.enum(WORKS).optional(),
+  /** How far the work has got, 0 to 1. */
+  done: z.number().min(0).max(1).default(0),
+  /** The hind feet webbed, and a gnawer's incisors in their own color. */
+  webbed: z.boolean().default(false),
+  toothColor: z.string().optional(),
+  /** Years, counted from September, when a deer's antlers are clean. */
+  year: z.number().default(0),
+  /** Its coat from November to April, where that is another color. */
+  winterColor: z.string().optional(),
   /** It chews the cud: it has the four stomachs `section` shows. */
   ruminates: z.boolean().default(false),
   /**
@@ -3657,6 +3896,8 @@ const props = z.object({
   /** On a modeled body, the ears', a ring round the eyes' and the whole legs' own colors. */
   earColor: z.string().optional(),
   eyePatch: z.string().optional(),
+  /** A stripe from the eye back over the cheek, in this color. */
+  eyeStripe: z.string().optional(),
   legColor: z.string().optional(),
   /** Long hair hanging from the flanks and the belly, in this color. */
   shag: z.string().optional(),
@@ -3683,8 +3924,8 @@ const props = z.object({
    */
   walks: z
     .strictObject({
-      lag: z.number().min(0.06).max(0.3),
-      down: z.number().min(0.55).max(0.75),
+      lag: z.number().min(0.06).max(0.5),
+      down: z.number().min(0.5).max(0.75),
     })
     .optional(),
   /** A young one: smaller, a larger head, longer legs. */
@@ -3836,6 +4077,7 @@ const MODELED_ONLY: readonly (readonly [string, (p: Props) => boolean])[] = [
   ["faceColor", (p) => p.faceColor !== undefined],
   ["earColor", (p) => p.earColor !== undefined],
   ["eyePatch", (p) => p.eyePatch !== undefined],
+  ["eyeStripe", (p) => p.eyeStripe !== undefined],
   ["legColor", (p) => p.legColor !== undefined],
   ["yoke", (p) => p.yoke !== undefined],
   ["shag", (p) => p.shag !== undefined],
@@ -3848,6 +4090,9 @@ const MODELED_ONLY: readonly (readonly [string, (p: Props) => boolean])[] = [
   ["mouth", (p) => p.mouth !== undefined],
   ["howl", (p) => p.howl !== 0],
   ["underside", (p) => p.underside !== "band"],
+  ["spines", (p) => p.spines !== false],
+  ["webbed", (p) => p.webbed],
+  ["toothColor", (p) => p.toothColor !== undefined],
   ["ruminates", (p) => p.ruminates],
 ];
 
@@ -3877,8 +4122,9 @@ function refuseUnmodeled(p: Props): void {
     }
   }
   for (const [k, values] of [
-    ["feet", ["cloven", "pads", "toes"]],
-    ["tail", ["plume"]],
+    ["feet", ["cloven", "pads", "toes", "spades", "hooks"]],
+    ["tail", ["plume", "paddle"]],
+    ["horns", ["antlers"]],
     ["mane", ["throat"]],
     ["markings", ["dorsal"]],
     ["gait", FAST_GAITS],
@@ -3945,6 +4191,76 @@ function refuseStomachs(p: Props): void {
   }
 }
 
+/** Refuses, in words, what an animal has no part to do. */
+function refuseDoing(p: Props): void {
+  const refuse = (prop: string, why: string): never => {
+    throw new RenderError(why, prop);
+  };
+  if (p.curl > 0 && p.spines === false) {
+    refuse(
+      "curl",
+      `"curl" draws a coat of spines down over the animal, and this one has none: leave it out, or name one that rolls up, as {"asset": "european_hedgehog"}`,
+    );
+  }
+  if (p.hang && p.feet !== "hooks") {
+    refuse(
+      "hang",
+      `"hang" hangs an animal by hooked claws, and this one's feet are ${p.feet}: leave it out, or name one that hangs, as {"asset": "brown_throated_sloth"}`,
+    );
+  }
+  for (const k of ["dig", "tunnel"] as const) {
+    if (p[k] !== false && p[k] !== 0 && p.feet !== "spades") {
+      refuse(
+        k,
+        `"${k}" is a digger's, with broad hands, and this one's feet are ${p.feet}: leave it out, or name one, as {"asset": "european_mole"}`,
+      );
+    }
+  }
+  if (p.work !== undefined && p.tail !== "paddle") {
+    refuse(
+      "work",
+      `"work" shows an animal that fells trees and builds dams, and this one doesn't: leave it out, or name one, as {"asset": "north_american_beaver"}`,
+    );
+  }
+  if (p.done > 0 && p.work === undefined) {
+    refuse(
+      "done",
+      `"done" says how far its work has got, and it is at none: give "work": "tree" or "dam" too`,
+    );
+  }
+  if (p.year !== 0 && p.horns !== "antlers") {
+    refuse(
+      "year",
+      p.horns === "none"
+        ? `"year" counts a deer's antlers through its years, and this animal has none: leave it out, or name one, as {"asset": "red_deer"}`
+        : `"year" counts antlers through a year, dropped and grown again, and this animal's are horns, which it keeps: leave it out, or name a deer, as {"asset": "red_deer"}`,
+    );
+  }
+  // One thing at a time: each has its own way of standing.
+  for (const [by, at] of [
+    ["curl", p.curl > 0],
+    ["hang", p.hang],
+    ["tunnel", p.tunnel],
+    ["work", p.work !== undefined],
+  ] as const) {
+    if (!at) {
+      continue;
+    }
+    if (p.pose !== "stand") {
+      refuse(
+        "pose",
+        `"${by}" holds the animal its own way: leave "pose" out, or leave "${by}" out`,
+      );
+    }
+    if (p.stride !== 0 && by !== "hang") {
+      refuse(
+        "stride",
+        `"stride" walks it, and "${by}" keeps it where it is: leave one of them out`,
+      );
+    }
+  }
+}
+
 /** The modeled body a build asks for, its proportions read for its age. */
 function modeledOf(
   p: Props,
@@ -3972,6 +4288,9 @@ function modeledOf(
     beard: p.beard && !young,
     ...(p.earColor === undefined ? {} : { ears: named(p.earColor, COATS) }),
     ...(p.eyePatch === undefined ? {} : { eyePatch: named(p.eyePatch, COATS) }),
+    ...(p.eyeStripe === undefined
+      ? {}
+      : { eyeStripe: named(p.eyeStripe, COATS) }),
     ...(p.legColor === undefined ? {} : { legs: named(p.legColor, COATS) }),
     ...(p.yoke === undefined ? {} : { yoke: named(p.yoke, COATS) }),
     ...(p.shag === undefined ? {} : { shag: named(p.shag, COATS) }),
@@ -3995,7 +4314,37 @@ function modeledOf(
         ? Math.max(20 * pant, 0.3 * gape * chewing(p.digest))
         : gape * p.mouth,
     ...(p.section ? { stomachs: { digest: p.digest } } : {}),
+    ...(p.horns === "antlers" && !young ? { antlers: antlersAt(p.year) } : {}),
+    ...(p.spines === false
+      ? {}
+      : {
+          spines: {
+            tip: p.spines === true ? SPINE_TIP : named(p.spines, COATS),
+            curl: p.curl,
+          },
+        }),
+    ...(p.feet === "spades" ? { dig: p.dig } : {}),
+    ...(p.webbed ? { webbed: true } : {}),
+    ...(p.toothColor === undefined
+      ? {}
+      : { tooth: named(p.toothColor, COATS) }),
   };
+}
+
+/** The pale end of a spine. */
+const SPINE_TIP = "#efe4cb";
+
+/** A build's props at work on a tree: sat up at it, its jaws going. */
+function working(p: Props): Props {
+  return p.work === "tree"
+    ? { ...p, pose: "upright", mouth: 0.9 * biting(p.done) }
+    : p;
+}
+
+/** Where a label to its antlers points: up the near one's beam. */
+function antlerPoint(b: ModeledOne, r: ModeledRig): Vec {
+  const { head } = modeledAnchors(b, r);
+  return [head![0] - 0.2 * b.headSize, head![1] + 0.5 * b.headSize];
 }
 
 /**
@@ -4019,7 +4368,10 @@ function howling(p: Props): Props {
 }
 
 function buildOf(given0: Props, ctx?: RenderContext): Build {
-  const p = given0.howl !== 0 && given0.modeled ? howling(given0) : given0;
+  refuseDoing(given0);
+  const p = working(
+    given0.howl !== 0 && given0.modeled ? howling(given0) : given0,
+  );
   if (!(p.modeled ? MODELED_POSES : QUADRUPED_POSES).includes(p.pose)) {
     throw stanceError(p.pose);
   }
@@ -4053,7 +4405,11 @@ function buildOf(given0: Props, ctx?: RenderContext): Build {
   }
   checkJoints(p.joints, "Quadruped");
   checkReaches(p.reach, PAWS, "a Quadruped");
-  const coat = named(p.color, COATS);
+  const summer = named(p.color, COATS);
+  const coat =
+    p.winterColor === undefined
+      ? summer
+      : mix(summer, named(p.winterColor, COATS), winterAt(p.year));
   const young = p.age === "young";
   const given = p.proportions;
   const q = young
@@ -4151,6 +4507,9 @@ function buildOf(given0: Props, ctx?: RenderContext): Build {
     facing: p.facing,
     ...(size === 1 ? {} : { size }),
     scaleWidth: true,
+    ...(p.hang ? { hang: true } : {}),
+    ...(p.tunnel ? { tunnel: true } : {}),
+    ...(p.work === undefined ? {} : { work: { on: p.work, done: p.done } }),
     ...(p.gait === "walk" ? {} : { gait: p.gait }),
     ...(p.runs === undefined ? {} : { runs: p.runs }),
     ...(p.walks === undefined ? {} : { walks: p.walks }),
@@ -4163,9 +4522,37 @@ function buildOf(given0: Props, ctx?: RenderContext): Build {
   };
 }
 
+/** Whether the animal itself is in view, at its own size. */
+const wholeNow = (p: Props): boolean => p.work !== "dam" && p.curl < 0.98;
+
+/** Why its anchors are not there: rolled up, or a whole dam in view. */
+function hiddenNow(
+  p: Props,
+  ctx: RenderContext | undefined,
+): Record<string, string> {
+  const antlers = antlersAt(p.year);
+  const why = wholeNow(p)
+    ? null
+    : p.work === "dam"
+      ? `"work": "dam" draws the place it builds, and it is small there: name a part as "dam", "pond" or "lodge", or leave "work" out to see the animal`
+      : `rolled up, only its spines show: it shows again as "curl" goes below 1`;
+  return {
+    ...(why === null
+      ? {}
+      : Object.fromEntries(
+          Object.keys(quadrupedAnchors(buildIn(p, ctx))).map((k) => [k, why]),
+        )),
+    ...(p.horns === "antlers" && p.age !== "young" && antlers.near >= 1
+      ? {
+          antlers: `it has dropped its antlers, and grown none yet: they show from "year" 0.6 on, in velvet`,
+        }
+      : {}),
+  };
+}
+
 export const Quadruped = component({
   describe:
-    "A four-legged animal. Built from its parts, in profile: asset names a species, a ready build, as scene_library {\"assets\": \"…\"} finds them; the props given beside it change its build. legs: long (jointed legs that bend to sit and lie) or short (tucked under a low body); head: round (a skull and muzzle) or pointed (a wedge to the nose, on a plain body); ears: floppy, pointy, round, long (tall, narrow, on a round head), fan (an elephant's flap); tail: brush, bush (full, pointed), plume (as wide as the body, its long hairs a fringe in tailTip's color, held in an S over the back), thin (bare, tapering), tuft, hair (a long fall), stub, curl (a pig's), flag (short, held up); feet: paws, hooves, columns (an elephant's round pads); whiskers: true; trunk (for the muzzle; snout sets its hang), tusks (beside it), tears (a cheetah's dark line from the eye): true; mane: crest (along the neck), ruff (round the head), upright (a zebra's); horns: short, curved, ossicones (a giraffe's), or on a round head spiral (a ram's), scimitar (a goat's), nasal or nasals (one or two on the nose); markings: spots, stripes, or over neck and legs too, dots (a cheetah's), patches (a giraffe's) or bands (a zebra's, the face too). proportions scales height (leg length), hind (sloping the back), length, girth, neck, neckWidth, head, snout, ears, tail, tailWidth and limbs from 1; jaw (from 1) deepens the head into one long shape, and muzzle deepens or narrows its end; on a plain body boxy (0 to 1) squares the body toward a barrel with a straight back, and hock (0 to 1) gives the hind legs a hock and a long cannon. udder: true. ruminates: true has the four stomachs of an animal that chews the cud: section: true opens its right flank on them, facing right; digest then takes a mouthful through them, its way drawn behind it, resting on whole numbers: 0 nothing eaten, 1 in the rumen, 2 the cud in the mouth being chewed, 3 down again into the reticulum, 4 among the omasum's leaves, 5 in the abomasum, 6 into the gut; organ (rumen, reticulum, omasum or abomasum) draws that stomach's lining up close instead. modeled: true, which every species gives and a build composed by hand should, draws the body, neck and head as one outline on tapered legs, and it alone takes: feet cloven (two hooved toes), pads (a camel's two), toes (several, counted by toes); muzzleEnd: soft, disc (a pig's), square (a grazing rhinoceros's), split (a camel's), broad (a hippopotamus's, the eyes set high), pad (a nose pad, as a hunter's or a gnawer's), noseColor its color, teeth canines or incisors (a gnawer's) in its open mouth, or sabers that hang past the chin; humps: 1 or 2; fleece: a color of wool; shag: a color, long hair hanging from the flanks; colors of its own for faceColor, earColor, eyePatch (round the eyes), legColor (whole legs) and yoke (a band over the shoulders); pouches: true, which cheeks (0 to 1) fills; beard, lashes, folds (in thick skin): true; mane throat (hair under the neck); markings dorsal (a stripe down the back), rosettes or dottedRosettes (rings of spots); iris a color, pupil bar or slit; tusks in the jaw; mouth (0 shut to 1 open) as wide as gape, in degrees; underside: tapered (a paler underside that narrows out of sight behind the legs, as a species' does); and the poses graze and, on paws, upright (sat up on its haunches, its forepaws at its mouth; what it eats goes on its anchor held). Its proportions add withers, croup, sway, belly, arch (the neck's bow), rise and tilt (the neck's and the face's degrees), profile (the nose line, dished below 0), haunch, taper, hump, horns, eyes and carriage (degrees the tail is held up). age: young is smaller, a larger head, longer legs. color: tan, golden, cream, brown, chestnut, black, gray, white or any; belly: a paler underside (true, or a color); accent colors markings, mane and tuft; muzzleColor the muzzle; socks the lower legs and feet (long legs); tailTip the end of the tail; outline: a color for a cartoon line, heavy round the animal and thin inside; without one, figures are flat, parts told apart by tone: use it sparingly, to stand a figure off a busy picture. mood: calm (the default), relaxed, happy, alert, anxious, afraid; relaxed and happy pant on paws without whiskers, else close the eyes softly. Or drive unease (0 to 1: it sinks, ears pin back, tail tucks, its eyes' whites show), alert (head, ears and tail up) and pant (mouth open, tongue out, on any build), each winning over the mood. wag, lick and sniff count wags, tongue flicks and nose twitches (animate a param from 0 to 3 for three). eyes: 1 open, 0 shut. howl (0 to 1, on a modeled body) throws the head up, the ears back and the mouth round. pose: stand, sit, lie, bow, run; amount (0 to 1) carries it in. reach puts a paw (pawFront, pawBack, pawFrontFar, pawBackFar) on a point, [x, y] or named (\"ball\"), the leg bending to it; stride counts a walk's strides: animate a param from 0 to 4 for four; gait: walk, trot (legs across from each other together) or pace (a side's two together), or on a modeled body a fast one, each count a leap out of the pose and back: gallop (hind feet, then fore, then gathered in the air), rotary (a gallop in the air twice, gathered and at full stretch), bound (hind feet together, then fore), hop (hind feet landing together ahead of where the fore stood) or singlefoot (one foot after another, never all in the air). runs names the fast gait the pose run holds and strides in, the strides flowing on, where without it run is a long trot; proportions.flex (0 to 2) is how far the back bends in it. forelegs: folded (the default), ahead or splayed, as the front comes down to bow or graze. joints adds degrees to ears (back), tail (up), head (up) and face (down). facing: right or left. Anchors: mouth, nose, eye, ear, head (its top), tail (its tip), rump, paw, held (between the forepaws), saddle (where a rider sits: {\"on\": \"mount\"} in the place of what rides it). Keyed parts include head, ear, eye, mouth, nose, snout, trunk, tusks, whiskers, body, tail, legFront, legBack, mane, horns, and on a modeled body lowerJaw, hump, fleece, folds, cloven, footPad, toes; opened, esophagus, rumen (gas, mat, fluid), reticulum, omasum, abomasum, smallIntestine, feed, cud; of a lining, papillae, honeycomb, leaves, stomachFolds, glands.",
+    "A four-legged animal. Built from its parts, in profile: asset names a species, a ready build, as scene_library {\"assets\": \"…\"} finds them; the props given beside it change its build. legs: long (jointed legs that bend to sit and lie) or short (tucked under a low body); head: round (a skull and muzzle) or pointed (a wedge to the nose, on a plain body); ears: floppy, pointy, round, long (tall, narrow, on a round head), fan (an elephant's flap); tail: brush, bush (full, pointed), plume (as wide as the body, its long hairs a fringe in tailTip's color, held in an S over the back), thin (bare, tapering), tuft, hair (a long fall), stub, curl (a pig's), flag (short, held up); feet: paws, hooves, columns (an elephant's round pads); whiskers: true; trunk (for the muzzle; snout sets its hang), tusks (beside it), tears (a cheetah's dark line from the eye): true; mane: crest (along the neck), ruff (round the head), upright (a zebra's); horns: short, curved, ossicones (a giraffe's), or on a round head spiral (a ram's), scimitar (a goat's), nasal or nasals (one or two on the nose); markings: spots, stripes, or over neck and legs too, dots (a cheetah's), patches (a giraffe's) or bands (a zebra's, the face too). proportions scales height (leg length), hind (sloping the back), length, girth, neck, neckWidth, head, snout, ears, tail, tailWidth and limbs from 1; jaw (from 1) deepens the head into one long shape, and muzzle deepens or narrows its end; on a plain body boxy (0 to 1) squares the body toward a barrel with a straight back, and hock (0 to 1) gives the hind legs a hock and a long cannon. udder: true. ruminates: true has the four stomachs of an animal that chews the cud: section: true opens its right flank on them, facing right; digest then takes a mouthful through them, its way drawn behind it, resting on whole numbers: 0 nothing eaten, 1 in the rumen, 2 the cud in the mouth being chewed, 3 down again into the reticulum, 4 among the omasum's leaves, 5 in the abomasum, 6 into the gut; organ (rumen, reticulum, omasum or abomasum) draws that stomach's lining up close instead. modeled: true, which every species gives and a build composed by hand should, draws the body, neck and head as one outline on tapered legs, and it alone takes: feet cloven (two hooved toes), pads (a camel's two), toes (several, counted by toes); muzzleEnd: soft, disc (a pig's), square (a grazing rhinoceros's), split (a camel's), broad (a hippopotamus's, the eyes set high), pad (a nose pad, as a hunter's or a gnawer's), noseColor its color, teeth canines, incisors (a gnawer's, in toothColor) or none in its open mouth, or sabers that hang past the chin; humps: 1 or 2; fleece: a color of wool; shag: a color, long hair hanging from the flanks; colors of its own for faceColor, earColor, eyePatch (round the eyes), eyeStripe (back from them), legColor (whole legs) and yoke (a band over the shoulders); pouches: true, which cheeks (0 to 1) fills; beard, lashes, folds (in thick skin): true; mane throat (hair under the neck); markings dorsal (a stripe down the back), rosettes or dottedRosettes (rings of spots); iris a color, pupil bar or slit; tusks in the jaw; mouth (0 shut to 1 open) as wide as gape, in degrees; underside: tapered (a paler underside that narrows out of sight behind the legs, as a species' does); and the poses graze and, on paws, upright (sat up on its haunches, its forepaws at its mouth; what it eats goes on its anchor held). Some species do one thing more, refused on any other: spines (true, or the color of their tips) that curl (0 to 1) rolls it into a ball of; feet hooks, by which hang: true hangs it from a branch, its back down; feet spades, whose strokes dig counts, with tunnel: true for the earth round it; tail paddle, whose owner is at work on a tree or a dam, done (0 to 1) of the way; horns antlers, dropped and grown again as year counts on from September, the coat going to winterColor for the winter. webbed: true webs the hind feet. Its proportions add withers, croup, sway, belly, arch (the neck's bow), rise and tilt (the neck's and the face's degrees), profile (the nose line, dished below 0), haunch, taper, hump, horns, eyes and carriage (degrees the tail is held up). age: young is smaller, a larger head, longer legs. color: tan, golden, cream, brown, chestnut, black, gray, white or any; belly: a paler underside (true, or a color); accent colors markings, mane and tuft; muzzleColor the muzzle; socks the lower legs and feet (long legs); tailTip the end of the tail; outline: a color for a cartoon line, heavy round the animal and thin inside; without one, figures are flat, parts told apart by tone: use it sparingly, to stand a figure off a busy picture. mood: calm (the default), relaxed, happy, alert, anxious, afraid; relaxed and happy pant on paws without whiskers, else close the eyes softly. Or drive unease (0 to 1: it sinks, ears pin back, tail tucks, its eyes' whites show), alert (head, ears and tail up) and pant (mouth open, tongue out, on any build), each winning over the mood. wag, lick and sniff count wags, tongue flicks and nose twitches (animate a param from 0 to 3 for three). eyes: 1 open, 0 shut. howl (0 to 1, on a modeled body) throws the head up, the ears back and the mouth round. pose: stand, sit, lie, bow, run; amount (0 to 1) carries it in. reach puts a paw (pawFront, pawBack, pawFrontFar, pawBackFar) on a point, [x, y] or named (\"ball\"), the leg bending to it; stride counts a walk's strides: animate a param from 0 to 4 for four; gait: walk, trot (legs across from each other together) or pace (a side's two together), or on a modeled body a fast one, each count a leap out of the pose and back: gallop (hind feet, then fore, then gathered in the air), rotary (a gallop in the air twice, gathered and at full stretch), bound (hind feet together, then fore), hop (hind feet landing together ahead of where the fore stood) or singlefoot (one foot after another, never all in the air). runs names the fast gait the pose run holds and strides in, the strides flowing on, where without it run is a long trot; proportions.flex (0 to 2) is how far the back bends in it. forelegs: folded (the default), ahead or splayed, as the front comes down to bow or graze. joints adds degrees to ears (back), tail (up), head (up) and face (down). facing: right or left. Anchors: mouth, nose, eye, ear, head (its top), tail (its tip), rump, paw, held (between the forepaws), saddle (where a rider sits: {\"on\": \"mount\"} in the place of what rides it). Keyed parts include head, ear, eye, mouth, nose, snout, trunk, tusks, whiskers, body, tail, legFront, legBack, mane, horns, and on a modeled body lowerJaw, hump, fleece, folds, cloven, footPad, toes; opened, esophagus, rumen (gas, mat, fluid), reticulum, omasum, abomasum, smallIntestine, feed, cud; of a lining, papillae, honeycomb, leaves, stomachFolds, glands; and spines, claws, branch, tunnel, molehill, spoil, tree, stump, chips, dam, pond, lodge, chamber, entrances, antlers, velvet, castAntlers.",
   props,
   presets: "asset",
   fixes: { outline: "outline" },
@@ -4176,10 +4563,12 @@ export const Quadruped = component({
     return p.organ === undefined ? drawQuadruped(b) : liningOf(p.organ);
   },
   anchors: (p: Props, ctx) =>
-    p.organ === undefined ? quadrupedAnchors(buildIn(p, ctx)) : {},
+    p.organ === undefined && wholeNow(p)
+      ? quadrupedAnchors(buildIn(p, ctx))
+      : {},
   absent: (p: Props, ctx) =>
     p.organ === undefined
-      ? {}
+      ? hiddenNow(p, ctx)
       : Object.fromEntries(
           Object.keys(quadrupedAnchors(buildIn(p, ctx))).map((k) => [
             k,

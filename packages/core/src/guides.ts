@@ -319,7 +319,7 @@ const FIGURE_PARTS: readonly Part[] = [
     name: "hoofed",
     when: "hoofed and heavy mammals, and the finer proportions and parts of Quadruped's modeled body: a fleece, humps, horns, a beard, a snout's disc, tusks and a wide gape, hooves, pads and toes, and the gaits: walk, trot, pace, gallop, bound and hop",
     holds: "hoofed and heavy mammals",
-    sections: ["HOOFED AND HEAVY"],
+    sections: ["HOOFED AND HEAVY", "ONE THING AN ANIMAL DOES"],
     components: [],
   },
   {
@@ -1677,6 +1677,17 @@ A Quadruped (figures/animals) with "modeled": true is one outline on tapered leg
   {"add": {"id": "runner", "use": "Quadruped", "props": {"modeled": true, "muzzleEnd": "pad", "runs": "rotary", "pose": "run", "stride": {"$": "s"}, "proportions": {"flex": 1.3, "limbs": 0.8}}}}
 "forelegs": "splayed" spreads the forelegs of a long-legged one as it grazes, and "ahead" lays them before a deep body as it bows. "pose": "graze" brings the mouth to the ground, "upright" sits one with paws up on its haunches to eat from its forepaws, the food {"on"} its anchor "held", and "mouth" (0 to 1) opens the jaw as wide as "gape" degrees, showing "tusks" in it. Parts: "wool.fleece", "wool.horns", "wool.cloven", "tall.hump", "tall.footPad", "tall.lowerJaw"; with nasals "hornFront" and "hornRear", with a disc "disc".
 One that chews the cud ("ruminates": true, as its species gives) opens on its four stomachs with "section": true, its right side toward you. "digest" sends a mouthful through them and rests on whole numbers: 0 nothing eaten, 1 in the rumen, 2 the cud in the mouth being chewed, 3 down again into the reticulum, 4 among the omasum's leaves, 5 in the abomasum, 6 into the gut. Animate it through 2 and the jaw works; "organ": "rumen" (or reticulum, omasum, abomasum) is that one's lining up close, for a node beside it. Parts: "wool.rumen", "wool.cud".
+
+ONE THING AN ANIMAL DOES
+Some species do one thing no other can, and each keeps its room from the start, so nothing jumps as it happens. Each is refused, with the species that has it, on an animal that has no part for it.
+- "curl", 0 to 1 (asset european_hedgehog): a ring of muscle round the edge of its spiny skin draws it shut over head, legs and belly like the string of a purse, and the spines stand out every way. At 1 only "spines" is there to point at. It can't throw them.
+- "hang": true (asset brown_throated_sloth, always): under a branch by its claws, its head the right way up. "stride" walks it along. The tendons of its claws carry much of its weight, so its muscles do little.
+- "dig" (asset european_mole) counts strokes of its broad hands, which work by turns; "tunnel": true draws the earth round it, cut through, the loose earth going back and up the shaft to the "molehill".
+- "work" (asset north_american_beaver) with "done", 0 to 1: "tree" gnaws one to a waist until it falls; "dam" steps back to the stream, where sticks and mud hold the water up until the pond is deep enough to hide the ways into the "lodge", whose room is dry. The dam is what makes deep water, and deep water is what keeps a hunter out.
+- "year" (asset red_deer) counts years from September. Antlers are bone, and only the male's here: cast in March, 0.54 to 0.58, grown again from April in "velvet", a skin full of blood, rubbed clean by August, 0.9 to 0.97. Horns are never cast.
+  {"add": {"id": "stag", "use": "Quadruped", "props": {"asset": "red_deer", "year": {"$": "y"}}}}
+  {"animate": "y", "from": 0, "to": 1, "at": "year", "over": "line"}
+Parts: "stag.antlers", "stag.velvet", "stag.castAntlers", "stag.pedicle"; "dig.tunnel", "dig.spoil", "dig.claws"; "gnaw.incisors", "gnaw.stump", "gnaw.tail"; "dam.dam", "dam.pond", "dam.chamber", "dam.entrances".
 
 MARSUPIALS
 Marsupial draws a kangaroo or a koala ("form"), the mammals whose young are born tiny and grow in a pouch, from the side. A kangaroo sits back on long hind feet and a thick tail, its forepaws small; "hop" counts hops (mood "hopping"), both feet pushing off together and the tail swinging to balance. Slow, it walks on five (mood "grazing"): forefeet and tail planted together carry it while the hind feet swing forward, the tail pushing as hard as both pairs of legs; "walk" counts those steps. A koala grips with two fingers against three: mood "calm" sits it in a fork of a tree, "sleeping" curls it there, "clinging" hugs a trunk and "walking" puts it on the ground, "walk" counting steps. A female ("sex": "female") has a pouch, opening toward her head on a kangaroo, toward her rear on a koala ("opening"). "joey" grows her young: 1 a newborn fixed to a teat, 2 furred inside, 3 its head out, 4 out of the pouch, at her foot or on her back; "section": true cuts the pouch's near wall away to show it inside:

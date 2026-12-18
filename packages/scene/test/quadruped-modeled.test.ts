@@ -110,6 +110,13 @@ function partBox(f: Frame, part: string): Edges {
 
 const POSES = ["stand", "sit", "lie", "bow", "run", "graze"];
 
+/**
+ * Whether a species hangs from a branch, as a sloth does. It has no pose
+ * but that, so it is measured against its branch as the others are
+ * against the ground.
+ */
+const hangs = (name: string): boolean => buildOf(name).hang === true;
+
 void suite("quadruped, modeled", () => {
   void test("each species is an asset that keeps the contract, its body all build", async () => {
     assert.ok(SPECIES.length >= 22, `${SPECIES.length}`);
@@ -200,6 +207,22 @@ void suite("quadruped, modeled", () => {
 
   void test("every species stands, sits, lies, bows, runs and grazes above the ground", async () => {
     for (const asset of SPECIES) {
+      if (hangs(asset)) {
+        for (const pose of POSES.slice(1)) {
+          const said = errors(await drawn({ asset, pose }));
+          assert.match(said.join(), /"hang" holds/, `${asset} ${pose}`);
+        }
+        for (const mood of ["calm", "alert", "afraid"]) {
+          const f = await drawn({ asset, mood });
+          assert.deepEqual(errors(f), [], `${asset} ${mood}`);
+          const branch = partBox(f, "bark").y0;
+          for (const part of ["body", "head", "tail", "ear"]) {
+            const high = partBox(f, part).y1;
+            assert.ok(high < branch, `${asset} ${mood} ${part} ${high}`);
+          }
+        }
+        continue;
+      }
       const ground = f0(await drawn({ asset }));
       for (const pose of POSES) {
         for (const mood of ["calm", "alert", "afraid"]) {
@@ -229,7 +252,7 @@ void suite("quadruped, modeled", () => {
   void test("a tail grows out of the body in every pose and mood", async () => {
     for (const asset of SPECIES) {
       for (const look of [
-        ...POSES.map((pose) => ({ pose })),
+        ...(hangs(asset) ? [{}] : POSES.map((pose) => ({ pose }))),
         { mood: "alert" },
         { mood: "afraid" },
         { age: "young" },
@@ -250,7 +273,7 @@ void suite("quadruped, modeled", () => {
   });
 
   void test("on hooves and heavy feet, sitting is lying on folded legs", async () => {
-    for (const asset of SPECIES) {
+    for (const asset of SPECIES.filter((n) => !hangs(n))) {
       const folds = buildOf(asset).feet !== "paws";
       const tops = [];
       for (const pose of ["stand", "sit", "lie"]) {
@@ -397,14 +420,22 @@ void suite("quadruped, modeled", () => {
         assert.ok(buildOf(asset).gait !== undefined, asset);
         continue;
       }
-      const ground = f0(await drawn({ asset }));
+      // Hung, a foot is down when it is up at the branch.
+      const hung = hangs(asset);
+      const still = await drawn({ asset });
+      const ground = hung ? -partBox(still, "legFront").y1 : f0(still);
       const down = new Map<string, boolean[]>();
       for (let i = 0; i < n; i += 1) {
-        const f = await drawn({ asset, pose: "walk", stride: i / n });
+        const f = await drawn(
+          hung
+            ? { asset, stride: 1 + i / n }
+            : { asset, pose: "walk", stride: i / n },
+        );
         assert.deepEqual(errors(f), [], asset);
         let on = 0;
         for (const leg of FEET) {
-          const { y0 } = partBox(f, leg);
+          const box = partBox(f, leg);
+          const y0 = hung ? -box.y1 : box.y0;
           assert.ok(
             y0 > ground - 0.02,
             `${asset} ${leg} ${i}: ${ground - y0} under the ground`,
@@ -437,6 +468,12 @@ void suite("quadruped, modeled", () => {
     for (const asset of SPECIES.filter((n) => buildOf(n).walks !== undefined)) {
       const at = async (stride: number, pose: string): Promise<string> =>
         shape(await drawn({ asset, pose, stride }));
+      if (hangs(asset)) {
+        // It has one pose, walks on from it, and rests where it began.
+        assert.equal(await at(1, "stand"), await at(2, "stand"), asset);
+        assert.notEqual(await at(1.5, "stand"), await at(1, "stand"), asset);
+        continue;
+      }
       const held = await at(0, "walk");
       assert.equal(await at(1, "walk"), held, asset);
       assert.equal(await at(3, "walk"), held, asset);

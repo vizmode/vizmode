@@ -75,6 +75,18 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       set: { digest: 2, section: true },
       words: "digest digesting digestion chew chewing ruminating rumination",
     },
+    { set: { curl: 1 }, words: "curl curling roll rolling ball" },
+    { set: { hang: true }, words: "hang hanging upside down" },
+    { set: { dig: 0.3, tunnel: true }, words: "dig digging burrow burrowing" },
+    {
+      set: { work: "tree" },
+      words: "gnaw gnawing fell felling cut cutting",
+    },
+    { set: { work: "dam" }, words: "build building" },
+    {
+      set: { year: 0.6 },
+      words: "shed shedding cast casting drop regrow year seasons",
+    },
   ],
   Avian: [
     { set: { stride: 0.3 }, words: WALK },
@@ -671,7 +683,11 @@ export function motionsOf(
     if (Object.entries(m.when ?? {}).some(([k, v]) => build[k] !== v)) {
       return [];
     }
-    const [, ...scene] = Object.entries(m.set);
+    const [act, ...scene] = Object.entries(m.set);
+    // What it does whenever it is drawn, as hanging from a branch.
+    if (act !== undefined && build[act[0]] === act[1]) {
+      return [i];
+    }
     try {
       return drawn(m.set) === drawn(Object.fromEntries(scene)) ? [] : [i];
     } catch (e) {

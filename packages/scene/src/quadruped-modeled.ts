@@ -55,6 +55,11 @@ import {
 import { clamp, cycle, lerp, smoothstep } from "./kit.ts";
 import * as P from "./path.ts";
 import { capsule, dense, tube, woolly } from "./limb.ts";
+import type { Antlers } from "./quadruped-antlers.ts";
+import { drawAntlers } from "./quadruped-antlers.ts";
+import { drawSpade } from "./quadruped-dig.ts";
+import { hooks } from "./quadruped-hang.ts";
+import { spineColors, spineGroup } from "./quadruped-spines.ts";
 import type { StomachFrame } from "./quadruped-stomachs.ts";
 import { stomachsOf } from "./quadruped-stomachs.ts";
 import { twoBone } from "./skeleton.ts";
@@ -83,7 +88,7 @@ export const MUZZLE_ENDS = [
  * a hunter, the front pair of a gnawer, which has no canines, or upper
  * canines so long they hang past the chin with the mouth shut.
  */
-export const TEETH = ["canines", "incisors", "sabers"] as const;
+export const TEETH = ["canines", "incisors", "sabers", "none"] as const;
 /**
  * A pupil: round, a level bar, as a goat's or a sheep's, or an upright
  * slit, as a cat's or a fox's.
@@ -131,6 +136,8 @@ export interface Modeled {
   /** The ears', a ring round the eyes' and the whole legs' own colors. */
   readonly ears?: string;
   readonly eyePatch?: string;
+  /** A dark stripe from before the eye back over the cheek. */
+  readonly eyeStripe?: string;
   readonly legs?: string;
   /** A band over the shoulders, joining the forelegs. */
   readonly yoke?: string;
@@ -170,6 +177,16 @@ export interface Modeled {
   readonly forelegs?: (typeof FORELEGS)[number];
   /** Its right flank laid open on its four stomachs, and how far feed has gone. */
   readonly stomachs?: { readonly digest: number };
+  /** A deer's antlers as they are at this time of its year. */
+  readonly antlers?: Antlers;
+  /** A coat of spines, the color of their tips, and how far it's curled. */
+  readonly spines?: { readonly tip: string; readonly curl: number };
+  /** How far through its strokes a digger is, counted. */
+  readonly dig?: number;
+  /** Its hind feet webbed. */
+  readonly webbed?: boolean;
+  /** A gnawer's incisors, in their own color. */
+  readonly tooth?: string;
 }
 
 /** What of a Quadruped's build the modeled body reads. */
@@ -666,7 +683,7 @@ function drawEye(
 
 /** Whether horns stand where ears would, which then point out under them. */
 function underHorns(b: ModeledBuild): boolean {
-  return ["spiral", "scimitar", "short", "curved"].includes(b.horns);
+  return ["spiral", "scimitar", "short", "curved", "antlers"].includes(b.horns);
 }
 
 /** An ear's root in the figure's frame, and the way it points from upright. */
@@ -1445,7 +1462,7 @@ function drawHead(
   b: ModeledBuild,
   r: ModeledRig,
   c: Tone,
-): { behind: Element[]; face: Element[]; over: Element[] } {
+): { behind: Element[]; face: Element[]; over: Element[]; ear: Element } {
   const m = b.modeled;
   const h = headFrame(b, r);
   const f = faceOf(b);
@@ -1456,7 +1473,20 @@ function drawHead(
   const horned =
     b.horns === "none"
       ? { behind: [], over: [] }
-      : drawHorns(b.horns, hp, k, m.horn, noseOf(b), b.outline, fur, b.accent);
+      : b.horns === "antlers"
+        ? m.antlers === undefined
+          ? { behind: [], over: [] }
+          : drawAntlers(hp, k, m.horn, r.ground, m.antlers, fur, b.outline)
+        : drawHorns(
+            b.horns,
+            hp,
+            k,
+            m.horn,
+            noseOf(b),
+            b.outline,
+            fur,
+            b.accent,
+          );
   const proboscis =
     b.trunk === true
       ? trunkOver(b, r, h, fur)
@@ -1539,7 +1569,12 @@ function drawHead(
           own([0.95 * f.F, lipAt(f, 0.95 * f.F) + 0.12]),
           own([0.9 * f.F, lipAt(f, 0.9 * f.F) + 0.11]),
         ],
-        { key: "incisorLow", fill: IVORY, stroke: null, join: "round" },
+        {
+          key: "incisorLow",
+          fill: m.tooth ?? IVORY,
+          stroke: null,
+          join: "round",
+        },
       ),
     );
   }
@@ -1639,7 +1674,12 @@ function drawHead(
             hp([0.97 * f.F, lipAt(f, 0.97 * f.F) - 0.15]),
             hp([0.91 * f.F, lipAt(f, 0.91 * f.F) - 0.16]),
           ],
-          { key: "incisor", fill: IVORY, stroke: null, join: "round" },
+          {
+            key: "incisor",
+            fill: m.tooth ?? IVORY,
+            stroke: null,
+            join: "round",
+          },
         ),
       ]),
     );
@@ -1847,6 +1887,26 @@ function drawHead(
       }),
     );
   }
+  if (m.eyeStripe !== undefined) {
+    const [ex, ey] = eyePlace(f);
+    face.push(
+      path(
+        P.smooth(
+          ribbon(
+            bent(
+              hp([ex + 0.08, ey + 0.02]),
+              hp([ex - 0.05, ey - 0.01]),
+              hp([ex - 0.3, ey - 0.13]),
+              10,
+            ),
+            [0.08 * k, 0.14 * k, 0.13 * k, 0.03 * k],
+          ),
+          true,
+        ),
+        { key: "eyeStripe", fill: tonesOf(m.eyeStripe).base, stroke: null },
+      ),
+    );
+  }
   if (m.eyePatch !== undefined) {
     const eye = eyePlace(f);
     face.push(
@@ -1885,13 +1945,16 @@ function drawHead(
       ),
     );
   }
+  const ear = drawEar(b, r, h, f, "ear", b.modeled.ears ?? fur);
   over.push(
     ...(nasal || horned.over.length === 0
       ? []
-      : [group({ key: "horns" }, horned.over)]),
-    drawEar(b, r, h, f, "ear", b.modeled.ears ?? fur),
+      : b.horns === "antlers"
+        ? horned.over
+        : [group({ key: "horns" }, horned.over)]),
+    ear,
   );
-  return { behind, face, over };
+  return { behind, face, over, ear };
 }
 
 // ----- Legs -----------------------------------------------------------------
@@ -2024,7 +2087,28 @@ function drawFoot(
     );
     return group({ key: "toes", at, rotate }, out);
   }
-  if (b.feet === "paws") {
+  if (b.feet === "hooks") {
+    // A mitt of fur with no toes to see, but for the claws out of it.
+    return group({ key: "foot", at, rotate }, [
+      hooks([0, 0], w, shaded),
+      path(
+        P.smooth(
+          [
+            [-0.09 * w, -0.03],
+            [-0.085 * w, 0.06],
+            [0, 0.1],
+            [0.09 * w, 0.07],
+            [0.115 * w, -0.02],
+            [0.06 * w, -0.06],
+            [-0.04 * w, -0.065],
+          ],
+          true,
+        ),
+        { key: "mitt", ...filled(fur) },
+      ),
+    ]);
+  }
+  if (b.feet === "paws" || b.feet === "spades") {
     // Four toes side by side over their pads, the near two parted.
     const cleft = mix(fur, DARK, 0.42);
     const ahead = 0.12 * (long - 1);
@@ -2038,6 +2122,25 @@ function drawFoot(
         { key, color: cleft, width: 0.012 * Math.sqrt(w) },
       );
     return group({ key: "paw", at, rotate }, [
+      ...(long > 1 && b.modeled.webbed === true
+        ? [
+            // Spread flat, the skin between its toes reaching their ends.
+            path(
+              P.smooth(
+                [
+                  [-0.02 * w, 0.01],
+                  [(0.16 + ahead) * w, 0.02],
+                  [(0.27 + ahead) * w, -0.012],
+                  [(0.29 + ahead) * w, -0.034],
+                  [(0.2 + ahead) * w, -0.054],
+                  [(0.1 + ahead) * w, -0.058],
+                ],
+                true,
+              ),
+              { key: "web", ...filled(toned(fur, -0.08)) },
+            ),
+          ]
+        : []),
       path(
         P.smooth(
           [
@@ -2105,6 +2208,46 @@ function taperedUnderside(r: ModeledRig, m: Modeled, fill: string): Element {
     P.smooth([...top, onTrunk(r, back, -1.6), onTrunk(r, front, -1.6)], true),
     { key: "underside", fill, stroke: null },
   );
+}
+
+/** Coarse hair lying from the belly round to the back: locks of it past the back, as it hangs. */
+function coarseHair(r: ModeledRig, m: Modeled, t: Tones): Element {
+  const line = dense(backLine(m), 8).slice(0, -8);
+  const lock = (
+    key: string,
+    x: number,
+    y: number,
+    long: number,
+    color: string,
+  ) => {
+    // Bent over at its end, as a lock hangs from a slope.
+    const a = onTrunk(r, x - 0.05, y - 0.12);
+    const c = onTrunk(r, x + 0.055, y - 0.1);
+    const p = onTrunk(r, x - 0.1, y + long);
+    const q = onTrunk(r, x - 0.1, y + 0.45 * long);
+    const z = onTrunk(r, x + 0.025, y + 0.5 * long);
+    return path(P.smooth([a, q, p, z, c], true), {
+      key,
+      fill: color,
+      stroke: null,
+    });
+  };
+  return group({ key: "hair" }, [
+    ...line.map(([x, y], i) =>
+      lock(`edge${i}`, x, y, 0.17 + 0.07 * (i % 3), t.base),
+    ),
+    ...[0.5, 0.05, -0.4].flatMap((y, row) =>
+      Array.from({ length: 9 }, (_, i) =>
+        lock(
+          `lock${row}x${i}`,
+          -0.82 + 0.19 * i + 0.09 * (row % 2),
+          y + 0.09 * libm.sin(2.4 * i + row),
+          0.2,
+          mix(t.base, t.shade, 0.55),
+        ),
+      ),
+    ),
+  ]);
 }
 
 /**
@@ -2492,12 +2635,130 @@ export interface ModeledDrawn {
   readonly tail: Element;
 }
 
+/** An animal back to front, and which of its elements are its head's. */
+export interface ModeledParts {
+  readonly elements: readonly Element[];
+  readonly head: ReadonlySet<Element>;
+}
+
+/**
+ * Each forelimb of a digger. It stands and walks on its hands; digging,
+ * one and then the other leaves the ground for its stroke, and both are
+ * down at each whole count.
+ */
+function spadeOf(
+  b: ModeledBuild,
+  r: ModeledRig,
+  key: "legFront" | "legFrontFar",
+  fur: string,
+): Element {
+  const far = key === "legFrontFar";
+  const { phase } = cycle(b.modeled.dig ?? 0);
+  const root = onTrunk(r, far ? 0.8 : 0.66, far ? 0.0 : -0.3);
+  const paw = r.paws[far ? "pawFrontFar" : "pawFront"]!;
+  return drawSpade(
+    key,
+    root,
+    {
+      x: paw.at[0] + (far ? 0.26 : 0.14),
+      lift: Math.max(0, paw.at[1] - paw.home[1]),
+    },
+    clamp((phase - (far ? 0.44 : 0)) / 0.56),
+    1.5 * b.limbs,
+    fur,
+    b.skin,
+    far,
+    r.ground,
+    b.outline,
+  );
+}
+
+/** Where a spiny coat lies at rest, and the ball it makes. */
+function spinyCoat(b: ModeledBuild, r: ModeledRig) {
+  const on = (x: number, y: number): Vec => onTrunk(r, x, y);
+  const h = headFrame(b, r);
+  const { rx } = r.trunk;
+  const radius = 0.74 * rx;
+  const spine = 0.2 * rx;
+  return {
+    rest: [
+      on(-1.03, -0.3),
+      on(-1.05, 0.35),
+      on(-0.8, 0.94),
+      on(-0.35, 1.13),
+      on(0.15, 1.13),
+      on(0.6, 1.16),
+      headPoint(h, [-0.14, 0.47]),
+      headPoint(h, [0.09, 0.37]),
+      headPoint(h, [-0.1, 0.0]),
+      on(0.78, -0.2),
+      on(0.45, -0.42),
+      on(-0.1, -0.5),
+      on(-0.65, -0.5),
+    ],
+    ball: [r.trunk.mid[0] + 0.12 * rx, r.ground + radius + 0.45 * spine] as Vec,
+    radius,
+    spine,
+    ground: r.ground,
+  };
+}
+
+/** A spiny animal, its skin drawn down over the rest of it as it curls. */
+function inSpines(
+  b: ModeledBuild,
+  r: ModeledRig,
+  s: NonNullable<Modeled["spines"]>,
+  drawn: readonly Element[],
+  ear: Element,
+): Element[] {
+  const lay = spinyCoat(b, r);
+  const t = smoothstep(clamp(1.15 * s.curl));
+  const k = lerp(1, 0.46, t);
+  const rest = drawn.filter((e) => e !== ear);
+  // Its ear stands before the coat's edge, until the coat is drawn over it.
+  const shown = 1 - smoothstep(clamp(s.curl / 0.3));
+  return [
+    // All of it is inside the ball by the end, and none of it shows.
+    ...(s.curl >= 0.98
+      ? []
+      : [
+          group(
+            {
+              key: "tucked",
+              at: [(1 - k) * lay.ball[0], (1 - k) * lay.ball[1]] as Vec,
+              scale: [k, k] as Vec,
+            },
+            rest,
+          ),
+        ]),
+    spineGroup({
+      ...lay,
+      ...spineColors(b.coat, s.tip),
+      curl: s.curl,
+      outline: b.outline,
+    }),
+    ...(shown <= 0
+      ? []
+      : [
+          group(
+            {
+              key: "tuckedEar",
+              at: [(1 - k) * lay.ball[0], (1 - k) * lay.ball[1]] as Vec,
+              scale: [k, k] as Vec,
+              opacity: shown,
+            },
+            [ear],
+          ),
+        ]),
+  ];
+}
+
 /** The animal, back to front, in the figure's frame facing right. */
 export function drawModeled(
   b: ModeledBuild,
   r: ModeledRig,
   drawn: ModeledDrawn,
-): Element[] {
+): ModeledParts {
   const m = b.modeled;
   const filled = painted(b.outline);
   const bodyFill = m.fleece ?? b.coat;
@@ -2534,17 +2795,19 @@ export function drawModeled(
       false,
       null,
     ),
-    foreleg(
-      b,
-      r,
-      "legFrontFar",
-      add(r.shoulder, [0.1, 0]),
-      r.paws.pawFrontFar!,
-      farTone,
-      hoof,
-      false,
-      null,
-    ),
+    b.feet === "spades"
+      ? spadeOf(b, r, "legFrontFar", farTone.fur)
+      : foreleg(
+          b,
+          r,
+          "legFrontFar",
+          add(r.shoulder, [0.1, 0]),
+          r.paws.pawFrontFar!,
+          farTone,
+          hoof,
+          false,
+          null,
+        ),
   ];
   out.push(...(m.low ? [group({ key: "legsFar" }, far)] : far));
   if (m.humps > 0) {
@@ -2669,6 +2932,9 @@ export function drawModeled(
   if (m.shag !== undefined) {
     out.push(shagOf(r, m));
   }
+  if (b.feet === "hooks") {
+    out.push(coarseHair(r, m, trunk));
+  }
   if (b.udder) {
     const under = onTrunk(r, -0.44, -0.98 - 0.8 * m.belly);
     // Lying, it rests on the ground beside the flank.
@@ -2692,17 +2958,21 @@ export function drawModeled(
   const by = marked && !wool ? { body } : null;
   out.push(
     hindleg(b, r, "legBack", r.hip, r.paws.pawBack!, nearTone, hoof, !wool, by),
-    foreleg(
-      b,
-      r,
-      "legFront",
-      r.shoulder,
-      r.paws.pawFront!,
-      nearTone,
-      hoof,
-      !wool,
-      by,
-    ),
+    ...(b.feet === "spades"
+      ? []
+      : [
+          foreleg(
+            b,
+            r,
+            "legFront",
+            r.shoulder,
+            r.paws.pawFront!,
+            nearTone,
+            hoof,
+            !wool,
+            by,
+          ),
+        ]),
   );
   if (wool) {
     // The fleece hangs over the tops of the legs.
@@ -2752,7 +3022,15 @@ export function drawModeled(
   if (cut !== null) {
     out.push(...cut.over);
   }
-  return out;
+  if (b.feet === "spades") {
+    // A digger's hands are beside its face, over its neck.
+    out.push(spadeOf(b, r, "legFront", nearTone.fur));
+  }
+  return {
+    elements:
+      m.spines === undefined ? out : inSpines(b, r, m.spines, out, head.ear),
+    head: new Set([...head.behind, ...head.face, ...head.over]),
+  };
 }
 
 /** The body its stomachs lie in, as quadruped-stomachs.ts reads it. */

@@ -1,0 +1,103 @@
+{
+  "name": "brown_throated_sloth",
+  "title": "Brown-throated sloth",
+  "plan": "Quadruped",
+  "build": {
+    "legs": "long",
+    "head": "round",
+    "ears": "round",
+    "tail": "stub",
+    "feet": "hooks",
+    "modeled": true,
+    "hang": true,
+    "muzzleEnd": "pad",
+    "noseColor": "#2c2420",
+    "teeth": "none",
+    "gape": 14,
+    "proportions": {
+      "height": 1.2,
+      "hind": 0.64,
+      "length": 0.8,
+      "girth": 0.9,
+      "neck": 0.62,
+      "neckWidth": 1.5,
+      "head": 0.82,
+      "snout": 0.22,
+      "jaw": 1.05,
+      "muzzle": 0.85,
+      "tail": 0.4,
+      "tailWidth": 1.5,
+      "limbs": 1.22,
+      "taper": 0.12,
+      "belly": 0,
+      "croup": 0,
+      "withers": 0,
+      "sway": -0.08,
+      "arch": 0,
+      "profile": 0,
+      "ears": 0.01,
+      "eyes": 0.75,
+      "rise": 8,
+      "tilt": 4
+    },
+    "color": "#a3937a",
+    "faceColor": "#cdbda0",
+    "eyeStripe": "#4a382c",
+    "accent": "#5d4737",
+    "iris": "#5d4327",
+    "walks": {
+      "lag": 0.25,
+      "down": 0.72
+    }
+  },
+  "terms": {
+    "common": [
+      "brown-throated sloth",
+      "brown-throated three-toed sloth",
+      "three-toed sloth",
+      "sloth",
+      "sloths"
+    ],
+    "scientific": ["Bradypus variegatus"],
+    "ncbitaxon": ["NCBITaxon:9355"]
+  },
+  "notes": [
+    "Its head is the right way up: its neck turns up to 270 degrees, on more bones than other mammals have",
+    "The green in an old one's fur is algae growing on the hairs"
+  ],
+  "sources": [
+    "wikipedia",
+    "adw",
+    "sloth_kinematics_2025",
+    "sloth_tendons_sicb"
+  ],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Brown-throated_sloth",
+      "facts": "42 to 80 cm long, a tail of 2.5 to 9 cm; gray-brown to beige, often greenish with algae; a pale face with a very dark stripe under each eye, the throat brown; three long curved claws on each foot, 7 to 8 cm on the fore and 5 to 5.5 cm on the hind; a neck that turns up to 270 degrees; down to the ground about once in eight days"
+    },
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Bradypus_variegatus/",
+      "facts": "about 60 cm long; asleep, it still hangs from the tree; slow, seldom on the ground"
+    },
+    {
+      "source": "sloth_kinematics_2025",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12053029/",
+      "facts": "forelimbs longer than hind limbs, 1.65 to 1; it walks hung under a beam, each hind foot followed by the forefoot of its side, the whole of each foot on the beam"
+    },
+    {
+      "source": "sloth_tendons_sicb",
+      "url": "https://sicb.org/?p=39795",
+      "facts": "the tendons that bend a sloth's claws bear load much as the ligaments that hold a horse up do, which helps explain how little the muscles that bend them work"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Quadruped with every listed part labeled, hanging, and walking along its branch, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

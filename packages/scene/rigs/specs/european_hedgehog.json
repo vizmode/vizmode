@@ -1,0 +1,90 @@
+{
+  "name": "european_hedgehog",
+  "title": "European hedgehog",
+  "plan": "Quadruped",
+  "build": {
+    "legs": "short",
+    "head": "round",
+    "ears": "round",
+    "tail": "none",
+    "feet": "paws",
+    "whiskers": true,
+    "modeled": true,
+    "muzzleEnd": "pad",
+    "noseColor": "#231b17",
+    "spines": "#f0e6cf",
+    "teeth": "none",
+    "gape": 18,
+    "proportions": {
+      "height": 0.78,
+      "length": 0.62,
+      "girth": 0.92,
+      "neck": 0.42,
+      "neckWidth": 1.5,
+      "head": 0.86,
+      "snout": 0.86,
+      "jaw": 1,
+      "muzzle": 0.46,
+      "limbs": 0.55,
+      "taper": 0.3,
+      "belly": 0.04,
+      "croup": 0.06,
+      "withers": 0,
+      "sway": -0.12,
+      "arch": 0,
+      "profile": -0.2,
+      "ears": 0.7,
+      "eyes": 0.95,
+      "rise": 6,
+      "tilt": 14
+    },
+    "color": "#a58a6c",
+    "belly": "#b79c7d",
+    "socks": "#7d6550",
+    "muzzleColor": "#8a6f57",
+    "underside": "tapered",
+    "walks": {
+      "lag": 0.25,
+      "down": 0.7
+    }
+  },
+  "terms": {
+    "common": ["European hedgehog", "hedgehog", "common hedgehog", "hedgehogs"],
+    "scientific": ["Erinaceus europaeus"],
+    "ncbitaxon": ["NCBITaxon:9365"]
+  },
+  "notes": [
+    "Its spines are stiff hairs, hollow inside. They are not barbed, and don't come out as a porcupine's do",
+    "It can't throw them"
+  ],
+  "sources": ["wikipedia", "adw", "merck_hedgehog"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Erinaceus_europaeus/",
+      "facts": "135 to 265 mm long, the tail about 20 mm; spines of 3/4 to 1 inch over all but the face, throat, belly and legs, which have coarse yellow-brown hair; white tips and bases, banded brown and black between; a conical snout; short legs, five clawed toes; a sheet of muscle across its back raises all the spines at once as it rolls up"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/European_hedgehog",
+      "facts": "about 260 mm or more when grown; up to 6,000 brown and white spines; a tail of 20 to 30 mm"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Hedgehog",
+      "facts": "it rolls into a tight ball, tucking in its face, feet and belly; spines are hollow hairs stiff with keratin, not barbed, and do not come off easily"
+    },
+    {
+      "source": "merck_hedgehog",
+      "url": "https://www.merckvetmanual.com/exotic-and-laboratory-animals/hedgehogs/overview-of-hedgehogs",
+      "facts": "the muscle under the loose spiny skin pulls it round the body, and is thickened at its rim into a ring that closes like the string of a purse"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Quadruped with every listed part labeled, walking, and rolled up by degrees, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

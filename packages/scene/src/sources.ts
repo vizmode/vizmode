@@ -3118,6 +3118,48 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "which side of an electric cell its nerve ends on, in relatives of the electric eel",
   },
+  merck_hedgehog: {
+    id: "merck_hedgehog",
+    title: "Overview of hedgehogs",
+    by: "Merck Veterinary Manual",
+    url: "https://www.merckvetmanual.com/exotic-and-laboratory-animals/hedgehogs/overview-of-hedgehogs",
+    license: "facts cited",
+    note: "the muscle that draws a hedgehog's spiny skin shut round it",
+  },
+  sloth_kinematics_2025: {
+    id: "sloth_kinematics_2025",
+    title:
+      "Three-Dimensional Limb Kinematics in Brown-Throated Three-Toed Sloths During Suspensory Quadrupedal Locomotion",
+    by: "A. M. Mossor and others, Journal of Experimental Zoology Part A, 2025",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12053029/",
+    license: "CC BY 4.0",
+    note: "how long a sloth's limbs are, and the order it moves them in under a branch",
+  },
+  sloth_tendons_sicb: {
+    id: "sloth_tendons_sicb",
+    title:
+      "Are sloths horses hanging upside down? Suspensory adaptations of sloth flexor tendons",
+    by: "A. M. Mossor and others, Society for Integrative and Comparative Biology, meeting abstract 110-7",
+    url: "https://sicb.org/?p=39795",
+    license: "facts cited",
+    note: "why a sloth can hang with its muscles doing little",
+  },
+  mole_walk_2019: {
+    id: "mole_walk_2019",
+    title: "How moles walk; it's all thumbs",
+    by: "Y.-F. Lin, N. Konow and E. R. Dumont, Biology Letters, 2019",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC6832175",
+    license: "facts cited",
+    note: "which way a mole's palm faces, how it walks, and how its arm turns as it digs",
+  },
+  wildlife_online_red_deer: {
+    id: "wildlife_online_red_deer",
+    title: "Red Deer Antlers",
+    by: "Wildlife Online",
+    url: "https://www.wildlifeonline.me.uk/animals/article/red-deer-antlers",
+    license: "facts cited",
+    note: "the months a red deer drops its antlers, grows them and rubs them clean",
+  },
   scientific_american_firefly: {
     id: "scientific_american_firefly",
     title: "How and why do fireflies light up?",

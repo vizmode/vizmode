@@ -313,7 +313,8 @@ function stepped(s: number, duty: number, span: number, lift: number): Vec {
  * and `down`, the share each foot stays on the ground. The feet land
  * near hind, near fore, far hind, far fore. At a lag of a quarter they
  * land evenly, one at a time; the smaller the lag, the more the two legs
- * of a side swing together, and at none it would be a pace.
+ * of a side swing together, and at none it would be a pace. At a half the
+ * two on a diagonal land together, as a mole's do.
  */
 export interface Walk {
   readonly lag: number;

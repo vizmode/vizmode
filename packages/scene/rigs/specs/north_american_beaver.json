@@ -1,0 +1,88 @@
+{
+  "name": "north_american_beaver",
+  "title": "North American beaver",
+  "plan": "Quadruped",
+  "build": {
+    "legs": "short",
+    "head": "round",
+    "ears": "round",
+    "tail": "paddle",
+    "feet": "paws",
+    "webbed": true,
+    "whiskers": true,
+    "modeled": true,
+    "teeth": "incisors",
+    "toothColor": "#e8892f",
+    "muzzleEnd": "pad",
+    "noseColor": "#2a201b",
+    "gape": 22,
+    "proportions": {
+      "height": 0.95,
+      "length": 0.92,
+      "girth": 1.16,
+      "neck": 0.55,
+      "neckWidth": 1.7,
+      "head": 0.95,
+      "snout": 0.52,
+      "jaw": 1.25,
+      "muzzle": 1.1,
+      "tail": 1.1,
+      "tailWidth": 1.15,
+      "limbs": 0.78,
+      "taper": 0.3,
+      "belly": 0.06,
+      "croup": 0.16,
+      "withers": -0.04,
+      "sway": -0.16,
+      "arch": 0,
+      "profile": 0.1,
+      "ears": 0.42,
+      "eyes": 0.7,
+      "rise": 14,
+      "tilt": 12,
+      "haunch": 1.15
+    },
+    "color": "#7a5336",
+    "belly": "#8d6647",
+    "accent": "#4c443f",
+    "socks": "#4a3c33",
+    "underside": "tapered",
+    "walks": {
+      "lag": 0.25,
+      "down": 0.7
+    }
+  },
+  "terms": {
+    "common": ["North American beaver", "beaver", "American beaver", "beavers"],
+    "scientific": ["Castor canadensis"],
+    "ncbitaxon": ["NCBITaxon:51338"]
+  },
+  "notes": [
+    "It eats the bark and the twigs, not the wood, and builds with what is left"
+  ],
+  "sources": ["wikipedia", "adw"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Castor_canadensis/",
+      "facts": "900 to 1,170 mm long; a broad flat tail about 25 cm long under large blackish scales; bright orange upper incisors 20 to 25 mm long that never stop growing; short round dark ears; hind legs longer than the fore; dams to slow the water; a lodge of sticks, grass and moss plastered with mud; the tail slapped on the water in warning"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/North_American_beaver",
+      "facts": "head and body 74 to 90 cm, the tail 20 to 35 cm; hind feet webbed, forefeet small, clawed and deft; a dam makes deep water to escape predators in; a lodge has one or more ways in, under water, and its floors above it"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Beaver",
+      "facts": "incisors colored by iron; a tree under 15 cm thick felled in under 50 minutes, biting with one side of the mouth and then the other; the tail props it up as it gnaws; a dam of logs laid between the banks, weighed down with stones, packed with grass and mud"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Quadruped with every listed part labeled, standing, felling a tree and at its dam, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

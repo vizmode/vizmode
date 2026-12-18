@@ -78,6 +78,17 @@ const FIGURES: [string, Record<string, unknown>][] = [
   ["Person", { facing: "left", pose: "sit", hair: "curly", mood: "afraid" }],
   ["Person", { pose: "lie", hair: "bun", hairColor: "black", age: 8 }],
   ["Quadruped", {}],
+  ["Quadruped", buildOf("european_hedgehog")],
+  ["Quadruped", { ...buildOf("european_hedgehog"), curl: 0.5 }],
+  ["Quadruped", buildOf("brown_throated_sloth")],
+  ["Quadruped", { ...buildOf("european_mole"), tunnel: true, dig: 0.3 }],
+  [
+    "Quadruped",
+    { ...buildOf("north_american_beaver"), work: "tree", done: 0.5 },
+  ],
+  ["Quadruped", { ...buildOf("north_american_beaver"), work: "dam", done: 1 }],
+  ["Quadruped", { ...buildOf("red_deer"), year: 0.94 }],
+  ["Quadruped", { ...buildOf("red_deer"), year: 0.6 }],
   ["Quadruped", { color: "black", ears: "pointy", whiskers: true, pant: 1 }],
   [
     "Quadruped",

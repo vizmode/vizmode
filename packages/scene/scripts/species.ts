@@ -76,6 +76,8 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     rump: "rump",
     paw: "front foot",
     saddle: "back, where a rider sits",
+    antlers: "antlers",
+    branch: "branch",
   },
   Avian: {
     beak: "tip of the beak",
