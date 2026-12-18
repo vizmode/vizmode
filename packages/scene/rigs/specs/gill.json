@@ -1,0 +1,65 @@
+{
+  "name": "gill",
+  "title": "Gill",
+  "plan": "Gill",
+  "build": {},
+  "notes": [
+    "No scale is kept from one view to the next, and there are far more filaments and lamellae than are drawn",
+    "Water and blood are drawn in equal parcels of ten oxygens, the blood arriving with none, so that they can be counted: a model that shows the principle, not a fish's figures"
+  ],
+  "terms": {
+    "common": ["gill", "gills", "fish gill"],
+    "uberon": ["UBERON:0002535"]
+  },
+  "sources": [
+    "wikipedia",
+    "fishbio_exchange",
+    "earthguide_gills",
+    "park_gills",
+    "trout_gills"
+  ],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Aquatic_respiration",
+      "facts": "bony fish have four gill arches a side, each with two rows of filaments, and each filament many lamellae; blood runs opposite to the water"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Fish_gill",
+      "facts": "gills take over 80% of the oxygen in the water; the blood always meets water with more oxygen than it has"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Countercurrent_exchange",
+      "facts": "flowing the same way, equal flows can pass only half of what one carries to the other, the difference falling off quickly; opposite ways it stays nearly constant"
+    },
+    {
+      "source": "fishbio_exchange",
+      "url": "https://fishbio.com/an-efficient-exchange/",
+      "facts": "blood running against the water can take up 90 percent of its oxygen, and running with it only half"
+    },
+    {
+      "source": "earthguide_gills",
+      "url": "https://earthguide.ucsd.edu/fishes/kinds/pop_parts_gills.html",
+      "facts": "a bony gill arch holds the rakers, like a comb, which filter, and the filaments, a red fringe; water comes in by the mouth and goes out by the operculum"
+    },
+    {
+      "source": "park_gills",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4050546",
+      "facts": "lamellae about 40 micrometers apart, within 20 to 100 in fish of every size, about 1 mm long and 400 micrometers tall"
+    },
+    {
+      "source": "trout_gills",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7725368",
+      "facts": "four gills a side; rakers on an arch's concave margin and two rows of filaments on its convex one; lamellae on both faces of a filament, their blood spaces shaped by pillar cells; water passes between them and the blood runs the other way"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Gill at story size and alone, in its four views, at each rest of breathe and exchange and between, with blood running both ways, in both themes, with every part labeled, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

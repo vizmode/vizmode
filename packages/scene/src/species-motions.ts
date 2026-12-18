@@ -274,6 +274,14 @@ export const MOTION_WORDS: Readonly<
       "vaccine vaccines vaccinate vaccinated vaccination immunize immunization shot shots booster boosters",
     ],
   ],
+  Gill: [
+    ["breathe", "breathe breathes pump pumping gulp"],
+    ["exchange", "exchange exchanging countercurrent"],
+    [
+      'flow "same"',
+      "concurrent cocurrent countercurrent flow flowing opposite",
+    ],
+  ],
   Feather: [
     [
       "zip",
@@ -410,6 +418,7 @@ export const SPECIES_MOTIONS: Readonly<
   giant_panda: ["Quadruped", 0, 1, 2, 6, 7, 8],
   giant_squid: ["Cephalopod", 0, 2, 3, 4, 5],
   giant_tiger_prawn: ["Crustacean", 0, 2, 3, 4],
+  gill: ["Gill", 0, 1, 2],
   giraffe: ["Quadruped", 0, 1, 3, 6, 7, 8],
   goat: ["Quadruped", 0, 1, 6, 7, 8],
   golden_hamster: ["Quadruped", 0, 1, 7, 8, 9],

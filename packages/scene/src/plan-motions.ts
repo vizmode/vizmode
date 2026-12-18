@@ -372,6 +372,23 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
         "vaccine vaccines vaccinate vaccinated vaccination immunize immunization shot shots booster boosters",
     },
   ],
+  Gill: [
+    {
+      set: { breathe: 1 },
+      // "Breathing" is left to the body's own airways, which are asked
+      // for by it: "a breathing tube".
+      words: "breathe breathes pump pumping gulp",
+    },
+    {
+      set: { exchange: 2 },
+      // "Diffusion" is left to the membrane, which shows it by itself.
+      words: "exchange exchanging countercurrent",
+    },
+    {
+      set: { flow: "same" },
+      words: "concurrent cocurrent countercurrent flow flowing opposite",
+    },
+  ],
   // Only one whose barbs hook together has a vane to zip.
   Feather: [
     {

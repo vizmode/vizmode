@@ -346,6 +346,11 @@ The other eight species still run in the long trot or pace they had.
 - The stag beetle has its antler-like mandibles and comb antennae, and its young: a grub in rotting wood and a pupa in soil.
 - "How … eat" asks the search for the feeding motion. "What … eats" still does not.
 
+**A fish's gill, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). A new component, `Gill`, and `gill`, at four sizes: the head, one gill, a filament and a lamella's wall.
+
+- `breathe` opens the mouth, then the gill covers. It rests on whole numbers.
+- `exchange` takes water and blood past the wall, each oxygen counted: running opposite ways the blood takes 8 of 10, and the same way 5. It rests on whole numbers, 0 to 2.
+
 **A feather, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). A new component, `Feather`, and six of them: `flight_feather`, `contour_feather`, `down_feather`, `semiplume`, `filoplume` and `bristle_feather`.
 
 - `closeup` magnifies two barbs and the hooks between them.
@@ -379,7 +384,7 @@ The other eight species still run in the long trot or pace they had.
 - `scene_library` says what is known of a species and what is inferred, in `notes`, and that birds are the living dinosaurs. The extinct species that were here say it too.
 - Not drawn: Archaeopteryx and Diplodocus.
 
-**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 328 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 251 find the right species first with every part and motion asked of it, from 74; 40 ask for something not drawn, from 184. On 83 questions held out it is 58, from 23.
+**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 332 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 256 find the right species first with every part and motion asked of it, from 74; 40 ask for something not drawn, from 188. On 85 questions held out it is 60, from 23.
 - Each four-legged species walks in the true order of its feet, the fore after the hind of its own side, with its own timing (`walks`). Older versions keep the walk they had.
 - 26 species are new, among them the panda, the parrot, the peacock and the bumblebee, and four that are extinct, which say what is known and what is inferred.
 - A furry insect has a pile of hair over its body, a tail can be a plume, an animal with paws sits up to eat (pose `upright`), and a pale belly narrows away behind the legs.

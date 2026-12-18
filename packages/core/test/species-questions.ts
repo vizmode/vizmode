@@ -27,7 +27,10 @@ export interface Question {
    */
   readonly species: readonly string[];
   readonly parts: readonly string[];
-  /** What must be seen: a prop it is drawn with, all of them. */
+  /**
+   * What must be seen: a prop it is drawn with, all of them, and either
+   * of two where they are written "gulp|breathe", as with parts.
+   */
   readonly shows: readonly string[];
 }
 
@@ -727,9 +730,40 @@ export const QUESTIONS: readonly Question[] = [
     "school",
     "fish",
     "how fish breathe underwater",
-    "goldfish atlantic_salmon zebrafish",
+    "gill goldfish atlantic_salmon zebrafish",
     "gillCover mouth gillFilaments",
-    "gulp flare",
+    "gulp|breathe flare|breathe",
+  ),
+  q(
+    "child",
+    "fish",
+    "how do gills work",
+    "gill",
+    "gillFilaments water",
+    "breathe|exchange",
+  ),
+  q(
+    "school",
+    "fish",
+    "parts of a fish's gill",
+    "gill",
+    "gillArches gillRakers gillFilaments lamellae",
+  ),
+  q(
+    "biology",
+    "fish",
+    "countercurrent exchange in fish gills",
+    "gill",
+    "water blood lamellae oxygen",
+    "exchange",
+  ),
+  q(
+    "school",
+    "fish",
+    "why blood and water flow in opposite directions in gills",
+    "gill",
+    "water blood",
+    "exchange flow=opposite",
   ),
   q(
     "school",
@@ -2716,5 +2750,20 @@ export const HELD_OUT: readonly Question[] = [
     "pennaceous and plumulaceous feathers",
     "contour_feather flight_feather down_feather semiplume",
     "barbs|downyBarbs",
+  ),
+  q(
+    "school",
+    "fish",
+    "what are gill filaments and lamellae",
+    "gill",
+    "gillFilaments lamellae",
+  ),
+  q(
+    "biology",
+    "fish",
+    "concurrent versus countercurrent flow",
+    "gill",
+    "water blood",
+    "flow=same",
   ),
 ];

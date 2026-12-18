@@ -3606,29 +3606,29 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 328 things a child (129), a school student (124), a biology student (41), a farmer (21) and a pet owner (13) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 332 things a child (130), a school student (126), a biology student (42), a farmer (21) and a pet owner (13) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 74 | 251 |
+| found first, with every part and motion | 74 | 256 |
 | found, but not first | 22 | 12 |
 | drawn, but not found | 16 | 7 |
-| drawn, but without a part or a motion asked of it | 32 | 18 |
-| not drawn | 184 | 40 |
+| drawn, but without a part or a motion asked of it | 32 | 17 |
+| not drawn | 188 | 40 |
 
-Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below) and eleven for how DNA is packed ("how DNA fits in a nucleus", below), each before what it asks for was drawn. One of the 251 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
+Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below) and eleven for how DNA is packed ("how DNA fits in a nucleus", below), each before what it asks for was drawn. One of the 256 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 251.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 83 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, seven about viruses, four about the membrane, five about genes, four about antibodies and four about how DNA is packed, each written before what it asks for was drawn:
+**How far to trust the 256.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 85 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, seven about viruses, four about the membrane, five about genes, four about antibodies and four about how DNA is packed, each written before what it asks for was drawn:
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 23 | 58 |
+| found first, with every part and motion | 23 | 60 |
 | found, but not first | 5 | 13 |
 | drawn, but not found | 2 | 4 |
 | drawn, but without a part or a motion asked of it | 13 | 8 |
-| not drawn | 40 | 0 |
+| not drawn | 42 | 0 |
 
-That is 70% found first, against 77% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 35 in 83, against 177 in 328. (One of the 35 came by the same later change to the search.)
+That is 71% found first, against 77% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 37 in 85, against 182 in 332. (One of the 37 came by the same later change to the search.)
 
 **Search.** Most of what was drawn and not found was said in words no entry held.
 
@@ -3714,7 +3714,7 @@ Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach 
 | Jointed plates that roll up; a soft body in a borrowed shell; a jointed body under three lobes; a coiled shell with arms; a winged reptile; eight stubby legs | pill bug, hermit crab, trilobite, ammonite, Pteranodon, tardigrade | 6 |
 | A pearl in an oyster's mantle; a lizard whose tail comes off | pearl oyster; a gecko | 2 |
 
-**Drawn, and still without what is asked:** a hen laying; a pigeon's head held still as it walks; a young sea turtle and a young salmon; an axolotl's leg growing again; the insides of a frog, a bony fish and a squid; the filaments of a fish's gill; a jellyfish's stinging cells and its polyp; an amoeba taking in its food; a red blood cell and a plant's cell losing their water; DNA copied by PCR and cut by CRISPR; a chromosome's telomeres, and its heterochromatin.
+**Drawn, and still without what is asked:** a hen laying; a pigeon's head held still as it walks; a young sea turtle and a young salmon; an axolotl's leg growing again; the insides of a frog, a bony fish and a squid; a jellyfish's stinging cells and its polyp; an amoeba taking in its food; a red blood cell and a plant's cell losing their water; DNA copied by PCR and cut by CRISPR; a chromosome's telomeres, and its heterochromatin.
 
 **Drawn, and not found:** how a leaf makes food, how roots take up water, how food gets into a cell, how DNA makes a protein, why chickenpox comes only once. Each is asked by what happens, in words no part has, and the section that shows where it happens doesn't show it happening, so the index of what each drawing can do (under the cell form, below) has no motion for it. "Parts of a flower" is the sixth: every flowering plant answers it alike, and the five given name no part a pistil. "Why are calves vaccinated" is the seventh: it finds the calves of the leg.
 
@@ -4146,6 +4146,48 @@ Of the 236 questions, 175 are found first: five more, the four new ones and "how
 - _The vane split through a contour feather's downy foot,_ where nothing is hooked together.
 
 **Left out.** How a feather grows, molts and gets its color; the afterfeather; a wing's feathers in their places, which the birds have.
+
+## 2026-12-18: A fish's gill, and blood that runs against the water (#240)
+
+"How fish breathe underwater" found a fish whose gill cover lifts on a patch of red. Four questions were added before this was drawn, and two to those held out.
+
+**Four sizes, one way of flow.** `Gill` (`scene/src/gill.ts`) is an asset of its own kind, as a feather is: `gill`, named by Uberon's "gill". `view` is the `head`, cut level and seen from above; an `arch` with its two rows of filaments; a length of one `filament` with its lamellae; or the wall of one `lamella`. Water runs from left to right in all four, so what is learned in one holds in the next.
+
+**`breathe` rests on whole numbers:** 0 the mouth open and the covers shut, water drawn in, 1 the mouth shut and the covers open, water out over the gills, 2 as 0. The head is cut from above because a side view can't show the covers swing, nor the water pass between the arches.
+
+**`exchange` is counted, not painted.** Water and blood run past the wall in equal parcels, each with room for ten oxygens, and every oxygen is drawn. It rests on whole numbers: 0 one marked parcel of each about to come to the wall, 1 side by side, halfway, 2 both past it. `flow` runs the blood `opposite` ways, or the `same` way, which is in no fish, to compare.
+
+Both come from one rule, that of two equal flows on either side of a wall. With N for how much the wall lets through, opposite ways pass N / (1 + N) of what the water brings, and the same way (1 - exp(-2N)) / 2. N is 4, chosen so that opposite ways pass 80 percent, what the gill is said to take. The other follows from it: 49.98 percent, the half that the sources give. An oxygen goes over where the water comes to hold one less. So:
+
+| | Water leaves with | Blood leaves with | Where they cross |
+| --- | ---: | ---: | --- |
+| opposite | 2 | 8 | eight places, evenly along the whole wall |
+| same | 5 | 5 | five places, all in its first third |
+
+**A model, and the guide says so.** In a fish the blood comes back with some oxygen still in it, and water and blood don't carry equal shares, so 8 of 10 against 5 of 10 shows the principle and is not a fish's figure. How much of the water's oxygen fish were measured to take is left out: the pages that measured it refused to be read, and those read say only "over 80 percent" or "up to".
+
+Opposite ways, the eight places are evenly spaced, and the parcels are spaced so that each oxygen goes over just as a parcel of water meets one of blood. A test follows every crossing, and at each the blood has no more than the water.
+
+| | From a source read | Judged |
+| --- | --- | --- |
+| The gill | Four arches a side with two rows of filaments each, many lamellae to a filament (Wikipedia); rakers on an arch's concave margin, filaments on its convex, lamellae on both faces of a filament, pillar cells in them (a stereology of trout gills, PLOS ONE 2020) | How many of each are drawn, their angles, and where in the arch the two arteries run |
+| Breathing | In by the mouth, out by the operculum (Earthguide, Scripps), which helps to pump it (Wikipedia) | That the covers are shut while the mouth is open: the two pumps out of step are in a search's extract, whose page refused to be read |
+| Exchange | Over 80 percent taken (Wikipedia), or 90 (FISHBIO); half at most with both flowing one way (both) | That water and blood carry equal shares, and that the blood arrives with none. It comes back with some |
+| Size | Lamellae 20 to 100 micrometers apart whatever the fish's size, about 1 mm long and 0.4 tall (Park and others, 2014) | None of it is drawn to scale, and the notes say so |
+
+**One question's answer was widened.** "How fish breathe underwater" expected a whole fish that gulps and flares its gill covers. It now takes the gill as well, whose `breathe` does both, so a question's motions may be written as either of two, `gulp|breathe`, as its parts could be.
+
+**Measured.** Of the 332 questions, 256 are found first: five more, the four new ones and "how fish breathe underwater". None of the body's 161 changed its answer; "where a breathing tube goes" had, while the gill was filed under "breathing", and it is now filed under "breathe" alone. The questions held out gave 60 of 85, both new ones among them, and 29 of the body's 45, as before. They were counted again after the two changes below, with nothing changed for them, and gave the same answers. No rule of the search was changed.
+
+**A gill is no fish.** The asset was first named `fish_gill`, and a search for "fish" listed it and left the dogfish out, which a test caught. It is named `gill`, with "fish gill" among its other names, so that a question of a fish's gill finds it and a search for "fish" lists fish. Two other ways were tried and not kept. Calling the mouth the "fish's mouth" listed the gill again. Counting a word for less wherever it only qualifies a part, as is done in a species, put that right, but an amoeba's "food vacuole" then counted for less too, and "how does food get into a cell" found a gut before the amoeba.
+
+**What read wrong, and was put right.**
+
+- _The oxygen crossed at a slant and missed the wall._ Halfway over, each is now in it, at every whole count.
+- _Water left through the fish's shoulder,_ where the last gap was drawn.
+- _"Take up" among the motion's words brought the gill to roots taking up water,_ and "diffusion" put it before the cell membrane, which shows diffusion by itself. The words say only what the act is called.
+
+**Left out.** Sharks' and rays' gills, whose flow one source says differs; carbon dioxide going the other way, and salt; why a gill fails in air; gills inside a whole fish.
 
 ## 2026-12-18: an entry's conditions (#240)
 

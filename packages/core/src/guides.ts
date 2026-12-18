@@ -294,10 +294,10 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "animals",
-    when: "four-legged animals, fish and whales from their build, whose bodies show how they feel",
+    when: "four-legged animals, fish and whales from their build, whose bodies show how they feel, and how gills work",
     holds: "four-legged animals, fish and whales",
-    sections: ["FOUR LEGS AND FINS"],
-    components: ["Quadruped", "Fish", "Cetacean"],
+    sections: ["FOUR LEGS AND FINS", "GILLS"],
+    components: ["Quadruped", "Fish", "Cetacean", "Gill"],
   },
   {
     name: "reptiles",
@@ -1539,6 +1539,7 @@ PITFALLS
       "ImmuneResponse",
       "Virus",
       "Feather",
+      "Gill",
       "Plant",
       "Fungus",
       "Stem",
@@ -1665,6 +1666,16 @@ Added before the bird, the prey goes in behind its face, and fades once it is ou
 "flippers": true gives stiff, narrow wings, and with "feet": "webbed" and an upright "posture" it stands on legs set far back that barely show: "stride" counts its steps, the flippers swinging out as it rocks side to side, "pose": "swim" flies it underwater, level and streamlined, "flap" counting strokes, and "pose": "toboggan" slides it on its belly.
 "legs": "long" stands it on long legs whose bend is the ankle, which bends backward, and "proportions": {"neck": 20} gives it a long neck held in an S, folded at rest and stretched to reach; "retract": true folds it back onto the shoulders in flight. "beak": "bent" is a filter bill, bent down at the middle. "stride" counts slow steps, "pose": "rest" stands it on one leg, the other folded back at the ankle under its belly, and "pose": "peck" reaches the bill to the water: a straight bill strikes forward and down, a bent one hooks the neck down to feed upside down. "legs": "running" gives a bird that never flies strong bare-thighed legs: "feet": "twotoed", "loose": true plumes, "pose": "run" with both feet off the ground between strides, and "pose": "lie" with the neck along the ground. "bones": true draws any bird's leg bones through its feathers, the femur and the knee inside the body, so a lesson can show that the joint bending back is the ankle: parts "bird.knee", "bird.femur", "bird.ankle".
 "mood" (calm, alert, stalking, display) stretches the neck up, crouches it with the head low and forward, or throws the head back with the wings half open and the beak open; a "neck", "head", "wings", "mouth" or "crouch" given wins over the mood's. "fan" (0 to 1) raises a tail that opens in a wheel ("tail": "fan", or "train" for a long one with eyes), "peck" counts strikes of the beak, and "beak": "pouched" scoops as "mouth" opens. For a species whose chick is drawn, "stage" (egg, hatching, chick, adult, or a number 0 to 3) hatches it and grows it: parts "bird.egg", "bird.eggTooth", "bird.shell", "bird.chick".
+
+GILLS
+Gill draws how a bony fish breathes, at four sizes: "view" is head (cut level and seen from above, facing left), arch (one gill: a bony arch, its rakers and two rows of filaments), filament (a length of one, with its lamellae) or lamella (the wall of one, with water on one side and blood on the other). Water runs from left to right in all four, and no scale is kept from one to the next.
+In the head, "breathe" counts breaths, two counts each, at rest on whole numbers: 0 the mouth open and the covers shut, water drawn in, 1 the mouth shut and the covers open, water out over the gills.
+In the lamella, the view either of these gives, "exchange" takes one marked parcel of water and one of blood past the wall, at rest on whole numbers: 0 both about to come to it, 1 side by side, halfway, 2 both past it. "flow" is opposite, as in a fish, or same, which is in no fish, to compare. Each parcel has room for ten oxygens and each oxygen is drawn, so the two can be counted: opposite, the water leaves with 2 and the blood with 8, for the blood always meets water that has more than it does; the same way, over the same wall, they come even at 5 and 5 before halfway and nothing more crosses.
+These counts are a model, not a measurement. In a fish the blood comes to the gill with some oxygen still in it, and water and blood don't carry equal shares. Say that 8 of 10 against 5 of 10 shows why opposite ways take up more, never that a fish takes up 80 percent.
+  {"add": [{"id": "fish", "use": "Gill", "props": {"asset": "gill", "flow": "opposite", "exchange": {"$": "x"}}},
+           {"id": "with", "use": "Gill", "props": {"asset": "gill", "flow": "same", "exchange": {"$": "x"}}}]}
+  {"animate": "x", "from": 0, "to": 2, "over": "line"}
+Parts, in the views that draw them: "fish.mouth", "fish.gillCover", "fish.gillArches", "fish.gillRakers", "fish.gillFilaments", "fish.lamellae", "fish.pillarCells", "fish.bloodToGill", "fish.bloodFromGill", "fish.water", "fish.blood", "fish.oxygen", "fish.lamellaWall", "fish.markedWater", "fish.markedBlood".
 
 FEATHERS
 Feather draws one feather apart from its bird, its quill down. "form" is flight (stiff, its leading vane the narrower), contour (the body's covering, downy at the foot), down, semiplume, filoplume or bristle, and "color" is its bird's. A vane holds together because its barbs do: "closeup": true magnifies two of them beside it, the barbules of one carrying hooks that hold the grooved edges of the next one's. Down and a semiplume have no hooks, so they stay loose and trap air, and the close-up shows that.

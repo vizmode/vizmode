@@ -34,7 +34,7 @@ export const SPECIES_KIND = "species";
  * The plans whose assets are another kind: an animal cell is no species,
  * though it is data a plan draws by name as a species is, so every cell
  * is filed as a "cell", a single-celled organism's too, with its taxon
- * among its terms. A feather is no species' own either.
+ * among its terms. A feather and a gill are no species' own either.
  */
 const PLAN_KINDS: Readonly<Record<string, string>> = {
   Cell: "cell",
@@ -48,6 +48,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   ImmuneResponse: "cell",
   Virus: "virus",
   Feather: "feather",
+  Gill: "gill",
 };
 
 /** The kind a plan's assets are filed under, which is also its word. */
@@ -72,7 +73,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Chromatin", "Antibody", "ImmuneResponse", "Virus", "Feather" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Chromatin", "Antibody", "ImmuneResponse", "Virus", "Feather", "Gill" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -760,6 +761,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Antibody: ["class", "colors"],
   ImmuneResponse: ["first", "curve", "colors"],
   Feather: ["form", "color"],
+  Gill: ["color"],
   Virus: [
     "form",
     "size",
@@ -2813,6 +2815,23 @@ export const PLAN_PARTS: Readonly<
     ["hooks", "hooks (hooklets, or barbicels)"],
     ["beak", "beak that zips it"],
   ],
+  Gill: [
+    ["mouth", "mouth"],
+    ["gillCover", "gill covers (opercula)"],
+    ["gillArches", "gill arches"],
+    ["gillRakers", "gill rakers"],
+    ["gillFilaments", "gill filaments"],
+    ["lamellae", "lamellae"],
+    ["pillarCells", "pillar cells"],
+    ["bloodToGill", "afferent artery (blood low in oxygen)"],
+    ["bloodFromGill", "efferent artery (blood with its oxygen)"],
+    ["water", "water"],
+    ["blood", "blood"],
+    ["oxygen", "oxygen"],
+    ["lamellaWall", "wall of a lamella"],
+    ["markedWater", "one parcel of water, followed"],
+    ["markedBlood", "one parcel of blood, followed"],
+  ],
   Virus: [
     ["capsid", "capsid", { tail: "head (its capsid)" }],
     ["hexons", "hexons"],
@@ -3215,6 +3234,7 @@ export const PLAN_SHOWS: Readonly<
   Antibody: [{ bind: 0.5 }, { class: "IgM" }],
   ImmuneResponse: [{ respond: 1 }, { respond: 3 }],
   Feather: [{ closeup: true }, { zip: 2 }],
+  Gill: [{ view: "arch" }, { view: "filament" }, { view: "lamella" }],
   Virus: [
     { whole: true },
     { infect: 0 },

@@ -111,7 +111,13 @@ function lacking(s: SpeciesAsset, q: Question): string[] {
   );
   const parts = q.parts.filter((p) => !p.split("|").some((k) => keys.has(k)));
   const comp = STANDARD_COMPONENTS.get(s.body.plan)!;
-  const asked = q.shows.map((w): [string, unknown[]] => {
+  const shape = (comp.props as { shape?: object }).shape ?? {};
+
+  // Either of two, "gulp|breathe", is the one this component draws with.
+  const named = q.shows.map(
+    (w) => w.split("|").find((k) => k.split("=")[0]! in shape) ?? w,
+  );
+  const asked = named.map((w): [string, unknown[]] => {
     const [prop, value] = w.split("=") as [string, string | undefined];
     return [
       prop,

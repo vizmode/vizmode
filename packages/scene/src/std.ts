@@ -137,6 +137,7 @@ import { Antibody } from "./antibody.ts";
 import { Chromatin } from "./chromatin.ts";
 import { ImmuneResponse } from "./immune-response.ts";
 import { Feather } from "./feather.ts";
+import { Gill } from "./gill.ts";
 import { Virus } from "./virus.ts";
 import { MuscleFiber } from "./muscle.ts";
 import { Cnidarian } from "./cnidarian.ts";
@@ -5051,6 +5052,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Antibody", Antibody],
   ["ImmuneResponse", ImmuneResponse],
   ["Feather", Feather],
+  ["Gill", Gill],
   ["Virus", Virus],
   ["Fungus", Fungus],
   ["Bubble", Bubble],
