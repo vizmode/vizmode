@@ -230,13 +230,14 @@ export function silhouette(
   color: string,
   reach = SILHOUETTE,
 ): Element {
-  return group({ key: "silhouette" }, widened(parts, color, reach));
+  return group({ key: "silhouette" }, silhouetteOf(parts, color, reach));
 }
 
-function widened(
+/** The parts of a silhouette, for a figure whose line has more in it than they. */
+export function silhouetteOf(
   parts: readonly Element[],
   color: string,
-  reach: number,
+  reach = SILHOUETTE,
 ): Element[] {
   const out: Element[] = [];
   for (const el of parts) {
@@ -255,7 +256,7 @@ function widened(
       if (g.clip !== undefined) {
         continue;
       }
-      const inner = widened(g.children, color, reach);
+      const inner = silhouetteOf(g.children, color, reach);
       if (inner.length > 0) {
         out.push(group(place, inner));
       }

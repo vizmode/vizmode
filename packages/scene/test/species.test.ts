@@ -221,7 +221,7 @@ void suite("species", () => {
         assert.match(cell ?? "", /^(CL|PO|GO):\d{7}$/, name);
         assert.equal(
           cell!.startsWith("GO:"),
-          ["sarcomere", "synapse"].includes(name),
+          s.body.plan === "Membrane" || ["sarcomere", "synapse"].includes(name),
           name,
         );
         continue;

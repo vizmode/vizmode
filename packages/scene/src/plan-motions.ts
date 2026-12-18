@@ -287,6 +287,39 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
   ],
   // A sheet of cells stands still as drawn.
   Epithelium: [],
+  Membrane: [
+    {
+      set: { diffuse: 0.5 },
+      words:
+        "diffuse diffuses diffusion passive transport gradient permeable permeability",
+    },
+    {
+      set: { osmosis: 1 },
+      words: "osmosis osmotic hypotonic hypertonic tonicity water swell shrink",
+    },
+    {
+      set: { drift: 3.5 },
+      words: "drift drifting fluid fluidity mosaic",
+    },
+    {
+      set: { flow: 0.5 },
+      words:
+        "open opens opening gated flow facilitated diffusion passive transport",
+    },
+    {
+      set: { carry: 0.5 },
+      words: "carry carries facilitated diffusion passive transport uptake",
+    },
+    {
+      set: { pump: 0.45 },
+      words: "pump pumps pumping active transport energy atp",
+    },
+    {
+      set: { cotransport: 0.5 },
+      words:
+        "cotransport symport secondary active transport absorb absorption uptake",
+    },
+  ],
   Virus: [
     {
       set: { infect: 3 },

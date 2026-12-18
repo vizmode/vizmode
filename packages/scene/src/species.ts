@@ -40,6 +40,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Cell: "cell",
   MuscleFiber: "cell",
   Epithelium: "cell",
+  Membrane: "cell",
   Virus: "virus",
 };
 
@@ -65,7 +66,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Virus" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Virus" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -746,6 +747,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   ],
   MuscleFiber: ["form", "colors"],
   Epithelium: ["cells", "microvilli", "colors", "seed"],
+  Membrane: ["proteins", "cholesterol", "colors", "seed"],
   Virus: [
     "form",
     "size",
@@ -2670,6 +2672,35 @@ export const PLAN_PARTS: Readonly<
     ["reticularLamina", "reticular lamina"],
     ["connectiveTissue", "connective tissue"],
   ],
+  Membrane: [
+    ["heads", "phospholipid heads (they face the water)"],
+    ["tails", "phospholipid tails (they face each other)"],
+    ["cholesterol", "cholesterol"],
+    ["glycolipids", "glycolipids"],
+    ["glycoprotein", "glycoprotein"],
+    ["sugars", "sugar chains"],
+    ["channel", "channel protein (gated)"],
+    ["gate", "gate"],
+    ["carrier", "carrier protein (transporter)"],
+    ["symporter", "symporter (sodium and glucose together)"],
+    ["pump", "sodium-potassium pump"],
+    ["betaSubunit", "beta subunit"],
+    ["aquaporin", "aquaporin (water channel)"],
+    ["peripheralProtein", "peripheral protein"],
+    ["extracellularFluid", "outside the cell (extracellular fluid)"],
+    ["cytoplasm", "inside the cell (cytoplasm)"],
+    // As something crosses it.
+    ["sodium", "sodium ions (Na+)"],
+    ["potassium", "potassium ions (K+)"],
+    ["glucose", "glucose"],
+    ["oxygen", "oxygen"],
+    ["water", "water"],
+    ["solute", "solute (it can't cross)"],
+    ["atp", "ATP"],
+    ["adp", "ADP"],
+    ["phosphate", "phosphate (from ATP)"],
+    ["markedLipids", "lipids drifting in their layer"],
+  ],
   Virus: [
     ["capsid", "capsid", { tail: "head (its capsid)" }],
     ["hexons", "hexons"],
@@ -2832,6 +2863,7 @@ const CELL_TERMS: Readonly<
   hemidesmosomes: "GO:0030056",
   keratin: "GO:0045095",
   basementMembrane: "GO:0005604",
+  pump: "GO:0005890",
 };
 
 /** The same of viruses, and of the cell one infects. */
@@ -3048,6 +3080,16 @@ export const PLAN_SHOWS: Readonly<
     { engulf: 3 },
   ],
   MuscleFiber: [{ contract: 1 }],
+  Membrane: [
+    { diffuse: 0 },
+    { osmosis: 0 },
+    { flow: 0 },
+    { carry: 0 },
+    { cotransport: 0 },
+    { pump: 0 },
+    { pump: 0.45 },
+    { drift: 0 },
+  ],
   Virus: [
     { whole: true },
     { infect: 0 },

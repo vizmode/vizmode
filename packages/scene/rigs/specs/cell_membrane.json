@@ -1,0 +1,79 @@
+{
+  "name": "cell_membrane",
+  "title": "Cell membrane",
+  "plan": "Membrane",
+  "build": {
+    "proteins": ["glycoprotein", "channel", "carrier", "pump", "aquaporin"]
+  },
+  "terms": {
+    "common": [
+      "cell membrane",
+      "plasma membrane",
+      "phospholipid bilayer",
+      "lipid bilayer",
+      "fluid mosaic model",
+      "selectively permeable membrane",
+      "semipermeable membrane",
+      "membrane transport",
+      "membrane proteins",
+      "ion channel",
+      "skin of a cell"
+    ],
+    "go": ["GO:0005886"]
+  },
+  "sources": ["deng_2014", "morth_2007", "openstax_biology", "wikipedia"],
+  "cites": [
+    {
+      "source": "openstax_biology",
+      "url": "https://openstax.org/books/biology-2e/pages/5-1-components-and-structure",
+      "facts": "a membrane 5 to 10 nanometers thick, drawn 5; phospholipids in two layers, each a head with a phosphate and two tails of fatty acid, with cholesterol among them; proteins through it and proteins on its faces; carbohydrate only on the outside, on proteins and on lipids"
+    },
+    {
+      "source": "openstax_biology",
+      "url": "https://openstax.org/books/biology-2e/pages/5-2-passive-transport",
+      "facts": "oxygen goes straight through the lipids; channels, open or gated, pass tens of millions a second and carriers, which change shape, a thousand to a million; diffusion and osmosis spend nothing, and water goes to where there is more that can't cross"
+    },
+    {
+      "source": "openstax_biology",
+      "url": "https://openstax.org/books/biology-2e/pages/5-3-active-transport",
+      "facts": "the pump takes three sodium from inside, splits ATP and keeps its phosphate, turns to the outside and lets them go, takes two potassium, loses the phosphate, turns back and lets them go inside; the sodium gradient it makes drives others across"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Fluid_mosaic_model",
+      "facts": "lipids move sideways freely in their own layer, about 2 micrometers in a second, and seldom from one layer to the other"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Aquaporin",
+      "facts": "an hourglass of a pore, narrow in its middle; water goes through in single file, about a billion a second, and no ion does"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Sodium_channel",
+      "facts": "the narrowest part of its pore 0.3 by 0.5 nanometers, drawn wider; gated; sodium flows into the cell"
+    },
+    {
+      "source": "deng_2014",
+      "url": "https://doi.org/10.1038/nature13306",
+      "facts": "a glucose carrier, GLUT1, caught open to the inside; it opens to one side and then the other, and spends nothing"
+    },
+    {
+      "source": "morth_2007",
+      "url": "https://doi.org/10.1038/nature06419",
+      "facts": "an alpha subunit through the membrane with its ions held in the middle of it, and a beta subunit beside it; three sodium for two potassium with each ATP"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Sodium%E2%80%93potassium_pump",
+      "facts": "sodium about 10 times as concentrated outside (135 to 145 millimolar) as in (5 to 15), and potassium inside (100 to 140) far above outside (3.5 to 5); drawn as more and fewer ions, not in those shares; about a third of a cell's ATP"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Membrane at story size and alone, at each rest of its counts and between, in both themes, with every part labeled and with none, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

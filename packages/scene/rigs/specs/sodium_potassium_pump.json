@@ -1,0 +1,54 @@
+{
+  "name": "sodium_potassium_pump",
+  "title": "Sodium-potassium pump",
+  "plan": "Membrane",
+  "build": {
+    "proteins": ["pump"]
+  },
+  "terms": {
+    "common": [
+      "sodium-potassium pump",
+      "sodium potassium pump",
+      "sodium pump",
+      "Na+/K+ pump",
+      "Na+/K+-ATPase",
+      "ion pump"
+    ],
+    "go": ["GO:0005890"]
+  },
+  "sources": ["morth_2007", "openstax_biology", "shinoda_2009", "wikipedia"],
+  "cites": [
+    {
+      "source": "openstax_biology",
+      "url": "https://openstax.org/books/biology-2e/pages/5-3-active-transport",
+      "facts": "the pump takes three sodium from inside, splits ATP and keeps its phosphate, turns to the outside and lets them go, takes two potassium, loses the phosphate, turns back and lets them go inside; the sodium gradient it makes drives others across"
+    },
+    {
+      "source": "morth_2007",
+      "url": "https://doi.org/10.1038/nature06419",
+      "facts": "an alpha subunit through the membrane with its ions held in the middle of it, and a beta subunit beside it; three sodium for two potassium with each ATP"
+    },
+    {
+      "source": "shinoda_2009",
+      "url": "https://doi.org/10.1038/nature07939",
+      "facts": "its two potassium held between the membrane's faces with both sides shut and the phosphate not yet gone"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Sodium%E2%80%93potassium_pump",
+      "facts": "sodium about 10 times as concentrated outside (135 to 145 millimolar) as in (5 to 15), and potassium inside (100 to 140) far above outside (3.5 to 5); drawn as more and fewer ions, not in those shares; about a third of a cell's ATP"
+    },
+    {
+      "source": "openstax_biology",
+      "url": "https://openstax.org/books/biology-2e/pages/5-1-components-and-structure",
+      "facts": "a membrane 5 to 10 nanometers thick, drawn 5; phospholipids in two layers, each a head with a phosphate and two tails of fatty acid, with cholesterol among them; proteins through it and proteins on its faces; carbohydrate only on the outside, on proteins and on lipids"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Membrane at story size and alone, at each rest of its counts and between, in both themes, with every part labeled and with none, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

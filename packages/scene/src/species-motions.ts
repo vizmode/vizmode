@@ -211,6 +211,27 @@ export const MOTION_WORDS: Readonly<
       "contract contracting contraction muscle muscles muscular shorten sliding filament flex relax",
     ],
   ],
+  Membrane: [
+    [
+      "diffuse",
+      "diffuse diffuses diffusion passive transport gradient permeable permeability",
+    ],
+    [
+      "osmosis",
+      "osmosis osmotic hypotonic hypertonic tonicity water swell shrink",
+    ],
+    ["drift", "drift drifting fluid fluidity mosaic"],
+    [
+      "flow",
+      "open opens opening gated flow facilitated diffusion passive transport",
+    ],
+    ["carry", "carry carries facilitated diffusion passive transport uptake"],
+    ["pump", "pump pumps pumping active transport energy atp"],
+    [
+      "cotransport",
+      "cotransport symport secondary active transport absorb absorption uptake",
+    ],
+  ],
   Virus: [
     [
       "infect",
@@ -281,6 +302,7 @@ export const SPECIES_MOTIONS: Readonly<
   california_two_spot_octopus: ["Cephalopod", 0, 1, 4, 5],
   cat: ["Quadruped", 0, 1, 3, 6, 7, 8],
   cat_flea: ["Insect", 0, 2, 4],
+  cell_membrane: ["Membrane", 0, 1, 2, 3, 4, 5],
   chambered_nautilus: ["Cephalopod", 0],
   cheetah: ["Quadruped", 0, 1, 3, 6, 7, 8],
   chicken: ["Avian", 0, 1, 2, 4, 5, 7],
@@ -432,6 +454,8 @@ export const SPECIES_MOTIONS: Readonly<
   short_beaked_echidna: ["Monotreme", 0, 3, 4],
   smilodon: ["Quadruped", 0, 1, 3, 6, 7, 8],
   smooth_newt: ["Salamander", 0, 1],
+  sodium_glucose_symporter: ["Membrane", 0, 2, 5, 6],
+  sodium_potassium_pump: ["Membrane", 0, 2, 5],
   southern_black_widow: ["Arachnid", 0],
   southern_stingray: ["Fish", 0],
   sperm_whale: ["Cetacean", 0, 1, 2],

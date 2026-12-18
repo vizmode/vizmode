@@ -3606,29 +3606,29 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 265 things a child (120), a school student (92), a biology student (22), a farmer (19) and a pet owner (12) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 280 things a child (122), a school student (99), a biology student (27), a farmer (20) and a pet owner (12) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 74 | 200 |
+| found first, with every part and motion | 74 | 212 |
 | found, but not first | 22 | 9 |
-| drawn, but not found | 16 | 3 |
-| drawn, but without a part or a motion asked of it | 33 | 14 |
-| not drawn | 120 | 39 |
+| drawn, but not found | 16 | 4 |
+| drawn, but without a part or a motion asked of it | 33 | 16 |
+| not drawn | 135 | 39 |
 
-Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below) and twenty-five for the viruses ("viruses, and how one infects a cell", below), each before what it asks for was drawn. One of the 200 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
+Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), twenty-five for the viruses ("viruses, and how one infects a cell", below) and fifteen for the membrane ("a cell's membrane, and what crosses it", below), each before what it asks for was drawn. One of the 212 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 200.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 64 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs and seven about viruses, each written before what it asks for was drawn:
+**How far to trust the 212.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 68 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, seven about viruses and four about the membrane, each written before what it asks for was drawn:
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 23 | 46 |
-| found, but not first | 5 | 9 |
+| found first, with every part and motion | 23 | 49 |
+| found, but not first | 5 | 10 |
 | drawn, but not found | 2 | 1 |
 | drawn, but without a part or a motion asked of it | 13 | 8 |
-| not drawn | 21 | 0 |
+| not drawn | 25 | 0 |
 
-That is 72% found first, against 75% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 23 in 64, against 126 in 265. (One of the 23 came by the same later change to the search.)
+That is 72% found first, against 76% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 26 in 68, against 138 in 280. (One of the 26 came by the same later change to the search.)
 
 **Search.** Most of what was drawn and not found was said in words no entry held.
 
@@ -3713,9 +3713,9 @@ Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach 
 | Jointed plates that roll up; a soft body in a borrowed shell; a jointed body under three lobes; a coiled shell with arms; a winged reptile; eight stubby legs | pill bug, hermit crab, trilobite, ammonite, Pteranodon, tardigrade | 6 |
 | A pearl in an oyster's mantle; a lizard whose tail comes off | pearl oyster; a gecko | 2 |
 
-**Drawn, and still without what is asked:** a feather's parts; a hen laying; a pigeon's head held still as it walks; a young sea turtle and a young salmon; an axolotl's leg growing again; the insides of a frog, a bony fish and a squid; the filaments of a fish's gill; a jellyfish's stinging cells and its polyp; an amoeba taking in its food.
+**Drawn, and still without what is asked:** a feather's parts; a hen laying; a pigeon's head held still as it walks; a young sea turtle and a young salmon; an axolotl's leg growing again; the insides of a frog, a bony fish and a squid; the filaments of a fish's gill; a jellyfish's stinging cells and its polyp; an amoeba taking in its food; a red blood cell and a plant's cell losing their water.
 
-**Drawn, and not found:** a starfish's water vessels, how a leaf makes food, how roots take up water, monkeys swinging through trees. Each is asked by what happens, in words no part has, and the section that shows where it happens doesn't show it happening, so the index of what each drawing can do (under the cell form, below) has no motion for it. "Parts of a flower" is the fifth: every flowering plant answers it alike, and the five given name no part a pistil.
+**Drawn, and not found:** how a leaf makes food, how roots take up water, how food gets into a cell. Each is asked by what happens, in words no part has, and the section that shows where it happens doesn't show it happening, so the index of what each drawing can do (under the cell form, below) has no motion for it. "Parts of a flower" is the fourth: every flowering plant answers it alike, and the five given name no part a pistil.
 
 **Found, and not first:** nine, mostly a neighbor of the same kind ahead of the one meant ("how birds fly" gives the pigeon first, which flies).
 
@@ -4342,3 +4342,65 @@ _Judged, with no source found:_ a membrane 4.5 nanometers thick; how deep a hexo
 **Measured.** Nineteen of the 25 questions are found first. One, "bird flu in chickens", finds a chicken first; "how the covid vaccine works" wants antibodies; and four ask for viruses that are not drawn. "How a virus infects a cell", asked before there was any, is found too: it wanted a `capsid` of three viruses, two of which have a nucleocapsid instead, so either answers it now. The seven held out were read once, when all of this was done: six are found first, and nothing was changed for the seventh, "what happens to a cell when a virus leaves it", which finds a plant cell before any virus. "What do viruses look like", held out from before there were any, finds a coronavirus first, where it names two others.
 
 **Left out.** The lysogenic cycle and lambda, whose DNA rests in the bacterium's. Rabies, Ebola, the tobacco mosaic virus and the rhinoviruses. Antibodies, vaccines and drugs. How a virus passes from one person to another, and what makes one worse than another.
+
+## 2026-12-18: a cell's membrane, and what crosses it (#240 step 7)
+
+`Membrane` (`scene/src/membrane.ts`, the sheet in `membrane-draw.ts`, what crosses in `membrane-cross.ts`) draws a stretch of membrane cut down through, the outside of the cell above and the inside below. Three assets are data on it: `cell_membrane`, `sodium_potassium_pump` and `sodium_glucose_symporter`, the last two a pump alone and a pump with the symporter it drives.
+
+**What chose them.** Fifteen questions were added to the measure, and four to the questions held out, before anything was drawn: what the membrane is made of, how oxygen gets in, osmosis and how it differs from diffusion, passive and active transport, how the pump works, how sodium pulls glucose in.
+
+**A component of its own.** Cell draws a membrane as a line round its organelles, which is right at a cell's size: at 15 micrometers across, a membrane 5 nanometers thick is a three-thousandth of it. Here the membrane is the subject, and its form is two rows of lipids with proteins set in them. A protein is named, never placed: `proteins` lists them left to right, and the sheet is as wide as they need.
+
+**Each way across is a count,** at rest on whole numbers, and the water holds what it moves only while it is given:
+
+| count | what crosses | by | what decides the way | ends |
+|---|---|---|---|---|
+| `diffuse` | oxygen | the lipids themselves | there is less inside | 8 and 8, from 13 and 3; then one for one |
+| `osmosis` | water | the aquaporin | there is more inside that can't cross, or more outside (`tonicity`) | water in the same share as solute, 2 to 1, and the membrane moved to fit |
+| `flow` | sodium, two at each opening | the channel, its gate open | there is less inside | the gate shut |
+| `carry` | glucose, one a turn | the carrier | there is less inside | open to the outside again |
+| `pump` | 3 sodium out, 2 potassium in, a turn | the pump, with one ATP | the ATP: both go to where there is more | open to the inside again |
+| `cotransport` | 2 sodium in, and with them 1 glucose | the symporter | the sodium's gradient: the glucose goes to where there is more | open to the outside again |
+
+`drift` is a seventh: lipids change places with their neighbors, each in its own layer.
+
+Tests count the particles on each side from the first moment to the last, and hold what a textbook says. What diffuses ends even. The solute never crosses. The pump moves three and two, each from less to more. Nothing in a carrier, a symporter or the pump is let go on a side it is shut to, and none of the three is ever open to both. Nothing jumps and nothing leaves the water. The frame is the same at every moment of every count.
+
+**Osmosis moves the membrane.** With solute 10 and 5, water goes until each side has room in the same shares, so the membrane rises as the cell takes water in, or sinks as it loses it. That is the swelling and the shrinking of a cell, seen from one stretch of its edge.
+
+**Cited.**
+
+| what | source |
+|---|---|
+| a membrane 5 to 10 nanometers thick (drawn 5), its heads, tails, cholesterol and proteins, and carbohydrate only on the outside | OpenStax, _Biology 2e_, 5.1 |
+| oxygen straight through the lipids; channels open or gated, tens of millions a second; carriers, a thousand to a million; osmosis and tonicity | the same, 5.2 |
+| the pump's steps: three sodium bound, ATP split and its phosphate kept, the turn, two potassium bound, the phosphate gone, the turn back; secondary active transport | the same, 5.3 |
+| the pump's two subunits, and its ions held between the membrane's faces | Morth and others, 2007; Shinoda and others, 2009 |
+| sodium 135 to 145 millimolar outside and 5 to 15 inside, potassium 3.5 to 5 and 100 to 140 | Wikipedia, "Sodium–potassium pump" |
+| a glucose carrier open to one side and then the other | Deng and others, 2014 |
+| two sodium with each glucose, on the side of a gut cell that faces the food | Wikipedia, "Sodium-glucose transport proteins" |
+| an aquaporin's hourglass, water in single file | Wikipedia, "Aquaporin" |
+| lipids move about 2 micrometers in a second in their own layer, and seldom change layers | Wikipedia, "Fluid mosaic model" |
+
+**Out of scale,** and the guide says so. The membrane's thickness is to scale and the proteins are near it. Water, oxygen and the ions are drawn larger than they are, so they can be seen, and far too few. The ions show which side has more, not by how much: 9 sodium outside to 7 inside before the pump's first turn, where in life it is about 10 to 1.
+
+_Judged, with no source found:_ how far apart the lipids stand (0.82 nanometers); every protein's outline and breadth; how many particles are drawn, and the moments of each turn; how much cholesterol; and every color.
+
+The pump and the symporter are drawn side by side, as a textbook draws them. In a gut cell they are in opposite faces, which the guide says.
+
+**Labels cost less than the animal cell's** (24 labels, 522 marks): the whole membrane has 16 labels and 357 marks at rest, and 414 with three things crossing at once; the pump, partway through its turn, 14 and 282. With every part labeled two or three leaders cross other parts, and the check warns of them and asks for `numbered`, as it should: the proteins stand in a row with no room between.
+
+**What read wrong, and the fix.**
+
+- The glycoprotein had a hole where its stalk met its head: two outlines in one path, wound opposite ways. They are two shapes.
+- Ions stood in heaps. Each next one takes the place farthest from those before it.
+- An ion stood under the ATP, and others in the glycoprotein's sugars. Their places are clear of both.
+- The water outside was a bright blue slab on a dark page, where Cell leaves the outside to the page. It is a tint now that the page shows through in either theme, and still a part to label; the cytoplasm is Cell's cream. What floats in it is of a middle tone, so it reads on dark water, on pale water and on cream, and a test holds it to that.
+- Osmosis and the gate's opening took their halfway picture when nothing was in the pore. Something is in it now.
+- Osmosis was allowed on a membrane with no aquaporin, the water going through the lipids. Some does, far too slowly to show beside the rest, so it asks for the aquaporin. That also leaves "osmosis" to the one drawing that shows it best.
+
+**Search.** Nothing changed in the scorer. Each asset's counts are its motions, so "diffusion", "active transport" and "osmosis" find the drawings that do them.
+
+**Measured.** Twelve of the 15 are found first. "How does food get into a cell" finds an amoeba, which does take food in. "What happens to a red blood cell in salt water" and "why too much fertilizer burns plants" find the red blood cell and plants, which don't yet shrink: each needs a count of the whole cell, as the cell's forms have for other things. The four held out were read once, when all of this was done: three are found first, and nothing was changed for the fourth, "how do things get in and out of cells", which finds _E. coli_ before the membrane.
+
+**Left out.** Endocytosis and exocytosis, which the neutrophil's `engulf` and the synapse's `release` show. The voltage across the membrane, and the impulse it carries, which the neuron shows. Aquaporin's four pores, one of which is drawn. Proton pumps.

@@ -3104,6 +3104,30 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "a synapse's vesicles counted, and those docked",
   },
+  morth_2007: {
+    id: "morth_2007",
+    title: "Crystal structure of the sodium-potassium pump",
+    by: "J. P. Morth and others, Nature 450: 1043, 2007",
+    url: "https://doi.org/10.1038/nature06419",
+    license: "facts cited",
+    note: "the sodium-potassium pump's subunits, and where it holds its ions",
+  },
+  shinoda_2009: {
+    id: "shinoda_2009",
+    title: "Crystal structure of the sodium-potassium pump at 2.4 A resolution",
+    by: "T. Shinoda, H. Ogawa, F. Cornelius and C. Toyoshima, Nature 459: 446, 2009",
+    url: "https://doi.org/10.1038/nature07939",
+    license: "facts cited",
+    note: "the pump shut on its two potassium ions, its phosphate still bound",
+  },
+  deng_2014: {
+    id: "deng_2014",
+    title: "Crystal structure of the human glucose transporter GLUT1",
+    by: "D. Deng and others, Nature 510: 121, 2014",
+    url: "https://doi.org/10.1038/nature13306",
+    license: "facts cited",
+    note: "a carrier open to the inside, and the turn by which it opens to each side",
+  },
   lieber_1994: {
     id: "lieber_1994",
     title:

@@ -6,7 +6,7 @@
  * steps and resting at each.
  */
 
-import { INTERIOR, silhouette } from "./anatomy.ts";
+import { INTERIOR, silhouetteOf } from "./anatomy.ts";
 import type { Element } from "./draw.ts";
 import { group, mix } from "./draw.ts";
 import type { Vec } from "./geometry.ts";
@@ -129,13 +129,15 @@ export function hueOf(c: CellColors, k: Painted): Hue {
 /**
  * A drawing with the outline its author asked for, or as it is: a heavy
  * line round its `solid` parts as one, and the thin line inside a figure
- * on each shape keyed in `inked`.
+ * on each shape keyed in `inked`. `along` draws the line round what is
+ * too faint to hide one, in with the rest of the silhouette.
  */
 export function lined(
   els: readonly Element[],
   color: string | undefined,
   solid: readonly string[],
   inked: readonly string[],
+  along: (color: string) => readonly Element[] = () => [],
 ): Element[] {
   if (color === undefined) {
     return [...els];
@@ -153,10 +155,13 @@ export function lined(
         : e;
     });
   return [
-    silhouette(
-      els.filter((e) => solid.includes(e.key ?? "")),
-      color,
-    ),
+    group({ key: "silhouette" }, [
+      ...silhouetteOf(
+        els.filter((e) => solid.includes(e.key ?? "")),
+        color,
+      ),
+      ...along(color),
+    ]),
     ...ink(els),
   ];
 }

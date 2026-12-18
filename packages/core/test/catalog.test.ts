@@ -1373,6 +1373,7 @@ void suite("the catalog", () => {
       "amoeba",
       "animal_cell",
       "budding_yeast",
+      "cell_membrane",
       "e_coli",
       "intestinal_epithelium",
       "lymphocyte",
@@ -1383,7 +1384,15 @@ void suite("the catalog", () => {
       "plant_cell",
       "red_blood_cell",
       "sarcomere",
+      "sodium_glucose_symporter",
+      "sodium_potassium_pump",
       "synapse",
+    ];
+    // A membrane up close is a part of a cell, with no organelle in it.
+    const membranes = [
+      "cell_membrane",
+      "sodium_glucose_symporter",
+      "sodium_potassium_pump",
     ];
     const first = async (query: string, limit: number): Promise<string[]> =>
       (await both.search(query, { limit })).map((c) => c.name);
@@ -1420,7 +1429,7 @@ void suite("the catalog", () => {
     }
     await full(
       "organelles",
-      cells.filter((c) => c !== "sarcomere"),
+      cells.filter((c) => c !== "sarcomere" && !membranes.includes(c)),
     );
     assert.deepEqual(
       (await first("mitochondria", 9)).toSorted(),
@@ -1434,6 +1443,7 @@ void suite("the catalog", () => {
             "paramecium",
             "red_blood_cell",
             "sarcomere",
+            ...membranes,
           ].includes(c),
       ),
     );
@@ -1474,6 +1484,14 @@ void suite("the catalog", () => {
       ["tight junctions", "intestinal_epithelium"],
       ["microvilli", "intestinal_epithelium"],
       ["basement membrane", "intestinal_epithelium"],
+      ["cell membrane", "cell_membrane"],
+      ["plasma membrane", "cell_membrane"],
+      ["phospholipid bilayer", "cell_membrane"],
+      ["osmosis", "cell_membrane"],
+      ["diffusion", "cell_membrane"],
+      ["aquaporins", "cell_membrane"],
+      ["sodium-potassium pump", "sodium_potassium_pump"],
+      ["symporter", "sodium_glucose_symporter"],
     ]) {
       assert.deepEqual(await first(query!, 1), [name], query);
     }
