@@ -19,6 +19,7 @@ import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { BEAT_META } from "@vizmode/core";
+import { CHARS_PER_SECOND } from "@vizmode/scene";
 import { build } from "esbuild";
 import type { Browser, Frame, Locator, Page } from "playwright-core";
 import {
@@ -30,6 +31,7 @@ import {
 } from "../../mcp/test/stack.ts";
 import { autoplayPolicy } from "./autoplay.ts";
 import { launchChromium, launchWebkit } from "./launch.ts";
+import { lengthOf, outlasting, playOnFromNear } from "./outlast.ts";
 import { SCRIPTS_BEAT, SCRIPT_CHUNKS, SCRIPT_LINES } from "./scripts-story.ts";
 import { stop } from "./stop.ts";
 import { settled } from "./settled.ts";
@@ -531,6 +533,13 @@ function dotBeat(id: string, x: number, words: number) {
       },
     ],
   };
+}
+
+/** A beat that adds one labeled dot, and talks on for longer than a test runs. */
+function longBeat(id: string, x: number) {
+  const say = `Dot ${id} arrives, and stays in sight for as long as it is talked about.`;
+  const [first, ...rest] = outlasting({ say }, CHARS_PER_SECOND);
+  return { script: [first, ...dotBeat(id, x, 0).script.slice(1), ...rest] };
 }
 
 /** A touch screen the sources card is turned on, and its inline view's width. */
@@ -1552,15 +1561,20 @@ export default component({
               cite: "guide",
             },
           },
-          {
-            say: "This claim comes from a field guide and a book, and the next pause is long enough to tap it.",
-            cite: ["guide", "book"],
-          },
+          // Said until the mark has been tapped, however long that takes.
+          ...outlasting(
+            {
+              say: "This claim comes from a field guide and a book, and the next pause is long enough to tap it.",
+              cite: ["guide", "book"],
+            },
+            CHARS_PER_SECOND,
+          ),
         ],
       });
+      await app.call("scene_beat", { script: [{ say: "So it is." }] });
       const view = await app.mount("reply", shown);
       // The line plays with its marks: [1] a link, [2] not, read as they
-      // first show, and [1] tapped at once, while the line still plays.
+      // first show, and [1] tapped while the turn still plays.
       const marks = await view.waitForFunction(() => {
         const link = document.querySelector(".caption a.mark");
         const plain = document.querySelector(".caption span.mark");
@@ -1574,7 +1588,9 @@ export default component({
       await page.waitForFunction(
         () => (window as unknown as { opened: string[] }).opened.length === 1,
       );
-      // The story plays on to its end, which shows the card.
+      // The tap left the story playing: gone on to its last turn, it
+      // plays to its end by itself, which shows the card.
+      await view.locator(".scrubber [role=slider]").press("ArrowRight");
       const card = view.getByRole("dialog", { name: "Sources" });
       await card.waitFor();
       assert.deepEqual(await card.locator(".source-n").allTextContents(), [
@@ -1713,11 +1729,16 @@ export default component({
         };
       });
       const shown = await app.call("scene_show");
+      // For as long as the test takes: nothing but the key can stop it.
+      const [line, ...more] = outlasting(
+        {
+          say: "Play the keyboard yourself while this line goes on, for as long as it takes to say.",
+        },
+        CHARS_PER_SECOND,
+      );
       await app.call("scene_beat", {
         script: [
-          {
-            say: "Play the keyboard yourself while this line goes on, for as long as it takes to say.",
-          },
+          line,
           {
             add: {
               id: "kb",
@@ -1726,17 +1747,12 @@ export default component({
               click: { play: true },
             },
           },
+          ...more,
         ],
       });
       const view = await app.mount("reply", shown);
       const e4 = '.scene-control.key[aria-label="kb: play E4"]';
       await view.waitForSelector(e4);
-      const playing = () =>
-        view.evaluate(
-          () =>
-            document.querySelector('.transport button[aria-label^="Pause"]') !==
-            null,
-        );
       await view.waitForFunction(
         () =>
           document.querySelector('.transport button[aria-label^="Pause"]') !==
@@ -1754,7 +1770,6 @@ export default component({
         [64],
         "E4 sounds in the sandboxed view",
       );
-      assert.ok(await playing(), `the turn plays on: ${await shownBy(view)}`);
       await page.waitForFunction(() =>
         JSON.stringify(
           (window as unknown as { contexts: unknown[] }).contexts,
@@ -1764,6 +1779,22 @@ export default component({
         log.some(
           (e) => e.kind === "click" && (e as { notes?: string }).notes === "E4",
         ),
+      );
+      // Its press heard everywhere, the key has done all it does. Play
+      // here would say it paused the turn, and Replay that the turn
+      // ended, which it can't within the test.
+      const button = view.locator('.transport button[aria-label$="(space)"]');
+      assert.equal(
+        await button.getAttribute("aria-label"),
+        "Pause (space)",
+        `the turn plays on: ${await shownBy(view)}`,
+      );
+      assert.deepEqual(
+        (await app.events())
+          .filter((e) => e.kind === "pause" || e.kind === "ended")
+          .map((e) => `${e.kind} ${e.beat}`),
+        [],
+        "nothing paused the turn, and it has not ended",
       );
       assert.deepEqual(app.errors, []);
       assert.deepEqual(app.violations, []);
@@ -1816,12 +1847,13 @@ export default component({
       // in order, without cutting one off for the next.
       await app.call("scene_beat", dotBeat("a", -5, 4));
       await app.call("scene_beat", dotBeat("b", -2, 4));
-      // The third talks long enough to be playing when the next reply
-      // opens its view.
-      await app.call("scene_beat", dotBeat("c", 1, 26));
+      // The third talks on until the next reply has opened its view and
+      // waits for it.
+      await app.call("scene_beat", longBeat("c", 1));
       await app.until("c never started", (log) =>
         plays(log).includes("play b3"),
       );
+      const cEnds = await lengthOf(one);
       await settled(one);
       await frameOne.screenshot({ path: app.shot("reply-playing-dark.png") });
       await app.theme("reply-1", "light");
@@ -1852,10 +1884,18 @@ export default component({
       ).screenshot({
         path: app.shot("reply-after-above.png"),
       });
+      assert.ok(!plays(await app.events()).includes("play b4"), "d waits");
+      // Seen to wait, it is let go on: the first view plays c's last
+      // seconds, and ends it by itself.
+      await playOnFromNear(one, cEnds);
       const log = await app.until("d never ended", (l) =>
         plays(l).includes("ended b4"),
       );
-      assert.deepEqual(plays(log), [
+      // Each time it is taken nearer its end, c says again that it plays.
+      const told = plays(log).filter(
+        (e, i, all) => e !== "play b3" || all[i - 1] !== e,
+      );
+      assert.deepEqual(told, [
         "play b1",
         "ended b1",
         "play b2",
@@ -2344,8 +2384,10 @@ for (const [where, open] of [
         await b.host.page.addInitScript(watchButtons);
         try {
           const one = await b.host.mount("reply-1", await b.show());
-          await b.beat(dotBeat("a", -5, 14));
+          // b1 talks on until b2 has come.
+          await b.beat(longBeat("a", -5));
           await b.until("play b1");
+          const b1Ends = await lengthOf(one);
           // Away and back while b1 plays: it plays on.
           await leaveAndReturn(one);
           await b.beat(dotBeat("b", -2, 6));
@@ -2353,6 +2395,9 @@ for (const [where, open] of [
             !(await b.plays()).includes("ended b1"),
             "b2 came during b1",
           );
+          // b1's last seconds play, if leaving left it playing, and go on
+          // into b2.
+          await playOnFromNear(one, b1Ends);
           await b.until("ended b2");
           // The follow-up: a new view, which plays its turn by itself.
           const two = await b.host.mount("reply-2", await b.show());
@@ -2485,8 +2530,10 @@ for (const [where, open] of [
         await b.host.page.addInitScript(watchButtons);
         try {
           const one = await b.host.mount("reply-1", await b.show());
-          await b.beat(dotBeat("a", -3, 20));
+          // b1 talks on for as long as the pause takes to be made and seen.
+          await b.beat(longBeat("a", -3));
           await b.until("play b1");
+          const b1Ends = await lengthOf(one);
           await one.waitForSelector(
             '.transport button[aria-label="Pause (space)"]',
           );
@@ -2532,8 +2579,21 @@ for (const [where, open] of [
             Math.abs((await positionOf(two)) - paused) < 0.2,
             `${await positionOf(two)} is not ${paused}`,
           );
-          // Play there goes on from that moment through b1 into b2.
+          // Play there goes on from that moment, and through b1's end
+          // into b2.
           await pressPlay(two);
+          await two.waitForFunction(
+            (from) =>
+              Number(
+                document
+                  .querySelector(".scrubber [role=slider]")
+                  ?.getAttribute("aria-valuenow"),
+              ) > from,
+            paused,
+          );
+          const on = await positionOf(two);
+          assert.ok(on < b1Ends / 2, `${on} goes on from ${paused}, in b1`);
+          await playOnFromNear(two, b1Ends);
           const log = await b.until("ended b2");
           assert.deepEqual(log.slice(-4), [
             "play b1",

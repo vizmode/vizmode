@@ -1336,5 +1336,23 @@ The last is the child now (`rasterizer-child.ts`): it holds about one picture, h
 **The test's part.** It tests the sandbox, and relied on the view starting by itself. It now plays a view that waits on Play (`played`). The tests whose subject is the start still press nothing: "the scene_show view plays its reply's turn…", "a key in the reply's view…", and "each reply is one view that plays its own turns in order…". On a runner whose audio never starts they will fail, saying `suspended`.
 
 **Two other failures that don't share the cause**, from their code; neither run's log says more than its assertion:
-- "a key in the reply's view sounds its note, never pausing…" (run 50095661992: "the turn plays on"). The test had already seen Pause, which a view with no press shows only once its context runs. By the assertion the button was no longer Pause. Most likely the one line, a sentence long, had ended while a slow runner clicked and read (the test took 19 s), and the button said Replay; a pause by the click, which it tests for, would look the same. It now says what the view shows.
-- "framed as the site frames it…" (run 50180632531: no `.caption` in 2 s). The playhead had reached 0:01 with a source started, so the context ran. The test then mutes, opens the captions popover, reads it and closes it, and only then looks for the caption of a line with under two seconds left. The player is pinned to that one turn, so once the line is over no other caption comes. That is a race with the test's own pace. It is left as it is here.
+- "a key in the reply's view sounds its note, never pausing…" (run 50095661992: "the turn plays on"). The test had already seen Pause, which a view with no press shows only once its context runs. By the assertion the button was no longer Pause. Most likely the one line, a sentence long, had ended while a slow runner clicked and read (the test took 19 s), and the button said Replay; a pause by the click, which it tests for, would have looked the same.
+- "framed as the site frames it…" (run 50180632531: no `.caption` in 2 s). The playhead had reached 0:01 with a source started, so the context ran. The test then mutes, opens the captions popover, reads it and closes it, and only then looks for the caption of a line with under two seconds left. The player is pinned to that one turn, so once the line is over no other caption comes. That is a race with the test's own pace.
+
+**The races, and the same shape elsewhere.** Each test did something while a turn played, then asserted that it still played or was still captioned, so it passed only while the machine got through the steps before a sentence ended. No wait was made longer and nothing is retried; the state each needs now holds by construction, in one of two ways:
+- **The turn outlasts the test** (`e2e/outlast.ts`): its line is said over and over for longer than the runner lets a test run (300 s, `--test-timeout`). Many lines, not one long one, so each caption is as it would be. A test that needs the turn's end goes near it itself, on the scrubber, and the turn plays to its end from there; had the test's step paused it, it would rest there and the test would fail.
+- **What was captioned is kept** (export.e2e.ts's `keepCaptions`): where the test asks which lines were captioned, the page records them as they show, and the test reads the record.
+
+In `app.e2e.ts`, by a turn that outlasts the test:
+- "a key in the reply's view…": the button must say Pause once the key has been heard everywhere, and the log must hold no pause and no end. Play now means the key paused it, and Replay that the turn ended, which it can't.
+- "a caption's footnote mark…": the mark was tapped in a caption some six seconds long. A second, short turn now ends the story.
+- "each reply is one view that plays its own turns in order…": the first reply's last turn had to be playing still when the second view had opened, been photographed and begun to wait.
+- "turns go on within a view…" (both servers): b2 had to come during b1.
+- "a pause in one view holds the next view…" (both servers): the pause had to come before b1's end.
+
+In `export.e2e.ts`:
+- "framed as the site frames it…": a long turn, and the record, which now says no caption showed at any moment while they were off, not only at one look.
+- "played by a click with no audio output to start…": a long story; heard again, it must caption nothing for longer than one line.
+- "a footnote mark, the closing card…": a long turn, then a short one.
+- "a touch on the scrubber that ends where it began…": a long story, as the second tap had to come before the turn's end to pause it.
+- "plays whole from disk…" and "muted, a play started with no gesture…": the record, in order.

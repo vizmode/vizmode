@@ -29,20 +29,24 @@ import { loadShaper } from "../src/fonts.ts";
 import { localHost } from "../src/host.ts";
 import { LocalServer } from "../src/server.ts";
 import { launchChromium, launchWebkit } from "./launch.ts";
+import { outlasting } from "./outlast.ts";
 import { settled } from "./settled.ts";
 import { tempDir } from "../test/temp.ts";
 
-/** Speech that says each line as a soft tone, a tenth of a second a character. */
+/** How fast the fake voice speaks, in characters a second. */
+const PACE = 10;
+
+/** Speech that says each line as a soft tone, at `PACE`. */
 const tts: TTSProvider = {
   speak: (text): Promise<Speech> => {
     const chars = Array.from(text);
     return Promise.resolve({
-      audio: tone(chars.length / 10),
+      audio: tone(chars.length / PACE),
       type: "audio/wav",
       alignment: {
         chars,
-        starts: chars.map((_, i) => i / 10),
-        ends: chars.map((_, i) => (i + 1) / 10),
+        starts: chars.map((_, i) => i / PACE),
+        ends: chars.map((_, i) => (i + 1) / PACE),
       },
     });
   },
@@ -74,12 +78,25 @@ function tone(seconds: number): Uint8Array {
   return new Uint8Array(out);
 }
 
-/** A narrated story of two turns, named, with a slider; `cited`, its first line cites a source. */
+/**
+ * A narrated story of two turns, named, with a slider; `cited`, its
+ * first line cites a source; `long`, each turn says its first line until
+ * it outlasts the test.
+ */
 async function story(
   root: string,
   id: string,
-  cited = false,
+  { cited = false, long = false } = {},
 ): Promise<Session> {
+  const times = <T extends { readonly say: string }>(line: T): T[] =>
+    long ? outlasting(line, PACE) : [line];
+  const [bowl, ...bowls] = times({
+    say: "Here is a loss curve: a bowl.",
+    ...(cited ? { cite: "cauchy" } : {}),
+  });
+  const [drag, ...drags] = times({
+    say: "Drag the slider to change the rate.",
+  });
   const s = await Session.open(
     id,
     localHost({ session: id, shaper: await loadShaper(), tts, root }),
@@ -103,10 +120,7 @@ async function story(
       },
       params: { lr: { value: 0.3, min: 0, max: 1.2, label: "learning rate" } },
       script: [
-        {
-          say: "Here is a loss curve: a bowl.",
-          ...(cited ? { cite: "cauchy" } : {}),
-        },
+        bowl,
         {
           add: {
             id: "loss",
@@ -115,12 +129,13 @@ async function story(
           },
           at: "bowl",
         },
+        ...bowls,
       ],
     },
     {
       story: { poster: { at: "slider" } },
       script: [
-        { say: "Drag the slider to change the rate." },
+        drag,
         {
           add: {
             id: "rate",
@@ -129,6 +144,7 @@ async function story(
             place: { at: "bottom", margin: 1.6 },
           },
         },
+        ...drags,
         { say: "Too large, and it diverges." },
       ],
     },
@@ -178,6 +194,54 @@ function autoplayPolicy(): void {
     }
     start.apply(this, args);
   };
+}
+
+/**
+ * Keeps what a page's captions say, in order, each once for each time it
+ * shows, and only once a word of it is lit as said: a caption is gone
+ * within seconds, so a test reads what was said, not what still shows.
+ */
+function keepCaptions(): void {
+  const said: string[] = [];
+  (window as unknown as { said: string[] }).said = said;
+  let now: string | null = null;
+  new MutationObserver(() => {
+    const caption = document.querySelector(".caption");
+    const text =
+      caption?.querySelector(".said") == null ? null : caption.textContent;
+    if (caption !== null && text === null) {
+      return;
+    }
+    if (text !== now) {
+      now = text;
+      if (text !== null) {
+        said.push(text);
+      }
+    }
+  }).observe(document, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+    attributes: true,
+    attributeFilter: ["class"],
+  });
+}
+
+/**
+ * Waits until `where` has captioned `count` lines (keepCaptions), for up
+ * to `timeout` ms, and gives them all.
+ */
+async function saidIn(
+  where: Page | Frame,
+  count: number,
+  timeout = 5000,
+): Promise<string[]> {
+  await where.waitForFunction(
+    (n) => (window as unknown as { said: string[] }).said.length >= n,
+    count,
+    { timeout },
+  );
+  return where.evaluate(() => (window as unknown as { said: string[] }).said);
 }
 
 /** What `read` gives once `holds` holds of it, or after 5 s, whatever it is. */
@@ -280,6 +344,7 @@ export default component({
         viewport: { width: 1024, height: 628 },
       });
       await page.addInitScript(autoplayPolicy);
+      await page.addInitScript(keepCaptions);
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
       const requests: string[] = [];
@@ -312,11 +377,9 @@ export default component({
 
       await page.click(".cover .start");
       await page.waitForSelector(".cover", { state: "detached" });
-      await page.waitForSelector(".caption .said", { timeout: 5000 });
-      assert.match(
-        (await page.textContent(".caption")) ?? "",
-        /Here is a loss curve: a bowl\./,
-      );
+      assert.deepEqual((await saidIn(page, 1)).slice(0, 1), [
+        "Here is a loss curve: a bowl.",
+      ]);
       await page.waitForFunction(
         () =>
           (window as unknown as { started: { running: number } }).started
@@ -326,13 +389,11 @@ export default component({
       );
       await page.screenshot({ path: path.join(out, "export-playing.png") });
       // The second turn follows on, its lines captioned in turn.
-      await page.waitForFunction(
-        () =>
-          document.querySelector(".caption")?.textContent ===
-          "Too large, and it diverges.",
-        undefined,
-        { timeout: 15_000 },
-      );
+      assert.deepEqual(await saidIn(page, 3, 15_000), [
+        "Here is a loss curve: a bowl.",
+        "Drag the slider to change the rate.",
+        "Too large, and it diverges.",
+      ]);
       // And the story ends at its end, ready to play again from the start.
       await page.waitForSelector('.transport button[aria-label^="Replay"]', {
         timeout: 15_000,
@@ -359,14 +420,7 @@ export default component({
       await page.screenshot({ path: path.join(out, "export-ended.png") });
       // Replay plays the story from its start, not the last turn alone.
       await page.click('.transport button[aria-label^="Replay"]');
-      await page.waitForFunction(
-        () =>
-          document
-            .querySelector(".caption")
-            ?.textContent?.startsWith("Here is a loss curve") === true,
-        undefined,
-        { timeout: 5000 },
-      );
+      assert.equal((await saidIn(page, 4))[3], "Here is a loss curve: a bowl.");
 
       assert.deepEqual(
         requests.filter((u) => !/^(file|data|blob):/.test(u)),
@@ -416,6 +470,7 @@ export default component({
         viewport: { width: 1024, height: 628 },
       });
       await page.addInitScript(autoplayPolicy);
+      await page.addInitScript(keepCaptions);
       // The person muted the player before, in this browser.
       await page.addInitScript(() =>
         localStorage.setItem(
@@ -440,11 +495,7 @@ export default component({
         undefined,
         { timeout: 5000 },
       );
-      await page.waitForSelector(".caption .said", { timeout: 5000 });
-      assert.match(
-        (await page.textContent(".caption")) ?? "",
-        /Here is a loss curve: a bowl\./,
-      );
+      assert.equal((await saidIn(page, 1))[0], "Here is a loss curve: a bowl.");
       const started = await page.evaluate(
         () => (window as unknown as { started: { count: number } }).started,
       );
@@ -457,7 +508,9 @@ export default component({
 
   void test("played by a click with no audio output to start, it plays in silence with its captions, and takes up its sound once there is one", async () => {
     const home = await tempDir("vizmode-e2e-");
-    const s = await story(path.join(home, "sessions"), "exported");
+    const s = await story(path.join(home, "sessions"), "exported", {
+      long: true,
+    });
     const { file } = await writePage(s, path.join(home, "story.html"));
     const browser = await launchChromium();
     try {
@@ -465,6 +518,7 @@ export default component({
         viewport: { width: 1024, height: 628 },
       });
       await page.addInitScript(autoplayPolicy);
+      await page.addInitScript(keepCaptions);
       // No output: a resume neither settles nor fails, until `connect`.
       await page.addInitScript(() => {
         const w = window as unknown as { connect: () => void };
@@ -524,6 +578,26 @@ export default component({
       );
       // Heard, the story keeps its captions off again, as chosen.
       await page.waitForSelector(".caption", { state: "detached" });
+      // For longer than one line, so not only between two.
+      await page.evaluate(() => {
+        const w = window as unknown as { said: string[]; from: number };
+        w.said.length = 0;
+        w.from = Number(
+          document
+            .querySelector(".scrubber [role=slider]")
+            ?.getAttribute("aria-valuenow"),
+        );
+      });
+      await page.waitForFunction(
+        () =>
+          Number(
+            document
+              .querySelector(".scrubber [role=slider]")
+              ?.getAttribute("aria-valuenow"),
+          ) >
+          (window as unknown as { from: number }).from + 4,
+      );
+      assert.deepEqual(await saidIn(page, 0), []);
       assert.deepEqual(errors, []);
     } finally {
       await browser.close();
@@ -687,13 +761,19 @@ export default component({
             cite: "guide",
           },
         },
-        {
-          say: "A claim from a field guide and a book.",
-          cite: ["guide", "book"],
-        },
+        // Said until the mark has been read and clicked.
+        ...outlasting(
+          {
+            say: "A claim from a field guide and a book.",
+            cite: ["guide", "book"],
+          },
+          PACE,
+        ),
       ],
     });
     assert.ok(r.ok, JSON.stringify(r));
+    const last = await s.submit({ script: [{ say: "So it is." }] });
+    assert.ok(last.ok, JSON.stringify(last));
     await s.narrate();
     const { file } = await writePage(s, path.join(home, "story.html"));
     const browser = await launchChromium();
@@ -734,8 +814,10 @@ export default component({
         url: "https://example.org/guide",
         opener: false,
       });
-      // A tap on the mark opened a tab and left the story playing.
+      // A tap on the mark opened a tab and left the story playing: gone
+      // on to its last turn, it plays to its end by itself.
       assert.equal(await page.$(".cover"), null);
+      await page.locator(".scrubber [role=slider]").press("ArrowRight");
       const card = page.getByRole("dialog", { name: "Sources" });
       await card.waitFor({ timeout: 20_000 });
       await page.screenshot({
@@ -770,7 +852,9 @@ export default component({
     // thumb that drifts a pixel or two scrubs to that same boundary;
     // then Play, and later Play again, must still answer.
     const home = await tempDir("vizmode-e2e-");
-    const s = await story(path.join(home, "sessions"), "touched");
+    const s = await story(path.join(home, "sessions"), "touched", {
+      long: true,
+    });
     const { file } = await writePage(s, path.join(home, "story.html"));
     const browser = await launchChromium();
     try {
@@ -900,7 +984,7 @@ export default component({
     const home = await tempDir("vizmode-e2e-");
     const out = process.env.VIZMODE_E2E_OUT ?? home;
     const root = path.join(home, "sessions");
-    await story(root, "tapped", true);
+    await story(root, "tapped", { cited: true });
     const server = new LocalServer({ port: 0, root });
     const url = await server.start();
     const browser = await launchWebkit();
@@ -970,7 +1054,9 @@ export default component({
   void test("framed as the site frames it, it plays in the system's theme, and the page keeps the person's captions", async () => {
     const home = await tempDir("vizmode-e2e-");
     const out = process.env.VIZMODE_E2E_OUT ?? home;
-    const s = await story(path.join(home, "sessions"), "framed");
+    const s = await story(path.join(home, "sessions"), "framed", {
+      long: true,
+    });
     const { file } = await writePage(s, path.join(home, "story.html"));
     const play = await fs.readFile(file);
     // The site's own keeper of the person's settings (packages/site's
@@ -1024,6 +1110,7 @@ export default component({
       });
       const page = await context.newPage();
       await page.addInitScript(autoplayPolicy);
+      await page.addInitScript(keepCaptions);
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
       await page.goto(`${origin}/`);
@@ -1073,15 +1160,21 @@ export default component({
       // plays it.
       await a2.click('.transport button[aria-label="Play (space)"]');
       await a2.waitForSelector('.transport button[aria-label="Pause (space)"]');
-      // A second into its one line, which runs nearly three, its voice
-      // started, and no caption.
+      // A second into its first line, its voice started, and no caption,
+      // then or before.
       await a2.waitForFunction(
         () =>
           (window as unknown as { started: { count: number } }).started.count >
-            0 && document.querySelector(".time")?.textContent === "0:01 / 0:11",
+            0 &&
+          Number(
+            document
+              .querySelector(".scrubber [role=slider]")
+              ?.getAttribute("aria-valuenow"),
+          ) >= 1,
         undefined,
         { timeout: 5000 },
       );
+      assert.deepEqual(await saidIn(a2, 0), [], "no captions, as chosen");
       assert.equal(await a2.$(".caption"), null, "no captions, as chosen");
       // Muted, nothing of it can be heard: its words show, and the
       // captions switch, held on, says why, without changing the choice.
@@ -1090,10 +1183,9 @@ export default component({
       );
       await captionsAre(a2, true);
       await captionsHeld(a2, "Always on while muted.");
-      await a2.waitForSelector(".caption", { timeout: 2000 });
-      assert.match(
-        (await a2.textContent(".caption")) ?? "",
-        /Here is a loss curve/,
+      assert.equal(
+        (await saidIn(a2, 1, 2000))[0],
+        "Here is a loss curve: a bowl.",
       );
       await page.screenshot({ path: path.join(out, "framed-muted.png") });
       await a2.click(
