@@ -252,7 +252,9 @@ jobs:
         run: pnpm --filter @vizmode/mcp deploy:production --yes
 
       # What a visitor and a client that has not signed in meet, as the
-      # nightly smoke test checks it. It reads only, with no secret.
+      # nightly smoke test checks it. It reads only, with no secret. It
+      # runs after a deploy that failed too, which may have put some of
+      # production up already: a Worker timed as slow to start is live.
       - name: Production smoke
-        if: steps.tip.outputs.current == 'true'
+        if: ${{ !cancelled() && steps.tip.outputs.current == 'true' }}
         run: node packages/mcp/scripts/smoke.ts
