@@ -2948,6 +2948,41 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "the turkey tail's caps, pores, spores and what is mistaken for it",
   },
+  ptes: {
+    id: "ptes",
+    title: "Stag beetle facts",
+    by: "People's Trust for Endangered Species",
+    url: "https://ptes.org/campaigns/stag-beetles-2/stag-beetle-facts/",
+    license: "facts cited",
+    note: "the stag beetle's sizes, colors, young, food and fights",
+  },
+  ras_2024: {
+    id: "ras_2024",
+    title:
+      "3D Morphometrics of Lucanus cervus cervus (Linnaeus, 1758) (Coleoptera)",
+    by: "M. Raś, M. Bunalski, B. Wipfler, T. Dannenfeld and D. Iwan, Annales Zoologici 74(3), 2024",
+    url: "https://doi.org/10.3161/00034541ANZ2024.74.3.016",
+    license: "facts cited",
+    note: "a male stag beetle measured part by part",
+  },
+  saito_2017: {
+    id: "saito_2017",
+    title:
+      "Investigation of hindwing folding in ladybird beetles by artificial elytron transplantation and microcomputed tomography",
+    by: "K. Saito, S. Nomura, S. Yamamoto, R. Niiyama and Y. Okabe, PNAS 114: 5624, 2017",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5465895/",
+    license: "facts cited",
+    note: "how a ladybird's hind wings fold across under its wing cases",
+  },
+  yang_2024: {
+    id: "yang_2024",
+    title:
+      "Clap-and-Fling Mechanism of Climbing-Flight Coccinella septempunctata",
+    by: "L. Yang, H. Deng, K. Hu and X. Ding, Biomimetics 9: 282, 2024",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC11117773/",
+    license: "facts cited",
+    note: "a seven-spot ladybird's hind wing measured in flight",
+  },
   gbif: {
     id: "gbif",
     title: "GBIF occurrence records",

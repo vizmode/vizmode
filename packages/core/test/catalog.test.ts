@@ -1772,6 +1772,7 @@ void suite("the catalog", () => {
       "monarch_butterfly",
       "red_wood_ant",
       "seven_spot_ladybird",
+      "stag_beetle",
       "western_honey_bee",
       "yellow_fever_mosquito",
     ]);
@@ -1784,7 +1785,10 @@ void suite("the catalog", () => {
       assert.equal((await both.search(query!, { limit: 1 }))[0]?.name, name);
     }
     assert.deepEqual(await found("butterfly"), ["monarch_butterfly"]);
-    assert.deepEqual(await found("beetle"), ["seven_spot_ladybird"]);
+    assert.deepEqual(await found("beetle"), [
+      "seven_spot_ladybird",
+      "stag_beetle",
+    ]);
     assert.deepEqual(await found("dragonfly"), ["common_green_darner"]);
     // The spiders, and the spider monkey, whose own name holds the word
     // whole and so ranks among them (notebooks/assets.md, "Primate").
@@ -1985,6 +1989,24 @@ void suite("the catalog", () => {
           );
         }
       }
+    }
+  });
+
+  void test("asks for feeding by how a thing eats, never by what it eats", async () => {
+    assert.deepEqual(parseQuery("how do fungi eat").words, [
+      ["fungi"],
+      ["feeding"],
+    ]);
+    assert.deepEqual(parseQuery("what eats what in a pond").words, [["pond"]]);
+    assert.deepEqual(parseQuery("what does an owl eat").words, [["owl"]]);
+    const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
+    const found = await both.search("how do fungi eat", { limit: 6 });
+    // The lichen's alga feeds it, so the six that digest come before it.
+    for (const e of found) {
+      assert.ok(
+        (e.motions ?? []).some(([m]) => m === "feed"),
+        e.name,
+      );
     }
   });
 

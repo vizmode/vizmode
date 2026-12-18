@@ -417,6 +417,7 @@ export const SPECIES_MOTIONS: Readonly<
   southern_stingray: ["Fish", 0],
   sperm_whale: ["Cetacean", 0, 1, 2],
   spiny_dogfish: ["Fish", 0, 1],
+  stag_beetle: ["Insect", 0, 1, 2, 3],
   staghorn_coral: ["Coral", 0, 1],
   stegosaurus: ["Dinosaur", 0],
   strawberry_poison_frog: ["Anuran", 0, 1, 2, 3, 4],

@@ -43,6 +43,8 @@ import {
 } from "./arthropod.ts";
 import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
+import type { Dome } from "./insect-cases.ts";
+import { caseShares, casesOf, drawCase, unfolded } from "./insect-cases.ts";
 import type { Element } from "./draw.ts";
 import { group, mix, named, path, polygon } from "./draw.ts";
 import { RenderError } from "./flatten.ts";
@@ -86,13 +88,20 @@ const SCLERA = "#fbfaf7";
 
 // ----- The build ------------------------------------------------------------
 
-export const ANTENNAE = ["thread", "elbowed", "clubbed", "bristle"] as const;
+export const ANTENNAE = [
+  "thread",
+  "elbowed",
+  "clubbed",
+  "bristle",
+  "comb",
+] as const;
 export const MOUTHPARTS = [
   "mandibles",
   "lapping",
   "proboscis",
   "piercing",
   "sponging",
+  "antlers",
 ] as const;
 export const INSECT_WINGS = [
   "none",
@@ -104,7 +113,14 @@ export const INSECT_WINGS = [
 ] as const;
 export const WING_RESTS = ["folded", "spread", "upright"] as const;
 export const WAISTS = ["broad", "narrow", "node"] as const;
-export const ABDOMENS = ["oval", "pointed", "long", "round", "plump"] as const;
+export const ABDOMENS = [
+  "oval",
+  "pointed",
+  "long",
+  "round",
+  "plump",
+  "oblong",
+] as const;
 /** Where a coat of long soft hair covers it. */
 export const PILES = ["none", "thorax", "body"] as const;
 export const INSECT_MARKINGS = ["none", "bands", "spots", "stripe"] as const;
@@ -234,6 +250,11 @@ export interface InsectBuild {
   readonly forelegs: (typeof FORELEGS)[number];
   readonly markings: (typeof INSECT_MARKINGS)[number];
   readonly marks: number;
+  /**
+   * Its elytra are the two halves of the dome over its back, each turning
+   * whole on its hinge (insect-cases.ts), over an abdomen of its own.
+   */
+  readonly domed?: boolean;
   /** The abdomen's rings that are banded, the first 1; every one without. */
   readonly bandRings?: readonly number[];
   readonly sting: boolean;
@@ -333,7 +354,62 @@ const ABDOMEN = {
       [1, 0.2],
     ],
   },
+  // Long, flat and as wide as the thorax almost to its rounded end: a
+  // stag beetle's.
+  oblong: {
+    rings: 6,
+    share: 0.5,
+    rx: 0.16,
+    ry: 0.1,
+    shape: [
+      [0, 0.86],
+      [0.12, 0.96],
+      [0.35, 1],
+      [0.66, 0.94],
+      [0.86, 0.74],
+      [0.96, 0.46],
+      [1, 0.16],
+    ],
+  },
 } as const;
+
+/** How many rings a domed beetle's own abdomen has, under its elytra. */
+const BARE_RINGS = 6;
+
+/**
+ * A domed beetle's hind wing, broad beyond its middle and rounded at its
+ * tip: its leading edge, then its trailing edge back to the root.
+ */
+const DOMED_HIND: readonly (readonly [number, number])[] = (() => {
+  const lead = rounded([
+    [0, 0.01],
+    [0.2, -0.03],
+    [0.55, -0.05],
+    [0.85, -0.02],
+    [1, 0.09],
+  ]);
+  const trail = rounded([
+    [0, 0.07],
+    [0.15, 0.17],
+    [0.4, 0.25],
+    [0.65, 0.3],
+    [0.85, 0.27],
+    [0.96, 0.19],
+    [1, 0.09],
+  ]);
+  const us = Array.from(
+    // An even count, so one lies on the fold.
+    { length: 23 },
+    (_, i) => (i === 11 ? 0.5 : (1 - libm.cos((Math.PI * i) / 22)) / 2),
+  );
+  return [
+    ...us.map((u) => [u, lead(u)] as const),
+    ...us
+      .slice(0, -1)
+      .reverse()
+      .map((u) => [u, trail(u)] as const),
+  ];
+})();
 
 const HEAD_SHAPE = rounded([
   [0, 0.12],
@@ -343,6 +419,25 @@ const HEAD_SHAPE = rounded([
   [0.85, 0.82],
   [1, 0.5],
 ]);
+
+/** A stag beetle's: broad and level, its front square for the mandibles. */
+const FLAT_HEAD = rounded([
+  [0, 0.5],
+  [0.1, 0.78],
+  [0.35, 0.98],
+  [0.7, 1],
+  [0.92, 0.86],
+  [1, 0.72],
+]);
+
+/** And its thorax, a plate as broad as the elytra it meets. */
+const FLAT_THORAX: readonly (readonly [number, number])[] = [
+  [0, 0.78],
+  [0.15, 0.94],
+  [0.5, 1],
+  [0.85, 0.97],
+  [1, 0.88],
+];
 
 /** The body's measures for a build. */
 interface Plan {
@@ -359,8 +454,13 @@ function planOf(b: InsectBuild): Plan {
   const L = LENGTH * b.q.length;
   const a = ABDOMEN[b.abdomen];
   const round = b.abdomen === "round";
-  const head = (round ? 0.11 : b.abdomen === "long" ? 0.12 : 0.19) * b.q.head;
-  const thorax = (round ? 0.17 : b.abdomen === "long" ? 0.2 : 0.3) * b.q.thorax;
+  const flat = b.abdomen === "oblong";
+  const head =
+    (flat ? 0.19 : round ? 0.11 : b.abdomen === "long" ? 0.12 : 0.19) *
+    b.q.head;
+  const thorax =
+    (flat ? 0.163 : round ? 0.17 : b.abdomen === "long" ? 0.2 : 0.3) *
+    b.q.thorax;
   const waist = b.waist === "broad" ? 0 : b.waist === "narrow" ? 0.03 : 0.06;
   const abdomen = a.share * b.q.abdomen;
   const sum = head + thorax + waist + abdomen;
@@ -392,15 +492,16 @@ function platesOf(b: InsectBuild, pl: Plan): Plate[] {
   const a = ABDOMEN[b.abdomen];
   const round = b.abdomen === "round";
   const stout = b.abdomen === "plump";
+  const flat = b.abdomen === "oblong";
   const out: Plate[] = [
     {
       part: "head",
       len: pl.head,
-      rx: pl.L * (round ? 0.1 : 0.082) * g * Math.sqrt(b.q.head),
-      ry: pl.L * (round ? 0.08 : 0.08) * g * Math.sqrt(b.q.head),
+      rx: pl.L * (round ? 0.1 : flat ? 0.12 : 0.082) * g * Math.sqrt(b.q.head),
+      ry: pl.L * (flat ? 0.062 : 0.08) * g * Math.sqrt(b.q.head),
       // Bowed to feed, raised when alert.
       bend: 38 * f.feed - 12 * f.antennae * (1 - f.feed),
-      shape: HEAD_SHAPE,
+      shape: flat ? FLAT_HEAD : HEAD_SHAPE,
       n: 10,
     },
     {
@@ -409,7 +510,13 @@ function platesOf(b: InsectBuild, pl: Plan): Plate[] {
       // Flight muscles fill a winged thorax; a wingless one is slender.
       rx:
         pl.L *
-        (round ? 0.19 : b.abdomen === "long" ? 0.075 : stout ? 0.15 : 0.09) *
+        (round
+          ? 0.19
+          : b.abdomen === "long"
+            ? 0.075
+            : stout || flat
+              ? 0.15
+              : 0.09) *
         g *
         (b.wings === "none" ? 0.7 : 1),
       ry:
@@ -419,20 +526,22 @@ function platesOf(b: InsectBuild, pl: Plan): Plate[] {
         (b.wings === "none" ? 0.78 : 1),
       bend: 0,
       shape: rounded(
-        round
-          ? [
-              [0, 0.5],
-              [0.25, 0.85],
-              [0.7, 1],
-              [1, 0.96],
-            ]
-          : [
-              [0, stout ? 0.3 : 0.42],
-              [stout ? 0.14 : 0.2, stout ? 0.78 : 0.88],
-              [0.5, 1],
-              [0.85, 0.9],
-              [1, 0.55],
-            ],
+        flat
+          ? FLAT_THORAX
+          : round
+            ? [
+                [0, 0.5],
+                [0.25, 0.85],
+                [0.7, 1],
+                [1, 0.96],
+              ]
+            : [
+                [0, stout ? 0.3 : 0.42],
+                [stout ? 0.14 : 0.2, stout ? 0.78 : 0.88],
+                [0.5, 1],
+                [0.85, 0.9],
+                [1, 0.55],
+              ],
       ),
       n: 10,
     },
@@ -459,10 +568,11 @@ function platesOf(b: InsectBuild, pl: Plan): Plate[] {
     });
   }
   const shape = rounded(a.shape.map(([u, v]) => [u, v] as const));
-  const k = a.rings;
+  const domed = b.domed === true;
+  const k = domed ? BARE_RINGS : a.rings;
   // A beetle's dome is its elytra: lifted, they bare a softer, flatter
   // abdomen beneath.
-  const bare = b.wings === "elytra" ? openOf(b) : 0;
+  const bare = domed ? 0.7 : b.wings === "elytra" ? openOf(b) : 0;
   // Shut elytra are one rigid cover: the abdomen under them cannot curl.
   const curl =
     b.wings === "elytra" ? 0 : f.curl * (b.abdomen === "long" ? 50 : 105);
@@ -471,7 +581,8 @@ function platesOf(b: InsectBuild, pl: Plan): Plate[] {
     const u1 = (i + 1) / k;
     // Each ring a little narrower at its joints, where the plates meet.
     const ring = (u: number): number =>
-      shape(lerp(u0, u1, u)) * (k > 2 ? 1 - 0.07 * libm.pow(2 * u - 1, 8) : 1);
+      shape(lerp(u0, u1, u)) *
+      (k > 2 ? 1 - (domed ? 0.025 : 0.07) * libm.pow(2 * u - 1, 8) : 1);
     out.push({
       part: "abdomen",
       len: pl.abdomen / k,
@@ -483,7 +594,7 @@ function platesOf(b: InsectBuild, pl: Plan): Plate[] {
         (i === 0 ? (b.waist === "broad" ? 4 : 18) : 0) +
         (i === 0 ? 0 : curl / (k - 1)),
       shape: ring,
-      n: b.abdomen === "round" ? 9 : b.abdomen === "long" ? 4 : 6,
+      n: !domed && round ? 9 : b.abdomen === "long" ? 4 : 6,
     });
   }
   return out;
@@ -672,7 +783,8 @@ function spotPlaces(n: number): [number, number][] {
 function piecesOf(b: InsectBuild, body: Body) {
   const c = b.colors;
   const ab = body.abdomen;
-  const elytraShut = b.wings === "elytra" && openOf(b) < 0.25;
+  const domed = b.domed === true;
+  const elytraShut = !domed && b.wings === "elytra" && openOf(b) < 0.25;
   return (j: number, p: Placed): Piece[] => {
     const out: Piece[] = [];
     if (p === body.thorax && c.collar !== undefined && b.pile === undefined) {
@@ -718,8 +830,8 @@ function piecesOf(b: InsectBuild, body: Body) {
         out.push(s);
       }
     }
-    if (b.pile === "body") {
-      // Its markings are the pile's own (pileOf).
+    if (b.pile === "body" || domed) {
+      // Its markings are the pile's own (pileOf), or its elytra's.
       return out;
     }
     if (c.tip !== undefined && k >= ab.length - 2) {
@@ -925,6 +1037,13 @@ const POSES: Readonly<
   out: { fore: [12, -10], hind: [8, 24] },
 };
 
+/**
+ * How long a domed beetle's hind wing is, of its abdomen: as long as one
+ * fold across it lets lie under the elytra. A seven-spot ladybird's folds
+ * twice, and is longer by a third.
+ */
+const DOMED_WING = 1.78;
+
 /** How far the wings are opened from rest, 0 to 1: a beetle's elytra open only to fly. */
 function openOf(b: InsectBuild): number {
   return clamp(
@@ -945,6 +1064,8 @@ interface Wing {
   readonly span: number;
   readonly shape: readonly (readonly [number, number])[];
   readonly hard: boolean;
+  /** How far a wing that folds across its middle is unfolded, 0 to 1. */
+  readonly out?: number;
 }
 
 function wingsOf(b: InsectBuild, body: Body, mo: Motion): Wing[] {
@@ -956,16 +1077,19 @@ function wingsOf(b: InsectBuild, body: Body, mo: Motion): Wing[] {
   const out: Wing[] = [];
   const th = body.thorax;
   const elytra = b.wings === "elytra";
+  const domed = b.domed === true;
+  const shares = caseShares(open);
   for (const which of ["fore", "hind"] as const) {
     // A fly's hind pair is its halteres, drawn apart.
     if (b.wings === "halteres" && which === "hind") {
       continue;
     }
     // A beetle's hind wings stay folded under its elytra until it opens them.
-    if (elytra && which === "hind" && open < 0.25) {
+    if (domed ? shares.cases === 0 : elytra && open < 0.25) {
       continue;
     }
-    if (elytra && which === "fore" && open < 0.25) {
+    // Domed elytra are shells, drawn apart (casesDrawn).
+    if (domed && which === "fore") {
       continue;
     }
     const rest: { fore: [number, number]; hind: [number, number] } = elytra
@@ -978,12 +1102,16 @@ function wingsOf(b: InsectBuild, body: Body, mo: Motion): Wing[] {
     const [o0, o1] = out0[which];
     const beat = elytra && which === "fore" ? 0 : mo.beat * open;
     const amp = b.wings === "scaled" ? 62 : 55;
-    const lift = lerp(r0, o0, open) + amp * beat;
-    const sweep = lerp(r1, o1, open);
-    const u = which === "fore" ? (elytra ? 0.9 : 0.36) : 0.64;
+    const spread = domed ? shares.wings : open;
+    const lift = lerp(r0, o0, spread) + amp * beat;
+    const sweep = lerp(r1, o1, spread);
+    // A domed beetle's stands on the part its elytra cover, and folded
+    // lies low and narrow under them.
+    const u = domed ? 0.97 : which === "fore" ? (elytra ? 0.9 : 0.36) : 0.64;
+    const high = domed ? lerp(0.15, 0.72, spread) : 0.72;
     const [rx, ry] = radiiAt(th, u);
     for (const side of [-1, 1] as const) {
-      const root = onPlate(th, u, 0.72 * ry, side * 0.45 * rx);
+      const root = onPlate(th, u, high * ry, side * 0.45 * rx);
       let S: V3 = [0, side, 0];
       let C: V3 = [-1, 0, 0];
       S = rotate3(S, [0, 0, 1], side * sweep);
@@ -994,11 +1122,12 @@ function wingsOf(b: InsectBuild, body: Body, mo: Motion): Wing[] {
       const pitch = th.pitch;
       S = rotate3(S, [0, 1, 0], -pitch);
       C = rotate3(C, [0, 1, 0], -pitch);
-      const span =
-        body.pl.L *
-        (which === "fore" ? shapes.span[0] : shapes.span[1]) *
-        b.q.wings *
-        (elytra && which === "fore" ? body.pl.abdomen / body.pl.L / 0.5 : 1);
+      const span = domed
+        ? DOMED_WING * body.pl.abdomen * b.q.wings
+        : body.pl.L *
+          (which === "fore" ? shapes.span[0] : shapes.span[1]) *
+          b.q.wings *
+          (elytra && which === "fore" ? body.pl.abdomen / body.pl.L / 0.5 : 1);
       out.push({
         key: `${elytra && which === "fore" ? "elytra" : `${which}wing`}${side === 1 ? "Far" : ""}`,
         which,
@@ -1007,8 +1136,9 @@ function wingsOf(b: InsectBuild, body: Body, mo: Motion): Wing[] {
         S,
         C,
         span,
-        shape: shapes[which],
+        shape: domed ? DOMED_HIND : shapes[which],
         hard: elytra && which === "fore",
+        ...(domed ? { out: shares.wings } : {}),
       });
     }
   }
@@ -1016,7 +1146,65 @@ function wingsOf(b: InsectBuild, body: Body, mo: Motion): Wing[] {
 }
 
 const wingPoint = (w: Wing, s: number, c: number): V3 =>
-  add3(w.root, add3(scale3(w.S, s * w.span), scale3(w.C, c * w.span)));
+  add3(
+    w.root,
+    add3(
+      scale3(w.S, (w.out === undefined ? s : unfolded(s, w.out)) * w.span),
+      scale3(w.C, c * w.span * (w.out === undefined ? 1 : lerp(0.4, 1, w.out))),
+    ),
+  );
+
+/** The dome a beetle's elytra make, over its abdomen, its front close on the thorax. */
+function domeOf(b: InsectBuild, body: Body): Dome {
+  const a = ABDOMEN[b.abdomen];
+  const root = body.abdomen[0]!;
+  const ahead = 0.035 * body.pl.abdomen;
+  const half = rounded(a.shape.map(([u, v]) => [u, v] as const));
+  const [widest] = a.shape.reduce((p, q) => (q[1] > p[1] ? q : p));
+  return {
+    root: { ...root, front: add3(root.front, scale3(root.dir, -ahead)) },
+    length: body.pl.abdomen * 1.01 + ahead,
+    rx: body.pl.L * a.rx * b.q.girth,
+    ry: body.pl.L * a.ry * b.q.girth,
+    // Behind its widest place it closes in one round curve.
+    shape: (u) => {
+      const t = clamp((u - widest) / (1 - widest));
+      return u <= widest ? half(u) : Math.sqrt(1 - t * t * t);
+    },
+  };
+}
+
+/** A domed beetle's two elytra as they are held, the far one first. */
+const heldCases = (b: InsectBuild, body: Body) =>
+  casesOf(domeOf(b, body), caseShares(openOf(b)).cases);
+
+/** A domed beetle's two elytra, drawn: the far one, then the near one. */
+function casesDrawn(
+  b: InsectBuild,
+  cam: Camera,
+  body: Body,
+  tone: (color: string, k: number) => string,
+): readonly [Element, Element] {
+  const paint = (side: -1 | 1) => ({
+    color: b.colors.elytra,
+    accent: b.colors.accent,
+    ...(b.outline === undefined ? {} : { outline: b.outline }),
+    tone,
+    far: side === 1 && cam.sin < 0.9 ? -0.3 : 0,
+    // A spot on the middle of the back is half on each.
+    spots:
+      b.markings === "spots"
+        ? spotPlaces(b.marks)
+            .filter(([, t]) => t === 0 || t * side > 0)
+            .map(([at, t]): [number, number] => [at, Math.abs(t)])
+        : [],
+    spotLong: 0.075 * b.q.marks,
+    spotWide: 15 * b.q.marks,
+    line: 0.0035 * body.pl.L,
+  });
+  const [far, near] = heldCases(b, body);
+  return [drawCase(far, cam, paint(1)), drawCase(near, cam, paint(-1))];
+}
 
 /** A fly's haltere: a stalk from the back of the thorax to a knob. */
 interface Haltere {
@@ -1107,6 +1295,36 @@ function veinsOf(b: InsectBuild, w: Wing): [number, number][][] {
   const n = pts.length;
   const hub: [number, number] = [0.06, 0.06];
   const out: [number, number][][] = [];
+  if (w.out !== undefined) {
+    // Two along the leading edge, stiff, and a few fanned behind them.
+    const at = (s: number, t: number): [number, number] => [
+      s,
+      lerp(edgeAt(pts, s, -1), edgeAt(pts, s, 1), t),
+    ];
+    // In short steps, with one on the fold, so each bends where the wing does.
+    const bent = (line: [number, number][]): [number, number][] =>
+      line.flatMap((z, i) => {
+        const a = line[i - 1];
+        if (a === undefined) {
+          return [z];
+        }
+        const ts = Array.from({ length: 8 }, (_, j) => (j + 1) / 8);
+        const fold = (0.5 - a[0]) / (z[0] - a[0]);
+        return (
+          fold > 0 && fold < 1 ? [...ts, fold].sort((p, q) => p - q) : ts
+        ).map((t): [number, number] => [
+          lerp(a[0], z[0], t),
+          lerp(a[1], z[1], t),
+        ]);
+      });
+    return [
+      [hub, at(0.3, 0.08), at(0.5, 0.07), at(0.7, 0.08), at(0.9, 0.16)],
+      [hub, at(0.3, 0.2), at(0.5, 0.22), at(0.65, 0.3), at(0.8, 0.44)],
+      [hub, at(0.3, 0.42), at(0.5, 0.52), at(0.65, 0.68), at(0.76, 0.9)],
+      [hub, at(0.25, 0.6), at(0.46, 0.94)],
+      [hub, at(0.15, 0.7), at(0.28, 0.94)],
+    ].map(bent);
+  }
   const targets: [number, number][] = [];
   for (let i = 0; i < n; i++) {
     const a = pts[i]!;
@@ -1252,13 +1470,25 @@ function drawWing(
     }
     els.push(group({ key: "dots" }, dots));
   } else {
+    // Folded back, its outer half lies over its inner half: two layers.
+    const folded = w.out !== undefined && w.out < 0.5;
+    const part = (key: string, pts: readonly Vec[]): Element =>
+      polygon(pts, { key, fill: tone(fill, k), stroke: null, opacity: 0.3 });
+    const half = (keep: (s: number) => boolean): Vec[] =>
+      w.shape.filter(([s]) => keep(s)).map(([s, ch]) => toP(s, ch));
     els.push(
-      polygon(outline, {
-        key: "membrane",
-        fill: tone(fill, k),
-        stroke: null,
-        opacity: 0.3,
-      }),
+      ...(folded
+        ? [
+            part(
+              "membrane",
+              half((s) => s <= 0.5),
+            ),
+            part(
+              "folded",
+              half((s) => s >= 0.5),
+            ),
+          ]
+        : [part("membrane", outline)]),
     );
   }
   const veins = veinsOf(b, w);
@@ -1374,7 +1604,16 @@ function headPartsOf(b: InsectBuild, body: Body): HeadParts {
     let joints: V3[];
     let segments: string[];
     let radii: number[];
-    if (b.antennae === "elbowed") {
+    if (b.antennae === "comb") {
+      // A long scape out and forward, then a short run bent forward from
+      // the elbow to its comb (combOf).
+      const elbow = add3(root, scale3(dirAt(62, raise * 0.5 + 8), A * 0.5));
+      const m = add3(elbow, scale3(dirAt(12, raise * 0.5 - 10), A * 0.26));
+      const tip = add3(m, scale3(dirAt(2, raise * 0.5 - 16), A * 0.24));
+      joints = [root, elbow, m, tip];
+      segments = ["scape", "flagellum", "club"];
+      radii = [r * 1.1, r, r * 0.9, r * 0.8];
+    } else if (b.antennae === "elbowed") {
       // A long scape up and forward, then the flagellum bent down from the elbow.
       const elbow = add3(root, scale3(dirAt(18, raise + 25), A * 0.36));
       const m = add3(elbow, scale3(dirAt(34, raise - 18), A * 0.36));
@@ -1405,7 +1644,136 @@ function headPartsOf(b: InsectBuild, body: Body): HeadParts {
       radii,
     });
   }
-  return { eyes, antennae, mouth: onPlate(h, 0.02, -hy * 0.35) };
+  // Under the front of a level head, below its long mandibles.
+  const low = b.mouth === "antlers" ? 0.8 : 0.35;
+  return { eyes, antennae, mouth: onPlate(h, 0.02, -hy * low) };
+}
+
+/**
+ * The plates of a comb antenna: four flat leaves standing off the inner
+ * side of its end, which can't be folded shut.
+ */
+function combOf(
+  b: InsectBuild,
+  cam: Camera,
+  l: Limb,
+  color: string,
+  size: number,
+): Element {
+  const a = l.joints[2]!;
+  const z = l.joints[3]!;
+  const along = norm3(sub3(z, a));
+  const inner = norm3(
+    add3(scale3(cross3([0, 0, 1], along), -l.side), scale3(along, 0.35)),
+  );
+  return group(
+    { key: "comb" },
+    [0.1, 0.4, 0.7, 1].map((t, i) => {
+      const at = add3(a, scale3(sub3(z, a), t));
+      return polygon(
+        capsulePts(
+          project(cam, at),
+          project(cam, add3(at, scale3(inner, size * (1 - 0.08 * (3 - i))))),
+          size * 0.1,
+          size * 0.16,
+        ),
+        { key: `plate${i}`, ...painted(b.outline)(color) },
+      );
+    }),
+  );
+}
+
+/**
+ * A male stag beetle's mandible, flat and level: its middle line and its
+ * half width along it, as shares of its length, ahead and out from its
+ * root. It bows out and in again, with a tooth on its inner edge and a
+ * tip that forks.
+ */
+const ANTLER: readonly (readonly [number, number, number])[] = [
+  [-0.04, 0, 0.085],
+  [0.1, 0.07, 0.085],
+  [0.26, 0.13, 0.07],
+  [0.42, 0.15, 0.062],
+  [0.56, 0.13, 0.064],
+  [0.7, 0.085, 0.056],
+  [0.82, 0.02, 0.05],
+];
+
+/** The points that stand off it: from a place on it to the point's tip, its half width. */
+const TINES: readonly (readonly [
+  readonly [number, number],
+  readonly [number, number],
+  number,
+])[] = [
+  // The inner tooth, then the two of the fork.
+  [[0.56, 0.11], [0.66, -0.04], 0.045],
+  [[0.8, 0.03], [1, 0.005], 0.046],
+  [[0.8, 0.02], [0.88, -0.13], 0.042],
+];
+
+/** One mandible of a stag beetle's, open by its share. */
+function antlerOf(
+  b: InsectBuild,
+  body: Body,
+  side: -1 | 1,
+): (ahead: number, out: number) => V3 {
+  const h = body.head;
+  const [hx] = radiiAt(h, 0.1);
+  const root = onPlate(h, 0.05, 0, side * hx * 0.62);
+  const M = body.pl.L * 0.39 * b.q.mandibles;
+  const turn = side * (4 + 24 * b.feeling.gape);
+  // Level with the head, a little raised.
+  const fwd = rotate3(scale3(h.dir, -1), [0, 0, 1], turn);
+  const lift = norm3(cross3(fwd, [0, 0, 1]));
+  const ahead = rotate3(fwd, lift, 8);
+  const across = scale3(norm3(cross3(h.up, ahead)), side);
+  return (a, o) =>
+    add3(root, add3(scale3(ahead, a * M), scale3(across, o * M)));
+}
+
+function drawAntler(
+  b: InsectBuild,
+  cam: Camera,
+  body: Body,
+  tone: (color: string, k: number) => string,
+  side: -1 | 1,
+): Element {
+  const at = antlerOf(b, body, side);
+  const to = (a: number, o: number): Vec => project(cam, at(a, o));
+  const color = tone(b.colors.accent, side === 1 && cam.sin < 0.9 ? -0.35 : 0);
+  const fill = painted(b.outline)(color);
+  const edge = (sd: number): Vec[] =>
+    ANTLER.map(([a, o, w], i) => {
+      const [p, q] = [ANTLER[Math.max(0, i - 1)]!, ANTLER[i + 1] ?? ANTLER[i]!];
+      const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      return to(
+        a - (sd * w * (q[1] - p[1])) / d,
+        o + (sd * w * (q[0] - p[0])) / d,
+      );
+    });
+  return group({ key: `mandible${side === 1 ? "Far" : ""}` }, [
+    ...TINES.map(([[a, o], [x, y], w], i) => {
+      const d = Math.hypot(x - a, y - o);
+      const [nx, ny] = [(-w * (y - o)) / d, (w * (x - a)) / d];
+      return path(
+        P.smooth(
+          [
+            to(a + nx, o + ny),
+            to(lerp(a, x, 0.6) + 0.62 * nx, lerp(o, y, 0.6) + 0.62 * ny),
+            to(x, y),
+            to(lerp(a, x, 0.6) - 0.62 * nx, lerp(o, y, 0.6) - 0.62 * ny),
+            to(a - nx, o - ny),
+          ],
+          true,
+        ),
+        { key: i === 0 ? "tooth" : `tine${i}`, ...fill },
+      );
+    }),
+    path(P.smooth([...edge(1), ...edge(-1).reverse()], true), {
+      key: "jaw",
+      ...fill,
+    }),
+  ]);
 }
 
 function drawMouth(
@@ -1421,6 +1789,9 @@ function drawMouth(
   const color = toned(b.colors.head, -0.12);
   const fwd = scale3(h.dir, -1);
   const out: Element[] = [];
+  if (b.mouth === "antlers") {
+    return [drawAntler(b, cam, body, tone, side)];
+  }
   if (b.mouth === "sponging") {
     // A fly's: a stout proboscis folded under the head, put down to
     // feed, ending in a fleshy pad.
@@ -2001,6 +2372,13 @@ function drawnOf(b: InsectBuild): Drawn {
           : over
         ).push(el);
       }
+      if (b.domed === true) {
+        // Over the hind wings, which are folded under them; the far one
+        // behind the body it stands beyond.
+        const [caseFar, caseNear] = casesDrawn(b, cam, body, toner);
+        (above ? over : behind).push(caseFar);
+        over.push(caseNear);
+      }
       return { behind, over };
     },
     (x, y) => x.flap === y.flap && x.spread === y.spread,
@@ -2018,11 +2396,35 @@ function drawnOf(b: InsectBuild): Drawn {
       drawEye(b, cam, e, toner),
     );
   }
+  const mouthNear = drawMouth(b, cam, body, toner, -1);
+  if (b.mouth === "antlers") {
+    // Long mandibles run between the antennae, which stand outside them.
+    headNear.push(...mouthNear);
+  }
   for (const a of head.antennae) {
-    (far(a.side) ? headFar : headNear).push(antennaEl(a));
+    const el = antennaEl(a);
+    (far(a.side) ? headFar : headNear).push(
+      b.antennae !== "comb"
+        ? el
+        : group({ key: a.key }, [
+            el,
+            combOf(
+              b,
+              cam,
+              a,
+              toner(
+                toned(c.head, isDark(c.head) ? 0.12 : -0.12),
+                far(a.side) ? -0.4 : 0.05,
+              ),
+              0.1 * body.pl.L * b.q.antennae,
+            ),
+          ]),
+    );
   }
   headFar.push(...drawMouth(b, cam, body, toner, 1));
-  headNear.push(...drawMouth(b, cam, body, toner, -1));
+  if (b.mouth !== "antlers") {
+    headNear.push(...mouthNear);
+  }
   if (b.ocelli) {
     // Three simple eyes in a triangle on top of the head.
     const h = body.head;
@@ -2128,8 +2530,11 @@ function turnedX(turn: NonNullable<InsectBuild["turn"]>, x: number): number {
   return turn.squash * (x + turn.shift) + (1 - turn.squash) * turn.about;
 }
 
-/** The top of shut elytra, over the middle of the abdomen. */
-function onElytra(body: Body): V3 {
+/** The top of shut elytra, over the middle of the abdomen; or on the near one of a domed beetle's, however it is held. */
+function onElytra(b: InsectBuild, body: Body): V3 {
+  if (b.domed === true) {
+    return heldCases(b, body)[1].at(0.5, 0.35);
+  }
   const mid = body.abdomen[Math.floor(body.abdomen.length / 2)]!;
   return onPlate(mid, 0.5, radiiAt(mid, 0.5)[1]);
 }
@@ -2202,7 +2607,7 @@ export function insectAnchors(b: InsectBuild): Record<string, Vec> {
       : {
           wing: project(
             cam,
-            wing === undefined ? onElytra(body) : wingPoint(wing, 0.6, 0.12),
+            wing === undefined ? onElytra(b, body) : wingPoint(wing, 0.6, 0.12),
           ),
         }),
     abdomen: project(cam, onPlate(last, 1)),
@@ -2243,8 +2648,26 @@ function reach(b: InsectBuild): Vec[] {
       add(wingPoint(w, s, c), 0);
     }
   }
+  if (b.domed === true) {
+    for (const c of heldCases(b, body)) {
+      for (const u of [0, 0.25, 0.5, 0.75, 1]) {
+        for (const r of [0, 0.25, 0.5, 0.75, 1]) {
+          add(c.at(u, r), 0);
+        }
+      }
+    }
+  }
   for (const h of halteresOf(b, body, mo)) {
     add(h.tip, h.r);
+  }
+  if (b.mouth === "antlers") {
+    for (const side of [-1, 1] as const) {
+      const at = antlerOf(b, body, side);
+      for (const [a, o, w] of ANTLER) {
+        add(at(a, o), w * body.pl.L * 0.39 * b.q.mandibles);
+      }
+      add(at(1, 0), body.pl.R * 0.03);
+    }
   }
   if (b.mouth === "piercing") {
     add(piercingOf(b, body)[1], body.pl.R * 0.03);
@@ -2365,6 +2788,7 @@ const props = z.object({
   border: z.string().optional(),
   dots: z.string().optional(),
   elytra: z.string().optional(),
+  domed: z.boolean().default(false),
   collar: z.string().optional(),
   hair: z.string().optional(),
   rings: z.string().optional(),
@@ -2458,6 +2882,12 @@ function refuseYoung(p: Props, stage: number): void {
       `"stride" counts steps, and ${what} stays where it is: leave "stride" out, or give "stage": "larva" or "adult"`,
     );
   }
+  if (p.stride !== 0 && p.young?.larva === "burrower") {
+    refuse(
+      "stride",
+      `this insect's larva lies curled in the wood it eats, and is not drawn crawling: leave "stride" out until it is an adult`,
+    );
+  }
   if (p.stride !== 0 && p.young?.larva === "grub") {
     refuse(
       "stride",
@@ -2510,6 +2940,12 @@ function buildOf(p: Props, stageOver?: number): InsectBuild {
       p.mood === "flying" ? "mood" : "fly",
     );
   }
+  if (p.domed && p.wings !== "elytra") {
+    throw new RenderError(
+      `"domed" says how a beetle's elytra open, and this insect has none: give "wings": "elytra" too`,
+      "domed",
+    );
+  }
   if (p.bandRings !== undefined && p.markings !== "bands") {
     throw new RenderError(
       `"bandRings" says which of the abdomen's rings are banded, and this insect has no bands: give "markings": "bands" too`,
@@ -2553,6 +2989,7 @@ function buildOf(p: Props, stageOver?: number): InsectBuild {
     markings: p.markings,
     marks: p.marks ?? (p.markings === "none" ? 0 : MARKS[p.markings]),
     ...(p.bandRings === undefined ? {} : { bandRings: p.bandRings }),
+    ...(p.domed ? { domed: true } : {}),
     sting: p.sting,
     hairs: p.hairs,
     ...(p.pile === "none" ? {} : { pile: p.pile }),
@@ -2779,7 +3216,7 @@ function absentOf(b: InsectBuild): Record<string, string> {
 
 export const Insect = component({
   describe:
-    "An insect, egg to adult. Built from its parts, head, thorax and abdomen as jointed plates: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. view: side (the default) or above. antennae: thread, elbowed (an ant's or a bee's), clubbed (a butterfly's) or bristle (a dragonfly's); mouth: mandibles, lapping (a bee's tongue, put out to feed), proboscis (a butterfly's, coiled until it feeds), piercing (a mosquito's, straight) or sponging (a fly's, a pad put down to feed). wings: none, membranous (two clear pairs), net (a dragonfly's four, densely veined), scaled (a butterfly's, patterned), elytra (a beetle's hard covers, lifted only to fly on clear hind wings) or halteres (a fly's one clear pair, the hind pair knobbed stalks); rest: folded (flat over the back), spread (out to the sides) or upright (closed over the back). waist: broad, narrow or node (an ant's); abdomen: oval, pointed, long, round (a ladybird's dome) or plump (short and deep, behind as deep a thorax). forelegs: walking or tucked (a butterfly's). markings: none, bands (bandRings, such as [2], bands only those of the abdomen's rings), spots (marks counts them) or stripe, in accent; sting, hairs, ocelli: true; pile: a coat of long soft hair over the thorax or the whole body, whose bands and collar then run right across it. proportions scales length, girth, head, thorax, abdomen, legs, antennae, eye, wings, mandibles and marks from 1. color, head, thorax, abdomenColor, legs, eye, wing, underside, veins, border, dots (a butterfly's margin), elytra, collar (pale patches on the thorax), hair, rings (pale bands on the legs), tip (the end of the abdomen). mood: calm, alert (raised, antennae up), flying (legs drawn up, wings out), defensive (reared, mandibles open, abdomen curled, wings flashed), feeding (head down, mouthparts out); or drive raise, fly, spread, gape, curl and feed (0 to 1), each winning over the mood. stride counts strides of the alternating-tripod walk: animate a param from 0 to 3 for three. flap counts wingbeats of spread wings. stage: egg, larva, pupa or adult (the default), or a number 0 to 3, for an insect whose young are drawn: animate it, or set a stage name over a few seconds, and each turns into the next; none is to scale, and stride counts a larva's crawl. young, which a species that has it gives, says what they are: larva caterpillar (filaments, its pairs of them), crawler (on six legs), maggot or grub; pupa chrysalis, pupa or puparium; egg cone, spindle or capsule, eggs the number laid; with eggColor, larvaColor, larvaAccent, larvaBand, pupaColor and pupaAccent. facing: right or left. Anchors: head, eye, antenna, mouth, thorax, wing (none without wings), abdomen, foot; a larva has head, mouth, abdomen and foot, an egg and a pupa none. Keyed parts: head, eye, ocelli, antenna, mandible, proboscis, thorax, waist, abdomen, sting, pattern, forewing, hindwing, haltere, elytra, foreleg, midleg, hindleg (each with Far), coxa, femur, tibia, tarsus; of the young, egg, leaf, larvaBody, larvaHead, trueLegs, prolegs, filaments, spiracles, pupa, cremaster, twig.",
+    "An insect, egg to adult. Built from its parts, head, thorax and abdomen as jointed plates: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. view: side (the default) or above. antennae: thread, elbowed (an ant's or a bee's), clubbed (a butterfly's), bristle (a dragonfly's) or comb (a stag beetle's, elbowed, ending in flat plates); mouth: mandibles, lapping (a bee's tongue, put out to feed), proboscis (a butterfly's, coiled until it feeds), piercing (a mosquito's, straight), sponging (a fly's, a pad put down to feed) or antlers (a male stag beetle's long toothed mandibles, in accent). wings: none, membranous (two clear pairs), net (a dragonfly's four, densely veined), scaled (a butterfly's, patterned), elytra (a beetle's hard covers, lifted only to fly on clear hind wings; domed: true draws each as half of the dome over its back, one rigid shell that turns whole on its hinge, and the hind wing unfolding from under it: drive fly from 0 to 1 to open them) or halteres (a fly's one clear pair, the hind pair knobbed stalks); rest: folded (flat over the back), spread (out to the sides) or upright (closed over the back). waist: broad, narrow or node (an ant's); abdomen: oval, pointed, long, round (a ladybird's dome), plump (short and deep, behind as deep a thorax) or oblong (long, flat and broad, behind as broad a head and thorax). forelegs: walking or tucked (a butterfly's). markings: none, bands (bandRings, such as [2], bands only those of the abdomen's rings), spots (marks counts them) or stripe, in accent; sting, hairs, ocelli: true; pile: a coat of long soft hair over the thorax or the whole body, whose bands and collar then run right across it. proportions scales length, girth, head, thorax, abdomen, legs, antennae, eye, wings, mandibles and marks from 1. color, head, thorax, abdomenColor, legs, eye, wing, underside, veins, border, dots (a butterfly's margin), elytra, collar (pale patches on the thorax), hair, rings (pale bands on the legs), tip (the end of the abdomen). mood: calm, alert (raised, antennae up), flying (legs drawn up, wings out), defensive (reared, mandibles open, abdomen curled, wings flashed), feeding (head down, mouthparts out); or drive raise, fly, spread, gape, curl and feed (0 to 1), each winning over the mood. stride counts strides of the alternating-tripod walk: animate a param from 0 to 3 for three. flap counts wingbeats of spread wings. stage: egg, larva, pupa or adult (the default), or a number 0 to 3, for an insect whose young are drawn: animate it, or set a stage name over a few seconds, and each turns into the next; none is to scale, and stride counts a larva's crawl. young, which a species that has it gives, says what they are: larva caterpillar (filaments, its pairs of them), crawler (on six legs), maggot, grub (in its cell of wax) or burrower (curled in the rotting wood it eats, its head and six legs in larvaAccent, and a pupa in soil); pupa chrysalis, pupa or puparium; egg cone, spindle, capsule or round, eggs the number laid; with eggColor, larvaColor, larvaAccent, larvaBand, pupaColor and pupaAccent. facing: right or left. Anchors: head, eye, antenna, mouth, thorax, wing (none without wings), abdomen, foot; a larva has head, mouth, abdomen and foot, an egg and a pupa none. Keyed parts: head, eye, ocelli, antenna, mandible, proboscis, thorax, waist, abdomen, sting, pattern, forewing, hindwing, haltere, elytra, foreleg, midleg, hindleg (each with Far), coxa, femur, tibia, tarsus; of the young, egg, leaf, larvaBody, larvaHead, trueLegs, prolegs, filaments, spiracles, pupa, cremaster, twig.",
   props,
   presets: "asset",
   fixes: { outline: "outline" },

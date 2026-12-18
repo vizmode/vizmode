@@ -21,9 +21,15 @@ import { clamp, lerp, smoothstep, wrap } from "./kit.ts";
 import * as libm from "./libm.ts";
 import * as P from "./path.ts";
 
-export const LARVAE = ["caterpillar", "crawler", "maggot", "grub"] as const;
+export const LARVAE = [
+  "caterpillar",
+  "crawler",
+  "maggot",
+  "grub",
+  "burrower",
+] as const;
 export const PUPAE = ["chrysalis", "pupa", "puparium"] as const;
-export const EGG_SHAPES = ["cone", "spindle", "capsule"] as const;
+export const EGG_SHAPES = ["cone", "spindle", "capsule", "round"] as const;
 export const INSECT_STAGES = ["egg", "larva", "pupa", "adult"] as const;
 
 /** What an insect's young are: what its build's "young" says. */
@@ -139,11 +145,12 @@ const closed = (pts: readonly Vec[]): P.Path => P.smooth(pts, true);
 /** The egg or eggs, on a leaf where they stand on one. */
 function drawEggs(y: Young, room: Room, outline?: string): Element[] {
   const filled = painted(outline);
-  const standing = y.egg !== "capsule";
-  const inCell = y.larva === "grub";
+  const round = y.egg === "round";
+  const standing = y.egg !== "capsule" && !round;
+  const inCell = y.larva === "grub" || y.larva === "burrower";
   const n = y.eggs;
-  const tall = n === 1 ? 1.05 : 0.6;
-  const w = (y.egg === "cone" ? 0.37 : 0.2) * tall;
+  const tall = round ? 0.4 : n === 1 ? 1.05 : 0.6;
+  const w = (round ? 0.5 : y.egg === "cone" ? 0.37 : 0.2) * tall;
   const shell =
     y.egg === "cone"
       ? closed([
@@ -157,16 +164,23 @@ function drawEggs(y: Young, room: Room, outline?: string): Element[] {
           [w, 0.3 * tall],
           [0.6 * w, 0],
         ])
-      : closed([
-          [0, 0],
-          [-0.8 * w, 0.2 * tall],
-          [-w, 0.5 * tall],
-          [-0.7 * w, 0.82 * tall],
-          [0, tall],
-          [0.7 * w, 0.82 * tall],
-          [w, 0.5 * tall],
-          [0.8 * w, 0.2 * tall],
-        ]);
+      : round
+        ? closed(
+            Array.from({ length: 16 }, (_, i): Vec => {
+              const a = (2 * Math.PI * i) / 16;
+              return [w * libm.cos(a), w + w * libm.sin(a)];
+            }),
+          )
+        : closed([
+            [0, 0],
+            [-0.8 * w, 0.2 * tall],
+            [-w, 0.5 * tall],
+            [-0.7 * w, 0.82 * tall],
+            [0, tall],
+            [0.7 * w, 0.82 * tall],
+            [w, 0.5 * tall],
+            [0.8 * w, 0.2 * tall],
+          ]);
   const step = standing
     ? Math.min(0.26, 1.5 / n)
     : Math.min(0.42, 1.7 / Math.max(1, n));
@@ -650,6 +664,171 @@ function drawGrub(y: Young, size: number, outline?: string): Element[] {
   ];
 }
 
+const WOOD = "#b28a5c";
+const ROTTED = "#d9bd92";
+
+const SOIL = "#8a6a4a";
+const PACKED = "#c9ab82";
+
+/**
+ * The chamber a beetle's young lie in: in the rotting wood they eat, then,
+ * as a pupa, in a cocoon of packed soil.
+ */
+function chamberOf(
+  size: number,
+  inside: readonly Element[],
+  soil: boolean,
+): Element {
+  const w = 1.24 * size;
+  const h = 1.12 * size;
+  const round = (k: number): Vec[] =>
+    Array.from({ length: 28 }, (_, i) => {
+      const a = (2 * Math.PI * i) / 28;
+      // Not quite round, as what is gnawed is not.
+      const r = k * (1 + 0.025 * libm.sin(3 * a + 1) + 0.02 * libm.sin(5 * a));
+      return [(w / 2) * r * libm.cos(a), h / 2 + (h / 2) * r * libm.sin(a)];
+    });
+  // Its grain runs along it, and bends round the chamber.
+  // Round the chamber, between it and the log's own edge.
+  const crumbs = (
+    [
+      [12, 0.036],
+      [58, 0.028],
+      [101, 0.034],
+      [150, 0.026],
+      [203, 0.037],
+      [251, 0.03],
+      [309, 0.034],
+    ] as const
+  ).map(([degrees, r], i) =>
+    circle(r * size, {
+      key: `crumb${i}`,
+      at: [
+        (w / 2) * 1.05 * libm.cos((degrees * Math.PI) / 180),
+        h / 2 + (h / 2) * 1.05 * libm.sin((degrees * Math.PI) / 180),
+      ],
+      fill: toned(SOIL, i % 2 === 0 ? -0.1 : 0.1),
+      stroke: null,
+    }),
+  );
+  const grain = [-1, 1].flatMap((sd) =>
+    [0.82, 0.94].map((k, i) =>
+      path(
+        P.smooth(
+          Array.from({ length: 9 }, (_, j): Vec => {
+            const a = sd * lerp(0.25, Math.PI - 0.25, j / 8);
+            return [
+              (w / 2) * 1.16 * k * libm.cos(a),
+              h / 2 + (h / 2) * 1.18 * k * libm.sin(a),
+            ];
+          }),
+        ),
+        {
+          key: `grain${sd > 0 ? "Up" : "Down"}${i}`,
+          color: toned(WOOD, -0.12),
+          width: 0.014 * size,
+          cap: "round",
+        },
+      ),
+    ),
+  );
+  return group({ key: soil ? "soil" : "wood" }, [
+    path(closed(round(1.2)), {
+      key: "log",
+      fill: soil ? SOIL : WOOD,
+      stroke: null,
+    }),
+    ...(soil ? crumbs : grain),
+    path(closed(round(0.9)), {
+      key: "hollow",
+      fill: soil ? PACKED : ROTTED,
+      stroke: null,
+    }),
+    group({ key: "young", at: [0, 0.1 * h] }, inside),
+  ]);
+}
+
+/**
+ * A beetle's grub that eats its way through rotting wood: soft and curled
+ * in a C, its head hard, with jaws, and six short legs behind it.
+ */
+function drawBurrower(y: Young, size: number, outline?: string): Element[] {
+  const filled = painted(outline);
+  const R = 0.32 * size;
+  const rings = ringsOf(
+    (s) => {
+      const a = ((-48 + 236 * s) * Math.PI) / 180;
+      return [-R * libm.cos(a) * 1.02, 0.45 * size - R * libm.sin(a)];
+    },
+    (s) =>
+      0.145 *
+      size *
+      Math.min(
+        // Its tail end is the stoutest.
+        Math.sqrt(clamp((s + 0.02) / 0.16)),
+        lerp(1.06, 0.72, smoothstep((s - 0.35) / 0.65)),
+      ) *
+      (0.955 + 0.045 * Math.abs(libm.sin(Math.PI * s * 12))),
+  );
+  const head = ringAt(rings, 1);
+  const before = ringAt(rings, 0.93);
+  const d = [head.p[0] - before.p[0], head.p[1] - before.p[1]];
+  const m = Math.hypot(d[0]!, d[1]!) || 1;
+  const f: Vec = [d[0]! / m, d[1]! / m];
+  // Toward the middle of the curl, where its legs and jaws are.
+  const mid: Vec = [0, 0.45 * size];
+  const toMid = (p: Vec): Vec => {
+    const v: Vec = [mid[0] - p[0], mid[1] - p[1]];
+    const n = Math.hypot(v[0], v[1]) || 1;
+    return [v[0] / n, v[1] / n];
+  };
+  const legs = [0.68, 0.78, 0.88].map((s, i) => {
+    const r = ringAt(rings, s);
+    const v = toMid(r.p);
+    const at = (k: number, along: number): Vec => [
+      r.p[0] + v[0] * k * size + f[0] * along * size,
+      r.p[1] + v[1] * k * size + f[1] * along * size,
+    ];
+    return path(P.smooth([at(0.08, 0), at(0.145, 0), at(0.175, 0.03)]), {
+      key: `leg${i}`,
+      color: y.larvaAccent,
+      width: 0.03 * size,
+      cap: "round",
+    });
+  });
+  const v = toMid(head.p);
+  const face = (k: number, along: number): Vec => [
+    head.p[0] + v[0] * k * size + f[0] * along * size,
+    head.p[1] + v[1] * k * size + f[1] * along * size,
+  ];
+  return [
+    group({ key: "larvaBody" }, [
+      group({ key: "trueLegs" }, legs),
+      path(skinOf(rings), { key: "skin", ...filled(y.larvaColor) }),
+      ...Array.from({ length: 11 }, (_, i) =>
+        path(P.smooth(seam(rings, (i + 1) / 12)), {
+          key: `ring${i}`,
+          color: toned(y.larvaColor, -0.12),
+          width: 0.011 * size,
+        }),
+      ),
+    ]),
+    group({ key: "larvaHead" }, [
+      path(P.smooth([face(0.07, 0.09), face(0.14, 0.11), face(0.17, 0.06)]), {
+        key: "jaws",
+        color: toned(y.larvaAccent, -0.3),
+        width: 0.036 * size,
+        cap: "round",
+      }),
+      circle(0.118 * size, {
+        key: "skull",
+        at: face(0.01, 0.04),
+        ...filled(y.larvaAccent),
+      }),
+    ]),
+  ];
+}
+
 /** A chrysalis hung by its tail from a twig, its head below. */
 function drawChrysalis(y: Young, tall: number, outline?: string): Element[] {
   const c = y.pupaColor;
@@ -916,6 +1095,20 @@ export function drawYoung(
       ]),
     ];
   }
+  if (y.larva === "burrower") {
+    const size = grubSize(room);
+    return [
+      chamberOf(
+        size,
+        at === "egg"
+          ? drawEggs(y, room, outline)
+          : at === "larva"
+            ? drawBurrower(y, size, outline)
+            : drawFoldedPupa(y, 0.92 * size, outline),
+        at === "pupa",
+      ),
+    ];
+  }
   if (at === "egg") {
     return drawEggs(y, room, outline);
   }
@@ -952,6 +1145,11 @@ export function larvaAnchors(y: Young, room: Room): Record<string, Vec> {
       return {
         head: [0.21 * size, 0.31 * size],
         abdomen: [-0.27 * size, 0.4 * size],
+      };
+    case "burrower":
+      return {
+        head: [0.24 * size, 0.41 * size],
+        abdomen: [-0.2 * size, 0.3 * size],
       };
     case "maggot":
       return {

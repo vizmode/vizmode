@@ -726,7 +726,7 @@ Both plans: two views (`side`, from 26° above, and `above`), facing either way,
 **Rejected.**
 
 - The tube for arthropods: it bends where a plate cannot (above).
-- A stag beetle: its mandibles barely read at story size in profile, so the ladybird stands for beetles.
+- A stag beetle: its mandibles barely read at story size in profile, so the ladybird stands for beetles. Drawn since ("Beetles", below).
 - A dragonfly's hind wings beating out of phase with its forewings: a phase lag would leave the wings mid-beat at whole counts, and a gait must rest on whole counts.
 - The ADW account of the red wood ant is only its classification, so it is cited for that, and its look comes from Wikipedia.
 
@@ -3606,34 +3606,34 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 228 things a child (111), a school student (76), a farmer (16), a biology student (14) and a pet owner (11) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 232 things a child (114), a school student (77), a farmer (16), a biology student (14) and a pet owner (11) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 74 | 164 |
-| found, but not first | 21 | 8 |
-| drawn, but not found | 15 | 3 |
+| found first, with every part and motion | 74 | 170 |
+| found, but not first | 22 | 7 |
+| drawn, but not found | 16 | 3 |
 | drawn, but without a part or a motion asked of it | 29 | 14 |
-| not drawn | 89 | 39 |
+| not drawn | 91 | 38 |
 
-Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, before any was drawn; without the fungi, 150 of the 228 are found first. One of the 164 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below).
+Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, before any was drawn, and four for the beetles ("Beetles", below). One of the 170 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 164.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 51 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi and were written before any was drawn:
+**How far to trust the 170.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 53 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi and two about beetles, each written before its species were drawn:
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 21 | 35 |
-| found, but not first | 5 | 6 |
+| found first, with every part and motion | 23 | 36 |
+| found, but not first | 5 | 7 |
 | drawn, but not found | 2 | 1 |
 | drawn, but without a part or a motion asked of it | 11 | 8 |
 | not drawn | 12 | 1 |
 
-That is 69% found first, against 72% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 14 in 51, against 90 in 228. (One of the 14 came by the same later change to the search.)
+That is 68% found first, against 73% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 13 in 53, against 96 in 232. (One of the 13 came by the same later change to the search.)
 
 **Search.** Most of what was drawn and not found was said in words no entry held.
 
 - _Where it lives and how it feeds._ "What eats what in a pond" names no species. `scene/scripts/ways.ts` reads the keywords of each species' account in the Animal Diversity Web, its habitats, its food and how it behaves, and writes the plain words people ask by into `src/ways.ts`: 179 species, 51 words. As with the kinds of an animal (`taxa.ts`), they go in when the index is built and are never in the asset. The table is in the local index's key, whose format goes to 8.
-- _What a question says of any animal_ ("live", "eat", "difference between", "life cycle", "food chain") no longer counts as a word to find. "Fly" after a plural, a "to" or a "can" is what a thing does, not the insect.
+- _What a question says of any animal_ ("live", "eat", "difference between", "life cycle", "food chain") no longer counts as a word to find. ("How … eat" asks for the feeding motion: "How a thing eats", below.) "Fly" after a plural, a "to" or a "can" is what a thing does, not the insect.
 - _An animal named is what is asked about._ "Why flamingos stand on one leg" was answered with the human leg. A species its question names, by its name or its kind, now counts for as much as a figure most of whose drawing is the part asked for. By that, one of the anatomy's questions moved up as well (101 found, from 100).
 - Plurals: geese, mice, lice, leaves, wolves, hooves.
 
@@ -3697,13 +3697,13 @@ A perching bird's closed wing was one color with its long feathers hidden in it;
 
 ### What is not drawn, and what it would need
 
-Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach and a firefly were tried on Insect and left out: their pronotum and wing covers lie over a broad, flat body that it does not have.
+Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach and a firefly were tried on Insect and left out: their pronotum and wing covers lie over a broad, flat body that it did not have. (It has one now, and the stag beetle is drawn: "Beetles", below.)
 
 | Needs | Would draw | Asked of it |
 | --- | --- | --- |
 | A bird's wing on a body with a long bony tail, teeth and clawed hands | Archaeopteryx | 1 |
 | A virus's form; two cells more on Cell's (below) | virus; euglena, plasmodium | 4 |
-| A beetle's form (pronotum, broad covers), a jumper's (the great hind leg), a mantis's raised foreleg | stag beetle, firefly, cockroach; grasshopper, cricket; mantis | 6 |
+| A firefly's and a cockroach's broad pronotum, over the head; a jumper's great hind leg; a mantis's raised foreleg | firefly, cockroach; grasshopper, cricket; mantis | 5 |
 | A small round body: a flea, side to side flat; a tick, all one piece; an aphid | flea, tick, aphid | 3 |
 | A ray's form (a disc that flaps), and Fish's head made wider, a lure, spines that rise | manta; hammerhead, anglerfish, pufferfish, electric eel | 5 |
 | Plant organs: a tuber under the ground, a runner, a berry on a vine, a head of seeds with parachutes, an orchard tree in its seasons | potato, strawberry, tomato, dandelion, apple | 5 |
@@ -3912,7 +3912,7 @@ NCBI's lineage files them under the fungi, with "gill mushrooms", "bracket fungi
 
 **What each can do** is in the index of motions: growing, releasing spores, feeding and, for the three joined with a tree or an alga, trading with it.
 
-**Measured.** Of the 228 questions, 164 are found first, against 150 without these seven, and 35 of the 51 held out, against 30. Sixteen of the eighteen about fungi are found first, the two about yeast by the yeast cell. "How do fungi eat" gives the lichen first: "eat" is said of any living thing and counts for nothing, so all seven tie. "What are the shelves growing on a dead tree" gives an oak first and the turkey tail second. None of the other questions lost its first answer to them.
+**Measured.** Of the 228 questions, 164 are found first, against 150 without these seven, and 35 of the 51 held out, against 30. Sixteen of the eighteen about fungi are found first, the two about yeast by the yeast cell. "How do fungi eat" gave the lichen first: "eat" is said of any living thing and counted for nothing, so all seven tied. It has since been put right ("How a thing eats", below). "What are the shelves growing on a dead tree" gives an oak first and the turkey tail second. None of the other questions lost its first answer to them.
 
 ### A root is no tree
 
@@ -3951,6 +3951,68 @@ The part keeps its plain name: without the word, "how do fungi help trees" and "
 - Penicillium, morels, stinkhorns, cup fungi, rusts and the fungi that infect people.
 - A fairy ring, which is seen from above and over years.
 - Where two nuclei meet and fuse in a basidium, which the cells' form is nearer to.
+
+## 2026-12-18: Beetles, whose wing cases open, and a stag beetle (#240)
+
+A ladybird in flight had two flat blades for wing cases, smaller than the dome they had been, which appeared at a quarter of the way open. A beetle is asked about for just this: what is under a ladybird's shell, how it flies, where its wings go. Four such questions were added, and two to those held out, before any of this was drawn.
+
+### Two halves of one dome
+
+**What a wing case is.** An elytron is a forewing grown hard: a rigid, curved shell that covers the hind wing and the soft top of the abdomen, and is held up out of the way to fly. So it is drawn as one (`scene/src/insect-cases.ts`). The dome over the abdomen is a surface in the body's frame, and each case is half of it, found at any place along it and round it. To open, each half turns whole on a hinge at its front corner, out, up and over. Its outline, its hollow inner side, its spots and its inner edge are all read off the one surface, so it shows its inside where it is turned away and keeps its size and shape. A test measures the distances between its places at every step, and they do not change. It opens from shut without a jump, because shut is the same drawing at nought.
+
+**What is under it.** The abdomen beneath is a body of its own, darker and flatter than the dome, and no longer changes shape as it is bared. The hind wings lie folded across on top of it, seen from the moment the cases part. They swing out after the cases, and the outer half unfolds. `fly` from 0 to 1 is the whole opening, `flap` beats the hind wings, and mood "flying" is all of it.
+
+**Asked for by name.** A build says `domed: true`. Without it, elytra are drawn as they were, so stories pinned to the older ladybird, plain builds and builds written by hand keep their drawing. 1,863 drawings, of every species and kept version of eleven plans in their moods, views and stages, are the same to six places before and after.
+
+**Cited and judged.** That the hind wings fold across under the elytra, and unfold in under a tenth of a second at takeoff, is from Saito and others (2017). They fold across twice, and are drawn folded once. A ladybird's hind wing is 11.4 mm long (Yang and others 2024) on a beetle of 6.5 to 7.8 mm, and is drawn three quarters of that, since one fold leaves it twice as long as it lies. The angles the cases are held at, 55 degrees out, 40 up and 20 of roll, are judged: no source read measures them.
+
+### The stag beetle
+
+The options it needed are Insect's, for any beetle: `abdomen` "oblong", long, flat and broad, with as broad a head and thorax before it; `antennae` "comb", elbowed and ending in plates that cannot close; `mouth` "antlers", the male's mandibles, level and bowed, with a tooth inside and a forked tip. Its young are a `burrower`, a grub curled in the rotting wood it eats, and a pupa in a cocoon of soil, from a `round` egg.
+
+| | From a source read | Judged |
+| --- | --- | --- |
+| Lengths | One male of 71.5 mm: mandibles 20.1, head 11.5, prothorax 9.8 and the rest 30.1 mm (Raś and others 2024) | The breadth and depth of each |
+| Colors | Head and thorax shiny black, the male's wing cases chestnut (PTES); mandibles red (Wikipedia) | The shades |
+| Antennae | Ten segments, elbowed or straight, the last three to seven a club that cannot close (the University of Nebraska's guide to the family) | Four plates in it |
+| Mandibles | Like a stag's antlers (Wikipedia, PTES) | Where the tooth stands, and how deep the fork is |
+| Young | Small round eggs in rotting wood; a cream, C-shaped grub with an orange head, six orange legs and brown jaws; a cocoon in the soil (PTES, Wikipedia) | The egg's and the pupa's colors. The pupa is the one drawn for the bee, and does not show a male's long jaws |
+
+The lengths in mm were read in a search engine's extract of the paper, whose page gave no text. They add up to its 71.5.
+
+It is a male, and its `notes` say so, with what differs in a female.
+
+### How a thing eats
+
+"Eat" counted for nothing in a search, because "what eats what in a pond" asks for the pond, and any animal eats. So "how do fungi eat" had only "fungi" to go by and all seven tied, the lichen first, which has no feeding to show.
+
+_After "how", it is the eating that is asked to be seen._ "Eat", "eats" and "eating" with "how" before them ask for the feeding motion now, as "fly" and "walk" ask for theirs. After "what" it still counts for nothing: what a thing eats is a fact about it and no motion.
+
+| first answer shows it | before | "eat" always | "how … eat" |
+| --- | ---: | ---: | ---: |
+| of the animals, plants and fungi, of 228 | 164 | 165 | 165 |
+| of the body's figures, of 161 | 131 | 131 | 131 |
+
+"Always" also reordered "what eats what in the savanna", for which a feeding animal is no better an answer than another. "How … eat" changed one first answer of the 389, the fungi's. A test holds both sides of it.
+
+### Measured
+
+Of the 232 questions, 170 are found first: the one above, the five asked of these two beetles and those that were. None of the body's 161 changed its answer: 135 are found first, with the finger's tendons drawn. The questions held out were read once, at the end: 36 of 53, and 29 of the body's 45. Both of the beetles' are found first. One that was found first no longer is: "beetle life cycle" was written when the ladybird was the only beetle, and finds the stag beetle before it, whose egg, larva and pupa answer it as well. The question is left as it was written.
+
+### What read wrong, and was put right
+
+- _The folded hind wings had a hole in them._ One outline that doubles back on itself cancels where it overlaps. Folded, a wing is two layers, as it is in life.
+- _Veins ran past the fold._ They bend where the wing does.
+- _Folded wings stuck out beside shut cases._ They lie lower and narrower until they swing out, and a test holds them inside the cases' box while those are just ajar.
+- _The dome came to a point behind._ It closes in one round curve from its widest place.
+- _The stag beetle's near antenna ended behind its mandible,_ so its label named the mandible. The antennae stand outside the mandibles, and the near one is drawn over.
+- _A head like a fly's._ It had the insects' large eyes. A stag beetle's are small, on a broad flat head.
+
+### Left out
+
+- The second fold of the hind wing, and the abdomen drawing the wings in.
+- Two males wrestling: each can be set to mood "defensive", facing the other, but neither lifts the other off its feet.
+- The female, whose mandibles are short: the same build with `mouth` "mandibles".
 
 ## 2026-12-18: an entry's conditions (#240)
 

@@ -275,6 +275,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "border",
     "dots",
     "elytra",
+    "domed",
     "collar",
     "hair",
     "rings",

@@ -676,6 +676,18 @@ function flies(all: readonly string[], i: number): boolean {
     : all[i] === "flies" && ["a", "an", "the"].includes(all[i - 2] ?? "");
 }
 
+/**
+ * Whether "eat" asks to see it done: "how fungi eat" asks for the motion
+ * of feeding. "What an owl eats" asks for its food, which no motion
+ * shows, and there the word is said of any animal (SAID_OF_ANY).
+ */
+function feeds(all: readonly string[], i: number): boolean {
+  return (
+    ["eat", "eats", "eating"].includes(all[i]!) &&
+    all.slice(0, i).includes("how")
+  );
+}
+
 /** A view a query asks for, by the words it may use. */
 const VIEW_ASKED: Readonly<Record<string, string>> = {
   front: "front",
@@ -927,6 +939,10 @@ export function parseQuery(text: string): Query {
       continue;
     }
     ofParts ||= w === "parts";
+    if (feeds(all, i)) {
+      words.push(["feeding"]);
+      continue;
+    }
     if (
       STOP.has(w) ||
       SAID_OF_ANY.has(w) ||

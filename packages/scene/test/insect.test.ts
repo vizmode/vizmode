@@ -2,12 +2,14 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { suite, test } from "node:test";
-import { testShaper, topAt } from "./fixtures.ts";
+import { misnamed, testShaper, topAt } from "./fixtures.ts";
 import type { Asset, AssetTable } from "../src/catalog.ts";
 import { ASSET_PROPS, assetNames, encodeAsset } from "../src/catalog.ts";
 import { setAssetLoader } from "../src/catalog-load.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import type { Vec } from "../src/geometry.ts";
+import type { Dome } from "../src/insect-cases.ts";
+import { casesOf } from "../src/insect-cases.ts";
 import type { Frame } from "../src/mark.ts";
 import { formatIssue, markBox } from "../src/mark.ts";
 import { keepRenders } from "../src/memo.ts";
@@ -22,6 +24,7 @@ import {
 } from "../src/species.ts";
 import { STANDARD_COMPONENTS } from "../src/std.ts";
 import { TAXA } from "../src/taxa.ts";
+import { sub3 } from "../src/tube.ts";
 
 const shaper = await testShaper();
 
@@ -37,6 +40,7 @@ const INSECTS = [
   "western_honey_bee",
   "monarch_butterfly",
   "seven_spot_ladybird",
+  "stag_beetle",
   "red_wood_ant",
   "common_green_darner",
 ];
@@ -518,6 +522,7 @@ void suite("Insect", () => {
       // Flying lifts a beetle's elytra off its back, so it draws the
       // body anew.
       [{ asset: "seven_spot_ladybird" }, "Insect", "fly"],
+      [{ asset: "stag_beetle", view: "above" }, "Insect", "stride"],
       [{ asset: "emperor_scorpion" }, "Arachnid", "stride"],
       [{ asset: "emperor_scorpion" }, "Arachnid", "fangs"],
     ] as const) {
@@ -530,5 +535,158 @@ void suite("Insect", () => {
       keepRenders(true);
       assert.deepEqual(after.marks, alone.marks, name);
     }
+  });
+});
+
+void suite("a beetle's elytra, the halves of its dome", () => {
+  const BEETLES = ["seven_spot_ladybird", "stag_beetle"];
+  const dome = {
+    root: {
+      front: [0, 0, 1],
+      dir: [-1, 0, 0],
+      up: [0, 0, 1],
+    },
+    length: 2,
+    rx: 0.6,
+    ry: 0.5,
+    shape: (u: number) => Math.sqrt(1 - u * u),
+  } as unknown as Dome;
+  const places = [0, 0.3, 0.7, 1].flatMap((u) =>
+    [0, 0.4, 1].map((r) => [u, r] as const),
+  );
+
+  void test("meet down the middle shut, and turn whole: none bends or shrinks", () => {
+    const shut = casesOf(dome, 0);
+    for (const u of [0.1, 0.5, 0.9]) {
+      assert.ok(Math.hypot(...sub3(shut[0].at(u, 0), shut[1].at(u, 0))) < 1e-9);
+    }
+    for (const share of [0.01, 0.4, 1]) {
+      for (const [i, c] of casesOf(dome, share).entries()) {
+        const s = shut[i]!;
+        for (const [u, r] of places) {
+          for (const [v, q] of places) {
+            const now = Math.hypot(...sub3(c.at(u, r), c.at(v, q)));
+            const was = Math.hypot(...sub3(s.at(u, r), s.at(v, q)));
+            assert.ok(Math.abs(now - was) < 1e-9, `${share} ${u} ${r}`);
+          }
+        }
+      }
+      // They part evenly, to either side.
+      const [a, b] = casesOf(dome, share);
+      const [p, q] = [a.at(0.8, 0.3), b.at(0.8, 0.3)];
+      assert.ok(p[1] > 0 && Math.abs(p[1] + q[1]) < 1e-9, `${share}`);
+    }
+  });
+
+  void test("open from shut without a jump, the hind wings under them", async () => {
+    const box = (f: Frame, parts: readonly string[]) => {
+      const bs = f.marks
+        .filter((m) => m.key.split("/").some((k) => parts.includes(k)))
+        .map(markBox);
+      return [
+        Math.min(...bs.map((b) => b.x0)),
+        Math.min(...bs.map((b) => b.y0)),
+        Math.max(...bs.map((b) => b.x1)),
+        Math.max(...bs.map((b) => b.y1)),
+      ];
+    };
+    for (const asset of BEETLES) {
+      await drawn({ asset });
+      for (const view of ["side", "above"]) {
+        const what = `${asset} ${view}`;
+        const at = (fly: number) => draw({ asset, view, fly });
+        const cover = ["elytra", "elytraFar"];
+        const shut = at(0);
+        assert.ok(!keys(shut).has("hindwing"), what);
+        const ajar = at(0.02);
+        const [x0, y0, x1, y1] = box(shut, cover);
+        const size = Math.hypot(x1! - x0!, y1! - y0!);
+        for (const [i, v] of box(ajar, cover).entries()) {
+          assert.ok(
+            Math.abs(v - [x0, y0, x1, y1][i]!) < 0.02 * size,
+            `${what} ${i}`,
+          );
+        }
+        // What was folded under them was never outside them.
+        const hind = box(ajar, ["hindwing", "hindwingFar"]);
+        const over = box(ajar, cover);
+        assert.ok(hind[0]! >= over[0]! && hind[2]! <= over[2]!, what);
+        assert.ok(hind[1]! >= over[1]! && hind[3]! <= over[3]!, what);
+        // Out in flight, they reach well past them.
+        const out = at(1);
+        const spread = box(out, ["hindwing", "hindwingFar"]);
+        assert.ok(
+          spread[3]! - spread[1]! > box(out, cover)[3]! - box(out, cover)[1]!,
+          what,
+        );
+      }
+    }
+  });
+
+  void test("a build that does not ask for it keeps the older drawing, and one with no elytra is told so", () => {
+    const build = { wings: "elytra", abdomen: "round", mood: "flying" };
+    const tops = (f: Frame) =>
+      f.marks.filter((m) => /\/inner$/.test(m.key)).length;
+    assert.equal(tops(draw(build)), 0);
+    assert.ok(tops(draw({ ...build, domed: true })) > 0);
+    const [e] = errors(draw({ wings: "membranous", domed: true }));
+    assert.match(
+      e!,
+      /prop "domed": .*this insect has none: give "wings": "elytra" too/,
+    );
+  });
+
+  void test("a label to any part of a beetle ends on that part", async () => {
+    const looks: [Record<string, unknown>, string[]][] = [
+      [{}, ["head", "antenna", "mandible", "thorax", "elytra", "foreleg"]],
+      [{ fly: 0.5 }, ["elytra", "abdomen", "thorax"]],
+      [{ mood: "flying" }, ["elytra", "hindwing", "abdomen"]],
+      [{ stage: "larva" }, ["larvaBody", "larvaHead"]],
+      [{ stage: "pupa" }, ["pupa"]],
+    ];
+    const found: string[] = [];
+    for (const asset of BEETLES) {
+      await drawn({ asset });
+      for (const facing of ["right", "left"]) {
+        for (const view of ["side", "above"]) {
+          for (const [props, parts] of looks) {
+            if (view === "above" && props["stage"] !== undefined) {
+              continue;
+            }
+            for (const part of parts) {
+              const scene: Scene = {
+                name: "t",
+                nodes: [
+                  {
+                    id: "n",
+                    use: "Insect",
+                    props: { asset, facing, view, ...props },
+                  },
+                  {
+                    id: "c",
+                    use: "Callouts",
+                    props: { labels: [{ to: `n.${part}`, text: part }] },
+                  },
+                ],
+                params: {},
+                camera: {},
+              };
+              const f = evaluateScene(scene, STANDARD_COMPONENTS, shaper, {
+                assets: PINS,
+              });
+              // The markings of elytra are on them.
+              const made = { elytra: ["pattern"] };
+              found.push(
+                ...misnamed(f, "c", "n", [part], made).map(
+                  (m) =>
+                    `${asset} ${facing} ${view} ${JSON.stringify(props)} ${m}`,
+                ),
+              );
+            }
+          }
+        }
+      }
+    }
+    assert.deepEqual(found, []);
   });
 });

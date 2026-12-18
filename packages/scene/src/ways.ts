@@ -236,6 +236,7 @@ export const WAYS: Readonly<Record<string, readonly number[]>> = {
   southern_stingray: [8, 19, 23, 29, 30, 31, 38, 40, 44, 45, 49],
   sperm_whale: [19, 38, 49],
   spiny_dogfish: [8, 45, 49],
+  stag_beetle: [20],
   staghorn_coral: [8, 20, 45],
   stegosaurus: [49],
   strawberry_poison_frog: [19, 21, 24, 38, 39, 49],

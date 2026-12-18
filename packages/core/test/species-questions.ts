@@ -880,6 +880,36 @@ export const QUESTIONS: readonly Question[] = [
   q(
     "child",
     "insects",
+    "how do ladybugs fly",
+    "seven_spot_ladybird",
+    "elytra hindwing",
+    "flap",
+  ),
+  q(
+    "child",
+    "insects",
+    "what's under a ladybug's shell",
+    "seven_spot_ladybird",
+    "hindwing",
+  ),
+  q(
+    "child",
+    "insects",
+    "why do stag beetles have big jaws",
+    "stag_beetle",
+    "mandible",
+  ),
+  q(
+    "school",
+    "insects",
+    "life cycle of a stag beetle",
+    "stag_beetle",
+    "egg larvaBody pupa",
+    "stage",
+  ),
+  q(
+    "child",
+    "insects",
     "difference between a moth and a butterfly",
     "luna_moth monarch_butterfly silk_moth",
     "antenna forewing",
@@ -1809,5 +1839,20 @@ export const HELD_OUT: readonly Question[] = [
     "fly_agaric penny_bun",
     "root hyphae",
     "exchange",
+  ),
+  // ----- Beetles, written before the stag beetle was drawn
+  q(
+    "child",
+    "insects",
+    "where does a ladybird keep its wings",
+    "seven_spot_ladybird",
+    "elytra hindwing",
+  ),
+  q(
+    "school",
+    "insects",
+    "beetle wing cases",
+    "stag_beetle seven_spot_ladybird",
+    "elytra",
   ),
 ];

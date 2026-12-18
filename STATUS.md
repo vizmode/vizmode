@@ -339,6 +339,13 @@ Taught on two new pages, figures/hoofed and figures/pinnipeds. The manual did no
 
 The other eight species still run in the long trot or pace they had.
 
+**Beetles, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). The seven-spot ladybird's wing cases open as they do in life, and a male stag beetle is drawn.
+
+- Each wing case is half of the dome over the back, one rigid shell that turns on its hinge and shows its hollow side. The hind wings lie folded under them and unfold. `fly` from 0 to 1 is the whole opening.
+- A build asks for it with `domed`, so stories with the older ladybird keep their drawing.
+- The stag beetle has its antler-like mandibles and comb antennae, and its young: a grub in rotting wood and a pupa in soil.
+- "How … eat" asks the search for the feeding motion. "What … eats" still does not.
+
 **Fungus, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). A new plan draws a field mushroom, a fly agaric, a penny bun, turkey tail, a puffball, bread mold and a lichen, each with the mycelium it grows from in soil, wood or bread cut open.
 
 - `grow` takes every form from a spore through its threads and mycelium to a young body and a ripe one. `section` cuts it open, with a lens on where its spores form.
@@ -354,13 +361,13 @@ The other eight species still run in the long trot or pace they had.
 - `scene_library` says what is known of a species and what is inferred, in `notes`, and that birds are the living dinosaurs. The extinct species that were here say it too.
 - Not drawn: Archaeopteryx and Diplodocus.
 
-**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 228 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 164 find the right species first with every part and motion asked of it, from 74; 39 ask for something not drawn, from 89. On 51 questions held out it is 35, from 21.
+**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 232 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 170 find the right species first with every part and motion asked of it, from 74; 38 ask for something not drawn, from 91. On 53 questions held out it is 36, from 23.
 - Each four-legged species walks in the true order of its feet, the fore after the hind of its own side, with its own timing (`walks`). Older versions keep the walk they had.
 - 26 species are new, among them the panda, the parrot, the peacock and the bumblebee, and four that are extinct, which say what is known and what is inferred.
 - A furry insect has a pile of hair over its body, a tail can be a plume, an animal with paws sits up to eat (pose `upright`), and a pale belly narrows away behind the legs.
 - Insects and birds have a life cycle (`stage`), a spider spins its web, a frog shoots its tongue, a snake swallows, a dolphin hunts by echo, a wolf howls.
 - Search knows where a species lives and how it feeds, from the Animal Diversity Web.
-- Not drawn, for want of a form: viruses, beetles, grasshoppers, rays and more, each listed with what it needs.
+- Not drawn, for want of a form: viruses, fireflies, grasshoppers, rays and more, each listed with what it needs.
 
 **Monotreme, 2026-12-17** (#240 encyclopedia; notebooks/assets.md). A new plan draws a platypus or an echidna, the mammals that lay eggs, low on short sprawled legs, from the side or above. Both feel for prey with electroreceptors in the skin of the snout.
 

@@ -6,6 +6,7 @@
     "antennae": "clubbed",
     "mouth": "mandibles",
     "wings": "elytra",
+    "domed": true,
     "abdomen": "round",
     "markings": "spots",
     "marks": 7,
@@ -35,7 +36,7 @@
     "scientific": ["Coccinella septempunctata"],
     "ncbitaxon": ["NCBITaxon:41139"]
   },
-  "sources": ["adw", "wikipedia"],
+  "sources": ["adw", "wikipedia", "saito_2017", "yang_2024"],
   "cites": [
     {
       "source": "adw",
@@ -51,13 +52,23 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Coccinella_septempunctata",
       "facts": "its young: eggs orange or yellow, spindle-shaped, about 1 mm, in clusters; a larva that crawls on six legs through four instars to about 8 mm; a pupa often pale orange with dark marks"
+    },
+    {
+      "source": "saito_2017",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5465895/",
+      "facts": "its hind wings fold across twice under the elytra, and are drawn in by the abdomen after the elytra close; in takeoff they unfold within 0.1 s"
+    },
+    {
+      "source": "yang_2024",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11117773/",
+      "facts": "its hind wing 11.4 mm long, beating through 190 degrees"
     }
   ],
   "checked": [
     {
       "by": "VizMode's maintainers",
-      "at": "2026-12-15",
-      "how": "drawn by Insect with every listed part labeled, walking calm, alert, flying, defensive and feeding, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+      "at": "2026-12-18",
+      "how": "drawn by Insect with every listed part labeled, walking calm, alert, flying, defensive and feeding, its wing cases from shut to open, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
     }
   ]
 }

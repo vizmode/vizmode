@@ -1,0 +1,74 @@
+{
+  "name": "stag_beetle",
+  "title": "European stag beetle",
+  "plan": "Insect",
+  "build": {
+    "antennae": "comb",
+    "mouth": "antlers",
+    "wings": "elytra",
+    "domed": true,
+    "abdomen": "oblong",
+    "proportions": {
+      "antennae": 0.75,
+      "legs": 0.85,
+      "eye": 0.42
+    },
+    "color": "#1d1917",
+    "accent": "#6b2a1c",
+    "elytra": "#5a2a1b",
+    "young": {
+      "larva": "burrower",
+      "pupa": "pupa",
+      "egg": "round",
+      "eggs": 1,
+      "eggColor": "#f0e2b8",
+      "larvaColor": "#efe3c8",
+      "larvaAccent": "#d9782f",
+      "pupaColor": "#d8a763",
+      "pupaAccent": "#7a4a26"
+    }
+  },
+  "terms": {
+    "common": ["European stag beetle", "greater stag beetle", "stag beetle"],
+    "scientific": ["Lucanus cervus"],
+    "ncbitaxon": ["NCBITaxon:41109"]
+  },
+  "notes": [
+    "The one drawn is a male. A female's mandibles are short, and she is smaller"
+  ],
+  "sources": ["wikipedia", "ptes", "ras_2024"],
+  "cites": [
+    {
+      "source": "ptes",
+      "url": "https://ptes.org/campaigns/stag-beetles-2/stag-beetle-facts/",
+      "facts": "adult males 35 to 75 mm long, females 30 to 50 mm; the head and thorax shiny black and the male's wing cases chestnut brown; males wrestle other males with their enlarged antler-like jaws"
+    },
+    {
+      "source": "ras_2024",
+      "url": "https://doi.org/10.3161/00034541ANZ2024.74.3.016",
+      "facts": "one male 71.5 mm long: its mandibles 20.1 mm, its head 11.5 mm, its prothorax 9.8 mm and the rest 30.1 mm"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Lucanus_cervus",
+      "facts": "usually black with reddish elytra, the male's mandibles red and like a stag's antlers; it flies slowly, usually at dusk, with a low buzz"
+    },
+    {
+      "source": "ptes",
+      "url": "https://ptes.org/campaigns/stag-beetles-2/stag-beetle-facts/",
+      "facts": "its young: small round eggs in rotting wood; a larva to 110 mm with an orange head and legs and brown jaws, which eats decaying wood; it leaves the wood and builds a large cocoon in the soil, where it pupates"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Lucanus_cervus",
+      "facts": "its young: about 30 eggs; larvae blind, C-shaped and cream, with six orange legs, 3 to 7 years before they pupate"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Insect with every listed part labeled, walking calm, alert, flying, defensive and feeding, its wing cases from shut to open, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}
