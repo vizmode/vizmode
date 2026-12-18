@@ -797,6 +797,8 @@ const ALSO: Readonly<Record<string, readonly string[]>> = {
   // A system's own word, and the plain one its figures are named by.
   muscular: ["muscles"],
   skeletal: ["bones", "skeleton"],
+  // The adjective of a kind: "viral genome".
+  viral: ["virus"],
 };
 
 /** What a query asks for. */
@@ -1382,7 +1384,9 @@ function namedShare(
   q: Query,
   named: readonly number[],
 ): number {
-  if (e.kind === "species") {
+  // One a component draws, an animal, a cell or a virus, has names of its
+  // own to be asked for by.
+  if (e.use !== undefined) {
     return speciesShare(e, q);
   }
   if (e.parts.every((p) => p.share === undefined)) {

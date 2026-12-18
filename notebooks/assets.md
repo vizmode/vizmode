@@ -3606,29 +3606,29 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 236 things a child (116), a school student (78), a farmer (16), a biology student (15) and a pet owner (11) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 261 things a child (118), a school student (91), a biology student (22), a farmer (18) and a pet owner (12) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 74 | 175 |
-| found, but not first | 22 | 8 |
+| found first, with every part and motion | 74 | 195 |
+| found, but not first | 22 | 9 |
 | drawn, but not found | 16 | 3 |
-| drawn, but without a part or a motion asked of it | 29 | 14 |
-| not drawn | 95 | 36 |
+| drawn, but without a part or a motion asked of it | 29 | 15 |
+| not drawn | 120 | 39 |
 
-Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, before any was drawn, four for the beetles ("Beetles", below) and four for the jumpers ("Jumpers and singers", below). One of the 175 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
+Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below) and twenty-five for the viruses ("viruses, and how one infects a cell", below), each before any of its kind was drawn. One of the 195 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 175.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 55 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles and two about jumpers, each written before its species were drawn:
+**How far to trust the 195.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 62 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers and seven about viruses, each written before any of its kind was drawn:
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 23 | 38 |
-| found, but not first | 5 | 7 |
+| found first, with every part and motion | 23 | 44 |
+| found, but not first | 5 | 9 |
 | drawn, but not found | 2 | 1 |
 | drawn, but without a part or a motion asked of it | 11 | 8 |
-| not drawn | 14 | 1 |
+| not drawn | 21 | 0 |
 
-That is 69% found first, against 74% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 15 in 55, against 101 in 236. (One of the 15 came by the same later change to the search.)
+That is 71% found first, against 75% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 21 in 62, against 121 in 261. (One of the 21 came by the same later change to the search.)
 
 **Search.** Most of what was drawn and not found was said in words no entry held.
 
@@ -3702,7 +3702,8 @@ Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach 
 | Needs | Would draw | Asked of it |
 | --- | --- | --- |
 | A bird's wing on a body with a long bony tail, teeth and clawed hands | Archaeopteryx | 1 |
-| A virus's form; two cells more on Cell's (below) | virus; euglena, plasmodium | 4 |
+| Two cells more on Cell's form (below) | euglena, plasmodium | 2 |
+| More viruses on Virus's forms (below), and a rod of RNA and protein | lambda phage; rabies, Ebola; tobacco mosaic virus | 4 |
 | A firefly's and a cockroach's broad pronotum, over the head; a cricket's wings, flat on its back, with the file and scraper it sings with; a mantis's raised foreleg | firefly, cockroach; cricket; mantis | 4 |
 | A small round body: a tick, all one piece; an aphid | tick, aphid | 2 |
 | A ray's form (a disc that flaps), and Fish's head made wider, a lure, spines that rise | manta; hammerhead, anglerfish, pufferfish, electric eel | 5 |
@@ -3782,7 +3783,7 @@ Then what a drawing can do joined what it is. Each body plan says its motions on
 | microbe, microbes | _E. coli_, yeast, _Paramecium_, _Amoeba_ |
 | germs | the same four, and the liver lobule, whose Kupffer cells "eat old blood cells and germs" |
 | protozoa | _Amoeba_, _Paramecium_ |
-| virus | nothing, as nothing draws one |
+| virus | nothing then, as nothing drew one; five now ("viruses", below) |
 
 "Microbes", "microorganisms" and "germs" are plain names of the taxa the four single cells belong to (`taxa.ts`), from Wikipedia's "Microorganism" and "Germ theory of disease", so any bacterium added later has them.
 
@@ -3790,7 +3791,7 @@ Then what a drawing can do joined what it is. Each body plan says its motions on
 
 **What was there before draws as it did.** 1,437 drawings (every anatomy figure, every species at rest and in the motions its plan shows, every component with no props) were digested on the parent commit and on this one: every digest is the same. No asset that existed changed, and no species changed its groups. Callouts changed afterward, so labels on existing drawings do move: notebooks/callouts.md has which, and the digests are of drawings with no labels.
 
-**Left out.** A virus, which is not a cell. A plant cell's division. Meiosis. An animal cell's kinds (a neuron, blood cells and a muscle fiber have come since), gram-positive and round bacteria, and archaea: each would be data on these forms, or a form where its architecture needs one. Intermediate filaments. A ciliate's and an amoeba's division, refused in words.
+**Left out.** A virus, which is not a cell (Virus draws one now). A plant cell's division. Meiosis. An animal cell's kinds (a neuron, blood cells and a muscle fiber have come since), gram-positive and round bacteria, and archaea: each would be data on these forms, or a form where its architecture needs one. Intermediate filaments. A ciliate's and an amoeba's division, refused in words.
 
 ## 2026-12-18: Dinosaur, a theropod, a sauropod, a ceratopsian and a stegosaur (#240)
 
@@ -4230,3 +4231,83 @@ The rod and the yeast are older drawings whose rests would move if their boxes c
 **The amoeba changed,** as it can take its prey in now: its new version follows the old, which stays kept. At rest it draws as it did.
 
 **Left out.** Monocytes, eosinophils, basophils and platelets. Heart and smooth muscle. The synapse of a nerve on a muscle. ATP, whose splitting cocks a head. Squamous, cuboidal and layered epithelia, goblet cells, cilia, and what an enterocyte takes up.
+
+## 2026-12-18: viruses, and how one infects a cell (#240 step 7)
+
+`Virus` (`scene/src/virus.ts`, the virus itself in `virus-draw.ts`, the infection in `virus-infect.ts`) draws five: bacteriophage T4, an adenovirus, a coronavirus (SARS-CoV-2), influenza A and HIV-1. Each is drawn cut open, whole, and infecting its cell. It says how a virus is built and how it gets into a cell and out, at the level of a school textbook, and nothing of how one is made to spread or to do harm.
+
+**What chose them.** Twenty-five questions were added to the measure, and seven to the questions held out, before anything was drawn: the parts of a virus, what a coronavirus's spikes do, how the flu gets into a cell, how HIV infects a T cell, the lytic cycle, how big a virus is beside a cell, whether one is alive. The five are the fewest that answer most of them, and between them they take every way in and out a textbook names.
+
+**A component of its own, with three forms.** Cell draws an outline with organelles in it, and a virus has none: it is a genome in a shell of protein. How the shell is built is the form.
+
+| form | built as | drawn as |
+|---|---|---|
+| `icosahedral` | twenty faces of hexons, `edge` steps from corner to corner, a penton and a fiber at each corner | adenovirus |
+| `enveloped` | a ball of membrane with spikes in it, counted by kind, round a core: beads on a strand, rods, or a cone | coronavirus, influenza, HIV |
+| `phage` | a long head on a tail that contracts, on a baseplate with fibers | T4 |
+
+An icosahedron is worked out in three dimensions and seen down one of its edges. Four of its corners lie in the plane it is cut in, so its outline cut is its outline whole. A sphere's spikes are counted over the whole of it, and as many show at its edge as a section through so many would pass: 9 of a coronavirus's 26, 33 of influenza's 350.
+
+**Its kind is `virus`,** in the `rig` family, with its NCBI taxon. Its parts carry the Gene Ontology's ids for a virion and for a host cell's parts.
+
+**Infecting is one state.** `infect` is 0 near the cell, 1 attached, 2 entered, 3 copied, 4 the new ones leaving. How each does it is its build's `life`:
+
+| | enters | copied in | leaves |
+|---|---|---|---|
+| T4 | injects its DNA | the cytoplasm, the cell's own DNA cut up | the cell bursts |
+| adenovirus | taken in by the membrane, and let out of the vesicle | the nucleus | the cell breaks |
+| coronavirus | its envelope fuses with the membrane | the cytoplasm | carried out in vesicles |
+| influenza | taken in by the membrane, and fuses there | the nucleus | buds |
+| HIV | its envelope fuses with the membrane | the nucleus, its RNA made into DNA and set in the cell's | buds, and then matures |
+
+A bud and a pit are the cell's own membrane drawn on round the virus, as the cup is in `engulf`. An envelope that fuses becomes part of the membrane, and its spikes stay in it.
+
+**Nothing drifts.** A node is centered on its box. With `infect` given the box is the cell and the room round it, the same at every step, and without it the box is the virus, the same cut and whole. A test holds the nucleus, the chromosomes and the bacterium to their places at 41 places through every one's infection, and the frame with them. An adenovirus's cell has a nucleus that swells as it fills with new ones, about a middle that stays.
+
+**Cited.**
+
+| what | source |
+|---|---|
+| T4's head 115 nanometers long and 85 wide; its sheath 92.5 by 24, contracted 42 by 33; its tube 9 across; its baseplate 27 high and 52 across; six long fibers of 145; the order in which it lands, contracts and injects | Yap and Rossmann, 2014 |
+| 100 to 150 new T4 from a cell, in about half an hour | Wikipedia, "Escherichia virus T4" |
+| an adenovirus 95 nanometers from corner to corner, 240 hexons, 12 pentons, fibers of about 30 | San Martín, 2012 |
+| how an adenovirus enters, where it is copied and how it is let out | Wikipedia, "Adenoviridae" |
+| a coronavirus's envelope 65 by 86 by 97 nanometers; 26 spikes, leaning about 40 degrees; 30 to 35 units of RNA and protein 15 across | Yao and others, 2020 |
+| its spikes 20 nanometers long; its life in the cell | Wikipedia, "Coronavirus" |
+| influenza 120 nanometers across on average; about 300 hemagglutinin and 40 to 50 neuraminidase, 14 and 16 long; eight rods up to 110 long | Harris and others, 2006 |
+| its eight segments' lengths, 890 to 2,341 bases; its ion channel | Wikipedia, "Influenza A virus" |
+| HIV 134 nanometers across with one core; its cone 119 by 60 | Briggs and others, 2003 |
+| about 14 spikes on each | Zhu and others, 2006 |
+| its two copies of RNA, its three enzymes, and its life in the cell | Wikipedia, "HIV" |
+| attaching, entering, copying, assembly and leaving | OpenStax, _Biology 2e_, 21.2 |
+
+**Out of scale,** and the guide says so. Alone, a virus's size, spikes, shell, cone and tail are to one scale. Beside its cell it has to be far too large: at its own scale a coronavirus would be a dot a hundred and sixty-seventh of the cell's breadth. `largerBy` works out how far, and a test holds the guide to it:
+
+| | across, or long | its cell | a cell is as broad as | drawn too large by |
+|---|---:|---:|---:|---:|
+| T4 | 235 nm long | _E. coli_, 2 µm | 9 laid end to end | 2 |
+| HIV | 134 nm | a lymphocyte, 8.5 µm | 63 | 9 |
+| influenza | 120 nm | 15 µm | 125 | 17 |
+| adenovirus | 95 nm | 15 µm | 158 | 21 |
+| coronavirus | 90 nm | 15 µm | 167 | 23 |
+
+Four to six new viruses leave where in life there are hundreds or more. Of 30 to 35 units on a coronavirus's RNA 17 are drawn, and the genome is far shorter than life in every one: T4's DNA is hundreds of times as long as its head.
+
+_Judged, with no source found:_ a membrane 4.5 nanometers thick; how deep a hexon is; how broad the spikes are and their outlines; how many hemagglutinin stand together; where in a cell each thing happens, how many new ones are shown, and the moments between two steps; a 15 micrometer animal cell for the three that infect the airways; and every color.
+
+**Labels cost less than the animal cell's** (24 labels, 522 marks): at most 14 labels and 263 marks, in about a quarter of its time or less.
+
+**What read wrong, and the fix.**
+
+- Influenza's eight rods lay in a heap and could not be counted. They stand in two rows, the back one seen between the front, and the strand on a back rod stops where a front one covers it.
+- A phage's long fibers stuck out through the walls of the cell it was made in. They lie folded along the tail until it is out.
+- The coronavirus's RNA was gone between its core's coming apart and the first copies. It comes free where it stands, and a test finds every virus's genome somewhere at each place between.
+- Ribosomes were left floating in the pit a virus is taken in by. None is drawn on its way in.
+- HIV's two strands of RNA made one solid blob. They lie one below the other.
+- A spike seen from the front covered one seen from the side at the edge of a sparse envelope. Each place at the edge is drawn once.
+
+**Search.** Three changes, one of them a rule. A species gains when it is named in a question, and a cell or a virus did not, as the rule asked for the kind `species`; it asks now for anything a component draws. By it "structure of a bacteriophage" is the phage's and no longer the placenta's, a virus is found by "flu", and no first answer about the animals, the plants or the cells is lost. "Viral" asks for a virus. Only a phage's cycle is called lytic, and only an envelope buds. The parts of the cell a virus is drawn in are called the host's, and "cell", "organelles", "nucleus" and "mitochondria" find what they found.
+
+**Measured.** Nineteen of the 25 questions are found first. One, "bird flu in chickens", finds a chicken first; "how the covid vaccine works" wants antibodies; and four ask for viruses that are not drawn. "How a virus infects a cell", asked before there was any, is found too: it wanted a `capsid` of three viruses, two of which have a nucleocapsid instead, so either answers it now. The seven held out were read once, when all of this was done: six are found first, and nothing was changed for the seventh, "what happens to a cell when a virus leaves it", which finds a plant cell before any virus. "What do viruses look like", held out from before there were any, finds a coronavirus first, where it names two others.
+
+**Left out.** The lysogenic cycle and lambda, whose DNA rests in the bacterium's. Rabies, Ebola, the tobacco mosaic virus and the rhinoviruses. Antibodies, vaccines and drugs. How a virus passes from one person to another, and what makes one worse than another.

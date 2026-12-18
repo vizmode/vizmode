@@ -1,0 +1,79 @@
+{
+  "name": "hiv_1",
+  "title": "HIV (human immunodeficiency virus)",
+  "plan": "Virus",
+  "build": {
+    "form": "enveloped",
+    "size": 134,
+    "core": "cone",
+    "matrix": true,
+    "cone": [119, 60],
+    "spikes": [
+      {
+        "part": "spikes",
+        "shape": "knob",
+        "count": 14,
+        "length": 12,
+        "color": "#4d8f4a"
+      }
+    ],
+    "life": {
+      "enter": "fusion",
+      "copy": "nucleus",
+      "leave": "budding",
+      "reverse": true
+    },
+    "host": {
+      "size": 8.5,
+      "width": 0.93,
+      "nucleus": 0.58
+    },
+    "colors": {
+      "envelope": "#a98fc0",
+      "capsid": "#c9862f",
+      "matrix": "#6f86c0"
+    }
+  },
+  "terms": {
+    "common": [
+      "HIV",
+      "human immunodeficiency virus",
+      "AIDS virus",
+      "retrovirus",
+      "virus",
+      "enveloped virus"
+    ],
+    "scientific": ["Human immunodeficiency virus 1"],
+    "ncbitaxon": ["NCBITaxon:11676"]
+  },
+  "sources": ["briggs_2003", "zhu_2006", "wikipedia", "openstax_biology"],
+  "cites": [
+    {
+      "source": "briggs_2003",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC152888/",
+      "facts": "134 nanometers across where it holds one core; a cone 119 long and 60 at its broadest"
+    },
+    {
+      "source": "zhu_2006",
+      "url": "https://www.nature.com/articles/nature04817",
+      "facts": "about 14 spikes on each"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/HIV",
+      "facts": "two copies of its RNA, with reverse transcriptase, integrase and protease; a spike of three caps on three stems; it binds CD4 on a T cell and fuses with its membrane, copies its RNA to DNA, which is set in the cell's own, and buds, to mature once it is out"
+    },
+    {
+      "source": "openstax_biology",
+      "url": "https://openstax.org/books/biology-2e/pages/21-2-virus-infections-and-hosts",
+      "facts": "an enveloped virus that fuses; its RNA made into DNA and joined to the cell's; budding"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Virus at story size and alone, cut and whole, at each step of its infection and between, in both themes, with every part labeled and with none, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

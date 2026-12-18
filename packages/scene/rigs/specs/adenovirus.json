@@ -1,0 +1,47 @@
+{
+  "name": "adenovirus",
+  "title": "Adenovirus",
+  "plan": "Virus",
+  "build": {
+    "form": "icosahedral",
+    "size": 95,
+    "edge": 5,
+    "fiber": 30
+  },
+  "terms": {
+    "common": [
+      "adenovirus",
+      "cold virus",
+      "virus",
+      "naked virus",
+      "icosahedral virus"
+    ],
+    "scientific": ["Human mastadenovirus C"],
+    "ncbitaxon": ["NCBITaxon:129951"]
+  },
+  "sources": ["san_martin_2012", "wikipedia", "openstax_biology"],
+  "cites": [
+    {
+      "source": "san_martin_2012",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3386624/",
+      "facts": "about 95 nanometers from corner to corner; 12 hexons to a facet, 240 in all; a penton base at each corner and a fiber of about 30 nanometers on it, with a knob that first binds the cell; proteins in the core with its DNA"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Adenoviridae",
+      "facts": "90 to 100 nanometers across; 240 hexons and 12 penton bases; a double strand of DNA of 26,000 to 48,000 base pairs; taken in by endocytosis, copied and put together in the nucleus, let out as the cell breaks; mild illness of the airways in children, and worse in those whose immunity is weak"
+    },
+    {
+      "source": "openstax_biology",
+      "url": "https://openstax.org/books/biology-2e/pages/21-2-virus-infections-and-hosts",
+      "facts": "attachment, entry by endocytosis, replication and assembly, release"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Virus at story size and alone, cut and whole, at each step of its infection and between, in both themes, with every part labeled and with none, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

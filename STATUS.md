@@ -368,13 +368,13 @@ The other eight species still run in the long trot or pace they had.
 - `scene_library` says what is known of a species and what is inferred, in `notes`, and that birds are the living dinosaurs. The extinct species that were here say it too.
 - Not drawn: Archaeopteryx and Diplodocus.
 
-**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 236 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 175 find the right species first with every part and motion asked of it, from 74; 36 ask for something not drawn, from 95. On 55 questions held out it is 38, from 23.
+**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 261 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 195 find the right species first with every part and motion asked of it, from 74; 39 ask for something not drawn, from 120. On 62 questions held out it is 44, from 23.
 - Each four-legged species walks in the true order of its feet, the fore after the hind of its own side, with its own timing (`walks`). Older versions keep the walk they had.
 - 26 species are new, among them the panda, the parrot, the peacock and the bumblebee, and four that are extinct, which say what is known and what is inferred.
 - A furry insect has a pile of hair over its body, a tail can be a plume, an animal with paws sits up to eat (pose `upright`), and a pale belly narrows away behind the legs.
 - Insects and birds have a life cycle (`stage`), a spider spins its web, a frog shoots its tongue, a snake swallows, a dolphin hunts by echo, a wolf howls.
 - Search knows where a species lives and how it feeds, from the Animal Diversity Web.
-- Not drawn, for want of a form: viruses, fireflies, crickets, rays and more, each listed with what it needs.
+- Not drawn, for want of a form: fireflies, crickets, rays and more, each listed with what it needs.
 
 **Monotreme, 2026-12-17** (#240 encyclopedia; notebooks/assets.md). A new plan draws a platypus or an echidna, the mammals that lay eggs, low on short sprawled legs, from the side or above. Both feel for prey with electroreceptors in the skin of the snout.
 
@@ -483,7 +483,9 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **A neuron and its synapse, 2026-12-18** (#240 step 7; notebooks/assets.md): two more forms of Cell and two assets, `neuron` and `synapse`, which answer "how nerves carry signals". `signal` steps an action potential from the axon's start to each node and the terminals, the current running between them under the myelin; `release` steps a synapse through calcium, the vesicles opening, and the next cell's receptors. Every proportion is cited, and the guide says what is out of scale. The measure is 122 of 161 with it.
 
-**Blood, muscle and an epithelium, 2026-12-18** (#240 step 7; notebooks/assets.md): six more cells. `red_blood_cell` (cut, or `whole`), `neutrophil` and `lymphocyte` are Cell's, and stand at one scale by their sizes. `engulf` steps a neutrophil taking in a bacterium and an amoeba a ciliate. `muscle_fiber` and `sarcomere` are a component of their own, `MuscleFiber`, whose `contract` slides filaments that keep their lengths, as a test holds. `intestinal_epithelium` is drawn by another, `Epithelium`, to its junctions and basement membrane. Viruses are next.
+**Blood, muscle and an epithelium, 2026-12-18** (#240 step 7; notebooks/assets.md): six more cells. `red_blood_cell` (cut, or `whole`), `neutrophil` and `lymphocyte` are Cell's, and stand at one scale by their sizes. `engulf` steps a neutrophil taking in a bacterium and an amoeba a ciliate. `muscle_fiber` and `sarcomere` are a component of their own, `MuscleFiber`, whose `contract` slides filaments that keep their lengths, as a test holds. `intestinal_epithelium` is drawn by another, `Epithelium`, to its junctions and basement membrane.
+
+**Viruses, 2026-12-18** (#240 step 7; notebooks/assets.md): a new component, `Virus`, and five of them: `bacteriophage_t4`, `adenovirus`, `sars_cov_2`, `influenza_a_virus` and `hiv_1`, each cut open to its genome or `whole`. `infect` takes each through its own life in its cell: near it, attached, entered, copied, leaving. The phage injects its DNA into `e_coli`'s cell; HIV's RNA becomes DNA in a lymphocyte's nucleus. Alone each is to scale; beside its cell it is 2 to 23 times too large, as the guide (figures/viruses) says. The cell holds its place through every step. Next: more cells and viruses, as data on these forms.
 
 **Where the missing structures could come from, 2026-12-18** (#240; notebooks/anatomy.md): a table of open sources, their licenses and sizes, for the structures no figure can draw yet. Nothing is downloaded. The islet and the skin's drawings come first, by the importer we have; then the tonsils, the thyroid and an ear, as meshes.
 

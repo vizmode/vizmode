@@ -1,0 +1,48 @@
+{
+  "name": "bacteriophage_t4",
+  "title": "Bacteriophage T4",
+  "plan": "Virus",
+  "build": {
+    "form": "phage",
+    "size": 85
+  },
+  "terms": {
+    "common": [
+      "bacteriophage T4",
+      "bacteriophage",
+      "phage",
+      "T4 phage",
+      "T4",
+      "Escherichia phage T4",
+      "bacterial virus",
+      "virus"
+    ],
+    "scientific": ["Tequatrovirus T4"],
+    "ncbitaxon": ["NCBITaxon:10665"]
+  },
+  "sources": ["yap_rossmann_2014", "wikipedia", "openstax_biology"],
+  "cites": [
+    {
+      "source": "yap_rossmann_2014",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4275845",
+      "facts": "a prolate head 115 nanometers long and 85 wide; a sheath 92.5 long and 24 across, 42 and 33 contracted; a tube 9 across; a baseplate 27 high and 52 across, 61 once it opens to a star; six long fibers of 145, and short ones; the fibers hold the cell, the sheath contracts, the tube goes through the wall and the DNA down it"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Escherichia_virus_T4",
+      "facts": "about 90 nanometers wide and 200 long; DNA of about 169,000 base pairs; a cycle of about 30 minutes at 37 degrees, and 100 to 150 new phages from a cell, of which six are drawn"
+    },
+    {
+      "source": "openstax_biology",
+      "url": "https://openstax.org/books/biology-2e/pages/21-2-virus-infections-and-hosts",
+      "facts": "a phage injects its DNA and leaves its capsid outside; the DNA is copied, proteins are made and new phages put together, and the cell bursts"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Virus at story size and alone, cut and whole, at each step of its infection and between, in both themes, with every part labeled and with none, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

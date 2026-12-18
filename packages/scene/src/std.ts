@@ -130,6 +130,7 @@ import { Coral } from "./coral.ts";
 import { Plant } from "./plant.ts";
 import { Cell } from "./cell.ts";
 import { Epithelium } from "./epithelium.ts";
+import { Virus } from "./virus.ts";
 import { MuscleFiber } from "./muscle.ts";
 import { Cnidarian } from "./cnidarian.ts";
 import { Crustacean } from "./crustacean.ts";
@@ -5036,6 +5037,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Cell", Cell],
   ["MuscleFiber", MuscleFiber],
   ["Epithelium", Epithelium],
+  ["Virus", Virus],
   ["Fungus", Fungus],
   ["Bubble", Bubble],
   ["Icon", Icon],

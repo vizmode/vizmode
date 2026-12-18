@@ -1,0 +1,84 @@
+{
+  "name": "influenza_a_virus",
+  "title": "Influenza A virus (the flu)",
+  "plan": "Virus",
+  "build": {
+    "form": "enveloped",
+    "size": 120,
+    "core": "segments",
+    "matrix": true,
+    "segments": [2341, 2341, 2233, 1775, 1565, 1409, 1027, 890],
+    "spikes": [
+      {
+        "part": "hemagglutinin",
+        "shape": "rod",
+        "count": 300,
+        "length": 14,
+        "color": "#3f78b5"
+      },
+      {
+        "part": "neuraminidase",
+        "shape": "mushroom",
+        "count": 50,
+        "length": 16,
+        "color": "#d1712f"
+      }
+    ],
+    "studs": [
+      {
+        "part": "ionChannels",
+        "count": 6,
+        "color": "#2f8f86"
+      }
+    ],
+    "life": {
+      "enter": "endocytosis",
+      "copy": "nucleus",
+      "leave": "budding"
+    },
+    "colors": {
+      "envelope": "#c9a15f",
+      "coreProteins": "#8fa7c9"
+    }
+  },
+  "terms": {
+    "common": [
+      "influenza virus",
+      "flu virus",
+      "flu",
+      "influenza A",
+      "influenza",
+      "bird flu",
+      "avian influenza",
+      "virus",
+      "enveloped virus"
+    ],
+    "scientific": ["Influenza A virus"],
+    "ncbitaxon": ["NCBITaxon:11320"]
+  },
+  "sources": ["harris_2006", "wikipedia", "openstax_biology"],
+  "cites": [
+    {
+      "source": "harris_2006",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1748186/",
+      "facts": "round ones 84 to 170 nanometers across, 120 on average; about 300 hemagglutinin and 40 to 50 neuraminidase, 11 nanometers apart, standing 14 and 16 from the envelope; a layer of matrix under it; eight rods of RNA and protein 14 nanometers thick and up to 110 long"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Influenza_A_virus",
+      "facts": "80 to 120 nanometers across; eight separate segments of RNA, of 890 to 2,341 bases; a proton channel, M2, in the envelope; hemagglutinin binds the cell, the RNA is copied in the nucleus, and neuraminidase lets the new ones go"
+    },
+    {
+      "source": "openstax_biology",
+      "url": "https://openstax.org/books/biology-2e/pages/21-2-virus-infections-and-hosts",
+      "facts": "the cell takes it in by endocytosis, its RNA goes to the nucleus, and new ones bud from the membrane"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Virus at story size and alone, cut and whole, at each step of its infection and between, in both themes, with every part labeled and with none, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

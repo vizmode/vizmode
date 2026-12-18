@@ -2139,8 +2139,45 @@ void suite("the catalog", () => {
     await best("white blood cells", ["lymphocyte", "neutrophil"]);
     await best("phagocytosis", ["amoeba", "neutrophil", "paramecium"]);
     await best("how white blood cells fight bacteria", ["neutrophil"]);
-    // Nothing draws this.
-    assert.deepEqual(await found("virus"), []);
+    // A virus is of a kind of its own, and is no cell: each is found by
+    // its kind, its name and what it does, and none by the parts of the
+    // cell it is drawn infecting.
+    const viruses = figures(SPECIES)
+      .filter((e) => e.kind === "virus")
+      .map((e) => e.name)
+      .toSorted();
+    assert.equal(viruses.length, 5);
+    for (const query of ["virus", "viruses", "parts of a virus"]) {
+      assert.deepEqual((await found(query, 8)).toSorted(), viruses, query);
+    }
+    for (const [query, name] of [
+      ["coronavirus", "sars_cov_2"],
+      ["flu", "influenza_a_virus"],
+      ["HIV", "hiv_1"],
+      ["retrovirus", "hiv_1"],
+      ["bacteriophage", "bacteriophage_t4"],
+      ["structure of a bacteriophage", "bacteriophage_t4"],
+      ["lytic cycle", "bacteriophage_t4"],
+      ["icosahedral capsid", "adenovirus"],
+      ["neuraminidase", "influenza_a_virus"],
+      ["reverse transcriptase", "hiv_1"],
+    ] as const) {
+      await best(query, [name]);
+    }
+    await best("viral budding", ["hiv_1", "influenza_a_virus", "sars_cov_2"]);
+    await best("how bacteria multiply", ["e_coli"]);
+    for (const query of [
+      "cell",
+      "cells",
+      "organelles",
+      "nucleus",
+      "bacteria",
+    ]) {
+      assert.ok(
+        !viruses.includes((await found(query, 1))[0]!),
+        `${query} comes to a virus`,
+      );
+    }
     // An answer says what each can do, as its component asks for it.
     const answer = searchAnswer(
       "mitosis",

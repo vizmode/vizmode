@@ -3091,6 +3091,57 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "what an amoeba is fed, and how it takes it",
   },
+  san_martin_2012: {
+    id: "san_martin_2012",
+    title: "Latest Insights on Adenovirus Structure and Assembly",
+    by: "C. San Martín, Viruses 4: 847, 2012",
+    url: "https://doi.org/10.3390/v4050847",
+    license: "facts cited",
+    note: "an adenovirus's capsid, its hexons, pentons and fibers measured",
+  },
+  yap_rossmann_2014: {
+    id: "yap_rossmann_2014",
+    title: "Structure and function of bacteriophage T4",
+    by: "M. L. Yap and M. G. Rossmann, Future Microbiology 9: 1319, 2014",
+    url: "https://doi.org/10.2217/fmb.14.91",
+    license: "facts cited",
+    note: "T4's head, tail, baseplate and fibers measured, and how it injects its DNA",
+  },
+  yao_2020: {
+    id: "yao_2020",
+    title: "Molecular Architecture of the SARS-CoV-2 Virus",
+    by: "H. Yao et al., Cell 183: 730, 2020",
+    url: "https://doi.org/10.1016/j.cell.2020.09.018",
+    license: "facts cited",
+    note: "a coronavirus's envelope measured, its spikes and nucleocapsid counted",
+  },
+  harris_2006: {
+    id: "harris_2006",
+    title:
+      "Influenza virus pleiomorphy characterized by cryoelectron tomography",
+    by: "A. Harris et al., Proceedings of the National Academy of Sciences 103: 19123, 2006",
+    url: "https://doi.org/10.1073/pnas.0607614103",
+    license: "facts cited",
+    note: "an influenza virus measured, and its two kinds of spike counted",
+  },
+  briggs_2003: {
+    id: "briggs_2003",
+    title:
+      "Structural organization of authentic, mature HIV-1 virions and cores",
+    by: "J. A. G. Briggs et al., The EMBO Journal 22: 1707, 2003",
+    url: "https://doi.org/10.1093/emboj/cdg143",
+    license: "facts cited",
+    note: "HIV's size, and its cone's",
+  },
+  zhu_2006: {
+    id: "zhu_2006",
+    title:
+      "Distribution and three-dimensional structure of AIDS virus envelope spikes",
+    by: "P. Zhu et al., Nature 441: 847, 2006",
+    url: "https://doi.org/10.1038/nature04817",
+    license: "facts cited",
+    note: "HIV's spikes counted",
+  },
   // Its authors, publisher and year as Routledge, which publishes Garland
   // Science's books now, gives them; the site states none of them.
   cell_biology_by_the_numbers: {

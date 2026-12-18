@@ -503,6 +503,11 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     base: "base of the cells",
     border: "a border between two cells",
   },
+  Virus: {
+    center: "its center",
+    head: "middle of its head",
+    foot: "its baseplate, where it meets a cell",
+  },
 };
 
 /**
@@ -555,6 +560,7 @@ const VIEWS: Readonly<
   Cell: ["section"],
   MuscleFiber: ["section"],
   Epithelium: ["section"],
+  Virus: ["section"],
   Fungus: (build) =>
     build.form === "lichen" ? ["top", "section"] : ["lateral", "section"],
 };

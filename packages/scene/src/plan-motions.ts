@@ -283,6 +283,25 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
   ],
   // A sheet of cells stands still as drawn.
   Epithelium: [],
+  Virus: [
+    {
+      set: { infect: 3 },
+      words:
+        "infect infects infecting infection attach attachment enter entry replicate replication reproduce copy copies copying assembly release",
+    },
+    // Each with an envelope takes it from a membrane, budding through it.
+    {
+      set: { infect: 3 },
+      when: { form: "enveloped" },
+      words: "bud budding",
+    },
+    // A phage's way in, and the cycle it is the textbooks' example of.
+    {
+      set: { infect: 2 },
+      when: { form: "phage" },
+      words: "inject injects injecting injection lytic lysis cycle burst",
+    },
+  ],
   Fungus: [
     { set: { grow: 2 }, words: "grow growing growth" },
     {

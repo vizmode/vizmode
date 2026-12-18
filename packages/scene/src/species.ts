@@ -40,6 +40,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Cell: "cell",
   MuscleFiber: "cell",
   Epithelium: "cell",
+  Virus: "virus",
 };
 
 /** The kind a plan's assets are filed under, which is also its word. */
@@ -64,7 +65,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Virus" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -744,6 +745,24 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   ],
   MuscleFiber: ["form", "colors"],
   Epithelium: ["cells", "microvilli", "colors", "seed"],
+  Virus: [
+    "form",
+    "size",
+    "genome",
+    "edge",
+    "fiber",
+    "spikes",
+    "studs",
+    "matrix",
+    "core",
+    "segments",
+    "cone",
+    "tailed",
+    "life",
+    "host",
+    "colors",
+    "seed",
+  ],
   Fungus: [
     "form",
     "cap",
@@ -2633,6 +2652,58 @@ export const PLAN_PARTS: Readonly<
     ["reticularLamina", "reticular lamina"],
     ["connectiveTissue", "connective tissue"],
   ],
+  Virus: [
+    ["capsid", "capsid", { tail: "head (its capsid)" }],
+    ["hexons", "hexons"],
+    ["pentonBases", "penton bases"],
+    ["fibers", "fibers (a knob at the end of each)"],
+    ["envelope", "envelope"],
+    ["spikes", "spikes", { nucleocapsid: "spike proteins" }],
+    ["hemagglutinin", "hemagglutinin (H)"],
+    ["neuraminidase", "neuraminidase (N)"],
+    ["membraneProtein", "membrane protein (M)"],
+    ["envelopeProtein", "envelope protein (E)"],
+    ["ionChannels", "M2 ion channels"],
+    ["matrix", "matrix (M1)", { capsid: "matrix (p17)" }],
+    [
+      "nucleocapsid",
+      "nucleocapsid (its RNA wound on protein)",
+      { polymerase: "eight rods of RNA and protein (ribonucleoproteins)" },
+    ],
+    ["dna", "DNA (its genome)"],
+    ["rna", "RNA (its genome)", { capsid: "RNA (two copies of its genome)" }],
+    ["coreProteins", "core proteins"],
+    ["polymerase", "RNA polymerase"],
+    ["reverseTranscriptase", "reverse transcriptase"],
+    ["integrase", "integrase"],
+    ["protease", "protease"],
+    ["collar", "collar"],
+    ["whiskers", "whiskers"],
+    ["tail", "tail"],
+    ["sheath", "tail sheath (it contracts)"],
+    ["tube", "tail tube"],
+    ["baseplate", "baseplate"],
+    ["tailFibers", "long tail fibers"],
+    ["shortFibers", "short tail fibers"],
+    // As it infects a cell.
+    ["virus", "the virus"],
+    ["receptors", "receptors on the host cell"],
+    ["endosome", "endosome (the vesicle it is taken in by)"],
+    ["viralDna", "viral DNA (made from its RNA)"],
+    ["provirus", "provirus (its DNA set in the host's)"],
+    ["genomeCopies", "copies of its genome"],
+    ["messages", "viral messenger RNA"],
+    ["proteins", "new viral proteins"],
+    ["copies", "new viruses"],
+    ["vesicles", "vesicles carrying the new viruses"],
+    ["shed", "envelope proteins left in the cell's membrane"],
+    ["hostMembrane", "host's membrane"],
+    ["hostWall", "host's wall"],
+    ["hostCytoplasm", "host's cytoplasm"],
+    ["hostRibosomes", "host's ribosomes"],
+    ["hostNucleus", "host's nucleus"],
+    ["hostDna", "host's DNA"],
+  ],
 };
 
 /**
@@ -2745,13 +2816,31 @@ const CELL_TERMS: Readonly<
   basementMembrane: "GO:0005604",
 };
 
+/** The same of viruses, and of the cell one infects. */
+const VIRUS_TERMS: typeof CELL_TERMS = {
+  capsid: "GO:0019028",
+  nucleocapsid: "GO:0019013",
+  envelope: "GO:0019031",
+  tail: "GO:0098015",
+  sheath: "GO:0098027",
+  tube: "GO:0098026",
+  baseplate: "GO:0098025",
+  tailFibers: "GO:0098024",
+  endosome: "GO:0005768",
+  hostMembrane: "GO:0020002",
+  hostCytoplasm: "GO:0030430",
+  hostNucleus: "GO:0042025",
+};
+
 /** A part's own terms, for a plan whose parts have a vocabulary. */
 function termsOf(
   plan: string,
   key: string,
   drawn: ReadonlySet<string>,
 ): Pick<AssetPart, "terms"> {
-  const t = Object.hasOwn(PLAN_KINDS, plan) ? CELL_TERMS[key] : undefined;
+  const t = { cell: CELL_TERMS, virus: VIRUS_TERMS }[PLAN_KINDS[plan] ?? ""]?.[
+    key
+  ];
   if (t === undefined) {
     return {};
   }
@@ -2935,6 +3024,16 @@ export const PLAN_SHOWS: Readonly<
     { engulf: 3 },
   ],
   MuscleFiber: [{ contract: 1 }],
+  Virus: [
+    { whole: true },
+    { infect: 0 },
+    { infect: 1 },
+    { infect: 1.7 },
+    { infect: 2 },
+    { infect: 2.4 },
+    { infect: 3 },
+    { infect: 4 },
+  ],
 };
 
 /** Every key an element tree holds, at any depth. */

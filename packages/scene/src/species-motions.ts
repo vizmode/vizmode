@@ -210,6 +210,14 @@ export const MOTION_WORDS: Readonly<
       "contract contracting contraction muscle muscles muscular shorten sliding filament flex relax",
     ],
   ],
+  Virus: [
+    [
+      "infect",
+      "infect infects infecting infection attach attachment enter entry replicate replication reproduce copy copies copying assembly release",
+    ],
+    ["infect", "bud budding"],
+    ["infect", "inject injects injecting injection lytic lysis cycle burst"],
+  ],
   Fungus: [
     ["grow", "grow growing growth"],
     ["release", "release releasing dispersal reproduction"],
@@ -225,6 +233,7 @@ export const SPECIES_MOTIONS: Readonly<
   Record<string, readonly [string, ...number[]]>
 > = {
   adelie_penguin: ["Avian", 0, 2, 3, 4, 5],
+  adenovirus: ["Virus", 0],
   african_bush_elephant: ["Quadruped", 0, 1, 6, 8],
   african_clawed_frog: ["Anuran", 1, 3],
   african_penguin: ["Avian", 0, 2, 3, 4, 5],
@@ -243,6 +252,7 @@ export const SPECIES_MOTIONS: Readonly<
   atlantic_sand_fiddler_crab: ["Crustacean", 0, 1, 4],
   australian_box_jellyfish: ["Cnidarian", 0],
   axolotl: ["Salamander", 0, 1, 2],
+  bacteriophage_t4: ["Virus", 0, 2],
   bald_eagle: ["Avian", 0, 1, 2, 4, 5],
   ball_python: ["Serpent", 0, 1, 3, 4],
   banana: ["Plant", 0, 2],
@@ -340,11 +350,13 @@ export const SPECIES_MOTIONS: Readonly<
   hard_clam: ["Bivalve", 0, 1],
   highbush_blueberry: ["Plant", 0, 1, 2, 3],
   hippopotamus: ["Quadruped", 0, 1, 6, 7, 8],
+  hiv_1: ["Virus", 0, 1],
   horse: ["Quadruped", 0, 1, 2, 6, 7, 8],
   house_fly: ["Insect", 0, 1, 2, 3],
   house_mouse: ["Quadruped", 0, 1, 4, 6, 7, 8],
   humpback_whale: ["Cetacean", 0, 1],
   indian_peafowl: ["Avian", 0, 1, 2, 4, 5, 6],
+  influenza_a_virus: ["Virus", 0, 1],
   jaguar: ["Quadruped", 0, 1, 3, 6, 7, 8],
   japanese_sea_cucumber: ["Echinoderm", 0, 2, 3, 4],
   king_cobra: ["Serpent", 0, 1, 3, 4],
@@ -410,6 +422,7 @@ export const SPECIES_MOTIONS: Readonly<
   saguaro: ["Plant", 0, 1, 2],
   saltwater_crocodile: ["Reptile", 0],
   sarcomere: ["MuscleFiber", 0],
+  sars_cov_2: ["Virus", 0, 1],
   scarlet_macaw: ["Avian", 0, 1, 2, 4, 5],
   scots_pine: ["Plant", 0, 1],
   sea_lemon: ["Gastropod", 0, 2],
