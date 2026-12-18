@@ -1,0 +1,40 @@
+{
+  "name": "red_blood_cell",
+  "title": "Red blood cell",
+  "plan": "Cell",
+  "build": {
+    "form": "disk",
+    "size": 7.5
+  },
+  "terms": {
+    "common": [
+      "red blood cell",
+      "erythrocyte",
+      "red cell",
+      "RBC",
+      "red corpuscle",
+      "blood cell"
+    ],
+    "cl": ["CL:0000232"]
+  },
+  "sources": ["openstax_anatomy", "wikipedia"],
+  "cites": [
+    {
+      "source": "openstax_anatomy",
+      "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/18-3-erythrocytes",
+      "facts": "a disk thin in the middle and plump at its edge, 7 to 8 micrometers across; it has lost its nucleus and most other organelles; about 300 million molecules of hemoglobin in it, 150 dots drawn here"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Red_blood_cell",
+      "facts": "6.2 to 8.2 micrometers across, 2 to 2.5 thick at the thickest and 0.8 to 1 in the middle, drawn 7.5, 2.4 and 0.9; a dumbbell in section; a net of proteins under its membrane holds its shape"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Cell at story size and alone, at each rest of its motion and between, in both themes, with every part labeled and with none, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

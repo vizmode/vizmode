@@ -38,7 +38,7 @@ import {
   stretch,
   strokes,
 } from "./cell-geom.ts";
-import { hueOf, part } from "./cell-draw.ts";
+import { hueOf, part, unnamed } from "./cell-draw.ts";
 import { Room, layoutOf, restLoop } from "./cell-layout.ts";
 import { smoothly } from "./cell-motile.ts";
 import { golgi, mitochondria, roughER } from "./cell-organelles.ts";
@@ -222,12 +222,6 @@ const bodyEdge = (b: CellBuild): Vec[] =>
       SOMA[1] + (R - 0.004) * b.width * libm.sin(a),
     ];
   });
-
-/** An organelle drawn whole, its own parts too small to name. */
-const unnamed = (els: readonly Element[]): Element[] =>
-  els.map(({ key: _, ...e }): Element =>
-    e.kind === "group" ? { ...e, children: unnamed(e.children) } : e,
-  );
 
 /**
  * The organelles of a neuron's cell body, in a cell 2 long. The body is

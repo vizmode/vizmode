@@ -2981,6 +2981,33 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "a synapse's vesicles counted, and those docked",
   },
+  lieber_1994: {
+    id: "lieber_1994",
+    title:
+      "In vivo measurement of human wrist extensor muscle sarcomere length changes",
+    by: "R. L. Lieber, G. J. Loren and J. Friden, Journal of Neurophysiology 71: 874, 1994",
+    url: "https://doi.org/10.1152/jn.1994.71.3.874",
+    license: "facts cited",
+    note: "the lengths of a human muscle's filaments, and of its sarcomeres at work",
+  },
+  yin_heit_2018: {
+    id: "yin_heit_2018",
+    title:
+      "Armed for destruction: formation, function and trafficking of neutrophil granules",
+    by: "C. Yin and B. Heit, Cell and Tissue Research 371: 455, 2017",
+    url: "https://doi.org/10.1007/s00441-017-2731-8",
+    license: "facts cited",
+    note: "a neutrophil's granules, and what they empty into",
+  },
+  pushkareva_2019: {
+    id: "pushkareva_2019",
+    title:
+      "Experimental Listeria-Tetrahymena-Amoeba food chain functioning depends on bacterial virulence traits",
+    by: "V. I. Pushkareva, J. I. Podlipaeva, A. V. Goodkov and S. A. Ermolaeva, BMC Ecology 19: 47, 2019",
+    url: "https://doi.org/10.1186/s12898-019-0265-5",
+    license: "facts cited",
+    note: "what an amoeba is fed, and how it takes it",
+  },
   // Its authors, publisher and year as Routledge, which publishes Garland
   // Science's books now, gives them; the site states none of them.
   cell_biology_by_the_numbers: {

@@ -6,6 +6,7 @@ import type { Asset } from "@vizmode/scene/catalog";
 import { FMA_CLASSES, FMA_UNCLASSED } from "@vizmode/scene/fma-classes";
 import type { CatalogDb, CatalogEntry } from "../src/catalog.ts";
 import {
+  ASSETS_MAX,
   entryOf,
   parseQuery,
   publishStatements,
@@ -1373,24 +1374,69 @@ void suite("the catalog", () => {
       "animal_cell",
       "budding_yeast",
       "e_coli",
+      "intestinal_epithelium",
+      "lymphocyte",
+      "muscle_fiber",
       "neuron",
+      "neutrophil",
       "paramecium",
       "plant_cell",
+      "red_blood_cell",
+      "sarcomere",
       "synapse",
     ];
     const first = async (query: string, limit: number): Promise<string[]> =>
       (await both.search(query, { limit })).map((c) => c.name);
+    assert.deepEqual(
+      figures(SPECIES)
+        .filter((e) => e.kind === "cell")
+        .map((e) => e.name)
+        .toSorted(),
+      cells,
+    );
+    // An answer holds as many as it may, every one a cell.
+    const full = async (query: string, of: string[]): Promise<void> => {
+      const names = await first(query, cells.length);
+      assert.equal(names.length, Math.min(ASSETS_MAX, of.length), query);
+      for (const n of names) {
+        assert.ok(of.includes(n), `${query}: ${n}`);
+      }
+    };
     for (const query of ["cell", "cells"]) {
-      assert.deepEqual((await first(query, 8)).toSorted(), cells, query);
+      await full(query, cells);
+      // Those called a cell and no more, before the sorts of one.
+      assert.deepEqual(
+        (await first(query, 6)).toSorted(),
+        [
+          "amoeba",
+          "animal_cell",
+          "budding_yeast",
+          "e_coli",
+          "paramecium",
+          "plant_cell",
+        ],
+        query,
+      );
     }
-    assert.deepEqual((await first("organelles", 8)).toSorted(), cells);
-    assert.deepEqual((await first("mitochondria", 5)).toSorted(), [
-      "animal_cell",
-      "budding_yeast",
-      "neuron",
-      "plant_cell",
-      "synapse",
-    ]);
+    await full(
+      "organelles",
+      cells.filter((c) => c !== "sarcomere"),
+    );
+    assert.deepEqual(
+      (await first("mitochondria", 9)).toSorted(),
+      cells.filter(
+        (c) =>
+          // Neither a bacterium nor a red blood cell has any, and in a
+          // sarcomere or these two single cells none is drawn.
+          ![
+            "amoeba",
+            "e_coli",
+            "paramecium",
+            "red_blood_cell",
+            "sarcomere",
+          ].includes(c),
+      ),
+    );
     for (const [query, name] of [
       ["animal cell", "animal_cell"],
       ["plant cell", "plant_cell"],
@@ -1414,6 +1460,20 @@ void suite("the catalog", () => {
       ["myelin sheath", "neuron"],
       ["synapses", "synapse"],
       ["neurotransmitters", "synapse"],
+      ["red blood cells", "red_blood_cell"],
+      ["erythrocyte", "red_blood_cell"],
+      ["hemoglobin", "red_blood_cell"],
+      ["neutrophils", "neutrophil"],
+      ["lymphocytes", "lymphocyte"],
+      ["T cells", "lymphocyte"],
+      ["muscle fiber", "muscle_fiber"],
+      ["myofibrils", "muscle_fiber"],
+      ["sarcomeres", "sarcomere"],
+      ["myosin", "sarcomere"],
+      ["epithelium", "intestinal_epithelium"],
+      ["tight junctions", "intestinal_epithelium"],
+      ["microvilli", "intestinal_epithelium"],
+      ["basement membrane", "intestinal_epithelium"],
     ]) {
       assert.deepEqual(await first(query!, 1), [name], query);
     }
@@ -1952,11 +2012,16 @@ void suite("the catalog", () => {
       );
     // The cells that divide, each by its own division: a plant cell's
     // cell plate is not drawn, so it is found only as a cell.
-    await best("mitosis", ["animal_cell", "budding_yeast"]);
-    assert.equal((await found("mitosis")).length, 2);
-    await best("cell division", ["animal_cell", "budding_yeast", "e_coli"]);
+    await best("mitosis", ["animal_cell", "budding_yeast", "lymphocyte"]);
+    assert.equal((await found("mitosis")).length, 3);
+    await best("cell division", [
+      "animal_cell",
+      "budding_yeast",
+      "e_coli",
+      "lymphocyte",
+    ]);
     await best("binary fission", ["e_coli"]);
-    await best("metaphase", ["animal_cell"]);
+    await best("metaphase", ["animal_cell", "lymphocyte"]);
     // Any plan's motions, as any: a frog hops, and so do a rabbit and a
     // kangaroo.
     await best("hopping", [
@@ -2008,6 +2073,18 @@ void suite("the catalog", () => {
     await best("action potential", ["neuron"]);
     await best("how neurons send signals", ["neuron"]);
     assert.ok(!(await found("nerves", 4)).includes("neuron"));
+    // So is a muscle's a fiber's and a sarcomere's, and "muscles" are
+    // still the muscles' figures.
+    await best("how muscles contract", ["muscle_fiber", "sarcomere"]);
+    await best("sliding filaments", ["sarcomere"]);
+    assert.ok(
+      !(await found("muscles", 6)).some((n) =>
+        ["muscle_fiber", "sarcomere"].includes(n),
+      ),
+    );
+    await best("white blood cells", ["lymphocyte", "neutrophil"]);
+    await best("phagocytosis", ["amoeba", "neutrophil", "paramecium"]);
+    await best("how white blood cells fight bacteria", ["neutrophil"]);
     // Nothing draws this.
     assert.deepEqual(await found("virus"), []);
     // An answer says what each can do, as its component asks for it.

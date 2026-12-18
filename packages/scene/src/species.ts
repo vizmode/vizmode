@@ -36,7 +36,11 @@ export const SPECIES_KIND = "species";
  * is filed as a "cell", a single-celled organism's too, with its taxon
  * among its terms.
  */
-const PLAN_KINDS: Readonly<Record<string, string>> = { Cell: "cell" };
+const PLAN_KINDS: Readonly<Record<string, string>> = {
+  Cell: "cell",
+  MuscleFiber: "cell",
+  Epithelium: "cell",
+};
 
 /** The kind a plan's assets are filed under, which is also its word. */
 export function kindOf(plan: string): string {
@@ -60,7 +64,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -731,8 +735,11 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "organelles",
     "sizes",
     "colors",
+    "prey",
     "seed",
   ],
+  MuscleFiber: ["form", "colors"],
+  Epithelium: ["cells", "microvilli", "colors", "seed"],
   Fungus: [
     "form",
     "cap",
@@ -2555,18 +2562,77 @@ export const PLAN_PARTS: Readonly<
     ["postsynapticDensity", "postsynaptic density"],
     ["sodium", "sodium ions"],
     ["signal", "signal (action potential)", { cleft: "signal" }],
+    // The blood's cells, and what one takes in.
+    ["dimple", "dimple in its middle"],
+    ["hemoglobin", "hemoglobin"],
+    ["nuclearLobes", "lobes of the nucleus"],
+    ["specificGranules", "specific granules (secondary)"],
+    ["azurophilGranules", "azurophil granules (primary)"],
+    ["phagocyticCup", "phagocytic cup (pseudopods round its prey)"],
+    ["phagosome", "phagosome (the vacuole its prey is in)"],
+    ["prey", "prey", { specificGranules: "bacterium (its prey)" }],
+  ],
+  MuscleFiber: [
+    ["sarcolemma", "sarcolemma (its membrane)"],
+    ["tubuleMouths", "openings of the T tubules"],
+    ["nuclei", "nuclei (under the membrane)"],
+    ["sarcoplasm", "sarcoplasm (its cytoplasm)"],
+    ["myofibrils", "myofibrils"],
+    ["sarcoplasmicReticulum", "sarcoplasmic reticulum (SR)"],
+    ["terminalCisternae", "terminal cisternae"],
+    ["tTubules", "T tubules (transverse tubules)"],
+    ["triads", "triads (a T tubule between two terminal cisternae)"],
+    ["mitochondria", "mitochondria"],
+    // A sarcomere's, at both scales where both show them.
+    ["zDiscs", "Z discs (Z lines)"],
+    ["mLine", "M line"],
+    ["thickFilaments", "thick filaments (myosin)"],
+    ["myosinHeads", "myosin heads"],
+    ["thinFilaments", "thin filaments (actin)"],
+    ["tropomyosin", "tropomyosin"],
+    ["troponin", "troponin"],
+    ["titin", "titin"],
+    ["aBand", "A band"],
+    ["iBand", "I band"],
+    ["hZone", "H zone"],
+    ["calcium", "calcium ions"],
+    ["signal", "signal (action potential)"],
+  ],
+  Epithelium: [
+    ["microvilli", "microvilli (the brush border)"],
+    ["glycocalyx", "glycocalyx"],
+    ["terminalWeb", "terminal web (actin)"],
+    ["tightJunctions", "tight junctions"],
+    ["adherensJunctions", "adherens junctions"],
+    ["desmosomes", "desmosomes"],
+    ["gapJunctions", "gap junctions"],
+    ["hemidesmosomes", "hemidesmosomes"],
+    ["keratin", "keratin filaments"],
+    ["nuclei", "nuclei (near the base)"],
+    ["nucleolus", "nucleolus"],
+    ["golgi", "Golgi apparatus (Golgi body)"],
+    ["roughER", "rough endoplasmic reticulum (rough ER)"],
+    ["mitochondria", "mitochondria"],
+    ["lysosomes", "lysosomes"],
+    ["cytoplasm", "cytoplasm"],
+    ["membrane", "cell membrane (plasma membrane)"],
+    ["basementMembrane", "basement membrane"],
+    ["basalLamina", "basal lamina"],
+    ["reticularLamina", "reticular lamina"],
+    ["connectiveTissue", "connective tissue"],
   ],
 };
 
 /**
- * The Gene Ontology's cellular components among a cell's parts, checked
- * in QuickGO. A part two forms draw of different matter has a term for
- * each, by a part drawn beside it. A plasmid, a crystal and a
+ * The Gene Ontology's cellular components among the parts of cells,
+ * checked in QuickGO. A part two drawings make of different matter has a
+ * term for each, by a part drawn beside it. A plasmid, a crystal and a
  * collecting canal have none, or none that fits.
  */
 const CELL_TERMS: Readonly<
   Record<string, string | Readonly<Record<string, string>>>
 > = {
+  nuclei: "GO:0005634",
   nucleus: "GO:0005634",
   nucleolus: "GO:0005730",
   nuclearEnvelope: "GO:0005635",
@@ -2635,6 +2701,36 @@ const CELL_TERMS: Readonly<
   receptors: "GO:0098878",
   postsynapticMembrane: "GO:0045211",
   postsynapticDensity: "GO:0014069",
+  hemoglobin: "GO:0005833",
+  specificGranules: "GO:0042581",
+  azurophilGranules: "GO:0042582",
+  phagocyticCup: "GO:0001891",
+  phagosome: "GO:0045335",
+  sarcolemma: "GO:0042383",
+  sarcoplasm: "GO:0016528",
+  myofibrils: "GO:0030016",
+  sarcoplasmicReticulum: "GO:0016529",
+  terminalCisternae: "GO:0014802",
+  tTubules: "GO:0030315",
+  zDiscs: "GO:0030018",
+  mLine: "GO:0031430",
+  thickFilaments: "GO:0005863",
+  thinFilaments: "GO:0005865",
+  tropomyosin: "GO:0005862",
+  troponin: "GO:0005861",
+  aBand: "GO:0031672",
+  iBand: "GO:0031674",
+  hZone: "GO:0031673",
+  microvilli: "GO:0005902",
+  glycocalyx: "GO:0030112",
+  terminalWeb: "GO:1990357",
+  tightJunctions: "GO:0005923",
+  adherensJunctions: "GO:0005912",
+  desmosomes: "GO:0030057",
+  gapJunctions: "GO:0005921",
+  hemidesmosomes: "GO:0030056",
+  keratin: "GO:0045095",
+  basementMembrane: "GO:0005604",
 };
 
 /** A part's own terms, for a plan whose parts have a vocabulary. */
@@ -2643,7 +2739,7 @@ function termsOf(
   key: string,
   drawn: ReadonlySet<string>,
 ): Pick<AssetPart, "terms"> {
-  const t = plan === "Cell" ? CELL_TERMS[key] : undefined;
+  const t = Object.hasOwn(PLAN_KINDS, plan) ? CELL_TERMS[key] : undefined;
   if (t === undefined) {
     return {};
   }
@@ -2810,6 +2906,8 @@ export const PLAN_SHOWS: Readonly<
     { sex: "male" },
     { sex: "male", organ: "flower" },
   ],
+  // Each step where it rests: what shows only on the way to one is no
+  // part to look for, as an amoeba's lysosomes are.
   Cell: [
     { divide: 1 },
     { divide: 2 },
@@ -2819,7 +2917,10 @@ export const PLAN_SHOWS: Readonly<
     { release: 1 },
     { release: 2 },
     { release: 3 },
+    { engulf: 2 },
+    { engulf: 3 },
   ],
+  MuscleFiber: [{ contract: 1 }],
 };
 
 /** Every key an element tree holds, at any depth. */

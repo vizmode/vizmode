@@ -1,0 +1,59 @@
+{
+  "name": "muscle_fiber",
+  "title": "Skeletal muscle fiber",
+  "plan": "MuscleFiber",
+  "build": {
+    "form": "fiber"
+  },
+  "terms": {
+    "common": [
+      "skeletal muscle fiber",
+      "muscle fiber",
+      "muscle fibre",
+      "muscle cell",
+      "myocyte",
+      "myofibril"
+    ],
+    "cl": ["CL:0008002"]
+  },
+  "sources": ["lieber_1994", "openstax_anatomy", "wikipedia"],
+  "cites": [
+    {
+      "source": "openstax_anatomy",
+      "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/10-2-skeletal-muscle",
+      "facts": "one cell with many nuclei, up to 100 micrometers across; myofibrils run its length, and their bands in line make its stripes; a T tubule between two terminal cisternae is a triad"
+    },
+    {
+      "source": "openstax_anatomy",
+      "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/10-3-muscle-fiber-contraction-and-relaxation",
+      "facts": "the signal runs along the membrane and down the T tubules, which brings calcium out of the sarcoplasmic reticulum; the calcium is pumped back and the fiber relaxes"
+    },
+    {
+      "source": "lieber_1994",
+      "url": "https://doi.org/10.1152/jn.1994.71.3.874",
+      "facts": "a human muscle's thick filaments 1.66 micrometers long and its thin ones 1.30; its sarcomeres at work 2.44 to 3.33, drawn shortening from 3.2 to 2.6"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/T-tubule",
+      "facts": "where the A and the I bands meet, two to a sarcomere; 20 to 40 nanometers across, drawn far larger"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Skeletal_muscle",
+      "facts": "2 to 3 centimeters long, its nuclei just under the membrane, hundreds to thousands of them"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Myofibril",
+      "facts": "1 to 2 micrometers across; five are drawn of the thousands in a fiber, each far too large"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by MuscleFiber at story size and alone, at each rest of its motion and between, in both themes, with every part labeled and with none, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

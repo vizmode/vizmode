@@ -485,6 +485,23 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     signal: "where the signal is",
     cleft: "the synaptic cleft",
     dock: "a docked vesicle",
+    dimple: "middle of the dimple",
+    prey: "its prey",
+  },
+  MuscleFiber: {
+    nucleus: "a nucleus",
+    cut: "where its membrane is cut back",
+    end: "its cut end",
+    signal: "where the signal is",
+    mLine: "middle of the sarcomere",
+    zDisc: "the Z disc at its right",
+    zDiscLeft: "the Z disc at its left",
+    tip: "free end of a thin filament",
+  },
+  Epithelium: {
+    surface: "its free surface",
+    base: "base of the cells",
+    border: "a border between two cells",
   },
 };
 
@@ -536,6 +553,8 @@ const VIEWS: Readonly<
   Coral: ["lateral", "top", "section"],
   Plant: ["lateral", "section"],
   Cell: ["section"],
+  MuscleFiber: ["section"],
+  Epithelium: ["section"],
   Fungus: (build) =>
     build.form === "lichen" ? ["top", "section"] : ["lateral", "section"],
 };

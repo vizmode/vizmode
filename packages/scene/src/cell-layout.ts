@@ -405,7 +405,12 @@ function roundly(b: CellBuild, share: number): Layout {
   const budding = b.form === "budding";
   const r = h.nucleus > 0 ? z.nucleus : 0;
   // The nucleus right of the middle, the ER round its left.
-  const at: Vec = budding ? [0.34, 0.06] : [0.06, 0.1];
+  // One that nearly fills the cell lies to the left, so the rest has a
+  // side of it.
+  const full = clamp((r - 0.45) / 0.25);
+  const at: Vec = budding
+    ? [0.34, 0.06]
+    : [lerp(0.06, -0.13, full), lerp(0.1, 0.06, full)];
   const vr = h.vacuole > 0 ? Math.sqrt(h.vacuole) * 0.82 * b.width : 0;
   const vacuole =
     vr > 0

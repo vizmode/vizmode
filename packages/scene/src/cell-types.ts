@@ -16,6 +16,7 @@ export const CELL_FORMS = [
   "amoeboid",
   "neuron",
   "synapse",
+  "disk",
 ] as const;
 export type CellForm = (typeof CELL_FORMS)[number];
 
@@ -29,6 +30,7 @@ export const CALLED: Readonly<Record<CellForm, string>> = {
   amoeboid: "an amoeboid cell",
   neuron: "a neuron",
   synapse: "a synapse",
+  disk: "a disk-shaped blood cell",
 };
 
 /**
@@ -72,6 +74,10 @@ export const HOLDINGS = [
   "terminals",
   "calciumChannels",
   "receptors",
+  "nuclearLobes",
+  "azurophilGranules",
+  "specificGranules",
+  "hemoglobin",
 ] as const;
 export type Holding = (typeof HOLDINGS)[number];
 export type Holdings = Readonly<Record<Holding, number>>;
@@ -174,6 +180,7 @@ export const HELD: Readonly<Record<CellForm, Holdings>> = {
     calciumChannels: 4,
     receptors: 7,
   },
+  disk: { ...NONE, cytoskeleton: 1, hemoglobin: 150 },
 };
 
 /** The most of each a drawing can show apart. */
@@ -212,6 +219,10 @@ export const MOST: Holdings = {
   terminals: 8,
   calciumChannels: 4,
   receptors: 9,
+  nuclearLobes: 5,
+  azurophilGranules: 24,
+  specificGranules: 48,
+  hemoglobin: 400,
 };
 
 /** What each form may hold beyond what it holds unasked. */
@@ -221,9 +232,17 @@ const ALSO: Readonly<Record<CellForm, readonly Holding[]>> = {
   rod: [],
   budding: [],
   ciliate: [],
-  amoeboid: [],
+  // A white blood cell's, which crawls and feeds as an amoeba does.
+  amoeboid: [
+    "nuclearLobes",
+    "azurophilGranules",
+    "specificGranules",
+    "golgi",
+    "mitochondria",
+  ],
   neuron: ["ribosomes"],
   synapse: [],
+  disk: [],
 };
 
 export const mayHold = (form: CellForm, k: Holding): boolean =>
@@ -265,6 +284,10 @@ export const NAMES: Readonly<Record<Holding, string>> = {
   terminals: "axon terminals",
   calciumChannels: "calcium channels",
   receptors: "receptors",
+  nuclearLobes: "lobes of its nucleus",
+  azurophilGranules: "azurophil granules",
+  specificGranules: "specific granules",
+  hemoglobin: "hemoglobin",
 };
 
 /**
@@ -286,6 +309,7 @@ export interface CellSizes {
   readonly cilia: number;
   readonly contractileVacuoles: number;
   readonly foodVacuoles: number;
+  readonly granules: number;
 }
 
 const SIZES: CellSizes = {
@@ -303,6 +327,7 @@ const SIZES: CellSizes = {
   cilia: 0.045,
   contractileVacuoles: 0.08,
   foodVacuoles: 0.055,
+  granules: 0.022,
 };
 
 export const SIZED: Readonly<Record<CellForm, CellSizes>> = {
@@ -340,6 +365,7 @@ export const SIZED: Readonly<Record<CellForm, CellSizes>> = {
     ribosomes: 0.016,
   },
   synapse: { ...SIZES, mitochondria: 0.15, vesicles: 0.06 },
+  disk: SIZES,
 };
 
 /** A form's width over its length, and its envelope's layers over its length. */
@@ -391,6 +417,8 @@ export const SHAPED: Readonly<
   // A neuron's cell body, and a synapse's view.
   neuron: { width: 0.92, size: 50, wall: 0, outerMembrane: false, capsule: 0 },
   synapse: { width: 0.76, size: 1, wall: 0, outerMembrane: false, capsule: 0 },
+  // A disk's greatest thickness over its breadth.
+  disk: { width: 0.32, size: 7.5, wall: 0, outerMembrane: false, capsule: 0 },
 };
 
 /** What a color of the drawing belongs to, each with its three tones. */
@@ -427,6 +455,10 @@ export const PAINTED = [
   "neurotransmitter",
   "receptors",
   "calciumChannels",
+  "azurophilGranules",
+  "specificGranules",
+  "hemoglobin",
+  "prey",
 ] as const;
 export type Painted = (typeof PAINTED)[number];
 export type CellColors = Readonly<Record<Painted, string>>;
@@ -464,6 +496,10 @@ const PALETTE: CellColors = {
   neurotransmitter: "#c22f78",
   receptors: "#7350b8",
   calciumChannels: "#1f8a5f",
+  azurophilGranules: "#8c4a9e",
+  specificGranules: "#d17f9b",
+  hemoglobin: "#a32a22",
+  prey: "#5a8f3c",
 };
 
 const NERVE: CellColors = {
@@ -503,7 +539,27 @@ export const COLORED: Readonly<Record<CellForm, CellColors>> = {
   },
   neuron: NERVE,
   synapse: NERVE,
+  disk: {
+    ...PALETTE,
+    membrane: "#b8342b",
+    cytoplasm: "#e58a78",
+    cytoskeleton: "#7d1f1c",
+  },
 };
+
+/**
+ * What an amoeboid cell is drawn taking in, each its length and breadth
+ * in micrometers, so it is as large as it is beside the cell: a small
+ * ciliate (Tetrahymena) or a rod-shaped bacterium.
+ */
+export const PREY = {
+  ciliate: { long: 50, wide: 27 },
+  bacterium: { long: 2, wide: 0.75 },
+} as const;
+export type Prey = keyof typeof PREY;
+
+/** The longest prey drawn, over the cell's length. */
+export const PREY_MOST = 0.25;
 
 export interface CellBuild {
   readonly form: CellForm;
@@ -523,6 +579,10 @@ export interface CellBuild {
   readonly feed: number;
   readonly signal: number;
   readonly release: number;
+  readonly engulf: number;
+  readonly prey: Prey;
+  /** Drawn from outside, uncut: a disk's. */
+  readonly whole: boolean;
   readonly facing: "right" | "left";
   readonly turn?: {
     readonly squash: number;

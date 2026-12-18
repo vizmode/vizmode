@@ -1707,6 +1707,11 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
   score -= SUBJECT * missed;
   if (q.asName === e.name) {
     score += 50;
+  } else if (e.terms.some((t) => wordsOf(t).join("_") === q.asName)) {
+    // The whole of what is asked is one of its plain names, and no words
+    // met here and there: "T cells" are lymphocytes, and no muscle's cell
+    // with its T tubules.
+    score += NAMED;
   }
   // A side or view that is a word of a name asks for neither: "lower back
   // pain", "left anterior descending artery".
@@ -1749,6 +1754,17 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
     // is drawn from the front as well gains nothing over one that is
     // not; nor does a figure of where a condition happens, which is best
     // seen from where the most of that place shows.
+    score += 0.5;
+  }
+  // Of several of a kind that answer alike, one that people call by the
+  // kind's word alone stands for it before one that is a sort of it: for
+  // "cell" or "lysosome", an animal's cell before a lymphocyte.
+  if (
+    e.terms.some((t) => {
+      const called = wordsOf(t);
+      return called.length === 1 && whole(called[0]!, e.kind);
+    })
+  ) {
     score += 0.5;
   }
   if (e.standing === "draft") {

@@ -1,0 +1,53 @@
+{
+  "name": "sarcomere",
+  "title": "Sarcomere",
+  "plan": "MuscleFiber",
+  "build": {
+    "form": "sarcomere"
+  },
+  "terms": {
+    "common": [
+      "sarcomere",
+      "sliding filaments",
+      "sliding filament model",
+      "actin and myosin",
+      "myofilaments"
+    ],
+    "go": ["GO:0030017"]
+  },
+  "sources": ["lieber_1994", "openstax_anatomy", "wikipedia"],
+  "cites": [
+    {
+      "source": "lieber_1994",
+      "url": "https://doi.org/10.1152/jn.1994.71.3.874",
+      "facts": "a human muscle's thick filaments 1.66 micrometers long and its thin ones 1.30, drawn to scale along the sarcomere; sarcomeres at work 2.44 to 3.33, drawn shortening from 3.2 to 2.6"
+    },
+    {
+      "source": "openstax_anatomy",
+      "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/10-2-skeletal-muscle",
+      "facts": "thin filaments of actin anchored at the Z discs, with troponin and tropomyosin on them; thick ones of myosin anchored at the M line, their heads toward the thin; A bands of the thick, I bands of the thin alone, the H zone between the thin filaments' ends"
+    },
+    {
+      "source": "openstax_anatomy",
+      "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/10-3-muscle-fiber-contraction-and-relaxation",
+      "facts": "calcium binds troponin, tropomyosin moves off the sites, and myosin heads bind, pull the thin filaments toward the M line, let go and bind on; the I bands and the H zone narrow and the A band keeps its width"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Myofibril",
+      "facts": "thick filaments 16 to 17 nanometers across and thin ones 6 to 7, drawn far thicker; neither changes its length"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Titin",
+      "facts": "a spring from the Z disc along the thick filament to the M line; drawn between the Z disc and the filament's end"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by MuscleFiber at story size and alone, at each rest of its motion and between, in both themes, with every part labeled and with none, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

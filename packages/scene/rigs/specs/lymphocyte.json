@@ -1,0 +1,69 @@
+{
+  "name": "lymphocyte",
+  "title": "Lymphocyte",
+  "plan": "Cell",
+  "build": {
+    "form": "round",
+    "size": 8.5,
+    "width": 0.93,
+    "organelles": {
+      "mitochondria": 3,
+      "roughER": 0,
+      "smoothER": 0,
+      "golgi": 3,
+      "lysosomes": 1,
+      "peroxisomes": 0,
+      "vesicles": 3,
+      "cytoskeleton": 0,
+      "ribosomes": 90
+    },
+    "sizes": {
+      "nucleus": 0.7,
+      "nucleolus": 0.1,
+      "mitochondria": 0.1,
+      "golgi": 0.1,
+      "centrosome": 0.05,
+      "lysosomes": 0.05
+    },
+    "colors": {
+      "cytoplasm": "#d7e3f3",
+      "membrane": "#5f7fb0",
+      "nucleus": "#5b4396",
+      "chromatin": "#5b4396"
+    }
+  },
+  "terms": {
+    "common": [
+      "lymphocyte",
+      "white blood cell",
+      "leukocyte",
+      "T cell",
+      "T cells",
+      "B cell",
+      "B cells",
+      "immune cell",
+      "blood cell"
+    ],
+    "cl": ["CL:0000542"]
+  },
+  "sources": ["openstax_anatomy", "wikipedia"],
+  "cites": [
+    {
+      "source": "openstax_anatomy",
+      "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/18-4-leukocytes-and-platelets",
+      "facts": "a small one is 6 to 9 micrometers across, its nucleus large and its cytoplasm little; B cells, T cells and natural killer cells, which look alike"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Lymphocyte",
+      "facts": "a small one is 7 to 10 micrometers across, drawn 8.5, and its nucleus about 7, drawn 6; about as large as a red blood cell; the nucleus dense and coarse"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Cell at story size and alone, at each rest of its motion and between, in both themes, with every part labeled and with none, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

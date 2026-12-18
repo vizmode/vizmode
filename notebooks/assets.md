@@ -3790,7 +3790,7 @@ Then what a drawing can do joined what it is. Each body plan says its motions on
 
 **What was there before draws as it did.** 1,437 drawings (every anatomy figure, every species at rest and in the motions its plan shows, every component with no props) were digested on the parent commit and on this one: every digest is the same. No asset that existed changed, and no species changed its groups. Callouts changed afterward, so labels on existing drawings do move: notebooks/callouts.md has which, and the digests are of drawings with no labels.
 
-**Left out.** A virus, which is not a cell. A plant cell's division. Meiosis. An animal cell's kinds (a neuron, which has come since; a red blood cell, a muscle fiber), gram-positive and round bacteria, and archaea: each would be data on these forms, or a form where its architecture needs one. Intermediate filaments. A ciliate's and an amoeba's division, refused in words.
+**Left out.** A virus, which is not a cell. A plant cell's division. Meiosis. An animal cell's kinds (a neuron, blood cells and a muscle fiber have come since), gram-positive and round bacteria, and archaea: each would be data on these forms, or a form where its architecture needs one. Intermediate filaments. A ciliate's and an amoeba's division, refused in words.
 
 ## 2026-12-18: Dinosaur, a theropod, a sauropod, a ceratopsian and a stegosaur (#240)
 
@@ -4009,3 +4009,92 @@ _Judged, with no source found:_ the dendrites' number and forking, how thick the
 **Search.** One rule joined the scorer. A word for one of the body's systems ("nerves") was met only by a figure of that system, so no cell could answer it. It is now also met by one of the body's cells whose drawing does that work, by the words its motion is found by. An animal's motions don't count, as its breathing is its own: without that, "where a breathing tube goes" found a whale. "How nerves carry signals", "action potential", "myelin" and "nodes of Ranvier" find the neuron first, "synapse" and "neurotransmitters" the synapse, and "nerves" still the nerves' figures.
 
 **Left out.** Other shapes of neuron (bipolar, pseudounipolar). An oligodendrocyte, which wraps several axons. Potassium leaving, which ends the spike. A synapse that inhibits, and one on a muscle.
+
+## 2026-12-18: blood, muscle and an epithelium (#240 step 7)
+
+The rest of the body's own cells that people ask for: six assets, two new components, and two counted states.
+
+**Which are Cell's, and which are not.** Cell draws an outline with organelles placed in it. A drawing is a form of Cell when that still says what it is.
+
+| drawing | drawn by | why |
+|---|---|---|
+| red blood cell | Cell, a new form `disk` | one cell in its outline; its architecture, a dimpled disk with nothing in it but hemoglobin, is none of the others' |
+| lymphocyte | Cell, `round` | an animal cell whose nucleus nearly fills it: data only |
+| neutrophil | Cell, `amoeboid` | it crawls and feeds as an amoeba does; its lobed nucleus and its granules are counts |
+| muscle fiber, sarcomere | `MuscleFiber`, its own | its form is a lattice repeated along its length, and the lengths of filaments and how far they overlap; an outline and its organelles are the least of it |
+| epithelium | `Epithelium`, its own | it is several cells, and what it shows lies between them: the junctions in their order, and the membrane all stand on |
+
+The fiber and the sarcomere are one component because one lattice draws both: the fiber's bands are the sarcomere's, at another scale, and one `contract` moves both alike. All three components' assets are of the kind `cell`, so "cells" finds them. The sarcomere is a part of a cell, as the synapse is, and is known by its Gene Ontology component, GO:0030017.
+
+**Engulfing is one state.** `engulf` steps any amoeboid cell: 1 its prey against it, 2 its pseudopods round it, 3 closed in a vacuole, 4 its lysosomes emptied into that vacuole, 5 at rest again. The cup is the cell's own outline drawn on round the prey, so when it closes, the vacuole's wall is what was the cell's surface. An amoeba's prey is a ciliate and a neutrophil's a bacterium, each at the cell's own scale: a ciliate is longer than a neutrophil, and is refused in words. The box grows to hold the prey, smoothly, and shrinks back.
+
+**Contraction is one state.** `contract` is 0 relaxed, 1 the calcium out, 2 shortened, 3 relaxed again. In the fiber the signal runs along the membrane and down the T tubules before 1. In the sarcomere the calcium binds, the tropomyosin moves aside, the heads take hold, and from 1 to 2 each swings and takes hold again three times at its own moments. A test holds the length of every filament drawn, thick and thin, at 61 places through it, and the A band's width with them; the I bands and the H zone narrow by exactly what the sarcomere shortens.
+
+**Cited.**
+
+| what | source |
+|---|---|
+| a red blood cell 7 to 8 micrometers across, with no nucleus and few organelles; about 300 million molecules of hemoglobin | OpenStax, _Anatomy and Physiology 2e_, 18.3 |
+| 6.2 to 8.2 across, 2 to 2.5 thick at the thickest and 0.8 to 1 in the middle; a net of proteins under its membrane | Wikipedia, "Red blood cell" |
+| a neutrophil's two to five lobes; a small lymphocyte 6 to 9 micrometers across, mostly nucleus | OpenStax, 18.4 |
+| a neutrophil 12 to 15 across in a smear; about 200 granules, a third of them azurophil | Wikipedia, "Neutrophil" |
+| its granules empty into the phagosome | Yin and Heit, 2017 |
+| an amoeba fed on the ciliate _Tetrahymena_ | Pushkareva and others, 2019 |
+| the cup, the phagosome, and the lysosomes that join it | Wikipedia, "Phagocytosis" and "Phagosome" |
+| thick filaments 1.66 micrometers and thin ones 1.30, and sarcomeres of 2.44 to 3.33 at work, in a human forearm | Lieber, Loren and Friden, 1994 |
+| the bands and what each is made of; triads; the order from the signal to the pull, and back | OpenStax, 10.2 and 10.3 |
+| T tubules where the A and the I bands meet | Wikipedia, "T-tubule" |
+| the epithelium's layers, its junctions and what each does | OpenStax, 4.2 |
+| about 200 million microvilli to a square millimeter | OpenStax, 23.5 |
+| a microvillus 1 micrometer by 0.1; the junctions' order; 2 nanometers between cells at a gap junction and 30 at a desmosome | Wikipedia, "Intestinal epithelium" |
+| a microvillus's core of 20 to 30 filaments, and the terminal web | Wikipedia, "Microvillus" |
+
+**Out of scale,** and the guide says so:
+
+- The blood's cells and their prey are to one scale. Their granules and the hemoglobin are too large and too few: 42 granules of about 200, 150 molecules of about 300 million.
+- Along a sarcomere the filaments are to scale. Across it nothing is: filaments 6 to 17 nanometers thick are drawn about 10 times that, and far apart.
+- A fiber is up to 100 micrometers across and has thousands of myofibrils, where five are drawn, each with sarcomeres about a third of the drawn fiber's breadth long. Its length is cut short at both ends. It thickens as it shortens by as much as keeps its volume.
+- An epithelial cell bears ten microvilli in the section. They, the junctions and the basement membrane are far too large.
+
+_Judged, with no source found:_ a red blood cell's profile between its rim and its middle; the lobes' shapes and the strands; how deep the cup's fold is; the middle of a thick filament that bears no heads (0.18 micrometers); how many heads, how far each swings and how many times; a sarcomere's lengths at rest and shortened, within the cited range; an epithelial cell's height over its breadth; the lysosomes' number; and every color.
+
+**Labels cost less than the animal cell's.** Every part of each labeled, at once, on one machine:
+
+| every part labeled | labels | marks | processor time |
+|---|---:|---:|---:|
+| animal cell | 24 | 522 | 5.8 s |
+| red blood cell | 5 | 97 | 0.2 s |
+| lymphocyte | 17 | 339 | 2.0 s |
+| neutrophil, its cup open | 13 | 315 | 3.4 s |
+| neutrophil, its prey closed in | 13 | 311 | 2.0 s |
+| amoeba, its prey closed in | 12 | 238 | 1.3 s |
+| muscle fiber, its calcium out | 16 | 385 | 2.9 s |
+| sarcomere, shortened | 11 | 153 | 2.2 s |
+| intestinal epithelium | 21 | 431 | 3.6 s |
+
+An organelle too small to name the parts of is one part, as in the neuron.
+
+**What read wrong, and the fix.**
+
+- The light in a T tubule covered it, so the tubule's label ended on the light. The light lies round each tubule now, which brightens.
+- The strands between a neutrophil's lobes cut pale streaks in them where they crossed, wound the other way in one path. They are paths of their own.
+- A red blood cell's cut edge was drawn as cytoplasm, so "cytoplasm" ended on the membrane.
+- The actin in a microvillus was the terminal web's, and covered the microvillus. It is the microvillus's own down to the cell's surface.
+
+**Search.** Two rules joined the scorer. Cells that answer alike tied, so a red blood cell came before an animal cell for "cell", and an epithelium for "lysosome". Now of several of a kind that answer alike, one that people call by the kind's word alone comes before one that is a sort of it, so the six whole cells come first. And what is asked by one of its plain names, whole, gains a little over what has those words here and there: "T cells" found a muscle fiber, for its T tubules, before a lymphocyte. An asset's parts are those drawn where its states rest, so the lysosomes that gather at an amoeba's prey on the way from one step to the next are drawn and not listed. "How muscles contract" finds the two drawings that do it; "muscles" still finds the muscles' figures. The anatomy questions' measure is as it was: 131 found, 13 with another first, 10 without a part and 7 not drawn.
+
+**A cell that feeds stays where it was placed.** A node is centered on its box, and a meal comes to one side, so a box that grew on that side alone slid the cell the other way as it fed. The box takes the meal's room on both sides of the cell's own middle, and a test holds the nucleus to its place through every step. The other states, measured the same way, as how far what does not move is carried in a scene, in the drawing's own units (a cell is about 2 across):
+
+| state | what is carried | how far |
+|---|---|---:|
+| a signal, a release, a crawl, a stroke, a beat | nothing | 0 |
+| a muscle fiber shortening | its middle | 0.005 |
+| a round cell dividing | its middle | 0 |
+| a rod dividing | its middle, its flagella being on one side | 0.15 |
+| a yeast budding | the mother, to the left as the bud grows on her right | 0.78 |
+
+The rod and the yeast are older drawings whose rests would move if their boxes changed, so they stay as they are.
+
+**The amoeba changed,** as it can take its prey in now: its new version follows the old, which stays kept. At rest it draws as it did.
+
+**Left out.** Monocytes, eosinophils, basophils and platelets. Heart and smooth muscle. The synapse of a nerve on a muscle. ATP, whose splitting cocks a head. Squamous, cuboidal and layered epithelia, goblet cells, cilia, and what an enterocyte takes up.

@@ -1,0 +1,56 @@
+{
+  "name": "intestinal_epithelium",
+  "title": "Intestinal epithelium",
+  "plan": "Epithelium",
+  "build": {
+    "cells": 5
+  },
+  "terms": {
+    "common": [
+      "intestinal epithelium",
+      "epithelium",
+      "epithelial tissue",
+      "epithelial cells",
+      "simple columnar epithelium",
+      "enterocytes",
+      "brush border",
+      "lining of the intestine"
+    ],
+    "cl": ["CL:0019035"]
+  },
+  "sources": ["openstax_anatomy", "wikipedia"],
+  "cites": [
+    {
+      "source": "openstax_anatomy",
+      "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/4-2-epithelial-tissue",
+      "facts": "a sheet one cell thick, every cell on the basement membrane; columnar cells taller than they are wide, their nuclei long and toward the base; tight junctions near the free side, adherens junctions and desmosomes that anchor, hemidesmosomes to the base, gap junctions that let ions and small molecules through"
+    },
+    {
+      "source": "openstax_anatomy",
+      "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/23-5-the-small-and-large-intestines",
+      "facts": "about 200 million microvilli to a square millimeter of the small intestine, its brush border"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Intestinal_epithelium",
+      "facts": "microvilli about 1 micrometer long and 0.1 across, ten drawn to a cell here; the order of the junctions from the free side down; a gap junction leaves 2 nanometers between the cells and a desmosome 30"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Microvillus",
+      "facts": "a core of 20 to 30 filaments of actin, run down into the terminal web"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Desmosome",
+      "facts": "a plaque in each cell, where its keratin filaments hook on"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Epithelium at story size and alone, in both themes, with every part labeled and with none, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

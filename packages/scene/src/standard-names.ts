@@ -95,6 +95,8 @@ export const STANDARD_NAMES: readonly string[] = [
   "Coral",
   "Plant",
   "Cell",
+  "MuscleFiber",
+  "Epithelium",
   "Fungus",
   "Bubble",
   "Icon",

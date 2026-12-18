@@ -6,6 +6,7 @@
  * steps and resting at each.
  */
 
+import { INTERIOR, silhouette } from "./anatomy.ts";
 import type { Element } from "./draw.ts";
 import { group, mix } from "./draw.ts";
 import type { Vec } from "./geometry.ts";
@@ -124,6 +125,47 @@ export function hueOf(c: CellColors, k: Painted): Hue {
       };
   }
 }
+
+/**
+ * A drawing with the outline its author asked for, or as it is: a heavy
+ * line round its `solid` parts as one, and the thin line inside a figure
+ * on each shape keyed in `inked`.
+ */
+export function lined(
+  els: readonly Element[],
+  color: string | undefined,
+  solid: readonly string[],
+  inked: readonly string[],
+): Element[] {
+  if (color === undefined) {
+    return [...els];
+  }
+  const ink = (all: readonly Element[]): Element[] =>
+    all.map((e): Element => {
+      if (e.kind === "group") {
+        return { ...e, children: ink(e.children) };
+      }
+      return e.kind === "path" &&
+        e.fill !== null &&
+        e.key !== undefined &&
+        inked.includes(e.key)
+        ? { ...e, stroke: color, width: 0, pen: INTERIOR }
+        : e;
+    });
+  return [
+    silhouette(
+      els.filter((e) => solid.includes(e.key ?? "")),
+      color,
+    ),
+    ...ink(els),
+  ];
+}
+
+/** An organelle drawn whole, its own parts too small to name. */
+export const unnamed = (els: readonly Element[]): Element[] =>
+  els.map(({ key: _, ...e }): Element =>
+    e.kind === "group" ? { ...e, children: unnamed(e.children) } : e,
+  );
 
 /** A keyed part, or nothing when there is none of it. */
 export const part = (

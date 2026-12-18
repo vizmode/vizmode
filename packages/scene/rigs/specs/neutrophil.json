@@ -1,0 +1,74 @@
+{
+  "name": "neutrophil",
+  "title": "Neutrophil",
+  "plan": "Cell",
+  "build": {
+    "form": "amoeboid",
+    "size": 13,
+    "width": 0.9,
+    "prey": "bacterium",
+    "organelles": {
+      "pseudopods": 3,
+      "nuclearLobes": 3,
+      "crystals": 0,
+      "contractileVacuoles": 0,
+      "foodVacuoles": 0,
+      "azurophilGranules": 14,
+      "specificGranules": 28,
+      "golgi": 4,
+      "mitochondria": 4
+    },
+    "sizes": {
+      "nucleus": 0.36,
+      "golgi": 0.11,
+      "mitochondria": 0.11
+    },
+    "colors": {
+      "cytoplasm": "#f0dfe6",
+      "membrane": "#a9718c",
+      "surface": "#faf3f6"
+    }
+  },
+  "terms": {
+    "common": [
+      "neutrophil",
+      "white blood cell",
+      "leukocyte",
+      "phagocyte",
+      "granulocyte",
+      "polymorphonuclear leukocyte",
+      "blood cell"
+    ],
+    "cl": ["CL:0000775"]
+  },
+  "sources": ["openstax_anatomy", "yin_heit_2018", "wikipedia"],
+  "cites": [
+    {
+      "source": "openstax_anatomy",
+      "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/18-4-leukocytes-and-platelets",
+      "facts": "a nucleus of two to five lobes, more as it ages; fine granules; the first of the white cells to reach bacteria, which it engulfs"
+    },
+    {
+      "source": "yin_heit_2018",
+      "url": "https://doi.org/10.1007/s00441-017-2731-8",
+      "facts": "its granules fuse with the phagosome and empty into it"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Neutrophil",
+      "facts": "12 to 15 micrometers across in a smear, drawn 13, and about 9 floating free; its lobes joined by strands of chromatin; about 200 granules, a third of them azurophilic, 42 drawn here at about that share"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Phagocytosis",
+      "facts": "a cup of membrane closes round the particle into a phagosome, which fuses with lysosomes"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Cell at story size and alone, at each rest of its motion and between, in both themes, with every part labeled and with none, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

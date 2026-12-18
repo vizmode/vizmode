@@ -264,7 +264,20 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       words:
         "release releasing neurotransmission synaptic transmission transmit communicate exocytosis",
     },
+    {
+      set: { engulf: 2 },
+      words: `engulf engulfing phagocytosis phagocytize swallow ingest ${FEED}`,
+    },
   ],
+  MuscleFiber: [
+    {
+      set: { contract: 1.6 },
+      words:
+        "contract contracting contraction muscle muscles muscular shorten sliding filament flex relax",
+    },
+  ],
+  // A sheet of cells stands still as drawn.
+  Epithelium: [],
   Fungus: [
     { set: { grow: 2 }, words: "grow growing growth" },
     {

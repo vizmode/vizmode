@@ -19,7 +19,7 @@
     "scientific": ["Amoeba proteus"],
     "ncbitaxon": ["NCBITaxon:5775"]
   },
-  "sources": ["arcella_amoeba", "wikipedia"],
+  "sources": ["arcella_amoeba", "pushkareva_2019", "wikipedia"],
   "cites": [
     {
       "source": "arcella_amoeba",
@@ -35,6 +35,16 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Amoeboid_movement",
       "facts": "the endoplasm streams forward and turns to a firmer ectoplasm at the tip, which turns back at the rear"
+    },
+    {
+      "source": "pushkareva_2019",
+      "url": "https://doi.org/10.1186/s12898-019-0265-5",
+      "facts": "fed on the ciliate Tetrahymena, as drawn"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Phagocytosis",
+      "facts": "pseudopods close round the prey into a food vacuole, which fuses with lysosomes"
     }
   ],
   "checked": [

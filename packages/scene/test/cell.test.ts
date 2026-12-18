@@ -13,9 +13,11 @@ import {
   cellBuild,
   drawCell,
 } from "../src/cell.ts";
+import { halfThick } from "../src/cell-disk.ts";
 import { distanceTo, inset, inside, rodOutline } from "../src/cell-geom.ts";
 import { layoutOf, restLoop } from "../src/cell-layout.ts";
 import { filling } from "../src/cell-motile.ts";
+import { ENGULF_STEPS } from "../src/cell-engulf.ts";
 import { RELEASE_STEPS, signalSteps } from "../src/cell-nerve.ts";
 import {
   CELL_FORMS,
@@ -24,6 +26,7 @@ import {
   MOST,
   mayHold,
 } from "../src/cell-types.ts";
+import type { Element } from "../src/draw.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import { GO_CLASSES } from "../src/go-classes.ts";
 import { asInk } from "../src/lint.ts";
@@ -35,6 +38,7 @@ import type { Scene } from "../src/scene.ts";
 import type { SpeciesBody } from "../src/species.ts";
 import { BUILD_PROPS, formOf, speciesProblems } from "../src/species.ts";
 import { STANDARD_COMPONENTS } from "../src/std.ts";
+import { drawnKeys } from "../src/unseen.ts";
 import { drawingDigest } from "./drawing-digest.ts";
 
 const shaper = await testShaper();
@@ -54,10 +58,16 @@ const CELLS = [
   "amoeba",
   "neuron",
   "synapse",
+  "red_blood_cell",
+  "neutrophil",
+  "lymphocyte",
 ];
 
+/** What the library draws of the body's cells by other forms than Cell. */
+const OTHERS = ["muscle_fiber", "sarcomere", "intestinal_epithelium"];
+
 const PINS: AssetTable = Object.fromEntries(
-  [...CELLS, "red_fox"].map((n) => [
+  [...CELLS, ...OTHERS, "red_fox"].map((n) => [
     n,
     {
       version: versionOf(text(n)),
@@ -96,6 +106,9 @@ const refusal = async (props: Record<string, unknown>): Promise<string> =>
 
 const keys = (f: Frame): Set<string> =>
   new Set(f.marks.flatMap((m) => m.key.split("/")));
+
+/** Every key a tree draws. */
+const keysOf = (tree: readonly Element[]): Set<string> => drawnKeys(tree);
 
 const asset = (name: string): Asset<SpeciesBody> =>
   JSON.parse(text(name)) as Asset<SpeciesBody>;
@@ -149,7 +162,16 @@ void suite("cell", () => {
       const organelles = asset(name).parts.filter((p) =>
         (p.terms?.["go"] ?? []).some((id) => GO_CLASSES[id] !== undefined),
       );
-      assert.ok(organelles.length >= 2, name);
+      // A red blood cell has lost all of its own but the net that holds
+      // its shape.
+      if (name === "red_blood_cell") {
+        assert.deepEqual(
+          organelles.map((p) => p.key),
+          ["cytoskeleton"],
+        );
+      } else {
+        assert.ok(organelles.length >= 2, name);
+      }
     }
     // One part's term follows the matter it is made of.
     const go = (name: string, key: string): string | undefined =>
@@ -327,10 +349,12 @@ void suite("cell", () => {
       ["ciliate", "feed"],
       ["neuron", "signal"],
       ["synapse", "release"],
+      ["amoeboid", "engulf"],
     ];
     const rounds: Readonly<Record<string, number>> = {
       signal: signalSteps(HELD.neuron.myelin).length,
       release: RELEASE_STEPS.length,
+      engulf: ENGULF_STEPS.length,
     };
     for (const [form, k] of cycles) {
       const round = 2 * (rounds[k] ?? 1);
@@ -341,7 +365,8 @@ void suite("cell", () => {
       );
       assert.notEqual(digest({ form, [k]: 0.4 }), digest({ form }));
       const still = cellBounds(cellBuild({ form }));
-      if (k !== "crawl") {
+      // An amoeba's grows to hold its prey, below.
+      if (k !== "crawl" && k !== "engulf") {
         assert.deepEqual(cellBounds(cellBuild({ form, [k]: 0.4 })), still);
       }
     }
@@ -437,6 +462,101 @@ void suite("cell", () => {
     assert.ok(!opens!.has("calcium"));
   });
 
+  void test("an amoeboid cell takes its prey in by the same steps, whatever it is", () => {
+    for (const given of [
+      { form: "amoeboid" },
+      { ...asset("neutrophil").body.build },
+    ]) {
+      const at = (engulf: number): Set<string> =>
+        keysOf(drawCell(cellBuild({ ...given, engulf })));
+      assert.ok(!at(0).has("prey"));
+      assert.ok(at(1).has("prey") && !at(1).has("phagocyticCup"));
+      assert.ok(at(2).has("phagocyticCup") && !at(2).has("phagosome"));
+      for (const e of [3, 4]) {
+        assert.ok(at(e).has("phagosome") && !at(e).has("phagocyticCup"));
+      }
+      // Nothing jumps: not the frame it needs, nor what it has within.
+      let was = cellBounds(cellBuild(given));
+      for (let e = 0.02; e <= 5 + 1e-9; e += 0.02) {
+        const now = cellBounds(cellBuild({ ...given, engulf: e }));
+        now.forEach((v, i) =>
+          assert.ok(
+            Math.abs(v - was[i]!) < 0.09,
+            `${given.form} at ${e.toFixed(2)}: ${was[i]} to ${v}`,
+          ),
+        );
+        was = now;
+      }
+    }
+  });
+
+  void test("a cell that takes its prey in stays where it was placed", async () => {
+    for (const [asset, facing] of [
+      ["neutrophil", "right"],
+      ["amoeba", "left"],
+    ] as const) {
+      const at = (engulf: number): Scene["nodes"] => [
+        {
+          id: "n",
+          use: "Cell",
+          props: { asset, engulf, facing },
+          place: [{ center: [0, 0] }, { scale: 3 }],
+        },
+      ];
+      await settled(at(0));
+      const nucleus = (engulf: number): number[] =>
+        draw(at(engulf))
+          .marks.filter((m) => m.key.split("/").includes("nucleus"))
+          .flatMap(markLines)
+          .flatMap((l) => Array.from(l));
+      const was = nucleus(0);
+      assert.ok(was.length > 20, asset);
+      for (let i = 1; i <= ENGULF_STEPS.length * 2; i++) {
+        const now = nucleus(i / 2);
+        assert.equal(now.length, was.length);
+        const off = Math.max(...now.map((v, k) => Math.abs(v - was[k]!)));
+        assert.ok(off < 1e-6, `${asset} at ${i / 2}: moved by ${off}`);
+      }
+    }
+  });
+
+  void test("the blood's cells are told apart by their nuclei, and stand at one scale by their sizes", async () => {
+    const size = (name: string): number =>
+      cellBuild(asset(name).body.build).size;
+    assert.ok(size("red_blood_cell") < size("lymphocyte"));
+    assert.ok(size("lymphocyte") < size("neutrophil"));
+    const has = (name: string): Set<string> =>
+      keysOf(drawCell(cellBuild(asset(name).body.build)));
+    assert.ok(!has("red_blood_cell").has("nucleus"));
+    assert.ok(!has("lymphocyte").has("nuclearLobes"));
+    for (const lobes of [1, 2, 3, 4, 5]) {
+      const f = await drawn({
+        asset: "neutrophil",
+        organelles: { nuclearLobes: lobes },
+      });
+      const all = f.marks.filter((m) => m.key.includes("/nuclearLobes/"));
+      assert.equal(markLines(all.at(-1)!).length, lobes);
+    }
+    // To scale in its section: the cited middle over the cited rim.
+    const b = cellBuild({ form: "disk" });
+    assert.ok(Math.abs(b.width - 2.4 / 7.5) < 1e-9);
+    assert.ok(halfThick(0, b.width) / b.width > 0.8 / 2.5);
+    assert.ok(halfThick(0, b.width) / b.width < 1 / 2);
+  });
+
+  void test("a red blood cell is cut open, or whole with only its outside to name", async () => {
+    const cut = keys(await drawn({ form: "disk" }));
+    const whole = keys(await drawn({ form: "disk", whole: true }));
+    for (const k of ["cytoplasm", "hemoglobin", "cytoskeleton"]) {
+      assert.ok(cut.has(k) && !whole.has(k), k);
+    }
+    assert.ok(whole.has("dimple") && whole.has("membrane"));
+    assert.match(
+      await labelErrors({ asset: "red_blood_cell", whole: true }, "hemoglobin"),
+      /it is inside, and this cell is drawn "whole"/,
+    );
+  });
+
   void test("a synapse's cleft is drawn to its vesicles' scale", () => {
     const b = cellBuild({ form: "synapse" });
     const { cleft } = cellAnchors(b);
@@ -480,6 +600,22 @@ void suite("cell", () => {
     assert.match(
       await refusal({ asset: "neuron", divide: 1 }),
       /"divide".*a neuron's division is not drawn/,
+    );
+    for (const form of ["round", "ciliate", "disk"]) {
+      assert.match(await refusal({ form, engulf: 1 }), /"engulf"/, form);
+      assert.match(await refusal({ form, prey: "ciliate" }), /"prey"/, form);
+    }
+    assert.match(
+      await refusal({ asset: "neutrophil", prey: "ciliate", engulf: 1 }),
+      /a ciliate 50 micrometers long is too large for a cell of 13/,
+    );
+    assert.match(
+      await refusal({ asset: "lymphocyte", whole: true }),
+      /"whole" draws a disk-shaped blood cell uncut/,
+    );
+    assert.match(
+      await refusal({ asset: "muscle_fiber" }),
+      /"muscle_fiber" is drawn by MuscleFiber, not Cell/,
     );
     assert.match(await refusal({ wall: 0.03 }), /has no cell wall/);
     assert.match(await refusal({ capsule: 0.03 }), /"capsule" is a layer/);
@@ -549,12 +685,12 @@ void suite("cell", () => {
   void test("every label ends on its own part where it shows, at rest and at each step of a division or a signal", async () => {
     const ends = async (
       name: string,
-      prop: "divide" | "signal" | "release",
+      prop: "divide" | "signal" | "release" | "engulf" | "contract",
       step: number | undefined,
     ): Promise<void> => {
       const cell = {
         id: "n",
-        use: "Cell",
+        use: asset(name).body.plan,
         props: {
           asset: name,
           ...(step === undefined ? {} : { [prop]: step }),
@@ -603,8 +739,15 @@ void suite("cell", () => {
         );
       }
     };
+    for (const name of OTHERS) {
+      await ends(name, "contract", undefined);
+    }
+    // A form divides as its first cell here does.
+    const divided = new Set<string>();
     for (const name of CELLS) {
-      const way = DIVISION[cellBuild(asset(name).body.build).form];
+      const { form } = cellBuild(asset(name).body.build);
+      const way = divided.has(form) ? undefined : DIVISION[form];
+      divided.add(form);
       const steps = way === undefined ? [undefined] : way.steps.keys();
       for (const d of steps) {
         await ends(name, "divide", d);
@@ -615,6 +758,16 @@ void suite("cell", () => {
     }
     for (const release of [1, 2, 3]) {
       await ends("synapse", "release", release);
+    }
+    for (const name of ["amoeba", "neutrophil"]) {
+      for (const engulf of [1, 2, 3, 4]) {
+        await ends(name, "engulf", engulf);
+      }
+    }
+    for (const name of ["muscle_fiber", "sarcomere"]) {
+      for (const contract of [0.3, 1, 2]) {
+        await ends(name, "contract", contract);
+      }
     }
   });
 });

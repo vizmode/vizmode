@@ -25,6 +25,7 @@ import {
   mid,
   normals,
   put,
+  ramp,
   ribbon,
   rings,
   roundOutline,
@@ -33,8 +34,26 @@ import {
   stretch,
   strokes,
 } from "./cell-geom.ts";
-import { hueOf, part, under } from "./cell-draw.ts";
-import { contractile, foodVacuoles } from "./cell-organelles.ts";
+import { hueOf, part, under, unnamed } from "./cell-draw.ts";
+import {
+  aside,
+  cupOf,
+  cupped,
+  emptying,
+  mealOf,
+  mealReach,
+  prey,
+  vacuole,
+} from "./cell-engulf.ts";
+import type { Meal } from "./cell-engulf.ts";
+import { Room } from "./cell-layout.ts";
+import {
+  contractile,
+  foodVacuoles,
+  golgi,
+  lysosomes,
+  mitochondria,
+} from "./cell-organelles.ts";
 import type { Place } from "./cell-organelles.ts";
 import type { CellBuild, Drawing } from "./cell-types.ts";
 
@@ -420,7 +439,7 @@ interface Pod {
  * front, is passed as the cell flows on, and is drawn in at the rear, so
  * a count on, each has taken the next one's place.
  */
-function pods(n: number, crawl: number): Pod[] {
+function pods(n: number, crawl: number, broad = 0): Pod[] {
   const out: Pod[] = [];
   const t = phase(crawl);
   const up = Math.ceil(n / 2);
@@ -433,35 +452,46 @@ function pods(n: number, crawl: number): Pod[] {
       const a = side * lerp(0.16, 2.5, age);
       const out1 = smoothstep(clamp(age / 0.34));
       const back = smoothstep(clamp((1 - age) / 0.42));
-      const ahead = lerp(1.04, 0.6, age);
+      const ahead = lerp(1.04, lerp(0.6, 0.8, broad), age);
       out.push({
         a,
         r: lerp(0.4, ahead, out1 * back),
-        w: lerp(0.15, 0.1, age),
+        w: lerp(lerp(0.15, 0.1, age), 0.26, broad),
       });
     }
   }
   return out;
 }
 
+/**
+ * How far an amoeboid cell is from a long amoeba, all pseudopods, 0, to
+ * one that is nearly round, 1, as a white blood cell is.
+ */
+const broadness = (b: CellBuild): number => clamp((b.width - 0.5) / 0.4);
+
+/** How far the body's mass reaches along `a`, without its pseudopods. */
+function massOf(b: CellBuild, a: number): number {
+  const c = libm.cos(a);
+  const s = libm.sin(a);
+  const broad = broadness(b);
+  const long = lerp(0.68, 0.88, broad);
+  const deep = b.width * b.width * lerp(0.55, 0.96, broad);
+  // A little longer ahead; its rear drawn together in a small tail.
+  const rear =
+    lerp(0.1, 0.07, broad) *
+    libm.exp(-((Math.PI - Math.abs(a)) * (Math.PI - Math.abs(a))) / 0.05);
+  return (
+    1 / Math.sqrt((c * c) / (long * long) + (s * s) / deep) +
+    rear +
+    0.012 * libm.sin(9 * a)
+  );
+}
+
 /** The body's outline: its mass and its pseudopods run together. */
 function flowing(b: CellBuild): Vec[] {
-  const all = pods(b.has.pseudopods, b.crawl);
+  const all = pods(b.has.pseudopods, b.crawl, broadness(b));
   const n = 260;
-  const wide = b.width;
-  const core = (a: number): number => {
-    const c = libm.cos(a);
-    const s = libm.sin(a);
-    // A little longer ahead; its rear drawn together in a small tail.
-    const rear =
-      0.1 *
-      libm.exp(-((Math.PI - Math.abs(a)) * (Math.PI - Math.abs(a))) / 0.05);
-    return (
-      1 / Math.sqrt((c * c) / (0.68 * 0.68) + (s * s) / (wide * wide * 0.55)) +
-      rear +
-      0.012 * libm.sin(9 * a)
-    );
-  };
+  const core = (a: number): number => massOf(b, a);
   return Array.from({ length: n }, (_, i): Vec => {
     const a = (i / n) * TAU - Math.PI;
     let sum = 0;
@@ -518,9 +548,198 @@ function eased(loop: readonly Vec[], times: number): Vec[] {
   return out;
 }
 
+/** Where its prey is taken in, and where its vacuole is carried to. */
+function mealIn(b: CellBuild, loop: readonly Vec[]): Meal | undefined {
+  const broad = broadness(b);
+  const from = lerp(-0.2, 0.72, broad);
+  const edge = (a: number): number => {
+    let best = 0;
+    let off = Infinity;
+    for (const p of loop) {
+      const d = Math.abs(libm.atan2(p[1], p[0]) - a);
+      if (d < off) {
+        off = d;
+        best = Math.hypot(p[0], p[1]);
+      }
+    }
+    return best;
+  };
+  return mealOf(b, edge, from, [
+    lerp(0.52, 0.46, broad),
+    lerp(-0.06, 0.3, broad) * (b.width / lerp(0.5, 0.9, broad)),
+  ]);
+}
+
+/** Where a white blood cell's organelles lie, kept while it moves. */
+interface Held {
+  readonly golgi: Place[];
+  readonly mitochondria: Place[];
+  readonly azurophil: Place[];
+  readonly specific: Place[];
+}
+const HELD_IN = new Map<string, Held>();
+
+/**
+ * The lobes of a nucleus in pieces, strung along an arc open toward the
+ * front, and the strands of chromatin between them.
+ */
+function lobesOf(b: CellBuild): { at: Vec; r: number }[] {
+  const n = b.has.nuclearLobes;
+  const r = b.sizes.nucleus;
+  return Array.from({ length: n }, (_, i) => {
+    const a = Math.PI + (i - (n - 1) / 2) * lerp(1.5, 1.05, clamp((n - 2) / 3));
+    const way = r * (n === 1 ? 0 : 1.02);
+    return {
+      at: [
+        -0.06 + way * libm.cos(a) + 0.03 * hashed(i, 7),
+        0.02 + way * libm.sin(a) * 1.05,
+      ] as Vec,
+      r:
+        r * lerp(0.62, 0.48, clamp((n - 2) / 3)) * (0.92 + 0.18 * hashed(i, 8)),
+    };
+  });
+}
+
+function heldIn(b: CellBuild): Held {
+  const { has, sizes, width, seed } = b;
+  const key = JSON.stringify([has, sizes, width, seed]);
+  const hit = HELD_IN.get(key);
+  if (hit !== undefined) {
+    return hit;
+  }
+  const mass = Array.from({ length: 72 }, (_, i) => {
+    const a = (i / 72) * TAU - Math.PI;
+    return spoke([0, 0], massOf(b, a) - 0.1, a);
+  });
+  const room = new Room(mass, seed + 5);
+  for (const l of lobesOf(b)) {
+    room.bar(l.at, l.r + 0.025);
+  }
+  // The Golgi apparatus in the arc's hollow.
+  const stack: Place[] =
+    has.golgi > 0
+      ? [
+          {
+            at: [0.04, 0.02],
+            turn: Math.PI / 2,
+            size: sizes.golgi * 1.5,
+            seed: 4,
+          },
+        ]
+      : [];
+  for (const g of stack) {
+    room.bar(g.at, g.size * 0.6);
+  }
+  const held: Held = {
+    golgi: stack,
+    mitochondria: room.place(has.mitochondria, sizes.mitochondria * 1.2, 0.46),
+    azurophil: room.place(has.azurophilGranules, sizes.granules * 2.5, 1),
+    specific: room.place(has.specificGranules, sizes.granules * 1.7, 1),
+  };
+  if (HELD_IN.size > 24) {
+    HELD_IN.clear();
+  }
+  HELD_IN.set(key, held);
+  return held;
+}
+
+/** A nucleus in lobes, its chromatin dense along their edges. */
+function lobed(b: CellBuild): Element[] {
+  const c = b.colors;
+  const all = lobesOf(b);
+  const hue = hueOf(c, "nucleus");
+  const bodies = (d: number): Vec[][] =>
+    all.map((l, i) =>
+      roundOutline(l.r - d, (l.r - d) * 0.9, 1.4, 24).map((p) =>
+        put(p, l.at, i * 1.9),
+      ),
+    );
+  // Each strand runs into the lobes at its ends.
+  const strands = (d: number): Vec[][] =>
+    all.slice(1).map((l, i) => {
+      const o = all[i]!;
+      const bow = spoke(mid(o.at, l.at), 0.06, Math.PI);
+      return ribbon(
+        Array.from({ length: 9 }, (_, k) => {
+          const u = k / 8;
+          return mid(mid(o.at, bow, u), mid(bow, l.at, u), u);
+        }),
+        () => Math.max(0.006, 0.034 - d),
+      );
+    });
+  const fill = mix(c.nucleus, "#ffffff", 0.5);
+  return part("nucleus", [
+    ...part("nuclearEnvelope", [
+      soft(strands(0), hue.line),
+      soft(bodies(0), hue.line),
+    ]),
+    ...part("nuclearLobes", [
+      soft(strands(0.018), fill),
+      soft(bodies(0.018), fill),
+    ]),
+    dots(
+      all.flatMap((l, i) =>
+        Array.from({ length: 13 }, (_, k) => {
+          const a = k * 2.4 + i;
+          const p = spoke(
+            l.at,
+            (l.r - 0.05) * Math.sqrt(0.2 + 0.8 * hashed(k, i + 3)),
+            a,
+          );
+          return [p[0], p[1], l.r * (0.1 + 0.1 * hashed(k, i + 9))] as const;
+        }),
+      ),
+      c.chromatin,
+      { key: "chromatin" },
+    ),
+  ]);
+}
+
+/** The granules of a kind, those nearest its vacuole emptied into it. */
+function granulesOf(
+  places: readonly Place[],
+  m: Meal | undefined,
+  spent: number,
+  color: string,
+): Element[] {
+  const { go, gone } = emptying(m);
+  const near =
+    m === undefined
+      ? []
+      : places
+          .map((p, i) => [dist(p.at, m.at), i] as const)
+          .toSorted((p, q) => p[0] - q[0])
+          .slice(0, spent)
+          .map(([, i]) => i);
+  const at = places.map((p, i): readonly [number, number, number] => {
+    const r = p.size / 2;
+    const out = aside(m, p.at, r);
+    if (m === undefined || !near.includes(i) || go === 0) {
+      return [out[0], out[1], r];
+    }
+    const way = libm.atan2(out[1] - m.at[1], out[0] - m.at[0]);
+    const to = mid(out, spoke(m.at, m.r + r * 0.4, way), m.e < 4.2 ? go : 0);
+    return [to[0], to[1], r * (1 - gone)];
+  });
+  const seen = at.filter((p) => p[2] > 0.002);
+  return [
+    dots(seen, darker(color, 0.06)),
+    dots(
+      seen.map(([x, y, r]) => [x, y, r * 0.62]),
+      mix(color, "#ffffff", 0.3),
+    ),
+  ];
+}
+
 export function amoeboid(b: CellBuild): Drawing {
   const c = b.colors;
   const loop = eased(around(flowing(b), 220), 4);
+  const meal = mealIn(b, loop);
+  // Its surface, with the cup it puts out round its prey.
+  const face =
+    meal === undefined || meal.fold < 0.002
+      ? loop
+      : eased(around(cupped(loop, meal), 400), 3);
   const inner = around(inset(loop, 0.048), 200);
   // Where the clear cap stands at each advancing tip.
   const t = phase(b.crawl);
@@ -536,10 +755,10 @@ export function amoeboid(b: CellBuild): Drawing {
     const reach = 0.16 + 0.07 * lane;
     const a = TAU * u;
     const side = lane % 2 === 0 ? 1 : -1;
-    const p: Vec = [
+    const p = aside(meal, [
       (0.3 + 0.055 * lane) * libm.cos(a) * 1.05 + 0.05 * hashed(lane, 1),
       side * (reach * 0.5 + reach * 0.75 * libm.sin(a)),
-    ];
+    ]);
     if (!inside(deepest, p)) {
       continue;
     }
@@ -558,7 +777,7 @@ export function amoeboid(b: CellBuild): Drawing {
   // Finer grains fill the fingers.
   const rnd = seeded(b.seed + 3);
   for (let i = 0; i < 240; i++) {
-    const p: Vec = [rnd() * 2.2 - 1.1, (rnd() * 2 - 1) * 1.0];
+    const p = aside(meal, [rnd() * 2.2 - 1.1, (rnd() * 2 - 1) * 1.0]);
     if (inside(deepest, p)) {
       specks.push([p[0], p[1], 0.0036 + 0.0032 * rnd()]);
     }
@@ -588,13 +807,16 @@ export function amoeboid(b: CellBuild): Drawing {
   )
     .slice(0, b.has.foodVacuoles)
     .map(([x, y, s, age], i) => ({
-      at: [x, y * (b.width / 0.5)] as Vec,
+      at: aside(meal, [x, y * (b.width / 0.5)], b.sizes.foodVacuoles + 0.02),
       turn: 0,
       size: (s / 0.15) * b.sizes.foodVacuoles * 2,
       seed: i + 1,
       age,
     }));
-  const tips = pods(b.has.pseudopods, b.crawl).filter((p) => p.r > 0.55);
+  const broad = broadness(b);
+  const tips = pods(b.has.pseudopods, b.crawl, broad).filter(
+    (p) => p.r > lerp(0.55, 0.9, broad),
+  );
   const clear = tips.map((p) => {
     const bend = 0.16 * (p.r - 0.5) * libm.sin(3 * p.a + 1);
     const a = p.a + bend;
@@ -606,13 +828,53 @@ export function amoeboid(b: CellBuild): Drawing {
   });
   const [x0, , x1] = boxOf(loop);
   const skin = inset(loop, 0.016);
+  const held = heldIn(b);
+  const cup = meal && cupOf(meal);
+  // An amoeba's lysosomes are too small to see but where they gather.
+  const { go, gone } = emptying(meal);
+  const gathered: Place[] =
+    meal === undefined ||
+    b.has.azurophilGranules > 0 ||
+    meal.e < 3 ||
+    meal.e > 4.2
+      ? []
+      : Array.from({ length: 7 }, (_, i) => ({
+          at: spoke(
+            meal.at,
+            meal.r + lerp(0.15, 0.012, go),
+            // From within the cell, so from the side it came in by.
+            meal.home + lerp(-1.05, 1.05, (i + 0.4 * hashed(i, 3)) / 6.4),
+          ),
+          turn: 0,
+          size: 0.05 * ramp(meal.e, 3, 3.2) * (1 - gone),
+          seed: i + 1,
+        })).filter((p) => p.size > 0.026);
+  const granules: Element[] = [
+    ...part(
+      "specificGranules",
+      held.specific.length === 0
+        ? []
+        : granulesOf(held.specific, meal, 9, c.specificGranules),
+    ),
+    ...part(
+      "azurophilGranules",
+      held.azurophil.length === 0
+        ? []
+        : granulesOf(held.azurophil, meal, 6, c.azurophilGranules),
+    ),
+  ];
   return {
     els: [
       ...part("membrane", [
-        soft([under(loop, 0.035)], darker(c.membrane, 0.1), { key: "outside" }),
-        soft([loop], c.membrane),
+        soft([under(face, 0.035)], darker(c.membrane, 0.1), { key: "outside" }),
+        soft([face], c.membrane),
       ]),
-      ...part("ectoplasm", [soft([inset(loop, 0.016)], c.surface)]),
+      ...part("ectoplasm", [soft([inset(face, 0.016)], c.surface)]),
+      ...(cup === undefined
+        ? []
+        : part("phagocyticCup", [
+            soft([cup], mix(c.surface, c.membrane, 0.22)),
+          ])),
       ...part("endoplasm", [
         soft([around(inner, 110)], darker(c.cytoplasm, 0.03)),
         soft([around(inset(inner, 0.035), 110)], c.cytoplasm),
@@ -698,37 +960,84 @@ export function amoeboid(b: CellBuild): Drawing {
             "contractileVacuoles",
             contractile(vac, 0, hueOf(c, "contractileVacuoles")),
           )),
+      ...part(
+        "golgi",
+        held.golgi.length === 0
+          ? []
+          : unnamed(golgi(held.golgi, b.has.golgi, hueOf(c, "golgi"))),
+      ),
+      ...part(
+        "mitochondria",
+        held.mitochondria.length === 0
+          ? []
+          : unnamed(
+              mitochondria(
+                held.mitochondria.map((p) => ({
+                  ...p,
+                  at: aside(meal, p.at, p.size * 0.6),
+                })),
+                hueOf(c, "mitochondria"),
+                0.46,
+              ),
+            ),
+      ),
+      ...granules,
+      ...(meal === undefined
+        ? []
+        : [
+            ...part("phagosome", vacuole(b, meal)),
+            ...part("prey", prey(b, meal)),
+            ...part(
+              "lysosomes",
+              gathered.length === 0
+                ? []
+                : lysosomes(gathered, hueOf(c, "lysosomes")),
+            ),
+          ]),
       ...(b.has.nucleus === 0
         ? []
-        : part("nucleus", [
-            soft([inset(disc, 0.02)], mix(c.nucleus, "#ffffff", 0.66)),
-            dots(
-              Array.from({ length: 44 }, (_, i) => {
-                const q = spoke(
-                  [0, 0],
-                  (nr - 0.055) * Math.sqrt(hashed(i, 1)),
-                  i * 2.4,
-                );
-                return [
-                  q[0] + N[0],
-                  q[1] * 0.8 + N[1],
-                  0.006 + 0.007 * hashed(i, 2),
-                ] as const;
-              }),
-              c.chromatin,
-              { key: "chromatin" },
-            ),
-            ...part("nuclearEnvelope", [
-              rings([disc], hue.line, 0.011),
-              rings([inset(disc, 0.018)], hue.line, 0.008),
-            ]),
-          ])),
+        : b.has.nuclearLobes > 0
+          ? lobed(b)
+          : part("nucleus", [
+              soft([inset(disc, 0.02)], mix(c.nucleus, "#ffffff", 0.66)),
+              dots(
+                Array.from({ length: 44 }, (_, i) => {
+                  const q = spoke(
+                    [0, 0],
+                    (nr - 0.055) * Math.sqrt(hashed(i, 1)),
+                    i * 2.4,
+                  );
+                  return [
+                    q[0] + N[0],
+                    q[1] * 0.8 + N[1],
+                    0.006 + 0.007 * hashed(i, 2),
+                  ] as const;
+                }),
+                c.chromatin,
+                { key: "chromatin" },
+              ),
+              ...part("nuclearEnvelope", [
+                rings([disc], hue.line, 0.011),
+                rings([inset(disc, 0.018)], hue.line, 0.008),
+              ]),
+            ])),
     ],
     anchors: {
       front: [x1, 0],
       back: [x0, 0],
-      ...(b.has.nucleus === 0 ? {} : { nucleus: N }),
+      ...(b.has.nucleus === 0
+        ? {}
+        : {
+            nucleus:
+              b.has.nuclearLobes > 0
+                ? lobesOf(b)[Math.floor((b.has.nuclearLobes - 1) / 2)]!.at
+                : N,
+          }),
+      ...(meal === undefined ? {} : { prey: meal.at }),
     },
-    reach: under(loop, 0.035),
+    reach: [
+      ...under(loop, 0.035),
+      ...(meal === undefined ? [] : mealReach(meal)),
+    ],
   };
 }

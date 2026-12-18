@@ -7,6 +7,7 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { STANDARD_COMPONENTS, isBodyPlan, offered } from "@vizmode/scene";
+import { kindOf } from "@vizmode/scene/fold";
 import {
   GUIDE_ALIASES,
   GUIDE_ANSWER_BUDGET,
@@ -206,10 +207,11 @@ void suite("guide pages", () => {
       const shape = (props as unknown as { shape: Record<string, unknown> })
         .shape;
       assert.ok("asset" in shape, name);
-      // A mood is an animal's and a plant's: a cell has its counts, and a
-      // fungus has its own.
-      assert.ok(
-        "mood" in shape || "divide" in shape || "release" in shape,
+      // A mood is an animal's and a plant's: a cell and a fungus have
+      // their counts instead, if they move at all.
+      assert.equal(
+        "mood" in shape,
+        kindOf(name) !== "cell" && at !== guidePageFor("Fungus"),
         name,
       );
     }

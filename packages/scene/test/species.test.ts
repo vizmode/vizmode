@@ -219,7 +219,11 @@ void suite("species", () => {
       if (s.kind !== SPECIES_KIND && terms.scientific === undefined) {
         const [cell] = terms.cl ?? terms.po ?? terms.go ?? [];
         assert.match(cell ?? "", /^(CL|PO|GO):\d{7}$/, name);
-        assert.equal(cell!.startsWith("GO:"), name === "synapse", name);
+        assert.equal(
+          cell!.startsWith("GO:"),
+          ["sarcomere", "synapse"].includes(name),
+          name,
+        );
         continue;
       }
       assert.equal((terms.scientific ?? []).length, 1, name);
@@ -265,7 +269,18 @@ void suite("species", () => {
             plain,
         ]),
       );
-      assert.ok(s.parts.length >= 8, name);
+      // A red blood cell has lost nearly all a cell has.
+      if (name === "red_blood_cell") {
+        assert.deepEqual([...listed].toSorted(), [
+          "cytoplasm",
+          "cytoskeleton",
+          "dimple",
+          "hemoglobin",
+          "membrane",
+        ]);
+      } else {
+        assert.ok(s.parts.length >= 8, name);
+      }
       for (const p of s.parts) {
         assert.ok(drawnKeys.has(p.key), `${name}.${p.key} is drawn`);
         assert.equal(p.name, named.get(p.key), `${name}.${p.key}`);

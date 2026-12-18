@@ -14,7 +14,9 @@
  * - neuron: a cell body with its dendrites, and an axon in its myelin
  *   out to its terminals;
  * - synapse: no whole cell, but the place two meet, an axon's terminal
- *   over the next cell's dendrite, up close.
+ *   over the next cell's dendrite, up close;
+ * - disk: a red blood cell's, hollowed on both faces and holding no
+ *   organelle, tilted to show its section, or whole.
  *
  * Which organelles it holds, how many, how large and in what colors are
  * data, so a particular cell is an asset and never code here. Their
@@ -23,15 +25,16 @@
  * Its motion is counted, at rest on whole numbers: `divide` steps
  * through a round cell's mitosis, a rod's binary fission or a bud's
  * growth; `swim`, `crawl`, `pump` and `feed` are cycles; and `signal`
- * and `release` step a neuron's signal along its axon and across a
- * synapse, coming round to rest.
+ * takes a neuron's signal along its axon, `release` takes one across a
+ * synapse, and `engulf` takes an amoeboid cell's prey into it, each
+ * coming round to rest.
  *
  * It is 2 long whatever its size; `size` is its length in micrometers.
  * Membranes and ribosomes are drawn far larger than they are, since at
  * a cell's own scale neither could be seen.
  */
 
-import { mirrored, silhouette } from "./anatomy.ts";
+import { mirrored } from "./anatomy.ts";
 import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element } from "./draw.ts";
@@ -39,7 +42,15 @@ import { group, named } from "./draw.ts";
 import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import { boxOf } from "./cell-geom.ts";
-import { buddingCell, rodCell, roundCell, walledCell } from "./cell-draw.ts";
+import {
+  buddingCell,
+  rodCell,
+  roundCell,
+  walledCell,
+  lined,
+} from "./cell-draw.ts";
+import { disk } from "./cell-disk.ts";
+import { ENGULF_STEPS } from "./cell-engulf.ts";
 import { amoeboid, ciliate } from "./cell-motile.ts";
 import { RELEASE_STEPS, neuron, signalSteps, synapse } from "./cell-nerve.ts";
 import type {
@@ -60,6 +71,8 @@ import {
   MOST,
   NAMES,
   PAINTED,
+  PREY,
+  PREY_MOST,
   SHAPED,
   SIZED,
   mayHold,
@@ -127,7 +140,7 @@ export const DIVISION: Readonly<
  * it, its rests in words, and whether it comes round to the first.
  */
 interface Course {
-  readonly prop: "divide" | "signal" | "release";
+  readonly prop: "divide" | "signal" | "release" | "engulf";
   readonly steps: readonly string[];
   readonly round: boolean;
 }
@@ -138,6 +151,8 @@ function courseOf(b: CellBuild): Course | undefined {
       return { prop: "signal", steps: signalSteps(b.has.myelin), round: true };
     case "synapse":
       return { prop: "release", steps: RELEASE_STEPS, round: true };
+    case "amoeboid":
+      return { prop: "engulf", steps: ENGULF_STEPS, round: true };
     default: {
       const way = DIVISION[b.form];
       return way && { prop: "divide", steps: way.steps, round: false };
@@ -156,6 +171,7 @@ const DRAW: Readonly<Record<CellForm, (b: CellBuild) => Drawing>> = {
   amoeboid,
   neuron,
   synapse,
+  disk,
 };
 
 const KEPT = new Map<string, Drawing>();
@@ -198,34 +214,14 @@ export function drawCell(b: CellBuild): Element[] {
         ...(sx === 1 ? {} : { scale: [sx, 1] as Vec }),
         ...(b.turn === undefined ? {} : { at: placed(b, [0, 0]) }),
       },
-      b.outline === undefined
-        ? els
-        : [silhouette(solid(els), b.outline), ...inked(els, b.outline)],
+      lined(els, b.outline, SOLID, INKED),
     ),
   ];
 }
 
 /** What a cell's silhouette goes round: its body, not the hairs on it. */
-const solid = (els: readonly Element[]): Element[] =>
-  els.filter((e) =>
-    ["membrane", "wall", "capsule", "outerMembrane"].includes(e.key ?? ""),
-  );
-
-/** The parts with the thin line inside a figure that an outline asks for. */
-const INKED = new Set(["bilayer", "mitochondrialMatrix", "outside"]);
-function inked(els: readonly Element[], color: string): Element[] {
-  return els.map((e): Element => {
-    if (e.kind === "group") {
-      return { ...e, children: inked(e.children, color) };
-    }
-    return e.kind === "path" &&
-      e.fill !== null &&
-      e.key !== undefined &&
-      INKED.has(e.key)
-      ? { ...e, stroke: color, width: 0, pen: 0.016 }
-      : e;
-  });
-}
+const SOLID = ["membrane", "wall", "capsule", "outerMembrane"];
+const INKED = ["bilayer", "mitochondrialMatrix", "outside"];
 
 export function cellAnchors(b: CellBuild): Record<string, Vec> {
   const out: Record<string, Vec> = {};
@@ -237,18 +233,15 @@ export function cellAnchors(b: CellBuild): Record<string, Vec> {
 
 /**
  * The layout box: what is drawn, held still through a beat, a crawl and
- * a pump, and growing with a cell as it divides.
+ * a pump, and growing with a cell as it divides. A meal comes to one side
+ * of a cell that stays where it is, and a node is centered on its box, so
+ * the room a meal takes is taken on both sides of the cell's own middle.
  */
 export function cellBounds(
   b: CellBuild,
 ): readonly [number, number, number, number] {
-  const at =
-    b.form === "amoeboid"
-      ? [0, 0.25, 0.5, 0.75, b.crawl].map((crawl) => ({ ...b, crawl }))
-      : b.has.flagella > 0
-        ? [0, 1.2, 1.3, 1.4, 1.5].map((swim) => ({ ...b, swim }))
-        : [b];
-  const box = boxOf(at.flatMap((s) => drawingOf(s).reach));
+  const held = reachOf(b.engulf === 0 ? b : { ...b, engulf: 0 });
+  const box = b.engulf === 0 ? held : about(middleOf(held), held, reachOf(b));
   const pad = 0.04;
   const out: [number, number, number, number] = [
     box[0] - pad,
@@ -257,6 +250,28 @@ export function cellBounds(
     box[3] + pad,
   ];
   return b.facing === "left" ? mirrored(out) : out;
+}
+
+type Box = readonly [number, number, number, number];
+
+const middleOf = (b: Box): Vec => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
+
+/** What is drawn of a cell, over the whole of a crawl or a beat. */
+const reachOf = (b: CellBuild): Box =>
+  boxOf(
+    (b.form === "amoeboid"
+      ? [0, 0.25, 0.5, 0.75, b.crawl].map((crawl) => ({ ...b, crawl }))
+      : b.has.flagella > 0
+        ? [0, 1.2, 1.3, 1.4, 1.5].map((swim) => ({ ...b, swim }))
+        : [b]
+    ).flatMap((s) => drawingOf(s).reach),
+  );
+
+/** The least box about a middle that holds each of these. */
+function about([x, y]: Vec, ...boxes: readonly Box[]): Box {
+  const w = Math.max(...boxes.flatMap((b) => [x - b[0], b[2] - x]));
+  const h = Math.max(...boxes.flatMap((b) => [y - b[1], b[3] - y]));
+  return [x - w, y - h, x + w, y + h];
 }
 
 // ----- Parts not drawn -------------------------------------------------------------------
@@ -302,6 +317,10 @@ const LACKS: Readonly<Record<string, string>> = {
   neurotransmitter: "neurotransmitter",
   calcium: "calcium ions",
   sodium: "sodium ions",
+  dimple: "a hollow in its middle",
+  phagocyticCup: "a cup round its prey",
+  phagosome: "a vacuole round its prey",
+  prey: "prey",
 };
 
 function absentOf(b: CellBuild): Record<string, string> {
@@ -322,6 +341,12 @@ function absentOf(b: CellBuild): Record<string, string> {
 }
 
 function whyAbsent(b: CellBuild, key: string, name: string): string {
+  if (b.whole) {
+    const cut = drawnKeys(DRAW[b.form]({ ...b, whole: false }).els);
+    if (cut.has(key)) {
+      return `it is inside, and this cell is drawn "whole": leave "whole" out to cut it open`;
+    }
+  }
   const way = courseOf(b);
   if (way !== undefined) {
     const last = way.steps.length - (way.round ? 0.5 : 1);
@@ -390,6 +415,9 @@ const props = z.object({
   feed: z.number().default(0),
   signal: z.number().default(0),
   release: z.number().default(0),
+  engulf: z.number().default(0),
+  prey: z.enum(["ciliate", "bacterium"]).optional(),
+  whole: z.boolean().default(false),
   facing: z.enum(["right", "left"]).default("right"),
 });
 
@@ -495,6 +523,31 @@ function buildOf(p: Props): CellBuild {
       "release",
     );
   }
+  const size = p.size ?? shape.size;
+  for (const k of ["engulf", "prey"] as const) {
+    if (p[k] !== undefined && p[k] !== 0 && form !== "amoeboid") {
+      refuse(
+        `"${k}" is an amoeboid cell's, which closes its pseudopods round what it eats, and ${CALLED[form]} has none; ${form === "ciliate" ? `a ciliate feeds by "feed"` : `give "form": "amoeboid", or leave "${k}" out`}`,
+        k,
+      );
+    }
+  }
+  const prey = p.prey ?? "ciliate";
+  if (form === "amoeboid" && p.engulf !== 0) {
+    const { long } = PREY[prey];
+    if (long > PREY_MOST * size) {
+      refuse(
+        `a ${prey} ${long} micrometers long is too large for a cell of ${size} to close round; ${prey === "ciliate" ? `give "prey": "bacterium", or ` : ""}leave "engulf" out`,
+        p.prey === undefined ? "engulf" : "prey",
+      );
+    }
+  }
+  if (p.whole && form !== "disk") {
+    refuse(
+      `"whole" draws a disk-shaped blood cell uncut; ${CALLED[form]} is always drawn cut open, as its inside is what there is to see: leave "whole" out`,
+      "whole",
+    );
+  }
   for (const k of [
     "swim",
     "crawl",
@@ -502,6 +555,7 @@ function buildOf(p: Props): CellBuild {
     "feed",
     "signal",
     "release",
+    "engulf",
   ] as const) {
     if (p[k] < 0) {
       refuse(`"${k}" counts from 0, not ${p[k]}`, k);
@@ -530,7 +584,7 @@ function buildOf(p: Props): CellBuild {
   });
   return {
     form,
-    size: p.size ?? shape.size,
+    size,
     width: p.width ?? shape.width,
     envelope: {
       wall,
@@ -557,6 +611,9 @@ function buildOf(p: Props): CellBuild {
     feed: p.feed,
     signal: p.signal,
     release: p.release,
+    engulf: p.engulf,
+    prey,
+    whole: p.whole,
     facing: p.facing,
   };
 }
@@ -572,11 +629,14 @@ function buildIn(p: Props, ctx: RenderContext | undefined): CellBuild {
     return buildOf(p);
   }
   const b = buildOf({ ...p, facing });
-  const middle = (box: readonly number[]): number => (box[0]! + box[2]!) / 2;
-  const about = middle(cellBounds(buildOf(p)));
+  const still = middleOf(cellBounds(buildOf(p)))[0];
   return {
     ...b,
-    turn: { squash, about, shift: about - middle(cellBounds(b)) },
+    turn: {
+      squash,
+      about: still,
+      shift: still - middleOf(cellBounds(b))[0],
+    },
   };
 }
 
