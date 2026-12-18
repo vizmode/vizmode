@@ -1,0 +1,328 @@
+{
+  "title": "The roots of the right sciatic nerve (L4 to S3), meeting on the piriformis inside the pelvis, from the front",
+  "view": "front",
+  "width": 1000,
+  "regions": ["pelvis"],
+  "systems": ["nervous"],
+  "clip": {
+    "parts": ["sacrum", "hip_bone"],
+    "margin": 10,
+    "clear": ["left"]
+  },
+  "parts": [
+    {
+      "key": "l4_root",
+      "name": "L4 nerve root",
+      "system": "nerve",
+      "fma": ["FMA6419"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Sciatic_nerve",
+          "https://teachmeanatomy.info/lower-limb/nerves/sciatic-nerve/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "the foramen under the fourth lumbar vertebra's pedicle",
+                "at": [-20.7, -68.9, 951.1]
+              },
+              {
+                "is": "in front of the fifth lumbar vertebra's transverse process",
+                "at": [-36.7, -69.1, 934.7],
+                "lies": {
+                  "before": ["fifth lumbar vertebra"]
+                }
+              },
+              {
+                "is": "the lumbosacral trunk, over the sacrum's wing",
+                "at": [-40.7, -66.1, 895.4],
+                "lies": {
+                  "before": ["sacrum"]
+                }
+              }
+            ],
+            "width": 4
+          }
+        ]
+      }
+    },
+    {
+      "key": "l5_root",
+      "name": "L5 nerve root",
+      "system": "nerve",
+      "fma": ["FMA6421"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Sciatic_nerve",
+          "https://teachmeanatomy.info/lower-limb/nerves/sciatic-nerve/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "the foramen under the fifth lumbar vertebra's pedicle",
+                "at": [-20.7, -59.2, 921.1]
+              },
+              {
+                "is": "down in front of the sacrum, at the root of its wing",
+                "at": [-28.7, -63.7, 907],
+                "lies": {
+                  "before": ["sacrum"]
+                }
+              },
+              {
+                "is": "the lumbosacral trunk, over the sacrum's wing",
+                "at": [-40.7, -66.1, 895.4],
+                "lies": {
+                  "before": ["sacrum"]
+                }
+              },
+              {
+                "is": "over the brim of the pelvis, down the front of the sacrum",
+                "at": [-40.7, -63, 879.6],
+                "lies": {
+                  "before": ["sacrum"]
+                }
+              },
+              {
+                "is": "where its roots meet, on the front of the piriformis",
+                "at": [-44.7, -44.8, 849.8],
+                "lies": {
+                  "before": ["right piriformis"]
+                }
+              }
+            ],
+            "width": 6
+          }
+        ]
+      }
+    },
+    {
+      "key": "s1_root",
+      "name": "S1 nerve root",
+      "system": "nerve",
+      "fma": ["FMA6428"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Sciatic_nerve",
+          "https://teachmeanatomy.info/lower-limb/nerves/sciatic-nerve/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "out of the sacrum's first front foramen",
+                "at": [-20.6, -49.2, 881]
+              },
+              {
+                "is": "where its roots meet, on the front of the piriformis",
+                "at": [-44.7, -44.8, 849.8],
+                "lies": {
+                  "before": ["right piriformis"]
+                }
+              }
+            ],
+            "width": 6
+          }
+        ]
+      }
+    },
+    {
+      "key": "s2_root",
+      "name": "S2 nerve root",
+      "system": "nerve",
+      "fma": ["FMA6430"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Sciatic_nerve",
+          "https://teachmeanatomy.info/lower-limb/nerves/sciatic-nerve/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "out of the sacrum's second front foramen",
+                "at": [-18.3, -24.8, 869.5]
+              },
+              {
+                "is": "where its roots meet, on the front of the piriformis",
+                "at": [-44.7, -44.8, 849.8],
+                "lies": {
+                  "before": ["right piriformis"]
+                }
+              }
+            ],
+            "width": 4.5
+          }
+        ]
+      }
+    },
+    {
+      "key": "s3_root",
+      "name": "S3 nerve root",
+      "system": "nerve",
+      "fma": ["FMA6432"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Sciatic_nerve",
+          "https://teachmeanatomy.info/lower-limb/nerves/sciatic-nerve/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "out of the sacrum's third front foramen",
+                "at": [-15.8, -11, 855]
+              },
+              {
+                "is": "where its roots meet, on the front of the piriformis",
+                "at": [-44.7, -44.8, 849.8],
+                "lies": {
+                  "before": ["right piriformis"]
+                }
+              }
+            ],
+            "width": 3.5
+          }
+        ]
+      }
+    },
+    {
+      "key": "sciatic_nerve",
+      "name": "Sciatic nerve",
+      "system": "nerve",
+      "fma": ["FMA22111"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Sciatic_nerve",
+          "https://teachmeanatomy.info/lower-limb/nerves/sciatic-nerve/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "where its roots meet, on the front of the piriformis",
+                "at": [-44.7, -44.8, 849.8],
+                "lies": {
+                  "before": ["right piriformis"]
+                }
+              },
+              {
+                "is": "out through the greater sciatic foramen, under the piriformis and over the superior gemellus",
+                "at": [-63.7, -36.8, 821.9],
+                "lies": {
+                  "below": ["right piriformis"],
+                  "above": ["right gemellus superior"]
+                }
+              },
+              {
+                "is": "on the back of the gemelli and the obturator internus",
+                "at": [-77.4, -32.5, 804.9],
+                "lies": {
+                  "before": ["right gluteus maximus"]
+                }
+              },
+              {
+                "is": "on the back of the quadratus femoris, between the sitting bone and the greater trochanter",
+                "at": [-94.1, -40, 766.8],
+                "lies": {
+                  "behind": ["right quadratus femoris"],
+                  "before": ["right gluteus maximus"],
+                  "lateral": ["right hip bone"]
+                }
+              },
+              {
+                "is": "high in the thigh, between the adductor magnus and the long head of the biceps",
+                "at": [-75.8, -67, 699.1],
+                "lies": {
+                  "before": ["long head of right biceps femoris"],
+                  "behind": ["right adductor magnus"]
+                }
+              },
+              {
+                "is": "halfway down in the thigh, between the adductor magnus and the long head of the biceps",
+                "at": [-77.6, -70.2, 601.2],
+                "lies": {
+                  "before": ["long head of right biceps femoris"],
+                  "behind": ["right adductor magnus"]
+                }
+              },
+              {
+                "is": "where it divides, at the top of the hollow behind the knee, between the biceps and the semimembranosus",
+                "at": [-75.8, -63.7, 484.7],
+                "lies": {
+                  "before": ["long head of right biceps femoris"],
+                  "lateral": ["right semimembranosus"]
+                }
+              }
+            ],
+            "width": 14,
+            "end": 11,
+            "flat": 0.45
+          }
+        ]
+      }
+    },
+    {
+      "key": "piriformis",
+      "name": "Piriformis",
+      "system": "muscle",
+      "elements": ["FJ1428"],
+      "fma": ["FMA22340"]
+    },
+    {
+      "key": "l4",
+      "name": "Fourth lumbar vertebra (L4)",
+      "system": "bone",
+      "elements": ["FJ3165"],
+      "fma": ["FMA13075"]
+    },
+    {
+      "key": "l5",
+      "name": "Fifth lumbar vertebra (L5)",
+      "system": "bone",
+      "elements": ["FJ3168"],
+      "fma": ["FMA13076"]
+    },
+    {
+      "key": "disk_l4_l5",
+      "name": "Disk between L4 and L5",
+      "system": "cartilage",
+      "elements": ["FJ3216"],
+      "fma": ["FMA16036"]
+    },
+    {
+      "key": "disk_l5_s1",
+      "name": "Disk between L5 and S1",
+      "system": "cartilage",
+      "elements": ["FJ3217"],
+      "fma": ["FMA16037"]
+    },
+    {
+      "key": "sacrum",
+      "name": "Sacrum",
+      "system": "bone",
+      "elements": ["FJ3393"],
+      "fma": ["FMA16202"]
+    },
+    {
+      "key": "hip_bone",
+      "name": "Hip bone",
+      "system": "bone",
+      "elements": ["FJ3152"],
+      "fma": ["FMA16586"]
+    }
+  ],
+  "lacks": [
+    "the other nerves of the sacral plexus (the gluteal and the pudendal)",
+    "the pelvis's organs and vessels"
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

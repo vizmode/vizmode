@@ -19,6 +19,10 @@ import { nodeTerm, structuresUnder } from "../scripts/body/common.ts";
 import { wholeOf } from "../scripts/body/muscles.ts";
 import { cordLevel } from "../scripts/body/nervous.ts";
 import { CONDITIONS } from "../scripts/conditions.ts";
+import type { Course, CourseRun, JoinedRun, V } from "../scripts/course.ts";
+import { curveOf, joined, tubeOf } from "../scripts/course.ts";
+import { readSpecs } from "../scripts/specs.ts";
+import { LAID, assetProblems } from "../src/catalog.ts";
 import type { Figure, FigureDrawing } from "../src/atlas.ts";
 import { decodeLoop } from "../src/atlas.ts";
 import { CONDITIONS_AT, CONDITION_NAMES } from "../src/conditions.ts";
@@ -797,5 +801,427 @@ void suite("the systems' generator", () => {
       'FMA2 ("coccyx") is not in FMA',
     ]);
     assert.deepEqual(asked, ["fma1", "fma2", "fma3"]);
+  });
+});
+
+/** A run through these points, its landmarks' words left bare. */
+function run(...at: V[]): CourseRun {
+  return { through: at.map((p) => ({ is: "a point", at: p })), width: 4 };
+}
+
+void suite("the nerves laid by landmark", () => {
+  const laid = readSpecs().flatMap(({ name, spec }) =>
+    spec.parts.flatMap((part) =>
+      part.course === undefined ? [] : [{ name, part, course: part.course }],
+    ),
+  );
+
+  void test("a course passes each landmark exactly, in order", () => {
+    const points: V[] = [
+      [0, 0, 100],
+      [4, -3, 80],
+      [5, 2, 78],
+      [-20, 10, 30],
+    ];
+    const line = curveOf(run(...points));
+    const at = points.map((p) =>
+      line.findIndex((q) => Math.hypot(...p.map((c, i) => c - q[i]!)) < 1e-6),
+    );
+    assert.ok(at.every((i) => i >= 0));
+    assert.deepEqual(
+      at,
+      [...at].sort((a, b) => a - b),
+    );
+    // No step of it is long, so a thin bone in its way is met.
+    assert.ok(
+      line
+        .slice(1)
+        .every((q, i) => Math.hypot(...q.map((c, k) => c - line[i]![k]!)) < 3),
+    );
+    assert.throws(() => curveOf(run([0, 0, 0])), /two landmarks/);
+  });
+
+  void test("runs that meet share a line, and lie side by side in the one they make", () => {
+    const fork: V = [0, 0, 50];
+    const course = (r: CourseRun): Course => ({ after: [], runs: [r] });
+    const [[nerve], [left], [right]] = joined([
+      course({ ...run([0, 0, 100], fork), width: 8 }),
+      course(run(fork, [-30, 0, 10])),
+      course(run(fork, [30, 0, 10])),
+    ]) as [JoinedRun[], JoinedRun[], JoinedRun[]];
+    const way = (line: readonly V[]) => {
+      const d = line[1]!.map((c, i) => c - line[0]![i]!);
+      return d.map((c) => c / Math.hypot(...d));
+    };
+    const on = way(curveOf(nerve!).slice(-2));
+    for (const branch of [left!, right!]) {
+      const out = way(curveOf(branch));
+      const cos = on.reduce((sum, c, i) => sum + c * out[i]!, 0);
+      assert.ok(cos > 0.99, `cos ${cos}`);
+    }
+    // Four wide each in a nerve eight wide: one fills each half.
+    assert.ok(Math.abs(curveOf(left!)[0]![0] + 2) < 1e-6);
+    assert.ok(Math.abs(curveOf(right!)[0]![0] - 2) < 1e-6);
+    // A nerve drawn without what it divides into ends in a cut.
+    const [[alone]] = joined([course(run([0, 0, 100], fork))]) as [JoinedRun[]];
+    assert.equal(alone!.start ?? alone!.finish, undefined);
+    assert.ok(tubeOf(alone!).pos.every((c, i) => i % 3 !== 2 || c >= 50));
+  });
+
+  void test("a root leaves the cord from within it", () => {
+    const [, [root]] = joined([
+      { after: [], runs: [{ ...run([0, 0, 100], [0, 0, 0]), width: 10 }] },
+      { after: [], runs: [run([3, 0, 50], [30, 0, 10])] },
+    ]) as [JoinedRun[], JoinedRun[]];
+    // Its outer edge is the cord's, where it starts.
+    assert.ok(Math.abs(curveOf(root!)[0]![0] - 3) < 1e-6);
+    assert.deepEqual(root!.start!.away.map(Math.round), [0, 0, -1]);
+  });
+
+  /**
+   * The most a join's width may step, as a share of it: what is left
+   * between a flat nerve's outline and that of the round ones it divides
+   * into, and less than a third of what it was where each kept its own
+   * width.
+   */
+  const STEP = 1 / 8;
+  /** The most a run's width may change in a millimeter, as a share of it. */
+  const EASE = 0.1;
+
+  void test("nerves widen where they meet with no step", () => {
+    const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    const dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    let joins = 0;
+    for (const { name, spec } of readSpecs()) {
+      const runs = joined(spec.parts.flatMap((p) => p.course ?? [])).flat();
+      const tubes = runs.map((r) => {
+        const { pos, idx: all } = tubeOf(r);
+        // Without its domes, which lie in what it meets and would hide a
+        // step there.
+        const n = pos.length / 3 - 2;
+        const dome = [r.start, r.finish].map((m) => (m === undefined ? 0 : 2));
+        const per = n / (curveOf(r).length + dome[0]! + dome[1]!);
+        const own = (v: number) =>
+          v >= dome[0]! * per && v < n - dome[1]! * per;
+        const idx = [...all].filter((_, e) => {
+          const t = e - (e % 3);
+          return [0, 1, 2].every((k) => own(all[t + k]!));
+        });
+        const at = (i: number): V => [
+          pos[3 * i]!,
+          pos[3 * i + 1]!,
+          pos[3 * i + 2]!,
+        ];
+        return { at, idx };
+      });
+      const met = new Set<string>();
+      for (const r of runs) {
+        for (const [m, p] of [
+          [r.start, r.through[0]!.at],
+          [r.finish, r.through.at(-1)!.at],
+        ] as const) {
+          if (m === undefined || met.has(p.join())) {
+            continue;
+          }
+          met.add(p.join());
+          joins++;
+          // What meets there: what has the point, or that it lies in.
+          const here = runs.flatMap((q, i) =>
+            q.through.some((l) => l.at.join() === p.join()) ||
+            (q.width >= 2 * r.width &&
+              curveOf(q).some(
+                (c) => Math.hypot(...sub(c, p)) < (q.width + r.width) / 2,
+              ))
+              ? [i]
+              : [],
+          );
+          const reach = 1.2 * Math.max(...here.map((i) => runs[i]!.width));
+          const [t, a] = [m.away, m.across];
+          const b: V = [
+            t[1] * a[2] - t[2] * a[1],
+            t[2] * a[0] - t[0] * a[2],
+            t[0] * a[1] - t[1] * a[0],
+          ];
+          // Their outline's width just short of it and just past it, seen
+          // from each of six sides.
+          const widths = (z: number) => {
+            const cut: V[] = [];
+            for (const i of here) {
+              const { at, idx } = tubes[i]!;
+              for (let e = 0; e < idx.length; e++) {
+                const u = sub(at(idx[e]!), p);
+                const v = sub(at(idx[e % 3 === 2 ? e - 2 : e + 1]!), p);
+                const [du, dv] = [dot(u, t) - z, dot(v, t) - z];
+                if (Math.hypot(...u) < reach && du * dv <= 0 && du !== dv) {
+                  const k = du / (du - dv);
+                  cut.push([
+                    u[0] + (v[0] - u[0]) * k,
+                    u[1] + (v[1] - u[1]) * k,
+                    u[2] + (v[2] - u[2]) * k,
+                  ]);
+                }
+              }
+            }
+            return [0, 1, 2, 3, 4, 5].map((g) => {
+              const th = (g * Math.PI) / 6;
+              const on = cut.map(
+                (c) => Math.cos(th) * dot(c, a) + Math.sin(th) * dot(c, b),
+              );
+              return Math.max(...on) - Math.min(...on);
+            });
+          };
+          const past = widths(0.05);
+          for (const [g, w] of widths(-0.05).entries()) {
+            const step = Math.abs(w - past[g]!) / Math.max(w, past[g]!);
+            assert.ok(
+              step <= STEP,
+              `${name}, at ${p.map(Math.round).join()}: ${w} to ${past[g]}`,
+            );
+          }
+        }
+      }
+      // And each comes to its own width a little at a time.
+      for (const r of runs) {
+        const { pos } = tubeOf(r);
+        const line = curveOf(r);
+        const round = pos.length / 3 - 2;
+        const per =
+          round / (line.length + (r.start ? 2 : 0) + (r.finish ? 2 : 0));
+        assert.equal(per, Math.round(per));
+        const wide = line.map((_, i) => {
+          const o = (i + (r.start ? 2 : 0)) * per;
+          const at = (k: number): V => [
+            pos[3 * (o + k)]!,
+            pos[3 * (o + k) + 1]!,
+            pos[3 * (o + k) + 2]!,
+          ];
+          return Math.hypot(...sub(at(0), at(per / 2)));
+        });
+        for (let i = 1; i < line.length; i++) {
+          const by = Math.abs(wide[i]! - wide[i - 1]!) / wide[i]!;
+          const far = Math.hypot(...sub(line[i]!, line[i - 1]!));
+          assert.ok(
+            by <= EASE * Math.max(far, 0.2),
+            `${name}: ${by} in ${far}`,
+          );
+        }
+      }
+    }
+    assert.ok(joins > 50, `${joins} joins`);
+  });
+
+  void test("every nerve drawn shows as more than a chip", () => {
+    for (const name of new Set(laid.map((l) => l.name))) {
+      const f = read(name);
+      const least = (f.width * f.height) / 64 ** 2;
+      for (const part of f.parts) {
+        // A loop round a piece turns one way, and round a hole the other.
+        const turned = part.d.map((d) => {
+          const loop = decodeLoop(d);
+          return loop.reduce((sum, [x, y], i) => {
+            const [u, v] = loop[(i + 1) % loop.length]!;
+            return sum + (x * v - u * y) / 2;
+          }, 0);
+        });
+        const most = turned.reduce((a, b) =>
+          Math.abs(b) > Math.abs(a) ? b : a,
+        );
+        const pieces = turned
+          .filter((a) => a * most > 0)
+          .map((a) => Math.abs(a));
+        const all = pieces.reduce((a, b) => a + b, 0);
+        for (const piece of pieces) {
+          // Tracing smooths a little off an edge.
+          assert.ok(
+            piece > 0.7 * Math.min(least, 0.2 * all),
+            `${name}.${part.key} shows a chip of ${piece} px`,
+          );
+        }
+      }
+    }
+  });
+
+  void test("its tube is closed, as wide as it says", () => {
+    const { pos, idx } = tubeOf({ ...run([0, 0, 0], [0, 0, 40]), end: 2 });
+    const edges = new Map<string, number>();
+    for (let t = 0; t < idx.length; t += 3) {
+      for (const [a, b] of [
+        [0, 1],
+        [1, 2],
+        [2, 0],
+      ] as const) {
+        const e = [idx[t + a]!, idx[t + b]!].sort((x, y) => x - y).join();
+        edges.set(e, (edges.get(e) ?? 0) + 1);
+      }
+    }
+    assert.ok([...edges.values()].every((n) => n === 2));
+    const across = (z: number) => {
+      const xs = [...pos].filter((_, i) => i % 3 === 0 && pos[i + 2] === z);
+      return Math.max(...xs) - Math.min(...xs);
+    };
+    assert.ok(Math.abs(across(0) - 4) < 1e-6);
+    assert.ok(Math.abs(across(40) - 2) < 1e-6);
+  });
+
+  void test("each rests on two texts or more, and names its landmarks", () => {
+    assert.ok(laid.length > 0);
+    for (const { name, part, course } of laid) {
+      const hosts = new Set(course.after.map((url) => new URL(url).host));
+      assert.ok(hosts.size >= 2, `${name}.${part.key}: ${[...hosts].join()}`);
+      assert.ok(part.elements === undefined, `${name}.${part.key}`);
+      for (const l of course.runs.flatMap((r) => r.through)) {
+        assert.ok(l.is.length > 0 && l.at.every(Number.isFinite));
+      }
+    }
+  });
+
+  void test("each says it is laid, in its asset and its credit, and no other part does", () => {
+    for (const { name, spec } of readSpecs()) {
+      const a = asset(name);
+      const keys = spec.parts
+        .filter((p) => p.course !== undefined)
+        .map((p) => p.key);
+      assert.deepEqual(
+        a.parts
+          .filter((p) => p.laid === true)
+          .map((p) => p.key)
+          .sort(),
+        keys.sort(),
+        name,
+      );
+      const credit = a.sources.find((s) => s.id === LAID);
+      assert.equal(credit !== undefined, keys.length > 0, name);
+      if (credit !== undefined) {
+        assert.match(credit.title, /not modeled from a body/);
+        assert.match(credit.note ?? "", /not a scan/);
+      }
+    }
+  });
+
+  void test("an asset that hides it is refused", () => {
+    const a = asset("sciatic_nerve");
+    assert.deepEqual(assetProblems(a), []);
+    assert.match(
+      assetProblems({
+        ...a,
+        sources: a.sources.filter((s) => s.id !== LAID),
+      }).join(),
+      /"sources" credits "nerve_courses" where a part is "laid"/,
+    );
+    assert.match(
+      assetProblems({
+        ...a,
+        parts: a.parts.map(({ laid: _, ...p }) => p),
+      }).join(),
+      /"sources" credits "nerve_courses"/,
+    );
+  });
+
+  void test("each runs on the side of things the texts put it", () => {
+    const lies = (key: string, is: RegExp) => {
+      const found = laid
+        .find(({ part }) => part.key === key)!
+        .course.runs.flatMap((r) => r.through)
+        .find((l) => is.test(l.is));
+      assert.ok(found !== undefined, `${key} has no landmark ${is}`);
+      return found.lies ?? {};
+    };
+    assert.deepEqual(lies("sciatic_nerve", /greater sciatic foramen/), {
+      below: ["right piriformis"],
+      above: ["right gemellus superior"],
+    });
+    assert.deepEqual(lies("median_nerve", /carpal tunnel/), {
+      behind: ["flexor retinaculum of right wrist"],
+      before: ["right capitate"],
+    });
+    assert.deepEqual(lies("ulnar_nerve", /medial epicondyle/), {
+      behind: ["right humerus"],
+    });
+    assert.deepEqual(lies("left_vagus_nerve", /root of the left lung/), {
+      behind: ["left main bronchus"],
+    });
+    assert.deepEqual(lies("right_l5_root", /under the fourth lumbar/), {
+      behind: ["intervertebral disk of fourth lumbar vertebra"],
+    });
+  });
+
+  void test("what lies over a nerve covers it", () => {
+    // Whether a point of a figure is drawn as this part.
+    const on = (f: FigureDrawing, key: string, x: number, y: number) => {
+      let inside = false;
+      for (const d of f.parts.find((p) => p.key === key)!.d) {
+        const loop = decodeLoop(d);
+        loop.forEach(([x1, y1], i) => {
+          const [x2, y2] = loop[(i + 1) % loop.length]!;
+          if (
+            y1 > y !== y2 > y &&
+            x < ((x2 - x1) * (y - y1)) / (y2 - y1) + x1
+          ) {
+            inside = !inside;
+          }
+        });
+      }
+      return inside;
+    };
+    // The median nerve passes under the retinaculum: seen above it and
+    // below it, and nowhere on it.
+    const wrist = read("carpal_tunnel");
+    const [x, y] = middle(wrist, "flexor_retinaculum");
+    const rows = Array.from({ length: wrist.height }, (_, i) => i + 0.5);
+    const shows = rows.map((r) =>
+      Array.from({ length: 41 }, (_, i) => x - 100 + i * 5).some((c) =>
+        on(wrist, "median_nerve", c, r),
+      ),
+    );
+    const roof = Math.floor(y);
+    assert.ok(shows.slice(0, roof).some(Boolean), "above the wrist");
+    assert.equal(shows[roof], false, "under the roof");
+    assert.ok(shows.slice(roof).some(Boolean), "in the palm");
+    // The sciatic nerve comes out below the piriformis, over the muscles
+    // beneath it.
+    const hip = read("hip_muscles_deep");
+    const top = (key: string) =>
+      Math.min(
+        ...hip.parts
+          .find((p) => p.key === key)!
+          .d.flatMap((d) => decodeLoop(d).map(([, v]) => v)),
+      );
+    assert.ok(top("sciatic_nerve") > middle(hip, "piriformis")[1]);
+    assert.ok(middle(hip, "sciatic_nerve")[1] > top("gemellus_superior"));
+  });
+
+  void test("the L5 root lies behind the L4-L5 disk's corner, and the L4 root outside it", () => {
+    // From above: front up, the body's right on the viewer's right.
+    const f = read("disk_nerves");
+    const [dx, dy] = middle(f, "disk_l4_l5");
+    for (const [side, way] of [
+      ["right", 1],
+      ["left", -1],
+    ] as const) {
+      const l5 = middle(f, `${side}_l5_root`);
+      const l4 = middle(f, `${side}_l4_root`);
+      assert.ok(l5[1] > dy && l4[1] > dy, side);
+      assert.ok((l5[0] - dx) * way > 0 && (l4[0] - l5[0]) * way > 0, side);
+    }
+    // From behind, the body's right is the viewer's right, and the roots
+    // leave in order down the spine.
+    const back = read("lumbar_nerve_roots");
+    for (const side of ["right", "left"]) {
+      const low = [1, 2, 3, 4, 5].map((n) =>
+        Math.max(
+          ...back.parts
+            .find((p) => p.key === `${side}_l${n}_root`)!
+            .d.flatMap((d) => decodeLoop(d).map(([, v]) => v)),
+        ),
+      );
+      assert.deepEqual(
+        low,
+        [...low].sort((a, b) => a - b),
+        side,
+      );
+    }
+    assert.ok(
+      middle(back, "right_l4_root")[0] > middle(back, "left_l4_root")[0],
+    );
   });
 });

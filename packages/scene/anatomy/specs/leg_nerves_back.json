@@ -1,0 +1,300 @@
+{
+  "title": "The nerves of the right leg from behind: sciatic, tibial and common fibular",
+  "view": "back",
+  "height": 2000,
+  "regions": ["lower limb"],
+  "systems": ["nervous"],
+  "parts": [
+    {
+      "key": "sciatic_nerve",
+      "name": "Sciatic nerve",
+      "system": "nerve",
+      "fma": ["FMA22111"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Sciatic_nerve",
+          "https://teachmeanatomy.info/lower-limb/nerves/sciatic-nerve/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "where its roots meet, on the front of the piriformis",
+                "at": [-44.7, -44.8, 849.8],
+                "lies": {
+                  "before": ["right piriformis"]
+                }
+              },
+              {
+                "is": "out through the greater sciatic foramen, under the piriformis and over the superior gemellus",
+                "at": [-63.7, -36.8, 821.9],
+                "lies": {
+                  "below": ["right piriformis"],
+                  "above": ["right gemellus superior"]
+                }
+              },
+              {
+                "is": "on the back of the gemelli and the obturator internus",
+                "at": [-77.4, -32.5, 804.9],
+                "lies": {
+                  "before": ["right gluteus maximus"]
+                }
+              },
+              {
+                "is": "on the back of the quadratus femoris, between the sitting bone and the greater trochanter",
+                "at": [-94.1, -40, 766.8],
+                "lies": {
+                  "behind": ["right quadratus femoris"],
+                  "before": ["right gluteus maximus"],
+                  "lateral": ["right hip bone"]
+                }
+              },
+              {
+                "is": "high in the thigh, between the adductor magnus and the long head of the biceps",
+                "at": [-75.8, -67, 699.1],
+                "lies": {
+                  "before": ["long head of right biceps femoris"],
+                  "behind": ["right adductor magnus"]
+                }
+              },
+              {
+                "is": "halfway down in the thigh, between the adductor magnus and the long head of the biceps",
+                "at": [-77.6, -70.2, 601.2],
+                "lies": {
+                  "before": ["long head of right biceps femoris"],
+                  "behind": ["right adductor magnus"]
+                }
+              },
+              {
+                "is": "where it divides, at the top of the hollow behind the knee, between the biceps and the semimembranosus",
+                "at": [-75.8, -63.7, 484.7],
+                "lies": {
+                  "before": ["long head of right biceps femoris"],
+                  "lateral": ["right semimembranosus"]
+                }
+              }
+            ],
+            "width": 14,
+            "end": 11,
+            "flat": 0.45
+          }
+        ]
+      }
+    },
+    {
+      "key": "tibial_nerve",
+      "name": "Tibial nerve",
+      "system": "nerve",
+      "fma": ["FMA22109"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Tibial_nerve",
+          "https://teachmeanatomy.info/lower-limb/nerves/tibial-nerve/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "where it divides, at the top of the hollow behind the knee, between the biceps and the semimembranosus",
+                "at": [-75.8, -63.7, 484.7],
+                "lies": {
+                  "before": ["long head of right biceps femoris"],
+                  "lateral": ["right semimembranosus"]
+                }
+              },
+              {
+                "is": "in the hollow behind the knee, behind the popliteal vessels",
+                "at": [-77.2, -64, 440.4],
+                "lies": {
+                  "behind": ["right popliteal vein", "right femur"]
+                }
+              },
+              {
+                "is": "behind the knee joint, between the two heads of the gastrocnemius",
+                "at": [-72.6, -53.2, 362.5],
+                "lies": {
+                  "behind": ["right tibia"]
+                }
+              },
+              {
+                "is": "behind the popliteus, in front of the soleus's arch",
+                "at": [-79.4, -54.4, 320.7],
+                "lies": {
+                  "behind": ["right popliteus"]
+                }
+              },
+              {
+                "is": "deep to the soleus, to the outer side of the posterior tibial artery",
+                "at": [-78.3, -60.3, 248.5],
+                "lies": {
+                  "lateral": ["right posterior tibial artery"]
+                }
+              },
+              {
+                "is": "halfway down the calf, beside the artery",
+                "at": [-65.3, -62.7, 130.7],
+                "lies": {
+                  "lateral": ["right posterior tibial artery"]
+                }
+              },
+              {
+                "is": "above the ankle, beside the artery",
+                "at": [-58, -51.5, 39.6],
+                "lies": {
+                  "lateral": ["right posterior tibial artery"]
+                }
+              },
+              {
+                "is": "behind the inner ankle, between the artery and the flexor hallucis longus",
+                "at": [-57.4, -59.2, -4.1],
+                "lies": {
+                  "behind": ["right talus"]
+                }
+              }
+            ],
+            "width": 8,
+            "end": 4.5
+          }
+        ]
+      }
+    },
+    {
+      "key": "common_fibular_nerve",
+      "name": "Common fibular (peroneal) nerve",
+      "system": "nerve",
+      "fma": ["FMA45357"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Common_fibular_nerve",
+          "https://teachmeanatomy.info/lower-limb/nerves/common-fibular-nerve/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "where it divides, at the top of the hollow behind the knee, between the biceps and the semimembranosus",
+                "at": [-75.8, -63.7, 484.7],
+                "lies": {
+                  "before": ["long head of right biceps femoris"],
+                  "lateral": ["right semimembranosus"]
+                }
+              },
+              {
+                "is": "down the inner edge of the biceps",
+                "at": [-82.4, -53.3, 428.7],
+                "lies": {
+                  "medial": ["long head of right biceps femoris"]
+                }
+              },
+              {
+                "is": "over the outer head of the gastrocnemius, beside the biceps's tendon",
+                "at": [-110.2, -48.4, 370.1]
+              },
+              {
+                "is": "behind the fibula's head",
+                "at": [-109, -50.1, 341.9],
+                "lies": {
+                  "behind": ["right fibula"]
+                }
+              },
+              {
+                "is": "turning outward round the fibula's neck",
+                "at": [-116.5, -56.9, 332.2]
+              },
+              {
+                "is": "around the outer side of the fibula's neck",
+                "at": [-114.5, -61.6, 322.6],
+                "lies": {
+                  "lateral": ["right fibula"]
+                }
+              }
+            ],
+            "width": 6,
+            "end": 5,
+            "flat": 0.7
+          }
+        ]
+      }
+    },
+    {
+      "key": "hip_bone",
+      "name": "Hip bone",
+      "system": "bone",
+      "elements": ["FJ3152"],
+      "fma": ["FMA16586"]
+    },
+    {
+      "key": "sacrum",
+      "name": "Sacrum",
+      "system": "bone",
+      "elements": ["FJ3393"],
+      "fma": ["FMA16202"]
+    },
+    {
+      "key": "femur",
+      "name": "Thigh bone (femur)",
+      "system": "bone",
+      "elements": ["FJ3365"],
+      "fma": ["FMA24474"]
+    },
+    {
+      "key": "tibia",
+      "name": "Shin bone (tibia)",
+      "system": "bone",
+      "elements": ["FJ3387"],
+      "fma": ["FMA24477"]
+    },
+    {
+      "key": "fibula",
+      "name": "Fibula",
+      "system": "bone",
+      "elements": ["FJ3366"],
+      "fma": ["FMA24480"]
+    },
+    {
+      "key": "foot_bones",
+      "name": "Foot bones",
+      "system": "bone",
+      "elements": [
+        "FJ3308",
+        "FJ3351",
+        "FJ3353",
+        "FJ3355",
+        "FJ3357",
+        "FJ3359",
+        "FJ3360",
+        "FJ3364",
+        "FJ3370",
+        "FJ3373",
+        "FJ3377",
+        "FJ3385"
+      ],
+      "fma": [
+        "FMA24500",
+        "FMA24507",
+        "FMA24509",
+        "FMA24511",
+        "FMA24513",
+        "FMA24515",
+        "FMA24497",
+        "FMA24528",
+        "FMA24523",
+        "FMA24525",
+        "FMA24521",
+        "FMA24482"
+      ]
+    }
+  ],
+  "lacks": [
+    "the sural nerve",
+    "the nerves of the sole of the foot",
+    "the muscles, taken away"
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

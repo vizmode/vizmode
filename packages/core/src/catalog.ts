@@ -43,6 +43,8 @@ export interface CatalogEntry {
   readonly systems?: readonly string[];
   /** What it doesn't show that a reader may look for (scene's AssetHead). */
   readonly lacks?: readonly string[];
+  /** Its parts laid by landmark, not modeled from a body (scene's AssetPart). */
+  readonly laid?: readonly string[];
   readonly parts: readonly {
     readonly key: string;
     readonly name: string;
@@ -176,20 +178,51 @@ export function schemaStatements(): string[] {
     .filter((s) => s !== "");
 }
 
+/** What nerves run among, by the systems parts are colored by. */
+const AMONG: ReadonlySet<string | undefined> = new Set([
+  "bone",
+  "cartilage",
+  "muscle",
+  "organ",
+  "airway",
+  "artery",
+  "oxygenated",
+  "deoxygenated",
+]);
+
+/**
+ * Whether a part is there to place another system by: a bone in a figure
+ * not of the skeleton, and in a figure of the nervous system alone, the
+ * bones, disks, muscles, vessels and organs its nerves run among. The
+ * stomach the vagus ends on is no answer to "stomach ulcer".
+ */
+function isBackdrop(asset: Asset, p: AssetPart): boolean {
+  const of = asset.systems;
+  return (
+    of !== undefined &&
+    ((p.system === "bone" && !of.includes("skeletal")) ||
+      (of.length === 1 && of[0] === "nervous" && AMONG.has(p.system)))
+  );
+}
+
+/**
+ * FMA's word for a vessel or nerve with all its branches, "peripheral
+ * nerve tree". It says how the thing is laid out and not what it is, and
+ * whoever asks of trees means trees.
+ */
+const BRANCHES = "tree";
+
 /**
  * The words of the classes a part's terms belong to, beyond the words
  * of its own name: what the index finds it by besides its name. They
  * come from a table made from FMA when the index is built, never from
- * the asset, so a class added changes no asset's version. A bone in a
- * figure not of the skeleton has none: the muscles of the pelvic floor
- * are drawn on the hip bones, and are no answer to "pelvic girdle".
+ * the asset, so a class added changes no asset's version. A part only
+ * there to place another by has none (isBackdrop): the muscles of the
+ * pelvic floor are drawn on the hip bones, and are no answer to "pelvic
+ * girdle".
  */
 function classWords(asset: Asset, p: AssetPart): string | undefined {
-  if (
-    p.system === "bone" &&
-    asset.systems !== undefined &&
-    !asset.systems.includes("skeletal")
-  ) {
+  if (isBackdrop(asset, p)) {
     return undefined;
   }
   const own = new Set(wordsOf(`${p.key.replace(/_/g, " ")} ${p.name}`));
@@ -197,7 +230,7 @@ function classWords(asset: Asset, p: AssetPart): string | undefined {
   for (const t of p.terms?.fma ?? []) {
     for (const i of FMA_CLASSES[t] ?? []) {
       for (const w of wordsOf(FMA_CLASS_NAMES[i] ?? "")) {
-        if (!own.has(w) && !STOP.has(w)) {
+        if (!own.has(w) && !STOP.has(w) && w !== BRANCHES) {
           words.add(w);
         }
       }
@@ -209,18 +242,14 @@ function classWords(asset: Asset, p: AssetPart): string | undefined {
 /**
  * What commonly goes wrong with a part, by the conditions at its source's
  * terms. They come from a table made when the index is built, never from
- * the asset, as a part's classes do, and like them not for the bones
- * another system is drawn on.
+ * the asset, as a part's classes do, and like them not for a part only
+ * there to place another by.
  */
 function conditionsOf(
   asset: Asset,
   p: AssetPart,
 ): readonly string[] | undefined {
-  if (
-    p.system === "bone" &&
-    asset.systems !== undefined &&
-    !asset.systems.includes("skeletal")
-  ) {
+  if (isBackdrop(asset, p)) {
     return undefined;
   }
   const at = new Set(
@@ -276,6 +305,7 @@ export function entryOf(
   const terms = new Set<string>(Object.values(asset.terms ?? {}).flat());
   const parts = asset.parts.filter((p) => p.offered !== false);
   const kept = asset.parts.filter((p) => p.offered === false);
+  const laid = parts.filter((p) => p.laid === true).map((p) => p.key);
   for (const p of parts) {
     for (const list of Object.values(p.terms ?? {})) {
       for (const t of list) {
@@ -296,6 +326,7 @@ export function entryOf(
     ...(asset.regions === undefined ? {} : { regions: asset.regions }),
     ...(asset.systems === undefined ? {} : { systems: asset.systems }),
     ...(asset.lacks === undefined ? {} : { lacks: asset.lacks }),
+    ...(laid.length === 0 ? {} : { laid }),
     parts: parts.map((p) => {
       const classes = classWords(asset, p);
       const conditions = conditionsOf(asset, p);
@@ -1576,6 +1607,11 @@ function candidateText(c: Candidate, all: boolean): string {
     `   views: ${c.views.join(", ")}${c.sides === undefined ? "" : ` · sides: ${c.sides.join(", ")} ("side": "left" draws the left)`}${c.standing === "draft" ? " · a draft, not yet checked" : ""}`,
     `   parts: ${parts}${more > 0 ? `, and ${more} more (search its name for all)` : ""}`,
     ...(c.lacks === undefined ? [] : [`   not drawn: ${c.lacks.join("; ")}`]),
+    ...(c.laid === undefined
+      ? []
+      : [
+          `   laid by landmark, not modeled from a body (say so where it matters): ${c.laid.join(", ")}`,
+        ]),
   ].join("\n");
 }
 

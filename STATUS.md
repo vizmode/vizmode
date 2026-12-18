@@ -433,9 +433,11 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **Measured by what people ask, 2026-12-18** (#240; notebooks/anatomy.md): 161 questions patients and students ask, kept beside the search's tests. The library's first answer shows the thing for 100 of them, where it did for 53; on 45 held out from the tuning, 27, where it was 21. Twenty new figures (the rotator cuff, carpal tunnel, nasal septum, heart's chambers and valves, teeth by kind, brain's areas, a disk's inside, the placenta and more), six with a new part, and 20 that now say what they lack. Figures are found by what commonly goes wrong with their parts, "gallstones" or "tennis elbow", each name from an open ontology and filed at the structure, never the figure.
 
+**The nerves, laid by landmark, 2026-12-18** (#240; notebooks/anatomy.md): no source has them beyond the eye's, so each is a tube along the course two anatomy texts describe, through named points of BodyParts3D's meshes, checked to lie on the side of things the texts say and to run through no bone. Twelve figures: the sciatic nerve and its roots, the lumbar roots with the cord's end, the L4-L5 disk with the roots beside it, the ulnar nerve at the elbow, the brachial plexus, the arm's and the leg's nerves, the vagus and the phrenic. The median nerve joins the carpal tunnel's two figures and the sciatic the hip's deep muscles. Every such part is marked `laid` and credited as not modeled from a body, and search says so. The measure finds 104 of 161; the held-out 45 stay at 27.
+
 **Next on #240,** the body's other gaps, the most asked first (the notebook lists them all, with where to look):
 
-- **Nerves:** neither source has the sciatic or median nerve, a nerve root or the brachial plexus, which sciatica, carpal tunnel syndrome and a herniated disk all point at.
+- **Conditions of the nerves** beyond sciatica and carpal tunnel syndrome (cubital tunnel, foot drop, a pinched root): their terms are to be checked against their ontologies.
 - **The sites of 25 conditions** rest on textbook knowledge, not their term's definition (marked `t` in `scripts/conditions.ts`): a clinician should read them.
 - **Lymphatic organs:** BodyParts3D has the thymus and the spleen, both drawn. The Human Reference Atlas lists a lymph node, the palatine tonsils, the thymus and the spleen, not downloaded yet. Neither has the body's lymph vessels or its nodes in place.
 - **Meninges:** BodyParts3D has one mesh, the tentorium cerebelli; the Atlas's catalog lists none.

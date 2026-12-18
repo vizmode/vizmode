@@ -9,7 +9,7 @@
 
 import { createHash } from "node:crypto";
 import type { Asset, AssetPart, Provenance, Side } from "../src/catalog.ts";
-import { ASSET_FORMAT, SOURCES, encodeAsset } from "../src/catalog.ts";
+import { ASSET_FORMAT, LAID, SOURCES, encodeAsset } from "../src/catalog.ts";
 import type { FigureBody, FigureDrawing } from "../src/atlas.ts";
 
 /** A figure as scripts/anatomy.ts wrote it before assets. */
@@ -50,6 +50,11 @@ export interface SpecFacts {
   readonly systems?: readonly string[];
   /** What it doesn't show that a reader may look for. */
   readonly lacks?: readonly string[];
+  /** Its parts, of which those with a course are laid by landmark. */
+  readonly parts?: readonly {
+    readonly key: string;
+    readonly course?: unknown;
+  }[];
   /** Who checked the figure, when and how. */
   readonly checked?: Provenance["checked"];
   /** Why the figure is no longer offered, if it is not. */
@@ -118,6 +123,10 @@ export function figureAsset(
   const sides: Side[] | undefined =
     fig.left === undefined ? undefined : ["right", "left"];
   const checked = spec?.checked ?? [];
+  const laid = new Set(
+    (spec?.parts ?? []).filter((p) => p.course !== undefined).map((p) => p.key),
+  );
+  const lays = fig.parts.some((p) => laid.has(p.key));
   return {
     format: ASSET_FORMAT,
     name: fig.name,
@@ -131,6 +140,7 @@ export function figureAsset(
     ...(spec?.lacks === undefined ? {} : { lacks: spec.lacks }),
     parts: [...parts.values()].map(({ fma, cl, ...p }) => ({
       ...p,
+      ...(laid.has(p.key) ? { laid: true as const } : {}),
       ...(fma.length === 0 && cl.length === 0
         ? {}
         : {
@@ -140,7 +150,7 @@ export function figureAsset(
             },
           }),
     })),
-    sources: [SOURCES[fig.source]!],
+    sources: [SOURCES[fig.source]!, ...(lays ? [SOURCES[LAID]!] : [])],
     provenance: { made, ...(checked.length === 0 ? {} : { checked }) },
     standing:
       spec?.retired !== undefined

@@ -138,7 +138,10 @@ export async function makeFigure(
   const regions = made.regions ?? had?.regions;
   const systems = made.systems ?? had?.systems;
   const checked = run.flags.has("--checked")
-    ? [...(had?.checked ?? []), checkedToday()]
+    ? [
+        ...(had?.checked ?? []).filter((c) => c.at !== checkedToday().at),
+        checkedToday(),
+      ]
     : had?.checked;
   let spec: FigureSpec = {
     ...made,

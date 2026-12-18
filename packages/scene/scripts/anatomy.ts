@@ -39,6 +39,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import type { Course } from "./course.ts";
+import { joined, tubeOf } from "./course.ts";
 import { assetBytes, figureAsset, isAsset } from "./figure-asset.ts";
 import {
   artCells,
@@ -125,6 +127,12 @@ export interface PartSpec {
    * each is found). By side, in a figure drawn for each.
    */
   readonly band?: Sided<Band>;
+  /**
+   * A structure the source has no mesh for, laid through landmarks of
+   * the meshes it has, as anatomy texts describe its course
+   * (scripts/course.ts): a nerve. Its asset says it is laid.
+   */
+  readonly course?: Course;
   /**
    * A sheet over part `of`'s surface where it lies within `within` mm
    * of `nodes`' meshes, or where it faces `toward` (a direction, the
@@ -372,6 +380,12 @@ export interface FigureSpec {
      * down the body's midline needs.
      */
     readonly plane?: Sided<number>;
+    /**
+     * A part's own plane, by its key, in place of the figure's: the
+     * lumbar spine curves, so no one plane takes the arch off every
+     * vertebra and leaves its body.
+     */
+    readonly planes?: Readonly<Record<string, number>>;
     /**
      * Parts whose half in front of the plane is taken away with no cut
      * face: a mesh that isn't closed, as a nerve the model ends short,
@@ -1303,6 +1317,13 @@ export function encode(loop: readonly Pt[]): string {
   return out;
 }
 
+/** A figure's picture: what shows at each pixel, how deep, and whether cut. */
+interface Raster {
+  readonly label: Int16Array;
+  readonly depth: Float64Array;
+  readonly face: Uint8Array;
+}
+
 /**
  * A mask's loops of at least `minArea` pixels, simplified and encoded;
  * the component smooths them as it draws. The mask is a box of the
@@ -1314,15 +1335,144 @@ function traced(
   H: number,
   minArea: number,
   at: Pt,
-  corners?: number,
+  corners?: number | ((loop: Pt[]) => Pt[]),
 ): string[] {
   return contours(mask, W, H)
     .map((l) => l.map(([x, y]): Pt => [x + at[0], y + at[1]]))
     .filter((l) => area(l) >= minArea)
     .map((l) => simplifyClosed(l, 1.2))
     .filter((l) => l.length >= 3)
-    .map((l) => (corners === undefined ? l : cornered(l, corners)))
+    .map((l) =>
+      corners === undefined
+        ? l
+        : typeof corners === "number"
+          ? cornered(l, corners)
+          : corners(l),
+    )
     .map(encode);
+}
+
+/**
+ * The least a piece of a part may show and be drawn, in a figure with
+ * nerves laid by landmark: a share of the picture, or a fifth of all
+ * that shows of the part, whichever is less. A nerve winds behind bones
+ * and out again, and a chip of it through a hole says nothing of what
+ * it is.
+ */
+const LEAST_PIECE = { ofPicture: 1 / 64 ** 2, ofPart: 0.2 };
+
+/**
+ * Gives each piece of a part too small to be made out (LEAST_PIECE) to
+ * what it lies against most, its surface drawn over the place. A part's
+ * largest piece is never one.
+ */
+function withoutChips(
+  { label, depth, face }: Raster,
+  W: number,
+  H: number,
+): void {
+  const piece = new Int32Array(W * H).fill(-1);
+  const pieces: number[][] = [];
+  const shows = new Map<number, number>();
+  const beside = (k: number): number[] => {
+    const x = k % W;
+    return [
+      ...(x > 0 ? [k - 1] : []),
+      ...(x < W - 1 ? [k + 1] : []),
+      ...(k >= W ? [k - W] : []),
+      ...(k < W * (H - 1) ? [k + W] : []),
+    ];
+  };
+  for (let k = 0; k < W * H; k++) {
+    const id = label[k]!;
+    if (id < 0) {
+      continue;
+    }
+    shows.set(id, (shows.get(id) ?? 0) + 1);
+    if (piece[k] !== -1) {
+      continue;
+    }
+    const all = [k];
+    piece[k] = pieces.length;
+    for (const at of all) {
+      for (const j of beside(at)) {
+        if (label[j] === id && piece[j] === -1) {
+          piece[j] = pieces.length;
+          all.push(j);
+        }
+      }
+    }
+    pieces.push(all);
+  }
+  const chips = pieces
+    .filter(
+      (all) =>
+        all.length < W * H * LEAST_PIECE.ofPicture &&
+        all.length < shows.get(label[all[0]!]!)! * LEAST_PIECE.ofPart,
+    )
+    .sort((a, b) => a.length - b.length);
+  for (const chip of chips) {
+    const own = label[chip[0]!]!;
+    const touch = new Map<number, number>();
+    for (const k of chip) {
+      for (const j of beside(k)) {
+        if (label[j] !== own) {
+          touch.set(label[j]!, (touch.get(label[j]!) ?? 0) + 1);
+        }
+      }
+    }
+    const [to] = [...touch].sort((a, b) => b[1] - a[1])[0]!;
+    // From its edge inward, each pixel as deep as those just given.
+    let left = chip;
+    while (left.length > 0) {
+      const next = left.flatMap((k) => {
+        const from = beside(k).filter((j) => label[j] === to);
+        return from.length === 0
+          ? []
+          : [
+              {
+                k,
+                deep: from.reduce((sum, j) => sum + depth[j]!, 0) / from.length,
+                cut: face[from[0]!]!,
+              },
+            ];
+      });
+      for (const { k, deep, cut } of next) {
+        label[k] = to;
+        depth[k] = deep;
+        face[k] = cut;
+      }
+      left = left.filter((k) => label[k] === own);
+    }
+  }
+}
+
+/** How far a loop turns at a point (radians) to have a corner there. */
+const SHARP = Math.PI / 3.6;
+
+/**
+ * A loop with a point `d` pixels either side of each corner it has: where
+ * it turns by more than SHARP, as a bone's edge does where a nerve
+ * crosses in front of it, or meets the picture's edge. The component's
+ * smoothing then rounds the corner by about `d`, not by a quarter of
+ * each edge it lies between, and leaves the curves as they were.
+ */
+function crisp(loop: readonly Pt[], W: number, H: number, d: number): Pt[] {
+  const toward = (a: Pt, b: Pt): Pt[] => {
+    const far = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    return far < 2 * d
+      ? []
+      : [[a[0] + ((b[0] - a[0]) * d) / far, a[1] + ((b[1] - a[1]) * d) / far]];
+  };
+  return loop.flatMap((p, i) => {
+    const a = loop[(i + loop.length - 1) % loop.length]!;
+    const b = loop[(i + 1) % loop.length]!;
+    const [ux, uy] = [p[0] - a[0], p[1] - a[1]];
+    const [vx, vy] = [b[0] - p[0], b[1] - p[1]];
+    const turn = Math.abs(Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy));
+    const onEdge = p[0] <= 1 || p[1] <= 1 || p[0] >= W - 1 || p[1] >= H - 1;
+    return onEdge || turn > SHARP ? [...toward(p, a), p, ...toward(p, b)] : [p];
+  });
 }
 
 /**
@@ -1666,11 +1816,23 @@ export function partsOf(
       }
     }
   }
+  // Nerves meet where they are drawn together: a run whose other isn't
+  // in the figure ends in a cut (course.ts).
+  const runs = joined(
+    spec.parts.map((p) => p.course ?? { after: [], runs: [] }),
+  );
   const drawn = spec.parts.map((p, i) => {
     if (p.band !== undefined) {
       return {
         spec: p,
         meshes: [bandMesh(p.band as Band)],
+        fma: [...((p.fma ?? []) as string[])],
+      };
+    }
+    if (p.course !== undefined) {
+      return {
+        spec: p,
+        meshes: runs[i]!.map(tubeOf),
         fma: [...((p.fma ?? []) as string[])],
       };
     }
@@ -2089,6 +2251,7 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
     const cut = cutKeys.has(part.spec.key);
     const dropped = dropKeys.has(part.spec.key);
     const edged = edgeKeys.has(part.spec.key);
+    const cutAt = spec.cut?.planes?.[part.spec.key] ?? cutD;
     // Inside is asked of each mesh alone: a part made of several
     // closed meshes, a lobe of its segments, shares faces between them,
     // which would cancel out a count taken over the whole part.
@@ -2133,7 +2296,7 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
             const k = y * W + x;
             // In a section, nothing in front of its plane is drawn; a cut
             // part shows its cut face there.
-            if ((parity !== null || dropped || frame !== null) && dz > cutD) {
+            if ((parity !== null || dropped || frame !== null) && dz > cutAt) {
               if (parity !== null) {
                 parity[k] = parity[k]! ^ 1;
               }
@@ -2162,8 +2325,8 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
     }
     if (inside !== null) {
       for (let k = 0; k < W * H; k++) {
-        if (inside[k] === 1 && cutD > depth[k]!) {
-          depth[k] = cutD;
+        if (inside[k] === 1 && cutAt > depth[k]!) {
+          depth[k] = cutAt;
           label[k] = id;
           face[k] = 1;
         }
@@ -2230,6 +2393,14 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
       }
     }
   });
+
+  // Figures without a laid nerve keep their bytes: published versions are
+  // drawn again exactly.
+  const laid = spec.parts.some((p) => p.course !== undefined);
+  if (laid) {
+    withoutChips({ label, depth, face }, W, H);
+  }
+  const edge = laid ? (l: Pt[]) => crisp(l, W, H, CORNER) : undefined;
 
   // The light: the depth image's slope, within each part, lit from the
   // upper left and front, smoothed within the part, then banded.
@@ -2339,11 +2510,11 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
       name: part.spec.name,
       system: part.spec.system,
       fma: part.fma,
-      d: traced(mask, bw, bh, 25, at),
-      shadow: traced(shadow, bw, bh, 60, at),
-      light: traced(light, bw, bh, 60, at),
+      d: traced(mask, bw, bh, 25, at, edge),
+      shadow: traced(shadow, bw, bh, 60, at, edge),
+      light: traced(light, bw, bh, 60, at, edge),
       ...(cutKeys.has(part.spec.key)
-        ? { section: traced(section, bw, bh, 25, at) }
+        ? { section: traced(section, bw, bh, 25, at, edge) }
         : {}),
     };
   });

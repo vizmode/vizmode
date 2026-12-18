@@ -1,0 +1,944 @@
+{
+  "title": "The end of the spinal cord and the lumbar nerve roots, each leaving beside its disk, from behind with the arches cut away",
+  "view": "back",
+  "height": 1800,
+  "regions": ["back", "abdomen"],
+  "systems": ["nervous", "skeletal"],
+  "clip": {
+    "parts": ["l1", "l5", "spinal_cord_end"],
+    "margin": 6,
+    "clear": ["left", "right"]
+  },
+  "cut": {
+    "parts": ["l1", "l2", "l3", "l4", "l5", "sacrum"],
+    "at": 0,
+    "planes": {
+      "l1": -63.71776721255134,
+      "l2": -69.365062141416,
+      "l3": -70.13015021594497,
+      "l4": -64.59803013741418,
+      "l5": -52.50271066719816,
+      "sacrum": -46.33702770450592
+    }
+  },
+  "parts": [
+    {
+      "key": "spinal_cord_end",
+      "name": "End of the spinal cord (conus medullaris)",
+      "system": "nerve",
+      "fma": ["FMA74897"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Conus_medullaris",
+          "https://teachmeanatomy.info/neuro/structures/spinal-cord/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "in the canal, behind the disk under the eleventh thoracic vertebra",
+                "at": [-0.7, -52.4, 1095.3],
+                "lies": {
+                  "behind": [
+                    "intervertebral disk of eleventh thoracic vertebra"
+                  ]
+                }
+              },
+              {
+                "is": "in the canal, behind the last thoracic vertebra",
+                "at": [-0.7, -58.5, 1080.7]
+              },
+              {
+                "is": "in the canal, behind the disk under the last rib's vertebra",
+                "at": [-0.7, -61.5, 1066.2],
+                "lies": {
+                  "behind": ["FJ3211"]
+                }
+              }
+            ],
+            "width": 9
+          },
+          {
+            "through": [
+              {
+                "is": "in the canal, behind the disk under the last rib's vertebra",
+                "at": [-0.7, -61.5, 1066.2],
+                "lies": {
+                  "behind": ["FJ3211"]
+                }
+              },
+              {
+                "is": "in the canal, behind the first lumbar vertebra",
+                "at": [-0.7, -66.9, 1051.7]
+              },
+              {
+                "is": "its tip, behind the disk between the first and second lumbar vertebrae",
+                "at": [-0.7, -69.2, 1037.2],
+                "lies": {
+                  "behind": ["intervertebral disk of first lumbar vertebra"]
+                }
+              }
+            ],
+            "width": 9,
+            "end": 2.5
+          }
+        ]
+      }
+    },
+    {
+      "key": "right_l1_root",
+      "name": "Right L1 nerve root",
+      "system": "nerve",
+      "fma": ["FMA6410"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Cauda_equina",
+          "https://teachmeanatomy.info/neuro/structures/spinal-cord/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "off the end of the cord",
+                "at": [-3.9, -60.6, 1066.2]
+              },
+              {
+                "is": "down the canal's side, inside the first lumbar vertebra's pedicle",
+                "at": [-9.7, -69.5, 1041.2]
+              },
+              {
+                "is": "the foramen under the first lumbar vertebra's pedicle",
+                "at": [-16.7, -72.9, 1041.2]
+              },
+              {
+                "is": "out of the foramen, forward and down",
+                "at": [-29.7, -76.9, 1032.2]
+              }
+            ],
+            "width": 3.2
+          }
+        ]
+      }
+    },
+    {
+      "key": "right_l2_root",
+      "name": "Right L2 nerve root",
+      "system": "nerve",
+      "fma": ["FMA6412"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Cauda_equina",
+          "https://teachmeanatomy.info/neuro/structures/spinal-cord/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "off the end of the cord",
+                "at": [-3.6, -61.9, 1061.8]
+              },
+              {
+                "is": "behind the disk under the first lumbar vertebra, at its outer corner",
+                "at": [-10.2, -71.3, 1037.2],
+                "lies": {
+                  "behind": ["intervertebral disk of first lumbar vertebra"]
+                }
+              },
+              {
+                "is": "down the canal's side, inside the second lumbar vertebra's pedicle",
+                "at": [-9.7, -73.1, 1013.2]
+              },
+              {
+                "is": "the foramen under the second lumbar vertebra's pedicle",
+                "at": [-16.7, -77.6, 1013.2]
+              },
+              {
+                "is": "out of the foramen, forward and down",
+                "at": [-29.7, -81.6, 1004.2]
+              }
+            ],
+            "width": 3.2
+          }
+        ]
+      }
+    },
+    {
+      "key": "right_l3_root",
+      "name": "Right L3 nerve root",
+      "system": "nerve",
+      "fma": ["FMA6417"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Cauda_equina",
+          "https://teachmeanatomy.info/neuro/structures/spinal-cord/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "off the end of the cord",
+                "at": [-3.4, -63.1, 1057.5]
+              },
+              {
+                "is": "down the canal, behind the disk under the first lumbar vertebra",
+                "at": [-7.8, -70.6, 1037.2],
+                "lies": {
+                  "behind": ["intervertebral disk of first lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the second lumbar vertebra",
+                "at": [-6.5, -75.1, 1022.2]
+              },
+              {
+                "is": "behind the disk under the second lumbar vertebra, at its outer corner",
+                "at": [-10.2, -75.3, 1007.2],
+                "lies": {
+                  "behind": ["intervertebral disk of second lumbar vertebra"]
+                }
+              },
+              {
+                "is": "down the canal's side, inside the third lumbar vertebra's pedicle",
+                "at": [-9.7, -71.7, 982.3]
+              },
+              {
+                "is": "the foramen under the third lumbar vertebra's pedicle",
+                "at": [-16.7, -75.3, 982.3]
+              },
+              {
+                "is": "out of the foramen, forward and down",
+                "at": [-29.7, -79.3, 973.3]
+              }
+            ],
+            "width": 3.2
+          }
+        ]
+      }
+    },
+    {
+      "key": "right_l4_root",
+      "name": "Right L4 nerve root",
+      "system": "nerve",
+      "fma": ["FMA6419"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Cauda_equina",
+          "https://teachmeanatomy.info/neuro/structures/spinal-cord/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "off the end of the cord",
+                "at": [-3.1, -64.4, 1053.1]
+              },
+              {
+                "is": "down the canal, behind the disk under the first lumbar vertebra",
+                "at": [-5.4, -70.1, 1037.2],
+                "lies": {
+                  "behind": ["intervertebral disk of first lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the second lumbar vertebra",
+                "at": [-4.3, -74.9, 1022.2]
+              },
+              {
+                "is": "down the canal, behind the disk under the second lumbar vertebra",
+                "at": [-7.8, -74.6, 1007.2],
+                "lies": {
+                  "behind": ["intervertebral disk of second lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the third lumbar vertebra",
+                "at": [-6.5, -74.8, 991.7]
+              },
+              {
+                "is": "behind the disk under the third lumbar vertebra, at its outer corner",
+                "at": [-10.2, -71.6, 976.2],
+                "lies": {
+                  "behind": ["intervertebral disk of third lumbar vertebra"]
+                }
+              },
+              {
+                "is": "down the canal's side, inside the fourth lumbar vertebra's pedicle",
+                "at": [-9.7, -62.3, 951.1]
+              },
+              {
+                "is": "the foramen under the fourth lumbar vertebra's pedicle",
+                "at": [-20.7, -68.9, 951.1]
+              },
+              {
+                "is": "out of the foramen, forward and down",
+                "at": [-33.7, -72.9, 942.1]
+              }
+            ],
+            "width": 3.6
+          }
+        ]
+      }
+    },
+    {
+      "key": "right_l5_root",
+      "name": "Right L5 nerve root",
+      "system": "nerve",
+      "fma": ["FMA6421"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Cauda_equina",
+          "https://teachmeanatomy.info/neuro/structures/spinal-cord/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "off the end of the cord",
+                "at": [-2.9, -65.7, 1048.8]
+              },
+              {
+                "is": "down the canal, behind the disk under the first lumbar vertebra",
+                "at": [-3, -69.7, 1037.2],
+                "lies": {
+                  "behind": ["intervertebral disk of first lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the second lumbar vertebra",
+                "at": [-2.2, -74, 1022.2]
+              },
+              {
+                "is": "down the canal, behind the disk under the second lumbar vertebra",
+                "at": [-5.4, -74, 1007.2],
+                "lies": {
+                  "behind": ["intervertebral disk of second lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the third lumbar vertebra",
+                "at": [-4.3, -74.1, 991.7]
+              },
+              {
+                "is": "down the canal, behind the disk under the third lumbar vertebra",
+                "at": [-7.8, -70.8, 976.2],
+                "lies": {
+                  "behind": ["intervertebral disk of third lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the fourth lumbar vertebra",
+                "at": [-6.5, -68.6, 962.1]
+              },
+              {
+                "is": "behind the disk under the fourth lumbar vertebra, at its outer corner",
+                "at": [-10.2, -62.2, 948],
+                "lies": {
+                  "behind": ["intervertebral disk of fourth lumbar vertebra"]
+                }
+              },
+              {
+                "is": "down the canal's side, inside the fifth lumbar vertebra's pedicle",
+                "at": [-9.7, -50.5, 921.1]
+              },
+              {
+                "is": "the foramen under the fifth lumbar vertebra's pedicle",
+                "at": [-20.7, -59.2, 921.1]
+              },
+              {
+                "is": "out of the foramen, forward and down",
+                "at": [-33.7, -63.2, 912.1]
+              }
+            ],
+            "width": 3.6
+          }
+        ]
+      }
+    },
+    {
+      "key": "right_s1_root",
+      "name": "Right S1 nerve root",
+      "system": "nerve",
+      "fma": ["FMA6428"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Cauda_equina",
+          "https://teachmeanatomy.info/neuro/structures/spinal-cord/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "off the end of the cord",
+                "at": [-2.7, -66.9, 1044.4]
+              },
+              {
+                "is": "down the canal, behind the disk under the first lumbar vertebra",
+                "at": [-2.2, -68.7, 1037.2],
+                "lies": {
+                  "behind": ["intervertebral disk of first lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the second lumbar vertebra",
+                "at": [-2.2, -72.8, 1022.2]
+              },
+              {
+                "is": "down the canal, behind the disk under the second lumbar vertebra",
+                "at": [-3, -73.5, 1007.2],
+                "lies": {
+                  "behind": ["intervertebral disk of second lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the third lumbar vertebra",
+                "at": [-2.2, -73.3, 991.7]
+              },
+              {
+                "is": "down the canal, behind the disk under the third lumbar vertebra",
+                "at": [-5.4, -70.1, 976.2],
+                "lies": {
+                  "behind": ["intervertebral disk of third lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the fourth lumbar vertebra",
+                "at": [-4.3, -67.7, 962.1]
+              },
+              {
+                "is": "down the canal, behind the disk under the fourth lumbar vertebra",
+                "at": [-7.8, -61, 948],
+                "lies": {
+                  "behind": ["intervertebral disk of fourth lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the fifth lumbar vertebra",
+                "at": [-6.5, -55.7, 931.7]
+              },
+              {
+                "is": "behind the disk under the fifth lumbar vertebra, at its outer corner",
+                "at": [-10.2, -50.9, 915.3],
+                "lies": {
+                  "behind": ["intervertebral disk of fifth lumbar vertebra"]
+                }
+              },
+              {
+                "is": "on into the sacrum's canal",
+                "at": [-8.7, -42.4, 905.5]
+              }
+            ],
+            "width": 3.6
+          }
+        ]
+      }
+    },
+    {
+      "key": "left_l1_root",
+      "name": "Left L1 nerve root",
+      "system": "nerve",
+      "fma": ["FMA6411"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Cauda_equina",
+          "https://teachmeanatomy.info/neuro/structures/spinal-cord/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "off the end of the cord",
+                "at": [2.5, -60.6, 1066.2]
+              },
+              {
+                "is": "down the canal's side, inside the first lumbar vertebra's pedicle",
+                "at": [8.3, -69.4, 1041.4]
+              },
+              {
+                "is": "the foramen under the first lumbar vertebra's pedicle",
+                "at": [15.3, -72.9, 1041.4]
+              },
+              {
+                "is": "out of the foramen, forward and down",
+                "at": [28.3, -76.9, 1032.4]
+              }
+            ],
+            "width": 3.2
+          }
+        ]
+      }
+    },
+    {
+      "key": "left_l2_root",
+      "name": "Left L2 nerve root",
+      "system": "nerve",
+      "fma": ["FMA6413"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Cauda_equina",
+          "https://teachmeanatomy.info/neuro/structures/spinal-cord/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "off the end of the cord",
+                "at": [2.3, -61.9, 1061.8]
+              },
+              {
+                "is": "behind the disk under the first lumbar vertebra, at its outer corner",
+                "at": [8.8, -71.3, 1037.2],
+                "lies": {
+                  "behind": ["intervertebral disk of first lumbar vertebra"]
+                }
+              },
+              {
+                "is": "down the canal's side, inside the second lumbar vertebra's pedicle",
+                "at": [8.3, -73.1, 1013.3]
+              },
+              {
+                "is": "the foramen under the second lumbar vertebra's pedicle",
+                "at": [15.3, -77.8, 1013.3]
+              },
+              {
+                "is": "out of the foramen, forward and down",
+                "at": [28.3, -81.8, 1004.3]
+              }
+            ],
+            "width": 3.2
+          }
+        ]
+      }
+    },
+    {
+      "key": "left_l3_root",
+      "name": "Left L3 nerve root",
+      "system": "nerve",
+      "fma": ["FMA6418"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Cauda_equina",
+          "https://teachmeanatomy.info/neuro/structures/spinal-cord/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "off the end of the cord",
+                "at": [2.1, -63.1, 1057.5]
+              },
+              {
+                "is": "down the canal, behind the disk under the first lumbar vertebra",
+                "at": [6.4, -70.6, 1037.2],
+                "lies": {
+                  "behind": ["intervertebral disk of first lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the second lumbar vertebra",
+                "at": [5.1, -75.2, 1022.2]
+              },
+              {
+                "is": "behind the disk under the second lumbar vertebra, at its outer corner",
+                "at": [8.8, -75.3, 1007.2],
+                "lies": {
+                  "behind": ["intervertebral disk of second lumbar vertebra"]
+                }
+              },
+              {
+                "is": "down the canal's side, inside the third lumbar vertebra's pedicle",
+                "at": [8.3, -71.8, 982.2]
+              },
+              {
+                "is": "the foramen under the third lumbar vertebra's pedicle",
+                "at": [15.3, -75.2, 982.2]
+              },
+              {
+                "is": "out of the foramen, forward and down",
+                "at": [28.3, -79.2, 973.2]
+              }
+            ],
+            "width": 3.2
+          }
+        ]
+      }
+    },
+    {
+      "key": "left_l4_root",
+      "name": "Left L4 nerve root",
+      "system": "nerve",
+      "fma": ["FMA6420"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Cauda_equina",
+          "https://teachmeanatomy.info/neuro/structures/spinal-cord/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "off the end of the cord",
+                "at": [1.8, -64.4, 1053.1]
+              },
+              {
+                "is": "down the canal, behind the disk under the first lumbar vertebra",
+                "at": [4, -70.1, 1037.2],
+                "lies": {
+                  "behind": ["intervertebral disk of first lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the second lumbar vertebra",
+                "at": [2.9, -74.9, 1022.2]
+              },
+              {
+                "is": "down the canal, behind the disk under the second lumbar vertebra",
+                "at": [6.4, -74.5, 1007.2],
+                "lies": {
+                  "behind": ["intervertebral disk of second lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the third lumbar vertebra",
+                "at": [5.1, -74.9, 991.7]
+              },
+              {
+                "is": "behind the disk under the third lumbar vertebra, at its outer corner",
+                "at": [8.8, -71.5, 976.2],
+                "lies": {
+                  "behind": ["intervertebral disk of third lumbar vertebra"]
+                }
+              },
+              {
+                "is": "down the canal's side, inside the fourth lumbar vertebra's pedicle",
+                "at": [8.3, -62.1, 950.8]
+              },
+              {
+                "is": "the foramen under the fourth lumbar vertebra's pedicle",
+                "at": [19.3, -68.6, 950.8]
+              },
+              {
+                "is": "out of the foramen, forward and down",
+                "at": [32.3, -72.6, 941.8]
+              }
+            ],
+            "width": 3.6
+          }
+        ]
+      }
+    },
+    {
+      "key": "left_l5_root",
+      "name": "Left L5 nerve root",
+      "system": "nerve",
+      "fma": ["FMA6422"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Cauda_equina",
+          "https://teachmeanatomy.info/neuro/structures/spinal-cord/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "off the end of the cord",
+                "at": [1.6, -65.6, 1048.8]
+              },
+              {
+                "is": "down the canal, behind the disk under the first lumbar vertebra",
+                "at": [1.6, -69.7, 1037.2],
+                "lies": {
+                  "behind": ["intervertebral disk of first lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the second lumbar vertebra",
+                "at": [0.8, -74, 1022.2]
+              },
+              {
+                "is": "down the canal, behind the disk under the second lumbar vertebra",
+                "at": [4, -74, 1007.2],
+                "lies": {
+                  "behind": ["intervertebral disk of second lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the third lumbar vertebra",
+                "at": [2.9, -74.2, 991.7]
+              },
+              {
+                "is": "down the canal, behind the disk under the third lumbar vertebra",
+                "at": [6.4, -70.8, 976.2],
+                "lies": {
+                  "behind": ["intervertebral disk of third lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the fourth lumbar vertebra",
+                "at": [5.1, -68.5, 962.1]
+              },
+              {
+                "is": "behind the disk under the fourth lumbar vertebra, at its outer corner",
+                "at": [8.8, -62.3, 948],
+                "lies": {
+                  "behind": ["intervertebral disk of fourth lumbar vertebra"]
+                }
+              },
+              {
+                "is": "down the canal's side, inside the fifth lumbar vertebra's pedicle",
+                "at": [8.3, -50.5, 921.1]
+              },
+              {
+                "is": "the foramen under the fifth lumbar vertebra's pedicle",
+                "at": [19.3, -59.3, 921.1]
+              },
+              {
+                "is": "out of the foramen, forward and down",
+                "at": [32.3, -63.3, 912.1]
+              }
+            ],
+            "width": 3.6
+          }
+        ]
+      }
+    },
+    {
+      "key": "left_s1_root",
+      "name": "Left S1 nerve root",
+      "system": "nerve",
+      "fma": ["FMA6429"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Cauda_equina",
+          "https://teachmeanatomy.info/neuro/structures/spinal-cord/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "off the end of the cord",
+                "at": [1.3, -66.9, 1044.4]
+              },
+              {
+                "is": "down the canal, behind the disk under the first lumbar vertebra",
+                "at": [0.8, -68.7, 1037.2],
+                "lies": {
+                  "behind": ["intervertebral disk of first lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the second lumbar vertebra",
+                "at": [0.8, -72.8, 1022.2]
+              },
+              {
+                "is": "down the canal, behind the disk under the second lumbar vertebra",
+                "at": [1.6, -73.5, 1007.2],
+                "lies": {
+                  "behind": ["intervertebral disk of second lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the third lumbar vertebra",
+                "at": [0.8, -73.4, 991.7]
+              },
+              {
+                "is": "down the canal, behind the disk under the third lumbar vertebra",
+                "at": [4, -70.1, 976.2],
+                "lies": {
+                  "behind": ["intervertebral disk of third lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the fourth lumbar vertebra",
+                "at": [2.9, -67.8, 962.1]
+              },
+              {
+                "is": "down the canal, behind the disk under the fourth lumbar vertebra",
+                "at": [6.4, -61, 948],
+                "lies": {
+                  "behind": ["intervertebral disk of fourth lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the fifth lumbar vertebra",
+                "at": [5.1, -56.1, 931.7]
+              },
+              {
+                "is": "behind the disk under the fifth lumbar vertebra, at its outer corner",
+                "at": [8.8, -50.9, 915.3],
+                "lies": {
+                  "behind": ["intervertebral disk of fifth lumbar vertebra"]
+                }
+              },
+              {
+                "is": "on into the sacrum's canal",
+                "at": [7.3, -42.4, 905.5]
+              }
+            ],
+            "width": 3.6
+          }
+        ]
+      }
+    },
+    {
+      "key": "last_sacral_roots",
+      "name": "Last sacral roots (S2 down)",
+      "system": "nerve",
+      "fma": ["FMA52590"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Cauda_equina",
+          "https://teachmeanatomy.info/neuro/structures/spinal-cord/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "off the cord's tip",
+                "at": [-0.7, -69.2, 1037.2]
+              },
+              {
+                "is": "in the canal, behind the second lumbar vertebra",
+                "at": [-0.7, -72.4, 1022.2]
+              },
+              {
+                "is": "down the middle of the canal, behind the disk under the second lumbar vertebra",
+                "at": [-0.7, -73.1, 1007.2],
+                "lies": {
+                  "behind": ["intervertebral disk of second lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the third lumbar vertebra",
+                "at": [-0.7, -71.9, 991.7]
+              },
+              {
+                "is": "down the middle of the canal, behind the disk under the third lumbar vertebra",
+                "at": [-0.7, -69.2, 976.2],
+                "lies": {
+                  "behind": ["intervertebral disk of third lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the fourth lumbar vertebra",
+                "at": [-0.7, -65, 962.1]
+              },
+              {
+                "is": "down the middle of the canal, behind the disk under the fourth lumbar vertebra",
+                "at": [-0.7, -58.2, 948],
+                "lies": {
+                  "behind": ["intervertebral disk of fourth lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the fifth lumbar vertebra",
+                "at": [-0.7, -51.5, 931.7]
+              },
+              {
+                "is": "down the middle of the canal, behind the disk under the fifth lumbar vertebra",
+                "at": [-0.7, -46.4, 915.3],
+                "lies": {
+                  "behind": ["intervertebral disk of fifth lumbar vertebra"]
+                }
+              },
+              {
+                "is": "into the sacrum's canal",
+                "at": [0.8, -44.6, 905.5]
+              }
+            ],
+            "width": 4,
+            "end": 3
+          }
+        ]
+      }
+    },
+    {
+      "key": "l1",
+      "name": "First lumbar vertebra (L1)",
+      "system": "bone",
+      "elements": ["FJ3157"],
+      "fma": ["FMA13072"]
+    },
+    {
+      "key": "l2",
+      "name": "Second lumbar vertebra (L2)",
+      "system": "bone",
+      "elements": ["FJ3159"],
+      "fma": ["FMA13073"]
+    },
+    {
+      "key": "l3",
+      "name": "Third lumbar vertebra (L3)",
+      "system": "bone",
+      "elements": ["FJ3162"],
+      "fma": ["FMA13074"]
+    },
+    {
+      "key": "l4",
+      "name": "Fourth lumbar vertebra (L4)",
+      "system": "bone",
+      "elements": ["FJ3165"],
+      "fma": ["FMA13075"]
+    },
+    {
+      "key": "l5",
+      "name": "Fifth lumbar vertebra (L5)",
+      "system": "bone",
+      "elements": ["FJ3168"],
+      "fma": ["FMA13076"]
+    },
+    {
+      "key": "disk_l1_l2",
+      "name": "Disk between L1 and L2",
+      "system": "cartilage",
+      "elements": ["FJ3212"],
+      "fma": ["FMA16033"]
+    },
+    {
+      "key": "disk_l2_l3",
+      "name": "Disk between L2 and L3",
+      "system": "cartilage",
+      "elements": ["FJ3214"],
+      "fma": ["FMA16034"]
+    },
+    {
+      "key": "disk_l3_l4",
+      "name": "Disk between L3 and L4",
+      "system": "cartilage",
+      "elements": ["FJ3215"],
+      "fma": ["FMA16035"]
+    },
+    {
+      "key": "disk_l4_l5",
+      "name": "Disk between L4 and L5",
+      "system": "cartilage",
+      "elements": ["FJ3216"],
+      "fma": ["FMA16036"]
+    },
+    {
+      "key": "disk_l5_s1",
+      "name": "Disk between L5 and S1",
+      "system": "cartilage",
+      "elements": ["FJ3217"],
+      "fma": ["FMA16037"]
+    },
+    {
+      "key": "sacrum",
+      "name": "Sacrum",
+      "system": "bone",
+      "elements": ["FJ3393"],
+      "fma": ["FMA16202"]
+    }
+  ],
+  "lacks": [
+    "the sac round the roots (the dura)",
+    "the arches and joints at the back of the vertebrae, cut away",
+    "a herniated disk: these are healthy"
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

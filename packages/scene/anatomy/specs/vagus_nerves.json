@@ -1,0 +1,310 @@
+{
+  "title": "The vagus nerves, from the neck to the stomach, with the recurrent branches to the voice box, from the front",
+  "view": "front",
+  "height": 1800,
+  "regions": ["neck", "thorax", "abdomen"],
+  "systems": ["nervous"],
+  "parts": [
+    {
+      "key": "right_vagus_nerve",
+      "name": "Right vagus nerve",
+      "system": "nerve",
+      "fma": ["FMA6219"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Vagus_nerve",
+          "https://teachmeanatomy.info/head/cranial-nerves/vagus-nerve-cn-x/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "out of the skull, behind the internal carotid artery",
+                "at": [-19, -94.5, 1496.4],
+                "lies": {
+                  "behind": ["right internal carotid artery"]
+                }
+              },
+              {
+                "is": "down the neck, behind the internal carotid artery",
+                "at": [-34.6, -100.5, 1446.9],
+                "lies": {
+                  "behind": ["right internal carotid artery"]
+                }
+              },
+              {
+                "is": "in the neck, between the common carotid artery and the jugular vein, behind both",
+                "at": [-21.4, -109.1, 1369]
+              },
+              {
+                "is": "across the front of the subclavian artery",
+                "at": [-25, -105.2, 1347],
+                "lies": {
+                  "before": ["right subclavian artery"]
+                }
+              },
+              {
+                "is": "down the side of the windpipe, behind the great vein",
+                "at": [-15.3, -82, 1299.3],
+                "lies": {
+                  "lateral": ["trachea"]
+                }
+              },
+              {
+                "is": "behind the root of the right lung",
+                "at": [-21.4, -70, 1268],
+                "lies": {
+                  "behind": ["right main bronchus proper"]
+                }
+              },
+              {
+                "is": "down the back of the gullet",
+                "at": [0.8, -67, 1225],
+                "lies": {
+                  "behind": ["esophagus"]
+                }
+              },
+              {
+                "is": "down the back of the gullet",
+                "at": [2, -74.5, 1190],
+                "lies": {
+                  "behind": ["esophagus"]
+                }
+              },
+              {
+                "is": "down the back of the gullet",
+                "at": [5, -86.1, 1160],
+                "lies": {
+                  "behind": ["esophagus"]
+                }
+              },
+              {
+                "is": "through the diaphragm's opening for the gullet, to the stomach's back",
+                "at": [13.6, -104.1, 1130]
+              },
+              {
+                "is": "onto the back of the stomach",
+                "at": [60.1, -80.6, 1112]
+              }
+            ],
+            "width": 4,
+            "end": 2.2
+          },
+          {
+            "through": [
+              {
+                "is": "across the front of the subclavian artery",
+                "at": [-25, -105.2, 1347],
+                "lies": {
+                  "before": ["right subclavian artery"]
+                }
+              },
+              {
+                "is": "its recurrent branch, under the subclavian artery",
+                "at": [-22, -99.8, 1335.6],
+                "lies": {
+                  "below": ["right subclavian artery"]
+                }
+              },
+              {
+                "is": "up the groove between the windpipe and the gullet",
+                "at": [-10.3, -90.8, 1362]
+              },
+              {
+                "is": "up the groove between the windpipe and the gullet",
+                "at": [-10.2, -94.6, 1388]
+              }
+            ],
+            "width": 2.2,
+            "end": 1.8
+          }
+        ]
+      }
+    },
+    {
+      "key": "left_vagus_nerve",
+      "name": "Left vagus nerve",
+      "system": "nerve",
+      "fma": ["FMA6220"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Vagus_nerve",
+          "https://teachmeanatomy.info/head/cranial-nerves/vagus-nerve-cn-x/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "out of the skull, behind the internal carotid artery",
+                "at": [19, -94.5, 1496.4],
+                "lies": {
+                  "behind": ["left internal carotid artery"]
+                }
+              },
+              {
+                "is": "down the neck, behind the internal carotid artery",
+                "at": [34.6, -100.5, 1446.9],
+                "lies": {
+                  "behind": ["left internal carotid artery"]
+                }
+              },
+              {
+                "is": "in the neck, between the common carotid artery and the jugular vein, behind both",
+                "at": [22.6, -107.3, 1367.1]
+              },
+              {
+                "is": "down between the left common carotid and subclavian arteries",
+                "at": [22, -97.6, 1330.6]
+              },
+              {
+                "is": "over the left side of the aorta's arch",
+                "at": [37.5, -76, 1301.3],
+                "lies": {
+                  "lateral": ["arch of aorta"]
+                }
+              },
+              {
+                "is": "behind the root of the left lung, in front of the aorta",
+                "at": [25.9, -68.1, 1262],
+                "lies": {
+                  "behind": ["left main bronchus"]
+                }
+              },
+              {
+                "is": "down the front of the gullet",
+                "at": [0.8, -79.8, 1225],
+                "lies": {
+                  "before": ["esophagus"]
+                }
+              },
+              {
+                "is": "down the front of the gullet",
+                "at": [2, -87.9, 1190],
+                "lies": {
+                  "before": ["esophagus"]
+                }
+              },
+              {
+                "is": "down the front of the gullet",
+                "at": [5, -101.2, 1160],
+                "lies": {
+                  "before": ["esophagus"]
+                }
+              },
+              {
+                "is": "through the diaphragm's opening for the gullet, to the stomach's front",
+                "at": [13.6, -121.9, 1130]
+              },
+              {
+                "is": "onto the front of the stomach",
+                "at": [60.1, -183.9, 1112]
+              }
+            ],
+            "width": 4,
+            "end": 2.2
+          },
+          {
+            "through": [
+              {
+                "is": "over the left side of the aorta's arch",
+                "at": [37.5, -76, 1301.3],
+                "lies": {
+                  "lateral": ["arch of aorta"]
+                }
+              },
+              {
+                "is": "its recurrent branch, under the aorta's arch",
+                "at": [14.9, -94.7, 1292.1],
+                "lies": {
+                  "below": ["arch of aorta"]
+                }
+              },
+              {
+                "is": "up the groove between the windpipe and the gullet",
+                "at": [10.7, -83.1, 1318]
+              },
+              {
+                "is": "up the groove between the windpipe and the gullet",
+                "at": [10.5, -90.2, 1355]
+              },
+              {
+                "is": "up the groove between the windpipe and the gullet",
+                "at": [10.1, -94.6, 1388]
+              }
+            ],
+            "width": 2.2,
+            "end": 1.8
+          }
+        ]
+      }
+    },
+    {
+      "key": "voice_box",
+      "name": "Voice box (larynx)",
+      "system": "cartilage",
+      "elements": ["FJ2440", "FJ2769", "FJ2808"],
+      "fma": ["FMA9615", "FMA55099"]
+    },
+    {
+      "key": "trachea",
+      "name": "Windpipe (trachea)",
+      "system": "airway",
+      "elements": ["FJ2541"],
+      "fma": ["FMA7394"]
+    },
+    {
+      "key": "bronchi",
+      "name": "Main bronchi",
+      "system": "airway",
+      "elements": ["FJ2450", "FJ2539"],
+      "fma": ["FMA7396", "FMA68418"]
+    },
+    {
+      "key": "esophagus",
+      "name": "Gullet (esophagus)",
+      "system": "organ",
+      "elements": ["FJ2563"],
+      "fma": ["FMA7131"]
+    },
+    {
+      "key": "stomach",
+      "name": "Stomach",
+      "system": "organ",
+      "elements": ["FJ2564"],
+      "fma": ["FMA7148"]
+    },
+    {
+      "key": "aorta",
+      "name": "Aorta",
+      "system": "oxygenated",
+      "elements": ["FJ1931", "FJ3411"],
+      "fma": ["FMA87217", "FMA3768"]
+    },
+    {
+      "key": "carotid_arteries",
+      "name": "Common carotid arteries",
+      "system": "artery",
+      "elements": ["FJ3483", "FJ3564"],
+      "fma": ["FMA4058", "FMA3941"]
+    },
+    {
+      "key": "subclavian_arteries",
+      "name": "Subclavian arteries",
+      "system": "artery",
+      "elements": ["FJ3479", "FJ3579"],
+      "fma": ["FMA4694", "FMA3953"]
+    }
+  ],
+  "lacks": [
+    "the heart, the lungs and the great veins, taken away",
+    "the branches to the heart, the lungs and the bowel",
+    "the nerves' course inside the skull"
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

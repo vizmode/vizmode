@@ -1,6 +1,6 @@
 {
   "regions": ["upper limb"],
-  "systems": ["muscular"],
+  "systems": ["muscular", "nervous"],
   "title": "The right wrist's carpal tunnel, from the palm side",
   "view": "front",
   "width": 1000,
@@ -17,6 +17,302 @@
     "clear": ["left", "right"]
   },
   "parts": [
+    {
+      "key": "median_nerve",
+      "name": "Median nerve",
+      "system": "nerve",
+      "fma": ["FMA37067"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Median_nerve",
+          "https://teachmeanatomy.info/upper-limb/nerves/median-nerve/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "where its two roots meet, in front of the axillary artery",
+                "at": [-143.4, -89.2, 1281],
+                "lies": {
+                  "before": ["right axillary artery"]
+                }
+              },
+              {
+                "is": "down the arm, to the outer side of the brachial artery",
+                "at": [-160.5, -79.3, 1232],
+                "lies": {
+                  "lateral": ["right brachial artery"]
+                }
+              },
+              {
+                "is": "across the front of the artery, halfway down the arm",
+                "at": [-178.4, -80.9, 1173.6],
+                "lies": {
+                  "before": ["right brachial artery"]
+                }
+              },
+              {
+                "is": "to the inner side of the artery, above the elbow",
+                "at": [-189.1, -86.5, 1081.4],
+                "lies": {
+                  "medial": ["right brachial artery"]
+                }
+              },
+              {
+                "is": "in the crook of the elbow, to the inner side of the artery",
+                "at": [-200.6, -86.2, 1045],
+                "lies": {
+                  "medial": ["right brachial artery"]
+                }
+              },
+              {
+                "is": "between the two heads of the pronator teres",
+                "at": [-228.2, -89.9, 1003],
+                "lies": {
+                  "behind": ["humeral head of right pronator teres"]
+                }
+              },
+              {
+                "is": "halfway down the forearm, between the flexor digitorum superficialis and profundus",
+                "at": [-242.6, -97.4, 928.8],
+                "lies": {
+                  "behind": ["right flexor digitorum superficialis"],
+                  "before": ["right flexor digitorum profundus"]
+                }
+              },
+              {
+                "is": "low in the forearm, between the flexor digitorum superficialis and profundus",
+                "at": [-232.6, -114.1, 871.9],
+                "lies": {
+                  "behind": ["right flexor digitorum superficialis"],
+                  "before": ["right flexor digitorum profundus"]
+                }
+              },
+              {
+                "is": "above the wrist, between the tendons of the flexor carpi radialis and the flexor digitorum superficialis",
+                "at": [-249.6, -129.8, 827.4],
+                "lies": {
+                  "before": ["right pronator quadratus"]
+                }
+              },
+              {
+                "is": "through the carpal tunnel, under its roof and in front of the fingers' tendons",
+                "at": [-253.9, -137.3, 788.9],
+                "lies": {
+                  "behind": ["flexor retinaculum of right wrist"],
+                  "before": ["right capitate"]
+                }
+              },
+              {
+                "is": "in the palm, past the tunnel, where it divides",
+                "at": [-258.3, -138, 774.5]
+              }
+            ],
+            "width": 6,
+            "end": 5,
+            "flat": 0.6
+          },
+          {
+            "through": [
+              {
+                "is": "above the axillary artery, on its outer side",
+                "at": [-122.7, -98.9, 1322.9]
+              },
+              {
+                "is": "where its two roots meet, in front of the axillary artery",
+                "at": [-143.4, -89.2, 1281],
+                "lies": {
+                  "before": ["right axillary artery"]
+                }
+              }
+            ],
+            "width": 4
+          },
+          {
+            "through": [
+              {
+                "is": "below the axillary artery, on its inner side",
+                "at": [-122.7, -91.9, 1309.9]
+              },
+              {
+                "is": "where its two roots meet, in front of the axillary artery",
+                "at": [-143.4, -89.2, 1281],
+                "lies": {
+                  "before": ["right axillary artery"]
+                }
+              }
+            ],
+            "width": 4
+          },
+          {
+            "through": [
+              {
+                "is": "in the palm, past the tunnel, where it divides",
+                "at": [-258.3, -138, 774.5]
+              },
+              {
+                "is": "the recurrent branch, back to the ball of the thumb",
+                "at": [-291.5, -148.7, 782.5]
+              }
+            ],
+            "width": 2,
+            "end": 1.4
+          },
+          {
+            "through": [
+              {
+                "is": "in the palm, past the tunnel, where it divides",
+                "at": [-258.3, -138, 774.5]
+              },
+              {
+                "is": "along the thumb",
+                "at": [-302.2, -154.8, 773.2]
+              },
+              {
+                "is": "along the thumb",
+                "at": [-314.4, -168.8, 745.1]
+              }
+            ],
+            "width": 2.2,
+            "end": 1.4
+          },
+          {
+            "through": [
+              {
+                "is": "in the palm, past the tunnel, where it divides",
+                "at": [-258.3, -138, 774.5]
+              },
+              {
+                "is": "along the thumb side of the index finger",
+                "at": [-297.6, -149, 706.6]
+              },
+              {
+                "is": "along the thumb side of the index finger",
+                "at": [-308.1, -172.9, 677.1]
+              }
+            ],
+            "width": 2.2,
+            "end": 1.4
+          },
+          {
+            "through": [
+              {
+                "is": "in the palm, past the tunnel, where it divides",
+                "at": [-258.3, -138, 774.5]
+              },
+              {
+                "is": "beside the first common artery of the palm",
+                "at": [-273.5, -141.7, 738.3]
+              }
+            ],
+            "width": 2.6,
+            "end": 2.2
+          },
+          {
+            "through": [
+              {
+                "is": "beside the first common artery of the palm",
+                "at": [-273.5, -141.7, 738.3]
+              },
+              {
+                "is": "along the little-finger side of the index finger",
+                "at": [-276.2, -143.8, 727.3]
+              },
+              {
+                "is": "along the little-finger side of the index finger",
+                "at": [-287.6, -148.3, 696.6]
+              },
+              {
+                "is": "along the little-finger side of the index finger",
+                "at": [-302.3, -180, 666]
+              }
+            ],
+            "width": 2,
+            "end": 1.4
+          },
+          {
+            "through": [
+              {
+                "is": "beside the first common artery of the palm",
+                "at": [-273.5, -141.7, 738.3]
+              },
+              {
+                "is": "along the thumb side of the middle finger",
+                "at": [-275.3, -145.6, 726.9]
+              },
+              {
+                "is": "along the thumb side of the middle finger",
+                "at": [-278.2, -158.9, 693.2]
+              },
+              {
+                "is": "along the thumb side of the middle finger",
+                "at": [-282.9, -191.1, 659.4]
+              }
+            ],
+            "width": 2,
+            "end": 1.4
+          },
+          {
+            "through": [
+              {
+                "is": "in the palm, past the tunnel, where it divides",
+                "at": [-258.3, -138, 774.5]
+              },
+              {
+                "is": "beside the second common artery of the palm",
+                "at": [-256.3, -139.6, 737.6]
+              }
+            ],
+            "width": 2.6,
+            "end": 2.2
+          },
+          {
+            "through": [
+              {
+                "is": "beside the second common artery of the palm",
+                "at": [-256.3, -139.6, 737.6]
+              },
+              {
+                "is": "along the little-finger side of the middle finger",
+                "at": [-256.5, -145.6, 727]
+              },
+              {
+                "is": "along the little-finger side of the middle finger",
+                "at": [-264, -158.4, 693.5]
+              },
+              {
+                "is": "along the little-finger side of the middle finger",
+                "at": [-272.8, -189.3, 660]
+              }
+            ],
+            "width": 2,
+            "end": 1.4
+          },
+          {
+            "through": [
+              {
+                "is": "beside the second common artery of the palm",
+                "at": [-256.3, -139.6, 737.6]
+              },
+              {
+                "is": "along the thumb side of the ring finger",
+                "at": [-255.6, -146.5, 727.6]
+              },
+              {
+                "is": "along the thumb side of the ring finger",
+                "at": [-255.8, -157, 698.7]
+              },
+              {
+                "is": "along the thumb side of the ring finger",
+                "at": [-254.7, -186.9, 669.8]
+              }
+            ],
+            "width": 2,
+            "end": 1.4
+          }
+        ]
+      }
+    },
     {
       "key": "flexor_retinaculum",
       "name": "Roof of the carpal tunnel (flexor retinaculum, transverse carpal ligament)",
@@ -151,7 +447,10 @@
       "fma": ["FMA24472"]
     }
   ],
-  "lacks": ["the median nerve, which runs through the tunnel under its roof"],
+  "lacks": [
+    "the tendons' sheaths",
+    "the nerve swollen or pressed: this one is healthy"
+  ],
   "checked": [
     {
       "by": "VizMode's maintainers",

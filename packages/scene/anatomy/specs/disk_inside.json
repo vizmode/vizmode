@@ -32,7 +32,7 @@
     }
   ],
   "lacks": [
-    "the nerve roots beside it, which a herniated disk presses on",
+    "the nerve roots beside it, which a herniated disk presses on (disk_nerves draws them)",
     "the vertebra and the spinal canal behind it"
   ],
   "checked": [

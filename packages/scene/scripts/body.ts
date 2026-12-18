@@ -30,7 +30,13 @@
  */
 
 import { readLists } from "./bodyparts3d.ts";
-import { checkAtlas, checkNames, checkSides, mirrors } from "./body/check.ts";
+import {
+  checkAtlas,
+  checkCourses,
+  checkNames,
+  checkSides,
+  mirrors,
+} from "./body/check.ts";
 import type { Context, Found, System } from "./body/common.ts";
 import { censusOf } from "./body/common.ts";
 import { SYSTEM as ASKED } from "./body/asked.ts";
@@ -41,6 +47,7 @@ import { SYSTEM as HEART } from "./body/heart.ts";
 import { SYSTEM as KNEE } from "./body/knee.ts";
 import { SYSTEM as LUNGS } from "./body/lungs.ts";
 import { SYSTEM as MUSCLES } from "./body/muscles.ts";
+import { SYSTEM as NERVES } from "./body/nerves.ts";
 import { SYSTEM as NERVOUS } from "./body/nervous.ts";
 import { SYSTEM as REPRODUCTIVE } from "./body/reproductive.ts";
 import { strays } from "./body/strays.ts";
@@ -61,6 +68,7 @@ const SYSTEMS: readonly System[] = [
   MUSCLES,
   KNEE,
   ASKED,
+  NERVES,
 ];
 
 const run = runOf(process.argv.slice(2));
@@ -169,6 +177,11 @@ if (flags.has("--check")) {
     "sides",
     "every part lies on the side it is named for",
     checkSides(ctx, ours),
+  );
+  report(
+    "the nerves laid by landmark",
+    "each passes its landmarks, on the side it says, and through no bone",
+    checkCourses(ctx, ours),
   );
   report(
     "the Atlas's parts",

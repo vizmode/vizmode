@@ -1316,7 +1316,7 @@ People ask by what is wrong: "carpal tunnel", "gallstones", "tennis elbow". Of t
 - **Its names are its term's own,** a label or synonym in the Disease Ontology (CC0), Mondo (CC BY 4.0), the NCI Thesaurus (CC BY 4.0) or the Human Phenotype Ontology (its own license, free to use with credit). `node packages/scene/scripts/conditions.ts` checks every name against its term.
 - **A name none of them has is left out:** "slipped disk", "whiplash", "shin splints", "runner's knee", "hole in the heart", "ACL tear". The question then rests on its other words. That costs three of the thirty that miss (a hole in the heart, whiplash, the ACL), and keeps the table from being a list of what we remembered.
 - **Its site is what the term's definition names.** For 25 of the 94 the definition names none, only a symptom, or less than is meant (a stroke, a bunion, a broken wrist, which is most often the end of the radius and not the carpal bones its term says), and the site is the textbook one, marked `t` in the table. These 25 are the part that rests on our knowledge, and a clinician should read them.
-- **The site stays where nothing here draws it,** so sciatica, plantar fasciitis, tonsillitis, sinusitis, otitis media, meningitis and inguinal hernia find nothing until a figure has the structure.
+- **The site stays where nothing here draws it,** so plantar fasciitis, tonsillitis, sinusitis, otitis media, meningitis and inguinal hernia find nothing until a figure has the structure.
 
 `scripts/fma-classes.ts` writes `src/conditions.ts`, from each condition's site to the concepts the figures name. A condition is met only by its whole name, so "tennis" finds no forearm, and the elbow is no tennis elbow. The bones another system is drawn on have none.
 
@@ -1340,7 +1340,6 @@ No source on this computer has these. Where a figure is near one, its `lacks` sa
 
 | missing                                                                                   | asked for by                                                       | where to look                                                                             |
 | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| the sciatic and median nerves, nerve roots, brachial plexus, the nerves of the whole body | sciatica, carpal tunnel, herniated disk, piriformis syndrome       | Z-Anatomy (CC BY-SA 4.0: its terms would pass to the figures)                             |
 | the inner and middle ear, the eardrum                                                     | how we hear, ear infections                                        | Z-Anatomy; OpenStax Anatomy and Physiology (CC BY 4.0, flat pictures)                      |
 | the skin's layers                                                                         | the layers of the skin                                             | the Human Reference Atlas's skin organ and its skin tissue units (CC BY 4.0)              |
 | the lymph nodes, the tonsils                                                              | where they are                                                     | the Atlas's lymph node and palatine tonsil (CC BY 4.0), each alone, not in place          |
@@ -1355,8 +1354,96 @@ No source on this computer has these. Where a figure is near one, its `lacks` sa
 | the pancreas's islets, the villus's capillaries, the anal canal                           | insulin, absorption, hemorrhoids                                   | the Atlas's pancreas tissue units for the islet (CC BY 4.0); none known for the others     |
 | the jugular vein above the collarbone, whole                                              | where it is                                                        | Z-Anatomy                                                                                 |
 
-The nerves come first: four questions about pain point at one, and no figure here can.
+The nerves came first: four questions about pain point at one, and no figure here could. They are laid by landmark now ("the nerves, laid by landmark", below). Z-Anatomy's would be modeled, at the price of its terms.
 
 **A version follows the one git has.** `writeFigure` had a new version follow the file it found, so a figure drawn over several times before its commit followed a draft no one ever had. It asks git now, and where there is none, as in a copy of the folder, it reads the file. Six figures on main follow such drafts and stay as they are, since they are published.
 
 **What was checked.** Drawing every figure again gives all 194 figures byte for byte, and every spec. The first time it did not: eight joint and vertebra specs had their `lacks` written by hand, which `skeleton.ts` would have dropped at its next run, so it says them now. The names, sides, mirrors and strays checks pass, and no structure is left out without a reason. The 26 figures whose drawing is new were looked at as scenes in both themes, plain and labeled with the parts their questions name. In `placenta_inside` the cut had the cord's arteries cover its vein, so the cord's vessels stay whole there.
+
+## 2026-12-18: the nerves, laid by landmark (#240)
+
+Neither source has a nerve beyond the eye's, and most questions about pain need one. A nerve's course is a line through landmarks, though, and the landmarks are on the bones, muscles and vessels we have. So the nerves are laid: each is a tube along a smooth line through named points of BodyParts3D's meshes, hidden by whatever truly lies over it.
+
+**What they are good for.** Where a nerve runs, what it runs under and beside, and which root a disk presses on. They are not a scan, and not one person's: how far a nerve lies from a landmark, how wide it is and where it branches are a textbook's. Every such part says so. The asset marks it `"laid": true` and credits the source `nerve_courses`, "Nerves laid by landmark, not modeled from a body"; `scene_library` names the laid parts; the guide tells the author to say it where it matters. The contract refuses an asset that has one without the other.
+
+### How one is laid
+
+- **`scripts/course.ts`** is the shape: `curveOf` passes every landmark exactly and in order (a centripetal Catmull-Rom curve, which makes no loops), `tubeOf` gives it width, taper and flatness, and `joined` makes the runs that meet share a line, a width and a place (below).
+- **`scripts/body/landmarks.ts`** finds the points on the meshes: a muscle's near or deep face, the gap between two things, an edge, a foramen, the underside of a pedicle. A landmark says in words what it is, and what the nerve lies behind, before, above, below, medial or lateral to there.
+- **`courses-leg.ts`, `courses-arm.ts` and `courses-trunk.ts`** hold the courses, each beside the texts it was taken from. The spec of each figure keeps the points, the words and the texts, so a course can be read and drawn again without finding anything anew.
+- **`wrongIn` is the check.** Each side a landmark claims is measured on the meshes, and the line is followed every millimeter through all 197 bones. No figure is made while a nerve is on the wrong side of something or runs through a bone, and `body.ts --check` asks again of the specs as committed. It found plenty: first courses ran through the fibula, the humerus, the collarbone, the second rib and several vertebrae. It asks only of bones. A nerve may still graze a muscle's or a vessel's mesh where no landmark speaks of it.
+
+### Where nerves meet
+
+The first drawing joined the lines and not the widths. At full size the plexus looked like pipe fittings: each trunk began as a flat-ended sleeve over its thinner roots. A nerve widens as fibers join it, with no step, so `joined` now finds every place where runs meet and gives each run there:
+
+- **one direction**, the way the fibers run on, however sharply a branch turns after;
+- **a place beside the others.** The runs that make a trunk, or that it divides into, lie side by side across it in the order they go, and together fill its width. A branch leaves along its nerve's edge, and so does a root from the cord, though it shares no landmark with it;
+- **the width there**, which it leaves for its own over three widths of its length.
+
+An end that meets something goes on into it as a dome, buried, so no flat face shows. An end that meets nothing is a clean cut. This is worked out for each figure from the courses it draws, so a nerve drawn without its branches ends in a cut, and the spec keeps only the landmarks.
+
+The test measures the geometry of all 94 joins in the 15 figures. The outline just before a join and just after, seen from six sides, differs by no more than an eighth of its width. The most is a tenth, where the flat sciatic nerve divides into two round ones; at most joins it is under a fiftieth. With each run at its own width, the same measure finds steps of two fifths. Between joins a run's width changes by less than a tenth a millimeter.
+
+### Pieces too small to be anything
+
+A nerve passes behind bones and out again, so a chip of it shows here and there: a root through the hole in a vertebra's side, a nerve's last few millimeters past the edge of a bone. Nobody could tell what such a chip is. In a figure with a laid nerve, a piece of any part is left out when it is smaller than 1/4096 of the picture (a square a 64th of its side) and than a fifth of all that shows of its part. What it lies against most is drawn over the place.
+
+Two parts needed more than the rule, since a chip was all they had:
+
+- The axillary nerve stopped just past the outer edge of the humerus. Its front branch in fact winds on round the neck of the bone toward the deltoid's front edge, and now it is laid so, in sight.
+- The plexus's divisions ran one behind another, which hid the posterior cord, and the radial nerve fell below the picture. The front divisions now part above and below the back ones, as they go to their cords, and the picture reaches down to where the five nerves separate.
+
+The torn corner of the shoulder blade was neither. The component rounds a part's outline by a share of each edge, and where the frame cuts a bone the edges are long, so the outline cut the corner and the shading didn't. Loops in these figures now keep their corners, at the frame and where one part crosses another.
+
+Both rules are asked only of figures that draw a laid nerve. The others were published without them, and are drawn again byte for byte.
+
+### The texts
+
+Each course rests on two that are independent: Wikipedia's page on the nerve (CC BY-SA, facts only), and TeachMeAnatomy's. For three TeachMeAnatomy has no course (the saphenous below the knee, the radial's two branches), and Elsevier's anatomy pages are the second. The links are beside each course.
+
+Where they differ: the deep fibular nerve lies lateral to the anterior tibial artery, then in front of it. At the ankle TeachMeAnatomy puts it medial, and other texts lateral. It is laid in front there.
+
+### The figures
+
+| figure                              | what it shows                                                                                     |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `sciatic_nerve`                     | from under the piriformis to its division behind the knee                                         |
+| `sciatic_roots`                     | L4 to S3 meeting on the piriformis, from the front                                                |
+| `lumbar_nerve_roots`                | the cord's end and the roots L1 to S1, from behind, the arches cut away                           |
+| `disk_nerves`                       | the L4-L5 disk from above: the L5 roots behind its corners, the L4 roots already outside          |
+| `elbow_nerve`                       | the ulnar nerve behind the medial epicondyle and into the flexor carpi ulnaris                    |
+| `brachial_plexus`                   | roots, trunks and cords, and the arm's five nerves leaving                                        |
+| `arm_nerves`, `arm_nerves_back`     | the median, ulnar, radial and its two branches, axillary and musculocutaneous                     |
+| `leg_nerves`, `leg_nerves_back`     | the femoral, saphenous and fibular; the sciatic, tibial and common fibular                        |
+| `vagus_nerves`, `phrenic_nerves`    | both sides, to the stomach with the recurrent branches, and to the diaphragm                      |
+
+The sciatic nerve joins `hip_muscles_deep`, and the median nerve both carpal tunnel figures, as new versions with every key kept. Four more figures have the same drawing and now name the figure that has the roots.
+
+A vertebra's arch is cut away at its own depth (`cut.planes`), halfway through its canal, since the lumbar spine curves and one plane would take too much of one and too little of the next.
+
+**What the model has its own way about:**
+
+- Its subclavian artery runs in front of the scalenus anterior, where in a body it runs behind. The plexus is laid between the scalenes, as the texts have it, so it meets the artery only past them.
+- Its sacral canal is closed below, so the S1 roots and those under them end in the canal's mouth, and the S1 to S3 roots are drawn again from the sacrum's front openings in `sciatic_roots`.
+- Its left hand lacks some of the fingers' arteries, which the median and ulnar nerves are laid beside. Limbs are drawn from the right, so nothing shows it.
+- Its common carotid stops short of its internal carotid, and the vagus bridges the gap.
+
+### The measure again
+
+| first answer                                        | before the nerves | after | held out, before | after |
+| --------------------------------------------------- | ----------------: | ----: | ---------------: | ----: |
+| found: the figure, with every part                  |               101 |   104 |               27 |    27 |
+| found, but another figure came first                |                29 |    30 |               15 |    15 |
+| drawn, but without a part the explanation points at |                21 |    18 |                2 |     2 |
+| not drawn                                           |                10 |     9 |                1 |     1 |
+
+Carpal tunnel, piriformis syndrome and the brachial plexus are found with their nerves. Sciatica has its nerve now and counts as another first: the leg's nerves from behind come before the sciatic nerve's own figure, and they show it too. The held-out questions do not move, as none but one is about a nerve.
+
+"How a herniated disk pinches a nerve" still counts as without a part. It wants the disk, its soft center and the root in one figure; `disk_nerves` has the first and last, `disk_inside` the center, from another body's model. `disk_nerves` comes first. Its key for the root, `right_l5_root`, and the two new figures were added to the question; nothing else in the list changed for the nerves.
+
+**One rule of search changed.** The first drawing put `vagus_nerves` first for "stomach ulcer" and "acid reflux", since it has the stomach the nerve ends on. What was true of bones now holds for all a nerve runs among: in a figure of the nervous system alone, the bones, disks, muscles, vessels and organs are there to place the nerves, and bring the figure no condition and no class words. The spinal cord's figures, whose disks mark the levels, no longer come before the disk's own for a herniated disk.
+
+And FMA's "tree", a nerve or vessel with its branches, is no longer a word of a part's classes. "How monkeys swing through trees" had begun to find the lumbar roots, a "peripheral nerve tree", before the spider monkey. The bronchial tree is found by its own name, as before.
+
+**Still to do:** conditions of the nerves beyond sciatica and carpal tunnel (cubital tunnel syndrome, foot drop, a pinched root) want their terms checked against their ontologies, and EBI's lookup service was not answering. The FMA ids of the nerves were read from FMA's own file instead, the one `fma-classes.ts` reads. The posterior branches of the neck's roots, the sacral plexus's other nerves, the sural nerve and the nerves of the sole are not laid, and each figure near one says so.

@@ -569,8 +569,8 @@ export const QUESTIONS: readonly Question[] = [
     "patient",
     "back",
     "how a herniated disk pinches a nerve",
-    "herniated_disk disk_inside lumbar_vertebra",
-    "disk_l4_l5|disk nucleus_pulposus nerve_root",
+    "herniated_disk disk_nerves lumbar_nerve_roots disk_inside lumbar_vertebra",
+    "disk_l4_l5|disk nucleus_pulposus nerve_root|right_l5_root",
   ),
   q(
     "patient",

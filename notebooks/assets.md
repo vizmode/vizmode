@@ -75,7 +75,7 @@ Each decision in the brief held against the numbers above; the measurements chos
 - the head holds:
   - `name`, `family` ("anatomy") and `kind` ("figure"), and a `title`;
   - `views`; `sides` where it is drawn for each; `regions` and `systems` for search; `lacks`, what a reader may look for in it and not find (notebooks/anatomy.md, 2026-12-17);
-  - `parts`, each with a stable `key`, a plain `name`, a `system`, and its source `terms` (`{"fma": [...]}`, both sides' concepts for a figure drawn for each);
+  - `parts`, each with a stable `key`, a plain `name`, a `system`, and its source `terms` (`{"fma": [...]}`, both sides' concepts for a figure drawn for each), and `"laid": true` where it was laid by landmark and not modeled from a body, which the source `nerve_courses` then credits (notebooks/anatomy.md, 2026-12-18);
   - `anchors` (none yet); `sources`, each with its license and credit; `provenance` (`made: {by, at}`, `checked: [{by, at, how}]`); `standing` ("draft", "checked" or "retired"); and `follows`, the version a redrawn one replaces;
 - the `body` is the family's own: a figure's drawing as it was, each part's loops by key, and the left's drawing beside the right's.
 
@@ -3719,6 +3719,6 @@ Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach 
 
 ## 2026-12-18: an entry's conditions (#240)
 
-A part of an entry in the search index can carry `conditions`, the names of what commonly goes wrong with it ("carpal tunnel syndrome"). The asset does not change. As with `classes`, they are looked up by the part's FMA terms when the index is built, in a generated table (`scene/src/conditions.ts`), and not for the bones another system is drawn on. Their words join the full-text index's terms column, and the ranking counts one only when a query has its whole name. The rule for what is in the table, and its sources, are in notebooks/anatomy.md, "Conditions".
+A part of an entry in the search index can carry `conditions`, the names of what commonly goes wrong with it ("carpal tunnel syndrome"). The asset does not change. As with `classes`, they are looked up by the part's FMA terms when the index is built, in a generated table (`scene/src/conditions.ts`), and not for the bones another system is drawn on, nor, in a figure of the nerves alone, for what the nerves run among. Their words join the full-text index's terms column, and the ranking counts one only when a query has its whole name. The rule for what is in the table, and its sources, are in notebooks/anatomy.md, "Conditions".
 
 `INDEX_FORMAT` goes to 6, and the table is in the local index's key. Hosted, the entries that gain conditions differ, so the next deploy writes them again.

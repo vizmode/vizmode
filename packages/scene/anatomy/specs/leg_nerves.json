@@ -1,0 +1,388 @@
+{
+  "title": "The nerves of the right leg from the front: femoral, saphenous and fibular",
+  "view": "front",
+  "height": 2000,
+  "regions": ["lower limb"],
+  "systems": ["nervous"],
+  "parts": [
+    {
+      "key": "femoral_nerve",
+      "name": "Femoral nerve",
+      "system": "nerve",
+      "fma": ["FMA16499"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Femoral_nerve",
+          "https://teachmeanatomy.info/lower-limb/nerves/femoral-nerve/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "out from the psoas's outer border",
+                "at": [-83.7, -93.1, 887.9],
+                "lies": {
+                  "lateral": ["right psoas major"]
+                }
+              },
+              {
+                "is": "down the groove between the psoas and the iliacus",
+                "at": [-75.5, -104.9, 855],
+                "lies": {
+                  "lateral": ["right psoas major"],
+                  "medial": ["right iliacus"]
+                }
+              },
+              {
+                "is": "under the inguinal ligament, in front of the two muscles' groove",
+                "at": [-75.2, -120.2, 826.2],
+                "lies": {
+                  "lateral": ["right external iliac artery"]
+                }
+              },
+              {
+                "is": "where it divides, 4 cm into the thigh, to the outer side of the femoral artery",
+                "at": [-61.6, -133.8, 781],
+                "lies": {
+                  "lateral": ["right femoral artery"]
+                }
+              }
+            ],
+            "width": 8,
+            "end": 7,
+            "flat": 0.6
+          },
+          {
+            "through": [
+              {
+                "is": "where it divides, 4 cm into the thigh, to the outer side of the femoral artery",
+                "at": [-61.6, -133.8, 781],
+                "lies": {
+                  "lateral": ["right femoral artery"]
+                }
+              },
+              {
+                "is": "to the rectus femoris",
+                "at": [-90.7, -116.6, 731.7]
+              }
+            ],
+            "width": 3.5,
+            "end": 2
+          },
+          {
+            "through": [
+              {
+                "is": "where it divides, 4 cm into the thigh, to the outer side of the femoral artery",
+                "at": [-61.6, -133.8, 781],
+                "lies": {
+                  "lateral": ["right femoral artery"]
+                }
+              },
+              {
+                "is": "to the vastus medialis",
+                "at": [-78.3, -123.2, 657.1]
+              }
+            ],
+            "width": 3.5,
+            "end": 2
+          }
+        ]
+      }
+    },
+    {
+      "key": "saphenous_nerve",
+      "name": "Saphenous nerve",
+      "system": "nerve",
+      "fma": ["FMA45263"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Saphenous_nerve",
+          "https://www.elsevier.com/resources/anatomy/nervous-system/peripheral-nervous-system/saphenous-nerve/20692"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "where it divides, 4 cm into the thigh, to the outer side of the femoral artery",
+                "at": [-61.6, -133.8, 781],
+                "lies": {
+                  "lateral": ["right femoral artery"]
+                }
+              },
+              {
+                "is": "down the thigh beside the femoral artery",
+                "at": [-53.3, -137.2, 694.4]
+              },
+              {
+                "is": "across the front of the artery, in the adductor canal",
+                "at": [-43.6, -123.8, 577.9]
+              },
+              {
+                "is": "out under the sartorius, on the inner side of the knee",
+                "at": [-26, -69.7, 400.8],
+                "lies": {
+                  "medial": ["right femur"]
+                }
+              },
+              {
+                "is": "down the inner side of the leg with the great saphenous vein",
+                "at": [-32.3, -72.4, 297.9]
+              },
+              {
+                "is": "halfway down the leg, with the vein",
+                "at": [-54.8, -94.9, 145.9]
+              },
+              {
+                "is": "in front of the inner ankle, with the vein",
+                "at": [-60.2, -99.6, 24.4]
+              }
+            ],
+            "width": 3,
+            "end": 2
+          }
+        ]
+      }
+    },
+    {
+      "key": "common_fibular_nerve",
+      "name": "Common fibular (peroneal) nerve",
+      "system": "nerve",
+      "fma": ["FMA45357"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Common_fibular_nerve",
+          "https://teachmeanatomy.info/lower-limb/nerves/common-fibular-nerve/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "where it divides, at the top of the hollow behind the knee, between the biceps and the semimembranosus",
+                "at": [-75.8, -63.7, 484.7],
+                "lies": {
+                  "before": ["long head of right biceps femoris"],
+                  "lateral": ["right semimembranosus"]
+                }
+              },
+              {
+                "is": "down the inner edge of the biceps",
+                "at": [-82.4, -53.3, 428.7],
+                "lies": {
+                  "medial": ["long head of right biceps femoris"]
+                }
+              },
+              {
+                "is": "over the outer head of the gastrocnemius, beside the biceps's tendon",
+                "at": [-110.2, -48.4, 370.1]
+              },
+              {
+                "is": "behind the fibula's head",
+                "at": [-109, -50.1, 341.9],
+                "lies": {
+                  "behind": ["right fibula"]
+                }
+              },
+              {
+                "is": "turning outward round the fibula's neck",
+                "at": [-116.5, -56.9, 332.2]
+              },
+              {
+                "is": "around the outer side of the fibula's neck",
+                "at": [-114.5, -61.6, 322.6],
+                "lies": {
+                  "lateral": ["right fibula"]
+                }
+              }
+            ],
+            "width": 6,
+            "end": 5,
+            "flat": 0.7
+          }
+        ]
+      }
+    },
+    {
+      "key": "deep_fibular_nerve",
+      "name": "Deep fibular (peroneal) nerve",
+      "system": "nerve",
+      "fma": ["FMA45387"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Deep_fibular_nerve",
+          "https://teachmeanatomy.info/lower-limb/nerves/deep-fibular/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "around the outer side of the fibula's neck",
+                "at": [-114.5, -61.6, 322.6],
+                "lies": {
+                  "lateral": ["right fibula"]
+                }
+              },
+              {
+                "is": "forward, in front of the fibula",
+                "at": [-101.9, -71, 305.3],
+                "lies": {
+                  "before": ["right fibula"]
+                }
+              },
+              {
+                "is": "to the outer side of the anterior tibial artery",
+                "at": [-96.8, -95.5, 248.5],
+                "lies": {
+                  "lateral": ["right anterior tibial artery"]
+                }
+              },
+              {
+                "is": "down the shin, in front of the artery",
+                "at": [-90.2, -95, 130.7],
+                "lies": {
+                  "before": ["right anterior tibial artery"]
+                }
+              },
+              {
+                "is": "to the front of the ankle, with the artery",
+                "at": [-72.1, -97.4, 13],
+                "lies": {
+                  "before": ["right anterior tibial artery"]
+                }
+              }
+            ],
+            "width": 3.5,
+            "end": 2.5
+          }
+        ]
+      }
+    },
+    {
+      "key": "superficial_fibular_nerve",
+      "name": "Superficial fibular (peroneal) nerve",
+      "system": "nerve",
+      "fma": ["FMA45363"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Superficial_fibular_nerve",
+          "https://teachmeanatomy.info/lower-limb/nerves/superficial-fibular-nerve/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "around the outer side of the fibula's neck",
+                "at": [-114.5, -61.6, 322.6],
+                "lies": {
+                  "lateral": ["right fibula"]
+                }
+              },
+              {
+                "is": "between the fibularis longus and the extensor digitorum longus",
+                "at": [-120.2, -69.6, 248.5],
+                "lies": {
+                  "lateral": ["right extensor digitorum longus"]
+                }
+              },
+              {
+                "is": "between the fibularis brevis and the extensor digitorum longus",
+                "at": [-108.3, -59.3, 145.9],
+                "lies": {
+                  "lateral": ["right extensor digitorum longus"]
+                }
+              },
+              {
+                "is": "under the skin, in front of the outer ankle",
+                "at": [-93.1, -91, 24.4],
+                "lies": {
+                  "before": ["right extensor digitorum longus"]
+                }
+              }
+            ],
+            "width": 3.5,
+            "end": 2.5
+          }
+        ]
+      }
+    },
+    {
+      "key": "hip_bone",
+      "name": "Hip bone",
+      "system": "bone",
+      "elements": ["FJ3152"],
+      "fma": ["FMA16586"]
+    },
+    {
+      "key": "femur",
+      "name": "Thigh bone (femur)",
+      "system": "bone",
+      "elements": ["FJ3365"],
+      "fma": ["FMA24474"]
+    },
+    {
+      "key": "patella",
+      "name": "Kneecap (patella)",
+      "system": "bone",
+      "elements": ["FJ3381"],
+      "fma": ["FMA24486"]
+    },
+    {
+      "key": "tibia",
+      "name": "Shin bone (tibia)",
+      "system": "bone",
+      "elements": ["FJ3387"],
+      "fma": ["FMA24477"]
+    },
+    {
+      "key": "fibula",
+      "name": "Fibula",
+      "system": "bone",
+      "elements": ["FJ3366"],
+      "fma": ["FMA24480"]
+    },
+    {
+      "key": "foot_bones",
+      "name": "Foot bones",
+      "system": "bone",
+      "elements": [
+        "FJ3308",
+        "FJ3351",
+        "FJ3353",
+        "FJ3355",
+        "FJ3357",
+        "FJ3359",
+        "FJ3360",
+        "FJ3364",
+        "FJ3370",
+        "FJ3373",
+        "FJ3377",
+        "FJ3385"
+      ],
+      "fma": [
+        "FMA24500",
+        "FMA24507",
+        "FMA24509",
+        "FMA24511",
+        "FMA24513",
+        "FMA24515",
+        "FMA24497",
+        "FMA24528",
+        "FMA24523",
+        "FMA24525",
+        "FMA24521",
+        "FMA24482"
+      ]
+    }
+  ],
+  "lacks": [
+    "the obturator nerve",
+    "the nerves' branches in the foot",
+    "the muscles, taken away"
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

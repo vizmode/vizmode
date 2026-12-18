@@ -517,6 +517,27 @@ void suite("the catalog", () => {
     assert.deepEqual(await names("tonsils"), []);
   });
 
+  void test("an answer says which parts are laid by landmark, not modeled", async () => {
+    const answer = async (query: string) =>
+      searchAnswer(query, await catalog.search(query, { limit: 1 }));
+    assert.match(
+      await answer("sciatic nerve"),
+      /\n {3}laid by landmark, not modeled from a body \(say so where it matters\): sciatic_nerve, tibial_nerve, common_fibular_nerve/,
+    );
+    assert.doesNotMatch(await answer("femur"), /laid by landmark/);
+  });
+
+  void test("a part that only places another brings a figure no condition", async () => {
+    const first = async (query: string) =>
+      (await catalog.search(query, { limit: 1 }))[0]?.name;
+    assert.notEqual(await first("stomach ulcer"), "vagus_nerves");
+    const vagus = figures().find((e) => e.name === "vagus_nerves")!;
+    assert.equal(
+      vagus.parts.find((p) => p.key === "stomach")!.conditions,
+      undefined,
+    );
+  });
+
   void test("answers with each candidate's name, views, sides and parts", async () => {
     const found = await catalog.search("left femur side view");
     const answer = searchAnswer("left femur side view", found);

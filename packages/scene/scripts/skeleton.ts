@@ -555,7 +555,7 @@ export const FIGURES: readonly FigureDef[] = [
         width: 1000,
         lacks: [
           part === "lumbar"
-            ? "the nerve roots and the cord's end in the canal"
+            ? "the nerve roots and the cord's end in the canal (lumbar_nerve_roots draws them)"
             : "the nerve roots and the spinal cord in the canal",
           "the disk's soft center (disk_inside draws it)",
         ],

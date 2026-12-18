@@ -39,6 +39,14 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "CC BY 4.0",
     note: "the tissue figures, adapted; CC BY 4.0",
   },
+  nerve_courses: {
+    id: "nerve_courses",
+    title: "Nerves laid by landmark, not modeled from a body",
+    by: "VizMode, after the courses Wikipedia, TeachMeAnatomy and Elsevier describe",
+    url: "https://en.wikipedia.org/wiki/List_of_nerves_of_the_human_body",
+    license: "facts cited",
+    note: "the nerves, each laid through landmarks on the bones, muscles and vessels as anatomy texts describe its course; not a scan",
+  },
   // A species' proportions and colors are facts read from its account,
   // with the page and the numbers in the asset's own cites; no text or
   // picture of the source is copied.

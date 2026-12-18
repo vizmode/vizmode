@@ -101,6 +101,13 @@ export interface AssetPart {
    * covers. A version keeps every key of the one it follows.
    */
   readonly offered?: false;
+  /**
+   * True for a part laid by landmark, not modeled from a body: no source
+   * has it, so its course was drawn through named points of the parts
+   * round it, as anatomy texts describe it. Its asset credits the texts
+   * as the source LAID.
+   */
+  readonly laid?: true;
   /** The family's grouping of the part, which its form colors by. */
   readonly system?: string;
   /**
@@ -191,6 +198,9 @@ export interface AssetPin {
 
 /** A story's assets, by name: what each beat draws with. */
 export type AssetTable = Readonly<Record<string, AssetPin>>;
+
+/** The source an asset credits for its parts that are `laid`. */
+export const LAID = "nerve_courses";
 
 /**
  * The vocabularies a part's terms come from, each with the form of its
@@ -466,6 +476,10 @@ export function assetProblems(value: unknown): string[] {
       if (offered !== undefined && offered !== false) {
         out.push(`the part "${String(p.key)}": "offered" is false or left out`);
       }
+      const laid: unknown = p?.laid;
+      if (laid !== undefined && laid !== true) {
+        out.push(`the part "${String(p.key)}": "laid" is true or left out`);
+      }
       if (p?.terms !== undefined) {
         out.push(...termProblems(String(p.key), p.terms));
       }
@@ -486,6 +500,16 @@ export function assetProblems(value: unknown): string[] {
         );
       }
     }
+  }
+  const some = (list: unknown, is: (x: Record<string, unknown>) => boolean) =>
+    Array.isArray(list) &&
+    list.some((x: Record<string, unknown> | null) => x !== null && is(x));
+  const laidParts = some(a.parts, (p) => p.laid === true);
+  const credited = some(a.sources, (s) => s.id === LAID);
+  if (laidParts !== credited) {
+    out.push(
+      `"sources" credits "${LAID}" where a part is "laid", and only there`,
+    );
   }
   const prov = a.provenance as Partial<Provenance> | undefined;
   if (

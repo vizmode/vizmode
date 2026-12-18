@@ -10,6 +10,8 @@ import { toTriangle } from "../anatomy.ts";
 import { checkTerms, fmaByLabel, meshOf, sided } from "../bodyparts3d.ts";
 import { bothSides, readSpecs } from "../specs.ts";
 import type { Context, Found, Structure, System } from "./common.ts";
+import { joined } from "../course.ts";
+import { Body, bones, wrongIn } from "./landmarks.ts";
 import { boxOf } from "./strays.ts";
 
 /**
@@ -86,6 +88,52 @@ export async function checkAtlas(
               .map((id) => `${name}.${part.key}: ${id} is no system's concept`);
       }),
     );
+}
+
+/**
+ * Every course a figure's nerve was laid through that its landmarks no
+ * longer bear out: a point not on the side of a thing it says, a line
+ * through a bone, or fewer than two texts behind it, in words.
+ */
+export function checkCourses(
+  ctx: Context,
+  figures: readonly { readonly name: string; readonly spec: FigureSpec }[],
+): string[] {
+  const right = new Body(ctx, "right");
+  const left = new Body(ctx, "left");
+  const bone = bones(ctx);
+  // A nerve is checked once for each way the figures join it to others.
+  const seen = new Map<string, string[]>();
+  return figures.flatMap(({ name, spec }) => {
+    const runs = joined(
+      spec.parts.map((p) => p.course ?? { after: [], runs: [] }),
+    );
+    return spec.parts.flatMap((part, i) => {
+      const { course } = part;
+      if (course === undefined) {
+        return [];
+      }
+      const laid = JSON.stringify([course.after, runs[i]]);
+      let wrong = seen.get(laid);
+      if (wrong === undefined) {
+        wrong = [
+          ...(new Set(course.after.map((u) => new URL(u).host)).size < 2
+            ? [`${part.key} rests on one text`]
+            : []),
+          ...runs[i]!.flatMap((run) =>
+            wrongIn(
+              part.key.startsWith("left_") ? left : right,
+              part.key,
+              run,
+              bone,
+            ),
+          ),
+        ];
+        seen.set(laid, wrong);
+      }
+      return wrong.map((w) => `${name}: ${w}`);
+    });
+  });
 }
 
 /**

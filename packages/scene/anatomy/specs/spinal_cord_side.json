@@ -387,7 +387,10 @@
       "fma": ["FMA16033"]
     }
   ],
-  "lacks": ["the nerve roots and the spinal nerves", "the vertebrae"],
+  "lacks": [
+    "the nerve roots and the spinal nerves (lumbar_nerve_roots draws the lumbar ones)",
+    "the vertebrae"
+  ],
   "systems": ["nervous"],
   "checked": [
     {

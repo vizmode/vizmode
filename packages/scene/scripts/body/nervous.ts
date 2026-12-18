@@ -648,7 +648,10 @@ async function cordFigures(
         regions: ["neck", "back"],
         clip: { parts: parts.map((p) => p.key), margin: 10 },
         parts: [...parts, ...diskParts],
-        lacks: ["the nerve roots and the spinal nerves", "the vertebrae"],
+        lacks: [
+          "the nerve roots and the spinal nerves (lumbar_nerve_roots draws the lumbar ones)",
+          "the vertebrae",
+        ],
       },
     });
   }

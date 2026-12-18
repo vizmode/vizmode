@@ -1,0 +1,1299 @@
+{
+  "title": "The right brachial plexus, from its roots in the neck to the arm's five nerves, from the front",
+  "view": "front",
+  "width": 1400,
+  "regions": ["neck", "upper limb"],
+  "systems": ["nervous"],
+  "clip": {
+    "parts": [
+      "c5_root",
+      "c6_root",
+      "c7_root",
+      "c8_root",
+      "t1_root",
+      "upper_trunk",
+      "middle_trunk",
+      "lower_trunk",
+      "lateral_cord",
+      "posterior_cord",
+      "medial_cord",
+      "axillary_nerve"
+    ],
+    "concepts": ["right coracobrachialis"],
+    "margin": 12,
+    "window": [0, 0, 1, 0.74]
+  },
+  "parts": [
+    {
+      "key": "c5_root",
+      "name": "C5 nerve root",
+      "system": "nerve",
+      "fma": ["FMA6456"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Brachial_plexus",
+          "https://teachmeanatomy.info/upper-limb/nerves/brachial-plexus/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "out between the fourth cervical vertebra and the fifth cervical vertebra",
+                "at": [-24.7, -78.1, 1417],
+                "lies": {
+                  "below": ["fourth cervical vertebra"]
+                }
+              },
+              {
+                "is": "between the scalenus anterior and the scalenus medius",
+                "at": [-38, -85.5, 1395]
+              },
+              {
+                "is": "the upper trunk, over the first rib, clear of the scalenes",
+                "at": [-56.7, -86.1, 1361.9],
+                "lies": {
+                  "above": ["right first rib"]
+                }
+              }
+            ],
+            "width": 4
+          }
+        ]
+      }
+    },
+    {
+      "key": "c6_root",
+      "name": "C6 nerve root",
+      "system": "nerve",
+      "fma": ["FMA6458"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Brachial_plexus",
+          "https://teachmeanatomy.info/upper-limb/nerves/brachial-plexus/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "out between the fifth cervical vertebra and the sixth cervical vertebra",
+                "at": [-20.7, -75.1, 1404.8],
+                "lies": {
+                  "below": ["fifth cervical vertebra"]
+                }
+              },
+              {
+                "is": "between the scalenus anterior and the scalenus medius",
+                "at": [-36.1, -86.5, 1386.3],
+                "lies": {
+                  "behind": ["right scalenus anterior"]
+                }
+              },
+              {
+                "is": "the upper trunk, over the first rib, clear of the scalenes",
+                "at": [-56.7, -86.1, 1361.9],
+                "lies": {
+                  "above": ["right first rib"]
+                }
+              }
+            ],
+            "width": 4
+          }
+        ]
+      }
+    },
+    {
+      "key": "c7_root",
+      "name": "C7 nerve root",
+      "system": "nerve",
+      "fma": ["FMA6460"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Brachial_plexus",
+          "https://teachmeanatomy.info/upper-limb/nerves/brachial-plexus/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "out between the sixth cervical vertebra and the seventh cervical vertebra",
+                "at": [-20.7, -72.5, 1391.5],
+                "lies": {
+                  "below": ["sixth cervical vertebra"]
+                }
+              },
+              {
+                "is": "between the scalenus anterior and the scalenus medius",
+                "at": [-36.4, -84.5, 1375.1],
+                "lies": {
+                  "behind": ["right scalenus anterior"]
+                }
+              },
+              {
+                "is": "the middle trunk, over the first rib, clear of the scalenes",
+                "at": [-56.7, -87.6, 1355.4],
+                "lies": {
+                  "above": ["right first rib"]
+                }
+              }
+            ],
+            "width": 4
+          }
+        ]
+      }
+    },
+    {
+      "key": "c8_root",
+      "name": "C8 nerve root",
+      "system": "nerve",
+      "fma": ["FMA6462"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Brachial_plexus",
+          "https://teachmeanatomy.info/upper-limb/nerves/brachial-plexus/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "out between the seventh cervical vertebra and the first thoracic vertebra",
+                "at": [-20.7, -68.5, 1377.9],
+                "lies": {
+                  "below": ["seventh cervical vertebra"]
+                }
+              },
+              {
+                "is": "between the scalenus anterior and the scalenus medius",
+                "at": [-43.8, -88.5, 1363.8],
+                "lies": {
+                  "behind": ["right scalenus anterior"]
+                }
+              },
+              {
+                "is": "the lower trunk, on the first rib, clear of the scalenes",
+                "at": [-56.7, -89.1, 1348.9],
+                "lies": {
+                  "above": ["right first rib"]
+                }
+              }
+            ],
+            "width": 4
+          }
+        ]
+      }
+    },
+    {
+      "key": "t1_root",
+      "name": "T1 nerve root",
+      "system": "nerve",
+      "fma": ["FMA6038"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Brachial_plexus",
+          "https://teachmeanatomy.info/upper-limb/nerves/brachial-plexus/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "out between the first thoracic vertebra and the second thoracic vertebra",
+                "at": [-20.7, -55, 1355.9],
+                "lies": {
+                  "below": ["first thoracic vertebra"]
+                }
+              },
+              {
+                "is": "up in front of the neck of the first rib",
+                "at": [-34.7, -82.4, 1355.7],
+                "lies": {
+                  "before": ["right first rib"]
+                }
+              },
+              {
+                "is": "between the scalenus anterior and the scalenus medius",
+                "at": [-47.8, -89.1, 1353.4],
+                "lies": {
+                  "behind": ["right scalenus anterior"]
+                }
+              },
+              {
+                "is": "the lower trunk, on the first rib, clear of the scalenes",
+                "at": [-56.7, -89.1, 1348.9],
+                "lies": {
+                  "above": ["right first rib"]
+                }
+              }
+            ],
+            "width": 4
+          }
+        ]
+      }
+    },
+    {
+      "key": "upper_trunk",
+      "name": "Upper trunk",
+      "system": "nerve",
+      "fma": ["FMA65361"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Brachial_plexus",
+          "https://teachmeanatomy.info/upper-limb/nerves/brachial-plexus/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "the upper trunk, over the first rib, clear of the scalenes",
+                "at": [-56.7, -86.1, 1361.9],
+                "lies": {
+                  "above": ["right first rib"]
+                }
+              },
+              {
+                "is": "behind the subclavian artery, toward the collarbone",
+                "at": [-70.7, -90.8, 1358.5]
+              }
+            ],
+            "width": 5.5
+          }
+        ]
+      }
+    },
+    {
+      "key": "middle_trunk",
+      "name": "Middle trunk",
+      "system": "nerve",
+      "fma": ["FMA65365"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Brachial_plexus",
+          "https://teachmeanatomy.info/upper-limb/nerves/brachial-plexus/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "the middle trunk, over the first rib, clear of the scalenes",
+                "at": [-56.7, -87.6, 1355.4],
+                "lies": {
+                  "above": ["right first rib"]
+                }
+              },
+              {
+                "is": "behind the subclavian artery, toward the collarbone",
+                "at": [-70.7, -92.3, 1352]
+              }
+            ],
+            "width": 5.5
+          }
+        ]
+      }
+    },
+    {
+      "key": "lower_trunk",
+      "name": "Lower trunk",
+      "system": "nerve",
+      "fma": ["FMA65363"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Brachial_plexus",
+          "https://teachmeanatomy.info/upper-limb/nerves/brachial-plexus/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "the lower trunk, on the first rib, clear of the scalenes",
+                "at": [-56.7, -89.1, 1348.9],
+                "lies": {
+                  "above": ["right first rib"]
+                }
+              },
+              {
+                "is": "behind the subclavian artery, toward the collarbone",
+                "at": [-70.7, -93.8, 1345.5]
+              }
+            ],
+            "width": 5.5
+          }
+        ]
+      }
+    },
+    {
+      "key": "lateral_cord",
+      "name": "Lateral cord",
+      "system": "nerve",
+      "fma": ["FMA45238"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Brachial_plexus",
+          "https://teachmeanatomy.info/upper-limb/nerves/brachial-plexus/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "above the axillary artery, on its outer side",
+                "at": [-98.7, -99.9, 1332.9]
+              },
+              {
+                "is": "above the axillary artery, on its outer side",
+                "at": [-122.7, -98.9, 1322.9]
+              }
+            ],
+            "width": 5
+          },
+          {
+            "through": [
+              {
+                "is": "behind the subclavian artery, toward the collarbone",
+                "at": [-70.7, -90.8, 1358.5]
+              },
+              {
+                "is": "under the collarbone, behind the artery",
+                "at": [-87.7, -91.4, 1333.9],
+                "lies": {
+                  "below": ["right clavicle"]
+                }
+              },
+              {
+                "is": "above the axillary artery, on its outer side",
+                "at": [-98.7, -99.9, 1332.9]
+              }
+            ],
+            "width": 3.5
+          },
+          {
+            "through": [
+              {
+                "is": "behind the subclavian artery, toward the collarbone",
+                "at": [-70.7, -92.3, 1352]
+              },
+              {
+                "is": "under the collarbone, behind the artery",
+                "at": [-87.7, -91.4, 1333.9],
+                "lies": {
+                  "below": ["right clavicle"]
+                }
+              },
+              {
+                "is": "above the axillary artery, on its outer side",
+                "at": [-98.7, -99.9, 1332.9]
+              }
+            ],
+            "width": 3.5
+          }
+        ]
+      }
+    },
+    {
+      "key": "posterior_cord",
+      "name": "Posterior cord",
+      "system": "nerve",
+      "fma": ["FMA45242"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Brachial_plexus",
+          "https://teachmeanatomy.info/upper-limb/nerves/brachial-plexus/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "behind the axillary artery",
+                "at": [-98.7, -86.9, 1327.9]
+              },
+              {
+                "is": "behind the axillary artery",
+                "at": [-124.7, -86, 1316.6]
+              }
+            ],
+            "width": 5.5
+          },
+          {
+            "through": [
+              {
+                "is": "behind the subclavian artery, toward the collarbone",
+                "at": [-70.7, -90.8, 1358.5]
+              },
+              {
+                "is": "under the collarbone, behind the artery",
+                "at": [-87.7, -88.4, 1330.9],
+                "lies": {
+                  "below": ["right clavicle"]
+                }
+              },
+              {
+                "is": "behind the axillary artery",
+                "at": [-98.7, -86.9, 1327.9]
+              }
+            ],
+            "width": 3.5
+          },
+          {
+            "through": [
+              {
+                "is": "behind the subclavian artery, toward the collarbone",
+                "at": [-70.7, -92.3, 1352]
+              },
+              {
+                "is": "under the collarbone, behind the artery",
+                "at": [-87.7, -88.4, 1330.7],
+                "lies": {
+                  "below": ["right clavicle"]
+                }
+              },
+              {
+                "is": "behind the axillary artery",
+                "at": [-98.7, -86.9, 1327.9]
+              }
+            ],
+            "width": 3.5
+          },
+          {
+            "through": [
+              {
+                "is": "behind the subclavian artery, toward the collarbone",
+                "at": [-70.7, -93.8, 1345.5]
+              },
+              {
+                "is": "under the collarbone, behind the artery",
+                "at": [-87.7, -88.4, 1330.5],
+                "lies": {
+                  "below": ["right clavicle"]
+                }
+              },
+              {
+                "is": "behind the axillary artery",
+                "at": [-98.7, -86.9, 1327.9]
+              }
+            ],
+            "width": 3.5
+          }
+        ]
+      }
+    },
+    {
+      "key": "medial_cord",
+      "name": "Medial cord",
+      "system": "nerve",
+      "fma": ["FMA45240"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Brachial_plexus",
+          "https://teachmeanatomy.info/upper-limb/nerves/brachial-plexus/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "below the axillary artery, on its inner side",
+                "at": [-98.7, -92.9, 1319.9]
+              },
+              {
+                "is": "below the axillary artery, on its inner side",
+                "at": [-122.7, -91.9, 1309.9]
+              }
+            ],
+            "width": 5
+          },
+          {
+            "through": [
+              {
+                "is": "behind the subclavian artery, toward the collarbone",
+                "at": [-70.7, -93.8, 1345.5]
+              },
+              {
+                "is": "under the collarbone, behind the artery",
+                "at": [-87.7, -94.4, 1327.4],
+                "lies": {
+                  "below": ["right clavicle"]
+                }
+              },
+              {
+                "is": "below the axillary artery, on its inner side",
+                "at": [-98.7, -92.9, 1319.9]
+              }
+            ],
+            "width": 3.5
+          }
+        ]
+      }
+    },
+    {
+      "key": "musculocutaneous_nerve",
+      "name": "Musculocutaneous nerve",
+      "system": "nerve",
+      "fma": ["FMA37065"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Musculocutaneous_nerve",
+          "https://teachmeanatomy.info/upper-limb/nerves/musculocutaneous-nerve/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "above the axillary artery, on its outer side",
+                "at": [-122.7, -98.9, 1322.9]
+              },
+              {
+                "is": "outward, into the coracobrachialis",
+                "at": [-147, -96.1, 1293.5]
+              },
+              {
+                "is": "through the coracobrachialis",
+                "at": [-161.6, -83.2, 1250.5]
+              },
+              {
+                "is": "between the biceps and the brachialis",
+                "at": [-189.8, -80.9, 1173.6],
+                "lies": {
+                  "behind": ["short head of right biceps brachii"]
+                }
+              },
+              {
+                "is": "lower, between the biceps and the brachialis",
+                "at": [-223.1, -81.1, 1115.3],
+                "lies": {
+                  "behind": ["long head of right biceps brachii"],
+                  "before": ["right brachialis"]
+                }
+              },
+              {
+                "is": "out beside the biceps's tendon, to the skin of the forearm",
+                "at": [-222.7, -85.7, 1050.7],
+                "lies": {
+                  "lateral": ["long head of right biceps brachii"]
+                }
+              }
+            ],
+            "width": 4,
+            "end": 2.5
+          }
+        ]
+      }
+    },
+    {
+      "key": "axillary_nerve",
+      "name": "Axillary nerve",
+      "system": "nerve",
+      "fma": ["FMA37073"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Axillary_nerve",
+          "https://teachmeanatomy.info/upper-limb/nerves/axillary-nerve/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "behind the axillary artery",
+                "at": [-124.7, -86, 1316.6]
+              },
+              {
+                "is": "back through the quadrangular space, with the posterior circumflex humeral artery",
+                "at": [-152.7, -77.3, 1290.5]
+              },
+              {
+                "is": "out of the space, behind the humerus",
+                "at": [-157, -63.8, 1292.2]
+              },
+              {
+                "is": "behind the neck of the humerus",
+                "at": [-172.9, -60.9, 1292.2],
+                "lies": {
+                  "behind": ["right humerus"],
+                  "before": ["spinal part of right deltoid"]
+                }
+              },
+              {
+                "is": "on round it, under the deltoid",
+                "at": [-186.5, -64.3, 1292.2],
+                "lies": {
+                  "behind": ["right humerus"]
+                }
+              },
+              {
+                "is": "round to the deltoid, on the outer side of the humerus",
+                "at": [-193.5, -81, 1292.2],
+                "lies": {
+                  "lateral": ["right humerus"]
+                }
+              },
+              {
+                "is": "round the front of the neck of the humerus, under the deltoid",
+                "at": [-185.5, -90.9, 1292.2],
+                "lies": {
+                  "before": ["right humerus"]
+                }
+              },
+              {
+                "is": "on toward the deltoid's front edge",
+                "at": [-173.5, -92.6, 1292.2],
+                "lies": {
+                  "before": ["right humerus"],
+                  "behind": ["clavicular part of right deltoid"]
+                }
+              }
+            ],
+            "width": 4.5,
+            "end": 3
+          }
+        ]
+      }
+    },
+    {
+      "key": "radial_nerve",
+      "name": "Radial nerve",
+      "system": "nerve",
+      "fma": ["FMA37070"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Radial_nerve",
+          "https://teachmeanatomy.info/upper-limb/nerves/radial-nerve/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "behind the axillary artery",
+                "at": [-124.7, -86, 1316.6]
+              },
+              {
+                "is": "behind the axillary artery, in front of the teres major",
+                "at": [-146.1, -76.2, 1270.4],
+                "lies": {
+                  "behind": ["right axillary artery"]
+                }
+              },
+              {
+                "is": "back between the long and the medial heads of the triceps",
+                "at": [-172.4, -59.8, 1232],
+                "lies": {
+                  "before": ["long head of right triceps brachii"]
+                }
+              },
+              {
+                "is": "in the groove on the back of the humerus",
+                "at": [-193.3, -57.1, 1189],
+                "lies": {
+                  "behind": ["right humerus"],
+                  "before": ["lateral head of right triceps brachii"]
+                }
+              },
+              {
+                "is": "down the groove, toward the outer side",
+                "at": [-204.4, -54, 1152.1],
+                "lies": {
+                  "behind": ["right humerus"],
+                  "before": ["lateral head of right triceps brachii"]
+                }
+              },
+              {
+                "is": "through to the front, with the radial collateral artery",
+                "at": [-214.3, -52.5, 1103],
+                "lies": {
+                  "lateral": [
+                    "radial collateral branch of right deep brachial artery"
+                  ]
+                }
+              },
+              {
+                "is": "round the outer edge of the humerus",
+                "at": [-232.5, -53.8, 1081.4],
+                "lies": {
+                  "lateral": ["right humerus"]
+                }
+              },
+              {
+                "is": "in front of the outer knob of the elbow, between the brachialis and the brachioradialis",
+                "at": [-229.8, -80.7, 1056.9],
+                "lies": {
+                  "before": ["right humerus"]
+                }
+              },
+              {
+                "is": "where it divides, in front of the radius's head",
+                "at": [-227.4, -85.1, 1029.2]
+              }
+            ],
+            "width": 6,
+            "end": 4.5
+          }
+        ]
+      }
+    },
+    {
+      "key": "median_nerve",
+      "name": "Median nerve",
+      "system": "nerve",
+      "fma": ["FMA37067"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Median_nerve",
+          "https://teachmeanatomy.info/upper-limb/nerves/median-nerve/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "where its two roots meet, in front of the axillary artery",
+                "at": [-143.4, -89.2, 1281],
+                "lies": {
+                  "before": ["right axillary artery"]
+                }
+              },
+              {
+                "is": "down the arm, to the outer side of the brachial artery",
+                "at": [-160.5, -79.3, 1232],
+                "lies": {
+                  "lateral": ["right brachial artery"]
+                }
+              },
+              {
+                "is": "across the front of the artery, halfway down the arm",
+                "at": [-178.4, -80.9, 1173.6],
+                "lies": {
+                  "before": ["right brachial artery"]
+                }
+              },
+              {
+                "is": "to the inner side of the artery, above the elbow",
+                "at": [-189.1, -86.5, 1081.4],
+                "lies": {
+                  "medial": ["right brachial artery"]
+                }
+              },
+              {
+                "is": "in the crook of the elbow, to the inner side of the artery",
+                "at": [-200.6, -86.2, 1045],
+                "lies": {
+                  "medial": ["right brachial artery"]
+                }
+              },
+              {
+                "is": "between the two heads of the pronator teres",
+                "at": [-228.2, -89.9, 1003],
+                "lies": {
+                  "behind": ["humeral head of right pronator teres"]
+                }
+              },
+              {
+                "is": "halfway down the forearm, between the flexor digitorum superficialis and profundus",
+                "at": [-242.6, -97.4, 928.8],
+                "lies": {
+                  "behind": ["right flexor digitorum superficialis"],
+                  "before": ["right flexor digitorum profundus"]
+                }
+              },
+              {
+                "is": "low in the forearm, between the flexor digitorum superficialis and profundus",
+                "at": [-232.6, -114.1, 871.9],
+                "lies": {
+                  "behind": ["right flexor digitorum superficialis"],
+                  "before": ["right flexor digitorum profundus"]
+                }
+              },
+              {
+                "is": "above the wrist, between the tendons of the flexor carpi radialis and the flexor digitorum superficialis",
+                "at": [-249.6, -129.8, 827.4],
+                "lies": {
+                  "before": ["right pronator quadratus"]
+                }
+              },
+              {
+                "is": "through the carpal tunnel, under its roof and in front of the fingers' tendons",
+                "at": [-253.9, -137.3, 788.9],
+                "lies": {
+                  "behind": ["flexor retinaculum of right wrist"],
+                  "before": ["right capitate"]
+                }
+              },
+              {
+                "is": "in the palm, past the tunnel, where it divides",
+                "at": [-258.3, -138, 774.5]
+              }
+            ],
+            "width": 6,
+            "end": 5,
+            "flat": 0.6
+          },
+          {
+            "through": [
+              {
+                "is": "above the axillary artery, on its outer side",
+                "at": [-122.7, -98.9, 1322.9]
+              },
+              {
+                "is": "where its two roots meet, in front of the axillary artery",
+                "at": [-143.4, -89.2, 1281],
+                "lies": {
+                  "before": ["right axillary artery"]
+                }
+              }
+            ],
+            "width": 4
+          },
+          {
+            "through": [
+              {
+                "is": "below the axillary artery, on its inner side",
+                "at": [-122.7, -91.9, 1309.9]
+              },
+              {
+                "is": "where its two roots meet, in front of the axillary artery",
+                "at": [-143.4, -89.2, 1281],
+                "lies": {
+                  "before": ["right axillary artery"]
+                }
+              }
+            ],
+            "width": 4
+          },
+          {
+            "through": [
+              {
+                "is": "in the palm, past the tunnel, where it divides",
+                "at": [-258.3, -138, 774.5]
+              },
+              {
+                "is": "the recurrent branch, back to the ball of the thumb",
+                "at": [-291.5, -148.7, 782.5]
+              }
+            ],
+            "width": 2,
+            "end": 1.4
+          },
+          {
+            "through": [
+              {
+                "is": "in the palm, past the tunnel, where it divides",
+                "at": [-258.3, -138, 774.5]
+              },
+              {
+                "is": "along the thumb",
+                "at": [-302.2, -154.8, 773.2]
+              },
+              {
+                "is": "along the thumb",
+                "at": [-314.4, -168.8, 745.1]
+              }
+            ],
+            "width": 2.2,
+            "end": 1.4
+          },
+          {
+            "through": [
+              {
+                "is": "in the palm, past the tunnel, where it divides",
+                "at": [-258.3, -138, 774.5]
+              },
+              {
+                "is": "along the thumb side of the index finger",
+                "at": [-297.6, -149, 706.6]
+              },
+              {
+                "is": "along the thumb side of the index finger",
+                "at": [-308.1, -172.9, 677.1]
+              }
+            ],
+            "width": 2.2,
+            "end": 1.4
+          },
+          {
+            "through": [
+              {
+                "is": "in the palm, past the tunnel, where it divides",
+                "at": [-258.3, -138, 774.5]
+              },
+              {
+                "is": "beside the first common artery of the palm",
+                "at": [-273.5, -141.7, 738.3]
+              }
+            ],
+            "width": 2.6,
+            "end": 2.2
+          },
+          {
+            "through": [
+              {
+                "is": "beside the first common artery of the palm",
+                "at": [-273.5, -141.7, 738.3]
+              },
+              {
+                "is": "along the little-finger side of the index finger",
+                "at": [-276.2, -143.8, 727.3]
+              },
+              {
+                "is": "along the little-finger side of the index finger",
+                "at": [-287.6, -148.3, 696.6]
+              },
+              {
+                "is": "along the little-finger side of the index finger",
+                "at": [-302.3, -180, 666]
+              }
+            ],
+            "width": 2,
+            "end": 1.4
+          },
+          {
+            "through": [
+              {
+                "is": "beside the first common artery of the palm",
+                "at": [-273.5, -141.7, 738.3]
+              },
+              {
+                "is": "along the thumb side of the middle finger",
+                "at": [-275.3, -145.6, 726.9]
+              },
+              {
+                "is": "along the thumb side of the middle finger",
+                "at": [-278.2, -158.9, 693.2]
+              },
+              {
+                "is": "along the thumb side of the middle finger",
+                "at": [-282.9, -191.1, 659.4]
+              }
+            ],
+            "width": 2,
+            "end": 1.4
+          },
+          {
+            "through": [
+              {
+                "is": "in the palm, past the tunnel, where it divides",
+                "at": [-258.3, -138, 774.5]
+              },
+              {
+                "is": "beside the second common artery of the palm",
+                "at": [-256.3, -139.6, 737.6]
+              }
+            ],
+            "width": 2.6,
+            "end": 2.2
+          },
+          {
+            "through": [
+              {
+                "is": "beside the second common artery of the palm",
+                "at": [-256.3, -139.6, 737.6]
+              },
+              {
+                "is": "along the little-finger side of the middle finger",
+                "at": [-256.5, -145.6, 727]
+              },
+              {
+                "is": "along the little-finger side of the middle finger",
+                "at": [-264, -158.4, 693.5]
+              },
+              {
+                "is": "along the little-finger side of the middle finger",
+                "at": [-272.8, -189.3, 660]
+              }
+            ],
+            "width": 2,
+            "end": 1.4
+          },
+          {
+            "through": [
+              {
+                "is": "beside the second common artery of the palm",
+                "at": [-256.3, -139.6, 737.6]
+              },
+              {
+                "is": "along the thumb side of the ring finger",
+                "at": [-255.6, -146.5, 727.6]
+              },
+              {
+                "is": "along the thumb side of the ring finger",
+                "at": [-255.8, -157, 698.7]
+              },
+              {
+                "is": "along the thumb side of the ring finger",
+                "at": [-254.7, -186.9, 669.8]
+              }
+            ],
+            "width": 2,
+            "end": 1.4
+          }
+        ]
+      }
+    },
+    {
+      "key": "ulnar_nerve",
+      "name": "Ulnar nerve",
+      "system": "nerve",
+      "fma": ["FMA37320"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Ulnar_nerve",
+          "https://teachmeanatomy.info/upper-limb/nerves/ulnar-nerve/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "below the axillary artery, on its inner side",
+                "at": [-122.7, -91.9, 1309.9]
+              },
+              {
+                "is": "to the inner side of the axillary artery",
+                "at": [-137.1, -83.4, 1274.5],
+                "lies": {
+                  "medial": ["right axillary artery"]
+                }
+              },
+              {
+                "is": "down the arm, to the inner side of the brachial artery",
+                "at": [-149.5, -79.3, 1232],
+                "lies": {
+                  "medial": ["right brachial artery"]
+                }
+              },
+              {
+                "is": "through to the back of the arm, with the superior ulnar collateral artery",
+                "at": [-184.8, -70.7, 1112.2],
+                "lies": {
+                  "behind": ["right superior ulnar collateral artery"]
+                }
+              },
+              {
+                "is": "down the inner side of the triceps",
+                "at": [-182.1, -62.2, 1075.3],
+                "lies": {
+                  "behind": ["right superior ulnar collateral artery"]
+                }
+              },
+              {
+                "is": "behind the inner knob of the elbow, the medial epicondyle, in the cubital tunnel",
+                "at": [-185.1, -59.2, 1050.7],
+                "lies": {
+                  "behind": ["right humerus"]
+                }
+              },
+              {
+                "is": "past the elbow joint, with the posterior ulnar recurrent artery",
+                "at": [-188.8, -58.7, 1032.3],
+                "lies": {
+                  "before": ["right posterior ulnar recurrent artery"]
+                }
+              },
+              {
+                "is": "between the two heads of the flexor carpi ulnaris",
+                "at": [-189.1, -63, 1020.3],
+                "lies": {
+                  "medial": ["right ulna"]
+                }
+              },
+              {
+                "is": "halfway down the forearm, under the flexor carpi ulnaris and on the flexor digitorum profundus",
+                "at": [-208.2, -93.8, 928.8],
+                "lies": {
+                  "medial": ["right flexor digitorum profundus"]
+                }
+              },
+              {
+                "is": "low in the forearm, under the flexor carpi ulnaris and on the flexor digitorum profundus",
+                "at": [-225.5, -106.8, 871.9],
+                "lies": {
+                  "medial": ["right flexor digitorum profundus"]
+                }
+              },
+              {
+                "is": "above the wrist, to the little-finger side of the ulnar artery",
+                "at": [-234.3, -126.2, 829.9],
+                "lies": {
+                  "medial": ["right ulnar artery"]
+                }
+              },
+              {
+                "is": "over the retinaculum, beside the pisiform, into the hand",
+                "at": [-242.7, -134.9, 794.3],
+                "lies": {
+                  "lateral": ["right pisiform"]
+                }
+              }
+            ],
+            "width": 5.5,
+            "end": 4
+          },
+          {
+            "through": [
+              {
+                "is": "over the retinaculum, beside the pisiform, into the hand",
+                "at": [-242.7, -134.9, 794.3],
+                "lies": {
+                  "lateral": ["right pisiform"]
+                }
+              },
+              {
+                "is": "beside the third common artery of the palm",
+                "at": [-240.2, -146.7, 743.1]
+              }
+            ],
+            "width": 2.4,
+            "end": 2
+          },
+          {
+            "through": [
+              {
+                "is": "beside the third common artery of the palm",
+                "at": [-240.2, -146.7, 743.1]
+              },
+              {
+                "is": "along the little-finger side of the ring finger",
+                "at": [-239.6, -149.9, 733.7]
+              },
+              {
+                "is": "along the little-finger side of the ring finger",
+                "at": [-242.2, -160.9, 701.9]
+              },
+              {
+                "is": "along the little-finger side of the ring finger",
+                "at": [-246.8, -188.4, 670.2]
+              }
+            ],
+            "width": 2,
+            "end": 1.4
+          },
+          {
+            "through": [
+              {
+                "is": "beside the third common artery of the palm",
+                "at": [-240.2, -146.7, 743.1]
+              },
+              {
+                "is": "along the ring-finger side of the little finger",
+                "at": [-238.8, -149.9, 734.3]
+              },
+              {
+                "is": "along the ring-finger side of the little finger",
+                "at": [-232.4, -159.6, 707.6]
+              },
+              {
+                "is": "along the ring-finger side of the little finger",
+                "at": [-225.8, -179.2, 680.9]
+              }
+            ],
+            "width": 2,
+            "end": 1.4
+          },
+          {
+            "through": [
+              {
+                "is": "over the retinaculum, beside the pisiform, into the hand",
+                "at": [-242.7, -134.9, 794.3],
+                "lies": {
+                  "lateral": ["right pisiform"]
+                }
+              },
+              {
+                "is": "along the outer side of the little finger",
+                "at": [-228.9, -149.4, 741.6]
+              },
+              {
+                "is": "along the outer side of the little finger",
+                "at": [-220.9, -154.2, 714.9]
+              },
+              {
+                "is": "along the outer side of the little finger",
+                "at": [-217.6, -178.2, 683.7]
+              }
+            ],
+            "width": 2.2,
+            "end": 1.4
+          }
+        ]
+      }
+    },
+    {
+      "key": "axillary_artery",
+      "name": "Axillary artery",
+      "system": "artery",
+      "elements": ["FJ2268"],
+      "fma": ["FMA22655"]
+    },
+    {
+      "key": "scalenus_anterior",
+      "name": "Scalenus anterior",
+      "system": "muscle",
+      "elements": ["FJ1592"],
+      "fma": ["FMA13392"]
+    },
+    {
+      "key": "scalenus_medius",
+      "name": "Scalenus medius",
+      "system": "muscle",
+      "elements": ["FJ1593"],
+      "fma": ["FMA13390"]
+    },
+    {
+      "key": "c4",
+      "name": "C4 vertebra",
+      "system": "bone",
+      "elements": ["FJ3164"],
+      "fma": ["FMA12522"]
+    },
+    {
+      "key": "c5",
+      "name": "C5 vertebra",
+      "system": "bone",
+      "elements": ["FJ3167"],
+      "fma": ["FMA12523"]
+    },
+    {
+      "key": "c6",
+      "name": "C6 vertebra",
+      "system": "bone",
+      "elements": ["FJ3170"],
+      "fma": ["FMA12524"]
+    },
+    {
+      "key": "c7",
+      "name": "C7 vertebra",
+      "system": "bone",
+      "elements": ["FJ3172"],
+      "fma": ["FMA12525"]
+    },
+    {
+      "key": "t1",
+      "name": "T1 vertebra",
+      "system": "bone",
+      "elements": ["FJ3158"],
+      "fma": ["FMA9165"]
+    },
+    {
+      "key": "first_rib",
+      "name": "First rib",
+      "system": "bone",
+      "elements": ["FJ3334"],
+      "fma": ["FMA7857"]
+    },
+    {
+      "key": "scapula",
+      "name": "Shoulder blade (scapula)",
+      "system": "bone",
+      "elements": ["FJ3384"],
+      "fma": ["FMA13395"]
+    },
+    {
+      "key": "humerus",
+      "name": "Humerus (upper arm bone)",
+      "system": "bone",
+      "elements": ["FJ3368"],
+      "fma": ["FMA23130"]
+    }
+  ],
+  "lacks": [
+    "the collarbone, taken away, which the plexus passes under",
+    "the pectoral muscles",
+    "the plexus's smaller branches"
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

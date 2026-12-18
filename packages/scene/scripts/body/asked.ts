@@ -15,6 +15,8 @@
 import type { FigureSpec, PartSpec } from "../anatomy.ts";
 import type { Context, Figure, Structure, System } from "./common.ts";
 import { modelStructures, partOf, structuresUnder } from "./common.ts";
+import type { Nerve } from "./nerves.ts";
+import { nervesOf } from "./nerves.ts";
 
 const HEART = "hra-heart/3d-vh-m-heart.glb";
 const PLACENTA = "hra-placenta-full-term-female/3d-vh-f-placenta-full-term.glb";
@@ -68,7 +70,7 @@ const HAND_BONES = [
 ] as const;
 
 /** The shoulder, hip, thigh and ankle: what lies under, or beside. */
-function layers(of: Draw): Figure[] {
+function layers(of: Draw, nerve: Nerve): Figure[] {
   const cuff = [
     of("supraspinatus", "Supraspinatus (rotator cuff)", "muscle", [
       "right supraspinatus",
@@ -120,7 +122,7 @@ function layers(of: Draw): Figure[] {
       name: "hip_muscles_deep",
       spec: {
         title:
-          "The right hip's deep muscles, under the gluteus maximus, from behind",
+          "The right hip's deep muscles and the sciatic nerve, under the gluteus maximus, from behind",
         view: "back",
         width: 1000,
         regions: ["pelvis", "lower limb"],
@@ -131,6 +133,7 @@ function layers(of: Draw): Figure[] {
           clear: ["left", "right"],
         },
         parts: [
+          nerve("sciatic_nerve"),
           of("piriformis", "Piriformis", "muscle", ["right piriformis"]),
           of("gluteus_minimus", "Gluteus minimus", "muscle", [
             "right gluteus minimus",
@@ -152,7 +155,7 @@ function layers(of: Draw): Figure[] {
           femur,
         ],
         lacks: [
-          "the sciatic nerve, which leaves the pelvis under the piriformis",
+          "the gluteal, pudendal and posterior cutaneous nerves",
           "the gluteus maximus and medius, taken away",
         ],
       },
@@ -241,7 +244,7 @@ function layers(of: Draw): Figure[] {
 }
 
 /** The wrist's tunnel, whole and cut across. */
-function wrist(of: Draw): Figure[] {
+function wrist(of: Draw, nerve: Nerve): Figure[] {
   const bone = (key: string, name: string) =>
     of(key, name, "bone", [`right ${key}`]);
   const tendons = [
@@ -283,11 +286,12 @@ function wrist(of: Draw): Figure[] {
     bone("pisiform", "Pisiform"),
   ];
   const lacks = [
-    "the median nerve, which runs through the tunnel under its roof",
+    "the tendons' sheaths",
+    "the nerve swollen or pressed: this one is healthy",
   ];
   const at = {
     regions: ["upper limb"],
-    systems: ["muscular"],
+    systems: ["muscular", "nervous"],
   } as const;
   return [
     {
@@ -310,6 +314,7 @@ function wrist(of: Draw): Figure[] {
           clear: ["left", "right"],
         },
         parts: [
+          nerve("median_nerve"),
           ...tendons,
           ...far,
           ...near,
@@ -339,14 +344,14 @@ function wrist(of: Draw): Figure[] {
           margin: 4,
         },
         cut: {
-          parts: [...tendons, ...far].map((p) => p.key),
+          parts: ["median_nerve", ...[...tendons, ...far].map((p) => p.key)],
           at: 0,
           plane: -794,
           // The tendons' cut faces alone: past the plane, the muscles they
           // come from lean away behind the bones, and would show under them.
-          edge: tendons.map((p) => p.key),
+          edge: ["median_nerve", ...tendons.map((p) => p.key)],
         },
-        parts: [...tendons, ...far],
+        parts: [nerve("median_nerve"), ...tendons, ...far],
         lacks,
       },
     },
@@ -964,7 +969,7 @@ function disk(): Figure[] {
           ),
         ],
         lacks: [
-          "the nerve roots beside it, which a herniated disk presses on",
+          "the nerve roots beside it, which a herniated disk presses on (disk_nerves draws them)",
           "the vertebra and the spinal canal behind it",
         ],
       },
@@ -972,12 +977,13 @@ function disk(): Figure[] {
   ];
 }
 
-function figuresOf(ctx: Context): Figure[] {
+async function figuresOf(ctx: Context): Promise<Figure[]> {
+  const nerve = await nervesOf(ctx);
   const of: Draw = (key, name, system, terms, more) =>
     partOf(key, name, system, structuresUnder(ctx, terms), more);
   return [
-    ...layers(of),
-    ...wrist(of),
+    ...layers(of, nerve),
+    ...wrist(of, nerve),
     ...heart(of),
     ...placenta(),
     ...nose(of),
@@ -1007,6 +1013,10 @@ export const SYSTEM: System = {
     [
       /^left |of left |\(left\)$/,
       "its right is drawn, as the limbs and the neck are drawn from the right",
+    ],
+    [
+      /^(aortic|pulmonary) valve$/,
+      "the four-chamber cut passes the Atlas's by; heart_valves draws BodyParts3D's",
     ],
   ],
   terms: {

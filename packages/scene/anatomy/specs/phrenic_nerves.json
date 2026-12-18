@@ -1,0 +1,436 @@
+{
+  "title": "The phrenic nerves, from the neck past the heart to the diaphragm, from the front",
+  "view": "front",
+  "height": 1600,
+  "regions": ["neck", "thorax"],
+  "systems": ["nervous"],
+  "parts": [
+    {
+      "key": "right_phrenic_nerve",
+      "name": "Right phrenic nerve",
+      "system": "nerve",
+      "fma": ["FMA6192"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Phrenic_nerve",
+          "https://teachmeanatomy.info/neck/nerves/phrenic/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "out between the third cervical vertebra and the fourth cervical vertebra",
+                "at": [-26.7, -69.2, 1429.9]
+              },
+              {
+                "is": "forward round the scalenus anterior",
+                "at": [-33, -88.1, 1408.9]
+              },
+              {
+                "is": "onto the front of the scalenus anterior, where its roots meet",
+                "at": [-33.6, -93.8, 1395],
+                "lies": {
+                  "before": ["right scalenus anterior"]
+                }
+              },
+              {
+                "is": "down the front of the scalenus anterior",
+                "at": [-41.5, -98.7, 1364.7],
+                "lies": {
+                  "before": ["right scalenus anterior"]
+                }
+              },
+              {
+                "is": "behind the subclavian vein, into the chest",
+                "at": [-34.7, -108.6, 1346.2],
+                "lies": {
+                  "behind": ["right subclavian vein"]
+                }
+              },
+              {
+                "is": "down the side of the great vein",
+                "at": [-28.3, -114.9, 1295],
+                "lies": {
+                  "lateral": ["superior vena cava"]
+                }
+              },
+              {
+                "is": "over the right side of the heart, in front of the lung's root",
+                "at": [-37.6, -109.8, 1245],
+                "lies": {
+                  "lateral": ["wall of right atrium"]
+                }
+              },
+              {
+                "is": "down the side of the right atrium",
+                "at": [-35.5, -111.4, 1205],
+                "lies": {
+                  "lateral": ["wall of right atrium"]
+                }
+              },
+              {
+                "is": "to the diaphragm, beside the opening for the great vein",
+                "at": [-36.5, -111.4, 1189.7],
+                "lies": {
+                  "above": ["diaphragm"]
+                }
+              }
+            ],
+            "width": 3,
+            "end": 2.2
+          },
+          {
+            "through": [
+              {
+                "is": "out between the axis and the third cervical vertebra",
+                "at": [-25.7, -72.5, 1441.4]
+              },
+              {
+                "is": "down in front of the neck's side processes",
+                "at": [-35, -88.1, 1426.9]
+              },
+              {
+                "is": "forward round the scalenus anterior",
+                "at": [-33, -88.1, 1408.9]
+              }
+            ],
+            "width": 2
+          },
+          {
+            "through": [
+              {
+                "is": "out between the fourth cervical vertebra and the fifth cervical vertebra",
+                "at": [-26.7, -78.5, 1412.3]
+              },
+              {
+                "is": "onto the front of the scalenus anterior, where its roots meet",
+                "at": [-33.6, -93.8, 1395],
+                "lies": {
+                  "before": ["right scalenus anterior"]
+                }
+              }
+            ],
+            "width": 2
+          },
+          {
+            "through": [
+              {
+                "is": "to the diaphragm, beside the opening for the great vein",
+                "at": [-36.5, -111.4, 1189.7],
+                "lies": {
+                  "above": ["diaphragm"]
+                }
+              },
+              {
+                "is": "over the diaphragm",
+                "at": [-49.5, -118.4, 1192.8]
+              },
+              {
+                "is": "over the diaphragm",
+                "at": [-62.5, -125.4, 1192.7]
+              }
+            ],
+            "width": 1.8,
+            "end": 1.2
+          },
+          {
+            "through": [
+              {
+                "is": "to the diaphragm, beside the opening for the great vein",
+                "at": [-36.5, -111.4, 1189.7],
+                "lies": {
+                  "above": ["diaphragm"]
+                }
+              },
+              {
+                "is": "over the diaphragm",
+                "at": [-51.5, -104.4, 1191.8]
+              },
+              {
+                "is": "over the diaphragm",
+                "at": [-66.5, -97.4, 1191.1]
+              }
+            ],
+            "width": 1.8,
+            "end": 1.2
+          },
+          {
+            "through": [
+              {
+                "is": "to the diaphragm, beside the opening for the great vein",
+                "at": [-36.5, -111.4, 1189.7],
+                "lies": {
+                  "above": ["diaphragm"]
+                }
+              },
+              {
+                "is": "over the diaphragm",
+                "at": [-29.5, -120.4, 1187.8]
+              },
+              {
+                "is": "over the diaphragm",
+                "at": [-22.5, -129.4, 1186.3]
+              }
+            ],
+            "width": 1.8,
+            "end": 1.2
+          }
+        ]
+      }
+    },
+    {
+      "key": "left_phrenic_nerve",
+      "name": "Left phrenic nerve",
+      "system": "nerve",
+      "fma": ["FMA6193"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Phrenic_nerve",
+          "https://teachmeanatomy.info/neck/nerves/phrenic/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "out between the third cervical vertebra and the fourth cervical vertebra",
+                "at": [25.3, -68.5, 1429.1]
+              },
+              {
+                "is": "forward round the scalenus anterior",
+                "at": [31.7, -87.6, 1408.8]
+              },
+              {
+                "is": "onto the front of the scalenus anterior, where its roots meet",
+                "at": [32.4, -93.8, 1395],
+                "lies": {
+                  "before": ["left scalenus anterior"]
+                }
+              },
+              {
+                "is": "down the front of the scalenus anterior",
+                "at": [40.1, -98.7, 1364.6],
+                "lies": {
+                  "before": ["left scalenus anterior"]
+                }
+              },
+              {
+                "is": "behind the subclavian vein, into the chest",
+                "at": [33.3, -105.9, 1348.4],
+                "lies": {
+                  "behind": ["left subclavian vein"]
+                }
+              },
+              {
+                "is": "over the left side of the aorta's arch, in front of the vagus",
+                "at": [26.7, -112, 1300],
+                "lies": {
+                  "lateral": ["arch of aorta"]
+                }
+              },
+              {
+                "is": "over the left side of the heart, in front of the lung's root",
+                "at": [73.1, -124, 1235],
+                "lies": {
+                  "lateral": ["wall of ventricle"]
+                }
+              },
+              {
+                "is": "down the side of the left ventricle",
+                "at": [81.6, -135.7, 1205],
+                "lies": {
+                  "lateral": ["wall of ventricle"]
+                }
+              },
+              {
+                "is": "to the diaphragm, beside the tip of the heart",
+                "at": [83.6, -135.7, 1164.4],
+                "lies": {
+                  "above": ["diaphragm"]
+                }
+              }
+            ],
+            "width": 3,
+            "end": 2.2
+          },
+          {
+            "through": [
+              {
+                "is": "out between the axis and the third cervical vertebra",
+                "at": [24.3, -72.7, 1441.4]
+              },
+              {
+                "is": "down in front of the neck's side processes",
+                "at": [33.7, -87.6, 1426.8]
+              },
+              {
+                "is": "forward round the scalenus anterior",
+                "at": [31.7, -87.6, 1408.8]
+              }
+            ],
+            "width": 2
+          },
+          {
+            "through": [
+              {
+                "is": "out between the fourth cervical vertebra and the fifth cervical vertebra",
+                "at": [25.3, -78.4, 1412.3]
+              },
+              {
+                "is": "onto the front of the scalenus anterior, where its roots meet",
+                "at": [32.4, -93.8, 1395],
+                "lies": {
+                  "before": ["left scalenus anterior"]
+                }
+              }
+            ],
+            "width": 2
+          },
+          {
+            "through": [
+              {
+                "is": "to the diaphragm, beside the tip of the heart",
+                "at": [83.6, -135.7, 1164.4],
+                "lies": {
+                  "above": ["diaphragm"]
+                }
+              },
+              {
+                "is": "over the diaphragm",
+                "at": [96.6, -142.7, 1153.9]
+              },
+              {
+                "is": "over the diaphragm",
+                "at": [109.6, -149.7, 1130.7]
+              }
+            ],
+            "width": 1.8,
+            "end": 1.2
+          },
+          {
+            "through": [
+              {
+                "is": "to the diaphragm, beside the tip of the heart",
+                "at": [83.6, -135.7, 1164.4],
+                "lies": {
+                  "above": ["diaphragm"]
+                }
+              },
+              {
+                "is": "over the diaphragm",
+                "at": [98.6, -128.7, 1153.4]
+              },
+              {
+                "is": "over the diaphragm",
+                "at": [113.6, -121.7, 1132.4]
+              }
+            ],
+            "width": 1.8,
+            "end": 1.2
+          },
+          {
+            "through": [
+              {
+                "is": "to the diaphragm, beside the tip of the heart",
+                "at": [83.6, -135.7, 1164.4],
+                "lies": {
+                  "above": ["diaphragm"]
+                }
+              },
+              {
+                "is": "over the diaphragm",
+                "at": [76.6, -144.7, 1167.8]
+              },
+              {
+                "is": "over the diaphragm",
+                "at": [69.6, -153.7, 1169.7]
+              }
+            ],
+            "width": 1.8,
+            "end": 1.2
+          }
+        ]
+      }
+    },
+    {
+      "key": "diaphragm",
+      "name": "Diaphragm (the breathing muscle)",
+      "system": "muscle",
+      "elements": ["FJ3131"],
+      "fma": ["FMA13295"]
+    },
+    {
+      "key": "heart",
+      "name": "Heart",
+      "system": "organ",
+      "elements": ["FJ2428", "FJ2438", "FJ2439"],
+      "fma": ["FMA13884", "FMA9531", "FMA9457"]
+    },
+    {
+      "key": "aorta",
+      "name": "Aorta",
+      "system": "oxygenated",
+      "elements": ["FJ3411", "FJ3413"],
+      "fma": ["FMA3768", "FMA3736"]
+    },
+    {
+      "key": "superior_vena_cava",
+      "name": "Superior vena cava",
+      "system": "deoxygenated",
+      "elements": ["FJ3645"],
+      "fma": ["FMA4720"]
+    },
+    {
+      "key": "pulmonary_artery",
+      "name": "Pulmonary artery",
+      "system": "deoxygenated",
+      "elements": ["FJ2966"],
+      "fma": ["FMA8612"]
+    },
+    {
+      "key": "scalenus_anterior",
+      "name": "Scalenus anterior",
+      "system": "muscle",
+      "elements": ["FJ1570", "FJ1592"],
+      "fma": ["FMA13393", "FMA13392"]
+    },
+    {
+      "key": "c3",
+      "name": "C3 vertebra",
+      "system": "bone",
+      "elements": ["FJ3161"],
+      "fma": ["FMA12521"]
+    },
+    {
+      "key": "c4",
+      "name": "C4 vertebra",
+      "system": "bone",
+      "elements": ["FJ3164"],
+      "fma": ["FMA12522"]
+    },
+    {
+      "key": "c5",
+      "name": "C5 vertebra",
+      "system": "bone",
+      "elements": ["FJ3167"],
+      "fma": ["FMA12523"]
+    },
+    {
+      "key": "neck_bones",
+      "name": "The other bones of the neck",
+      "system": "bone",
+      "elements": ["FJ3170", "FJ3172", "FJ3176", "FJ3177"],
+      "fma": ["FMA12524", "FMA12525", "FMA12519", "FMA12520"]
+    }
+  ],
+  "lacks": [
+    "the lungs, the ribs and the great veins of the neck, taken away",
+    "the sac round the heart (the pericardium), which the nerves run on"
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

@@ -1,0 +1,248 @@
+{
+  "title": "The ulnar nerve behind the right elbow, the funny bone, from behind",
+  "view": "back",
+  "width": 1000,
+  "regions": ["upper limb"],
+  "systems": ["nervous"],
+  "clip": {
+    "parts": [],
+    "concepts": ["right anconeus"],
+    "margin": 30,
+    "clear": ["left", "right"]
+  },
+  "parts": [
+    {
+      "key": "ulnar_nerve",
+      "name": "Ulnar nerve",
+      "system": "nerve",
+      "fma": ["FMA37320"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Ulnar_nerve",
+          "https://teachmeanatomy.info/upper-limb/nerves/ulnar-nerve/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "below the axillary artery, on its inner side",
+                "at": [-122.7, -91.9, 1309.9]
+              },
+              {
+                "is": "to the inner side of the axillary artery",
+                "at": [-137.1, -83.4, 1274.5],
+                "lies": {
+                  "medial": ["right axillary artery"]
+                }
+              },
+              {
+                "is": "down the arm, to the inner side of the brachial artery",
+                "at": [-149.5, -79.3, 1232],
+                "lies": {
+                  "medial": ["right brachial artery"]
+                }
+              },
+              {
+                "is": "through to the back of the arm, with the superior ulnar collateral artery",
+                "at": [-184.8, -70.7, 1112.2],
+                "lies": {
+                  "behind": ["right superior ulnar collateral artery"]
+                }
+              },
+              {
+                "is": "down the inner side of the triceps",
+                "at": [-182.1, -62.2, 1075.3],
+                "lies": {
+                  "behind": ["right superior ulnar collateral artery"]
+                }
+              },
+              {
+                "is": "behind the inner knob of the elbow, the medial epicondyle, in the cubital tunnel",
+                "at": [-185.1, -59.2, 1050.7],
+                "lies": {
+                  "behind": ["right humerus"]
+                }
+              },
+              {
+                "is": "past the elbow joint, with the posterior ulnar recurrent artery",
+                "at": [-188.8, -58.7, 1032.3],
+                "lies": {
+                  "before": ["right posterior ulnar recurrent artery"]
+                }
+              },
+              {
+                "is": "between the two heads of the flexor carpi ulnaris",
+                "at": [-189.1, -63, 1020.3],
+                "lies": {
+                  "medial": ["right ulna"]
+                }
+              },
+              {
+                "is": "halfway down the forearm, under the flexor carpi ulnaris and on the flexor digitorum profundus",
+                "at": [-208.2, -93.8, 928.8],
+                "lies": {
+                  "medial": ["right flexor digitorum profundus"]
+                }
+              },
+              {
+                "is": "low in the forearm, under the flexor carpi ulnaris and on the flexor digitorum profundus",
+                "at": [-225.5, -106.8, 871.9],
+                "lies": {
+                  "medial": ["right flexor digitorum profundus"]
+                }
+              },
+              {
+                "is": "above the wrist, to the little-finger side of the ulnar artery",
+                "at": [-234.3, -126.2, 829.9],
+                "lies": {
+                  "medial": ["right ulnar artery"]
+                }
+              },
+              {
+                "is": "over the retinaculum, beside the pisiform, into the hand",
+                "at": [-242.7, -134.9, 794.3],
+                "lies": {
+                  "lateral": ["right pisiform"]
+                }
+              }
+            ],
+            "width": 5.5,
+            "end": 4
+          },
+          {
+            "through": [
+              {
+                "is": "over the retinaculum, beside the pisiform, into the hand",
+                "at": [-242.7, -134.9, 794.3],
+                "lies": {
+                  "lateral": ["right pisiform"]
+                }
+              },
+              {
+                "is": "beside the third common artery of the palm",
+                "at": [-240.2, -146.7, 743.1]
+              }
+            ],
+            "width": 2.4,
+            "end": 2
+          },
+          {
+            "through": [
+              {
+                "is": "beside the third common artery of the palm",
+                "at": [-240.2, -146.7, 743.1]
+              },
+              {
+                "is": "along the little-finger side of the ring finger",
+                "at": [-239.6, -149.9, 733.7]
+              },
+              {
+                "is": "along the little-finger side of the ring finger",
+                "at": [-242.2, -160.9, 701.9]
+              },
+              {
+                "is": "along the little-finger side of the ring finger",
+                "at": [-246.8, -188.4, 670.2]
+              }
+            ],
+            "width": 2,
+            "end": 1.4
+          },
+          {
+            "through": [
+              {
+                "is": "beside the third common artery of the palm",
+                "at": [-240.2, -146.7, 743.1]
+              },
+              {
+                "is": "along the ring-finger side of the little finger",
+                "at": [-238.8, -149.9, 734.3]
+              },
+              {
+                "is": "along the ring-finger side of the little finger",
+                "at": [-232.4, -159.6, 707.6]
+              },
+              {
+                "is": "along the ring-finger side of the little finger",
+                "at": [-225.8, -179.2, 680.9]
+              }
+            ],
+            "width": 2,
+            "end": 1.4
+          },
+          {
+            "through": [
+              {
+                "is": "over the retinaculum, beside the pisiform, into the hand",
+                "at": [-242.7, -134.9, 794.3],
+                "lies": {
+                  "lateral": ["right pisiform"]
+                }
+              },
+              {
+                "is": "along the outer side of the little finger",
+                "at": [-228.9, -149.4, 741.6]
+              },
+              {
+                "is": "along the outer side of the little finger",
+                "at": [-220.9, -154.2, 714.9]
+              },
+              {
+                "is": "along the outer side of the little finger",
+                "at": [-217.6, -178.2, 683.7]
+              }
+            ],
+            "width": 2.2,
+            "end": 1.4
+          }
+        ]
+      }
+    },
+    {
+      "key": "flexor_carpi_ulnaris",
+      "name": "Flexor carpi ulnaris",
+      "system": "muscle",
+      "elements": ["FJ1473", "FJ1518"],
+      "fma": ["FMA38617", "FMA38619"]
+    },
+    {
+      "key": "triceps",
+      "name": "Triceps",
+      "system": "muscle",
+      "elements": ["FJ1477", "FJ1479", "FJ1480"],
+      "fma": ["FMA37697", "FMA37699", "FMA37695"]
+    },
+    {
+      "key": "humerus",
+      "name": "Humerus (upper arm bone)",
+      "system": "bone",
+      "elements": ["FJ3368"],
+      "fma": ["FMA23130"]
+    },
+    {
+      "key": "ulna",
+      "name": "Ulna (forearm bone, little-finger side)",
+      "system": "bone",
+      "elements": ["FJ3391"],
+      "fma": ["FMA23467"]
+    },
+    {
+      "key": "radius",
+      "name": "Radius (forearm bone, thumb side)",
+      "system": "bone",
+      "elements": ["FJ3349"],
+      "fma": ["FMA23464"]
+    }
+  ],
+  "lacks": [
+    "the band that roofs the cubital tunnel",
+    "the other muscles of the arm and forearm"
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}
