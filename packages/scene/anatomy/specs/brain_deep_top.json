@@ -79,14 +79,14 @@
     },
     {
       "key": "right_hippocampus",
-      "name": "Right hippocampus",
+      "name": "Right hippocampus (forms new memories)",
       "system": "hippocampus",
       "elements": ["FJ1807"],
       "fma": ["FMA72713"]
     },
     {
       "key": "left_hippocampus",
-      "name": "Left hippocampus",
+      "name": "Left hippocampus (forms new memories)",
       "system": "hippocampus",
       "elements": ["FJ1759"],
       "fma": ["FMA72714"]

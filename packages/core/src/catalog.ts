@@ -811,6 +811,11 @@ export interface Query {
   readonly asName: string;
   /** Every word that says something, those for a side and a view too. */
   readonly said: readonly string[];
+  /**
+   * The words it has in capitals among others that aren't, as "why the ACL
+   * tears" does: each is a name, and a figure without it is of something else.
+   */
+  readonly capitals?: readonly string[];
 }
 
 /**
@@ -938,8 +943,12 @@ export function parseQuery(text: string): Query {
     words.push([w, ...singulars(w), ...ies, ...(ALSO[w] ?? [])]);
     many ||= plural(w);
   }
+  const capitals = /[a-z]/.test(text)
+    ? (text.match(/\b[A-Z]{2,}\b/g) ?? []).map((w) => w.toLowerCase())
+    : [];
   return {
     words,
+    ...(capitals.length === 0 ? {} : { capitals }),
     ...(side === undefined ? {} : { side }),
     ...(view === undefined ? {} : { view }),
     ...(places.length === 0 ? {} : { places }),
@@ -1204,9 +1213,14 @@ function namedParts(
   return wholly && named.size === 0 ? [...words.keys()] : [...named];
 }
 
-/** The words of a part's own key and name. */
+/**
+ * The words of a part's own key and name, but not those for the side it
+ * lies on: the radius, the "forearm bone, thumb side", is no bone of the
+ * thumb.
+ */
 function ownWords(p: CatalogEntry["parts"][number]): string[] {
-  return wordsOf(`${p.key.replace(/_/g, " ")} ${nameAndClause(p.name)[0]}`);
+  const name = nameAndClause(p.name)[0].replace(/\S+ side\b/g, " ");
+  return wordsOf(`${p.key.replace(/_/g, " ")} ${name}`);
 }
 
 /**
@@ -1704,6 +1718,18 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
   }
   if (e.standing === "draft") {
     score -= 1;
+  }
+  // Something else, by the half of it: whatever it has of "ACL tear", the
+  // eye's tear glands are none of the ACL.
+  const all = Object.values(words).flat();
+  if (
+    (q.capitals ?? []).some(
+      (w) =>
+        !all.some((x) => whole(x, w)) &&
+        !stems(w).some((x) => conditions.words.has(x)),
+    )
+  ) {
+    score /= 2;
   }
   return groups === 0 && score <= 0 ? 0 : Math.max(score, 0.001);
 }

@@ -1,0 +1,50 @@
+{
+  "title": "The tailbone (coccyx), the end of the spine, from behind",
+  "view": "back",
+  "width": 1000,
+  "glb": "hra-pelvis-female/3d-vh-f-pelvis.glb",
+  "clip": {
+    "parts": ["sacrum", "coccyx"],
+    "margin": 8
+  },
+  "parts": [
+    {
+      "key": "coccyx",
+      "name": "Tailbone (coccyx)",
+      "system": "bone",
+      "nodes": ["VH_F_coccyx"],
+      "fma": ["FMA20229"]
+    },
+    {
+      "key": "sacrum",
+      "name": "Sacrum",
+      "system": "bone",
+      "nodes": ["VH_F_sacrum"],
+      "fma": ["FMA16202"]
+    },
+    {
+      "key": "joint",
+      "name": "Joint of the sacrum and the tailbone",
+      "system": "cartilage",
+      "meet": {
+        "parts": ["sacrum", "coccyx"],
+        "within": 4
+      },
+      "fma": ["FMA16210"]
+    }
+  ],
+  "lacks": [
+    "the hip bones beside the sacrum, taken away",
+    "the ligaments across the joint of the sacrum and the tailbone",
+    "the muscles that fasten to the tailbone (pelvic_floor_muscles_top draws them)"
+  ],
+  "regions": ["pelvis", "back"],
+  "systems": ["skeletal"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

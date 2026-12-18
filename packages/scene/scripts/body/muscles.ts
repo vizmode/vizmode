@@ -6,7 +6,8 @@
  * muscle organ"). Its left muscles are its right's mirrors: each left
  * mesh is a right one's file with an M, mirrored about x = 0, so the
  * muscles are drawn from the right alone, on the right's bones, and the
- * figures say so. A muscle the source has only as heads or parts (the
+ * figures say so. The pelvic floor's are drawn on both sides, as they
+ * are a floor only together, and its figures say the left is a mirror. A muscle the source has only as heads or parts (the
  * biceps, the deltoid, the gastrocnemius …) is one part, as a patient
  * names it; the named muscles of a group (the quadriceps' four, the
  * levator ani's three) stay their own.
@@ -412,17 +413,92 @@ const REGIONS: readonly {
     on: [CHEST, GIRDLE, CERVICAL, THORACIC, LUMBAR, PELVIS],
     filed: ["thorax", "abdomen"],
   },
-  {
-    name: "pelvic_floor_muscles",
-    title: "The pelvic floor's muscles, the right side",
-    // From below, the sling reads as one; from above, the sacrum covers
-    // its back half and the right half alone reads as a scrap.
-    views: [["", "bottom", "from below"]],
-    draws: ["pelvic floor"],
-    on: [PELVIS],
-    filed: ["pelvis"],
-  },
 ];
+
+/**
+ * The pelvic floor, both sides: from below, where the puborectalis loops
+ * behind the rectum, and from above, where the rest is spread from bone to
+ * bone. The sacrum would cover the half of it from above, so the bones are
+ * cut across over it, and the rectum where it goes through.
+ */
+function pelvicFloor(ctx: Context, all: readonly Structure[]): Figure[] {
+  const of = (
+    key: string,
+    name: string,
+    system: string,
+    ...terms: readonly string[]
+  ) => partOf(key, name, system, structuresUnder(ctx, terms));
+  const floor = ["coccygeus", "iliococcygeus", "pubococcygeus", "puborectalis"];
+  const muscles = floor.map((kind) =>
+    partOf(
+      kind,
+      capital(kind),
+      "muscle",
+      all.filter((s) => s.kind === kind),
+    ),
+  );
+  const bones = [
+    // The source's one mesh of it narrows to the tailbone's own shape.
+    of("sacrum", "Sacrum, ending in the tailbone", "bone", "sacrum"),
+    of("hip_bone", "Hip bones", "bone", "hip bone"),
+  ];
+  const arch = of(
+    "tendinous_arch",
+    "Tendinous arch, the floor's edge on the pelvis's wall",
+    "tendon",
+    "tendinous arch of levator ani",
+  );
+  const rectum = of("rectum", "Rectum", "colon", "rectum");
+  const through =
+    "what passes through the gap in front of the rectum: the urethra, and in a woman the vagina";
+  const mirror =
+    "the left side's own muscles: in the model they are the right's, mirrored";
+  const filed = { regions: ["pelvis"], systems: ["muscular"] };
+  return [
+    {
+      name: "pelvic_floor_muscles",
+      spec: {
+        title: "The pelvic floor's muscles, from below",
+        view: "bottom",
+        width: 1200,
+        // Framed on the pelvis: a box round the floor cuts it square.
+        clip: { parts: ["hip_bone", "sacrum"], margin: 8 },
+        parts: [
+          ...muscles,
+          of("external_anal_sphincter", LAY[RING]!, "muscle", RING),
+          arch,
+          rectum,
+          ...bones,
+        ],
+        lacks: [through, mirror, "the muscles and skin below the floor"],
+        ...filed,
+      },
+    },
+    {
+      name: "pelvic_floor_muscles_top",
+      spec: {
+        title:
+          "The pelvic floor's muscles, a sling across the bottom of the pelvis, from above, the bones over it cut away",
+        view: "top",
+        width: 1200,
+        clip: { parts: floor, margin: 52 },
+        cut: {
+          parts: ["sacrum", "hip_bone", "rectum"],
+          at: 0,
+          plane: 828,
+          planes: { rectum: 786 },
+        },
+        parts: [...muscles, arch, rectum, ...bones],
+        lacks: [
+          through,
+          mirror,
+          "the bladder, and the womb or the prostate, which rest on it",
+        ],
+        ...filed,
+      },
+    },
+  ];
+}
 
 /** The right's bones and the midline's right half, keyed as the skeleton keys them. */
 function boneParts(bones: readonly Bone[]): PartSpec[] {
@@ -567,15 +643,8 @@ export const SYSTEM: System = {
             view,
             width: r.width ?? 1000,
             midline: MIDLINE,
-            // The pelvic floor lies within the pelvis: framed on the
-            // pelvis's half, as a box round the floor cuts it square.
             clip: {
-              parts: [
-                ...parts.map((p) => p.key),
-                ...(r.draws.includes("pelvic floor")
-                  ? ["hip_bone", "sacrum"]
-                  : []),
-              ],
+              parts: parts.map((p) => p.key),
               margin: 8,
               ...(r.clear === undefined ? {} : { clear: r.clear }),
             },
@@ -596,7 +665,7 @@ export const SYSTEM: System = {
         });
       }
     }
-    return figures;
+    return [...figures, ...pelvicFloor(ctx, all)];
   },
   leftOut: [
     [

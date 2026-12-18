@@ -1622,7 +1622,7 @@ So the measure is 121 found, 21 with another first, 11 without a part and 8 not 
 
 Then a neuron came, as a cell and no figure of the body (notebooks/assets.md, "a neuron and its synapse"). It is the first answer to "how nerves carry signals", so the measure is 122 found, 21 with another first, 11 without a part and 7 not drawn.
 
-**Twenty structures are offered by no figure now,** where before each was offered only as a sliver: the tailbone as a part of its own (`female_reproductive`, 0.67), the pubococcygeus, the two commissures of the brain, the ciliary ganglion, the perineal muscles, the transversus thoracis, six small muscles of the back and neck, three of the foot, and four small vessels. Each wants a figure from the side it can be seen, and that is the list to draw next from what we have.
+**Twenty structures are offered by no figure now** (eighteen since the tailbone and the pubococcygeus were drawn, below), where before each was offered only as a sliver: the tailbone as a part of its own (`female_reproductive`, 0.67), the pubococcygeus, the two commissures of the brain, the ciliary ganglion, the perineal muscles, the transversus thoracis, six small muscles of the back and neck, three of the foot, and four small vessels. Each wants a figure from the side it can be seen, and that is the list to draw next from what we have.
 
 **The forearm's labels.** `forearm_muscles` offers 38 parts now, not 47, and all 38 fit with no fault, 2 wide at a text size of 0.26, by the everyday half of each name. `forearm_muscles_back` offers 44, not 49, and they don't: at best, at 0.22, two leaders still cross. It is named by its muscles and three long bones, as before.
 
@@ -1681,3 +1681,63 @@ pnpm --filter @vizmode/scene redraw   # every figure, under 5 minutes; needs the
 ```
 
 It draws all of them and names those that changed. The code's digest is of its tokens, in every module the three commands import from `scripts/`, so a comment, a type or a line's length needs no redraw, and any other edit does, if only to show that it changes nothing. It can't see a change to the sources, whose releases are fixed, or in what Node computes. The test also holds every offered figure to have each part its spec names, which would have caught this. Two specs kept by hand, `heart_inside` and `lungs`, named four parts that never showed; they no longer do, and draw the same to the byte.
+
+## 2026-12-18: the pelvic floor, the tailbone, and the questions another figure answered first (#240)
+
+### Two things drawn to be seen
+
+**The pelvic floor** was the right half from below, where the pubococcygeus is an edge between its neighbors. A floor is seen whole, so it is drawn on both sides now, twice:
+
+- `pelvic_floor_muscles_top`, from above, the bones cut across over it: the sling from the pubic bones to the tailbone, the gap in its middle and the rectum through the gap. The pubococcygeus shows at 313 times the least area, the iliococcygeus 100, the coccygeus 40, the puborectalis 10.
+- `pelvic_floor_muscles`, from below, with the anal sphincter: the puborectalis at 135 and the iliococcygeus at 124. The pubococcygeus is offered there again at 1.2 times the least, both sides counted, so it is barely seen. The view from above is the one to point at it in.
+
+The model's left muscles are its right's mirrored, which both figures say in `lacks`. The other muscle figures stay the right's alone. BodyParts3D's sacrum ends in the tailbone's shape and has no separate coccyx, so these two name it "Sacrum, ending in the tailbone".
+
+**The tailbone** is the Human Reference Atlas's, whose female pelvis has a coccyx of its own: `tailbone`, the sacrum and coccyx from behind, and `tailbone_side`, the pelvis from the right with the near hip bone taken away, the tailbone curving forward above the sit bones. The joint between them is the surface within 4 mm of both, as the other joints are. "What the tailbone is" and "why my tailbone hurts" find the first. "Coccydynia" is a condition now (MONDO:0022792, "pain in and around the coccyx").
+
+### "The names of the muscles"
+
+`muscles` scores 34.5, and `muscles_side` and `muscles_back` both 33.4. The front leads because a plain request is for the front, and because a figure named for its view answers a name that says no view a little less. The side and back tie on every count, so their order says nothing. All three come in one answer. The list a student wants is the front and the back together, and the guide says so now. No one figure has every muscle, so it was the question's expectation that was wrong: it asked for the gluteus maximus in the first figure. It expects the pair now, `muscles` and `muscles_back` in the one answer with a figure of the two first, and between them the pectoralis major, seen only from the front, and the gluteus maximus, only from behind. It is the one question of the 161 marked `together`.
+
+### The 20 others
+
+| question | first, before | judgment | now |
+| --- | --- | --- | --- |
+| why the ACL tears | `tear_system` | ranking wrong: the eye's tears | first, by rule 1 |
+| what arthritis in the thumb is | `forearm_side` | ranking wrong: the radius is a "forearm bone, thumb side" | first, by rule 2 |
+| what a hole in the heart is | `heart` | ranking wrong: the condition was not in the table | first: MONDO:0002078, "holes in the heart", at the two septa |
+| what atrial fibrillation is | `heart_chambers` | serves in part: where, and not what misfires. Its term calls it a "heart conduction disease" and the table had only the atria | first: filed at the two nodes as well |
+| how the brain makes memories | `brain_inside` | ranking wrong: no entry said "memories" | first: "Hippocampus (forms new memories)" |
+| where cerebrospinal fluid flows | `eye_front_inside` | ranking wrong: the ventricles' titles never named the fluid | first: they do |
+| how the kidneys filter blood | `kidneys` | serves in part: no filter in it. The corpuscle's title said neither "kidney" nor "filters" | first: it does, and the nephron's says "kidney" |
+| how we breathe | `bronchial_tree` | serves in part: the airways, no diaphragm | as it was |
+| what sleep apnea is | `throat_side` | serves in part: the tongue and throat, not the airway they close | as it was, 0.8 behind |
+| what a detached retina is | `retina` | serves in part: the retina as a doctor sees it, not its layer lifting | as it was |
+| what cirrhosis of the liver is | `liver_segments_back` | serves in part: the liver, divided as a surgeon does | as it was: eight parts at the site count for more than the one |
+| what knee osteoarthritis is | `knee_menisci` | serves in part: the shin's cartilage and the menisci, not the gap narrowing | as it was |
+| what a bunion is | `foot_inner` | serves in part: the joint, where the toe's turn doesn't show | as it was, 0.2 behind |
+| what a vasectomy is | `prostate` | serves in part: both vasa, not where they are cut | as it was, 0.2 behind |
+| what an aortic aneurysm is | `heart_back` | serves in part: the aorta in the chest, where fewer form than in the belly | as it was |
+| what spinal stenosis is | `atlas_axis` | ranking wrong: the canal at the top of the neck, not where it narrows | as it was: no rule found |
+| the difference between arteries and veins | `pulmonary_vessels` | ranking wrong, and a figure missing: it is the one place veins carry the red blood. The body's two are in two figures | as it was |
+| what trigger finger is | `carpal_tunnel` | a figure is missing: the fingers' tendons and their sheaths | as it was |
+| how fingers bend | `carpal_tunnel` | the same figure is missing | as it was |
+| what whiplash is | nothing found | ranking wrong: `cervical_spine_side` serves it. No term of the four ontologies is named whiplash, so the table can't have it | as it was |
+
+**Two rules of search changed,** each over any query:
+
+1. *A word in capitals among words that aren't is a name.* A figure that has it nowhere, nor in a condition at its site, is of something else, and what else it matches counts half. Typed all in small letters, "acl tear" still finds the tear system first.
+2. *The side a part lies on is not the part.* "Thumb side", "little-finger side" and "the baby's side" are no longer words of the part's name for search.
+
+**Tried and left.** That a figure named for something other than the condition's site loses what it gains by being about it: two better, six worse. That a title naming the site puts a figure first: it mends the aortic aneurysm and puts scoliosis, atrial fibrillation and a collapsed lung wrong.
+
+### The measure again
+
+| first answer                                        | before | after | held out, before | after |
+| --------------------------------------------------- | -----: | ----: | ---------------: | ----: |
+| found: the figure, with every part                  |    122 |   131 |               29 |    29 |
+| found, but another figure came first                |     21 |    13 |               13 |    13 |
+| drawn, but without a part the explanation points at |     11 |    10 |                2 |     2 |
+| not drawn                                           |      7 |     7 |                1 |     1 |
+
+Both columns have the neuron. Seven of the nine gained are above, one is the pelvic floor, and one is the muscles' names, where what the question expects changed and not the answer. The held-out questions don't move, so the gain is in what these questions asked, not in the search at large: five of the seven are a title, a name or a condition that was missing. On the animals' questions "how a seahorse dad has babies" comes first by rule 2, 147 of 216, and one more of their 45 held out, 30.

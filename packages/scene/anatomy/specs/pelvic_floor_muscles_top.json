@@ -1,0 +1,89 @@
+{
+  "title": "The pelvic floor's muscles, a sling across the bottom of the pelvis, from above, the bones over it cut away",
+  "view": "top",
+  "width": 1200,
+  "clip": {
+    "parts": ["coccygeus", "iliococcygeus", "pubococcygeus", "puborectalis"],
+    "margin": 52
+  },
+  "cut": {
+    "parts": ["sacrum", "hip_bone", "rectum"],
+    "at": 0,
+    "plane": 828,
+    "planes": {
+      "rectum": 786
+    }
+  },
+  "parts": [
+    {
+      "key": "coccygeus",
+      "name": "Coccygeus",
+      "system": "muscle",
+      "elements": ["FJ1449M", "FJ2542", "FJ2547"],
+      "fma": ["FMA46444", "FMA46443"]
+    },
+    {
+      "key": "iliococcygeus",
+      "name": "Iliococcygeus",
+      "system": "muscle",
+      "elements": ["FJ1453M", "FJ2544", "FJ2549"],
+      "fma": ["FMA45859", "FMA45858"]
+    },
+    {
+      "key": "pubococcygeus",
+      "name": "Pubococcygeus",
+      "system": "muscle",
+      "elements": ["FJ1457M", "FJ2545", "FJ2550"],
+      "fma": ["FMA45855", "FMA45854"]
+    },
+    {
+      "key": "puborectalis",
+      "name": "Puborectalis",
+      "system": "muscle",
+      "elements": ["FJ1458M", "FJ2546", "FJ2551"],
+      "fma": ["FMA45857", "FMA45856"]
+    },
+    {
+      "key": "tendinous_arch",
+      "name": "Tendinous arch, the floor's edge on the pelvis's wall",
+      "system": "tendon",
+      "elements": ["FJ1465", "FJ2553", "FJ1465M", "FJ2552"],
+      "fma": ["FMA46442"]
+    },
+    {
+      "key": "rectum",
+      "name": "Rectum",
+      "system": "colon",
+      "elements": ["FJ2571"],
+      "fma": ["FMA14544"]
+    },
+    {
+      "key": "sacrum",
+      "name": "Sacrum, ending in the tailbone",
+      "system": "bone",
+      "elements": ["FJ3393"],
+      "fma": ["FMA16202"]
+    },
+    {
+      "key": "hip_bone",
+      "name": "Hip bones",
+      "system": "bone",
+      "elements": ["FJ3152", "FJ3288"],
+      "fma": ["FMA16586", "FMA16587"]
+    }
+  ],
+  "lacks": [
+    "what passes through the gap in front of the rectum: the urethra, and in a woman the vagina",
+    "the left side's own muscles: in the model they are the right's, mirrored",
+    "the bladder, and the womb or the prostate, which rest on it"
+  ],
+  "regions": ["pelvis"],
+  "systems": ["muscular"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

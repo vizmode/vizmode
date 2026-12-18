@@ -21,6 +21,8 @@ export interface Question {
   /** The figures that show it, from a view that does. None: not drawn. */
   readonly figures: readonly string[];
   readonly parts: readonly string[];
+  /** Its figures show it only together, so the answer is all of them. */
+  readonly together?: true;
 }
 
 const q = (
@@ -995,7 +997,7 @@ export const QUESTIONS: readonly Question[] = [
     "patient",
     "pelvis",
     "what the pelvic floor is",
-    "pelvic_floor_muscles",
+    "pelvic_floor_muscles pelvic_floor_muscles_top",
     "puborectalis pubococcygeus",
   ),
   // ----- Hip, knee, leg, foot
@@ -1126,13 +1128,18 @@ export const QUESTIONS: readonly Question[] = [
     "skeleton skeleton_back skeleton_side",
     "left_femur right_hip_bone",
   ),
-  q(
-    "student",
-    "whole body",
-    "the names of the muscles",
-    "muscles muscles_back muscles_side",
-    "gluteus_maximus",
-  ),
+  // Some muscles are seen only from the front and some only from behind,
+  // so no one figure has them all: the answer is the pair.
+  {
+    ...q(
+      "student",
+      "whole body",
+      "the names of the muscles",
+      "muscles muscles_back",
+      "pectoralis_major gluteus_maximus",
+    ),
+    together: true,
+  },
   q(
     "student",
     "skin",

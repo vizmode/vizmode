@@ -19,7 +19,8 @@ import { HELD_OUT, QUESTIONS } from "./anatomy-questions.ts";
  * How the library's first answer serves a question (notebooks/anatomy.md,
  * "Measured by what people ask"):
  *
- * - found: it is a figure that shows it, with every part it needs;
+ * - found: it is a figure that shows it, with every part it needs, or
+ *   the first of several that show it together, all in the one answer;
  * - other first: there is such a figure, and another came first;
  * - no part: a figure shows it, without a part it needs;
  * - not drawn: no figure shows it.
@@ -71,6 +72,18 @@ async function measure(x: Question): Promise<Result> {
   if (drawn.length === 0) {
     return "not drawn";
   }
+  if (x.together === true) {
+    const has = (p: string) =>
+      drawn.some((e) => e.parts.some((y) => y.key === p));
+    if (!x.parts.every((p) => p.split("|").some(has))) {
+      return "no part";
+    }
+    const answer = (await catalog.search(x.ask)).map((e) => e.name);
+    return x.figures.includes(answer[0] ?? "") &&
+      x.figures.every((n) => answer.includes(n))
+      ? "found"
+      : "other first";
+  }
   const full = drawn.filter((e) => hasParts(e, x)).map((e) => e.name);
   if (full.length === 0) {
     return "no part";
@@ -94,9 +107,9 @@ void suite("what people ask of the anatomy figures", () => {
   // in the notebook's table.
   void test("answers them as the notebook's table says", async () => {
     assert.deepEqual(await table(QUESTIONS), {
-      found: 122,
-      "other first": 21,
-      "no part": 11,
+      found: 131,
+      "other first": 13,
+      "no part": 10,
       "not drawn": 7,
     });
     assert.deepEqual(await table(HELD_OUT), {
@@ -125,6 +138,7 @@ void suite("what people ask of the anatomy figures", () => {
     assert.equal(await first("nosebleed"), "nose_inside");
     assert.equal(await first("why noses bleed"), "nose_inside");
     assert.equal(await first("what a sprained ankle is"), "ankle_ligaments");
+    assert.equal(await first("what a hole in the heart is"), "heart_chambers");
     // Part of a condition's name is none of it.
     const elbow = parseQuery("tennis");
     const whole = parseQuery("tennis elbow");
@@ -148,6 +162,18 @@ void suite("what people ask of the anatomy figures", () => {
       await first("how blood flows through the heart"),
       "heart_inside",
     );
+    assert.equal(await first("what the tailbone is"), "tailbone");
+    assert.equal(await first("why my tailbone hurts"), "tailbone");
+    // Where a part lies is not what it is: the radius, on the thumb's
+    // side, is no bone of the thumb, so its forearm is no figure of one.
+    assert.equal(await first("what arthritis in the thumb is"), "wrist_side");
+    // A word in capitals is a name, and what hasn't it is something else:
+    // not the eye's tear system, which is one of the few that has "tear".
+    for (const query of ["why the ACL tears", "ACL tear"]) {
+      assert.equal(await first(query), "knee_cruciates");
+    }
+    assert.deepEqual(parseQuery("why the ACL tears").capitals, ["acl"]);
+    assert.equal(parseQuery("WHY THE ACL TEARS").capitals, undefined);
     // Which of two sides is no view.
     assert.equal(parseQuery("the opposite side of the brain").view, undefined);
     assert.equal(parseQuery("the brain from the side").view, "lateral");

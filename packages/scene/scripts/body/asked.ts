@@ -22,6 +22,7 @@ const HEART = "hra-heart/3d-vh-m-heart.glb";
 const PLACENTA = "hra-placenta-full-term-female/3d-vh-f-placenta-full-term.glb";
 const DISKS = "hra-intervertebral-disk-male/3d-vh-m-intervertebral-disk.glb";
 const BRAIN = "hra-brain-male/3d-allen-m-brain.glb";
+const PELVIS = "hra-pelvis-female/3d-vh-f-pelvis.glb";
 
 /** What the sources have that only these figures draw, for the census. */
 const ROOTS = [
@@ -977,6 +978,76 @@ function disk(): Figure[] {
   ];
 }
 
+/**
+ * The tailbone, which BodyParts3D's sacrum ends in and has no mesh of its
+ * own for: the Atlas's, close from behind, and in its place from the side,
+ * the near hip bone taken away.
+ */
+function tailbone(): Figure[] {
+  const hip = (bone: string) => [`VH_F_${bone}_compact_bone_L`];
+  const own = [
+    node("coccyx", "Tailbone (coccyx)", "bone", ["VH_F_coccyx"], "FMA20229"),
+    node("sacrum", "Sacrum", "bone", ["VH_F_sacrum"], "FMA16202"),
+    {
+      key: "joint",
+      name: "Joint of the sacrum and the tailbone",
+      system: "cartilage",
+      meet: { parts: ["sacrum", "coccyx"], within: 4 },
+      fma: ["FMA16210"],
+    },
+  ];
+  const lacks = [
+    "the ligaments across the joint of the sacrum and the tailbone",
+    "the muscles that fasten to the tailbone (pelvic_floor_muscles_top draws them)",
+  ];
+  const filed = { regions: ["pelvis", "back"], systems: ["skeletal"] };
+  return [
+    {
+      name: "tailbone",
+      spec: {
+        title: "The tailbone (coccyx), the end of the spine, from behind",
+        view: "back",
+        width: 1000,
+        glb: PELVIS,
+        clip: { parts: ["sacrum", "coccyx"], margin: 8 },
+        parts: own,
+        lacks: ["the hip bones beside the sacrum, taken away", ...lacks],
+        ...filed,
+      },
+    },
+    {
+      name: "tailbone_side",
+      spec: {
+        title:
+          "The tailbone (coccyx) in the pelvis, curving forward between the sit bones, from the right, the near hip bone taken away",
+        view: "right",
+        width: 1000,
+        glb: PELVIS,
+        parts: [
+          ...own,
+          node(
+            "ilium",
+            "Ilium (the hip bone's wing)",
+            "bone",
+            hip("ilium"),
+            "FMA16591",
+          ),
+          node(
+            "ischium",
+            "Sit bone (ischium)",
+            "bone",
+            hip("ischium"),
+            "FMA16594",
+          ),
+          node("pubis", "Pubic bone (pubis)", "bone", hip("pubis"), "FMA16597"),
+        ],
+        lacks,
+        ...filed,
+      },
+    },
+  ];
+}
+
 async function figuresOf(ctx: Context): Promise<Figure[]> {
   const nerve = await nervesOf(ctx);
   const of: Draw = (key, name, system, terms, more) =>
@@ -991,6 +1062,7 @@ async function figuresOf(ctx: Context): Promise<Figure[]> {
     ...teeth(of),
     ...brain(of),
     ...disk(),
+    ...tailbone(),
   ];
 }
 
@@ -1020,6 +1092,7 @@ export const SYSTEM: System = {
     ],
   ],
   terms: {
+    FMA16210: "Sacrococcygeal joint",
     FMA7096: "Right atrium",
     FMA7097: "Left atrium",
     FMA7098: "Right ventricle",

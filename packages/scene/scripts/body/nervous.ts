@@ -138,7 +138,7 @@ const LAY: Readonly<Record<string, string>> = {
   "caudate nucleus": "Caudate nucleus",
   putamen: "Putamen",
   "globus pallidus": "Globus pallidus",
-  hippocampus: "Hippocampus",
+  hippocampus: "Hippocampus (forms new memories)",
   amygdala: "Amygdala",
   "internal capsule": "Internal capsule",
   "white matter of cerebral hemisphere": "White matter",
@@ -533,7 +533,7 @@ function brainFigures(b: Brain): Figure[] {
     figures.push({
       name: `ventricles${suffix}`,
       spec: spec(
-        `The brain's ventricles, ${how}`,
+        `The brain's ventricles, where cerebrospinal fluid is made and flows, ${how}`,
         view,
         each(b, vents, SIDES, view !== "left"),
       ),

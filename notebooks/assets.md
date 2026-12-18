@@ -3610,25 +3610,25 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 74 | 146 |
-| found, but not first | 21 | 8 |
+| found first, with every part and motion | 74 | 147 |
+| found, but not first | 21 | 7 |
 | drawn, but not found | 15 | 4 |
 | drawn, but without a part or a motion asked of it | 29 | 14 |
 | not drawn | 77 | 44 |
 
-Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given.
+Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. One of the 147 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby.
 
-**How far to trust the 146.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 45 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name:
+**How far to trust the 147.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 45 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name:
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 21 | 29 |
-| found, but not first | 5 | 5 |
+| found first, with every part and motion | 21 | 30 |
+| found, but not first | 5 | 4 |
 | drawn, but not found | 2 | 1 |
 | drawn, but without a part or a motion asked of it | 11 | 8 |
 | not drawn | 6 | 2 |
 
-That is 64% found first against 68%, so the rate holds, but the gain on new questions is smaller: 8 in 45, against 72 in 216.
+That is 67% found first against 68%, so the rate holds, but the gain on new questions is smaller: 9 in 45, against 73 in 216. (One of the 9 came by the same later change.)
 
 **Search.** Most of what was drawn and not found was said in words no entry held.
 

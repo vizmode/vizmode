@@ -1,17 +1,9 @@
 {
-  "title": "The pelvic floor's muscles, the right side, from below",
+  "title": "The pelvic floor's muscles, from below",
   "view": "bottom",
-  "width": 1000,
-  "midline": -0.6556,
+  "width": 1200,
   "clip": {
-    "parts": [
-      "coccygeus",
-      "iliococcygeus",
-      "pubococcygeus",
-      "puborectalis",
-      "hip_bone",
-      "sacrum"
-    ],
+    "parts": ["hip_bone", "sacrum"],
     "margin": 8
   },
   "parts": [
@@ -19,45 +11,70 @@
       "key": "coccygeus",
       "name": "Coccygeus",
       "system": "muscle",
-      "elements": ["FJ2547"],
-      "fma": ["FMA46443"]
+      "elements": ["FJ1449M", "FJ2542", "FJ2547"],
+      "fma": ["FMA46444", "FMA46443"]
     },
     {
       "key": "iliococcygeus",
       "name": "Iliococcygeus",
       "system": "muscle",
-      "elements": ["FJ2549"],
-      "fma": ["FMA45858"]
+      "elements": ["FJ1453M", "FJ2544", "FJ2549"],
+      "fma": ["FMA45859", "FMA45858"]
     },
     {
       "key": "pubococcygeus",
       "name": "Pubococcygeus",
       "system": "muscle",
-      "elements": ["FJ2550"],
-      "fma": ["FMA45854"]
+      "elements": ["FJ1457M", "FJ2545", "FJ2550"],
+      "fma": ["FMA45855", "FMA45854"]
     },
     {
       "key": "puborectalis",
       "name": "Puborectalis",
       "system": "muscle",
-      "elements": ["FJ2551"],
-      "fma": ["FMA45856"]
+      "elements": ["FJ1458M", "FJ2546", "FJ2551"],
+      "fma": ["FMA45857", "FMA45856"]
+    },
+    {
+      "key": "external_anal_sphincter",
+      "name": "External anal sphincter (closes the anus)",
+      "system": "muscle",
+      "elements": ["FJ1450", "FJ2548", "FJ1450M", "FJ2543"],
+      "fma": ["FMA21930"]
+    },
+    {
+      "key": "tendinous_arch",
+      "name": "Tendinous arch, the floor's edge on the pelvis's wall",
+      "system": "tendon",
+      "elements": ["FJ1465", "FJ2553", "FJ1465M", "FJ2552"],
+      "fma": ["FMA46442"]
+    },
+    {
+      "key": "rectum",
+      "name": "Rectum",
+      "system": "colon",
+      "elements": ["FJ2571"],
+      "fma": ["FMA14544"]
     },
     {
       "key": "sacrum",
-      "name": "Sacrum",
+      "name": "Sacrum, ending in the tailbone",
       "system": "bone",
       "elements": ["FJ3393"],
-      "fma": ["FMA16202"],
-      "half": "right"
+      "fma": ["FMA16202"]
     },
     {
       "key": "hip_bone",
-      "name": "Hip bone (one half of the pelvis)",
+      "name": "Hip bones",
       "system": "bone",
-      "elements": ["FJ3152"],
-      "fma": ["FMA16586"]
+      "elements": ["FJ3152", "FJ3288"],
+      "fma": ["FMA16586", "FMA16587"]
     }
+  ],
+  "lacks": [
+    "what passes through the gap in front of the rectum: the urethra, and in a woman the vagina",
+    "the left side's own muscles: in the model they are the right's, mirrored",
+    "the muscles and skin below the floor"
   ],
   "regions": ["pelvis"],
   "systems": ["muscular"],
@@ -65,6 +82,11 @@
     {
       "by": "VizMode's maintainers",
       "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    },
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
       "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
     }
   ]

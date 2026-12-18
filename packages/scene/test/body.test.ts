@@ -125,6 +125,7 @@ const FIGURES = {
     "back_muscles",
     "torso_muscles",
     "pelvic_floor_muscles",
+    "pelvic_floor_muscles_top",
   ],
   knee: ["knee_joint", "knee_joint_side", "knee_menisci", "knee_cruciates"],
   throat: [
@@ -166,6 +167,24 @@ void suite("the systems' figures", () => {
     }
     const deep = read("brain_deep");
     assert.ok(middle(deep, "amygdala")[0] < middle(deep, "thalamus")[0]);
+  });
+
+  void test("the pelvic floor is drawn on both sides, and the tailbone at the sacrum's end", () => {
+    const floor = ["iliococcygeus", "pubococcygeus", "puborectalis"];
+    for (const name of ["pelvic_floor_muscles", "pelvic_floor_muscles_top"]) {
+      const f = read(name);
+      for (const key of [...floor, "coccygeus", "hip_bone"]) {
+        const [x] = middle(f, key);
+        assert.ok(Math.abs(x - f.width / 2) < 0.01 * f.width, `${name} ${key}`);
+      }
+    }
+    for (const name of ["tailbone", "tailbone_side"]) {
+      const f = read(name);
+      const [sacrum, joint, coccyx] = ["sacrum", "joint", "coccyx"].map(
+        (k) => middle(f, k)[1],
+      ) as [number, number, number];
+      assert.ok(sacrum < joint && joint < coccyx, name);
+    }
   });
 
   void test("the spinal cord runs top to bottom, C1 to S5, behind its disks", () => {
@@ -230,7 +249,14 @@ void suite("the systems' figures", () => {
   void test("the muscles are the right's, each muscle one part, on the bones it lies on", () => {
     for (const name of FIGURES.muscles) {
       const a = asset(name);
-      assert.ok(a.title.includes("right"), `${name}: says it is the right`);
+      // The pelvic floor is a floor only whole, so it has the right's
+      // mirrored beside them, and says so.
+      assert.ok(
+        name.startsWith("pelvic_floor")
+          ? a.lacks?.some((l) => /left.*right's, mirrored/.test(l)) === true
+          : a.title.includes("right"),
+        `${name}: says it is the right`,
+      );
       assert.ok(a.systems?.includes("muscular") === true, name);
       assert.ok(
         a.parts.every((p) => !/^(left|right)_/.test(p.key)),

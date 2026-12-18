@@ -65,11 +65,21 @@ export const CONDITIONS: readonly Condition[] = [
   c("DOID:3393", ["coronary artery disease"], "Coronary artery"),
   c("DOID:988", ["mitral valve prolapse"], "Mitral valve"),
   c("HP:0001650", ["aortic stenosis", "aortic valve stenosis"], "Aortic valve"),
+  // "A heart conduction disease", in the atria: their walls, and the nodes
+  // in them that start and pass on the beat.
   c(
     "DOID:0060224",
     ["atrial fibrillation", "AFib"],
     "Left atrium",
     "Right atrium",
+    "Sinuatrial node",
+    "Atrioventricular node",
+  ),
+  c(
+    "MONDO:0002078",
+    ["holes in the heart"],
+    "Interatrial septum",
+    "Interventricular septum",
   ),
   c("DOID:1657", ["ventricular septal defect"], "Interventricular septum"),
   c("DOID:3627", ["aortic aneurysm"], "Aorta"),
@@ -209,6 +219,7 @@ export const CONDITIONS: readonly Condition[] = [
     "Quadratus lumborum",
     "Lumbar vertebra",
   ),
+  c("MONDO:0022792", ["coccydynia"], "Coccyx"),
   // The shoulder, arm and hand.
   c(
     "HP:0032201",

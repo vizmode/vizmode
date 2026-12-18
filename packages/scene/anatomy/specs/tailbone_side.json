@@ -1,0 +1,66 @@
+{
+  "title": "The tailbone (coccyx) in the pelvis, curving forward between the sit bones, from the right, the near hip bone taken away",
+  "view": "right",
+  "width": 1000,
+  "glb": "hra-pelvis-female/3d-vh-f-pelvis.glb",
+  "parts": [
+    {
+      "key": "coccyx",
+      "name": "Tailbone (coccyx)",
+      "system": "bone",
+      "nodes": ["VH_F_coccyx"],
+      "fma": ["FMA20229"]
+    },
+    {
+      "key": "sacrum",
+      "name": "Sacrum",
+      "system": "bone",
+      "nodes": ["VH_F_sacrum"],
+      "fma": ["FMA16202"]
+    },
+    {
+      "key": "joint",
+      "name": "Joint of the sacrum and the tailbone",
+      "system": "cartilage",
+      "meet": {
+        "parts": ["sacrum", "coccyx"],
+        "within": 4
+      },
+      "fma": ["FMA16210"]
+    },
+    {
+      "key": "ilium",
+      "name": "Ilium (the hip bone's wing)",
+      "system": "bone",
+      "nodes": ["VH_F_ilium_compact_bone_L"],
+      "fma": ["FMA16591"]
+    },
+    {
+      "key": "ischium",
+      "name": "Sit bone (ischium)",
+      "system": "bone",
+      "nodes": ["VH_F_ischium_compact_bone_L"],
+      "fma": ["FMA16594"]
+    },
+    {
+      "key": "pubis",
+      "name": "Pubic bone (pubis)",
+      "system": "bone",
+      "nodes": ["VH_F_pubis_compact_bone_L"],
+      "fma": ["FMA16597"]
+    }
+  ],
+  "lacks": [
+    "the ligaments across the joint of the sacrum and the tailbone",
+    "the muscles that fasten to the tailbone (pelvic_floor_muscles_top draws them)"
+  ],
+  "regions": ["pelvis", "back"],
+  "systems": ["skeletal"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

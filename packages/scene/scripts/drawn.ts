@@ -67,6 +67,10 @@ export function recordDrawn(
  * A digest of the modules the commands run, themselves and what they
  * import within their folder: what a figure is drawn with. It is of
  * their tokens, so a comment, a type or a line's length is no change.
+ *
+ * Nothing they import from ../src decides a drawing: only how an outline
+ * is encoded, an asset's format and its sources' credits. An import from
+ * there that did would have to be followed too.
  */
 export function codeOf(commands: readonly string[] = GENERATORS): string {
   const folder = path.dirname(commands[0]!) + path.sep;

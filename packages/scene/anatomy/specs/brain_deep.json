@@ -38,7 +38,7 @@
     },
     {
       "key": "hippocampus",
-      "name": "Hippocampus",
+      "name": "Hippocampus (forms new memories)",
       "system": "hippocampus",
       "elements": ["FJ1759"],
       "fma": ["FMA72714"]
