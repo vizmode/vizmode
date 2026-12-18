@@ -40,6 +40,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Course, JoinedRun } from "./course.ts";
 import { joined, stopped, tubeOf } from "./course.ts";
+import { recordDrawn } from "./drawn.ts";
 import { figureAsset } from "./figure-asset.ts";
 import {
   artCells,
@@ -3103,7 +3104,8 @@ export function unseen(spec: FigureSpec, figure: FigureFile): string[] {
 /**
  * Writes a figure as its asset (figure-asset.ts) into anatomy/figures/.
  * Which version it is, what it follows and where that is kept is
- * published.ts's to say.
+ * published.ts's to say, and drawn.ts records what it was drawn from:
+ * the spec as it is on disk.
  */
 export function writeFigure(
   name: string,
@@ -3111,14 +3113,13 @@ export function writeFigure(
   spec: FigureSpec,
 ): { readonly text: string; readonly version: string } {
   const file = path.join(ROOT, "figures", `${name}.json`);
-  return writeSuccessor(
+  const next = successor(
     file,
-    successor(
-      file,
-      (made) => figureAsset(figure, spec, made),
-      "VizMode's scripts/anatomy.ts",
-    ),
+    (made) => figureAsset(figure, spec, made),
+    "VizMode's scripts/anatomy.ts",
   );
+  recordDrawn(name, spec, next.asset.body);
+  return writeSuccessor(file, next);
 }
 
 // ----- The command ----------------------------------------------------------------

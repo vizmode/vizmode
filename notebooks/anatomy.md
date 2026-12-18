@@ -1660,3 +1660,22 @@ Read from the sources' own pages on 2026-12-18; nothing was downloaded, so what 
 **Not allowed, for several of these at once.** [Z-Anatomy](https://github.com/Z-Anatomy/Models-of-human-anatomy) has most of them in one body, and is CC BY-SA 4.0 with parts under NonCommercial terms, its inner ear among them. [HaN-Seg's](https://zenodo.org/records/7442914) head and neck organs are CC BY-NC-ND. OpenStax is the safest place to check a drawing, and isn't itself a source: its pictures are flat and in their own style.
 
 **In what order.** The islet and the skin's drawings come by the importer we have. The tonsils, the thyroid and one ear are meshes to fit. The parotid, the maxillary sinuses and the pleura are label volumes, which need a step we don't have, from a volume to a mesh. The rest need a model run on a scan, a drawing of our own, or a source that wasn't found: the meninges, the shoulder's capsule and the nodes in their places.
+
+## 2026-12-18: every figure is what its generator draws (#240)
+
+Drawn again, each from its spec on disk, 22 of the 213 figures came out different: `skeleton`, `muscles`, `hip_muscles`, `prostate_inside`, `knee_cruciates`, `thigh_muscles` and 16 more. No change to the generator had been missed. Drawn by the systems' modules all 213 come out to the byte. The two routes disagreed.
+
+**Why.** A generator names every structure that might show, draws, and leaves out of the spec those that show nowhere, "since it hid nothing, so the drawing is the same without it". That was wrong in two ways, and in both the picture was drawn with a part the spec no longer named:
+
+- **It held the frame open,** in three. `prostate_inside` was framed on the seminal vesicles and the ducts, which its cut takes away, so the prostate stood in an empty frame twice its width. `knee_cruciates` and `hip_muscles` had a strip too much at an edge.
+- **It took specks from its neighbors,** in 19. A part that shows only as a few pixels is too small to be traced, but those pixels were still its own, so they were left blank: a gap in the inferior mesenteric artery, slits along the spine and round the nose. At most 0.1% of the picture.
+
+**What changed.** A figure is now drawn again without the parts that showed nowhere, until every part named shows. So the spec on disk draws the figure, by either route. The new drawing is the better one in all 22: the frame fits, and the gaps are closed. Each was looked at before and after. They are new versions, with every key they had, and the ones they replace are kept. The occipital bone in `skeleton` and the T3 in `shoulder_muscles_back` pass the least visible area by it and are offered again.
+
+**How a figure behind its generator is told.** CI can't draw one: the sources are 1.2 GB and not in the repository. It can tell that nothing a drawing comes from has changed since it was drawn. `anatomy/drawn.json` holds a digest of the generators' code, taken when every figure was last drawn with it, and one of each figure's spec and drawing. `drawn.test.ts` takes them again, and fails with the command that puts it right:
+
+```sh
+pnpm --filter @vizmode/scene redraw   # every figure, under 5 minutes; needs the sources
+```
+
+It draws all of them and names those that changed. The code's digest is of its tokens, in every module the three commands import from `scripts/`, so a comment, a type or a line's length needs no redraw, and any other edit does, if only to show that it changes nothing. It can't see a change to the sources, whose releases are fixed, or in what Node computes. The test also holds every offered figure to have each part its spec names, which would have caught this. Two specs kept by hand, `heart_inside` and `lungs`, named four parts that never showed; they no longer do, and draw the same to the byte.

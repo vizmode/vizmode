@@ -17,8 +17,7 @@
       "right_middle_lobe",
       "right_lower_lobe",
       "left_upper_lobe",
-      "left_lower_lobe",
-      "airways"
+      "left_lower_lobe"
     ],
     "margin": 12
   },
@@ -57,13 +56,6 @@
       "system": "lung",
       "nodes": ["VH_M_lungs_L_lower_lobe"],
       "fma": ["FMA7371"]
-    },
-    {
-      "key": "airways",
-      "name": "Windpipe and bronchi",
-      "system": "airway",
-      "nodes": ["VH_M_tracheobronchial_tree"],
-      "fma": ["FMA7393"]
     }
   ]
 }

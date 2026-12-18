@@ -132,10 +132,13 @@ export function figureAsset(
     ...drawingOf(fig),
     ...(fig.left === undefined ? {} : { left: drawingOf(fig.left) }),
   };
-  // A part is offered only if a reader can see it.
+  // A part is offered only if a reader can see it. A retired figure is
+  // offered to none, and stays as it is pinned.
   const held = new Set([
     ...(spec?.parts ?? []).filter((p) => p.offered === false).map((p) => p.key),
-    ...tooSmall([body, ...(body.left === undefined ? [] : [body.left])]),
+    ...(spec?.retired === undefined
+      ? tooSmall([body, ...(body.left === undefined ? [] : [body.left])])
+      : []),
   ]);
   const lays = fig.parts.some((p) => laid.has(p.key));
   return {

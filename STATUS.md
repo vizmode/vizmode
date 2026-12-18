@@ -461,6 +461,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **Where the missing structures could come from, 2026-12-18** (#240; notebooks/anatomy.md): a table of open sources, their licenses and sizes, for the structures no figure can draw yet. Nothing is downloaded. The islet and the skin's drawings come first, by the importer we have; then the tonsils, the thyroid and an ear, as meshes.
 
+**Every figure is what its generator draws, 2026-12-18** (#240; notebooks/anatomy.md): a part that showed nowhere was left out of the spec, not of the drawing, so 22 figures differed from their specs. They are drawn again, better framed and with small gaps closed. `drawn.test.ts` fails when a generator, a spec or a drawing changes without a redraw (`pnpm --filter @vizmode/scene redraw`).
+
 **Next on #240,** the body's other gaps, the most asked first (the notebook lists them all, with where to look):
 
 - **Conditions of the nerves** beyond sciatica and carpal tunnel syndrome (cubital tunnel, foot drop, a pinched root): their terms are to be checked against their ontologies.

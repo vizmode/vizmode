@@ -124,9 +124,11 @@ const checkedToday = () => ({
  * search, and who checked it, when and how.
  *
  * A part that shows nowhere, hidden behind others or outside the frame,
- * is left out: it hid nothing, so the drawing is the same without it.
- * The spec records the meshes of what was `hidden`, for the census.
- * Undrawn, the parts are those the last drawing found to show.
+ * is left out, and the figure drawn again without it: it may have held
+ * the frame open, or bitten specks out of its neighbors too small to be
+ * traced as its own. So the spec on disk draws the figure. The spec
+ * records the meshes of what was `hidden`, for the census. Undrawn, the
+ * parts are those the last drawing found to show.
  */
 export async function makeFigure(
   run: Run,
@@ -150,23 +152,32 @@ export async function makeFigure(
     ...(checked === undefined ? {} : { checked }),
   };
   if (run.flags.has("--draw")) {
-    const figure = await drawFigure(name, spec, run.data);
-    const hidden = new Set(unseen(spec, figure));
-    if (hidden.size > 0) {
+    let figure = await drawFigure(name, spec, run.data);
+    const left: string[] = [];
+    for (;;) {
+      const hidden = new Set(unseen(spec, figure));
+      if (hidden.size === 0) {
+        break;
+      }
+      left.push(...hidden);
       spec = {
         ...spec,
         parts: spec.parts.filter((p) => !hidden.has(p.key)),
-        hidden: spec.parts
-          .filter((p) => hidden.has(p.key))
-          .flatMap((p) => [
-            ...meshesOfPart(lists, p, null),
-            ...bothSides(p.nodes),
-          ]),
+        hidden: [
+          ...(spec.hidden ?? []),
+          ...spec.parts
+            .filter((p) => hidden.has(p.key))
+            .flatMap((p) => [
+              ...meshesOfPart(lists, p, null),
+              ...bothSides(p.nodes),
+            ]),
+        ],
       };
+      figure = await drawFigure(name, spec, run.data);
     }
     const { text, version } = writeFigure(name, figure, spec);
     console.log(
-      `${name}: ${figure.parts.length} parts, ${figure.width}×${figure.height}, ${Math.round(text.length / 1024)} KB, version ${version}${hidden.size > 0 ? `; hidden: ${[...hidden].join(", ")}` : ""}`,
+      `${name}: ${figure.parts.length} parts, ${figure.width}×${figure.height}, ${Math.round(text.length / 1024)} KB, version ${version}${left.length > 0 ? `; hidden: ${left.join(", ")}` : ""}`,
     );
   } else if (had !== undefined) {
     const shown = new Set(had.parts.map((p) => p.key));

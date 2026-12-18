@@ -19,7 +19,8 @@
     "./ways": "./src/ways.ts"
   },
   "scripts": {
-    "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p scripts/tsconfig.json && tsc --noEmit -p test/tsconfig.json"
+    "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p scripts/tsconfig.json && tsc --noEmit -p test/tsconfig.json",
+    "redraw": "node ../host-local/test/capped.ts 6 node scripts/redraw.ts"
   },
   "dependencies": {
     "@lume/kiwi": "^0.4.4",
@@ -30,6 +31,7 @@
   },
   "devDependencies": {
     "@resvg/resvg-js": "catalog:",
-    "@types/node": "catalog:"
+    "@types/node": "catalog:",
+    "acorn": "^8.19.2"
   }
 }

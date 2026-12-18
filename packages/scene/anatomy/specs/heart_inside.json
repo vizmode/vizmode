@@ -21,9 +21,7 @@
       "right_atrium",
       "mitral_valve",
       "tricuspid_valve",
-      "papillary_muscles",
-      "aortic_valve",
-      "pulmonary_valve"
+      "papillary_muscles"
     ],
     "at": 0
   },
@@ -47,12 +45,6 @@
       "concepts": ["wall of right atrium"]
     },
     {
-      "key": "superior_vena_cava",
-      "name": "Superior vena cava",
-      "system": "deoxygenated",
-      "concepts": ["superior vena cava"]
-    },
-    {
       "key": "inferior_vena_cava",
       "name": "Inferior vena cava",
       "system": "deoxygenated",
@@ -68,26 +60,6 @@
         "right inferior pulmonary vein",
         "right superior pulmonary vein",
         "trunk of pulmonary vein"
-      ]
-    },
-    {
-      "key": "aortic_valve",
-      "name": "Aortic valve",
-      "system": "valve",
-      "concepts": [
-        "right posterior cusp of aortic valve",
-        "left posterior cusp of aortic valve",
-        "anterior cusp of aortic valve"
-      ]
-    },
-    {
-      "key": "pulmonary_valve",
-      "name": "Pulmonary valve",
-      "system": "valve",
-      "concepts": [
-        "left anterior cusp of pulmonary valve",
-        "right anterior cusp of pulmonary valve",
-        "posterior cusp of pulmonary valve"
       ]
     },
     {

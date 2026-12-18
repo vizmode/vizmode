@@ -488,6 +488,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      acorn:
+        specifier: ^8.19.2
+        version: 8.19.2
 
   packages/site:
     dependencies:
