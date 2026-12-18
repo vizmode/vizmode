@@ -2282,6 +2282,15 @@ void suite("the catalog", () => {
       assert.ok(germs.includes(name), `germs: ${germs.join(", ")}`);
     }
     await best("protozoa", ["amoeba", "paramecium"]);
+    // So are a malaria parasite, and euglena, which makes nobody ill.
+    for (const query of ["microbes", "microorganisms", "protists"]) {
+      const all = await found(query, 6);
+      for (const name of ["euglena_gracilis", "plasmodium_falciparum"]) {
+        assert.ok(all.includes(name), `${query}: ${all.join(", ")}`);
+      }
+    }
+    assert.ok((await found("germs", 5)).includes("plasmodium_falciparum"));
+    assert.ok(!(await found("germs", 8)).includes("euglena_gracilis"));
     // A nerve's work is a neuron's, though it is filed under no system of
     // the body, as a nerve is; the nerves are still the nerves' figures.
     await best("how nerves carry signals", ["neuron"]);

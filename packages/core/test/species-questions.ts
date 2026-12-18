@@ -1663,6 +1663,20 @@ export const QUESTIONS: readonly Question[] = [
     "nutrients chloroplasts",
     "dark",
   ),
+  q(
+    "school",
+    "microbes",
+    "single-celled creature that is part plant and part animal",
+    "euglena_gracilis",
+    "chloroplasts",
+  ),
+  q(
+    "child",
+    "microbes",
+    "what makes pond water green",
+    "euglena_gracilis",
+    "chloroplasts",
+  ),
   q("child", "microbes", "tardigrade", "water_bear", "claws legs"),
 
   // ----- Viruses
@@ -3272,9 +3286,9 @@ export const HELD_OUT: readonly Question[] = [
   q(
     "school",
     "microbes",
-    "single-celled creature that is part plant and part animal",
+    "why does a euglena have a red spot",
     "euglena_gracilis",
-    "chloroplasts",
+    "eyespot",
   ),
   q(
     "biology",
@@ -3287,9 +3301,10 @@ export const HELD_OUT: readonly Question[] = [
   q(
     "child",
     "microbes",
-    "what makes pond water green",
+    "tiny green thing swimming in a pond",
     "euglena_gracilis",
     "chloroplasts",
+    "swim",
   ),
   // ----- A cow's stomachs, written before they were drawn
   q(

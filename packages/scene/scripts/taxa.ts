@@ -155,7 +155,8 @@ const PLAIN_CLASSES: ReadonlySet<string> = new Set([
  * after the extinct ones, whose own names say it. Of the
  * single-celled, the ciliates and the lobose amoebae, Tubulinea, are
  * protozoa and protists in English, neither of them one clade (Wikipedia,
- * "Protozoa", "Protist", "Amoeba"). The bacteria, the single-celled
+ * "Protozoa", "Protist", "Amoeba"). So is malaria's group, and euglena's
+ * are protists (_Biology 2e_, 23.3). The bacteria, the single-celled
  * protists and the yeasts are microorganisms, which English calls
  * microbes, and germs, a word for any of them and not bacteria alone
  * (Wikipedia, "Microorganism", "Germ theory of disease").
@@ -242,6 +243,8 @@ const PLAIN: Readonly<Record<string, readonly string[]>> = {
     "microorganisms",
   ],
   Saccharomycetes: ["microbes", "germs", "microorganisms"],
+  Euglenophyceae: ["euglenoids", "protists", "microbes", "microorganisms"],
+  Apicomplexa: ["protozoa", "protists", "microbes", "germs", "microorganisms"],
 };
 
 const PLAIN_WHY = "NCBI's plain name";
