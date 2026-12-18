@@ -1322,3 +1322,19 @@ The last is the child now (`rasterizer-child.ts`): it holds about one picture, h
 **The test:** `rasterizer.test.ts` asks one `ResvgRasterizer` for 120 frames of a 1080p picture, 8 MB of pixels each, 30 at a time. After each burst it asserts the child's RSS is under 400 MB. The child as it was failed after the first burst, at 781 MB; now it peaks at 271 MB.
 
 **The cap.** The scratch watchdog these runs went under watched its command's process group, and pnpm starts a script in a group of its own, so a run through pnpm escaped it. `packages/host-local/test/capped.ts` finds the command's processes by parent pid, every tenth of a second, and kills them all once their RSS together passes the cap. `capped.test.ts` checks exactly that case: a hog that its parent starts in a process group and session of its own is counted and killed. Long render loops, benches and scripts that draw many pictures run under it (CLAUDE.md). It cannot follow a process whose parent exits first, since that one is reparented to launchd.
+
+## 2026-12-17: a view that waited for sound that never came
+
+`app.e2e.ts`, "a story's component reaches neither the host nor the server through the view", failed in run 50201710060, the first test in a newly launched Chromium. `untilDrawn` gave up after 120 s, with the view ready, its button on Play, the Play over the scene, `0:00 of 0:01`, and no tool call unanswered.
+
+**Known, from the code.** The Play over the scene, with no note beside it, shows in two states of `transport.ts`: "blocked", waiting for sound, or "paused" and held, a turn that came after the user's intent became Pause. Held needs a pause shared by another view, or the page hidden while the view waited with nothing to play. This session had one view, opened after its beat, and nothing pressed or hid it, so it was blocked. A blocked view starts the moment its context runs (`statechange`), so in those 120 s the context never ran. The view asked it to resume at least three times (as it opened, as the Play was due, and 0.3 s later), not once.
+
+**Inferred, not known:** why it didn't run. The runner's audio output not starting fits, but the record held nothing of the audio. A failure now says each audio context's state and its clock (`shownBy`'s `audio`), read from the contexts themselves.
+
+**The product's part** is in notebooks/viewer.md, "a story whose sound never starts plays in silence": with no voice, as here, a press of Play would not have moved the picture either.
+
+**The test's part.** It tests the sandbox, and relied on the view starting by itself. It now plays a view that waits on Play (`played`). The tests whose subject is the start still press nothing: "the scene_show view plays its reply's turn…", "a key in the reply's view…", and "each reply is one view that plays its own turns in order…". On a runner whose audio never starts they will fail, saying `suspended`.
+
+**Two other failures that don't share the cause**, from their code; neither run's log says more than its assertion:
+- "a key in the reply's view sounds its note, never pausing…" (run 50095661992: "the turn plays on"). The test had already seen Pause, which a view with no press shows only once its context runs. By the assertion the button was no longer Pause. Most likely the one line, a sentence long, had ended while a slow runner clicked and read (the test took 19 s), and the button said Replay; a pause by the click, which it tests for, would look the same. It now says what the view shows.
+- "framed as the site frames it…" (run 50180632531: no `.caption` in 2 s). The playhead had reached 0:01 with a source started, so the context ran. The test then mutes, opens the captions popover, reads it and closes it, and only then looks for the caption of a line with under two seconds left. The player is pinned to that one turn, so once the line is over no other caption comes. That is a race with the test's own pace. It is left as it is here.

@@ -1539,3 +1539,22 @@ A second decision on #219 (its last comment) replaced the first: under the first
 - `viewer/test/controls.test.ts`: a drag holds once, a tap for its press, a lost capture lets go, another button and the keyboard hold nothing.
 - `viewer/test/playback.test.ts`: the hold stands and resumes from its moment, two hands, a play and a seek begun held, a pause while held. The old #219 test, which expected the run to reach the chapter's end while held, is replaced.
 - `host-local/e2e/live.e2e.ts`, "a line that rests leaves a quiet before the next…": in Chromium voiced by the fake voice, and in WebKit with captions only. It times the second line's caption against the schedule from the session's own alignment, and checks the first line's caption stays through the rest. It then holds the slider 1.5 s during the next line: the playhead stays, the button still offers Pause, and the narration's sources stop (voiced). On release the playhead goes on from where it stood and the narration starts again. Claude's log holds only "play b1, ended b1".
+
+## 2026-12-17: a story whose sound never starts plays in silence
+
+**Found from a failed browser test** (notebooks/ci.md, "a view that waited for sound that never came"): on GitHub's macOS runner a view showed Play at 0:00 for two minutes. What a person would meet there, read from the code:
+- **Before a press,** the Play over the scene, for as long as the context doesn't run. The view asks it to resume as it opens, again when the Play first shows, and once 0.3 s later; if it ever runs, the story starts by itself. That is true, and stays.
+- **After a press, with a voice,** Pause over 0:00 for a second (`RESUME_WAIT`), then Play over the scene again, as `play()` found the context not running and took it for one still waiting for a click. Every press did the same. The story could not be played.
+- **After a press, with nothing to sound** (no voice and no notes), Pause over 0:00 for good. `play()` returned before it looked at the context, and the picture's clock is the context's.
+
+Both are broken states. The muted clock (2026-12-12) already had the mechanism: where no sound is wanted of a context that isn't running, the page's clock counts. Two more cases now count as no sound wanted (`#count`):
+- **Nothing to sound.** A turn none of whose lines has audio still to play, and with no notes, never waits for the context.
+- **Sound given up** (`Narration.silent`). The person pressed here, and the context did not run: its resume was refused, or had not settled in `RESUME_WAIT`. The turn plays on in silence, later turns follow without asking for another click, and captions show whatever the captions setting, as for a line with no voice. If the context runs later, the clock passes back to it and what is playing is scheduled again from where it is, so a line under way is heard from part-way through. Claude is told the turn played without sound and why, and hears of the play again, with sound, if sound comes.
+
+**The second's wait stays.** It is not a guess at the state: the picture waits for a sound that is starting, since played on ahead it would cut the start off the first word. An output that takes longer than the second (a Bluetooth one waking, perhaps; not measured) now loses the words between, which are captioned. Before, the story stopped and asked for a second press.
+
+**Only the person's own press here gives sound up.** A press on the page around the view is handed on to it, and WebKit doesn't take that for a gesture in the view, so there a click in the view is what sound is waiting for and the Play must ask for it. So `Narration` counts a press only inside the handlers of a trusted click or key in its own page. `navigator.userActivation` was not used: Chromium under automation reports an activation before any click (2026-12-05), and WebKit's rule for audio is the event being handled, not a recent one.
+
+**Not changed:** a story with nothing to sound still waits for the first click where the browser holds sound. It needn't, but its notes, Tones and later voices would, and starting by itself is a separate decision.
+
+**Tests:** audio.test.ts's "when a press starts no sound" has a context that never runs, one that refuses, one that runs late, one within the wait, and one with no press here. export.e2e.ts plays a story in a browser whose context never resumes until told to.

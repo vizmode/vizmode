@@ -140,7 +140,28 @@ class FakeParam {
   }
 }
 
-const page = new EventTarget();
+/** The page's window, which a person can press on and a script can't. */
+class FakePage extends EventTarget {
+  readonly #clicks: ((e: { isTrusted: boolean }) => void)[] = [];
+
+  override addEventListener(
+    ...args: Parameters<EventTarget["addEventListener"]>
+  ): void {
+    super.addEventListener(...args);
+    if (args[0] === "click") {
+      this.#clicks.push(args[1] as (e: { isTrusted: boolean }) => void);
+    }
+  }
+
+  /** A click: the person's own, or one a script made. */
+  click(isTrusted = true): void {
+    for (const heard of this.#clicks) {
+      heard({ isTrusted });
+    }
+  }
+}
+
+const page = new FakePage();
 const doc = Object.assign(new EventTarget(), { visibilityState: "visible" });
 Object.assign(globalThis, {
   AudioContext: FakeContext,
@@ -472,6 +493,206 @@ void suite("Narration, saying whether a chapter sounds", () => {
   void test("describes its state for the ready report", () => {
     const { n } = narration();
     assert.equal(n.describe(), "suspended until a click");
+  });
+});
+
+void suite("Narration, when a press starts no sound", () => {
+  /** The page's clock, in milliseconds, moved with the timers. */
+  let at = 0;
+  beforeEach(() => {
+    FakeContext.made = [];
+    as(CHROME);
+    at = 1000;
+    mock.timers.enable({ apis: ["setTimeout"] });
+    mock.method(performance, "now", () => at);
+  });
+  afterEach(() => {
+    mock.timers.reset();
+    mock.restoreAll();
+  });
+
+  const LINES = [{ start: 0, end: 2, audio: "a" }];
+
+  /** Lets promise callbacks run, under mocked timers. */
+  const flush = async () => {
+    for (let i = 0; i < 20; i++) {
+      await Promise.resolve();
+    }
+  };
+  /** Time passes on the page, and on no context. */
+  const pass = async (ms: number) => {
+    at += ms;
+    mock.timers.tick(ms);
+    await flush();
+  };
+  /** A narration, what it said of its sound, and how its resumes end. */
+  const opened = (resume: () => Promise<void>) => {
+    const { n, ctx } = narration();
+    const said: string[] = [];
+    n.onSilent(() => said.push("silent"));
+    n.onWaiting(() => said.push("waiting"));
+    n.onUnlocked(() => said.push("unlocked"));
+    n.onHeard(() => said.push("heard"));
+    const c = ctx();
+    c.resume = resume;
+    return { n, c, said };
+  };
+  const never = () => new Promise<void>(() => undefined);
+  const near = (a: number, b: number) =>
+    assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
+
+  void test("a context that never runs: the story plays on in silence, on the page's clock", async () => {
+    const { n, c, said } = opened(never);
+    page.click();
+    void n.unlock();
+    const t0 = n.now();
+    const played = n.play(LINES, t0);
+    await flush();
+    // Sound may be about to start, so the picture waits for it.
+    await pass(900);
+    near(n.now(), t0);
+    assert.equal(n.silent, false);
+    await pass(100);
+    assert.deepEqual(said, ["silent"], "no second click is asked for");
+    assert.equal(n.silent, true);
+    assert.equal(n.locked, false);
+    assert.equal(c.started.length, c.stopped.length, "nothing left to sound");
+    const result = await played;
+    assert.equal(result?.sound, "off");
+    assert.match(result?.why ?? "", /did not start .* plays in silence/);
+    assert.match(n.describe(), /^suspended though a press asked for sound/);
+    const t1 = n.now();
+    await pass(1500);
+    near(n.now(), t1 + 1.5);
+    // The next turn, with no press, goes straight on too.
+    const next = await n.play(LINES, n.now());
+    assert.equal(next?.sound, "off");
+    const t2 = n.now();
+    await pass(500);
+    near(n.now(), t2 + 0.5);
+    assert.deepEqual(said, ["silent"]);
+  });
+
+  void test("a resume refused: in silence at once, with no wait", async () => {
+    const { n, said } = opened(() => Promise.reject(new Error("no output")));
+    page.click();
+    const pressed = n.unlock();
+    const t0 = n.now();
+    void n.play(LINES, t0);
+    await pressed;
+    await flush();
+    assert.deepEqual(said, ["silent"]);
+    const t1 = n.now();
+    near(t1, t0);
+    await pass(500);
+    near(n.now(), t1 + 0.5);
+  });
+
+  void test("a context that runs late: the line under way takes up its sound where it is", async () => {
+    const { n, c, said } = opened(never);
+    page.click();
+    void n.unlock();
+    const t0 = n.now();
+    void n.play(LINES, t0);
+    await flush();
+    await pass(1000);
+    await pass(500);
+    const before = c.started.length;
+    const now = n.now();
+    near(now, t0 + 0.5);
+    c.set("running");
+    await flush();
+    near(n.now(), now);
+    assert.equal(n.silent, false);
+    assert.equal(n.describe(), "running");
+    assert.deepEqual(said, ["silent", "unlocked", "heard"]);
+    assert.equal(c.started.length, before + 1);
+    near(c.started.at(-1)!.when, 0);
+    near(c.started.at(-1)!.offset, 0.5);
+    // The context's clock counts from here, and the page's doesn't.
+    c.currentTime = 0.25;
+    at += 9000;
+    near(n.now(), now + 0.25);
+  });
+
+  void test("run within the wait, the line sounds from its first word", async () => {
+    const { n, c, said } = opened(never);
+    page.click();
+    void n.unlock();
+    const t0 = n.now();
+    void n.play(LINES, t0);
+    await flush();
+    await pass(400);
+    c.set("running");
+    await pass(5000);
+    assert.deepEqual(said, ["unlocked"]);
+    assert.deepEqual(c.started, [{ when: 0, offset: 0 }]);
+    assert.deepEqual(c.stopped, []);
+    near(n.now(), t0);
+  });
+
+  void test("with no press of the person's here, it asks for one instead", async () => {
+    const { n, said } = opened(never);
+    // As a script's click, or a press on the page around the view.
+    page.click(false);
+    void n.unlock();
+    const t0 = n.now();
+    const played = n.play(LINES, t0);
+    await flush();
+    await pass(1000);
+    assert.deepEqual(said, ["waiting"]);
+    assert.equal(n.silent, false);
+    assert.equal(n.locked, true);
+    near(n.now(), t0);
+    assert.match((await played)?.why ?? "", /waiting for a click/);
+  });
+
+  void test("a turn with nothing to sound waits for no sound", async () => {
+    const { n, c, said } = opened(never);
+    const t0 = n.now();
+    void n.play([{ start: 0, end: 2, audio: undefined }], t0);
+    await pass(700);
+    near(n.now(), t0 + 0.7);
+    c.set("running");
+    near(n.now(), t0 + 0.7);
+    assert.deepEqual(said, ["unlocked"]);
+    assert.deepEqual(c.started, []);
+  });
+
+  void test("a key played in silence is not heard later, when sound comes", async () => {
+    const { n, c } = opened(never);
+    page.click();
+    void n.unlock();
+    await pass(1000);
+    assert.equal(n.silent, true);
+    n.strike([440], voiceOf("sine", undefined, 0.3), false);
+    await pass(60_000);
+    assert.equal(c.started.length, 1);
+    assert.deepEqual(c.stopped, [0]);
+  });
+
+  void test("in WebKit, sound lost while it plays in silence is no interruption, and the next press replaces the context", async () => {
+    as(SAFARI);
+    const { n, c } = opened(never);
+    const interrupted: string[] = [];
+    n.onInterrupted((why) => interrupted.push(why));
+    page.click();
+    void n.unlock();
+    const t0 = n.now();
+    void n.play(LINES, t0);
+    await flush();
+    await pass(1000);
+    c.set("interrupted");
+    await pass(500);
+    assert.deepEqual(interrupted, []);
+    near(n.now(), t0 + 0.5);
+    page.click();
+    await n.unlock();
+    await flush();
+    assert.equal(FakeContext.made.length, 2);
+    assert.equal(n.silent, false);
+    near(n.now(), t0 + 0.5);
+    near(FakeContext.made[1]!.started.at(-1)!.offset, 0.5);
   });
 });
 

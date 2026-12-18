@@ -262,6 +262,7 @@ async function hostPage(
     ...(device.touch === true ? { hasTouch: true, isMobile: true } : {}),
   });
   context.setDefaultTimeout(STATE_MS);
+  await context.addInitScript(keepAudioContexts);
   const errors: string[] = [];
   const violations: string[] = [];
   let page: Page;
@@ -1076,6 +1077,7 @@ void suite("MCP App", () => {
         ],
       });
       const view = await app.mount("hostile", shown);
+      await played(view);
       // It drew, so its code ran, at load and at render.
       await untilDrawn(view, 0);
       // What the sandbox stops may stop without a sign, so "nothing was
@@ -1752,7 +1754,7 @@ export default component({
         [64],
         "E4 sounds in the sandboxed view",
       );
-      assert.ok(await playing(), "the turn plays on");
+      assert.ok(await playing(), `the turn plays on: ${await shownBy(view)}`);
       await page.waitForFunction(() =>
         JSON.stringify(
           (window as unknown as { contexts: unknown[] }).contexts,
@@ -2622,13 +2624,28 @@ const NEEDED = [
 ];
 
 /**
- * Waits for a view to caption `line`, playing it on wherever it waits
- * for Play, as a view may, below another, until the person presses it.
+ * Keeps the audio contexts each page makes, for shownBy to say whether
+ * they run: a view starts by itself, and its clock counts, only with one
+ * that does.
  */
+function keepAudioContexts(): void {
+  const contexts: AudioContext[] = [];
+  (window as unknown as { audioContexts: AudioContext[] }).audioContexts =
+    contexts;
+  window.AudioContext = class extends window.AudioContext {
+    constructor(options?: AudioContextOptions) {
+      super(options);
+      contexts.push(this);
+    }
+  };
+}
+
 /**
  * What a view shows, for a failure to say: its state and status, its
- * button and caption, whether it asks for a click, and how much it has
- * drawn. A view stuck under load showed nothing of why (2026-12-12).
+ * button and caption, whether it asks for a click, the state of its
+ * audio, and how much it has drawn. A view stuck under load showed
+ * nothing of why (2026-12-12), and one waiting for sound nothing of the
+ * sound (2026-12-17).
  */
 function shownBy(view: Frame): Promise<string> {
   return view
@@ -2647,6 +2664,11 @@ function shownBy(view: Frame): Promise<string> {
         at: document
           .querySelector(".scrubber [role=slider]")
           ?.getAttribute("aria-valuetext"),
+        audio: (
+          window as unknown as { audioContexts?: AudioContext[] }
+        ).audioContexts?.map(
+          (c) => `${c.state} at ${c.currentTime.toFixed(2)} s`,
+        ),
         paths: document.querySelectorAll("svg.stage path").length,
       }),
     )
@@ -2658,6 +2680,34 @@ function shownBy(view: Frame): Promise<string> {
       );
       return `${shown}; tool calls unanswered: ${waiting.length === 0 ? "none" : waiting.join(", ")}`;
     });
+}
+
+/**
+ * Plays a view that waits on Play, and leaves one that started by
+ * itself, for a test of something else: a view starts by itself only
+ * where the browser's audio starts, which a runner's may not. A test of
+ * the start itself waits for it, and presses nothing.
+ */
+async function played(view: Frame): Promise<void> {
+  try {
+    await view.waitForFunction(
+      () => {
+        const button = document.querySelector<HTMLButtonElement>(
+          '.transport button[aria-label$="(space)"]',
+        );
+        const label = button?.getAttribute("aria-label") ?? "";
+        if (label.startsWith("Play")) {
+          button?.click();
+          return false;
+        }
+        return label !== "";
+      },
+      undefined,
+      { polling: "raf" },
+    );
+  } catch (err) {
+    throw new Error(`never played: ${await shownBy(view)}`, { cause: err });
+  }
 }
 
 /**

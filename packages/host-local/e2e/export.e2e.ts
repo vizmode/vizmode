@@ -455,6 +455,81 @@ export default component({
     }
   });
 
+  void test("played by a click with no audio output to start, it plays in silence with its captions, and takes up its sound once there is one", async () => {
+    const home = await tempDir("vizmode-e2e-");
+    const s = await story(path.join(home, "sessions"), "exported");
+    const { file } = await writePage(s, path.join(home, "story.html"));
+    const browser = await launchChromium();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1024, height: 628 },
+      });
+      await page.addInitScript(autoplayPolicy);
+      // No output: a resume neither settles nor fails, until `connect`.
+      await page.addInitScript(() => {
+        const w = window as unknown as { connect: () => void };
+        let connected = false;
+        const waiting: (() => void)[] = [];
+        w.connect = () => {
+          connected = true;
+          for (const go of waiting.splice(0)) {
+            go();
+          }
+        };
+        window.AudioContext = class extends window.AudioContext {
+          override resume(): Promise<void> {
+            return connected
+              ? super.resume()
+              : new Promise((resolve, reject) => {
+                  waiting.push(() => {
+                    super.resume().then(resolve, reject);
+                  });
+                });
+          }
+        };
+      });
+      // The person turned captions off before, in this browser.
+      await page.addInitScript(() =>
+        localStorage.setItem(
+          "vizmode-prefs",
+          JSON.stringify({ captionsOn: false, muted: false }),
+        ),
+      );
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.goto(`file://${file}`);
+      await page.click(".cover .start");
+      // The captions show all the same: nothing else says the words.
+      await page.waitForSelector(".caption .said");
+      await page.waitForFunction(
+        () =>
+          !/^0:00 /.test(document.querySelector(".time")?.textContent ?? ""),
+      );
+      assert.equal(await page.$(".start"), null, "no second click is asked");
+      await page.waitForSelector('.transport button[aria-label^="Pause"]');
+      const running = () =>
+        page.evaluate(
+          () =>
+            (window as unknown as { started: { running: number } }).started
+              .running,
+        );
+      assert.equal(await running(), 0, "in silence");
+      await page.evaluate(() =>
+        (window as unknown as { connect: () => void }).connect(),
+      );
+      await page.waitForFunction(
+        () =>
+          (window as unknown as { started: { running: number } }).started
+            .running > 0,
+      );
+      // Heard, the story keeps its captions off again, as chosen.
+      await page.waitForSelector(".caption", { state: "detached" });
+      assert.deepEqual(errors, []);
+    } finally {
+      await browser.close();
+    }
+  });
+
   void test("a formatted slider says its value as shown, and a reversed one runs right to left, to the pointer and the keys (vizmode#195)", async () => {
     const home = await tempDir("vizmode-e2e-");
     const out = process.env.VIZMODE_E2E_OUT ?? home;

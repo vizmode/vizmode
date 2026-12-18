@@ -23,6 +23,12 @@
  * resumed, without a gesture, when sound is next wanted. That is the
  * page's own suspension, never taken for an interruption.
  *
+ * A context may also never run, though the person pressed Play: with no
+ * audio output to open, a resume neither settles nor fails. Sound is
+ * then given up, not the story: it plays in silence, with captions, on
+ * the page's clock, and takes up its sound if the context runs later
+ * (`silent`).
+ *
  * On iOS the page asks for the audio session of a player
  * (`navigator.audioSession.type = "playback"`): Web Audio is otherwise
  * "ambient" sound, which the silent switch mutes while the player looks
@@ -98,9 +104,11 @@ export interface Sounding {
 const HIDDEN_TOO_LONG = 60_000;
 
 /**
- * How long a turn starting while sound starts waits to say whether it
- * sounds, in ms: a browser starts sound within a frame or two of the
- * click that allows it, and never for a resume asked without one.
+ * How long a turn waits for sound that is starting, in ms: a browser
+ * starts sound within a frame or two of the click that allows it, and
+ * never for a resume asked without one. The picture waits with it, as
+ * played on ahead of its voice, the voice would start part-way into its
+ * first word.
  */
 const RESUME_WAIT = 1000;
 
@@ -120,6 +128,14 @@ function isWebKit(): boolean {
     /AppleWebKit/.test(ua) &&
     !/Chrome\/|Chromium\/|Edg\/|OPR\/|Firefox\//.test(ua)
   );
+}
+
+/** Until a resume settles, either way, or has taken too long. */
+function settled(resumed: Promise<void>): Promise<void> {
+  return Promise.race([
+    resumed.catch(() => undefined),
+    new Promise<void>((r) => setTimeout(r, RESUME_WAIT)),
+  ]);
 }
 
 /** A context started by a press before the narration was made (`primeAudio`). */
@@ -166,9 +182,9 @@ export class Narration {
   /** Added to the context's clock, so that a fresh context carries on the time. */
   #base = 0;
   /**
-   * Where time is counted from while muted with a context that isn't
-   * running (`now`): the clock's reading then, and the page's clock's,
-   * in seconds. Null while the context's own clock counts.
+   * Where time is counted from while no sound is wanted of a context
+   * that isn't running (`now`): the clock's reading then, and the page's
+   * clock's, in seconds. Null while the context's own clock counts.
    */
   #standIn: { at: number; since: number } | null = null;
   readonly #fetch: (key: string) => Promise<ArrayBuffer>;
@@ -194,8 +210,20 @@ export class Narration {
     lines: readonly ScheduledLine[];
     origin: number;
     notes: readonly PlayedNote[];
+    /** It has nothing to sound from here on, so it waits for no sound. */
+    quiet: boolean;
   } | null = null;
   #muted = false;
+  /**
+   * Whether the person is pressing now: in the handlers of their own
+   * click or key on this page, which is when a browser lets sound start.
+   */
+  #pressing = false;
+  /** Whether a press on this page has asked the context to start. */
+  #asked = false;
+  /** Until the sound a press asked for has started, or been given up. */
+  #starting: Promise<void> | null = null;
+  #silent = false;
   /** Why the context is no longer trusted; null while it is. */
   #interrupted: string | null = null;
   /** Resumes of ours under way: a suspension meanwhile is not an interruption. */
@@ -212,6 +240,8 @@ export class Narration {
   readonly #onWaiting: (() => void)[] = [];
   readonly #onInterrupted: ((why: string) => void)[] = [];
   readonly #onRenewed: ((why: string) => void)[] = [];
+  readonly #onSilent: (() => void)[] = [];
+  readonly #onHeard: (() => void)[] = [];
 
   /** `fetch` gets a narration asset's bytes by key, from wherever the viewer's source keeps them. */
   constructor(fetch: (key: string) => Promise<ArrayBuffer>) {
@@ -259,11 +289,29 @@ export class Narration {
           true,
         );
       }
+      for (const kind of ["click", "keydown"]) {
+        window.addEventListener(
+          kind,
+          (e) => {
+            // A press made by a script, or handed on by the page around
+            // the view, is not one the browser starts sound for.
+            if (e.isTrusted) {
+              this.#pressing = true;
+              // Past every handler of this event.
+              setTimeout(() => {
+                this.#pressing = false;
+              }, 0);
+            }
+          },
+          true,
+        );
+      }
     }
   }
 
   #open(): AudioContext {
     const ctx = primed ?? new AudioContext();
+    this.#asked = primed !== null;
     primed = null;
     // Voice and music meet in the limiter a video's mix uses too. A
     // wave shaper reads its input from -1 to 1, so the sum is halved on
@@ -300,11 +348,29 @@ export class Narration {
       const state = ctx.state as string;
       const from = was;
       was = state;
-      // Muted, the clock passes between the context and the page here.
+      // With no sound wanted, the clock passes between the context and
+      // the page here.
       this.#count();
       if (state === "running") {
         join();
         if (this.#interrupted === null) {
+          if (this.#silent) {
+            // The sound given up has come after all: what is playing
+            // takes it up from where it is.
+            this.#silent = false;
+            const playing = this.#playing;
+            if (playing !== null) {
+              void this.play(playing.lines, playing.origin, playing.notes).then(
+                (sounding) => {
+                  if (sounding?.sound === "on") {
+                    for (const callback of this.#onHeard) {
+                      callback();
+                    }
+                  }
+                },
+              );
+            }
+          }
           for (const callback of this.#onUnlocked) {
             callback();
           }
@@ -334,6 +400,11 @@ export class Narration {
       return;
     }
     this.#interrupted = why;
+    if (this.#silent || this.#starting !== null) {
+      // Nothing is heard to lose: the story plays in silence, or is
+      // about to. The next press still replaces the context.
+      return;
+    }
     for (const callback of this.#onInterrupted) {
       callback(why);
     }
@@ -343,32 +414,75 @@ export class Narration {
    * Whether sound can't play yet: browsers start audio suspended until
    * the page gets a click, and a context that was interrupted waits for
    * one to be replaced. One we suspended while idle is not locked: it
-   * resumes when sound is wanted.
+   * resumes when sound is wanted. Nor is one a press could not start
+   * (`silent`): the story waits for no other.
    */
   get locked(): boolean {
     return (
-      (this.#ctx.state !== "running" && !this.#parked) ||
-      this.#interrupted !== null
+      !this.#silent &&
+      ((this.#ctx.state !== "running" && !this.#parked) ||
+        this.#interrupted !== null)
     );
   }
 
   /**
+   * Whether sound was given up: a press asked for it, and the context
+   * did not run. The story plays in silence until it does.
+   */
+  get silent(): boolean {
+    return this.#silent;
+  }
+
+  /**
    * Starts sound, from a user gesture: resumes the context, or replaces
-   * one that was interrupted.
+   * one that was interrupted. If it was the person's own press here and
+   * the context still doesn't run, sound is given up (`silent`). Without
+   * one, as when the page around the view hands on a press made there,
+   * the browser may only be waiting for a click here, so the story asks
+   * for it (`onWaiting`).
    */
   async unlock(): Promise<void> {
     const renewed = this.#interrupted === null ? null : this.#renew();
     this.#wake(false);
-    try {
-      await this.#resume();
-    } finally {
-      // Said once the fresh context has started, or failed to.
-      if (renewed !== null) {
-        for (const callback of this.#onRenewed) {
-          callback(renewed);
-        }
+    this.#asked ||= this.#pressing;
+    const resumed = this.#resume();
+    if (this.#asked) {
+      this.#start(resumed);
+    }
+    // Refused, it is as sound that never starts: given up, or asked for.
+    await resumed.catch(() => undefined);
+    // Said once the fresh context has started, or failed to.
+    if (renewed !== null) {
+      for (const callback of this.#onRenewed) {
+        callback(renewed);
       }
-      this.#idle();
+    }
+    this.#idle();
+  }
+
+  /** Waits for the sound a press asked for, and gives it up if it doesn't come. */
+  #start(resumed: Promise<void>): void {
+    const ctx = this.#ctx;
+    if (ctx.state === "running" || this.#silent || this.#starting !== null) {
+      return;
+    }
+    this.#starting = settled(resumed).then(() => {
+      this.#starting = null;
+      if (this.#ctx.state !== "running" || this.#interrupted !== null) {
+        this.#giveUp();
+      }
+    });
+  }
+
+  /** Gives sound up until the context runs: the clock goes on without it. */
+  #giveUp(): void {
+    // What was scheduled would sound late if the context ran; what is
+    // playing is scheduled again then.
+    this.#hush();
+    this.#silent = true;
+    this.#count();
+    for (const callback of this.#onSilent) {
+      callback();
     }
   }
 
@@ -512,6 +626,16 @@ export class Narration {
     this.#onInterrupted.push(callback);
   }
 
+  /** Calls back when sound a press asked for is given up (`silent`). */
+  onSilent(callback: () => void): void {
+    this.#onSilent.push(callback);
+  }
+
+  /** Calls back when a chapter playing in silence takes up its sound. */
+  onHeard(callback: () => void): void {
+    this.#onHeard.push(callback);
+  }
+
   /** Calls back when an interrupted context is replaced, with why it was. */
   onRenewed(callback: (why: string) => void): void {
     this.#onRenewed.push(callback);
@@ -548,13 +672,15 @@ export class Narration {
   }
 
   /**
-   * Seconds on the audio clock. Muted, nothing is wanted of the context
-   * but its clock, and a context that can't run (no gesture has let it,
-   * or its sound was taken) counts nothing: so while both hold, time is
-   * counted on the page's clock instead, and the context's carries on
-   * from it once it runs or sound is wanted again. A muted story plays
-   * with no gesture, as the transport lets it, rather than showing
-   * Pause over a picture that never moves.
+   * Seconds on the audio clock. Muted, with nothing to sound, or with
+   * sound given up (`silent`), nothing is wanted of the context but its
+   * clock, and a context that isn't running (no gesture has let it, its
+   * sound was taken, or it has no output) counts nothing: so while both
+   * hold, time is counted on the page's clock instead, and the context's
+   * carries on from it once it runs or sound is wanted again. A muted
+   * story plays with no gesture, as the transport lets it, and a story
+   * whose sound can't start plays in silence, rather than showing Pause
+   * over a picture that never moves.
    */
   now(): number {
     this.#count();
@@ -567,13 +693,15 @@ export class Narration {
   /**
    * Hands the clock between the context and the page, whichever counts
    * now (see {@link now}), carrying on the time across. Called at every
-   * reading, and as soon as the context's state or the mute changes, so
-   * no time is lost between.
+   * reading, and as soon as the context's state or whether sound is
+   * wanted changes, so no time is lost between.
    */
   #count(): void {
     const ctx = this.#ctx;
     const page = performance.now() / 1000;
-    const stood = this.#muted && ctx.state !== "running";
+    const unwanted =
+      this.#muted || this.#silent || this.#playing?.quiet === true;
+    const stood = unwanted && ctx.state !== "running";
     if (stood && this.#standIn === null) {
       this.#standIn = { at: this.#base + ctx.currentTime, since: page };
     } else if (!stood && this.#standIn !== null) {
@@ -602,7 +730,9 @@ export class Narration {
         ? ""
         : this.#parked
           ? " while idle"
-          : " until a click";
+          : this.#silent
+            ? " though a press asked for sound"
+            : " until a click";
     return `${state}${until}${this.#interrupted === null ? "" : ` (interrupted: ${this.#interrupted})`}${device}`;
   }
 
@@ -660,15 +790,23 @@ export class Narration {
     // The picture runs on this clock, muted or not, so a context
     // suspended while idle resumes, and stays up while the chapter runs.
     this.#wake();
-    this.#playing = { lines, origin, notes };
+    const playing = { lines, origin, notes, quiet: false };
+    this.#playing = playing;
     if (this.#muted) {
       return lines.some((l) => l.audio !== undefined)
         ? { sound: "off", why: "the player is muted" }
         : null;
     }
+    const ctx = this.#ctx;
+    const unheard = (): Sounding => ({
+      sound: "off",
+      why: `the browser's audio did not start when the user pressed (it is ${ctx.state as string}), so it plays in silence, with captions`,
+    });
+    if (this.#silent) {
+      return lines.some((l) => l.audio !== undefined) ? unheard() : null;
+    }
     const sources: AudioBufferSourceNode[] = [];
     this.#sources = sources;
-    const ctx = this.#ctx;
     // Notes need no fetching: they are written here, and start first,
     // so a line still decoding below cannot hold them back.
     this.#playNotes(notes, origin);
@@ -689,6 +827,10 @@ export class Narration {
         failed++;
         continue;
       }
+      if (this.#silent) {
+        // Given up while the line loaded.
+        return unheard();
+      }
       const at = origin + line.start;
       const now = this.now();
       const offset = Math.max(0, now - at);
@@ -703,6 +845,9 @@ export class Narration {
       sources.push(src);
     }
     if (due === 0) {
+      // With no notes either, the picture has no sound to wait for.
+      playing.quiet = this.#ringing.length === 0;
+      this.#count();
       if (failed > 0) {
         return {
           sound: "off",
@@ -724,16 +869,15 @@ export class Narration {
     // takes a moment to start it, and the turn starts at once: the lines
     // are scheduled and sound when it does. Said before it settles, a
     // turn the user hears would be reported to Claude as silent, waiting
-    // for the very click that started it. A resume asked for with no
-    // click may never settle, so the wait is bounded.
-    const resuming = this.#resumed;
-    if (ctx.state !== "running" && resuming !== null) {
-      await Promise.race([
-        resuming.catch(() => undefined),
-        new Promise((r) => setTimeout(r, RESUME_WAIT)),
-      ]);
+    // for the very click that started it. A resume may never settle, so
+    // the wait is bounded.
+    if (ctx.state !== "running" && this.#resumed !== null) {
+      await (this.#starting ?? settled(this.#resumed));
       if (this.#sources !== sources) {
         return null;
+      }
+      if (this.#silent) {
+        return unheard();
       }
     }
     if (ctx.state !== "running") {
@@ -753,7 +897,15 @@ export class Narration {
       // Nothing was ever played.
       return;
     }
-    for (const s of this.#sources) {
+    this.#hush();
+    this.#sources = [];
+    this.#playing = null;
+    this.#idle();
+  }
+
+  /** Stops what is scheduled, leaving what is playing to be scheduled again. */
+  #hush(): void {
+    for (const s of this.#sources.splice(0)) {
       try {
         s.stop();
       } catch {
@@ -772,12 +924,9 @@ export class Narration {
       }
     }
     this.#ringing = [];
-    this.#sources = [];
-    this.#playing = null;
     const level = this.#music.gain;
     level.cancelScheduledValues(0);
     level.setValueAtTime(1, at);
-    this.#idle();
   }
 
   /**
@@ -854,7 +1003,7 @@ export class Narration {
     }
     // A press is a gesture, so it may start sound the page has not yet
     // been allowed, or replace a context that lost it.
-    if (this.locked) {
+    if (this.locked || this.#silent) {
       void this.unlock();
     } else {
       this.#wake();
@@ -874,7 +1023,18 @@ export class Narration {
     const struck = { srcs, level, done: false };
     this.#struck.add(struck);
     const release = releaseOf(voice);
-    setTimeout(() => this.#struck.delete(struck), (hold + release) * 1000);
+    setTimeout(
+      () => {
+        this.#struck.delete(struck);
+        if (ctx.state !== "running") {
+          // Never heard: it would sound when the context runs, long after.
+          for (const src of srcs) {
+            src.stop();
+          }
+        }
+      },
+      (hold + release) * 1000,
+    );
     this.#idle();
     return () => {
       const now = ctx.currentTime;
@@ -925,7 +1085,7 @@ export class Narration {
    * follows (tones.ts).
    */
   tones(states: readonly ToneState[], live: boolean): void {
-    if (this.#muted) {
+    if (this.#muted || this.#silent) {
       this.#tones.silence();
       return;
     }

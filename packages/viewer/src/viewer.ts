@@ -557,6 +557,14 @@ export function startViewer(o: ViewerOptions): void {
     soundLost();
   });
   narration.onWaiting(soundLost);
+  narration.onSilent(() => {
+    source.report(
+      `audio: no sound started on a press of play, so the story plays in silence, with captions; ${narration.describe()}`,
+    );
+    // As when muted, nothing waits for sound.
+    dispatch({ type: "unlock" });
+  });
+  narration.onHeard(() => playback?.heard());
   narration.onRenewed((why) =>
     source.report(
       `audio: a fresh context replaced one that was interrupted (${why}); ${narration.describe()}`,
@@ -2137,11 +2145,13 @@ export function startViewer(o: ViewerOptions): void {
       }
     } else {
       // A line with no voice of its own, its narration never made or
-      // lost, is followed by its caption alone.
+      // lost, or with no sound to hear it by, is followed by its caption
+      // alone.
       const p = playback;
       const entry = p?.entries[p.current];
       const silent =
-        entry !== undefined && p?.captionsOnly(entry.id, c.line) === true;
+        narration.silent ||
+        (entry !== undefined && p?.captionsOnly(entry.id, c.line) === true);
       if (
         now === null ||
         now.text !== c.text ||

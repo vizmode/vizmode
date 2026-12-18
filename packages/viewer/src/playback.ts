@@ -1537,6 +1537,20 @@ export class Playback {
       );
   }
 
+  /**
+   * The chapter playing, begun in silence, has taken up its sound: Claude
+   * hears of its play again, now with sound.
+   */
+  heard(): void {
+    const run = this.#run;
+    if (run !== null) {
+      this.#announce(
+        { beat: this.entries[run.index]!.id, sent: false },
+        { sound: "on" },
+      );
+    }
+  }
+
   /** Sends a chapter's "play", once, with how it sounded where known. */
   #announce(
     note: { readonly beat: string; sent: boolean },

@@ -518,6 +518,24 @@ void suite("Playback, reporting whether a turn was heard", () => {
     );
   });
 
+  void test("a chapter that takes up its sound late says it plays with sound, and at rest says nothing", async () => {
+    const { p, sent, narration } = harness();
+    p.speech = true;
+    narration.play = () => Promise.resolve({ sound: "off", why: "no output" });
+    p.add(B1, undefined);
+    p.heard();
+    await p.play(0);
+    await settle();
+    p.heard();
+    assert.deepEqual(
+      sent.filter((e) => e.kind === "play").map((e) => [e.beat, e.sound]),
+      [
+        ["b1", "off"],
+        ["b1", "on"],
+      ],
+    );
+  });
+
   void test("a session without speech has nothing to say about sound", async () => {
     const { p, sent, narration } = harness();
     narration.play = () => Promise.resolve({ sound: "off", why: "never" });
