@@ -567,6 +567,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **An eye that focuses, and a pupil, 2026-12-18** (#240; notebooks/anatomy.md): `eye_focus` goes from far to near with the muscle, the fibers and the lens in view at once, and in that order: the muscle tightens, the fibers slacken, the lens rounds up. `eye_pupil` opens from bright light to the dark. The measure finds 156 of 178.
 
+**What is commonly done, 2026-12-18** (#240; notebooks/anatomy.md): nine procedures are filed as conditions are, so "tracheostomy", "spinal tap", "knee replacement" and "C-section" find the figure of where each happens. The epidural waits for a figure with the sac round the cord. The measure finds 165 of 187.
+
 **Next on #240,** the body's other gaps, the most asked first (the notebook lists them all, with where to look):
 
 - **Conditions of the nerves** beyond sciatica and carpal tunnel syndrome (cubital tunnel, foot drop, a pinched root): their terms are to be checked against their ontologies.

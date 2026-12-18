@@ -108,7 +108,7 @@ void suite("what people ask of the anatomy figures", () => {
   // in the notebook's table.
   void test("answers them as the notebook's table says", async () => {
     assert.deepEqual(await table(QUESTIONS), {
-      found: 156,
+      found: 165,
       "other first": 10,
       "no part": 5,
       "not drawn": 7,
@@ -145,6 +145,10 @@ void suite("what people ask of the anatomy figures", () => {
     // An everyday name of one, which no ontology has.
     assert.equal(await first("whiplash"), "cervical_spine");
     assert.equal(await first("what a slipped disk is"), "disk_inside");
+    // What is commonly done is filed as what goes wrong is.
+    assert.equal(await first("what a tracheostomy is"), "larynx");
+    assert.equal(await first("where a chest tube goes"), "lungs_inside");
+    assert.equal(await first("spinal tap"), "lumbar_vertebra");
     // Part of a condition's name is none of it.
     const elbow = parseQuery("tennis");
     const whole = parseQuery("tennis elbow");

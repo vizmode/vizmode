@@ -81,6 +81,10 @@ const NECK = "https://medlineplus.gov/neckinjuriesanddisorders.html";
 const LUNG = "https://medlineplus.gov/collapsedlung.html";
 /** "Also called: ... Ruptured disk, Slipped disk." */
 const DISK = "https://medlineplus.gov/herniateddisk.html";
+/** "Intubation - endotracheal": "a tube is placed into the windpipe". */
+const TUBE = "https://medlineplus.gov/ency/article/003449.htm";
+/** "Breathing tube (intubation)." */
+const BREATHING = "https://medlineplus.gov/ency/article/000605.htm";
 
 export const CONDITIONS: readonly Condition[] = [
   // The heart and vessels.
@@ -422,6 +426,42 @@ export const CONDITIONS: readonly Condition[] = [
     "Medial cuneiform bone",
     "First metatarsal bone",
   ),
+  // What is commonly done, filed as what goes wrong is, at what it is
+  // done to. An epidural is left out: its medicine goes outside the sac
+  // round the cord, and no figure draws the sac.
+  // "Through the mouth or nose ... past the vocal cords and into the
+  // trachea": the throat is between.
+  also(
+    { intubation: TUBE, "breathing tube": BREATHING },
+    t(
+      "NCIT:C116648",
+      ["tracheal intubation"],
+      "Pharynx",
+      "Vocal fold",
+      "Trachea",
+    ),
+  ),
+  c("NCIT:C15341", ["tracheostomy", "tracheotomy"], "Trachea"),
+  c("NCIT:C122599", ["chest tube"], "Pleura"),
+  // "Through an intervertebral space in the lower back", into the canal.
+  c("NCIT:C15327", ["lumbar puncture", "spinal tap"], "Lumbar vertebral canal"),
+  c(
+    "NCIT:C51998",
+    ["heart bypass", "coronary artery bypass", "CABG"],
+    "Coronary artery",
+  ),
+  c("NCIT:C100080", ["cardiac stent placement"], "Coronary artery"),
+  // What is replaced is the ends of its bones, and the kneecap's back.
+  t(
+    "NCIT:C157897",
+    ["knee replacement"],
+    "Knee joint",
+    "Femur",
+    "Tibia",
+    "Patella",
+  ),
+  c("NCIT:C51687", ["appendectomy"], "Appendix"),
+  c("NCIT:C46088", ["C-section", "cesarean section"], "Uterus"),
 ];
 
 /** A term as the Lookup Service has it: its names, and what it says it is. */

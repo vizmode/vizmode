@@ -1274,6 +1274,64 @@ export const QUESTIONS: readonly Question[] = [
     "lymph_nodes",
   ),
   q("student", "chest", "what the thymus does", "thymus", "thymus"),
+  // ----- What is commonly done
+  q(
+    "patient",
+    "throat",
+    "what intubation is",
+    "throat_inside vocal_folds larynx",
+    "trachea vocal_folds",
+  ),
+  q(
+    "patient",
+    "throat",
+    "what a tracheostomy is",
+    "larynx throat_inside throat_side",
+    "trachea",
+  ),
+  q("patient", "chest", "where a chest tube goes", "lungs_inside", "pleura"),
+  q(
+    "patient",
+    "back",
+    "what a lumbar puncture is",
+    "lumbar_vertebra lumbar_nerve_roots",
+    "spinal_canal|spinal_cord_end",
+  ),
+  q(
+    "patient",
+    "back",
+    "where a spinal tap goes in",
+    "lumbar_vertebra lumbar_nerve_roots",
+    "spinal_canal|spinal_cord_end",
+  ),
+  q(
+    "patient",
+    "heart",
+    "what heart bypass surgery does",
+    "coronary_arteries heart",
+    "right_coronary_artery",
+  ),
+  q(
+    "patient",
+    "knee",
+    "what a knee replacement replaces",
+    "knee_joint knee knee_joint_side",
+    "femur tibia patella",
+  ),
+  q(
+    "patient",
+    "belly",
+    "what an appendectomy removes",
+    "intestines digestive digestive_system",
+    "appendix",
+  ),
+  q(
+    "patient",
+    "pelvis",
+    "what a C-section is",
+    "uterus_inside female_reproductive female_reproductive_side",
+    "body_of_uterus|uterus",
+  ),
 ];
 
 /**

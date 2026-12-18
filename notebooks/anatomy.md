@@ -1645,6 +1645,7 @@ Read from the sources' own pages on 2026-12-18; nothing was downloaded, so what 
 | the pleura | drawn since as the lining round the lungs (below); apart from the lung, as in a collapse, it needs [PleThora](https://www.cancerimagingarchive.net/analysis-result/plethora/), 402 chest CTs | CC BY 3.0: yes | chest cavities 25.7 MB, effusions 1.6 MB | each chest cavity's whole inside and the fluid in some, as label volumes: the parietal pleura, the lung's surface being the visceral. From patients with lung cancer |
 | the meninges | [OpenStax, the layers](https://commons.wikimedia.org/wiki/File:1316_Meningeal_LayersN.jpg) | CC BY 4.0: yes | JPEG, 949 by 515, 265 KB | a picture to check against. No open mesh of the dura, arachnoid and pia was found |
 | | [SCI head model](https://sci.utah.edu/sci-head-model/) | "free and open to the public", no license named: not until the institute names one | eight-layer NRRD, not given | one head's layers; whether the dura is one isn't said |
+| the sac round the cord (the dural sac) | none looked for yet; the meninges above are the same layers | | | the spaces inside and outside it, so that an epidural could be told from a spinal tap ("what is commonly done", below) |
 | the skin's layers | Human Reference Atlas, [tissue drawings](https://humanatlas.io/2d-ftu-illustrations) `skin-epidermal-ridge`, `skin-dermal-papilla`, `skin-hair-follicle` | CC BY 4.0: yes | an SVG each, not given (the five we have are 0.5 to 4.5 MB) | the epidermis's cells by kind, the dermis's top, and a hair with its gland and muscle, each keyed, through the importer the nephron came by. Not one block from the surface to the fat |
 | | [OpenStax, the structure of the skin](https://commons.wikimedia.org/wiki/File:501_Structure_of_the_skin.jpg) | CC BY 3.0: yes | JPEG, 1200 by 941, 652 KB | that block, as a picture to check against |
 | the pancreas's islets | Human Reference Atlas, tissue drawing `pancreas-endocrine-pancreas` | CC BY 4.0: yes | `2d-ftu-pancreas-endocrine-pancreas.svg`, 2.1 MB | one islet, its A, B, D and PP cells and capillaries keyed. The same importer: the least work of all |
@@ -2073,3 +2074,36 @@ Two figures from the Human Reference Atlas's left eye. `eye_focus` is the front 
 | found, but another figure came first                |     10 |    10 |               13 |    13 |
 | drawn, but without a part the explanation points at |      5 |     5 |                2 |     2 |
 | not drawn                                           |      7 |     7 |                1 |     1 |
+
+## 2026-12-18: what is commonly done (#240)
+
+People ask about a procedure as they ask about a condition, by its name, and most of those names found nothing: "what a tracheostomy is" was answered by the alphabet. So the common ones are filed as conditions are, in the same table, `scripts/conditions.ts`, by the same rule: at the structures it is done to, never at a figure, by names its term has.
+
+**The terms are the NCI Thesaurus's,** which is CC BY 4.0 by its [terms of use](https://evs.nci.nih.gov/ftp1/NCI_Thesaurus/ThesaurusTermsofUse.htm); its name is a trademark, for NCI's own version. Each was read through EBI's lookup service, as the conditions are, and nothing was downloaded.
+
+| procedure | term | where | first figure |
+| --- | --- | --- | --- |
+| intubation, a breathing tube | C116648 | the throat, the vocal folds, the windpipe | `larynx` |
+| tracheostomy | C15341 | the windpipe | `larynx` |
+| a chest tube | C122599 | the pleura | `lungs_inside` |
+| lumbar puncture, spinal tap | C15327 | the lower back's spinal canal | `lumbar_vertebra` |
+| heart bypass | C51998 | the coronary arteries | `coronary_arteries` |
+| a stent in the heart | C100080 | the coronary arteries | by its whole name only, "cardiac stent placement" |
+| knee replacement | C157897 | the knee joint, and the thigh bone, shin bone and kneecap | `knee_joint` |
+| appendectomy | C51687 | the appendix | `intestines` |
+| C-section | C46088 | the uterus, which is drawn with no baby in it | `uterus_inside` |
+
+Hip replacement, colonoscopy and vasectomy were there already. Two sites say more than their definition, and are marked so: the throat, for intubation, which the tube passes on its way from the mouth to the vocal folds, and the knee's three bones, whose surfaces are what is replaced ([MedlinePlus](https://medlineplus.gov/ency/article/002974.htm), read). "Intubation" and "breathing tube" are MedlinePlus's names for it ([one](https://medlineplus.gov/ency/article/003449.htm), [the other](https://medlineplus.gov/ency/article/000605.htm)), read there.
+
+**Left out: the epidural.** It has a term, but its medicine goes just outside the sac round the cord, and a spinal tap's needle goes into it. No figure draws the sac, so none could tell the two apart. It is with the missing structures now ("where the missing structures could come from").
+
+**Search.** Nine questions, written before the filing. Eight are found. "What intubation is" finds the voice box from the front, which has the windpipe and not the vocal folds, before the throat cut open, which shows the whole way. "Where a breathing tube goes", an open question since the swallow, is found by its name.
+
+| first answer                                        | before | after | held out, before | after |
+| --------------------------------------------------- | -----: | ----: | ---------------: | ----: |
+| found: the figure, with every part                  |    156 |   165 |               29 |    29 |
+| found, but another figure came first                |     10 |    10 |               13 |    13 |
+| drawn, but without a part the explanation points at |      5 |     5 |                2 |     2 |
+| not drawn                                           |      7 |     7 |                1 |     1 |
+
+**Two held-out questions have been seen:** their wording, the pupil's and the heart stent's, while looking for side effects of the eye and before the stent was filed. Nothing was changed for either, and no name was added for the stent to meet one. They stay where they are, and count for a little less as a test.
