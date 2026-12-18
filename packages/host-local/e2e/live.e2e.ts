@@ -3524,6 +3524,22 @@ export default component({
             const toggle = document.querySelector<HTMLElement>(
               '.scene-control[role="switch"][aria-label="switch"]',
             )!;
+            // The next animation frame, once every callback of it has run,
+            // and when it came. The scene draws in a callback of its own,
+            // so a reading taken in ours could be of the frame before,
+            // which on a loaded machine is a second ago.
+            const drawn = () =>
+              new Promise<number>((resolve) => {
+                requestAnimationFrame(() => {
+                  const at = performance.now();
+                  const { port1, port2 } = new MessageChannel();
+                  port1.onmessage = () => {
+                    port1.close();
+                    resolve(at);
+                  };
+                  port2.postMessage(null);
+                });
+              });
             const out: { t: number; angle: number; value: number }[] = [];
             const start = performance.now();
             if (click) {
@@ -3532,7 +3548,7 @@ export default component({
             let turns = 0;
             let last: number | null = null;
             while (performance.now() - start < ms) {
-              await new Promise((r) => requestAnimationFrame(r));
+              const at = await drawn();
               let a = angle();
               if (last !== null) {
                 while (a + 2 * Math.PI * turns < last - Math.PI) {
@@ -3545,7 +3561,7 @@ export default component({
               a += 2 * Math.PI * turns;
               last = a;
               out.push({
-                t: (performance.now() - start) / 1000,
+                t: (at - start) / 1000,
                 angle: a,
                 value: Number(slider.getAttribute("aria-valuenow")),
               });
@@ -3574,10 +3590,10 @@ export default component({
       const steps = closing.slice(1).map((s, i) => ({
         t: s.t,
         dt: s.t - closing[i]!.t,
-        // The interval before, from the click for the first: a reading
-        // taken in a frame before the scene's own callback is the last
-        // frame's picture, so a step may show the motion of the frame
-        // before it, which on a loaded machine is the longer one.
+        // The interval before, from the click for the first: the scene may
+        // take a while to draw before our callback notes the time, so a
+        // frame slow to draw moves some of its time from one step to the
+        // next.
         before: i === 0 ? closing[0]!.t : closing[i]!.t - closing[i - 1]!.t,
         d: s.angle - closing[i]!.angle,
       }));
