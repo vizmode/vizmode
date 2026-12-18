@@ -2742,6 +2742,106 @@ void suite("Plant", () => {
     assert.ok(!(await at("garden_strawberry", 3)).has("seeds"));
   });
 
+  void test("pollen is followed to an ovule by whole numbers, and the ovule on to the seed", async () => {
+    const cut = { asset: "apple", organ: "fruit", section: true };
+    const at = async (pollen: number, grow?: number): Promise<Frame> => {
+      const f = await drawn({
+        ...cut,
+        pollen,
+        ...(grow === undefined ? {} : { grow }),
+      });
+      assert.deepEqual(errors(f), [], `${pollen} ${grow}`);
+      return f;
+    };
+    // What each step has drawn, and what it has not yet, or no more.
+    for (const [pollen, grow, has, not] of [
+      [0, undefined, "petals ovules egg centralCell", "pollen pollenTubes"],
+      [1, undefined, "pollen egg", "pollenTubes pollenTube spermCells"],
+      [2, undefined, "pollen pollenTubes egg", "pollenTube spermCells"],
+      [3, undefined, "pollenTube spermCells egg", "zygote spermNuclei"],
+      [4, undefined, "pollenTube spermNuclei zygote petals", "egg spermCells"],
+      [4, 1, "embryo suspensor endosperm integuments", "zygote petals"],
+      [4, 2, "seeds embryo endosperm seedCoat", "pollen suspensor"],
+      [4, 3, "seeds embryo cotyledons seedCoat", "integuments nucellus"],
+    ] as const) {
+      const k = keys(await at(pollen, grow));
+      for (const key of has.split(" ")) {
+        assert.ok(k.has(key), `${pollen} ${grow}: no ${key}`);
+      }
+      for (const key of not.split(" ")) {
+        assert.ok(!k.has(key), `${pollen} ${grow}: ${key}`);
+      }
+    }
+    // A tube ends inside each ovule, and in the lens inside the sac.
+    const ends = (f: Frame, key: RegExp): [number, number][] =>
+      f.marks
+        .filter((m) => key.test(m.key))
+        .map((m) => {
+          const pts = m.path[0]!.pts;
+          return apply(m.matrix, pts.at(-2)!, pts.at(-1)!) as [number, number];
+        });
+    const three = await at(3);
+    const pips = outlines(three, /\/ovules\//).filter(
+      (o, i, all) => i % (all.length / 2) === 0,
+    );
+    assert.equal(pips.length, 2);
+    const tips = ends(three, /\/pollenTubes\//);
+    for (const { line } of pips) {
+      assert.ok(
+        tips.some(([x, y]) =>
+          line.some((p) => Math.hypot(p[0] - x, p[1] - y) < 0.08),
+        ),
+        "a tube at each ovule",
+      );
+    }
+    const sac = (f: Frame) => outlines(f, /\/centralCell\//)[0]!.line;
+    const [end] = ends(three, /\/pollenTube(\/|$)/);
+    assert.ok(within(sac(three), ...end!), "the tube is in at the sac");
+    const middle = (line: [number, number][]): [number, number] => [
+      line.reduce((s, p) => s + p[0], 0) / line.length,
+      line.reduce((s, p) => s + p[1], 0) / line.length,
+    ];
+    // Let out, both sperm cells are in the sac and neither has joined.
+    const free = outlines(three, /\/spermCells\//).map((o) => middle(o.line));
+    assert.equal(free.length, 2);
+    const egg = outlines(three, /\/egg\//)[0]!.line;
+    for (const c of free) {
+      assert.ok(within(sac(three), ...c) && !within(egg, ...c));
+    }
+    // Joined, one is in the egg and the other at the two polar nuclei.
+    const four = await at(4);
+    const joined = outlines(four, /\/spermNuclei\//).map((o) => middle(o.line));
+    const zygote = outlines(four, /\/zygote\//)[0]!.line;
+    assert.equal(joined.filter((c) => within(zygote, ...c)).length, 1);
+    const other = joined.find((c) => !within(zygote, ...c))!;
+    const polar = outlines(four, /\/polarNuclei\//);
+    const wide = Math.sqrt(areaOf(polar[0]!.line));
+    for (const { line } of polar) {
+      const [x, y] = middle(line);
+      assert.ok(Math.hypot(other[0] - x, other[1] - y) < 1.6 * wide);
+    }
+    // The box holds still from the open flower to the ripe fruit.
+    const box = three.nodes.get("n")!.box;
+    for (const [pollen, grow] of [
+      [0, 0],
+      [2.5, 0],
+      [4, 0.5],
+      [4, 1.5],
+      [4, 3],
+    ] as const) {
+      const n = (await at(pollen, grow)).nodes.get("n")!;
+      assert.deepEqual(n.box, box, `${pollen} ${grow}`);
+      for (const [name, [x, y]] of Object.entries(n.anchors ?? {})) {
+        assert.ok(
+          x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1,
+          name,
+        );
+      }
+    }
+    // Without it the same cut has no lens.
+    assert.ok(!keys(await drawn({ ...cut, grow: 0 })).has("ovuleClose"));
+  });
+
   void test("an apple tree blossoms in spring, bears by autumn and is bare of both in winter", async () => {
     const at = async (season: string): Promise<Set<string>> =>
       keys(await drawn({ asset: "apple", season }));
@@ -2767,6 +2867,13 @@ void suite("Plant", () => {
       [{ asset: "common_dandelion", scatter: 5 }, /outside/],
       [{ asset: "common_dandelion", scatter: 1, grow: 5 }, /"grow" 6/],
       [{ asset: "garden_strawberry", runner: 2, grow: 2 }, /"grow" 4/],
+      [{ asset: "garden_tulip", pollen: 1 }, /"pollen"/],
+      [{ asset: "apple", pollen: 1 }, /"organ": "fruit" and "section": true/],
+      [{ asset: "apple", organ: "fruit", section: true, pollen: 5 }, /outside/],
+      [
+        { asset: "apple", organ: "fruit", section: true, pollen: 1, grow: 2 },
+        /bring "pollen" to 4/,
+      ],
       [{ asset: "apple", organ: "seed", section: true }, /unmeasured/],
       [{ asset: "potato", organ: "tuber", section: true }, /unmeasured/],
       [

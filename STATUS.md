@@ -353,6 +353,12 @@ The other eight species still run in the long trot or pace they had.
 - `grow` follows an apple's or a strawberry's cut fruit from its flower, 0 to 3.
 - The apple tree blossoms, bears and drops its fruit through its year.
 
+**From pollen to seed, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). On an apple's flower cut open, `pollen` goes from the open flower through pollination (1), the tubes down the styles (2) and into the ovules (3) to fertilization (4), and the fruit's `grow` takes it on to the ripe seed.
+
+- Pollination and fertilization are two steps, and the guide says so.
+- One ovule is drawn again in a lens, down to its egg and the two sperm cells.
+- Each form of Plant keeps its own measures and parts on its own guide page, so figures/plants has room again.
+
 **A fish's gill, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). A new component, `Gill`, and `gill`, at four sizes: the head, one gill, a filament and a lamella's wall.
 
 - `breathe` opens the mouth, then the gill covers. It rests on whole numbers.
@@ -391,7 +397,7 @@ The other eight species still run in the long trot or pace they had.
 - `scene_library` says what is known of a species and what is inferred, in `notes`, and that birds are the living dinosaurs. The extinct species that were here say it too.
 - Not drawn: Archaeopteryx and Diplodocus.
 
-**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 364 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 296 find the right species first with every part and motion asked of it, from 74; 32 ask for something not drawn, from 215. On 101 questions held out it is 74, from 23.
+**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 369 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 301 find the right species first with every part and motion asked of it, from 74; 32 ask for something not drawn, from 220. On 103 questions held out it is 76, from 23.
 - Each four-legged species walks in the true order of its feet, the fore after the hind of its own side, with its own timing (`walks`). Older versions keep the walk they had.
 - 26 species are new, among them the panda, the parrot, the peacock and the bumblebee, and four that are extinct, which say what is known and what is inferred.
 - A furry insect has a pile of hair over its body, a tail can be a plume, an animal with paws sits up to eat (pose `upright`), and a pale belly narrows away behind the legs.

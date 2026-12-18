@@ -179,6 +179,7 @@ export const MOTION_WORDS: Readonly<
     ["scatter", "scatter scattering disperse dispersal blow blowing"],
     ["runner", "runner runners spread spreading clone cloning"],
     ["grow", "develop developing development ripen ripening form forming"],
+    ["pollen", "pollinate pollination fertilize fertilization"],
   ],
   Dinosaur: [["stride", "walk walking gait"]],
   Cell: [
@@ -361,7 +362,7 @@ export const SPECIES_MOTIONS: Readonly<
   amoeba: ["Cell", 4, 5, 9],
   animal_cell: ["Cell", 0],
   antibody: ["Antibody", 0, 1],
-  apple: ["Plant", 0, 1, 3, 7],
+  apple: ["Plant", 0, 1, 3, 7, 8],
   atlantic_bluefin_tuna: ["Fish", 0, 1],
   atlantic_salmon: ["Fish", 0, 1],
   atlantic_sand_fiddler_crab: ["Crustacean", 0, 1, 4],

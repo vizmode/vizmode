@@ -29,6 +29,7 @@ import {
   through,
 } from "./plant-geom.ts";
 import { filled, stroked } from "./plant-organs.ts";
+import { drawOvule, drawPollen, inLens, LENS } from "./plant-pollen.ts";
 import { drawRosy } from "./plant-rosy.ts";
 import { drawRoundBerry } from "./plant-rotate.ts";
 import type { PlantBuild } from "./plant-types.ts";
@@ -251,13 +252,24 @@ const CUP_RIPE: readonly Vec[] = [
 /**
  * A pome cut down its middle at `grow`, 0 the open flower to 3 the ripe
  * fruit: the flower's cup round the ovary all along, so the same two
- * tissues can be followed from one to the other.
+ * tissues can be followed from one to the other. `pollen`, where it is
+ * given, is followed from its stigmas to an ovule (plant-pollen.ts), the
+ * flower drawn larger and one ovule beside it in a lens.
  */
-export function drawPomeCut(b: PlantBuild, grow: number): Whole {
+export function drawPomeCut(
+  b: PlantBuild,
+  grow: number,
+  pollen?: number,
+): Whole {
   const g = clamp(grow, 0, 3);
   const fr = b.fruit;
   const fl = b.flower;
-  const { k, hang, set, ripe } = staged(g, fl.length * 2.5, fr.length * 1.5);
+  const followed = pollen !== undefined;
+  const { k, hang, set, ripe } = staged(
+    g,
+    fl.length * (followed ? 1.5 : 2.5),
+    fr.length * 1.5,
+  );
   // The cup of the open flower, 7 mm tall and 5 across (judged).
   const H = lerp(0.8, fr.length, libm.pow(set, 1.2));
   const R = lerp(0.3, fr.width / 2, libm.pow(set, 1.2));
@@ -266,7 +278,7 @@ export function drawPomeCut(b: PlantBuild, grow: number): Whole {
   const outline = whole(half).map(([x, y]): Vec => [x * R * k, y * H * k]);
   const skin = hueMix(toned(fr.unripe, 0.02), fr.color, ripe);
   const els: Element[] = [];
-  const stalkL = lerp(1.1, Math.max(fr.stalk, 1), set);
+  const stalkL = lerp(followed ? 0.75 : 1.1, Math.max(fr.stalk, 1), set);
   const y0 = half[0]![1] * H;
   els.push(
     stroked(
@@ -336,7 +348,8 @@ export function drawPomeCut(b: PlantBuild, grow: number): Whole {
       fill: null,
       stroke: toned(coreColor, -0.12),
       width: Math.max(0.016, 0.05 * k * lerp(0.5, 1, t)),
-      dash: [0.06, 0.05],
+      // Drawn smaller beside its lens, it needs wider gaps to read.
+      dash: followed ? [0.1, 0.08] : [0.06, 0.05],
     }),
   );
   // Two of its carpels either side of the axis, a seed in each.
@@ -383,6 +396,16 @@ export function drawPomeCut(b: PlantBuild, grow: number): Whole {
     );
     seeds.push(
       filled(pip, tonesOf(seedColor).base),
+      // Where a tube is followed to it, an ovule has an edge to reach.
+      ...(followed
+        ? [
+            path(lined(pip, true), {
+              fill: null,
+              stroke: toned(seedColor, -0.3),
+              width: 0.02,
+            }),
+          ]
+        : []),
       filled(
         oval(
           [c[0] - seedW * 0.13 * k, c[1] + seedL * 0.1 * k],
@@ -401,11 +424,11 @@ export function drawPomeCut(b: PlantBuild, grow: number): Whole {
   );
   // Its styles, five joined at their foot, up through the cup's mouth.
   const gone = smoothstep(clamp((g - 1) / 0.7));
+  const up = (H * 0.99 + fl.style * lerp(1, 0.5, clamp(g - 0.6))) * k;
   if (gone < 1) {
     const foot: Vec = [0, (mid + oH * 0.46) * k];
-    const up = (H * 0.99 + fl.style * lerp(1, 0.5, clamp(g - 0.6))) * k;
     const styles = [-2, -1, 0, 1, 2].flatMap((j) => {
-      const tip: Vec = [j * 0.07 * k, up];
+      const tip: Vec = [j * (followed ? 0.13 : 0.07) * k, up];
       return [
         stroked(
           through([foot, [j * 0.015 * k, lerp(foot[1], up, 0.5)], tip], 5),
@@ -421,8 +444,24 @@ export function drawPomeCut(b: PlantBuild, grow: number): Whole {
         styles,
       ),
     );
+    if (followed) {
+      els.push(
+        group(
+          gone > 0 ? { opacity: 1 - gone } : {},
+          drawPollen(b, pollen, {
+            k,
+            foot,
+            stigmas: [-2, -1, 0, 1, 2].map((j): Vec => [j * 0.13 * k, up]),
+            ovules: [-1, 1].map((s) => ({
+              under: [s * oR * 0.2 * k, (mid - oH * 0.04 - seedL * 0.68) * k],
+              mouth: [s * oR * 0.36 * k, (mid - oH * 0.04 - seedL * 0.4) * k],
+            })),
+          }),
+        ),
+      );
+    }
   }
-  return framed(els, k, H, stalkL, hang, {
+  const at = framed(els, k, H, stalkL, hang, {
     hypanthium: [R * lerp(0.86, 0.72, t), mid],
     core: [0, mid + oH * lerp(0.3, 0.42, t)],
     seeds: [oR * 0.36, mid],
@@ -430,7 +469,36 @@ export function drawPomeCut(b: PlantBuild, grow: number): Whole {
     stalk: [0.05, y0 - stalkL * 0.6],
     calyx: [rim * 0.8, lerp(H * 1.02, eye + 0.15, t)],
     ...(g < 0.5 ? { petals: [fl.length * 0.75, H + fl.length * 0.5] } : {}),
+    ...(followed
+      ? {
+          ovule: [oR * 0.36, mid - oH * 0.04],
+          stigma: [0.26, up / k],
+        }
+      : {}),
   });
+  if (!followed) {
+    return at;
+  }
+  const lens = inLens(
+    at.anchors["ovule"]!,
+    Math.max(seedL * k * 0.85, 0.2),
+    drawOvule(b, pollen, g),
+    hang,
+  );
+  const { ovule: _, stigma, ...anchors } = at.anchors;
+  return {
+    els: [...at.els, group({ key: "ovuleClose" }, lens.els)],
+    // Room for the lens, whatever stage it is at.
+    pts: [
+      [-2.95, -2.35],
+      [LENS.at[0] + LENS.r, 2.35],
+    ],
+    anchors: {
+      ...anchors,
+      ...(gone < 1 ? { stigma: stigma! } : {}),
+      ...lens.anchors,
+    },
+  };
 }
 
 /**

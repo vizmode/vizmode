@@ -3606,29 +3606,29 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 364 things a child (135), a school student (143), a biology student (51), a farmer (22) and a pet owner (13) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 369 things a child (136), a school student (145), a biology student (52), a farmer (23) and a pet owner (13) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 74 | 296 |
+| found first, with every part and motion | 74 | 301 |
 | found, but not first | 22 | 12 |
 | drawn, but not found | 16 | 10 |
 | drawn, but without a part or a motion asked of it | 37 | 14 |
-| not drawn | 215 | 32 |
+| not drawn | 220 | 32 |
 
-Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), five for the garden plants ("Five garden plants", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below), eleven for how DNA is packed ("how DNA fits in a nucleus", below), eight for a cell in salt water and in fresh ("a whole cell in salt water and in fresh", below), eight for killer T cells ("a killer T cell and an infected cell", below), six for malaria ("a malaria parasite in a red cell", below) and five for a phage that waits ("the lysogenic cycle", below), each before what it asks for was drawn. One of the 296 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
+Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), five for the garden plants ("Five garden plants", below), five for pollen and seed ("From pollen to seed", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below), eleven for how DNA is packed ("how DNA fits in a nucleus", below), eight for a cell in salt water and in fresh ("a whole cell in salt water and in fresh", below), eight for killer T cells ("a killer T cell and an infected cell", below), six for malaria ("a malaria parasite in a red cell", below) and five for a phage that waits ("the lysogenic cycle", below), each before what it asks for was drawn. One of the 296 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 296.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 101 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, two about garden plants, seven about viruses, four about the membrane, five about genes, four about antibodies, four about how DNA is packed, four about a cell in salt water and in fresh, four about killer T cells, three about malaria and three about a phage that waits, each written before what it asks for was drawn:
+**How far to trust the 301.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 103 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, two about garden plants, two about pollen and seed, seven about viruses, four about the membrane, five about genes, four about antibodies, four about how DNA is packed, four about a cell in salt water and in fresh, four about killer T cells, three about malaria and three about a phage that waits, each written before what it asks for was drawn:
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 23 | 74 |
+| found first, with every part and motion | 23 | 76 |
 | found, but not first | 5 | 15 |
 | drawn, but not found | 2 | 4 |
 | drawn, but without a part or a motion asked of it | 16 | 8 |
-| not drawn | 55 | 0 |
+| not drawn | 57 | 0 |
 
-That is 73% found first, against 81% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 51 in 101, against 222 in 364. (One of the 51 came by the same later change to the search.)
+That is 74% found first, against 82% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 53 in 103, against 227 in 369. (One of the 53 came by the same later change to the search.)
 
 **Search.** Most of what was drawn and not found was said in words no entry held.
 
@@ -4240,7 +4240,41 @@ An apple tree also keeps its year: blossom in spring, with the middle flower of 
 - _The teeth of a strawberry's leaflet stopped short of its tip._ They are set along the edge now, ten a side and one at the tip. One variety's end leaflets have 19 to 25, 21 on average (U.S. Plant Patent 30,492). The tooth at the tip is smaller than its neighbors, which reach past it, as on the wild strawberry that is one of its parents (Go Botany).
 - _The fruits blown from the dandelion's head piled into a thicket beside it._ About nine are in view together, the longest gone the farthest, each at a height far from the last one's. A test holds every two farther apart than a parachute is wide.
 
-**Left out.** Pollination, and the apple's need of another variety's pollen. A potato's tissues and its starch. How the bracts and the pappus open and close with the damp.
+**Left out.** A potato's tissues and its starch. How the bracts and the pappus open and close with the damp.
+
+## 2026-12-18: From pollen to seed (#240)
+
+"How does a flower make a seed" had no drawing. Plant cut flowers open and grew seedlings, and the apple's cut fruit began at its flower, but pollen never landed and nothing joined an egg. Five questions were written first, and two held out.
+
+**Two steps, kept apart.** Pollination is pollen landing on a stigma. Fertilization is a sperm cell joining an egg, days later and at the other end of the style. `pollen` counts from one to the other, at rest on whole numbers:
+
+| `pollen` | What has happened |
+| ---: | --- |
+| 0 | The flower is open |
+| 1 | Pollen is on the stigmas: pollination |
+| 2 | Its tubes have grown down the styles |
+| 3 | A tube is in at each ovule and has let out its two sperm cells |
+| 4 | One has joined the egg, the other the central cell: fertilization |
+
+**It joins `grow`.** The apple's cut flower is the first stage of its cut fruit, so `pollen` is followed there (`"organ": "fruit"`, `"section": true`), and from 4 the fruit's `grow` goes on. The egg becomes the embryo, a ball of cells (1), then a heart (2), then two seed leaves (3). The central cell becomes the endosperm, which the embryo uses up. The ovule becomes the seed and its integuments the seed coat, while the ovary becomes the core. `grow` above 0 is refused before `pollen` is 4.
+
+**One ovule is drawn twice.** An egg is far too small to see in a flower drawn whole. A ring marks one ovule and two lines lead to it drawn again in a lens, `ovuleClose`, which turns over with the fruit as it comes to hang. The box is the same at every stage. Without `pollen` the cut is drawn as it was, with no lens, to the last digit at eight stages from flower to ripe.
+
+**Any pome can have it.** `pollen` is refused, with the reason, of a plant whose ovary does not lie in its flower's cup. The pea's and the strawberry's flowers, cut open, are the next that could take it.
+
+| | From a source read | Judged |
+| --- | --- | --- |
+| The steps | Pollination and fertilization as two processes; an apple's tubes past the styles' base by 72 hours and at the ovules in 5.5 to 7 days (Roeder and others, 2021); down the style into an ovule, and the egg and the polar nuclei fertilized (Canadian Food Inspection Agency) | How many grains land and how many of their tubes arrive |
+| The ovule | Its stalk, coats, opening and nucellus, and a sac of seven cells with eight nuclei, the egg between two synergids at the opening and three antipodals opposite (Wikipedia); the tube in at the opening, what each sperm cell joins, and what each part becomes (LibreTexts) | That an apple's sac is laid out as flowering plants' generally are; every color; every size, since pollen, tubes and cells are all drawn much larger than life |
+| The embryo | A heart, in plants with two seed leaves (Lumen Learning) | The ball before it and how the two seed leaves fill the pip, and which of the fruit's stages each falls in |
+
+**Search.** One rule is new. "How does a flower make a seed" tied ten plants that have flowers and seeds, and the apple was the last of them. "Make" was no word to find, since every organ makes something. Now, of answers that score alike, one that shows a thing forming comes before one that only has it. It breaks ties and changes no score. Of all the questions, the body's too, it moved this one alone. It stands beside the rule for what is asked to move ("how the diaphragm moves"): each was turned off in turn, and each moved only its own question.
+
+**Room in the guide.** figures/plants was at 24,988 of 25,000 characters, most of it Plant's own description. What belongs to one form went to that form's page, word for word: the measures only a kelp, a vine, an epiphyte, a rosette or a pseudostem herb takes, and the keys only it draws, which replace a shorter list each page had. The page is at 19,693 and points to them. figures/trees has the pollen, at 7,404.
+
+**Measured.** Of the 369 questions, 301 are found first, the five new ones among them. The questions held out give 76 of 103, with both new ones, and were read once, after the rule was settled. The body's are as they were, 146 of 168 and 29 of 45.
+
+**Left out.** What carries the pollen, and the other tree it must come from: most apples can't use their own pollen, which the guide says. Why a grain of the wrong variety fails. Pollen forming in the anther, and the egg in the ovule.
 
 ## 2026-12-18: an entry's conditions (#240)
 

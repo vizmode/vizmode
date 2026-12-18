@@ -2124,6 +2124,25 @@ void suite("the catalog", () => {
     }
   });
 
+  void test("asks how a thing is made of one that shows it forming, where others only have it", async () => {
+    assert.equal(parseQuery("how does a flower make a seed").making, true);
+    assert.equal(parseQuery("flower and seed").making, undefined);
+    const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
+    const asked = await both.search("how does a flower make a seed", {
+      limit: 12,
+    });
+    const forms = asked.map((e) =>
+      (e.motions ?? []).some(([, words]) => words.includes("forming")),
+    );
+    assert.equal(forms[0], true);
+    // It only breaks a tie: no score changes.
+    const had = await both.search("flower seed", { limit: 12 });
+    assert.deepEqual(
+      asked.map((e) => e.score),
+      had.map((e) => e.score),
+    );
+  });
+
   void test("asks for a cut through one thing, never through many", () => {
     for (const [query, inside] of [
       ["how blood flows through the heart", true],

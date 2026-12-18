@@ -836,6 +836,8 @@ export interface Query {
   readonly ofParts?: boolean;
   /** Whether it asks to see a thing move: "how the knee moves". */
   readonly moves?: boolean;
+  /** Whether it asks how a thing is made: "how does a gland make sweat". */
+  readonly making?: boolean;
   /**
    * Regions it names with a view's word, "of the back": met only by the
    * regions an asset is filed under, never by a part's name.
@@ -1002,6 +1004,7 @@ export function parseQuery(text: string): Query {
     ...(inside ? { inside } : {}),
     ...(ofParts ? { ofParts } : {}),
     ...(moves(all) ? { moves: true } : {}),
+    ...(all.some((w) => w === "make" || w === "makes") ? { making: true } : {}),
     asName: all.join("_"),
     said: all.filter((w) => !STOP.has(w) && !INSIDE_HINTS.has(w)),
   };
@@ -1856,9 +1859,18 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
   return groups === 0 && score <= 0 ? 0 : Math.max(score, 0.001);
 }
 
+/** Whether it draws one thing forming from another. */
+function showsForming(e: CatalogEntry): boolean {
+  return (e.motions ?? []).some(([, words]) =>
+    wordsOf(words).includes("forming"),
+  );
+}
+
 /**
  * The candidates for a query, best first: the full-text index's, in
- * the order `scoreOf` gives them, then its own, then by name.
+ * the order `scoreOf` gives them, then its own, then by name. Of those
+ * that answer alike how a thing is made, one that shows it forming comes
+ * before one that only has it.
  */
 export async function searchCatalog(
   db: CatalogDb,
@@ -1884,6 +1896,9 @@ export async function searchCatalog(
     .sort(
       (a, b) =>
         b.score - a.score ||
+        (q.making === true
+          ? Number(showsForming(b.e)) - Number(showsForming(a.e))
+          : 0) ||
         a.i - b.i ||
         (a.e.name < b.e.name ? -1 : a.e.name > b.e.name ? 1 : 0),
     )

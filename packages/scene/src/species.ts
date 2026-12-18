@@ -2575,6 +2575,25 @@ export const PLAN_PARTS: Readonly<
     ["runners", "runner (stolon)"],
     ["daughterPlant", "daughter plant"],
     ["daughterRoots", "daughter plant's roots"],
+    // Pollen followed to one ovule, which is drawn again in a lens.
+    ["pollen", "pollen on the stigmas"],
+    ["pollenTubes", "pollen tubes"],
+    ["ovuleClose", "one ovule, magnified"],
+    ["carpelWall", "wall of the ovary"],
+    ["funiculus", "ovule's stalk (funiculus)"],
+    ["integuments", "integuments (the seed coat to be)"],
+    ["nucellus", "nucellus"],
+    ["micropyle", "opening (micropyle)"],
+    ["embryoSac", "embryo sac"],
+    ["zygote", "fertilized egg (zygote)"],
+    ["synergids", "synergids"],
+    ["antipodals", "antipodal cells"],
+    ["centralCell", "central cell"],
+    ["polarNuclei", "polar nuclei"],
+    ["pollenTube", "pollen tube"],
+    ["spermCells", "sperm cells"],
+    ["spermNuclei", "sperm nuclei"],
+    ["suspensor", "suspensor"],
   ],
   Cell: [
     ["nucleus", "nucleus"],
@@ -3298,6 +3317,11 @@ export const PLAN_SHOWS: Readonly<
     { season: "spring" },
     { season: "autumn" },
     { scatter: 2 },
+    // Pollen to seed: a tube at the ovule, both sperm cells joined, the
+    // embryo begun.
+    { organ: "fruit", section: true, pollen: 3 },
+    { organ: "fruit", section: true, pollen: 4 },
+    { organ: "fruit", section: true, pollen: 4, grow: 1 },
   ],
   // Each step where it rests: what shows only on the way to one is no
   // part to look for, as an amoeba's lysosomes are.

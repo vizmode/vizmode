@@ -2447,6 +2447,47 @@ export const QUESTIONS: readonly Question[] = [
     "runner",
   ),
   q("child", "plants", "is a tomato a fruit", "tomato", "seeds|locules"),
+  // ----- From pollen to seed, written before it was drawn
+  q(
+    "child",
+    "plants",
+    "how does a flower make a seed",
+    "apple",
+    "pollen ovules|seeds embryo",
+    "organ=fruit section=true pollen",
+  ),
+  q(
+    "school",
+    "plants",
+    "what is the difference between pollination and fertilization",
+    "apple",
+    "pollen stigma|style egg",
+    "organ=fruit section=true pollen",
+  ),
+  q(
+    "school",
+    "plants",
+    "the pollen tube growing down the style",
+    "apple",
+    "pollenTube|pollenTubes style ovules",
+    "organ=fruit section=true pollen",
+  ),
+  q(
+    "biology",
+    "plants",
+    "double fertilization in flowering plants",
+    "apple",
+    "spermCells|spermNuclei egg|zygote centralCell|polarNuclei endosperm",
+    "organ=fruit section=true pollen",
+  ),
+  q(
+    "farmer",
+    "plants",
+    "why apple blossom needs pollinating",
+    "apple",
+    "pollen ovules|ovule",
+    "organ=fruit section=true pollen",
+  ),
 ];
 
 /**
@@ -3127,4 +3168,21 @@ export const HELD_OUT: readonly Question[] = [
     "achenes",
   ),
   q("school", "plants", "the core of an apple", "apple", "core|carpels"),
+  // ----- From pollen to seed, written before it was drawn
+  q(
+    "school",
+    "plants",
+    "what does the ovule become after fertilization",
+    "apple",
+    "ovules|seeds embryo seedCoat|endosperm",
+    "organ=fruit section=true pollen",
+  ),
+  q(
+    "child",
+    "plants",
+    "what happens when pollen lands on a flower",
+    "apple",
+    "pollen stigma|style pollenTubes|pollenTube",
+    "organ=fruit section=true pollen",
+  ),
 ];

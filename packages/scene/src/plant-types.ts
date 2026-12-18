@@ -915,6 +915,8 @@ export interface PlantState {
   readonly scatter?: number;
   /** How far a runner has made a new plant, 0 none to 4 on its own; absent where it keeps the plant's stage. */
   readonly runner?: number;
+  /** How far pollen has come on a flower cut open, 0 none to 4 its ovules fertilized; absent where it is not followed. */
+  readonly pollen?: number;
   /** Where a light from one side stands, -1 (left) to 1 (right); null where none is given. */
   readonly light: number | null;
 }

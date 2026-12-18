@@ -263,6 +263,10 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       set: { grow: 1.5, organ: "fruit", section: true },
       words: "develop developing development ripen ripening form forming",
     },
+    {
+      set: { pollen: 4, organ: "fruit", section: true },
+      words: "pollinate pollination fertilize fertilization",
+    },
   ],
   Dinosaur: [{ set: { stride: 0.3 }, words: WALK }],
   Cell: [

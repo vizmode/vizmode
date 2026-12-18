@@ -96,7 +96,16 @@
     "scientific": ["Malus domestica"],
     "ncbitaxon": ["NCBITaxon:3750"]
   },
-  "sources": ["cfia_apple", "nzflora", "illinois_fruits", "siu_fruits"],
+  "sources": [
+    "cfia_apple",
+    "nzflora",
+    "illinois_fruits",
+    "siu_fruits",
+    "apple_pollen_tubes",
+    "libretexts_double_fertilization",
+    "lumen_double_fertilization",
+    "wikipedia_ovule"
+  ],
   "cites": [
     {
       "source": "cfia_apple",
@@ -117,6 +126,26 @@
       "source": "siu_fruits",
       "url": "https://nickrentlab.siu.edu/PlantAnatomyWeb/LecturesDLN/Lecture24_Fruits.html",
       "facts": "most of a pome is parenchyma, all but the cartilaginous endocarp that lines its locules"
+    },
+    {
+      "source": "apple_pollen_tubes",
+      "url": "https://www.mdpi.com/2223-7747/10/8/1618",
+      "facts": "pollination and fertilization are two processes; pollen tubes passed the base of the styles by 72 hours and reached the ovules in 5.5 to 7 days; the pollen must be of a compatible variety"
+    },
+    {
+      "source": "libretexts_double_fertilization",
+      "url": "https://bio.libretexts.org/Bookshelves/Introductory_and_General_Biology/General_Biology_(Boundless)/32:_Plant_Reproductive_Development_and_Structure/32.07:_Pollination_and_Fertilization_-_Double_Fertilization_in_Plants",
+      "facts": "of flowering plants: the tube enters the ovule by its micropyle and lets out two sperm cells, one joining the egg as the zygote, the other the two polar nuclei of the central cell as the endosperm; the fertilized ovule forms the seed and the ovary's tissues the fruit"
+    },
+    {
+      "source": "lumen_double_fertilization",
+      "url": "https://bio.libretexts.org/Courses/Lumen_Learning/Biology_for_Majors_II_(Lumen)/12%3A_Module_9-_Plant_Reproduction/12.15%3A_Double_Fertilization",
+      "facts": "of plants with two seed leaves: the zygote divides, and the developing embryo has a heart shape; the synergids' chemicals guide the tube; the fertilized ovule forms the seed and the ovary's tissues the fruit"
+    },
+    {
+      "source": "wikipedia_ovule",
+      "url": "https://en.wikipedia.org/wiki/Ovule",
+      "facts": "of flowering plants: an ovule on its funiculus, its integuments open at the micropyle, its nucellus round an embryo sac of seven cells and eight nuclei, the egg between two synergids at the micropyle and three antipodals at the other end; the integuments become the seed coat"
     }
   ]
 }
