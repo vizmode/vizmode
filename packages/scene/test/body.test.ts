@@ -945,12 +945,14 @@ void suite("the systems' generator", () => {
       assert.ok(c.at.length > 0, c.names[0]);
     }
     const drawn = new Set(
-      fs.readdirSync(DIR).flatMap((f) => {
-        const a = JSON.parse(fs.readFileSync(new URL(f, DIR), "utf8")) as {
-          parts: { terms?: { fma?: string[] } }[];
-        };
-        return a.parts.flatMap((p) => p.terms?.fma ?? []);
-      }),
+      [DIR, new URL("../rigs/species/", import.meta.url)].flatMap((dir) =>
+        fs.readdirSync(dir).flatMap((f) => {
+          const a = JSON.parse(fs.readFileSync(new URL(f, dir), "utf8")) as {
+            parts: { terms?: { fma?: string[] } }[];
+          };
+          return a.parts.flatMap((p) => p.terms?.fma ?? []);
+        }),
+      ),
     );
     for (const [id, at] of Object.entries(CONDITIONS_AT)) {
       assert.ok(drawn.has(id), id);

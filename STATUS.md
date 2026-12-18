@@ -608,7 +608,7 @@ The figures contents now print a short `holds` line per page and leave the full 
 **Next on #240,** the body's other gaps, the most asked first (the notebook lists them all, with where to look):
 
 - **Conditions of the nerves** beyond sciatica and carpal tunnel syndrome (cubital tunnel, foot drop, a pinched root): their terms are to be checked against their ontologies.
-- **The sites of 28 conditions** rest on textbook knowledge, not their term's definition (marked `t` in `scripts/conditions.ts`): a clinician should read them.
+- **The sites of 74 conditions** rest on textbook knowledge, not their term's definition (marked `t` in `scripts/conditions.ts`): a clinician should read them.
 - **Lymphatic organs:** BodyParts3D has the thymus and the spleen, both drawn. The Human Reference Atlas lists a lymph node, the palatine tonsils, the thymus and the spleen, not downloaded yet. Neither has the body's lymph vessels or its nodes in place.
 - **Meninges:** BodyParts3D has one mesh, the tentorium cerebelli; the Atlas's catalog lists none, and no open mesh was found elsewhere.
 - **Ear ossicles and the muscles of mastication:** neither source has a mesh. OpenEar (CC BY 4.0) has the ossicles; the muscles still need a source.
@@ -624,6 +624,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 **A meal in the stomach, 2026-12-18** (#240; notebooks/anatomy.md): `stomach` is a new figure, the stomach and the duodenum, moved by `digest`, 0 to 7, from where `swallow` ends. A cupful goes in as 80 dots. Each wave lets one through and throws the rest back; the duodenum shoves it on and back, and then a wave takes it along. A flow can now bend with the wall round it. The measure finds 207 of 246.
 
 **How we hear, 2026-12-18** (#240; notebooks/anatomy.md): `ear_inside`, drawn by a new component, `Ear`: the canal, the eardrum, the three small bones, the semicircular canals and the cochlea, composed from published measurements since no source we hold has them. `sound` sends a sound through in half waves, `note` is its note, heard at its own place along the cochlea, and `uncoil` straightens the cochlea to show it. The measure finds 212 of 251.
+
+**Conditions on drawn figures, 2026-12-18** (#240; notebooks/anatomy.md): a condition is found by any figure that has its part, drawn or traced, so "otitis media" finds `ear_inside`. 29 more are filed, of the ear, the nephron, the stomach and the alveolus, 339 in all; 22 wait for a figure. The measure stays at 212 of 251.
 
 **Known:** E2E's MCP job on main twice got no macOS runner for 15 minutes and was cancelled (not a test failure); a rerun passed each time. The census test is flaky under load (once "no explainer of yours is named…"). Callouts and Bubble don't see each other's labels (the lint warns).
 

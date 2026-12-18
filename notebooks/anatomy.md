@@ -1316,7 +1316,7 @@ People ask by what is wrong: "carpal tunnel", "gallstones", "tennis elbow". Of t
 - **Its names are its term's own,** a label or synonym in the Disease Ontology (CC0), Mondo (CC BY 4.0), the NCI Thesaurus (CC BY 4.0) or the Human Phenotype Ontology (its own license, free to use with credit). `node packages/scene/scripts/conditions.ts` checks every name against its term.
 - **A name none of them has is left out** (two are in now, with the page that gives them: "two figures that were missing", below)**:** "slipped disk", "whiplash", "shin splints", "runner's knee", "hole in the heart", "ACL tear". The question then rests on its other words. That costs three of the thirty that miss (a hole in the heart, whiplash, the ACL), and keeps the table from being a list of what we remembered.
 - **Its site is what the term's definition names.** For 25 of the 94 the definition names none, only a symptom, or less than is meant (a stroke, a bunion, a broken wrist, which is most often the end of the radius and not the carpal bones its term says), and the site is the textbook one, marked `t` in the table. These 25 are the part that rests on our knowledge, and a clinician should read them.
-- **The site stays where nothing here draws it,** so plantar fasciitis, tonsillitis, sinusitis, otitis media, meningitis and inguinal hernia find nothing until a figure has the structure.
+- **The site stays where nothing here draws it,** so tonsillitis, sinusitis and meningitis find nothing until a figure has the structure.
 
 `scripts/fma-classes.ts` writes `src/conditions.ts`, from each condition's site to the concepts the figures name. A condition is met only by its whole name, so "tennis" finds no forearm, and the elbow is no tennis elbow. The bones another system is drawn on have none.
 
@@ -2305,4 +2305,27 @@ OpenEar, a library of scanned temporal bones, has all but the semicircular canal
 
 The tests check the sizes, that a push goes in at one window and out at the other, that the eardrum goes farther than the stapes by the lever, that the cochlea uncoils without stretching, and that six notes from 60 to 10,000 Hz each peak within 0.6 mm of their place.
 
-**The measure** finds 212 of 251 open questions first, from 207 of 246. Five were written before the drawing, and four are found. "How we hear", long undrawn, is found too. Two aren't. "What the three little bones in the ear do" finds the skeleton. "What an ear infection is" finds `ear` and `ear_inside` with the same score, and the outer ear comes first. Those two older questions named parts before there were any, "ossicles" and "eustachian_tube", and now name this drawing's. Conditions are filed by the concepts of the traced figures' parts, which a drawing by a component doesn't have, so "otitis media" still finds nothing that fits.
+**The measure** finds 212 of 251 open questions first, from 207 of 246. Five were written before the drawing, and four are found. "How we hear", long undrawn, is found too. Two aren't. "What the three little bones in the ear do" finds the skeleton. "What an ear infection is" finds `ear` and `ear_inside` with the same score, and the outer ear comes first. Those two older questions named parts before there were any, "ossicles" and "eustachian_tube", and now name this drawing's. Conditions were filed only on the traced figures, so "otitis media" found nothing that fits; the next section mends that.
+
+## 2026-12-18: conditions on drawn figures (#240)
+
+"Otitis media" was in the table of conditions, filed at the middle ear, and `ear_inside` draws the middle ear, yet the search found a finch. A condition reaches a figure by the FMA concepts of its parts, and only the traced figures' parts named any. A drawing by a component now names them too (`BODY_TERMS` in `species.ts`), and `scripts/fma-classes.ts` reads every figure, traced and drawn. Nothing in the search changed.
+
+A drawing's part has a concept when it is a structure of the body: the cochlea has one, and a sound wave or the scale bar has none. It is the concept a traced figure gives the same part. The alveolus's type I cells go by their Cell Ontology type there, and so they do in `gas_exchange`. Giving them a tissue of FMA's as well made that close view the first answer for emphysema, which it can't show.
+
+**What was filed.** 29 more conditions and procedures, 339 in all, each named by MedlinePlus, with its term and its site by the table's own rule:
+
+| where | what |
+| --- | --- |
+| the ear (17) | ear infection, swimmer's ear, impacted cerumen, myringotomy (ear tubes), cholesteatoma, mastoiditis, otosclerosis, labyrinthitis, Meniere disease, benign paroxysmal positional vertigo, hearing loss, conductive and sensorineural hearing loss, presbycusis, noise-induced hearing loss, tinnitus, cochlear implant |
+| the nephron (8) | nephrotic syndrome, glomerulosclerosis, IgA nephropathy, lupus nephritis, diabetic nephropathy, acute tubular necrosis, renal tubular acidosis, nephrogenic diabetes insipidus |
+| the stomach (2) | indigestion, pyloric stenosis |
+| the alveolus (2) | acute respiratory distress syndrome, respiratory failure |
+
+The definition of five names no such structure, and their sites are marked as ours: positional vertigo, noise-induced hearing loss, lupus nephritis, nephrogenic diabetes insipidus and respiratory failure. That makes 74 so marked.
+
+**Left out:** a ruptured eardrum and ear barotrauma, which MedlinePlus names and none of the four ontologies has; vestibular neuritis and dumping syndrome, which MedlinePlus's titles don't name; and sickle cell disease and carbon monoxide poisoning, which are of the whole body's blood.
+
+**The measure** does not move: 212 of 251 open questions first, with one open first answer changed, to a question nothing here draws ("what a root canal is", which had found a slipped disk and now finds the ear's canals). By name, the ones above find a figure of their own place.
+
+**"What the three little bones in the ear do" still finds the skeleton.** "Bones" is the skeletal system's word, and the search gives it to figures of that system or titled with it. Naming the three bones in the title of `ear_inside` was tried: the question still found the skeleton, and "bones" alone then found the ear, so the title was put back. What would mend it is a rule for this one question, so there is none. "The bones of the ear" finds `ear`, which has none of the three, and not `ear_inside`, for the same reason.

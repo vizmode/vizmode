@@ -92,6 +92,16 @@ const BREATHING = "https://medlineplus.gov/ency/article/000605.htm";
 const STENT = "https://medlineplus.gov/ency/article/007473.htm";
 /** "Coronary stents", among its other names. */
 const STENTS = "https://medlineplus.gov/ency/article/002303.htm";
+/** "Benign positional vertigo", also "Benign paroxysmal positional vertigo". */
+const SPINNING = "https://medlineplus.gov/ency/article/001420.htm";
+/** "Meniere's Disease", a health topic. */
+const MENIERE = "https://medlineplus.gov/menieresdisease.html";
+/** "Age-related hearing loss, or presbycusis". */
+const AGE = "https://medlineplus.gov/ency/article/001045.htm";
+/** "Ear wax", also "Ear impaction; Cerumen impaction; Ear blockage". */
+const WAX = "https://medlineplus.gov/ency/article/000979.htm";
+/** "Ear tube insertion", also "Myringotomy; Tympanostomy". */
+const EAR_TUBE = "https://medlineplus.gov/ency/article/003015.htm";
 
 export const CONDITIONS: readonly Condition[] = [
   // The heart and vessels.
@@ -195,6 +205,58 @@ export const CONDITIONS: readonly Condition[] = [
   ),
   c("DOID:0050127", ["sinusitis"], "Paranasal sinus"),
   c("DOID:10754", ["otitis media"], "Middle ear", "Tympanic membrane"),
+  c(
+    "MONDO:0021666",
+    ["ear infection"],
+    "External ear",
+    "Middle ear",
+    "Internal ear",
+  ),
+  c(
+    "DOID:9463",
+    ["swimmer's ear", "otitis externa"],
+    "External ear",
+    "External acoustic tube",
+  ),
+  also(
+    { "ear wax": WAX },
+    c("HP:0030788", ["impacted cerumen"], "External acoustic tube"),
+  ),
+  also(
+    { "ear tube insertion": EAR_TUBE },
+    c("NCIT:C70905", ["myringotomy"], "Tympanic membrane"),
+  ),
+  c("MONDO:0006530", ["cholesteatoma"], "Middle ear", "Mastoid process"),
+  c("DOID:0060322", ["mastoiditis"], "Mastoid process", "Temporal bone"),
+  c("MONDO:0005349", ["otosclerosis"], "Bony labyrinth", "Stapes"),
+  c("DOID:1468", ["labyrinthitis"], "Internal ear"),
+  also(
+    { "Meniere's disease": MENIERE },
+    c("MONDO:0007972", ["Meniere disease"], "Internal ear"),
+  ),
+  also(
+    { "benign positional vertigo": SPINNING },
+    t(
+      "MONDO:8000018",
+      ["benign paroxysmal positional vertigo", "BPPV"],
+      "Semicircular canal",
+    ),
+  ),
+  c("MONDO:0005365", ["hearing loss", "deafness"], "Ear"),
+  c(
+    "NCIT:C27645",
+    ["conductive hearing loss"],
+    "External acoustic tube",
+    "Middle ear",
+  ),
+  c("NCIT:C26739", ["sensorineural hearing loss"], "Cochlea", "Cochlear nerve"),
+  also(
+    { "age-related hearing loss": AGE },
+    c("MONDO:0043765", ["presbycusis"], "Cochlea"),
+  ),
+  t("MONDO:0013098", ["noise-induced hearing loss"], "Cochlea"),
+  c("HP:0000360", ["tinnitus"], "Ear"),
+  c("NCIT:C157820", ["cochlear implant"], "Cochlea"),
   // The eye.
   c("DOID:83", ["cataract"], "Lens"),
   t("DOID:1686", ["glaucoma"], "Anterior chamber of eyeball"),
@@ -553,6 +615,19 @@ export const CONDITIONS: readonly Condition[] = [
   c("HP:0002202", ["pleural effusion"], "Pleura"),
   c("DOID:3770", ["pulmonary fibrosis"], "Lung"),
   c("DOID:11396", ["pulmonary edema"], "Lung"),
+  c(
+    "HP:0033677",
+    ["acute respiratory distress syndrome", "ARDS"],
+    "Lung",
+    "Wall of pulmonary alveolus",
+    "Pulmonary capillary",
+  ),
+  t(
+    "MONDO:0021113",
+    ["respiratory failure"],
+    "Lung",
+    "Wall of pulmonary alveolus",
+  ),
   c("DOID:399", ["tuberculosis"], "Lung"),
   t("NCIT:C15392", ["thoracentesis"], "Pleura"),
   c(
@@ -685,6 +760,8 @@ export const CONDITIONS: readonly Condition[] = [
   c("DOID:5041", ["esophageal cancer"], "Esophagus"),
   c("DOID:13922", ["eosinophilic esophagitis"], "Esophagus"),
   c("DOID:4029", ["gastritis"], "Stomach"),
+  c("MONDO:0002268", ["indigestion", "dyspepsia"], "Stomach"),
+  c("MONDO:0001561", ["pyloric stenosis"], "Pylorus", "Stomach"),
   c("MONDO:0006769", ["gastroparesis"], "Stomach"),
   c("DOID:10534", ["stomach cancer", "gastric cancer"], "Stomach"),
   c("NCIT:C51758", ["gastric bypass"], "Stomach", "Jejunum"),
@@ -746,6 +823,24 @@ export const CONDITIONS: readonly Condition[] = [
   c("DOID:784", ["chronic kidney disease"], "Kidney"),
   c("NCIT:C15265", ["kidney transplantation", "kidney transplant"], "Kidney"),
   c("DOID:2921", ["glomerulonephritis"], "Glomerulus", "Renal corpuscle"),
+  c("DOID:1184", ["nephrotic syndrome"], "Glomerulus", "Renal corpuscle"),
+  c("DOID:0050851", ["glomerulosclerosis"], "Glomerulus", "Renal corpuscle"),
+  c("DOID:2986", ["IgA nephropathy"], "Glomerulus", "Renal corpuscle"),
+  t("DOID:0080162", ["lupus nephritis"], "Glomerulus", "Renal corpuscle"),
+  c(
+    "NCIT:C84417",
+    ["diabetic nephropathy"],
+    "Glomerulus",
+    "Renal corpuscle",
+    "Kidney",
+  ),
+  c("DOID:12556", ["acute tubular necrosis"], "Renal tubule"),
+  c("HP:0001947", ["renal tubular acidosis"], "Renal tubule"),
+  t(
+    "DOID:12387",
+    ["nephrogenic diabetes insipidus"],
+    "Collecting duct of renal tubule",
+  ),
   c(
     "MONDO:0006939",
     ["pyelonephritis", "kidney infection"],

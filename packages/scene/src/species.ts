@@ -3402,12 +3402,58 @@ const VIRUS_TERMS: typeof CELL_TERMS = {
   hostNucleus: "GO:0042025",
 };
 
+/**
+ * The parts of a human body a plan draws, by the concepts a traced
+ * figure's parts name, so what is filed at a structure (its classes, and
+ * the conditions that happen in it) is found by the drawing too. Only the
+ * body's own structures: a wave, an arrow or a label is none, and nor is
+ * a part no concept fits.
+ */
+const BODY_TERMS: Readonly<
+  Record<string, Readonly<Record<string, AssetPart["terms"]>>>
+> = {
+  Ear: {
+    earCanal: { fma: ["FMA61734"] },
+    eardrum: { fma: ["FMA9595"] },
+    malleus: { fma: ["FMA52753"] },
+    incus: { fma: ["FMA52752"] },
+    stapes: { fma: ["FMA52751"] },
+    middleEar: { fma: ["FMA56513"] },
+    eustachianTube: { fma: ["FMA9705"] },
+    ovalWindow: { fma: ["FMA56913"] },
+    // What closes it, and what gives when the fluid is pushed.
+    roundWindow: { fma: ["FMA56958"] },
+    vestibule: { fma: ["FMA60183"] },
+    cochlea: { fma: ["FMA60201"] },
+    basilarMembrane: { fma: ["FMA75706"] },
+    fluid: { fma: ["FMA60908"] },
+    anteriorCanal: { fma: ["FMA60187"] },
+    posteriorCanal: { fma: ["FMA60190"] },
+    lateralCanal: { fma: ["FMA60193"] },
+    auditoryNerve: { fma: ["FMA53431"] },
+    balanceNerve: { fma: ["FMA53401"] },
+    outerEar: { fma: ["FMA52781"] },
+    temporalBone: { fma: ["FMA52737"] },
+  },
+  GasExchange: {
+    redCells: { fma: ["FMA62845"], cl: ["CL:0000232"] },
+    typeOneCells: { cl: ["CL:0002062"] },
+    basementMembrane: { go: ["GO:0005604"] },
+    capillaryWall: { fma: ["FMA14121"], cl: ["CL:4028002"] },
+    plasma: { fma: ["FMA62970"] },
+  },
+};
+
 /** A part's own terms, for a plan whose parts have a vocabulary. */
 function termsOf(
   plan: string,
   key: string,
   drawn: ReadonlySet<string>,
 ): Pick<AssetPart, "terms"> {
+  const body = BODY_TERMS[plan]?.[key];
+  if (body !== undefined) {
+    return { terms: body };
+  }
   const t = { cell: CELL_TERMS, virus: VIRUS_TERMS }[PLAN_KINDS[plan] ?? ""]?.[
     key
   ];

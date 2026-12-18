@@ -365,7 +365,7 @@ void suite("the catalog", () => {
     // found by none of its parts' classes.
     const known = new Set([...Object.keys(FMA_CLASSES), ...FMA_UNCLASSED]);
     const missing = new Set(
-      figures()
+      [...figures(), ...figures(SPECIES)]
         .flatMap((e) => e.terms)
         .filter((t) => /^FMA\d+$/.test(t) && !known.has(t)),
     );
@@ -538,6 +538,25 @@ void suite("the catalog", () => {
       vagus.parts.find((p) => p.key === "stomach")!.conditions,
       undefined,
     );
+  });
+
+  void test("files a condition at the part it happens in, drawn or traced", () => {
+    const at = (dir: URL, figure: string, key: string) =>
+      figures(dir)
+        .find((e) => e.name === figure)!
+        .parts.find((p) => p.key === key)!.conditions ?? [];
+    for (const [dir, figure, key, condition] of [
+      [SPECIES, "ear_inside", "middleEar", "otitis media"],
+      [SPECIES, "ear_inside", "earCanal", "swimmer's ear"],
+      [SPECIES, "ear_inside", "cochlea", "sensorineural hearing loss"],
+      [SPECIES, "gas_exchange", "capillaryWall", "ARDS"],
+      [FIGURES, "nephron", "renal_corpuscle", "nephrotic syndrome"],
+      [FIGURES, "stomach", "stomach", "indigestion"],
+    ] as const) {
+      assert.ok(at(dir, figure, key).includes(condition), `${figure}.${key}`);
+    }
+    // What is drawn to explain is no structure, and nothing happens in it.
+    assert.deepEqual(at(SPECIES, "ear_inside", "scaleBar"), []);
   });
 
   void test("an answer says what a reader must be told of a figure, and no search finds it by that", async () => {

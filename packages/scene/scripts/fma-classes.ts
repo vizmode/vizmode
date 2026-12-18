@@ -10,8 +10,8 @@
  * index files each part also under its concepts' classes. They are
  * applied when the index is built, never written into the figures, whose
  * versions are their bytes. Run it again when figures are added: it
- * reads every figure in anatomy/figures/ and keeps only the concepts
- * they name.
+ * reads every figure, traced (anatomy/figures/) and drawn
+ * (rigs/species/), and keeps only the concepts they name.
  *
  * It reads FMA's OWL, from --data (by default ~/.vizmode/data/anatomy)
  * as fma-owl/fma.owl, downloaded from FMA's own release
@@ -108,7 +108,11 @@ const GROUPS: readonly Group[] = [
 ];
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const FIGURES = path.join(HERE, "..", "anatomy", "figures");
+/** Where the figures are: the traced ones, and the drawn. */
+const FIGURES = [
+  path.join(HERE, "..", "anatomy", "figures"),
+  path.join(HERE, "..", "rigs", "species"),
+];
 const OUT = path.join(HERE, "..", "src", "fma-classes.ts");
 const CONDITIONS_OUT = path.join(HERE, "..", "src", "conditions.ts");
 
@@ -420,13 +424,14 @@ function writeConditions(
 /** The FMA ids the figures name, sorted. */
 function figureTerms(): string[] {
   const ids = new Set<string>();
-  for (const f of fs.readdirSync(FIGURES)) {
-    if (!f.endsWith(".json")) {
-      continue;
-    }
-    const asset = JSON.parse(
-      fs.readFileSync(path.join(FIGURES, f), "utf8"),
-    ) as {
+  const files = FIGURES.flatMap((dir) =>
+    fs
+      .readdirSync(dir)
+      .filter((f) => f.endsWith(".json"))
+      .map((f) => path.join(dir, f)),
+  );
+  for (const file of files) {
+    const asset = JSON.parse(fs.readFileSync(file, "utf8")) as {
       parts: { terms?: { fma?: string[] } }[];
     };
     for (const p of asset.parts) {
