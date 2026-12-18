@@ -122,6 +122,7 @@ import { Marsupial } from "./marsupial.ts";
 import { Pinniped } from "./pinniped.ts";
 import { Syngnathid } from "./syngnathid.ts";
 import { Monotreme } from "./monotreme.ts";
+import { Dinosaur } from "./dinosaur.ts";
 import { Salamander } from "./salamander.ts";
 import { Sponge } from "./sponge.ts";
 import { Coral } from "./coral.ts";
@@ -5024,6 +5025,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Pinniped", Pinniped],
   ["Syngnathid", Syngnathid],
   ["Monotreme", Monotreme],
+  ["Dinosaur", Dinosaur],
   ["Sponge", Sponge],
   ["Coral", Coral],
   ["Plant", Plant],

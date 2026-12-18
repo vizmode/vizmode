@@ -1,0 +1,87 @@
+{
+  "name": "velociraptor",
+  "title": "Velociraptor",
+  "plan": "Dinosaur",
+  "build": {
+    "form": "theropod",
+    "skull": "slender",
+    "fingers": 3,
+    "toes": 3,
+    "sickle": true,
+    "feathers": "wings",
+    "markings": "bands",
+    "proportions": {
+      "head": 0.115,
+      "neck": 0.13,
+      "trunk": 0.185,
+      "tail": 0.57,
+      "depth": 0.1,
+      "femur": 0.1,
+      "tibia": 0.122,
+      "metatarsus": 0.055,
+      "humerus": 0.066,
+      "radius": 0.054,
+      "hand": 0.085,
+      "limbs": 0.021,
+      "neckDepth": 1.1
+    },
+    "posture": {
+      "trunk": 8,
+      "neck": 66,
+      "nape": 34,
+      "head": -6,
+      "tail": 4,
+      "tailTip": 6,
+      "legs": 0.88
+    },
+    "walks": {
+      "lag": 0,
+      "down": 0.6
+    },
+    "color": "#9a6f45",
+    "belly": "#d9c3a0",
+    "accent": "#6b4628",
+    "featherColor": "#5a4030",
+    "hornColor": "#8a7a66",
+    "iris": "#d09a2c"
+  },
+  "notes": [
+    "Extinct, 75 to 71 million years ago. Known from bones: a body the size of a turkey, the three-fingered hand, the second toe's great claw held off the ground. Feathers are inferred from the knobs where quills were held on the arm bone of one of its nearest kin, and from feathered relatives; their colors are not known, and the ones drawn are inferred",
+    "Birds are its living relatives: they descend from feathered theropod dinosaurs, so a bird is a dinosaur too"
+  ],
+  "terms": {
+    "common": ["velociraptor", "feathered dinosaur"],
+    "scientific": ["Velociraptor mongoliensis"],
+    "ncbitaxon": ["NCBITaxon:436492"]
+  },
+  "sources": ["wikipedia", "ucmp", "pbdb"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Velociraptor",
+      "facts": "Extinct. Known, from skeletons: 1.5 to 2.07 m long and about 0.5 m at the hips, a skull up to 23 cm with an up-curved snout, three clawed fingers, the second toe held off the ground with a claw over 6.5 cm round its edge, walking on the third and fourth toes; 14.1 to 19.7 kg; 75 to 71 million years ago. Inferred: its feathers, from quill knobs on a near relative's ulna, 14 in all; their color; how it walked"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Feathered_dinosaur",
+      "facts": "birds came from an earlier group of theropod dinosaurs; color is known from melanosomes only in some feathered dinosaurs, such as Anchiornis, Sinosauropteryx, Microraptor and Archaeopteryx"
+    },
+    {
+      "source": "ucmp",
+      "url": "https://ucmp.berkeley.edu/diapsids/avians.html",
+      "facts": "birds are avian dinosaurs; they share with other theropods a wishbone, a half-moon-shaped wrist bone, a pubis turned back, an S-shaped neck and a hinged ankle"
+    },
+    {
+      "source": "pbdb",
+      "url": "https://paleobiodb.org/data1.2/taxa/list.json?name=Velociraptor%20mongoliensis&show=app,parent,class",
+      "facts": "its taxon PBDB 54554, and the groups it belongs to. NCBI Taxonomy has no entry for it, so the id is that of Coelurosauria, the nearest group above it that NCBI has"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Dinosaur with its parts labeled, at rest, walking, feeding and on the defensive, its skeleton shown, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

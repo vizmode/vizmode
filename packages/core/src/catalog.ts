@@ -45,6 +45,8 @@ export interface CatalogEntry {
   readonly lacks?: readonly string[];
   /** Its parts laid by landmark, not modeled from a body (scene's AssetPart). */
   readonly laid?: readonly string[];
+  /** What a reader must be told of it (scene's AssetHead). */
+  readonly notes?: readonly string[];
   readonly parts: readonly {
     readonly key: string;
     readonly name: string;
@@ -327,6 +329,7 @@ export function entryOf(
     ...(asset.systems === undefined ? {} : { systems: asset.systems }),
     ...(asset.lacks === undefined ? {} : { lacks: asset.lacks }),
     ...(laid.length === 0 ? {} : { laid }),
+    ...(asset.notes === undefined ? {} : { notes: asset.notes }),
     parts: parts.map((p) => {
       const classes = classWords(asset, p);
       const conditions = conditionsOf(asset, p);
@@ -1729,6 +1732,7 @@ function candidateText(c: Candidate, all: boolean): string {
       : [
           `   laid by landmark, not modeled from a body (say so where it matters): ${c.laid.join(", ")}`,
         ]),
+    ...(c.notes === undefined ? [] : [`   to say: ${c.notes.join(". ")}.`]),
   ].join("\n");
 }
 

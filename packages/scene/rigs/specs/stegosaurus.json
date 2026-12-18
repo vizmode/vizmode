@@ -1,0 +1,82 @@
+{
+  "name": "stegosaurus",
+  "title": "Stegosaurus",
+  "plan": "Dinosaur",
+  "build": {
+    "form": "stegosaur",
+    "skull": "beaked",
+    "fingers": 2,
+    "toes": 3,
+    "plates": 19,
+    "proportions": {
+      "head": 0.07,
+      "neck": 0.164,
+      "trunk": 0.235,
+      "tail": 0.531,
+      "depth": 0.2,
+      "femur": 0.15,
+      "tibia": 0.086,
+      "metatarsus": 0.017,
+      "humerus": 0.078,
+      "radius": 0.054,
+      "hand": 0.022,
+      "limbs": 0.036,
+      "plates": 0.135,
+      "spikes": 0.1
+    },
+    "walks": {
+      "lag": 0.3,
+      "down": 0.7
+    },
+    "color": "#6d6f4c",
+    "belly": "#b3ad84",
+    "accent": "#4d5136",
+    "plateColor": "#a5623c",
+    "hornColor": "#d2c3a2",
+    "iris": "#b07a2c"
+  },
+  "notes": [
+    "Extinct, 155 to 145 million years ago. Known from bones: two staggered rows of plates, the greatest over the hips, four tail spikes, short arms, a small low head with a beak, the tail held clear of the ground. Inferred: its colors, the plates' among them, the plates' use, mostly for show, and how it walked",
+    "Birds are the living dinosaurs, though not from its branch: they descend from the theropods"
+  ],
+  "terms": {
+    "common": ["stegosaurus", "stegosaur", "plated dinosaur"],
+    "scientific": ["Stegosaurus stenops"],
+    "ncbitaxon": ["NCBITaxon:436488"]
+  },
+  "sources": ["wikipedia", "maidment_2015", "ucmp", "pbdb"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Stegosaurus",
+      "facts": "Extinct. Known, from skeletons: S. stenops about 6.5 m long, a mount 5.8 m long and 2.9 m tall, 17 to 22 plates in two staggered rows, the greatest over the hips, over 60 cm wide and 100 cm tall, four tail spikes of 60 to 90 cm, forelimbs much shorter than the hind, three toes on the hind foot and two hooves on the fore, the head low and the tail well clear of the ground; 155 to 145 million years ago. Inferred: its color; what the plates did, thought to be mostly display"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Thagomizer",
+      "facts": "the tail's spikes pointed out to the sides, and a tail bone of Allosaurus is holed by one"
+    },
+    {
+      "source": "maidment_2015",
+      "url": "https://doi.org/10.1371/journal.pone.0138352",
+      "facts": "the most complete skeleton, NHMUK PV R36730: 13 neck and 14 back vertebrae, each measured, from 66 mm near the skull to 100 mm near the shoulders in the neck; femur 868 mm, tibia 498 mm, longest foot bone 100 mm, humerus 450 mm, radius 312 mm; 18 plates found of a likely 19, from 103 mm tall on the neck to 785 mm for the thirteenth; four spikes whose bone is 345 to 380 mm long; 5.5 to 6 m long in all. The skull is not measured there, so its length is judged"
+    },
+    {
+      "source": "ucmp",
+      "url": "https://ucmp.berkeley.edu/diapsids/avians.html",
+      "facts": "birds are avian dinosaurs; they share with other theropods a wishbone, a half-moon-shaped wrist bone, a pubis turned back, an S-shaped neck and a hinged ankle"
+    },
+    {
+      "source": "pbdb",
+      "url": "https://paleobiodb.org/data1.2/taxa/list.json?name=Stegosaurus%20stenops&show=app,parent,class",
+      "facts": "its taxon PBDB 56491, and the groups it belongs to. NCBI Taxonomy has no entry for it, so the id is that of Ornithischia, the nearest group above it that NCBI has"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Dinosaur with its parts labeled, at rest, walking, feeding and on the defensive, its skeleton shown, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

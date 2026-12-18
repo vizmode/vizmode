@@ -466,6 +466,13 @@ void suite("bodies", () => {
       "hippocampus erectus",
       "leafy seadragon",
       "phycodurus",
+      // Nor a dinosaur species: "theropod", "sauropod", "ceratopsian" and
+      // "stegosaur" are Dinosaur's forms.
+      "tyrannosaurus",
+      "velociraptor",
+      "triceratops",
+      "stegosaurus",
+      "brachiosaurus",
       // Nor a monotreme species: "platypus" and "echidna" are Monotreme's forms.
       "duck-billed",
       "ornithorhynchus",

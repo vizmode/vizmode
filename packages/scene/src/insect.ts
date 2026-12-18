@@ -2134,6 +2134,47 @@ function onElytra(body: Body): V3 {
   return onPlate(mid, 0.5, radiiAt(mid, 0.5)[1]);
 }
 
+/**
+ * Where a furred insect's labels end. Its coat covers the rings, so the
+ * abdomen is named on a ring of its own color, its markings on its collar
+ * or a band, and the hairs where they stand off the thorax.
+ */
+function piledAnchors(
+  b: InsectBuild,
+  body: Body,
+  cam: Camera,
+): Record<string, Vec> {
+  if (b.pile === undefined) {
+    return {};
+  }
+  const rings = body.abdomen.map((p, k) => ({
+    p,
+    banded:
+      b.markings === "bands" &&
+      (b.bandRings === undefined || b.bandRings.includes(k + 1)),
+    tip: b.colors.tip !== undefined && k >= body.abdomen.length - 2,
+  }));
+  const middle = (rings.length - 1) / 2;
+  const plain = rings
+    .map((r, k) => ({ ...r, from: Math.abs(k - middle) }))
+    .filter((r) => !r.banded && !r.tip)
+    .sort((x, y) => x.from - y.from)[0];
+  const band = rings.find((r) => r.banded && !r.tip);
+  const [, up] = radiiAt(body.thorax, 0.6);
+  const [, shoulder] = radiiAt(body.thorax, 0.2);
+  return {
+    ...(plain === undefined
+      ? {}
+      : { abdomen: project(cam, onPlate(plain.p, 0.5)) }),
+    ...(b.colors.collar !== undefined
+      ? { pattern: project(cam, onPlate(body.thorax, 0.2, 0.8 * shoulder)) }
+      : b.pile === "body" && band !== undefined
+        ? { pattern: project(cam, onPlate(band.p, 0.5)) }
+        : {}),
+    hairs: project(cam, onPlate(body.thorax, 0.6, up + 0.08 * body.pl.R)),
+  };
+}
+
 export function insectAnchors(b: InsectBuild): Record<string, Vec> {
   const { cam, body, head, wings } = solve(b);
   const h = body.head;
@@ -2165,6 +2206,7 @@ export function insectAnchors(b: InsectBuild): Record<string, Vec> {
           ),
         }),
     abdomen: project(cam, onPlate(last, 1)),
+    ...piledAnchors(b, body, cam),
     foot: project(cam, leg.joints[leg.joints.length - 1]!),
   };
   const flip = b.facing === "left" ? -1 : 1;

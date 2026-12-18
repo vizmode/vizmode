@@ -2977,7 +2977,8 @@ export function modeledAnchors(
       ? {
           held: add(
             lerpVec(r.paws.pawFront!.at, r.paws.pawFrontFar!.at, 0.5),
-            [0.06, 0.09],
+            // On the toes, where food drawn over them is in its grasp.
+            [0.6 * toeReach(b, shankOf(b)), -0.02],
           ),
         }
       : {}),

@@ -167,6 +167,13 @@ export interface AssetHead {
    */
   readonly lacks?: readonly string[];
   /**
+   * What a reader must be told of it, each a sentence without its stop:
+   * that an animal is extinct, what of its drawing is known and what is
+   * inferred, what its living relatives are. A search's answer says
+   * them, and is never found by them.
+   */
+  readonly notes?: readonly string[];
+  /**
    * The asset's own terms, by vocabulary, as a part has its own: a
    * species' plain names, its scientific name and its NCBI Taxonomy id,
    * `{"common": ["red fox"], "scientific": ["Vulpes vulpes"],
@@ -269,6 +276,7 @@ export const ASSET_PROPS: Readonly<Record<string, string>> = {
   Pinniped: "asset",
   Syngnathid: "asset",
   Monotreme: "asset",
+  Dinosaur: "asset",
   Sponge: "asset",
   Coral: "asset",
   Plant: "asset",
@@ -435,6 +443,7 @@ export function assetProblems(value: unknown): string[] {
   strings("regions", false);
   strings("systems", false);
   strings("lacks", false);
+  strings("notes", false);
   if (
     a.sides !== undefined &&
     (!Array.isArray(a.sides) ||
@@ -555,6 +564,7 @@ export function encodeAsset(asset: Asset): string {
     "regions",
     "systems",
     "lacks",
+    "notes",
     "terms",
     "parts",
     "anchors",

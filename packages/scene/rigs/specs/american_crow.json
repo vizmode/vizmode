@@ -31,12 +31,17 @@
     "scientific": ["Corvus brachyrhynchos"],
     "ncbitaxon": ["NCBITaxon:85066"]
   },
-  "sources": ["wikipedia"],
+  "sources": ["wikipedia", "gbif"],
   "cites": [
     {
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/American_crow",
       "facts": "iridescent black all over, its legs, feet and bill too; 40 to 53 cm long, the tail about 40% of it; wingspan 85 to 100 cm; bill 3 to 5.5 cm"
+    },
+    {
+      "source": "gbif",
+      "url": "https://www.gbif.org/occurrence/620863903",
+      "facts": "a male, WFVZ 56712, its label: iris brown; bill black; legs and feet black"
     }
   ],
   "checked": [

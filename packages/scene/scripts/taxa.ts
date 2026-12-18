@@ -147,7 +147,12 @@ const PLAIN_CLASSES: ReadonlySet<string> = new Set([
  * and the goats, and it calls the rhinoceroses only that; and it lists
  * the Otariidae as "fur seals & sea lions" together, the eared seals
  * (Wikipedia, "Camel", "Hippopotamus", "Sheep", "Goat", "Rhinoceros",
- * "Eared seal").
+ * "Eared seal"). NCBI names the dinosaurs, and the theropods among them
+ * only in Latin. They are reptiles in the common sense of the word
+ * (Wikipedia, "Dinosaur"), and birds are the dinosaurs alive today, avian
+ * dinosaurs (University of California Museum of Paleontology,
+ * "Dinosaur-Bird Relationships"), so a bird is found by "dinosaur" too,
+ * after the extinct ones, whose own names say it.
  */
 const PLAIN: Readonly<Record<string, readonly string[]>> = {
   Accipitriformes: ["birds of prey", "raptors"],
@@ -215,6 +220,9 @@ const PLAIN: Readonly<Record<string, readonly string[]>> = {
   Ovis: ["sheep"],
   Capra: ["goats"],
   Rhinocerotidae: ["rhinos"],
+  Dinosauria: ["reptiles"],
+  Theropoda: ["theropods"],
+  Aves: ["avian dinosaurs"],
   Otariidae: ["eared seals", "sea lions", "fur seals"],
 };
 

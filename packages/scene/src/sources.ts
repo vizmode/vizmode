@@ -2846,4 +2846,90 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "Raffles' pitcher plant's infructescence, its capsules split",
   },
+  pbdb: {
+    id: "pbdb",
+    title: "Paleobiology Database",
+    by: "the Paleobiology Database's contributors",
+    url: "https://paleobiodb.org",
+    license: "facts cited",
+    note: "the extinct species' taxa and the groups they belong to",
+  },
+  ucmp: {
+    id: "ucmp",
+    title: "Dinobuzz: Dinosaur-Bird Relationships",
+    by: "University of California Museum of Paleontology",
+    url: "https://ucmp.berkeley.edu/diapsids/avians.html",
+    license: "facts cited",
+    note: "birds as avian dinosaurs, and the bones they share with other theropods",
+  },
+  hutchinson_2011: {
+    id: "hutchinson_2011",
+    title:
+      "A computational analysis of limb and body dimensions in Tyrannosaurus rex with implications for locomotion, ontogeny, and growth",
+    by: "Hutchinson and others, PLoS ONE 6, 2011",
+    url: "https://doi.org/10.1371/journal.pone.0026037",
+    license: "facts cited",
+    note: "Tyrannosaurus's length, its femur and leg, and its shoulder to its hip, measured from skeletons",
+  },
+  mccrea_2014: {
+    id: "mccrea_2014",
+    title:
+      "A 'Terror of Tyrannosaurs': the first trackways of tyrannosaurids and evidence of gregariousness and pathology in Tyrannosauridae",
+    by: "McCrea and others, PLoS ONE 9, 2014",
+    url: "https://doi.org/10.1371/journal.pone.0103613",
+    license: "facts cited",
+    note: "how long and how narrow a tyrannosaurid's steps were",
+  },
+  thompson_2007: {
+    id: "thompson_2007",
+    title:
+      "Forelimb stance and step cycle in Chasmosaurus irvinensis (Dinosauria: Neoceratopsia)",
+    by: "Thompson and Holmes, Palaeontologia Electronica 10, 2007",
+    url: "https://palaeo-electronica.org/2007_1/step/",
+    license: "facts cited",
+    note: "how far out and how bent a ceratopsian's elbow was",
+  },
+  nhm: {
+    id: "nhm",
+    title: "Natural History Museum: Dino Directory",
+    by: "Natural History Museum, London",
+    url: "https://www.nhm.ac.uk/discover/dino-directory.html",
+    license: "facts cited",
+    note: "the dinosaurs' sizes, times and skin",
+  },
+  maidment_2015: {
+    id: "maidment_2015",
+    title:
+      "The postcranial skeleton of an exceptionally complete individual of the plated dinosaur Stegosaurus stenops",
+    by: "Maidment and others, PLoS ONE 10, 2015",
+    url: "https://doi.org/10.1371/journal.pone.0138352",
+    license: "facts cited",
+    note: "Stegosaurus's vertebrae, limbs, plates and spikes, measured on one skeleton",
+  },
+  taylor_2009: {
+    id: "taylor_2009",
+    title:
+      "Aspects of the history, anatomy, taxonomy and palaeobiology of sauropod dinosaurs",
+    by: "M. P. Taylor, PhD thesis, University of Portsmouth, 2009",
+    url: "https://arxiv.org/abs/1302.5142",
+    license: "facts cited",
+    note: "Brachiosaurus's trunk, tail and limb bones against Giraffatitan's, and their necks",
+  },
+  lallensack_2022: {
+    id: "lallensack_2022",
+    title:
+      "A new method to calculate limb phase from trackways reveals gaits of sauropod dinosaurs",
+    by: "Lallensack and Falkingham, Current Biology 32, 2022",
+    url: "https://doi.org/10.1016/j.cub.2022.02.012",
+    license: "facts cited",
+    note: "the order a sauropod's feet fell in",
+  },
+  gbif: {
+    id: "gbif",
+    title: "GBIF occurrence records",
+    by: "the museums that share them through the Global Biodiversity Information Facility",
+    url: "https://www.gbif.org",
+    license: "facts cited",
+    note: "what a specimen's label says of the live bird, as its iris",
+  },
 };

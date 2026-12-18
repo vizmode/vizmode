@@ -342,6 +342,13 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Monotreme"],
   },
   {
+    name: "dinosaurs",
+    when: "dinosaurs from their build, walking, feeding, on the defensive, and the skeleton inside, with what is known of them told from what is inferred",
+    holds: "dinosaurs and their skeletons",
+    sections: ["DINOSAURS"],
+    components: ["Dinosaur"],
+  },
+  {
     name: "birds-and-bats",
     formerly: ["birds"],
     when: "birds and bats from their build, perching, flying, wading, swimming and roosting, whose bodies show how they feel",
@@ -1467,6 +1474,7 @@ PITFALLS
       "Pinniped",
       "Syngnathid",
       "Monotreme",
+      "Dinosaur",
       "Sponge",
       "Coral",
       "Plant",
@@ -1576,6 +1584,14 @@ Monotreme draws a platypus or an echidna ("form"), the mammals that lay eggs, lo
   {"animate": "l", "from": 0, "to": 1, "at": "eggs", "over": "line"}
   {"set": "pl", "props": {"mood": "incubating"}, "at": "curls"}
 Parts: "pl.bill", "pl.electroreceptors", "pl.eye", "pl.web", "pl.claws", "pl.eggs"; a male's "spur"; an echidna's "snout", "spines", "tongue" and "pouch".
+
+DINOSAURS
+Dinosaur draws an extinct dinosaur in profile, built on the lengths of its bones. All share one frame, hind legs straight under the hips and the tail held off the ground to balance the rest over them, so one "form" differs from another by its proportions and what grows on it: a theropod walks on two legs, its arms free; a sauropod is a long neck and tail on four columns; a ceratopsian has horns, a frill and a beak; a stegosaur has plates along its back and spikes on its tail. "bones": true shows the skeleton inside the body, the skull, backbone, ribs, hips and limbs, each a part to point at; "stride" counts strides of its walk, "mouth" opens its jaws, and the moods are calm, alert, walking, feeding and defensive:
+  {"add": {"id": "dino", "use": "Dinosaur", "props": {"form": "theropod", "stride": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 3, "at": "walked", "over": "line"}
+  {"set": "dino", "props": {"bones": true, "stride": 0}, "at": "bones"}
+Say what is known and what is inferred. Bones give its size, its shape and how it stood; tracks its steps; a few patches of skin its scales or feathers. Its color, its flesh, its voice and most of what it did are inferred, and scene_library's answer for a species says which ("to say"). Birds are dinosaurs too: they descend from small feathered theropods, so a bird beside a theropod, both with their legs and wrists pointed at, shows the kinship, and "birds are related to dinosaurs" is better said "birds are living dinosaurs".
+Parts: "dino.head", "dino.teeth" (the mouth open), "dino.arm", "dino.tail", "dino.horns", "dino.frill", "dino.plates", "dino.spikes", "dino.sickleClaw", "dino.wing"; with "bones", "dino.skull", "dino.vertebrae", "dino.ribs", "dino.pelvis", "dino.femur", "dino.tibia".
 
 BIRDS
 Avian draws a bird from its build, in profile, as Quadruped draws a four-legged animal (figures/animals): "asset" names a species, and props given beside it change only what they name. Some builds: dark all over ("color" and every "plumage" color near black) with a square tail and a longer beak; a hooked beak, a brow, talons and "posture": 58; "beak": "flat"; or "beak": "long" with a tall "height". "face": "front" turns a disc of a face to you. "comb" (a color) gives a comb and wattles, "tailUp" carries the tail up by degrees, and "plumage": {"tail"} colors it. "flap" counts wingbeats, and "span", wingspan over length as references give both, sets how far open wings reach; mouth, eyes and neck open the beak, shut the eyes and stretch the neck; "pose" (perch, peck, fly, and the three below) takes "amount". Every bird has a "gullet", a path from prey held before its beak down to its belly, so prey placed along it is swallowed head first:

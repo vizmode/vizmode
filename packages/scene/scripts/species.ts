@@ -60,6 +60,8 @@ export interface SpeciesSpec {
   readonly plan: string;
   readonly build: Readonly<Record<string, unknown>>;
   readonly sexes?: SpeciesBody["sexes"];
+  /** What a reader must be told of it: extinct, and what is inferred. */
+  readonly notes?: readonly string[];
   readonly terms: Readonly<Record<string, readonly string[]>>;
   /** The sources' ids, each in SOURCES. */
   readonly sources: readonly string[];
@@ -135,6 +137,8 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     wing: "wing",
     abdomen: "tip of the abdomen",
     foot: "front foot",
+    pattern: "a marking",
+    hairs: "the coat of hairs",
   },
   Arachnid: {
     carapace: "carapace",
@@ -323,6 +327,25 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     pouch: "brood pouch",
     leaves: "a leafy appendage",
   },
+  Dinosaur: {
+    head: "top of the head",
+    eye: "eye",
+    mouth: "mouth",
+    nose: "nostril",
+    neck: "neck",
+    back: "back",
+    belly: "belly",
+    hip: "hip",
+    tail: "middle of the tail",
+    tailTip: "tail tip",
+    foot: "hind foot",
+    hand: "hand",
+    arm: "elbow",
+    horn: "tip of a brow horn",
+    frill: "frill",
+    plate: "the greatest plate",
+    spikes: "tail spikes",
+  },
   Monotreme: {
     nose: "tip of the snout",
     snout: "snout",
@@ -480,6 +503,7 @@ const VIEWS: Readonly<
   Marsupial: ["lateral"],
   Pinniped: ["lateral", "dorsal"],
   Syngnathid: ["lateral"],
+  Dinosaur: ["lateral"],
   Monotreme: ["lateral", "top"],
   Salamander: ["lateral", "top"],
   Sponge: ["lateral", "top", "section"],
@@ -531,6 +555,7 @@ export function speciesAsset(
     kind: SPECIES_KIND,
     title: spec.title,
     views: viewsOf(spec.plan, spec.build),
+    ...(spec.notes === undefined ? {} : { notes: spec.notes }),
     terms: spec.terms,
     parts,
     ...(anchors.length === 0 ? {} : { anchors }),

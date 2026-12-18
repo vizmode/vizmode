@@ -339,13 +339,20 @@ Taught on two new pages, figures/hoofed and figures/pinnipeds. The manual did no
 
 The other eight species still run in the long trot or pace they had.
 
-**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 216 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 135 find the right species first with every part and motion asked of it, from 74; 53 ask for something not drawn, from 77. On 45 questions written afterward it is 29, from 21.
+**Dinosaur, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). A new plan draws Tyrannosaurus, Velociraptor with its feathers, Triceratops, Stegosaurus and Brachiosaurus in profile, built on the lengths of their bones.
+
+- They are one form with four kinds, because they share a frame: upright hind legs under the hips, the tail the counterweight.
+- `bones` shows the skeleton inside the body, each bone a part. `stride` walks them, a sauropod's steps from its trackways and Tyrannosaurus's narrow ones from its; the others' are judged.
+- `scene_library` says what is known of a species and what is inferred, in `notes`, and that birds are the living dinosaurs. The extinct species that were here say it too.
+- Not drawn: Archaeopteryx and Diplodocus.
+
+**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 216 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 139 find the right species first with every part and motion asked of it, from 74; 49 ask for something not drawn, from 77. On 45 questions written afterward it is 29, from 21.
 - Each four-legged species walks in the true order of its feet, the fore after the hind of its own side, with its own timing (`walks`). Older versions keep the walk they had.
 - 26 species are new, among them the panda, the parrot, the peacock and the bumblebee, and four that are extinct, which say what is known and what is inferred.
 - A furry insect has a pile of hair over its body, a tail can be a plume, an animal with paws sits up to eat (pose `upright`), and a pale belly narrows away behind the legs.
 - Insects and birds have a life cycle (`stage`), a spider spins its web, a frog shoots its tongue, a snake swallows, a dolphin hunts by echo, a wolf howls.
 - Search knows where a species lives and how it feeds, from the Animal Diversity Web.
-- Not drawn, for want of a form: dinosaurs, fungi, cells and viruses, beetles, grasshoppers, rays and more, each listed with what it needs.
+- Not drawn, for want of a form: fungi, cells and viruses, beetles, grasshoppers, rays and more, each listed with what it needs.
 
 **Monotreme, 2026-12-17** (#240 encyclopedia; notebooks/assets.md). A new plan draws a platypus or an echidna, the mammals that lay eggs, low on short sprawled legs, from the side or above. Both feel for prey with electroreceptors in the skin of the snout.
 

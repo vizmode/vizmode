@@ -74,7 +74,7 @@ Each decision in the brief held against the numbers above; the measurements chos
 
 - the head holds:
   - `name`, `family` ("anatomy") and `kind` ("figure"), and a `title`;
-  - `views`; `sides` where it is drawn for each; `regions` and `systems` for search; `lacks`, what a reader may look for in it and not find (notebooks/anatomy.md, 2026-12-17);
+  - `views`; `sides` where it is drawn for each; `regions` and `systems` for search; `lacks`, what a reader may look for in it and not find (notebooks/anatomy.md, 2026-12-17); `notes`, what a reader must be told of it (2026-12-18, "Dinosaur");
   - `parts`, each with a stable `key`, a plain `name`, a `system`, and its source `terms` (`{"fma": [...]}`, both sides' concepts for a figure drawn for each), and `"laid": true` where it was laid by landmark and not modeled from a body, which the source `nerve_courses` then credits (notebooks/anatomy.md, 2026-12-18);
   - `anchors` (none yet); `sources`, each with its license and credit; `provenance` (`made: {by, at}`, `checked: [{by, at, how}]`); `standing` ("draft", "checked" or "retired"); and `follows`, the version a redrawn one replaces;
 - the `body` is the family's own: a figure's drawing as it was, each part's loops by key, and the left's drawing beside the right's.
@@ -419,7 +419,7 @@ PLAN.md's step 5: a species is data a body plan draws, as a figure is data Anato
 - It is NCBI Taxonomy's `taxdump.tar.gz`: 89,397,728 bytes, md5 `3f93f518d6bc68426e4fb7da610899e5` (NCBI's `.md5` agrees), sha256 `ffbf396ca92f15a08e98e61c32230862ff190c5f7786ed103afd597a2bff3c34`. Only `nodes.dmp` and `names.dmp` are extracted, into `~/.vizmode/data/taxonomy/taxdump/`, and they are only read as text.
 - Each species gets the plain names of the taxa above it:
   - Species and subspecies ranks are skipped: the dog's parent, _Canis lupus_, made it a "gray wolf".
-  - So are the unranked clades above the class: the birds were "dinosaurs".
+  - So are the unranked clades above the class: the birds were "dinosaurs". They are named "avian dinosaurs" since the dinosaurs came (2026-12-18, "Dinosaur").
   - The names are NCBI's common, GenBank common and BLAST names. A name that lists members is dropped ("dog, coyote, wolf, fox"; "even-toed ungulates & whales"). So is a name a member on another branch goes by: Phasianidae is "turkeys" in NCBI, which made the chicken a turkey.
   - A family or subfamily also gets the English its Latin makes: Canidae a canid, Murinae a murine.
   - A taxon of a named rank, class to genus, gets its scientific name.
@@ -3608,25 +3608,25 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 74 | 135 |
+| found first, with every part and motion | 74 | 139 |
 | found, but not first | 21 | 11 |
 | drawn, but not found | 15 | 4 |
 | drawn, but without a part or a motion asked of it | 29 | 13 |
-| not drawn | 77 | 53 |
+| not drawn | 77 | 49 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given.
 
-**How far to trust the 135.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 45 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name:
+**How far to trust the 139.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 45 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name:
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
 | found first, with every part and motion | 21 | 29 |
-| found, but not first | 5 | 4 |
+| found, but not first | 5 | 5 |
 | drawn, but not found | 2 | 1 |
 | drawn, but without a part or a motion asked of it | 11 | 8 |
-| not drawn | 6 | 3 |
+| not drawn | 6 | 2 |
 
-That is 64% found first against 63%, so the rate holds, but the gain on new questions is smaller: 8 in 45, against 61 in 216.
+That is 64% found first, as on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 8 in 45, against 65 in 216.
 
 **Search.** Most of what was drawn and not found was said in words no entry held.
 
@@ -3699,7 +3699,7 @@ Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach 
 
 | Needs | Would draw | Asked of it |
 | --- | --- | --- |
-| A two-legged and a plated reptile's form: hips over upright legs, a long level tail, a frill, horns, plates | Tyrannosaurus, Triceratops, Stegosaurus, Archaeopteryx | 5 |
+| A bird's wing on a body with a long bony tail, teeth and clawed hands | Archaeopteryx | 1 |
 | A fruiting body's form: cap, gills, stalk, veil and the threads below; threads alone; a crust | mushroom and its life cycle, bread mold, lichen, mycorrhiza | 5 |
 | A cell's and a virus's form | bacterium, yeast, amoeba, paramecium, euglena, plasmodium, virus | 8. A form for cells is being made |
 | A beetle's form (pronotum, broad covers), a jumper's (the great hind leg), a mantis's raised foreleg | stag beetle, firefly, cockroach; grasshopper, cricket; mantis | 6 |
@@ -3716,6 +3716,81 @@ Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach 
 **Drawn, and not found:** a starfish's water vessels, why leaves change color, how a leaf makes food, how roots take up water. Each is asked by what happens, in words no part has. An index of what a plan's motions show would answer them, and is being made with the cells' form: the motions above belong in it.
 
 **Found, and not first:** eleven, mostly a neighbor of the same kind ahead of the one meant ("how whales breathe" gives the sperm whale first, which breathes).
+
+## 2026-12-18: Dinosaur, a theropod, a sauropod, a ceratopsian and a stegosaur (#240)
+
+Dinosaur (`scene/src/dinosaur.ts`) draws five species in profile: _Tyrannosaurus rex_, _Velociraptor_ with its feathers, _Triceratops_, _Stegosaurus_ and _Brachiosaurus_.
+
+### One form, with kinds
+
+**Why one.** Their skeletons share a frame. The hind legs stand straight down from the hips, the backbone is balanced over them, and the tail is held off the ground behind as the counterweight. The kinds differ by the lengths of the same bones, and by what grows on them. So `form` is `theropod`, `sauropod`, `ceratopsian` or `stegosaur`, on one drawing. What looks like four bodies follows from the bones:
+
+- The hips stand as high as the hind leg's bones hold them.
+- On four legs, the trunk's slope is solved from the two pairs of legs. _Brachiosaurus_'s humerus is as long as its femur, so its back slopes down from the shoulders. _Stegosaurus_'s is half as long as its femur, so its back slopes down to them.
+- On two legs the trunk's slope is given, near level.
+
+**Why not a plan that was here.** Reptile sprawls. Quadruped's limbs, feet and skin are a mammal's. Avian is nearest to a theropod, but has a beak, a short tail and no hands.
+
+**The plan.** The backbone is one line, the tail, the trunk and the neck, each a share of the whole length as skeletons are measured. The flesh is a depth above and below it. The neck has a thickness of its own, and the chest runs out into it. Around it are six skulls (deep, slender, arched, low, beaked, horned), a frill and horns, two staggered rows of plates, tail spikes, and a theropod's sickle claw, wing feathers and tail fan. `bones` draws the skeleton inside the flesh, which turns dark: skull, backbone, ribs, shoulder blade, the three hip bones and the limbs, each a part. `stride`, `mouth` and `eyes` count and open as on other plans. The moods are calm, alert, walking, feeding and defensive.
+
+### The species and their sources
+
+| | From a source read | Judged |
+| --- | --- | --- |
+| Tyrannosaurus rex | The specimen Sue: 12.29 m long, femur 1.312 m, leg 3.300 m, shoulder to hip 0.225 of the length (Hutchinson and others 2011) | Arm segments, within an arm of 1 m |
+| Velociraptor | 2 m long, 0.5 m at the hips, a skull up to 23 cm, a claw over 6.5 cm, the second toe held up (Wikipedia) | Leg and arm segments |
+| Triceratops | 8 to 9 m long, a skull up to 2.5 m, brow horns near 1 m, about 45 tail vertebrae (Wikipedia); pebbled scales (Natural History Museum); elbows a little out, as in _Chasmosaurus_ (Thompson and Holmes 2007) | Limb segments |
+| Stegosaurus | One skeleton, 5.8 m long as mounted: the length of 12 neck and 13 back vertebrae, the femur 868 mm, tibia 498, longest foot bone 100, humerus 450, radius 312, and the height of 15 of a likely 19 plates, the thirteenth 785 mm (Maidment and others 2015); the head held low, probably no higher than 1 m (Wikipedia) | The skull's length, 0.07 of the whole, which the paper leaves to another; the plates lost or broken, set between their neighbors; the hand |
+| Brachiosaurus | Humerus 204 cm, femur 203 cm (Wikipedia); the neck from its kin _Giraffatitan_, 8.5 m and 13 vertebrae; a longer, deeper trunk (Taylor 2009) | The lower limbs, the neck's carriage |
+
+The Wikipedia articles, not the papers behind them, are the source for the sizes of _Velociraptor_ and _Triceratops_, and for _Brachiosaurus_'s humerus and femur. The vertebrae drawn that no source counts are judged.
+
+**What is said to be inferred.** An asset's head can carry `notes`, what a reader must be told of it, each a sentence. `scene_library` prints them under the species as "to say", and no search finds a species by them. Each dinosaur's say that it is extinct, what is known and from what, and what is inferred: its colors always, its flesh, and the order its feet fell in where no track gives it. Its cites say the same. The dodo, megalodon, Smilodon and the woolly mammoth carry notes too; until now only their cites did.
+
+_Velociraptor_'s feathers are the subtle case. The 14 quill knobs so often quoted were on an ulna since given a genus of its own, _Pterolestes_, so the evidence is from a near relative, and the notes say so.
+
+**Birds.** Every dinosaur's notes say that birds are its living relatives. A theropod's say that birds descend from feathered theropods; the others', that birds are the living dinosaurs though not from its branch. The taxa say it as well: `scripts/taxa.ts` names Aves "avian dinosaurs", Theropoda "theropods" and Dinosauria "reptiles". "Dinosaurs" finds the five and then birds; "avian dinosaurs" finds birds.
+
+**Their ids.** NCBI Taxonomy has _Tyrannosaurus rex_ and none of the other four. Each takes the id of the nearest group above it that NCBI has (Coelurosauria, Ornithischia, Saurischia), as megalodon does, and its cites give its Paleobiology Database number and say so.
+
+### Their walk
+
+| Walks as | lag | down | From |
+| --- | ---: | ---: | --- |
+| Tyrannosaurus rex | 0 | 0.64 | Its long, narrow steps from three tyrannosaurid trackways, a stride near 350 cm with one foot almost in line before the other (McCrea and others 2014); the time down is judged |
+| Velociraptor | 0 | 0.60 | judged |
+| Brachiosaurus | 0.27 | 0.79 | Lallensack and Falkingham 2022, from three sauropod trackways: a lateral sequence in diagonal couplets, the diagonal limbs holding the body up through each step. The two numbers are the ones chosen to keep both |
+| Triceratops | 0.30 | 0.68 | judged |
+| Stegosaurus | 0.30 | 0.70 | judged |
+
+### What read wrong, and was put right
+
+- _A neck lowered to feed folded through its own throat._ The underside is no deeper than the bend is round.
+- _Stegosaurus carried its head too high,_ 0.28 of its length up, where its source puts it near 1 m on 5.8 m. It is just under 0.20.
+- _Stegosaurus had no head to speak of,_ only the end of a cone running from its shoulders to its snout. The flesh was eased in one slope from chest to skull, on all five, and most of it showed here, where the skull is smallest. The neck now has a thickness of its own, less than the skull's, over its vertebrae's measured lengths, and curves up a little to the skull. T. rex's nape and jaw stand out by the same change.
+- _Its plates were graded evenly from the neck._ On the skeleton the first six are small, under 130 mm, and the thirteenth is far the tallest. They follow the measured heights and widths.
+- _The skeleton washed out on the light page._ The flesh was half clear, so it took the page's color and the ivory bones hardly parted from it. It has a dark color of its own now, and the skull, horns, plates and spikes lie inside their skin or sheath. Every bone is at least 3 to 1 against the flesh on either page.
+- _Brachiosaurus feeding looked like Brachiosaurus standing._ It reaches its neck out before it now, its mouth from 0.58 of its length up to 0.40, near 9 m on 22 m. It is thought to have fed mostly above 5 m.
+- _A far limb's parts had the near one's keys,_ so "shin" and "humerus" could end on the far leg. A far limb's pieces now end in "Far".
+- _"Sickle claw" ended on the toe's root._ The claw alone has the key.
+- _An outline ringed every piece of a leg._ It is drawn under the leg, so only its edge shows. With `bones` it goes round the skeleton.
+- _The theropods' claws were lost on the dark ground,_ and are paler.
+- The first drawings had kinks at the shoulders and hips, a frill standing straight up, horns with flat bases, a blunt tail, and arms that came away from a tipped trunk.
+
+### Left out
+
+- _Archaeopteryx_, which is between a theropod and a bird: a wing that flies on a body with a long bony tail. The school question that asks for it is still unanswered.
+- _Diplodocus_, whose neck is held low and whose tail is a whip. _Brachiosaurus_ was chosen because its arms and shoulders show a sauropod's build best.
+- Running, whose speed and gait are argued; a voice; young and eggs; a view from above or the front.
+- A label on _Velociraptor_'s belly crosses its arm, which hangs before it. Callouts says so and offers numbers.
+
+### Smaller
+
+- **The bumblebee's labels.** "Markings" ends high on its collar, "abdomen" on a dark ring of the abdomen, and "hairs" on the coat of the thorax. All three were at the rings' own places, under the coat. This goes for any insect with a `pile`, so for the honey bee too; the others' anchors are as they were.
+- **`held`** was at the face. Food was drawn on it for five sitting animals, the squirrel facing both ways, and it is now on the toes of the near forepaw.
+- **The crow's and the ground finch's eyes** are cited to the labels of two museum specimens, read in GBIF: "iris brown" and "iris dark".
+
+**What changed of what was there.** 1,621 drawings (every species and kept version of eleven plans as they were on main, plain builds and two by hand, in up to eleven looks each) were drawn by the code before and by this: every shape and box is the same to a millionth. Only anchors differ, `held` and the two furred bees'. Eight species have new versions, for their notes, cites or anchors' names, and the ones they replace are kept.
 
 ## 2026-12-18: an entry's conditions (#240)
 

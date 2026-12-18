@@ -90,6 +90,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "Pinniped",
   "Syngnathid",
   "Monotreme",
+  "Dinosaur",
   "Sponge",
   "Coral",
   "Plant",

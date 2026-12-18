@@ -30,12 +30,17 @@
     "scientific": ["Geospiza fortis"],
     "ncbitaxon": ["NCBITaxon:48883"]
   },
-  "sources": ["wikipedia"],
+  "sources": ["wikipedia", "gbif"],
   "cites": [
     {
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Medium_ground_finch",
       "facts": "12.5 cm long; the male solid black, the female brown and streaky; the bill varies in size, longer than it is deep at its base; after the drought of 1977 on Daphne Major the seeds left were harder and larger, and food is the main driver of beak size and shape in these finches"
+    },
+    {
+      "source": "gbif",
+      "url": "https://www.gbif.org/occurrence/583583800",
+      "facts": "a male, CAS 37953, its label: iris dark; feet black; bill blackish above and yellowish below"
     }
   ],
   "checked": [

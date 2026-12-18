@@ -46,6 +46,9 @@
     "runs": "singlefoot",
     "shag": "#7a4f30"
   },
+  "notes": [
+    "Extinct. Known from frozen bodies, skeletons and cave paintings: its shape, its tusks, the long coat. Inferred: the shade of its coat in life"
+  ],
   "terms": {
     "common": ["woolly mammoth", "mammoth"],
     "scientific": ["Mammuthus primigenius"],

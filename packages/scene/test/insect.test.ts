@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { suite, test } from "node:test";
-import { testShaper } from "./fixtures.ts";
+import { testShaper, topAt } from "./fixtures.ts";
 import type { Asset, AssetTable } from "../src/catalog.ts";
 import { ASSET_PROPS, assetNames, encodeAsset } from "../src/catalog.ts";
 import { setAssetLoader } from "../src/catalog-load.ts";
@@ -42,7 +42,7 @@ const INSECTS = [
 ];
 
 const PINS: AssetTable = Object.fromEntries(
-  [...INSECTS, "emperor_scorpion"].map((n) => [
+  [...INSECTS, "buff_tailed_bumblebee", "emperor_scorpion"].map((n) => [
     n,
     {
       version: versionOf(text(n)),
@@ -483,6 +483,26 @@ void suite("Insect", () => {
       "facing",
     ]) {
       assert.ok(!BUILD_PROPS.Insect!.includes(k), k);
+    }
+  });
+
+  void test("a furred insect's labels end on what they name", () => {
+    // Its coat covers its rings, so each is pointed at where it shows.
+    const c = STANDARD_COMPONENTS.get("Insect")!;
+    const asset = "buff_tailed_bumblebee";
+    const { build } = (JSON.parse(text(asset)) as Asset<SpeciesBody>).body;
+    for (const view of ["side", "above"]) {
+      const props = { ...build, view };
+      const at = c.anchors!(c.props.parse(props), {} as never);
+      const f = draw({ asset, view });
+      for (const [key, shows] of [
+        ["abdomen", /abdomen\/hairs\/pile/],
+        ["pattern", /hairs\/collar\/pattern/],
+        ["hairs", /thorax\/hairs\/pile/],
+      ] as const) {
+        assert.ok(at[key] !== undefined, key);
+        assert.match(topAt(f, at[key]) ?? "", shows, `${view} ${key}`);
+      }
     }
   });
 

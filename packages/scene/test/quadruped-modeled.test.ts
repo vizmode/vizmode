@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { suite, test } from "node:test";
-import { testShaper } from "./fixtures.ts";
+import { testShaper, topAt } from "./fixtures.ts";
 import type { Asset, AssetTable } from "../src/catalog.ts";
 import { encodeAsset } from "../src/catalog.ts";
 import { setAssetLoader } from "../src/catalog-load.ts";
@@ -26,7 +26,6 @@ import {
   strideCovers,
   walkFalls,
 } from "../src/quadruped-gaits.ts";
-import { markLines } from "../src/region.ts";
 import { STANDARD_COMPONENTS } from "../src/std.ts";
 import { TAXA } from "../src/taxa.ts";
 
@@ -507,6 +506,23 @@ void suite("quadruped, modeled", () => {
     }
   });
 
+  void test("what an animal sat up eats lies in its forepaws", () => {
+    const c = STANDARD_COMPONENTS.get("Quadruped")!;
+    for (const asset of [
+      "brown_bear",
+      "eastern_gray_squirrel",
+      "giant_panda",
+      "golden_hamster",
+      "house_mouse",
+    ]) {
+      const props = { ...buildOf(asset), pose: "upright" };
+      const at = c.anchors!(c.props.parse(props), {} as never)["held"];
+      assert.ok(at !== undefined, asset);
+      const top = topAt(draw({ asset, pose: "upright" }), at);
+      assert.match(top ?? "", /legFront\/paw/, `${asset} holds on ${top}`);
+    }
+  });
+
   void test("forelegs splay to graze and lie ahead to bow", async () => {
     const spread = async (p: object): Promise<number> => {
       const f = await drawn({ modeled: true, feet: "hooves", ...p });
@@ -570,31 +586,6 @@ void suite("quadruped, modeled", () => {
     }
   });
 });
-
-function within(b: Edges, x: number, y: number): boolean {
-  return x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1;
-}
-
-/** The key of the topmost fill drawn at a point, if any. */
-function topAt(f: Frame, [x, y]: Vec): string | undefined {
-  return f.marks.findLast(
-    (m) =>
-      m.fill !== null &&
-      within(exactMarkBox(m), x, y) &&
-      markLines(m).reduce((odd, r) => {
-        for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
-          const [xi, yi, xj, yj] = [r[i]!, r[i + 1]!, r[j]!, r[j + 1]!];
-          if (
-            yi > y !== yj > y &&
-            x < ((xj - xi) * (y - yi)) / (yj - yi) + xi
-          ) {
-            odd = !odd;
-          }
-        }
-        return odd;
-      }, false),
-  )?.key;
-}
 
 /** How low the legs reach: the ground. */
 function f0(f: Frame): number {

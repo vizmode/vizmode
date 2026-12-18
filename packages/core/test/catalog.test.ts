@@ -538,6 +538,26 @@ void suite("the catalog", () => {
     );
   });
 
+  void test("an answer says what a reader must be told of a figure, and no search finds it by that", async () => {
+    const species = sqlCatalog(index(figures(SPECIES)));
+    const answer = searchAnswer(
+      "velociraptor",
+      await species.search("velociraptor"),
+    );
+    assert.match(answer, /\n {3}to say: Extinct.*[Ii]nferred.*\.$/m);
+    const chicken = await species.search("chicken");
+    assert.doesNotMatch(
+      searchAnswer("chicken", chicken.slice(0, 1)),
+      /to say:/,
+    );
+    const { notes } = figures(SPECIES).find((e) => e.name === "velociraptor")!;
+    assert.ok(notes !== undefined && notes.length > 0);
+    assert.deepEqual(
+      (await species.search("inferred")).map((c) => c.name),
+      [],
+    );
+  });
+
   void test("answers with each candidate's name, views, sides and parts", async () => {
     const found = await catalog.search("left femur side view");
     const answer = searchAnswer("left femur side view", found);
@@ -644,10 +664,12 @@ void suite("the catalog", () => {
         query,
       );
     }
-    // Fifteen reptiles, more than one answer lists: each it lists is one.
+    // Twenty reptiles, five of them dinosaurs, more than one answer lists:
+    // each it lists is one.
     const reptiles = new Set([
       "american_alligator",
       "ball_python",
+      "brachiosaurus",
       "common_garter_snake",
       "eastern_box_turtle",
       "galapagos_tortoise",
@@ -658,8 +680,12 @@ void suite("the catalog", () => {
       "nile_crocodile",
       "red_eared_slider",
       "saltwater_crocodile",
+      "stegosaurus",
       "tokay_gecko",
+      "triceratops",
+      "tyrannosaurus_rex",
       "veiled_chameleon",
+      "velociraptor",
       "western_diamondback_rattlesnake",
     ]);
     const listed = await both.search("reptile", { limit: 20 });
@@ -1305,6 +1331,7 @@ void suite("the catalog", () => {
       ["seadragons", ["leafy_seadragon"]],
       ["syngnathidae", ["leafy_seadragon", "lined_seahorse"]],
       ["monotremes", ["platypus", "short_beaked_echidna"]],
+      ["theropods", ["tyrannosaurus_rex", "velociraptor"]],
       ["echidnas", ["short_beaked_echidna"]],
       ["myriapods", ["brown_centipede", "white_legged_snake_millipede"]],
       ["centipedes", ["brown_centipede"]],
@@ -1315,6 +1342,30 @@ void suite("the catalog", () => {
     ] as const) {
       assert.deepEqual(await sorted(query), [...names], query);
     }
+    // The dinosaurs of old come first, and then the birds, which are
+    // dinosaurs too.
+    const dinosaurs = (await both.search("dinosaurs", { limit: 12 })).map(
+      (c) => c.name,
+    );
+    assert.deepEqual(dinosaurs.slice(0, 5).sort(), [
+      "brachiosaurus",
+      "stegosaurus",
+      "triceratops",
+      "tyrannosaurus_rex",
+      "velociraptor",
+    ]);
+    assert.ok(
+      dinosaurs
+        .slice(5)
+        .every(
+          (n) =>
+            (
+              JSON.parse(
+                fs.readFileSync(new URL(`${n}.json`, SPECIES), "utf8"),
+              ) as { body: { plan: string } }
+            ).body.plan === "Avian",
+        ),
+    );
     // "Sea" finds every animal of the sea, the sea stars first.
     for (const query of ["sea star", "sea stars"]) {
       const found = (await both.search(query, { limit: 2 })).map((c) => c.name);
@@ -1383,6 +1434,12 @@ void suite("the catalog", () => {
       ["Phascolarctos cinereus", "koala"],
       ["leafy seadragon", "leafy_seadragon"],
       ["Phycodurus eques", "leafy_seadragon"],
+      ["T. rex", "tyrannosaurus_rex"],
+      ["Velociraptor mongoliensis", "velociraptor"],
+      ["feathered dinosaur", "velociraptor"],
+      ["horned dinosaur", "triceratops"],
+      ["plated dinosaur", "stegosaurus"],
+      ["long-necked dinosaur", "brachiosaurus"],
       ["platypus", "platypus"],
       ["duck-billed platypus", "platypus"],
       ["Ornithorhynchus anatinus", "platypus"],
