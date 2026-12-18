@@ -459,6 +459,13 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Membrane", "GasExchange"],
   },
   {
+    name: "ear",
+    when: "how we hear: inside an ear, the canal, the eardrum, the three small bones, the semicircular canals and the cochlea; a sound going in, what each part does, and where high and low notes are heard along the cochlea; why ears pop",
+    holds: "inside the ear, how we hear",
+    sections: ["EAR"],
+    components: ["Ear"],
+  },
+  {
     name: "genes",
     when: "DNA as a double helix with its letters and grooves, unwound, copied with a leading and a lagging strand, and a gene read into RNA; a ribosome building a protein from it codon by codon; a mutation and what it changes; PCR, DNA copied over and over in a tube",
     holds: "DNA copied and read, ribosomes, PCR",
@@ -1580,6 +1587,7 @@ PITFALLS
       "Feather",
       "Gill",
       "GasExchange",
+      "Ear",
       "Plant",
       "Fungus",
       "Stem",
@@ -1918,6 +1926,17 @@ Say what is missed: nothing pumps the gases across. Each dot wanders at random, 
 Every dot is the same amount of gas, 2.5 mL in 100 of air or of blood, so they can be counted: each red cell comes with 6 of the 8 oxygens it can hold and leaves with 8, and the blood behind it comes with 21 carbon dioxides and leaves with 19. A red cell's oxygen is held by its hemoglobin, so it doesn't count as free: that is how it can hold more than the air and still take more in.
 Blood is never blue: without its oxygen it is a dark red, and blue is how drawings tell it apart. Say so. Scale: sizes across the wall are true, by the bar; its length is not. What is drawn is about the first third of a cell's way past the air, a quarter of a second, in which it fills; the rest is to spare, for exercise. Gas goes out by the capillary's other side too, which isn't drawn. Show the whole alveolus first, the figure "pulmonary_alveolus" (guide: diagrams/anatomy), and this as a close look at its wall.
 Parts: "g.redCells", "g.oxygen", "g.carbonDioxide", "g.typeOneCells", "g.basementMembrane", "g.capillaryWall", "g.plasma", "g.thickSide", "g.markedCell", "g.bloodFlow", "g.scaleBar" ("scaleBar": false leaves it out). Anchors "air", "wall", "blood", "markedCell".
+
+EAR
+Ear draws the inside of an ear, cut through from the front, and a sound going in. "sound" counts it in half waves, at rest on whole numbers: 0 quiet; 1 it has come down the canal to the eardrum; 2 a push, the eardrum in, the hammer and the anvil rocking as one, the stirrup pressing in the oval window and the round window bulging out; 3 a pull, all of them back; 4 a push, 5 a pull; 6 the wave along the basilar membrane has come to the note's own place. It can run on, to 60.
+  {"add": {"id": "e", "use": "Ear", "props": {"asset": "ear_inside", "sound": {"$": "s"}, "uncoil": {"$": "u"}, "note": {"$": "hz"}}}}
+  {"animate": "s", "from": 0, "to": 2, "over": "line", "ease": "linear"}
+"uncoil" from 0 to 1 straightens the cochlea, which no ear does: it is the way to see the two passages, the membrane between them and the wave on it. It runs on to the right, so the drawing grows by half again as wide; give it room, or frame the cochlea. Straight, it has marks at 10,000, 1,000 and 100 Hz.
+"note" is in hertz, 20 to 20000, 440 unless given. High notes are heard near the windows, where the membrane is narrow and stiff; low ones at the far end, where it is wide and slack. Equal steps along it are equal steps in pitch, nearly: an octave is 4 to 5 millimeters over most of it. With "sound" held at 6, change "note" to move the place; a story about pitch shows a high one and then a low one.
+Say what is missed. The sound in the air stops at the eardrum: the bones carry a push, not a wave. They are there since air moves fluid badly: the eardrum is about 20 times the oval window's size, so a faint push over much becomes a strong one over little. Fluid can't be squeezed, so the round window must give when the oval window goes in. And the wave in the air is drawn far too short: at 440 Hz one is 78 centimeters long, 30 ear canals. How far things move is drawn far too large; in life none of it can be seen.
+"Why ears pop": the "eustachianTube" lets air in behind the eardrum on a swallow. The semicircular canals feel the head turn, and hear nothing; their fluid isn't shown moving.
+The sizes are measured, by the bar; the shapes are composed, from no scan, so use it to explain and not to find one's way. The hair cells that turn the membrane's motion into a nerve's signal are too small to draw here: say that they sit on it.
+Parts: "e.earCanal", "e.eardrum", "e.malleus", "e.incus", "e.stapes", "e.middleEar", "e.eustachianTube", "e.ovalWindow", "e.roundWindow", "e.vestibule", "e.cochlea", "e.basilarMembrane", "e.fluid", "e.anteriorCanal", "e.posteriorCanal", "e.lateralCanal", "e.outerEar", "e.temporalBone", "e.scaleBar" ("scaleBar": false leaves it out); coiled "e.auditoryNerve", "e.balanceNerve"; with a sound "e.soundWaves", "e.notePlace"; straight "e.noteMap". Anchors "eardrum", "ovalWindow", "roundWindow", "notePlace", "farEnd".
 
 GENES
 DNA's letters make a protein in two steps: a gene is read into RNA, and a ribosome reads the RNA. Dna draws the first and Ribosome the second, each from a "sequence" you can change; all else follows from its letters, so nothing can be drawn mispaired. "dna" and "ribosome" both have the start of the gene for one of hemoglobin's chains. For a twisted ladder that is no particular DNA, or one to cut, mark or turn by hand, use Helix (figures/3d).

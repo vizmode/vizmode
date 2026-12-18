@@ -368,6 +368,16 @@ export const MOTION_WORDS: Readonly<
       "concurrent cocurrent countercurrent flow flowing opposite",
     ],
   ],
+  Ear: [
+    [
+      "sound",
+      "hear hears hearing heard listen listens listening sound sounds travel travels traveling vibrate vibrates vibrating",
+    ],
+    [
+      "sound",
+      "uncoil uncoils uncoiled unroll unrolled note notes pitch high low",
+    ],
+  ],
   GasExchange: [
     [
       "exchange",
@@ -497,6 +507,7 @@ export const SPECIES_MOTIONS: Readonly<
   dromedary: ["Quadruped", 0, 1, 6, 7, 8],
   dungeness_crab: ["Crustacean", 0, 1, 4],
   e_coli: ["Cell", 1, 3],
+  ear_inside: ["Ear", 0, 1],
   eastern_box_turtle: ["Chelonian", 0, 1, 2],
   eastern_gray_squirrel: ["Quadruped", 0, 1, 4, 6, 7, 8],
   egyptian_fruit_bat: ["Bat", 0, 1, 2],

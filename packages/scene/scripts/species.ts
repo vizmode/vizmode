@@ -581,6 +581,13 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     gillArches: "a gill arch",
     gillFilaments: "a gill filament",
   },
+  Ear: {
+    eardrum: "the eardrum's tip",
+    ovalWindow: "the oval window",
+    roundWindow: "the round window",
+    notePlace: "where the note is heard",
+    farEnd: "the cochlea's far end",
+  },
   GasExchange: {
     air: "the air in the alveolus",
     wall: "the wall between air and blood",
@@ -676,6 +683,7 @@ const VIEWS: Readonly<
   Feather: ["lateral"],
   Gill: ["section"],
   GasExchange: ["section"],
+  Ear: ["section"],
   Virus: ["section"],
   Fungus: (build) =>
     build.form === "lichen" ? ["top", "section"] : ["lateral", "section"],

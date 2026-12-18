@@ -1641,6 +1641,7 @@ Read from the sources' own pages on 2026-12-18; nothing was downloaded, so what 
 | the sinuses | [NasalSeg](https://zenodo.org/records/13893419), 130 CTs | CC BY 4.0: yes | `NasalSeg.zip`, 224.0 MB | the nasal cavities, the nasopharynx and both maxillary sinuses, to mesh and cut. Not the frontal, ethmoid or sphenoid |
 | | [TotalSegmentator's](https://github.com/wasserth/TotalSegmentator) `craniofacial_structures` model | Apache 2.0: yes, with a CT we may use | a model to run, no file of sinuses | the frontal and maxillary sinuses. The ethmoid and sphenoid are in nothing open found |
 | the ear, inner and middle, and the eardrum | [OpenEar](https://zenodo.org/records/1473724), 8 temporal bones | CC BY 4.0: yes | `ZETA.zip`, 3.9 GB, the smallest of eight | the two scalae of the cochlea, the three ossicles, the eardrum, the canal, the facial nerve and the bone, as PLY meshes of one ear. It answers both questions. The semicircular canals aren't in its list |
+| | [The Human Bony Labyrinth](https://zenodo.org/records/3355272) | CC BY 4.0: yes | `F07.zip`, 20.9 MB | the inner ear as surface models with landmarks: the cochlea, the vestibule and the semicircular canals, without the bones or the eardrum. The ear was drawn since from measurements ("how we hear") |
 | | [OpenStax, the structures of the ear](https://commons.wikimedia.org/wiki/File:1404_The_Structures_of_the_Ear.jpg) | CC BY 4.0: yes | JPEG, 1721 by 1063, 652 KB | a picture to check ours against, not one to take apart |
 | the pleura | drawn since as the lining round the lungs (below); apart from the lung, as in a collapse, it needs [PleThora](https://www.cancerimagingarchive.net/analysis-result/plethora/), 402 chest CTs | CC BY 3.0: yes | chest cavities 25.7 MB, effusions 1.6 MB | each chest cavity's whole inside and the fluid in some, as label volumes: the parietal pleura, the lung's surface being the visceral. From patients with lung cancer |
 | the meninges | [OpenStax, the layers](https://commons.wikimedia.org/wiki/File:1316_Meningeal_LayersN.jpg) | CC BY 4.0: yes | JPEG, 949 by 515, 265 KB | a picture to check against. No open mesh of the dura, arachnoid and pia was found |
@@ -2263,3 +2264,45 @@ A swallow ended at the stomach's door, and nothing showed what happens next. `st
 **Made by** `scripts/digest.ts`, from the figure's outlines, with the way down the middle of a tube now shared with the nephron (`midline.ts`). A flow may now follow a warp, so the food is squeezed with the wall round it. The tests hold every dot inside the walls at every twelfth of a count.
 
 **The measure** finds 207 of 246 open questions first, from 203 of 242. Four were written before the drawing, and three of them are found; "how food moves through the small intestine" still finds the whole digestive system, which draws all of it. `stomach` was also added as an answer to three older questions, written when no such figure existed: what a stomach ulcer is, what heartburn is, and how food gets to the stomach and is digested there. It comes first for them now, and without that change the measure would be 204.
+
+## 2026-12-18: how we hear (#240)
+
+`ear` draws the outer ear and nothing behind it, since BodyParts3D has no middle or inner ear. `ear_inside` is a new drawing by a new component, `Ear`: the canal, the eardrum, the three small bones, the semicircular canals and the cochlea, and a sound going in.
+
+**It is composed, not traced.** Every other anatomy figure comes from a scan or from an illustration that was checked. This one is laid out by hand from published measurements, at one scale, and the figure says so. The sizes can be trusted and the shapes can't.
+
+OpenEar, a library of scanned temporal bones, has all but the semicircular canals, but at 3.87 GB it is too large for what it would add. The Human Bony Labyrinth set (Zenodo 3355272, CC BY 4.0, one file of 20.9 MB) has the inner ear's true shape, which could take the place of this one's later. Neither was downloaded.
+
+| `sound` | what happens |
+| --- | --- |
+| 1 | the sound has come down the canal to the eardrum |
+| 2 | a push: the eardrum, the bones and the oval window go in, and the round window bulges out |
+| 3 | a pull: all of them back |
+| 4, 5 | a push and a pull, and the wave runs on along the basilar membrane |
+| 6 | it has come to the note's own place |
+
+`note` is the note in hertz, and `uncoil` straightens the cochlea to show the membrane and the wave on it.
+
+| what | drawn | source |
+| --- | --- | --- |
+| the canal | 25 mm long, 7 wide, its outer third in cartilage | Wikipedia, "Ear canal". The University of Nebraska's page says about 35 mm |
+| the eardrum | 9.59 mm tall | Lenarz and others 2024, the middle of 41 ears |
+| its angle | 55 degrees | University of Nebraska Medical Center, "Normal anatomy" |
+| the stapes | 2.97 mm long, 2.19 from the malleus's handle | Lenarz, the middle of 89 ears |
+| the bones' lever | 1.3 to 1 | Wikipedia, "Middle ear" |
+| the cochlea | 35 mm, 2.75 turns | Wikipedia, "Greenwood function" and "Cochlea". The second says the canal is about 30 mm |
+| the membrane's width | 0.12 mm at the base, 0.5 at the tip | Wikipedia, "Basilar membrane", inside its ranges |
+| where each note is heard | f = 165.4 (10^(2.1 x) - 0.88) | Greenwood's map, from the same page |
+| the semicircular canals | 17.5, 20 and 13.5 mm | Wikipedia, the middle of each range |
+| the notes heard | 20 to 20,000 Hz | Wikipedia, "Hearing range" |
+| the stapes's footplate | 2.93 mm | Gong and others 2024, *Folia Morphologica* 83:401, the mean of 30 |
+
+**Judged:** the eardrum's depth, 2 mm, for which no page that could be opened gave a number; the bones' outlines and thickness; the shape of the middle ear, the vestibule and the tube to the throat; how wide the cochlea's passages are; and the wave's form, which grows to its place, crowds together and dies soon after. The malleus and the incus turn about one point, set so that their arms are 1.3 to 1.
+
+**Not to scale, and said in the guide:** how far anything moves, and how close together the waves are in the air. At 440 Hz a wave is 78 centimeters long, some 30 ear canals.
+
+**What it doesn't show.** The duct between the two passages and the hair cells in it aren't drawn apart from the membrane. The fluid in the semicircular canals doesn't move, so it doesn't answer how we keep our balance.
+
+The tests check the sizes, that a push goes in at one window and out at the other, that the eardrum goes farther than the stapes by the lever, that the cochlea uncoils without stretching, and that six notes from 60 to 10,000 Hz each peak within 0.6 mm of their place.
+
+**The measure** finds 212 of 251 open questions first, from 207 of 246. Five were written before the drawing, and four are found. "How we hear", long undrawn, is found too. Two aren't. "What the three little bones in the ear do" finds the skeleton. "What an ear infection is" finds `ear` and `ear_inside` with the same score, and the outer ear comes first. Those two older questions named parts before there were any, "ossicles" and "eustachian_tube", and now name this drawing's. Conditions are filed by the concepts of the traced figures' parts, which a drawing by a component doesn't have, so "otitis media" still finds nothing that fits.

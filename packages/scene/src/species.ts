@@ -34,8 +34,8 @@ export const SPECIES_KIND = "species";
  * The plans whose assets are another kind: an animal cell is no species,
  * though it is data a plan draws by name as a species is, so every cell
  * is filed as a "cell", a single-celled organism's too, with its taxon
- * among its terms. A feather, a gill and an alveolus's wall, where many
- * cells meet, are no species' own either.
+ * among its terms. A feather, a gill, an ear and an alveolus's wall,
+ * where many cells meet, are no species' own either.
  */
 const PLAN_KINDS: Readonly<Record<string, string>> = {
   Cell: "cell",
@@ -57,6 +57,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Feather: "feather",
   Gill: "gill",
   GasExchange: "alveolus",
+  Ear: "ear",
 };
 
 /** The kind a plan's assets are filed under, which is also its word. */
@@ -81,7 +82,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -793,6 +794,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Feather: ["form", "color"],
   Gill: ["color"],
   GasExchange: ["scaleBar"],
+  Ear: ["scaleBar"],
   Virus: [
     "form",
     "size",
@@ -3119,6 +3121,32 @@ export const PLAN_PARTS: Readonly<
     ["bloodFlow", "which way the blood flows"],
     ["scaleBar", "scale bar"],
   ],
+  Ear: [
+    ["earCanal", "ear canal"],
+    ["eardrum", "eardrum (tympanic membrane)"],
+    ["malleus", "hammer (malleus)"],
+    ["incus", "anvil (incus)"],
+    ["stapes", "stirrup (stapes)"],
+    ["middleEar", "middle ear"],
+    ["eustachianTube", "Eustachian tube, to the throat"],
+    ["ovalWindow", "oval window"],
+    ["roundWindow", "round window"],
+    ["vestibule", "vestibule"],
+    ["cochlea", "cochlea"],
+    ["basilarMembrane", "basilar membrane"],
+    ["fluid", "fluid in the cochlea"],
+    ["anteriorCanal", "anterior semicircular canal"],
+    ["posteriorCanal", "posterior semicircular canal"],
+    ["lateralCanal", "lateral semicircular canal"],
+    ["auditoryNerve", "hearing nerve (cochlear nerve)"],
+    ["balanceNerve", "balance nerve (vestibular nerve)"],
+    ["outerEar", "outer ear and the canal's cartilage"],
+    ["temporalBone", "temporal bone"],
+    ["soundWaves", "sound waves in the air"],
+    ["notePlace", "where the note is heard"],
+    ["noteMap", "notes along the cochlea"],
+    ["scaleBar", "scale bar"],
+  ],
   Virus: [
     [
       "capsid",
@@ -3642,6 +3670,7 @@ export const PLAN_SHOWS: Readonly<
   ],
   Feather: [{ closeup: true }, { zip: 2 }],
   GasExchange: [{ exchange: 1 }],
+  Ear: [{ sound: 6 }, { sound: 6, uncoil: 1 }],
   Gill: [{ view: "arch" }, { view: "filament" }, { view: "lamella" }],
   Virus: [
     { whole: true },

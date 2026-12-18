@@ -3437,6 +3437,32 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts only; nothing of it is copied",
     note: "how long the strands of each cycle of PCR are",
   },
+  lenarz_middle_ear: {
+    id: "lenarz_middle_ear",
+    title:
+      "Middle ear anatomy and implant sizes: correlates and the need for uniform implant dimensions",
+    by: "T. Lenarz and others, Frontiers in Audiology and Otology, 2024",
+    url: "https://www.frontiersin.org/journals/audiology-and-otology/articles/10.3389/fauot.2024.1418921/full",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "the sizes of the eardrum and the stapes, and how they lie",
+  },
+  gong_stapes: {
+    id: "gong_stapes",
+    title:
+      "Variation of the stapes and its surrounding anatomical structures based on micro-computed tomography",
+    by: "L. Gong and others, Folia Morphologica, 2024",
+    url: "https://journals.viamedica.pl/folia_morphologica/article/view/95254",
+    license: "CC BY-NC-ND; facts only, nothing of it is copied",
+    note: "the size of the stapes's footplate",
+  },
+  unmc_otology: {
+    id: "unmc_otology",
+    title: "Otology: normal anatomy",
+    by: "University of Nebraska Medical Center",
+    url: "https://app1.unmc.edu/medicine/heywood/otology/unit1-normal-anatomy.cfm",
+    license: "facts only; nothing of it is copied",
+    note: "the angle the eardrum lies at",
+  },
   binks_physiology: {
     id: "binks_physiology",
     title: "Pulmonary Physiology for Pre-Clinical Students",

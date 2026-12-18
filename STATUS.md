@@ -619,6 +619,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **A meal in the stomach, 2026-12-18** (#240; notebooks/anatomy.md): `stomach` is a new figure, the stomach and the duodenum, moved by `digest`, 0 to 7, from where `swallow` ends. A cupful goes in as 80 dots. Each wave lets one through and throws the rest back; the duodenum shoves it on and back, and then a wave takes it along. A flow can now bend with the wall round it. The measure finds 207 of 246.
 
+**How we hear, 2026-12-18** (#240; notebooks/anatomy.md): `ear_inside`, drawn by a new component, `Ear`: the canal, the eardrum, the three small bones, the semicircular canals and the cochlea, composed from published measurements since no source we hold has them. `sound` sends a sound through in half waves, `note` is its note, heard at its own place along the cochlea, and `uncoil` straightens the cochlea to show it. The measure finds 212 of 251.
+
 **Known:** E2E's MCP job on main twice got no macOS runner for 15 minutes and was cancelled (not a test failure); a rerun passed each time. The census test is flaky under load (once "no explainer of yours is named…"). Callouts and Bubble don't see each other's labels (the lint warns).
 
 ## Tree

@@ -208,11 +208,11 @@ void suite("guide pages", () => {
         .shape;
       assert.ok("asset" in shape, name);
       // A mood is an animal's and a plant's: a cell, a virus, a
-      // feather, a gill, an alveolus and a fungus have their counts instead,
+      // feather, a gill, an alveolus, an ear and a fungus have their counts instead,
       // if they move at all.
       assert.equal(
         "mood" in shape,
-        !["cell", "virus", "feather", "gill", "alveolus"].includes(
+        !["cell", "virus", "feather", "gill", "alveolus", "ear"].includes(
           kindOf(name),
         ) && at !== guidePageFor("Fungus"),
         name,

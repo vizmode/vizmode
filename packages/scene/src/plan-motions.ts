@@ -539,6 +539,18 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       words: "concurrent cocurrent countercurrent flow flowing opposite",
     },
   ],
+  Ear: [
+    {
+      set: { sound: 6 },
+      words:
+        "hear hears hearing heard listen listens listening sound sounds travel travels traveling vibrate vibrates vibrating",
+    },
+    {
+      set: { sound: 6, uncoil: 1 },
+      words:
+        "uncoil uncoils uncoiled unroll unrolled note notes pitch high low",
+    },
+  ],
   GasExchange: [
     {
       set: { exchange: 2 },

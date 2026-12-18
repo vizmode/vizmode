@@ -1,0 +1,110 @@
+{
+  "name": "ear_inside",
+  "title": "Inside the ear, from the ear canal to the cochlea, and how we hear",
+  "plan": "Ear",
+  "build": {},
+  "notes": [
+    "Composed from published measurements, not drawn from a scan: the shapes are schematic",
+    "How far the eardrum, the bones and the membrane move is drawn far larger than it is; in life it can't be seen",
+    "The waves in the air are drawn far closer together than they are",
+    "The stapes is turned to show its arch, and the semicircular canals to show all three",
+    "The duct between the cochlea's two passages, and the hair cells in it, aren't drawn apart from the membrane",
+    "The eardrum's depth, 2 millimeters, is judged: no source that could be read gives it"
+  ],
+  "terms": {
+    "common": [
+      "inner ear",
+      "middle ear",
+      "ear canal",
+      "eardrum",
+      "hearing",
+      "ossicles",
+      "ear bones",
+      "cochlea",
+      "labyrinth",
+      "semicircular canals"
+    ],
+    "uberon": ["UBERON:0001690"]
+  },
+  "sources": [
+    "openstax_anatomy",
+    "lenarz_middle_ear",
+    "gong_stapes",
+    "unmc_otology",
+    "wikipedia"
+  ],
+  "cites": [
+    {
+      "source": "openstax_anatomy",
+      "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/14-1-sensory-perception",
+      "facts": "the eardrum at the canal's end vibrates with sound; the upper passage runs from the oval window, the lower ends at the round window, which bulges out or in as the fluid moves; low notes at the cochlea's tip and high ones at its base; one semicircular canal level and two upright"
+    },
+    {
+      "source": "lenarz_middle_ear",
+      "url": "https://www.frontiersin.org/journals/audiology-and-otology/articles/10.3389/fauot.2024.1418921/full",
+      "facts": "in scans of 89 ears, middle values: the eardrum 9.59 millimeters tall and 8.84 wide, the stapes 2.97 long, the malleus's handle 2.19 from the stapes's head, the stapes 15 degrees off square to the eardrum"
+    },
+    {
+      "source": "gong_stapes",
+      "url": "https://journals.viamedica.pl/folia_morphologica/article/view/95254",
+      "facts": "the stapes's footplate 2.93 millimeters long, the mean of 30"
+    },
+    {
+      "source": "unmc_otology",
+      "url": "https://app1.unmc.edu/medicine/heywood/otology/unit1-normal-anatomy.cfm",
+      "facts": "the eardrum lies at 55 degrees"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Ear_canal",
+      "facts": "the canal about 25 millimeters long and 7 wide, its outer third in cartilage and its inner two thirds in bone"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Middle_ear",
+      "facts": "the malleus's arm 1.3 times the incus's; the bones add force and lose distance"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Cochlea",
+      "facts": "2.75 turns; the round window bulges out as the oval window goes in; high notes don't reach the far end"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Greenwood_function",
+      "facts": "the place of each note along a cochlea of 35 millimeters: f = 165.4 (10^(2.1 x) - 0.88), x the share of the way from the tip"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Basilar_membrane",
+      "facts": "0.08 to 0.16 millimeters wide at the base and 0.42 to 0.65 at the tip, stiffer at the base; its motion a traveling wave"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Semicircular_canals",
+      "facts": "the anterior canal 15 to 20 millimeters long, the posterior 18 to 22, the lateral 12 to 15, at right angles to one another; the lateral at 30 degrees to level; the anterior two thirds of a circle"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Hearing_range",
+      "facts": "a person hears from 20 to 20,000 hertz"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Ossicles",
+      "facts": "the malleus is attached to the eardrum and meets the incus, the incus the stapes, and the stapes the oval window's membrane"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Eustachian_tube",
+      "facts": "it joins the middle ear to the top of the throat, lies closed, and opens on a swallow to let the pressure level"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Ear at story size and close, quiet and at each step of a sound, coiled and uncoiled, at low and high notes, in both themes, with every part labeled (notebooks/anatomy.md)"
+    }
+  ]
+}
