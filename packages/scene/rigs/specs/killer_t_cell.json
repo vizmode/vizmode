@@ -1,0 +1,88 @@
+{
+  "name": "killer_t_cell",
+  "title": "Killer T cell",
+  "plan": "KillerTCell",
+  "build": {},
+  "terms": {
+    "common": [
+      "killer T cell",
+      "killer T cells",
+      "cytotoxic T cell",
+      "cytotoxic T cells",
+      "cytotoxic T lymphocyte",
+      "CD8 T cell",
+      "cell-mediated immunity",
+      "cellular immunity",
+      "apoptosis",
+      "programmed cell death"
+    ],
+    "go": ["GO:0001913"]
+  },
+  "sources": [
+    "killers2016",
+    "killers2019",
+    "openstax_biology",
+    "openstax_microbiology",
+    "perforin2013",
+    "wikipedia"
+  ],
+  "cites": [
+    {
+      "source": "openstax_microbiology",
+      "url": "https://openstax.org/books/microbiology/pages/18-3-t-lymphocytes-and-cellular-immunity",
+      "facts": "a killer T cell knows its antigen held on MHC class I; perforin makes pores in the target cell, and granzymes enter by them and bring on apoptosis, which removes the infected cell without letting its germs out"
+    },
+    {
+      "source": "openstax_microbiology",
+      "url": "https://openstax.org/books/microbiology/pages/18-1-overview-of-specific-adaptive-immunity",
+      "facts": "antibodies deal with germs and toxins outside cells, and T cells with germs inside them"
+    },
+    {
+      "source": "openstax_biology",
+      "url": "https://openstax.org/books/biology-2e/pages/42-2-adaptive-immune-response",
+      "facts": "killer T cells read antigens held on MHC class I and kill infected cells by apoptosis, before the germ can be copied and get out"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/MHC_class_I",
+      "facts": "on nearly every cell with a nucleus; it holds pieces, usually of 8 to 10 amino acids, of the proteins made in the cell, its own and a virus's; CD8 binds the MHC molecule while the receptor reads the piece it holds"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Cytotoxic_T_cell",
+      "facts": "its granules move to the side where it holds the target and open there; it lets go and goes on to another"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Apoptosis",
+      "facts": "the cell shrinks and rounds, its chromatin condenses, its membrane blebs, its nucleus breaks up, and it breaks into apoptotic bodies that other cells take in before what they hold can spill"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Kinetic-segregation_model_of_T_cell_activation",
+      "facts": "the two membranes are about 15 nanometers apart where the receptor meets what it reads"
+    },
+    {
+      "source": "perforin2013",
+      "url": "https://research.monash.edu/en/publications/perforin-forms-transient-pores-on-the-target-cell-plasma-membrane/",
+      "facts": "the pores are in the target's own membrane; its mending begins within 20 seconds and is done within 80"
+    },
+    {
+      "source": "killers2019",
+      "url": "https://doi.org/10.1038/s41467-019-13385-x",
+      "facts": "perforin is kept off the killer's own membrane by how closely its lipids are packed there, and held by their charge"
+    },
+    {
+      "source": "killers2016",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4846978",
+      "facts": "in infected mice one killer T cell kills 2 to 16 infected cells a day"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by KillerTCell at story size and alone, at rest and at moments all through its count, in both themes, with every part labeled and with none, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

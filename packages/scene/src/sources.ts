@@ -3135,6 +3135,33 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "what a specimen's label says of the live bird, as its iris",
   },
+  perforin2013: {
+    id: "perforin2013",
+    title:
+      "Perforin forms transient pores on the target cell plasma membrane to facilitate rapid access of granzymes during killer cell attack",
+    by: "J. A. Lopez, O. Susanto, M. R. Jenkins and others, Blood 121, 2013",
+    url: "https://research.monash.edu/en/publications/perforin-forms-transient-pores-on-the-target-cell-plasma-membrane/",
+    license: "facts only; nothing of it is copied",
+    note: "the pores are in the infected cell's own membrane, and are mended within 80 seconds",
+  },
+  killers2016: {
+    id: "killers2016",
+    title:
+      "In vivo killing capacity of cytotoxic T cells is limited and involves dynamic interactions and T cell cooperativity",
+    by: "S. Halle, K. A. Keyser, F. R. Stahl and others, Immunity 44, 2016",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4846978",
+    license: "facts only; nothing of it is copied",
+    note: "how many infected cells one killer T cell kills in a day",
+  },
+  killers2019: {
+    id: "killers2019",
+    title:
+      "Lipid order and charge protect killer T cells from accidental death",
+    by: "J. A. Rudd-Schmidt, A. W. Hodel, T. Noori and others, Nature Communications 10, 2019",
+    url: "https://doi.org/10.1038/s41467-019-13385-x",
+    license: "facts only; nothing of it is copied",
+    note: "why a killer T cell's own perforin leaves it unharmed",
+  },
   igm2018: {
     id: "igm2018",
     title:

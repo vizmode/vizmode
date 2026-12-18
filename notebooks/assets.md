@@ -3606,29 +3606,29 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 340 things a child (131), a school student (131), a biology student (44), a farmer (21) and a pet owner (13) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 348 things a child (132), a school student (135), a biology student (47), a farmer (21) and a pet owner (13) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 74 | 265 |
+| found first, with every part and motion | 74 | 273 |
 | found, but not first | 22 | 12 |
-| drawn, but not found | 16 | 9 |
+| drawn, but not found | 16 | 10 |
 | drawn, but without a part or a motion asked of it | 37 | 14 |
-| not drawn | 191 | 40 |
+| not drawn | 199 | 39 |
 
-Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below), eleven for how DNA is packed ("how DNA fits in a nucleus", below) and eight for a cell in salt water and in fresh ("a whole cell in salt water and in fresh", below), each before what it asks for was drawn. One of the 265 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
+Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below), eleven for how DNA is packed ("how DNA fits in a nucleus", below), eight for a cell in salt water and in fresh ("a whole cell in salt water and in fresh", below) and eight for killer T cells ("a killer T cell and an infected cell", below), each before what it asks for was drawn. One of the 273 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 265.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 89 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, seven about viruses, four about the membrane, five about genes, four about antibodies, four about how DNA is packed and four about a cell in salt water and in fresh, each written before what it asks for was drawn:
+**How far to trust the 273.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 93 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, seven about viruses, four about the membrane, five about genes, four about antibodies, four about how DNA is packed, four about a cell in salt water and in fresh and four about killer T cells, each written before what it asks for was drawn:
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 23 | 64 |
+| found first, with every part and motion | 23 | 68 |
 | found, but not first | 5 | 13 |
 | drawn, but not found | 2 | 4 |
 | drawn, but without a part or a motion asked of it | 16 | 8 |
-| not drawn | 43 | 0 |
+| not drawn | 47 | 0 |
 
-That is 72% found first, against 78% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 41 in 89, against 191 in 340. (One of the 41 came by the same later change to the search.)
+That is 73% found first, against 78% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 45 in 93, against 199 in 348. (One of the 45 came by the same later change to the search.)
 
 **Search.** Most of what was drawn and not found was said in words no entry held.
 
@@ -3710,13 +3710,12 @@ Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach 
 | Plant organs: a tuber under the ground, a runner, a berry on a vine, a head of seeds with parachutes, an orchard tree in its seasons | potato, strawberry, tomato, dandelion, apple | 5 |
 | Quadruped's parts: antlers, a flat tail, spines and a ball to roll in, digging hands, hanging by the claws | deer, beaver, hedgehog, mole, sloth; a sea otter on its back | 6 |
 | A flat worm's form | tapeworm, planarian | 2 |
-| A cell that kills another, up close | a killer T cell | 1 |
 | Jointed plates that roll up; a soft body in a borrowed shell; a jointed body under three lobes; a coiled shell with arms; a winged reptile; eight stubby legs | pill bug, hermit crab, trilobite, ammonite, Pteranodon, tardigrade | 6 |
 | A pearl in an oyster's mantle; a lizard whose tail comes off | pearl oyster; a gecko | 2 |
 
 **Drawn, and still without what is asked:** a hen laying; a pigeon's head held still as it walks; a young sea turtle and a young salmon; an axolotl's leg growing again; the insides of a frog, a bony fish and a squid; a jellyfish's stinging cells and its polyp; DNA copied by PCR and cut by CRISPR; a chromosome's telomeres, and its heterochromatin.
 
-**Drawn, and not found:** how a leaf makes food, how roots take up water, how food gets into a cell, how DNA makes a protein, why chickenpox comes only once. Each is asked by what happens, in words no part has, and the section that shows where it happens doesn't show it happening, so the index of what each drawing can do (under the cell form, below) has no motion for it. "Parts of a flower" is the sixth: every flowering plant answers it alike, and the five given name no part a pistil. "Why are calves vaccinated" is the seventh: it finds the calves of the leg. The last two are "why do plants wilt", which finds whole plants that do, and "why shouldn't you drink sea water", which finds sponges and shoulders.
+**Drawn, and not found:** how a leaf makes food, how roots take up water, how food gets into a cell, how DNA makes a protein, why chickenpox comes only once. Each is asked by what happens, in words no part has, and the section that shows where it happens doesn't show it happening, so the index of what each drawing can do (under the cell form, below) has no motion for it. "Parts of a flower" is the sixth: every flowering plant answers it alike, and the five given name no part a pistil. "Why are calves vaccinated" is the seventh: it finds the calves of the leg. The eighth and ninth are "why do plants wilt", which finds whole plants that do, and "why shouldn't you drink sea water", which finds sponges and shoulders. The last is "how does my body fight a cell with a virus inside", which finds viruses.
 
 **Found, and not first:** twelve, mostly a neighbor of the same kind ahead of the one meant ("how birds fly" gives the pigeon first, which flies).
 
@@ -4577,7 +4576,7 @@ _Judged, with no source found:_ the day of the second meeting (60), how fast eac
 - "Plasma cells" found _E. coli_, whose membrane's label has "plasma membrane" in it. The cells the response is made of are its plain names too now.
 - The second division moved a cell too far at a time. It starts sooner and takes longer.
 
-**Measured.** Ten of the 14 are found first. "How does my body remember germs" finds it second, after yeast. "Why do you only get chickenpox once" finds nothing, since no drawing has the word; "why are calves vaccinated" finds the muscles of the calf; and the killer T cell is left out, below. Two of the 14 were written with a part under another name than it was drawn with, `antigen` for `antigens` and `pentamer` for an IgM's joining chain, and were given the names the drawing has. The four held out were seen each time the measure ran, from the first drawing on, and nothing was changed for them: three are found first, and the fourth, "why is the second dose stronger", finds the second neck bone.
+**Measured.** Ten of the 14 are found first. "How does my body remember germs" finds it second, after yeast. "Why do you only get chickenpox once" finds nothing, since no drawing has the word; "why are calves vaccinated" finds the muscles of the calf; and the killer T cell is left out, below. (Since drawn: "a killer T cell and an infected cell", below.) Two of the 14 were written with a part under another name than it was drawn with, `antigen` for `antigens` and `pentamer` for an IgM's joining chain, and were given the names the drawing has. The four held out were seen each time the measure ran, from the first drawing on, and nothing was changed for them: three are found first, and the fourth, "why is the second dose stronger", finds the second neck bone.
 
 **Left out.** T cells that kill infected cells, which was asked for and is a drawing of its own. The other classes, IgA, IgD and IgE. How a B cell shows its antigen to the T cell, how antibodies come to fit better with time, and how the many kinds of receptor are made. What becomes of a germ covered in antibodies, which the neutrophil's `engulf` shows.
 
@@ -4679,3 +4678,64 @@ _Judged, with no source found:_ how far each cell shrinks (a red cell to 0.6 of 
 **Measured.** Six of the eight are found first, and so are the two that chose this. "Why do plants wilt" finds whole plants, which wilt, and not the cell that shows why. "Why shouldn't you drink sea water" doesn't find it. All four held out are found first; they were seen each time the measure ran, and nothing was changed for them. An older question is found first as well now: "how an amoeba eats" was written before there was an amoeba and asked for `feed`, where its motion is `engulf`. It asks for `engulf`.
 
 **Left out.** An animal cell of another kind, which swells and bursts as well. The plates of a leaf's cells going limp together, which is how a plant wilts. What the kidney does to keep the blood from ever being that salty or that fresh. Water seen crossing: the membrane's drawing has that.
+
+## 2026-12-18: a killer T cell and an infected cell (#240 step 7)
+
+`KillerTCell` (`scene/src/killer-cell.ts`, drawn in `killer-draw.ts`) is a killer T cell among three cells of a tissue, one healthy and two infected. It has one asset, `killer_t_cell`.
+
+**What chose it.** "How killer T cells kill infected cells" was asked when the antibodies were drawn, and left out. Eight questions were added to the measure and four to those held out, before any of it was drawn: what a cytotoxic T cell does, how it knows a cell is infected, what apoptosis is, perforin and granzymes, MHC class I, CD8, and how this and antibodies differ.
+
+**One count,** `kill`, at rest on whole numbers:
+
+| | the T cell | the infected cell |
+|---|---|---|
+| 0 | reads a healthy cell, whose peptides its receptors don't fit | is making the virus, and holds up pieces of it |
+| 1 | fits one, and is pressed to the cell | is held |
+| 2 | has opened three granules into the gap | has pores of perforin in its membrane, and granzymes inside |
+| 3 | still holds on | has mended its pores, shrunk and blebbed, its chromatin in dense clumps |
+| 4 | has let go, whole | is in eight apoptotic bodies |
+| 5 | holds the next infected cell | the same |
+
+**It is drawn to say three things people get wrong.**
+
+- _What it reads is the cell, not the virus._ Every cell has the same molecules on it holding pieces of what is made inside. The three look alike but for which pieces, and a point fits the receptor's fork where a round one doesn't. Viruses lie between the cells all along, and the T cell goes by them.
+- _The cell does not burst._ Its membrane is one closed line from 0 until it breaks, and then each piece has its own. A test holds, at 201 moments, that its chromatin is inside a membrane.
+- _The T cell is not used up._ It is the same size at 4 as at 0, with five granules of its eight, and goes on to another.
+
+**Antibodies or killer T cells.** The guide says which deals with what: antibodies with germs outside cells, killer T cells with cells already infected.
+
+**Cited.**
+
+| what | source |
+|---|---|
+| MHC class I and the killer T cell; perforin's pores, granzymes by way of them, apoptosis, so that the germs aren't let out | OpenStax, _Microbiology_, 18.3 |
+| antibodies for what is outside cells, T cells for what is inside | the same, 18.1 |
+| an infected cell killed before the germ can be copied and get out | OpenStax, _Biology 2e_, 42.2 |
+| MHC class I on nearly every cell with a nucleus; pieces of 8 to 10 amino acids, its own and a virus's; CD8 holds the MHC molecule while the receptor reads | Wikipedia, "MHC class I" |
+| granules brought to the side that holds the target, and the killer going on to another | Wikipedia, "Cytotoxic T cell" |
+| shrinking, condensed chromatin, blebs, a nucleus in pieces, apoptotic bodies taken in by other cells before what they hold can spill | Wikipedia, "Apoptosis" |
+| the pores in the target's own membrane, mended from 20 seconds and done by 80 | Lopez et al., _Blood_, 2013 (its abstract) |
+| the killer's own membrane too closely packed for perforin to get in, and what does held by its charge | Rudd-Schmidt et al., _Nature Communications_, 2019 (its abstract) |
+| 2 to 16 infected cells killed a day by one T cell, in mice | Halle et al., _Immunity_, 2016 (its abstract) |
+| the two membranes about 15 nanometers apart where the receptor meets what it reads | Wikipedia, "Kinetic-segregation model of T cell activation" |
+| a lymphocyte 8.5 micrometers across and a cell 15 | as drawn already, "the cell form" |
+
+**Out of scale,** and the guide says so. The T cell is to scale beside the others. The gap is about 15 nanometers and is drawn 1.9 micrometers wide, 125 times too wide, so the receptors and the molecules they read can be seen to fit; the pores and granzymes are larger still beside them; a virus is more than ten times too large.
+
+_Judged, with no source found:_ eleven MHC molecules to a cell, five of them with a piece of the virus on an infected one; eleven receptors, eight granules and three opened; the sizes of the granules; how far the cell shrinks, to three quarters of its width; how many blebs, and that each becomes one body; what each body holds; how long each step takes beside the others; and every color.
+
+**What read wrong, and the fix.**
+
+- _A granule lay outside the T cell_ when it was pressed flat. Those under its nucleus move up as the cell flattens.
+- _The pores looked stuck on the membrane,_ which went on across them. Each is open through it now, with its wall either side. The membrane also sat lower than where the pores were put, since it was pressed a little flatter than meant; it is level where it says it is.
+- _A bleb's outline showed inside the cell_ as it began to grow, before it reached the edge. One wholly inside isn't drawn yet.
+- _What the bodies hold lay over their edges._ Each has a place in its body, and one thing or two.
+- The receptors, the pores and the MHC molecules were too dark on the dark theme, and are lighter.
+
+**Cost.** With every part labeled, 335 to 364 marks, where the animal cell with its 24 labels is 522.
+
+**Search.** Three words were taken back. "T cells" is a lymphocyte's plain name already and stays its own. "Viruses outside cells" and "viruses being made", as names of parts, put this among the five viruses for "virus"; they are viral particles. "Pieces of the cell's own proteins" put it before the membrane for "what is the skin of a cell made of" and before the ribosome for "how are proteins made in a cell"; they are peptides, which is what they are called, and the guide says what one is.
+
+**Measured.** Seven of the eight are found first, and so is the one that chose this. "How does my body fight a cell with a virus inside" finds four viruses. All four held out are found first; they were seen each time the measure ran, and nothing was changed for them.
+
+**Left out.** How a killer T cell is made ready, by a dendritic cell and a helper T cell. Its other way to kill, by the Fas receptor. Natural killer cells, which kill the same way and look for a cell with too little MHC class I, where a virus has kept it down. The cells that take the pieces in; the neutrophil's `engulf` shows one eating. Cancer cells, which it kills in the same way.

@@ -46,6 +46,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Chromatin: "cell",
   Antibody: "cell",
   ImmuneResponse: "cell",
+  KillerTCell: "cell",
   Virus: "virus",
   Feather: "feather",
   Gill: "gill",
@@ -73,7 +74,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Chromatin", "Antibody", "ImmuneResponse", "Virus", "Feather", "Gill" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Chromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Virus", "Feather", "Gill" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -760,6 +761,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Chromatin: ["scaleBar", "colors"],
   Antibody: ["class", "colors"],
   ImmuneResponse: ["first", "curve", "colors"],
+  KillerTCell: ["colors"],
   Feather: ["form", "color"],
   Gill: ["color"],
   Virus: [
@@ -2805,6 +2807,27 @@ export const PLAN_PARTS: Readonly<
     ["antigens", "antigens"],
     ["curve", "antibody in the blood, day by day"],
   ],
+  KillerTCell: [
+    ["killerTCell", "killer T cell"],
+    ["infectedCell", "infected cell"],
+    ["healthyCell", "healthy cell"],
+    ["nextCell", "the next infected cell"],
+    ["receptors", "T cell receptors"],
+    ["cd8", "CD8 (it holds the MHC class I molecule)"],
+    ["mhc", "MHC class I molecules"],
+    ["viralPeptides", "viral peptides"],
+    ["ownPeptides", "the cell's own peptides"],
+    ["viralParts", "half-built viral particles"],
+    ["viralParticles", "viral particles outside cells"],
+    ["granules", "granules (they hold perforin and granzymes)"],
+    ["perforin", "perforin pores"],
+    ["granzymes", "granzymes"],
+    ["blebs", "blebs"],
+    ["chromatin", "chromatin of the infected cell"],
+    ["apoptoticBodies", "apoptotic bodies"],
+    ["nuclei", "nuclei"],
+    ["mitochondria", "mitochondria"],
+  ],
   Feather: [
     ["quill", "quill (calamus, the hollow foot of the shaft)"],
     ["shaft", "shaft (rachis)"],
@@ -3238,6 +3261,7 @@ export const PLAN_SHOWS: Readonly<
   Chromatin: [1, 2, 3, 4, 5, 6, 7].map((pack) => ({ pack })),
   Antibody: [{ bind: 0.5 }, { class: "IgM" }],
   ImmuneResponse: [{ respond: 1 }, { respond: 3 }],
+  KillerTCell: [2, 3, 4].map((kill) => ({ kill })),
   Feather: [{ closeup: true }, { zip: 2 }],
   Gill: [{ view: "arch" }, { view: "filament" }, { view: "lamella" }],
   Virus: [

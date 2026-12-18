@@ -398,6 +398,13 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
         "vaccine vaccines vaccinate vaccinated vaccination immunize immunization shot shots booster boosters",
     },
   ],
+  KillerTCell: [
+    {
+      set: { kill: 3 },
+      words:
+        "kill kills killing attack attacks destroy apoptosis die dies death",
+    },
+  ],
   Gill: [
     {
       set: { breathe: 1 },

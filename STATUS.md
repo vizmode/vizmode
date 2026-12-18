@@ -384,7 +384,7 @@ The other eight species still run in the long trot or pace they had.
 - `scene_library` says what is known of a species and what is inferred, in `notes`, and that birds are the living dinosaurs. The extinct species that were here say it too.
 - Not drawn: Archaeopteryx and Diplodocus.
 
-**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 340 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 265 find the right species first with every part and motion asked of it, from 74; 40 ask for something not drawn, from 191. On 89 questions held out it is 64, from 23.
+**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 348 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 273 find the right species first with every part and motion asked of it, from 74; 39 ask for something not drawn, from 199. On 93 questions held out it is 68, from 23.
 - Each four-legged species walks in the true order of its feet, the fore after the hind of its own side, with its own timing (`walks`). Older versions keep the walk they had.
 - 26 species are new, among them the panda, the parrot, the peacock and the bumblebee, and four that are extinct, which say what is known and what is inferred.
 - A furry insect has a pile of hair over its body, a tail can be a plume, an animal with paws sits up to eat (pose `upright`), and a pale belly narrows away behind the legs.
@@ -512,6 +512,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 **How DNA is packed, 2026-12-18** (#240 step 7; notebooks/assets.md): a new component, `Chromatin`, and a drawing on it, `chromatin`. One count zooms out from bare DNA through a nucleosome, beads on a string, the uneven chain, loops and the nucleus to a chromosome, each stop to its own scale with a bar that says it. The regular 30-nanometer fiber of older books is not drawn, since it is not found in human cells. The guide is figures/packing.
 
 **A whole cell in salt water and in fresh, 2026-12-18** (#240 step 7; notebooks/assets.md): `Cell` has a count, `osmosis`, that runs either way from the normal cell at 0. A red blood cell shrinks and grows spikes at -1, is a ball at 1 and has burst at 2, with its membrane's area held as it swells. A plant cell is limp at -1 and drawn in from its wall at -2; in fresh water its wall holds it, so it goes no higher. The guide is figures/cells, which points to the membrane's drawing for why the water moves.
+
+**A killer T cell and an infected cell, 2026-12-18** (#240 step 7; notebooks/assets.md): a new component, `KillerTCell`, and a drawing on it, `killer_t_cell`. One count, `kill`, from a healthy cell read and passed by to the next infected cell found: its receptors fit a piece of the virus held on MHC class I, its granules open into the gap, granzymes go in by perforin's pores, and the cell shrinks, blebs and breaks into apoptotic bodies, its membrane whole throughout, while the T cell lets go unharmed. The guide is figures/immunity, which says what antibodies deal with and what killer T cells do.
 
 **Where the missing structures could come from, 2026-12-18** (#240; notebooks/anatomy.md): a table of open sources, their licenses and sizes, for the structures no figure can draw yet. Nothing is downloaded. The islet and the skin's drawings come first, by the importer we have; then the tonsils, the thyroid and an ear, as meshes.
 

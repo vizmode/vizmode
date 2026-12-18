@@ -290,6 +290,12 @@ export const MOTION_WORDS: Readonly<
       "vaccine vaccines vaccinate vaccinated vaccination immunize immunization shot shots booster boosters",
     ],
   ],
+  KillerTCell: [
+    [
+      "kill",
+      "kill kills killing attack attacks destroy apoptosis die dies death",
+    ],
+  ],
   Gill: [
     ["breathe", "breathe breathes pump pumping gulp"],
     ["exchange", "exchange exchanging countercurrent"],
@@ -461,6 +467,7 @@ export const SPECIES_MOTIONS: Readonly<
   influenza_a_virus: ["Virus", 0, 1],
   jaguar: ["Quadruped", 0, 1, 3, 6, 7, 8],
   japanese_sea_cucumber: ["Echinoderm", 0, 2, 3, 4],
+  killer_t_cell: ["KillerTCell", 0],
   king_cobra: ["Serpent", 0, 1, 3, 4],
   koala: ["Marsupial", 2],
   komodo_dragon: ["Reptile", 0, 2],

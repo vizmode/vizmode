@@ -537,6 +537,13 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     first: "the day of the first meeting, on the curve",
     second: "the day of the second",
   },
+  KillerTCell: {
+    killer: "the killer T cell, wherever it is",
+    contact: "where it holds the infected cell",
+    infected: "the infected cell, and then the middle of its bodies",
+    healthy: "the healthy cell",
+    next: "the next infected cell",
+  },
   Gill: {
     mouth: "its mouth",
     gillCover: "the edge of a gill cover",
@@ -612,6 +619,7 @@ const VIEWS: Readonly<
   Chromatin: ["side", "section"],
   Antibody: ["side"],
   ImmuneResponse: ["side"],
+  KillerTCell: ["side"],
   Feather: ["lateral"],
   Gill: ["section"],
   Virus: ["section"],

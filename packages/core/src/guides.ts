@@ -465,10 +465,10 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "immunity",
-    when: "an antibody, its chains and its two binding sites, holding its antigen, or an IgM's five; how B cells make antibodies at a first meeting with a germ or a vaccine, what memory is, and why the second response is faster and larger",
-    holds: "antibodies, and how a vaccine leaves memory",
+    when: "an antibody and what it binds; how B cells make antibodies at a first meeting with a germ or a vaccine, and why the second response is faster and larger; a killer T cell finding an infected cell and killing it",
+    holds: "antibodies, how a vaccine leaves memory, and killer T cells",
     sections: ["IMMUNITY"],
-    components: ["Antibody", "ImmuneResponse"],
+    components: ["Antibody", "ImmuneResponse", "KillerTCell"],
   },
   {
     name: "viruses",
@@ -1537,6 +1537,7 @@ PITFALLS
       "Chromatin",
       "Antibody",
       "ImmuneResponse",
+      "KillerTCell",
       "Virus",
       "Feather",
       "Gill",
@@ -1864,7 +1865,8 @@ Scale: each stop is to scale in itself, but its loops hold far less DNA than in 
 Parts, by stop: "ch.dna", "ch.histones", "ch.linkerHistone" (0.8 to 1); "ch.nucleosomes", "ch.linkerDna" (2); "ch.chain" (3); "ch.loops", "ch.cohesin" (4); "ch.nucleus", "ch.territories" (5); "ch.scaffoldLoops", "ch.condensin" (6); "ch.chromatids", "ch.centromere" (7); "ch.scaleBar". Anchors "middle", "top", "bar". Genes being read are in looser stretches and silent ones in closer, which it does not draw.
 
 IMMUNITY
-Two drawings: Antibody is one antibody up close, ImmuneResponse is how the body comes to make them, and why it is ready the second time. To explain a vaccine, show the response; to say how an antibody knows its germ, show the antibody.
+Three drawings: Antibody is one antibody up close; ImmuneResponse is how the body comes to make them, and why it is ready the second time; KillerTCell is a killer T cell finding an infected cell and killing it. To explain a vaccine, show the response; to say how an antibody knows its germ, show the antibody.
+The two answers do different work. Antibodies deal with germs outside cells, in the blood and between cells, and can't reach one inside a cell. Killer T cells deal with cells already infected, and can't see a germ outside one. Most infections by a virus call up both.
 Antibody draws two heavy chains and two light ones joined in a Y. The tips differ from one antibody to another, three loops of each chain making a site that fits one shape; the rest is alike in all of a class. "class" is "IgG", the commonest in the blood, or "IgM", five of them, made first: each is bonded to the next, at five of a hexagon's six places, and the J chain in the empty place bridges the two beside it. It is not the even five-pointed star of older books. "bind" from 0 to 1 brings an antigen to each site in turn, and 1 has them all held. The part of the antigen that fits is its epitope.
   {"add": {"id": "ab", "use": "Antibody", "props": {"asset": "antibody"}}}
   {"set": "ab", "props": {"bind": {"$": "n"}}, "at": "holds"}
@@ -1873,8 +1875,15 @@ ImmuneResponse is one count, "respond", at rest on whole numbers: 0 B cells, eac
   {"add": {"id": "im", "use": "ImmuneResponse", "props": {"asset": "immune_response", "first": "vaccine", "respond": {"$": "k"}}}}
   {"animate": "k", "from": 0, "to": 1, "at": "shot", "over": "line"}
 No cell sets out to fit a germ: the B cells are there beforehand, each fitting something, and the germ picks out the one that fits it. Say so, since it is what people get wrong. A vaccine doesn't put antibodies in; the body makes them.
-Scale: an antibody is about 10 nanometers across, and its chains are near their size beside each other; an IgM is drawn at half the size of an IgG, and the bonds between its units are many times too long. In the response nothing is to scale: a B cell is hundreds of times as wide as an antibody and has thousands of receptors, where 8 are drawn, a germ is a tenth of a cell or far less, and six B cells stand for hundreds of millions of kinds. The first time, antibody can be measured after about 10 days and is at its most at two to three weeks; the second time it takes a few days. The second is drawn about five times as high and is tens to hundreds of times. The second meeting is drawn at 60 days, and may come years later. T cells that kill infected cells are not drawn.
+Scale: an antibody is about 10 nanometers across, and its chains are near their size beside each other; an IgM is drawn at half the size of an IgG, and the bonds between its units are many times too long. In the response nothing is to scale: a B cell is hundreds of times as wide as an antibody and has thousands of receptors, where 8 are drawn, a germ is a tenth of a cell or far less, and six B cells stand for hundreds of millions of kinds. The first time, antibody can be measured after about 10 days and is at its most at two to three weeks; the second time it takes a few days. The second is drawn about five times as high and is tens to hundreds of times. The second meeting is drawn at 60 days, and may come years later.
 Parts: "ab.bindingSites", "ab.heavyChains", "ab.lightChains", "ab.variableRegions", "ab.disulfideBonds", "ab.sugars"; with "bind" "ab.antigen", "ab.epitope"; an IgM's "ab.jChain". Anchors "site", "site2", "hinge", "stem". "im.bCells", "im.receptors", "im.antigens", "im.pathogen", "im.curve", and at their steps "im.helperTCell" (1), "im.plasmaCells" (3, 6), "im.memoryCells" (from 3), "im.antibodies" (from 3). Anchors "match" (the B cell that fits), "germs", "memory", and on the curve "now", "first", "second".
+KillerTCell is one count, "kill", at rest on whole numbers: 0 it reads a healthy cell, and its receptors fit nothing there; 1 they fit a piece of the virus's protein on an infected cell, and the two are pressed together; 2 its granules have opened into the gap, perforin has made pores in the infected cell's membrane, and granzymes have gone in by them; 3 the pores are mended, and the cell shrinks and blebs, its chromatin drawn into clumps; 4 it has broken into apoptotic bodies, and the T cell has let go; 5 the T cell holds the next infected cell.
+  {"add": {"id": "kt", "use": "KillerTCell", "props": {"asset": "killer_t_cell", "kill": {"$": "k"}}}}
+  {"animate": "k", "from": 0, "to": 1, "at": "finds", "over": "line"}
+How it knows: nearly every cell with a nucleus holds up pieces of the proteins it is making on MHC class I molecules, and an infected one holds up some of the virus's among its own. The receptor reads the piece and the molecule that holds it together, so a virus on its own is passed by. The cells look alike from outside but for that.
+Say that the cell doesn't burst. Its membrane is whole from first to last, what it holds stays in the pieces, and other cells take those in, which isn't drawn. A cell that burst would let out what was being made in it. The T cell isn't hurt by its own perforin: its membrane's lipids are packed too closely there for it to get in.
+Scale: the T cell is to scale beside the others, 8.5 micrometers to 15. The rest is not. The gap is about 15 nanometers and is drawn over a hundred times too wide, with its receptors and MHC molecules as much too large; granzymes and pores are larger still beside them; a virus is drawn more than ten times too large. Eleven MHC molecules stand for thousands, and how many hold a piece of the virus is judged. The pores are mended within 80 seconds, and the rest of the cell's death can take hours; in mice one T cell killed 2 to 16 infected cells a day.
+Parts: "kt.killerTCell", "kt.receptors", "kt.cd8", "kt.granules", "kt.healthyCell", "kt.nextCell", "kt.mhc", "kt.ownPeptides", "kt.viralPeptides", "kt.viralParts" (being made inside), "kt.viralParticles" (outside), "kt.nuclei", "kt.chromatin", "kt.mitochondria", and at their steps "kt.infectedCell" (0 to 3), "kt.perforin" (2), "kt.granzymes" (2, 3), "kt.blebs" (3), "kt.apoptoticBodies" (4, 5). Anchors "killer", "contact", "infected", "healthy", "next".
 
 VIRUSES
 Virus draws one virus, cut open to its genome, or "whole": true from outside. A virus is not a cell: it has no organelles and makes nothing for itself, only a genome of DNA or RNA in a shell of protein, its capsid, and for some an envelope round that, a piece of the membrane of the cell it left. Whether it is alive is a matter of what is meant by alive; say what it can't do without a cell. Its "form" is how that shell is built: icosahedral, twenty faces of the same few proteins; enveloped, a ball with spikes standing in it; phage, a virus of bacteria, a head on a tail. Choose one by name: "sars_cov_2", "influenza_a_virus", "hiv_1", "adenovirus", "bacteriophage_t4".

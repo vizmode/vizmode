@@ -1380,6 +1380,7 @@ void suite("the catalog", () => {
       "e_coli",
       "immune_response",
       "intestinal_epithelium",
+      "killer_t_cell",
       "lymphocyte",
       "muscle_fiber",
       "neuron",
@@ -1400,6 +1401,7 @@ void suite("the catalog", () => {
       "chromatin",
       "dna",
       "immune_response",
+      "killer_t_cell",
       "sodium_glucose_symporter",
       "sodium_potassium_pump",
     ];
@@ -1532,6 +1534,10 @@ void suite("the catalog", () => {
       ["booster shots", "immune_response"],
       ["memory cells", "immune_response"],
       ["plasma cells", "immune_response"],
+      ["killer T cell", "killer_t_cell"],
+      ["cytotoxic T cells", "killer_t_cell"],
+      ["apoptosis", "killer_t_cell"],
+      ["granzymes", "killer_t_cell"],
     ]) {
       assert.deepEqual(await first(query!, 1), [name], query);
     }
