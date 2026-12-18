@@ -25,8 +25,10 @@
 import path from "node:path";
 import type { Band, FigureSpec, Mesh, PartSpec } from "../anatomy.ts";
 import { liningOf, readGlb, shifted, toTriangle } from "../anatomy.ts";
-import type { Context, Side, System } from "./common.ts";
-import { fmaByLabel, modelStructures } from "./common.ts";
+import type { Side } from "../bodyparts3d.ts";
+import { fmaByLabel } from "../bodyparts3d.ts";
+import type { Context, System } from "./common.ts";
+import { modelStructures } from "./common.ts";
 
 type V = [number, number, number];
 
@@ -803,24 +805,5 @@ export const SYSTEM: System = {
   // The femur's landmarks (condyles, trochlea, notch, attachments) are
   // nodes beneath it, drawn as the femur; nothing is left out.
   leftOut: [],
+  terms: CROSSWALK_LABELS,
 };
-
-/**
- * Every FMA concept the knee's figures give, with the label it was
- * given for: the crosswalk's, and those found by FMA's own labels.
- */
-export async function kneeTerms(data: string): Promise<Map<string, string>> {
-  const out = new Map(Object.entries(CROSSWALK_LABELS));
-  const labels = Object.keys(LABELS).flatMap((key) => [
-    labelOf(key, "right"),
-    labelOf(key, "left"),
-  ]);
-  const ids = await fmaByLabel(data, labels);
-  for (const l of labels) {
-    const id = ids.get(l);
-    if (id !== null && id !== undefined) {
-      out.set(id, l);
-    }
-  }
-  return out;
-}

@@ -298,7 +298,7 @@ export interface FigureSpec {
   /**
    * The meshes of the parts a generator asked for and the drawing found
    * hidden behind others, which it left out: the census's reason
-   * (scripts/systems.ts). Drawing ignores it.
+   * (scripts/body.ts). Drawing ignores it.
    */
   readonly hidden?: readonly string[];
   /**
@@ -481,7 +481,7 @@ let concepts: Map<string, { fma: string; els: string[] }> | null = null;
 /**
  * BodyParts3D's meshes that lie where their concept is not, by file id:
  * drawn, each would be named for a place it isn't. No figure draws them.
- * Found by systems.ts's `strays`, each checked by where its box lies.
+ * Found by body.ts's `--strays`, each checked by where its box lies.
  */
 export const MISPLACED: Readonly<Record<string, string>> = {
   // The right anterior segmental (pulmonary) artery's two meshes lie
@@ -1657,7 +1657,7 @@ export function partsOf(
       });
       // The atlas names its nodes by UBERON: their FMA concepts are
       // given, each UBERON term's FMA cross-reference checked against
-      // FMA's label (systems.ts --check).
+      // FMA's label (body.ts --check).
       const whole =
         p.piece !== undefined
           ? [pieceOf(meshes, p.piece, spec.midline ?? 0)]

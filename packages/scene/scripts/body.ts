@@ -1,52 +1,56 @@
 /**
- * The nervous system, the eye and ear, the reproductive organs and the
- * muscles, generated from the sources' own trees, BodyParts3D's and the
- * Human Reference Atlas's (notebooks/anatomy.md, 2026-12-14). The organ
- * systems, the heart and vessels, lungs, urinary and digestive tracts,
- * are scripts/systems.ts's.
+ * The body's figures, system by system, generated from the sources' own
+ * trees, BodyParts3D's and the Human Reference Atlas's
+ * (notebooks/anatomy.md). The skeleton's are scripts/skeleton.ts's.
  *
  *     node packages/scene/scripts/body.ts [system…] [--data <dir>]
- *       [--census] [--draw [figure…]] [--check]
+ *       [--draw [figure…]] [--checked] [--census] [--check] [--strays]
  *
  * writes anatomy/specs/<figure>.json for every figure of the systems
- * named (all unless named): nervous, eye, ear, reproductive, muscles.
- * With --draw it draws them as well (scripts/anatomy.ts), all or the
- * ones named, leaves out of each spec the parts that show nowhere in it,
- * and writes the figures as assets (writeFigure). --checked, after
- * --draw's figures have been seen as scenes in both themes and labeled,
- * records that check on those figures. A spec keeps its check across a
- * redraw, as the skeleton's do. --census prints each system's
- * census: what its source names, which figures draw each structure, and
- * what is left out and why. --check looks every BodyParts3D term up in
- * FMA (EBI's OLS, cached in --data) and measures each paired structure
- * against its other side mirrored. body/common.ts says how a
- * system's structures are found.
+ * named (all unless named; SYSTEMS below). With --draw it draws them as
+ * well, all or the ones named, leaves out of each spec the parts that
+ * show nowhere in it, and writes the figures as assets (specs.ts).
+ * --checked, after --draw's figures have been seen as scenes in both
+ * themes and labeled, records that check on those figures.
+ *
+ * Three flags read the specs on disk, and write them only with --draw:
+ * - --census prints each system's census: what its sources name, the
+ *   figures that draw each structure, and what is left out and why. A
+ *   structure left out for no reason given fails it.
+ * - --check looks every concept up in FMA (EBI's OLS, cached in --data),
+ *   checks that each part lies on the side it is named for, measures
+ *   each paired structure against its other side mirrored, and looks for
+ *   strays (body/check.ts).
+ * - --strays only looks for meshes that lie apart from what they are
+ *   drawn with, in every figure there is (body/strays.ts).
+ *
+ * A system is a module of body/: how its structures are found
+ * (body/common.ts), and its figures, whose parts it lists, or which are
+ * keyed by what shows (body/keyed.ts).
  */
 
-import { execFileSync } from "node:child_process";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import type { FigureSpec } from "./anatomy.ts";
-import { drawFigure, unseen, writeFigure } from "./anatomy.ts";
-import { checkTerms, fmaLabels, readLists } from "./skeleton.ts";
-import type { Context, Figure, System } from "./body/common.ts";
-import {
-  MIRRORED,
-  censusOf,
-  elementsOf,
-  mirrorStat,
-  nodesOf,
-} from "./body/common.ts";
+import { readLists } from "./bodyparts3d.ts";
+import { checkAtlas, checkNames, checkSides, mirrors } from "./body/check.ts";
+import type { Context, Found, System } from "./body/common.ts";
+import { censusOf } from "./body/common.ts";
+import { SYSTEM as DIGESTIVE } from "./body/digestive.ts";
 import { SYSTEM as EAR } from "./body/ear.ts";
 import { SYSTEM as EYE } from "./body/eye.ts";
-import { SYSTEM as KNEE, kneeTerms } from "./body/knee.ts";
+import { SYSTEM as HEART } from "./body/heart.ts";
+import { SYSTEM as KNEE } from "./body/knee.ts";
+import { SYSTEM as LUNGS } from "./body/lungs.ts";
 import { SYSTEM as MUSCLES } from "./body/muscles.ts";
 import { SYSTEM as NERVOUS } from "./body/nervous.ts";
 import { SYSTEM as REPRODUCTIVE } from "./body/reproductive.ts";
+import { strays } from "./body/strays.ts";
+import { SYSTEM as URINARY } from "./body/urinary.ts";
+import { formatSpecs, makeFigure, readSpecs, runOf } from "./specs.ts";
 
-export const SYSTEMS: readonly System[] = [
+const SYSTEMS: readonly System[] = [
+  HEART,
+  LUNGS,
+  URINARY,
+  DIGESTIVE,
   NERVOUS,
   EYE,
   EAR,
@@ -55,175 +59,125 @@ export const SYSTEMS: readonly System[] = [
   KNEE,
 ];
 
-export const ROOT = path.join(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "..",
-  "anatomy",
-);
+const run = runOf(process.argv.slice(2));
+const { data, flags } = run;
 
-/** The check --checked records: a figure seen as a story draws it. */
-const CHECKED = {
-  by: "VizMode's maintainers",
-  at: new Date().toISOString().slice(0, 10),
-  how: "seen as a scene in both themes, labeled (notebooks/anatomy.md)",
+const found = new Map<string, Found>();
+const ctx: Context = {
+  lists: readLists(data),
+  data,
+  system(name) {
+    const system = SYSTEMS.find((s) => s.name === name);
+    if (system === undefined) {
+      throw new Error(
+        `no system is "${name}"; they are ${SYSTEMS.map((s) => s.name).join(", ")}`,
+      );
+    }
+    const had = found.get(name) ?? {
+      ...system,
+      structures: system.census(ctx),
+    };
+    found.set(name, had);
+    return had;
+  },
+};
+const systems = (
+  run.words.length === 0 ? SYSTEMS.map((s) => s.name) : run.words
+).map((name) => ctx.system(name));
+
+const problems: string[] = [];
+/** Prints a check's problems, or that there are none. */
+const report = (what: string, clean: string, wrong: readonly string[]) => {
+  problems.push(...wrong);
+  console.log(
+    `${what}: ${wrong.length === 0 ? clean : `\n  ${wrong.join("\n  ")}`}`,
+  );
 };
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const args = process.argv.slice(2);
-  const at = args.indexOf("--data");
-  const data =
-    at >= 0
-      ? args[at + 1]!
-      : path.join(os.homedir(), ".vizmode", "data", "anatomy");
-  const drawing = args.indexOf("--draw");
-  const named = args.slice(
-    0,
-    [drawing, at, args.findIndex((a) => a.startsWith("--"))]
-      .filter((i) => i >= 0)
-      .reduce((a, b) => Math.min(a, b), args.length),
-  );
-  const only =
-    drawing < 0
-      ? []
-      : args.slice(drawing + 1).filter((a) => !a.startsWith("--"));
-  const ctx: Context = { lists: readLists(data), data };
-  const all = SYSTEMS;
-  const chosen =
-    named.length === 0 ? all : all.filter((s) => named.includes(s.name));
-  let failed = false;
-  for (const system of chosen) {
-    const structures = system.census(ctx);
-    let figures = await system.figures(ctx, structures);
-    const written: Figure[] = [];
-    for (const fig of figures) {
-      if (only.length > 0 && !only.includes(fig.name)) {
-        written.push(fig);
-        continue;
-      }
-      const specFile = path.join(ROOT, "specs", `${fig.name}.json`);
-      const had = fs.existsSync(specFile)
-        ? (JSON.parse(fs.readFileSync(specFile, "utf8")) as FigureSpec)
-        : undefined;
-      const checked = args.includes("--checked")
-        ? [...(had?.checked ?? []), CHECKED]
-        : had?.checked;
-      let spec: FigureSpec = {
-        ...fig.spec,
-        regions: fig.spec.regions ?? system.regions,
-        systems: fig.spec.systems ?? system.systems,
-        ...(checked === undefined ? {} : { checked }),
-      };
-      if (drawing >= 0) {
-        const figure = await drawFigure(fig.name, spec, data);
-        const hidden = unseen(spec, figure);
-        if (hidden.length > 0) {
-          spec = {
-            ...spec,
-            parts: spec.parts.filter((p) => !hidden.includes(p.key)),
-            hidden: spec.parts
-              .filter((p) => hidden.includes(p.key))
-              .flatMap((p) => [...elementsOf(p), ...nodesOf(p)]),
-          };
-        }
-        const { text, version } = writeFigure(fig.name, figure, spec);
-        console.log(
-          `${fig.name}: ${figure.parts.length} parts, ${figure.width}×${figure.height}, ${Math.round(text.length / 1024)} KB, version ${version}${hidden.length > 0 ? `; hidden: ${hidden.join(", ")}` : ""}`,
-        );
-      } else if (had !== undefined) {
-        // Undrawn, the spec on disk keeps the parts drawing found hidden.
-        const keys = new Set(had.parts.map((p) => p.key));
-        spec = {
-          ...spec,
-          parts: spec.parts.filter((p) => keys.has(p.key)),
-          ...(had.hidden === undefined ? {} : { hidden: had.hidden }),
-        };
-      }
-      fs.writeFileSync(specFile, `${JSON.stringify(spec, null, 2)}\n`);
-      // Formatted as the repository's check wants it.
-      execFileSync("pnpm", ["exec", "oxfmt", specFile], { stdio: "ignore" });
-      written.push({ name: fig.name, spec });
-    }
-    figures = written;
-    if (args.includes("--census") || args.includes("--check")) {
-      const rows = censusOf(system, structures, figures, data);
-      const drawn = rows.filter((r) => r.figures.length > 0);
-      const left = rows.filter((r) => r.figures.length === 0);
-      console.log(
-        `\n${system.title}: the source names ${rows.length} structures; ${drawn.length} drawn in ${figures.length} figures, ${left.length} left out`,
-      );
-      if (args.includes("--census")) {
-        for (const r of rows) {
-          console.log(
-            `  ${r.structure.term}${r.structure.fma === null ? "" : ` [${r.structure.fma}]`}: ${r.figures.length > 0 ? r.figures.join(", ") : `left out: ${r.why ?? "NO REASON"}`}`,
-          );
-        }
-      }
-      const unexplained = left.filter((r) => r.why === null);
-      if (unexplained.length > 0) {
-        failed = true;
-        console.log(
-          `  left out with no reason: ${unexplained.map((r) => r.structure.term).join(", ")}`,
-        );
-      }
-    }
-    if (args.includes("--check") && system === KNEE) {
-      // The Atlas's knee: every part's concepts are ones its crosswalk
-      // or FMA's own labels give, and those labels are FMA's.
-      const terms = await kneeTerms(data);
-      const wrong = await checkTerms(data, terms);
-      for (const fig of figures) {
-        for (const p of fig.spec.parts) {
-          const ids =
-            p.fma === undefined
-              ? []
-              : "right" in p.fma
-                ? [...p.fma.right, ...p.fma.left]
-                : p.fma;
-          if (ids.length === 0 || ids.some((id) => !terms.has(id))) {
-            wrong.push(
-              `${fig.name}.${p.key}: concepts ${ids.join(", ") || "none"}, not the knee's`,
-            );
-          }
-        }
-      }
-      if (wrong.length > 0) {
-        failed = true;
-      }
-      console.log(
-        wrong.length === 0
-          ? `  names: every part's ${terms.size} FMA concepts are FMA's labels`
-          : `  names:\n    ${wrong.join("\n    ")}`,
-      );
-    }
-    if (args.includes("--check")) {
-      const bp = structures.filter(
-        (s) => s.source === "bodyparts3d" && s.fma !== null,
-      );
-      const labels = await fmaLabels(data, [...new Set(bp.map((s) => s.fma!))]);
-      const differ = bp.filter((s) => {
-        const l = labels.get(s.fma!);
-        return (
-          l === null ||
-          l === undefined ||
-          l.toLowerCase() !== s.term.toLowerCase()
-        );
-      });
-      console.log(
-        differ.length === 0
-          ? "  names: every BodyParts3D term is its FMA label"
-          : `  names that differ from FMA:\n    ${differ.map((s) => `${s.fma} "${s.term}" is "${labels.get(s.fma!)}"`).join("\n    ")}`,
-      );
-      for (const r of bp.filter((s) => s.side === "right")) {
-        const l = bp.find((s) => s.side === "left" && s.kind === r.kind);
-        if (l === undefined || r.els === undefined || l.els === undefined) {
-          continue;
-        }
-        const m = mirrorStat(data, r.els, l.els);
-        console.log(
-          `  ${r.kind}: ${m.p90 < MIRRORED ? "mirrored" : "its own"} (median ${m.median.toFixed(2)} mm, 90% within ${m.p90.toFixed(2)} mm of the right mirrored at x = ${m.c.toFixed(2)})`,
+const made = new Map(
+  await Promise.all(
+    systems.map(
+      async (s) => [s.name, await s.figures(ctx, s.structures)] as const,
+    ),
+  ),
+);
+const names = new Set([...made.values()].flat().map((f) => f.name));
+for (const name of run.figures) {
+  if (!names.has(name)) {
+    throw new Error(`no figure of these systems is "${name}"`);
+  }
+}
+
+const reads = ["--census", "--check", "--strays"].some((f) => flags.has(f));
+if (flags.has("--draw") || !reads) {
+  for (const system of systems) {
+    for (const { name, spec } of made.get(system.name)!) {
+      if (run.figures.length === 0 || run.figures.includes(name)) {
+        const of = typeof spec === "function" ? await spec() : spec;
+        await makeFigure(
+          run,
+          name,
+          {
+            ...of,
+            regions: of.regions ?? system.regions,
+            systems: of.systems ?? system.systems,
+          },
+          system.quiet,
         );
       }
     }
   }
-  process.exit(failed ? 1 : 0);
+  formatSpecs();
 }
+
+const specs = readSpecs();
+const ours = specs.filter((s) => names.has(s.name));
+if (flags.has("--census")) {
+  for (const system of systems) {
+    const rows = censusOf(system, system.structures, specs, ctx);
+    const left = rows.filter((r) => r.figures.length === 0);
+    console.log(
+      `\n${system.title}: the source names ${rows.length} structures; ${rows.length - left.length} drawn, ${left.length} left out`,
+    );
+    for (const { structure: s, figures, why } of rows) {
+      console.log(
+        `  ${s.term}${s.fma === null ? "" : ` [${s.fma}]`}, ${s.found}: ${figures.length > 0 ? figures.join(", ") : `left out: ${why ?? "NO REASON"}`}`,
+      );
+    }
+    report(
+      "left out with no reason",
+      "none",
+      left.filter((r) => r.why === null).map((r) => r.structure.term),
+    );
+  }
+}
+if (flags.has("--check")) {
+  for (const system of systems) {
+    console.log(
+      [`\n${system.title}`, ...mirrors(data, system.structures)].join("\n  "),
+    );
+  }
+  report(
+    "\nnames",
+    "every concept's term is its FMA label",
+    await checkNames(
+      ctx,
+      systems,
+      ours.map((s) => s.spec),
+    ),
+  );
+  report(
+    "sides",
+    "every part lies on the side it is named for",
+    checkSides(ctx, ours),
+  );
+  report(
+    "the Atlas's parts",
+    "each has its FMA concepts",
+    await checkAtlas(ctx, SYSTEMS),
+  );
+}
+if (flags.has("--check") || flags.has("--strays")) {
+  report("strays", "none", strays(ctx));
+}
+process.exitCode = problems.length === 0 ? 0 : 1;

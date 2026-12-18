@@ -12,10 +12,12 @@
  * body's left and mirrors no right, and that every bone is drawn in
  * some figure.
  *
- * It reads BodyParts3D's lists in --data's bp3d-lists/: the is-a and
- * part-of element lists (each concept with every mesh it has) and the
- * is-a inclusion list (each concept's children), from
- * https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html.
+ * It shares the source's reader (bodyparts3d.ts) and what makes a
+ * figure of a spec (specs.ts) with the other body systems' generator
+ * (body.ts), and no more: there a system is its meshes, each named by
+ * its own concept, and here it is concepts, whole bones, which a spec
+ * names and the pipeline finds the meshes of, each side's from
+ * "{side}".
  *
  * The bones are the source's, not a hand list: every leaf of the is-a
  * tree under "bone organ", and every part-of whole made of a bone's
@@ -27,79 +29,22 @@
  */
 
 import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { FigureSpec, PartSpec, View } from "./anatomy.ts";
-import { drawFigure, unseen, writeFigure } from "./anatomy.ts";
-
-type Side = "right" | "left";
-
-/** BodyParts3D's lists, as read from bp3d-lists/. */
-export interface Lists {
-  /** Each concept's name, by its FMA id. */
-  readonly name: ReadonlyMap<string, string>;
-  /** Each concept's FMA id, by its name. */
-  readonly id: ReadonlyMap<string, string>;
-  /** Each concept's is-a children, by FMA id. */
-  readonly kids: ReadonlyMap<string, readonly string[]>;
-  /** Each concept's part-of parents, by FMA id. */
-  readonly wholes: ReadonlyMap<string, readonly string[]>;
-  /** Each concept's meshes, by FMA id: is-a, then part-of. */
-  readonly isa: ReadonlyMap<string, ReadonlySet<string>>;
-  readonly partof: ReadonlyMap<string, ReadonlySet<string>>;
-}
-
-export function readLists(data: string): Lists {
-  const rows = (file: string) =>
-    fs
-      .readFileSync(path.join(data, "bp3d-lists", file), "utf8")
-      .trim()
-      .split("\n")
-      .slice(1)
-      .map((l) => l.split("\t"));
-  const name = new Map<string, string>();
-  const id = new Map<string, string>();
-  const named = (fma: string, n: string) => {
-    name.set(fma, n);
-    id.set(n, fma);
-  };
-  const elements = (file: string) => {
-    const out = new Map<string, Set<string>>();
-    for (const [fma, n, el] of rows(file) as [string, string, string][]) {
-      named(fma, n);
-      const set = out.get(fma) ?? new Set();
-      set.add(el);
-      out.set(fma, set);
-    }
-    return out;
-  };
-  const isa = elements("isa_element_parts.txt");
-  const partof = elements("partof_element_parts.txt");
-  const kids = new Map<string, string[]>();
-  for (const [p, pn, c, cn] of rows("isa_inclusion_relation_list.txt") as [
-    string,
-    string,
-    string,
-    string,
-  ][]) {
-    named(p, pn);
-    named(c, cn);
-    kids.set(p, [...(kids.get(p) ?? []), c]);
-  }
-  const wholes = new Map<string, string[]>();
-  for (const [p, pn, c, cn] of rows("partof_inclusion_relation_list.txt") as [
-    string,
-    string,
-    string,
-    string,
-  ][]) {
-    named(p, pn);
-    named(c, cn);
-    wholes.set(c, [...(wholes.get(c) ?? []), p]);
-  }
-  return { name, id, kids, wholes, isa, partof };
-}
+import type { Figure } from "../src/atlas.ts";
+import type { Lists, Side } from "./bodyparts3d.ts";
+import {
+  ORDINALS,
+  capital,
+  checkTerms,
+  headerOf,
+  idOf,
+  meshOf,
+  readLists,
+  sided,
+  snake,
+} from "./bodyparts3d.ts";
+import { formatSpecs, makeFigure, runOf } from "./specs.ts";
 
 // ----- The census -------------------------------------------------------------------
 
@@ -125,29 +70,6 @@ export interface Bone {
   readonly zones?: readonly Bone[];
 }
 
-const ORDINALS = [
-  "first",
-  "second",
-  "third",
-  "fourth",
-  "fifth",
-  "sixth",
-  "seventh",
-  "eighth",
-  "ninth",
-  "tenth",
-  "eleventh",
-  "twelfth",
-];
-
-/** A term's side, and the term without it. */
-export function sided(term: string): { side: Side | null; kind: string } {
-  const m = /\b(right|left) /.exec(term);
-  return m === null
-    ? { side: null, kind: term }
-    : { side: m[1] as Side, kind: term.replace(m[0], "") };
-}
-
 /** Every leaf of the is-a tree beneath a concept, by FMA id. */
 export function leaves(lists: Lists, root: string): string[] {
   const out: string[] = [];
@@ -169,28 +91,6 @@ export function leaves(lists: Lists, root: string): string[] {
     stack.push(...kids);
   }
   return out;
-}
-
-function idOf(lists: Lists, term: string): string {
-  const fma = lists.id.get(term);
-  if (fma === undefined) {
-    throw new Error(`BodyParts3D's lists name no "${term}"`);
-  }
-  return fma;
-}
-
-/** A mesh's box, from its header: BodyParts3D writes each file's bounds. */
-export function bounds(data: string, el: string): [number[], number[]] {
-  const file = path.join(data, "bp3d-isa", "isa_BP3D_4.0_obj_99", `${el}.obj`);
-  const fd = fs.openSync(file, "r");
-  const head = Buffer.alloc(1024);
-  fs.readSync(fd, head, 0, 1024, 0);
-  fs.closeSync(fd);
-  const m = /^# Bounds\(mm\): \(([^)]+)\)-\(([^)]+)\)/m.exec(head.toString());
-  if (m === null) {
-    throw new Error(`${el} has no bounds in its header`);
-  }
-  return [m[1]!.split(",").map(Number), m[2]!.split(",").map(Number)];
 }
 
 /** The vertebrae, top to bottom, by kind; a disk is named by the one above it. */
@@ -281,7 +181,7 @@ export function census(lists: Lists, data: string): Bone[] {
     ...(lists.isa.get(idOf(lists, "intervertebral disk")) ?? []),
   ].filter((el) => !named.has(el));
   const center = (els: readonly string[]) => {
-    const boxes = els.map((el) => bounds(data, el));
+    const boxes = els.map((el) => headerOf(data, el).box);
     const lo = Math.min(...boxes.map((b) => b[0][2]!));
     const hi = Math.max(...boxes.map((b) => b[1][2]!));
     return (lo + hi) / 2;
@@ -387,9 +287,6 @@ const REGIONS: Readonly<Record<string, string>> = {
   thoracic: "T",
   lumbar: "L",
 };
-
-const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
-const snake = (s: string) => s.replace(/[^a-z0-9]+/g, "_");
 
 /** A vertebra's short name, as clinicians say it: "C2", "T12", "S1" for the sacrum. */
 function short(vertebra: string): string {
@@ -954,24 +851,6 @@ function lookedUp(bone: Bone): boolean {
 }
 
 /** A figure's spec: its bones, cartilage, teeth and joint, from the trees. */
-/**
- * A spec made again keeps what the generator does not know of a figure
- * from the one already there: the regions and systems it is filed under
- * for search, and who checked it, when and how.
- */
-function withFacts(spec: FigureSpec, file: string): FigureSpec {
-  if (!fs.existsSync(file)) {
-    return spec;
-  }
-  const had = JSON.parse(fs.readFileSync(file, "utf8")) as FigureSpec;
-  return {
-    ...spec,
-    ...(had.regions === undefined ? {} : { regions: had.regions }),
-    ...(had.systems === undefined ? {} : { systems: had.systems }),
-    ...(had.checked === undefined ? {} : { checked: had.checked }),
-  };
-}
-
 export function specOf(
   def: FigureDef,
   lists: Lists,
@@ -1102,52 +981,7 @@ export function specOf(
   };
 }
 
-const ROOT = path.join(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "..",
-  "anatomy",
-);
-
 // ----- Checks ------------------------------------------------------------------------
-
-/**
- * Each concept's label in FMA itself, by id, from the EBI's Ontology
- * Lookup Service, kept in --data's fma-labels.json so a check asks once.
- */
-export async function fmaLabels(
-  data: string,
-  ids: readonly string[],
-): Promise<Map<string, string | null>> {
-  const file = path.join(data, "fma-labels.json");
-  const kept = new Map<string, string | null>(
-    fs.existsSync(file)
-      ? Object.entries(
-          JSON.parse(fs.readFileSync(file, "utf8")) as Record<
-            string,
-            string | null
-          >,
-        )
-      : [],
-  );
-  for (const id of ids) {
-    if (kept.has(id)) {
-      continue;
-    }
-    const iri = `http://purl.org/sig/ont/fma/${id.toLowerCase()}`;
-    const res = await fetch(
-      `https://www.ebi.ac.uk/ols4/api/ontologies/fma/terms?iri=${encodeURIComponent(iri)}`,
-    );
-    const body = res.ok
-      ? ((await res.json()) as { _embedded?: { terms?: { label: string }[] } })
-      : {};
-    kept.set(id, body._embedded?.terms?.[0]?.label ?? null);
-  }
-  fs.writeFileSync(
-    file,
-    `${JSON.stringify(Object.fromEntries(kept), null, 2)}\n`,
-  );
-  return kept;
-}
 
 /**
  * Every concept the skeleton's parts name, checked against FMA: the
@@ -1172,60 +1006,6 @@ export async function checkNames(
 }
 
 /**
- * Concepts checked against FMA, by id with the term given for each:
- * the term is FMA's label for the id, letter case aside. Returns the
- * ones that differ, in words.
- */
-export async function checkTerms(
-  data: string,
-  terms: ReadonlyMap<string, string>,
-): Promise<string[]> {
-  const labels = await fmaLabels(data, [...terms.keys()]);
-  const out: string[] = [];
-  for (const [fma, term] of terms) {
-    const label = labels.get(fma);
-    if (label === null || label === undefined) {
-      out.push(`${fma} ("${term}") is not in FMA`);
-    } else if (
-      label.toLowerCase() !== term.toLowerCase() &&
-      !relabeled(label, term)
-    ) {
-      out.push(`${fma} is "${label}" in FMA, "${term}" in BodyParts3D`);
-    }
-  }
-  return out;
-}
-
-/**
- * A label FMA has reworded since BodyParts3D took it: its permanent
- * teeth dropped "secondary" and reordered their words ("Right second
- * lower molar tooth", once "right lower second secondary molar tooth"),
- * the concept and its id the same.
- */
-function relabeled(label: string, term: string): boolean {
-  const words = (s: string) =>
-    s
-      .toLowerCase()
-      .split(" ")
-      .filter((w) => w !== "secondary")
-      .sort()
-      .join(" ");
-  return term.endsWith(" tooth") && words(label) === words(term);
-}
-
-/** A mesh's vertices, from its OBJ file. */
-export function vertices(data: string, el: string): number[][] {
-  return fs
-    .readFileSync(
-      path.join(data, "bp3d-isa", "isa_BP3D_4.0_obj_99", `${el}.obj`),
-      "utf8",
-    )
-    .split("\n")
-    .filter((l) => l.startsWith("v "))
-    .map((l) => l.trim().split(/\s+/).slice(1).map(Number));
-}
-
-/**
  * Every paired bone's laterality, from its meshes: a left bone lies on
  * the body's left (BodyParts3D's +x) and a right one on its right, and
  * neither is the other mirrored (the share of the left's vertices that
@@ -1242,8 +1022,8 @@ export function checkSides(
     if (l === undefined) {
       throw new Error(`the right ${r.kind} has no left`);
     }
-    const rv = r.els.flatMap((el) => vertices(data, el));
-    const lv = l.els.flatMap((el) => vertices(data, el));
+    const rv = r.els.flatMap((el) => meshOf(data, el).v);
+    const lv = l.els.flatMap((el) => meshOf(data, el).v);
     const mean = (vs: number[][]) =>
       vs.reduce((a, v) => a + v[0]!, 0) / vs.length;
     const key = (v: number[]) => v.map((c) => Math.round(c * 100)).join(",");
@@ -1258,42 +1038,26 @@ export function checkSides(
   return out;
 }
 
-/** The figures each FMA concept is drawn in, from the figures on disk. */
-export function drawnIn(): Map<string, string[]> {
-  const out = new Map<string, string[]>();
-  const dir = path.join(ROOT, "figures");
-  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".json"))) {
-    const fig = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")) as {
-      parts: { fma: string[] }[];
-      left?: { parts: { fma: string[] }[] };
-    };
-    for (const p of [...fig.parts, ...(fig.left?.parts ?? [])]) {
-      for (const id of p.fma) {
-        const list = out.get(id) ?? [];
-        if (!list.includes(f)) {
-          list.push(f.replace(/\.json$/, ""));
-        }
-        out.set(id, list);
-      }
-    }
-  }
-  return out;
+/** The FMA concepts of every figure's parts, from the figures on disk. */
+export function drawn(): Set<string> {
+  const dir = new URL("../anatomy/figures/", import.meta.url);
+  return new Set(
+    fs.readdirSync(dir).flatMap((f) => {
+      const { body } = JSON.parse(
+        fs.readFileSync(new URL(f, dir), "utf8"),
+      ) as Figure;
+      return [body, ...(body.left === undefined ? [] : [body.left])].flatMap(
+        (d) => d.parts.flatMap((p) => p.fma),
+      );
+    }),
+  );
 }
 
 // ----- The command -------------------------------------------------------------------
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const args = process.argv.slice(2);
-  const at = args.indexOf("--data");
-  const data =
-    at >= 0
-      ? args[at + 1]!
-      : path.join(os.homedir(), ".vizmode", "data", "anatomy");
-  const drawing = args.indexOf("--draw");
-  const only =
-    drawing < 0
-      ? []
-      : args.slice(drawing + 1).filter((a) => !a.startsWith("--"));
+  const run = runOf(process.argv.slice(2));
+  const { data } = run;
   const lists = readLists(data);
   const bones = census(lists, data);
   const count = (t: Bone["tissue"]) =>
@@ -1301,7 +1065,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   console.log(
     `census: ${count("bone")} bones, ${count("cartilage")} cartilages, ${count("tooth")} teeth`,
   );
-  if (args.includes("--check")) {
+  if (run.flags.has("--check")) {
     const names = await checkNames(data, bones);
     console.log(
       names.length === 0
@@ -1317,10 +1081,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (const s of sides.filter((x) => x.mirrored > 0.05)) {
       console.log(`  ${s.kind}: ${(s.mirrored * 100).toFixed(1)}% mirrored`);
     }
-    const drawn = drawnIn();
+    const shown = drawn();
     const nowhere = bones
       .flatMap((b) => b.zones ?? [b])
-      .filter((b) => (drawn.get(b.fma) ?? []).length === 0);
+      .filter((b) => !shown.has(b.fma));
     console.log(
       nowhere.length === 0
         ? `drawn: all ${count("bone")} bones (the sternum as its parts), every cartilage and tooth, each in a figure`
@@ -1331,27 +1095,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     );
   }
   for (const def of FIGURES) {
-    if (only.length > 0 && !only.includes(def.name)) {
-      continue;
+    if (run.figures.length === 0 || run.figures.includes(def.name)) {
+      await makeFigure(run, def.name, specOf(def, lists, bones), true);
     }
-    const file = path.join(ROOT, "specs", `${def.name}.json`);
-    let spec = withFacts(specOf(def, lists, bones), file);
-    if (drawing >= 0) {
-      const figure = await drawFigure(def.name, spec, data);
-      // A part that shows nowhere is left out of the spec: hidden behind
-      // others, it hid nothing, so the drawing is the same without it.
-      const hidden = unseen(spec, figure);
-      if (hidden.length > 0) {
-        spec = {
-          ...spec,
-          parts: spec.parts.filter((p) => !hidden.includes(p.key)),
-        };
-      }
-      const bytes = writeFigure(def.name, figure, spec).text.length;
-      console.log(
-        `${def.name}: ${figure.parts.length} parts, ${figure.width}×${figure.height}, ${Math.round(bytes / 1024)} KB${hidden.length > 0 ? `; hidden: ${hidden.join(", ")}` : ""}`,
-      );
-    }
-    fs.writeFileSync(file, `${JSON.stringify(spec, null, 2)}\n`);
   }
+  formatSpecs();
 }

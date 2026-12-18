@@ -12,13 +12,10 @@
  */
 
 import type { PartSpec, View } from "../anatomy.ts";
-import type { Context, Figure, Side, Structure, System } from "./common.ts";
-import {
-  fmaByLabel,
-  modelStructures,
-  partOf,
-  structuresUnder,
-} from "./common.ts";
+import type { Side } from "../bodyparts3d.ts";
+import { capital, fmaByLabel } from "../bodyparts3d.ts";
+import type { Context, Figure, Structure, System } from "./common.ts";
+import { MIDLINE, modelStructures, partOf, structuresUnder } from "./common.ts";
 
 const PROSTATE = "hra-prostate-male/3d-vh-m-prostate.glb";
 const UTERUS = "hra-uterus-female/3d-vh-f-uterus.glb";
@@ -54,9 +51,6 @@ const MALE_KINDS = [
   "testicular artery",
   "testicular vein",
 ];
-
-const capital = (s: string) =>
-  s === "" ? s : `${s[0]!.toUpperCase()}${s.slice(1)}`;
 
 function maleParts(
   male: readonly Structure[],
@@ -308,7 +302,7 @@ export const SYSTEM: System = {
           title: `The male reproductive organs, ${how}`,
           view,
           width: 1000,
-          ...(view === "left" ? { midline: -0.6556 } : {}),
+          ...(view === "left" ? { midline: MIDLINE } : {}),
           clip: {
             parts: parts
               .map((p) => p.key)

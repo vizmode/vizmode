@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { suite, test } from "node:test";
 import { encode } from "../scripts/anatomy.ts";
-import type { FigureDef, Lists } from "../scripts/skeleton.ts";
-import { census, naming, sided, specOf } from "../scripts/skeleton.ts";
+import type { Lists } from "../scripts/bodyparts3d.ts";
+import { sided } from "../scripts/bodyparts3d.ts";
+import type { FigureDef } from "../scripts/skeleton.ts";
+import { census, naming, specOf } from "../scripts/skeleton.ts";
 import type { Figure, FigureDrawing, FigurePart } from "../src/atlas.ts";
 import { decodeLoop } from "../src/atlas.ts";
 

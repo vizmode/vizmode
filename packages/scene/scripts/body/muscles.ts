@@ -17,13 +17,14 @@
  */
 
 import type { PartSpec, View } from "../anatomy.ts";
+import { capital, fmaByLabel, snake } from "../bodyparts3d.ts";
 import type { Bone } from "../skeleton.ts";
 import { census as skeletonCensus, naming } from "../skeleton.ts";
 import type { Context, Figure, Structure, System } from "./common.ts";
 import {
   MIDLINE,
   classesOf,
-  fmaByLabel,
+  lyingSide,
   partOf,
   structuresUnder,
 } from "./common.ts";
@@ -94,17 +95,12 @@ const LAY: Readonly<Record<string, string>> = {
   "perineal muscle": "Perineal muscles",
 };
 
-const capital = (s: string) => `${s[0]!.toUpperCase()}${s.slice(1)}`;
-
 function layName(whole: string): string {
   return LAY[whole] ?? capital(whole.replace(/ muscle$/, ""));
 }
 
 function keyOf(whole: string): string {
-  return whole
-    .replace(/ muscle$/, "")
-    .replaceAll(/[^a-z0-9]+/g, "_")
-    .replace(/^_|_$/g, "");
+  return snake(whole.replace(/ muscle$/, ""));
 }
 
 /** The body's regions, each by FMA's is-a classes or the bones a muscle lies along. */
@@ -378,8 +374,15 @@ export const SYSTEM: System = {
     return structuresUnder(ctx, ROOTS);
   },
   async figures(ctx, all) {
-    // The right's, and the unpaired muscles' right halves.
-    const right = all.filter((s) => s.side !== "left");
+    // The right's, and the right halves of those across the middle, by
+    // the meshes that aren't the left's: the spinalis's one on the right
+    // reaches past the middle, and its one on the left doesn't.
+    const right = all
+      .filter((s) => s.lies !== "left")
+      .map((s) => ({
+        ...s,
+        els: s.els.filter((el) => lyingSide(ctx.data, el) !== "left"),
+      }));
     const bones = skeletonCensus(ctx.lists, ctx.data);
     const muscles = musclesOf(ctx, right);
     const wholes = muscles.filter(
@@ -393,7 +396,7 @@ export const SYSTEM: System = {
       ms.map((m) => {
         const merged = m.pieces.length > 1 || PIECE.test(m.pieces[0]!.kind);
         const id = ids.get(`Right ${m.whole}`);
-        const unpaired = m.pieces.every((p) => p.side === null);
+        const unpaired = m.pieces.every((p) => p.lies === null);
         return partOf(keyOf(m.whole), layName(m.whole), "muscle", m.pieces, {
           ...(merged && typeof id === "string" ? { fma: [id] } : {}),
           ...(unpaired ? { half: "right" as const } : {}),

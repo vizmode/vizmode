@@ -13,12 +13,13 @@
  */
 
 import type { FigureSpec, PartSpec, View } from "../anatomy.ts";
+import type { Side } from "../bodyparts3d.ts";
+import { ORDINALS, capital, fmaByLabel, snake } from "../bodyparts3d.ts";
 import { naming } from "../skeleton.ts";
-import type { Context, Figure, Side, Structure, System } from "./common.ts";
+import type { Context, Figure, Structure, System } from "./common.ts";
 import {
   MIDLINE,
   classesOf,
-  fmaByLabel,
   modelStructures,
   partOf,
   structuresUnder,
@@ -150,10 +151,6 @@ function lay(kind: string): string {
   }
   return n;
 }
-
-const snake = (s: string) =>
-  s.replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
-const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 
 /** How a part is colored, by what it is. */
 function colorOf(kind: string): string {
@@ -584,22 +581,6 @@ function brainFigures(b: Brain): Figure[] {
   });
   return figures;
 }
-
-/** The cord's segments, top to bottom: "C5", "T12", "S3". */
-const ORDINALS = [
-  "first",
-  "second",
-  "third",
-  "fourth",
-  "fifth",
-  "sixth",
-  "seventh",
-  "eighth",
-  "ninth",
-  "tenth",
-  "eleventh",
-  "twelfth",
-];
 
 /** A spinal cord segment's level from its node's term, "C5" or "T12". */
 export function cordLevel(kind: string): string {

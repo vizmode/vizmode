@@ -368,7 +368,7 @@ The bones keep their ivory in both themes, and the joint its pearl. The labels l
 
 ## 2026-12-14: the brain, spinal cord and eye, from the sources' own trees (#240, step 4)
 
-The skeleton's generator is now general. `scripts/body.ts` (first written as `scripts/systems.ts`, renamed when the organ systems' generator took that name) runs a system at a time (`node packages/scene/scripts/body.ts nervous eye --census --draw --check`). Each system, in `scripts/body/`, gives a census of what its source holds, its figures, and the reason for each structure it leaves out. `--check` fails on a structure left out with no reason, compares each BodyParts3D term with FMA's label, and measures every right/left pair as a mirror.
+The skeleton's generator is now general. `scripts/body.ts` runs a system at a time (`node packages/scene/scripts/body.ts nervous eye --census --draw --check`). Each system, in `scripts/body/`, gives a census of what its source holds, its figures, and the reason for each structure it leaves out. `--check` fails on a structure left out with no reason, compares each BodyParts3D term with FMA's label, and measures every right/left pair as a mirror.
 
 - **The census** is every mesh under the system's root concepts, from both of BodyParts3D's trees, named by the concept whose name its file gives (else its most particular), and sided by its term or by where it lies against the model's midline (x = −0.66 mm). Atlas models add their nodes, sided by `_L`/`_R`.
 - **A part's FMA id** comes from BodyParts3D's concept, or for an Atlas node from FMA's exact label in EBI's OLS, kept in the data directory's `fma-search.json` so a figure asks once.
@@ -557,11 +557,11 @@ The coordinator's review of the sheets found three faults.
 - **The arm's figures showed a strip of ribs and vertebrae.** The figures were already right: each regional muscle figure draws only its own region's bones (the arm's: the shoulder blade, collarbone, upper arm bone, radius and ulna). The sheet was wrong. After the region fix I redrew only nine of the eighteen regional figures, and built the sheet from the frames I had, so the arm's, shoulder's, forearm's, hip's and others' frames on it were drawn before the fix. Every figure is now drawn again from what is committed, and a test pins the arm's bones.
 - **"brain" is retired.** It labels the superior parietal lobule as white matter. A spec's `retired` (when and why) makes its asset stand "retired": search and a new story's names pass it by, and the version stories drew is kept in `kept/brain/`. `writeFigure` now keeps the version a figure follows across a redraw that changes nothing, which it used to drop, and a new standing, like a new drawing, follows the version it replaces.
 
-**The two generators.** Step 4a's organ systems took `scripts/systems.ts`, so this step's generator is `scripts/body.ts`, with its systems in `scripts/body/`. They find structures in the same trees by different code. One generator for every system is the next step for whoever takes the anatomy on, not part of this review. 4a's stray check (`systems.ts --strays`) covers this step's BodyParts3D specs too, and finds no strays.
+**The two generators.** Step 4a's organ systems had a generator of their own, which found structures in the same trees by different code. The two became one on 2026-12-17 (below). 4a's stray check (`body.ts --strays`) covers this step's BodyParts3D specs too, and finds no strays.
 
 ## 2026-12-14: four organ systems, from BodyParts3D's trees (#240, step 4)
 
-The heart and vessels, the lungs and airways, the kidneys and urinary tract, and the digestive tract and liver: 33 figures, 581 parts. `packages/scene/scripts/systems.ts` makes 32 of them, the skeleton's generator made general; `kidney_inside` is the Human Reference Atlas's.
+The heart and vessels, the lungs and airways, the kidneys and urinary tract, and the digestive tract and liver: 33 figures, 581 parts. `packages/scene/scripts/body.ts` makes 32 of them, each system a module of `scripts/body/` (`heart.ts`, `lungs.ts`, `urinary.ts`, `digestive.ts`), their parts keyed by what shows (`keyed.ts`); `kidney_inside` is the Human Reference Atlas's.
 
 **How a system is found.** A system is the union of part-of regions and is-a classes, with neighbors:
 
@@ -572,13 +572,13 @@ The heart and vessels, the lungs and airways, the kidneys and urinary tract, and
 | kidneys and urinary tract | urinary system                                    |                                                                                                       | adrenal gland |
 | digestive tract and liver | gastrointestinal tract                            |                                                                                                       | spleen        |
 
-- **Structures.** Each mesh's structure is the concept it is its own, the most specific; on a tie the longer term wins ("parenchyma of pancreas" over "pancreas").
+- **Structures.** Each mesh's structure is the concept it is its own: the one its header names, else the most specific; on a tie the longer term wins ("parenchyma of pancreas" over "pancreas").
 - **Tissue and color** are read from the term, in order: a gallbladder is bile, not bladder, and a mesentery is not gut. The lungs' own circulation is judged by mesh membership, not by name, and takes the other color, so the pulmonary arteries are blue and the pulmonary veins red.
 - **The ventricles' wall** is one mesh that no part-of whole of the heart holds. It comes in by the is-a class "wall of cardiac chamber".
 - **A concept named once for both sides,** with meshes wholly on each side ("lumbar artery", "artery of central sulcus"), is a structure per side. One whose meshes lie on one side only, as the splenic artery, is one structure, unpaired.
 - **A side that names part of one organ is not the body's side.** This covers the left coronary artery, whose branches reach the heart's right, the liver's right portal vein, and the stomach's right gastric artery. It is read as part of the name, never checked against where the meshes lie.
 
-**Census,** `node packages/scene/scripts/systems.ts --census`:
+**Census,** as counted then (`node packages/scene/scripts/body.ts --census` counts by the one rule of 2026-12-17, below):
 
 | system                    | concepts its part-of regions name | structures | meshes | tops (no whole of their tissue) | untyped                                       |
 | ------------------------- | --------------------------------: | ---------: | -----: | ------------------------------: | --------------------------------------------- |
@@ -592,7 +592,7 @@ The heart and vessels, the lungs and airways, the kidneys and urinary tract, and
 - **The liver:** it does have one, as hepatovenous segments II to VIII and the caudate lobe, with its hepatic arteries, portal and hepatic veins and bile ducts. The entry of 2026-12-13 had it as only the caudate lobe, which was wrong.
 - **The lungs:** no lung surface and no pleura. They have bronchial trees and vessels for each segment, and the Human Reference Atlas has lobes but no pleura either. So no figure draws the pleura.
 - **Missing from the digestive tract:** no cecum of its own (its one mesh is the ileocecal junction's), no sigmoid colon and no common bile duct. The bile ducts end at the common hepatic duct and the cystic duct.
-- **The larynx:** the thyroid, cricoid, arytenoid, corniculate and cuneiform cartilages, but no epiglottis mesh. The diaphragm is one mesh.
+- **The larynx:** the thyroid, cricoid, arytenoid, corniculate and cuneiform cartilages, and the epiglottis (FJ2770), which no figure has: it was read as a "subdivision of laryngopharynx" and left out (2026-12-17, below). The diaphragm is one mesh.
 - **The kidneys** are one mesh each: no cortex, medulla or pelvis. So the kidney cut open comes from the Human Reference Atlas.
 
 **Wholes.** A structure's whole is its nearest part-of ancestor of the same tissue. Failing that, it is the whole its is-a class names, on its side: "tributary of popliteal vein" makes the right popliteal vein the right genicular vein's whole. A whole is never a class with is-a children ("femoral artery"), nor a tree or system every vessel is part of. Veins are mostly is-a only, so the class names carry their drainage.
@@ -663,7 +663,7 @@ The coordinator's review of the organ systems' sheets found six faults. Each is 
   - FJ2186 and FJ2199, named "tributary of deep palmar venous arch" (the hand), lie in the soles of the feet. leg_veins drew them as a part named for the hand. The check can't find a mesh that lies with the rest under a wrong name; it was seen in a trace.
 - **The ascending lumbar veins** (FJ3589, FJ3493), each on the other's side, stay excluded, now by mesh.
 
-**The stray check**, `node scripts/systems.ts --strays` (also run by `--check`). It covers every BodyParts3D spec, this system's and the skeleton's, 100 of the 105 specs, each side of a sided one. It links boxes that come within 75 mm of each other (`STRAY`), and reports every set apart from the largest:
+**The stray check**, `node scripts/body.ts --strays` (also run by `--check`). It covers every BodyParts3D spec, this system's and the skeleton's, 100 of the 105 specs, each side of a sided one. It links boxes that come within 75 mm of each other (`STRAY`), and reports every set apart from the largest:
 
 - a part whose meshes fall into more than one set;
 - a figure whose parts fall into more than one set.
@@ -676,7 +676,7 @@ The coordinator's review of the organ systems' sheets found six faults. Each is 
 
 Now it finds none.
 
-- **A part keeps only what lies with its own** (`attached` in `scripts/systems.ts`): a part's structures linked the same way, keeping the set that holds the part's own concept. The superior epigastric vein drawn as a piece of the brachiocephalic, 30 cm down the chest wall, is gone that way. It is not misplaced, only unattached.
+- **A part keeps only what lies with its own** (`attached` in `scripts/body/keyed.ts`): a part's structures linked the same way, keeping the set that holds the part's own concept. The superior epigastric vein drawn as a piece of the brachiocephalic, 30 cm down the chest wall, is gone that way. It is not misplaced, only unattached.
 
 **The limb figures' labels.** Each was drawn alone, each side, in both themes, with the labels the review named. Alone, nothing collides or clips:
 
@@ -695,7 +695,7 @@ The faults were the vetting layout's, two sides side by side at half width each,
 
 **A label's dot on its own part** (`src/callouts.ts`, `startOn`). A leader leaves its part where the line from the part's middle toward the label meets the part's outline, then moves 15% of the way in toward the middle of the shape it met. For a branching shape, a tree of vessels, the middle of its box lies off it, and 15% in can leave the shape, landing on whatever is drawn across it. The dot now stays on its own shape: where 15% in leaves it, the dot sits in the middle of the line's first stretch inside the shape. A test draws a thin fork with a bar across it; without the fix the dot lands on the bar. In pulmonary_vessels, each dot now sits on its own lobe's vessels. (The pulmonary arteries are blue there and the veins red, by the oxygen they carry.)
 
-**FMA ids on the Human Reference Atlas's parts.** The atlas's crosswalks map each model node to UBERON. Each was downloaded to `~/.vizmode/data/anatomy/hra-crosswalk-<organ>/`, with the UBERON terms from OLS in `uberon-xrefs/`. Each part takes its UBERON term's FMA cross-reference, checked against FMA's label in `--check`. Where UBERON gives none, or the part is more or less than its node, it takes FMA's concept for what the part's name says. The table, with the reasons, is `ATLAS_TERMS` in `scripts/systems.ts`:
+**FMA ids on the Human Reference Atlas's parts.** The atlas's crosswalks map each model node to UBERON. Each was downloaded to `~/.vizmode/data/anatomy/hra-crosswalk-<organ>/`, with the UBERON terms from OLS in `uberon-xrefs/`. Each part takes its UBERON term's FMA cross-reference, checked against FMA's label in `--check`. Where UBERON gives none, or the part is more or less than its node, it takes FMA's concept for what the part's name says. The table, with the reasons, is each system's `terms` in `scripts/body/` (`lungs.ts`, `urinary.ts`, `digestive.ts`):
 
 - the lungs' lobes: UBERON's cross-references, FMA7333, 7383, 7337, 7370, 7371; the tracheobronchial tree, FMA7393;
 - airways:
@@ -970,7 +970,7 @@ Each is sided, right and left, from the Atlas's knees (source `hra`):
   - `lines` and `band` (above).
 - **Meshes cut down** keep only the vertices they use (`compact`). The first top view framed the whole tibia's unused vertices, and the plateau sat in the top half of a tall image.
 - **`partsOf`:** the part-resolving half of `drawSide`, exported, so the stray check reads a figure's parts as drawn.
-- **The stray check** (`systems.ts --strays`) now covers the Atlas's figures too, every part's meshes as drawn and each side's, not only BodyParts3D's. It finds none in any figure.
+- **The stray check** (`body.ts --strays`) now covers the Atlas's figures too, every part's meshes as drawn and each side's, not only BodyParts3D's. It finds none in any figure.
 
 ### Vetting
 
@@ -1103,4 +1103,70 @@ Unchanged, and right before: carpal, tarsal, long, short, flat and cranial bones
 - "Adductors" finds the hand's first, then the thigh's.
 - "Pecs", "lats" and "traps" are short for one muscle each, not a class, and find nothing good.
 - Nothing is drawn for the salivary glands, lymph nodes, ear ossicles, muscles of mastication or meninges. All but the last still answer with figures that meet one of the words.
-- `scripts/systems.ts` and `scripts/body.ts` share nothing with this: the table reads only the finished figures. So no piece was factored out.
+- `scripts/body.ts` shares nothing with this: the table reads only the finished figures. So no piece was factored out.
+
+## 2026-12-17: one generator for the body's figures (#240)
+
+The organ systems and the other body systems had a generator each, which found structures in the same trees by different code. They are one now, `scripts/body.ts`, and `systems.ts` is gone. No figure changed, shown below.
+
+**The design.** A body system is a module of `scripts/body/` that says four things: the roots its structures lie beneath, its figures, why any structure is drawn in none, and how its figures are filed for search. Everything else is shared:
+
+- **`body/common.ts` finds the structures,** by one rule for every system.
+- **A figure's parts come one of two ways.** A system lists them, each by the structures it is made of (the brain's lobes, the eye, the muscles, with a muscle's heads folded into it); or `body/keyed.ts` makes a part of each structure that shows large enough to point at, and folds the rest into their wholes (the vessels, airways and organs, where the trees' own names are the list). Both give the same thing, a spec.
+- **`specs.ts` makes the figure:** what the old spec knew that the generator doesn't is kept, the parts that show nowhere are left out, the asset and the formatted spec are written.
+- **One census, one check** (`body/check.ts`) and one stray check (`body/strays.ts`).
+
+**The two rules for a mesh's name, over all 2,234 meshes.** The organ systems took the most specific concept in the lists, and the others the one the mesh's header names, else the most specific. They agree on 2,189 and differ on 45. The header is the source's own name for the mesh, and the closer one: "pons" over "segment of metencephalon". Two of the 45 have an empty header, and there the organ systems' fallback was the better. The others' ranked a concept by its size in the is-a list even where only the part-of list gave it the mesh, so FJ1656, the right anterior inferior cerebellar artery, came out the brachiocephalic. So the one rule is the header, then the organ systems' fallback.
+
+**The side a mesh lies on.** One measured from x = 0, allowing 1 mm, the other from the model's midline (−0.66 mm), allowing half. The midline is right for the brain's halves, cut flat there, and it changes no vessel's part. A tiny vein across the middle passed as lying on the left, so more than a tenth of a mesh's width across the middle is now across it.
+
+**A concept named once** is a structure of each side where its meshes lie wholly on both, else one unpaired, which still knows where it lies (`lies`), as the organ systems had it.
+
+**A side that names part of an organ** (the left coronary artery) is read as the organ systems read it, for every system. Their pattern for the stomach's "gastric" also took the gastrocnemius, which is fixed.
+
+**The skeleton stays its own generator.** Its mechanism differs. It finds concepts, whole bones, as the leaves of the is-a tree and the wholes of their zones, where a body system finds meshes and names each. Its specs name those concepts, each side's by "{side}", and the pipeline finds the meshes. What is truly the same is now shared: reading the source and FMA (`bodyparts3d.ts`) and making a figure of a spec (`specs.ts`). Its `--check` had crashed since figures became assets, as it read the old format, and runs again.
+
+**How it was compared.** Old and new generators ran with `--draw` over the same data, each in a copy of the tree:
+
+| started from        | generator          | specs the same | figures the same |
+| ------------------- | ------------------ | -------------: | ---------------: |
+| the committed files | the body's         |            166 |              166 |
+| the committed files | and the skeleton's |            166 |              166 |
+| nothing             | the body's         |             88 |               88 |
+| nothing             | and the skeleton's |            145 |              145 |
+
+Byte for byte, the old organ and skeleton specs formatted first, as the new generator does it and the repository has them. Run without `--draw`, the new one writes all 166 committed specs back as they are.
+
+**Where the committed files are not what their generator makes,** the old one or the new. All are left as they are:
+
+- **`brain_base`, `brain_deep` and `brain_deep_top` are older than their specs.** The muscles' commit sided the superior colliculus's two brachia by where they lie, as the source's headers have them swapped, and rewrote the specs. The figures were not drawn again. A sliver of the brainstem and the order of its concepts differ. `shoulder`, the skeleton's, is not what its spec draws either: the outlines of all four parts and the figure's height differ. Why was not traced.
+- **Twelve specs lack the `hidden` record** that a drawing now leaves: `brain_lobes`, `brain_top`, `brain_deep`, `ventricles_top`, `ventricles_front`, `spinal_cord`, `spinal_cord_side`, `eye_muscles`, `eye_muscles_side`, `eye_nerves`, `tear_system` and `male_reproductive`. They were written before it. It draws nothing.
+- **The organ systems' specs never had that record,** so those systems say so (`quiet`), as does the skeleton.
+
+**Faults found in figures, left in them.** Each is data, to delete when its figures are next drawn (`NAMED` in `body/common.ts`, and `epiglottis` in `body/lungs.ts`):
+
+- **The epiglottis is missing from the larynx,** and the source has it (FJ2770). Its most specific concept is a tie that went to "subdivision of laryngopharynx", which no tissue rule knows. `larynx`, `larynx_back` and `bronchial_tree` should have it.
+- **The "perineal" part of `muscles`, `muscles_back` and `trunk_muscles` is the right half of the external anal sphincter.** FJ1450's header is empty, but its mirror FJ1450M, the same 250 vertices about x = 0, is named for the sphincter.
+- **The distal perforating arteries of the foot** (FJ2058, FJ2064) carry the concept "branch of lateral plantar artery" in `arteries`, `leg_arteries` and `leg_arteries_back`, where they fold into the posterior tibial artery.
+- **The pulmonary trunk** (FJ2966) carries FMA8615, "pulmonary arterial trunk", in `great_vessels` and `pulmonary_vessels`. Its header names FMA8612, "pulmonary trunk".
+
+**The census now,** by the figures of every system, so the heart's valves count as drawn by `heart_inside` and the eye's muscles by the eye's:
+
+| system                    | structures | drawn | left out, with the reason |
+| ------------------------- | ---------: | ----: | ------------------------: |
+| heart and vessels         |        656 |   621 |                        35 |
+| lungs and airways         |         87 |    86 |                         1 |
+| kidneys and urinary tract |          8 |     8 |                         0 |
+| digestive tract and liver |         78 |    72 |                         6 |
+| brain, cord and nerves    |        219 |   162 |                        57 |
+| eye                       |         97 |    48 |                        49 |
+| ear                       |          1 |     1 |                         0 |
+| reproductive organs       |         76 |    62 |                        14 |
+| muscles                   |        391 |   161 |                       230 |
+| knee                      |         40 |    40 |                         0 |
+
+**The check is clean, and was not.** The organ systems' failed on every Atlas figure the other generator made, as it knew only its own concepts. Nine concepts whose term is not FMA's label are a stated list (`RENAMED`).
+
+**Left and right, measured for the organ systems for the first time.** 141 of the heart and vessels' 210 pairs lie within 0.5 mm of their mirror at the 90th percentile, most of the arm's and leg's vessels among them; 2 of the lungs' 16, none of the kidneys' 3. So each side of an arm's or leg's vessels is drawn from its own meshes, as step 4a says, but the source's two are mostly one, mirrored.
+
+**Size:** 8,205 lines of generator, the skeleton's included, are 8,093. The organ systems' 2,632 are 1,153 of keying and 880 of data in four modules.

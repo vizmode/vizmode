@@ -13,13 +13,9 @@
  */
 
 import type { FigureSpec, PartSpec, View } from "../anatomy.ts";
+import { fmaByLabel } from "../bodyparts3d.ts";
 import type { Context, Figure, Structure, System } from "./common.ts";
-import {
-  fmaByLabel,
-  modelStructures,
-  partOf,
-  structuresUnder,
-} from "./common.ts";
+import { modelStructures, partOf, structuresUnder } from "./common.ts";
 
 const HRA_EYE = "hra-eye-male-left/3d-vh-m-eye-l.glb";
 
@@ -540,4 +536,5 @@ export const SYSTEM: System = {
     [/check ligament/, "thin bands round the muscles, hidden behind them"],
     [/pupil/, "the hole in the iris, drawn by the iris round it"],
   ],
+  unnamed: { trabecular_meshwork: "FMA has no trabecular meshwork" },
 };

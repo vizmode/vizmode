@@ -8,7 +8,7 @@
  * the skull's bones round it so a patient sees where it sits.
  */
 
-import type { Context, Figure, Structure, System } from "./common.ts";
+import type { Context, Structure, System } from "./common.ts";
 import { MIDLINE, partOf, structuresUnder } from "./common.ts";
 
 /** The skull's bones round the left ear, from the source's own terms. */
@@ -39,46 +39,33 @@ export const SYSTEM: System = {
   census(ctx) {
     return structuresUnder(ctx, ["external ear"]);
   },
-  async figures(ctx, all) {
-    const ear = all.filter((s) => s.term === "external ear");
+  figures(ctx, all) {
     const bones = skull(ctx);
-    const bone = (term: string) =>
-      bones.filter((b) => b.term === term && b.side !== "right");
-    const auricle = (title: string, withSkull: boolean): Figure["spec"] => ({
-      title,
-      view: "left",
-      width: 1000,
-      midline: MIDLINE,
-      // The whole skull's side, as the skeleton's jaw is drawn: a box
-      // round the ear alone cuts the bones square.
-      clip: {
-        parts: withSkull
-          ? ["auricle", ...SKULL.map(([key]) => key)]
-          : ["auricle"],
-        margin: 4,
-      },
-      parts: [
-        partOf("auricle", "Outer ear (auricle)", "skin", ear, {
-          half: "left",
-        }),
-        ...(withSkull
-          ? SKULL.map(([key, name, term]) =>
-              partOf(key, name, "bone", bone(term), {
-                // The midline bones' left half, as the ear's side shows.
-                ...(term.startsWith("left ") ? {} : { half: "left" as const }),
-              }),
-            )
-          : []),
-      ],
-    });
+    const parts = [
+      partOf("auricle", "Outer ear (auricle)", "skin", all, { half: "left" }),
+      ...SKULL.map(([key, name, term]) =>
+        partOf(
+          key,
+          name,
+          "bone",
+          bones.filter((b) => b.term === term),
+          // The midline bones' left half, as the ear's side shows.
+          term.startsWith("left ") ? {} : { half: "left" },
+        ),
+      ),
+    ];
     return [
       {
         name: "ear",
         spec: {
-          ...auricle(
-            "The outer ear (auricle), on the left side of the skull",
-            true,
-          ),
+          title: "The outer ear (auricle), on the left side of the skull",
+          view: "left",
+          width: 1000,
+          midline: MIDLINE,
+          // The whole skull's side, as the skeleton's jaw is drawn: a box
+          // round the ear alone cuts the bones square.
+          clip: { parts: parts.map((p) => p.key), margin: 4 },
+          parts,
           systems: ["sensory", "skeletal"],
         },
       },

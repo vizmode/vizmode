@@ -1,19 +1,19 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { suite, test } from "node:test";
-import type { Lists } from "../scripts/skeleton.ts";
 import { MISPLACED } from "../scripts/anatomy.ts";
-import {
-  ATLAS_TERMS,
-  FIGURES as DEFS,
-  colorOf,
-  naming,
-  sided,
-  tissueOf,
-  together,
-  wholeOf,
-} from "../scripts/systems.ts";
+import type { Lists } from "../scripts/bodyparts3d.ts";
+import { sided } from "../scripts/bodyparts3d.ts";
+import * as digestive from "../scripts/body/digestive.ts";
+import * as heart from "../scripts/body/heart.ts";
+import { colorOf, naming, tissueOf, wholeOf } from "../scripts/body/keyed.ts";
+import * as lungs from "../scripts/body/lungs.ts";
+import { together } from "../scripts/body/strays.ts";
+import * as urinary from "../scripts/body/urinary.ts";
 import type { Figure } from "../src/atlas.ts";
+
+/** Every figure keyed by what shows. */
+const DEFS = [heart, lungs, urinary, digestive].flatMap((s) => s.FIGURES);
 
 const DIR = new URL("../anatomy/figures/", import.meta.url);
 
@@ -48,7 +48,7 @@ function listsOf(
   };
 }
 
-void suite("the organ systems' figures", () => {
+void suite("the figures keyed by what shows", () => {
   void test("a term's tissue reads the whole term, not a word in it", () => {
     assert.equal(tissueOf("gallbladder"), "bile");
     assert.equal(tissueOf("urinary bladder"), "urinary");
@@ -80,6 +80,9 @@ void suite("the organ systems' figures", () => {
     assert.equal(sided("circumflex branch of left coronary artery").side, null);
     assert.equal(sided("right portal vein").side, null);
     assert.equal(sided("wall of right atrium").side, null);
+    assert.equal(sided("left gastric artery").side, null);
+    assert.equal(sided("medial head of right gastrocnemius").side, "right");
+    assert.equal(sided("right posterior cusp of aortic valve").side, null);
   });
 
   void test("a lay name replaces a term a patient would misread", () => {
@@ -155,20 +158,20 @@ void suite("the organ systems' figures", () => {
   });
 
   void test("the Human Reference Atlas's parts each have FMA concepts, every one checked", () => {
-    for (const name of [
-      "lungs",
-      "lungs_inside",
-      "liver",
-      "airways",
-      "kidney_inside",
-    ]) {
+    for (const [name, { terms }] of [
+      ["lungs", lungs.SYSTEM],
+      ["lungs_inside", lungs.SYSTEM],
+      ["airways", lungs.SYSTEM],
+      ["kidney_inside", urinary.SYSTEM],
+      ["liver", digestive.SYSTEM],
+    ] as const) {
       const f = read(name);
       assert.equal(f.sources[0]!.id, "hra", name);
       for (const p of f.parts) {
         const fma = p.terms?.fma ?? [];
         assert.ok(fma.length > 0, `${name}.${p.key} has no concept`);
         for (const id of fma) {
-          assert.ok(id in ATLAS_TERMS, `${name}.${p.key}: ${id} unchecked`);
+          assert.ok(id in terms!, `${name}.${p.key}: ${id} unchecked`);
         }
       }
     }

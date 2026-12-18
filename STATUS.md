@@ -392,7 +392,9 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **scene_share, deployed 2026-12-14** (notebooks/hosting.md, 2026-12-14): hosted only, the AI shares a story or series by link, or stops, when the person asks, and gets the link and a story's embed code. It goes through the view's Share checks (`mcp/sharing-ops.ts`), and never publishes. The local server lists no such tool.
 
-**Next on #240:** one generator for the two (`scripts/systems.ts`, `scripts/body.ts`).
+**One generator for the body's figures, 2026-12-17** (#240; notebooks/anatomy.md): `scripts/body.ts` makes every figure of the body but the skeleton's, each system a module of `scripts/body/`, with one census and one check. No figure changed.
+
+**Next on #240:** redraw the figures whose faults that work found and left: the epiglottis missing from the larynx, half the anal sphincter labeled as the perineal muscles, and four figures older than their specs.
 
 **Known:** E2E's MCP job on main twice got no macOS runner for 15 minutes and was cancelled (not a test failure); a rerun passed each time. The census test is flaky under load (once "no explainer of yours is named…"). Callouts and Bubble don't see each other's labels (the lint warns).
 

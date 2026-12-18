@@ -1,40 +1,31 @@
 /**
- * What the body's systems share (scripts/body.ts): their census
- * from the sources' trees, their parts, and the checks.
- *
- * writes anatomy/specs/<figure>.json for every figure of the systems
- * named (all unless named): nervous, eye, ear, reproductive, muscles,
- * skin. With --draw it draws them as well (scripts/anatomy.ts), all or
- * the ones named, leaves out of each spec the parts that show nowhere in
- * it, and writes the figures and the index. --census prints each
- * system's census: what its source names, which figures draw each
- * structure, and what is left out and why. --check looks every
- * BodyParts3D term up in FMA (EBI's OLS, cached in --data) and measures
- * each paired structure against its other side mirrored.
+ * How a body system's structures are found (scripts/body.ts), and what
+ * every system says of itself.
  *
  * A system's structures are its source's, not a hand list:
- * - BodyParts3D's are every mesh beneath the system's classes in the is-a
- *   tree or its wholes in the part-of tree, each named by its own concept
- *   (the one its file's header names) and its side, so every mesh is
- *   counted once. Where the model keeps a structure as two halves under
- *   one name (the cerebellum, the pons), each half is a structure of its
- *   side.
+ * - BodyParts3D's are every mesh beneath the system's roots, classes in
+ *   the is-a tree or wholes in the part-of tree, each named by its own
+ *   concept (`conceptsOf`) and its side, so every mesh is counted once.
+ *   A concept the source names once for both sides ("lumbar artery",
+ *   the halves of the cerebellum), with meshes on each, is a structure
+ *   of each side.
  * - The Human Reference Atlas's are every node of a model that has a
  *   mesh, named by the node.
- * Each system (scripts/body/) groups its structures into a figure's
- * parts by the trees where they say how (a lobe is its gyri, by the
- * part-of tree), names them for patients, and says why any structure is
- * left out.
+ * Each system (scripts/body/) says how its structures make its figures'
+ * parts, a part for each thing a patient or a story would name, and why
+ * any structure is drawn in none. Where it lists a figure's parts, it
+ * makes them with `partOf`; where the trees' own names are the list,
+ * as the vessels', it says what a figure draws and keyed.ts makes a part
+ * of each structure that shows large enough to point at.
  */
 
 import fs from "node:fs";
 import path from "node:path";
 import type { FigureSpec, PartSpec, Source } from "../anatomy.ts";
-import { readGlb, toTriangle } from "../anatomy.ts";
-import type { Lists } from "../skeleton.ts";
-import { sided } from "../skeleton.ts";
-
-export type Side = "right" | "left";
+import { MISPLACED, readGlb } from "../anatomy.ts";
+import type { Lists, Side } from "../bodyparts3d.ts";
+import { headerOf, idOf, meshesOf, sided } from "../bodyparts3d.ts";
+import { bothSides } from "../specs.ts";
 
 /**
  * Where BodyParts3D's halves meet across (mm, its x). The brain's two
@@ -42,9 +33,15 @@ export type Side = "right" | "left";
  */
 export const MIDLINE = -0.6556;
 
-export interface Context {
+/** BodyParts3D's lists, and the directory the sources are in. */
+export interface Sources {
   readonly lists: Lists;
   readonly data: string;
+}
+
+export interface Context extends Sources {
+  /** A system by its name, as another's figure may draw its structures. */
+  system(name: string): Found;
 }
 
 /** One structure a source names, as a census counts it. */
@@ -55,20 +52,28 @@ export interface Structure {
   readonly kind: string;
   /** Its FMA concept, where the source gives one or FMA has the term. */
   readonly fma: string | null;
+  /**
+   * The side of a paired structure: its term's, or the one its meshes
+   * lie on, where the source names both sides' once. Null for one
+   * unpaired.
+   */
   readonly side: Side | null;
+  /** Where it lies: its side, or an unpaired one's off the middle, as the spleen's. */
+  readonly lies: Side | null;
   readonly source: Source;
   /** How the source's trees hold it, for the census. */
   readonly found: string;
   /** BodyParts3D's meshes, by file id. */
-  readonly els?: readonly string[];
+  readonly els: readonly string[];
   /** The Atlas's model, under the data directory, and its node. */
   readonly model?: string;
   readonly node?: string;
 }
 
+/** A figure, and its spec or how it is made, which may draw to measure. */
 export interface Figure {
   readonly name: string;
-  readonly spec: FigureSpec;
+  readonly spec: FigureSpec | (() => Promise<FigureSpec>);
 }
 
 /** A body system: its census from its source's trees, and its figures. */
@@ -82,147 +87,212 @@ export interface System {
   readonly regions: readonly string[];
   readonly systems: readonly string[];
   census(ctx: Context): Structure[];
-  figures(ctx: Context, structures: readonly Structure[]): Promise<Figure[]>;
+  figures(
+    ctx: Context,
+    structures: readonly Structure[],
+  ): Figure[] | Promise<Figure[]>;
   /**
    * Why a structure the source names is drawn in no figure, by its
    * term. A structure neither drawn nor given a reason fails the census.
    */
   readonly leftOut: readonly (readonly [RegExp, string])[];
+  /**
+   * FMA's labels for the concepts its figures of the Atlas give by id,
+   * where they aren't found by their labels (`fmaByLabel`).
+   */
+  readonly terms?: Readonly<Record<string, string>>;
+  /** Its Atlas parts FMA has no concept for, by key, and why. */
+  readonly unnamed?: Readonly<Record<string, string>>;
+  /** Its specs don't record what a drawing found hidden (specs.ts). */
+  readonly quiet?: true;
+}
+
+/** A system with the structures its census finds. */
+export interface Found extends System {
+  readonly structures: readonly Structure[];
 }
 
 // ----- BodyParts3D -------------------------------------------------------------------
 
-/** A mesh's header: its English name and its box. */
-function header(
-  data: string,
-  el: string,
-): { name: string; lo: number[]; hi: number[] } {
-  const file = path.join(data, "bp3d-isa", "isa_BP3D_4.0_obj_99", `${el}.obj`);
-  const fd = fs.openSync(file, "r");
-  const head = Buffer.alloc(1024);
-  fs.readSync(fd, head, 0, 1024, 0);
-  fs.closeSync(fd);
-  const text = head.toString();
-  // Some meshes' headers leave the name empty (FJ1450, a muscle of the
-  // hand): the mesh is then named by its most specific concept.
-  const name = /^# English name :(.*)$/m.exec(text)?.[1]?.trim() ?? "";
-  const m = /^# Bounds\(mm\): \(([^)]+)\)-\(([^)]+)\)/m.exec(text);
-  if (m === null) {
-    throw new Error(`${el} has no bounds in its header`);
-  }
-  return {
-    name,
-    lo: m[1]!.split(",").map(Number),
-    hi: m[2]!.split(",").map(Number),
-  };
-}
+/**
+ * Meshes the figures name by another concept than their own, each a
+ * fault a figure still has, left until the figure is next drawn.
+ */
+const NAMED: Readonly<Record<string, string>> = {
+  // Its header is empty. Its mirror on the left, FJ1450M, is the
+  // external anal sphincter's, and so is this.
+  FJ1450: "perineal muscle",
+  // Its header says "pulmonary trunk", a concept FMA keeps beside this.
+  FJ2966: "pulmonary arterial trunk",
+  // Their headers say "distal perforating artery".
+  FJ2058: "branch of lateral plantar artery",
+  FJ2064: "branch of lateral plantar artery",
+};
+
+const concepts = new WeakMap<Lists, Map<string, string>>();
 
 /**
- * Every mesh beneath these concepts, is-a classes or part-of wholes,
- * grouped into structures: each mesh named by the concept its header
- * names (else its most specific, the concept with the fewest meshes),
- * and sided by its term, or else by which half of the body it lies in.
+ * Each mesh's own concept, by its file id: the one its header names; for
+ * a header that is empty or names none of the concepts that hold it, the
+ * most specific the is-a list gives it, the one with the fewest meshes
+ * (anatomy.ts's rule), else the part-of list's. On a tie, the longer
+ * term, which names the more specific concept.
  */
-export function structuresUnder(
-  ctx: Context,
-  roots: readonly string[],
-): Structure[] {
-  const { lists, data } = ctx;
-  const els = new Set<string>();
-  for (const root of roots) {
-    const fma = lists.id.get(root);
-    if (fma === undefined) {
-      throw new Error(`BodyParts3D's lists name no "${root}"`);
-    }
-    for (const el of [
-      ...(lists.isa.get(fma) ?? []),
-      ...(lists.partof.get(fma) ?? []),
-    ]) {
-      els.add(el);
+function conceptsOf({ lists, data }: Sources): ReadonlyMap<string, string> {
+  const had = concepts.get(lists);
+  if (had !== undefined) {
+    return had;
+  }
+  const out = new Map<string, string>();
+  for (const [el, term] of Object.entries(NAMED)) {
+    const fma = lists.id.get(term);
+    if (fma !== undefined) {
+      out.set(el, fma);
     }
   }
-  const byMesh = conceptsByMesh(lists);
-  const groups = new Map<string, Structure & { els: string[] }>();
-  for (const el of [...els].sort()) {
-    const h = header(data, el);
-    const own = [...(byMesh.get(el) ?? [])];
-    const named = own.find(
-      (c) => lists.name.get(c)!.toLowerCase() === h.name.toLowerCase(),
-    );
-    const given =
-      named ??
-      own.sort(
-        (a, b) =>
-          (lists.isa.get(a)?.size ?? Infinity) -
-          (lists.isa.get(b)?.size ?? Infinity),
-      )[0];
-    if (given === undefined) {
-      throw new Error(`${el} is in no concept`);
-    }
-    const s = sided(lists.name.get(given)!);
-    const lies: Side | null =
-      h.hi[0]! < MIDLINE + 0.5
-        ? "right"
-        : h.lo[0]! > MIDLINE - 0.5
-          ? "left"
-          : null;
-    // A mesh lies where it lies, whatever its header says: FJ1469M, a
-    // left mirror file, names the right flexor pollicis brevis. It is
-    // then the other side's concept.
-    const side = lies !== null && s.side !== lies ? lies : s.side;
-    const other =
-      s.side !== null && side !== s.side
-        ? lists.id.get(
-            lists.name
-              .get(given)!
-              .replace(new RegExp(`\\b${s.side}\\b`), side!),
-          )
-        : undefined;
-    const fma = other ?? given;
-    const term = lists.name.get(fma)!;
-    const key = `${term}|${side}`;
-    const g = groups.get(key);
-    if (g === undefined) {
-      groups.set(key, {
-        term,
-        kind: s.kind,
-        fma,
-        side,
-        source: "bodyparts3d",
-        found:
-          s.side !== null && side !== s.side
-            ? `header, which says ${s.side}; its mesh lies on the ${side}`
-            : s.side === null && side !== null
-              ? `${named === undefined ? "most specific concept" : "header"}; its ${side} half by where its mesh lies`
-              : named === undefined
-                ? "most specific concept"
-                : "header",
-        els: [el],
-      });
-    } else {
-      g.els.push(el);
-    }
-  }
-  return [...groups.values()];
-}
-
-let meshConcepts: Map<string, Set<string>> | null = null;
-
-/** Every concept that names each mesh, is-a list and part-of. */
-function conceptsByMesh(lists: Lists): Map<string, Set<string>> {
-  if (meshConcepts === null) {
-    meshConcepts = new Map();
-    for (const list of [lists.isa, lists.partof]) {
-      for (const [c, els] of list) {
-        for (const el of els) {
-          const set = meshConcepts.get(el) ?? new Set();
-          set.add(c);
-          meshConcepts.set(el, set);
+  const nameOf = (fma: string) => lists.name.get(fma)!;
+  for (const list of [lists.isa, lists.partof]) {
+    for (const [fma, els] of list) {
+      const term = nameOf(fma).toLowerCase();
+      for (const el of els) {
+        if (!out.has(el) && headerOf(data, el).name.toLowerCase() === term) {
+          out.set(el, fma);
         }
       }
     }
   }
-  return meshConcepts;
+  for (const list of [lists.isa, lists.partof]) {
+    const best = new Map<string, string>();
+    for (const [fma, els] of list) {
+      for (const el of els) {
+        const b = best.get(el);
+        const size = b === undefined ? Infinity : list.get(b)!.size;
+        if (
+          els.size < size ||
+          (els.size === size && nameOf(fma).length > nameOf(b!).length)
+        ) {
+          best.set(el, fma);
+        }
+      }
+    }
+    for (const [el, fma] of best) {
+      if (!out.has(el)) {
+        out.set(el, fma);
+      }
+    }
+  }
+  concepts.set(lists, out);
+  return out;
+}
+
+/**
+ * The side a mesh lies on, by the box its header gives: the one it
+ * reaches farther to, of the middle where the model's halves meet. Null
+ * for one that crosses the middle, by more than half a millimeter or a
+ * tenth of its width.
+ */
+export function lyingSide(data: string, el: string): Side | null {
+  const [lo, hi] = headerOf(data, el).box;
+  const right = MIDLINE - lo[0]!;
+  const left = hi[0]! - MIDLINE;
+  const over = Math.min(right, left);
+  return over > 0.5 || over > 0.1 * (right + left)
+    ? null
+    : left > right
+      ? "left"
+      : "right";
+}
+
+/**
+ * Every structure beneath these concepts, is-a classes or part-of
+ * wholes, in the order of their meshes' ids, none of them misplaced
+ * (anatomy.ts's MISPLACED).
+ */
+export function structuresUnder(
+  ctx: Sources,
+  roots: readonly string[],
+): Structure[] {
+  const { lists, data } = ctx;
+  const own = conceptsOf(ctx);
+  const els = new Set(roots.flatMap((r) => [...meshesOf(lists, r)]));
+  // Each concept's meshes, with the side each lies on.
+  const held = new Map<string, { lies: Side | null; el: string }[]>();
+  for (const el of [...els].sort()) {
+    if (el in MISPLACED) {
+      continue;
+    }
+    let fma = own.get(el)!;
+    const lies = lyingSide(data, el);
+    // A mesh lies where it lies, whatever its header says: FJ1469M, a
+    // left mirror file, names the right flexor pollicis brevis. It is
+    // then the other side's concept.
+    const term = lists.name.get(fma)!;
+    const { side } = sided(term);
+    if (side !== null && lies !== null && side !== lies) {
+      fma = idOf(lists, term.replace(new RegExp(`\\b${side}\\b`), lies));
+    }
+    held.set(fma, [...(held.get(fma) ?? []), { lies, el }]);
+  }
+  const out: Structure[] = [];
+  for (const [fma, meshes] of held) {
+    const term = lists.name.get(fma)!;
+    const { side, kind } = sided(term);
+    const base = {
+      term,
+      kind,
+      fma,
+      source: "bodyparts3d",
+    } as const;
+    const on = (lies: Side) =>
+      meshes.filter((m) => m.lies === lies).map((m) => m.el);
+    const [right, left] = [on("right"), on("left")];
+    const all = meshes.map((m) => m.el);
+    if (side !== null) {
+      const moved = all.some(
+        (el) => sided(lists.name.get(own.get(el)!)!).side !== side,
+      );
+      out.push({
+        ...base,
+        side,
+        lies: side,
+        found: moved
+          ? `the other side's concept; its mesh lies on the ${side}`
+          : "its concept",
+        els: all,
+      });
+    } else if (
+      right.length > 0 &&
+      left.length > 0 &&
+      right.length + left.length === all.length
+    ) {
+      for (const [s, mine] of [
+        ["right", right],
+        ["left", left],
+      ] as const) {
+        out.push({
+          ...base,
+          side: s,
+          lies: s,
+          found: `its concept, for both sides; its ${s} half by where its meshes lie`,
+          els: mine,
+        });
+      }
+    } else {
+      out.push({
+        ...base,
+        side: null,
+        lies:
+          right.length === all.length
+            ? "right"
+            : left.length === all.length
+              ? "left"
+              : null,
+        found: "its concept",
+        els: all,
+      });
+    }
+  }
+  return out.sort((a, b) => (a.els[0]! < b.els[0]! ? -1 : 1));
 }
 
 /** A concept's wholes in the part-of tree, nearest first, by name. */
@@ -266,18 +336,22 @@ export function classesOf(lists: Lists, fma: string): string[] {
   return out;
 }
 
-let parentsOf: Map<string, string[]> | null = null;
+const parentsOf = new WeakMap<Lists, Map<string, string[]>>();
 
-function isaParents(lists: Lists): Map<string, string[]> {
-  if (parentsOf === null) {
-    parentsOf = new Map();
-    for (const [p, kids] of lists.kids) {
-      for (const k of kids) {
-        parentsOf.set(k, [...(parentsOf.get(k) ?? []), p]);
-      }
+/** Each concept's is-a parents, by FMA id. */
+export function isaParents(lists: Lists): ReadonlyMap<string, string[]> {
+  const had = parentsOf.get(lists);
+  if (had !== undefined) {
+    return had;
+  }
+  const out = new Map<string, string[]>();
+  for (const [p, kids] of lists.kids) {
+    for (const k of kids) {
+      out.set(k, [...(out.get(k) ?? []), p]);
     }
   }
-  return parentsOf;
+  parentsOf.set(lists, out);
+  return out;
 }
 
 /**
@@ -295,7 +369,7 @@ export function partOf(
   if (of.length === 0) {
     throw new Error(`${key}: no structure`);
   }
-  const els = of.flatMap((s) => s.els ?? []);
+  const els = of.flatMap((s) => s.els);
   const nodes = of.flatMap((s) => (s.node === undefined ? [] : [s.node]));
   const fma = [...new Set(of.flatMap((s) => (s.fma === null ? [] : [s.fma])))];
   return {
@@ -394,188 +468,55 @@ export function modelStructures(data: string, model: string): Structure[] {
         kind,
         fma: null,
         side,
+        lies,
         source: "hra" as const,
         found: `node ${n.name}${n.parent === null ? "" : `, under ${n.parent}`}${side !== named ? `, which lies on the body's ${side}` : ""}`,
+        els: [],
         model,
         node: n.name,
       };
     });
 }
 
+// ----- A part's meshes --------------------------------------------------------------
+
 /**
- * Each label's FMA concept, by its exact label in FMA (EBI's OLS), kept
- * in --data's fma-search.json so a figure asks once; null for none.
+ * BodyParts3D's meshes a spec's part draws on a side, or on both for
+ * null: those it names, or its concepts', as anatomy.ts finds them.
  */
-export async function fmaByLabel(
-  data: string,
-  labels: readonly string[],
-): Promise<Map<string, string | null>> {
-  const file = path.join(data, "fma-search.json");
-  const kept = new Map<string, string | null>(
-    fs.existsSync(file)
-      ? Object.entries(
-          JSON.parse(fs.readFileSync(file, "utf8")) as Record<
-            string,
-            string | null
-          >,
-        )
-      : [],
-  );
-  for (const label of labels) {
-    if (kept.has(label)) {
-      continue;
-    }
-    const res = await fetch(
-      `https://www.ebi.ac.uk/ols4/api/search?q=${encodeURIComponent(label)}&ontology=fma&exact=true&fieldList=label,obo_id`,
-    );
-    const body = res.ok
-      ? ((await res.json()) as {
-          response?: { docs?: { label: string; obo_id: string }[] };
-        })
-      : {};
-    const doc = (body.response?.docs ?? []).find(
-      (d) => d.label.toLowerCase() === label.toLowerCase(),
-    );
-    kept.set(label, doc === undefined ? null : doc.obo_id.toUpperCase());
+export function meshesOfPart(
+  lists: Lists,
+  p: PartSpec,
+  side: Side | null,
+): string[] {
+  const { elements } = p;
+  if (elements !== undefined) {
+    return [
+      ...(side !== null && "right" in elements
+        ? elements[side]
+        : bothSides(elements)),
+    ];
   }
-  fs.writeFileSync(
-    file,
-    `${JSON.stringify(Object.fromEntries([...kept].sort(([a], [b]) => a.localeCompare(b))), null, 2)}\n`,
-  );
-  return kept;
-}
-
-// ----- Laterality -------------------------------------------------------------------
-
-interface Tris {
-  readonly v: number[][];
-  readonly t: number[][][];
-}
-
-function trisOf(data: string, el: string): Tris {
-  const lines = fs
-    .readFileSync(
-      path.join(data, "bp3d-isa", "isa_BP3D_4.0_obj_99", `${el}.obj`),
-      "utf8",
+  const els = (p.concepts ?? [])
+    .flatMap((c) =>
+      (side === null ? (["right", "left"] as const) : [side]).map((s) =>
+        c.replaceAll("{side}", s),
+      ),
     )
-    .split("\n");
-  const v = lines
-    .filter((l) => l.startsWith("v "))
-    .map((l) => l.trim().split(/\s+/).slice(1).map(Number));
-  const t = lines
-    .filter((l) => l.startsWith("f "))
-    .flatMap((l) => {
-      const f = l
-        .trim()
-        .split(/\s+/)
-        .slice(1)
-        .map((x) => Number(x.split("/")[0]) - 1);
-      return f
-        .slice(1, -1)
-        .map((_, k) => [v[f[0]!]!, v[f[k + 1]!]!, v[f[k + 2]!]!]);
-    });
-  return { v, t };
+    .flatMap((c) => (lists.id.has(c) ? [...meshesOf(lists, c)] : []));
+  return [...new Set(els)].filter((el) => !(el in MISPLACED));
 }
-
-/**
- * How near a left structure is to its right mirrored: each left vertex
- * reflected across the plane midway between the two (x = c, fitted from
- * their means), and its distance to the right's surface. A mirror
- * remeshed lies within a few tenths of a millimeter all over; two sides
- * modeled apart lie millimeters apart in places. Exact vertices miss a
- * mirror remeshed, or one about the model's own midline (−0.66 mm), not
- * x = 0. Returns the median and the 90th percentile, in millimeters,
- * capped at 3.
- */
-export function mirrorStat(
-  data: string,
-  right: readonly string[],
-  left: readonly string[],
-): { c: number; median: number; p90: number } {
-  const r = right.map((el) => trisOf(data, el));
-  const l = left.map((el) => trisOf(data, el));
-  const rv = r.flatMap((m) => m.v);
-  const lv = l.flatMap((m) => m.v);
-  const mean = (vs: number[][]) =>
-    vs.reduce((a, p) => a + p[0]!, 0) / vs.length;
-  const c = (mean(rv) + mean(lv)) / 2;
-  const W = 3;
-  const cell = (x: number) => Math.floor(x / W);
-  const grid = new Map<string, number[][][]>();
-  for (const t of r.flatMap((m) => m.t)) {
-    const lo = [0, 1, 2].map((i) => cell(Math.min(...t.map((p) => p[i]!)) - W));
-    const hi = [0, 1, 2].map((i) => cell(Math.max(...t.map((p) => p[i]!)) + W));
-    for (let x = lo[0]!; x <= hi[0]!; x++) {
-      for (let y = lo[1]!; y <= hi[1]!; y++) {
-        for (let z = lo[2]!; z <= hi[2]!; z++) {
-          const k = `${x},${y},${z}`;
-          const list = grid.get(k) ?? [];
-          list.push(t);
-          grid.set(k, list);
-        }
-      }
-    }
-  }
-  const step = Math.max(1, Math.floor(lv.length / 3000));
-  const ds = lv
-    .filter((_, i) => i % step === 0)
-    .map((p) => {
-      const q = [2 * c - p[0]!, p[1]!, p[2]!];
-      let best = W;
-      for (const t of grid.get(
-        `${cell(q[0]!)},${cell(q[1]!)},${cell(q[2]!)}`,
-      ) ?? []) {
-        best = Math.min(best, toTriangle(q, t[0]!, t[1]!, t[2]!));
-      }
-      return best;
-    })
-    .sort((a, b) => a - b);
-  return {
-    c,
-    median: ds[Math.floor(ds.length / 2)]!,
-    p90: ds[Math.floor(ds.length * 0.9)]!,
-  };
-}
-
-/**
- * A pair is the other's mirror where nine-tenths of the left lies within
- * half a millimeter of the right reflected: closer than two sides of a
- * body modeled apart (BodyParts3D's tibias, 1.3 mm; its testes, below).
- */
-export const MIRRORED = 0.5;
 
 // ----- The census -------------------------------------------------------------------
 
-/** A part's meshes, both sides' where it gives them by side. */
-export function elementsOf(p: PartSpec): readonly string[] {
-  const e = p.elements;
-  return e === undefined ? [] : "right" in e ? [...e.right, ...e.left] : e;
-}
-
-/** A part's model nodes, both sides' where it gives them by side. */
-export function nodesOf(p: PartSpec): readonly string[] {
-  const n = p.nodes;
-  return n === undefined ? [] : "right" in n ? [...n.right, ...n.left] : n;
-}
-
-/** What a figure's part draws, as the census's structures: by mesh and by node. */
-function drawsOf(spec: FigureSpec): { els: Set<string>; nodes: Set<string> } {
-  return {
-    els: new Set(spec.parts.flatMap(elementsOf)),
-    nodes: new Set(spec.parts.flatMap(nodesOf)),
-  };
-}
-
 export interface CensusRow {
   readonly structure: Structure;
+  /** The figures that draw it. */
   readonly figures: readonly string[];
+  /** Why none does, where none does; null for no reason given. */
   readonly why: string | null;
 }
 
-/**
- * Each structure with the figures that draw it, or why none does. A
- * node is drawn where a part names it or a node above it.
- */
 /**
  * What a reason's pattern is tested against: the term, with the side
  * where the term does not say it ("external intercostal muscle (left)",
@@ -587,49 +528,58 @@ function subjectOf(s: Structure): string {
     : s.term;
 }
 
+/**
+ * Each structure with the figures that draw it, of any system, or why
+ * none does. A node is drawn where a part names it or a node above it.
+ * The faint skeleton behind an organ's figure (`context`) draws nothing.
+ */
 export function censusOf(
   system: System,
   structures: readonly Structure[],
-  figures: readonly Figure[],
-  data: string,
+  figures: readonly { readonly name: string; readonly spec: FigureSpec }[],
+  { lists, data }: Sources,
 ): CensusRow[] {
-  const draws = figures.map((f) => ({ name: f.name, ...drawsOf(f.spec) }));
+  const draws = figures.map(({ name, spec }) => ({
+    name,
+    from: new Set(
+      spec.parts
+        .filter((p) => p.system !== "context")
+        .flatMap((p) => [
+          ...meshesOfPart(lists, p, null),
+          ...bothSides(p.nodes),
+        ]),
+    ),
+    hidden: new Set(spec.hidden),
+  }));
   const above = new Map<string, string[]>();
   for (const model of new Set(
     structures.flatMap((s) => (s.model === undefined ? [] : [s.model])),
   )) {
-    const nodes = modelNodes(data, model);
-    for (const n of nodes) {
-      const chain: string[] = [];
-      let at: string | null = n.name;
-      while (at !== null) {
+    const parent = new Map(
+      modelNodes(data, model).map((n) => [n.name, n.parent]),
+    );
+    for (const name of parent.keys()) {
+      const chain = [name];
+      for (let at = parent.get(name); at != null; at = parent.get(at)) {
         chain.push(at);
-        at = nodes.find((m) => m.name === at)?.parent ?? null;
       }
-      above.set(n.name, chain);
+      above.set(name, chain);
     }
   }
-  return structures.map((s) => {
-    const fs_ = draws
-      .filter((d) =>
-        s.node !== undefined
-          ? (above.get(s.node) ?? [s.node]).some((n) => d.nodes.has(n))
-          : (s.els ?? []).some((el) => d.els.has(el)),
-      )
-      .map((d) => d.name);
-    // Drawn in a figure, but hidden there behind other parts.
-    const behind = figures
-      .filter((f) =>
-        (s.els ?? []).some((el) => (f.spec.hidden ?? []).includes(el)),
-      )
-      .map((f) => f.name);
+  return structures.map((structure) => {
+    const { node } = structure;
+    const from = node === undefined ? structure.els : above.get(node)!;
+    const within = (key: "from" | "hidden") =>
+      draws.filter((d) => from.some((x) => d[key].has(x))).map((d) => d.name);
+    const drawn = within("from");
+    const behind = within("hidden");
     const why =
-      fs_.length > 0
+      drawn.length > 0
         ? null
-        : (system.leftOut.find(([re]) => re.test(subjectOf(s)))?.[1] ??
+        : (system.leftOut.find(([re]) => re.test(subjectOf(structure)))?.[1] ??
           (behind.length > 0
             ? `hidden behind other parts in ${behind.join(", ")}`
             : null));
-    return { structure: s, figures: fs_, why };
+    return { structure, figures: drawn, why };
   });
 }

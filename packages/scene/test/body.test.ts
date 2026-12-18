@@ -12,7 +12,7 @@ import {
   shifted,
   transformOf,
 } from "../scripts/anatomy.ts";
-import type { Lists } from "../scripts/skeleton.ts";
+import type { Lists } from "../scripts/bodyparts3d.ts";
 import { nodeTerm, structuresUnder } from "../scripts/body/common.ts";
 import { wholeOf } from "../scripts/body/muscles.ts";
 import { cordLevel } from "../scripts/body/nervous.ts";
@@ -33,7 +33,7 @@ function read(name: string): FigureDrawing {
   return asset(name).body;
 }
 
-/** The figures scripts/body.ts makes. */
+/** The figures whose parts scripts/body/'s systems list; keyed.test.ts has the others. */
 const FIGURES = {
   nervous: [
     "brain_lobes",
@@ -521,6 +521,11 @@ void suite("the systems' generator", () => {
     obj("E4", "Left putamen", 10, 30);
     // Its header says left; it lies on the right.
     obj("E5", "Left putamen", -30, -10);
+    // No header name: the most specific concept, by the fewest meshes.
+    obj("E6", "", -0.9, 0.9);
+    // Two meshes, one across the middle: one structure, unpaired.
+    obj("E7", "Vein", 5, 9);
+    obj("E8", "Vein", -4, 9);
     const names: [string, string][] = [
       ["F1", "segment of neuraxis"],
       ["F2", "cerebellum"],
@@ -528,6 +533,8 @@ void suite("the systems' generator", () => {
       ["F4", "segment of metencephalon"],
       ["F5", "left putamen"],
       ["F6", "right putamen"],
+      ["F7", "pineal body"],
+      ["F8", "vein"],
     ];
     const lists: Lists = {
       name: new Map(names),
@@ -535,25 +542,29 @@ void suite("the systems' generator", () => {
       kids: new Map([["F1", ["F2", "F4", "F5", "F6"]]]),
       wholes: new Map(),
       isa: new Map([
-        ["F1", new Set(["E1", "E2", "E3", "E4", "E5"])],
+        ["F1", new Set(["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8"])],
         ["F2", new Set(["E1", "E2"])],
         // A tie on "most specific": the header names the pons.
         ["F4", new Set(["E3"])],
         ["F3", new Set(["E3"])],
         ["F5", new Set(["E4", "E5"])],
         ["F6", new Set()],
+        ["F7", new Set(["E6"])],
+        ["F8", new Set(["E7", "E8"])],
       ]),
       partof: new Map(),
     };
     const got = structuresUnder({ lists, data }, ["segment of neuraxis"]);
     assert.deepEqual(
-      got.map((s) => [s.term, s.side, s.fma, s.els]),
+      got.map((s) => [s.term, s.side, s.lies, s.fma, s.els]),
       [
-        ["cerebellum", "left", "F2", ["E1"]],
-        ["cerebellum", "right", "F2", ["E2"]],
-        ["pons", "right", "F3", ["E3"]],
-        ["left putamen", "left", "F5", ["E4"]],
-        ["right putamen", "right", "F6", ["E5"]],
+        ["cerebellum", "left", "left", "F2", ["E1"]],
+        ["cerebellum", "right", "right", "F2", ["E2"]],
+        ["pons", null, "right", "F3", ["E3"]],
+        ["left putamen", "left", "left", "F5", ["E4"]],
+        ["right putamen", "right", "right", "F6", ["E5"]],
+        ["pineal body", null, null, "F7", ["E6"]],
+        ["vein", null, null, "F8", ["E7", "E8"]],
       ],
     );
   });
