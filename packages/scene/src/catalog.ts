@@ -294,6 +294,7 @@ export const ASSET_PROPS: Readonly<Record<string, string>> = {
   Antibody: "asset",
   ImmuneResponse: "asset",
   KillerTCell: "asset",
+  Plasmodium: "asset",
   Feather: "asset",
   Gill: "asset",
   Virus: "asset",

@@ -296,6 +296,12 @@ export const MOTION_WORDS: Readonly<
       "kill kills killing attack attacks destroy apoptosis die dies death",
     ],
   ],
+  Plasmodium: [
+    [
+      "infect",
+      "infect infects infection invade invades invasion enter enters burst bursts multiply multiplies",
+    ],
+  ],
   Gill: [
     ["breathe", "breathe breathes pump pumping gulp"],
     ["exchange", "exchange exchanging countercurrent"],
@@ -512,6 +518,7 @@ export const SPECIES_MOTIONS: Readonly<
   pig: ["Quadruped", 0, 1, 6, 7, 8],
   plains_zebra: ["Quadruped", 0, 1, 2, 6, 7, 8],
   plant_cell: ["Cell", 12, 13],
+  plasmodium_falciparum: ["Plasmodium", 0],
   platypus: ["Monotreme", 0, 1, 2, 4],
   polar_bear: ["Quadruped", 0, 1, 2, 6, 7, 8],
   purple_sea_urchin: ["Echinoderm", 0, 1, 3],

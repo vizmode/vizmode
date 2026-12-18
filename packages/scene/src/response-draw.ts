@@ -20,6 +20,7 @@ import {
   dots,
   facets,
   mid,
+  parted,
   put,
   putAll,
   ramp,
@@ -148,25 +149,6 @@ const SECOND: readonly (readonly Vec[])[] = [
 ];
 
 const within = (a: Vec, b: Vec, t: number): Vec => mid(a, b, t);
-
-/** A cell's place as it and its sisters part from the one they were. */
-function parted(k: number, from: Vec, to: readonly Vec[], t: number): Vec {
-  // Three divisions, each halving who is with it.
-  let at = from;
-  let mates = to.length;
-  for (let g = 0; g < 4 && mates > 1; g++) {
-    const next = Math.ceil(mates / 2);
-    const block = Math.floor(k / next) * next;
-    const all = to.slice(block, block + next);
-    const middle: Vec = [
-      all.reduce((s, p) => s + p[0], 0) / all.length,
-      all.reduce((s, p) => s + p[1], 0) / all.length,
-    ];
-    at = within(at, middle, ramp(t, g * 0.25, g * 0.25 + 0.36));
-    mates = next;
-  }
-  return within(at, to[k]!, ramp(t, 0.75, 1));
-}
 
 export function cellsAt(t: number): Cell[] {
   const out: Cell[] = [];

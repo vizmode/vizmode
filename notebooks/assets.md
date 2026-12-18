@@ -3606,29 +3606,29 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 348 things a child (132), a school student (135), a biology student (47), a farmer (21) and a pet owner (13) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 354 things a child (133), a school student (138), a biology student (49), a farmer (21) and a pet owner (13) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 74 | 273 |
+| found first, with every part and motion | 74 | 280 |
 | found, but not first | 22 | 12 |
 | drawn, but not found | 16 | 10 |
 | drawn, but without a part or a motion asked of it | 37 | 14 |
-| not drawn | 199 | 39 |
+| not drawn | 205 | 38 |
 
-Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below), eleven for how DNA is packed ("how DNA fits in a nucleus", below), eight for a cell in salt water and in fresh ("a whole cell in salt water and in fresh", below) and eight for killer T cells ("a killer T cell and an infected cell", below), each before what it asks for was drawn. One of the 273 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
+Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below), eleven for how DNA is packed ("how DNA fits in a nucleus", below), eight for a cell in salt water and in fresh ("a whole cell in salt water and in fresh", below), eight for killer T cells ("a killer T cell and an infected cell", below) and six for malaria ("a malaria parasite in a red cell", below), each before what it asks for was drawn. One of the 280 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 273.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 93 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, seven about viruses, four about the membrane, five about genes, four about antibodies, four about how DNA is packed, four about a cell in salt water and in fresh and four about killer T cells, each written before what it asks for was drawn:
+**How far to trust the 280.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 96 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, seven about viruses, four about the membrane, five about genes, four about antibodies, four about how DNA is packed, four about a cell in salt water and in fresh, four about killer T cells and three about malaria, each written before what it asks for was drawn:
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 23 | 68 |
+| found first, with every part and motion | 23 | 71 |
 | found, but not first | 5 | 13 |
 | drawn, but not found | 2 | 4 |
 | drawn, but without a part or a motion asked of it | 16 | 8 |
-| not drawn | 47 | 0 |
+| not drawn | 50 | 0 |
 
-That is 73% found first, against 78% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 45 in 93, against 199 in 348. (One of the 45 came by the same later change to the search.)
+That is 74% found first, against 79% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 48 in 96, against 206 in 354. (One of the 48 came by the same later change to the search.)
 
 **Search.** Most of what was drawn and not found was said in words no entry held.
 
@@ -3702,7 +3702,7 @@ Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach 
 | Needs | Would draw | Asked of it |
 | --- | --- | --- |
 | A bird's wing on a body with a long bony tail, teeth and clawed hands | Archaeopteryx | 1 |
-| Two cells more on Cell's form (below) | euglena, plasmodium | 2 |
+| One cell more on Cell's form (below) | euglena | 1 |
 | More viruses on Virus's forms (below), and a rod of RNA and protein | lambda phage; rabies, Ebola; tobacco mosaic virus | 4 |
 | A firefly's and a cockroach's broad pronotum, over the head; a cricket's wings, flat on its back, with the file and scraper it sings with; a mantis's raised foreleg | firefly, cockroach; cricket; mantis | 4 |
 | A small round body: a tick, all one piece; an aphid | tick, aphid | 2 |
@@ -4739,3 +4739,64 @@ _Judged, with no source found:_ eleven MHC molecules to a cell, five of them wit
 **Measured.** Seven of the eight are found first, and so is the one that chose this. "How does my body fight a cell with a virus inside" finds four viruses. All four held out are found first; they were seen each time the measure ran, and nothing was changed for them.
 
 **Left out.** How a killer T cell is made ready, by a dendritic cell and a helper T cell. Its other way to kill, by the Fas receptor. Natural killer cells, which kill the same way and look for a cell with too little MHC class I, where a virus has kept it down. The cells that take the pieces in; the neutrophil's `engulf` shows one eating. Cancer cells, which it kills in the same way.
+
+## 2026-12-18: a malaria parasite in a red cell (#240 step 7)
+
+`Plasmodium` (`scene/src/plasmodium.ts`, drawn in `malaria-draw.ts`) is a malaria parasite's life in the blood. It has one asset, `plasmodium_falciparum`.
+
+**What chose it.** "Malaria parasite life cycle" was one of the first questions asked, and nothing drew it. Six questions were added to the measure and three to those held out, before it was drawn: what malaria does to the blood, how the parasite gets in, why the fever comes back every two days, its stages by name, its pigment. The old question asked for a part `merozoite` and a count `stage`; it asks for `merozoites` and `infect`, the names the drawing has.
+
+**A component of its own, and not a form of Cell.** It had been put down as one cell more on Cell's form. Its subject is one cell living inside another, and its shape at each step is its stage and not its build.
+
+**One count,** `infect`, the word a virus's has, at rest on whole numbers:
+
+| | | hours |
+|---|---|---|
+| 0 | a merozoite in the blood, among red cells | |
+| 1 | it holds one, its narrow end to it | |
+| 2 | a ring, in a vacuole of the cell's own membrane | to about 24 |
+| 3 | a trophozoite, with pigment in its food vacuole | from about 24 |
+| 4 | a schizont, in 16 merozoites | to 48 |
+| 5 | the cell has burst, and six of them hold the next cells | |
+
+The last is the first again for each of the six, which is how one becomes a fever.
+
+**It is a cell, and is drawn as one:** a nucleus of its own, which the red cell round it has not. The nucleus divides to 2, 4, 8 and 16 before the rest of the parasite does. A test counts them.
+
+**It goes in through the membrane and not through a hole in it.** The cell's edge is pushed in round the merozoite, closes behind it, and what closed is the vacuole it lies in.
+
+**All to one scale.** The red cell is 7.5 micrometers, the merozoite 1.5, the schizont 6, the pigment's crystals 160 nanometers long. This is the first of these drawings in which nothing that matters had to be made larger to be seen. A test holds the three sizes.
+
+**The cell bursts,** as a killer T cell's target doesn't, and each guide points to the other. The vacuole's membrane goes first, then the cell's opens at one place and curls back.
+
+**Cited.**
+
+| what | source |
+|---|---|
+| a merozoite 1.5 micrometers by 1, its rhoptries, its narrow end turned to the cell, the vacuole; 16 to 18 to a schizont; knobs; 48 hours, in step | Wikipedia, "Plasmodium falciparum" |
+| up to 80% of the hemoglobin eaten; the heme packed into brown crystals 100 to 200 nanometers long in the food vacuole | Wikipedia, "Hemozoin" |
+| 1.2 to 1.5 micrometers as a merozoite, about 6 as a schizont; a ring hollowed on both faces | Rudlaff et al., _PLoS Pathogens_, 2020 (an excerpt) |
+| pigment first seen at 24 hours, and the trophozoite with it | Grüring et al., _Nature Communications_, 2011 (an excerpt) |
+| the vacuole's membrane first and then the cell's | Hale et al., _PNAS_, 2017 (its abstract) |
+| the membrane curling back from its opening | Abkarian et al., _Blood_, 2011 (as later papers tell it) |
+| fever and chills as many cells burst at once, every 2 days in most kinds; gametocytes taken up by a mosquito | OpenStax, _Microbiology_, 25.4 |
+| the mosquito's sporozoites, and 5 to 25 days in the liver without symptoms | Wikipedia, "Malaria" |
+
+The cycle is 48 hours in the books, and was 52.7 as filmed (Grüring et al.). The guide says about 48.
+
+**Out of scale,** and the guide says so: the red cell's edge and its knobs are too thick, 120 dots stand for its hemoglobin, and 16 merozoites lie flat where in life they are a ball.
+
+_Judged, with no source found:_ a ring 2 micrometers across and a trophozoite 4.2; where in the cell each lies; that the nuclei divide all together, which in life they don't quite; how many knobs; how wide the cell opens; that six of the 16 find a cell at once; and every color. Blue for the parasite and purple for its nucleus are what the usual stain gives.
+
+**What read wrong, and the fix.**
+
+- _Merozoites lay over each other_ in the schizont, eleven round and five within, their outlines crossing. Twelve round and four within each have room.
+- _A merozoite had a kink at its middle,_ where one curve gave way to another. One curve makes it.
+- _Merozoites that had found the next cells lay over the burst one's lips._ They hold the far side.
+- _The pigment was lost on the dark theme._ It is brown.
+
+**Cost.** At most 20 marks, and 11 parts with a name, against the animal cell's 522 and 24.
+
+**Measured.** All six are found first, and so is the one asked at the start. All three held out are too; they were seen each time the measure ran, and nothing was changed for them.
+
+**Left out.** The mosquito and the liver, which the guide says come first. Gametocytes. The cell sticking to a vessel's wall by its knobs, which is what makes this kind the most dangerous. What sickle cells change.

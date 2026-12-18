@@ -47,6 +47,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Antibody: "cell",
   ImmuneResponse: "cell",
   KillerTCell: "cell",
+  Plasmodium: "cell",
   Virus: "virus",
   Feather: "feather",
   Gill: "gill",
@@ -74,7 +75,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Chromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Virus", "Feather", "Gill" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Chromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Virus", "Feather", "Gill" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -762,6 +763,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Antibody: ["class", "colors"],
   ImmuneResponse: ["first", "curve", "colors"],
   KillerTCell: ["colors"],
+  Plasmodium: ["colors"],
   Feather: ["form", "color"],
   Gill: ["color"],
   Virus: [
@@ -2828,6 +2830,19 @@ export const PLAN_PARTS: Readonly<
     ["nuclei", "nuclei"],
     ["mitochondria", "mitochondria"],
   ],
+  Plasmodium: [
+    ["redCell", "red blood cell"],
+    ["otherCells", "other red blood cells"],
+    ["hemoglobin", "hemoglobin"],
+    ["parasite", "parasite (a ring, then a trophozoite, then a schizont)"],
+    ["merozoites", "merozoites"],
+    ["nuclei", "nuclei"],
+    ["rhoptries", "rhoptries (they open the way into a cell)"],
+    ["vacuole", "parasitophorous vacuole (it lies in this)"],
+    ["foodVacuole", "food vacuole"],
+    ["hemozoin", "hemozoin crystals (its dark waste)"],
+    ["knobs", "knobs"],
+  ],
   Feather: [
     ["quill", "quill (calamus, the hollow foot of the shaft)"],
     ["shaft", "shaft (rachis)"],
@@ -2939,7 +2954,13 @@ const CELL_TERMS: Readonly<
   smoothER: "GO:0005790",
   ribosomes: "GO:0005840",
   golgi: "GO:0005794",
-  vacuole: { plasmodesmata: "GO:0042807", "": "GO:0000324" },
+  vacuole: {
+    plasmodesmata: "GO:0042807",
+    hemozoin: "GO:0020003",
+    "": "GO:0000324",
+  },
+  foodVacuole: "GO:0020020",
+  rhoptries: "GO:0020008",
   tonoplast: "GO:0005774",
   contractileVacuoles: "GO:0000331",
   foodVacuoles: "GO:0045335",
@@ -3262,6 +3283,7 @@ export const PLAN_SHOWS: Readonly<
   Antibody: [{ bind: 0.5 }, { class: "IgM" }],
   ImmuneResponse: [{ respond: 1 }, { respond: 3 }],
   KillerTCell: [2, 3, 4].map((kill) => ({ kill })),
+  Plasmodium: [2, 3, 4, 5].map((infect) => ({ infect })),
   Feather: [{ closeup: true }, { zip: 2 }],
   Gill: [{ view: "arch" }, { view: "filament" }, { view: "lamella" }],
   Virus: [

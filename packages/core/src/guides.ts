@@ -466,7 +466,7 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "immunity",
     when: "an antibody and what it binds; how B cells make antibodies at a first meeting with a germ or a vaccine, and why the second response is faster and larger; a killer T cell finding an infected cell and killing it",
-    holds: "antibodies, how a vaccine leaves memory, and killer T cells",
+    holds: "antibodies, vaccines and killer T cells",
     sections: ["IMMUNITY"],
     components: ["Antibody", "ImmuneResponse", "KillerTCell"],
   },
@@ -476,6 +476,13 @@ const FIGURE_PARTS: readonly Part[] = [
     holds: "viruses, and how one infects a cell",
     sections: ["VIRUSES"],
     components: ["Virus"],
+  },
+  {
+    name: "malaria",
+    when: "a malaria parasite in the blood: a merozoite getting into a red cell, growing on its hemoglobin as a ring and a trophozoite, dividing into many, and bursting the cell; why the fever comes back",
+    holds: "malaria in a red cell",
+    sections: ["MALARIA"],
+    components: ["Plasmodium"],
   },
   // Plant's props and what every form shares on one page, its forms by
   // habit on three, as one asking for a plant thinks of it.
@@ -1538,6 +1545,7 @@ PITFALLS
       "Antibody",
       "ImmuneResponse",
       "KillerTCell",
+      "Plasmodium",
       "Virus",
       "Feather",
       "Gill",
@@ -1896,6 +1904,17 @@ The cell stays where it is from 0 to 4, and the frame is the same at every step,
 Say how far out of scale it is. Alone, its outline, spikes and shell keep their measured sizes, a nanometer the same all through, and fewer of some parts are drawn. Beside its cell it is far too large, or it would be a speck: T4 twice, HIV 9 times, the flu 17, an adenovirus 21 and a coronavirus 23. A coronavirus is about 90 nanometers across and the cell it is drawn with 15 micrometers, so 170 of them would cross it. Few leave here of the many that do in life: from a bacterium, 100 to 150 phages.
 "host" is the cell ("size" in micrometers), "life" how it enters, where it is copied and how it leaves, for a virus built here: "spikes" [{"part": "spikes", "shape": "club", "count": 26, "length": 20, "color": "red"}] counts them over the whole of it, in nanometers, as "size" is.
 Parts: cut "virus.capsid", "virus.envelope", "virus.dna" or "virus.rna", "virus.spikes" (the flu's are "virus.hemagglutinin" and "virus.neuraminidase"), "virus.nucleocapsid", "virus.matrix", "virus.membraneProtein", "virus.envelopeProtein", "virus.ionChannels", "virus.polymerase", "virus.reverseTranscriptase", "virus.integrase", "virus.protease"; an adenovirus's "hexons", "pentonBases", "fibers", "coreProteins"; a phage's "tail", "sheath", "tube", "baseplate", "tailFibers", "shortFibers", "collar", "whiskers"; infecting "virus.virus", "virus.receptors", "virus.endosome", "virus.genomeCopies", "virus.messages", "virus.proteins", "virus.copies", "virus.vesicles", "virus.shed", "virus.viralDna", "virus.provirus", "virus.hostMembrane", "virus.hostNucleus", "virus.hostDna", "virus.hostRibosomes", "virus.hostCytoplasm", "virus.hostWall". A part is named only while it is drawn.
+
+MALARIA
+Plasmodium draws a malaria parasite, Plasmodium falciparum, through its life in a red blood cell, seen face on and through, as on a slide. The parasite is not a virus and not a bacterium: it is a cell, with a nucleus of its own, living inside another cell, which has none.
+"infect" is one count, at rest on whole numbers: 0 a merozoite in the blood, among red cells; 1 it holds one, its narrow end to it; 2 it is in, a ring, since it is thinnest in its middle, lying in a vacuole made of the cell's own membrane; 3 a trophozoite, grown on the cell's hemoglobin, the dark crystals of hemozoin in its food vacuole; 4 a schizont, which has divided its nucleus again and again and then itself, into 16 merozoites; 5 the cell has burst, and some of them hold the next cells, which is 1 again for each. One step a line tells it; go over 1 to 2, the way in, and 4 to 5, the bursting, slowly.
+  {"add": {"id": "mal", "use": "Plasmodium", "props": {"asset": "plasmodium_falciparum", "infect": {"$": "n"}}}}
+  {"animate": "n", "from": 0, "to": 1, "at": "finds", "over": "line"}
+What it eats: up to 80% of the cell's hemoglobin. The iron-bearing part would poison it, and it packs that into hemozoin, the dark pigment a doctor looks for; so the cell pales as the parasite grows.
+Why the fever comes back: the parasites keep nearly the same time, so a great many cells burst at once, about every 48 hours, and fever comes with each bursting. Ring to trophozoite is at about 24 hours. One becomes 16 to 18, and each needs a new cell, so red cells are lost faster than they are made. Here the cell does burst; a cell killed by a killer T cell doesn't (figures/immunity).
+Say what comes before and after, which isn't drawn. A mosquito's bite puts the parasite in the blood as a sporozoite; it goes to the liver and multiplies there, without symptoms, for days; only then do merozoites come into the blood. Some parasites in red cells become gametocytes in place of dividing, and a mosquito that bites takes those up.
+Scale: all is to one scale, the red cell 7.5 micrometers across, a merozoite 1.5 long, the schizont 6; but the cell's edge and its knobs are thicker than in life, and 120 dots stand for hundreds of millions of hemoglobin molecules. 16 merozoites are laid out flat where in life they are a ball.
+Parts: "mal.redCell", "mal.otherCells", "mal.hemoglobin", "mal.nuclei", and at their steps "mal.merozoites" and their "mal.rhoptries" (0, 1, 4, 5), "mal.parasite" (2, 3), "mal.vacuole" (2 to 4), "mal.foodVacuole" (3, 4), "mal.hemozoin" (from 3), "mal.knobs" (from 3). Anchors "parasite", "cell", "entry", "opening", "next".
 
 PLANTS
 Plant draws a plant from its growth form ("form") and the organs every plant shares: root, stem, leaf, flower, fruit and seed. The forms come by habit, each with a page on what it draws, its stages and what it is cut through: herbs, grasses (the cereals), ferns, mosses, the snap trap and the climbing vine with its pitchers on figures/herbs; trees, conifers, shrubs and the pseudostem herb on figures/trees; cacti, rosettes, epiphytes, water plants and the kelp, a brown alga and no plant, on figures/succulents-water. Read this page, for what every form shares, then the form's. A species is a few measures of each organ, from the floras: a leaf's length, width, base, apex, margin and veins, simple or compound with leaflets, tendrils and stipules; a flower's type (cup, head, pea, catkin or urn), its parts and colors; the fruit (capsule, achenes, pod, acorn, berry, hip or grain), the seed and how it germinates (epigeal, lifting its seed leaves into the light; hypogeal, leaving them underground; or from a bulb); the root (taproot, fibrous or bulb), and a tree's trunk and crown. Counts, at rest on whole numbers: "grow" takes a plant from seed (0) to its root out (1), its shoot up (2), its first leaves (3), leafy (4), in flower (5) and in fruit (6), each form by its own stages; and while a plant is too small to see in its grown frame a lens beside it shows its seed and seedling up close, until the shoot is up; a part is named only while it is drawn to read, and a label to one not drawn yet is refused with the stage it shows at; "days" turns the plant through days, midday on each whole number, and a flower that "closes" shuts each night; "sway" bends it in a gust ("wind", 0 to 1, how hard); "light" (-1 left, 0 above, 1 right) turns a herb's or a grass's leaves to face a light and bends its top toward it; "year" takes a tree or a shrub through its year from midsummer, a deciduous one tinting, dropping its leaves, bare in winter and leafing out in spring, or name a "season". "open" (0 to 1) opens a flower (a catkin has nothing to open, and refuses it), "wilt" (0 to 1) wilts it, its leaves hanging and folding; moods: day, night (its flowers closed), wilted. "roots": true cuts the soil away to show the roots, a bulb or the nodules on them. "organ" draws one organ alone up close: a leaf, a flower, a fruit or a seed, and a seed's "grow" from 0 to 3 germinates it. "section": true with an organ cuts it, magnified: a leaf across to its cuticle, epidermis, palisade, spongy mesophyll and air spaces, a vein's xylem and phloem in their sheath, the stomata and their guard cells; a herb's stem across to its ring of vascular bundles round the pith, a tree's trunk to its bark, cambium, sapwood, heartwood, rings and rays, cut young enough that its rings read at their measured width, twenty at most; a flower down its middle to its ovary and ovules; a seed down its middle to its coat, inside an achene's or acorn's wall, and its two seed leaves filling it with the embryo's axis between them, or its endosperm with the embryo in it; "organ": "root" cuts a root tip along its length to its cap, quiescent center, meristem, elongation and maturation zones and root hairs. A species is cut only through the tissues measured for it, and refuses a section it has none for. "size" is its height in centimeters; the drawing fits the node, so say how tall it is. A seed grows into a flowering plant, then a tree turns through its year:

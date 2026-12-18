@@ -1,0 +1,76 @@
+{
+  "name": "plasmodium_falciparum",
+  "title": "Malaria parasite",
+  "plan": "Plasmodium",
+  "build": {},
+  "terms": {
+    "common": [
+      "malaria parasite",
+      "malaria",
+      "plasmodium",
+      "merozoite",
+      "trophozoite",
+      "schizont",
+      "schizogony"
+    ],
+    "scientific": ["Plasmodium falciparum"],
+    "ncbitaxon": ["NCBITaxon:5833"]
+  },
+  "sources": [
+    "egress2011",
+    "egress2017",
+    "malaria2011",
+    "openstax_microbiology",
+    "plasmodium2020",
+    "wikipedia"
+  ],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Plasmodium_falciparum",
+      "facts": "a merozoite about 1.5 micrometers long and 1 wide, with rhoptries at its apical end; it turns that end to the cell, and goes in within a vacuole; 16 to 18 merozoites to a schizont; knobs on the cell's membrane; a cycle of 48 hours, highly synchronous"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Hemozoin",
+      "facts": "the parasite eats up to 80 percent of the cell's hemoglobin, and packs the heme, which is poisonous to it, into brown crystals 100 to 200 nanometers long in its food vacuole"
+    },
+    {
+      "source": "plasmodium2020",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7302870",
+      "facts": "1.2 to 1.5 micrometers as a merozoite and about 6 as a schizont; a ring is an early trophozoite hollowed on both faces"
+    },
+    {
+      "source": "malaria2011",
+      "url": "https://www.nature.com/articles/ncomms1169",
+      "facts": "hemozoin first seen 24 hours after the parasite enters, when it becomes a trophozoite; a whole cycle 52.7 hours as filmed"
+    },
+    {
+      "source": "egress2017",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5380091",
+      "facts": "the vacuole's membrane opens first, and then the red cell's"
+    },
+    {
+      "source": "egress2011",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/21297002",
+      "facts": "the red cell's membrane curls back from its opening and turns inside out, which spreads the parasites"
+    },
+    {
+      "source": "openstax_microbiology",
+      "url": "https://openstax.org/books/microbiology/pages/25-4-parasitic-infections-of-the-circulatory-and-lymphatic-systems",
+      "facts": "merozoites let go together as many red cells burst at once bring on the fever and chills, every 2 days in most kinds of malaria; some parasites become gametocytes, which a mosquito takes up"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Malaria",
+      "facts": "a mosquito's bite puts sporozoites in the blood, which go to the liver and multiply there without symptoms for 5 to 25 days before merozoites come into the blood"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Plasmodium at story size and alone, at rest and at moments all through its count, in both themes, with every part labeled and with none, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

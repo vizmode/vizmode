@@ -28,6 +28,7 @@ const ORGANELLES: readonly string[] = [
   "GO:0000324", // fungal-type vacuole
   "GO:0000331", // contractile vacuole
   "GO:0045335", // phagocytic vesicle
+  "GO:0020020", // food vacuole
   "GO:0005764", // lysosome
   "GO:0005777", // peroxisome
   "GO:0031982", // vesicle

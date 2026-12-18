@@ -3135,6 +3135,42 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "what a specimen's label says of the live bird, as its iris",
   },
+  malaria2011: {
+    id: "malaria2011",
+    title:
+      "Development and host cell modifications of Plasmodium falciparum blood stages in four dimensions",
+    by: "C. Grüring, A. Heiber, F. Kruse and others, Nature Communications 2, 2011",
+    url: "https://www.nature.com/articles/ncomms1169",
+    license: "facts only; nothing of it is copied",
+    note: "when a ring becomes a trophozoite, and how long the whole cycle takes",
+  },
+  plasmodium2020: {
+    id: "plasmodium2020",
+    title:
+      "Three-dimensional ultrastructure of Plasmodium falciparum throughout cytokinesis",
+    by: "R. M. Rudlaff, S. Kraemer, J. Marshman and J. D. Dvorin, PLoS Pathogens 16, 2020",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC7302870",
+    license: "facts only; nothing of it is copied",
+    note: "how large a merozoite and a schizont are, and the shape of a ring",
+  },
+  egress2011: {
+    id: "egress2011",
+    title:
+      "A novel mechanism for egress of malarial parasites from red blood cells",
+    by: "M. Abkarian, G. Massiera, L. Berry and others, Blood 117, 2011",
+    url: "https://pubmed.ncbi.nlm.nih.gov/21297002",
+    license: "facts only; nothing of it is copied",
+    note: "how the burst cell's membrane curls back from its opening",
+  },
+  egress2017: {
+    id: "egress2017",
+    title:
+      "Parasitophorous vacuole poration precedes its rupture and rapid host erythrocyte cytoskeleton collapse in Plasmodium falciparum egress",
+    by: "V. L. Hale, J. M. Watermeyer and others, PNAS 114, 2017",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5380091",
+    license: "facts only; nothing of it is copied",
+    note: "the order in which the membranes open",
+  },
   perforin2013: {
     id: "perforin2013",
     title:

@@ -104,6 +104,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "Antibody",
   "ImmuneResponse",
   "KillerTCell",
+  "Plasmodium",
   "Feather",
   "Gill",
   "Virus",

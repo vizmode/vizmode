@@ -405,6 +405,13 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
         "kill kills killing attack attacks destroy apoptosis die dies death",
     },
   ],
+  Plasmodium: [
+    {
+      set: { infect: 3 },
+      words:
+        "infect infects infection invade invades invasion enter enters burst bursts multiply multiplies",
+    },
+  ],
   Gill: [
     {
       set: { breathe: 1 },

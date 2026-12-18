@@ -1387,6 +1387,7 @@ void suite("the catalog", () => {
       "neutrophil",
       "paramecium",
       "plant_cell",
+      "plasmodium_falciparum",
       "red_blood_cell",
       "ribosome",
       "sarcomere",
@@ -1447,11 +1448,12 @@ void suite("the catalog", () => {
       cells.filter(
         (c) =>
           // Neither a bacterium nor a red blood cell has any, and in a
-          // sarcomere or these two single cells none is drawn.
+          // sarcomere or these three single cells none is drawn.
           ![
             "amoeba",
             "e_coli",
             "paramecium",
+            "plasmodium_falciparum",
             "red_blood_cell",
             "sarcomere",
             "ribosome",
@@ -1538,6 +1540,9 @@ void suite("the catalog", () => {
       ["cytotoxic T cells", "killer_t_cell"],
       ["apoptosis", "killer_t_cell"],
       ["granzymes", "killer_t_cell"],
+      ["malaria", "plasmodium_falciparum"],
+      ["merozoites", "plasmodium_falciparum"],
+      ["schizont", "plasmodium_falciparum"],
     ]) {
       assert.deepEqual(await first(query!, 1), [name], query);
     }

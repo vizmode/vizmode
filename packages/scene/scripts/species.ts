@@ -544,6 +544,13 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     healthy: "the healthy cell",
     next: "the next infected cell",
   },
+  Plasmodium: {
+    parasite: "the parasite, wherever it is",
+    cell: "the middle of the red cell it enters",
+    entry: "where it goes in",
+    opening: "where the cell bursts",
+    next: "another red cell, which the merozoites hold at the end",
+  },
   Gill: {
     mouth: "its mouth",
     gillCover: "the edge of a gill cover",
@@ -620,6 +627,7 @@ const VIEWS: Readonly<
   Antibody: ["side"],
   ImmuneResponse: ["side"],
   KillerTCell: ["side"],
+  Plasmodium: ["section"],
   Feather: ["lateral"],
   Gill: ["section"],
   Virus: ["section"],

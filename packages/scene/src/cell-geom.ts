@@ -51,6 +51,32 @@ export const putAll = (
 export const ramp = (t: number, a: number, b: number): number =>
   smoothstep(clamp((t - a) / (b - a)));
 
+/**
+ * Where one of many is as it and its sisters part from the one they were,
+ * each division halving who is with it.
+ */
+export function parted(
+  k: number,
+  from: Vec,
+  to: readonly Vec[],
+  t: number,
+): Vec {
+  let at = from;
+  let mates = to.length;
+  for (let g = 0; g < 4 && mates > 1; g++) {
+    const next = Math.ceil(mates / 2);
+    const block = Math.floor(k / next) * next;
+    const all = to.slice(block, block + next);
+    const middle: Vec = [
+      all.reduce((s, p) => s + p[0], 0) / all.length,
+      all.reduce((s, p) => s + p[1], 0) / all.length,
+    ];
+    at = mid(at, middle, ramp(t, g * 0.25, g * 0.25 + 0.36));
+    mates = next;
+  }
+  return mid(at, to[k]!, ramp(t, 0.75, 1));
+}
+
 // ----- Loops --------------------------------------------------------------------
 
 /** The box round some points. */

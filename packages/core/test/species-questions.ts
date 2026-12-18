@@ -1566,8 +1566,8 @@ export const QUESTIONS: readonly Question[] = [
     "microbes",
     "malaria parasite life cycle",
     "plasmodium_falciparum",
-    "merozoite",
-    "stage",
+    "merozoites",
+    "infect",
   ),
   q(
     "school",
@@ -2328,6 +2328,53 @@ export const QUESTIONS: readonly Question[] = [
     "mhc viralPeptides",
   ),
   q("biology", "immunity", "CD8 T cells", "killer_t_cell", "cd8 killerTCell"),
+  // ----- A malaria parasite in a red cell, written before it was drawn
+  q(
+    "child",
+    "malaria",
+    "what does malaria do to your blood",
+    "plasmodium_falciparum",
+    "redCell parasite",
+    "infect",
+  ),
+  q(
+    "school",
+    "malaria",
+    "what causes malaria",
+    "plasmodium_falciparum",
+    "parasite",
+  ),
+  q(
+    "school",
+    "malaria",
+    "how does the malaria parasite get into a red blood cell",
+    "plasmodium_falciparum",
+    "merozoites redCell",
+    "infect",
+  ),
+  q(
+    "school",
+    "malaria",
+    "why does malaria fever come back every two days",
+    "plasmodium_falciparum",
+    "merozoites",
+    "infect",
+  ),
+  q(
+    "biology",
+    "malaria",
+    "ring trophozoite and schizont",
+    "plasmodium_falciparum",
+    "parasite nuclei",
+    "infect",
+  ),
+  q(
+    "biology",
+    "malaria",
+    "hemozoin",
+    "plasmodium_falciparum",
+    "hemozoin foodVacuole",
+  ),
 ];
 
 /**
@@ -2951,5 +2998,30 @@ export const HELD_OUT: readonly Question[] = [
     "killer_t_cell",
     "granules perforin",
     "kill",
+  ),
+  // ----- A malaria parasite in a red cell, written before it was drawn
+  q(
+    "school",
+    "malaria",
+    "what happens inside a red blood cell with malaria",
+    "plasmodium_falciparum",
+    "parasite hemoglobin",
+    "infect",
+  ),
+  q(
+    "school",
+    "malaria",
+    "why does malaria cause anemia",
+    "plasmodium_falciparum",
+    "redCell",
+    "infect",
+  ),
+  q(
+    "biology",
+    "malaria",
+    "merozoite invasion of an erythrocyte",
+    "plasmodium_falciparum",
+    "merozoites rhoptries",
+    "infect",
   ),
 ];
