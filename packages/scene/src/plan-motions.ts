@@ -375,6 +375,13 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
         "read reads reading transcribe transcribes transcribing transcription expression",
     },
   ],
+  Pcr: [
+    {
+      set: { step: 3 },
+      words:
+        "copy copies copying amplify amplifies amplification cycle cycles heat heats heating cool cools cooling denature denaturation anneal annealing extend extension",
+    },
+  ],
   Ribosome: [
     {
       set: { translate: 2.5 },

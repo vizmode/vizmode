@@ -451,10 +451,10 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "genes",
-    when: "DNA as a double helix with its letters and grooves, unwound, copied with a leading and a lagging strand, and a gene read into RNA; a ribosome building a protein from it codon by codon; a mutation and what it changes",
-    holds: "DNA copied and read, and a ribosome making a protein",
+    when: "DNA as a double helix with its letters and grooves, unwound, copied with a leading and a lagging strand, and a gene read into RNA; a ribosome building a protein from it codon by codon; a mutation and what it changes; PCR, DNA copied over and over in a tube",
+    holds: "DNA copied and read, a ribosome, and PCR",
     sections: ["GENES"],
-    components: ["Dna", "Ribosome"],
+    components: ["Dna", "Ribosome", "Pcr"],
   },
   {
     name: "packing",
@@ -1546,6 +1546,7 @@ PITFALLS
       "Membrane",
       "Dna",
       "Ribosome",
+      "Pcr",
       "Chromatin",
       "Antibody",
       "ImmuneResponse",
@@ -1864,8 +1865,12 @@ Ribosome reads "sequence", RNA from its start codon AUG, 3 to 14 codons. "transl
   {"add": {"id": "r", "use": "Ribosome", "props": {"asset": "ribosome", "translate": {"$": "k"}}}}
   {"animate": "k", "from": 1, "to": 2, "at": "next", "over": "line", "ease": "linear"}
 To show a mutation, change a letter. The seventh codon's GAG to GUG puts Val where Glu was, which is sickle cell disease; GAA still says Glu, and UAG ends the protein there. Draw the two ribosomes one over the other, both at their last step.
-Scale: the helix is to scale, 2 nanometers across. Nothing that works on it is: each protein covers far more of it, a bubble of 12 to 14 pairs is drawn 12, and an Okazaki fragment is 100 to 200 letters in a person and 1,000 to 2,000 in a bacterium, drawn 9. A ribosome is 25 to 30 nanometers across, so its RNA and transfer RNAs are drawn several times too large in it. "ribosome" has the first 8 codons of 147 and then a stop, put there to show one: say so. DNA is copied at about 100 letters a second in a person, and a bacterium's ribosome joins about 20 amino acids a second.
-Parts: "d.backbone" ("d.codingStrand", "d.templateStrand"), "d.basePairs" ("d.adenine", "d.thymine", "d.guanine", "d.cytosine"); unwound "d.hydrogenBonds"; with "grooves" "d.majorGroove", "d.minorGroove"; copying "d.helicase", "d.polymerase", "d.leadingStrand", "d.laggingStrand", "d.okazakiFragments", "d.primers", "d.primase", "d.ligase"; reading "d.gene", "d.rnaPolymerase", "d.messengerRna", "d.uracil". "r.largeSubunit", "r.smallSubunit", "r.sites", "r.messengerRna", "r.codons", "r.startCodon", "r.stopCodon", "r.transferRna", "r.anticodons", "r.aminoAcids" (one not yet joined), "r.protein", "r.releaseFactor". The ends, 5' and 3', are written on both already. Anchors: "d.at" where it is being copied or read, "d.start" and "d.end" of the gene; "r.ribosome", "r.exit", "r.codon".
+Pcr draws how one stretch of DNA is copied over and over in a tube, the polymerase chain reaction. "step" counts 0 to 9, at rest on whole numbers, three steps to a cycle and three cycles: the tube is heated to 95 °C and the strands part; it is cooled to 55 and a primer, a short piece of made DNA, pairs at each end of the target, one to each strand; it is warmed to 72 and DNA polymerase builds on from each primer. So 0 is one pair of strands, and 3, 6 and 9 end the cycles with 2, 4 and 8.
+  {"add": {"id": "p", "use": "Pcr", "props": {"asset": "pcr", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "at": "heated", "over": "line"}
+Say what is missed. A new strand begins at its primer but runs on to the end of the strand it is built on, so the first copies are too long. A pair that is the target alone, both strands, first comes of the third cycle: 2 of the 8, ringed at 9 ("copies"). From there they outrun the rest: after n cycles all but 2n of the 2^n pairs, and 2^30 is over a billion. And the heat that parts DNA ruins most polymerases, so PCR uses one from a bacterium of hot springs, Taq: the same molecules are there all through and work again each cycle. A PCR test asks whether its primers find their place: if what they match isn't there, nothing is copied.
+Scale: the helix is to scale, 2 nanometers across. Nothing that works on it is: each protein covers far more of it, a bubble of 12 to 14 pairs is drawn 12, and an Okazaki fragment is 100 to 200 letters in a person and 1,000 to 2,000 in a bacterium, drawn 9. A ribosome is 25 to 30 nanometers across, so its RNA and transfer RNAs are drawn several times too large in it. "ribosome" has the first 8 codons of 147 and then a stop, put there to show one: say so. DNA is copied at about 100 letters a second in a person, and a bacterium's ribosome joins about 20 amino acids a second. In "pcr" a primer is drawn 5 letters and is 18 to 24, the target 21 and is usually 100 to 10,000; the first new strands run on far past the stretch shown; and a tube holds billions of each thing, with 25 to 40 cycles.
+Parts: "d.backbone" ("d.codingStrand", "d.templateStrand"), "d.basePairs" ("d.adenine", "d.thymine", "d.guanine", "d.cytosine"); unwound "d.hydrogenBonds"; with "grooves" "d.majorGroove", "d.minorGroove"; copying "d.helicase", "d.polymerase", "d.leadingStrand", "d.laggingStrand", "d.okazakiFragments", "d.primers", "d.primase", "d.ligase"; reading "d.gene", "d.rnaPolymerase", "d.messengerRna", "d.uracil". "r.largeSubunit", "r.smallSubunit", "r.sites", "r.messengerRna", "r.codons", "r.startCodon", "r.stopCodon", "r.transferRna", "r.anticodons", "r.aminoAcids" (one not yet joined), "r.protein", "r.releaseFactor"; "p.dna", "p.target", "p.primers" (from 2), "p.newStrands" (from 3), "p.copies" (9), "p.polymerase", "p.basePairs", "p.thermometer". The ends, 5' and 3', are written on both already. Anchors: "d.at" where it is being copied or read, "d.start" and "d.end" of the gene; "r.ribosome", "r.exit", "r.codon".
 
 PACKING
 Chromatin shows how about 2 meters of DNA fit in a nucleus 6 micrometers across. One count, "pack", zooms out stop by stop, at rest on whole numbers, and each stop is to scale, its width given by the bar under it:

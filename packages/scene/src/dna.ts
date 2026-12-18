@@ -53,7 +53,7 @@ export const PAIRS_MOST = 60;
  * The start of the gene for one of hemoglobin's chains (HBB), from seven
  * letters before its first codon.
  */
-const SEQUENCE = "AGACACCATGGTGCATCTGACTCCTGAGGAGAAGTCTGC";
+export const SEQUENCE = "AGACACCATGGTGCATCTGACTCCTGAGGAGAAGTCTGC";
 const GENE = [7, 37] as const;
 
 const props = z.object({

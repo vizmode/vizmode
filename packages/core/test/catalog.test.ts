@@ -1409,6 +1409,7 @@ void suite("the catalog", () => {
       "neuron",
       "neutrophil",
       "paramecium",
+      "pcr",
       "plant_cell",
       "plasmodium_falciparum",
       "red_blood_cell",
@@ -1426,6 +1427,7 @@ void suite("the catalog", () => {
       "dna",
       "immune_response",
       "killer_t_cell",
+      "pcr",
       "sodium_glucose_symporter",
       "sodium_potassium_pump",
     ];
@@ -1566,6 +1568,8 @@ void suite("the catalog", () => {
       ["malaria", "plasmodium_falciparum"],
       ["merozoites", "plasmodium_falciparum"],
       ["schizont", "plasmodium_falciparum"],
+      ["PCR", "pcr"],
+      ["polymerase chain reaction", "pcr"],
     ]) {
       assert.deepEqual(await first(query!, 1), [name], query);
     }

@@ -3606,29 +3606,29 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 369 things a child (136), a school student (145), a biology student (52), a farmer (23) and a pet owner (13) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 373 things a child (136), a school student (146), a biology student (55), a farmer (23) and a pet owner (13) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 74 | 301 |
+| found first, with every part and motion | 74 | 306 |
 | found, but not first | 22 | 12 |
 | drawn, but not found | 16 | 10 |
-| drawn, but without a part or a motion asked of it | 37 | 14 |
-| not drawn | 220 | 32 |
+| drawn, but without a part or a motion asked of it | 37 | 13 |
+| not drawn | 224 | 32 |
 
-Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), five for the garden plants ("Five garden plants", below), five for pollen and seed ("From pollen to seed", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below), eleven for how DNA is packed ("how DNA fits in a nucleus", below), eight for a cell in salt water and in fresh ("a whole cell in salt water and in fresh", below), eight for killer T cells ("a killer T cell and an infected cell", below), six for malaria ("a malaria parasite in a red cell", below) and five for a phage that waits ("the lysogenic cycle", below), each before what it asks for was drawn. One of the 296 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
+Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), five for the garden plants ("Five garden plants", below), five for pollen and seed ("From pollen to seed", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below), eleven for how DNA is packed ("how DNA fits in a nucleus", below), eight for a cell in salt water and in fresh ("a whole cell in salt water and in fresh", below), eight for killer T cells ("a killer T cell and an infected cell", below), six for malaria ("a malaria parasite in a red cell", below), five for a phage that waits ("the lysogenic cycle", below) and four for PCR ("PCR, three cycles of it", below), each before what it asks for was drawn. One of the 306 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 301.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 103 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, two about garden plants, two about pollen and seed, seven about viruses, four about the membrane, five about genes, four about antibodies, four about how DNA is packed, four about a cell in salt water and in fresh, four about killer T cells, three about malaria and three about a phage that waits, each written before what it asks for was drawn:
+**How far to trust the 306.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 106 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, two about garden plants, two about pollen and seed, seven about viruses, four about the membrane, five about genes, four about antibodies, four about how DNA is packed, four about a cell in salt water and in fresh, four about killer T cells, three about malaria, three about a phage that waits and three about PCR, each written before what it asks for was drawn:
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 23 | 76 |
+| found first, with every part and motion | 23 | 78 |
 | found, but not first | 5 | 15 |
-| drawn, but not found | 2 | 4 |
+| drawn, but not found | 2 | 5 |
 | drawn, but without a part or a motion asked of it | 16 | 8 |
-| not drawn | 57 | 0 |
+| not drawn | 60 | 0 |
 
-That is 74% found first, against 82% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 53 in 103, against 227 in 369. (One of the 53 came by the same later change to the search.)
+That is 74% found first, against 82% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 55 in 106, against 232 in 373. (One of the 55 came by the same later change to the search.)
 
 **Search.** Most of what was drawn and not found was said in words no entry held.
 
@@ -4940,3 +4940,51 @@ _Judged, with no source found:_ how far the tail bends; how long the fiber below
 **Measured.** All five are found first, and so is the one that chose this. Of the three held out, one is: "how lambda integrates into the E. coli chromosome" finds `e_coli` first, and "bacteriophage with a long flexible tail" finds T4. Both find lambda second. Nothing was changed for them.
 
 **Left out.** How it chooses between the two cycles on its way in. What its neighbors in the chromosome do, and the genes a phage can carry from cell to cell, or give its host.
+
+## 2026-12-18: PCR, three cycles of it (#240 step 7)
+
+`Pcr` (`scene/src/pcr.ts`, drawn in `pcr-draw.ts`) is the polymerase chain reaction: one stretch of DNA copied over and over in a tube. It has one asset, `pcr`.
+
+**What chose it.** "How PCR works" was asked with DNA, and found `dna`, which has no primers of DNA and no heat. It now asks for this. Four questions were added to the measure and three to those held out before it was drawn: what a PCR test does, the steps, why it needs heat, what the primers do.
+
+**A component beside `Dna`.** `Dna` draws one stretch copied as a cell copies it, by a fork with two unlike strands. Here the strands part whole, both new ones are built alike, and what matters is how many there are and how long. It takes its letters from `Dna`'s stretch, the start of the gene for one of hemoglobin's chains, and the second strand from them, so nothing can be drawn mispaired.
+
+| `step` | tube | |
+|---|---|---|
+| 0 | 25 °C | one pair of strands |
+| 1, 4, 7 | 95 °C | every pair parted |
+| 2, 5, 8 | 55 °C | a primer on each strand, at its end of the target |
+| 3, 6, 9 | 72 °C | copied: 2, 4 and 8 pairs |
+
+**The exact length comes of the third cycle.** A strand built on the first DNA starts at its primer and runs on past the target. One built on that stops where the other's primer began, so after two cycles single strands are the target alone, but each is paired with a longer one. Of the 8 pairs of the third cycle, 2 are the target alone, and those two are ringed. The lengths aren't set anywhere: a strand is built on another from its primer to that one's end (`builtOn`), and a test counts what comes of it through 12 cycles: all but 2n of the 2^n pairs are the target alone.
+
+**Its term is a process.** The Gene Ontology names what cells have and do, and no technique, so `pcr` carries the process that is run in the tube, DNA copied from DNA (GO:0006261).
+
+**The polymerase bears the heat.** Eight are in the tube from the start, and none is added or lost. They wait at the right while the tube is at 95 °C, and go back to work in each cycle.
+
+**Cited.**
+
+| what | source |
+|---|---|
+| heated so the strands part, cooled so two primers pair, warmed to what suits Taq polymerase | OpenStax, _Biology 2e_, 17.1 |
+| about 95, 50 and 72 °C; one primer to each strand; 25 to 40 cycles | OpenStax, _Microbiology_, 12.2 |
+| 94 to 98 °C, 50 to 65, then 72; targets of 100 to 10,000 letters; 1,073,741,824 after 30 cycles; everything in the tube from the start | Wikipedia, "Polymerase chain reaction" |
+| what each cycle's strands are, and the third the first with the target alone | Memorial University of Newfoundland, "PCR in detail" |
+| primers of 18 to 24 letters, made of DNA where a cell's are RNA | Wikipedia, "Primer (molecular biology)" |
+| Taq's half-life, 40 minutes at 95 °C; its source, a bacterium of hot springs | Wikipedia, "Taq polymerase" |
+
+**Out of scale,** and the guide says so. A primer is drawn 5 letters and the target 21. The first new strands stop where the drawing does, 9 letters on, and in a tube run far past it. The polymerase is drawn too small for its DNA, as every protein here is. One molecule of DNA stands for all there is, and eight of polymerase for a great many.
+
+_Judged:_ 55 °C for the cool step, between the sources' 50 and 65; where the polymerases wait, as in life they drift; that a strand is drawn as a straight line and not a helix; when in a step the heat changes and when the strands move; and every color.
+
+**What read wrong, and the fix.**
+
+- _The copies were lit by a fill,_ and on a dark page it hid their letters. They are ringed.
+- _The target's band had an edge_ on a dark page only. It has none.
+- _A polymerase darted home_ from the far end. It has a third of a step to go back in.
+- _The temperature was too small_ to read at story size. It is a third larger.
+- _A search for "bears" found PCR,_ whose polymerase was labeled as one that bears the heat. It survives it.
+
+**Measured.** All five are found first. Of the three held out, two are. "How to make millions of copies of one piece of DNA" finds `dna` first and not this, since it has none of PCR's own words. Nothing was changed for it.
+
+**Left out.** Reverse transcription, with which a test for a virus of RNA begins. Real-time PCR, where the copies are counted as they come. The running out of primers that ends the doubling. What is done with the copies.

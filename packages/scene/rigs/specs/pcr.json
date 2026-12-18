@@ -1,0 +1,64 @@
+{
+  "name": "pcr",
+  "title": "PCR (polymerase chain reaction)",
+  "plan": "Pcr",
+  "build": {},
+  "terms": {
+    "common": [
+      "PCR",
+      "polymerase chain reaction",
+      "PCR test",
+      "DNA amplification",
+      "copying DNA in a tube",
+      "thermal cycler",
+      "thermocycling",
+      "Taq polymerase"
+    ],
+    "go": ["GO:0006261"]
+  },
+  "sources": [
+    "openstax_biology",
+    "openstax_microbiology",
+    "pcr_rounds",
+    "wikipedia"
+  ],
+  "cites": [
+    {
+      "source": "openstax_biology",
+      "url": "https://openstax.org/books/biology-2e/pages/17-1-biotechnology",
+      "facts": "heated so the strands part, cooled so two primers pair with them, warmed to what suits Taq polymerase, which is a bacterium's of hot places; each new strand serves as a template, so the DNA doubles with each cycle"
+    },
+    {
+      "source": "openstax_microbiology",
+      "url": "https://openstax.org/books/microbiology/pages/12-2-visualizing-and-characterizing-dna-rna-and-protein",
+      "facts": "about 95, 50 and 72 degrees Celsius; one primer to each strand; 25 to 40 cycles"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Polymerase_chain_reaction",
+      "facts": "94 to 98 degrees, then 50 to 65, then 72; 20 to 40 cycles; pieces of 100 to 10,000 letters; 2 to the power 30, 1,073,741,824, after 30 cycles; the primers, the polymerase and the letters are all in the tube from the start"
+    },
+    {
+      "source": "pcr_rounds",
+      "url": "https://mun.ca/biology/scarr/PCR_in_detail.html",
+      "facts": "the first new strands run on past the target, and those built on them stop where their primer began; pairs that are the target alone, both strands, first come of the third cycle; the long ones grow only by the same few each cycle, so the product is almost all the target"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Primer_(molecular_biology)",
+      "facts": "PCR's primers 18 to 24 letters long, and made of DNA, where a cell's are RNA"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Taq_polymerase",
+      "facts": "half of it still works after 40 minutes at 95 degrees; from Thermus aquaticus, of hot springs; works best at 75 to 80 degrees"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Pcr at story size and alone, at rest at each step and between them, in both themes, with every part labeled and with none, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

@@ -397,7 +397,7 @@ The other eight species still run in the long trot or pace they had.
 - `scene_library` says what is known of a species and what is inferred, in `notes`, and that birds are the living dinosaurs. The extinct species that were here say it too.
 - Not drawn: Archaeopteryx and Diplodocus.
 
-**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 369 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 301 find the right species first with every part and motion asked of it, from 74; 32 ask for something not drawn, from 220. On 103 questions held out it is 76, from 23.
+**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 373 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 306 find the right species first with every part and motion asked of it, from 74; 32 ask for something not drawn, from 224. On 106 questions held out it is 78, from 23.
 - Each four-legged species walks in the true order of its feet, the fore after the hind of its own side, with its own timing (`walks`). Older versions keep the walk they had.
 - 26 species are new, among them the panda, the parrot, the peacock and the bumblebee, and four that are extinct, which say what is known and what is inferred.
 - A furry insect has a pile of hair over its body, a tail can be a plume, an animal with paws sits up to eat (pose `upright`), and a pale belly narrows away behind the legs.
@@ -531,6 +531,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 **A malaria parasite in a red cell, 2026-12-18** (#240 step 7; notebooks/assets.md): a new component, `Plasmodium`, and a drawing on it, `plasmodium_falciparum`. One count, `infect`, all to one scale: a merozoite holds a red cell and goes in through its membrane, is a ring and then a trophozoite as it eats the cell's hemoglobin and leaves the dark pigment, divides into 16, and the cell bursts and they hold the next. The guide is figures/malaria, which says why the fever comes back and that the mosquito and the liver come before.
 
 **The lysogenic cycle, 2026-12-18** (#240 step 7; notebooks/assets.md): `bacteriophage_lambda`, a sixth virus on `Virus`, with a tail that bends and never contracts (`tail`) and a life that can wait (`life.lysogenic`). Its `infect` runs to 7: its DNA closes to a ring, joins the cell's as a prophage, is copied as the cell divides into two that both have it, and comes out again in the one whose DNA is damaged, which bursts. The guide is figures/viruses. A malaria parasite's label is now "parasite", its stage left to the story.
+
+**PCR, 2026-12-18** (#240 step 7; notebooks/assets.md): a new component, `Pcr`, and a drawing on it, `pcr`. One count, `step`, through three cycles of heat, cool and warm, with the tube's temperature beside it: 2, 4 and 8 pairs. How long each strand is follows from what it was built on, so the target alone first comes of the third cycle, 2 pairs of the 8, and the same polymerases work again after each heating. The guide is figures/genes.
 
 **Where the missing structures could come from, 2026-12-18** (#240; notebooks/anatomy.md): a table of open sources, their licenses and sizes, for the structures no figure can draw yet. Nothing is downloaded. The islet and the skin's drawings come first, by the importer we have; then the tonsils, the thyroid and an ear, as meshes.
 

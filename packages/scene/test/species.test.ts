@@ -230,6 +230,7 @@ void suite("species", () => {
             "Membrane",
             "Dna",
             "Ribosome",
+            "Pcr",
             "Chromatin",
             "Antibody",
             "ImmuneResponse",

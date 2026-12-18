@@ -513,6 +513,10 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     end: "where its gene ends",
     at: "where it is being copied or read",
   },
+  Pcr: {
+    target: "over the stretch that is copied",
+    thermometer: "the top of what is in the thermometer",
+  },
   Ribosome: {
     ribosome: "the ribosome, wherever it is along the RNA",
     exit: "where the protein leaves it",
@@ -622,6 +626,7 @@ const VIEWS: Readonly<
   Membrane: ["section"],
   Dna: ["side"],
   Ribosome: ["side"],
+  Pcr: ["section"],
   // Its nucleus is a slice, as a cell is.
   Chromatin: ["side", "section"],
   Antibody: ["side"],

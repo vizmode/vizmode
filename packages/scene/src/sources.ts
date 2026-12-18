@@ -3310,6 +3310,14 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "CC BY 4.0",
     note: "the days of a first and a second response, and what a vaccine leaves",
   },
+  pcr_rounds: {
+    id: "pcr_rounds",
+    title: "PCR in detail",
+    by: "S. M. Carr, Memorial University of Newfoundland",
+    url: "https://mun.ca/biology/scarr/PCR_in_detail.html",
+    license: "facts only; nothing of it is copied",
+    note: "how long the strands of each cycle of PCR are",
+  },
   openstax_biology: {
     id: "openstax_biology",
     title: "Biology 2e",

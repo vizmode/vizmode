@@ -263,6 +263,12 @@ export const MOTION_WORDS: Readonly<
       "read reads reading transcribe transcribes transcribing transcription expression",
     ],
   ],
+  Pcr: [
+    [
+      "step",
+      "copy copies copying amplify amplifies amplification cycle cycles heat heats heating cool cools cooling denature denaturation anneal annealing extend extension",
+    ],
+  ],
   Ribosome: [
     [
       "translate",
@@ -524,6 +530,7 @@ export const SPECIES_MOTIONS: Readonly<
   orca: ["Cetacean", 0, 1, 2],
   pacific_sea_nettle: ["Cnidarian", 0],
   paramecium: ["Cell", 3, 5, 6],
+  pcr: ["Pcr", 0],
   peacock_worm: ["Annelid", 4],
   penny_bun: ["Fungus", 0, 1, 2, 3],
   peregrine_falcon: ["Avian", 0, 1, 2, 4, 5],

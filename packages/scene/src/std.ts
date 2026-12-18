@@ -132,6 +132,7 @@ import { Cell } from "./cell.ts";
 import { Epithelium } from "./epithelium.ts";
 import { Membrane } from "./membrane.ts";
 import { Dna } from "./dna.ts";
+import { Pcr } from "./pcr.ts";
 import { Ribosome } from "./ribosome.ts";
 import { Antibody } from "./antibody.ts";
 import { Chromatin } from "./chromatin.ts";
@@ -5050,6 +5051,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Membrane", Membrane],
   ["Dna", Dna],
   ["Ribosome", Ribosome],
+  ["Pcr", Pcr],
   ["Chromatin", Chromatin],
   ["Antibody", Antibody],
   ["ImmuneResponse", ImmuneResponse],

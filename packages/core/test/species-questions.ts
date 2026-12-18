@@ -2074,7 +2074,25 @@ export const QUESTIONS: readonly Question[] = [
     "histones nucleus",
     "pack",
   ),
-  q("biology", "genes", "how PCR works", "dna", "primers", "heat"),
+  q("biology", "genes", "how PCR works", "pcr", "primers", "step"),
+  q("school", "genes", "what does a PCR test do", "pcr", "primers", "step"),
+  q(
+    "biology",
+    "genes",
+    "steps of the polymerase chain reaction",
+    "pcr",
+    "primers polymerase",
+    "step",
+  ),
+  q("biology", "genes", "why does PCR need heat", "pcr", "thermometer", "step"),
+  q(
+    "biology",
+    "genes",
+    "what do primers do in PCR",
+    "pcr",
+    "primers target",
+    "step",
+  ),
   q("biology", "genes", "how CRISPR cuts DNA", "dna", "guideRna", "cut"),
 
   // ----- Antibodies, and a second meeting
@@ -3185,4 +3203,23 @@ export const HELD_OUT: readonly Question[] = [
     "pollen stigma|style pollenTubes|pollenTube",
     "organ=fruit section=true pollen",
   ),
+
+  // ----- PCR
+  q(
+    "school",
+    "genes",
+    "how to make millions of copies of one piece of DNA",
+    "pcr",
+    "target",
+    "step",
+  ),
+  q(
+    "biology",
+    "genes",
+    "denaturation, annealing and extension",
+    "pcr",
+    "primers",
+    "step",
+  ),
+  q("biology", "genes", "Taq polymerase", "pcr", "polymerase", "step"),
 ];

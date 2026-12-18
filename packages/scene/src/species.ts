@@ -43,6 +43,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Membrane: "cell",
   Dna: "cell",
   Ribosome: "cell",
+  Pcr: "cell",
   Chromatin: "cell",
   Antibody: "cell",
   ImmuneResponse: "cell",
@@ -75,7 +76,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Chromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Virus", "Feather", "Gill" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Virus", "Feather", "Gill" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -759,6 +760,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Membrane: ["proteins", "cholesterol", "colors", "seed"],
   Dna: ["sequence", "gene", "colors"],
   Ribosome: ["sequence", "colors"],
+  Pcr: ["colors"],
   Chromatin: ["scaleBar", "colors"],
   Antibody: ["class", "colors"],
   ImmuneResponse: ["first", "curve", "colors"],
@@ -2808,6 +2810,16 @@ export const PLAN_PARTS: Readonly<
     ["rnaPolymerase", "RNA polymerase"],
     ["messengerRna", "messenger RNA"],
   ],
+  Pcr: [
+    ["dna", "DNA it starts with (the template)"],
+    ["target", "target (the stretch to be copied)"],
+    ["primers", "primers"],
+    ["newStrands", "new strands"],
+    ["copies", "copies of the target alone"],
+    ["polymerase", "DNA polymerase (Taq, which survives the heat)"],
+    ["basePairs", "base pairs"],
+    ["thermometer", "temperature of the tube"],
+  ],
   Ribosome: [
     ["messengerRna", "messenger RNA"],
     ["codons", "codons"],
@@ -3358,6 +3370,7 @@ export const PLAN_SHOWS: Readonly<
     { copy: 0.6 },
     { read: 0.5 },
   ],
+  Pcr: [{ step: 2 }, { step: 3 }, { step: 9 }],
   Ribosome: [{ translate: 2.25 }, { translate: 8.5 }],
   Chromatin: [1, 2, 3, 4, 5, 6, 7].map((pack) => ({ pack })),
   Antibody: [{ bind: 0.5 }, { class: "IgM" }],
