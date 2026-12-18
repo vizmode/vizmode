@@ -171,8 +171,6 @@ void suite("What a generated asset's new version follows", () => {
  */
 const NEVER_ON_MAIN: ReadonlyMap<string, string> = new Map([
   ["breast", "d689351c18fc9311"],
-  ["breast_inside", "937c85bca056d581"],
-  ["female_reproductive", "f2158d6271208961"],
   ["female_reproductive_side", "267f0352f87ce4ac"],
   ["leg_veins", "aa77a4e7931b3773"],
   ["uterus_inside", "c4740653c5ac9b73"],

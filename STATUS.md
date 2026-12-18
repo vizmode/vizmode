@@ -457,6 +457,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **The questions no figure answered, 2026-12-18** (#240; notebooks/anatomy.md): of the 27, eight wanted a structure whose shape is its course, so it is laid by landmark as the nerves are, in seven new figures: `heart_conduction`, `nervous_system`, `cranial_nerves`, `ankle_ligaments`, `foot_sole`, `inguinal_canal` and `neck_veins`. The villus has its capillaries. The other 18 wait for a source, each looked for in both of ours first. A nerve that stops inside a picture ends as a nerve does, and only the frame cuts one square. A ligament is a flat band that spreads onto the bone it fastens to, the knee's among them, and every nerve of `nervous_system` is joined to the cord or the brainstem. The measure finds 123 of 161, and 29 of the 45 held out, as before.
 
+**A part is offered only if it can be seen, 2026-12-18** (#240; notebooks/anatomy.md): a part whose visible area is under 1/4096 of its picture keeps its key and its drawing and is no longer listed, found or labeled: 610 parts of 56 figures. The measure goes from 123 to 121 of 161 by it, and the notebook names what is lost.
+
 **Next on #240,** the body's other gaps, the most asked first (the notebook lists them all, with where to look):
 
 - **Conditions of the nerves** beyond sciatica and carpal tunnel syndrome (cubital tunnel, foot drop, a pinched root): their terms are to be checked against their ontologies.

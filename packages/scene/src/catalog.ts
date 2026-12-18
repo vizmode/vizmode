@@ -97,9 +97,9 @@ export interface AssetPart {
   readonly name: string;
   /**
    * False for a part kept for the stories that name it and offered to no
-   * new one: a whole whose pieces took its place, a part another covers,
-   * or one the frame cuts to an end nobody would know it by. A version
-   * keeps every key of the one it follows.
+   * new one: a whole whose pieces took its place, a part that shows too
+   * little to be seen, or one the frame cuts to an end nobody would know
+   * it by. A version keeps every key of the one it follows.
    */
   readonly offered?: false;
   /**

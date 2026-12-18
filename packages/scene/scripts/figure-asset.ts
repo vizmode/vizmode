@@ -11,6 +11,7 @@ import { createHash } from "node:crypto";
 import type { Asset, AssetPart, Provenance, Side } from "../src/catalog.ts";
 import { ASSET_FORMAT, LAID, SOURCES, encodeAsset } from "../src/catalog.ts";
 import type { FigureBody, FigureDrawing } from "../src/atlas.ts";
+import { tooSmall } from "./shown.ts";
 
 /** A figure as scripts/anatomy.ts wrote it before assets. */
 export interface OldFigure extends OldSide {
@@ -127,9 +128,15 @@ export function figureAsset(
   const laid = new Set(
     (spec?.parts ?? []).filter((p) => p.course !== undefined).map((p) => p.key),
   );
-  const held = new Set(
-    (spec?.parts ?? []).filter((p) => p.offered === false).map((p) => p.key),
-  );
+  const body: FigureBody = {
+    ...drawingOf(fig),
+    ...(fig.left === undefined ? {} : { left: drawingOf(fig.left) }),
+  };
+  // A part is offered only if a reader can see it.
+  const held = new Set([
+    ...(spec?.parts ?? []).filter((p) => p.offered === false).map((p) => p.key),
+    ...tooSmall([body, ...(body.left === undefined ? [] : [body.left])]),
+  ]);
   const lays = fig.parts.some((p) => laid.has(p.key));
   return {
     format: ASSET_FORMAT,
@@ -163,10 +170,7 @@ export function figureAsset(
         : checked.length === 0
           ? "draft"
           : "checked",
-    body: {
-      ...drawingOf(fig),
-      ...(fig.left === undefined ? {} : { left: drawingOf(fig.left) }),
-    },
+    body,
   };
 }
 

@@ -52,6 +52,7 @@ import {
   viewBoxOf,
 } from "./illustration.ts";
 import { successor, writeSuccessor } from "./published.ts";
+import { LEAST_SHARE } from "./shown.ts";
 
 /** One part of a figure, as its spec names it. */
 export interface PartSpec {
@@ -140,7 +141,10 @@ export interface PartSpec {
    * conduction system on the cut heart.
    */
   readonly bare?: boolean;
-  /** False for a part drawn and not offered (src/catalog.ts's AssetPart). */
+  /**
+   * False for a part drawn and not offered (src/catalog.ts's AssetPart),
+   * beyond those a reader can't see, which figure-asset.ts finds.
+   */
   readonly offered?: false;
   /**
    * A sheet over part `of`'s surface where it lies within `within` mm
@@ -1307,7 +1311,7 @@ const midways = (loop: readonly Pt[]): Pt[] =>
  * and out again, and a chip of it through a hole says nothing of what
  * it is.
  */
-const LEAST_PIECE = { ofPicture: 1 / 64 ** 2, ofPart: 0.2 };
+const LEAST_PIECE = { ofPicture: LEAST_SHARE, ofPart: 0.2 };
 
 /**
  * Gives each piece of a part too small to be made out (LEAST_PIECE) to

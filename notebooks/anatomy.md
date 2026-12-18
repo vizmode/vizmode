@@ -1593,6 +1593,33 @@ Measured with each part's whole name, at the sizes the figure itself fits the fr
 
 - **`hand` fits by half of each name.** Its 29 labels ran 2.6 past the bottom at 5.5 wide. Nineteen of the names say a bone twice, "Ring finger's tip bone (distal phalanx)", and each takes two lines. By the everyday half alone no label runs out or crosses at any size the hand fits, 5 to 5.5 wide. No bone in it is cut to a sliver, so all 29 stay offered. The guide now says to label by the half the viewer uses.
 - **`forearm_muscles` and `forearm_muscles_back` fit by their muscles and three long bones,** whole names and all. With the hand's 27 bones too, 47 and 49 labels, they don't, at any text size down to 0.22 or numbered. The frame cuts none of those bones, so none is held back. They are whole bones, small: a finger's bone is about 0.1 wide at a story's size. To name the hand's bones, use `hand`.
-- Some muscles there show as slivers, because others cover them: from the front the extensor digitorum shows 0.01 wide. The label check names each one it can't point at. Whether a part covered that far should still be offered is open, and it is a rule for every figure and not for these two.
+- Some muscles there show as slivers, because others cover them: from the front the extensor digitorum shows 0.01 wide. The label check names each one it can't point at. A part covered that far is no longer offered, in any figure (next).
 
 **What was checked.** Drawing every figure again changes no file. 25 figures are new versions with every key kept: 15 of them for how a nerve ends and the seams, six for a part or for saying which figure has what they lack, and the knee's four for how a ligament fastens. The seven new figures and all the laid ones were looked at as scenes in both themes.
+
+## 2026-12-18: a part is offered only if it can be seen (#240)
+
+A label that points at a sliver teaches nothing. `forearm_muscles` offered the extensor digitorum, of which its front view shows a strip 0.01 wide. What a figure offers is now what a reader can see in it.
+
+**What it is measured in.** The area a part shows once everything in front of it is drawn, as a share of the picture: its width times its height, the figure's own frame and not the screen's. The least is 1/4096, a square 1/64 as wide and as high as the picture, which is the size the laid nerves' chips were already held to. In a figure 8 wide and 4.5 high that is a square 0.09 on a side. It says nothing of shape, so a long thin strip counts by its area. `scripts/shown.ts` fills each part of the drawing in order, as it is painted, and counts the pixels left to each. A figure of both sides offers a part that either side shows.
+
+**What it does.** The figure's asset says `"offered": false` of such a part, so search, the lists and labels pass over it. Every key stays, so a story that names one draws as it did, and no drawing changes by a byte. The 56 versions replaced are kept beside the new ones (`anatomy/kept/`). A test holds each figure to it, both ways. A retired figure is offered to no one and is left as it is (`trunk_muscles`, which would lose 15).
+
+**610 parts of 56 figures,** of 4,257 in 213. They are where one would look:
+
+| figures                                          | parts | which                                                                     |
+| ------------------------------------------------ | ----: | ------------------------------------------------------------------------- |
+| `skeleton`, from the front, back and side        |   233 | the wrist's, fingers' and toes' bones, and disks and vertebrae behind ribs |
+| `muscles`, from the front, back and side         |   186 | muscles seen from the other side, small ones of the hand, foot and neck   |
+| the 50 others                                    |   191 | mostly bones and disks behind muscles                                     |
+
+**What people ask about by name and lose.** Of the 161 questions, two:
+
+- "What the pelvic floor is" wants the pubococcygeus. `pelvic_floor_muscles` shows its edge between the puborectalis and the iliococcygeus, 0.86 of the least. The figure still comes first, and is the only one that had it.
+- "The names of the muscles" wants the gluteus maximus, which from the front is 0.22 of the least. `muscles_back` shows it and comes third.
+
+So the measure is 121 found, 21 with another first, 11 without a part and 8 not drawn, where it was 123, 20, 10 and 8. The 45 held out stay at 29, 13, 2 and 1. The animals' questions stay as they were. The rotator cuff's two questions lose the infraspinatus in `rotator_cuff` (0.67) and keep it in `rotator_cuff_back`, which shows it whole. No condition is left with no site. The posterior cruciate (0.91 in `knee_joint`), the medial meniscus (0.84 in `knee_joint_side`) and the urethra (in `male_reproductive` and its side view) are each shown whole by another figure.
+
+**Twenty structures are offered by no figure now,** where before each was offered only as a sliver: the tailbone as a part of its own (`female_reproductive`, 0.67), the pubococcygeus, the two commissures of the brain, the ciliary ganglion, the perineal muscles, the transversus thoracis, six small muscles of the back and neck, three of the foot, and four small vessels. Each wants a figure from the side it can be seen, and that is the list to draw next from what we have.
+
+**The forearm's labels.** `forearm_muscles` offers 38 parts now, not 47, and all 38 fit with no fault, 2 wide at a text size of 0.26, by the everyday half of each name. `forearm_muscles_back` offers 44, not 49, and they don't: at best, at 0.22, two leaders still cross. It is named by its muscles and three long bones, as before.
