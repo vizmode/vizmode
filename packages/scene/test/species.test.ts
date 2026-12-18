@@ -24,6 +24,7 @@ import {
   PLAN_SHOWS,
   SPECIES_FAMILY,
   SPECIES_KIND,
+  kindOf,
   overBuild,
   speciesProblems,
 } from "../src/species.ts";
@@ -205,12 +206,19 @@ void suite("species", () => {
       assert.deepEqual(speciesProblems(s, STANDARD_COMPONENTS), [], name);
       assert.equal(s.name, name);
       assert.equal(s.family, SPECIES_FAMILY);
-      assert.equal(s.kind, SPECIES_KIND);
+      assert.equal(s.kind, kindOf(s.body.plan), name);
       assert.equal(encodeAsset(s), t, `${name} is stored as encoded`);
       // Its names, plain and scientific, and its NCBI taxon, which the
       // taxon table knows.
       const terms = s.terms ?? {};
       assert.ok((terms.common ?? []).length > 0, `${name} has a common name`);
+      // A cell of many-celled life is of no one species: its cell type
+      // or its Plant Ontology term says what it is.
+      if (s.kind !== SPECIES_KIND && terms.scientific === undefined) {
+        const [cell] = terms.cl ?? terms.po ?? [];
+        assert.match(cell ?? "", /^(CL|PO):\d{7}$/, name);
+        continue;
+      }
       assert.equal((terms.scientific ?? []).length, 1, name);
       const [taxon] = terms.ncbitaxon ?? [];
       assert.match(taxon ?? "", /^NCBITaxon:\d+$/, name);

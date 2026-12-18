@@ -1,0 +1,297 @@
+/**
+ * What each body plan's drawing can do, in the words people look for it
+ * by: the motions it counts (a frog's hop, a cell's division) and the
+ * few poses and stages that are an act of their own. A motion is part of
+ * what a drawing is, so the catalog files each species under those it
+ * takes (species-motions.ts, which scripts/motions.ts makes by drawing
+ * each species in each of these): a frog is found by "hopping", and the
+ * cells that divide by "cell division".
+ *
+ * An amount that only shapes a pose, as a raised tail's, is none: it
+ * says how the animal stands, not what it does. Nor is an act any build
+ * of a plan can be set to and few of its species do, as howling.
+ */
+
+import { DIVISION } from "./cell.ts";
+import type { CellForm } from "./cell-types.ts";
+import type { ComponentSpec } from "./component.ts";
+import { RenderError } from "./render-error.ts";
+
+/** One motion of a body plan. */
+export interface PlanMotion {
+  /**
+   * The props that show it, partway through where they count: the first
+   * is what does it, and names it, and the rest set the scene, as a bat
+   * is seen calling with something to call at.
+   */
+  readonly set: Readonly<Record<string, unknown>>;
+  /** What a build must be for it: the form whose division this is. */
+  readonly when?: Readonly<Record<string, unknown>>;
+  /**
+   * The words for it: what the act is called, as a verb and as a noun,
+   * never what it is done with, which would bring an ape that beats its
+   * chest to a search for the chest.
+   */
+  readonly words: string;
+}
+
+const WALK = "walk walking gait";
+const SWIM = "swim swimming";
+const GALLOP = "gallop galloping";
+// Not "fly", which is also an insect: the start of "flying" meets it.
+const FLY = "flying flight wingbeat";
+const FEED = "feed feeding eating";
+
+/** Each body plan's motions. Every plan is listed, with none where it has none. */
+export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
+  Quadruped: [
+    { set: { stride: 0.3 }, words: WALK },
+    { set: { pose: "run" }, words: "run running" },
+    {
+      set: { gait: "gallop", stride: 0.3 },
+      when: { runs: "gallop" },
+      words: GALLOP,
+    },
+    {
+      set: { gait: "rotary", stride: 0.3 },
+      when: { runs: "rotary" },
+      words: GALLOP,
+    },
+    {
+      set: { gait: "bound", stride: 0.3 },
+      when: { runs: "bound" },
+      words: "bound bounding leap leaping",
+    },
+    {
+      set: { stride: 0.3 },
+      when: { gait: "hop" },
+      words: "hop hopping",
+    },
+    { set: { wag: 0.3 }, words: "wag wagging" },
+    { set: { lick: 0.3 }, words: "lick licking" },
+    { set: { sniff: 0.3 }, words: "sniff sniffing smelling" },
+    { set: { cheeks: 1 }, words: "hoard hoarding storing" },
+  ],
+  Avian: [
+    { set: { stride: 0.3 }, words: WALK },
+    { set: { flap: 0.3, pose: "fly" }, words: FLY },
+    { set: { pose: "swim" }, words: `${SWIM} diving` },
+    { set: { pose: "toboggan" }, words: "toboggan tobogganing sliding" },
+    { set: { pose: "peck" }, words: `peck pecking ${FEED}` },
+    { set: { peck: 0.3 }, words: "peck pecking drumming" },
+    { set: { fan: 1 }, words: "display displaying courtship" },
+    { set: { stage: "hatching" }, words: "hatch hatching" },
+  ],
+  Fish: [
+    { set: { swim: 0.3 }, words: SWIM },
+    { set: { gulp: 0.3 }, words: `gulp gulping biting ${FEED}` },
+  ],
+  Serpent: [
+    { set: { crawl: 0.3 }, words: "crawl crawling slithering undulation" },
+    { set: { flick: 0.3 }, words: "flick flicking smelling" },
+    { set: { buzz: 0.3 }, words: "rattle rattling buzzing" },
+    { set: { mood: "striking" }, words: "strike striking biting" },
+    { set: { swallow: 0.5 }, words: `swallow swallowing ${FEED}` },
+  ],
+  Reptile: [
+    { set: { stride: 0.3 }, words: WALK },
+    { set: { shoot: 0.3 }, words: "shoot shooting striking hunting" },
+    { set: { flick: 0.3 }, words: "flick flicking smelling" },
+  ],
+  Insect: [
+    { set: { stride: 0.3 }, words: WALK },
+    { set: { flap: 0.3, mood: "flying" }, words: FLY },
+    { set: { mood: "feeding" }, words: FEED },
+    { set: { stage: "pupa" }, words: "metamorphosis" },
+  ],
+  Arachnid: [
+    { set: { stride: 0.3 }, words: WALK },
+    { set: { spin: 0.5, web: true }, words: "spin spinning weaving" },
+  ],
+  Cetacean: [
+    { set: { swim: 0.3 }, words: SWIM },
+    { set: { blow: 0.3 }, words: "breathe breathing blow spout spouting" },
+    { set: { call: 0.3 }, words: "echolocation calling hunting" },
+  ],
+  Chelonian: [
+    { set: { stride: 0.3 }, words: WALK },
+    { set: { stroke: 0.3, mood: "swimming" }, words: SWIM },
+    { set: { mood: "withdrawn" }, words: "withdraw withdrawing hiding" },
+  ],
+  Anuran: [
+    { set: { hop: 0.5 }, words: "hop hopping jump jumping leap leaping" },
+    { set: { swim: 0.3, mood: "swimming" }, words: SWIM },
+    {
+      set: { call: 0.3, mood: "calling" },
+      words: "call calling croak croaking",
+    },
+    { set: { stage: "tadpole" }, words: "tadpole metamorphosis" },
+    { set: { shoot: 0.3 }, words: "shoot shooting striking hunting" },
+  ],
+  Primate: [
+    { set: { stride: 0.3 }, words: WALK },
+    {
+      set: { beat: 0.3, pose: "upright", mood: "display" },
+      words: "beat beating drumming",
+    },
+    { set: { pose: "hang" }, words: "hang hanging" },
+    { set: { pose: "climb" }, words: "climb climbing" },
+  ],
+  Cephalopod: [
+    { set: { jet: 0.45 }, words: `jet propulsion ${SWIM}` },
+    { set: { crawl: 0.3 }, words: "crawl crawling" },
+    { set: { swim: 0.3 }, words: SWIM },
+    { set: { strike: 0.4 }, words: "strike striking hunting" },
+    { set: { camouflage: 1 }, words: "camouflage" },
+    { set: { ink: 0.8 }, words: "ink inking escape" },
+  ],
+  Crustacean: [
+    { set: { stride: 0.3 }, words: WALK },
+    { set: { sidle: 0.3 }, words: "walk walking sideways" },
+    { set: { swim: 0.3 }, words: SWIM },
+    { set: { flip: 0.3 }, words: "flip flipping escape" },
+    { set: { mood: "feeding" }, words: FEED },
+  ],
+  Cnidarian: [
+    { set: { pulse: 0.3 }, words: `pulse pulsing ${SWIM}` },
+    { set: { feed: 0.3 }, words: FEED },
+    { set: { contract: 0.3 }, words: "contract contracting" },
+  ],
+  Annelid: [
+    { set: { crawl: 0.3 }, words: "crawl crawling peristalsis" },
+    { set: { loop: 0.3 }, words: "loop looping inching crawling" },
+    { set: { swim: 0.3 }, words: SWIM },
+    { set: { irrigate: 0.3 }, words: "irrigate irrigating pumping" },
+    { set: { retract: 0.3 }, words: "retract retracting hiding" },
+  ],
+  Gastropod: [
+    { set: { glide: 0.3 }, words: "glide gliding crawl crawling" },
+    { set: { withdraw: 0.3 }, words: "withdraw withdrawing hiding" },
+    { set: { retract: 0.3 }, words: "retract retracting" },
+  ],
+  Bivalve: [
+    { set: { close: 0.3 }, words: "close closing shut" },
+    { set: { dig: 0.3 }, words: "dig digging burrow burrowing" },
+    { set: { swim: 0.3 }, words: SWIM },
+  ],
+  Echinoderm: [
+    { set: { crawl: 0.3 }, words: "crawl crawling creeping" },
+    { set: { chew: 0.3, view: "below" }, words: `chew chewing ${FEED}` },
+    { set: { feed: 0.3 }, words: FEED },
+    { set: { mood: "feeding" }, words: FEED },
+    { set: { eviscerate: 1 }, words: "eviscerate evisceration defense" },
+  ],
+  Bat: [
+    { set: { flap: 0.3 }, words: FLY },
+    { set: { call: 0.5, prey: 3 }, words: "echolocation calling hunting" },
+    { set: { mood: "roosting", view: "side" }, words: "roosting hanging" },
+  ],
+  Salamander: [
+    { set: { stride: 0.3 }, words: WALK },
+    { set: { swim: 0.3, mood: "swimming" }, words: SWIM },
+    { set: { metamorphose: 0.5 }, words: "metamorphosis" },
+  ],
+  Myriapod: [
+    { set: { crawl: 0.3 }, words: `${WALK} crawl crawling` },
+    { set: { coil: 1 }, words: "coil coiling curling" },
+  ],
+  Marsupial: [
+    {
+      set: { hop: 0.5, mood: "hopping" },
+      words: "hop hopping jump jumping leap leaping",
+    },
+    { set: { walk: 0.3, mood: "grazing" }, words: WALK },
+    { set: { walk: 0.3, mood: "walking" }, words: WALK },
+  ],
+  Pinniped: [
+    {
+      set: { stride: 0.3 },
+      when: { hind: "turned" },
+      words: WALK,
+    },
+    {
+      set: { stride: 0.3 },
+      when: { hind: "trailing" },
+      words: "hitch hitching crawl crawling",
+    },
+    { set: { swim: 0.3, pose: "swim" }, words: SWIM },
+  ],
+  Syngnathid: [
+    { set: { swim: 0.3 }, words: SWIM },
+    { set: { strike: 0.3 }, words: `strike striking ${FEED}` },
+    { set: { brood: 0.5, sex: "male" }, words: "brood brooding pregnancy" },
+  ],
+  Monotreme: [
+    { set: { stride: 0.3 }, words: WALK },
+    { set: { swim: 0.3, mood: "swimming" }, words: SWIM },
+    {
+      set: { sweep: 0.3, mood: "swimming" },
+      words: "hunting electroreception",
+    },
+    { set: { feed: 0.4 }, words: `${FEED} licking` },
+    { set: { lay: 0.5, sex: "female" }, words: "laying incubation" },
+  ],
+  Sponge: [{ set: { flow: 0.3 }, words: "pump pumping filter feeding" }],
+  Coral: [
+    { set: { bleach: 1 }, words: "bleach bleaching" },
+    { set: { mood: "night" }, words: FEED },
+  ],
+  Plant: [
+    { set: { grow: 3 }, words: "grow growing growth" },
+    { set: { organ: "seed", grow: 3 }, words: "germinate germination sprout" },
+    { set: { wilt: 1 }, words: "wilt wilting" },
+    { set: { season: "autumn" }, words: "autumn fall turn change color" },
+    { set: { catch: 3 }, words: "catch catching trapping" },
+  ],
+  Dinosaur: [{ set: { stride: 0.3 }, words: WALK }],
+  Cell: [
+    ...(Object.keys(DIVISION) as CellForm[]).map((form) => ({
+      set: { divide: 2 },
+      when: { form },
+      words: `divide dividing cell division cycle ${DIVISION[form]!.called}`,
+    })),
+    { set: { swim: 0.3 }, words: SWIM },
+    { set: { crawl: 0.3 }, words: "crawl crawling creeping" },
+    { set: { pump: 0.4 }, words: "pump pumping osmoregulation" },
+    { set: { feed: 0.4 }, words: `${FEED} phagocytosis` },
+  ],
+};
+
+/**
+ * The motions of its plan a build takes, as indices into PLAN_MOTIONS's
+ * list for the plan: those its component draws, and draws otherwise than
+ * without them. A bird that can't fly refuses the pose, and a snake with
+ * no rattle has nothing to shake. `ctx` is what the component's render
+ * reads of a context, as for `speciesParts`.
+ */
+export function motionsOf(
+  plan: string,
+  comp: Pick<ComponentSpec<unknown>, "props" | "render">,
+  build: Readonly<Record<string, unknown>>,
+  ctx: Parameters<ComponentSpec<unknown>["render"]>[1],
+): number[] {
+  const drawn = (props: Readonly<Record<string, unknown>>): string =>
+    JSON.stringify(
+      comp.render(comp.props.parse({ ...build, ...props }), ctx) ?? null,
+    );
+  return (PLAN_MOTIONS[plan] ?? []).flatMap((m, i) => {
+    if (Object.entries(m.when ?? {}).some(([k, v]) => build[k] !== v)) {
+      return [];
+    }
+    const [, ...scene] = Object.entries(m.set);
+    try {
+      return drawn(m.set) === drawn(Object.fromEntries(scene)) ? [] : [i];
+    } catch (e) {
+      if (e instanceof RenderError) {
+        return [];
+      }
+      throw e;
+    }
+  });
+}
+
+/** How a motion is asked for: "hop", or "pose": "swim" where a name asks for it. */
+export function motionName({ set }: PlanMotion): string {
+  const [prop, value] = Object.entries(set)[0]!;
+  return typeof value === "string" ? `${prop} "${value}"` : prop;
+}

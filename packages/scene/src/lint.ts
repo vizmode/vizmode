@@ -56,9 +56,13 @@ import { longestRoute, routeLength } from "./spread.ts";
 import {
   SKIM,
   SKIM_RUN,
+  ON_EDGE,
+  ROUND,
   anchorPart,
+  coversLeader,
   crossings,
   encloses,
+  inked,
   inside,
   isSolid,
   longWayOut,
@@ -1334,7 +1338,7 @@ function lintLeaders(
     // names for itself, the middle of an eye, which Callouts keep.
     const on =
       keyed && !anchor
-        ? endsOn(marks, bounds, inkAt, target!, part!, start)
+        ? endsOn(marks, inkAt, target!, part!, start, l.width)
         : undefined;
     const onName =
       on === undefined ||
@@ -1521,53 +1525,48 @@ function lintLeaders(
 }
 
 /**
- * The mark of another part of a node drawn over one of its parts at a
- * point, the topmost there, where that part is drawn beneath it: a
+ * The mark of another part of a node drawn over one of its parts where a
+ * leader ends, the topmost there, where that part is drawn beneath it: a
  * claw's arm over a crab's first leg. Over means a fill that hides what
- * lies beneath it (COVER_ALPHA), not a cutaway's window. Undefined where
- * the part shows at the point, or is not drawn there.
+ * lies beneath it (COVER_ALPHA), or a stroke as wide as a leader's dot
+ * that does, not a cutaway's window. Undefined where the part shows at
+ * the point, or beside it, as on its edge, or is not drawn there.
  */
 function endsOn(
   marks: readonly Mark[],
-  bounds: readonly Box[],
   inkAt: (i: number) => InkMark,
   node: string,
   part: string,
   [x, y]: readonly [number, number],
+  width: number,
 ): number | undefined {
-  const at = (i: number): boolean => {
-    const b = bounds[i]!;
+  const drawn = marks.flatMap((m, i) =>
+    m.node === node && m.glyph === undefined && shows(m) ? [i] : [],
+  );
+  /** The mark over the part at a point, "shows", or "off" it. */
+  const at = (px: number, py: number): number | "shows" | "off" => {
+    const top = drawn.findLast(
+      (i) => inElement(marks[i]!, part) && inked(inkAt(i), px, py),
+    );
+    if (top === undefined) {
+      return "off";
+    }
     return (
-      x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1 && inside(inkAt(i), x, y)
+      drawn.findLast(
+        (i) =>
+          i > top &&
+          marks[i]!.opening === undefined &&
+          !inElement(marks[i]!, part) &&
+          coversLeader(inkAt(i), px, py, width),
+      ) ?? "shows"
     );
   };
-  const filled = (m: Mark): boolean =>
-    m.node === node &&
-    m.glyph === undefined &&
-    m.fill !== null &&
-    m.fill[3] > 0 &&
-    shows(m);
-  let top = -1;
-  for (const [i, m] of marks.entries()) {
-    if (filled(m) && inElement(m, part) && inkAt(i).area && at(i)) {
-      top = i;
-    }
-  }
-  let over: number | undefined;
-  for (let i = top + 1; top >= 0 && i < marks.length; i++) {
-    const m = marks[i]!;
-    if (
-      filled(m) &&
-      m.fill![3] * m.opacity >= COVER_ALPHA &&
-      m.opening === undefined &&
-      !inElement(m, part) &&
-      inkAt(i).area &&
-      at(i)
-    ) {
-      over = i;
-    }
-  }
-  return over;
+  const on = at(x, y);
+  const e = width * ON_EDGE;
+  return typeof on === "string" ||
+    ROUND.some(([dx, dy]) => at(x + e * dx, y + e * dy) === "shows")
+    ? undefined
+    : on;
 }
 
 /**
@@ -1818,7 +1817,7 @@ function labelName(named: readonly string[]): string | undefined {
 }
 
 /** A mark as `outline.ts` measures one, flattened when first asked. */
-function asInk(m: Mark, box: Box): InkMark {
+export function asInk(m: Mark, box: Box): InkMark {
   const filled = m.fill !== null && m.fill[3] > 0;
   let lines: readonly Float64Array[] | undefined;
   return {
@@ -1845,7 +1844,18 @@ function asInk(m: Mark, box: Box): InkMark {
     m.fill[3] * m.opacity >= COVER_ALPHA
       ? { cover: true }
       : {}),
+    ...(strokeCovers(m) ? { strokeCover: true } : {}),
   };
+}
+
+/** Whether a mark's stroke hides what lies beneath it, as a fill at COVER_ALPHA does. */
+export function strokeCovers(m: Mark): boolean {
+  return (
+    m.glyph === undefined &&
+    m.stroke !== null &&
+    m.width > 0 &&
+    m.stroke[3] * m.opacity >= COVER_ALPHA
+  );
 }
 
 /**

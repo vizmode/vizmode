@@ -34,14 +34,13 @@
  * into the scene.
  */
 
-import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Course, JoinedRun } from "./course.ts";
 import { joined, stopped, tubeOf } from "./course.ts";
-import { assetBytes, figureAsset, isAsset } from "./figure-asset.ts";
+import { figureAsset } from "./figure-asset.ts";
 import {
   artCells,
   type Cell,
@@ -52,6 +51,7 @@ import {
   rasterLabels,
   viewBoxOf,
 } from "./illustration.ts";
+import { successor, writeSuccessor } from "./published.ts";
 
 /** One part of a figure, as its spec names it. */
 export interface PartSpec {
@@ -3097,68 +3097,24 @@ export function unseen(spec: FigureSpec, figure: FigureFile): string[] {
 }
 
 /**
- * A figure's file as git last committed it; undefined for one it never
- * has, and null where there is no git to ask, as in a copy of the folder.
- */
-function committed(file: string): unknown {
-  const git = (...args: string[]) =>
-    spawnSync("git", args, {
-      cwd: path.dirname(file),
-      encoding: "utf8",
-      maxBuffer: 64 * 1024 * 1024,
-    });
-  if (git("rev-parse", "HEAD").status !== 0) {
-    return null;
-  }
-  const out = git("show", `HEAD:./${path.basename(file)}`);
-  return out.status === 0 ? JSON.parse(out.stdout) : undefined;
-}
-
-/**
- * Writes a figure as its asset (figure-asset.ts) into anatomy/figures/:
- * made today, unless the drawing is the one already there, whose making
- * stands, so the same drawing with the same head is the same version. A
- * new version follows the one git has, which is the one published: a
- * drawing made over before it was committed is no one's, and following
- * it would lose the version it stands for.
+ * Writes a figure as its asset (figure-asset.ts) into anatomy/figures/.
+ * Which version it is, what it follows and where that is kept is
+ * published.ts's to say.
  */
 export function writeFigure(
   name: string,
   figure: FigureFile,
   spec: FigureSpec,
 ): { readonly text: string; readonly version: string } {
-  fs.mkdirSync(path.join(ROOT, "figures"), { recursive: true });
   const file = path.join(ROOT, "figures", `${name}.json`);
-  const had: unknown = fs.existsSync(file)
-    ? JSON.parse(fs.readFileSync(file, "utf8"))
-    : undefined;
-  const last = committed(file);
-  const before = last === null ? had : last;
-  let asset = figureAsset(figure, spec, {
-    by: "VizMode's scripts/anatomy.ts",
-    at: new Date().toISOString().slice(0, 10),
-  });
-  // The same drawing keeps its making.
-  const same = [before, had]
-    .filter(isAsset)
-    .find((a) => JSON.stringify(a.body) === JSON.stringify(asset.body));
-  if (same !== undefined) {
-    asset = figureAsset(figure, spec, same.provenance.made);
-  }
-  if (isAsset(before)) {
-    // Nothing new is the version there was, and what it follows; anything
-    // else, its drawing or its standing, follows that version.
-    const still = {
-      ...asset,
-      ...(before.follows === undefined ? {} : { follows: before.follows }),
-    };
-    const was = assetBytes(before).version;
-    asset =
-      assetBytes(still).version === was ? still : { ...asset, follows: was };
-  }
-  const written = assetBytes(asset);
-  fs.writeFileSync(file, written.text);
-  return written;
+  return writeSuccessor(
+    file,
+    successor(
+      file,
+      (made) => figureAsset(figure, spec, made),
+      "VizMode's scripts/anatomy.ts",
+    ),
+  );
 }
 
 // ----- The command ----------------------------------------------------------------

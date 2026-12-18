@@ -1,0 +1,52 @@
+{
+  "name": "paramecium",
+  "title": "Paramecium",
+  "plan": "Cell",
+  "build": {
+    "form": "ciliate",
+    "size": 250,
+    "width": 0.32
+  },
+  "terms": {
+    "common": [
+      "paramecium",
+      "slipper animalcule",
+      "single-celled organism",
+      "protist",
+      "protozoan",
+      "cell"
+    ],
+    "scientific": ["Paramecium caudatum"],
+    "ncbitaxon": ["NCBITaxon:5885"]
+  },
+  "sources": ["wikipedia", "openstax_biology"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Paramecium_caudatum",
+      "facts": "170 to 330 micrometers long, most often 200 to 300; rounded in front, tapering behind to a blunt point; covered with cilia; a long oral groove; a large macronucleus and one compact micronucleus; two contractile vacuoles with radiating canals; trichocysts under the surface; it swims in a spiral"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Paramecium",
+      "facts": "the oral groove runs from the front to the middle; food passes through a gullet into vacuoles that stream round the cell and empty at an anal pore on the lower side of its rear half"
+    },
+    {
+      "source": "openstax_biology",
+      "url": "https://openstax.org/books/biology-2e/pages/23-3-groups-of-protists",
+      "facts": "two star-shaped contractile vacuoles pump water out; the macronucleus runs the cell, the micronucleus is for sex"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Contractile_vacuole",
+      "facts": "filling and then emptying, its canals with it"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Cell at story size and alone, at each rest of its motion and between, in both themes, with every part labeled and with none, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

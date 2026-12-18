@@ -1,0 +1,74 @@
+{
+  "name": "budding_yeast",
+  "title": "Budding yeast (baker's yeast)",
+  "plan": "Cell",
+  "build": {
+    "form": "budding",
+    "size": 6,
+    "width": 0.88
+  },
+  "terms": {
+    "common": [
+      "budding yeast",
+      "baker's yeast",
+      "brewer's yeast",
+      "yeast",
+      "yeast cell",
+      "fungal cell",
+      "cell",
+      "eukaryotic cell"
+    ],
+    "scientific": ["Saccharomyces cerevisiae"],
+    "ncbitaxon": ["NCBITaxon:4932"]
+  },
+  "sources": ["cell_biology_by_the_numbers", "openstax_biology", "wikipedia"],
+  "cites": [
+    {
+      "source": "openstax_biology",
+      "url": "https://openstax.org/books/biology-2e/pages/4-4-the-endomembrane-system-and-proteins",
+      "facts": "rough ER studded with ribosomes and continuous with the nuclear envelope, smooth ER a network of tubules with few or none; the Golgi a stack of flattened sacs, its cis face toward the ER and its trans face opposite, vesicles between"
+    },
+    {
+      "source": "cell_biology_by_the_numbers",
+      "url": "https://book.bionumbers.org/how-big-is-a-budding-yeast-cell/",
+      "facts": "about 4 micrometers across haploid, 6 diploid"
+    },
+    {
+      "source": "cell_biology_by_the_numbers",
+      "url": "https://book.bionumbers.org/how-big-are-nuclei/",
+      "facts": "its nucleus about 2 micrometers across"
+    },
+    {
+      "source": "cell_biology_by_the_numbers",
+      "url": "https://book.bionumbers.org/how-big-are-mitochondria/",
+      "facts": "a few large branched mitochondria fed on glucose, twenty to thirty small ones fed on ethanol; bud scars on the mother"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Saccharomyces_cerevisiae",
+      "facts": "round to egg-shaped, 5 to 10 micrometers across, dividing by budding"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Budding",
+      "facts": "a bud grows from the mother and parts from her, a clone"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Mitosis",
+      "facts": "closed in yeasts: the chromosomes part within an envelope that never breaks up"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Spindle_pole_body",
+      "facts": "set in the nuclear envelope, it does in yeast what the centrosome does in an animal cell"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Cell at story size and alone, at each rest of its motion and between, in both themes, with every part labeled and with none, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

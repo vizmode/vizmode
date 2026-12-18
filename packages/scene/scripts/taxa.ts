@@ -152,7 +152,13 @@ const PLAIN_CLASSES: ReadonlySet<string> = new Set([
  * (Wikipedia, "Dinosaur"), and birds are the dinosaurs alive today, avian
  * dinosaurs (University of California Museum of Paleontology,
  * "Dinosaur-Bird Relationships"), so a bird is found by "dinosaur" too,
- * after the extinct ones, whose own names say it.
+ * after the extinct ones, whose own names say it. Of the
+ * single-celled, the ciliates and the lobose amoebae, Tubulinea, are
+ * protozoa and protists in English, neither of them one clade (Wikipedia,
+ * "Protozoa", "Protist", "Amoeba"). The bacteria, the single-celled
+ * protists and the yeasts are microorganisms, which English calls
+ * microbes, and germs, a word for any of them and not bacteria alone
+ * (Wikipedia, "Microorganism", "Germ theory of disease").
  */
 const PLAIN: Readonly<Record<string, readonly string[]>> = {
   Accipitriformes: ["birds of prey", "raptors"],
@@ -224,6 +230,18 @@ const PLAIN: Readonly<Record<string, readonly string[]>> = {
   Theropoda: ["theropods"],
   Aves: ["avian dinosaurs"],
   Otariidae: ["eared seals", "sea lions", "fur seals"],
+  Bacteria: ["microbes", "germs", "microorganisms"],
+  Ciliophora: ["protozoa", "protists", "microbes", "germs", "microorganisms"],
+  Tubulinea: [
+    "amoebae",
+    "amoebas",
+    "protozoa",
+    "protists",
+    "microbes",
+    "germs",
+    "microorganisms",
+  ],
+  Saccharomycetes: ["microbes", "germs", "microorganisms"],
 };
 
 const PLAIN_WHY = "NCBI's plain name";

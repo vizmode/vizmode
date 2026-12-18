@@ -1,0 +1,75 @@
+{
+  "name": "e_coli",
+  "title": "E. coli (a rod-shaped bacterium)",
+  "plan": "Cell",
+  "build": {
+    "form": "rod",
+    "size": 2,
+    "width": 0.42
+  },
+  "terms": {
+    "common": [
+      "E. coli",
+      "bacterium",
+      "bacterial cell",
+      "prokaryotic cell",
+      "prokaryote",
+      "rod bacterium",
+      "bacillus",
+      "cell"
+    ],
+    "scientific": ["Escherichia coli"],
+    "ncbitaxon": ["NCBITaxon:562"],
+    "cl": ["CL:0000520"]
+  },
+  "sources": ["openstax_biology", "cell_biology_by_the_numbers", "wikipedia"],
+  "cites": [
+    {
+      "source": "openstax_biology",
+      "url": "https://openstax.org/books/biology-2e/pages/4-2-prokaryotic-cells",
+      "facts": "no nucleus: DNA in a nucleoid, ribosomes, a cell wall of peptidoglycan, in many a capsule, flagella and pili"
+    },
+    {
+      "source": "openstax_biology",
+      "url": "https://openstax.org/books/biology-2e/pages/10-5-prokaryotic-cell-division",
+      "facts": "binary fission: replication runs both ways from the origin while the cell lengthens, a ring of FtsZ forms at the middle, and a septum grows inward from the edge until the two part"
+    },
+    {
+      "source": "cell_biology_by_the_numbers",
+      "url": "https://book.bionumbers.org/how-big-is-an-e-coli-cell-and-what-is-its-mass/",
+      "facts": "a rod with round ends about 2 micrometers long and 1 across"
+    },
+    {
+      "source": "cell_biology_by_the_numbers",
+      "url": "https://book.bionumbers.org/how-many-ribosomes-are-in-a-cell/",
+      "facts": "72,000 ribosomes in a cell doubling every 24 minutes, of which 150 are drawn"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Escherichia_coli",
+      "facts": "about 2.0 micrometers long and 0.25 to 1.0 across; flagella all over it; an outer membrane round a thin wall of peptidoglycan"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Flagellum",
+      "facts": "a helical filament on a hook turned by a motor in the envelope; turning counterclockwise the filaments bundle and the cell runs, clockwise it tumbles"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Nucleoid",
+      "facts": "one circular chromosome of 4.6 million base pairs, in a region of irregular shape with no membrane round it"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Plasmid",
+      "facts": "small circles of DNA apart from the chromosome"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Cell at story size and alone, at each rest of its motion and between, in both themes, with every part labeled and with none, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

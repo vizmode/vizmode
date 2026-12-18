@@ -1,0 +1,69 @@
+{
+  "name": "plant_cell",
+  "title": "Plant cell (a leaf's)",
+  "plan": "Cell",
+  "build": {
+    "form": "walled",
+    "size": 50
+  },
+  "terms": {
+    "common": [
+      "plant cell",
+      "leaf cell",
+      "cell",
+      "mesophyll cell",
+      "eukaryotic cell"
+    ],
+    "po": ["PO:0009002", "PO:0004006"]
+  },
+  "sources": ["openstax_biology", "cell_biology_by_the_numbers", "wikipedia"],
+  "cites": [
+    {
+      "source": "openstax_biology",
+      "url": "https://openstax.org/books/biology-2e/pages/4-3-eukaryotic-cells",
+      "facts": "the nuclear envelope is a double membrane with pores, continuous with the ER; chromatin, and a darkly staining nucleolus; ribosomes free or on the ER; mitochondria of two membranes, the inner folded into cristae round the matrix; peroxisomes"
+    },
+    {
+      "source": "openstax_biology",
+      "url": "https://openstax.org/books/biology-2e/pages/4-4-the-endomembrane-system-and-proteins",
+      "facts": "rough ER studded with ribosomes and continuous with the nuclear envelope, smooth ER a network of tubules with few or none; the Golgi a stack of flattened sacs, its cis face toward the ER and its trans face opposite, vesicles between"
+    },
+    {
+      "source": "openstax_biology",
+      "url": "https://openstax.org/books/biology-2e/pages/4-3-eukaryotic-cells",
+      "facts": "a plant cell has a cell wall, chloroplasts and a large central vacuole, and no centrioles; most lack lysosomes; a chloroplast has two membranes round the stroma, its thylakoids stacked in grana"
+    },
+    {
+      "source": "openstax_biology",
+      "url": "https://openstax.org/books/biology-2e/pages/4-6-connections-between-cells-and-cellular-activities",
+      "facts": "plasmodesmata: channels through the walls between neighboring cells"
+    },
+    {
+      "source": "cell_biology_by_the_numbers",
+      "url": "https://book.bionumbers.org/how-large-are-chloroplasts/",
+      "facts": "a chloroplast 4 to 6 micrometers long, about 100 in a mesophyll cell; seven are drawn"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Chloroplast",
+      "facts": "lens-shaped, 3 to 10 micrometers across and 1 to 3 thick"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Vacuole",
+      "facts": "one large vacuole, typically more than 30 percent of the cell and up to 80; drawn over about half of what is inside the wall, so the organelles pressed round it can be read"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Plasmodesma",
+      "facts": "50 to 60 nanometers across, a desmotubule of ER through each"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Cell at story size and alone, at each rest of its motion and between, in both themes, with every part labeled and with none, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

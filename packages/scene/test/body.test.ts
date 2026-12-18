@@ -741,23 +741,6 @@ void suite("the systems' generator", () => {
     assert.ok(cleared > 0);
   });
 
-  void test("a figure's next version keeps every key of the one it follows", () => {
-    const kept = new URL("../anatomy/kept/", import.meta.url);
-    for (const name of fs.readdirSync(kept)) {
-      const now = asset(name);
-      const old = new URL(`${name}/${now.follows}.json`, kept);
-      if (now.follows !== undefined && fs.existsSync(old)) {
-        const had = JSON.parse(fs.readFileSync(old, "utf8")) as Figure;
-        const keys = now.parts.map((p) => p.key);
-        assert.deepEqual(
-          had.parts.map((p) => p.key).filter((k) => !keys.includes(k)),
-          [],
-          name,
-        );
-      }
-    }
-  });
-
   void test("the conditions the search reads are the table's, each at a part drawn", () => {
     assert.deepEqual(
       CONDITION_NAMES,

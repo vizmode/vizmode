@@ -153,11 +153,32 @@ void suite("anatomy figures", () => {
       `the part "hepatocytes" lists its "cl" terms as ids of the form ^CL:\\d{7}$`,
     ]);
     assert.deepEqual(assetProblems(withTerms({ uberon: ["UBERON:0002107"] })), [
-      `the part "hepatocytes" names terms of "uberon", not one of fma, cl`,
+      `the part "hepatocytes" names terms of "uberon", not one of fma, cl, go`,
     ]);
     assert.deepEqual(assetProblems(withTerms(["CL:0000182"])), [
       `the part "hepatocytes" gives its "terms" by vocabulary`,
     ]);
+  });
+
+  void test("a current version credits its sources as they are known now, and a replaced one as it did", () => {
+    const fig = JSON.parse(
+      fs.readFileSync(new URL("liver_lobule.json", DIR), "utf8"),
+    ) as Figure;
+    const [source, ...rest] = fig.sources;
+    const credited = (as: object) => ({
+      ...fig,
+      sources: [{ ...source!, ...as }, ...rest],
+    });
+    const reworded = credited({ note: "as it was worded then" });
+    assert.deepEqual(assetProblems(reworded), [
+      `the source "${source!.id}" must be credited as SOURCES credits it`,
+    ]);
+    assert.deepEqual(assetProblems(reworded, { pinned: true }), []);
+    // A source no one knows can't be credited, whichever version names it.
+    const [unknown] = assetProblems(credited({ id: "nowhere" }), {
+      pinned: true,
+    });
+    assert.match(unknown!, /^the source "nowhere" is not one of /);
   });
 
   void test("every pin a story made before pins draws with is a version the repository holds", () => {

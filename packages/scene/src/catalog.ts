@@ -114,8 +114,9 @@ export interface AssetPart {
   /**
    * The source vocabularies' own terms, by vocabulary: anatomy's FMA
    * concepts, `{"fma": ["FMA7088"]}`, and a cell's Cell Ontology types,
-   * `{"cl": ["CL:0000182"]}`, which FMA has no concept for: the
-   * vocabularies of TERMS.
+   * `{"cl": ["CL:0000182"]}`, which FMA has no concept for;
+   * and a cell's parts as the Gene Ontology's cellular components,
+   * `{"go": ["GO:0005739"]}`: the vocabularies of TERMS.
    */
   readonly terms?: Readonly<Record<string, readonly string[]>>;
 }
@@ -212,12 +213,14 @@ export const LAID = "nerve_courses";
 
 /**
  * The vocabularies a part's terms come from, each with the form of its
- * ids: the Foundational Model of Anatomy's concepts, and the Cell
- * Ontology's cell types.
+ * ids: the Foundational Model of Anatomy's concepts, the Cell
+ * Ontology's cell types, and the Gene Ontology's cellular components,
+ * the parts of a cell.
  */
 export const TERMS: Readonly<Record<string, RegExp>> = {
   fma: /^FMA\d+$/,
   cl: /^CL:\d{7}$/,
+  go: /^GO:\d{7}$/,
 };
 
 /** What is wrong with a part's terms, each problem one sentence. */
@@ -281,6 +284,7 @@ export const ASSET_PROPS: Readonly<Record<string, string>> = {
   Sponge: "asset",
   Coral: "asset",
   Plant: "asset",
+  Cell: "asset",
 };
 
 /**
@@ -402,9 +406,15 @@ export function assetCredits(
 
 /**
  * Why an asset object breaks the contract, in words, or [] when it
- * keeps it: what publishing and every host that reads one checks.
+ * keeps it: what publishing and every host that reads one checks. A
+ * `pinned` one may be a version since replaced: its bytes never change,
+ * so it credits its sources in the words they had when it was made, and
+ * need only name ones known. What is shown is SOURCES' own (`assetCredits`).
  */
-export function assetProblems(value: unknown): string[] {
+export function assetProblems(
+  value: unknown,
+  { pinned = false }: { readonly pinned?: boolean } = {},
+): string[] {
   const out: string[] = [];
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return ["an asset is a JSON object"];
@@ -504,7 +514,7 @@ export function assetProblems(value: unknown): string[] {
         out.push(
           `the source "${String(s?.id)}" is not one of ${Object.keys(SOURCES).join(", ")}; a new source joins SOURCES once its license is checked`,
         );
-      } else if (JSON.stringify(s) !== JSON.stringify(known)) {
+      } else if (!pinned && JSON.stringify(s) !== JSON.stringify(known)) {
         out.push(
           `the source "${known.id}" must be credited as SOURCES credits it`,
         );

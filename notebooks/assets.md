@@ -93,7 +93,9 @@ Each decision in the brief held against the numbers above; the measurements chos
 
 **Stories made before pins** draw what they drew. `scene/src/catalog-legacy.ts`, `LEGACY_PINS`, names the version each figure had when figures became assets. The migration writes it and only ever adds to it. A beat with no table, or a name its table lacks, draws that version.
 
-- A pin whose version is later redrawn must stay drawable. `scripts/migrate-figures.ts`'s `keepPinned` writes such a version into `anatomy/kept/<name>/<version>.json` from git's history of the figure.
+- A pin whose version is later redrawn must stay drawable, so whatever replaces a published version keeps it. `scripts/published.ts` is the one rule for both generators: what is published is what main has, a new version follows that one, and that one is kept, in `anatomy/kept/<name>/<version>.json` or `rigs/kept/<name>/<version>.json`. An asset main has not got follows nothing, however often a branch writes it. A version missing from `kept/` is found in main's history of the file by its sha256 (`scripts/migrate-figures.ts`'s `keepPinned`), and a test holds every figure and species to it.
+- A source's entry in `SOURCES` may be reworded after a version that credits it was made. The version can't change, so only a current one must credit its sources as `SOURCES` does now. A kept or pinned one need only name sources that are known (`assetProblems`' `pinned`), and what a reader sees is `SOURCES`' own words.
+- 72 early assets (6 figures and 66 species) follow a version that was only ever on the branch that made them, so it can't be kept, and no story pins it. Main had no version of them before the one it has, but for `leg_veins`, whose earlier version is kept. They are listed by name in `published.test.ts`, and each leaves the list when it is next redrawn.
 - The publish script publishes `kept/` as non-current versions.
 
 **Parts keep their keys.** A story names parts by key, and "newest" restamps beats that name them. So the publish refuses a new current version that drops a key of the one it follows, naming the key: a part that goes makes a new asset.
@@ -3608,15 +3610,15 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 74 | 139 |
-| found, but not first | 21 | 11 |
+| found first, with every part and motion | 74 | 146 |
+| found, but not first | 21 | 8 |
 | drawn, but not found | 15 | 4 |
-| drawn, but without a part or a motion asked of it | 29 | 13 |
-| not drawn | 77 | 49 |
+| drawn, but without a part or a motion asked of it | 29 | 14 |
+| not drawn | 77 | 44 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given.
 
-**How far to trust the 139.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 45 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name:
+**How far to trust the 146.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 45 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name:
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
@@ -3626,7 +3628,7 @@ Both columns ask the same questions: the catalog before this is asked the list a
 | drawn, but without a part or a motion asked of it | 11 | 8 |
 | not drawn | 6 | 2 |
 
-That is 64% found first, as on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 8 in 45, against 65 in 216.
+That is 64% found first against 68%, so the rate holds, but the gain on new questions is smaller: 8 in 45, against 72 in 216.
 
 **Search.** Most of what was drawn and not found was said in words no entry held.
 
@@ -3701,7 +3703,7 @@ Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach 
 | --- | --- | --- |
 | A bird's wing on a body with a long bony tail, teeth and clawed hands | Archaeopteryx | 1 |
 | A fruiting body's form: cap, gills, stalk, veil and the threads below; threads alone; a crust | mushroom and its life cycle, bread mold, lichen, mycorrhiza | 5 |
-| A cell's and a virus's form | bacterium, yeast, amoeba, paramecium, euglena, plasmodium, virus | 8. A form for cells is being made |
+| A virus's form; two cells more on Cell's (below) | virus; euglena, plasmodium | 4 |
 | A beetle's form (pronotum, broad covers), a jumper's (the great hind leg), a mantis's raised foreleg | stag beetle, firefly, cockroach; grasshopper, cricket; mantis | 6 |
 | A small round body: a flea, side to side flat; a tick, all one piece; an aphid | flea, tick, aphid | 3 |
 | A ray's form (a disc that flaps), and Fish's head made wider, a lure, spines that rise | manta; hammerhead, anglerfish, pufferfish, electric eel | 5 |
@@ -3711,11 +3713,85 @@ Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach 
 | Jointed plates that roll up; a soft body in a borrowed shell; a jointed body under three lobes; a coiled shell with arms; a winged reptile; eight stubby legs | pill bug, hermit crab, trilobite, ammonite, Pteranodon, tardigrade | 6 |
 | A pearl in an oyster's mantle; a lizard whose tail comes off | pearl oyster; a gecko | 2 |
 
-**Drawn, and still without what is asked:** a cow's four stomachs; a feather's parts; a hen laying; a pigeon's head held still as it walks; a young sea turtle and a young salmon; an axolotl's leg growing again; the insides of a frog, a bony fish and a squid; the filaments of a fish's gill; a jellyfish's stinging cells and its polyp.
+**Drawn, and still without what is asked:** a cow's four stomachs; a feather's parts; a hen laying; a pigeon's head held still as it walks; a young sea turtle and a young salmon; an axolotl's leg growing again; the insides of a frog, a bony fish and a squid; the filaments of a fish's gill; a jellyfish's stinging cells and its polyp; an amoeba taking in its food.
 
-**Drawn, and not found:** a starfish's water vessels, why leaves change color, how a leaf makes food, how roots take up water. Each is asked by what happens, in words no part has. An index of what a plan's motions show would answer them, and is being made with the cells' form: the motions above belong in it.
+**Drawn, and not found:** a starfish's water vessels, how a leaf makes food, how roots take up water. Each is asked by what happens, in words no part has, and the section that shows where it happens doesn't show it happening, so the index of what each drawing can do (under the cell form, below) has no motion for it. "Parts of a flower" is the fourth: every flowering plant answers it alike, and the five given name no part a pistil.
 
-**Found, and not first:** eleven, mostly a neighbor of the same kind ahead of the one meant ("how whales breathe" gives the sperm whale first, which breathes).
+**Found, and not first:** eight, mostly a neighbor of the same kind ahead of the one meant ("how birds fly" gives the pigeon first, which flies).
+
+## 2026-12-17: a cell form (#240 step 7)
+
+The library drew animals, plants and human anatomy, and no cell. Cell (`scene/src/cell.ts`) draws one cell cut open, every organelle a part with a key and a lay name. Six cells are data on it: the animal cell, the plant (leaf) cell, _E. coli_, budding yeast, _Paramecium caudatum_ and _Amoeba proteus_.
+
+**What already touched cells.** The guides built a cell by hand from Blob and Scatter. The Human Reference Atlas's six tissue figures name cell types by Cell Ontology ids. A leaf's section draws chloroplasts as dots, and Sponge and Coral magnify a wall to its cells. None draws an organelle. What Cell reuses is the species contract and its pipeline, Plant's seeded scatter, and the outline and silhouette every figure shares. The tissue figures keep the cells they hold: a tissue's cell is a region of a traced drawing, with nothing inside it to draw.
+
+**One form, by architecture.** `form` is what an envelope and its inside are built like, not a kind of creature: round (a membrane), walled (a wall with plasmodesmata, a large vacuole), rod (layers of envelope, no organelle with a membrane), budding (walled, a daughter from its side), ciliate and amoeboid. What a form may hold is one table (`cell-types.ts`), so `organelles` refuses a rod's mitochondria in words, and a cell never needs code of its own.
+
+**A kind of its own, `cell`.** An asset of the `rig` family was a species, with one scientific name and one taxon. An animal cell has neither. Giving it a false taxon, or letting a species go without one, would have weakened the contract for 160 species. So a plan may say the kind of its assets (`PLAN_KINDS` in species.ts), and everything else about the contract is unchanged. All six are filed alike, and the four organisms carry their taxon as a species does.
+
+**Terms, each read at its source.**
+
+- Organelles carry Gene Ontology cellular-component ids, from QuickGO. A part's term follows what it is made of: a plant's wall, a bacterium's and a yeast's are three terms. There is no GO term for a plasmid, or for the Z ring alone, so those parts have none. `go-classes.ts` holds which are organelles, by GO's own is_a, so "organelles" finds them. The nuclear envelope, the centrosome and the spindle pole body are not organelles to GO.
+- "Animal cell" in the Cell Ontology (CL:0000548) is obsolete, so the animal cell is CL:0000255, eukaryotic cell. The Cell Ontology has no plant cell: the Plant Ontology's PO:0009002 and PO:0004006 (mesophyll cell) name the leaf cell.
+- _E. coli_ is CL:0000520 and NCBITaxon:562; yeast NCBITaxon:4932; _Paramecium caudatum_ 5885; _Amoeba proteus_ 5775.
+
+**Drawn as a textbook draws them.** The rough ER is one folded sheet, its first end in the nuclear envelope, its lumen the envelope's own; the smooth ER is a net of tubes meeting three by three, joined to the rough. The Golgi is stacked cisternae with vesicles at their rims. A mitochondrion's inner membrane is one line folded into cristae. A chloroplast holds grana and starch. The centrosome is two centrioles at right angles, one seen end on. A bacterium's envelope is drawn in its layers.
+
+**Layout.** Places are found, not given: each organelle goes where most room is left, clear of everything before it (`cell-layout.ts`), from a seed. Where a count does not fit at its size, all of that kind are drawn smaller, never fewer, so a count is always true.
+
+**A grown leaf cell is mostly vacuole.** A plant cell's vacuole takes up typically more than 30% of it and up to 80% (Wikipedia, "Vacuole"). The first drawing gave it about a quarter, and read as a young cell. Now everything else is pressed to the wall: chloroplasts round the edge, the nucleus and its rough ER in a corner, the smooth ER and the Golgi along the floor. The vacuole is what room is left in the middle, 48% of the space inside the wall. To reach 80% the nucleus and chloroplasts would have to be drawn at about half their width, and their thylakoids and nucleolus could not be read, so the guide states the true share beside the drawn one.
+
+**Motion,** counts at rest on whole numbers.
+
+- `divide` on a round cell is mitosis: 0 interphase, 1 prophase, 2 prometaphase, 3 metaphase, 4 anaphase, 5 telophase, 6 two cells. Every chromatid is followed from the condensing chromosome to a daughter, and each small organelle from its place, out of the spindle's way, to one in a daughter. The envelope is drawn whole through prophase, though OpenStax has it begin to break then.
+- On a rod it is binary fission, 0 to 4: the chromosome copied, two nucleoids, a septum growing in from the edge, two cells. On a yeast it is budding, 0 to 4, its mitosis closed: the nucleus stretches through the neck and never opens.
+- A plant cell refuses `divide`, saying why: it builds a cell plate from its middle out, which is not drawn.
+- `swim`, `crawl`, `pump` and `feed` are cycles, the same drawing at every whole number. An amoeba's pseudopods are put out in front, passed, and drawn in behind, each taking the next one's place.
+
+**Not to scale,** and the guide says so: membranes, the envelope and its pores, ribosomes, filaments, pili and cilia are far larger than they are. Numbers are fewer: 4 chromosomes of a human cell's 46, 150 ribosomes of up to 72,000 in _E. coli_, 7 chloroplasts of about 100.
+
+**Sources.** OpenStax, _Biology 2e_ (sections 4.2 to 4.6, 10.2, 10.5, 23.3), _Cell Biology by the Numbers_, Microworld's account of _Amoeba proteus_, and Wikipedia, each cited in the asset beside the facts taken from it. _Cell Biology by the Numbers_ is credited to Ron Milo and Rob Phillips, Garland Science, 2015, as Routledge's page for the book gives them; the book's own site gives none of the three. Before landing, every cite was read again against the text fetched from its page. Two addresses had never been read and four facts were not on the page cited; each now cites a page that says it, or is gone. A draft's citations are claims like any other.
+
+_Judged, with no source found:_ the macronucleus's bean shape and place, where the contractile vacuoles lie and how many canals each has, the number and length of cilia, the number and length of flagella, the capsule's thickness, how much of a rod its nucleoid fills, the amoeba's clear caps, and every color. An animal cell of 15 micrometers is within the 5 to 50 of most eukaryotic cells.
+
+**What read wrong, and the fix.**
+
+- Outlines as polygons showed their corners at full size. They are smooth curves.
+- Layers made by insetting a pinched rod crossed themselves at the septum. Each layer is worked out from the rod's own shape.
+- Organelles with no room were silently left out, so a count lied. They shrink instead.
+- The smooth ER as a random mesh looked like broken glass. A net of three-way junctions reads as tubes.
+- The amoeba's clear caps had corners where they met the granules, and popped in and out as it crawled. Each cap's front now leaves the sides along them, and deepens as its pseudopod is put out.
+- Chloroplasts touched one another along the wall. They may touch the wall, never each other.
+- Part names as long as "ribosomes bound to the rough ER" wrapped beside a full set of labels. They are short.
+- The two rods at the end of fission were still joined by a neck of capsule, as a layer outside the surface kept its own thickness at the waist however wide the gap. Its waist now closes as the gap opens, and the gap leaves room for both capsules.
+- Left as it is: a food vacuole of _Paramecium_ on its way back passes partly behind the macronucleus, as there is no room for it between the nucleus and the gullet. At every whole number all of them are clear.
+
+**Cost.** Laying out a cell took 76 ms (round) and 179 ms (walled), and each frame of mitosis 18 ms, more than a whole frame, as each matched organelles to places again. The layout now stops looking at a place once it is too tight (15 and 47 ms, once a cell), and where everything goes is worked out once for a division. A frame of mitosis takes 1.4 ms (6.2 at the 95th percentile), the other motions 0.8 to 1.8 (2.2 to 4.4), in Node on a shared M1 Max with other work running.
+
+**Search.** Two rules joined the scorer, neither naming a cell:
+
+- An asset named by its own kind ("plant cell", of the kind `cell`) is one of that kind, and the rest of its name says whose. Without it "plants" answered with a plant cell before every plant.
+- The word for an asset's kind is one of its names, so "cells" finds the amoeba, and before the tissues whose parts are cells.
+
+Then what a drawing can do joined what it is. Each body plan says its motions once (`plan-motions.ts`): the prop that sets each, and the words people use for it. `scripts/motions.ts` sets each on every species and keeps those that change the drawing, so a penguin does not fly and a plant cell does not divide. An act any build of a plan can be set to and few of its species do is left out: a cow can be drawn howling, and no one should find it by that. The catalog searches those words below a name and above a clause, and only as whole words. A frog is found by "hopping", an eagle by "flying", a cell by "mitosis". A motion names the act, never what it is done with: "wings" and "tail" are parts already.
+
+| asked | found first |
+|---|---|
+| mitosis | animal cell, budding yeast |
+| cell division | _E. coli_, animal cell, budding yeast |
+| binary fission | _E. coli_ |
+| microbe, microbes | _E. coli_, yeast, _Paramecium_, _Amoeba_ |
+| germs | the same four, and the liver lobule, whose Kupffer cells "eat old blood cells and germs" |
+| protozoa | _Amoeba_, _Paramecium_ |
+| virus, neuron | nothing, as nothing draws one |
+
+"Microbes", "microorganisms" and "germs" are plain names of the taxa the four single cells belong to (`taxa.ts`), from Wikipedia's "Microorganism" and "Germ theory of disease", so any bacterium added later has them.
+
+**Labels.** Callouts on every part of the animal, yeast and plant cells at story size (24 to 30 labels) warn of leaders crossing organelles (7 warnings each), as any inside this dense would, and none runs through another label's words; the six to eleven a story names read clean but for the odd one, such as the nucleolus's, which must cross the nucleus. The guide says to label what the line is about.
+
+**What was there before draws as it did.** 1,437 drawings (every anatomy figure, every species at rest and in the motions its plan shows, every component with no props) were digested on the parent commit and on this one: every digest is the same. No asset that existed changed, and no species changed its groups. Callouts changed afterward, so labels on existing drawings do move: notebooks/callouts.md has which, and the digests are of drawings with no labels.
+
+**Left out.** A virus, which is not a cell. A plant cell's division. Meiosis. An animal cell's kinds (a neuron, a red blood cell, a muscle fiber), gram-positive and round bacteria, and archaea: each would be data on these forms, or a form where its architecture needs one. Intermediate filaments. A ciliate's and an amoeba's division, refused in words.
 
 ## 2026-12-18: Dinosaur, a theropod, a sauropod, a ceratopsian and a stegosaur (#240)
 

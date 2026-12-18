@@ -27,6 +27,8 @@ import type {
 } from "@vizmode/scene/catalog";
 import { CONDITIONS_AT, CONDITION_NAMES } from "@vizmode/scene/conditions";
 import { FMA_CLASSES, FMA_CLASS_NAMES } from "@vizmode/scene/fma-classes";
+import { GO_CLASSES } from "@vizmode/scene/go-classes";
+import { MOTION_WORDS, SPECIES_MOTIONS } from "@vizmode/scene/species-motions";
 import { TAXA, TAXON_NAMES } from "@vizmode/scene/taxa";
 import { WAYS, WAY_WORDS } from "@vizmode/scene/ways";
 import { guidePageFor } from "./guides.ts";
@@ -77,6 +79,12 @@ export interface CatalogEntry {
    * lack: "canid carnivores mammals …" for the red fox (scene's taxa.ts).
    */
   readonly kinds?: string;
+  /**
+   * What its drawing can do, each motion as its component asks for it,
+   * "hop", with the words it is looked for by, "hop hopping jump …"
+   * (scene's plan-motions.ts).
+   */
+  readonly motions?: readonly (readonly [string, string])[];
   /**
    * The component that draws it, where its family's is not one (a
    * species' plan: "Quadruped"), with the prop that names it.
@@ -144,7 +152,8 @@ export interface CatalogDb {
  * - CatalogSearch: the full-text index of each asset's words, by its
  *   CatalogAsset rowid; contentless, as the gallery's is. Its terms
  *   column holds the source's terms and, after them, the words of the
- *   classes its parts belong to and of what goes wrong with them.
+ *   classes its parts belong to, its kinds, what it can do and what goes
+ *   wrong with it.
  */
 export const CATALOG_SCHEMA = `CREATE TABLE IF NOT EXISTS CatalogAsset (
   name TEXT PRIMARY KEY,
@@ -238,6 +247,15 @@ function classWords(asset: Asset, p: AssetPart): string | undefined {
       }
     }
   }
+  for (const t of p.terms?.go ?? []) {
+    for (const c of GO_CLASSES[t] ?? []) {
+      for (const w of wordsOf(c)) {
+        if (!own.has(w)) {
+          words.add(w);
+        }
+      }
+    }
+  }
   return words.size === 0 ? undefined : [...words].join(" ");
 }
 
@@ -298,6 +316,20 @@ function taxonWords(asset: Asset): string | undefined {
   return words.size === 0 ? undefined : [...words].join(" ");
 }
 
+/**
+ * What a species' drawing can do, from a table made by drawing each in
+ * every motion of its body plan: so "hopping" finds the frogs and
+ * "mitosis" the cells that divide by it. Like its kinds, it is applied
+ * when the index is built and is never in the asset.
+ */
+function motionsOf(
+  asset: Asset,
+): readonly (readonly [string, string])[] | undefined {
+  const [plan, ...takes] = SPECIES_MOTIONS[asset.name] ?? [""];
+  const motions = takes.map((i) => MOTION_WORDS[plan]![i]!);
+  return motions.length === 0 ? undefined : motions;
+}
+
 /** The index's entry for an asset's version. */
 export function entryOf(
   asset: Asset,
@@ -317,6 +349,7 @@ export function entryOf(
   }
   const shares = partShares(asset);
   const kinds = taxonWords(asset);
+  const motions = motionsOf(asset);
   const use = formOf(asset)?.use;
   return {
     name: asset.name,
@@ -345,6 +378,7 @@ export function entryOf(
     ...(kept.length === 0 ? {} : { kept: kept.map((p) => p.key) }),
     terms: [...terms],
     ...(kinds === undefined ? {} : { kinds }),
+    ...(motions === undefined ? {} : { motions }),
     ...(use === undefined ? {} : { use }),
     sources: asset.sources.map((s) => s.id),
     standing: asset.standing,
@@ -354,17 +388,26 @@ export function entryOf(
 }
 
 /**
- * The words of an entry, column by column: the full-text index's, and
- * the parts' classes, which it holds in its terms column.
+ * A part's name, and the clause after it that says what the part does or
+ * what happens there: "Kupffer cells", "which eat old blood cells and
+ * germs". What only the clause says is no name of the part.
  */
-function columns(
-  e: CatalogEntry,
-): Record<"name" | "title" | "parts" | "places" | "terms" | "classes", string> {
+function nameAndClause(name: string): readonly [string, string] {
+  const at = name.search(/, (which|where) /);
+  return at < 0 ? [name, ""] : [name.slice(0, at), name.slice(at + 2)];
+}
+
+/**
+ * The words of an entry, column by column: the full-text index's, and
+ * two the index holds in its terms column: the classes, its parts' with
+ * what is said of them and its own, and what it can do.
+ */
+function columns(e: CatalogEntry): Record<keyof typeof WEIGHTS, string> {
   return {
     name: e.name.replace(/_/g, " "),
     title: e.title,
     parts: e.parts
-      .map((p) => `${p.key.replace(/_/g, " ")} ${p.name}`)
+      .map((p) => `${p.key.replace(/_/g, " ")} ${nameAndClause(p.name)[0]}`)
       .join(" · "),
     places: [
       ...e.views.map(viewWords),
@@ -376,9 +419,13 @@ function columns(
       .filter((w) => w !== "")
       .join(" · "),
     terms: e.terms.map(termWord).join(" "),
-    classes: [...e.parts.map((p) => p.classes ?? ""), e.kinds ?? ""]
+    classes: [
+      ...e.parts.flatMap((p) => [p.classes ?? "", nameAndClause(p.name)[1]]),
+      e.kinds ?? "",
+    ]
       .filter((c) => c !== "")
       .join(" · "),
+    motions: (e.motions ?? []).map(([, words]) => words).join(" · "),
   };
 }
 
@@ -392,7 +439,12 @@ function termWord(term: string): string {
 }
 
 /** The vocabularies whose ids are a prefix, a colon and a number. */
-const TERM_PREFIXES: ReadonlySet<string> = new Set(["cl", "ncbitaxon"]);
+const TERM_PREFIXES: ReadonlySet<string> = new Set([
+  "cl",
+  "go",
+  "ncbitaxon",
+  "po",
+]);
 
 /** A view's words, so "side" finds a lateral view. */
 function viewWords(view: string): string {
@@ -425,6 +477,7 @@ export function publishStatements(
   const terms = [
     c.terms,
     c.classes,
+    c.motions,
     [...new Set(entry.parts.flatMap((p) => p.conditions ?? []))].join(" · "),
   ];
   return [
@@ -1010,6 +1063,7 @@ function names(
  * what it is. The title says what a figure is of, whatever else it
  * draws: the upper arm's, of the humerus, though the shoulder blade it
  * hangs from is as much of the drawing.
+ * What the drawing can do says as little.
  */
 const WEIGHTS = {
   name: 6,
@@ -1018,7 +1072,11 @@ const WEIGHTS = {
   places: 3,
   terms: 3,
   classes: 2,
+  motions: 2,
 } as const;
+
+/** The columns that hold what an asset is called, not what it is of. */
+const NAMED_IN: ReadonlySet<string> = new Set(["name", "title", "terms"]);
 
 /**
  * How much a word of a condition's name counts in a figure that draws
@@ -1148,7 +1206,7 @@ function namedParts(
 
 /** The words of a part's own key and name. */
 function ownWords(p: CatalogEntry["parts"][number]): string[] {
-  return wordsOf(`${p.key.replace(/_/g, " ")} ${p.name}`);
+  return wordsOf(`${p.key.replace(/_/g, " ")} ${nameAndClause(p.name)[0]}`);
 }
 
 /**
@@ -1474,6 +1532,12 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
   const systems = (e.systems ?? []).flatMap(wordsOf);
   const byName = namesPart(e, q);
   const conditions = conditionsMet(e, q);
+  // One named by its kind, as the plant cell of the kind "cell", is one
+  // of those, and the rest of its names say whose: no answer to "plants"
+  // before a plant.
+  const whose =
+    words.name.includes(e.kind) &&
+    !q.words.some((g) => g.some((alt) => meets(e.kind, alt)));
   for (const group of q.words) {
     let best = 0;
     let wholly = false;
@@ -1504,6 +1568,11 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
       }
       continue;
     }
+    // The word for its kind is its name too: an amoeba is a cell.
+    if (group.some((alt) => whole(e.kind, alt))) {
+      best = WEIGHTS.name;
+      wholly = true;
+    }
     for (const alt of group) {
       const altWords = wordsOf(alt);
       for (const [col, weight] of Object.entries(WEIGHTS) as [
@@ -1512,18 +1581,22 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
       ][]) {
         // A plural is met by a figure's name only in the plural, and
         // so is its singular, an alternate. A species is named in the
-        // singular and stands for its kind.
+        // singular and stands for its kind. An act's words are met
+        // whole, each listed in its forms: "flies" are no flying bird.
         const meet =
           col === "name" && e.kind !== "species"
             ? (w: string, a: string) => names(w, a, group[0])
-            : meets;
+            : col === "motions"
+              ? whole
+              : meets;
         if (altWords.every((a) => words[col].some((w) => meet(w, a)))) {
           // A word met only as the start of another answers less than
           // one met whole anywhere: "carp" is the goldfish's kind, and
           // only the start of the forearm's "carpi".
-          const met = altWords.every((a) =>
-            words[col].some((w) => meet(w, a) && whole(w, a)),
-          );
+          const met =
+            altWords.every((a) =>
+              words[col].some((w) => meet(w, a) && whole(w, a)),
+            ) && !(whose && NAMED_IN.has(col));
           best = Math.max(best, met ? weight : weight * PREFIX_SHARE);
           wholly ||= met;
         }
@@ -1561,12 +1634,16 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
       ABOUT * aboutShare(e, conditions.parts) +
       NAMED * nameShare(e, q);
   } else {
-    score += SUBJECT * namedShare(e, q, namedParts(e, q.words, true));
+    // One of the kind asked for is wholly that: a cell, for "cells", as
+    // much as a tissue's figure, whose parts are all cells.
+    const ofKind = q.words.some((g) => g.some((alt) => whole(e.kind, alt)));
+    score +=
+      SUBJECT * (ofKind ? 1 : namedShare(e, q, namedParts(e, q.words, true)));
     if (q.many === true) {
       score += manyOf(e, q);
     }
   }
-  if (q.ofParts === true && e.kind !== "species") {
+  if (q.ofParts === true && e.use === undefined) {
     // The figure that shows the most of them, as a plural's does. A
     // species is always drawn whole, so how many it has says nothing.
     score +=
@@ -1611,7 +1688,7 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
     score += 6;
   } else if (
     e.views.includes("front") &&
-    e.kind !== "species" &&
+    e.use === undefined &&
     conditions.parts.length === 0
   ) {
     // Asked for no view, the front, as a figure is first drawn, before
@@ -1730,6 +1807,7 @@ function candidateText(c: Candidate, all: boolean): string {
     )
     .join(", ");
   const page = c.use === undefined ? undefined : guidePageFor(c.use);
+  const does = [...new Set((c.motions ?? []).map(([name]) => name))];
   return [
     `"${c.name}": ${c.title}${c.use === undefined ? "" : ` · drawn by ${c.use}${page === undefined ? "" : ` (guide: ${page})`}`}`,
     `   views: ${c.views.join(", ")}${c.sides === undefined ? "" : ` · sides: ${c.sides.join(", ")} ("side": "left" draws the left)`}${c.standing === "draft" ? " · a draft, not yet checked" : ""}`,
@@ -1741,6 +1819,7 @@ function candidateText(c: Candidate, all: boolean): string {
           `   laid by landmark, not modeled from a body (say so where it matters): ${c.laid.join(", ")}`,
         ]),
     ...(c.notes === undefined ? [] : [`   to say: ${c.notes.join(". ")}.`]),
+    ...(does.length === 0 ? [] : [`   motions: ${does.join(", ")}`]),
   ].join("\n");
 }
 

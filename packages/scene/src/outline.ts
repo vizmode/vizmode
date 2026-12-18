@@ -58,6 +58,86 @@ export function inside(m: InkMark, x: number, y: number): boolean {
   return within(m.lines, x, y) && inClips(m, x, y);
 }
 
+/** Whether a point lies on a mark's stroke: within half its width of its lines, where its clips show it. */
+function onStroke(m: InkMark, x: number, y: number): boolean {
+  const r = m.width / 2;
+  const b = m.box;
+  if (
+    !(r > 0) ||
+    x < b.x0 - r ||
+    x > b.x1 + r ||
+    y < b.y0 - r ||
+    y > b.y1 + r
+  ) {
+    return false;
+  }
+  for (const l of m.lines) {
+    for (let i = 2; i + 1 < l.length; i += 2) {
+      const ax = l[i - 2]!;
+      const ay = l[i - 1]!;
+      const dx = l[i]! - ax;
+      const dy = l[i + 1]! - ay;
+      const n = dx * dx + dy * dy;
+      const t =
+        n === 0
+          ? 0
+          : Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / n));
+      const ex = ax + dx * t - x;
+      const ey = ay + dy * t - y;
+      if (ex * ex + ey * ey <= r * r) {
+        return inClips(m, x, y);
+      }
+    }
+  }
+  return false;
+}
+
+/** Whether a mark puts ink at a point: its fill, or its stroke as wide as it is drawn. */
+export function inked(m: InkMark, x: number, y: number): boolean {
+  return (m.filled && m.area && inside(m, x, y)) || onStroke(m, x, y);
+}
+
+/**
+ * A leader's dot's radius at the least, in its leader's width: a stroke
+ * narrower than the dot lies wholly under it, and covers nothing there.
+ */
+export const LEAST_DOT = 1.6;
+
+/**
+ * How near a point ink still counts as under it, in the leader's width:
+ * a leader that ends on its part's edge ends on its part.
+ */
+export const ON_EDGE = 1 / 8;
+
+/** The points round a point that a leader's dot there is asked about. */
+export const ROUND: readonly (readonly [number, number])[] = Array.from(
+  { length: 8 },
+  (_, i) => [libm.cos((i * Math.PI) / 4), libm.sin((i * Math.PI) / 4)],
+);
+
+/** Whether a mark hides what lies beneath it at a point: by its fill, or by its stroke, however fine. */
+export function hidesAt(m: InkMark, x: number, y: number): boolean {
+  return (
+    (m.cover === true && m.area && inside(m, x, y)) ||
+    (m.strokeCover === true && onStroke(m, x, y))
+  );
+}
+
+/** Whether a mark hides what lies beneath a leader's dot at a point: by its fill, or by a stroke as wide as the dot. */
+export function coversLeader(
+  m: InkMark,
+  x: number,
+  y: number,
+  width: number,
+): boolean {
+  return (
+    (m.cover === true && m.area && inside(m, x, y)) ||
+    (m.strokeCover === true &&
+      m.width >= 2 * LEAST_DOT * width &&
+      onStroke(m, x, y))
+  );
+}
+
 /** Whether closed polylines go round a point, by the nonzero rule. */
 function within(lines: readonly Float64Array[], x: number, y: number): boolean {
   let w = 0;

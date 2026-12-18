@@ -2932,4 +2932,30 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "what a specimen's label says of the live bird, as its iris",
   },
+  openstax_biology: {
+    id: "openstax_biology",
+    title: "Biology 2e",
+    by: "M. A. Clark, M. Douglas and J. Choi, OpenStax, 2018",
+    url: "https://openstax.org/details/books/biology-2e",
+    license: "facts cited",
+    note: "how cells are built, and how they divide",
+  },
+  // Its authors, publisher and year as Routledge, which publishes Garland
+  // Science's books now, gives them; the site states none of them.
+  cell_biology_by_the_numbers: {
+    id: "cell_biology_by_the_numbers",
+    title: "Cell Biology by the Numbers",
+    by: "R. Milo and R. Phillips, Garland Science, 2015",
+    url: "https://book.bionumbers.org",
+    license: "facts cited",
+    note: "the sizes and numbers of a cell's parts",
+  },
+  arcella_amoeba: {
+    id: "arcella_amoeba",
+    title: "Amoeba proteus",
+    by: "F. Siemensma, Microworld, 2019",
+    url: "https://arcella.nl/amoeba-proteus/",
+    license: "facts cited",
+    note: "Amoeba proteus measured: its size, its pseudopods, nucleus and crystals",
+  },
 };

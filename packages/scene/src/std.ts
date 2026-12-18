@@ -127,6 +127,7 @@ import { Salamander } from "./salamander.ts";
 import { Sponge } from "./sponge.ts";
 import { Coral } from "./coral.ts";
 import { Plant } from "./plant.ts";
+import { Cell } from "./cell.ts";
 import { Cnidarian } from "./cnidarian.ts";
 import { Crustacean } from "./crustacean.ts";
 import { Cetacean } from "./cetacean.ts";
@@ -5029,6 +5030,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Sponge", Sponge],
   ["Coral", Coral],
   ["Plant", Plant],
+  ["Cell", Cell],
   ["Bubble", Bubble],
   ["Icon", Icon],
   ["Dimension", Dimension],

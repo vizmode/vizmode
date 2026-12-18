@@ -1,0 +1,459 @@
+/**
+ * What a cell is built from (cell.ts): its form, its envelope, how many
+ * of each organelle it holds and how large, and its colors. Which of
+ * them a form holds is a table here, so a cell of any kind is data.
+ */
+
+import type { Element } from "./draw.ts";
+import type { Vec } from "./geometry.ts";
+
+export const CELL_FORMS = [
+  "round",
+  "walled",
+  "rod",
+  "budding",
+  "ciliate",
+  "amoeboid",
+] as const;
+export type CellForm = (typeof CELL_FORMS)[number];
+
+/** What each form is called in words. */
+export const CALLED: Readonly<Record<CellForm, string>> = {
+  round: "a round cell",
+  walled: "a walled cell",
+  rod: "a rod-shaped bacterium",
+  budding: "a budding cell",
+  ciliate: "a ciliate",
+  amoeboid: "an amoeboid cell",
+};
+
+/**
+ * What a cell may hold, each a count: the organelles, and what its
+ * surface bears. One that is there or not is 1 or 0, and `vacuole` is
+ * how full the cell is of its large vacuole, 0.8 as full as a grown leaf
+ * cell; it is drawn over less, to leave the organelles round it room.
+ */
+export const HOLDINGS = [
+  "nucleus",
+  "chromosomes",
+  "roughER",
+  "smoothER",
+  "ribosomes",
+  "golgi",
+  "mitochondria",
+  "lysosomes",
+  "peroxisomes",
+  "vesicles",
+  "lipidDroplets",
+  "centrosome",
+  "cytoskeleton",
+  "chloroplasts",
+  "vacuole",
+  "plasmodesmata",
+  "nucleoid",
+  "plasmids",
+  "pili",
+  "flagella",
+  "cilia",
+  "trichocysts",
+  "micronuclei",
+  "contractileVacuoles",
+  "canals",
+  "foodVacuoles",
+  "pseudopods",
+  "crystals",
+  "budScars",
+] as const;
+export type Holding = (typeof HOLDINGS)[number];
+export type Holdings = Readonly<Record<Holding, number>>;
+
+const NONE = Object.fromEntries(HOLDINGS.map((k) => [k, 0])) as Record<
+  Holding,
+  number
+>;
+
+/** What each form holds where its build does not say. */
+export const HELD: Readonly<Record<CellForm, Holdings>> = {
+  round: {
+    ...NONE,
+    nucleus: 1,
+    chromosomes: 4,
+    roughER: 4,
+    smoothER: 1,
+    ribosomes: 90,
+    golgi: 5,
+    mitochondria: 6,
+    lysosomes: 4,
+    peroxisomes: 3,
+    vesicles: 8,
+    centrosome: 1,
+    cytoskeleton: 1,
+  },
+  walled: {
+    ...NONE,
+    nucleus: 1,
+    chromosomes: 4,
+    roughER: 2,
+    smoothER: 1,
+    ribosomes: 60,
+    golgi: 4,
+    mitochondria: 4,
+    peroxisomes: 2,
+    vesicles: 4,
+    cytoskeleton: 1,
+    chloroplasts: 7,
+    vacuole: 0.8,
+    plasmodesmata: 8,
+  },
+  rod: {
+    ...NONE,
+    nucleoid: 1,
+    plasmids: 2,
+    ribosomes: 150,
+    pili: 40,
+    flagella: 5,
+  },
+  budding: {
+    ...NONE,
+    nucleus: 1,
+    chromosomes: 4,
+    roughER: 2,
+    ribosomes: 70,
+    golgi: 3,
+    mitochondria: 4,
+    peroxisomes: 2,
+    vesicles: 5,
+    lipidDroplets: 3,
+    centrosome: 1,
+    vacuole: 0.3,
+    budScars: 2,
+  },
+  ciliate: {
+    ...NONE,
+    nucleus: 1,
+    micronuclei: 1,
+    cilia: 150,
+    trichocysts: 70,
+    contractileVacuoles: 2,
+    canals: 7,
+    foodVacuoles: 7,
+  },
+  amoeboid: {
+    ...NONE,
+    nucleus: 1,
+    contractileVacuoles: 1,
+    foodVacuoles: 4,
+    pseudopods: 6,
+    crystals: 60,
+  },
+};
+
+/** The most of each a drawing can show apart. */
+export const MOST: Holdings = {
+  nucleus: 1,
+  chromosomes: 6,
+  roughER: 5,
+  smoothER: 1,
+  ribosomes: 400,
+  golgi: 8,
+  mitochondria: 16,
+  lysosomes: 10,
+  peroxisomes: 8,
+  vesicles: 20,
+  lipidDroplets: 8,
+  centrosome: 1,
+  cytoskeleton: 1,
+  chloroplasts: 12,
+  vacuole: 0.8,
+  plasmodesmata: 16,
+  nucleoid: 1,
+  plasmids: 6,
+  pili: 120,
+  flagella: 10,
+  cilia: 240,
+  trichocysts: 140,
+  micronuclei: 4,
+  contractileVacuoles: 2,
+  canals: 10,
+  foodVacuoles: 12,
+  pseudopods: 8,
+  crystals: 120,
+  budScars: 5,
+};
+
+/** What each form may hold beyond what it holds unasked. */
+const ALSO: Readonly<Record<CellForm, readonly Holding[]>> = {
+  round: ["lipidDroplets"],
+  walled: ["lipidDroplets"],
+  rod: [],
+  budding: [],
+  ciliate: [],
+  amoeboid: [],
+};
+
+export const mayHold = (form: CellForm, k: Holding): boolean =>
+  HELD[form][k] > 0 || ALSO[form].includes(k);
+
+/** The plain name of each holding, as a refusal says it. */
+export const NAMES: Readonly<Record<Holding, string>> = {
+  nucleus: "a nucleus",
+  chromosomes: "chromosomes in a nucleus",
+  roughER: "rough ER",
+  smoothER: "smooth ER",
+  ribosomes: "ribosomes",
+  golgi: "a Golgi apparatus",
+  mitochondria: "mitochondria",
+  lysosomes: "lysosomes",
+  peroxisomes: "peroxisomes",
+  vesicles: "vesicles",
+  lipidDroplets: "lipid droplets",
+  centrosome: "a centrosome",
+  cytoskeleton: "a cytoskeleton",
+  chloroplasts: "chloroplasts",
+  vacuole: "a large vacuole",
+  plasmodesmata: "plasmodesmata",
+  nucleoid: "a nucleoid",
+  plasmids: "plasmids",
+  pili: "pili",
+  flagella: "flagella",
+  cilia: "cilia",
+  trichocysts: "trichocysts",
+  micronuclei: "a micronucleus",
+  contractileVacuoles: "a contractile vacuole",
+  canals: "collecting canals",
+  foodVacuoles: "food vacuoles",
+  pseudopods: "pseudopods",
+  crystals: "crystals",
+  budScars: "bud scars",
+};
+
+/** How long each organelle is drawn, over the cell's length. */
+export interface CellSizes {
+  readonly nucleus: number;
+  readonly nucleolus: number;
+  readonly golgi: number;
+  readonly mitochondria: number;
+  readonly chloroplasts: number;
+  readonly lysosomes: number;
+  readonly peroxisomes: number;
+  readonly vesicles: number;
+  readonly ribosomes: number;
+  readonly centrosome: number;
+  readonly flagella: number;
+  readonly cilia: number;
+  readonly contractileVacuoles: number;
+  readonly foodVacuoles: number;
+}
+
+const SIZES: CellSizes = {
+  nucleus: 0.37,
+  nucleolus: 0.12,
+  golgi: 0.17,
+  mitochondria: 0.17,
+  chloroplasts: 0.2,
+  lysosomes: 0.075,
+  peroxisomes: 0.06,
+  vesicles: 0.032,
+  ribosomes: 0.009,
+  centrosome: 0.085,
+  flagella: 0.7,
+  cilia: 0.045,
+  contractileVacuoles: 0.08,
+  foodVacuoles: 0.055,
+};
+
+export const SIZED: Readonly<Record<CellForm, CellSizes>> = {
+  round: SIZES,
+  walled: {
+    ...SIZES,
+    golgi: 0.14,
+    nucleus: 0.2,
+    nucleolus: 0.066,
+    mitochondria: 0.115,
+    chloroplasts: 0.16,
+  },
+  rod: { ...SIZES, ribosomes: 0.014 },
+  budding: {
+    ...SIZES,
+    nucleus: 0.27,
+    nucleolus: 0.09,
+    mitochondria: 0.26,
+    golgi: 0.13,
+  },
+  ciliate: { ...SIZES, nucleus: 0.19, contractileVacuoles: 0.065 },
+  amoeboid: {
+    ...SIZES,
+    nucleus: 0.11,
+    contractileVacuoles: 0.1,
+    foodVacuoles: 0.08,
+  },
+};
+
+/** A form's width over its length, and its envelope's layers over its length. */
+export interface Envelope {
+  readonly wall: number;
+  readonly outerMembrane: boolean;
+  readonly capsule: number;
+}
+
+export const SHAPED: Readonly<
+  Record<CellForm, Envelope & { readonly width: number; readonly size: number }>
+> = {
+  round: { width: 0.86, size: 15, wall: 0, outerMembrane: false, capsule: 0 },
+  walled: {
+    width: 0.74,
+    size: 50,
+    wall: 0.028,
+    outerMembrane: false,
+    capsule: 0,
+  },
+  rod: {
+    width: 0.42,
+    size: 2,
+    wall: 0.012,
+    outerMembrane: true,
+    capsule: 0.03,
+  },
+  budding: {
+    width: 0.88,
+    size: 6,
+    wall: 0.028,
+    outerMembrane: false,
+    capsule: 0,
+  },
+  ciliate: {
+    width: 0.32,
+    size: 250,
+    wall: 0,
+    outerMembrane: false,
+    capsule: 0,
+  },
+  amoeboid: {
+    width: 0.5,
+    size: 425,
+    wall: 0,
+    outerMembrane: false,
+    capsule: 0,
+  },
+};
+
+/** What a color of the drawing belongs to, each with its three tones. */
+export const PAINTED = [
+  "membrane",
+  "cytoplasm",
+  "wall",
+  "capsule",
+  "nucleus",
+  "nucleolus",
+  "chromatin",
+  "roughER",
+  "smoothER",
+  "golgi",
+  "mitochondria",
+  "lysosomes",
+  "peroxisomes",
+  "vesicles",
+  "lipidDroplets",
+  "centrosome",
+  "cytoskeleton",
+  "ribosomes",
+  "chloroplasts",
+  "vacuole",
+  "nucleoid",
+  "plasmids",
+  "surface",
+  "contractileVacuoles",
+  "foodVacuoles",
+] as const;
+export type Painted = (typeof PAINTED)[number];
+export type CellColors = Readonly<Record<Painted, string>>;
+
+const PALETTE: CellColors = {
+  membrane: "#c27a5e",
+  cytoplasm: "#f2d6c0",
+  wall: "#93ad57",
+  capsule: "#a9c6c4",
+  nucleus: "#7c62b0",
+  nucleolus: "#563c8e",
+  chromatin: "#8d6fc0",
+  roughER: "#3f74b0",
+  smoothER: "#2f928c",
+  golgi: "#d08a24",
+  mitochondria: "#b9472f",
+  lysosomes: "#7f9a35",
+  peroxisomes: "#a84f86",
+  vesicles: "#c98a2c",
+  lipidDroplets: "#eabf45",
+  centrosome: "#2f7d55",
+  cytoskeleton: "#5f9c7a",
+  ribosomes: "#33415f",
+  chloroplasts: "#2d7a38",
+  vacuole: "#6fb0cf",
+  nucleoid: "#3f67ad",
+  plasmids: "#b2477c",
+  surface: "#8a6d52",
+  contractileVacuoles: "#3f8fc0",
+  foodVacuoles: "#b58a3c",
+};
+
+export const COLORED: Readonly<Record<CellForm, CellColors>> = {
+  round: PALETTE,
+  walled: { ...PALETTE, membrane: "#5f8a3a", cytoplasm: "#dfe9b4" },
+  rod: {
+    ...PALETTE,
+    membrane: "#b0623f",
+    cytoplasm: "#f6e6c2",
+    wall: "#d9a441",
+    surface: "#7d6a8f",
+  },
+  budding: {
+    ...PALETTE,
+    membrane: "#b06a3c",
+    cytoplasm: "#f6e3b8",
+    wall: "#c9a566",
+    vacuole: "#86b4a0",
+  },
+  ciliate: {
+    ...PALETTE,
+    membrane: "#4e86a0",
+    cytoplasm: "#cfe4e8",
+    surface: "#4e86a0",
+  },
+  amoeboid: {
+    ...PALETTE,
+    membrane: "#5f8893",
+    cytoplasm: "#bfd3bd",
+    surface: "#e4eeea",
+  },
+};
+
+export interface CellBuild {
+  readonly form: CellForm;
+  /** Its length in micrometers, for the words only. */
+  readonly size: number;
+  readonly width: number;
+  readonly envelope: Envelope;
+  readonly has: Holdings;
+  readonly sizes: CellSizes;
+  readonly seed: number;
+  readonly colors: CellColors;
+  readonly outline?: string;
+  readonly divide: number;
+  readonly swim: number;
+  readonly crawl: number;
+  readonly pump: number;
+  readonly feed: number;
+  readonly facing: "right" | "left";
+  readonly turn?: {
+    readonly squash: number;
+    readonly about: number;
+    readonly shift: number;
+  };
+}
+
+/** A drawing: its keyed parts in the order they lie, and the loops its box holds. */
+export interface Drawing {
+  readonly els: Element[];
+  readonly anchors: Readonly<Record<string, Vec>>;
+  readonly reach: readonly Vec[];
+}

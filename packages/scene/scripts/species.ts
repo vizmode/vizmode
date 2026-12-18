@@ -10,48 +10,43 @@
  * and what was read in each (cites), and the checks made by looking.
  * The script adds what follows from them: the parts the plan's drawing
  * keys for that build, the plan's anchors, the provenance and standing.
+ * Then it writes what every species can do, for the search
+ * (scripts/motions.ts).
  *
- * As anatomy.ts writes figures: a species whose body and head are the
- * same keeps its making, so the same spec writes the same version; any
- * other change follows the version it replaces. That is the version
- * on the main branch, which a story may have pinned, so it is kept in
- * rigs/kept/<name>/<version>.json, drawable for good; one only written
- * on a branch, before it lands, leaves nothing behind. A spec the contract or
- * the plan's own schema refuses writes nothing, and says why.
+ * A species whose body and head are the same keeps its making, so the
+ * same spec writes the same version; any other change follows the
+ * version on the main branch (published.ts), which a story may have
+ * pinned, so it is kept in rigs/kept/<name>/<version>.json, drawable for
+ * good. One only written on a branch, before it lands, leaves nothing
+ * behind. A spec the contract or the plan's own schema refuses writes
+ * nothing, and says why.
  *
  * What the script adds changes with the plan as well as with the spec:
  * a part a plan learns to draw is in no asset until the plan's species
  * are written again, which species.test.ts holds every one to.
  */
 
-import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import type { Asset, AssetSource, Provenance } from "../src/catalog.ts";
-import {
-  ASSET_FORMAT,
-  SOURCES,
-  assetProblems,
-  encodeAsset,
-} from "../src/catalog.ts";
-import type { RenderContext } from "../src/component.ts";
+import { ASSET_FORMAT, SOURCES, assetProblems } from "../src/catalog.ts";
 import type { SpeciesBody, SpeciesCite } from "../src/species.ts";
 import {
   SPECIES_FAMILY,
-  SPECIES_KIND,
+  kindOf,
   speciesParts,
   speciesProblems,
 } from "../src/species.ts";
 import { STANDARD_COMPONENTS } from "../src/std.ts";
+import { AT_REST } from "./at-rest.ts";
+import { writeMotions } from "./motions.ts";
+import { successor, writeSuccessor } from "./published.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const RIGS = path.join(HERE, "..", "rigs");
 const SPECS = path.join(RIGS, "specs");
 const OUT = path.join(RIGS, "species");
-/** Versions an asset on the main branch had, for the stories that pin them. */
-const KEPT = path.join(RIGS, "kept");
 
 /** What a person decides about a species. */
 export interface SpeciesSpec {
@@ -460,6 +455,16 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     trunk: "the trunk",
     crown: "the crown",
   },
+  Cell: {
+    nucleus: "nucleus",
+    nucleolus: "nucleolus",
+    macronucleus: "macronucleus",
+    nucleoid: "nucleoid",
+    bud: "bud",
+    mouth: "mouth of the gullet",
+    front: "front end",
+    back: "rear end",
+  },
 };
 
 /**
@@ -509,6 +514,7 @@ const VIEWS: Readonly<
   Sponge: ["lateral", "top", "section"],
   Coral: ["lateral", "top", "section"],
   Plant: ["lateral", "section"],
+  Cell: ["section"],
 };
 
 function viewsOf(
@@ -518,19 +524,6 @@ function viewsOf(
   const v = VIEWS[plan] ?? ["lateral"];
   return typeof v === "function" ? v(build) : v;
 }
-
-/**
- * What a body plan's render reads of its context at rest: nothing of
- * the scene, so a context that has none of it is enough.
- */
-const AT_REST = new Proxy({} as RenderContext, {
-  get: (_t, key) =>
-    key === "asset" || key === "image" || key === "nodeInfo"
-      ? () => undefined
-      : key === "assetNames" || key === "imageNames" || key === "neighbors"
-        ? () => []
-        : undefined,
-});
 
 /** The asset a spec makes, made by `made`. */
 export function speciesAsset(
@@ -552,7 +545,7 @@ export function speciesAsset(
     format: ASSET_FORMAT,
     name: spec.name,
     family: SPECIES_FAMILY,
-    kind: SPECIES_KIND,
+    kind: kindOf(spec.plan),
     title: spec.title,
     views: viewsOf(spec.plan, spec.build),
     ...(spec.notes === undefined ? {} : { notes: spec.notes }),
@@ -577,83 +570,29 @@ export function speciesAsset(
   };
 }
 
-function versionOf(text: string): string {
-  return createHash("sha256").update(text).digest("hex").slice(0, 16);
-}
-
 /**
- * A file's text on the main branch, where this one left it: what a story
- * may have pinned. Without a main branch to ask, as last committed;
- * undefined for a file that never was.
- */
-function published(file: string): string | undefined {
-  const git = (...args: string[]): string =>
-    execFileSync("git", args, {
-      cwd: path.dirname(file),
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    });
-  let from = "HEAD";
-  try {
-    from = git("merge-base", "HEAD", "origin/main").trim();
-  } catch {
-    // No such branch here.
-  }
-  try {
-    return git("show", `${from}:./${path.basename(file)}`);
-  } catch {
-    return undefined;
-  }
-}
-
-/**
- * Writes a species' asset: made today, unless its body is the main
- * branch's, whose making stands; a new version follows the one it
- * replaces, which is kept. Throws, writing nothing, for one the rules
- * refuse.
+ * Writes a species' asset (published.ts says which version it is, and
+ * what it follows); the published version it replaces is kept. Throws,
+ * writing nothing, for one the rules refuse.
  */
 export function writeSpecies(spec: SpeciesSpec): {
   readonly file: string;
   readonly version: string;
 } {
   const file = path.join(OUT, `${spec.name}.json`);
-  const was =
-    published(file) ??
-    (fs.existsSync(file) ? fs.readFileSync(file, "utf8") : undefined);
-  const had =
-    was === undefined ? undefined : (JSON.parse(was) as Asset<SpeciesBody>);
-  const today = {
-    by: "VizMode's scripts/species.ts",
-    at: new Date().toISOString().slice(0, 10),
-  };
-  let asset = speciesAsset(spec, today);
-  if (had !== undefined) {
-    if (JSON.stringify(had.body) === JSON.stringify(asset.body)) {
-      asset = {
-        ...speciesAsset(spec, had.provenance.made),
-        ...(had.follows === undefined ? {} : { follows: had.follows }),
-      };
-    }
-    if (encodeAsset(asset) !== was) {
-      asset = { ...asset, follows: versionOf(was!) };
-    }
-  }
+  const next = successor(
+    file,
+    (made) => speciesAsset(spec, made),
+    "VizMode's scripts/species.ts",
+  );
   const problems = [
-    ...assetProblems(asset),
-    ...speciesProblems(asset, STANDARD_COMPONENTS),
+    ...assetProblems(next.asset),
+    ...speciesProblems(next.asset, STANDARD_COMPONENTS),
   ];
   if (problems.length > 0) {
     throw new Error(`${spec.name}: ${problems.join("; ")}`);
   }
-  const text = encodeAsset(asset);
-  if (was !== undefined && text !== was) {
-    const dir = path.join(KEPT, spec.name);
-    fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, `${versionOf(was)}.json`), was);
-  }
-  fs.mkdirSync(OUT, { recursive: true });
-  fs.writeFileSync(file, text);
-  return { file, version: versionOf(text) };
+  return { file, version: writeSuccessor(file, next).version };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -679,5 +618,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       console.error((err as Error).message);
     }
   }
+  writeMotions();
   process.exitCode = failed ? 1 : 0;
 }

@@ -484,6 +484,13 @@ void suite("bodies", () => {
       "forficatus",
       "snake millipede",
       "tachypodoiulus",
+      // Nor a cell that is a species: "bacterium", "yeast" and
+      // "amoeba" name kinds, Cell's forms.
+      "e. coli",
+      "escherichia",
+      "saccharomyces",
+      "paramecium caudatum",
+      "amoeba proteus",
       // Nor "sea cucumber", a form Echinoderm draws.
       "japanese sea cucumber",
       "apostichopus",

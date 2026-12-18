@@ -57,10 +57,16 @@ import {
   HEAVY,
   SKIM,
   SKIM_RUN,
+  LEAST_DOT,
+  ON_EDGE,
+  ROUND,
   anchorPart,
   crossings,
   edgeHit,
+  coversLeader,
+  hidesAt,
   encloses,
+  inked,
   inside,
   insideAny,
   isSolid,
@@ -234,7 +240,7 @@ function dotRadius(p: {
   readonly width: number;
   readonly size: number;
 }): number {
-  return p.dot ? Math.max(p.width * 1.6, p.size * DOT) : 0;
+  return p.dot ? Math.max(p.width * LEAST_DOT, p.size * DOT) : 0;
 }
 
 /**
@@ -612,11 +618,12 @@ function* spreadOut(
   // anchor alone (`End.under`). Where that layout's places, priced so,
   // are just as they were and mislead just as much, no end of it lies
   // under another part, no leader from an anchor crosses the rest of its
-  // node, and it stands. Elsewhere the search starts from it, within the
-  // same work: a search started afresh could end at a layout that
-  // misleads more than the one it started from, as the red swamp
-  // crayfish's did, 10 against 5, and the threatening alligator's sent
-  // its scutes' label the length of its back (notebooks/callouts.md).
+  // node, and it stands. Elsewhere the search starts from it, with the
+  // work left it and at least `SETTLE_BUDGET`: a search started afresh
+  // could end at a layout that misleads more than the one it started
+  // from, as the red swamp crayfish's did, 10 against 5, and the
+  // threatening alligator's sent its scutes' label the length of its back
+  // (notebooks/callouts.md).
   drawing.seeing = true;
   const seen = items.map((it) => {
     const ends = it.ends.map((end): End => ({ ...end, drawing }));
@@ -634,6 +641,8 @@ function* spreadOut(
   ) {
     return toned(items, before.layout, p, drawing);
   }
+  const { work } = drawing;
+  work.limit = Math.max(work.limit, work.done + SETTLE_BUDGET);
   const from = yield* spreadOutWithin(seen, p, drawing, before.first.choices);
   // A label to an anchor whose leader ran across its whole figure may
   // find its clear place only where several others move with it, which
@@ -656,7 +665,7 @@ function* spreadOut(
   const better =
     a.off <= b.off &&
     a.cost <= b.cost &&
-    a.struck <= b.struck &&
+    a.struck.length <= b.struck.length &&
     a.near < b.near;
   return toned(items, better ? afresh.layout : from.layout, p, drawing);
 }
@@ -729,7 +738,7 @@ function* spreadOutWithin(
   const apart = yield* layOut(keptApart(items), p, drawing, {
     from: first.best.choices,
   });
-  if (misleadsBy(apart.best, again.best) < 0) {
+  if (wordsFirst(apart.best, again.best) < 0) {
     return { layout: apart.layout, first: first.best };
   }
   return {
@@ -850,14 +859,19 @@ function piecesApart(
       let best = { piece: 0, place: 0, cost: Infinity };
       for (const [place, t] of free.entries()) {
         for (const [piece, c] of pieces.entries()) {
+          if (it.end.drawing?.over(it.end, c.at) !== undefined) {
+            continue;
+          }
           const cost = Math.abs(along(c.at) - t) + DEEP * depth(c.at) - c.size;
           if (cost < best.cost) {
             best = { piece, place, cost };
           }
         }
       }
-      free.splice(best.place, 1);
-      picked.set(it.key, best.piece);
+      if (best.cost < Infinity) {
+        free.splice(best.place, 1);
+        picked.set(it.key, best.piece);
+      }
     }
   }
   return picked;
@@ -1254,7 +1268,7 @@ function drawPlaced(it: Item, at: Placement, style: Style): Element[] {
     const anchor =
       it.ends.length > 1
         ? it.end.point
-        : (partPoints(it.end)[at.along] ?? it.end.point);
+        : (it.end.seen ?? partPoints(it.end)[at.along] ?? it.end.point);
     return drawInside(
       { label: it.label, box: b, leaders: insideLeaders(it, anchor, b) },
       p,
@@ -1460,7 +1474,11 @@ function* layOut(
             p,
             drawing,
             placesAlone(shownItems, p, drawing),
+            ROUNDS,
+            Infinity,
+            lessTangled,
           );
+    best = yield* offWords(shownItems, best, p, drawing);
   }
   const out = new Map(best.placements);
   // A label given a side that stands elsewhere says why, so the author
@@ -1588,6 +1606,21 @@ class Work {
  */
 const BUDGET = 15000;
 
+/**
+ * The least work left to settle a layout from where the first search
+ * left it, once it sees what is drawn over each part (`spreadOut`): a
+ * search that spent all its work would otherwise leave the faults only
+ * seen then as they are.
+ */
+const SETTLE_BUDGET = 1500;
+
+/**
+ * The work a layout may do beyond that to move leaders off other
+ * labels' words (`offWords`), spent only where one still runs across
+ * them.
+ */
+const WORDS_BUDGET = 4500;
+
 /** A layout of the labels that show, and how much it misleads, in all and label by label. */
 interface Arranged {
   readonly placements: ReadonlyMap<string, Placement>;
@@ -1601,12 +1634,21 @@ interface Arranged {
    */
   readonly cost: number;
   /**
-   * How many labels' words leaders run across, each warned of, so
-   * counted in `cost` too. Words struck through cannot be read, which
-   * no other warning costs: of two layouts the check counts alike, the
-   * one that strikes fewer reads better.
+   * The labels whose words another's leader runs across, each with the
+   * label whose leader it is, by their indices. Each label struck is
+   * warned of, so counted in `cost` too, but words with a line through
+   * them cannot be read, which no other warning costs: of two layouts
+   * searched, the one with fewer stands, whatever else it costs short of
+   * a label out of view (`wordsFirst`), and `offWords` goes on until
+   * there are none.
    */
-  readonly struck: number;
+  readonly struck: readonly (readonly [by: number, label: number])[];
+  /**
+   * How many times two leaders cross, each warned of, so counted in
+   * `cost` too. The eye can follow either to the wrong label, where a
+   * leader through a part still ends on the right one.
+   */
+  readonly crossings: number;
   /**
    * What misleads that the check does not warn of: a leader passing by
    * another's dot, as if it ended there too, a leader crossing the
@@ -1830,7 +1872,9 @@ function* arrange(
   // leaders that run across another label's words, each label's words
   // once; and those that pass by another label's dot, as if they ended
   // there too, which the check does not warn of.
-  const struck = new Set<number>();
+  const struck: [number, number][] = [];
+  let across = 0;
+  const warned = new Set<number>();
   for (let i = 0; i < items.length; i++) {
     const mine = paths[i]!.filter((path) => path.length >= 2);
     for (let j = 0; j < items.length; j++) {
@@ -1847,12 +1891,14 @@ function* arrange(
           costs[i]!++;
           costs[j]!++;
           cost += crossings;
+          across += crossings;
         }
       }
       if (mine.some((path) => runsInto(path, boxes[j]!))) {
         costs[i]!++;
-        if (!struck.has(j)) {
-          struck.add(j);
+        struck.push([i, j]);
+        if (!warned.has(j)) {
+          warned.add(j);
           cost++;
         }
       }
@@ -1919,7 +1965,8 @@ function* arrange(
     // Each label given a side that stands on another says why.
     cost: cost + moved,
     near,
-    struck: struck.size,
+    struck,
+    crossings: across,
     parts,
     costs,
     off,
@@ -1959,10 +2006,48 @@ function misleadsBy(a: Arranged, b: Arranged): number {
   return (
     a.off - b.off ||
     a.cost - b.cost ||
-    a.struck - b.struck ||
+    a.struck.length - b.struck.length ||
     a.near - b.near ||
     a.parts - b.parts
   );
+}
+
+/**
+ * The same, but a leader through another label's words weighed before
+ * every other warning, and then two leaders crossing: how a layout is
+ * chosen once it has been searched. A search from the labels' first
+ * places weighs each as a warning like any other: weighing words first
+ * from the start took every early move that cleared them, whatever it
+ * crossed, and left the plant cell's 30 labels with 15 warnings where
+ * they have 7 (notebooks/callouts.md).
+ */
+function wordsFirst(a: Arranged, b: Arranged): number {
+  return (
+    a.off - b.off ||
+    a.struck.length - b.struck.length ||
+    a.crossings - b.crossings ||
+    misleadsBy(a, b)
+  );
+}
+
+/** Whether one layout stands before another by `wordsFirst`, or reads better where it ties. */
+function lessThroughWords(a: Arranged, b: Arranged): boolean {
+  const by = wordsFirst(a, b);
+  return by < 0 || (by === 0 && better(a, b));
+}
+
+/**
+ * Whether one layout found already reads better than another as it is
+ * settled: by its leaders through words and its crossings together, then
+ * as `better` says. Words weighed alone there took the first move off
+ * them, at four crossings more in the gray squirrel, and settling moves
+ * one label at a time, so it stayed; `offWords` looks wider.
+ */
+function lessTangled(a: Arranged, b: Arranged): boolean {
+  const by =
+    a.off - b.off ||
+    a.struck.length + a.crossings - b.struck.length - b.crossings;
+  return by < 0 || (by === 0 && better(a, b));
 }
 
 /** Whether a layout misleads at all, warned of or not. */
@@ -2375,7 +2460,8 @@ function* kick(
  * given, and then the one whose leaders run shortest. A label given a
  * side whose leader runs clear there stays. It ends when nothing
  * misleads, a round changes nothing, after `rounds` rounds, or once
- * `until` layouts have been arranged in all.
+ * `until` layouts have been arranged in all. `reads` says which of two
+ * layouts reads better.
  */
 function* resolve(
   items: readonly Item[],
@@ -2386,6 +2472,7 @@ function* resolve(
   placesOf: PlacesOf,
   rounds = ROUNDS,
   until = Infinity,
+  reads = better,
 ): Steps<Arranged> {
   let best = arranged;
   const choices = [...first];
@@ -2425,7 +2512,7 @@ function* resolve(
           p,
           drawing,
         );
-        if (better(trial, found?.arranged ?? best)) {
+        if (reads(trial, found?.arranged ?? best)) {
           found = { choice, arranged: trial };
         }
       }
@@ -2467,6 +2554,159 @@ function* resolve(
     }
   }
   return best;
+}
+
+/**
+ * Moves the leaders a layout still draws across other labels' words off
+ * them, as a line through words is worse than nearly any other fault a
+ * layout can have. The search moves a label only to places that run
+ * clear alone, where it has any, and stops when its work is spent; so
+ * where a label's clear places all lie across others' words, or the
+ * work ran out first, the line would stay. Here each label tries every
+ * place it has: first the labels struck and those whose leaders strike
+ * them; then those on the sides they stand on, since a row too long for
+ * its side overhangs the next, and runs the leaders at its ends through
+ * the words there, until any one label leaves it; then the rest. Where
+ * a move clears words only by making something else worse, as by
+ * pushing a label out of view on a side already full, a second label
+ * tries its places with it. It has work of its own (`WORDS_BUDGET`),
+ * which a layout with no line through words never spends.
+ */
+function* offWords(
+  items: readonly Item[],
+  from: Arranged,
+  p: Style,
+  drawing: Drawing,
+): Steps<Arranged> {
+  if (from.struck.length === 0) {
+    return from;
+  }
+  const { work } = drawing;
+  const { limit, done } = work;
+  work.limit = done + WORDS_BUDGET;
+  const placesOf = placesAlone(items, p, drawing);
+  let best = from;
+  while (best.struck.length > 0 && !work.exhausted) {
+    const { found, eased } = yield* oneMoved(
+      items,
+      best,
+      best,
+      p,
+      drawing,
+      placesOf,
+    );
+    let next = found;
+    for (const a of eased) {
+      if (next !== undefined) {
+        break;
+      }
+      next = (yield* oneMoved(items, a, best, p, drawing, placesOf)).found;
+    }
+    if (next === undefined) {
+      break;
+    }
+    best = next;
+  }
+  // What that cost the other labels, they settle.
+  if (best !== from) {
+    best = yield* resolve(
+      items,
+      best.choices,
+      best,
+      p,
+      drawing,
+      placesOf,
+      ROUNDS,
+      Infinity,
+      lessThroughWords,
+    );
+  }
+  // What it spent is its own, and leaves the rest of the search its work.
+  work.limit = limit + work.done - done;
+  return best;
+}
+
+/**
+ * A layout with one label moved from another's, its leaders through
+ * fewer labels' words than those of the layout to beat: the one that
+ * misleads least of the moves of the labels out of view, struck or
+ * striking, or else of the first other label with any. Failing any,
+ * each label's move through the fewest words that puts labels out of
+ * view instead, those through fewest first. The labels involved try
+ * every place; the others, moved to make room, only each side level
+ * with their parts, and inside.
+ */
+function* oneMoved(
+  items: readonly Item[],
+  from: Arranged,
+  beat: Arranged,
+  p: Style,
+  drawing: Drawing,
+  placesOf: PlacesOf,
+): Steps<{ readonly found?: Arranged; readonly eased: readonly Arranged[] }> {
+  const side = (i: number): Side | undefined => {
+    const at = from.placements.get(items[i]!.key);
+    return at === undefined || at.inside ? undefined : at.side;
+  };
+  const all = items.map((_, i) => i);
+  const stuck = new Set([
+    ...all.filter((i) => !inRoom(from.boxes[i]!, drawing.room)),
+    ...from.struck.flat(),
+  ]);
+  const sides = new Set([...stuck].map(side));
+  const order = new Set([
+    ...stuck,
+    ...all.filter((i) => sides.has(side(i))),
+    ...all,
+  ]);
+  const eased: Arranged[] = [];
+  let found: Arranged | undefined;
+  for (const i of order) {
+    if (found !== undefined && !stuck.has(i)) {
+      break;
+    }
+    let ease: Arranged | undefined;
+    for (const { choice, cost } of yield* placesOf(i)) {
+      if (drawing.work.exhausted) {
+        break;
+      }
+      if (
+        cost === Infinity ||
+        ("side" in choice && choice.slide !== 0 && !stuck.has(i)) ||
+        sameChoice(choice, from.choices[i]!)
+      ) {
+        continue;
+      }
+      const trial = yield* arrange(
+        items,
+        from.choices.map((c, k) => (k === i ? choice : c)),
+        p,
+        drawing,
+      );
+      if (trial.struck.length >= beat.struck.length) {
+        continue;
+      }
+      if (trial.off <= beat.off) {
+        if (found === undefined || lessThroughWords(trial, found)) {
+          found = trial;
+        }
+      } else if (ease === undefined || lessThroughWords(trial, ease)) {
+        ease = trial;
+      }
+    }
+    if (ease !== undefined) {
+      eased.push(ease);
+    }
+  }
+  if (found !== undefined) {
+    return { found, eased: [] };
+  }
+  return {
+    eased: eased.sort(
+      (a, b) =>
+        a.struck.length - b.struck.length || a.off - b.off || a.cost - b.cost,
+    ),
+  };
 }
 
 /**
@@ -2967,7 +3207,11 @@ function* chooseInside(
     memo = { clear: new Map() };
     byEnd.set(memoKey, memo);
   }
-  const points = several ? [end.point] : partPoints(end);
+  // Each point along the part where the leader's dot stands on it, as a
+  // leader from outside is moved to stand (`Drawing.showing`).
+  const points = (memo.points ??= several
+    ? [end.point]
+    : partPoints(end).map((at) => end.drawing?.showing(end, at) ?? at));
   const near = {
     x0: figure.x0 - 0.5,
     y0: figure.y0 - 0.5,
@@ -3011,18 +3255,17 @@ function* chooseInside(
     );
   }));
   // A leader ends on its part where the part shows, not where another
-  // part is drawn over it, and would name that part: those points last.
+  // part is drawn over it, and would name that part: those points are
+  // left out, but where the part shows at none of them.
   const under = (memo.under ??= points.map(
     (at) => !several && drawing.over(end, at) !== undefined,
   ));
-  const order = [false, true].flatMap((covered) => [
-    ...points.flatMap((_, i) =>
-      open[i] === true && under[i] === covered ? [i] : [],
+  const covered = under.every((u) => u);
+  const order = [true, false].flatMap((clear) =>
+    points.flatMap((_, i) =>
+      (open[i] === true) === clear && under[i] === covered ? [i] : [],
     ),
-    ...points.flatMap((_, i) =>
-      open[i] !== true && under[i] === covered ? [i] : [],
-    ),
-  ]);
+  );
   for (let reach = 0; reach < INSIDE_REACH.length; reach++) {
     for (const along of order) {
       const at = points[along]!;
@@ -3090,7 +3333,12 @@ const INSIDE_SEEN = new WeakMap<
     End,
     Map<
       string,
-      { open?: boolean[]; under?: boolean[]; clear: Map<number, boolean> }
+      {
+        points?: readonly Vec[];
+        open?: boolean[];
+        under?: boolean[];
+        clear: Map<number, boolean>;
+      }
     >
   >
 >();
@@ -4752,11 +5000,12 @@ const INSET = 0.85;
  * outermost of its strokes when it draws only lines, as an ER does.
  * An anchor is its own point. A part with no drawing of its own, such
  * as a TeX term, or a line that meets none, falls back to the ellipse
- * inscribed in the part's box. Where another part is drawn over the
- * part at that point, as a crab's claw lies over its first leg, the
- * leader would end on that part and name it, so a layout's search
- * ends it where the part shows instead (`Drawing.showing`), and keeps
- * that point with the layout (`End.seen`).
+ * inscribed in the part's box. Where the dot would not stand on the
+ * part there, another part drawn over it, as a crab's claw lies over
+ * its first leg, or only the tip of it under the dot, the leader would
+ * name something else, so a layout's search ends it where the part
+ * shows instead (`Drawing.showing`), and keeps that point with the
+ * layout (`End.seen`).
  */
 function startOn(end: End, toward: Vec): Vec {
   const { box } = end;
@@ -4777,9 +5026,9 @@ function startOn(end: End, toward: Vec): Vec {
   let out = known.get(key);
   if (out === undefined) {
     out = findStart(end, box, toward);
-    // Where another part is drawn over its part there, the leader would
-    // end on that part and name it: it ends where its part shows. A
-    // leader set "at" the edge ends there, as asked.
+    // Where its dot would not stand on its part there, the leader would
+    // name another: it ends where its part shows. A leader set "at" the
+    // edge ends there, as asked.
     if (end.drawing !== undefined && end.edge !== true) {
       out = end.drawing.showing(end, out);
     }
@@ -4905,7 +5154,6 @@ interface Piece {
   readonly part: string;
 }
 
-/** A labeled part's own fills, and the fills of its node that may lie over them. */
 /** How deep each cell of a grid over a part's box lies within what shows of it; see `Drawing.#depths`. */
 interface Depths {
   readonly depth: Float64Array;
@@ -4915,9 +5163,12 @@ interface Depths {
   readonly deepest: number;
 }
 
+/** What a labeled part draws, and what its node draws that may lie over it. */
 interface Layers {
   readonly own: readonly Piece[];
   readonly over: readonly Piece[];
+  /** The shapes its node fills for its other parts, over it or under. */
+  readonly beside: readonly Piece[];
 }
 
 /**
@@ -4929,6 +5180,83 @@ const SEEN_ACROSS = 4;
 /** The most cells along a part's box that `Drawing.#depths` measures it on. */
 const SEEN_GRID = 64;
 
+/** How deep in its part a leader moved there ends, in its dot's radii, where the part is that deep. */
+const WELL_IN = 2;
+
+/** How a leader's dot stands at a point; see `Drawing.#stands`. */
+interface Stand {
+  /** Whether its part shows under the dot's middle, and beyond the dot: a dot over all of it points at nothing. */
+  readonly shows: boolean;
+  /** Whether the dot keeps clear of every other part drawn over its own. */
+  readonly clear: boolean;
+  /** How many of the points round the dot lie on its part, or on nothing its node draws. */
+  readonly on: number;
+  /** How many of the points round the dot lie under other parts. */
+  readonly covered: number;
+  /** How many of the points round the dot its part shows at. */
+  readonly own: number;
+  /** Whether no line of another part, however fine, runs near the dot's middle. */
+  readonly apart: boolean;
+}
+
+/**
+ * How far a leader is moved, in its dot's radii, for the dot to stand
+ * better on a part that shows already: a nudge. Farther, and the label
+ * would leave the side of the part it was set by. Only where its part
+ * doesn't show is a leader moved as far as it must be, and twice a nudge
+ * where no more of it shows than a hair's breadth.
+ */
+const NUDGE = 6;
+
+/**
+ * How many of the points round a dot lie off every other part where the
+ * dot stands on its own: two, as on a line that runs under it. On fewer,
+ * it hangs off the line's tip onto another part, and reads as on that.
+ */
+const HELD_ON = 2;
+
+/**
+ * How many of the points round a dot may lie under other parts where it
+ * still reads as clear of them: it grazes one. With its middle on
+ * another's edge, three do.
+ */
+const GRAZED = 2;
+
+/**
+ * How well a dot stands: off its part, or under another with no more of
+ * its own showing than a hair's breadth at its middle, and reading as on
+ * the other; or on its part (THERE at the least), then clear of others,
+ * then whole, then apart from fine lines.
+ */
+function rankOf(s: Stand): number {
+  if (!s.shows) {
+    return 0;
+  }
+  if (s.covered > 0 && s.own === 0) {
+    return THERE / 2;
+  }
+  return (
+    (s.clear ? 2 : THERE) + (s.on >= HELD_ON ? 0.5 : 0) + (s.apart ? 0.25 : 0)
+  );
+}
+
+/** The least rank of a dot that reads as on its part. */
+const THERE = 1;
+
+/** The rank of a dot that stands whole on its part, clear of every other. */
+const BEST_RANK = 2.75;
+
+/** How many steps across a leader's width the way in from a part's edge is felt by (`Drawing.#inFrom`). */
+const IN_STEPS = 8;
+
+/** A place on a part a leader may be moved to, and how its dot stands there, once looked at. */
+interface EndPlace {
+  readonly from: Vec;
+  /** Whether it lies on the part's edge, as the check samples it. */
+  readonly edge: boolean;
+  stands?: { readonly at: Vec; readonly rank: number };
+}
+
 /**
  * How many cells of that grid cost about as much time as one leader
  * route measured (`Work.routes`), so the grid is counted in the work a
@@ -4936,11 +5264,6 @@ const SEEN_GRID = 64;
  * over five figures of the corpus (notebooks/callouts.md).
  */
 const CELLS_PER_ROUTE = 200;
-
-/** Whether a point lies in a box. */
-function inBox(b: Box, p: Vec): boolean {
-  return p[0] >= b.x0 && p[0] <= b.x1 && p[1] >= b.y0 && p[1] <= b.y1;
-}
 
 /** A point of a box, by its share across and up. */
 function shareIn(b: Box, share: Vec): Vec {
@@ -5185,12 +5508,12 @@ class Drawing {
   readonly #layers = new Map<string, Layers | null>();
 
   /**
-   * A labeled part's own fills, and the fills of other parts of its node
-   * that hide what lies beneath them and are drawn after the first of
-   * its own: what may be drawn over it. None for a whole node, for a
-   * part with no fill of its own, and for one nothing may be drawn
-   * over; none for an anchor, the point its node names for itself, as
-   * the middle of an eye lies under its pupil, kept as named.
+   * What a labeled part draws, fills and strokes, and the marks of other
+   * parts of its node that hide what lies beneath them and are drawn
+   * after the first of its own: what may be drawn over it. None for a
+   * whole node and for a part that draws nothing of its own; none for an
+   * anchor, the point its node names for itself, as the middle of an eye
+   * lies under its pupil, kept as named.
    */
   #layersOf(end: End): Layers | undefined {
     const part = end.part;
@@ -5203,8 +5526,7 @@ class Drawing {
       const drawn = this.pieces.filter((q) => q.node === end.node);
       const own = drawn.filter(
         (q) =>
-          q.mark.filled &&
-          q.mark.area &&
+          ((q.mark.filled && q.mark.area) || q.mark.width > 0) &&
           !q.mark.text &&
           owns(end, q.node, q.mark.key),
       );
@@ -5212,12 +5534,19 @@ class Drawing {
       const over = drawn.filter(
         (q) =>
           q.index > first &&
-          q.mark.cover === true &&
-          q.mark.area &&
+          ((q.mark.cover === true && q.mark.area) ||
+            q.mark.strokeCover === true) &&
           q.mark.opening !== true &&
           !owns(end, q.node, q.mark.key),
       );
-      out = own.length === 0 || over.length === 0 ? null : { own, over };
+      const beside = drawn.filter(
+        (q) =>
+          q.mark.cover === true &&
+          q.mark.area &&
+          !q.mark.text &&
+          !owns(end, q.node, q.mark.key),
+      );
+      out = own.length === 0 ? null : { own, over, beside };
       this.#layers.set(key, out);
     }
     return out ?? undefined;
@@ -5230,22 +5559,108 @@ class Drawing {
    */
   #at(layers: Layers, p: Vec): "off" | "shows" | Piece {
     const [x, y] = p;
-    let top = -1;
-    for (const q of layers.own) {
-      if (q.index > top && inBox(q.mark.box, p) && inside(q.mark, x, y)) {
-        top = q.index;
-      }
-    }
+    const top = this.#top(layers, p);
     if (top < 0) {
       return "off";
     }
     let over: Piece | undefined;
     for (const q of layers.over) {
-      if (q.index > top && inBox(q.mark.box, p) && inside(q.mark, x, y)) {
+      if (q.index > top && coversLeader(q.mark, x, y, this.#width)) {
         over = q;
       }
     }
     return over ?? "shows";
+  }
+
+  /** Whether a labeled part shows at a point, or so near it that the point is on its edge. */
+  #showsBy(layers: Layers, p: Vec): boolean {
+    const e = this.#width * ON_EDGE;
+    return (
+      this.#at(layers, p) === "shows" ||
+      ROUND.some(
+        ([dx, dy]) =>
+          this.#at(layers, [p[0] + e * dx, p[1] + e * dy]) === "shows",
+      )
+    );
+  }
+
+  /** Where the last mark a part draws at a point comes in its node's drawing, or -1 off it. */
+  #top(layers: Layers, [x, y]: Vec): number {
+    let top = -1;
+    for (const q of layers.own) {
+      if (q.index > top && inked(q.mark, x, y)) {
+        top = q.index;
+      }
+    }
+    return top;
+  }
+
+  /**
+   * How a labeled part's leader would stand with its dot at a point: on
+   * the part or not, clear of the other parts drawn over it or not, the
+   * shapes and heavy strokes a reader would take it to point at, and how
+   * much of the dot lies on the part or on nothing.
+   */
+  #stands(layers: Layers, end: End, p: Vec): Stand {
+    const r = capDot(this.#dot, this.#width, end);
+    const shows =
+      this.#showsBy(layers, p) &&
+      (r === 0 || !this.#covers([{ at: p, r }], end));
+    if (!shows || r === 0) {
+      return {
+        shows,
+        clear: shows,
+        on: shows ? ROUND.length : 0,
+        covered: 0,
+        own: 0,
+        apart: shows,
+      };
+    }
+    const here = this.#top(layers, p);
+    const near = grownBy({ x0: p[0], y0: p[1], x1: p[0], y1: p[1] }, r);
+    const over = layers.over.filter(
+      (q) =>
+        q.index > here &&
+        isSolid(q.mark) &&
+        intersects(grownBy(q.mark.box, q.mark.width / 2), near),
+    );
+    let covered = 0;
+    let own = 0;
+    let on = 0;
+    for (const [dx, dy] of ROUND) {
+      const at: Vec = [p[0] + r * dx, p[1] + r * dy];
+      const top = this.#top(layers, at);
+      if (
+        top >= 0 ||
+        !layers.beside.some((q) => inside(q.mark, at[0], at[1]))
+      ) {
+        on++;
+      }
+      if (
+        over.some(
+          (q) =>
+            q.index > top && coversLeader(q.mark, at[0], at[1], this.#width),
+        )
+      ) {
+        covered++;
+      } else if (top >= 0) {
+        own++;
+      }
+    }
+    // What hides the part at a point of the dot, a fine line too.
+    const hidden = (dx: number, dy: number): boolean =>
+      layers.over.some(
+        (q) => q.index > here && hidesAt(q.mark, p[0] + dx, p[1] + dy),
+      );
+    const clear = covered <= GRAZED && !hidden(0, 0);
+    return {
+      shows,
+      clear,
+      on,
+      covered,
+      own,
+      apart: clear && !ROUND.some(([x, y]) => hidden((r / 2) * x, (r / 2) * y)),
+    };
   }
 
   /**
@@ -5260,17 +5675,18 @@ class Drawing {
       return undefined;
     }
     const at = this.#at(layers, p);
-    return typeof at === "string" ? undefined : at;
+    return typeof at === "string" || this.#showsBy(layers, p) ? undefined : at;
   }
 
   /**
-   * Where a leader that would leave its part at `p` ends: there, unless
-   * another part is drawn over its part there; then where its part
-   * shows nearest `p` (`seenShare`). A part nothing of which shows
-   * keeps `p`.
+   * Where a leader that would leave its part at `p` ends: there, where
+   * its dot stands on the part, clear of the parts drawn over it; or
+   * else where the dot would, a nudge away where the part shows at `p`
+   * and as near as it can be where it doesn't (`seenShare`). A part with
+   * no better place keeps `p`.
    */
   showing(end: End, p: Vec): Vec {
-    if (this.over(end, p) === undefined || end.box === undefined) {
+    if (end.box === undefined) {
       return p;
     }
     const share = this.seenShare(end, p);
@@ -5282,15 +5698,16 @@ class Drawing {
 
   /**
    * The point where a labeled part shows, well within what shows of it,
-   * nearest `p`, as a share of its box across and up. Well within is at
-   * least half as deep as the deepest point, depth being the distance to
-   * the nearest point where the part does not show, its edge or the
-   * edge of a part drawn over it, measured on a grid over its box
-   * (`#depths`). Of points as near, the first row by row. Where no cell
-   * shows, the point of its outline that shows nearest `p`, as the check
-   * samples it. A share holds on the part through a change, as a point
-   * of its box set by "at" does. Undefined where nothing of the part
-   * shows.
+   * nearest `p`, as a share of its box across and up. Well within is
+   * WELL_IN of its dot's radii deep, or half as deep as its deepest
+   * point where the part is thinner, depth being the distance to the
+   * nearest point where the part does not show, its edge or the edge of
+   * a part drawn over it, measured on a grid over its box (`#depths`).
+   * The middles of its pieces and the points the check samples it by
+   * stand for what is too thin for the grid: a line, or a dot of many.
+   * Of points as near, the first found. A share holds on the part
+   * through a change, as a point of its box set by "at" does. Undefined
+   * where the dot stands at `p` as well as it can.
    */
   seenShare(end: End, p: Vec): Vec | undefined {
     const part = end.part ?? end.drawn?.part;
@@ -5353,7 +5770,8 @@ class Drawing {
   #measureDepths(end: End): Depths | undefined {
     const layers = this.#layersOf(end);
     const b = end.box;
-    if (layers === undefined || b === undefined) {
+    const fills = layers?.own.filter((q) => q.mark.filled && q.mark.area) ?? [];
+    if (layers === undefined || b === undefined || fills.length === 0) {
       return undefined;
     }
     const w = b.x1 - b.x0;
@@ -5361,7 +5779,7 @@ class Drawing {
     if (!(w > 0 && h > 0)) {
       return undefined;
     }
-    const thin = Math.min(...layers.own.map((q) => widthOf(q.mark)));
+    const thin = Math.min(...fills.map((q) => widthOf(q.mark)));
     const step = Math.max(thin / SEEN_ACROSS, Math.max(w, h) / SEEN_GRID);
     const nx = Math.max(1, Math.ceil(w / step));
     const ny = Math.max(1, Math.ceil(h / step));
@@ -5409,50 +5827,153 @@ class Drawing {
 
   #nearest(end: End, p: Vec): Vec | undefined {
     const b = end.box;
-    const grid = this.#depths(end);
-    if (b === undefined || grid === undefined) {
+    const layers = this.#layersOf(end);
+    if (b === undefined || layers === undefined) {
       return undefined;
+    }
+    const least = rankOf(this.#stands(layers, end, p));
+    if (least === BEST_RANK) {
+      return undefined;
+    }
+    // The nearest place the part shows, or a better one a nudge from it.
+    const dot = capDot(this.#dot, this.#width, end);
+    const nudge = NUDGE * dot;
+    const places = this.#placesIn(layers, end)
+      .map((place) => ({
+        place,
+        away: Math.hypot(place.from[0] - p[0], place.from[1] - p[1]),
+      }))
+      .sort((m, n) => m.away - n.away);
+    let best: Vec | undefined;
+    let rank = least;
+    // Where only a hair's breadth shows, the part is near: twice as far.
+    let reach = least === 0 ? Infinity : least < THERE ? 2 * nudge : nudge;
+    // Beside the dot first, a radius at a time: the places are far apart
+    // on a large part.
+    for (let k = 1; least > 0 && rank < BEST_RANK && k <= NUDGE; k++) {
+      for (const [dx, dy] of ROUND) {
+        const at: Vec = [p[0] + k * dot * dx, p[1] + k * dot * dy];
+        const here = rankOf(this.#stands(layers, end, at));
+        if (here > rank) {
+          best = at;
+          rank = here;
+          reach = rank < THERE ? reach : k * dot;
+        }
+      }
+    }
+    for (const { place, away } of places) {
+      if (away > reach || rank === BEST_RANK) {
+        break;
+      }
+      // Looked at once, whichever way its leaders come from.
+      place.stands ??= this.#look(layers, end, place);
+      if (place.stands.rank > rank) {
+        best = place.stands.at;
+        rank = place.stands.rank;
+        reach = rank < THERE ? reach : Math.min(reach, away + nudge);
+      }
     }
     const w = b.x1 - b.x0;
     const h = b.y1 - b.y0;
-    const { depth, nx, ny, deepest } = grid;
-    let best = -1;
-    let near = Infinity;
-    for (let k = 0; k < depth.length; k++) {
-      const dk = depth[k]!;
-      if (dk <= 0 || dk < deepest / 2) {
-        continue;
-      }
-      const i = k % nx;
-      const j = (k - i) / nx;
-      const n = Math.hypot(
-        b.x0 + ((i + 0.5) / nx) * w - p[0],
-        b.y0 + ((j + 0.5) / ny) * h - p[1],
-      );
-      if (n < near) {
-        best = k;
-        near = n;
-      }
-    }
-    if (best < 0) {
-      // Too thin a sliver for the grid: its outline where it shows.
-      let pick: Vec | undefined;
-      for (const q of this.seenOf(end)) {
-        if (
-          pick === undefined ||
-          Math.hypot(q[0] - p[0], q[1] - p[1]) <
-            Math.hypot(pick[0] - p[0], pick[1] - p[1])
-        ) {
-          pick = q;
+    return best === undefined
+      ? undefined
+      : [w > 0 ? (best[0] - b.x0) / w : 0, h > 0 ? (best[1] - b.y0) / h : 0];
+  }
+
+  /** Where each labeled part's leaders may end, by part; see `#placesIn`. */
+  readonly #places = new Map<string, readonly EndPlace[]>();
+
+  /** The places on a part a leader may be moved to: well within it, the middles of its pieces, and in from its edge. */
+  #placesIn(layers: Layers, end: End): readonly EndPlace[] {
+    const key = `${end.node}.${end.part ?? end.drawn?.part ?? ""}`;
+    let out = this.#places.get(key);
+    if (out === undefined) {
+      const b = end.box!;
+      const found: EndPlace[] = [];
+      const grid = this.#depths(end);
+      if (grid !== undefined) {
+        const { depth, nx, ny, deepest } = grid;
+        const r = capDot(this.#dot, this.#width, end);
+        const well = Math.min(deepest / 2, r === 0 ? Infinity : WELL_IN * r);
+        for (let k = 0; k < depth.length; k++) {
+          if (depth[k]! > 0 && depth[k]! >= well) {
+            const i = k % nx;
+            const at: Vec = [(i + 0.5) / nx, ((k - i) / nx + 0.5) / ny];
+            found.push({ from: shareIn(b, at), edge: false });
+          }
         }
       }
-      return pick === undefined
-        ? undefined
-        : [(pick[0] - b.x0) / w, (pick[1] - b.y0) / h];
+      for (const piece of piecesOf(end)) {
+        found.push({ from: piece.at, edge: false });
+      }
+      for (const from of this.seenOf(end)) {
+        found.push({ from, edge: true });
+      }
+      out = found;
+      this.#places.set(key, out);
     }
-    const i = best % nx;
-    const j = (best - i) / nx;
-    return [(i + 0.5) / nx, (j + 0.5) / ny];
+    return out;
+  }
+
+  /** How a leader's dot stands at a place, moved in from the part's edge where it is on it. */
+  #look(
+    layers: Layers,
+    end: End,
+    place: EndPlace,
+  ): { readonly at: Vec; readonly rank: number } {
+    const at = place.edge ? this.#inFrom(layers, place.from) : place.from;
+    return { at, rank: rankOf(this.#stands(layers, end, at)) };
+  }
+
+  /**
+   * The middle of what shows of a part, in from a point of its edge: of
+   * the ways in, the one whose middle lies deepest, so in a band, a
+   * membrane or a layer of a wall, halfway across it. The point itself
+   * on a line.
+   */
+  #inFrom(layers: Layers, p: Vec): Vec {
+    const step = this.#width / IN_STEPS;
+    let asked = 0;
+    // How many steps from a point the part goes on showing, one way.
+    const run = (from: Vec, [dx, dy]: Vec, most: number): number => {
+      let n = 0;
+      while (n < most) {
+        const k = (n + 1) * step;
+        asked++;
+        if (
+          this.#at(layers, [from[0] + k * dx, from[1] + k * dy]) !== "shows"
+        ) {
+          break;
+        }
+        n++;
+      }
+      return n;
+    };
+    let best = { at: p, deep: 0 };
+    for (const way of ROUND) {
+      const n = run(p, way, 2 * IN_STEPS);
+      // The middle lies no deeper than half the way across.
+      const half = Math.floor((n + 1) / 2);
+      if (half <= best.deep) {
+        continue;
+      }
+      const at: Vec = [
+        p[0] + ((n + 1) / 2) * step * way[0],
+        p[1] + ((n + 1) / 2) * step * way[1],
+      ];
+      let deep = half;
+      for (const w of ROUND) {
+        deep = Math.min(deep, 1 + run(at, w, deep - 1));
+        if (deep <= best.deep) {
+          break;
+        }
+      }
+      if (deep > best.deep && this.#at(layers, at) === "shows") {
+        best = { at, deep };
+      }
+    }
+    this.work.routes += Math.ceil(asked / CELLS_PER_ROUTE);
+    return best.at;
   }
 
   /** The work the layout of this drawing has done. */

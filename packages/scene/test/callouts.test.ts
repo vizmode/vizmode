@@ -15,7 +15,9 @@ import { evaluateScene } from "../src/evaluate.ts";
 import type { Box, Vec } from "../src/geometry.ts";
 import { overlapArea, transformBox } from "../src/geometry.ts";
 import type { Frame, Mark } from "../src/mark.ts";
-import { formatIssue } from "../src/mark.ts";
+import { formatIssue, markBox } from "../src/mark.ts";
+import { asInk } from "../src/lint.ts";
+import { LEAST_DOT, ROUND, hidesAt } from "../src/outline.ts";
 import { pathBounds } from "../src/path.ts";
 import { markLines } from "../src/region.ts";
 import type { Scene, SceneNode } from "../src/scene.ts";
@@ -3145,6 +3147,101 @@ void suite(
       }
     });
 
+    void test("a part drawn as a line, its end under another part, is named where the line shows", () => {
+      // Only a part's fills were asked about, so a line was never known
+      // to be covered: a cell's filaments were named on a mitochondrion.
+      const Thread = component({
+        props: z.object({}),
+        render: () => [
+          line([-1, 0], [1, 0], { key: "thread", color: "#e84", width: 0.03 }),
+          rect(0.8, 0.8, {
+            key: "plate",
+            at: [0.8, 0],
+            fill: "#48c",
+            stroke: null,
+          }),
+        ],
+      });
+      const f = evaluateScene(
+        scene([
+          { id: "f", use: "Thread", place: { origin: [0, 0] } },
+          callouts([{ to: "f.thread", text: "thread", side: "right" }], {
+            around: "f",
+          }),
+        ]),
+        new Map<string, Component>([...LIBRARY, ["Thread", Thread]]),
+        shaper,
+      );
+      assert.deepEqual(errors(f), []);
+      const [x, y] = leader(f, "thread")[0]!;
+      assert.ok(x < 0.4 && Math.abs(y) < 0.02, `${x}, ${y}`);
+    });
+
+    void test("a dot stands on its part, off a tip that would hang it over another, and where it stood is kept", () => {
+      // A star of lines on a body: at a ray's tip most of the dot lies on
+      // the body, and reads as on that. Over open ground the tip is kept,
+      // and so is an edge with a neighbor's fine outline along it.
+      const Star = component({
+        props: z.object({ bare: z.boolean().default(false) }),
+        render: (p) => [
+          ...(p.bare
+            ? []
+            : [rect(4, 2, { key: "body", fill: "#335", stroke: null })]),
+          group({ key: "star" }, [
+            line([0, -0.4], [0, 0.4], { color: "#e84", width: 0.02 }),
+            // Its way out to the right crosses this just short of its tip.
+            line([0, -0.4], [0.49, 0.012], { color: "#e84", width: 0.02 }),
+          ]),
+        ],
+      });
+      const Edged = component({
+        props: z.object({ lined: z.boolean().default(true) }),
+        render: (p) => [
+          rect(1, 1, { key: "leaf", fill: "#4a6", stroke: null }),
+          ...(p.lined
+            ? [
+                line([0.5, -0.5], [0.5, 0.5], {
+                  key: "rim",
+                  color: "#132",
+                  width: 0.015,
+                }),
+              ]
+            : []),
+        ],
+      });
+      const start = (
+        use: string,
+        part: string,
+        props: Record<string, unknown>,
+      ): Vec => {
+        const f = evaluateScene(
+          scene([
+            { id: "f", use, props, place: { origin: [0, 0] } },
+            callouts([{ to: `f.${part}`, text: part, side: "right" }], {
+              around: "f",
+            }),
+          ]),
+          new Map<string, Component>([
+            ...LIBRARY,
+            ["Star", Star],
+            ["Edged", Edged],
+          ]),
+          shaper,
+        );
+        assert.deepEqual(errors(f), []);
+        return leader(f, part)[0]!;
+      };
+      const tip = (at: Vec): number => Math.hypot(at[0] - 0.49, at[1] - 0.012);
+      const on = start("Star", "star", {});
+      assert.ok(tip(on) > 0.05, `the dot hangs off the tip: ${on.join(", ")}`);
+      const bare = start("Star", "star", { bare: true });
+      assert.ok(tip(bare) < 0.03, `the tip is kept: ${bare.join(", ")}`);
+      assert.deepEqual(
+        start("Edged", "leaf", {}),
+        start("Edged", "leaf", { lined: false }),
+      );
+    });
+
     void test("the search ends no worse than the layout it found before seeing what lies over each part", () => {
       // The red swamp crayfish with every part labeled. Searched afresh
       // with the legs' ends moved off the carapace, the search ended at a
@@ -3192,6 +3289,113 @@ void suite(
         said.filter((w) => /ends on/.test(w)),
         [],
       );
+    });
+
+    void test("a dot over a speck of its part, the rest of it on another, moves to where the part is seen", () => {
+      // The elephant's far foot, a toenail's corner of it showing past the
+      // near one: its label ended there, and read as the near foot's.
+      const name = "african_bush_elephant";
+      const text = fs.readFileSync(
+        new URL(`../rigs/species/${name}.json`, import.meta.url),
+        "utf8",
+      );
+      const asset = JSON.parse(text) as Asset;
+      const version = versionOf(text);
+      setAssetLoader((n, v) =>
+        n === name && v === version ? asset : undefined,
+      );
+      const f = evaluateScene(
+        scene([
+          {
+            id: "f",
+            use: "Quadruped",
+            props: { asset: name },
+            place: [{ center: [0, 0.4] }, { width: 6 }],
+          },
+          callouts(
+            asset.parts
+              // The tongue shows only in an open mouth.
+              .filter((p) => p.offered !== false && p.key !== "tongue")
+              .map((p) => ({ to: `f.${p.key}`, text: p.name })),
+            { around: "f" },
+          ),
+        ]),
+        LIBRARY,
+        shaper,
+        {
+          assets: {
+            [name]: { version, sources: asset.sources.map((s) => s.id) },
+          },
+        },
+      );
+      assert.deepEqual(errors(f), []);
+      const far = f.marks.find((m) => m.key.endsWith("legFrontFar/leader"))!;
+      const [x, y] = [markLines(far)[0]![0]!, markLines(far)[0]![1]!];
+      const drawn = f.marks.filter((m) => m.node === "f");
+      const inks = drawn.map((m) => asInk(m, markBox(m)));
+      const r = far.width * LEAST_DOT;
+      const round = ROUND.map(
+        ([dx, dy]) =>
+          drawn[inks.findLastIndex((m) => hidesAt(m, x + r * dx, y + r * dy))]
+            ?.key ?? "",
+      );
+      assert.ok(
+        round.some((k) => k.includes("legFrontFar")),
+        round.join(", "),
+      );
+    });
+
+    void test("a leader runs through no other label's words, though the search spends its work first", () => {
+      // The throat cut open, "Larynx's membranes and ligaments" drawn
+      // through "Hard palate and upper jaw"; and the plant cell's 30
+      // labels, "chromatin" through "nucleolus".
+      for (const [dir, name, use] of [
+        ["../anatomy/figures", "throat_inside", "Anatomy"],
+        ["../rigs/species", "plant_cell", "Cell"],
+      ] as const) {
+        const text = fs.readFileSync(
+          new URL(`${dir}/${name}.json`, import.meta.url),
+          "utf8",
+        );
+        const asset = JSON.parse(text) as Asset;
+        const version = versionOf(text);
+        setAssetLoader((n, v) =>
+          n === name && v === version ? asset : undefined,
+        );
+        const assets = {
+          [name]: { version, sources: asset.sources.map((s) => s.id) },
+        };
+        const figure: SceneNode =
+          use === "Anatomy"
+            ? { id: "f", use, props: { figure: name, size: 6, at: [0, 0.4] } }
+            : {
+                id: "f",
+                use,
+                props: { asset: name },
+                place: [{ center: [0, 0.4] }, { width: 6 }],
+              };
+        const parts = asset.parts.filter((p) => p.offered !== false);
+        const f = evaluateScene(
+          scene([
+            figure,
+            callouts(
+              parts.map((p) => ({ to: `f.${p.key}`, text: p.name })),
+              { around: "f" },
+            ),
+          ]),
+          LIBRARY,
+          shaper,
+          { assets },
+        );
+        assert.deepEqual(errors(f), [], name);
+        assert.deepEqual(
+          warnings(f, "labels").filter((w) =>
+            /runs through its own text/.test(w),
+          ),
+          [],
+          name,
+        );
+      }
     });
   },
 );

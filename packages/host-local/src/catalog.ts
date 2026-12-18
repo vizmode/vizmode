@@ -34,6 +34,7 @@ import {
 import type { Asset, AssetPin } from "@vizmode/scene/catalog";
 import { CONDITIONS_AT, CONDITION_NAMES } from "@vizmode/scene/conditions";
 import { FMA_CLASSES, FMA_CLASS_NAMES } from "@vizmode/scene/fma-classes";
+import { GO_CLASSES } from "@vizmode/scene/go-classes";
 import {
   ASSET_NAME,
   ASSET_VERSION,
@@ -41,6 +42,7 @@ import {
   assetFile,
   assetProblems,
 } from "@vizmode/scene/catalog";
+import { MOTION_WORDS, SPECIES_MOTIONS } from "@vizmode/scene/species-motions";
 import { TAXA, TAXON_NAMES } from "@vizmode/scene/taxa";
 import { WAYS, WAY_WORDS } from "@vizmode/scene/ways";
 import {
@@ -92,9 +94,11 @@ const SITE_LIMIT = 10_000;
  * 6: what commonly goes wrong with each part (scene's conditions.ts, in
  * the key too). 7: the seed's own entry over the site's for a version
  * the seed has, or has replaced. 8: where each species lives and how it
- * feeds (scene's ways.ts, in the key too).
+ * feeds (scene's ways.ts, in the key too). 9: what each species can do
+ * (scene's species-motions.ts) and the classes of a cell's parts
+ * (go-classes.ts), in the key with the rest.
  */
-const INDEX_FORMAT = 8;
+const INDEX_FORMAT = 9;
 
 /** The seed's current assets, as the index holds them. */
 export function seedEntries(): CatalogEntry[] {
@@ -161,8 +165,10 @@ function indexKey(seed: string, site: string | undefined): string {
   h.update(`format ${INDEX_FORMAT}\0${schemaStatements().join("\0")}\0`);
   h.update(`${JSON.stringify([FMA_CLASS_NAMES, FMA_CLASSES])}\0`);
   h.update(`${JSON.stringify([CONDITION_NAMES, CONDITIONS_AT])}\0`);
+  h.update(`${JSON.stringify(GO_CLASSES)}\0`);
   h.update(`${JSON.stringify([TAXON_NAMES, TAXA])}\0`);
   h.update(`${JSON.stringify([WAY_WORDS, WAYS])}\0`);
+  h.update(`${JSON.stringify([MOTION_WORDS, SPECIES_MOTIONS])}\0`);
   h.update(`seed\0${seed}\0site\0${site ?? ""}`);
   return h.digest("hex").slice(0, 16);
 }
@@ -238,7 +244,7 @@ export class LocalCatalog implements Catalog {
     if (assetVersion(text) !== version) {
       throw new Error(`${url} is not the version it names`);
     }
-    const problems = assetProblems(JSON.parse(text));
+    const problems = assetProblems(JSON.parse(text), { pinned: true });
     if (problems.length > 0) {
       throw new Error(`${url} is not an asset: ${problems[0]}`);
     }

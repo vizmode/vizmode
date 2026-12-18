@@ -371,6 +371,8 @@ export interface InkMark {
    * cover: a shape, not a letter, filled at 0.4 opacity or more.
    */
   readonly cover?: boolean;
+  /** Whether its stroke hides what lies beneath it, likewise: drawn at 0.4 opacity or more. */
+  readonly strokeCover?: boolean;
   /**
    * What its fill paints, its alpha times the mark's opacity, and
    * whether a light theme leaves it as it is (`Style.trueColor`):

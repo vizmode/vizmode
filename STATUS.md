@@ -346,13 +346,13 @@ The other eight species still run in the long trot or pace they had.
 - `scene_library` says what is known of a species and what is inferred, in `notes`, and that birds are the living dinosaurs. The extinct species that were here say it too.
 - Not drawn: Archaeopteryx and Diplodocus.
 
-**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 216 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 139 find the right species first with every part and motion asked of it, from 74; 49 ask for something not drawn, from 77. On 45 questions written afterward it is 29, from 21.
+**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 216 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 146 find the right species first with every part and motion asked of it, from 74; 44 ask for something not drawn, from 77. On 45 questions written afterward it is 29, from 21.
 - Each four-legged species walks in the true order of its feet, the fore after the hind of its own side, with its own timing (`walks`). Older versions keep the walk they had.
 - 26 species are new, among them the panda, the parrot, the peacock and the bumblebee, and four that are extinct, which say what is known and what is inferred.
 - A furry insect has a pile of hair over its body, a tail can be a plume, an animal with paws sits up to eat (pose `upright`), and a pale belly narrows away behind the legs.
 - Insects and birds have a life cycle (`stage`), a spider spins its web, a frog shoots its tongue, a snake swallows, a dolphin hunts by echo, a wolf howls.
 - Search knows where a species lives and how it feeds, from the Animal Diversity Web.
-- Not drawn, for want of a form: fungi, cells and viruses, beetles, grasshoppers, rays and more, each listed with what it needs.
+- Not drawn, for want of a form: fungi, viruses, beetles, grasshoppers, rays and more, each listed with what it needs.
 
 **Monotreme, 2026-12-17** (#240 encyclopedia; notebooks/assets.md). A new plan draws a platypus or an echidna, the mammals that lay eggs, low on short sprawled legs, from the side or above. Both feel for prey with electroreceptors in the skin of the snout.
 
@@ -362,6 +362,17 @@ The other eight species still run in the long trot or pace they had.
 - A male has a spur on each hind ankle. A female lays: `lay` puts a platypus's two eggs on the ground, or an echidna's one into her pouch, and mood "incubating" curls a platypus round hers.
 
 Two species are vetted in both themes: the platypus and the short-beaked echidna. The figures guide has a new page, "monotremes". The manual did not change.
+
+**Cell, 2026-12-17** (#240 step 7; notebooks/assets.md, "a cell form"). A new form draws one cell cut open, every organelle a part with a lay name and, where one exists, its Gene Ontology id. Its architecture is `form`: round, walled, rod, budding, ciliate or amoeboid.
+- What it holds is counts (`organelles`), with `sizes` and `colors` beside them. Their places are found for them, clear of each other, and more than fit are drawn smaller.
+- `divide` steps a round cell through mitosis to two cells, a rod through binary fission and a yeast through budding. A plant cell refuses it, since its cell plate is not drawn.
+- `swim`, `crawl`, `pump` and `feed` are cycles, each the same again at every whole number.
+
+Six cells are assets of a new kind, `cell`: the animal cell, the plant (leaf) cell, _E. coli_, budding yeast, _Paramecium_ and _Amoeba proteus_. The plant cell's vacuole fills about half of it, and the guide gives the true share. "cell", "organelles", "bacteria", "microbes", "mitosis" and "binary fission" find them: search now knows every species by what its drawing can do, as a frog by "hopping". The figures guide has a new page, "cells". The manual's entry for animals and plants now takes in cells. A changelog entry is owed, with its screenshots.
+
+A label's dot now stands where its own part shows (notebooks/callouts.md). Across 539 earlier layouts, labels ending over another part went from 620 to 249, and those the check warns of from 62 to 8. 91 of the 249 end on an anchor, a point the drawing sets, which is kept whatever lies over it: a frightened dog's "tail" still ends on its thigh. A leader through another label's words now loses to nearly any other fault: 25 became 2, and crossing leaders 43 became 17. Leaders run through other parts more often (844 warnings to 937), and laying out takes about 40% more processor time.
+
+A redrawn figure or species now follows the version main has, and the version it replaces is kept in the repository, so a story that pinned it draws without the network (notebooks/assets.md). One rule does it for both generators, and the 52 figures and 17 species whose earlier versions were missing have them back.
 
 **Syngnathid, 2026-12-17** (#240 encyclopedia; notebooks/assets.md). A new plan draws a seahorse or a seadragon from the side, as bony rings instead of scales, with a tubular snout and no tail fin.
 

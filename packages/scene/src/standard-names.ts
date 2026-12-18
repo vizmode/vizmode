@@ -94,6 +94,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "Sponge",
   "Coral",
   "Plant",
+  "Cell",
   "Bubble",
   "Icon",
   "Dimension",

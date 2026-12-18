@@ -93,6 +93,7 @@ import {
   EDGE_ROOM,
   MIN_TEXT_SIZE,
   SAMPLES,
+  strokeCovers,
   glyphSamples,
   isStandard,
   lint,
@@ -3124,6 +3125,7 @@ function inkBy(
       m.fill[3] * m.opacity >= COVER_ALPHA
         ? { cover: true }
         : {}),
+      ...(strokeCovers(m) ? { strokeCover: true } : {}),
       ...(m.fill === null || m.fill[3] === 0
         ? {}
         : {

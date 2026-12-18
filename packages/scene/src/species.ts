@@ -18,7 +18,7 @@
  * layout box, anchors, blends and checks all see the animal drawn.
  */
 
-import type { Asset, AssetTable } from "./catalog.ts";
+import type { Asset, AssetPart, AssetTable } from "./catalog.ts";
 import { pinOf } from "./catalog.ts";
 import { assetOf } from "./catalog-load.ts";
 import type { ComponentSpec } from "./component.ts";
@@ -29,6 +29,19 @@ import { suggest } from "./suggest.ts";
 /** The family and kind every species is filed under. */
 export const SPECIES_FAMILY = "rig";
 export const SPECIES_KIND = "species";
+
+/**
+ * The plans whose assets are another kind: an animal cell is no species,
+ * though it is data a plan draws by name as a species is, so every cell
+ * is filed as a "cell", a single-celled organism's too, with its taxon
+ * among its terms.
+ */
+const PLAN_KINDS: Readonly<Record<string, string>> = { Cell: "cell" };
+
+/** The kind a plan's assets are filed under, which is also its word. */
+export function kindOf(plan: string): string {
+  return Object.hasOwn(PLAN_KINDS, plan) ? PLAN_KINDS[plan]! : SPECIES_KIND;
+}
 
 /** The prop a body plan's node names a species by. */
 export const SPECIES_PROP = "asset";
@@ -47,7 +60,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral" or "Plant". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant" or "Cell". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -708,6 +721,18 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "pitcher",
     "sex",
   ],
+  Cell: [
+    "form",
+    "size",
+    "width",
+    "wall",
+    "outerMembrane",
+    "capsule",
+    "organelles",
+    "sizes",
+    "colors",
+    "seed",
+  ],
 };
 
 /** Whether a component is a body plan, which draws species by name. */
@@ -724,8 +749,8 @@ export function formOf(
 ): { readonly use: string; readonly prop: string } | undefined {
   const plan = (asset.body as Partial<SpeciesBody> | undefined)?.plan;
   return asset.family === SPECIES_FAMILY &&
-    asset.kind === SPECIES_KIND &&
-    typeof plan === "string"
+    typeof plan === "string" &&
+    asset.kind === kindOf(plan)
     ? { use: plan, prop: SPECIES_PROP }
     : undefined;
 }
@@ -785,22 +810,25 @@ export function speciesOf(
   assets: AssetTable | undefined,
   known: readonly string[],
 ): Species {
+  const kind = kindOf(use);
   const pin = pinOf(assets, name);
   if (pin === undefined) {
     throw new RenderError(
-      `${use} has no species "${name}"${suggest(name, known)}; scene_library {"assets": "${spoken(name)}"} finds species by name or by what they are a kind of, and says which component draws each`,
+      kind === SPECIES_KIND
+        ? `${use} has no species "${name}"${suggest(name, known)}; scene_library {"assets": "${spoken(name)}"} finds species by name or by what they are a kind of, and says which component draws each`
+        : `${use} has no ${kind} "${name}"${suggest(name, known)}; scene_library {"assets": "${spoken(name)}"} finds each ${kind} by name, by what it is a kind of or by a part it holds`,
       SPECIES_PROP,
     );
   }
   const asset = assetOf(
     name,
     pin.version,
-    `the species "${name}"`,
+    `the ${kind} "${name}"`,
     SPECIES_PROP,
   ) as Species;
-  if (asset.family !== SPECIES_FAMILY || asset.kind !== SPECIES_KIND) {
+  if (formOf(asset) === undefined) {
     throw new RenderError(
-      `"${name}" is ${asset.family === "anatomy" ? 'an anatomy figure, which Anatomy draws by its "figure"' : `a ${asset.family} ${asset.kind}, not a species`}; "${SPECIES_PROP}" names a species`,
+      `"${name}" is ${asset.family === "anatomy" ? 'an anatomy figure, which Anatomy draws by its "figure"' : `a ${asset.family} ${asset.kind}, not a ${kind}`}; "${SPECIES_PROP}" names a ${kind}`,
       SPECIES_PROP,
     );
   }
@@ -833,7 +861,7 @@ export function withSpecies(
   }
   if (typeof name !== "string") {
     throw new RenderError(
-      `"${comp.presets}" names a species, as a string`,
+      `"${comp.presets}" names a ${kindOf(use)}, as a string`,
       comp.presets,
     );
   }
@@ -844,7 +872,7 @@ export function withSpecies(
   const parsed = comp.props.safeParse(build);
   if (!parsed.success) {
     throw new RenderError(
-      `the species "${name}" has a build ${use} refuses: ${describeIssues(parsed.error).join("; ")}`,
+      `the ${kindOf(use)} "${name}" has a build ${use} refuses: ${describeIssues(parsed.error).join("; ")}`,
       comp.presets,
     );
   }
@@ -865,10 +893,11 @@ export function speciesProblems(
     Pick<ComponentSpec<unknown>, "presets" | "props">
   >,
 ): string[] {
-  if (asset.family !== SPECIES_FAMILY || asset.kind !== SPECIES_KIND) {
-    return [`a species is family "${SPECIES_FAMILY}", kind "${SPECIES_KIND}"`];
-  }
   const body = asset.body as Partial<SpeciesBody> | undefined;
+  const kind = kindOf(String(body?.plan));
+  if (asset.family !== SPECIES_FAMILY || asset.kind !== kind) {
+    return [`a ${kind} is family "${SPECIES_FAMILY}", kind "${kind}"`];
+  }
   if (!isObject(body) || typeof body.plan !== "string") {
     return [`a species' body names its "plan", the component that draws it`];
   }
@@ -2356,7 +2385,161 @@ export const PLAN_PARTS: Readonly<
     ["thirdLayer", "third layer of the gland"],
     ["bundleEnd", "end of a vascular bundle"],
   ],
+  Cell: [
+    ["nucleus", "nucleus"],
+    ["nucleolus", "nucleolus"],
+    ["nuclearEnvelope", "nuclear envelope"],
+    ["nuclearPores", "nuclear pores"],
+    ["chromatin", "chromatin"],
+    ["macronucleus", "macronucleus"],
+    ["micronucleus", "micronucleus"],
+    ["nucleoid", "nucleoid (the chromosome)"],
+    ["plasmids", "plasmids"],
+    ["mitochondria", "mitochondria"],
+    ["cristae", "cristae (folds of a mitochondrion's inner membrane)"],
+    ["mitochondrialMatrix", "mitochondrial matrix"],
+    ["chloroplasts", "chloroplasts"],
+    ["grana", "grana (stacks of thylakoids)"],
+    ["stroma", "stroma"],
+    ["starchGrains", "starch grains"],
+    ["roughER", "rough endoplasmic reticulum (rough ER)"],
+    ["smoothER", "smooth endoplasmic reticulum (smooth ER)"],
+    ["ribosomes", "ribosomes"],
+    ["boundRibosomes", "bound ribosomes (on the rough ER)"],
+    ["golgi", "Golgi apparatus (Golgi body)"],
+    ["golgiVesicles", "Golgi vesicles"],
+    ["vacuole", "vacuole", { plasmodesmata: "central vacuole" }],
+    ["tonoplast", "tonoplast (the vacuole's membrane)"],
+    [
+      "contractileVacuoles",
+      "contractile vacuole",
+      { cilia: "contractile vacuoles" },
+    ],
+    ["canals", "collecting canals"],
+    ["foodVacuoles", "food vacuoles"],
+    ["lysosomes", "lysosomes"],
+    ["peroxisomes", "peroxisomes"],
+    ["vesicles", "vesicles"],
+    ["lipidDroplets", "lipid droplets"],
+    ["crystals", "crystals"],
+    ["centrosome", "centrosome (a pair of centrioles)"],
+    ["centrioles", "centrioles"],
+    ["spindlePoleBody", "spindle pole body"],
+    ["cytoskeleton", "cytoskeleton"],
+    ["microtubules", "microtubules"],
+    ["microfilaments", "microfilaments (actin)"],
+    ["cytoplasm", "cytoplasm"],
+    ["ectoplasm", "ectoplasm (clear)"],
+    ["endoplasm", "endoplasm (granular)"],
+    ["membrane", "cell membrane (plasma membrane)"],
+    ["outerMembrane", "outer membrane"],
+    ["wall", "cell wall", { nucleoid: "cell wall (peptidoglycan)" }],
+    ["middleLamella", "middle lamella"],
+    ["plasmodesmata", "plasmodesmata"],
+    ["capsule", "capsule"],
+    ["pili", "pili"],
+    ["flagella", "flagella"],
+    ["cilia", "cilia"],
+    ["trichocysts", "trichocysts"],
+    ["oralGroove", "oral groove"],
+    ["gullet", "gullet (cytopharynx)"],
+    ["cytoproct", "cytoproct (anal pore)"],
+    ["pseudopods", "pseudopods"],
+    ["bud", "bud"],
+    ["budScars", "bud scars"],
+    // Dividing: an animal cell's mitosis, a bacterium's fission.
+    ["chromosomes", "chromosomes"],
+    ["kinetochores", "kinetochores"],
+    ["spindle", "mitotic spindle"],
+    ["contractileRing", "contractile ring (in the cleavage furrow)"],
+    ["endoplasmicVesicles", "vesicles of the ER"],
+    ["origins", "origins of replication"],
+    ["zRing", "Z ring (FtsZ)"],
+    ["septum", "septum"],
+  ],
 };
+
+/**
+ * The Gene Ontology's cellular components among a cell's parts, checked
+ * in QuickGO. A part two forms draw of different matter has a term for
+ * each, by a part drawn beside it. A plasmid, a crystal and a
+ * collecting canal have none, or none that fits.
+ */
+const CELL_TERMS: Readonly<
+  Record<string, string | Readonly<Record<string, string>>>
+> = {
+  nucleus: "GO:0005634",
+  nucleolus: "GO:0005730",
+  nuclearEnvelope: "GO:0005635",
+  nuclearPores: "GO:0005643",
+  chromatin: "GO:0000785",
+  macronucleus: "GO:0031039",
+  micronucleus: "GO:0031040",
+  nucleoid: "GO:0009295",
+  mitochondria: "GO:0005739",
+  cristae: "GO:0030061",
+  chloroplasts: "GO:0009507",
+  grana: "GO:0009542",
+  starchGrains: "GO:0043036",
+  roughER: "GO:0005791",
+  smoothER: "GO:0005790",
+  ribosomes: "GO:0005840",
+  golgi: "GO:0005794",
+  vacuole: { plasmodesmata: "GO:0042807", "": "GO:0000324" },
+  tonoplast: "GO:0005774",
+  contractileVacuoles: "GO:0000331",
+  foodVacuoles: "GO:0045335",
+  lysosomes: "GO:0005764",
+  peroxisomes: "GO:0005777",
+  vesicles: "GO:0031982",
+  lipidDroplets: "GO:0005811",
+  centrosome: "GO:0005813",
+  centrioles: "GO:0005814",
+  spindlePoleBody: "GO:0005816",
+  cytoskeleton: "GO:0005856",
+  microtubules: "GO:0005874",
+  microfilaments: "GO:0005884",
+  cytoplasm: "GO:0005737",
+  membrane: "GO:0005886",
+  outerMembrane: "GO:0009279",
+  wall: {
+    plasmodesmata: "GO:0009505",
+    nucleoid: "GO:0009274",
+    "": "GO:0009277",
+  },
+  plasmodesmata: "GO:0009506",
+  capsule: "GO:0042603",
+  pili: "GO:0009289",
+  flagella: "GO:0009288",
+  cilia: "GO:0005929",
+  trichocysts: "GO:0055039",
+  oralGroove: "GO:0031912",
+  cytoproct: "GO:0031911",
+  pseudopods: "GO:0031143",
+  bud: "GO:0005933",
+  budScars: "GO:0005621",
+  chromosomes: "GO:0005694",
+  kinetochores: "GO:0000776",
+  spindle: "GO:0072686",
+  contractileRing: "GO:0032154",
+};
+
+/** A part's own terms, for a plan whose parts have a vocabulary. */
+function termsOf(
+  plan: string,
+  key: string,
+  drawn: ReadonlySet<string>,
+): Pick<AssetPart, "terms"> {
+  const t = plan === "Cell" ? CELL_TERMS[key] : undefined;
+  if (t === undefined) {
+    return {};
+  }
+  const id =
+    typeof t === "string"
+      ? t
+      : (Object.entries(t).find(([other]) => drawn.has(other))?.[1] ?? t[""]!);
+  return { terms: { go: [id] } };
+}
 
 /**
  * Props that show parts a body plan hides at rest, as an open mouth
@@ -2499,6 +2682,7 @@ export const PLAN_SHOWS: Readonly<
     { sex: "male" },
     { sex: "male", organ: "flower" },
   ],
+  Cell: [{ divide: 1 }, { divide: 2 }, { divide: 3 }, { divide: 4.5 }],
 };
 
 /** Every key an element tree holds, at any depth. */
@@ -2554,11 +2738,7 @@ export function speciesParts(
   comp: Pick<ComponentSpec<unknown>, "props" | "render">,
   build: Readonly<Record<string, unknown>>,
   ctx: Parameters<ComponentSpec<unknown>["render"]>[1],
-): {
-  readonly key: string;
-  readonly name: string;
-  readonly offered?: false;
-}[] {
+): AssetPart[] {
   const drawn = new Set<string>();
   for (const shown of [{}, ...(PLAN_SHOWS[plan] ?? [])]) {
     try {
@@ -2581,5 +2761,6 @@ export function speciesParts(
       )
         ? { offered: false as const }
         : {}),
+      ...termsOf(plan, key, drawn),
     }));
 }

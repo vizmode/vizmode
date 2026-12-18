@@ -888,3 +888,73 @@ The fields left out are the time taken, the longest the page was held and the nu
 **Where state could leak, read.** Callouts keep a layout for a scene drawn again (`stills` in evaluate.ts), keyed by `restKey`. That key is the whole scene, its params, its images and its asset pins, which is all a layout reads. The plans' module caches (`BOUNDS`, `DRAWN`, `KEPT` and the like) are keyed by their build's text or held weakly by the drawing they belong to. I found none keyed by less than it reads. The three full runs are the stronger evidence.
 
 **Test,** layout-order.test.ts. It lays out rice, common wheat, the ball python and the king cobra, every part labeled, one after another in one process (layout-order.ts), then reversed in a fresh one, and asserts each draws the same marks with the same issues. The two grasses share the plant drawing's caches, and the two snakes the Serpent plan's. It passes. A planted leak, a module counter that moved an anchor after the third, made it fail on rice. Its run takes about 11 s.
+
+## 2026-12-17, later: a leader's dot stands on its own part (#240 step 7)
+
+**What was wrong.** Labeled whole, the leaf cell's "cytoskeleton" and "microfilaments" ended on a mitochondrion, and _Paramecium_'s "contractile vacuoles" on empty endoplasm beside the star. Cell was not at fault: its outlines are the ones it draws. Callouts chose badly, and neither the search nor the check could tell, in four ways:
+
+- **Only a part's fills counted as its own.** A part drawn in strokes, as filaments are, was never asked what lay over it.
+- **Only the end was asked about, not the dot.** A dot at a ray's tip, or against a neighbor, had its middle on its part and most of itself on another.
+- **A part of scattered pieces could be named by a piece under something else.**
+- **A label set inside the figure took a point of its part as it came,** without moving it to where the part shows.
+
+**The rule.** The search asks how a dot stands at a point (`Drawing.#stands`), and ranks it: its part shows there, or not; then no more than a graze of it under another part, and nothing of another's under its middle; then enough of it on its own part to hold it, at a ray's tip; then no fine line of another part near its middle. Where its part shows already, a dot that could stand better is only nudged, up to six of its radii. Where no more of its part shows under it than a speck, the rest of the dot on another, it may go twice as far, since the part is near. Where its part doesn't show, it goes as far as it must. The check (`endsOn`) reads the same ink, strokes as well as fills, so it warns of what the search would have moved.
+
+**Tried, and changed.**
+
+- Moving a dot any distance to its best place sent the grooved brain coral's "ridges" from the near rim across the whole colony, and 427 of 531 drawings moved. Hence the nudge.
+- Every line of a neighbor's outline counted as a cover moved most anatomy figures for nothing. Only a stroke as wide as the dot covers it; a finer one matters under its middle.
+- A fine line under the middle had been let pass, so "cytoplasm" stood on a microtubule.
+- A speck had counted as the part showing, so the elephant's "far foreleg" stood on the near foot's toenails, by a corner of its own. With no limit on how far it could then go, the coral's "ridges" crossed the colony again. Hence twice a nudge.
+- A dot over the one sliver that shows of its part, ranked above a dot on another part, hid the sliver (a bone bare at an arc). It ranks as no place, as before.
+
+**Cell's own part in it.** The yeast's chromatin threads and spindle were keyed beside the nucleus and are now inside it, and the bud's anchor is on the bud's own wall.
+
+**A line through words loses to nearly anything.** A dot that moves takes its leader with it, and a leader moved onto another label's words makes both hard to read. Four things in the search let such a line stand:
+
+- It counted as one warning among others, so any two faults it avoided paid for it.
+- A label was moved only to places that ran clear alone. Where its clear places all lay across others' words, it had nowhere to go.
+- The first search, which doesn't know what lies over each part, could spend all the work there was, and nothing was left for the second, which does.
+- Where every side is full, as on the leaf cell with all 30 labels, moving one label pushes another out of view. Only two moves together clear the line.
+
+So layouts already searched are compared by leaders through words first, and then by crossings. Settling one weighs the two together. Some work (`SETTLE_BUDGET`) is always left for the second search. And a layout that still has a line through words gets one more step (`offWords`): the labels struck and those striking them try every place there is, then the labels on the same sides, then the rest, and a second label moves with the first where one alone would be pushed out of view. That step has work of its own, which a layout with clear words never spends, and which takes none from the search after it: drawing on the same budget, it left the red swamp crayfish's second search none, at a warning more.
+
+Tried, and dropped:
+
+- Words first from the labels' first places: the search took every early move that cleared them, whatever it crossed. The leaf cell ended at 15 warnings, one still through words, where it has 7 and none.
+- Words first while settling: one label moves at a time there, so it stayed at the first layout off the words, at 6 crossings in the gray squirrel.
+- Shaking a settled layout and settling it again: up to 40% more time for almost nothing.
+
+**What moved.** The corpus (`callouts-corpus.ts`), the new check reading both: 539 distinct layouts of drawings that were there before, 6,503 labels.
+
+| | before | after |
+|---|---|---|
+| labels ending over another part | 620 | 249 |
+| of these, warned of | 62 | 8 |
+| leaders running through other parts (warned) | 844 | 937 |
+| two leaders crossing | 43 | 17 |
+| leaders through another label's words | 25 | 2 |
+| all warnings | 1,084 | 1,081 |
+| length of every leader | 7,433 | 7,417 |
+
+Leaders through words are counted by geometry (`words` in the corpus's output), as the check warns of them once for each pair of nodes at most.
+
+392 layouts changed and 147 did not. Fewer labels end over another part in 187 of the 539, as many in 346, more in 6. Six of the 8 still warned of name a part none of which shows (the far arms and legs of four primates, the kangaroo's grooming claw), and two a part with only a sliver showing (the tulip's blotch, the turtle's far flipper), so the warning is true. The 249 are counted strictly, at the end point alone. 91 of them end on an anchor; 8 are warned of, and the check lets the other 150 stand: the part shows within a hair of the end, or what lies over it is a fine line, or the part is warned of as unseen instead.
+
+The two leaders left through words are the little brown bat's "metacarpals", through "phalanges", and the ring-tailed lemur's "toe", through "hand". They were there before. The bat had six and the lemur two.
+
+Laying out takes about 43% more processor time, over 22 drawings, every 25th of the corpus, measured twice each. The densest take seconds: the leaf cell with all 30 labels 7.1, from 3.4, the animal cell with 24 6.1, from 3.6, and the renal corpuscle 8.7, from 5.2.
+
+Where a label ends is better. The layout round it is not always, as a dot that must stand somewhere else takes its leader with it. Looked at:
+
+- **Better:** the garden snail (outer lip, foot and body whorl on their own parts; 7 warnings to 3), the emperor penguin ("body" had ended on its far wing), the bald eagle ("far leg" had ended on the tail), the inside of the throat ("vocal folds" had run into "thyroid cartilage" and "esophagus" through it; 13 warnings to 12), the inside of the nose, the upper arm's muscles ("biceps" had ended on the edge of the brachialis), the coronary arteries from behind, the platypus, the sea nettle.
+- **Mixed:** the elephant ("hind leg" and "foreleg" had ended on the far legs, and don't; "skin folds" now crosses the hind leg), the tarantula ("markings" is on one, by a longer way), the red wiggler ("body" had ended on the anus, and is on the body by a longer way; 1 warning to 2).
+- **Worse:** the lower leg and lower limb with every bone of the foot labeled (3 warnings to 5 and 6 to 8; from the side 5 to 8 and 3 to 6), and the sciatic nerve (1 to 5, where seven dots had ended off their parts). Each dot is now on its own part, and the leader to it crosses those before it.
+
+**Tests.** In cell.test.ts, every part of every cell, at rest and at each whole number of `divide`, is labeled, and the topmost ink where its leader ends, a fine line's too, is the part's or of something inside it. In callouts.test.ts, a line whose end lies under another part is named where it shows, and a dot moves off a tip that would hang it over another part, while one over open ground, or on an edge with a neighbor's fine outline along it, stays. The elephant's "far foreleg", at story size, has its own foot under its dot. No leader runs through another label's words in the inside of the throat or the leaf cell with every part labeled, where the search spends its work first.
+
+**Still weak.**
+
+- A part smaller than the dot (a ribosome) is hidden by it, or held at its edge.
+- An anchor is kept whatever is drawn over it, as the point its drawing chose, and the check does not warn. Most are right (a head's crown, under its horns). A frightened dog's "tail" is not: tucked behind its thigh, it is named on the thigh.
+- With 24 to 30 labels on one cell, some leaders still cross others, and laying them out takes seconds. A story names six to eleven.

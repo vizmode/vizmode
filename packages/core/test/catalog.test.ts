@@ -1367,6 +1367,53 @@ void suite("the catalog", () => {
             ).body.plan === "Avian",
         ),
     );
+    // Cells, by what they are, by an organelle, and by NCBI's kinds.
+    const cells = [
+      "amoeba",
+      "animal_cell",
+      "budding_yeast",
+      "e_coli",
+      "paramecium",
+      "plant_cell",
+    ];
+    const first = async (query: string, limit: number): Promise<string[]> =>
+      (await both.search(query, { limit })).map((c) => c.name);
+    for (const query of ["cell", "cells"]) {
+      assert.deepEqual((await first(query, 6)).toSorted(), cells, query);
+    }
+    assert.deepEqual((await first("organelles", 6)).toSorted(), cells);
+    assert.deepEqual((await first("mitochondria", 3)).toSorted(), [
+      "animal_cell",
+      "budding_yeast",
+      "plant_cell",
+    ]);
+    for (const [query, name] of [
+      ["animal cell", "animal_cell"],
+      ["plant cell", "plant_cell"],
+      ["leaf cell", "plant_cell"],
+      ["chloroplasts", "plant_cell"],
+      ["lysosome", "animal_cell"],
+      ["bacteria", "e_coli"],
+      ["bacterium", "e_coli"],
+      ["E. coli", "e_coli"],
+      ["Escherichia coli", "e_coli"],
+      ["nucleoid", "e_coli"],
+      ["yeast", "budding_yeast"],
+      ["Saccharomyces cerevisiae", "budding_yeast"],
+      ["paramecium", "paramecium"],
+      ["ciliates", "paramecium"],
+      ["amoeba", "amoeba"],
+      ["pseudopods", "amoeba"],
+    ]) {
+      assert.deepEqual(await first(query!, 1), [name], query);
+    }
+    for (const query of ["protozoa", "protists"]) {
+      assert.deepEqual(
+        (await first(query, 2)).toSorted(),
+        ["amoeba", "paramecium"],
+        query,
+      );
+    }
     // "Sea" finds every animal of the sea, the sea stars first.
     for (const query of ["sea star", "sea stars"]) {
       const found = (await both.search(query, { limit: 2 })).map((c) => c.name);
@@ -1790,6 +1837,80 @@ void suite("the catalog", () => {
       searchAnswer("bird", await both.search("animal", { limit: 12 })),
       /each with the component its line names/,
     );
+  });
+
+  void test("finds a species by what its drawing can do", async () => {
+    const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
+    const found = async (query: string, limit = 12) =>
+      (await both.search(query, { limit })).map((c) => c.name);
+    const best = async (query: string, names: readonly string[]) =>
+      assert.deepEqual(
+        (await found(query, names.length)).toSorted(),
+        names,
+        query,
+      );
+    // The cells that divide, each by its own division: a plant cell's
+    // cell plate is not drawn, so it is found only as a cell.
+    await best("mitosis", ["animal_cell", "budding_yeast"]);
+    assert.equal((await found("mitosis")).length, 2);
+    await best("cell division", ["animal_cell", "budding_yeast", "e_coli"]);
+    await best("binary fission", ["e_coli"]);
+    await best("metaphase", ["animal_cell"]);
+    // Any plan's motions, as any: a frog hops, and so do a rabbit and a
+    // kangaroo.
+    await best("hopping", [
+      "american_bullfrog",
+      "common_toad",
+      "rabbit",
+      "red_eyed_tree_frog",
+      "red_kangaroo",
+      "strawberry_poison_frog",
+    ]);
+    await best("hopping mammal", ["rabbit", "red_kangaroo"]);
+    await best("echolocation", [
+      "bottlenose_dolphin",
+      "egyptian_fruit_bat",
+      "little_brown_bat",
+      "orca",
+      "sperm_whale",
+    ]);
+    // Of its plan, only those with the build for it.
+    await best("snake swallowing", [
+      "ball_python",
+      "common_garter_snake",
+      "king_cobra",
+      "western_diamondback_rattlesnake",
+    ]);
+    await best("penguin swimming", [
+      "adelie_penguin",
+      "african_penguin",
+      "emperor_penguin",
+    ]);
+    // Only what it takes: no penguin flies.
+    const fly = await both.search("flying penguin", { limit: 3 });
+    for (const c of fly) {
+      const motions = (c.motions ?? []).map(([name]) => name);
+      assert.ok(!motions.includes("flap"), c.name);
+    }
+    // The single-celled, by what English calls them all.
+    const microbes = ["amoeba", "budding_yeast", "e_coli", "paramecium"];
+    await best("microbe", microbes);
+    await best("microbes", microbes);
+    const germs = await found("germs", 5);
+    for (const name of microbes) {
+      assert.ok(germs.includes(name), `germs: ${germs.join(", ")}`);
+    }
+    await best("protozoa", ["amoeba", "paramecium"]);
+    // Nothing draws these.
+    for (const query of ["virus", "neuron"]) {
+      assert.deepEqual(await found(query), [], query);
+    }
+    // An answer says what each can do, as its component asks for it.
+    const answer = searchAnswer(
+      "mitosis",
+      await both.search("mitosis", { limit: 1 }),
+    );
+    assert.match(answer, /\n {3}motions: divide$/);
   });
 
   void test("publishes a new version over the old, which stays kept", async () => {

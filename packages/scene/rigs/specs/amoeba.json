@@ -1,0 +1,47 @@
+{
+  "name": "amoeba",
+  "title": "Amoeba",
+  "plan": "Cell",
+  "build": {
+    "form": "amoeboid",
+    "size": 425
+  },
+  "terms": {
+    "common": [
+      "amoeba",
+      "ameba",
+      "amoeba cell",
+      "single-celled organism",
+      "protist",
+      "protozoan",
+      "cell"
+    ],
+    "scientific": ["Amoeba proteus"],
+    "ncbitaxon": ["NCBITaxon:5775"]
+  },
+  "sources": ["arcella_amoeba", "wikipedia"],
+  "cites": [
+    {
+      "source": "arcella_amoeba",
+      "url": "https://arcella.nl/amoeba-proteus/",
+      "facts": "220 to 760 micrometers, 425 on average; usually several pseudopods, one leading; the nucleus a disc 22 to 62 micrometers across; bipyramidal and plate-like crystals; a knobbed rear end"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Amoeba_(genus)",
+      "facts": "blunt pseudopods; clear ectoplasm round granular endoplasm; one contractile vacuole; food vacuoles of what it engulfs"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Amoeboid_movement",
+      "facts": "the endoplasm streams forward and turns to a firmer ectoplasm at the tip, which turns back at the rear"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Cell at story size and alone, at each rest of its motion and between, in both themes, with every part labeled and with none, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

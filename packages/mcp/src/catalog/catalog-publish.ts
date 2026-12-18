@@ -118,7 +118,7 @@ async function plan(
       errors.push(`${f.from}: not JSON`);
       continue;
     }
-    const problems = assetProblems(value);
+    const problems = assetProblems(value, { pinned: !f.current });
     if (problems.length > 0) {
       errors.push(...problems.map((p) => `${f.from}: ${p}`));
       continue;

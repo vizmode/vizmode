@@ -24,9 +24,10 @@
  * not by Callouts' own rules, so the measure holds whatever rule
  * Callouts follows. A leader whose `inside` passes CROSSES runs across
  * a body. And each leader that ends on another part (`on`): where
- * another part's fill is drawn over its own at the leader's first
- * point, so the dot sits on that part and names it. One frame at a
- * time, as a loaded machine needs.
+ * another part's fill or stroke is drawn over its own at the leader's
+ * first point, so the dot sits on that part and names it. And each
+ * leader that runs through another label's words (`words`). One frame
+ * at a time, as a loaded machine needs.
  *
  * With `--steps`, each layout is searched for in slices, as a viewer
  * does (steps.ts), and `held` records the longest the page would have
@@ -44,8 +45,9 @@ import { BACKGROUND, LIGHT_BACKGROUND } from "../src/color.ts";
 import { LIGHT } from "../src/effects.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import { FONT_FILES, createShaper } from "../src/shape.ts";
+import type { Box } from "../src/geometry.ts";
 import type { Frame } from "../src/mark.ts";
-import { formatIssue } from "../src/mark.ts";
+import { formatIssue, markBox } from "../src/mark.ts";
 import { COVER_ALPHA } from "../src/lint.ts";
 import { markLines } from "../src/region.ts";
 import type { Scene, SceneNode } from "../src/scene.ts";
@@ -491,6 +493,68 @@ function leadersOf(f: Frame): Map<string, [number, number][][]> {
 }
 
 /**
+ * The leaders that run through another label's words, each as its own
+ * label's key and the other's: a leader that enters the box of the
+ * words by more than 0.02. The check says it of two labels once or not
+ * at all, so its warnings count fewer.
+ */
+function throughWords(f: Frame): string[] {
+  const words = new Map<string, Box>();
+  for (const m of f.marks) {
+    const key = m.key.split("/")[1]!;
+    if (m.node !== "c" || /\/(leader|dot\d*)$/.test(m.key)) {
+      continue;
+    }
+    const b = markBox(m);
+    const a = words.get(key) ?? b;
+    words.set(key, {
+      x0: Math.min(a.x0, b.x0),
+      y0: Math.min(a.y0, b.y0),
+      x1: Math.max(a.x1, b.x1),
+      y1: Math.max(a.y1, b.y1),
+    });
+  }
+  const out: string[] = [];
+  for (const [by, lines] of leadersOf(f)) {
+    for (const [key, b] of words) {
+      const enters = lines.some((pts) =>
+        pts.some((q, i) => i > 0 && segmentEnters(pts[i - 1]!, q, b, 0.02)),
+      );
+      if (key !== by && enters) {
+        out.push(`${by} through ${key}`);
+      }
+    }
+  }
+  return out;
+}
+
+/** Whether a segment enters a box by more than a margin. */
+function segmentEnters(
+  a: readonly [number, number],
+  b: readonly [number, number],
+  box: Box,
+  margin: number,
+): boolean {
+  let from = 0;
+  let to = 1;
+  for (const [p, d, lo, hi] of [
+    [a[0], b[0] - a[0], box.x0 + margin, box.x1 - margin],
+    [a[1], b[1] - a[1], box.y0 + margin, box.y1 - margin],
+  ] as const) {
+    if (d === 0) {
+      if (p <= lo || p >= hi) {
+        return false;
+      }
+      continue;
+    }
+    const [u, v] = [(lo - p) / d, (hi - p) / d];
+    from = Math.max(from, Math.min(u, v));
+    to = Math.min(to, Math.max(u, v));
+  }
+  return from < to;
+}
+
+/**
  * The leaders that end on another part, by label key, each with the
  * key of the mark drawn over its own part at its first point: the
  * topmost fill of the figure there that hides what lies beneath it
@@ -498,39 +562,57 @@ function leadersOf(f: Frame): Map<string, [number, number][][]> {
  * the label's own part and the part is drawn beneath it.
  */
 function endsOnOthers(f: Frame): Record<string, string> {
-  const covers = f.marks.filter(
-    (m) =>
-      m.node === "f" &&
-      m.glyph === undefined &&
-      m.fill !== null &&
-      m.fill[3] * m.opacity >= COVER_ALPHA,
-  );
-  const rings = new Map(covers.map((m) => [m, markLines(m)]));
+  const drawn = f.marks.filter((m) => m.node === "f" && m.glyph === undefined);
+  const lines = new Map(drawn.map((m) => [m, markLines(m)]));
   const clips = new Map(
-    covers.map((m) => [
+    drawn.map((m) => [
       m,
       (m.clip ?? []).map((c) =>
         markLines({ ...m, path: c.path, matrix: c.matrix, fill: [0, 0, 0, 1] }),
       ),
     ]),
   );
-  const holds = (m: (typeof covers)[number], x: number, y: number) =>
-    within(rings.get(m)!, x, y) && clips.get(m)!.every((c) => within(c, x, y));
+  type Drawn = (typeof drawn)[number];
+  /** Whether a mark's fill or stroke, at least so opaque, is at a point. */
+  const holds = (m: Drawn, x: number, y: number, least: number): boolean =>
+    ((m.fill !== null &&
+      m.fill[3] > 0 &&
+      m.fill[3] * m.opacity >= least &&
+      within(lines.get(m)!, x, y)) ||
+      (m.stroke !== null &&
+        m.stroke[3] > 0 &&
+        m.stroke[3] * m.opacity >= least &&
+        lines.get(m)!.some((l) => near(l, x, y) <= m.width / 2))) &&
+    clips.get(m)!.every((c) => within(c, x, y));
   const out: Record<string, string> = {};
-  for (const [key, lines] of leadersOf(f)) {
-    for (const pts of lines) {
+  for (const [key, leaders] of leadersOf(f)) {
+    const own = (m: Drawn) => m.key.split("/").slice(1).includes(key);
+    for (const pts of leaders) {
       const [x, y] = pts[0]!;
-      const own = (m: (typeof covers)[number]) =>
-        m.key.split("/").slice(1).includes(key);
-      const top = covers.findLast((m) => holds(m, x, y));
-      if (
-        top !== undefined &&
-        !own(top) &&
-        covers.some((m) => own(m) && holds(m, x, y))
-      ) {
+      const last = drawn.findLastIndex((m) => own(m) && holds(m, x, y, 0));
+      const top = drawn.findLast(
+        (m, i) => i > last && !own(m) && holds(m, x, y, COVER_ALPHA),
+      );
+      if (last >= 0 && top !== undefined) {
         out[key] = top.key.slice(2);
       }
     }
+  }
+  return out;
+}
+
+/** How far a point lies from a polyline. */
+function near(l: Float64Array, x: number, y: number): number {
+  let out = Infinity;
+  for (let i = 2; i + 1 < l.length; i += 2) {
+    const [ax, ay] = [l[i - 2]!, l[i - 1]!];
+    const [dx, dy] = [l[i]! - ax, l[i + 1]! - ay];
+    const n = dx * dx + dy * dy;
+    const t =
+      n === 0
+        ? 0
+        : Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / n));
+    out = Math.min(out, Math.hypot(ax + dx * t - x, ay + dy * t - y));
   }
   return out;
 }
@@ -591,6 +673,8 @@ interface Measured {
   readonly leaders: Record<string, [number, number]>;
   /** The leaders that end on another part, by key; see `endsOnOthers`. */
   readonly on?: Record<string, string>;
+  /** The leaders through other labels' words; see `throughWords`. */
+  readonly words?: readonly string[];
   readonly ms: number;
   /**
    * The processor time the layout took, in milliseconds: on a computer
@@ -646,6 +730,7 @@ function measure(c: Case, f: Frame, ms: number, cpu: number): Measured {
     crossing,
     leaders,
     on: endsOnOthers(f),
+    words: throughWords(f),
     ms: Math.round(ms),
     cpu: Math.round(cpu),
     drawing: versionOf(JSON.stringify([f.view, f.marks])),
@@ -788,6 +873,7 @@ function totals(rs: readonly Measured[]) {
     maxOfMax: round(Math.max(...rs.map((r) => r.max))),
     sumOfMax: round(rs.reduce((n, r) => n + r.max, 0)),
     on: rs.reduce((n, r) => n + Object.keys(r.on ?? {}).length, 0),
+    words: rs.reduce((n, r) => n + (r.words ?? []).length, 0),
   };
 }
 
@@ -823,6 +909,10 @@ function compare(args: string[]): void {
     const on = (m: Measured) => Object.keys(m.on ?? {}).length;
     if (on(s) > on(r)) {
       worse.push(`on another part ${on(r)}→${on(s)}`);
+    }
+    const words = (m: Measured) => (m.words ?? []).length;
+    if (words(s) > words(r)) {
+      worse.push(`through words ${words(r)}→${words(s)}`);
     }
     const same =
       JSON.stringify(r.leaders) === JSON.stringify(s.leaders) &&

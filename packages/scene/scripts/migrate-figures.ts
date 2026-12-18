@@ -17,19 +17,21 @@
  * It works over whatever figures are there, and again after more are
  * merged in the old format: one already an asset is left as it is.
  *
- * A pinned version must stay drawable after its figure is redrawn, so
- * every pin that names a version no longer in anatomy/figures/ is kept
- * in anatomy/kept/<name>/<version>.json, found in git's history of the
- * figure's file (keepPinned, which publishing runs too).
+ * A pinned version must stay drawable after its asset is redrawn. The
+ * generators keep each version they replace (published.ts); any that is
+ * missing, a legacy pin's or the one an asset follows, is found in main's
+ * history of the file and kept (keepPinned).
  */
 
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import type { AssetPin } from "../src/catalog.ts";
+import type { Asset, AssetPin } from "../src/catalog.ts";
 import type { OldFigure, SpecFacts } from "./figure-asset.ts";
 import { assetBytes, figureAsset, isAsset, versionOf } from "./figure-asset.ts";
+import type { Version } from "./published.ts";
+import { keep, keptAt, versionsOnMain } from "./published.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, "..", "anatomy");
@@ -38,16 +40,7 @@ const SPECS = path.join(ROOT, "specs");
 const SRC = path.join(HERE, "..", "src");
 const INDEX = path.join(SRC, "atlas-index.ts");
 const LEGACY = path.join(SRC, "catalog-legacy.ts");
-/** Versions that pins name and the figures' files no longer hold. */
-export const KEPT = path.join(ROOT, "kept");
-
-function git(args: readonly string[]): string {
-  return execFileSync("git", args, {
-    cwd: HERE,
-    encoding: "utf8",
-    maxBuffer: 256 * 1024 * 1024,
-  });
-}
+const SPECIES = path.join(HERE, "..", "rigs", "species");
 
 /** The day git last changed a file, or today for one it never has. */
 function madeOn(file: string): string {
@@ -158,54 +151,57 @@ export const LEGACY_PINS: Readonly<Record<string, AssetPin>> = ${JSON.stringify(
 }
 
 /**
- * Makes sure every pinned version is in the repository: the figure's
- * own file, or anatomy/kept/. One that is in neither is found among the
- * versions git has of the figure's file, on any branch, and written to
- * kept/. Throws, naming it, for a version git has never seen. Returns
- * the versions it wrote.
+ * Makes sure the versions stories may have pinned are in the repository:
+ * the one each figure had when figures became assets (LEGACY_PINS), and
+ * the one each figure and species follows. One held by neither the
+ * asset's own file nor kept/ is found among the versions main has had of
+ * the file, and kept. Throws, naming it, for a legacy pin main never
+ * had.
+ *
+ * Some early assets follow a version that was only ever on the branch
+ * that made them, before published.ts. For one of those, the version
+ * main had before it is kept instead, where there was one: that is the
+ * version a story may have pinned. Returns the versions it wrote.
  */
 export async function keepPinned(): Promise<string[]> {
-  const pins = await legacyPins();
   const wrote: string[] = [];
-  for (const [name, pin] of Object.entries(pins)) {
-    const current = path.join(FIGURES, `${name}.json`);
-    const kept = path.join(KEPT, name, `${pin.version}.json`);
-    if (
-      fs.existsSync(kept) ||
-      (fs.existsSync(current) &&
-        versionOf(fs.readFileSync(current)) === pin.version)
-    ) {
+  const held = (file: string, version: string): boolean =>
+    fs.existsSync(keptAt(file, version)) ||
+    (fs.existsSync(file) && versionOf(fs.readFileSync(file)) === version);
+  const write = (file: string, found: Version): void => {
+    if (!held(file, found.version)) {
+      keep(file, found);
+      wrote.push(`${path.parse(file).name}/${found.version}`);
+    }
+  };
+  for (const [name, { version }] of Object.entries(await legacyPins())) {
+    const file = path.join(FIGURES, `${name}.json`);
+    if (held(file, version)) {
       continue;
     }
-    const rel = path.relative(
-      git(["rev-parse", "--show-toplevel"]).trim(),
-      current,
-    );
-    // From the top: git reads a path given after "--" from where it runs.
-    const commits = git(["log", "--all", "--format=%H", "--", `:(top)${rel}`])
-      .split("\n")
-      .filter((c) => c !== "");
-    let found: string | undefined;
-    for (const c of commits) {
-      let text: string;
-      try {
-        text = git(["show", `${c}:${rel}`]);
-      } catch {
-        continue;
-      }
-      if (versionOf(text) === pin.version) {
-        found = text;
-        break;
-      }
-    }
+    const found = versionsOnMain(file).find((v) => v.version === version);
     if (found === undefined) {
       throw new Error(
-        `${name} is pinned at ${pin.version}, which neither anatomy/figures/ nor anatomy/kept/ holds, and git's history of ${rel} has no such version`,
+        `${name} is pinned at ${version}, which neither its file nor anatomy/kept/ holds, and main has never had`,
       );
     }
-    fs.mkdirSync(path.dirname(kept), { recursive: true });
-    fs.writeFileSync(kept, found);
-    wrote.push(`${name}/${pin.version}`);
+    write(file, found);
+  }
+  for (const dir of [FIGURES, SPECIES]) {
+    for (const f of fs.readdirSync(dir).filter((n) => n.endsWith(".json"))) {
+      const file = path.join(dir, f);
+      const { follows } = JSON.parse(fs.readFileSync(file, "utf8")) as Asset;
+      if (follows === undefined || held(file, follows)) {
+        continue;
+      }
+      const had = [...versionsOnMain(file)];
+      const found =
+        had.find((v) => v.version === follows) ??
+        had.find((v) => !held(file, v.version) && isAsset(JSON.parse(v.text)));
+      if (found !== undefined) {
+        write(file, found);
+      }
+    }
   }
   return wrote;
 }

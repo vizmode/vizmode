@@ -146,7 +146,11 @@ void suite("guide pages", () => {
     let page = "";
     for (const line of index.split("\n").slice(2)) {
       // The one entry for every animal and plant, which the next test reads.
-      if (/^animals and plants \(|^ {2}Any animal or plant /.test(line)) {
+      if (
+        /^animals, plants and cells \(|^ {2}Any animal, plant or cell /.test(
+          line,
+        )
+      ) {
         continue;
       }
       const heading = /^([a-z0-9/]+):$/.exec(line);
@@ -171,11 +175,16 @@ void suite("guide pages", () => {
     assert.equal(under.get("Plot"), "math");
   });
 
-  void test("the manual has one entry for every animal and plant, whose length no body plan adds to, and which leads to each plan's page", () => {
+  void test("the manual has one entry for every animal, plant and cell, whose length no body plan adds to, and which leads to each plan's page", () => {
     const m = manual(STANDARD_COMPONENTS);
     const entry =
-      /\nanimals and plants \((.*)\):\n {2}(Any animal or plant .*)\n/.exec(m);
-    assert.ok(entry !== null, "the manual's entry for animals and plants");
+      /\nanimals, plants and cells \((.*)\):\n {2}(Any animal, plant or cell .*)\n/.exec(
+        m,
+      );
+    assert.ok(
+      entry !== null,
+      "the manual's entry for animals, plants and cells",
+    );
     assert.ok(m.indexOf(entry[0]) > m.indexOf("\nfigures/people:"));
     assert.ok(m.indexOf(entry[0]) < m.indexOf("\nfigures/things:"));
     // It says how one is found, and where each plan is taught.
@@ -196,13 +205,15 @@ void suite("guide pages", () => {
       const { props } = STANDARD_COMPONENTS.get(name)!;
       const shape = (props as unknown as { shape: Record<string, unknown> })
         .shape;
-      assert.ok("mood" in shape && "asset" in shape, name);
+      assert.ok("asset" in shape, name);
+      // A mood is an animal's and a plant's: a cell has its counts.
+      assert.ok("mood" in shape || "divide" in shape, name);
     }
     // One plan in the library or all of them, the entry is the same.
     const one = new Map(
       [...STANDARD_COMPONENTS].filter(([n]) => !isBodyPlan(n)),
     );
-    assert.doesNotMatch(manual(one), /\nanimals and plants \(/);
+    assert.doesNotMatch(manual(one), /\nanimals, plants and cells \(/);
     one.set("Quadruped", STANDARD_COMPONENTS.get("Quadruped")!);
     assert.equal(manual(one).length, m.length);
   });

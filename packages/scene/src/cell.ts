@@ -1,0 +1,532 @@
+/**
+ * Cell: one cell, cut open so its inside shows (notebooks/assets.md,
+ * "a cell form"). It is drawn from its form, the architecture of its
+ * body and envelope, and from what it holds:
+ *
+ * - round: an animal cell's, a membrane round its organelles;
+ * - walled: a plant cell's, a wall with plasmodesmata round a thin
+ *   cytoplasm and a large vacuole;
+ * - rod: a bacterium's, its envelope in layers, a nucleoid and no
+ *   organelle with a membrane;
+ * - budding: a yeast's, walled, its daughter growing from its side;
+ * - ciliate: a slipper rowed by its cilia, an oral groove down one side;
+ * - amoeboid: a body flowing into its pseudopods.
+ *
+ * Which organelles it holds, how many, how large and in what colors are
+ * data, so a particular cell is an asset and never code here. Their
+ * places are found for them (cell-layout.ts).
+ *
+ * Its motion is counted, at rest on whole numbers: `divide` steps
+ * through a round cell's mitosis, a rod's binary fission or a bud's
+ * growth; `swim`, `crawl`, `pump` and `feed` are cycles.
+ *
+ * It is 2 long whatever its size; `size` is its length in micrometers.
+ * Membranes and ribosomes are drawn far larger than they are, since at
+ * a cell's own scale neither could be seen.
+ */
+
+import { mirrored, silhouette } from "./anatomy.ts";
+import type { RenderContext } from "./component.ts";
+import { component, z } from "./component.ts";
+import type { Element } from "./draw.ts";
+import { group, named } from "./draw.ts";
+import { RenderError } from "./flatten.ts";
+import type { Vec } from "./geometry.ts";
+import { boxOf } from "./cell-geom.ts";
+import { buddingCell, rodCell, roundCell, walledCell } from "./cell-draw.ts";
+import { amoeboid, ciliate } from "./cell-motile.ts";
+import type {
+  CellBuild,
+  CellColors,
+  CellForm,
+  CellSizes,
+  Drawing,
+  Holding,
+  Holdings,
+} from "./cell-types.ts";
+import {
+  CALLED,
+  CELL_FORMS,
+  COLORED,
+  HELD,
+  HOLDINGS,
+  MOST,
+  NAMES,
+  PAINTED,
+  SHAPED,
+  SIZED,
+  mayHold,
+} from "./cell-types.ts";
+import { turning } from "./posing.ts";
+import { drawnKeys } from "./unseen.ts";
+
+/**
+ * Each form's division: what it divides by, what each step is, and the
+ * words the division is looked for by. A yeast's nucleus goes through
+ * mitosis within its envelope as the cell buds.
+ */
+export const DIVISION: Readonly<
+  Partial<
+    Record<
+      CellForm,
+      {
+        readonly by: string;
+        readonly steps: string[];
+        readonly called: string;
+      }
+    >
+  >
+> = {
+  round: {
+    by: "mitosis",
+    called:
+      "mitosis mitotic prophase prometaphase metaphase anaphase telophase cytokinesis",
+    steps: [
+      "interphase",
+      "prophase",
+      "prometaphase",
+      "metaphase",
+      "anaphase",
+      "telophase",
+      "two cells",
+    ],
+  },
+  rod: {
+    by: "binary fission",
+    called: "binary fission",
+    steps: [
+      "one cell",
+      "its DNA copied",
+      "two nucleoids in a longer cell",
+      "pinching at its septum",
+      "two cells",
+    ],
+  },
+  budding: {
+    by: "budding",
+    called: "budding mitosis mitotic cytokinesis",
+    steps: [
+      "one cell",
+      "a bud",
+      "the nucleus at the neck",
+      "a nucleus in each",
+      "two cells",
+    ],
+  },
+};
+
+// ----- The drawing --------------------------------------------------------------------
+
+const DRAW: Readonly<Record<CellForm, (b: CellBuild) => Drawing>> = {
+  round: roundCell,
+  walled: walledCell,
+  rod: rodCell,
+  budding: buddingCell,
+  ciliate,
+  amoeboid,
+};
+
+const KEPT = new Map<string, Drawing>();
+
+/** The drawing of a build facing right, kept while its anchors, box and absent parts are asked. */
+function drawingOf(b: CellBuild): Drawing {
+  const { facing: _f, turn: _t, outline: _o, ...rest } = b;
+  const key = JSON.stringify(rest);
+  const hit = KEPT.get(key);
+  if (hit !== undefined) {
+    return hit;
+  }
+  const made = DRAW[b.form](b);
+  if (KEPT.size > 24) {
+    KEPT.clear();
+  }
+  KEPT.set(key, made);
+  return made;
+}
+
+function placed(b: CellBuild, p: Vec): Vec {
+  const x = b.facing === "left" ? -p[0] : p[0];
+  return [
+    b.turn === undefined
+      ? x
+      : b.turn.about + b.turn.squash * (x + b.turn.shift - b.turn.about),
+    p[1],
+  ];
+}
+
+export function drawCell(b: CellBuild): Element[] {
+  const { els } = drawingOf(b);
+  const sx = (b.facing === "left" ? -1 : 1) * (b.turn?.squash ?? 1);
+  return [
+    group(
+      {
+        key: "cell",
+        trueColor: true,
+        scaleWidth: true,
+        ...(sx === 1 ? {} : { scale: [sx, 1] as Vec }),
+        ...(b.turn === undefined ? {} : { at: placed(b, [0, 0]) }),
+      },
+      b.outline === undefined
+        ? els
+        : [silhouette(solid(els), b.outline), ...inked(els, b.outline)],
+    ),
+  ];
+}
+
+/** What a cell's silhouette goes round: its body, not the hairs on it. */
+const solid = (els: readonly Element[]): Element[] =>
+  els.filter((e) =>
+    ["membrane", "wall", "capsule", "outerMembrane"].includes(e.key ?? ""),
+  );
+
+/** The parts with the thin line inside a figure that an outline asks for. */
+const INKED = new Set(["bilayer", "mitochondrialMatrix", "outside"]);
+function inked(els: readonly Element[], color: string): Element[] {
+  return els.map((e): Element => {
+    if (e.kind === "group") {
+      return { ...e, children: inked(e.children, color) };
+    }
+    return e.kind === "path" &&
+      e.fill !== null &&
+      e.key !== undefined &&
+      INKED.has(e.key)
+      ? { ...e, stroke: color, width: 0, pen: 0.016 }
+      : e;
+  });
+}
+
+export function cellAnchors(b: CellBuild): Record<string, Vec> {
+  const out: Record<string, Vec> = {};
+  for (const [k, p] of Object.entries(drawingOf(b).anchors)) {
+    out[k] = placed(b, p);
+  }
+  return out;
+}
+
+/**
+ * The layout box: what is drawn, held still through a beat, a crawl and
+ * a pump, and growing with a cell as it divides.
+ */
+export function cellBounds(
+  b: CellBuild,
+): readonly [number, number, number, number] {
+  const at =
+    b.form === "amoeboid"
+      ? [0, 0.25, 0.5, 0.75, b.crawl].map((crawl) => ({ ...b, crawl }))
+      : b.has.flagella > 0
+        ? [0, 1.2, 1.3, 1.4, 1.5].map((swim) => ({ ...b, swim }))
+        : [b];
+  const box = boxOf(at.flatMap((s) => drawingOf(s).reach));
+  const pad = 0.04;
+  const out: [number, number, number, number] = [
+    box[0] - pad,
+    box[1] - pad,
+    box[2] + pad,
+    box[3] + pad,
+  ];
+  return b.facing === "left" ? mirrored(out) : out;
+}
+
+// ----- Parts not drawn -------------------------------------------------------------------
+
+/** What else a form never has, beside its holdings, in words. */
+const LACKS: Readonly<Record<string, string>> = {
+  nucleolus: "a nucleolus",
+  nuclearEnvelope: "a nuclear envelope",
+  nuclearPores: "nuclear pores",
+  chromatin: "chromatin in a nucleus",
+  boundRibosomes: "ribosomes on rough ER",
+  wall: "a cell wall",
+  outerMembrane: "an outer membrane",
+  capsule: "a capsule",
+  oralGroove: "an oral groove",
+  gullet: "a gullet",
+  cytoproct: "a cytoproct",
+  macronucleus: "a macronucleus",
+  micronucleus: "a micronucleus",
+  ectoplasm: "an ectoplasm told apart",
+  endoplasm: "an endoplasm told apart",
+  centrioles: "centrioles",
+  spindlePoleBody: "a spindle pole body",
+  zRing: "a Z ring",
+  septum: "a septum",
+  bud: "a bud",
+  spindle: "a spindle",
+  chromosomes: "condensed chromosomes",
+  kinetochores: "kinetochores",
+  contractileRing: "a contractile ring",
+  endoplasmicVesicles: "its ER in vesicles",
+};
+
+const STEPS = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6];
+
+function absentOf(b: CellBuild): Record<string, string> {
+  const here = drawnKeys(drawingOf(b).els);
+  const out: Record<string, string> = {};
+  const names: Record<string, string> = { ...NAMES, ...LACKS };
+  for (const key of Object.keys(names)) {
+    if (here.has(key)) {
+      continue;
+    }
+    Object.defineProperty(out, key, {
+      enumerable: true,
+      configurable: true,
+      get: () => whyAbsent(b, key, names[key]!),
+    });
+  }
+  return out;
+}
+
+function whyAbsent(b: CellBuild, key: string, name: string): string {
+  const way = DIVISION[b.form];
+  if (way !== undefined) {
+    const last = way.steps.length - 1;
+    const at = STEPS.filter(
+      (d) =>
+        d <= last && drawnKeys(DRAW[b.form]({ ...b, divide: d }).els).has(key),
+    );
+    if (at.length > 0) {
+      const a = at[0]!;
+      const z = at.at(-1)!;
+      return `this cell draws it ${a === z ? `at "divide" ${a}` : `from "divide" ${a} to ${z}`} (${way.steps[Math.floor(a)]}), and "divide" is ${Math.round(b.divide * 100) / 100} here`;
+    }
+  }
+  if ((HOLDINGS as readonly string[]).includes(key)) {
+    const k = key as Holding;
+    if (mayHold(b.form, k)) {
+      return `this cell is drawn with none: give "organelles": {"${k}": ${Math.max(1, HELD[b.form][k])}}`;
+    }
+  }
+  return `${CALLED[b.form]} has no part drawn as ${name}`;
+}
+
+// ----- Props ----------------------------------------------------------------------------------
+
+const held = z.union([z.boolean(), z.number()]).optional();
+
+const props = z.object({
+  /** A cell by name (species.ts): its build, under the props given here. */
+  asset: z.string().optional(),
+  form: z.enum(CELL_FORMS).default("round"),
+  size: z.number().positive().optional(),
+  width: z.number().min(0.2).max(1).optional(),
+  wall: z.number().min(0).max(0.06).optional(),
+  outerMembrane: z.boolean().optional(),
+  capsule: z.number().min(0).max(0.08).optional(),
+  organelles: z
+    .strictObject(
+      Object.fromEntries(HOLDINGS.map((k) => [k, held])) as Record<
+        Holding,
+        typeof held
+      >,
+    )
+    .prefault({}),
+  sizes: z
+    .strictObject(
+      Object.fromEntries(
+        Object.keys(SIZED.round).map((k) => [
+          k,
+          z.number().positive().optional(),
+        ]),
+      ) as Record<keyof CellSizes, z.ZodOptional<z.ZodNumber>>,
+    )
+    .prefault({}),
+  colors: z
+    .strictObject(
+      Object.fromEntries(
+        PAINTED.map((k) => [k, z.string().optional()]),
+      ) as Record<keyof CellColors, z.ZodOptional<z.ZodString>>,
+    )
+    .prefault({}),
+  seed: z.number().int().default(1),
+  outline: z.string().optional(),
+  divide: z.number().optional(),
+  swim: z.number().default(0),
+  crawl: z.number().default(0),
+  pump: z.number().default(0),
+  feed: z.number().default(0),
+  facing: z.enum(["right", "left"]).default("right"),
+});
+
+type Props = z.infer<typeof props>;
+
+const refuse = (message: string, prop: string): never => {
+  throw new RenderError(message, prop);
+};
+
+/** Which forms draw a thing, as a refusal offers them. */
+const formsWith = (k: Holding): string =>
+  CELL_FORMS.filter((f) => mayHold(f, k))
+    .map((f) => `"${f}"`)
+    .join(", ");
+
+function holdingsOf(p: Props): Holdings {
+  const { form } = p;
+  return Object.fromEntries(
+    HOLDINGS.map((k) => {
+      const given = p.organelles[k];
+      const usual = HELD[form][k];
+      if (given === undefined) {
+        return [k, usual];
+      }
+      const n =
+        given === true ? Math.max(1, usual) : given === false ? 0 : given;
+      if (n === 0) {
+        return [k, 0];
+      }
+      if (!mayHold(form, k)) {
+        refuse(
+          `${CALLED[form]} holds no ${NAMES[k].replace(/^an? /, "")}: they are drawn in "form": ${formsWith(k)}; leave "${k}" out`,
+          "organelles",
+        );
+      }
+      if (n < 0 || n > MOST[k] || (k !== "vacuole" && !Number.isInteger(n))) {
+        refuse(
+          k === "vacuole"
+            ? `"vacuole" is how full the cell is of its large vacuole, from 0 to ${MOST.vacuole}, a grown leaf cell's, not ${n}`
+            : `"${k}" counts up to ${MOST[k]}, not ${n}`,
+          "organelles",
+        );
+      }
+      return [k, n];
+    }),
+  ) as unknown as Holdings;
+}
+
+function buildOf(p: Props): CellBuild {
+  const { form } = p;
+  const shape = SHAPED[form];
+  const has = holdingsOf(p);
+  const way = DIVISION[form];
+  const divide = p.divide ?? (form === "budding" ? 1 : 0);
+  if (way === undefined) {
+    if (p.divide !== undefined && p.divide !== 0) {
+      refuse(
+        form === "walled"
+          ? `"divide" draws a round cell's mitosis, a rod's binary fission and a budding cell's bud; a walled cell divides by building a cell plate across its middle, which is not drawn: leave "divide" out`
+          : `"divide" draws a round cell's mitosis, a rod's binary fission and a budding cell's bud, and ${CALLED[form]}'s division is not drawn: leave "divide" out`,
+        "divide",
+      );
+    }
+  } else if (divide < 0 || divide > way.steps.length - 1) {
+    refuse(
+      `"divide" runs from 0 to ${way.steps.length - 1} through ${way.by} (${way.steps.map((s, i) => `${i} ${s}`).join(", ")}), not ${divide}`,
+      "divide",
+    );
+  }
+  if (p.swim !== 0 && has.cilia === 0 && has.flagella === 0) {
+    refuse(
+      `"swim" beats a ciliate's cilia or turns a rod's flagella, and this cell has neither; leave "swim" out`,
+      "swim",
+    );
+  }
+  if (p.crawl !== 0 && form !== "amoeboid") {
+    refuse(
+      `"crawl" moves an amoeboid cell on its pseudopods, and ${CALLED[form]} has none; give "form": "amoeboid", or leave "crawl" out`,
+      "crawl",
+    );
+  }
+  if (p.pump !== 0 && has.contractileVacuoles === 0) {
+    refuse(
+      `"pump" fills and empties a contractile vacuole, and this cell has none; leave "pump" out`,
+      "pump",
+    );
+  }
+  if (p.feed !== 0 && (form !== "ciliate" || has.foodVacuoles === 0)) {
+    refuse(
+      `"feed" carries a ciliate's food vacuoles round from its gullet, and ${form === "ciliate" ? "this one is drawn with none" : `${CALLED[form]} has no gullet`}; leave "feed" out`,
+      "feed",
+    );
+  }
+  for (const k of ["swim", "crawl", "pump", "feed"] as const) {
+    if (p[k] < 0) {
+      refuse(`"${k}" counts from 0, not ${p[k]}`, k);
+    }
+  }
+  const wall = p.wall ?? shape.wall;
+  if (wall > 0 && shape.wall === 0) {
+    refuse(
+      `${CALLED[form]} has no cell wall: "wall" is for "form": "walled", "rod" or "budding"`,
+      "wall",
+    );
+  }
+  for (const k of ["outerMembrane", "capsule"] as const) {
+    if (p[k] !== undefined && p[k] !== false && p[k] !== 0 && form !== "rod") {
+      refuse(
+        `"${k}" is a layer of a bacterium's envelope: give "form": "rod", or leave it out`,
+        k,
+      );
+    }
+  }
+  const over = <T extends object>(base: T, given: object): T => ({
+    ...base,
+    ...Object.fromEntries(
+      Object.entries(given).filter(([, v]) => v !== undefined),
+    ),
+  });
+  return {
+    form,
+    size: p.size ?? shape.size,
+    width: p.width ?? shape.width,
+    envelope: {
+      wall,
+      outerMembrane: p.outerMembrane ?? shape.outerMembrane,
+      capsule: p.capsule ?? shape.capsule,
+    },
+    has,
+    sizes: over(SIZED[form], p.sizes),
+    seed: p.seed,
+    colors: over(
+      COLORED[form],
+      Object.fromEntries(
+        Object.entries(p.colors).map(([k, v]) => [
+          k,
+          v === undefined ? undefined : named(v, {}),
+        ]),
+      ),
+    ),
+    ...(p.outline === undefined ? {} : { outline: named(p.outline, {}) }),
+    divide,
+    swim: p.swim,
+    crawl: p.crawl,
+    pump: p.pump,
+    feed: p.feed,
+    facing: p.facing,
+  };
+}
+
+function buildIn(p: Props, ctx: RenderContext | undefined): CellBuild {
+  const was = ctx?.between;
+  if (was === undefined) {
+    return buildOf(p);
+  }
+  const from = was.from as Props;
+  const { facing, squash } = turning(from.facing, p.facing, was.t);
+  if (squash === 1) {
+    return buildOf(p);
+  }
+  const b = buildOf({ ...p, facing });
+  const middle = (box: readonly number[]): number => (box[0]! + box[2]!) / 2;
+  const about = middle(cellBounds(buildOf(p)));
+  return {
+    ...b,
+    turn: { squash, about, shift: about - middle(cellBounds(b)) },
+  };
+}
+
+/** The build a cell's props make, for its tests. */
+export function cellBuild(given: Record<string, unknown>): CellBuild {
+  return buildOf(props.parse(given));
+}
+
+export const Cell = component({
+  describe: "A cell.",
+  props,
+  presets: "asset",
+  fixes: { outline: "outline" },
+  blends: ["facing"],
+  render: (p: Props, ctx) => drawCell(buildIn(p, ctx)),
+  anchors: (p: Props, ctx) => cellAnchors(buildIn(p, ctx)),
+  absent: (p: Props, ctx) => absentOf(buildIn(p, ctx)),
+  bounds: (p: Props) => cellBounds(buildOf(p)),
+});

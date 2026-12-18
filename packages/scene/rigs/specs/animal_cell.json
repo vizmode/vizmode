@@ -1,0 +1,88 @@
+{
+  "name": "animal_cell",
+  "title": "Animal cell",
+  "plan": "Cell",
+  "build": {
+    "form": "round",
+    "size": 15
+  },
+  "terms": {
+    "common": ["animal cell", "cell", "eukaryotic cell", "human cell"],
+    "cl": ["CL:0000255"]
+  },
+  "sources": ["openstax_biology", "cell_biology_by_the_numbers", "wikipedia"],
+  "cites": [
+    {
+      "source": "openstax_biology",
+      "url": "https://openstax.org/books/biology-2e/pages/4-3-eukaryotic-cells",
+      "facts": "the nuclear envelope is a double membrane with pores, continuous with the ER; chromatin, and a darkly staining nucleolus; ribosomes free or on the ER; mitochondria of two membranes, the inner folded into cristae round the matrix; peroxisomes; a centrosome of two centrioles at right angles, each nine triplets of microtubules"
+    },
+    {
+      "source": "openstax_biology",
+      "url": "https://openstax.org/books/biology-2e/pages/4-4-the-endomembrane-system-and-proteins",
+      "facts": "rough ER studded with ribosomes and continuous with the nuclear envelope, smooth ER a network of tubules with few or none; the Golgi a stack of flattened sacs, its cis face toward the ER and its trans face opposite, vesicles between"
+    },
+    {
+      "source": "openstax_biology",
+      "url": "https://openstax.org/books/biology-2e/pages/4-2-prokaryotic-cells",
+      "facts": "eukaryotic cells are 10 to 100 micrometers across, prokaryotic ones 0.1 to 5"
+    },
+    {
+      "source": "openstax_biology",
+      "url": "https://openstax.org/books/biology-2e/pages/4-5-the-cytoskeleton",
+      "facts": "microtubules grow from the centrosome to the cell's edge; microfilaments of actin lie under the membrane"
+    },
+    {
+      "source": "openstax_biology",
+      "url": "https://openstax.org/books/biology-2e/pages/10-2-the-cell-cycle",
+      "facts": "prophase: the nucleolus goes, the centrosomes move apart, the Golgi and the ER break up, the chromosomes condense, and the envelope begins to break into vesicles, drawn whole until prometaphase, when it goes, and microtubules take hold of the kinetochores; metaphase: the chromosomes line up on the plate; anaphase: the sister chromatids part and the cell lengthens; telophase: they reach the poles and unwind, and an envelope forms round each set; a ring of actin pinches the cell in two; a human cell has 46 chromosomes, and four are drawn"
+    },
+    {
+      "source": "cell_biology_by_the_numbers",
+      "url": "https://book.bionumbers.org/how-big-are-mitochondria/",
+      "facts": "a mitochondrion about 2 by 1 micrometers"
+    },
+    {
+      "source": "cell_biology_by_the_numbers",
+      "url": "https://book.bionumbers.org/how-big-are-the-molecular-machines-of-the-central-dogma/",
+      "facts": "a ribosome 20 to 30 nanometers across"
+    },
+    {
+      "source": "cell_biology_by_the_numbers",
+      "url": "https://book.bionumbers.org/how-big-are-nuclei/",
+      "facts": "a nucleus typically 2 to 10 micrometers across"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Cell_nucleus",
+      "facts": "typically a tenth of the cell's volume"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Golgi_apparatus",
+      "facts": "a stack of four to eight cisternae in most eukaryotes"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Lysosome",
+      "facts": "0.1 to 1.2 micrometers"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Peroxisome",
+      "facts": "0.1 to 1 micrometer, one membrane round a fine matrix"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Urate_oxidase",
+      "facts": "a dense, crystal-like core of the enzyme in many of a rat liver's peroxisomes, as drawn"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Cell at story size and alone, at each rest of its motion and between, in both themes, with every part labeled and with none, read as itself (notebooks/assets.md)"
+    }
+  ]
+}
