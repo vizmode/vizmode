@@ -1121,3 +1121,92 @@ void suite("making urine", () => {
     );
   });
 });
+
+void suite("a meal in the stomach", () => {
+  const { body } = figure("stomach");
+  const motion = body.motion!;
+  const food = motion.flows![0]!;
+  const inside = ([x, y]: Vec, loop: readonly Vec[]) =>
+    loop.reduce((within, [ax, ay], i) => {
+      const [bx, by] = loop[(i + 1) % loop.length]!;
+      return ay > y !== by > y && x < ax + ((bx - ax) * (y - ay)) / (by - ay)
+        ? !within
+        : within;
+    }, false);
+  const dots = (count: number): Vec[] =>
+    flowed(motion, food, count).map((loop): Vec => [
+      loop.reduce((s, [x]) => s + x, 0) / loop.length,
+      loop.reduce((s, [, y]) => s + y, 0) / loop.length,
+    ]);
+  const outline = (key: string, count: number) =>
+    piecesAt(motion, key, count).flat(2);
+  const within = (key: string, count: number) =>
+    dots(count).filter((p) => inside(p, outline(key, count)));
+  /** How narrow a part is at its narrowest, of its width at rest, over points of it. */
+  const areaIn = (key: string, count: number) =>
+    areaOf(piecesAt(motion, key, count).flat());
+
+  void test("lets one dot of the 80 through to a wave, and keeps the rest", () => {
+    assert.deepEqual(
+      [1, 2, 3, 4, 5, 6, 7].map((c) => within("stomach", c).length),
+      [80, 79, 78, 77, 77, 77, 77],
+    );
+    for (const count of [2, 3, 4, 5, 6, 7]) {
+      assert.equal(dots(count).length, 80);
+    }
+  });
+
+  void test("holds the food inside the walls as they squeeze it", () => {
+    for (let i = 0; i <= 72; i++) {
+      const count = 1 + i / 12;
+      const out = dots(count).filter(
+        (p) =>
+          !inside(p, outline("stomach", count)) &&
+          !inside(p, outline("duodenum", count)),
+      );
+      assert.deepEqual(out, [], `at ${count}`);
+    }
+  });
+
+  void test("squeezes harder by the way out than where the wave starts", () => {
+    const rest = areaIn("stomach", 0);
+    for (const wave of [1, 2, 3]) {
+      assert.ok(areaIn("stomach", wave + 0.35) < 0.97 * rest);
+      assert.ok(Math.abs(areaIn("stomach", wave) / rest - 1) < 0.005);
+    }
+    // The stomach narrows to under half at the pylorus's side of it.
+    const narrowest = (count: number) => {
+      const rest0 = outline("stomach", 0);
+      const now = outline("stomach", count);
+      const x0 = Math.min(...rest0.map(([x]) => x));
+      const strip = (pts: readonly Vec[]) => {
+        const ys = pts.filter((_, i) => {
+          const [x] = rest0[i]!;
+          return x > x0 + 70 && x < x0 + 130;
+        });
+        return (
+          Math.max(...ys.map(([, y]) => y)) - Math.min(...ys.map(([, y]) => y))
+        );
+      };
+      return strip(now) / strip(rest0);
+    };
+    assert.ok(Math.min(narrowest(1.6), narrowest(1.65), narrowest(1.7)) < 0.6);
+  });
+
+  void test("shoves what came through on and back, and only the last wave takes it away", () => {
+    const at = (count: number) => {
+      const here = within("duodenum", count).filter(
+        (p) => !inside(p, outline("stomach", count)),
+      );
+      assert.equal(here.length, 3);
+      return here;
+    };
+    const moved = (a: number, b: number) =>
+      at(a).map(([x, y], i) => Math.hypot(x - at(b)[i]![0], y - at(b)[i]![1]));
+    assert.ok(Math.min(...moved(4, 5)) > 60);
+    assert.ok(Math.max(...moved(4, 6)) < 4);
+    const end = body.parts.find((p) => p.key === "duodenum")!;
+    const far = Math.max(...decodeLoop(end.d[0]!).map(([x]) => x));
+    assert.ok(at(7).every(([x]) => far - x < 130));
+  });
+});

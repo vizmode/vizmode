@@ -1,0 +1,40 @@
+{
+  "title": "The stomach and the duodenum, the start of the small intestine, from the front",
+  "view": "front",
+  "width": 1000,
+  "regions": ["abdomen"],
+  "systems": ["digestive"],
+  "motion": "stomach_digest",
+  "clip": {
+    "parts": ["stomach", "duodenum"],
+    "margin": 12
+  },
+  "parts": [
+    {
+      "key": "esophagus",
+      "name": "Esophagus (gullet)",
+      "system": "gut",
+      "elements": ["FJ2563"],
+      "fma": ["FMA7131"]
+    },
+    {
+      "key": "stomach",
+      "name": "Stomach",
+      "system": "gut",
+      "elements": ["FJ2564"],
+      "fma": ["FMA7148"]
+    },
+    {
+      "key": "duodenum",
+      "name": "Duodenum (start of the small intestine)",
+      "system": "gut",
+      "elements": ["FJ2573"],
+      "fma": ["FMA7206"]
+    }
+  ],
+  "lacks": [
+    "the ring of muscle at the stomach's way out (the pyloric sphincter) apart from the stomach",
+    "the stomach's inside, its folds and its layers of muscle",
+    "the pancreas and the bile duct, which empty into the duodenum"
+  ]
+}

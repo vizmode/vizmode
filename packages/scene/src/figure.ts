@@ -44,7 +44,8 @@ export type MotionProp =
   | "bend"
   | "focus"
   | "pupil"
-  | "urine";
+  | "urine"
+  | "digest";
 
 /**
  * How each motion is asked for, and the words that find it, each in its
@@ -78,6 +79,10 @@ export const FIGURE_MOTIONS: Readonly<
     "urine",
     "urine urination filter filters filtered filtering filtration filtrate reabsorb reabsorbs reabsorbed reabsorbing reabsorption",
   ],
+  digest: [
+    "digest",
+    "digest digests digested digesting digestion churn churns churned churning empty empties emptying peristalsis segmentation",
+  ],
 };
 
 /** What to search for, to find the figures each moves. */
@@ -89,6 +94,7 @@ export const MOTION_SEARCH: Readonly<Record<MotionProp, string>> = {
   focus: "eye focuses",
   pupil: "pupil dilates",
   urine: "urine filtration",
+  digest: "stomach churns",
 };
 
 /** What moves a figure, if anything does: every side of it alike. */
@@ -134,6 +140,8 @@ export interface FigureFlow {
   readonly from: number;
   /** And how much farther on it is once it has gone out and is at rest. */
   readonly goes: number;
+  /** Which of the motion's warps takes them with it, as a wall squeezes food. */
+  readonly warp?: number;
   readonly each: readonly Flowing[];
 }
 

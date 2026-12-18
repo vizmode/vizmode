@@ -2232,3 +2232,34 @@ In dots that is 80, 18, 0, 10 and 11 of 120, and one left. The salt's shares com
 **Made by** `scripts/urine.ts`, from the figure's own outlines. The course is found down the middle of each part in turn, from the corpuscle to the duct's foot, and nothing is placed by hand. The figure format has a new thing for it, a flow (`FigureFlow`): many things alike on one course, each with a few numbers, 20 KB for all 140. As warps each dot would have needed its whole way written out. The parts and their outlines are unchanged, so at rest the figure is the one that was there.
 
 Four questions were written before it was drawn, and the search puts the nephron first for three: 203 of 242 open questions found, with another figure first for 24. For "how the kidneys take water back" it finds `kidneys_back`, reading "back" as a view. A rule for that was among the six taken out, and it stays out.
+
+## 2026-12-18: a meal in the stomach, and the start of the small intestine (#240)
+
+A swallow ended at the stomach's door, and nothing showed what happens next. `stomach` is a new figure, the stomach and the whole of the duodenum, BodyParts3D's, with its own motion, `digest`. It takes up where `swallow` ends. No figure had the two without the liver or the colon before them.
+
+| `digest` | what happens |
+| --- | --- |
+| 1 | a cupful of food is in, 80 dots of 3 milliliters |
+| 2, 3, 4 | a wave each: one dot goes through to the duodenum, and the rest is thrown back |
+| 5 | rings of the duodenum close, and what came through is shoved on |
+| 6 | those open and others close between them, and it is shoved back |
+| 7 | a wave behind it pushes it to the duodenum's end |
+
+**What people miss** is in the sources: the stomach empties a spoonful at a time, and most of the small intestine's squeezing takes food nowhere. It mixes it.
+
+| number | source |
+| --- | --- |
+| waves about 20 seconds apart, starting in the stomach's body and growing stronger toward the pylorus | OpenStax, *Anatomy and Physiology 2e*, 23.4 |
+| about 3 milliliters let through to a wave, and the rest pushed back to be mixed | the same |
+| a meal has left the stomach in 2 to 4 hours | the same |
+| segmentation shoves the food back and forth and doesn't move it along: about 12 times a minute in the duodenum, 8 in the ileum | the same, 23.5 |
+| then a wave starts in the duodenum, pushes the food a short way and stops, and the next starts farther on | the same |
+| by the pylorus a wave takes 58% of the stomach's width | Kwiatek and others 2006, *Journal of Magnetic Resonance Imaging* 24:1101, from a search's excerpt of its abstract. The pages that could be opened don't give the number |
+
+**Judged:** how much a wave takes where it starts (18%), how long a stretch it and a ring squeeze, how far a wave pushes the food before it lets it by (24 millimeters), how far apart the rings are (42), and how much of its width a ring takes (72%). Each dot is 6 millimeters across, where a ball of 3 milliliters is 18, so that 80 can lie side by side. One wave is drawn at a time. The steps are in order, where in life the waves and the rings go on together.
+
+**What it doesn't show.** The pylorus isn't apart from the stomach in the source, so it is seen only as where the stomach ends. The rest of the small intestine lies coiled on itself, and a squeeze running through it couldn't be followed, so the motion ends with the duodenum. The stomach doesn't swell as it fills. Where the gullet is cut off at the top, a sliver of its shade shows outside its outline: the outline's corner is rounded as every clipped figure's is, and the shade's is not.
+
+**Made by** `scripts/digest.ts`, from the figure's outlines, with the way down the middle of a tube now shared with the nephron (`midline.ts`). A flow may now follow a warp, so the food is squeezed with the wall round it. The tests hold every dot inside the walls at every twelfth of a count.
+
+**The measure** finds 207 of 246 open questions first, from 203 of 242. Four were written before the drawing, and three of them are found; "how food moves through the small intestine" still finds the whole digestive system, which draws all of it. `stomach` was also added as an answer to three older questions, written when no such figure existed: what a stomach ulcer is, what heartburn is, and how food gets to the stomach and is digested there. It comes first for them now, and without that change the measure would be 204.

@@ -201,6 +201,40 @@ export function posed({ warp, to }: Pose, enc: string): Vec[] {
   });
 }
 
+/** What each of a spline's terms comes to at a pose, and a straight one's. */
+const terms = new WeakMap<Pose, readonly Vec[]>();
+
+/** A point where a pose that bends has taken it. */
+function bent(pose: Pose, [x, y]: Vec): Vec {
+  const { warp, to } = pose;
+  let by = terms.get(pose);
+  if (by === undefined) {
+    by = warp.inverse!.map((row) =>
+      to.reduce<Vec>(
+        ([u, v], p, j) => [u + row[j]! * p[0], v + row[j]! * p[1]],
+        [0, 0],
+      ),
+    );
+    terms.set(pose, by);
+  }
+  const n = warp.at.length;
+  return by.reduce<Vec>(
+    ([u, v], [p, q], k) => {
+      const at = warp.at[k];
+      const w =
+        at !== undefined
+          ? bend(x - at[0], y - at[1])
+          : k === n
+            ? 1
+            : k === n + 1
+              ? x
+              : y;
+      return [u + w * p, v + w * q];
+    },
+    [0, 0],
+  );
+}
+
 /** The two files of a flow, and how far along each of their points is. */
 interface Course {
   readonly sides: readonly [readonly Vec[], readonly Vec[]];
@@ -260,7 +294,7 @@ const COMES = 20;
 /**
  * The outlines of what a motion's flow has in it at a count, in the
  * figure's pixels: each that has come in, along its course or at rest
- * where it went out to.
+ * where it went out to, and moved as its warp moves what is round it.
  */
 export function flowed(m: FigureMotion, f: FigureFlow, count: number): Vec[][] {
   const { sides, along, shape } = courseOf(f);
@@ -282,6 +316,7 @@ export function flowed(m: FigureMotion, f: FigureFlow, count: number): Vec[][] {
     );
   };
   const t = comeTo(m, count) / m.to;
+  const pose = f.warp === undefined ? undefined : posesAt(m, count)[f.warp];
   return f.each.flatMap(({ seat, way, at, to }) => {
     const stops = wayOf(way);
     const k = Math.min(Math.floor(t * (stops.length - 1)), stops.length - 2);
@@ -300,10 +335,11 @@ export function flowed(m: FigureMotion, f: FigureFlow, count: number): Vec[][] {
       d < f.from
         ? between(seat, on(f.from, lane), gently(d / f.from))
         : on(d, lane);
-    const [x, y] =
+    const there =
       at === undefined || to === undefined || s <= at
         ? run
         : between(run, to, gently((s - at) / f.goes));
+    const [x, y] = pose === undefined ? there : bent(pose, there);
     return [shape.map(([u, v]): Vec => [x + u * size, y + v * size])];
   });
 }

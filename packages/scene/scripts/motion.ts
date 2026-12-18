@@ -12,6 +12,7 @@ import { FINE, decodeLoop } from "../src/figure.ts";
 import type { FigureSide } from "./anatomy.ts";
 import { encode } from "./anatomy.ts";
 import { chestBreath } from "./breath.ts";
+import { stomachDigest } from "./digest.ts";
 import { eyeFocus, pupilOpens } from "./eye-motion.ts";
 import { chambersBeat, leftSideBeat } from "./heartbeat.ts";
 import { elbowBend, kneeBend } from "./hinge.ts";
@@ -47,6 +48,7 @@ const MOTIONS = {
   chest_breath: chestBreath,
   gullet_swallow: gulletSwallow,
   nephron_urine: nephronUrine,
+  stomach_digest: stomachDigest,
   eye_focus: eyeFocus,
   pupil_opens: pupilOpens,
   elbow_bend: elbowBend,

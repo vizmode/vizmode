@@ -883,6 +883,31 @@ function gullet(of: Draw, body: Body): Figure[] {
         ],
       },
     },
+    {
+      name: "stomach",
+      spec: {
+        title:
+          "The stomach and the duodenum, the start of the small intestine, from the front",
+        view: "front",
+        width: 1000,
+        regions: ["abdomen"],
+        systems: ["digestive"],
+        motion: "stomach_digest",
+        clip: { parts: ["stomach", "duodenum"], margin: 12 },
+        parts: [
+          of("esophagus", "Esophagus (gullet)", "gut", ["esophagus"]),
+          of("stomach", "Stomach", "gut", ["stomach"]),
+          of("duodenum", "Duodenum (start of the small intestine)", "gut", [
+            "duodenum",
+          ]),
+        ],
+        lacks: [
+          "the ring of muscle at the stomach's way out (the pyloric sphincter) apart from the stomach",
+          "the stomach's inside, its folds and its layers of muscle",
+          "the pancreas and the bile duct, which empty into the duodenum",
+        ],
+      },
+    },
   ];
 }
 
