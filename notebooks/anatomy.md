@@ -1314,7 +1314,7 @@ People ask by what is wrong: "carpal tunnel", "gallstones", "tennis elbow". Of t
 
 - **A condition is filed at the structure it happens in, never at a figure.** Each is a term, the names people use, and FMA labels. Any figure that draws the structure has the condition, today's or a later one, and the ranking chooses among them. So nothing is listed to mend one search.
 - **Its names are its term's own,** a label or synonym in the Disease Ontology (CC0), Mondo (CC BY 4.0), the NCI Thesaurus (CC BY 4.0) or the Human Phenotype Ontology (its own license, free to use with credit). `node packages/scene/scripts/conditions.ts` checks every name against its term.
-- **A name none of them has is left out:** "slipped disk", "whiplash", "shin splints", "runner's knee", "hole in the heart", "ACL tear". The question then rests on its other words. That costs three of the thirty that miss (a hole in the heart, whiplash, the ACL), and keeps the table from being a list of what we remembered.
+- **A name none of them has is left out** (two are in now, with the page that gives them: "two figures that were missing", below)**:** "slipped disk", "whiplash", "shin splints", "runner's knee", "hole in the heart", "ACL tear". The question then rests on its other words. That costs three of the thirty that miss (a hole in the heart, whiplash, the ACL), and keeps the table from being a list of what we remembered.
 - **Its site is what the term's definition names.** For 25 of the 94 the definition names none, only a symptom, or less than is meant (a stroke, a bunion, a broken wrist, which is most often the end of the radius and not the carpal bones its term says), and the site is the textbook one, marked `t` in the table. These 25 are the part that rests on our knowledge, and a clinician should read them.
 - **The site stays where nothing here draws it,** so plantar fasciitis, tonsillitis, sinusitis, otitis media, meningitis and inguinal hernia find nothing until a figure has the structure.
 
@@ -1741,3 +1741,51 @@ The model's left muscles are its right's mirrored, which both figures say in `la
 | not drawn                                           |      7 |     7 |                1 |     1 |
 
 Both columns have the neuron. Seven of the nine gained are above, one is the pelvic floor, and one is the muscles' names, where what the question expects changed and not the answer. The held-out questions don't move, so the gain is in what these questions asked, not in the search at large: five of the seven are a title, a name or a condition that was missing. On the animals' questions "how a seahorse dad has babies" comes first by rule 2, 147 of 216, and one more of their 45 held out, 30.
+
+## 2026-12-18: two figures that were missing, and what an everyday name is filed under (#240)
+
+### A finger from the side
+
+`finger_tendons` is the right middle finger from the thumb's side, chosen because its bones lie nearest a plane seen square on. It answers "what trigger finger is" and "how fingers bend", which found the carpal tunnel.
+
+**The tendons are the source's.** BodyParts3D has each flexor as one mesh from the forearm to all four fingers, and below the palm it parts into four strands that don't touch. A spec can now name one, `strand`: of what a mesh parts into below a height, the piece nearest a point. The profundus reaches the end bone, the superficialis splits round it and stops on the middle bone, and the extensor stops a third of the way along the middle bone's back.
+
+**What is laid is six bands:** the five ring pulleys and the extensor's last slip. A pulley is a hoop between two sides of a bone round what it holds, so its shape is its course, and it may be laid. Each is measured and not placed: the section of the two tendons is taken at five places along the pulley's width, and the hoop goes round all of them, square to the tendons and not to the bone, since the tendons lean off the bone between two pulleys. Where each lies is from three texts (TeachMeAnatomy, Wheeless, Orthobullets): the first, third and fifth at the joints, holding to the plate on the palm side, the second on the first bone's near half and the fourth on the middle of the middle bone. The texts read give lengths for two: the first about 10 mm, and the second 16 to 20 (laid 16). The other three are drawn to fit their places, 4, 7 and 4 mm, and are no measurement.
+
+Not drawn, and said so: the crossed pulleys, the sheath, the joints' plates, the small muscles of the hand with the side bands they send to the extensor.
+
+### Arteries with veins
+
+`arteries_veins` is the whole body from the front: the heart, 11 arteries in red, 12 veins in blue and the lungs' artery, over the body's outline, each vessel of both sides one part. It answers "the difference between arteries and veins", which found the lungs' vessels, the one place the colors trade.
+
+- **Only the vessels a reader sees at that size.** Each is the source's own stretch of the vessel named, without the branches its concept holds: with them the subclavian artery was 145 meshes and covered the arm's arteries. The hand's, the brain's, the gut's and the skin's vessels are left to `arteries` and `veins`. Every part kept passes the least visible area, or the figure would not have been written.
+- **The pulmonary artery is in it, blue,** and its name says so. Left out, the aorta stood on the heart with a jagged foot where the pulmonary trunk crosses it, and the one exception to red and blue was missing from the figure that is asked about it.
+- **The carotid is mostly behind the jugular vein,** as it is in a body from the front, so it shows only above the jaw. `lacks` says it, and names `neck_arteries`.
+- **Five small branches are left out by their files,** three beside the left external iliac vein and a loop round each knee, which the source names as the vein they join.
+
+A part that is a pair has meshes far apart, one on each side, and the check for stray meshes called 10 of them strays. It now lets a set pass that is the largest set's mirror image within 10 mm. A misplaced mesh mirrors nothing, and is still found.
+
+### An everyday name
+
+No term of the four ontologies is named whiplash. The NCI Thesaurus has "Neck Sprain" (NCIT:C34839), "stretching or tearing of ligaments in the neck", and MedlinePlus says "Whiplash, a soft tissue injury to the neck, is also called neck sprain or strain". So the rule is widened by one step: **an everyday name is filed under the term it is another name for, with the page of a public health library that says so** (`also` in `scripts/conditions.ts`). The same rule takes "slipped disk" and "ruptured disk", which MedlinePlus lists under a herniated disk. "Shin splints" and "runner's knee" weren't looked up.
+
+Its site is what the ligaments hold together, the neck's vertebrae and the disks between them, since no source here draws the ligaments. "What whiplash is" finds `cervical_spine` first, and its side view next.
+
+### Spinal stenosis
+
+Its term says the narrowing comes of "disc degeneration, or thickened ligaments" and is "located in" the spinal cord. The table had only the vertebrae and the canal. It has the disks and the cord as well now, as the definition does. `atlas_axis`, the top of the neck, gives way to `cervical_spine`, then the lower back's spine and the cord, which is where it happens.
+
+That isn't what was asked for, and it counts as a miss still. What narrows is the canal, seen from above in `lumbar_vertebra` and `cervical_vertebra`, and it is no part of either: the condition's first site, the vertebral canal, is a space no figure names. A canal drawn as a part of those two, as the eye's chambers are parts, is what would put them first. No rule of ranking should stand in for it.
+
+### The measure again
+
+| first answer                                        | before | after | held out, before | after |
+| --------------------------------------------------- | -----: | ----: | ---------------: | ----: |
+| found: the figure, with every part                  |    131 |   135 |               29 |    29 |
+| found, but another figure came first                |     13 |     9 |               13 |    13 |
+| drawn, but without a part the explanation points at |     10 |    10 |                2 |     2 |
+| not drawn                                           |      7 |     7 |                1 |     1 |
+
+The four gained are the two on fingers, the arteries and veins, and whiplash. The nine left are judged in the table above: eight whose first answer serves in part, and spinal stenosis, which wants the canal as a part.
+
+A first wording put two questions wrong, and is worth knowing. `arteries_veins` had said where each vessel runs, "of the lower leg", "along the arm's outer side", and came before the leg's own veins for "a blood clot in the leg" and the arm's for "where to draw blood from the arm". A whole body's figure says a region in so many names that it seems to be about each. Its vessels have their plain names now.

@@ -8,7 +8,7 @@ import * as digestive from "../scripts/body/digestive.ts";
 import * as heart from "../scripts/body/heart.ts";
 import { colorOf, naming, tissueOf, wholeOf } from "../scripts/body/keyed.ts";
 import * as lungs from "../scripts/body/lungs.ts";
-import { together } from "../scripts/body/strays.ts";
+import { paired, together } from "../scripts/body/strays.ts";
 import * as urinary from "../scripts/body/urinary.ts";
 import type { Figure } from "../src/atlas.ts";
 
@@ -190,6 +190,10 @@ void suite("the figures keyed by what shows", () => {
     );
     assert.equal(sets[0]!.distance, 0);
     assert.ok(Math.abs(sets[1]!.distance - Math.hypot(190, 230)) < 1e-9);
+    // One in each arm is a pair; one above the other is not.
+    assert.ok(paired(at(200, 400), at(-212, 403)));
+    assert.ok(!paired(at(200, 400), at(-212, 500)));
+    assert.ok(!paired(at(200, 400), at(200, 400)));
   });
 
   void test("no figure draws a mesh that lies where its concept is not", () => {

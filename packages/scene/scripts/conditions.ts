@@ -17,9 +17,11 @@
  *   says which figure shows the structure best.
  * - Its names are labels or synonyms of one term of an open ontology
  *   (the Disease Ontology, Mondo, the NCI Thesaurus or the Human
- *   Phenotype Ontology), which is its source. A name none of them has
- *   ("shin splints", "runner's knee") is left out, and is found by its
- *   words alone.
+ *   Phenotype Ontology), which is its source. An everyday name none of
+ *   them has ("whiplash") is filed under the term it is another name for
+ *   (`also`), with the page of a public health library that says so in
+ *   as many words. Without such a page ("shin splints") it is left out,
+ *   and is found by its words alone.
  * - Its site is the structure the term's definition names, or the one
  *   it is a disease of, by its FMA label with no side. Where the
  *   definition names none, it is marked (`t`). Where no source
@@ -40,7 +42,15 @@ export interface Condition {
   readonly at: readonly string[];
   /** Whether the term's definition leaves the structure unsaid (`t`). */
   readonly taught?: true;
+  /** Everyday names no ontology has, each with the page that gives it to the term. */
+  readonly called?: Readonly<Record<string, string>>;
 }
+
+/** Every name a condition goes by. */
+export const namesOf = (c: Condition): readonly string[] => [
+  ...c.names,
+  ...Object.keys(c.called ?? {}),
+];
 
 const c = (
   term: string,
@@ -58,6 +68,17 @@ const t = (
   names: readonly string[],
   ...at: readonly string[]
 ): Condition => ({ term, names, at, taught: true });
+
+/** A condition with everyday names its term doesn't have, each with its source. */
+const also = (
+  called: Readonly<Record<string, string>>,
+  condition: Condition,
+): Condition => ({ ...condition, called });
+
+/** "Whiplash, a soft tissue injury to the neck, is also called neck sprain or strain." */
+const NECK = "https://medlineplus.gov/neckinjuriesanddisorders.html";
+/** "Also called: ... Ruptured disk, Slipped disk." */
+const DISK = "https://medlineplus.gov/herniateddisk.html";
 
 export const CONDITIONS: readonly Condition[] = [
   // The heart and vessels.
@@ -198,20 +219,36 @@ export const CONDITIONS: readonly Condition[] = [
   c("MONDO:0043797", ["spinal cord injury"], "Spinal cord"),
   c("MONDO:0024333", ["sciatica"], "Sciatic nerve"),
   // The spine.
-  c(
-    "HP:0008441",
-    ["herniated disk", "herniated disc"],
-    "Nucleus pulposus",
-    "Intervertebral disk",
+  also(
+    { "slipped disk": DISK, "ruptured disk": DISK },
+    c(
+      "HP:0008441",
+      ["herniated disk", "herniated disc"],
+      "Nucleus pulposus",
+      "Intervertebral disk",
+    ),
   ),
   c(
     "DOID:6725",
     ["spinal stenosis"],
     "Vertebral canal",
+    "Intervertebral disk",
+    "Spinal cord",
     "Lumbar vertebra",
     "Cervical vertebra",
   ),
   c("DOID:0060249", ["scoliosis"], "Vertebra"),
+  // "Stretching or tearing of ligaments in the neck": no source here
+  // draws them, so it is at what they hold together.
+  also(
+    { whiplash: NECK, "neck strain": NECK },
+    c(
+      "NCIT:C34839",
+      ["neck sprain"],
+      "Cervical vertebra",
+      "Intervertebral disk of cervical vertebra",
+    ),
+  ),
   t(
     "HP:0003419",
     ["lower back pain", "low back pain"],
@@ -271,6 +308,7 @@ export const CONDITIONS: readonly Condition[] = [
     ["trigger finger"],
     "Flexor digitorum superficialis",
     "Flexor digitorum profundus",
+    "Arcuate pulley of fibrous tendon sheath of finger",
   ),
   // The trunk.
   c("NCIT:C34990", ["rib fracture"], "Rib"),
@@ -427,12 +465,16 @@ async function check(data: string): Promise<string[]> {
   );
   const wrong: string[] = [];
   try {
-    for (const { term, names, at, taught } of CONDITIONS) {
+    for (const condition of CONDITIONS) {
+      const { term, names, at, taught, called } = condition;
       const found = had.get(term) ?? (await lookUp(term));
       had.set(term, found);
       console.log(
         `${term} ${names.join(", ")} at ${at.join(", ")}${taught === true ? " (not said by its definition)" : ""}: ${found.says}`,
       );
+      for (const [name, source] of Object.entries(called ?? {})) {
+        console.log(`  also called ${name}, by ${source}`);
+      }
       const all = found.names.map((n) => n.toLowerCase());
       for (const n of names) {
         if (!all.includes(n.toLowerCase())) {

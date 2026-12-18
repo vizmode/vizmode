@@ -1,0 +1,286 @@
+{
+  "title": "The body's main arteries, in red, and veins, in blue, with the heart, from the front",
+  "view": "front",
+  "height": 2400,
+  "regions": [
+    "head",
+    "neck",
+    "thorax",
+    "abdomen",
+    "pelvis",
+    "upper limb",
+    "lower limb"
+  ],
+  "systems": ["cardiovascular"],
+  "parts": [
+    {
+      "key": "heart",
+      "name": "Heart",
+      "system": "heart",
+      "elements": ["FJ2428", "FJ2438", "FJ2439"],
+      "fma": ["FMA13884", "FMA9531", "FMA9457"]
+    },
+    {
+      "key": "aorta",
+      "name": "Aorta, the great artery",
+      "system": "oxygenated",
+      "elements": ["FJ1931", "FJ1932", "FJ3411", "FJ3413"],
+      "fma": ["FMA87217", "FMA3789", "FMA3768", "FMA3736"]
+    },
+    {
+      "key": "carotid_artery",
+      "name": "Carotid artery, to the head",
+      "system": "oxygenated",
+      "elements": ["FJ1682", "FJ1682M", "FJ3483", "FJ3564"],
+      "fma": ["FMA3949", "FMA4062", "FMA4058", "FMA3941"]
+    },
+    {
+      "key": "subclavian_artery",
+      "name": "Subclavian artery, under the collarbone",
+      "system": "oxygenated",
+      "elements": ["FJ2216", "FJ2268", "FJ3417", "FJ3479", "FJ3579"],
+      "fma": ["FMA22656", "FMA22655", "FMA3932", "FMA4694", "FMA3953"]
+    },
+    {
+      "key": "brachial_artery",
+      "name": "Brachial artery",
+      "system": "oxygenated",
+      "elements": ["FJ2219", "FJ2271"],
+      "fma": ["FMA22692", "FMA22691"]
+    },
+    {
+      "key": "radial_artery",
+      "name": "Radial artery, where a pulse is felt at the wrist",
+      "system": "oxygenated",
+      "elements": ["FJ2242", "FJ2294"],
+      "fma": ["FMA22734", "FMA22733"]
+    },
+    {
+      "key": "ulnar_artery",
+      "name": "Ulnar artery",
+      "system": "oxygenated",
+      "elements": ["FJ2258", "FJ2310"],
+      "fma": ["FMA22798", "FMA22797"]
+    },
+    {
+      "key": "renal_artery",
+      "name": "Renal artery, to the kidney",
+      "system": "oxygenated",
+      "elements": ["FJ2038", "FJ2046"],
+      "fma": ["FMA14752", "FMA14753"]
+    },
+    {
+      "key": "iliac_artery",
+      "name": "Iliac artery, of the pelvis",
+      "system": "oxygenated",
+      "elements": ["FJ3464", "FJ3466", "FJ3565", "FJ3567"],
+      "fma": ["FMA14766", "FMA18807", "FMA14765", "FMA18806"]
+    },
+    {
+      "key": "femoral_artery",
+      "name": "Femoral artery",
+      "system": "oxygenated",
+      "elements": ["FJ2074", "FJ2143"],
+      "fma": ["FMA70250", "FMA70249"]
+    },
+    {
+      "key": "popliteal_artery",
+      "name": "Popliteal artery, behind the knee",
+      "system": "oxygenated",
+      "elements": ["FJ2086", "FJ2170"],
+      "fma": ["FMA77381", "FMA77380"]
+    },
+    {
+      "key": "tibial_artery",
+      "name": "Tibial arteries",
+      "system": "oxygenated",
+      "elements": ["FJ2065", "FJ2087", "FJ2130", "FJ2172"],
+      "fma": ["FMA43897", "FMA43899", "FMA43896", "FMA43898"]
+    },
+    {
+      "key": "pulmonary_artery",
+      "name": "Pulmonary artery, to the lungs, blue though it is an artery",
+      "system": "deoxygenated",
+      "elements": ["FJ2924", "FJ2966", "FJ3019"],
+      "fma": ["FMA50873", "FMA8612", "FMA50872"]
+    },
+    {
+      "key": "superior_vena_cava",
+      "name": "Superior vena cava, from the upper body",
+      "system": "deoxygenated",
+      "elements": ["FJ3645"],
+      "fma": ["FMA4720"]
+    },
+    {
+      "key": "inferior_vena_cava",
+      "name": "Inferior vena cava, from the lower body",
+      "system": "deoxygenated",
+      "elements": ["FJ3441", "FJ3659"],
+      "fma": ["FMA10951"]
+    },
+    {
+      "key": "jugular_vein",
+      "name": "Internal jugular vein, from the head",
+      "system": "deoxygenated",
+      "fma": ["FMA4754", "FMA4762"],
+      "course": {
+        "after": [
+          "https://teachmeanatomy.info/neck/vessels/venous-drainage/",
+          "https://www.elsevier.com/resources/anatomy/cardiovascular-system/veins/internal-jugular-vein/18458"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "out of the jugular foramen, between the temporal bone and the back of the skull",
+                "at": [-31.4, -73, 1497]
+              },
+              {
+                "is": "down behind the internal carotid artery",
+                "at": [-32, -85.3, 1474]
+              },
+              {
+                "is": "down the outer side of the internal carotid artery, in the same sheath",
+                "at": [-44.3, -95.5, 1440]
+              },
+              {
+                "is": "down the outer side of the common carotid artery",
+                "at": [-25.4, -116.9, 1380.1]
+              },
+              {
+                "is": "down the outer side of the common carotid artery",
+                "at": [-26.2, -116.9, 1361.1]
+              },
+              {
+                "is": "into the great vein, behind the inner end of the collarbone",
+                "at": [-26.6, -118.1, 1342.1]
+              }
+            ],
+            "width": 10
+          },
+          {
+            "through": [
+              {
+                "is": "out of the jugular foramen, between the temporal bone and the back of the skull",
+                "at": [29.9, -73, 1497]
+              },
+              {
+                "is": "down behind the internal carotid artery",
+                "at": [32, -85.3, 1474]
+              },
+              {
+                "is": "down the outer side of the internal carotid artery, in the same sheath",
+                "at": [44.3, -95.5, 1440]
+              },
+              {
+                "is": "down the outer side of the common carotid artery",
+                "at": [26.5, -116.7, 1378.7]
+              },
+              {
+                "is": "down the outer side of the common carotid artery",
+                "at": [25.7, -116.5, 1358.9]
+              },
+              {
+                "is": "into the great vein, behind the inner end of the collarbone",
+                "at": [22.4, -117.4, 1339.1]
+              }
+            ],
+            "width": 10
+          }
+        ]
+      }
+    },
+    {
+      "key": "subclavian_vein",
+      "name": "Subclavian vein, under the collarbone",
+      "system": "deoxygenated",
+      "elements": ["FJ2217", "FJ2269", "FJ3482", "FJ3486", "FJ3583", "FJ3587"],
+      "fma": [
+        "FMA13331",
+        "FMA13330",
+        "FMA4761",
+        "FMA4763",
+        "FMA4751",
+        "FMA4755"
+      ]
+    },
+    {
+      "key": "cephalic_vein",
+      "name": "Cephalic vein",
+      "system": "deoxygenated",
+      "elements": ["FJ2220", "FJ2272"],
+      "fma": ["FMA13326", "FMA13325"]
+    },
+    {
+      "key": "basilic_vein",
+      "name": "Basilic vein",
+      "system": "deoxygenated",
+      "elements": ["FJ2218", "FJ2270"],
+      "fma": ["FMA22910", "FMA22909"]
+    },
+    {
+      "key": "renal_vein",
+      "name": "Renal vein, from the kidney",
+      "system": "deoxygenated",
+      "elements": ["FJ3477", "FJ3478", "FJ3577", "FJ3578"],
+      "fma": ["FMA14336", "FMA14335"]
+    },
+    {
+      "key": "iliac_vein",
+      "name": "Iliac vein, of the pelvis",
+      "system": "deoxygenated",
+      "elements": ["FJ3465", "FJ3484", "FJ3566", "FJ3568"],
+      "fma": ["FMA21388", "FMA18886", "FMA21387", "FMA18885"]
+    },
+    {
+      "key": "femoral_vein",
+      "name": "Femoral vein",
+      "system": "deoxygenated",
+      "elements": ["FJ2102", "FJ2144"],
+      "fma": ["FMA21189", "FMA21188"]
+    },
+    {
+      "key": "great_saphenous_vein",
+      "name": "Great saphenous vein, the longest",
+      "system": "deoxygenated",
+      "elements": ["FJ2103", "FJ2145"],
+      "fma": ["FMA21380", "FMA21379"]
+    },
+    {
+      "key": "popliteal_vein",
+      "name": "Popliteal vein, behind the knee",
+      "system": "deoxygenated",
+      "elements": ["FJ2117", "FJ2171"],
+      "fma": ["FMA44329", "FMA44328"]
+    },
+    {
+      "key": "tibial_vein",
+      "name": "Tibial veins",
+      "system": "deoxygenated",
+      "elements": ["FJ2183", "FJ2118", "FJ2193", "FJ2173"],
+      "fma": ["FMA44337", "FMA44339", "FMA44336", "FMA44338"]
+    },
+    {
+      "key": "body",
+      "name": "Body",
+      "system": "context",
+      "behind": true,
+      "elements": ["FJ2810"],
+      "fma": ["FMA7163"]
+    }
+  ],
+  "lacks": [
+    "every smaller vessel, each too thin to make out on a whole body (arteries and veins draw them)",
+    "the veins from the lungs, the only ones that would be drawn red, behind the heart",
+    "the carotid artery's way up the neck, which the jugular vein covers from here (neck_arteries draws it)",
+    "the deep veins of the arm, which run beside its arteries",
+    "the vessels of the hand"
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

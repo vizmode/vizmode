@@ -45,7 +45,7 @@ import path from "node:path";
 import readline from "node:readline";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { CONDITIONS } from "./conditions.ts";
+import { CONDITIONS, namesOf as namesOfCondition } from "./conditions.ts";
 
 /** FMA's OWL, as its release serves it. */
 const FMA_URL =
@@ -399,7 +399,7 @@ function writeConditions(
       " */",
       "",
       "export const CONDITION_NAMES: readonly (readonly string[])[] = [",
-      ...CONDITIONS.map((c) => `  ${JSON.stringify(c.names)},`),
+      ...CONDITIONS.map((c) => `  ${JSON.stringify(namesOfCondition(c))},`),
       "];",
       "",
       "export const CONDITIONS_AT: Readonly<Record<string, readonly number[]>> = {",

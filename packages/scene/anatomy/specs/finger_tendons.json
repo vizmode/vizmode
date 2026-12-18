@@ -1,0 +1,725 @@
+{
+  "title": "A finger's tendons, which bend and straighten it, and the pulleys that hold them: the right middle finger, from the thumb's side",
+  "view": "right",
+  "width": 1200,
+  "regions": ["upper limb"],
+  "systems": ["muscular"],
+  "clip": {
+    "parts": ["a1_pulley", "proximal_phalanx", "distal_phalanx"],
+    "margin": 16
+  },
+  "parts": [
+    {
+      "key": "flexor_digitorum_profundus",
+      "name": "Flexor digitorum profundus, the deep tendon (bends the fingertip)",
+      "system": "tendon",
+      "elements": ["FJ1497"],
+      "fma": ["FMA38479"],
+      "strand": {
+        "below": 757,
+        "by": [-270, -150, 705]
+      }
+    },
+    {
+      "key": "flexor_digitorum_superficialis",
+      "name": "Flexor digitorum superficialis, the tendon over it (bends the finger's middle joint)",
+      "system": "tendon",
+      "elements": ["FJ1475"],
+      "fma": ["FMA38470"],
+      "strand": {
+        "below": 757,
+        "by": [-270, -150, 705]
+      }
+    },
+    {
+      "key": "extensor_digitorum",
+      "name": "Extensor digitorum (straightens the finger)",
+      "system": "tendon",
+      "elements": ["FJ1492"],
+      "fma": ["FMA38501"],
+      "strand": {
+        "below": 757,
+        "by": [-270, -150, 705]
+      }
+    },
+    {
+      "key": "terminal_extensor_tendon",
+      "name": "End of the extensor tendon (straightens the fingertip)",
+      "system": "tendon",
+      "fma": ["FMA49227"],
+      "course": {
+        "after": [
+          "https://teachmeanatomy.info/upper-limb/misc/extensor-mechanism/",
+          "https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/further-reading/hand-extensor-tendon-mechanism"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "from the end of the source's own tendon",
+                "at": [-272.4, -160, 680.3]
+              },
+              {
+                "is": "along the back of the middle bone, where the two side bands join",
+                "at": [-274.5, -165.8, 671.4]
+              },
+              {
+                "is": "along the back of the middle bone, where the two side bands join",
+                "at": [-275.2, -170.2, 667.2]
+              },
+              {
+                "is": "to the back of the end bone's base, along the bone",
+                "at": [-276.7, -177.8, 661.6],
+                "edges": [
+                  [-278.4, -178.3, 661.7],
+                  [-274.9, -178, 661.1]
+                ]
+              },
+              {
+                "is": "to the back of the end bone's base, along the bone",
+                "at": [-276.9, -178.4, 661],
+                "edges": [
+                  [-278.5, -178.4, 661.6],
+                  [-274.9, -178.3, 661]
+                ]
+              },
+              {
+                "is": "to the back of the end bone's base",
+                "at": [-277, -181.3, 659.5],
+                "edges": [
+                  [-278.7, -181.3, 660.2],
+                  [-275.4, -181.9, 659.7]
+                ]
+              }
+            ],
+            "width": 4,
+            "flat": 0.3,
+            "band": true
+          }
+        ]
+      }
+    },
+    {
+      "key": "a1_pulley",
+      "name": "A1 pulley, at the knuckle, where a trigger finger catches",
+      "system": "ligament",
+      "fma": ["FMA45467"],
+      "course": {
+        "after": [
+          "https://teachmeanatomy.info/upper-limb/misc/flexor-system-hand/",
+          "https://www.wheelessonline.com/muscles-tendons/flexor-tendon-pulleys-and-sheaths/",
+          "https://www.orthobullets.com/hand/6004/flexor-pulley-system"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "from the palm side of the knuckle, whose plate it holds to",
+                "at": [-271.5, -142, 729.1],
+                "edges": [
+                  [-270.7, -141.3, 724.6],
+                  [-271.2, -140.6, 732.9]
+                ]
+              },
+              {
+                "is": "from the palm side of the knuckle, whose plate it holds to, along the bone",
+                "at": [-268.6, -142.5, 729.6],
+                "edges": [
+                  [-268.2, -142.2, 725.1],
+                  [-268.7, -140.4, 733.9]
+                ]
+              },
+              {
+                "is": "from the palm side of the knuckle, whose plate it holds to, along the bone",
+                "at": [-265.6, -142.6, 729.8],
+                "edges": [
+                  [-265.6, -142.8, 725.7],
+                  [-265.6, -140.6, 734]
+                ]
+              },
+              {
+                "is": "round the two flexor tendons at the knuckle",
+                "at": [-268.7, -143.6, 729.2],
+                "edges": [
+                  [-267.7, -142.1, 733.8],
+                  [-269.6, -145.1, 724.5]
+                ]
+              },
+              {
+                "is": "round the two flexor tendons at the knuckle",
+                "at": [-269.2, -144.5, 729.6],
+                "edges": [
+                  [-268.2, -143.1, 734.3],
+                  [-270.1, -146, 724.9]
+                ]
+              },
+              {
+                "is": "round the two flexor tendons at the knuckle",
+                "at": [-268.3, -147.2, 730.3],
+                "edges": [
+                  [-267.4, -145.8, 734.9],
+                  [-269.3, -148.7, 725.6]
+                ]
+              },
+              {
+                "is": "round the two flexor tendons at the knuckle",
+                "at": [-266.2, -148.1, 730.1],
+                "edges": [
+                  [-265.2, -146.6, 734.8],
+                  [-267.2, -149.5, 725.4]
+                ]
+              },
+              {
+                "is": "round the two flexor tendons at the knuckle",
+                "at": [-263.7, -147.3, 729.3],
+                "edges": [
+                  [-262.7, -145.8, 734],
+                  [-264.7, -148.8, 724.7]
+                ]
+              },
+              {
+                "is": "round the two flexor tendons at the knuckle",
+                "at": [-263.3, -144.7, 728.4],
+                "edges": [
+                  [-262.3, -143.2, 733.1],
+                  [-264.3, -146.2, 723.7]
+                ]
+              },
+              {
+                "is": "round the two flexor tendons at the knuckle",
+                "at": [-263.4, -144.2, 728.3],
+                "edges": [
+                  [-262.4, -142.7, 733],
+                  [-264.4, -145.7, 723.6]
+                ]
+              },
+              {
+                "is": "from the palm side of the knuckle, whose plate it holds to, along the bone",
+                "at": [-264.9, -142.8, 728.7],
+                "edges": [
+                  [-262.9, -141.7, 732.8],
+                  [-266.8, -142.1, 724.5]
+                ]
+              },
+              {
+                "is": "from the palm side of the knuckle, whose plate it holds to, along the bone",
+                "at": [-262.1, -142.8, 727.8],
+                "edges": [
+                  [-260.4, -142.1, 732.2],
+                  [-263.9, -141.9, 723.7]
+                ]
+              },
+              {
+                "is": "from the palm side of the knuckle, whose plate it holds to",
+                "at": [-259.8, -142.3, 726.8],
+                "edges": [
+                  [-259.5, -141.2, 731.2],
+                  [-261.8, -141.7, 723.4]
+                ]
+              }
+            ],
+            "width": 10,
+            "flat": 0.1,
+            "across": [
+              -0.195443683174462, -0.29723147658881993, -0.9345882601616767
+            ],
+            "band": true
+          }
+        ]
+      }
+    },
+    {
+      "key": "a2_pulley",
+      "name": "A2 pulley",
+      "system": "ligament",
+      "fma": ["FMA45475"],
+      "course": {
+        "after": [
+          "https://teachmeanatomy.info/upper-limb/misc/flexor-system-hand/",
+          "https://www.wheelessonline.com/muscles-tendons/flexor-tendon-pulleys-and-sheaths/",
+          "https://www.orthobullets.com/hand/6004/flexor-pulley-system"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "from the side of the finger's first bone",
+                "at": [-273.5, -146.4, 712.4],
+                "edges": [
+                  [-274.5, -148.2, 704.7],
+                  [-273.8, -144.7, 720.3]
+                ]
+              },
+              {
+                "is": "from the side of the finger's first bone, along the bone",
+                "at": [-271, -147.3, 712.6],
+                "edges": [
+                  [-271.1, -150.4, 705.3],
+                  [-271.2, -146.3, 720.4]
+                ]
+              },
+              {
+                "is": "from the side of the finger's first bone, along the bone",
+                "at": [-268.1, -147.5, 712.7],
+                "edges": [
+                  [-268.1, -150.6, 705.4],
+                  [-268.2, -146.4, 720.5]
+                ]
+              },
+              {
+                "is": "round the two flexor tendons under the finger's first bone",
+                "at": [-271.1, -148.4, 712.9],
+                "edges": [
+                  [-270.3, -146, 720.5],
+                  [-271.9, -150.8, 705.3]
+                ]
+              },
+              {
+                "is": "round the two flexor tendons under the finger's first bone",
+                "at": [-271.3, -149.7, 713.3],
+                "edges": [
+                  [-270.5, -147.3, 720.9],
+                  [-272.1, -152.1, 705.7]
+                ]
+              },
+              {
+                "is": "round the two flexor tendons under the finger's first bone",
+                "at": [-270.2, -152.5, 714.1],
+                "edges": [
+                  [-269.4, -150.1, 721.7],
+                  [-271, -154.9, 706.5]
+                ]
+              },
+              {
+                "is": "round the two flexor tendons under the finger's first bone",
+                "at": [-268.1, -153, 714.1],
+                "edges": [
+                  [-267.3, -150.6, 721.6],
+                  [-268.9, -155.4, 706.5]
+                ]
+              },
+              {
+                "is": "round the two flexor tendons under the finger's first bone",
+                "at": [-265.9, -152.1, 713.5],
+                "edges": [
+                  [-265.1, -149.7, 721.1],
+                  [-266.7, -154.5, 706]
+                ]
+              },
+              {
+                "is": "round the two flexor tendons under the finger's first bone",
+                "at": [-265.5, -149.5, 712.7],
+                "edges": [
+                  [-264.7, -147.1, 720.3],
+                  [-266.3, -151.9, 705.1]
+                ]
+              },
+              {
+                "is": "round the two flexor tendons under the finger's first bone",
+                "at": [-266.1, -148.4, 712.4],
+                "edges": [
+                  [-265.4, -145.9, 720],
+                  [-266.9, -150.8, 704.8]
+                ]
+              },
+              {
+                "is": "from the side of the finger's first bone, along the bone",
+                "at": [-267.8, -147.6, 712.7],
+                "edges": [
+                  [-266.8, -146.5, 720.4],
+                  [-268.9, -150.5, 705.4]
+                ]
+              },
+              {
+                "is": "from the side of the finger's first bone, along the bone",
+                "at": [-265, -147.9, 712.2],
+                "edges": [
+                  [-264, -146.7, 719.9],
+                  [-265.8, -150.8, 704.9]
+                ]
+              },
+              {
+                "is": "from the side of the finger's first bone",
+                "at": [-262.5, -146.9, 711.5],
+                "edges": [
+                  [-260.4, -145.6, 718.7],
+                  [-263.6, -149.2, 703.9]
+                ]
+              }
+            ],
+            "width": 16,
+            "flat": 0.0625,
+            "across": [
+              -0.09679930811624554, -0.3016871117147462, -0.948480247856238
+            ],
+            "band": true
+          }
+        ]
+      }
+    },
+    {
+      "key": "a3_pulley",
+      "name": "A3 pulley",
+      "system": "ligament",
+      "fma": ["FMA45473"],
+      "course": {
+        "after": [
+          "https://teachmeanatomy.info/upper-limb/misc/flexor-system-hand/",
+          "https://www.wheelessonline.com/muscles-tendons/flexor-tendon-pulleys-and-sheaths/",
+          "https://www.orthobullets.com/hand/6004/flexor-pulley-system"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "from the palm side of the middle joint, whose plate it holds to",
+                "at": [-277.1, -163.2, 689.8],
+                "edges": [
+                  [-277, -163.5, 688.1],
+                  [-276.9, -162, 691.4]
+                ]
+              },
+              {
+                "is": "from the palm side of the middle joint, whose plate it holds to, along the bone",
+                "at": [-275.4, -163.2, 689.7],
+                "edges": [
+                  [-275.7, -163.8, 687.9],
+                  [-275.7, -162.1, 691.2]
+                ]
+              },
+              {
+                "is": "from the palm side of the middle joint, whose plate it holds to, along the bone",
+                "at": [-274.2, -163.1, 689.7],
+                "edges": [
+                  [-274.4, -163.6, 687.9],
+                  [-274.4, -162, 691.1]
+                ]
+              },
+              {
+                "is": "round the two flexor tendons at the middle joint",
+                "at": [-274.9, -164.7, 690.7],
+                "edges": [
+                  [-274.6, -163.5, 692.3],
+                  [-275.2, -165.9, 689.1]
+                ]
+              },
+              {
+                "is": "round the two flexor tendons at the middle joint",
+                "at": [-274, -165.6, 691.2],
+                "edges": [
+                  [-273.7, -164.4, 692.8],
+                  [-274.3, -166.8, 689.7]
+                ]
+              },
+              {
+                "is": "round the two flexor tendons at the middle joint",
+                "at": [-271.1, -166.2, 691.1],
+                "edges": [
+                  [-270.8, -165, 692.7],
+                  [-271.4, -167.4, 689.6]
+                ]
+              },
+              {
+                "is": "round the two flexor tendons at the middle joint",
+                "at": [-269.4, -165.7, 690.4],
+                "edges": [
+                  [-269.1, -164.5, 692],
+                  [-269.7, -166.9, 688.8]
+                ]
+              },
+              {
+                "is": "from the palm side of the middle joint, whose plate it holds to, along the bone",
+                "at": [-269.3, -164.1, 689.2],
+                "edges": [
+                  [-268.2, -163.2, 690.7],
+                  [-269.6, -164.4, 687.3]
+                ]
+              },
+              {
+                "is": "from the palm side of the middle joint, whose plate it holds to, along the bone",
+                "at": [-268.7, -164.3, 689.2],
+                "edges": [
+                  [-267.6, -163.5, 690.5],
+                  [-269.2, -164.4, 687.4]
+                ]
+              },
+              {
+                "is": "from the palm side of the middle joint, whose plate it holds to",
+                "at": [-267.3, -164.3, 688.6],
+                "edges": [
+                  [-266.5, -163.5, 690],
+                  [-268.1, -164.4, 687]
+                ]
+              }
+            ],
+            "width": 4,
+            "flat": 0.25,
+            "across": [
+              -0.1559966510627523, -0.5988606192736693, -0.7855132102901665
+            ],
+            "band": true
+          }
+        ]
+      }
+    },
+    {
+      "key": "a4_pulley",
+      "name": "A4 pulley",
+      "system": "ligament",
+      "fma": ["FMA45471"],
+      "course": {
+        "after": [
+          "https://teachmeanatomy.info/upper-limb/misc/flexor-system-hand/",
+          "https://www.wheelessonline.com/muscles-tendons/flexor-tendon-pulleys-and-sheaths/",
+          "https://www.orthobullets.com/hand/6004/flexor-pulley-system"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "from the side of the finger's middle bone",
+                "at": [-278.8, -168.4, 674.9],
+                "edges": [
+                  [-279, -170.1, 671.9],
+                  [-278.5, -166.4, 677.8]
+                ]
+              },
+              {
+                "is": "from the side of the finger's middle bone, along the bone",
+                "at": [-277.9, -169.2, 675],
+                "edges": [
+                  [-278.6, -170.9, 672],
+                  [-277.7, -167.3, 677.8]
+                ]
+              },
+              {
+                "is": "from the side of the finger's middle bone, along the bone",
+                "at": [-275.9, -170.5, 675.4],
+                "edges": [
+                  [-276.2, -172.4, 672.5],
+                  [-275.4, -168.7, 678.2]
+                ]
+              },
+              {
+                "is": "round the two flexor tendons under the finger's middle bone",
+                "at": [-276.6, -171.1, 676.2],
+                "edges": [
+                  [-276, -169.3, 679.2],
+                  [-277.2, -173, 673.3]
+                ]
+              },
+              {
+                "is": "round the two flexor tendons under the finger's middle bone",
+                "at": [-276.7, -171.6, 676.6],
+                "edges": [
+                  [-276.1, -169.8, 679.5],
+                  [-277.3, -173.5, 673.7]
+                ]
+              },
+              {
+                "is": "round the two flexor tendons under the finger's middle bone",
+                "at": [-275.5, -173.3, 677.4],
+                "edges": [
+                  [-274.9, -171.5, 680.3],
+                  [-276.1, -175.2, 674.5]
+                ]
+              },
+              {
+                "is": "round the two flexor tendons under the finger's middle bone",
+                "at": [-275, -173.5, 677.4],
+                "edges": [
+                  [-274.4, -171.7, 680.3],
+                  [-275.6, -175.4, 674.5]
+                ]
+              },
+              {
+                "is": "round the two flexor tendons under the finger's middle bone",
+                "at": [-271.9, -172.5, 676.1],
+                "edges": [
+                  [-271.3, -170.6, 679],
+                  [-272.5, -174.3, 673.2]
+                ]
+              },
+              {
+                "is": "round the two flexor tendons under the finger's middle bone",
+                "at": [-271.6, -171.5, 675.5],
+                "edges": [
+                  [-271, -169.7, 678.4],
+                  [-272.2, -173.4, 672.5]
+                ]
+              },
+              {
+                "is": "from the side of the finger's middle bone, along the bone",
+                "at": [-272.4, -171.2, 674.4],
+                "edges": [
+                  [-271.6, -169.3, 677.3],
+                  [-273, -173.3, 671.8]
+                ]
+              },
+              {
+                "is": "from the side of the finger's middle bone, along the bone",
+                "at": [-270.6, -170.6, 674.1],
+                "edges": [
+                  [-269.5, -169, 677.1],
+                  [-270.8, -172.4, 671.2]
+                ]
+              },
+              {
+                "is": "from the side of the finger's middle bone",
+                "at": [-269.3, -170, 674],
+                "edges": [
+                  [-268.4, -168.4, 676.9],
+                  [-269.9, -171.6, 670.9]
+                ]
+              }
+            ],
+            "width": 7,
+            "flat": 0.14285714285714285,
+            "across": [
+              -0.1725019081035062, -0.5223413860881815, -0.8351063214226839
+            ],
+            "band": true
+          }
+        ]
+      }
+    },
+    {
+      "key": "a5_pulley",
+      "name": "A5 pulley",
+      "system": "ligament",
+      "fma": ["FMA45469"],
+      "course": {
+        "after": [
+          "https://teachmeanatomy.info/upper-limb/misc/flexor-system-hand/",
+          "https://www.wheelessonline.com/muscles-tendons/flexor-tendon-pulleys-and-sheaths/",
+          "https://www.orthobullets.com/hand/6004/flexor-pulley-system"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "from the palm side of the end joint, whose plate it holds to",
+                "at": [-279, -180.9, 666.4],
+                "edges": [
+                  [-278.4, -180.8, 665.1],
+                  [-279.8, -179.9, 667.6]
+                ]
+              },
+              {
+                "is": "from the palm side of the end joint, whose plate it holds to, along the bone",
+                "at": [-277.3, -180.1, 667.5],
+                "edges": [
+                  [-276.7, -180.7, 665.8],
+                  [-278.4, -179, 668.3]
+                ]
+              },
+              {
+                "is": "from the palm side of the end joint, whose plate it holds to, along the bone",
+                "at": [-276.1, -179.7, 667.6],
+                "edges": [
+                  [-275.1, -180.5, 666],
+                  [-277.1, -178.6, 668.4]
+                ]
+              },
+              {
+                "is": "round the two flexor tendons at the end joint",
+                "at": [-278.4, -181.2, 667.3],
+                "edges": [
+                  [-278.7, -179.6, 668.5],
+                  [-278.1, -182.8, 666.1]
+                ]
+              },
+              {
+                "is": "round the two flexor tendons at the end joint",
+                "at": [-277.8, -181.6, 668.1],
+                "edges": [
+                  [-278.1, -180, 669.2],
+                  [-277.5, -183.2, 666.9]
+                ]
+              },
+              {
+                "is": "round the two flexor tendons at the end joint",
+                "at": [-276.2, -181.8, 668.7],
+                "edges": [
+                  [-276.4, -180.2, 669.8],
+                  [-275.9, -183.4, 667.5]
+                ]
+              },
+              {
+                "is": "from the palm side of the end joint, whose plate it holds to, along the bone",
+                "at": [-275, -180.2, 667.2],
+                "edges": [
+                  [-275.1, -178.6, 668.1],
+                  [-274.8, -180.8, 665.2]
+                ]
+              },
+              {
+                "is": "from the palm side of the end joint, whose plate it holds to, along the bone",
+                "at": [-273.6, -180.3, 667.2],
+                "edges": [
+                  [-273.3, -179, 667.8],
+                  [-273.2, -181.1, 665.4]
+                ]
+              },
+              {
+                "is": "from the palm side of the end joint, whose plate it holds to",
+                "at": [-271.2, -180, 667.1],
+                "edges": [
+                  [-271.3, -178.6, 667.5],
+                  [-271.2, -181, 665.6]
+                ]
+              }
+            ],
+            "width": 4,
+            "flat": 0.25,
+            "across": [
+              0.13714693583633977, -0.800264318626641, -0.5837531484486752
+            ],
+            "band": true
+          }
+        ]
+      }
+    },
+    {
+      "key": "metacarpal",
+      "name": "Bone of the palm (third metacarpal)",
+      "system": "bone",
+      "elements": ["FJ3354"],
+      "fma": ["FMA24468"]
+    },
+    {
+      "key": "proximal_phalanx",
+      "name": "First finger bone (proximal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3325"],
+      "fma": ["FMA24452"]
+    },
+    {
+      "key": "middle_phalanx",
+      "name": "Middle finger bone (middle phalanx)",
+      "system": "bone",
+      "elements": ["FJ3306"],
+      "fma": ["FMA24456"]
+    },
+    {
+      "key": "distal_phalanx",
+      "name": "End finger bone (distal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3196"],
+      "fma": ["FMA24461"]
+    }
+  ],
+  "lacks": [
+    "the crossed pulleys between the ring ones, and the sheath that lines them",
+    "the plates on the palm side of the joints, which the first, third and fifth pulleys hold to",
+    "the hand's small muscles, and the side bands they send to the extensor",
+    "the other fingers, and the skin"
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

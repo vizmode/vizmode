@@ -84,6 +84,22 @@ export function together(
   );
 }
 
+/** How near a pair's two boxes are to each other's mirror image (mm). */
+const PAIR = 10;
+
+/**
+ * Whether two boxes are a pair: one the other across the body's midline,
+ * x = 0, as an artery of the right arm is the left's.
+ */
+export function paired(a: Box, b: Box): boolean {
+  return [0, 1].every((end) =>
+    [0, 1, 2].every((k) => {
+      const over = k === 0 ? -b[1 - end]![0]! : b[end]![k]!;
+      return Math.abs(a[end]![k]! - over) <= PAIR;
+    }),
+  );
+}
+
 /** A mesh's box, by the vertices it draws. */
 function meshBox(m: Mesh): Box {
   return around(
@@ -136,7 +152,8 @@ function placed(
  * Every figure's meshes that lie far from the rest, in words: a mesh of
  * a part farther than STRAY from the part's other meshes, and a part
  * farther than STRAY from the rest of its figure. All but the largest
- * set that lies together are strays, however many lie together in one. A
+ * set that lies together are strays, however many lie together in one,
+ * unless it is the largest's pair on the body's other side. A
  * misplaced mesh, as the source's right anterior segmental pulmonary
  * artery beside the right kidney, is drawn where it lies, named as what
  * it is not; this finds it in any figure, the skeleton's too.
@@ -152,7 +169,14 @@ export function strays(ctx: Sources): string[] {
         (p) => p.pieces.length > 0,
       );
       for (const { key, pieces } of parts) {
-        for (const set of together(pieces.map((p) => p.box)).slice(1)) {
+        const [most, ...rest] = together(pieces.map((p) => p.box));
+        const whole = (set: readonly number[]) =>
+          around(set.map((i) => pieces[i]!.box));
+        for (const set of rest) {
+          // A part that is a pair lies on both sides, and neither strays.
+          if (paired(whole(set), whole(most!))) {
+            continue;
+          }
           out.push(
             `${where}.${key}: its meshes ${set.map((k) => pieces[k]!.name).join(", ")} lie ${set.distance.toFixed(0)} mm from the part's others`,
           );

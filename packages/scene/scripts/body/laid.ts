@@ -1,8 +1,8 @@
 /**
  * What else no source has a mesh for and its course says whole
  * (scripts/body.ts): the heart's conduction system, the jugular vein, the
- * ankle's outer ligaments, the plantar fascia and the inguinal canal,
- * each laid by landmark as the nerves are (nerves.ts).
+ * ankle's outer ligaments, the plantar fascia, the inguinal canal and
+ * the pulleys of a finger, each laid by landmark as the nerves are (nerves.ts).
  *
  * Only a structure that is a line or a band between landmarks is laid: a
  * vessel, a ligament, a passage. One that has a shape of its own, a gland,
@@ -17,6 +17,7 @@ import { joined } from "../course.ts";
 import type { Context, Figure, System } from "./common.ts";
 import { partOf, structuresUnder } from "./common.ts";
 import * as Bands from "./courses-bands.ts";
+import * as Hand from "./courses-hand.ts";
 import * as Head from "./courses-head.ts";
 import { conduction } from "./courses-heart.ts";
 import { Body, bones, wrongIn } from "./landmarks.ts";
@@ -78,7 +79,38 @@ const NAMES: Readonly<
     "Right inguinal ligament",
   ],
   inguinal_canal: ["Inguinal canal", "tube", "Right inguinal canal"],
+  a1_pulley: [
+    "A1 pulley, at the knuckle, where a trigger finger catches",
+    "ligament",
+    "A1 pulley of right middle finger",
+  ],
+  a2_pulley: ["A2 pulley", "ligament", "A2 pulley of right middle finger"],
+  a3_pulley: ["A3 pulley", "ligament", "A3 pulley of right middle finger"],
+  a4_pulley: ["A4 pulley", "ligament", "A4 pulley of right middle finger"],
+  a5_pulley: [
+    "A5 pulley",
+    "ligament",
+    "A5 pulley of fibrous tendon sheath of right middle finger",
+  ],
+  terminal_extensor_tendon: [
+    "End of the extensor tendon (straightens the fingertip)",
+    "tendon",
+    "Tendon of right extensor digitorum to right middle finger",
+  ],
 };
+
+/**
+ * Side branches the source names as the vein they join: three stubs at
+ * the left external iliac vein, and a loop up round each knee from the
+ * anterior tibial vein.
+ */
+const TWIGS: ReadonlySet<string> = new Set([
+  "FJ3522",
+  "FJ3523",
+  "FJ3524",
+  "FJ2097",
+  "FJ2132",
+]);
 
 /** Each as a part, by its key, once none is laid wrong. */
 async function layParts(ctx: Context): Promise<(key: string) => PartSpec> {
@@ -91,6 +123,7 @@ async function layParts(ctx: Context): Promise<(key: string) => PartSpec> {
     [right, Bands.ankle(right)],
     [right, { plantar_fascia: Bands.plantarFascia(right) }],
     [right, Bands.inguinal(right)],
+    [right, Hand.finger(right)],
   ];
   const bone = bones(ctx);
   const wrong = laid.flatMap(([body, courses]) => {
@@ -148,6 +181,40 @@ async function figuresOf(ctx: Context): Promise<Figure[]> {
     "right lateral cuneiform bone",
   ];
   const metatarsals = NTH.map((n) => `right ${n} metatarsal bone`);
+  // Each tendon is one mesh to all four fingers, apart below the palm:
+  // the strand nearest this point of the middle finger's first bone.
+  const tendon = (
+    key: string,
+    name: string,
+    mesh: string,
+    fma: string,
+  ): PartSpec => ({
+    key,
+    name,
+    system: "tendon",
+    elements: [mesh],
+    fma: [fma],
+    strand: { below: 757, by: [-270, -150, 705] },
+  });
+  // A vessel of both sides by its own stretches, without the branches the
+  // source's concept holds as well: small ones no reader sees at the
+  // size of a whole body, and large ones that are parts of their own.
+  const vessel = (
+    key: string,
+    name: string,
+    system: string,
+    terms: readonly string[] = [`{side} ${key.replaceAll("_", " ")}`],
+  ): PartSpec => {
+    const named = terms.flatMap((t) =>
+      t.includes("{side}")
+        ? ["right", "left"].map((s) => t.replace("{side}", s))
+        : [t],
+    );
+    const own = structuresUnder(ctx, named)
+      .filter((s) => named.includes(s.term))
+      .map((s) => ({ ...s, els: s.els.filter((el) => !TWIGS.has(el)) }));
+    return partOf(key, name, system, own);
+  };
   const specs: Record<string, FigureSpec> = {
     heart_conduction: {
       title:
@@ -263,6 +330,144 @@ async function figuresOf(ctx: Context): Promise<Figure[]> {
         "the carotid artery, which runs beside the vein (neck_arteries draws it)",
       ],
     },
+    arteries_veins: {
+      title:
+        "The body's main arteries, in red, and veins, in blue, with the heart, from the front",
+      view: "front",
+      height: 2400,
+      regions: [
+        "head",
+        "neck",
+        "thorax",
+        "abdomen",
+        "pelvis",
+        "upper limb",
+        "lower limb",
+      ],
+      systems: ["cardiovascular"],
+      parts: [
+        of("heart", "Heart", "heart", ["wall of cardiac chamber"]),
+        vessel("aorta", "Aorta, the great artery", "oxygenated", [
+          "ascending aorta",
+          "arch of aorta",
+          "descending thoracic aorta",
+          "abdominal aorta",
+        ]),
+        vessel("carotid_artery", "Carotid artery, to the head", "oxygenated", [
+          "{side} common carotid artery",
+          "{side} internal carotid artery",
+        ]),
+        vessel(
+          "subclavian_artery",
+          "Subclavian artery, under the collarbone",
+          "oxygenated",
+          [
+            "brachiocephalic artery",
+            "{side} subclavian artery",
+            "{side} axillary artery",
+          ],
+        ),
+        vessel("brachial_artery", "Brachial artery", "oxygenated"),
+        vessel(
+          "radial_artery",
+          "Radial artery, where a pulse is felt at the wrist",
+          "oxygenated",
+        ),
+        vessel("ulnar_artery", "Ulnar artery", "oxygenated"),
+        vessel("renal_artery", "Renal artery, to the kidney", "oxygenated"),
+        vessel("iliac_artery", "Iliac artery, of the pelvis", "oxygenated", [
+          "{side} common iliac artery",
+          "{side} external iliac artery",
+        ]),
+        vessel("femoral_artery", "Femoral artery", "oxygenated"),
+        vessel(
+          "popliteal_artery",
+          "Popliteal artery, behind the knee",
+          "oxygenated",
+        ),
+        vessel("tibial_artery", "Tibial arteries", "oxygenated", [
+          "{side} anterior tibial artery",
+          "{side} posterior tibial artery",
+        ]),
+        vessel(
+          "pulmonary_artery",
+          "Pulmonary artery, to the lungs, blue though it is an artery",
+          "deoxygenated",
+          ["pulmonary trunk", "{side} pulmonary artery"],
+        ),
+        vessel(
+          "superior_vena_cava",
+          "Superior vena cava, from the upper body",
+          "deoxygenated",
+          ["superior vena cava"],
+        ),
+        vessel(
+          "inferior_vena_cava",
+          "Inferior vena cava, from the lower body",
+          "deoxygenated",
+          ["inferior vena cava"],
+        ),
+        {
+          ...laid("right_internal_jugular_vein"),
+          key: "jugular_vein",
+          name: "Internal jugular vein, from the head",
+          fma: ["FMA4754", "FMA4762"],
+          course: {
+            after: laid("right_internal_jugular_vein").course!.after,
+            runs: (["right", "left"] as const).flatMap(
+              (s) => laid(`${s}_internal_jugular_vein`).course!.runs,
+            ),
+          },
+        },
+        vessel(
+          "subclavian_vein",
+          "Subclavian vein, under the collarbone",
+          "deoxygenated",
+          [
+            "{side} brachiocephalic vein",
+            "{side} subclavian vein",
+            "{side} axillary vein",
+          ],
+        ),
+        vessel("cephalic_vein", "Cephalic vein", "deoxygenated"),
+        vessel("basilic_vein", "Basilic vein", "deoxygenated"),
+        vessel("renal_vein", "Renal vein, from the kidney", "deoxygenated"),
+        vessel("iliac_vein", "Iliac vein, of the pelvis", "deoxygenated", [
+          "{side} common iliac vein",
+          "{side} external iliac vein",
+        ]),
+        vessel("femoral_vein", "Femoral vein", "deoxygenated"),
+        vessel(
+          "great_saphenous_vein",
+          "Great saphenous vein, the longest",
+          "deoxygenated",
+        ),
+        vessel(
+          "popliteal_vein",
+          "Popliteal vein, behind the knee",
+          "deoxygenated",
+        ),
+        vessel("tibial_vein", "Tibial veins", "deoxygenated", [
+          "{side} anterior tibial vein",
+          "{side} posterior tibial vein",
+        ]),
+        {
+          key: "body",
+          name: "Body",
+          system: "context",
+          behind: true,
+          elements: ["FJ2810"],
+          fma: ["FMA7163"],
+        },
+      ],
+      lacks: [
+        "every smaller vessel, each too thin to make out on a whole body (arteries and veins draw them)",
+        "the veins from the lungs, the only ones that would be drawn red, behind the heart",
+        "the carotid artery's way up the neck, which the jugular vein covers from here (neck_arteries draws it)",
+        "the deep veins of the arm, which run beside its arteries",
+        "the vessels of the hand",
+      ],
+    },
     ankle_ligaments: {
       title:
         "The outer ankle's ligaments, the ones a sprain tears, from the outer side",
@@ -342,6 +547,66 @@ async function figuresOf(ctx: Context): Promise<Figure[]> {
       lacks: [
         "the fascia's thinner side bands, over the two muscles at the edges",
         "the deeper muscles (foot_muscles draws them), the heel's fat pad and the skin",
+      ],
+    },
+    finger_tendons: {
+      title:
+        "A finger's tendons, which bend and straighten it, and the pulleys that hold them: the right middle finger, from the thumb's side",
+      view: "right",
+      width: 1200,
+      regions: ["upper limb"],
+      systems: ["muscular"],
+      clip: {
+        parts: ["a1_pulley", "proximal_phalanx", "distal_phalanx"],
+        margin: 16,
+      },
+      parts: [
+        tendon(
+          "flexor_digitorum_profundus",
+          "Flexor digitorum profundus, the deep tendon (bends the fingertip)",
+          Hand.TENDONS.profundus,
+          "FMA38479",
+        ),
+        tendon(
+          "flexor_digitorum_superficialis",
+          "Flexor digitorum superficialis, the tendon over it (bends the finger's middle joint)",
+          Hand.TENDONS.superficialis,
+          "FMA38470",
+        ),
+        tendon(
+          "extensor_digitorum",
+          "Extensor digitorum (straightens the finger)",
+          Hand.TENDONS.extensor,
+          "FMA38501",
+        ),
+        laid("terminal_extensor_tendon"),
+        ...["a1", "a2", "a3", "a4", "a5"].map((k) => laid(`${k}_pulley`)),
+        bone(
+          "metacarpal",
+          "Bone of the palm (third metacarpal)",
+          "right third metacarpal bone",
+        ),
+        bone(
+          "proximal_phalanx",
+          "First finger bone (proximal phalanx)",
+          "proximal phalanx of right middle finger",
+        ),
+        bone(
+          "middle_phalanx",
+          "Middle finger bone (middle phalanx)",
+          "middle phalanx of right middle finger",
+        ),
+        bone(
+          "distal_phalanx",
+          "End finger bone (distal phalanx)",
+          "distal phalanx of right middle finger",
+        ),
+      ],
+      lacks: [
+        "the crossed pulleys between the ring ones, and the sheath that lines them",
+        "the plates on the palm side of the joints, which the first, third and fifth pulleys hold to",
+        "the hand's small muscles, and the side bands they send to the extensor",
+        "the other fingers, and the skin",
       ],
     },
     inguinal_canal: {

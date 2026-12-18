@@ -232,6 +232,20 @@ export class Body {
     return out;
   }
 
+  /** A structure's outline where the plane through p square to `n` cuts it. */
+  across(term: string, p: V, n: V): Stretch[] {
+    const off = (q: V) =>
+      (q[0] - p[0]) * n[0] + (q[1] - p[1]) * n[1] + (q[2] - p[2]) * n[2];
+    return this.solid(term).tris.flatMap((t) => {
+      const cut = [0, 1, 2].flatMap((i) => {
+        const [a, b] = [t[i]!, t[(i + 1) % 3]!];
+        const [da, db] = [off(a), off(b)];
+        return da > 0 !== db > 0 ? [mid(a, b, da / (da - db))] : [];
+      });
+      return cut.length === 2 ? [[cut[0]!, cut[1]!] as const] : [];
+    });
+  }
+
   /** The middle of a structure's section: a vessel's, along its length. */
   center(term: string, axis: Axis, at: number): V {
     let s: V = [0, 0, 0];

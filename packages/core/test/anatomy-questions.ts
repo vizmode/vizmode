@@ -136,7 +136,7 @@ export const QUESTIONS: readonly Question[] = [
     "student",
     "whole body",
     "the difference between arteries and veins",
-    "arteries veins arm_arteries arm_veins",
+    "arteries_veins arteries veins arm_arteries arm_veins",
     "",
   ),
   q(

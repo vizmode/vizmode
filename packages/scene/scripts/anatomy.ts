@@ -106,6 +106,16 @@ export interface PartSpec {
    */
   readonly above?: Sided<number>;
   /**
+   * One strand of a mesh that parts into several: of its triangles below
+   * this height (mm, the source's z), the connected piece nearest `by`.
+   * A deep flexor of the fingers is one mesh from the forearm to four
+   * fingertips, and a finger's figure draws its own tendon alone.
+   */
+  readonly strand?: {
+    readonly below: number;
+    readonly by: readonly [number, number, number];
+  };
+  /**
    * Its meshes lifted this far (mm) off the surface they lie on, outward
    * from their middle: the Atlas's femoral cartilage is a patch cut from
    * its femur's own surface, which the femur's mesh also holds, and
@@ -916,16 +926,14 @@ export function aboveOf(m: Mesh, at: number): Mesh {
 }
 
 /**
- * One piece of meshes that lie in pieces apart (PartSpec's `piece`):
- * their vertices welded where they meet, their triangles joined into
- * pieces, and the piece whose middle lies nearest the midline, x = at
- * (medial), or farthest from it (lateral).
+ * The pieces meshes lie in: their vertices welded where they meet, their
+ * triangles joined, each piece with the sum of its corners' x and their
+ * count.
  */
-export function pieceOf(
-  ms: readonly Mesh[],
-  which: "medial" | "lateral",
-  at: number,
-): Mesh {
+function piecesOf(ms: readonly Mesh[]): {
+  pos: number[];
+  pieces: { x: number; n: number; tris: number[] }[];
+} {
   const pos: number[] = [];
   const idx: number[] = [];
   for (const m of ms) {
@@ -967,7 +975,21 @@ export function pieceOf(
     piece.tris.push(idx[t]!, idx[t + 1]!, idx[t + 2]!);
     pieces.set(r, piece);
   }
-  const ranked = [...pieces.values()].sort(
+  return { pos, pieces: [...pieces.values()] };
+}
+
+/**
+ * One piece of meshes that lie in pieces apart (PartSpec's `piece`): the
+ * piece whose middle lies nearest the midline, x = at (medial), or
+ * farthest from it (lateral).
+ */
+export function pieceOf(
+  ms: readonly Mesh[],
+  which: "medial" | "lateral",
+  at: number,
+): Mesh {
+  const { pos, pieces } = piecesOf(ms);
+  const ranked = pieces.sort(
     (a, b) => Math.abs(a.x / a.n - at) - Math.abs(b.x / b.n - at),
   );
   if (ranked.length < 2) {
@@ -975,6 +997,39 @@ export function pieceOf(
   }
   const chosen = which === "medial" ? ranked[0]! : ranked[ranked.length - 1]!;
   return compact(pos, chosen.tris);
+}
+
+/** One strand of a mesh that parts into several (PartSpec's `strand`). */
+export function strandOf(
+  m: Mesh,
+  { below, by }: { below: number; by: readonly [number, number, number] },
+): Mesh {
+  const { pos, pieces } = piecesOf([
+    {
+      pos: m.pos,
+      idx: m.idx.filter((_, i) => {
+        const t = i - (i % 3);
+        const z = [0, 1, 2].reduce(
+          (s, k) => s + m.pos[m.idx[t + k]! * 3 + 2]!,
+          0,
+        );
+        return z / 3 < below;
+      }),
+    },
+  ]);
+  const far = (tris: readonly number[]) =>
+    tris.reduce(
+      (d, i) =>
+        Math.min(d, Math.hypot(...by.map((c, k) => pos[i * 3 + k]! - c))),
+      Infinity,
+    );
+  const [nearest] = pieces
+    .map(({ tris }) => ({ tris, d: far(tris) }))
+    .sort((a, b) => a.d - b.d);
+  if (nearest === undefined) {
+    throw new Error(`a strand: its mesh has nothing below ${below}`);
+  }
+  return compact(pos, nearest.tris);
 }
 
 /**
@@ -1898,7 +1953,8 @@ export function partsOf(
       .map((m) =>
         p.half === undefined ? m : halfOf(m, p.half, spec.midline ?? 0),
       )
-      .map((m) => (p.above === undefined ? m : aboveOf(m, p.above as number)));
+      .map((m) => (p.above === undefined ? m : aboveOf(m, p.above as number)))
+      .map((m) => (p.strand === undefined ? m : strandOf(m, p.strand)));
     if (
       (p.fma !== undefined && !Array.isArray(p.fma)) ||
       (p.elements !== undefined && !Array.isArray(p.elements))

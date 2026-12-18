@@ -10,6 +10,7 @@ import {
   halfOf,
   liningOf,
   pieceOf,
+  strandOf,
   shifted,
   transformOf,
 } from "../scripts/anatomy.ts";
@@ -18,7 +19,7 @@ import { checkTerms, fmaByLabel, fmaLabels } from "../scripts/bodyparts3d.ts";
 import { nodeTerm, structuresUnder } from "../scripts/body/common.ts";
 import { wholeOf } from "../scripts/body/muscles.ts";
 import { cordLevel } from "../scripts/body/nervous.ts";
-import { CONDITIONS } from "../scripts/conditions.ts";
+import { CONDITIONS, namesOf } from "../scripts/conditions.ts";
 import type { Course, CourseRun, JoinedRun, V } from "../scripts/course.ts";
 import {
   DOME_RINGS,
@@ -184,6 +185,33 @@ void suite("the systems' figures", () => {
         (k) => middle(f, k)[1],
       ) as [number, number, number];
       assert.ok(sacrum < joint && joint < coccyx, name);
+    }
+  });
+
+  void test("a finger's pulleys run down its palm side, and the extensor down its back", () => {
+    const f = read("finger_tendons");
+    const at = (key: string) => middle(f, key);
+    const pulleys = [1, 2, 3, 4, 5].map((n) => at(`a${n}_pulley`));
+    assert.deepEqual(
+      pulleys,
+      [...pulleys].sort((a, b) => a[1] - b[1]),
+    );
+    // Seen from the body's right, the palm is on the viewer's right, and
+    // the finger leans to it: its back lies to the left of it and below.
+    const [extensor, end] = [
+      at("extensor_digitorum"),
+      at("terminal_extensor_tendon"),
+    ];
+    assert.ok(extensor[0] < at("a2_pulley")[0]);
+    assert.ok(end[0] < at("a4_pulley")[0] && end[1] > at("a4_pulley")[1]);
+  });
+
+  void test("the body's arteries and veins are one color each, but for the lungs' artery", () => {
+    for (const p of asset("arteries_veins").parts) {
+      if (/_(artery|vein)$/.test(p.key)) {
+        const red = p.key.endsWith("_artery") && p.key !== "pulmonary_artery";
+        assert.equal(p.system, red ? "oxygenated" : "deoxygenated", p.key);
+      }
     }
   });
 
@@ -470,6 +498,31 @@ void suite("the systems' generator", () => {
       [1, 2, 4],
     );
     assert.equal(transformOf({}), null);
+  });
+
+  void test("a strand is the piece nearest a point, of what a mesh parts into below a height", () => {
+    // A palm above, and two tendons hanging from it, at x = 0 and x = 10.
+    const pos = Float64Array.from(
+      [
+        [0, 0, 9],
+        [10, 0, 9],
+        [5, 0, 12],
+        [0, 0, 0],
+        [1, 0, 0],
+        [10, 0, 0],
+        [11, 0, 0],
+      ].flat(),
+    );
+    const idx = Uint32Array.from([0, 1, 2, 0, 3, 4, 1, 5, 6]);
+    const mesh = { pos, idx };
+    const second = strandOf(mesh, { below: 8, by: [12, 0, 0] });
+    assert.deepEqual([...second.pos], [10, 0, 9, 10, 0, 0, 11, 0, 0]);
+    // Above the fork they are one.
+    assert.equal(strandOf(mesh, { below: 20, by: [12, 0, 0] }).idx.length, 9);
+    assert.throws(
+      () => strandOf(mesh, { below: -1, by: [0, 0, 0] }),
+      /nothing below/,
+    );
   });
 
   void test("half a mesh keeps the triangles on its side of the midline", () => {
@@ -770,9 +823,12 @@ void suite("the systems' generator", () => {
   void test("the conditions the search reads are the table's, each at a part drawn", () => {
     assert.deepEqual(
       CONDITION_NAMES,
-      CONDITIONS.map((c) => c.names),
+      CONDITIONS.map((c) => namesOf(c)),
     );
     for (const c of CONDITIONS) {
+      for (const source of Object.values(c.called ?? {})) {
+        assert.match(source, /^https:\/\//, c.names[0]);
+      }
       assert.match(c.term, /^(DOID|HP|MONDO|NCIT):C?\d+$/);
       assert.ok(c.at.length > 0, c.names[0]);
     }
@@ -1043,13 +1099,13 @@ void suite("the nerves laid by landmark", () => {
     assert.ok(size(nerve, 57).wide <= 6);
   });
 
-  void test("every ligament and fascia laid is a band", () => {
+  void test("every ligament, fascia and tendon laid is a band", () => {
     let bands = 0;
     for (const { name, part, course } of laid) {
       for (const r of course.runs) {
         assert.equal(
           r.band === true,
-          part.system === "ligament",
+          part.system === "ligament" || part.system === "tendon",
           `${name}.${part.key}`,
         );
         if (r.band === true) {
