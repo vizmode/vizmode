@@ -528,6 +528,7 @@ export const CONDITIONS_AT: Readonly<Record<string, readonly number[]>> = {
   FMA58240: [35],
   FMA58242: [31, 35],
   FMA58243: [31, 35],
+  FMA58254: [35],
   FMA58271: [35],
   FMA58272: [35],
   FMA58297: [35],

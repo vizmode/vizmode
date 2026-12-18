@@ -864,3 +864,171 @@ void suite("the muscles that move an elbow", () => {
     }
   });
 });
+
+void suite("an eye that focuses", () => {
+  const { body } = figure("eye_focus");
+  const motion = body.motion!;
+  const COUNTS = Array.from({ length: 9 }, (_, i) => i / 4);
+  const dist = (a: Vec, b: Vec) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const biggest = (loops: Vec[][]) =>
+    loops.reduce((a, b) => (areaOf([b]) > areaOf([a]) ? b : a));
+  const lens = (t: number) => {
+    const loop = biggest(piecesAt(motion, "lens", t, "section").flat());
+    const [xs, ys] = [loop.map(([x]) => x), loop.map(([, y]) => y)];
+    const [front, back] = [Math.min(...xs), Math.max(...xs)];
+    const [top, low] = [Math.min(...ys), Math.max(...ys)];
+    return {
+      loop,
+      front,
+      back,
+      top,
+      low,
+      thick: back - front,
+      tall: low - top,
+    };
+  };
+  const axis = (lens(0).top + lens(0).low) / 2;
+  /** How far apart the ciliary muscle's two cut faces stand, across the eye. */
+  const ring = (t: number) => {
+    const ys = piecesAt(motion, "ciliary_body", t, "section")
+      .flat(2)
+      .map(([, y]) => y);
+    return (
+      Math.min(...ys.filter((y) => y > axis)) -
+      Math.max(...ys.filter((y) => y < axis))
+    );
+  };
+  /**
+   * Each fiber's length along its middle, and straight from end to end:
+   * its middle by the points its two sides have at each step along it at
+   * rest.
+   */
+  const fibers = (t: number) =>
+    motion.parts
+      .find((p) => p.key === "zonule")!
+      .pieces!.flatMap((q) =>
+        q.d.map((enc) => {
+          const rest = posed(posesAt(motion, 0)[q.warp]!, enc);
+          const now = posed(posesAt(motion, t)[q.warp]!, enc);
+          let [a, b] = [rest[0]!, rest[0]!];
+          for (const p of rest) {
+            for (const r of rest) {
+              if (dist(p, r) > dist(a, b)) {
+                [a, b] = [p, r];
+              }
+            }
+          }
+          const long = dist(a, b);
+          const way: Vec = [(b[0] - a[0]) / long, (b[1] - a[1]) / long];
+          const along = (p: Vec) =>
+            (p[0] - a[0]) * way[0] + (p[1] - a[1]) * way[1];
+          const aside = (p: Vec) =>
+            (p[0] - a[0]) * way[1] - (p[1] - a[1]) * way[0];
+          const middle = Array.from({ length: 17 }, (_, i): Vec => {
+            const near = rest
+              .map((p, k) => ({
+                k,
+                off: Math.abs(along(p) - (long * (i + 1)) / 18),
+                side: aside(p),
+              }))
+              .filter(({ off }) => off < 2.5)
+              .toSorted((u, v) => u.side - v.side);
+            const [u, v] = [now[near[0]!.k]!, now[near.at(-1)!.k]!];
+            return [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2];
+          });
+          return {
+            along: middle
+              .slice(1)
+              .reduce((s, p, i) => s + dist(p, middle[i]!), 0),
+            straight: dist(middle[0]!, middle.at(-1)!),
+          };
+        }),
+      );
+
+  void test("tightens the muscle first, and its ring closes in", () => {
+    for (const [a, b] of [
+      [0, 0.5],
+      [0.5, 1],
+    ] as const) {
+      assert.ok(ring(b) < ring(a) - 4, `the ring at ${b}`);
+    }
+    assert.ok(Math.abs(ring(2) - ring(1)) < 2, "it is tight by 1");
+  });
+
+  void test("then the fibers are slack: as long as they were, over less of a gap", () => {
+    // The shortest are some forty pixels long and bend back on themselves,
+    // and are measured here no closer than a tenth.
+    const [far, tight] = [fibers(0), fibers(1)];
+    assert.ok(far.length >= 2);
+    far.forEach((f, i) => {
+      const t = tight[i]!;
+      assert.ok(
+        t.straight < 0.97 * f.straight,
+        `fiber ${i} is slack: ${t.straight}, ${f.straight}`,
+      );
+      assert.ok(Math.abs(t.along / f.along - 1) < 0.1, `fiber ${i} is as long`);
+    });
+  });
+
+  void test("only then lets the lens round up, its front going forward", () => {
+    for (const t of COUNTS.filter((c) => c <= 1)) {
+      assert.ok(Math.abs(lens(t).thick - lens(0).thick) < 1, `at ${t}`);
+      assert.ok(Math.abs(lens(t).tall - lens(0).tall) < 1, `at ${t}`);
+    }
+    for (const [a, b] of [
+      [1, 1.5],
+      [1.5, 2],
+    ] as const) {
+      assert.ok(lens(b).thick > lens(a).thick + 10, `thicker at ${b}`);
+      assert.ok(lens(b).tall < lens(a).tall - 5, `narrower at ${b}`);
+    }
+    const [far, near] = [lens(0), lens(2)];
+    assert.ok(far.front - near.front > 2 * (near.back - far.back));
+  });
+
+  void test("holds the lens's volume", () => {
+    // Round its axis, it holds its thickness by its breadth twice.
+    const holds = (t: number) => lens(t).thick * lens(t).tall ** 2;
+    for (const t of COUNTS) {
+      const share = holds(t) / holds(0);
+      assert.ok(Math.abs(share - 1) < 0.02, `at ${t}: ${share}`);
+    }
+  });
+
+  void test("moves nothing of the eye's wall", () => {
+    for (const { key, pieces } of motion.parts) {
+      if (["cornea", "limbus", "sclera", "conjunctiva"].includes(key)) {
+        for (const t of pieces === undefined ? [] : [1, 2]) {
+          assert.deepEqual(
+            piecesAt(motion, key, t),
+            piecesAt(motion, key, 0),
+            key,
+          );
+        }
+      }
+    }
+  });
+});
+
+void suite("a pupil", () => {
+  const { body } = figure("eye_pupil");
+  const motion = body.motion!;
+  const across = (key: string, t: number) => {
+    const xs = piecesAt(motion, key, t)
+      .flat(2)
+      .map(([x]) => x);
+    return Math.max(...xs) - Math.min(...xs);
+  };
+
+  void test("opens from bright light to the dark, and the iris keeps its rim", () => {
+    const COUNTS = [0, 0.25, 0.5, 0.75, 1];
+    COUNTS.slice(1).forEach((t, i) =>
+      assert.ok(across("pupil", t) > across("pupil", COUNTS[i]!) + 10, `${t}`),
+    );
+    assert.ok(across("pupil", 1) > 2 * across("pupil", 0));
+    for (const t of COUNTS) {
+      assert.ok(Math.abs(across("iris", t) - across("iris", 0)) < 3);
+      assert.ok(across("pupil", t) < 0.85 * across("iris", t));
+    }
+  });
+});

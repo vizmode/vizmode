@@ -2038,3 +2038,38 @@ The muscles of the forearm that help (brachioradialis, pronator teres) and the a
 | found, but another figure came first                |     10 |    10 |               13 |    13 |
 | drawn, but without a part the explanation points at |      5 |     5 |                2 |     2 |
 | not drawn                                           |      7 |     7 |                1 |     1 |
+
+## 2026-12-18: an eye that focuses, and a pupil (#240)
+
+Two figures from the Human Reference Atlas's left eye. `eye_focus` is the front of the eye cut through its middle, going from far to near by `focus`: 0 far, 1 the ciliary muscle tight, 2 near. `eye_pupil` is the eye from the front, and `pupil` opens it: 0 in bright light, 1 in the dark.
+
+**The order is what people get backward.** The muscle doesn't squeeze the lens. It is a ring, and tightening it closes the ring in, so the fibers that held the lens flat go slack, and the lens rounds up by its own spring. So the two happen in turn here, a count each, and a test holds them to it: to 1 the ring closes and the fibers sag while the lens keeps its shape to a pixel, and only after 1 does the lens thicken. In an eye they run together, and the guide says so.
+
+**The muscle, the fibers and the lens had to be seen at once.** In `eye_front_inside` the far side of the ciliary body's ring fills the gap between muscle and lens, and the muscle seems to hold the lens itself, which is the very mistake. Here the muscle, the choroid and the retina are drawn by their cut faces alone. The gap shows, with the model's fibers across it, in a color of their own. Only the fibers seen at the cut move. Drawn with all the model has, those of the far half lay over the lens.
+
+| what | drawn | a source |
+| --- | --- | --- |
+| how near it focuses | 8 diopters, an eighth of a meter | judged: what a young eye can do |
+| the lens thickens | 0.064 mm a diopter, 3.8 to 4.3 mm | Richdale and others 2013, ages 30 to 50, as a search quoted it; not opened |
+| the lens holds its volume | within 2%, on the outlines, so it draws in from 7.9 to 7.4 mm across | read: Davies and others, CLEAR Presbyopia: Mechanism and optics, 2024, 10.1016/j.clae.2024.102185, "appears constant" |
+| the muscle's ring closes | 0.085 mm a diopter across, 9.6 to 8.9 mm | read: the same, 0.063 to 0.105 |
+| the muscle goes forward as it goes in | 0.6 mm for each | the direction read: the same; the share judged |
+| the lens thickens mostly by its front coming forward | four fifths of it | the direction read: the same; the share judged |
+| a fiber keeps its length, and sags evenly toward the jelly | | judged |
+| the iris closes the pupil in bright light and opens it in dim | | read: OpenStax, Anatomy and Physiology 2e, 14.1 |
+| a pupil in bright light | the model's own, 3.2 mm | 2 to 4: StatPearls NBK603732, as a search quoted it; not opened |
+| a pupil in the dark | 7 mm | 4 to 8: the same |
+
+**What they don't show,** and say so in `lacks`: the pupil narrowing as an eye looks near, the iris's two muscles, and the eyelids.
+
+**Search.** Five questions, written before the drawings, find them first: "how the eye focuses near and far", "what the ciliary muscle does", "how the lens changes shape to see up close", "why the pupil gets smaller in bright light" and "what the pupil does in the dark". Two rules came of it:
+
+- **An act in a figure's name is met by any form of it.** "How the eye focuses" had found the figure of where the eye drains, since "focuses" is not the word "focus".
+- **Of two figures that answer alike, the still one comes first** unless the question has a word of the other's motion. "What a cataract is" was a tie between the two cut eyes, which the index's order settled.
+
+| first answer                                        | before | after | held out, before | after |
+| --------------------------------------------------- | -----: | ----: | ---------------: | ----: |
+| found: the figure, with every part                  |    151 |   156 |               29 |    29 |
+| found, but another figure came first                |     10 |    10 |               13 |    13 |
+| drawn, but without a part the explanation points at |      5 |     5 |                2 |     2 |
+| not drawn                                           |      7 |     7 |                1 |     1 |

@@ -460,6 +460,41 @@ export const QUESTIONS: readonly Question[] = [
     "tear_system",
     "lacrimal_sac nasolacrimal_duct",
   ),
+  q(
+    "student",
+    "eye",
+    "how the eye focuses near and far",
+    "eye_focus",
+    "lens ciliary_body zonule",
+  ),
+  q(
+    "student",
+    "eye",
+    "what the ciliary muscle does",
+    "eye_focus",
+    "ciliary_body lens",
+  ),
+  q(
+    "patient",
+    "eye",
+    "how the lens changes shape to see up close",
+    "eye_focus",
+    "lens",
+  ),
+  q(
+    "patient",
+    "eye",
+    "why the pupil gets smaller in bright light",
+    "eye_pupil",
+    "pupil iris",
+  ),
+  q(
+    "student",
+    "eye",
+    "what the pupil does in the dark",
+    "eye_pupil",
+    "pupil iris",
+  ),
   // ----- Brain, cord and nerves
   q(
     "student",

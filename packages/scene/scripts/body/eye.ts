@@ -482,6 +482,46 @@ export const SYSTEM: System = {
       },
     });
     figures.push({
+      name: "eye_focus",
+      spec: {
+        title:
+          "How the eye focuses, near and far, cut through its middle: the ciliary muscle, the fibers and the lens changing shape",
+        view: "left",
+        glb: HRA_EYE,
+        width: 1000,
+        clip: { parts: ["cornea", "lens", "ciliary_body"], margin: 2.5 },
+        // Cut faces alone, of what would fill the gap the fibers cross
+        // from its far side: the muscle would seem to hold the lens.
+        cut: {
+          parts: front,
+          at: 0.5,
+          edge: ["ciliary_body", "choroid", "retina"],
+        },
+        motion: "eye_focus",
+        parts: frontParts.map((p) =>
+          p.key === "zonule" ? { ...p, system: "zonule" } : p,
+        ),
+        lacks: ["the pupil narrowing, as it does when the eye looks near"],
+      },
+    });
+    figures.push({
+      name: "eye_pupil",
+      spec: {
+        title:
+          "The pupil in bright light and in the dark, from the front: the iris opens and closes it",
+        view: "front",
+        glb: HRA_EYE,
+        width: 1000,
+        clip: { parts: ["sclera"], margin: 1 },
+        motion: "pupil_opens",
+        parts: await hraParts(ctx, hra, ["iris", "pupil", "limbus", "sclera"]),
+        lacks: [
+          "the iris's two muscles, the ring that closes the pupil and the spokes that open it",
+          "the eyelids",
+        ],
+      },
+    });
+    figures.push({
       name: "eye_angle",
       spec: {
         title:
@@ -534,7 +574,6 @@ export const SYSTEM: System = {
       "the Atlas's right eye is its left's mirror; its figures draw the left",
     ],
     [/check ligament/, "thin bands round the muscles, hidden behind them"],
-    [/pupil/, "the hole in the iris, drawn by the iris round it"],
   ],
   unnamed: { trabecular_meshwork: "FMA has no trabecular meshwork" },
 };

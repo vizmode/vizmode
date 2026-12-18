@@ -37,7 +37,13 @@ export interface FigureDrawing {
 }
 
 /** What drives a figure that moves: the prop that counts it. */
-export type MotionProp = "heartbeat" | "breath" | "swallow" | "bend";
+export type MotionProp =
+  | "heartbeat"
+  | "breath"
+  | "swallow"
+  | "bend"
+  | "focus"
+  | "pupil";
 
 /**
  * How each motion is asked for, and the words that find it, each in its
@@ -59,6 +65,14 @@ export const FIGURE_MOTIONS: Readonly<
     "bend",
     "bend bends bending bent flex flexes flexing flexion straighten straightens straightening",
   ],
+  focus: [
+    "focus",
+    "focus focuses focused focusing accommodate accommodates accommodation near far",
+  ],
+  pupil: [
+    "pupil",
+    "dilate dilates dilated dilating dilation constrict constricts constricted constricting constriction",
+  ],
 };
 
 /** What to search for, to find the figures each moves. */
@@ -67,6 +81,8 @@ export const MOTION_SEARCH: Readonly<Record<MotionProp, string>> = {
   breath: "breathing",
   swallow: "peristalsis",
   bend: "knee bends",
+  focus: "eye focuses",
+  pupil: "pupil dilates",
 };
 
 /** What moves a figure, if anything does: every side of it alike. */

@@ -12,6 +12,7 @@ import { FINE, decodeLoop } from "../src/figure.ts";
 import type { FigureSide } from "./anatomy.ts";
 import { encode } from "./anatomy.ts";
 import { chestBreath } from "./breath.ts";
+import { eyeFocus, pupilOpens } from "./eye-motion.ts";
 import { chambersBeat, leftSideBeat } from "./heartbeat.ts";
 import { elbowBend, kneeBend } from "./hinge.ts";
 import { elbowMuscles } from "./muscles-bend.ts";
@@ -44,6 +45,8 @@ const MOTIONS = {
   left_side_beat: leftSideBeat,
   chest_breath: chestBreath,
   gullet_swallow: gulletSwallow,
+  eye_focus: eyeFocus,
+  pupil_opens: pupilOpens,
   elbow_bend: elbowBend,
   elbow_muscles: elbowMuscles,
   knee_bend: kneeBend,
@@ -103,25 +106,36 @@ export function pieceOf(
 }
 
 /** An outline with a point at least every `by` pixels. */
-export const denser = (loop: readonly Pt[], by: number): Pt[] =>
+export const denser = (
+  loop: readonly Pt[],
+  by: number,
+  stays?: (p: Pt) => boolean,
+): Pt[] =>
   loop.flatMap((a, i) => {
     const b = loop[(i + 1) % loop.length]!;
-    const n = Math.max(1, Math.ceil(dist(a, b) / by));
+    const n =
+      stays?.(a) === true && stays(b)
+        ? 1
+        : Math.max(1, Math.ceil(dist(a, b) / by));
     return Array.from({ length: n }, (_, k) => mid(a, b, k / n));
   });
 
 /**
  * A piece with a point at least every `by` pixels of its outlines: where
- * a straight edge has none, a warp has nothing there to bend.
+ * a straight edge has none, a warp has nothing there to bend. An edge
+ * between two points that stay is left as it is.
  */
-export function bendable(piece: MovingPiece, by: number): MovingPiece {
+export function bendable(
+  piece: MovingPiece,
+  by: number,
+  stays?: (p: Pt) => boolean,
+): MovingPiece {
   const dense = (loops: readonly string[]) =>
     loops.map((enc) =>
       encode(
-        denser(decodeLoop(enc) as Pt[], by).map(([x, y]): [number, number] => [
-          x,
-          y,
-        ]),
+        denser(decodeLoop(enc) as Pt[], by, stays).map(
+          ([x, y]): [number, number] => [x, y],
+        ),
       ),
     );
   return {

@@ -1,0 +1,54 @@
+{
+  "title": "The pupil in bright light and in the dark, from the front: the iris opens and closes it",
+  "view": "front",
+  "glb": "hra-eye-male-left/3d-vh-m-eye-l.glb",
+  "width": 1000,
+  "clip": {
+    "parts": ["sclera"],
+    "margin": 1
+  },
+  "motion": "pupil_opens",
+  "parts": [
+    {
+      "key": "iris",
+      "name": "Iris",
+      "system": "iris",
+      "nodes": ["VH_M_iris_L"],
+      "fma": ["FMA58237"]
+    },
+    {
+      "key": "pupil",
+      "name": "Pupil",
+      "system": "pupil",
+      "nodes": ["VH_M_pupil_L"],
+      "fma": ["FMA58254"]
+    },
+    {
+      "key": "limbus",
+      "name": "Limbus (where the cornea meets the white)",
+      "system": "sclera",
+      "nodes": ["VH_M_corneo_scleral_junction_L"],
+      "fma": ["FMA58344"]
+    },
+    {
+      "key": "sclera",
+      "name": "Sclera (the white)",
+      "system": "sclera",
+      "nodes": ["VH_M_sclera_L"],
+      "fma": ["FMA58272"]
+    }
+  ],
+  "lacks": [
+    "the iris's two muscles, the ring that closes the pupil and the spokes that open it",
+    "the eyelids"
+  ],
+  "regions": ["head"],
+  "systems": ["sensory", "nervous"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

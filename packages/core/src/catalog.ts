@@ -1428,7 +1428,12 @@ function namedShare(
     ...q.words.flatMap((group) => wordsOf(group[0] ?? "")),
     ...(q.places ?? []),
   ];
-  if (!own.every((o) => asked.some((a) => names(o, a)))) {
+  // An act in its name is met by any form of it: the eye's focus, by "how
+  // the eye focuses".
+  const acts = wordsOf(columns(e).motions);
+  const meant = (o: string) =>
+    asked.some((a) => names(o, a) || (acts.includes(o) && acts.includes(a)));
+  if (!own.every(meant)) {
     return partsShare(e, named);
   }
   const others = q.words.filter(
@@ -1769,6 +1774,16 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
   // Every animal moves, and few of the body's figures do.
   if (q.moves === true && e.kind !== "species" && e.motions !== undefined) {
     score += WEIGHTS.places;
+  }
+  // Of two figures that answer alike, one that moves is for what is asked
+  // of its motion: what a cataract is, by the eye held still.
+  if (
+    q.moves !== true &&
+    e.use === undefined &&
+    e.motions !== undefined &&
+    !q.words.some((g) => g.some((alt) => words.motions.includes(alt)))
+  ) {
+    score -= 0.5;
   }
   if (q.ofParts === true && e.use === undefined) {
     // The figure that shows the most of them, as a plural's does. A

@@ -108,7 +108,7 @@ void suite("what people ask of the anatomy figures", () => {
   // in the notebook's table.
   void test("answers them as the notebook's table says", async () => {
     assert.deepEqual(await table(QUESTIONS), {
-      found: 151,
+      found: 156,
       "other first": 10,
       "no part": 5,
       "not drawn": 7,
@@ -208,6 +208,10 @@ void suite("what people ask of the anatomy figures", () => {
       ["how the elbow bends", "elbow_hinge"],
       ["how do muscles move bones", "elbow_muscles"],
       ["why muscles work in pairs", "elbow_muscles"],
+      ["how the eye focuses", "eye_focus"],
+      ["how the eye focuses near and far", "eye_focus"],
+      ["what the ciliary muscle does", "eye_focus"],
+      ["why the pupil gets smaller in bright light", "eye_pupil"],
     ]) {
       assert.equal((await first(query!))?.name, name, query);
     }

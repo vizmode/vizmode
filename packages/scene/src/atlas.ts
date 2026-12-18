@@ -164,6 +164,9 @@ export const SYSTEMS: Readonly<Record<string, string>> = {
   cornea: "#cfe6f2",
   humor: "#e3eff4",
   iris: "#5f86b5",
+  pupil: "#14161a",
+  // The fibers that hold the lens, where they are what is shown.
+  zonule: "#7d4fb0",
   lens: "#f3e7bd",
   choroid: "#7d3b34",
   retina: "#e8907a",
@@ -349,6 +352,8 @@ const props = z.object({
   breath: z.number().default(0),
   swallow: z.number().default(0),
   bend: z.number().default(0),
+  focus: z.number().default(0),
+  pupil: z.number().default(0),
 });
 
 type Props = z.infer<typeof props>;
@@ -624,7 +629,7 @@ function draw(p: Props, ctx: RenderContext): Element[] {
 }
 
 export const Anatomy = component({
-  describe: `The body, from real anatomy. Each part is shaded and outlined in its system's color (muscle and arteries red, veins blue, coronary arteries orange), size units wide, its middle at "at". figure names a figure by its name, as scene_library {"assets": "…"} finds them, with their parts. highlight draws the parts it names in full and fades the rest; hide leaves parts out; colors gives a part another color. Its parts are keyed, so "heart.left_coronary_artery" can be labeled with Callouts, focused and pulsed. side, "right" or "left", picks the body's side of a figure drawn for each, as a knee, a hand or a foot, each from that side's own anatomy; the right unless said. heartbeat moves a heart that beats ("heart_chambers", "heart_left_side"), four counts a beat: 0 filling, 1 the atria have squeezed, 2 every valve shut, 3 the ventricles have squeezed, 4 as at 0. breath moves the chest ("chest_inside"), two counts a breath: 0 out, 1 the deepest breath in, 2 out again. swallow sends food down the gullet ("esophagus", "digestive_system"), four counts a swallow: 1 in at the top, 2 halfway, 3 at the stomach, 4 in it. bend bends a joint ("knee_hinge", "elbow_hinge", and "elbow_muscles" with the muscles that pull it): 0 hanging, 1 at a right angle, 2 as far as it goes. A story that draws a figure credits its sources (BodyParts3D, © DBCLS, or the Human Reference Atlas; CC BY 4.0) by itself.`,
+  describe: `The body, from real anatomy. Each part is shaded and outlined in its system's color (muscle and arteries red, veins blue, coronary arteries orange), size units wide, its middle at "at". figure names a figure by its name, as scene_library {"assets": "…"} finds them, with their parts. highlight draws the parts it names in full and fades the rest; hide leaves parts out; colors gives a part another color. Its parts are keyed, so "heart.left_coronary_artery" can be labeled with Callouts, focused and pulsed. side, "right" or "left", picks the body's side of a figure drawn for each, as a knee, a hand or a foot, each from that side's own anatomy; the right unless said. heartbeat moves a heart that beats ("heart_chambers", "heart_left_side"), four counts a beat: 0 filling, 1 the atria have squeezed, 2 every valve shut, 3 the ventricles have squeezed, 4 as at 0. breath moves the chest ("chest_inside"), two counts a breath: 0 out, 1 the deepest breath in, 2 out again. swallow sends food down the gullet ("esophagus", "digestive_system"), four counts a swallow: 1 in at the top, 2 halfway, 3 at the stomach, 4 in it. bend bends a joint ("knee_hinge", "elbow_hinge", and "elbow_muscles" with the muscles that pull it): 0 hanging, 1 at a right angle, 2 as far as it goes. focus turns an eye from far to near ("eye_focus"): 0 far, 1 the ciliary muscle tight and the fibers slack, 2 near, the lens round. pupil opens one ("eye_pupil"): 0 in bright light, 1 in the dark. A story that draws a figure credits its sources (BodyParts3D, © DBCLS, or the Human Reference Atlas; CC BY 4.0) by itself.`,
   props,
   render: (p: Props, ctx) => draw(p, ctx),
   // Asked only once the figure has drawn, so it has come; a figure that

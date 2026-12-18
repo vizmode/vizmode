@@ -1,5 +1,5 @@
 {
-  "code": "59c4b939ecf985d4",
+  "code": "e5bf4886f403ba54",
   "figures": {
     "abdominal_arteries": "5586a29b8f048a07",
     "abdominal_muscles": "9d3607c351bb3e52",
@@ -58,11 +58,13 @@
     "elbow_side": "1ea9c5c2bbc1f53c",
     "esophagus": "88702963261c0f18",
     "eye_angle": "baeba2041c43a33e",
+    "eye_focus": "daddc9664f654b10",
     "eye_front_inside": "e1f5668a49868443",
     "eye_inside": "12f5927333424afb",
     "eye_muscles": "f286a9a4b5f8f5ea",
     "eye_muscles_side": "72e8005568d2a458",
     "eye_nerves": "a0e8b8cf3b498d84",
+    "eye_pupil": "e8835bde9f7799ca",
     "female_reproductive": "652c0031af43e44a",
     "female_reproductive_side": "c1999befb0e2dcc3",
     "finger_tendons": "71b46b956353fb80",
