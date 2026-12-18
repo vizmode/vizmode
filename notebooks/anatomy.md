@@ -1832,7 +1832,7 @@ The sources are in the table of "where the missing structures could come from". 
 **What each rests on.**
 
 - **The soft center** is 46% of the disk's outline, the share the Atlas's nucleus has of its disk in `disk_inside`, taken from the edge in, so the ring round it is as thick on every side.
-- **The herniation** goes out behind and to the side, where the ring is thinnest and nine in ten or more go, and ends on the root that crosses there, L5's at the L4-L5 disk. How far it goes is a drawing's choice. It is the one figure here of something gone wrong, and its title says so.
+- **The herniation** goes out behind and to the side, where the ring is thinnest and nine in ten or more go, and ends on the root that crosses there, L5's at the L4-L5 disk. How far the disk bulges is a drawing choice, not a measurement. It is the one figure here of something gone wrong, and its title says so.
 - **The rectus** runs from the pubic crest to the fifth to seventh ribs' cartilages beside the linea alba, broader above, on the front of the belly wall's own mesh. Its bands are at the navel, level with the disk under L3, at the breastbone's tip, and midway. The sheet over it is taken away.
 - **The capsule** goes from the shoulder blade's neck, just behind the socket's rim, to the arm bone's neck, a centimeter past it on the inner side, and hangs loose below. Between, it lies on the ball, found from the bone by least squares.
 - **The pleura's** two layers touch in a healthy chest, so they are one line, and it says it is drawn thicker than it is.
@@ -1850,3 +1850,68 @@ The sources are in the table of "where the missing structures could come from". 
 | not drawn                                           |      7 |     7 |                1 |     1 |
 
 The fifth, a collapsed lung, finds `lungs` first and `lungs_inside`, which has the pleura, second: by its word "lung" the whole lungs are the better match. "Pneumothorax" and "pleurisy" find `lungs_inside` alone. The five left without a part are the five that need a source.
+
+## 2026-12-18: figures that move, and a heart that beats (#240)
+
+A figure can move now. Its asset holds how, beside its drawing, and a prop counts it: `heartbeat`, four counts a beat, on `heart_chambers` and on a new figure, `heart_left_side`.
+
+**A motion is a few handles and where they go.** At rest the figure draws its own parts, the same marks as before to the byte, at no count and at every count it comes round to. Between them it draws its parts in pieces, each whole, so a wall is there when a valve moves off it. Each piece follows a warp (`src/figure-motion.ts`): two handles carry and turn it, and three or more bend it by the thin-plate spline, the smoothest map that takes each handle exactly where it goes. One warp carries all the heart's muscle, so its chambers never part. The generator finds the handles on the drawing's own outlines (`scripts/motion.ts`, `scripts/heartbeat.ts`), and nothing is drawn by hand. A frame holds still: it is the resting figure's, and a test draws each motion through and finds it within.
+
+**Nothing is drawn again for what has not moved.** The component already kept its outlines from frame to frame. A profile had seemed to say otherwise, 40 to 130 ms a frame, but nearly all of that was the check of contrast that an author's frame has and the player's does not. Without it a still figure takes under 1 ms of CPU. A moving one keeps each piece whose handles have not moved.
+
+### The valves, proved first
+
+The question was whether our own outlines have leaflets that can shut.
+
+| valve | where | does it swing? |
+| --- | --- | --- |
+| mitral and tricuspid | the Atlas's, in `heart_chambers` | Yes. Each is cut as two leaflets with a hinge and a free edge, and a curtain behind. The two leaflets together are 9 to 11% shorter than the way across their ring, so the ring narrows by as much as they need |
+| mitral | BodyParts3D's, in `heart_left_side` | Yes, its cords with it: they run to the papillary muscles at every count |
+| aortic | BodyParts3D's, in `heart_left_side` | Yes. The cut crosses two of its three cusps, modeled shut, as two pockets that meet. Each folds back against the wall behind it |
+| aortic and pulmonary | the Atlas's | No. Its cusps are modeled short of meeting, by about 5 mm, and shutting them would take half as much leaflet again |
+| all four | `heart_valves`, from above | No. They are drawn shut, all four at once, which is no moment of filling, so it has no `heartbeat` |
+
+So no figure shows all four valves move. `heart_chambers` shows both sides at once, and its cut passes the arteries' valves by; `heart_left_side` shows the two valves of one side take turns. It leaves out the aortic valve's third cusp, which lies behind the cut: drawn face on, it filled the open valve and read as a plug. It says so in `lacks`.
+
+### The four counts
+
+0, the ventricles filling, as the figure was always drawn; 1, the atria have squeezed; 2, every valve shut, the ventricles tightening; 3, the ventricles have squeezed, the arteries' valves open; 4, as at 0. The valves into the ventricles are shut by 1.8, and the aortic valve begins to open after 2. It is shut again by 3.4, and only then do the others open. `figure-motion.test.ts` measures this on the outlines drawn, not on what the generator asked for: each chamber's room, and the gap between each valve's leaflets.
+
+| what | how much | from |
+| --- | --- | --- |
+| the order of events | above | read: OpenStax, Anatomy and Physiology 2e, 19.3 |
+| the squeeze of the atria adds | 20 to 30% of the filling; drawn as a cavity 7.5% wider, which 20 to 30% of a 70 mL beat on 110 mL is, at one length | read: the same. The width is worked out |
+| the left ventricle's cavity narrows | 33%: 48.3 to 32.4 mm, in 159 healthy adults | read: Nemes and others, Quant Imaging Med Surg 2024, 10.21037/qims-24-630 |
+| the rings narrow | 32% for the mitral, 21% for the tricuspid; in `heart_left_side` 38%, which its leaflets need to meet | read: the same |
+| they narrow as the valves shut, before the squeeze | | read, for the mitral: Kwan and others, J Korean Med Sci 2009, 24(2), "generally accepted" that it narrows before systole. In their 13 healthy people its area then grows 19% by the end of it, which is not drawn. Judged for the tricuspid |
+| the shut leaflets meet near the ring, and hold there | 3.4 to 4.5 mm below it | read: 7 ± 2 mm at most in healthy men and 6 ± 2 in women, for the tricuspid, in 254 adults (Front Cardiovasc Med 2022, 10.3389/fcvm.2022.1011931). That it holds through the squeeze was seen only in a search's excerpt (Am J Physiol Heart 2018, PMC6459314), for the mitral |
+| what the narrower ring leaves spare of them lies face to face | 3.6 and 5.2 mm of them | the length is what our leaflets have left over. Read: 8 ± 2 mm in men and 7 ± 2 in women, the same 254 adults |
+| the ventricles round as their valves shut | by 13.5% on the left, 1.5% on the right | worked out: what the narrower rings take, the walls give back, since no blood can leave |
+| the mitral ring goes down | 14 mm | not opened: 14.3 mm in J Cardiovasc Magn Reson 2014, 16(S1):P22, as a search quoted it |
+| the tricuspid ring goes down, at the free wall | 22 mm | not opened: 22.1 mm, the same |
+| the heart's tip holds still | | read: Eur Heart J Cardiovasc Imaging 2023, 10.1093/ehjci/jead187, "relatively stationary" |
+| how much each wall thickens | by what keeps its muscle's volume as it shortens and its ring closes | worked out, not measured |
+| the right ventricle narrows | 30% | judged |
+| the atria narrow | 20% | judged |
+| the tip's end narrows less, and keeps its round | | judged |
+
+The counts are steps to tell it by, and not equally long: ventricles squeeze for about 270 ms and rest for about 430 at 75 beats a minute (OpenStax). The guide says so.
+
+### A shut valve has to look shut
+
+The first drawing had the leaflets' edges meet and stay met, and the valve still looked open at 3. The ring went on narrowing after they had met, and leaflets that keep their length had nowhere to go but down: they met 6.6 mm below the ring at 2 and 14 mm at 3, with blue showing between them and the curtain. The test measured only the gap between the edges. In life what is spare goes into overlap, so now it does: the leaflets meet, turn down together, and press face to face. The curtain's free edge is held behind them all along. Two more measures are tested at eleven counts from 2 to 3.3, on the outlines drawn: how far below the ring the leaflets first touch, no deeper than at 2 by more than a third of a millimeter, and what shows between them and the curtain, under half a millimeter. The first drawing fails both.
+
+### The figure, and what it needed
+
+`heart_left_side` is cut through the middles of the mitral valve and of one aortic cusp, and the heart's tip: an ultrasound's long-axis view. BodyParts3D's meshes overlap where the atrium and the ventricle lie on the aorta, and showed through inside it. A cut vessel can now say what it holds (`holds`), and within it nothing else is drawn.
+
+### Found by what it does
+
+An act's words find a figure that does it, as a species': "beat", "beats", "pump", "pumping", "systole". They are read from its motion when the index is built, and the asset has none of them. Three questions were written before it was drawn. "How the heart beats" and "the cardiac cycle" find `heart_chambers`. "How the heart pumps blood to the body" finds `arteries_veins`, the body's vessels with the heart, which is a fair answer and not the one that moves.
+
+| first answer                                        | before | after | held out, before | after |
+| --------------------------------------------------- | -----: | ----: | ---------------: | ----: |
+| found: the figure, with every part                  |    140 |   142 |               29 |    29 |
+| found, but another figure came first                |      9 |    10 |               13 |    13 |
+| drawn, but without a part the explanation points at |      5 |     5 |                2 |     2 |
+| not drawn                                           |      7 |     7 |                1 |     1 |

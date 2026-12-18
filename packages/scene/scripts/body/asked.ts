@@ -437,6 +437,7 @@ function heart(of: Draw): Figure[] {
         regions: ["thorax"],
         systems: ["cardiovascular"],
         glb: HEART,
+        motion: "chambers_beat",
         clip: { parts: walls.map((p) => p.key), margin: 5 },
         // The four-chamber view, as an ultrasound's: through the middles of
         // the valves between the chambers and the heart's apex.
@@ -451,6 +452,61 @@ function heart(of: Draw): Figure[] {
           "the aortic and pulmonary valves, which the cut passes by (heart_valves draws all four)",
           "the great vessels",
           "the valves' cords (chordae tendineae)",
+        ],
+      },
+    },
+    {
+      name: "heart_left_side",
+      spec: {
+        title:
+          "The heart's left side, cut from its atrium to the aorta: the mitral valve, and the aortic valve blood leaves by",
+        view: "front",
+        width: 1200,
+        regions: ["thorax"],
+        systems: ["cardiovascular"],
+        motion: "left_side_beat",
+        clip: { parts: ["ventricles", "left_atrium", "aorta"], margin: 5 },
+        // The long-axis view, as an ultrasound's: through the middles of
+        // the mitral valve and of one of the aortic valve's cusps, where
+        // the cut crosses two of them and they meet, and the heart's tip.
+        section: {
+          through: ["mitral_valve", "aortic_valve", "ventricles"],
+          mesh: { aortic_valve: 0 },
+        },
+        cut: {
+          parts: [
+            "aortic_valve",
+            "mitral_valve",
+            "papillary_muscles",
+            "ventricles",
+            "left_atrium",
+          ],
+          at: 0,
+          drop: ["aorta"],
+          holds: { aorta: ["aortic_valve"] },
+        },
+        parts: [
+          of("aortic_valve", "Aortic valve", "valve", [
+            "anterior cusp of aortic valve",
+            "right posterior cusp of aortic valve",
+          ]),
+          of("mitral_valve", "Mitral valve, with its cords", "valve", [
+            "posterior leaflet of mitral valve",
+            "anterior leaflet of mitral valve",
+          ]),
+          of("papillary_muscles", "Papillary muscles", "muscle", [
+            "papillary muscle of left ventricle",
+          ]),
+          of("ventricles", "Ventricles", "muscle", ["wall of ventricle"]),
+          of("left_atrium", "Left atrium", "oxygenated", [
+            "wall of left atrium",
+          ]),
+          of("aorta", "Aorta", "oxygenated", ["ascending aorta"]),
+        ],
+        lacks: [
+          "the aortic valve's third cusp, which the cut passes by (heart_valves draws all three)",
+          "the right atrium, the tricuspid valve and the pulmonary valve (heart_chambers and heart_valves draw them)",
+          "the coronary arteries",
         ],
       },
     },

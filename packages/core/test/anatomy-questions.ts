@@ -49,6 +49,27 @@ export const QUESTIONS: readonly Question[] = [
     "left_atrium right_atrium ventricles|left_ventricle",
   ),
   q(
+    "patient",
+    "heart",
+    "how the heart beats",
+    "heart_chambers heart_left_side",
+    "left_atrium left_ventricle|ventricles mitral_valve",
+  ),
+  q(
+    "student",
+    "heart",
+    "how the heart pumps blood to the body",
+    "heart_left_side",
+    "left_atrium ventricles mitral_valve aortic_valve aorta",
+  ),
+  q(
+    "medical",
+    "heart",
+    "the cardiac cycle",
+    "heart_chambers heart_left_side",
+    "left_atrium left_ventricle|ventricles mitral_valve",
+  ),
+  q(
     "student",
     "heart",
     "how the heart's valves open",

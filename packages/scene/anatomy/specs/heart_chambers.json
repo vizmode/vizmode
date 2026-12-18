@@ -5,6 +5,7 @@
   "regions": ["thorax"],
   "systems": ["cardiovascular"],
   "glb": "hra-heart/3d-vh-m-heart.glb",
+  "motion": "chambers_beat",
   "clip": {
     "parts": [
       "interventricular_septum",

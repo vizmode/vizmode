@@ -11,6 +11,7 @@ import { createHash } from "node:crypto";
 import type { Asset, AssetPart, Provenance, Side } from "../src/catalog.ts";
 import { ASSET_FORMAT, LAID, SOURCES, encodeAsset } from "../src/catalog.ts";
 import type { FigureBody, FigureDrawing } from "../src/atlas.ts";
+import type { FigureMotion } from "../src/figure.ts";
 import { textsOf } from "./bounded.ts";
 import { tooSmall } from "./shown.ts";
 
@@ -26,6 +27,7 @@ export interface OldFigure extends OldSide {
 interface OldSide {
   readonly width: number;
   readonly height: number;
+  readonly motion?: FigureMotion;
   readonly parts: readonly {
     readonly key: string;
     readonly name: string;
@@ -89,6 +91,7 @@ function drawingOf(side: OldSide): FigureDrawing {
       light: p.light,
       ...(p.section === undefined ? {} : { section: p.section }),
     })),
+    ...(side.motion === undefined ? {} : { motion: side.motion }),
   };
 }
 

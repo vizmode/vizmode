@@ -17,7 +17,13 @@
  * Pure: no Node or Worker APIs. A host gives the database (CatalogDb).
  */
 
-import { SPECIES_PROP, formOf, partShares } from "@vizmode/scene/fold";
+import {
+  FIGURE_MOTIONS,
+  SPECIES_PROP,
+  formOf,
+  motionOf,
+  partShares,
+} from "@vizmode/scene/fold";
 import type {
   Asset,
   AssetPart,
@@ -317,16 +323,20 @@ function taxonWords(asset: Asset): string | undefined {
 }
 
 /**
- * What a species' drawing can do, from a table made by drawing each in
- * every motion of its body plan: so "hopping" finds the frogs and
- * "mitosis" the cells that divide by it. Like its kinds, it is applied
+ * What a drawing can do: a species', from a table made by drawing each in
+ * every motion of its body plan, so "hopping" finds the frogs and
+ * "mitosis" the cells that divide by it; a figure's, from its motion. Like its kinds, it is applied
  * when the index is built and is never in the asset.
  */
 function motionsOf(
   asset: Asset,
 ): readonly (readonly [string, string])[] | undefined {
   const [plan, ...takes] = SPECIES_MOTIONS[asset.name] ?? [""];
-  const motions = takes.map((i) => MOTION_WORDS[plan]![i]!);
+  const moved = motionOf(asset);
+  const motions = [
+    ...takes.map((i) => MOTION_WORDS[plan]![i]!),
+    ...(moved === undefined ? [] : [FIGURE_MOTIONS[moved]]),
+  ];
   return motions.length === 0 ? undefined : motions;
 }
 

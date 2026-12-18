@@ -1,5 +1,5 @@
 {
-  "code": "85335b98b74026ae",
+  "code": "a4190daa4e593b5e",
   "figures": {
     "abdominal_arteries": "5586a29b8f048a07",
     "abdominal_muscles": "9d3607c351bb3e52",
@@ -77,9 +77,10 @@
     "hand_side": "b5095fcb93ab21cb",
     "heart": "36e4f912b6338394",
     "heart_back": "9b87ba61392673ad",
-    "heart_chambers": "e045773f163f1824",
+    "heart_chambers": "36a3cfab8a0ce80f",
     "heart_conduction": "d5faef66d140ec4d",
     "heart_inside": "11a8bc7ad570e2de",
+    "heart_left_side": "0a7f6dbc8cb5d6b1",
     "heart_valves": "78c4802f24d49170",
     "herniated_disk": "89021f465fa8e843",
     "hip": "2825d2f52badc318",

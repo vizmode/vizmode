@@ -34,7 +34,15 @@ import { RenderError } from "./render-error.ts";
 import type { Vec } from "./geometry.ts";
 import * as P from "./path.ts";
 import { suggest } from "./suggest.ts";
-import type { Figure, FigureDrawing } from "./figure.ts";
+import type { Pose } from "./figure-motion.ts";
+import { comeTo, posed, posesAt } from "./figure-motion.ts";
+import type {
+  Figure,
+  FigureDrawing,
+  FigurePart,
+  MotionProp,
+  MovingPiece,
+} from "./figure.ts";
 import { decodeLoop } from "./figure.ts";
 
 export type {
@@ -330,6 +338,12 @@ const props = z.object({
   hide: z.array(z.string()).optional(),
   /** A part's color in place of its system's, by key. */
   colors: z.record(z.string(), z.string()).optional(),
+  /**
+   * Counts a beating heart's beats, four counts to each: 0 filling,
+   * 1 the atria have squeezed, 2 every valve shut, 3 the ventricles have
+   * squeezed, 4 as at 0.
+   */
+  heartbeat: z.number().default(0),
 });
 
 type Props = z.infer<typeof props>;
@@ -392,6 +406,36 @@ function partsLike(key: string, keys: readonly string[]): string {
     : `${count}; those like it are ${like.slice(0, 16).join(", ")}${like.length > 16 ? `, and ${like.length - 16} more` : ""}`;
 }
 
+/** The props that move a figure, each its own figures'. */
+const MOTION_PROPS: readonly MotionProp[] = ["heartbeat"];
+
+/** What finds the figures a motion's prop moves. */
+const MOVES: Readonly<Partial<Record<MotionProp, string>>> = {
+  heartbeat: "heart beats",
+};
+
+/** A drawing's loops by the layer they are painted in. */
+type Loops = Pick<FigurePart, "d" | "section"> &
+  Partial<Pick<FigurePart, "shadow" | "light">>;
+/** And its paths. */
+type Paths = Readonly<Record<(typeof LAYERS)[number], P.Path>>;
+
+/** Each moving piece's paths, while its pose is what it was. */
+const moved = new WeakMap<
+  MovingPiece,
+  {
+    readonly pose: Pose;
+    readonly size: number;
+    readonly at: Vec;
+    readonly paths: Paths;
+  }
+>();
+
+/** No loops, for a layer a drawing hasn't. */
+const NONE: readonly string[] = [];
+
+const LAYERS = ["d", "shadow", "light", "section"] as const;
+
 function draw(p: Props, ctx: RenderContext): Element[] {
   const whole = figureOf(p.figure, ctx);
   const fig = sideOf(whole, p.side, p.figure);
@@ -409,6 +453,15 @@ function draw(p: Props, ctx: RenderContext): Element[] {
           prop,
         );
       }
+    }
+  }
+  const { motion } = fig;
+  for (const prop of MOTION_PROPS) {
+    if (p[prop] !== 0 && motion?.prop !== prop) {
+      throw new RenderError(
+        `${p.figure} has no ${prop}${motion === undefined ? "" : `; what moves it is "${motion.prop}"`}; scene_library {"assets": "${String(MOVES[prop])}"} finds a figure that does`,
+        prop,
+      );
     }
   }
   const s = p.size / fig.width;
@@ -433,11 +486,55 @@ function draw(p: Props, ctx: RenderContext): Element[] {
     shapes.set(loops, { size: p.size, at: [ax, ay], path });
     return path;
   };
+  const count = motion === undefined ? 0 : p[motion.prop];
+  const going = motion !== undefined && comeTo(motion, count) !== 0;
+  const poses = going ? posesAt(motion, count) : [];
+  const layered = (
+    of: (loops: readonly string[]) => P.Path,
+    q: Loops,
+  ): Paths => ({
+    d: of(q.d),
+    shadow: of(q.shadow ?? NONE),
+    light: of(q.light ?? NONE),
+    section: of(q.section ?? NONE),
+  });
+  /** A moving piece's paths where its warp has taken it. */
+  const posedOf = (q: MovingPiece): Paths => {
+    const pose = poses[q.warp]!;
+    const made = moved.get(q);
+    if (
+      made?.pose === pose &&
+      made.size === p.size &&
+      made.at[0] === ax &&
+      made.at[1] === ay
+    ) {
+      return made.paths;
+    }
+    const paths = layered(
+      (loops) =>
+        loops.flatMap((enc) =>
+          P.polyline(smoothLoop(posed(pose, enc)).map(place), true),
+        ),
+      q,
+    );
+    moved.set(q, { pose, size: p.size, at: [ax, ay], paths });
+    return paths;
+  };
+  /** The parts from the back forward, and the paths of each one's pieces. */
+  const drawn: { key: string; pieces: () => readonly Paths[] }[] = going
+    ? motion.parts.map(({ key, pieces }) => ({
+        key,
+        pieces: () => pieces.map(posedOf),
+      }))
+    : fig.parts.map((part) => ({
+        key: part.key,
+        pieces: () => [layered(shape, part)],
+      }));
   const hidden = new Set(p.hide ?? []);
   const lit = p.highlight === undefined ? null : new Set(p.highlight);
   const width = Math.max(0.012, p.size * 0.0028);
   const out: Element[] = [];
-  for (const part of fig.parts) {
+  for (const part of drawn) {
     if (hidden.has(part.key)) {
       continue;
     }
@@ -452,60 +549,70 @@ function draw(p: Props, ctx: RenderContext): Element[] {
       (lit?.has(part.key) === true ? undefined : FAINT[system]) ??
       (faded ? FADED : 1);
     const tones = tonesOf(base);
-    const outline = shape(part.d);
     // A body's colors are its own, as skin's are: every part keeps them
     // in every theme, its dark outline holding its edge on a light page.
     // Restated, pale tissue turns dark (bone olive, a valve black).
     const own = { trueColor: true };
     out.push(
-      group({ key: part.key, ...(opacity < 1 ? { opacity } : {}) }, [
-        path(outline, { key: "fill", ...own, fill: tones.base, stroke: null }),
-        ...(part.shadow.length === 0
-          ? []
-          : [
-              path(shape(part.shadow), {
-                key: "shadow",
-                ...own,
-                fill: tones.shade,
-                stroke: null,
-              }),
-            ]),
-        ...(part.light.length === 0
-          ? []
-          : [
-              path(shape(part.light), {
-                key: "light",
-                ...own,
-                fill: tones.lit,
-                stroke: null,
-              }),
-            ]),
-        ...(part.section === undefined || part.section.length === 0
-          ? []
-          : [
-              path(shape(part.section), {
-                key: "section",
-                ...own,
-                fill: SECTIONS[system] ?? tones.lit,
-                stroke: edgeOf(tones.base),
-                width: width * 0.6,
-              }),
-            ]),
-        path(outline, {
-          key: "outline",
-          ...own,
-          fill: null,
-          stroke: edgeOf(tones.base),
-          width,
+      group(
+        { key: part.key, ...(opacity < 1 ? { opacity } : {}) },
+        part.pieces().flatMap(({ d, shadow, light, section }, i) => {
+          const key = (name: string) => (i === 0 ? name : `${name}_${i + 1}`);
+          return [
+            path(d, {
+              key: key("fill"),
+              ...own,
+              fill: tones.base,
+              stroke: null,
+            }),
+            ...(shadow.length === 0
+              ? []
+              : [
+                  path(shadow, {
+                    key: key("shadow"),
+                    ...own,
+                    fill: tones.shade,
+                    stroke: null,
+                  }),
+                ]),
+            ...(light.length === 0
+              ? []
+              : [
+                  path(light, {
+                    key: key("light"),
+                    ...own,
+                    fill: tones.lit,
+                    stroke: null,
+                  }),
+                ]),
+            ...(section.length === 0
+              ? []
+              : [
+                  path(section, {
+                    key: key("section"),
+                    ...own,
+                    fill: SECTIONS[system] ?? tones.lit,
+                    stroke: edgeOf(tones.base),
+                    width: width * 0.6,
+                  }),
+                ]),
+            path(d, {
+              key: key("outline"),
+              ...own,
+              fill: null,
+              stroke: edgeOf(tones.base),
+              width,
+            }),
+          ];
         }),
-      ]),
+      ),
     );
   }
   return out;
 }
 
 export const Anatomy = component({
-  describe: `The body, from real anatomy. Each part is shaded and outlined in its system's color (muscle and arteries red, veins blue, coronary arteries orange), size units wide, its middle at "at". figure names a figure by its name, as scene_library {"assets": "…"} finds them, with their parts. highlight draws the parts it names in full and fades the rest; hide leaves parts out; colors gives a part another color. Its parts are keyed, so "heart.left_coronary_artery" can be labeled with Callouts, focused and pulsed. side, "right" or "left", picks the body's side of a figure drawn for each, as a knee, a hand or a foot, each from that side's own anatomy; the right unless said. A story that draws a figure credits its sources (BodyParts3D, © DBCLS, or the Human Reference Atlas; CC BY 4.0) by itself.`,
+  describe: `The body, from real anatomy. Each part is shaded and outlined in its system's color (muscle and arteries red, veins blue, coronary arteries orange), size units wide, its middle at "at". figure names a figure by its name, as scene_library {"assets": "…"} finds them, with their parts. highlight draws the parts it names in full and fades the rest; hide leaves parts out; colors gives a part another color. Its parts are keyed, so "heart.left_coronary_artery" can be labeled with Callouts, focused and pulsed. side, "right" or "left", picks the body's side of a figure drawn for each, as a knee, a hand or a foot, each from that side's own anatomy; the right unless said. heartbeat moves a heart that beats ("heart_chambers", "heart_left_side"), four counts a beat: 0 filling, 1 the atria have squeezed, 2 every valve shut, 3 the ventricles have squeezed, 4 as at 0. A story that draws a figure credits its sources (BodyParts3D, © DBCLS, or the Human Reference Atlas; CC BY 4.0) by itself.`,
   props,
   render: (p: Props, ctx) => draw(p, ctx),
   // Asked only once the figure has drawn, so it has come; a figure that

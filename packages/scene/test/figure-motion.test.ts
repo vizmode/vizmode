@@ -1,0 +1,426 @@
+/**
+ * The anatomy figures that move (src/figure-motion.ts): measured on the
+ * outlines as they are drawn at each count, never on what the generator
+ * asked for.
+ */
+
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { suite, test } from "node:test";
+import { testShaper } from "./fixtures.ts";
+import { versionOf } from "../scripts/figure-asset.ts";
+import { setAssetLoader } from "../src/catalog-load.ts";
+import { evaluateScene } from "../src/evaluate.ts";
+import { posed, posesAt } from "../src/figure-motion.ts";
+import type { Figure, FigureMotion } from "../src/figure.ts";
+import type { Vec } from "../src/geometry.ts";
+import type { Frame } from "../src/mark.ts";
+import { formatIssue, markBox } from "../src/mark.ts";
+import { STANDARD_COMPONENTS } from "../src/std.ts";
+
+const shaper = await testShaper();
+const DIR = new URL("../anatomy/", import.meta.url);
+
+const textOf = (name: string) =>
+  fs.readFileSync(new URL(`figures/${name}.json`, DIR), "utf8");
+const figure = (name: string) => JSON.parse(textOf(name)) as Figure;
+
+setAssetLoader((name, version) => {
+  for (const file of [`figures/${name}.json`, `kept/${name}/${version}.json`]) {
+    const url = new URL(file, DIR);
+    if (fs.existsSync(url)) {
+      const text = fs.readFileSync(url, "utf8");
+      if (versionOf(text) === version) {
+        return JSON.parse(text) as Figure;
+      }
+    }
+  }
+  return undefined;
+});
+
+function draw(props: Record<string, unknown>, version?: string): Frame {
+  const name = props["figure"] as string;
+  return evaluateScene(
+    {
+      name: "t",
+      nodes: [{ id: "f", use: "Anatomy", props }],
+      params: {},
+      camera: {},
+    },
+    STANDARD_COMPONENTS,
+    shaper,
+    {
+      assets: {
+        [name]: { version: version ?? versionOf(textOf(name)), sources: [] },
+      },
+    },
+  );
+}
+
+/** Every figure that moves, with its motion. */
+const MOVING = fs
+  .readdirSync(new URL("figures/", DIR))
+  .map((f) => figure(f.replace(/\.json$/, "")))
+  .flatMap((f) =>
+    f.body.motion === undefined
+      ? []
+      : [{ name: f.name, body: f.body, motion: f.body.motion }],
+  );
+
+/** A part's loops at a count, each piece's apart. */
+function piecesAt(
+  m: FigureMotion,
+  key: string,
+  count: number,
+  layer: "d" | "section" = "d",
+): Vec[][][] {
+  const poses = posesAt(m, count);
+  return m.parts
+    .find((p) => p.key === key)!
+    .pieces.map((q) =>
+      (q[layer] ?? []).map((enc) => posed(poses[q.warp]!, enc)),
+    );
+}
+
+const areaOf = (loops: readonly (readonly Vec[])[]) =>
+  Math.abs(
+    loops.reduce(
+      (sum, l) =>
+        sum +
+        l.reduce((s, [x, y], i) => {
+          const [u, v] = l[(i + 1) % l.length]!;
+          return s + (x * v - u * y) / 2;
+        }, 0),
+      0,
+    ),
+  );
+
+/** How near two outlines come, in pixels. */
+const gapOf = (a: readonly Vec[][], b: readonly Vec[][]) =>
+  Math.min(
+    ...a
+      .flat()
+      .flatMap(([x, y]) => b.flat().map(([u, v]) => Math.hypot(x - u, y - v))),
+  );
+
+void suite("a figure that moves", () => {
+  void test("is at rest the figure its parts draw, at no count and at each it comes round to", () => {
+    assert.ok(MOVING.length > 0);
+    for (const { name, motion } of MOVING) {
+      const still = draw({ figure: name }).marks;
+      const rests =
+        motion.round === true ? [0, motion.to, 3 * motion.to, -motion.to] : [0];
+      for (const count of rests) {
+        assert.deepEqual(
+          draw({ figure: name, [motion.prop]: count }).marks,
+          still,
+          `${name} at ${count}`,
+        );
+      }
+    }
+  });
+
+  void test("moves in pieces that at rest lie where its parts do", () => {
+    for (const { name, body, motion } of MOVING) {
+      assert.deepEqual(
+        motion.parts.map((p) => p.key).sort(),
+        body.parts.map((p) => p.key).sort(),
+        name,
+      );
+      const poses = posesAt(motion, 0);
+      for (const { key, pieces } of motion.parts) {
+        for (const q of pieces) {
+          for (const enc of q.d) {
+            const at = posed(poses[q.warp]!, enc);
+            const rest = posed(
+              { ...poses[q.warp]!, to: poses[q.warp]!.warp.at },
+              enc,
+            );
+            const off = Math.max(
+              ...at.map(([x, y], i) =>
+                Math.hypot(x - rest[i]![0], y - rest[i]![1]),
+              ),
+            );
+            assert.ok(off < 0.5, `${name}.${key} is ${off} pixels off`);
+          }
+        }
+      }
+    }
+  });
+
+  void test("holds its frame, and stays within it", () => {
+    for (const { name, motion } of MOVING) {
+      const boxAt = (count: number) => {
+        const f = draw({ figure: name, [motion.prop]: count });
+        assert.deepEqual(
+          f.issues.filter((i) => i.severity === "error").map(formatIssue),
+          [],
+        );
+        const boxes = f.marks.map(markBox);
+        return {
+          frame: f.nodes.get("f")!.box,
+          x0: Math.min(...boxes.map((b) => b.x0)),
+          y0: Math.min(...boxes.map((b) => b.y0)),
+          x1: Math.max(...boxes.map((b) => b.x1)),
+          y1: Math.max(...boxes.map((b) => b.y1)),
+        };
+      };
+      const still = boxAt(0);
+      for (let i = 1; i < 12; i++) {
+        const now = boxAt((motion.to * i) / 12);
+        assert.deepEqual(now.frame, still.frame);
+        const { x0, y0, x1, y1 } = still.frame;
+        assert.ok(
+          now.x0 > x0 && now.y0 > y0 && now.x1 < x1 && now.y1 < y1,
+          `${name} at ${(motion.to * i) / 12} leaves its frame`,
+        );
+      }
+    }
+  });
+
+  void test("keeps what has not moved, so nothing is drawn again for it", () => {
+    for (const { motion } of MOVING) {
+      const was = posesAt(motion, motion.to * 0.3);
+      assert.ok(posesAt(motion, motion.to * 0.3).every((p, i) => p === was[i]));
+    }
+  });
+
+  void test("is refused by a figure that has no such motion, with how to find one", () => {
+    const why = (props: Record<string, unknown>, version?: string) =>
+      draw(props, version).issues.map(formatIssue).join("\n");
+    assert.match(
+      why({ figure: "skull", heartbeat: 1 }),
+      /skull has no heartbeat; scene_library \{"assets": "heart beats"\}/,
+    );
+    // A story's pinned version drawn before it moved says so too.
+    const before = "ef5eac9f7280b206";
+    const old = { figure: "heart_chambers" };
+    assert.deepEqual(draw(old, before).marks, draw(old).marks);
+    assert.match(
+      why({ ...old, heartbeat: 1 }, before),
+      /heart_chambers has no heartbeat/,
+    );
+  });
+});
+
+void suite("a heartbeat", () => {
+  const chambers = figure("heart_chambers").body.motion!;
+  const left = figure("heart_left_side").body.motion!;
+  /**
+   * A chamber's room at a count: what its outline goes round, its cut
+   * wall left out. A vein's opening in its far wall is room too.
+   */
+  const roomOf = (m: FigureMotion, key: string) => (t: number) =>
+    Math.max(
+      ...piecesAt(m, key, t)
+        .flat()
+        .map((l) => areaOf([l])),
+    ) - areaOf(piecesAt(m, key, t, "section").flat());
+  /** How far apart a valve's two cut leaflets are: its last two pieces. */
+  const apart =
+    (m: FigureMotion, key: string, layer: "d" | "section" = "d") =>
+    (t: number) => {
+      const [a, b] = piecesAt(m, key, t, layer).slice(-2);
+      return gapOf(a!, b!);
+    };
+  const tricuspid = apart(chambers, "tricuspid_valve");
+  const mitral = apart(chambers, "mitral_valve");
+  // By their cuts alone: their cords cross behind.
+  const mitralCut = apart(left, "mitral_valve", "section");
+  const aortic = apart(left, "aortic_valve");
+  const times = Array.from({ length: 41 }, (_, i) => i / 10);
+  /** The first count a thing holds at, and the last. */
+  const span = (is: (t: number) => boolean) => {
+    const at = times.filter(is);
+    return [at[0]!, at.at(-1)!] as const;
+  };
+  // Shut is edges that touch: nearer than an outline is wide.
+  const SHUT = 9;
+
+  void test("squeezes the atria first, then the ventricles, both sides together", () => {
+    for (const side of ["left", "right"]) {
+      const atrium = roomOf(chambers, `${side}_atrium`);
+      const ventricle = roomOf(chambers, `${side}_ventricle`);
+      assert.ok(atrium(1) < 0.9 * atrium(0), `${side} atrium`);
+      // The ventricles have not begun by then: they are filled by it.
+      assert.ok(ventricle(1) > ventricle(0), `${side} ventricle fills`);
+      assert.ok(ventricle(2) > ventricle(0));
+      // With every valve shut none leaves: as full at 2 as the atria left it.
+      assert.ok(
+        Math.abs(ventricle(2) / ventricle(1) - 1) < 0.02,
+        `${side} ventricle holds`,
+      );
+      assert.ok(ventricle(3) < 0.75 * ventricle(2), `${side} ventricle`);
+      // And the atria fill again as the ventricles empty.
+      assert.ok(atrium(3) > atrium(1));
+    }
+    // Step for step, the two sides are as far through it as each other.
+    const through = (key: string, t: number) => {
+      const room = roomOf(chambers, key);
+      return (room(2) - room(t)) / (room(2) - room(3));
+    };
+    for (const t of [2.2, 2.4, 2.6, 2.8, 3.5, 3.7]) {
+      const [l, r] = ["left_ventricle", "right_ventricle"].map((k) =>
+        through(k, t),
+      );
+      assert.ok(Math.abs(l! - r!) < 0.12, `at ${t}: ${l} and ${r}`);
+    }
+  });
+
+  void test("shuts the valves between the chambers before it opens those to the arteries", () => {
+    for (const gap of [tricuspid, mitral, mitralCut]) {
+      assert.ok(gap(0) > 3 * SHUT, `open while filling, ${gap(0)}`);
+      assert.ok(gap(1) > 3 * SHUT);
+      for (const t of [2, 2.2, 2.5, 3, 3.3]) {
+        assert.ok(gap(t) < SHUT, `shut at ${t}, ${gap(t)}`);
+      }
+    }
+    const [shut] = span((t) => mitralCut(t) < SHUT);
+    const [open, last] = span((t) => aortic(t) > SHUT);
+    assert.ok(shut <= 2 && open > 2, `${shut}, then ${open}`);
+    assert.ok(aortic(3) > 6 * SHUT, "wide open once they have squeezed");
+    // And back: the artery's shuts before the other opens.
+    const [, until] = span((t) => mitralCut(t) < SHUT);
+    assert.ok(last < 3.5 && until >= last, `${last}, then ${until}`);
+    // No two valves of one side are ever open at once.
+    for (const t of times) {
+      assert.ok(
+        Math.min(aortic(t), mitralCut(t)) < SHUT,
+        `both are open at ${t}`,
+      );
+    }
+  });
+
+  /** Where a line down the figure at `x` crosses a piece's outlines. */
+  const crossings = (loops: readonly (readonly Vec[])[], x: number) =>
+    loops.flatMap((l) =>
+      l.flatMap(([ax, ay], i) => {
+        const [bx, by] = l[(i + 1) % l.length]!;
+        return ax > x === bx > x
+          ? []
+          : [ay + ((by - ay) * (x - ax)) / (bx - ax)];
+      }),
+    );
+  /** Half a millimeter: less than two outlines drawn side by side. */
+  const HAIR = 5;
+  /** Counts at which the valves into the ventricles hold. */
+  const HELD = [2.1, 2.25, 2.4, 2.5, 2.6, 2.75, 2.9, 3, 3.15, 3.3];
+
+  /**
+   * How far below its ring a valve's leaflets first meet: the highest
+   * place they touch, from the line between their hinges, the ends of them
+   * farthest from each other.
+   */
+  const meetsBelow = (m: FigureMotion, t: number, layer: "d" | "section") => {
+    const two = piecesAt(m, "mitral_valve", t, layer);
+    return depthOf(two.slice(-2).map((p) => denseOf(p[0]!)));
+  };
+  const denseOf = (l: readonly Vec[]) =>
+    l.flatMap((p, i): Vec[] => {
+      const q = l[(i + 1) % l.length]!;
+      const n = Math.max(
+        1,
+        Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 3),
+      );
+      return Array.from({ length: n }, (_, k) => [
+        p[0] + ((q[0] - p[0]) * k) / n,
+        p[1] + ((q[1] - p[1]) * k) / n,
+      ]);
+    });
+  const depthOf = (two: readonly Vec[][]) => {
+    const [a, b] = two.toSorted(
+      (p, q) => Math.min(...p.map(([x]) => x)) - Math.min(...q.map(([x]) => x)),
+    ) as [Vec[], Vec[]];
+    const p = a.reduce((u, v) => (v[0] < u[0] ? v : u));
+    const q = b.reduce((u, v) => (v[0] > u[0] ? v : u));
+    const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    const below = ([x, y]: Vec) =>
+      ((q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0])) / long;
+    const touching = a.filter((u) =>
+      b.some((v) => Math.hypot(u[0] - v[0], u[1] - v[1]) < SHUT),
+    );
+    return Math.min(...touching.map(below));
+  };
+
+  void test("keeps the shut leaflets meeting near their ring as it narrows", () => {
+    const depth = (key: string, t: number) =>
+      depthOf(
+        piecesAt(chambers, key, t)
+          .slice(-2)
+          .map((p) => denseOf(p[0]!)),
+      );
+    for (const key of ["tricuspid_valve", "mitral_valve"]) {
+      for (const t of HELD) {
+        const [then, now] = [depth(key, 2), depth(key, t)];
+        assert.ok(now < then + 3, `${key} at ${t}: ${now}, from ${then}`);
+      }
+    }
+    for (const t of HELD) {
+      const [then, now] = [2, t].map((c) => meetsBelow(left, c, "section"));
+      assert.ok(now! < then! + 3, `the left side's at ${t}: ${now}, ${then}`);
+    }
+  });
+
+  void test("lets nothing show between a shut valve's leaflets and the curtain behind", () => {
+    for (const key of ["tricuspid_valve", "mitral_valve"]) {
+      for (const t of [2, ...HELD]) {
+        // The curtain is drawn first, behind the leaflets.
+        const pieces = piecesAt(chambers, key, t);
+        const xs = pieces.flat(2).map(([x]) => x);
+        for (let x = Math.min(...xs) + 4; x < Math.max(...xs) - 4; x += 3) {
+          // What of this line each piece covers, from the top down.
+          const runs = pieces
+            .flatMap((loops, piece) => {
+              const ys = crossings(loops, x).toSorted((a, b) => a - b);
+              return ys.flatMap((from, i) =>
+                i % 2 === 0 ? [{ from, to: ys[i + 1]!, piece }] : [],
+              );
+            })
+            .toSorted((a, b) => a.from - b.from);
+          let last = runs[0]!;
+          for (const run of runs) {
+            if ((run.piece === 0) !== (last.piece === 0)) {
+              const gap = run.from - last.to;
+              assert.ok(
+                gap < HAIR,
+                `${key} at ${t} shows ${gap} pixels through at ${x}`,
+              );
+            }
+            if (run.to > last.to) last = run;
+          }
+        }
+      }
+    }
+  });
+
+  void test("shuts the mitral and the tricuspid valve together", () => {
+    const shut = [tricuspid, mitral].map(
+      (gap) => span((t) => gap(t) < SHUT)[0],
+    );
+    assert.ok(Math.abs(shut[0]! - shut[1]!) <= 0.2, shut.join(" and "));
+  });
+
+  void test("thickens the wall that squeezes, and loses none of it", () => {
+    const wall = (t: number) =>
+      areaOf(piecesAt(chambers, "left_ventricle", t, "section").flat());
+    // A cut wall keeps its area but for what its ring's shrinking adds.
+    assert.ok(wall(3) > 0.9 * wall(2) && wall(3) < 1.25 * wall(2));
+  });
+
+  void test("carries the valves' floor toward a tip that holds still", () => {
+    const lowest = (t: number) =>
+      Math.max(
+        ...piecesAt(chambers, "left_ventricle", t, "section")
+          .flat(2)
+          .map(([, y]) => y),
+      );
+    assert.ok(Math.abs(lowest(3) - lowest(2)) < 25);
+    const floor = (t: number) => {
+      const ys = piecesAt(chambers, "mitral_valve", t)
+        .flat(2)
+        .map(([, y]) => y);
+      return Math.min(...ys);
+    };
+    assert.ok(floor(3) - floor(2) > 100);
+  });
+});

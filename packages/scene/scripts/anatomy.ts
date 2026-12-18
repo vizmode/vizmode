@@ -42,6 +42,8 @@ import type { Course, JoinedRun } from "./course.ts";
 import { joined, stopped, tubeOf } from "./course.ts";
 import { coreOf, gapIn, partedAt, rimOf, sleeveOf } from "./bounded.ts";
 import { recordDrawn } from "./drawn.ts";
+import type { Layer, MotionName } from "./motion.ts";
+import { motionOf } from "./motion.ts";
 import { figureAsset } from "./figure-asset.ts";
 import {
   artCells,
@@ -55,6 +57,7 @@ import {
 } from "./illustration.ts";
 import { successor, writeSuccessor } from "./published.ts";
 import { LEAST_SHARE } from "./shown.ts";
+import type { FigureMotion } from "../src/figure.ts";
 
 /** One part of a figure, as its spec names it. */
 export interface PartSpec {
@@ -422,6 +425,8 @@ export interface FigureSpec {
     readonly clear?: readonly Edge[];
     readonly window?: readonly [number, number, number, number];
   };
+  /** How it moves, if it does, by its motion's name (motion.ts). */
+  readonly motion?: MotionName;
   /** The image's width in pixels; 1000 unless said. */
   readonly width?: number;
   /**
@@ -472,6 +477,11 @@ export interface FigureSpec {
      * holds.
      */
     readonly edge?: readonly string[];
+    /**
+     * A dropped part that is a vessel's whole, by what it holds: within
+     * it nothing else is drawn, though the source's meshes overlap.
+     */
+    readonly holds?: Readonly<Record<string, readonly string[]>>;
   };
   /**
    * A section's own view, in place of `view`: square to the plane
@@ -482,6 +492,8 @@ export interface FigureSpec {
    */
   readonly section?: {
     readonly through: readonly [string, string, string];
+    /** The one mesh of a part whose center stands for it, by its place. */
+    readonly mesh?: Readonly<Record<string, number>>;
   };
   /**
    * Where the body's midline lies across (mm, the source's x), which
@@ -532,6 +544,10 @@ export interface FigureFile extends FigureSide {
 export interface FigureSide {
   readonly width: number;
   readonly height: number;
+  /** How long a pixel is, in millimeters, where the source says. */
+  readonly unit?: number;
+  /** How it moves, for one that does. */
+  readonly motion?: FigureMotion;
   readonly parts: readonly {
     readonly key: string;
     readonly name: string;
@@ -1720,7 +1736,15 @@ export async function drawFigure(
         `${name}: its model or cut is given by side, and needs "sides"`,
       );
     }
-    return drawSide(name, spec, data);
+    const fig = drawSide(name, spec, data);
+    return spec.motion === undefined
+      ? fig
+      : {
+          ...fig,
+          motion: motionOf(spec.motion, fig, (layer) =>
+            drawSide(name, spec, data, layer),
+          ),
+        };
   }
   const right = drawSide(name, sideOf(spec, "right"), data);
   const left = drawSide(name, sideOf(spec, "left"), data);
@@ -2065,7 +2089,12 @@ export function partsOf(
   return { parts, framing };
 }
 
-function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
+function drawSide(
+  name: string,
+  spec: FigureSpec,
+  data: string,
+  layer?: Layer,
+): FigureFile {
   const { parts: found, framing } = partsOf(name, spec, data);
   let parts: readonly PartMeshes[] = found;
 
@@ -2085,7 +2114,9 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
   const centerOf = (key: string): V => {
     const s: V = [0, 0, 0];
     let n = 0;
-    for (const m of parts.find((q) => q.spec.key === key)!.meshes) {
+    const one = spec.section?.mesh?.[key];
+    const { meshes } = parts.find((q) => q.spec.key === key)!;
+    for (const m of one === undefined ? meshes : [meshes[one]!]) {
       for (let i = 0; i < m.pos.length; i += 3) {
         s[0] += m.pos[i]!;
         s[1] += m.pos[i + 1]!;
@@ -2393,7 +2424,21 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
       return of === undefined ? [] : [[of, new Uint8Array(W * H)] as const];
     }),
   );
+  // Where the plane passes through a vessel, and how deep its far wall is.
+  const vessels = new Map(
+    Object.entries(spec.cut?.holds ?? {}).map(([key, holds]) => [
+      key,
+      {
+        holds,
+        in: new Uint8Array(W * H),
+        far: new Float64Array(W * H).fill(-Infinity),
+      },
+    ]),
+  );
   parts.forEach((part, id) => {
+    if (layer !== undefined && !layer.parts.includes(part.spec.key)) {
+      return;
+    }
     const back = part.spec.behind === true;
     const bare = part.spec.bare === true;
     const covers = whole.get(part.spec.key);
@@ -2401,6 +2446,7 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
     const label_ = back ? backLabel : bare ? bareLabel : label;
     const cut = cutKeys.has(part.spec.key);
     const dropped = dropKeys.has(part.spec.key);
+    const vessel = vessels.get(part.spec.key);
     const edged = edgeKeys.has(part.spec.key);
     const cutAt = spec.cut?.planes?.[part.spec.key] ?? cutD;
     // Inside is asked of each mesh alone: a part made of several
@@ -2408,7 +2454,8 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
     // which would cancel out a count taken over the whole part.
     const inside = cut ? new Uint8Array(W * H) : null;
     const parity = cut ? new Uint8Array(W * H) : null;
-    for (const m of part.meshes) {
+    const one = layer?.mesh?.[part.spec.key];
+    for (const m of one === undefined ? part.meshes : [part.meshes[one]!]) {
       if (parity !== null) {
         parity.fill(0);
       }
@@ -2459,7 +2506,13 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
               if (parity !== null) {
                 parity[k] = parity[k]! ^ 1;
               }
+              if (vessel !== undefined) {
+                vessel.in[k] = vessel.in[k]! ^ 1;
+              }
               continue;
+            }
+            if (vessel !== undefined) {
+              vessel.far[k] = Math.max(vessel.far[k]!, dz);
             }
             if (!edged && dz > depth_[k]!) {
               depth_[k] = dz;
@@ -2493,6 +2546,20 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
     }
   });
 
+  for (const [key, vessel] of vessels) {
+    const id = parts.findIndex((q) => q.spec.key === key);
+    const held = new Set(
+      vessel.holds.map((k) => parts.findIndex((q) => q.spec.key === k)),
+    );
+    for (let k = 0; k < W * H; k++) {
+      const is = label[k]!;
+      if (vessel.in[k] === 1 && is !== id && !held.has(is)) {
+        label[k] = id;
+        depth[k] = vessel.far[k]!;
+        face[k] = 0;
+      }
+    }
+  }
   for (let k = 0; k < W * H; k++) {
     if (bareLabel[k] !== -1) {
       label[k] = bareLabel[k]!;
@@ -2694,10 +2761,11 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
     const shadow = new Uint8Array(bw * bh);
     const light = new Uint8Array(bw * bh);
     const section = new Uint8Array(bw * bh);
+    const uncut = layer?.uncut?.includes(part.spec.key) === true;
     for (let y = y0; y <= y1; y++) {
       for (let x = x0; x <= x1; x++) {
         const k = y * W + x;
-        if (label[k] !== id) {
+        if (label[k] !== id || (uncut && face[k] === 1)) {
           continue;
         }
         const j = (y - y0) * bw + (x - x0);
@@ -2821,6 +2889,7 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
     width: W,
     height: H,
     source: spec.glb === undefined ? "bodyparts3d" : "hra",
+    unit,
     parts: out.filter((p) => p.d.length > 0),
   };
 }

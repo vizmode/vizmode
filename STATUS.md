@@ -536,6 +536,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **The questions that lacked a part, 2026-12-18** (#240; notebooks/anatomy.md): of ten, five have it. `herniated_disk`, `shoulder_capsule` and `abdominal_muscles` are new, `lungs_inside` has the pleura, and `intestines` and `pelvic_floor_muscles` the anal canal. A part whose shape follows from what bounds it can be drawn with no mesh of its own (`scripts/bounded.ts`). The tonsils, the islets, the thyroid, the parotid and the wisdom teeth each need a source, named with its size in the notebook. The measure finds 140 of 161, from 136.
 
+**Figures that move, and a heart that beats, 2026-12-18** (#240; notebooks/anatomy.md): an anatomy figure's asset can hold a motion, a few handles and where each goes, which `src/figure-motion.ts` draws; at rest its marks are the ones it always had. `heartbeat`, four counts a beat, moves `heart_chambers`, both sides at once, and the new `heart_left_side`, where the mitral valve shuts before the aortic opens. The notebook gives each number's source, or says it is judged. "How the heart beats" finds the one that beats. The measure finds 142 of 164.
+
 **Next on #240,** the body's other gaps, the most asked first (the notebook lists them all, with where to look):
 
 - **Conditions of the nerves** beyond sciatica and carpal tunnel syndrome (cubital tunnel, foot drop, a pinched root): their terms are to be checked against their ontologies.

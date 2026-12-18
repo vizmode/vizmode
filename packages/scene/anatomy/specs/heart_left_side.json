@@ -1,0 +1,88 @@
+{
+  "title": "The heart's left side, cut from its atrium to the aorta: the mitral valve, and the aortic valve blood leaves by",
+  "view": "front",
+  "width": 1200,
+  "regions": ["thorax"],
+  "systems": ["cardiovascular"],
+  "motion": "left_side_beat",
+  "clip": {
+    "parts": ["ventricles", "left_atrium", "aorta"],
+    "margin": 5
+  },
+  "section": {
+    "through": ["mitral_valve", "aortic_valve", "ventricles"],
+    "mesh": {
+      "aortic_valve": 0
+    }
+  },
+  "cut": {
+    "parts": [
+      "aortic_valve",
+      "mitral_valve",
+      "papillary_muscles",
+      "ventricles",
+      "left_atrium"
+    ],
+    "at": 0,
+    "drop": ["aorta"],
+    "holds": {
+      "aorta": ["aortic_valve"]
+    }
+  },
+  "parts": [
+    {
+      "key": "aortic_valve",
+      "name": "Aortic valve",
+      "system": "valve",
+      "elements": ["FJ2431", "FJ2435"],
+      "fma": ["FMA7252", "FMA7253"]
+    },
+    {
+      "key": "mitral_valve",
+      "name": "Mitral valve, with its cords",
+      "system": "valve",
+      "elements": ["FJ2420", "FJ2432"],
+      "fma": ["FMA7242", "FMA7243"]
+    },
+    {
+      "key": "papillary_muscles",
+      "name": "Papillary muscles",
+      "system": "muscle",
+      "elements": ["FJ2418", "FJ2429"],
+      "fma": ["FMA7265", "FMA7264"]
+    },
+    {
+      "key": "ventricles",
+      "name": "Ventricles",
+      "system": "muscle",
+      "elements": ["FJ2428"],
+      "fma": ["FMA13884"]
+    },
+    {
+      "key": "left_atrium",
+      "name": "Left atrium",
+      "system": "oxygenated",
+      "elements": ["FJ2438"],
+      "fma": ["FMA9531"]
+    },
+    {
+      "key": "aorta",
+      "name": "Aorta",
+      "system": "oxygenated",
+      "elements": ["FJ3413"],
+      "fma": ["FMA3736"]
+    }
+  ],
+  "lacks": [
+    "the aortic valve's third cusp, which the cut passes by (heart_valves draws all three)",
+    "the right atrium, the tricuspid valve and the pulmonary valve (heart_chambers and heart_valves draw them)",
+    "the coronary arteries"
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

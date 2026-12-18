@@ -32,7 +32,77 @@ export interface FigureDrawing {
   readonly width: number;
   readonly height: number;
   readonly parts: readonly FigurePart[];
+  /** How it moves, for one that does (figure-motion.ts). */
+  readonly motion?: FigureMotion;
 }
+
+/** What drives a figure that moves: the prop that counts it. */
+export type MotionProp = "heartbeat";
+
+/**
+ * How each motion is asked for, and the words that find it, each in its
+ * forms, as a species' are (species-motions.ts).
+ */
+export const FIGURE_MOTIONS: Readonly<
+  Record<MotionProp, readonly [string, string]>
+> = {
+  heartbeat: [
+    "heartbeat",
+    "beat beats beating heartbeat pump pumps pumping cardiac cycle systole diastole",
+  ],
+};
+
+/** What moves a figure, if anything does: every side of it alike. */
+export function motionOf(asset: Asset): MotionProp | undefined {
+  return asset.family === "anatomy" && asset.kind === "figure"
+    ? (asset.body as FigureDrawing).motion?.prop
+    : undefined;
+}
+
+/**
+ * How a drawing moves. Between its places it is drawn in pieces, each
+ * whole, so that what one uncovers is there; each piece follows a warp,
+ * said by where a few handles go. At rest the figure's own parts are
+ * drawn, and none of this.
+ */
+export interface FigureMotion {
+  readonly prop: MotionProp;
+  /** Where the count ends: at rest again, for one that comes round. */
+  readonly to: number;
+  readonly round?: true;
+  /** What is drawn while it moves, from the back forward. */
+  readonly parts: readonly MovingPart[];
+  readonly warps: readonly FigureWarp[];
+}
+
+/** A part while the figure moves, by the key it has at rest. */
+export interface MovingPart {
+  readonly key: string;
+  readonly pieces: readonly MovingPiece[];
+}
+
+/** A piece of a part that moves as one, its loops as at rest. */
+export interface MovingPiece {
+  /** Which of the motion's warps it follows. */
+  readonly warp: number;
+  readonly d: readonly string[];
+  readonly shadow?: readonly string[];
+  readonly light?: readonly string[];
+  readonly section?: readonly string[];
+}
+
+/**
+ * A few handles and where each goes: `at` at rest, and `to` at each of as
+ * many moments, evenly apart from the count's start to its end. Both are
+ * lists of points as a loop is encoded, in eighths of a pixel (`FINE`).
+ */
+export interface FigureWarp {
+  readonly at: string;
+  readonly to: readonly string[];
+}
+
+/** How much finer than a loop's points a warp's are. */
+export const FINE = 4;
 
 /** A part as one side draws it, by the key the figure's head names it by. */
 export interface FigurePart {
