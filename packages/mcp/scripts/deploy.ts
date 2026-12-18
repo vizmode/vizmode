@@ -83,7 +83,6 @@
 import { spawnSync } from "node:child_process";
 import dns from "node:dns/promises";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
@@ -156,21 +155,10 @@ const DEPLOY_CONFIG = "wrangler.deploy.jsonc";
 
 /**
  * The site's server-island key (production.ts's astroKeyProblem says
- * why it is fixed): the ASTRO_KEY environment variable, or the file the
- * maintainer keeps it in beside the other secrets, outside the repo.
+ * why it is fixed), from the ASTRO_KEY environment variable: the
+ * maintainer keeps it with the other secrets, outside the repo.
  */
-const ASTRO_KEY_FILE = path.join(
-  os.homedir(),
-  "<private folder>",
-);
-const astroKey =
-  process.env["ASTRO_KEY"] ??
-  (fs.existsSync(ASTRO_KEY_FILE)
-    ? fs
-        .readFileSync(ASTRO_KEY_FILE, "utf8")
-        .trim()
-        .replace(/^ASTRO_KEY=/, "")
-    : undefined);
+const astroKey = process.env["ASTRO_KEY"]?.trim();
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 /** Cloudflare's limit on a Worker's uncompressed upload. */
 const SIZE_LIMIT_KIB = 64 * 1024;

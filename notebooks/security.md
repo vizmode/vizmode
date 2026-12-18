@@ -197,7 +197,7 @@ None was critical or high. Each fix in the repository is on the branch above, wi
    - Fix: a new `echo` option. The hosted Worker passes `echo: false`, and its refusals then repeat only ElevenLabs' status code (`quota_exceeded`, `voice_not_found`). The local host keeps the whole message. Retrying depends on the HTTP status, never the words, so it is unchanged. Tested in `core/test/speech.test.ts`.
 
 7. **Informational.**
-   - No script reads production's Anthropic key. The evals and the story bench take only a key given for the run in `ANTHROPIC_API_KEY`, and refuse without one. Production's key, in `<private folder>`, pays for production's reviews and nothing else: a bench that once fell back to it spent the account to its limit, which stops production's reviews with it.
+   - No script reads production's Anthropic key. The evals and the story bench take only a key given for the run in `ANTHROPIC_API_KEY`, and refuse without one. Production's key pays for production's reviews and nothing else: a bench that once fell back to it spent the account to its limit, which stops production's reviews with it.
    - `sval`, the interpreter on the viewer's path, has one maintainer. So do `@lume/kiwi` (last published 2024-09), `sucrase`, `subset-font` and `vite-plugin-singlefile`. None looks abandoned or typo-squatted. They are worth a look at each upgrade.
 
 #### Dependencies
@@ -235,7 +235,7 @@ Read on 2026-12-08 through the API:
 **The deploy script** (`packages/mcp/scripts/deploy.ts`).
 - It writes only `wrangler.deploy.jsonc`, which is ignored.
 - It prints the commands it runs with any `*KEY*` or `*SECRET*` variable's value shown as `(hidden)`.
-- It reads `ASTRO_KEY` from the environment or from `<private folder>`, outside the repository.
+- It reads `ASTRO_KEY` from the environment only.
 - Secrets are set by hand with `wrangler secret put`, never passed on a command line.
 
 **Secrets at runtime.**

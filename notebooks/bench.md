@@ -82,7 +82,7 @@ A run writes to `~/.vizmode/bench/<run>/`: `run.json`, `results.json`, `report.m
 
 ## The first run, 2026-12-17
 
-The smoke size of the plan: the 12 dev prompts, one run, the four Claude authors at their default effort, and every story judged by all four Claude models twice, to measure the judges. The run is `<a local run>`; its `report.md` links every story (`story.html` plays it with captions) and its contact sheets. 46 of the 48 stories were written under harness 1 (32,000 output tokens a request). The other two are owed: see Fable below.
+The smoke size of the plan: the 12 dev prompts, one run, the four Claude authors at their default effort, and every story judged by all four Claude models twice, to measure the judges. The run's `report.md` links every story (`story.html` plays it with captions) and its contact sheets. 46 of the 48 stories were written under harness 1 (32,000 output tokens a request). The other two are owed: see Fable below.
 
 ### The board
 
@@ -177,7 +177,7 @@ Section 8 has the measured profile.
 | Split | Prompts | Where it lives | Who looks at its stories | Purpose |
 |---|---|---|---|---|
 | **dev** | 40 | in the repo, `packages/bench/prompts/dev.json` | anyone, freely | diagnosis and A/B runs for changes |
-| **held-out** | 40 | outside the repo, `<private folder>`, as review-eval keeps its private cases; its digest is recorded in every result | only the human audit, and only as failure modes, never as text for a guide | confirming that a change helped before it is called an improvement; watching for overfitting |
+| **held-out** | 40 | outside the repo, as review-eval keeps its private cases; its digest is recorded in every result | only the human audit, and only as failure modes, never as text for a guide | confirming that a change helped before it is called an improvement; watching for overfitting |
 | **public** (phase 3) | 60 | published with each release | everyone | the leaderboard's visible half |
 | **private** (phase 3) | 40 | never published | the maintainer's audit | the leaderboard's hidden half; a quarter rotated each release |
 

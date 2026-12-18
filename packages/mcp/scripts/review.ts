@@ -219,8 +219,7 @@
  *
  * It speaks to vizmode-mcp's review routes (src/review/review-api.ts):
  * production's, or with --local the local stack's (or --origin's),
- * with the maintainer's token from VIZMODE_REVIEW_TOKEN or, for
- * production, <private folder> The token is the
+ * with the maintainer's token from VIZMODE_REVIEW_TOKEN. The token is the
  * Worker's VIZMODE_REVIEW_TOKEN secret; nothing is reachable without it.
  * Writes need --yes. Exits 1 when a request is refused, 2 on usage.
  */
@@ -2215,23 +2214,13 @@ function shown(s: Submission): string {
 /** The local stack's vizmode-mcp, as `pnpm dev` runs it. */
 const LOCAL = "http://localhost:8787";
 
-async function tokenFor(local: boolean): Promise<string> {
+async function tokenFor(): Promise<string> {
   const given = process.env["VIZMODE_REVIEW_TOKEN"];
   if (given !== undefined && given !== "") {
     return given;
   }
-  if (!local) {
-    const file = path.join(
-      os.homedir(),
-      "<private folder>",
-    );
-    const text = await fs.readFile(file, "utf8").catch(() => "");
-    if (text.trim() !== "") {
-      return text.trim();
-    }
-  }
   console.error(
-    "vizmode review: set VIZMODE_REVIEW_TOKEN to the maintainer's token (for production, or keep it in <private folder>)",
+    "vizmode review: set VIZMODE_REVIEW_TOKEN to the maintainer's token",
   );
   process.exit(2);
 }
@@ -2258,7 +2247,7 @@ if (import.meta.main) {
   process.exitCode = await runReview(argv, {
     fetch: (url, init) => fetch(url, init),
     origin: origin.replace(/\/$/, ""),
-    token: await tokenFor(local),
+    token: await tokenFor(),
     out: (text) => process.stdout.write(text),
     err: (text) => process.stderr.write(text),
     ...(local

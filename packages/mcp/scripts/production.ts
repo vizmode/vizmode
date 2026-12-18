@@ -365,7 +365,7 @@ export function runsWorkerFirst(c: Config, path: string): boolean {
  */
 export function astroKeyProblem(key: string | undefined): string | null {
   if (key === undefined || key === "") {
-    return "ASTRO_KEY is not set: make one once with `pnpm --filter @vizmode/site exec astro create-key`, keep it in <private folder> (or the ASTRO_KEY environment variable), and use it for every deploy";
+    return "ASTRO_KEY is not set: make one once with `pnpm --filter @vizmode/site exec astro create-key`, keep it outside the repo, and give it in the ASTRO_KEY environment variable for every deploy";
   }
   if (!/^[A-Za-z0-9+/]{43}=$/.test(key)) {
     return "ASTRO_KEY is not a key `astro create-key` makes (32 bytes, base64)";

@@ -259,7 +259,7 @@ Billing is off until two secrets exist: `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_
    - **Write:** Customers, Checkout Sessions, and Refunds (an early fraud warning refunds what is left unspent).
    - **Read:** PaymentIntents, Charges, Disputes, and Radar's early fraud warnings, each the object a thin event is about, which grants reading those events too; Checkout Sessions (a discount code reads, and expires, a person's earlier Checkout); and Events, where the key's editor lists it; and Balance, whose transactions the billing audit reconciles the ledger with every day (below).
    - **Rotate it,** and the destination's signing secret, once a year, or at once if either may have leaked (Stripe's "Best practices for managing secret API keys").
-5. **Keep both secrets** in `<private folder>`, beside the others and outside the repo, as `stripe-secret-key` and `stripe-webhook-secret`. Set them here:
+5. **Keep both secrets** beside the others, outside the repo, as `stripe-secret-key` and `stripe-webhook-secret`. Set them here:
 
 ```sh
 pnpm exec wrangler secret put STRIPE_SECRET_KEY --env production      # from stripe-secret-key

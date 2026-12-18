@@ -7,7 +7,7 @@
  *         [--runs <n>] [--dry-run] [--yes]
  *
  * 1. Builds every case of eval/review-corpus.json, and of each JSON file
- *    in <private folder> (or --private), as a real story:
+ *    in the private folder --private names, outside the repo, as a real story:
  *    its pictures added and its beats committed through the local CLI
  *    (packages/host-local/src/cli.ts), in a sessions folder of its own.
  *    A private case may instead be frozen: `"frozen": "<dir>"`, relative
@@ -408,11 +408,15 @@ export function apiKey(): string | null {
   return given === undefined || given === "" ? null : given;
 }
 
-async function loadCases(privateDir: string): Promise<Case[]> {
+/** The committed cases, and the private folder's beside them when --private names one. */
+async function loadCases(privateDir: string | undefined): Promise<Case[]> {
   const corpus = JSON.parse(await fs.readFile(CORPUS, "utf8")) as {
     cases: Case[];
   };
   const cases = [...corpus.cases];
+  if (privateDir === undefined) {
+    return cases;
+  }
   const files = await fs.readdir(privateDir).catch(() => [] as string[]);
   for (const f of files.filter((x) => x.endsWith(".json")).sort()) {
     const more = JSON.parse(
@@ -558,11 +562,9 @@ async function main(): Promise<number> {
     values.only === undefined
       ? null
       : new Set(values.only.split(",").map((id) => id.trim()));
-  const cases = (
-    await loadCases(
-      values.private ?? path.join(os.homedir(), "<private folder>"),
-    )
-  ).filter((c) => only === null || only.has(c.id));
+  const cases = (await loadCases(values.private)).filter(
+    (c) => only === null || only.has(c.id),
+  );
   // VIZMODE_HOME for the CLI; it keeps sessions in its sessions/.
   const cliHome = path.join(out, "home");
   const home = path.join(cliHome, "sessions");

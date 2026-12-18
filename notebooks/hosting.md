@@ -221,7 +221,7 @@ Deployed with `pnpm --filter @vizmode/mcp deploy:production`, under the user's s
 - proxied AAAA `100::` records for `vizmode.ai` and `www`;
 - Google and GitHub OAuth apps (dev and prod);
 - a VizMode ElevenLabs account with a scoped "VizMode Prod" key, holding a copy of Elise;
-- all secrets, set with `set-production-secrets.sh` from `<private folder>`, a folder outside the repo whose README says what each file is.
+- all secrets, set with `set-production-secrets.sh` from a folder outside the repo whose README says what each file is.
 
 **What the deploy created:**
 
@@ -329,7 +329,7 @@ Merged `d48f1ca`. A report is kept until it is acknowledged and cleared, never e
 
 **Owed:**
 
-- **An R2 API token** limited to `vizmode-media`, which only the user can create. Writes in production go through a small SigV4 S3 client using its keys, kept in `<private folder>`.
+- **An R2 API token** limited to `vizmode-media`, which only the user can create. Writes in production go through a small SigV4 S3 client using its keys, kept outside the repo with the other secrets.
 - **One real `ack --yes`** against production R2, to confirm signing.
 - **The scheduled triage task itself,** to plan with the user: where it runs, and its R2 and GitHub credentials.
 
@@ -382,7 +382,7 @@ Merged `bf51a09` (`packages/site`, Astro 7.4 on Workers; `packages/ui`, the shar
 
 ### The site's first deploy (2026-12-06)
 
-The site went live at the apex. Its custom domain replaced the placeholder `AAAA 100::` record, and vizmode-auth's path routes still outrank it. `ASTRO_KEY` is a build input, not a Worker secret: it lives in `<private folder>`, which `deploy:production` reads.
+The site went live at the apex. Its custom domain replaced the placeholder `AAAA 100::` record, and vizmode-auth's path routes still outrank it. `ASTRO_KEY` is a build input, not a Worker secret: it is kept outside the repo with the other secrets, and `deploy:production` reads it from the environment.
 
 **Production showed five things no local test could:**
 
