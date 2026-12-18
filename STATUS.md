@@ -310,6 +310,7 @@ The deployed commit is not recorded in the repo. Deploys go through the gate fro
 **Sponge and Coral, 2026-12-16** (#240 step 5b; notebooks/assets.md): sponges and stony corals in two components sharing `sessile.ts`, the growth of bodies that stay in one place. A sponge from its growth form (vase, barrel, tubes, crust, branches) and its water: `flow` carries it in slowly at the pores and out fast at the osculum, `"mood": "resting"` stops it; its canal system (asconoid, syconoid, leuconoid) cut along, and its wall magnified to its cells at their sizes (pinacocytes, ostia, mesohyl, amoebocytes, spicules and spongin, choanocytes with collars and flagella in chambers). A coral from its colony's form (branching, massive, brain from a labyrinth, plate on a stalk), polyps out by night and in by day, bleached; a close view at true size, calices, septa and polyps; and one polyp cut in its corallite, from tentacles to dissepiments, its algae in the gastrodermis. Coral is a plan of its own, not a Cnidarian form, as a colony's props and an animal's would refuse each other. Ten species vetted in both themes (_Sycon_, _Leucosolenia_, giant barrel, yellow tube, breadcrumb, mermaid's glove; staghorn, grooved brain, mountainous star, table coral); guide pages figures/sponges and figures/corals. After review: a sponge's section is the side view cut through (the barrel's proportions to McMurray's measures and allometry); the brain coral's dome is traced without seams and shaded with its ridges in relief; and a colony's polyps come out over a drawing kept apart from `extend`. A close view's or a section's polyp is drawn once all the way out and posed each frame: its disc, mouth and pharynx moved and scaled, its tentacles drawn at each extension (stretched from one kept capsule until 2026-12-17), a section's bending column drawn again. Its algae keep their places on the tissue, and a brain coral's septa no longer jump as its polyps come out. A sponge is drawn once with its water as slots, kept apart from `flow` and `pump`, so a frame draws the water alone, the drawings unchanged. The manual did not change.
 
 **Marsupial, 2026-12-17** (#240 encyclopedia; notebooks/assets.md). A new plan draws a kangaroo or a koala in 3D from the side, a tube on two-bone limbs, the far legs under the belly.
+
 - A kangaroo sits back on long hind feet and a thick tail; `hop` hops it, both feet together and the tail swinging; `walk` in mood grazing walks it on five, forefeet and tail planted while the hind feet swing (O'Connor 2014).
 - A koala grips with two digits against three; it sits in a fork of a tree, sleeps, clings to a trunk or walks on the ground.
 - A female has a pouch, opening forward on a kangaroo and backward on a koala (`opening`). `joey` grows her young from a newborn on a teat to its head out and out of the pouch; `section` cuts the pouch open to its lining and teats. A joey, the lining and the teats are named only while drawn.
@@ -331,6 +332,7 @@ Taught on two new pages, figures/hoofed and figures/pinnipeds. The manual did no
 - A test holds every species' asset to its spec, to the byte. A plural in an asset search meets its own word only.
 
 **Monotreme, 2026-12-17** (#240 encyclopedia; notebooks/assets.md). A new plan draws a platypus or an echidna, the mammals that lay eggs, low on short sprawled legs, from the side or above. Both feel for prey with electroreceptors in the skin of the snout.
+
 - The platypus's bill is broad, flat and soft, its electroreceptors in rows from front to back. Its eyes and ears lie in a groove behind it.
 - Its forefeet are webbed. Mood "swimming" spreads the web past the claws, and `swim` rows the forefeet by turns. On land the web folds back and it walks on its knuckles. `sweep` swings the bill from side to side as it hunts.
 - The echidna's snout is a narrow tube. Its spines are swept back at rest and raised as mood "defensive" rolls it into a ball, and `feed` reaches its tongue out.
@@ -339,6 +341,7 @@ Taught on two new pages, figures/hoofed and figures/pinnipeds. The manual did no
 Two species are vetted in both themes: the platypus and the short-beaked echidna. The figures guide has a new page, "monotremes". The manual did not change.
 
 **Syngnathid, 2026-12-17** (#240 encyclopedia; notebooks/assets.md). A new plan draws a seahorse or a seadragon from the side, as bony rings instead of scales, with a tubular snout and no tail fin.
+
 - A seahorse stands upright with its coronet. Mood "holding" winds its prehensile tail round a stem of seagrass.
 - A seadragon lies along the water, its tail trailing. The leafy seadragon's lobes of skin hang from its spines.
 - `swim` beats the dorsal fin, a wave running down it from front to back. `strike` flicks the head up to suck in prey.
@@ -347,6 +350,7 @@ Two species are vetted in both themes: the platypus and the short-beaked echidna
 Two species are vetted in both themes: the lined seahorse and the leafy seadragon. The figures guide has a new page, "seahorses". The manual did not change.
 
 **Myriapod, 2026-12-17** (#240 encyclopedia; notebooks/assets.md). A new plan draws a centipede or a millipede as a chain of rings on many legs, from above or the side.
+
 - The centipede is flat, one pair of legs a ring, each pair a little longer, with venom claws (forcipules) under the head and long last legs trailing.
 - The millipede is a cylinder: a legless collum, three single pairs, then two pairs a ring, and a pointed telson.
 - `crawl` walks each in its own wave. A centipede's runs back along it, left and right half a step apart (retrograde, in antiphase). A millipede's runs forward from the tail, left and right together (direct, in phase).
@@ -355,6 +359,7 @@ Two species are vetted in both themes: the lined seahorse and the leafy seadrago
 Two species are vetted in both themes: the brown centipede and the white-legged snake millipede. It is taught on the insects page, now insects, spiders, scorpions, centipedes and millipedes. The manual did not change.
 
 **Sea cucumbers, 2026-12-17** (#240 encyclopedia; notebooks/assets.md, Echinoderm). Echinoderm draws a fourth form, `"form": "cucumber"`. The five ambulacra run along a soft body lying on its side, with tube feet down them, dendritic or peltate feeding tentacles, a sole and papillae. It can be calm, feeding or contracted. `crawl` creeps it, and `feed` pushes one tentacle at a time into the mouth. `eviscerate` throws out the gut and respiratory trees through the end the species uses, and they are named only then. A cut along shows the calcareous ring, the Polian vesicle, the gut looping three times, the cloaca, the respiratory trees and the gonad. Two species are vetted in both themes:
+
 - the Japanese sea cucumber, which eviscerates through the anus;
 - the orange-footed sea cucumber, which has no source for evisceration, so the prop is refused for it in words.
 
@@ -408,7 +413,9 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **One generator for the body's figures, 2026-12-17** (#240; notebooks/anatomy.md): `scripts/body.ts` makes every figure of the body but the skeleton's, each system a module of `scripts/body/`, with one census and one check. The faults that work found in the figures are corrected, 34 figures as new versions: the larynx has its epiglottis and its hyoid bone, the anal sphincter is named as it is (`torso_muscles` takes the place of `trunk_muscles`), the kidneys from behind lie under the ribs, and no joint's or limb's frame cuts a bone down its length. Drawing every figure again gives the committed files byte for byte.
 
-**Next on #240:** the mouth and throat, as swallowing needs them: no figure draws the tongue, a salivary gland, the soft palate's muscles or the pharynx's. BodyParts3D has meshes for the tongue and its muscles, the palate's and pharynx's, those that raise and lower the hyoid, the submandibular and sublingual glands, the gums and the lips. It has no parotid gland. Of the body's other gaps:
+**The mouth and throat, 2026-12-17** (#240; notebooks/anatomy.md): seven figures for swallowing and the airway closing, from BodyParts3D. `throat_inside`, the head and neck cut down the middle, is the one a lesson starts from; `throat_side`, `throat_back`, `throat_open`, `vocal_folds`, `mouth_floor` and `mouth_floor_below` show the muscles, the folds and the salivary glands. An asset can say what it lacks (`lacks`), and `scene_library` tells the author: here the parotid gland, the tonsils, the chewing muscles and all lining. A search for a part by its whole name, "hyoid bone", finds the figures that have it, whatever system they are filed under.
+
+**Next on #240,** the body's other gaps:
 
 - **Lymphatic organs:** BodyParts3D has the thymus, which no figure draws, and the spleen, which the digestive figures do. The Human Reference Atlas lists a lymph node, the palatine tonsils, the thymus and the spleen, not downloaded yet. Neither has the body's lymph vessels or its nodes in place.
 - **Meninges:** BodyParts3D has one mesh, the tentorium cerebelli; the Atlas's catalog lists none.

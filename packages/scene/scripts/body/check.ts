@@ -21,6 +21,9 @@ const RENAMED: Readonly<Record<string, string | null>> = {
   FMA32547: "Right infraspinatus",
   FMA32548: "Left infraspinatus",
   FMA62394: "Cerebral peduncle",
+  // The gums of the upper and the lower jaw.
+  FMA59763: "Maxillary gingiva",
+  FMA59764: "Mandibular gingiva",
   FMA72713: "Right hippocampus proper",
   FMA72714: "Left hippocampus proper",
   // The left ventricle's two papillary muscles are FMA's anterior and

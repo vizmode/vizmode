@@ -1,0 +1,221 @@
+{
+  "regions": ["head", "neck"],
+  "title": "The tongue, the throat's muscles and the salivary glands, from the right",
+  "view": "right",
+  "width": 1200,
+  "midline": -0.6556,
+  "systems": ["digestive", "respiratory", "muscular"],
+  "clip": {
+    "parts": [
+      "superior_pharyngeal_constrictor",
+      "stylohyoid_ligament",
+      "tongue",
+      "cricoid_cartilage",
+      "mandible"
+    ],
+    "margin": 12
+  },
+  "parts": [
+    {
+      "key": "superior_pharyngeal_constrictor",
+      "name": "Superior constrictor",
+      "system": "muscle",
+      "elements": ["FJ2759"],
+      "fma": ["FMA46631"]
+    },
+    {
+      "key": "middle_pharyngeal_constrictor",
+      "name": "Middle constrictor",
+      "system": "muscle",
+      "elements": ["FJ2754"],
+      "fma": ["FMA46633"]
+    },
+    {
+      "key": "inferior_pharyngeal_constrictor",
+      "name": "Inferior constrictor",
+      "system": "muscle",
+      "elements": ["FJ2752"],
+      "fma": ["FMA46635"]
+    },
+    {
+      "key": "stylopharyngeus",
+      "name": "Stylopharyngeus (lifts the throat)",
+      "system": "muscle",
+      "elements": ["FJ2758"],
+      "fma": ["FMA46667"]
+    },
+    {
+      "key": "tensor_veli_palatini",
+      "name": "Tensor veli palatini (tightens the soft palate)",
+      "system": "muscle",
+      "elements": ["FJ2760"],
+      "fma": ["FMA46731"]
+    },
+    {
+      "key": "levator_veli_palatini",
+      "name": "Levator veli palatini (lifts the soft palate)",
+      "system": "muscle",
+      "elements": ["FJ2753"],
+      "fma": ["FMA46728"]
+    },
+    {
+      "key": "tongue",
+      "name": "Tongue",
+      "system": "organ",
+      "elements": ["FJ2761"],
+      "fma": ["FMA54640"]
+    },
+    {
+      "key": "hyoglossus",
+      "name": "Hyoglossus (pulls the tongue down)",
+      "system": "muscle",
+      "elements": ["FJ2751"],
+      "fma": ["FMA46703"]
+    },
+    {
+      "key": "genioglossus",
+      "name": "Genioglossus (pushes the tongue forward)",
+      "system": "muscle",
+      "elements": ["FJ2750"],
+      "fma": ["FMA46698"]
+    },
+    {
+      "key": "geniohyoid",
+      "name": "Geniohyoid (pulls the hyoid bone forward)",
+      "system": "muscle",
+      "elements": ["FJ1580"],
+      "fma": ["FMA46326"]
+    },
+    {
+      "key": "mylohyoid",
+      "name": "Mylohyoid (the mouth's floor)",
+      "system": "muscle",
+      "elements": ["FJ1583"],
+      "fma": ["FMA46321"]
+    },
+    {
+      "key": "pterygomandibular_raphe",
+      "name": "Pterygomandibular raphe",
+      "system": "ligament",
+      "elements": ["FJ2756"],
+      "fma": ["FMA55619"]
+    },
+    {
+      "key": "stylohyoid_ligament",
+      "name": "Stylohyoid ligament",
+      "system": "ligament",
+      "elements": ["FJ2764"],
+      "fma": ["FMA72309"]
+    },
+    {
+      "key": "submandibular_gland",
+      "name": "Submandibular gland (salivary)",
+      "system": "gland",
+      "elements": ["FJ2768"],
+      "fma": ["FMA59802"]
+    },
+    {
+      "key": "sublingual_gland",
+      "name": "Sublingual gland (salivary)",
+      "system": "gland",
+      "elements": ["FJ2767"],
+      "fma": ["FMA59804"]
+    },
+    {
+      "key": "hyoid_bone",
+      "name": "Hyoid bone",
+      "system": "bone",
+      "elements": ["FJ2772", "FJ3201"],
+      "fma": ["FMA52749"]
+    },
+    {
+      "key": "thyroid_cartilage",
+      "name": "Thyroid cartilage (Adam's apple)",
+      "system": "cartilage",
+      "elements": ["FJ2808"],
+      "fma": ["FMA55099"]
+    },
+    {
+      "key": "cricoid_cartilage",
+      "name": "Cricoid cartilage",
+      "system": "cartilage",
+      "elements": ["FJ2440", "FJ2769"],
+      "fma": ["FMA9615"]
+    },
+    {
+      "key": "cricothyroid",
+      "name": "Cricothyroid (tightens the folds)",
+      "system": "muscle",
+      "elements": ["FJ2799", "FJ2801"],
+      "fma": ["FMA46613", "FMA46611"]
+    },
+    {
+      "key": "thyrohyoid",
+      "name": "Thyrohyoid (lifts the larynx)",
+      "system": "muscle",
+      "elements": ["FJ1599"],
+      "fma": ["FMA13352"]
+    },
+    {
+      "key": "laryngeal_membranes",
+      "name": "Larynx's membranes and ligaments",
+      "system": "ligament",
+      "elements": [
+        "FJ2771",
+        "FJ2777",
+        "FJ2789",
+        "FJ2790",
+        "FJ2794",
+        "FJ2797",
+        "FJ2804",
+        "FJ2807"
+      ],
+      "fma": [
+        "FMA55227",
+        "FMA55252",
+        "FMA55237",
+        "FMA55138",
+        "FMA55251",
+        "FMA55140",
+        "FMA55133",
+        "FMA55230"
+      ]
+    },
+    {
+      "key": "trachea",
+      "name": "Windpipe (trachea)",
+      "system": "airway",
+      "elements": ["FJ2541"],
+      "fma": ["FMA7394"]
+    },
+    {
+      "key": "esophagus",
+      "name": "Esophagus (food pipe)",
+      "system": "gut",
+      "elements": ["FJ2563"],
+      "fma": ["FMA7131"]
+    },
+    {
+      "key": "mandible",
+      "name": "Lower jaw (mandible)",
+      "system": "bone",
+      "elements": ["FJ3289"],
+      "fma": ["FMA52748"],
+      "half": "left"
+    }
+  ],
+  "lacks": [
+    "the parotid gland, the largest salivary gland",
+    "the chewing muscles",
+    "the styloglossus, which pulls the tongue back",
+    "the cheek's muscle",
+    "the near half of the jaw, taken away"
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

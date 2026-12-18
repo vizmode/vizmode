@@ -538,7 +538,7 @@ The placenta (the Atlas's full-term placenta) is not drawn: it is a pregnancy's 
 **Left out:**
 
 - the 195 left muscles;
-- 16 muscles of the larynx, pharynx, tongue and palate, inside the throat and mouth;
+- 16 muscles of the larynx, pharynx, tongue and palate, inside the throat and mouth (drawn since in the throat's figures, 2026-12-17);
 - the eye's 7, drawn with the eye;
 - 20 deep muscles hidden behind others in every figure that draws their region (the rotatores, intertransversarii, semispinalis cervicis, gemelli, obturators …). The generator now records the parts a drawing found hidden (a spec's `hidden`), and the census gives that as the reason, naming the figures.
 - **Missing from BodyParts3D 4.0 altogether:** the rectus abdominis, latissimus dorsi, internal oblique, transversus abdominis, quadratus lumborum, multifidus, the chewing muscles, and the face's but the platysma. The guide says so.
@@ -1211,3 +1211,52 @@ In those kept, the faint part is many bones, so "Skeleton" is its true name. Tho
 **Left and right, measured for the organ systems for the first time.** 141 of the heart and vessels' 210 pairs lie within 0.5 mm of their mirror at the 90th percentile, most of the arm's and leg's vessels among them; 2 of the lungs' 16, none of the kidneys' 3. So each side of an arm's or leg's vessels is drawn from its own meshes, as step 4a says, but the source's two are mostly one, mirrored.
 
 **Size:** 8,205 lines of generator, the skeleton's included, are 8,093. The organ systems' 2,632 are 1,153 of keying and 880 of data in four modules.
+
+## 2026-12-17: the mouth and throat (#240)
+
+No figure drew the tongue, a salivary gland, or a muscle of the palate or pharynx, so no lesson could show a swallow, or what shuts the airway from it. BodyParts3D has the meshes. They are a system of their own in the generator, `scripts/body/throat.ts`, and seven figures.
+
+**Which views, and why.** Each shows something no other can.
+
+| figure              | view                                | what only it shows                                                                                                                                        |
+| ------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `throat_inside`     | cut down the midline, from the left | **The swallowing view.** The way food and air share, and where it parts: tongue, palate, epiglottis, the larynx and windpipe before, the esophagus behind |
+| `throat_side`       | from the right, the near jaw away   | the tongue's muscles, the constrictors overlapping, the two salivary glands, the muscle that lifts the larynx to the hyoid bone                           |
+| `throat_back`       | from behind                         | the three constrictors whole, which squeeze in turn, and their seam                                                                                       |
+| `throat_open`       | from behind, the constrictors away  | the tongue's root, the epiglottis and the way into the larynx, as an endoscope's picture is laid out                                                      |
+| `vocal_folds`       | from above, the epiglottis away     | the folds, the airway between them, and each muscle that opens or closes them. From every side the thyroid cartilage hides them                           |
+| `mouth_floor`       | from above, the tongue away         | both pairs of salivary glands against the jaw, and the sling of the mylohyoid                                                                             |
+| `mouth_floor_below` | from below                          | the digastric and the muscles that lift the hyoid bone, and the larynx with it                                                                            |
+
+None is drawn from the front, where the jaw, the teeth and the thyroid cartilage lie before the rest; `neck_muscles` and `larynx` are that view.
+
+**The section's choices:**
+
+- **The skin is its cut edge alone** (`cut.edge`, new). It is a thin shell, so beyond the plane its inside filled every space the head holds, the mouth and the airway among them. Its edge draws the face's profile, which is how a reader finds the mouth.
+- **The nasal septum is left out.** It lies in the plane and hid the passage the nose breathes by.
+- **The windpipe is drawn beyond the cut, not cut** (`cut.drop`). Its mesh is a solid with no bore, so a cut face would say it is full.
+- **The pharynx's wall is one part, in the gut's color,** since it is one tube that the esophagus goes on from. Its muscles are told apart in `throat_side` and `throat_back`.
+- **The soft palate is named "Soft palate's muscles",** since they are all the source has of it. At the midline that is a small oval, where the two levators meet.
+- The frame clears the face and the back of the neck, so no vertebra is cut down its length.
+
+**What the source lacks, the figures say.** An asset can now carry `lacks`, a list of what a reader may look for in it and not find, as its source has no mesh for it or it was taken away to show the rest. `scene_library` gives it with the figure ("not drawn: the parotid gland, the largest salivary gland; ..."), so a story's author knows before drawing. It is not searched: "tonsils" finds nothing, not the figures without them. Lacking in BodyParts3D here, each checked by its name in the four lists:
+
+- the parotid gland, and every gland's ducts;
+- the tonsils, palatine and lingual, and the adenoids;
+- the chewing muscles (masseter, temporalis, the pterygoids) and the cheek's buccinator;
+- the styloglossus and palatoglossus, of the tongue's four outer muscles;
+- any lining: of the mouth, pharynx, soft palate and larynx, the false vocal folds with it.
+
+They are drawn at rest. A swallow is shown by highlighting the parts in turn: the source has one pose, and moving its meshes would be a drawing of ours and not the body's.
+
+**A part's limit (`above`) was read only for the Atlas's models,** and passed over in silence for a BodyParts3D part. It holds for both now. `vocal_folds` uses it, for the windpipe's top alone: the neck leans, and from above the rest showed beside the larynx.
+
+**Search: a system's word in a part's name.** "Hyoid bone" found the jaw's figures, which draw it barely, before the larynx's. "Bone" is a system's word, met only by a figure of that system, so that "the bones of the back" doesn't find the back's muscles; and the larynx is filed under the airways. But in "hyoid bone" the word asks for no system. It is part of a name. So where every word of the query is, as asked, in one part's own name, that figure meets them all. "Foot bones" is in no part's name, and still asks for bones.
+
+That alone put the leg's muscles first for "shin bone", and the new figures put the mouth's floor first for "mandible" and "teeth". How much of a drawing the named parts are counts toward its rank, so that a figure of the thing asked for comes before one that only has it. But a figure of another system draws bones and teeth to set it on, and is no figure of them, however much of the picture they fill. So in a figure not filed under the skeleton they no longer count there.
+
+Over 632 queries, every part's name with a bone, muscle, vessel, nerve or gland in it among them, the two rules change two first answers among the figures there before, both for the better: "hyoid bone" finds the larynx, and "papillary muscles" the heart cut open, where it had been the body's muscles. With the new figures in, "mandible" and "teeth" still find the skull, and "swallowing", "tongue", "salivary glands" and "vocal cords" find the figure made for each.
+
+**The census:** 82 structures, 76 drawn. The six left out are left halves that show only from the side, and `throat_side` is drawn from the right. Of the 33 pairs, 25 are mirrors, the left's mesh the right's. The muscles' row goes from 162 drawn to 202, since most of these are muscles too, and its reason for leaving the throat's out is gone. The other systems' rows are as they were. Two more terms are not FMA's label, the gums of each jaw ("Maxillary gingiva", "Mandibular gingiva"), and are stated in `RENAMED`.
+
+**What was checked.** Drawing every figure again gives all 174 figures and specs byte for byte; the 167 there before are the versions they were. Each new figure was looked at as a scene in both themes, labeled and plain, at a story's size and full. The section's labels cross the skin's line, as any cutaway's cross its wall, so its Callouts are given "open".

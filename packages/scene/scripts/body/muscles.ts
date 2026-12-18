@@ -539,10 +539,6 @@ export const SYSTEM: System = {
       "the source's left muscles are its right's mirrors (each a right file with an M, mirrored about x = 0); the muscles are drawn from the right",
     ],
     [
-      /aryepiglotticus|arytenoid|cricothyroid|crico-arytenoid|vocalis|pharyngeal|pharyngeus|glossus|uvular|palatini|levator veli|tensor veli/,
-      "the larynx's, pharynx's, tongue's and palate's muscles, inside the throat and mouth",
-    ],
-    [
       /rectus$|oblique$|levator palpebrae/,
       "the eye's muscles, drawn with the eye",
     ],

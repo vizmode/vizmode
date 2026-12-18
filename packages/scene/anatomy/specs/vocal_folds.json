@@ -1,0 +1,110 @@
+{
+  "regions": ["neck"],
+  "title": "The vocal folds that shut the airway, open, from above",
+  "view": "top",
+  "width": 1200,
+  "systems": ["respiratory", "muscular"],
+  "clip": {
+    "parts": ["thyroid_cartilage", "cricoid_cartilage"],
+    "margin": 4
+  },
+  "parts": [
+    {
+      "key": "thyroid_cartilage",
+      "name": "Thyroid cartilage (Adam's apple)",
+      "system": "cartilage",
+      "elements": ["FJ2808"],
+      "fma": ["FMA55099"]
+    },
+    {
+      "key": "cricoid_cartilage",
+      "name": "Cricoid cartilage",
+      "system": "cartilage",
+      "elements": ["FJ2440", "FJ2769"],
+      "fma": ["FMA9615"]
+    },
+    {
+      "key": "arytenoid_cartilages",
+      "name": "Arytenoid cartilages",
+      "system": "cartilage",
+      "elements": ["FJ2773", "FJ2775", "FJ2776", "FJ2792", "FJ2793", "FJ2795"],
+      "fma": [
+        "FMA55118",
+        "FMA55114",
+        "FMA55116",
+        "FMA55113",
+        "FMA55115",
+        "FMA55117"
+      ]
+    },
+    {
+      "key": "vocal_folds",
+      "name": "Vocal folds (vocal cords)",
+      "system": "tendon",
+      "elements": ["FJ2787", "FJ2788", "FJ2805", "FJ2806"],
+      "fma": ["FMA55246", "FMA46593", "FMA55245", "FMA46592"]
+    },
+    {
+      "key": "conus_elasticus",
+      "name": "Conus elasticus (the folds' membrane)",
+      "system": "ligament",
+      "elements": ["FJ2777", "FJ2789", "FJ2794"],
+      "fma": ["FMA55252", "FMA55237", "FMA55251"]
+    },
+    {
+      "key": "thyroarytenoid",
+      "name": "Thyroarytenoid (relaxes and closes the folds)",
+      "system": "muscle",
+      "elements": ["FJ2784", "FJ2785", "FJ2802", "FJ2803"],
+      "fma": ["FMA46590", "FMA46589"]
+    },
+    {
+      "key": "lateral_cricoarytenoid",
+      "name": "Lateral cricoarytenoid (closes the folds)",
+      "system": "muscle",
+      "elements": ["FJ2778", "FJ2796"],
+      "fma": ["FMA46581", "FMA46580"]
+    },
+    {
+      "key": "posterior_cricoarytenoid",
+      "name": "Posterior cricoarytenoid (opens the folds)",
+      "system": "muscle",
+      "elements": ["FJ2782", "FJ2800"],
+      "fma": ["FMA46578", "FMA46577"]
+    },
+    {
+      "key": "arytenoid_muscles",
+      "name": "Arytenoid muscles (close the folds)",
+      "system": "muscle",
+      "elements": ["FJ2780", "FJ2798", "FJ2809"],
+      "fma": ["FMA46585", "FMA46584", "FMA46582"]
+    },
+    {
+      "key": "cricothyroid",
+      "name": "Cricothyroid (tightens the folds)",
+      "system": "muscle",
+      "elements": ["FJ2781", "FJ2783", "FJ2799", "FJ2801"],
+      "fma": ["FMA46614", "FMA46612", "FMA46613", "FMA46611"]
+    },
+    {
+      "key": "trachea",
+      "name": "Windpipe (trachea)",
+      "system": "airway",
+      "elements": ["FJ2541"],
+      "fma": ["FMA7394"],
+      "above": 1386
+    }
+  ],
+  "lacks": [
+    "the lining over the folds",
+    "the false vocal folds above them",
+    "the epiglottis and hyoid bone, taken away"
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

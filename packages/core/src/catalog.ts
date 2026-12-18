@@ -39,6 +39,8 @@ export interface CatalogEntry {
   readonly sides?: readonly Side[];
   readonly regions?: readonly string[];
   readonly systems?: readonly string[];
+  /** What it doesn't show that a reader may look for (scene's AssetHead). */
+  readonly lacks?: readonly string[];
   readonly parts: readonly {
     readonly key: string;
     readonly name: string;
@@ -249,6 +251,7 @@ export function entryOf(
     ...(asset.sides === undefined ? {} : { sides: asset.sides }),
     ...(asset.regions === undefined ? {} : { regions: asset.regions }),
     ...(asset.systems === undefined ? {} : { systems: asset.systems }),
+    ...(asset.lacks === undefined ? {} : { lacks: asset.lacks }),
     parts: asset.parts.map((p) => {
       const classes = classWords(asset, p);
       return {
@@ -812,6 +815,25 @@ function ownWords(p: CatalogEntry["parts"][number]): string[] {
 }
 
 /**
+ * Whether a query is, whole, the name of one part, or words of it: "hip
+ * bone", not "foot bones", in a plural no part's name has. Each word is
+ * one the part's own name has as it was asked.
+ */
+function namesPart(e: CatalogEntry, q: Query): boolean {
+  const asked = [
+    ...q.words.flatMap((group) => wordsOf(group[0] ?? "")),
+    ...(q.places ?? []),
+  ];
+  return (
+    asked.length > 1 &&
+    e.parts.some((p) => {
+      const own = ownWords(p);
+      return asked.every((a) => own.includes(a));
+    })
+  );
+}
+
+/**
  * How much of an entry's drawing the parts a query names are, 0 to 1:
  * the wrist's, for "carpal bones", over the hand's, which has them too.
  * A query that names the figure itself, as "heart" the heart's, names
@@ -857,11 +879,20 @@ function namedShare(
     : 1;
 }
 
-/** How much of an entry's drawing some of its parts are, 0 to 1. */
+/**
+ * How much of an entry's drawing some of its parts are, 0 to 1. A figure
+ * of another system draws bones and teeth to set it on, and is no figure
+ * of them: the skull, for "mandible", comes over the mouth's floor,
+ * which hangs from that bone.
+ */
 function partsShare(e: CatalogEntry, parts: readonly number[]): number {
+  const setting = e.systems?.includes("skeletal") === false;
   let share = 0;
   for (const i of parts) {
-    share += e.parts[i]!.share ?? 0;
+    const { system, share: own = 0 } = e.parts[i]!;
+    if (!(setting && (system === "bone" || system === "tooth"))) {
+      share += own;
+    }
   }
   return Math.min(share, 1);
 }
@@ -953,14 +984,18 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
   let matched = 0;
   let found = 0;
   const systems = (e.systems ?? []).flatMap(wordsOf);
+  const byName = namesPart(e, q);
   for (const group of q.words) {
     let best = 0;
     // A system's word, "bones", is met by a figure of that system, or
     // one named by it, as the eye's muscles are, filed under its senses;
     // never by its parts' names: the back's muscles are drawn on bones,
-    // and are no answer to "the bones of the back".
+    // and are no answer to "the bones of the back". But where the query
+    // is a part's name, "hyoid bone", the word is of that name and asks
+    // for no system, so a figure with the part meets it.
     if (group.some((alt) => BODY_SYSTEMS.has(alt))) {
       if (
+        byName ||
         group.some((alt) =>
           wordsOf(alt).every((a) => systems.some((w) => meets(w, a))),
         ) ||
@@ -1161,6 +1196,7 @@ function candidateText(c: Candidate, all: boolean): string {
     `"${c.name}": ${c.title}${c.use === undefined ? "" : ` · drawn by ${c.use}${page === undefined ? "" : ` (guide: ${page})`}`}`,
     `   views: ${c.views.join(", ")}${c.sides === undefined ? "" : ` · sides: ${c.sides.join(", ")} ("side": "left" draws the left)`}${c.standing === "draft" ? " · a draft, not yet checked" : ""}`,
     `   parts: ${parts}${more > 0 ? `, and ${more} more (search its name for all)` : ""}`,
+    ...(c.lacks === undefined ? [] : [`   not drawn: ${c.lacks.join("; ")}`]),
   ].join("\n");
 }
 

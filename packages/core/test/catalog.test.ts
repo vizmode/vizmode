@@ -147,6 +147,34 @@ void suite("the catalog", () => {
     assert.equal((await names("humerus"))[0], "upper_arm");
     assert.equal((await names("femur"))[0], "thigh");
     assert.equal((await names("hyoid"))[0], "larynx");
+    // A system's word in a part's own name is of the name, so a figure
+    // of another system that has the part answers it.
+    assert.equal((await names("hyoid bone"))[0], "larynx");
+    assert.equal((await names("papillary muscles"))[0], "heart_inside");
+    // A figure of another system draws bones to set it on, and is no
+    // figure of them, however much of it they are.
+    assert.equal((await names("shin bone"))[0], "lower_leg");
+    assert.equal((await names("heel bone"))[0], "ankle");
+    for (const query of ["mandible", "teeth"]) {
+      for (const name of await names(query, 3)) {
+        assert.ok(entry(name).systems?.includes("skeletal") === true, name);
+      }
+    }
+    // In the plural it asks for the system, as no one bone is meant.
+    for (const name of await names("foot bones", 3)) {
+      assert.ok(entry(name).systems?.includes("skeletal") === true, name);
+    }
+    // The mouth and throat.
+    for (const [query, name] of [
+      ["swallowing", "throat_inside"],
+      ["throat", "throat_inside"],
+      ["tongue", "throat_side"],
+      ["salivary glands", "throat_side"],
+      ["vocal cords", "vocal_folds"],
+      ["throat from behind", "throat_back"],
+    ] as const) {
+      assert.equal((await names(query))[0], name, query);
+    }
     assert.equal((await names("kidneys from behind"))[0], "kidneys_back");
     // A system asked for alone: the figure of it alone, and of the most
     // of the body.
@@ -459,6 +487,21 @@ void suite("the catalog", () => {
       version: "0123456789abcdef",
       sources: ["bodyparts3d"],
     });
+  });
+
+  void test("an answer says what a figure doesn't draw, and no search finds it by that", async () => {
+    const answer = searchAnswer(
+      "salivary glands",
+      await catalog.search("salivary glands"),
+    );
+    assert.match(answer, /\n {3}not drawn: the parotid gland/);
+    // What no figure lacks, none says.
+    assert.ok(
+      !searchAnswer("femur", await catalog.search("femur")).includes(
+        "not drawn",
+      ),
+    );
+    assert.deepEqual(await names("tonsils"), []);
   });
 
   void test("answers with each candidate's name, views, sides and parts", async () => {

@@ -1,0 +1,126 @@
+{
+  "regions": ["head"],
+  "title": "The floor of the mouth and the salivary glands, from above",
+  "view": "top",
+  "width": 1200,
+  "systems": ["digestive", "muscular"],
+  "clip": {
+    "parts": ["mandible", "hyoid_bone"],
+    "margin": 8
+  },
+  "parts": [
+    {
+      "key": "mandible",
+      "name": "Lower jaw (mandible)",
+      "system": "bone",
+      "elements": ["FJ3289"],
+      "fma": ["FMA52748"]
+    },
+    {
+      "key": "lower_teeth",
+      "name": "Lower teeth",
+      "system": "tooth",
+      "elements": [
+        "FJ1254",
+        "FJ1255",
+        "FJ1256",
+        "FJ1257",
+        "FJ1258",
+        "FJ1259",
+        "FJ1260",
+        "FJ1268",
+        "FJ1269",
+        "FJ1270",
+        "FJ1271",
+        "FJ1272",
+        "FJ1273",
+        "FJ1274"
+      ],
+      "fma": [
+        "FMA55704",
+        "FMA55693",
+        "FMA55703",
+        "FMA55692",
+        "FMA57143",
+        "FMA57141",
+        "FMA55687",
+        "FMA55705",
+        "FMA55694",
+        "FMA55706",
+        "FMA55695",
+        "FMA57142",
+        "FMA57140",
+        "FMA55686"
+      ]
+    },
+    {
+      "key": "sublingual_gland",
+      "name": "Sublingual gland (salivary)",
+      "system": "gland",
+      "elements": ["FJ2765", "FJ2767"],
+      "fma": ["FMA59805", "FMA59804"]
+    },
+    {
+      "key": "submandibular_gland",
+      "name": "Submandibular gland (salivary)",
+      "system": "gland",
+      "elements": ["FJ2766", "FJ2768"],
+      "fma": ["FMA59803", "FMA59802"]
+    },
+    {
+      "key": "genioglossus",
+      "name": "Genioglossus (pushes the tongue forward)",
+      "system": "muscle",
+      "elements": ["FJ2738", "FJ2750"],
+      "fma": ["FMA46702", "FMA46698"]
+    },
+    {
+      "key": "hyoglossus",
+      "name": "Hyoglossus (pulls the tongue down)",
+      "system": "muscle",
+      "elements": ["FJ2739", "FJ2751"],
+      "fma": ["FMA46704", "FMA46703"]
+    },
+    {
+      "key": "mylohyoid",
+      "name": "Mylohyoid (the mouth's floor)",
+      "system": "muscle",
+      "elements": ["FJ1562", "FJ1583"],
+      "fma": ["FMA46322", "FMA46321"]
+    },
+    {
+      "key": "digastric",
+      "name": "Digastric",
+      "system": "muscle",
+      "elements": ["FJ1555", "FJ1560", "FJ1578", "FJ1556", "FJ1579"],
+      "fma": ["FMA46293", "FMA46292"]
+    },
+    {
+      "key": "stylohyoid",
+      "name": "Stylohyoid",
+      "system": "muscle",
+      "elements": ["FJ1576", "FJ1598"],
+      "fma": ["FMA45827", "FMA45826"]
+    },
+    {
+      "key": "hyoid_bone",
+      "name": "Hyoid bone",
+      "system": "bone",
+      "elements": ["FJ2772", "FJ3201"],
+      "fma": ["FMA52749"]
+    }
+  ],
+  "lacks": [
+    "the parotid gland, the largest salivary gland",
+    "the mouth's and throat's lining",
+    "the glands' ducts",
+    "the tongue, taken away"
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

@@ -74,7 +74,7 @@ Each decision in the brief held against the numbers above; the measurements chos
 
 - the head holds:
   - `name`, `family` ("anatomy") and `kind` ("figure"), and a `title`;
-  - `views`; `sides` where it is drawn for each; `regions` and `systems` for search;
+  - `views`; `sides` where it is drawn for each; `regions` and `systems` for search; `lacks`, what a reader may look for in it and not find (notebooks/anatomy.md, 2026-12-17);
   - `parts`, each with a stable `key`, a plain `name`, a `system`, and its source `terms` (`{"fma": [...]}`, both sides' concepts for a figure drawn for each);
   - `anchors` (none yet); `sources`, each with its license and credit; `provenance` (`made: {by, at}`, `checked: [{by, at, how}]`); `standing` ("draft", "checked" or "retired"); and `follows`, the version a redrawn one replaces;
 - the `body` is the family's own: a figure's drawing as it was, each part's loops by key, and the left's drawing beside the right's.

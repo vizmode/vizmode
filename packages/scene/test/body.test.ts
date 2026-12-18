@@ -98,6 +98,15 @@ const FIGURES = {
     "pelvic_floor_muscles",
   ],
   knee: ["knee_joint", "knee_joint_side", "knee_menisci", "knee_cruciates"],
+  throat: [
+    "throat_inside",
+    "throat_side",
+    "throat_back",
+    "throat_open",
+    "vocal_folds",
+    "mouth_floor",
+    "mouth_floor_below",
+  ],
 };
 
 /** A part's middle, in its figure's pixels: x to the viewer's right, y down. */
@@ -623,6 +632,47 @@ void suite("the systems' generator", () => {
     }
     assert.ok(area("larynx", "skeleton") > area("larynx_back", "skeleton"));
     assert.ok(area("larynx", "epiglottis") < area("larynx_back", "epiglottis"));
+  });
+
+  void test("a swallow's way and the airway's are told apart, cut down the middle", () => {
+    const f = read("throat_inside");
+    const at = (key: string) => middle(f, key);
+    // Seen from the left, the face on the viewer's left: the windpipe
+    // runs down before the esophagus, and the spine behind both.
+    assert.ok(at("tongue")[0] < at("epiglottis")[0]);
+    assert.ok(at("trachea")[0] < at("esophagus")[0]);
+    assert.ok(at("esophagus")[0] < at("cervical_spine")[0]);
+    // Down: the tongue, the lid, the folds it keeps dry, the windpipe.
+    const down = ["tongue", "epiglottis", "vocal_folds", "trachea"];
+    const ys = down.map((key) => at(key)[1]);
+    assert.deepEqual(
+      ys,
+      [...ys].sort((a, b) => a - b),
+      down.join(", "),
+    );
+    // The skin is its cut edge alone, so it hides no space it holds.
+    const skin = f.parts.find((p) => p.key === "skin")!;
+    assert.ok((skin.section?.length ?? 0) > 0);
+    assert.equal(skin.shadow.length + skin.light.length, 0);
+    // The windpipe is seen beyond the cut: its mesh is solid, and would
+    // be cut as if it had no bore.
+    assert.equal(f.parts.find((p) => p.key === "trachea")!.section, undefined);
+  });
+
+  void test("each figure of the mouth and throat says what it lacks", () => {
+    for (const name of FIGURES.throat) {
+      const { lacks, parts } = asset(name);
+      assert.ok((lacks?.length ?? 0) > 0, name);
+      for (const p of parts) {
+        assert.ok(!lacks!.includes(p.name.toLowerCase()), `${name}.${p.key}`);
+      }
+    }
+    for (const name of ["throat_side", "throat_back", "mouth_floor"]) {
+      assert.match(asset(name).lacks!.join("; "), /parotid/, name);
+    }
+    for (const name of ["throat_inside", "throat_open"]) {
+      assert.match(asset(name).lacks!.join("; "), /tonsils/, name);
+    }
   });
 
   void test("an edge a figure clears cuts through no part", () => {

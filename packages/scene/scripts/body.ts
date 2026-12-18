@@ -43,6 +43,7 @@ import { SYSTEM as MUSCLES } from "./body/muscles.ts";
 import { SYSTEM as NERVOUS } from "./body/nervous.ts";
 import { SYSTEM as REPRODUCTIVE } from "./body/reproductive.ts";
 import { strays } from "./body/strays.ts";
+import { SYSTEM as THROAT } from "./body/throat.ts";
 import { SYSTEM as URINARY } from "./body/urinary.ts";
 import { formatSpecs, makeFigure, readSpecs, runOf } from "./specs.ts";
 
@@ -50,6 +51,7 @@ const SYSTEMS: readonly System[] = [
   HEART,
   LUNGS,
   URINARY,
+  THROAT,
   DIGESTIVE,
   NERVOUS,
   EYE,

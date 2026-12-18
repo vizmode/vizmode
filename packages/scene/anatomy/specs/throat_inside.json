@@ -1,0 +1,339 @@
+{
+  "regions": ["head", "neck"],
+  "title": "Inside the mouth and throat, cut down the middle, from the left: where food and air part in swallowing",
+  "view": "left",
+  "width": 1600,
+  "systems": ["digestive", "respiratory"],
+  "cut": {
+    "parts": [
+      "skin",
+      "lips",
+      "gums",
+      "teeth",
+      "mandible",
+      "hard_palate",
+      "skull",
+      "cervical_spine",
+      "disks",
+      "tongue",
+      "genioglossus",
+      "geniohyoid",
+      "mylohyoid",
+      "digastric",
+      "soft_palate",
+      "pharynx",
+      "hyoid_bone",
+      "epiglottis",
+      "thyroid_cartilage",
+      "cricoid_cartilage",
+      "arytenoid_cartilages",
+      "laryngeal_muscles",
+      "vocal_folds",
+      "laryngeal_membranes",
+      "esophagus"
+    ],
+    "at": 0,
+    "plane": -1.0556,
+    "drop": ["trachea"],
+    "edge": ["skin"]
+  },
+  "clip": {
+    "parts": ["tongue", "soft_palate", "cricoid_cartilage", "lips"],
+    "margin": 12,
+    "clear": ["left", "right"]
+  },
+  "parts": [
+    {
+      "key": "skin",
+      "name": "Skin",
+      "system": "skin",
+      "elements": ["FJ2810"],
+      "fma": ["FMA7163"]
+    },
+    {
+      "key": "lips",
+      "name": "Lips",
+      "system": "skin",
+      "elements": ["FJ2814"],
+      "fma": ["FMA59816"]
+    },
+    {
+      "key": "gums",
+      "name": "Gums",
+      "system": "gut",
+      "elements": ["FJ1252", "FJ1253"],
+      "fma": ["FMA59763", "FMA59764"]
+    },
+    {
+      "key": "teeth",
+      "name": "Teeth",
+      "system": "tooth",
+      "elements": [
+        "FJ1268",
+        "FJ1269",
+        "FJ1270",
+        "FJ1271",
+        "FJ1272",
+        "FJ1273",
+        "FJ1274",
+        "FJ1275",
+        "FJ1276",
+        "FJ1277",
+        "FJ1278",
+        "FJ1279",
+        "FJ1280",
+        "FJ1281"
+      ],
+      "fma": [
+        "FMA55705",
+        "FMA55694",
+        "FMA55706",
+        "FMA55695",
+        "FMA57142",
+        "FMA57140",
+        "FMA55686",
+        "FMA55697",
+        "FMA55698",
+        "FMA55689",
+        "FMA55688",
+        "FMA55681",
+        "FMA55680",
+        "FMA55798"
+      ]
+    },
+    {
+      "key": "mandible",
+      "name": "Lower jaw (mandible)",
+      "system": "bone",
+      "elements": ["FJ3289"],
+      "fma": ["FMA52748"]
+    },
+    {
+      "key": "hard_palate",
+      "name": "Hard palate and upper jaw",
+      "system": "bone",
+      "elements": ["FJ3369", "FJ3375", "FJ3379"],
+      "fma": ["FMA54737", "FMA53649", "FMA53655"]
+    },
+    {
+      "key": "skull",
+      "name": "Skull base",
+      "system": "bone",
+      "elements": ["FJ3309", "FJ3386", "FJ3394"],
+      "fma": ["FMA52735", "FMA52738", "FMA52736"]
+    },
+    {
+      "key": "cervical_spine",
+      "name": "Spine (neck vertebrae)",
+      "system": "bone",
+      "elements": [
+        "FJ3161",
+        "FJ3164",
+        "FJ3167",
+        "FJ3170",
+        "FJ3172",
+        "FJ3176",
+        "FJ3177",
+        "FJ3213",
+        "FJ3218",
+        "FJ3219",
+        "FJ3220",
+        "FJ3221"
+      ],
+      "fma": [
+        "FMA12521",
+        "FMA12522",
+        "FMA12523",
+        "FMA12524",
+        "FMA12525",
+        "FMA12519",
+        "FMA12520",
+        "FMA13896",
+        "FMA13897",
+        "FMA13898",
+        "FMA13899",
+        "FMA13900"
+      ]
+    },
+    {
+      "key": "disks",
+      "name": "Disks of the spine",
+      "system": "cartilage",
+      "elements": ["FJ3202", "FJ3213", "FJ3218", "FJ3219", "FJ3220", "FJ3221"],
+      "fma": [
+        "FMA25058",
+        "FMA13896",
+        "FMA13897",
+        "FMA13898",
+        "FMA13899",
+        "FMA13900"
+      ]
+    },
+    {
+      "key": "tongue",
+      "name": "Tongue",
+      "system": "organ",
+      "elements": ["FJ2761"],
+      "fma": ["FMA54640"]
+    },
+    {
+      "key": "genioglossus",
+      "name": "Genioglossus (pushes the tongue forward)",
+      "system": "muscle",
+      "elements": ["FJ2750"],
+      "fma": ["FMA46698"]
+    },
+    {
+      "key": "geniohyoid",
+      "name": "Geniohyoid (pulls the hyoid bone forward)",
+      "system": "muscle",
+      "elements": ["FJ1580"],
+      "fma": ["FMA46326"]
+    },
+    {
+      "key": "mylohyoid",
+      "name": "Mylohyoid (the mouth's floor)",
+      "system": "muscle",
+      "elements": ["FJ1583"],
+      "fma": ["FMA46321"]
+    },
+    {
+      "key": "digastric",
+      "name": "Digastric",
+      "system": "muscle",
+      "elements": ["FJ1556", "FJ1579"],
+      "fma": ["FMA46292"]
+    },
+    {
+      "key": "soft_palate",
+      "name": "Soft palate's muscles",
+      "system": "muscle",
+      "elements": ["FJ2753", "FJ2760", "FJ2762"],
+      "fma": ["FMA46728", "FMA46731", "FMA46733"]
+    },
+    {
+      "key": "pharynx",
+      "name": "Throat wall (pharynx)",
+      "system": "gut",
+      "elements": [
+        "FJ2749",
+        "FJ2752",
+        "FJ2754",
+        "FJ2755",
+        "FJ2757",
+        "FJ2758",
+        "FJ2759"
+      ],
+      "fma": [
+        "FMA55077",
+        "FMA46635",
+        "FMA46633",
+        "FMA46671",
+        "FMA46669",
+        "FMA46667",
+        "FMA46631"
+      ]
+    },
+    {
+      "key": "hyoid_bone",
+      "name": "Hyoid bone",
+      "system": "bone",
+      "elements": ["FJ2772", "FJ3201"],
+      "fma": ["FMA52749"]
+    },
+    {
+      "key": "epiglottis",
+      "name": "Epiglottis (the airway's lid)",
+      "system": "cartilage",
+      "elements": ["FJ2770"],
+      "fma": ["FMA55130"]
+    },
+    {
+      "key": "thyroid_cartilage",
+      "name": "Thyroid cartilage (Adam's apple)",
+      "system": "cartilage",
+      "elements": ["FJ2808"],
+      "fma": ["FMA55099"]
+    },
+    {
+      "key": "cricoid_cartilage",
+      "name": "Cricoid cartilage",
+      "system": "cartilage",
+      "elements": ["FJ2440", "FJ2769"],
+      "fma": ["FMA9615"]
+    },
+    {
+      "key": "arytenoid_cartilages",
+      "name": "Arytenoid cartilages",
+      "system": "cartilage",
+      "elements": ["FJ2792", "FJ2793", "FJ2795"],
+      "fma": ["FMA55113", "FMA55115", "FMA55117"]
+    },
+    {
+      "key": "laryngeal_muscles",
+      "name": "Muscles that shut the larynx",
+      "system": "muscle",
+      "elements": ["FJ2791", "FJ2798", "FJ2802", "FJ2803", "FJ2809"],
+      "fma": ["FMA46604", "FMA46584", "FMA46589", "FMA46582"]
+    },
+    {
+      "key": "vocal_folds",
+      "name": "Vocal folds (vocal cords)",
+      "system": "tendon",
+      "elements": ["FJ2805", "FJ2806"],
+      "fma": ["FMA55245", "FMA46592"]
+    },
+    {
+      "key": "laryngeal_membranes",
+      "name": "Larynx's membranes and ligaments",
+      "system": "ligament",
+      "elements": [
+        "FJ2771",
+        "FJ2777",
+        "FJ2789",
+        "FJ2790",
+        "FJ2794",
+        "FJ2797",
+        "FJ2804",
+        "FJ2807"
+      ],
+      "fma": [
+        "FMA55227",
+        "FMA55252",
+        "FMA55237",
+        "FMA55138",
+        "FMA55251",
+        "FMA55140",
+        "FMA55133",
+        "FMA55230"
+      ]
+    },
+    {
+      "key": "trachea",
+      "name": "Windpipe (trachea)",
+      "system": "airway",
+      "elements": ["FJ2541"],
+      "fma": ["FMA7394"]
+    },
+    {
+      "key": "esophagus",
+      "name": "Esophagus (food pipe)",
+      "system": "gut",
+      "elements": ["FJ2563"],
+      "fma": ["FMA7131"]
+    }
+  ],
+  "lacks": [
+    "the mouth's and throat's lining",
+    "the soft palate but for its muscles",
+    "the tonsils",
+    "the nasal septum, left out so the nasal passage shows"
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

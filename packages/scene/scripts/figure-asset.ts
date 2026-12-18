@@ -48,6 +48,8 @@ export interface SpecFacts {
   /** The body's regions and systems it shows, for search. */
   readonly regions?: readonly string[];
   readonly systems?: readonly string[];
+  /** What it doesn't show that a reader may look for. */
+  readonly lacks?: readonly string[];
   /** Who checked the figure, when and how. */
   readonly checked?: Provenance["checked"];
   /** Why the figure is no longer offered, if it is not. */
@@ -126,6 +128,7 @@ export function figureAsset(
     ...(sides === undefined ? {} : { sides }),
     ...(spec?.regions === undefined ? {} : { regions: spec.regions }),
     ...(spec?.systems === undefined ? {} : { systems: spec.systems }),
+    ...(spec?.lacks === undefined ? {} : { lacks: spec.lacks }),
     parts: [...parts.values()].map(({ fma, cl, ...p }) => ({
       ...p,
       ...(fma.length === 0 && cl.length === 0

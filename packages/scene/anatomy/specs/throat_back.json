@@ -1,0 +1,127 @@
+{
+  "regions": ["head", "neck"],
+  "title": "The throat (pharynx) from behind: the muscles that squeeze a swallow down",
+  "view": "back",
+  "width": 1200,
+  "systems": ["digestive", "muscular"],
+  "clip": {
+    "parts": [
+      "superior_pharyngeal_constrictor",
+      "inferior_pharyngeal_constrictor",
+      "mandible"
+    ],
+    "margin": 12,
+    "clear": ["left", "right"]
+  },
+  "parts": [
+    {
+      "key": "superior_pharyngeal_constrictor",
+      "name": "Superior constrictor",
+      "system": "muscle",
+      "elements": ["FJ2747", "FJ2759"],
+      "fma": ["FMA46632", "FMA46631"]
+    },
+    {
+      "key": "middle_pharyngeal_constrictor",
+      "name": "Middle constrictor",
+      "system": "muscle",
+      "elements": ["FJ2742", "FJ2754"],
+      "fma": ["FMA46634", "FMA46633"]
+    },
+    {
+      "key": "inferior_pharyngeal_constrictor",
+      "name": "Inferior constrictor",
+      "system": "muscle",
+      "elements": ["FJ2740", "FJ2752"],
+      "fma": ["FMA46636", "FMA46635"]
+    },
+    {
+      "key": "pharyngeal_raphe",
+      "name": "Pharyngeal raphe (the seam of the two sides)",
+      "system": "ligament",
+      "elements": ["FJ2749"],
+      "fma": ["FMA55077"]
+    },
+    {
+      "key": "stylopharyngeus",
+      "name": "Stylopharyngeus (lifts the throat)",
+      "system": "muscle",
+      "elements": ["FJ2746", "FJ2758"],
+      "fma": ["FMA46668", "FMA46667"]
+    },
+    {
+      "key": "digastric",
+      "name": "Digastric",
+      "system": "muscle",
+      "elements": ["FJ1555", "FJ1560", "FJ1578", "FJ1556", "FJ1579"],
+      "fma": ["FMA46293", "FMA46292"]
+    },
+    {
+      "key": "stylohyoid",
+      "name": "Stylohyoid",
+      "system": "muscle",
+      "elements": ["FJ1576", "FJ1598"],
+      "fma": ["FMA45827", "FMA45826"]
+    },
+    {
+      "key": "submandibular_gland",
+      "name": "Submandibular gland (salivary)",
+      "system": "gland",
+      "elements": ["FJ2766", "FJ2768"],
+      "fma": ["FMA59803", "FMA59802"]
+    },
+    {
+      "key": "hyoid_bone",
+      "name": "Hyoid bone",
+      "system": "bone",
+      "elements": ["FJ2772", "FJ3201"],
+      "fma": ["FMA52749"]
+    },
+    {
+      "key": "thyroid_cartilage",
+      "name": "Thyroid cartilage (Adam's apple)",
+      "system": "cartilage",
+      "elements": ["FJ2808"],
+      "fma": ["FMA55099"]
+    },
+    {
+      "key": "mandible",
+      "name": "Lower jaw (mandible)",
+      "system": "bone",
+      "elements": ["FJ3289"],
+      "fma": ["FMA52748"]
+    },
+    {
+      "key": "skull",
+      "name": "Skull base",
+      "system": "bone",
+      "elements": ["FJ3281", "FJ3309", "FJ3386", "FJ3394"],
+      "fma": ["FMA52739", "FMA52735", "FMA52738", "FMA52736"]
+    },
+    {
+      "key": "trachea",
+      "name": "Windpipe (trachea)",
+      "system": "airway",
+      "elements": ["FJ2541"],
+      "fma": ["FMA7394"]
+    },
+    {
+      "key": "esophagus",
+      "name": "Esophagus (food pipe)",
+      "system": "gut",
+      "elements": ["FJ2563"],
+      "fma": ["FMA7131"]
+    }
+  ],
+  "lacks": [
+    "the parotid gland, the largest salivary gland",
+    "the chewing muscles"
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

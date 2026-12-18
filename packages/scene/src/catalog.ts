@@ -148,6 +148,12 @@ export interface AssetHead {
   /** The body's systems it shows: "cardiovascular", "skeletal". */
   readonly systems?: readonly string[];
   /**
+   * What a reader may look for in it and not find, each a noun phrase:
+   * "the parotid gland". A search's answer says so, and is never found
+   * by it.
+   */
+  readonly lacks?: readonly string[];
+  /**
    * The asset's own terms, by vocabulary, as a part has its own: a
    * species' plain names, its scientific name and its NCBI Taxonomy id,
    * `{"common": ["red fox"], "scientific": ["Vulpes vulpes"],
@@ -412,6 +418,7 @@ export function assetProblems(value: unknown): string[] {
   strings("views", true);
   strings("regions", false);
   strings("systems", false);
+  strings("lacks", false);
   if (
     a.sides !== undefined &&
     (!Array.isArray(a.sides) ||
@@ -513,6 +520,7 @@ export function encodeAsset(asset: Asset): string {
     "sides",
     "regions",
     "systems",
+    "lacks",
     "terms",
     "parts",
     "anchors",

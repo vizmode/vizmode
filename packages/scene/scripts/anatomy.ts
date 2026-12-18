@@ -282,6 +282,12 @@ export interface FigureSpec {
   /** The body's systems it shows, for search: "cardiovascular". */
   readonly systems?: readonly string[];
   /**
+   * What a reader may look for in the figure and not find, as its source
+   * has no mesh for it, or it was left out to show the rest: each a noun
+   * phrase, "the parotid gland" (src/catalog.ts).
+   */
+  readonly lacks?: readonly string[];
+  /**
    * Who checked the figure, when and how, as its asset's provenance
    * says (src/catalog.ts); a figure no one has checked is a draft.
    */
@@ -372,6 +378,12 @@ export interface FigureSpec {
      * figure.
      */
     readonly drop?: readonly string[];
+    /**
+     * Cut parts that show only their cut face: a shell, as the skin,
+     * whose inside, seen beyond the plane, would fill the spaces it
+     * holds.
+     */
+    readonly edge?: readonly string[];
   };
   /**
    * A section's own view, in place of `view`: square to the plane
@@ -1711,7 +1723,8 @@ export function partsOf(
       .map((f) => readObj(f.file))
       .map((m) =>
         p.half === undefined ? m : halfOf(m, p.half, spec.midline ?? 0),
-      );
+      )
+      .map((m) => (p.above === undefined ? m : aboveOf(m, p.above as number)));
     if (
       (p.fma !== undefined && !Array.isArray(p.fma)) ||
       (p.elements !== undefined && !Array.isArray(p.elements))
@@ -2036,6 +2049,7 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
   // the cut parts to their back.
   const cutKeys = new Set(spec.cut?.parts ?? []);
   const dropKeys = new Set(spec.cut?.drop ?? []);
+  const edgeKeys = new Set(spec.cut?.edge ?? []);
   let cutD = Infinity;
   if (spec.cut !== undefined) {
     let near = -Infinity;
@@ -2073,6 +2087,7 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
     const label_ = back ? backLabel : label;
     const cut = cutKeys.has(part.spec.key);
     const dropped = dropKeys.has(part.spec.key);
+    const edged = edgeKeys.has(part.spec.key);
     // Inside is asked of each mesh alone: a part made of several
     // closed meshes, a lobe of its segments, shares faces between them,
     // which would cancel out a count taken over the whole part.
@@ -2123,7 +2138,7 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
               }
               continue;
             }
-            if (dz > depth_[k]!) {
+            if (!edged && dz > depth_[k]!) {
               depth_[k] = dz;
               label_[k] = id;
               if (!back) {

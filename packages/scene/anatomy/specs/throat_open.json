@@ -1,0 +1,164 @@
+{
+  "regions": ["head", "neck"],
+  "title": "The throat opened from behind: the tongue's root, and where food and air part",
+  "view": "back",
+  "width": 1200,
+  "systems": ["digestive", "respiratory", "muscular"],
+  "clip": {
+    "parts": [
+      "levator_veli_palatini",
+      "palatopharyngeus",
+      "tongue",
+      "cricoid_cartilage"
+    ],
+    "margin": 12,
+    "clear": ["left", "right"]
+  },
+  "parts": [
+    {
+      "key": "levator_veli_palatini",
+      "name": "Levator veli palatini (lifts the soft palate)",
+      "system": "muscle",
+      "elements": ["FJ2741", "FJ2753"],
+      "fma": ["FMA46729", "FMA46728"]
+    },
+    {
+      "key": "uvular_muscle",
+      "name": "Uvular muscle",
+      "system": "muscle",
+      "elements": ["FJ2762"],
+      "fma": ["FMA46733"]
+    },
+    {
+      "key": "palatopharyngeus",
+      "name": "Palatopharyngeus",
+      "system": "muscle",
+      "elements": ["FJ2743", "FJ2755"],
+      "fma": ["FMA46672", "FMA46671"]
+    },
+    {
+      "key": "salpingopharyngeus",
+      "name": "Salpingopharyngeus",
+      "system": "muscle",
+      "elements": ["FJ2745", "FJ2757"],
+      "fma": ["FMA46670", "FMA46669"]
+    },
+    {
+      "key": "hard_palate",
+      "name": "Hard palate and upper jaw",
+      "system": "bone",
+      "elements": ["FJ3263", "FJ3269", "FJ3273", "FJ3369", "FJ3375", "FJ3379"],
+      "fma": [
+        "FMA54738",
+        "FMA53650",
+        "FMA53656",
+        "FMA54737",
+        "FMA53649",
+        "FMA53655"
+      ]
+    },
+    {
+      "key": "tongue",
+      "name": "Tongue",
+      "system": "organ",
+      "elements": ["FJ2761"],
+      "fma": ["FMA54640"]
+    },
+    {
+      "key": "epiglottis",
+      "name": "Epiglottis (the airway's lid)",
+      "system": "cartilage",
+      "elements": ["FJ2770"],
+      "fma": ["FMA55130"]
+    },
+    {
+      "key": "aryepiglotticus",
+      "name": "Aryepiglotticus (pulls the epiglottis down)",
+      "system": "muscle",
+      "elements": ["FJ2774", "FJ2791"],
+      "fma": ["FMA46605", "FMA46604"]
+    },
+    {
+      "key": "arytenoid_muscles",
+      "name": "Arytenoid muscles (close the folds)",
+      "system": "muscle",
+      "elements": ["FJ2780", "FJ2798", "FJ2809"],
+      "fma": ["FMA46585", "FMA46584", "FMA46582"]
+    },
+    {
+      "key": "posterior_cricoarytenoid",
+      "name": "Posterior cricoarytenoid (opens the folds)",
+      "system": "muscle",
+      "elements": ["FJ2782", "FJ2800"],
+      "fma": ["FMA46578", "FMA46577"]
+    },
+    {
+      "key": "arytenoid_cartilages",
+      "name": "Arytenoid cartilages",
+      "system": "cartilage",
+      "elements": ["FJ2773", "FJ2775", "FJ2776", "FJ2792", "FJ2793", "FJ2795"],
+      "fma": [
+        "FMA55118",
+        "FMA55114",
+        "FMA55116",
+        "FMA55113",
+        "FMA55115",
+        "FMA55117"
+      ]
+    },
+    {
+      "key": "thyroid_cartilage",
+      "name": "Thyroid cartilage (Adam's apple)",
+      "system": "cartilage",
+      "elements": ["FJ2808"],
+      "fma": ["FMA55099"]
+    },
+    {
+      "key": "cricoid_cartilage",
+      "name": "Cricoid cartilage",
+      "system": "cartilage",
+      "elements": ["FJ2440", "FJ2769"],
+      "fma": ["FMA9615"]
+    },
+    {
+      "key": "hyoid_bone",
+      "name": "Hyoid bone",
+      "system": "bone",
+      "elements": ["FJ2772", "FJ3201"],
+      "fma": ["FMA52749"]
+    },
+    {
+      "key": "mandible",
+      "name": "Lower jaw (mandible)",
+      "system": "bone",
+      "elements": ["FJ3289"],
+      "fma": ["FMA52748"]
+    },
+    {
+      "key": "trachea",
+      "name": "Windpipe (trachea)",
+      "system": "airway",
+      "elements": ["FJ2541"],
+      "fma": ["FMA7394"]
+    },
+    {
+      "key": "esophagus",
+      "name": "Esophagus (food pipe)",
+      "system": "gut",
+      "elements": ["FJ2563"],
+      "fma": ["FMA7131"]
+    }
+  ],
+  "lacks": [
+    "the mouth's and throat's lining",
+    "the soft palate but for its muscles",
+    "the tonsils"
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}
