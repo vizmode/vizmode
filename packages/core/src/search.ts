@@ -249,6 +249,8 @@ interface Index {
   readonly sections: readonly Section[];
   readonly df: ReadonlyMap<string, number>;
   readonly averageLength: number;
+  /** How many different words a heading has. */
+  readonly averageHeading: number;
   readonly names: ReadonlyMap<string, string>;
 }
 
@@ -282,9 +284,17 @@ function indexOf(manual: string, library: Library): Index {
   }
   const averageLength =
     sections.reduce((n, s) => n + s.length, 0) / Math.max(1, sections.length);
-  const index = { sections, df, names, averageLength };
+  const averageHeading =
+    sections.reduce((n, s) => n + s.headingTerms.size, 0) /
+    Math.max(1, sections.length);
+  const index = { sections, df, names, averageLength, averageHeading };
   byManual.set(manual, index);
   return index;
+}
+
+/** BM25's term for a text's length, given as a share of the average. */
+function saturation(length: number): number {
+  return 1.2 * (0.25 + 0.75 * length);
 }
 
 /** How well a section answers a query; 0 for not at all. */
@@ -309,10 +319,15 @@ function score(
     if (tf > 0 || inHeading) {
       covered += idf;
     }
-    // BM25: a word found again counts for less each time, and in a
-    // long section for less than in a short one.
-    const norm = 1.2 * (0.25 + (0.75 * s.length) / index.averageLength);
-    total += (inHeading ? 5 : 0) * idf + (3 * idf * tf) / (tf + norm);
+    // BM25: a word found again counts for less each time, and in a long
+    // section, or a long heading, for less than in a short one. A heading
+    // that is the word asked for is about it; one of five words may only
+    // mention it.
+    const norm = saturation(s.length / index.averageLength);
+    const inHeadings = saturation(s.headingTerms.size / index.averageHeading);
+    total +=
+      (inHeading ? (5 * (1 + saturation(1))) / (1 + inHeadings) : 0) * idf +
+      (3 * idf * tf) / (tf + norm);
   }
   if (covered === 0 && (s.component === undefined || !named.has(s.component))) {
     return 0;

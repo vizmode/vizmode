@@ -72,6 +72,9 @@ void suite("search", () => {
     );
     assert.equal(first("pronounce"), "code › SAYING CODE");
     assert.equal(first("animate a param"), "motion › ANIMATING");
+    // The word alone, against longer headings that mention it.
+    assert.match(first("params")!, / › PARAMS$/);
+    assert.match(first("layout")!, / › LAYOUT$/);
     assert.equal(first("camera zoom"), "motion › CAMERA");
     assert.equal(first("text over lines"), "diagrams/labels › TEXT OVER LINES");
     assert.equal(

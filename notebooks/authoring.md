@@ -3634,7 +3634,8 @@ Then come Icon and Staircase (4 stories); Blob, Checklist and Keyboard (3); Togg
   - one per standard component: its signature with every prop and its whole description, then where it is taught, as `(taught in stages › A CYCLE THAT REPEATS)`. That is the first section on its page with `"use": "Dial"`, else the first that names it.
 - **Ranking:**
   - BM25 over stems (plural, -ing and -ed forms, and a final e);
-  - a heading's words weigh five times a body's, and a quoted key (`"pulse":`) three times a word;
+  - a heading's words weigh more than a body's, and more the shorter the heading, by BM25's own length term. Weighed the same in any heading, "animate a param" found A TONE THAT FOLLOWS A PARAM before ANIMATING once every drawing's example had made "animate" a common word; with the term 179 of 193 sections come first for their own heading, where 174 did, and none is lost;
+  - a quoted key (`"pulse":`) three times a word;
   - the score is scaled by how much of the query a section answers, weighed by how rare each word is;
   - a component named comes first, in the order named. It is named when written as its name (`Dial`), or in any case in a query of names alone and words such as "props".
 - **The answer:**
