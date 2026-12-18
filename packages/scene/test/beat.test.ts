@@ -527,6 +527,47 @@ void suite("beats", () => {
     );
   });
 
+  void test("warns of a point or a side a placement names that there is none of, saying how it is read and what to write", () => {
+    const warnings = (...places: unknown[]) =>
+      (
+        foldBeat(EMPTY_SCENE, {
+          script: [
+            { add: { id: "a", use: "Box" } },
+            ...places.map((place, i) => ({
+              add: { id: `b${i}`, use: "Box", place: place as never },
+            })),
+          ],
+        }).warnings ?? []
+      ).map((w) => w.message.replace(/^.*?\}: /, ""));
+    const points =
+      '"center", "centerX", "centerY", "top", "bottom", "left", "right", "topLeft", "topRight", "bottomLeft", "bottomRight"';
+    assert.deepEqual(
+      warnings(
+        { at: [-5, 0] },
+        { at: "topleft" },
+        { inside: "a", at: [1, 2] },
+        { beside: "a", side: "top" },
+        { beside: "a", align: "top" },
+      ),
+      [
+        `"at" is one of ${points}, so [-5,0] is read as "center" (coordinates are a relation of their own: {"center": [-5,0]})`,
+        `"at" is one of ${points}, so "topleft" is read as "top" (did you mean "topLeft"?)`,
+        `"at" is one of ${points}, so [1,2] is read as "center" (a distance from the box's center is its "offset": {"inside": "a", "offset": [1,2]})`,
+        '"side" is one of "right", "left", "above", "below", so "top" is read as "below"',
+        '"align" is one of "center", "start", "end", so "top" is read as "end"',
+      ],
+    );
+    assert.deepEqual(
+      warnings(
+        { at: "left", margin: 0.5 },
+        { inside: "a" },
+        { beside: "a", side: "above", align: "start" },
+        { align: "top", with: "a" },
+      ),
+      [],
+    );
+  });
+
   void test("sets a node's container, and clears it with null", () => {
     const f = foldBeat(EMPTY_SCENE, {
       script: [

@@ -57,6 +57,7 @@ import {
   isScrub,
   paramValue,
   placeTargets,
+  pointEdges,
   splitPart,
   BOX_POINTS,
   RELATION_KINDS,
@@ -1672,12 +1673,69 @@ function leftBehind(
 }
 
 /**
- * Warnings for the keys of a placement relation that its kind does not
- * take, which the layout passes over without a word: "centerY": true
- * beside "at": "centerY", "gapp" for "gap", or "scale" beside "at". As
- * a prop a component does not have is a warning, so is this; the node
- * is still placed, by the keys its relation does take. Each names the
- * step, the node and the relation, and lists the keys it takes.
+ * What to say of each word in a relation that names no point or side:
+ * the ones there are, what the layout reads it as, and what to write
+ * instead. A warning and not a refusal, as committed stories have such
+ * words and are drawn as they were.
+ */
+function unknownWords(relation: object): string[] {
+  const { at, side, align } = relation as Record<string, unknown>;
+  const word = (
+    key: string,
+    value: unknown,
+    known: readonly string[],
+    read: string,
+    hint = "",
+  ): string[] =>
+    value === undefined ||
+    (typeof value === "string" && known.includes(value)) ||
+    // One computed is refused by the layout.
+    (typeof value === "object" && value !== null && "$" in value)
+      ? []
+      : [
+          `"${key}" is one of ${known.map((w) => `"${w}"`).join(", ")}, so ${JSON.stringify(value)} is read as "${read}"${hint !== "" ? hint : typeof value === "string" ? suggest(value, known) : ""}`,
+        ];
+  const point = Array.isArray(at) && at.length === 2 ? at : undefined;
+  if ("inside" in relation || "at" in relation) {
+    const { x, y } = pointEdges(String(at));
+    const read =
+      x === "centerX"
+        ? y === "centerY"
+          ? "center"
+          : y
+        : y === "centerY"
+          ? x
+          : `${y}${x === "left" ? "Left" : "Right"}`;
+    return word(
+      "at",
+      at,
+      BOX_POINTS,
+      read,
+      point === undefined
+        ? ""
+        : "inside" in relation
+          ? ` (a distance from the box's center is its "offset": {"inside": ${JSON.stringify(relation.inside)}, "offset": ${JSON.stringify(point)}})`
+          : ` (coordinates are a relation of their own: {"center": ${JSON.stringify(point)}})`,
+    );
+  }
+  return "beside" in relation
+    ? [
+        ...word("side", side, SIDES, "below"),
+        ...word("align", align, ["center", "start", "end"], "end"),
+      ]
+    : [];
+}
+
+const SIDES = ["right", "left", "above", "below"] as const;
+
+/**
+ * Warnings for what a placement relation says that the layout passes
+ * over without a word: a key its kind does not take ("centerY": true
+ * beside "at": "centerY", "gapp" for "gap", or "scale" beside "at"), and
+ * a word that names no point or side ("at": [-5, 0]). As a prop a
+ * component does not have is a warning, so is this; the node is still
+ * placed, by what its relation does say. Each names the step, the node
+ * and the relation, and lists what it takes.
  */
 function relationKeys(script: readonly Step[]): BeatIssue[] {
   const out: BeatIssue[] = [];
@@ -1715,6 +1773,12 @@ function relationKeys(script: readonly Step[]): BeatIssue[] {
             ? `only ${takes[0]}`
             : `${takes.slice(0, -1).join(", ")} and ${takes.at(-1)}`;
         const a = /^[aeiou]/.test(kind.kind) ? "an" : "a";
+        for (const why of unknownWords(relation)) {
+          out.push({
+            step: i,
+            message: `${describeStep(step, i)}:${node} ${where}: ${why}`,
+          });
+        }
         for (const key of Object.keys(relation)) {
           if (kind.keys.includes(key)) {
             continue;

@@ -213,6 +213,25 @@ export const BOX_POINTS: readonly BoxPoint[] = [
   "bottomRight",
 ];
 
+/**
+ * The edges a relation's "at" is read as, across and up: the middle of
+ * an axis it names no edge of, as a word that names no point at all.
+ */
+export function pointEdges(point: string): { x: Edge; y: Edge } {
+  return {
+    x: /Left|^left$/.test(point)
+      ? "left"
+      : /Right|^right$/.test(point)
+        ? "right"
+        : "centerX",
+    y: /^top/.test(point)
+      ? "top"
+      : /^bottom/.test(point)
+        ? "bottom"
+        : "centerY",
+  };
+}
+
 export interface SceneNode {
   readonly id: string;
   /** The component's name, from the standard library or the session's. */

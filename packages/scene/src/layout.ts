@@ -19,7 +19,7 @@ import type {
   Place as WrittenPlace,
   SolvedPlace as Place,
 } from "./scene.ts";
-import { COMPUTED_PLACE_KEYS } from "./scene.ts";
+import { COMPUTED_PLACE_KEYS, pointEdges } from "./scene.ts";
 
 export interface LayoutItem {
   readonly id: string;
@@ -1121,16 +1121,7 @@ function pointEquations(
   eq: (axis: "x" | "y", which: Edge, rhs: Term) => Equation,
   plus: (t: Term, k: number) => Term,
 ): Equation[] {
-  const xEdge: Edge = /Left|^left$/.test(point)
-    ? "left"
-    : /Right|^right$/.test(point)
-      ? "right"
-      : "centerX";
-  const yEdge: Edge = /^top/.test(point)
-    ? "top"
-    : /^bottom/.test(point)
-      ? "bottom"
-      : "centerY";
+  const { x: xEdge, y: yEdge } = pointEdges(point);
   const xInset = xEdge === "left" ? inset : xEdge === "right" ? -inset : 0;
   const yInset = yEdge === "bottom" ? inset : yEdge === "top" ? -inset : 0;
   // On an edge, but at neither corner, the node is only centered along
