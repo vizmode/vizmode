@@ -1,0 +1,30 @@
+{
+  "name": "semiplume",
+  "title": "Semiplume",
+  "plan": "Feather",
+  "build": {
+    "form": "semiplume"
+  },
+  "notes": [
+    "No scale is kept: the barbs are drawn far thicker and fewer than they are, and the two close up nearer together than they lie"
+  ],
+  "terms": {
+    "common": ["semiplume", "semiplume feather"],
+    "uberon": ["UBERON:0000022"]
+  },
+  "sources": ["rubega_feathers"],
+  "cites": [
+    {
+      "source": "rubega_feathers",
+      "url": "https://rubegalab.uconn.edu/?p=326",
+      "facts": "down and semiplumes insulate; symmetrical and plumulaceous"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Feather at story size and alone, in both themes, with every part labeled, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

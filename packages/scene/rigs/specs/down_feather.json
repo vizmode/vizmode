@@ -1,0 +1,35 @@
+{
+  "name": "down_feather",
+  "title": "Down feather",
+  "plan": "Feather",
+  "build": {
+    "form": "down"
+  },
+  "notes": [
+    "No scale is kept: the barbs are drawn far thicker and fewer than they are, and the two close up nearer together than they lie"
+  ],
+  "terms": {
+    "common": ["down feather", "down", "plumulaceous feather"],
+    "uberon": ["UBERON:0008291"]
+  },
+  "sources": ["wikipedia", "rubega_feathers"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Down_feather",
+      "facts": "a short or vestigial rachis, few barbs, and barbules that lack hooks; its loose structure traps air, which keeps warmth in"
+    },
+    {
+      "source": "rubega_feathers",
+      "url": "https://rubegalab.uconn.edu/?p=326",
+      "facts": "down and semiplumes insulate; symmetrical and plumulaceous"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Feather at story size and alone, in both themes, with every part labeled, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

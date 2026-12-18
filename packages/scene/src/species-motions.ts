@@ -274,6 +274,12 @@ export const MOTION_WORDS: Readonly<
       "vaccine vaccines vaccinate vaccinated vaccination immunize immunization shot shots booster boosters",
     ],
   ],
+  Feather: [
+    [
+      "zip",
+      "zip zipping zipped unzip unzipping hook hooking hold together split preen preening",
+    ],
+  ],
   Virus: [
     [
       "infect",
@@ -370,6 +376,7 @@ export const SPECIES_MOTIONS: Readonly<
   common_wasp: ["Insect", 0, 1, 2],
   common_wheat: ["Plant", 0, 1, 2],
   common_whelk: ["Gastropod", 0, 1],
+  contour_feather: ["Feather", 0],
   cow: ["Quadruped", 0, 1, 6, 7, 8, 10],
   desert_locust: ["Insect", 0, 1, 2, 4],
   dna: ["Dna", 0, 1, 2],
@@ -390,6 +397,7 @@ export const SPECIES_MOTIONS: Readonly<
   european_plaice: ["Fish", 0, 1],
   field_mushroom: ["Fungus", 0, 1, 2],
   fire_salamander: ["Salamander", 0, 1],
+  flight_feather: ["Feather", 0],
   fly_agaric: ["Fungus", 0, 1, 2, 3],
   fruit_fly: ["Insect", 0, 1, 2, 3],
   galapagos_tortoise: ["Chelonian", 0, 2],

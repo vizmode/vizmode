@@ -1,0 +1,63 @@
+{
+  "name": "flight_feather",
+  "title": "Flight feather",
+  "plan": "Feather",
+  "build": {
+    "form": "flight"
+  },
+  "notes": [
+    "The hooked and the grooved barbules are colored only to tell them apart",
+    "No scale is kept: the barbs are drawn far thicker and fewer than they are, and the two close up nearer together than they lie"
+  ],
+  "terms": {
+    "common": [
+      "flight feather",
+      "feather",
+      "wing feather",
+      "quill feather",
+      "remex",
+      "primary feather"
+    ],
+    "uberon": ["UBERON:0011795"]
+  },
+  "sources": [
+    "wikipedia",
+    "science_of_birds",
+    "ucsd_feathers",
+    "rubega_feathers"
+  ],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Feather",
+      "facts": "a shaft, the rachis, with barbs fused to it, which are branched into barbules, held to one another by tiny hooks; its hollow foot, the calamus or quill, has no vane"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Pennaceous_feather",
+      "facts": "a hollow calamus and a solid rachis, with vanes to either side made of many flattened barbs"
+    },
+    {
+      "source": "science_of_birds",
+      "url": "https://scienceofbirds.com/blog/the-parts-of-a-feather-and-how-feathers-work",
+      "facts": "the vane on the leading edge narrower than the one on the trailing edge; the hooks hold the next barbule nearer the feather's tip; under strain they unzip, and a bird zips them with its bill as it preens"
+    },
+    {
+      "source": "ucsd_feathers",
+      "url": "https://today.ucsd.edu/story/feathers_better_than_velcro",
+      "facts": "barbules 8 to 16 micrometers apart in all birds, from hummingbirds to condors; a feather unzips and zips"
+    },
+    {
+      "source": "rubega_feathers",
+      "url": "https://rubegalab.uconn.edu/?p=326",
+      "facts": "flight feathers asymmetrical and mostly pennaceous"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Feather at story size and alone, whole and close up, at each rest of its zip and between, in both themes, with every part labeled, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

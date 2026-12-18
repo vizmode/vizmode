@@ -444,6 +444,7 @@ const TERM_PREFIXES: ReadonlySet<string> = new Set([
   "go",
   "ncbitaxon",
   "po",
+  "uberon",
 ]);
 
 /** A view's words, so "side" finds a lateral view. */

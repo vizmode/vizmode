@@ -34,7 +34,7 @@ export const SPECIES_KIND = "species";
  * The plans whose assets are another kind: an animal cell is no species,
  * though it is data a plan draws by name as a species is, so every cell
  * is filed as a "cell", a single-celled organism's too, with its taxon
- * among its terms.
+ * among its terms. A feather is no species' own either.
  */
 const PLAN_KINDS: Readonly<Record<string, string>> = {
   Cell: "cell",
@@ -47,6 +47,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Antibody: "cell",
   ImmuneResponse: "cell",
   Virus: "virus",
+  Feather: "feather",
 };
 
 /** The kind a plan's assets are filed under, which is also its word. */
@@ -71,7 +72,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Chromatin", "Antibody", "ImmuneResponse", "Virus" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Chromatin", "Antibody", "ImmuneResponse", "Virus", "Feather" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -758,6 +759,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Chromatin: ["scaleBar", "colors"],
   Antibody: ["class", "colors"],
   ImmuneResponse: ["first", "curve", "colors"],
+  Feather: ["form", "color"],
   Virus: [
     "form",
     "size",
@@ -2798,6 +2800,19 @@ export const PLAN_PARTS: Readonly<
     ["antigens", "antigens"],
     ["curve", "antibody in the blood, day by day"],
   ],
+  Feather: [
+    ["quill", "quill (calamus, the hollow foot of the shaft)"],
+    ["shaft", "shaft (rachis)"],
+    ["vane", "vane"],
+    ["barbs", "barbs"],
+    ["downyBarbs", "downy barbs (loose, with no hooks)"],
+    ["closeBarbs", "two barbs close up"],
+    ["barbules", "barbules"],
+    ["hookedBarbules", "barbules with hooks"],
+    ["groovedBarbules", "barbules with a grooved edge"],
+    ["hooks", "hooks (hooklets, or barbicels)"],
+    ["beak", "beak that zips it"],
+  ],
   Virus: [
     ["capsid", "capsid", { tail: "head (its capsid)" }],
     ["hexons", "hexons"],
@@ -3199,6 +3214,7 @@ export const PLAN_SHOWS: Readonly<
   Chromatin: [1, 2, 3, 4, 5, 6, 7].map((pack) => ({ pack })),
   Antibody: [{ bind: 0.5 }, { class: "IgM" }],
   ImmuneResponse: [{ respond: 1 }, { respond: 3 }],
+  Feather: [{ closeup: true }, { zip: 2 }],
   Virus: [
     { whole: true },
     { infect: 0 },

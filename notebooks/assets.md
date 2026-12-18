@@ -3606,29 +3606,29 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 324 things a child (127), a school student (122), a biology student (41), a farmer (21) and a pet owner (13) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 328 things a child (129), a school student (124), a biology student (41), a farmer (21) and a pet owner (13) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 74 | 246 |
+| found first, with every part and motion | 74 | 251 |
 | found, but not first | 22 | 12 |
 | drawn, but not found | 16 | 7 |
-| drawn, but without a part or a motion asked of it | 33 | 19 |
-| not drawn | 179 | 40 |
+| drawn, but without a part or a motion asked of it | 32 | 18 |
+| not drawn | 184 | 40 |
 
-Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below) and eleven for how DNA is packed ("how DNA fits in a nucleus", below), each before what it asks for was drawn. One of the 246 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
+Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below) and eleven for how DNA is packed ("how DNA fits in a nucleus", below), each before what it asks for was drawn. One of the 251 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 246.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 81 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, seven about viruses, four about the membrane, five about genes, four about antibodies and four about how DNA is packed, each written before what it asks for was drawn:
+**How far to trust the 251.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 83 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, seven about viruses, four about the membrane, five about genes, four about antibodies and four about how DNA is packed, each written before what it asks for was drawn:
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 23 | 56 |
+| found first, with every part and motion | 23 | 58 |
 | found, but not first | 5 | 13 |
 | drawn, but not found | 2 | 4 |
 | drawn, but without a part or a motion asked of it | 13 | 8 |
-| not drawn | 38 | 0 |
+| not drawn | 40 | 0 |
 
-That is 69% found first, against 76% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 33 in 81, against 172 in 324. (One of the 33 came by the same later change to the search.)
+That is 70% found first, against 77% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 35 in 83, against 177 in 328. (One of the 35 came by the same later change to the search.)
 
 **Search.** Most of what was drawn and not found was said in words no entry held.
 
@@ -3714,7 +3714,7 @@ Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach 
 | Jointed plates that roll up; a soft body in a borrowed shell; a jointed body under three lobes; a coiled shell with arms; a winged reptile; eight stubby legs | pill bug, hermit crab, trilobite, ammonite, Pteranodon, tardigrade | 6 |
 | A pearl in an oyster's mantle; a lizard whose tail comes off | pearl oyster; a gecko | 2 |
 
-**Drawn, and still without what is asked:** a feather's parts; a hen laying; a pigeon's head held still as it walks; a young sea turtle and a young salmon; an axolotl's leg growing again; the insides of a frog, a bony fish and a squid; the filaments of a fish's gill; a jellyfish's stinging cells and its polyp; an amoeba taking in its food; a red blood cell and a plant's cell losing their water; DNA copied by PCR and cut by CRISPR; a chromosome's telomeres, and its heterochromatin.
+**Drawn, and still without what is asked:** a hen laying; a pigeon's head held still as it walks; a young sea turtle and a young salmon; an axolotl's leg growing again; the insides of a frog, a bony fish and a squid; the filaments of a fish's gill; a jellyfish's stinging cells and its polyp; an amoeba taking in its food; a red blood cell and a plant's cell losing their water; DNA copied by PCR and cut by CRISPR; a chromosome's telomeres, and its heterochromatin.
 
 **Drawn, and not found:** how a leaf makes food, how roots take up water, how food gets into a cell, how DNA makes a protein, why chickenpox comes only once. Each is asked by what happens, in words no part has, and the section that shows where it happens doesn't show it happening, so the index of what each drawing can do (under the cell form, below) has no motion for it. "Parts of a flower" is the sixth: every flowering plant answers it alike, and the five given name no part a pistil. "Why are calves vaccinated" is the seventh: it finds the calves of the leg.
 
@@ -4116,6 +4116,36 @@ Of the 236 questions, 175 are found first: five more, the four new ones and "how
 - _The second way down cut across the neck,_ its side lane taken backward.
 
 **Left out.** Other animals that chew the cud, which need only `ruminates` and their own sources; a calf, whose milk goes past the first stomachs; the groove that takes it there; gas belched up.
+
+## 2026-12-18: A feather, and how it zips (#240)
+
+"Parts of a feather" found a bird. Four questions were added before this was drawn, and two to those held out.
+
+**A thing of its own.** `Feather` (`scene/src/feather.ts`) draws one feather apart from its bird, its quill down. It is no species' own, so it is an asset of kind `feather`, as a cell and a virus have theirs, and each names its Uberon term. Uberon has none for a semiplume or a bristle, so those two name its "feather". The six forms are data: `flight_feather`, `contour_feather`, `down_feather`, `semiplume`, `filoplume`, `bristle_feather`.
+
+**What holds a vane together.** `closeup` magnifies two barbs beside the feather. One's barbules carry hooks, the next one's have a grooved edge, and the hooks hold the edges they cross. Every crossing is worked out from the lines drawn, so each hook lies on an edge. Down and a semiplume have no hooks, and the same close-up shows a tangle.
+
+**`zip` rests on whole numbers:** 0 whole, 1 split, its hooks let go, 2 drawn together by the bird's bill, half zipped, 3 whole again. The vane and the close-up are one state. As the barbs part, the hooks slide along the grooved edges, and only along them, and let go where the edges end. At 2 some hold and some do not. The box makes room for the bird's head whenever `zip` is given, and is the same at every value.
+
+| | From a source read | Judged |
+| --- | --- | --- |
+| Parts | Shaft, barbs, barbules and hooks; a hollow quill with no vane (Wikipedia) | Four hooks to a barbule: a search's extract says four or five, and its page was not read |
+| Forms | A flight feather lopsided, its leading vane the narrower (The Science of Birds); a contour feather even, downy at its foot; down and semiplumes loose; bristles with no vane; filoplumes like hairs (University of Connecticut) | How long, wide and bowed each is, and how much of a contour feather is downy |
+| Close up | Hooks hold the next barbule nearer the tip; barbules 8 to 16 micrometers apart in every bird (University of California San Diego) | The angles and lengths. The two barbs lie nearer together than they would, and there are far more barbs than are drawn |
+| Zipping | It unzips under strain, and a bird's bill zips it as it preens (The Science of Birds) | That hooks slide along the edge before they let go, from a search's extract |
+
+**One question's answer changed.** "Parts of a feather" expected the robin, the peregrine or the mallard, when a feather could only be had on a bird. It now expects a feather.
+
+**Measured.** Of the 328 questions, 251 are found first: five more, the four new ones and "parts of a feather". None of the body's 161 changed its answer. The questions held out were read once, at the end, and counted again when this joined what is drawn below it here, with the same answers: 58 of 83, both new ones among them, and 29 of the body's 45, as before. No rule of the search was changed. The loose forms do not file "feather" as a name of their own, so that a plain "feather" finds one with every part first.
+
+**What read wrong, and was put right.**
+
+- _Down listed a vane,_ for its topmost barb was drawn as a held one.
+- _A bristle's bare barbs were called downy._
+- _Down and the semiplume looked like twigs,_ and the tip of every vane was forked.
+- _The vane split through a contour feather's downy foot,_ where nothing is hooked together.
+
+**Left out.** How a feather grows, molts and gets its color; the afterfeather; a wing's feathers in their places, which the birds have.
 
 ## 2026-12-18: an entry's conditions (#240)
 

@@ -215,8 +215,12 @@ void suite("species", () => {
       // A cell of many-celled life is of no one species: its cell type
       // or its Plant Ontology term says what it is, or, where what is
       // drawn is a place in cells and no whole one, its Gene Ontology
-      // component.
+      // component. A feather is of every bird, and Uberon says which.
       if (s.kind !== SPECIES_KIND && terms.scientific === undefined) {
+        if (s.kind === "feather") {
+          assert.match(terms["uberon"]?.[0] ?? "", /^UBERON:\d{7}$/, name);
+          continue;
+        }
         const [cell] = terms.cl ?? terms.po ?? terms.go ?? [];
         assert.match(cell ?? "", /^(CL|PO|GO):\d{7}$/, name);
         assert.equal(
@@ -285,6 +289,9 @@ void suite("species", () => {
           "hemoglobin",
           "membrane",
         ]);
+      } else if (s.kind === "feather") {
+        // A loose one is little but barbs on a shaft.
+        assert.ok(s.parts.length >= (listed.has("vane") ? 8 : 3), name);
       } else {
         assert.ok(s.parts.length >= 8, name);
       }

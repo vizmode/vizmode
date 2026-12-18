@@ -351,10 +351,10 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "birds-and-bats",
     formerly: ["birds"],
-    when: "birds and bats from their build, perching, flying, wading, swimming and roosting, whose bodies show how they feel",
-    holds: "birds and bats",
-    sections: ["BIRDS", "BATS"],
-    components: ["Avian", "Bat"],
+    when: "birds and bats from their build, perching, flying, wading, swimming and roosting, whose bodies show how they feel; a feather, its barbs and their hooks close up, its vane splitting and zipped again",
+    holds: "birds, bats and feathers",
+    sections: ["BIRDS", "FEATHERS", "BATS"],
+    components: ["Avian", "Feather", "Bat"],
   },
   {
     name: "insects",
@@ -1538,6 +1538,7 @@ PITFALLS
       "Antibody",
       "ImmuneResponse",
       "Virus",
+      "Feather",
       "Plant",
       "Fungus",
       "Stem",
@@ -1664,6 +1665,14 @@ Added before the bird, the prey goes in behind its face, and fades once it is ou
 "flippers": true gives stiff, narrow wings, and with "feet": "webbed" and an upright "posture" it stands on legs set far back that barely show: "stride" counts its steps, the flippers swinging out as it rocks side to side, "pose": "swim" flies it underwater, level and streamlined, "flap" counting strokes, and "pose": "toboggan" slides it on its belly.
 "legs": "long" stands it on long legs whose bend is the ankle, which bends backward, and "proportions": {"neck": 20} gives it a long neck held in an S, folded at rest and stretched to reach; "retract": true folds it back onto the shoulders in flight. "beak": "bent" is a filter bill, bent down at the middle. "stride" counts slow steps, "pose": "rest" stands it on one leg, the other folded back at the ankle under its belly, and "pose": "peck" reaches the bill to the water: a straight bill strikes forward and down, a bent one hooks the neck down to feed upside down. "legs": "running" gives a bird that never flies strong bare-thighed legs: "feet": "twotoed", "loose": true plumes, "pose": "run" with both feet off the ground between strides, and "pose": "lie" with the neck along the ground. "bones": true draws any bird's leg bones through its feathers, the femur and the knee inside the body, so a lesson can show that the joint bending back is the ankle: parts "bird.knee", "bird.femur", "bird.ankle".
 "mood" (calm, alert, stalking, display) stretches the neck up, crouches it with the head low and forward, or throws the head back with the wings half open and the beak open; a "neck", "head", "wings", "mouth" or "crouch" given wins over the mood's. "fan" (0 to 1) raises a tail that opens in a wheel ("tail": "fan", or "train" for a long one with eyes), "peck" counts strikes of the beak, and "beak": "pouched" scoops as "mouth" opens. For a species whose chick is drawn, "stage" (egg, hatching, chick, adult, or a number 0 to 3) hatches it and grows it: parts "bird.egg", "bird.eggTooth", "bird.shell", "bird.chick".
+
+FEATHERS
+Feather draws one feather apart from its bird, its quill down. "form" is flight (stiff, its leading vane the narrower), contour (the body's covering, downy at the foot), down, semiplume, filoplume or bristle, and "color" is its bird's. A vane holds together because its barbs do: "closeup": true magnifies two of them beside it, the barbules of one carrying hooks that hold the grooved edges of the next one's. Down and a semiplume have no hooks, so they stay loose and trap air, and the close-up shows that.
+"zip" splits a flight or a contour feather's vane and mends it, at rest on whole numbers: 0 whole, 1 split, its hooks let go, 2 drawn together by the bird's bill, half zipped, 3 whole again. Give "zip" from the start, for it makes room for the bird's head:
+  {"add": {"id": "feather", "use": "Feather", "props": {"asset": "flight_feather", "closeup": true, "zip": {"$": "z"}}}}
+  {"animate": "z", "from": 0, "to": 1, "at": "splits", "over": "line"}
+  {"animate": "z", "from": 1, "to": 2, "at": "bill", "over": "line"}
+The barbules are 8 to 16 micrometers apart; nothing else in the close-up is to scale. Parts: "feather.quill", "feather.shaft", "feather.vane", "feather.barbs", "feather.downyBarbs"; with "closeup", "feather.barbules", "feather.hookedBarbules", "feather.groovedBarbules", "feather.hooks", "feather.closeBarbs"; near "zip" 2, "feather.beak".
 
 SIX LEGS AND EIGHT
 Insect draws head, thorax and abdomen as rigid plates that turn only at their joints, from either view: its "antennae", "mouth" and "wings" (clear, netted, scaled, or a beetle's elytra); "stride" counts steps of the alternating-tripod walk and "flap" wingbeats, and "fly" from 0 to 1 opens a beetle's elytra and unfolds the hind wings under them. For a species that jumps, "hop" counts jumps: the hind legs fold, are held while a spring is drawn, and let go at 0.5; animate it from 0 to 1 and move the insect forward as it flies. "spring": true shows that spring: parts "bug.jumpMuscle", "bug.spring". For one that sings with its legs, "chirp" counts chirps: part "bug.pegs". Its "mood" (calm, alert, flying, defensive, feeding) raises it, spreads its wings, curls its abdomen or puts out its mouthparts. "pile" grows a coat of long soft hair over its thorax or its whole body, and bands run right across it. For a species whose young are drawn, "stage" (egg, larva, pupa, adult, or a number 0 to 3) is its life cycle: set it from one to the next, or animate it. Parts: "bug.egg", "bug.larvaBody", "bug.pupa".

@@ -537,6 +537,11 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     first: "the day of the first meeting, on the curve",
     second: "the day of the second",
   },
+  Feather: {
+    tip: "its tip",
+    base: "the end of its quill",
+    hook: "a hook, close up",
+  },
   Virus: {
     center: "its center",
     head: "middle of its head",
@@ -601,6 +606,7 @@ const VIEWS: Readonly<
   Chromatin: ["side", "section"],
   Antibody: ["side"],
   ImmuneResponse: ["side"],
+  Feather: ["lateral"],
   Virus: ["section"],
   Fungus: (build) =>
     build.form === "lichen" ? ["top", "section"] : ["lateral", "section"],

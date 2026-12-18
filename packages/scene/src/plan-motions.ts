@@ -372,6 +372,14 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
         "vaccine vaccines vaccinate vaccinated vaccination immunize immunization shot shots booster boosters",
     },
   ],
+  // Only one whose barbs hook together has a vane to zip.
+  Feather: [
+    {
+      set: { zip: 1 },
+      words:
+        "zip zipping zipped unzip unzipping hook hooking hold together split preen preening",
+    },
+  ],
   Virus: [
     {
       set: { infect: 3 },

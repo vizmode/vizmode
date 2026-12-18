@@ -207,11 +207,11 @@ void suite("guide pages", () => {
       const shape = (props as unknown as { shape: Record<string, unknown> })
         .shape;
       assert.ok("asset" in shape, name);
-      // A mood is an animal's and a plant's: a cell, a virus and
-      // a fungus have their counts instead, if they move at all.
+      // A mood is an animal's and a plant's: a cell, a virus, a
+      // feather and a fungus have their counts instead, if they move at all.
       assert.equal(
         "mood" in shape,
-        !["cell", "virus"].includes(kindOf(name)) &&
+        !["cell", "virus", "feather"].includes(kindOf(name)) &&
           at !== guidePageFor("Fungus"),
         name,
       );

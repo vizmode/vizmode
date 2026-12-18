@@ -1,0 +1,32 @@
+{
+  "name": "filoplume",
+  "title": "Filoplume",
+  "plan": "Feather",
+  "build": {
+    "form": "filoplume"
+  },
+  "terms": {
+    "common": ["filoplume", "filoplume feather"],
+    "uberon": ["UBERON:0008293"]
+  },
+  "sources": ["wikipedia", "rubega_feathers"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Feather",
+      "facts": "hairlike, growing alongside contour feathers"
+    },
+    {
+      "source": "rubega_feathers",
+      "url": "https://rubegalab.uconn.edu/?p=326",
+      "facts": "hairlike and without vanes; they sense where the vaned feathers are"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Feather at story size and alone, in both themes, with every part labeled, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

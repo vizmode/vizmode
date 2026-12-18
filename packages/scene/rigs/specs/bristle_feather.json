@@ -1,0 +1,32 @@
+{
+  "name": "bristle_feather",
+  "title": "Bristle feather",
+  "plan": "Feather",
+  "build": {
+    "form": "bristle"
+  },
+  "terms": {
+    "common": ["bristle feather", "rictal bristle"],
+    "uberon": ["UBERON:0000022"]
+  },
+  "sources": ["wikipedia", "rubega_feathers"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Feather",
+      "facts": "stiff and tapering, with a large rachis and few barbs; rictal bristles are round the eyes and the bill"
+    },
+    {
+      "source": "rubega_feathers",
+      "url": "https://rubegalab.uconn.edu/?p=326",
+      "facts": "contour feathers without a vane, mostly on the head"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Feather at story size and alone, in both themes, with every part labeled, read as itself (notebooks/assets.md)"
+    }
+  ]
+}
