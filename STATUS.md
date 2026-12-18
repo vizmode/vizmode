@@ -542,6 +542,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **A swallow, 2026-12-18** (#240; notebooks/anatomy.md): `swallow` sends food down the gullet, on `digestive_system` and on the new `esophagus`, which draws the food too: wide round it, and tight behind it. The measure finds 143 of 165, as before.
 
+**A bend, 2026-12-18** (#240; notebooks/anatomy.md): `bend` bends the new `knee_hinge` and `elbow_hinge`, each side from its own bones, whole: the kneecap slides round the thigh bone's end on its tendon. The measure finds 146 of 168.
+
 **Next on #240,** the body's other gaps, the most asked first (the notebook lists them all, with where to look):
 
 - **Conditions of the nerves** beyond sciatica and carpal tunnel syndrome (cubital tunnel, foot drop, a pinched root): their terms are to be checked against their ontologies.

@@ -1,0 +1,47 @@
+{
+  "view": "lateral",
+  "sides": true,
+  "width": 1000,
+  "systems": ["skeletal"],
+  "title": "The elbow as it bends, from the outer side",
+  "regions": ["upper limb"],
+  "motion": "elbow_bend",
+  "clip": {
+    "parts": ["radius"],
+    "margin": 20,
+    "room": {
+      "top": 120,
+      "bottom": -120,
+      "front": 80,
+      "back": 15
+    }
+  },
+  "parts": [
+    {
+      "key": "humerus",
+      "name": "Upper arm bone (humerus)",
+      "system": "bone",
+      "concepts": ["{side} humerus"]
+    },
+    {
+      "key": "radius",
+      "name": "Radius (forearm bone, thumb side)",
+      "system": "bone",
+      "concepts": ["{side} radius"]
+    },
+    {
+      "key": "ulna",
+      "name": "Ulna (forearm bone, little-finger side)",
+      "system": "bone",
+      "concepts": ["{side} ulna"]
+    }
+  ],
+  "lacks": ["the joint's capsule, ligaments and cartilage"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

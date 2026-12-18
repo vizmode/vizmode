@@ -424,6 +424,19 @@ export interface FigureSpec {
     readonly margin: number;
     readonly clear?: readonly Edge[];
     readonly window?: readonly [number, number, number, number];
+    /**
+     * Room past the margin (mm), for what moves there, in a view from a
+     * side; less than 0 cuts in.
+     */
+    readonly room?: Readonly<
+      Partial<Record<"top" | "bottom" | "front" | "back", number>>
+    >;
+    /**
+     * How far short of the frame a part it would cut stops (mm): a bone
+     * that turns needs the room, as its cut end's corners swing past where
+     * the cut was.
+     */
+    readonly inset?: number;
   };
   /** How it moves, if it does, by its motion's name (motion.ts). */
   readonly motion?: MotionName;
@@ -1697,6 +1710,43 @@ export function sideOf(spec: FigureSpec, side: "right" | "left"): FigureSpec {
 }
 
 /**
+ * One drawing, with how it moves where its spec has it move. What the
+ * motion carries is drawn with the parts, and then filed with the motion.
+ */
+function drawMoving(
+  name: string,
+  spec: FigureSpec,
+  data: string,
+  side?: "right" | "left",
+): FigureFile {
+  if (spec.motion === undefined) {
+    return drawSide(name, spec, data);
+  }
+  const whole = { ...spec, parts: [...(spec.carries ?? []), ...spec.parts] };
+  const fig = drawSide(name, whole, data);
+  const motion = motionOf(spec.motion, {
+    fig,
+    draw: (layer) => drawSide(name, whole, data, layer),
+    ...(side === undefined ? {} : { side }),
+  });
+  const carried = new Set(spec.carries?.map((p) => p.key));
+  const carries = fig.parts
+    .filter((p) => carried.has(p.key))
+    .map(({ key, system, d, shadow, light }) => ({
+      key,
+      system,
+      d,
+      shadow,
+      light,
+    }));
+  return {
+    ...fig,
+    parts: fig.parts.filter((p) => !carried.has(p.key)),
+    motion: carries.length === 0 ? motion : { ...motion, carries },
+  };
+}
+
+/**
  * A figure, from its spec; one drawn for each side is drawn twice, the
  * right as the figure's own and the left as its `left`, and the two
  * must have the same parts.
@@ -1741,32 +1791,11 @@ export async function drawFigure(
         `${name}: its model or cut is given by side, and needs "sides"`,
       );
     }
-    if (spec.motion === undefined) {
-      return drawSide(name, spec, data);
-    }
-    const whole = { ...spec, parts: [...(spec.carries ?? []), ...spec.parts] };
-    const fig = drawSide(name, whole, data);
-    const motion = motionOf(spec.motion, fig, (layer) =>
-      drawSide(name, whole, data, layer),
-    );
-    const carried = new Set(spec.carries?.map((p) => p.key));
-    const carries = fig.parts
-      .filter((p) => carried.has(p.key))
-      .map(({ key, system, d, shadow, light }) => ({
-        key,
-        system,
-        d,
-        shadow,
-        light,
-      }));
-    return {
-      ...fig,
-      parts: fig.parts.filter((p) => !carried.has(p.key)),
-      motion: carries.length === 0 ? motion : { ...motion, carries },
-    };
+    return drawMoving(name, spec, data);
   }
-  const right = drawSide(name, sideOf(spec, "right"), data);
-  const left = drawSide(name, sideOf(spec, "left"), data);
+  const [right, left] = (["right", "left"] as const).map((side) =>
+    drawMoving(name, sideOf(spec, side), data, side),
+  ) as [FigureFile, FigureFile];
   const keys = (f: FigureSide) => f.parts.map((p) => p.key).join(", ");
   if (keys(left) !== keys(right)) {
     throw new Error(
@@ -1776,7 +1805,12 @@ export async function drawFigure(
   return {
     ...right,
     view: spec.view,
-    left: { width: left.width, height: left.height, parts: left.parts },
+    left: {
+      width: left.width,
+      height: left.height,
+      parts: left.parts,
+      ...(left.motion === undefined ? {} : { motion: left.motion }),
+    },
   };
 }
 
@@ -2289,10 +2323,14 @@ function drawSide(
     throw new Error(`${name}: nothing frames the figure`);
   }
   const margin = spec.clip?.margin ?? 0;
-  minX -= margin;
-  maxX += margin;
-  minY -= margin;
-  maxY += margin;
+  const room = spec.clip?.room ?? {};
+  // Seen from its right, the body faces the viewer's right.
+  const [toLeft = 0, toRight = 0] =
+    spec.view === "right" ? [room.back, room.front] : [room.front, room.back];
+  minX -= margin + toLeft;
+  maxX += margin + toRight;
+  minY -= margin + (room.bottom ?? 0);
+  maxY += margin + (room.top ?? 0);
   // Each edge to clear, out past what it would cut. Moving one can bring
   // more within the next, so round again until none moves.
   const clear = spec.clip?.clear ?? [];
@@ -2380,6 +2418,7 @@ function drawSide(
       ? (spec.width ?? 1000)
       : Math.round((maxX - minX) / unit);
   const H = Math.round((maxY - minY) / unit);
+  const inset = Math.round((spec.clip?.inset ?? 0) / unit);
   const toPx = (u: number, v: number): [number, number] => [
     (u - minX) / unit,
     (maxY - v) / unit,
@@ -2488,10 +2527,16 @@ function drawSide(
         const a = P[m.idx[t]!]!;
         const b = P[m.idx[t + 1]!]!;
         const c = P[m.idx[t + 2]!]!;
-        const x0 = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0])));
-        const x1 = Math.min(W - 1, Math.ceil(Math.max(a[0], b[0], c[0])));
-        const y0 = Math.max(0, Math.floor(Math.min(a[1], b[1], c[1])));
-        const y1 = Math.min(H - 1, Math.ceil(Math.max(a[1], b[1], c[1])));
+        const x0 = Math.max(inset, Math.floor(Math.min(a[0], b[0], c[0])));
+        const x1 = Math.min(
+          W - 1 - inset,
+          Math.ceil(Math.max(a[0], b[0], c[0])),
+        );
+        const y0 = Math.max(inset, Math.floor(Math.min(a[1], b[1], c[1])));
+        const y1 = Math.min(
+          H - 1 - inset,
+          Math.ceil(Math.max(a[1], b[1], c[1])),
+        );
         const det =
           (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
         if (Math.abs(det) < 1e-9) {

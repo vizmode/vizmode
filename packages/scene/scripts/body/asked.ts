@@ -732,6 +732,65 @@ function nose(of: Draw): Figure[] {
   ];
 }
 
+/** A knee and an elbow that bend, from the outer side, with room to. */
+function hinges(): Figure[] {
+  const bone = (key: string, name: string) => ({
+    key,
+    name,
+    system: "bone",
+    concepts: [`{side} ${key}`],
+  });
+  const base = {
+    view: "lateral",
+    sides: true,
+    width: 1000,
+    systems: ["skeletal"],
+  } as const;
+  return [
+    {
+      name: "knee_hinge",
+      spec: {
+        ...base,
+        title: "The knee as it bends, from the outer side",
+        regions: ["lower limb"],
+        motion: "knee_bend",
+        clip: {
+          parts: ["patella"],
+          margin: 20,
+          room: { top: 110, bottom: 97, back: 165 },
+          inset: 7,
+        },
+        parts: [
+          bone("femur", "Thigh bone (femur)"),
+          bone("patella", "Kneecap (patella)"),
+          bone("tibia", "Shin bone (tibia)"),
+          bone("fibula", "Fibula"),
+        ],
+      },
+    },
+    {
+      name: "elbow_hinge",
+      spec: {
+        ...base,
+        title: "The elbow as it bends, from the outer side",
+        regions: ["upper limb"],
+        motion: "elbow_bend",
+        clip: {
+          parts: ["radius"],
+          margin: 20,
+          room: { top: 120, bottom: -120, front: 80, back: 15 },
+        },
+        parts: [
+          bone("humerus", "Upper arm bone (humerus)"),
+          bone("radius", "Radius (forearm bone, thumb side)"),
+          bone("ulna", "Ulna (forearm bone, little-finger side)"),
+        ],
+        lacks: ["the joint's capsule, ligaments and cartilage"],
+      },
+    },
+  ];
+}
+
 /** The gullet, and a mouthful to go down it. */
 function gullet(of: Draw, body: Body): Figure[] {
   return [
@@ -1167,6 +1226,7 @@ async function figuresOf(ctx: Context): Promise<Figure[]> {
     ...placenta(),
     ...nose(of),
     ...gullet(of, new Body(ctx, "right")),
+    ...hinges(),
     ...thymus(of),
     ...teeth(of),
     ...brain(of),

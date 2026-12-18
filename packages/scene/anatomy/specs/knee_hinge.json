@@ -1,0 +1,52 @@
+{
+  "view": "lateral",
+  "sides": true,
+  "width": 1000,
+  "systems": ["skeletal"],
+  "title": "The knee as it bends, from the outer side",
+  "regions": ["lower limb"],
+  "motion": "knee_bend",
+  "clip": {
+    "parts": ["patella"],
+    "margin": 20,
+    "room": {
+      "top": 110,
+      "bottom": 97,
+      "back": 165
+    },
+    "inset": 7
+  },
+  "parts": [
+    {
+      "key": "femur",
+      "name": "Thigh bone (femur)",
+      "system": "bone",
+      "concepts": ["{side} femur"]
+    },
+    {
+      "key": "patella",
+      "name": "Kneecap (patella)",
+      "system": "bone",
+      "concepts": ["{side} patella"]
+    },
+    {
+      "key": "tibia",
+      "name": "Shin bone (tibia)",
+      "system": "bone",
+      "concepts": ["{side} tibia"]
+    },
+    {
+      "key": "fibula",
+      "name": "Fibula",
+      "system": "bone",
+      "concepts": ["{side} fibula"]
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

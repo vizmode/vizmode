@@ -600,3 +600,147 @@ void suite("a swallow", () => {
     }
   });
 });
+
+void suite("a bend", () => {
+  const SIDES = ["right", "left"] as const;
+  const drawing = (name: string, side: (typeof SIDES)[number]) => {
+    const { body } = figure(name);
+    return side === "left" ? body.left! : body;
+  };
+  const outline = (motion: FigureMotion, key: string, t: number) =>
+    piecesAt(motion, key, t).flat(2);
+  const dist = (a: Vec, b: Vec) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  /** How far a bone has turned from one count to another, in degrees. */
+  const turned = (motion: FigureMotion, key: string, a: number, b: number) => {
+    const [was, now] = [a, b].map((t) => outline(motion, key, t));
+    let [i, j] = [0, 0];
+    was!.forEach((p, k) =>
+      was!.forEach((q, l) => {
+        if (dist(p, q) > dist(was![i]!, was![j]!)) {
+          [i, j] = [k, l];
+        }
+      }),
+    );
+    const way = (o: readonly Vec[]) =>
+      Math.atan2(o[j]![1] - o[i]![1], o[j]![0] - o[i]![0]);
+    const by = ((way(now!) - way(was!)) * 180) / Math.PI;
+    return ((by + 540) % 360) - 180;
+  };
+  /** The nearest two outlines come, each with points enough along it. */
+  const gap = (motion: FigureMotion, a: string, b: string, t: number) => {
+    const dense = (key: string) =>
+      piecesAt(motion, key, t)
+        .flat()
+        .flatMap((l) =>
+          l.flatMap((p, i): Vec[] => {
+            const q = l[(i + 1) % l.length]!;
+            const n = Math.max(1, Math.ceil(dist(p, q) / 4));
+            return Array.from({ length: n }, (_, k) => [
+              p[0] + ((q[0] - p[0]) * k) / n,
+              p[1] + ((q[1] - p[1]) * k) / n,
+            ]);
+          }),
+        );
+    const [p, q] = [dense(a), dense(b)];
+    return Math.min(...p.map((x) => Math.min(...q.map((y) => dist(x, y)))));
+  };
+  const JOINTS = [
+    { name: "knee_hinge", still: "femur", swings: ["tibia", "fibula"], way: 1 },
+    {
+      name: "elbow_hinge",
+      still: "humerus",
+      swings: ["ulna", "radius"],
+      way: -1,
+    },
+  ];
+  const COUNTS = Array.from({ length: 9 }, (_, i) => i / 4);
+
+  void test("turns whole bones, as one, on a bone that holds still", () => {
+    for (const { name, still, swings } of JOINTS) {
+      for (const side of SIDES) {
+        const motion = drawing(name, side).motion!;
+        for (const { key } of motion.parts) {
+          const was = outline(motion, key, 0);
+          for (const t of COUNTS) {
+            const now = outline(motion, key, t);
+            for (let i = 0; i < was.length; i += 7) {
+              const [a, b] = [was[i]!, was[(i * 3 + 5) % was.length]!];
+              const [c, d] = [now[i]!, now[(i * 3 + 5) % was.length]!];
+              assert.ok(
+                Math.abs(dist(a, b) - dist(c, d)) < 2,
+                `${name} ${side}: ${key} keeps its shape at ${t}`,
+              );
+            }
+          }
+        }
+        assert.deepEqual(outline(motion, still, 2), outline(motion, still, 0));
+        for (const t of COUNTS) {
+          const [a, b] = swings.map((key) => turned(motion, key, 0, t));
+          assert.ok(Math.abs(a! - b!) < 1, `${name} ${side} at ${t}`);
+        }
+      }
+    }
+  });
+
+  void test("bends the way the joint does, further at every step, on each side", () => {
+    for (const { name, swings, way } of JOINTS) {
+      for (const side of SIDES) {
+        const motion = drawing(name, side).motion!;
+        const outward = side === "right" ? way : -way;
+        for (let i = 1; i < COUNTS.length; i++) {
+          const by = turned(motion, swings[0]!, COUNTS[i - 1]!, COUNTS[i]!);
+          assert.ok(by * outward > 5, `${name} ${side} at ${COUNTS[i]}`);
+        }
+        // 2 is past a right angle by as much as a joint bends past one.
+        const past = Math.abs(turned(motion, swings[0]!, 1, 2));
+        assert.ok(past > 45 && past < 62, `${name} ${side}: ${past}`);
+      }
+    }
+  });
+
+  void test("keeps the bones together all the way", () => {
+    for (const { name, still, swings } of JOINTS) {
+      for (const side of SIDES) {
+        const { motion, width } = drawing(name, side);
+        for (const t of COUNTS) {
+          const near = gap(motion!, still, swings[0]!, t);
+          assert.ok(near < 0.012 * width, `${name} ${side} at ${t}: ${near}`);
+        }
+      }
+    }
+  });
+
+  void test("slides the kneecap round the thigh bone's end, behind the shin's turn", () => {
+    for (const side of SIDES) {
+      const { motion, width } = drawing("knee_hinge", side);
+      for (const t of COUNTS) {
+        const near = gap(motion!, "patella", "femur", t);
+        assert.ok(near < 0.012 * width, `${side} at ${t}: ${near}`);
+      }
+      const share =
+        turned(motion!, "patella", 0, 1) / turned(motion!, "tibia", 0, 1);
+      assert.ok(share > 0.6 && share < 0.7, `${side}: ${share}`);
+    }
+  });
+
+  void test("draws each side's own, in the frame it has at rest", () => {
+    for (const { name } of JOINTS) {
+      const at = (bend: number) =>
+        draw({ figure: name, side: "left", bend }).marks;
+      assert.deepEqual(at(5), at(2), name);
+      for (const t of COUNTS) {
+        const { nodes, marks } = draw({ figure: name, side: "left", bend: t });
+        const { box } = nodes.get("f")!;
+        for (const m of marks.map(markBox)) {
+          assert.ok(
+            m.x0 >= box.x0 - 0.02 &&
+              m.x1 <= box.x1 + 0.02 &&
+              m.y0 >= box.y0 - 0.02 &&
+              m.y1 <= box.y1 + 0.02,
+            `${name} at ${t}`,
+          );
+        }
+      }
+    }
+  });
+});

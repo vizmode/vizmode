@@ -1972,3 +1972,36 @@ What happens before 1, in the mouth and throat, isn't here: the tongue, and the 
 | found, but another figure came first                |     10 |    10 |               13 |    13 |
 | drawn, but without a part the explanation points at |      5 |     5 |                2 |     2 |
 | not drawn                                           |      7 |     7 |                1 |     1 |
+
+## 2026-12-18: a knee and an elbow that bend (#240)
+
+`bend` bends `knee_hinge` and `elbow_hinge`, both new, each side from its own bones: 0 hanging, 1 at a right angle, 2 as far as it goes. They are figures of their own because `knee_side` and `elbow_side` fill their frames, and a shin that swings needs room a published drawing can't be given without changing it. Those two are untouched.
+
+**Whole bones.** Each bone is turned and carried, never bent, by two handles.
+
+- **The elbow** turns about one point, the middle of the circle its upper arm bone's round end lies on, as that end is drawn.
+- **The knee** has no such point. The shin turns about the back of the thigh bone's round end, then is moved along itself as that end rolls back on it, and up or down till the two are as far apart as at rest.
+- **The kneecap** hangs from the shin's front by its tendon, and is swung in on it till it is as near the thigh bone as at rest. The first drawing had the tendon as short as the model has it, 20 mm against a kneecap of 41, and tucked the kneecap under the back of the thigh bone at a right angle. The body the model is of lies down, with the tendon slack and the kneecap low. Pulled straight, a tendon is about as long as its kneecap.
+
+A bone cut by the frame swings its cut end's corner past where the cut was. So a figure can stop its bones short of its frame (`clip.inset`), and have room on the side it swings to (`clip.room`).
+
+| what | how much | from |
+| --- | --- | --- |
+| how far a knee bends | 140° | read: CDC's Joint Range of Motion Study, 138 to 142 at 20 to 44 |
+| how far an elbow bends | 148° | read: the same, 145 to 150 |
+| the thigh bone rolls back on the shin | 11.5 mm, the middle of its outer side's 21.07 and its inner side's 1.94 | a search's excerpt only, of a study of 10 knees (PubMed 15598450), whose page did not open. A view from the side shows both sides as one |
+| the kneecap turns less than the knee | 0.65 of it | read: PMC6451817, 0.60 to 0.70 |
+| the tendon | as long as the kneecap | read: PMC9577418, 1.02 ± 0.12 of it |
+| by when it is pulled straight | 40° | judged |
+| the elbow's axis, through the middles of the upper arm bone's two round ends | one point, from the side | read: PMC8258984. It isn't square to the arm, and that isn't shown |
+
+The shin also turns a little on its own length as a knee bends, and the forearm swings out from the arm as an elbow straightens. Neither shows from the side, and neither is drawn.
+
+**Search.** Three questions, written before the drawings: "how the knee bends", "what the kneecap does when you bend your knee" and "how the elbow bends". Each finds its figure first. The knee's title named its bones at first, and took "kneecap" from the figures that show it from the front.
+
+| first answer                                        | before | after | held out, before | after |
+| --------------------------------------------------- | -----: | ----: | ---------------: | ----: |
+| found: the figure, with every part                  |    143 |   146 |               29 |    29 |
+| found, but another figure came first                |     10 |    10 |               13 |    13 |
+| drawn, but without a part the explanation points at |      5 |     5 |                2 |     2 |
+| not drawn                                           |      7 |     7 |                1 |     1 |

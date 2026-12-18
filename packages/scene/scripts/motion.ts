@@ -9,10 +9,11 @@
 
 import type { FigureMotion, FigureWarp, MovingPiece } from "../src/figure.ts";
 import { FINE, decodeLoop } from "../src/figure.ts";
-import type { FigureFile, FigureSide } from "./anatomy.ts";
+import type { FigureSide } from "./anatomy.ts";
 import { encode } from "./anatomy.ts";
 import { chestBreath } from "./breath.ts";
 import { chambersBeat, leftSideBeat } from "./heartbeat.ts";
+import { elbowBend, kneeBend } from "./hinge.ts";
 import { gulletSwallow } from "./swallow.ts";
 
 export type Pt = readonly [number, number];
@@ -31,8 +32,10 @@ export interface Layer {
 
 /** What a motion is made from: its figure, and layers of it. */
 export interface Still {
-  readonly fig: FigureFile;
+  readonly fig: FigureSide;
   readonly draw: (layer: Layer) => FigureSide;
+  /** Which of the body's two it is, in a figure drawn for each. */
+  readonly side?: "right" | "left";
 }
 
 const MOTIONS = {
@@ -40,16 +43,14 @@ const MOTIONS = {
   left_side_beat: leftSideBeat,
   chest_breath: chestBreath,
   gullet_swallow: gulletSwallow,
+  elbow_bend: elbowBend,
+  knee_bend: kneeBend,
 } satisfies Record<string, (still: Still) => FigureMotion>;
 
 export type MotionName = keyof typeof MOTIONS;
 
-export function motionOf(
-  name: MotionName,
-  fig: FigureFile,
-  draw: Still["draw"],
-): FigureMotion {
-  return MOTIONS[name]({ fig, draw });
+export function motionOf(name: MotionName, still: Still): FigureMotion {
+  return MOTIONS[name](still);
 }
 
 // ----- Warps -------------------------------------------------------------------

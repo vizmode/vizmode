@@ -1,5 +1,5 @@
 {
-  "code": "0f76e9b2744d5cda",
+  "code": "a04a05a4e31d40d8",
   "figures": {
     "abdominal_arteries": "5586a29b8f048a07",
     "abdominal_muscles": "9d3607c351bb3e52",
@@ -52,6 +52,7 @@
     "disk_nerves": "afc9b1c288d849e8",
     "ear": "0189982172de941d",
     "elbow": "380f518111687368",
+    "elbow_hinge": "902f070b28005bdb",
     "elbow_nerve": "df508c2a2bd575bf",
     "elbow_side": "1ea9c5c2bbc1f53c",
     "esophagus": "88702963261c0f18",
@@ -101,6 +102,7 @@
     "kidneys_back": "0482b2e3647ef34b",
     "knee": "9bde4ab176749579",
     "knee_cruciates": "fdb1ef8d1003bc59",
+    "knee_hinge": "e3914cbaa9bd986b",
     "knee_joint": "3496e1a580438204",
     "knee_joint_side": "261c25a7ec68d739",
     "knee_menisci": "20838bc81af15780",

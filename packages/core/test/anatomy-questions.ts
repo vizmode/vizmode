@@ -1079,6 +1079,27 @@ export const QUESTIONS: readonly Question[] = [
     "femoral_cartilage|joint",
   ),
   q(
+    "student",
+    "knee",
+    "how the knee bends",
+    "knee_hinge",
+    "femur tibia patella",
+  ),
+  q(
+    "patient",
+    "knee",
+    "what the kneecap does when you bend your knee",
+    "knee_hinge",
+    "femur patella",
+  ),
+  q(
+    "student",
+    "arm",
+    "how the elbow bends",
+    "elbow_hinge",
+    "humerus radius ulna",
+  ),
+  q(
     "patient",
     "knee",
     "what runner's knee is",
