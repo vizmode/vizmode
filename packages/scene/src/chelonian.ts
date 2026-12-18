@@ -69,7 +69,15 @@ import {
   twoBone3,
 } from "./tube.ts";
 import { unseenIn } from "./unseen.ts";
+import { lookBetween, sharesAt, stageIndex } from "./life-stages.ts";
 import * as libm from "./libm.ts";
+import type { Beach, TurtleLook, TurtleYoung } from "./turtle-life.ts";
+import {
+  TURTLE_ADULT,
+  TURTLE_STAGES,
+  drawHatching,
+  drawNest,
+} from "./turtle-life.ts";
 
 const SCLERA = "#efe6cf";
 const PUPIL = "#16120f";
@@ -157,6 +165,14 @@ export interface ChelonianBuild {
   readonly stroke: number;
   readonly view: (typeof VIEWS)[number];
   readonly facing: "right" | "left";
+  /** What its young look like, for a species that has them. */
+  readonly young?: TurtleYoung;
+  /** Where it is in its life, from 0 (an egg); grown, left out. */
+  readonly stage?: number;
+  /** How large it is drawn beside the adult, in the adult's box. */
+  readonly size?: number;
+  /** The grown turtle, while it is drawn at another stage: its box is the adult's. */
+  readonly grown?: ChelonianBuild;
   readonly turn?: {
     readonly squash: number;
     readonly about: number;
@@ -1640,13 +1656,60 @@ export function drawChelonian(
   return drawPosed(b, drawnOf(b), rootKey);
 }
 
+/** The beach a turtle's eggs lie in: the grown one's box. */
+function beachOf(b: ChelonianBuild): Beach {
+  const [x0, y0, x1, y1] = chelonianBounds({ ...b, facing: "right" });
+  return { x0, y0, x1, y1 };
+}
+
+/** Where a young turtle drawn smaller is held: the middle of the adult's box. */
+function middleOf(b: ChelonianBuild): Vec {
+  const { x0, y0, x1, y1 } = beachOf(b);
+  return [(x0 + x1) / 2, (y0 + y1) / 2];
+}
+
+/** What is drawn of a turtle at its stage: its nest, its egg, itself. */
+function stagedParts(b: ChelonianBuild, turtle: readonly Element[]): Element[] {
+  if (b.stage === undefined || b.young === undefined) {
+    return [...turtle];
+  }
+  const size = b.size ?? 1;
+  const sized: Element[] =
+    size === 1
+      ? [...turtle]
+      : [group({ key: "young", scale: size, pivot: middleOf(b) }, [...turtle])];
+  if (b.stage >= 2) {
+    return sized;
+  }
+  const beach = beachOf(b);
+  const { eggColor } = b.young;
+  const inside = mix(eggColor, "#6b5238", 0.45);
+  return sharesAt(b.stage, 3).flatMap((share, i) => {
+    if (share < 0.01) {
+      return [];
+    }
+    const els =
+      i === 0
+        ? drawNest(beach, eggColor, b.outline)
+        : i === 1
+          ? drawHatching(beach, eggColor, inside, turtle, b.outline)
+          : sized;
+    return share > 0.99
+      ? els
+      : [group({ key: `${TURTLE_STAGES[i]}Stage`, opacity: share }, els)];
+  });
+}
+
 /** A drawing at rest posed at the build's counts, in its root group. */
 function drawPosed(
   b: ChelonianBuild,
   d: Drawn,
   rootKey = "chelonian",
 ): Element[] {
-  const out = d.slots.posed(d.els, { stride: b.stride, stroke: b.stroke });
+  const out = stagedParts(
+    b,
+    d.slots.posed(d.els, { stride: b.stride, stroke: b.stroke }),
+  );
   const flip = b.facing === "left" ? -1 : 1;
   const q = b.turn?.squash ?? 1;
   return [
@@ -1670,6 +1733,9 @@ function turnedX(turn: NonNullable<ChelonianBuild["turn"]>, x: number): number {
 // ----- Anchors and the layout box -------------------------------------------
 
 export function chelonianAnchors(b: ChelonianBuild): Record<string, Vec> {
+  if (b.stage !== undefined && b.stage < 1.5) {
+    return {};
+  }
   const sv = solve(b);
   const { cam, s, cranium, snout, legs, tail } = sv;
   // The eye and the mouth on the side the camera sees, as drawn.
@@ -1694,8 +1760,12 @@ export function chelonianAnchors(b: ChelonianBuild): Record<string, Vec> {
   }
   const flip = b.facing === "left" ? -1 : 1;
   const q = b.turn?.squash ?? 1;
+  const size = b.size ?? 1;
+  const [mx, my] = size === 1 ? [0, 0] : middleOf(b);
   return Object.fromEntries(
-    Object.entries(out).map(([key, v]) => {
+    Object.entries(out).map(([key, at]) => {
+      const v: Vec =
+        size === 1 ? at : [mx + (at[0] - mx) * size, my + (at[1] - my) * size];
       const fx = flip * v[0] * q;
       return [
         key,
@@ -1740,8 +1810,12 @@ function reach(b: ChelonianBuild): Vec[] {
  * it holds the animal whatever it does and never moves.
  */
 export function chelonianBounds(
-  b: ChelonianBuild,
+  drawn: ChelonianBuild,
 ): readonly [number, number, number, number] {
+  const b: ChelonianBuild =
+    drawn.grown === undefined
+      ? drawn
+      : { ...drawn.grown, facing: drawn.facing };
   const pts: Vec[] = [];
   for (const [mood, feeling] of Object.entries(CHELONIAN_MOOD_TABLE)) {
     if (!moodAllowed(b, mood)) {
@@ -1797,6 +1871,31 @@ const proportions = z
   })
   .prefault({});
 
+/** What a turtle looks like at a stage of its life, over its own build (turtle-life.ts). */
+const look = z.strictObject({
+  color: z.string(),
+  accent: z.string(),
+  seams: z.string(),
+  plastron: z.string(),
+  skin: z.string(),
+  beak: z.string(),
+  headAccent: z.string(),
+  width: z.number().positive().max(3).optional(),
+  height: z.number().positive().max(3).optional(),
+  head: z.number().positive().max(3).optional(),
+  eye: z.number().positive().max(3).optional(),
+  flippers: z.number().positive().max(3).optional(),
+  size: z.number().min(0.5).max(1).default(1),
+});
+
+type LookProps = z.infer<typeof look>;
+
+const young = z.strictObject({
+  eggColor: z.string(),
+  hatchling: look,
+  juvenile: look,
+});
+
 const props = z.object({
   /** A species by name (species.ts): its build, under the props given here. */
   asset: z.string().optional(),
@@ -1828,6 +1927,12 @@ const props = z.object({
   stroke: z.number().default(0),
   view: z.enum(VIEWS).default("side"),
   facing: z.enum(["right", "left"]).default("right"),
+  /** What it looks like before it is grown. */
+  young: young.optional(),
+  /** Its stage by name, or as a number from 0, the egg, to 4, the adult. */
+  stage: z
+    .union([z.enum(TURTLE_STAGES), z.number().min(0).max(4)])
+    .default("adult"),
 });
 
 type Props = z.infer<typeof props>;
@@ -1866,7 +1971,103 @@ function chelonianFeeling(
   };
 }
 
-function buildOf(p: Props): ChelonianBuild {
+/** A look given as a build's "young" gives it, over the adult's proportions. */
+function lookOf(l: LookProps, q: Proportions): TurtleLook {
+  return {
+    carapace: named(l.color, {}),
+    accent: named(l.accent, {}),
+    seams: named(l.seams, {}),
+    plastron: named(l.plastron, {}),
+    skin: named(l.skin, {}),
+    beak: named(l.beak, {}),
+    headAccent: named(l.headAccent, {}),
+    width: l.width ?? q.width,
+    height: l.height ?? q.height,
+    head: l.head ?? q.head,
+    eye: l.eye ?? q.eye,
+    flippers: l.flippers ?? q.flippers,
+    size: l.size,
+  };
+}
+
+/** What a turtle not at its adult stage can't take, or a build with no young. */
+function refuseStage(p: Props, stage: number): void {
+  if (stage === TURTLE_ADULT) {
+    return;
+  }
+  if (p.young === undefined) {
+    throw new RenderError(
+      'a turtle is drawn through its life only where its build gives its "young": leave "stage" out, or name a species that has them (scene_library {"assets": "sea turtle life cycle"})',
+      "stage",
+    );
+  }
+  if (stage >= 1.5) {
+    return;
+  }
+  const given =
+    (["stroke", "stride"] as const).find((k) => p[k] !== 0) ??
+    (p.mood === "calm" ? undefined : "mood");
+  if (given !== undefined) {
+    throw new RenderError(
+      `"${given}" is for a turtle out of its egg, and this is ${stage < 0.5 ? "a nest of eggs" : "one tearing its egg"}: leave "${given}" out, or give "stage" 2 (hatchling) or more`,
+      given,
+    );
+  }
+}
+
+/** A grown turtle's build at a stage of its life: its look there, over it. */
+function atStage(b: ChelonianBuild, p: Props, stage: number): ChelonianBuild {
+  if (stage === TURTLE_ADULT || p.young === undefined) {
+    return b;
+  }
+  const young: TurtleYoung = {
+    eggColor: named(p.young.eggColor, {}),
+    hatchling: lookOf(p.young.hatchling, b.q),
+    juvenile: lookOf(p.young.juvenile, b.q),
+  };
+  const { carapace, accent, seams, plastron, skin, beak, headAccent } =
+    b.colors;
+  const colors = { carapace, accent, seams, plastron, skin, beak, headAccent };
+  const { width, height, head, eye, flippers } = b.q;
+  const adult = { ...colors, width, height, head, eye, flippers, size: 1 };
+  const look =
+    stage < 3
+      ? lookBetween(young.hatchling, young.juvenile, clamp(stage - 2))
+      : lookBetween(young.juvenile, adult, stage - 3);
+  return {
+    ...b,
+    q: {
+      ...b.q,
+      width: look.width,
+      height: look.height,
+      head: look.head,
+      eye: look.eye,
+      flippers: look.flippers,
+    },
+    colors: {
+      ...b.colors,
+      carapace: look.carapace,
+      accent: look.accent,
+      seams: look.seams,
+      plastron: look.plastron,
+      skin: look.skin,
+      beak: look.beak,
+      headAccent: look.headAccent,
+    },
+    young,
+    stage,
+    size: look.size,
+    grown: b,
+  };
+}
+
+function buildOf(p: Props, stageOver?: number): ChelonianBuild {
+  const stage = stageOver ?? stageIndex(p.stage, TURTLE_STAGES);
+  refuseStage(p, stage);
+  return atStage(grownOf(p), p, stage);
+}
+
+function grownOf(p: Props): ChelonianBuild {
   const feet =
     p.feet ??
     (p.shell === "sea"
@@ -1943,10 +2144,19 @@ function buildIn(p: Props, ctx: RenderContext | undefined): ChelonianBuild {
   }
   const from = was.from as Props;
   const { facing, squash } = turning(from.facing, p.facing, was.t);
+  // A stage moved goes by the stages between, in order; what only a
+  // hatched turtle does waits until it is one.
+  const s0 = stageIndex(from.stage, TURTLE_STAGES);
+  const s1 = stageIndex(p.stage, TURTLE_STAGES);
+  const stage = s0 === s1 ? undefined : lerp(s0, s1, was.t);
+  const q: Props =
+    stage !== undefined && stage < 1.5
+      ? { ...p, mood: "calm", stroke: 0, stride: 0 }
+      : p;
   if (squash === 1) {
-    return buildOf(p);
+    return buildOf(q, stage);
   }
-  const b = buildOf({ ...p, facing });
+  const b = buildOf({ ...q, facing }, stage);
   const middle = (box: readonly number[]): number => (box[0]! + box[2]!) / 2;
   const about = middle(chelonianBounds(buildOf(p)));
   return {
@@ -2024,6 +2234,14 @@ function drawnIn(b: ChelonianBuild): Set<string> {
  * hides, and those drawn into the shell.
  */
 function absentOf(b: ChelonianBuild): Record<string, string> {
+  if (b.stage !== undefined && b.stage < 1.5 && b.grown !== undefined) {
+    return Object.fromEntries(
+      Object.keys(chelonianAnchors(b.grown)).map((k) => [
+        k,
+        `${b.stage! < 0.5 ? "a nest of eggs" : "a turtle still in its egg"} has no "${k}" to name: give "stage" 2 (hatchling) or more`,
+      ]),
+    );
+  }
   return unseenIn(
     VIEWED,
     b.view,
@@ -2056,11 +2274,11 @@ function absentIn(sv: Solved): Record<string, string> {
 
 export const Chelonian = component({
   describe:
-    "A turtle or tortoise. Built from its parts, a rigid shell of horn scutes, a domed carapace over a flat plastron, the head, legs and tail coming out of its openings: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. shell: domed (a tortoise's), flat (a pond turtle's) or sea (a teardrop); feet: columns (a tortoise's), claws, webbed or flippers, by shell if left out. neck: hidden (drawn straight back), side (folded sideways under the rim) or fixed (a sea turtle's, never drawn in). hinge: a box turtle's plastron, closing the shell when withdrawn. scutes: rings (growth rings), rays, lines or spots, in accent; headMarks: stripes (on head, neck and legs), spots or plates, in headAccent. proportions scales width, height, neck, head, legs, tail, eye and flippers from 1. color (the carapace), seams, accent, plastron, skin, beak, ear (a patch behind the eye), iris, headAccent. mood: calm, alert (head up, standing tall), withdrawn (head and legs drawn in), basking (stretched out, head raised) or swimming; or drive neckOut, lift, legs, stand, splay and swim (0 to 1), each winning over the mood. stride counts steps of the walk, diagonal legs together, and stroke swimming strokes, a sea turtle's flippers beating together: animate a param from 0 to 3 for three. Anchors: nose, mouth, eye, head, shell, foot, tail; the head's and the tail's only while they show out of the shell. Keyed parts: head, eye, beak, ear, mouth, neck, carapace, scutes, vertebral, costal, marginal, pattern, plastron, hinge, foreleg, hindleg (each with Far), flipper, flipperFar, tail.",
+    "A turtle or tortoise. Built from its parts, a rigid shell of horn scutes, a domed carapace over a flat plastron, the head, legs and tail coming out of its openings: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. shell: domed (a tortoise's), flat (a pond turtle's) or sea (a teardrop); feet: columns (a tortoise's), claws, webbed or flippers, by shell if left out. neck: hidden (drawn straight back), side (folded sideways under the rim) or fixed (a sea turtle's, never drawn in). hinge: a box turtle's plastron, closing the shell when withdrawn. scutes: rings (growth rings), rays, lines or spots, in accent; headMarks: stripes (on head, neck and legs), spots or plates, in headAccent. proportions scales width, height, neck, head, legs, tail, eye and flippers from 1. color (the carapace), seams, accent, plastron, skin, beak, ear (a patch behind the eye), iris, headAccent. mood: calm, alert (head up, standing tall), withdrawn (head and legs drawn in), basking (stretched out, head raised) or swimming; or drive neckOut, lift, legs, stand, splay and swim (0 to 1), each winning over the mood. stride counts steps of the walk, diagonal legs together, and stroke swimming strokes, a sea turtle's flippers beating together: animate a param from 0 to 3 for three. stage: egg (a clutch buried in sand), hatching (one egg torn open), hatchling, juvenile or adult (the default), or a number 0 to 4, for a species whose young are drawn: animate it, or set a stage name over a few seconds; none is to scale. young, which such a species gives, says what they look like. Anchors: nose, mouth, eye, head, shell, foot, tail; the head's and the tail's only while they show out of the shell. Keyed parts: head, eye, beak, ear, mouth, neck, carapace, scutes, vertebral, costal, marginal, pattern, plastron, hinge, foreleg, hindleg (each with Far), flipper, flipperFar, tail; of the young sand, nest, egg, hatchling.",
   props,
   presets: "asset",
   fixes: { outline: "outline" },
-  blends: ["facing"],
+  blends: ["facing", "stage"],
   render: renderChelonian,
   anchors: (p: Props, ctx) => chelonianAnchors(buildIn(p, ctx)),
   absent: (p: Props, ctx) => absentOf(buildIn(p, ctx)),

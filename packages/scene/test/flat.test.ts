@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { suite, test } from "node:test";
 import { testShaper } from "./fixtures.ts";
 import { INTERIOR, SILHOUETTE, tonesOf } from "../src/anatomy.ts";
@@ -59,6 +60,17 @@ const marksOf = (f: Frame, name: string): Mark[] =>
 const L = (c: RGBA | null): number => toOklab(c!)[0];
 const GROUND = parseColor(BACKGROUND);
 const WHITE = parseColor(LIGHT_BACKGROUND);
+
+/** A species' build, as its spec gives it. */
+const buildOf = (name: string): Record<string, unknown> =>
+  (
+    JSON.parse(
+      fs.readFileSync(
+        new URL(`../rigs/specs/${name}.json`, import.meta.url),
+        "utf8",
+      ),
+    ) as { build: Record<string, unknown> }
+  ).build;
 
 const FIGURES: [string, Record<string, unknown>][] = [
   ["Person", {}],
@@ -378,6 +390,18 @@ const FIGURES: [string, Record<string, unknown>][] = [
           ephyraColor: "#d99f80",
         },
       },
+    ],
+  ),
+  ...["egg", "alevin", "parr", "spawner"].map(
+    (stage): [string, Record<string, unknown>] => [
+      "Fish",
+      { ...buildOf("atlantic_salmon"), stage },
+    ],
+  ),
+  ...["egg", "hatching", "hatchling", "juvenile"].map(
+    (stage): [string, Record<string, unknown>] => [
+      "Chelonian",
+      { ...buildOf("green_sea_turtle"), stage },
     ],
   ),
   ["Photosynthesis", {}],

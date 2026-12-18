@@ -126,7 +126,7 @@ void suite("Chelonian", () => {
     }
   });
 
-  void test("draws a turtle's parts, each keyed by its plain name", () => {
+  void test("draws a turtle's parts, each keyed by its plain name", async () => {
     const builds = [
       {
         shell: "flat",
@@ -146,7 +146,10 @@ void suite("Chelonian", () => {
         mood: "withdrawn",
       },
       { shell: "domed", view: "above" },
+      { asset: "green_sea_turtle", stage: "egg" },
+      { asset: "green_sea_turtle", stage: "hatching" },
     ];
+    await Promise.all(builds.map((b) => drawn(b)));
     const k = new Set(builds.flatMap((b) => [...keys(draw(b))]));
     for (const [part] of PLAN_PARTS.Chelonian!) {
       assert.ok(k.has(part), part);
@@ -405,14 +408,19 @@ void suite("Chelonian", () => {
           assert.deepEqual(errors(f), [], `${name} ${mood} ${view}`);
         }
       }
-      // What the species says it has, it draws, at rest or in a mood
-      // that shows it.
+      // What the species says it has, it draws: at rest, in a mood that
+      // shows it, or, for one with young, at a stage before it is grown.
       const k = new Set(
         (
           await Promise.all(
-            ["calm", "alert", ...(flippers ? [] : ["withdrawn"])].map((mood) =>
-              drawn({ asset: name, mood }),
-            ),
+            [
+              { mood: "calm" },
+              { mood: "alert" },
+              ...(flippers ? [] : [{ mood: "withdrawn" }]),
+              ...(s.body.build.young === undefined
+                ? []
+                : [{ stage: "egg" }, { stage: "hatching" }]),
+            ].map((state) => drawn({ asset: name, ...state })),
           )
         ).flatMap((f) => [...keys(f)]),
       );

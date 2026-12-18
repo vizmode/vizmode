@@ -6,7 +6,8 @@
  * scale.
  */
 
-import { clamp, smoothstep } from "./kit.ts";
+import { mix } from "./draw.ts";
+import { clamp, lerp, smoothstep } from "./kit.ts";
 
 /**
  * How much of each of `count` stages shows at `stage`: all of one at
@@ -30,4 +31,27 @@ export function stageIndex(
   stages: readonly string[],
 ): number {
   return typeof v === "number" ? v : stages.indexOf(v);
+}
+
+/**
+ * One look on its way to another: what an animal that changes by degrees
+ * is between two stages, its numbers and its colors each `t` of the way.
+ */
+export function lookBetween<
+  T extends Readonly<Record<string, number | string>>,
+>(a: T, z: T, t: number): T {
+  if (t <= 0 || t >= 1) {
+    return t <= 0 ? a : z;
+  }
+  return Object.fromEntries(
+    Object.entries(a).map(([k, from]) => {
+      const to = z[k]!;
+      return [
+        k,
+        typeof from === "number"
+          ? lerp(from, to as number, t)
+          : mix(from, to as string, t),
+      ];
+    }),
+  ) as T;
 }

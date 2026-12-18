@@ -84,11 +84,13 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     { set: { pose: "peck" }, words: `peck pecking ${FEED}` },
     { set: { peck: 0.3 }, words: "peck pecking drumming" },
     { set: { fan: 1 }, words: "display displaying courtship" },
-    { set: { stage: "hatching" }, words: "hatch hatching" },
+    { set: { stage: "hatching" }, words: "hatch hatching life cycle" },
   ],
   Fish: [
     { set: { swim: 0.3 }, words: SWIM },
     { set: { gulp: 0.3 }, words: `gulp gulping biting ${FEED}` },
+    { set: { stage: "parr" }, words: "metamorphosis life cycle" },
+    { set: { stage: "spawner" }, words: "spawn spawning" },
   ],
   Serpent: [
     { set: { crawl: 0.3 }, words: "crawl crawling slithering undulation" },
@@ -126,6 +128,7 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     { set: { stride: 0.3 }, words: WALK },
     { set: { stroke: 0.3, mood: "swimming" }, words: SWIM },
     { set: { mood: "withdrawn" }, words: "withdraw withdrawing hiding" },
+    { set: { stage: "hatching" }, words: "hatch hatching life cycle" },
   ],
   Anuran: [
     { set: { hop: 0.5 }, words: "hop hopping jump jumping leap leaping" },

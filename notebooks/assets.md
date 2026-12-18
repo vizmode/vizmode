@@ -3606,29 +3606,29 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 400 things a child (141), a school student (158), a biology student (64), a farmer (23) and a pet or plant owner (14) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 404 things a child (144), a school student (159), a biology student (64), a farmer (23) and a pet or plant owner (14) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 74 | 339 |
+| found first, with every part and motion | 74 | 345 |
 | found, but not first | 22 | 12 |
 | drawn, but not found | 16 | 9 |
-| drawn, but without a part or a motion asked of it | 42 | 9 |
+| drawn, but without a part or a motion asked of it | 46 | 7 |
 | not drawn | 246 | 31 |
 
-Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), five for the garden plants ("Five garden plants", below), five for pollen and seed ("From pollen to seed", below), six for water in a plant ("Water up a plant, and why it wilts", below), six for photosynthesis ("How a leaf makes sugar", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below), eleven for how DNA is packed ("how DNA fits in a nucleus", below), eight for a cell in salt water and in fresh ("a whole cell in salt water and in fresh", below), eight for killer T cells ("a killer T cell and an infected cell", below), six for malaria ("a malaria parasite in a red cell", below), five for a phage that waits ("the lysogenic cycle", below), four for PCR ("PCR, three cycles of it", below), four for telomeres ("the end of a chromosome", below), four for closed and open chromatin ("closed and open chromatin", below), three for the tobacco mosaic virus ("a virus in a helix", below) and four for jellyfish ("Jellyfish: the sting and the life", below), each before what it asks for was drawn. One of the 339 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
+Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), five for the garden plants ("Five garden plants", below), five for pollen and seed ("From pollen to seed", below), six for water in a plant ("Water up a plant, and why it wilts", below), six for photosynthesis ("How a leaf makes sugar", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below), eleven for how DNA is packed ("how DNA fits in a nucleus", below), eight for a cell in salt water and in fresh ("a whole cell in salt water and in fresh", below), eight for killer T cells ("a killer T cell and an infected cell", below), six for malaria ("a malaria parasite in a red cell", below), five for a phage that waits ("the lysogenic cycle", below), four for PCR ("PCR, three cycles of it", below), four for telomeres ("the end of a chromosome", below), four for closed and open chromatin ("closed and open chromatin", below), three for the tobacco mosaic virus ("a virus in a helix", below), four for jellyfish ("Jellyfish: the sting and the life", below) and four for the lives of a salmon and a sea turtle ("Two lives", below), each before what it asks for was drawn. One of the 345 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 339.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 125 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, two about garden plants, two about pollen and seed, four about water in a plant, four about photosynthesis, seven about viruses, four about the membrane, five about genes, four about antibodies, four about how DNA is packed, four about a cell in salt water and in fresh, four about killer T cells, three about malaria, three about a phage that waits, three about PCR, three about telomeres, three about closed and open chromatin, three about the tobacco mosaic virus and two about jellyfish, each written before what it asks for was drawn:
+**How far to trust the 345.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 127 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, two about garden plants, two about pollen and seed, four about water in a plant, four about photosynthesis, seven about viruses, four about the membrane, five about genes, four about antibodies, four about how DNA is packed, four about a cell in salt water and in fresh, four about killer T cells, three about malaria, three about a phage that waits, three about PCR, three about telomeres, three about closed and open chromatin, three about the tobacco mosaic virus, two about jellyfish and two about a salmon's and a sea turtle's lives, each written before what it asks for was drawn:
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 23 | 88 |
+| found first, with every part and motion | 23 | 90 |
 | found, but not first | 5 | 20 |
 | drawn, but not found | 2 | 9 |
-| drawn, but without a part or a motion asked of it | 19 | 8 |
+| drawn, but without a part or a motion asked of it | 21 | 8 |
 | not drawn | 76 | 0 |
 
-That is 70% found first, against 85% on the questions it was tuned on, so the rate mostly holds, and the gain on new questions is smaller: 65 in 125, against 265 in 400. (One of the 65 came by the same later change to the search.)
+That is 71% found first, against 85% on the questions it was tuned on, so the rate mostly holds, and the gain on new questions is smaller: 67 in 127, against 271 in 404. (One of the 67 came by the same later change to the search.)
 
 **Search.** Most of what was drawn and not found was said in words no entry held.
 
@@ -5232,3 +5232,29 @@ From 1 to 2 nothing moves for a third of the count, and then everything does wit
 **Measured.** Of the 400 questions, 339 are found first, from 333 of 396: the four new ones, and the two that began this. Both of those held out are found first, 88 of 125 in all, in the sixth run of them. The body's are as they were, 194 of 232 and 25 of 48.
 
 **Left out.** The other kinds of stinging capsule, some of which hold prey by winding round it. The cells' chemistry. How a polyp buds more polyps. The ways a sting is treated.
+
+## 2026-12-18: Two lives: the salmon and the sea turtle (#240)
+
+"Salmon life cycle" and "sea turtle life cycle" found the right animal, grown, with no way to be young. Four questions were added first, and two held out.
+
+**`stage`, as the frog, the insects, the birds and the jellyfish have it.** A species' build says what its young look like (`young`), and any other is refused in words.
+
+| | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Salmon | egg | alevin | fry | parr | smolt | adult | spawner |
+| Sea turtle | egg | hatching | hatchling | juvenile | adult | | |
+
+**By degrees once it is out of its egg.** A jellyfish's stages are different bodies, so one gives way to another. A salmon from alevin to spawner is one body throughout, as a frog is, so its colors and proportions move from one stage to the next, and it can swim as it does. So a stage here is a _look_: the few of the plan's own props that differ from the adult. `lookBetween` (`life-stages.ts`) is the whole of the motion, and another salmon or turtle is data and no code. Only the egg, and the turtle tearing it, give way as the jellyfish's do.
+
+**The adult is the build.** With a stage of "adult", every mark is the one drawn with no young given, and the box is the adult's at every stage. Tests hold both.
+
+| | From a source read | Judged |
+| --- | --- | --- |
+| Salmon | Eggs pale orange and round, buried 12.7 to 25.4 cm deep in gravel; an alevin in the gravel until its yolk is gone; 8 to 11 dark bars on a parr, red spots between; a smolt's bars gone, its sides silver; a spawning male's head long, its lower jaw hooked, its sides bronze with reddish spots (Animal Diversity Web). 2 to 8 years in fresh water, one to four at sea, no food once it returns, 5 to 10% back to the sea to spawn again (Wikipedia) | Ten bars; the proportions at each stage, by the rule that the young have large eyes and shallow bodies; an alevin's fins, which are one fold all round it and are drawn as the adult's; every color not named at the left; fourteen eggs |
+| Sea turtle | A nest 28 to 56 cm deep, 85 to 200 round white eggs 45 mm across, hatched in 50 to 70 days, the young out together at night; a juvenile's shell brown to olive; three to five years in open water, grown at 20 to 50 (Wikipedia). A hatchling's shell dark blue-black, its underside yellow or white; warmer nests make more females (Animal Diversity Web) | Sixteen eggs; the flask shape of the hole; the size of a hatchling's head, eyes and flippers beside its shell; a juvenile's rays; the hatchling's pale rim, left out |
+
+**The guide's animals page is two pages.** It was at 24,043 of 25,000 characters. A reader comes for a fish or for a mammal and not both, so fish and gills have `figures/fish`.
+
+**Measured.** Of the 404 questions, 345 are found first, from 339 of 400: the four new ones, and the two that began this. Both of those held out are found first, 90 of 127 in all, in the seventh run of them. No search rule was added. The birds' hatching now answers to "life cycle" too, as every other plan's stages do.
+
+**Left out.** The mother digging, laying and covering, for either; the run up a fall; an alevin's single fin fold; a kelt, the thin, dark fish that goes back to the sea; a turtle's track on the sand; any Pacific salmon.
