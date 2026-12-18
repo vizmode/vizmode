@@ -344,6 +344,7 @@ const props = z.object({
    * squeezed, 4 as at 0.
    */
   heartbeat: z.number().default(0),
+  breath: z.number().default(0),
 });
 
 type Props = z.infer<typeof props>;
@@ -407,11 +408,12 @@ function partsLike(key: string, keys: readonly string[]): string {
 }
 
 /** The props that move a figure, each its own figures'. */
-const MOTION_PROPS: readonly MotionProp[] = ["heartbeat"];
+const MOTION_PROPS: readonly MotionProp[] = ["heartbeat", "breath"];
 
 /** What finds the figures a motion's prop moves. */
 const MOVES: Readonly<Partial<Record<MotionProp, string>>> = {
   heartbeat: "heart beats",
+  breath: "breathe",
 };
 
 /** A drawing's loops by the layer they are painted in. */
@@ -612,7 +614,7 @@ function draw(p: Props, ctx: RenderContext): Element[] {
 }
 
 export const Anatomy = component({
-  describe: `The body, from real anatomy. Each part is shaded and outlined in its system's color (muscle and arteries red, veins blue, coronary arteries orange), size units wide, its middle at "at". figure names a figure by its name, as scene_library {"assets": "…"} finds them, with their parts. highlight draws the parts it names in full and fades the rest; hide leaves parts out; colors gives a part another color. Its parts are keyed, so "heart.left_coronary_artery" can be labeled with Callouts, focused and pulsed. side, "right" or "left", picks the body's side of a figure drawn for each, as a knee, a hand or a foot, each from that side's own anatomy; the right unless said. heartbeat moves a heart that beats ("heart_chambers", "heart_left_side"), four counts a beat: 0 filling, 1 the atria have squeezed, 2 every valve shut, 3 the ventricles have squeezed, 4 as at 0. A story that draws a figure credits its sources (BodyParts3D, © DBCLS, or the Human Reference Atlas; CC BY 4.0) by itself.`,
+  describe: `The body, from real anatomy. Each part is shaded and outlined in its system's color (muscle and arteries red, veins blue, coronary arteries orange), size units wide, its middle at "at". figure names a figure by its name, as scene_library {"assets": "…"} finds them, with their parts. highlight draws the parts it names in full and fades the rest; hide leaves parts out; colors gives a part another color. Its parts are keyed, so "heart.left_coronary_artery" can be labeled with Callouts, focused and pulsed. side, "right" or "left", picks the body's side of a figure drawn for each, as a knee, a hand or a foot, each from that side's own anatomy; the right unless said. heartbeat moves a heart that beats ("heart_chambers", "heart_left_side"), four counts a beat: 0 filling, 1 the atria have squeezed, 2 every valve shut, 3 the ventricles have squeezed, 4 as at 0. breath moves the chest ("chest_inside"), two counts a breath: 0 out, 1 the deepest breath in, 2 out again. A story that draws a figure credits its sources (BodyParts3D, © DBCLS, or the Human Reference Atlas; CC BY 4.0) by itself.`,
   props,
   render: (p: Props, ctx) => draw(p, ctx),
   // Asked only once the figure has drawn, so it has come; a figure that

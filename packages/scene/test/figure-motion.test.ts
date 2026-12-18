@@ -95,6 +95,15 @@ const areaOf = (loops: readonly (readonly Vec[])[]) =>
     ),
   );
 
+/** How high outlines are where they cross a line straight up and down. */
+const crossings = (loops: readonly (readonly Vec[])[], x: number) =>
+  loops.flatMap((l) =>
+    l.flatMap(([ax, ay], i) => {
+      const [bx, by] = l[(i + 1) % l.length]!;
+      return ax > x === bx > x ? [] : [ay + ((by - ay) * (x - ax)) / (bx - ax)];
+    }),
+  );
+
 /** How near two outlines come, in pixels. */
 const gapOf = (a: readonly Vec[][], b: readonly Vec[][]) =>
   Math.min(
@@ -422,5 +431,87 @@ void suite("a heartbeat", () => {
       return Math.min(...ys);
     };
     assert.ok(floor(3) - floor(2) > 100);
+  });
+});
+
+void suite("a breath", () => {
+  const { body } = figure("chest_inside");
+  const motion = body.motion!;
+  const at = (key: string, t: number, layer: "d" | "section" = "d") =>
+    piecesAt(motion, key, t, layer).flat();
+  const points = (key: string, t: number, layer: "d" | "section" = "d") =>
+    at(key, t, layer).flat();
+  const middle = body.width / 2;
+  const SIDES = [
+    { lung: "right_lung", on: ([x]: Vec) => x < middle },
+    { lung: "left_lung", on: ([x]: Vec) => x > middle },
+  ];
+  const IN = [0, 0.25, 0.5, 0.75, 1];
+  const rising = (xs: readonly number[]) =>
+    xs.every((x, i) => i === 0 || x > xs[i - 1]!);
+
+  void test("fills both lungs as it goes in, and empties them as it goes out", () => {
+    for (const { lung } of SIDES) {
+      const room = (t: number) => areaOf(at(lung, t));
+      assert.ok(rising(IN.map(room)), lung);
+      assert.ok(room(1) > 1.2 * room(0), `${lung} ${room(1) / room(0)}`);
+      for (const t of IN) {
+        assert.ok(Math.abs(room(2 - t) - room(t)) < 0.01 * room(0));
+      }
+    }
+  });
+
+  void test("draws the diaphragm down, and the ribs up and out, at once", () => {
+    for (const { lung, on } of SIDES) {
+      const dome = (t: number) =>
+        Math.min(
+          ...points("diaphragm", t, "section")
+            .filter(on)
+            // The dome itself, not the middle the heart lies on.
+            .filter(([x]) => Math.abs(x - middle) > 0.14 * body.width)
+            .map(([, y]) => y),
+        );
+      const cuts = (t: number) => points("ribs", t, "section").filter(on);
+      const mean = (xs: readonly number[]) =>
+        xs.reduce((a, b) => a + b, 0) / xs.length;
+      const height = (t: number) => -mean(cuts(t).map(([, y]) => y));
+      const wide = (t: number) =>
+        Math.max(...cuts(t).map(([x]) => Math.abs(x - middle)));
+      for (const [of, what] of [
+        [dome, "diaphragm"],
+        [height, "ribs' height"],
+        [wide, "ribs' width"],
+      ] as const) {
+        assert.ok(rising(IN.map(of)), `${lung}'s ${what}`);
+      }
+    }
+  });
+
+  void test("keeps each lung on the diaphragm and inside the ribs", () => {
+    for (const t of IN) {
+      const ribs = points("ribs", t, "section");
+      const muscle = at("diaphragm", t, "section");
+      for (const { lung, on } of SIDES) {
+        const edge = at(lung, t);
+        const out = ([x]: Vec) => Math.abs(x - middle);
+        assert.ok(
+          Math.max(...edge.flat().map(out)) <
+            Math.max(...ribs.filter(on).map(out)),
+          `${lung} is past the ribs at ${t}`,
+        );
+        // Over the dome, its edge and the muscle's lie as near as at rest.
+        const x = middle + (lung === "left_lung" ? 1 : -1) * 0.2 * body.width;
+        const gap =
+          Math.min(...crossings(muscle, x)) - Math.max(...crossings(edge, x));
+        assert.ok(Math.abs(gap) < 16, `${lung} at ${t}: ${gap}`);
+      }
+    }
+  });
+
+  void test("leaves the spine, and the windpipe where the neck holds it", () => {
+    assert.deepEqual(points("spine", 1), points("spine", 0));
+    const top = (t: number) =>
+      Math.min(...points("airways", t).map(([, y]) => y));
+    assert.ok(Math.abs(top(1) - top(0)) < 2);
   });
 });

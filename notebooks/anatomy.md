@@ -1915,3 +1915,33 @@ An act's words find a figure that does it, as a species': "beat", "beats", "pump
 | found, but another figure came first                |      9 |    10 |               13 |    13 |
 | drawn, but without a part the explanation points at |      5 |     5 |                2 |     2 |
 | not drawn                                           |      7 |     7 |                1 |     1 |
+
+## 2026-12-18: a chest that breathes (#240)
+
+`chest_inside` is the chest cut from side to side, before the windpipe: the ribs and the muscles between them cut across, the diaphragm in section with its two domes, the heart, the airways, and the lungs. `breath` counts two to a breath: 0, breathed out, as it is drawn; 1, the deepest breath in; 2, out again.
+
+**The lungs are what bounds them.** BodyParts3D has no lung, and the Atlas's are another body's, so its ribs and this diaphragm would not fit them. A lung has no shape of its own: it lies on the ribs, the diaphragm and the heart, with two thin linings between, so each is laid in the plane of the cut from those three (`courses-chest.ts`). At rest it stops where the diaphragm comes within 14 mm of the ribs, as a lung stops short of the recess there. That width is judged. The lobes, and the bronchi in them, are in `lacks`.
+
+**Nothing says where a lung goes but the ribs and the diaphragm.** In the body the lungs are drawn open by the chest, and the motion (`breath.ts`) is made the same way: the ribs turn, the diaphragm goes down, and each lung's edge is found on them again. It grows from 109 to 219 cm² on the right and from 140 to 255 on the left, in this cut. `figure-motion.test.ts` measures that both grow at every step, that they stay within the ribs and on the diaphragm, and that the two happen at once, on both sides.
+
+| what | how much | from |
+| --- | --- | --- |
+| the order: ribs up and out and diaphragm down together, the lungs following; breathing out is letting go | above | read: OpenStax, Anatomy and Physiology 2e, 22.3 |
+| the diaphragm goes down, deep breath | 54 mm | read: 5.54 cm right, 5.30 left, in 757 healthy adults, PMC9220962 |
+| and in a quiet one | 23 mm, at a count of about 0.45 | read: the same |
+| a rib turns, about the line from side to side and the one from front to back | 11° and 13° at the third, 7° and 10° at the seventh | abstract only: Wilson and others, J Appl Physiol 1987, two men, from rest to full |
+| the other ribs | by the same step; the first two as the third | judged |
+| the heart, and the middle of the diaphragm it lies on | 0.65 of the domes' way | read in a later paper: Wang's 0.6 to 0.7, as PMC2494710 gives it |
+| the windpipe stretches as far as the heart goes down | | judged |
+| where the lung's top goes | with the first rib | judged |
+
+At 0.45 the ribs turn by the same share as the diaphragm. In a quiet breath they move less than that, about 3 to 5 mm upward (De Groote 1997, as a summary gives it, not opened), so a quiet breath drawn so has its ribs overdone. The guide says only how far the diaphragm goes.
+
+**Search.** "Breathe" was read as the name of a system, so every figure of it answered alike. A figure that does it now answers a little better. And "how the diaphragm moves" asks to see it move, where "moves" had been a word that says nothing: a figure of the body that moves gains on one that can't, as much as a place's word is worth. Two questions that had been answered by a still figure now ask for this one, and find it. A third, "why your chest rises when you breathe in", was written before the drawing, and finds it too. One is lost: "where a breathing tube goes" ties five figures of the airways, and the text's rank now puts this one first, which has the windpipe and not the epiglottis. No figure is missing a part or a name that would mend it: the library knows conditions by where they happen, and no procedures at all, so "intubation" and "tracheostomy" find nothing. Filing that one would be tuning for one question. Filing the common ones, each from its term in an ontology as the conditions are, would be a step of its own. The figure was called "breathing" at first, and won that outright by its name. It is named for what it shows.
+
+| first answer                                        | before | after | held out, before | after |
+| --------------------------------------------------- | -----: | ----: | ---------------: | ----: |
+| found: the figure, with every part                  |    142 |   143 |               29 |    29 |
+| found, but another figure came first                |     10 |    10 |               13 |    13 |
+| drawn, but without a part the explanation points at |      5 |     5 |                2 |     2 |
+| not drawn                                           |      7 |     7 |                1 |     1 |

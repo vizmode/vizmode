@@ -688,6 +688,18 @@ function flies(all: readonly string[], i: number): boolean {
 }
 
 /**
+ * Whether "moves" asks to see a thing move: "how the diaphragm moves".
+ * "The muscles that move the eye" asks which they are.
+ */
+function moves(all: readonly string[]): boolean {
+  return all.some(
+    (w, i) =>
+      ["move", "moves", "moving"].includes(w) &&
+      all.slice(0, i).includes("how"),
+  );
+}
+
+/**
  * Whether "eat" asks to see it done: "how fungi eat" asks for the motion
  * of feeding. "What an owl eats" asks for its food, which no motion
  * shows, and there the word is said of any animal (SAID_OF_ANY).
@@ -822,6 +834,8 @@ export interface Query {
   readonly inside?: boolean;
   /** Whether it asks for a thing's parts: "the parts of the brain". */
   readonly ofParts?: boolean;
+  /** Whether it asks to see a thing move: "how the knee moves". */
+  readonly moves?: boolean;
   /**
    * Regions it names with a view's word, "of the back": met only by the
    * regions an asset is filed under, never by a part's name.
@@ -987,6 +1001,7 @@ export function parseQuery(text: string): Query {
     ...(many ? { many } : {}),
     ...(inside ? { inside } : {}),
     ...(ofParts ? { ofParts } : {}),
+    ...(moves(all) ? { moves: true } : {}),
     asName: all.join("_"),
     said: all.filter((w) => !STOP.has(w) && !INSIDE_HINTS.has(w)),
   };
@@ -1632,6 +1647,16 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
     // is a part's name, "hyoid bone", the word is of that name and asks
     // for no system, so a figure with the part meets it.
     if (group.some((alt) => BODY_SYSTEMS.has(alt))) {
+      // A system asked for by what it does, "how we breathe", is answered
+      // better by a figure that does it than by one that is only of it.
+      // Before another word it says which: "a breathing tube" is a tube.
+      if (
+        e.kind !== "species" &&
+        !(group[0]!.endsWith("ing") && group !== q.words.at(-1)) &&
+        words.motions.some((w) => whole(w, group[0]!))
+      ) {
+        found += WEIGHTS.motions;
+      }
       if (
         byName ||
         group.some((alt) =>
@@ -1726,6 +1751,10 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
     if (q.many === true) {
       score += manyOf(e, q);
     }
+  }
+  // Every animal moves, and few of the body's figures do.
+  if (q.moves === true && e.kind !== "species" && e.motions !== undefined) {
+    score += WEIGHTS.places;
   }
   if (q.ofParts === true && e.use === undefined) {
     // The figure that shows the most of them, as a plural's does. A

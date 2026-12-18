@@ -21,6 +21,7 @@ import { partOf, structuresUnder } from "./common.ts";
 import * as Bands from "./courses-bands.ts";
 import * as Hand from "./courses-hand.ts";
 import * as Head from "./courses-head.ts";
+import { RIBS, lung } from "./courses-chest.ts";
 import { conduction } from "./courses-heart.ts";
 import { capsule } from "./courses-shoulder.ts";
 import { Body, bones, wrongIn } from "./landmarks.ts";
@@ -114,6 +115,9 @@ const NAMES: Readonly<
 
 /** The shoulder's capsule, in FMA. */
 const CAPSULE = "Articular capsule of right glenohumeral joint";
+
+/** The plane that cuts the chest from side to side: before the windpipe, through both domes of the diaphragm and the widest of the ribs. */
+const CHEST = -115;
 
 /**
  * Side branches the source names as the vein they join: three stubs at
@@ -236,6 +240,7 @@ async function figuresOf(ctx: Context): Promise<Figure[]> {
     return partOf(key, name, system, own);
   };
   const capsuleId = (await fmaByLabel(ctx.data, [CAPSULE])).get(CAPSULE)!;
+  const lungIds = await fmaByLabel(ctx.data, ["Right lung", "Left lung"]);
   const specs: Record<string, FigureSpec> = {
     heart_conduction: {
       title:
@@ -711,6 +716,59 @@ async function figuresOf(ctx: Context): Promise<Figure[]> {
         "the belly wall's two deeper muscles, the internal oblique and the transversus abdominis",
         "the sheet of the obliques' tendons (the rectus sheath) that wraps the abs",
         "the chest's muscles (torso_muscles draws them)",
+      ],
+    },
+    chest_inside: {
+      title:
+        "Inside the chest, cut from side to side: the ribs, the lungs, and the diaphragm under them, from the front",
+      view: "front",
+      width: 1200,
+      regions: ["thorax"],
+      systems: ["respiratory"],
+      motion: "chest_breath",
+      clip: { parts: ["ribs", "diaphragm"], margin: 40 },
+      cut: {
+        parts: ["ribs", "rib_muscles", "diaphragm"],
+        at: 0.5,
+        plane: -CHEST,
+        edge: ["rib_muscles"],
+      },
+      parts: [
+        of(
+          "airways",
+          "Windpipe and bronchi",
+          "airway",
+          ["trachea", "right main bronchus", "left main bronchus"],
+          { bare: true },
+        ),
+        of("heart", "Heart", "muscle", ["wall of cardiac chamber"], {
+          bare: true,
+        }),
+        ...(["right", "left"] as const).map((s): PartSpec => ({
+          key: `${s}_lung`,
+          name: `${s === "right" ? "Right" : "Left"} lung`,
+          system: "lung",
+          fma: [lungIds.get(`${s === "right" ? "Right" : "Left"} lung`)!],
+          sleeve: lung(new Body(ctx, s), CHEST),
+        })),
+        bone(
+          "ribs",
+          "Ribs",
+          ...RIBS.flatMap((n) => [`right ${n} rib`, `left ${n} rib`]),
+        ),
+        of("rib_muscles", "Muscles between the ribs (intercostals)", "muscle", [
+          "external intercostal muscle",
+          "internal intercostal muscle",
+        ]),
+        of("diaphragm", "Diaphragm (the breathing muscle)", "muscle", [
+          "diaphragm",
+        ]),
+        bone("spine", "Spine", "thoracic vertebral column"),
+      ],
+      lacks: [
+        "the front of the chest: the breastbone and the ribs' front ends",
+        "the lungs' lobes, and the bronchi in them (lungs and lungs_inside draw them)",
+        "the liver and the stomach, which the diaphragm pushes down",
       ],
     },
     shoulder_capsule: {

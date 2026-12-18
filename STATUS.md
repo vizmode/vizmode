@@ -538,6 +538,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **Figures that move, and a heart that beats, 2026-12-18** (#240; notebooks/anatomy.md): an anatomy figure's asset can hold a motion, a few handles and where each goes, which `src/figure-motion.ts` draws; at rest its marks are the ones it always had. `heartbeat`, four counts a beat, moves `heart_chambers`, both sides at once, and the new `heart_left_side`, where the mitral valve shuts before the aortic opens. The notebook gives each number's source, or says it is judged. "How the heart beats" finds the one that beats. The measure finds 142 of 164.
 
+**A chest that breathes, 2026-12-18** (#240; notebooks/anatomy.md): `chest_inside` is new, the chest cut from side to side, with ribs, diaphragm, heart, airways and lungs, each lung laid from what bounds it. `breath`, two counts a breath, turns the ribs and draws the diaphragm down, and the lungs follow. In search, "how it moves" now asks for a figure that does. The measure finds 143 of 165.
+
 **Next on #240,** the body's other gaps, the most asked first (the notebook lists them all, with where to look):
 
 - **Conditions of the nerves** beyond sciatica and carpal tunnel syndrome (cubital tunnel, foot drop, a pinched root): their terms are to be checked against their ontologies.

@@ -37,7 +37,7 @@ export interface FigureDrawing {
 }
 
 /** What drives a figure that moves: the prop that counts it. */
-export type MotionProp = "heartbeat";
+export type MotionProp = "heartbeat" | "breath";
 
 /**
  * How each motion is asked for, and the words that find it, each in its
@@ -49,6 +49,10 @@ export const FIGURE_MOTIONS: Readonly<
   heartbeat: [
     "heartbeat",
     "beat beats beating heartbeat pump pumps pumping cardiac cycle systole diastole",
+  ],
+  breath: [
+    "breath",
+    "breath breaths breathe breathes breathing inhale inhales inhaling exhale exhales exhaling respiration ventilation",
   ],
 };
 

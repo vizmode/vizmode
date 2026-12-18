@@ -11,6 +11,7 @@ import type { FigureMotion, FigureWarp, MovingPiece } from "../src/figure.ts";
 import { FINE, decodeLoop } from "../src/figure.ts";
 import type { FigureFile, FigureSide } from "./anatomy.ts";
 import { encode } from "./anatomy.ts";
+import { chestBreath } from "./breath.ts";
 import { chambersBeat, leftSideBeat } from "./heartbeat.ts";
 
 export type Pt = readonly [number, number];
@@ -36,6 +37,7 @@ export interface Still {
 const MOTIONS = {
   chambers_beat: chambersBeat,
   left_side_beat: leftSideBeat,
+  chest_breath: chestBreath,
 } satisfies Record<string, (still: Still) => FigureMotion>;
 
 export type MotionName = keyof typeof MOTIONS;
