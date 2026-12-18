@@ -1305,9 +1305,9 @@ export const QUESTIONS: readonly Question[] = [
     "school",
     "plants",
     "how a leaf makes food",
-    "*plants",
-    "chloroplasts stomata|guardCells",
-    "organ=leaf section=true",
+    "photosynthesis *plants",
+    "chloroplasts stomata|guardCells|stoma",
+    "organ=leaf|make section=true|make",
   ),
   q(
     "school",
@@ -2640,6 +2640,55 @@ export const QUESTIONS: readonly Question[] = [
     "leaves stomata soilWater",
     "wilt water",
   ),
+
+  // ----- How a leaf makes sugar, written before it was drawn
+  q(
+    "child",
+    "plants",
+    "how do plants make their own food",
+    "photosynthesis",
+    "light water carbonDioxide sugar",
+    "make",
+  ),
+  q(
+    "child",
+    "plants",
+    "why are leaves green",
+    "photosynthesis",
+    "light greenLight chloroplasts",
+  ),
+  q(
+    "school",
+    "plants",
+    "how does photosynthesis work",
+    "photosynthesis",
+    "light water carbonDioxide oxygen sugar",
+    "make",
+  ),
+  q(
+    "school",
+    "plants",
+    "what does a chloroplast do",
+    "photosynthesis",
+    "thylakoids stroma sugar",
+    "view=chloroplast make",
+  ),
+  q(
+    "school",
+    "plants",
+    "where does the oxygen plants give off come from",
+    "photosynthesis",
+    "water oxygen",
+    "make",
+  ),
+  q(
+    "biology",
+    "plants",
+    "the light reactions and the calvin cycle",
+    "photosynthesis",
+    "thylakoids calvinCycle atp nadph",
+    "view=chloroplast make",
+  ),
 ];
 
 /**
@@ -3463,5 +3512,39 @@ export const HELD_OUT: readonly Question[] = [
     "*plants",
     "leaves|crown stomata soilWater",
     "wilt water",
+  ),
+
+  // ----- How a leaf makes sugar, written before it was drawn
+  q(
+    "child",
+    "plants",
+    "do trees make oxygen",
+    "photosynthesis",
+    "oxygen stoma",
+    "make",
+  ),
+  q(
+    "child",
+    "plants",
+    "what do plants do with sunlight",
+    "photosynthesis",
+    "light sugar",
+    "make",
+  ),
+  q(
+    "school",
+    "plants",
+    "why do plants need carbon dioxide",
+    "photosynthesis",
+    "carbonDioxide sugar",
+    "make",
+  ),
+  q(
+    "biology",
+    "plants",
+    "photolysis of water in photosystem II",
+    "photosynthesis",
+    "water oxygen thylakoids",
+    "view=chloroplast make",
   ),
 ];

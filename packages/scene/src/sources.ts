@@ -3629,6 +3629,14 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "the synergids that guide the tube, and the embryo's heart shape in plants with two seed leaves",
   },
+  openstax_photosynthesis: {
+    id: "openstax_photosynthesis",
+    title: "Photosynthesis",
+    by: "OpenStax, Biology 2e, chapter 8",
+    url: "https://openstax.org/books/biology-2e/pages/8-1-overview-of-photosynthesis",
+    license: "facts cited",
+    note: "where each stage of photosynthesis happens, what goes in and comes out of it, and the carriers between them",
+  },
   openstax_water_transport: {
     id: "openstax_water_transport",
     title: "Transport of water and solutes in plants",

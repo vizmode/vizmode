@@ -238,6 +238,7 @@ void suite("species", () => {
             "ImmuneResponse",
             "KillerTCell",
             "Plasmodium",
+            "Photosynthesis",
           ].includes(s.body.plan) || ["sarcomere", "synapse"].includes(name),
           name,
         );

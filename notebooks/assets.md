@@ -3606,29 +3606,29 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 390 things a child (137), a school student (155), a biology student (61), a farmer (23) and a pet or plant owner (14) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 396 things a child (139), a school student (158), a biology student (62), a farmer (23) and a pet or plant owner (14) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 74 | 327 |
+| found first, with every part and motion | 74 | 333 |
 | found, but not first | 22 | 12 |
 | drawn, but not found | 16 | 9 |
-| drawn, but without a part or a motion asked of it | 43 | 11 |
-| not drawn | 235 | 31 |
+| drawn, but without a part or a motion asked of it | 38 | 11 |
+| not drawn | 246 | 31 |
 
-Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), five for the garden plants ("Five garden plants", below), five for pollen and seed ("From pollen to seed", below), six for water in a plant ("Water up a plant, and why it wilts", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below), eleven for how DNA is packed ("how DNA fits in a nucleus", below), eight for a cell in salt water and in fresh ("a whole cell in salt water and in fresh", below), eight for killer T cells ("a killer T cell and an infected cell", below), six for malaria ("a malaria parasite in a red cell", below), five for a phage that waits ("the lysogenic cycle", below), four for PCR ("PCR, three cycles of it", below), four for telomeres ("the end of a chromosome", below), four for closed and open chromatin ("closed and open chromatin", below) and three for the tobacco mosaic virus ("a virus in a helix", below), each before what it asks for was drawn. One of the 327 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
+Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), five for the garden plants ("Five garden plants", below), five for pollen and seed ("From pollen to seed", below), six for water in a plant ("Water up a plant, and why it wilts", below), six for photosynthesis ("How a leaf makes sugar", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below), eleven for how DNA is packed ("how DNA fits in a nucleus", below), eight for a cell in salt water and in fresh ("a whole cell in salt water and in fresh", below), eight for killer T cells ("a killer T cell and an infected cell", below), six for malaria ("a malaria parasite in a red cell", below), five for a phage that waits ("the lysogenic cycle", below), four for PCR ("PCR, three cycles of it", below), four for telomeres ("the end of a chromosome", below), four for closed and open chromatin ("closed and open chromatin", below) and three for the tobacco mosaic virus ("a virus in a helix", below), each before what it asks for was drawn. One of the 333 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 327.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 119 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, two about garden plants, two about pollen and seed, four about water in a plant, seven about viruses, four about the membrane, five about genes, four about antibodies, four about how DNA is packed, four about a cell in salt water and in fresh, four about killer T cells, three about malaria, three about a phage that waits, three about PCR, three about telomeres, three about closed and open chromatin and three about the tobacco mosaic virus, each written before what it asks for was drawn:
+**How far to trust the 333.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 123 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, two about garden plants, two about pollen and seed, four about water in a plant, four about photosynthesis, seven about viruses, four about the membrane, five about genes, four about antibodies, four about how DNA is packed, four about a cell in salt water and in fresh, four about killer T cells, three about malaria, three about a phage that waits, three about PCR, three about telomeres, three about closed and open chromatin and three about the tobacco mosaic virus, each written before what it asks for was drawn:
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 23 | 85 |
-| found, but not first | 5 | 19 |
-| drawn, but not found | 2 | 7 |
-| drawn, but without a part or a motion asked of it | 20 | 8 |
-| not drawn | 69 | 0 |
+| found first, with every part and motion | 23 | 86 |
+| found, but not first | 5 | 20 |
+| drawn, but not found | 2 | 9 |
+| drawn, but without a part or a motion asked of it | 17 | 8 |
+| not drawn | 76 | 0 |
 
-That is 71% found first, against 84% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 62 in 119, against 253 in 390. (One of the 62 came by the same later change to the search.)
+That is 70% found first, against 84% on the questions it was tuned on, so the rate mostly holds, and the gain on new questions is smaller: 63 in 123, against 259 in 396. (One of the 63 came by the same later change to the search.)
 
 **Search.** Most of what was drawn and not found was said in words no entry held.
 
@@ -4313,6 +4313,40 @@ A first attempt at the stomata added to the score: it lost "structure of the cel
 **Measured.** Of the 387 questions, 323 are found first, from 316 of 381: the six new ones and the one changed. The held-out questions give 84 of 116, with three of the four new ones, and nothing was tuned on them. The fourth, "why do leaves lose water", finds the plant cell first. The body's are as they were, 156 of 178 and 29 of 45.
 
 **Left out.** The pressure roots push with at night, the waterproof band around the root's core, the phloem's sugar going down, an air bubble breaking a column, and the point past which watering does not save a plant, which the guide says in words.
+
+## 2026-12-18: How a leaf makes sugar (#240)
+
+Photosynthesis had no drawing: a cut leaf showed its chloroplasts, and a plant cell the grana in them, and nothing happened in either. Six questions were written first, and four held out.
+
+**A component of its own.** `Photosynthesis` draws two sizes. `leaf` is a leaf cut across, with the light over it, the vein that brings water and takes sugar, and the stoma its gases pass through. `chloroplast` is one cut open. It is an asset of the `cell` kind, with the Gene Ontology's term for a chloroplast, as the other places inside cells are. A plant cell, which is drawn already, goes between the two, and the guide says so.
+
+**One count, the same atoms.** `make` runs from 0 to 4 in both, so a story can change from the leaf to the chloroplast at any count:
+
+| `make` | What has happened |
+| ---: | --- |
+| 0 | Water is in the vein and carbon dioxide under the leaf |
+| 1 | Both are in, the water in the thylakoids |
+| 2 | Light has split the water: its oxygen is paired, its hydrogen is on NADPH, and ATP is charged |
+| 3 | The oxygen has gone, and the carriers and the carbon dioxide are at the Calvin cycle |
+| 4 | A sugar is made and on its way out, with three new waters left behind |
+
+**The oxygen comes from the water, and the picture shows it.** Every atom is drawn, and an oxygen atom keeps the color of where it came from: blue from water, red from carbon dioxide. All the oxygen that leaves is blue, and the sugar's is red. The numbers are the smallest that come out whole: 3 carbon dioxide and 6 water give one sugar of three carbons, 3 oxygen and 3 water, by way of 6 NADPH and 9 ATP. A test follows all 27 atoms, so that none is lost, none jumps and no red one leaves as oxygen.
+
+**Why leaves are green** is in the leaf's view: white light comes in, its red and blue are taken and its green given back.
+
+| | From a source read | Judged |
+| --- | --- | --- |
+| The steps | Water used and oxygen let go at the thylakoids, sugar built in the stroma, two waters to an oxygen, 9 ATP and 6 NADPH to a sugar of three carbons, red and blue light taken and green not (OpenStax, 8.1 to 8.3); three waters given back (Wikipedia, "Calvin cycle"); the oxygen traced to water with oxygen-18 (Wikipedia, "Sam Ruben") | Five stops, when in reality all of it runs at once; which of the sugar's atoms comes from where, by the net count and not each step's chemistry |
+| The chloroplast | Two membranes, the stroma, thylakoids stacked in grana (OpenStax); a lens 3 to 10 micrometers across and 1 to 3 thick, with starch grains (Wikipedia) | Few grana, the one followed drawn several times too large; five thylakoids in it where 10 to 20 is usual; every molecule's size and every color |
+| The leaf | Palisade cells above spongy ones, xylem above phloem, stomata mostly underneath (Wikipedia, "Leaf") | How many cells, and that the molecules go to one of them |
+
+**Search.** Five of the six are found first. "How a leaf makes food" is too, which found a plant cell before; its question now takes either this or a cut leaf. "Why are leaves green" still finds plants that have leaves, which are "green plants" by their taxon, a quarter of a point or more ahead. No rule was added for it. "How plants make food" is one of the asset's plain names. "Chloroplasts" alone found the plant cell, and finds this now: one cut open, before a cell that holds some. The test that said otherwise was changed with it.
+
+**Measured.** Of the 396 questions, 333 are found first, from 327 of 390. Of the four held out, only "what do plants do with sunlight" is. "Photolysis of water in photosystem II" finds it fifth, and "do trees make oxygen" and "why do plants need carbon dioxide" find plants and not this. Nothing was changed for them. The held-out questions have been measured five times over this section and the one before, once when each subject was drawn and once after each of three rebases. The test of these totals reads them at every gate too. The body's are as they were, 194 of 232 and 25 of 48.
+
+**The old catalog's column was wrong by eight.** Five questions about a cell in salt water, and three held out, were counted as drawn without a motion before this measure began. There was no plant cell or red blood cell in the library then, so they were not drawn. The tables above now count them so, from a run of every question on the catalog of that day.
+
+**Left out.** The two photosystems and the chain between them, ATP synthase, RuBisCO and the cycle's own molecules, a leaf in the dark (the guide says the cycle stops), the plants that take carbon dioxide in by night or fix it first in other cells, and the sugar's phosphate.
 
 ## 2026-12-18: an entry's conditions (#240)
 

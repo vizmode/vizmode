@@ -337,6 +337,10 @@ export const MOTION_WORDS: Readonly<
       "infect infects infection invade invades invasion enter enters burst bursts multiply multiplies",
     ],
   ],
+  Photosynthesis: [
+    ["make", "making forming photosynthesis photosynthesize"],
+    ['view "chloroplast"', "split splitting photolysis reactions"],
+  ],
   Gill: [
     ["breathe", "breathe breathes pump pumping gulp"],
     ["exchange", "exchange exchanging countercurrent"],
@@ -561,6 +565,7 @@ export const SPECIES_MOTIONS: Readonly<
   peacock_worm: ["Annelid", 4],
   penny_bun: ["Fungus", 0, 1, 2, 3],
   peregrine_falcon: ["Avian", 0, 1, 2, 4, 5],
+  photosynthesis: ["Photosynthesis", 0, 1],
   pig: ["Quadruped", 0, 1, 6, 7, 8],
   plains_zebra: ["Quadruped", 0, 1, 2, 6, 7, 8],
   plant_cell: ["Cell", 12, 13],

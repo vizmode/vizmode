@@ -488,9 +488,9 @@ const FIGURE_PARTS: readonly Part[] = [
   // habit on three, as one asking for a plant thinks of it.
   {
     name: "plants",
-    when: "what every plant shares: seed to fruit, close or cut",
-    sections: ["PLANTS"],
-    components: ["Plant"],
+    when: "plants, close or cut; photosynthesis",
+    sections: ["PLANTS", "PHOTOSYNTHESIS"],
+    components: ["Plant", "Photosynthesis"],
   },
   {
     name: "fungi",
@@ -1555,6 +1555,7 @@ PITFALLS
       "ImmuneResponse",
       "KillerTCell",
       "Plasmodium",
+      "Photosynthesis",
       "Virus",
       "Feather",
       "Gill",
@@ -1959,12 +1960,20 @@ Plant draws a plant from its growth form ("form") and the organs every plant sha
   {"set": "plant", "props": {"organ": "leaf", "section": true, "roots": null, "grow": null}, "at": "inside"}
   {"add": {"id": "tree", "use": "Plant", "props": {"form": "tree", "deciduous": true, "year": {"$": "y"}}}}
   {"animate": "y", "from": 0, "to": 1, "at": "year", "over": "line", "ease": "linear"}
-Water up a plant: "water" on a whole broad-leaved plant, its roots shown, follows water from the soil to the air, in a blue line up it and in three lenses: a root hair among the grains of soil ("rootClose"), the xylem ("stemClose") and a stoma with the leaf over it ("leafClose"). It counts the column on, the same picture at each whole number, so animate it over a few of them, "ease": "linear", while water should climb. Water evaporates from the wet walls of the leaf's cells and leaves as vapor through the stomata; its molecules hold to one another, so what is left is pulled up after it, an unbroken column in xylem cells that are dead and hollow. Say what people miss: it is pulled from the top, not pumped from below, and the plant spends no energy lifting it. "stomata" (1 open, 0 shut) fills and slackens their guard cells; shut, they save water and shut out carbon dioxide too, which the leaf needs to make sugar: never tell one without the other. "wilt" tells why a plant wilts: the soil dries, the stomata shut and the column stops, and then the leaf's cells lose the pressure of the water that held them firm, so that a soft plant droops; a woody stem stands. Back to 0 is watering it, and it stands up again. Hold "water" at a whole number while the stomata are shut. For that pressure from inside one cell, go on to Cell's "osmosis" (figures/cells) with "asset": "plant_cell". "organ": "stoma" draws one stoma face on, "stomata" opening it: potassium goes into the two guard cells, water follows, and they bow apart.
+Water up a plant: "water" on a whole broad-leaved plant, its roots shown, follows water from the soil to the air, in a blue line up it and in three lenses: a root hair among the grains of soil ("rootClose"), the xylem ("stemClose") and a stoma with the leaf over it ("leafClose"). It counts the column on, the same picture at each whole number, so animate it over a few of them, "ease": "linear", while water should climb. Water evaporates from the wet walls of the leaf's cells and leaves as vapor through the stomata; its molecules hold to one another, so what is left is pulled up after it, an unbroken column in xylem cells that are dead and hollow. Say what people miss: it is pulled from the top, not pumped from below, and the plant spends no energy lifting it. "stomata" (1 open, 0 shut) fills and slackens their guard cells; shut, they save water and shut out carbon dioxide too, which the leaf needs to make sugar (PHOTOSYNTHESIS, below): never tell one without the other. "wilt" tells why a plant wilts: the soil dries, the stomata shut and the column stops, and then the leaf's cells lose the pressure of the water that held them firm, so that a soft plant droops; a woody stem stands. Back to 0 is watering it, and it stands up again. Hold "water" at a whole number while the stomata are shut. For that pressure from inside one cell, go on to Cell's "osmosis" (figures/cells) with "asset": "plant_cell". "organ": "stoma" draws one stoma face on, "stomata" opening it: potassium goes into the two guard cells, water follows, and they bow apart.
   {"add": {"id": "thirsty", "use": "Plant", "props": {"asset": "tomato", "water": {"$": "w"}, "wilt": {"$": "dry"}}}}
   {"animate": "w", "from": 0, "to": 3, "at": "climbs", "over": "line", "ease": "linear"}
   {"animate": "dry", "from": 0, "to": 1, "at": "wilts", "over": "line"}
 Say that every cell, grain and molecule is drawn far larger than life, and that a plant left dry too long does not recover, which is not drawn. Its parts: water, stomata, guardCells, vapor, carbonDioxide, mesophyll, cellWater, lowerEpidermis, xylem, rootHairs, soilWater (gone as the soil dries), soilGrains, cortex; face on guardCells, pore, potassium, epidermis.
 Parts: "plant.stem", "plant.leaves", "plant.blade", "plant.petiole", "plant.veins", "plant.leaflets", "plant.tendrils", "plant.flower", "plant.outerTepal", "plant.anther", "plant.ovary", "plant.head", "plant.rays", "plant.standard", "plant.keel", "plant.fruit", "plant.pod", "plant.seeds", "plant.roots", "plant.bulb", "plant.nodules"; cut "plant.palisade", "plant.spongy", "plant.stomata", "plant.guardCells", "plant.xylem", "plant.phloem", "plant.bundles", "plant.pith", "plant.cambium", "plant.sapwood", "plant.heartwood", "plant.ovules", "plant.staminalTube", "plant.cotyledons", "plant.endosperm", "plant.embryoAxis"; a root tip's "plant.rootCap", "plant.quiescentCenter", "plant.meristem", "plant.elongationZone", "plant.maturationZone", "plant.rootHairs"; each form's on its page. "plant.top" and "plant.leaf" are anchors too.
+
+PHOTOSYNTHESIS
+Photosynthesis draws how a leaf makes sugar, at two sizes: "view" is leaf (a leaf cut across, with its vein and a stoma) or chloroplast (one cut open). "make" follows one sugar through either, the same molecules at the same count in both, at rest on whole numbers: 0 water in the vein and carbon dioxide under the leaf, 1 both in, 2 the water split by light, its oxygen paired and its hydrogen put on carriers (NADPH, with the light's energy on ATP), 3 the oxygen gone and the rest brought together, 4 a sugar made, and new water. Show the leaf first, then the chloroplast, each from 0 to 4; Cell with "asset": "plant_cell" (figures/cells) goes between them, for where a cell keeps its chloroplasts.
+Every atom is drawn, and an oxygen atom keeps the color of where it came from: blue from water, red from carbon dioxide. So the oxygen that leaves is all blue, and the sugar's is red. Say so before 2. It is what people get wrong: the oxygen a plant gives off comes from the water, not from the carbon dioxide, which was shown with water marked with heavy oxygen. Say too that light makes no sugar by itself: it splits water and loads the carriers, and the Calvin cycle builds the sugar with them, so it stops in the dark.
+  {"add": {"id": "leaf", "use": "Photosynthesis", "props": {"asset": "photosynthesis", "make": {"$": "m"}}}}
+  {"animate": "m", "from": 0, "to": 1, "at": "water", "over": "line"}
+Three carbon dioxides and six waters make one sugar of three carbons, three oxygens and three new waters; two such sugars make a glucose. The atoms follow that count, not each step's chemistry, and all are far larger than life. In the leaf, white light comes in, its red and blue are taken and its green given back, which is why leaves are green.
+Parts in the leaf: "leaf.light", "leaf.greenLight", "leaf.water", "leaf.carbonDioxide", "leaf.oxygen", "leaf.sugar", "leaf.newWater", "leaf.palisade", "leaf.spongy", "leaf.chloroplasts", "leaf.air", "leaf.stoma", "leaf.xylem", "leaf.phloem"; in the chloroplast also "thylakoids", "grana", "stroma", "envelope", "lamellae", "calvinCycle", "hydrogen", "nadph", "atp".
 
 FUNGI
 Fungus draws a fungus as its threads (hyphae), their mass (the mycelium) in what it feeds on, cut open, and the fruiting body they put up to make spores. What most people call the fungus is that body alone, so show the mycelium first: it is the living thing, and a mushroom is to it as an apple is to a tree. "form" is mushroom, bracket, puffball, mold or lichen. "grow" takes each through the same stages, 0 a spore and 1 its threads in a lens, 2 the mycelium spread, 3 a young fruiting body, 4 ripe:

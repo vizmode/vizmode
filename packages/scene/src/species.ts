@@ -51,6 +51,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   ImmuneResponse: "cell",
   KillerTCell: "cell",
   Plasmodium: "cell",
+  Photosynthesis: "cell",
   Virus: "virus",
   Feather: "feather",
   Gill: "gill",
@@ -78,7 +79,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Virus", "Feather", "Gill" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -770,6 +771,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   ImmuneResponse: ["first", "curve", "colors"],
   KillerTCell: ["colors"],
   Plasmodium: ["colors"],
+  Photosynthesis: ["color"],
   Feather: ["form", "color"],
   Gill: ["color"],
   Virus: [
@@ -2941,6 +2943,36 @@ export const PLAN_PARTS: Readonly<
     ["nuclei", "nuclei"],
     ["mitochondria", "mitochondria"],
   ],
+  Photosynthesis: [
+    ["light", "light (sunlight)"],
+    ["greenLight", "green light, which leaves give back"],
+    ["water", "water"],
+    ["carbonDioxide", "carbon dioxide"],
+    ["oxygen", "oxygen (the water's)"],
+    ["hydrogen", "hydrogen from the water"],
+    ["sugar", "sugar (of three carbons)"],
+    ["newWater", "new water"],
+    ["chloroplasts", "chloroplasts"],
+    ["palisade", "palisade mesophyll"],
+    ["spongy", "spongy mesophyll"],
+    ["air", "air spaces"],
+    ["epidermis", "epidermis"],
+    ["cuticle", "cuticle"],
+    ["stoma", "stoma"],
+    ["xylem", "xylem"],
+    ["phloem", "phloem"],
+    ["bundleSheath", "bundle sheath"],
+    ["envelope", "envelope (double membrane)"],
+    ["stroma", "stroma"],
+    ["thylakoids", "thylakoids (a granum)"],
+    ["grana", "other grana"],
+    ["lamellae", "stroma lamellae"],
+    ["starchGrains", "starch grain"],
+    ["calvinCycle", "Calvin cycle"],
+    ["atp", "ATP"],
+    ["nadph", "NADPH"],
+    ["cytoplasm", "cytoplasm"],
+  ],
   Plasmodium: [
     ["redCell", "red blood cell"],
     ["otherCells", "other red blood cells"],
@@ -3448,6 +3480,12 @@ export const PLAN_SHOWS: Readonly<
   ImmuneResponse: [{ respond: 1 }, { respond: 3 }],
   KillerTCell: [2, 3, 4].map((kill) => ({ kill })),
   Plasmodium: [2, 3, 4, 5].map((infect) => ({ infect })),
+  Photosynthesis: [
+    { make: 2 },
+    { make: 4 },
+    { view: "chloroplast" },
+    { view: "chloroplast", make: 2 },
+  ],
   Feather: [{ closeup: true }, { zip: 2 }],
   Gill: [{ view: "arch" }, { view: "filament" }, { view: "lamella" }],
   Virus: [

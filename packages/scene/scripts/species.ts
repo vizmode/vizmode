@@ -566,6 +566,12 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     opening: "where the cell bursts",
     next: "another red cell, which the merozoites hold at the end",
   },
+  Photosynthesis: {
+    stoma: "the stoma its gases pass through",
+    xylem: "the vein's xylem, which brings water",
+    phloem: "the vein's phloem, which takes sugar",
+    palisade: "a palisade cell",
+  },
   Gill: {
     mouth: "its mouth",
     gillCover: "the edge of a gill cover",
@@ -649,6 +655,7 @@ const VIEWS: Readonly<
   ImmuneResponse: ["side"],
   KillerTCell: ["side"],
   Plasmodium: ["section"],
+  Photosynthesis: ["section"],
   Feather: ["lateral"],
   Gill: ["section"],
   Virus: ["section"],

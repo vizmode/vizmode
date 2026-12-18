@@ -467,6 +467,16 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
         "infect infects infection invade invades invasion enter enters burst bursts multiply multiplies",
     },
   ],
+  Photosynthesis: [
+    {
+      set: { make: 4 },
+      words: "making forming photosynthesis photosynthesize",
+    },
+    {
+      set: { view: "chloroplast", make: 2 },
+      words: "split splitting photolysis reactions",
+    },
+  ],
   Gill: [
     {
       set: { breathe: 1 },
