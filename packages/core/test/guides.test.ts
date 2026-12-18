@@ -447,6 +447,20 @@ void suite("bodies", () => {
       "macropus",
       "phascolarctos",
       "cinereus",
+      // Nor a pinniped species: "seal", "sea lion" and "walrus" are the
+      // kinds Pinniped's choices draw.
+      "harbor seal",
+      "phoca",
+      "vitulina",
+      "california sea lion",
+      "zalophus",
+      "odobenus",
+      // Nor a hoofed or heavy mammal, nor an ostrich.
+      "sus domesticus",
+      "ovis aries",
+      "dromedary",
+      "ceratotherium",
+      "struthio",
       // Nor a seahorse species, Syngnathid's.
       "lined seahorse",
       "hippocampus erectus",
@@ -593,7 +607,9 @@ void suite("bodies", () => {
       "rafflesiana",
       "nepenthes",
     ]) {
-      assert.doesNotMatch(words, new RegExp(`\\b${kind}s?\\b`, "i"), kind);
+      // "Sea lion" is a kind Pinniped draws, and no lion.
+      const said = words.replace(/\bsea lions?\b/gi, "");
+      assert.doesNotMatch(said, new RegExp(`\\b${kind}s?\\b`, "i"), kind);
     }
   });
 

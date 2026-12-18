@@ -233,7 +233,7 @@ async function corpus(): Promise<Case[]> {
     const file = files.get(name)!;
     const asset = JSON.parse(text(name)) as Asset & {
       parts: { key: string; name: string }[];
-      body: { plan?: string; build?: { form?: string } };
+      body: { plan?: string; build?: { form?: string; legs?: string } };
     };
     if (file.startsWith(FIGURES)) {
       const parts = evenly(
@@ -254,7 +254,11 @@ async function corpus(): Promise<Case[]> {
     const parts = asset.parts.map((p) => [p.key, p.name] as const);
     const other: Record<string, Record<string, unknown>> = {
       Quadruped: { mood: "afraid" },
-      Avian: { pose: "fly" },
+      // A bird on running legs never flies.
+      Avian: {
+        pose: asset.body.build?.legs === "running" ? "run" : "fly",
+      },
+      Pinniped: { mood: "calling" },
       Fish: { mood: "fleeing", swim: 0.6 },
       Serpent: { mood: "striking" },
       Reptile: { mood: "threatening" },

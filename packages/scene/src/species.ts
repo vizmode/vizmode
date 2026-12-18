@@ -47,7 +47,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Syngnathid", "Monotreme", "Sponge", "Coral" or "Plant". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Sponge", "Coral" or "Plant". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -85,12 +85,26 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "tusks",
     "tears",
     "udder",
+    "modeled",
+    "muzzleEnd",
+    "humps",
+    "fleece",
+    "beard",
+    "lashes",
+    "folds",
+    "toes",
+    "gape",
+    "iris",
+    "pupil",
+    // The order its legs swing in: a camel paces, a hippopotamus trots.
+    "gait",
     "proportions",
     "color",
     "belly",
     "accent",
     "skin",
     "muzzleColor",
+    "faceColor",
     "socks",
     "tailTip",
     // How it carries its ears, tail and head at rest: a fox's tail low.
@@ -118,6 +132,9 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "retract",
     // How far its wings reach open: wingspan over length.
     "span",
+    // An ostrich's loose plumes and lashes.
+    "loose",
+    "lashes",
   ],
   Fish: [
     "body",
@@ -516,6 +533,25 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "skin",
     "collar",
   ],
+  // How its hind flippers lie, how it swims, and what its head bears.
+  Pinniped: [
+    "hind",
+    "stroke",
+    "ears",
+    "tusks",
+    "whiskers",
+    "crest",
+    "claws",
+    "folds",
+    "markings",
+    "proportions",
+    "color",
+    "belly",
+    "flippers",
+    "muzzleColor",
+    "spotColor",
+    "crestColor",
+  ],
   Marsupial: [
     "form",
     "sex",
@@ -864,17 +900,31 @@ export const PLAN_PARTS: Readonly<
     ["head", "head"],
     ["ear", "ear"],
     ["eye", "eye"],
+    ["lashes", "eyelashes"],
     ["nose", "nose"],
     ["mouth", "mouth"],
     ["snout", "muzzle"],
+    ["disc", "snout disc"],
+    ["faceStripe", "face stripe"],
+    ["lowerJaw", "lower jaw"],
+    ["tongue", "tongue"],
+    ["beard", "beard"],
     ["trunk", "trunk"],
     ["tusks", "tusk"],
     ["tears", "tear marks"],
     ["whiskers", "whiskers"],
     ["horns", "horns"],
+    ["hornFront", "front horn"],
+    ["hornNose", "horn"],
+    ["hornRear", "rear horn"],
     ["mane", "mane"],
+    ["throatHair", "throat hair"],
     ["neck", "neck"],
+    ["hump", "hump"],
     ["body", "body"],
+    ["fleece", "fleece"],
+    ["folds", "skin folds"],
+    ["dorsal", "dorsal stripe"],
     ["underside", "belly"],
     ["haunch", "haunch"],
     ["udder", "udder"],
@@ -884,6 +934,10 @@ export const PLAN_PARTS: Readonly<
     ["legFrontFar", "far foreleg"],
     ["legBackFar", "far hind leg"],
     ["legsFar", "far legs"],
+    ["cloven", "cloven hoof"],
+    ["dewclaw", "dewclaw"],
+    ["footPad", "padded foot"],
+    ["toes", "toes"],
   ],
   Avian: [
     ["head", "head"],
@@ -898,6 +952,7 @@ export const PLAN_PARTS: Readonly<
     ["wattles", "wattles"],
     ["eye", "eye"],
     ["eyeRing", "eye ring"],
+    ["lashes", "eyelashes"],
     ["disc", "facial disc"],
     ["beak", "beak"],
     ["neck", "neck"],
@@ -909,7 +964,9 @@ export const PLAN_PARTS: Readonly<
     ["wingFar", "far wing"],
     ["tail", "tail"],
     ["leg", "leg"],
+    ["thigh", "bare thigh"],
     ["ankle", "ankle"],
+    ["toes", "two-toed foot"],
     ["web", "webbed foot"],
     ["legFar", "far leg"],
   ],
@@ -1439,6 +1496,29 @@ export const PLAN_PARTS: Readonly<
     ["collar", "collar"],
     ["call", "echolocation call"],
     ["echo", "echo"],
+  ],
+  Pinniped: [
+    ["head", "head"],
+    ["crest", "sagittal crest"],
+    ["eye", "eye"],
+    ["ear", "outer ear (pinna)"],
+    ["earOpening", "ear opening"],
+    ["nose", "nostril"],
+    ["muzzle", "muzzle"],
+    ["whiskers", "whiskers (vibrissae)"],
+    ["tusks", "tusks"],
+    ["mouth", "mouth"],
+    ["lowerJaw", "lower jaw"],
+    ["body", "body"],
+    ["underside", "belly"],
+    ["spots", "spots"],
+    ["folds", "skin folds"],
+    ["foreflipper", "foreflipper"],
+    ["hindflipper", "hind flipper"],
+    ["claws", "claws"],
+    ["tail", "tail"],
+    ["foreflipperFar", "far foreflipper"],
+    ["hindflipperFar", "far hind flipper"],
   ],
   Marsupial: [
     ["head", "head"],
@@ -2153,6 +2233,9 @@ export const PLAN_PARTS: Readonly<
 export const PLAN_SHOWS: Readonly<
   Record<string, readonly Readonly<Record<string, unknown>>[]>
 > = {
+  // An open mouth shows the tongue and the tusks; only a modeled body
+  // opens it.
+  Quadruped: [{ mouth: 1 }],
   Serpent: [{ mood: "alert" }, { mood: "striking" }],
   Reptile: [
     { mood: "alert" },

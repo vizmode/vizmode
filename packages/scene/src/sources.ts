@@ -2577,6 +2577,33 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "a kangaroo's slow walk, the tail planted in turn with its forefeet and hind feet",
   },
+  garrett_2015: {
+    id: "garrett_2015",
+    title:
+      "Kinematics of terrestrial locomotion in harbor seals and gray seals: Importance of spinal flexion by amphibious phocids",
+    by: "Garrett and Fish, Marine Mammal Science 31(2), 2015",
+    url: "https://doi.org/10.1111/mms.12170",
+    license: "facts cited",
+    note: "a harbor seal's hitching over land, a wave of its back from the hips to the chest",
+  },
+  rubenson_2004: {
+    id: "rubenson_2004",
+    title:
+      "Gait selection in the ostrich: mechanical and metabolic characteristics of walking and running with and without an aerial phase",
+    by: "Rubenson et al., Proceedings of the Royal Society B 271, 2004",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC1691699/",
+    license: "facts cited",
+    note: "an ostrich's run, both feet off the ground between strides at speed",
+  },
+  hutchinson_2024: {
+    id: "hutchinson_2024",
+    title:
+      "Footfall patterns and stride parameters of Common hippopotamus (Hippopotamus amphibius) on land",
+    by: "Hutchinson and Pringle, PeerJ 12, 2024",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC11227274/",
+    license: "facts cited",
+    note: "a hippopotamus's footfalls on land: it trots at every speed",
+  },
   fm_raffles_pitcher_plant: {
     id: "fm_raffles_pitcher_plant",
     title:

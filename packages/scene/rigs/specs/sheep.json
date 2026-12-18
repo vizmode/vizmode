@@ -1,0 +1,73 @@
+{
+  "name": "sheep",
+  "title": "Sheep (domestic sheep)",
+  "plan": "Quadruped",
+  "build": {
+    "legs": "long",
+    "head": "round",
+    "ears": "pointy",
+    "tail": "stub",
+    "feet": "cloven",
+    "horns": "spiral",
+    "modeled": true,
+    "muzzleEnd": "soft",
+    "fleece": "#ece4d2",
+    "faceColor": "#2f2a29",
+    "iris": "#b98a3c",
+    "pupil": "bar",
+    "gape": 26,
+    "proportions": {
+      "height": 1.02,
+      "length": 1.0,
+      "girth": 1.2,
+      "neck": 0.9,
+      "neckWidth": 1.25,
+      "head": 0.92,
+      "snout": 1.1,
+      "jaw": 1,
+      "muzzle": 0.85,
+      "tail": 1.0,
+      "limbs": 0.85,
+      "taper": 1,
+      "profile": 0.8,
+      "belly": 0.02,
+      "arch": 0.1,
+      "ears": 0.8,
+      "tilt": 24,
+      "rise": 58
+    },
+    "color": "#2f2a29",
+    "skin": "#4a3f3c",
+    "accent": "#ece4d2"
+  },
+  "terms": {
+    "common": ["sheep", "domestic sheep", "ram", "tup", "ewe", "lamb"],
+    "scientific": ["Ovis aries"],
+    "ncbitaxon": ["NCBITaxon:9940"]
+  },
+  "sources": ["wikipedia", "adw"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Scottish_Blackface",
+      "facts": "always horned, the face and legs black, the wool white and coarse; a ram 80 kg"
+    },
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Ovis_aries/",
+      "facts": "120 to 180 cm long and 65 to 127 cm at the shoulder; a narrow snout in short hair; a ram's horns a lateral spiral"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Goat",
+      "facts": "a sheep's tail hangs down, where a goat's is held up"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Quadruped with every listed part labeled and plain, standing, mid-stride, grazing, sitting, lying and down on its knees, in every mood, beside its relatives, at full and story size, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

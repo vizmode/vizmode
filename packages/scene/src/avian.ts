@@ -64,7 +64,8 @@ import { RenderError } from "./flatten.ts";
 import { ribbon } from "./growth.ts";
 import { twoBone } from "./skeleton.ts";
 import type { Vec } from "./geometry.ts";
-import { clamp, cycle, lerp } from "./kit.ts";
+import { smoothstep, clamp, cycle, lerp } from "./kit.ts";
+import { capsule, woolly } from "./limb.ts";
 import * as P from "./path.ts";
 import type { PoseFrom } from "./quadruped.ts";
 import { suggest } from "./suggest.ts";
@@ -86,14 +87,17 @@ function filledFor(b: AvianBuild) {
 
 export const BEAKS = ["short", "hook", "long", "flat", "bent"] as const;
 export const FACES = ["side", "front"] as const;
-export const BIRD_TAILS = ["notched", "square", "pointed"] as const;
+export const BIRD_TAILS = ["notched", "square", "pointed", "plumes"] as const;
 export const BIRD_MARKINGS = ["none", "bars", "spots"] as const;
 /**
  * Short legs show only the shank under the feathers; long ones, a
- * wader's, show the bare shin and the ankle between, bending back.
+ * wader's, show the bare shin and the ankle between, bending back;
+ * running ones, an ostrich's, are as long and far stouter, the thigh
+ * bare and full of muscle, on a bird that never flies.
  */
-export const BIRD_LEGS = ["short", "long"] as const;
-export const BIRD_FEET = ["perching", "webbed"] as const;
+export const BIRD_LEGS = ["short", "long", "running"] as const;
+/** Two-toed feet are a runner's: a great toe with a nail, a small one. */
+export const BIRD_FEET = ["perching", "webbed", "twotoed"] as const;
 
 /**
  * A mood: how far a long neck is stretched up, how far the head tips,
@@ -159,6 +163,8 @@ export interface Plumage {
   readonly mandible?: string;
   /** The beak's tip, as a flamingo's black one. */
   readonly billTip?: string;
+  /** Running legs' bare thighs; the legs' color unless given. */
+  readonly thigh?: string;
 }
 
 /** Everything the drawing needs, resolved. */
@@ -223,6 +229,18 @@ export interface AvianBuild {
   readonly reach?: number;
   /** The leg's bones drawn through the feathers: the femur and the knee. */
   readonly bones?: boolean;
+  /** Loose feathers that knit into no vane: soft edges, wings of plumes. */
+  readonly loose?: boolean;
+  readonly lashes?: boolean;
+  /** The eye's size, as a factor. */
+  readonly eye?: number;
+  /** A skull longer than it is high, by this, in profile. */
+  readonly skull?: number;
+}
+
+/** Whether its legs show an ankle: a wader's long ones, or a runner's. */
+function isLong(b: Pick<AvianBuild, "legs">): boolean {
+  return b.legs === "long" || b.legs === "running";
 }
 
 /** Each pose: how it tilts and where its wings and legs go. */
@@ -252,6 +270,10 @@ interface Pose {
   readonly belly?: number;
   /** Underwater: held at the middle of its standing height, the wings low. */
   readonly under?: number;
+  /** Running: both feet off the ground between strides. */
+  readonly run?: number;
+  /** A long neck laid out ahead along the ground. */
+  readonly laid?: number;
 }
 
 const POSES: Readonly<Record<string, Pose>> = {
@@ -292,18 +314,45 @@ const POSES: Readonly<Record<string, Pose>> = {
     ahead: 1,
     belly: 1,
   },
+  // At a run, the wings held a little out to balance it.
+  run: { tilt: 0, lift: 0, spread: 0.45, raise: 0, tuck: 0, run: 1 },
+  // Down on its belly, the legs folded under, the neck flat ahead.
+  lie: {
+    tilt: 0,
+    level: 3,
+    lift: 0,
+    spread: 0,
+    raise: 0,
+    tuck: 0,
+    belly: 1,
+    laid: 1,
+  },
 };
 
 /** The fields a pose may leave out, mixed as numbers where either has one. */
-const EXTRA = ["ahead", "reach", "sink", "oneLeg", "belly", "under"] as const;
+const EXTRA = [
+  "ahead",
+  "reach",
+  "sink",
+  "oneLeg",
+  "belly",
+  "under",
+  "run",
+  "laid",
+] as const;
 
 export const AVIAN_POSES = Object.keys(POSES);
 
 function poseOf(b: AvianBuild, who: string): Pose {
   const pose = POSES[b.pose];
   if (pose === undefined) {
+    // A retired name's birds never had legs to run or fold on.
+    const offered =
+      who === "Avian"
+        ? AVIAN_POSES
+        : AVIAN_POSES.filter((p) => p !== "run" && p !== "lie");
     throw new RenderError(
-      `there is no pose "${b.pose}"${suggest(b.pose, AVIAN_POSES)}; a${who === "Avian" ? "n" : ""} ${who}'s poses are ${AVIAN_POSES.join(", ")}`,
+      `there is no pose "${b.pose}"${suggest(b.pose, offered)}; a${who === "Avian" ? "n" : ""} ${who}'s poses are ${offered.join(", ")}`,
       "pose",
     );
   }
@@ -382,8 +431,13 @@ function solve(b: AvianBuild, who = "Avian") {
   if (crouch !== 0) {
     lift -= 0.06 * crouch * b.rise;
   }
-  if (step !== null) {
+  if (step !== null && pose.run === undefined) {
     lift += 0.025 * libm.sin(Math.PI * step.p);
+  }
+  if (pose.run !== undefined) {
+    // Highest as both feet are off the ground, lowest over a planted one.
+    const above = (runPhase(b, true) - RUN.duty / 2) * 4 * Math.PI;
+    lift += pose.run * b.rise * (0.02 - 0.05 * libm.cos(above));
   }
   const body: Vec = [0, lift];
   // The head sits on the front of the body, a little above its axis;
@@ -400,12 +454,14 @@ function solve(b: AvianBuild, who = "Avian") {
   // Underwater the head lies on the body's line, streamlined.
   const headBase = front
     ? add(at(b.along * 0.7, 0), [0, -b.head * 0.05])
-    : pose.under === undefined
-      ? at(b.along * 0.78, b.across * 0.78)
-      : at(
-          b.along * lerp(0.78, 0.9, pose.under),
-          b.across * lerp(0.78, 0.1, pose.under),
-        );
+    : b.loose === true
+      ? at(b.along * 0.74, b.across * 0.3)
+      : pose.under === undefined
+        ? at(b.along * 0.78, b.across * 0.78)
+        : at(
+            b.along * lerp(0.78, 0.9, pose.under),
+            b.across * lerp(0.78, 0.1, pose.under),
+          );
   // The beak faces forward, turning down with a peck and up with head.
   let look =
     (tilt - b.tilt) * (pose.look ?? (pose.level === undefined ? 1.3 : 0.3)) +
@@ -437,6 +493,9 @@ function solve(b: AvianBuild, who = "Avian") {
   if (pose.under !== undefined) {
     held = lerp(held, 0.25, pose.under);
   }
+  if (pose.run !== undefined) {
+    held = lerp(held, 0.34, pose.run);
+  }
   const raised = clamp(b.wings ?? held);
   const rest = lerp(0, 95, raised);
   let spread = Math.max(pose.spread, clamp(raised * 3));
@@ -464,7 +523,7 @@ function solve(b: AvianBuild, who = "Avian") {
   // where a songbird's legs carry it level. The wings, held a little
   // out from its sides, see-saw with the roll.
   let roll = 0;
-  if (step !== null && b.legs !== "long") {
+  if (step !== null && !isLong(b)) {
     // Legs that show three tenths of the body's length or less rock it
     // fully, a penguin's or a duck's; a songbird's, two thirds, barely.
     const waddle = clamp(1.6 - (2 * (hips[1] - GROUND)) / b.along, 0, 1);
@@ -500,6 +559,35 @@ function stepOf(b: AvianBuild): { near: boolean; p: number } | null {
   const k = Math.floor(s);
   const p = s - k;
   return p === 0 ? null : { near: ((k % 2) + 2) % 2 === 0, p };
+}
+
+/**
+ * A run, of a whole stride to each foot's landing (Rubenson et al.
+ * 2004: at speed an ostrich's run has an aerial phase): how much of it
+ * a foot is down for, under half, so both are up in between.
+ */
+const RUN = { duty: 0.36, rest: 0.42 } as const;
+
+/** Where in its stride the near or the far leg is, 0 its foot's landing. */
+function runPhase(b: AvianBuild, near: boolean): number {
+  const t = RUN.rest + (b.stride ?? 0) / 2 + (near ? 0 : 0.5);
+  return t - Math.floor(t);
+}
+
+/**
+ * A running foot against where its leg leaves the body, for a leg `h`
+ * long: back along the ground while it is down, then up behind, folded,
+ * and forward to land.
+ */
+function runOffset(p: number, h: number): Vec {
+  const reach = 0.56 * h;
+  if (p < RUN.duty) {
+    return [lerp(reach, -0.78 * reach, p / RUN.duty), 0];
+  }
+  const t = (p - RUN.duty) / (1 - RUN.duty);
+  const x = lerp(-0.78 * reach, reach, t) + 0.2 * h * libm.sin(Math.PI * t);
+  const up = libm.sin(Math.PI * libm.pow(t, 0.72));
+  return [x, 0.5 * h * Math.max(0, up)];
 }
 
 /** How far a long neck's S bends each way, in degrees, folded whole. */
@@ -665,7 +753,10 @@ function longNeckOf(
   const ext = clamp(b.neck);
   const stand: NeckLay = {
     angle: 80 + 6 * ext - 44 * crouch,
-    fold: clamp(0.62 * (1 - ext) + 0.33 * crouch),
+    // A runner carries its neck nearly straight.
+    fold: clamp(
+      (b.legs === "running" ? 0.36 : 0.62) * (1 - ext) + 0.33 * crouch,
+    ),
     arc: 0,
     look: b.headTip,
   };
@@ -690,7 +781,18 @@ function longNeckOf(
     ? hookedTo(base, length, tilt, [base[0] + 2 * b.head, water])
     : { angle: toward, fold: foldFor(chord, length), arc: 0, look: toward + 8 };
   const sink: NeckLay = { angle: 100, fold: 1, arc: 0, look: -10 };
+  // Laid along the ground: down to it from the breast, then level.
+  const down = libm.asin(
+    clamp((base[1] - GROUND - 0.9 * b.head) / length, 0, 0.9),
+  );
+  const laid: NeckLay = {
+    angle: (-down * 180) / Math.PI,
+    fold: 0,
+    arc: (-2 * down * 180) / Math.PI,
+    look: 0,
+  };
   const lays: [NeckLay, number][] = [
+    [laid, pose.laid ?? 0],
     [ahead, pose.ahead ?? 0],
     [reach, pose.reach ?? 0],
     [sink, pose.sink ?? 0],
@@ -793,8 +895,104 @@ function primariesPath(length: number, spread: number, chord = length): P.Path {
   );
 }
 
+/** A loose plume from a point, a soft leaf drooping to its tip. */
+function plume(
+  key: string,
+  at: Vec,
+  length: number,
+  angle: number,
+  fill: string,
+): Element {
+  const l = length;
+  return path(
+    P.smooth(
+      ribbon(
+        [
+          [0, 0],
+          [0.35 * l, 0.05 * l],
+          [0.75 * l, 0.02 * l],
+          [l, -0.08 * l],
+        ],
+        [0.12 * l, 0.34 * l, 0.44 * l, 0.2 * l],
+      ),
+      true,
+    ),
+    { key, at, rotate: angle, fill, stroke: null },
+  );
+}
+
+/** Plumes overlapping from the back of a row to its front, in two tones. */
+function plumes(
+  key: string,
+  count: number,
+  fill: string,
+  each: (t: number) => { at: Vec; length: number; angle: number },
+): Element {
+  const tones = tonesOf(fill);
+  const soft = mix(tones.base, tones.shade, 0.5);
+  return group(
+    { key },
+    Array.from({ length: count }, (_, i) => {
+      const { at, length, angle } = each(i / (count - 1));
+      return plume(
+        `plume${i}`,
+        at,
+        length,
+        angle,
+        i % 2 === 0 ? tones.base : soft,
+      );
+    }),
+  );
+}
+
+/** A wing of loose plumes: small, its coverts soft, its long plumes hanging. */
+function drawPlumeWing(
+  r: Rig,
+  key: string,
+  color: string,
+  far: boolean,
+): Element {
+  const { b, spread } = r;
+  const L = b.wing * (far ? 0.92 : 1);
+  const at = far ? add(r.shoulder, scaled(r.n, 0.05)) : r.shoulder;
+  const angle = r.tilt + 186 - 0.8 * r.raise + (far ? 8 : 0);
+  // Along -x from the shoulder, its leading edge on top; opened, the
+  // plumes spread from the wing's end.
+  const arm = P.smooth(
+    [
+      [0.06 * L, 0.02 * L],
+      [-0.2 * L, 0.17 * L],
+      [-0.52 * L, 0.14 * L],
+      [-0.74 * L, 0],
+      [-0.62 * L, -0.22 * L],
+      [-0.28 * L, -0.3 * L],
+      [0.02 * L, -0.2 * L],
+    ],
+    true,
+  );
+  const color2 = b.plumage.primaries ?? color;
+  const long = plumes(
+    "primaries",
+    7,
+    far ? tonesOf(color2).shade : color2,
+    (t) => ({
+      // From under the coverts' trailing edge out to the wing's tip.
+      at: [lerp(-0.24, -0.62, t) * L, lerp(-0.2, 0, t) * L],
+      length: lerp(0.3, 0.42, t) * L,
+      angle: lerp(lerp(252, 262, spread), lerp(196, 178, spread), t),
+    }),
+  );
+  return group({ key, at, rotate: angle - 180 }, [
+    long,
+    path(arm, { key: "shape", ...filledFor(b)(color) }),
+  ]);
+}
+
 function drawWing(r: Rig, key: string, color: string, far: boolean): Element {
   const { b } = r;
+  if (b.loose === true) {
+    return drawPlumeWing(r, key, color, far);
+  }
   // Folded, it lies along the body pointing back and a little down;
   // raised, it swings up about the shoulder. A waddle rolls the body,
   // and the wings held out from its sides see-saw with it.
@@ -1362,7 +1560,16 @@ function drawHead(r: Rig, plumage: Plumage, back: Tones): Element {
       }),
     );
   }
-  out.push(circle(R, { key: "skull", ...filledFor(r.b)(plumage.face) }));
+  // A low, long skull keeps its height over the face it draws out.
+  const s = b.skull ?? 1;
+  out.push(
+    s === 1
+      ? circle(R, { key: "skull", ...filledFor(r.b)(plumage.face) })
+      : ellipse(R * s, R * 0.88, {
+          key: "skull",
+          ...filledFor(r.b)(plumage.face),
+        }),
+  );
   if (
     plumage.cheek !== undefined ||
     plumage.throat !== undefined ||
@@ -1468,13 +1675,39 @@ function drawHead(r: Rig, plumage: Plumage, back: Tones): Element {
       ? roundEye(
           "eye",
           [0.36 * R, 0.18 * R],
-          0.22 * R,
+          0.22 * R * (b.eye ?? 1),
           b.eyes,
           b.iris,
           plumage.eyeRing === undefined ? undefined : plumage,
         )
-      : eye("eye", [0.36 * R, 0.18 * R], 0.17 * R, b.eyes, plumage),
+      : eye(
+          "eye",
+          [0.36 * R, 0.18 * R],
+          0.17 * R * (b.eye ?? 1),
+          b.eyes,
+          plumage,
+        ),
   );
+  if (b.lashes === true) {
+    // Long lashes over the eye, lowered with its lid.
+    const e = 0.2 * R * (b.eye ?? 1);
+    const up = lerp(-0.2, 1, clamp(b.eyes));
+    out.push(
+      group(
+        { key: "lashes", at: [0.36 * R, 0.18 * R] },
+        [-0.5, 0.15, 0.8].map((x, i) =>
+          curve(
+            [
+              [x * e, up * e * (1.02 - 0.3 * Math.abs(x))],
+              [(x + 0.35) * e, up * e * (1.14 - 0.3 * Math.abs(x))],
+              [(x + 0.7) * e, up * e * (1.2 - 0.4 * Math.abs(x))],
+            ],
+            { key: `lash${i}`, color: DARK, width: 0.065 * R },
+          ),
+        ),
+      ),
+    );
+  }
   if (b.brow) {
     // A raptor's brow: a ridge over the eye, lower toward the beak,
     // covering the eye's top, so it looks out from under it.
@@ -1504,7 +1737,7 @@ function drawHead(r: Rig, plumage: Plumage, back: Tones): Element {
     );
   }
   out.push(
-    group({ key: "bill", at: [0.88 * R, -0.08 * R] }, [
+    group({ key: "bill", at: [0.88 * R * (b.skull ?? 1), -0.08 * R] }, [
       drawBeak(r, plumage, b.mouth),
     ]),
   );
@@ -1552,17 +1785,28 @@ function legsOf(r: Rig): LegLay[] {
     const key = i === 0 ? "legFar" : "leg";
     const stepping = r.step?.near === (i === 1) ? r.step.p : null;
     const tucked = i === 1 ? oneLeg : 0;
-    if (b.legs === "long" && !front) {
+    if (isLong(b) && !front) {
       const ground = GROUND + 0.02;
       const h = hip[1] - ground;
       // The shank about 0.4 of the leg that shows, as a heron's tarsus
       // is (notebooks/assets.md), the ankle bent a little at rest, so
       // the leg stands nearly straight and its joint still shows.
-      const shin = 0.6 * h;
-      const shank = 0.41 * h;
+      // A runner's is as long as its shin and more, for a long stride.
+      const runner = b.legs === "running";
+      const stood = runner ? b.rise - 0.94 * b.across : h;
+      const shin = runner ? 0.5 * stood : 0.6 * h;
+      const shank = runner ? 0.55 * stood : 0.41 * h;
       let target: Vec = [hip[0] + 0.02, ground];
       if (stepping !== null) {
         target = add(target, stepOffset(stepping, 0.32 * h, 0.38 * h));
+      }
+      if (r.pose.run !== undefined) {
+        const gone = runOffset(runPhase(b, i === 1), stood);
+        target = lerp2(
+          target,
+          [hip[0] + gone[0], ground + gone[1]],
+          r.pose.run,
+        );
       }
       // In flight, trailing straight behind.
       target = lerp2(
@@ -1590,6 +1834,14 @@ function legsOf(r: Rig): LegLay[] {
         top = add(knee, turn([hidden, 0], shinAt));
         joint = add(top, turn([shin, 0], shinAt));
         end = add(joint, turn([shank, 0], shankAt));
+      }
+      const down = r.pose.belly ?? 0;
+      if (down > 0) {
+        // Folded under it, the shank flat on the ground, the foot ahead.
+        const heel: Vec = [hip[0] - 0.42 * b.along, ground + 0.03];
+        joint = lerp2(joint, heel, down);
+        end = lerp2(end, add(heel, [shank, 0]), down);
+        knee = lerp2(knee, add(hip, [0.3 * b.along, 0]), down);
       }
       const lifted = end[1] - ground;
       const toes =
@@ -1656,6 +1908,109 @@ function lerp2(a: Vec, c: Vec, t: number): Vec {
   return t === 0 ? a : [lerp(a[0], c[0], t), lerp(a[1], c[1], t)];
 }
 
+/**
+ * A runner's leg: the thigh bare and full, drawn down to a hard ankle,
+ * the long shank scaled, and the foot on its toes.
+ */
+function runningLeg(
+  b: AvianBuild,
+  leg: LegLay,
+  plumage: Plumage,
+  far: boolean,
+): Element {
+  const filled = filledFor(b);
+  const scale = tonesOf(plumage.legs);
+  const skin = tonesOf(plumage.thigh ?? plumage.legs);
+  const ink = far ? scale.shade : scale.base;
+  const bare = far ? skin.shade : skin.base;
+  const ankle = leg.ankle ?? leg.foot;
+  const w = 0.42 * b.across;
+  const k = b.across / BASE.across;
+  const twoToed = b.feet === "twotoed";
+  // Swung, the toes fold down behind the foot; leaving the ground they
+  // roll up onto their tips, which stay on it until they lift.
+  const swung = smoothstep((leg.foot[1] - GROUND - 0.02) / 0.12);
+  const turned =
+    leg.toes[0]! < -40
+      ? ((angleOf(ankle, leg.foot) + 90) * 0.9 - 18) * swung
+      : 0;
+  const tips = (twoToed ? 0.28 : 0.22) * k;
+  const drop = tips * libm.sin((Math.min(0, turned) * Math.PI) / 180);
+  const foot: Vec = [leg.foot[0], Math.max(leg.foot[1], GROUND + 0.02 - drop)];
+  // The toes' frame: the shank's foot at the origin, the ground under it.
+  const toe = (
+    key: string,
+    len: number,
+    thick: number,
+    dx: number,
+    color: string,
+  ): Element =>
+    path(
+      P.smooth(
+        [
+          [dx - 0.05 * k, 0.045 * k],
+          [dx + 0.3 * len, 0.06 * k * thick],
+          [dx + 0.8 * len, 0.035 * k * thick],
+          [dx + len, 0],
+          [dx + 0.9 * len, -0.02],
+          [dx + 0.3 * len, -0.02],
+          [dx - 0.06 * k, -0.018],
+        ],
+        true,
+      ),
+      { key, ...filled(color) },
+    );
+  const nail = (len: number, thick: number, dx: number): Element =>
+    polygon(
+      [
+        [dx + 0.8 * len, 0.034 * k * thick],
+        [dx + 1.16 * len, -0.018],
+        [dx + 0.82 * len, -0.02],
+      ],
+      { key: "toenail", ...filled(DARK), join: "round" },
+    );
+  const toes = twoToed
+    ? [
+        toe("toeSmall", 0.15 * k, 0.75, 0, toned(ink, -0.07)),
+        toe("toeGreat", 0.24 * k, 1.15, 0, ink),
+        nail(0.24 * k, 1.15, 0),
+      ]
+    : [
+        toe("toeRear", -0.1 * k, 0.6, 0, toned(ink, -0.07)),
+        toe("toeOuter", 0.16 * k, 0.8, 0, toned(ink, -0.07)),
+        toe("toeMiddle", 0.22 * k, 1, 0, ink),
+      ];
+  const folded = ankle[1] < GROUND + 0.12;
+  return group({ key: leg.key }, [
+    group({ key: twoToed ? "toes" : "foot", at: foot, rotate: turned }, toes),
+    path(capsule(ankle, add(foot, [0, 0.03 * k]), 0.062 * k, 0.04 * k), {
+      key: "shank",
+      ...filled(ink),
+    }),
+    // Folded under the body, the thigh is lost in its feathers.
+    ...(folded
+      ? []
+      : [
+          path(
+            P.smooth(
+              ribbon(
+                [
+                  leg.knee,
+                  lerp2(leg.knee, ankle, 0.35),
+                  lerp2(leg.knee, ankle, 0.72),
+                  ankle,
+                ],
+                [2 * w, 1.85 * w, 0.8 * w, 0.13 * k],
+              ),
+              true,
+            ),
+            { key: "thigh", ...filled(bare) },
+          ),
+        ]),
+    circle(0.07 * k, { key: "ankle", at: ankle, ...filled(ink) }),
+  ]);
+}
+
 function drawLegs(r: Rig, plumage: Plumage): Element[] {
   const { b } = r;
   // A dark bird's dark legs are lightened a little, or they vanish on
@@ -1666,6 +2021,9 @@ function drawLegs(r: Rig, plumage: Plumage): Element[] {
       : plumage.legs;
   const front = b.face === "front";
   const out: Element[] = [];
+  if (b.legs === "running" && !front) {
+    return legsOf(r).map((leg, i) => runningLeg(b, leg, plumage, i === 0));
+  }
   for (const [i, leg] of legsOf(r).entries()) {
     const { foot } = leg;
     const ink = i === 0 && !front ? mix(color, DARK, 0.2) : color;
@@ -1815,6 +2173,21 @@ function breastMarks(r: Rig, plumage: Plumage): Element[] {
 }
 
 /** The drawing of a build, its outermost group keyed `rootKey`. */
+/** A long neck, from the front of the body to the head, narrowing. */
+function drawLongNeck(r: Rig, plumage: Plumage): Element {
+  const { b } = r;
+  const widths =
+    b.loose === true
+      ? [b.head * 2.1, b.head * 1.15, b.head * 0.95, b.head * 0.85]
+      : [b.head * 1.05, b.head * 0.78, b.head * 0.72];
+  return path(P.smooth(ribbon(r.neck!, widths), true), {
+    key: "neck",
+    ...filledFor(b)(
+      b.plumage.neck === undefined ? plumage.face : body(b.plumage.neck),
+    ),
+  });
+}
+
 export function drawAvian(
   b: AvianBuild,
   rootKey = "bird",
@@ -1852,9 +2225,17 @@ export function drawAvian(
   const front = b.face === "front";
   const wingTones =
     b.plumage.wing === undefined ? tones : tonesOf(b.plumage.wing);
-  out.push(drawWing(r, "wingFar", wingTones.shade, true));
+  // Wings of plumes lie close, the far one hidden until they are held out.
+  if (b.loose !== true || r.spread > 0.05) {
+    out.push(drawWing(r, "wingFar", wingTones.shade, true));
+  }
   // A leg tucked up at rest is folded into the belly's feathers.
-  const folded = !tucked && b.legs === "long" && (r.pose.oneLeg ?? 0) > 0.5;
+  // Bare thighs come out from under the flank's feathers.
+  const folded =
+    !tucked &&
+    (b.legs === "running" ||
+      (b.legs === "long" &&
+        ((r.pose.oneLeg ?? 0) > 0.5 || (r.pose.belly ?? 0) > 0.5)));
   out.push(...(tucked ? legs : front ? [] : folded ? legs : legs.slice(0, 1)));
   // The tail: a wedge from the rump, back and down, its end notched,
   // square or drawn to a point.
@@ -1870,30 +2251,58 @@ export function drawAvian(
   const t1 = add(r.rump, turn([0, -0.13], tailDir - 90));
   const tip = (side: number, w: number): Vec =>
     add(r.rump, add(turn([tl, 0], tailDir), turn([0, side * w], tailDir)));
+  if (b.tailTip === "plumes") {
+    out.push(
+      plumes("tail", 7, b.plumage.tail ?? b.plumage.back, (t) => ({
+        at: add(r.rump, turn([0.1 * tl, 0], tailDir + 180)),
+        length: tl * (0.8 + 0.2 * libm.sin(Math.PI * t)),
+        angle: tailDir + lerp(-26, 50, t),
+      })),
+    );
+  }
   out.push(
-    path(
-      P.polyline(
-        [
-          t0,
-          tip(1, b.tailTip === "pointed" ? 0.1 : 0.18),
-          add(r.rump, turn([tl - notch, 0], tailDir)),
-          tip(-1, b.tailTip === "pointed" ? 0.1 : 0.18),
-          t1,
-        ],
-        true,
-      ),
-      {
-        key: "tail",
-        ...filledFor(r.b)(
-          plumage.tail === undefined ? back : body(plumage.tail),
-        ),
-        join: "round",
-      },
-    ),
+    ...(b.tailTip === "plumes"
+      ? []
+      : [
+          path(
+            P.polyline(
+              [
+                t0,
+                tip(1, b.tailTip === "pointed" ? 0.1 : 0.18),
+                add(r.rump, turn([tl - notch, 0], tailDir)),
+                tip(-1, b.tailTip === "pointed" ? 0.1 : 0.18),
+                t1,
+              ],
+              true,
+            ),
+            {
+              key: "tail",
+              ...filledFor(r.b)(
+                plumage.tail === undefined ? back : body(plumage.tail),
+              ),
+              join: "round",
+            },
+          ),
+        ]),
   );
+  if (r.neck !== null && b.loose === true) {
+    // It comes up out of the loose feathers of the breast.
+    out.push(drawLongNeck(r, plumage));
+  }
   // The body, its breast paler, kept inside its outline if it has one.
   const inset = b.outline === undefined ? 0 : INTERIOR / 2;
-  const bodyPath = P.ellipse(0, 0, b.along, b.across);
+  // Loose feathers stand out of its outline in soft tufts.
+  const bodyPath =
+    b.loose === true
+      ? woolly(
+          Array.from({ length: 16 }, (_, i): Vec => {
+            const a = (i / 16) * 2 * Math.PI;
+            return [b.along * libm.cos(a), b.across * libm.sin(a)];
+          }),
+          0.36 * b.across,
+          0.035 * b.across,
+        )
+      : P.ellipse(0, 0, b.along, b.across);
   const breast: Element[] = [
     ellipse(b.along * 0.85, b.across * 0.8, {
       key: "patch",
@@ -1947,22 +2356,8 @@ export function drawAvian(
   if (b.bones === true) {
     out.push(drawBones(r));
   }
-  // A long neck, from the front of the body to the head, narrowing.
-  if (r.neck !== null) {
-    out.push(
-      path(
-        P.smooth(
-          ribbon(r.neck, [b.head * 1.05, b.head * 0.78, b.head * 0.72]),
-          true,
-        ),
-        {
-          key: "neck",
-          ...filledFor(r.b)(
-            b.plumage.neck === undefined ? plumage.face : body(b.plumage.neck),
-          ),
-        },
-      ),
-    );
+  if (r.neck !== null && b.loose !== true) {
+    out.push(drawLongNeck(r, plumage));
   }
   // A stretched neck, from the shoulders up into the head, fading in
   // as it starts to stretch rather than appearing at once.
@@ -2080,7 +2475,10 @@ export function avianAnchors(
       : add(r.head, turn([0.36 * b.head, 0.18 * b.head], r.look)),
     head: add(r.head, [0, b.head * (front ? 0.9 : 1)]),
     wing: add(r.shoulder, turn([b.wing * 0.5, 0], wingAngle)),
-    tail: add(r.rump, turn([b.tail, 0], tailDir)),
+    tail: add(
+      r.rump,
+      turn([b.tail * (b.tailTip === "plumes" ? 0.85 : 1), 0], tailDir),
+    ),
     feet: standingFoot(r),
     belly: r.body,
     ...(r.neck === null ? {} : { neck: r.neck[r.neck.length >> 1]! }),
@@ -2118,7 +2516,7 @@ function tailDirOf(r: Rig, dir: number, length: number): number {
  * on one leg or mid-step, the foot on the ground, the near one first.
  */
 function standingFoot(r: Rig): Vec {
-  if (r.b.legs !== "long" && r.step === null && (r.pose.oneLeg ?? 0) === 0) {
+  if (!isLong(r.b) && r.step === null && (r.pose.oneLeg ?? 0) === 0) {
     return [r.hips[0], GROUND + 0.02];
   }
   const legs = legsOf(r);
@@ -2129,7 +2527,7 @@ function standingFoot(r: Rig): Vec {
 
 /** Whether a build has a form whose box holds every mood and step. */
 function grown(b: AvianBuild): boolean {
-  return b.longNeck !== undefined || b.legs === "long" || b.flippers === true;
+  return b.longNeck !== undefined || isLong(b) || b.flippers === true;
 }
 
 /**
@@ -2186,8 +2584,14 @@ function grownBounds(b: AvianBuild): [number, number, number, number] {
     -Infinity,
   ];
   for (const mood of Object.values(AVIAN_MOOD)) {
-    for (const pose of ["perch", "peck", "rest"]) {
-      for (const stride of pose === "perch" ? [0, 0.25, 0.5, 0.75, 1.5] : [0]) {
+    for (const pose of [
+      "perch",
+      "peck",
+      b.legs === "running" ? "run" : "rest",
+    ]) {
+      for (const stride of pose === "perch" || pose === "run"
+        ? [0, 0.25, 0.5, 0.75, 1.5]
+        : [0]) {
         const e = extentOf(
           solve({
             ...b,
@@ -2278,6 +2682,8 @@ const proportions = z
     height: z.number().positive().max(4).default(1),
     /** A long neck's length; 1 is a neck too short to show. */
     neck: z.number().positive().max(40).default(1),
+    eye: z.number().positive().max(3).default(1),
+    skull: z.number().min(1).max(2).default(1),
   })
   .prefault({});
 
@@ -2302,6 +2708,7 @@ const colors = z
     primaries: z.string().optional(),
     mandible: z.string().optional(),
     billTip: z.string().optional(),
+    thigh: z.string().optional(),
   })
   .default({});
 
@@ -2334,6 +2741,9 @@ const props = z.object({
   span: z.number().positive().max(4).optional(),
   /** A long neck drawn back into the shoulders in flight, a heron's. */
   retract: z.boolean().default(false),
+  /** Loose feathers: soft edges, and wings of hanging plumes. */
+  loose: z.boolean().default(false),
+  lashes: z.boolean().default(false),
   /** Degrees the body leans up from level when perched. */
   posture: z.number().min(-10).max(95).default(BASE.tilt),
   proportions,
@@ -2396,6 +2806,7 @@ const MARKS = [
   "primaries",
   "mandible",
   "billTip",
+  "thigh",
 ] as const;
 
 /** The build, and while a set moves its pose, the pose it left. */
@@ -2448,9 +2859,41 @@ function refusals(p: Props): void {
       "pose",
     );
   }
-  if (p.stride !== 0 && ["fly", "swim", "toboggan", "rest"].includes(p.pose)) {
+  const runner = p.legs === "running";
+  if (
+    runner &&
+    (p.pose === "fly" || p.pose === "swim" || p.span !== undefined)
+  ) {
+    const prop = p.span === undefined ? "pose" : "span";
     throw new RenderError(
-      `"stride" counts steps on the ground, and a bird ${p.pose === "rest" ? "resting on one leg takes none" : `in the pose "${p.pose}" is off its feet`}: give "pose": "perch"${p.pose === "fly" || p.pose === "swim" ? `, or count wingbeats with "flap"` : ""}`,
+      `a bird on running legs, as an ostrich's, never ${p.pose === "swim" ? "swims" : "flies"}: ${prop === "span" ? `leave "span" out` : `give "pose": "run", or another pose`}`,
+      prop,
+    );
+  }
+  if (runner && p.pose === "rest") {
+    throw new RenderError(
+      `a bird on running legs rests lying down, not on one leg: give "pose": "lie"`,
+      "pose",
+    );
+  }
+  if ((p.pose === "run" || p.pose === "lie") && p.legs === "short") {
+    throw new RenderError(
+      `"${p.pose}" folds and swings legs that show: give "legs": "running" or "long", or another pose`,
+      "pose",
+    );
+  }
+  if (p.plumage.thigh !== undefined && !runner) {
+    throw new RenderError(
+      `"thigh" colors running legs' bare thighs, and a bird's others are feathered: give "legs": "running" too, or leave it out`,
+      "plumage.thigh",
+    );
+  }
+  if (
+    p.stride !== 0 &&
+    ["fly", "swim", "toboggan", "rest", "lie"].includes(p.pose)
+  ) {
+    throw new RenderError(
+      `"stride" counts steps on the ground, and a bird ${p.pose === "rest" || p.pose === "lie" ? `${p.pose === "rest" ? "resting on one leg" : "lying down"} takes none` : `in the pose "${p.pose}" is off its feet`}: give "pose": "perch"${p.pose === "fly" || p.pose === "swim" ? `, or count wingbeats with "flap"` : ""}`,
       "stride",
     );
   }
@@ -2460,7 +2903,7 @@ function buildOf(p: Props): AvianBuild {
   const q = p.proportions;
   const mood = moodOf(p);
   refusals(p);
-  const long = p.legs === "long";
+  const long = p.legs !== "short";
   const wings = p.wings ?? mood.wings;
   const crouch = p.crouch ?? mood.crouch;
   const build: AvianBuild = {
@@ -2496,8 +2939,12 @@ function buildOf(p: Props): AvianBuild {
     neck: p.neck ?? mood.neck,
     perch: p.perch,
     facing: p.facing,
-    ...(long ? { legs: "long" as const } : {}),
-    ...(p.feet === "webbed" ? { feet: "webbed" as const } : {}),
+    ...(p.legs === "short" ? {} : { legs: p.legs }),
+    ...(p.feet === "perching" ? {} : { feet: p.feet }),
+    ...(p.loose ? { loose: true } : {}),
+    ...(p.lashes ? { lashes: true } : {}),
+    ...(q.eye === 1 ? {} : { eye: q.eye }),
+    ...(q.skull === 1 ? {} : { skull: q.skull }),
     ...(p.flippers ? { flippers: true } : {}),
     ...(q.neck > 1 ? { longNeck: q.neck } : {}),
     ...(p.retract ? { retract: true } : {}),
@@ -2536,7 +2983,7 @@ const LONG_LEGS = 2.2;
 
 export const Avian = component({
   describe:
-    'A bird. Built from its parts, in profile: asset names a species, a ready build, as scene_library {"assets": "…"} finds them; the props given beside it change its build. face: side, or front (a facial disc and both eyes turned to you, the beak pointing down, feet apart, whichever way its body faces); beak: short, hook, long, flat, bent (a filter bill, bent down at the middle); tail: notched, square, pointed; tufts: true (ear tufts on a front face, a crest on a side one); comb: a color for a comb and wattles; tailUp: degrees the tail is carried up; iris: a color, for a great round eye; brow (shading the eye) and talons (hooked claws): true; markings: none, bars, spots on the breast. legs: short, or long (a wader\'s, bending backward at the ankle); feet: perching, webbed; flippers: true (stiff, narrow wings, a penguin\'s); span: wingspan over length, bill to tail, as references give both, sets how far open wings reach in flight. posture: degrees the body leans up when perched (26, to 80 nearly upright). proportions scales length, girth, head, beak, wing, tail and height (legs) from 1, and neck from 1 to a long S (20); retract: true folds a long neck back in flight. color is its back and wings; plumage gives breast, face, legs, beak, tail and wing colors, each taken from the back unless given, and cheek (pale under a dark hood, parted by a dark stripe from the eye, a falcon\'s), throat (a hummingbird\'s gorget), collar (a ring at the neck, a drake mallard\'s), neck, ear (a patch behind the eye), eyeRing, stripe (from the beak round the eye to the throat), crown (from the beak over the eye to the nape), band (across the breast), primaries (the flight feathers), mandible (the lower) and billTip; outline: a color for a cartoon line, heavy round the bird and thin inside; without one, figures are flat, parts told apart by tone: use it sparingly, to stand a figure off a busy picture. pose: perch, peck (feeding, at the ground or the water), fly, swim (underwater), rest (on one leg), toboggan (on the belly, flippers only); amount (0 to 1) carries it in. mood: calm, alert, stalking, display; crouch (0 to 1) lowers it. stride counts steps (animate a param from 0 to 3 for three), a bird on short legs rocking side to side, its wings swinging out. wings (0 folded to 1 raised) and flap (count wingbeats: animate a param from 0 to 3 for three) move the wings; mouth (0 to 1) opens the beak; eyes (1 open, 0 shut); head tips the head up by degrees; neck (0 to 1) stretches it, as in a gulp; each given wins over the mood\'s. perch: true draws a branch under its feet. bones: true draws the leg\'s bones through the feathers, the femur and the knee inside the body above the ankle. facing: right or left. Anchors: beak (its tip), mouth, eye, head (its top), wing, tail (its tip), feet, belly, neck (its middle) on a long neck, and knee with bones. Keyed parts include head, beak, eye, wing, tail, body, breast, leg, and as built neck, ankle, knee and femur (with bones), web, earPatch, eyeRing, stripe, crown, band, primaries. An invisible path keyed "gullet" runs from the mouth to the belly, so {"along": "bird.gullet", "param": "s", "orient": true} swallows prey head first.',
+    'A bird. Built from its parts, in profile: asset names a species, a ready build, as scene_library {"assets": "…"} finds them; the props given beside it change its build. face: side, or front (a facial disc and both eyes turned to you, the beak pointing down, feet apart, whichever way its body faces); beak: short, hook, long, flat, bent (a filter bill, bent down at the middle); tail: notched, square, pointed, plumes (loose, drooping); tufts: true (ear tufts on a front face, a crest on a side one); comb: a color for a comb and wattles; tailUp: degrees the tail is carried up; iris: a color, for a great round eye; brow (shading the eye) and talons (hooked claws): true; markings: none, bars, spots on the breast. legs: short, long (a wader\'s, bending backward at the ankle), or running (an ostrich\'s: stout, the thighs bare; it never flies); feet: perching, webbed, twotoed (a runner\'s); loose: true (soft feathers, wings of plumes); lashes: true; flippers: true (stiff, narrow wings, a penguin\'s); span: wingspan over length, bill to tail, as references give both, sets how far open wings reach in flight. posture: degrees the body leans up when perched (26, to 80 nearly upright). proportions scales length, girth, head, skull (its length), beak, wing, tail and height (legs) from 1, eye, and neck from 1 to a long S (20); retract: true folds a long neck back in flight. color is its back and wings; plumage gives breast, face, legs, beak, tail and wing colors, each taken from the back unless given, and cheek (pale under a dark hood, parted by a dark stripe from the eye, a falcon\'s), throat (a hummingbird\'s gorget), collar (a ring at the neck, a drake mallard\'s), neck, ear (a patch behind the eye), eyeRing, stripe (from the beak round the eye to the throat), crown (from the beak over the eye to the nape), band (across the breast), primaries (the flight feathers), mandible (the lower), billTip and thigh (running legs\' bare ones); outline: a color for a cartoon line, heavy round the bird and thin inside; without one, figures are flat, parts told apart by tone: use it sparingly, to stand a figure off a busy picture. pose: perch, peck (feeding, at the ground or the water), fly, swim (underwater), rest (on one leg), toboggan (on the belly, flippers only), run and lie (on the belly, the neck along the ground), on long or running legs; amount (0 to 1) carries it in. mood: calm, alert, stalking, display; crouch (0 to 1) lowers it. stride counts steps (animate a param from 0 to 3 for three), a bird on short legs rocking side to side, its wings swinging out. wings (0 folded to 1 raised) and flap (count wingbeats: animate a param from 0 to 3 for three) move the wings; mouth (0 to 1) opens the beak; eyes (1 open, 0 shut); head tips the head up by degrees; neck (0 to 1) stretches it, as in a gulp; each given wins over the mood\'s. perch: true draws a branch under its feet. bones: true draws the leg\'s bones through the feathers, the femur and the knee inside the body above the ankle. facing: right or left. Anchors: beak (its tip), mouth, eye, head (its top), wing, tail (its tip), feet, belly, neck (its middle) on a long neck, and knee with bones. Keyed parts include head, beak, eye, wing, tail, body, breast, leg, and as built neck, ankle, knee and femur (with bones), web, earPatch, eyeRing, stripe, crown, band, primaries. An invisible path keyed "gullet" runs from the mouth to the belly, so {"along": "bird.gullet", "param": "s", "orient": true} swallows prey head first.',
   props,
   presets: "asset",
   fixes: { outline: "outline" },

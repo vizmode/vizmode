@@ -486,14 +486,17 @@ void suite("the catalog", () => {
         .map((c) => c.name)
         .sort(),
       [
+        "california_sea_lion",
         "cat",
         "cheetah",
         "dog",
         "gray_wolf",
+        "harbor_seal",
         "lion",
         "polar_bear",
         "red_fox",
         "tiger",
+        "walrus",
       ],
     );
     // Snakes, the sprawling reptiles and the turtles, by the kinds a
@@ -1188,6 +1191,12 @@ void suite("the catalog", () => {
       ["starfish", ["common_starfish", "ochre_star"]],
       ["urchins", ["purple_sea_urchin"]],
       ["marsupials", ["koala", "red_kangaroo"]],
+      // The hoofed mammals, the ostrich and the pinnipeds.
+      ["pigs", ["pig"]],
+      ["goats", ["goat"]],
+      ["ostriches", ["common_ostrich"]],
+      ["pinnipeds", ["california_sea_lion", "harbor_seal", "walrus"]],
+      ["walruses", ["walrus"]],
       ["kangaroos", ["red_kangaroo"]],
       ["koalas", ["koala"]],
       ["seahorses", ["lined_seahorse"]],
@@ -1232,6 +1241,45 @@ void suite("the catalog", () => {
       ["Ophiothrix fragilis", "common_brittle_star"],
       ["lined seahorse", "lined_seahorse"],
       ["Hippocampus erectus", "lined_seahorse"],
+      ["pig", "pig"],
+      ["hog", "pig"],
+      ["swine", "pig"],
+      ["Sus domesticus", "pig"],
+      ["sheep", "sheep"],
+      ["ram", "sheep"],
+      ["ewe", "sheep"],
+      ["lamb", "sheep"],
+      ["Ovis aries", "sheep"],
+      ["goat", "goat"],
+      ["billy goat", "goat"],
+      ["Capra hircus", "goat"],
+      ["camel", "dromedary"],
+      // Over the ostrich's camelus and the giraffe's camelopardalis.
+      ["camels", "dromedary"],
+      ["dromedary", "dromedary"],
+      ["Camelus dromedarius", "dromedary"],
+      ["hippo", "hippopotamus"],
+      // Over the seahorse's Hippocampus.
+      ["hippos", "hippopotamus"],
+      ["hippopotamus", "hippopotamus"],
+      ["rhino", "white_rhinoceros"],
+      // Over a sea lemon's rhinophores.
+      ["rhinos", "white_rhinoceros"],
+      ["rhinoceros", "white_rhinoceros"],
+      ["Ceratotherium simum", "white_rhinoceros"],
+      ["ostrich", "common_ostrich"],
+      ["Struthio camelus", "common_ostrich"],
+      ["seal", "harbor_seal"],
+      ["harbour seal", "harbor_seal"],
+      ["Phoca vitulina", "harbor_seal"],
+      ["sea lion", "california_sea_lion"],
+      // Over the lion, and everything else of the sea.
+      ["sea lions", "california_sea_lion"],
+      ["eared seals", "california_sea_lion"],
+      ["true seals", "harbor_seal"],
+      ["Zalophus californianus", "california_sea_lion"],
+      ["walrus", "walrus"],
+      ["Odobenus rosmarus", "walrus"],
       ["red kangaroo", "red_kangaroo"],
       ["Osphranter rufus", "red_kangaroo"],
       ["koala", "koala"],
@@ -1482,7 +1530,11 @@ void suite("the catalog", () => {
       ["lion", "tiger"],
     );
     assert.deepEqual(await found("felid"), ["cat", "cheetah", "lion", "tiger"]);
-    assert.deepEqual(await found("bears"), ["polar_bear"]);
+    // Over the goat, which has a beard.
+    assert.equal(
+      (await both.search("bears", { limit: 1 }))[0]?.name,
+      "polar_bear",
+    );
     assert.deepEqual(await found("tunas"), ["atlantic_bluefin_tuna"]);
     assert.deepEqual(await found("mosquitoes"), ["yellow_fever_mosquito"]);
     assert.deepEqual(await found("mosquitos"), ["yellow_fever_mosquito"]);

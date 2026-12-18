@@ -1,0 +1,67 @@
+{
+  "name": "common_ostrich",
+  "title": "Common ostrich",
+  "plan": "Avian",
+  "build": {
+    "legs": "running",
+    "feet": "twotoed",
+    "beak": "flat",
+    "tail": "plumes",
+    "loose": true,
+    "lashes": true,
+    "posture": 8,
+    "proportions": {
+      "length": 1.6,
+      "girth": 1.45,
+      "height": 1.15,
+      "head": 0.5,
+      "beak": 1.0,
+      "neck": 15.5,
+      "tail": 0.85,
+      "wing": 1.6,
+      "eye": 1.7,
+      "skull": 1.3
+    },
+    "color": "#2b2725",
+    "plumage": {
+      "breast": "#2b2725",
+      "face": "#b79d90",
+      "neck": "#b79d90",
+      "legs": "#c08f80",
+      "thigh": "#c9a596",
+      "beak": "#b98c78",
+      "tail": "#f1ebdf",
+      "primaries": "#f6f1e6"
+    }
+  },
+  "terms": {
+    "common": ["ostrich", "common ostrich"],
+    "scientific": ["Struthio camelus"],
+    "ncbitaxon": ["NCBITaxon:8801"]
+  },
+  "sources": ["wikipedia", "adw", "rubenson_2004"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Common_ostrich",
+      "facts": "a male 2.1 to 2.75 m tall, black with white primaries and a white tail; the neck and thighs nearly bare, gray or pink; two toes, the nail of the larger inner one like a hoof; a flat broad bill with a rounded tip, 12 to 14 cm; tarsus 39 to 53 cm; eyes 50 mm across; wings as stabilizers at a run; strides of 3 to 5 m"
+    },
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Struthio_camelus/",
+      "facts": "it lies down with its neck outstretched along the ground"
+    },
+    {
+      "source": "rubenson_2004",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1691699/",
+      "facts": "at intermediate speeds it walks or runs without leaving the ground, and faster it runs with an aerial phase"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Avian with every listed part labeled and plain, standing, mid-step, pecking, running through a stride and lying, in every mood, beside its relatives, at full and story size, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

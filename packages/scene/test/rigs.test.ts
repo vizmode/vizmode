@@ -491,8 +491,11 @@ void suite("Avian", () => {
   void test("every build draws its keyed parts in every pose, its box fixed", () => {
     for (const build of BIRDS) {
       const box = run([bird(build)]).nodes.get("b")!.box;
-      // Tobogganing is a penguin's, refused to a bird without flippers.
-      for (const pose of AVIAN_POSES.filter((p) => p !== "toboggan")) {
+      // Tobogganing is a penguin's, refused to a bird without flippers, and
+      // running and lying ask for legs that show.
+      for (const pose of AVIAN_POSES.filter(
+        (p) => !["toboggan", "run", "lie"].includes(p),
+      )) {
         const f = run([bird({ ...build, pose, perch: true })]);
         const what = `${JSON.stringify(build)} ${pose}`;
         assert.deepEqual(errors(f), [], what);

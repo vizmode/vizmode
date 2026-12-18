@@ -1,0 +1,66 @@
+{
+  "name": "harbor_seal",
+  "title": "Harbor seal",
+  "plan": "Pinniped",
+  "build": {
+    "hind": "trailing",
+    "stroke": "hind",
+    "claws": true,
+    "markings": "spots",
+    "proportions": {
+      "length": 0.96,
+      "girth": 1.08,
+      "neck": 1.06,
+      "head": 1.15,
+      "muzzle": 0.6,
+      "foreflipper": 0.62,
+      "hindflipper": 0.95,
+      "eye": 1.2
+    },
+    "color": "#8d8880",
+    "belly": "#c9c2b4",
+    "flippers": "#7a756d",
+    "muzzleColor": "#a39c90",
+    "spotColor": "#45413c"
+  },
+  "terms": {
+    "common": ["harbor seal", "harbour seal", "common seal", "seal"],
+    "scientific": ["Phoca vitulina"],
+    "ncbitaxon": ["NCBITaxon:9720"]
+  },
+  "sources": ["wikipedia", "adw", "garrett_2015"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Harbor_seal",
+      "facts": "to 1.85 m and 55 to 168 kg; brownish black to tan or gray, lighter below, each with its own pattern of spots; V-shaped nostrils; no ear flap, an ear canal visible behind the eye; a rounded head, a short body and flippers"
+    },
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Phoca_vitulina/",
+      "facts": "males 160 to 190 cm; five webbed digits on each flipper"
+    },
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Phocidae/",
+      "facts": "well developed claws; the foreflippers less than a quarter of the body's length and smaller than the hind flippers"
+    },
+    {
+      "source": "garrett_2015",
+      "url": "https://doi.org/10.1111/mms.12170",
+      "facts": "on land the back arches in a wave from the hips to the chest, by 0.07 of its length, the foreflippers planted as the chest lifts over them; the hips stay on the ground and the hind flippers trail"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Pinniped",
+      "facts": "eared seals and walruses turn their hind limbs under the body, true seals can't; eared seals swim with winglike foreflippers, true seals and walruses by moving the hind flippers and lower body side to side"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Pinniped with every listed part labeled and plain, hauled out, moving on land through a stride, lying, swimming through a stroke from the side and from above, in every mood, beside each other, at full and story size, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

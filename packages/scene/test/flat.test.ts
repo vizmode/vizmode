@@ -305,6 +305,17 @@ const FIGURES: [string, Record<string, unknown>][] = [
   ["Marsupial", {}],
   ["Marsupial", { mood: "hopping", hop: 0.3 }],
   ["Marsupial", { form: "koala", sex: "female", joey: 2.8, section: true }],
+  ["Pinniped", {}],
+  ["Pinniped", { markings: "spots", claws: true, stride: 0.4 }],
+  [
+    "Pinniped",
+    { hind: "turned", tusks: true, whiskers: "mat", folds: true, stride: 0.3 },
+  ],
+  [
+    "Pinniped",
+    { hind: "turned", stroke: "fore", ears: true, pose: "swim", swim: 0.3 },
+  ],
+  ["Pinniped", { pose: "swim", view: "above", swim: 0.3, crest: true }],
   ["Syngnathid", {}],
   ["Syngnathid", { mood: "holding", brood: 1.5, swim: 0.3 }],
   ["Syngnathid", { form: "seadragon", brood: 0.6, strike: 0.1 }],

@@ -1,0 +1,85 @@
+{
+  "name": "goat",
+  "title": "Goat (domestic goat)",
+  "plan": "Quadruped",
+  "build": {
+    "legs": "long",
+    "head": "round",
+    "ears": "pointy",
+    "tail": "flag",
+    "feet": "cloven",
+    "horns": "scimitar",
+    "markings": "dorsal",
+    "modeled": true,
+    "muzzleEnd": "soft",
+    "beard": true,
+    "tears": true,
+    "iris": "#c99a3f",
+    "pupil": "bar",
+    "gape": 26,
+    "proportions": {
+      "height": 1.08,
+      "length": 1.0,
+      "girth": 1.0,
+      "neck": 1.0,
+      "neckWidth": 1.0,
+      "head": 0.95,
+      "snout": 1.08,
+      "jaw": 1,
+      "muzzle": 0.8,
+      "tail": 0.9,
+      "limbs": 0.8,
+      "taper": 1,
+      "withers": 0.05,
+      "belly": 0.1,
+      "arch": 0.1,
+      "ears": 0.95,
+      "tilt": 26,
+      "rise": 62,
+      "horns": 1.1
+    },
+    "color": "#a8683c",
+    "accent": "#2c2522",
+    "belly": "#2c2522",
+    "socks": "#2c2522",
+    "skin": "#b98a78"
+  },
+  "terms": {
+    "common": [
+      "goat",
+      "domestic goat",
+      "billy goat",
+      "nanny goat",
+      "buck",
+      "doe",
+      "kid"
+    ],
+    "scientific": ["Capra hircus"],
+    "ncbitaxon": ["NCBITaxon:9925"]
+  },
+  "sources": ["wikipedia", "adw"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Chamois_Coloured_goat",
+      "facts": "russet-brown with black markings on the face, a black dorsal stripe, black on the belly and lower legs; a billy about 85 cm at the shoulder and bearded"
+    },
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Capra_hircus/",
+      "facts": "115 to 170 cm long; a short tail curved upward; erect ears in European breeds; scimitar horns"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Goat",
+      "facts": "horizontal, slit-shaped pupils; a beard in either sex; horns of bone in a sheath of keratin"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Quadruped with every listed part labeled and plain, standing, mid-stride, grazing, sitting, lying and down on its knees, in every mood, beside its relatives, at full and story size, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

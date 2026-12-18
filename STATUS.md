@@ -316,6 +316,13 @@ The deployed commit is not recorded in the repo. Deploys go through the gate fro
 
 Two species are vetted in both themes: the red kangaroo (grey as a female) and the koala. Taught on a page of its own, figures/marsupials. The manual did not change.
 
+**Hoofed and heavy mammals, the ostrich and Pinniped, 2026-12-17** (#240 encyclopedia; notebooks/assets.md). Ten species are vetted in both themes: the pig, sheep, goat, dromedary, common hippopotamus, white rhinoceros, common ostrich, harbor seal, California sea lion and walrus.
+- Quadruped takes `modeled`, a body drawn as one outline on tapered legs, for an animal known by its bulk. It brings a fleece, humps, five ways a muzzle ends, a jaw that opens to `gape`, cloven, padded and toed feet, and the pose `graze`. Horns grew spiral, scimitar and nasal, and `gait` walks, trots or paces.
+- Avian takes running legs, two-toed feet and loose plumes, with poses `run`, both feet off the ground between steps, and `lie`.
+- Pinniped is a new plan, a spindle of a body on flippers, from the side or above. A true seal hitches on its belly, and a sea lion and a walrus walk on all four. Seals and walruses swim by the hind flippers, sea lions by the fore.
+
+Taught on two new pages, figures/hoofed and figures/pinnipeds. The manual did not change.
+
 **Monotreme, 2026-12-17** (#240 encyclopedia; notebooks/assets.md). A new plan draws a platypus or an echidna, the mammals that lay eggs, low on short sprawled legs, from the side or above. Both feel for prey with electroreceptors in the skin of the snout.
 - The platypus's bill is broad, flat and soft, its electroreceptors in rows from front to back. Its eyes and ears lie in a groove behind it.
 - Its forefeet are webbed. Mood "swimming" spreads the web past the claws, and `swim` rows the forefeet by turns. On land the web folds back and it walks on its knuckles. `sweep` swings the bill from side to side as it hunts.

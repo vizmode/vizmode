@@ -142,7 +142,12 @@ const PLAIN_CLASSES: ReadonlySet<string> = new Set([
  * are seaweeds, as English calls the large algae of the sea, no one
  * clade (Wikipedia, "Kelp", "Seaweed", "Brown algae"). NCBI names the
  * Batoidea, the rays and skates that English calls rays or batoids,
- * only in Latin (Wikipedia, "Batoidea").
+ * only in Latin (Wikipedia, "Batoidea"). Of the hoofed mammals NCBI
+ * names only in Latin the camels, the hippopotamus's family, the sheep
+ * and the goats, and it calls the rhinoceroses only that; and it lists
+ * the Otariidae as "fur seals & sea lions" together, the eared seals
+ * (Wikipedia, "Camel", "Hippopotamus", "Sheep", "Goat", "Rhinoceros",
+ * "Eared seal").
  */
 const PLAIN: Readonly<Record<string, readonly string[]>> = {
   Accipitriformes: ["birds of prey", "raptors"],
@@ -205,6 +210,12 @@ const PLAIN: Readonly<Record<string, readonly string[]>> = {
   Demospongiae: ["demosponges"],
   Calcarea: ["calcareous sponges"],
   Batoidea: ["rays", "batoids", "skates and rays"],
+  Camelus: ["camels"],
+  Hippopotamidae: ["hippopotamuses", "hippos"],
+  Ovis: ["sheep"],
+  Capra: ["goats"],
+  Rhinocerotidae: ["rhinos"],
+  Otariidae: ["eared seals", "sea lions", "fur seals"],
 };
 
 const PLAIN_WHY = "NCBI's plain name";

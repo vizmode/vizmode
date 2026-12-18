@@ -1,0 +1,65 @@
+{
+  "name": "walrus",
+  "title": "Walrus",
+  "plan": "Pinniped",
+  "build": {
+    "hind": "turned",
+    "stroke": "hind",
+    "tusks": true,
+    "whiskers": "mat",
+    "folds": true,
+    "proportions": {
+      "length": 1,
+      "girth": 1.38,
+      "chest": 1.02,
+      "neck": 1.14,
+      "head": 1.3,
+      "muzzle": 0.55,
+      "depth": 1.5,
+      "foreflipper": 0.82,
+      "hindflipper": 0.9,
+      "eye": 0.6,
+      "tusks": 1,
+      "rear": 0.8
+    },
+    "color": "#a5806a",
+    "belly": "#b59079",
+    "flippers": "#8a6857",
+    "muzzleColor": "#c3a48c"
+  },
+  "terms": {
+    "common": ["walrus"],
+    "scientific": ["Odobenus rosmarus"],
+    "ncbitaxon": ["NCBITaxon:9707"]
+  },
+  "sources": ["wikipedia", "adw"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Walrus",
+      "facts": "a male 800 to 1,700 kg; tusks in both sexes, to 1 m, longer and thicker in males; no outer ears; it turns its hind flippers forward and walks on all fours"
+    },
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Odobenus_rosmarus/",
+      "facts": "males 270 to 320 cm and to 1,500 kg; tusks about 50 cm on average; skin 2 to 4 cm thick, light gray to yellowish brown; the hind flippers drive it through the water"
+    },
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Odobenidae/",
+      "facts": "the skin thick and wrinkled; a broad muzzle of thick whiskers that form a moustache"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Pinniped",
+      "facts": "eared seals and walruses turn their hind limbs under the body, true seals can't; eared seals swim with winglike foreflippers, true seals and walruses by moving the hind flippers and lower body side to side"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Pinniped with every listed part labeled and plain, hauled out, moving on land through a stride, lying, swimming through a stroke from the side and from above, in every mood, beside each other, at full and story size, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

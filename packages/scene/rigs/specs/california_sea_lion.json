@@ -1,0 +1,59 @@
+{
+  "name": "california_sea_lion",
+  "title": "California sea lion",
+  "plan": "Pinniped",
+  "build": {
+    "hind": "turned",
+    "stroke": "fore",
+    "ears": true,
+    "crest": true,
+    "proportions": {
+      "length": 1,
+      "girth": 0.96,
+      "chest": 1.1,
+      "neck": 1.2,
+      "head": 0.96,
+      "muzzle": 1.35,
+      "depth": 0.95,
+      "foreflipper": 1.12,
+      "hindflipper": 0.92,
+      "eye": 0.85,
+      "rear": 1.05
+    },
+    "color": "#5b4334",
+    "belly": "#674c3b",
+    "flippers": "#2c2523",
+    "muzzleColor": "#6b5040",
+    "crestColor": "#94775c"
+  },
+  "terms": {
+    "common": ["California sea lion", "sea lion"],
+    "scientific": ["Zalophus californianus"],
+    "ncbitaxon": ["NCBITaxon:9704"]
+  },
+  "sources": ["wikipedia", "adw"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/California_sea_lion",
+      "facts": "males to 2.5 to 2.7 m, typically dark brown, with a protruding crest tufted with white hairs; a long, narrow muzzle; it turns its hind flippers forward and walks on all fours, moving its head and neck"
+    },
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Zalophus_californianus/",
+      "facts": "males about 2.2 m and 275 kg; black flippers"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Pinniped",
+      "facts": "eared seals and walruses turn their hind limbs under the body, true seals can't; eared seals swim with winglike foreflippers, true seals and walruses by moving the hind flippers and lower body side to side"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Pinniped with every listed part labeled and plain, hauled out, moving on land through a stride, lying, swimming through a stroke from the side and from above, in every mood, beside each other, at full and story size, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

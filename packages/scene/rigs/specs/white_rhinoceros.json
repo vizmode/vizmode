@@ -1,0 +1,76 @@
+{
+  "name": "white_rhinoceros",
+  "title": "White rhinoceros",
+  "plan": "Quadruped",
+  "build": {
+    "legs": "long",
+    "head": "round",
+    "ears": "pointy",
+    "tail": "tuft",
+    "feet": "toes",
+    "toes": 3,
+    "horns": "nasals",
+    "modeled": true,
+    "muzzleEnd": "square",
+    "folds": true,
+    "gape": 24,
+    "proportions": {
+      "height": 1.0,
+      "length": 1.45,
+      "girth": 1.6,
+      "neck": 0.95,
+      "neckWidth": 1.9,
+      "head": 1.4,
+      "snout": 1.6,
+      "jaw": 1.3,
+      "muzzle": 1.15,
+      "tail": 0.9,
+      "limbs": 1.7,
+      "taper": 0.2,
+      "withers": 0.2,
+      "croup": 0.04,
+      "sway": 0.03,
+      "belly": 0.06,
+      "arch": 0.7,
+      "profile": -0.35,
+      "eyes": 0.55,
+      "ears": 0.7,
+      "tilt": 28,
+      "rise": 23
+    },
+    "color": "#a09b93",
+    "skin": "#b8a79c",
+    "accent": "#4a4541"
+  },
+  "terms": {
+    "common": [
+      "white rhinoceros",
+      "white rhino",
+      "rhinoceros",
+      "rhino",
+      "square-lipped rhinoceros"
+    ],
+    "scientific": ["Ceratotherium simum"],
+    "ncbitaxon": ["NCBITaxon:9807"]
+  },
+  "sources": ["wikipedia", "adw"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/White_rhinoceros",
+      "facts": "170 to 186 cm at a bull's shoulder and 3.7 to 4 m long, the tail 70 cm; two horns, the front one 60 cm on average; a broad straight mouth to graze with; a hump on the back of the neck; three toes; hair only on the ears and the tail's end; yellowish brown to slate gray"
+    },
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Ceratotherium_simum/",
+      "facts": "the rear horn to 55 cm; the skin in plate-like folds"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-17",
+      "how": "drawn by Quadruped with every listed part labeled and plain, standing, mid-stride, grazing, sitting, lying and down on its knees, in every mood, beside its relatives, at full and story size, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

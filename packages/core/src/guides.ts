@@ -307,11 +307,25 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Serpent", "Reptile", "Chelonian"],
   },
   {
+    name: "hoofed",
+    when: "hoofed and heavy mammals on Quadruped's modeled body: a fleece, humps, horns, a beard, a snout's disc, tusks and a wide gape, hooves, pads and toes, and the gaits",
+    holds: "hoofed and heavy mammals, Quadruped's modeled body",
+    sections: ["HOOFED AND HEAVY"],
+    components: [],
+  },
+  {
     name: "marsupials",
     when: "kangaroos and koalas from their build, hopping, walking on five, climbing and sleeping, and the pouch with a joey at every stage",
     holds: "kangaroos and koalas",
     sections: ["MARSUPIALS"],
     components: ["Marsupial"],
+  },
+  {
+    name: "pinnipeds",
+    when: "seals, sea lions and walruses from their build, hitching along on the belly or walking on all four flippers, hauled out, lying and swimming",
+    holds: "seals, sea lions and walruses",
+    sections: ["SEALS AND SEA LIONS"],
+    components: ["Pinniped"],
   },
   {
     name: "seahorses",
@@ -1447,6 +1461,7 @@ PITFALLS
       "Salamander",
       "Myriapod",
       "Marsupial",
+      "Pinniped",
       "Syngnathid",
       "Monotreme",
       "Sponge",
@@ -1523,12 +1538,25 @@ Serpent draws a snake from its build, from the side or straight above ("view": "
 Reptile draws a lizard or a crocodilian the same way, its legs sprawled, from either view: a "head" (lizard, monitor, crocodile, gecko or chameleon), a "crest", "scutes", a "dewlap" or a "frill"; "stride" counts steps of its walk, the feet in diagonal pairs and the trunk bending side to side, and its "mood" (calm, alert, basking, threatening) lifts it, lays it flat or opens its mouth. A chameleon grips a "branch", coils its tail, turns each eye its own way, and shoots its tongue.
 Chelonian draws a turtle or tortoise the same way: a rigid "shell" (domed, flat, or a sea turtle's) of scutes, head, legs and tail coming out of it; "stride" counts its steps and "stroke" swimming strokes, and its "mood" (calm, alert, withdrawn, basking, swimming) raises it on its legs, draws it into its shell or stretches it out.
 
+HOOFED AND HEAVY
+"modeled": true draws a Quadruped (figures/animals) as one outline on tapered legs, for an animal whose shape is in its bulk: a species by "asset", or composed. Its proportions add withers, croup, sway and belly (the line of the back and the underside), arch, rise and tilt (how the neck bows and rises, how the face hangs), and profile, the line of the nose. The face ends in a "muzzleEnd": soft, disc, square, split or broad; "horns" are spiral, scimitar, nasal (one on the nose) or nasals (two); "beard", "lashes" and "folds" in a thick hide are true or not; "fleece" is the wool's color, "humps" 1 or 2, and "mane": "throat" hangs hair under the neck. "feet" are cloven, pads (two-toed and soft) or toes. A fleeced one with spiral horns, and a tall one with a hump that paces:
+  {"add": [{"id": "wool", "use": "Quadruped", "props": {"modeled": true, "fleece": "cream", "horns": "spiral", "feet": "cloven", "pupil": "bar", "tail": "stub", "color": "#2f2a29", "pose": "graze"}},
+           {"id": "tall", "use": "Quadruped", "props": {"modeled": true, "humps": 1, "feet": "pads", "muzzleEnd": "split", "tail": "tuft", "lashes": true, "gait": "pace", "stride": {"$": "s"}, "proportions": {"height": 1.4, "neck": 1.7, "arch": 0.5}}}]}
+"gait" orders the legs "stride" counts: walk, trot (legs across from each other together) or pace (both legs of a side together). "pose": "graze" brings the mouth to the ground, and "mouth" (0 to 1) opens the jaw as wide as "gape" degrees, showing "tusks" in it. Parts: "wool.fleece", "wool.horns", "wool.cloven", "tall.hump", "tall.footPad", "tall.lowerJaw"; with nasals "hornFront" and "hornRear", with a disc "disc".
+
 MARSUPIALS
 Marsupial draws a kangaroo or a koala ("form"), the mammals whose young are born tiny and grow in a pouch, from the side. A kangaroo sits back on long hind feet and a thick tail, its forepaws small; "hop" counts hops (mood "hopping"), both feet pushing off together and the tail swinging to balance. Slow, it walks on five (mood "grazing"): forefeet and tail planted together carry it while the hind feet swing forward, the tail pushing as hard as both pairs of legs; "walk" counts those steps. A koala grips with two fingers against three: mood "calm" sits it in a fork of a tree, "sleeping" curls it there, "clinging" hugs a trunk and "walking" puts it on the ground, "walk" counting steps. A female ("sex": "female") has a pouch, opening toward her head on a kangaroo, toward her rear on a koala ("opening"). "joey" grows her young: 1 a newborn fixed to a teat, 2 furred inside, 3 its head out, 4 out of the pouch, at her foot or on her back; "section": true cuts the pouch's near wall away to show it inside:
   {"add": {"id": "roo", "use": "Marsupial", "props": {"asset": "red_kangaroo", "sex": "female", "section": true, "joey": {"$": "j"}}}}
   {"animate": "j", "from": 1, "to": 3, "at": "grows", "over": "line"}
   {"set": "roo", "props": {"section": false}, "at": "peeks"}
 Parts: "roo.pouch", "roo.opening", "roo.joey", "roo.tail", "roo.foot"; inside the cut pouch "lining" and "teats"; a koala's "thumbs" and "tree".
+
+SEALS AND SEA LIONS
+Pinniped draws the mammals whose legs are flippers, from the side or, in the water, from above. Two choices tell them apart. "hind": "trailing" is a true seal's hind flippers, which never turn under its body: on land it lies on its belly and hitches along, its back arching in a wave from the hips to the chest, the foreflippers planted as the chest lifts over them. "hind": "turned" is a sea lion's and a walrus's: they turn forward, so it props itself on its foreflippers and walks on all four. "stride" counts either. "stroke": "hind" swims by sweeping the hind flippers and hips side to side, "fore" by beating the foreflippers as wings and gliding; "swim" counts strokes, and "view": "above" shows the side-to-side one. "ears" gives small outer ears, which a true seal and a walrus lack, "tusks" and "whiskers": "mat" a walrus's face, and "crest" an old male's raised crown:
+  {"add": {"id": "seal", "use": "Pinniped", "props": {"markings": "spots", "claws": true, "stride": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 3, "at": "hitches", "over": "line"}
+  {"set": "seal", "props": {"pose": "swim", "stride": 0, "view": "above"}, "at": "dives"}
+"pose" (haul, lie, swim) takes "amount", and "mood" (calm, alert, calling, resting) lifts the head, opens the mouth or shuts the eyes. Parts: "seal.foreflipper", "seal.hindflipper", "seal.tail", "seal.earOpening", "seal.whiskers", "seal.underside".
 
 SEAHORSES AND SEADRAGONS
 Syngnathid draws a seahorse or a seadragon ("form"), from the side: bony plates in rings instead of scales, a tubular snout with a tiny mouth at its end, and no tail fin. A seahorse stands upright, its head at an angle on a flexible neck, a coronet on top; its tail is prehensile, and mood "holding" winds it round a stem of seagrass. A seadragon lies along the water, its tail trailing; "proportions": {"leaves": 1} hangs leaf-like lobes of skin from its spines. "swim" counts beats of the dorsal fin, a wave running down it from front to back; it hovers, so move the node to travel. "strike" counts pivot-feeding strikes: the head flicks up and the snout sucks in a small crustacean. The male broods: "brood" runs from 0 through 1, the eggs passed to him (into a seahorse's pouch, glued under a seadragon's tail), to 2, the young born:
@@ -1550,7 +1578,7 @@ Avian draws a bird from its build, in profile, as Quadruped draws a four-legged 
            {"id": "bird", "use": "Avian", "props": {"face": "front", "tufts": true, "iris": "#f2b52a", "beak": "hook", "talons": true, "markings": "bars", "posture": 82, "tail": "square", "color": "#a5764a", "plumage": {"breast": "#e3cfa6", "face": "#efe2c6"}, "proportions": {"length": 1.3, "girth": 1.35, "head": 1.6, "beak": 0.6, "wing": 1.25, "tail": 0.4}, "perch": true, "mouth": {"$": "gulp"}, "neck": {"$": "gulp"}}}]}
 Added before the bird, the prey goes in behind its face, and fades once it is out of sight, so the check does not warn of a node hidden under another. Parts: "bird.beak", "bird.wing", "bird.eye", "bird.tail", "prey.ear", "prey.tail", "prey.whiskers".
 "flippers": true gives stiff, narrow wings, and with "feet": "webbed" and an upright "posture" it stands on legs set far back that barely show: "stride" counts its steps, the flippers swinging out as it rocks side to side, "pose": "swim" flies it underwater, level and streamlined, "flap" counting strokes, and "pose": "toboggan" slides it on its belly.
-"legs": "long" stands it on long legs whose bend is the ankle, which bends backward, and "proportions": {"neck": 20} gives it a long neck held in an S, folded at rest and stretched to reach; "retract": true folds it back onto the shoulders in flight. "beak": "bent" is a filter bill, bent down at the middle. "stride" counts slow steps, "pose": "rest" stands it on one leg, the other folded back at the ankle under its belly, and "pose": "peck" reaches the bill to the water: a straight bill strikes forward and down, a bent one hooks the neck down to feed upside down. "bones": true draws any bird's leg bones through its feathers, the femur and the knee inside the body, so a lesson can show that the joint bending back is the ankle: parts "bird.knee", "bird.femur", "bird.ankle".
+"legs": "long" stands it on long legs whose bend is the ankle, which bends backward, and "proportions": {"neck": 20} gives it a long neck held in an S, folded at rest and stretched to reach; "retract": true folds it back onto the shoulders in flight. "beak": "bent" is a filter bill, bent down at the middle. "stride" counts slow steps, "pose": "rest" stands it on one leg, the other folded back at the ankle under its belly, and "pose": "peck" reaches the bill to the water: a straight bill strikes forward and down, a bent one hooks the neck down to feed upside down. "legs": "running" gives a bird that never flies strong bare-thighed legs: "feet": "twotoed", "loose": true plumes, "pose": "run" with both feet off the ground between strides, and "pose": "lie" with the neck along the ground. "bones": true draws any bird's leg bones through its feathers, the femur and the knee inside the body, so a lesson can show that the joint bending back is the ankle: parts "bird.knee", "bird.femur", "bird.ankle".
 "mood" (calm, alert, stalking, display) stretches the neck up, crouches it with the head low and forward, or throws the head back with the wings half open and the beak open; a "neck", "head", "wings", "mouth" or "crouch" given wins over the mood's.
 
 SIX LEGS AND EIGHT

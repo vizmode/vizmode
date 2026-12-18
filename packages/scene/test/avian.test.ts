@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { suite, test } from "node:test";
+import { drawingDigest } from "./drawing-digest.ts";
 import { testShaper } from "./fixtures.ts";
 import type { Asset, AssetTable } from "../src/catalog.ts";
 import { encodeAsset } from "../src/catalog.ts";
@@ -36,15 +37,20 @@ const PENGUINS = ["emperor_penguin", "adelie_penguin", "african_penguin"];
 const WADERS = ["american_flamingo", "great_blue_heron", "white_stork"];
 
 const PINS: AssetTable = Object.fromEntries(
-  [...PENGUINS, ...WADERS, "peregrine_falcon", "bald_eagle", "mallard"].map(
-    (n) => [
-      n,
-      {
-        version: versionOf(text(n)),
-        sources: (JSON.parse(text(n)) as Asset).sources.map((s) => s.id),
-      },
-    ],
-  ),
+  [
+    ...PENGUINS,
+    ...WADERS,
+    "common_ostrich",
+    "peregrine_falcon",
+    "bald_eagle",
+    "mallard",
+  ].map((n) => [
+    n,
+    {
+      version: versionOf(text(n)),
+      sources: (JSON.parse(text(n)) as Asset).sources.map((s) => s.id),
+    },
+  ]),
 );
 
 setAssetLoader((name, version) => {
@@ -509,6 +515,70 @@ void suite("Avian's penguins and waders", () => {
     // A build holds what the bird is, never what it does.
     for (const k of ["mood", "stride", "crouch", "pose", "flap", "facing"]) {
       assert.ok(!BUILD_PROPS.Avian!.includes(k), k);
+    }
+  });
+});
+
+void suite("Avian's running birds", () => {
+  const ostrich = (p: Record<string, unknown> = {}) =>
+    drawn({ asset: "common_ostrich", ...p });
+
+  void test("its species keeps the contract and names what it draws", async () => {
+    const t = text("common_ostrich");
+    const s = JSON.parse(t) as Asset<SpeciesBody>;
+    assert.equal(encodeAsset(s), t);
+    assert.deepEqual(speciesProblems(s, STANDARD_COMPONENTS), []);
+    const k = keys(await ostrich());
+    for (const p of s.parts) {
+      assert.ok(k.has(p.key), p.key);
+    }
+    assert.ok(s.parts.some((p) => p.name === "two-toed foot"));
+    for (const pose of ["perch", "peck", "run", "lie"]) {
+      for (const mood of ["calm", "alert", "display"]) {
+        assert.deepEqual(errors(await ostrich({ pose, mood })), [], pose);
+      }
+    }
+  });
+
+  void test("it runs through strides with both feet off the ground between steps", async () => {
+    const low = async (stride: number): Promise<number> => {
+      const f = await ostrich({ pose: "run", stride });
+      return Math.min(boxOf(f, "leg").y0, boxOf(f, "legFar").y0);
+    };
+    const lows = [];
+    for (let i = 0; i < 20; i++) {
+      lows.push(await low(i / 20));
+    }
+    const ground = boxOf(await ostrich(), "leg").y0;
+    const aloft = lows.filter((y) => y > ground + 0.02).length;
+    assert.ok(aloft > 0 && aloft < 14, `${aloft}`);
+    assert.ok(Math.min(...lows) > ground - 0.06, `${Math.min(...lows)}`);
+    // Two strides a count of both legs, at rest again, to a millionth.
+    const { marks } = await ostrich({ pose: "run", stride: 2 });
+    assert.equal(
+      drawingDigest(marks),
+      drawingDigest((await ostrich({ pose: "run" })).marks),
+    );
+  });
+
+  void test("lying down, it lays its neck along the ground", async () => {
+    const up = anchor(await ostrich(), "head")[1];
+    const down = anchor(await ostrich({ pose: "lie" }), "head")[1];
+    assert.ok(down < up - 1, `${up} ${down}`);
+  });
+
+  void test("refuses in words what running legs never do", () => {
+    const b = build("common_ostrich");
+    for (const [props, says] of [
+      [{ ...b, pose: "fly" }, /never flies/],
+      [{ ...b, pose: "swim" }, /never swims/],
+      [{ ...b, pose: "rest" }, /give "pose": "lie"/],
+      [{ pose: "run" }, /give "legs": "running" or "long"/],
+      [{ plumage: { thigh: "#caa" } }, /running legs' bare thighs/],
+    ] as const) {
+      const said = errors(draw(props));
+      assert.equal(said.length, 1, JSON.stringify(said));
+      assert.match(said[0]!, says);
     }
   });
 });

@@ -3391,3 +3391,87 @@ The guide's figures/animals page stands at 24,994 characters of its 25,000 after
 - The tongue's accelerator muscle and its sheath inside, and prey caught on it.
 - Climbing up or down a branch, or a branch at a slope: the branch is level.
 - Darkening in patches or in bands a lesson might want, rather than the whole skin.
+
+## 2026-12-17: hoofed and heavy mammals, the ostrich, and Pinniped (encyclopedia)
+
+**Why.** Ten plain gaps in the animals. Six are Quadruped's (the pig, the sheep, the goat, the dromedary, the common hippopotamus and the white rhinoceros), one is Avian's (the common ostrich), and three had no plan (the harbor seal, the California sea lion and the walrus). Where a plan couldn't draw one honestly, it grew a feature, named for what it is and open to any build.
+
+### Quadruped: a modeled body
+
+**The decision.** The plain Quadruped draws a trunk, a neck and a head as separate shapes on legs of one width. That suits a dog or a horse in a cartoon's shorthand, and reads wrong on an animal known by its bulk: a hippopotamus came out as a dog with a big head. `modeled: true` draws the trunk and neck as one smooth outline, the legs tapering from shoulder and haunch to the foot, and a long head whose jaw opens (`quadruped-modeled.ts`). The skeleton, poses, moods and gaits are the plain one's. A choice only the modeled body can draw is refused in words without it, and the plain body draws as it did.
+
+- _The outline_: proportions `withers`, `croup`, `sway`, `belly`, `arch` (the neck's bow), `rise` and `tilt` (the neck's and the face's degrees), `profile` (the nose line, dished below 0) and `taper`.
+- _How a muzzle ends_ (`muzzleEnd`): soft, disc (a pig's), square (a grazer's lip), split (a camel's), or broad (swollen, the eyes set high). `mouth` opens the jaw to `gape` degrees, over the tongue and the jaw's own tusks.
+- _Feet_: `cloven` (two hooves, dewclaws behind), `pads` (two toes on a soft sole) and `toes`, counted by `toes`.
+- _Horns_: `spiral` (back from the crown, down and round beside the cheek), `scimitar` (up and swept back), `nasal` and `nasals` (one or two on the nose). These also go on a plain round head.
+- _Coat and skin_: `fleece`, a color of wool over the trunk; `faceColor`; `beard`; `folds`; `lashes`; a `throat` mane; a `dorsal` stripe; `iris`, and a `bar` pupil. `humps` is 1 or 2.
+- _Tails_: `curl` and `flag` (short, held up).
+- _Gaits_ (`gait`): walk, as before; trot, the legs across from each other together; pace, a side's two together. A camel paces, and a hippopotamus trots at every speed (Hutchinson and Pringle 2024).
+- _Pose_ `graze` brings the mouth to the ground. A build on pads sits as it lies, on its folded legs.
+
+| Species | Shoulder to nose-to-rump length, drawn | From the sources |
+| --- | --- | --- |
+| Pig | 0.51 | no height read for a domestic pig; judged |
+| Sheep | 0.63 | 0.54 to 0.71 (65 to 127 cm, 120 to 180 cm, ADW) |
+| Goat | 0.61 | 0.50 to 0.74 (a billy's 85 cm, 115 to 170 cm) |
+| Dromedary | 0.58 | no body length read; judged |
+| Hippopotamus | 0.47 | 0.33 at its longest (165 cm, 505 cm, ADW) |
+| White rhinoceros | 0.49 | 0.43 to 0.50 (170 to 186 cm, 3.7 to 4 m, Wikipedia) |
+
+The hippopotamus is drawn more compact than the longest on record. Its gape is 105 degrees: Wikipedia gives 100 to 110, and ADW gives 150.
+
+### Avian: legs that run
+
+An ostrich is a bird on this plan's skeleton, so Avian grew. `"legs": "running"` are long, with a bare `thigh` of its own color, and never fly, swim or perch (refused in words). `"feet": "twotoed"` has the larger inner toe's nail like a hoof. `"tail": "plumes"`, `loose` feathers with a soft edge, and `lashes` finish it. Pose `run` lifts both feet off the ground between steps, as the ostrich does at its faster speeds (Rubenson et al. 2004), the wings held out. Pose `lie` folds the legs and lays the neck along the ground (ADW).
+
+### Pinniped: a plan of its own
+
+**The decision.** Seals, sea lions and walruses share one body: a spindle whose four limbs are flippers. Two plans came near, and neither fits.
+
+- Quadruped stands an animal on legs with feet, each a bone chain reaching the ground. A seal bears its weight on its belly, and a sea lion on the blades of its flippers.
+- Cetacean has no hind limbs, and beats its flukes up and down. A pinniped keeps its hind limbs, and sweeps them side to side or not at all.
+
+They are one plan and not two, because what tells them apart is two choices on the same body. `hind` is `trailing` (a true seal's, which never turn under it) or `turned` (a sea lion's and a walrus's). `stroke` is `hind` or `fore`. A walrus needs both choices kept apart: it walks as a sea lion does and swims more as a seal does (Wikipedia).
+
+- _On land_, `stride` counts. Trailing, the back arches in a wave from the hips to the chest, the foreflippers planted as the chest lifts over them and the hips staying down (Garrett and Fish 2015). Turned, it walks on all four.
+- _In the water_, `swim` counts strokes: the hips and hind flippers sweeping side to side, seen from above, or the foreflippers beating, then held to the sides through the glide.
+- _Parts_: `ears` (small outer ones; without them, an opening), `tusks`, `whiskers` few or a mat, `crest`, `claws`, `folds`, `spots`.
+- _Poses and moods_: haul, lie and swim; calm, alert, calling and resting.
+
+Every count comes back exactly to rest at a whole number, tested for both strides and both strokes.
+
+### The species and their sources
+
+All fetched 2026-12-17 and cited in each spec: the Animal Diversity Web and Wikipedia accounts, with ADW's family accounts for the true seals' claws (Phocidae) and for the walrus's wrinkled skin and moustache (Odobenidae). `garrett_2015`, `rubenson_2004` and `hutchinson_2024` are new in sources.ts. The sheep is a Scottish Blackface ram, the goat a Chamois Colored billy, the pig a Large White, and the ostrich and sea lion are males.
+
+Colors are judged from the sources' words, which give none by value.
+
+**What read wrong, and the fix.** Drawn in dark and light, plain and labeled, in every pose and mood, through a stride, at story size and beside relatives.
+
+- _The goat's horns stood straight up_, an antelope's. They sweep back over the neck now.
+- _The rhinoceros's lip touched the ground as it stood._ It holds its head lower than its back and clear of the ground, and only `graze` brings it down.
+- _The seal's neck was pinched_ and its back humped behind it: one smooth table of girths now runs from tail to skull.
+- _The far flippers were hidden_ behind the near ones. They are set a little forward.
+- _The foreflipper swung up over the back_ as it stroked, and from above the two were not alike.
+- _The seal's head sank into the ground as it lay._
+- _The ostrich's toe dug 0.17 below the ground_ as it left it. The foot rolls up onto its toes.
+- _The camel's tail tuft sank as it lay_, and the sheep's tail label pointed at empty space beside its wool.
+
+**Labels.** The callouts corpus gains these ten in two layouts each, every listed part labeled. Nine of the twenty layouts have no warning, and the rest have 19. Eighteen are a leader that crosses another part on its way out: round a ram's horn to the head, ear and neck inside it (six of them), across a seal's spots to its foreflipper, over a hippopotamus's brow to its eye, past a rhinoceros's front horn to its muzzle. The other is two leaders crossing under a walrus's chin.
+
+**Search.** Each is found by its plain names ("hog", "swine", "ram", "ewe", "camel", "hippo", "rhino", "seal", "harbour seal", "sea lion") and its scientific one, and the groups by theirs ("pigs", "goats", "ostriches", "pinnipeds", "walruses"). taxa.ts names six more groups plainly, 175 taxa. Where a plural also starts another animal's name, the right one comes first: "camels" over the ostrich's _camelus_, "hippos" over the seahorse's _Hippocampus_, "rhinos" over a sea lemon's rhinophores. "bears" now finds the goat after the polar bear, for its beard.
+
+**What changed of what was there.** Nothing drawn. 1,917 drawings and refusals (every species on main in its plan's moods, poses, views and strides, Quadruped builds no species has, and every component bare) give the same `drawingDigest` at 1f092a81 and here; 286 of them are refusals, alike in both.
+
+Running `scripts/species.ts` also rewrites twelve species assets no one here touched (breadcrumb_sponge, common_brittle_star, common_duckweed, common_sunflower, dog_rose, english_oak, garden_pea, garden_tulip, highbush_blueberry, purple_sea_urchin, scots_pine, venus_flytrap). They differ from their specs on main already, and are left as they were.
+
+**Guides.** Two new pages, figures/hoofed and figures/pinnipeds. The manual did not change.
+
+**Left out.**
+
+- Females, young and other breeds: a polled sheep, a nanny goat, a sow with piglets, a female sea lion without a crest, a gray-brown hen ostrich.
+- A Bactrian camel and a black rhinoceros, though `humps: 2` and a soft muzzle on `nasals` come near them.
+- A hippopotamus swimming or walking on a riverbed; a pig wallowing.
+- A source for the pig's curled tail: none read says it, and it is drawn because a pig is known by it.
+- A true seal resting upright in the water, and porpoising.
+- The horse, the cow and the elephant keep the plain body beside the modeled ones.
