@@ -14,6 +14,7 @@ import { encode } from "./anatomy.ts";
 import { chestBreath } from "./breath.ts";
 import { chambersBeat, leftSideBeat } from "./heartbeat.ts";
 import { elbowBend, kneeBend } from "./hinge.ts";
+import { elbowMuscles } from "./muscles-bend.ts";
 import { gulletSwallow } from "./swallow.ts";
 
 export type Pt = readonly [number, number];
@@ -44,6 +45,7 @@ const MOTIONS = {
   chest_breath: chestBreath,
   gullet_swallow: gulletSwallow,
   elbow_bend: elbowBend,
+  elbow_muscles: elbowMuscles,
   knee_bend: kneeBend,
 } satisfies Record<string, (still: Still) => FigureMotion>;
 

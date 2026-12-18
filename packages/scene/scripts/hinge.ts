@@ -10,7 +10,7 @@
  * that does not stretch, slides on that end's front.
  */
 
-import type { FigureMotion } from "../src/figure.ts";
+import type { FigureMotion, FigureWarp, MovingPart } from "../src/figure.ts";
 import type { Handle, Pt, Still } from "./motion.ts";
 import {
   add,
@@ -37,8 +37,8 @@ const CAP_SHARE = 0.65;
 /** By how far bent its tendon is pulled straight. */
 const TAUT = 40;
 
-const BEND = 2;
-const KEYS = 33;
+export const BEND = 2;
+export const KEYS = 33;
 const RIGHT = 90;
 
 const radians = (d: number) => (d * Math.PI) / 180;
@@ -111,7 +111,7 @@ function bonesOf(still: Still) {
     );
   };
   // The body's front is on the viewer's right in a right limb's view.
-  const front = still.side === "left" ? -1 : 1;
+  const front: 1 | -1 = still.side === "left" ? -1 : 1;
   return { mm, layer, loop, front };
 }
 
@@ -153,8 +153,21 @@ const held = (loop: readonly Pt[], to: (p: Pt, t: number) => Pt): Handle[] => {
   return ends.map((at) => ({ at, to: (t) => to(at, t) }));
 };
 
+/** An elbow's hinge: what its forearm turns about, how it goes, and its bones. */
+export interface Elbow {
+  readonly mm: number;
+  readonly axis: Pt;
+  /** Which way the front of the arm is: 1 to the right. */
+  readonly front: 1 | -1;
+  /** Where a point of the forearm is at a count. */
+  readonly to: (p: Pt, t: number) => Pt;
+  readonly parts: readonly MovingPart[];
+  /** The upper arm's, the ulna's and the radius's. */
+  readonly warps: readonly FigureWarp[];
+}
+
 /** An elbow: the two bones of the forearm turn as one about the upper arm bone's end. */
-export function elbowBend(still: Still): FigureMotion {
+export function elbowOf(still: Still): Elbow {
   const { mm, layer, loop, front } = bonesOf(still);
   const [humerus, ulna, radius] = [
     loop("humerus"),
@@ -182,8 +195,10 @@ export function elbowBend(still: Still): FigureMotion {
   const to = (p: Pt, t: number) =>
     turned(p, axis.at, -front * radians(turn(t)));
   return {
-    prop: "bend",
-    to: BEND,
+    mm,
+    axis: axis.at,
+    front,
+    to,
     parts: [
       { key: "ulna", pieces: [pieceOf(layer("ulna"), "ulna", 1)] },
       { key: "humerus", pieces: [pieceOf(layer("humerus"), "humerus", 0)] },
@@ -195,6 +210,12 @@ export function elbowBend(still: Still): FigureMotion {
       warpBy(held(radius, to), BEND, KEYS),
     ],
   };
+}
+
+/** An elbow's bones, bending. */
+export function elbowBend(still: Still): FigureMotion {
+  const { parts, warps } = elbowOf(still);
+  return { prop: "bend", to: BEND, parts, warps };
 }
 
 /** A knee: the shin on the thigh bone's round end, and the kneecap on its front. */

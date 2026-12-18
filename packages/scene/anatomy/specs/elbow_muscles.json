@@ -1,0 +1,79 @@
+{
+  "view": "right",
+  "width": 1100,
+  "title": "The muscles that move the elbow, an opposing pair, from the outer side: each can only pull",
+  "regions": ["upper limb"],
+  "systems": ["muscular", "skeletal"],
+  "motion": "elbow_muscles",
+  "clip": {
+    "parts": ["humerus", "biceps_brachii", "triceps_brachii"],
+    "margin": 14,
+    "room": {
+      "bottom": 70,
+      "front": 92,
+      "back": 5
+    }
+  },
+  "parts": [
+    {
+      "key": "biceps_brachii",
+      "name": "Biceps",
+      "system": "muscle",
+      "elements": ["FJ1478", "FJ1512"],
+      "fma": ["FMA37686", "FMA37684"]
+    },
+    {
+      "key": "brachialis",
+      "name": "Brachialis",
+      "system": "muscle",
+      "elements": ["FJ1486"],
+      "fma": ["FMA37668"]
+    },
+    {
+      "key": "triceps_brachii",
+      "name": "Triceps",
+      "system": "muscle",
+      "elements": ["FJ1477", "FJ1479", "FJ1480"],
+      "fma": ["FMA37697", "FMA37699", "FMA37695"]
+    },
+    {
+      "key": "scapula",
+      "name": "Shoulder blade (scapula)",
+      "system": "bone",
+      "elements": ["FJ3384"],
+      "fma": ["FMA13395"]
+    },
+    {
+      "key": "humerus",
+      "name": "Upper arm bone (humerus)",
+      "system": "bone",
+      "elements": ["FJ3368"],
+      "fma": ["FMA23130"]
+    },
+    {
+      "key": "radius",
+      "name": "Radius (forearm bone, thumb side)",
+      "system": "bone",
+      "elements": ["FJ3349"],
+      "fma": ["FMA23464"]
+    },
+    {
+      "key": "ulna",
+      "name": "Ulna (forearm bone, little-finger side)",
+      "system": "bone",
+      "elements": ["FJ3391"],
+      "fma": ["FMA23467"]
+    }
+  ],
+  "lacks": [
+    "the forearm's own muscles that help (brachioradialis, pronator teres, anconeus)",
+    "the joint's capsule and ligaments"
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

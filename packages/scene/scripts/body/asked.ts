@@ -246,6 +246,51 @@ function layers(of: Draw, nerve: Nerve): Figure[] {
   ];
 }
 
+/** The muscles that bend an elbow and the one that straightens it, on the same hinge. */
+function armPair(of: Draw): Figure[] {
+  const bone = (key: string, name: string) =>
+    of(key, name, "bone", [`right ${key}`]);
+  return [
+    {
+      name: "elbow_muscles",
+      spec: {
+        view: "right",
+        width: 1100,
+        title:
+          "The muscles that move the elbow, an opposing pair, from the outer side: each can only pull",
+        regions: ["upper limb"],
+        systems: ["muscular", "skeletal"],
+        motion: "elbow_muscles",
+        clip: {
+          parts: ["humerus", "biceps_brachii", "triceps_brachii"],
+          margin: 14,
+          room: { bottom: 70, front: 92, back: 5 },
+        },
+        parts: [
+          of("biceps_brachii", "Biceps", "muscle", [
+            "long head of right biceps brachii",
+            "short head of right biceps brachii",
+          ]),
+          of("brachialis", "Brachialis", "muscle", ["right brachialis"]),
+          of("triceps_brachii", "Triceps", "muscle", [
+            "long head of right triceps brachii",
+            "lateral head of right triceps brachii",
+            "medial head of right triceps brachii",
+          ]),
+          bone("scapula", "Shoulder blade (scapula)"),
+          bone("humerus", "Upper arm bone (humerus)"),
+          bone("radius", "Radius (forearm bone, thumb side)"),
+          bone("ulna", "Ulna (forearm bone, little-finger side)"),
+        ],
+        lacks: [
+          "the forearm's own muscles that help (brachioradialis, pronator teres, anconeus)",
+          "the joint's capsule and ligaments",
+        ],
+      },
+    },
+  ];
+}
+
 /** The wrist's tunnel, whole and cut across. */
 function wrist(of: Draw, nerve: Nerve): Figure[] {
   const bone = (key: string, name: string) =>
@@ -1227,6 +1272,7 @@ async function figuresOf(ctx: Context): Promise<Figure[]> {
     ...nose(of),
     ...gullet(of, new Body(ctx, "right")),
     ...hinges(),
+    ...armPair(of),
     ...thymus(of),
     ...teeth(of),
     ...brain(of),

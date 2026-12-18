@@ -2005,3 +2005,36 @@ The shin also turns a little on its own length as a knee bends, and the forearm 
 | found, but another figure came first                |     10 |    10 |               13 |    13 |
 | drawn, but without a part the explanation points at |      5 |     5 |                2 |     2 |
 | not drawn                                           |      7 |     7 |                1 |     1 |
+
+## 2026-12-18: the muscles that move an elbow (#240)
+
+`elbow_muscles` puts the biceps, the brachialis and the triceps on the same bend as `elbow_hinge`, the right arm from its outer side. People ask how muscles move bones more than they ask how a joint bends, and what is got wrong is that a muscle could push. So the figure shows both sides of the trade at once: as the arm bends, the two in front shorten and thicken while the one behind is drawn out, and the other way round as it straightens.
+
+**The forearm says how long each muscle is.** Each is fixed at both ends where the model has it, and nothing about its length is set by hand. It goes down its own line to the middle of its belly, then in a curve to its place on the forearm: straight over in front, and for the triceps round the back of the elbow, on the circle the point of the elbow goes round. Its tendon keeps its length, so its belly is the rest of the way.
+
+**What it holds stays the same.** A belly takes as much in depth, out of the picture, as in breadth, so one that is shorter by a share is broader by its square root. The ends are fixed and cannot thicken, so the middle takes their part too.
+
+| what | drawn | a source |
+| --- | --- | --- |
+| the biceps shortens, over the whole bend | 74 mm | its long head, 56% of 12.8 cm, which is 72: Murray and others 2000 (PubMed 10828324), ten cadavers, as a search quoted its abstract; not opened |
+| the triceps lengthens | 39 mm | its long head, 28% of 12.7 cm, which is 36: the same |
+| the brachialis shortens | 64 mm | none found that gives it |
+| the belly holds its volume | within 5%, on the outlines drawn | judged, as a muscle is mostly water |
+| where a belly ends and its tendon begins | where its lower end is under 0.4 of its broadest | judged, from the model's outline |
+| a belly goes down its own line as far as its middle | | judged |
+| biceps and brachialis bend the elbow, the triceps straightens it | | read: OpenStax, Anatomy and Physiology 2e, 11.1 |
+
+The first two were not aimed at. They follow from where the model fixes each muscle, and the cadavers were looked up to check them.
+
+**Two things it first got wrong.** The belly slid along the bone and only the tendon turned, which the brachialis can't do, having almost none: its belly has to bend. And the triceps jumped before the upper arm bone as it left rest, since its outer head lies before that bone and its inner one behind. That bone does not move, so the triceps moves as it is seen at rest.
+
+The muscles of the forearm that help (brachioradialis, pronator teres) and the anconeus are left out, and it says so in `lacks`. Only the right arm is drawn, the side the model has muscles for.
+
+**Search.** Five questions, written before the drawing, find it first: "how do muscles move bones", "why muscles work in pairs", "how your biceps bends your arm", "which muscle straightens the elbow" and "what your triceps does when you bend your arm". The first had found a knee. "How the biceps and triceps bend the arm" had been answered by the muscles at rest and now finds these, which show it, so it counts as an answer. Its muscles were first named by what they do, "bends the elbow", and took "how the elbow bends" from the bones alone; they have their plain names now, as in the other figures.
+
+| first answer                                        | before | after | held out, before | after |
+| --------------------------------------------------- | -----: | ----: | ---------------: | ----: |
+| found: the figure, with every part                  |    146 |   151 |               29 |    29 |
+| found, but another figure came first                |     10 |    10 |               13 |    13 |
+| drawn, but without a part the explanation points at |      5 |     5 |                2 |     2 |
+| not drawn                                           |      7 |     7 |                1 |     1 |

@@ -552,6 +552,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **A bend, 2026-12-18** (#240; notebooks/anatomy.md): `bend` bends the new `knee_hinge` and `elbow_hinge`, each side from its own bones, whole: the kneecap slides round the thigh bone's end on its tendon. The measure finds 146 of 168.
 
+**The muscles that move an elbow, 2026-12-18** (#240; notebooks/anatomy.md): `elbow_muscles` bends with its biceps, brachialis and triceps, each fixed to its bones and holding its volume, so that two shorten and thicken as the third is drawn out. The measure finds 151 of 173.
+
 **Next on #240,** the body's other gaps, the most asked first (the notebook lists them all, with where to look):
 
 - **Conditions of the nerves** beyond sciatica and carpal tunnel syndrome (cubital tunnel, foot drop, a pinched root): their terms are to be checked against their ontologies.

@@ -744,3 +744,123 @@ void suite("a bend", () => {
     }
   });
 });
+
+void suite("the muscles that move an elbow", () => {
+  const { body } = figure("elbow_muscles");
+  const motion = body.motion!;
+  const COUNTS = Array.from({ length: 9 }, (_, i) => i / 4);
+  const FLEXORS = ["biceps_brachii", "brachialis"];
+  const TRICEPS = "triceps_brachii";
+  const dist = (a: Vec, b: Vec) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const loopOf = (key: string, t: number) =>
+    piecesAt(motion, key, t)
+      .flat()
+      .reduce((a, b) => (b.length > a.length ? b : a));
+  /** A muscle's length: half the way round it, its two long sides. */
+  const long = (key: string, t: number) => {
+    const l = loopOf(key, t);
+    return l.reduce((s, p, i) => s + dist(p, l[(i + 1) % l.length]!), 0) / 2;
+  };
+  /** Its breadth, on the whole. */
+  const broad = (key: string, t: number) =>
+    areaOf([loopOf(key, t)]) / long(key, t);
+  /** The points of it that lie lowest or highest at rest, at a count. */
+  const end = (key: string, which: "top" | "low", t: number) => {
+    const rest = loopOf(key, 0).map(([, y]) => y);
+    const y = which === "top" ? Math.min(...rest) : Math.max(...rest);
+    return loopOf(key, t)[rest.indexOf(y)]!;
+  };
+
+  void test("shortens what pulls and draws out what it pulls against, at every step", () => {
+    for (let i = 1; i < COUNTS.length; i++) {
+      const [a, b] = [COUNTS[i - 1]!, COUNTS[i]!];
+      for (const key of FLEXORS) {
+        assert.ok(long(key, b) < long(key, a) - 2, `${key} at ${b}`);
+        assert.ok(broad(key, b) > broad(key, a), `${key} thickens at ${b}`);
+      }
+      assert.ok(long(TRICEPS, b) > long(TRICEPS, a) + 2, `triceps at ${b}`);
+      assert.ok(broad(TRICEPS, b) < broad(TRICEPS, a), `triceps thins at ${b}`);
+    }
+  });
+
+  void test("holds each muscle's volume", () => {
+    // In slices down it, by the points its two sides have at each height at
+    // rest. As deep as it is broad, each slice holds its length by its
+    // breadth twice, the breadth taken square to the muscle's own line.
+    const holds = (key: string, t: number) => {
+      const [rest, now] = [loopOf(key, 0), loopOf(key, t)];
+      const ys = rest.map(([, y]) => y);
+      const [top, low] = [Math.min(...ys), Math.max(...ys)];
+      const slices = Array.from({ length: 30 }, (_, i) => {
+        const y = top + ((low - top) * (i + 2)) / 33;
+        const near = rest
+          .map((p, k) => ({ x: p[0], k, off: Math.abs(p[1] - y) }))
+          .filter(({ off }) => off < 14)
+          .toSorted((a, b) => a.x - b.x);
+        const [a, b] = [now[near[0]!.k]!, now[near.at(-1)!.k]!];
+        return {
+          at: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] as Vec,
+          over: [b[0] - a[0], b[1] - a[1]] as Vec,
+        };
+      });
+      return slices.slice(1).reduce((v, s, i) => {
+        const last = slices[i]!;
+        const [x, y] = [s.at[0] - last.at[0], s.at[1] - last.at[1]];
+        const down = Math.hypot(x, y);
+        const breadth = [s, last].reduce(
+          (w, { over }) => w + Math.abs(over[0] * y - over[1] * x) / down / 2,
+          0,
+        );
+        return v + down * breadth ** 2;
+      }, 0);
+    };
+    for (const key of [...FLEXORS, TRICEPS]) {
+      for (const t of COUNTS) {
+        const share = holds(key, t) / holds(key, 0);
+        assert.ok(Math.abs(share - 1) < 0.05, `${key} at ${t}: ${share}`);
+      }
+    }
+  });
+
+  void test("keeps each fixed to its bones, as they were at rest", () => {
+    const beside = (key: string, p: Vec, t: number) => {
+      const [was, now] = [0, t].map((c) => loopOf(key, c));
+      let at = 0;
+      was!.forEach((q, i) => {
+        if (dist(q, p) < dist(was![at]!, p)) {
+          at = i;
+        }
+      });
+      return now![at]!;
+    };
+    for (const [key, bone] of [
+      ["biceps_brachii", "radius"],
+      ["brachialis", "ulna"],
+      [TRICEPS, "ulna"],
+    ] as const) {
+      const [top, low] = [end(key, "top", 0), end(key, "low", 0)];
+      const rest = dist(low, beside(bone, low, 0));
+      for (const t of COUNTS) {
+        assert.ok(dist(end(key, "top", t), top) < 12, `${key}'s top at ${t}`);
+        const far = dist(end(key, "low", t), beside(bone, low, t));
+        assert.ok(Math.abs(far - rest) < 12, `${key} at ${t}: ${far}, ${rest}`);
+      }
+    }
+  });
+
+  void test("stays in the frame it has at rest", () => {
+    for (const t of COUNTS) {
+      const { nodes, marks } = draw({ figure: "elbow_muscles", bend: t });
+      const { box } = nodes.get("f")!;
+      for (const m of marks.map(markBox)) {
+        assert.ok(
+          m.x0 >= box.x0 - 0.02 &&
+            m.x1 <= box.x1 + 0.02 &&
+            m.y0 >= box.y0 - 0.02 &&
+            m.y1 <= box.y1 + 0.02,
+          `at ${t}`,
+        );
+      }
+    }
+  });
+});
