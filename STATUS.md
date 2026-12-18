@@ -459,13 +459,15 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **A part is offered only if it can be seen, 2026-12-18** (#240; notebooks/anatomy.md): a part whose visible area is under 1/4096 of its picture keeps its key and its drawing and is no longer listed, found or labeled: 610 parts of 56 figures. The measure goes from 123 to 121 of 161 by it, and the notebook names what is lost.
 
+**Where the missing structures could come from, 2026-12-18** (#240; notebooks/anatomy.md): a table of open sources, their licenses and sizes, for the structures no figure can draw yet. Nothing is downloaded. The islet and the skin's drawings come first, by the importer we have; then the tonsils, the thyroid and an ear, as meshes.
+
 **Next on #240,** the body's other gaps, the most asked first (the notebook lists them all, with where to look):
 
 - **Conditions of the nerves** beyond sciatica and carpal tunnel syndrome (cubital tunnel, foot drop, a pinched root): their terms are to be checked against their ontologies.
 - **The sites of 26 conditions** rest on textbook knowledge, not their term's definition (marked `t` in `scripts/conditions.ts`): a clinician should read them.
 - **Lymphatic organs:** BodyParts3D has the thymus and the spleen, both drawn. The Human Reference Atlas lists a lymph node, the palatine tonsils, the thymus and the spleen, not downloaded yet. Neither has the body's lymph vessels or its nodes in place.
-- **Meninges:** BodyParts3D has one mesh, the tentorium cerebelli; the Atlas's catalog lists none.
-- **Ear ossicles and the muscles of mastication:** neither source has a mesh, so they need another source.
+- **Meninges:** BodyParts3D has one mesh, the tentorium cerebelli; the Atlas's catalog lists none, and no open mesh was found elsewhere.
+- **Ear ossicles and the muscles of mastication:** neither source has a mesh. OpenEar (CC BY 4.0) has the ossicles; the muscles still need a source.
 
 **Known:** E2E's MCP job on main twice got no macOS runner for 15 minutes and was cancelled (not a test failure); a rerun passed each time. The census test is flaky under load (once "no explainer of yours is named…"). Callouts and Bubble don't see each other's labels (the lint warns).
 

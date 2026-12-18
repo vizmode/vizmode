@@ -1336,20 +1336,20 @@ Each is a rule over the words of any question:
 
 ### To find a source for
 
-No source on this computer has these. What was here and is a line or a band is laid by landmark now ("the questions no figure answered", below). Where a figure is near one, its `lacks` says so. The sources named are ones known to be openly licensed; none was downloaded, and that each holds the structure, in a form the pipeline can take, is to be checked.
+No source on this computer has these. Where each could come from was looked up since: "where the missing structures could come from", below. What was here and is a line or a band is laid by landmark now ("the questions no figure answered", below). Where a figure is near one, its `lacks` says so.
 
-| missing                                                  | asked for by                                              | where to look                                                                         |
-| -------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| the inner and middle ear, the eardrum                    | how we hear, ear infections                               | Z-Anatomy; OpenStax Anatomy and Physiology (CC BY 4.0, flat pictures)                  |
-| the skin's layers                                        | the layers of the skin                                    | the Human Reference Atlas's skin organ and its skin tissue units (CC BY 4.0)          |
-| the lymph nodes, the tonsils                             | where they are                                            | the Atlas's lymph node and palatine tonsil (CC BY 4.0), each alone, not in place      |
-| a tooth's inside, the wisdom teeth                       | root canals, wisdom teeth                                 | OpenStax                                                                              |
-| the thyroid and parotid glands                           | where they are                                            | Z-Anatomy                                                                             |
-| the sinuses, the meninges, the pleura                    | sinusitis, the brain's coverings, a collapsed lung        | Z-Anatomy                                                                             |
-| a neuron and its synapse                                 | how nerves carry signals                                  | OpenStax; or drawn as a diagram, as it is no one's anatomy                            |
-| the rectus abdominis                                     | the abs                                                   | Z-Anatomy                                                                             |
-| the shoulder's capsule                                   | frozen shoulder                                           | Z-Anatomy                                                                             |
-| the pancreas's islets, the anal canal                    | insulin, hemorrhoids                                      | the Atlas's pancreas tissue units for the islet (CC BY 4.0); none known for the canal |
+| missing                                                  | asked for by                                              |
+| -------------------------------------------------------- | --------------------------------------------------------- |
+| the inner and middle ear, the eardrum                    | how we hear, ear infections                               |
+| the skin's layers                                        | the layers of the skin                                    |
+| the lymph nodes, the tonsils                             | where they are                                            |
+| a tooth's inside, the wisdom teeth                       | root canals, wisdom teeth                                 |
+| the thyroid and parotid glands                           | where they are                                            |
+| the sinuses, the meninges, the pleura                    | sinusitis, the brain's coverings, a collapsed lung        |
+| a neuron and its synapse                                 | how nerves carry signals                                  |
+| the rectus abdominis                                     | the abs                                                   |
+| the shoulder's capsule                                   | frozen shoulder                                           |
+| the pancreas's islets, the anal canal                    | insulin, hemorrhoids                                      |
 
 The nerves came first: four questions about pain point at one, and no figure here could. They are laid by landmark now ("the nerves, laid by landmark", below). Z-Anatomy's would be modeled, at the price of its terms.
 
@@ -1623,3 +1623,40 @@ So the measure is 121 found, 21 with another first, 11 without a part and 8 not 
 **Twenty structures are offered by no figure now,** where before each was offered only as a sliver: the tailbone as a part of its own (`female_reproductive`, 0.67), the pubococcygeus, the two commissures of the brain, the ciliary ganglion, the perineal muscles, the transversus thoracis, six small muscles of the back and neck, three of the foot, and four small vessels. Each wants a figure from the side it can be seen, and that is the list to draw next from what we have.
 
 **The forearm's labels.** `forearm_muscles` offers 38 parts now, not 47, and all 38 fit with no fault, 2 wide at a text size of 0.26, by the everyday half of each name. `forearm_muscles_back` offers 44, not 49, and they don't: at best, at 0.22, two leaders still cross. It is named by its muscles and three long bones, as before.
+
+## 2026-12-18: where the missing structures could come from (#240)
+
+Read from the sources' own pages on 2026-12-18; nothing was downloaded, so what a file holds is what its page says, and the first step with any of them is to open it. A source may be used if its license allows a story to be shared and sold and asks only for credit: CC BY, CC0 or the public domain. ShareAlike, NonCommercial and NoDerivatives are not (PLAN.md). Sizes are as the page gives them, "not given" where it doesn't.
+
+| structure | source | license, and whether we may use it | file and size | what it would give |
+| --- | --- | --- | --- | --- |
+| the tonsils | [Human Reference Atlas, palatine tonsils](https://3d.nih.gov/entries/3DPX-021012) (3DPX-021011 and 021012, male; 020981 and 020982, female) | CC BY 4.0: yes | `3d-vh-m-palatine-tonsil-l.glb` and `-r.glb`, 0.9 and 0.7 MB in an earlier release | two meshes of the Visible Human, whose other organs we have. The pharynx and tongue round them are BodyParts3D's, so they need fitting to it |
+| the lymph nodes | [Human Reference Atlas, lymph node](https://3d.nih.gov/entries/3DPX-020975) | CC BY 4.0: yes | `3d-nih-m-lymph-node.glb`, not given | one node, out of place: what a node is, not where they are. Its inside isn't listed |
+| | [LyNoS](https://github.com/raidionics/lynos), 15 chest CTs | MIT for the code, none seen for the data: not until its Zenodo record is read | one zip, not given | enlarged nodes of patients, in the chest only. For where nodes are, nothing open was found: laying groups along the vessels they follow, by texts, is the likelier way |
+| the thyroid | [Thyroid meshes of TotalSegmentator's CTs](https://zenodo.org/records/15100852) | CC BY 4.0: yes | `upload.zip`, 468.7 MB | thyroids as meshes, with each one's size and symmetry to choose by. To fit to our trachea |
+| the parotid | [SAROS](https://www.cancerimagingarchive.net/analysis-result/saros/), labels on 882 patients' CTs | labels CC BY 4.0: yes. The CTs under them vary, some NonCommercial, and aren't needed | labels 87 MB | the parotid, submandibular and thyroid as label volumes, to mesh. Only some slices are labeled, so it may be too coarse |
+| | [PDDCA](https://www.imagenglab.com/newsite/pddca/), 48 head CTs | "public domain" by its own name, and CC BY 3.0 by a [copy's page](https://huggingface.co/datasets/YongchengYAO/PDDCA-Lite): yes, once its description file confirms it | three zips, not given; the copy 1.87 GB | both parotids and submandibulars, every slice, with the jaw to fit them by. The best of the two |
+| the sinuses | [NasalSeg](https://zenodo.org/records/13893419), 130 CTs | CC BY 4.0: yes | `NasalSeg.zip`, 224.0 MB | the nasal cavities, the nasopharynx and both maxillary sinuses, to mesh and cut. Not the frontal, ethmoid or sphenoid |
+| | [TotalSegmentator's](https://github.com/wasserth/TotalSegmentator) `craniofacial_structures` model | Apache 2.0: yes, with a CT we may use | a model to run, no file of sinuses | the frontal and maxillary sinuses. The ethmoid and sphenoid are in nothing open found |
+| the ear, inner and middle, and the eardrum | [OpenEar](https://zenodo.org/records/1473724), 8 temporal bones | CC BY 4.0: yes | `ZETA.zip`, 3.9 GB, the smallest of eight | the two scalae of the cochlea, the three ossicles, the eardrum, the canal, the facial nerve and the bone, as PLY meshes of one ear. It answers both questions. The semicircular canals aren't in its list |
+| | [OpenStax, the structures of the ear](https://commons.wikimedia.org/wiki/File:1404_The_Structures_of_the_Ear.jpg) | CC BY 4.0: yes | JPEG, 1721 by 1063, 652 KB | a picture to check ours against, not one to take apart |
+| the pleura | [PleThora](https://www.cancerimagingarchive.net/analysis-result/plethora/), 402 chest CTs | CC BY 3.0: yes | chest cavities 25.7 MB, effusions 1.6 MB | each chest cavity's whole inside and the fluid in some, as label volumes. The cavity's surface is the parietal pleura, and the lung's is the visceral, so a collapsed lung is what lies between. From patients with lung cancer |
+| the meninges | [OpenStax, the layers](https://commons.wikimedia.org/wiki/File:1316_Meningeal_LayersN.jpg) | CC BY 4.0: yes | JPEG, 949 by 515, 265 KB | a picture to check against. No open mesh of the dura, arachnoid and pia was found |
+| | [SCI head model](https://sci.utah.edu/sci-head-model/) | "free and open to the public", no license named: not until the institute names one | eight-layer NRRD, not given | one head's layers; whether the dura is one isn't said |
+| the skin's layers | Human Reference Atlas, [tissue drawings](https://humanatlas.io/2d-ftu-illustrations) `skin-epidermal-ridge`, `skin-dermal-papilla`, `skin-hair-follicle` | CC BY 4.0: yes | an SVG each, not given (the five we have are 0.5 to 4.5 MB) | the epidermis's cells by kind, the dermis's top, and a hair with its gland and muscle, each keyed, through the importer the nephron came by. Not one block from the surface to the fat |
+| | [OpenStax, the structure of the skin](https://commons.wikimedia.org/wiki/File:501_Structure_of_the_skin.jpg) | CC BY 3.0: yes | JPEG, 1200 by 941, 652 KB | that block, as a picture to check against |
+| the pancreas's islets | Human Reference Atlas, tissue drawing `pancreas-endocrine-pancreas` | CC BY 4.0: yes | `2d-ftu-pancreas-endocrine-pancreas.svg`, not given | one islet, its A, B, D and PP cells and capillaries keyed. The same importer: the least work of all |
+| a tooth's inside | [SciDraw, a human molar](https://zenodo.org/records/3926424) | CC BY 4.0: yes | SVG, 26.6 kB | a molar cut open, as a drawing to key part by part, if its layers are separate shapes |
+| | ToothFairy3, a grand-challenge.org set | CC BY-NC-SA: no | behind a sign-up | each tooth's pulp in a jaw |
+| the wisdom teeth | [STS-Tooth](https://zenodo.org/records/10597292), jaw scans | CC BY 4.0: yes | 15 parts, 31.8 GB, needed whole | labels of 32 permanent teeth by a copy's page; the record doesn't say the third molars are among them |
+| | [Open-Full-Jaw](https://github.com/diku-dk/Open-Full-Jaw), 17 patients | CC BY-NC-SA 4.0: no | not given | meshes of jaws, three patients' with a wisdom tooth impacted or half out |
+| | TotalSegmentator's `teeth` model | Apache 2.0: yes, with a scan we may use | a model to run | each tooth by its number |
+| the rectus abdominis | TotalSegmentator's `abdominal_muscles` model | Apache 2.0: yes, with a CT we may use | a model to run; its CTs are [CC BY 4.0, 23.6 GB](https://zenodo.org/records/10047292), or [102 of them, 3.2 GB](https://zenodo.org/records/10047263) | the muscle between the levels of the fourth thoracic and the fourth lumbar vertebra, so not its lower end. No labels to download were found |
+| the anal canal | [Wu and others, 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4549266/), the Chinese Visible Human | CC BY: yes | a PDF with the model in it is named, and no file of it listed; section pictures 15.1 MB | the sphincters and the muscles round them in 47 pieces, if the model can be had from the PDF or its authors. Not the lining or its veins, which hemorrhoids are |
+| the shoulder's capsule | none found | | | papers measure it on MRI and share no model. It is a sleeve between two edges, the socket's rim and the humerus's neck, so it could be made from our own bones once a rule for a laid sheet exists |
+| a neuron | [SciDraw, a pyramidal neuron](https://zenodo.org/records/3925905), and [another](https://zenodo.org/records/3926143) | CC BY 4.0: yes | SVG, 28.9 kB the first | an outline of a cell, its dendrites and axon. No synapse, and no myelin |
+| | [NIH BioArt, healthy neuron](https://bioart.niaid.nih.gov/bioart/197) | public domain: yes | none listed when read | the same, in NIH's style |
+
+**Not allowed, for several of these at once.** [Z-Anatomy](https://github.com/Z-Anatomy/Models-of-human-anatomy) has most of them in one body, and is CC BY-SA 4.0 with parts under NonCommercial terms, its inner ear among them. [HaN-Seg's](https://zenodo.org/records/7442914) head and neck organs are CC BY-NC-ND. OpenStax is the safest place to check a drawing, and isn't itself a source: its pictures are flat and in their own style.
+
+**In what order.** The islet and the skin's drawings come by the importer we have. The tonsils, the thyroid and one ear are meshes to fit. The parotid, the maxillary sinuses and the pleura are label volumes, which need a step we don't have, from a volume to a mesh. The rest need a model run on a scan, a drawing of our own, or a source that wasn't found: the meninges, the shoulder's capsule and the nodes in their places.
