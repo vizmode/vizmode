@@ -3606,19 +3606,19 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 564 things a child (196), a school student (220), a biology student (100), a farmer (30) and a pet or plant owner (18) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 570 things a child (198), a school student (222), a biology student (102), a farmer (30) and a pet or plant owner (18) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 98 | 473 |
+| found first, with every part and motion | 98 | 480 |
 | found, but not first | 27 | 36 |
 | drawn, but not found | 18 | 20 |
 | drawn, but without a part or a motion asked of it | 67 | 16 |
-| not drawn | 354 | 19 |
+| not drawn | 360 | 18 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 473.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 480.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
@@ -3710,7 +3710,7 @@ Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach 
 | A small round body, all one piece | tick | 1 |
 | Quadruped's parts: antlers, a flat tail, spines and a ball to roll in, digging hands, hanging by the claws | deer, beaver, hedgehog, mole, sloth; a sea otter on its back | 6 |
 | A flat worm's form | tapeworm, planarian | 2 |
-| Jointed plates that roll up; a soft body in a borrowed shell; a jointed body under three lobes; a coiled shell with arms; a winged reptile; eight stubby legs | pill bug, hermit crab, trilobite, ammonite, Pteranodon, tardigrade | 6 |
+| Jointed plates that roll up; a soft body in a borrowed shell; a jointed body under three lobes; a coiled shell with arms; a winged reptile | pill bug, hermit crab, trilobite, ammonite, Pteranodon | 5 |
 | A pearl in an oyster's mantle; a lizard whose tail comes off | pearl oyster; a gecko | 2 |
 
 **Drawn, and still without what is asked:** a hen laying; a pigeon's head held still as it walks; a young sea turtle and a young salmon; an axolotl's leg growing again; the insides of a frog, a bony fish and a squid; a jellyfish's stinging cells and its polyp; DNA copied by PCR and cut by CRISPR; a chromosome's telomeres, and its heterochromatin.
@@ -5408,3 +5408,38 @@ A pufferfish, an anglerfish, a hammerhead, a manta ray and an electric eel were 
 With this the held-out questions of the sections above were opened, and a new blind set took their place ("The blind set", above). Its counts have been read once.
 
 **Left out.** The male anglerfish. A smooth-skinned pufferfish, and what is poisonous in one. The eel curling round its prey, and the weak pulses it feels its way by, which Sachs' organ is for. Prey in any of them. The reef manta.
+
+## 2026-12-18: a water bear, and how it dries (#240 step 7)
+
+`Tardigrade` draws a water bear, from the side and seen through. The species is _Hypsibius exemplaris_, the one most studied. `walk` counts its steps, and `dry` takes it from a drop of water to a tun and back.
+
+**A plan of its own.** It has eight legs, but they are stubs with no joints, so neither `Insect` nor `Arachnid`, whose legs are jointed plates, nor `Myriapod`, whose body is a chain of rings, draws it. Everything in it is placed by how far along the body and how far up it lies, so when the body shortens, what is in it goes with it.
+
+**What chose it.** "Tardigrade" was in the measure and not drawn. Three questions were added to it before it was drawn. Three more were held out, read once when it was done, and then opened with the rest.
+
+**What people get wrong,** and the guide has a story say. It is an animal, neither a microbe nor an insect. It does not live in boiling water or in space: only the dried tun endures them, and it has stopped. An active one dies of a day's heat that a person would walk about in. It doesn't always come back.
+
+**Cited.**
+
+| what | source |
+|---|---|
+| a quarter of a millimeter long; a foot lifts a third of a step after the one behind it, and half a step after the one across; the last pair is down for less of each step | Anderson and others 2024 |
+| walks about half its length in a second | Nirody and others 2021 |
+| a tun is 101 micrometers long, from 164, with folds in its skin | Richaud and others 2020 |
+| it shortens, and its legs and the skin between its segments fold in; dried to a tenth water or less; lives through slow drying, over three days, and seldom through fast; crawls within a day of being wetted | Poprawa and others 2022 |
+| of another species, half die in a day at 37.1 degrees Celsius active, and at 63.1 dried | Neves and others 2020 |
+| stylets, a pharynx that pumps, salivary glands; a gut, and one ovary above it; a brain with two eyespots, and a nerve cord with a knot for each pair of legs | Wikipedia, "Tardigrade"; the Animal Diversity Web |
+
+Four of its first six feet are down at any time, as measured, and a planted foot goes back as fast as the body goes on. Tests hold both, and the tun's length.
+
+_Judged, with no source read:_ how far a step carries it, 0.18 of its length; how long the last pair is down; the order of drying, with the drop gone before it is done; the shape and height of a tun; where its organs lie in one; how many eggs and storage cells; and every color, for it is nearly clear, but the gut, green with the algae it is fed.
+
+**Simplified:** one eyespot of the two shows, from the side. Its claws are drawn as four to a leg, alike. Its muscles, and the tubules where its gut ends, are left out.
+
+**What read wrong, and the fix.**
+
+- _Its eye was white in the light theme,_ as its colors turned with the theme. They are true colors now.
+- _Its legs were pale slabs over its gut._ They join lower, and have an edge.
+- _"Nerve cord" pointed at a leg,_ which covers the cord there. It points between two.
+
+**Measured.** All four are found first, and so were the three held out. The blind set's counts are as they were, at their second reading. "Animals that hibernate" found it first too, by a word given to its drying. A tun does not hibernate, so the word was taken away and the answer is as it was. "Bears" now lists it, after the three that are.

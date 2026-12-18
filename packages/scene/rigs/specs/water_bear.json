@@ -1,0 +1,64 @@
+{
+  "name": "water_bear",
+  "title": "Water bear (tardigrade)",
+  "plan": "Tardigrade",
+  "build": {},
+  "terms": {
+    "common": ["water bear", "tardigrade", "moss piglet"],
+    "scientific": ["Hypsibius exemplaris"],
+    "ncbitaxon": ["NCBITaxon:2072580"]
+  },
+  "sources": [
+    "wikipedia",
+    "adw",
+    "anderson_2024",
+    "nirody_2021",
+    "richaud_2020",
+    "poprawa_2022",
+    "neves_2020"
+  ],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Tardigrade",
+      "facts": "a short plump body with four pairs of hollow unjointed legs, each ending in claws; a pair of stylets pierces the prey and the muscles of the pharynx pump its fluids into the gut; a brain above the throat with two eyespots in it, and a ventral nerve cord with a pair of ganglia for each pair of legs; a single gonad above the gut; mostly about half a millimeter long; the tun, its legs drawn in, where no metabolic activity takes place; not extremophiles, for they endure extremes and are not adapted to live in them; dried ones carried into space survived its vacuum, and few the sun's ultraviolet as well"
+    },
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Tardigrada/",
+      "facts": "a muscular sucking pharynx flanked by salivary glands, a large midgut, a short hindgut, a lobed brain over the throat, two eyespots often present; a single gonad above the gut"
+    },
+    {
+      "source": "anderson_2024",
+      "url": "https://doi.org/10.1371/journal.pone.0310738",
+      "facts": "Hypsibius exemplaris 252 micrometers long on average; a foot lifts a third of a step after the one behind it and half a step after the one across, two of the first six feet in the air at a time; the last pair also steps, with shorter stances and longer swings"
+    },
+    {
+      "source": "nirody_2021",
+      "url": "https://doi.org/10.1073/pnas.2107289118",
+      "facts": "it walks at 163 micrometers a second on average, about half its length, stepping as insects do"
+    },
+    {
+      "source": "richaud_2020",
+      "url": "https://doi.org/10.1038/s41598-020-61165-1",
+      "facts": "dried for six days: 164 micrometers long before and 101 as a tun, 38 percent shorter, with folds in the cuticle that the wet animal has not"
+    },
+    {
+      "source": "poprawa_2022",
+      "url": "https://doi.org/10.1371/journal.pone.0261485",
+      "facts": "the body contracts along its length and the legs and the cuticle between the segments fold in; dried to 10 percent water or less; it lives through drying slowly, over three days, and few live through drying fast; crawling again within a day of being wetted"
+    },
+    {
+      "source": "neves_2020",
+      "url": "https://doi.org/10.1038/s41598-019-56965-z",
+      "facts": "of another water bear, half the active ones die in a day at 37.1 degrees Celsius, and half the dried ones in a day at 63.1, or in an hour at 82.7"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Tardigrade with its legs, claws, gut, pharynx, stylets, glands, ovary, brain, eyespot, nerve cord and storage cells labeled, walking through a step, drying to a tun in quarters, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

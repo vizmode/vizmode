@@ -118,6 +118,7 @@ import { Bivalve } from "./bivalve.ts";
 import { Echinoderm } from "./echinoderm.ts";
 import { Bat } from "./bat.ts";
 import { Myriapod } from "./myriapod.ts";
+import { Tardigrade } from "./tardigrade.ts";
 import { Marsupial } from "./marsupial.ts";
 import { Pinniped } from "./pinniped.ts";
 import { Syngnathid } from "./syngnathid.ts";
@@ -5042,6 +5043,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Bat", Bat],
   ["Salamander", Salamander],
   ["Myriapod", Myriapod],
+  ["Tardigrade", Tardigrade],
   ["Marsupial", Marsupial],
   ["Pinniped", Pinniped],
   ["Syngnathid", Syngnathid],

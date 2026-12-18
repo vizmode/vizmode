@@ -1767,6 +1767,22 @@ export const QUESTIONS: readonly Question[] = [
     "chloroplasts",
   ),
   q("child", "microbes", "tardigrade", "water_bear", "claws legs"),
+  q("child", "microbes", "what is a water bear", "water_bear", "legs claws"),
+  q(
+    "school",
+    "microbes",
+    "how do tardigrades survive in space",
+    "water_bear",
+    "body legs",
+    "dry",
+  ),
+  q(
+    "biology",
+    "microbes",
+    "tardigrade anatomy",
+    "water_bear",
+    "pharynx stylets midgut ovary brain",
+  ),
 
   // ----- Viruses
   q(
@@ -3388,6 +3404,17 @@ export const QUESTIONS: readonly Question[] = [
     "chloroplasts",
     "swim",
   ),
+  // ----- An animal smaller than a grain of sand, written before it was drawn
+  q(
+    "child",
+    "microbes",
+    "how does a moss piglet walk",
+    "water_bear",
+    "legs",
+    "walk",
+  ),
+  q("biology", "microbes", "cryptobiosis", "water_bear", "body", "dry"),
+  q("school", "microbes", "is a tardigrade an insect", "water_bear", "legs"),
   // ----- A cow's stomachs, written before they were drawn
   q(
     "farmer",

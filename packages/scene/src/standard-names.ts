@@ -86,6 +86,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "Bat",
   "Salamander",
   "Myriapod",
+  "Tardigrade",
   "Marsupial",
   "Pinniped",
   "Syngnathid",

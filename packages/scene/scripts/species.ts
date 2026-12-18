@@ -366,6 +366,13 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     collum: "collum",
     telson: "telson",
   },
+  Tardigrade: {
+    mouth: "mouth",
+    head: "head",
+    back: "middle of the back",
+    tail: "rear end",
+    foot: "a front foot",
+  },
   Salamander: {
     nose: "snout",
     mouth: "mouth",
@@ -655,6 +662,7 @@ const VIEWS: Readonly<
   Echinoderm: ["top", "lateral", "section"],
   Bat: ["top", "lateral", "front"],
   Myriapod: ["top", "lateral"],
+  Tardigrade: ["lateral"],
   Marsupial: ["lateral"],
   Pinniped: ["lateral", "dorsal"],
   Syngnathid: ["lateral"],

@@ -367,10 +367,14 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "insects",
-    when: "insects, spiders, scorpions, centipedes and millipedes from their build as jointed plates and rings, walking in their waves of steps, whose bodies show how they feel",
-    holds: "insects, spiders, scorpions, centipedes",
-    sections: ["SIX LEGS AND EIGHT", "CENTIPEDES AND MILLIPEDES"],
-    components: ["Insect", "Arachnid", "Myriapod"],
+    when: "insects, spiders, scorpions, centipedes and millipedes from their build as jointed plates and rings, walking in their waves of steps, whose bodies show how they feel; a water bear (tardigrade), walking, drying into a tun and coming back",
+    holds: "insects, spiders, centipedes, water bears",
+    sections: [
+      "SIX LEGS AND EIGHT",
+      "CENTIPEDES AND MILLIPEDES",
+      "WATER BEARS",
+    ],
+    components: ["Insect", "Arachnid", "Myriapod", "Tardigrade"],
   },
   {
     name: "amphibians",
@@ -1561,6 +1565,7 @@ PITFALLS
       "Bat",
       "Salamander",
       "Myriapod",
+      "Tardigrade",
       "Marsupial",
       "Pinniped",
       "Syngnathid",
@@ -1766,6 +1771,17 @@ Myriapod draws a centipede or a millipede ("form"), a chain of rings on many leg
   {"animate": "w", "from": 0, "to": 3, "at": "walks", "over": "line", "ease": "linear"}
   {"set": "mill", "props": {"mood": "coiled", "crawl": null}, "at": "threat"}
 Parts: "mill.head", "mill.antennae", "mill.eyes", "mill.body", "mill.rings", "mill.collum", "mill.telson", "mill.legs"; a centipede's "forcipules", "tergites", "ultimateLegs"; from the side, the far legs "legsFar".
+
+WATER BEARS
+Tardigrade draws a water bear from the side and seen through, as under a microscope: its gut with the algae it ate, the two stylets that pierce a cell and the pharynx that sucks it out, its brain, its eyespot, its nerve cord and its eggs. It is a quarter of a millimeter long, so thousands live unseen in damp moss. It is an animal, not a microbe and not an insect: it has eight legs, no joints in them, and claws on each.
+"walk" counts steps, each foot lifting after the one behind it, and one step carries it 0.18 of its length; it walks in place, so move it along as it goes.
+"dry" goes from an animal in a drop of water, 0, to the dried tun it becomes, 1, and back to 0 as it is wetted again. It shortens by 38 percent, as measured, and its legs and the skin between its segments fold in; "mood": "tun" is one already dried. Give it whole steps, or none, as it dries:
+  {"add": {"id": "bear", "use": "Tardigrade", "props": {"asset": "water_bear", "walk": {"$": "w"}, "dry": {"$": "d"}}}}
+  {"animate": "w", "from": 0, "to": 2, "at": "walks", "over": "line", "ease": "linear"}
+  {"animate": "d", "from": 0, "to": 1, "at": "dries", "over": "line"}
+  {"animate": "d", "from": 1, "to": 0, "at": "rain", "over": "line"}
+Say what people get wrong. It is not at home in boiling water, ice or space: it lives in water, and half of one kind die in a day at 37 degrees Celsius. What endures is the tun, and the tun is not living through it, it has stopped. Nor does every one come back, and few do that dried fast. Real drying takes days and waking takes up to one, so never give the drawing's pace as theirs. How its water leaves and how its organs lie in the tun are judged; its colors are to tell its parts apart, for it is nearly clear.
+Parts: "bear.legs", "bear.claws", "bear.body", "bear.midgut", "bear.pharynx", "bear.stylets", "bear.glands", "bear.ovary", "bear.brain", "bear.eye", "bear.nerveCord", "bear.storageCells", "bear.folds"; with "dry", "bear.water".
 
 FROGS AND TOADS
 Anuran draws a frog or a toad from its parts, from either view: a short stiff body hinged at the hips, the hind legs folded in a Z beneath it, eyes on top of the head, an eardrum, a "vocalSac" (none, throat or pair), webbed or padded toes, smooth or warty skin and its markings. "hop" counts jumps, the hind legs unfolding and folding again, "swim" counts kicks, "call" counts calls, the sac swelling, and "shoot" counts shots of the tongue at a fly; its "mood" (calm, alert, calling, defensive, swimming) sits it up, fills its sac, or puffs it up with its hindquarters raised. "stage" (egg, tadpole, hindlegs, froglet, adult, or a number 0 to 4) draws its life cycle: set it from one stage to the next, or animate it, and what lies between is metamorphosis, the gills gone, the legs grown and the tail absorbed:

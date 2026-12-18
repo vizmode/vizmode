@@ -82,7 +82,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -693,6 +693,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "legColor",
     "antennaColor",
   ],
+  Tardigrade: ["colors"],
   Salamander: [
     "fin",
     "wavy",
@@ -1938,6 +1939,24 @@ export const PLAN_PARTS: Readonly<
     ["ultimateLegs", "last legs"],
     ["ultimateLegsFar", "far last legs"],
     ["telson", "telson"],
+  ],
+  Tardigrade: [
+    ["legs", "stubby legs (four pairs)"],
+    ["legsFar", "far legs"],
+    ["claws", "claws"],
+    ["body", "body, in a tough skin (cuticle)"],
+    ["pharynx", "pharynx and mouth tube"],
+    ["stylets", "stylets"],
+    ["glands", "salivary glands"],
+    ["midgut", "midgut"],
+    ["ovary", "ovary, with eggs"],
+    ["brain", "brain"],
+    ["eye", "eyespot"],
+    ["nerveCord", "nerve cord"],
+    ["storageCells", "storage cells"],
+    ["folds", "folds in its skin"],
+    ["water", "water"],
+    ["ground", "ground"],
   ],
   Salamander: [
     ["head", "head"],
@@ -3515,6 +3534,7 @@ export const PLAN_SHOWS: Readonly<
   Gastropod: [{ view: "aperture" }, { section: "along" }],
   Bivalve: [{ section: "open" }],
   Myriapod: [{ view: "side" }],
+  Tardigrade: [{ dry: 0 }, { dry: 1 }],
   Marsupial: [
     { sex: "female", joey: 2, section: true },
     { sex: "female", joey: 4 },

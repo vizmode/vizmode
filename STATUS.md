@@ -428,7 +428,7 @@ The other eight species still run in the long trot or pace they had.
 - `scene_library` says what is known of a species and what is inferred, in `notes`, and that birds are the living dinosaurs. The extinct species that were here say it too.
 - Not drawn: Archaeopteryx and Diplodocus.
 
-**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 564 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 473 find the right species first with every part and motion asked of it, from 98; 19 ask for something not drawn, from 354. On 60 questions nobody who draws or tunes has seen, in a file of their own, it is 35, from 13.
+**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 570 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 480 find the right species first with every part and motion asked of it, from 98; 18 ask for something not drawn, from 360. On 60 questions nobody who draws or tunes has seen, in a file of their own, it is 35, from 13.
 - Each four-legged species walks in the true order of its feet, the fore after the hind of its own side, with its own timing (`walks`). Older versions keep the walk they had.
 - 26 species are new, among them the panda, the parrot, the peacock and the bumblebee, and four that are extinct, which say what is known and what is inferred.
 - A furry insect has a pile of hair over its body, a tail can be a plume, an animal with paws sits up to eat (pose `upright`), and a pale belly narrows away behind the legs.
@@ -574,6 +574,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 **Neither plant nor animal, 2026-12-18** (#240 step 7; notebooks/assets.md): Euglena, on a new form of `Cell`, `flagellate`. One count, `dark`, takes it from light, where it makes its food, to days without, where its chloroplasts shrink and it takes food in. The guide is figures/cells.
 
 **A virus like a bullet, 2026-12-18** (#240 step 7; notebooks/assets.md): the rabies virus, on a fifth form of `Virus`, `bullet`: an envelope with spikes on all but its flat end, and its RNA and protein in one coil inside, cut open or whole. It refuses `infect`. The guide, figures/viruses, gives the heights that set the eight viruses side by side at their true sizes. Ebola is not drawn.
+
+**A water bear, and how it dries, 2026-12-18** (#240 step 7; notebooks/assets.md): `Tardigrade`, a plan of its own, and `water_bear` on it, seen through. `walk` counts steps, in the order measured, and `dry` takes it from a drop of water to a tun, 38% shorter with its legs in, and back. The guide is figures/insects, and says what people get wrong about what it survives.
 
 **Where the missing structures could come from, 2026-12-18** (#240; notebooks/anatomy.md): a table of open sources, their licenses and sizes, for the structures no figure can draw yet. Nothing is downloaded. The islet and the skin's drawings come first, by the importer we have; then the tonsils, the thyroid and an ear, as meshes.
 

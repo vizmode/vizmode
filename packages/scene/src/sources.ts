@@ -1757,6 +1757,51 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "British centipedes' and millipedes' size, color and marks",
   },
+  anderson_2024: {
+    id: "anderson_2024",
+    title:
+      "Comparative analysis of tardigrade locomotion across life stage, species, and disulfiram treatment",
+    by: "Anderson, Houck, Conklin and others, PLoS ONE 19(9), 2024",
+    url: "https://doi.org/10.1371/journal.pone.0310738",
+    license: "facts cited",
+    note: "the order a water bear's feet step in",
+  },
+  nirody_2021: {
+    id: "nirody_2021",
+    title:
+      "Tardigrades exhibit robust interlimb coordination across walking speeds and terrains",
+    by: "Nirody, Duran, Johnston and Cohen, Proceedings of the National Academy of Sciences 118(35), 2021",
+    url: "https://doi.org/10.1073/pnas.2107289118",
+    license: "facts cited",
+    note: "how fast a water bear walks",
+  },
+  richaud_2020: {
+    id: "richaud_2020",
+    title:
+      "Ultrastructural analysis of the dehydrated tardigrade Hypsibius exemplaris unveils an anhydrobiotic-specific architecture",
+    by: "Richaud, Le Goff, Cazevielle and others, Scientific Reports 10, 4324, 2020",
+    url: "https://doi.org/10.1038/s41598-020-61165-1",
+    license: "facts cited",
+    note: "how much shorter a tun is, and the folds in its skin",
+  },
+  poprawa_2022: {
+    id: "poprawa_2022",
+    title:
+      "Verification of Hypsibius exemplaris Gąsiorek et al., 2018 (Eutardigrada; Hypsibiidae) application in anhydrobiosis research",
+    by: "Poprawa, Bartylak, Kulpla and others, PLoS ONE 17(3), 2022",
+    url: "https://doi.org/10.1371/journal.pone.0261485",
+    license: "facts cited",
+    note: "what a water bear does as it dries, how slowly it must, and that it crawls again once wet",
+  },
+  neves_2020: {
+    id: "neves_2020",
+    title:
+      "Thermotolerance experiments on active and desiccated states of Ramazzottius varieornatus emphasize that tardigrades are sensitive to high temperatures",
+    by: "Neves, Hvidepil, Sørensen-Hygum, Stuart and Møbjerg, Scientific Reports 10, 94, 2020",
+    url: "https://doi.org/10.1038/s41598-019-56965-z",
+    license: "facts cited",
+    note: "the heat an active water bear and a dried one can bear",
+  },
   yasui_2017: {
     id: "yasui_2017",
     title:

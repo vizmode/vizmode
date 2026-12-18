@@ -244,6 +244,14 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     { set: { crawl: 0.3 }, words: `${WALK} crawl crawling` },
     { set: { coil: 1 }, words: "coil coiling curling" },
   ],
+  Tardigrade: [
+    { set: { walk: 0.3 }, words: WALK },
+    {
+      set: { dry: 1 },
+      words:
+        "dry dries drying desiccate desiccation shrivel tun survive survives surviving revive cryptobiosis anhydrobiosis",
+    },
+  ],
   Marsupial: [
     {
       set: { hop: 0.5, mood: "hopping" },

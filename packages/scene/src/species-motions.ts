@@ -158,6 +158,13 @@ export const MOTION_WORDS: Readonly<
     ["crawl", "walk walking gait crawl crawling"],
     ["coil", "coil coiling curling"],
   ],
+  Tardigrade: [
+    ["walk", "walk walking gait"],
+    [
+      "dry",
+      "dry dries drying desiccate desiccation shrivel tun survive survives surviving revive cryptobiosis anhydrobiosis",
+    ],
+  ],
   Marsupial: [
     ["hop", "hop hopping jump jumping leap leaping"],
     ["walk", "walk walking gait"],
@@ -677,6 +684,7 @@ export const SPECIES_MOTIONS: Readonly<
   velociraptor: ["Dinosaur", 0],
   venus_flytrap: ["Plant", 0, 1, 2, 4],
   walrus: ["Pinniped", 0, 2],
+  water_bear: ["Tardigrade", 0, 1],
   western_diamondback_rattlesnake: ["Serpent", 0, 1, 2, 3, 4],
   western_gorilla: ["Primate", 0, 1, 2, 3],
   western_honey_bee: ["Insect", 0, 1, 2, 3],

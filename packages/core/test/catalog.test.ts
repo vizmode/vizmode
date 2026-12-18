@@ -2035,10 +2035,12 @@ void suite("the catalog", () => {
     ] as const) {
       assert.deepEqual(await found(query), [name], query);
     }
+    // The last is no bear, but is called one.
     assert.deepEqual(await found("bears"), [
       "brown_bear",
       "giant_panda",
       "polar_bear",
+      "water_bear",
     ]);
     assert.deepEqual(await found("tunas"), ["atlantic_bluefin_tuna"]);
     assert.deepEqual(await found("mosquitoes"), ["yellow_fever_mosquito"]);
