@@ -13,11 +13,10 @@ import { painted, toned } from "./anatomy.ts";
 import type { Placed } from "./arthropod.ts";
 import { onPlate, radiiAt } from "./arthropod.ts";
 import { hull } from "./chelonian.ts";
-import { formatColor, parseColor, withAlpha } from "./color.ts";
 import type { Element } from "./draw.ts";
 import { circle, group, mix, path, polygon } from "./draw.ts";
 import type { Vec } from "./geometry.ts";
-import { radial } from "./gradient.ts";
+import { fading, radial } from "./gradient.ts";
 import { clamp, cycle, lerp, smoothstep } from "./kit.ts";
 import * as libm from "./libm.ts";
 import * as P from "./path.ts";
@@ -234,22 +233,6 @@ export const lanternColor = (l: Lantern, glow: number): string =>
 
 /** How far a lantern's light is drawn, over the body's length. */
 export const HALO = 0.34;
-
-/**
- * Light fading to nothing with distance, as a gradient's stops: most of
- * it close by, and no edge where it ends.
- */
-export const fading = (
-  color: string,
-  strength: number,
-): readonly (readonly [number, string])[] => {
-  const c = parseColor(color);
-  return Array.from({ length: 9 }, (_, i) => {
-    const t = i / 8;
-    const left = (1 - t) * (1 - t);
-    return [t, formatColor(withAlpha(c, strength * left))] as const;
-  });
-};
 
 /** The light round a lantern, over the dark of the body and round it. */
 export function drawLight(

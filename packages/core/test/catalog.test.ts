@@ -1810,42 +1810,70 @@ void suite("the catalog", () => {
       (await both.search("hippocampus", { limit: 3 })).map((c) => c.name),
       ["brain_deep", "brain_deep_top", "lined_seahorse"],
     );
-    // Fish, by the ranks NCBI gives them, sharks and bony fish alike,
-    // seahorses among them.
+    // Fish, by the ranks NCBI gives them, seahorses among them: as many
+    // as one answer holds, and nothing else before them. There are more
+    // than that now; the cartilaginous ones are asked for just below.
+    const fish = (await both.search("fish", { limit: 12 })).map((c) => c.name);
+    assert.equal(fish.length, 12);
+    const all = [
+      "atlantic_bluefin_tuna",
+      "atlantic_salmon",
+      "clownfish",
+      "electric_eel",
+      "european_plaice",
+      "giant_oceanic_manta_ray",
+      "goldfish",
+      "great_white_shark",
+      "humpback_anglerfish",
+      "leafy_seadragon",
+      "lined_seahorse",
+      "longspined_porcupinefish",
+      "megalodon",
+      "scalloped_hammerhead",
+      "southern_stingray",
+      "spiny_dogfish",
+      "zebrafish",
+    ];
     assert.deepEqual(
-      (await both.search("fish", { limit: 12 })).map((c) => c.name).sort(),
-      [
-        "atlantic_bluefin_tuna",
-        "atlantic_salmon",
-        "clownfish",
-        "european_plaice",
-        "goldfish",
-        "great_white_shark",
-        "leafy_seadragon",
-        "lined_seahorse",
-        "megalodon",
-        "southern_stingray",
-        "spiny_dogfish",
-        "zebrafish",
-      ],
+      fish.filter((name) => !all.includes(name)),
+      [],
     );
+    assert.ok(fish.includes("lined_seahorse"));
+    for (const name of all) {
+      const asked = `${name.replaceAll("_", " ")} fish`;
+      const [first] = await both.search(asked, { limit: 1 });
+      assert.equal(first?.name, name, asked);
+    }
     assert.deepEqual(await found("sharks"), [
       "great_white_shark",
       "megalodon",
+      "scalloped_hammerhead",
       "spiny_dogfish",
     ]);
     // The cartilaginous fish, the rays by their English name, and a
     // shark's insides by theirs.
-    assert.deepEqual(await found("elasmobranchs"), [
-      "great_white_shark",
-      "megalodon",
+    assert.deepEqual(
+      (await both.search("elasmobranchs", { limit: 6 }))
+        .map((c) => c.name)
+        .sort(),
+      [
+        "giant_oceanic_manta_ray",
+        "great_white_shark",
+        "megalodon",
+        "scalloped_hammerhead",
+        "southern_stingray",
+        "spiny_dogfish",
+      ],
+    );
+    assert.deepEqual(await found("batoids"), [
+      "giant_oceanic_manta_ray",
       "southern_stingray",
-      "spiny_dogfish",
     ]);
-    assert.deepEqual(await found("batoids"), ["southern_stingray"]);
-    assert.equal(
-      (await both.search("skates and rays", { limit: 1 }))[0]?.name,
-      "southern_stingray",
+    assert.deepEqual(
+      (await both.search("skates and rays", { limit: 2 }))
+        .map((c) => c.name)
+        .sort(),
+      ["giant_oceanic_manta_ray", "southern_stingray"],
     );
     assert.deepEqual(await found("stingray"), ["southern_stingray"]);
     assert.deepEqual(await found("dogfish"), ["spiny_dogfish"]);
@@ -1856,10 +1884,16 @@ void suite("the catalog", () => {
       ["great_white_shark", "megalodon", "spiny_dogfish"],
     );
     assert.deepEqual(
-      (await both.search("ampullae of Lorenzini", { limit: 4 }))
+      (await both.search("ampullae of Lorenzini", { limit: 5 }))
         .map((c) => c.name)
         .sort(),
-      ["great_white_shark", "megalodon", "southern_stingray", "spiny_dogfish"],
+      [
+        "great_white_shark",
+        "megalodon",
+        "scalloped_hammerhead",
+        "southern_stingray",
+        "spiny_dogfish",
+      ],
     );
     assert.deepEqual(await found("salmonid"), ["atlantic_salmon"]);
     assert.deepEqual(await found("flatfish"), ["european_plaice"]);

@@ -10,7 +10,7 @@
  */
 
 import type { RGBA } from "./color.ts";
-import { parseColor } from "./color.ts";
+import { formatColor, parseColor, withAlpha } from "./color.ts";
 import type {
   AlongGradient,
   Gradient,
@@ -60,6 +60,22 @@ export function radial(
 export function along(stops: Stops): AlongGradient {
   return { gradient: "along", stops };
 }
+
+/**
+ * Light fading to nothing with distance, as a gradient's stops: most of
+ * it close by, and no edge where it ends.
+ */
+export const fading = (
+  color: string,
+  strength: number,
+): readonly (readonly [number, string])[] => {
+  const c = parseColor(color);
+  return Array.from({ length: 9 }, (_, i) => {
+    const t = i / 8;
+    const left = (1 - t) * (1 - t);
+    return [t, formatColor(withAlpha(c, strength * left))] as const;
+  });
+};
 
 /**
  * A gradient as given, checked and resolved, its points carried to

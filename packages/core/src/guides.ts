@@ -303,7 +303,7 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "fish",
-    when: "fish from their build, whose fins and color show how they feel, a salmon from the egg to the spawning fish, and how gills work",
+    when: "fish from their build, whose fins and color show how they feel, swelling, luring, shocking, a salmon from the egg to the spawning fish, and how gills work",
     holds: "fish, sharks, rays, gills",
     sections: ["FISH", "GILLS"],
     components: ["Fish", "Gill"],
@@ -1712,6 +1712,14 @@ FISH
 Fish draws a fish in profile from its build, as Quadruped draws a four-legged animal (figures/animals): "asset" names a species, and props given beside it change only what they name. Its build is a "body" (fusiform, deep, elongate, or flat for a flatfish seen on its eyed side), a "tail", its fins, where its mouth sits ("mouthAt"), a gill cover or a shark's "gills": "slits" with stiff fins ("rays": false), and its markings; every fin is a part to point at ("fish.dorsalFin", "fish.gillCover", "fish.lateralLine"). "swim" counts tailbeats as "stride" counts steps, and its "mood" (calm, alert, fleeing, feeding) raises or clamps its fins, opens its mouth and flares its gills.
 A fish's life: "stage" runs from 0 to 6, egg, alevin, fry, parr, smolt, adult, spawner, for a species whose "young" are drawn (atlantic_salmon), by name or animated. The eggs lie under gravel in a river; an alevin stays there, living on the yolk it carries; a fry swims up and feeds; a parr has dark bars along its side; a smolt turns silver, for open water, and goes to sea; grown there, it goes back up the river it hatched in, no longer eating, a male's lower jaw hooked, to spawn. Most die of it; a few live to do it again. It turns by degrees, so "swim" it as it changes. None is to scale.
   {"set": "fish", "props": {"stage": "smolt"}, "at": "silver", "over": "line"}
+Some do one thing more, and a species says which:
+- Swelling: "puff", 0 to 1, fills a pufferfish's stomach with water, and the spines that lay flat stand out. It doesn't hold its breath. It keeps room for the ball from the start, so it looks small in its place until then. Part "fish.spines".
+- A lure: a deep-sea angler waits in the dark and lets its light bring prey to its mouth. "jig" counts twitches of it, at rest on whole numbers, "glow" (0 to 1) is how bright it is, and "gulp" or "mouth" opens the jaws. Bacteria in the bulb make the light. Parts "fish.lure", "fish.teeth".
+- A hammer: that shark is seen from above unless "view" is "below" or "side". Below are its mouth and, all over the hammer, the pores that feel the electricity of an animal hidden in sand. Parts "fish.hammer", "fish.eye", "fish.eye2", "fish.ampullae" (below).
+- Wings: a ray that flies beats them, and "swim" counts the beats. Seen from below as its "mouth" opens, the two fins on its head unroll to steer food in. Many think it stings; it has no sting. Parts "fish.cephalicFin", "fish.gillSlits".
+- A shock: "shock" counts pulses, at rest on whole numbers: a signal down the cord by 0.3, the shock at 0.5, the current out at the head and back in at the tail. "section": true shows the three organs that make it, most of the fish's length; "close": "organ" draws five cells of the thousands in place of the fish, sodium going in on the nerve's side and a line above adding up their volts. Both run on the same count, so they can stand side by side. Parts "fish.electricOrgan", "fish.current"; up close, "fish.electrocyte", "fish.sodium", "fish.voltage".
+  {"add": {"id": "fish", "use": "Fish", "props": {"asset": "longspined_porcupinefish", "puff": {"$": "p"}}}}
+  {"animate": "p", "from": 0, "to": 1, "at": "swallows", "over": "line"}
 
 GILLS
 Gill draws how a bony fish breathes, at four sizes: "view" is head (cut level and seen from above, facing left), arch (one gill: a bony arch, its rakers and two rows of filaments), filament (a length of one, with its lamellae) or lamella (the wall of one, with water on one side and blood on the other). Water runs from left to right in all four, and no scale is kept from one to the next.

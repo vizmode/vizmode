@@ -89,6 +89,18 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
   Fish: [
     { set: { swim: 0.3 }, words: SWIM },
     { set: { gulp: 0.3 }, words: `gulp gulping biting ${FEED}` },
+    {
+      set: { puff: 1 },
+      words: "puff puffing inflate inflating swell swelling blow up",
+    },
+    {
+      set: { jig: 0.3 },
+      words: "lure luring glow glowing light bioluminescence",
+    },
+    {
+      set: { shock: 0.5 },
+      words: "shock shocking stun stunning zap electricity electric voltage",
+    },
     { set: { stage: "parr" }, words: "metamorphosis life cycle" },
     { set: { stage: "spawner" }, words: "spawn spawning" },
   ],

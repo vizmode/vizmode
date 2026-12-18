@@ -4,8 +4,9 @@
  * (species-coverage.ts, species-questions.test.ts; notebooks/assets.md, "Measured by what
  * people ask"). Written before any was searched for, and spread over the
  * groups, not over what is drawn. A question stays when nothing answers
- * it: it says what to draw next. The human body has its own
- * (anatomy-questions.ts).
+ * it: it says what to draw next. Those held out from the tuning are in a
+ * file of their own (species-held-out.ts), so that editing these shows
+ * none of them. The human body has its own (anatomy-questions.ts).
  *
  * Each has the species that would answer it, any one of them; the parts
  * an explanation must point at, by key, "|" between keys where species
@@ -36,7 +37,7 @@ export interface Question {
 
 const list = (s: string): string[] => s.split(" ").filter((w) => w !== "");
 
-const q = (
+export const q = (
   by: Asker,
   group: string,
   ask: string,
@@ -883,6 +884,38 @@ export const QUESTIONS: readonly Question[] = [
     "giant_oceanic_manta_ray reef_manta_ray",
     "pectoralFin",
     "swim",
+  ),
+  q(
+    "child",
+    "fish",
+    "how does an anglerfish catch its food",
+    "humpback_anglerfish",
+    "lure teeth mouth",
+    "gulp|mouth",
+  ),
+  q(
+    "child",
+    "fish",
+    "why does a hammerhead shark have a head like that",
+    "scalloped_hammerhead great_hammerhead",
+    "hammer eye ampullae",
+    "view=below",
+  ),
+  q(
+    "biology",
+    "fish",
+    "how electrocytes add up to hundreds of volts",
+    "electric_eel",
+    "electrocyte",
+    "shock",
+  ),
+  q(
+    "child",
+    "fish",
+    "how do manta rays eat",
+    "giant_oceanic_manta_ray reef_manta_ray",
+    "mouth gillSlits cephalicFin",
+    "mouth view=below",
   ),
 
   // ----- Insects
@@ -2867,14 +2900,7 @@ export const QUESTIONS: readonly Question[] = [
     "thylakoids calvinCycle atp nadph",
     "view=chloroplast make",
   ),
-];
-
-/**
- * More, written after the search and the drawings had been worked on from
- * the first list, and not worked on from: they say how far its gain is
- * one on questions nobody looked at.
- */
-export const HELD_OUT: readonly Question[] = [
+  // ----- Held out until they had been read ten times, and open since
   q("owner", "pets", "why does my cat knead", "cat", "legFront"),
   q(
     "owner",
@@ -3790,6 +3816,38 @@ export const HELD_OUT: readonly Question[] = [
     "atlantic_salmon",
     "yolkSac",
     "stage=alevin",
+  ),
+  q(
+    "child",
+    "fish",
+    "why are porcupinefish covered in spikes",
+    "longspined_porcupinefish porcupinefish",
+    "spines",
+    "puff",
+  ),
+  q(
+    "child",
+    "fish",
+    "what is the light on an anglerfish's head for",
+    "humpback_anglerfish",
+    "lure",
+    "jig|glow",
+  ),
+  q(
+    "school",
+    "fish",
+    "where are the electric organs in an electric eel",
+    "electric_eel",
+    "electricOrgan",
+    "shock|section",
+  ),
+  q(
+    "school",
+    "fish",
+    "difference between a manta ray and a stingray",
+    "giant_oceanic_manta_ray reef_manta_ray southern_stingray",
+    "pectoralFin tail",
+    "swim",
   ),
   q(
     "school",

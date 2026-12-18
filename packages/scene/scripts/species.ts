@@ -100,6 +100,7 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     belly: "belly",
     spiracle: "spiracle",
     sting: "sting",
+    lure: "light of the lure",
   },
   Serpent: {
     nose: "tip of the snout",
@@ -620,9 +621,13 @@ const VIEWS: Readonly<
   Fish: (build) =>
     build.body === "disc"
       ? ["top"]
-      : build.gills === "slits"
-        ? ["lateral", "section"]
-        : ["lateral"],
+      : build.hammer === true
+        ? ["top", "lateral"]
+        : build.electric === true
+          ? ["lateral", "section"]
+          : build.gills === "slits"
+            ? ["lateral", "section"]
+            : ["lateral"],
   Serpent: ["lateral", "top"],
   Reptile: (build) =>
     build.head === "crocodile" || build.head === "alligator"

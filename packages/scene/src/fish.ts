@@ -74,6 +74,13 @@ import { suggest } from "./suggest.ts";
 import type { CutFrame } from "./fish-cut.ts";
 import { CUT, sectionOf } from "./fish-cut.ts";
 import { discAbsent, discAnchors, discBounds, drawDisc } from "./fish-disc.ts";
+import {
+  FIELD,
+  ORGAN_BOUNDS,
+  drawCells,
+  drawField,
+  drawOrgans,
+} from "./fish-electric.ts";
 import type { Bed, FishLook, FishYoung } from "./fish-life.ts";
 import {
   FISH_ADULT,
@@ -83,6 +90,21 @@ import {
   gravelAt,
   lookAt,
 } from "./fish-life.ts";
+import type { BodyFrame } from "./fish-parts.ts";
+import {
+  BALL_ARCH,
+  drawBeak,
+  drawCoat,
+  drawHammerEnd,
+  drawLure,
+  ballAt,
+  drawUpright,
+  hammerBox,
+  lureAt,
+  swollen,
+  uprightOf,
+} from "./fish-parts.ts";
+import { drawTop, topAbsent, topAnchors, topBounds } from "./fish-top.ts";
 import * as libm from "./libm.ts";
 import { sharesAt, stageIndex } from "./life-stages.ts";
 
@@ -104,6 +126,7 @@ export const FISH_BODIES = [
   "elongate",
   "flat",
   "disc",
+  "globe",
 ] as const;
 export const FISH_TAILS = [
   "forked",
@@ -111,15 +134,31 @@ export const FISH_TAILS = [
   "truncate",
   "lunate",
   "heterocercal",
+  "none",
 ] as const;
-export const DORSALS = ["single", "double", "long", "notched", "none"] as const;
+export const DORSALS = [
+  "single",
+  "double",
+  "long",
+  "notched",
+  "rear",
+  "none",
+] as const;
 export const ANALS = ["short", "long", "none"] as const;
 /** Where a fish is seen from: the side, or a ray's disc from above or below. */
 export const FISH_VIEWS = ["side", "above", "below"] as const;
 export const PELVICS = ["belly", "chest", "none"] as const;
-export const MOUTHS = ["front", "up", "under"] as const;
+export const MOUTHS = ["front", "up", "under", "upright"] as const;
 export const GILLS = ["cover", "slits"] as const;
-export const FISH_MARKINGS = ["none", "bars", "stripes", "spots"] as const;
+export const FISH_MARKINGS = [
+  "none",
+  "bars",
+  "stripes",
+  "spots",
+  "shoulders",
+] as const;
+/** What is drawn large in place of the fish (fish-electric.ts). */
+export const FISH_CLOSE = ["organ"] as const;
 
 /** A mood: how alert, how much in flight, how much feeding. */
 export interface FishFeeling {
@@ -207,6 +246,17 @@ const SHAPES: Readonly<Record<Profiled, Shape>> = {
     fan: 0.42,
     fall: 0.6,
   },
+  globe: {
+    ratio: 0.66,
+    deepest: 0.4,
+    stalk: 0.26,
+    snout: 0.5,
+    arch: 0.06,
+    head: 0.38,
+    tail: 0.27,
+    fan: 0.42,
+    fall: 0.75,
+  },
 };
 
 /** The body's length, snout to the tail's root, at proportions 1. */
@@ -237,6 +287,21 @@ export interface FishBuild {
   readonly section: boolean;
   /** A spine before each dorsal fin, as a dogfish's. */
   readonly spines: boolean;
+  /** Spines all over it, as a porcupinefish's (fish-parts.ts). */
+  readonly coat: boolean;
+  /** It can fill its stomach with water, and swell to a ball. */
+  readonly puffs: boolean;
+  /** Its teeth grown into two plates. */
+  readonly beak: boolean;
+  /** The color of the light on an anglerfish's lure, where it has one. */
+  readonly lure: string | null;
+  /** A hammerhead's head, seen best from above or below (fish-top.ts). */
+  readonly hammer: boolean;
+  /** A ray that flies on long pointed wings, as a manta does. */
+  readonly winged: boolean;
+  readonly cephalicFins: boolean;
+  /** An electric eel's organs (fish-electric.ts). */
+  readonly electric: boolean;
   /** A ray's venomous spine, on its tail. */
   readonly sting: boolean;
   /** The pores of the ampullae of Lorenzini, on the snout. */
@@ -258,6 +323,14 @@ export interface FishBuild {
   readonly gulp: number;
   readonly open: number | undefined;
   readonly flare: number | undefined;
+  /** How far it has swelled, 0 to 1. */
+  readonly puff: number;
+  /** How bright its lure is, 0 to 1, and how many times it has twitched it. */
+  readonly glow: number;
+  readonly jig: number;
+  /** Shocks, counted. */
+  readonly shock: number;
+  readonly close?: (typeof FISH_CLOSE)[number];
   readonly tilt: number;
   readonly facing: "right" | "left";
   /** What its young look like, for a species that has them. */
@@ -295,6 +368,8 @@ interface Proportions {
   readonly marks: number;
   /** How far along the back a single or first dorsal fin runs. */
   readonly dorsalBase: number;
+  /** How far along the belly a long anal fin runs. */
+  readonly analBase: number;
 }
 
 // ----- The outline ------------------------------------------------------------
@@ -312,6 +387,8 @@ interface Outline {
   readonly lift: number;
   readonly snout: number;
   readonly stalk: number;
+  /** How far it has swelled to a ball, 0 to 1. */
+  readonly puff: number;
 }
 
 function outlineOf(b: FishBuild): Outline {
@@ -329,6 +406,7 @@ function outlineOf(b: FishBuild): Outline {
     D,
     nose: S * 0.56,
     s,
+    puff: b.puff,
     hl: clamp(s.head * b.q.head, 0.08, 0.45),
     lift,
     snout: clamp(s.snout * b.q.snout, 0.25, 1.4),
@@ -336,8 +414,13 @@ function outlineOf(b: FishBuild): Outline {
   };
 }
 
-/** The share of the greatest half-depth at t. */
+/** The share of the greatest half-depth at t, over 1 where it has swelled. */
 function fullness(o: Outline, t: number): number {
+  const rest = fullnessAtRest(o, t);
+  return o.puff === 0 ? rest : swollen(rest * o.D, t, o.S, o.puff) / o.D;
+}
+
+function fullnessAtRest(o: Outline, t: number): number {
   const m = o.s.deepest;
   if (t <= m) {
     const u = 1 - clamp(t / m);
@@ -357,10 +440,13 @@ function rise(o: Outline, t: number): number {
 }
 
 const X = (o: Outline, t: number): number => o.nose - o.S * t;
+/** How much more is above the midline than below: less where it has swelled. */
+const archAt = (o: Outline, t: number): number =>
+  o.puff === 0 ? o.s.arch : lerp(o.s.arch, BALL_ARCH, o.puff * ballAt(t));
 const top = (o: Outline, t: number): number =>
-  rise(o, t) + o.D * (1 + o.s.arch) * fullness(o, t);
+  rise(o, t) + o.D * (1 + archAt(o, t)) * fullness(o, t);
 const bottom = (o: Outline, t: number): number =>
-  rise(o, t) - o.D * (1 - o.s.arch) * fullness(o, t);
+  rise(o, t) - o.D * (1 - archAt(o, t)) * fullness(o, t);
 const mid = (o: Outline, t: number): number => (top(o, t) + bottom(o, t)) / 2;
 
 /** Samples of t, closer together at the snout, where the outline turns. */
@@ -402,6 +488,27 @@ function band(o: Outline, from: number, to: number, t0 = 0, t1 = 1): Vec[] {
       .reverse()
       .map((t): Vec => [X(o, t), at(t, from)]),
   ];
+}
+
+/** The body as the parts in fish-parts.ts and fish-electric.ts see it. */
+function frameOf(o: Outline): BodyFrame {
+  return {
+    S: o.S,
+    D: o.D,
+    at: (t, k) => [
+      X(o, t),
+      k >= 0
+        ? mid(o, t) + k * (top(o, t) - mid(o, t))
+        : mid(o, t) + k * (mid(o, t) - bottom(o, t)),
+    ],
+  };
+}
+
+/** The body's outline as it is drawn: less the lower jaw of an upright mouth. */
+function skinOf(b: FishBuild, o: Outline, open: number): readonly Vec[] {
+  return b.mouthAt === "upright"
+    ? uprightOf(frameOf(o), open).body
+    : bodyPoints(o);
 }
 
 // ----- Curves ---------------------------------------------------------------
@@ -585,6 +692,8 @@ function tailLocal(
   down: number,
 ): Vec[] {
   switch (kind) {
+    case "none":
+      return [];
     case "forked":
       return chain(
         [0.04 * T, up],
@@ -757,6 +866,14 @@ function solve(b: FishBuild) {
           0.12 *
           libm.sin(Math.PI * mo.phase) *
           libm.sin(2 * Math.PI * (2 * mo.phase - u));
+  // A fish with no tail fin swims by its anal fin alone: deeper waves,
+  // and more of them, running back along it.
+  const row5 = (u: number): number =>
+    mo.phase === 0
+      ? 0
+      : 0.3 *
+        libm.sin(Math.PI * mo.phase) *
+        libm.sin(2 * Math.PI * (2 * mo.phase - 5 * u));
   const flat = b.body === "flat";
   // Midline fins, as each kind runs along the back.
   const dorsalH = b.q.dorsal * (0.32 * D + 0.07 * S) * mo.erect;
@@ -861,6 +978,22 @@ function solve(b: FishBuild) {
         ripple,
       ),
     });
+  } else if (b.dorsal === "rear") {
+    // Small and round, far back over the anal fin: a pufferfish's.
+    dorsals.push({
+      key: "dorsalFin",
+      fin: midFin(
+        o,
+        1,
+        0.72,
+        Math.min(0.72 + 0.14 * b.q.dorsalBase, 0.94),
+        dorsalH,
+        ROUND_FIN,
+        rake,
+        9,
+        ripple,
+      ),
+    });
   } else if (b.dorsal === "notched") {
     // Notched: a spiny front and a soft rear, a dip between them.
     dorsals.push({
@@ -912,8 +1045,12 @@ function solve(b: FishBuild) {
         ? midFin(
             o,
             -1,
-            flat ? 0.22 : 0.4,
-            0.96,
+            flat
+              ? 0.22
+              : b.q.analBase === 1
+                ? 0.4
+                : Math.max(0.12, 0.96 - 0.56 * b.q.analBase),
+            b.tail === "none" ? 0.995 : 0.96,
             ((flat ? dorsalH * 0.55 : analH * 0.6) / mo.erect) * mo.erect,
             profile([
               [0, 0],
@@ -923,8 +1060,8 @@ function solve(b: FishBuild) {
               [1, 0.15],
             ]),
             rake * 0.5,
-            rayed ? 26 : 0,
-            (u) => -ripple(u),
+            rayed ? (b.tail === "none" ? 60 : 26) : 0,
+            b.tail === "none" ? row5 : (u) => -ripple(u),
           )
         : midFin(
             o,
@@ -953,9 +1090,10 @@ function solve(b: FishBuild) {
   const squash = Math.max(0.42, libm.cos((1.5 * mo.sweep * Math.PI) / 180));
   const root: Vec = [X(o, 1), 0];
   const placeTail = (v: Vec): Vec => [root[0] + v[0] * squash, v[1]];
-  const tailPts = tailLocal(b.tail, T, H, up, down).map(placeTail);
+  const tailPts =
+    b.tail === "none" ? [] : tailLocal(b.tail, T, H, up, down).map(placeTail);
   const tailRays: [Vec, Vec][] = [];
-  if (rayed) {
+  if (rayed && b.tail !== "none") {
     const n = 9;
     for (let i = 1; i < n; i++) {
       const k = i / n;
@@ -981,7 +1119,7 @@ function solve(b: FishBuild) {
     outline: tailPts,
     free: tailPts,
     rays: tailRays,
-    tip: placeTail(tailTip(b.tail, T, H)),
+    tip: b.tail === "none" ? root : placeTail(tailTip(b.tail, T, H)),
   };
   // Paired fins: the pectoral behind the gill cover, low on the side;
   // the pelvic on the belly.
@@ -1072,17 +1210,34 @@ function eyesOf(r: Solved): { at: Vec; r: number }[] {
       { at: place(o.hl * 0.55, 0.62), r: R * 0.9 },
     ];
   }
+  if (b.hammer) {
+    const { eye, r: round } = hammerEnd(r);
+    return [{ at: eye, r: round }];
+  }
   const t = o.hl * (b.mouthAt === "under" ? 0.42 : 0.36);
-  const k = b.mouthAt === "under" ? 0.12 : 0.32;
+  const k = b.mouthAt === "under" ? 0.12 : b.mouthAt === "upright" ? 0.6 : 0.32;
   const at = place(t, k);
   // An eye never bulges past the outline.
   const room = Math.min(top(o, t) - at[1], at[1] - bottom(o, t)) * 0.7;
   return [{ at, r: Math.min(R, room) }];
 }
 
+/** The near end of a hammerhead's head, seen from the side. */
+const hammerEnd = (r: Solved) =>
+  drawHammerEnd(
+    frameOf(r.o),
+    tonesOf(r.b.colors.back ?? r.b.colors.flank).base,
+    inkOn(r.b.colors.flank),
+    r.b.outline,
+  );
+
 /** The mouth: its front, where it hinges, and the lower jaw's depth. */
 function mouthOf(r: Solved): { front: Vec; hinge: Vec; jaw: number } {
   const { o, b } = r;
+  if (b.mouthAt === "upright") {
+    const u = uprightOf(frameOf(o), r.mo.open);
+    return { front: u.lip, hinge: u.hinge, jaw: 0 };
+  }
   const len = 0.075 * o.S * b.q.mouth * (o.hl / 0.26);
   if (b.mouthAt === "under") {
     const t = ((0.11 * o.hl) / 0.26) * 0.9;
@@ -1160,7 +1315,9 @@ function gillCover(r: Solved): {
         : mid(o, tt) + k * 0.86 * (mid(o, tt) - bottom(o, tt)),
     ];
   };
-  const ks = Array.from({ length: 17 }, (_, i) => 1 - i / 8);
+  // A pufferfish's opening is a short slit by the fin.
+  const far = r.b.puffs ? 0.34 : 1;
+  const ks = Array.from({ length: 17 }, (_, i) => far * (1 - i / 8));
   const gap = 0.05 * mo.flare;
   return {
     rear: ks.map((k) => edge(k, gap * (1 - k * k) * 0.6)),
@@ -1345,8 +1502,24 @@ function drawHead(r: Solved, ink: string): Element {
       cap: "round",
     }),
   );
-  out.push(group({ key: "mouth" }, mouth));
-  if (b.section) {
+  if (b.mouthAt === "upright") {
+    out.push(
+      drawUpright(
+        uprightOf(frameOf(o), mo.open),
+        o.S,
+        bodyTone(b.colors.flank),
+        ink,
+        b.outline,
+      ),
+    );
+  } else if (b.beak) {
+    out.push(
+      group({ key: "mouth" }, [drawBeak([X(o, 0), rise(o, 0)], o.S, mo.open)]),
+    );
+  } else {
+    out.push(group({ key: "mouth" }, mouth));
+  }
+  if (b.section && !b.electric) {
     // The jaws' cartilage, cut: the upper jaw over the lip, the lower
     // under it, dropping with it.
     const j = m.jaw;
@@ -1434,7 +1607,15 @@ function drawHead(r: Solved, ink: string): Element {
       ]),
     );
   }
+  if (b.hammer) {
+    out.push(hammerEnd(r).part);
+  }
   eyesOf(r).forEach((e, i) => out.push(drawEye(r, i, e.at, e.r)));
+  if (b.lure !== null) {
+    out.push(
+      drawLure(frameOf(o), tonesOf(b.colors.flank).base, b.lure, b.glow, b.jig),
+    );
+  }
   return group({ key: "head" }, out);
 }
 
@@ -1633,10 +1814,10 @@ function markingsOf(r: Solved): Element[] {
  * close, they do not take a side of the figure from its labels.
  */
 function wakeOf(r: Solved): Element {
-  const { o, mo } = r;
-  const tail = r.tailFin.outline;
+  const { o, mo, b } = r;
+  const tail = b.tail === "none" ? [at1(o)] : r.tailFin.outline;
   const x0 = Math.min(...tail.map((p) => p[0])) - 0.03 * o.S;
-  const H = Math.max(...tail.map((p) => Math.abs(p[1])));
+  const H = Math.max(0.3 * o.D, ...tail.map((p) => Math.abs(p[1])));
   const out: Element[] = [];
   [-0.4, 0, 0.4].forEach((k, i) => {
     const L = (0.07 + 0.04 * (1 - Math.abs(k))) * o.S * mo.flee;
@@ -1662,11 +1843,29 @@ function wakeOf(r: Solved): Element {
   return group({ key: "wake" }, out);
 }
 
+/** A small fin, round at its edge. */
+const ROUND_FIN = profile([
+  [0, 0],
+  [0.3, 0.9],
+  [0.55, 1],
+  [0.85, 0.7],
+  [1, 0.1],
+]);
+
+/** The root of the tail, where a fish with no tail fin ends. */
+const at1 = (o: Outline): Vec => [X(o, 1), 0];
+
 /** The drawing of a build, its outermost group keyed `rootKey`. */
 export function drawFish(b: FishBuild, rootKey = "fish"): Element[] {
   if (b.body === "disc") {
     const d = drawDisc(b);
     return placed(b, rootKey, d.tilt, d.parts);
+  }
+  if (b.close === "organ") {
+    return placed(b, rootKey, 0, drawCells(b.shock, b.outline));
+  }
+  if (b.view !== "side") {
+    return placed(b, rootKey, b.tilt, drawTop(b));
   }
   const r = solve(b);
   const { o, mo } = r;
@@ -1701,19 +1900,24 @@ export function drawFish(b: FishBuild, rootKey = "fish"): Element[] {
     out.push(drawFin(r, "analFin", r.analFin, finTones.base));
   }
   const swing = libm.sin((r.sweep * Math.PI) / 180);
-  out.push(
-    drawFin(
-      r,
-      "tailFin",
-      r.tailFin,
-      swing >= 0
-        ? mix(finTones.base, finTones.lit, swing)
-        : mix(finTones.base, finTones.shade, -swing),
-    ),
-  );
+  if (b.tail !== "none") {
+    out.push(
+      drawFin(
+        r,
+        "tailFin",
+        r.tailFin,
+        swing >= 0
+          ? mix(finTones.base, finTones.lit, swing)
+          : mix(finTones.base, finTones.shade, -swing),
+      ),
+    );
+  }
+  if (b.electric) {
+    out.unshift(...drawField(frameOf(o), b.shock));
+  }
   // Cut down the middle, the near paired fins are cut away with the
   // near side: their far fellows show behind the body.
-  const cut = b.section ? sectionOf(cutFrame(r)) : null;
+  const cut = b.section && !b.electric ? sectionOf(cutFrame(r)) : null;
   if (cut !== null) {
     out.push(cut.tail);
     if (r.pelvic !== null) {
@@ -1728,7 +1932,7 @@ export function drawFish(b: FishBuild, rootKey = "fish"): Element[] {
   }
   // The body: its flank, a darker back and a paler belly, each a step
   // softened where it meets the flank, and its markings, inside it.
-  const outline = bodyPoints(o);
+  const outline = skinOf(b, o, mo.open);
   const shape = P.polyline(outline, true);
   const inset = b.outline === undefined ? 0 : INTERIOR / 2;
   const inside: Element[] = [];
@@ -1782,10 +1986,15 @@ export function drawFish(b: FishBuild, rootKey = "fish"): Element[] {
   if (cut !== null) {
     inside.push(group({ key: "cut" }, cut.inside));
   }
+  if (b.electric && b.section) {
+    inside.push(
+      drawOrgans(frameOf(o), b.shock, mix(flank, "#e9cdbd", 0.82), b.outline),
+    );
+  }
   const within =
     inset === 0
       ? shape
-      : P.polyline(bodyPoints({ ...o, D: o.D - inset }), true);
+      : P.polyline(skinOf(b, { ...o, D: o.D - inset }, mo.open), true);
   out.push(
     group({ key: "body" }, [
       path(shape, { key: "shape", ...fill(flank) }),
@@ -1806,7 +2015,7 @@ export function drawFish(b: FishBuild, rootKey = "fish"): Element[] {
   );
   // The lateral line is a part on the body, as the gill cover is, not
   // one of its tones: drawn over it, in the same outline.
-  if (b.lateralLine) {
+  if (b.lateralLine && !(b.electric && b.section)) {
     const along = ts(30, o.hl * 1.02, 0.99);
     out.push(
       group({ key: "lateralLine", clip: within }, [
@@ -1833,6 +2042,23 @@ export function drawFish(b: FishBuild, rootKey = "fish"): Element[] {
     out.push(drawFin(r, "pelvicFin", r.pelvic, finTones.lit));
   }
   out.push(drawHead(r, ink));
+  if (b.coat) {
+    const keep = [
+      ...eyesOf(r).map((e) => ({ at: e.at, r: e.r * 1.5 })),
+      { at: r.pectoral.outline[0]!, r: 0.035 * o.S },
+      { at: [X(o, 0), rise(o, 0)] as Vec, r: 0.075 * o.S },
+    ];
+    out.push(
+      drawCoat(
+        frameOf(o),
+        b.puff,
+        mix(bodyTone(b.colors.belly ?? flank), "#fffaf0", 0.45),
+        b.outline,
+        (p) =>
+          keep.some((k) => Math.hypot(p[0] - k.at[0], p[1] - k.at[1]) < k.r),
+      ),
+    );
+  }
   // No fringe on the pectoral: over the flank, a dark rim round its end
   // reads as a hook drawn on the body.
   if (cut === null) {
@@ -1987,6 +2213,12 @@ export function fishAnchors(b: FishBuild): Record<string, Vec> {
   if (b.body === "disc") {
     return placedAnchors(b, discAnchors(b), b.tilt);
   }
+  if (b.close !== undefined) {
+    return {};
+  }
+  if (b.view !== "side") {
+    return placedAnchors(b, topAnchors(b), b.tilt);
+  }
   if (b.stage !== undefined && b.stage < 0.5) {
     return {};
   }
@@ -2005,6 +2237,7 @@ export function fishAnchors(b: FishBuild): Record<string, Vec> {
     pectoral: r.pectoral.tip,
     tail: r.tailFin.tip,
     belly: [X(o, 0.45), bottom(o, 0.45)],
+    ...(b.lure === null ? {} : { lure: lureAt(frameOf(o), b.jig) }),
   };
   return placedAnchors(b, out, mo.tilt);
 }
@@ -2042,8 +2275,16 @@ export function fishBounds(
     const box = discBounds(b);
     return b.facing === "left" ? mirrored(box) : box;
   }
+  if (b.close !== undefined) {
+    return b.facing === "left" ? mirrored(ORGAN_BOUNDS) : ORGAN_BOUNDS;
+  }
+  if (b.view !== "side") {
+    const box = topBounds(b);
+    return b.facing === "left" ? mirrored(box) : box;
+  }
   const r = solve({
     ...(b.grown ?? b),
+    puff: 0,
     feeling: { alert: 0, flee: 0, feed: 0 },
     swim: 0,
     gulp: 0,
@@ -2065,6 +2306,7 @@ export function fishBounds(
     const m = mouthOf(r);
     pts.push([m.front[0], m.front[1] - 0.1 * r.o.S]);
   }
+  pts.push(...roomOf(b, r.o));
   const pad = 0.04;
   const box: [number, number, number, number] = [
     Math.min(...pts.map((p) => p[0])) - pad,
@@ -2073,6 +2315,42 @@ export function fishBounds(
     Math.max(...pts.map((p) => p[1])) + pad,
   ];
   return b.facing === "left" ? mirrored(box) : box;
+}
+
+/** The room a fish keeps for what it can do: its box is the same before. */
+function roomOf(b: FishBuild, rest: Outline): Vec[] {
+  const out: Vec[] = [];
+  const f = frameOf(rest);
+  if (b.puffs) {
+    const full = outlineOf({ ...b, puff: 1 });
+    // A spine stands 0.09 of its length off the ball.
+    const reach = b.coat ? 0.09 * full.S : 0;
+    for (const p of bodyPoints(full)) {
+      const k = p[1] >= 0 ? 1 : -1;
+      out.push([p[0], p[1] + k * reach]);
+    }
+    const swelled = solve({ ...b, puff: 1, swim: 0 });
+    out.push(
+      ...swelled.dorsals.flatMap((d) => d.fin.outline),
+      ...(swelled.analFin?.outline ?? []),
+    );
+  }
+  if (b.mouthAt === "upright") {
+    out.push(...uprightOf(f, 1).jaw);
+  }
+  if (b.hammer) {
+    out.push(...hammerBox(f));
+  }
+  if (b.lure !== null) {
+    const at = lureAt(f, 0);
+    const r = 0.14 * rest.S;
+    out.push([at[0] + r, at[1] + r], [at[0] - r, at[1] - r]);
+  }
+  if (b.electric) {
+    const y = (FIELD + 0.02) * rest.S;
+    out.push([X(rest, -0.02), y], [X(rest, 1.02), -y]);
+  }
+  return out;
 }
 
 // ----- Props ----------------------------------------------------------------
@@ -2094,6 +2372,7 @@ const proportions = z
     stalk: z.number().positive().max(3).default(1),
     marks: z.number().positive().max(4).default(1),
     dorsalBase: z.number().positive().max(2).default(1),
+    analBase: z.number().positive().max(1.5).default(1),
   })
   .prefault({});
 
@@ -2140,7 +2419,20 @@ const props = z.object({
   view: z.enum(FISH_VIEWS).optional(),
   /** Cut down the middle: a shark's skeleton and organs. */
   section: z.boolean().default(false),
-  spines: z.boolean().default(false),
+  /** One before each dorsal fin, or "all" over it, as a porcupinefish's. */
+  spines: z.union([z.boolean(), z.literal("all")]).default(false),
+  /** It swells to a ball, as a pufferfish does: puff, 0 to 1, fills it. */
+  puffs: z.boolean().default(false),
+  /** An anglerfish's, true or the color of its light. */
+  lure: z.union([z.boolean(), z.string()]).default(false),
+  /** A hammerhead's head. */
+  hammer: z.boolean().default(false),
+  /** A ray that flies on long pointed wings, as a manta does. */
+  winged: z.boolean().default(false),
+  /** The two fins on a manta's head. */
+  cephalicFins: z.boolean().default(false),
+  /** An electric eel's three organs. */
+  electric: z.boolean().default(false),
   sting: z.boolean().default(false),
   ampullae: z.boolean().default(false),
   adipose: z.boolean().default(false),
@@ -2149,7 +2441,8 @@ const props = z.object({
   /** Rayed fins, a bony fish's; false draws a shark's stiff blades. */
   rays: z.boolean().default(true),
   lateralLine: z.boolean().default(true),
-  teeth: z.boolean().default(false),
+  /** Shown as the mouth opens, or a "beak" of two plates. */
+  teeth: z.union([z.boolean(), z.literal("beak")]).default(false),
   markings: z.enum(FISH_MARKINGS).default("none"),
   /** How many bars, stripes or spots. */
   marks: z.number().int().min(1).max(60).optional(),
@@ -2176,6 +2469,15 @@ const props = z.object({
   mouth: z.number().optional(),
   /** How far the gill covers flare, 0 to 1, over the mood's. */
   flare: z.number().optional(),
+  /** How far it has swelled, 0 to 1. */
+  puff: z.number().min(0).max(1).default(0),
+  /** How bright a lure's light is, 0 to 1. */
+  glow: z.number().min(0).max(1).optional(),
+  /** Twitches of a lure, counted. */
+  jig: z.number().default(0),
+  /** Shocks, counted. */
+  shock: z.number().default(0),
+  close: z.enum(FISH_CLOSE).optional(),
   /** Degrees the fish pitches its head up. */
   tilt: z.number().min(-90).max(90).default(0),
   facing: z.enum(["right", "left"]).default("right"),
@@ -2189,7 +2491,10 @@ const props = z.object({
 
 type Props = z.infer<typeof props>;
 
-const MARKS = { bars: 3, stripes: 3, spots: 20 } as const;
+/** The light of a lure's bacteria, blue-green. */
+const LIGHT = "#7fe3d4";
+
+const MARKS = { bars: 3, stripes: 3, spots: 20, shoulders: 2 } as const;
 
 /** A mood's feeling, any number given winning over it. */
 function fishFeeling(p: Props): FishFeeling {
@@ -2302,6 +2607,76 @@ function atStage(b: FishBuild, p: Props, stage: number): FishBuild {
   };
 }
 
+/** What a fish is asked to do or to be that it has not the part for. */
+function refuseDoing(p: Props): void {
+  const refuse = (prop: string, words: string): never => {
+    throw new RenderError(words, prop);
+  };
+  if (p.puff !== 0 && !p.puffs) {
+    refuse(
+      "puff",
+      '"puff" fills a pufferfish with water, and this fish doesn\'t swell: name one that does (scene_library {"assets": "pufferfish"}), or leave "puff" out',
+    );
+  }
+  for (const k of ["glow", "jig"] as const) {
+    if (p[k] !== undefined && p[k] !== 0 && p.lure === false) {
+      refuse(
+        k,
+        `"${k}" is a lure's, an anglerfish's, and this fish has none: name one that has (scene_library {"assets": "anglerfish"}), or leave "${k}" out`,
+      );
+    }
+  }
+  for (const k of ["shock", "close"] as const) {
+    if (p[k] !== undefined && p[k] !== 0 && !p.electric) {
+      refuse(
+        k,
+        `"${k}" shows how an electric eel makes its shock, and this fish makes none: give "asset": "electric_eel", or leave "${k}" out`,
+      );
+    }
+  }
+  if (p.close !== undefined && p.section) {
+    refuse(
+      "section",
+      '"close" draws a few cells of the organ in place of the fish, so there is no fish to cut: give one of "close" and "section"',
+    );
+  }
+  if (p.hammer && (p.rays || p.gills === "cover" || p.body === "disc")) {
+    refuse(
+      "hammer",
+      'a hammer is a shark\'s head: give "rays": false and "gills": "slits" with it, and a body that isn\'t a disc',
+    );
+  }
+  if (p.hammer && p.section) {
+    refuse(
+      "section",
+      'the cut isn\'t drawn for a hammerhead: cut another shark, such as "spiny_dogfish", or leave "section" out',
+    );
+  }
+  for (const k of ["winged", "cephalicFins"] as const) {
+    if (p[k] && p.body !== "disc") {
+      refuse(k, `"${k}" is a ray's: give "body": "disc" with it`);
+    }
+  }
+  if (p.markings === "shoulders" && !p.winged) {
+    refuse(
+      "markings",
+      '"shoulders" are the pale patches on a manta\'s back: give "body": "disc" and "winged": true with them',
+    );
+  }
+  if (p.puffs && (p.body === "disc" || p.body === "flat")) {
+    refuse("puffs", `a fish that swells is round, not ${p.body}`);
+  }
+  if (
+    (p.mouthAt === "upright" || p.lure !== false) &&
+    (p.body === "disc" || p.body === "flat" || p.hammer)
+  ) {
+    refuse(
+      p.mouthAt === "upright" ? "mouthAt" : "lure",
+      'an anglerfish\'s mouth and lure are drawn on a fish seen from the side: give "body": "globe"',
+    );
+  }
+}
+
 function buildOf(p: Props, stageOver?: number): FishBuild {
   const stage = stageOver ?? stageIndex(p.stage, FISH_STAGES);
   refuseStage(p, stage);
@@ -2321,17 +2696,18 @@ function grownOf(p: Props): FishBuild {
       "adipose",
     );
   }
+  refuseDoing(p);
   const disc = p.body === "disc";
-  const view = p.view ?? (disc ? "above" : "side");
+  const view = p.view ?? (disc || p.hammer ? "above" : "side");
   if (disc && view === "side") {
     throw new RenderError(
       'a ray\'s disc is drawn from above or below: give "view": "above" or "below"',
       "view",
     );
   }
-  if (!disc && view !== "side") {
+  if (!disc && !p.hammer && view !== "side") {
     throw new RenderError(
-      `only a ray's disc is drawn from ${view}; this fish's body is ${p.body}, drawn from the side: leave "view" out, or give "body": "disc"`,
+      `only a ray's disc and a hammerhead are drawn from ${view}; this fish's body is ${p.body}, drawn from the side: leave "view" out, or give "body": "disc"`,
       "view",
     );
   }
@@ -2341,7 +2717,10 @@ function grownOf(p: Props): FishBuild {
       "gills",
     );
   }
-  if (disc && (p.dorsal === "long" || p.dorsal === "notched")) {
+  if (
+    disc &&
+    (p.dorsal === "long" || p.dorsal === "notched" || p.dorsal === "rear")
+  ) {
     throw new RenderError(
       `a ray's dorsal fins are small ones on its tail: give "dorsal": "single", "double" or "none", not "${p.dorsal}"`,
       "dorsal",
@@ -2353,7 +2732,7 @@ function grownOf(p: Props): FishBuild {
       "markings",
     );
   }
-  if (p.section && (disc || p.gills === "cover")) {
+  if (p.section && !p.electric && (disc || p.gills === "cover")) {
     throw new RenderError(
       disc
         ? 'the cut is drawn for a shark in profile, not a ray\'s disc: give "view": "below" to see a ray\'s gill slits and mouth, or leave "section" out'
@@ -2367,7 +2746,7 @@ function grownOf(p: Props): FishBuild {
       "sting",
     );
   }
-  if (p.spines && p.dorsal === "none") {
+  if (p.spines === true && p.dorsal === "none") {
     throw new RenderError(
       '"spines" stand before the dorsal fins, and this fish has none: give "dorsal" too, or leave "spines" out',
       "spines",
@@ -2395,7 +2774,15 @@ function grownOf(p: Props): FishBuild {
     gills: p.gills,
     view,
     section: p.section,
-    spines: p.spines,
+    spines: p.spines === true,
+    coat: p.spines === "all",
+    puffs: p.puffs,
+    beak: p.teeth === "beak",
+    lure: p.lure === false ? null : p.lure === true ? LIGHT : named(p.lure, {}),
+    hammer: p.hammer,
+    winged: p.winged,
+    cephalicFins: p.cephalicFins,
+    electric: p.electric,
     sting: p.sting,
     ampullae: p.ampullae,
     adipose: p.adipose,
@@ -2403,7 +2790,7 @@ function grownOf(p: Props): FishBuild {
     barbels: p.barbels,
     rays: p.rays,
     lateralLine: p.lateralLine,
-    teeth: p.teeth,
+    teeth: p.teeth !== false,
     markings: p.markings,
     marks: p.marks ?? (p.markings === "none" ? 0 : MARKS[p.markings]),
     q: p.proportions,
@@ -2423,6 +2810,11 @@ function grownOf(p: Props): FishBuild {
     gulp: p.gulp,
     open: p.mouth,
     flare: p.flare,
+    puff: p.puff,
+    glow: p.glow ?? 1,
+    jig: p.jig,
+    shock: p.shock,
+    ...(p.close === undefined ? {} : { close: p.close }),
     tilt: p.tilt,
     facing: p.facing,
   };
@@ -2483,6 +2875,18 @@ function absentOf(b: FishBuild): Record<string, string> {
   if (b.body === "disc") {
     return discAbsent(b);
   }
+  if (b.close !== undefined) {
+    const { close: _, ...whole } = b;
+    return Object.fromEntries(
+      Object.keys(fishAnchors(whole)).map((k) => [
+        k,
+        `up close are a few cells of its electric organ, and not its "${k}": leave "close" out to draw the fish`,
+      ]),
+    );
+  }
+  if (b.view !== "side") {
+    return topAbsent(b);
+  }
   if (b.section || b.gills !== "slits") {
     return {};
   }
@@ -2493,7 +2897,7 @@ function absentOf(b: FishBuild): Record<string, string> {
 
 export const Fish = component({
   describe:
-    "A fish. Built from its parts, in profile: asset names a species, a ready build, as scene_library {\"assets\": \"…\"} finds them; the props given beside it change its build. body: fusiform (a spindle), deep (tall, narrow side to side), elongate (long, slim) flat (a flatfish seen from above on its eyed side: an oval fringed by long fins, both eyes on top) or disc (a ray: pectoral fins joined to the head in a flat disc, a whip tail, seen from above, eyes and spiracles on top, or with view: below its underside, nostrils, mouth, gill slits, cloaca); tail: forked, rounded, truncate, lunate (a crescent), heterocercal (a shark's, its upper lobe longer); dorsal: single, double, long (along the whole back) or notched (a spiny front and a soft rear) or none; anal: short, long or none; pelvic: belly, chest or none; mouthAt: front, up or under (beneath an overhanging snout); gills: cover or slits (a shark's five); adipose (a small fin before the tail: a salmon's, a catfish's), barbels, teeth (shown when the mouth opens), spines (one before each dorsal fin: a dogfish's), sting (a ray's, on its tail), ampullae (the pores of the ampullae of Lorenzini on the snout): true; section: true cuts a shark (gills: slits) open down its middle: chondrocranium, brain, gill arches and filaments, the heart's sinus venosus, atrium, ventricle and conus arteriosus, liver, stomach, spiral valve, rectal gland, kidney, the vertebral column running into the tail's upper lobe, the ampullae's canals; rays: false draws stiff fins without rays, a shark's; lateralLine: false hides it. markings: bars, stripes, spots, marks of them (how many) in accent; finlets: how many little fins run above and below before the tail (a tuna's), in accent; and fringe a color edging the fins and the bars. proportions scales length, depth, head, eye, snout, mouth, dorsal (its height), dorsalBase (its run along the back), dorsal2 (the second dorsal fin), pectoral, pelvic, anal, tail, stalk (narrow, before the tail) and marks (their size) from 1. color is the flank; back and belly are a darker back and a paler belly (a color, or false for none); fins, iris; outline: a color for a cartoon line, sparingly. mood: calm, alert (fins raised and spread), fleeing (fins clamped, the tail at full swing), feeding (mouth open, gill covers flared on the red gills, head down); or drive alert, flee and feed (0 to 1), each winning over the mood. swim counts tailbeats: animate a param from 0 to 4 for four; from the side the tail swings toward and away, narrowing and widening, and the pectorals row; a ray's counts waves running back along its wings. gulp counts bites; mouth (0 to 1) opens the mouth and flare (0 to 1) the gill covers; tilt pitches the head up by degrees. stage: egg (a spawn in gravel), alevin (its yolk under it), fry, parr (barred), smolt (silver), adult (the default) or spawner (a hooked jaw), or a number 0 to 6, for a species whose young are drawn: animate it, or set a stage name over a few seconds, and it grows by degrees; none is to scale. young, which such a species gives, says what they look like. facing: right or left. Anchors: nose, mouth, eye, head (its top), gills, dorsal (the dorsal fin's tip), pectoral, tail (the tail fin's tip), belly, spiracle, sting. Keyed parts: head, eye, mouth, teeth, barbels, gillCover, gillSlits, body, lateralLine, dorsalFin, dorsalFin2, adiposeFin, finlets, pectoralFin, pelvicFin, analFin, tailFin, spines, ampullae; a ray's spiracle, tail, sting, nostril, cloaca, and of its pairs (eye, spiracle, nostril, gillSlits, pectoralFin, pelvicFin) the right one, its left keyed with a 2 (eye2), from above and below alike; of the young egg, gravel, yolkSac, parrMarks, redSpots, and a spawner's kype; cut, chondrocranium, brain, olfactorySac, jaws, pharynx, gillArches, gillFilaments, heart, sinusVenosus, atrium, ventricle, conusArteriosus, ventralAorta, dorsalAorta, vertebralColumn, spinalCord, esophagus, stomach, liver, spleen, spiralValve, rectalGland, colon, kidney; a cut's parts are named only while it is cut.",
+    "A fish. Built from its parts, in profile: asset names a species, a ready build, as scene_library {\"assets\": \"…\"} finds them; the props given beside it change its build. body: fusiform (a spindle), deep (tall, narrow side to side), elongate (long, slim), globe (an anglerfish's), flat (a flatfish seen from above on its eyed side: an oval fringed by long fins, both eyes on top) or disc (a ray: pectoral fins joined to the head in a flat disc, a whip tail, seen from above, eyes and spiracles on top, or with view: below its underside, nostrils, mouth, gill slits, cloaca); tail: forked, rounded, truncate, lunate (a crescent), heterocercal (a shark's, its upper lobe longer) or none; dorsal: single, double, long (along the whole back), notched (a spiny front and a soft rear), rear (small, far back) or none; anal: short, long or none; pelvic: belly, chest or none; mouthAt: front, up, under (beneath an overhanging snout) or upright (an anglerfish's, its jaw the front of it); gills: cover or slits (a shark's five); adipose (a small fin before the tail: a salmon's, a catfish's), barbels, teeth (shown when the mouth opens), spines (one before each dorsal fin: a dogfish's; \"all\" covers it in them), puffs (puff, 0 to 1, fills it with water to a ball, its spines out), teeth: \"beak\", lure (an anglerfish's, true or its light's color; glow, 0 to 1, lights it and jig counts twitches), hammer (a hammerhead's, seen from above unless view is below or side), winged and cephalicFins (a ray that flies, a manta: swim counts wingbeats, and the fins on its head unroll as its mouth opens), electric (an electric eel: shock counts shocks, section: true shows the organs, and close: \"organ\" draws a few of their cells), sting (a ray's, on its tail), ampullae (the pores of the ampullae of Lorenzini on the snout): true; section: true cuts a shark (gills: slits) open down its middle: chondrocranium, brain, gill arches and filaments, the heart's sinus venosus, atrium, ventricle and conus arteriosus, liver, stomach, spiral valve, rectal gland, kidney, the vertebral column running into the tail's upper lobe, the ampullae's canals; rays: false draws stiff fins without rays, a shark's; lateralLine: false hides it. markings: bars, stripes, spots, shoulders (a manta's pale patches), marks of them (how many) in accent; finlets: how many little fins run above and below before the tail (a tuna's), in accent; and fringe a color edging the fins and the bars. proportions scales length, depth, head, eye, snout, mouth, dorsal (its height), dorsalBase (its run along the back), analBase (a long anal fin's run), dorsal2 (the second dorsal fin), pectoral, pelvic, anal, tail, stalk (narrow, before the tail) and marks (their size) from 1. color is the flank; back and belly are a darker back and a paler belly (a color, or false for none); fins, iris; outline: a color for a cartoon line, sparingly. mood: calm, alert (fins raised and spread), fleeing (fins clamped, the tail at full swing), feeding (mouth open, gill covers flared on the red gills, head down); or drive alert, flee and feed (0 to 1), each winning over the mood. swim counts tailbeats: animate a param from 0 to 4 for four; from the side the tail swings toward and away, narrowing and widening, and the pectorals row; a ray's counts waves running back along its wings. gulp counts bites; mouth (0 to 1) opens the mouth and flare (0 to 1) the gill covers; tilt pitches the head up by degrees. stage: egg (a spawn in gravel), alevin (its yolk under it), fry, parr (barred), smolt (silver), adult (the default) or spawner (a hooked jaw), or a number 0 to 6, for a species whose young are drawn: animate it, or set a stage name over a few seconds, and it grows by degrees; none is to scale. young, which such a species gives, says what they look like. facing: right or left. Anchors: nose, mouth, eye, head (its top), gills, dorsal (the dorsal fin's tip), pectoral, tail (the tail fin's tip), belly, spiracle, sting, lure. Keyed parts: head, eye, mouth, teeth, barbels, gillCover, gillSlits, body, lateralLine, dorsalFin, dorsalFin2, adiposeFin, finlets, pectoralFin, pelvicFin, analFin, tailFin, spines, ampullae, lure, hammer, cephalicFin, current, electricOrgan, huntersOrgan, sachsOrgan, vitalOrgans; up close electrocyte, nerve, sodium, charge, voltage; a ray's spiracle, tail, sting, nostril, cloaca, and of its pairs (eye, spiracle, nostril, gillSlits, pectoralFin, pelvicFin) the right one, its left keyed with a 2 (eye2), from above and below alike; of the young egg, gravel, yolkSac, parrMarks, redSpots, and a spawner's kype; cut, chondrocranium, brain, olfactorySac, jaws, pharynx, gillArches, gillFilaments, heart, sinusVenosus, atrium, ventricle, conusArteriosus, ventralAorta, dorsalAorta, vertebralColumn, spinalCord, esophagus, stomach, liver, spleen, spiralValve, rectalGland, colon, kidney; a cut's parts are named only while it is cut.",
   props,
   presets: "asset",
   fixes: { outline: "outline" },

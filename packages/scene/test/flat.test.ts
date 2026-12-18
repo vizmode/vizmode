@@ -106,6 +106,16 @@ const FIGURES: [string, Record<string, unknown>][] = [
   ],
   ["Avian", { color: "#1c1c22", pose: "fly", brow: true, talons: true }],
   ["Fish", {}],
+  ["Fish", buildOf("longspined_porcupinefish")],
+  ["Fish", { ...buildOf("longspined_porcupinefish"), puff: 1 }],
+  ["Fish", { ...buildOf("humpback_anglerfish"), mouth: 1 }],
+  ["Fish", buildOf("scalloped_hammerhead")],
+  ["Fish", { ...buildOf("scalloped_hammerhead"), view: "below" }],
+  ["Fish", { ...buildOf("scalloped_hammerhead"), view: "side" }],
+  ["Fish", { ...buildOf("giant_oceanic_manta_ray"), swim: 0.25 }],
+  ["Fish", { ...buildOf("giant_oceanic_manta_ray"), view: "below" }],
+  ["Fish", { ...buildOf("electric_eel"), section: true, shock: 0.5 }],
+  ["Fish", { ...buildOf("electric_eel"), close: "organ", shock: 0.5 }],
   [
     "Fish",
     {

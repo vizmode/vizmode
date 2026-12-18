@@ -18,7 +18,9 @@
  * a wave is a band of light and shade travelling to the tail, and the
  * margins draw in a little where the wing tips up or down; `swim`
  * counts waves, as it counts a shark's tailbeats, the disc flat on
- * whole numbers. Fleeing, the waves are deeper; alert, the tail rises
+ * whole numbers. One that flies, `winged`, as a manta does, beats its
+ * pointed wings up and down instead, and from above they shorten as they
+ * rise and as they fall. Fleeing, the waves are deeper; alert, the tail rises
  * over the back, shortened as it is seen end on, and feeding, the
  * mouth opens.
  *
@@ -37,6 +39,7 @@ import type { Element } from "./draw.ts";
 import { circle, curve, group, mix, path, polygon } from "./draw.ts";
 import type { FishBuild } from "./fish.ts";
 import type { Vec } from "./geometry.ts";
+import { fading, linear } from "./gradient.ts";
 import { clamp, cycle, lerp } from "./kit.ts";
 import { drawnKeys, unseenIn } from "./unseen.ts";
 import * as libm from "./libm.ts";
@@ -130,7 +133,7 @@ interface Frame {
 function frameOf(b: FishBuild): Frame {
   const L = DISC * b.q.length;
   // A southern stingray's disc is 1.2 times as broad as it is long (ADW).
-  const half = 0.6 * L * b.q.depth;
+  const half = (b.winged ? 1.12 : 0.6) * L * b.q.depth;
   const x0 = 0.5 * L;
   return { L, half, x0, xr: x0 - L };
 }
@@ -160,6 +163,55 @@ function halfOutline(f: Frame): Vec[] {
   ];
 }
 
+/**
+ * The same of a ray that flies: a broad head squared off in front, and
+ * long wings swept back to points.
+ */
+function wingedHalf(f: Frame): Vec[] {
+  const { L, half, x0, xr } = f;
+  const corner: Vec = [x0 - 0.03 * L, 0.18 * L];
+  const tip: Vec = [x0 - 0.66 * L, half];
+  const root: Vec = [xr - 0.01 * L, 0.035 * L];
+  const rear: Vec = [xr + 0.08 * L, 0.2 * L];
+  return [
+    [x0, 0],
+    ...quad([x0, 0], [x0, 0.15 * L], corner, 6),
+    ...quad(corner, [x0 - 0.11 * L, 0.2 * L], [x0 - 0.17 * L, 0.29 * L], 6),
+    ...quad([x0 - 0.17 * L, 0.29 * L], [x0 - 0.31 * L, 0.68 * half], tip, 20),
+    ...quad(tip, [x0 - 0.6 * L, 0.5 * half], rear, 18),
+    ...quad(rear, [xr + 0.005 * L, 0.14 * L], root, 5),
+    [xr - 0.01 * L, 0],
+  ];
+}
+
+/**
+ * Whether its mouth is at the very front: a ray that flies has it there
+ * unless told, and one on the bottom has it underneath whatever is said.
+ */
+const headOn = (b: FishBuild): boolean => b.winged && b.mouthAt === "front";
+
+/** How far a ray that flies has its wings up, in degrees, down below none. */
+const beatOf = (mo: DiscMotion): number =>
+  mo.phase === 0 ? 0 : 48 * libm.sin(2 * Math.PI * mo.phase);
+
+/**
+ * One of the two fins on a manta's head, its left when `side` is 1:
+ * rolled into a horn as it travels, and unrolled to feed, to turn the
+ * water into its mouth.
+ */
+function cephalicFin(f: Frame, side: 1 | -1, open: number): Vec[] {
+  const { L, x0 } = f;
+  const base: Vec = [x0 - 0.05 * L, 0.165 * L];
+  const tip: Vec = [x0 + 0.17 * L, lerp(0.135, 0.2, open) * L];
+  const bow: Vec = [x0 + 0.08 * L, lerp(0.2, 0.235, open) * L];
+  const line = [base, ...quad(base, bow, tip, 10)];
+  const wide = lerp(0.022, 0.07, open) * L;
+  return tube(
+    line,
+    (s) => wide * Math.sqrt(Math.max(0, 1 - s * s * s * s)) + 0.004 * L,
+  ).map(([x, y]): Vec => [x, side * y]);
+}
+
 /** The half-width of the disc at x, from its upper half's outline. */
 function widthAt(half: readonly Vec[], x: number): number {
   for (let i = 1; i < half.length; i++) {
@@ -178,7 +230,8 @@ function solve(b: FishBuild) {
   const f = frameOf(b);
   const mo = motionOf(b);
   const { L, half, x0, xr } = f;
-  const rest = halfOutline(f);
+  const rest = b.winged ? wingedHalf(f) : halfOutline(f);
+  const beat = (beatOf(mo) * Math.PI) / 180;
   // A wave on the wings: where it stands at a share u back along the
   // disc, its height growing out from the body.
   const arg = (u: number): number => 2 * Math.PI * (1.2 * u - 2 * mo.phase);
@@ -186,6 +239,15 @@ function solve(b: FishBuild) {
   // Where a wing tips up or down, its margin draws in, seen from above.
   const drawn = (p: Vec): Vec => {
     const s = Math.abs(p[1]) / half;
+    if (b.winged) {
+      const root = 0.2 * half;
+      return mo.phase === 0 || Math.abs(p[1]) < root
+        ? p
+        : [
+            p[0],
+            Math.sign(p[1]) * (root + (Math.abs(p[1]) - root) * libm.cos(beat)),
+          ];
+    }
     if (mo.wave === 0 || s < 0.4) {
       return p;
     }
@@ -237,10 +299,15 @@ function solve(b: FishBuild) {
   const s = b.q.pelvic;
   const scaled = (pts: readonly Vec[]): Vec[] =>
     pts.map(([x, y]): Vec => [xr + 0.08 * L + (x - xr - 0.08 * L) * s, y * s]);
-  const eye: Vec = [x0 - 0.25 * L, 0.07 * 2 * half];
+  const eye: Vec = b.winged
+    ? [x0 - 0.075 * L, 0.19 * L]
+    : [x0 - 0.25 * L, 0.07 * 2 * half];
   const eyeR = clamp(0.024 * L * b.q.eye, 0.008, 0.2);
-  const spiracle: Vec = [eye[0] - 0.07 * L, eye[1] + 0.012 * L];
-  const mouthX = x0 - 0.27 * L;
+  const spiracle: Vec = [
+    eye[0] - 0.07 * L,
+    eye[1] + (b.winged ? -0.02 : 0.012) * L,
+  ];
+  const mouthX = x0 - (headOn(b) ? 0.035 : 0.27) * L;
   return {
     b,
     f,
@@ -255,12 +322,15 @@ function solve(b: FishBuild) {
     tailW,
     along,
     tip: tailLine[32]!,
+    drawn,
     pelvic: scaled(pelvic),
     eye,
     eyeR,
     spiracle,
     mouthX,
-    wingtip: drawn([x0 - 0.45 * L, 0.985 * half]),
+    wingtip: drawn(
+      b.winged ? [x0 - 0.645 * L, 0.96 * half] : [x0 - 0.45 * L, 0.985 * half],
+    ),
   };
 }
 
@@ -269,6 +339,9 @@ type Solved = ReturnType<typeof solve>;
 /** The waves on the wings, as bands of light and shade. */
 function wavesOf(r: Solved, lit: string, shade: string): Element[] {
   const { f, mo, rest } = r;
+  if (r.b.winged) {
+    return beatsOf(r, lit, shade);
+  }
   if (mo.wave === 0) {
     return [];
   }
@@ -306,6 +379,71 @@ function wavesOf(r: Solved, lit: string, shade: string): Element[] {
     }
   }
   return cells;
+}
+
+/** A beat of pointed wings, lit as they tip up and shaded as they fall. */
+function beatsOf(r: Solved, lit: string, shade: string): Element[] {
+  const { f, mo, upper } = r;
+  if (mo.phase === 0) {
+    return [];
+  }
+  const up = libm.sin(2 * Math.PI * mo.phase);
+  const edge = upper.filter((p) => p[1] >= 0.2 * f.half);
+  const wing: Vec[] = [
+    ...edge,
+    [edge[edge.length - 1]![0], 0.2 * f.half],
+    [edge[0]![0], 0.2 * f.half],
+  ];
+  return ([1, -1] as const).map((side) =>
+    polygon(side > 0 ? wing : mirror(wing), {
+      key: `beat${side > 0 ? "n" : "f"}`,
+      // Little at the body, which doesn't tip, and more out along it.
+      fill: linear(
+        [0, side * f.half],
+        [0, side * 0.2 * f.half],
+        fading(up > 0 ? lit : shade, 0.9 * Math.abs(up)),
+      ),
+      stroke: null,
+    }),
+  );
+}
+
+/** A manta's pale patches, one over each shoulder. */
+function shouldersOf(r: Solved): Element[] {
+  const { b, f } = r;
+  const { L, x0 } = f;
+  const patch = (
+    [
+      [x0 - 0.2 * L, 0.06 * L],
+      [x0 - 0.15 * L, 0.2 * L],
+      [x0 - 0.22 * L, 0.42 * L],
+      [x0 - 0.35 * L, 0.6 * L],
+      [x0 - 0.33 * L, 0.4 * L],
+      [x0 - 0.36 * L, 0.24 * L],
+      [x0 - 0.28 * L, 0.12 * L],
+    ] as Vec[]
+  ).map(r.drawn);
+  return ([1, -1] as const).map((side) =>
+    path(P.smooth(side > 0 ? patch : mirror(patch), true), {
+      key: paired("shoulder", side, rightOf(b)),
+      fill: b.colors.accent,
+      stroke: null,
+    }),
+  );
+}
+
+/** The two fins on its head, for a ray that has them. */
+function hornsOf(r: Solved, color: string): Element[] {
+  if (!r.b.cephalicFins) {
+    return [];
+  }
+  const fill = painted(r.b.outline);
+  return ([1, -1] as const).map((side) =>
+    path(P.smooth(cephalicFin(r.f, side, r.mo.open), true), {
+      key: paired("cephalicFin", side, rightOf(r.b)),
+      ...fill(color),
+    }),
+  );
 }
 
 /** Spots strewn over the disc, never on the eyes or spiracles. */
@@ -418,6 +556,7 @@ function above(r: Solved): Element[] {
   if (b.sting) {
     out.push(stingOf(r));
   }
+  out.push(...hornsOf(r, finTones.base));
   const shape = P.polyline(r.outline, true);
   out.push(
     group({ key: "body" }, [
@@ -433,6 +572,7 @@ function above(r: Solved): Element[] {
           { key: "raised", fill: toned(flank, 0.02), stroke: null },
         ),
         ...(b.markings === "spots" ? spotsOf(r) : []),
+        ...(b.markings === "shoulders" ? shouldersOf(r) : []),
         ...wavesOf(r, tones.lit, tones.shade),
       ]),
     ]),
@@ -444,6 +584,9 @@ function above(r: Solved): Element[] {
       { key: "shape", fill: flank, stroke: null, opacity: 0 },
     ),
   ];
+  if (headOn(b)) {
+    head.push(frontMouth(r, toned(flank, -0.12)));
+  }
   for (const side of [1, -1]) {
     const sp: Vec = [r.spiracle[0], side * r.spiracle[1]];
     head.push(
@@ -520,6 +663,47 @@ function stingOf(r: Solved): Element {
   });
 }
 
+/** A mouth across the very front of the head, wide and square. */
+function frontMouth(r: Solved, ink: string): Element {
+  const { b, f, mo } = r;
+  const w = 0.155 * f.L * b.q.mouth;
+  const x = (u: number): number => f.x0 - 0.012 * f.L * u * u * u * u;
+  const n = 12;
+  const at = (i: number): number => -1 + (2 * i) / n;
+  // Open, its floor drops, and the dark inside shows behind the lip:
+  // far from below, a little from above.
+  const deep = (b.view === "below" ? 0.15 : 0.035) * f.L * mo.open;
+  const lip = Array.from({ length: n + 1 }, (_, i): Vec => [
+    x(at(i)) - 0.012 * f.L,
+    at(i) * w,
+  ]);
+  const floor = Array.from({ length: n + 1 }, (_, i): Vec => {
+    const u = at(i);
+    return [
+      x(u) - 0.012 * f.L - deep * Math.sqrt(Math.max(0, 1 - u * u * u * u)),
+      u * w,
+    ];
+  });
+  return group({ key: "mouth" }, [
+    ...(mo.open > 0.02
+      ? [
+          polygon([...lip, ...floor.reverse()], {
+            key: "gape",
+            fill: GAPE,
+            stroke: null,
+          }),
+        ]
+      : []),
+    curve(lip, {
+      key: "lip",
+      color: ink,
+      width: 0,
+      pen: PEN * 1.8,
+      cap: "round",
+    }),
+  ]);
+}
+
 /** The disc's parts from below. */
 function below(r: Solved): Element[] {
   const { b, f, mo } = r;
@@ -549,6 +733,7 @@ function below(r: Solved): Element[] {
       }),
     );
   }
+  out.push(...hornsOf(r, mix(belly, flank, 0.75)));
   const shape = P.polyline(r.outline, true);
   // The underside is pale, its margin the back's color showing round it.
   const inset = r.outline.map(([x, y]): Vec => [
@@ -573,8 +758,11 @@ function below(r: Solved): Element[] {
   // two rows behind it.
   const mx = r.mouthX;
   const mw = 0.075 * f.L * b.q.mouth;
+  const front = headOn(b);
   for (const side of [1, -1]) {
-    const at: Vec = [mx + 0.055 * f.L, side * 0.06 * f.L];
+    const at: Vec = front
+      ? [mx - 0.03 * f.L, side * 0.15 * f.L]
+      : [mx + 0.055 * f.L, side * 0.06 * f.L];
     out.push(
       curve(
         [
@@ -593,7 +781,7 @@ function below(r: Solved): Element[] {
     );
   }
   const mouth: Element[] = [];
-  if (mo.open > 0.02) {
+  if (mo.open > 0.02 && !front) {
     mouth.push(
       path(
         P.smooth(
@@ -614,13 +802,13 @@ function below(r: Solved): Element[] {
       { key: "lip", color: ink, width: 0, pen: PEN * 1.8, cap: "round" },
     ),
   );
-  out.push(group({ key: "mouth" }, mouth));
+  out.push(front ? frontMouth(r, ink) : group({ key: "mouth" }, mouth));
   for (const side of [1, -1]) {
     const slits: Element[] = [];
     for (let i = 0; i < 5; i++) {
-      const x = mx - (0.09 + 0.045 * i) * f.L;
-      const y = side * (0.2 - 0.014 * i) * f.L;
-      const len = (0.05 - 0.004 * i) * f.L;
+      const x = mx - (front ? 0.16 + 0.045 * i : 0.09 + 0.045 * i) * f.L;
+      const y = side * (front ? 0.16 - 0.012 * i : 0.2 - 0.014 * i) * f.L;
+      const len = (front ? 0.11 - 0.008 * i : 0.05 - 0.004 * i) * f.L;
       slits.push(
         curve(
           [
@@ -729,7 +917,10 @@ export function discAnchors(b: FishBuild): Record<string, Vec> {
     mouth: [r.mouthX, 0],
     eye: right(r.eye),
     head: [f.x0 - 0.2 * f.L, 0],
-    gills: right([r.mouthX - 0.18 * f.L, 0.18 * f.L]),
+    gills: right([
+      r.mouthX - (headOn(b) ? 0.25 : 0.18) * f.L,
+      (headOn(b) ? 0.14 : 0.18) * f.L,
+    ]),
     pectoral: right(r.wingtip),
     tail: r.tip,
     belly: [f.x0 - 0.5 * f.L, 0],
@@ -751,7 +942,13 @@ export function discBounds(b: FishBuild): [number, number, number, number] {
     gulp: 0,
     open: 0,
   });
-  const pts = [...r.outline, ...r.tail, ...r.pelvic, ...mirror(r.pelvic)];
+  const pts = [
+    ...r.outline,
+    ...r.tail,
+    ...r.pelvic,
+    ...mirror(r.pelvic),
+    ...(b.cephalicFins ? cephalicFin(r.f, 1, 1) : []),
+  ];
   const pad = 0.04;
   return [
     Math.min(...pts.map((p) => p[0])) - pad,

@@ -1,0 +1,65 @@
+{
+  "name": "humpback_anglerfish",
+  "title": "Humpback anglerfish",
+  "plan": "Fish",
+  "build": {
+    "body": "globe",
+    "tail": "rounded",
+    "dorsal": "rear",
+    "anal": "short",
+    "pelvic": "none",
+    "mouthAt": "upright",
+    "teeth": true,
+    "lure": "#86e6dc",
+    "lateralLine": false,
+    "proportions": {
+      "length": 0.82,
+      "eye": 0.42,
+      "dorsal": 0.8,
+      "dorsalBase": 1.1,
+      "pectoral": 0.75,
+      "anal": 0.5,
+      "tail": 1.05
+    },
+    "color": "#43352f",
+    "back": false,
+    "belly": false,
+    "fins": "#58463e",
+    "iris": "#6f8f96"
+  },
+  "terms": {
+    "common": [
+      "humpback anglerfish",
+      "anglerfish",
+      "deep-sea anglerfish",
+      "black seadevil",
+      "common black devil"
+    ],
+    "scientific": ["Melanocetus johnsonii"],
+    "ncbitaxon": ["NCBITaxon:242962"]
+  },
+  "notes": [
+    "The one drawn is a female, and only she has the lure. A male is a sixth of her length or less, with none",
+    "In this anglerfish the male holds on to her only to mate, and lets go. In some others he grows into her for good"
+  ],
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Humpback_anglerfish",
+      "facts": "a female to 153 mm, short and round, soft, black or dark brown; a wide mouth standing nearly upright, with long pointed teeth; small eyes under the skin; on her snout a short fin spine ending in a bulb, where glowing bacteria live; she waits, and draws prey to her mouth with the light; a stomach that takes a meal heavier than she is; no pelvic fins; males 15.5 to 28 mm, with no lure, that hold on to a female for a time"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Anglerfish",
+      "facts": "the lure is the first spine of the back fin; the light in most of the deep-sea ones is made by bacteria"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Fish with every listed part labeled, its lure dark, lit and twitched, its mouth shut and open, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

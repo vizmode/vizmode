@@ -13,8 +13,8 @@ import type { Element } from "./draw.ts";
 import { circle, group, mix, path, polygon } from "./draw.ts";
 import type { Vec } from "./geometry.ts";
 import { clamp, cycle, lerp, smoothstep } from "./kit.ts";
-import { linear } from "./gradient.ts";
-import { fading, glowAt, wingSongAt } from "./insect-parts.ts";
+import { fading, linear } from "./gradient.ts";
+import { glowAt, wingSongAt } from "./insect-parts.ts";
 import * as libm from "./libm.ts";
 import * as P from "./path.ts";
 

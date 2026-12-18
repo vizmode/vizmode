@@ -3606,29 +3606,33 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 419 things a child (147), a school student (164), a biology student (70), a farmer (24) and a pet or plant owner (14) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 564 things a child (196), a school student (220), a biology student (100), a farmer (30) and a pet or plant owner (18) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 74 | 365 |
-| found, but not first | 22 | 13 |
-| drawn, but not found | 16 | 10 |
-| drawn, but without a part or a motion asked of it | 46 | 7 |
-| not drawn | 261 | 24 |
+| found first, with every part and motion | 98 | 473 |
+| found, but not first | 27 | 36 |
+| drawn, but not found | 18 | 20 |
+| drawn, but without a part or a motion asked of it | 67 | 16 |
+| not drawn | 354 | 19 |
 
-Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), five for the garden plants ("Five garden plants", below), five for pollen and seed ("From pollen to seed", below), six for water in a plant ("Water up a plant, and why it wilts", below), six for photosynthesis ("How a leaf makes sugar", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below), eleven for how DNA is packed ("how DNA fits in a nucleus", below), eight for a cell in salt water and in fresh ("a whole cell in salt water and in fresh", below), eight for killer T cells ("a killer T cell and an infected cell", below), six for malaria ("a malaria parasite in a red cell", below), five for a phage that waits ("the lysogenic cycle", below), four for PCR ("PCR, three cycles of it", below), four for telomeres ("the end of a chromosome", below), four for closed and open chromatin ("closed and open chromatin", below), three for the tobacco mosaic virus ("a virus in a helix", below), four for jellyfish ("Jellyfish: the sting and the life", below), four for the lives of a salmon and a sea turtle ("Two lives", below), three and then two more for Euglena ("neither plant nor animal", below), three for the rabies virus ("a virus like a bullet", below) and seven for five insects ("Five insects, and the one thing each is asked about", below), each before what it asks for was drawn but those two. One of the 365 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
+Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 365.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 137 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, two about garden plants, two about pollen and seed, four about water in a plant, four about photosynthesis, seven about viruses, four about the membrane, five about genes, four about antibodies, four about how DNA is packed, four about a cell in salt water and in fresh, four about killer T cells, three about malaria, three about a phage that waits, three about PCR, three about telomeres, three about closed and open chromatin, three about the tobacco mosaic virus, two about jellyfish, two about a salmon's and a sea turtle's lives, three about Euglena, three about the rabies virus and four about five insects, each written before what it asks for was drawn, but two of Euglena's:
+**How far to trust the 473.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
-| what the library answers | before | after |
+**The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
+
+| what the library answers | before | after, first reading |
 | --- | ---: | ---: |
-| found first, with every part and motion | 23 | 95 |
-| found, but not first | 5 | 23 |
-| drawn, but not found | 2 | 10 |
-| drawn, but without a part or a motion asked of it | 21 | 9 |
-| not drawn | 86 | 0 |
+| found first, with every part and motion | 13 | 35 |
+| found, but not first | 6 | 6 |
+| drawn, but not found | 3 | 6 |
+| drawn, but without a part or a motion asked of it | 10 | 7 |
+| not drawn | 28 | 6 |
 
-That is 69% found first, against 87% on the questions it was tuned on, so the rate mostly holds, and the gain on new questions is smaller: 72 in 137, against 291 in 419. (One of the 72 came by the same later change to the search.)
+That is 58% found first, against 84% of the open ones: a new question is answered a little more than half the time, as the anatomy's blind set says of the body (52%).
+
+Two things it can't claim. It was written when the five fish were drawn, though before they were measured with it or the search was run on it, and it doesn't say which of its questions are about them. And its writer had read the words each motion is searched by, so some of its verbs may be theirs.
 
 **Search.** Most of what was drawn and not found was said in words no entry held.
 
@@ -3704,7 +3708,6 @@ Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach 
 | A bird's wing on a body with a long bony tail, teeth and clawed hands | Archaeopteryx | 1 |
 | One virus more on Virus's forms (below) | Ebola | 1 |
 | A small round body, all one piece | tick | 1 |
-| A ray's form (a disc that flaps), and Fish's head made wider, a lure, spines that rise | manta; hammerhead, anglerfish, pufferfish, electric eel | 5 |
 | Quadruped's parts: antlers, a flat tail, spines and a ball to roll in, digging hands, hanging by the claws | deer, beaver, hedgehog, mole, sloth; a sea otter on its back | 6 |
 | A flat worm's form | tapeworm, planarian | 2 |
 | Jointed plates that roll up; a soft body in a borrowed shell; a jointed body under three lobes; a coiled shell with arms; a winged reptile; eight stubby legs | pill bug, hermit crab, trilobite, ammonite, Pteranodon, tardigrade | 6 |
@@ -5374,6 +5377,34 @@ How a firefly lets the oxygen in is argued over: nitric oxide is one account, an
 
 **Measured.** Of the 419 questions, 365 are found first, from 353 of 412: the seven new ones, and the five that began this. Three of the four held out are found first, 95 of 137 in all. The held-out questions have now been read ten times over these sections: the eighth when the five were drawn, the ninth when the kidney, the euglena and the rabies virus came in beside them, and the tenth after a name was mended.
 
-The name was one of the aphid's. "Is euglena a plant or an animal" found the aphid first, by a part keyed `plantStem`; it is `cutStem` now, and "plant louse" is off its names. No search rule was added. Three of the lists that the search tests hold gained a member: the firefly is a beetle, and a cricket hops and jumps.
+The name was one of the aphid's. "Is euglena a plant or an animal" found the aphid first, by a part keyed `plantStem`; it is `cutStem` now, and "plant louse" is off its names. No search rule was added. The name is a true one, so it was put back once the key was renamed, and tried again: the aphid came first for the same question, and second for "single-celled creature that is part plant and part animal". So it stays off, and "plant louse" finds plants. Three of the lists that the search tests hold gained a member: the firefly is a beetle, and a cricket hops and jumps.
 
 **Left out.** A female firefly's answer, and a firefly's grub, which glows too. An aphid bearing live young, and ants at its honeydew. A cockroach's egg case. A mantis's display, and its turning head. A cricket's ears, on its forelegs.
+
+## 2026-12-18: Five fish, and the one thing each is asked about (#240)
+
+A pufferfish, an anglerfish, a hammerhead, a manta ray and an electric eel were asked for and not drawn. Each is asked about for one thing: how it puffs up, what the light is for, why the head is that shape, how it flies and whether it stings, how it makes a shock. Four questions were added to the open ones before anything was drawn.
+
+**Drawn.** All five are Fish, data with a few parts it lacked.
+
+- The long-spined porcupinefish swells with `puff`, 0 to 1. Its body goes to a ball between a still snout and a still tail, and spines that lay along it stand out. They are placed round the body, as they are in space, so those toward the viewer shorten as they rise. The box is the ball's from the start.
+- The humpback anglerfish has a globe of a body, a mouth that stands upright and a lure. `jig` twitches it, `glow` is how bright it is, and `mouth` or `gulp` turns down the lower jaw whole.
+- The scalloped hammerhead is seen from above unless told, since the side hides the hammer. From below it has its mouth and its pores. From the side it is a shark with the near end of the hammer toward the viewer.
+- The giant oceanic manta ray is Fish's ray with wings that beat (`swim`), patches on its shoulders, a mouth at the front and two fins on its head, which unroll as the mouth opens.
+- The electric eel shocks with `shock`, at rest on whole counts: a signal down the cord, then the pulse, the current out at the head and back in at the tail. `section` shows the three pairs of organs. `close`: "organ" draws five cells, sodium going in on the nerve's side and a line adding up their volts. The fish and its cells run on one count.
+
+**What read wrong.** Swollen, the porcupinefish's tail moved down a little, because the ball's even belly was given to the whole length; only the ball has it now, and a test found it. The lure's halo was rings, as the firefly's first was, and is one gradient. The shading of the manta's beat cut across its shoulder patches. The eel's snout was a point and is blunt. The part was labelled "fin spines" on a fish whose spines are all over it. The hammer was keyed on a shape nobody could see, so a label at it was warned against.
+
+| | From a source read | Judged |
+| --- | --- | --- |
+| Porcupinefish | Long spines over all but fins and face, flat and then at right angles; two to three times its width, nearly a ball; a beak of fused teeth (Animal Diversity Web, Wikipedia). Water swallowed into a stomach that stretches, three to four times its volume at rest, and breathing kept up (McGee and Clark 2014) | The ball's radius, 0.4 of its length without the tail; how many spines, and how long |
+| Anglerfish | A female to 153 mm, short and round; a mouth nearly upright with long pointed teeth; a short spine on the snout with glowing bacteria in its bulb (Wikipedia) | How the lure bends; its twitch; the light's color |
+| Hammerhead | The notch at the middle of its front edge and one to each side; eyes and nostrils at the ends; a tall first dorsal fin; pores spread over the head (Wikipedia) | The hammer's width, 0.31 of its body's length; 64 pores |
+| Manta | Black above with pale marks on the shoulders, white below; a wide mouth at the very front; fins on the head curled to swim and opened to feed; no sting (Wikipedia) | How high a wing goes, 48 degrees, shown from above as the span shortening |
+| Electric eel | Organs over about four fifths of it, the others in front; 0.15 V a cell, about 6,000 in a row, about 35 rows a side, at least 600 V; the head positive (Wikipedia, the National Zoo, Scientific American) | Which face of a cell its nerve comes to. The one study read says the tail's side for its relatives (Markham and Zakon 2014), and the eel's is drawn so. Where Sachs' and Hunter's organs begin and end, from a review that was read only as a search quoted it |
+
+**Measured.** Of the 564 questions now open, 473 are found first. The five that began this are, and the four new ones. "Parts of a fish" is no longer: the anglerfish and the porcupinefish come before a fish of the usual form, and neither shows a lateral line, which it asks for. Nothing was done about it here.
+
+With this the held-out questions of the sections above were opened, and a new blind set took their place ("The blind set", above). Its counts have been read once.
+
+**Left out.** The male anglerfish. A smooth-skinned pufferfish, and what is poisonous in one. The eel curling round its prey, and the weak pulses it feels its way by, which Sachs' organ is for. Prey in any of them. The reef manta.

@@ -1,0 +1,63 @@
+{
+  "name": "giant_oceanic_manta_ray",
+  "title": "Giant oceanic manta ray",
+  "plan": "Fish",
+  "build": {
+    "body": "disc",
+    "dorsal": "none",
+    "anal": "none",
+    "gills": "slits",
+    "mouthAt": "front",
+    "rays": false,
+    "winged": true,
+    "cephalicFins": true,
+    "markings": "shoulders",
+    "proportions": {
+      "length": 0.95,
+      "eye": 0.85,
+      "tail": 0.72,
+      "pelvic": 0.6
+    },
+    "color": "#2f3440",
+    "belly": "#f2f1ec",
+    "fins": "#2a2f3a",
+    "accent": "#e6e6e2",
+    "iris": "#3a3f48"
+  },
+  "terms": {
+    "common": [
+      "giant oceanic manta ray",
+      "giant manta ray",
+      "oceanic manta ray",
+      "manta ray",
+      "manta",
+      "devilfish"
+    ],
+    "scientific": ["Mobula birostris"],
+    "ncbitaxon": ["NCBITaxon:1983395"]
+  },
+  "notes": [
+    "It has no sting. A stingray does, on a longer tail",
+    "It strains its food from the water: it has small teeth, and doesn't chew with them"
+  ],
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Giant_oceanic_manta_ray",
+      "facts": "to 7 m across, commonly 4.5 m; black, dark brown or steel blue above with pale marks over the shoulders, white below; a wide mouth at the very front; two fins on the head, curled up for swimming and opened out to feed, to funnel water into it; a long thin tail with no spine; gill slits underneath, between whose arches food is strained from the water; it must swim on to breathe"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Manta_ray",
+      "facts": "triangular pectoral fins that beat like wings; horn-shaped fins on the head; pale shoulders in a T or a Y on a dark back"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Fish with every listed part labeled, beating its wings, from above and below, the fins on its head rolled and open, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "name": "longspined_porcupinefish",
+  "title": "Long-spined porcupinefish",
+  "plan": "Fish",
+  "build": {
+    "body": "fusiform",
+    "tail": "rounded",
+    "dorsal": "rear",
+    "anal": "short",
+    "pelvic": "none",
+    "mouthAt": "front",
+    "spines": "all",
+    "puffs": true,
+    "teeth": "beak",
+    "lateralLine": false,
+    "markings": "spots",
+    "marks": 11,
+    "proportions": {
+      "length": 0.8,
+      "depth": 1.28,
+      "head": 1.15,
+      "eye": 1.25,
+      "snout": 0.62,
+      "dorsal": 0.8,
+      "dorsalBase": 0.95,
+      "pectoral": 1.15,
+      "anal": 0.85,
+      "tail": 0.82,
+      "stalk": 1.1,
+      "marks": 2.6
+    },
+    "color": "#d8bd86",
+    "back": "#b8925a",
+    "belly": "#f3ebd8",
+    "fins": "#dcc58f",
+    "accent": "#5c4028",
+    "iris": "#d6b04c"
+  },
+  "terms": {
+    "common": [
+      "long-spined porcupinefish",
+      "longspined porcupinefish",
+      "porcupinefish",
+      "balloonfish",
+      "pufferfish",
+      "blowfish"
+    ],
+    "scientific": ["Diodon holocanthus"],
+    "ncbitaxon": ["NCBITaxon:229062"]
+  },
+  "notes": [
+    "It is a kin of the true pufferfish, and puffs up as they do; theirs are the smoother skins",
+    "Full, it goes on breathing: it doesn't hold its breath"
+  ],
+  "sources": ["adw", "wikipedia", "mcgee_clark_2014"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Diodon_holocanthus/",
+      "facts": "to about 61 cm; long spines, scales changed, over all but its fins and face, flat against it most of the time and out at right angles when it is threatened; it swallows water or air into a very stretchy stomach and swells to two or three times its width, nearly a ball; teeth fused into a heavy beak; large eyes; a slow swimmer, mostly by its paired fins"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Diodon_holocanthus",
+      "facts": "to 50 cm; pale, with large dark blotches and smaller dark spots; many long spines, each on two roots, which can be lowered; teeth fused into a beak like a parrot's"
+    },
+    {
+      "source": "mcgee_clark_2014",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4298192",
+      "facts": "water is gulped fast into a stomach that stretches, until a pufferfish is a ball three or four times its resting volume, its very elastic skin stretched and its small spines raised; one studied breathed more while full, not less"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Fish with every listed part labeled, swimming, and puffed up by degrees, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

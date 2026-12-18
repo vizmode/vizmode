@@ -321,7 +321,7 @@ void suite("Fish", () => {
       ],
       [
         { view: "above" },
-        /prop "view": only a ray's disc is drawn from above; this fish's body is fusiform/,
+        /prop "view": only a ray's disc and a hammerhead are drawn from above; this fish's body is fusiform/,
       ],
       [
         { ...RAY, view: "side" },

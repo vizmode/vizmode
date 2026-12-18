@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { suite, test } from "node:test";
 import { ANSWERS, measure } from "./species-coverage.ts";
-import { HELD_OUT, QUESTIONS } from "./species-questions.ts";
+import { HELD_OUT } from "./species-held-out.ts";
+import { QUESTIONS } from "./species-questions.ts";
 
 void suite("what people ask of the species", () => {
   // The counts as they stand, so a change that moves one says so here and
@@ -17,18 +18,19 @@ void suite("what people ask of the species", () => {
 
   void test("answers them as the notebook's table says", async () => {
     assert.deepEqual(await counts(QUESTIONS), [
-      ["found first", 365],
-      ["found, not first", 13],
-      ["drawn, not found", 10],
-      ["drawn without the part or the motion", 7],
-      ["not drawn", 24],
+      ["found first", 473],
+      ["found, not first", 36],
+      ["drawn, not found", 20],
+      ["drawn without the part or the motion", 16],
+      ["not drawn", 19],
     ]);
+    // Only the counts, so that the set stays unread by whoever works here.
     assert.deepEqual(await counts(HELD_OUT), [
-      ["found first", 95],
-      ["found, not first", 23],
-      ["drawn, not found", 10],
-      ["drawn without the part or the motion", 9],
-      ["not drawn", 0],
+      ["found first", 35],
+      ["found, not first", 6],
+      ["drawn, not found", 6],
+      ["drawn without the part or the motion", 7],
+      ["not drawn", 6],
     ]);
   });
 
