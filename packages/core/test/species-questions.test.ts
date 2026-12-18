@@ -17,15 +17,15 @@ void suite("what people ask of the species", () => {
 
   void test("answers them as the notebook's table says", async () => {
     assert.deepEqual(await counts(QUESTIONS), [
-      ["found first", 316],
+      ["found first", 323],
       ["found, not first", 12],
-      ["drawn, not found", 10],
+      ["drawn, not found", 9],
       ["drawn without the part or the motion", 11],
       ["not drawn", 32],
     ]);
     assert.deepEqual(await counts(HELD_OUT), [
-      ["found first", 81],
-      ["found, not first", 17],
+      ["found first", 84],
+      ["found, not first", 18],
       ["drawn, not found", 6],
       ["drawn without the part or the motion", 8],
       ["not drawn", 0],

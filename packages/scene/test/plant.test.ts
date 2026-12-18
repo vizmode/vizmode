@@ -220,6 +220,24 @@ const outlines = (
       return { key: m.key, line };
     });
 
+/** Every outline drawn under keys that match, of a path of many each one. */
+const shapes = (
+  f: Frame,
+  key: RegExp,
+): { key: string; line: [number, number][] }[] =>
+  f.marks
+    .filter((m) => m.fill !== null && key.test(m.key))
+    .flatMap((m) =>
+      m.path.map(({ pts }) => ({
+        key: m.key,
+        line: Array.from(
+          { length: Math.ceil(pts.length / 6) },
+          (_, i) =>
+            apply(m.matrix, pts[i * 6]!, pts[i * 6 + 1]!) as [number, number],
+        ),
+      })),
+    );
+
 const within = (line: [number, number][], x: number, y: number): boolean => {
   let odd = false;
   for (const [i, [x0, y0]] of line.entries()) {
@@ -2842,6 +2860,129 @@ void suite("Plant", () => {
     assert.ok(!keys(await drawn({ ...cut, grow: 0 })).has("ovuleClose"));
   });
 
+  void test("water is drawn up a plant by what leaves it, and stops when its stomata shut", async () => {
+    const at = async (
+      props: Record<string, unknown>,
+      asset = "tomato",
+    ): Promise<Frame> => {
+      const f = await drawn({ asset, water: 0, ...props });
+      assert.deepEqual(errors(f), [], JSON.stringify({ asset, ...props }));
+      return f;
+    };
+    // Every broad-leaved plant takes it, whatever its form.
+    for (const asset of [
+      "apple",
+      "english_oak",
+      "dog_rose",
+      "highbush_blueberry",
+      "common_sunflower",
+      "garden_pea",
+      "garden_tulip",
+      "potato",
+      "garden_strawberry",
+      "common_dandelion",
+      "raffles_pitcher_plant",
+    ]) {
+      const k = keys(await at({}, asset));
+      for (const key of "rootHairs soilWater xylem water stomata vapor carbonDioxide".split(
+        " ",
+      )) {
+        assert.ok(k.has(key), `${asset}: no ${key}`);
+      }
+    }
+    const firm = await at({});
+    // A whole number further on is the same picture, to the last digit.
+    const marks = (f: Frame) =>
+      f.marks.map((m) => [m.key, m.matrix, m.path.map((s) => s.pts)]);
+    const same = (a: unknown, b: unknown): boolean =>
+      JSON.stringify(a) === JSON.stringify(b);
+    assert.ok(same(marks(await at({ water: 3 })), marks(firm)));
+    assert.ok(!same(marks(await at({ water: 0.3 })), marks(firm)));
+    // Open, carbon dioxide is inside the leaf and vapor outside it. Shut,
+    // neither has crossed.
+    const height = (f: Frame, key: RegExp): number[] =>
+      shapes(f, key).map(
+        (o) => o.line.reduce((s, p) => s + p[1], 0) / o.line.length,
+      );
+    const pore = (f: Frame): number =>
+      height(f, /\/leafClose\/.*guardCells(\/|$)/)[0]!;
+    const inside = (f: Frame, key: RegExp): number =>
+      height(f, key).filter((y) => y > pore(f)).length;
+    const outside = (f: Frame, key: RegExp): number =>
+      height(f, key).filter((y) => y < pore(f)).length;
+    const [GAS, VAPOR] = [/\/carbonDioxide(\/|$)/, /\/vapor(\/|$)/];
+    assert.ok(inside(firm, GAS) > 0 && outside(firm, VAPOR) > 0);
+    const shut = await at({ stomata: 0 });
+    assert.equal(inside(shut, GAS), 0);
+    assert.equal(outside(shut, VAPOR), 0);
+    assert.ok(outside(shut, GAS) > 0 && inside(shut, VAPOR) > 0);
+    // Dry, the soil's water is gone, its stomata shut by themselves, its
+    // cells smaller, and the column still whole.
+    const dry = await at({ wilt: 1 });
+    assert.ok(keys(firm).has("soilWater") && !keys(dry).has("soilWater"));
+    assert.equal(inside(dry, GAS), 0);
+    const area = (f: Frame, key: RegExp): number =>
+      shapes(f, key).reduce((s, o) => s + areaOf(o.line), 0);
+    for (const key of [/\/cellWater(\/|$)/, /\/guardCells(\/|$)/]) {
+      assert.ok(area(dry, key) < 0.8 * area(firm, key), String(key));
+    }
+    const column = (f: Frame) =>
+      marks(f).filter(([k]) => /\/stemClose\/.*water(\/|$)/.test(k as string));
+    assert.ok(column(firm).length > 0 && same(column(dry), column(firm)));
+    // Watered, it is as it was.
+    assert.ok(same(marks(await at({ wilt: 0 })), marks(firm)));
+    // Its stomata shut by night too.
+    assert.equal(inside(await at({ mood: "night" }), GAS), 0);
+    // The box holds still.
+    const box = firm.nodes.get("n")!.box;
+    for (const props of [
+      { wilt: 0.5 },
+      { wilt: 1 },
+      { stomata: 0 },
+      { water: 1.4 },
+      { grow: 4 },
+      { grow: 6 },
+    ]) {
+      const n = (await at(props)).nodes.get("n")!;
+      assert.deepEqual(n.box, box, JSON.stringify(props));
+      for (const [name, [x, y]] of Object.entries(n.anchors ?? {})) {
+        assert.ok(
+          x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1,
+          name,
+        );
+      }
+    }
+    // Without it there are no lenses.
+    assert.ok(!keys(await drawn({ asset: "tomato" })).has("leafClose"));
+  });
+
+  void test("a stoma opens as its guard cells fill, and is shut as they slacken", async () => {
+    const at = (stomata?: number): Promise<Frame> =>
+      drawn({
+        asset: "tomato",
+        organ: "stoma",
+        ...(stomata === undefined ? {} : { stomata }),
+      });
+    const [open, shut] = [await at(), await at(0)];
+    assert.deepEqual([...errors(open), ...errors(shut)], []);
+    assert.ok(keys(open).has("pore") && !keys(shut).has("pore"));
+    const water = (f: Frame): number =>
+      shapes(f, /\/cellWater(\/|$)/).reduce((s, o) => s + areaOf(o.line), 0);
+    assert.ok(water(open) > 1.5 * water(shut));
+    // Potassium is in the guard cells when they are full, and out when not.
+    const ions = (f: Frame): number => {
+      const guards = shapes(f, /\/guardCells(\/|$)/).map((o) => o.line);
+      return shapes(f, /\/potassium(\/|$)/).filter(({ line }) => {
+        const x = line.reduce((s, p) => s + p[0], 0) / line.length;
+        const y = line.reduce((s, p) => s + p[1], 0) / line.length;
+        return guards.some((g) => within(g, x, y));
+      }).length;
+    };
+    assert.equal(ions(shut), 0);
+    assert.ok(ions(open) > 0);
+    assert.deepEqual(open.nodes.get("n")!.box, shut.nodes.get("n")!.box);
+  });
+
   void test("an apple tree blossoms in spring, bears by autumn and is bare of both in winter", async () => {
     const at = async (season: string): Promise<Set<string>> =>
       keys(await drawn({ asset: "apple", season }));
@@ -2868,6 +3009,15 @@ void suite("Plant", () => {
       [{ asset: "common_dandelion", scatter: 1, grow: 5 }, /"grow" 6/],
       [{ asset: "garden_strawberry", runner: 2, grow: 2 }, /"grow" 4/],
       [{ asset: "garden_tulip", pollen: 1 }, /"pollen"/],
+      [{ asset: "scots_pine", water: 1 }, /with needles/],
+      [{ asset: "saguaro", water: 1 }, /broad-leaved/],
+      [{ asset: "tomato", water: 1, grow: 2 }, /from "grow" 4/],
+      [{ asset: "tomato", water: 1, roots: false }, /"roots": false/],
+      [{ asset: "tomato", water: 1, organ: "leaf" }, /the whole plant/],
+      [{ asset: "apple", water: 1, season: "winter" }, /full leaf/],
+      [{ asset: "tomato", stomata: 0 }, /"organ": "stoma"/],
+      [{ asset: "maize", organ: "stoma" }, /dumbbells/],
+      [{ asset: "tomato", organ: "stoma", section: true }, /face on/],
       [{ asset: "apple", pollen: 1 }, /"organ": "fruit" and "section": true/],
       [{ asset: "apple", organ: "fruit", section: true, pollen: 5 }, /outside/],
       [

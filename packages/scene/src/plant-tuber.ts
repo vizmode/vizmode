@@ -241,6 +241,7 @@ export function drawTubers(
   const pts: Vec[] = [];
   const stem = tonesOf(buried(b));
   const up = clamp(g - 1);
+  let way: readonly Vec[] = [];
   if (grown > 0) {
     const d = drawRoots(
       w,
@@ -251,6 +252,7 @@ export function drawTubers(
     );
     els.push(...d.els);
     pts.push(...d.pts);
+    way = d.way!;
   }
   // The tuber it was planted from, spent as the plant grows.
   const spent = smoothstep(clamp((g - 2.5) / 3));
@@ -340,7 +342,7 @@ export function drawTubers(
       els.push(group({ key: "tubers" }, tubers));
     }
   }
-  return { els, pts, near: 0 };
+  return { els, pts, near: 0, way };
 }
 
 interface Whole {

@@ -2600,6 +2600,16 @@ export const PLAN_PARTS: Readonly<
     ["spermCells", "sperm cells"],
     ["spermNuclei", "sperm nuclei"],
     ["suspensor", "suspensor"],
+    // Water up a whole plant, each stretch drawn again in a lens.
+    ["leafClose", "a stoma and the leaf above it, magnified"],
+    ["stemClose", "the xylem, magnified"],
+    ["rootClose", "a root hair in the soil, magnified"],
+    ["vapor", "water vapor"],
+    ["carbonDioxide", "carbon dioxide (CO2)"],
+    ["cellWater", "water in the cells (vacuoles)"],
+    ["soilWater", "water in the soil"],
+    ["soilGrains", "grains of soil"],
+    ["potassium", "potassium ions (K+)"],
   ],
   Cell: [
     ["nucleus", "nucleus"],
@@ -3363,6 +3373,9 @@ export const PLAN_SHOWS: Readonly<
     { organ: "fruit", section: true, pollen: 3 },
     { organ: "fruit", section: true, pollen: 4 },
     { organ: "fruit", section: true, pollen: 4, grow: 1 },
+    // Water on its way up, and one stoma face on, open.
+    { water: 0 },
+    { organ: "stoma" },
   ],
   // Each step where it rests: what shows only on the way to one is no
   // part to look for, as an amoeba's lysosomes are.

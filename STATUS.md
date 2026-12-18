@@ -353,6 +353,11 @@ The other eight species still run in the long trot or pace they had.
 - `grow` follows an apple's or a strawberry's cut fruit from its flower, 0 to 3.
 - The apple tree blossoms, bears and drops its fruit through its year.
 
+**Water up a plant, and why it wilts, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). On any broad-leaved plant, `water` follows the column from a root hair through the xylem to a stoma, in three lenses, pulled from the top by what evaporates.
+
+- `wilt` now shows its cause: the soil dries, the stomata shut and the column stops, then the cells lose their pressure and the plant droops. Back to 0 waters it.
+- `stomata` shuts them alone, which keeps water in and carbon dioxide out. `"organ": "stoma"` draws one face on.
+
 **From pollen to seed, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). On an apple's flower cut open, `pollen` goes from the open flower through pollination (1), the tubes down the styles (2) and into the ovules (3) to fertilization (4), and the fruit's `grow` takes it on to the ripe seed.
 
 - Pollination and fertilization are two steps, and the guide says so.
@@ -397,7 +402,7 @@ The other eight species still run in the long trot or pace they had.
 - `scene_library` says what is known of a species and what is inferred, in `notes`, and that birds are the living dinosaurs. The extinct species that were here say it too.
 - Not drawn: Archaeopteryx and Diplodocus.
 
-**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 381 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 316 find the right species first with every part and motion asked of it, from 74; 32 ask for something not drawn, from 232. On 112 questions held out it is 81, from 23.
+**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 387 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 323 find the right species first with every part and motion asked of it, from 74; 32 ask for something not drawn, from 232. On 116 questions held out it is 84, from 23.
 - Each four-legged species walks in the true order of its feet, the fore after the hind of its own side, with its own timing (`walks`). Older versions keep the walk they had.
 - 26 species are new, among them the panda, the parrot, the peacock and the bumblebee, and four that are extinct, which say what is known and what is inferred.
 - A furry insect has a pile of hair over its body, a tail can be a plume, an animal with paws sits up to eat (pose `upright`), and a pale belly narrows away behind the legs.

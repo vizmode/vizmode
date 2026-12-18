@@ -221,7 +221,6 @@ const NEVER_ON_MAIN: ReadonlyMap<string, string> = new Map([
   ["moon_jelly", "34deae434707aeff"],
   ["olive_baboon", "64d0ff003f74efbf"],
   ["peacock_worm", "307a9ca4a52ab568"],
-  ["raffles_pitcher_plant", "94978ac18097ce02"],
   ["ragworm", "5e85c7176690138d"],
   ["red_eared_slider", "373c9a41b8d7a864"],
   ["red_kangaroo", "cac80421d4f7e896"],

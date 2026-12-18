@@ -37,6 +37,7 @@ import {
 import { drawRoots, filled, SOIL } from "./plant-organs.ts";
 import { leafYear } from "./plant-tree.ts";
 import type { PlantBuild, PlantState } from "./plant-types.ts";
+import type { Way } from "./plant-water.ts";
 import type { V3 } from "./tube.ts";
 import { add3, cross3, dot3, norm3, scale3, sub3 } from "./tube.ts";
 import * as libm from "./libm.ts";
@@ -926,6 +927,44 @@ export function drawShrub(
     anchors["roots"] = [0, -b.root.depth * w.k * 0.4];
   }
   return { els, pts: [...pts, [0, top]], anchors };
+}
+
+/** The way water takes up a shrub: along a root, up a cane and out along one of its side shoots, on the right. */
+export function shrubWay(b: PlantBuild, st: PlantState): Way {
+  const w = shrubView(b);
+  const sk = skeletonAt(b, st.grow);
+  const tall = sk.height * w.k;
+  const score = (s: Shoot): number => {
+    const [x, y] = pageOf(w, s.line.at(-1)!);
+    // One that runs on outward, as its cane does.
+    const out = x - pageOf(w, s.line[0]!)[0];
+    return x + 2 * Math.min(0, out) - 0.8 * Math.abs(y - tall * 0.65);
+  };
+  const side = sk.shoots
+    .filter((s) => s.depth === 1)
+    .reduce((a, z) => (score(z) > score(a) ? z : a));
+  const cane = sk.shoots.find((s) => s.depth === 0 && s.cane === side.cane)!;
+  const foot = pageOf(w, sk.bases[side.cane]!);
+  const turn = caneTurn(w, sk, side.cane, st.bend, st.wilt);
+  const page = (line: readonly V3[]): Vec[] =>
+    line.map((p) => turned(pageOf(w, p), foot, turn));
+  // As far up the cane as the shoot leaves it.
+  const [from] = page(side.line);
+  const along = page(cane.line);
+  const off = along.map((p) => Math.hypot(p[0] - from![0], p[1] - from![1]));
+  const up = along.slice(0, off.indexOf(Math.min(...off)));
+  return {
+    root: drawRoots(
+      w,
+      [0, 0],
+      b.root,
+      1,
+      b.stem.width * Math.sqrt(b.crown.limbs),
+      true,
+    ).way!,
+    stem: [[0, 0], ...up],
+    leaf: page(side.line),
+  };
 }
 
 /** The color of a shrub's fruit as it ripens, from 5.5 to 6. */

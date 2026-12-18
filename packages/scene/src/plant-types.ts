@@ -5,6 +5,7 @@
  */
 
 import type { Blade } from "./plant-geom.ts";
+import type { Climb } from "./plant-water.ts";
 
 export const PLANT_FORMS = [
   "herb",
@@ -39,6 +40,7 @@ export const ORGANS = [
   "apex",
   "pitcher",
   "tuber",
+  "stoma",
 ] as const;
 export type Organ = (typeof ORGANS)[number];
 
@@ -917,6 +919,8 @@ export interface PlantState {
   readonly runner?: number;
   /** How far pollen has come on a flower cut open, 0 none to 4 its ovules fertilized; absent where it is not followed. */
   readonly pollen?: number;
+  /** How water stands in it, and how far up it has gone; absent where neither it nor a stoma is drawn. */
+  readonly climb?: Climb;
   /** Where a light from one side stands, -1 (left) to 1 (right); null where none is given. */
   readonly light: number | null;
 }

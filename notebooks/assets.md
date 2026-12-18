@@ -3606,29 +3606,29 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 381 things a child (136), a school student (150), a biology student (59), a farmer (23) and a pet owner (13) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 387 things a child (137), a school student (153), a biology student (60), a farmer (23) and a pet or plant owner (14) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 74 | 316 |
+| found first, with every part and motion | 74 | 323 |
 | found, but not first | 22 | 12 |
-| drawn, but not found | 16 | 10 |
-| drawn, but without a part or a motion asked of it | 37 | 11 |
+| drawn, but not found | 16 | 9 |
+| drawn, but without a part or a motion asked of it | 43 | 11 |
 | not drawn | 232 | 32 |
 
-Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), five for the garden plants ("Five garden plants", below), five for pollen and seed ("From pollen to seed", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below), eleven for how DNA is packed ("how DNA fits in a nucleus", below), eight for a cell in salt water and in fresh ("a whole cell in salt water and in fresh", below), eight for killer T cells ("a killer T cell and an infected cell", below), six for malaria ("a malaria parasite in a red cell", below), five for a phage that waits ("the lysogenic cycle", below), four for PCR ("PCR, three cycles of it", below), four for telomeres ("the end of a chromosome", below) and four for closed and open chromatin ("closed and open chromatin", below), each before what it asks for was drawn. One of the 316 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
+Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), five for the garden plants ("Five garden plants", below), five for pollen and seed ("From pollen to seed", below), six for water in a plant ("Water up a plant, and why it wilts", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below), eleven for how DNA is packed ("how DNA fits in a nucleus", below), eight for a cell in salt water and in fresh ("a whole cell in salt water and in fresh", below), eight for killer T cells ("a killer T cell and an infected cell", below), six for malaria ("a malaria parasite in a red cell", below), five for a phage that waits ("the lysogenic cycle", below), four for PCR ("PCR, three cycles of it", below), four for telomeres ("the end of a chromosome", below) and four for closed and open chromatin ("closed and open chromatin", below), each before what it asks for was drawn. One of the 316 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 316.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 112 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, two about garden plants, two about pollen and seed, seven about viruses, four about the membrane, five about genes, four about antibodies, four about how DNA is packed, four about a cell in salt water and in fresh, four about killer T cells, three about malaria, three about a phage that waits, three about PCR, three about telomeres and three about closed and open chromatin, each written before what it asks for was drawn:
+**How far to trust the 323.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 116 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, two about garden plants, two about pollen and seed, four about water in a plant, seven about viruses, four about the membrane, five about genes, four about antibodies, four about how DNA is packed, four about a cell in salt water and in fresh, four about killer T cells, three about malaria, three about a phage that waits, three about PCR, three about telomeres and three about closed and open chromatin, each written before what it asks for was drawn:
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 23 | 81 |
-| found, but not first | 5 | 17 |
+| found first, with every part and motion | 23 | 84 |
+| found, but not first | 5 | 18 |
 | drawn, but not found | 2 | 6 |
-| drawn, but without a part or a motion asked of it | 16 | 8 |
+| drawn, but without a part or a motion asked of it | 20 | 8 |
 | not drawn | 66 | 0 |
 
-That is 72% found first, against 83% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 58 in 112, against 242 in 381. (One of the 58 came by the same later change to the search.)
+That is 72% found first, against 83% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 61 in 116, against 249 in 387. (One of the 61 came by the same later change to the search.)
 
 **Search.** Most of what was drawn and not found was said in words no entry held.
 
@@ -4275,6 +4275,44 @@ An apple tree also keeps its year: blossom in spring, with the middle flower of 
 **Measured.** Of the 369 questions, 301 are found first, the five new ones among them. The questions held out give 76 of 103, with both new ones, and were read once, after the rule was settled. The body's are as they were, 146 of 168 and 29 of 45.
 
 **Left out.** What carries the pollen, and the other tree it must come from: most apples can't use their own pollen, which the guide says. Why a grain of the wrong variety fails. Pollen forming in the anther, and the egg in the ovule.
+
+## 2026-12-18: Water up a plant, and why it wilts (#240)
+
+A plant could droop (`wilt`), and nothing showed why. Nor did anything show water climbing it, or a stoma opening. Six questions were written first, and four held out.
+
+**Three lenses on one line.** `water` follows one path up the whole plant, from a root's tip to a leaf, as a blue line, and draws three places on it again far larger, since none could be seen in a plant drawn whole:
+
+| Lens | What it shows |
+| --- | --- |
+| `rootClose` | A root hair among grains of soil and the water that clings to them, and the way in to the xylem |
+| `stemClose` | The xylem: dead, hollow cells, and the water in them one unbroken column |
+| `leafClose` | A stoma and the leaf above it: water leaving the wet walls of the cells as vapor, and carbon dioxide coming in |
+
+`water` is a count. The column moves one molecule on from one whole number to the next, so the picture at each is the same and a story may rest on any. Every broad-leaved plant takes it: herbs, trees, shrubs, those whose leaves rise from a crown, and the pitcher plant up its support. Grasses, cacti, needles, traps and plants in water refuse it and say why. The path keeps to one leaf as the plant grows or droops.
+
+**Why it wilts, in order.** `wilt` drives all of it, so a story can't show a limp plant with its stomata open. The soil dries first, then the stomata shut and the column stops, then the cells lose the water that held them firm and the plant droops. Back to 0 waters it. The lenses' cells keep their places and only shrink, and the column never breaks, which it can in life. A tree or a shrub hardly droops, as before, and its lens alone shows it dry.
+
+**The stomata's trade.** `stomata` shuts them by hand, and night shuts them too. Vapor then gathers inside and carbon dioxide waits outside: saving water also stops the leaf's supply for making sugar. `"organ": "stoma"` draws one face on, potassium going into its guard cells and water after it.
+
+**What people miss** is in the guide: the plant spends no energy lifting the water, since what evaporates at the top pulls the rest up. The guide sends a story from here to a plant cell's `osmosis`, and that page sends one back.
+
+| | From a source read | Judged |
+| --- | --- | --- |
+| The climb | From root hairs through the xylem, pulled by what leaves the leaf, no energy spent by the plant (OpenStax); molecules holding to one another in cells that are dead, and evaporation into the leaf's air spaces (LibreTexts) | Which root, stem and leaf are followed; how many columns, molecules and cells are drawn, and every size in a lens |
+| The stomata | Potassium in, water after it, and the cells bowing apart (Wikipedia, "Stoma"); shut at night (LibreTexts); water traded for carbon dioxide (OpenStax) | How wide they open, how many ions, the colors |
+| Wilting | A loss of the pressure in the cells (OpenStax); the stomata shut when the roots can't keep up (Wikipedia, "Transpiration") | Where along `wilt` each step falls and how far the cells shrink |
+
+**Search: one rule for ties.** "What do stomata do" tied many plants that have stomata, and one whose stomata only lie there came first. Two rules for ties stood already: a drawing that shows a thing forming comes first for how it is made (the pollen's), and a still figure comes before one that moves unless the question is about its motion (the eye's). A third, for a drawing that moves what is asked about, pulled the other way from the eye's. They are one rule now (`suits`). Of answers that score alike, one whose motion is what the question asks about comes first, then one that doesn't move, then one that moves something else.
+
+Each was turned off in turn. Without the pollen's, "how does a flower make a seed" is lost, and without the stomata's, "what do stomata do". The eye's moved no question in either measure, and its own, "what is a cataract", still finds the still eye under the one rule. The one rule answers every question of both as the three did. The eye's took half a point from a figure's score, and now nothing does. Asking how a thing moves ("how the diaphragm moves") stays a rule of its own that adds to the score: as a tie it lost that question and "how do muscles move bones".
+
+A first attempt at the stomata added to the score: it lost "structure of the cell membrane" and was dropped. So did "climb" among the words for `water`, which put an oak before the squirrel for "how squirrels climb trees".
+
+**One question was changed.** "Why do plants wilt" was written when only a plant cell could answer it, and asked for that cell's wall and `osmosis`. It is asked of a plant, so it now asks for a plant that wilts and shows its stomata and the water in its soil and cells. It was not answered first under the old wording either.
+
+**Measured.** Of the 387 questions, 323 are found first, from 316 of 381: the six new ones and the one changed. The held-out questions give 84 of 116, with three of the four new ones, and nothing was tuned on them. The fourth, "why do leaves lose water", finds the plant cell first. The body's are as they were, 156 of 178 and 29 of 45.
+
+**Left out.** The pressure roots push with at night, the waterproof band around the root's core, the phloem's sugar going down, an air bubble breaking a column, and the point past which watering does not save a plant, which the guide says in words.
 
 ## 2026-12-18: an entry's conditions (#240)
 

@@ -104,6 +104,7 @@ import {
   sproutHeight,
 } from "./plant-tuber.ts";
 import type { Organ, PlantBuild, PlantState } from "./plant-types.ts";
+import { drawStoma } from "./plant-water.ts";
 import type { V3 } from "./tube.ts";
 import { norm3, scale3 } from "./tube.ts";
 import * as libm from "./libm.ts";
@@ -1409,6 +1410,9 @@ export function drawOrgan(
   growing: boolean,
   ctx?: RenderContext,
 ): Whole {
+  if (organ === "stoma") {
+    return drawStoma(b.leaf.color, st.climb?.open ?? 1);
+  }
   if (floats(b)) {
     return drawFloatingOrgan(organ, b, st);
   }

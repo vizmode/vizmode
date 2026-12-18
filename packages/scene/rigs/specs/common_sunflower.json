@@ -97,7 +97,11 @@
     "roig_oliver_2020",
     "richardson_2020",
     "fambrini_2010",
-    "ovuka_2025"
+    "ovuka_2025",
+    "openstax_water_transport",
+    "libretexts_cohesion_tension",
+    "wikipedia_transpiration",
+    "wikipedia_stoma"
   ],
   "cites": [
     {
@@ -149,6 +153,26 @@
       "source": "ovuka_2025",
       "url": "https://www.mdpi.com/2073-4395/15/5/1035/htm",
       "facts": "achenes 8.4-11.3 mm long and 4-6.2 mm wide; the hull (pericarp) 144-298 um thick, mostly sclerenchyma; the kernel 6.9-9.4 mm long"
+    },
+    {
+      "source": "openstax_water_transport",
+      "url": "https://openstax.org/books/biology-2e/pages/30-5-transport-of-water-and-solutes-in-plants",
+      "facts": "of plants: water moves up the xylem with no metabolic energy spent, pulled by its loss from the leaves, its molecules holding to each other and to the walls; into the root hairs from the soil, then into the root's xylem; stomata let carbon dioxide in and water vapor out; a plant wilts as its cells lose turgor and stands again as its roots take water up"
+    },
+    {
+      "source": "libretexts_cohesion_tension",
+      "url": "https://bio.libretexts.org/Bookshelves/Botany/Botany_(Ha_Morrow_and_Algiers)/04:_Plant_Physiology_and_Regulation/4.05:_Transport/4.5.01:_Water_Transport/4.5.1.03:_Cohesion-Tension_Theory",
+      "facts": "of plants: water evaporates into the air spaces in the leaf and leaves by the stomata; the xylem's vessels are dead when they work; stomata usually shut at night and transpiration stops"
+    },
+    {
+      "source": "wikipedia_transpiration",
+      "url": "https://en.wikipedia.org/wiki/Transpiration",
+      "facts": "of plants: where the roots take up less than the leaves lose, the stomata close, which cuts the water lost and the carbon dioxide taken in"
+    },
+    {
+      "source": "wikipedia_stoma",
+      "url": "https://en.wikipedia.org/wiki/Stoma",
+      "facts": "of plants: potassium goes into the guard cells and water follows, their volume and pressure rise, and rings of cellulose keep them from swelling wider, so they bow apart; as they lose water the pore closes; stomata are 10 to 80 micrometers long"
     }
   ]
 }

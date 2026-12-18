@@ -248,7 +248,7 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
   Plant: [
     { set: { grow: 3 }, words: "grow growing growth" },
     { set: { organ: "seed", grow: 3 }, words: "germinate germination sprout" },
-    { set: { wilt: 1 }, words: "wilt wilting" },
+    { set: { wilt: 1 }, words: "wilt wilting droop drooping" },
     { set: { season: "autumn" }, words: "autumn fall turn change color" },
     { set: { catch: 3 }, words: "catch catching trapping" },
     {
@@ -266,6 +266,15 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     {
       set: { pollen: 4, organ: "fruit", section: true },
       words: "pollinate pollination fertilize fertilization",
+    },
+    {
+      set: { water: 0.5 },
+      words:
+        "transpire transpiration rise drink drinking evaporate evaporation cohesion tension",
+    },
+    {
+      set: { stomata: 0, organ: "stoma" },
+      words: "open opening close closing",
     },
   ],
   Dinosaur: [{ set: { stride: 0.3 }, words: WALK }],

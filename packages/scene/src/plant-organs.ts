@@ -44,6 +44,8 @@ export interface Drawn {
   readonly els: Element[];
   readonly pts: Vec[];
   readonly near: number;
+  /** A root system's way for water: from well out along one root to its base. */
+  readonly way?: readonly Vec[];
 }
 
 export const filled = (
@@ -629,6 +631,7 @@ export function drawRoots(
   const els: Element[] = [];
   const pts: Vec[] = [base];
   const lines: { line: Vec[]; w0: number; w1: number }[] = [];
+  let way: Vec[] = [];
   const meander = (
     from: Vec,
     a: number,
@@ -686,6 +689,9 @@ export function drawRoots(
         );
         lines.push({ line: sink, w0: stem * k * 0.06, w1: stem * k * 0.01 });
       }
+      if (i === 4) {
+        way = line.slice(0, 12);
+      }
     }
     lines.push({
       line: meander(base, -Math.PI / 2, depth * 0.6, 0.3, 2),
@@ -723,6 +729,9 @@ export function drawRoots(
         );
         lines.push({ line: sub, w0: stem * k * 0.08, w1: stem * k * 0.015 });
       }
+      if (i === 2) {
+        way = [...tap.slice(0, tap.indexOf(at)), ...lat.slice(0, 9)];
+      }
     }
   } else {
     // Fibrous: many slender roots of one rank from the stem's base or
@@ -755,6 +764,9 @@ export function drawRoots(
           90 + i * 2 + j,
         );
         lines.push({ line: sub, w0: stem * k * 0.05, w1: stem * k * 0.012 });
+      }
+      if (i === n - 5) {
+        way = line.slice(0, 10);
       }
     }
   }
@@ -809,7 +821,7 @@ export function drawRoots(
   for (const l of fine) {
     pts.push(...l.line);
   }
-  return { els, pts, near: 0 };
+  return { els, pts, near: 0, way: way.reverse() };
 }
 
 /**

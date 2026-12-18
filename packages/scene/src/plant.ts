@@ -30,7 +30,7 @@ import { keptPart } from "./memo.ts";
 import * as P from "./path.ts";
 import { LEGIBLE, drawInset, insetShown, small } from "./plant-inset.ts";
 import { drawOrgan, organBounds } from "./plant-close.ts";
-import { drawShrub } from "./plant-shrub.ts";
+import { drawShrub, shrubWay } from "./plant-shrub.ts";
 import { hollowCulmSection } from "./plant-cereal.ts";
 import {
   drawCapsule,
@@ -49,6 +49,7 @@ import {
   facing,
   nearOf,
   pageOf,
+  turned,
   viewOf,
 } from "./plant-geom.ts";
 import type { HerbLayout } from "./plant-herb.ts";
@@ -101,7 +102,7 @@ import { kelpCut } from "./plant-kelp-close.ts";
 import { drawPseudostem } from "./plant-pseudostem.ts";
 import { pseudostemCut } from "./plant-pseudostem-close.ts";
 import { rosetteLeafSection } from "./plant-rosette-close.ts";
-import { drawTree, treeBounds } from "./plant-tree.ts";
+import { drawTree, treeBounds, treeWay } from "./plant-tree.ts";
 import { drawAccessoryCut, drawBerryCut, drawPomeCut } from "./plant-fruit.ts";
 import { drawRotate, drawRoundBerry, drawTruss } from "./plant-rotate.ts";
 import { drawScapose, scaposePoints } from "./plant-scapose.ts";
@@ -113,6 +114,8 @@ import type {
   PlantState,
 } from "./plant-types.ts";
 import { ORGANS, PLANT_FORMS } from "./plant-types.ts";
+import type { Way } from "./plant-water.ts";
+import { climbOf, drawWater, waterBox } from "./plant-water.ts";
 import { suggest } from "./suggest.ts";
 import type { V3 } from "./tube.ts";
 import { add3, norm3, scale3 } from "./tube.ts";
@@ -662,6 +665,8 @@ const props = z.object({
   scatter: z.number().optional(),
   runner: z.number().optional(),
   pollen: z.number().optional(),
+  water: z.number().optional(),
+  stomata: z.number().min(0).max(1).optional(),
 });
 
 type Props = z.infer<typeof props>;
@@ -3132,6 +3137,71 @@ function refuseGarden(p: Props, b: PlantBuild, called: string): void {
   }
 }
 
+/** Refuses water up a plant and a stoma close up where this one has no drawing of them. */
+function refuseWater(p: Props, b: PlantBuild, called: string): void {
+  const no = (message: string, key: string): never => {
+    throw new RenderError(message, key);
+  };
+  const broad =
+    ["herb", "tree", "shrub", "vine", "scapose"].includes(b.form) &&
+    b.leaf.kind !== "trap" &&
+    b.leaf.kind !== "needle";
+  if (p.organ === "stoma") {
+    if (!broad) {
+      no(
+        b.form === "grass"
+          ? `"organ": "stoma" draws a stoma between two kidney-shaped guard cells, and a grass's are shaped like dumbbells, which are not drawn; give "organ": "leaf" with "section": true to see its stomata across`
+          : `"organ": "stoma" draws a stoma of a broad leaf, between two kidney-shaped guard cells, and ${called}'s are not drawn so; leave "organ" out, or draw a broad-leaved plant's`,
+        "organ",
+      );
+    }
+    if (p.section) {
+      no(
+        `a stoma is drawn face on, as it lies in the leaf's skin, and is not cut; leave "section" out, or give "organ": "leaf" with "section": true to see stomata across`,
+        "section",
+      );
+    }
+  } else if (p.stomata !== undefined && p.water === undefined) {
+    no(
+      `"stomata" opens (1) and shuts (0) the pores that "water" leaves a plant by: give "water" with it on the whole plant, or "organ": "stoma" to see one face on`,
+      "stomata",
+    );
+  }
+  if (p.water === undefined) {
+    return;
+  }
+  if (p.organ !== undefined) {
+    no(
+      `"water" follows water up the whole plant, each stretch close up in a lens; leave "organ" out, or leave "water" out of one`,
+      "water",
+    );
+  }
+  if (!broad) {
+    no(
+      `"water" is followed up a broad-leaved plant (a herb, a tree, a shrub, a climber or one whose leaves rise from a crown), and not up ${called}${b.leaf.kind === "trap" ? " with traps" : b.leaf.kind === "needle" ? " with needles" : ""} here; leave "water" out`,
+      "water",
+    );
+  }
+  if (p.roots === false) {
+    no(
+      `"water" comes in by the roots, so they are drawn with it; leave "roots": false out`,
+      "roots",
+    );
+  }
+  if (p.grow !== undefined && p.grow < 4) {
+    no(
+      `"water" is followed up a grown plant, from "grow" 4, and "grow" is ${p.grow} here`,
+      "water",
+    );
+  }
+  if (p.season === "autumn" || p.season === "winter" || p.year !== 0) {
+    no(
+      `"water" is followed up a plant in full leaf, since it leaves by the leaves; leave ${p.year !== 0 ? `"year"` : `"season": "${p.season}"`} out`,
+      p.year !== 0 ? "year" : "season",
+    );
+  }
+}
+
 function refuse(p: Props, b: PlantBuild): void {
   const form = b.form;
   const called = CALLED[form];
@@ -3142,6 +3212,7 @@ function refuse(p: Props, b: PlantBuild): void {
   refuseEpiphyte(p, b, called);
   refuseVine(p, b, called);
   refuseGarden(p, b, called);
+  refuseWater(p, b, called);
   for (const [key, forms] of Object.entries(SHAPES) as [
     keyof typeof SHAPES,
     readonly PlantForm[],
@@ -3611,6 +3682,9 @@ function stateOf(p: Props, b: PlantBuild): PlantState {
     ...(p.scatter === undefined ? {} : { scatter: clamp(p.scatter, 0, 4) }),
     ...(p.runner === undefined ? {} : { runner: clamp(p.runner, 0, 4) }),
     ...(p.pollen === undefined ? {} : { pollen: clamp(p.pollen, 0, 4) }),
+    ...(p.water === undefined && p.organ !== "stoma"
+      ? {}
+      : { climb: climbOf(p.water ?? 0, wilt, dark, p.stomata) }),
   };
 }
 
@@ -4369,6 +4443,8 @@ export interface Whole {
   readonly els: Element[];
   readonly pts: Vec[];
   readonly anchors: Record<string, Vec>;
+  /** The way water takes up it, where its form's drawing says. */
+  readonly way?: Way;
   /**
    * Names its drawing keys that are there too small to read: no part
    * to point at, though drawn so that it grows on from where it was.
@@ -4562,6 +4638,100 @@ function drawHerb(
   return { els, pts, anchors };
 }
 
+/** Where a leaf's blade lies on the page, about its node. */
+function leafMiddle(
+  b: PlantBuild,
+  lay: HerbLayout,
+  i: number,
+  wilt: number,
+  light: number | null,
+): Vec {
+  const box = boxOf(leafAt(leafKey(b, lay, i, wilt, light)).pts, 0);
+  return [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
+}
+
+/** The leaf water is followed to in each herb, by its build. */
+const FOLLOWED = new Map<string, number>();
+
+/**
+ * The leaf water is followed to: well out on the right, two thirds of
+ * the way up the herb in flower. It is one the herb has from "grow" 4,
+ * so that the same leaf is followed however the herb stands.
+ */
+function followedLeaf(b: PlantBuild): number {
+  const key = JSON.stringify(b);
+  let best = FOLLOWED.get(key);
+  if (best === undefined) {
+    const w = viewOf(b);
+    const lay = layoutHerb(b, herbAt(5));
+    const top = pageOf(w, lay.stem.at(-1)!)[1];
+    const score = (i: number): number =>
+      leafMiddle(b, lay, i, 0, null)[0] -
+      0.8 * Math.abs(pageOf(w, lay.leaves[i]!.node)[1] - top * 0.62);
+    const scores = layoutHerb(b, herbAt(4)).leaves.map((_, i) => score(i));
+    best = scores.indexOf(Math.max(...scores));
+    if (FOLLOWED.size > 64) {
+      FOLLOWED.clear();
+    }
+    FOLLOWED.set(key, best);
+  }
+  return best;
+}
+
+/** A herb at a stage, firm and still. */
+const herbAt = (grow: number): PlantState => ({
+  grow,
+  open: 1,
+  wilt: 0,
+  bend: 0,
+  swing: 0,
+  day: 0,
+  year: 0,
+  light: null,
+  catch: null,
+});
+
+/**
+ * The way water takes up a herb: along a root, up its stem and out to
+ * the middle of a leaf.
+ */
+function herbWay(b: PlantBuild, st: PlantState): Way {
+  const w = viewOf(b);
+  const lay = layoutHerb(b, st);
+  const i = followedLeaf(b);
+  const leaf = lay.leaves[i]!;
+  const bend = swayOf(b, st);
+  const m = swayAt(w, lay, leaf.s, bend, SWAY_MOST);
+  const mid = turned(leafMiddle(b, lay, i, st.wilt, st.light), m.angle);
+  const root = (
+    b.root.type === "tuber"
+      ? drawTubers(w, b, st.grow, 1)
+      : b.root.type === "bulb"
+        ? drawRoots(
+            w,
+            [0, -b.root.bulb * w.k * 1.92],
+            b.root,
+            1,
+            b.root.bulb * 0.3,
+          )
+        : drawRoots(w, [0, 0], b.root, 1, Math.max(b.stem.width, 0.2))
+  ).way!;
+  const n = 14;
+  return {
+    root,
+    stem: [
+      [0, 0],
+      ...Array.from(
+        { length: n },
+        (_, j) => swayAt(w, lay, (leaf.s * (j + 1)) / n, bend, SWAY_MOST).to,
+      ),
+    ],
+    leaf: [m.to, add(m.to, mid)],
+  };
+}
+
+const add = (a: Vec, d: Vec): Vec => [a[0] + d[0], a[1] + d[1]];
+
 // ----- Drawing ----------------------------------------------------------------------------
 
 /** What an organ up close or cut is drawn from: its build, and its state value by value. */
@@ -4659,6 +4829,14 @@ function organOf(
       get light() {
         return field("light");
       },
+      ...(v.climb === undefined
+        ? {}
+        : {
+            get climb() {
+              read();
+              return v.climb!;
+            },
+          }),
       ...(v.scatter === undefined
         ? {}
         : {
@@ -4712,6 +4890,14 @@ function organOf(
   return ORGAN_WHOLES.get(els) ?? draw(view, ctx);
 }
 
+/** A plant without its water's lenses, its roots shown, by which they are placed. */
+const dry = (p: Props): Props => ({
+  ...p,
+  water: undefined,
+  stomata: undefined,
+  roots: true,
+});
+
 function wholeOf(
   p: Props,
   b: PlantBuild,
@@ -4721,8 +4907,22 @@ function wholeOf(
   if (p.organ !== undefined) {
     return organOf(p, p.organ, b, st, ctx);
   }
-  const roots = p.roots ?? false;
+  const roots = p.roots ?? p.water !== undefined;
   const whole = formOf(b, st, roots, ctx, p.open !== undefined);
+  if (p.water !== undefined && st.climb !== undefined) {
+    const way =
+      b.form === "tree"
+        ? treeWay(b, st)
+        : b.form === "shrub"
+          ? shrubWay(b, st)
+          : (whole.way ?? herbWay(b, st));
+    const water = drawWater(way, bounds(dry(p)), st.climb);
+    return {
+      els: [...whole.els, ...water.els],
+      pts: whole.pts,
+      anchors: { ...whole.anchors, ...water.anchors },
+    };
+  }
   // Its first stages, too small to read at the grown plant's scale, inset.
   const box = bounds(p);
   const k = HEIGHT / b.size;
@@ -4957,6 +5157,8 @@ const MOTIONS = [
   "scatter",
   "runner",
   "pollen",
+  "water",
+  "stomata",
 ] as const;
 
 /** The organs a form's drawing does not cut, and why. */
@@ -5388,6 +5590,9 @@ const bendsIn = (wind: number): readonly number[] =>
 
 /** The box of the plant grown, wilted or not, in fruit, swaying either way: it holds still whatever the plant does. */
 function bounds(p: Props): readonly [number, number, number, number] {
+  if (p.water !== undefined) {
+    return waterBox(bounds(dry(p)));
+  }
   const b = buildOf(p);
   const key = JSON.stringify({
     b,

@@ -27,6 +27,7 @@ import type { View } from "./plant-geom.ts";
 import {
   about,
   DEG,
+  evenly,
   facing,
   hashed,
   HEIGHT,
@@ -54,6 +55,7 @@ import {
 } from "./plant-organs.ts";
 import { drawRosy } from "./plant-rosy.ts";
 import type { PlantBuild, PlantState } from "./plant-types.ts";
+import type { Way } from "./plant-water.ts";
 import type { V3 } from "./tube.ts";
 import { add3, cross3, dot3, norm3, scale3 } from "./tube.ts";
 import * as libm from "./libm.ts";
@@ -62,6 +64,8 @@ interface Whole {
   readonly els: Element[];
   readonly pts: Vec[];
   readonly anchors: Record<string, Vec>;
+  /** The way water takes up it, where it has leaves to take it to. */
+  readonly way?: Way;
 }
 
 /** The largest measure of a close view, in units. */
@@ -582,12 +586,29 @@ function drawBasal(
   return { els: [group({ key }, els)], pts, near: nearOf(w, tip) };
 }
 
+/** The middle of the box some points fill. */
+function middleOf(pts: readonly Vec[]): Vec {
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  return [
+    (Math.min(...xs) + Math.max(...xs)) / 2,
+    (Math.min(...ys) + Math.max(...ys)) / 2,
+  ];
+}
+
 function drawLeaves(
   w: View,
   b: PlantBuild,
   list: readonly Basal[],
   st: PlantState,
-): { far: Element[]; near: Element[]; pts: Vec[]; tips: Vec[] } {
+): {
+  far: Element[];
+  near: Element[];
+  pts: Vec[];
+  tips: Vec[];
+  /** From the crown out to the middle of the leaf furthest to the right. */
+  out: Vec[];
+} {
   const far: Element[] = [];
   const near: Element[] = [];
   const pts: Vec[] = [];
@@ -595,6 +616,8 @@ function drawLeaves(
     (p, q) => libm.sin(q.azimuth) - libm.sin(p.azimuth),
   );
   const tips: Vec[] = [];
+  let out: Vec[] = [];
+  let right = -2;
   for (const [i, s] of order.entries()) {
     // Leaves of three lie over one another: each is a little lighter
     // than the one behind it, so it reads as a leaf of its own.
@@ -607,8 +630,20 @@ function drawLeaves(
     (libm.sin(s.azimuth) > 0 ? far : near).push(...d.els);
     pts.push(...d.pts);
     tips.push(d.pts[Math.round(d.pts.length / 3)]!);
+    if (libm.cos(s.azimuth) > right) {
+      right = libm.cos(s.azimuth);
+      // A leaf of three's stalk is the first of its points, and its
+      // middle leaflet the last.
+      out =
+        b.leaf.kind === "compound"
+          ? [
+              ...d.pts.slice(0, 9),
+              middleOf(d.pts.slice(-Math.round((d.pts.length - 9) / 3))),
+            ]
+          : [pageOf(w, s.at), middleOf(d.pts)];
+    }
   }
-  return { far, near, pts, tips };
+  return { far, near, pts, tips, out };
 }
 
 // ----- The whole plant --------------------------------------------------------------------
@@ -1087,7 +1122,22 @@ export function drawScapose(
   if (roots) {
     anchors["roots"] = [0, -b.root.depth * w.k * 0.4];
   }
-  return { els, pts, anchors };
+  if (made.out.length === 0) {
+    return { els, pts, anchors };
+  }
+  // It has no stem above the soil: the way is up a leaf from its crown.
+  const n = 12;
+  const line = evenly(made.out, n);
+  return {
+    els,
+    pts,
+    anchors,
+    way: {
+      root: drawRoots(w, [0, 0], b.root, 1, crownOf(b)).way!,
+      stem: [[0, 0], ...line.slice(0, n / 2)],
+      leaf: line.slice(n / 2),
+    },
+  };
 }
 
 /** Everything a scapose herb covers grown: its leaves up and wilted, in flower and in fruit, its fruits on the wind, its runner out. */

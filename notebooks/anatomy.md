@@ -2065,7 +2065,7 @@ Two figures from the Human Reference Atlas's left eye. `eye_focus` is the front 
 **Search.** Five questions, written before the drawings, find them first: "how the eye focuses near and far", "what the ciliary muscle does", "how the lens changes shape to see up close", "why the pupil gets smaller in bright light" and "what the pupil does in the dark". Two rules came of it:
 
 - **An act in a figure's name is met by any form of it.** "How the eye focuses" had found the figure of where the eye drains, since "focuses" is not the word "focus".
-- **Of two figures that answer alike, the still one comes first** unless the question has a word of the other's motion. "What a cataract is" was a tie between the two cut eyes, which the index's order settled.
+- **Of two figures that answer alike, the still one comes first** unless the question has a word of the other's motion. "What a cataract is" was a tie between the two cut eyes, which the index's order settled. It is one rule now with two others for ties (notebooks/assets.md, "Water up a plant, and why it wilts").
 
 | first answer                                        | before | after | held out, before | after |
 | --------------------------------------------------- | -----: | ----: | ---------------: | ----: |

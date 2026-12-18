@@ -1775,16 +1775,6 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
   if (q.moves === true && e.kind !== "species" && e.motions !== undefined) {
     score += WEIGHTS.places;
   }
-  // Of two figures that answer alike, one that moves is for what is asked
-  // of its motion: what a cataract is, by the eye held still.
-  if (
-    q.moves !== true &&
-    e.use === undefined &&
-    e.motions !== undefined &&
-    !q.words.some((g) => g.some((alt) => words.motions.includes(alt)))
-  ) {
-    score -= 0.5;
-  }
   if (q.ofParts === true && e.use === undefined) {
     // The figure that shows the most of them, as a plural's does. A
     // species is always drawn whole, so how many it has says nothing.
@@ -1874,18 +1864,34 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
   return groups === 0 && score <= 0 ? 0 : Math.max(score, 0.001);
 }
 
-/** Whether it draws one thing forming from another. */
-function showsForming(e: CatalogEntry): boolean {
-  return (e.motions ?? []).some(([, words]) =>
-    wordsOf(words).includes("forming"),
-  );
+/**
+ * How an entry's motions suit what is asked, between entries that answer
+ * alike: 1 where one is what the query asks about, "what do stomata do",
+ * or asks to see made, "how does a flower make a seed"; 0 where nothing
+ * moves; and -1 where something else does, as an eye that focuses does
+ * for "what is a cataract".
+ */
+function suits(e: CatalogEntry, q: Query): number {
+  const motions = e.motions ?? [];
+  if (motions.length === 0) {
+    return 0;
+  }
+  const acts = motions.flatMap(([how, words]) => [
+    how.split(" ")[0]!,
+    ...wordsOf(words),
+  ]);
+  return q.words.some((group) =>
+    group.some((alt) => acts.some((act) => whole(act, alt))),
+  ) ||
+    (q.making === true && acts.includes("forming"))
+    ? 1
+    : -1;
 }
 
 /**
- * The candidates for a query, best first: the full-text index's, in
- * the order `scoreOf` gives them, then its own, then by name. Of those
- * that answer alike how a thing is made, one that shows it forming comes
- * before one that only has it.
+ * The candidates for a query, best first: the full-text index's, in the
+ * order `scoreOf` gives them, then by how their motions suit it
+ * (`suits`), then its own, then by name.
  */
 export async function searchCatalog(
   db: CatalogDb,
@@ -1911,9 +1917,7 @@ export async function searchCatalog(
     .sort(
       (a, b) =>
         b.score - a.score ||
-        (q.making === true
-          ? Number(showsForming(b.e)) - Number(showsForming(a.e))
-          : 0) ||
+        suits(b.e, q) - suits(a.e, q) ||
         a.i - b.i ||
         (a.e.name < b.e.name ? -1 : a.e.name > b.e.name ? 1 : 0),
     )

@@ -2136,6 +2136,38 @@ void suite("the catalog", () => {
     }
   });
 
+  void test("puts a still figure before one that moves something not asked about", async () => {
+    const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
+    const asked = await both.search("what is a cataract", { limit: 2 });
+    assert.deepEqual(
+      asked.map((e) => e.name),
+      ["eye_front_inside", "eye_focus"],
+    );
+    assert.equal(asked[0]!.score, asked[1]!.score);
+    assert.equal(
+      (await both.search("how the eye focuses", { limit: 1 }))[0]?.name,
+      "eye_focus",
+    );
+  });
+
+  void test("puts one that moves the thing asked about before others that have it alike", async () => {
+    const species = figures(SPECIES);
+    const both = sqlCatalog(index([...figures(), ...species]));
+    const query = "what do stomata do";
+    const opens = (e: CatalogEntry): boolean =>
+      (e.motions ?? []).some(([how]) => how === "stomata");
+    const asked = await both.search(query, { limit: 12 });
+    assert.deepEqual(
+      asked.filter((e) => !opens(e)).map((e) => e.name),
+      [],
+    );
+    // Others only have stomata, and score the same.
+    const alike = species.filter(
+      (e) => scoreOf(e, parseQuery(query)) === asked[0]!.score,
+    );
+    assert.ok(alike.some((e) => !opens(e)));
+  });
+
   void test("asks how a thing is made of one that shows it forming, where others only have it", async () => {
     assert.equal(parseQuery("how does a flower make a seed").making, true);
     assert.equal(parseQuery("flower and seed").making, undefined);

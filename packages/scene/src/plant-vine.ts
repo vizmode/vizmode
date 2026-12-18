@@ -45,9 +45,10 @@ import {
   viewOf,
 } from "./plant-geom.ts";
 import { groundFor } from "./plant-ground.ts";
-import { filled, shadeOf, stroked } from "./plant-organs.ts";
+import { drawRoots, filled, shadeOf, stroked } from "./plant-organs.ts";
 import { many } from "./plant-sections.ts";
 import type { PlantBuild, PlantState, Pitcher } from "./plant-types.ts";
+import type { Way } from "./plant-water.ts";
 import type { V3 } from "./tube.ts";
 import { add3, cross3, norm3, scale3 } from "./tube.ts";
 import * as libm from "./libm.ts";
@@ -56,6 +57,8 @@ interface Whole {
   readonly els: Element[];
   readonly pts: Vec[];
   readonly anchors: Record<string, Vec>;
+  /** The way water takes up it, where it has leaves to take it to. */
+  readonly way?: Way;
 }
 
 /** The support it climbs: a sapling's bark (judged, a gray-brown), and its width, cm (judged). */
@@ -768,6 +771,7 @@ export function drawVine(b: PlantBuild, st: PlantState, roots: boolean): Whole {
   let lowerAt: Vec | undefined;
   let tendrilAt: Vec | undefined;
   let leafAt: Vec | undefined;
+  let way: Way | undefined;
   const wd = Math.max(0.0025, 0.045 * k);
   for (let i = 0; i < nodes; i++) {
     const u = (i + 0.5) / Math.max(nodes, 1);
@@ -788,6 +792,17 @@ export function drawVine(b: PlantBuild, st: PlantState, roots: boolean): Whole {
       droop: (22 + 18 * hashed(i, 12)) * DEG + wilt * 40 * DEG,
     };
     const d = drawLeaf(w, b, slot, wilt, `leaf${i}`);
+    if (side > 0 && u < 0.7) {
+      // Water is followed to the last leaf on the right under the top third.
+      const at = (z - 6) / Math.max(stemTop - 6, 1);
+      way = {
+        root: drawRoots(w, [0, 0], b.root, 1, b.stem.width).way!,
+        stem: Array.from({ length: 13 }, (_, j) =>
+          pageOf(w, along(line, (at * j) / 12)),
+        ),
+        leaf: [pageOf(w, foot), d.mid],
+      };
+    }
     leafEls.push({ near: d.near, el: d.el });
     pts.push(...d.pts);
     // Its tendril: out and down from the blade's tip, a coil, then on
@@ -988,7 +1003,7 @@ export function drawVine(b: PlantBuild, st: PlantState, roots: boolean): Whole {
     anchors["top"] =
       line.length > 1 ? pageOf(w, line.at(-1)!) : pageOf(w, [0, 0, 10]);
   }
-  return { els, pts, anchors };
+  return { els, pts, anchors, ...(way === undefined ? {} : { way }) };
 }
 
 /** A flower at the whole plant's scale: its four tepals spread in a cross, the anther head or ovary at its middle. */

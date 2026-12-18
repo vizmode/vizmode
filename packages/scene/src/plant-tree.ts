@@ -35,10 +35,12 @@ import {
   oval,
   pageOf,
   seeded,
+  turned,
 } from "./plant-geom.ts";
 import { tuftPath, tufted } from "./plant-conifer.ts";
 import { drawRoots, filled, SOIL, stroked } from "./plant-organs.ts";
 import type { PlantBuild, PlantState } from "./plant-types.ts";
+import type { Way } from "./plant-water.ts";
 import type { V3 } from "./tube.ts";
 import { add3, cross3, norm3, scale3 } from "./tube.ts";
 import * as libm from "./libm.ts";
@@ -1131,6 +1133,53 @@ export function drawTree(
     anchors["roots"] = [0, -b.root.depth * w.k * 0.4];
   }
   return { els, pts, anchors };
+}
+
+/**
+ * The way water takes up a tree: along a root, up its trunk and out
+ * along one branch, on the right of its crown, to the leaves at its end.
+ */
+export function treeWay(b: PlantBuild, st: PlantState): Way {
+  const w = treeView(b);
+  const grow = Math.min(st.grow, 5);
+  const sk = skeletonAt(b, grow);
+  const tall = sk.height * w.k;
+  const score = (s: Segment): number => {
+    const [x, y] = pageOf(w, s.line.at(-1)!);
+    return x - Math.abs(y - tall * 0.72);
+  };
+  let s = sk.wood
+    .filter((g) => g.limb >= 0)
+    .reduce((a, z) => (score(z) > score(a) ? z : a));
+  const limb = s.limb;
+  const out: V3[] = [...s.line];
+  for (;;) {
+    const [x, y, z] = s.line[0]!;
+    const from = sk.wood.find((g) => {
+      const e = g.line.at(-1)!;
+      return g.limb === limb && e[0] === x && e[1] === y && e[2] === z;
+    });
+    if (from === undefined) {
+      break;
+    }
+    out.unshift(...from.line.slice(0, -1));
+    s = from;
+  }
+  const base = pageOf(w, sk.bases[limb]!);
+  const own = st.bend * (0.7 + 0.3 * libm.sin((limb + 1) * 1.7));
+  const stem = skeletonAt(b, 5).bole.r0 * 1.6;
+  return {
+    root: drawRoots(
+      w,
+      [0, 0],
+      b.root,
+      1,
+      Math.max(sk.bole.r0 * 1.6, stem * 0.02),
+      true,
+    ).way!,
+    stem: [...sk.bole.line.map((p) => pageOf(w, p)), base],
+    leaf: out.map((p) => turned(pageOf(w, p), -own * SWAY_MOST, base)),
+  };
 }
 
 /** The box of a grown tree, swaying either way: it holds still through its year and its growth. */
