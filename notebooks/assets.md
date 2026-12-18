@@ -3783,7 +3783,7 @@ Then what a drawing can do joined what it is. Each body plan says its motions on
 | microbe, microbes | _E. coli_, yeast, _Paramecium_, _Amoeba_ |
 | germs | the same four, and the liver lobule, whose Kupffer cells "eat old blood cells and germs" |
 | protozoa | _Amoeba_, _Paramecium_ |
-| virus, neuron | nothing, as nothing draws one |
+| virus | nothing, as nothing draws one |
 
 "Microbes", "microorganisms" and "germs" are plain names of the taxa the four single cells belong to (`taxa.ts`), from Wikipedia's "Microorganism" and "Germ theory of disease", so any bacterium added later has them.
 
@@ -3791,7 +3791,7 @@ Then what a drawing can do joined what it is. Each body plan says its motions on
 
 **What was there before draws as it did.** 1,437 drawings (every anatomy figure, every species at rest and in the motions its plan shows, every component with no props) were digested on the parent commit and on this one: every digest is the same. No asset that existed changed, and no species changed its groups. Callouts changed afterward, so labels on existing drawings do move: notebooks/callouts.md has which, and the digests are of drawings with no labels.
 
-**Left out.** A virus, which is not a cell. A plant cell's division. Meiosis. An animal cell's kinds (a neuron, a red blood cell, a muscle fiber), gram-positive and round bacteria, and archaea: each would be data on these forms, or a form where its architecture needs one. Intermediate filaments. A ciliate's and an amoeba's division, refused in words.
+**Left out.** A virus, which is not a cell. A plant cell's division. Meiosis. An animal cell's kinds (a neuron, which has come since; a red blood cell, a muscle fiber), gram-positive and round bacteria, and archaea: each would be data on these forms, or a form where its architecture needs one. Intermediate filaments. A ciliate's and an amoeba's division, refused in words.
 
 ## 2026-12-18: Dinosaur, a theropod, a sauropod, a ceratopsian and a stegosaur (#240)
 
@@ -3873,3 +3873,55 @@ _Velociraptor_'s feathers are the subtle case. The 14 quill knobs so often quote
 A part of an entry in the search index can carry `conditions`, the names of what commonly goes wrong with it ("carpal tunnel syndrome"). The asset does not change. As with `classes`, they are looked up by the part's FMA terms when the index is built, in a generated table (`scene/src/conditions.ts`), and not for the bones another system is drawn on, nor, in a figure of the nerves alone, for what the nerves run among. Their words join the full-text index's terms column, and the ranking counts one only when a query has its whole name. The rule for what is in the table, and its sources, are in notebooks/anatomy.md, "Conditions".
 
 `INDEX_FORMAT` goes to 6, and the table is in the local index's key. Hosted, the entries that gain conditions differ, so the next deploy writes them again.
+
+## 2026-12-18: a neuron and its synapse (#240 step 7)
+
+The first of the body's own cells. "How nerves carry signals" was a question with no answer, and it takes two pictures: a neuron whole, and the place where one hands its signal on.
+
+**Two forms on Cell.** A neuron's architecture is none of the six: a cell body with processes growing from it, and other cells wrapped round the longest. So `neuron` is a form. `synapse` is another, which is no whole cell but a view of two where they meet. Both keep Cell's contract: organelles as counts (`dendrites`, `myelin`, `terminals`, `receptors`), one palette by part, places found from the seed, and motion counted at rest on whole numbers. The synapse is known by a Gene Ontology component, GO:0045202, where a whole cell has a Cell Ontology type.
+
+**The signal is a state.** `signal` counts the places an action potential is made anew: rest, the start of the axon, each node, the terminals, and rest. The count follows the sheaths, so a neuron drawn with three has two nodes to stop at. Between two stops only the current moves, inside the axon, and the membrane under the sheath stays dark. That is what "jumps" means, and what a light sliding along the axon gets wrong. With `myelin` 0 the membrane fires all the way. Before the first stop the dendrites carry theirs to the cell body, which is passive, so it is drawn as current and not as a spike.
+
+**The release is a state.** `release` steps 0 rest, 1 calcium in, 2 vesicles open into the cleft, 3 the transmitter bound and sodium entering, and 4 is rest again. The membrane a vesicle brings is drawn in again at the terminal's side as a new vesicle, so the count holds and the cycle closes.
+
+**Cited.**
+
+| what | source |
+|---|---|
+| the hillock and initial segment; one Schwann cell to one stretch of one axon, its nucleus a bulge on the sheath's edge; a stretch of myelin 1 to 2 mm long, 100 to 1000 times its axon's breadth | OpenStax, _Anatomy and Physiology 2e_, 12.2 |
+| the spike made at the start of the axon and anew at each node; with no myelin, on without a jump, and slower | the same, 12.4 |
+| graded potentials in the dendrites, added at the start of the axon | the same, 12.5 |
+| a node about 1 micrometer long, with the sodium and potassium channels; the order of a release, and how the cleft is cleared | OpenStax, _Biology 2e_, 35.2 |
+| a cell body 4 to 100 micrometers across, its nucleus 3 to 18; a motor neuron's axon over a meter | Wikipedia, "Neuron" |
+| Nissl bodies in the cell body and dendrites, none in the axon or its hillock | Wikipedia, "Nissl body" |
+| about 200 vesicles in a terminal, about 10 docked | Schikorski and Stevens, 1997 (its abstract) |
+| a vesicle 39.5 nm across; a cleft of 20 to 40 | Wikipedia, "Synaptic vesicle" and "Chemical synapse" |
+
+**Out of scale,** and the guide says so:
+
+- The axon is about three cell bodies long, where a motor neuron's is thousands. A sheath is 3 times as long as its axon is wide, not 100 to 1000, and a node is a fifth of a sheath. In life nodes lie far apart.
+- The dendrites reach less than a cell body out, where they reach a few hundred micrometers.
+- The signal is at one node at a time. In life several fire at once.
+- 16 vesicles of about 200, 3 docked of about 10. The cleft is to the vesicles' scale, 33 nm to their 39.5. Membranes, channels, receptors and ions are far too large.
+
+_Judged, with no source found:_ the dendrites' number and forking, how thick the sheath is to its axon, the shape of the terminal, how many channels and receptors, the time between one step and the next, and every color.
+
+**Labels cost no more than the animal cell's.** Drawn with the organelles as the animal cell has them, a neuron had 24 parts to name and took 12.1 s of processor time to label. Its nucleus is a tenth of the drawing across and can't show its pores, nor a mitochondrion its cristae, so in a neuron each organelle is one part. That leaves 16. A dendrite's outline then lost every other point, with no change to the eye.
+
+| every part labeled | labels | marks | processor time |
+|---|---:|---:|---:|
+| animal cell | 24 | 522 | 4.6 s |
+| neuron, at rest | 16 | 318 | 3.6 s |
+| neuron, at its second node | 17 | 346 | 4.5 s |
+| synapse, at rest | 18 | 389 | 1.3 s |
+| synapse, its receptors open | 20 | 415 | 1.3 s |
+
+**What read wrong, and the fix.**
+
+- Where the signal's light lay over a membrane, the membrane's label ended on the light. A synapse's light now runs along the inner face of the membrane, and a neuron's terminals light within theirs.
+- The empty vesicles stood clear of the side they came from. They bulge in from the membrane and nip off.
+- New vesicles were larger than the stored ones, which had been drawn smaller to fit. All are one size now.
+
+**Search.** One rule joined the scorer. A word for one of the body's systems ("nerves") was met only by a figure of that system, so no cell could answer it. It is now also met by one of the body's cells whose drawing does that work, by the words its motion is found by. An animal's motions don't count, as its breathing is its own: without that, "where a breathing tube goes" found a whale. "How nerves carry signals", "action potential", "myelin" and "nodes of Ranvier" find the neuron first, "synapse" and "neurotransmitters" the synapse, and "nerves" still the nerves' figures.
+
+**Left out.** Other shapes of neuron (bipolar, pseudounipolar). An oligodendrocyte, which wraps several axons. Potassium leaving, which ends the spike. A synapse that inhibits, and one on a muscle.

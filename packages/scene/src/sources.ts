@@ -2940,6 +2940,23 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "how cells are built, and how they divide",
   },
+  openstax_anatomy: {
+    id: "openstax_anatomy",
+    title: "Anatomy and Physiology 2e",
+    by: "J. G. Betts et al., OpenStax, 2022",
+    url: "https://openstax.org/details/books/anatomy-and-physiology-2e",
+    license: "facts cited",
+    note: "the body's cells and tissues, and how they work",
+  },
+  schikorski_1997: {
+    id: "schikorski_1997",
+    title:
+      "Quantitative ultrastructural analysis of hippocampal excitatory synapses",
+    by: "T. Schikorski and C. F. Stevens, The Journal of Neuroscience 17: 5858, 1997",
+    url: "https://doi.org/10.1523/JNEUROSCI.17-15-05858.1997",
+    license: "facts cited",
+    note: "a synapse's vesicles counted, and those docked",
+  },
   // Its authors, publisher and year as Routledge, which publishes Garland
   // Science's books now, gives them; the site states none of them.
   cell_biology_by_the_numbers: {

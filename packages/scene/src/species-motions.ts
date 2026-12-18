@@ -189,6 +189,14 @@ export const MOTION_WORDS: Readonly<
     ["crawl", "crawl crawling creeping"],
     ["pump", "pump pumping osmoregulation"],
     ["feed", "feed feeding eating phagocytosis"],
+    [
+      "signal",
+      "signal signals signaling carry send nerve impulse action potential conduct conduction saltatory fire firing",
+    ],
+    [
+      "release",
+      "release releasing neurotransmission synaptic transmission transmit communicate exocytosis",
+    ],
   ],
 };
 
@@ -337,6 +345,7 @@ export const SPECIES_MOTIONS: Readonly<
   moth_orchid: ["Plant", 0, 1, 2],
   mountainous_star_coral: ["Coral", 0, 1],
   mute_swan: ["Avian", 0, 1, 2, 4, 5],
+  neuron: ["Cell", 7],
   nile_crocodile: ["Reptile", 0],
   ochre_star: ["Echinoderm", 0, 3],
   olive_baboon: ["Primate", 0, 1, 2, 3],
@@ -384,6 +393,7 @@ export const SPECIES_MOTIONS: Readonly<
   strawberry_poison_frog: ["Anuran", 0, 1, 2, 3, 4],
   striped_skunk: ["Quadruped", 0, 1, 2, 6, 7, 8],
   sycon_ciliatum: ["Sponge", 0],
+  synapse: ["Cell", 8],
   table_coral: ["Coral", 0, 1],
   tiger: ["Quadruped", 0, 1, 3, 6, 7, 8],
   toco_toucan: ["Avian", 0, 1, 2, 4, 5],

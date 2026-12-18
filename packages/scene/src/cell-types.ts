@@ -14,6 +14,8 @@ export const CELL_FORMS = [
   "budding",
   "ciliate",
   "amoeboid",
+  "neuron",
+  "synapse",
 ] as const;
 export type CellForm = (typeof CELL_FORMS)[number];
 
@@ -25,6 +27,8 @@ export const CALLED: Readonly<Record<CellForm, string>> = {
   budding: "a budding cell",
   ciliate: "a ciliate",
   amoeboid: "an amoeboid cell",
+  neuron: "a neuron",
+  synapse: "a synapse",
 };
 
 /**
@@ -63,6 +67,11 @@ export const HOLDINGS = [
   "pseudopods",
   "crystals",
   "budScars",
+  "dendrites",
+  "myelin",
+  "terminals",
+  "calciumChannels",
+  "receptors",
 ] as const;
 export type Holding = (typeof HOLDINGS)[number];
 export type Holdings = Readonly<Record<Holding, number>>;
@@ -146,6 +155,25 @@ export const HELD: Readonly<Record<CellForm, Holdings>> = {
     pseudopods: 6,
     crystals: 60,
   },
+  neuron: {
+    ...NONE,
+    nucleus: 1,
+    roughER: 5,
+    golgi: 4,
+    mitochondria: 4,
+    vesicles: 5,
+    dendrites: 6,
+    myelin: 5,
+    terminals: 5,
+  },
+  synapse: {
+    ...NONE,
+    mitochondria: 2,
+    vesicles: 16,
+    cytoskeleton: 1,
+    calciumChannels: 4,
+    receptors: 7,
+  },
 };
 
 /** The most of each a drawing can show apart. */
@@ -179,6 +207,11 @@ export const MOST: Holdings = {
   pseudopods: 8,
   crystals: 120,
   budScars: 5,
+  dendrites: 9,
+  myelin: 7,
+  terminals: 8,
+  calciumChannels: 4,
+  receptors: 9,
 };
 
 /** What each form may hold beyond what it holds unasked. */
@@ -189,6 +222,8 @@ const ALSO: Readonly<Record<CellForm, readonly Holding[]>> = {
   budding: [],
   ciliate: [],
   amoeboid: [],
+  neuron: ["ribosomes"],
+  synapse: [],
 };
 
 export const mayHold = (form: CellForm, k: Holding): boolean =>
@@ -225,9 +260,17 @@ export const NAMES: Readonly<Record<Holding, string>> = {
   pseudopods: "pseudopods",
   crystals: "crystals",
   budScars: "bud scars",
+  dendrites: "dendrites",
+  myelin: "a myelin sheath",
+  terminals: "axon terminals",
+  calciumChannels: "calcium channels",
+  receptors: "receptors",
 };
 
-/** How long each organelle is drawn, over the cell's length. */
+/**
+ * How long each organelle is drawn, over the cell's length: a neuron's,
+ * over its cell body's.
+ */
 export interface CellSizes {
   readonly nucleus: number;
   readonly nucleolus: number;
@@ -287,6 +330,16 @@ export const SIZED: Readonly<Record<CellForm, CellSizes>> = {
     contractileVacuoles: 0.1,
     foodVacuoles: 0.08,
   },
+  neuron: {
+    ...SIZES,
+    nucleus: 0.4,
+    nucleolus: 0.15,
+    golgi: 0.2,
+    mitochondria: 0.17,
+    lysosomes: 0.08,
+    ribosomes: 0.016,
+  },
+  synapse: { ...SIZES, mitochondria: 0.15, vesicles: 0.06 },
 };
 
 /** A form's width over its length, and its envelope's layers over its length. */
@@ -335,6 +388,9 @@ export const SHAPED: Readonly<
     outerMembrane: false,
     capsule: 0,
   },
+  // A neuron's cell body, and a synapse's view.
+  neuron: { width: 0.92, size: 50, wall: 0, outerMembrane: false, capsule: 0 },
+  synapse: { width: 0.76, size: 1, wall: 0, outerMembrane: false, capsule: 0 },
 };
 
 /** What a color of the drawing belongs to, each with its three tones. */
@@ -364,6 +420,13 @@ export const PAINTED = [
   "surface",
   "contractileVacuoles",
   "foodVacuoles",
+  "myelin",
+  "signal",
+  "cleft",
+  "dendrites",
+  "neurotransmitter",
+  "receptors",
+  "calciumChannels",
 ] as const;
 export type Painted = (typeof PAINTED)[number];
 export type CellColors = Readonly<Record<Painted, string>>;
@@ -394,6 +457,19 @@ const PALETTE: CellColors = {
   surface: "#8a6d52",
   contractileVacuoles: "#3f8fc0",
   foodVacuoles: "#b58a3c",
+  myelin: "#7d88bb",
+  signal: "#f08a00",
+  cleft: "#dbe9f2",
+  dendrites: "#b5654a",
+  neurotransmitter: "#c22f78",
+  receptors: "#7350b8",
+  calciumChannels: "#1f8a5f",
+};
+
+const NERVE: CellColors = {
+  ...PALETTE,
+  membrane: "#3d7f99",
+  cytoplasm: "#cfe4ea",
 };
 
 export const COLORED: Readonly<Record<CellForm, CellColors>> = {
@@ -425,6 +501,8 @@ export const COLORED: Readonly<Record<CellForm, CellColors>> = {
     cytoplasm: "#bfd3bd",
     surface: "#e4eeea",
   },
+  neuron: NERVE,
+  synapse: NERVE,
 };
 
 export interface CellBuild {
@@ -443,6 +521,8 @@ export interface CellBuild {
   readonly crawl: number;
   readonly pump: number;
   readonly feed: number;
+  readonly signal: number;
+  readonly release: number;
   readonly facing: "right" | "left";
   readonly turn?: {
     readonly squash: number;

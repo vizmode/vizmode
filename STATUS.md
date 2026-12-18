@@ -459,6 +459,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **A part is offered only if it can be seen, 2026-12-18** (#240; notebooks/anatomy.md): a part whose visible area is under 1/4096 of its picture keeps its key and its drawing and is no longer listed, found or labeled: 610 parts of 56 figures. The measure goes from 123 to 121 of 161 by it, and the notebook names what is lost.
 
+**A neuron and its synapse, 2026-12-18** (#240 step 7; notebooks/assets.md): two more forms of Cell and two assets, `neuron` and `synapse`, which answer "how nerves carry signals". `signal` steps an action potential from the axon's start to each node and the terminals, the current running between them under the myelin; `release` steps a synapse through calcium, the vesicles opening, and the next cell's receptors. Every proportion is cited, and the guide says what is out of scale. The measure is 122 of 161 with it.
+
 **Where the missing structures could come from, 2026-12-18** (#240; notebooks/anatomy.md): a table of open sources, their licenses and sizes, for the structures no figure can draw yet. Nothing is downloaded. The islet and the skin's drawings come first, by the importer we have; then the tonsils, the thyroid and an ear, as meshes.
 
 **Every figure is what its generator draws, 2026-12-18** (#240; notebooks/anatomy.md): a part that showed nowhere was left out of the spec, not of the drawing, so 22 figures differed from their specs. They are drawn again, better framed and with small gaps closed. `drawn.test.ts` fails when a generator, a spec or a drawing changes without a redraw (`pnpm --filter @vizmode/scene redraw`).

@@ -254,6 +254,16 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     { set: { crawl: 0.3 }, words: "crawl crawling creeping" },
     { set: { pump: 0.4 }, words: "pump pumping osmoregulation" },
     { set: { feed: 0.4 }, words: `${FEED} phagocytosis` },
+    {
+      set: { signal: 3 },
+      words:
+        "signal signals signaling carry send nerve impulse action potential conduct conduction saltatory fire firing",
+    },
+    {
+      set: { release: 2 },
+      words:
+        "release releasing neurotransmission synaptic transmission transmit communicate exocytosis",
+    },
   ],
 };
 

@@ -1547,7 +1547,9 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
     }
     // A system's word, "bones", is met by a figure of that system, or
     // one named by it, as the eye's muscles are, filed under its senses,
-    // or titled with it, as the alveolus is, "where blood takes up oxygen";
+    // or titled with it, as the alveolus is, "where blood takes up oxygen",
+    // or one of the body's cells that does its work, as a neuron carries
+    // a nerve's signals, where what an animal does is its own;
     // never by its parts' names: the back's muscles are drawn on bones,
     // and are no answer to "the bones of the back". But where the query
     // is a part's name, "hyoid bone", the word is of that name and asks
@@ -1559,7 +1561,9 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
           wordsOf(alt).every((a) => systems.some((w) => meets(w, a))),
         ) ||
         words.name.some((w) => names(w, group[0]!)) ||
-        words.title.includes(group[0]!)
+        words.title.includes(group[0]!) ||
+        (e.kind !== "species" &&
+          group.some((alt) => words.motions.some((w) => whole(w, alt))))
       ) {
         matched += 1;
         found += WEIGHTS.places;

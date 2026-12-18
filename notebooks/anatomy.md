@@ -1346,7 +1346,7 @@ No source on this computer has these. Where each could come from was looked up s
 | a tooth's inside, the wisdom teeth                       | root canals, wisdom teeth                                 |
 | the thyroid and parotid glands                           | where they are                                            |
 | the sinuses, the meninges, the pleura                    | sinusitis, the brain's coverings, a collapsed lung        |
-| a neuron and its synapse                                 | how nerves carry signals                                  |
+| a neuron and its synapse (drawn since, as a cell)        | how nerves carry signals                                  |
 | the rectus abdominis                                     | the abs                                                   |
 | the shoulder's capsule                                   | frozen shoulder                                           |
 | the pancreas's islets, the anal canal                    | insulin, hemorrhoids                                      |
@@ -1533,7 +1533,7 @@ Each was looked for in both sources before it was left.
 - **The meninges:** of them, only the fold between the cerebrum and the cerebellum has a mesh.
 - **The skin's layers and the islets:** the Atlas has tissue drawings of both, which are not on this computer.
 - **The rectus abdominis:** the model has the line it meets at and the external oblique.
-- The pleura, the tonsils, the lymph nodes, the thyroid, the parotid, the shoulder's capsule, the ear past its outside and a neuron have nothing at all.
+- The pleura, the tonsils, the lymph nodes, the thyroid, the parotid, the shoulder's capsule, the ear past its outside and a neuron have nothing at all. (A neuron is drawn since, by code: notebooks/assets.md.)
 
 ### The measure again
 
@@ -1619,6 +1619,8 @@ A label that points at a sliver teaches nothing. `forearm_muscles` offered the e
 - "The names of the muscles" wants the gluteus maximus, which from the front is 0.22 of the least. `muscles_back` shows it and comes third.
 
 So the measure is 121 found, 21 with another first, 11 without a part and 8 not drawn, where it was 123, 20, 10 and 8. The 45 held out stay at 29, 13, 2 and 1. The animals' questions stay as they were. The rotator cuff's two questions lose the infraspinatus in `rotator_cuff` (0.67) and keep it in `rotator_cuff_back`, which shows it whole. No condition is left with no site. The posterior cruciate (0.91 in `knee_joint`), the medial meniscus (0.84 in `knee_joint_side`) and the urethra (in `male_reproductive` and its side view) are each shown whole by another figure.
+
+Then a neuron came, as a cell and no figure of the body (notebooks/assets.md, "a neuron and its synapse"). It is the first answer to "how nerves carry signals", so the measure is 122 found, 21 with another first, 11 without a part and 7 not drawn.
 
 **Twenty structures are offered by no figure now,** where before each was offered only as a sliver: the tailbone as a part of its own (`female_reproductive`, 0.67), the pubococcygeus, the two commissures of the brain, the ciliary ganglion, the perineal muscles, the transversus thoracis, six small muscles of the back and neck, three of the foot, and four small vessels. Each wants a figure from the side it can be seen, and that is the list to draw next from what we have.
 

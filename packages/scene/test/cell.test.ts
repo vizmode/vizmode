@@ -16,6 +16,7 @@ import {
 import { distanceTo, inset, inside, rodOutline } from "../src/cell-geom.ts";
 import { layoutOf, restLoop } from "../src/cell-layout.ts";
 import { filling } from "../src/cell-motile.ts";
+import { RELEASE_STEPS, signalSteps } from "../src/cell-nerve.ts";
 import {
   CELL_FORMS,
   HELD,
@@ -51,6 +52,8 @@ const CELLS = [
   "budding_yeast",
   "paramecium",
   "amoeba",
+  "neuron",
+  "synapse",
 ];
 
 const PINS: AssetTable = Object.fromEntries(
@@ -322,9 +325,20 @@ void suite("cell", () => {
       ["ciliate", "swim"],
       ["ciliate", "pump"],
       ["ciliate", "feed"],
+      ["neuron", "signal"],
+      ["synapse", "release"],
     ];
+    const rounds: Readonly<Record<string, number>> = {
+      signal: signalSteps(HELD.neuron.myelin).length,
+      release: RELEASE_STEPS.length,
+    };
     for (const [form, k] of cycles) {
-      assert.equal(digest({ form, [k]: 2 }), digest({ form }), `${form} ${k}`);
+      const round = 2 * (rounds[k] ?? 1);
+      assert.equal(
+        digest({ form, [k]: round }),
+        digest({ form }),
+        `${form} ${k}`,
+      );
       assert.notEqual(digest({ form, [k]: 0.4 }), digest({ form }));
       const still = cellBounds(cellBuild({ form }));
       if (k !== "crawl") {
@@ -353,6 +367,82 @@ void suite("cell", () => {
       await labelErrors({ asset: "animal_cell", divide: 3 }, "spindle"),
       "",
     );
+    assert.match(
+      await labelErrors({ asset: "neuron" }, "signal"),
+      /this cell draws it from "signal" 0\.5 to 6\.5 \(at rest\), and "signal" is 0 here/,
+    );
+    assert.match(
+      await labelErrors({ asset: "synapse" }, "sodium"),
+      /this cell draws it from "release" 2\.5 to 3\.5/,
+    );
+  });
+
+  void test("a neuron's signal stops at each node in turn, however many sheaths it has", () => {
+    for (const myelin of [0, 1, 3, 5, 7]) {
+      const steps = signalSteps(myelin);
+      // Its start, the nodes between its sheaths, its terminals.
+      assert.equal(steps.length, 3 + Math.max(0, myelin - 1), `${myelin}`);
+      const at = (signal: number): Record<string, readonly number[]> =>
+        cellAnchors(
+          cellBuild({ form: "neuron", organelles: { myelin }, signal }),
+        );
+      const a = at(0);
+      const nodes = Object.keys(a).filter((k) => /^node\d$/.test(k));
+      assert.equal(nodes.length, Math.max(0, myelin - 1));
+      nodes.forEach((k, i) => {
+        assert.deepEqual(at(i + 2)["signal"], a[k], `${myelin} ${k}`);
+        const was = i === 0 ? a["start"]! : a[`node${i}`]!;
+        assert.ok(a[k]![0]! > was[0]!, `${k} is on along the axon`);
+      });
+      assert.deepEqual(at(steps.length - 1)["signal"], a["end"]);
+    }
+  });
+
+  void test("under a sheath only the current runs, and a bare axon's membrane fires all along", () => {
+    const lit = (myelin: number, signal: number): number => {
+      const tree = drawCell(
+        cellBuild({ form: "neuron", organelles: { myelin }, signal }),
+      );
+      const root = tree[0]!;
+      assert.ok(root.kind === "group");
+      const s = root.children.find((e) => e.key === "signal");
+      assert.ok(s?.kind === "group", `${myelin} ${signal}`);
+      // The membrane's light is the widest of its strokes that is no glow.
+      return Math.max(
+        ...s.children.map((e) =>
+          e.kind === "path" && e.spill !== true ? (e.width ?? 0) : 0,
+        ),
+      );
+    };
+    // At a node the membrane, past it the current within the axon.
+    assert.ok(lit(5, 3) > 0.04);
+    assert.ok(lit(5, 3.97) > 0.04);
+    assert.ok(lit(0, 1.5) > 0.04);
+    assert.ok(lit(5, 0.2) < 0.03, "the dendrites' current");
+  });
+
+  void test("a synapse hands its signal on in order, and keeps its vesicles", async () => {
+    const at = async (release: number): Promise<Set<string>> =>
+      keys(await drawn({ form: "synapse", release }));
+    const [rest, calls, empties, opens] = await Promise.all(
+      [0, 1, 2, 3].map(at),
+    );
+    for (const k of ["calcium", "sodium", "signal"]) {
+      assert.ok(!rest!.has(k), k);
+    }
+    assert.ok(calls!.has("calcium") && calls!.has("signal"));
+    assert.ok(!calls!.has("sodium"));
+    assert.ok(empties!.has("calcium") && !empties!.has("signal"));
+    assert.ok(opens!.has("sodium") && opens!.has("signal"));
+    assert.ok(!opens!.has("calcium"));
+  });
+
+  void test("a synapse's cleft is drawn to its vesicles' scale", () => {
+    const b = cellBuild({ form: "synapse" });
+    const { cleft } = cellAnchors(b);
+    // 20 to 40 nanometers, to vesicles of 39.5.
+    const share = (-2 * cleft![1]) / (2 * b.sizes.vesicles);
+    assert.ok(share > 20 / 39.5 && share < 40 / 39.5, `${share}`);
   });
 
   void test("what is not its form's is refused in words naming the prop", async () => {
@@ -375,6 +465,22 @@ void suite("cell", () => {
     assert.match(await refusal({ asset: "amoeba", swim: 1 }), /"swim" beats/);
     assert.match(await refusal({ asset: "e_coli", pump: 1 }), /"pump"/);
     assert.match(await refusal({ asset: "amoeba", feed: 1 }), /"feed"/);
+    assert.match(
+      await refusal({ asset: "animal_cell", signal: 1 }),
+      /"signal" runs along a neuron's axon, and a round cell has none/,
+    );
+    assert.match(
+      await refusal({ asset: "neuron", release: 1 }),
+      /its synapse up close is "form": "synapse"/,
+    );
+    assert.match(
+      await refusal({ asset: "synapse", signal: 1 }),
+      /a synapse hands its signal on by "release"/,
+    );
+    assert.match(
+      await refusal({ asset: "neuron", divide: 1 }),
+      /"divide".*a neuron's division is not drawn/,
+    );
     assert.match(await refusal({ wall: 0.03 }), /has no cell wall/);
     assert.match(await refusal({ capsule: 0.03 }), /"capsule" is a layer/);
     assert.match(
@@ -440,17 +546,18 @@ void suite("cell", () => {
     assert.ok(Math.abs(r[0] + l[2]) < 1e-9 && Math.abs(r[2] + l[0]) < 1e-9);
   });
 
-  void test("every label ends on its own part where it shows, at rest and at each step of a division", async () => {
+  void test("every label ends on its own part where it shows, at rest and at each step of a division or a signal", async () => {
     const ends = async (
       name: string,
-      divide: number | undefined,
+      prop: "divide" | "signal" | "release",
+      step: number | undefined,
     ): Promise<void> => {
       const cell = {
         id: "n",
         use: "Cell",
         props: {
           asset: name,
-          ...(divide === undefined ? {} : { divide }),
+          ...(step === undefined ? {} : { [prop]: step }),
         },
         place: [{ center: [0, 0] as [number, number] }, { width: 6 }],
       };
@@ -492,7 +599,7 @@ void suite("cell", () => {
         ];
         assert.ok(
           tops.some((i) => i >= 0 && own(i)),
-          `${name} at "divide" ${divide ?? "rest"}: the label of "${key}" ends on ${marks[tops[0]!]?.key ?? "nothing"}`,
+          `${name} at "${prop}" ${step ?? "rest"}: the label of "${key}" ends on ${marks[tops[0]!]?.key ?? "nothing"}`,
         );
       }
     };
@@ -500,8 +607,14 @@ void suite("cell", () => {
       const way = DIVISION[cellBuild(asset(name).body.build).form];
       const steps = way === undefined ? [undefined] : way.steps.keys();
       for (const d of steps) {
-        await ends(name, d);
+        await ends(name, "divide", d);
       }
+    }
+    for (const signal of [1, 3, 6]) {
+      await ends("neuron", "signal", signal);
+    }
+    for (const release of [1, 2, 3]) {
+      await ends("synapse", "release", release);
     }
   });
 });

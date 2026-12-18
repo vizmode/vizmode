@@ -371,7 +371,8 @@ export function ciliate(b: CellBuild): Drawing {
   };
 }
 
-const smoothly = (pts: readonly Vec[]): Vec[] => {
+/** A line through few points, as many smooth ones: each span in five. */
+export const smoothly = (pts: readonly Vec[]): Vec[] => {
   const out: Vec[] = [];
   const at = (i: number): Vec => pts[clamp(i, 0, pts.length - 1)]!;
   for (let i = 0; i + 1 < pts.length; i++) {

@@ -464,6 +464,12 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     mouth: "mouth of the gullet",
     front: "front end",
     back: "rear end",
+    start: "start of the axon",
+    node1: "the first node of Ranvier",
+    end: "a terminal of the axon",
+    signal: "where the signal is",
+    cleft: "the synaptic cleft",
+    dock: "a docked vesicle",
   },
 };
 

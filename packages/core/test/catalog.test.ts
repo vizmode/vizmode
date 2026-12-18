@@ -1373,19 +1373,23 @@ void suite("the catalog", () => {
       "animal_cell",
       "budding_yeast",
       "e_coli",
+      "neuron",
       "paramecium",
       "plant_cell",
+      "synapse",
     ];
     const first = async (query: string, limit: number): Promise<string[]> =>
       (await both.search(query, { limit })).map((c) => c.name);
     for (const query of ["cell", "cells"]) {
-      assert.deepEqual((await first(query, 6)).toSorted(), cells, query);
+      assert.deepEqual((await first(query, 8)).toSorted(), cells, query);
     }
-    assert.deepEqual((await first("organelles", 6)).toSorted(), cells);
-    assert.deepEqual((await first("mitochondria", 3)).toSorted(), [
+    assert.deepEqual((await first("organelles", 8)).toSorted(), cells);
+    assert.deepEqual((await first("mitochondria", 5)).toSorted(), [
       "animal_cell",
       "budding_yeast",
+      "neuron",
       "plant_cell",
+      "synapse",
     ]);
     for (const [query, name] of [
       ["animal cell", "animal_cell"],
@@ -1404,6 +1408,12 @@ void suite("the catalog", () => {
       ["ciliates", "paramecium"],
       ["amoeba", "amoeba"],
       ["pseudopods", "amoeba"],
+      ["neurons", "neuron"],
+      ["motor neuron", "neuron"],
+      ["nodes of Ranvier", "neuron"],
+      ["myelin sheath", "neuron"],
+      ["synapses", "synapse"],
+      ["neurotransmitters", "synapse"],
     ]) {
       assert.deepEqual(await first(query!, 1), [name], query);
     }
@@ -1901,10 +1911,14 @@ void suite("the catalog", () => {
       assert.ok(germs.includes(name), `germs: ${germs.join(", ")}`);
     }
     await best("protozoa", ["amoeba", "paramecium"]);
-    // Nothing draws these.
-    for (const query of ["virus", "neuron"]) {
-      assert.deepEqual(await found(query), [], query);
-    }
+    // A nerve's work is a neuron's, though it is filed under no system of
+    // the body, as a nerve is; the nerves are still the nerves' figures.
+    await best("how nerves carry signals", ["neuron"]);
+    await best("action potential", ["neuron"]);
+    await best("how neurons send signals", ["neuron"]);
+    assert.ok(!(await found("nerves", 4)).includes("neuron"));
+    // Nothing draws this.
+    assert.deepEqual(await found("virus"), []);
     // An answer says what each can do, as its component asks for it.
     const answer = searchAnswer(
       "mitosis",

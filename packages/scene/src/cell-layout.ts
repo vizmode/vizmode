@@ -347,7 +347,10 @@ function freely(
   return out;
 }
 
-/** The outline a round, walled or budding cell's inside is laid in, at rest. */
+/**
+ * The outline a round, walled or budding cell's inside is laid in, at
+ * rest, and a neuron's cell body's, 2 long.
+ */
 export function restLoop(b: CellBuild): Vec[] {
   return b.form === "walled"
     ? boxOutline(1, b.width)
@@ -374,7 +377,12 @@ export function layoutOf(b: CellBuild, share = 1): Layout {
   if (hit !== undefined) {
     return hit;
   }
-  const made = b.form === "walled" ? walled(b) : roundly(b, share);
+  const made =
+    b.form === "walled"
+      ? walled(b)
+      : b.form === "neuron"
+        ? nervously(b)
+        : roundly(b, share);
   if (LAYOUTS.size > 32) {
     LAYOUTS.clear();
   }
@@ -506,6 +514,73 @@ function roundly(b: CellBuild, share: number): Layout {
     ribosomes: freely(room, count(h.ribosomes, share), z.ribosomes, loop),
     vacuole,
   };
+}
+
+/**
+ * The layout of a neuron's cell body: its nucleus in the middle, and its
+ * rough ER round it in clumps of stacked sheets, the Nissl bodies, none
+ * of it toward the axon, which is level to the right.
+ */
+function nervously(b: CellBuild): Layout {
+  const h = b.has;
+  const z = b.sizes;
+  const loop = restLoop(b);
+  const room = new Room(inset(loop, 0.13), b.seed);
+  const at: Vec = [0.02, 0.02];
+  const r = h.nucleus > 0 ? z.nucleus : 0;
+  if (r > 0) {
+    room.bar(at, r + 0.04);
+  }
+  // The axon hillock is clear of them.
+  room.bar([0.95, 0], 0.42);
+  const gAngle = -0.3 * Math.PI;
+  const gSize = z.golgi * 2;
+  const gAt = spoke(at, (r + 0.94) / 2, gAngle);
+  const golgi: Place[] =
+    h.golgi > 0
+      ? [{ at: gAt, turn: gAngle - Math.PI / 2, size: gSize, seed: 3 }]
+      : none;
+  for (const g of golgi) {
+    for (const u of [-0.4, 0, 0.4]) {
+      room.bar(put([u * gSize, 0], g.at, g.turn), 0.15);
+    }
+  }
+  const nissl = room.place(h.roughER, 0.36, 0.56);
+  const mitochondria = room.place(h.mitochondria, z.mitochondria * 2, 0.46);
+  const lysosomes = room.place(h.lysosomes, z.lysosomes * 2, 1);
+  return {
+    nucleus: { at, r },
+    nucleolus: { at: put([0.1, -0.08], at, 0, r / 0.4), r: z.nucleolus },
+    roughER: nissl.map((p) => stack(p)),
+    smoothER: [],
+    golgi,
+    centrosome: none,
+    mitochondria,
+    chloroplasts: none,
+    lysosomes,
+    peroxisomes: none,
+    vesicles: none,
+    droplets: none,
+    ribosomes: freely(room, h.ribosomes, z.ribosomes, loop),
+    vacuole: undefined,
+  };
+}
+
+/** One sheet of rough ER folded back on itself twice, filling a place. */
+function stack(p: Place): Vec[] {
+  const w = p.size / 2 - 0.05;
+  const step = ER_SHEET * 1.5;
+  const line: Vec[] = [];
+  for (const k of [-1, 0, 1]) {
+    const way = k === 0 ? -1 : 1;
+    for (const u of [-1, -0.33, 0.33, 1]) {
+      line.push([u * way * w * (k === 0 ? 1 : 0.86), k * step + 0.012 * u]);
+    }
+    if (k < 1) {
+      line.push([way * (w + step * 0.42), (k + 0.5) * step]);
+    }
+  }
+  return line.map((q) => put(q, p.at, p.turn));
 }
 
 /**

@@ -10,7 +10,11 @@
  *   organelle with a membrane;
  * - budding: a yeast's, walled, its daughter growing from its side;
  * - ciliate: a slipper rowed by its cilia, an oral groove down one side;
- * - amoeboid: a body flowing into its pseudopods.
+ * - amoeboid: a body flowing into its pseudopods;
+ * - neuron: a cell body with its dendrites, and an axon in its myelin
+ *   out to its terminals;
+ * - synapse: no whole cell, but the place two meet, an axon's terminal
+ *   over the next cell's dendrite, up close.
  *
  * Which organelles it holds, how many, how large and in what colors are
  * data, so a particular cell is an asset and never code here. Their
@@ -18,7 +22,9 @@
  *
  * Its motion is counted, at rest on whole numbers: `divide` steps
  * through a round cell's mitosis, a rod's binary fission or a bud's
- * growth; `swim`, `crawl`, `pump` and `feed` are cycles.
+ * growth; `swim`, `crawl`, `pump` and `feed` are cycles; and `signal`
+ * and `release` step a neuron's signal along its axon and across a
+ * synapse, coming round to rest.
  *
  * It is 2 long whatever its size; `size` is its length in micrometers.
  * Membranes and ribosomes are drawn far larger than they are, since at
@@ -35,6 +41,7 @@ import type { Vec } from "./geometry.ts";
 import { boxOf } from "./cell-geom.ts";
 import { buddingCell, rodCell, roundCell, walledCell } from "./cell-draw.ts";
 import { amoeboid, ciliate } from "./cell-motile.ts";
+import { RELEASE_STEPS, neuron, signalSteps, synapse } from "./cell-nerve.ts";
 import type {
   CellBuild,
   CellColors,
@@ -115,6 +122,29 @@ export const DIVISION: Readonly<
   },
 };
 
+/**
+ * The course a cell's parts come and go through: the prop that counts
+ * it, its rests in words, and whether it comes round to the first.
+ */
+interface Course {
+  readonly prop: "divide" | "signal" | "release";
+  readonly steps: readonly string[];
+  readonly round: boolean;
+}
+
+function courseOf(b: CellBuild): Course | undefined {
+  switch (b.form) {
+    case "neuron":
+      return { prop: "signal", steps: signalSteps(b.has.myelin), round: true };
+    case "synapse":
+      return { prop: "release", steps: RELEASE_STEPS, round: true };
+    default: {
+      const way = DIVISION[b.form];
+      return way && { prop: "divide", steps: way.steps, round: false };
+    }
+  }
+}
+
 // ----- The drawing --------------------------------------------------------------------
 
 const DRAW: Readonly<Record<CellForm, (b: CellBuild) => Drawing>> = {
@@ -124,6 +154,8 @@ const DRAW: Readonly<Record<CellForm, (b: CellBuild) => Drawing>> = {
   budding: buddingCell,
   ciliate,
   amoeboid,
+  neuron,
+  synapse,
 };
 
 const KEPT = new Map<string, Drawing>();
@@ -256,9 +288,21 @@ const LACKS: Readonly<Record<string, string>> = {
   kinetochores: "kinetochores",
   contractileRing: "a contractile ring",
   endoplasmicVesicles: "its ER in vesicles",
+  cellBody: "a cell body told apart",
+  axon: "an axon",
+  axonHillock: "an axon hillock",
+  nodes: "nodes of Ranvier",
+  schwannNuclei: "Schwann cells' nuclei",
+  signal: "a signal",
+  cleft: "a synaptic cleft",
+  presynapticMembrane: "a presynaptic membrane",
+  postsynapticMembrane: "a postsynaptic membrane",
+  postsynapticDensity: "a postsynaptic density",
+  activeZone: "an active zone",
+  neurotransmitter: "neurotransmitter",
+  calcium: "calcium ions",
+  sodium: "sodium ions",
 };
-
-const STEPS = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6];
 
 function absentOf(b: CellBuild): Record<string, string> {
   const here = drawnKeys(drawingOf(b).els);
@@ -278,17 +322,16 @@ function absentOf(b: CellBuild): Record<string, string> {
 }
 
 function whyAbsent(b: CellBuild, key: string, name: string): string {
-  const way = DIVISION[b.form];
+  const way = courseOf(b);
   if (way !== undefined) {
-    const last = way.steps.length - 1;
-    const at = STEPS.filter(
-      (d) =>
-        d <= last && drawnKeys(DRAW[b.form]({ ...b, divide: d }).els).has(key),
+    const last = way.steps.length - (way.round ? 0.5 : 1);
+    const at = Array.from({ length: 2 * last + 1 }, (_, i) => i / 2).filter(
+      (d) => drawnKeys(DRAW[b.form]({ ...b, [way.prop]: d }).els).has(key),
     );
     if (at.length > 0) {
       const a = at[0]!;
       const z = at.at(-1)!;
-      return `this cell draws it ${a === z ? `at "divide" ${a}` : `from "divide" ${a} to ${z}`} (${way.steps[Math.floor(a)]}), and "divide" is ${Math.round(b.divide * 100) / 100} here`;
+      return `this cell draws it ${a === z ? `at "${way.prop}" ${a}` : `from "${way.prop}" ${a} to ${z}`} (${way.steps[Math.floor(a)]}), and "${way.prop}" is ${Math.round(b[way.prop] * 100) / 100} here`;
     }
   }
   if ((HOLDINGS as readonly string[]).includes(key)) {
@@ -345,6 +388,8 @@ const props = z.object({
   crawl: z.number().default(0),
   pump: z.number().default(0),
   feed: z.number().default(0),
+  signal: z.number().default(0),
+  release: z.number().default(0),
   facing: z.enum(["right", "left"]).default("right"),
 });
 
@@ -438,7 +483,26 @@ function buildOf(p: Props): CellBuild {
       "feed",
     );
   }
-  for (const k of ["swim", "crawl", "pump", "feed"] as const) {
+  if (p.signal !== 0 && form !== "neuron") {
+    refuse(
+      `"signal" runs along a neuron's axon, and ${CALLED[form]} has none; ${form === "synapse" ? `a synapse hands its signal on by "release"` : `give "form": "neuron", or leave "signal" out`}`,
+      "signal",
+    );
+  }
+  if (p.release !== 0 && form !== "synapse") {
+    refuse(
+      `"release" empties a synapse's vesicles into its cleft, and ${CALLED[form]} is not one; ${form === "neuron" ? `a neuron's signal runs by "signal", and its synapse up close is "form": "synapse"` : `give "form": "synapse", or leave "release" out`}`,
+      "release",
+    );
+  }
+  for (const k of [
+    "swim",
+    "crawl",
+    "pump",
+    "feed",
+    "signal",
+    "release",
+  ] as const) {
     if (p[k] < 0) {
       refuse(`"${k}" counts from 0, not ${p[k]}`, k);
     }
@@ -491,6 +555,8 @@ function buildOf(p: Props): CellBuild {
     crawl: p.crawl,
     pump: p.pump,
     feed: p.feed,
+    signal: p.signal,
+    release: p.release,
     facing: p.facing,
   };
 }

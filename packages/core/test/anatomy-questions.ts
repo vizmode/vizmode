@@ -548,7 +548,7 @@ export const QUESTIONS: readonly Question[] = [
     "whole body",
     "how nerves carry signals",
     "neuron",
-    "axon dendrites myelin_sheath",
+    "axon dendrites myelin",
   ),
   q(
     "student",

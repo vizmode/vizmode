@@ -213,10 +213,13 @@ void suite("species", () => {
       const terms = s.terms ?? {};
       assert.ok((terms.common ?? []).length > 0, `${name} has a common name`);
       // A cell of many-celled life is of no one species: its cell type
-      // or its Plant Ontology term says what it is.
+      // or its Plant Ontology term says what it is, or, where what is
+      // drawn is a place in cells and no whole one, its Gene Ontology
+      // component.
       if (s.kind !== SPECIES_KIND && terms.scientific === undefined) {
-        const [cell] = terms.cl ?? terms.po ?? [];
-        assert.match(cell ?? "", /^(CL|PO):\d{7}$/, name);
+        const [cell] = terms.cl ?? terms.po ?? terms.go ?? [];
+        assert.match(cell ?? "", /^(CL|PO|GO):\d{7}$/, name);
+        assert.equal(cell!.startsWith("GO:"), name === "synapse", name);
         continue;
       }
       assert.equal((terms.scientific ?? []).length, 1, name);
